@@ -7,6 +7,7 @@
 // close() }, or { error }.
 import { mergeReport } from '/core/bench-report-delta.js';
 import { micropythonJspiBase } from '/core/micropython-jspi.js';
+import { assetBase } from '/core/worker-assets.js';
 
 let workerUrl = null;
 
@@ -57,7 +58,8 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       if (m.type === 'error') x.fail(new Error(m.message)); else x.ok(m);
     };
     // (where an ESP32's JSPI build is, the page's address of it: the worker's, a Blob's in the browser edition, resolves no
-    // path, #7784)
-    w.postMessage({ type: 'init', system, inputs, emulate, stimulus, esp32: esp32Forced(), jspi: micropythonJspiBase() });
+    // path, #7784; its Worker's MicroPython and a Pico's firmware the same way, #8559, #8560)
+    w.postMessage({ type: 'init', system, inputs, emulate, stimulus, esp32: esp32Forced(), jspi: micropythonJspiBase(),
+      wasm: assetBase('/vendor/micropython-wasm/', 'micropythonWasm'), rp2040: assetBase('/vendor/rp2040/') });
   });
 }

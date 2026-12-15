@@ -40,6 +40,8 @@ const YOSYS_VERSION = JSON.parse(rd('node_modules/@yowasp/yosys/package.json')).
 const NEXTPNR_VERSION = JSON.parse(rd('node_modules/@silinx/nextpnr-himbaechel-spartan3e/package.json')).version;
 // (the Spartan-6's, nextpnr-himbaechel-spartan6, in a folder of its own: #2288)
 const NEXTPNR_S6_VERSION = JSON.parse(rd('node_modules/@silinx/nextpnr-himbaechel-spartan6/package.json')).version;
+// (MicroPython's WebAssembly port, an ESP32's Worker + Atomics back end's engine: #8559)
+const MICROPYTHON_WASM_VERSION = JSON.parse(rd('node_modules/@micropython/micropython-webassembly-pyscript/package.json')).version;
 // (the 7-series', nextpnr-himbaechel-xc7, the same way: #3143)
 const NEXTPNR_XC7_VERSION = JSON.parse(rd('node_modules/@silinx/nextpnr-himbaechel-xc7/package.json')).version;
 // the 7-series' parts with a bit database (Project X-Ray's, bitdb/xc7/<part>.json.gz): those the browser edition implements
@@ -67,6 +69,9 @@ const LAYOUT = {
   clangArmPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@silinx/clang-arm']),
   // (Silinx's MicroPython build for an ESP32 node's JSPI back end, #7784: core/micropython-jspi.js micropythonJspiBase)
   micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`,
+  // (MicroPython's WebAssembly port, its settrace build, for an ESP32 node's Worker + Atomics back end, #8559:
+  // core/bench-sim-esp32.js, core/worker-assets.js assetBase)
+  micropythonWasm: `vendor/micropython-wasm/${MICROPYTHON_WASM_VERSION}/`,
   site: new URL(arg('--assets-url') || (BUILD ? `${PUBLISHED}dev/` : PUBLISHED)).href,
 };
 // the assets this version publishes (writeAssets): their folder under assets/, where they come from, which files
@@ -84,6 +89,7 @@ const ASSET_DIRS = [
   [`vendor/nextpnr-spartan6/${NEXTPNR_S6_VERSION}/chipdb`, 'node_modules/@silinx/nextpnr-himbaechel-spartan6/chipdb', f => f.endsWith('.bin.gz')],
   [`vendor/nextpnr-xc7/${NEXTPNR_XC7_VERSION}/gen`, 'node_modules/@silinx/nextpnr-himbaechel-xc7/gen', () => true],
   [`vendor/nextpnr-xc7/${NEXTPNR_XC7_VERSION}/chipdb`, 'node_modules/@silinx/nextpnr-himbaechel-xc7/chipdb', f => f.endsWith('.bin.gz')],
+  [`vendor/micropython-wasm/${MICROPYTHON_WASM_VERSION}`, 'node_modules/@micropython/micropython-webassembly-pyscript', f => ['micropython.mjs', 'micropython-settrace.wasm', 'package.json'].includes(f)],
 ];
 // each one's SHA-256 by its path under assets/, checked by the browser's cache before it keeps or uses a copy (#1237), and its
 // size (the first Implement says what it downloads and how far it is, #4628)
@@ -212,12 +218,16 @@ const hdlWorkerRes = await esbuild.build({
   bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const hdlWorkerJs = hdlWorkerRes.outputFiles[0].text;
-// a System's run (web/js/bench-worker.js, #4701), embedded the same way
-const sysWorkerRes = await esbuild.build({
-  entryPoints: [path.join(ROOT, 'web/js/bench-worker.js')],
+// the Workers a System's run starts, embedded in its own (its Blob's address resolves no path, #8559): an ESP32's
+// MicroPython (web/js/esp32-worker.js) and a Zynq PS's program (web/js/zynq-ps-worker.js)
+const workerText = async (file) => (await esbuild.build({
+  entryPoints: [path.join(ROOT, file)],
   bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
-});
-const sysWorkerJs = sysWorkerRes.outputFiles[0].text;
+})).outputFiles[0].text;
+const benchWorkers = `self.SILINX_ESP32_WORKER_SRC = ${JSON.stringify(await workerText('web/js/esp32-worker.js'))};\n`
+  + `self.SILINX_ZYNQ_PS_WORKER_SRC = ${JSON.stringify(await workerText('web/js/zynq-ps-worker.js'))};\n`;
+// a System's run (web/js/bench-worker.js, #4701), embedded the same way, with its Workers'
+const sysWorkerJs = benchWorkers + await workerText('web/js/bench-worker.js');
 // an Arduino sketch's build (web/js/avr-gcc-worker.js, #5934: Arduino's avr-gcc in WebAssembly), embedded the same way
 const avrGccWorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/avr-gcc-worker.js')],

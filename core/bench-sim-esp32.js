@@ -26,6 +26,7 @@ import { engineOf } from './bench-contract.js';
 import { esp32Chip } from './esp32-chips.js';
 import { pyVarValue } from './micropython-vars.js';
 import { micropythonJspiBase } from './micropython-jspi.js';
+import { assetBase, workerFrom } from './worker-assets.js';
 
 /** The boards whose MicroPython runs behaviourally on this node (core/bench-doc.js MCU_BOARDS' arch): an ESP32's, a
  *  Raspberry Pi Pico 2's RP2350 (#6644: no RP2350 emulator; its `machine` the RP2 port's, its pins GP<n>). */
@@ -33,11 +34,18 @@ export const MICROPYTHON_ARCHS = ['esp32', 'rp2350', 'nrf52'];
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate } or { jspi })
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined' && !globalThis.WorkerGlobalScope;
 
-// a Worker running the engine on `sab`, once its MicroPython is loaded: a page's or a worker's (web/js/esp32-worker.js),
-// else the one setEsp32Spawner gave (Node's worker_threads: server/esp32-worker.js)
+// where the Worker's MicroPython (its WebAssembly port's settrace build) is: the local server's /vendor/micropython-wasm/,
+// the browser edition's assets (#8559: the page gives it to the System's worker, whose Blob address resolves no path)
+let wasmBase = assetBase('/vendor/micropython-wasm/', 'micropythonWasm');
+/** Where the Worker + Atomics back end's MicroPython is (#8559): the folder's absolute URL, which the page gives the
+ *  System's worker. */
+export function setEsp32WasmBase(url) { wasmBase = url || null; }
+// a Worker running the engine on `sab`, once its MicroPython is loaded: a page's or a worker's (web/js/esp32-worker.js;
+// the browser edition's from its embedded text, #8559), else the one setEsp32Spawner gave (Node's worker_threads:
+// server/esp32-worker.js)
 let spawn = async (sab) => {
-  const w = new Worker('/js/esp32-worker.js', { type: 'module' });
-  await new Promise((ok, fail) => { w.onmessage = ok; w.onerror = e => fail(new Error(e.message || 'its Worker did not start')); w.postMessage({ sab }); });
+  const w = workerFrom('/js/esp32-worker.js', globalThis.SILINX_ESP32_WORKER_SRC);
+  await new Promise((ok, fail) => { w.onmessage = ok; w.onerror = e => fail(new Error(e.message || 'its Worker did not start')); w.postMessage({ sab, base: wasmBase }); });
   return { terminate: () => w.terminate() };
 };
 /** Where an ESP32 node's engine runs in Node: `fn(sab)` -> { terminate } once its MicroPython is loaded. */

@@ -3,14 +3,18 @@
 // SHA-256), and the page tells the System's worker (a Blob's, whose address resolves no path) where it is. A blinky-esp32
 // project made by New Project, its board's Try it runs its ESP32 on JSPI: its console's line, no error (before, "Failed to
 // resolve module specifier '/vendor/micropython-jspi/micropython.mjs'"), LD0's pin toggling; the site's files the
-// page asked. No warnings.
+// page asked. No warnings. The examples tried on the bench (#8559, #8560): clock-esp32 on the Worker + Atomics back end (?esp32=worker, the page cross-origin isolated by
+// the site's service worker from its second load), its Worker started from its embedded text and its MicroPython from the
+// site's assets (before: "Failed to construct 'Worker': '/js/esp32-worker.js' is not a valid URL."); clock-pico's error
+// that a Pico runs with the local server, the edition having no copy of its firmware (before: "Failed to parse URL from
+// /vendor/rp2040/rp2040-bootrom-b1.bin"). The warnings: the emulation's rate's alone, where the machine is loaded.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { setupUi, uiTest } from './harness.js';
+import { setupUi, uiTest, ROOT } from './harness.js';
 import { runRowItem } from './row-menu.js';
 import { buildSite } from './site-lib.js';
 import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
@@ -19,11 +23,12 @@ import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../../core/mic
 process.env.SILINX_MICROPYTHON_JSPI_CACHE ??= path.join(os.tmpdir(), 'silinx-micropython-jspi');
 
 const DIR = `assets/vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`;
+const WASM = `assets/vendor/micropython-wasm/${JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/@micropython/micropython-webassembly-pyscript/package.json'), 'utf8')).version}/`;
 let env, site;
 // (the build's module served as JavaScript, as GitHub Pages serves a .mjs: the test's site serves no .mjs)
 const route = async (req, res) => {
   const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '');
-  if (!rel.startsWith(DIR) || !rel.endsWith('.mjs')) return false;
+  if (!(rel.startsWith(DIR) || rel.startsWith(WASM)) || !rel.endsWith('.mjs')) return false;
   site.served.push(rel);
   res.writeHead(200, { 'Content-Type': 'text/javascript', 'Access-Control-Allow-Origin': '*' }).end(fs.readFileSync(path.join(site.site, rel)));
   return true;
@@ -72,3 +77,45 @@ uiTest('#7784 regression: the browser edition\'s Try it runs an ESP32 on JSPI, i
   for (const f of MICROPYTHON_JSPI_FILES) assert.ok(site.served.includes(`${DIR}${f.file}`), `${f.file}: ${site.served.filter((p) => /micropython/.test(p)).join(', ')}`);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { url: () => 'about:blank', timeout: 600000 });
+
+// the lines a run adds to the console from `n`
+const linesFrom = (page, n) => page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent.trim()), n);
+const RATE = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster$/;
+// an example opened by its link (#2826) and its device tried on the bench: the console's lines from before
+async function tryExample(page, query, example, device) {
+  await page.goto(`${site.url}?${query}#open=example:${example}`);
+  await page.booted({ devices: true, what: `${example} boot` });
+  await page.waitFor((d) => [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === d), [device], { what: `${example} open` });
+  const n = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
+  await page.treeRow('#hier', device);
+  await runRowItem(page, '#hier', device, 'Try it');
+  return n;
+}
+
+uiTest('#8559 regression: the browser edition: clock-esp32\'s Try it on the Worker + Atomics back end, its Worker embedded, its MicroPython from the site\'s assets', E, async (page) => {
+  // (the page cross-origin isolated by the site's service worker from its second load, #5648)
+  await page.goto(`${site.url}?esp32=worker`);
+  await page.booted({ devices: true, what: 'site boot' });
+  await page.waitFor(() => !!navigator.serviceWorker?.controller, [], { what: 'the service worker', timeout: 30000 });
+  const n = await tryExample(page, 'esp32=worker&l=1', 'clock-esp32', 'esp32');
+  assert.equal(await page.eval(() => crossOriginIsolated), true);
+  await page.waitFor(`(${BOARDS})()?.some((b) => b.pins && 'GPIO13' in b.pins)`, [], { what: 'the board', timeout: 60000 });
+  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((l) => /MicroPython in a Worker/.test(l.textContent)), [n], { what: 'its engine\'s line', timeout: 60000 });
+  const lines = await linesFrom(page, n);
+  assert.ok(lines.includes('Try it: bench: ESP32 esp32: MicroPython in a Worker (Atomics).'), lines.join('\n'));
+  const problems = lines.filter((l) => /^(WARNING|ERROR)/.test(l));
+  assert.ok(problems.length <= 1 && problems.every((l) => RATE.test(l)), problems.join('\n'));
+  // (its MicroPython from the site's assets)
+  for (const f of ['micropython.mjs', 'micropython-settrace.wasm']) assert.ok(site.served.includes(`${WASM}${f}`), `${f}: ${site.served.filter((p) => /micropython/.test(p)).join(', ')}`);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { url: () => 'about:blank', timeout: 600000 });
+
+uiTest('#8560 regression: the browser edition: clock-pico\'s Try it says a Pico runs with the local server, no URL that does not parse', E, async (page) => {
+  const n = await tryExample(page, 'l=2', 'clock-pico', 'pico');
+  const PICO = 'ERROR: Try it: bench: the Raspberry Pi Pico\'s MicroPython firmware is the local server\'s, not in the browser edition: a Pico runs with Silinx on your computer (its release\'s zip, run with Node.js)';
+  await page.waitFor((k, x) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((l) => l.textContent.trim() === x), [n, PICO], { what: 'its error', timeout: 60000 });
+  const lines = await linesFrom(page, n);
+  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), [PICO]);
+  assert.ok(!site.served.some((p) => /rp2040/.test(p)), 'no firmware asked');
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { url: () => 'about:blank', timeout: 300000 });

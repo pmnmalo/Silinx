@@ -331,7 +331,11 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
 - **Its firmware is not shipped** (`core/rp2040-firmware.js`): the local server downloads the `.uf2` and the bootrom once,
   from their pinned addresses, checks their SHA-256 and keeps them in `~/.silinx/rp2040/` (`server/rp2040-firmware.js`); the
   page reads them at `/vendor/rp2040/`. The bootrom's float library, mufplib, is for the RP2040 alone or under GPL-2.0, so
-  Silinx never distributes it. The browser edition has no copy yet: a Pico runs with the local server.
+  Silinx never distributes it. The browser edition has no copy yet: a Pico runs with the local server, and its Try it
+  says so (#8560: "the Raspberry Pi Pico's MicroPython firmware is the local server's, not in the browser edition: a Pico
+  runs with Silinx on your computer"). The page gives the bench's Web Worker the folder's address (`core/worker-assets.js`
+  assetBase: the local server's `/vendor/rp2040/` from the page's address; none in the browser edition), since a Worker
+  started from a Blob resolves no path.
 - **Its program** is a `.py` of its folder (its `firmware`), typed into MicroPython's raw REPL once its USB serial port is up;
   what it prints is its REPL's console, a terminal of its own (`<id>.repl`, in Simulate and Try it). A traceback is its
   error. When the program ends, the friendly REPL (`>>>`) takes what is typed.
@@ -391,7 +395,12 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   runs in a Worker of its own and blocks on a SharedArrayBuffer (`core/esp32-link.js`) between windows; the device blocks
   until the engine reached t. A browser starts a Worker only while its creator is free, so the Workers are made before
   the run (`prepareEsp32`). It needs the page cross-origin isolated (#5648); a page that is not says why in the console.
-  In Node (the MCP server, the tests) a `worker_threads` Worker (`server/esp32-spawn.js`). The **JSPI** back end (#5658,
+  In Node (the MCP server, the tests) a `worker_threads` Worker (`server/esp32-spawn.js`). In the browser edition
+  (#8559) the bench's Web Worker is a Blob's, whose address resolves no path: the ESP32's Worker is started from its
+  embedded text (`SILINX_ESP32_WORKER_SRC`, in the bench worker's bundle; a Zynq PS's the same way,
+  `SILINX_ZYNQ_PS_WORKER_SRC`), and its MicroPython (the WebAssembly port's settrace build) is published with the site's
+  assets (`assets/vendor/micropython-wasm/<version>/`), the page giving the bench's Worker its address
+  (`core/worker-assets.js`); with the local server, its `/vendor/micropython-wasm/`. The **JSPI** back end (#5658,
   `esp32JspiEngine`) runs on the scheduler's own thread (the bench's Web Worker), with no SharedArrayBuffer: Silinx's
   own MicroPython build (`scripts/micropython-wasm/`: v1.29.0's webassembly port with `sys.settrace`, WebAssembly's
   exceptions and JSPI, its module `silinx_jspi`, whose `wait()` suspends the program until the next command), built by

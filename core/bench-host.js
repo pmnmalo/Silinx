@@ -4,7 +4,7 @@
 // netlists, the firmware) and drives the run by messages; the host builds it (systemFromInputs) and answers each with
 // the run as it is then (systemReport).
 //
-// The messages, page -> host: init { system, inputs, emulate, stimulus, esp32, jspi } (esp32: an ESP32's back end forced, #5658; jspi: where its JSPI build is, the page's address of it, #7784) (its stimulus file's, #5581: core/bench-stimulus.js), run { id, until, vga, budget } (ps; budget: ms of the engine's time a run stops at, short of until, the page's Try it's RUN_MS, #8523; vga: an FPGA board's VGA frame too), baud { node, baud } (an FPGA board's serial port's, #8051), send { node, bytes } (a
+// The messages, page -> host: init { system, inputs, emulate, stimulus, esp32, jspi, wasm, rp2040 } (esp32: an ESP32's back end forced, #5658; jspi: where its JSPI build is, the page's address of it, #7784; wasm, rp2040: where its Worker's MicroPython and a Pico's firmware are, #8559, #8560) (its stimulus file's, #5581: core/bench-stimulus.js), run { id, until, vga, budget } (ps; budget: ms of the engine's time a run stops at, short of until, the page's Try it's RUN_MS, #8523; vga: an FPGA board's VGA frame too), baud { node, baud } (an FPGA board's serial port's, #8051), send { node, bytes } (a
 // terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), sequence { node, steps: [{ dt, pin, level }] } (an FPGA board's levels in time after its last sequence: its rotary encoder's turn, its serial port's RX, #8051 phase 3c), power { id, node, on } (an FPGA board's power switch, answered by power { id, node, on, restarted }), watch / scope { node, sigs: [{ path, net, w }] } (an FPGA's Watch's signals, its oscilloscope's channels: each state's looks { node: { values, waves } }, #8051 phase 3d), xadc { id, node, inst, what, value } (an XADC's input, answered by xadc { id, error }), resume { id, mode, step, line } (#6565, #6609: a step, Run to Cursor), pause { id } (#6609), waves { id }; host ->
 // page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658; a Pico 2's { backend, name }, #6644) or failed { error }, state { id, report (what is new since the last state, #6247: core/bench-report-delta.js), finished, stopped (a processor at a breakpoint, #6565), boards }, waves
 // { id, design } (core/bench-waves.js), error { id, message }. emulate: the boards emulated too (core/bench-emu.js,
@@ -15,7 +15,8 @@ import { systemFromInputs, systemReport, loadEngines, disposeSystem } from './be
 import { reportState } from './bench-report-delta.js';
 import { recordNodes, systemWaves } from './bench-waves.js';
 import { wireFrames } from './bench-build.js';
-import { esp32Engines, setEsp32JspiBase } from './bench-sim-esp32.js';
+import { esp32Engines, setEsp32JspiBase, setEsp32WasmBase } from './bench-sim-esp32.js';
+import { setRp2040Base } from './bench-sim-rp2040.js';
 import { engineOf } from './bench-contract.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './bench-emu.js';
 import { setsControls, stimulusSteps, runSteps } from './bench-stimulus.js';
@@ -106,6 +107,9 @@ export function hostSystemRun(port) {
   const onMessage = e => {
     const m = e.data;
     if (m.type === 'init' && m.jspi) setEsp32JspiBase(m.jspi);   // (#7784)
+    // (the page's addresses of the ESP32's MicroPython and the Pico's firmware, #8559, #8560: a Blob's resolves no path)
+    if (m.type === 'init' && 'wasm' in m) setEsp32WasmBase(m.wasm);
+    if (m.type === 'init' && 'rp2040' in m) setRp2040Base(m.rp2040);
     if (m.type === 'init') gate = (gate || Promise.resolve()).then(() => loadEngines(m.system, { esp32: m.esp32 ?? null })).then(() => null, err => err.message);
     if (!gate) { const r = dispatch(m); if (r) gate = r.then(() => null); return; }
     gate = gate.then(async failed => {

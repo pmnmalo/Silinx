@@ -1934,6 +1934,8 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   const nextpnrVersion = JSON.parse(await fs.readFile(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-spartan3e/package.json'), 'utf8')).version;
   const nextpnrS6Version = JSON.parse(await fs.readFile(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-spartan6/package.json'), 'utf8')).version;
   const nextpnrXc7Version = JSON.parse(await fs.readFile(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-xc7/package.json'), 'utf8')).version;
+  // (MicroPython's WebAssembly port, an ESP32's Worker + Atomics back end's engine, #8559)
+  const micropythonWasmVersion = JSON.parse(await fs.readFile(path.join(ROOT, 'node_modules/@micropython/micropython-webassembly-pyscript/package.json'), 'utf8')).version;
   const xc7Parts = (await fs.readdir(path.join(ROOT, 'packages/silinx-fpga/bitdb/xc7'))).filter((f) => f.endsWith('.json.gz')).map((f) => f.slice(0, -8)).sort();
   const dir = `dev-${build.commit}/`;
   // (the assets' site by its folder, a path source: never its origin alone, which other sites may share)
@@ -1966,7 +1968,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     assert.equal(d['frame-ancestors'], undefined, 'not in a <meta> (the browser reports it as an error)');
     layout = JSON.parse(text.match(/window\.SILINX_ASSET_LAYOUT = (\{.*?\});\n/)[1]);
     assert.deepEqual({ ...layout, integrity: undefined, sizes: undefined }, { dir, yosys: `../vendor/yowasp-yosys/${yosysVersion}/gen/bundle.js`, nextpnr: `../vendor/nextpnr-spartan/${nextpnrVersion}/gen/bundle.js`, nextpnrS6: `../vendor/nextpnr-spartan6/${nextpnrS6Version}/gen/bundle.js`, nextpnrXc7: `../vendor/nextpnr-xc7/${nextpnrXc7Version}/gen/bundle.js`, xc7Parts, nextpnrIce40Package: { url: ice40.resolved, integrity: ice40.integrity }, nextpnrEcp5Package: { url: ecp5.resolved, integrity: ecp5.integrity }, nextpnrGowinPackage: { url: gowin.resolved, integrity: gowin.integrity }, nextpnrGatematePackage: { url: gatemate.resolved, integrity: gatemate.integrity }, nextpnrMachxo2Package: { url: machxo2.resolved, integrity: machxo2.integrity }, nextpnrMistralPackage: { url: mistral.resolved, integrity: mistral.integrity }, clangArmPackage: { url: clang.resolved, integrity: clang.integrity },
-      micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`, site: siteUrl, integrity: undefined, sizes: undefined });   // (an ESP32's JSPI build, #7784)
+      micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`, micropythonWasm: `vendor/micropython-wasm/${micropythonWasmVersion}/`, site: siteUrl, integrity: undefined, sizes: undefined });   // (an ESP32's JSPI build, #7784; its Worker's MicroPython, #8559)
     // (each asset's size beside its SHA-256, the first Implement's download said with it, #4628)
     assert.deepEqual(Object.keys(layout.sizes).sort(), Object.keys(layout.integrity).sort());
     for (const p of [`${dir}devices/xc3s250ecp132-4.json.gz`, `vendor/yowasp-yosys/${yosysVersion}/gen/yosys.core.wasm`]) assert.equal(layout.sizes[p], (await fs.stat(path.join(site, 'assets', p))).size, p);
@@ -1993,6 +1995,8 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   assert.deepEqual(await ls(`assets/vendor/nextpnr-xc7/${nextpnrXc7Version}/chipdb`), ['chipdb-xc7a100t.bin.gz', 'chipdb-xc7a50t.bin.gz', 'chipdb-xc7s50.bin.gz', 'chipdb-xc7z010.bin.gz', 'chipdb-xc7z020.bin.gz']);
   assert.ok(xc7Parts.includes('xc7a35tcpg236-1'), xc7Parts.join());
   assert.deepEqual(await ls(`assets/${dir}bitdb/xc7`), xc7Parts.map((p) => `${p}.json.gz`));
+  // (an ESP32's Worker's MicroPython, its settrace build and its module, with its package.json's licence, #8559)
+  assert.deepEqual(await ls(`assets/vendor/micropython-wasm/${micropythonWasmVersion}`), ['micropython-settrace.wasm', 'micropython.mjs', 'package.json']);
   // #1237: each published asset's SHA-256 in the page (the cache checks it), and no other
   const { createHash } = await import('node:crypto');
   const published = [...(await ls(`assets/${dir}devices`)).map((f) => `${dir}devices/${f}`), ...(await ls(`assets/${dir}bitdb`)).filter((f) => f !== 's6' && f !== 'xc7').map((f) => `${dir}bitdb/${f}`), ...(await ls(`assets/${dir}bitdb/s6`)).map((f) => `${dir}bitdb/s6/${f}`),   // (the Spartan-6's folder, #2103)
@@ -2003,7 +2007,8 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     ...(await ls(`assets/vendor/nextpnr-spartan6/${nextpnrS6Version}/gen`)).map((f) => `vendor/nextpnr-spartan6/${nextpnrS6Version}/gen/${f}`),
     ...(await ls(`assets/vendor/nextpnr-spartan6/${nextpnrS6Version}/chipdb`)).map((f) => `vendor/nextpnr-spartan6/${nextpnrS6Version}/chipdb/${f}`),
     ...(await ls(`assets/vendor/nextpnr-xc7/${nextpnrXc7Version}/gen`)).map((f) => `vendor/nextpnr-xc7/${nextpnrXc7Version}/gen/${f}`),
-    ...(await ls(`assets/vendor/nextpnr-xc7/${nextpnrXc7Version}/chipdb`)).map((f) => `vendor/nextpnr-xc7/${nextpnrXc7Version}/chipdb/${f}`)];
+    ...(await ls(`assets/vendor/nextpnr-xc7/${nextpnrXc7Version}/chipdb`)).map((f) => `vendor/nextpnr-xc7/${nextpnrXc7Version}/chipdb/${f}`),
+    ...(await ls(`assets/vendor/micropython-wasm/${micropythonWasmVersion}`)).map((f) => `vendor/micropython-wasm/${micropythonWasmVersion}/${f}`)];   // (#8559)
   assert.deepEqual(Object.keys(layout.integrity).sort(), published.sort());
   for (const f of published) assert.equal(layout.integrity[f], `sha256-${createHash('sha256').update(await fs.readFile(path.join(site, 'assets', f))).digest('base64')}`, f);
   // #1445: Yosys's bundle.js, the one script the page imports from the site, is among them (the Yosys workers check it

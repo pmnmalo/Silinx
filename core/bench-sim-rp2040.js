@@ -21,6 +21,7 @@ import { ContractNode } from './bench-contract.js';
 import { mcuBoard } from './bench-doc.js';
 import { UartLinkDecoder, parseFrame, uartFrameBits, lineLevelAt } from './bench-decode.js';
 import { runtimeFiles } from './rp2040-firmware.js';
+import { assetBase } from './worker-assets.js';
 import { FRAME_END, FRAME_START, NETWORK_SETUP, frameText } from './micropython-net.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackOf } from './circuitpython-drive.js';
 import { nodeFilesSetup } from './micropython-files.js';
@@ -35,10 +36,21 @@ const SRAM = 0x20000000;
 const STACK_TOP = 0x20042000;   // (its RAM's end: a stack's use from there)
 let lib = null, bootrom = null;
 const uf2s = new Map();   // (runtime -> its .uf2's bytes)
+// where the page or the worker reads the firmware (#8560): the local server's /vendor/rp2040/, the page's address of it
+// (given to the System's worker, whose Blob address resolves no path); none in the browser edition, which has no copy
+let firmwareBase = assetBase('/vendor/rp2040/');
+/** Where the firmware's files are (#8560): the local server's folder's absolute URL, which the page gives the System's
+ *  worker; null: none here (the browser edition). */
+export function setRp2040Base(url) { firmwareBase = url || null; }
+/** Why the firmware cannot be read here (no local server: the browser edition, #8560), or null. */
+export const rp2040Problem = (base = firmwareBase) => base ? null
+  : 'the Raspberry Pi Pico\'s MicroPython firmware is the local server\'s, not in the browser edition: a Pico runs with Silinx on your computer (its release\'s zip, run with Node.js)';
 // a firmware file's bytes (core/rp2040-firmware.js): the local server's in Node (setRp2040Source), else the page's or the
 // worker's from the server (/vendor/rp2040/<file>)
 let source = async (file) => {
-  const r = await fetch(`/vendor/rp2040/${file}`);
+  const why = rp2040Problem();
+  if (why) throw new Error(why);
+  const r = await fetch(new URL(file, firmwareBase));
   if (!r.ok) throw new Error(`the RP2040's firmware ${file} could not be read (${r.status}${r.status === 404 ? ': the RP2040 node runs with the local server for now' : ''})`);
   return new Uint8Array(await r.arrayBuffer());
 };

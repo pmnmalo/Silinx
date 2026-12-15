@@ -250,6 +250,9 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\d+) (devices?): emulation at ([\d.]+)× real time$/, (m, n, d, r) => `${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}: emulação a ${r}× o tempo real`],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,
     (m, w, r, n, d, more) => `${runName(w)}: a emulação corre a ${r}× o tempo real (${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}), abrandada para acompanhar${more ? ': o Silinx no seu computador (o zip da sua versão, corrido com Node.js) corre-a mais depressa' : ''}`],
+  // (a Pico in the browser edition, which has no copy of its firmware: core/bench-sim-rp2040.js, #8560)
+  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): the Raspberry Pi Pico's MicroPython firmware is the local server's, not in the browser edition: a Pico runs with Silinx on your computer \(its release's zip, run with Node\.js\)$/,
+    (m, w) => `${runName(w)}: o firmware MicroPython do Raspberry Pi Pico é o do servidor local, não está na edição para o navegador: um Pico corre com o Silinx no seu computador (o zip da sua versão, corrido com Node.js)`],
   // (a node's firmware compiled in the browser edition: web/js/bench-firmware-ui.js, #4695 phase 5)
   [/^(.+): the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder (.+)\/: write one, or give the node a \.hex made elsewhere$/,
     '$1: o nó não tem sketch (um .ino) nem programa em assembly (um .asm) na sua pasta $2/: escreva um, ou dê ao nó um .hex feito noutro lado'],

@@ -20,14 +20,15 @@
 import { esp32Buffer, hostLink } from './esp32-link.js';
 import { isolationProblem } from './cross-origin.js';
 import { sigPins } from './bench-ps-pl.js';
+import { workerFrom } from './worker-assets.js';
 
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate })
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined' && !globalThis.WorkerGlobalScope;
 
-// a Worker running the engine on `sab`: a page's or a worker's (web/js/zynq-ps-worker.js), else the one setZynqPsSpawner
-// gave (Node's worker_threads: server/zynq-ps-spawn.js)
+// a Worker running the engine on `sab`: a page's or a worker's (web/js/zynq-ps-worker.js; the browser edition's from its
+// embedded text, #8559), else the one setZynqPsSpawner gave (Node's worker_threads: server/zynq-ps-spawn.js)
 let spawn = async (sab) => {
-  const w = new Worker('/js/zynq-ps-worker.js', { type: 'module' });
+  const w = workerFrom('/js/zynq-ps-worker.js', globalThis.SILINX_ZYNQ_PS_WORKER_SRC);
   await new Promise((ok, fail) => { w.onmessage = ok; w.onerror = (e) => fail(new Error(e.message || 'its Worker did not start')); w.postMessage({ sab }); });
   return { terminate: () => w.terminate() };
 };
