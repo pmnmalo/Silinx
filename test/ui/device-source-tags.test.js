@@ -204,8 +204,9 @@ uiTest('#6093 #6417 a single device project on the Explorer 16/32: its row\'s [A
   await makeProject(env, { name: 'TagsBoard', template: 'clock-pic24' });
   await page.openProject('TagsBoard');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tag:not([data-tag=pins])').length === 1, [], { what: 'its row\'s tags' });
-  assert.deepEqual(await tags(page), [['pic', ['Add'], ['Add Source…']]]);
+  // (the project's row its bench's, the board alone on it, #8555: its own [Add Source], the board's under it)
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tag:not([data-tag=pins])').length === 2, [], { what: 'its rows\' tags' });
+  assert.deepEqual(await tags(page), [['TagsBoard', ['Add'], ['Add Source…']], ['pic', ['Add'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24 });
   await makeSource(page, 'pic', 'C Source', 'main');
   await page.waitConsole(/Created C Source/);

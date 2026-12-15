@@ -37,8 +37,8 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'View Memory Report'), [], { what: 'the Uno\'s Implement' });
   // (the Design pane's rows, #6537: the project, its board, its bench holding the board alone no row of its own, #6569; its
-  // Build Plan and Connected Boards under its top)
-  assert.deepEqual(await rows(page), ['UnoImpl', '  uno (Arduino Uno)', '    Build Plan', '    Connected Boards', '    Build', '      View Memory Report', '    Program']);
+  // Build Plan and Connected Boards under the project's row, its bench's, the board alone on it too, #8555)
+  assert.deepEqual(await rows(page), ['UnoImpl', '  Build Plan', '  Connected Boards', '  uno (Arduino Uno)', '    Build', '      View Memory Report', '    Program']);
   // (its report before any Build: said)
   await run(page, 'View Memory Report');
   await page.waitConsole(/^ERROR: View Memory Report: no report yet for uno: run its Build first$/m);
@@ -79,7 +79,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await page.openProject('UnoImpl');
   await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uno'), [], { what: 'the Uno again' });
-  assert.deepEqual(await rows(page), ['UnoImpl', '  uno (Arduino Uno)', '    Plano de Construção', '    Placas Ligadas', '    Construir', '      Ver Relatório de Memória', '    Programar']);
+  assert.deepEqual(await rows(page), ['UnoImpl', '  Plano de Construção', '  Placas Ligadas', '  uno (Arduino Uno)', '    Construir', '      Ver Relatório de Memória', '    Programar']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await warnings(page), ['ERROR: View Memory Report: no report yet for uno: run its Build first']);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

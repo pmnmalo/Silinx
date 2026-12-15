@@ -25,8 +25,8 @@ uiTest('#6172 an Arduino Uno on its bench, Add Bench completing it (#6322, #6539
   await page.leftTab('design');
   await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row'), ['UnoShield'], { what: 'UnoShield open' });
   await env.server.api('PUT', `/api/projects/UnoShield/file?path=${encodeURIComponent('uno/build/blink.hex')}`, intelHex(echoProgram()));
-  // (its board alone on its bench: the project's row not its bench, #6569, #6834; Add Bench completes it, #6539)
-  assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json'), false);
+  // (its board alone on its bench: the project's row its bench all the same, #8555; Add Bench completes it, #6539)
+  assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json'), true);
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => ['Add Bench', 'Criar Bancada'].includes(l.textContent.trim())), [], { what: 'Add Bench' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => ['Add Bench', 'Criar Bancada'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
