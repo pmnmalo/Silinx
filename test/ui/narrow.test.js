@@ -184,28 +184,26 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
       const d = document.documentElement.dataset;
       return { task: d.task, side: d.side, console: d.console, max: d.max };
     });
-    const TASKS = ['edit', 'sim'];   // (no Emulate since #8051, no Implement since #8388)
-    // every task: its side panel and messages folded, Design's document maximized
-    for (const t of TASKS) {
-      await task(t);
-      await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: t });
-      if ((await arranged()).side === 'open') await page.click('#task-view [data-act="side"]');
-      if ((await arranged()).console === 'open') await page.click('#task-view [data-act="console"]');
-      if (t === 'edit') await page.click('#task-view [data-act="max"]');
-      assert.deepEqual(await arranged(), { task: t, side: 'folded', console: 'folded', max: t === 'edit' ? 'on' : 'off' }, t);
-    }
+    // (one task, Design, since #8545: Simulate brings its Simulation tab forward, as Implement's tab, #8388)
+    // Design's side panel and messages folded, its document maximized
+    await task('edit');
+    await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'edit' });
+    if ((await arranged()).side === 'open') await page.click('#task-view [data-act="side"]');
+    if ((await arranged()).console === 'open') await page.click('#task-view [data-act="console"]');
+    await page.click('#task-view [data-act="max"]');
+    assert.deepEqual(await arranged(), { task: 'edit', side: 'folded', console: 'folded', max: 'on' });
     await page.openProject(`${pj}_b`);
     await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });
-    for (const t of TASKS) {
+    for (const [t, tab] of [['edit', 'design'], ['sim', 'sim']]) {
       await task(t);
-      await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: t });
-      assert.deepEqual(await arranged(), { task: t, side: 'open', console: 'open', max: 'off' }, t);
-      if (t !== 'sim') assert.ok(await shown(page, '#left'), t);   // (Simulate's side panel its own, SSim's, #800)
+      await page.waitFor((tab) => document.documentElement.dataset.task === 'edit' && document.getElementById('left').dataset.page === tab, [tab], { what: t });
+      assert.deepEqual(await arranged(), { task: 'edit', side: 'open', console: 'open', max: 'off' }, t);
+      assert.ok(await shown(page, '#left'), t);
       assert.ok(await shown(page, '#console-body'), t);
     }
     // kept
     const kept = await page.eval(() => JSON.parse(localStorage.getItem('silinx.tasks')).tasks);
-    assert.deepEqual(TASKS.map((t) => [kept[t].side, kept[t].console, kept[t].max, kept[t].narrowSide]), TASKS.map(() => [true, true, false, undefined]));
+    assert.deepEqual([kept.edit.side, kept.edit.console, kept.edit.max, kept.edit.narrowSide], [true, true, false, undefined]);
     // still folded by the viewer afterwards
     await task('edit');
     await page.click('#task-view [data-act="side"]');

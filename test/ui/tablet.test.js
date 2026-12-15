@@ -22,12 +22,14 @@ const fits = (page) => page.eval(() => ({
 }));
 // a task by a tap (the Silinx interface, its layout by tasks: the header's switcher, the bottom tab bar on a narrow
 // screen), then its action: the empty page's button, or the task's bar's (#1149)
-// (impl: Design's Implementation tab, tapped, #8388: the Implement task's before)
+// (impl: Design's Implementation tab, tapped, #8388: the Implement task's before; sim: Simulate, the side panel's Simulation tab
+// in front, #8545)
 async function tapTask(page, task) {
   const bar = await page.eval(() => (document.getElementById('task-tabs')?.getClientRects().length ? '#task-tabs' : '#task-switch'));
   const t = task === 'impl' ? 'edit' : task;
   await page.tap(`${bar} .task-btn[data-task="${t}"]`);
-  await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: `task ${t}` });
+  await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
+  if (task === 'sim') await page.waitFor(() => document.getElementById('left').dataset.page === 'sim', [], { what: 'the Simulation tab' });
   if (task === 'impl') {
     await page.tap('#left-tabs .tab[data-page="impl"]');
     await page.waitFor(() => document.getElementById('left').dataset.page === 'impl', [], { what: 'the Implementation tab' });
@@ -130,7 +132,7 @@ for (const orientation of ['landscape', 'portrait']) {
     const bar = orientation === 'portrait' ? '#task-tabs' : '#task-switch';
     for (const task of ['sim', 'edit']) {   // (no Emulate since #8051, no Implement since #8388)
       await page.tap(`${bar} .task-btn[data-task="${task}"]`);
-      await page.waitFor((t) => document.documentElement.dataset.task === t, [task], { what: `task ${task}` });
+      await page.waitFor((t) => document.documentElement.dataset.task === 'edit' && (t === 'edit' || document.getElementById('left').dataset.page === t), [task], { what: `task ${task}` });   // (Simulate: the Simulation tab, #8545)
       assert.deepEqual(await fits(page), { page: true, over: [] }, task);
     }
     // (Design's Implementation tab, #8388)

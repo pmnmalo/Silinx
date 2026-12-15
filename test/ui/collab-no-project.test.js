@@ -108,7 +108,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   await page.dialogButton('Open');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'nopro-ana' && !!window.SilinxApp.S.git, [], { what: 'nopro-ana open' });
-  assert.deepEqual(await shownTabs(page), ['start', 'design', 'impl', 'files', 'collab']);   // (no Teaching tab, #7391)
+  assert.deepEqual(await shownTabs(page), ['start', 'design', 'sim', 'impl', 'files', 'collab']);   // (no Teaching tab, #7391)
   await page.leftTab('collab');
   await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.'], RELAY,
     ['Git Repository', 'Sign out of GitHub', `GitHub: ${REPO}`, 'Branch: main', 'Commit and Push…', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', 'Changes…', 'History…', 'GitHub Checks']], 'the repository\'s box');

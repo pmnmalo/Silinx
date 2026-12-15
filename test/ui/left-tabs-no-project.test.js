@@ -48,7 +48,7 @@ uiTest('#4257 #4322 #4619 no project: the Start and Collaboration tabs, the Star
   // an FPGA project: the tabs back; Files chosen
   await makeProject(env, { name: 'TabsFpga', template: 'gates-fpga' });
   await page.openProject('TabsFpga');
-  const all = ['start', 'design', 'impl', 'files', 'collab'];   // (no Teaching tab, #7391)
+  const all = ['start', 'design', 'sim', 'impl', 'files', 'collab'];   // (no Teaching tab, #7391)
   assert.deepEqual(await side(page), { row: true, tabs: all, active: 'design', pages: ['design'] });
   await page.leftTab('files');
   await close(page);
@@ -100,7 +100,7 @@ uiTest('#4257 #4322 #4619 the browser edition: the Start and Collaboration tabs 
     // (the wizard done: its toast, after the project opened and its Design page shown)
     await page.waitFor(() => window.Silinx.project?.name === 'WebTabs' && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('WebTabs')), [], { what: 'WebTabs made' });
     // (the Implementation tab once the task bar's refresh has seen the project's tool, #8388)
-    const want = { row: true, tabs: ['start', 'design', 'impl', 'files', 'collab'], active: 'design', pages: ['design'] };
+    const want = { row: true, tabs: ['start', 'design', 'sim', 'impl', 'files', 'collab'], active: 'design', pages: ['design'] };
     for (let i = 0; i < 40 && JSON.stringify(await side(page)) !== JSON.stringify(want); i++) await new Promise((r) => setTimeout(r, 100));
     assert.deepEqual(await side(page), want);
     await close(page);

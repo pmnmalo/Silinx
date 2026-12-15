@@ -61,7 +61,7 @@ uiTest('#7387 no Libraries tab nor page in the side panel, in English and in Por
     libs: !!document.querySelector('#libs-page'),
     hier: [...document.querySelectorAll('#hier .lbl')].map((l) => l.textContent) }));
   const en = await side();
-  assert.deepEqual(en.tabs, ['start', 'design', 'impl', 'files', 'collab', 'teaching']);
+  assert.deepEqual(en.tabs, ['start', 'design', 'sim', 'impl', 'files', 'collab', 'teaching']);
   assert.equal(en.pages.includes('libraries'), false);
   assert.equal(en.libs, false);
   assert.equal(en.labels.includes('Libraries'), false);

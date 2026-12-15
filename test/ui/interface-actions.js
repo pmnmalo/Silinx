@@ -89,10 +89,10 @@ export function scanPage(where, { menus = true, panes = true, editor = true } = 
   return out;
 }
 
-// the states the interface shows its parts in: the Silinx interface's tasks (the task bar's Implement and Collaborate are
-// Design's tabs, each looked at with Design's tabs, #8388)
+// the states the interface shows its parts in: the Silinx interface's tasks (the task bar's Simulate, Implement and Collaborate
+// are Design's tabs, each looked at with Design's tabs, #8388, #8545)
 async function states(page) {
-  return page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].filter((b) => !b.hidden && !['impl', 'collab'].includes(b.dataset.task)).map((b) => ({ task: b.dataset.task })));
+  return page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].filter((b) => !b.hidden && !['sim', 'impl', 'collab'].includes(b.dataset.task)).map((b) => ({ task: b.dataset.task })));
 }
 async function enter(page, s) {
   await page.eval((t) => document.querySelector(`#task-switch .task-btn[data-task="${t}"]`).click(), s.task);

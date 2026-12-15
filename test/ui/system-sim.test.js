@@ -67,8 +67,8 @@ uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the li
   // the waves: a scope a node, and the links
   await page.click(`${ED} .sys-waves`);
   await page.waitFor(() => window.Silinx.active?.id === 'syswaves:CoSim' && document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'the waves' });
-  // (in the Simulate task, as a module's waves, #5337)
-  assert.equal(await page.eval(() => document.documentElement.dataset.task ?? null), 'sim');
+  // (the Simulation tab in front, as a module's waves, #5337, #8545)
+  assert.equal(await page.eval(() => document.getElementById('left').dataset.page ?? null), 'sim');
   const rows = await page.eval(() => window.SilinxApp.findDoc('syswaves:CoSim').view.getState().rows.map((r) => r.path));
   // (the Uno's pins each once, its program's too, not only its links', #6550; the FPGA's every output, its LEDs and its
   // display's too, each bit, and each link's bytes beside its line, #6651)
