@@ -2,7 +2,7 @@
 // flipped about its pin 1 and its wire's end with them, drawn flipped; Mirror Vertical (the toolbar's), Shift+R (turned
 // back), the part's menu's Mirror Horizontal; its Properties' Rotation and Mirrored; saved and reloaded the same; Undo
 // restores it. A breadboard turns but is not mirrored: the buttons disabled, its menu without them. Portuguese labels. No
-// warnings. Every interface.
+// warnings. Every interface. Its module, web/js/circuit-turn.js, mounted alone too.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -100,3 +100,36 @@ uiTest('#8554 Circuit editor: a part mirrored (Ctrl+M, the toolbar, its menu) an
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 120000 });
+
+uiTest('#8554 web/js/circuit-turn.js mounted alone: a part turned both ways and mirrored, a selection, a breadboard refused, none while read-only or trying it', E, async (page) => {
+  const r = await page.eval(async () => {
+    const { mountCircuitTurn } = await import('/js/circuit-turn.js');
+    const run = ({ ids, readOnly = false, trying = false }) => {
+      let M = { parts: [{ id: 'U1', type: '7400', x: 10, y: 10 }, { id: 'U2', type: '7400', x: 10, y: 20 }, { id: 'BB1', type: 'breadboard-half', x: 40, y: 0 }], wires: [] };
+      const errors = [], items = ids.map((id) => ({ kind: 'part', id }));
+      const pick = { many: () => ids.length > 1, items: () => items, ids: () => ids };
+      const t = mountCircuitTurn({ M: () => M, sel: () => items[0] ?? null, pick, readOnly, trying: () => trying, keep: () => true,
+        applyEdit: (x) => { if (x.error) errors.push(x.error); else M = x.model; } });
+      return { t, M: () => M, errors };
+    };
+    const one = run({ ids: ['U1'] }), out = {};
+    out.can = [one.t.turnable(), one.t.mirrorableSel(), one.t.mirrorableId('BB1')];
+    one.t.rotate(); one.t.rotate(-1); one.t.rotate(-1);
+    out.turned = one.M().parts[0].rot;
+    one.t.mirror(); out.mirrored = [one.M().parts[0].rot, one.M().parts[0].mirror];
+    one.t.mirror(true); out.vertical = [one.M().parts[0].rot ?? 0, one.M().parts[0].mirror ?? false];
+    const two = run({ ids: ['U1', 'U2'] }); two.t.mirror(true);
+    out.two = two.M().parts.slice(0, 2).map((p) => [p.y, p.rot, p.mirror]);
+    const bb = run({ ids: ['BB1'] }); bb.t.mirror();
+    out.bb = [bb.t.turnable(), bb.t.mirrorableSel(), bb.errors.length, bb.M().parts[2].mirror ?? false];
+    for (const o of [{ readOnly: true }, { trying: true }]) { const x = run({ ids: ['U1'], ...o }); x.t.rotate(); x.t.mirror(); out[Object.keys(o)[0]] = x.M().parts[0]; }
+    return out;
+  });
+  assert.deepEqual(r.can, [true, true, false]);
+  assert.equal(r.turned, 3);
+  assert.deepEqual(r.mirrored, [1, true]);
+  assert.deepEqual(r.vertical, [1, false]);
+  assert.deepEqual(r.two, [[10, 2, true], [0, 2, true]]);
+  assert.deepEqual(r.bb, [true, false, 1, false]);
+  assert.deepEqual([r.readOnly, r.trying], [{ id: 'U1', type: '7400', x: 10, y: 10 }, { id: 'U1', type: '7400', x: 10, y: 10 }]);
+}, { timeout: 60000 });
