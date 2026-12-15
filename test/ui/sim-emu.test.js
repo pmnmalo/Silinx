@@ -13,7 +13,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
 import { ROOT } from '../examples-lib.mjs';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { tryOwnOnBench, boardArtOf, clickOnBoard } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, clickOnBoard, aimAtPart } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -294,8 +294,11 @@ uiTest('Try it (RTL) on the Spartan-3E Starter Kit: LCD text after a switch, rot
   await turn(-1);
   await turn(-1);
   await count(63, 'count -1 = 63');
-  // the knob push (ROT_CENTER) and BTN_NORTH, held
-  await widget(page, 'rot', { hold: true });
+  // the knob push (ROT_CENTER) and BTN_NORTH, held: the knob's push Shift+clicked, kept pressed (#8512), as a user holds
+  // two buttons with one mouse (a second press with the button still down: Chrome's CDP sends it, WebKit none, #8566)
+  const rot = await aimAtPart(page, at.sel, 'rot');
+  await page.mouse('mousePressed', rot.x, rot.y, { modifiers: 8 });
+  await page.mouse('mouseReleased', rot.x, rot.y, { modifiers: 8 });
   await waitLed(page, id, 7, true);
   await widget(page, 'btn_north', { hold: true });
   await waitLed(page, id, 6, true);
