@@ -6,7 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, TABLET, chromeOnly } from './harness.js';
-import { tryOwnOnBench, boardArtOf, benchLeds, clickOnBoard } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, benchLeds, aimAtPart } from './try-device.js';
 
 let env;
 
@@ -99,8 +99,9 @@ for (const orientation of ['landscape', 'portrait']) {
       await page.waitFor((n) => { const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n); return ed.sim().boards()[p.id]?.leds; }, [node], { what: 'its LEDs' });
       assert.deepEqual(await fits(page), { page: true, over: [] }, 'Try it\'s board');
       const before = await leds();
-      // (SW3, tapped with a finger where the board's drawing shows it: the view panned to it if the Try it panel covers it)
-      await clickOnBoard(page, await boardArtOf(page, node), 'sw3', { touch: true });
+      // (SW3, tapped with a finger where the board's drawing shows it: the view panned to it if the Try it panel covers it;
+      // the page's tap, CDP's touch events in Chrome, Playwright's touchscreen in Firefox and WebKit, #8564)
+      await page.tap(await aimAtPart(page, await boardArtOf(page, node), 'sw3'));
       await page.waitFor((n, b) => { const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n); return ed.sim().boards()[p.id].leds.map((v) => Math.round(v)).join('') !== b; }, [node, before], { what: 'the LEDs inverted', timeout: 10000 });
       // Implement (the Silinx toolchain): the bitstream
       await tapTask(page, 'impl');
