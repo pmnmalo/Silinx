@@ -75,7 +75,7 @@ uiTest('#7570 a device deleted from the bench: asked when it has sources, its fo
   }
   await page.click(at, { button: 'right' });
   await page.waitForSelector('body > .menu-popup');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent.trim())), ['Part Info…', 'Properties…', 'Change…', 'Identify…', 'Delete']);   // (an FPGA's Change…, #7604)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent.trim())), ['Part Info…', 'Properties…', 'Change…', 'Identify…', 'Rotate', 'Rotate Left', 'Delete']);   // (an FPGA's Change…, #7604)
   await page.click('body > .menu-popup .mi', { text: 'Delete' });
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the part menu\'s question' });
   await page.click('.dlg-overlay button', { text: 'Delete' });

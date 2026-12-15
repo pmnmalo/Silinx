@@ -78,7 +78,7 @@ uiTest('#7604 Change… a device: a multi-device FPGA from its row, one Undo; a 
   const at = await page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
   await page.click(at, { button: 'right' });
   await page.waitForSelector('body > .menu-popup');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent.trim())), ['Part Info…', 'Properties…', 'Change…', 'Identify…', 'Delete']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent.trim())), ['Part Info…', 'Properties…', 'Change…', 'Identify…', 'Rotate', 'Rotate Left', 'Delete']);
   await page.click('body > .menu-popup .mi', { text: 'Change…' });
   await choose(page, { board: 'nexys2' });
   await page.click('.dlg-overlay button', { text: 'Change' });
