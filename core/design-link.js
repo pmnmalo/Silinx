@@ -214,13 +214,13 @@ export const TRY_DRAWING = /\.(sch|fsm|pn|asm|circ)\.json$/i;
  *  was typed). */
 export function tryDrawing(files, module) {
   const want = String(module).toLowerCase();
+  // (its module as its HDL makes it, a schematic's name made an identifier, never one of the entities its HDL adds for
+  // its symbols, s_fdc of an FDC: no module of the design, #8533)
   return Object.keys(files).find(p => {
     if (!TRY_DRAWING.test(p)) return false;
     let m;
     try { m = JSON.parse(files[p]); } catch { return false; }
-    if (String(m?.name ?? '').toLowerCase() === want) return true;
-    const hdl = typeof m?.generatedFile === 'string' ? files[m.generatedFile] : null;
-    return typeof hdl === 'string' && moduleNames({ [m.generatedFile]: hdl }).has(want);
+    return String(m?.name ?? '').toLowerCase() === want || drawnModules(p, files[p], m, files).includes(want);
   }) || null;
 }
 
@@ -261,16 +261,52 @@ export function benchNames(project, files) {
   const sim = Object.fromEntries((project?.files || []).filter(f => f?.role === 'sim' && typeof files[f.path] === 'string').map(f => [f.path, files[f.path]]));
   return moduleNames(sim);
 }
-// the modules a project's files define, in lower case (#2876): its HDL's entities and modules, its drawings' names, its
-// C / C++ sources' (their top function's module, as the Design pane's, #2882)
+// the modules a project's files define, in lower case (#2876): its HDL's entities and modules, its drawings' (as their HDL
+// makes them), its C / C++ sources' (their top function's module, as the Design pane's, #2882). A drawing's HDL file
+// gives its drawing's module alone: the entities it adds for the drawing's symbols (a schematic's s_fdc of its FDC)
+// are no modules of the design (#8533)
 function moduleNames(files) {
-  const out = new Set();
+  const out = new Set(), made = new Set();
   for (const [p, t] of Object.entries(files)) {
-    if (/\.(vhdl?|s?v)$/i.test(p)) for (const m of String(t).matchAll(/^\s*(?:entity|module)\s+([A-Za-z_][\w$]*)/gim)) out.add(m[1].toLowerCase());
-    else if (VIEW_RE.test(p)) { try { const n = JSON.parse(t)?.name; if (typeof n === 'string') out.add(n.toLowerCase()); } catch { /* not a drawing */ } }
+    if (!VIEW_RE.test(p)) continue;
+    let m = null;
+    try { m = JSON.parse(t); } catch { continue; /* not a drawing */ }
+    for (const n of drawnModules(p, t, m, files)) out.add(n);
+    if (typeof m?.generatedFile === 'string') made.add(m.generatedFile);
+  }
+  for (const [p, t] of Object.entries(files)) {
+    if (/\.(vhdl?|s?v)$/i.test(p) && !made.has(p)) for (const n of hdlModules(t)) out.add(n);
     else if (isCSource(p)) { const m = cModule(p, t); if (m) out.add(m.toLowerCase()); }
   }
   return out;
+}
+const hdlModules = t => [...String(t).matchAll(/^\s*(?:entity|module)\s+([A-Za-z_][\w$]*)/gim)].map(m => m[1].toLowerCase());
+// a drawing's module, in lower case, in a list (m: its JSON): its HDL file's (generatedFile): the one named as the drawing's
+// module, else all its modules (a drawing renamed since); with none, the module its HDL makes, else its name (none: [])
+function drawnModules(path, text, m, files) {
+  const own = drawingModule(path, text) ?? (typeof m?.name === 'string' ? m.name : null), mod = own && own.toLowerCase();
+  const hdl = typeof m?.generatedFile === 'string' && typeof files[m.generatedFile] === 'string' ? hdlModules(files[m.generatedFile]) : null;
+  if (!hdl?.length) return mod ? [mod] : [];
+  return mod && hdl.includes(mod) ? [mod] : hdl;
+}
+// a drawing's module as its HDL makes it (its file's, made here), or null (errors, not a drawing); made once per text
+const DRAWN_MODULES = new Map();
+function drawingModule(path, text) {
+  const key = `${path}\0${text}`;
+  if (!DRAWN_MODULES.has(key)) {
+    let m = null;
+    try { m = viewHdl(path, String(text), { linked: () => false })?.module || null; } catch { /* not a drawing */ }
+    if (DRAWN_MODULES.size > 256) DRAWN_MODULES.clear();
+    DRAWN_MODULES.set(key, m);
+  }
+  return DRAWN_MODULES.get(key);
+}
+
+/** The modules a link's view can open, of `modules` (names, in their order): those viewProblem takes (#8533: Share
+ *  Project…'s Module list, the link's check the same; the project's top, opened with no top, kept). */
+export function linkModules(project, files, { view, modules = [] } = {}) {
+  const sim = view === 'simulate', own = sim ? project?.simTop : project?.top;
+  return modules.filter(m => !viewProblem(project, files, { view, top: own && String(m).toLowerCase() === String(own).toLowerCase() ? null : m }));
 }
 // a C source's module (its top function's), or null (errors); made once per text (Copy Link… asks at every choice)
 const C_MODULES = new Map();

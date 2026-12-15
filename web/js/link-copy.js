@@ -14,7 +14,7 @@ import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { S, app } from './app.js';
 import { writeClip } from './clipboard.js';
-import { LINK_LIMITS, encodeDesign, encodeUi, makeLink, viewProblem } from '/core/design-link.js';
+import { LINK_LIMITS, encodeDesign, encodeUi, linkModules, makeLink, viewProblem } from '/core/design-link.js';
 import { currentViewState } from './view-state.js';
 import { layoutNow } from './tasks.js';
 import { browserCodec, textOf } from '/core/zip.js';
@@ -63,7 +63,9 @@ export async function copyLinkDialog({ module = null, view = null, shown = null 
   let chosen = { design: givenBench ? pj.top : module || pj.top, bench: givenBench || pj.simTop };
   const isSim = () => viewSel.value === 'simulate';
   const fillModules = () => {
-    const [list, sel, mark, tag] = isSim() ? [benches, chosen.bench, pj.simTop, 'the project\'s'] : [designMods, chosen.design, pj.top, 'top'];
+    const [all, sel, mark, tag] = isSim() ? [benches, chosen.bench, pj.simTop, 'the project\'s'] : [designMods, chosen.design, pj.top, 'top'];
+    // (only those the link's view opens, as its check says: no symbol's entity of a drawing's HDL, #8533)
+    const list = linkModules(pj, files, { view: viewSel.value || null, modules: all });
     modSel.replaceChildren(...list.map(m => h('option', { value: m, selected: m === sel }, m === mark ? `${m} (${tag})` : m)));
     modSel.disabled = !viewSel.value && !module;
   };

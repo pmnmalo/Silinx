@@ -2298,6 +2298,15 @@ as before); Share Project…'s Open in lists the project only, Try it and Simula
 row ▸ Try it). The MCP's `link` the same (`view`: try or simulate); a bench run with controls and no name of its own is
 named Try it's ("Try it: bench", "Try it: a, b"), the MCP's `simulate` having no controls (`try_it` runs the bench).
 
+**Share Project…'s Module list** (#8533): it offers only the modules the link's view opens, built from the link's own
+check (`core/design-link.js` `linkModules`, which keeps the modules `viewProblem` takes): no offered choice gives an
+error. A module is one of the design's: an HDL file's entity or module, a drawing's module as its HDL makes it (on the
+bench, where the drawing has no HDL file, its HDL made in memory, #8219), a C / C++ source's; never an entity a drawing's
+HDL adds for its symbols (a schematic `s`'s `s_fdc` for its FDC), which the compiled design holds but is no module of
+its own. Open in Try it lists the drawings Try it opens and the top module on its board; Simulation the test benches;
+the project only the design's modules. A module the link cannot open is left out rather than offered and refused. The
+MCP's `link` (`make`, its `top`) takes the same check: `s_fdc` refused, "the design has no module 's_fdc'".
+
 The bench's Try it:
 
 - **Each device's board is drawn**, side by side: the FPGA boards' existing drawings, and new drawings of the Arduino

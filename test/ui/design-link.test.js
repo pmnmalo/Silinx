@@ -277,6 +277,39 @@ uiTest('#2878 Copy Link…: the Module list follows Open in: Simulation the test
   await page.waitConsole(/ERROR: Open from a link: 'tb_b' is a test bench: a link opens it in the simulation\./);
 });
 
+// a schematic s whose FDC flip-flop is wired to its ports: its HDL holds s and s_fdc, the FDC's entity (#8533)
+const FDC_SCH = { version: 7, name: 's', lang: 'vhdl', sheet: { w: 1700, h: 1100 }, labels: [],
+  symbols: [{ id: 'S1', type: 'fdc', x: 300, y: 200, rot: 0, mirror: false, name: 'FF', params: { width: 1, init: '0', qn: false, bits: false } }],
+  wires: [[300, 210, 260], [300, 230, 260], [300, 250, 260], [390, 210, 430]].map(([x, y, x2], i) => ({ id: `W${i + 1}`, points: [{ x, y }, { x: x2, y }] })),
+  ports: [['d', 'in', 260, 210], ['c', 'in', 260, 230], ['clr', 'in', 260, 250], ['q', 'out', 430, 210]].map(([name, dir, x, y], i) => ({ id: `P${i + 1}`, name, dir, width: 1, x, y })) };
+
+uiTest('#8533 regression: Share Project…\'s Module list holds only the modules the link opens: no schematic\'s symbol\'s entity (s_fdc); no choice in it gives an error', E, async (page) => {
+  await makeProject(env, { name: 'FdcLink', template: 'breadboard-circuit', files: { 'src/s.sch.json': JSON.stringify(FDC_SCH, null, 1) } });
+  await page.openProject('FdcLink');
+  // (the compiled design holds the FDC's entity, the trap: the list offered it, the link refused it)
+  await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 's_fdc'), [], { what: 's_fdc compiled', timeout: 30000 });
+  await page.menu('File', 'Share Project…');
+  await page.waitDialog('Share Project');
+  const options = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay select[data-field=module] option')].map((o) => o.value));
+  const set = (field, v) => page.eval(([f, x]) => { const s = document.querySelector(`.dlg-overlay select[data-field=${f}]`); s.value = x; s.dispatchEvent(new Event('change')); }, [field, v]);
+  const error = () => page.eval(() => document.querySelector('.dlg-overlay .link-error').textContent);
+  for (const view of ['try', '']) {
+    await set('view', view);
+    const list = await options();
+    assert.ok(list.includes('s'), `${view}: ${list}`);
+    assert.ok(!list.some((m) => /_fdc$/i.test(m)), `${view}: ${list}`);
+    for (const m of list) {
+      await set('module', m);
+      assert.equal(await error(), '', `${view}, ${m}`);
+    }
+  }
+  // Try it of s: its link
+  await set('view', 'try');
+  await set('module', 's');
+  assert.match(await genLink(page), /#design=[A-Za-z0-9_-]+&top=s&view=try(&ui=[A-Za-z0-9_-]+)?$/);
+  assert.deepEqual(await consoleWarnings(page), []);
+});
+
 uiTest('#2883 a test bench\'s Share Module (no longer in the Simulation hierarchy\'s menu, #5897): Simulation, that test bench chosen; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TbLink', top: 'inv', simTop: 'tb_a',
     files: { 'xc3s250e/src/inv.vhd': INV, 'xc3s250e/sim/tb_a.vhd': tbOf('tb_a'), 'xc3s250e/sim/tb_b.vhd': tbOf('tb_b') },

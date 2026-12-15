@@ -9,9 +9,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { EXAMPLE_ORDER } from '../core/examples.js';
-import { UI_LIMITS, benchNames, decodeUi, encodeUi, freeName, LINK_LIMITS, LINK_TESTING, onBoard, TRY_DRAWING, tryBench, tryDrawing, viewProblem, decodeDesign, designZip, encodeDesign, makeLink, parseLink, privateHost, sameFiles } from '../core/design-link.js';
+import { UI_LIMITS, benchNames, decodeUi, encodeUi, freeName, LINK_LIMITS, LINK_TESTING, linkModules, onBoard, TRY_DRAWING, tryBench, tryDrawing, viewProblem, decodeDesign, designZip, encodeDesign, makeLink, parseLink, privateHost, sameFiles } from '../core/design-link.js';
 import { readZip, textOf } from '../core/zip.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
+import { viewHdl } from '../core/view-hdl.js';
 
 const ROOT = path.join(import.meta.dirname, '..', 'examples');
 function exampleEntries(name) {
@@ -452,4 +453,52 @@ test('#3362 decodeDesign: the gate first, then the compiler: a file it refuses i
     await rejects(decodeDesign(raw({ v: 1, project: { name: 'a', deep }, made: ['src/x.vhd'], files: { 'src/a.vhd': 'entity a is end;\n' } })), 'the link\'s design is not a Silinx project');
     assert.deepEqual(compiled, []);
   } finally { LINK_TESTING.compiled = null; }
+});
+
+// a schematic named s whose FDC flip-flop is wired to its ports: its HDL holds s and s_fdc, the FDC's entity (#8533)
+const FDC_SCH = { version: 7, name: 's', sheet: { w: 1700, h: 1100 }, labels: [],
+  symbols: [{ id: 'S1', type: 'fdc', x: 300, y: 200, rot: 0, mirror: false, name: 'FF', params: { width: 1, init: '0', qn: false, bits: false } }],
+  wires: [[300, 210, 260], [300, 230, 260], [300, 250, 260], [390, 210, 430]].map(([x, y, x2], i) => ({ id: `W${i + 1}`, points: [{ x, y }, { x: x2, y }] })),
+  ports: [['d', 'in', 260, 210], ['c', 'in', 260, 230], ['clr', 'in', 260, 250], ['q', 'out', 430, 210]].map(([name, dir, x, y], i) => ({ id: `P${i + 1}`, name, dir, width: 1, x, y })) };
+
+test('#8533 regression: a schematic\'s symbols\' entities (s_fdc of its FDC) are no modules of a link\'s design: viewProblem refuses them, linkModules leaves them out, on the bench and in a device, VHDL and Verilog', () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const sch = JSON.stringify({ ...FDC_SCH, lang });
+    const made = viewHdl('src/s.sch.json', sch);
+    assert.deepEqual(made.errors, []);
+    // (the HDL the drawing makes: the FDC's entity beside its own)
+    assert.deepEqual([...made.text.matchAll(/^\s*(?:entity|module)\s+(\w+)/gim)].map(m => m[1]).sort(), ['s', 's_fdc']);
+    const ext = lang === 'vhdl' ? 'vhd' : 'v';
+    const benches = { [`sim/tb_s.${ext}`]: lang === 'vhdl' ? 'entity tb_s is end;\n' : 'module tb_s; endmodule\n' };
+    const pj = { top: '', simTop: 'tb_s', files: [{ path: `sim/tb_s.${ext}`, role: 'sim' }] };
+    // on the bench (#8219: no HDL file, its HDL made in memory), and in a device (its HDL file beside it)
+    const places = {
+      bench: { 'src/s.sch.json': sch, ...benches },
+      device: { 'src/s.sch.json': JSON.stringify({ ...FDC_SCH, lang, generatedFile: `src/s.${ext}` }), [`src/s.${ext}`]: made.text, ...benches },
+    };
+    for (const [where, files] of Object.entries(places)) {
+      const msg = `${lang}, ${where}`;
+      assert.equal(viewProblem(pj, files, { view: 'try', top: 's_fdc' }), 'the design has no module \'s_fdc\'', msg);
+      assert.equal(viewProblem(pj, files, { top: 's_fdc' }), 'the design has no module \'s_fdc\'', msg);
+      assert.equal(tryDrawing(files, 's_fdc'), null, msg);
+      assert.equal(viewProblem(pj, files, { view: 'try', top: 's' }), null, msg);
+      assert.equal(tryDrawing(files, 'S'), 'src/s.sch.json', msg);
+      // Share Project…'s Module list: the modules the design compiles to, those the link's view opens
+      assert.deepEqual(linkModules(pj, files, { view: 'try', modules: ['s', 's_fdc'] }), ['s'], msg);
+      assert.deepEqual(linkModules(pj, files, { view: null, modules: ['s', 's_fdc'] }), ['s'], msg);
+      assert.deepEqual(linkModules(pj, files, { view: 'simulate', modules: ['tb_s', 's'] }), ['tb_s'], msg);
+    }
+  }
+});
+
+test('#8533 linkModules: the modules a link\'s view opens, as viewProblem says; the project\'s top kept (opened with no top), an HDL module Try it opens only on its board', () => {
+  const files = { 'src/g.sch.json': JSON.stringify({ name: 'g' }), 'src/m.fsm.json': JSON.stringify({ name: 'm' }), 'src/h.vhd': 'entity h is end;\n', 'sim/tb.vhd': 'entity tb is end;\n' };
+  const pj = { top: 'h', simTop: '', board: 'basys2', files: [{ path: 'sim/tb.vhd', role: 'sim' }] };
+  // (h: the top, on its board; zz: no module; tb: a test bench, the simulation's alone)
+  assert.deepEqual(linkModules(pj, files, { view: 'try', modules: ['h', 'g', 'm', 'zz', 'tb'] }), ['h', 'g', 'm']);
+  assert.deepEqual(linkModules({ ...pj, top: 'g' }, files, { view: 'try', modules: ['g', 'h', 'm'] }), ['g', 'm']);
+  assert.deepEqual(linkModules(pj, files, { view: 'simulate', modules: ['tb', 'h'] }), ['tb']);
+  // (the project's test bench, simTop, opened with none given)
+  assert.deepEqual(linkModules({ ...pj, simTop: 'tb' }, files, { view: 'simulate', modules: ['tb'] }), ['tb']);
+  assert.deepEqual(linkModules(pj, files, { view: 'try' }), []);
 });

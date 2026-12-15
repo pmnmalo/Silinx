@@ -221,3 +221,18 @@ test('#3637 project_link qr: the link\'s QR code; a link too long for one, the w
   ]);
   assert.ok(t.text.startsWith(`${t.data.warnings.join('\n')}\nThe link of 'qr2' (${n} characters`) && !t.text.includes('QR code: qr'), t.text);
 });
+
+test('#8533 regression: project_link refuses a schematic\'s symbol\'s entity (s_fdc of its FDC), no module of the design, as Share Project… no longer offers it; the schematic itself opens in Try it', async () => {
+  await ok('new_project', { name: 'fdc', start: 'circuit' });
+  // (a schematic of the bench whose FDC is wired to its ports: its HDL, made in memory, holds s and s_fdc)
+  const sch = { version: 7, name: 's', lang: 'vhdl', sheet: { w: 1700, h: 1100 }, labels: [],
+    symbols: [{ id: 'S1', type: 'fdc', x: 300, y: 200, rot: 0, mirror: false, name: 'FF', params: { width: 1, init: '0', qn: false, bits: false } }],
+    wires: [[300, 210, 260], [300, 230, 260], [300, 250, 260], [390, 210, 430]].map(([x, y, x2], i) => ({ id: `W${i + 1}`, points: [{ x, y }, { x: x2, y }] })),
+    ports: [['d', 'in', 260, 210], ['c', 'in', 260, 230], ['clr', 'in', 260, 250], ['q', 'out', 430, 210]].map(([name, dir, x, y], i) => ({ id: `P${i + 1}`, name, dir, width: 1, x, y })) };
+  await ok('write_file', { project: 'fdc', path: 'src/s.sch.json', text: JSON.stringify(sch, null, 2) });
+  await fails('link', { action: 'make', project: 'fdc', view: 'try', top: 's_fdc' }, 'the design has no module \'s_fdc\'');
+  await fails('link', { action: 'make', project: 'fdc', top: 's_fdc' }, 'the design has no module \'s_fdc\'');
+  const r = await ok('link', { action: 'make', project: 'fdc', view: 'try', top: 's', base: 'http://localhost:3000/' });
+  assert.match(r.data.link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&top=s&view=try$/);
+  assert.doesNotMatch(r.text, /WARNING/);
+});
