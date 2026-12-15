@@ -32,11 +32,12 @@ const BOARDS = [
       ...[7, 6, 5].map(i => `WARNING:Place - IO 'led[${i}]' is unconstrained in PCF and will be automatically placed`)] },
   { board: 'ulx3s', dir: 'ulx3s', tool: 'nextpnr-ecp5', part: 'lfe5u-85f-6cabga381', mhz: 25, util: ['DCCA', 'TRELLIS_COMB', 'TRELLIS_FF', 'TRELLIS_IO'], io: IO, warnings: [] },
   { board: 'tangnano9k', dir: 'tangnano9k', tool: 'nextpnr-himbaechel-gowin', part: 'gw1nr-9c-6qn88', mhz: 27, util: ['ALU', 'DFF', 'IOB', 'LUT4', 'MUX2_LUT5'], io: [],
-    // (the switches read through swOn, #3710: before, sw_IBUF_I_O[2]'s; the sinks Yosys 0.71's netlist places, #5634. Its critical
+    // (the switches read through swOn, #3710: before, sw_IBUF_I_O[2]'s; the sinks Yosys 0.71's netlist places, #5634, with
+    // the board's switches on its own parts since #8479, #8431. Its critical
     // path from the prescaler's counter, in counter.v, to the speed control, its chart's boxes on it: with Yosys 0.70 all in
     // counter.v, since the debouncers count ticks in 2 bits, #4377)
     files: ['tangnano9k/src/counter.v', 'tangnano9k/src/speed_ctrl.vhd'],
-    warnings: ['X11Y26/C5', 'X11Y26/C4', 'X10Y26/C7', 'X9Y26/C6', 'X9Y26/C7', 'X8Y26/C3', 'X8Y26/C6', 'X11Y26/C6'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
+    warnings: ['X11Y26/C6', 'X11Y26/C2', 'X11Y26/C3', 'X10Y26/C6', 'X10Y26/C7', 'X9Y26/C6', 'X9Y26/C7', 'X11Y26/C4'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
 ];
 
 for (const b of BOARDS) {

@@ -7,3 +7,6 @@ In detail:
   (#8028) nor `fsm_extract "no"` (#8326) kept XST from it, so the ISE tests now expect that warning
   (`SELFTEST_S3_ISE_WARNINGS`, test/examples-lib.mjs) and the source carries neither attribute; the open flows'
   netlist is unchanged. CLAUDE.md, ONBOARDING.md and the docs name it with micro80-fpga's.
+- **Tests follow the Tang Nano 9K's switches on its own parts (#8431):** test/mcp-nextpnr-reports.test.js's expected
+  placement warnings for blinky-fpga on the Tang Nano 9K (`swon[1]`'s sinks) are nextpnr's since #8479 moved the board's
+  switches; test/quickfix.test.js's selftest line 101.
