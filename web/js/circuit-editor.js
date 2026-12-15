@@ -351,6 +351,6 @@ export function mountCircuitEditor(container, opts = {}) {
     showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }),
     // (several items, #7518: [{ kind, id }…], the first the one its Properties are of)
     selectItems(list) { const ok = (list ?? []).filter((x) => x?.id && itemOf(x.id)).map((x) => ({ kind: x.kind || 'part', id: x.id })); pick.set(ok[0] ?? null, ok.slice(1)); render(); }, selection: () => pick.items(),
-    destroy() { destroyed = true; signals.destroy(); tryIt.stopTicks(); simBar.destroy(); ro?.disconnect(); offLayout(); offSymbols(); container.innerHTML = ''; },
+    destroy() { destroyed = true; signals.destroy(); tryIt.stopTicks(); simBar.destroy(); ro?.disconnect(); offLayout(); offSymbols(); offLang(); offArt(); parts.destroy(); container.innerHTML = ''; },   // (every subscription its mount made, its Parts panel's too: none kept the closed editor till it fired, #8510)
   };
 }

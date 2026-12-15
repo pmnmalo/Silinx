@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT, chromeOnly } from './harness.js';
-import { tryOwnOnBench, stopBench } from './try-device.js';
+import { tryOwnOnBench, stopBench, BENCH_DOC } from './try-device.js';
 
 let env;
 // (forced garbage collection and heap metrics: Chrome DevTools Protocol)
@@ -136,6 +136,20 @@ uiTest('memory: editors (HDL, ASM chart, Design Summary) opened and closed leave
     await page.waitFor(() => window.Silinx.active?.id === 'summary');
     await closeActive(page);
   });
+  await withinBudget(page);
+}, { timeout: 240000 });   // many repetitions, each with a garbage collection: slow CI runners took up to 74 s of 90
+
+// (the circuit editor's close let go of none of its subscriptions, its Parts panel's neither: each closed bench drawing
+// kept, 5,200 nodes and 1,700 listeners, #8510)
+uiTest('memory: the bench\'s drawing opened and closed, nothing run, leaves nothing behind', E, async (page) => {
+  await makeProject(env, { name: 'MemBench', template: 'blinky-fpga' });
+  await page.openProject('MemBench');
+  await noLeak(page, 'open / close the bench\'s drawing', 5, async () => {
+    await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+    await page.waitFor((d) => window.Silinx.active?.id === d && !!document.querySelector('.doc:not([hidden]) .circuit-editor .circ-world [data-kind=part]'), [BENCH_DOC], { what: 'the bench\'s drawing open' });
+    await page.eval(async (d) => { await window.SilinxApp.findDoc(d).circuitEditor.ready; }, BENCH_DOC);
+    await closeActive(page);
+  }, { warmUp: 12 });   // (as the issue measured it: the editor's code compiled and optimised over its first openings)
   await withinBudget(page);
 }, { timeout: 240000 });   // many repetitions, each with a garbage collection: slow CI runners took up to 74 s of 90
 

@@ -404,5 +404,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     list.replaceChildren(...rows);
     for (const s of list.querySelectorAll('svg.circ-pv-wait')) near.observe(s);   // (observed once in the list)
   }
-  return { side, renderParts, fold };
+  // (its subscriptions and its thumbnails' observer let go when the editor closes, #8510)
+  const destroy = () => { off(); offArt(); near?.disconnect(); };
+  return { side, renderParts, fold, destroy };
 }
