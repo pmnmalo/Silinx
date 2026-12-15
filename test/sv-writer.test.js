@@ -169,6 +169,8 @@ function exampleDrawings() {
   return out;
 }
 const DRAWINGS = exampleDrawings();
+// (a proof's verdict waited for up to the 15 minutes a test file may take in CI, not the product's 60 s, #8562)
+const PROOF_TIME = 900;
 
 test('#8034 the examples\' drawings, every kind', () => {
   assert.deepEqual([...new Set(DRAWINGS.map(d => d.kind))].sort(), ['asm', 'bool', 'circ', 'fsm', 'pn', 'regs', 'sch']);
@@ -222,8 +224,9 @@ for (const d of DRAWINGS) {
     const lib = compile(ref), ports = tbPorts(elaborate(lib, d.module));
     const tb = { path: 'tb.v', lang: 'verilog', text: bench(d.module, ports) };
     assert.deepEqual(prints([...mine, tb], 'tb'), prints([...ref, tb], 'tb'));
-    // (proved equivalent)
-    const r = await verifyEquivalence(mine, { top: d.module, reference: d.module, referenceSources: ref, depth: 4, run: yosysNode });
+    // (proved equivalent: its verdict waited for, not the product's interactive time limit, VERIFY_TIME_LIMIT's 60 s,
+    // which CI's unit parts, three files at a time beside the toolchain's heaviest, reached with this 5 s proof, #8562)
+    const r = await verifyEquivalence(mine, { top: d.module, reference: d.module, referenceSources: ref, depth: 4, timeLimit: PROOF_TIME, run: yosysNode });
     assert.equal(r.status, 'proved', JSON.stringify(r.errors || r.differs));
   });
 }
