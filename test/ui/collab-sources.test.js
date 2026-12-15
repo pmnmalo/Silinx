@@ -93,7 +93,9 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     await ep.waitConsole(/^Removed xc3s250e\/src\/blink\.vhd from the project and deleted it \(moved to the workspace's \.trash folder\)\.$/m);
     const trash = (await fs.readdir(path.join(env.server.workspace, '.trash')).catch(() => [])).filter((d) => d.startsWith('Srcs-'));
     assert.ok((await Promise.all(trash.map((d) => fs.access(path.join(env.server.workspace, '.trash', d, 'xc3s250e/src/blink.vhd')).then(() => true, () => false)))).includes(true), 'in the .trash');
-    // the owner's console: each change said, by an editor; no warnings but the project untrusted, on either side
+    // the owner's console: each change said, by an editor; no warnings but the project untrusted, on either side (the
+    // deletion's line waited for: it may come after the file is gone from the disk and the tree, #8584)
+    await page.waitConsole(/^Changed by an editor: xc3s250e\/src\/blink\.vhd \(deleted\)\.$/m);
     const changed = await lines(page, /^Changed by an editor: /);
     assert.ok(changed.includes('Changed by an editor: xc3s250e/src/blink.vhd (created).'), changed.join('\n'));
     assert.ok(changed.includes('Changed by an editor: xc3s250e/src/blink.vhd (deleted).'), changed.join('\n'));
