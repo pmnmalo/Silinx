@@ -110,6 +110,8 @@ uiTest('#6646 #8051 #8536 Try it: its sensors\' controls in its box (the acceler
   assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-sensors [data-sense]`)].map((e) => [e.dataset.sense, e.value ?? '']), MB), [['ACCEL_X', '0'], ['ACCEL_Y', '0'], ['ACCEL_Z', '-1024'], ['SHAKE', ''], ['MAG_X', '0'], ['MAG_Y', '27000'], ['MAG_Z', '-35000'], ['LIGHT', '0'], ['SOUND', '0'], ['TEMP', '20']]);
   assert.equal(await page.eval((b) => document.querySelector(`${b} h4`).textContent, MB), 'microbit');
   await page.waitFor((b, a, l) => document.querySelector(`${b} .sys-mb-gesture`).textContent === 'face up' && document.querySelector(`${a} ${l}`).classList.contains('circ-bd-on'), [MB, art, led(1, 0)], { what: 'face up, the heart', timeout: 120000 });
+  // (its box styled in the Try it panel, #8539: its controls a grid, a label's width, the gesture bold)
+  assert.deepEqual(await page.eval((b) => [getComputedStyle(document.querySelector(`${b} .sys-mb-sensors`)).display, getComputedStyle(document.querySelector(`${b} .sys-mb-row > span:first-child`)).minWidth, getComputedStyle(document.querySelector(`${b} .sys-mb-gesture`)).fontWeight], MB), ['grid', '150px', '700']);
   // (x to -1000 mg: left, the program's arrow)
   await slide(page, 'ACCEL_X', -1000);
   await page.waitFor((b) => document.querySelector(`${b} .sys-mb-gesture`).textContent === 'left', [MB], { what: 'left', timeout: 60000 });
