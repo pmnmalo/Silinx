@@ -5,7 +5,7 @@
 import { esc } from './dom.js';
 import { domSnapshot } from './print-view.js';
 
-const DROP = ['button', 'select', 'input', 'textarea', '.try-bar', '.asm-fold', '.emu-hint', '.emu-rot-btn', '.emu-watch-ch', '.sys-term-in', '.sys-term-real', '.ctx-menu', 'a[href="#"]'];
+const DROP = ['button', 'select', 'input', 'textarea', '.try-bar', '.asm-fold', '.emu-watch-ch', '.sys-term-in', '.sys-term-real', '.ctx-menu', 'a[href="#"]'];
 
 /** The print view (print-doc.js's `{ title, body, css, app, fit }`) of a circuit run: `snapshot` the drawing's (print.js
  *  `svgSnapshot`, nothing selected), `root` its editor's element (Try it's panel, its status line's time). */

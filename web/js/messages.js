@@ -160,7 +160,7 @@ function mirror(text, cls, src, el) {
 }
 const ISIM_CLS = { 'k-error': 'err', 'k-failure': 'err', 'k-warning': 'warn', 'k-cmd': 'hdr' };
 const isimCls = el => Object.entries(ISIM_CLS).find(([k]) => el.classList.contains(k))?.[1] || '';
-// SSim's console and the emulator's log, followed while they are open (their own copies are hidden)
+// SSim's console, followed while it is open (its own copy hidden; the emulator's log gone with its view, #8540)
 const followed = new WeakSet();
 function follow() {
   if (!built) return;
@@ -170,13 +170,7 @@ function follow() {
     for (const el of cons.children) mirror(el.textContent, isimCls(el), 'sim', el);
     new MutationObserver(ms => { if (built) for (const m of ms) for (const el of m.addedNodes) if (el.nodeType === 1) mirror(el.textContent, isimCls(el), 'sim', el); }).observe(cons, { childList: true });
   }
-  for (const logEl of document.querySelectorAll('#workspace .emu-log')) {
-    if (followed.has(logEl)) continue;
-    followed.add(logEl);
-    const cls = el => (el.classList.contains('error') ? 'err' : el.classList.contains('warning') ? 'warn' : '');
-    for (const el of logEl.children) mirror(el.textContent, cls(el), 'check', el);   // (Design's, #8386)
-    new MutationObserver(ms => { if (built) for (const m of ms) for (const el of m.addedNodes) if (el.nodeType === 1) mirror(el.textContent, cls(el), 'check', el); }).observe(logEl, { childList: true });
-  }
+
 }
 
 // the command line: SSim's commands while simulating, else the command palette
@@ -242,11 +236,11 @@ export function showCommandLines(src) {
   if (f !== picked) { picked = f; refilter(); }
 }
 
-// a change of the workspace that adds an SSim window, its console or the emulator's log
-const CONSOLES = '.isim, .isim-console, .emu-log';
+// a change of the workspace that adds an SSim window or its console (the emulator's log gone with its view, #8540)
+const CONSOLES = '.isim, .isim-console';
 const addsConsole = m => [...m.addedNodes].some(el => el.nodeType === 1 && (el.matches(CONSOLES) || !!el.querySelector(CONSOLES)));
 
-/** Builds the message centre and follows the Console's new lines, the documents opened (SSim, the emulator) and the
+/** Builds the message centre and follows the Console's new lines, the documents opened (SSim) and the
  *  one in front (the command line's prompt). `a` is the app (web/js/app.js). */
 export function initMessages(a) {
   app = a;
