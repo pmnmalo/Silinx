@@ -40,7 +40,8 @@ uiTest('#8366 the micro:bit on the bench: its display and buttons drawn; Try it 
   assert.equal(await shown(page), '0'.repeat(25));
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((a) => document.querySelectorAll(`${a} [data-part=display].circ-bd-on`).length >= 5, [ART], { what: 'the speed on its display', timeout: 120000 });
-  await page.waitFor((a) => document.querySelectorAll(`${a} [data-input=bd-btn]`).length === 2, [ART], { what: 'A and B inputs' });
+  // (its buttons A and B and its touch logo, held while pressed, #8536)
+  await page.waitFor((a) => [...document.querySelectorAll(`${a} [data-input=bd-btn]`)].map((e) => e.dataset.part).join() === 'A,B,LOGO', [ART], { what: 'A and B inputs and the touch logo' });
   const speed = await shown(page);
   await hold(page, 'B', 2500);
   await page.waitFor((a, was) => [...document.querySelectorAll(`${a} [data-part=display]`)].map((e) => (/circ-bd-on/.test(e.getAttribute('class')) ? 1 : 0)).join('') !== was, [ART, speed], { what: 'a faster speed shown', timeout: 60000 });
