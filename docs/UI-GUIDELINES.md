@@ -135,23 +135,39 @@ whose question it answers, never under a name of its own.
   board") is the project's: its device's, a bench of several devices' whole bench's; a device's row's menu and the bench's
   row's menu have Try it, but no process tree has a Try it row (#8444, the maintainer's: a lone FPGA's after Generate
   Programming File, a bench's and its devices', an FPGA device's models under it, before; the Processes hold the
-  implementation's processes, an FPGA device's model is Try it Properties'). The tasks are Design and Simulate (#8051: no Emulate task; #8388: Implement a tab of Design's), and Try it's board opens in
-  the Design task, beside the design, its console's filter showing the design's checks and Try it's lines. The console's tabs are All, Design, Simulation
+  implementation's processes, an FPGA device's model is Try it Properties'). Design is the only task (#8051: no Emulate task; #8388: Implement a tab of the side panel; #8545: Simulate one too), and Try it's board opens in
+  the document area, beside the design, its console's filter showing the design's checks and Try it's lines. The console's tabs are All, Design, Simulation
   and Implementation (#8386): Try it's lines (a run's, its warnings and errors, its board's messages) are Design's, shown
   under Design and All, with no tab of their own; on a
   narrow screen Design's side panel folds while a board is open (its room, #5299; the bench's drawing while its Try it
   runs, #8511) and shows again once it closes (stops).
-- **The task bar: Design | Simulate | Implement | Collaborate** (#8388, the maintainer's decisions, 2026-12-14). Design and
-  Simulate are the tasks, each with its own side panel; Implement and Collaborate are not tasks: they bring Design's side
-  panel forward on its **Implementation** and **Collaboration** tabs, and Design brings it forward on its Design tab; each
-  of the three shows the side panel if it was folded (the maintainer's answers on #8388's open points, 2026-12-14). The button pressed is the task's in Simulate, and in Design the tab's in front:
-  Implement's on the Implementation tab, Collaborate's on the Collaboration tab, Design's on any other (Start, Design,
-  Files, Teaching). Implement's button carries the implementation's state dot, its tip the dot's meaning. The bar always has
-  its four buttons: Collaborate is off when there is no Collaboration tab (no git and no live sharing). **With no project open** every button of the task bar is off, and the
-  document area shows **Start**, with the Start page's icon (the side panel's home) and "Open or create a project." (with a
-  project, the task's name and what to do, as before).
-- **Implement is a tab of Design's side panel, not a task** (#8388): Design's side panel has the tabs **Start, Design,
-  Implementation, Files, Collaboration** (then Teaching when it is shown), Implementation between Design and Files. Its page is the project's implementation
+- **One side panel** (#8545, the maintainer's decision, 2026-12-15): the window has one main side panel, its tabs, in
+  this order, **Start, Design, Simulation, Implementation, Files, Collaboration** (then Teaching when it is shown). No task,
+  editor or viewer has a main side panel of its own beside it (a document's own side panel, below, is the document's).
+- **The task bar: Design | Simulate | Implement | Collaborate** (#8388, #8545, the maintainer's decisions). Design is the
+  only task; Simulate, Implement and Collaborate are not tasks: they bring the side panel forward on its **Simulation**,
+  **Implementation** and **Collaboration** tabs, and Design brings it forward on its Design tab; each shows the side panel
+  if it was folded (the maintainer's answers on #8388's open points, 2026-12-14), and on a phone shows the side panel's pane
+  (Design's keeps the pane). The button pressed is the tab's in front: Simulate's on the Simulation tab, Implement's on the
+  Implementation tab, Collaborate's on the Collaboration tab, Design's on any other (Start, Design, Files, Teaching).
+  Simulate's button carries the simulation's checks' state dot and Implement's the implementation's, their tips the dot's
+  meaning. The bar always has its four buttons: Collaborate is off when there is no Collaboration tab (no git and no live
+  sharing). **With no project open** every button of the task bar is off, and the document area shows **Start**, with
+  the Start page's icon (the side panel's home) and "Open or create a project." (with a project and no document open, the
+  task's name and what to do; Simulate's, with the Simulation tab in front).
+- **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
+  Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the project's
+  test benches (one clicked is simulated; its objects under it), the module and model prompts when there is none, a bench
+  of several devices' Simulate tree; with a simulation open, a simulation's **Instances and Objects** (SSim's, taken out of
+  its document): the simulation in front's, else, a source in front, the last one's while it is open (#1343). It has no
+  tabs of its own (Simulate's Files page, #1395, is the side panel's Files tab). The simulations (the waves) are documents
+  of the document area as any other, beside the sources, their tabs among theirs; a simulation brought to the front brings
+  the Simulation tab forward; a source brought to the front leaves the tab as it is; the tab chosen (or Simulate) brings
+  the simulation it shows to the front, as the Implementation tab its Design Summary. The console's filter, when the viewer
+  has not picked one, is Simulation's while the tab is in front. A tool with no simulation has no Simulation tab, nor has
+  a closed project. A layout kept or a design link's view that had the Simulate task in front opens with the Simulation
+  tab in front.
+- **Implement is a tab of the side panel, not a task** (#8388): the **Implementation** tab, between Simulation and Files. Its page is the project's implementation
   processes: the tree of the project, its device and its top module (the top's whatever the Design page has selected),
   Synthesize, Implement Design and Generate Programming File with their reports, timing, power, the pins, Configure Target
   Device and the rest, each with its state; a bench of several devices' Implement tree (Build Plan, Build All, Program
@@ -181,11 +197,9 @@ whose question it answers, never under a name of its own.
   brings the Design page forward), the pins asked for before Try it or before
   programming, the toolbar's, a constraints file opened as text. A document's page is its kind's
   (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
-- **A project opens in Design** (#1171, #8359): a document brought to the front brings its task forward, but not the
-  project's documents reopened as it opens (`data-restoring`): each stays its task's, the task bar never passes through
-  another task on the way, and Design's last document is in front, with no extra document (no Design Summary, #8388);
-  another task's (a simulation) is in front once that task is chosen. A reload is the exception (#1337): the page comes back in the task that was in
-  front when it was left, with that task's document in front.
+- **A project opens in Design** (#1171, #8359): its documents reopened as it opens (`data-restoring`) bring no tab
+  forward, and its last document is in front, with no extra document (no Design Summary, #8388). A reload is the
+  exception (#1337): the page comes back with the side panel's tab that was in front when it was left.
 
 ## The status line
 

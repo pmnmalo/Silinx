@@ -94,7 +94,7 @@ uiTest('#4002 a viewer follows the owner\'s Design pane, simulation, documents a
     await fp.waitFor(() => !window.SilinxApp.findDoc('isim:tb_gates'), [], { what: 'the SSim closed' });
     // the owner's task
     await page.click('#task-switch .task-btn[data-task="sim"]');
-    await fp.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate, as the owner' });
+    await fp.waitFor(() => document.getElementById('left')?.dataset.page === 'sim', [], { what: 'Simulate, as the owner' });
     assert.deepEqual(await warnings(fp), []);
     assert.deepEqual(await warnings(page), []);
     assert.deepEqual(fp.errors, []);

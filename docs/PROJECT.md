@@ -525,7 +525,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   constraints file; with no device on the bench, its tree is the bench's alone; never by its profile. They say no start,
   mode, kind nor profile (#7925 A2c), each project its `devices` (`list_projects`' line: `on its bench uno, fpga` or `no
   device on its bench`); their `system` and `nodes` fields are kept as they are until #7925's B.
-* **The flows read the bench** (#7925): Simulate's tree (the devices' or the test benches', `web/js/tasks-sim-panel.js`)
+* **The flows read the bench** (#7925): the Simulation tab's tree (the devices' or the test benches', `web/js/tasks-sim-panel.js`)
   and the MCP's `run_process` follow what the bench holds (`devicesApart`), never the profile; with no device chosen on a
   bench of devices each in its folder, Build builds every device (the maintainer's decision: `run_process` synthesize,
   implement or bitstream with no `node` runs every FPGA, as `node` `*`, where it was refused).

@@ -12,95 +12,96 @@ globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
 const T = await import('../web/js/tasks.js');
 const SIM = await import('../web/js/tasks-sim.js');
 const IMPL = await import('../web/js/tasks-impl.js');
+const SIMTAB = await import('../web/js/tasks-sim-tab.js');
 const CHECK = await import('../web/js/tasks-check.js');
 
 // (#1172: no Program task, programming Implement's)
 // (#8051: no Emulate task, Try it's board Design's)
-// (#8388: no Implement task, Design's Implementation tab)
-test('the two tasks, in the order of a lab session, with the names of the Silinx toolbar\'s steps', () => {
-  assert.deepEqual(T.TASKS, ['edit', 'sim']);
-  assert.deepEqual(T.TASKS.map((t) => T.TASK_LABEL[t]), ['Design', 'Simulate']);
+// (#8388: no Implement task, the side panel's Implementation tab)
+// (#8545: no Simulate task, the side panel's Simulation tab)
+test('#8545 one task, Design: Simulate and Implement the side panel\'s tabs, with the names of the Silinx toolbar\'s steps', () => {
+  assert.deepEqual(T.TASKS, ['edit']);
+  assert.deepEqual(T.TASKS.map((t) => T.TASK_LABEL[t]), ['Design']);
   assert.equal(IMPL.IMPL_PAGE, 'impl');
+  assert.equal(SIMTAB.SIM_PAGE, 'sim');
 });
 
-test('taskOfDoc: each kind of document belongs to one task (the editors and the viewers of the design to Edit)', () => {
-  const cases = {
-    isim: 'sim', emulator: 'edit', impact: 'edit', capture: 'edit', 'syswaves:CoSim': 'sim', 'syssim:bench.circ.json': 'sim', 'circ:bench.circ.json': 'edit', 'file:emu.sys.json': 'edit',   // (#5337; the bench, #6678)
-    summary: 'edit', pins: 'edit', 'pins:fpga': 'edit', fpgaview: 'edit', 'text:pong.pwr': 'edit', 'tech:pong': 'edit', 'rtl:pong': 'edit',   // (Design's since #8388, Implement's before, #802)
-    'file:src/pong.v': 'edit', 'file:constraints/top.ucf': 'edit', 'file:pins.UCF': 'edit', 'file:fpga/top.xdc': 'edit', 'file:src/ucf.v': 'edit',   // (the constraints Design's, #8085; Implement's before, #1265)
-    'asm:src/speed_ctrl.asm.json': 'edit', 'sch:src/gates.sch.json': 'edit', 'fsm:src/traffic.fsm.json': 'edit',
-    'tt:src/lamps.bool.json': 'edit', 'ttsch:src/lamps.bool.json': 'edit', 'pn:src/net.pn.json': 'edit',
-  };
-  for (const [id, task] of Object.entries(cases)) assert.equal(T.taskOfDoc(id), task, id);
+test('taskOfDoc: every document is Design\'s (the simulations too since #8545)', () => {
+  const ids = ['isim', 'isim:tb_top', 'isim:tb_top@postsynth', 'emulator', 'impact', 'capture', 'syswaves:CoSim', 'syssim:bench.circ.json', 'circ:bench.circ.json', 'file:emu.sys.json',   // (#5337; the bench, #6678)
+    'summary', 'pins', 'pins:fpga', 'fpgaview', 'text:pong.pwr', 'tech:pong', 'rtl:pong',   // (Design's since #8388, Implement's before, #802)
+    'file:src/pong.v', 'file:constraints/top.ucf', 'file:pins.UCF', 'file:fpga/top.xdc', 'file:src/ucf.v',   // (the constraints Design's, #8085; Implement's before, #1265)
+    'asm:src/speed_ctrl.asm.json', 'sch:src/gates.sch.json', 'fsm:src/traffic.fsm.json',
+    'tt:src/lamps.bool.json', 'ttsch:src/lamps.bool.json', 'pn:src/net.pn.json', 'something-new', undefined, 'file:summary', 'file:build/top.syr'];
+  for (const id of ids) assert.equal(T.taskOfDoc(id), 'edit', id);
   // (a drawing running the bench's Try it: a board, its `boardRun` while it runs, #8503; the bench drawing alone not; Try
   // it's own view's document, sysemu:, gone with #8372 phase 6: a board no more)
   assert.deepEqual([{ id: 'sysemu:bench.circ.json' }, { id: 'circ:bench.circ.json', boardRun: true }, { id: 'circ:bench.circ.json' },
     { id: 'file:top.vhd', boardRun: false }, null, undefined].map(T.isBoardRun), [false, true, false, false, false, false]);
   assert.equal('isBoardDoc' in T, false);
-  // (an unknown id, or none: Edit, where the documents of the design are)
-  assert.equal(T.taskOfDoc('something-new'), 'edit');
-  assert.equal(T.taskOfDoc(undefined), 'edit');
-  // (not a prefix match: a file whose path starts like an id is still a file)
-  assert.equal(T.taskOfDoc('file:summary'), 'edit');
-  // (a build file, a report the Design Summary opens: Design's since #8388, Implement's before, #802)
-  assert.equal(T.taskOfDoc('file:build/open/top_stat.txt'), 'edit');
-  assert.equal(T.taskOfDoc('file:build/top.syr'), 'edit');
-  assert.deepEqual([...new Set(Object.keys(cases).map(T.taskOfDoc))].sort(), ['edit', 'sim'], 'no document of a task that is gone');
+  // (the simulations, the Simulation tab's: their Instances and Objects there, #8545)
+  assert.deepEqual(['isim:tb', 'isim', 'syswaves:CoSim', 'syssim:bench.circ.json', 'file:isim.v', 'isimx', 'summary', undefined].map((id) => SIMTAB.isSimDoc(id && { id })),
+    [true, true, true, true, false, false, false, false]);
 });
 
-test('readState: the kept state checked; anything else falls back to Edit and the defaults', () => {
-  const empty = { edit: {}, sim: {} };
+test('#8545 simLeftDoc: the Simulation tab shows the simulation in front, else the one it showed while open, else the last one opened', () => {
+  const a = { id: 'isim:tb_a' }, b = { id: 'isim:tb_b' }, src = { id: 'file:src/top.vhd' }, sum = { id: 'summary' };
+  assert.equal(SIMTAB.simLeftDoc([a, b, src], b, a), b, 'the one in front');
+  assert.equal(SIMTAB.simLeftDoc([a, b, src], src, a), a, 'a source in front: the one it showed, beside it (#1343)');
+  assert.equal(SIMTAB.simLeftDoc([a, b, src], src, null), b, 'none shown yet: the last one');
+  assert.equal(SIMTAB.simLeftDoc([b, src], src, a), b, 'the one it showed closed: the last one');
+  assert.equal(SIMTAB.simLeftDoc([src, sum], src, a), null, 'none open: the test benches\' tree');
+  assert.equal(SIMTAB.simLeftDoc([], null, null), null);
+  assert.equal(SIMTAB.simLeftDoc([a], b, null), a, 'one in front no more open: not it');
+});
+
+test('readState: the kept state checked; anything else falls back to Design and the defaults', () => {
+  const empty = { edit: {} };
   assert.deepEqual(T.readState(null), { task: 'edit', tasks: empty });
   assert.deepEqual(T.readState('not json'), { task: 'edit', tasks: empty });
   assert.deepEqual(T.readState('[1,2]'), { task: 'edit', tasks: empty });
-  assert.deepEqual(T.readState(JSON.stringify({ task: 'run', tasks: { sim: { side: 'yes', max: 1 } } })), { task: 'edit', tasks: empty });
-  const kept = { v: T.STATE_V, task: 'sim', tasks: { sim: { side: true, console: false, max: true, doc: 'isim', extra: 3 }, emu: { doc: 7 }, bogus: { side: true } } };
-  assert.deepEqual(T.readState(JSON.stringify(kept)), {
-    task: 'sim',
-    tasks: { edit: {}, sim: { side: true, console: false, max: true, doc: 'isim' } },
-  });
-  // kept before Simulate's side panel changed (no version): its side's state dropped, the panel open (#1415)
-  const old = { task: 'sim', tasks: { sim: { side: false, doc: 'isim' }, edit: { side: false } } };
-  assert.deepEqual(T.readState(JSON.stringify(old)).tasks, { edit: { side: false }, sim: { doc: 'isim' } });
-  assert.deepEqual(T.readState(JSON.stringify({ ...old, v: T.STATE_V })).tasks.sim, { side: false, doc: 'isim' }, 'kept since: kept');
+  assert.deepEqual(T.readState(JSON.stringify({ task: 'run', tasks: { edit: { side: 'yes', max: 1 } } })), { task: 'edit', tasks: empty });
+  const kept = { v: T.STATE_V, task: 'edit', tasks: { edit: { side: true, console: false, max: true, doc: 'file:a.v', extra: 3 }, emu: { doc: 7 }, bogus: { side: true } } };
+  assert.deepEqual(T.readState(JSON.stringify(kept)), { task: 'edit', tasks: { edit: { side: true, console: false, max: true, doc: 'file:a.v' } } });
+  // (kept with no version, #1415: Design's as it was left)
+  assert.deepEqual(T.readState(JSON.stringify({ task: 'edit', tasks: { edit: { side: false } } })).tasks, { edit: { side: false } });
   // (the Emulate task of before, #8051: Design in front, its kept state dropped)
   const emu = T.readState(JSON.stringify({ v: T.STATE_V, task: 'emu', tasks: { emu: { side: false }, edit: { side: true, narrowSide: false } } }));
-  assert.deepEqual(emu, { task: 'edit', tasks: { edit: { side: true, narrowSide: false }, sim: {} } });
+  assert.deepEqual(emu, { task: 'edit', tasks: { edit: { side: true, narrowSide: false } } });
   // the Implement task of before (#8388) and the Program task, Implement's (#1172): Design, its Implementation tab in front;
   // Implement's own arrangement dropped
   const impl = T.readState(JSON.stringify({ v: T.STATE_V, task: 'impl', tasks: { impl: { side: false, max: true, doc: 'summary' }, edit: { console: false } } }));
-  assert.deepEqual(impl, { task: 'edit', page: 'impl', tasks: { edit: { console: false }, sim: {} } });
+  assert.deepEqual(impl, { task: 'edit', page: 'impl', tasks: { edit: { console: false } } });
   assert.deepEqual(T.readState(JSON.stringify({ task: 'prog' })), { task: 'edit', page: 'impl', tasks: empty });
-  assert.equal(T.readState(JSON.stringify({ task: 'sim' })).page, undefined, 'another task: no page');
+  // the Simulate task of before (#8545): Design, its Simulation tab in front; Simulate's own arrangement dropped
+  const sim = T.readState(JSON.stringify({ v: T.STATE_V, task: 'sim', tasks: { sim: { side: false, max: true, doc: 'isim:tb' }, edit: { side: true, doc: 'file:a.v' } } }));
+  assert.deepEqual(sim, { task: 'edit', page: 'sim', tasks: { edit: { side: true, doc: 'file:a.v' } } });
+  assert.equal(T.readState(JSON.stringify({ task: 'edit' })).page, undefined, 'Design: no page');
 });
 
-test('arrangement: the task in front gets the space; what the viewer left wins', () => {
+test('arrangement: the task gets the space; what the viewer left wins', () => {
   assert.deepEqual(T.arrangement('edit'), { side: true, console: true, max: false });
-  assert.deepEqual(T.arrangement('sim'), { side: true, console: true, max: false });   // (#1408, #1429)
-  assert.deepEqual(T.arrangement('sim', { side: true, max: true, doc: 'isim' }), { side: true, console: true, max: true, doc: 'isim' });
   assert.deepEqual(T.arrangement('edit', { side: false }), { side: false, console: true, max: false });   // (folded by the viewer: kept)
+  assert.deepEqual(T.arrangement('edit', { side: true, max: true, doc: 'isim:tb' }), { side: true, console: true, max: true, doc: 'isim:tb' });
   // (on a narrow screen too: the side panel docked, not a drawer closed when the task comes to the front, #1463)
   assert.deepEqual(T.arrangement('edit', {}, true), { side: true, console: true, max: false });
-  assert.deepEqual(T.arrangement('sim', { side: true }, true, true), { side: true, console: true, max: false });
-  // (but Design's folded there at first while a board is open, #5299: the Emulate task's before #8051, the board its room,
-  // the viewer's choice there kept apart: narrowSide; on a wide screen, or no board open, no change)
+  // (but folded there at first while a board is open, #5299: the Emulate task's before #8051, the board its room, the viewer's
+  // choice there kept apart: narrowSide; on a wide screen, or no board open, no change)
   assert.deepEqual(T.arrangement('edit', { side: true }, true, true), { side: false, console: true, max: false });
   assert.deepEqual(T.arrangement('edit', { side: false, narrowSide: true }, true, true), { side: true, narrowSide: true, console: true, max: false });
   assert.equal(T.arrangement('edit', { side: true, narrowSide: false }, false, true).side, true);
   assert.equal(T.arrangement('edit', { side: true, narrowSide: false }, true, false).side, true);
-  assert.deepEqual(T.OWN_SIDE, ['sim']);
+  assert.equal('OWN_SIDE' in T, false, 'no task with a side panel of its own (Simulate\'s, #800, gone with #8545)');
 });
 
-test('openedState: a project opened shows every task\'s side panel and messages, no document maximized (#1557)', () => {
-  const kept = T.readState(JSON.stringify({ v: T.STATE_V, task: 'sim', tasks: {
-    edit: { side: false, console: false, max: true, doc: 'file:src/top.vhd', narrowSide: true }, sim: { console: false, max: true, doc: 'isim' } } }));
+test('openedState: a project opened shows the side panel and messages, no document maximized (#1557)', () => {
+  const kept = T.readState(JSON.stringify({ v: T.STATE_V, task: 'edit', tasks: {
+    edit: { side: false, console: false, max: true, doc: 'file:src/top.vhd', narrowSide: true } } }));
   const opened = T.openedState(kept);
-  assert.deepEqual(opened, { task: 'sim', tasks: {
-    edit: { side: true, console: true, max: false, doc: 'file:src/top.vhd' }, sim: { side: true, console: true, max: false, doc: 'isim' } } });
-  for (const t of T.TASKS) assert.deepEqual(T.arrangement(t, opened.tasks[t]), { ...opened.tasks[t], side: true, console: true, max: false }, t);
-  // (on a narrow screen with a board open Design's side panel back to its default, folded: the board its room, #1463)
+  assert.deepEqual(opened, { task: 'edit', tasks: { edit: { side: true, console: true, max: false, doc: 'file:src/top.vhd' } } });
+  assert.deepEqual(T.arrangement('edit', opened.tasks.edit), { ...opened.tasks.edit, side: true, console: true, max: false });
+  // (on a narrow screen with a board open the side panel back to its default, folded: the board its room, #1463)
   assert.equal(T.arrangement('edit', opened.tasks.edit, true, true).side, false);
-  for (const t of T.TASKS) assert.equal(T.arrangement(t, opened.tasks[t], true).side, true, t);
+  assert.equal(T.arrangement('edit', opened.tasks.edit, true).side, true);
   // (nothing kept before: the same; the kept state not changed in place)
   assert.deepEqual(T.openedState(T.readState(null)).tasks.edit, { side: true, console: true, max: false });
   assert.deepEqual(kept.tasks.edit, { side: false, console: false, max: true, doc: 'file:src/top.vhd', narrowSide: true });
@@ -108,18 +109,15 @@ test('openedState: a project opened shows every task\'s side panel and messages,
   assert.deepEqual(T.readState(JSON.stringify({ ...opened, v: T.STATE_V })), opened);
 });
 
-test('closedState: the project closed shows Design\'s side panel, no document maximized; the other tasks as kept (#2169)', () => {
-  const kept = T.readState(JSON.stringify({ v: T.STATE_V, task: 'sim', tasks: {
-    edit: { side: false, console: false, max: true, doc: 'file:src/top.vhd' }, sim: { side: false, max: true } } }));
+test('closedState: the project closed shows the side panel, no document maximized (#2169)', () => {
+  const kept = T.readState(JSON.stringify({ v: T.STATE_V, task: 'edit', tasks: {
+    edit: { side: false, console: false, max: true, doc: 'file:src/top.vhd' } } }));
   const closed = T.closedState(kept);
-  assert.deepEqual(closed, { task: 'sim', tasks: {
-    edit: { side: true, console: false, max: false, doc: 'file:src/top.vhd' }, sim: { side: false, max: true } } });
+  assert.deepEqual(closed, { task: 'edit', tasks: { edit: { side: true, console: false, max: false, doc: 'file:src/top.vhd' } } });
   assert.equal(T.arrangement('edit', closed.tasks.edit).side, true);
   // (nothing kept before: the same; the kept state not changed in place)
   assert.deepEqual(T.closedState(T.readState(null)).tasks.edit, { side: true, max: false });
   assert.deepEqual(kept.tasks.edit, { side: false, console: false, max: true, doc: 'file:src/top.vhd' });
-  // (read back as kept)
-  assert.deepEqual(T.readState(JSON.stringify({ ...closed, v: T.STATE_V })), closed);
 });
 
 test('#854 docDetail: the module and the model a single document\'s title says; the tasks whose document is single', () => {
@@ -202,13 +200,13 @@ test('taskTitle: the task button\'s tooltip says what its dot means (#991)', () 
   for (const s of ['ok', 'warn', 'err', 'stale', 'running']) assert.ok(T.DOT_TEXT[s], s);
 });
 
-test('the task bar (#8388): Implement and Collaborate Design\'s tabs, their tooltips; the button pressed by the task and the tab in front', () => {
+test('the task bar (#8388, #8545): Simulate, Implement and Collaborate the side panel\'s tabs, their tooltips; the button pressed by the tab in front', () => {
+  assert.equal(T.taskTitle('sim', null), 'Simulate');
+  assert.equal(T.taskTitle('sim', 'err'), 'Simulate — errors');
   assert.equal(T.taskTitle('impl', null), 'Implement');
   assert.equal(T.taskTitle('impl', 'warn'), 'Implement — done with warnings');
   assert.equal(T.taskTitle('collab', null), 'Collaborate');
-  assert.deepEqual(['start', 'design', 'impl', 'files', 'collab', 'teaching'].map((p) => T.barButton('edit', p)), ['edit', 'edit', 'impl', 'edit', 'collab', 'edit']);
-  // (Simulate's own side panel: its button, whatever Design's tab)
-  assert.deepEqual(['impl', 'collab', 'design'].map((p) => T.barButton('sim', p)), ['sim', 'sim', 'sim']);
+  assert.deepEqual(['start', 'design', 'sim', 'impl', 'files', 'collab', 'teaching'].map((p) => T.barButton('edit', p)), ['edit', 'edit', 'sim', 'impl', 'edit', 'collab', 'edit']);
 });
 
 test('tasks.css: its rules apply in the Tasks interface only (or to its own elements), with the Silinx look\'s colours', () => {

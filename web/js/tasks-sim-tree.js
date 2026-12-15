@@ -15,7 +15,7 @@ export function benchItems(app, name) {
   const info = () => app.S.modules.find(m => m.name === name);
   const file = () => info()?.file;
   return [
-    { label: 'Open', action: () => { const i = info(); if (i) app.openFile(i.file, i.line, undefined, { task: 'sim' }); } },
+    { label: 'Open', action: () => { const i = info(); if (i) app.openFile(i.file, i.line); } },
     { label: 'Rename…', action: () => import('./rename.js').then(r => r.renameDialog(file(), name)) },
     { label: 'Check Syntax', action: () => check(name) },
     // (no Share Module… since #5897, as the Design pane's: Share Project… chooses the test bench in its window, #2883)

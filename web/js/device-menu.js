@@ -129,7 +129,7 @@ async function programFpga() {
 async function newBench(node) {
   if (!node) return (await import('./tasks-sim.js')).newBench(app);
   const at = (await import('./design-bench.js')).newSourcePlace('sim', node.id);
-  return (await import('./tbwizard.js')).testBenchWizard({ module: node.module, location: at?.location, task: 'sim' });
+  return (await import('./tbwizard.js')).testBenchWizard({ module: node.module, location: at?.location });
 }
 
 // a bench with no device's items of Implement (#8129: the task there, as any project's): an FPGA's, disabled with the reason

@@ -27,7 +27,7 @@ const ssim = (page) => page.eval(() => {
   const v = window.SilinxApp.findDoc('isim:tb_gates')?.view;
   if (!v?.state || v.state.running) return null;
   const s = v.getState();
-  return { now: v.now, cursor: s.cursor, rows: s.rows.map((r) => r.path || r.name), scale: s.scale, fit: s.fit, values: [...v.state.rows].map((r) => r.sig?.path).join(','), objects: [...document.querySelectorAll('.doc:not([hidden]) .isim-objs tbody tr')].map((t) => t.textContent).join('|') };
+  return { now: v.now, cursor: s.cursor, rows: s.rows.map((r) => r.path || r.name), scale: s.scale, fit: s.fit, values: [...v.state.rows].map((r) => r.sig?.path).join(','), objects: [...document.querySelectorAll('#task-sim-host .isim-objs tbody tr')].map((t) => t.textContent).join('|') };
 });
 // the viewer's SSim as the owner's: both read again at each look (#4210: the owner's own Objects are drawn at its next
 // frame, after a run or a restart, so what it showed at first may not be what it settles on)

@@ -274,9 +274,9 @@ test('#2311 each descriptor\'s programming: its process in its tree, the file it
 // Implementation tab, not a task of the task bar)
 test('#2311 the task list: every tool has the three tasks of a lab session, each with its button and its dot', () => {
   assert.deepEqual(allTasks().map(t => t.id), ['edit', 'sim', 'impl']);
-  assert.deepEqual(barTasks().map(t => t.id), ['edit', 'sim']);
-  assert.deepEqual(allTasks().filter(t => t.page).map(t => t.id), ['impl']);
-  assert.deepEqual(barTasks([NO_FLOW]).map(t => t.id), ['edit', 'sim']);
+  assert.deepEqual(barTasks().map(t => t.id), ['edit']);   // (#8545: Simulate a page of the side panel, as Implement)
+  assert.deepEqual(allTasks().filter(t => t.page).map(t => t.id), ['sim', 'impl']);
+  assert.deepEqual(barTasks([NO_FLOW]).map(t => t.id), ['edit']);
   for (const tool of TOOLS) {
     assert.deepEqual(tool.tasks.map(t => [t.id, t.label, t.step]), [['edit', 'Design', 'check'], ['sim', 'Simulate', 'simulate'], ['impl', 'Implement', 'implement']], tool.id);
     for (const id of ['edit', 'sim', 'impl']) assert.ok(hasTask(tool, id), `${tool.id} ${id}`);

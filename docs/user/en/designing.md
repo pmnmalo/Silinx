@@ -133,20 +133,22 @@ one Undo takes it back. A project of before whose devices listed modules from el
 opens. The MCP's `project_info` reports the same modules and uses, and `move_module`, `move_to_library` and
 `make_local_copy` move them.
 
-The task bar at the top has **Design**, **Simulate**, **Implement** and **Collaborate**. Simulate has its own side panel;
-Design, Implement and Collaborate show Design's side panel on its **Design**, **Implementation** and **Collaboration** tab.
+The task bar at the top has **Design**, **Simulate**, **Implement** and **Collaborate**. There is one side panel: each
+button shows it on its **Design**, **Simulation**, **Implementation** or **Collaboration** tab.
 With no project open the four are off and the empty document area shows **Start**: open or create a project.
-Design's side panel has the tabs **Start**, **Design**, **Implementation**, **Files** and **Collaboration**. The **Implementation** tab holds
+The side panel has the tabs **Start**, **Design**, **Simulation**, **Implementation**, **Files** and **Collaboration**. The
+**Simulation** tab lists the test benches (a click simulates one) and, while a simulation is open, its instances and
+objects; the waveforms open in the document area beside the sources. The **Implementation** tab holds
 the project's implementation processes (Synthesize, Implement Design, Generate Programming File, their reports, the
 pins, the timing, Configure Target Device…), each with its state, and nothing else: the dot on the **Implement** button
 of the task bar says how the last run went; the constraints file and the memory images are in the Files view, and Try it is in the device's menu and
 on the toolbar. Its
 documents open beside the design. Opening a project opens no Design Summary. Bringing the Implementation tab forward
-(its tab or the Implement button) opens it, and it comes forward when an implementation ends while the tab is in front. The Implementation tab and Simulate's side panel
+(its tab or the Implement button) opens it, and it comes forward when an implementation ends while the tab is in front. The Implementation and Simulation tabs
 start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
 pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then the Implementation tab's top module with its processes
-under it, or Simulate's test benches, each with its objects (the unit under test, its submodules) under it. Sources are
+under it, or the Simulation tab's test benches, each with its objects (the unit under test, its submodules) under it. Sources are
 added in the Design pane: these trees have no [Add].
 
 A module's **Remove** asks whether to keep its files in the project folder (**Remove from Project**: the Files view adds them

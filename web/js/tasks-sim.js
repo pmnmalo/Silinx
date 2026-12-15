@@ -1,8 +1,7 @@
-// The Tasks interface's Simulate task (#800, #782): the waves get the screen.
-// - SSim's own Instances and Objects are the task's side panel, shown at first (#1408; the Design pane is not shown in
-//   Simulate), from the top of the work area as Design's and Implement's, the simulations' tabs to its right (fitSimTabs,
-//   #1259); SSim's title bar is the task's bar's (the module and the model, #854); its run controls stay its
-//   toolbar, in the wave window's line (placeSimToolbar, #1026); no status line (#1017; web/css/tasks.css).
+// The Tasks interface's Simulate (#800, #782; a task until #8545, the side panel's Simulation tab since, web/js/tasks-sim-tab.js).
+// - SSim's own Instances and Objects are in the side panel's Simulation tab (#8545; the Simulate task's side panel before,
+//   #1408, #1259); its run controls stay its toolbar, in the wave window's line (placeSimToolbar, #1026); no title bar, no
+//   status line (#1017; web/css/tasks.css).
 // - Simulate runs the project's test bench whatever module is selected (simTarget), with the model chosen in the
 //   task's bar: Behavioral, or a netlist (Post-Synthesis … Post-Place & Route; web/js/viewers.js runSimulation). Choosing
 //   the model or the test bench simulates at once, the bar has no Simulate button (#1018); with no test bench, once both are chosen (#1378).
@@ -22,7 +21,6 @@ export function placeSimToolbar(tasks, S = null, tool = null) {
   if (!tasks) for (const f of document.querySelectorAll('#workspace .isim-toolbar .isim-model-field')) f.remove();   // (the Tasks interface's only)
   else if (S) for (const d of docsState.docs) if (/^isim:/.test(d.id)) placeModel(d, tasks, tool);
   for (const root of document.querySelectorAll('#workspace .isim')) {
-    watchSide(root.querySelector('.isim-left'));
     const tb = root.querySelector('.isim-toolbar'), cap = root.querySelector('.isim-wavewin > .caption');
     if (!tb || !cap) continue;
     if (tasks && tb.parentElement !== cap) cap.prepend(tb);
@@ -52,42 +50,6 @@ function placeModel(d, tasks, tool) {
   });
   // (its label, #1391; before the toolbar's ⋮ menu, which stays at its right end, #2839)
   tb.insertBefore(h('label', { class: 'isim-model-field' }, h('span', {}, 'Model:'), sel), tb.querySelector(':scope > .tb-more'));
-}
-
-/** The simulations' tabs to the right of the side panel, which starts at the top of the work area as Design's and
- *  Implement's (#1259; web/css/tasks.css): #center's --sim-side, the side panel's width with its splitter (0: folded or
- *  not shown), and --sim-tabs, the tabs' height (0: a single simulation, no tabs), above the waves. */
-export function fitSimTabs() {
-  const center = document.getElementById('center'), tabs = document.getElementById('doc-tabs');
-  if (!center) return;
-  // (the side panel's right edge: its splitter's, or its own beside a source, #1343)
-  const shown = sel => [...document.querySelectorAll(`#workspace > .doc ${sel}`)].find(e => e.getClientRects().length);
-  const panel = document.getElementById('task-sim-panel');   // (Simulate's own, nothing simulated: #1376, #1396)
-  const edge = shown('.isim-split-main') || shown('.isim-left') || (panel?.getClientRects().length ? panel : null);
-  const side = edge ? Math.max(0, Math.round(edge.getBoundingClientRect().right - center.getBoundingClientRect().left)) : 0;
-  center.style.setProperty('--sim-side', `${side}px`);
-  center.style.setProperty('--sim-tabs', `${tabs?.offsetHeight || 0}px`);
-  const split = document.getElementById('task-sim-split');   // (its handle over that edge, #4627: web/js/tasks-sim-split.js)
-  if (split) split.hidden = !side;
-}
-/** A source in front in Simulate (a module's HDL opened from the Simulation tree, #1332): the last simulation's side
- *  panel (the Simulation tree, the Objects) stays shown at its left (`data-sim-side`, web/css/tasks.css, #1343). */
-let simSide = null;
-export function placeSimSide(S, sim) {
-  const isim = d => /^isim(:|$)/.test(d?.id || ''), a = docsState.active;
-  if (isim(a)) simSide = a;
-  if (simSide && !docsState.docs.includes(simSide)) simSide = null;
-  const side = sim && a && !isim(a) && a.el.dataset.task === 'sim' ? simSide || docsState.docs.filter(isim).at(-1) || null : null;
-  for (const d of docsState.docs) if (d === side) { if (!('simSide' in d.el.dataset)) d.el.dataset.simSide = ''; } else if ('simSide' in d.el.dataset) delete d.el.dataset.simSide;
-}
-// (measured again when a side panel is shown, folded or resized by its splitter)
-const watched = new WeakSet();
-let sides = null;
-function watchSide(el) {
-  if (!el || watched.has(el) || typeof ResizeObserver !== 'function') return;
-  sides ||= new ResizeObserver(() => fitSimTabs());
-  sides.observe(el);
-  watched.add(el);
 }
 
 export const SIM_MODELS = [['', 'Behavioral'], ['postsynth', 'Post-Synthesis'], ['posttrans', 'Post-Translate'], ['postmap', 'Post-Map'], ['postpar', 'Post-Place & Route']];
@@ -190,7 +152,7 @@ export function refreshBench(app) {
 export async function newBench(app) {
   const before = new Set(simChoices(app.S.project, app.S.modules).benches);
   const { testBenchWizard } = await import('./tbwizard.js');   // (not at load: it loads the app)
-  await testBenchWizard({ module: app.S.project.top, task: 'sim' });   // (its file opened in Simulate, #1392)
+  await testBenchWizard({ module: app.S.project.top });   // (its file opened beside the others, #8545: in Simulate before, #1392)
   const made = simChoices(app.S.project, app.S.modules).benches.find(n => !before.has(n));
   if (made) await app.setTop(made, true);
   refreshBench(app);

@@ -32,7 +32,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     await page.openProject(`PhoneSim_${w}`);
     // Simulate, nothing simulated: its side panel (what to simulate), the whole width
     await page.tap('#task-tabs .task-btn[data-task="sim"]');
-    await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
+    await page.waitFor(() => document.getElementById('left')?.dataset.page === 'sim', [], { what: 'Simulate' });
     assert.deepEqual(await pane(page), ['side', ['side', 'doc', 'console']]);
     const panel = await box(page, '#task-sim-panel');
     assert.ok(panel.x === 0 && panel.w === w, JSON.stringify(panel));
@@ -43,14 +43,14 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     const win = await box(page, '.doc:not([hidden]) .isim-wavewin'), waves = await box(page, '.doc:not([hidden]) .isim-waves');
     assert.ok(win.x <= 2 && win.w >= w - 4, JSON.stringify(win));
     assert.ok(waves.w >= 0.5 * w, `the waves ${waves.w} px of ${w}`);
-    const left = await box(page, '.doc:not([hidden]) .isim-left');
+    const left = await box(page, '#task-sim-host .isim-left');
     // (SSim's Instances and Objects: the Panels pane's, the whole width, the waves not shown there)
     assert.equal(left, null);
     await page.tap('#phone-panes [data-pane="side"]');
-    const side = await box(page, '.doc:not([hidden]) .isim-left');
+    const side = await box(page, '#task-sim-host .isim-left');
     assert.ok(side.x === 0 && side.w === w, JSON.stringify(side));
     assert.equal(await box(page, '.doc:not([hidden]) .isim-wavewin'), null);
-    assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-left').innerText), /\bsw\b[\s\S]*\bled\b/, 'the objects');
+    assert.match(await page.eval(() => document.querySelector('#task-sim-host .isim-left').innerText), /\bsw\b[\s\S]*\bled\b/, 'the objects');
     await page.tap('#phone-panes [data-pane="doc"]');
     await frame(page);
     // the waves by touch: a finger places the cursor where it taps

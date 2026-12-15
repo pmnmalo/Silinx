@@ -1,5 +1,6 @@
 // The Tasks interface (#782, #804), which became the Silinx one (#1149): the Silinx interface's layout, organised
-// around the tasks of a lab session: Design and Simulate (Emulate retired, #8051; Implement Design's Implementation tab, #8388). It has the Silinx
+// around the tasks of a lab session: Design alone now (Emulate retired, #8051; Implement the side panel's Implementation tab, #8388;
+// Simulate its Simulation tab, #8545: one side panel, the maintainer's decision). It has the Silinx
 // look (<html data-ui="silinx">) and a layout of its own (data-layout="tasks", web/css/tasks.css):
 // - a task switcher in the header (a tab bar at the bottom of a narrow screen, NARROW_QUERY), each task
 //   with a state dot from its processes' status; its labels give way when the header is short of room
@@ -10,8 +11,8 @@
 //   the last one in front; a document brought to the front makes its task the current one;
 // - the messages: the bottom panel's message centre (web/js/messages.js, #798; every interface's: #925), its filter
 //   following the task;
-// - Simulate (web/js/tasks-sim.js, #800): the waves get the screen, its side panel SSim's Instances and Objects;
-//   it runs the test bench with the model chosen in the task's bar, as soon as either is chosen (no Simulate button, #1018);
+// - the side panel's Simulation tab (web/js/tasks-sim-tab.js; the Simulate task's own side panel until #8545, #800): the
+//   test benches, or SSim's Instances and Objects; the waves are documents as any other (web/js/tasks-sim.js);
 // - Try it's board: on the bench's drawing, the circuit editor's zoom (#8372; its own view, web/js/tasks-emu.js's fit, #801,
 //   #1021, gone with its phase 6);
 // - Design's Implementation tab (web/js/tasks-impl.js; the Implement task's until #8388, #802): the top's Processes, the
@@ -32,39 +33,41 @@ import { icons } from './icons.js';
 import { layoutToggled } from './layout-fit.js';
 import { messagesTask, initMessages } from './messages.js';
 import { mountSimPanel, benchTree } from './tasks-sim-panel.js';
-import { mountSimSplit } from './tasks-sim-split.js';
-import { fitSimTabs, placeSimSide, placeSimToolbar, refreshBench, simChoices, simTarget, simulate } from './tasks-sim.js';
+import { placeSimToolbar, refreshBench, simChoices, simTarget, simulate } from './tasks-sim.js';
+import { SIM_PAGE, isSimDoc, mountSimTab, placeSimLeft, refreshSimTab, simFront } from './tasks-sim-tab.js';
 import { IMPL_PAGE, implFront, implementationEnded, mountImplTab, refreshImplTab } from './tasks-impl.js';
 import { arrangeProgram, initProgram } from './tasks-prog.js';
 import { initCheckMessages } from './tasks-check.js';
 import { initTreeMenus } from './tasks-menus.js';
 import { prefKey } from './prefs.js';
 import { isNarrow } from './narrow.js';
-import { SILINX, barTasks, hasTask } from './tool-descriptors.js';
+import { SILINX, allTasks, barTasks, hasTask } from './tool-descriptors.js';
 import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 
-// the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots): the task bar's, not Implement's, a page of
-// Design since #8388
+// the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots): the task bar's, not Implement's nor
+// Simulate's, pages of the side panel since #8388 and #8545: Design's alone
 const TASK_DEFS = barTasks();
 const taskField = f => Object.fromEntries(TASK_DEFS.map(t => [t.id, t[f]]));
 export const TASKS = TASK_DEFS.map(t => t.id);
 export const TASK_LABEL = taskField('label');
 const TASKS_KEY = prefKey('silinx.tasks');
-const STEP = taskField('step');
-const ACTION = taskField('action');
+// (Simulate's too, the Simulation tab in front: its empty page's text, #8545)
+const SIM_DEF = allTasks().find(t => t.id === 'sim');
+const STEP = { ...taskField('step'), sim: SIM_DEF?.step };
+const ACTION = { ...taskField('action'), sim: SIM_DEF?.action };
 const NO_BENCH = 'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.';
 // (a multi-device project's, #5581: its tree's Simulate Bench and Simulate Node)
 const SYSTEM_SIM = 'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.';
-const HINT = taskField('hint');
+const HINT = { ...taskField('hint'), sim: SIM_DEF?.hint };
 const NO_PROJECT = 'Open or create a project.';
 const L = body => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON = {
   edit: L('<path d="M4 20l1.2-4.8L15.5 4.9a2.1 2.1 0 0 1 3 3L8.2 18.2z"/><path d="M14 6.5l3.5 3.5"/>'),
   sim: icons.mWave,
-  impl: icons.mBolt,   // (the task bar's Implement and Collaborate, Design's tabs, #8388)
+  impl: icons.mBolt,   // (the task bar's Implement and Collaborate, the side panel's tabs, #8388)
   collab: icons.mCollab,
   home: icons.mHome,   // (no project: the Start page's, #8388)
   max: L('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
@@ -78,51 +81,40 @@ export const DESIGN_ICON = ICON.edit;
 // the side panel and the messages of a task the first time (the task in front gets the space)
 const DEFAULTS = {
   edit: { side: true, console: true },
-  sim: { side: true, console: true },   // (its side panel shown, the Simulation tree with a simulation open too: #1408; the messages, #1429)
 };
 
-/** The task of a document: the one it was opened in (doc.task: an HDL file from the Simulation tree, #1332), else its
- *  id's. */
-const taskOf = d => d.task || taskOfDoc(d.id);
+/** The task of a document: its id's (an HDL file from the Simulation tree Simulate's too, doc.task, before #8545, #1332). */
+const taskOf = d => taskOfDoc(d.id);
 
 /** Whether a document shows a board running: a drawing running the bench's Try it (`boardRun`, web/js/circuit-try-bench.js,
  *  #8503: its board the room it takes, as Try it's own view's did, #5299, gone with #8372 phase 6). */
 export const isBoardRun = d => !!d?.boardRun;
 
-/** The task a document belongs to, by its id (web/js/app.js openDoc and its callers). */
-export function taskOfDoc(id) {
-  const s = String(id || '');
-  if (/^isim(:|$)/.test(s)) return 'sim';   // (one per module and model, #1161)
-  // (a System's waves, #5337: as a module's)
-  if (s.startsWith('syswaves:') || s.startsWith('syssim:')) return 'sim';   // (a System simulated, #5581)
-  // (a build file, a report, the RTL and Technology schematics, iMPACT, the capture, the Design Summary: Design's since the
-  // Implement task became its Implementation tab, #8388; Implement's before, #802, #1063, #1172, #3327; I/O Pin Planning and
-  // the constraints files Design's since #8085)
-  return 'edit';
-}
+/** The task a document belongs to, by its id (web/js/app.js openDoc and its callers): Design's, every one. */
+// (the simulations, #1161, #5337, #5581, Design's since Simulate became the side panel's Simulation tab, #8545; a build file, a
+// report, the RTL and Technology schematics, iMPACT, the capture, the Design Summary since the Implement task became its
+// Implementation tab, #8388; I/O Pin Planning and the constraints files since #8085)
+export function taskOfDoc() { return 'edit'; }
 
 /** The kept state (TASKS_KEY's JSON) checked: { task, tasks: { <task>: { side?, console?, max?, doc? } } }. */
 export const STATE_V = 2;   // (the kept state's version, #1415)
 export function readState(raw) {
   let v = null;
   try { v = JSON.parse(raw); } catch { /* none kept, or not ours */ }
-  // (the Program task of before, #1172, and the Implement task, #8388: Design with its Implementation tab in front)
-  const old = v?.task === 'prog' || v?.task === 'impl';
-  const out = { task: TASKS.includes(v?.task) ? v.task : 'edit', tasks: {}, ...(old ? { page: IMPL_PAGE } : {}) };
-  // (kept before the side panels of Simulate and Emulate changed (#1376, #1399, #1408): Simulate's side's state dropped, once,
-  // the panels open, #1415; kept since, the version STATE_V)
-  const before = !(v?.v >= STATE_V);
+  // (the Program task of before, #1172, and the Implement task, #8388: Design with its Implementation tab in front; the Simulate
+  // task, #8545: its Simulation tab)
+  const page = v?.task === 'prog' || v?.task === 'impl' ? IMPL_PAGE : v?.task === 'sim' ? SIM_PAGE : null;
+  const out = { task: TASKS.includes(v?.task) ? v.task : 'edit', tasks: {}, ...(page ? { page } : {}) };
+  // (Simulate's side's state, kept before its side panel changed, dropped once, #1415: gone with the Simulate task, #8545)
   for (const t of TASKS) {
     const k = v?.tasks?.[t] || {}, a = {};
-    for (const f of ['side', 'narrowSide', 'console', 'max']) if (typeof k[f] === 'boolean' && !(before && f === 'side' && t === 'sim')) a[f] = k[f];
+    for (const f of ['side', 'narrowSide', 'console', 'max']) if (typeof k[f] === 'boolean') a[f] = k[f];
     if (typeof k.doc === 'string') a.doc = k.doc;
     out.tasks[t] = a;
   }
   return out;
 }
 
-// the tasks whose side panel is their document's own: SSim's Instances and Objects (#800)
-export const OWN_SIDE = ['sim'];
 /** A task's arrangement: what the viewer left, else its defaults; on a narrow screen too the side panel docked beside
  *  the document, not a drawer (#1463); Design's folded there at first when a board is open (`board`, #5299: the Emulate
  *  task's before #8051), the board its room, the viewer's choice there kept apart (narrowSide). */
@@ -167,10 +159,10 @@ export function taskDot(task, status = {}, tool = SILINX) {
 }
 // a dot's meaning: the task button's tooltip (#991)
 export const DOT_TEXT = { ok: 'done, no warnings', warn: 'done with warnings', err: 'errors', stale: 'out of date (a source changed)', running: 'running…' };
-// the task bar's buttons (#8388): Design and Simulate, the tasks; Implement and Collaborate, Design's Implementation and
-// Collaboration tabs, Design's side panel brought forward on them; Design's brings its Design tab forward
-const BAR_LABEL = { ...TASK_LABEL, impl: 'Implement', collab: 'Collaborate' };
-const BUTTONS = [{ id: 'edit', task: 'edit', page: 'design' }, { id: 'sim', task: 'sim' }, { id: 'impl', task: 'edit', page: 'impl' }, { id: 'collab', task: 'edit', page: 'collab' }];
+// the task bar's buttons (#8388, #8545): Design, the task, its Design tab forward; Simulate, Implement and Collaborate, the side
+// panel brought forward on its Simulation, Implementation and Collaboration tabs
+const BAR_LABEL = { ...TASK_LABEL, sim: 'Simulate', impl: 'Implement', collab: 'Collaborate' };
+const BUTTONS = [{ id: 'edit', task: 'edit', page: 'design' }, { id: 'sim', task: 'edit', page: SIM_PAGE }, { id: 'impl', task: 'edit', page: 'impl' }, { id: 'collab', task: 'edit', page: 'collab' }];
 /** The tooltip of the task bar's button `t` (edit, sim, impl, collab) with its dot `dot` (taskDot; null: no dot, its name only). */
 export const taskTitle = (t, dot) => dot ? `${BAR_LABEL[t]} — ${DOT_TEXT[dot]}` : BAR_LABEL[t];
 
@@ -228,23 +220,24 @@ export function applyLayout({ task, side, console, max } = {}) {
   const t = TASKS.includes(task) && hasTask(app.projectTool(), task) ? task : current();
   linkLayout = { [t]: { side: !!side, console: !!console, max: !!max } };
   if (t !== current()) setTask(t); else apply();
+  // (a link of the Simulate or Implement task, before #8545 and #8388: its tab)
+  const page = task === 'sim' ? SIM_PAGE : task === 'impl' || task === 'prog' ? IMPL_PAGE : null;
+  if (page && hasTask(app.projectTool(), page)) app.showLeftPage(page);
 }
 
 /** Puts the current task and its arrangement on the page. */
 function apply() {
   const r = root();
-  if (!on()) { if (document.getElementById('task-bar')) { unbuild(); placeSimToolbar(false); arrangeProgram(false); dispatchEvent(new Event('resize')); } return; }
+  if (!on()) { if (document.getElementById('task-bar')) { unbuild(); placeSimLeft(false); placeSimToolbar(false); arrangeProgram(false); dispatchEvent(new Event('resize')); } return; }
   build();
-  // (the side panel's width, as the viewer left it, for Simulate's own panel too, #1409)
-  const lw = document.getElementById('left')?.style.width;
-  if (lw) r.style.setProperty('--left-w', lw);
   const t = current(), a = arr(t);
   const changed = t !== shownTask;
   shownTask = t;
-  // (the messages' filter the task's; Design's Implementation tab in front, Implementation's, as Implement's was, #8388)
-  const msgs = t === 'edit' && implFront() ? 'impl' : t;
+  // (the messages' filter the tab's: the Implementation tab in front, Implementation's, as Implement's was, #8388; the
+  // Simulation tab, Simulation's, as Simulate's was, #8545; Design's otherwise)
+  const msgs = implFront() ? 'impl' : simFront() ? 'sim' : t;
   if (msgs !== shownMsgs) { shownMsgs = msgs; messagesTask(msgs); }
-  if (t === 'sim') refreshBench(app);
+  if (simFront()) refreshBench(app);
   r.dataset.task = t;
   // (the Processes drawn again once the task is set, #1208: the Implementation tab's the top's, web/js/processes.js)
   if (changed && app) app.renderProcesses();
@@ -264,7 +257,6 @@ function apply() {
   tagDocs();
   // (the editors, the waves and the board measure their space again)
   dispatchEvent(new Event('resize'));
-  fitSimTabs();
   arrangeProgram(true);
 }
 
@@ -290,7 +282,8 @@ function tagDocs() {
     if (!boards) { delete state.tasks.edit.narrowSide; keep(); }
     apply(); return;
   }
-  placeSimSide(S, on() && current() === 'sim');   // (a source in front: the simulation's side panel beside it, #1343)
+  // (the Simulation tab's page: a simulation's Instances and Objects, else the test benches, #8545)
+  const simLeft = placeSimLeft(on());
   // a task whose document is single by nature: no tab bar (none open: its page); the document's module and model,
   // and its close, in the task's bar (#854)
   const single = on() && SINGLE.includes(current()) && mine <= 1;
@@ -304,43 +297,44 @@ function tagDocs() {
     info.hidden = !doc;
     const { module, model } = docDetail(doc?.title);
     info.querySelector('.task-doc-mod').textContent = doc ? module || doc.title : '';
-    info.querySelector('.task-doc-model').textContent = !doc || !module ? '' : model || (current() === 'sim' ? 'Behavioral' : 'Behavioral (RTL)');
+    info.querySelector('.task-doc-model').textContent = !doc || !module ? '' : model || (isSimDoc(doc) ? 'Behavioral' : 'Behavioral (RTL)');
     info._doc = doc;
   }
   const empty = document.getElementById('task-empty');
   if (empty) {
     empty.hidden = !on() || mine > 0;
-    // (no project: Start, the Start page's icon and what to do, #8388; the task's otherwise)
-    const start = !app?.S.project;
-    empty.querySelector('h2').textContent = start ? 'Start' : TASK_LABEL[current()];
+    // (no project: Start, the Start page's icon and what to do, #8388; Simulate's with the Simulation tab in front, as the
+    // Simulate task's page was, #8545; Design's otherwise)
+    const start = !app?.S.project, sim = !start && simFront(), page = sim ? 'sim' : current();
+    empty.querySelector('h2').textContent = start ? 'Start' : sim ? BAR_LABEL.sim : TASK_LABEL[current()];
     if (start) delete empty.querySelector('h2').dataset.i18nTask;
     else empty.querySelector('h2').dataset.i18nTask = 'Design';   // ("Projetar", not "Projeto": the Design pane's, #1046, #4953)
     empty.dataset.start = start ? 'on' : 'off';
     // (Simulate with no test bench yet: one to create, or a module simulated with stimuli drawn in SSim: #917, #1291)
-    const sysSim = current() === 'sim' && benchTree(app.S.project);
-    const noBench = current() === 'sim' && !!app.S.project && !sysSim && !simChoices(app.S.project, app.S.modules).benches.length;
-    empty.querySelector('p').textContent = start ? NO_PROJECT : sysSim ? SYSTEM_SIM : noBench ? NO_BENCH : HINT[current()];
-    // (Simulate's side panel: the wizard's row whenever there is a design module to test, a bench or not, #1312, #1376)
-    // (whenever no simulation is open: a test bench's HDL left open in Simulate beside it, #1396)
-    simPanel?.refresh(on() && current() === 'sim' && !!app.S.project && !app.S.docs.some(d => /^isim:/.test(d.id)));
-    empty.querySelector('.ico').innerHTML = ICON[start ? 'home' : current()];
+    const sysSim = sim && benchTree(app.S.project);
+    const noBench = sim && !sysSim && !simChoices(app.S.project, app.S.modules).benches.length;
+    empty.querySelector('p').textContent = start ? NO_PROJECT : sysSim ? SYSTEM_SIM : noBench ? NO_BENCH : HINT[page];
+    empty.querySelector('.ico').innerHTML = ICON[start ? 'home' : page];
     const go = empty.querySelector('button');
-    go.textContent = ACTION[current()];
+    go.textContent = ACTION[page];
     go.disabled = !mainEnabled();
     go.hidden = true;   // (no task's page has a button: their side panels' processes, #1349, #1376, #1367, #1420)
   }
-  fitSimTabs();   // (the tabs shown or not: #1259)
+  // (the Simulation tab's test benches whenever it shows no simulation: the wizard's row whenever there is a design module to
+  // test, a bench or not, #1312, #1376; a test bench's HDL open beside, #1396)
+  simPanel?.refresh(on() && !!app?.S.project && !simLeft);
 }
 
 const stepButton = (t = current()) => document.querySelector(`#toolbar .m-step[data-step="${STEP[t]}"]`);
-// (Simulate runs the test bench, whatever is selected: #800)
-const mainEnabled = () => (current() === 'sim' ? !!app?.S.project && !!simTarget(app.S.project, app.S.modules) : !!stepButton()?._enabled?.());
+// (Simulate runs the test bench, whatever is selected: #800; the Simulation tab in front, #8545)
+const simPage = () => !!app?.S.project && simFront();
+const mainEnabled = () => (simPage() ? !!simTarget(app.S.project, app.S.modules) : !!stepButton(current())?._enabled?.());
 /** The current task's main action: the design-flow button of the Silinx toolbar; Edit's Check checks the selected
  *  module, a test bench with the simulation's sources (one tree, no views: #799). */
 async function runMain() {
   if (!mainEnabled()) return;
-  if (current() === 'sim') { simulate(app); return; }
-  const b = stepButton(), S = app.S, mod = panes.sel?.module;
+  if (simPage()) { simulate(app); return; }
+  const b = stepButton(), mod = panes.sel?.module;
   if (current() === 'edit' && mod && designState.modules.find(m => m.name === mod)?.role === 'sim') {
     const { checkSyntax } = await import('./processes.js');   // (not at load: processes.js loads the app)
     checkSyntax(mod, true);
@@ -372,7 +366,15 @@ function followActive() {
   const t = taskOf(d);
   state.tasks[t].doc = d.id;
   keep();
+  // (a simulation brought to the front: the Simulation tab forward, its Instances and Objects there, #8545, as the Simulate
+  // task came forward before)
+  if (isSimDoc(d) && !simFront() && app.S.project) showSimTab();
   if (t !== current()) setTask(t, { fromDoc: true }); else tagDocs();
+}
+// the side panel's Simulation tab in front, the panel shown if it was folded (#8545)
+function showSimTab() {
+  if (!arr().side) arrange({ [sideKey()]: true });
+  app.showLeftPage(SIM_PAGE);
 }
 
 let implDot = null;
@@ -393,8 +395,9 @@ function refreshDots() {
   const none = !!app && !app.S.project;
   const tool = app?.projectTool() || SILINX;
   if (none && on() && current() !== 'edit') { setTask('edit'); app.showLeftPage('start'); }   // (its Start page, #1272)
-  // (Design's Implementation tab: there or not, #8388; no state dot, the Implement button's alone, #8444)
-  if (on()) refreshImplTab(app, { tool, none });
+  // (the Implementation and Simulation tabs: there or not, #8388, #8545; no state dot, the Implement and Simulate buttons' alone,
+  // #8444)
+  if (on()) { refreshImplTab(app, { tool, none }); refreshSimTab(app, { tool, none }); }
   // (no project: every button off, the Start page in front, #8388; Design on before, #1260)
   const collabOff = !!document.querySelector('#left-tabs .tab[data-page="collab"]')?.hidden;
   for (const b of document.querySelectorAll('.task-btn')) {
@@ -412,16 +415,19 @@ function refreshDots() {
   }
 }
 
-/** The task bar's button pressed: the task's, Design's that of the tab in front (Implementation, Collaboration, #8388). */
-export const barButton = (task, page) => task !== 'edit' ? task : page === IMPL_PAGE ? 'impl' : page === 'collab' ? 'collab' : 'edit';
+/** The task bar's button pressed: the task's, Design's that of the tab in front (Simulation, #8545; Implementation,
+ *  Collaboration, #8388). */
+export const barButton = (task, page) => task !== 'edit' ? task : page === SIM_PAGE ? 'sim' : page === IMPL_PAGE ? 'impl' : page === 'collab' ? 'collab' : 'edit';
 
 // a button of the task bar pressed: its task in front, and its tab of Design's side panel, the panel shown if it was
 // folded (#8388)
 function press({ task, page }) {
   setTask(task);
   if (!page || current() !== task || !app?.S.project) return;
-  if (!arr().side) arrange({ [sideKey()]: true, max: false });
+  if (!arr().side || arr().max) arrange({ [sideKey()]: true, max: false });   // (folded or maximized: shown, #8545)
   document.querySelector(`#left-tabs .tab[data-page="${page}"]`)?.click();
+  // (a phone: the side panel shown on it, web/js/phone.js; Design's keeps the pane, as before)
+  if (page !== 'design') dispatchEvent(new CustomEvent('silinx:task-pressed', { detail: { page } }));
 }
 
 function taskButton(b) {
@@ -431,8 +437,8 @@ function taskButton(b) {
 
 // the task switchers, the task's bar and the page of a task with no document: there in the Tasks interface
 // only (the other interfaces' pages, their tests and their translations do not have them)
-const PARTS = ['task-switch', 'task-tabs', 'task-bar', 'task-empty', 'task-sim-panel', 'task-sim-split', 'task-procs-tab', 'task-view'];   // (their ids)
-const PAGE_NAME = { start: 'Start', design: 'Design', test: 'Test', files: 'Files', teaching: 'Teaching', collab: 'Collaboration', [IMPL_PAGE]: 'Implementation' };
+const PARTS = ['task-switch', 'task-tabs', 'task-bar', 'task-empty', 'task-sim-tab', 'task-sim-page', 'task-procs-tab', 'task-view'];   // (their ids)
+const PAGE_NAME = { start: 'Start', design: 'Design', test: 'Test', files: 'Files', teaching: 'Teaching', collab: 'Collaboration', [SIM_PAGE]: 'Simulation', [IMPL_PAGE]: 'Implementation' };
 function build() {
   const $ = id => document.getElementById(id);
   if ($('task-bar')) return;
@@ -463,12 +469,11 @@ function build() {
   // (Simulate's page: its title and text, what to simulate in its side panel beside it, #1376)
   $('workspace').append(h('div', { id: 'task-empty', hidden: true },
     h('span', { class: 'ico' }), h('h2'), h('p'), h('button', { class: 'm-step', type: 'button', onclick: runMain })));
-  simPanel = mountSimPanel(app, { simulate: () => simulate(app) });
-  mountSimSplit(document.getElementById('task-sim-panel'));   // (its width dragged, as the other tasks' side panel's, #4627)
-  // Edit's pages: tabs above the hierarchy, the closed pages' name their tooltip (web/css/tasks.css, #984); the test
-  // benches a page of their own, after Design (#1016)
-  // Design's Implementation tab, between its Design and Files tabs (#8388: the Implement task's side panel before, #1160, #1207)
+  // the side panel's tabs above its pages, the closed pages' name their tooltip (web/css/tasks.css, #984): its Implementation
+  // tab after Design (#8388: the Implement task's side panel before, #1160, #1207), then its Simulation tab between them
+  // (#8545: the Simulate task's own side panel before, #800, #1376; its width the side panel's, #4627 before)
   mountImplTab(app, $('left-tabs'));
+  simPanel = mountSimPanel(app, { simulate: () => simulate(app), page: mountSimTab(app, $('left-tabs')) });
   // (Emulate's Processes and Files, under a tab of their own, #1399, #4609: gone with the task, #8051)
   for (const t of $('left-tabs').querySelectorAll('.tab')) t.title = PAGE_NAME[t.dataset.page];
   // (the Implementation tab holds the project's tree and its processes alone: no list of the flow's files above them, the
@@ -516,7 +521,7 @@ export function restoreStartTask() {
   const t = startTask, page = startPage;
   startTask = startPage = null;
   if (on() && t) setTask(t);   // (in it already, its own document brought to the front: the reopened ones switched none, #8359)
-  // (a page kept by Implement's task, #8388: Design's Implementation tab in front)
+  // (a page kept by Implement's task, #8388, or Simulate's, #8545: the side panel's Implementation or Simulation tab in front)
   if (on() && page && app.S.project) app.showLeftPage(page);
 }
 
@@ -582,6 +587,6 @@ export function initTasks(a) {
   new ResizeObserver(() => fitHeader()).observe($('topbar'));
   new MutationObserver(() => fitHeader()).observe($('topbar'), { childList: true, subtree: true, characterData: true });
   // (no bars' buttons to follow the project since #5939: the rows' menus, #1423 before)
-  setInterval(() => { if (on()) { refreshDots(); if (current() === 'sim') { if (simPanel) simPanel.refresh(); else refreshBench(app); tagDocs(); } const g = document.querySelector('#task-empty button'); if (g) g.disabled = !mainEnabled(); } }, 1000);
+  setInterval(() => { if (on()) { refreshDots(); if (simFront()) { refreshBench(app); tagDocs(); } const g = document.querySelector('#task-empty button'); if (g) g.disabled = !mainEnabled(); } }, 1000);
   apply();
 }

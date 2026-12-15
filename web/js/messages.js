@@ -107,8 +107,8 @@ const shownSources = () => filterSources(picked, task);
 export const shownSourcesNow = () => (built ? shownSources() : null);
 // (the simulation in front: there may be several, #1161)
 const isimInput = () => document.querySelector('#workspace > .doc:not([hidden]) .isim .isim-cmdline input');
-// SSim's commands: in the Tasks interface while Simulate is in front, in the others while an SSim window is
-const simulating = () => !!isimInput() && (task === 'sim' || (task === null && /^isim(:|$)/.test(app?.S.active?.id || '')));
+// SSim's commands: while the Simulation tab is in front (Simulate's, #8545), or an SSim window is
+const simulating = () => !!isimInput() && (task === 'sim' || /^isim(:|$)/.test(app?.S.active?.id || ''));
 
 // (a line's source: its message's, decided where it was written, #4749: web/js/console.js log; a line of none, the
 // application's)

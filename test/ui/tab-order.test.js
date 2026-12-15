@@ -111,13 +111,13 @@ uiTest('#2887 a tab dragged between two others, clicked, closed, cancelled, move
   await page.drag(await at(page, 'c.vhd'), await at(page, 'b.vhd', 'l'), { steps: 10 });
   await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:xc3s250e\/src\//.test(d.id)).map((d) => d.title).join() === 'c.vhd,b.vhd,a.vhd', [], { what: 'c first' });
 
-  // Simulate and back: Design's order as it was
-  await open(page, 'xc3s250e/sim/tb_a.vhd', { task: 'sim' });
-  await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
-  assert.deepEqual(await rows(page), { one: ['tb_a.vhd*'] });
+  // the Simulation tab and back (#8545: the side panel's, the documents as they are): the order as it was
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.waitFor(() => document.getElementById('left')?.dataset.page === 'sim', [], { what: 'Simulate' });
+  await open(page, 'xc3s250e/sim/tb_a.vhd');
   await page.click('#task-switch .task-btn[data-task="edit"]');
-  await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
-  assert.deepEqual((await rows(page)).one.map((t) => t.replace(/\*$/, '')).filter((t) => t !== 'tb_a.vhd'), ['c.vhd', 'b.vhd', 'a.vhd']);
+  await page.waitFor(() => document.getElementById('left')?.dataset.page === 'design', [], { what: 'Design' });
+  assert.deepEqual((await rows(page)).one.map((t) => t.replace(/\*$/, '')), ['c.vhd', 'b.vhd', 'a.vhd', 'tb_a.vhd']);
   await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find((d) => d.title === 'b.vhd')));
 
   // kept with the project: a reload opens them in that order

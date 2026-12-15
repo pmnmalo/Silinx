@@ -57,8 +57,8 @@ for (const theme of ['light', 'dark']) {
     // SSim's Force Selected Signal
     await go(page, 'sim');
     await page.click('#task-sim-panel .task-sim-bench .row');
-    await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim-objs tbody tr')?.getClientRects().length > 0, [], { what: 'the simulation', timeout: 60000 });
-    await page.rightClick('.doc:not([hidden]) .isim-objs tbody tr');
+    await page.waitFor(() => document.querySelector('#task-sim-host .isim-objs tbody tr')?.getClientRects().length > 0, [], { what: 'the simulation', timeout: 60000 });
+    await page.rightClick('#task-sim-host .isim-objs tbody tr');
     await page.click('.isim-menu-item', { text: 'Force Constant...' });
     await page.waitFor(() => document.querySelector('.isim-dlg')?.getClientRects().length > 0, [], { what: 'Force Selected Signal' });
     const ssim = await look(page, '.isim-dlg', '.isim-dlg .dlg-title', '.isim-dlg .dlg-body', '.isim-dlg .dlg-buttons .btn', '.isim-dlg .isim-dlg-grid :is(input, select)');

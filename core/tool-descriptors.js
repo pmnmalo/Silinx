@@ -82,7 +82,9 @@ const SILINX_CHANGE = { synth: { label: OPEN_SYNTH, title: SILINX_TIP }, impl: {
 const LAB_TASKS = [
   // (the first task is Design, its id 'edit' kept: the kept state, the documents; 'Projetar' in Portuguese, #1046, #4953)
   { id: 'edit', label: 'Design', step: 'check', action: 'Check', hint: 'Open a source from the Design panel.', dots: ['check'] },   // (no Check here: Check Design is under the tree, #1349)
-  { id: 'sim', label: 'Simulate', step: 'simulate', action: 'Simulate', hint: 'Simulate the design: its waves open here.', dots: ['sim-check'] },
+  // (Simulate a task no more, #8545: a page, the side panel's Simulation tab, between its Design and Implementation tabs; the
+  // task bar's Simulate brings it forward)
+  { id: 'sim', page: true, label: 'Simulate', step: 'simulate', action: 'Simulate', hint: 'Simulate the design: its waves open here.', dots: ['sim-check'] },
   // (Emulate a task no more, #8051: Try it runs a design on its board, from the Design pane, its toolbar and the bench)
   // (Implement a task no more, #8388: page, Design's Implementation tab, between its Design and Files tabs; a tool without
   // it has no such tab)
@@ -444,7 +446,8 @@ export const toolOf = (device, open, { standalone = false, noDevice = false, ise
 /** Every tool's tasks, in their order: the kept state's and the switchers'. */
 export const allTasks = (tools = TOOLS) => [...new Map(tools.flatMap(t => t.tasks).map(t => [t.id, t])).values()];
 export const hasTask = (tool, id) => tool.tasks.some(t => t.id === id);
-/** The tasks of the task bar (#8388): every tool's tasks but the pages of Design's side panel (Implement's). */
+/** The tasks of the task bar (#8388): every tool's tasks but the pages of the side panel (Implement's, #8388; Simulate's, #8545):
+ *  Design's alone. */
 export const barTasks = (tools = TOOLS) => allTasks(tools).filter(t => !t.page);
 /** The simulation models a tool generates, its tree's (#3704: the emulator's models, none in the flows with no netgen):
  *  ['postsynth', 'posttrans', 'postmap', 'postpar'] or some of them. */

@@ -13,7 +13,6 @@ import * as wiz from './wizards.js';
 import { countEvent } from './analytics.js';
 import { S, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, withPrimitives } from './app.js';
 import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
-import { mountSimPages } from './tasks-sim-files.js';
 import { appLog, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { generateSimModel, readBuildFile, runImpl } from './implement.js';
@@ -290,21 +289,16 @@ async function runSimulationInner(mod, model, stale) {
         badges: name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id }) },
           // (the HDL drawn solid, as [Waveform]: the module's own source, #1357)
           ...moduleBadges(name).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
-            open: () => { const i = moduleInfo(name); if (i) openFile(i.file, i.line, undefined, { task: 'sim' }); } }))],
+            open: () => { const i = moduleInfo(name); if (i) openFile(i.file, i.line); } }))],
         // (a test bench's menu, the tree's empty space's, and the commands above the tree, as Design's: #1385;
         // web/css/tasks.css shows the bar there only)
         benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name)) : []),
         treeMenu: () => asSsim(treeItems(app)), goToSource: () => openModuleSource });
-      const tree = el.querySelector('.isim-inst-panel');
-      let pages = null;
-      if (tree) {
-        // (no bar above it since #5939: New Test Bench… and Import Test Bench… the hierarchy's empty space's menu)
-        const body = tree.querySelector(':scope > .body');
-        pages = mountSimPages(app, tree.querySelector('.task-sim-tabs'), [body]);   // (and the Files page, #1395)
-      }
+      // (no bar above its tree since #5939: New Test Bench… and Import Test Bench… the hierarchy's empty space's menu; no Files
+      // page of its own since #8545: the side panel's Files tab, #1395 before)
       // (brought to the front, e.g. its bench clicked in another simulation's tree: its bench shown expanded, #1267)
       // (the project read again, a test bench added, removed or renamed: its tree drawn again, #1364)
-      return { destroy: () => { pages?.destroy(); view.destroy?.(); }, view, onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => { view.refresh?.(); pages?.refresh(); } };
+      return { destroy: () => view.destroy?.(), view, onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => view.refresh?.() };
     },
   });
 }

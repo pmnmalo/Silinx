@@ -193,7 +193,7 @@ uiTest('#263 a long press on the ISim wave window\'s canvas opens its menu (Add 
 
   // the objects of the instance tree: the row pressed selected, its menu
   await page.showSide();   // (ISim's objects: the side panel, the Silinx interface's Simulate has it folded, #1149)
-  const objs = '.doc:not([hidden]) .isim-objs tbody tr';
+  const objs = '#task-sim-host .isim-objs tbody tr';
   await page.eval(() => window.Silinx.active.view.state.selObj?.clear());
   const objRef = await (async () => { await page.rightClick(objs); const it = await isimItems(page); await closeAll(page); return it; })();
   assert.ok(objRef.includes('Add to Wave Window'), objRef.join(' | '));

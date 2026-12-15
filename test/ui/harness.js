@@ -493,9 +493,15 @@ class PageBase {
    *  'edit' from that tab, the Design page, as leaving Implement for Design was. */
   async task(t) {
     if (t === 'impl') return this.implementation();
+    if (t === 'sim') return this.simulation();
     await this.click(`#task-switch .task-btn[data-task="${t}"]`);
     await this.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: t });
-    if (t === 'edit' && await this.eval(() => document.getElementById('left')?.dataset.page === 'impl')) await this.click('#left-tabs .tab[data-page="design"]');
+    if (t === 'edit' && await this.eval(() => ['impl', 'sim'].includes(document.getElementById('left')?.dataset.page))) await this.click('#left-tabs .tab[data-page="design"]');
+  }
+  /** The side panel's Simulation tab in front (#8545: the Simulate task before), by the task bar's Simulate. */
+  async simulation() {
+    await this.click('#task-switch .task-btn[data-task="sim"]');
+    await this.waitFor(() => document.getElementById('left')?.dataset.page === 'sim', [], { what: 'the Simulation tab in front' });
   }
   /** Design's Implementation tab in front (#8388: the Implement task's side panel before): Design first, then the tab. */
   async implementation() {

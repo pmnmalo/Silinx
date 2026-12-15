@@ -97,7 +97,7 @@ export async function applyViewState(v, { keepFront = false } = {}) {
   if (keepFront) addEventListener('silinx:doc-activated', other);
   try {
     if (v.view === 'sim' || v.view === 'impl') { if (v.view !== designState.view) setView(v.view); }
-    if (['design', 'impl', 'files', 'teaching', 'collab'].includes(v.page)) showLeftPage(v.page);   // (impl: the Implementation tab, #8388)
+    if (['design', 'sim', 'impl', 'files', 'teaching', 'collab'].includes(v.page)) showLeftPage(v.page);   // (impl, sim: the Implementation and Simulation tabs, #8388, #8545)
     for (const id of v.open) {
       const [re, open] = REOPEN.find(([r]) => r.test(id)) || [];
       if (!re) continue;

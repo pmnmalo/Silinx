@@ -66,7 +66,7 @@ uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge
   await page.eval(() => document.querySelector('#task-sim-panel .task-sim-bench > .row .twisty').click());
   // in Portuguese: the names as they are, the processes translated
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => document.querySelector('#task-sim-panel .tab-lbl')?.textContent === 'Simulação', [], { what: 'Portuguese' });
+  await page.waitFor(() => document.querySelector('#task-sim-tab .tab-lbl')?.textContent === 'Simulação', [], { what: 'Portuguese' });
   assert.deepEqual(await rows(page, '#task-sim-panel .task-sim-benches'), ['Hier', `  ${DEV}`, '    tb_top', '      uut : top', '        u1 : inv']);
   await task(page, 'impl');
   assert.deepEqual((await rows(page, '#procs')).slice(0, 5), ['Hier', `  ${DEV}`, '    top', '      Resumo do Projeto/Relatórios', '      Planeamento de Pinos de E/S']);

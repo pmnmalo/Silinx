@@ -242,7 +242,7 @@ export function mountISim(container, opts = {}) {
     <div class="isim-toolbar"></div>
     <div class="isim-main">
       <div class="isim-left">
-        <div class="ise-panel isim-inst-panel"><div class="task-sim-tabs" role="tablist"><span class="tab active" role="tab"><span class="tab-lbl">Simulation</span></span></div><div class="caption">Instances and Processes</div><div class="body"><ul class="tree isim-tree"></ul></div></div>
+        <div class="ise-panel isim-inst-panel"><div class="caption">Instances and Processes</div><div class="body"><ul class="tree isim-tree"></ul></div></div>
         <div class="isim-split-h isim-split-left"></div>
         <div class="ise-panel isim-obj-panel"><div class="caption">Objects<span class="spacer"></span><span class="isim-obj-scope"></span></div>
           <div class="body"><table class="isim-objs"><thead><tr><th class="c-chk"></th><th>Object Name</th><th>Value</th><th>Data Type</th></tr></thead><tbody></tbody></table></div></div>
@@ -271,12 +271,12 @@ export function mountISim(container, opts = {}) {
     <div class="doc-status isim-status"><span class="isim-st-msg">Ready</span><span class="isim-progress"><span></span></span><span class="isim-st-delta"></span><span class="isim-st-time"></span></div>
   `;
   container.appendChild(root);
-  const $ = (s) => root.querySelector(s);
+  const leftEl = root.querySelector('.isim-left'), $ = (s) => root.querySelector(s) || leftEl.querySelector(s);   // (its Instances and Objects: the Simulation tab's too, #8545)
   $('.isim-title-text').textContent = opts.title || `SSim - [${design.top?.name ?? 'design'}]`;
   const treeEl = $('.isim-tree'), objBody = $('.isim-objs tbody'), cons = $('.isim-console'), cmdInput = $('.isim-cmdline input');
   const cn = $('.isim-names'), cw = $('.isim-waves'), vsc = $('.isim-vscroll'), hsc = $('.isim-hscroll');
   const waveArea = $('.isim-wavearea');
-  const leftEl = $('.isim-left'), bottomEl = $('.isim-bottom');
+  const bottomEl = $('.isim-bottom');
 
   // ---------------------------------------------------------------- toolbar (isim-toolbar.js)
   const { btns, rfUnit, rfVal, stimBar } = mountToolbar({

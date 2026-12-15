@@ -229,13 +229,13 @@ Finished circuit initialization process.
 
   // ---- Add to Wave Window (Recursive) from the instance tree: a divider per instance and its signals
   await page.showSide();
-  await page.rightClick('.doc:not([hidden]) .isim-tree .row', { text: '' });
+  await page.rightClick('#task-sim-host .isim-tree .row', { text: '' });
   await menuItem(page, 'Add to Wave Window (Recursive)');
   assert.deepEqual(await rows(page), ['tb/clk', '-- Counter out', 'tb/q', '-- /tb', 'tb/clk', 'tb/q', '-- /tb/u', 'tb/clk', 'tb/q', 'tb/u/r']);  // (u's ports are the test bench's signals)
 
   // ---- Copy Path from the Objects panel
   await page.eval(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
-  await page.rightClick('.doc:not([hidden]) .isim-objs tbody tr', { index: 1 });
+  await page.rightClick('#task-sim-host .isim-objs tbody tr', { index: 1 });
   await menuItem(page, 'Copy Path');
   assert.deepEqual(await page.eval(() => window.__copied), ['/tb/q']);
 
@@ -329,7 +329,7 @@ uiTest('ISim Wave window (#341): New Group, open / close, Rename Group, drag int
   await simTime(page, '1,000,000');
   // the instance u's signals too: clk q (tb), u/r
   await page.showSide();
-  await page.rightClick('.doc:not([hidden]) .isim-tree .row', { text: '' });
+  await page.rightClick('#task-sim-host .isim-tree .row', { text: '' });
   await menuItem(page, 'Add to Wave Window (Recursive)');
   const st = () => page.eval(() => window.Silinx.active.view.state.rows.map((r) => (r.kind === 'group' ? `[${r.name}${r.expanded ? '' : ' +'}]` : `${r.group != null ? '  ' : ''}${r.kind === 'div' ? `-- ${r.name}` : r.sig.path.replace(/\./g, '/')}`)));
   const asked = [];

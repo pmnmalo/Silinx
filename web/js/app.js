@@ -544,9 +544,9 @@ export { closeAllDocs, restoreViewState, saveViewState } from './view-state.js';
 export function closeDocByPath(path) { for (const d of [...docsState.docs]) if (d.path === path) { d.dirty = false; closeDoc(d); } }
 
 // ---- HDL / text editor
-// (task: the Tasks interface's task the document is shown in, `sim` from the Simulation tree's HDL badge, #1332; else
-// its id's, web/js/tasks.js taskOfDoc)
-export async function openFile(path, line, col, { task } = {}) {
+// (no task of its own since #8545: one task, Design, its documents every one; Simulate's from the Simulation tree before,
+// #1332)
+export async function openFile(path, line, col) {
   if (!S.project) return;
   if (path.endsWith('.asm.json')) return openAsm(path);
   if (path.endsWith('.sch.json')) return openSch(path);
@@ -581,7 +581,7 @@ export async function openFile(path, line, col, { task } = {}) {
     const templates = hdlTemplates ?? (await import('/core/source-templates.js')).templatesOf(path, cpuOfFile(path));
     const cpu = cpuOf(path), lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : isConstraintsFile(path) ? 'ucf' : isC(path) || cpu ? 'c' : 'text';   // (ucf: every family's constraints file, its check, #6475; c: Silinx HLS, #1524; C++ too, #1590; a processor's C, its own checks, #6127)
     doc = openDoc({
-      id, path, task, title: path.split('/').pop(), tooltip: path, icon: /\.ucf$/i.test(path) ? 'ucf' : (await import('./file-kind-icons.js')).fileKind(path).icon,   // (its kind's, #6126)
+      id, path, title: path.split('/').pop(), tooltip: path, icon: /\.ucf$/i.test(path) ? 'ucf' : (await import('./file-kind-icons.js')).fileKind(path).icon,   // (its kind's, #6126)
       create(el, d) {
         // the HDL generated from a drawing is read-only: the drawing is the base, edited instead (#1176)
         // (on a phone, #5121: read only, the phone's notice; a generated or followed file's own notice instead)
@@ -719,7 +719,7 @@ export async function openFile(path, line, col, { task } = {}) {
         };
       },
     });
-  } else { doc.task = task; activateDoc(doc); }   // (the task it is opened from now: Simulation's or Design's)
+  } else activateDoc(doc);
   // (opened again, no line asked for: where its cursor was, #1299)
   const kept = fresh && !line && doc?.editor && keptCursor(S.project.name, path);
   if (kept) setTimeout(() => { try { doc.editor?.setCursor(kept); } catch { /* the file is shorter now */ } }, 30);
@@ -798,7 +798,10 @@ async function boot() {
   mountPhoneToolbar();   // (a phone: the tools it is for, the others in a menu, #5121)
   fitPhoneMenus();
   mountSplit();   // (the Split button, #1652)
-  splitter($('v-split'), $('left'), LEFT_SPLIT);
+  // (its width the narrow screen's CSS reads too, --left-w: the one side panel's, #1463, #8545)
+  const leftW = (w) => { if (w) document.documentElement.style.setProperty('--left-w', typeof w === 'number' ? `${w}px` : w); };
+  splitter($('v-split'), $('left'), { ...LEFT_SPLIT, onSize: leftW });
+  leftW($('left').style.width);
   splitter($('h-split'), $('console-wrap'), { dir: 'v', min: 60, max: 700, invert: true, storageKey: 'xl.consoleH' });
   showTeachingTab();   // (hidden until it is mature, #7391)
   initLeftTabs();

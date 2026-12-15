@@ -184,7 +184,7 @@ D2..D7.
 
 ## Simulate Bench
 
-In the **Simulate** task, the Bench's **Simulate Bench** opens the bench's simulation in a tab of its own (a board's
+In the **Simulation** tab, the Bench's **Simulate Bench** opens the bench's simulation in a tab of its own (a board's
 **Simulate Node** runs that board alone, its cables' other ends said open).
 
 ![Simulate Bench: the uart-avr example run, each wire's bytes in the link inspector, the Arduino's registers](../../images/bench-simulate.webp)
@@ -277,7 +277,7 @@ switch, a button, a pin) set at their times and what its board shows; `bench` th
 
 ## Simulate: a stimulus and its assertions
 
-In the **Simulate** task, **Simulation Properties…** names a **stimulus file** (`<name>.stim.json`): what happens at
+In the **Simulation** tab, **Simulation Properties…** names a **stimulus file** (`<name>.stim.json`): what happens at
 given times (a switch, a button or a free header pin set, text typed into a terminal) and what the run must show then,
 its `expect` list:
 
@@ -359,7 +359,7 @@ now); with the local server, **Program** of an Arduino whose board it does not s
 1. New Project ▸ **Multi-device**, Example **Example: uart-avr**, Finish. Its bench opens in its component view: `uno` (an
    Arduino Uno with `uno/hello.asm`, assembled when it first runs) cabled by `serial` to `fpga` (the `uart` module on a
    Basys2). **Components** shows the two boards as they are on the bench; select the cable for its wiring.
-2. In the **Simulate** task, **Simulate Bench**, then **Run 100 ms**. In the link inspector, `serial_uno` (the Arduino's
+2. In the **Simulation** tab, **Simulate Bench**, then **Run 100 ms**. In the link inspector, `serial_uno` (the Arduino's
    TX to the FPGA's RX) shows `Hello from Arduino!` and `serial_fpga` (the FPGA's TX back) the same text: the FPGA echoes each byte.
 3. **Waves**: the Arduino's pins (D0 and D1, and D8 to D13, the port B its program writes), the FPGA's rx and tx, and the
    two wires, over the 100 ms.

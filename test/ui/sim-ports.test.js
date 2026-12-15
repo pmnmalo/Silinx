@@ -60,10 +60,10 @@ uiTest('#1519 Simulate a design module with no test bench: the wave window gets 
   assert.deepEqual(await rows(page), ['ctr/clk', 'ctr/rst', 'ctr/q', 'ctr/en', 'ctr/tc']);
   // the Objects panel lists them all, the ports checked
   await page.showSide();
-  const objects = () => page.eval((d) => [...document.querySelectorAll(`${d} .isim-objs tbody tr`)].map((tr) => [tr.querySelector('.c-name').textContent, tr.querySelector('input').checked]), DOC);
+  const objects = () => page.eval((d) => [...document.querySelectorAll(`#task-sim-host .isim-objs tbody tr`)].map((tr) => [tr.querySelector('.c-name').textContent, tr.querySelector('input').checked]), DOC);
   assert.deepEqual(await objects(), [['clk', true], ['rst', true], ['q', true], ['en', true], ['tc', true], ['c', false], ['full', false]]);
   // Add to Wave Window from the Objects panel: c at the end, with its waveform
-  await page.rightClick(`${DOC} .isim-objs tbody tr`, { index: 5 });
+  await page.rightClick(`#task-sim-host .isim-objs tbody tr`, { index: 5 });
   await menuItem(page, 'Add to Wave Window');
   assert.deepEqual(await rows(page), ['ctr/clk', 'ctr/rst', 'ctr/q', 'ctr/en', 'ctr/tc', 'ctr/c']);
   assert.ok(await page.eval(() => window.Silinx.active.view.state.rows.at(-1).sig.wave.t.length) >= 1, 'c has a waveform');

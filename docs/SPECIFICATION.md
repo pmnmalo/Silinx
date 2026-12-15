@@ -1134,7 +1134,7 @@ run what is new since the last (each wire's bytes decoded since, each terminal's
 `core/bench-report-delta.js`), and the page keeps each wire's last 200 bytes and each terminal's last 20 000
 characters, so a long run (the bench's Try it has no end) costs the same at each frame.
 
-**The Simulate task and Design's Implementation tab draw the Design pane's rows** (#6537; the Implement task's until #8388): the project, its **Bench** (its
+**The side panel's Simulation and Implementation tabs draw the Design pane's rows** (#6537; the Simulate and Implement tasks' until #8545 and #8388): the project, its **Bench** (its
 circuit's file beside it), its boards under it, the other devices under the project, in the bench's order; a processor
 board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-device-info.js` `benchTree`, the MCP's `project_info`'s
 `tree` too; its `deviceDetails`, each device with its files and folder, and its `benchModel`, the model the engine reads the
@@ -1298,7 +1298,7 @@ it printed, the globals and the pins it changed (its waves' levels at the two ma
 bench's worker (`web/js/bench-remote.js`), the MCP's `try_it` with a `.py` and its `arguments` (numbers or Python's
 texts; `max_ms`, 50 by default) in the server.
 
-**The Simulate task** of a bench of several devices (#5581's part 3, `web/js/bench-simulate-ui.js`) shows the bench's tree in
+**The Simulation tab** of a bench of several devices (#5581's part 3, the Simulate task's until #8545, `web/js/bench-simulate-ui.js`) shows the bench's tree in
 place of the test benches:
 
 - the Bench's row: **Simulation Properties…** and **Simulate Bench**;
@@ -1306,7 +1306,7 @@ place of the test benches:
   **Simulate Node**.
 
 Simulate Bench and Simulate Node open
-the bench's simulation view in a document of its own, `syssim:<file>`, in the Simulate task (`web/js/bench-sim-open.js`):
+the bench's simulation view in a document of its own, `syssim:<file>`, in the document area (`web/js/bench-sim-open.js`):
 its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The run goes on for the run's time.
 
 - **The Simulation Properties** are the project's (`silinx.json`'s `system.simulate`, `core/bench-alone.js`):

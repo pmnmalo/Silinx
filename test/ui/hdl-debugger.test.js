@@ -75,8 +75,8 @@ uiTest('#6650 HDL breakpoints: blinky-fpga stopped at a Verilog line, its steps 
   // (stopped: its steps, its place in the status line, its instance's signals in Objects, its line marked in its editor)
   assert.deepEqual(await shown(page), ['Step Into', 'Step Over', 'Step Out', 'Run to Cursor']);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .isim-st-msg`).textContent, D), 'Stopped at basys2/src/counter.v:25');
-  assert.equal(await page.eval((d) => document.querySelector(`${d} .isim-obj-scope`).textContent, D), '/tb_top/uut/u_pre');
-  assert.ok((await page.eval((d) => [...document.querySelectorAll(`${d} .isim-objs .c-name`)].map((c) => c.textContent), D)).includes('tick'));
+  assert.equal(await page.eval((d) => document.querySelector(`#task-sim-host .isim-obj-scope`).textContent, D), '/tb_top/uut/u_pre');
+  assert.ok((await page.eval((d) => [...document.querySelectorAll(`#task-sim-host .isim-objs .c-name`)].map((c) => c.textContent), D)).includes('tick'));
   assert.equal(await stopLineOf(page, 'basys2/src/counter.v'), 25);
   // its console line a link to its line
   assert.equal(await page.eval((d) => [...document.querySelectorAll(`${d} .isim-ln`)].find((l) => / stopped at /.test(l.textContent)).title, D), 'basys2/src/counter.v:25');
@@ -145,7 +145,7 @@ uiTest('#6650 a VHDL test bench: its process\'s variables in Objects at a stop, 
   assert.equal(await nextLine(page, 0, STOP), 'tb/process_8 stopped at xc3s250e/sim/tb.vhd:14 (breakpoint), at 5 ns, delta 0');
   assert.equal(await nextLine(page, 0, /^Variables: /), 'Variables: k = 11, up = false.');
   await page.waitFor(() => !window.Silinx.active.view.state.running, [], { what: 'the run ended' });
-  const vars = () => page.eval((d) => [...document.querySelectorAll(`${d} .isim-objs tr.isim-var`)].map((r) => [...r.children].slice(1).map((c) => c.textContent)), D);
+  const vars = () => page.eval((d) => [...document.querySelectorAll(`#task-sim-host .isim-objs tr.isim-var`)].map((r) => [...r.children].slice(1).map((c) => c.textContent)), D);
   assert.deepEqual(await vars(), [['k', '11', 'variable'], ['up', 'false', 'variable']]);
   // (Step Over: its next statement, its variables then)
   assert.equal(await stepTo(page, 'over'), 'tb/process_8 stopped at xc3s250e/sim/tb.vhd:15 (step), at 5 ns, delta 0');

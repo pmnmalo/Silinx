@@ -149,9 +149,9 @@ uiTest('#1018 Tasks ▸ Simulate: choosing the test bench or the model simulates
   await noWarnings(page);
 }, { build: DEV, timeout: 300000 });
 
-// #1161: Simulate keeps a tab per simulation (each test bench and model its own); its side panel, Simulation and
-// Instances, a tab as Design's pages, lists every test bench of the project, the one simulated opened as its instances,
-// another one simulated (in its own tab) when clicked; Design has no Test page
+// #1161: Simulate keeps a tab per simulation (each test bench and model its own); the side panel's Simulation tab (#8545:
+// Simulate's own side panel before) lists every test bench of the project, the one simulated opened as its instances,
+// another one simulated (in its own tab) when clicked; no Test page
 uiTest('#1161 Tasks ▸ Simulate: a tab per simulation; Simulation lists the test benches, another one simulated by a click', E, async (page) => {
   const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/sim/tb_top.vhd'), 'utf8');
   await makeProject(env, { name: 'TasksSimTabs', template: 'blinky-fpga', files: { 'basys2/sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'basys2/sim/tb_two.vhd': 'sim' } });
@@ -164,30 +164,30 @@ uiTest('#1161 Tasks ▸ Simulate: a tab per simulation; Simulation lists the tes
   await simShown(page, 'tb_top', 'Behavioral');
   await page.showSide();
   const panel = () => page.eval(() => {
-    const d = document.querySelector('.doc:not([hidden]) .isim'), vis = (e) => !!e && e.getClientRects().length > 0;
-    return { tab: vis(d.querySelector('.task-sim-tabs')) ? d.querySelector('.task-sim-tabs .tab').textContent : null, caption: vis(d.querySelector('.isim-inst-panel > .caption')),
+    const d = document.getElementById('task-sim-host'), vis = (e) => !!e && e.getClientRects().length > 0;
+    return { tab: document.querySelector('#left-tabs .tab.active .tab-lbl').textContent, caption: vis(d.querySelector('.isim-inst-panel > .caption')),
       rows: [...d.querySelectorAll('.isim-tree > li > .row')].filter(vis).map((r) => r.querySelector('.lbl').textContent),
       open: [...d.querySelectorAll('.isim-tree > li')].filter((li) => li.querySelector(':scope > ul')).map((li) => li.querySelector('.lbl').textContent) };
   });
   assert.deepEqual(await panel(), { tab: 'Simulation', caption: false, rows: ['tb_top', 'tb_two'], open: ['tb_top'] });
   // the other test bench clicked: simulated in its own tab, the first one kept
-  await page.click('.doc:not([hidden]) .isim-tree li.task-bench .row');
+  await page.click('#task-sim-host .isim-tree li.task-bench .row');
   await simShown(page, 'tb_two', 'Behavioral');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs .tab')].filter((t) => t.getClientRects().length).map((t) => t.querySelector('.tlabel').textContent)), ['SSim (tb_top)', 'SSim (tb_two)']);
   await page.showSide();
   assert.deepEqual(await panel(), { tab: 'Simulation', caption: false, rows: ['tb_top', 'tb_two'], open: ['tb_two'] });
   // and back to the first by its row: its tab again, not a new simulation
   const from = (await logText(page)).length;
-  await page.click('.doc:not([hidden]) .isim-tree li.task-bench .row');
+  await page.click('#task-sim-host .isim-tree li.task-bench .row');
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top', [], { what: 'tb_top\'s tab' });
   assert.deepEqual(await started(page, from), []);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .task-sim-tabs .tab')?.textContent === 'Simulação', [], { what: 'Portuguese' });
+  await page.waitFor(() => document.querySelector('#left-tabs .tab.active .tab-lbl')?.textContent === 'Simulação', [], { what: 'Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
-// #1343: a module's HDL opened from the Simulation tree: the simulation's side panel stays at its left, the source beside it
+// #1343: a module's HDL opened from the Simulation tree: the simulation's tree stays in the Simulation tab, the source beside it
 uiTest('#1343 Tasks ▸ Simulate: a test bench\'s HDL from the Simulation tree opens beside the tree, not over it; folded: alone', E, async (page) => {
   await makeProject(env, { name: 'TasksSimHdl', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
@@ -197,15 +197,15 @@ uiTest('#1343 Tasks ▸ Simulate: a test bench\'s HDL from the Simulation tree o
   await choose(page, 'task-bench', 'tb_top');
   await simShown(page, 'tb_top', 'Behavioral');
   await page.showSide();
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .badge', { text: 'VHDL-2008' });
+  await page.click('#task-sim-host .isim-tree > li > .row .badge', { text: 'VHDL-2008' });
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_top.vhd' && window.Silinx.active.editor, [], { what: 'the test bench\'s HDL' });
   const g = () => page.eval(() => {
     const r = (e) => e && e.getClientRects().length ? e.getBoundingClientRect() : null;
-    const side = r(document.querySelector('#workspace > .doc .isim-left')), file = r(window.Silinx.active.el), tabs = r(document.getElementById('doc-tabs'));
-    return { task: document.documentElement.dataset.task, side: !!side && side.width > 100, besides: !!side && file.left >= side.right - 1, tabs: !!side && Math.abs(tabs.left - side.right) < 2,
-      waves: !!r(document.querySelector('#workspace > .doc .isim-wavewin')), tree: [...document.querySelectorAll('#workspace > .doc .isim-tree > li > .row .lbl')].filter((e) => e.getClientRects().length).map((e) => e.textContent) };
+    const side = r(document.querySelector('#task-sim-host .isim-left')), file = r(window.Silinx.active.el), tabs = r(document.getElementById('doc-tabs'));
+    return { page: document.getElementById('left').dataset.page, side: !!side && side.width > 100, besides: !!side && file.left >= side.right - 1, tabs: !!side && tabs.left >= side.right - 1,
+      waves: !!r(document.querySelector('#workspace > .doc .isim-wavewin')), tree: [...document.querySelectorAll('#task-sim-host .isim-tree > li > .row .lbl')].filter((e) => e.getClientRects().length).map((e) => e.textContent) };
   });
-  assert.deepEqual(await g(), { task: 'sim', side: true, besides: true, tabs: true, waves: false, tree: ['tb_top'] });
+  assert.deepEqual(await g(), { page: 'sim', side: true, besides: true, tabs: true, waves: false, tree: ['tb_top'] });
   // its editor bar shown under the tabs, the source editable (#1357)
   assert.deepEqual(await page.eval(() => {
     const bar = window.Silinx.active.el.querySelector('.editor-bar').getBoundingClientRect(), tabs = document.getElementById('doc-tabs').getBoundingClientRect();
@@ -219,8 +219,7 @@ uiTest('#1343 Tasks ▸ Simulate: a test bench\'s HDL from the Simulation tree o
   await page.click('#task-view [data-act=side]');
   // the simulation's tab: the simulation again, its waves
   await page.click('#doc-tabs > .tab', { text: 'SSim (tb_top)' });
-  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || ''), [], { what: 'the simulation' });
-  assert.equal(await page.eval(() => !!document.querySelector('#workspace > .doc[data-sim-side]')), false);
+  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && !!document.querySelector('#task-sim-host .isim-left'), [], { what: 'the simulation, its tree' });
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
 
@@ -235,9 +234,9 @@ uiTest('#1345 Tasks ▸ Simulate: Maximize hides the side panel too, the waves f
   await simShown(page, 'tb_top', 'Behavioral');
   await page.showSide();
   const g = () => page.eval(() => {
-    const vis = (s) => !!document.querySelector(`.doc:not([hidden]) ${s}`)?.getClientRects().length;
-    const w = document.querySelector('.doc:not([hidden]) .isim-wavewin').getBoundingClientRect(), ws = document.getElementById('workspace').getBoundingClientRect();
-    return { side: vis('.isim-left'), fromLeft: Math.abs(w.left - ws.left) < 2, console: !!document.getElementById('console-wrap').getClientRects().length };
+    const vis = (s) => !!document.querySelector(s)?.getClientRects().length;
+    const w = document.querySelector('.doc:not([hidden]) .isim-wavewin').getBoundingClientRect(), main = document.getElementById('main').getBoundingClientRect();
+    return { side: vis('#task-sim-host .isim-left'), fromLeft: w.left - main.left < 12, console: !!document.getElementById('console-wrap').getClientRects().length };
   });
   assert.deepEqual(await g(), { side: true, fromLeft: false, console: true });
   await page.click('#task-view [data-act=max]');
@@ -261,7 +260,7 @@ uiTest('#1484 Tasks ▸ Simulate: maximized, the side panel\'s button shows the 
   await page.showSide();
   const g = () => page.eval(() => {
     const p = (a) => document.querySelector(`#task-view [data-act=${a}]`).getAttribute('aria-pressed');
-    return { max: document.documentElement.dataset.max, side: !!document.querySelector('.doc:not([hidden]) .isim-left')?.getClientRects().length,
+    return { max: document.documentElement.dataset.max, side: !!document.querySelector('#task-sim-host .isim-left')?.getClientRects().length,
       console: !!document.getElementById('console-wrap').getClientRects().length, pressed: [p('side'), p('console'), p('max')] };
   });
   // maximized by the keys: neither panel, their buttons not pressed
@@ -332,25 +331,25 @@ uiTest('#1316 #1332 #1365 Tasks ▸ Simulate: the Simulation tree\'s test bench 
   await choose(page, 'task-bench', 'tb_top');
   await simShown(page, 'tb_top', 'Behavioral');
   await page.showSide();
-  const rows = () => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .isim-tree .row')].filter((r) => r.querySelector('.lbl') && r.getClientRects().length)
+  const rows = () => page.eval(() => [...document.querySelectorAll('#task-sim-host .isim-tree .row')].filter((r) => r.querySelector('.lbl') && r.getClientRects().length)
     .map((r) => [r.querySelector('.lbl').textContent, ...[...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`)].join(' ')));
   const r = await rows();
   for (const want of ['tb_top Waveform* VHDL-2008*', 'uut', 'u_speed', 'u_pre']) assert.ok(r.includes(want), `${want}: ${r.join(' | ')}`);
   assert.ok(!r.some((x) => /ASM/.test(x)), r.join(' | '));
-  // tb_top's [VHDL]: its file opened here, the task still Simulation, the document Simulation's
+  // tb_top's [VHDL]: its file opened beside, the Simulation tab still in front (#8545: one task, the document Design's)
   const sim = await page.eval(() => window.Silinx.active.id);
-  const badgeOf = (name, text) => page.eval((n, t) => { const row = [...document.querySelectorAll('.doc:not([hidden]) .isim-tree .row')].find((x) => x.querySelector('.lbl')?.textContent === n);
+  const badgeOf = (name, text) => page.eval((n, t) => { const row = [...document.querySelectorAll('#task-sim-host .isim-tree .row')].find((x) => x.querySelector('.lbl')?.textContent === n);
     const b = [...row.querySelectorAll('.badge')].find((x) => x.textContent === t); b.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); }, name, text);
   await badgeOf('tb_top', 'VHDL-2008');
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_top.vhd', [], { what: 'the test bench\'s file open' });
-  assert.deepEqual(await page.eval(() => [document.querySelector('#task-switch .task-btn[aria-current="true"]')?.dataset.task, window.Silinx.active.el.dataset.task, window.Silinx.active.task]), ['sim', 'sim', 'sim']);
+  assert.deepEqual(await page.eval(() => [document.querySelector('#task-switch .task-btn[aria-current="true"]')?.dataset.task, document.getElementById('left').dataset.page, window.Silinx.active.el.dataset.task]), ['sim', 'sim', 'edit']);
   // [Waveform] (the simulation in front again, an instance selected): the test bench selected, the waveform in front
   await page.eval(async (id) => (await import('/js/app.js')).openDoc({ id }), sim);
-  await page.click('.doc:not([hidden]) .isim-tree .row .lbl', { text: 'u_speed' });
+  await page.click('#task-sim-host .isim-tree .row .lbl', { text: 'u_speed' });
   await badgeOf('tb_top', 'Waveform');
-  await page.waitFor((id) => window.Silinx.active?.id === id && document.querySelector('.doc:not([hidden]) .isim-tree .row.sel .lbl')?.textContent === 'tb_top', [sim], { what: 'tb_top selected, the waveform in front' });
+  await page.waitFor((id) => window.Silinx.active?.id === id && document.querySelector('#task-sim-host .isim-tree .row.sel .lbl')?.textContent === 'tb_top', [sim], { what: 'tb_top selected, the waveform in front' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .isim-tree .badge')].some((b) => b.textContent === 'Forma de Onda'), [], { what: 'Portuguese' });
+  await page.waitFor(() => [...document.querySelectorAll('#task-sim-host .isim-tree .badge')].some((b) => b.textContent === 'Forma de Onda'), [], { what: 'Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
@@ -367,43 +366,50 @@ uiTest('#1267 Tasks ▸ Simulate: a test bench clicked in Simulation shows its i
   await simShown(page, 'tb_top', 'Behavioral');
   await page.showSide();
   // the benches' rows: "twisty name", and whether its instances are shown
-  const tree = () => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .isim-tree > li')].filter((li) => li.getClientRects().length)
+  const tree = () => page.eval(() => [...document.querySelectorAll('#task-sim-host .isim-tree > li')].filter((li) => li.getClientRects().length)
     .map((li) => `${li.querySelector('.twisty').textContent} ${li.querySelector('.lbl').textContent}${li.querySelector(':scope > ul') ? ' +' : ''}`));
-  const row = (name) => page.click('.doc:not([hidden]) .isim-tree > li > .row', { index: ['tb_top', 'tb_two'].indexOf(name) });
+  const row = (name) => page.click('#task-sim-host .isim-tree > li > .row', { index: ['tb_top', 'tb_two'].indexOf(name) });
   assert.deepEqual(await tree(), ['▾ tb_top +', '▸ tb_two']);
   // collapsed by its twisty, then its row clicked: expanded again
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .twisty', { index: 0 });
-  await page.waitFor(() => !document.querySelector('.doc:not([hidden]) .isim-tree > li > ul'), [], { what: 'collapsed' });
+  await page.click('#task-sim-host .isim-tree > li > .row .twisty', { index: 0 });
+  await page.waitFor(() => !document.querySelector('#task-sim-host .isim-tree > li > ul'), [], { what: 'collapsed' });
   assert.deepEqual(await tree(), ['▸ tb_top', '▸ tb_two']);
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .lbl', { index: 0 });
-  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .isim-tree > li > ul'), [], { what: 'expanded by its row' });
+  await page.click('#task-sim-host .isim-tree > li > .row .lbl', { index: 0 });
+  await page.waitFor(() => !!document.querySelector('#task-sim-host .isim-tree > li > ul'), [], { what: 'expanded by its row' });
   // the other bench clicked: its instances shown, tb_top collapsed
   await row('tb_two');
   await simShown(page, 'tb_two', 'Behavioral');
   await page.showSide();
   assert.deepEqual(await tree(), ['▸ tb_top', '▾ tb_two +']);
   // collapsed in tb_two's tree, then tb_top and tb_two again by their rows: each one expanded when clicked
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .twisty', { index: 1 });
-  await page.waitFor(() => !document.querySelector('.doc:not([hidden]) .isim-tree > li > ul'), [], { what: 'tb_two collapsed' });
+  await page.click('#task-sim-host .isim-tree > li > .row .twisty', { index: 1 });
+  await page.waitFor(() => !document.querySelector('#task-sim-host .isim-tree > li > ul'), [], { what: 'tb_two collapsed' });
   await row('tb_top');
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top', [], { what: 'tb_top\'s tab' });
-  await page.waitFor(() => /tb_top \+/.test([...document.querySelectorAll('.doc:not([hidden]) .isim-tree > li')].map((li) => `${li.querySelector('.lbl').textContent}${li.querySelector(':scope > ul') ? ' +' : ''}`).join('|')), [], { what: 'tb_top expanded' });
+  await page.waitFor(() => /tb_top \+/.test([...document.querySelectorAll('#task-sim-host .isim-tree > li')].map((li) => `${li.querySelector('.lbl').textContent}${li.querySelector(':scope > ul') ? ' +' : ''}`).join('|')), [], { what: 'tb_top expanded' });
   assert.deepEqual(await tree(), ['▾ tb_top +', '▸ tb_two']);
   await row('tb_two');
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_two', [], { what: 'tb_two\'s tab' });
-  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .isim-tree > li > ul'), [], { what: 'tb_two expanded again' });
+  await page.waitFor(() => !!document.querySelector('#task-sim-host .isim-tree > li > ul'), [], { what: 'tb_two expanded again' });
   assert.deepEqual(await tree(), ['▸ tb_top', '▾ tb_two +']);
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
 
-// #1259: the side panel from the top of the work area, as Design's and Implement's; the simulations' tabs to its right
-uiTest('#1259 Tasks ▸ Simulate: the side panel from the top, the simulations\' tabs to its right above the waves; folded: the tabs from the left', E, async (page) => {
+// #1259, #8545: one side panel, its tabs Start, Design, Simulation, Implementation, Files, Collaboration (the maintainer's
+// decision): the Simulation tab holds the simulation's Instances and Objects, from the top of the work area; the simulations'
+// tabs and the waves to its right; its width the side panel's (#4627); folded: the tabs and the waves from the left
+uiTest('#1259 #8545 Tasks ▸ Simulate: the side panel\'s Simulation tab holds the simulation\'s tree, the tabs and the waves to its right; wider; folded: from the left', E, async (page) => {
   const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/sim/tb_top.vhd'), 'utf8');
   await makeProject(env, { name: 'TasksSimSide', template: 'blinky-fpga', files: { 'basys2/sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'basys2/sim/tb_two.vhd': 'sim' } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimSide');
+  // the side panel's tabs, in their order; Simulate brings the Simulation tab forward
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => !t.hidden && t.getClientRects().length).map((t) => t.dataset.page)),
+    ['start', 'design', 'sim', 'impl', 'files', 'collab']);
   await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.waitFor(() => document.getElementById('left').dataset.page === 'sim' && document.querySelector('#task-switch .task-btn[data-task="sim"]').getAttribute('aria-current') === 'true', [], { what: 'the Simulation tab, Simulate pressed' });
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit', 'Design the only task');
   await choose(page, 'task-bench', 'tb_top');
   await simShown(page, 'tb_top', 'Behavioral');
   await choose(page, 'task-bench', 'tb_two');
@@ -411,28 +417,29 @@ uiTest('#1259 Tasks ▸ Simulate: the side panel from the top, the simulations\'
   await page.showSide();
   const box = () => page.eval(() => {
     const r = (e) => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.right), b: Math.round(b.bottom) }; };
-    const d = document.querySelector('.doc:not([hidden]) .isim'), vis = (e) => !!e && e.getClientRects().length > 0;
-    const left = d.querySelector('.isim-left');
-    return { center: r(document.getElementById('center')), tabs: r(document.getElementById('doc-tabs')), side: vis(left) ? r(left) : null,
-      head: vis(left) ? r(d.querySelector('.task-sim-tabs')) : null, waves: r(d.querySelector('.isim-wavewin')) };
+    const left = document.querySelector('#task-sim-host .isim-left'), vis = (e) => !!e && e.getClientRects().length > 0;
+    return { panel: r(document.getElementById('left')), tabs: r(document.getElementById('doc-tabs')), side: vis(left) ? r(left) : null,
+      waves: r(document.querySelector('.doc:not([hidden]) .isim-wavewin')), inDoc: !!document.querySelector('.doc:not([hidden]) .isim .isim-left') };
   });
-  // open: the side panel and its header at the top, the tabs from its right edge to the window's, the waves below them
+  // open: the tree in the side panel, the tabs and the waves to its right; none left in the document
   let b = await box();
-  assert.deepEqual([b.side.y, b.head.y], [b.center.y, b.center.y], JSON.stringify(b));
-  assert.deepEqual([b.tabs.y, b.tabs.x, b.tabs.r], [b.center.y, b.side.r, b.center.r], JSON.stringify(b));
-  assert.deepEqual([b.waves.y, b.waves.x], [b.tabs.b, b.side.r], JSON.stringify(b));
-  // the side panel wider (its handle, the other tasks' splitter's, #4627): the tabs follow it
-  const at = await page.eval(() => { const s = document.getElementById('task-sim-split').getBoundingClientRect(); return { x: Math.round(s.x + s.width / 2), y: Math.round(s.y + 200) }; });
+  assert.ok(b.side && b.side.x >= b.panel.x && b.side.r <= b.panel.r, JSON.stringify(b));
+  assert.ok(b.tabs.x >= b.panel.r && b.waves.x >= b.panel.r && b.waves.y >= b.tabs.b - 1 && !b.inDoc, JSON.stringify(b));
+  // the side panel wider (its splitter): the tree with it
+  const at = await page.eval(() => { const s = document.getElementById('v-split').getBoundingClientRect(); return { x: Math.round(s.x + s.width / 2), y: Math.round(s.y + 200) }; });
   await page.drag(at, { x: at.x + 80, y: at.y });
-  await page.waitFor((w) => document.querySelector('.doc:not([hidden]) .isim-left').getBoundingClientRect().width > w + 40, [b.side.r - b.side.x], { what: 'the side panel wider' });
-  await page.waitFor(() => Math.round(document.getElementById('doc-tabs').getBoundingClientRect().x) === Math.round(document.querySelector('.doc:not([hidden]) .isim-left').getBoundingClientRect().right), [], { what: 'the tabs after it' });
+  await page.waitFor((w) => document.querySelector('#task-sim-host .isim-left').getBoundingClientRect().width > w + 40, [b.side.r - b.side.x], { what: 'the side panel wider' });
   // folded: the tabs and the waves from the left edge
   await page.click('#task-view [data-act=side]');
   await page.waitFor(() => document.documentElement.dataset.side === 'folded');
   await page.waitFor(() => Math.round(document.getElementById('doc-tabs').getBoundingClientRect().x) === Math.round(document.getElementById('center').getBoundingClientRect().x), [], { what: 'the tabs from the left' });
   b = await box();
   assert.equal(b.side, null);
-  assert.deepEqual([b.waves.x, b.waves.y], [b.center.x, b.tabs.b], JSON.stringify(b));
+  // the Design tab: the simulation stays in front, its tree in the Simulation tab's page
+  await page.click('#task-view [data-act=side]');
+  await page.click('#left-tabs .tab[data-page="design"]');
+  await page.waitFor(() => document.getElementById('left').dataset.page === 'design' && /^isim:/.test(window.Silinx.active?.id || '') && !document.querySelector('#task-sim-host .isim-left')?.getClientRects().length, [], { what: 'Design\'s tab' });
+  assert.equal(await page.eval(() => document.querySelector('#task-switch .task-btn[aria-current="true"]').dataset.task), 'edit');
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
 
@@ -469,8 +476,8 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   await page.click('#task-sim-panel .task-sim-bench .row');
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top' && !window.Silinx.active.view.state.running, [], { what: 'SSim', timeout: 60000 });
   await page.showSide();
-  assert.deepEqual(await bars('.doc:not([hidden]) .isim-inst-panel'), []);
-  await page.rightClick('.doc:not([hidden]) .isim-tree > li > .row .lbl', { text: 'tb_top' });
+  assert.deepEqual(await bars('#task-sim-host .isim-inst-panel'), []);
+  await page.rightClick('#task-sim-host .isim-tree > li > .row .lbl', { text: 'tb_top' });
   const m = await ssimMenu();
   // (its items as the app's menus' items: #1409)
   assert.equal(await page.eval(() => Math.round(document.querySelector('.isim-menu-root > .isim-menu-item').getBoundingClientRect().height)), 30);
@@ -478,21 +485,21 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   assert.deepEqual(m.slice(-BENCH.length), BENCH);
   await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   // (tb_top folded: the tree's empty space under it)
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .twisty');
-  await page.waitFor(() => !document.querySelector('.doc:not([hidden]) .isim-tree > li > ul'), [], { what: 'tb_top folded' });
-  await page.rightClick(await below('.doc:not([hidden]) .isim-inst-panel > .body'));
+  await page.click('#task-sim-host .isim-tree > li > .row .twisty');
+  await page.waitFor(() => !document.querySelector('#task-sim-host .isim-tree > li > ul'), [], { what: 'tb_top folded' });
+  await page.rightClick(await below('#task-sim-host .isim-inst-panel > .body'));
   assert.deepEqual(await ssimMenu(), ['New Test Bench…', 'Import Test Bench…']);
   await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#task-sim-tab .tab-lbl, #task-switch .task-btn[data-task="sim"]')?.textContent.includes('Simular'), [], { what: 'Portuguese' });
-  await page.rightClick(await below('.doc:not([hidden]) .isim-inst-panel > .body'));
+  await page.rightClick(await below('#task-sim-host .isim-inst-panel > .body'));
   assert.deepEqual(await ssimMenu(), ['Nova Bancada de Teste…', 'Importar Bancada de Teste…']);
   await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // Go To Source on an instance: its module's source in Design (u_speed: its ASM drawing)
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .twisty');
-  await page.rightClick('.doc:not([hidden]) .isim-tree .row .lbl', { text: 'u_speed' });
+  await page.click('#task-sim-host .isim-tree > li > .row .twisty');
+  await page.rightClick('#task-sim-host .isim-tree .row .lbl', { text: 'u_speed' });
   await ssimMenu();
   await page.click('.isim-menu-root > .isim-menu-item', { text: 'Go To Source' });
   await page.waitFor(() => document.documentElement.dataset.task === 'edit' && /speed_ctrl\.asm\.json$/.test(window.Silinx.active?.id || ''), [], { what: 'its ASM in Design' });
@@ -502,55 +509,27 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
 
-// #1395: Simulate's Files page, a tab beside Simulation (its side panel's and SSim's tree's, the same page in both): the
-// test benches' files; a double-click opens one in Simulate, a right-click its menu; Portuguese
-uiTest('#1395 Tasks ▸ Simulate: the Files page beside Simulation, the test benches\' files and their menu; Portuguese', E, async (page) => {
+// #1395, #8545: no Files page of Simulate's own (the side panel's Files tab, one side panel): no tabs in the Simulation tab's
+// page, nothing simulated or a simulation open
+uiTest('#1395 #8545 Tasks ▸ Simulate: no tabs of its own in the Simulation tab, the side panel\'s Files tab the files\'', E, async (page) => {
   await makeProject(env, { name: 'TasksSimFiles', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimFiles');
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  const state = (root) => page.eval((r) => {
-    const vis = (e) => !!e && e.getClientRects().length > 0;
-    return { tabs: [...document.querySelectorAll(`${r} .task-sim-tabs .tab`)].map((t) => `${t.textContent}${t.classList.contains('active') ? '*' : ''}`),
-      files: [...document.querySelectorAll(`${r} .task-sim-files .row`)].filter(vis).map((x) => `${x.querySelector('.lbl').textContent} ${x.querySelector('.meta').textContent}`),
-      tree: vis(document.querySelector(`${r} .task-sim-trees, ${r} > .body`)) };
-  }, root);
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row')?.getClientRects().length > 0, [], { what: 'the panel' });
-  assert.deepEqual(await state('#task-sim-panel'), { tabs: ['Simulation*', 'Files'], files: [], tree: true });
-  // each tab its icon, as Design's: the one in front its name too, the other its name as its tooltip (#1404)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel .task-sim-tabs .tab')].map((t) => [!!t.querySelector('.tab-ico svg'), t.querySelector('.tab-lbl').getBoundingClientRect().width > 1, t.title])),
-    [[true, true, 'Simulation'], [true, false, 'Files']]);
-  await page.click('#task-sim-panel .task-sim-tabs .tab[data-page=files]');
-  assert.deepEqual(await state('#task-sim-panel'), { tabs: ['Simulation', 'Files*'], files: ['tb_top.vhd (basys2/sim/tb_top.vhd)'], tree: false });
-  // its menu; a double-click opens it in Simulate
-  await page.rightClick('#task-sim-panel .task-sim-files .row');
-  assert.deepEqual(await page.waitFor(() => { const m = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return m.length ? m : null; }, [], { what: 'the menu' }),
-    ['Open', 'Rename…', 'Duplicate…', 'Remove', 'Check Syntax', 'Source Properties…']);   // (after Duplicate…, #5897; its two removals, #7399)
-  await page.closeMenus();
-  await page.dblclick('#task-sim-panel .task-sim-files .row');
-  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_top.vhd', [], { what: 'opened' });
-  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, window.Silinx.active.task]), ['sim', 'sim']);
-  await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
-  // simulated: SSim's tree has the same page in front; Simulation brings its tree back
-  await page.click('#task-sim-panel .task-sim-tabs .tab[data-page=tree]');
+  assert.equal(await page.eval(() => document.querySelectorAll('#left .task-sim-tabs, #left .task-sim-files').length), 0);
   await page.click('#task-sim-panel .task-sim-bench .row');
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top' && !window.Silinx.active.view.state.running, [], { what: 'SSim', timeout: 60000 });
   await page.showSide();
-  const doc = '.doc:not([hidden]) .isim-inst-panel';
-  await page.click(`${doc} .task-sim-tabs .tab[data-page=files]`);
-  assert.deepEqual(await state(doc), { tabs: ['Simulation', 'Files*'], files: ['tb_top.vhd (basys2/sim/tb_top.vhd)'], tree: false });
-  // Portuguese
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor((d) => document.querySelector(`${d} .task-sim-tabs .tab[data-page=files]`)?.textContent === 'Ficheiros', [doc], { what: 'Portuguese' });
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  await page.click(`${doc} .task-sim-tabs .tab[data-page=tree]`);
-  assert.deepEqual(await state(doc), { tabs: ['Simulation*', 'Files'], files: [], tree: true });
+  assert.equal(await page.eval(() => document.querySelectorAll('.task-sim-tabs, .task-sim-files').length), 0);
+  // the side panel's Files tab: the test bench's file there, opened in the document area
+  await page.click('#left-tabs .tab[data-page="files"]');
+  await page.waitFor(() => /tb_top\.vhd/.test(document.getElementById('files-page')?.textContent || ''), [], { what: 'the Files tab' });
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
 
-// #1396: every simulation closed, a test bench's HDL still open in Simulate: the side panel shown, the HDL and its tab
-// beside it
+// #1396: every simulation closed, a test bench's HDL still open: the Simulation tab's test benches shown, the HDL beside it
 uiTest('#1396 Tasks ▸ Simulate: the simulations closed, a test bench\'s HDL still open: the side panel shown, the HDL beside it', E, async (page) => {
   await makeProject(env, { name: 'TasksSimHdlLeft', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
@@ -560,14 +539,14 @@ uiTest('#1396 Tasks ▸ Simulate: the simulations closed, a test bench\'s HDL st
   await page.click('#task-sim-panel .task-sim-bench .row');
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top' && !window.Silinx.active.view.state.running, [], { what: 'SSim', timeout: 60000 });
   await page.showSide();
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .badge', { text: 'VHDL-2008' });
+  await page.click('#task-sim-host .isim-tree > li > .row .badge', { text: 'VHDL-2008' });
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_top.vhd', [], { what: 'its HDL' });
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.S.docs.find((d) => d.id === 'isim:tb_top')));
   await page.waitFor(() => !window.SilinxApp.S.docs.some((d) => /^isim:/.test(d.id)) && window.Silinx.active?.id === 'file:basys2/sim/tb_top.vhd', [], { what: 'the simulation closed' });
   await page.waitFor(() => !!document.getElementById('task-sim-panel')?.getClientRects().length, [], { what: 'the side panel', timeout: 5000 });
   assert.deepEqual(await page.eval(() => {
     const p = document.getElementById('task-sim-panel').getBoundingClientRect(), d = window.Silinx.active.el.getBoundingClientRect(), t = document.getElementById('doc-tabs').getBoundingClientRect();
-    return { task: document.documentElement.dataset.task, beside: d.left >= p.right - 1, tabs: Math.abs(t.left - p.right) <= 1, under: d.top >= t.bottom - 1, bench: [...document.querySelectorAll('#task-sim-panel .task-sim-bench > .row .lbl')].map((e) => e.textContent) };
-  }), { task: 'sim', beside: true, tabs: true, under: true, bench: ['tb_top'] });
+    return { page: document.getElementById('left').dataset.page, beside: d.left >= p.right - 1, tabs: t.left >= p.right - 1, under: d.top >= t.bottom - 1, bench: [...document.querySelectorAll('#task-sim-panel .task-sim-bench > .row .lbl')].map((e) => e.textContent) };
+  }), { page: 'sim', beside: true, tabs: true, under: true, bench: ['tb_top'] });
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });

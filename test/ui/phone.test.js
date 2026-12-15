@@ -83,7 +83,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     // Simulate, nothing simulated yet: its side panel, where it starts (#5121's fourth phase: test/ui/phone-sim.test.js);
     // Design again: the pane kept
     await page.tap('#task-tabs .task-btn[data-task="sim"]');
-    await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
+    await page.waitFor(() => document.getElementById('left')?.dataset.page === 'sim', [], { what: 'Simulate' });
     assert.deepEqual(await panes(page), { pane: 'side', buttons: ['Panels', 'Document', 'Console'], pressed: ['side'], news: [], sideScroll: false });
     await tapPane(page, 'console');
     await page.tap('#task-tabs .task-btn[data-task="edit"]');
