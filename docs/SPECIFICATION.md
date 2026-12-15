@@ -2304,7 +2304,8 @@ error. A module is one of the design's: an HDL file's entity or module, a drawin
 bench, where the drawing has no HDL file, its HDL made in memory, #8219), a C / C++ source's; never an entity a drawing's
 HDL adds for its symbols (a schematic `s`'s `s_fdc` for its FDC), which the compiled design holds but is no module of
 its own. Open in Try it lists the drawings Try it opens and the top module on its board; Simulation the test benches;
-the project only the design's modules. A module the link cannot open is left out rather than offered and refused. The
+the project only the design's modules. A module the link cannot open is left out rather than offered and refused; with none left (Try it of a project whose
+only module is HDL on no board) the list is empty and the window says why, as before, with no link. The
 MCP's `link` (`make`, its `top`) takes the same check: `s_fdc` refused, "the design has no module 's_fdc'".
 
 The bench's Try it:

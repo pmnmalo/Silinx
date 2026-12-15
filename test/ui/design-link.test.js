@@ -148,12 +148,12 @@ uiTest('#2826 Copy Link…: the project\'s and a module\'s menus, the File menu,
   const plain = await dialogLink(page);
   assert.match(plain, new RegExp(`^${env.server.url.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}/#design=[A-Za-z0-9_-]+(&ui=[A-Za-z0-9_-]+)?$`));
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .link-info').textContent), /^\d+ characters: some slide tools cut a link longer than 2000 \(export the project as a \.zip, host it, and link to it with #open=\)\.$/);
-  // a view the design does not have: said in the dialog, no link
+  // a module the view cannot open: not offered (#8533), rather than refused once chosen
   // (the top on its board is its device's Try it, #8051 phase 5: another HDL module has none)
   await page.eval(() => { const s = document.querySelector('.dlg-overlay select[data-field=view]'); s.value = 'try'; s.dispatchEvent(new Event('change')); });
-  await page.eval(() => { const s = document.querySelector('.dlg-overlay select[data-field=module]'); s.value = 'timer'; s.dispatchEvent(new Event('change')); });
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .link-error').textContent), 'Try it: \'timer\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit.');
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .link-out').value), '');
+  const tryList = await page.eval(() => [...document.querySelectorAll('.dlg-overlay select[data-field=module] option')].map((o) => o.value));
+  assert.ok(tryList.length && !tryList.includes('timer'), String(tryList));
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .link-error').textContent), '');
   await page.eval(() => { const s = document.querySelector('.dlg-overlay select[data-field=view]'); s.value = 'simulate'; s.dispatchEvent(new Event('change')); });
   const link = await page.waitFor(() => /&view=simulate(&ui=[A-Za-z0-9_-]+)?$/.test((document.querySelector('.dlg-overlay .link-generate:not(:disabled)')?.click(), document.querySelector('.dlg-overlay .link-out').value)) && (document.querySelector('.dlg-overlay .link-generate:not(:disabled)')?.click(), document.querySelector('.dlg-overlay .link-out').value), [], { what: 'the simulation\'s link' });
   await page.click('.dlg-overlay .link-copy');
@@ -246,9 +246,13 @@ uiTest('#2878 Copy Link…: the Module list follows Open in: Simulation the test
   await page.waitDialog('Share Project');
   const options = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay select[data-field=module] option')].map((o) => `${o.textContent}${o.selected ? ' *' : ''}`));
   const setView = (v) => page.eval((x) => { const s = document.querySelector('.dlg-overlay select[data-field=view]'); s.value = x; s.dispatchEvent(new Event('change')); }, v);
-  // the project only, Try it: no test bench (the emulator's view gone with Emulate, #8051 phase 5)
+  // the project only: no test bench (the emulator's view gone with Emulate, #8051 phase 5); Try it: none, inv being no
+  // drawing and on no board (a module the link cannot open is not offered, #8533)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay select[data-field=view] option')].map((o) => o.value)), ['', 'try', 'simulate']);
-  for (const v of ['', 'try']) { await setView(v); assert.deepEqual(await options(), ['inv (top) *'], v); }
+  await setView('');
+  assert.deepEqual(await options(), ['inv (top) *']);
+  await setView('try');
+  assert.deepEqual(await options(), []);
   // the simulation: the test benches, the project's first and chosen
   await setView('simulate');
   assert.deepEqual(await options(), ["tb_a (the project's) *", 'tb_b']);
