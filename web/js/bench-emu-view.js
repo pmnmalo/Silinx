@@ -32,6 +32,7 @@ import { explorerLayout } from './emulator-explorer.js';
 import { esp32Layout } from './emulator-esp32.js';
 import { picoLayout } from './emulator-pico.js';
 import { microbitLayout } from './emulator-microbit.js';
+import { microbitPanelViews } from './microbit-sensors.js';
 import { stm32Layout } from './emulator-stm32.js';
 import { msp430Layout } from './emulator-msp430.js';
 
@@ -200,8 +201,8 @@ export function mountSystemEmulator(host, opts) {
   }
   function layout() {
     pinsOf.clear();
-    // (headless, the bench's Try it's: no boards drawn here; its FPGAs' boxes (their VGA monitors, serial terminals) and its terminals its panels, #8372)
-    views = opts.headless ? fpgaPanelViews(boards, { ready: () => ready, say: (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level) }) : new Map(boards.map(b => {
+    // (headless, the bench's Try it's: no boards drawn here; its FPGAs' boxes (their VGA monitors, serial terminals) and its terminals its panels, #8372; a micro:bit's sensors' controls its box, #8536)
+    views = opts.headless ? new Map([...fpgaPanelViews(boards, { ready: () => ready, say: (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level) }), ...microbitPanelViews(boards, { set: (id, name, v) => ready?.set(id, name, v) })]) : new Map(boards.map(b => {
       if (b.kind === 'fpga') return [b.id, fpgaView(b)];
       if (b.kind === 'circuit') return [b.id, circuitView(b)];
       // (an Explorer 16/32's buttons, potentiometer and temperature sensor set through the worker, #5484)

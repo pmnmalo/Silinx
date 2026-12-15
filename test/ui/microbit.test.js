@@ -3,11 +3,12 @@
 // its note) and runs its MicroPython: the heart lit on its display; button A held drives P5 to 0, the program shows A; let
 // go, the heart again. Its sensors' controls (phase 2): the accelerometer tilts it left, the touch logo held; its colours.
 // The Circuit editor's part on its breakout, its pins on the drawing's, its Part info. Its sound level, speaker and radio
-// (phase 3). Portuguese. No warnings.
+// (phase 3). On the bench's Try it since #8503 and #8536: its display, buttons and touch logo on its drawing, its sensors'
+// controls in its box of the Try it panel. Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
-import { tryDevice, tryDeviceOnBench, boardArtOf, clickOnBoard } from './try-device.js';
+import { tryDeviceOnBench, boardArtOf, clickOnBoard } from './try-device.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
@@ -15,7 +16,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const EMU = '.doc:not([hidden]) .sys-emu', BOARD = `${EMU} [data-node=microbit]`, ED = '.doc:not([hidden]) .circuit-editor';
+const ED = '.doc:not([hidden]) .circuit-editor';
 // a board part's pins with no pin of its drawing under them (circuit-board-look's: a circle or a square smaller than a
 // pitch, its middle within a pixel of the pin's)
 const unmatched = (page, id) => page.eval((ed, pid) => {
@@ -26,9 +27,7 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
   return [...g.querySelectorAll('.circ-pin')].map((p, i) => [i + 1, mid(p)]).filter(([, [x, y]]) => !pads.some(([a, b]) => Math.abs(a - x) < 1 && Math.abs(b - y) < 1)).map(([n]) => n);
 }, ED, id);
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
-// the display's LEDs lit, as rows of 0 and 1
-const display = page => page.eval((b) => Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => (document.querySelector(`${b} [data-led=LED${x}${y}]`).classList.contains('on') ? 1 : 0)).join('')).join(':'), BOARD);
-// the same on the bench's drawing (#8366: its display's LEDs, row by row)
+// the display's LEDs lit, as rows of 0 and 1, on the bench's drawing (#8366: its display's LEDs, row by row)
 const benchDisplay = (page, art) => page.eval((a) => Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => (document.querySelector(`${a} .circ-bd-led[data-part=display][data-k="${y * 5 + x}"]`).classList.contains('circ-bd-on') ? 1 : 0)).join('')).join(':'), art);
 const HEART = '01010:11111:11111:01110:00100', A = '01100:10010:11110:10010:10010';
 
@@ -61,7 +60,7 @@ uiTest('#6646 #8051 #8503 Try it: the micro:bit drawn on the bench, its heart be
   await tryDeviceOnBench(page, 'microbit');
   const art = await boardArtOf(page, 'microbit');
   const drawn = await page.eval((a) => { const e = document.querySelector(a); return [e.closest('[data-id]').querySelectorAll('circle.circ-pin').length, e.querySelectorAll('.circ-bd-led[data-part=display]').length, [...e.querySelectorAll('[data-input=bd-btn]')].map(x => x.dataset.part)]; }, art);
-  assert.deepEqual(drawn, [21, 25, ['A', 'B']]);   // (its edge connector's 21 pins, its display's 25 LEDs)
+  assert.deepEqual(drawn, [21, 25, ['A', 'B', 'LOGO']]);   // (its edge connector's 21 pins, its display's 25 LEDs; its touch logo, #8536)
   await page.waitFor((a) => document.querySelector(`${a} .circ-bd-led[data-part=display][data-k="1"]`).classList.contains('circ-bd-on'), [art], { what: 'the heart lit', timeout: 120000 });
   assert.equal(await benchDisplay(page, art), HEART);
   // (button A held: P5 at 0, the program's A; LED20, of A's top and not the heart's)
@@ -86,39 +85,52 @@ uiTest('#6646 #8051 #8503 Try it: the micro:bit drawn on the bench, its heart be
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-// (#6646's phase 2) its sensors in its Try it: the accelerometer's slider tilts it (its gesture said, the program's
-// arrow), its touch logo held; the board's colours its theme's variables; Portuguese
-uiTest('#6646 #8051 Try it: its sensors\' controls (the accelerometer tilts it left, its gesture; the touch logo held), its colours; Portuguese', E, async (page) => {
-  await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    if accelerometer.current_gesture() == "left":\n        display.show(Image.ARROW_W)\n    elif pin_logo.is_touched():\n        display.show(Image.YES)\n    else:\n        display.show(Image.HEART)\n    sleep(20)\n');
+// (#8536) the bench's Try it: its micro:bit's box in the Try it panel (its sensors' controls), a sensor's slider set as a
+// person drags it, a display's LED (by its column x and row y) lit on the drawing, the bar's Run / Pause
+const MB = '.doc:not([hidden]) .try-panel .sysemu-mcu[data-node=microbit]', RUN = '.doc:not([hidden]) .circ-simbar .sysemu-run';
+const slide = (page, name, value) => page.eval((b, n, v) => { const s = document.querySelector(`${b} [data-sense=${n}]`); s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }, MB, name, String(value));
+const led = (x, y) => `.circ-bd-led[data-part=display][data-k="${y * 5 + x}"]`;
+const text = (page, sel) => page.eval((b, x) => document.querySelector(`${b} ${x}`)?.textContent ?? null, MB, sel);
+async function tryMicrobit(page) {
   await page.openProject('MbB');
-  await tryDevice(page);
-  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
+  await tryDeviceOnBench(page, 'microbit');
+  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [MB], { what: 'its box and its sensors', timeout: 120000 });
+  return boardArtOf(page, 'microbit');
+}
+const pause = async (page) => { if (await page.eval((r) => document.querySelector(r)?.textContent === '⏸ Pause', RUN)) await page.click(RUN); };
+
+// (#6646's phase 2) its sensors in its Try it: the accelerometer's slider tilts it (its gesture said, the program's
+// arrow), its touch logo held; the board's colours its theme's variables; Portuguese. On the bench's Try it (#8536): its
+// sensors' controls in its box of the Try it panel, its touch logo on its drawing
+uiTest('#6646 #8051 #8536 Try it: its sensors\' controls in its box (the accelerometer tilts it left, its gesture; the touch logo held on the drawing), its colours; Portuguese', E, async (page) => {
+  await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    if accelerometer.current_gesture() == "left":\n        display.show(Image.ARROW_W)\n    elif pin_logo.is_touched():\n        display.show(Image.YES)\n    else:\n        display.show(Image.HEART)\n    sleep(20)\n');
+  const art = await tryMicrobit(page);
   // (its PCB the theme's black, its rings the gold: the drawing's colours CSS variables)
-  assert.deepEqual(await page.eval((b) => { const art = document.querySelector(`${b} .emu-pcb svg`); const f = (sel) => getComputedStyle(art.querySelector(sel)).fill; return [f('path'), f('circle')]; }, BOARD), ['rgb(22, 22, 22)', 'rgb(201, 165, 74)']);
-  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-sensors [data-sense]`)].map((e) => [e.dataset.sense, e.value ?? '']), BOARD), [['ACCEL_X', '0'], ['ACCEL_Y', '0'], ['ACCEL_Z', '-1024'], ['SHAKE', ''], ['MAG_X', '0'], ['MAG_Y', '27000'], ['MAG_Z', '-35000'], ['LIGHT', '0'], ['SOUND', '0'], ['TEMP', '20']]);
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-gesture`).textContent === 'face up' && document.querySelector(`${b} [data-led=LED10]`).classList.contains('on'), [BOARD], { what: 'face up, the heart', timeout: 120000 });
+  assert.deepEqual(await page.eval((a) => { const svg = document.querySelector(`${a} svg`); const f = (sel) => getComputedStyle(svg.querySelector(sel)).fill; return [f('path'), f('circle')]; }, art), ['rgb(22, 22, 22)', 'rgb(201, 165, 74)']);
+  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-sensors [data-sense]`)].map((e) => [e.dataset.sense, e.value ?? '']), MB), [['ACCEL_X', '0'], ['ACCEL_Y', '0'], ['ACCEL_Z', '-1024'], ['SHAKE', ''], ['MAG_X', '0'], ['MAG_Y', '27000'], ['MAG_Z', '-35000'], ['LIGHT', '0'], ['SOUND', '0'], ['TEMP', '20']]);
+  assert.equal(await page.eval((b) => document.querySelector(`${b} h4`).textContent, MB), 'microbit');
+  await page.waitFor((b, a, l) => document.querySelector(`${b} .sys-mb-gesture`).textContent === 'face up' && document.querySelector(`${a} ${l}`).classList.contains('circ-bd-on'), [MB, art, led(1, 0)], { what: 'face up, the heart', timeout: 120000 });
   // (x to -1000 mg: left, the program's arrow)
-  await page.eval((b) => { const s = document.querySelector(`${b} [data-sense=ACCEL_X]`); s.value = '-1000'; s.dispatchEvent(new Event('input', { bubbles: true })); }, BOARD);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-gesture`).textContent === 'left', [BOARD], { what: 'left', timeout: 60000 });
-  await page.waitFor((b) => document.querySelector(`${b} [data-led=LED02]`).classList.contains('on') && !document.querySelector(`${b} [data-led=LED10]`).classList.contains('on'), [BOARD], { what: 'the arrow', timeout: 60000 });
-  assert.equal(await display(page), '00100:01000:11111:01000:00100');
-  await page.eval((b) => { const s = document.querySelector(`${b} [data-sense=ACCEL_X]`); s.value = '0'; s.dispatchEvent(new Event('input', { bubbles: true })); }, BOARD);
-  // (the logo held: YES)
-  const box = await page.eval((b) => { const r = document.querySelector(`${b} .sys-mb-logo`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, BOARD);
-  await page.mouse('mouseMoved', box.x, box.y);
-  await page.mouse('mousePressed', box.x, box.y);
-  await page.waitFor((b) => document.querySelector(`${b} [data-led=LED41]`).classList.contains('on') && !document.querySelector(`${b} [data-led=LED10]`).classList.contains('on'), [BOARD], { what: 'YES', timeout: 60000 });
-  assert.equal(await display(page), '00000:00001:00010:10100:01000');
-  await page.mouse('mouseReleased', box.x, box.y);
-  await page.waitFor((b) => document.querySelector(`${b} [data-led=LED10]`).classList.contains('on'), [BOARD], { what: 'the heart again', timeout: 60000 });
-  await page.click(`${EMU} .sysemu-run`);
+  await slide(page, 'ACCEL_X', -1000);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-gesture`).textContent === 'left', [MB], { what: 'left', timeout: 60000 });
+  await page.waitFor((a, on, off) => document.querySelector(`${a} ${on}`).classList.contains('circ-bd-on') && !document.querySelector(`${a} ${off}`).classList.contains('circ-bd-on'), [art, led(0, 2), led(1, 0)], { what: 'the arrow', timeout: 60000 });
+  assert.equal(await benchDisplay(page, art), '00100:01000:11111:01000:00100');
+  await slide(page, 'ACCEL_X', 0);
+  // (the logo held on the drawing: YES; drawn touched)
+  const release = await clickOnBoard(page, art, 'LOGO', { hold: true });
+  await page.waitFor((a, on, off) => document.querySelector(`${a} ${on}`).classList.contains('circ-bd-on') && !document.querySelector(`${a} ${off}`).classList.contains('circ-bd-on'), [art, led(4, 1), led(1, 0)], { what: 'YES', timeout: 60000 });
+  assert.equal(await benchDisplay(page, art), '00000:00001:00010:10100:01000');
+  assert.equal(await page.eval((a) => !!document.querySelector(`${a} [data-part=LOGO] .circ-mb-touched`), art), true, 'drawn touched');
+  await release();
+  await page.waitFor((a, l) => document.querySelector(`${a} ${l}`).classList.contains('circ-bd-on'), [art, led(1, 0)], { what: 'the heart again', timeout: 60000 });
+  await pause(page);
   await page.screenshot(`${env.shotDir}/microbit-emulate.png`);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [BOARD], { what: 'Portuguese' });
-    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent), BOARD), ['Acelerómetro x, mg', 'Acelerómetro y, mg', 'Acelerómetro z, mg', 'Gesto:', 'Bússola x, nT', 'Bússola y, nT', 'Bússola z, nT', 'Rumo:', 'Nível de luz', 'Nível de som', 'Temperatura, °C', 'Altifalante:', 'Rádio:']);
+    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [MB], { what: 'Portuguese' });
+    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent), MB), ['Acelerómetro x, mg', 'Acelerómetro y, mg', 'Acelerómetro z, mg', 'Gesto:', 'Bússola x, nT', 'Bússola y, nT', 'Bússola z, nT', 'Rumo:', 'Nível de luz', 'Nível de som', 'Temperatura, °C', 'Altifalante:', 'Rádio:']);
+    assert.equal(await page.eval((a) => document.querySelector(`${a} [data-part=LOGO] title`).textContent, art), 'Logótipo tátil (tocado enquanto premido)');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
@@ -150,76 +162,66 @@ uiTest('#6646 Circuit editor: the micro:bit on its breakout, its pins on the dra
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-// (#6646's phase 3) its microphone's slider, its speaker and its radio said under the board; Portuguese
-uiTest('#6646 #8051 Try it: the sound level\'s slider makes it loud, the program\'s pitch on its speaker; its radio on, its packet sent; Portuguese', E, async (page) => {
+// (#6646's phase 3) its microphone's slider, its speaker and its radio said in its box of the Try it panel (#8536); Portuguese
+uiTest('#6646 #8051 #8536 Try it: the sound level\'s slider makes it loud, the program\'s pitch on its speaker; its radio on, its packet sent; Portuguese', E, async (page) => {
   await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nimport music, radio\nradio.on()\nradio.send("hi")\nwhile True:\n    if microphone.was_event(SoundEvent.LOUD):\n        music.pitch(440)\n    sleep(20)\n');
-  await page.openProject('MbB');
-  await tryDevice(page);
-  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-radio`).textContent === 'channel 7, group 0: 1 sent, 0 received', [BOARD], { what: 'its radio', timeout: 120000 });
-  assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent, BOARD), 'no tone');
-  await page.eval((b) => { const s = document.querySelector(`${b} [data-sense=SOUND]`); s.value = '200'; s.dispatchEvent(new Event('input', { bubbles: true })); }, BOARD);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent === '♪ 440 Hz', [BOARD], { what: 'the speaker', timeout: 60000 });
-  await page.click(`${EMU} .sysemu-run`);
+  await tryMicrobit(page);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-radio`).textContent === 'channel 7, group 0: 1 sent, 0 received', [MB], { what: 'its radio', timeout: 120000 });
+  assert.equal(await text(page, '.sys-mb-speaker'), 'no tone');
+  await slide(page, 'SOUND', 200);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent === '♪ 440 Hz', [MB], { what: 'the speaker', timeout: 60000 });
+  await pause(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-radio`)?.textContent === 'canal 7, grupo 0: 1 enviados, 0 recebidos', [BOARD], { what: 'Portuguese' });
-    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent).slice(-3), BOARD), ['Temperatura, °C', 'Altifalante:', 'Rádio:']);
+    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-radio`)?.textContent === 'canal 7, grupo 0: 1 enviados, 0 recebidos', [MB], { what: 'Portuguese' });
+    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent).slice(-3), MB), ['Temperatura, °C', 'Altifalante:', 'Rádio:']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-// (#7097) its compass's sliders turn it to the east: its heading said under the board, the program's arrow; Portuguese
-uiTest('#7097 #8051 Try it: the compass\'s sliders turn it east, its heading said, the program\'s arrow; Portuguese', E, async (page) => {
+// (#7097) its compass's sliders turn it to the east: its heading said in its box (#8536), the program's arrow; Portuguese
+uiTest('#7097 #8051 #8536 Try it: the compass\'s sliders turn it east, its heading said, the program\'s arrow; Portuguese', E, async (page) => {
   await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    h = compass.heading()\n    display.show(Image.ARROW_E if 45 <= h < 135 else Image.ARROW_N)\n    sleep(20)\n');
-  await page.openProject('MbB');
-  await tryDevice(page);
-  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
-  assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-heading`).textContent, BOARD), '0°');
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
-  await page.waitFor((b) => document.querySelector(`${b} [data-led=LED02]`).classList.contains('on') && document.querySelector(`${b} [data-led=LED42]`).classList.contains('on'), [BOARD], { what: 'the arrow north', timeout: 120000 });
-  assert.equal(await display(page), '00100:01110:10101:00100:00100');
+  const art = await tryMicrobit(page);
+  await page.waitFor((a, x, y) => document.querySelector(`${a} ${x}`).classList.contains('circ-bd-on') && document.querySelector(`${a} ${y}`).classList.contains('circ-bd-on'), [art, led(0, 2), led(4, 2)], { what: 'the arrow north', timeout: 120000 });
+  assert.equal(await text(page, '.sys-mb-heading'), '0°');
+  assert.equal(await benchDisplay(page, art), '00100:01110:10101:00100:00100');
   // (the logo to the east: the north to its left, x -27000 nT, y 0)
-  await page.eval((b) => { for (const [k, v] of [['MAG_X', '-27000'], ['MAG_Y', '0']]) { const s = document.querySelector(`${b} [data-sense=${k}]`); s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); } }, BOARD);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-heading`).textContent === '90°', [BOARD], { what: '90°', timeout: 60000 });
-  await page.waitFor((b) => document.querySelector(`${b} [data-led=LED24]`).classList.contains('on') && !document.querySelector(`${b} [data-led=LED11]`).classList.contains('on'), [BOARD], { what: 'the arrow east', timeout: 60000 });
-  assert.equal(await display(page), '00100:00010:11111:00010:00100');
-  await page.click(`${EMU} .sysemu-run`);
+  await slide(page, 'MAG_X', -27000);
+  await slide(page, 'MAG_Y', 0);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-heading`).textContent === '90°', [MB], { what: '90°', timeout: 60000 });
+  await page.waitFor((a, on, off) => document.querySelector(`${a} ${on}`).classList.contains('circ-bd-on') && !document.querySelector(`${a} ${off}`).classList.contains('circ-bd-on'), [art, led(2, 4), led(1, 1)], { what: 'the arrow east', timeout: 60000 });
+  assert.equal(await benchDisplay(page, art), '00100:00010:11111:00010:00100');
+  await pause(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [BOARD], { what: 'Portuguese' });
-    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} [data-sense^=MAG_]`)].map((e) => e.title), BOARD), ['Bússola x, nT', 'Bússola y, nT', 'Bússola z, nT']);
-    assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-heading`).previousElementSibling.textContent, BOARD), 'Rumo:');
+    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [MB], { what: 'Portuguese' });
+    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} [data-sense^=MAG_]`)].map((e) => e.title), MB), ['Bússola x, nT', 'Bússola y, nT', 'Bússola z, nT']);
+    assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-heading`).previousElementSibling.textContent, MB), 'Rumo:');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-// (#7098) audio's sounds on its speaker: the sound playing said with its tone under the board; Portuguese
-uiTest('#7098 #8051 Try it: a built-in sound on its speaker, its name with its tone; Portuguese', E, async (page) => {
+// (#7098) audio's sounds on its speaker: the sound playing said with its tone in its box (#8536); Portuguese
+uiTest('#7098 #8051 #8536 Try it: a built-in sound on its speaker, its name with its tone; Portuguese', E, async (page) => {
   await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    if button_a.was_pressed():\n        audio.play(Sound.SOARING, wait=False)\n    sleep(20)\n');
-  await page.openProject('MbB');
-  await tryDevice(page);
-  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent === 'no tone', [BOARD], { what: 'no tone', timeout: 120000 });
-  // (button A pressed and let go: SOARING, its tone above 4 kHz)
-  const box = await page.eval((b) => { const r = document.querySelector(`${b} [data-button=A]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, BOARD);
-  await page.mouse('mouseMoved', box.x, box.y);
-  await page.mouse('mousePressed', box.x, box.y);
-  await page.waitFor((b) => /^♪ \d+ Hz \(Sound\.SOARING\)$/.test(document.querySelector(`${b} .sys-mb-speaker`).textContent), [BOARD], { what: 'SOARING', timeout: 60000 });
-  await page.mouse('mouseReleased', box.x, box.y);
-  assert.ok(Number(/\d+/.exec(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent, BOARD))[0]) > 4000);
-  await page.click(`${EMU} .sysemu-run`);
+  const art = await tryMicrobit(page);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent === 'no tone', [MB], { what: 'no tone', timeout: 120000 });
+  // (button A pressed on the drawing and let go: SOARING, its tone above 4 kHz)
+  const release = await clickOnBoard(page, art, 'A', { hold: true });
+  await page.waitFor((b) => /^♪ \d+ Hz \(Sound\.SOARING\)$/.test(document.querySelector(`${b} .sys-mb-speaker`).textContent), [MB], { what: 'SOARING', timeout: 60000 });
+  await release();
+  assert.ok(Number(/\d+/.exec(await text(page, '.sys-mb-speaker'))[0]) > 4000);
+  await pause(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [BOARD], { what: 'Portuguese' });
-    assert.match(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent, BOARD), /^♪ \d+ Hz \(Sound\.SOARING\)$/);
-    assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).previousElementSibling.textContent, BOARD), 'Altifalante:');
+    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [MB], { what: 'Portuguese' });
+    assert.match(await text(page, '.sys-mb-speaker'), /^♪ \d+ Hz \(Sound\.SOARING\)$/);
+    assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).previousElementSibling.textContent, MB), 'Altifalante:');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

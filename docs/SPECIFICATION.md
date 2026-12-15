@@ -28,7 +28,10 @@ the bench and runs that device alone there (a processor board with its bench), o
 devices not run; the bench's own Try it runs every device its Try it Properties tick. The bench's Try it bar holds the
 run's controls (#8372 phase 2): Run / Pause, Step, Power cycle (in the Reset's place: from time 0, its devices compiled
 again) and the rate against real time; its panel's body, below the bar, the old view's side panel (#8372 phases 3, 4):
-each FPGA's box (its model, its engine, its timing's divider, its Watch, oscilloscope and XADC), the terminals the drawing
+each FPGA's box (its model, its engine, its timing's divider, its Watch, oscilloscope and XADC), each micro:bit's box (its
+sensors' controls, #8536: the accelerometer's and the compass's sliders with the gesture and the heading, Shake held, the
+light and sound levels, the temperature, its speaker's tone and its radio's line, as the old view had them under the
+board, each setting the same input as the MCP's `try_it` control of its name), the terminals the drawing
 does not show (a processor board's USB serial: the bench's Terminal parts show their own) and the debugger while its
 processor is stopped. The first time the panel opens, the bench's drawing is fitted once to the room it leaves, the whole
 board in view, unless it was panned or zoomed by hand (#8459, UI-GUIDELINES' Try it). Try it places nothing on the bench by
@@ -533,6 +536,8 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   horizontal field). `calibrate()` calibrates at once, with no game on the display; `heading()` calibrates first as on
   the board; `is_calibrated`, `clear_calibration`. The field is not turned with the accelerometer: tilting the board
   in Try it moves only the accelerometer's values, so set both to model a turned board.
+- **Its touch logo** (#8536) is a part of its drawing on the bench: held, touched (`LOGO` 1), as the real board's touch
+  part is; drawn lit while touched.
 - **A new project with it** (New Project's Board Type micro:bit; the MCP's `new_project` `board: microbit-v2`) starts with a
   `main.py` whose heart beats on its display, or from one of its examples (below, #6646's phase 5).
 - **Its drawing** (`web/js/emulator-microbit-art.js`, #5636) is the board's front from the micro:bit's assembly drawing,

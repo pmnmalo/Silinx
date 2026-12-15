@@ -75,7 +75,8 @@ function described(b) {
   return [...leds, ...Object.keys(b.buttons ?? {})];
 }
 // what the bench draws live of it: the Explorer's parts (web/js/circuit-draw-explorer.js), else its LED (its art's `l`) and
-// its own parts (web/js/circuit-draw-mcu.js, #8366: the micro:bit's display and buttons, the LaunchPads', the Nucleo's B1)
+// its own parts (web/js/circuit-draw-mcu.js, #8366: the micro:bit's display, buttons and touch logo, #8536, the LaunchPads', the
+// Nucleo's B1)
 function live(b) {
   if (b.id === 'explorer-1632') return EXPLORER_PLACES.map((q) => q.part);
   const art = b.arch === 'avr' ? arduinoArt(b) : b.arch === 'stm32' ? stm32Art(b.id) : /^rp20|^rp23/.test(b.arch) ? picoArt(b.id) : null;
@@ -215,7 +216,10 @@ test('#8366 the processor boards\' own parts drawn on the bench, on their drawin
   const mb = draw('microbit-v2', { brightness: [9, 0, 0, 0, 0, 0, 3, ...Array(18).fill(0)], ins: { A0: true } });
   assert.equal(mb.filter((e) => e.attrs['data-part'] === 'display').length, 25);
   assert.deepEqual(lit(mb), [['display', '0', '1.00'], ['display', '6', '0.53']]);
-  assert.deepEqual(inputs(mb), [['A', true], ['B', false]]);
+  assert.deepEqual(inputs(mb), [['A', true], ['B', false], ['LOGO', false]]);
+  // (its touch logo, #8536: an input, drawn touched while held or while the run says it is)
+  const touched = (els) => els.filter((e) => /circ-mb-touched/.test(e.attrs.class ?? '')).length;
+  assert.deepEqual([touched(mb), touched(draw('microbit-v2', { brightness: [], ins: { LOGO0: true } })), touched(draw('microbit-v2', { brightness: [], ins: {}, senses: { LOGO: 1 } }))], [0, 1, 1]);
   // (the G2ET: D1 and D3's blue lit; its D3 three LEDs side by side; S1 an input)
   const g2 = draw('msp-exp430g2et', { lights: { D1: 1, 'D3 blue': 0.5 }, ins: {} });
   assert.deepEqual(lit(g2), [['D1', null, '1.00'], ['D3 blue', null, '0.65']]);

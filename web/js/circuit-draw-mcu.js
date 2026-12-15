@@ -1,13 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The processor boards' own LEDs and buttons on the bench (#8366, web/js/circuit-draw-board.js), where their drawings
-// have them: the micro:bit's display (its 25 LEDs) and its buttons A and B, the MSP430 LaunchPads' LEDs (the G2ET's D1,
+// have them: the micro:bit's display (its 25 LEDs), its buttons A and B and its touch logo (#8536: held while pressed), the MSP430 LaunchPads' LEDs (the G2ET's D1,
 // D2 and RGB D3; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleo-F401RE's B1. Drawn at rest, and on
 // the bench's run (Try it) as the board shows them: `live` its state (core/bench-emu.js boardStates': a micro:bit's
 // display `brightness`, 0 to 9; a LaunchPad's `lights`, by name), with its buttons as set (`ins`). A button is pressed
 // while held (data-input bd-btn, its name its resource), as the Explorer 16/32's (web/js/circuit-draw-explorer.js). In the
 // board's drawing's coordinates. Each its tip, its name and pin (#8517).
 import { sv } from './dom.js';
-import { microbitLedAt, MICROBIT_BUTTONS } from './emulator-microbit-art.js';
+import { microbitLedAt, MICROBIT_BUTTONS, MICROBIT_LOGO } from './emulator-microbit-art.js';
 import { msp430Art } from './emulator-msp430.js';
 import { stm32Art } from './emulator-stm32.js';
 import { partTip, tipped } from './circuit-draw-tips.js';
@@ -15,12 +15,13 @@ import { partTip, tipped } from './circuit-draw-tips.js';
 // (a LaunchPad's RGB D3: its three colours side by side, as the System Emulator draws them)
 const RGB_DX = { red: -6, green: 0, blue: 6 };
 
-/** A processor board's own parts on the bench, by its id: [{ kind: 'led' | 'btn', part (its name), k (a display's LED's
+/** A processor board's own parts on the bench, by its id: [{ kind: 'led' | 'btn' | 'touch', part (its name), k (a display's LED's
  *  index), x, y (its middle), w, h, colour, cap (a button's cap's colour) }]; none for a board with no more than its LED. */
 export function mcuPlaces(id) {
   if (id === 'microbit-v2') {
     const leds = Array.from({ length: 25 }, (_, i) => ({ kind: 'led', part: 'display', k: i, ...microbitLedAt(i % 5, Math.floor(i / 5)), w: 8, h: 14, colour: 'red' }));
-    return [...leds, ...MICROBIT_BUTTONS.map(([part, , x, y]) => ({ kind: 'btn', part, x, y, w: 28, h: 28, cap: 'dark' }))];
+    return [...leds, ...MICROBIT_BUTTONS.map(([part, , x, y]) => ({ kind: 'btn', part, x, y, w: 28, h: 28, cap: 'dark' })),
+      { kind: 'touch', part: 'LOGO', x: MICROBIT_LOGO.x, y: MICROBIT_LOGO.y, w: MICROBIT_LOGO.w, h: MICROBIT_LOGO.h }];
   }
   if (id === 'msp-exp430g2et' || id === 'msp-exp430fr2433') {
     const { W, leds, buttons } = msp430Art(id);
@@ -44,6 +45,11 @@ export function drawMcuParts(art, id, live = null) {
       const v = level(q, live);
       art.append(tipped(sv('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 1, 'data-part': q.part, ...(q.k != null ? { 'data-k': String(q.k) } : {}),
         class: `circ-bd-led${q.colour ? ` circ-bd-${q.colour}` : ''}${v > 0.05 ? ' circ-bd-on' : ''}`, ...(v > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * v } : {}) }), tip));
+    } else if (q.kind === 'touch') {
+      // (the touch logo: touched while held, as a button is pressed, #8536; its input LOGO, core/microbit-sense.js)
+      const on = !!(live?.ins?.[`${q.part}0`] || live?.senses?.[q.part]);
+      art.append(tipped(sv('g', { 'data-part': q.part, ...(live ? { 'data-input': 'bd-btn', 'data-res': q.part, 'data-lever': '0' } : {}) },
+        sv('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: h / 2, class: `circ-mb-logo${on ? ' circ-mb-touched' : ''}` })), 'Touch logo (held while pressed)'));
     } else {
       const on = !!live?.ins?.[`${q.part}0`];
       art.append(tipped(sv('g', { 'data-part': q.part, ...(live ? { 'data-input': 'bd-btn', 'data-res': q.part, 'data-lever': '0' } : {}) },

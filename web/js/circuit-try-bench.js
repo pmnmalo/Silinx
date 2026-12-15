@@ -169,6 +169,8 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
       if (!b?.wiring) {
         // (a button by its name or its pin, held as the System Emulator's: the Explorer's, a LaunchPad's, the Nucleo's B1,
         // #8366; a micro:bit's A and B low while pressed, on a free pin, floating once let go)
+        // (a micro:bit's touch logo, touched while held, as the old view's, #8536)
+        if (res === 'LOGO' && b?.board?.id === 'microbit-v2') { v.set(node, 'LOGO', on ? 1 : 0); return; }
         const y = b?.inputs.find((x) => (x.kind === 'button' || x.kind === 'btn') && (x.pin === res || x.name === res));
         if (y) v.hold(node, y.pin, !!on);
         const mb = MICROBIT_BUTTONS.find(([name]) => name === res)?.[1];
