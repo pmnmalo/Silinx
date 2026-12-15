@@ -80,11 +80,3 @@ export function rdButtonPlaces(board, at, buttons, s) {
 export const rdRgbArt = (rgbs) => rgbs.map(([, name, x, y]) => `<rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="2" fill="#f6f6f2" stroke="#9a9a96"/>${rdTag(x, y - 16, name, 7)}`).join('');
 export const rdRgbPlaces = (board, rgbs) => { const n = ledNumbers(board); return rgbs.flatMap(([res, name, x, y]) => rgbPlaces(n, res, name.toLowerCase(), x - 6, y - 3, 6, 5, 'emu-led rd-rgb')); };
 
-// their parts' look: the white silkscreen boxes' black names, the slide switches in their housings, the RGB LEDs' three LEDs
-export const RD_CSS = `
-.rd-silk { color: #f2f2f2; font-size: 8px; }
-.emu-port.rd-port { color: #e0b64a; }
-.emu-port.rd-port.nc { color: #8a96c8; }
-.emu-led.rd-led { width: 10px; height: 12px; }
-.emu-led.rd-rgb { width: 5px; height: 5px; border-width: 0; }
-`;

@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Digilent Nexys3 drawn as the real board (#2481). Our own drawing, after the board's
 // photos and its reference manual: each part where it is, as it is turned, in proportion (the board 900 x 930, nearly
 // square as the board), with its silkscreen names (the parts' FPGA pins in brackets, as on the board).
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, gridXY, pmodPads } from './emulator-pcb.js';
+import { holes4, svgText as text, ic, gridXY, pmodPads } from './emulator-pcb.js';
 import { BOARD_ART, NEXYS3_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Nexys3 has them, #6607: core/circuit-boards.js)
@@ -22,17 +22,6 @@ const LED_Y = 772;                                       // LD7 .. LD0, each ove
 const DIG_X = (i) => 610 + i * 60, DIG_Y = 646;          // AN3 (left) .. AN0
 // the five buttons in a cross under the display, by their index in btn (btn[0] = BTNS ... btn[4] = BTNR)
 const BTN_AT = [['BTNS', 731, 812], ['BTNU', 731, 744], ['BTNL', 656, 812], ['BTND', 731, 880], ['BTNR', 806, 812]];
-
-/** Digilent Nexys3: dark green PCB. The top edge: the 5 V jack, the power select jumper and the POWER good LED, the
- *  Pmods JA..JD (2 x 6), the JTAG header in the corner; the left edge: the upright power switch (top), the Adept
- *  micro-USB (USB PROG), Ethernet, VGA and the USB HID host port; the right edge: the VHDC connector, the USB-UART
- *  micro-USB; the FPGA in the middle, DONE and RESET right of it; LD7..LD0 over the slide switches SW7..SW0 along the
- *  bottom edge, the 4-digit display over the cross of five buttons (right). */
-export function nexys3Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: nexys3Art(board), board, title, clockNote });
-  putPlaces(nexys3Places(board), { h, put, silk: 'emu-silk nx3-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Nexys3 too, #6607: web/js/circuit-draw-board.js), its Pmods' pins where the
  *  circuit's part has them. */
@@ -97,9 +86,3 @@ export function nexys3Places(board) {
   }
   return out;
 }
-// its parts' look: the upright power switch (the POWER good LED by the power select jumper); the switches and buttons
-// are the Nexys2's (emulator-nexys2.js)
-nexys3Layout.css = `${POWER_V_CSS}
-.nx3-power .emu-power-led { left: 149px; top: 8px; }
-.nx3-silk { font-size: 8px; }
-`;

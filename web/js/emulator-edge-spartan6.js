@@ -3,7 +3,7 @@
 // in proportion (about 131 x 100 mm, 928 x 710 at 0.1 inch an 18), with its silkscreen names (the FPGA pins as the board
 // prints them). Its LEDs D10..D17 are the 7-segment display's segment pins (drawn, not wired: one function a pin), its
 // RESET (PROG) button, its LCD, TFT, ADC and JTAG headers, its Wi-Fi and Bluetooth modules drawn, not wired.
-import { boardFrame, svgText as text, ic, putPlaces, gridXY } from './emulator-pcb.js';
+import { svgText as text, ic, gridXY } from './emulator-pcb.js';
 import { BOARD_ART, EDGE_J5 } from '/core/circuit-boards.js';
 
 // (its size and its J5's pins where the circuit's EDGE Spartan 6 has them, #6750: core/circuit-boards.js)
@@ -49,18 +49,6 @@ function column(i, led, sw) {
   return smdLed(x, LED_Y) + silk(x, 557, p, { size: 6 }) + silk(x - 9, LED_Y + 3, d, { anchor: 'end', size: 6 }) + silk(x + 9, LED_Y + 7, 'K', { anchor: 'start', size: 5 })
     + silk(x - 17, 591, sw[15 - i] ?? '', { anchor: 'start', size: 6 }) + silk(x + 19, 591, SW_NAMES[i], { anchor: 'end', size: 6 })
     + `<rect x="${x - 19}" y="595" width="38" height="85" rx="2" fill="#a5a8ab" stroke="#55585b"/><rect x="${x - 15}" y="600" width="30" height="75" fill="#1c1c1c"/>`;
-}
-
-/** EDGE Spartan 6: green PCB, white silkscreen. The top edge: the 5 V jack J1, the USB PROG/UART (type B), the
- *  Bluetooth module, the VGA connector, the Wi-Fi module, the USB-A PS/2 socket; the left edge: the power switch SW3
- *  (POWER ON D18), the JTAG header J3, the ADC channels' header J7; the FTDI, the board's name, the regulator, the
- *  buzzer, the audio jack and the RESET button (right edge); the 4-digit display (left), the Spartan-6 (middle), the
- *  SPI flash and the five buttons (right), the expansion header J5 on the right edge; along the bottom 16 LEDs over 16
- *  slide switches, the LCD header J2 and the TFT header J14 on the bottom edge. */
-export function edgeSpartan6Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: edgeSpartan6Art(board), board, title, clockNote });
-  putPlaces(edgeSpartan6Places(board), { h, put, silk: 'emu-silk edge-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
 }
 
 /** Its drawing (the circuit editor's EDGE Spartan 6 too, #6750: web/js/circuit-draw-board.js), its J5's pins where the
@@ -162,20 +150,3 @@ export function edgeSpartan6Places(board) {
   }
   return out;
 }
-// its parts' look: SW3 lying (its D18 by it), the big red digits, the white SMD LEDs, the switches' levers, the blue
-// caps on the tact buttons' bases
-edgeSpartan6Layout.css = `
-.edge-power { position: relative; }
-.edge-power .emu-power-sw { width: 62px; height: 20px; }
-.edge-power .emu-power-sw::after { width: 26px; }
-.edge-power.on .emu-power-sw::after { left: 32px; }
-.edge-power .emu-power-led { position: absolute; left: 122px; top: 3px; width: 8px; height: 14px; border-radius: 0; }
-.edge-dig svg { width: 44px; height: 64px; }
-.emu-led.edge-led { width: 8px; height: 14px; border-radius: 1px; }
-.emu-sw.edge-sw { width: 28px; height: 56px; }
-.emu-sw.edge-sw::after { left: 4px; right: 4px; height: 22px; }
-.emu-sw.edge-sw.on::after { bottom: 27px; }
-.emu-btn.edge-btn { width: 48px; height: 48px; border-radius: 3px; border: 0; background: radial-gradient(circle, #2f6fd6 0 12px, transparent 13px); }
-.emu-btn.edge-btn.on { background: radial-gradient(circle, #e0352b 0 12px, transparent 13px); }
-.edge-silk { font-size: 8px; }
-`;

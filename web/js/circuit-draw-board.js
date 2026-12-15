@@ -220,7 +220,7 @@ function vgaBoardOver(p, over, module) {
     sv('text', { x: cx, y: tall ? cy + cw / 2 + 11 : h > 1.6 * P ? cy + ch / 2 + 11 : y + h - 3, 'text-anchor': 'middle', class: 'circ-bd-silk circ-vga-name' }, module)];
 }
 
-// one of an FPGA board's parts where the Board Emulator puts it (x its middle, y its top; emulator-pcb.js putPlaces),
+// one of an FPGA board's parts at its place (x its middle, y its top: the board's places, emulator-basys2.js basys2Places),
 // drawn as it shows it off: an LED dark, a switch down, a button up, a digit dark, the power switch on (lying: `flat`,
 // the EDGE Spartan 6's, #6750, the Urbana's, its middle `dx` right of x and its ON side the left, `onLeft`, #8452; a red push button: `round`, Terasic's, #6758); a name dark on a white board (`ink`, the Arty S7's)
 /** A board part's name, as its board's places give it (#8372: its drawn element's `data-part`, I/O Pin Planning's

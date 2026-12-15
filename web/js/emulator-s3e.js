@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Xilinx Spartan-3E Starter Kit drawn as the real board (#2478; out of emulator.js, #405).
 // Our own drawing, after the board's photos and figures in its user guide (UG230): each part where it is, as it is
 // turned, in proportion (1 px = 0.16 mm, the board 860 x 736), with its silkscreen names.
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { holes4, svgText as text, ic } from './emulator-pcb.js';
 
 const W = 860, H = 736, SILK = '#eef3ec';
 // a D-sub on the top edge, seen from above: the metal shell's front plate, the black body, the screw locks
@@ -20,29 +20,6 @@ const KNOB = [180, 645], N = [182, 588], S = [182, 708], WEST = [108, 645], EAST
 const LED_X = (i) => 688 + i * 15.4, LED_Y = 621;           // LED7 (left) .. LED0
 const SW_X = (i) => 690 + i * 40, SW_Y = 653;               // SW3 (left) .. SW0, upright, ON up
 const LCD = { x: 276, y: 556, w: 388, h: 175, cellW: 17.3, cellH: 29, cw: 14, ch: 27 };
-
-/** Xilinx / Digilent Spartan-3E Starter Kit (rev D): dark green PCB. The top edge: the 5 V jack and, beside it, the
- *  upright power switch with its red LED (top left), then the VGA, PS/2, RS-232 DCE (female) and DTE (male)
- *  connectors; the left edge: Ethernet (RJ-45) and the USB download port; the right edge: the Hirose FX2 connector (J3)
- *  and the 6-pin headers J4, J1, J2; the FPGA in the middle, the clocks (50 MHz oscillator, DIP socket, SMA) right of it; at the bottom the rotary knob among BTN_NORTH / EAST / SOUTH / WEST (left), the 16x2 LCD (centre),
- *  LED7..LED0 above SW3..SW0 (right). */
-export function s3eLayout({ board, title, h, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkLcd, mkRotary, turnKnob, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: s3eArt(board), board, title, clockNote });
-  putPlaces(s3ePlaces(board), { h, put, silk: 'emu-silk s3e-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  // LCD glass: 2 x 16 characters over the drawn cells
-  const lcd = mkLcd({ cellW: LCD.cellW, cellH: LCD.cellH, w: LCD.cw, h: LCD.ch });
-  lcd.classList.add('s3e-lcd');
-  part(put(lcd, LCD.x + LCD.w / 2, LCD.y + LCD.h / 2 - 32), 'lcd');
-  // rotary push in the middle of the knob, ⟲ / ⟳ on its sides (and the mouse wheel)
-  const knob = part(put(mkButton(0, 'emu-btn s3e-knob', 'rot_center'), KNOB[0], KNOB[1] - 19), 'rot_center');
-  knob.addEventListener('wheel', (e) => { e.preventDefault(); turnKnob(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-  const rot = mkRotary();
-  rot.classList.add('s3e-rot');
-  // (the row over the knob lets the clicks between its two buttons through, to the knob)
-  part(put(rot, KNOB[0], KNOB[1] - 9), 'rotary').style.pointerEvents = 'none';
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Spartan-3E Starter Kit too, #6610: web/js/circuit-draw-board.js). */
 export function s3eArt(board) {
@@ -120,20 +97,3 @@ export function s3ePlaces(board) {
   if (board.resources.some((r) => r.name === 'rot_a')) at('knob', KNOB[0], KNOB[1] - 16, { r: 16 });
   return out;
 }
-s3eLayout.lcd = true;   // the layout shows the character LCD
-// its parts' look: the upright power switch (its LED moved to the corner by the jack), the tact buttons, the slide
-// switches, the SMD LEDs, the LCD's larger cells
-s3eLayout.css = `${POWER_V_CSS}
-.s3e-power .emu-power-led { left: -96px; top: -24px; }
-.s3e-btn { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(#f2f2f2, #b9b9b9); border: 1px solid #555; cursor: pointer; user-select: none; }
-.s3e-btn.on { background: radial-gradient(#ff6a5a, #b31d12); }
-.s3e-led { width: 7px; height: 10px; border-radius: 1px; border: 1px solid #0a0a0a; }
-.s3e-sw { width: 24px; height: 48px; border-radius: 2px; background: #111; border: 1px solid #000; position: relative; cursor: pointer; }
-.s3e-sw::after { content: ''; position: absolute; left: 3px; right: 3px; height: 19px; bottom: 3px; background: #5a5a5a; border: 1px solid #000; border-radius: 1px; transition: bottom .08s; }
-.s3e-sw.on::after { bottom: 24px; background: #7a7a7a; }
-.s3e-rot { gap: 38px; pointer-events: none; }
-.s3e-rot .emu-rot-btn { width: 18px; height: 18px; font-size: 11px; line-height: 15px; pointer-events: auto; }
-.s3e-silk { font-size: 9px; }
-.s3e-lcd { width: ${15 * LCD.cellW + LCD.cw}px; height: ${LCD.cellH + LCD.ch}px; }
-.s3e-lcd .emu-lcd-cell { font-size: 21px; line-height: ${LCD.ch}px; }
-`;

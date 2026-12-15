@@ -3,10 +3,9 @@
 // snap-off Pmod part plugged into PMOD2 on its right), with its silkscreen names.
 import { ledNumbers } from '/core/emulate.js';
 import { esc } from './dom.js';
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { holes4, svgText as text, ic } from './emulator-pcb.js';
 
 const W = 1010, BH = 493, MW = 712;                      // the drawing: the main board (MW x BH), the snap-off part
-const TOP = 190;                                          // the room over PMOD1A / PMOD1B for the modules on them
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // a 2 x 6 Pmod header seen from above: its 12 holes 0.1 inch apart, along the edge (`down`: upright, on the main board's
 // right edge); PMOD1A's and PMOD1B's pins 1–6 on the inner row, where the circuit's iCEBreaker has them (#6617)
@@ -24,45 +23,6 @@ const POWER = [24, 95];
 const LED_AT = [[848, 253], [819, 253], [877, 253], [848, 221], [848, 285]];
 const BTN_Y = (i) => 162 + i * 92, BTN_X = 955;           // Button 1 (top) .. Button 3
 const UBUTTON = [32, 365];
-// the modules on PMOD1A / PMOD1B, when the board has them (#2297): the 4-digit display on a breadboard, the 4 switches
-const DIG_X = (i) => 112 + i * 54, DIG_Y = 84;           // AN3 (left) .. AN0
-const SW_X = (i) => 446 + i * 40, SW_Y = 92;              // SW3 (left) .. SW0, upright, ON up
-
-/** 1BitSquared iCEBreaker (v1.0b): dark blue PCB. PMOD1A, +5V and PMOD1B along the top edge, PMOD2 upright on the right
- *  edge; the micro-USB on the left edge with the PWR LED over it, the user button (UBUTTON) under it with the green and
- *  red LEDs beside it, the RGB LED; the USB programmer chip, the FPGA turned a quarter (a diamond) in the middle, the
- *  flash under it, CDONE, CRESET, the FLASH header on the bottom edge. Plugged into PMOD2, the snap-off part: LED1 (red)
- *  in the middle of LED2..LED5 (green) in a cross, Button 1..3 in a column. The board has no power switch (the USB
- *  powers it): the emulator's is drawn by the USB, its LED the PWR LED. */
-export function icebreakerLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const has = (res) => board.resources.some((r) => r.name === res);
-  // (the modules over the board when it has their resources: the board drawn TOP lower)
-  const hasDisp = has('an'), hasSw = has('sw'), hasVga = has('vga_hsync'), Y0 = hasDisp || hasSw || hasVga ? TOP : 0, H = BH + Y0;
-  const art = `${modules(board, hasDisp, hasSw, hasVga)}<g transform="translate(0 ${Y0})">` + icebreakerArt(board) + '</g>';
-  const { pcb, put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  if (Y0) pcb.dataset.moduleRoom = Y0;   // (#2522)
-  const mod = (w, id) => { w.dataset.module = id; return w; };
-  const put = (el, x, y, cls) => putAt(el, x, y + Y0, cls);   // (on the board, under the modules)
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const port = (res, k, x, y) => put(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y);
-  putPlaces(icebreakerPlaces(board), { h, put, silk: 'emu-silk icb-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
-  // the 4-digit display (AN3..AN0) on the breadboard, the switches SW3..SW0 on their module (drawn when the board has them)
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = DIG_X(i);
-    if (!hasDisp) break;
-    mod(part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`), 'display');
-    mod(putAt(h('span', { class: 'emu-silk icb-silk icb-dark' }, `AN${k}`), x, DIG_Y + 36), 'display');
-    mod(port('an', k, x, DIG_Y + 48 - Y0), 'display');
-  }
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = SW_X(i);
-    if (!hasSw) break;
-    mod(part(putAt(mkSwitch(k, 'emu-sw icb-sw'), x, SW_Y - 24), `sw${k}`), 'switches');
-    mod(putAt(h('span', { class: 'emu-silk icb-silk' }, `SW${k}`), x, SW_Y + 28), 'switches');
-    mod(port('sw', k, x, SW_Y + 40 - Y0), 'switches');
-  }
-  return wrap;
-}
 
 /** Its drawing alone, its breadboard kit not drawn (the circuit editor's iCEBreaker too, #6617: web/js/circuit-draw-board.js),
  *  its headers' pins where the circuit's part has them. */
@@ -130,43 +90,3 @@ export function icebreakerPlaces(board) {
  *  display (its segments on PMOD1A, its anodes on PMOD1B's lower row, by wires) and the 4 switches' module plugged into
  *  PMOD1B's upper row; or the PmodVGA plugged into both (#2517, #3745): its two headers, its VGA connector on its far
  *  edge, the colours' and syncs' pins. */
-function modules(board, hasDisp, hasSw, hasVga) {
-  const segs = ['CA', 'CB', 'CC', 'CD', 'CE', 'CF', 'CG'].map((c, i) => `${c}(${pinsOf(board, 'seg')[i] ?? ''})`).concat(`DP(${pinsOf(board, 'dp')[0] ?? ''})`);
-  const holes = (y) => Array.from({ length: 2 * 30 }, (_, i) => `<rect x="${52 + (i % 30) * 11}" y="${y + Math.floor(i / 30) * 9}" width="3" height="3" fill="#a59c82"/>`).join('');
-  // the wires: the segments to PMOD1A's pins, the anodes to PMOD1B's lower row
-  const wire = (x0, x1, y1, colour) => `<path d="M${x0},176 C${x0},${y1 - 6} ${x1},${176} ${x1},${y1}" fill="none" stroke="${esc(colour)}" stroke-width="2.5"/>`;
-  const colours = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#2980b9', '#8e44ad', '#7f8c8d', '#ecf0f1'];
-  const disp = !hasDisp ? '' : `<g data-module="display">
-    <rect x="40" y="8" width="340" height="168" rx="6" fill="#ebe6d6" stroke="#b7ae94" stroke-width="2"/>${holes(20)}${holes(150)}
-    <rect x="${DIG_X(0) - 32}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 64}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
-    ${segs.map((t, i) => text(310, 50 + i * 10, t, { size: 6, anchor: 'start', weight: 'normal', fill: '#55503f' })).join('')}
-    ${text(48, 44, 'BREADBOARD', { size: 7, anchor: 'start', fill: '#55503f' })}
-    ${colours.map((c, i) => wire(96 + i * 22, 98 + i * 31, TOP + 4, c)).join('')}
-    ${[0, 1, 2, 3].map((i) => wire(300 + i * 18, 418 + i * 31, TOP + 28, '#7a4a2a')).join('')}</g>`;
-  const sw = !hasSw ? '' : `<g data-module="switches">
-    <rect x="404" y="40" width="182" height="${TOP - 40}" rx="6" fill="#20357a" stroke="#0e1f4d" stroke-width="2"/>
-    <rect x="414" y="${TOP - 14}" width="120" height="18" rx="2" fill="#141414"/>
-    ${text(414, 56, 'SWITCHES (PMOD)', { size: 8, anchor: 'start' })}</g>`;
-  const vgaPins = [['R', 'vga_red'], ['G', 'vga_green'], ['B', 'vga_blue']].map(([c, res]) => `${c}(${pinsOf(board, res).join(' ')})`)
-    .concat(`HS(${pinsOf(board, 'vga_hsync')[0] ?? ''}) VS(${pinsOf(board, 'vga_vsync')[0] ?? ''})`);
-  const vga = !hasVga ? '' : `<g data-module="vga">
-    <rect x="70" y="56" width="530" height="${TOP - 52}" rx="6" fill="#20357a" stroke="#0e1f4d" stroke-width="2"/>
-    <rect x="90" y="${TOP - 14}" width="180" height="18" rx="2" fill="#141414"/><rect x="410" y="${TOP - 14}" width="180" height="18" rx="2" fill="#141414"/>
-    <rect x="240" y="0" width="190" height="16" rx="2" fill="#b9bec6" stroke="#6b7079"/><rect x="262" y="16" width="146" height="50" rx="3" fill="#151515"/>
-    ${[250, 420].map((cx) => `<rect x="${cx - 8}" y="14" width="16" height="40" rx="2" fill="#c3c7cd" stroke="#6b7079"/><circle cx="${cx}" cy="44" r="3.5" fill="#6b7079"/>`).join('')}
-    ${text(335, 86, 'VGA (PMOD)', { size: 10 })}
-    ${vgaPins.map((t, i) => text(335, 104 + i * 14, t, { size: 7, weight: 'normal' })).join('')}</g>`;
-  return disp + sw + vga;
-}
-// its parts' look: the power switch by the USB (its LED the PWR LED), the round tact buttons, the small SMD LEDs
-icebreakerLayout.css = `${POWER_V_CSS}
-.icb-power .emu-power-led { left: 20px; top: 71px; }
-.icb-silk { font-size: 8px; }
-.icb-btn { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(#4a4a4a, #151515); border: 1px solid #000; }
-.icb-btn.on { background: radial-gradient(#d33, #700); }
-.icb-led { width: 12px; height: 12px; border-radius: 2px; border: 1px solid #0a0a0a; }
-.icb-dark { color: #3a3628; }
-.icb-sw { width: 24px; height: 46px; border-radius: 2px; background: #111; border: 1px solid #000; position: relative; cursor: pointer; }
-.icb-sw::after { content: ''; position: absolute; left: 4px; right: 4px; height: 18px; bottom: 3px; background: #e6e6e6; border-radius: 1px; transition: bottom .08s; }
-.icb-sw.on::after { bottom: 23px; background: #fff; }
-`;

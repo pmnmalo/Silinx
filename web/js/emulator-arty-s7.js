@@ -4,8 +4,7 @@
 // board; the parts' FPGA pins beside them). SW3 (bank 34, at 1.35 V: not in its description), the red RESET (CK_RST),
 // PROG and the shield headers are drawn, not wired.
 import { ledNumbers } from '/core/emulate.js';
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces, gridXY, pmodPads } from './emulator-pcb.js';
-import { pmodBlocks, pmodArt, putPmods } from './emulator-pmods.js';
+import { holes4, svgText as text, ic, gridXY, pmodPads, rgbPlaces } from './emulator-pcb.js';
 import { BOARD_ART, ARTY_S7_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Arty S7 has them, #6750: core/circuit-boards.js)
@@ -47,25 +46,6 @@ const rgbAt = (x, name) => `<rect x="${x - 11}" y="${RGB_Y - 11}" width="22" hei
 // a slide switch's housing, its orange cap at its top (its lever the emulator's; SW3's drawn, down)
 const slide = (x, still) => `<rect x="${x - 24}" y="${SW_Y - 50}" width="48" height="100" rx="3" fill="#1e1e1e" stroke="#000"/><rect x="${x - 20}" y="${SW_Y - 46}" width="40" height="8" fill="#c26a1c"/>`
   + (still ? `<rect x="${x - 14}" y="${SW_Y + 2}" width="28" height="34" rx="1" fill="#4a4a4a" stroke="#000"/>` : '');
-
-/** Digilent Arty S7: white PCB, its names white on black or dark. The top edge: the red PROG button and the DONE LED
- *  (left corner), the Pmods JA..JD, the red RESET button and the programming mode jumper JP1 (right corner); the left
- *  edge: the shared USB JTAG / UART micro-USB (J10) and its RX / TX LEDs, the 5V SELECT jumper JP13, the power jack
- *  J12 and the POWER LED; the FTDI and the SPI flash under the Pmods, the I2C jumpers J4, the shield headers J3 / J2
- *  (top), J8 / J6 and the analog header (bottom); the Spartan-7 in the middle, turned 45°, the DDR3L right of it, JP2
- *  (CK_RST) and the SPI header J7 on the right; along the bottom edge LD5..LD2 and the RGB LEDs LD1, LD0 (left),
- *  SW3..SW0 (middle), BTN3..BTN0 (right). The board has no power switch (JP13 chooses USB or the jack): the
- *  emulator's is by the jack, LD9 (POWER) its LED. */
-export function artyS7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  // (the modules on its Pmods, under it, #5641)
-  const mods = pmodBlocks(board, W, H);
-  const { pcb, put, wrap } = boardFrame({ h, W, H: H + mods.room, art: artyS7Art(board) + pmodArt(mods), board, title, clockNote });
-  // (#2522: given back when the modules are hidden; under the board, the board staying where it is)
-  if (mods.room) { pcb.dataset.moduleRoom = mods.room; pcb.classList.add('emu-room-below'); }
-  putPlaces(artyS7Places(board), { h, put, silk: 'emu-silk as7-silk', portCls: 'as7-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'as7-silk', swCls: 'emu-sw bs2-sw az-sw', btnCls: 'emu-btn nx2-btn' });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Arty S7 too, #6750: web/js/circuit-draw-board.js), its Pmods' pins where the
  *  circuit's part has them. */
@@ -141,15 +121,3 @@ export function artyS7Places(board) {
   for (const [res, name, x] of RGB) out.push(...rgbPlaces(n, res, name.toLowerCase(), x - 6, RGB_Y - 3, 6, 5, 'emu-led as7-rgb'));
   return out;
 }
-// its parts' look: the names dark on the white board, the upright power switch (LD9 its LED), the RGB LEDs' three small
-// LEDs, the tall slide switches; the buttons are the Nexys2's (emulator-nexys2.js)
-artyS7Layout.css = `${POWER_V_CSS}
-.as7-power .emu-power-led { left: -125px; top: 59px; width: 10px; height: 6px; border-radius: 0; }
-.as7-silk { color: #141414; font-size: 8px; }
-.emu-port.as7-port { color: #8a5a00; }
-.emu-port.as7-port.nc { color: #6a78a8; }
-.emu-sw.as7-sw { width: 34px; height: 80px; }
-.emu-sw.as7-sw::after { height: 32px; }
-.emu-sw.as7-sw.on::after { bottom: 42px; }
-.emu-led.as7-rgb { width: 5px; height: 5px; border-width: 0; }
-`;

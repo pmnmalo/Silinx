@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Numato Elbert V2 drawn as the real board (#3745). Our own drawing, after the board's
 // photo and its connection diagram (Numato's documentation): each part where it is, in proportion (the board 900 x 650),
 // with its silkscreen names.
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 
 const W = 900, H = 650;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
@@ -19,18 +19,6 @@ const LED_X = (k) => 772 - k * 31, LED_Y = 428;            // D1 (right) .. D8: 
 const DIP_X = 863, DIP_Y = (k) => 346 + k * 21;            // the DIP switch upright: DPSwitch0 (top) .. 7, ON to the left
 // the push buttons SW1..SW6 (Switch0..5), their places on the board
 const BTN_AT = [[729, 124], [849, 124], [791, 189], [849, 240], [791, 298], [729, 240]];
-
-/** Numato Elbert V2: green PCB. The top edge: the VGA connector, the stereo jack, the micro SD adapter; the left edge:
- *  the DC barrel jack, the power select jumper, the mini USB, the header P8 and the JTAG header (P3); the three LM317
- *  regulators and the flash top left, the PIC, its ICSP and the FWUP button under them; the FPGA in the middle; the
- *  3-digit display (S3, S2, S1) bottom left and D8..D1 right of the board's name, over the headers P4, P2, P6, P1 along
- *  the bottom edge, P5 under the display; the six push buttons SW1..SW6 (right) over the upright 8-way DIP switch. The
- *  board has no power switch (the USB powers it): the emulator's is by the USB connector. */
-export function elbertV2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: elbertV2Art(board), board, title, clockNote });
-  putPlaces(elbertV2Places(board), { h, put, silk: 'emu-silk elb-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Elbert V2 too, #6610: web/js/circuit-draw-board.js). */
 export function elbertV2Art(board) {
@@ -108,17 +96,3 @@ export function elbertV2Places(board) {
   }
   return out;
 }
-// its parts' look: the round caps of the tact buttons, the DIP switch's sideways toggles, the big digits, the upright
-// power switch (its LED under it); the LEDs are the Basys2's (emulator.js)
-elbertV2Layout.css = `${POWER_V_CSS}
-.elb-power .emu-power-led { left: 3px; top: 42px; }
-.elb-dig svg { width: 58px; height: 86px; }
-.elb-led { width: 10px; height: 12px; }
-.elb-btn { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(#fafafa, #c9c9c9); border: 1px solid #888; cursor: pointer; user-select: none; }
-.elb-btn.on { background: radial-gradient(#ff6a5a, #b31d12); }
-.elb-dip { width: 28px; height: 14px; border-radius: 1px; background: #0f2f66; border: 1px solid #0a1a3a; position: relative; cursor: pointer; }
-.elb-dip::after { content: ''; position: absolute; top: 1px; bottom: 1px; width: 12px; right: 1px; background: #f2f2f2; border-radius: 1px; transition: right .08s; }
-.elb-dip.on::after { right: 15px; }
-.elb-vport .emu-port { writing-mode: vertical-rl; }
-.elb-silk { font-size: 8px; }
-`;

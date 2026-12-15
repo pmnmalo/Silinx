@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Digilent / Xilinx Spartan-3 Starter Board drawn as the real board (#3745). Our own
 // drawing, after the component locations of its user guide (UG130, figure 1-2): each part where it is, as it is turned,
 // in proportion (the board 900 x 565), with its silkscreen names.
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 
 const W = 900, H = 565;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
@@ -20,18 +20,6 @@ const LED_X = (i) => 182 + i * 33.1, LED_Y = 435;          // LED7 (left) .. LED
 const BTN_X = (i) => 141 + i * 77.3, BTN_Y = 505;          // BTN3 (left) .. BTN0
 const SW_X = (i) => 439 + i * 49.7, SW_Y = 492;            // SW7 (left) .. SW0, upright, ON up
 const DIG_X = (i) => 533 + i * 81, DIG_Y = 392;            // AN3 (left) .. AN0
-
-/** Digilent / Xilinx Spartan-3 Starter Board: green PCB. The top edge: the expansion connectors A1 and A2; the left
- *  edge: the VGA connector, the power jack, the RS-232 DB9 (J2); the right edge: the B1 expansion connector, the PS/2
- *  port (J3) in the bottom-right corner; the FPGA right of the middle, the Platform Flash over it, the JTAG headers J7
- *  and J5, the PROG button and the DONE LED top left; the 4-digit display over the slide switches SW7..SW0 (bottom
- *  right), LED7..LED0 over the push buttons BTN3..BTN0 (bottom left). The board has no power switch: the emulator's is
- *  by the power jack, its LED the POWER LED. */
-export function s3StarterLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: s3StarterArt(board), board, title, clockNote });
-  putPlaces(s3StarterPlaces(board), { h, put, silk: 'emu-silk s3sb-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Spartan-3 Starter Board too, #6610: web/js/circuit-draw-board.js). */
 export function s3StarterArt(board) {
@@ -108,15 +96,3 @@ export function s3StarterPlaces(board) {
   }
   return out;
 }
-// its parts' look: the switches are the Basys2's (emulator-basys2.js), shorter, the buttons the Nexys2's
-// (emulator-nexys2.js); the upright power switch, its LED the POWER LED right of it; the big digits; the LEDs upright
-s3StarterLayout.css = `${POWER_V_CSS}
-.s3sb-power .emu-power-led { left: 26px; top: 2px; }
-.s3sb-dig svg { width: 64px; height: 94px; }
-.s3sb-led { width: 9px; height: 18px; }
-.bs2-sw.s3sb-sw { width: 32px; height: 66px; }
-.bs2-sw.s3sb-sw::after { height: 26px; }
-.bs2-sw.s3sb-sw.on::after { bottom: 33px; }
-.s3sb-vport .emu-port { writing-mode: vertical-rl; }
-.s3sb-silk { font-size: 8px; }
-`;

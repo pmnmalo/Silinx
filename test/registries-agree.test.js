@@ -1,7 +1,7 @@
 // The family, board and microcontroller registries agree with each other (#6053, the architecture audit #5902): a
 // family is described in core/devices.js (FAMILIES, PARTS), packages/silinx-fpga/src/family.js (FAMILY_INFO),
-// core/family-profile.js (its open flow's parts) and its open back end's own part list; a board in BOARDS and the Board
-// Emulator's drawings; a microcontroller's board in MCU_BOARDS, its engine, its System Emulator board and drawing, its
+// core/family-profile.js (its open flow's parts) and its open back end's own part list; a board in BOARDS and its
+// drawing on the bench; a microcontroller's board in MCU_BOARDS, its engine, its System Emulator board and drawing, its
 // build plan's programmer. Each fact kept in two places is checked here to be the same, until one registry holds it
 // (the audit's roadmap, wave 3); a new family, board or microcontroller missing a place fails here.
 import { test } from 'node:test';
@@ -19,6 +19,7 @@ import { GATEMATE_PARTS } from '../packages/silinx-fpga/src/open-flow-gatemate.j
 import { MISTRAL_PARTS } from '../packages/silinx-fpga/src/open-flow-mistral.js';
 import { MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/open-flow-machxo2.js';
 import { MCU_BOARDS, newSystem } from '../core/bench-doc.js';
+import { DRAWINGS as FPGA_DRAWINGS, ART_OF } from './bench-board-drawings.js';
 import { addNode } from '../core/bench-edit.js';
 import { systemBuildPlan } from '../core/bench-plan.js';
 import { emulationBoards } from '../core/bench-emu.js';
@@ -51,18 +52,20 @@ test('#6053 each open back end takes the parts its family\'s profile says, all o
   }
 });
 
-// the Board Emulator's drawings (web/js/emulator-layouts.js BOARD_LAYOUTS: the page's, read as text)
-const LAYOUTS = [...read('web/js/emulator-layouts.js').match(/BOARD_LAYOUTS = \{([\s\S]*?)\};/)[1].matchAll(/(?:'([\w-]+)'|\b(\w+)\b)\s*:/g)].map(m => m[1] || m[2]);
+// the boards' drawings on the bench (web/js/circuit-draw-board.js's registry, read as text: the page's; a board drawn as its
+// part's `art`, a VGA board as its base board, core/circuit-boards.js; the Board Emulator's layouts gone, #8540)
+const LAYOUTS = Object.keys(ART_OF).filter(id => FPGA_DRAWINGS[ART_OF[id]]);
 // the boards drawn as rows of their parts, no drawing of their own yet (#5636: a board as faithful as it can be); the
 // list only shrinks (the GateMate Evaluation Board drawn, #6748; the Arty S7 and the EDGE Spartan 6, #6750; the DE10-Lite, the
 // DE0-CV and the DE0-Nano, #6755; the DE1-SoC, the DE10-Nano and the DE2-115, #6758; the GateMate + VGA, its base board's, #6760: none left)
 const ROWS = [];
 
-test('#6053 every FPGA board has its Board Emulator drawing, but those drawn as rows (listed); no drawing of no board', () => {
+test('#6053 every FPGA board has its drawing on the bench, but those drawn as rows (listed); no drawing of no board', () => {
   const ids = BOARDS.map(b => b.id);
-  assert.deepEqual(ids.filter(id => !LAYOUTS.includes(id) && !ROWS.includes(id)), [], 'a board with no drawing: draw it (web/js/emulator-<board>.js) or list it in ROWS');
+  assert.deepEqual(ids.filter(id => !LAYOUTS.includes(id) && !ROWS.includes(id)), [], 'a board with no drawing: draw it (web/js/emulator-<board>.js, circuit-draw-board.js) or list it in ROWS');
   assert.deepEqual(ROWS.filter(id => LAYOUTS.includes(id) || !ids.includes(id)), [], 'a board in ROWS that has a drawing now, or is gone: remove it');
   assert.deepEqual(LAYOUTS.filter(k => !ids.includes(k)), [], 'a drawing of no board');
+  assert.deepEqual(Object.keys(FPGA_DRAWINGS).filter(a => !Object.values(ART_OF).includes(a)), [], 'a drawing no board is drawn with');
 });
 
 // each microcontroller architecture's drawing on the bench (web/js/emulator-<x>.js's art, web/js/circuit-draw-board.js's;

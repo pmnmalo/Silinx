@@ -5,8 +5,8 @@
 // #6762) the emulator's; under the board, the design's ports on its LEDs, switches and keys.
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART, DE10_ARDUINO } from '/core/circuit-boards.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
-import { TC, hdr, rings, face7, usbB, mount, tsw, silk, TERASIC_CSS } from './emulator-terasic.js';
+import { svgText as text, ic } from './emulator-pcb.js';
+import { TC, hdr, rings, face7, usbB, mount, tsw, silk } from './emulator-terasic.js';
 
 // (its size and its headers' pins where the circuit's DE10-Lite has them, #6755: core/circuit-boards.js)
 const A = BOARD_ART['de10-lite'], { w: W, h: BH, pitch: P } = A, S = 36, H = BH + S;
@@ -24,18 +24,6 @@ const COL_X = (i) => 457 + i * 41, LED_Y = 589, SW_Y = 662;
 const HEX_X = (i) => 6 + i * 72, HEX_Y = 572;
 const KEYS = [[811, 447], [811, 515]];
 const POWER = [104, 208];
-
-/** Terasic DE10-Lite: blue PCB. Along its top edge the 2 x 20 GPIO header JP1 (pin 1 left, its odd pins on the inner
- *  row), the JTAG header J1 and the LOAD and CONF LEDs in the corner; under JP1 the Arduino Uno R3 header (its digital
- *  row, holes not fitted), its power and analog row above the LEDs; on the left edge the USB-Blaster port (its 5 V
- *  too), the USB-Blaster's MAX II, the SDRAM, the 5 V header; the MAX 10 in the middle, the accelerometer over it; on the
- *  right edge the VGA connector, KEY0 and KEY1 under it; along the bottom edge HEX5..HEX0 (left), LEDR9..LEDR0 over
- *  SW9..SW0. The board has no power switch (the USB powers it): the emulator's by the USB port, its LED right of it. */
-export function de10LiteLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: de10LiteArt(board), board, title, clockNote });
-  putPlaces(de10LitePlaces(board), { h, put, mkDigit, silk: 'emu-silk tsc-silk', portCls: '', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing alone (the circuit editor's DE10-Lite too, #6755: web/js/circuit-draw-board.js), its headers' pins where
  *  the circuit's part has them. */
@@ -94,11 +82,3 @@ export function de10LitePlaces(board) {
   });
   return out;
 }
-// its parts' look (emulator-terasic.js's, its narrow slide switches), the upright power switch's LED right of it
-de10LiteLayout.css = `${POWER_V_CSS}${TERASIC_CSS}
-.tsc-power .emu-power-led { left: 22px; top: 4px; }
-.d10-sw { width: 26px; height: 62px; }
-.d10-sw::after { left: 4px; right: 4px; height: 24px; bottom: 4px; }
-.d10-sw.on::after { bottom: 32px; }
-.tsc-silk { font-size: 8px; }
-`;

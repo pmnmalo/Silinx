@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Numato Mimas V2 drawn as the real board (#3745). Our own drawing, after the board's
 // photo and its connection diagram (Numato's documentation): each part where it is, as it is turned, in proportion (the
 // board 900 x 600), with its silkscreen names.
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 
 const W = 900, H = 600;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
@@ -18,17 +18,6 @@ const LED_X = (i) => 450 + i * 30, LED_Y = 431;            // D1 (left) .. D8: L
 const DIP_X = (i) => 712 + i * 22, DIP_Y = 496;            // positions 1 (left) .. 8: DPSwitch7 .. DPSwitch0, ON up
 // the push buttons SW1..SW6 (Switch0..5), their places on the board
 const BTN_AT = [[698, 352], [837, 352], [767, 418], [767, 286], [698, 237], [837, 237]];
-
-/** Numato Mimas V2: black PCB. The top edge: the JTAG header (P1), the VGA connector (J2), the audio jack (CON1), the
- *  micro SD slot; the left edge: the DC jack and the mini USB, the header P4 under them; the FPGA in the middle, the
- *  LPDDR left of it; the 3-digit display (left) and D1..D8 (middle) over the four headers P6..P9 along the bottom edge;
- *  the six push buttons SW1..SW6 (right) over the blue 8-way DIP switch (bottom-right corner). The board has no power
- *  switch (the USB powers it): the emulator's is by the USB connector. */
-export function mimasV2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: mimasV2Art(board), board, title, clockNote });
-  putPlaces(mimasV2Places(board), { h, put, silk: 'emu-silk mv2-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Mimas V2 too, #6612: web/js/circuit-draw-board.js). */
 export function mimasV2Art(board) {
@@ -108,17 +97,3 @@ export function mimasV2Places(board) {
   }
   return out;
 }
-// its parts' look: the white tact buttons, the DIP switch's toggles, the big digits, the upright power switch (its LED
-// under it); the LEDs are the Basys2's (emulator.js)
-mimasV2Layout.css = `${POWER_V_CSS}
-.mv2-power .emu-power-led { left: 3px; top: 42px; }
-.mv2-dig svg { width: 58px; height: 86px; }
-.mv2-led { width: 10px; height: 12px; }
-.mv2-btn { width: 22px; height: 18px; border-radius: 3px; background: radial-gradient(#fafafa, #c9c9c9); border: 1px solid #888; cursor: pointer; user-select: none; }
-.mv2-btn.on { background: radial-gradient(#ff6a5a, #b31d12); }
-.mv2-dip { width: 12px; height: 24px; border-radius: 1px; background: #0f2f66; border: 1px solid #0a1a3a; position: relative; cursor: pointer; }
-.mv2-dip::after { content: ''; position: absolute; left: 1px; right: 1px; height: 10px; bottom: 1px; background: #f2f2f2; border-radius: 1px; transition: bottom .08s; }
-.mv2-dip.on::after { bottom: 11px; }
-.mv2-vport .emu-port { writing-mode: vertical-rl; }
-.mv2-silk { font-size: 8px; }
-`;

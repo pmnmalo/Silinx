@@ -4,7 +4,7 @@
 // of its own, no multiplexing) and its 16 x 2 character LCD (its 8-bit bus) the emulator's (#6762); its HSMC connector,
 // EX_IO header, RUN/PROG switch, SMA connectors and its other connectors drawn, not wired.
 import { ledNumbers } from '/core/emulate.js';
-import { boardFrame, svgText as text, ic, putPlaces, gridXY } from './emulator-pcb.js';
+import { svgText as text, ic, gridXY } from './emulator-pcb.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
 
 // (its size and its GPIO header's pins where the circuit's DE2-115 has them, #6758: core/circuit-boards.js)
@@ -31,21 +31,6 @@ const COL_X = (i) => 53.5 + i * 33.7;                     // LEDR17 / SW17 (left
 const LEDG_X = (i) => 659 + i * 34;                       // LEDG7 (left) .. LEDG0
 const LED_Y = 642, SW_Y = 695;
 const KEY_X = (i) => 703 + i * 62.3, KEY_Y = 695;         // KEY3 (left) .. KEY0
-
-/** Terasic DE2-115: dark blue PCB, white silkscreen. The top edge: the USB-Blaster port, USB device and host, MIC IN,
- *  LINE IN, LINE OUT, VIDEO IN, the VGA connector, two Ethernet sockets, RS-232; PS/2 on the right edge; the left edge:
- *  the 12 V jack, the red ON/OFF button, the EX_IO header, the RUN/PROG switch; the 16 x 2 LCD module, HEX7..HEX0 under
- *  it; the FPGA right of the board's name, its SDRAM, SRAM and flash; the GPIO header JP5 upright by the HSMC connector,
- *  the SMA connectors under them; LEDR17..LEDR0 over SW17..SW0 along the bottom edge, LEDG7..LEDG0 over KEY3..KEY0. */
-export function de2115Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkLcd, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: de2115Art(board), board, title, clockNote });
-  // the 16 x 2 LCD's glass: the emulator's LCD (lcd_e, lcd_rs, lcd_rw, lcd_d's 8 bits, #6762)
-  const lcd = mkLcd({ cellW: LCD.cellW, cellH: LCD.cellH, w: LCD.cw, h: LCD.ch });
-  lcd.classList.add('d2-lcd');
-  put(lcd, LCD.x, LCD.y).dataset.part = 'lcd';
-  putPlaces(de2115Places(board), { h, put, silk: 'emu-silk d2-silk', portCls: 'd2-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's DE2-115 too, #6758: web/js/circuit-draw-board.js), its GPIO header's pins where the
  *  circuit's part has them. */
@@ -119,18 +104,3 @@ export function de2115Places(board) {
   at('lcd', LCD.x, LCD.y, { cellW: LCD.cellW, cellH: LCD.cellH, cw: LCD.cw, ch: LCD.ch });
   return out;
 }
-// its parts' look: the small SMD LEDs, the switches' levers, the blue caps on their dark bases; the ports small (its
-// LEDs 0.13 inch apart); the power button the DE1-SoC's (emulator-de1-soc.js)
-de2115Layout.lcd = true;   // the layout shows the character LCD (#6762)
-de2115Layout.css = `
-.d2-lcd { width: ${15 * LCD.cellW + LCD.cw}px; height: ${LCD.cellH + LCD.ch}px; }
-.d2-lcd .emu-lcd-cell { font-size: 30px; line-height: ${LCD.ch}px; }
-.emu-led.d2-led { width: 7px; height: 12px; border-radius: 1px; }
-.emu-sw.d2-sw { width: 18px; height: 40px; }
-.emu-sw.d2-sw::after { left: 2px; right: 2px; height: 16px; bottom: 3px; }
-.emu-sw.d2-sw.on::after { bottom: 19px; }
-.emu-btn.d2-btn { width: 40px; height: 40px; border: 0; background: radial-gradient(circle, #2f6fd6 0 15px, transparent 16px); }
-.emu-btn.d2-btn.on { background: radial-gradient(circle, #e0352b 0 15px, transparent 16px); }
-.emu-port.d2-port { font-size: 7px; }
-.d2-silk { font-size: 8px; }
-`;

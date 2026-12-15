@@ -1,4 +1,4 @@
-// UI: the boards drawn as the real ones (web/js/emulator-layouts.js and its boards' modules, #2478), on the bench's Try it
+// UI: the boards drawn as the real ones (web/js/circuit-draw-board.js's registry and its boards' modules, #2478, #8540), on the bench's Try it
 // (#8372 phase 6g, #8503: the old Try it view's board gone): every board's drawing, its size, its parts' counts and places,
 // its silkscreen and its art's texts, each control what is at its centre, its power switch a control. The old view's
 // power LED (its widget's, not the boards') and its breadboard kits (no kits on the bench, the maintainer's decision of
@@ -90,11 +90,18 @@ async function emulatorOn(page, board, name, { files = DESIGNS[board]?.files ?? 
 // (the board tried: its node and its drawing's selector)
 const at = { node: null, sel: null, board: null };
 
-uiTest('#2478 the board layouts in a module of their own (the Board Emulator\'s, which exported them too, gone: #8051)', E, async (page) => {
+uiTest('#2478 #8540 every board drawn on the bench by its drawing\'s module (the Board Emulator\'s layouts gone): its art and its places, the boards with an LCD', E, async (page) => {
   assert.deepEqual(await page.eval(async () => {
-    const b = await import('/js/emulator-layouts.js');
-    return [true, Object.keys(b.BOARD_LAYOUTS), Object.entries(b.BOARD_LAYOUTS).filter(([, f]) => f.lcd).map(([id]) => id)];
-  }), [true, ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'cmod-a7', 'icebreaker-vga', 'icestick', 'icestick-vga', 'ulx3s', 'ulx3s-vga', 'colorlight-i5', 'tangnano9k', 'tangnano9k-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'tangprimer25k', 'tangprimer25k-vga', 'tangnano4k', 'tangnano4k-vga', 'tangnano1k', 'tangnano1k-vga', 'upduino', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7', 'gatemate-evb', 'gatemate-evb-vga', 'arty-s7', 'edge-spartan6', 'de10-lite', 'de0-cv', 'de0-nano', 'de1-soc', 'de10-nano', 'de2-115', 'arty-a7', 'orangecrab', 'orangecrab-vga', 'boolean', 'urbana'], ['s3e-starter', 's3a-starter', 'de2-115']]);   // (the Arty S7 and the EDGE Spartan 6, #6750; the Arty A7, #6635; the OrangeCrab, #6639; the Boolean and the Urbana, #6643; the Tang Nano 20K, #6641)
+    const [{ boardDrawing }, { BOARD_PARTS }, { BOARDS }] = await Promise.all([import('/js/circuit-draw-board.js'), import('/core/circuit-boards.js'), import('/core/devices.js')]);
+    const fpga = BOARD_PARTS.filter((p) => p.type?.startsWith('fpga-') && p.board), out = [[], []];
+    for (const p of fpga) {
+      const d = await boardDrawing(p.art ?? p.board), board = BOARDS.find((b) => b.id === p.board);
+      if (!d || !/^\s*</.test(d[0](board)) || !d[1](board).length) continue;
+      out[0].push(p.board);
+      if (d[1](board).some((q) => q.kind === 'lcd')) out[1].push(p.board);
+    }
+    return [out[0].sort(), out[1].sort()];
+  }), [['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'cmod-a7', 'icebreaker-vga', 'icestick', 'icestick-vga', 'ulx3s', 'ulx3s-vga', 'colorlight-i5', 'tangnano9k', 'tangnano9k-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'tangprimer25k', 'tangprimer25k-vga', 'tangnano4k', 'tangnano4k-vga', 'tangnano1k', 'tangnano1k-vga', 'upduino', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7', 'gatemate-evb', 'gatemate-evb-vga', 'arty-s7', 'edge-spartan6', 'de10-lite', 'de0-cv', 'de0-nano', 'de1-soc', 'de10-nano', 'de2-115', 'arty-a7', 'orangecrab', 'orangecrab-vga', 'boolean', 'urbana'].sort(), ['de2-115', 's3a-starter', 's3e-starter']]);   // (the Arty S7 and the EDGE Spartan 6, #6750; the Arty A7, #6635; the OrangeCrab, #6639; the Boolean and the Urbana, #6643; the Tang Nano 20K, #6641)
 });
 
 // (the boards alone: the old view's breadboard kits, the ULX3S's, the iCEBreaker's, the Tang Nanos' and the GateMate's

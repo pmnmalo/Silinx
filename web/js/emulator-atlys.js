@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Digilent Atlys drawn as the real board (#2481). Our own drawing, after the board's
 // photos and its reference manual: each part where it is, as it is turned, in proportion (the board 860 x 780), with its
 // silkscreen names; its 7-segment display on a module plugged into the VHDCI connector, as the examples use it (#732).
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, pmodPads } from './emulator-pcb.js';
+import { holes4, svgText as text, ic, pmodPads } from './emulator-pcb.js';
 import { BOARD_ART, ATLYS_PMODS } from '/core/circuit-boards.js';
 
 // the drawing: the board (BW wide), the module on its VHDCI; its size and its Pmod's pins where the circuit's Atlys has
@@ -24,17 +24,6 @@ const DIG_X = (i) => 920 + i * 46, DIG_Y = 300;          // AN3 (left) .. AN0, o
 // the five buttons in a cross, by their index in btn (btn[0] = BTNU ... btn[4] = BTNC), RESET over them
 const BTN_AT = [['BTNU', 770, 470], ['BTNL', 712, 530], ['BTND', 770, 590], ['BTNR', 828, 530], ['BTNC', 770, 530]];
 const RESET = [836, 474];
-
-/** Digilent Atlys: dark green PCB. The top edge: the 5 V jack and the upright power switch beside it, HDMI OUT, the
- *  audio jacks (HP OUT, LINE OUT, LINE IN, MIC), HDMI IN, Ethernet in the corner; the left edge: the JTAG header, the
- *  USB PROG micro-USB, the USB HOST port, the UART micro-USB, an HDMI IN; the right edge: the VHDCI connector, with the
- *  7-segment module plugged into it; the FPGA in the middle; RESET over the cross of five buttons (right); the Pmod JB
- *  on the bottom edge (left), LD7..LD0 over the slide switches SW7..SW0 along it (right). */
-export function atlysLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: atlysArt(board), board, title, clockNote });
-  putPlaces(atlysPlaces(board), { h, put, silk: 'emu-silk at-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Atlys too, #6607: web/js/circuit-draw-board.js), its Pmods' pins where the
  *  circuit's part has them. */
@@ -107,15 +96,3 @@ export function atlysPlaces(board) {
   }
   return out;
 }
-// its parts' look: the upright power switch (its LED beside it), the small slide switches, the red RESET button; the
-// buttons are the Nexys2's (emulator-nexys2.js)
-atlysLayout.css = `${POWER_V_CSS}
-.at-power .emu-power-led { left: 24px; top: 30px; }
-.at-silk { font-size: 8px; }
-.at-led { width: 10px; height: 14px; }
-.at-sw { width: 26px; height: 50px; border-radius: 2px; background: #111; border: 1px solid #000; position: relative; cursor: pointer; }
-.at-sw::after { content: ''; position: absolute; left: 4px; right: 4px; height: 19px; bottom: 4px; background: #4a4a4a; border: 1px solid #000; border-radius: 1px; transition: bottom .08s; }
-.at-sw.on::after { bottom: 25px; background: #6a6a6a; }
-.at-reset { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(#ff6a5a, #b31d12); border: 2px solid #8a8a8a; }
-.at-reset.on { background: radial-gradient(#ffb0a8, #ff3b30); }
-`;

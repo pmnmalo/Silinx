@@ -6,8 +6,8 @@
 // ports on its LEDs, switches and keys.
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
-import { boardFrame, svgText as text, ic, putPlaces } from './emulator-pcb.js';
-import { TC, hdr, rings, face7, usbB, mount, tsw, silk } from './emulator-terasic.js';
+import { svgText as text, ic } from './emulator-pcb.js';
+import { TC, hdr, face7, usbB, mount, tsw, silk } from './emulator-terasic.js';
 
 // (its size and its GPIO headers' pins where the circuit's DE0-CV has them, #6755: core/circuit-boards.js)
 const A = BOARD_ART['de0-cv'], { w: W, h: BH, pitch: P } = A, S = 36, H = BH + S;
@@ -24,17 +24,6 @@ const COL_X = (i) => 63 + i * 38.7, LED_Y = 611, SW_Y = 664;
 const HEX_X = (i) => 62 + i * 60, HEX_Y = 474;
 const KEY_X = (i) => 500 + i * 58, KEY_Y = 668;
 const POWER = [27, 146];
-
-/** Terasic DE0-CV: dark blue PCB. Along its top edge the 5 V jack J14, the CPLD's ISP header J5, the USB-Blaster port
- *  J13, the VGA connector, the PS/2 connector, the micro SD card slot; on the left edge the red power button, the
- *  USB-Blaster's chips under it, the RUN/PROG switch SW10; the Cyclone V in the middle; the GPIO headers GPIO 0 (JP1)
- *  and GPIO 1 (JP2) upright on the right (pin 1 at the top, their odd pins in the left column); HEX5..HEX0 over
- *  LEDR9..LEDR0 and SW9..SW0 along the bottom edge, the SDRAM, KEY3..KEY0 and KEY4 (FPGA_RESET) right of them. */
-export function de0CvLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: de0CvArt(board), board, title, clockNote });
-  putPlaces(de0CvPlaces(board), { h, put, mkDigit, silk: 'emu-silk tsc-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing alone (the circuit editor's DE0-CV too, #6755: web/js/circuit-draw-board.js), its GPIO headers' pins where
  *  the circuit's part has them; its power button drawn (the emulator's control over it). */
@@ -99,13 +88,3 @@ export function de0CvPlaces(board) {
   }
   return out;
 }
-// its slide switches, narrower than the DE10-Lite's; its power button round and red, its LED right of it
-de0CvLayout.css = `
-.dcv-sw { width: 24px; height: 56px; }
-.dcv-sw::after { left: 4px; right: 4px; height: 22px; bottom: 4px; }
-.dcv-sw.on::after { bottom: 28px; }
-.dcv-power .emu-power-sw { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(#ff6a5a, #b0170c); border: 1px solid #6a0c06; }
-.dcv-power .emu-power-sw::after { display: none; }
-.dcv-power.on .emu-power-sw { background: radial-gradient(#e04a3a, #8a120b); }
-.tsc-btn.dcv-key4 { width: 18px; height: 18px; }
-`;

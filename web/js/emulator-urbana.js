@@ -2,8 +2,8 @@
 // its reference manual: each part where it is, in proportion (1100 x 1120), with its silkscreen names (black on white boxes,
 // as on the board; the parts' FPGA pins beside them). The HDMI and audio outputs, the SD card, the USB host port, the DDR3,
 // the Bluetooth module, the microphone, the potentiometer, the joystick and servo headers and PROG are drawn, not wired.
-import { boardFrame, svgText as text, ic, putPlaces } from './emulator-pcb.js';
-import { RD_CSS, rdBoard, rdTag as tag, rdTact, rdUsb, rdPins, rdFpga, rdDisplaysArt, rdSwitchesArt, rdRowPlaces, rdDigitPlaces, rdButtonPlaces, rdRgbArt, rdRgbPlaces } from './emulator-realdigital.js';
+import { svgText as text, ic } from './emulator-pcb.js';
+import { rdBoard, rdTag as tag, rdTact, rdUsb, rdPins, rdFpga, rdDisplaysArt, rdSwitchesArt, rdRowPlaces, rdDigitPlaces, rdButtonPlaces, rdRgbArt, rdRgbPlaces } from './emulator-realdigital.js';
 
 const W = 1100, H = 1120;
 // where the parts are (their centres)
@@ -13,19 +13,6 @@ const SX = LX, SY = 1036, SW = { w: 50, h: 96, cls: 'ub-sw' };               // 
 const DIG = [330, 394, 457, 521, 589, 652, 716, 780], DIG_Y = 795, DW = 48, DH = 72;   // DISP1's AN3..AN0, DISP2's
 const BTNS = [[3, 262, 889], [2, 390, 889], [1, 684, 889], [0, 811, 889]], BS = 40;    // BTN3 BTN2 .. BTN1 BTN0
 const RGB = [['rgb1', 'RGB1', 487, 889], ['rgb0', 'RGB0', 585, 889]];
-
-/** RealDigital Urbana: black PCB. The top edge: the audio jack, the SD card, the HDMI output, the PROG UART micro-USB, the
- *  power select jumpers and the EXTPWR USB-C, the power switch SW16 (lying) under it in the right corner; the FTDI, the
- *  PROM CONFIG jumper J14, PROG, DONE and INIT, the regulators' coils on the right; the Bluetooth module, its reset and
- *  the microphone on the left; the Spartan-7 and the DDR3 in the middle, the USB host port on the right edge; the Pmod+
- *  header (PMODB over PMODA, JAB between them) on the left edge; Urbana, then DISP1 and DISP2; BTN3, BTN2, RGB1,
- *  RGB0, BTN1, BTN0 in a row; the servo headers, the potentiometer and the joystick header on the right; LD15..LD0 over
- *  the slide switches SW15..SW0 along the bottom edge. */
-export function urbanaLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: urbanaArt(board), board, title, clockNote });
-  putPlaces(urbanaPlaces(board), { h, put, silk: 'emu-silk rd-silk', portCls: 'rd-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the Circuit editor's part's too, #6883). */
 export function urbanaArt(board) {
@@ -78,10 +65,3 @@ export function urbanaPlaces(board) {
   out.push(...rdRgbPlaces(board, RGB));
   return out;
 }
-// its parts' look: the lying power switch (its LED by it), the tall switches in their housings
-urbanaLayout.css = `${RD_CSS}
-.ub-power .emu-power-led { margin-left: 4px; }
-.emu-sw.ub-sw { width: 42px; height: 88px; }
-.emu-sw.ub-sw::after { height: 36px; }
-.emu-sw.ub-sw.on::after { bottom: 48px; }
-`;

@@ -3,8 +3,7 @@
 // 3.4 inch, 903 x 714), with its silkscreen names (black on the white board; the parts' FPGA pins under them). The
 // -35 and the -100 are the same board, the FPGA's marking its variant's.
 import { ledNumbers } from '/core/emulate.js';
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces, gridXY, pmodPads } from './emulator-pcb.js';
-import { pmodBlocks, pmodArt, putPmods } from './emulator-pmods.js';
+import { holes4, svgText as text, ic, gridXY, pmodPads, rgbPlaces } from './emulator-pcb.js';
 import { BOARD_ART, ARTY_A7_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Arty A7 has them: core/circuit-boards.js)
@@ -37,23 +36,6 @@ const SW_X = (i) => 334 + i * 65.3, SW_Y = 650;          // SW3 (left) .. SW0: u
 const BTN_X = (i) => 623 + i * 72, BTN_Y = 646;          // BTN3 (left) .. BTN0
 const LED_X = (i) => 76 + i * 56.5, LED_Y = 628;         // LD7 (left) .. LD4, the RGB LEDs LD3 .. LD0 under them
 const RGB_Y = 676, PROG = [46, 47], RESET = [850, 47];
-
-/** Digilent Arty A7: white PCB, its names black. The top edge: the red PROG button (left corner, the DONE LED LD8 under it),
- *  the Pmods JA, JB, JC and JD, the red RESET button (right corner, the MODE jumper JP1 under it); the left edge: the PROG /
- *  UART micro-USB, Ethernet, the 5V SELECT jumper and the 7-15 V power jack, the POWER LED; the shield's digital headers
- *  under the Pmods, its analog and digital headers over the buttons, its SPI header J6 and the CK RST jumper JP2 on the
- *  right; the Artix-7 in the middle, turned a quarter, the DDR3L right of it; along the bottom edge LD7..LD4 over the RGB
- *  LEDs LD3..LD0, SW3..SW0 and BTN3..BTN0. */
-export function artyA7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  // (the modules on its Pmods, under it, #5641)
-  const mods = pmodBlocks(board, W, H);
-  const { pcb, put, wrap } = boardFrame({ h, W, H: H + mods.room, art: artyA7Art(board) + pmodArt(mods), board, title, clockNote });
-  // (#2522: given back when the modules are hidden; under the board, the board staying where it is)
-  if (mods.room) { pcb.dataset.moduleRoom = mods.room; pcb.classList.add('emu-room-below'); }
-  putPlaces(artyA7Places(board), { h, put, silk: 'emu-silk aa7-silk', portCls: 'aa7-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'aa7-silk', swCls: 'emu-sw bs2-sw aa7-sw', btnCls: 'emu-btn nx2-btn' });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Arty A7 too: web/js/circuit-draw-board.js), its Pmods' pins where the circuit's part
  *  has them. */
@@ -122,17 +104,3 @@ export function artyA7Places(board) {
   for (let i = 0; i < 4; i++) out.push(...rgbPlaces(n, `led${3 - i}_rgb`, `ld${3 - i}`, LED_X(i) - 8, RGB_Y - 3, 8, 6, 'emu-led aa7-rgb'));
   return out;
 }
-// its parts' look: the names dark on the white board, the upright power switch (LD11 its LED), the RGB LEDs' three small
-// LEDs; the switches are the Basys2's (emulator-basys2.js), the buttons the Nexys2's (emulator-nexys2.js)
-artyA7Layout.css = `${POWER_V_CSS}
-.aa7-power .emu-power-led { left: 34px; top: 4px; width: 10px; height: 7px; border-radius: 0; }
-.aa7-silk { color: ${INK}; font-size: 8px; }
-.emu-port.aa7-port { color: #8a5a00; }
-.emu-port.aa7-port.nc { color: #6a78a8; }
-.aa7-sw { width: 34px; height: 62px; }
-.aa7-sw::after { height: 24px; }
-.aa7-sw.on::after { bottom: 31px; }
-.emu-led.aa7-rgb { width: 6px; height: 6px; border-width: 0; }
-.aa7-reset { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(#ff6a5a, #b31d12); border: 2px solid #8a8a8a; }
-.aa7-reset.on { background: radial-gradient(#ffb0a8, #ff3b30); }
-`;

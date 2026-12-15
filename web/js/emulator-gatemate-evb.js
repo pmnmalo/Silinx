@@ -7,7 +7,7 @@
 import { esc } from './dom.js';
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 
 const W = 1120, BH = 700, T = 200, BB = 230, H = T + BH + BB;   // the board T down, a breadboard over it, one under it
 const MM = 7;                                                   // (pixels a millimetre)
@@ -43,16 +43,8 @@ const J_C = {
   J9: (n) => [612.5 - col(n) * P, odd(n) ? 580.3 : 589.4],    // SA, along the bottom: pin 1 right
   J10: (n) => [844.2 - col(n) * P, odd(n) ? 580.3 : 589.4],   // SB
 };
-const A_PINS = [13, 15, 17, 21, 23, 25, 29, 31, 33];
 /** A GPIO's bank connector and pin there (IO_NA_A3: J19's 21; IO_SA_A0: J9's 33), null for one on none (the Pmods'
  *  bank NB, the HyperRAM's WB…). */
-function gpioPin(gpio) {
-  const m = /^IO_(WC|NA|SA|SB|EA|EB)_([AB])(\d)$/.exec(gpio ?? '');
-  if (!m) return null;
-  const i = /^[WN]/.test(m[1]) ? +m[3] : 8 - m[3];
-  return { J: { WC: 'J18', NA: 'J19', SA: 'J9', SB: 'J10', EA: 'J1', EB: 'J2' }[m[1]], n: A_PINS[i] + (m[2] === 'B' ? 1 : 0) };
-}
-const gpioXY = (gpio) => { const p = gpioPin(gpio); return p ? J_C[p.J](p.n) : [0, 0]; };
 const jc = (J) => {
   const xy = Array.from({ length: 46 }, (_, i) => J_C[J](i + 1)), xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
   const [x0, y0] = [Math.min(...xs) - 6, Math.min(...ys) - 6];
@@ -80,57 +72,7 @@ const sma = (x, label, side = 1) => [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]
 const POWER = [88, 196];
 const LED_X = 1004, LED_Y = (k) => 306 - k * 11.7;        // D1 (k 0, led_n[0]) at the bottom .. D8
 const SW3 = [1028, 363];
-// the breadboards' parts: LD0..LD7 over bank NA's header, the display AN3..AN0 over the Pmods; SW0..SW7 and BTN0..BTN3
-// under bank SA's header
-const LD_X = (k) => 410 + k * 28, LD_Y = 120;
-const DIG_X = (i) => 668 + i * 52, DIG_Y = 70;
-const SW_X = (k) => 250 + k * 44, BTN_X = (k) => 640 + k * 52, IN_Y = T + BH + 110;
-
-/** Cologne Chip GateMate FPGA Evaluation Board (V3.2A): blue PCB, 160 x 100 mm. On its left edge the power USB J5 and the
- *  PROG USB J7 (the FT2232H by it), the reset button SW2 between them, the CFG_MODE switch SW1 under J7 with its table;
- *  the status LEDs (PWR, PWR GOOD, VCORE, PWR FTDI; RESET, CFG DONE, CFG FAILED); along the top edge the supplies' chips
- *  (VCORE, 2V5, 3V3, 1V8, 1V2), the VPMOD jumper JP14 and the Pmods J17A and J17B (GPIO bank NB); the GPIO bank
- *  connectors J18 (WC), J19 (NA), J2 (EB), J1 (EA), J9 (SA), J10 (SB) round the FPGA U1, the HyperRAM U10, the flash U5,
- *  the SPI header J3 and the JTAG header J4; on the right, D1..D8 (bank EB's, enabled by JP4) and the user button SW3,
- *  the clock jumpers JP2 and JP1; the SerDes and clock connectors' footprints and the 10 MHz oscillator X1 on the bottom
- *  edge. The board has no power switch (the USB powers it): the emulator's is by J5, its LED right of it. */
-export function gatemateEvbLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const art = `${topBreadboard(board)}${bottomBreadboard(board)}<g transform="translate(0 ${T})">` + gatemateEvbArt(board) + '</g>';
-  const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const put = (el, x, y, cls) => putAt(el, x, y + T, cls);   // (on the board, under the breadboard)
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silk = (t, x, y) => putAt(h('span', { class: 'emu-silk gm-silk gm-dark' }, t), x, y);
-  const port = (res, k, x, y) => putAt(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, 'gm-vport');
-  putPlaces(gatemateEvbPlaces(board), { h, put, silk: 'emu-silk gm-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
-  // the breadboard over the board: LD0..LD7 (wired to bank NA's header), the 4-digit display AN3..AN0 (to the Pmods)
-  for (let i = 0; i < 8; i++) {
-    const k = 7 - i;
-    part(putAt(mkLed(k, 'emu-led b2-led gm-bbled'), LD_X(k), LD_Y - 20), `led${k}`);
-    silk(`LD${k}`, LD_X(k), LD_Y + 2);
-    port('led', k, LD_X(k), 20);
-  }
-  // (the display on the Pmods; none where they hold a VGA board: the + VGA board's, #6760)
-  const has = (n) => board.resources.some((r) => r.name === n);
-  if (has('an')) for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = DIG_X(i);
-    part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`);
-    silk(`AN${k}`, x, DIG_Y + 38);
-  }
-  // the breadboard under it: SW0..SW7, BTN0..BTN3 (wired to bank SA's header)
-  for (let i = 0; i < 8; i++) {
-    const k = 7 - i;
-    part(putAt(mkSwitch(k, 'emu-sw icb-sw'), SW_X(k), IN_Y - 24), `sw${k}`);
-    silk(`SW${k}`, SW_X(k), IN_Y + 28);
-    port('sw', k, SW_X(k), IN_Y + 42);
-  }
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i;
-    part(putAt(mkButton(k, 'emu-btn gm-bbbtn'), BTN_X(k), IN_Y - 15), `btn${k}`);
-    silk(`BTN${k}`, BTN_X(k), IN_Y + 28);
-    port('btn', k, BTN_X(k), IN_Y + 42);
-  }
-  return wrap;
-}
+const IN_Y = T + BH + 110;
 
 // its left part: the power USB and its jumpers, the status LEDs, SW2, the PROG USB and the programmer's chips, SW1 and
 // its table, the SPI and JTAG headers
@@ -230,49 +172,7 @@ export function gatemateEvbPlaces(board) {
   return out;
 }
 
-const holeRows = (x0, y, n) => Array.from({ length: 2 * n }, (_, i) => `<rect x="${x0 + (i % n) * 11}" y="${y + Math.floor(i / n) * 9}" width="3" height="3" fill="${C.bbHole}"/>`).join('');
-// a wire from a breadboard's point to a pin of the board
-const wire = (x0, y0, x1, y1, colour) => `<path d="M${x0},${y0} C${x0},${(y0 + y1) / 2} ${x1},${(y0 + y1) / 2} ${x1},${y1}" fill="none" stroke="${esc(colour)}" stroke-width="2"/>`;
-const COLOURS = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#2980b9', '#8e44ad', '#7f8c8d', '#ecf0f1'];
-
 /** The breadboard over the board: LD0..LD7 wired to bank NA's header (IO_NA_A0..A7), the 4-digit display's segments to
  *  PMODA, its anodes to PMODB. */
-function topBreadboard(board) {
-  const pmodPin = (loc) => {
-    const m = /^IO_NB_([AB])(\d)$/.exec(loc ?? '');
-    return m ? [PMOD_X(+m[2] >= 4 ? 1 : 0, m[2] % 4), T + PMOD_Y(m[1] === 'B' ? 1 : 0)] : [0, 0];
-  };
-  const segs = ['CA', 'CB', 'CC', 'CD', 'CE', 'CF', 'CG'].map((c, i) => `${c}(${pinsOf(board, 'seg')[i] ?? ''})`).concat(`DP(${pinsOf(board, 'dp')[0] ?? ''})`);
-  const segWires = [...pinsOf(board, 'seg'), ...pinsOf(board, 'dp')].map((p, i) => wire(646 + i * 6, DIG_Y + 36, ...pmodPin(p), COLOURS[i])).join('');
-  const anWires = pinsOf(board, 'an').map((p, i) => wire(DIG_X(3 - i), DIG_Y + 50, ...pmodPin(p), '#7a4a2a')).join('');
-  const ldWires = pinsOf(board, 'led').map((p, k) => { const [x, y] = gpioXY(p); return wire(LD_X(k), LD_Y + 14, x, T + y, COLOURS[k]); }).join('');
-  return `<g data-module="io"><rect x="370" y="8" width="600" height="${T - 40}" rx="6" fill="${C.board}" stroke="${C.bbEdge}" stroke-width="2"/>${holeRows(382, 18, 53)}${holeRows(382, T - 52, 53)}
-    ${text(382, 48, 'BREADBOARD', { size: 8, anchor: 'start', fill: C.bbText })}
-    ${pinsOf(board, 'an').length ? `<rect x="${DIG_X(0) - 32}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 64}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
-    ${segs.map((t, i) => text(870, 40 + i * 9, t, { size: 6, anchor: 'start', weight: 'normal', fill: C.bbText })).join('')}` : ''}
-    ${ldWires}${segWires}${anWires}</g>`;
-}
 
 /** The breadboard under the board: SW0..SW7 and BTN0..BTN3, wired to bank SA's header (IO_SA_A0..A7, IO_SA_B0..B3). */
-function bottomBreadboard(board) {
-  const y0 = T + BH + 14, pinAt = (p) => { const [x, y] = gpioXY(p); return [x, T + y]; };
-  const inWires = [...pinsOf(board, 'sw').map((p, k) => wire(SW_X(k), IN_Y - 26, ...pinAt(p), COLOURS[k])),
-    ...pinsOf(board, 'btn').map((p, k) => wire(BTN_X(k), IN_Y - 15, ...pinAt(p), COLOURS[(k + 4) % 8]))].join('');
-  return `<g data-module="inputs"><rect x="200" y="${y0}" width="680" height="${BB - 24}" rx="6" fill="${C.board}" stroke="${C.bbEdge}" stroke-width="2"/>
-    ${holeRows(212, y0 + 8, 60)}${holeRows(212, y0 + BB - 46, 60)}
-    ${inWires}</g>`;
-}
-// its parts' look: the green SMD LEDs D1..D8, the black tact button SW3, the breadboard's white buttons and LEDs, the
-// upright power switch (its LED right of it); the ports upright
-gatemateEvbLayout.css = `${POWER_V_CSS}
-.gm-power .emu-power-led { left: 22px; top: 4px; }
-.gm-led { width: 11px; height: 7px; border-radius: 1px; }
-.gm-btn { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(#3a3a3a, #111); border: 1px solid #000; cursor: pointer; user-select: none; }
-.gm-btn.on { background: radial-gradient(#d33, #700); }
-.gm-bbbtn { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(#fafafa, #c9c9c9); border: 1px solid #888; cursor: pointer; user-select: none; }
-.gm-bbbtn.on { background: radial-gradient(#ff6a5a, #b31d12); }
-.gm-bbled { width: 14px; height: 18px; border-radius: 7px 7px 2px 2px; }
-.gm-vport .emu-port { writing-mode: vertical-rl; }
-.gm-silk { font-size: 8px; }
-.gm-dark { color: #3a3628; }
-`;

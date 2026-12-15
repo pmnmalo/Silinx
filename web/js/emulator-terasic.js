@@ -35,12 +35,3 @@ export const tsw = (x, y, s) => `<rect x="${x - s / 2}" y="${y - s / 2}" width="
 /** A name of the silkscreen, white: text at x, y (`o` text's options). */
 export const silk = (x, y, t, o = {}) => text(x, y, t, { size: 8, fill: TC.silk, ...o });
 
-// the parts' look on these boards: the small SMD LEDs, the black tact switches' round caps, the ports (smaller where
-// they are close together, upright where closer)
-export const TERASIC_CSS = `
-.tsc-led { width: 12px; height: 8px; border-radius: 1px; }
-.tsc-btn { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(#3a3a3a, #0c0c0c); border: 1px solid #000; cursor: pointer; user-select: none; }
-.tsc-btn.on { background: radial-gradient(#d33, #700); }
-.tsc-vport .emu-port { writing-mode: vertical-rl; }
-.tsc-port .emu-port { font-size: 8px; max-width: 40px; }
-`;

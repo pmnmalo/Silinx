@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Digilent Basys 3 drawn as the real board (#3706). Our own drawing, after the board's
 // photos and its reference manual: each part where it is, as it is turned, in proportion (the board 900 x 600), with its
 // silkscreen names (the parts' FPGA pins in brackets).
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, gridXY, pmodPads } from './emulator-pcb.js';
+import { holes4, svgText as text, ic, gridXY, pmodPads } from './emulator-pcb.js';
 import { BOARD_ART, BASYS3_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Basys3 has them, #6602: core/circuit-boards.js)
@@ -22,17 +22,6 @@ const LED_Y = 437;                                       // LD15 .. LD0, each ov
 const DIG_X = (i) => 168 + i * 56, DIG_Y = 330;          // AN3 (left) .. AN0
 // the five buttons in a cross, by their index in btn (btn[0] = BTNC ... btn[4] = BTNR)
 const BTN_AT = [['BTNC', 650, 300], ['BTNU', 650, 236], ['BTNL', 586, 300], ['BTND', 650, 364], ['BTNR', 714, 300]];
-
-/** Digilent Basys 3: blue PCB. The top edge: the power select jumper JP2, the upright power switch (its power good LED
- *  in the corner), the external power header, the PROG / UART micro-USB, the VGA connector, the USB host port, then the
- *  mode jumper JP1, the PROG button and the DONE LED in the corner; the Pmods JA (top) and JXADC on the left edge, JB
- *  (top) and JC on the right; the FPGA in the middle; the 4-digit display (left) and the cross of five buttons (right)
- *  under it; LD15..LD0 over the slide switches SW15..SW0 along the bottom edge. */
-export function basys3Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: basys3Art(board), board, title, clockNote });
-  putPlaces(basys3Places(board), { h, put, silk: 'emu-silk b3-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Basys3 too, #6602: web/js/circuit-draw-board.js), its Pmods' pins where the
  *  circuit's part has them. */
@@ -95,9 +84,3 @@ export function basys3Places(board) {
   }
   return out;
 }
-// its parts' look: the upright power switch (the power good LED in the corner); the switches are the Basys2's
-// (emulator-basys2.js), the buttons the Nexys2's (emulator-nexys2.js)
-basys3Layout.css = `${POWER_V_CSS}
-.b3-power .emu-power-led { left: -96px; top: 40px; }
-.b3-silk { font-size: 8px; }
-`;

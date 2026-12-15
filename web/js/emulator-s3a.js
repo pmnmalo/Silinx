@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Xilinx Spartan-3A / 3AN Starter Kit drawn as the real board (#3745). Our own drawing,
 // after the board's photos in its user guide (UG334, figures 1-1, 2-1, 2-5, 2-12, 3-1, 15-1): each part where it is, as
 // it is turned, in proportion (the board 820 x 890), with its silkscreen names.
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, gridXY, pmodPads } from './emulator-pcb.js';
+import { holes4, svgText as text, ic, gridXY, pmodPads } from './emulator-pcb.js';
 import { BOARD_ART, S3A_HEADERS } from '/core/circuit-boards.js';
 
 // (its size and its headers' pins where the circuit's S3A Starter has them, #6610: core/circuit-boards.js)
@@ -34,30 +34,6 @@ const KNOB = [664, 777], N = [664, 705], S = [664, 845], WEST = [606, 777], EAST
 const LED_X = (i) => 448 + i * 16, LED_Y = 772;            // LED7 (left) .. LED0, over the switches
 const SW_X = (i) => 455 + i * 37, SW_Y = 795;               // SW3 (left) .. SW0, upright, ON (HIGH, '1') up
 const LCD = { x: 60, y: 690, w: 372, h: 176, cellW: 16.6, cellH: 28, cw: 13.5, ch: 26 };
-
-/** Xilinx Spartan-3A / 3AN Starter Kit: dark green PCB. The top edge: the 5 V jack with the upright power switch under
- *  it on the left edge (top-left corner), the VGA, PS/2 (J28), RS-232 DCE (J36, female, black) and DTE (J27, male, blue)
- *  connectors, the audio jack in the top-right corner, the SUSPEND switch under it; the left edge: Ethernet (J32) and the
- *  USB download port; the right edge: the Hirose FX2 connector (J17), the accessory headers J20 and J18; the FPGA in the
- *  middle, the differential headers J2 over it and J15 under it; at the bottom the 16x2 LCD (left), LED7..LED0 over
- *  SW3..SW0 (middle), the rotary knob among NORTH / EAST / SOUTH / WEST (right). */
-export function s3aLayout({ board, title, h, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkLcd, mkRotary, turnKnob, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: s3aArt(board), board, title, clockNote });
-  putPlaces(s3aPlaces(board), { h, put, silk: 'emu-silk s3a-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  // LCD glass: 2 x 16 characters over the drawn cells
-  const lcd = mkLcd({ cellW: LCD.cellW, cellH: LCD.cellH, w: LCD.cw, h: LCD.ch });
-  lcd.classList.add('s3a-lcd');
-  part(put(lcd, LCD.x + LCD.w / 2, LCD.y + LCD.h / 2 - 30), 'lcd');
-  // rotary push in the middle of the knob, ⟲ / ⟳ on its sides (and the mouse wheel)
-  const knob = part(put(mkButton(0, 'emu-btn s3e-knob', 'rot_center'), KNOB[0], KNOB[1] - 19), 'rot_center');
-  knob.addEventListener('wheel', (e) => { e.preventDefault(); turnKnob(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-  const rot = mkRotary();
-  rot.classList.add('s3e-rot');
-  // (the row over the knob lets the clicks between its two buttons through, to the knob)
-  part(put(rot, KNOB[0], KNOB[1] - 9), 'rotary').style.pointerEvents = 'none';
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Spartan-3A Starter Kit too, #6610: web/js/circuit-draw-board.js). */
 export function s3aArt(board) {
@@ -142,12 +118,3 @@ export function s3aPlaces(board) {
   if (board.resources.some((r) => r.name === 'rot_a')) at('knob', KNOB[0], KNOB[1] - 16, { r: 16 });
   return out;
 }
-s3aLayout.lcd = true;   // the layout shows the character LCD
-// its parts' look: the S3E Starter Kit's buttons, knob, switches and LEDs (emulator-s3e.js); the upright power switch,
-// its LED right of it; the LCD's cells
-s3aLayout.css = `${POWER_V_CSS}
-.s3a-power .emu-power-led { left: 24px; top: 4px; }
-.s3a-silk { font-size: 8px; }
-.s3a-lcd { width: ${15 * LCD.cellW + LCD.cw}px; height: ${LCD.cellH + LCD.ch}px; }
-.s3a-lcd .emu-lcd-cell { font-size: 20px; line-height: ${LCD.ch}px; }
-`;

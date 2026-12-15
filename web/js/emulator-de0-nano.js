@@ -4,7 +4,7 @@
 // names. Its LEDs, keys and DIP switches the emulator's; under the board, the design's ports on its DIP switches.
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 import { TC, hdr, rings, usbB, mount, tsw, silk } from './emulator-terasic.js';
 
 // (its size and its headers' pins where the circuit's DE0-Nano has them, #6755: core/circuit-boards.js)
@@ -26,18 +26,6 @@ const LED_X = (i) => 285 + i * 40.9, LED_Y = 122;
 const KEYS = [[722, 117], [647, 117]];                  // (KEY0, KEY1)
 const DIP_X = (i) => 224 + i * 17, DIP_Y = 475;
 const POWER = [112, 248];
-
-/** Terasic DE0-Nano: blue PCB. Along its top edge the 2 x 20 GPIO header JP1 (GPIO 0), along its bottom edge JP2 (GPIO 1),
- *  pin 1 left, their odd pins on the inner rows; upright on its right edge the 2 x 13 header JP3 (pin 1 at the top: the
- *  ADC's inputs and GPIO 2); under JP1 the POWER LED, the 24 MHz crystal, LED7..LED0 and KEY1, KEY0; the mini USB on the
- *  left edge, the USB-Blaster's FT245 and the EPCS16 by it; the Cyclone IV right of the middle, the A/D converter and the
- *  50 MHz oscillator under it; the DIP switch SW[3..0], the CPLD ISP pads and the accelerometer over JP2. The board has
- *  no power switch (the USB powers it): the emulator's by the USB port, its LED right of it. */
-export function de0NanoLayout({ board, title, h, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: de0NanoArt(board), board, title, clockNote });
-  putPlaces(de0NanoPlaces(board), { h, put, silk: 'emu-silk tsc-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing alone (the circuit editor's DE0-Nano too, #6755: web/js/circuit-draw-board.js), its headers' pins where
  *  the circuit's part has them. */
@@ -96,9 +84,3 @@ export function de0NanoPlaces(board) {
   }
   return out;
 }
-// its DIP switch's narrow slides (white on the black body); the upright power switch's LED right of it
-de0NanoLayout.css = `${POWER_V_CSS}
-.dn-sw { width: 14px; height: 48px; background: #141414; }
-.dn-sw::after { left: 2px; right: 2px; height: 18px; bottom: 3px; background: #e8e8e8; }
-.dn-sw.on::after { bottom: 26px; background: #ffffff; }
-`;

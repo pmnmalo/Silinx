@@ -3,7 +3,7 @@
 // (the board 860 x 720), with its silkscreen names (the parts' FPGA pins in brackets, as on the board).
 // Its drawing (nexys2Art) and its parts' places (nexys2Places) are the circuit editor's Nexys2 too (#5366): its Pmods'
 // pins where the circuit's part has them (core/circuit-boards.js BOARD_ART, PMOD_W).
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { holes4, svgText as text, ic } from './emulator-pcb.js';
 import { BOARD_ART, PMOD_W } from '/core/circuit-boards.js';
 
 const { w: W, h: H, pitch: PITCH, pin1: [JA1_X, PIN_Y] } = BOARD_ART.nexys2;
@@ -91,25 +91,3 @@ export function nexys2Places(board) {
   return out;
 }
 
-/** Digilent Nexys2: dark green PCB. The top edge: the 5 V jack and the upright POWER SWITCH beside it (left), the
- *  Pmods JA..JD (2 x 6, each with its blue power jumper), the RESET button in the top-right corner; the left edge: the
- *  VGA and RS-232 connectors, the mini-USB, the PS/2 connector; the right edge: the Hirose FX2 connector (J1); the FPGA
- *  in the middle with the RAM and the flash above it, the 50 MHz oscillator and the clock socket; LD7..LD0 over the slide
- *  switches SW7..SW0 along the bottom edge (left), the 4-digit display DISP1 over BTN3..BTN0 (right). */
-export function nexys2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: nexys2Art(board), board, title, clockNote });
-  putPlaces(nexys2Places(board), { h, put, silk: 'emu-silk nx2-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
-// its parts' look: the upright power switch (the POWER LED beside it), the slide switches, the square tact buttons
-nexys2Layout.css = `${POWER_V_CSS}
-.nx2-power .emu-power-led { left: 24px; top: 14px; }
-.nx2-silk { font-size: 8px; }
-.nx2-sw { width: 30px; height: 54px; border-radius: 2px; background: #111; border: 1px solid #000; position: relative; cursor: pointer; }
-.nx2-sw::after { content: ''; position: absolute; left: 5px; right: 5px; height: 21px; bottom: 4px; background: #4a4a4a; border: 1px solid #000; border-radius: 1px; transition: bottom .08s; }
-.nx2-sw.on::after { bottom: 27px; background: #6a6a6a; }
-.nx2-btn { width: 34px; height: 34px; border-radius: 3px; background: #c9ccd1; border: 1px solid #7b8088; position: relative; }
-.nx2-btn::after { content: ''; position: absolute; left: 8px; top: 8px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(#4a4a4a, #151515); }
-.nx2-btn.on { background: #c9ccd1; border-color: #7b8088; }
-.nx2-btn.on::after { background: radial-gradient(#d33, #700); }
-`;

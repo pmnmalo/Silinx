@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Digilent Nexys A7 drawn as the real board (#3706). Our own drawing, after the board's
 // photos and its reference manual: each part where it is, as it is turned, in proportion (the board 900 x 820, nearly
 // square as the board), with its silkscreen names (the parts' FPGA pins in brackets, as on the board).
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, gridXY, pmodPads } from './emulator-pcb.js';
+import { holes4, svgText as text, ic, gridXY, pmodPads } from './emulator-pcb.js';
 import { BOARD_ART, NEXYS_A7_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Nexys A7 has them, #6602: core/circuit-boards.js)
@@ -24,17 +24,6 @@ const DIG_X = (i) => 189 + i * 57 + (i > 3 ? 18 : 0), DIG_Y = 596;
 // the five buttons in a cross, by their index in btn (btn[0] = BTNC ... btn[4] = BTNR); CPU RESET over them, left
 const BTN_AT = [['BTNC', 692, 500], ['BTNU', 692, 434], ['BTNL', 626, 500], ['BTND', 692, 566], ['BTNR', 758, 500]];
 const RESET = [625, 316];
-
-/** Digilent Nexys A7: dark green PCB. The top edge: the 5 V jack, the upright power switch, the USB host port, Ethernet,
- *  the VGA connector, the mono audio out jack; the left edge: the PROG / UART micro-USB, the Pmods JD (top) and JC; the
- *  right edge: the Pmods JXADC, JA and JB; the FPGA in the middle, the DDR2 under it; DONE, the red CPU RESET and PROG
- *  buttons over the cross of five buttons (right); the 8-digit display (two 4-digit ones) left of it, over LD15..LD0
- *  and the slide switches SW15..SW0 along the bottom edge. */
-export function nexysA7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: nexysA7Art(board), board, title, clockNote });
-  putPlaces(nexysA7Places(board), { h, put, silk: 'emu-silk nxa7-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Nexys A7 too, #6602: web/js/circuit-draw-board.js), its Pmods' pins where the
  *  circuit's part has them. */
@@ -100,11 +89,3 @@ export function nexysA7Places(board) {
   }
   return out;
 }
-// its parts' look: the upright power switch (its LED under it), the red CPU RESET button; the switches and buttons are
-// the Nexys2's (emulator-nexys2.js)
-nexysA7Layout.css = `${POWER_V_CSS}
-.nxa7-power .emu-power-led { left: 2px; top: 78px; }
-.nxa7-silk { font-size: 8px; }
-.nxa7-reset { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(#ff6a5a, #b31d12); border: 2px solid #8a8a8a; }
-.nxa7-reset.on { background: radial-gradient(#ffb0a8, #ff3b30); }
-`;

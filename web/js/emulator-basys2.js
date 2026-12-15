@@ -3,7 +3,7 @@
 // (the board 840 x 556), with its silkscreen names (the switches', buttons', digits' and Pmods' with their FPGA pins).
 // Its drawing (basys2Art) and its parts' places (basys2Places) are the circuit editor's Basys2 too (#5366): its Pmods'
 // pins where the circuit's part has them (core/circuit-boards.js BOARD_ART, PMOD_W).
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { holes4, svgText as text, ic } from './emulator-pcb.js';
 import { BOARD_ART, PMOD_W } from '/core/circuit-boards.js';
 
 const { w: W, h: H, pitch: PITCH, pin1: [JA1_X, PIN_Y] } = BOARD_ART.basys2;
@@ -92,23 +92,3 @@ export function basys2Places(board) {
   return out;
 }
 
-/** Digilent Basys2 (rev C): royal blue PCB. The Pmods JA..JD along the top edge; on the left edge the PS/2
- *  connector (J1), the mini-USB (J3), the battery connector, the STATUS LED and, in the bottom-left corner, the upright
- *  power switch SW8 (ON up); the VGA connector (J2) on the right edge, the mode jumper JP3 above it; the FPGA (IC3)
- *  in the middle, the clock jumper JP4 above it, the socket IC6; LD7..LD0 over the big slide switches SW7..SW0 along
- *  the bottom edge (left), the 4-digit display DISP1 over BTN3..BTN0 (right). */
-export function basys2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: basys2Art(board), board, title, clockNote });
-  putPlaces(basys2Places(board), { h, put, silk: 'emu-silk b2-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
-// its parts' look: the upright power switch (the STATUS LED over it), the big black slide switches, the tact buttons
-basys2Layout.css = `${POWER_V_CSS}
-.b2-power .emu-power-led { left: 52px; top: -76px; }
-.b2-silk { font-size: 8px; }
-.bs2-sw { width: 40px; height: 72px; border-radius: 2px; background: #111; border: 1px solid #000; position: relative; cursor: pointer; }
-.bs2-sw::after { content: ''; position: absolute; left: 6px; right: 6px; height: 28px; bottom: 5px; background: #4a4a4a; border: 1px solid #000; border-radius: 1px; transition: bottom .08s; }
-.bs2-sw.on::after { bottom: 37px; background: #6a6a6a; }
-.bs2-btn { width: 38px; height: 38px; }
-.bs2-btn::after { left: 8px; top: 8px; }
-`;

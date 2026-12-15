@@ -7,16 +7,14 @@ import { esc } from './dom.js';
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
 import { UPDUINO_J2, UPDUINO_J3 } from '/core/boards.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 
 const A = BOARD_ART.upduino, W = A.w, BH = A.h;
 const T = 150, BB = 236, H = T + BH + BB;                 // the board T down, J2's breadboard over it, J3's under it
 const MM = 15, X = (mm) => (mm - 100) * MM, Y = (mm) => (mm - 77.78) * MM;   // (the PCB's millimetres, its origin its top left corner)
-const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // the headers: pin j + 1 of each from the USB end (the right), J2 0.7 inch over J3 (core/circuit-boards.js: J3's pin 24 the
 // circuit's part's place)
 const PIN_X = (j) => A.pin1[0] + (23 - j) * A.pitch, J3_Y = A.pin1[1], J2_Y = J3_Y - 7 * A.pitch;
-const pinX = (row, pin) => PIN_X(Math.max(0, row.indexOf(pin)));
 // what its silkscreen calls each pin: the LED's R, G, B, the others' FPGA pin or their name
 const SILK = { 41: 'R', 39: 'G', 40: 'B' };
 const headerRow = (y) => Array.from({ length: 24 }, (_, j) => (j ? `<circle cx="${PIN_X(j)}" cy="${y}" r="12.5" fill="#d9b35a"/>`
@@ -35,44 +33,7 @@ const chipLegs = (x, y, w, h, n, side) => Array.from({ length: n }, (_, i) => {
 const D3 = [X(110.922), Y(87.046)];
 const POWER = [762, 196];
 // on the breadboards, each part over or under its pin: LD0..LD7 over J2's; SW0..SW7 and BTN0..BTN3 under J3's
-const BB_LED_Y = 66, BB_SW_Y = T + BH + 120;
-
-/** tinyVision.ai UPduino v3.0 / v3.1: black PCB, gold pads, white silkscreen. The micro-USB on the right end, the FT232H
- *  (U3) left of it with the 12 MHz oscillator (U4) over the Winbond flash (U5), the iCE40UP5K (U2, turned a quarter) and
- *  the RGB LED (D3) left of them, the green LED D1 under the flash, the jumpers (Bank VIO Sel, R28, qSPI, CRAM / Flash,
- *  USB BOOT, OSC), J4's 5V and GND on the left end, its four holes; the board's name and its maker's. The board has no
- *  power switch (the USB powers it): the emulator's is by the USB. Over it, the breadboard on J2 (LD0..LD7, each over its
- *  pin); under it, the breadboard on J3 (SW0..SW7, BTN0..BTN3, each under its pin). */
-export function upduinoLayout({ board, title, h, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const art = `${topBreadboard(board)}${bottomBreadboard(board)}<g transform="translate(0 ${T})">` + upduinoArt(board) + '</g>';
-  const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const put = (el, x, y, cls) => putAt(el, x, y + T, cls);   // (on the board, under J2's breadboard)
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silk = (t, x, y, cls = '') => putAt(h('span', { class: `emu-silk upd-silk ${cls}` }, t), x, y);
-  const port = (res, k, x, y, cls = '') => putAt(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
-  putPlaces(upduinoPlaces(board), { h, put, silk: 'emu-silk upd-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
-  // J2's breadboard: LD0..LD7 over their pins (the first of ledNumbers'), each named, its port over it
-  for (let i = 0; i < 8; i++) {
-    const k = 7 - i, x = pinX(UPDUINO_J2, pinsOf(board, 'led')[k]);
-    part(putAt(mkLed(k, 'emu-led b2-led upd-bbled'), x, BB_LED_Y - 10), `led${k}`);
-    silk(`LD${k}`, x, BB_LED_Y + 14, 'upd-dark');
-    port('led', k, x, BB_LED_Y - 50, 'upd-vport');
-  }
-  // J3's breadboard: SW0..SW7 and BTN0..BTN3 under their pins
-  for (let i = 0; i < 8; i++) {
-    const k = 7 - i, x = pinX(UPDUINO_J3, pinsOf(board, 'sw')[k]);
-    part(putAt(mkSwitch(k, 'emu-sw icb-sw'), x, BB_SW_Y - 24), `sw${k}`);
-    silk(`SW${k}`, x, BB_SW_Y + 28, 'upd-dark');
-    port('sw', k, x, BB_SW_Y + 40, 'upd-vport');
-  }
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = pinX(UPDUINO_J3, pinsOf(board, 'btn')[k]);
-    part(putAt(mkButton(k, 'emu-btn upd-btn'), x, BB_SW_Y - 12), `btn${k}`);
-    silk(`BTN${k}`, x, BB_SW_Y + 28, 'upd-dark');
-    port('btn', k, x, BB_SW_Y + 40, 'upd-vport');
-  }
-  return wrap;
-}
+const BB_SW_Y = T + BH + 120;
 
 /** Its drawing alone, its breadboard kit not drawn (the circuit editor's UPduino too: web/js/circuit-draw-board.js), its
  *  headers' pins where the circuit's part has them. */
@@ -120,38 +81,6 @@ export function upduinoPlaces(board) {
   return out;
 }
 
-const BREADBOARD = '#ebe6d6';
-const holeRows = (x0, y, n) => Array.from({ length: 2 * n }, (_, i) => `<rect x="${x0 + (i % n) * 11}" y="${y + Math.floor(i / n) * 9}" width="3" height="3" fill="#a59c82"/>`).join('');
-const wire = (x0, y0, x1, y1, colour) => `<path d="M${x0},${y0} C${x0},${(y0 + y1) / 2} ${x1},${(y0 + y1) / 2} ${x1},${y1}" fill="none" stroke="${esc(colour)}" stroke-width="2.5"/>`;
-const COLOURS = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#2980b9', '#8e44ad', '#7f8c8d', '#ecf0f1'];
-
 /** J2's breadboard over the board: LD0..LD7, each over its pin, wired to it. */
-function topBreadboard(board) {
-  const pinY = T + J2_Y;
-  const topWires = pinsOf(board, 'led').map((p, i) => wire(pinX(UPDUINO_J2, p), BB_LED_Y + 12, pinX(UPDUINO_J2, p), pinY, COLOURS[i % 8])).join('');
-  return `<g data-module="leds"><rect x="${PIN_X(23) - 30}" y="6" width="${PIN_X(0) - PIN_X(23) + 60}" height="${T - 26}" rx="6" fill="${BREADBOARD}" stroke="#b7ae94" stroke-width="2"/>
-    ${holeRows(PIN_X(23) - 18, 14, 80)}${text(PIN_X(23) - 18, T - 30, 'BREADBOARD', { size: 8, anchor: 'start', fill: '#55503f' })}
-    ${topWires}</g>`;
-}
 
 /** J3's breadboard under the board: SW0..SW7 and BTN0..BTN3, each under its pin, wired to it. */
-function bottomBreadboard(board) {
-  const pinY = T + J3_Y, y0 = T + BH + 14;
-  const parts = [['sw', BB_SW_Y - 26], ['btn', BB_SW_Y - 14]];
-  const ioWires = parts.map(([res, y]) => pinsOf(board, res).map((p, i) => wire(pinX(UPDUINO_J3, p), y, pinX(UPDUINO_J3, p), pinY, COLOURS[i % 8])).join('')).join('');
-  return `<g data-module="io"><rect x="${PIN_X(23) - 30}" y="${y0}" width="${PIN_X(0) - PIN_X(23) + 60}" height="${BB - 24}" rx="6" fill="${BREADBOARD}" stroke="#b7ae94" stroke-width="2"/>
-    ${holeRows(PIN_X(23) - 18, y0 + BB - 46, 80)}
-    ${ioWires}</g>`;
-}
-// its parts' look: the RGB LED's three dies in its white package, the breadboard's LEDs, its buttons (the Tang Nano 9K's
-// white tact buttons), the upright power switch (its LED right of it); the ports upright
-upduinoLayout.css = `${POWER_V_CSS}
-.upd-power .emu-power-led { left: 22px; top: 4px; }
-.upd-rgb { width: 7px; height: 8px; border-radius: 1px; }
-.upd-bbled { width: 14px; height: 18px; border-radius: 7px 7px 2px 2px; }
-.upd-btn { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(#fafafa, #c9c9c9); border: 1px solid #888; cursor: pointer; user-select: none; }
-.upd-btn.on { background: radial-gradient(#ff6a5a, #b31d12); }
-.upd-vport .emu-port { writing-mode: vertical-rl; }
-.upd-silk { font-size: 8px; }
-.upd-dark { color: #3a3628; }
-`;

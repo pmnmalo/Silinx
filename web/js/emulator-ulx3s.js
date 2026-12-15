@@ -3,7 +3,7 @@
 // 940 x 508), with its silkscreen names; on its left, the breadboard on its GPIO header J1 that the board's data puts
 // the examples' display (ulx3s) or VGA (ulx3s-vga) on.
 import { esc } from './dom.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 
 const BW = 940, H = 508, X0 = 300, W = X0 + BW;           // the board X0 right of the drawing's left edge, the breadboard there
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
@@ -24,33 +24,6 @@ const DIP_X = (i) => 626 + i * 27, DIP_Y = 110;           // SW1 (left) .. SW4: 
 // the buttons by their index in btn (F1, F2, UP, DOWN, LEFT, RIGHT), PWR apart
 const BTN_AT = [['F1', 100, 280], ['F2', 224, 280], ['UP', 663, 380], ['DOWN', 663, 471], ['LEFT', 546, 471], ['RIGHT', 780, 471]];
 const PWR = [780, 120];
-// the breadboard's display (AN3 .. AN0)
-const DIG_X = (i) => 70 + i * 54, DIG_Y = 150;
-
-/** Radiona ULX3S: dark green PCB, its GPIO headers J1 (left) and J2 (right) down the long edges. The top edge: the
- *  micro USB US1, the audio jack, the GPDI (HDMI) connector, the micro USB US2; the 25 MHz oscillator Y1 top left,
- *  D7..D0 under it, the buttons F1 (B1) and F2 (B2) under them, the SD card slot on the bottom edge; the FPGA in the
- *  middle, the LCD header under it, the JTAG header J4; the red DIP switch SW1 and the PWR button (B0) top right, the
- *  SDRAM under them, UP, LEFT, DOWN, RIGHT (B3..B6) bottom right. The board has no power switch (the USB powers it):
- *  the emulator's is by US2. */
-export function ulx3sLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const has = (res) => board.resources.some((r) => r.name === res);
-  const hasDisp = has('an'), hasVga = has('vga_hsync');
-  const art = `${breadboard(board, hasDisp, hasVga)}<g transform="translate(${X0} 0)">` + ulx3sArt(board) + '</g>';
-  const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const put = (el, x, y, cls) => putAt(el, x + X0, y, cls);   // (on the board, right of the breadboard)
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  putPlaces(ulx3sPlaces(board), { h, put, silk: 'emu-silk ulx-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  // the breadboard's 4-digit display (AN3..AN0), when the board has it
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = DIG_X(i);
-    if (!hasDisp) break;
-    part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`);
-    putAt(h('span', { class: 'emu-silk ulx-silk ulx-dark' }, `AN${k}`), x, DIG_Y + 36);
-    putAt(h('span', { class: `emu-port${bitFor('an', k) ? '' : ' nc'}` }, portLabel('an', k)), x, DIG_Y + 48);
-  }
-  return wrap;
-}
 
 /** Its drawing alone, its breadboard kit not drawn (the circuit editor's ULX3S too, #6617: web/js/circuit-draw-board.js),
  *  its headers' pins where the circuit's part has them. */
@@ -121,46 +94,3 @@ const pins2 = (x, y) => `<rect x="${x}" y="${y}" width="48" height="72" fill="#1
 /** The breadboard left of the board, wired to J1 (gp[n] on the header's outer column, gn[n] on its inner one): the
  *  examples' 4-digit display (its segments on gp0..gp7, its anodes on gn0..gn3) or a VGA connector (its colours on
  *  gp0..gp7, HSYNC and VSYNC on gn0, gn1), as the board's data has them. */
-function breadboard(board, hasDisp, hasVga) {
-  const holeRows = (y) => Array.from({ length: 2 * 24 }, (_, i) => `<rect x="${22 + (i % 24) * 11}" y="${y + Math.floor(i / 24) * 9}" width="3" height="3" fill="#a59c82"/>`).join('');
-  const wire = (x0, y0, n, inner, colour) => {
-    const x1 = X0 + (inner ? 38.4 : 13), y1 = ROW(n);
-    return `<path d="M${x0},${y0} C${x0 + 60},${y0} ${x1 - 70},${y1} ${x1},${y1}" fill="none" stroke="${esc(colour)}" stroke-width="2.5"/>`;
-  };
-  const colours = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#2980b9', '#8e44ad', '#7f8c8d', '#ecf0f1'];
-  const board0 = `<rect x="10" y="40" width="282" height="300" rx="6" fill="#ebe6d6" stroke="#b7ae94" stroke-width="2"/>${holeRows(52)}${holeRows(318)}
-    ${text(20, 76, 'BREADBOARD', { size: 8, anchor: 'start', fill: '#55503f' })}`;
-  if (hasDisp) {
-    const segs = ['CA', 'CB', 'CC', 'CD', 'CE', 'CF', 'CG'].map((c, i) => `${c}(${pinsOf(board, 'seg')[i] ?? ''})`).concat(`DP(${pinsOf(board, 'dp')[0] ?? ''})`);
-    return `<g data-module="display">${board0}
-    <rect x="${DIG_X(0) - 32}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 64}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
-    ${segs.map((t, i) => text(24 + (i % 4) * 66, 238 + Math.floor(i / 4) * 12, t, { size: 7, anchor: 'start', weight: 'normal', fill: '#55503f' })).join('')}
-    ${colours.map((c, i) => wire(240 + (i % 4) * 8, 268 + Math.floor(i / 4) * 10, i, false, c)).join('')}
-    ${[0, 1, 2, 3].map((i) => wire(200 + i * 18, 290, i, true, '#7a4a2a')).join('')}</g>`;
-  }
-  if (hasVga) {
-    const vgaPins = [['R', 'vga_red'], ['G', 'vga_green'], ['B', 'vga_blue']].map(([c, res]) => `${c}(${pinsOf(board, res).join(' ')})`)
-      .concat(`HS(${pinsOf(board, 'vga_hsync')[0] ?? ''}) VS(${pinsOf(board, 'vga_vsync')[0] ?? ''})`);
-    return `<g data-module="vga">${board0}
-    <rect x="10" y="110" width="16" height="150" rx="2" fill="#b9bec6" stroke="#6b7079"/><rect x="26" y="125" width="54" height="120" rx="3" fill="#151515"/>
-    ${text(130, 120, 'VGA', { size: 12, fill: '#55503f' })}
-    ${vgaPins.map((t, i) => text(96, 150 + i * 16, t, { size: 8, anchor: 'start', weight: 'normal', fill: '#55503f' })).join('')}
-    ${colours.map((c, i) => wire(240 + (i % 4) * 8, 268 + Math.floor(i / 4) * 10, i, false, c)).join('')}
-    ${[0, 1].map((i) => wire(220 + i * 18, 290, i, true, '#7a4a2a')).join('')}</g>`;
-  }
-  return '';
-}
-// its parts' look: the white tact buttons, the red DIP switch's toggles, the SMD LEDs, the upright power switch (its
-// LED under it); the ports under the LEDs and the DIP switch upright
-ulx3sLayout.css = `${POWER_V_CSS}
-.ulx-power .emu-power-led { left: 2px; top: 42px; }
-.ulx-led { width: 12px; height: 18px; }
-.ulx-btn { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(#3a3a3a, #111); border: 1px solid #000; cursor: pointer; user-select: none; }
-.ulx-btn.on { background: radial-gradient(#d33, #700); }
-.ulx-dip { width: 14px; height: 34px; border-radius: 1px; background: #8a1d18; border: 1px solid #4a0e0b; position: relative; cursor: pointer; }
-.ulx-dip::after { content: ''; position: absolute; left: 1px; right: 1px; height: 14px; bottom: 1px; background: #f2f2f2; border-radius: 1px; transition: bottom .08s; }
-.ulx-dip.on::after { bottom: 17px; }
-.ulx-vport .emu-port { writing-mode: vertical-rl; }
-.ulx-silk { font-size: 9px; }
-.ulx-dark { color: #3a3628; }
-`;

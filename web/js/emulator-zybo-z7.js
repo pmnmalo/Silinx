@@ -4,8 +4,7 @@
 // emulator's; the processing system's (the MIO LED LD4, the MIO buttons BTN4 and BTN5, PS-SRST, the MIO Pmod JF) are
 // drawn, not wired (#4679's phase b).
 import { ledNumbers } from '/core/emulate.js';
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces } from './emulator-pcb.js';
-import { pmodBlocks, pmodArt, putPmods, PMOD_CSS } from './emulator-pmods.js';
+import { holes4, svgText as text, ic, rgbPlaces } from './emulator-pcb.js';
 import { BOARD_ART, ZYBO_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Zybo Z7 has them, #6433: core/circuit-boards.js)
@@ -42,24 +41,6 @@ const SW_X = (i) => 169 + i * 47.7, SW_Y = 462;          // SW3 (left) .. SW0, u
 const LED_Y = 398;                                       // LD3 .. LD0, each over its switch
 const BTN_X = (i) => 533 + i * 71.7, BTN_Y = 465;        // BTN3 (left) .. BTN0
 const RGB = [[574, 404, 'LD6'], [626, 404, 'LD5']];       // LD6 (the Z7-10's only one), LD5 (the Z7-20's: not a resource here)
-
-/** Digilent Zybo Z7: dark green PCB. The top edge: the external power jack, Ethernet, HDMI TX, the Pcam connector (the
- *  microSD slot under the board), HDMI RX; the left edge: the power switch (ON up) and the power select jumper, the PROG /
- *  UART micro-USB, the MIO Pmod JF, the USB host port; the right edge: the JTAG header, the audio jacks (HPH OUT, MIC IN,
- *  LINE IN) and the XADC Pmod JA; along the bottom edge the Pmods JE, JD, JC and JB. The Zynq under its heat sink in the
- *  middle (the Z7-20's: the fan connector over it), the DDR3L under it; the MIO LED LD4 and the MIO buttons BTN5 and
- *  BTN4 on the left, LD3..LD0 over SW3..SW0; the boot mode jumper JP5, PGOOD, DONE, the red PS-SRST and PROG buttons,
- *  the RGB LEDs LD6 and LD5 and BTN3..BTN0 on the right. */
-export function zyboZ7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  // (the modules on its Pmods, under it, #5641)
-  const mods = pmodBlocks(board, W, H);
-  const { pcb, put, wrap } = boardFrame({ h, W, H: H + mods.room, art: zyboZ7Art(board) + pmodArt(mods), board, title, clockNote });
-  // (#2522: given back when the modules are hidden; under the board, the board staying where it is)
-  if (mods.room) { pcb.dataset.moduleRoom = mods.room; pcb.classList.add('emu-room-below'); }
-  putPlaces(zyboZ7Places(board), { h, put, silk: 'emu-silk zy-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'zy-silk', swCls: 'emu-sw bs2-sw zy-sw', btnCls: 'emu-btn nx2-btn' });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Zybo Z7 too, #6433: web/js/circuit-draw-board.js), its Pmods' pins where the
  *  circuit's part has them. */
@@ -127,13 +108,3 @@ export function zyboZ7Places(board) {
   out.push(...rgbPlaces(ledNumbers(board), 'led6_rgb', 'led6', RGB[0][0] - 8, RGB[0][1] - 3, 8, 6, 'emu-led zy-rgb'));
   return out;
 }
-// its parts' look: the upright power switch (PGOOD its LED), the RGB LED's three small LEDs; the switches are the
-// Basys2's (emulator-basys2.js), the buttons the Nexys2's (emulator-nexys2.js)
-zyboZ7Layout.css = `${POWER_V_CSS}${PMOD_CSS}
-.zy-power .emu-power-led { left: 574px; top: 145px; width: 10px; height: 7px; border-radius: 0; }
-.zy-silk { font-size: 8px; }
-.zy-sw { width: 34px; height: 62px; }
-.zy-sw::after { height: 24px; }
-.zy-sw.on::after { bottom: 31px; }
-.emu-led.zy-rgb { width: 6px; height: 6px; border-width: 0; }
-`;

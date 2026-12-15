@@ -172,7 +172,7 @@ flowchart LR
     B1["core/boards.js BOARDS (FPGA, 31)"]
     B2["core/bench-doc.js MCU_BOARDS (6)"]
     B3["core/processor-board.js"]
-    B4["web/js/emulator-layouts.js (21 drawings)"]
+    B4["emulator-layouts.js (21 drawings)"]
     B5["core/circuit-boards.js BOARD_ART"]
     B6["core/bench-usb.js USB ids"]
   end

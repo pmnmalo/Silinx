@@ -5,16 +5,13 @@
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
 import { TANG20K_J5, TANG20K_J6 } from '/core/boards-tangnano9k.js';
-import { boardFrame, svgText as text, ic, putPlaces } from './emulator-pcb.js';
-import { tangnano9kLayout, BREADBOARD, holeRows, wire, COLOURS } from './emulator-tangnano9k.js';
+import { svgText as text, ic } from './emulator-pcb.js';
+import { BREADBOARD, holeRows, wire, COLOURS } from './emulator-tangnano9k.js';
 
 const A = BOARD_ART.tangnano20k, W = A.w, BH = A.h, T = 190, BB = 230, H = T + BH + BB;   // the board T down, J5's breadboard over it, J6's under it
-const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // the headers: J5 along the top edge, J6 along the bottom edge, 20 pins each, pin 1 at the USB-C's end (core/circuit-boards.js:
 // the circuit's Tang Nano 20K's pins, its J6 8 pitches under J5)
 const PIN_X = (j) => A.pin1[0] + j * A.pitch, J5_Y = A.pin1[1], J6_Y = J5_Y + 8 * A.pitch;
-const rowOf = (pin) => (TANG20K_J5.includes(pin) ? TANG20K_J5 : TANG20K_J6);
-const pinX = (pin) => PIN_X(Math.max(0, rowOf(pin).indexOf(pin)));
 const headerRow = (y) => Array.from({ length: 20 }, (_, j) => `<circle cx="${PIN_X(j)}" cy="${y}" r="10" fill="#e8d84a"/><circle cx="${PIN_X(j)}" cy="${y}" r="5" fill="#2a2410"/>`).join('');
 const pinNames = (row, y) => row.map((p, j) => text(PIN_X(j), y, p, { size: 8, weight: 'normal' })).join('');
 
@@ -23,53 +20,8 @@ const POWER = [106, 166];
 const BTN_AT = [[52, 279], [52, 61]];                      // S1, S2: btn[0..1]
 const LED_X = (i) => 145 + i * 19.8, LED_Y = 282;          // LED0 (left) .. LED5: led_n[0..1], the others an's lines
 // over J5, each part over its pin: LD0..LD7, SW0..SW6; under J6: SW7, BTN2, BTN3 under their pins, the display AN3..AN0
-const TOP_LED_Y = 112, TOP_SW_Y = 92, BOT_Y = T + BH + 62;
-const DIG_X = (i) => 540 + i * 54, DIG_Y = T + BH + 140;
-
-/** Sipeed Tang Nano 20K: black PCB. The USB-C on the left end, the buttons S2 (top) and S1 (bottom) beside it, the GW2AR-18
- *  left of the middle, LED0..LED5 in a row under it, the board's name over the middle, the two small ICs, the crystal, the
- *  WS2812 RGB LED, the UPDATE button, the LCD's 40-pin FPC connector along the bottom, the HDMI connector on the right end;
- *  the headers J5 (top) and J6 (bottom) along the long edges. The board has no power switch (the USB powers it): the
- *  emulator's is by the USB-C. Over it, the breadboard on J5 (LD0..LD7, SW0..SW6); under it, the breadboard on J6 (SW7,
- *  BTN2, BTN3, the 4-digit display, its anodes wired to LED2..LED5's lines). */
-export function tangnano20kLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const hasDisp = board.resources.some((r) => r.name === 'an');
-  const art = `${topBreadboard(board)}${bottomBreadboard(board, hasDisp)}<g transform="translate(0 ${T})">` + tangnano20kArt(board) + '</g>';
-  const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const put = (el, x, y, cls) => putAt(el, x, y + T, cls);   // (on the board, under J5's breadboard)
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silk = (t, x, y, cls = '') => putAt(h('span', { class: `emu-silk tn20-silk ${cls}` }, t), x, y);
-  const port = (res, k, x, y, cls = '') => putAt(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
-  putPlaces(tangnano20kPlaces(board), { h, put, silk: 'emu-silk tn20-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
-  // J5's breadboard: LD0..LD7 and the switches on J5 (SW7 on J6's), each by its pin, named with it, its port by it
-  for (let i = 0; i < 8; i++) {
-    const k = 7 - i, p = pinsOf(board, 'led')[k];
-    part(putAt(mkLed(k, 'emu-led b2-led tn9-bbled'), pinX(p), T - TOP_LED_Y), `led${k}`);
-    silk(`LD${k}`, pinX(p), T - TOP_LED_Y - 26, 'tn20-dark');
-    port('led', k, pinX(p), T - TOP_LED_Y - 70, 'tn9-vport');
-  }
-  for (let i = 0; i < 8; i++) {
-    const k = 7 - i, p = pinsOf(board, 'sw')[k], top = rowOf(p) === TANG20K_J5, y = top ? T - TOP_SW_Y - 24 : BOT_Y;
-    part(putAt(mkSwitch(k, 'emu-sw icb-sw'), pinX(p), y), `sw${k}`);
-    silk(`SW${k}`, pinX(p), top ? y - 20 : y + 52, 'tn20-dark');
-    port('sw', k, pinX(p), top ? y - 64 : y + 64, 'tn9-vport');
-  }
-  // J6's breadboard: BTN2, BTN3 under their pins (BTN0 and BTN1 the board's S1, S2), the 4-digit display (AN3..AN0)
-  for (let i = 0; i < 2; i++) {
-    const k = 3 - i, p = pinsOf(board, 'btn')[k];
-    part(putAt(mkButton(k, 'emu-btn tn9-btn'), pinX(p), BOT_Y + 12), `btn${k}`);
-    silk(`BTN${k}`, pinX(p), BOT_Y + 52, 'tn20-dark');
-    port('btn', k, pinX(p), BOT_Y + 64, 'tn9-vport');
-  }
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = DIG_X(i);
-    if (!hasDisp) break;
-    part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`);
-    silk(`AN${k}`, x, DIG_Y + 36, 'tn20-dark');
-    port('an', k, x, DIG_Y + 48);
-  }
-  return wrap;
-}
+const BOT_Y = T + BH + 62;
+const DIG_Y = T + BH + 140;
 
 /** Its drawing alone, its breadboard kit not drawn (the circuit editor's Tang Nano 20K too: web/js/circuit-draw-board.js), its
  *  headers' pins where the circuit's part has them. LED2..LED5 drawn as they are: the examples' display's anodes on their lines. */
@@ -118,37 +70,6 @@ export function tangnano20kPlaces(board) {
 }
 
 /** J5's breadboard over the board: LD0..LD7 and SW0..SW6, each over its pin, wired to it. */
-function topBreadboard(board) {
-  const pinY = T + J5_Y;
-  const on = (res) => pinsOf(board, res).filter((p) => TANG20K_J5.includes(p));
-  const ioWires = [['led', T - TOP_LED_Y + 10], ['sw', T - TOP_SW_Y]].map(([res, y]) => on(res).map((p, i) => wire(pinX(p), y, pinX(p), pinY, COLOURS[i % 8])).join('')).join('');
-  return `<g data-module="io"><rect x="20" y="8" width="${W - 40}" height="${T - 30}" rx="6" fill="${BREADBOARD}" stroke="#b7ae94" stroke-width="2"/>
-    ${holeRows(32, 18, 68)}${holeRows(32, T - 46, 68)}${text(32, 44, 'BREADBOARD', { size: 8, anchor: 'start', fill: '#55503f' })}
-    ${ioWires}</g>`;
-}
 
 /** J6's breadboard under the board: SW7, BTN2 and BTN3 under their pins; the 4-digit display, its segments on J6's pins 1..10,
  *  its anodes on LED2..LED5's (J6's 15..18), as the board's data has them. */
-function bottomBreadboard(board, hasDisp) {
-  const pinY = T + J6_Y, y0 = T + BH + 14;
-  const ins = [...pinsOf(board, 'sw').filter((p) => TANG20K_J6.includes(p)), ...pinsOf(board, 'btn').slice(2)];
-  const inWires = ins.map((p, i) => wire(pinX(p), BOT_Y + 2, pinX(p), pinY, COLOURS[(i + 4) % 8])).join('');
-  const base = `<rect x="20" y="${y0}" width="${W - 40}" height="${BB - 24}" rx="6" fill="${BREADBOARD}" stroke="#b7ae94" stroke-width="2"/>
-    ${holeRows(32, y0 + 8, 68)}${holeRows(32, y0 + BB - 46, 68)}`;
-  if (!hasDisp) return `<g data-module="io">${base}${inWires}</g>`;
-  const segs = ['CA', 'CB', 'CC', 'CD', 'CE', 'CF', 'CG'].map((c, i) => `${c}(${pinsOf(board, 'seg')[i] ?? ''})`).concat(`DP(${pinsOf(board, 'dp')[0] ?? ''})`);
-  const segPins = [...pinsOf(board, 'seg'), ...pinsOf(board, 'dp')];
-  const anWires = pinsOf(board, 'an').map((p, i) => wire(DIG_X(3 - i), DIG_Y - 36, pinX(p), pinY, '#7a4a2a')).join('');
-  return `<g data-module="display">${base}
-    <rect x="${DIG_X(0) - 32}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 64}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
-    ${segs.map((t, i) => text(60 + (i % 4) * 74, T + BH + 160 + Math.floor(i / 4) * 14, t, { size: 7, anchor: 'start', weight: 'normal', fill: '#55503f' })).join('')}
-    ${segPins.map((p, i) => wire(DIG_X(0) - 32, DIG_Y - 20 + i * 5, pinX(p), pinY, COLOURS[i])).join('')}
-    ${anWires}${inWires}</g>`;
-}
-// its parts' look: the 9K's (its buttons, breadboard LEDs, upright power switch, upright ports: emulator-tangnano9k.js); the board's
-// SMD LEDs upright
-tangnano20kLayout.css = `${tangnano9kLayout.css}
-.tn20-led { width: 10px; height: 14px; }
-.tn20-silk { font-size: 8px; }
-.tn20-dark { color: #3a3628; }
-`;

@@ -1,76 +1,44 @@
-// The Board Emulator's board drawings (web/js/emulator-layouts.js and its boards' modules, #2478): every board resource a layout wires a widget to (LEDs,
-// switches, buttons, displays, LCD, rotary knob…) exists on that board in the device database,
-// with enough pins for the widgets drawn; and the core wiring finds them for a design using them.
+// The boards' drawings on the bench (web/js/circuit-draw-board.js's registry and its boards' modules, #2478; their places
+// since #5366; the Board Emulator's DOM layouts gone, #8540): every board resource a drawing places a part of (LEDs,
+// switches, buttons, displays) exists on that board in the device database, with enough pins for the parts placed; every
+// one of its LEDs, switches, buttons and digits placed, but the header kits' (KITS); and the core wiring finds them for a
+// design using them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import './ui/core-hooks.js';
 import { getDeviceDb } from '../server/devices.js';
+import { DRAWINGS, ART_OF, drawingOf } from './bench-board-drawings.js';
 
-const JS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'js');
-// the registry and the modules it imports, one after the other
-const REGISTRY = fs.readFileSync(path.join(JS, 'emulator-layouts.js'), 'utf8');
-const SRC = [REGISTRY, ...[...REGISTRY.matchAll(/from '\.\/([\w-]+\.js)'/g)].map((m) => fs.readFileSync(path.join(JS, m[1]), 'utf8'))].join('\n');
 const boards = getDeviceDb({ all: true }).boards;
+const IDS = Object.keys(ART_OF);
+// the parts of the boards' header kits (the breadboards the Board Emulator drew beside them), not on the bench, the
+// maintainer's decision of 2026-12-14 (test/ui/emu-boards.test.js): each resource's parts placed, those on the board itself
+const KITS = {
+  icebreaker: { sw: 0, an: 0 }, ulx3s: { an: 0 }, 'step-mxo2': { led: 0, sw: 0, btn: 0, an: 0 }, 'step-mxo2-vga': { led: 0, sw: 0, btn: 0 },
+  'machxo3-sk': { led: 0, sw: 0, btn: 0, an: 0 }, 'machxo3-sk-vga': { led: 0, sw: 0, btn: 0 },
+  tangnano9k: { led: 0, sw: 0, btn: 0, an: 0 }, 'tangnano9k-vga': { led: 0, sw: 0, btn: 0 },
+  tangnano20k: { led: 0, sw: 0, btn: 2, an: 0 }, tangnano4k: { led: 0, sw: 0, btn: 2, an: 0 }, 'tangnano4k-vga': { led: 0, sw: 0, btn: 2 },
+  tangnano1k: { led: 0, sw: 0, btn: 2, an: 0 }, 'tangnano1k-vga': { sw: 0, btn: 2 },
+  'gatemate-evb': { led: 0, sw: 0, btn: 0, an: 0 }, 'gatemate-evb-vga': { led: 0, sw: 0, btn: 0 },
+  upduino: { led: 0, sw: 0, btn: 0 }, orangecrab: { led: 0, sw: 0, btn: 0, an: 0 }, 'orangecrab-vga': { sw: 0, btn: 0 },
+  'colorlight-i5': { led: 0 }, tangprimer20k: { led: 0, sw: 0, btn: 0, an: 0 }, 'tangprimer20k-vga': { led: 0, sw: 0, btn: 0 },
+  tangprimer25k: { led: 0, sw: 0, btn: 0, an: 0 }, 'tangprimer25k-vga': { led: 0, sw: 0, btn: 0 },
+  icestick: { sw: 0, btn: 0, an: 0 }, 'icestick-vga': { sw: 0, btn: 0 },
+};
 
-// the layout functions and the boards they draw
-const LAYOUTS = Object.fromEntries([...(/const BOARD_LAYOUTS = \{([^}]*)\}/.exec(SRC)?.[1] || '').matchAll(/'?([\w-]+)'?\s*:\s*(\w+)/g)].map((m) => [m[1], m[2]]));
-
-function layoutBody(fn) {
-  const start = SRC.indexOf(`function ${fn}(`);
-  assert.ok(start >= 0, `layout function ${fn}`);
-  const next = SRC.indexOf('\nfunction ', start + 10);
-  const nextConst = SRC.indexOf('\nconst ', start + 10);
-  const nextExport = SRC.indexOf('\nexport ', start + 10);
-  return SRC.slice(start, Math.min(...[next, nextConst, nextExport].filter((i) => i > 0)));
-}
-
-/** Board resources a layout uses: { name -> highest pin index used (or 0) }. */
-function resourcesUsed(body) {
-  const used = new Map();
-  const use = (name, idx = 0) => used.set(name, Math.max(used.get(name) ?? -1, idx));
-  // loops "for (let i = 0; i < N; i++) { const k = M - i …": widgets k = 0..M
-  const loops = [...body.matchAll(/for \(let i = 0; i < (\d+); i\+\+\) \{\s*const k = (\d+) - i[^]*?\n {2}\}/g)];
-  const inLoops = [];
-  for (const [whole, , m] of loops) {
-    const max = +m;
-    inLoops.push(whole);
-    if (/mkLed\(k/.test(whole)) use('led', max);
-    if (/mkDigit\(k/.test(whole)) { use('an', max); use('seg', 6); }
-    for (const sw of whole.matchAll(/mkSwitch\(k(?:, '[^']*'(?:, '([\w-]+)')?)?\)/g)) use(sw[1] || 'sw', max);
-    for (const b of whole.matchAll(/mkButton\(k(?:, '[^']*'(?:, '([\w-]+)')?)?\)/g)) use(b[1] || 'btn', max);
-    for (const p of whole.matchAll(/port\('([\w-]+)', k/g)) use(p[1], max);
-  }
-  let rest = body;
-  for (const l of inLoops) rest = rest.replace(l, '');
-  for (const b of rest.matchAll(/mkButton\(0, '[^']*', '([\w-]+)'\)/g)) use(b[1]);
-  if (/mkLcd\(/.test(rest)) { use('lcd_e'); use('lcd_rs'); use('lcd_rw'); }
-  if (/mkRotary\(/.test(rest)) { use('rot_a'); use('rot_b'); }
-  // drawn only when the board has them: the direction buttons (the Starter Kit's), what a layout asks has('…') of (the
-  // iCEBreaker's modules on its Pmods, #2297: a display's anodes, its segments with them)
-  const optional = new Set([...rest.matchAll(/\['(btn_\w+)', '[A-Z_]+'/g), ...body.matchAll(/has\('(\w+)'\)/g)].map((m) => m[1]));
-  if (optional.has('an')) optional.add('seg');
-  return { used, optional };
-}
-
-test('every board drawn by the emulator is in the device database', () => {
-  assert.ok(Object.keys(LAYOUTS).length >= 3, JSON.stringify(LAYOUTS));
-  for (const id of Object.keys(LAYOUTS)) assert.ok(boards.some((b) => b.id === id), `board '${id}'`);
+test('every board drawn on the bench is in the device database, and every drawing its board\'s', () => {
+  assert.ok(IDS.length >= 3, JSON.stringify(IDS));
+  for (const id of IDS) assert.ok(boards.some((b) => b.id === id), `board '${id}'`);
+  assert.deepEqual(Object.values(ART_OF).filter((a) => !DRAWINGS[a]), [], 'a board drawn with no drawing of the registry');
+  assert.deepEqual(Object.keys(KITS).filter((id) => !IDS.includes(id)), [], 'KITS: a board not drawn');
 });
 
-/** A layout drawn from its places (putPlaces of web/js/emulator-pcb.js: the Basys2's and the Nexys2's since #5366): the
- *  resources its places wire widgets to, read from the places themselves; null for a layout of another form. */
-async function placesUsed(fn, board) {
-  const body = layoutBody(fn);
-  const places = /putPlaces\((\w+)\(board\)/.exec(body)?.[1];
-  if (!places) return null;
-  const file = [...REGISTRY.matchAll(/from '\.\/([\w-]+\.js)'/g)].map((m) => m[1]).find((f) => fs.readFileSync(path.join(JS, f), 'utf8').includes(`function ${places}(`));
+/** The resources a board's places put a part of: { name -> highest index placed }. */
+async function placesUsed(id, board) {
   const used = new Map();
   const use = (name, idx = 0) => used.set(name, Math.max(used.get(name) ?? -1, idx));
-  for (const q of (await import(pathToFileURL(path.join(JS, file)).href))[places](board)) {
-    // (a widget of a resource of its own: a button's or a switch's res, an LED's part, the Starter Kit's BTN_NORTH, #6611)
+  for (const q of (await drawingOf(id)).places(board)) {
+    // (a part of a resource of its own: a button's or a switch's res, an LED's part, the Starter Kit's BTN_NORTH, #6611)
     const d1 = q.kind === 'digit' && /^an_d1_(\d)$/.exec(q.part ?? '');   // (a digit of a second display, an_d1's, #6643)
     if (d1) { use('an_d1', +d1[1]); use('seg_d1', 6); }
     else if (q.kind === 'digit' && q.part) use(q.part, 6);   // (a digit of a hexN resource, #6762)
@@ -80,32 +48,22 @@ async function placesUsed(fn, board) {
     else if (q.kind === 'led') { const own = [q.part, q.part?.replace(/\d+$/, '')].find((n) => board.resources.some((r) => r.name === n)); use(q.res ?? own ?? 'led', q.k); }
     else if (q.kind === 'port') use(q.res, q.k);
   }
-  // and what the layout draws beside its places (the iCEBreaker's modules on its Pmods, #6620)
-  const rest = resourcesUsed(body);
-  for (const [name, idx] of rest.used) use(name, idx);
-  return { used, optional: rest.optional };
+  return used;
 }
 
-for (const [id, fn] of Object.entries(LAYOUTS)) {
-  test(`${id} layout (${fn}): the resources it wires widgets to exist on the board with enough pins`, async () => {
+for (const id of IDS) {
+  test(`${id}'s drawing (${ART_OF[id]}): the resources it places parts of exist on the board with enough pins; its parts all placed`, async () => {
     const board = boards.find((b) => b.id === id);
-    const { used, optional } = await placesUsed(fn, board) ?? resourcesUsed(layoutBody(fn));
-    // (at least three, or every one of the LEDs, switches, buttons and digits of a board with fewer: the Cmod S6's LEDs
-    // and buttons, #3745)
-    const kinds = ['led', 'sw', 'btn', 'an'].filter((n) => board.resources.some((r) => r.name === n)).length;
-    assert.ok(used.size >= Math.min(3, kinds), `${fn} uses resources: ${[...used.keys()]}`);
+    const used = await placesUsed(id, board);
     for (const [name, maxIdx] of used) {
       const r = board.resources.find((x) => x.name === name);
-      if (!r && optional.has(name)) continue;          // drawn only when the board has it
       assert.ok(r, `${id}: resource '${name}' used by the drawing`);
       assert.ok(r.pins.length > maxIdx, `${id}: '${name}' has ${r.pins.length} pin(s), the drawing uses index ${maxIdx}`);
     }
-    // direction buttons (drawn when the board has them): mkButton(0, …, res) for each
-    if ([...optional].some((n) => n.startsWith('btn_'))) assert.match(layoutBody(fn), /for \(const \[res, lbl, [^\]]*\] of dirs\)[^]*mkButton\(0, '[^']*', res\)/);
-    // and conversely the board's LEDs / switches / buttons / digits all have a widget
+    // and conversely the board's LEDs / switches / buttons / digits all have a part (a header kit's: those on the board)
     for (const name of ['led', 'sw', 'btn', 'an']) {
       const r = board.resources.find((x) => x.name === name);
-      if (r) assert.equal((used.get(name) ?? -1) + 1, r.pins.length, `${id}: every ${name} pin is drawn`);
+      if (r) assert.equal((used.get(name) ?? -1) + 1, KITS[id]?.[name] ?? r.pins.length, `${id}: its ${name} pins placed`);
     }
     // and every hexN digit (the Terasic boards', #6762)
     for (const r of board.resources.filter((x) => /^hex\d+$/.test(x.name))) assert.ok(used.has(r.name), `${id}: ${r.name} is drawn`);
@@ -115,7 +73,7 @@ for (const [id, fn] of Object.entries(LAYOUTS)) {
 test('core wiring: a design with ports named after the board resources is connected through its UCF', async () => {
   const { boardWiring } = await import('../core/emulate.js');
   const { boardAutoAssign } = await import('../packages/silinx-fpga/src/ucf.js');
-  for (const id of Object.keys(LAYOUTS)) {
+  for (const id of IDS) {
     const board = boards.find((b) => b.id === id);
     const names = ['led', 'sw', 'btn', 'an', 'seg'].filter((n) => board.resources.some((r) => r.name === n));
     const ports = names.map((n) => {

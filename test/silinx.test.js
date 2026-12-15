@@ -272,12 +272,13 @@ test('theme.css: the pages\' own colours have a dark value; no colour written in
     "wizards.js: background: '#c4161c'",
     "wizards.js: color: '#fff'",
   ]);
-  // the board emulator's own style sheet: the page's parts (not the board) in theme colours
+  // the Try it panel's boxes' style sheet: the page's parts (not a board's, a monitor's or a terminal's) in theme colours
+  // (the Board Emulator's bar, status line, log and board note gone with its layouts, #8540)
   const emu = fs.readFileSync(path.join(ROOT, 'web/js/emulator-style.js'), 'utf8');   // (its module since #8051 phase 6b)
   // a selector as a RegExp of its text: every RegExp character escaped, the backslash too (CodeQL js/incomplete-sanitization, #2623)
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const s of ['.emu-log .error', '.a\\:b[c] > (d)+e?', 'x\\.y']) assert.match(s, new RegExp(`^${esc(s)}$`), s);
-  for (const sel of ['.emu-bar .sep', '.emu > .doc-status > .stat', '.emu-box td', '.emu-log', '.emu-log .error', '.emu-log .warning', '.emu-hint', '.emu-board-note']) {
+  for (const sel of ['.emu-box h4', '.emu-box td', '.emu-vga-stat', '.emu-serial-bar']) {
     const rules = [...emu.matchAll(new RegExp(`(^|\\} )${esc(sel)} \\{([^}]*)\\}`, 'gm'))].map((m) => m[2]);
     assert.ok(rules.length, sel);
     for (const r of rules) assert.doesNotMatch(r, /#[0-9a-fA-F]{3,8}\b/, `${sel}: ${r}`);

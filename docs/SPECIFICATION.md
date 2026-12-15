@@ -2242,9 +2242,11 @@ Simulate Post-… Model); its netlist models in Try it are #8118. The flow step'
 
 **Every FPGA runs in Try it** (#8051's phase 6b, engine B): there is no board view of its own (the Board Emulator,
 `openEmulator`, its module `emulator.js`, its toolbar, side panel, serial terminal and compiled engine's worker,
-`emulate-remote.js`, were removed). What both used stays, in modules of its own: the boards' drawings (the
-layouts; their parts' DOM, `emulator-board.js`, the LEDs' look and the print view gone with #8372 phase 6), their
-style and 7-segment digit (`web/js/emulator-style.js`, the bench's drawing's and Try it panel's too), the compiled
+`emulate-remote.js`, were removed). What both used stays, in modules of its own: the boards' drawings (each board's
+art and its parts' places, `web/js/emulator-<board>.js`, registered in `web/js/circuit-draw-board.js`: the bench's; the
+Board Emulator's DOM layouts, their breadboard kits and their parts' style gone with #8540, their parts' DOM,
+`emulator-board.js`, the LEDs' look and the print view with #8372 phase 6), the Try it panel's boxes' style and the
+7-segment digit (`web/js/emulator-style.js`, the bench's drawing's and Try it panel's), the compiled
 engine's Yosys (`web/js/emulator-yosys.js`, Verify's and the exercises' too), the scope and the XADC panel. A view kept before (a reload, a design link's `ui=`, a followed owner's) with an old board view's document (`emulator:<top>[@<model>]`) opens nothing in its place, without a message (its other documents open as before);
 a shared project's follower follows only Try it. The console's emulation lines are Try it's, Design's (no filter of their own, #8386). Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its
 board: the loss is written on #8118, with the tests to bring back with it. `core/emulate-compiled.js` stays: the

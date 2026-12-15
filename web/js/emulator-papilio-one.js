@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Papilio One drawn as the real board (#3745). Our own drawing, after the board's photo
 // in its datasheet: each part where it is, in proportion (the board 800 x 782), with its silkscreen names. The board has
 // no LEDs, switches or buttons of its own: its wings' pins carry the design's ports, named beside them.
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 import { BOARD_ART, PAPILIO_WINGS } from '/core/circuit-boards.js';
 
 // (its size and its wings' pins where the circuit's Papilio One has them, #6610: core/circuit-boards.js)
@@ -21,16 +21,6 @@ const POWER = [196, 74];
 // the signal columns: C (Wing2, left edge), B and A (Wing1, right edge), where the circuit's Papilio One has its wings'
 // pins (#6610: core/circuit-boards.js PAPILIO_WINGS, on the grid from A's top hole)
 const WING_X = { c: A.pin1[0] + PAPILIO_WINGS.wing_c.dx * A.pitch, b: A.pin1[0] + PAPILIO_WINGS.wing_b.dx * A.pitch, a: A.pin1[0] + PAPILIO_WINGS.wing_a.dx * A.pitch };
-
-/** Gadget Factory Papilio One: red PCB. The top edge: the DC jack (top-left corner), the PWR LED, the mini USB; the
- *  FT2232 (USB, JTAG, UART) and its crystal, the RX / TX LEDs, the JTAG header, the power select and VCCO jumpers, the
- *  32 MHz oscillator; the FPGA in the middle, the SPI flash under it; Wing2 (C) down the left edge, Wing1 (B and A) down
- *  the right edge. The board has no power switch: the emulator's is by the jack, its LED the PWR LED. */
-export function papilioOneLayout({ board, title, h, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: papilioOneArt(board), board, title, clockNote });
-  putPlaces(papilioOnePlaces(board), { h, put, silk: 'emu-silk pap-silk', portCls: 'pap-port', mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Papilio One too, #6610: web/js/circuit-draw-board.js). */
 export function papilioOneArt(board) {
@@ -76,9 +66,3 @@ export function papilioOnePlaces(board) {
   }
   return out;
 }
-// the upright power switch, its LED the PWR LED right of it; the wings' ports small
-papilioOneLayout.css = `${POWER_V_CSS}
-.pap-power .emu-power-led { left: 24px; top: -6px; }
-.pap-silk { font-size: 9px; }
-.emu-port.pap-port { font-size: 9px; }
-`;

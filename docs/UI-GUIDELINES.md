@@ -311,8 +311,8 @@ viewer of its own:
 
 ## A board drawn
 
-The boards (`web/js/emulator-<board>.js`, registered in `BOARD_LAYOUTS` of `web/js/emulator-layouts.js`; the bench's SVG
-drawing, which Try it and I/O Pin Planning's Board view draw too, #8372) are **as faithful to the real board as they can be** (#5636):
+The boards (`web/js/emulator-<board>.js`, each its art and its parts' places, registered in `web/js/circuit-draw-board.js`;
+the bench's SVG drawing, which Try it and I/O Pin Planning's Board view draw too, #8372, #8540) are **as faithful to the real board as they can be** (#5636):
 
 - its PCB's colour (and its shade), its shape, its corners and its mounting holes, as on the board's photos;
 - every part where it is on the board, as it is turned, in proportion (the LEDs, the switches, the buttons, the displays,

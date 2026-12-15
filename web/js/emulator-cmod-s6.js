@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Digilent Cmod S6 drawn as the real board (#3745). Our own drawing, after the board's
 // photo in its reference manual: a 48-pin DIP module, 2.6" x 0.7" (the board 936 x 252, 360 px to the inch), each part
 // where it is, with its silkscreen names.
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 
 const W = 936, H = 252;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
@@ -14,17 +14,6 @@ const dip = Array.from({ length: 24 }, (_, i) => [18, 234].map((y) => `<circle c
 const POWER = [108, 120];
 const LED_X = 666, LED_Y = (i) => 70 + i * 29;            // LD3 (top) .. LD0
 const BTN_AT = [[752, 104], [838, 104]];                   // BTN0, BTN1
-
-/** Digilent Cmod S6: a teal 48-pin DIP module. The micro USB on the left end, the POWER LED by it, the USB controller,
- *  the board's name, the FPGA in the middle, LD3..LD0 in a column right of it, the push buttons BTN0 and BTN1, the
- *  4-pin header J4 on the right end; the DIP pins along both long edges (pin 1 top right, 24 top left, 25 bottom left,
- *  48 bottom right). The board has no power switch (the USB powers it): the emulator's is by the USB, its LED the
- *  POWER LED. */
-export function cmodS6Layout({ board, title, h, mkLed, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: cmodS6Art(board), board, title, clockNote });
-  putPlaces(cmodS6Places(board), { h, put, silk: 'emu-silk cs6-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Cmod S6 too, #6612: web/js/circuit-draw-board.js). */
 export function cmodS6Art(board) {
@@ -68,12 +57,3 @@ export function cmodS6Places(board) {
   }
   return out;
 }
-// its parts' look: the buttons are the Nexys2's (emulator-nexys2.js), smaller; the SMD LEDs; the upright power switch,
-// its LED the POWER LED right of it
-cmodS6Layout.css = `${POWER_V_CSS}
-.cs6-power .emu-power-led { left: 22px; top: 4px; }
-.cs6-led { width: 14px; height: 8px; }
-.nx2-btn.cs6-btn { width: 28px; height: 28px; }
-.nx2-btn.cs6-btn::after { left: 5px; top: 5px; }
-.cs6-silk { font-size: 8px; }
-`;

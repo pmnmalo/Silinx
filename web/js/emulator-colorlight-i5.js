@@ -6,8 +6,7 @@
 // breadboard: the board's LEDs LD0..LD7 on P5 (its data's led, at the right end) and the modules a design's ports make on
 // its headers (an example's display, switches, buttons: core/emulate-headers.js), as the Cmod A7's.
 import { ledNumbers } from '/core/emulate.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
-import { pmodBlocks, pmodArt, putPmods, PMOD_CSS } from './emulator-pmods.js';
+import { svgText as text, ic } from './emulator-pcb.js';
 
 const S = 13, M = (mm) => Math.round(mm * S * 10) / 10, P = 2.54;   // (millimetres to pixels; the headers' pitch)
 const W = M(101), H = M(76);
@@ -40,22 +39,7 @@ const headerArt = () => Object.entries(HEADERS).map(([name, pins]) => {
 const D2 = [81, 30.5], POWER = [42.4, 63], PWR = [71.9, 62.6];
 // the breadboard under the board (as emulator-pmods.js draws it: ROOM high), its LEDs LD7..LD0 at its right end (LD0 the
 // rightmost)
-const ROOM = 186, LED_PITCH = 30, LED_X = (k) => W - 40 - (k + 0.5) * LED_PITCH;
-
-/** Colorlight i5 + its extension board: a green PCB, its headers P2..P6 for the FPGA's pins, P1 the Ethernet's; the HDMI
- *  connector (HDMI1) on the top edge between P3 and P2, the USB-C of its DAPLink (JTAG and serial port) on the bottom edge
- *  between P5 and P6, the regulator and the power LED by it, the button PWR and the JTAG pads (TCK, TMS, TDI, TDO: their
- *  names under the module's edge, not drawn) right of it; the i5 module in the SO-DIMM slot: the ECP5, the SDRAM left of it, the two Ethernet PHYs right of it, the
- *  module's LED D2 by its version (V7.0). Under it, the modules on its headers. */
-export function colorlightI5Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const mods = pmodBlocks(board, W, H);
-  const art = colorlightI5Art(board) + (mods.room ? pmodArt(mods) : breadboard()) + ledBlock(board);
-  const { pcb, put, wrap } = boardFrame({ h, W, H: H + ROOM, art, board, title, clockNote });
-  pcb.dataset.moduleRoom = ROOM; pcb.classList.add('emu-room-below');
-  putPlaces(colorlightI5Places(board), { h, put, silk: 'emu-silk ci5-silk', portCls: 'ci5-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'ci5-silk', swCls: 'emu-sw bs2-sw', btnCls: 'emu-btn nx2-btn' });
-  return wrap;
-}
+const LED_PITCH = 30, LED_X = (k) => W - 40 - (k + 0.5) * LED_PITCH;
 
 /** Its drawing alone: the extension board, the i5 module in its slot (the circuit editor's Colorlight i5 too,
  *  web/js/circuit-draw-board.js, #6899: its headers' pins where the circuit's part has them). */
@@ -87,15 +71,7 @@ export function colorlightI5Art(board) {
     ${text(M(28), M(54.5), 'Colorlight i5', { size: 16, weight: 'normal' })}`;
 }
 
-// the breadboard alone (no module on the headers), as emulator-pmods.js draws it
-const breadboard = () => `<g data-module="io"><rect x="8" y="${H + 10}" width="${W - 16}" height="${ROOM - 18}" rx="6" fill="#ebe6d6" stroke="#b7ae94" stroke-width="2"/></g>`;
 /** The LEDs' block on the breadboard: its outline, its name and its Pmod, LD7..LD0 each named with its pin. */
-function ledBlock(board) {
-  const pins = board.resources.find((r) => r.name === 'led')?.pins ?? [], y0 = H + 10, x0 = LED_X(7) - LED_PITCH / 2 - 14;
-  return `<g data-module="leds"><rect x="${x0}" y="${y0 + 10}" width="${W - 26 - x0}" height="${ROOM - 38}" rx="4" fill="none" stroke="#b7ae94" stroke-dasharray="4 3"/>
-    ${text(x0 + 8, y0 + 26, 'LEDS (P5)', { size: 8, anchor: 'start', fill: '#55503f' })}
-    ${pins.map((p, k) => text(LED_X(k), y0 + 140, p, { size: 8, weight: 'normal', fill: '#55503f' })).join('')}</g>`;
-}
 
 /** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, the module's LED D2
  *  (led_n, active low; the circuit's Colorlight i5's too, #6899). */
@@ -122,10 +98,3 @@ export function colorlightI5Places(board) {
   }
   return out;
 }
-// its parts' look: the small SMD LED; the upright power switch, its LED under it; the modules' parts
-colorlightI5Layout.css = `${POWER_V_CSS}${PMOD_CSS}
-.ci5-power .emu-power-led { left: 3px; top: 40px; }
-.ci5-led { width: 10px; height: 7px; }
-.ci5-silk { font-size: 9px; }
-.ci5-port { font-size: 9px; }
-`;

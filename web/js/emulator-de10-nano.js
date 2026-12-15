@@ -3,7 +3,7 @@
 // view (its user manual's Figure 2-1) and its pin tables: each part where it is, as it is turned, in proportion, with its
 // silkscreen names. No power switch on the board: the emulator's by the power jack. Its hard processor system's parts
 // (Ethernet, USB OTG, its HPS_KEY and HPS_LED, its reset buttons), its HDMI and its ADC header drawn, not wired.
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, gridXY } from './emulator-pcb.js';
+import { svgText as text, ic, gridXY } from './emulator-pcb.js';
 import { BOARD_ART, DE10_NANO_ARDUINO } from '/core/circuit-boards.js';
 
 // (its size and its headers' pins where the circuit's DE10-Nano has them, #6758: core/circuit-boards.js)
@@ -40,17 +40,6 @@ const SW_X = [365, 404, 442, 480], SW_Y = 425;            // SW3 (left) .. SW0
 const LED_X = (i) => 732 + i * 14.15, LED_Y = 492;        // LED7 (left) .. LED0
 const KEY_X = [664, 702], KEY_Y = 536;                    // KEY1, KEY0
 const HPS_X = [515, 552, 586], HPS_Y = 437;               // WARM_RST, HPS_RST, HPS_KEY: the processor system's
-
-/** Terasic DE10-Nano: dark blue PCB, white silkscreen. The GPIO header JP1 (GPIO 0) along the top edge, the LTC header
- *  right of it; JP7 (GPIO 1) along the bottom edge, its pin 1 at its right end; the Arduino header inside them; the left
- *  edge: the power jack, HDMI, the USB-Blaster II mini-USB; the right edge: USB OTG, the UART mini-USB, Ethernet; the
- *  FPGA in the middle, the HDMI transmitter left of it, its DDR3 right of it; the slide switches SW3..SW0 and the
- *  processor system's buttons under it; KEY1, KEY0, LED7..LED0 and the ADC header in the bottom right corner. */
-export function de10NanoLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: de10NanoArt(board), board, title, clockNote });
-  putPlaces(de10NanoPlaces(board), { h, put, silk: 'emu-silk dn-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's DE10-Nano too, #6758: web/js/circuit-draw-board.js), its headers' pins where the
  *  circuit's part has them. */
@@ -108,16 +97,3 @@ export function de10NanoPlaces() {
   }
   return out;
 }
-// its parts' look: the upright power switch, the small SMD LEDs, the switches' levers, the small black caps; the LEDs'
-// ports upright (their LEDs a 1.6 mm apart)
-de10NanoLayout.css = `${POWER_V_CSS}
-.dn-power .emu-power-led { left: 22px; top: 4px; }
-.emu-led.dn-led { width: 7px; height: 12px; border-radius: 1px; }
-.emu-sw.dn-sw { width: 20px; height: 40px; }
-.emu-sw.dn-sw::after { left: 3px; right: 3px; height: 16px; bottom: 3px; }
-.emu-sw.dn-sw.on::after { bottom: 19px; }
-.emu-btn.dn-btn { width: 22px; height: 22px; border-radius: 3px; border: 0; background: #2a2a2a; }
-.emu-btn.dn-btn.on { background: #c8302a; }
-.dn-vport .emu-port { writing-mode: vertical-rl; font-size: 8px; }
-.dn-silk { font-size: 8px; }
-`;

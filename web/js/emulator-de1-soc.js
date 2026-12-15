@@ -3,7 +3,7 @@
 // 130 mm, 915 x 717 at 0.1 inch a 14), with its silkscreen names. Its six 7-segment displays HEX5..HEX0 (each a port of
 // its own, no multiplexing) the emulator's (#6762); its hard processor system's parts (its Ethernet, USB, micro SD,
 // HPS_KEY and HPS_LED, its reset buttons) drawn, not wired.
-import { boardFrame, svgText as text, ic, putPlaces, gridXY } from './emulator-pcb.js';
+import { svgText as text, ic, gridXY } from './emulator-pcb.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
 
 // (its size and its GPIO headers' pins where the circuit's DE1-SoC has them, #6758: core/circuit-boards.js)
@@ -36,18 +36,6 @@ const COL_X = (i) => 74 + i * 38.8;                       // LEDR9 / SW9 (left) 
 const LED_Y = 602, SW_Y = 663;
 const KEY_X = (i) => 489 + i * 72, KEY_Y = 673;           // KEY3 (left) .. KEY0
 const HPS_X = [760, 791, 823];                            // WARM_RST, HPS_RST, HPS_KEY: the processor system's
-
-/** Terasic DE1-SoC: dark blue PCB, white silkscreen. The top edge: the JTAG header, MIC IN, LINE IN, LINE OUT, VIDEO IN,
- *  the VGA connector, the Ethernet socket, two USB host ports and the UART-to-USB mini-USB, the micro SD slot under them;
- *  the left edge: PS2, the USB-Blaster II socket, the power jack, the red ON/OFF button, the ADC header; the FPGA in the
- *  middle, its DDR3 right of it, the SDRAM under it; the 2 x 20 GPIO headers JP1 and JP2 upright on the right, the LTC
- *  header under them; HEX5..HEX0 over LEDR9..LEDR0 over the slide switches SW9..SW0 along the bottom edge, KEY3..KEY0 right
- *  of them, the processor system's buttons in the corner. */
-export function de1SocLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: de1SocArt(board), board, title, clockNote });
-  putPlaces(de1SocPlaces(board), { h, put, silk: 'emu-silk de1-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's DE1-SoC too, #6758: web/js/circuit-draw-board.js), its GPIO headers' pins where the
  *  circuit's part has them. */
@@ -112,17 +100,3 @@ export function de1SocPlaces() {
   }
   return out;
 }
-// its parts' look: the red push button for power, the small red LEDs, the switches' levers, the round black caps
-de1SocLayout.css = `
-.de1-power { gap: 3px; }
-.de1-power .emu-power-sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #b9bcc0; background: radial-gradient(circle at 40% 35%, #ef5a4f, #b3241b 70%); }
-.de1-power .emu-power-sw::after { display: none; }
-.de1-power.on .emu-power-sw { background: radial-gradient(circle at 45% 45%, #d63a30, #8d1a13 70%); box-shadow: inset 0 0 0 3px #7a150f; }
-.emu-led.de1-led { width: 7px; height: 10px; border-radius: 1px; }
-.emu-sw.de1-sw { width: 22px; height: 46px; }
-.emu-sw.de1-sw::after { left: 3px; right: 3px; height: 18px; bottom: 4px; }
-.emu-sw.de1-sw.on::after { bottom: 22px; }
-.emu-btn.de1-btn { width: 40px; height: 40px; border: 0; background: radial-gradient(circle, #2c2c2c 0 15px, #111 16px 19px, transparent 20px); }
-.emu-btn.de1-btn.on { background: radial-gradient(circle, #d33 0 15px, #600 16px 19px, transparent 20px); }
-.de1-silk { font-size: 8px; }
-`;

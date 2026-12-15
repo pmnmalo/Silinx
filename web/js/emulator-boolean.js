@@ -2,8 +2,8 @@
 // photo and its reference manual: each part where it is, in proportion (5 x 3.5 inches, 1000 x 700 at 0.1 inch a 20), with
 // its silkscreen names (black on white boxes, as on the board; the parts' FPGA pins beside them). The HDMI and audio
 // outputs, the Bluetooth module, the potentiometer, the servo headers and PROG are drawn, not wired.
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
-import { RD_CSS, rdBoard, rdTag as tag, rdTact, rdUsb, rdPins, rdFpga, rdDisplaysArt, rdSwitchesArt, rdRowPlaces, rdDigitPlaces, rdButtonPlaces, rdRgbArt, rdRgbPlaces } from './emulator-realdigital.js';
+import { holes4, svgText as text, ic } from './emulator-pcb.js';
+import { rdBoard, rdTag as tag, rdTact, rdUsb, rdPins, rdFpga, rdDisplaysArt, rdSwitchesArt, rdRowPlaces, rdDigitPlaces, rdButtonPlaces, rdRgbArt, rdRgbPlaces } from './emulator-realdigital.js';
 
 const W = 1000, H = 700;
 // where the parts are (their centres)
@@ -25,18 +25,6 @@ const pmodPlus = (right, top, bottom) => {
     + tag(right ? W - 50 : 50, 348, top, 8) + tag(right ? W - 50 : 50, 690, bottom, 8)
     + tag(right ? W - 90 : 90, row(0), '3V3', 6) + tag(right ? W - 90 : 90, row(1), 'GND', 6) + tag(right ? W - 90 : 90, row(14), '3V3', 6) + tag(right ? W - 90 : 90, row(13), 'GND', 6);
 };
-
-/** RealDigital Boolean Board: black PCB. The top edge: the power switch SW16 (its PWR LED LD22) in the left corner, the
- *  regulators' coils, the EXTP micro-USB, the power select jumper J15, the PROG UART micro-USB, the HDMI output and the
- *  audio jack; the potentiometer and the Bluetooth module on the left, the QR code, "Boolean" and the Spartan-7 in the
- *  middle, the servo headers, DONE, PROG and the mode jumper J13 on the right; the Pmod+ headers on the left (PMODB over
- *  PMODA) and right (PMODC over PMODD) edges; DISP1 and DISP2, the buttons BTN0..BTN3 in a square and RGB0, RGB1 in a
- *  row under them; LD15..LD0 over the slide switches SW15..SW0 along the bottom edge. */
-export function booleanLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const { put, wrap } = boardFrame({ h, W, H, art: booleanArt(board), board, title, clockNote });
-  putPlaces(booleanPlaces(board), { h, put, silk: 'emu-silk rd-silk', portCls: 'rd-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  return wrap;
-}
 
 /** Its drawing (the Circuit editor's part's too, #6883). */
 export function booleanArt(board) {
@@ -81,10 +69,3 @@ export function booleanPlaces(board) {
   out.push(...rdRgbPlaces(board, RGB));
   return out;
 }
-// its parts' look: the upright power switch (its PWR LED left of it), the switches in their housings
-booleanLayout.css = `${POWER_V_CSS}${RD_CSS}
-.rd-power .emu-power-led { left: -52px; top: 20px; width: 8px; height: 6px; border-radius: 0; }
-.emu-sw.bl-sw { width: 30px; height: 56px; }
-.emu-sw.bl-sw::after { height: 22px; }
-.emu-sw.bl-sw.on::after { bottom: 30px; }
-`;

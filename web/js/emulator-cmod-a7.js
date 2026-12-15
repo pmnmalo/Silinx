@@ -4,8 +4,7 @@
 // circuit's Cmod A7 has them (core/circuit-boards.js), so that a breadboard under it holds it. The modules a design's ports
 // make on its DIP pins and its Pmod (an example's display, LEDs, switches: core/emulate-headers.js) under it, as the Arty Z7's.
 import { ledNumbers } from '/core/emulate.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces, gridXY, pmodPads } from './emulator-pcb.js';
-import { pmodBlocks, pmodArt, putPmods } from './emulator-pmods.js';
+import { svgText as text, ic, gridXY, pmodPads, rgbPlaces } from './emulator-pcb.js';
 import { BOARD_ART, CMOD_A7_PMODS } from '/core/circuit-boards.js';
 
 const A = BOARD_ART['cmod-a7'], { w: W, h: H } = A;
@@ -24,21 +23,6 @@ const POWER = [100, 104];
 const BTN_AT = [[869, 125], [775, 125]];                           // BTN0 (right), BTN1 (left)
 const LED_AT = [[696, 176], [658, 176]];                           // LD1 (right), LD2 (left)
 const RGB_AT = [691, 139];                                         // LD0 (red, green, blue)
-
-/** Digilent Cmod A7: a blue 48-pin DIP module. The micro USB on the left end (its power and the USB-JTAG/UART), the
- *  emulator's power switch by it, the FTDI USB controller, the oscillator, the Artix-7, the SRAM, the quad-SPI flash, the
- *  DONE LED, the RGB LED LD0 and below it the green LEDs LD2 and LD1, the push buttons BTN1 and BTN0 under the board's
- *  name, the Pmod JA (a 2 x 6 socket) on its right end; the DIP pins along both long edges (pin 1 top right, 24 top left,
- *  25 bottom left, 48 bottom right). The board has no power switch (the USB powers it). */
-export function cmodA7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  // (the modules on its headers, under it, #5641)
-  const mods = pmodBlocks(board, W, H);
-  const { pcb, put, wrap } = boardFrame({ h, W, H: H + mods.room, art: cmodA7Art(board) + pmodArt(mods), board, title, clockNote });
-  if (mods.room) { pcb.dataset.moduleRoom = mods.room; pcb.classList.add('emu-room-below'); }
-  putPlaces(cmodA7Places(board), { h, put, silk: 'emu-silk ca7-silk', portCls: 'ca7-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'ca7-silk', swCls: 'emu-sw bs2-sw', btnCls: 'emu-btn nx2-btn' });
-  return wrap;
-}
 
 // a push button seen from above: its four legs, its square body, its round cap
 const button = ([x, y]) => [[-26, -41], [8, -41], [-26, 27], [8, 27]].map(([dx, dy]) => `<rect x="${x + dx}" y="${y + dy}" width="18" height="14" rx="2" fill="#c8ccd2"/>`).join('')
@@ -104,14 +88,3 @@ export function cmodA7Places(board) {
   out.push(...rgbPlaces(ledNumbers(board), 'led0_rgb', 'ld0', RGB_AT[0] - 7, RGB_AT[1] - 3, 7, 6, 'emu-led ca7-rgb'));
   return out;
 }
-// its parts' look: the buttons are the Nexys2's (emulator-nexys2.js), on the board's caps; the upright SMD LEDs; the RGB
-// LED's three small LEDs; the upright power switch, its LED under it
-cmodA7Layout.css = `${POWER_V_CSS}
-.ca7-power .emu-power-led { left: 3px; top: 40px; }
-.ca7-led { width: 8px; height: 14px; }
-.emu-led.ca7-rgb { width: 6px; height: 6px; border-width: 0; }
-.nx2-btn.ca7-btn { width: 34px; height: 34px; border-radius: 50%; }
-.nx2-btn.ca7-btn::after { left: 8px; top: 8px; }
-.ca7-silk { font-size: 8px; }
-.ca7-port { font-size: 8px; }
-`;

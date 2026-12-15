@@ -4,8 +4,7 @@
 // parts are the emulator's; the processing system's (SRST, the microSD slot under the board) are drawn, not wired
 // (#4679's phase b).
 import { ledNumbers } from '/core/emulate.js';
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces, gridXY, pmodPads } from './emulator-pcb.js';
-import { pmodBlocks, pmodArt, putPmods } from './emulator-pmods.js';
+import { holes4, svgText as text, ic, gridXY, pmodPads, rgbPlaces } from './emulator-pcb.js';
 import { BOARD_ART, ARTY_Z7_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Arty Z7 has them, #6602: core/circuit-boards.js)
@@ -35,23 +34,6 @@ const SW_X = (i) => 419 + i * 55, SW_Y = 600;            // SW1 (left), SW0: upr
 const RGB = [['led5_rgb', 'LD5', 419], ['led4_rgb', 'LD4', 469]], RGB_Y = 504;
 const COL_X = (i) => 568 + i * 74.7;                     // LD3 / BTN3 (left) .. LD0 / BTN0, each LED over its button
 const LED_Y = 580, BTN_Y = 622;
-
-/** Digilent Arty Z7: white PCB, its names white on black. The top edge: the USB host port (left corner), HDMI OUT,
- *  HDMI IN, the Pmods JA and JB, the red PROG button (right corner); the left edge: the PROG / UART micro-USB, Ethernet,
- *  AUDIO OUT, the 7-15 V power jack, the red SRST button and the power select jumper JP5 (USB / REG) in the corner; the
- *  boot mode jumper JP4 (SD / QSPI / JTAG) and the board's name; the Zynq in the middle, the DDR3 right of it; the shield
- *  headers over and under them, the SPI header on the right; the RGB LEDs LD5 and LD4 over the switches SW1 and SW0,
- *  LD3..LD0 over BTN3..BTN0 along the bottom edge. */
-export function artyZ7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  // (the modules on its Pmods, under it, #5641)
-  const mods = pmodBlocks(board, W, H);
-  const { pcb, put, wrap } = boardFrame({ h, W, H: H + mods.room, art: artyZ7Art(board) + pmodArt(mods), board, title, clockNote });
-  // (#2522: given back when the modules are hidden; under the board, the board staying where it is)
-  if (mods.room) { pcb.dataset.moduleRoom = mods.room; pcb.classList.add('emu-room-below'); }
-  putPlaces(artyZ7Places(board), { h, put, silk: 'emu-silk az-silk', portCls: 'az-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'az-silk', swCls: 'emu-sw bs2-sw az-sw', btnCls: 'emu-btn nx2-btn' });
-  return wrap;
-}
 
 /** Its drawing (the circuit editor's Arty Z7 too, #6602: web/js/circuit-draw-board.js), its Pmods' pins where the
  *  circuit's part has them. */
@@ -111,15 +93,3 @@ export function artyZ7Places(board) {
   for (const [res, name, x] of RGB) out.push(...rgbPlaces(n, res, name.toLowerCase(), x - 8, RGB_Y - 3, 8, 6, 'emu-led az-rgb'));
   return out;
 }
-// its parts' look: the names dark on the white board, the upright power switch (LD13 its LED), the RGB LEDs' three
-// small LEDs; the switches are the Basys2's (emulator-basys2.js), the buttons the Nexys2's (emulator-nexys2.js)
-artyZ7Layout.css = `${POWER_V_CSS}
-.az-power .emu-power-led { left: 34px; top: 4px; width: 10px; height: 7px; border-radius: 0; }
-.az-silk { color: #141414; font-size: 8px; }
-.emu-port.az-port { color: #8a5a00; }
-.emu-port.az-port.nc { color: #6a78a8; }
-.az-sw { width: 34px; height: 62px; }
-.az-sw::after { height: 24px; }
-.az-sw.on::after { bottom: 31px; }
-.emu-led.az-rgb { width: 6px; height: 6px; border-width: 0; }
-`;
