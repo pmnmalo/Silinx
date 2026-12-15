@@ -29,6 +29,11 @@ export const BOARD_WARNINGS = {
 // its distributed RAM, #2639; the bitstream of its two block RAMs, #2679), and selftest's since #7985 (its step counter's
 // carry out and sum of one stage both leaving their slice beside a gate: both Maps make it a gate too)
 export const S6_EXAMPLES = EXAMPLES;
+// selftest-fpga's one warning in ISE on the Spartan-3E and the Spartan-3A (#8431): XST makes its mode register a state
+// machine of four one-hot states and trims the fourth, the count's, left to `when others` (neither fsm_encoding "user",
+// #8028, nor fsm_extract "no", #8326, kept it from it); the Spartan-6's XST does not. Expected by test/ise/examples.test.js
+// and test/ise/xise-interop.test.js
+export const SELFTEST_S3_ISE_WARNINGS = ['WARNING:Xst:2677 - Node <mode_3> of sequential type is unconnected in block <selftest>.'];
 export const targetsOf = name => (S6_EXAMPLES.includes(name) ? TARGETS : S3E_TARGETS);
 // the iCE40's board (#2517): the examples on the iCEBreaker, the display and the switches on its Pmods; vga on its
 // PmodVGA, a board of its own (icebreaker-vga). Its ports with no pin on the board, warned (btn<3>, led<5..7>…). The

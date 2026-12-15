@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject, BOARD_WARNINGS } from '../examples-lib.mjs';
+import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject, BOARD_WARNINGS, SELFTEST_S3_ISE_WARNINGS } from '../examples-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
 import { micro80S3eWarnings, micro80S3aWarnings, MICRO80_S6_WARNINGS, MICRO80_LX9_WARNINGS } from '../ise-micro80-warnings.mjs';
 import { s3aHeaderWarnings } from '../s3a-header-warnings.mjs';
@@ -30,7 +30,8 @@ const HOST = LOCAL ? null : /^(?:([\w.-]+)@)?([\w.:-]+)$/.exec(process.env.SILIN
 const skip = !enabled ? 'set SILINX_ISE_TESTS=1 to run the ISE tests' : !HOST && !LOCAL ? 'set SILINX_ISE_HOST=user@host (the machine with the ISE Docker image), or local (the image here)' : false;
 // known failures of the Silinx toolchain, with their issue
 const KNOWN = {};
-// the warnings ISE gives on each example (the same on every device, the Spartan-6's too, #2321): XST, map, par
+// the warnings ISE gives on each example (the same on every device, the Spartan-6's too, #2321, but where
+// ISE_S6_WARNINGS says otherwise): XST, map, par
 const ISE_WARNINGS = {
   'gates-fpga': [],
   'traffic-fpga': [],
@@ -44,10 +45,11 @@ const ISE_WARNINGS = {
   // the light8080 processor, as it is (#2544), shared with test/ise/xise-interop.test.js
   'micro80-fpga': micro80S3eWarnings('/work/src/src'),
   'lock-fpga': [],   // (its Xst warnings gone since #5841, #6296)
-  'selftest-fpga': [],   // (#7983)
+  // (#7983; XST's trim of its one-hot mode register's fourth state on the Spartan-3E and Spartan-3A, #8431)
+  'selftest-fpga': SELFTEST_S3_ISE_WARNINGS,
 };
-// on the Spartan-6, micro80's are fewer (XST's) and map's and par's on its register bank, as in ISE's project flow (#2679)
-const ISE_S6_WARNINGS = { 'micro80-fpga': MICRO80_S6_WARNINGS };
+// on the Spartan-6, selftest's none (#8431), micro80's are fewer (XST's) and map's and par's on its register bank, as in ISE's project flow (#2679)
+const ISE_S6_WARNINGS = { 'micro80-fpga': MICRO80_S6_WARNINGS, 'selftest-fpga': [] };
 // a board's own (its part's XST, #7337): the Mimas V2's XC6SLX9, the EDGE Spartan 6's the same die (#7364); the Spartan-3A
 // Starter Kit's XC3S700A (map's, #7376)
 const ISE_BOARD_WARNINGS = { 'mimas-v2': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 'edge-spartan6': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 's3a-starter': { 'micro80-fpga': micro80S3aWarnings('/work/src/src') } };

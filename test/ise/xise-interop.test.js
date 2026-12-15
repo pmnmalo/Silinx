@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, exampleProject, targetName } from '../examples-lib.mjs';
+import { EXAMPLES, exampleProject, targetName, SELFTEST_S3_ISE_WARNINGS } from '../examples-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
 import { micro80S3eWarnings, MICRO80_S6_WARNINGS } from '../ise-micro80-warnings.mjs';
 import { createZip, readZip } from '../../core/zip.js';
@@ -27,8 +27,9 @@ const TARGETS = [{ board: 'basys2', variant: '250' }, { board: 'nexys3' }];
 // the stopwatch's lap memory a whole block RAM), but micro80's (#2688: its processor's, as test/ise/examples.test.js
 // expects them, its VHDL read from the project's folder; on the Nexys3 those of XST and map), and lock's on the Basys2
 // (#6622: its circuit's open chip outputs, which Silinx's ISE flow leaves out, #4020, and ISE's project flow does not)
+// (selftest's on the Basys2, XST's trim of its mode register's fourth state, as test/ise/examples.test.js expects it, #8431)
 // (lock-fpga's none since its synchroniser is a schematic's flip-flops, #8042: the 74175 circuit's Xst:753 went with it)
-const WARNINGS = { basys2: { 'micro80-fpga': micro80S3eWarnings('/work/src') }, nexys3: { 'micro80-fpga': MICRO80_S6_WARNINGS } };
+const WARNINGS = { basys2: { 'micro80-fpga': micro80S3eWarnings('/work/src'), 'selftest-fpga': SELFTEST_S3_ISE_WARNINGS }, nexys3: { 'micro80-fpga': MICRO80_S6_WARNINGS } };
 const expectedWarnings = (example, t) => (WARNINGS[t.board][example] || []).slice().sort();
 // what the export says of a project: none, but lock's schematic, whose blocks are the project's own modules (#5180):
 // ISE builds them from their HDL sources, with the .sym symbols the export writes for them; and its synchroniser's, whose

@@ -67,10 +67,8 @@ architecture Behavioral of selftest is
     signal btnOn, btnSync : STD_LOGIC_VECTOR (3 downto 0) := "0000";
     signal swOn, swSync   : STD_LOGIC_VECTOR (7 downto 0) := (others => '0');
     signal mode    : UNSIGNED (1 downto 0) := "00";
-    -- (a register, not a state machine: XST would make it one of four one-hot states, and the count's state, left to
-    -- "when others" below, read by nothing)
-    attribute fsm_extract : string;
-    attribute fsm_extract of mode : signal is "no";
+    -- (XST makes it a state machine of four one-hot states and trims the count's, left to "when others" below: its one
+    -- warning, Xst:2677 on mode_3, expected on the Spartan-3E and Spartan-3A, #8431)
     signal count   : integer range 0 to TICK_N - 1 := 0;
     signal step    : UNSIGNED (4 downto 0) := (others => '0');
     signal blink   : STD_LOGIC_VECTOR (7 downto 0);

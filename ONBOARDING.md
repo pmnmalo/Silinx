@@ -176,7 +176,7 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
   HDL is regenerated from it, and edits to the HDL flow back where supported. Convert to Schematic
   works for any HDL module.
 - **The examples are the test designs.** Each runs on every Silinx-toolchain board (on the iCEBreaker and the
-  ULX3S, the ports with no pin warned; on the Tang Nano 9K every port on a header pin; the Basys 3 and the Nexys A7) and builds with ISE with no warnings (but micro80's XST warnings on the light8080 core, #2544). A new feature should be exercised by an example where it fits.
+  ULX3S, the ports with no pin warned; on the Tang Nano 9K every port on a header pin; the Basys 3 and the Nexys A7) and builds with ISE with no warnings (but micro80's XST warnings on the light8080 core, #2544, and selftest's Xst:2677 on `mode_3` on the Spartan-3E and Spartan-3A, XST's trim of its one-hot mode register, #8431). A new feature should be exercised by an example where it fits.
 - **ISE is the oracle:** Silinx's `.bit` must be byte-identical to ISE's bitgen for the same routed design (nextpnr's, as XDL),
   with ISE's DRC clean. For language questions, XST's Spartan-3E behaviour is the reference.
 - **One interface** (Silinx; the ISE style one retired, #6331, the registry kept for another), **light and dark themes**, **Portuguese**, **touch

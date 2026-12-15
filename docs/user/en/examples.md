@@ -72,7 +72,10 @@ switches) is on its Pmods or its headers, as the constraints say; vga needs a VG
 UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga runs on
 it, not the examples with a display or vga. selftest-fpga does not
 build on the Tang Nano 4K and 1K (its eight switches: four on their headers). On the
-Spartan-3E boards Silinx's tests also build them with Xilinx ISE 14.7, the toolchain's reference, with no warnings.
+Spartan-3E boards Silinx's tests also build them with Xilinx ISE 14.7, the toolchain's reference, with no warnings, but
+micro80-fpga's (XST's on the light8080 core's unused parts) and selftest-fpga's one: XST makes its mode register a state
+machine of four one-hot states and trims the fourth (`WARNING:Xst:2677 - Node <mode_3> of sequential type is unconnected`),
+harmless.
 
 The examples' sources are in the repository, in [examples/](../../../examples/): each top file's first lines say what
 the design does and what each button, switch and LED is.

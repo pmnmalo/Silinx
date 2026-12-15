@@ -1,6 +1,7 @@
 // The examples' registers that ISE's XST would leave unconnected (#5654): a register whose bits feed nothing, or one
 // XST moves into the multipliers it feeds but still reads elsewhere, warns Xst:2677 ("Node <…> of sequential type is
-// unconnected"), and the examples build in ISE with no warnings. Yosys trims such bits silently, so the open flows'
+// unconnected"), and the examples build in ISE with no warnings (but selftest's mode_3, XST's own trim of
+// its one-hot mode, #8431, expected in test/ise/examples.test.js). Yosys trims such bits silently, so the open flows'
 // tests do not see them: these check the sources. ISE's own runs: test/ise/examples.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -142,26 +143,14 @@ test('#5841 the examples\' C and C++ modules: no register of a constant value, n
   }
 });
 
-// A register that only takes constants is a state machine to XST, encoded one-hot: a `with … select` that leaves one of
-// its values to `when others` never reads that value's flip-flop (selftest's mode, its count's mode_3 unconnected on every
-// Spartan-3E and Spartan-3A board, #8028; fsm_encoding "user" did not keep XST from it). Such a register is no state
-// machine to XST: fsm_extract "no".
-test('#8028 the examples\' VHDL: a register of constants whose `with … select` leaves a value to `when others` is not a state machine (fsm_extract "no")', () => {
-  const files = execFileSync('git', ['ls-files', 'examples/*.vhd', 'examples/*.vhdl'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }).trim().split('\n')
-    .filter((f) => !/light8080/.test(f));   // (the light8080 core, kept as it is, #2544)
-  const found = [];
-  for (const f of files) {
-    const text = read(f.slice('examples/'.length)).replace(/--.*$/gm, '');
-    for (const [, sig, body] of text.matchAll(/\bwith\s+(\w+)\s+select\s+\w+\s*<=([^;]*);/gi)) {
-      const width = text.match(new RegExp(`\\bsignal\\s+${sig}\\s*:\\s*\\w+\\s*\\((\\d+)\\s+downto\\s+0\\)`, 'i'));
-      if (!width || !/\bwhen\s+others\b/i.test(body)) continue;
-      const writes = [...text.matchAll(new RegExp(`\\b${sig}\\s*<=\\s*([^;]+);`, 'gi'))].map((m) => m[1].trim());
-      const listed = new Set([...body.matchAll(/\bwhen\s+"([01]+)"/gi)].map((m) => m[1]));
-      // (a register of constants: written only with literals; its values not all listed)
-      if (!writes.length || !writes.every((w) => /^"[01]+"$/.test(w)) || listed.size >= 2 ** (+width[1] + 1)) continue;
-      found.push(f);
-      assert.match(text, new RegExp(`attribute\\s+fsm_extract\\s+of\\s+${sig}\\s*:\\s*signal\\s+is\\s+"no"`, 'i'), `${f}: ${sig}`);
-    }
-  }
-  assert.ok(found.includes('examples/selftest-fpga/src/selftest.vhd'), found.join(' '));
+// selftest's mode register: XST makes it a one-hot state machine whatever its attributes say and trims the count's state
+// (Xst:2677 on mode_3, #8431): the ISE tests expect that one warning on the Spartan-3E and Spartan-3A, and the source
+// carries neither of the attributes that did not stop it (fsm_encoding "user", #8028; fsm_extract "no", #8326)
+test('#8431 selftest\'s mode register: its one expected ISE warning names it, and no attribute that did not keep XST from it', async () => {
+  const { SELFTEST_S3_ISE_WARNINGS } = await import('./examples-lib.mjs');
+  assert.deepEqual(SELFTEST_S3_ISE_WARNINGS, ['WARNING:Xst:2677 - Node <mode_3> of sequential type is unconnected in block <selftest>.']);
+  const text = read('selftest-fpga/src/selftest.vhd').replace(/--.*$/gm, '');
+  assert.match(text, /\bsignal\s+mode\s*:\s*UNSIGNED\s*\(1 downto 0\)/i);
+  assert.match(text, /\bwith\s+mode\s+select\b[^;]*\bwhen\s+others\b/i);
+  assert.doesNotMatch(text, /attribute\s+fsm_(encoding|extract)\s+of\s+mode\b/i);
 });

@@ -39,7 +39,7 @@ test('vhdl indent: the examples\' VHDL files, each line as indented by hand (but
     'examples/gates-fpga/sim/tb_gates.vhd:39: 15 17',
     'examples/gates-fpga/sim/tb_gates.vhd:44: 15 17',
     // (a selected assignment's last choice continued, its '&' one level in: selftest's four digits, #7983)
-    'examples/selftest-fpga/src/selftest.vhd:119: 8 12',
+    'examples/selftest-fpga/src/selftest.vhd:117: 8 12',
     'examples/stopwatch-fpga/src/stopwatch.vhd:124: 8 11',
     'examples/traffic-fpga/sim/tb_traffic.vhd:88: 18 20',
     'examples/traffic-fpga/src/timer.vhd:101: 8 13',

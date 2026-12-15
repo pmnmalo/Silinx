@@ -38,7 +38,9 @@ the code and the lessons learnt.
   `ICE40_TARGETS`, `ECP5_TARGETS`, `GOWIN_TARGETS`, `GATEMATE_TARGETS`, `MACHXO_TARGETS`, `XC7_TARGETS`, the Zynq-7000's
   `ZYNQ_TARGETS`; Vivado's: `VIVADO_TARGETS`; the Intel boards' with Quartus, `INTEL_TARGETS`, and the Cyclone V's with the
   Silinx toolchain, `MISTRAL_TARGETS`)
-  and build with ISE with no warnings (but micro80-fpga: XST's warnings on the light8080 core's unused parts, the core kept as it is, #2544). A new
+  and build with ISE with no warnings (but micro80-fpga: XST's warnings on the light8080 core's unused parts, the core kept as it is, #2544;
+  and selftest-fpga on the Spartan-3E and Spartan-3A: XST's Xst:2677 on `mode_3`, the fourth state of the one-hot state machine it
+  makes of the mode register, trimmed whatever the register's attributes say, #8431). A new
   source style or
   feature should be exercised by an example where it fits.
 - **ISE is the oracle** for the open toolchain: byte-identical `.bit` and a clean DRC
