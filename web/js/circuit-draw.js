@@ -85,7 +85,7 @@ export function draftSvg(m, pts) {
 }
 
 function breadboardSvg(turned, selected, inside) {
-  const p = { ...turned, rot: 0 }, d = partDefOf(p), cols = d.cols || BB_COLS;
+  const p = { ...turned, rot: 0, mirror: false }, d = partDefOf(p), cols = d.cols || BB_COLS;
   const x0 = px(p.x) - P, y0 = px(p.y + BB_RAILS.tp) - P, w = px(cols + 1), hgt = px(BB_RAILS.bp - BB_RAILS.tp + 2);
   const g = sv('g', { class: `circ-bb${selected ? ' circ-sel' : ''}`, 'data-kind': 'part', 'data-id': p.id },
     sv('rect', { x: x0, y: y0, width: w, height: hgt, rx: 6, class: 'circ-bb-body' }),
@@ -106,19 +106,25 @@ function breadboardSvg(turned, selected, inside) {
 }
 
 // A part drawn unturned turned as a whole by its rot quarter turns clockwise about its place (x, y), as its pins and
-// holes are (core/circuit-parts.js partPins, partHoles); its texts kept upright, each turned back about its middle; a
-// part's name, beside the part once turned, starts away from it (named: from the middle of its rectangles and circles).
+// holes are (core/circuit-parts.js partPins, partHoles); mirrored (#8554): flipped along its own x axis about its place
+// first. Its texts kept upright and readable, each turned (and flipped) back about its middle, a mirrored one's start and
+// end swapped where its line runs the other way; a part's name, beside the part once turned, starts away from it (named:
+// from the middle of its rectangles and circles).
 function turnWhole(g, p, named = false) {
-  const rot = (((p.rot || 0) % 4) + 4) % 4;
-  if (!rot) return g;
+  const rot = (((p.rot || 0) % 4) + 4) % 4, flip = !!p.mirror;
+  if (!rot && !flip) return g;
   const c = named ? middle(g) : null;
-  g.setAttribute('transform', `rotate(${90 * rot} ${px(p.x)} ${px(p.y)})`);
+  g.setAttribute('transform', flip ? `translate(${px(p.x)} ${px(p.y)}) rotate(${90 * rot}) scale(-1 1) translate(${-px(p.x)} ${-px(p.y)})` : `rotate(${90 * rot} ${px(p.x)} ${px(p.y)})`);
   // (a board's drawing turned as it is, its silkscreen too: circuit-draw-board.js)
   for (const t of [...g.querySelectorAll('text')].filter((e) => !e.closest('.circ-board-art'))) {
     const x = Number(t.getAttribute('x')), y = Number(t.getAttribute('y'));
-    t.setAttribute('transform', `rotate(${-90 * rot} ${x} ${y - 3.5})`);
+    t.setAttribute('transform', flip ? `translate(${x} ${y - 3.5}) scale(-1 1) rotate(${-90 * rot}) translate(${-x} ${-(y - 3.5)})` : `rotate(${-90 * rot} ${x} ${y - 3.5})`);
+    // (mirrored and not turned on its side: its line runs the other way, so it starts where it ended)
+    const a = t.getAttribute('text-anchor') || 'start';
+    if (flip && rot % 2 === 0 && a !== 'middle') t.setAttribute('text-anchor', a === 'start' ? 'end' : 'start');
     if (!c || !t.classList.contains('circ-label')) continue;
     let [vx, vy] = [x - c[0], y - c[1]];
+    if (flip) vx = -vx;
     for (let k = rot; k > 0; k--) [vx, vy] = [-vy, vx];
     if (Math.abs(vx) > Math.abs(vy)) t.setAttribute('text-anchor', vx > 0 ? 'start' : 'end');
   }
@@ -219,7 +225,7 @@ export function drawnPartSvg(d) {
 
 // (turned, #4114: drawn unturned, then turned whole about its place)
 function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs, encoders = null, board = null, sig = null, device = null, inside = false, hops = false }) {
-  const p = { ...turned, rot: 0 }, d = partDefOf(p);
+  const p = { ...turned, rot: 0, mirror: false }, d = partDefOf(p);
   const pins = partPins(p);
   const g = sv('g', { class: `circ-part circ-${d.kind}${selected ? ' circ-sel' : ''}`, 'data-kind': 'part', 'data-id': p.id });
   const xs = pins.map((q) => px(q.x)), ys = pins.map((q) => px(q.y));

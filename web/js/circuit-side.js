@@ -3,12 +3,12 @@
 // an IC's pinout, the part's details, #4126; a wire's colour) and the circuit's (its name; its HDL's language Source Properties', #4168, #4240),
 // the circuit's shown only while nothing is selected (#4303). Its edits are core/circuit-edit.js's.
 import { h } from './ui.js';
-import { LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf } from '/core/circuit-parts.js';
+import { LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf, mirrorable } from '/core/circuit-parts.js';
 import { LM75_TEMP } from '/core/circuit-lm75.js';
 import { PIR_HOLD } from '/core/circuit-pir.js';
 import { formatSi } from '/core/circuit-analog-parts.js';
 import { TIMEBASES, VSCALES } from '/core/scope.js';
-import { setPartProps, setWireProps, setCircuitSpiHz } from '/core/circuit-edit.js';
+import { setPartProps, setWireProps, setCircuitSpiHz, rotatePart, mirrorPart } from '/core/circuit-edit.js';
 import { portName } from '/core/circuit.js';
 import { partInfo } from '/core/circuit-part-info.js';
 import { lockFields } from './lock-fields.js';
@@ -44,9 +44,9 @@ function kicadRows(k, v, pkg = null) {
     ['Source', k.source && v(k.source)], ['Author', k.author && v(k.author)], ['Licence', k.licence && v(k.licence)]];
 }
 
-/** { renderSide } of mountCircuitEditor (M(), sel(): its current values; setM(m) and commit() an edit; status(msg, err)). */
+/** { renderSide } of mountCircuitEditor (M(), sel(): its current values; setM(m) and commit() an edit; status(msg, err); keep() its Keep connections). */
 export function mountCircuitSide(ctx) {
-  const { M, setM, sel, count = () => 1, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false, deviceRename = () => null, hdl = () => ({}) } = ctx;
+  const { M, setM, sel, count = () => 1, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false, deviceRename = () => null, hdl = () => ({}), keep = () => true } = ctx;
   const field = (label, input) => h('label', { class: 'asm-field' }, h('span', {}, label), input);
   const apply = (r) => { if (r.error) { status(r.error, true); renderSide(); return; } setM(r.model); commit(); };
   // a node's settings set (#6433); its language changed (#7192): its sources written by hand checked, its drawings made again
@@ -65,6 +65,17 @@ export function mountCircuitSide(ctx) {
     const go = h('button', { class: 'circ-implement-go', disabled: !devs.length }, 'Implement');
     go.addEventListener('click', async () => (await import('./implement-in-ui.js')).implementInUi(p.id, pick.value));
     return field('Implement in', h('span', { class: 'circ-implement' }, pick, go));
+  }
+
+  // a part's Rotation (its quarter turns clockwise) and Mirrored (#8554: not a board's, a shield's nor a breadboard's), each
+  // changed as the toolbar's Rotate and Mirror Horizontal do, about its pin 1, its wires following while Keep connections
+  function orientationFields(p, d) {
+    const rot = h('select', { class: 'circ-rot-in' }, ...[0, 1, 2, 3].map((k) => h('option', { value: String(k), selected: (p.rot || 0) === k, 'data-no-i18n': 'true' }, `${90 * k}°`)));
+    rot.addEventListener('change', () => apply(rotatePart(M(), p.id, Number(rot.value) - (p.rot || 0), { keep: keep() })));
+    if (!mirrorable(d)) return [field('Rotation', rot)];
+    const mir = h('input', { type: 'checkbox', class: 'circ-mirror-in', checked: !!p.mirror });
+    mir.addEventListener('change', () => apply(mirrorPart(M(), p.id, { keep: keep() })));
+    return [field('Rotation', rot), field('Mirrored', mir)];
   }
 
   function renderSelection() {
@@ -140,6 +151,7 @@ export function mountCircuitSide(ctx) {
         c.addEventListener('change', () => apply(setPartProps(M(), p.id, { color: c.value })));
         kids.push(field('Colour', c));
       }
+      if (d) kids.push(...orientationFields(p, d));
       if (d?.dip && d.kind !== 'input' && d.pins.length === d.dip) kids.push(h('div', { class: 'circ-pinout' }, h('div', { class: 'circ-lib-title' }, `${d.kicad?.value ?? (d.chip || d.title)}: pinout`),
         h('table', {}, ...Array.from({ length: d.dip / 2 }, (_, i) => { const a = d.pins[i], b = d.pins[d.dip - 1 - i]; return h('tr', {}, h('td', { 'data-no-i18n': '' }, a.name), h('td', { class: 'n' }, String(a.n)), h('td', { class: 'n' }, String(b.n)), h('td', { 'data-no-i18n': '' }, b.name)); }))));
       // (a module's instance's parameters, #7194: its module's generics, each an integer, empty its default)

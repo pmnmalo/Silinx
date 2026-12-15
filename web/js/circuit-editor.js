@@ -22,9 +22,9 @@ import { sv } from './dom.js';
 import { mountSideFold } from './side-fold.js';
 import { showSidePanel } from './narrow.js';
 import { normalizeCircuit, newCircuit, circuitCounts } from '/core/circuit.js';
-import { partPins, partHoles } from '/core/circuit-parts.js';
-import { addPart, movePart, rotatePart, deleteItem } from '/core/circuit-edit.js';
-import { deleteItems, rotateItems } from '/core/circuit-group.js';
+import { partPins, partHoles, partDefOf, mirrorable } from '/core/circuit-parts.js';
+import { addPart, movePart, rotatePart, mirrorPart, deleteItem } from '/core/circuit-edit.js';
+import { deleteItems, rotateItems, mirrorItems } from '/core/circuit-group.js';
 import { mountCircuitSelect } from './circuit-select.js';
 import { mountCircuitOptions } from './circuit-options.js';
 import { mountCircuitClip } from './circuit-clip.js';
@@ -75,8 +75,8 @@ export function mountCircuitEditor(container, opts = {}) {
 
   // the toolbar's options (Keep connections, Show inside) and its ⋮ menu (Wires, Wire crossings): circuit-options.js
   const { keepBox, insideBox, more, keep, inside, hops, sync, style: wireStyle, setStyle: setWireStyle, setOwn: ownWireStyle } = mountCircuitOptions({ M: () => M, readOnly, applyEdit: (...a) => applyEdit(...a), render: () => render(), kicadExport: opts.kicadExport || null });
-  const { tools, delBtn, rotBtn, tplBtn, simBtn, compBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
-    root, btn, sep, setTool, deleteSelection, rotateSelection, check: () => opts.onCheck?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown() })),
+  const { tools, delBtn, rotBtn, mirBtns, tplBtn, simBtn, compBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
+    root, btn, sep, setTool, deleteSelection, rotateSelection, mirrorSelection, check: () => opts.onCheck?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown() })),
     toggleSim, toggleComponents: () => toggleComponents(), zoomBtn, fit: () => fit(), templates: () => !readOnly && import('./circuit-templates-ui.js').then((t) => t.insertTemplateDialog({ M: () => M, applyEdit: (...a) => applyEdit(...a), refusal: (type) => opts.partRefusal?.(type, M) ?? null })),
   });
   // the Try it bar (#4067, as the schematic's): above the canvas while trying it, its Reset (from time 0) and Stop (Esc);
@@ -111,7 +111,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (tryIt.sim()) stopSim();
     comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; if (!keep || !vt.fits(tool)) setTool('select'); render(); fit();   // (drawn as it is now, its default view's too, #7632)
   }
-  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, count: () => pick.items().length, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path, hdl: () => opts.hdl?.() ?? {}, benchOwn: () => !!opts.bench?.()?.own, deviceRename: () => opts.bench?.()?.deviceRename ?? null });
+  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, count: () => pick.items().length, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path, hdl: () => opts.hdl?.() ?? {}, benchOwn: () => !!opts.bench?.()?.own, deviceRename: () => opts.bench?.()?.deviceRename ?? null, keep: () => keep() });
 
   // ---------------------------------------------------------------- edits, history
   function commit() {
@@ -144,7 +144,11 @@ export function mountCircuitEditor(container, opts = {}) {
   // (any part, a breadboard with the parts on it, #4065; its wires' ends with it while Keep connections, #4059; several items
   // together about the first part's pin 1, #7518)
   const deletable = () => vt.deletable(pick.ids()), turnable = () => (pick.many() ? pick.items().some((x) => x.kind !== 'cable') : sel?.kind === 'part');
-  function rotateSelection() { if (turnable() && !readOnly && !trying()) applyEdit(pick.many() ? rotateItems(M, pick.ids(), 1, { keep: keep() }) : rotatePart(M, sel.id, 1, { keep: keep() })); }
+  // (`by` -1: anticlockwise, Shift+R, #8554)
+  function rotateSelection(by = 1) { if (turnable() && !readOnly && !trying()) applyEdit(pick.many() ? rotateItems(M, pick.ids(), by, { keep: keep() }) : rotatePart(M, sel.id, by, { keep: keep() })); }
+  // (mirrored, #8554: horizontally, or `vertical`; a board, a shield, a breadboard not: its refusal in the console)
+  const mirrorableSel = () => turnable() && pick.items().filter((x) => x.kind === 'part').every((x) => mirrorable(partDefOf(M.parts.find((p) => p.id === x.id))));
+  function mirrorSelection(vertical = false) { if (turnable() && !readOnly && !trying()) applyEdit(pick.many() ? mirrorItems(M, pick.ids(), { vertical, keep: keep() }) : mirrorPart(M, sel.id, { vertical, keep: keep() })); }
   const copyable = () => !trying() && (pick.many() ? pick.items().some((x) => x.kind !== 'cable') : sel?.kind === 'part');
   const clip = mountCircuitClip({ M: () => M, sel: () => sel, items: () => pick.items(), select: (...a) => pick.set(...a), readOnly, applyEdit, refusal: (type) => opts.partRefusal?.(type, M) ?? null });
 
@@ -172,11 +176,12 @@ export function mountCircuitEditor(container, opts = {}) {
     sync();   // (the Wires' ✓: an undo, a model set)
     for (const b of [delBtn]) b.disabled = !sel || !!sim || !deletable().length;
     rotBtn.disabled = !turnable() || !!sim;
+    for (const b of mirBtns) b.disabled = !mirrorableSel() || !!sim;
     simBtn.classList.toggle('active', !!sim);
     simBar.show(sim, M, !!sim?.analog && !!opts.ngspice);   // (ngspice: an analog circuit, on the local server, #5386)
     root.classList.toggle('circ-simulating', !!sim);
     vt.show(); compBtn.classList.toggle('active', !!cv);
-    simBtn.disabled = !!cv; if (cv) rotBtn.disabled = true;   // (the parts' tools: the parts view's)
+    simBtn.disabled = !!cv; if (cv) for (const b of [rotBtn, ...mirBtns]) b.disabled = true;   // (the parts' tools: the parts view's)
     info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.shownTime ?? sim.time} ns`, cls: 'circ-time', noI18n: true } : null, sim?.load?.() ? { text: sim.load(), cls: 'circ-load' } : null].filter(Boolean));
     renderSide();
     if (!readOnly) parts.renderParts();
@@ -282,8 +287,8 @@ export function mountCircuitEditor(container, opts = {}) {
   }
   function zoomBtn(f) { const r = svg.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); }
   // (its keys, circuit-keys.js)
-  mountPartMenu({ svg, readOnly, trying, select: (id) => pick.set({ kind: 'part', id }), render: () => render(), deleteSelection, showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }), part: (id) => M.parts.find((x) => x.id === id), openModule: opts.openModule, openPins: opts.openPins ?? null, openProgram: opts.openProgram ?? null, change: opts.changeDevice ? { can: (id) => opts.changeDevice.can(M.parts.find((p) => p.id === id)), run: opts.changeDevice.run } : null });   // (#7570, #7621)
-  mountCircuitKeys({ root, readOnly, sel: () => sel, copyable, sim: tryIt.sim, tool: () => tool, draft: () => draft, clip, undo, redo, deleteSelection, stopSim, endWire, setTool, rotateSelection, zoomBtn, fit });
+  mountPartMenu({ svg, readOnly, trying, select: (id) => pick.set({ kind: 'part', id }), render: () => render(), deleteSelection, showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }), turn: { rotate: rotateSelection, mirror: mirrorSelection, mirrorable: (id) => mirrorable(partDefOf(M.parts.find((x) => x.id === id))) }, part: (id) => M.parts.find((x) => x.id === id), openModule: opts.openModule, openPins: opts.openPins ?? null, openProgram: opts.openProgram ?? null, change: opts.changeDevice ? { can: (id) => opts.changeDevice.can(M.parts.find((p) => p.id === id)), run: opts.changeDevice.run } : null });   // (#7570, #7621)
+  mountCircuitKeys({ root, readOnly, sel: () => sel, copyable, sim: tryIt.sim, tool: () => tool, draft: () => draft, clip, undo, redo, deleteSelection, stopSim, endWire, setTool, rotateSelection, mirrorSelection, zoomBtn, fit });
 
   function bounds() {
     return comp?.box ?? circuitBounds(M);   // (the component view's, #6590)

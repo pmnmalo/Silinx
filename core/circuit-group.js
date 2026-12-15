@@ -6,7 +6,7 @@
 import { partPins, partHoles, partCorners } from './circuit-parts.js';
 import { normalizeCircuit } from './circuit.js';
 import { clone } from './util.js';
-import { edit, partIn, carried, carry, landsOn, deleteItem } from './circuit-edit.js';
+import { edit, partIn, carried, carry, landsOn, deleteItem, flipped, unmirrorable } from './circuit-edit.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 
@@ -62,6 +62,18 @@ export const rotateItems = (m, ids, by = 1, { keep = true } = {}) => edit(m, (c)
   const k = ((Math.trunc(Number(by) || 0) % 4) + 4) % 4, [ox, oy] = o;
   const f = ([x, y]) => { let dx = x - ox, dy = y - oy; for (let i = 0; i < k; i++) [dx, dy] = [-dy, dx]; return [ox + dx, oy + dy]; };
   return carryItems(c, ids, f, k, keep, 'turned');
+});
+
+/** The items `ids` mirrored together (#8554), about the first part's pin 1 (groupAnchor), horizontally or `vertical`;
+ *  refused when one is a board, a shield or a breadboard (they turn), or when a part would land on the leads of a part not
+ *  mirrored; `keep` (default): the wires to the parts not mirrored follow their ends. */
+export const mirrorItems = (m, ids, { vertical = false, keep = true } = {}) => edit(m, (c) => {
+  const o = groupAnchor(c, ids);
+  if (o.error) return o.error;
+  const no = unmirrorable(carriedAll(c, itemsOf(c, ids).parts));
+  if (no) return no;
+  const [ox, oy] = o, f = vertical ? ([x, y]) => [x, 2 * oy - y] : ([x, y]) => [2 * ox - x, y];
+  return carryItems(c, ids, f, flipped(vertical), keep, 'mirrored');
 });
 
 /** The items `ids` deleted (a part's wires not selected stay, as on the bench). */

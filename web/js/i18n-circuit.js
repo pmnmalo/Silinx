@@ -54,7 +54,9 @@ export const CIRCUIT_PT = {
   'Each wire a smooth curve through its bends, as a jumper wire': 'Cada fio uma curva suave pelas suas dobras, como um fio de ligação',
   'Stop trying it out and go back to editing the circuit (Esc)': 'Parar de experimentar e voltar a editar o circuito (Esc)',
   'Draw a wire: click its start on a pin or a hole, then its end (the points between: where it goes through); it is made in the ⋮ menu\'s wire style, routed when Orthogonal (double click or Esc: end it there)': 'Desenhar um fio: clique no início, num pino ou num furo, e depois no fim (os pontos entre eles: por onde passa); é feito no estilo de fios do menu ⋮, encaminhado quando Ortogonal (duplo clique ou Esc: acaba aí)',
-  'Turn the selection a quarter clockwise (R)': 'Rodar a seleção um quarto de volta no sentido dos ponteiros do relógio (R)',
+  'Turn the selection a quarter clockwise (R; Shift+R anticlockwise)': 'Rodar a seleção um quarto de volta no sentido dos ponteiros do relógio (R; Shift+R no sentido contrário)',
+  // (a part turned the other way and mirrored, #8554: its menu and its Properties)
+  'Rotate Left': 'Rodar para a esquerda', 'Mirror Horizontal': 'Espelhar na horizontal', 'Rotation': 'Rotação', 'Mirrored': 'Espelhada',
   // (several items selected, #7518: web/js/circuit-select.js)
   'Select and move (a box dragged on the background selects several items, Shift + click adds or takes off one; wheel to zoom)': 'Selecionar e mover (um retângulo arrastado no fundo seleciona vários objetos, Shift + clique junta ou tira um; roda para zoom)',
   'Check the circuit: short circuits, unpowered ICs, floating inputs, parts and wires that join nothing': 'Verificar o circuito: curto-circuitos, CIs sem alimentação, entradas no ar, peças e fios que não ligam nada',

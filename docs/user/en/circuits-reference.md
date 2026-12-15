@@ -40,16 +40,24 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
 - **Moving and turning** (#4059, #4065): a breadboard moved or turned carries the parts plugged into it (a pin in one of
   its holes) and the wires between them; with **Keep connections** (the toolbar's, as the schematic's: remembered, on by
   default) the ends of the other wires on the moved pins and holes follow them, not ticked they stay where they are. Every
-  part turns a quarter clockwise (R), a breadboard too, drawn turned whole with its labels upright (#4114); there is no mirror. **Cut, Copy and Paste** (#4066) copy the
+  part turns a quarter clockwise (R, Ctrl+R, the toolbar's Rotate) or anticlockwise (Shift+R), a breadboard and a board too,
+  drawn turned whole with its labels upright (#4114). **Mirrored** (#8554, as the schematic's symbols): a part is flipped
+  horizontally (Ctrl+M, the toolbar's Mirror Horizontal) or vertically (Mirror Vertical) about its pin 1, its drawing, its
+  pins and the wires' ends on them with it (Keep connections), its texts kept readable; a board, a shield, a breadboard and
+  a bench's instrument turn but are never mirrored, as on a real bench (a board flipped over would lie on its parts): their
+  mirror buttons are disabled, their menu has none, and a mirror asked of them (a selection holding one too) is refused,
+  said in the console. The part's menu has Rotate, Rotate Left, Mirror Horizontal and Mirror Vertical; its Properties its
+  Rotation (0°, 90°, 180°, 270°) and Mirrored, each changed as those commands do. One Undo each. **Cut, Copy and Paste** (#4066) copy the
   selected part (a breadboard with the parts on it and the wires between them), pasted 2 steps right and down, new ids
   given, a label another part has left out.
 - **A selection of several items** (#7518, as the schematic's): with the Select tool a box dragged on the empty canvas
   selects every part and wire all within it (the view panned by Space, the middle button, two fingers or the trackpad);
   Shift, Ctrl or Cmd + click adds or takes off one item, a click on one of them selects it alone. Dragged by any of its
   items, it moves together: the wires between its parts and the selected ones whole, a wire to a part not moved following
-  its end (Keep connections). Delete, R (a quarter about its first part's pin 1), Cut, Copy and Paste act on all of it,
+  its end (Keep connections). Delete, R and Shift+R (a quarter about its first part's pin 1), Ctrl+M and Mirror Vertical
+  (about the same pin, #8554), Cut, Copy and Paste act on all of it,
   one Undo each; the Properties say how many items are selected. The MCP's `edit_circuit` does the same with `ids`
-  (`move { ids, by: [dx, dy] }`, `rotate`, `copy`, `delete { ids }`).
+  (`move { ids, by: [dx, dy] }`, `rotate`, `mirror`, `copy`, `delete { ids }`).
 - **Templates…** (#7056, the toolbar's): a typical setup inserted into the circuit or the bench, below what it holds,
   each part a new id, undone as one edit: a breadboard and its supply with its rails joined (1 to 4 boards, half or
   full), switches and LEDs, or an assembly of ICs wired to its switches, LEDs and display (a 7-segment display, a counter,
@@ -757,7 +765,8 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
   properties given written in its symbols (a symbol's model, family and footprint; its source, author and licence),
   each symbol said;
 - `edit_circuit`: operations on a circuit: add a part (on a breadboard's hole, `bb1.f10`, or at a grid point), move,
-  rotate (a breadboard with its parts; `keep: false`, the editor's Keep connections off), copy (the editor's Copy and
+  rotate (a breadboard with its parts; `by: -1` anticlockwise; `keep: false`, the editor's Keep connections off), mirror
+  (`mirror { id, vertical, keep }`, #8554: horizontally, or top and bottom; a board, a shield, a breadboard refused), copy (the editor's Copy and
   Paste), wires (direct, orthogonal or curved, the editor's ⋮ Wires), delete, wire two points (holes, pins `U1.3`, `S1.out`, grid points; in the circuit's style, routed when orthogonal, #4083), set a part's label (a bus's bit,
   `led[0]`) or colour, a wire's colour;
 - `check_drawing`: the circuit's check (its errors and warnings, as the console's);
@@ -777,7 +786,7 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
     { "id": "P1", "type": "supply", "x": -6, "y": 2 },
     { "id": "U1", "type": "7486", "x": 10, "y": 13, "rot": 0 },
     { "id": "S1", "type": "logic-switch", "x": -4, "y": 20, "label": "a", "on": false },
-    { "id": "D1", "type": "led", "x": 30, "y": 4, "rot": 90, "label": "s", "color": "red" }
+    { "id": "D1", "type": "led", "x": 30, "y": 4, "rot": 1, "mirror": true, "label": "s", "color": "red" }
   ],
   "wires": [
     { "id": "w1", "points": [[-4, 18], [-4, 16], [10, 16]], "color": "yellow" }
@@ -787,7 +796,9 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
 ```
 
 Coordinates are grid steps (0.1 inch). A part's `x`, `y` is its pin 1's point (a breadboard's: its hole a1's), `rot` its
-quarter turns; the part's other pins follow from its description. `on` is a switch's position as saved (the simulation
+quarter turns clockwise, `mirror: true` a mirrored part's (#8554: flipped along its own x axis about pin 1, then turned, as
+a schematic symbol's `mirror`; absent when not, a file without it as before; never a board's, a shield's nor a
+breadboard's); the part's other pins follow from its description. `on` is a switch's position as saved (the simulation
 starts there). The file is plain JSON. Silinx's drawing merge does not take it yet (phase 4): git merges it as any text file, line by
 line.
 

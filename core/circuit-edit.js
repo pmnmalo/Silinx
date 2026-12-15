@@ -1,7 +1,7 @@
 // A circuit's edits (#3897, docs/CIRCUITS.md), the editor's and the MCP server's edit_circuit's: one function each, the
 // same checks and messages. A place is a grid point [x, y], a breadboard's hole ('BB1.f10'), or a part's pin ('U1.3',
 // 'S1.out', 'D1.A'). Each edit returns { model } (a new one) or { error }. Isomorphic module.
-import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf } from './circuit-parts.js';
+import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf, mirrorable } from './circuit-parts.js';
 import { normalizeCircuit, newId } from './circuit.js';
 import { circuitNets } from './circuit-net.js';
 import { clone } from './util.js';
@@ -70,12 +70,13 @@ export function carried(c, p) {
   const holes = new Set(partHoles(p).map((q) => `${q.x},${q.y}`));
   return [p, ...c.parts.filter((x) => x !== p && partDefOf(x)?.kind !== 'breadboard' && partPins(x).some((q) => holes.has(`${q.x},${q.y}`)))];
 }
-// the parts `ps` moved by f (a grid point's new place), `rot` quarter turns more; the wires' ends on their pins and holes
+// the parts `ps` moved by f (a grid point's new place), `rot` quarter turns more (or `rot(p)` their orientation changed: a
+// mirror's, #8554); the wires' ends on their pins and holes
 // follow when `keep` (a wire with both ends there moved whole, its bends too, kept or not: it goes with them; so is a wire
 // of `whole`, a selection's, #7518)
 export function carry(c, ps, f, rot, keep, whole = null) {
   const on = new Set(ps.flatMap((p) => [...partPins(p), ...partHoles(p)]).map((q) => `${q.x},${q.y}`));
-  for (const p of ps) { [p.x, p.y] = f([p.x, p.y]); if (rot) p.rot = (((p.rot || 0) + rot) % 4 + 4) % 4; }
+  for (const p of ps) { [p.x, p.y] = f([p.x, p.y]); if (typeof rot === 'function') rot(p); else if (rot) p.rot = (((p.rot || 0) + rot) % 4 + 4) % 4; }
   for (const w of c.wires) {
     const ends = [w.points[0], w.points[w.points.length - 1]].map(([x, y]) => on.has(`${x},${y}`));
     if ((ends[0] && ends[1]) || whole?.has(w)) w.points = w.points.map(f);
@@ -124,6 +125,27 @@ export const rotatePart = (m, id, by = 1, { keep = true } = {}) => edit(m, (c) =
   const k = ((by % 4) + 4) % 4, ox = p.x, oy = p.y;
   const f = ([x, y]) => { let dx = x - ox, dy = y - oy; for (let i = 0; i < k; i++) [dx, dy] = [-dy, dx]; return [ox + dx, oy + dy]; };
   return carryOff(c, p, f, k, keep, 'turned');
+});
+
+/** A part's orientation mirrored as seen on the grid (#8554), as a schematic symbol's (#2209): flipped along its own x
+ *  axis, its turn the other way (horizontally: left and right swapped; `vertical`: top and bottom). */
+export const flipped = (vertical = false) => (p) => { p.mirror = !p.mirror; p.rot = (((vertical ? 2 : 0) - (p.rot || 0)) % 4 + 4) % 4; };
+/** The parts of `ps` that are never mirrored (a board, a shield, a breadboard: they turn, #8554), as a message, or null. */
+export function unmirrorable(ps) {
+  const no = ps.filter((p) => partDefOf(p) && !mirrorable(partDefOf(p))).map((p) => p.id);
+  return no.length ? `${no.join(', ')} cannot be mirrored: a board, a shield or a breadboard turns but is never flipped over, as on a real bench` : null;
+}
+
+/** A part mirrored (#8554) about its pin 1, horizontally (left and right swapped) or `vertical` (top and bottom); a board, a
+ *  shield and a breadboard refused (they turn); `keep` (default): its wires' ends with it. Refused when it would land on
+ *  the leads of other parts (#5162). */
+export const mirrorPart = (m, id, { vertical = false, keep = true } = {}) => edit(m, (c) => {
+  const p = partIn(c, id);
+  if (!p) return `no part ${id} in the circuit`;
+  const no = unmirrorable(carried(c, p));
+  if (no) return no;
+  const ox = p.x, oy = p.y, f = vertical ? ([x, y]) => [x, 2 * oy - y] : ([x, y]) => [2 * ox - x, y];
+  return carryOff(c, p, f, flipped(vertical), keep, 'mirrored');
 });
 
 // ------------------------------------------------------------------ copy and paste (#4066)

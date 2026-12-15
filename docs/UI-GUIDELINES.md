@@ -310,6 +310,11 @@ viewer of its own:
   in the toolbar, its counts in its status line, a selected item's properties, a highlight on the item a message
   points to.
 - A dialog says what is wrong with its own fields beside them, as long as it is open.
+- **Turned and mirrored the same way in every drawing editor** (#8554): Rotate (the schematic's Ctrl+R; the circuit's R and
+  Ctrl+R, Shift+R the other way), Mirror Horizontal (Ctrl+M) and Mirror Vertical, with the same icons in the toolbar, in the
+  item's menu on the canvas and its Properties (the circuit's Rotation and Mirrored). On the bench only what a real bench
+  allows: a board, a shield and a breadboard turn but are never mirrored (their mirror buttons disabled, their menu
+  without them, a refusal said in the console).
 - **A datasheet is a dialog over its editor** (#8289): a schematic symbol's Symbol Info, a circuit part's Part Info, each
   opened from the item's menu on the canvas and from its row of the palette (a right-click), loaded only when opened.
 - A toast only says an action was done, carrying its Undo when it can be undone.

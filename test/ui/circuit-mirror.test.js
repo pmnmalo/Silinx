@@ -1,0 +1,102 @@
+// UI: a circuit's part mirrored and turned both ways (#8554): the half adder's switch S1 mirrored by Ctrl+M, its pins
+// flipped about its pin 1 and its wire's end with them, drawn flipped; Mirror Vertical (the toolbar's), Shift+R (turned
+// back), the part's menu's Mirror Horizontal; its Properties' Rotation and Mirrored; saved and reloaded the same; Undo
+// restores it. A breadboard turns but is not mirrored: the buttons disabled, its menu without them. Portuguese labels. No
+// warnings. Every interface.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+import { halfAdder } from '../circuit-helpers.mjs';
+import { partPins } from '../../core/circuit-parts.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const ED = '.doc:not([hidden]) .circuit-editor';
+const CTRL = 2, SHIFT = 8;
+const model = (page) => page.eval(() => window.Silinx.active.circuitEditor.getModel());
+const s1 = (m) => { const p = m.parts.find((x) => x.id === 'S1'); return [p.rot || 0, !!p.mirror]; };
+const until = (page, rot, mirror, what) => page.waitFor((r, f) => { const p = window.Silinx.active.circuitEditor.getModel().parts.find((x) => x.id === 'S1'); return (p.rot || 0) === r && !!p.mirror === f; }, [rot, mirror], { what });
+async function partMenu(page, id, label) {
+  await page.rightClick(`${ED} [data-kind=part][data-id=${id}]`);
+  await page.waitFor(() => document.querySelector('.menu-popup'), [], { what: 'the part\'s menu' });
+  const items = await page.eval(() => [...document.querySelectorAll('.menu-popup .mi')].map((e) => e.textContent.trim()));
+  if (label) await page.click('.menu-popup .mi', { text: label });
+  else await page.closeMenus();
+  return items;
+}
+
+uiTest('#8554 Circuit editor: a part mirrored (Ctrl+M, the toolbar, its menu) and turned back (Shift+R), its wires following; Properties; saved, reloaded, undone', E, async (page) => {
+  await makeProject(env, { name: 'CircMirror', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('CircMirror');
+  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=S1]`), [ED], { what: 'the circuit editor' });
+  await page.eval(() => { try { localStorage.removeItem('silinx.circuit.keep'); } catch { /* none */ } });
+  const m0 = await model(page), p0 = m0.parts.find((x) => x.id === 'S1');
+  // (its wire wb1 starts on one of its pins: where that pin goes, the wire's end goes)
+  const wb1 = m0.wires.find((w) => w.id === 'wb1').points[0], pin = partPins(p0).find((q) => q.x === wb1[0] && q.y === wb1[1]);
+  assert.ok(pin, 'wb1 starts on a pin of S1');
+  // Ctrl+M: mirrored horizontally about its pin 1, its wire's end with its pin, drawn flipped
+  await page.click(`${ED} [data-kind=part][data-id=S1]`);
+  await page.key('m', { modifiers: CTRL });
+  await until(page, 0, true, 'mirrored');
+  let m = await model(page);
+  const flip = (q) => [2 * p0.x - q.x, q.y];
+  assert.deepEqual(partPins(m.parts.find((x) => x.id === 'S1')).map((q) => [q.x, q.y]), partPins(p0).map(flip));
+  assert.deepEqual(m.wires.find((w) => w.id === 'wb1').points[0], flip(pin));
+  assert.match(await page.eval((ed) => document.querySelector(`${ed} [data-id=S1]`).getAttribute('transform'), ED), /scale\(-1 1\)/);
+  // its Properties: Rotation 0°, Mirrored ticked
+  assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} .circ-rot-in`).value, document.querySelector(`${ed} .circ-mirror-in`).checked], ED), ['0', true]);
+  // the toolbar's Mirror Vertical: top and bottom too, a half turn as seen; Shift+R: a quarter back
+  await page.click(`${ED} [data-act=mirrorv]`);
+  await until(page, 2, false, 'mirrored vertically');
+  await page.click(`${ED} [data-kind=part][data-id=S1]`);
+  await page.key('R', { modifiers: SHIFT });
+  await until(page, 1, false, 'turned back');
+  // its menu's Mirror Horizontal; its Properties' Rotation set to 0°
+  const items = await partMenu(page, 'S1', 'Mirror Horizontal');
+  for (const x of ['Rotate', 'Rotate Left', 'Mirror Horizontal', 'Mirror Vertical']) assert.ok(items.some((t) => t.startsWith(x)), `${x} in ${items}`);
+  await until(page, 3, true, 'mirrored from its menu');
+  await page.eval((ed) => { const s = document.querySelector(`${ed} .circ-rot-in`); s.value = '0'; s.dispatchEvent(new Event('change')); }, ED);
+  await until(page, 0, true, 'Rotation 0°');
+  // Undo: back a step, then to the start
+  await page.menu('Edit', 'Undo');
+  await until(page, 3, true, 'undone');
+  // saved and reloaded: the same
+  await page.click(`${ED} [data-kind=part][data-id=S1]`);
+  await page.key('s', { modifiers: CTRL });
+  await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty'), [], { what: 'saved', timeout: 15000 });
+  assert.equal(JSON.parse(await page.eval(async () => (await (await import('/js/api.js')).api.readFile(window.SilinxApp.S.project.name, 'src/half_adder.circ.json')))).parts.find((p) => p.id === 'S1').mirror, true);
+  m = await model(page);
+  await page.reload();
+  await page.openProject('CircMirror');
+  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=S1]`), [ED], { what: 'the circuit editor again' });
+  assert.deepEqual(await model(page), m);
+  assert.deepEqual(s1(m), [3, true]);
+  // mirrored once more after the reload, then undone: as it was loaded
+  await page.click(`${ED} [data-kind=part][data-id=S1]`);
+  await page.key('m', { modifiers: CTRL });
+  await until(page, 1, false, 'mirrored once more');
+  await page.menu('Edit', 'Undo');
+  await until(page, 3, true, 'undone after reload');
+  // a breadboard: turned, not mirrored (the buttons disabled, its menu without them)
+  await page.eval(() => window.Silinx.active.circuitEditor.reveal({ id: 'BB1' }));
+  await page.click(`${ED} [data-kind=part][data-id=BB1]`);
+  assert.deepEqual(await page.eval((ed) => ['rotate', 'mirror', 'mirrorv'].map((a) => document.querySelector(`${ed} [data-act=${a}]`).disabled), ED), [false, true, true]);
+  const bb = await partMenu(page, 'BB1');
+  assert.ok(bb.some((t) => t.startsWith('Rotate')) && !bb.some((t) => t.startsWith('Mirror')), bb.join(', '));
+  // in Portuguese
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.click(`${ED} [data-kind=part][data-id=S1]`);
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-act=mirror]`).title === 'Espelhar na horizontal (Ctrl+M)', [ED], { what: 'Portuguese' });
+  assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} [data-act=mirrorv]`).title, document.querySelector(`${ed} [data-act=rotate]`).title,
+    ...[...document.querySelectorAll(`${ed} .circ-selection .asm-field > span`)].map((e) => e.textContent).filter((t) => /Rota|Espelh/.test(t))], ED),
+  ['Espelhar na vertical', 'Rodar a seleção um quarto de volta no sentido dos ponteiros do relógio (R; Shift+R no sentido contrário)', 'Rotação', 'Espelhada']);
+  const pt = await partMenu(page, 'S1');
+  for (const x of ['Rodar', 'Rodar para a esquerda', 'Espelhar na horizontal', 'Espelhar na vertical']) assert.ok(pt.some((t) => t.startsWith(x)), `${x} in ${pt}`);
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 120000 });

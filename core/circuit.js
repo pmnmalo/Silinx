@@ -3,7 +3,7 @@
 // core/circuit-parts.js; its nets: core/circuit-net.js; its checks: core/circuit-check.js; its simulation:
 // core/circuit-sim.js; its HDL: core/circuit-hdl.js. Isomorphic module (browser + Node).
 import { modelStandard } from './preferred-language.js';
-import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS, partDefOf } from './circuit-parts.js';
+import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS, partDefOf, mirrorable } from './circuit-parts.js';
 import { portName, partInputs, partLamps } from './circuit-io.js';
 import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
@@ -33,6 +33,8 @@ export function normalizeCircuit(m = {}) {
       ? Object.fromEntries(Object.entries(p.generics).filter(([k, v]) => /^[A-Za-z]\w*$/.test(k) && Number.isInteger(Number(v)) && v !== '' && v !== null).map(([k, v]) => [k, Number(v)])) : null;
     if (gen && Object.keys(gen).length) out.generics = gen;
     const d = partDefOf(out);
+    // (mirrored, #8554: flipped along its own x axis, then turned; a board's, a shield's, a breadboard's dropped)
+    if (p.mirror === true && (!d || mirrorable(d))) out.mirror = true;
     if (p.label != null && p.label !== '') out.label = String(p.label);
     const levels = (d?.inputs || []).filter((x) => x.kind === 'level').length;
     if (levels === 1) out.on = !!p.on;

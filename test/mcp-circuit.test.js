@@ -99,7 +99,7 @@ test('edit_circuit: a half adder built on New Source\'s breadboard, no HDL file 
   const before = read('src/half_adder.circ.json');
   await fails('edit_circuit', { project: 'c', path: 'src/half_adder.circ.json', operations: [{ op: 'add', type: '7404', at: 'BB1.f22' }, { op: 'wire', from: 'U9.1', to: 'BB1.a1' }] },
     'operation 1 (wire): \'U9.1\': no part U9 in the circuit (nothing written)');
-  await fails('edit_circuit', { project: 'c', path: 'src/half_adder.circ.json', operations: [{ op: 'paint' }] }, 'operations[0].op: one of add, move, rotate, copy, delete, wire, cable, reconnect, reshape, set, interface, wires, template');
+  await fails('edit_circuit', { project: 'c', path: 'src/half_adder.circ.json', operations: [{ op: 'paint' }] }, 'operations[0].op: one of add, move, rotate, mirror, copy, delete, wire, cable, reconnect, reshape, set, interface, wires, template');
   await fails('edit_circuit', { project: 'c', path: 'src/x.pn.json', operations: [{ op: 'delete', id: 'U1' }] }, 'src/x.pn.json: not a circuit (.circ.json)');
   assert.equal(read('src/half_adder.circ.json'), before);
   // a 7404 added beside the breadboard, unpowered: its error, its HDL not made again
@@ -174,6 +174,35 @@ test('#7518 edit_circuit: several items moved, turned, copied and deleted togeth
   await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'delete', ids: ['S1', 'Q9'] }] }, 'operation 0 (delete): no part, wire or cable Q9 in the circuit (nothing written)');
   await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'move', ids: ['U1'], by: [9, 0] }] }, 'operation 0 (move): U1 cannot be moved there: it would land on the leads of U2, joining them (nothing written)');
   await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'move', ids: ['S1', 'S2'], at: [0, 0] }] }, 'operation 0 (move): by: a move [dx, dy] in grid steps (nothing written)');
+  assert.equal(read(P), before);
+});
+
+test('#8554 edit_circuit: a part mirrored horizontally and vertically, alone and several, its wires following; turned back (by -1); a breadboard refused, nothing written', async () => {
+  const P = 'src/mirror.circ.json', m = () => JSON.parse(read(P));
+  await ok('write_file', { project: 'c', path: P, text: JSON.stringify({ ...halfAdder(), name: 'mirror' }, null, 2) });
+  const part = (id) => m().parts.find((x) => x.id === id);
+  // (a wire to the LED's pin 2; its pins from the file: an independent reference of the flip about pin 1)
+  await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'wire', from: 'D1.2', to: [40, 2], id: 'wm' }] });
+  const d0 = part('D1'), pins = (await import('../core/circuit-parts.js')).partPins, pin2 = pins(d0).find((q) => q.n === 2);
+  let r = await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'mirror', id: 'D1' }] });
+  assert.equal(r.text.split('\n')[0], 'D1 mirrored horizontally');
+  assert.deepEqual(part('D1'), { ...d0, mirror: true });
+  const flipped = [2 * d0.x - pin2.x, pin2.y];
+  assert.deepEqual(pins(part('D1')).map((q) => [q.n, q.x, q.y]), pins(d0).map((q) => [q.n, 2 * d0.x - q.x, q.y]));
+  assert.deepEqual(m().wires.find((w) => w.id === 'wm').points[0], flipped);
+  // mirrored again: as it was, no mirror saved; vertically: top and bottom, turned a half
+  await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'mirror', id: 'D1' }] });
+  assert.deepEqual(part('D1'), d0);
+  r = await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'mirror', ids: ['S1', 'S2'], vertical: true }] });
+  assert.equal(r.text.split('\n')[0], 'S1, S2 mirrored vertically');
+  assert.deepEqual([part('S1').mirror, part('S1').rot, part('S2').mirror, part('S2').rot], [true, 2, true, 2]);
+  // turned back the other way (by -1): a quarter anticlockwise
+  await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'rotate', id: 'D2', by: -1 }] });
+  assert.equal(part('D2').rot, 3);
+  // a breadboard turns but is not mirrored; a selection holding one neither: nothing written
+  const before = read(P);
+  await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'mirror', id: 'BB1' }] }, 'operation 0 (mirror): BB1 cannot be mirrored: a board, a shield or a breadboard turns but is never flipped over, as on a real bench (nothing written)');
+  await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'mirror', ids: ['D1', 'BB1'] }] }, 'operation 0 (mirror): BB1 cannot be mirrored: a board, a shield or a breadboard turns but is never flipped over, as on a real bench (nothing written)');
   assert.equal(read(P), before);
 });
 

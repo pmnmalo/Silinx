@@ -12,9 +12,9 @@ import { statusLine } from './status-line.js';
 import { simInputControls } from './sim-panel.js';
 import { partDefOf } from '/core/circuit-parts.js';
 
-/** { tools, delBtn, rotBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar } of mountCircuitEditor. */
+/** { tools, delBtn, rotBtn, mirBtns, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar } of mountCircuitEditor. */
 export function mountCircuitToolbar(ctx) {
-  const { root, btn, sep, setTool, deleteSelection, rotateSelection, check, toggleSim, toggleComponents, zoomBtn, fit, keepBox, insideBox, more, templates } = ctx;
+  const { root, btn, sep, setTool, deleteSelection, rotateSelection, mirrorSelection, check, toggleSim, toggleComponents, zoomBtn, fit, keepBox, insideBox, more, templates } = ctx;
   const tools = {
     select: toolIcon('select', 'select', 'Select and move (a box dragged on the background selects several items, Shift + click adds or takes off one; wheel to zoom)', () => setTool('select'), 'circ-tool'),
     // (a multi-device project's bench's communication cable, #6328: circuit-cables-ui.js; hidden on another circuit)
@@ -23,7 +23,9 @@ export function mountCircuitToolbar(ctx) {
   };
   // (a typical setup inserted, #7056: a breadboard and its supply, switches and LEDs, an assembly of ICs)
   const tplBtn = toolWide('template', 'Templates…', 'Insert a typical setup: a breadboard and its supply, switches and LEDs, a display, a counter…', () => templates(), 'circ-edit circ-templates-btn');
-  const rotBtn = toolIcon('rotate', 'rotate', 'Turn the selection a quarter clockwise (R)', () => rotateSelection(), 'circ-edit');
+  const rotBtn = toolIcon('rotate', 'rotate', 'Turn the selection a quarter clockwise (R; Shift+R anticlockwise)', () => rotateSelection(), 'circ-edit');
+  // (mirrored, #8554: the Schematic editor's buttons; a board, a shield, a breadboard turn but are not mirrored)
+  const mirBtns = [toolIcon('mirror', 'mirror', 'Mirror Horizontal (Ctrl+M)', () => mirrorSelection(), 'circ-edit'), toolIcon('mirrorv', 'mirrorv', 'Mirror Vertical', () => mirrorSelection(true), 'circ-edit')];
   const delBtn = toolIcon('delete', 'del', 'Delete the selection (Del)', () => deleteSelection(), 'asm-danger');
   const checkBtn = toolWide('check', 'Check', 'Check the circuit: short circuits, unpowered ICs, floating inputs, parts and wires that join nothing', () => check(), 'circ-check');
   const simBtn = toolWide('sim', 'Try it', 'Try it: click a switch to flip it, press a button to hold it; the LEDs and each pin\'s level show the circuit working', () => toggleSim(), 'circ-sim-btn try-btn');
@@ -34,7 +36,7 @@ export function mountCircuitToolbar(ctx) {
   const toolbar = h('div', { class: 'asm-toolbar circ-toolbar' },
     h('div', { class: 'asm-group' }, ...Object.values(tools)), sep(),
     h('div', { class: 'asm-group circ-comp-group' }, compBtn), sep(),
-    h('div', { class: 'asm-group' }, rotBtn, delBtn), sep(),
+    h('div', { class: 'asm-group' }, rotBtn, ...mirBtns, delBtn), sep(),
     h('div', { class: 'asm-group' }, tplBtn), sep(),
     h('div', { class: 'asm-group' }, ...zoomTools((f) => zoomBtn(f), () => fit()), zoomLbl), sep(),
     h('div', { class: 'asm-group circ-keep-group' }, h('label', { class: 'circ-opt circ-keep', title: 'Moving or turning a part: its wires\' ends follow its pins and holes, or stay where they are (a breadboard always carries the parts on it)' },
@@ -49,7 +51,7 @@ export function mountCircuitToolbar(ctx) {
     h('div', { class: 'asm-group' }, panelToggle(root, btn('☰ Parts', 'Show / hide the parts panel', null, 'circ-parts-btn'), { cls: 'parts-open', key: CIRCUIT_PARTS_KEY }),
       panelToggle(root, btn('☰ Properties', 'Show / hide the properties panel', null, 'circ-props-btn'), { key: PROPS_KEY })),
     more.el);
-  return { tools, delBtn, rotBtn, tplBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar };
+  return { tools, delBtn, rotBtn, mirBtns, tplBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar };
 }
 
 /** Try it's panel (#4067; moved from mountCircuitEditor as it was, #7521; web/js/try-panel.js's, below the canvas, #8138):

@@ -209,18 +209,23 @@ export function supplyPins(d) {
   return (d?.pins || []).filter((p) => p.supply).map((p) => ({ n: p.n, value: p.dir === 'vcc' ? '1' : '0', volts: p.dir === 'vcc' ? p.volts ?? 5 : 0 }));
 }
 
-/** A pin's place unturned (dx, dy) turned by `rot` quarter turns clockwise. */
-function turn(dx, dy, rot = 0) {
-  let x = dx, y = dy;
+/** A pin's place unturned (dx, dy) turned by `rot` quarter turns clockwise; `mirror`: flipped along the part's own x axis
+ *  first (#8554, as a schematic symbol's). */
+function turn(dx, dy, rot = 0, mirror = false) {
+  let x = mirror ? -dx : dx, y = dy;
   for (let k = ((rot % 4) + 4) % 4; k > 0; k--) [x, y] = [-y, x];
   return [x, y];
 }
+
+/** Whether a part of the description `d` may be mirrored (#8554): not a board, a shield, a breadboard nor a bench's
+ *  instrument, which turn but are never flipped over, as on a real bench. */
+export const mirrorable = (d) => !!d && !['board', 'shield', 'breadboard', 'node'].includes(d.kind);
 
 /** A part's pins on the grid: [{ n, name, dir, x, y }] (a breadboard's: none; its holes: partHoles). */
 export function partPins(part) {
   const d = partDefOf(part);
   if (!d) return [];
-  return d.pins.map((p) => { const [dx, dy] = turn(p.dx, p.dy, part.rot || 0); return { n: p.n, name: p.name, dir: p.dir, ...(p.tri ? { tri: true } : {}), ...(p.io ? { io: true } : {}), ...(p.supply ? { supply: true } : {}), x: part.x + dx, y: part.y + dy }; });
+  return d.pins.map((p) => { const [dx, dy] = turn(p.dx, p.dy, part.rot || 0, part.mirror); return { n: p.n, name: p.name, dir: p.dir, ...(p.tri ? { tri: true } : {}), ...(p.io ? { io: true } : {}), ...(p.supply ? { supply: true } : {}), x: part.x + dx, y: part.y + dy }; });
 }
 
 /** A part's body's corners on the grid, turned with it, when it is larger than its pins (a board, #5215; a character
@@ -228,14 +233,14 @@ export function partPins(part) {
 export function partCorners(part) {
   const s = partDefOf(part)?.size;
   if (!s) return [];
-  return [[s.x0, s.y0], [s.x1, s.y0], [s.x0, s.y1], [s.x1, s.y1]].map(([dx, dy]) => { const [x, y] = turn(dx, dy, part.rot || 0); return [part.x + x, part.y + y]; });
+  return [[s.x0, s.y0], [s.x1, s.y0], [s.x0, s.y1], [s.x1, s.y1]].map(([dx, dy]) => { const [x, y] = turn(dx, dy, part.rot || 0, part.mirror); return [part.x + x, part.y + y]; });
 }
 
 /** A breadboard part's holes on the grid, turned with it (#4065): [{ name, strip, x, y }] (none for any other part). */
 export function partHoles(part) {
   const d = partDefOf(part);
   if (d?.kind !== 'breadboard') return [];
-  return breadboardHoles(d.cols, d.split).map((h) => { const [dx, dy] = turn(h.dx, h.dy, part.rot || 0); return { name: h.name, strip: h.strip, x: part.x + dx, y: part.y + dy }; });
+  return breadboardHoles(d.cols, d.split).map((h) => { const [dx, dy] = turn(h.dx, h.dy, part.rot || 0, part.mirror); return { name: h.name, strip: h.strip, x: part.x + dx, y: part.y + dy }; });
 }
 
 // ------------------------------------------------------------------ the gates' logic (0, 1, X)
