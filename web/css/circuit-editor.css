@@ -132,6 +132,8 @@
 .circuit-editor .circ-sh-btn { cursor: pointer; }
 .circuit-editor .circ-bd-led { fill: #1b3a23; stroke: #0a0a0a; }
 .circuit-editor .circ-bd-led.circ-bd-on { fill: #ff3b30; stroke: #200; }
+/* (a processor board part with nothing drawn over it: the Explorer's LCD, R6's slot, the TC1047A, its tip's place, #8517) */
+.circuit-editor .circ-tip-area { fill: transparent; stroke: none; }
 /* (an FPGA board's LED lit on the bench's Try it, its colour the Board Emulator's, #7785) */
 .circuit-editor .circ-bd-led.circ-bd-on.circ-bd-green { fill: #39ff5a; stroke: #063; }
 .circuit-editor .circ-bd-led.circ-bd-on.circ-bd-yellow { fill: #ffd21f; stroke: #430; }

@@ -1162,7 +1162,11 @@ are known, each its issue (#8368). The processor boards' own LEDs and buttons ar
 `web/js/circuit-draw-mcu.js`): the micro:bit's display, its 25 LEDs lit at their brightness, and its buttons A and B (low
 while pressed, on a pin no wire uses; floating once let go), the MSP430 LaunchPads' LEDs (the G2ET's D1, D2 and RGB D3, its
 three colours side by side; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleo-F401RE's B1, each button
-pressed while held and held for its processor as the Explorer's (`bd-btn`, by its name). A board's RGB LEDs are places of its board too (#8363: red, green and
+pressed while held and held for its processor as the Explorer's (`bd-btn`, by its name). Each of these parts has its tip, its name and
+its pin, as the old Try it view's (#8517, `web/js/circuit-draw-tips.js`): the Explorer's "LED D3 (RA0)", "Button S3
+(RD6)", its LCD's (its PMP's pins), R6's and the TC1047A's; a LaunchPad's "D1 (P1.0)", "S1 (P1.3, 0 while pressed)"; the
+Nucleo's "B1 USER (PC13, 0 while pressed)"; the micro:bit's "Button A (P5)"; a board's own LED, "LED L (D13)", "LED (GP25)",
+"LD2 (PA5)", and its power LED, "Power"; in Portuguese too. A board's RGB LEDs are places of its board too (#8363: red, green and
 blue, numbered after its LEDs), drawn and lit on the bench as its other LEDs. A board's WS2812 (#8368: the Tang Nano 20K's,
 its `rgb_led`, marked `extra.ws2812`) is no LED lit by its pin's level but a serial LED: its pin's changes recorded by the
 compiled engine (`watch.ws2812`) and decoded as the Worldsemi WS2812B datasheet times them (`core/ws2812.js`, its

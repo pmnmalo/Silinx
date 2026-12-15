@@ -5,11 +5,12 @@
 // the bench's run (Try it) as the board shows them: `live` its state (core/bench-emu.js boardStates': a micro:bit's
 // display `brightness`, 0 to 9; a LaunchPad's `lights`, by name), with its buttons as set (`ins`). A button is pressed
 // while held (data-input bd-btn, its name its resource), as the Explorer 16/32's (web/js/circuit-draw-explorer.js). In the
-// board's drawing's coordinates.
+// board's drawing's coordinates. Each its tip, its name and pin (#8517).
 import { sv } from './dom.js';
 import { microbitLedAt, MICROBIT_BUTTONS } from './emulator-microbit-art.js';
 import { msp430Art } from './emulator-msp430.js';
 import { stm32Art } from './emulator-stm32.js';
+import { partTip, tipped } from './circuit-draw-tips.js';
 
 // (a LaunchPad's RGB D3: its three colours side by side, as the System Emulator draws them)
 const RGB_DX = { red: -6, green: 0, blue: 6 };
@@ -38,16 +39,16 @@ const level = (q, live) => (q.part === 'display' ? (live?.brightness?.[q.k] ?? 0
 /** The board `id`'s own parts drawn into `art` (its drawing's group), `live` what it shows on the bench's run, or null. */
 export function drawMcuParts(art, id, live = null) {
   for (const q of mcuPlaces(id)) {
-    const { x, y, w, h } = q;
+    const { x, y, w, h } = q, tip = partTip(id, q.part);
     if (q.kind === 'led') {
       const v = level(q, live);
-      art.append(sv('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 1, 'data-part': q.part, ...(q.k != null ? { 'data-k': String(q.k) } : {}),
-        class: `circ-bd-led${q.colour ? ` circ-bd-${q.colour}` : ''}${v > 0.05 ? ' circ-bd-on' : ''}`, ...(v > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * v } : {}) }));
+      art.append(tipped(sv('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 1, 'data-part': q.part, ...(q.k != null ? { 'data-k': String(q.k) } : {}),
+        class: `circ-bd-led${q.colour ? ` circ-bd-${q.colour}` : ''}${v > 0.05 ? ' circ-bd-on' : ''}`, ...(v > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * v } : {}) }), tip));
     } else {
       const on = !!live?.ins?.[`${q.part}0`];
-      art.append(sv('g', { 'data-part': q.part, ...(live ? { 'data-input': 'bd-btn', 'data-res': q.part, 'data-lever': '0' } : {}) },
+      art.append(tipped(sv('g', { 'data-part': q.part, ...(live ? { 'data-input': 'bd-btn', 'data-res': q.part, 'data-lever': '0' } : {}) },
         sv('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 3, class: `circ-bd-btn circ-bd-btn-grey${on ? ' circ-bd-pressed' : ''}` }),
-        sv('circle', { cx: x, cy: y, r: Math.min(w, h) * (on ? 0.25 : 0.32), class: `circ-bd-cap circ-bd-cap-${q.cap}` })));
+        sv('circle', { cx: x, cy: y, r: Math.min(w, h) * (on ? 0.25 : 0.32), class: `circ-bd-cap circ-bd-cap-${q.cap}` })), tip));
     }
   }
 }
