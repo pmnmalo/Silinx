@@ -68,13 +68,17 @@ uiTest('#8372 the debugger on the bench\'s Try it: Pause stops the processor, it
   // Step Into: one line on, stopped again
   const k = (await stacks(page)).length;
   await page.click(`${BAR} .sys-step`);
-  await stopAfter(page, k, 'a step');
+  const stepped = await stopAfter(page, k, 'a step');
   // Run to Cursor: to line 19, in wait, called by blink, called by main
   const j = (await stacks(page)).length;
   await page.click(`${BAR} .sys-run-cursor`);
   // (its call stack the calls since its Pause, a Try it run keeping none while it runs: main's call there when Pause
-  // stopped it in main, not when in blink or wait)
-  assert.match(await stopAfter(page, j, 'Run to Cursor'), /^wait \(uno\/blink\.asm:19\) ← blink \(uno\/blink\.asm:15\)( ← main \(uno\/blink\.asm:11\))?\.$/);
+  // stopped it in main, not when in blink or wait; the step stopped in wait before line 19, the same call reaches it, its
+  // stack the step's, #8567)
+  const reached = await stopAfter(page, j, 'Run to Cursor');
+  const inWait = /^wait \(uno\/blink\.asm:1[78]\)/;
+  if (inWait.test(stepped)) assert.equal(reached, stepped.replace(inWait, 'wait (uno/blink.asm:19)'));
+  else assert.match(reached, /^wait \(uno\/blink\.asm:19\) ← blink \(uno\/blink\.asm:15\)( ← main \(uno\/blink\.asm:11\))?\.$/);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
