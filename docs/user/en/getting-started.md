@@ -251,7 +251,8 @@ In the browser (Way 1) nothing more is needed for the Basys2 and Nexys2. Running
      `brew install libusb python` and `./scripts/install-adepttool.sh` (needs [Homebrew](https://brew.sh)).
    - **Linux:** Digilent Adept, or openFPGALoader from your package manager.
 
-In Silinx, **Settings (⚙) ▸ Toolchain Settings…** shows what was found.
+In Silinx, **Settings (⚙) ▸ Toolchain Settings…** shows what was found (the Silinx application's: the browser edition,
+which runs the Silinx toolchain alone, has no Toolchain Settings; its *About Silinx* lists the families it implements).
 
 ---
 

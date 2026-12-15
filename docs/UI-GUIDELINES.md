@@ -377,6 +377,11 @@ and their places (`test/ui/emu-boards.test.js`).
 - **A tree with folder rows** (the side panel's Files page, #8383): an item under a folder row shows its own name
   (`debounce.v`), never its path (`nexys2/src/debounce.v`), the indent saying where it is; its full path is its row's
   tooltip (`title`) and its data (`data-file`), which its actions, selection and tests use. An item at the root shows its name.
+- **A command with nothing to do in an edition is not in it** (#8556): the browser edition has no Toolchain Settings (not in
+  the Settings menu, the Tools menu, the toolbar nor the command palette), the Silinx toolchain its only toolchain and no
+  programmer tool to choose; its About says what it has instead (a Toolchain row: the families the Silinx toolchain
+  implements, and that AMD Vivado and Intel Quartus Prime run in the Silinx application), and the Design Summary's tip
+  points at no gear. The local application keeps Toolchain Settings, where ISE, Vivado and Quartus are set up.
 - **Portuguese**: every label has its translation (`web/js/i18n.js` and its modules, anchored patterns), one translation per label: two dictionaries never translate one English label two ways (the earlier one's would win everywhere); a label whose meaning differs by place (an agreement in gender: 'none' is nenhum) gets a distinct English label there (Try it's No inputs / No outputs, #8280). An HDL port is a **porto** (os portos), a logic gate a **porta**; one exception, the serial port, is **a porta série** (#8291).
 - **Tests**: a UI test in every interface (the Silinx one) for anything visible. `test/ui/editor-toolbars.test.js` (the status line too),
   `test/ui/text-editor-bar.test.js` and `test/ui/readonly-notice.test.js` check the rules above on every editor; a

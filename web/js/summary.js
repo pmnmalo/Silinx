@@ -134,6 +134,8 @@ export function mountSummary(el, { node = null } = {}) {
     page.append(h('div', { style: { color: 'var(--grey-3)', marginTop: '8px' } },
       // (a 7-series device: AMD Vivado's, #1649)
       vivado || (/^xc7/i.test(pj.device?.part || '') && !open && !app.openMode?.()) ? 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the 7-series use AMD Vivado 2025.2 (Toolchain Settings (the gear in the toolbar)).'
+      // (the browser edition's: no Toolchain Settings there, the Silinx toolchain its only one, #8556)
+      : api.standalone ? 'Tip: double-click a process in the Processes panel to run it. Simulation and the Silinx toolchain\'s synthesis and implementation run entirely in this browser.'
       : app.openMode?.() ? 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation use the Silinx toolchain (no ISE): Toolchain Settings (the gear in the toolbar).'
         // (the others, Xilinx ISE's until #6940: an Intel device's on the local server, Quartus's, #5378)
         : 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the Intel FPGAs use Intel Quartus Prime Lite (Toolchain Settings (the gear in the toolbar)).'));

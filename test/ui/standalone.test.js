@@ -153,6 +153,11 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   assert.deepEqual(file.filter((l) => /Silinx Project|Xilinx ISE Project/.test(l)), []);
   assert.deepEqual(file.filter((l) => /bundle/i.test(l)), []);
   await page.closeMenus();
+  // no Toolchain Settings (#8556): the Silinx toolchain the browser edition's only one, nothing to set; neither the Tools
+  // menu nor the toolbar (the Settings menu's: test/ui/toolchain-settings.test.js)
+  assert.ok(!(await page.openMenu('Tools')).some((i) => /^Toolchain Settings/.test(i.label)));
+  await page.closeMenus();
+  assert.equal(await page.eval(() => !!document.querySelector('#toolbar [data-cmd=gear]')), false, 'no gear in the toolbar');
   // Share Project… (#3227, #3698): here, from a file, its copy only, Live disabled with its reason (the site's hosts the
   // room in the page)
   assert.ok(file.includes('Share Project…'), file.join(' | '));

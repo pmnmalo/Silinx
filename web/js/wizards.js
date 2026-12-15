@@ -20,7 +20,7 @@ import { SYSTEM_NOTE, kindFields, openNewSystem, syncTemplates } from './project
 import { kindStep } from './project-kind-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
-import { projectToolchain } from '/core/family-profile.js';
+import { projectToolchain, supportedFamilies } from '/core/family-profile.js';
 import { DESIGN_KIND, isSystemProject } from '/core/project-kind.js';
 import { noDevice, oneDevice, benchHoldsText } from '/core/project-devices.js';
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
@@ -674,6 +674,15 @@ const ABOUT_SYSTEMS = ' systems of several boards linked, simulated and emulated
 const ABOUT_PROGRAM = ' the board programmed from the browser over USB too.';
 const ABOUT_TOOLS = 'Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr and Silinx\'s bitstream writers; icepack, ecppack and gmpack for the iCE40, ECP5 and GateMate), or, if installed, Xilinx ISE 14.7, AMD Vivado or Intel Quartus. Xilinx, ISE, ISim, iMPACT, Spartan and Vivado are trademarks of AMD; Quartus is Intel\'s; Silinx is an independent project, not affiliated with or endorsed by AMD or Intel.';
 const aboutText = () => [ABOUT_LAB, ...(systemsOn() ? [ABOUT_SYSTEMS] : []), ABOUT_PROGRAM];
+// the browser edition's toolchain (#8556: no Toolchain Settings there): the families the Silinx toolchain implements, from the
+// device database (filled in when it answers), and where Vivado and Quartus run
+function aboutToolchainRow() {
+  const families = h('span', { 'data-no-i18n': '' });
+  (S.devices ? Promise.resolve(S.devices) : api.devices()).then(db => { S.devices ||= db; families.textContent = ` ${supportedFamilies(db).silinx.join(', ')}.`; }).catch(() => {});
+  return h('tr', { class: 'about-toolchain' }, h('td', { style: { paddingRight: '10px', verticalAlign: 'top', fontWeight: 'bold' } }, 'Toolchain:'),
+    h('td', {}, h('div', { class: 'tc-supported' }, h('b', {}, 'Silinx toolchain:'), families),
+      h('div', { class: 'hint' }, 'The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).')));
+}
 
 export function aboutDialog() {
   return dialog({
@@ -690,6 +699,7 @@ export function aboutDialog() {
           h('tr', {}, h('td', { style: { paddingRight: '10px', verticalAlign: 'top', fontWeight: 'bold' } }, 'Developers:'),
             h('td', {}, h('div', {}, 'Pedro Maló — ', link('https://github.com/pmnmalo', 'github.com/pmnmalo')),
               h('div', { style: { color: 'var(--grey-4)' } }, 'developed with Claude (Anthropic)'))),
+          api.standalone ? aboutToolchainRow() : null,
           // whether this copy counts its use (only the published site does, with GoatCounter)
           h('tr', { class: 'about-counts' }, h('td', { style: { paddingRight: '10px', verticalAlign: 'top', fontWeight: 'bold' } }, 'Usage counts:'),
             h('td', {}, ...(siteCounts()

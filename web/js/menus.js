@@ -78,8 +78,9 @@ export const settingsItems = () => [
   '-',
   ...interfaceMenu(), languageMenu(), themeMenu(), ...skinItems(), notationMenu(), symbolsMenu(), deviceLanguagesItem(),
   '-',
-  // (a design project's: no toolchain, #3891)
-  { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }, '-',   // (any project's, #8129)
+  // (a design project's: no toolchain, #3891; any project's, #8129; the browser edition's none: the Silinx toolchain its only
+  // one, nothing to set, About says what it implements, #8556)
+  ...(api.standalone ? [] : [{ label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }, '-']),
   { label: 'Check for Updates…', action: () => wiz.checkUpdatesDialog() },
   updateAtStartItem(),
   '-',
@@ -207,8 +208,7 @@ export function setupMenus() {
       // (a project with no device's: its RTL schematic (#7892), no FPGA view nor toolchain, #3891)
       { label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module), disabled: () => !panes.sel?.module },
       ...flowOnly({ label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !S.project?.top }),
-      '-',
-      { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() },
+      ...(api.standalone ? [] : ['-', { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }]),   // (#8556)
     ] },
     { label: 'Window', items: () => [
       ...docsState.docs.map(d => ({ label: d.title, checked: d === docsState.active, action: () => activateDoc(d) })),
@@ -266,7 +266,7 @@ export function setupToolbar() {
     btn('board', 'Try it', () => tryProject(), canTry),
     btn('impact', 'Configure Target Device (iMPACT)', () => openImpact()),
     h('div', { class: 'tb-sep' }),
-    btn('gear', 'Toolchain Settings', () => wiz.toolchainDialog()),
+    ...(api.standalone ? [] : [btn('gear', 'Toolchain Settings', () => wiz.toolchainDialog())]),   // (#8556)
     btn('help', 'About', () => wiz.aboutDialog()),
   );
   // the Silinx interface: the main steps of the design flow as labelled buttons

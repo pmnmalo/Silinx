@@ -1,7 +1,8 @@
 // UI: Toolchain Settings, the project's device's toolchain and programmer (#6800). This project: the toolchains its device
 // has (a Spartan-3E's, an iCE40's the Silinx toolchain alone, XST no more, #6940; a Spartan-3's none that implements it), its board's programmers, saved into the
 // project (no warning); no project: a hint; Installed tools: how ISE runs, this computer's; the families each toolchain
-// implements; Design Properties' Toolchain the same list; the browser edition's; Portuguese.
+// implements; Design Properties' Toolchain the same list; the browser edition's (no Toolchain Settings in its menus, #8556:
+// About says its toolchain; the dialog, called, says its device available, never "null", #8557); Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -28,7 +29,16 @@ const set = (page, label, v) => page.eval((l, val) => {
 const headings = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-heading')].map((x) => x.textContent));
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
 
+// where Toolchain Settings is: the Settings menu, the Tools menu, the toolbar's gear (the local application's alone, #8556)
+const places = (page) => page.eval(async () => {
+  const { settingsItems } = await import('/js/menus.js');
+  const tools = window.SilinxApp.S.menus.find((m) => m.label === 'Tools');
+  const has = (items) => items.some((x) => x?.label === 'Toolchain Settings…');
+  return { settings: has(settingsItems()), tools: has(typeof tools.items === 'function' ? tools.items() : tools.items), gear: !!document.querySelector('#toolbar [data-cmd=gear]') };
+});
+
 uiTest('Toolchain Settings with no project: a hint, this computer\'s tools, the families each toolchain implements', E, async (page) => {
+  assert.deepEqual(await places(page), { settings: true, tools: true, gear: true });   // (the local application's, #8556)
   await open(page);
   const text = await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText);
   assert.match(text, /^Open a project to choose its toolchain and programmer\.\n/);
@@ -131,28 +141,53 @@ uiTest('Toolchain Settings: an iCE40\'s the Silinx toolchain alone, its board\'s
   await page.waitNoDialog();
 });
 
-uiTest('Toolchain Settings in the browser edition: the Silinx toolchain alone, no programmer to choose nor ISE setting', E, async (page) => {
+uiTest('#8556 #8557 the browser edition: no Toolchain Settings in its menus, About says its toolchain; the dialog, called, says a Basys2\'s xc3s250e available, never "null"', E, async (page) => {
   await makeProject(env, { name: 'TcWeb', template: 'blinky-fpga', board: 'basys2' });
   await page.openProject('TcWeb');
-  // (the browser edition's api, as web/js/api-local.js answers)
+  // (the browser edition's api, as web/js/api-local.js answers: its toolchain carries no device status, `open`)
   await page.eval(async () => {
     const { api } = await import('/js/api.js');
     window.__tcApi = { standalone: api.standalone, toolchain: api.toolchain, githubSignedIn: api.githubSignedIn };
     api.standalone = true;
     api.githubSignedIn = async () => false;   // (the browser edition's, asked by the File menu while it is standalone)
     api.toolchain = async () => ({ platform: 'browser', configPath: '(browser edition)', config: { mode: 'docker', legacy: { toolchain: 'silinx', programmer: { tool: '', cable: '' } } },
-      ise: { mode: 'silinx', available: true, reason: 'the Silinx toolchain, in the browser (no Xilinx tool)' },
-      open: { available: true, part: 'xc3s250ecp132-4', reason: 'in the browser' }, programmers: {}, helpers: {} });
+      ise: { mode: 'silinx', available: true, reason: 'the Silinx toolchain, in the browser (no Xilinx tool)' }, programmers: {}, helpers: {} });
   });
   try {
-    await open(page);
+    // (the menus' items read api.standalone when they open; the toolbar was made at start-up, the local application's: the
+    // standalone build's has no gear, test/ui/standalone.test.js)
+    const { settings, tools } = await places(page);
+    assert.deepEqual({ settings, tools }, { settings: false, tools: false });
+    assert.ok(!(await page.openMenu('Tools')).some((i) => i.label === 'Toolchain Settings…'));
+    await page.closeMenus();
+    // About: the Silinx toolchain's families, where Vivado and Quartus run
+    await page.eval(async () => (await import('/js/wizards.js')).aboutDialog());
+    await page.waitDialog('About Silinx');
+    await page.waitFor(() => /Spartan-3E/.test(document.querySelector('.dlg-overlay .about-toolchain')?.textContent || ''), [], { what: 'About\'s toolchain row' });
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .about-toolchain').innerText.replace(/\s+/g, ' ').trim()),
+      'Toolchain: Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Spartan-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, Cyclone V. The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).');
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    try {
+      await page.waitFor(() => /^Cadeia de ferramentas: Toolchain Silinx: Spartan-3E, .* A edição no navegador corre só a toolchain Silinx: /.test(document.querySelector('.dlg-overlay .about-toolchain').innerText.replace(/\s+/g, ' ').trim()), [], { what: 'About in Portuguese' });
+    } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+    await page.dialogButton('OK');
+    await page.waitNoDialog();
+    // the Design Summary's tip points at no gear
+    await page.eval(() => window.SilinxApp.openSummary());
+    await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) div')].some((d) => d.textContent === 'Tip: double-click a process in the Processes panel to run it. Simulation and the Silinx toolchain\'s synthesis and implementation run entirely in this browser.'), [], { what: 'the browser edition\'s tip' });
+    // the dialog itself (no menu opens it there): the device's status asked of openStatus, the one Implement reads
+    await page.eval(async () => { (await import('/js/wizards.js')).toolchainDialog(); });
+    await page.waitDialog('Toolchain Settings');
+    await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
     assert.deepEqual(await field(page, 'Toolchain:'), { options: ['silinx'], value: 'silinx', disabled: true });
     assert.equal(await field(page, 'Programmer tool:'), null);
     assert.equal(await field(page, 'Xilinx ISE runs:'), null);
     const text = await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText);
+    assert.doesNotMatch(text, /\bnull\b/, 'no "null" (#8557)');
     assert.match(text, /The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application/);
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-supported b')].map((x) => x.textContent)), ['Silinx toolchain:']);
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg b').textContent), 'Silinx toolchain for xc3s250ecp132-4: available');
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg').classList.contains('msg-warn')), false);
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
       assert.match(await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText), /A edição no navegador corre só a toolchain Silinx: o AMD Vivado e o Intel Quartus Prime correm/);
@@ -160,6 +195,7 @@ uiTest('Toolchain Settings in the browser edition: the Silinx toolchain alone, n
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
     await page.dialogButton('Cancel');
     await page.waitNoDialog();
+    assert.deepEqual(await warnings(page), []);
   } finally {
     await page.eval(async () => { const { api } = await import('/js/api.js'); Object.assign(api, window.__tcApi); });
   }

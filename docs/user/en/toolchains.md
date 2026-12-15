@@ -30,7 +30,9 @@ its USB by Numato's MimasV2Config, which writes its SPI flash: *Generate Program
 bitstream as a binary too (`build/<top>_prom.bin`, StartUpClk Cclk, byte for byte ISE's `bitgen -g Binary:yes`), and the
 console's last line says how to program it (#6956). The toolchain
 is the project's: its device offers the toolchains that implement it (*Project ▸ Design Properties ▸ Toolchain*, or
-*This project* in *Tools ▸ Toolchain Settings*, with the project's programmer and cable), and the Silinx toolchain is a new
+*This project* in *Tools ▸ Toolchain Settings*, with the project's programmer and cable, in the Silinx application; the
+browser edition, whose only toolchain is the Silinx one, has no Toolchain Settings: *About Silinx* lists the families it
+implements), and the Silinx toolchain is a new
 project's on these boards, so students need nothing else for them; a device the Silinx toolchain does not implement (the
 Spartan-3, the Virtex-5…) has no implementation (design and simulation only). The
 usual processes then run Silinx's own flow on this machine: *Synthesize - Yosys* (Yosys),

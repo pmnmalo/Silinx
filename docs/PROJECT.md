@@ -430,8 +430,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * `programmer` (#6800): `{ tool, cable }`, the project's own, after a request's and before its board's
   (`server/programmer.js` resolveOptions). The toolchain and the programmer are the project's device's:
   `~/.silinx/config.json`'s `mode` says only how ISE runs (local, docker, ssh), the old global toolchain and programmer
-  kept as `legacy`, the defaults of a project of before (`server/toolchain.js` migrateConfig). Toolchain Settings shows
-  This project (its toolchain, programmer and cable), Installed tools and Supported devices. The MCP's
+  kept as `legacy`, the defaults of a project of before (`server/toolchain.js` migrateConfig). Toolchain Settings (the
+  local application's only, #8556) shows This project (its toolchain, programmer and cable, the toolchain's status for
+  its device: `GET /api/toolchain?project=`'s `open`, else `api.openStatus`, the one Implement reads, #8557), Installed
+  tools and Supported devices. The browser edition has no Toolchain Settings: its About says the families the Silinx
+  toolchain implements. The MCP's
   `set_design_properties` `toolchain`, `set_process_properties` `programmer_tool` and `cable`, `toolchain_info`
   `project`.
 * `version`: 6 since #7925 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the

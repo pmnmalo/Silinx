@@ -149,6 +149,9 @@ export async function toolchainDialog() {
   let tc;
   try {
     tc = await api.toolchain(S.project?.name || null);
+    // (the device's status: the browser edition's toolchain answer carries none, its device's Implement asks openStatus,
+    // the one asked here, #8557; with none, "not available" for a supported device)
+    if (S.project?.device?.part && !tc.open) tc = { ...tc, open: await api.openStatus(S.project.name).catch(() => null) };
     if (!S.devices) S.devices = await api.devices();
   } catch (e) {
     body.replaceChildren(h('div', { class: 'msg msg-error' }, h('div', { class: 'msg-icon' }, '✖'), h('div', { class: 'msg-text' }, e.message)));
@@ -157,7 +160,7 @@ export async function toolchainDialog() {
   }
   const project = projectPart(tc), installed = installedPart(tc);
   body.replaceChildren(
-    ...project.rows,
+    ...project.rows.filter(Boolean),   // (the browser edition's no programmer row: never a "null", #8557)
     heading('Installed tools (this computer)'),
     ...installed.rows,
     heading('Supported devices'),
