@@ -8,8 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
 import { scanRepo, scanHistory, scanText, scanBuffer, scanFiles, nameHash, isXilinxBitstream, publicAddress, SELF } from '../scripts/check-private-data.mjs';
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const kinds = (file, text) => scanText(file, text).map((x) => `${x.kind}: ${x.text}`);
 const at = '@', dot = (...p) => p.join('.');
 
@@ -549,6 +551,33 @@ test('#6918 the workflows scan what they publish before uploading it, and a pull
   assert.match(pr, /\n {6}- name: No private data in the pull request's commits\n {8}run: node scripts\/check-private-data\.mjs --commits "origin\/\$BASE\.\.HEAD"\n {8}env:\n {10}BASE: \$\{\{ github\.base_ref \}\}\n/);
   // (in the plan, which related-tests needs: a finding fails the required check)
   assert.ok(pr.indexOf('--commits') > pr.indexOf('\n  plan:\n') && pr.indexOf('--commits') < pr.indexOf('\n  tests:\n'));
+});
+
+test('#8595 regression: the site\'s copy of MicroPython\'s WebAssembly port for the ESP32\'s Worker passes (Emscripten\'s home folder, web_user), nothing else allowed by it', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-8595-'));
+  try {
+    const home = ['', 'home', 'web_user'].join('/'), other = ['', 'home', 'carol'].join('/');
+    const pkg = path.join(ROOT, 'node_modules', '@micropython', 'micropython-webassembly-pyscript');
+    const version = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'), 'utf8')).version;
+    const wasm = path.join(dir, 'site', 'dev', 'assets', 'vendor', 'micropython-wasm', version);
+    fs.mkdirSync(wasm, { recursive: true });
+    // (the bundle itself, as build-standalone.mjs publishes it: it names Emscripten's home)
+    for (const f of ['micropython.mjs', 'micropython-settrace.wasm', 'package.json']) fs.copyFileSync(path.join(pkg, f), path.join(wasm, f));
+    assert.ok(fs.readFileSync(path.join(wasm, 'micropython.mjs'), 'utf8').includes(home));
+    // (the same folder elsewhere: found)
+    fs.writeFileSync(path.join(wasm, 'micropython.js'), `const h = "${home}";\n`);
+    fs.writeFileSync(path.join(dir, 'site', 'dev', 'assets', 'vendor', 'micropython.mjs'), `const h = "${home}";\n`);
+    const s = dir.split(path.sep).join('/');
+    assert.deepEqual(scanFiles([path.join(dir, 'site')]).map((x) => `${x.file.slice(s.length + 1)}:${x.line}: ${x.text}`),
+      [`site/dev/assets/vendor/micropython-wasm/${version}/micropython.js:1: ${home}`, `site/dev/assets/vendor/micropython.mjs:1: ${home}`]);
+    // (a real user's home in the bundle: found)
+    fs.writeFileSync(path.join(wasm, 'micropython.mjs'), `ENV.HOME = "${other}";\n`);
+    assert.deepEqual(scanFiles([path.join(wasm, 'micropython.mjs')]).map((x) => x.text), [other]);
+    // (the release's site: its assets at the root)
+    assert.deepEqual(scanText(`site/assets/vendor/micropython-wasm/${version}/micropython.mjs`, `ENV.HOME = "${home}";\n`), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('#7805 regression: the site\'s copy of the ESP32\'s JSPI build passes (Emscripten\'s home folder, web_user), nothing else allowed by it', () => {
