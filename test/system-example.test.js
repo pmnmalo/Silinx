@@ -288,7 +288,11 @@ test('#5581 uart-avr\'s nodes run alone with the MCP server: the FPGA with a ter
   assert.deepEqual([e.data.nodes, Object.keys(e.data.boards), e.data.warnings], [['fpga', 'serial'], ['fpga'], [`WARNING: Try it: bench: ${warnF}`]]);
   const s = await ok('simulate', { project: 'un', time_ns: 1e6 });
   assert.deepEqual([s.data.nodes, s.data.warnings], [undefined, []]);
-  const all = await ok('set_process_properties', { project: 'un', try_nodes: [] });
+  // ([] refused as the dialog refuses no device ticked, nothing written; null every node, #8617)
+  const none = await call('set_process_properties', { project: 'un', try_nodes: [] });
+  assert.deepEqual([none.isError, none.text], [true, 'set_process_properties: try_nodes: no node of uart_avr is chosen to run']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'un', 'silinx.json'), 'utf8')).system, { emulate: { nodes: ['fpga'] } });
+  const all = await ok('set_process_properties', { project: 'un', try_nodes: null });
   assert.deepEqual([all.text, all.data], ['un: The bench\'s Try it runs every node.', { project: 'un', tryNodes: ['uno', 'fpga'], tryModels: {} }]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'un', 'silinx.json'), 'utf8')).system, undefined);
   // refused
@@ -342,8 +346,9 @@ test('#5581 Simulate Bench with the MCP server: the Simulation Properties (the F
   await no({ ms: 0 }, 'simulation: its run\'s time: more than 0 and at most 10000 ms (10 s)');
   await no({ stimulus: 'none.stim.json' }, 'simulation: none.stim.json: no such file in the project');
   await no({ time: 5 }, 'simulation: { nodes, ms, stimulus, breakpoints }');
+  await no({ nodes: [] }, 'simulation: no node of uart_avr is chosen to run');   // (as the dialog refuses no device ticked, #8617)
   // (every node, its default time, no stimulus: the setting left out)
-  await ok('set_process_properties', { project: 'us', simulation: { nodes: [], ms: 100, stimulus: '' } });
+  await ok('set_process_properties', { project: 'us', simulation: { nodes: null, ms: 100, stimulus: '' } });
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'us', 'silinx.json'), 'utf8')).system, undefined);
 });
 
