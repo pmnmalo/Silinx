@@ -8,6 +8,7 @@ import { readBenchModel, BENCH_PATH, isSystemFile } from './bench-doc.js';
 import { relInNode, inLibrary, baseLang } from './bench-layout.js';
 import { deviceKind, deviceOf } from './source-types.js';
 import { isPsPath } from './zynq-ps.js';
+import { versionField } from './doc-envelope.js';
 
 // the circuits among a project's texts (a bench's sub-circuits' devices, #7716), or null when there is none
 const circuitTexts = (texts) => { const c = Object.entries(texts).filter(([f]) => /\.circ\.json$/i.test(f)); return c.length ? Object.fromEntries(c) : null; };
@@ -75,13 +76,23 @@ export function benchPlaceOf(pj, path, { files = [], texts = {} } = {}) {
     const rel = relInNode(p, d.id);
     if (rel != null) return place(d, rel);
   }
-  // (a project of before: its lone FPGA's files at the root, its own)
-  const root = devs.length === 1 && !devs[0].folder && deviceKind(devs[0]) === 'fpga' ? devs[0] : null;
+  // (a project of before: its lone FPGA's files at the root, its own; a project of format 4 or later whose FPGA's folder
+  // is still empty keeps its root's src/ and sim/ the bench's, #7426, #8391)
+  const root = devs.length === 1 && !devs[0].folder && deviceKind(devs[0]) === 'fpga' && ofBefore(pj, devs[0], files) ? devs[0] : null;
   if (root) return place(root, p);
   // (the bench's own modules, at the root's src/ and sim/, #7427; a project with no device, its files at the root and in
   // its constraints/ too; a folder of no device's, a device's to be placed, not judged)
   if (/^(src|sim)\//i.test(p) || (!devs.length && (!p.includes('/') || /^constraints\//i.test(p)))) return { id: 'bench', kind: 'bench', device: null, ps: false };
   return null;
+}
+
+// whether the project `pj`'s lone FPGA `d`, its folder empty, is a project of before's, its files at the root: a description
+// before format 4 (the root's src/ the bench's since, #7426), or its constraints file at the root, among the project's
+// `files` (a single device's laid out at its root, of any format, moved into its folder as it opens, #7925)
+function ofBefore(pj, d, files) {
+  if ((versionField(pj) ?? 1) < 4) return true;
+  const at = String(d.constraints ?? pj?.constraints ?? '');
+  return !!at && files.includes(at);
 }
 
 /** The kind of device of the file `path` of the project `pj` (#6157, core/source-types.js deviceKind), by what its bench
