@@ -166,6 +166,8 @@ export function mountSystemSim(host, opts) {
     if (!report) return;
     flush();
     for (const l of busLines(report)) say(`${NAME()}: ${l}`);
+    // (a node still starting when the run reached its time, #8606: its boot time said, the MCP's line)
+    if (report.now >= target) for (const x of report.starting ?? []) say(`${NAME()}: ${x.text}`);
     // (a processor at a breakpoint, #6565: said, its steps offered, its call stack said; #6609)
     // (its line a link of the console's, to the source: the view stays in front)
     if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); if (report.debug?.stack) say(`${NAME()}: Call stack: ${stackText(report.debug.stack)}.`); showSteps(true); }

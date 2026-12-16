@@ -20,7 +20,7 @@
 import { ContractNode } from './bench-contract.js';
 import { mcuBoard } from './bench-doc.js';
 import { UartLinkDecoder, parseFrame, uartFrameBits, lineLevelAt } from './bench-decode.js';
-import { runtimeFiles } from './rp2040-firmware.js';
+import { runtimeFiles, RUNTIME_NAMES } from './rp2040-firmware.js';
 import { assetBase } from './worker-assets.js';
 import { FRAME_END, FRAME_START, NETWORK_SETUP, frameText } from './micropython-net.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackOf } from './circuitpython-drive.js';
@@ -374,6 +374,14 @@ export class Rp2040Node {
   debugging() { return !!this.dbg?.debugging(); }
   debugState() { return this.dbg?.debugState() ?? { stack: [], memory: [], vars: [] }; }
 
+  /** Whether its firmware is still starting (#8606: booting, or its files being written, its program not run yet):
+   *  { firmware (its name), ms (the time it boots in, measured on this engine: BOOT_MS) }, or null. */
+  starting() {
+    if (this.finished || (this.stage !== 'boot' && this.stage !== 'setup')) return null;
+    const runtime = this.runtime || 'micropython';
+    return { firmware: RUNTIME_NAMES[runtime] ?? runtime, ms: this.bootMs[runtime] ?? null };
+  }
+
   // the program typed into the raw REPL and run (its console from then on: the raw REPL's OK not shown)
   startProgram() {
     this.stage = 'run';
@@ -489,6 +497,9 @@ export class Rp2040Node {
 
   messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }
 }
+// the time each firmware boots in on rp2040js, measured (#8606): from its start to its program's (MicroPython's raw REPL
+// typed into, CircuitPython's "code.py output:")
+Rp2040Node.prototype.bootMs = { micropython: 14, circuitpython: 266 };
 
 // the UART a GPIO's UART function is (the RP2040's function table: GP0-3 UART0, 4-7 UART1, 8-11 UART1, 12-15 UART0,
 // 16-19 UART0, 20-23 UART1, 24-27 UART1, 28-29 UART0)

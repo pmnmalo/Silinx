@@ -191,7 +191,8 @@ In the **Simulation** tab, the Bench's **Simulate Bench** opens the bench's simu
 
 **Run 100 ms** (or Run, then Pause) runs the whole bench together: the FPGA boards' modules compiled (Yosys) for the
 compiled engine at their board's clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worker,
-deterministic. It shows:
+deterministic. A device still starting when the run ends (a Pico's CircuitPython boots in about 270 ms) is said in the
+console, with how long to run to see it started. It shows:
 
 - **the link inspector**: each wire of each cable (a UART cable is two: one each way) with its decoded bytes, their text
   and, on each byte, its time;

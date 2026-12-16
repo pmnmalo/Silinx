@@ -48,6 +48,15 @@ export function readyText(nodes, sys, boards, name = 'Try it: bench') {
   return `${name}: ${nodes.filter(id => ids.has(id)).join(', ')} ready, ${boards} board(s).`;
 }
 
+/** A node still starting when the run ended (#8606: a Pico's CircuitPython boots in about 270 ms, past the run's 100 ms by
+ *  default), as Simulate Bench says it: its id, its firmware's boot time `s` (an engine's starting(): { firmware, ms }), the
+ *  run's time `now` (ps), and a length to run that sees it started, its boot time and 100 ms more, in hundreds of ms. */
+export function startingText(id, s, now) {
+  const boot = s.ms == null ? '' : ` (its ${s.firmware} firmware boots in about ${Math.round(s.ms / 10) * 10} ms)`;
+  const run = s.ms == null ? 'run it for longer' : `run it for ${Math.ceil((s.ms + 100) / 100) * 100} ms or more`;
+  return `${id} was still starting when the run ended at ${runTimeText(now)}${boot}: ${run}`;
+}
+
 export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : `${+(ps / 1e9).toFixed(3)} ms`);
 
 /**
@@ -269,6 +278,9 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   for (const [id, ls] of Object.entries(circuits)) lines.push(`circuit ${id}: ${Object.entries(ls).map(([k, l]) => `${k} ${l.on ? 'on' : 'off'}${l.times ? `, lit ${l.times} time(s)` : ', never lit'}`).join('; ') || 'no lamps'}`);
   // (an ESP32's back end, #5658: the same run on both)
   for (const [id, b] of Object.entries(esp32Engines(sim))) lines.push(esp32EngineText(id, b));
+  // (a node whose firmware was still starting, its program not run yet, #8606: said, with its boot time)
+  const starting = engines.map(([id, a]) => [id, a?.starting?.()]).filter(([, s]) => s).map(([node, s]) => ({ node, firmware: s.firmware, boot_ms: s.ms, text: startingText(node, s, sim.now) }));
+  for (const s of starting) lines.push(s.text);
   for (const w of warnings) lines.push(`WARNING: ${w}`);
   for (const e of errors) if (!asserts.some(a => a.text === e)) lines.push(`ERROR: ${e}`);
   for (const a of asserts) lines.push(`${a.ok ? '' : 'ERROR: '}${a.text}`);
@@ -276,7 +288,7 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   const registers = Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)?.registers?.()]).filter(([, r]) => r));
   // (the stopped processor's call stack and memory, #6609: the debugger's panels)
   const debug = sim.stopped ? { node: sim.stopped.node, ...engineOf(sim.nodes.get(sim.stopped.node))?.debugState?.() } : null;
-  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), registers, ...(debug ? { debug } : {}), warnings, errors, asserts, lines };
+  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), registers, ...(debug ? { debug } : {}), starting, warnings, errors, asserts, lines };
 }
 
 const hexByte = b => b.toString(16).toUpperCase().padStart(2, '0');

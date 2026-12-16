@@ -299,7 +299,10 @@ export const SYSTEM_PT_PATTERNS = [
   [/^stimulus: expect\[(\d+)\]: (\S+) is (\S+) at (.+), not (\S+)$/, 'estímulo: expect[$1]: $2 está a $3 aos $4, não a $5'],
   [/^stimulus: expect\[(\d+)\]: terminal (\S+) has received (".*") by (.+), as expected$/, 'estímulo: expect[$1]: o terminal $2 recebeu $3 até aos $4, como esperado'],
   [/^stimulus: expect\[(\d+)\]: terminal (\S+) has not received (".*") by (.+) \(it has (".*")\)$/, 'estímulo: expect[$1]: o terminal $2 não recebeu $3 até aos $4 (tem $5)'],
-  [/^Registers of (\S+) at (.+)$/, 'Registos de $1 aos $2'],   // (a processor's registers when its run stops, #6558)
+  [/^Registers of (\S+) at (.+)$/, 'Registos de $1 aos $2'],
+  // (a node still starting when the run ended, #8606: core/bench-run.js startingText)
+  [/^(\S+) was still starting when the run ended at (.+) \(its (\S+) firmware boots in about (\d+) ms\): run it for (\d+) ms or more$/, '$1 ainda estava a arrancar quando a simulação terminou aos $2 (o seu firmware $3 arranca em cerca de $4 ms): simule durante $5 ms ou mais'],
+  [/^(\S+) was still starting when the run ended at (.+): run it for longer$/, '$1 ainda estava a arrancar quando a simulação terminou aos $2: simule durante mais tempo'],   // (a processor's registers when its run stops, #6558)
   // (a System run's own lines, its views' console, #6274: the run's name, then its line; the general one last, its line
   // translated by the patterns above, an engine's text as it is)
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],

@@ -1315,6 +1315,13 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
   - the run's time, 100 ms by default (the view's `Run 100 ms`): more than 0 and at most 10000 ms (10 s), and at least
     one device chosen; the Simulation and Try it Properties, the project's settings and the MCP's `simulate` refuse the
     rest with the same check and words (#6257, `core/bench-alone.js` runTimeRefusal, runRefusal);
+  - a device whose firmware is still starting when the run reaches its time (booting, its program not run yet: a Pico's
+    CircuitPython boots in about 270 ms, past the 100 ms by default, #8606) is said in the console, an information line
+    with its firmware's boot time, measured on its engine, and a length to run that sees it started, its boot time and
+    100 ms more in hundreds of ms (`Simulate Bench: pico was still starting when the run ended at 100 ms (its
+    CircuitPython firmware boots in about 270 ms): run it for 400 ms or more`; `core/bench-run.js` startingText, an
+    engine's `starting()`); the MCP's `simulate` says the same line and gives `starting: [{ node, firmware, boot_ms }]`. The
+    run's time by default stays 100 ms;
   - its stimulus file.
 - **The stimulus file** (`<name>.stim.json`, `core/bench-stimulus.js`) makes a run repeatable:
   `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "device", "control", "on" | "value", "at_ns" }], "type": [{

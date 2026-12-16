@@ -193,9 +193,11 @@ class Rp2350EmuNode {
 }
 
 // (the console's REPL, the raw REPL's stages, the debugger's: the Pico's, borrowed)
-for (const m of ['heard', 'heardCp', 'recordByte', 'watchVars', 'takeBreak', 'resume', 'pause', 'debuggable', 'debugging', 'debugState', 'startProgram', 'frameByte', 'at', 'nextEventTime']) {
+for (const m of ['heard', 'heardCp', 'recordByte', 'watchVars', 'takeBreak', 'resume', 'pause', 'debuggable', 'debugging', 'debugState', 'startProgram', 'frameByte', 'at', 'nextEventTime', 'starting']) {
   Rp2350EmuNode.prototype[m] = Rp2040Node.prototype[m];
 }
+// (its firmware's boot time on its emulator, measured, #8606)
+Rp2350EmuNode.prototype.bootMs = { micropython: 27, circuitpython: 282 };
 
 /** What the emulated Pico 2 models and what it does not (the node contract's fidelity notes, #5499). */
 export const RP2350_EMU_FIDELITY = [
