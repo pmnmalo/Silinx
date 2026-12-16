@@ -47,7 +47,9 @@ uiTest('#253 Remove from Project of the top module: the module left becomes the 
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelectorAll('.pin-planner .pp-table tr').length > 1, [], { what: 'the planner' });
   assert.deepEqual(await ppRows(page), ['bcd<0>', 'bcd<1>', 'bcd<2>', 'bcd<3>', 'y<0>', 'y<1>', 'y<2>', 'y<3>', 'y<4>']);
   assert.equal(await page.eval(() => document.querySelector('.pin-planner .doc-status .pp-info').textContent), 'Top: conv');   // (its status line's, #2763)
-  // one Undo: top.vhd back, and the top with it
+  // one Undo: top.vhd back, and the top with it (I/O Pin Planning's command ended first: while it finishes, reading the
+  // project back, Edit offers its Undo, which a slow runner showed, #8631)
+  await page.waitFor(async () => (await import('/js/app.js')).history.settled(), [], { what: 'the commands ended' });
   await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => window.Silinx.project?.top === 'top', [], { what: 'top the top again' });
   await savedTop(page, 'TopGone', 'top');
