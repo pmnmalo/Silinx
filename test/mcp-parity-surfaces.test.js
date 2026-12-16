@@ -1,0 +1,45 @@
+// What the interface does, the MCP server does too (#2674, #8616): core/mcp-parity-surfaces.js's table of the editors'
+// toolbars and ⋮ menus, the Processes trees, the Parts panel and the Files page's menus names only the server's tools, each
+// entry a list of tools or one reason (core/mcp-parity.js's, or `missing`: the open issue of its tool, until it is made).
+// test/ui/mcp-parity-surfaces.test.js walks them on the examples.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SURFACE_PARITY } from '../core/mcp-parity-surfaces.js';
+import { VIEW, EDITOR } from '../core/mcp-parity.js';
+import { TOOLS } from '../server/mcp.js';
+
+// (a family's tool named with its action, 'git status', #5520: the action one of the tool's; as test/mcp-parity.test.js)
+const known = (n) => { const [name, action] = n.split(' '); const t = TOOLS.find((x) => x.name === name); return !!t && (action === undefined ? !t.actions : !!t.actions && Object.hasOwn(t.actions, action)); };
+const toolsOf = (e) => (Array.isArray(e) ? e : e?.tools || []);
+const REASONS = ['view', 'editor', 'exception', 'missing'];
+
+test('#8616 every tool the surfaces\' table names is one of the server\'s; every entry tools or one reason', () => {
+  for (const [path, e] of Object.entries(SURFACE_PARITY)) {
+    assert.match(path, /^(ASM|FSM|Petri net|Truth table|Schematic|Text|Circuit|Part|ISim|Parts|Processes|Files) > \S/, path);
+    if (Array.isArray(e)) assert.ok(e.length, path);
+    else {
+      assert.equal(REASONS.filter((k) => e[k]).length, 1, `${path}: one reason`);
+      assert.deepEqual(Object.keys(e).filter((k) => ![...REASONS, 'tools'].includes(k)), [], path);
+    }
+    for (const t of toolsOf(e)) assert.ok(known(t), `${path}: no tool ${t}`);
+  }
+  assert.equal(SURFACE_PARITY['Processes > View RTL Schematic'].view, VIEW);
+  assert.equal(SURFACE_PARITY['ASM > State'].editor, EDITOR);
+  assert.deepEqual(SURFACE_PARITY['ISim > ⋮ > Save Wave Configuration…'], ['save_wave_config']);
+  assert.deepEqual(SURFACE_PARITY['Processes > Menu > Process Properties…'], ['set_process_properties']);
+  assert.deepEqual(SURFACE_PARITY['Files > Add Copy to Project…'], ['import_source']);
+  assert.deepEqual(toolsOf(SURFACE_PARITY['No > Such']), []);
+});
+
+test('#8616 a tool still missing names its open issue: the Petri net\'s (#8613), the drawings\' (#8614), the walk\'s own finds (#8642-#8644)', () => {
+  const missing = Object.entries(SURFACE_PARITY).filter(([, e]) => e.missing);
+  for (const [path, e] of missing) assert.match(e.missing, /^#\d+: \S/, path);
+  const byIssue = (n) => missing.filter(([, e]) => e.missing.startsWith(`#${n}:`)).map(([p]) => p).sort();
+  assert.deepEqual(byIssue(8613), ['Petri net > ⋮ > PNML ⇧', 'Petri net > ⋮ > PNML ⇩', 'Petri net > ⋮ > ∑ Analysis']);
+  assert.deepEqual(byIssue(8614), ['ASM > ⋮ > Arrange', 'ASM > ⋮ > Encoding > Binary', 'ASM > ⋮ > Encoding > Enum / auto', 'ASM > ⋮ > Encoding > Gray',
+    'ASM > ⋮ > Encoding > One-hot', 'FSM > ⋮ > Arrange', 'Truth table > ⋮ > Algebra from Module…']);
+  assert.deepEqual(byIssue(8642), ['FSM > ⋮ > Coding Style > 2 processes', 'FSM > ⋮ > Coding Style > 3 processes']);
+  assert.deepEqual(byIssue(8643), ['Part > Check', 'Part > Reset', 'Part > Try it']);
+  assert.deepEqual(byIssue(8644), ['Processes > View C Model']);
+  assert.deepEqual([...new Set(missing.map(([, e]) => e.missing.match(/^#(\d+)/)[1]))].sort(), ['8613', '8614', '8642', '8643', '8644']);
+});
