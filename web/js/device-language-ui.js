@@ -13,7 +13,7 @@ import { syncDrawingHdl } from './drawings.js';
 import { nodeSources } from '/core/bench-node.js';
 import { settingsPart } from '/core/device-settings.js';
 import { relInNode } from '/core/bench-layout.js';
-import { isSystemProject } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-kind.js';
 import { VIEW_RE } from '/core/view-hdl.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { partDefOf } from '/core/circuit-parts.js';
@@ -29,7 +29,7 @@ export async function afterLanguage(m, id, own) {
   if (!p || !S.project) return;
   const lang = fieldsLanguage(p, 'vhdl-93');
   // (a single device's: the project's language its part's, as the stores read it, #7191)
-  if (own && settingsPart(m) === p && !isSystemProject(S.project)) {
+  if (own && settingsPart(m) === p && !systemOnBench(S.project)) {
     setLanguage(S.project, lang);   // (its HDL and its standards, SystemVerilog's too, #8034)
     await saveProjectJson();
     await drawingsInLanguage(lang);

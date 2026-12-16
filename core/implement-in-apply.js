@@ -12,7 +12,7 @@ import { normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
 import { benchModelOf, BENCH_PATH } from './bench-doc.js';
 import { nodeConstraintsPath, pinsText } from './bench-constraints.js';
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 import { sourceTypesOf } from './source-types.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ)\.json$/i;
@@ -45,7 +45,7 @@ export async function implementIn(P, name, chip, device, { keep = null } = {}) {
   const plan = implementInPlan(m, chip, device, { source: drawing ? 'drawing' : 'hdl' });
   if (plan.error) throw new Error(plan.error);
   const dev = plan.device, lines = [], moved = [];
-  const sys = isSystemProject(pj) ? benchModelOf(m, { defOf: partDef }) : null, node = sys?.nodes.find((n) => n.id === dev.id);
+  const sys = systemOnBench(pj) ? benchModelOf(m, { defOf: partDef }) : null, node = sys?.nodes.find((n) => n.id === dev.id);
   // (a Library module: listed by a multi-device project's device, its source where it is, #7197, #7428)
   const { placeOfFile, LIBRARY } = await import('./module-places.js');
   const listed = sys && plan.file && placeOfFile(plan.file) === LIBRARY && (IMPLEMENT_IN.hdl.includes(dev.kind) || !!drawing);   // (a microcontroller's a drawing)

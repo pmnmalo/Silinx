@@ -220,7 +220,7 @@ test('#8045 regression: a multi-device project of before holding its System docu
   const read = (bench, said = { profile: 'system' }) => {
     const pj = withBenchDevices({ name: 'OldSys', board: null, top: null, ...said }, bench);
     const r = projectBenchModel(pj, { files, texts: { 'old.sys.json': OLD, 'bench.circ.json': bench } });
-    return [K.isSystemProject(pj), r.implicit, r.system, r.error, r.model.nodes.map((n) => [n.id, n.kind])];
+    return [K.systemOnBench(pj), r.implicit, r.system, r.error, r.model.nodes.map((n) => [n.id, n.kind])];
   };
   // (one FPGA on its bench, its profile System's: one FPGA's, its System implicit; the document's node not in it)
   assert.deepEqual(read(one), [false, true, null, null, [['fpga', 'fpga']]]);

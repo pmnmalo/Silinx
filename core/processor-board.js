@@ -12,7 +12,7 @@
 import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
 import { addNode } from './bench-edit.js';
 import { withBenchDevices } from './bench-shape.js';
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 import { BOARD_SUFFIX } from './examples.js';
 import { migrateToBench } from './bench-migrate.js';
 import { partLanguage } from './device-languages.js';
@@ -43,10 +43,10 @@ export const isProcessorBoard = id => !!mcuBoard(id);
  *  name, #6051, #6086), or undefined. */
 export const processorNodeOf = sys => sys?.nodes?.find(n => isProcessorBoard(n.board));
 /** The processor board of a single device project for one (its silinx.json), or null. */
-export const processorBoardOf = pj => (isSystemProject(pj) && mcuBoard(pj?.board) ? pj.board : null);
+export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) ? pj.board : null);
 /** Whether a project (its silinx.json) is a multi-device one: of a System's profile, not a processor board's single device
  *  project (whose embedded profile is a System's too, #7631: Open Project, list_projects and project_info said so). */
-export const isMultiDevice = pj => isSystemProject(pj) && !processorBoardOf(pj);
+export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
 const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };

@@ -5,7 +5,7 @@
 // variant the board's for the device), device, top module and constraints as silinx.json says them; a design project's node
 // (kind design: drawings simulated, no board) its top module. core/project-device-info.js reads its nodes from here.
 // Isomorphic module (browser + Node).
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 import { SYSTEM_FORMAT, SYSTEM_VERSION, benchFileOf, readBenchModel, BENCH_PATH } from './bench-doc.js';
 import { noDevice } from './project-devices.js';
 import { resolveBoard } from './devices.js';
@@ -54,7 +54,7 @@ const circuitTexts = (texts) => { const c = Object.entries(texts).filter(([f]) =
 export function projectBenchModel(pj, { files = [], texts = {} } = {}) {
   const p = pj || {};
   // (a System document the project's System when it is its top: a multi-device project's with no module as its top, #5440)
-  if (!isSystemProject(p) || p.top) {   // (what its bench holds, #7925: a System document of before is read by its migration alone)
+  if (!systemOnBench(p) || p.top) {   // (what its bench holds, #7925: a System document of before is read by its migration alone)
     return { model: { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(p.name ?? 'system'), nodes: [singleNode(p, texts)], links: [] },
       implicit: true, system: null, error: null };
   }
@@ -77,7 +77,7 @@ const CHIP_BENCHED = new Set(['icestick', 'icestick-vga']);
  *  device, board's variant, constraints: the project's System's node); a device with no board, its own chip's node (#8049);
  *  null for any other project, or a bench with neither its board nor its chip on it. */
 export function singleBenchSystem(pj, m, path) {
-  if (isSystemProject(pj) && !pj?.top) return null;
+  if (systemOnBench(pj) && !pj?.top) return null;
   const own = projectBenchModel(pj).model.nodes[0];
   // (its board's node, else its own chip's, #8049: a device with no board on its bench as its chip, chip:<part>-<package>)
   // (a board with no bench part, #8174: its bench holds its chip, tried on its board; the iCEstick's made before it had

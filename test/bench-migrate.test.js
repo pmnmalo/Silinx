@@ -15,7 +15,7 @@ import { withCableLinks } from '../core/circuit-cables.js';
 import { isNodePart, NODE_PROPS, writeSystem } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 
 const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
@@ -54,7 +54,7 @@ test('#6477 every System example bench-only; its System made a document of befor
   for (const name of fs.readdirSync(EX).sort()) {
     const { pj, files, texts } = read(name);
     if (!benchOnly(files)) { assert.ok(!files.some((f) => f.endsWith('.sys.json')), `${name}: a System document left`); continue; }
-    if (!isSystemProject(pj)) continue;   // (a Circuit example's bench, #7044: a circuit, no System; one FPGA's, adc-pmod's, #7925)
+    if (!systemOnBench(pj)) continue;   // (a Circuit example's bench, #7044: a circuit, no System; one FPGA's, adc-pmod's, #7925)
     const old = asDocument(pj, files, texts);
     const r = migrateToBench(old.files, old.texts);
     assert.ok(r && !r.error, `${name}: ${r?.error}`);

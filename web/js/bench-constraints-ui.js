@@ -14,7 +14,7 @@ import { following } from './collab-state.js';
 import { elaborate } from '/core/compile.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { benchFileOf, readBenchModel, systemFileText } from '/core/bench-doc.js';
-import { isSystemProject } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-kind.js';
 import { changeNode } from '/core/bench-edit.js';
 import { nodeBoard } from '/core/bench-fpga-project.js';
 import { constraintsPaths, nodeConstraintsIn, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
@@ -31,7 +31,7 @@ function portsOf(mod) {
 
 // the System document of the open project: { file, system } (its text as last read), or null
 function projectSystemDoc() {
-  if (!isSystemProject(S.project)) return null;   // (a Circuit or an FPGA project's bench is no System's, #6834)
+  if (!systemOnBench(S.project)) return null;   // (a Circuit or an FPGA project's bench is no System's, #6834)
   const file = benchFileOf(filesState.fileTree || []);
   const r = file ? readBenchModel(designState.viewTexts?.[file] ?? '', { path: file, project: S.project?.name }) : null;
   return r?.system ? { file, system: r.system } : null;

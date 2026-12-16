@@ -7,7 +7,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, clip, elaborateView, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 import { designSize, svInVerilogFiles } from '../core/hdl-check.js';
 import { parseTime, parseValue } from '../core/ssim-values.js';
 import { findSignalIn, injectForceIn } from '../core/ssim-forces.js';
@@ -37,8 +37,8 @@ async function systemOf(name, top) {
   const pj = await P.readProject(name).catch(() => null);
   // (#a,b: its nodes a and b alone, #5581; the project's System's when no file is named; a multi-device project's bench, its
   // System when it has no System document, #6433; a System document's name, its bench's once migrated, refused else, #7925)
-  if (top && !top.startsWith('#')) { const f = top.replace(/#.*$/, ''); return isSystemFile(f) || (isSystemSource(f) && isSystemProject(pj)) ? top : null; }
-  if (!isSystemProject(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' is not a multi-device project`); return null; }
+  if (top && !top.startsWith('#')) { const f = top.replace(/#.*$/, ''); return isSystemFile(f) || (isSystemSource(f) && systemOnBench(pj)) ? top : null; }
+  if (!systemOnBench(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' is not a multi-device project`); return null; }
   const f = benchFileOf(await P.fileTree(name));
   if (!f) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
   return f + (top || '');

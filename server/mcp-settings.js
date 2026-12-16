@@ -12,7 +12,7 @@ import { topForBoardText } from '../core/board-generics.js';
 import { boardOfProject } from '../core/board-constraints.js';
 import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
-import { DESIGN_ONLY_MESSAGES, isSystemProject } from '../core/project-kind.js';
+import { DESIGN_ONLY_MESSAGES, systemOnBench } from '../core/project-kind.js';
 import { oneFpga, noDevice } from '../core/project-devices.js';
 import { benchFileOf, readBenchModel, mcuBoard, mcuType } from '../core/bench-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
@@ -30,7 +30,7 @@ const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) 
 // a project's programmer (#6800, Toolchain Settings' This project): a tool of its board's or its family's
 // (core/family-profile.js programmersFor), its cable; both empty: the board's default
 async function setProgrammer(name, pj, { tool, cable }) {
-  if (!pj.device?.part || !oneFpga(pj) || isSystemProject(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no programmer to choose`);
+  if (!pj.device?.part || !oneFpga(pj) || systemOnBench(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no programmer to choose`);
   const { programmersFor } = await import('../core/family-profile.js');
   const { VALUE } = await import('./programmer-values.js');
   const board = pj.board ? (await devices()).resolveBoard(pj.board)?.board || null : null;
@@ -56,8 +56,8 @@ async function setProgrammer(name, pj, { tool, cable }) {
 async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'try_nodes' : 'simulation';
   // (another project's Simulate: its breakpoints alone, on its VHDL and Verilog lines, #6650)
-  if (!isSystemProject(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints')) return hdlBreakpoints(name, pj, simulation.breakpoints, others);
-  if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
+  if (!systemOnBench(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints')) return hdlBreakpoints(name, pj, simulation.breakpoints, others);
+  if (!systemOnBench(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: the bench's, given alone (its FPGAs' properties are not the project's)`);
   const files = await P.fileTree(name), f = benchFileOf(files);
   const r = f ? readBenchModel(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
@@ -187,7 +187,7 @@ export const SETTINGS_TOOLS = [
       const device = [board, variant, part, pkg, speed, synthTool, language, args.update_constraints].some(x => x !== undefined);
       // (a System's, or a processor board's, project: its nodes name their boards and languages; Design Properties shows
       // none of these, #6267)
-      if (device && isSystemProject(pj)) {
+      if (device && systemOnBench(pj)) {
         const mcu = processorBoardOf(pj);
         throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit)`
           : `the project '${name}' is a multi-device project: its nodes name their boards and languages, their parts on its bench (edit_circuit)`);

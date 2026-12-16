@@ -4,7 +4,7 @@
 // its uses on the bench removed with it, every use named in its warning first.
 import * as P from './projects.js';
 import { toolError } from './mcp-util.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 import { deviceDir } from '../core/import-source.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
@@ -13,7 +13,7 @@ import { leavingUses, libraryModuleOf, missingRemovedLine, removeMissing, remove
 // the project's bench (null: none) and its single device ({ id, top }, null: a multi-device project's)
 async function benchOf(name) {
   const pj = await P.readProject(name);
-  const single = isSystemProject(pj) ? null : { id: deviceDir(pj), top: pj.top || null };
+  const single = systemOnBench(pj) ? null : { id: deviceDir(pj), top: pj.top || null };
   if (!(await P.fileTree(name)).includes(BENCH_PATH)) return { m: null, single };
   try { return { m: normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH))), single }; } catch { return { m: null, single }; }
 }

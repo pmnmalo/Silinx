@@ -14,7 +14,7 @@ import { confirmDlg, runAction } from './ui.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
 import { BENCH_PATH, partNodeKind } from '/core/bench-doc.js';
-import { isSystemProject } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-kind.js';
 import { partDef } from '/core/circuit-parts.js';
 import { deleteItems } from '/core/circuit-group.js';
 import { removeDeviceSources, addDeviceSourcesBack, folderTop, removedText, addedBackText, singleFolder, placedFolder } from '/core/device-remove.js';
@@ -23,14 +23,14 @@ const tree = () => filesState.diskTree || filesState.fileTree || [];
 // a part that is a device of the bench (a board, a microcontroller: its node's folder its label), not a circuit's
 const deviceOf = (p) => { const k = partNodeKind(p, partDef(p.type)); return k && k !== 'circuit' ? String(p.label || p.id) : null; };
 // a device's folder: a System's node's its label, a single device's its project's device folder
-const folderOf = (p) => { const id = deviceOf(p); return id && !isSystemProject(S.project) ? singleFolder(S.project, id) : id; };
+const folderOf = (p) => { const id = deviceOf(p); return id && !systemOnBench(S.project) ? singleFolder(S.project, id) : id; };
 
 /** The bench's parts `ids` deleted (the Circuit editor `ed` of bench.circ.json): handled here (true) when one is a device
  *  (`always`: even with no sources, the Design pane's), else false (the editor's own delete, as any part's). */
 export async function deleteDevices(ed, ids, { always = false } = {}) {
   const parts = (ed.getModel().parts ?? []).filter((p) => ids.includes(p.id));
   if (!S.project) return false;
-  const devices = parts.map(folderOf).filter(Boolean), single = !isSystemProject(S.project);
+  const devices = parts.map(folderOf).filter(Boolean), single = !systemOnBench(S.project);
   if (!devices.length) return false;
   const { removed } = removeDeviceSources(S.project, tree(), devices, { single });
   if (!removed.length && !always) return false;
@@ -55,7 +55,7 @@ export async function deleteDevices(ed, ids, { always = false } = {}) {
 export async function deleteDeviceRow(node) {
   const { openCircuit } = await import('./drawings.js');
   await openCircuit(BENCH_PATH);
-  const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor, p = ed?.getModel().parts?.find((x) => (isSystemProject(S.project) ? deviceOf(x) === node?.id : !!deviceOf(x)));
+  const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor, p = ed?.getModel().parts?.find((x) => (systemOnBench(S.project) ? deviceOf(x) === node?.id : !!deviceOf(x)));
   if (p) await deleteDevices(ed, [p.id], { always: true });
 }
 

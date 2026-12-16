@@ -28,13 +28,14 @@ export const newSystemKind = k => k === SYSTEM_KIND || k === 'embedded';
 /** Whether a new project's kind (New Project's, the MCP's new_project's) is an FPGA project's: none given, or fpga (#8241:
  *  a board given alone its own device). */
 export const newFpgaKind = given => !given || given === 'fpga';
-/** Whether a project (its silinx.json, read) is a multi-device project: its bench holding several devices, an instrument or
- *  a processor board, whose machinery is a System's (#7925 A3: core/project-devices.js systemOnBench). */
-export const isSystemProject = pj => systemOnBench(pj);
+/** Whether a project's bench runs as several devices (its bench holding several devices, an instrument or a processor
+ *  board, whose machinery is a System's): core/project-devices.js systemOnBench, given here to this module's importers
+ *  (#8645: named by what the bench holds, no type of project; isSystemProject before). */
+export { systemOnBench };
 /** Whether `path` is the bench of the project `pj` when it is no multi-device project (#6834: a Circuit project's, an FPGA Board
  *  project's, core/project-bench.js): a drawing alone, neither a module of its design nor made into HDL (a System
  *  project's is its System's). */
-export const ownBench = (pj, path) => path === BENCH_PATH && !!pj && !isSystemProject(pj);
+export const ownBench = (pj, path) => path === BENCH_PATH && !!pj && !systemOnBench(pj);
 /** Why a project of `kind` cannot start from `template`, or why `kind` is no kind (New Project, the server's and the
  *  browser edition's stores, the MCP's new_project: one rule, one message), or null. */
 export function createRefusal(given, template = 'empty') {
@@ -58,7 +59,7 @@ export function createRefusal(given, template = 'empty') {
 /** Why an example of `json` (its silinx.json) cannot be made with a board or a device, or null: a System example has
  *  none (its System names each FPGA node's). */
 export function boardRefusal(json, { board, device } = {}) {
-  return isSystemProject(json) && (board || device) ? `${json.name}: a multi-device project has no board: its System names each FPGA node's` : null;
+  return systemOnBench(json) && (board || device) ? `${json.name}: a multi-device project has no board: its System names each FPGA node's` : null;
 }
 
 /** A multi-device project's silinx.json: no board, no constraints, no top module (its System is its top). */

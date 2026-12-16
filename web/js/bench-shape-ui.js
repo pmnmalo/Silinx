@@ -4,7 +4,7 @@
 // out of the project, its folder kept, #7570: web/js/device-remove-ui.js). Each line in the console, as the MCP's
 // edit_circuit says it.
 import { benchChange, benchChangeText, benchDevices } from '/core/bench-shape.js';
-import { isSystemProject } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-kind.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { api } from './api.js';
 import { S, app } from './app.js';
@@ -28,7 +28,7 @@ export async function benchBeforeSave(m) {
 // a single device's empty bench given a device (its sources taken out with it, #7570): { placed }, its folder's sources back
 function placedAgain(pj, before, m) {
   const now = benchDevices(m);
-  if (isSystemProject(pj) || benchDevices(before).length || now.length !== 1 || now[0].kind === 'instrument') return null;
+  if (systemOnBench(pj) || benchDevices(before).length || now.length !== 1 || now[0].kind === 'instrument') return null;
   return { placed: async () => (await import('./device-remove-ui.js')).placedSingle(now[0]) };
 }
 

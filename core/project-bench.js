@@ -6,7 +6,7 @@
 // (#6477, #6788). A project with none gets it when it opens (server/bench-migrate.js, the browser's store), one made new
 // too (it opens). Isomorphic module (browser + Node).
 import { BENCH_PATH, mcuBoard } from './bench-doc.js';
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 import { noDevice, devicesOnBench } from './project-devices.js';
 import { describedShape } from './project-migrations.js';
 import { normalizeCircuit } from './circuit.js';
@@ -39,7 +39,7 @@ export function fpgaBenchPart(board, device = null) {
 
 /** Whether the project `pj` (its silinx.json) has a bench of this kind (#6834): a Circuit project, or a single device project on an
  *  FPGA board (a processor board's is its own, made by Add Bench: #6322). */
-export const benchedProject = (pj) => !!pj && !mcuBoard(pj.board) && (devicesOnBench(pj) ? !isSystemProject(pj) : ['circuit', 'single'].includes(describedShape(pj)));
+export const benchedProject = (pj) => !!pj && !mcuBoard(pj.board) && (devicesOnBench(pj) ? !systemOnBench(pj) : ['circuit', 'single'].includes(describedShape(pj)));
 
 /** Whether the bench made for the project `pj` holds no device: its bench's devices, or, read without its bench (a project
  *  of before, an example's description: the bench this makes is its migration), as its description says (#7925: the

@@ -105,7 +105,7 @@ export const DEVICE_CHANGE_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     async run({ project: name, device = null, board = null, variant = null, part = null, package: pkg = null, speed = null, preferred_language: lang = null, runtime = null }) {
       const pj = await readProject(name);
-      const C = await import('../core/device-change.js'), M = await import('../core/device-change-mcu.js'), { isSystemProject } = await import('../core/project-kind.js');
+      const C = await import('../core/device-change.js'), M = await import('../core/device-change-mcu.js'), { systemOnBench } = await import('../core/project-kind.js');
       const m = await benchOf(name), p = partOf(m, device, (x) => C.isFpgaDevice(x) || M.isProcessorDevice(x));
       // (a processor board: another board, its Python firmware, #7604's second part)
       if (M.isProcessorDevice(p)) {
@@ -124,7 +124,7 @@ export const DEVICE_CHANGE_TOOLS = [
       if (none && !part && !lang) throw toolError('give board (or none, then part and package), or preferred_language');
       // (no board nor part given: its own board or chip, its language alone changed)
       const target = !none ? { board, variant, part } : part ? { device: { part, package: pkg, speed } } : C.ownTarget(p);
-      const r = isSystemProject(pj) ? await changeNode(name, m, p, target, lang) : await changeSingle(name, m, p, target, lang);
+      const r = systemOnBench(pj) ? await changeNode(name, m, p, target, lang) : await changeSingle(name, m, p, target, lang);
       return { text: r.lines.join('\n'), data: { project: name, device: r.device, board: !none ? board : part ? null : C.partBoard(p), constraints: r.constraints, warnings: r.lines.filter((l) => /^WARNING/.test(l)) } };
     },
   },

@@ -13,7 +13,7 @@ import { MAX_CYCLES, tryDrawing } from './mcp-simulate-drawing.js';
 import { tryProgram } from './mcp-try-routine.js';
 import { TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 import { noDevice } from '../core/project-devices.js';
 import { BENCH_PATH, benchFileOf, isNodePart } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
@@ -36,7 +36,7 @@ const OWN = {
 // (its project file's, no bench: core/project-bench-model.js)
 async function systemOfProject(name) {
   const pj = await P.readProject(name);
-  if (isSystemProject(pj) && !pj.top) {
+  if (systemOnBench(pj) && !pj.top) {
     const file = benchFileOf(await P.fileTree(name));
     if (!file) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
     const { projectSystemOf } = await import('./bench-plan.js');
@@ -109,8 +109,8 @@ async function singleBench(name) {
 async function benchFile(name, file) {
   if (!/\.circ\.json$/i.test(file)) return false;
   const pj = await P.readProject(name).catch(() => null);
-  if (pj && file === BENCH_PATH && (!isSystemProject(pj) || pj.top)) return !!await singleBench(name);   // (a single FPGA project's)
-  if (!pj || !isSystemProject(pj) || pj.top || benchFileOf(await P.fileTree(name)) !== file) return false;
+  if (pj && file === BENCH_PATH && (!systemOnBench(pj) || pj.top)) return !!await singleBench(name);   // (a single FPGA project's)
+  if (!pj || !systemOnBench(pj) || pj.top || benchFileOf(await P.fileTree(name)) !== file) return false;
   let m;
   try { m = JSON.parse(await P.readFile(name, file)); } catch { return false; }
   return (m?.parts ?? []).some((p) => isNodePart(partDef(p.type)));

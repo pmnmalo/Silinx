@@ -11,7 +11,7 @@ import { missingBench, benchWithBoard } from '../core/project-bench.js';
 import { projectFromBench } from '../core/device-settings.js';
 import { projectJsonText } from '../core/project-defaults.js';
 import { CIRCUIT_ORDER } from '../core/examples.js';
-import { isSystemProject } from '../core/project-kind.js';
+import * as kind from '../core/project-kind.js';
 import { mcuBoard, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,7 +27,7 @@ test('the examples: no device on a Circuit example\'s bench, one FPGA on an FPGA
     // (read with its bench, #7925: a project read without it is one FPGA's)
     const benchFile = path.join(ROOT, 'examples', ex, FOLDER_BENCH_PATH);
     const text = fs.existsSync(benchFile) ? fs.readFileSync(benchFile, 'utf8') : null;
-    if (isSystemProject(withBenchDevices(pj, text)) || mcuBoard(pj.board)) continue;   // (their benches theirs already, made otherwise)
+    if (systemOnBench(withBenchDevices(pj, text)) || mcuBoard(pj.board)) continue;   // (their benches theirs already, made otherwise)
     const read = projectFromBench(pj, text ?? missingBench(pj, []).text);
     const circuit = CIRCUIT_ORDER.includes(ex);
     assert.deepEqual([noDevice(read), oneFpga(read), devicesOnBench(read).length], [circuit, !circuit, circuit ? 0 : 1], ex);
@@ -96,7 +96,8 @@ test('#7925 A3 oneDevice, severalDevices, systemOnBench: the bench asked (whatev
   assert.deepEqual(benches.map(severalDevices), [false, false, false, false, true, true, true]);
   // (a processor board alone a System's machinery, #5874; an FPGA or a chip alone not)
   assert.deepEqual(benches.map(systemOnBench), [false, false, false, true, true, true, true]);
-  assert.deepEqual(benches.map(isSystemProject), benches.map(systemOnBench), 'isSystemProject the bench\'s');
+  assert.equal(kind.systemOnBench, systemOnBench, 'project-kind.js gives project-devices.js\'s systemOnBench (#8645, isSystemProject before)');
+  assert.equal(kind.isSystemProject, undefined, 'no name of a type of project (#8645)');
   // (read from a bench: a processor board's, a board and a chip)
   const uno = withBenchDevices({ name: 'u' }, bench([{ id: 'U1', type: 'arduino-uno', x: 0, y: 0 }]));
   assert.deepEqual([uno[ON_BENCH].map((d) => d.kind), oneDevice(uno), severalDevices(uno), systemOnBench(uno)], [['mcu'], true, false, true]);

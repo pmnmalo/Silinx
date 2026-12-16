@@ -9,7 +9,7 @@ import { withBoardPs } from './zynq-ps.js';
 import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 import { isName } from './ident.js';
 import { inLibrary, takenMessage } from './bench-layout.js';
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
 export const IMPORT_SOURCE_ROLES = [['design', 'All (Implementation + Simulation)'], ['impl', 'Implementation only'], ['sim', 'Simulation only']];
@@ -172,7 +172,7 @@ const nodeDirs = (pj) => [...new Set((pj?.files ?? []).map((f) => String(f.path)
 export function renamedPath(pj, from, to) {
   const s = String(to ?? '').trim().replace(/^(\.\/)+/, '');
   // (a multi-device project's file, #7733: its device's folder its path's first, unless typed into another device's)
-  const dirs = isSystemProject(pj) ? nodeDirs(pj) : [];
+  const dirs = systemOnBench(pj) ? nodeDirs(pj) : [];
   const d = deviceDir(pj) ?? dirs.find((x) => String(from ?? '').toLowerCase().startsWith(`${x.toLowerCase()}/`)) ?? null;
   if (!d || !String(from ?? '').toLowerCase().startsWith(`${d.toLowerCase()}/`) || /^lib(\/|$)/i.test(s)) return s;
   if (dirs.some((x) => x.toLowerCase() === s.split('/')[0].toLowerCase())) return s;

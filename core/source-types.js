@@ -16,7 +16,7 @@ export const DEVICE_SOURCES = {
   // (no circuit, #8042, the maintainer's: a circuit is the bench's, the Library's or a project's with no device, never
   // inside an FPGA's design)
   fpga: ['boolean', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'clock_manager', 'block_memory', 'xadc', 'test_bench', 'mem', 'lab', 'c', 'cpp', 'ps', 'package'],   // (ps: a Zynq board's PS program, #4686)
-  // (a project with no device: its sources the bench's, HDL too, #7892)
+  // (a project with no device: its sources the bench's, hand-written HDL too; a drawing's HDL made in memory, no file, #8219)
   design: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'test_bench', 'mem', 'package', 'lab', 'c', 'cpp'],
   // (the bench's own modules, #7427: a virtual chip's, HDL or drawn; their test benches; Silinx HLS's C and C++, register
   // maps and memory files too, simulated there, #8132, the maintainer's; no constraints nor IP, a device's)
@@ -69,7 +69,8 @@ const DEVICE_EXT = { pic24: { assembly: '.s' }, stm32: { assembly: '.s' }, msp43
 /** The end of a source of type `type` (new_source's name) for the kind of device `kind`: its own, else `ext`. */
 export const sourceExtOf = (kind, type, ext) => DEVICE_EXT[kind]?.[type] ?? ext;
 // the views a drawing of each kind of device shows beside it (#6157): its gate-level schematic (a truth table's, a
-// circuit's, a state diagram's) and its HDL an FPGA's, the bench's and a project's with no device (#7892: its HDL shown);
+// circuit's, a state diagram's) and its HDL an FPGA's, the bench's and a project's with no device (#7892: its HDL shown,
+// made in memory on the bench, #8219);
 // a microcontroller's its program generated from it (its node's language, core/drawing-code.js), no hardware view
 const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, hdl: true }, bench: { gates: true, hdl: true }, library: { gates: true, hdl: true } };
 /** The views a drawing of the kind of device `kind` shows beside it: { gates (its gate-level schematic), hdl (its HDL) };

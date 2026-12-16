@@ -524,7 +524,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
   constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
   out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile. The
-  Design pane reads the same (`web/js/design-bench.js` `systemProject`): its top row is the bench's; a bench holding no
+  Design pane reads the same (`web/js/design-bench.js` `devicesInFolders`, #8645): its top row is the bench's; a bench holding no
   device has the bench's own modules under it, no device row, whatever the project's profile; a lone
   FPGA whose sources sit in its folder's `src/` (or at the root) as its row under the bench's; else each device its row,
   its folder's. No kind of project is named or told apart: the rows follow what the bench holds.

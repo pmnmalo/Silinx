@@ -7,7 +7,7 @@ import * as P from './projects.js';
 import { readWithin } from './paths.js';
 import { orderExamples, exampleStarts, exampleName, exampleBoardType } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
-import { DESIGN_KIND, isSystemProject, newSystemKind, offeredExamples } from '../core/project-kind.js';
+import { DESIGN_KIND, systemOnBench, newSystemKind, offeredExamples } from '../core/project-kind.js';
 import { noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 // (the devices on a project's bench, #7892: what it is; [] read without its bench)
@@ -377,11 +377,11 @@ export const PROJECT_TOOLS = [
     async run({ project: name, top, sim_top: simTop, node, update_constraints: constraints = false }) {
       const before = await readProject(name);
       if (!top && !simTop) throw toolError('give top, sim_top or both');
-      if (node != null && !(top && isSystemProject(before))) throw toolError('node: the board of a multi-device project whose top module top is to be');
+      if (node != null && !(top && systemOnBench(before))) throw toolError('node: the board of a multi-device project whose top module top is to be');
       // (a System: the project made a multi-device project, it its top, #5402)
       if (top && (isSystemSource(top) || isSystemFile(top))) { if (simTop) throw toolError('the bench as the top: give no sim_top with it'); return makeSystemTop(name, top); }
       // (a microcontroller's program source of a multi-device or processor board project: its node's program, its top, #7197)
-      if (top && isSystemProject(before) && /\.(ino|c|cpp|s|asm|py)$/i.test(top)) { if (simTop) throw toolError('a microcontroller\'s program as the top: give no sim_top with it'); return makeNodeTop(name, null, top, node ?? null); }
+      if (top && systemOnBench(before) && /\.(ino|c|cpp|s|asm|py)$/i.test(top)) { if (simTop) throw toolError('a microcontroller\'s program as the top: give no sim_top with it'); return makeNodeTop(name, null, top, node ?? null); }
       // each a module of its view, even one with errors (core/project-entries.js topRefusal, the interface's rule, #4733:
       // check_syntax says its errors); a C source's or a drawing's module not made for now too (#2995)
       let topFile = null, topMods = [];   // (the top's file: a multi-device project's node is the one whose folder holds it, #5583)
@@ -398,7 +398,7 @@ export const PROJECT_TOOLS = [
         if (!sim) { topFile = mods.find(m => same(m.name))?.file ?? failed.find(v => same(v.module))?.path ?? null; topMods = mods.map(m => m.name); }
       }
       // (a module of a multi-device project: its FPGA node's top module, the System still the project's top, #5583)
-      if (top && isSystemProject(before)) { const r = await makeNodeTop(name, top, topFile, node ?? null); if (simTop) await P.updateProject(name, pj => ({ ...pj, simTop })); return r; }
+      if (top && systemOnBench(before)) { const r = await makeNodeTop(name, top, topFile, node ?? null); if (simTop) await P.updateProject(name, pj => ({ ...pj, simTop })); return r; }
       if (constraints && !before.board) throw toolError(`the project '${name}' has no board: its constraints cannot come from a board's pins`);
       // (a lone FPGA's constraints file its top's, #8302: core/top-constraints.js, as the interface's; renamed first)
       const c = top ? projectTopConstraints(before, top, { files: await P.fileTree(name), modules: topMods }) : null;

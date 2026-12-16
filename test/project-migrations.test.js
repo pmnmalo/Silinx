@@ -15,7 +15,7 @@ import { projectV1toV2, projectV5toV6, projectV6toV7, describedShape } from '../
 import { migrateProject, olderProject, parseDescription } from '../core/project-json.js';
 import { newProjectJson, projectJsonText } from '../core/project-defaults.js';
 import { PROJECT_VERSION } from '../core/doc-format.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 import { noDevice, oneDevice } from '../core/project-devices.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
@@ -91,7 +91,7 @@ test('every project of the repository: the same project after its migration; the
     if (!pj || typeof pj !== 'object' || Array.isArray(pj)) continue;
     if ('kind' in pj) kinds++;
     const v2 = migrateProject(pj);
-    assert.deepEqual([describedShape(v2), noDevice(v2), oneDevice(v2), isSystemProject(v2)], [describedShape(pj), noDevice(pj), oneDevice(pj), isSystemProject(pj)], f);
+    assert.deepEqual([describedShape(v2), noDevice(v2), oneDevice(v2), systemOnBench(v2)], [describedShape(pj), noDevice(pj), oneDevice(pj), systemOnBench(pj)], f);
     if ((pj.version ?? 1) <= 2) assert.deepEqual([v2.version, 'kind' in v2, typeof v2.profile], [PROJECT_VERSION, false, 'string'], f);
   }
   assert.ok(kinds >= 12, `${kinds} with a kind`);

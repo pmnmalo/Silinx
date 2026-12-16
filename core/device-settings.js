@@ -14,7 +14,7 @@
 // circuit (its top the bench's own `module`); one FPGA or chip, a single device (its part's, as above); one processor board,
 // its board its part's, its program its part's firmware (#7197); several, or an instrument, a multi-device project.
 import { BENCH_PATH, partNodeKind, mcuBoard } from './bench-doc.js';
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 import { describedShape } from './project-migrations.js';
 import { ON_BENCH } from './project-devices.js';
 import { benchDevices, benchShape, chipDevice, withBenchDevices } from './bench-shape.js';
@@ -88,7 +88,7 @@ export function benchDeleteRefusal(benchText) {
 // whether the project `pj`'s settings may be its single device's part's: a project of one device (not a multi-device
 // System's nor a processor board's; a circuit's that is given an FPGA too, #7892: the part, settingsPart, says it); a project
 // read without its bench's devices (one of before, its settings moved by its migration), as its description says (#7925)
-const ownsDevice = (pj) => (Array.isArray(pj[ON_BENCH]) ? !isSystemProject(pj) : !['mcu', 'multi'].includes(describedShape(pj))) && !mcuBoard(pj.board);
+const ownsDevice = (pj) => (Array.isArray(pj[ON_BENCH]) ? !systemOnBench(pj) : !['mcu', 'multi'].includes(describedShape(pj))) && !mcuBoard(pj.board);
 
 /**
  * The project `pj` (its silinx.json, read) as the project is in memory: the settings its silinx.json has not (format 3) read

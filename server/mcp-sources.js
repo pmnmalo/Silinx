@@ -6,7 +6,7 @@
 // none (web/js/app.js fixMissingTops).
 import * as P from './projects.js';
 import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 import { renamedPath } from '../core/import-source.js';
 import { inBench, inLibrary } from '../core/bench-layout.js';
 import { NODE_UNSET_REFUSAL } from '../core/bench-top.js';
@@ -70,7 +70,7 @@ export const SOURCE_TOOLS = [
     async run({ project: name, simulation = false, top, path: rel, node }) {
       const pj = await readProject(name);
       // (a multi-device project: its top its System, an FPGA board's top module unset, #5583, #7533)
-      if (!simulation && isSystemProject(pj)) {
+      if (!simulation && systemOnBench(pj)) {
         if (!top) throw toolError(`top: the FPGA board's top module to unset (${NODE_UNSET_REFUSAL})`);
         return (await import('./mcp-bench-top.js')).unsetNodeTop(name, top, rel ?? null, node ?? null);
       }

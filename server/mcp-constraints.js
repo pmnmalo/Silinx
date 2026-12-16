@@ -7,7 +7,7 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, diagLine, diagJson } from './mcp-util.js';
 import { boardOfProject, ucfPort } from '../core/board-constraints.js';
 import { constraintsFileDiagnostics } from '../core/constraints-diagnostics.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 import { benchFileOf, readBenchModel } from '../core/bench-doc.js';
 import { nodeConstraintsTarget } from '../core/bench-constraints.js';
 import { CONSTRAINTS_FILE } from '../core/flow-files.js';
@@ -29,7 +29,7 @@ async function topPorts(name, pj) {
 // the project as a System's FPGA node checks its constraints file `path` (its module the top, its board and device), or
 // null (not a multi-device project, not a node's file)
 async function nodeTarget(name, pj, path) {
-  if (!path || !isSystemProject(pj)) return null;
+  if (!path || !systemOnBench(pj)) return null;
   const f = benchFileOf(await P.fileTree(name));
   const sys = f ? readBenchModel(await P.readFile(name, f).catch(() => ''), { path: f, project: name }).system : null;
   const target = nodeConstraintsTarget(sys, path);   // (core/bench-constraints.js: the editor's too, #6476)

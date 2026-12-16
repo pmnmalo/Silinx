@@ -42,10 +42,10 @@ test('#5440 #7925 a multi-device project\'s profile its bench\'s, never written;
   // (the browser edition's reading, its description's profile kept for its migration; the predicate every reader uses: its
   // bench's, never a kind or a profile, #7925)
   const { normalizeProjectJson } = await import('../web/js/project-store.js');
-  const { isSystemProject } = await import('../core/project-kind.js');
+  const { systemOnBench } = await import('../core/project-kind.js');
   assert.deepEqual([normalizeProjectJson({ name: 'old1', profile: 'system' }, 'old1').json.profile, normalizeProjectJson({ name: 'old1', kind: 'codesign' }, 'old1').json.profile,
-    isSystemProject({ kind: 'codesign' }), isSystemProject({ kind: 'system' }), isSystemProject({ profile: 'embedded' }), isSystemProject({ kind: 'design' })],
+    systemOnBench({ kind: 'codesign' }), systemOnBench({ kind: 'system' }), systemOnBench({ profile: 'embedded' }), systemOnBench({ kind: 'design' })],
   ['system', 'fpga', false, false, false, false]);   // (an FPGA project's profile written too, #5907)
   const two = [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, { id: 'U1', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }];
-  assert.deepEqual([isSystemProject({ kind: 'design', onBench: two }), isSystemProject({ kind: 'system', onBench: [] })], [true, false]);
+  assert.deepEqual([systemOnBench({ kind: 'design', onBench: two }), systemOnBench({ kind: 'system', onBench: [] })], [true, false]);
 });

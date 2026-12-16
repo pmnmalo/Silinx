@@ -28,7 +28,7 @@ import { designState } from './state-design.js';
 import { openFocused } from './doc-focus.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
 import { removal } from './design-removal.js';
-import { systemProject, topRow, psBranch, fileDevices, isDeviceTop } from './design-bench.js';
+import { devicesInFolders, topRow, psBranch, fileDevices, isDeviceTop } from './design-bench.js';
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
@@ -535,7 +535,7 @@ export const topMenuItem = (mod, set, file = null, node = rowNode) => (file && !
 let rowNode = null, topNode = null;
 // a row's menu (made by menu(e)), its row's device known to its Set / Unset as Top Module (#8228)
 function rowContextMenu(e, menu) {
-  rowNode = systemProject() && menusLoaded ? menusLoaded.deviceOfRow(e?.target) : null;   // (design-menus.js's, loaded with the pane)
+  rowNode = devicesInFolders() && menusLoaded ? menusLoaded.deviceOfRow(e?.target) : null;   // (design-menus.js's, loaded with the pane)
   try { return menu(e); } finally { rowNode = null; }
 }
 /** Unset as Top Module (#1220): the project's top, or a device's (web/js/project-top-ui.js, loaded on first use, #8258). */

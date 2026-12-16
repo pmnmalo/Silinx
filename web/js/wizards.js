@@ -21,7 +21,7 @@ import { kindStep } from './project-kind-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain, supportedFamilies } from '/core/family-profile.js';
-import { DESIGN_KIND, isSystemProject } from '/core/project-kind.js';
+import { DESIGN_KIND, systemOnBench } from '/core/project-kind.js';
 import { noDevice, oneDevice, benchHoldsText } from '/core/project-devices.js';
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
 import { placeLines, placeText } from '/core/project-place.js';
@@ -536,7 +536,7 @@ export async function projectProperties() {
   let pj = pj0;
   // (the device's properties, #6808: the project's name is Project Properties'; a project with no FPGA of its own, no
   // device or several on its bench, has none, #7925 A3)
-  if (!oneDevice(pj) || (isSystemProject(pj) && !pj.top)) return commandInfo('Design Properties', 'This project has no FPGA of its own: its name is in Project Properties (the project\'s menu in the Design pane, or the Project menu).');
+  if (!oneDevice(pj) || (systemOnBench(pj) && !pj.top)) return commandInfo('Design Properties', 'This project has no FPGA of its own: its name is in Project Properties (the project\'s menu in the Design pane, or the Project menu).');
   const boardSel = select(boardOptions(db), pj.board || '');
   const buttons = [{ label: 'OK', value: true, primary: true }, { label: 'Cancel', value: null }];
   const dp = devicePicker(db, pj.device);

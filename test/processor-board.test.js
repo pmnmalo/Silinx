@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, isMultiDevice, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
 import { ON_BENCH, oneDevice } from '../core/project-devices.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { migrateToBench } from '../core/bench-migrate.js';
@@ -66,7 +66,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   assert.match(cp.writes[1].text, /digitalio\.DigitalInOut\(board\.LED\)/);
   // (its silinx.json: no profile, its bench's devices with it (#7925 A3), a System's machinery; its System its top, no constraints)
   const r = processorProject(fresh('p'), 'pico');
-  assert.deepEqual([r.project[ON_BENCH], isSystemProject(r.project), 'profile' in r.project, r.project.top, 'topSourceType' in r.project, r.project.constraints, r.project.kind],
+  assert.deepEqual([r.project[ON_BENCH], systemOnBench(r.project), 'profile' in r.project, r.project.top, 'topSourceType' in r.project, r.project.constraints, r.project.kind],
     [[{ id: 'RP1', kind: 'mcu', board: 'pico', type: 'pico' }], true, false, '', false, null, undefined]);
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectDeviceInfo(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
@@ -148,11 +148,11 @@ test('#6477 a bench-only System: nothing to migrate; its bench holding its Ardui
   assert.equal(migrateToBench(files, texts), null);
   const m = JSON.parse(texts[BENCH_PATH]);
   const both = withBenchDevices(pj, texts[BENCH_PATH]);
-  assert.deepEqual([both[ON_BENCH].map(d => [d.id, d.kind]), oneDevice(both), isSystemProject(both)], [[['M1', 'mcu'], ['F1', 'fpga']], false, true]);
+  assert.deepEqual([both[ON_BENCH].map(d => [d.id, d.kind]), oneDevice(both), systemOnBench(both)], [[['M1', 'mcu'], ['F1', 'fpga']], false, true]);
   // (its Uno alone on its bench, #6590: the FPGA and the cable taken off)
   const unoAlone = JSON.stringify({ ...m, parts: m.parts.filter(p => p.label !== 'fpga'), cables: [] });
   const one = withBenchDevices(pj, unoAlone);
-  assert.deepEqual([one[ON_BENCH].map(d => [d.id, d.kind, d.board]), oneDevice(one), isSystemProject(one)], [[['M1', 'mcu', 'arduino-uno']], true, true]);
+  assert.deepEqual([one[ON_BENCH].map(d => [d.id, d.kind, d.board]), oneDevice(one), systemOnBench(one)], [[['M1', 'mcu', 'arduino-uno']], true, true]);
   assert.deepEqual(readBenchModel(unoAlone, { path: BENCH_PATH }).system.nodes.map(n => n.id), ['uno', 'bench']);
 });
 

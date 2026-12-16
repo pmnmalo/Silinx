@@ -12,7 +12,7 @@ import { renameEntries } from './project-entries.js';
 import { relInNode, RESERVED_NAMES, reservedNameError } from './bench-layout.js';
 import { isName } from './ident.js';
 import { BENCH_PATH, isSystemFile } from './bench-doc.js';
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 
 export { folderBase } from './import-source.js';
 
@@ -72,7 +72,7 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
   // devices its bench holds: its nodes' folders as they are, #7348)
   // (what it is its bench's: the project read with its bench's devices, #7925)
   const bench = read(texts[BENCH_PATH] ?? '');
-  if (isSystemProject(Array.isArray(pj?.onBench) ? pj : withBenchDevices(pj, bench)) || files.some(isSystemFile)) return null;
+  if (systemOnBench(Array.isArray(pj?.onBench) ? pj : withBenchDevices(pj, bench)) || files.some(isSystemFile)) return null;
   const devs = bench ? benchDevices(bench) : [];
   if (devs.length !== 1 || devs[0].kind === 'instrument') return null;
   const dev = devs[0], part = bench.parts.find((p) => p.id === dev.id);

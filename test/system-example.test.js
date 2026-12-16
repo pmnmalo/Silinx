@@ -13,7 +13,7 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { ROOT } from './examples-lib.mjs';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
-import { createRefusal, boardRefusal, asSystemProject, isSystemProject, SYSTEM_EXAMPLES } from '../core/project-kind.js';
+import { createRefusal, boardRefusal, asSystemProject, systemOnBench, SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { benchLinks } from '../core/circuit-cables.js';
@@ -76,7 +76,7 @@ test('#4702 the kinds\' rules: a multi-device project empty or from a System exa
   assert.equal(createRefusal('pico', 'empty'), 'unknown project kind \'pico\'');
   const j = newProjectJson('sys1', { kind: 'system' });
   // (no profile: its bench says what it is, empty until its devices are placed on it, #7925 A3)
-  assert.deepEqual([j.kind, j.profile, j.onBench, j.board, j.constraints, j.top, isSystemProject(j)], [undefined, undefined, [], null, null, '', false]);
+  assert.deepEqual([j.kind, j.profile, j.onBench, j.board, j.constraints, j.top, systemOnBench(j)], [undefined, undefined, [], null, null, '', false]);
   assert.deepEqual(asSystemProject({ name: 'x', board: 'basys2', constraints: 'c.ucf', top: 'uart' }), { name: 'x', board: null, constraints: null, top: '' });
 });
 

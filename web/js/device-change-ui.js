@@ -21,7 +21,7 @@ import { boardOptions, devicePicker } from './device-picker.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
-import { isSystemProject } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-kind.js';
 import { partDefOf } from '/core/circuit-parts.js';
 import { elaborate } from '/core/compile.js';
 import { toolchainsFor } from '/core/family-profile.js';
@@ -33,7 +33,7 @@ const tree = () => filesState.fileTree || [];
 const log = (line) => appLog(line.replace(/^WARNING: /, ''), /^WARNING: /.test(line) ? 'warn' : 'info');
 const named = (p) => String(p.label || p.id);
 // a single device's language its project's (#7191), a multi-device project's device's its part's
-const wasLang = () => (isSystemProject(S.project) ? null : languageOf(S.project));
+const wasLang = () => (systemOnBench(S.project) ? null : languageOf(S.project));
 
 // the top module `top`'s ports, as I/O Pin Planning reads them, and its generics' names (#8481): { ports, generics }; null
 // when it does not elaborate
@@ -134,7 +134,7 @@ export async function changeDevicePart(ed, id) {
     if (r.error) { commandError('Change Device', r.error); return; }
     // (its steps core/device-change-apply.js's, the MCP's change_device's too, #7731)
     const A = await import('/core/device-change-apply.js');
-    try { await (isSystemProject(S.project) ? A.changeNode : A.changeSingle)(pageStore(), S.project.name, ed.getModel(), p, r, uiHooks()); } catch (e) { commandError('Change Device', e.message); return; }
+    try { await (systemOnBench(S.project) ? A.changeNode : A.changeSingle)(pageStore(), S.project.name, ed.getModel(), p, r, uiHooks()); } catch (e) { commandError('Change Device', e.message); return; }
     await (await import('./project.js')).reloadProject();
   });
 }
@@ -145,6 +145,6 @@ export async function changeDevice(node) {
   await openCircuit(BENCH_PATH);
   const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
   const { isProcessorDevice } = await import('/core/device-change-mcu.js');
-  const p = ed?.getModel().parts?.find((x) => (C.isFpgaDevice(x) || isProcessorDevice(x)) && (!isSystemProject(S.project) || named(x) === node?.id));
+  const p = ed?.getModel().parts?.find((x) => (C.isFpgaDevice(x) || isProcessorDevice(x)) && (!systemOnBench(S.project) || named(x) === node?.id));
   if (p) await changeDevicePart(ed, p.id);
 }

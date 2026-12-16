@@ -56,7 +56,7 @@ async function placedBack(name, before, after, renames) {
 // sources back, its top found; their lines
 async function singleBench(name, before, after) {
   const pj = await readProject(name);
-  if ((await import('../core/project-kind.js')).isSystemProject(pj)) return [];
+  if ((await import('../core/project-kind.js')).systemOnBench(pj)) return [];
   const R = await import('../core/device-remove.js');
   const { benchDevices } = await import('../core/bench-shape.js');
   const dev = (m) => benchDevices(m).filter((d) => d.kind !== 'instrument'), was = dev(before), now = dev(after);
@@ -75,7 +75,7 @@ async function singleBench(name, before, after) {
 // a multi-device project's System (its .sys.json read, #6328): { file, system }, or null (a Circuit or an FPGA project's bench
 // is no System's, #6834)
 async function projectSystemOf(name) {
-  if (!(await import('../core/project-kind.js')).isSystemProject(await P.readProject(name))) return null;
+  if (!(await import('../core/project-kind.js')).systemOnBench(await P.readProject(name))) return null;
   const { readBenchModel, benchFileOf } = await import('../core/bench-doc.js');
   const files = await P.fileTree(name), f = benchFileOf(files);
   // (its bench's sub-circuits' devices among its nodes, #7716: their circuits read with it)
@@ -149,7 +149,7 @@ export async function drawingsAfterLanguage(name, m, id) {
   const pj = await readProject(name);
   const { settingsPart } = await import('../core/device-settings.js');
   const { languageOf } = await import('../core/preferred-language.js');
-  if (settingsPart(m) === p && !(await import('../core/project-kind.js')).isSystemProject(pj)) {
+  if (settingsPart(m) === p && !(await import('../core/project-kind.js')).systemOnBench(pj)) {
     const r = await DS.drawingsInLanguage(P, name, languageOf(pj));
     return r.changed.length ? [`its drawings' HDL made again in ${languageOf(pj)}: ${r.changed.join(', ')}`, ...r.messages] : [];
   }

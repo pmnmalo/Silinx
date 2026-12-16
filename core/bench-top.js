@@ -7,7 +7,7 @@
 // before, it made the project an FPGA project again). Off in a release, as Systems are (#5202). One rule and one set of
 // messages for the interface and the MCP server. Isomorphic module (browser + Node).
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
-import { asSystemProject, isSystemProject } from './project-kind.js';
+import { asSystemProject, systemOnBench } from './project-kind.js';
 import { noDevice } from './project-devices.js';
 import { changeNode, NODE_KIND_NAMES } from './bench-edit.js';
 import { nodeOfPath, builtFirmwarePath, inLibrary } from './bench-layout.js';
@@ -19,7 +19,7 @@ import { nodeDevice } from './bench-fpga-project.js';
 export function systemTopRefusal(pj) {
   if (!systemsOn()) return SYSTEMS_OFF;
   if (noDevice(pj)) return `the project '${pj.name}' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)`;
-  if (!isSystemProject(pj)) return `the project '${pj.name}' is no multi-device project: a multi-device project's top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
+  if (!systemOnBench(pj)) return `the project '${pj.name}' is no multi-device project: a multi-device project's top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
   return null;
 }
 

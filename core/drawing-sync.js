@@ -12,7 +12,7 @@ import { circuitPartModules } from './circuit-modules.js';
 import { benchModule } from './bench-flatten.js';
 import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl } from './view-hdl.js';
-import { isSystemProject, ownBench } from './project-kind.js';
+import { systemOnBench, ownBench } from './project-kind.js';
 import { useProjectParts } from './circuit-kicad.js';
 import { modelRunners, withDrawingModels } from './circuit-live-model.js';
 import { codeName, cpuDrawingRefusal, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
@@ -237,7 +237,7 @@ function readOnce(P) {
 // project's, #7629) for core/preferred-language.js pathDeviceLanguage (a VHDL-93 FPGA's drawings in VHDL-93, #7723,
 // #7727): { nodes }, or null (a single device's language is the project's, #7191)
 async function devicesOf(P, name, pj) {
-  if (!isSystemProject(pj)) return null;
+  if (!systemOnBench(pj)) return null;
   const tree = await P.fileTree(name), f = benchFileOf(tree);
   return { nodes: projectDeviceInfo(pj, { files: tree, texts: f ? { [f]: await P.readFile(name, f).catch(() => '') } : {} }).nodes };
 }

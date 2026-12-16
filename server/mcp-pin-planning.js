@@ -33,8 +33,8 @@ async function planProject(name, { clear = false, auto = false, pins = {}, attri
   const pj = await readProject(name);
   // (a device of a multi-device project: its own constraints file, its top a Library module's too, #8301)
   if (node != null) return planNode(name, pj, node, { clear, auto, pins, attributes });
-  const { isSystemProject } = await import('../core/project-kind.js');
-  if (!pj.top && isSystemProject(pj)) throw toolError(`the project '${name}' has several devices: say which device's pins (node)`);
+  const { systemOnBench } = await import('../core/project-kind.js');
+  if (!pj.top && systemOnBench(pj)) throw toolError(`the project '${name}' has several devices: say which device's pins (node)`);
   if (!pj.top) throw toolError(`the project '${name}' has no top module: set_top first`);
   const { constraintsExtOf } = await import('../packages/silinx-fpga/src/parts.js');
   const { planPins } = await import('../core/pin-planning.js');

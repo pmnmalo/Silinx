@@ -21,7 +21,7 @@ import { filePath, gateMessages, normalizePath, requireGated } from '../../core/
 import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
 import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js';
-import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isSystemProject, newSystemKind } from '../../core/project-kind.js';
+import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, systemOnBench, newSystemKind } from '../../core/project-kind.js';
 import { ON_BENCH, noDevice } from '../../core/project-devices.js';
 import { exampleName } from '../../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/bench-doc.js';
@@ -161,7 +161,7 @@ export function normalizeProjectJson(saved, name) {
   for (const k of ['profile', 'kind']) if (typeof said[k] === 'string') json[k] = said[k];
   // (a description of before as its migration reads it, its kind or profile, #7925: one read with its bench's devices, theirs)
   const shape = Array.isArray(saved[ON_BENCH]) ? null : describedShape(saved);
-  const none = shape ? shape === 'circuit' : noDevice(saved), system = shape ? ['mcu', 'multi'].includes(shape) : isSystemProject(saved);
+  const none = shape ? shape === 'circuit' : noDevice(saved), system = shape ? ['mcu', 'multi'].includes(shape) : systemOnBench(saved);
   if ((!fromBench || 'board' in saved) && (none || (system && (saved.kind === SYSTEM_KIND || (!saved.top && !mcuBoard(saved.board)))))) json.board = null;
   if (saved.trusted === false) json.trusted = false;   // (a project from outside, #2830: never made trusted by its description)
   // (its id and the origin of a copy, #4205)

@@ -9,7 +9,7 @@ import { benchBadge } from './task-hierarchy.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
-import { isSystemProject } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
 import { mcuBoard, BENCH_PATH } from '/core/bench-doc.js';
 import { inLibrary, LIBRARY_NODE } from '/core/bench-layout.js';
@@ -50,16 +50,16 @@ let assembliesOf = null, assembliesLoading = null;
 const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assembly.js').then(m => { assembliesOf = m.projectAssemblies; import('./design.js').then(d => d.renderHierarchy()); import('./processes.js').then(p => p.renderProcesses()); }));   // (the task trees' benches too, #6537)
 // (the Bench's row named again in the new language, #6314)
 // (its rows named by the tree, the bench's and the Library's, #7429: drawn again in the new language)
-onLanguageChange(() => { if (systemProject() || document.querySelector('#hier .row[data-key="library"]')) import('./design.js').then(m => m.renderHierarchy()); });
+onLanguageChange(() => { if (devicesInFolders() || document.querySelector('#hier .row[data-key="library"]')) import('./design.js').then(m => m.renderHierarchy()); });
 
 /** Whether the open project's bench holds its devices each in its folder (and Systems are on in this build, #5202): by
  *  what its bench holds (#7925, core/bench-devices.js benchLoneOf: not one FPGA whose sources sit in its folder's src/); a
  *  project read without its bench, or whose bench holds no device yet, by the devices it was read with (#7956: a new multi-device project's empty bench its System's, its Cable tool and a board placed its node;
  *  its Design pane the bench's own modules all the same, renderSystem's). */
-export const systemProject = () => {
+export const devicesInFolders = () => {
   if (!systemsOn()) return false;
   const lone = benchLoneOf(S.project, viewed());
-  return lone === undefined || (lone && deviceKind(lone) === 'design') ? isSystemProject(S.project) : lone === null;
+  return lone === undefined || (lone && deviceKind(lone) === 'design') ? systemOnBench(S.project) : lone === null;
 };
 
 /** The open project's nodes (core/project-device-info.js), its System document's text the view's. */
@@ -67,7 +67,7 @@ const shownNodes = () => projectDeviceInfo(S.project, { files: filesState.fileTr
 /** The open multi-device project's devices, their languages resolved (an FPGA of none of its own the project's, #7629):
  *  { nodes } for core/preferred-language.js pathDeviceLanguage (#7710, #7723), or null (a single device's language is the
  *  project's). */
-export const shownDevices = () => (systemProject() ? { nodes: shownNodes().nodes } : null);
+export const shownDevices = () => (devicesInFolders() ? { nodes: shownNodes().nodes } : null);
 // the open multi-device project's System, as its project reads it (a bench-only project's named after it, #6433), or null
 const shownModel = () => projectBenchModel(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model;
 
@@ -92,7 +92,7 @@ export function fileDevices() {
   // (by what its bench holds, #7925: core/bench-devices.js benchKindOf)
   const at = viewed();
   if (benchCircuitsOf(S.project, at)) return path => benchKindOf(S.project, path, at);
-  if (!systemProject()) { const k = singleKind(); return () => k; }
+  if (!devicesInFolders()) { const k = singleKind(); return () => k; }
   const { nodes } = shownNodes(), ids = nodes.map(n => n.id);
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
   // (a Library module's, lib/, the Library's own kind, #7428)
@@ -115,10 +115,10 @@ const BENCH_NODE = { nodes: [{ id: 'bench', kind: 'circuit', circuit: BENCH_PATH
 const chipMeta = (chip) => String(chip).toUpperCase().replace(/-([A-Z]+\d+[A-Z]*)$/, ' $1');
 // a row's meta from its words (its board's, its chip's) and its placement in a sub-circuit of the bench (in U1, #7716)
 const metaOf = (base, n) => { const t = [base, n.within ? `in ${n.within}` : ''].filter(Boolean).join(', '); return t ? `(${t})` : ''; };
-export const systemDevices = () => (systemProject() ? shownNodes().nodes.filter(n => n.board || n.device || n.chip).map(n => n.id) : []);   // (a chip's too, #7657)
+export const systemDevices = () => (devicesInFolders() ? shownNodes().nodes.filter(n => n.board || n.device || n.chip).map(n => n.id) : []);   // (a chip's too, #7657)
 
 /** The folder of the open multi-device project's first microcontroller node (#5488: its id), or null. */
-export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n.kind === 'mcu')?.id ?? null : null);
+export const mcuFolder = () => (devicesInFolders() ? shownNodes().nodes.find(n => n.kind === 'mcu')?.id ?? null : null);
 
 /** Where Add Source (its New Source and Import Files, #6417) puts a source of the folder kind `dir` in the open multi-device project (#5488, #5873:
  *  core/source-types.js devicePlace): the node `node`'s folder (an [Add Source] tag's), else the selected node's (a
@@ -131,7 +131,7 @@ export function newSourcePlace(dir, node = null) {
   if (node === LIBRARY_NODE.id) return devicePlace({ nodes: [LIBRARY_NODE] }, { id: LIBRARY_NODE.id, dir, preferred: S.project?.preferredLanguage });
   // (by what its bench holds, #7925: a lone FPGA's sources in its folder's src/, else its devices', each in its folder)
   const lone = benchLoneOf(S.project, viewed());
-  if (lone === undefined ? !systemProject() : lone || !systemsOn()) return null;
+  if (lone === undefined ? !devicesInFolders() : lone || !systemsOn()) return null;
   const sel = panes.sel;
   if (lone === null) {
     const nodes = benchNodesOf(S.project, viewed()), id = node ?? sel?.node ?? nodeOfPath(sel?.file, nodes.map(n => n.id));
@@ -145,17 +145,17 @@ export function newSourcePlace(dir, node = null) {
 
 /** Why the open multi-device project's System cannot be read (`<file>: <why>`: one of version 1, #5488, or damaged), or null. */
 export function systemProblem() {
-  if (!systemProject()) return null;
+  if (!devicesInFolders()) return null;
   const { system, error } = shownNodes();
   return error ? `${system}: ${error}` : null;
 }
 
 /** Whether the open project's top is its System (#5443): a multi-device project with no module as its top, its document read. */
-export const systemTop = () => systemProject() && !!shownNodes().system;
+export const systemTop = () => devicesInFolders() && !!shownNodes().system;
 /** Whether the module `mod` (its file `file`) is an FPGA node's top module (#7533: its Unset as Top Module): the node
  *  `node`'s (its row's, #8228), else the node whose folder holds the file, else (no file, a Library module's) any. */
 export function isDeviceTop(mod, file = null, node = null) {
-  if (!mod || !systemProject()) return false;
+  if (!mod || !devicesInFolders()) return false;
   // (`node` the row's device, a Library module's file being no device's folder, #8228)
   const { nodes } = shownNodes(), id = node ?? (file && !inLibrary(file) ? nodeOfPath(file, nodes.map(n => n.id)) : null);
   const any = node == null && (!file || inLibrary(file));
@@ -164,7 +164,7 @@ export function isDeviceTop(mod, file = null, node = null) {
 
 /** The open multi-device project's System: { file, system } (system null when it is not read), or null (no System). */
 export function shownSystem() {
-  const f = systemProject() ? shownNodes().system : null;
+  const f = devicesInFolders() ? shownNodes().system : null;
   return f ? { file: f, system: shownModel() } : null;
 }
 
@@ -197,7 +197,7 @@ function langBadge(n, std, menu) {
  *  outer (the row drawn under the project's, when not item), owned (the files its rows show), fill } (fill null:
  *  nothing more under it from the nodes). */
 export function topRow(treeItem, select, { dev, menu, project = null }) {
-  const sys = systemProject() ? systemRow(treeItem, select, project) : null;
+  const sys = devicesInFolders() ? systemRow(treeItem, select, project) : null;
   if (sys) return sys;
   // (a bench holding no device, a design's, whatever the project's profile, #7925)
   const lone = benchLoneOf(S.project, viewed()), [n] = lone && deviceKind(lone) === 'design' ? [lone] : shownNodes().nodes;

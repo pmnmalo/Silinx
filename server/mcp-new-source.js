@@ -17,7 +17,7 @@ import { projectDeviceInfo } from '../core/project-device-info.js';
 import { benchFileOf, BENCH_PATH } from '../core/bench-doc.js';
 import { nodeOfPath, inLibrary } from '../core/bench-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
@@ -38,7 +38,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   // (by what its bench holds, #7925: its lone device's layout, else its devices', each in its folder)
   const lone = benchLoneOf(pj, { files, texts });
   if (node == null && at0 && inLibrary(`${at0}/`)) node = LIBRARY_NODE.id;
-  else if (node == null && /^(src|sim)(\/|$)/i.test(at0) && (deviceDir(pj) || (lone === undefined ? isSystemProject(pj) : !lone))) node = 'bench';
+  else if (node == null && /^(src|sim)(\/|$)/i.test(at0) && (deviceDir(pj) || (lone === undefined ? systemOnBench(pj) : !lone))) node = 'bench';
   const { model, implicit } = lone === undefined ? projectBenchModel(pj, { files, texts })
     : lone ? { model: { nodes: [lone] }, implicit: true } : { model: { nodes: benchNodesOf(pj, { files, texts }) }, implicit: false };
   // (the bench's own modules, any project's: at the root, its src/ and sim/, #7427)

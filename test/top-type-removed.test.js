@@ -10,7 +10,7 @@ import { scratchEnv, ROOT } from './server-helpers.js';
 import { parseDescription } from '../core/project-json.js';
 import { projectJsonText } from '../core/project-defaults.js';
 import { oneFpga } from '../core/project-devices.js';
-import { isSystemProject } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-kind.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-top-type-removed-'); });
@@ -45,7 +45,7 @@ test('#5786 a project of before opens: an FPGA project with a schematic\'s type,
   fs.writeFileSync(path.join(process.env.SILINX_WORKSPACE, 'oldsys', 'oldsys.sys.json'), JSON.stringify({ format: 'silinx-system', version: 2, name: 'oldsys', nodes: [], links: [] }, null, 2) + '\n');
   const a = await P.readProject('oldfpga'), b = await P.readProject('oldsys');
   assert.deepEqual([a.board, a.top, a.preferredLanguage, 'topSourceType' in a, oneFpga(a)], ['basys2', 'top', 'vhdl', false, true]);
-  assert.deepEqual(['topSourceType' in b, isSystemProject(b)], [false, false]);   // (read before its migration, with no bench: one FPGA's, its kind not read, #7925)
+  assert.deepEqual(['topSourceType' in b, systemOnBench(b)], [false, false]);   // (read before its migration, with no bench: one FPGA's, its kind not read, #7925)
   // (the MCP: as it was)
   const info = await call('project_info', { project: 'oldsys' });
   assert.deepEqual([info.isError, 'mode' in info.data], [false, false]);

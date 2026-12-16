@@ -6,7 +6,7 @@
 // (#4609, #4622) and the MCP server's project_info list them so. A design and simulation project (#3780) has none.
 // Isomorphic module (browser + Node).
 
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 import { noDevice } from './project-devices.js';
 import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
@@ -25,7 +25,7 @@ export function flowFiles(pj, fileTree = []) {
   if (!pj || noDevice(pj)) return [];
   const tree = new Set(fileTree);
   const out = [];
-  const nodes = isSystemProject(pj) ? [...tree].filter(f => f.includes('/') && CONSTRAINTS_FILE.test(f) && !/^build\//i.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
+  const nodes = systemOnBench(pj) ? [...tree].filter(f => f.includes('/') && CONSTRAINTS_FILE.test(f) && !/^build\//i.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
   // (the project's constraints file a node's too, its device's folder's: once, the node's, #8300)
   if (pj.constraints && tree.has(pj.constraints) && !nodes.includes(pj.constraints)) out.push({ path: pj.constraints, kind: 'constraints' });
   for (const path of nodes) out.push({ path, kind: 'constraints', node: path.split('/')[0] });

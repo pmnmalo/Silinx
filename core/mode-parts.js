@@ -8,7 +8,7 @@
 import { partDef, partDefOf } from './circuit-parts.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
-import { isSystemProject } from './project-kind.js';
+import { systemOnBench } from './project-kind.js';
 import { deviceDir } from './import-source.js';
 
 const kindOf = (type) => partDef(type)?.kind ?? null;
@@ -28,7 +28,7 @@ const deviceFolder = (path) => { const s = String(path ?? '').split('/'); return
 export function benchPlace(path, pj = null) {
   if (path === BENCH_PATH) return true;
   if (deviceFolder(path)) return false;
-  return !pj || isSystemProject(pj) || !!deviceDir(pj) || !pj.board;
+  return !pj || systemOnBench(pj) || !!deviceDir(pj) || !pj.board;
 }
 
 /** Why a part of `type` cannot be placed on a circuit `m` (its model: its parts) of a project, or null (#6906: the bench

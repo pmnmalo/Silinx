@@ -43,7 +43,7 @@ async function isBench(name, file) {
   const D = await import('../core/bench-doc.js');
   if (D.isSystemFile(file)) return true;   // (one not migrated refused by Check Bench: not the project's bench)
   if (!D.isSystemSource(await systemFileArg(name, file))) return false;
-  return (await import('../core/project-kind.js')).isSystemProject(await readProject(name));
+  return (await import('../core/project-kind.js')).systemOnBench(await readProject(name));
 }
 
 // the signals at a single device's bench's board or chip (#8070, core/bench-signals.js): { signals, lines }, or null (not its

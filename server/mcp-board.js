@@ -102,7 +102,7 @@ const TOOLCHAIN_NAMES = { silinx: 'the Silinx toolchain', vivado: 'AMD Vivado', 
 // (the Silinx toolchain's by the device's status, the others' by this computer's), its programmer and the ones it may have
 async function projectToolchainInfo(name, pj, t, F, D, st) {
   const [K, { oneFpga }] = await Promise.all([import('../core/project-kind.js'), import('../core/project-devices.js')]);
-  if (!pj.device?.part || !oneFpga(pj) || K.isSystemProject(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no toolchain`);
+  if (!pj.device?.part || !oneFpga(pj) || K.systemOnBench(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no toolchain`);
   const offered = F.toolchainsFor(pj.device);
   const toolchain = F.projectToolchain(pj);
   const open = toolchain === 'silinx' ? (await import('./open-flow.js')).openStatus(pj.device) : null;
