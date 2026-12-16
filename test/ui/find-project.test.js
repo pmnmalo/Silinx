@@ -66,14 +66,22 @@ uiTest('#1430 Find in Project: every source searched, a result opens its place; 
   await page.waitFor(async (t) => (await (await fetch('/api/projects/FindPj/file?path=basys2%2Fsrc%2Ftop.vhd')).text()) === t, [top0], { what: 'undone', timeout: 15000 });
   // (the project's Undo opens again the files it wrote, as every one: Find in Project brought back)
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd', [], { what: 'top.vhd opened again' });
+  // (its editor holding the text put back, the history settled: a search before searched the replaced text, and Replace
+  // then found the file changed since and only searched again, #8630)
+  await page.waitFor(async (t) => window.SilinxApp.findDoc('file:basys2/src/top.vhd')?.editor?.getValue() === t
+    && (await import('/js/app.js')).history.settled(), [top0], { what: 'the Undo in top.vhd\'s editor' });
   await page.eval(() => window.SilinxApp.openDoc({ id: 'find' }));
   await page.waitFor(() => window.Silinx.active?.id === 'find', [], { what: 'Find in Project in front' });
   // one result replaced: only it
   r = await search(page, 'u_knight', { word: true });
   const n = await page.eval((d) => document.querySelectorAll(`${d} .fp-hit`).length, DOC);
   await page.eval((d) => { document.querySelector(`${d} .fp-replace`).value = 'u_kitt'; }, DOC);
+  const done = await page.eval((d) => +document.querySelector(d).dataset.searches, DOC);
   await page.click(`${DOC} .fp-hit .fp-one`);
-  await page.waitFor((d, k) => document.querySelectorAll(`${d} .fp-hit`).length === k - 1, [DOC, n], { what: 'one replaced', timeout: 15000 });
+  // (its search after it ended: the results then counted)
+  await page.waitFor((d, k) => +document.querySelector(d).dataset.searches > k, [DOC, done], { what: 'searched again', timeout: 30000 });
+  assert.equal(await page.eval((d) => document.querySelectorAll(`${d} .fp-hit`).length, DOC), n - 1, 'one replaced');
+  assert.ok(!(await page.consoleText()).includes('The file changed since the search'));
   assert.equal((await readWs(env, 'FindPj', 'basys2/src/top.vhd')).split('u_kitt').length - 1, 1);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
