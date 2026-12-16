@@ -52,6 +52,7 @@ export async function openRegs(path) {
         onProblems: diags => problems.set(diags),
         onCheck: diags => problems.log(diags),
         onHeader: () => writeHeader(path, ed.getModel()),
+        onMessage: (text, kind) => (kind === 'error' ? logError(text) : uiLog(text, kind)),   // (its Try it's, #8654)
         ...(following() ? { readOnly: true, banner: followNotice() } : { ...phoneOnly(), ...newerOnly(path, r.regmap) }),
       });
       d.regsEditor = ed;

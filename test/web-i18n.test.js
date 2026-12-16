@@ -796,11 +796,24 @@ test('#6274 regression: a System run\'s console lines in Portuguese: its name, p
   assert.equal(t('Check for updates at start-up is off (Help menu); Help > Check for Updates… checks now.'), 'A procura de atualizações no arranque está desligada (menu Ajuda); Ajuda > Procurar Atualizações… procura agora.');
 });
 
+test('#8654 a register map\'s Try it: its console lines in Portuguese (started, its steps, its warnings, a map in error)', () => {
+  assert.equal(t('Try it: pwm_regs on I²C from its reset'), 'Experimentar: pwm_regs em I²C a partir do reset');
+  assert.equal(t('Try it: pwm_regs: write go = 0x01; SPI: MOSI 0x03 0x01; go_wr pulsed'), 'Experimentar: pwm_regs: escrita go = 0x01; SPI: MOSI 0x03 0x01; go_wr pulsado(s)');
+  assert.equal(t('Try it: pwm_regs: read duty → 0xa5, read count → 0x0123; SPI: MOSI 0x80 0x00 0x00 0x00; MISO -- 0xa5 0x23 0x01'),
+    'Experimentar: pwm_regs: leitura duty → 0xa5, leitura count → 0x0123; SPI: MOSI 0x80 0x00 0x00 0x00; MISO -- 0xa5 0x23 0x01');
+  assert.equal(t('Try it: pwm_regs: write count = 0x00ff (partial); SPI: MOSI 0x01 0xff'), 'Experimentar: pwm_regs: escrita count = 0x00ff (parcial); SPI: MOSI 0x01 0xff');
+  assert.equal(t('Try it: pwm_regs: set count = 0x0123 (its input)'), 'Experimentar: pwm_regs: definido count = 0x0123 (a sua entrada)');
+  assert.equal(t('Try it: pwm_regs: write at the address 0x05, no register\'s; SPI: MOSI 0x05 0x07'), 'Experimentar: pwm_regs: escrita no endereço 0x05, de nenhum registo; SPI: MOSI 0x05 0x07');
+  assert.equal(t('pwm_regs: a read at the address 0x05, no register\'s: 0x00 read'), 'pwm_regs: uma leitura no endereço 0x05, de nenhum registo: lido 0x00');
+  assert.equal(t('pwm_regs: count is read only: its byte written is not kept'), 'pwm_regs: count é só de leitura: o byte escrito não fica');
+  assert.equal(t('Try it: pwm_regs: it cannot be tried: correct its errors first (rb and ra both at address 0)'), 'Experimentar: pwm_regs: não pode ser experimentado: corrija primeiro os seus erros (rb and ra both at address 0)');
+});
+
 // a plain log() line is drawn as it is (a tool's output): an interface's line written with it stayed English in
 // Portuguese (#6274). The interface's lines go through uiLog (where a process's lines go) or appLog, which the label
 // scans read and the console draws in the interface's language.
 const LOG_CALLBACK = new Set([   // (their `log` a callback their caller gives: a job's lines, the caller's console)
-  'api-local.js', 'avr-gcc-worker.js', 'bench-fpga-program.js', 'msp430-gcc-worker.js', 'xc16-worker.js', 'constraints-format.js', 'nextpnr-ice40-browser.js', 'bench-program-ui.js', 'bench-serial-program.js', 'bench-stm32-program.js']);
+  'api-local.js', 'avr-gcc-worker.js', 'bench-fpga-program.js', 'msp430-gcc-worker.js', 'xc16-worker.js', 'constraints-format.js', 'nextpnr-ice40-browser.js', 'bench-program-ui.js', 'bench-serial-program.js', 'bench-stm32-program.js', 'regmap-try.js']);
 const SUBST = /\$\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g;
 function plainLogLines(src) {
   const out = [];

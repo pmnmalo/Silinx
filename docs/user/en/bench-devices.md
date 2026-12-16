@@ -182,6 +182,12 @@ repeated START. In **Simulate Bench**, a cable to an FPGA board whose module is 
 Arduino writes `clear` once, then every 47 ms or so writes `duty` with a count and reads `count`, its low byte on
 D2..D7.
 
+The editor's **Try it** tries the map with no board and no HDL (a map of the bench too): its panel below the table shows
+each register's value, an ro register's as an input to set (its logic's value); choose **Write** or **Read**, a register
+and a value, then **Step**: the console says the accesses and the bytes on the bus (`write duty = 0xa5; SPI: MOSI 0x00
+0xa5`, `go_wr pulsed` for a strobe), and the module's outputs follow. **Reset** puts every register back to its reset
+value.
+
 ## Simulate Bench
 
 In the **Simulation** tab, the Bench's **Simulate Bench** opens the bench's simulation in a tab of its own (a board's

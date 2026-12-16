@@ -1114,7 +1114,25 @@ generated from it (`core/view-hdl.js`), its row in the Design pane (its **Regist
 never its toolbar (#8604), its Check (the MCP's `check_drawing`), its Header button (the MCP's `related_view` header, written by `write_file`); the
 MCP edits it through `write_file`, as its editor saves it; Simulate Bench says a cable's accesses when its FPGA end is
 a module made from a map or one that instances its slave (the device's hierarchy, `hierModules`), its lines in the
-console when a run stops. The **regs-avr** example (step 3) shows it: the Arduino writes `clear`, then `duty`, and reads
+console when a run stops. **Its Try it** (#8654, `core/regmap-try.js`) runs the map with no HDL, a bench's map too (which
+has no HDL file, #8645): the slave as the generated module answers, stepped by transactions. Its registers shown and
+written: an rw or wo register the module's output, at its reset first; an ro register its input, the module's logic's
+value, set by the one trying it (0 first). A transaction is a write (a register and its value, or a burst of bytes from
+an address, the address incremented after each, 7 bits), a read (a register's bytes, or a count of them from an
+address), or a set of an ro register's input; on AXI4-Lite a word at a time, a write's bytes as its WSTRB says. Each step
+says its accesses as Simulate Bench says a cable's (`core/regmap-decode.js`), its bytes on the bus (`SPI: MOSI 0x00 0xa5`,
+a read's `MISO -- …` from its second byte; `I²C: START 0x84 0x00 START 0x85 ← 0xa5 STOP`; `AXI4-Lite: AW …; W … WSTRB
+1111; B OKAY`) and the strobes it pulsed (`go_wr pulsed`, the transaction that wrote the register's last byte); a byte at
+no register's address is a warning (`<map>: a write at the address 0x05, no register's`, a read of it 0x00), and so is a
+write of an ro register (`<map>: count is read only: its byte written is not kept`); a map in error is not tried, its
+errors said. Its reads and outputs are those of the generated module simulated with a master driving the same bytes
+(VHDL and Verilog, SPI and I²C). The editor's **Try it** opens its panel below the table (docs/UI-GUIDELINES.md "Try it"):
+the registers and their values (an ro register's an input), a transaction (Write or Read, a register, a value) and
+**Step** (Enter in the value), the outputs; Reset puts every register back to its reset; each step's line, and its
+warnings, in the console (`Try it: pwm_regs: write duty = 0xa5; SPI: MOSI 0x00 0xa5`); an edit of the map ends it. The
+MCP's `try_it` with the map's `file` and `transactions` (`{ op: 'write', reg | addr, value | bytes, wstrb }`, `{ op:
+'read', reg | addr, count }`, `{ op: 'set', reg, value }`) steps it from its reset, each transaction's line and the
+outputs after it (`server/mcp-try-regmap.js`). The **regs-avr** example (step 3) shows it: the Arduino writes `clear`, then `duty`, and reads
 `count`, the FPGA's `pwm_top` the map's slave, a PWM and a millisecond counter.
 
 ## Simulating everything together

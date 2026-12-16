@@ -6,7 +6,7 @@
 // on its board, its controls set at their times, what its board shows said (server/mcp-bench-sim.js, as the device's
 // Try it opens it: web/js/device-try.js, a processor board's with its bench); the whole bench (`bench`, or its file: the
 // bench's Try it on its drawing runs it whole, its devices too, #7785: web/js/circuit-try-bench.js), every device the
-// Try it Properties tick.
+// Try it Properties tick. A register map (`file` a .regs.json, #8654): its transactions stepped (server/mcp-try-regmap.js).
 import { toolError, PROJECT, STR } from './mcp-util.js';
 import * as P from './projects.js';
 import { MAX_CYCLES, tryDrawing } from './mcp-simulate-drawing.js';
@@ -21,13 +21,13 @@ import { MODEL_NAMES, nodeModels } from '../core/bench-models.js';
 import { bareChipRefusal } from '../core/project-bench-model.js';
 
 // a drawing's file (its Try it steps it), else a program's (a routine called)
-const DRAWING = /\.(asm|fsm|sch|circ)\.json$/i;
+const DRAWING = /\.(asm|fsm|sch|circ|regs)\.json$/i;
 const PROGRAM = /\.(asm|s|S|c|ino|cpp|cc|cxx|py)$/;
 // the parameters of each target, those of another refused
 // the kinds of node that are devices, run on their boards
 const DEVICE_KINDS = ['fpga', 'mcu'];
 const OWN = {
-  drawing: ['cycles', 'ngspice'],
+  drawing: ['cycles', 'ngspice', 'transactions'],
   program: ['routine', 'arguments', 'registers', 'max_cycles', 'max_ms'],
   board: ['controls', 'type', 'time_ns', 'pause', 'debug', 'model', 'vga_image', 'engines', 'timing', 'watch'],
 };
@@ -119,13 +119,14 @@ async function benchFile(name, file) {
 export const TRY_IT_TOOLS = [
   {
     name: 'try_it', title: 'Try it',
-    description: 'The interface\'s Try it. file: a drawing stepped (an ASM chart or state diagram edge by edge from reset: per cycle its state, outputs, path, next state; a schematic\'s inputs set: its outputs and pins; a circuit\'s steps: LEDs, probes, meters), or a processor program\'s routine or function called (registers or arguments: its result, what it changed, its cycles). device: a device on its board (a processor board with its bench), controls set at their times: what its board shows, its links\' bytes, its terminals. bench (or its file): every device of the bench (Try it Properties). An FPGA\'s board says every peripheral: LEDs, digits, LCD, serial, VGA.',
+    description: 'The interface\'s Try it. file: a drawing stepped (an ASM chart or state diagram: per cycle its state, outputs, path; a schematic\'s inputs set: its outputs; a circuit\'s steps: LEDs, probes, meters; a register map\'s transactions), or a program\'s routine or function called (its result, what it changed, its cycles). device: a device on its board, controls set at their times: what its board shows, its links\' bytes, terminals. bench (or its file): every device (Try it Properties). An FPGA board: LEDs, digits, LCD, serial, VGA.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
-      file: STR('A drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py).'),
+      file: STR('A drawing (.asm/.fsm/.sch/.circ/.regs.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py).'),
       device: STR('A device\'s id (an FPGA, a microcontroller), run on its board.'),
       bench: { type: ['boolean', 'string'], description: 'The whole bench (true, or its file, bench.circ.json); one with no device, its circuit stepped by cycles.' },
       cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['integer', 'string'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us.' },
+      transactions: { type: 'array', items: { type: 'object' }, description: 'A register map\'s: { op: write|read|set, reg|addr, value|bytes, count, wstrb }' },
       ngspice: { type: 'boolean', description: 'A circuit\'s analog parts run by ngspice too.' },
       routine: STR('A program\'s routine label or function name.'),
       arguments: { type: 'array', items: { type: ['number', 'string'] }, description: 'A function\'s arguments: numbers (C), texts or numbers (.py).' },
@@ -158,9 +159,14 @@ export const TRY_IT_TOOLS = [
       // (the bench's file holding its devices: the whole bench, #7785)
       const asBench = file !== undefined && await benchFile(name, file);
       const kind = device !== undefined || bench || asBench ? 'board' : DRAWING.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : null;
-      if (!kind) throw toolError(`file: '${file}' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)`);
+      if (!kind) throw toolError(`file: '${file}' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json, .regs.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)`);
       const wrong = Object.keys(args).filter(k => Object.entries(OWN).some(([t, ks]) => t !== kind && ks.includes(k)));
       if (wrong.length) throw toolError(`${wrong.join(', ')}: not a ${kind === 'board' ? (bench || asBench ? 'bench' : 'device') : kind}'s`);
+      if (kind === 'drawing' && /\.regs\.json$/i.test(file)) {
+        if (args.cycles || args.ngspice != null) throw toolError(`${args.cycles ? 'cycles' : 'ngspice'}: not a register map's (its transactions)`);
+        return (await import('./mcp-try-regmap.js')).tryRegmap(name, file, args.transactions);
+      }
+      if (args.transactions) throw toolError('transactions: a register map\'s (.regs.json); a drawing takes cycles');
       if (kind === 'drawing') {
         if (!args.cycles) throw toolError('cycles: a drawing\'s inputs, one object per clock cycle (a circuit\'s per step)');
         return tryDrawing(name, file, args.cycles, { ngspice: args.ngspice });

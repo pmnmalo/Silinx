@@ -86,7 +86,7 @@ test('try_it: a drawing with errors is not simulated; inputs that are not its ow
   await fails({ ...f, cycles: [{ d: 8 }] }, 'cycle 0: d = 8 does not fit in 3 bit(s)');
   await fails({ ...f, cycles: [{ d: -1 }] }, 'cycle 0: d = -1: a non-negative integer or binary digits ("0101")');
   await fails({ ...f, cycles: [] }, 'cycles: one object of inputs per clock cycle, e.g. [{ "go": 1 }, { "go": 0 }]');
-  await fails({ project: 'e', file: 'xc3s250e/src/x.vhd', cycles: [{}] }, "file: 'xc3s250e/src/x.vhd' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)");
+  await fails({ project: 'e', file: 'xc3s250e/src/x.vhd', cycles: [{}] }, "file: 'xc3s250e/src/x.vhd' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json, .regs.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)");
   await fails({ project: 'e', file: 'xc3s250e/src/none.asm.json', cycles: [{}] }, "no drawing 'xc3s250e/src/none.asm.json' in the project 'e'");
   const fsm = { name: 'z', inputs: [], outputs: [], states: [{ id: 's1', name: '', x: 0, y: 0, outputs: {} }], transitions: [], initial: 's1' };
   await ok('write_file', { project: 'e', path: 'xc3s250e/src/z.fsm.json', text: JSON.stringify(fsm) });

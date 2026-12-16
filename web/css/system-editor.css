@@ -46,6 +46,14 @@
 .regmap-editor .regs-table :is(.regs-addr, .regs-width) { width: 4.5em; }
 .regmap-editor .regs-address { width: 4.5em; }
 .regmap-editor .asm-field[hidden] { display: none; }   /* (its Properties' field of another bus, #8604) */
+/* its Try it (#8654, web/js/regmap-try.js): the registers' values, the transaction, a strobe just pulsed */
+.regmap-editor .regs-try-table { border-collapse: collapse; font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; }
+.regmap-editor .regs-try-table :is(th, td) { text-align: left; padding: 1px 8px 1px 0; }
+.regmap-editor .regs-try-table .asm-input { width: 7em; }
+.regmap-editor .regs-try-value { width: 7em; }
+.regmap-editor .regs-try-value-field { display: inline-flex; gap: 4px; align-items: baseline; }
+.regmap-editor .regs-try-value-field[hidden] { display: none; }
+.regmap-editor .regs-try-strobed { font-weight: 700; }
 /* a System simulated in a document of its own (#5581: Simulate Bench, Simulate Node): the Try it panel's view, the whole
    document, its status line last */
 .sys-sim-doc { display: flex; flex-direction: column; height: 100%; }

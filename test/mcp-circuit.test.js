@@ -266,7 +266,7 @@ test('try_it: a circuit\'s steps, its switches by their labels, its LEDs and tim
   assert.equal((await sim([{}])).text, ['try_it: ERROR: U4 (7400) is not powered: its VCC (pin 14) is not on the supply\'s + and its GND (pin 7) is not on the supply\'s −',
     'Correct the errors of the circuit to simulate it.'].join('\n'));
   assert.equal((await call('try_it', { project: 'c', file: 'src/x.vhd', cycles: [{}] })).text,
-    'try_it: file: \'src/x.vhd\' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py)');
+    'try_it: file: \'src/x.vhd\' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json, .regs.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py)');
 });
 
 test('try_it: a gated ring oscillator says it oscillates; a short while a button is pressed', async () => {

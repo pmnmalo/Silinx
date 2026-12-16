@@ -126,6 +126,13 @@ export const SYSTEM_PT = {
   'Header': 'Cabeçalho',
   'Access': 'Acesso', 'Strobe': 'Impulso', 'A pulse <name>_wr, one clock cycle, when its last byte is written': 'Um impulso <nome>_wr, de um ciclo de relógio, quando o seu último byte é escrito',
   'Check Register Map': 'Verificar o Mapa de Registos',
+  // its Try it (#8654: web/js/regmap-try.js)
+  'Try the register map out: its bus transactions stepped, its registers and the module\'s outputs shown': 'Experimentar o mapa de registos: as transações no barramento passo a passo, os registos e as saídas do módulo à vista',
+  'Registers:': 'Registos:', 'Transaction:': 'Transação:', 'Write': 'Escrever', 'Read': 'Ler', 'What the program does on the bus': 'O que o programa faz no barramento',
+  'The register it writes or reads': 'O registo que escreve ou lê', 'The value written (0x…, 0b… or decimal)': 'O valor escrito (0x…, 0b… ou decimal)',
+  'Do the transaction on the bus: its bytes and the accesses they make said in the console': 'Fazer a transação no barramento: os bytes e os acessos que fazem ditos na consola',
+  'Every register back to its reset value, every input to 0': 'Todos os registos de volta ao valor inicial, todas as entradas a 0',
+  'Its input, the module\'s logic\'s value: what a read gives': 'A entrada, o valor da lógica do módulo: o que uma leitura dá',
   // the drawing
   'no interface': 'sem interface', 'Serial terminal': 'Terminal série', 'no circuit': 'sem circuito',
   // (a circuit node, #5215)

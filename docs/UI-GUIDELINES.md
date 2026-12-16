@@ -79,7 +79,7 @@ answer here.
 - **Try it** (#3924, #4067, #5194, #8138): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is
   the project's test bench, the Design pane's), in every drawing editor; a processor's program by its editor's Try it.
   Its panel has one shape and one behaviour in every editor and viewer that has it (the schematic, the circuit and the
-  bench, the state diagram, the ASM chart, the Petri net, the part, a processor's program: `web/js/try-panel.js`,
+  bench, the state diagram, the ASM chart, the Petri net, the part, a register map (#8654), a processor's program: `web/js/try-panel.js`,
   `web/css/try-panel.css`; `test/ui/try-panel.test.js`), the maintainer's rules (2026-12-12):
   1. Starting Try it collapses the editor's side panels (parts, symbols, properties…). A panel of use while it runs (the
      schematic's and the circuit's Properties; the ASM chart's and the Petri net's, which edit them while they run)

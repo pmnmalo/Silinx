@@ -86,7 +86,7 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   assert.equal(await err({ project: 'tb', device: 'uno', routine: 'inc2' }), 'try_it: routine: not a device\'s');
   assert.equal(await err({ project: 'tb', file: 'uno/tog.fsm.json' }), 'try_it: cycles: a drawing\'s inputs, one object per clock cycle (a circuit\'s per step)');
   assert.equal(await err({ project: 'tb', file: 'uno/hello.asm' }), 'try_it: routine: the label of the routine, or the name of the function, to call');
-  assert.equal(await err({ project: 'tb', file: 'silinx.json' }), 'try_it: file: \'silinx.json\' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py)');
+  assert.equal(await err({ project: 'tb', file: 'silinx.json' }), 'try_it: file: \'silinx.json\' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json, .regs.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py)');
   assert.equal(await err({ project: 'tb', device: 'nope' }), 'try_it: device: no device \'nope\' in the project \'tb\' (uno, fpga)');
   assert.equal(await err({ project: 'tb', device: 'bench' }), 'try_it: device: bench is a circuit, no device: its Try it is its file\'s (try_it file)');
   assert.equal(await err({ project: 'tb', device: 'uno', model: 'postsynth' }), 'try_it: model: uno\'s models are rtl');

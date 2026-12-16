@@ -6,6 +6,12 @@
 // t(), read when a text is translated, never on load.
 import { t } from './i18n.js';
 
+// a register map's Try it step (core/regmap-try.js regmapTryText) in Portuguese: its accesses, a set, its strobes (#8654)
+const regStepPt = (s) => s.replace(/^set (\w+) = (\S+) \(its input\)$/, 'definido $1 = $2 (a sua entrada)')
+  .replace(/\b(write|read) at the (address|offset) (\S+), no register's/g, (m, op, w, a) => `${op === 'write' ? 'escrita' : 'leitura'} no ${w === 'address' ? 'endereço' : 'deslocamento'} ${a}, de nenhum registo`)
+  .replace(/\b(write|read) (\w+) (=|→)/g, (m, op, r, x) => `${op === 'write' ? 'escrita' : 'leitura'} ${r} ${x}`)
+  .replace(/ \(partial\)/g, ' (parcial)').replace(/; (\w+_wr(?:, \w+_wr)*) pulsed$/, '; $1 pulsado(s)');
+
 export const MESSAGES_PT = {
   // toasts (web/js/app.js, viewers.js)
   // dialogs' titles (app.js, drawings.js, menus.js, wizards.js)
@@ -82,6 +88,12 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Try it: (\S+) on its board, its (.+) model$/, (m, d, x) => `Experimentar: ${d} na sua placa, o seu modelo ${tr(x)}`],
   [/^Try it: (\S+): a (\S+) has no Try it of its own \(its circuit's\)$/, 'Experimentar: $1: um $2 não tem Experimentar próprio (é o do seu circuito)'],
   [/^Save PNG: ([\s\S]*)$/, (m, e) => `${tr('Save PNG')}: ${tr(e)}`],
+  // (a register map's Try it, #8654: web/js/regmap-try.js; its steps as core/regmap-try.js says them)
+  [/^Try it: (\w+) on (SPI|I²C|AXI4-Lite) from its reset$/, 'Experimentar: $1 em $2 a partir do reset'],
+  [/^Try it: (\w+): it cannot be tried: correct its errors first \(([\s\S]*)\)$/, (m, n, e) => `Experimentar: ${n}: não pode ser experimentado: corrija primeiro os seus erros (${e})`],
+  [/^Try it: (\w+): ((?:write|read|set) [\s\S]*)$/, (m, n, s) => `Experimentar: ${n}: ${regStepPt(s)}`],
+  [/^(\w+): a (write|read) at the (address|offset) (\S+), no register's(?:: (\S+) read)?$/, (m, n, op, w, a, v) => `${n}: ${op === 'write' ? 'uma escrita' : 'uma leitura'} no ${w === 'address' ? 'endereço' : 'deslocamento'} ${a}, de nenhum registo${v ? `: lido ${v}` : ''}`],
+  [/^(\w+): (\w+) is read only: its (byte|word) written is not kept$/, (m, n, r, b) => `${n}: ${r} é só de leitura: o ${b === 'byte' ? 'byte' : 'valor'} escrito não fica`],
   [/^Try it: (?![\w$]+(?:, [\w$]+)*: )([\s\S]*)$/, (m, e) => `${tr('Try it')}: ${tr(e)}`],   // (a run's devices' lines: i18n-bench.js)
   [/^Cannot save the stimuli: ([\s\S]*)$/, (m, e) => `Não foi possível guardar os estímulos: ${tr(e)}`],
   // (iMPACT's and Program's jobs, web/js/impact.js, program-open.js)

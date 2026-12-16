@@ -3,18 +3,20 @@
 // registers in a table, a row each (its address, name, width, access, reset, strobe), its bus in its Properties panel
 // (SPI, I²C at its address, AXI4-Lite at its base address: the document's settings, never its toolbar's, #8604). Its HDL file is made from it (core/view-hdl.js, as a drawing's); its Header button writes the
 // Arduino's header (core/regmap-c.js). No hint line: its counts in its status line; its problems (`onProblems`, after
-// every change: core/regmap.js checkRegmap) and its messages go to the console (#2718).
+// every change: core/regmap.js checkRegmap) and its messages go to the console (#2718). Its Try it (#8654,
+// web/js/regmap-try.js): its bus transactions stepped in a panel below the table, each said in the console (`onMessage`).
 //
 //   const ed = mountRegmapEditor(container, { model, onChange(model), onProblems(diags), onCheck(diags), onHeader(),
-//     readOnly, banner });
+//     onMessage(text, kind), readOnly, banner });
 //   ed.getModel(); ed.setModel(m); ed.undo(); ed.redo(); ed.canUndo(); ed.canRedo(); ed.check(); ed.select(name);
-//   ed.destroy();
+//   ed.tryIt(); ed.trying(); ed.tryStep(tx); ed.destroy();
 import { h } from './ui.js';
 import { statusLine } from './status-line.js';
 import { toolWide } from './editor-icons.js';
 import { mountSideFold } from './side-fold.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
 import { normalizeRegmap, newRegmap, checkRegmap, hexByte, AXI_BASE } from '/core/regmap.js';
+import { mountRegmapTry } from './regmap-try.js';
 
 const ACCESS = [['rw', 'rw'], ['ro', 'ro'], ['wo', 'wo']];
 const bytesOf = r => Math.max(1, Math.ceil(Number(r.width) / 8));
@@ -55,6 +57,7 @@ export function mountRegmapEditor(container, opts = {}) {
   const toolbar = h('div', { class: 'asm-toolbar' },
     ...(readOnly ? [] : [btn('+ Register', 'Add a register after the last one', () => addRegister(), 'asm-wide regs-add'),
       btn('Remove', 'Remove the selected register', () => removeRegister(), 'regs-remove'), h('span', { class: 'asm-sep' })]),
+    toolWide('sim', 'Try it', 'Try the register map out: its bus transactions stepped, its registers and the module\'s outputs shown', () => tryer.toggle(), 'regs-try'),
     toolWide('check', 'Check', 'Check the register map: its names, addresses, widths and resets', () => opts.onCheck?.(check()), 'regs-check'),
     btn('Header', 'Write the program\'s header of the map (its addresses, a read and a write for each register): an Arduino\'s in its node\'s folder, a Zynq PS\'s in its ps/', () => opts.onHeader?.(), 'asm-wide regs-header'),
     h('span', { class: 'asm-spacer' }),
@@ -65,8 +68,11 @@ export function mountRegmapEditor(container, opts = {}) {
   const table = h('table', { class: 'regs-table' });
   const body = h('div', { class: 'regs-body' }, table);
   const { el: statusEl, set: setStatus } = statusLine('regs-status');
-  root.append(toolbar, h('div', { class: 'asm-body' }, h('div', { class: 'asm-main' }, body), side), statusEl);
-  mountSideFold({ root, side, key: 'silinx.regmap.props.folded' });
+  const main = h('div', { class: 'asm-main' }, body);
+  root.append(toolbar, h('div', { class: 'asm-body' }, main, side), statusEl);
+  const fold = mountSideFold({ root, side, key: 'silinx.regmap.props.folded' });
+  // (its Try it's panel below the table, #8654)
+  const tryer = mountRegmapTry({ root, main, side, fold, model: () => M, log: (text, kind) => opts.onMessage?.(text, kind) });
 
   // a register's field changed (a number: its text read, kept as typed when it is not one, for the check to say)
   const num = s => { const v = Number(String(s).trim()); return String(s).trim() !== '' && Number.isInteger(v) ? v : String(s).trim(); };
@@ -113,6 +119,7 @@ export function mountRegmapEditor(container, opts = {}) {
   const check = () => checkRegmap(M);
   function edit(next, keep = sel) {
     if (readOnly) return;
+    tryer.stop();   // (an edit ends trying it: its registers are no longer those it tried)
     M = normalizeRegmap(next);
     sel = M.registers.some(r => r.name === keep) ? keep : M.registers[0]?.name ?? null;
     hist.splice(hi + 1);
@@ -146,7 +153,8 @@ export function mountRegmapEditor(container, opts = {}) {
     canUndo: () => !readOnly && hi > 0,
     canRedo: () => !readOnly && hi < hist.length - 1,
     check, select, readOnly: () => readOnly,
-    destroy() { destroyed = true; container.innerHTML = ''; },
+    tryIt: () => { if (!tryer.active()) tryer.toggle(); return tryer.active(); }, trying: () => tryer.active(), tryStep: tx => tryer.step(tx),
+    destroy() { destroyed = true; tryer.destroy(); container.innerHTML = ''; },
     get destroyed() { return destroyed; },
   };
 }
