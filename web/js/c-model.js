@@ -2,31 +2,25 @@
 // HDL module, or a drawing's: its generated HDL), read-only in a document of its own: its struct, _init, _eval and a
 // sequential one's _step, to use as a model of the design in C (a test bench of its own, teaching).
 import { h } from './dom.js';
-import { S, closeDoc, findDoc, openDoc, withPrimitives } from './app.js';
-import { loadPrimitives } from '/core/unisim-lazy.js';
+import { closeDoc, findDoc, openDoc } from './app.js';
 import { log, showConsolePage, uiLog } from './console.js';
-import { compile, elaborate } from '/core/compile.js';
 import { designState } from './state-design.js';
+import { cModelOf } from '/core/c-model.js';
 
-/** View C Model: the module's C model, generated, read-only. */
+/** View C Model: the module's C model, generated, read-only (core/c-model.js, the MCP's related_view's too, #8644). */
 export async function openCModel(mod) {
-  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
-  const { hdlToCSafe } = await import('/core/hdl-c.js');
-  const srcs = designState.sources.filter((s) => (s.lang === 'vhdl' || s.lang === 'verilog') && s.role !== 'sim');
-  const design = elaborate(compile(withPrimitives(srcs)), mod);
-  if (!design.top || design.diags.some((d) => d.severity === 'error')) {
-    uiLog(`ERROR: '${mod}' does not elaborate: correct it first.`, 'err');
-    showConsolePage('errors');
+  const r = await cModelOf(designState.sources, mod);
+  if (!r.ok) {
+    uiLog(`ERROR: ${r.error}`, 'err');
+    if (r.elaboration) showConsolePage('errors');
     return null;
   }
-  const r = hdlToCSafe(design);
-  if (!r.ok) { uiLog(`ERROR: the C model of '${mod}': ${r.errors.join('; ')}`, 'err'); return null; }
-  log(`The C model of '${mod}': ${r.clock ? `sequential, ${r.top}_step a rising edge of ${r.clock}` : 'combinational'}.`, 'ok');
+  log(r.message, 'ok');
   const id = `cmodel:${mod}`;
   const old = findDoc(id);
   if (old) await closeDoc(old);
   const { createEditor } = await import('./editor.js');   // (the editor loaded when first used, #5093)
-  const name = `${r.top}_model.c`;
+  const name = r.name;
   return openDoc({
     id, title: name, tooltip: `${name}, the C model of ${mod}`, icon: 'file',
     create(el, d) {
