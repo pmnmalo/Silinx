@@ -13,7 +13,7 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const SIM = '.doc:not([hidden])', FILE = 'bench/bench.circ.json', ID = `syssim:${FILE}`;
+const SIM = '.doc:not([hidden])', FILE = 'bench.circ.json', ID = `syssim:${FILE}`;
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const starting = async (page) => (await lines(page)).filter((l) => /still starting|ainda estava a arrancar/.test(l));
 // Run (its time), until the run has ended at `ms`
