@@ -45,14 +45,20 @@ async function emulate(page) {
   });
   return 'fpga';
 }
-// (BTN0 held until the design sent its message: the bench's terminal, on its UART at 9600 baud, has it the `k`th time)
+// (BTN0 held until the design sent its message: the bench's terminal, on its UART at 9600 baud, has it the `k`th time;
+// waited for by the run's own time, 1 s of it (its debouncer's and its 19 ms message's many times over), not by a fixed
+// 60 s of real time, which a slow runner's paced run had not reached, #8628)
 async function press(page, id, k) {
-  await page.eval((n) => window.Silinx.active.circuitEditor.sim().board(window.__part(n), 'btn', 0, true), id);
-  await page.waitFor((k) => (window.__board('term')?.text ?? '').split('Hello from Silinx!').length > k, [k], { what: `its message (${k})`, timeout: 60000 });
+  const t0 = await page.eval((n) => { window.Silinx.active.circuitEditor.sim().board(window.__part(n), 'btn', 0, true); return window.__now(); }, id);
+  const got = await page.waitFor((k, t) => {
+    if ((window.__board('term')?.text ?? '').split('Hello from Silinx!').length > k) return 'sent';
+    return window.__now() > t + 1e12 ? `not sent in 1 s of the run (${JSON.stringify(window.__board('term')?.text ?? '')})` : null;
+  }, [k, t0], { what: `its message (${k})`, timeout: 240000 });
+  assert.equal(got, 'sent', `its message (${k})`);
   await page.eval((n) => window.Silinx.active.circuitEditor.sim().board(window.__part(n), 'btn', 0, false), id);
   // (let go for 100 ms of the run's time, past its debouncer, before the next press)
-  const t0 = await page.eval(() => window.__now());
-  await page.waitFor((t) => window.__now() > t + 100e9, [t0], { what: 'let go', timeout: 60000 });
+  const t1 = await page.eval(() => window.__now());
+  await page.waitFor((t) => window.__now() > t + 100e9, [t1], { what: 'let go', timeout: 120000 });
 }
 const serialOut = (page, id) => page.eval((e, n) => document.querySelector(`${e} [data-node="${n}"] .emu-serial-out`)?.textContent ?? null, EMU, id);
 
@@ -84,7 +90,7 @@ uiTest('#8051 phase 3a the System Emulator\'s FPGA board: its serial terminal (u
   assert.ok(pt.some((l) => new RegExp(`^Experimentar: bancada: ${id}: o terminal série: TX: tx \\(pino \\S+\\) · RX: rx \\(pino \\S+\\)\\.$`).test(l)), pt.join('\n'));
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
-}, { timeout: 240000 });
+}, { timeout: 600000 });
 
 uiTest('#8051 phase 3a the System Emulator\'s FPGA board: its VGA monitor (vga-fpga), the picture drawn, its refresh rate; Portuguese', E, async (page) => {
   await benchOf('EmuVga', 'vga-fpga');
