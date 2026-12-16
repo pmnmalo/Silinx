@@ -101,7 +101,8 @@ function keepForReload(path, key) {
 // the bench's run `v` run again when the design changes (#8051 phase 4, as a device's Try it: a source saved, a drawing, its
 // pins, #8456): its devices compiled again, the bench's drawing as it is, `refresh()` first (its pins read again); `now()`
 // the design as it is (bench-emu-open.js designNow, the constraints read again first), `ran` as it runs; a `netlist`
-// model's (a device's Try it on its Post-Synthesis… model, #8372) said instead, as the Board Emulator's; what stops it
+// model's (a device's Try it on its Post-Synthesis… model, #8372) said instead, as the Board Emulator's; the design checked once
+// as it starts too (#8405); what stops it
 function runAgain(v, { netlist = null, ran, now, refresh = null }) {
   let soon = null, said = false, stopped = false;
   const changed = () => {
@@ -120,6 +121,8 @@ function runAgain(v, { netlist = null, ran, now, refresh = null }) {
     }, 800);
   };
   addEventListener('silinx:design-changed', changed);
+  // (a change saved while the run was prepared, its event fired before anyone listened: run again at once, #8405)
+  changed();
   return () => { stopped = true; clearTimeout(soon); removeEventListener('silinx:design-changed', changed); };
 }
 

@@ -1,7 +1,8 @@
 // UI (#1401): Try it follows the design (#8051 phase 6b: the Board Emulator's test moved to Try it; on the bench's Try it
 // since #8372, its pins read again, #8456: the LED lit by SW0 clicked on the drawing the one on its new pin): a source saved with a
 // change, or the constraints (the pins) changed, run it again, its settings kept, behind the document in front (whose
-// task stays in front); a save with no change runs nothing again. No warnings.
+// task stays in front); a save with no change runs nothing again; a change saved while the run is first prepared runs again
+// (#8405). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -103,6 +104,40 @@ uiTest('#8177 Try it: constraints changed while a run again is being prepared ru
   await readies(page, 3, 'run again with the new pins');
   await ledOn(page, sel, '01', 'run again on the new pins: M11, LD1');
   assert.ok(await runs(page) >= 2, 'run again for the change saved while it was prepared');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 240000 });
+
+// #8405: the bench's Try it held as it starts, once it has taken the design as run (its pins read, web/js/circuit-try-bench.js
+// startBenchTry), a change of the source saved then (its event fired before the run listens): the run, once ready, runs again
+uiTest('#8405 Try it: a source saved while the run is first prepared runs again', E, async (page) => {
+  await makeProject(env, { name: 'EmuStartHold', top: 'inv', board: 'basys2', files: { 'basys2/src/inv.vhd': INV, 'basys2/constraints/inv.ucf': UCF }, constraints: 'basys2/constraints/inv.ucf' });
+  await page.openProject('EmuStartHold');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/inv.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/inv.vhd', [], { what: 'the source' });
+  // (the pins' read of the bench's run, as it starts, held until released)
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    const read = api.readFile;
+    window.__hold = { armed: true, release: null };
+    api.readFile = async (...a) => {
+      const st = new Error().stack, pins = /withOwnPins/.test(st) && /startBenchTry/.test(st);
+      const r = await read(...a);
+      if (pins && window.__hold.armed) { window.__hold.armed = false; await new Promise((res) => { window.__hold.release = res; }); }
+      return r;
+    };
+  });
+  await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({})); });
+  await page.waitFor(() => !!window.__hold.release, [], { what: 'the run held as it starts', timeout: 120000 });
+  // a change saved meanwhile: led <= sw
+  await page.eval(async () => { const d = window.SilinxApp.findDoc('file:basys2/src/inv.vhd'); d.editor.setValue(d.editor.getValue().replace('led <= not sw;', 'led <= sw;')); await d.save(); });
+  await page.eval(() => window.__hold.release());
+  await readies(page, 2, 'the run, then run again for the change');
+  assert.equal(await runs(page), 1, 'run again once');
+  const node = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((q) => q.type?.startsWith('fpga-'))), sel = await boardArtOf(page, node.label || node.id);
+  // (the change runs: SW0 off, LD0 off; SW0 on lights it)
+  await drawn(page, sel, '00', 'led <= sw: LD0 off');
+  await ledOn(page, sel, '10', 'led <= sw: SW0 lights LD0');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 240000 });
