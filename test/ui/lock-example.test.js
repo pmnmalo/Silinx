@@ -47,6 +47,8 @@ uiTest('#5111 New Project from the lock example: every kind of source in the Des
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Lock', [], { what: 'the project open' });
   await page.waitFor(() => ['top', 'control', 'lock', 'digit_ok', 'alarm', 'timer', 'sync', 'penalty', 'typed', 'debounce', 'sevenseg'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'every module', timeout: 30000 });
+  // (the wizard's last step, the example's first document, its bench, opened: opened after ISim it would hide ISim's tab, #8727)
+  await page.waitFor(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor, [], { what: 'the bench open' });
   // (the project's row first, its bench, #6834; sync a schematic: an FPGA takes no circuit, #8042; its rows once drawn)
   const want = ['Lock [Circuit*]', 'Basys2 [VHDL-2008]', 'top [VHDL-2008*]', 'u_clear : debounce [VHDL-2008*]', 'u_control : control [Schematic*] [VHDL-2008]', 'u_alarm : alarm [Petri*] [FSM] [VHDL-2008]',
     'u_check : digit_ok [Algebra*] [Schematic] [VHDL-2008]', 'u_lock : lock [FSM*] [Schematic] [VHDL-2008]', 'u_timer : timer [ASM*] [VHDL-2008]', 'u_display : sevenseg [Verilog*] [VHDL-2008]',
