@@ -176,6 +176,56 @@ function makeInVectors(inputs, { mode = 'exhaustive', count = 16, seed = 1 } = {
   throw new Error(`unknown stimulus mode '${mode}'`);
 }
 
+
+// ------------------------------------------------------------------ a random stimulus's text (#8689)
+// (core/testbench-random.js draws the vectors; here the bench's lines of them, so that the engine is loaded only when
+// a random stimulus is drawn, not with the wizard)
+const bitsOfValue = (v, w) => {
+  const m = 1n << BigInt(w);
+  return (((v % m) + m) % m).toString(2).padStart(w, '0');
+};
+
+/** The bench header's lines of its random stimulus (`c`: the comment's mark). */
+function randomHeader(c, random) {
+  return [
+    `${c} Constrained-random stimulus, seed ${random.seed}: the same seed gives the same vectors.`,
+    ...(random.constraints ? [`${c} Constraints: ${random.constraints}`] : []),
+    ...random.phases.map(p => `${c} Sequence ${p.name}: vectors ${p.from} to ${p.from + p.count - 1}${p.constraints ? `, ${p.constraints}` : ''}`),
+  ];
+}
+
+/**
+ * The cover points' statements of the bench's vector loop (#8661's `-- @cover` / `// @cover`): one per bin of an input
+ * (its value in the vector's table, `vin` its bits of `ins` (the inputs in the table's order), the vector `k`) and one
+ * per phase; each counts into `cov` (an integer of the bench).
+ */
+function randomCovers(lang, random, { ins, nin, vin, k, cov }) {
+  const pos = new Map();
+  let at = 0;
+  for (const p of ins) { pos.set(p.name, [nin - 1 - at, nin - p.width - at, p]); at += p.width; }
+  const L = [];
+  for (const b of random.bins) {
+    const [hi, lo, p] = pos.get(b.port);
+    const lit = (v) => (lang === 'verilog' ? `${p.width}'b${bitsOfValue(v, p.width)}` : p.width === 1 && p.kind === 'sl' ? `'${bitsOfValue(v, 1)}'` : `"${bitsOfValue(v, p.width)}"`);
+    let cond;
+    if (lang === 'verilog') {
+      const x = `${vin}[${hi}${hi !== lo || p.bus ? `:${lo}` : ''}]`, s = p.kind === 'signed' ? (e) => `$signed(${e})` : (e) => e;
+      cond = b.lo === b.hi ? `${x} == ${lit(b.lo)}` : `${s(x)} >= ${s(lit(b.lo))} && ${s(x)} <= ${s(lit(b.hi))}`;
+    } else if (p.width === 1 && p.kind === 'sl') cond = `${vin}(${hi}) = ${lit(b.lo)}`;
+    else {
+      const t = p.kind === 'signed' ? 'signed' : 'unsigned', x = `${t}(${vin}(${hi} downto ${lo}))`;
+      cond = b.lo === b.hi ? `${x} = ${t}'(${lit(b.lo)})` : `${x} >= ${t}'(${lit(b.lo)}) and ${x} <= ${t}'(${lit(b.hi)})`;
+    }
+    L.push(lang === 'verilog' ? `      if (${cond}) ${cov} = ${cov} + 1;   // @cover ${b.name}` : `      if ${cond} then ${cov} := ${cov} + 1; end if;   -- @cover ${b.name}`);
+  }
+  for (const ph of random.phases) {
+    const cond = random.phases.length === 1 ? null : lang === 'verilog' ? `${k} >= ${ph.from} && ${k} <= ${ph.from + ph.count - 1}` : `${k} >= ${ph.from} and ${k} <= ${ph.from + ph.count - 1}`;
+    if (!cond) continue;
+    L.push(lang === 'verilog' ? `      if (${cond}) ${cov} = ${cov} + 1;   // @cover sequence_${ph.name}` : `      if ${cond} then ${cov} := ${cov} + 1; end if;   -- @cover sequence_${ph.name}`);
+  }
+  return L;
+}
+
 // ------------------------------------------------------------------ generation
 const ident = isName;
 
@@ -210,7 +260,7 @@ function ownNames(ports, lang, names) {
  * (used to fill in the expected values from a simulation of the current design).
  */
 export function generateTestbench(opts) {
-  const { name, lang = 'vhdl', uut, ports, clock = null, reset = null, vectors, settleNs = 10, trace = false, startAtZero = false } = opts;
+  const { name, lang = 'vhdl', uut, ports, clock = null, reset = null, vectors, settleNs = 10, trace = false, startAtZero = false, random = null } = opts;
   if (!ident(name)) throw new Error(`invalid test bench name '${name}'`);
   if (!vectors?.length) throw new Error('no vectors');
   if (vectors.length > MAX_VECTORS) throw new Error(`too many vectors (${vectors.length}, at most ${MAX_VECTORS})`);
@@ -247,12 +297,17 @@ export function generateTestbench(opts) {
     `${c} ${checked ? 'Expected values: bits - are not checked.' : 'No expected values: the outputs are only reported.'} Ends with TEST PASSED / TEST FAILED.`,
     ...(ios.length ? [`${c} Bidirectional port(s) ${ios.map(p => p.name).join(', ')}: in each vector the bench drives the bus (a value) or releases it`,
       `${c} (Z, the design may drive it); the value on the bus is checked like an output.`] : []),
+    ...(random ? randomHeader(c, random) : []),
   ].join('\n');
+  // (a random stimulus, #8689: its first mismatch reported in full with its clock cycle (the falling edge it was checked
+  // at, from the first) and the seed, the others counted; the seed in the last line too)
+  const cycle0 = clock ? (reset ? reset.cycles || 2 : startAtZero ? 0 : 1) + 1 : null;
+  const seedText = random ? ` (seed ${random.seed})` : '';
   return lang === 'verilog' ? verilogTb() : vhdlTb();
 
   // ---------------------------------------------------------------- VHDL
   function vhdlTb() {
-    const N = ownNames(ports, 'vhdl', ['NV', 'CLK_PERIOD', 'vin_t', 'vout_t', 'vdrv_t', 'VIN', 'VDRV', 'VEXP', 'VMASK', 'ZERO', 'done', 'chr', 'ech', 'uut', 'clk_gen', 'stim', 'got', 'errors', 'k', 'i']);
+    const N = ownNames(ports, 'vhdl', ['NV', 'CLK_PERIOD', 'vin_t', 'vout_t', 'vdrv_t', 'VIN', 'VDRV', 'VEXP', 'VMASK', 'ZERO', 'done', 'chr', 'ech', 'uut', 'clk_gen', 'stim', 'got', 'errors', 'k', 'i', 'cov']);
     const range = (p) => `(${p.left} ${p.desc ? 'downto' : 'to'} ${p.right})`;
     const vtype = (p) => ({ sl: 'std_logic', slv: `std_logic_vector${range(p)}`, unsigned: `unsigned${range(p)}`, signed: `signed${range(p)}`, int: 'integer' })[p.kind];
     const init = (p) => (p.kind === 'sl' ? " := '0'" : p.kind === 'int' ? ' := 0' : " := (others => '0')");
@@ -323,6 +378,7 @@ export function generateTestbench(opts) {
     L.push(`  ${N.stim} : process`,
       `    variable ${N.got} : std_logic_vector(${NOUT - 1} downto 0);`,
       `    variable ${N.errors} : integer := 0;`,
+      ...(random ? [`    variable ${N.cov} : integer := 0;   -- (the cover points' count: the Coverage report counts each)`] : []),
       '  begin');
     if (reset) {
       const act = reset.active === '0' ? '0' : '1', inact = act === '1' ? '0' : '1';
@@ -332,19 +388,21 @@ export function generateTestbench(opts) {
         `    ${reset.port} <= '${inact}';`);
     } else if (clock && !startAtZero) L.push(`    wait until falling_edge(${clock.port});`);
     L.push(`    for ${N.k} in 0 to ${N.NV} - 1 loop`, ...apply, ...applyIo,
+      ...(random ? randomCovers('vhdl', random, { ins, nin: NIN, vin: `${N.VIN}(${N.k})`, k: N.k, cov: N.cov }) : []),
       clock ? `      wait until falling_edge(${clock.port});` : `      wait for ${settle} ns;`,
       // (one std_logic checked: an aggregate, a std_logic is not a vector)
       `      ${N.got} := ${chk.length === 1 && chk[0].kind === 'sl' ? `(0 => ${chk[0].name})` : chk.length ? chk.map(toBits).join(' & ') : '"-"'};`);
     if (trace) L.push(`      report "@TB " & integer'image(${N.k}) & " " & ${vecText(N.got, NOUT)};`);
+    const vhdlMismatch = `report ${random ? '"first mismatch: vector "' : '"vector "'} & integer'image(${N.k}) & ${random ? `"${cycle0 != null ? ` (cycle " & integer'image(${N.k} + ${cycle0}) & ", seed ${random.seed})` : ` (seed ${random.seed})`}:"` : '":"'} & ${[report(ins), ...ioText].join(' & ')} & " -> expected " & ${span(NOUT - 1, 0).map(i => `${N.ech}(${N.VEXP}(${N.k})(${i}), ${N.VMASK}(${N.k})(${i}))`).join(' & ')} & ", got " & ${vecText(N.got, NOUT)} severity error;`;
     L.push(`      if ((${N.got} xor ${N.VEXP}(${N.k})) and ${N.VMASK}(${N.k})) /= ${N.ZERO} then`,
-      `        ${N.errors} := ${N.errors} + 1;`,
-      `        report "vector " & integer'image(${N.k}) & ":" & ${[report(ins), ...ioText].join(' & ')} & " -> expected " & ${span(NOUT - 1, 0).map(i => `${N.ech}(${N.VEXP}(${N.k})(${i}), ${N.VMASK}(${N.k})(${i}))`).join(' & ')} & ", got " & ${vecText(N.got, NOUT)} severity error;`,
+      ...(random ? [`        if ${N.errors} = 0 then`, `          ${vhdlMismatch}`, '        end if;', `        ${N.errors} := ${N.errors} + 1;`]
+        : [`        ${N.errors} := ${N.errors} + 1;`, `        ${vhdlMismatch}`]),
       '      end if;',
       '    end loop;',
       `    if ${N.errors} = 0 then`,
-      `      report "TEST PASSED: " & integer'image(${N.NV}) & " vector(s)${checked ? '' : ' (no expected values)'}" severity note;`,
+      `      report "TEST PASSED: " & integer'image(${N.NV}) & " vector(s)${checked ? '' : ' (no expected values)'}${seedText}" severity note;`,
       '    else',
-      `      report "TEST FAILED: " & integer'image(${N.errors}) & " of " & integer'image(${N.NV}) & " vector(s) wrong" severity error;`,
+      `      report "TEST FAILED: " & integer'image(${N.errors}) & " of " & integer'image(${N.NV}) & " vector(s) wrong${seedText}" severity error;`,
       '    end if;',
       `    ${N.done} <= true;`,
       '    wait;',
@@ -354,7 +412,7 @@ export function generateTestbench(opts) {
 
   // ---------------------------------------------------------------- Verilog
   function verilogTb() {
-    const N = ownNames(ports, 'verilog', ['NV', 'CLK_PERIOD', 'vin', 'vdrv', 'cur_drv', 'vexp', 'vmask', 'cur_in', 'got', 'k', 'errors', 'uut']);
+    const N = ownNames(ports, 'verilog', ['NV', 'CLK_PERIOD', 'vin', 'vdrv', 'cur_drv', 'vexp', 'vmask', 'cur_in', 'got', 'k', 'errors', 'uut', 'cov']);
     const decl = (p) => `${p.kind === 'signed' ? ' signed' : ''}${p.bus || p.width > 1 ? ` [${p.left ?? p.width - 1}:${p.right ?? 0}]` : ''}`;
     const vlit = (b) => `${b.length}'b${b.replace(/-/g, 'x').toLowerCase()}`;
     const mask = (b) => `${b.length}'b${b.replace(/[01]/g, '1').replace(/-/g, '0')}`;
@@ -381,12 +439,12 @@ export function generateTestbench(opts) {
       ...(ios.length ? [`  reg [${NIO - 1}:0] ${N.vdrv} [0:${N.NV}-1];   // driven on {${ios.map(p => p.name).join(', ')}}, z = released`, `  reg [${NIO - 1}:0] ${N.cur_drv};`] : []),
       `  reg [${NOUT - 1}:0] ${N.vexp} [0:${N.NV}-1];   // expected outputs${chk.length ? `: {${chk.map(p => p.name).join(', ')}}` : ' (none)'}, x = not checked`,
       `  reg [${NOUT - 1}:0] ${N.vmask} [0:${N.NV}-1];  // 1 = bit checked`,
-      `  reg [${NIN - 1}:0] ${N.cur_in};`, `  reg [${NOUT - 1}:0] ${N.got};`, `  integer ${N.k}, ${N.errors};`, '',
+      `  reg [${NIN - 1}:0] ${N.cur_in};`, `  reg [${NOUT - 1}:0] ${N.got};`, `  integer ${N.k}, ${N.errors}${random ? `, ${N.cov}` : ''};`, '',
       `  ${uut.name}${uut.params?.length ? ` #(${uut.params.map(g => `.${g.name}(${g.value})`).join(', ')})` : ''} ${N.uut} (${ports.map(p => `.${p.name}(${p.name})`).join(', ')});`, '');
     if (clock) L.push(`  always #(${N.CLK_PERIOD} / 2) ${clock.port} = ~${clock.port};`, '');
     L.push('  initial begin');
     vectors.forEach((_, k) => L.push(`    ${N.vin}[${k}] = ${vlit(inBits[k])};${ios.length ? ` ${N.vdrv}[${k}] = ${drvBits[k].length}'b${drvBits[k].toLowerCase()};` : ''} ${N.vexp}[${k}] = ${vlit(expBits[k])}; ${N.vmask}[${k}] = ${mask(expBits[k])};`));
-    L.push('  end', '', '  initial begin', `    ${N.errors} = 0;`);
+    L.push('  end', '', '  initial begin', `    ${N.errors} = 0;${random ? ` ${N.cov} = 0;` : ''}`);
     if (reset) {
       const act = reset.active === '0' ? 0 : 1;
       L.push(`    // reset ${reset.port} active for ${reset.cycles || 2} ${clock ? 'clock cycle(s)' : 'x 10 ns'}`,
@@ -396,16 +454,19 @@ export function generateTestbench(opts) {
     } else if (clock && !startAtZero) L.push(`    @(negedge ${clock.port});`);
     L.push(`    for (${N.k} = 0; ${N.k} < ${N.NV}; ${N.k} = ${N.k} + 1) begin`,
       `      ${N.cur_in} = ${N.vin}[${N.k}];`, ...apply, ...(ios.length ? [`      ${N.cur_drv} = ${N.vdrv}[${N.k}];`, ...applyIo] : []),
+      ...(random ? randomCovers('verilog', random, { ins, nin: NIN, vin: N.cur_in, k: N.k, cov: N.cov }) : []),
       clock ? `      @(negedge ${clock.port});` : `      #${settle};`,
       `      ${N.got} = ${chk.length ? `{${chk.map(p => p.name).join(', ')}}` : "1'b0"};`);
     if (trace) L.push(`      $display("@TB %0d %b", ${N.k}, ${N.got});`);
     L.push(`      if (((${N.got} ^ ${N.vexp}[${N.k}]) & ${N.vmask}[${N.k}]) !== 0) begin`,
-      `        ${N.errors} = ${N.errors} + 1;`,
-      `        $display("vector %0d:${fmt} -> expected %b, got %b", ${N.k}${ins.map(p => `, ${p.name}`).join('')}${ios.map(p => `, ${drv.get(p.name)}`).join('')}, ${N.vexp}[${N.k}], ${N.got});`,
+      ...(random ? [`        if (${N.errors} == 0) $display("first mismatch: vector %0d (${cycle0 != null ? 'cycle %0d, ' : ''}seed ${random.seed}):${fmt} -> expected %b, got %b", ${N.k}${cycle0 != null ? `, ${N.k} + ${cycle0}` : ''}${ins.map(p => `, ${p.name}`).join('')}${ios.map(p => `, ${drv.get(p.name)}`).join('')}, ${N.vexp}[${N.k}], ${N.got});`,
+        `        ${N.errors} = ${N.errors} + 1;`]
+        : [`        ${N.errors} = ${N.errors} + 1;`,
+          `        $display("vector %0d:${fmt} -> expected %b, got %b", ${N.k}${ins.map(p => `, ${p.name}`).join('')}${ios.map(p => `, ${drv.get(p.name)}`).join('')}, ${N.vexp}[${N.k}], ${N.got});`]),
       '      end',
       '    end',
-      `    if (${N.errors} == 0) $display("TEST PASSED: %0d vector(s)${checked ? '' : ' (no expected values)'}", ${N.NV});`,
-      `    else $display("TEST FAILED: %0d of %0d vector(s) wrong", ${N.errors}, ${N.NV});`,
+      `    if (${N.errors} == 0) $display("TEST PASSED: %0d vector(s)${checked ? '' : ' (no expected values)'}${seedText}", ${N.NV});`,
+      `    else $display("TEST FAILED: %0d of %0d vector(s) wrong${seedText}", ${N.errors}, ${N.NV});`,
       '    $finish;',
       '  end', '', 'endmodule', '');
     return L.join('\n');

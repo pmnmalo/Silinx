@@ -9,7 +9,7 @@ import { NAME_RE } from '../core/ident.js';
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
 import { simOf } from '../core/import-source.js';
 
-const MODES = ['exhaustive', 'random', 'count', 'walking', 'vectors', 'none'];
+const MODES = ['exhaustive', 'random', 'constrained', 'count', 'walking', 'vectors', 'none'];
 
 export const TEST_BENCH_TOOLS = [
   {
@@ -22,7 +22,9 @@ export const TEST_BENCH_TOOLS = [
       reset: STR('The reset port, or "" for none (default: guessed).'), reset_active: { type: 'string', enum: ['1', '0'], description: 'The reset\'s active level (default: guessed).' },
       reset_cycles: { type: 'integer', description: 'The reset\'s length in clock cycles (default 2).' }, settle_ns: { type: 'number', description: 'A combinational test\'s settling time (default 10 ns).' },
       stimulus: { type: 'string', enum: MODES, description: 'The vectors (default exhaustive, random when there are too many).' },
-      count: { type: 'integer', description: 'random and count: how many vectors (default 32).' }, seed: { type: 'integer', description: 'random: the seed (default 1).' },
+      count: { type: 'integer', description: 'random, constrained and count: how many vectors (default 32).' }, seed: { type: 'integer', description: 'random, constrained: the seed (default 1).' },
+      constraints: STR('constrained: SystemVerilog constraints on the inputs (a inside {[0:15]}; b != 0;).'),
+      sequences: { type: 'array', items: { type: 'object' }, description: 'constrained: phases in turn, [{name, count, constraints}] (default one of count).' },
       vectors: { type: 'array', items: { type: 'object' }, description: 'stimulus vectors: the vectors.' },
       expected: { type: 'string', enum: ['design', 'none'], description: 'Generated vectors\' expected outputs: design (simulated) or none (default; unchecked). Given vectors keep their own.' },
     }, required: ['project'], additionalProperties: false },
@@ -92,15 +94,24 @@ export const TEST_BENCH_TOOLS = [
       let mode = a.stimulus || (exhaustive > T.MAX_VECTORS ? 'random' : 'exhaustive');
       if (mode === 'exhaustive' && exhaustive > T.MAX_VECTORS) throw toolError(`stimulus exhaustive: ${exhaustive} vectors, more than ${T.MAX_VECTORS} (random, count or walking)`);
       if ((mode === 'vectors') !== (a.vectors !== undefined)) throw toolError(mode === 'vectors' ? 'stimulus vectors: give the vectors' : 'vectors: with stimulus vectors');
+      if (mode !== 'constrained' && (a.constraints !== undefined || a.sequences !== undefined)) throw toolError('constraints, sequences: with stimulus constrained');
       if (mode === 'none' && a.expected === 'design') throw toolError('expected design: a skeleton has no vectors');
       const opts = (vectors, extra = {}) => ({ name: tbName, lang, uut: { name: uut.name, params: [] }, ports, vectors,
         clock: st.clock ? { port: st.clock, periodNs: st.period } : null, reset: st.reset ? { port: st.reset, active: st.active, cycles: st.cycles } : null, settleNs: st.settle, ...extra });
-      let text, vectors = [];
+      let text, vectors = [], random = null;
       if (mode === 'none') text = T.generateSkeleton(opts([]));
       else {
         // the rows as the wizard's table holds them, then as bits (its vectorsBits)
         const count = Math.max(1, Math.min(T.MAX_VECTORS, a.count ?? 32));
+        let drawn = null;
+        if (mode === 'constrained') {
+          // (the inputs drawn under constraints, #8689: core/testbench-random.js)
+          const { randomVectors } = await import('../core/testbench-random.js');
+          try { drawn = randomVectors(ins, { seed: a.seed ?? 1, count, constraints: a.constraints, sequences: a.sequences }, lang); } catch (e) { throw toolError(e.message); }
+          random = drawn.random;
+        }
         const rows = mode === 'vectors' ? a.vectors.map(v => ({ in: { ...(v?.inputs || {}) }, drv: { ...(v?.drive || {}) }, exp: { ...(v?.expected || {}) } }))
+          : mode === 'constrained' ? drawn.vectors.map(v => ({ in: { ...v.in }, drv: {}, exp: {} }))
           : T.makeVectors([...ins, ...ios], { mode, count, seed: a.seed ?? 1 }).map(v => ({ in: { ...v.in }, drv: Object.fromEntries(ios.map(p => [p.name, /Z/.test(v.drv?.[p.name] || 'Z') ? 'Z' : T.showValue(v.drv[p.name], p.width)])), exp: {} }));
         if (!rows.length) throw toolError('vectors: none given');
         if (rows.length > T.MAX_VECTORS) throw toolError(`vectors: at most ${T.MAX_VECTORS}`);
@@ -129,7 +140,7 @@ export const TEST_BENCH_TOOLS = [
           rows.forEach((row, k) => { for (const p of chk) row.exp[p.name] = T.showValue(exp[k][p.name], p.width); });
         }
         vectors = toBits(true);
-        try { text = T.generateTestbench(opts(vectors)); } catch (e) { throw toolError(e.message); }
+        try { text = T.generateTestbench(opts(vectors, { random })); } catch (e) { throw toolError(e.message); }
       }
       await P.writeFile(name, path, text);
       await (await import('./drawing-sync.js')).keepSourceLanguage(P, name, path, choice);   // (its own, #6801)
@@ -139,8 +150,12 @@ export const TEST_BENCH_TOOLS = [
         st.reset ? `Reset: ${st.reset}, active '${st.active}' for ${st.cycles} ${st.clock ? 'clock cycle(s)' : 'x 10 ns'}` : 'Reset: none',
         mode === 'none' ? 'Vectors: none — a skeleton: write the stimulus (set the inputs, wait, check the outputs) where the comments show.'
           : `Vectors: ${vectors.length} (${mode}); expected values: ${nexp ? `${nexp} vector(s) checked` : 'none (the outputs are only reported)'}.`,
+        ...(random ? [`Seed ${random.seed}: the same seed gives the same vectors; the first mismatch is reported with its cycle and the seed.`,
+          ...random.phases.map(ph => `Sequence ${ph.name}: vectors ${ph.from} to ${ph.from + ph.count - 1}${ph.constraints ? `, ${ph.constraints}` : ''}`),
+          `Cover points: ${[...random.bins.map(b => b.name), ...(random.phases.length > 1 ? random.phases.map(ph => `sequence_${ph.name}`) : [])].join(', ') || 'none'} (simulate with coverage counts them).`,
+          ...(random.solved === 'search' ? ['The constraints were solved by search (their variables\' values too many to list): near uniform.'] : [])] : []),
         'Run it with simulate (top: the test bench): the log shows each mismatch and TEST PASSED / TEST FAILED.'];
-      return { text: lines.join('\n'), data: { project: name, path, testBench: tbName, module: uut.name, clock: st.clock || null, reset: st.reset || null, vectors: vectors.length, checked: nexp } };
+      return { text: lines.join('\n'), data: { project: name, path, testBench: tbName, module: uut.name, clock: st.clock || null, reset: st.reset || null, vectors: vectors.length, checked: nexp, ...(random ? { seed: random.seed, sequences: random.phases.map(ph => ({ name: ph.name, from: ph.from, count: ph.count })), coverPoints: random.bins.map(b => b.name) } : {}) } };
     },
   },
 ];

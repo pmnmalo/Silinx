@@ -79,6 +79,38 @@ test('test_bench_wizard: traffic\'s timer, its port named done (#2740): the benc
   }
 });
 
+test('#8689 test_bench_wizard: constrained-random vectors in sequences, the seed, the cover points; TEST PASSED in VHDL and in Verilog, coverage counting them', async () => {
+  const args = { project: 'gates', stimulus: 'constrained', seed: 5, constraints: 'sw inside {[0:3], 15};', sequences: [{ name: 'low', count: 4, constraints: 'sw < 4;' }, { name: 'mixed', count: 12 }], expected: 'design' };
+  for (const [lang, ext, L, log] of [['vhdl', 'vhd', 'VHDL', ['TEST PASSED: 16 vector(s) (seed 5)']], ['verilog', 'v', 'Verilog', ['TEST PASSED: 16 vector(s) (seed 5)', 'simulation finished ($finish) at 160 ns']]]) {
+    const r = await ok('test_bench_wizard', { ...args, name: `tb_rand_${ext}`, language: lang });
+    assert.equal(r.text, [`Test Bench Wizard: created basys2/sim/tb_rand_${ext}.${ext} (${L}), the test bench tb_rand_${ext} of gates.`, 'Combinational test, settling time 10 ns', 'Reset: none',
+      'Vectors: 16 (constrained); expected values: 16 vector(s) checked.',
+      'Seed 5: the same seed gives the same vectors; the first mismatch is reported with its cycle and the seed.',
+      'Sequence low: vectors 0 to 3, sw < 4;', 'Sequence mixed: vectors 4 to 15',
+      'Cover points: sw_0_to_3, sw_15, sequence_low, sequence_mixed (simulate with coverage counts them).', RUN].join('\n'));
+    assert.deepEqual([r.data.seed, r.data.sequences, r.data.coverPoints], [5, [{ name: 'low', from: 0, count: 4 }, { name: 'mixed', from: 4, count: 12 }], ['sw_0_to_3', 'sw_15']]);
+    assert.deepEqual(await run('gates', `tb_rand_${ext}`), { log, failed: false });
+    // (the Coverage report counts the cover points: the bins of sw the vectors hold, each sequence's vectors)
+    const text = await P.readFile('gates', `basys2/sim/tb_rand_${ext}.${ext}`);
+    const rows = [...text.matchAll(lang === 'vhdl' ? /^ {4}\d+ => "([01]{4})"/gm : /vin\[\d+\] = 4'b([01]{4});/g)].map(m => parseInt(m[1], 2)).slice(0, 16);
+    assert.equal(rows.length, 16);
+    assert.ok(rows.slice(0, 4).every(v => v < 4) && rows.every(v => v < 4 || v === 15));
+    const c = await ok('simulate', { project: 'gates', top: `tb_rand_${ext}`, time_ns: 100000, signals: [], coverage: 'full' });
+    const points = c.data.coverage.units.find(u => u.bench).points.map(x => `${x.name}=${x.count}`);
+    assert.deepEqual(points, [`sw_0_to_3=${rows.filter(v => v < 4).length}`, `sw_15=${rows.filter(v => v === 15).length}`, 'sequence_low=4', 'sequence_mixed=12']);
+  }
+  // (the same seed, the same vectors; another, others)
+  const again = await ok('test_bench_wizard', { ...args, name: 'tb_rand_again', language: 'vhdl' });
+  const body = async (f) => (await P.readFile('gates', f)).replace(/tb_rand_\w+/g, 'tb');
+  assert.equal(await body('basys2/sim/tb_rand_again.vhd'), await body('basys2/sim/tb_rand_vhd.vhd'));
+  await ok('test_bench_wizard', { ...args, seed: 6, name: 'tb_rand_other', language: 'vhdl' });
+  assert.notEqual(await body('basys2/sim/tb_rand_other.vhd'), await body('basys2/sim/tb_rand_vhd.vhd'));
+  assert.ok(again.text);
+  await fails('test_bench_wizard', { project: 'gates', name: 'tb_c1', constraints: 'sw < 3;' }, 'constraints, sequences: with stimulus constrained');
+  await fails('test_bench_wizard', { project: 'gates', name: 'tb_c2', stimulus: 'constrained', constraints: 'sw > 20;' }, 'constraint: sw: "sw > 20;" cannot all be met');
+  await fails('test_bench_wizard', { project: 'gates', name: 'tb_c3', stimulus: 'constrained', constraints: 'led == 1;' }, 'constraint: unknown variable \'led\' in "led == 1;"');
+});
+
 test('test_bench_wizard: the wizard\'s refusals', async () => {
   await fails('test_bench_wizard', { project: 'gates', module: 'nosuch' }, 'no design module \'nosuch\' in the project');
   await fails('test_bench_wizard', { project: 'gates', name: '1tb' }, 'Enter a valid test bench name (a letter, then letters, digits and _).');

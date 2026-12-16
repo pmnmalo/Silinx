@@ -51,6 +51,35 @@ bench has three cover points: its first 1000 ns reach none of them; Run All reac
 
 Coverage is kept with the simulation, not saved in the project: each Simulate counts it again.
 
+## Constrained-random stimulus
+
+Directed vectors test what you thought of; random ones find what you did not. The Test Bench Wizard can draw its
+vectors at random under **constraints**, written as SystemVerilog writes them:
+
+```
+op dist {0 := 2, [1:3] :/ 2};   // op is 0 half the time, 1, 2 or 3 the other half
+a inside {[0:15], 255};         // a small value, or the largest
+b != 0;                         // never divide by zero
+```
+
+and in **sequences**: phases one after another (four vectors with `b < 4`, then twelve with any `b`). The **seed**
+makes them repeatable: the same seed gives the same vectors, so a failure replays, and another seed tests other
+values. The vectors are written into the test bench, so it runs as it is in any simulator, ISE's and Vivado's too.
+
+The test bench compares each vector's outputs with the expected ones and reports the **first mismatch** with its clock
+cycle and the seed:
+
+```
+first mismatch: vector 7 (cycle 9, seed 42): op=10 a=00001001 b=11111101 -> expected 00001000, got 00001001
+TEST FAILED: 2 of 16 vector(s) wrong (seed 42)
+```
+
+Each range of the constraints is a **cover point** of the test bench (`a_0_to_15`, `a_255`, and each sequence): the
+Coverage report counts them and warns of a range the seed never reached. Run more seeds until every range is covered.
+
+For now this is the MCP's `test_bench_wizard` (`stimulus: "constrained"`, `constraints`, `sequences`, `seed`); the
+wizard's own page comes with the reference models (#8689).
+
 ## Design checks
 
 Check Syntax and the HDL editor, as you type, also look for what usually goes wrong: a latch inferred, an incomplete

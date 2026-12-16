@@ -1506,6 +1506,26 @@ Random values under constraints (#8689, the verification roadmap's phase 2, #865
   (`constraint: a, b: "a > b;", "b > a;" cannot all be met`); an unknown name, a syntax error (its line and column), a
   `randc` too wide are errors too.
 
+**The Test Bench Wizard's constrained-random stimulus** (`core/testbench-random.js`; the MCP's `test_bench_wizard`
+with `stimulus: constrained`) draws the inputs' values on this engine, each input a variable of its width (a `signed`
+port signed; the clock and the reset left out; a bidirectional port refused):
+
+- **Constraints** on the inputs, in the syntax above, hold for every vector; **sequences** are phases one after another,
+  each with its name, its count and constraints of its own (none: one phase, `random`, of the count). 4096 vectors at
+  most, as every stimulus. Each phase draws from a seed of its own (the bench's seed and its place), so a change to one
+  phase leaves the others' vectors as they were.
+- **The vectors are written into the bench's tables**, as every stimulus of the wizard: the bench is plain VHDL-93 or
+  Verilog-2001, it replays exactly and runs in any simulator. Its header says the seed, the constraints and each
+  sequence's vectors.
+- **The scoreboard**: the first mismatch is reported in full, with its vector, its clock cycle (the falling edge it
+  was checked at, counted from the first; none in a combinational test) and the seed
+  (`first mismatch: vector 7 (cycle 9, seed 42): op=10 a=00001001 b=11111101 -> expected 00001000, got 00001001`),
+  the others counted; the bench runs to its end and says `TEST PASSED: 16 vector(s) (seed 42)` or
+  `TEST FAILED: 2 of 16 vector(s) wrong (seed 42)`.
+- **Cover points** (#8661's): one for each bin of an input, each range or value of constant bounds its `inside` or
+  `dist` names (`a_0_to_15`, `a_255`; a negative bound `m5`), and one for each sequence when there are two or more
+  (`sequence_<name>`); the Coverage report counts them, and warns of a bin the seed never reached.
+
 A simulation has a seed too: `$random`, `$urandom` and `$urandom_range` without a seed variable draw from it (the
 Simulator's `seed`; without one, the same values as before), again from the start on a restart.
 
