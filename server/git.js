@@ -18,6 +18,7 @@ import * as P from './projects.js';
 import { intoNewProjectDir } from './new-project-dir.js';
 import { checkUrl as checkGithubUrl, redact, nameFromRepo } from '../core/github-url.js';
 import { foldName } from '../core/fold-name.js';
+import { commandPath } from './exe-path.js';
 // the branches (#4213): listed, made, switched, merged (git-branch.js, which reads this module's names only in its functions)
 export { gitBranches, gitNewBranch, gitSwitch, gitMerge } from './git-branch.js';
 
@@ -63,6 +64,7 @@ function gitEnv() {
 }
 
 const MAX_OUT = 16 << 20;
+const notInstalled = () => new GitError('git is not installed (or not on the PATH)', 'Install git (https://git-scm.com) and start Silinx again.', 501);
 
 /** Run git: { code, stdout, stderr }; ENOENT (no git) a GitError. config: more settings of this command's ('key=value'). */
 export async function git(args, { cwd, timeout = 60_000, config = [] } = {}) {
@@ -75,7 +77,10 @@ export async function git(args, { cwd, timeout = 60_000, config = [] } = {}) {
     ...(GIT_TESTING.localRemotes ? ['-c', 'protocol.file.allow=always'] : []), ...config.flatMap(c => ['-c', c])];
   return new Promise((resolve, reject) => {
     let child;
-    try { child = spawn('git', [...base, ...args], { cwd, env: gitEnv(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, shell: false }); } catch (e) { reject(e); return; }
+    // (the system's git found in PATH alone, never a git.exe of the project's folder: server/exe-path.js)
+    const exe = commandPath('git');
+    if (!exe) { reject(notInstalled()); return; }
+    try { child = spawn(exe, [...base, ...args], { cwd, env: gitEnv(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, shell: false }); } catch (e) { reject(e); return; }
     const out = [], err = [];
     // (an output past MAX_OUT: git stopped and an error, never its first 16 MB read as the whole, #4760)
     let size = 0, over = false;
@@ -88,7 +93,7 @@ export async function git(args, { cwd, timeout = 60_000, config = [] } = {}) {
     timer.unref?.();
     child.on('error', e => {
       clearTimeout(timer);
-      reject(e.code === 'ENOENT' ? new GitError('git is not installed (or not on the PATH)', 'Install git (https://git-scm.com) and start Silinx again.', 501) : e);
+      reject(e.code === 'ENOENT' ? notInstalled() : e);
     });
     child.on('close', code => {
       clearTimeout(timer);

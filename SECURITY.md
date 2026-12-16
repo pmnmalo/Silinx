@@ -76,6 +76,10 @@ read that user's files has the server too.
   no file route and no MCP tool reads, writes, renames or deletes one, by its name or through a link (#3035, #3036),
   nor by a short (8.3) name that may be one's (`GIT~1`), nor by a path the system resolves to one (#2830); a folder
   that holds one (a clone's `.git`, with its untrusted mark) is neither renamed nor deleted (#3354).
+- A program named without its folder (git, docker, bash) is found through PATH's absolute folders alone
+  (`server/exe-path.js`): on Windows, where a command is otherwise looked for first in the folder it runs in, a
+  project's own `git.exe` (or any program of its folder) never runs when the server runs git or a job there, and
+  `NoDefaultCurrentDirectoryInExePath` is set when the server starts; CI's Windows unit job checks it.
 - The programs the toolchain and the board programming run (Docker, ssh, ISE's and AMD Vivado's tools, the programming tools) are
   spawned without a shell. The programs' paths and the arguments given to Docker and ssh come from the user's
   configuration file only: the page cannot change them (the settings `server/toolchain.js` names `FILE_ONLY`, which

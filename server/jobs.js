@@ -7,6 +7,7 @@
 
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import { commandPath } from './exe-path.js';
 
 const jobs = new Map();
 const MAX_LINES = 50_000;         // per job; older lines are dropped (offsets stay stable)
@@ -147,9 +148,12 @@ export function runCommand(job, cmd, args = [], { cwd, env, input, prefix = '', 
   return new Promise((resolve, reject) => {
     if (job?.cancelled) return reject(new JobCancelled());
     if (echo) job?.log(`$ ${[cmd, ...args].map(displayArg).join(' ')}`);
+    // (a bare name found in PATH alone, never in cwd: a project's folder, server/exe-path.js)
+    const exe = commandPath(cmd);
+    if (!exe) return reject(new Error(`command not found: ${cmd}`));
     let child;
     try {
-      child = spawn(cmd, args, {
+      child = spawn(exe, args, {
         cwd,
         env: { ...process.env, ...(env || {}) },
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -199,8 +203,10 @@ export function capture(cmd, args = [], { cwd, env, timeoutMs = 4000, input } = 
   return new Promise(resolve => {
     let out = '', done = false;
     let child;
+    const exe = commandPath(cmd);
+    if (!exe) return resolve({ code: -1, out: '', error: 'not found' });
     try {
-      child = spawn(cmd, args, { cwd, env: { ...process.env, ...(env || {}) }, stdio: ['pipe', 'pipe', 'pipe'] });
+      child = spawn(exe, args, { cwd, env: { ...process.env, ...(env || {}) }, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) { return resolve({ code: -1, out: '', error: e.message }); }
     const finish = r => { if (!done) { done = true; clearTimeout(t); resolve(r); } };
     const t = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* */ } finish({ code: -1, out, error: 'timeout' }); }, timeoutMs);
