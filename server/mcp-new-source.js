@@ -52,7 +52,9 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
     return { place: location != null ? { ...place, location: String(location).replace(/\/+$/, '') } : place, kind: 'library', device: null };
   }
   if (!model || implicit) {
-    if (node != null) throw toolError('node: a multi-device project\'s node');
+    // (a lone device's own id names the place it is in, #8612: Add Source from its row; another refused, its bench's ids said)
+    const own = model?.nodes[0] && deviceKind(model.nodes[0]) !== 'design' ? model.nodes[0].id : null;
+    if (node != null && node !== own) throw toolError(`node: no device '${node}' on the bench (${own ? `${own}, ` : ''}bench)`);
     // (its node's kind: design when its bench holds no device, #7892)
     const design = deviceKind(model?.nodes[0]) === 'design';
     return { place: null, kind: design ? 'design' : 'fpga', device: design ? null : model?.nodes[0]?.device ?? pj.device ?? null };
