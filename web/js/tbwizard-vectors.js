@@ -5,7 +5,7 @@ import { MAX_VECTORS, expectedFromTrace, generateTestbench, parseDrive, parseVal
 import { h } from './ui.js';
 import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import { simulate } from '/core/compile.js';
-import { designSources } from './tbwizard.js';
+import { designSources } from './design-sources.js';
 
 const SHOWN_ROWS = 512;   // rows of the vector table shown at once (the rest is kept, not displayed)
 

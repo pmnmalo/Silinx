@@ -11,7 +11,7 @@ import { renameDialog } from './rename.js';
 import {
   clashItem, drawnTop, newerOnly, setViewAsTop, syncDrawingHdl
 } from './drawings.js';
-import { designSources as ttDesignSources } from './tbwizard.js';
+import { designSources as ttDesignSources } from './design-sources.js';   // (not tbwizard.js's: the wizard loads on first use, #8698)
 import { following, followNotice, editsDrawingHere } from './collab-state.js';
 import { phoneOnly } from './phone-readonly.js';
 import { syncState } from './state-sync.js';

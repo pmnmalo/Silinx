@@ -20,8 +20,9 @@ import { simOf } from '/core/import-source.js';
 import { takenMessage } from '/core/bench-layout.js';
 import { benchDrawingOf } from './design-bench.js';
 
+import { designSources } from './design-sources.js';
 
-export const designSources = () => designState.sources.filter(s => s.role === 'design' && (s.lang === 'vhdl' || s.lang === 'verilog'));
+export { designSources };   // (moved, #8698: web/js/design-sources.js)
 
 export async function testBenchWizard({ module, name = null, location = null, lang: langPick = null, choice = null, back = null } = {}) {
   if (!S.project) return;

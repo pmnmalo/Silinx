@@ -20,7 +20,9 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 // then 682 modules, 3,644 KiB on 2026-12-07 (the budget's last module taken); the Collaboration tab's module (git's and
 // live sharing's pages, collab-tab.js) loaded as the app starts, not statically (#7728): 682 → 664 modules, 3,644 →
 // 3,594 KiB, the budget kept as it was; on 2026-12-14 main at 3,651 KiB, the shared project's path checks out of
-// core/collab-doc.js (#8432): 3,644 KiB
+// core/collab-doc.js (#8432): 3,644 KiB; on 2026-12-16 main at 3,650 KiB (21 bytes under), the Test Bench Wizard
+// (tbwizard.js) loaded on first use, its helper designSources a module of its own (#8698): 682 → 681 modules, 3,650 →
+// 3,635 KiB, the budget kept as it was
 const BUDGET = { modules: 682, eagerKiB: 3650 };
 
 const size = bootSize();
@@ -100,6 +102,14 @@ test('#5093 why: the static chain from app.js to a module', () => {
   assert.deepEqual(why(graph, 'web/js/app.js'), ['web/js/app.js']);
   assert.equal(why(graph, 'core/x.js'), null);   // (reached from no chain of the entry's)
   assert.equal(why(graph, 'core/none.js'), null);
+});
+
+test('#8698 the Test Bench Wizard loads on first use, not at start-up: the truth table\'s design sources a module of their own', async () => {
+  const r = await size;
+  for (const late of ['web/js/tbwizard.js', 'web/js/tbwizard-vectors.js']) assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  assert.ok(why(r.graph, 'web/js/design-sources.js'), 'design-sources.js: the truth table\'s, at start-up');
+  // (the wizard's module still exports it, as before: its re-export)
+  assert.match(fs.readFileSync(new URL('../web/js/tbwizard.js', import.meta.url), 'utf8'), /^export \{ designSources \};/m);
 });
 
 test('#7728 the Collaboration tab\'s module loads as the app starts, not statically: its page\'s modules (git\'s, live sharing\'s, the relay\'s) none of the first paint\'s', async () => {
