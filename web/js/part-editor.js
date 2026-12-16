@@ -30,6 +30,7 @@ import { mountSideFold } from './side-fold.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
 import { foldPanel, mountTryDock, tryBtn, tryPanel, trySides } from './try-panel.js';
 import { t } from './i18n.js';
+import { deepPartProblem, partTryStart, partTryStep, levelsText } from '/core/part-try.js';
 import { toolbarMenu } from './toolbar-menu.js';
 import { pinPlaces, FOOTPRINTS, newDraft, setIdentity, setFootprint, setPin, setBehaviourKind, setRow, setDelay, draftProblems, draftCounts } from '/core/part-edit.js';
 
@@ -202,7 +203,7 @@ export function mountPartEditor(container, opts = {}) {
     if (!!trying !== wasTrying) { wasTrying = !!trying; if (trying) { tryDock.bottom(); sides.start(); } else sides.end(); }
     tp.panel.hidden = !trying;
     if (trying) {
-      const lv = (o) => Object.entries(o ?? {}).map(([k, v]) => `${k}=${v}`).join('  ') || t('none');
+      const lv = (o) => levelsText(o, t('none'));
       const el = Object.keys(trying.levels).length ? tryControls() : null;
       if (!el) tryIns.textContent = t('none'); else if (tryIns.firstChild !== el) tryIns.replaceChildren(el);
       tryOuts.textContent = lv(trying.outs);
@@ -213,19 +214,17 @@ export function mountPartEditor(container, opts = {}) {
   let trying = null;
   async function toggleTry() {
     if (trying) { trying = null; render(); return; }
-    const why = check().find((d) => d.severity === 'error');
-    if (why) { opts.onMessage?.(`it cannot be tried: ${why.message}`); return; }
-    const [C, K] = await Promise.all([import('/core/part-check.js'), import('/core/part-package.js')]);
-    let step;
-    try { step = K.partStepper(C.checkPart(M)); } catch (e) { opts.onMessage?.(`it cannot be tried: ${e.message}`); return; }
-    trying = { step, levels: Object.fromEntries((M.pins ?? []).filter((p) => p.dir === 'in').map((p) => [p.name, '0'])) };
+    const r = await partTryStart(M, check());   // (core/part-try.js: the MCP's try_it's too, #8643)
+    if (r.error) { opts.onMessage?.(r.error); return; }
+    trying = r;
     stepTry();
   }
   const flipInput = (name) => { trying.levels[name] = trying.levels[name] === '1' ? '0' : '1'; stepTry(); };
   const tryControls = simInputControls({ values: () => ({}), changed: () => {}, inputs: () => Object.keys(trying?.levels ?? {}).map((name) => ({
     name, width: 1, text: () => trying.levels[name], on: () => trying.levels[name] === '1', toggle: () => flipInput(name) })) });
   function stepTry() {
-    try { trying.outs = trying.step(trying.levels); } catch (e) { opts.onMessage?.(`it stopped: ${e.message}`); trying = null; }
+    const r = partTryStep(trying);
+    if (r.error) { opts.onMessage?.(r.error); trying = null; } else trying.outs = r.outs;
     render();
   }
   // ---- the deeper check of a state machine or a module (#6394 phase 4c): compiled, its ports, run within its budget
@@ -234,9 +233,9 @@ export function mountPartEditor(container, opts = {}) {
     const key = JSON.stringify(M), k = M.behaviour?.kind;
     if ((k !== 'fsm' && k !== 'hdl') || deep.key === key || draftProblems(M).some((d) => d.severity === 'error')) return;
     deep = { key, why: null };
-    Promise.all([import('/core/part-check.js'), import('/core/part-package.js')]).then(([C, K]) => {
+    deepPartProblem(JSON.parse(key)).then((why) => {   // (core/part-try.js: the MCP's check_drawing's too, #8643)
       if (deep.key !== key || destroyed) return;
-      deep.why = K.partProblem(C.checkPart(JSON.parse(key)));
+      deep.why = why;
       if (deep.why) opts.onProblems?.(check());
     });
   }
