@@ -181,3 +181,19 @@ test('#6649 the MCP\'s simulate: a Pico\'s steps after its breakpoint, each stop
   assert.deepEqual(r.structuredContent.warnings, []);
   assert.deepEqual(r.structuredContent.errors, []);
 });
+
+test('#8627 Pause on a program that waits between its lines: its window long enough to reach its next line, the MCP\'s and Try it\'s', { timeout: 180000 }, async () => {
+  const { handle } = await import('../server/mcp.js');
+  const P = await import('../server/projects.js');
+  let id = 0;
+  const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  assert.equal((await call('new_project', { name: 'pw', board: 'pico' })).isError, false);
+  const main = (await P.fileTree('pw')).find(f => /\.py$/.test(f));
+  // (20 ms asleep each time round: Pause at 200 ms lands in a wait, its next line some ms on, past the old 1 ms window)
+  await P.writeFile('pw', main, ['import time', 'n = 0', 'while True:', '    n += 1', '    time.sleep_ms(20)', ''].join('\n'));
+  const p = await call('simulate', { project: 'pw', time_ns: 2e8, pause: true });
+  assert.equal(p.isError, false, p.content[0].text);
+  assert.ok([3, 4, 5].includes(p.structuredContent.stopped?.line), JSON.stringify(p.structuredContent.stopped));
+  assert.deepEqual(p.structuredContent.warnings, []);
+  assert.deepEqual(p.structuredContent.errors, []);
+});

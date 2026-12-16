@@ -108,6 +108,11 @@ export class ProgramDebug {
   }
 }
 
+/** Pause's window (ps): the run on until its processor stops before its next line or instruction, 100 ms at most; the run
+ *  ends at the stop. A program that waits between its lines (a Pico's `time.sleep_ms(1)`) took longer than the 1 ms it
+ *  was, and Pause stopped nothing (#8627). Try it's (web/js/bench-emu-debug.js) and the MCP's. */
+export const PAUSE_PS = 100e9;
+
 /** A call stack as the console says it (`stack`: ProgramDebug's stack()): its frames, innermost first. */
 export const stackText = (stack) => stack.map(f => `${f.routine ?? `0x${f.pc.toString(16)}`}${f.file ? ` (${f.file}:${f.line})` : ''}`).join(' ← ');
 

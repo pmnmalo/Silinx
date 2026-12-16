@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { escRegExp } from '../../core/escape.js';
 import { setupUi, uiTest } from './harness.js';
-import { tryDeviceOnBench } from './try-device.js';
+import { tryDeviceOnBench, BENCH_DOC } from './try-device.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let env;
@@ -104,8 +104,9 @@ uiTest('#6649 #8051 #8503 Try it\'s Pause on a Pico (on the bench): its program 
   // (its Try it, the device's, on the bench's drawing, #8372, #8503: its debugger's panels in its Try it panel)
   await tryDeviceOnBench(page, node);
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 120000 });
-  // (its program under way, its MicroPython started, so that Pause finds it running)
-  await new Promise((r) => setTimeout(r, 3000));
+  // (its program under way, its MicroPython started (it boots in some 14 ms of the Pico's), so that Pause finds it running:
+  // the run's own time, not a fixed 3 s of real time, which a slow runner's run had not reached, #8627)
+  await page.waitFor((d) => (window.SilinxApp.findDoc(d)?.circuitEditor?.sim()?.time ?? 0) > 200e6, [BENCH_DOC], { what: 'its run past 200 ms', timeout: 120000 });
   const EMU = /^Try it: bench: Call stack: /;   // (the bench's run's lines, #8503)
   await page.click(`${D} .sysemu-run`);
   await page.waitFor((re) => [...document.querySelectorAll('#console-log .ln')].some((l) => new RegExp(re).test(l.textContent)), [EMU.source], { what: 'stopped by Pause', timeout: 60000 });

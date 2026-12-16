@@ -6,10 +6,7 @@
 import { h } from './ui.js';
 import { stepButtons, registerSections, debugSections } from './bench-debug-view.js';
 import { stopText } from '/core/bench-breaks.js';
-import { stackText } from '/core/bench-debug.js';
-
-// Pause's window, its processor stopped before its next instruction in it (ps): 1 ms at most
-const PAUSE_PS = 1e9;
+import { stackText, PAUSE_PS } from '/core/bench-debug.js';
 
 /** Its debugger mounted (`ctx`: btn, say, opts (its cursor(file)), get() -> { ready, report, busy, running, flight },
  *  set({ report, shown, busy }), pause(), run(), paint(), clock): { steps, cap, el, stopped(), pauseHere(), showStop(s),

@@ -2422,7 +2422,7 @@ The bench's Try it:
   in its routine or a caller: a call run through), **Step Out** (until its routine returns: the next line in a caller),
   **Run to Cursor** (the line of its source's editor's cursor, a breakpoint used once; a line with no instruction its
   next one's), **Run** on; a breakpoint on the way stops any of them. **Pause** while it runs stops the first processor
-  with a source before its next instruction (the run's next window), its steps then offered. The adapters run such a
+  with a source before its next instruction (the run on until then, 100 ms at most, #8627), its steps then offered. The adapters run such a
   program instruction by instruction and keep its **call stack**: a call is an instruction whose stack grew by a return
   address that is its next instruction's (an AVR's RCALL, CALL, an interrupt between two instructions: 2 bytes, the
   stack growing down; a PIC24's RCALL, CALL: 4 bytes, growing up), a return the stack back where it was before its
@@ -2503,7 +2503,8 @@ The bench's Try it:
   stack's use (the RAM's end less the core's SP) into the buffer, the hook's depth in place of `stack_use()`.
 - **Try it's Pause** (#6627, #6541's phase 4d, `web/js/bench-emu-debug.js`, the panels `web/js/bench-debug-view.js`
   shared with Simulate's view): the bench's Try it's Pause stops its boards and its first processor with a source to
-  debug where it runs (a window of 1 ms at most: it stops before its next instruction or line), says the stop and its
+  debug where it runs (a window of 100 ms at most, the run ending at the stop: it stops before its next instruction or
+  line, a program waiting between its lines too, #8627), says the stop and its
   call stack in the console and shows its **Debugger** (its registers, its call stack, its memory or its variables) with
   its steps (Step Into, Step Over, Step Out, Run to Cursor: the line of the file's editor's cursor), each run in real time
   until it stops again; **Run** goes on. On the bench's drawing (#8372 phase 3) its steps are on the Try it bar, after

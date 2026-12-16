@@ -7,11 +7,8 @@
 import { toolError } from './mcp-util.js';
 import { runSteps } from '../core/bench-stimulus.js';
 import { stopText } from '../core/bench-breaks.js';
-import { stackText } from '../core/bench-debug.js';
+import { stackText, PAUSE_PS } from '../core/bench-debug.js';
 import { systemReport } from '../core/bench-run.js';
-
-// Pause's window: its processor stopped before its next instruction in it
-const PAUSE_PS = 1e9;
 
 /** A step as the MCP names it ('into', 'cursor:19'): its resume's options, or the tool's error. */
 function debugStep(a) {
