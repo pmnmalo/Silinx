@@ -163,14 +163,11 @@ test('#5757 list_examples: the Circuit versions said, after the FPGA examples; a
 
 // every drawing of a Circuit example checked as its editor's Check does (the MCP's check_drawing), with its exact warnings
 // (#8608: lock-circuit's lock-out constant was named wait, a reserved word of VHDL and Verilog); the lock's state diagram's
-// are its overlapping transitions' and ALARM's, its alarm's Petri net's its deadlock (the alarm until a reset, #8618)
+// is ALARM's (its transitions exclusive since #8618), its alarm's Petri net's its deadlock (the alarm until a reset)
 test('#8608 the Circuit examples\' drawings checked: their exact warnings', async () => {
-  const F = (s, a, b, when) => `State ${s}: the transitions to ${a[0]} ('${a[1]}') and to ${b[0]} ('${b[1]}') are both true when ${when}; the one listed first (to ${a[0]}) is taken`;
   const expected = {
     'lock-circuit/src/alarm.pn.json': ['the net can reach a deadlock, no transition able to fire: after fail1, fail2, fail3'],
-    'lock-circuit/src/lock.fsm.json': ['State ALARM has no exit: once there, the machine stays in it until a reset',
-      ...['D1', 'D2', 'D3'].flatMap((st, i) => [F(st, ['D0', 'clear'], ['FAIL', 'enter && !ok'], 'enter=1, clear=1, ok=0'), F(st, ['D0', 'clear'], [['D2', 'D3', 'OPEN'][i], 'enter && ok'], 'enter=1, clear=1, ok=1')]),
-      F('HOLD', ['ALARM', 'alarm'], ['D0', 'done'], 'done=1, alarm=1')],
+    'lock-circuit/src/lock.fsm.json': ['State ALARM has no exit: once there, the machine stays in it until a reset'],
   };
   const got = {};
   for (const n of CIRCUIT_ORDER) {

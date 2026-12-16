@@ -58,6 +58,35 @@ test('#5111 lock: every kind of source; each drawing the base of its HDL file, t
   }
 });
 
+// (#8618) the state diagram checked with seven overlapping transitions: D1–D3's clear and enter both true, HOLD's alarm
+// and done; its conditions are exclusive now, clear and alarm still taking precedence (the lock behaves as before). Every
+// drawing checked as its editor's Check does (the MCP's check_drawing), with its exact warnings: the state diagram's ALARM
+// and the Petri net's deadlock are the design (the third failure locks it until a reset)
+test('#8618 lock: the drawings checked, their exact warnings; the state diagram\'s transitions exclusive', async () => {
+  await P.createProject({ name: 'LockCheck', template: 'lock-fpga' });
+  const expected = {
+    'src/control.sch.json': [], 'src/sync.sch.json': [], 'src/timer.asm.json': [],
+    'src/lock.fsm.json': ['State ALARM has no exit: once there, the machine stays in it until a reset'],
+    'src/alarm.pn.json': ['the net can reach a deadlock, no transition able to fire: after fail1, fail2, fail3'],
+  };
+  const got = {};
+  for (const f of Object.keys(expected)) {
+    const r = await tool('check_drawing', { project: 'LockCheck', file: `basys2/${f}` });
+    got[f] = r.text.split('\n').filter((l) => /^(WARNING|ERROR): /.test(l)).map((l) => l.replace(/^WARNING: /, ''));
+  }
+  assert.deepEqual(got, expected);
+  const fsm = JSON.parse(read('src/lock.fsm.json'));
+  const name = (id) => fsm.states.find((s) => s.id === id).name;
+  assert.deepEqual(fsm.transitions.map((t) => `${name(t.from)} → ${name(t.to)}: ${t.cond}`), [
+    'D0 → FAIL: enter && !ok', 'D0 → D1: enter && ok',
+    ...['D1', 'D2', 'D3'].flatMap((s, i) => [`${s} → D0: clear`, `${s} → FAIL: enter && !clear && !ok`, `${s} → ${['D2', 'D3', 'OPEN'][i]}: enter && !clear && ok`]),
+    'OPEN → D0: clear', 'FAIL → HOLD: ', 'HOLD → ALARM: alarm', 'HOLD → D0: done && !alarm',
+  ]);
+  // lock-circuit's diagram is the same one (but its link to an HDL file)
+  const { generatedFile, ...rest } = fsm;   // eslint-disable-line no-unused-vars
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ex.dir, '..', 'lock-circuit', 'src', 'lock.fsm.json'), 'utf8')), rest);
+});
+
 test('#5111 lock: the C and the C++ test benches: C simulation PASS, C/RTL co-simulation in VHDL and in Verilog; a wrong one fails', () => {
   const pen = simulateC(read('src/penalty.c'), { file: 'src/penalty.c' });
   assert.deepEqual([pen.ok, pen.exitCode, pen.diagnostics], [true, 0, []]);

@@ -26,22 +26,22 @@
 --   D0    : enter && ok -> D1
 --   D0    : otherwise -> D0 (stays)
 --   D1    : clear -> D0
---   D1    : enter && !ok -> FAIL
---   D1    : enter && ok -> D2
+--   D1    : enter && !clear && !ok -> FAIL
+--   D1    : enter && !clear && ok -> D2
 --   D1    : otherwise -> D1 (stays)
 --   D2    : clear -> D0
---   D2    : enter && !ok -> FAIL
---   D2    : enter && ok -> D3
+--   D2    : enter && !clear && !ok -> FAIL
+--   D2    : enter && !clear && ok -> D3
 --   D2    : otherwise -> D2 (stays)
 --   D3    : clear -> D0
---   D3    : enter && !ok -> FAIL
---   D3    : enter && ok -> OPEN
+--   D3    : enter && !clear && !ok -> FAIL
+--   D3    : enter && !clear && ok -> OPEN
 --   D3    : otherwise -> D3 (stays)
 --   OPEN  : clear -> D0
 --   OPEN  : otherwise -> OPEN (stays)
 --   FAIL  : 1 -> HOLD
 --   HOLD  : alarm -> ALARM
---   HOLD  : done -> D0
+--   HOLD  : done && !alarm -> D0
 --   HOLD  : otherwise -> HOLD (stays)
 --   ALARM : (no transition: stays in ALARM)
 --==============================================================================
@@ -114,25 +114,25 @@ begin
             when S_D1 =>
                 if clear = '1' then
                     state_next <= S_D0;
-                elsif (enter = '1') and (ok = '0') then
+                elsif ((enter = '1') and (clear = '0')) and (ok = '0') then
                     state_next <= S_FAIL;
-                elsif (enter = '1') and (ok = '1') then
+                elsif ((enter = '1') and (clear = '0')) and (ok = '1') then
                     state_next <= S_D2;
                 end if;
             when S_D2 =>
                 if clear = '1' then
                     state_next <= S_D0;
-                elsif (enter = '1') and (ok = '0') then
+                elsif ((enter = '1') and (clear = '0')) and (ok = '0') then
                     state_next <= S_FAIL;
-                elsif (enter = '1') and (ok = '1') then
+                elsif ((enter = '1') and (clear = '0')) and (ok = '1') then
                     state_next <= S_D3;
                 end if;
             when S_D3 =>
                 if clear = '1' then
                     state_next <= S_D0;
-                elsif (enter = '1') and (ok = '0') then
+                elsif ((enter = '1') and (clear = '0')) and (ok = '0') then
                     state_next <= S_FAIL;
-                elsif (enter = '1') and (ok = '1') then
+                elsif ((enter = '1') and (clear = '0')) and (ok = '1') then
                     state_next <= S_OPEN;
                 end if;
             when S_OPEN =>
@@ -144,7 +144,7 @@ begin
             when S_HOLD =>
                 if alarm = '1' then
                     state_next <= S_ALARM;
-                elsif done = '1' then
+                elsif (done = '1') and (alarm = '0') then
                     state_next <= S_D0;
                 end if;
             when S_ALARM =>
@@ -192,4 +192,4 @@ begin
     end process output_logic;
 
 end architecture rtl;
--- silinx-sync drawing:cac6c127247d0f9f hdl:0f341e500d643ba8 (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:6abbc98097e334b6 hdl:ccf85ca7d459435f (generated from the drawing: edit it, not this file)

@@ -82,14 +82,11 @@ uiTest('#5121 a tablet (768 px): the same editors edit, no phone notice', E, asy
     assert.deepEqual([s.notices, s.textRo], [[], /\.(vhd|ucf)$/.test(f) ? false : null], f);
     assert.ok(s.tools.length > 0 || /\.ucf$/.test(f), `${f}: its editing tools (${s.tools.join(' | ')})`);
   }
-  // (an editable state diagram checked as it opens: the lock's warnings, its clear taking precedence by design; a
-  // read-only one is not checked)
+  // (an editable state diagram checked as it opens: the lock's warning, ALARM's, locked until a reset by design, its
+  // transitions exclusive since #8618; a read-only one is not checked)
   const F = 'WARNING:FSM - "basys2/src/lock.fsm.json": ';
-  const both = (s, a, b, when) => `${F}State ${s}: the transitions to ${a[0]} ('${a[1]}') and to ${b[0]} ('${b[1]}') are both true when ${when}; the one listed first (to ${a[0]}) is taken`;
-  assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['(8)',
-    `${F}State ALARM has no exit: once there, the machine stays in it until a reset`,
-    ...['D1', 'D2', 'D3'].flatMap((st, i) => [both(st, ['D0', 'clear'], ['FAIL', 'enter && !ok'], 'enter=1, clear=1, ok=0'), both(st, ['D0', 'clear'], [['D2', 'D3', 'OPEN'][i], 'enter && ok'], 'enter=1, clear=1, ok=1')]),
-    both('HOLD', ['ALARM', 'alarm'], ['D0', 'done'], 'done=1, alarm=1')]);
+  assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['(1)',
+    `${F}State ALARM has no exit: once there, the machine stays in it until a reset`]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   // the circuit
   await makeProject(env, { name: 'PhoneRoTabC', template: CIRCUIT.template });

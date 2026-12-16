@@ -175,14 +175,14 @@
       "id": "t4",
       "from": "s2",
       "to": "s6",
-      "cond": "enter && !ok",
+      "cond": "enter && !clear && !ok",
       "outputs": {}
     },
     {
       "id": "t5",
       "from": "s2",
       "to": "s3",
-      "cond": "enter && ok",
+      "cond": "enter && !clear && ok",
       "outputs": {}
     },
     {
@@ -196,14 +196,14 @@
       "id": "t7",
       "from": "s3",
       "to": "s6",
-      "cond": "enter && !ok",
+      "cond": "enter && !clear && !ok",
       "outputs": {}
     },
     {
       "id": "t8",
       "from": "s3",
       "to": "s4",
-      "cond": "enter && ok",
+      "cond": "enter && !clear && ok",
       "outputs": {}
     },
     {
@@ -217,14 +217,14 @@
       "id": "t10",
       "from": "s4",
       "to": "s6",
-      "cond": "enter && !ok",
+      "cond": "enter && !clear && !ok",
       "outputs": {}
     },
     {
       "id": "t11",
       "from": "s4",
       "to": "s5",
-      "cond": "enter && ok",
+      "cond": "enter && !clear && ok",
       "outputs": {}
     },
     {
@@ -252,7 +252,7 @@
       "id": "t15",
       "from": "s7",
       "to": "s1",
-      "cond": "done",
+      "cond": "done && !alarm",
       "outputs": {}
     }
   ],
