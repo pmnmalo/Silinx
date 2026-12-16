@@ -218,8 +218,11 @@ export const CONSOLE_PT_PATTERNS = [
     'o toolchain do Silinx não implementa a $1 ($2), que só o XST do Xilinx ISE implementava, e o Silinx já não o corre: um projeto nela fica para projeto e simulação, sem implementação$3'],
   [/^Delete from This Browser: ([\s\S]*)$/, (m, e) => `Apagar Deste Navegador: ${t(e)}`],
   // the start-up's lines (web/js/app.js)
-  [/^(\S+) (\S+) Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation\/programming\.$/,
-    '$1 $2 Project Navigator — projeto em HDL, esquemáticos, simulação comportamental e implementação/programação de FPGAs Xilinx.'],
+  [/^(\S+) (\S+) Project Navigator — a digital and embedded systems lab: circuits, HDL and drawings, simulation, FPGA and processor boards\.$/,
+    '$1 $2 Project Navigator — um laboratório de sistemas digitais e embebidos: circuitos, HDL e desenhos, simulação, placas de FPGA e de processadores.'],
+  // (the Silinx toolchain's families, from the device database, #8609)
+  [/^Silinx toolchain \(no ISE\): synthesis, place and route and bitstream by Silinx and Yosys, for (.+)$/,
+    'Toolchain Silinx (sem ISE): síntese, colocação e encaminhamento e bitstream pelo Silinx e pelo Yosys, para $1'],
   [/^Browser edition: projects are stored (?:in the folder '(.+)' on the disk \(File > Use Browser Storage to keep them in this browser\)|in this browser \(File > Export Project \(\.zip\)… to keep a copy(; File > Open Workspace Folder… keeps them in a folder on the disk)?\))\. Implement Design and Generate Programming File run the Silinx toolchain here \(the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7\); Configure Target Device programs the FPGA of the board and its Platform Flash over USB \(Chrome \/ Edge\)\.$/,
     (m, folder, open) => `Edição para browser: os projetos são guardados ${folder != null ? `na pasta '${folder}' no disco (Ficheiro > Usar o Armazenamento do Navegador para os guardar neste navegador)`
       : `neste navegador (Ficheiro > Exportar Projeto (.zip)… para guardar uma cópia${open ? '; Ficheiro > Abrir Pasta de Trabalho… guarda-os numa pasta no disco' : ''})`}. Implementar Projeto e Gerar Ficheiro de Programação correm aqui o toolchain do Silinx (a Spartan-3E, a Spartan-6 da Nexys3 e da Atlys, e a Artix-7 da Basys 3 e da Nexys A7); Configurar Dispositivo programa a FPGA da placa e a sua Platform Flash por USB (Chrome / Edge).`],

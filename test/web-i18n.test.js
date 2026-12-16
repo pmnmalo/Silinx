@@ -151,6 +151,11 @@ test('#3539 #8600 the label scan reaches toasts, dialogs, plain elements, textCo
     'No messages.': 'Sem mensagens.',
     // (#8600: the Part editor's status line while it is tried, a status item no label form scans)
     'Trying it': 'A experimentar',
+    // (the start-up lines, #8609)
+    'Silinx 15.30.0 Project Navigator — a digital and embedded systems lab: circuits, HDL and drawings, simulation, FPGA and processor boards.':
+      'Silinx 15.30.0 Project Navigator — um laboratório de sistemas digitais e embebidos: circuitos, HDL e desenhos, simulação, placas de FPGA e de processadores.',
+    'Toolchain: Silinx toolchain (no ISE): synthesis, place and route and bitstream by Silinx and Yosys, for Spartan-3E, iCE40.':
+      'Toolchain: Toolchain Silinx (sem ISE): síntese, colocação e encaminhamento e bitstream pelo Silinx e pelo Yosys, para Spartan-3E, iCE40.',
   };
   for (const [en, pt] of Object.entries(T)) assert.equal(t(en), pt, en);
 });

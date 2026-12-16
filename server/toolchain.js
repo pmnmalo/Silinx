@@ -16,6 +16,8 @@
 // Programmers always run locally (they need the USB device).
 
 import { deviceLanguagesError } from '../core/device-languages.js';
+import { getDeviceDb } from '../core/devices.js';
+import { supportedFamilies } from '../core/family-profile.js';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
@@ -539,7 +541,8 @@ export function iseStatus(cfg, det) {
     return { mode, available: true, reason: `remote host ${cfg.ssh.user ? cfg.ssh.user + '@' : ''}${cfg.ssh.host}${cfg.ssh.image ? ` (docker image ${cfg.ssh.image})` : ''}`, help };
   }
   if (mode === 'silinx') {
-    return { mode, available: true, reason: 'Silinx toolchain (no ISE): synthesis, place and route and bitstream by Silinx and Yosys, for the devices with a device description and a bit database (the Spartan-3E XC3S100E, XC3S250E, XC3S500E and XC3S1200E: Basys2, Nexys2)', help };
+    // (its families from the device database, as About Silinx's Toolchain row, #8609)
+    return { mode, available: true, reason: `Silinx toolchain (no ISE): synthesis, place and route and bitstream by Silinx and Yosys, for ${supportedFamilies(getDeviceDb()).silinx.join(', ')}`, help };
   }
   return { mode, available: false, reason: `unknown mode '${mode}'`, help: HELP.local };
 }

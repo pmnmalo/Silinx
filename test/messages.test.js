@@ -9,7 +9,7 @@ const M = await import('../web/js/messages.js');
 
 // the Console of a session with the pong example (the lines the app wrote, in order), each with its source
 const SESSION = [
-  ['Silinx 15.11.3 Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation/programming.', 'app'],
+  ['Silinx 15.11.3 Project Navigator — a digital and embedded systems lab: circuits, HDL and drawings, simulation, FPGA and processor boards.', 'app'],
   ['Toolchain: Silinx toolchain (no ISE): synthesis, place and route and bitstream by Silinx and Yosys.', 'app'],
   ['Programmers found: none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)', 'app'],
   ['Project "pong" opened (xc3s250e-4-cp132).', 'app'],

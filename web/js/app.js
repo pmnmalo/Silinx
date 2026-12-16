@@ -855,7 +855,7 @@ async function boot() {
   const followed = /^#(view|follow|edit)=/.test(location.hash) ? await (await import('./collab-follow.js')).startFollowing()
     : resumed?.role === 'follower' && await (await import('./collab-follow.js')).resumeFollowing(resumed);
   // (one pasted into this tab's address bar later: only the fragment changes, the page is not loaded again, #3318)
-  uiLog(`${PRODUCT} ${VERSION_LABEL} Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation/programming.`, 'info');
+  uiLog(`${PRODUCT} ${VERSION_LABEL} Project Navigator — a digital and embedded systems lab: circuits, HDL and drawings, simulation, FPGA and processor boards.`, 'info');
   if (retiredInterface()) appLog('The ISE style interface is retired: Silinx opens in the Silinx interface.', 'info');   // (once: the preference migrated, #6331; in the interface's language)
   if (api.standalone) {
     const st = await api.initStorage().catch(() => api.storage());

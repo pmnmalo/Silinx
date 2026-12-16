@@ -146,7 +146,8 @@ test('toolchain configuration: the Silinx toolchain mode, its ISE for device des
   await assert.rejects(tc.saveConfig({ open: { iseMode: 'cloud' } }), /invalid mode 'cloud' \(local\|docker\|ssh\|silinx\)/);
   const st = tc.iseStatus({ ...cfg, mode: 'silinx' }, { ise: {}, helpers: {} });
   assert.equal(st.available, true);
-  assert.match(st.reason, /^Silinx toolchain \(no ISE\)/);
+  // (its families from the device database, as About Silinx's Toolchain row: not the Spartan-3E alone, #8609)
+  assert.equal(st.reason, 'Silinx toolchain (no ISE): synthesis, place and route and bitstream by Silinx and Yosys, for Spartan-3E, Spartan-6, Artix-7, Spartan-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, Cyclone V');
   assert.match(st.help, /needs no Xilinx tool/);
   await app.call('POST', '/projects', { name: 'Stat', device: DEV('xc3s1600e', 'fg320') });
   const r = await app.call('GET', '/toolchain?project=Stat');
