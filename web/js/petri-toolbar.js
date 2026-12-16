@@ -5,8 +5,8 @@ import { h, downloadText } from './ui.js';
 import { toolbarMenu } from './toolbar-menu.js';
 import { toolIcon, toolWide, zoomTools } from './editor-icons.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
-import { normalizePetri, toPnml, fromPnml } from '/core/petri.js';
-import { GateError, gateFile, kindOf } from '/core/import-gate.js';
+import { toPnml } from '/core/petri.js';
+import { pnmlNet } from '/core/petri-pnml.js';
 import { statusLine } from './status-line.js';
 
 /** { tools, delBtn, checkBtn, tabBtns, pnmlIn, linkHost, zoomLbl, info, more, toolbar } of mountPetriEditor (M(): its
@@ -32,12 +32,10 @@ export function mountPetriToolbar(ctx) {
   pnmlIn.addEventListener('change', async () => {
     const f = pnmlIn.files[0]; pnmlIn.value = '';
     if (!f) return;
-    // (through the import gate, #2830: no DTD, its size and nesting; its name only said, never part of a path)
-    try {
-      const g = gateFile(f.name.replace(/[^\w.-]/g, '_'), new Uint8Array(await f.arrayBuffer()));
-      if (kindOf(g.path) !== 'xml') throw new Error(`${f.name}: not a PNML file (.pnml or .xml)`);
-      const n = fromPnml(g.text, { name: M().name }); setM(normalizePetri({ ...n, lang: M().lang, generatedFile: M().generatedFile })); setSel(null); commit(); fit();
-    } catch (e) { status(`PNML: ${e instanceof GateError ? `${f.name}: ${e.reason}` : e.message}`, true); }
+    // (through the import gate, #2830: core/petri-pnml.js, the MCP's pnml import too)
+    let net;
+    try { net = pnmlNet(f.name, new Uint8Array(await f.arrayBuffer()), M()); } catch (e) { status(e.message, true); return; }
+    setM(net); setSel(null); commit(); fit();
   });
   const linkHost = h('span', { class: 'pn-link' });
   const zoomLbl = h('span', { class: 'asm-zoom', title: 'Zoom level' }, '100%');
