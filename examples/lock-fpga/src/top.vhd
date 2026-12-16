@@ -119,7 +119,7 @@ begin
         port map ( ap_clk => clk, ap_rst => rst, call => call, clear => clear, digit => digit,
                    shown => shown_now, shown_ap_vld => shown_vld );
     led <= not (digit & '0' & locked & alarm & opened) when LED_LOW else   -- at the board's level (LED_LOW: lit at '0')
-           digit & '0' & locked & alarm & opened;
+        digit & '0' & locked & alarm & opened;
 
     -- the alarm: blank; the seconds left of a lock-out on the right digit (F: blank); else the digits typed
     digits <= x"FFFF" when alarm = '1' else x"FFF" & left when left /= "0000" else shown;

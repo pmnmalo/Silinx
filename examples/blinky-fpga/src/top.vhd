@@ -88,5 +88,5 @@ begin
 
     step <= speed_step and not swOn(2);                -- swOn(2): pause
     led  <= leds xnor (7 downto 0 => swOn(3)) when LED_LOW else   -- at the board's level (LED_LOW: lit at '0')
-            leds xor (7 downto 0 => swOn(3));          -- swOn(3): invert
+        leds xor (7 downto 0 => swOn(3));              -- swOn(3): invert
 end Structural;

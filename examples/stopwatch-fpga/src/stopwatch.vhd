@@ -124,10 +124,10 @@ begin
     -- the LEDs at the board's level: as they are, or inverted, lit at '0' (LED_LOW)
     ledHigh: if not LED_LOW generate
         led <= std_logic_vector(resize(index, 8) + 1) when recalling else
-               "11111111" when laps > 255 else std_logic_vector(laps(7 downto 0));
+            "11111111" when laps > 255 else std_logic_vector(laps(7 downto 0));
     end generate;
     ledLow: if LED_LOW generate
         led <= not std_logic_vector(resize(index, 8) + 1) when recalling else
-               "00000000" when laps > 255 else not std_logic_vector(laps(7 downto 0));
+            "00000000" when laps > 255 else not std_logic_vector(laps(7 downto 0));
     end generate;
 end Behavioral;

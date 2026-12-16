@@ -109,7 +109,7 @@ begin
 
     -- (at the board's level: LED_LOW, lit at '0')
     led <= not (car_r & car_y & car_g & "000" & walk_r & walk_g) when LED_LOW else
-           car_r & car_y & car_g & "000" & walk_r & walk_g;
+        car_r & car_y & car_g & "000" & walk_r & walk_g;
 
     -- the seconds left on the right digit (F: blank); the other digits blank
     digits <= x"FFFF" when left = "0000" else x"FFF" & left;
