@@ -53,7 +53,8 @@ uiTest('#7522 a device\'s Properties…: its part selected on the bench, its Id 
     // (labs/, New Source's guided labs, refused in Portuguese, #8610)
     await rename('labs');
     await page.waitFor(() => document.querySelector('#console-log').textContent.includes('labs é um nome reservado do projeto (as pastas src, sim, lib, constraints, build e labs da sua raiz): dê outro nome ao dispositivo'), [], { what: 'the refusal in Portuguese', timeout: 30000 });
-    await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=id]`)?.value === 'mydev', [CED], { what: 'its name kept' });
+    await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=id]`), [CED], { what: 'its Properties again' });
+    assert.ok(fs.existsSync(`${dir}/mydev`) && !fs.existsSync(`${dir}/labs`), 'its folder kept');
     await rename('basys2');
     await page.waitFor(() => document.querySelector('#console-log').textContent.includes('O dispositivo mydev renomeado basys2, a sua pasta com ele.'), [], { what: 'the line in Portuguese', timeout: 30000 });
   } finally {

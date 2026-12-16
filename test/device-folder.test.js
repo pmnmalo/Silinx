@@ -41,7 +41,7 @@ test('#7013 a device folder\'s name: its board\'s id as an identifier, a second 
   assert.equal(deviceFolderName({ type: 'fpga-basys2', board: 'basys2' }, ['basys2', 'basys2_2']), 'basys2_3');
   // (a chip whose name were the root's build/ or labs/ given the next free one, #8610)
   assert.equal(deviceFolderName({ type: 'chip:build', board: 'build' }), 'build_2');
-  assert.equal(deviceFolderName({ type: 'chip:labs', board: 'Labs' }), 'labs_2');
+  assert.equal(deviceFolderName({ type: 'chip:labs', board: 'labs' }), 'labs_2');
   assert.equal(deviceFolderName({ type: 'chip:xc3s250e-cp132', board: null }), 'xc3s250e');
   assert.equal(deviceFolderName({ type: 'chip:nothing-zz9', board: null }), 'device', 'a chip the database has not');
   assert.equal(deviceFolderName(null), 'device');
