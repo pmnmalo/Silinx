@@ -234,7 +234,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     IP (a clock manager, a block memory, an XADC, a Zynq's PS program) or a program, a device's, #7484); the **Library** in
     `lib/`, its test benches in `lib/sim/` (#7428); each device's folder (`basys2/`, its part's label). A project of
     format 3 has its bench, `bench/bench.circ.json`, moved to the root as it opens (`core/project-open.js`), and a single
-    device's root `src/`, `sim/` and `constraints/` moved into its folder; in format 4 a root `src/` is the bench's.
+    device's root `src/`, `sim/` and `constraints/` moved into its folder; in format 4 a root `src/` is the bench's. Its verification
+    plan, `verification.json` (#8704), is at the root too: the project's, not a device's (docs/SPECIFICATION.md).
   - **A device's modules** are its folder's; **the Library's** are shared by reference, one file for every device and the
     bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses: an
     FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/bench-fpga-project.js`

@@ -63,7 +63,7 @@ export const noSimModelMessage = (device, model, { silinx = false } = {}) => {
 const STAGE = { postsynth: 'synth', posttrans: 'translate', postmap: 'map', postpar: 'par' };
 
 // the project's data files ($readmemh, textio: viewers.js readDataFiles), with the sources' texts
-async function dataFiles(name, srcs) {
+export async function dataFiles(name, srcs) {
   const map = new Map(srcs.map(s => [s.path, s.text]));
   for (const f of (await P.fileTree(name)).filter(f => /\.(mem|hex|txt|dat|coe|bin)$/i.test(f) && !/^build\//.test(f))) {
     try { map.set(f, await P.readFile(name, f)); } catch { /* ignore */ }

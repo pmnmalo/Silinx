@@ -1,0 +1,101 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A project's verification plan (#8704, the verification roadmap's phase 3, #8659): verification.json at the project's
+// root, a document of the project (not a field of silinx.json: the project format's version is unchanged). Its items,
+// one per thing to verify: the module, what is checked (a sentence), the method (directed, random or formal) and its
+// check, a test bench (a random one's seeds: the simulation's random seed, #8695) or a proof (Verify's: an equivalence
+// with a reference module, the module's assertions, a state diagram's property). The evidence that counts as done
+// follows from the method (core/regression.js itemVerdicts): directed, the bench passes; random, it passes for every
+// seed and every cover point is reached; formal, proved. Isomorphic: the MCP's verification_plan and regression
+// (server/mcp-regression.js), the interface's.
+//
+//   parsePlan(text)       { plan, problems }: the file's plan (an empty one for no file), what is wrong with it
+//   checkPlan(plan)       its problems, [] when right
+//   planText(plan)        the file's text
+
+export const PLAN_PATH = 'verification.json';
+export const PLAN_VERSION = 1;
+export const METHODS = ['directed', 'random', 'formal'];
+export const PROOFS = ['equivalence', 'assertions', 'property'];
+export const PROPERTIES = ['never', 'reach', 'exclusive'];
+// a bench's run, at most (core/regression.js): its simulated time, and a random item's seeds
+export const MAX_TIME_NS = 1e9;
+export const MAX_SEEDS = 100;
+const SEED_MAX = 0xffffffff;
+const MAX_DEPTH = 1000;
+
+const ID_RE = /^[A-Za-z][\w.-]{0,63}$/;
+const NAME_RE = /^[A-Za-z_][\w$]*$/;
+const isText = v => typeof v === 'string' && v.trim() !== '';
+
+/** An empty plan. */
+export function emptyPlan() {
+  return { version: PLAN_VERSION, items: [] };
+}
+
+/** The plan of verification.json's `text` (none: an empty plan): { plan, problems }; a plan that does not parse is
+ *  an empty one, its problem said. */
+export function parsePlan(text) {
+  if (text == null || String(text).trim() === '') return { plan: emptyPlan(), problems: [] };
+  let plan;
+  try { plan = JSON.parse(text); } catch (e) { return { plan: emptyPlan(), problems: [`${PLAN_PATH} is not JSON: ${e.message}`] }; }
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return { plan: emptyPlan(), problems: [`${PLAN_PATH}: not a plan (an object with its items)`] };
+  if (!Array.isArray(plan.items)) plan.items = [];
+  return { plan, problems: checkPlan(plan) };
+}
+
+/** What is wrong with `plan`: its problems, each naming its item, [] when it is right. */
+export function checkPlan(plan) {
+  const out = [];
+  if (plan.version != null && plan.version !== PLAN_VERSION) out.push(`version ${plan.version}: this Silinx reads version ${PLAN_VERSION} of the plan`);
+  if (!Array.isArray(plan.items)) return [...out, 'items: a list'];
+  const ids = new Set();
+  plan.items.forEach((it, i) => {
+    const at = `item ${isText(it?.id) ? `'${it.id}'` : i + 1}`;
+    if (!it || typeof it !== 'object') { out.push(`${at}: not an item`); return; }
+    if (!ID_RE.test(String(it.id ?? ''))) out.push(`${at}: id: a name of letters, digits, '_', '.' and '-' (a letter first, at most 64)`);
+    else if (ids.has(it.id.toLowerCase())) out.push(`${at}: id: another item has it`);
+    else ids.add(it.id.toLowerCase());
+    if (!NAME_RE.test(String(it.module ?? ''))) out.push(`${at}: module: the module it verifies`);
+    if (!isText(it.what)) out.push(`${at}: what: what is checked, a sentence`);
+    if (!METHODS.includes(it.method)) out.push(`${at}: method: ${METHODS.join(', ')}`);
+    out.push(...checkOf(it).map(p => `${at}: ${p}`));
+  });
+  return out;
+}
+
+// an item's check: a test bench (directed, random) or a proof (formal)
+function checkOf(it) {
+  const c = it.check;
+  if (!c || typeof c !== 'object') return [`check: ${it.method === 'formal' ? '{ proof }' : '{ bench }'}`];
+  const out = [];
+  if (it.method === 'formal') {
+    if (!PROOFS.includes(c.proof)) return [`check: proof: ${PROOFS.join(', ')}`];
+    if (c.bench != null) out.push('check: a proof has no test bench');
+    if (c.proof === 'equivalence' && !NAME_RE.test(String(c.reference ?? ''))) out.push('check: reference: the reference module');
+    if (c.proof !== 'equivalence' && c.reference != null) out.push(`check: reference: an equivalence's only`);
+    if (c.proof === 'property') {
+      if (!PROPERTIES.includes(c.property)) out.push(`check: property: ${PROPERTIES.join(', ')}`);
+      else if (c.property === 'exclusive' ? !(Array.isArray(c.outputs) && c.outputs.length >= 2 && c.outputs.every(isText)) : !isText(c.state))
+        out.push(c.property === 'exclusive' ? 'check: outputs: two or more 1-bit outputs' : 'check: state: the state of the drawing');
+    }
+    if (c.depth != null && !(Number.isInteger(c.depth) && c.depth >= 1 && c.depth <= MAX_DEPTH)) out.push(`check: depth: 1 to ${MAX_DEPTH} cycles`);
+    return out;
+  }
+  if (c.proof != null) out.push(`check: a ${it.method} item's is a test bench, not a proof`);
+  if (!NAME_RE.test(String(c.bench ?? ''))) out.push('check: bench: the test bench (its module)');
+  if (c.seeds != null) {
+    if (it.method !== 'random') out.push('check: seeds: a random item\'s');
+    else if (!Array.isArray(c.seeds) || !c.seeds.length || c.seeds.length > MAX_SEEDS) out.push(`check: seeds: 1 to ${MAX_SEEDS} seeds`);
+    else if (!c.seeds.every(s => Number.isInteger(s) && s >= 1 && s <= SEED_MAX)) out.push(`check: seeds: whole numbers from 1 to ${SEED_MAX}`);
+    else if (new Set(c.seeds).size !== c.seeds.length) out.push('check: seeds: a seed twice');
+  }
+  if (c.time_ns != null && !(typeof c.time_ns === 'number' && c.time_ns > 0 && c.time_ns <= MAX_TIME_NS)) out.push(`check: time_ns: more than 0, at most ${MAX_TIME_NS} ns`);
+  if (c.end != null && !isText(c.end)) out.push('check: end: the message that ends the bench');
+  return out;
+}
+
+/** verification.json's text of `plan`: its version first, two spaces of indent, a line at the end. */
+export function planText(plan) {
+  const { version: _, ...rest } = plan;
+  return `${JSON.stringify({ version: PLAN_VERSION, ...rest }, null, 2)}\n`;
+}

@@ -1584,6 +1584,38 @@ default, #8695): set by a test bench's *Simulation Properties…* (the Simulatio
 empty space's, SSim's; its *Random seed*, *New Seed*; empty: none) and by the MCP's `set_process_properties` (`simulation: { seed }`, null: none); Simulate Behavioral Model and the MCP's
 `simulate` run with it, their first line `Random seed: N`. VHDL's `uniform` keeps its own seed variables.
 
+## The verification plan and the regression
+
+A project's **verification plan** (#8704, the verification roadmap's phase 3, #8659) is a document of the project,
+`verification.json` at its root (`core/verification-plan.js`; a file, not a field of `silinx.json`: the project format's
+version is unchanged). Its items, one per thing to verify, each name:
+
+- **its module** and **what is checked**, a sentence;
+- **its method**: `directed`, `random` or `formal`;
+- **its check**: a directed or random item's test bench (`bench`, its module), a random one's `seeds` (1 to 100, each
+  the simulation's random seed, #8695: what `$random` and `$urandom` draw from; a Test Bench Wizard's random vectors are
+  fixed when it writes them, their seed in its header), its run's `time_ns` and its `end` message, both optional; a formal
+  item's proof (`proof`): `equivalence` with a `reference` module, the module's `assertions`, or a state diagram's or ASM
+  chart's `property` (`never`, `reach` a `state`, `exclusive` `outputs`), its `depth` optional, as Verify proves them.
+
+The evidence that counts as **done** follows from the method: a directed item, its test bench passes; a random item, it
+passes with every seed and every cover point of the run (`@cover`, core/coverage.js) is reached by one seed or another;
+a formal item, proved (bounded is not done).
+
+The **regression** (`core/regression.js`) runs every check of a project in one run: each plan item's (its test bench, a
+random one once per seed; its proof), then every other test bench of the project once (a module with no ports of a
+simulation file), on the simulation view's sources. A test bench **passes** when it ends with no error and no failed
+assertion; it **ends** when it finishes (`$finish`, `std.env.finish` or `stop`), when nothing is left to happen, or when it
+says its end message (its item's `end`, else "Simulation finished OK" or "TEST PASSED", the examples' and the Test Bench
+Wizard's, its clock left running). It **does not finish** when it is still running at its time (its item's `time_ns`, else
+100 ms simulated), at 60 s, or at 20 million time steps in a chunk of its run. A proof passes when it is proved or bounded
+(no failure found) and fails on its counterexample (not written into the project). The report gives each check's line
+(passed, FAILED, did not finish, did not run; where it ended; its coverage; its first three messages under it), each plan
+item's verdict (done or NOT DONE, and why), and the counts; the result is kept in `build/regression.json`, the plan
+shown against it. The MCP's `verification_plan` reads the plan (each item with its last verdict, the plan's problems as
+warnings) or writes it (`items`, refused with its problems); `regression` runs it (`items`: only those items' checks), a
+plan with problems refused.
+
 ## The bench: one model, two views
 
 Decided with the maintainer (#5200), and since the bench-only design (#6431, #6590) one document, the bench. Its model

@@ -101,6 +101,28 @@ transaction, its inputs set and `ap_start` raised, then `ap_done` waited for (at
 outputs read then. The vectors' columns are the data alone, so the C function itself is the reference model: choose its
 `.c` file and its name as the function.
 
+## The verification plan and the regression
+
+A **verification plan** says, for each module, what is checked, how (a directed test bench, a random one with its seeds,
+or a proof) and what counts as done: the bench passes; it passes with every seed and reaches every cover point; it is
+proved. It is a file of the project, `verification.json`:
+
+```json
+{
+  "version": 1,
+  "items": [
+    { "id": "count", "module": "cnt", "what": "it counts from reset", "method": "directed", "check": { "bench": "tb_cnt" } },
+    { "id": "parity", "module": "cnt", "what": "both values come up", "method": "random", "check": { "bench": "tb_rand", "seeds": [1, 2, 3, 4] } },
+    { "id": "same", "module": "cnt", "what": "it is its reference", "method": "formal", "check": { "proof": "equivalence", "reference": "cnt_ref" } }
+  ]
+}
+```
+
+A **regression** runs every check of the plan and every other test bench of the project, and reports what passed,
+failed, did not finish or did not run, with each check's coverage, and whether each item of the plan is done. A bench
+ends with `$finish`, with nothing left to happen, or when it reports "Simulation finished OK" or "TEST PASSED". The
+regression keeps its result in `build/regression.json`.
+
 ## Design checks
 
 Check Syntax and the HDL editor, as you type, also look for what usually goes wrong: a latch inferred, an incomplete
@@ -147,7 +169,8 @@ browser, through adepttool on a local server).
 ## For an AI assistant
 
 The MCP server's tools (the `verify` and `board` sets): `verify` (an equivalence, the assertions or a property, the
-counterexample as a test bench), `simulate` with `coverage: "summary"` or `"full"` (the coverage report), `run_process` (`timing`, `power`), `timing_paths`, `capture_settings` and `capture`.
+counterexample as a test bench), `verification_plan` and `regression` (the plan read or written, every check run),
+`simulate` with `coverage: "summary"` or `"full"` (the coverage report), `run_process` (`timing`, `power`), `timing_paths`, `capture_settings` and `capture`.
 See [Silinx for an AI assistant](ai-mcp.md).
 
 Next: [Boards and toolchains](boards.md). In detail: [the features](features.md).
