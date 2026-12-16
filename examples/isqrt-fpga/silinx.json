@@ -25,6 +25,11 @@
       "path": "sim/tb_isqrt.vhd",
       "lang": "vhdl",
       "role": "sim"
+    },
+    {
+      "path": "sim/tb_isqrt_random.vhd",
+      "lang": "vhdl",
+      "role": "sim"
     }
   ],
   "constraints": "constraints/isqrt_top.ucf",

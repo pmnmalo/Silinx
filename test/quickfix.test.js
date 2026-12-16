@@ -479,6 +479,7 @@ test('the examples: every end, endcase, endmodule… and every ";" at the end of
   // module's body)
   assert.deepEqual(none, ["blinky-fpga/sim/tb_top.vhd:34: unexpected 'process' in sequential statement",
     "isqrt-fpga/src/isqrt_top.vhd:77: unexpected 'entity' in sequential statement",
+    "isqrt-fpga/sim/tb_isqrt_random.vhd:262: unexpected 'process' in sequential statement",
     "lock-fpga/src/top.vhd:97: unexpected 'entity' in sequential statement",
     "lock-fpga/sim/tb_lock.vhd:57: unexpected 'process' in sequential statement",
     "micro80-fpga/src/micro80_top.vhd:74: unexpected 'entity' in sequential statement",

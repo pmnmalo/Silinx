@@ -13,13 +13,18 @@ import { cosimulate } from '../core/c-cosim.js';
 import { Simulator } from '../core/simulator.js';
 import { viewHdl } from '../core/view-hdl.js';
 import { example, runTestbench } from './examples-lib.mjs';
+import { generateTestbench, tbPorts } from '../core/testbench.js';
+import { guessHandshake } from '../core/testbench-handshake.js';
+import { randomVectors } from '../core/testbench-random.js';
+import { modelExpected } from '../core/refmodel.js';
+import { startCoverage, coverageReport } from '../core/coverage.js';
 
 const ex = example('isqrt-fpga');
 const FILE = 'src/isqrt.c';
 const C = fs.readFileSync(path.join(ex.dir, FILE), 'utf8');
 
 test('#1966 isqrt: the C is the module\'s base: no HDL file of it in the project, its HDL generated, its ports Vitis HLS\'s, no warnings', () => {
-  assert.deepEqual(ex.project.files.map(f => f.path), ['src/sevenseg.vhd', 'src/isqrt_top.vhd', 'sim/tb_isqrt.vhd']);
+  assert.deepEqual(ex.project.files.map(f => f.path), ['src/sevenseg.vhd', 'src/isqrt_top.vhd', 'sim/tb_isqrt.vhd', 'sim/tb_isqrt_random.vhd']);
   assert.deepEqual(fs.readdirSync(path.join(ex.dir, 'src')).sort(), ['isqrt.c', 'isqrt_top.vhd', 'sevenseg.vhd']);
   for (const lang of ['vhdl', 'verilog']) {
     const r = cToHdl(C, { file: FILE, lang });
@@ -72,4 +77,66 @@ test('#1966 isqrt: the display\'s test bench passes with the module generated in
   const r = await runTestbench('isqrt-fpga', { edit: { 'src/isqrt.c.vhd': wrong.text } });
   assert.equal(r.passed, false);
   assert.ok(r.log.some(l => /ERROR: n = \d+: the display shows/.test(l)));
+});
+
+// the constrained-random bench of the C function's hardware (#8696): sim/tb_isqrt_random.vhd, the Test Bench Wizard's
+// (the MCP's test_bench_wizard, its handshake guessed, its expected values from isqrt.c itself)
+const RANDOM = { seed: 1, count: 64, constraints: 'n dist {0 := 1, [1:254] :/ 6, 255 := 1};' };
+const TB = 'sim/tb_isqrt_random.vhd';
+async function randomBench(lang, c = C) {
+  const hdl = viewHdl(FILE, c, { lang });
+  const dut = { path: `src/isqrt.c.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, role: 'design', text: hdl.text };
+  const ports = tbPorts(elaborate(compile([dut]), 'isqrt'));
+  const ins = ports.filter(p => p.name === 'n'), outs = ports.filter(p => ['remainder', 'ap_return'].includes(p.name));
+  const { vectors, random } = randomVectors(ins, RANDOM, lang);
+  const exp = await modelExpected({ language: 'c', source: C, fn: 'isqrt', file: FILE, ins, outs, vectors });
+  const text = generateTestbench({ name: 'tb_isqrt_random', lang, uut: { name: 'isqrt', params: [] }, ports, vectors: vectors.map((v, k) => ({ ...v, exp: exp[k] })),
+    clock: { port: 'ap_clk', periodNs: 20 }, reset: { port: 'ap_rst', active: '1', cycles: 2 }, settleNs: 10, random, handshake: guessHandshake(ports) });
+  return { dut, text, vectors };
+}
+function runBench(dut, tb) {
+  const files = [dut, tb];
+  const lib = compile(files), des = elaborate(lib, 'tb_isqrt_random');
+  assert.deepEqual([...lib.errors, ...des.diags].map(d => `${d.severity}: ${d.message}`), []);   // (no errors, no warnings)
+  const sim = new Simulator(des, { files: new Map(files.map(f => [f.path, f.text])) });
+  startCoverage(sim);
+  sim.run(1e10);
+  return { log: sim.log.filter(l => !/^simulation finished/.test(l.text)), report: coverageReport(sim, files) };
+}
+
+test('#8696 isqrt: the constrained-random bench of the C function\'s hardware, the wizard\'s: its transactions checked against isqrt.c, TEST PASSED in VHDL and in Verilog, its cover points counted', async () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const { dut, text, vectors } = await randomBench(lang);
+    // (the example's bench: the wizard's text exactly, its header saying the handshake and the seed)
+    if (lang === 'vhdl') {
+      assert.equal(fs.readFileSync(path.join(ex.dir, TB), 'utf8'), text);
+      assert.match(text, /^-- Handshake: each vector a transaction: its inputs set and ap_start raised, then ap_done waited for \(at most 1000 cycle\(s\)\),$/m);
+      assert.match(text, /^-- Constrained-random stimulus, seed 1: the same seed gives the same vectors\.$/m);
+    }
+    const { log, report } = runBench(dut, { path: `tb_isqrt_random.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, text });
+    assert.deepEqual(log.map(l => `${l.kind}: ${l.text}`), [`${lang === 'vhdl' ? 'note' : 'print'}: TEST PASSED: 64 vector(s) (seed 1)`], lang);
+    // (the bins: 0, 1 to 254 and 255, each reached as often as the vectors hold it, counted here)
+    const ns = vectors.map(v => parseInt(v.in.n, 2));
+    const want = [['n_0', ns.filter(n => n === 0).length], ['n_1_to_254', ns.filter(n => n > 0 && n < 255).length], ['n_255', ns.filter(n => n === 255).length]];
+    assert.ok(want.every(([, k]) => k > 0), JSON.stringify(want));
+    assert.deepEqual(report.units[0].points.map(p => [p.name, p.count]), want, lang);
+    assert.deepEqual(report.warnings, [], lang);
+  }
+});
+
+test('#8696 isqrt: the random bench catches a wrong C: its first mismatch with the vector, its cycle and the seed, then TEST FAILED', async () => {
+  // (the root one too many from n = 200 on: the hardware of that C, the bench's expected values the right C's)
+  const wrongC = C.replace('*remainder = left;\n  return root;', '*remainder = left;\n  return n >= 200 ? root + 1 : root;');
+  assert.notEqual(wrongC, C);
+  for (const lang of ['vhdl', 'verilog']) {
+    const { dut, text, vectors } = await randomBench(lang, wrongC);
+    const { log } = runBench(dut, { path: `tb_isqrt_random.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, text });
+    const ns = vectors.map(v => parseInt(v.in.n, 2)), k = ns.findIndex(n => n >= 200), n = ns[k], root = Math.floor(Math.sqrt(n));
+    const bits = (v, w) => v.toString(2).padStart(w, '0');
+    const m = /^first mismatch: vector (\d+) \(cycle (\d+), seed 1\): n=(\d{8}) -> expected (\d{9}), got (\d{9})$/.exec(log[0].text);
+    assert.ok(m, `${lang}: ${log[0].text}`);
+    assert.deepEqual(m.slice(1, 2).concat(m.slice(3)), [String(k), bits(n, 8), bits(n - root * root, 5) + bits(root, 4), bits(n - root * root, 5) + bits((root + 1) & 15, 4)], lang);   // (ap_uint<4>: 15 + 1 wraps to 0)
+    assert.equal(log[0].time / 1000, 20 * Number(m[2]), lang);   // (the cycle: the falling edge it was read at, 20 ns each)
+    assert.equal(log.at(-1).text, `TEST FAILED: ${ns.filter(x => x >= 200).length} of 64 vector(s) wrong (seed 1)`, lang);
+  }
 });

@@ -45,6 +45,8 @@ const UNTRANSLATABLE = {
   'micro80-fpga/src/program.vhd': 'line 10: a file with no entity',
   'micro80-fpga/sim/tb_micro80.vhd': 'line 90: this wait statement cannot be translated to Verilog',
   'selftest-fpga/sim/tb_selftest.vhd': "line 42: the procedure 'press' cannot be translated to Verilog",
+  // (the Test Bench Wizard's bench, #8696: its tables sized by its constant NV; the wizard writes it in Verilog itself)
+  'isqrt-fpga/sim/tb_isqrt_random.vhd': "line 35: the initial value of 'VIN' (its index range is not constant) cannot be translated to Verilog",
 };
 // the examples whose test bench runs with each translation swapped in (the others' translations compiled only: their
 // test benches take long)

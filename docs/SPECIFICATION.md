@@ -1572,6 +1572,10 @@ function made into hardware: `ap_start`, `ap_done`, `ap_idle`, `ap_ready`, an ou
   (at most 1000 cycle(s)), the outputs read at the falling edge ap_done is high (remainder when remainder_ap_vld is);
   ap_idle, ap_ready not checked.`; the Summary `Handshake: ap_start raised, ap_done waited for (at most 1000 cycle(s)),
   the outputs read then`. The driver's and the monitor's code are kept apart, as UVM's agents (#8665) will take them.
+- **isqrt-fpga's** `sim/tb_isqrt_random.vhd` is one, the wizard's (the MCP's `test_bench_wizard`: module `isqrt`, seed 1,
+  64 vectors, `n dist {0 := 1, [1:254] :/ 6, 255 := 1};`, expected from `src/isqrt.c`'s `isqrt`): the C function's
+  hardware tested alone at random, its transactions checked against the C itself; the display's `tb_isqrt` stays the
+  example's simulation top.
 
 A simulation has a seed too: `$random`, `$urandom` and `$urandom_range` without a seed variable draw from it (the
 Simulator's `seed`; without one, the same values as before), again from the start on a restart. It is the project's

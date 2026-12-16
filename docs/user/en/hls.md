@@ -61,6 +61,11 @@ give `n`, the display shows the root and the remainder (`n = root * root + remai
    state machine that runs until its condition is false.
 5. `src/isqrt_top.vhd` instances `isqrt` as any other module, calls it again and again on the switches, and keeps
    its results when `ap_done` says they are valid. Simulate its test bench, run it on its board with [Try it](emulator.md), or build it and program the board.
+6. `sim/tb_isqrt_random.vhd` tests the hardware of `isqrt` alone at random: 64 values of `n` drawn from seed 1 (0 and 255
+   among them), each a transaction through its handshake, checked against `isqrt.c` itself as the reference model. The
+   [Test Bench Wizard](verifying.md#constrained-random-stimulus) made it (its *Handshake*, *Constrained random* and
+   *Fill Expected from Reference Model*). Select it in the Simulation view and simulate it: `TEST PASSED: 64 vector(s)
+   (seed 1)`; with coverage, its three ranges of `n` counted.
 
 ## What can be synthesized
 
