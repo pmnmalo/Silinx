@@ -120,11 +120,16 @@ export const CONTEXT_PARITY = {
     'Versions…': VERSIONS,
     'Source Properties…': ['set_source_properties'],
   }).map(([k, v]) => [`Row > uc > ${k}`, v])),
-  // (the bench's part menu, #7570: its Properties panel, its datasheet (#8289), a device's Identify (#8232), Change…, Delete)
+  // (the bench's part menu, #7570: its Properties panel, its datasheet (#8289), a device's Identify (#8232), Change…, turned and
+  // mirrored (edit_circuit's rotate and mirror, #8554, #8629), Delete)
   'Part > Properties…': ['edit_circuit'],
   'Part > Part Info…': ['part_info'],
   'Part > Identify…': ['program_board'],   // (its identify, use and forget, #8232)
   'Part > Change…': ['change_device'],
+  'Part > Rotate': ['edit_circuit'],
+  'Part > Rotate Left': ['edit_circuit'],
+  'Part > Mirror Horizontal': ['edit_circuit'],
+  'Part > Mirror Vertical': ['edit_circuit'],
   'Part > Delete': ['edit_circuit'],
 };
 

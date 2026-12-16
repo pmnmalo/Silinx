@@ -28,6 +28,8 @@ test('#7729 every tool the context menus\' table names is one of the server\'s; 
   assert.deepEqual(CONTEXT_PARITY['Row > Device > Change…'], ['change_device']);
   assert.deepEqual(CONTEXT_PARITY['Part > Change…'], ['change_device']);
   assert.deepEqual(CONTEXT_PARITY['Row > Module > Move to > *'], ['move_module']);
+  // (a part turned and mirrored: edit_circuit's rotate and mirror, #8629)
+  for (const a of ['Rotate', 'Rotate Left', 'Mirror Horizontal', 'Mirror Vertical']) assert.deepEqual(CONTEXT_PARITY[`Part > ${a}`], ['edit_circuit'], a);
   // (#8115: a device's constraints file's row, #8069: I/O Pin Planning and its check)
   assert.deepEqual(CONTEXT_PARITY['Row > uc > Open in I/O Pin Planning'], ['pin_planning']);
   assert.deepEqual(CONTEXT_PARITY['Row > uc > Check Syntax'], ['check_constraints']);
