@@ -2,7 +2,7 @@
 // palette, printing the document in front, and exporting or importing a project as a zip file.
 import { api } from './api.js';
 import { icons, icon } from './icons.js';
-import { h, toast, runAction } from './ui.js';
+import { h, toast, runUserAction } from './ui.js';
 import * as wiz from './wizards.js';
 import { setLanguage, getLanguage, LOCALES } from './i18n.js';
 import { notationMenu } from './notation.js';
@@ -235,7 +235,7 @@ export function setupMenus() {
 export function setupToolbar() {
   const tb = $('toolbar');
   const btn = (ico, title, fn, enabled = () => true) => {
-    const b = h('button', { class: 'tb-btn', title, 'data-cmd': ico, html: icons[ico], onclick: () => enabled() && runAction(title, fn) });
+    const b = h('button', { class: 'tb-btn', title, 'data-cmd': ico, html: icons[ico], onclick: () => enabled() && runUserAction(title, fn) });
     // (Cut / Copy / Paste pressed leave the focus where it is: in the editor or the text field whose selection they take)
     if (['cut', 'copy', 'paste'].includes(ico)) b.addEventListener('mousedown', e => e.preventDefault());
     b.dataset.enabled = '1';

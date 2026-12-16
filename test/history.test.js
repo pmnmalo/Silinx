@@ -256,6 +256,42 @@ test('#5263 a command started while the one before finishes: an Undo clicked dur
   assert.equal(h.settled(), true);
 });
 
+test('#8390 a command the user starts while another still records (queue): its own step after it, not joined; a nested one joins', async () => {
+  const { api, files, h } = setup();
+  // New Source still running (its editor opening) when Remove is clicked
+  let release;
+  const order = [];
+  const first = h.run('New Source', async () => { await api.writeFile('P', 'src/new.vhd', 'N'); order.push('new'); await new Promise(r => { release = r; }); order.push('new ends'); });
+  await new Promise(r => setTimeout(r, 0));
+  const second = h.run('Remove', async () => { order.push('remove'); await api.deleteFile('P', 'src/b.v'); }, { queue: true });
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(order, ['new'], 'the Remove waits for New Source');
+  release();
+  await Promise.all([first, second]);
+  assert.deepEqual(order, ['new', 'new ends', 'remove']);
+  assert.equal(h.undoLabel(), 'Remove');
+  assert.equal((await h.undo()).label, 'Remove');
+  assert.equal(files.get('src/b.v'), 'B');
+  assert.equal(files.get('src/new.vhd'), 'N', 'New Source not undone with it');
+  assert.equal((await h.undo()).label, 'New Source');
+  assert.equal(files.has('src/new.vhd'), false);
+  // (two queued while one records: each its own step, in the order started)
+  let go;
+  const a = h.run('A', async () => { await api.writeFile('P', 'src/a.vhd', '1'); await new Promise(r => { go = r; }); });
+  await new Promise(r => setTimeout(r, 0));
+  const b = h.run('B', () => api.writeFile('P', 'src/a.vhd', '2'), { queue: true });
+  const c = h.run('C', () => api.writeFile('P', 'src/a.vhd', '3'), { queue: true });
+  go();
+  await Promise.all([a, b, c]);
+  assert.deepEqual([(await h.undo()).label, (await h.undo()).label, (await h.undo()).label], ['C', 'B', 'A']);
+  assert.equal(files.get('src/a.vhd'), 'A');
+  // a command called from inside another (no queue) still joins it
+  await h.run('Outer', async () => { await api.writeFile('P', 'src/a.vhd', 'o'); await h.run('Inner', () => api.writeFile('P', 'src/b.v', 'i')); });
+  assert.equal(h.undoLabel(), 'Outer');
+  await h.undo();
+  assert.deepEqual([files.get('src/a.vhd'), files.get('src/b.v')], ['A', 'B']);
+});
+
 // (#5739) a project shared live with editors: the step merged into the project as it is now, through the api as it is
 // then (a shared project's: into the shared document), the others' later changes kept; an overlap refused, said
 test('a shared project: Undo / Redo revert the command\'s own changes only, the others\' later ones kept; an overlap refused', async () => {

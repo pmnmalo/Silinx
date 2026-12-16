@@ -68,8 +68,10 @@ export function createHistory(api, hooks) {
   const serial = fn => { const r = chain.then(fn, fn); chain = r.catch(() => {}); return r; };
   const reset = () => { undoStack.length = 0; redoStack.length = 0; hooks.changed?.(); };
 
-  /** Run a command; what it changes in the project becomes one Undo step. Nested commands join it. */
-  async function run(label, fn) {
+  /** Run a command; what it changes in the project becomes one Undo step. Nested commands join it; `queue`: one the
+   *  user started (a menu, the toolbar) while another records waits for its end, a step of its own (#8390). */
+  async function run(label, fn, { queue = false } = {}) {
+    while (queue && cur) await cur.end;
     if (cur) return fn();
     const name = hooks.project();
     if (!name) return fn();
@@ -77,7 +79,7 @@ export function createHistory(api, hooks) {
     // (the project settings as the command starts: renaming or deleting a file changes them too)
     const entry = cur = { label: String(label || 'Change').replace(/…$/, ''), project: name, files: new Map(), pj: null, at: Date.now(), dirs: { before: [], after: [] } };
     let done;
-    const end = pending = new Promise(r => { done = r; });
+    const end = pending = entry.end = new Promise(r => { done = r; });
     try {
       // (taken at once, so that the command starts as it is chosen: a toggle acts immediately)
       entry.pj = hooks.settings ? hooks.settings() : await settingsOf(name);

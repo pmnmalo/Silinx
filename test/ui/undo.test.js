@@ -180,6 +180,38 @@ uiTest('#5263 Edit ▸ Undo right after Remove from Project\'s question, the com
   assert.ok((await editMenu(page)).includes('Undo Set as Top Module'), 'Set as Top Module next');
 });
 
+// #8390 a command the user starts while another still records (a row menu's Remove while New Source's end still runs)
+// waits for it and is an Undo step of its own: Undo undoes the removal alone, not both as the first command's
+uiTest('#8390 Remove chosen while another command still runs: it waits for it, Undo undoes the removal alone', E, async (page) => {
+  await makeProject(env, { name: 'UndoQueue', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV, 'basys2/src/other.vhd': INV.replaceAll('inv', 'other') }, top: 'top', board: 'basys2' });
+  await page.openProject('UndoQueue');
+  const n = (await page.consoleText()).split('\n').length;
+  // a command that writes a file, then runs on (held)
+  await page.eval(async () => {
+    const [{ runAction }, { api }] = await Promise.all([import('/js/ui.js'), import('/js/api.js')]);
+    window.__slowDone = false;
+    runAction('Slow command', async () => { await api.writeFile('UndoQueue', 'basys2/notes.txt', 'n\n'); await new Promise((r) => { window.__go = r; }); }).then(() => { window.__slowDone = true; });
+  });
+  await page.waitFor(() => typeof window.__go === 'function', [], { what: 'the command running' });
+  await page.treeRow('#hier', 'other', { right: true, exact: true });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  // (its question waits for the command's end)
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false, 'Remove waits for the command');
+  await page.eval(() => window.__go());
+  await page.dialogButton('Remove from Project');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.__slowDone === true && !window.Silinx.actions, [], { what: 'both commands over' });
+  assert.ok((await editMenu(page)).includes('Undo Remove'), 'the removal its own step');
+  await page.menu('Edit', 'Undo Remove');
+  await page.waitFor(() => document.querySelector('#console-log')?.textContent.includes('Undo: Remove.'), [], { what: 'the removal undone' });
+  await page.waitFor(() => window.Silinx.project?.files?.some((f) => (f.path || f) === 'basys2/src/other.vhd'), [], { what: 'other.vhd back in the project' });
+  assert.equal(await readWs(env, 'UndoQueue', 'basys2/notes.txt'), 'n\n', 'the command before not undone with it');
+  assert.ok((await editMenu(page)).includes('Undo Slow command'), 'the command before next');
+  assert.deepEqual((await page.consoleText()).split('\n').slice(n - 1).filter((l) => /^(Removed|Undo:|WARNING|ERROR)/.test(l)), [
+    'Removed basys2/src/other.vhd from the project (the file is kept in the project folder).', 'Undo: Remove.']);
+});
+
 uiTest('Edit ▸ Undo / Redo reach every editor: text, truth table, pin planner (and a newer edit comes before a project command)', E, async (page) => {
   await makeProject(env, { name: 'UndoEd', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV, 'basys2/constraints/top.ucf': '' }, top: 'top', board: 'basys2' });   // (a file there: no pins taken at opening, #8302)
   await page.openProject('UndoEd');

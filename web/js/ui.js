@@ -168,7 +168,10 @@ addEventListener('keydown', e => {
 // how a menu command runs (the app records the ones that change the project: Undo / Redo)
 let actionRunner = (label, fn) => fn();
 export function setActionRunner(f) { actionRunner = f; }
-export const runAction = (label, fn) => actionRunner(label, fn);
+export const runAction = (label, fn, opts) => actionRunner(label, fn, opts);
+// a command the user starts (a menu's item, the toolbar's button): one still recording finishes first, and this one is
+// an Undo step of its own (#8390); a menu's in a dialog joins the command that opened it
+export const runUserAction = (label, fn) => actionRunner(label, fn, { queue: true });
 // where a message goes (#3591: a menu action's error, an editor's "No quick fix here."): the app's console
 // (setMessageSink, app.js), a toast in a page without one (the demos); level: 'error', 'warning' or 'info'
 let messageSink = (text, level) => toast(text, level === 'info' ? 'info' : 'error');
@@ -245,8 +248,8 @@ function buildMenu(items) {
     if (!disabled && it.action) row.addEventListener('click', e => {
       e.stopPropagation(); closeMenus();
       // (its command's name, the history's and a version's reason: its label, or `command` when the label is short, #5897)
-      const name = it.command ?? it.label;
-      Promise.resolve().then(() => runAction(name, it.action)).catch(err => { console.error(err); message(`${name}: ${err.message || err}`, 'error'); });
+      const name = it.command ?? it.label, queue = !document.querySelector('.dlg-overlay');
+      Promise.resolve().then(() => runAction(name, it.action, { queue })).catch(err => { console.error(err); message(`${name}: ${err.message || err}`, 'error'); });
     });
     m.append(row);
   }

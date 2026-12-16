@@ -7,7 +7,7 @@
 // device's, the bench's, the Library's): Move to ▸ there (#7603, web/js/library-moves-ui.js), asked in a menu when the
 // drop has another meaning there too; with Option / Ctrl held, a copy, asked (#8047). Loaded after the tree is drawn, not at
 // the page's start-up.
-import { h, popupMenu, runAction } from './ui.js';
+import { h, popupMenu, runUserAction } from './ui.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
 import { moduleUses, usedModules, ownModule, deviceTops, useText } from '/core/module-uses.js';
@@ -122,11 +122,11 @@ async function dropped(name, key, e) {
   const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : drawn ? placeOfFile(drawn) : null;
   const to = key === 'library' ? LIBRARY : key === 'project' ? BENCH : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
   const move = from && to && from !== to ? { label: `Move to ${placeText(to)}`, action: () => moveTo(name, to) } : null;
-  if (key === 'library' || key === 'project') return move ? runAction(move.label, move.action) : null;
+  if (key === 'library' || key === 'project') return move ? runUserAction(move.label, move.action) : null;
   // (the row's own drop: a Library module listed by a device; a single device's own, said)
   const own = from === LIBRARY || key === 'device' ? { label: 'List in Its Modules', action: () => dropModule(name, key) } : null;
   if (!move) return dropModule(name, key);
-  if (!own || key === 'device') return runAction(move.label, move.action);
+  if (!own || key === 'device') return runUserAction(move.label, move.action);
   popupMenu([move, own], e.clientX, e.clientY);
 }
 // Option (macOS) or Ctrl (Windows, Linux) held: a copy's drop

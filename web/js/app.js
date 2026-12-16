@@ -311,11 +311,11 @@ async function reopenFiles(paths, between = async () => {}) {
 setMessageSink((text, level) => (level === 'error' ? logError : level === 'warning' ? logWarning : logInfo)(text));
 // (the toolbar's buttons refreshed when a command ends: Undo / Redo follow the project's history at once, #1199)
 // (the commands not finished yet counted, a dialog they open on its way: the UI tests wait for it, #5230)
-setActionRunner((label, fn) => {
+setActionRunner((label, fn, opts) => {
   procState.actions++;
   let r;
   // (a command that replaces or removes files: a version of the project kept first, #5740: web/js/versions.js)
-  try { r = NOT_RECORDED.test(String(label || '')) ? fn() : history.run(label, riskyReason(label) ? async () => { await (await import('./versions.js')).versionBefore(label); return fn(); } : fn); } catch (e) { procState.actions--; throw e; }
+  try { r = NOT_RECORDED.test(String(label || '')) ? fn() : history.run(label, riskyReason(label) ? async () => { await (await import('./versions.js')).versionBefore(label); return fn(); } : fn, opts); } catch (e) { procState.actions--; throw e; }
   Promise.resolve(r).finally(() => { procState.actions--; refreshSteps(); }).catch(() => {});
   return r;
 });
