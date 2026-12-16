@@ -122,11 +122,12 @@ class SimCoverage {
     this.arm(unit, file, e && lineOf(e) ? e : last, 'else', !e);
   }
 
-  // a case's items and its others / default (s.cvb + its index; + the items' count: the others)
+  // a case's items and its others / default (s.cvb + its index; + the items' count: the others), the implicit others of
+  // a case that has none and whose choices leave values out (a VHDL case is complete: the language says so)
   caseArms(s, file, unit) {
     s.cvb = this.arms.length;
     for (const it of s.items) this.arm(unit, file, it.body?.loc ? it.body : s, 'when');
-    this.arm(unit, file, s.def?.loc ? s.def : s, 'others', !s.def);
+    if (s.def || (unit.lang !== 'vhdl' && !complete(s))) this.arm(unit, file, s.def?.loc ? s.def : s, 'others', !s.def);
   }
 
   /** `fn(old, nv)` told of each change of the signal `sig` (the simulator's changed: sig.cov). */
@@ -181,6 +182,20 @@ class SimCoverage {
     }
     return { instances };
   }
+}
+
+// whether a case's choices are every value of its selector (constants of known bits, one per value; at most 16 bits)
+function complete(s) {
+  const w = s.sel?.t?.w;
+  if (!(w > 0 && w <= 16) || s.sel.t.kind !== 'logic') return false;
+  const seen = new Set();
+  for (const it of s.items) {
+    for (const ch of it.choices) {
+      if (ch.k !== 'c' || !ch.val || ch.val.x) return false;
+      seen.add(ch.val.v & ((1n << BigInt(w)) - 1n));
+    }
+  }
+  return seen.size === 2 ** w;
 }
 
 // a change from old to nv: each bit's rise (known 0 to known 1) and fall counted

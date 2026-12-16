@@ -154,3 +154,31 @@ test('a restart counts again from none; a run with coverage is the same run as o
   sim.reset(); sim.run(1e6);   // (a collector let go counts no more: its counts kept as they were)
   assert.deepEqual(cov.result(), first);
 });
+
+test('no implicit others where the choices are every value: a VHDL case, a Verilog case of all its values', () => {
+  const VHD = `library ieee; use ieee.std_logic_1164.all;
+entity e is port (s : in std_logic; y : out std_logic); end e;
+architecture rtl of e is
+  type t is (A, B);
+  signal st : t := A;
+begin
+  process (s, st) begin
+    case st is
+      when A => y <= s;
+      when B => y <= '0';
+    end case;
+  end process;
+end rtl;
+`;
+  const V = `module m(input [1:0] s, output reg y);
+  always @* case (s) 2'd0, 2'd1: y = 0; 2'd2: y = 1; 2'd3: y = 0; endcase
+endmodule
+module tb; reg [1:0] s = 0; wire y; m u(.s(s), .y(y)); wire q; e v(.s(s[0]), .y(q)); endmodule
+`;
+  const sim = simOf({ 'e.vhd': VHD, 'm.v': V }, 'tb');
+  const cov = simCoverage(sim);
+  sim.run(1e6);
+  const units = cov.result().instances;
+  assert.deepEqual(counts(units.find(x => x.path === 'tb.u')).branches, ['2:when=1', '2:when=0', '2:when=0']);
+  assert.deepEqual(counts(units.find(x => x.path === 'tb.v')).branches, ['9:when=1', '10:when=0']);
+});
