@@ -18,6 +18,7 @@ import { instanceOrder } from '../../core/hier-order.js';   // (relative: tasks.
 import { noDevice } from '../../core/project-devices.js';
 import { BOARDS } from '../../core/boards.js';
 import { boardShortName } from '../../core/devices.js';
+import { instLabel } from './tasks-sim-rows.js';
 
 /** A device as the Design pane names it: xc3s250e-4-cp132. */
 const deviceName = d => `${d.part}${d.speed}-${d.package}`;
@@ -45,15 +46,15 @@ export function hierarchyDefs(pj, rows, task) {
 export const topDef = (top, procs, task) => row(`${task}-top`, top, 'moduleTop', procs);
 
 /** The objects of the module `name`: its instances (`inst : module`, as the Design pane names them, #7198), each with its own
- *  under it; a circuit's parts none (#4216). `app`: web/js/app.js's (its moduleInfo, instancesOf: not imported, this
- *  module loads in Node too). */
-export function objectsOf(app, name, depth = 0) {
+ *  under it; a circuit's parts none (#4216); `leave` an instance of its own left out (a test bench's unit under test, its
+ *  row the bench's parent's in the Simulation tab, #8650). `app`: web/js/app.js's (its moduleInfo, instancesOf: not
+ *  imported, this module loads in Node too). */
+export function objectsOf(app, name, depth = 0, leave = null) {
   const { moduleInfo, instancesOf } = app;
   const info = moduleInfo(name);
   if (!info?.mod || depth > 30) return [];
-  return instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase())).map(k => ({
-    label: String(k.name).toLowerCase() !== String(k.module).toLowerCase() ? `${k.name} : ${k.module}` : k.module,
-    ico: 'module', raw: true, children: objectsOf(app, k.module, depth + 1),
+  return instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase()) && k.name !== leave).map(k => ({
+    label: instLabel(k.name, k.module), ico: 'module', raw: true, children: objectsOf(app, k.module, depth + 1),
   }));
 }
 

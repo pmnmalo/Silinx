@@ -148,7 +148,9 @@ documents open beside the design. Opening a project opens no Design Summary. Bri
 start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
 pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then the Implementation tab's top module with its processes
-under it, or the Simulation tab's test benches, each with its objects (the unit under test, its submodules) under it. Sources are
+under it, or the Simulation tab's modules' hierarchy (the top and its instances, as in the Design pane) with each test bench
+under the module it tests: a test bench of a submodule under that submodule, one that instantiates no module of the design
+under the device. Sources are
 added in the Design pane: these trees have no [Add].
 
 A module's **Remove** asks whether to keep its files in the project folder (**Remove from Project**: the Files view adds them

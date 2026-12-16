@@ -159,7 +159,10 @@ whose question it answers, never under a name of its own.
   task's name and what to do; Simulate's, with the Simulation tab in front).
 - **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
   Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the project's
-  test benches (one clicked is simulated; its objects under it), the module and model prompts when there is none, a bench
+  modules' hierarchy as the Design pane shows it (the device's top and its instances, `inst : module`) with each test bench
+  under the module it tests (its unit under test: the instance named `uut` / `dut`, else the highest design module it
+  instantiates; one with none under the device; one clicked is simulated; under it what it instantiates but its unit under
+  test, #8650), the module and model prompts under the device when there is no test bench, a bench
   of several devices' Simulate tree; with a simulation open, a simulation's **Instances and Objects** (SSim's, taken out of
   its document): the simulation in front's, else, a source in front, the last one's while it is open (#1343). It has no
   tabs of its own (Simulate's Files page, #1395, is the side panel's Files tab). The simulations (the waves) are documents
