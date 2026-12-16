@@ -45,7 +45,7 @@ uiTest('#7892 #8219 a project with no device\'s console: no HDL file made when i
   page.eval(async () => (await import('/js/find-project.js')).openFindInProject()).catch(() => {});
   await page.waitFor(() => window.Silinx.active?.id === 'find', [], { what: 'Find in Project' });
   await page.eval((d) => { const f = document.querySelector(`${d} .fp-find`); f.value = 'traffic'; f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }, FIND);
-  await page.waitFor((d) => document.querySelector(`${d} .fp-status`)?.textContent, [FIND], { what: 'the results' });
+  await page.waitFor((d) => +document.querySelector(d)?.dataset.searches > 0, [FIND], { what: 'the results' });   // (a search ended, #8602)
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .fp-file .fp-path`)].map((e) => e.textContent), FIND), ['bench.circ.json', 'src/traffic.fsm.json']);   // (its bench too: it names its top, format 6, #7925)
 });
 

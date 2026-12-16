@@ -1,13 +1,16 @@
 // Find in Project (#1430): one search across every source of the project, the toolbar's Find (Ctrl+Shift+F): its
 // HDL, constraints, test benches and data files (their lines), and the drawings' texts (names, labels, expressions,
 // notes of the schematics, state machines, truth tables, Petri nets); its results by file, a click opening the place.
-// Replace (one result, or all of them) in the text sources, an Undo Replace putting them back; an HDL generated from
-// a drawing is found but replaced in its drawing (its results open it). Matching: core/find.js.
+// Replace (one result, or all of them) in the text sources, a command of the project's history: Edit ▸ Undo (and its
+// toast's Undo) puts them back; an HDL generated from a drawing is found but replaced in its drawing (its results open
+// it). No title (the tab's), its counts in its status line, its messages in the console (docs/UI-GUIDELINES.md, #8602).
+// Matching: core/find.js.
 
-import { h, toast } from './ui.js';
+import { h, toast, runAction } from './ui.js';
 import { api } from './api.js';
-import { S, app, findDoc, openDoc, openFile, setDirty } from './app.js';
-import { logInfo } from './console.js';
+import { S, app, findDoc, openDoc, openFile, setDirty, projectUndo } from './app.js';
+import { logInfo, logError } from './console.js';
+import { statusLine } from './status-line.js';
 import { findPattern, findPaths, findInProject, replaceInText } from '/core/find.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
@@ -20,12 +23,18 @@ async function projectTexts() {
   const out = [];
   for (const { path, drawing } of findPaths(filesState.fileTree || [], pj.files || [], pj.constraints)) {
     if (drawing) { const t = designState.viewTexts?.[path]; if (t != null) out.push({ path, text: t, drawing: true }); continue; }
-    const ed = findDoc(`file:${path}`)?.editor;
-    let text = ed ? ed.getValue() : designState.sources.find(s => s.path === path)?.text;
-    if (text == null) { try { text = await api.readFile(pj.name, path); } catch { continue; } }
+    const text = await textOf(path);
+    if (text == null) continue;
     out.push({ path, text, drawing: false, generated: !!designState.hdlToSch?.[path] });
   }
   return out;
+}
+/** A text source's text: its open editor's, as it is, else the project's. */
+async function textOf(path) {
+  const ed = findDoc(`file:${path}`)?.editor;
+  const text = ed ? ed.getValue() : designState.sources.find(s => s.path === path)?.text;
+  if (text != null) return text;
+  try { return await api.readFile(S.project.name, path); } catch { return null; }
 }
 
 /** Opens Find in Project (with the text selected in the editor in front, when there is one). */
@@ -43,29 +52,30 @@ function mountFind(el) {
   const box = (cls, label) => { const c = h('input', { type: 'checkbox', class: cls }); return [c, h('label', { class: 'fp-opt' }, c, ` ${label}`)]; };
   const [mc, mcL] = box('fp-case', 'Match case'), [ww, wwL] = box('fp-word', 'Whole word'), [rx, rxL] = box('fp-regex', 'Regular expression');
   const btn = (label, act, run) => h('button', { type: 'button', class: 'btn', 'data-act': act, onclick: run }, label);
-  const status = h('div', { class: 'fp-status' }), results = h('div', { class: 'fp-results' });
-  const undoBtn = btn('Undo Replace', 'undo', () => undo());
-  undoBtn.disabled = true;
-  el.append(h('div', { class: 'page fp' },
-    h('h2', {}, 'Find in Project'),
+  const results = h('div', { class: 'fp-results' }), line = statusLine('fp-status-line');
+  // (the searches done, the tests': a search ended, its results and its status line written)
+  const root = h('div', { class: 'page fp', 'data-searches': '0' },
     h('div', { class: 'fp-row' }, h('label', {}, 'Find:'), find, btn('Find', 'find', () => run())),
-    h('div', { class: 'fp-row' }, h('label', {}, 'Replace with:'), rep, btn('Replace All', 'replace-all', () => replace()), undoBtn),
-    h('div', { class: 'fp-row fp-opts' }, mcL, wwL, rxL), status, results));
+    h('div', { class: 'fp-row' }, h('label', {}, 'Replace with:'), rep, btn('Replace All', 'replace-all', () => replace())),
+    h('div', { class: 'fp-row fp-opts' }, mcL, wwL, rxL), results);
+  el.append(h('div', { class: 'fp-doc' }, root, line.el));
   const opts = () => ({ text: find.value, matchCase: mc.checked, word: ww.checked, regex: rx.checked });
-  let last = [], undoTexts = null;
+  let last = [];
+  const searched = (fields = []) => { line.set(fields); root.dataset.searches = String(+root.dataset.searches + 1); };
   find.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
   for (const c of [mc, ww, rx]) c.addEventListener('change', () => find.value && run());
 
   async function run() {
     const { re, error } = findPattern(opts());
     results.innerHTML = '';
-    if (error) { status.textContent = `Invalid regular expression: ${error}`; return; }
-    if (!re) { status.textContent = ''; return; }
+    last = [];
+    if (error) { logError(`Invalid regular expression: ${error}`); searched(); return; }
+    if (!re) { searched(); return; }
     await app.saveAll?.();
     last = findInProject(await projectTexts(), re);
     const n = last.reduce((s, f) => s + f.hits.length, 0);
-    status.textContent = n ? `${n} result(s) in ${last.length} file(s)` : 'No results';
     for (const f of last) results.append(fileResults(f));
+    searched([{ text: n ? `${n} result(s) in ${last.length} file(s)` : 'No results', cls: 'fp-count' }]);
   }
   const mark = (text, col, length) => [text.slice(0, col - 1), h('mark', {}, text.slice(col - 1, col - 1 + length)), text.slice(col - 1 + length)];
   function fileResults(f) {
@@ -82,11 +92,21 @@ function mountFind(el) {
     return h('div', { class: 'fp-group' }, head, ...rows);
   }
 
-  // Replace All (`one`: that result only) in the text sources not generated from a drawing; Undo Replace puts them back
+  // Replace All (`one`: that result only) in the text sources not generated from a drawing: a command of the project's
+  // history, which Edit ▸ Undo puts back (#8602)
   async function replace(file = null, one = null) {
     const { re } = findPattern(opts());
     if (!re) return;
     if (!file) await run();
+    // (a result of a search before the file changed, an Undo's: searched again, nothing replaced)
+    else if (await textOf(file.path) !== file.text) { logInfo('The file changed since the search: its results found again'); await run(); return; }
+    let done = null;
+    await runAction('Replace in Project', async () => { done = await replaceIn(file, one, re); });
+    if (!done) return;
+    toast(`${done.count} replacement(s) in ${done.files} file(s)`, 'ok', 10000, { label: 'Undo', run: () => projectUndo().then(() => find.value && run()) });
+    await run();
+  }
+  async function replaceIn(file, one, re) {
     const targets = (file ? [file] : last).filter(f => !f.drawing && !f.generated);
     const before = {};
     let count = 0;
@@ -104,26 +124,14 @@ function mountFind(el) {
       before[f.path] = f.text;
       await write(f.path, text);
     }
-    if (!Object.keys(before).length) return;
-    undoTexts = before;
-    undoBtn.disabled = false;
+    if (!Object.keys(before).length) return null;
     await app.reloadProject(false);
-    toast(`${count} replacement(s) in ${Object.keys(before).length} file(s)`, 'ok');
-    await run();
+    return { count, files: Object.keys(before).length };
   }
   async function write(path, text) {
     await api.writeFile(S.project.name, path, text);
     const d = findDoc(`file:${path}`);
     if (d?.editor) { d.editor.setValue(text); d.editor.markClean?.(); setDirty(d, false); }
-  }
-  async function undo() {
-    if (!undoTexts) return;
-    for (const [path, text] of Object.entries(undoTexts)) await write(path, text);
-    undoTexts = null;
-    undoBtn.disabled = true;
-    await app.reloadProject(false);
-    toast('Replacement undone', 'ok');
-    if (find.value) await run();
   }
   return { setText: t => { find.value = t; run(); }, focus: () => setTimeout(() => find.focus(), 0), onActivate: () => setTimeout(() => find.focus(), 0) };
 }

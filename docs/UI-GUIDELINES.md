@@ -58,7 +58,10 @@ answer here.
   closes it, as its tab's × (`closeDoc`: its changes saved first, the Close prompt if they cannot be). Not the
   document's name (the tab's): what kind of editor it is.
 - **No Undo, Redo or Print in a document's toolbar**: the main toolbar's, the Edit and File menus' and Ctrl+Z,
-  Ctrl+Y, Ctrl+P act on the document in front (#2505, #2514).
+  Ctrl+Y, Ctrl+P act on the document in front (#2505, #2514). Nor in a document's page: Find in Project's Replace All
+  (and a result's Replace) is a command of the project's history, put back by Edit ▸ Undo, as by its toast's Undo
+  (#8602); its page has no title, its counts are in its status line and an invalid regular expression is said in the
+  console.
 - **The side panels** are all alike (see below).
 - **Its view is its own** (#3074): what a document shows and how is kept in its editor, one per open document: a
   check box of its options (the Karnaugh map's 3D), a choice (the variables' order), Show K-map, a turn, a zoom,

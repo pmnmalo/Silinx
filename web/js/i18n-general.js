@@ -390,9 +390,10 @@ export const PT = {
   // Find in Project (#1430)
   'Find in Project': 'Procurar no Projeto', 'Find in Project…': 'Procurar no Projeto…', 'Replace All': 'Substituir Tudo', 'Match case': 'Maiúsculas e minúsculas',
   'Whole word': 'Palavra inteira', 'Regular expression': 'Expressão regular', 'Find:': 'Procurar:', 'Replace with:': 'Substituir por:',
-  'Undo Replace': 'Anular Substituição', 'No results': 'Sem resultados', 'Text to find': 'Texto a procurar', 'Replacement': 'Substituto',
+  'Replace in Project': 'Substituir no Projeto', 'No results': 'Sem resultados', 'Text to find': 'Texto a procurar', 'Replacement': 'Substituto',
   'Replace this one': 'Substituir este', 'Open the drawing': 'Abrir o desenho', 'Open at this line': 'Abrir nesta linha',
-  'Open a project first': 'Abra primeiro um projeto', 'Replacement undone': 'Substituição anulada',
+  'Open a project first': 'Abra primeiro um projeto',
+  'The file changed since the search: its results found again': 'O ficheiro mudou desde a procura: os seus resultados procurados de novo',
   'generated from its drawing: replace in the drawing': 'gerado do seu desenho: substitua no desenho',
   'Select design module to simulate...': 'Selecione o módulo do projeto a simular...', 'Select simulation model...': 'Selecione o modelo de simulação...',
   'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.': 'O projeto ainda não tem bancada de teste: crie uma com o assistente, ou escolha um módulo para o simular com estímulos desenhados no SSim.',

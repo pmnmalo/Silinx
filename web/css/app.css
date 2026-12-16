@@ -502,12 +502,12 @@ th.th-drive { background: var(--drive-bg); }         /* the test bench wizard: w
 th.th-expected { background: var(--expected-bg); }   /* … and the expected outputs */
 
 /* Find in Project (#1430, web/js/find-project.js) */
-.fp { display: flex; flex-direction: column; gap: 8px; }
+.fp-doc { display: flex; flex-direction: column; height: 100%; }   /* (the page, then its status line, its last line, #8602) */
+.fp { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; height: auto; }
 .fp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fp-row > label:first-child { min-width: 92px; }
 .fp-row input[type=text] { flex: 1 1 260px; min-width: 0; max-width: 520px; }
 .fp-opts { gap: 16px; }
-.fp-status { color: var(--muted, #666); }
 .fp-group { margin-top: 6px; }
 .fp-file { font-weight: 600; padding: 4px 0; }
 .fp-note { font-weight: normal; color: var(--muted, #666); }
