@@ -295,6 +295,7 @@ export const PT = {
   'State': 'Estado', 'Decision': 'Decisão', 'Cond. output': 'Saída cond.', 'Arrange': 'Organizar', 'Fit': 'Ajustar', 'Validate': 'Validar',
   'Click the drawing to add a state box (rectangle), or a box to add it on its free exit': 'Clique no desenho para acrescentar uma caixa de estado (retângulo), ou numa caixa para a acrescentar na sua saída livre',
   'Click the drawing to add a decision box (diamond), or a box to add it on its free exit': 'Clique no desenho para acrescentar uma caixa de decisão (losango), ou numa caixa para a acrescentar na sua saída livre',
+  'Every value of the case box already has an exit (edit the labels to change them)': 'Cada valor da caixa de casos já tem uma saída (edite as etiquetas para os mudar)', 'Trying it': 'A experimentar',   // (#8600)
   'Click the drawing to add a case box (multi-way decision on the value of a signal, e.g. opcode), or a box to add it on its free exit': 'Clique no desenho para acrescentar uma caixa de caso (decisão múltipla pelo valor de um sinal, p. ex. opcode), ou numa caixa para a acrescentar na sua saída livre',
   'Click the drawing to add a conditional output box (oval), or a box to add it on its free exit': 'Clique no desenho para acrescentar uma caixa de saída condicional (oval), ou numa caixa para a acrescentar na sua saída livre',
   'This box has no free exit': 'Esta caixa não tem nenhuma saída livre', 'Delete selection': 'Apagar seleção',

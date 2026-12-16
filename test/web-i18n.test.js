@@ -116,7 +116,7 @@ test('t(): exact strings, patterns, surrounding whitespace, unknown text unchang
 // errors a dialog's check returns (a sentence)
 const LABEL_FORMS = [/\blabel: '([^'$`]+)'/g, /\btitle: '([^'$`]+)'/g, /\bfield\('([^'$`]+)'/g, /\bplaceholder: '([^'$`]+)'/g,
   /\bh\('(?:h2|h3|h4|th|label|button|summary|caption)', \{[^{}]*\}, '([^'$`]+)'\)/g,
-  /\btoast\(\s*'([^'$`]+)'/g, /\b(?:log(?:Error|Warning|Info)|message|appLog|uiLog|say|note)\(\s*'(?:(?:ERROR|WARNING|INFO): )?([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
+  /\btoast\(\s*'([^'$`]+)'/g, /\b(?:log(?:Error|Warning|Info)|message|appLog|uiLog|say|note|flash)\(\s*'(?:(?:ERROR|WARNING|INFO): )?([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
   /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*(?:'[^'$`]*'|[\w.]+),\s*'([^'$`]+)'/g,
   /\bh\('(?:div|p|span|option|b|small|em|strong|li|legend|td)', \{(?![^{}]*no-i18n)[^{}]*\}, '([^'$`]+)'\)/g,
   /\btextContent = '([^'$`]+)'/g, /\breturn '([A-Z][^'$`]* [^'$`]*[.!?…])';/g];
@@ -132,16 +132,16 @@ function sourceLabels() {
   return out;
 }
 
-test('#3539 the label scan reaches toasts, dialogs, plain elements, textContent and a dialog\'s returned error', () => {
+test('#3539 #8600 the label scan reaches toasts, dialogs, plain elements, textContent and a dialog\'s returned error', () => {
   const src = `toast('Use Ctrl+V to paste', 'info'); commandError('Rename Folder', 'A folder cannot be moved into itself.');
     confirmDlg('Replace Project',
       'x'); commandWarning(title, 'Select a top-level module first.'); h('option', { value: '' }, '(no board / generic JTAG)');
     h('td', { 'data-no-i18n': '' }, 'integer'); busy.textContent = 'Simulating the current design…';
-    if (!to) return 'Enter a file path inside the project.'; return 'sim'; appLog('Check the workspace.', 'info');`;
+    if (!to) return 'Enter a file path inside the project.'; return 'sim'; appLog('Check the workspace.', 'info'); flash('There is already an I/O marker here');`;
   const found = [];
   labelsOf(src, (s) => found.push(s));
   assert.deepEqual(found.sort(), ['(no board / generic JTAG)', 'A folder cannot be moved into itself.', 'Enter a file path inside the project.', 'Rename Folder',
-    'Replace Project', 'Select a top-level module first.', 'Simulating the current design…', 'Use Ctrl+V to paste', 'x', 'Check the workspace.'].sort());
+    'Replace Project', 'Select a top-level module first.', 'Simulating the current design…', 'Use Ctrl+V to paste', 'x', 'Check the workspace.', 'There is already an I/O marker here'].sort());
   // the texts the audit found untranslated (#3539)
   const T = {
     'Open a project first': 'Abra primeiro um projeto', 'Simulating the current design…': 'A simular o projeto atual…',
@@ -149,6 +149,8 @@ test('#3539 the label scan reaches toasts, dialogs, plain elements, textContent 
     'Enter a file path inside the project.': 'Escreva um caminho de ficheiro dentro do projeto.',
     'The module name must start with a letter and contain only letters, digits and _.': 'O nome do módulo tem de começar por uma letra e ter só letras, algarismos e _.',
     'No messages.': 'Sem mensagens.',
+    // (#8600: the Part editor's status line while it is tried, a status item no label form scans)
+    'Trying it': 'A experimentar',
   };
   for (const [en, pt] of Object.entries(T)) assert.equal(t(en), pt, en);
 });

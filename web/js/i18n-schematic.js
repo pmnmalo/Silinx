@@ -93,6 +93,11 @@ export const SCH_PT = {
   'Connect this net to it by name? They become one net, without a wire drawn between them.': 'Ligar esta rede a ela pelo nome? Passam a ser uma só rede, sem um fio desenhado entre elas.',
   // an I/O marker given the name of a net (#2170)
   'Join this I/O marker to it? The marker takes the width of the net.': 'Juntar este marcador de E/S a ela? O marcador fica com a largura da rede.',
+  // (the editor's messages, #8600)
+  'Connections changed by this move (a pin now touches another net, or a wire could not be routed). Undo with Ctrl+Z if not intended.':
+    'Ligações alteradas por este movimento (um pino toca agora noutra rede, ou um fio não pôde ser traçado). Anule com Ctrl+Z se não era a intenção.',
+  'Click on a wire to attach the net name': 'Clique num fio para lhe juntar o nome da rede',
+  'There is already an I/O marker here': 'Já há um marcador de E/S aqui',
   'Join': 'Juntar', 'Choose another name': 'Escolher outro nome',
   'Rotate': 'Rodar', 'Mirror': 'Espelhar', 'Wire': 'Fio', 'I/O Marker': 'Marcador de E/S', 'Net Name': 'Nome de Rede',
   'Bidirectional': 'Bidirecional',
