@@ -1484,6 +1484,31 @@ editors (`xl-uncovered-line`, its tip "Never run in the simulation (its Coverage
 never reached and transitions never taken, and an ASM chart's states never reached, drawn dashed (`uncovered`), an
 editor opened meanwhile too; closed, the marks are taken off.
 
+## Constrained-random values
+
+Random values under constraints (#8689, the verification roadmap's phase 2, #8659) have SystemVerilog's meaning (IEEE 1800
+§18), so that its `randomize()` and `constraint` blocks (#8664) run on the same engine (`core/rand.js`):
+
+- **Variables** have a width and a sign; `rand` ones take any value their constraints allow, `randc` (cyclic, 16 bits at
+  most) every such value once, in a random order, before any repeats.
+- **Constraints** are written in SystemVerilog's syntax (`core/rand-parse.js`): relations and arithmetic, `inside {…}`,
+  `dist { v := w, [a:b] :/ w }` (`:=` the weight of each value, `:/` the range's weight shared among its values), `->`,
+  `if … else`, `solve … before …`, sized numbers (`8'hFF`; no x or z). A `dist` is a constraint of its own (not inside
+  `if` or `->`). Arithmetic is on unbounded integers: `a + b == 300` holds for 8-bit `a = 200, b = 100` (SystemVerilog's
+  sized arithmetic, where it wraps, is #8664's).
+- **Solving** (`core/rand-solve.js`): the variables a constraint ties together are solved as a group. A group of 2^20
+  combinations at most is solved exactly: every solution as likely as any other, or as its `dist` weights say. A larger
+  group is searched, each variable drawn in turn within the bounds its relations give (solved for it, linear through `+`
+  and `-`), near uniform. `solve a before b` draws `a`'s values as if alone (each as likely), then `b`'s.
+- **The seed**: the same seed gives the same values, so a failure replays; each group draws from a stream of its own, so a
+  constraint added on one input does not change another's values.
+- **Messages**: constraints that cannot all be met are named, the fewest that conflict
+  (`constraint: a, b: "a > b;", "b > a;" cannot all be met`); an unknown name, a syntax error (its line and column), a
+  `randc` too wide are errors too.
+
+A simulation has a seed too: `$random`, `$urandom` and `$urandom_range` without a seed variable draw from it (the
+Simulator's `seed`; without one, the same values as before), again from the start on a restart.
+
 ## The bench: one model, two views
 
 Decided with the maintainer (#5200), and since the bench-only design (#6431, #6590) one document, the bench. Its model

@@ -125,7 +125,7 @@ export class Simulator {
     this.monitors = [];
     this.strobes = [];
     this.deferred = [];   // (a qualified if's or case's violations, #8034: { rt, entry }, reported at the time step's end)
-    this.rngState = 0x12345678;
+    this.rngState = (this.opts.seed >>> 0) || 0x12345678;   // ($random / $urandom with no seed variable: the run's seed, opts.seed, #8689)
     this.writeBuf = '';
     this.started = false;
     this.delta = 0;        // (the delta of the time step, a debugger's stop's, #6650)
