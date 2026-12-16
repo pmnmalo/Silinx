@@ -20,7 +20,7 @@ const UNTRUSTED = 'the versions\' names and authors and the files\' paths (the p
 // commands of the same names)
 const RISKY = { remove_from_project: 'before-remove', delete_file: 'before-delete', convert_module: 'before-convert', convert_drawing: 'before-convert',
   import_source: 'before-import', merge_contribution: 'before-merge', git_pull: 'before-git', git_merge: 'before-git', git_switch: 'before-git',
-  change_device: 'before-change' };
+  change_device: 'before-change', pnml_import: 'before-import' };
 
 /** A version before a tool that replaces or removes files (server/mcp.js, before it runs): a warning line when none could
  *  be kept, else null (none needed, or kept). */

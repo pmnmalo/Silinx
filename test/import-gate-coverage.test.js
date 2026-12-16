@@ -43,6 +43,8 @@ const ALLOW = {
   'server/mcp-parts.js': { why: 'import_part\'s part package of the exchange folder (#6394) goes to core/part-package.js, which checks it and gates the file it writes (gateFile)', via: 'core/part-package.js' },
   'server/mcp-kicad.js': { why: 'import_part\'s file, .zip or folder of the exchange folder (#4280, #4285) goes to core/kicad-import.js, which gates each file it writes (gateFile)', via: 'core/kicad-import.js' },
   'web/js/circuit-kicad-import.js': { why: 'Import KiCad Part…\'s file, .zip or folder picked (#4281, #4285) goes to core/kicad-import.js, which gates each file it writes (gateFile)', via: 'core/kicad-import.js' },
+  'web/js/petri-toolbar.js': { why: 'Import PNML…\'s file picked (#8613) goes to core/petri-pnml.js pnmlNet, which gates it (gateFile)', via: 'core/petri-pnml.js' },
+  'server/mcp-pnml.js': { why: 'pnml import\'s file of the exchange folder (#8613) goes to core/petri-pnml.js pnmlNet, which gates it (gateFile); pnml export writes a file: an output', via: 'core/petri-pnml.js' },
   'web/js/grade-results-view.js': { why: 'Class Results… (#3864): a results file picked is read as data, checked by core/grade-class.js parseResults and shown as text, never kept in a project' },
   'web/js/skins-user.js': { why: 'Import Skin… (#6347, #6399): a skin\'s file is read as data, never kept in a project: core/skin-store.js addSkin checks it (core/skin-check.js, its drawings rebuilt by core/skin-svg.js, at most 64 KB) and keeps what passed in the browser\'s preferences' },
 };

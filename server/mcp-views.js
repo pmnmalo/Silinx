@@ -4,7 +4,7 @@
 // chart and an ASM chart's state diagram (core/fsm-asm.js), a Petri net's state machine (core/petri-fsm.js, #2696), a
 // truth table's schematic (core/logic.js, #694), a state diagram's (its gate-level implementation, core/fsm-schematic.js,
 // #4910) and a truth table's results, the editor's results panel (#2927); a register map's Arduino header (core/regmap-c.js,
-// #5288), what its editor's Header button writes, written by write_file. The others are read_file's (a drawing's HDL), c_generated's and
+// #5288), what its editor's Header button writes, written by write_file; a Petri net's Analysis (core/petri-analysis.js, #8613). The others are read_file's (a drawing's HDL), c_generated's and
 // c_synthesis_report's (a C source's).
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
@@ -13,7 +13,7 @@ import { notationSetting } from './mcp-notation.js';
 import { NOTATION_IDS, showExpr } from '../core/expr-notation.js';
 import { MAX_NODES, litsOf, part, sizeOf } from '../core/expr-part.js';
 
-const VIEWS = ['translation', 'asm', 'fsm', 'schematic', 'results', 'header'];
+const VIEWS = ['translation', 'asm', 'fsm', 'schematic', 'results', 'header', 'analysis'];
 // (Settings ▸ Boolean Notation's, #3915, then the older ones formatExpr has)
 const NOTATIONS = [...NOTATION_IDS, 'slash-compact', 'textbook', 'compact', 'ascii'];
 const base = p => p.split('/').pop();
@@ -26,7 +26,7 @@ const json = (text, rel) => { try { return JSON.parse(text); } catch (e) { throw
 export const VIEW_TOOLS = [
   {
     name: 'related_view', title: 'A read-only view related to a source',
-    description: 'A read-only view beside a source: translation (an HDL source in its other language), asm (a state diagram\'s ASM chart, JSON), fsm (an ASM chart\'s state diagram, a Petri net\'s state machine; JSON), schematic (a truth table\'s or circuit\'s logic drawn, a state diagram\'s in gates and D flip-flops; JSON), results (a truth table\'s per output, as its editor: least-gates and least-delay forms, Karnaugh SOP and POS (≤ 6 inputs, every minimal solution), Quine-McCluskey\'s, canonical, XOR, NAND, NOR forms, minterms, maxterms, each form\'s gates; the logic set_output_logic sets), header (a register map\'s .h). convert_drawing makes a drawing a module.',
+    description: 'A read-only view beside a source: translation (an HDL source in its other language), asm (a state diagram\'s ASM chart, JSON), fsm (an ASM chart\'s state diagram, a Petri net\'s state machine; JSON), schematic (a truth table\'s or circuit\'s logic drawn, a state diagram\'s in gates and D flip-flops; JSON), results (a truth table\'s per output, as its editor: least-gates, least-delay, Karnaugh, Quine-McCluskey\'s, canonical, XOR, NAND, NOR forms, minterms, maxterms, gates; the logic set_output_logic sets), header (a register map\'s .h), analysis (a Petri net\'s Analysis: markings, bounds, deadlocks, liveness, invariants).',
     inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('A .vhd, .v or a drawing (.fsm.json, .asm.json, .pn.json, .bool.json, .circ.json, .regs.json).'), view: { type: 'string', enum: VIEWS, description: 'The view.' }, notation: { type: 'string', enum: NOTATIONS, description: 'results, fsm: the expressions\' notation (default: the table\'s own, else set_notation\'s Boolean Notation, else engineering, a̅.b + c).' } }, required: ['project', 'path', 'view'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false },
     // (every view holds the source's names, a translation its text: labelled, #4174)
@@ -57,6 +57,10 @@ async function relatedView({ project: name, path: rel, view, notation }) {
     if (errors.length) throw toolError(`${rel}: ${errors.join('; ')}: no header`);
     const { code, file } = (await import('../core/regmap-c.js')).regmapHeader(read.regmap);
     return { text: code, data: { project: name, path: rel, view, name: file, text: code } };
+  }
+  if (view === 'analysis') {
+    if (!/\.pn\.json$/i.test(rel)) throw toolError(`${rel}: a Petri net (.pn.json) has an Analysis`);
+    return petriAnalysis(name, rel, json(text, rel));
   }
   if (view === 'results') {
     if (!/\.(tt|bool)\.json$/i.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json) has results`);
@@ -106,6 +110,25 @@ async function relatedView({ project: name, path: rel, view, notation }) {
   if (!/\.asm\.json$/i.test(rel)) throw toolError(`${rel}: an ASM chart (.asm.json) or a Petri net (.pn.json) has a state diagram`);
   const { asmToFsm } = await import('../core/fsm.js');
   try { return reply(name, rel, view, asmToFsm(json(text, rel), { notation: notation ?? await notationSetting() })); } catch (e) { if (e.toolError) throw e; throw toolError(`${base(rel)} cannot be shown as a state diagram: ${e.message}`); }
+}
+
+// a Petri net's Analysis (#8613), as its editor's ⋮ ▸ ∑ Analysis panel says it: core/petri-analysis.js, its words
+// core/petri-analysis-text.js
+async function petriAnalysis(name, rel, doc) {
+  const { normalizePetri } = await import('../core/petri.js');
+  const { analyzePetri } = await import('../core/petri-analysis.js');
+  const { analysisText } = await import('../core/petri-analysis-text.js');
+  const m = normalizePetri(doc), a = analyzePetri(m), t = analysisText(m, a);
+  const list = (l) => (l == null ? ['  too many to compute'] : l.length ? l.map(x => `  ${x}`) : ['  none']);
+  const lines = [t.summary, ...t.props.map(p => `${p.name}: ${p.text}`),
+    'Places:', ...t.places.map(p => `  ${p.name}: most tokens ${p.most}, capacity ${p.capacity}, ${p.bits}`),
+    'Transitions:', ...t.transitions.map(x => `  ${x.name}: ${x.text}`),
+    ...(t.deadlocks.length ? ['Deadlocks:', ...t.deadlocks.map(d => `  ${d.text} after ${d.after}`)] : []),
+    'P-invariants (weighted token sums that never change):', ...list(t.pInvariants),
+    'T-invariants (firing counts that bring a marking back):', ...list(t.tInvariants),
+    `${t.graph.title}:`, ...t.graph.lines.map((l, i) => `  M${i}: ${l}`)];
+  return { text: lines.join('\n'), data: { project: name, path: rel, view: 'analysis', ...t, states: a.states.length, truncated: a.truncated, deadlockCount: a.deadlockCount,
+    bounds: a.bounds, liveness: a.liveness, safe: a.safe, live: a.live, reversible: a.reversible, conservative: a.conservative } };
 }
 
 const reply = (name, rel, view, model, more = {}) => ({ text: JSON.stringify(model, null, 2), data: { project: name, path: rel, view, model, ...more } });

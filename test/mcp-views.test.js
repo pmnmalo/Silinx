@@ -226,3 +226,28 @@ test('related_view refuses: an ASM chart that is not a plain state machine, a st
   await fails({ project: 'b', path: 'basys2/src/speed_ctrl.asm.json', view: 'translation' }, 'basys2/src/speed_ctrl.asm.json: an HDL source (.vhd, .v) is translated');
   await fails({ project: 'b', path: 'basys2/src/none.vhd', view: 'translation' }, 'no file \'basys2/src/none.vhd\' in the project \'b\'');
 });
+
+test('#8613 related_view analysis: lock-fpga\'s alarm net as its editor\'s ∑ Analysis says it; nothing written; not a net refused', async () => {
+  await call('new_project_from_example', { name: 'pn', example: 'lock-fpga' });
+  const before = files('pn');
+  const r = await ok({ project: 'pn', path: 'basys2/src/alarm.pn.json', view: 'analysis' });
+  assert.equal(r.text, [
+    'The token game, whatever the inputs (the guards are not taken into account): 4 reachable markings.',
+    'Bounded: safe (at most 1 token in each place)', 'Deadlocks: 1 reachable marking where no transition can fire', 'Live: no', 'Reversible: no',
+    'Conservative: yes: every place is in a P-invariant',
+    'Places:', ...['none', 'one', 'two', 'alarmed'].map((p) => `  ${p}: most tokens 1, capacity 1 (reached), 1 flip-flop`),
+    'Transitions:', ...['fail1', 'fail2', 'fail3', 'forgive1', 'forgive2'].map((t) => `  ${t}: can fire, but not always again`),
+    'Deadlocks:', '  none=0  one=0  two=0  alarmed=1 after fail1, fail2, fail3',
+    'P-invariants (weighted token sums that never change):', '  none + one + two + alarmed = 1',
+    'T-invariants (firing counts that bring a marking back):', '  fail1 + forgive1', '  fail1 + fail2 + forgive2',
+    'Reachability graph:', '  M0: none=1  one=0  two=0  alarmed=0  →  fail1: M1', '  M1: none=0  one=1  two=0  alarmed=0  →  fail2: M2, forgive1: M0',
+    '  M2: none=0  one=0  two=1  alarmed=0  →  fail3: M3, forgive2: M0', '  M3: none=0  one=0  two=0  alarmed=1  (deadlock)'].join('\n'));
+  assert.equal(r.data.view, 'analysis');
+  assert.equal(r.data.states, 4);
+  assert.equal(r.data.deadlockCount, 1);
+  assert.deepEqual([r.data.safe, r.data.live, r.data.reversible, r.data.conservative, r.data.truncated], [true, false, false, true, false]);
+  assert.deepEqual(r.data.deadlocks.map((d) => d.after), ['fail1, fail2, fail3']);
+  assert.deepEqual(Object.values(r.data.bounds), [1, 1, 1, 1]);
+  assert.deepEqual(files('pn'), before);
+  await fails({ project: 'pn', path: 'basys2/src/lock.fsm.json', view: 'analysis' }, 'basys2/src/lock.fsm.json: a Petri net (.pn.json) has an Analysis');
+});

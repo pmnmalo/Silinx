@@ -187,7 +187,6 @@ const EXAMPLES = {
   'Running ${PRODUCT} ${VERSION}.': 'Running Silinx 15.29.0.',
   'Source Properties - ${shown}': 'Source Properties - src/top.vhd',
   'This site now serves ${PRODUCT} ${servedLabel(served)}.': 'This site now serves Silinx 15.30.0.',
-  'Reachability graph${states > 200 ? \' (the first 200 markings)\' : \'\'}': 'Reachability graph (the first 200 markings)',
   // (a console line, tagged: #4998's warning, the name refused as core/schname.js says it)
   'WARNING: the I/O marker ${p.name} is not renamed: ${taken}': "WARNING: the I/O marker L_1 is not renamed: 'L' is already the name of another I/O marker: an I/O marker is a port of the module, drawn once; to use L in other places, give those wires the net name L. Choose another name.",
   'Time offsets are relative to the current simulation time (${fmtTime(sim.now)}); default unit is ns.': 'Time offsets are relative to the current simulation time (1.5 us); default unit is ns.',
