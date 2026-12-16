@@ -26,7 +26,10 @@ export const TEST_BENCH_TOOLS = [
       constraints: STR('constrained: SystemVerilog constraints on the inputs (a inside {[0:15]}; b != 0;).'),
       sequences: { type: 'array', items: { type: 'object' }, description: 'constrained: phases in turn, [{name, count, constraints}] (default one of count).' },
       vectors: { type: 'array', items: { type: 'object' }, description: 'stimulus vectors: the vectors.' },
-      expected: { type: 'string', enum: ['design', 'none'], description: 'Generated vectors\' expected outputs: design (simulated) or none (default; unchecked). Given vectors keep their own.' },
+      expected: { type: 'string', enum: ['design', 'model', 'none'], description: 'Generated vectors\' expected outputs: design (simulated), model (the reference model\'s) or none (default; unchecked). Given vectors keep their own.' },
+      model: STR('expected model: the reference model\'s file, C (.c) or Python (.py): void model(ins, *outs) or def model(t) -> dict.'),
+      directed: { type: 'boolean', description: 'constrained: a seed\'s vectors as a directed test (default name tb_<module>_seed<S>), no generator.' },
+      model_function: STR('Its function (default model).'), latency: { type: 'integer', description: 'expected model: its outputs compared this many cycles later (default 0).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run(a) {
@@ -49,7 +52,7 @@ export const TEST_BENCH_TOOLS = [
       // (a bench has no HDL test bench, #8219)
       const B = await import('../core/bench-hdl.js');
       if ((await B.benchDrawingsOf(P, name))(uut.file)) throw toolError(B.benchTestBenchRefusal(uut.name));
-      const tbName = String(a.name ?? `tb_${uut.name}`).trim();
+      const tbName = String(a.name ?? (a.directed ? `tb_${uut.name}_seed${a.seed ?? 1}` : `tb_${uut.name}`)).trim();
       const choice = asSourceChoice(pj, a.language ?? ''), id = sourceLanguageIn(pj, choice), lang = hdlOf(id);   // (the five choices, #6801, #8034)
       if (!NAME_RE.test(tbName)) throw toolError('Enter a valid test bench name (a letter, then letters, digits and _).');
       const r = reservedError(tbName);
@@ -96,6 +99,10 @@ export const TEST_BENCH_TOOLS = [
       if ((mode === 'vectors') !== (a.vectors !== undefined)) throw toolError(mode === 'vectors' ? 'stimulus vectors: give the vectors' : 'vectors: with stimulus vectors');
       if (mode !== 'constrained' && (a.constraints !== undefined || a.sequences !== undefined)) throw toolError('constraints, sequences: with stimulus constrained');
       if (mode === 'none' && a.expected === 'design') throw toolError('expected design: a skeleton has no vectors');
+      if (mode === 'none' && a.expected === 'model') throw toolError('expected model: a skeleton has no vectors');
+      if ((a.expected === 'model') !== (a.model !== undefined)) throw toolError(a.expected === 'model' ? 'expected model: give the model\'s file' : 'model: with expected model');
+      if (a.directed && mode !== 'constrained') throw toolError('directed: with stimulus constrained');
+      if (a.expected !== 'model' && (a.model_function !== undefined || a.latency !== undefined)) throw toolError('model_function, latency: with expected model');
       const opts = (vectors, extra = {}) => ({ name: tbName, lang, uut: { name: uut.name, params: [] }, ports, vectors,
         clock: st.clock ? { port: st.clock, periodNs: st.period } : null, reset: st.reset ? { port: st.reset, active: st.active, cycles: st.cycles } : null, settleNs: st.settle, ...extra });
       let text, vectors = [], random = null;
@@ -108,7 +115,7 @@ export const TEST_BENCH_TOOLS = [
           // (the inputs drawn under constraints, #8689: core/testbench-random.js)
           const { randomVectors } = await import('../core/testbench-random.js');
           try { drawn = randomVectors(ins, { seed: a.seed ?? 1, count, constraints: a.constraints, sequences: a.sequences }, lang); } catch (e) { throw toolError(e.message); }
-          random = drawn.random;
+          random = a.directed ? null : drawn.random;   // (a directed test: the seed's vectors alone, #8689)
         }
         const rows = mode === 'vectors' ? a.vectors.map(v => ({ in: { ...(v?.inputs || {}) }, drv: { ...(v?.drive || {}) }, exp: { ...(v?.expected || {}) } }))
           : mode === 'constrained' ? drawn.vectors.map(v => ({ in: { ...v.in }, drv: {}, exp: {} }))
@@ -129,6 +136,16 @@ export const TEST_BENCH_TOOLS = [
           if (withExp) for (const p of chk) { try { v.exp[p.name] = T.parseValue(row.exp[p.name], p.width); } catch (e) { throw toolError(`vector ${k}, expected ${p.name}: ${e.message}`); } }
           return v;
         });
+        if (a.expected === 'model') {
+          // (a reference model's outputs, #8689: core/refmodel.js; the design's ports by name)
+          const mf = String(a.model).trim(), language = /\.(c|h)$/i.test(mf) ? 'c' : /\.py$/i.test(mf) ? 'python' : null;
+          if (!language) throw toolError(`model: ${mf} is no C (.c) or Python (.py) file`);
+          if (!(await P.fileTree(name)).includes(mf)) throw toolError(`model: no file ${mf} in the project`);
+          const { modelExpected } = await import('../core/refmodel.js');
+          let exp;
+          try { exp = await modelExpected({ language, source: await P.readFile(name, mf), fn: a.model_function ?? 'model', file: mf, ins, outs: chk, vectors: toBits(false), latency: a.latency ?? 0 }); } catch (e) { throw toolError(e.message); }
+          rows.forEach((row, k) => { for (const p of chk) if (exp[k][p.name] != null) row.exp[p.name] = T.showValue(exp[k][p.name], p.width); });
+        }
         if (a.expected === 'design') {
           // Fill Expected from Current Design: the test bench with a trace, simulated on the design
           const traced = `${tbName}_trace`;
@@ -150,6 +167,8 @@ export const TEST_BENCH_TOOLS = [
         st.reset ? `Reset: ${st.reset}, active '${st.active}' for ${st.cycles} ${st.clock ? 'clock cycle(s)' : 'x 10 ns'}` : 'Reset: none',
         mode === 'none' ? 'Vectors: none — a skeleton: write the stimulus (set the inputs, wait, check the outputs) where the comments show.'
           : `Vectors: ${vectors.length} (${mode}); expected values: ${nexp ? `${nexp} vector(s) checked` : 'none (the outputs are only reported)'}.`,
+        ...(a.expected === 'model' ? [`Expected values: the reference model ${String(a.model).trim()}'s (${a.model_function ?? 'model'}${a.latency ? `, compared ${a.latency} cycle(s) later` : ''}).`] : []),
+
         ...(random ? [`Seed ${random.seed}: the same seed gives the same vectors; the first mismatch is reported with its cycle and the seed.`,
           ...random.phases.map(ph => `Sequence ${ph.name}: vectors ${ph.from} to ${ph.from + ph.count - 1}${ph.constraints ? `, ${ph.constraints}` : ''}`),
           `Cover points: ${[...random.bins.map(b => b.name), ...(random.phases.length > 1 ? random.phases.map(ph => `sequence_${ph.name}`) : [])].join(', ') || 'none'} (simulate with coverage counts them).`,

@@ -1526,6 +1526,21 @@ port signed; the clock and the reset left out; a bidirectional port refused):
   `dist` names (`a_0_to_15`, `a_255`; a negative bound `m5`), and one for each sequence when there are two or more
   (`sequence_<name>`); the Coverage report counts them, and warns of a bin the seed never reached.
 
+**A reference model** (`core/refmodel.js`; the MCP's `test_bench_wizard` with `expected: model`, `model`,
+`model_function`, `latency`) gives the vectors' expected values at the transaction level: a function called once per
+vector, in order, its state kept from one call to the next (C's statics, Python's globals) and fresh at each run:
+
+- **in C** (a `.c` file, run by Silinx HLS's interpreter): `void model(uint8_t op, uint8_t a, uint8_t b, uint8_t *y)`,
+  the inputs by value and the outputs by pointer, each named as its port (VHDL's names whatever their case); or one
+  output as the value it returns;
+- **in Python** (a `.py` file, run by MicroPython): `def model(t)`, `t` the inputs by name as integers (a `signed`
+  port's negative), returning a dict of the outputs, integers, cut to each port's width;
+- **a latency** of L cycles: vector k's outputs are compared with the model's for vector k − L, the first L unchecked.
+
+A model's error is the wizard's, the vector it was at named (`model: vector 0: ZeroDivisionError: divide by zero`). A
+seed's vectors are kept as a **directed test** (`directed: true`): the same vectors and expected values, no seed, no
+generator and no cover points, named `tb_<module>_seed<S>` by default, so a failure found at random stays a test.
+
 A simulation has a seed too: `$random`, `$urandom` and `$urandom_range` without a seed variable draw from it (the
 Simulator's `seed`; without one, the same values as before), again from the start on a restart.
 

@@ -111,6 +111,45 @@ test('#8689 test_bench_wizard: constrained-random vectors in sequences, the seed
   await fails('test_bench_wizard', { project: 'gates', name: 'tb_c3', stimulus: 'constrained', constraints: 'led == 1;' }, 'constraint: unknown variable \'led\' in "led == 1;"');
 });
 
+test('#8689 test_bench_wizard: a reference model\'s expected values, in C and in Python; a wrong model\'s first mismatch with the seed; the model\'s refusals', async () => {
+  // (gates: a 4-bit prime detector, led both 1 for 2, 3, 5, 7, 11, 13)
+  await P.writeFile('gates', 'basys2/sim/prime.c', '#include <stdint.h>\n/* the reference: led 11 for a prime */\nuint8_t model(uint8_t sw) {\n  return (sw == 2 || sw == 3 || sw == 5 || sw == 7 || sw == 11 || sw == 13) ? 3 : 0;\n}\n');
+  await P.writeFile('gates', 'basys2/sim/prime.py', 'PRIMES = {2, 3, 5, 7, 11, 13}\n\ndef model(t):\n    return {"led": 3 if t["sw"] in PRIMES else 0}\n');
+  await P.writeFile('gates', 'basys2/sim/wrong.py', 'def check(t):\n    return {"LED": 3 if t["sw"] in (2, 3, 5, 7, 11) else 0}\n');
+  const args = { project: 'gates', stimulus: 'constrained', seed: 9, count: 40, expected: 'model' };
+  for (const [model, lang, ext] of [['basys2/sim/prime.c', 'vhdl', 'vhd'], ['basys2/sim/prime.py', 'verilog', 'v']]) {
+    const r = await ok('test_bench_wizard', { ...args, model, name: `tb_model_${ext}`, language: lang });
+    assert.ok(r.text.includes(`Vectors: 40 (constrained); expected values: 40 vector(s) checked.\nExpected values: the reference model ${model}'s (model).\nSeed 9:`), r.text);
+    const log = await run('gates', `tb_model_${ext}`);
+    assert.deepEqual([log.log[0], log.failed], ['TEST PASSED: 40 vector(s) (seed 9)', false]);
+  }
+  // (a model that forgets 13: the first vector of sw = 13 its first mismatch, then TEST FAILED, each with the seed)
+  await ok('test_bench_wizard', { ...args, model: 'basys2/sim/wrong.py', model_function: 'check', name: 'tb_wrong' });
+  const rows = [...(await P.readFile('gates', 'basys2/sim/tb_wrong.vhd')).matchAll(/^ {4}(\d+) => "([01]{4})"/gm)].slice(0, 40).map(m => parseInt(m[2], 2));
+  const k = rows.indexOf(13), n = rows.filter(v => v === 13).length;
+  assert.ok(k >= 0, rows.join(','));
+  const bad = await ok('simulate', { project: 'gates', top: 'tb_wrong', time_ns: 100000, signals: [] });
+  assert.deepEqual([bad.data.log.map(l => l.text), bad.data.failed], [[`first mismatch: vector ${k} (seed 9): sw=1101 -> expected 00, got 11`, `TEST FAILED: ${n} of 40 vector(s) wrong (seed 9)`], true]);
+  // (a latency: the first vector unchecked, each later one compared with the one before's model)
+  const lat = await ok('test_bench_wizard', { ...args, count: 8, model: 'basys2/sim/prime.c', latency: 1, name: 'tb_latency' });
+  assert.ok(lat.text.includes('expected values: 7 vector(s) checked.\nExpected values: the reference model basys2/sim/prime.c\'s (model, compared 1 cycle(s) later).'), lat.text);
+  // (the failing seed kept as a directed test: its vectors, no generator, the same mismatch)
+  const d = await ok('test_bench_wizard', { ...args, model: 'basys2/sim/wrong.py', model_function: 'check', directed: true });
+  assert.ok(d.text.startsWith('Test Bench Wizard: created basys2/sim/tb_gates_seed9.vhd (VHDL), the test bench tb_gates_seed9 of gates.'), d.text);
+  assert.ok(!d.text.includes('Seed 9') && !/seed|@cover/i.test((await P.readFile('gates', 'basys2/sim/tb_gates_seed9.vhd')).replace(/tb_gates_seed9/g, '')));
+  const dr = await ok('simulate', { project: 'gates', top: 'tb_gates_seed9', time_ns: 100000, signals: [] });
+  assert.equal(dr.data.log.at(-1).text, `TEST FAILED: ${n} of 40 vector(s) wrong`);
+  await fails('test_bench_wizard', { project: 'gates', name: 'tb_m0', directed: true }, 'directed: with stimulus constrained');
+  await fails('test_bench_wizard', { ...args, name: 'tb_m1' }, 'expected model: give the model\'s file');
+  await fails('test_bench_wizard', { project: 'gates', name: 'tb_m2', model: 'basys2/sim/prime.c' }, 'model: with expected model');
+  await fails('test_bench_wizard', { project: 'gates', name: 'tb_m3', latency: 2 }, 'model_function, latency: with expected model');
+  await fails('test_bench_wizard', { ...args, name: 'tb_m4', model: 'basys2/src/gates.vhd' }, 'model: basys2/src/gates.vhd is no C (.c) or Python (.py) file');
+  await fails('test_bench_wizard', { ...args, name: 'tb_m5', model: 'basys2/sim/none.c' }, 'model: no file basys2/sim/none.c in the project');
+  await fails('test_bench_wizard', { ...args, name: 'tb_m6', model: 'basys2/sim/prime.c', model_function: 'other' }, 'model: no function \'other\' defined in the C source');
+  await fails('test_bench_wizard', { ...args, name: 'tb_m7', model: 'basys2/sim/wrong.py' }, 'model: no function \'model\' defined in the Python source');
+  await fails('test_bench_wizard', { ...args, name: 'tb_m8', model: 'basys2/sim/prime.py', latency: 40 }, 'model: the latency must be 0 to 39 cycles');
+});
+
 test('test_bench_wizard: the wizard\'s refusals', async () => {
   await fails('test_bench_wizard', { project: 'gates', module: 'nosuch' }, 'no design module \'nosuch\' in the project');
   await fails('test_bench_wizard', { project: 'gates', name: '1tb' }, 'Enter a valid test bench name (a letter, then letters, digits and _).');

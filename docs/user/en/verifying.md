@@ -77,6 +77,18 @@ TEST FAILED: 2 of 16 vector(s) wrong (seed 42)
 Each range of the constraints is a **cover point** of the test bench (`a_0_to_15`, `a_255`, and each sequence): the
 Coverage report counts them and warns of a range the seed never reached. Run more seeds until every range is covered.
 
+The expected values can come from a **reference model**: a function in C or Python that computes, for each vector,
+what the outputs should be, as you would write it in software:
+
+```python
+def model(t):
+    return {'y': [t['a'] + t['b'], t['a'] - t['b'], t['a'] & t['b'], t['a'] | t['b']][t['op']]}
+```
+
+or `void model(uint8_t op, uint8_t a, uint8_t b, uint8_t *y)` in C. It is called once per vector and keeps its state
+between the calls; give a **latency** when the design's outputs come some cycles after its inputs. When a seed finds a
+bug, keep its vectors as a **directed test** of their own (`tb_<module>_seed<S>`), so the bug stays tested once fixed.
+
 For now this is the MCP's `test_bench_wizard` (`stimulus: "constrained"`, `constraints`, `sequences`, `seed`); the
 wizard's own page comes with the reference models (#8689).
 
