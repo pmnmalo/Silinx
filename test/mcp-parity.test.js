@@ -43,3 +43,11 @@ test('#4751 the MCP documentation lists the new tools and the exceptions (in Eng
   assert.match(doc, /#2830/);
   assert.match(doc, /Toolchain Settings/);
 });
+
+test('#8615 Edit ▸ Undo / Redo of a project command: an exception, the page\'s history; versions restore the assistant\'s way back', () => {
+  for (const k of ['Undo', 'Redo']) assert.deepEqual(MENU_PARITY[`Edit > ${k} a Project Command`], { exception: EXCEPTIONS.history, tools: ['versions restore'] });
+  assert.match(EXCEPTIONS.history, /web\/js\/history\.js/);
+  // (the editor's own Undo / Redo stay the editor's)
+  assert.deepEqual(MENU_PARITY['Edit > Undo'], { editor: EDITOR });
+  assert.match(fs.readFileSync(new URL('../docs/user/en/ai-mcp.md', import.meta.url), 'utf8'), /\*Edit ▸ Undo\* \/ \*Redo\* of a project command[^]*#8615/);
+});

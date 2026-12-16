@@ -7,7 +7,9 @@ from an example, write a module, draw a state machine, run the simulation and th
 Everything the interface does is a tool of Silinx's MCP server, done through the same functions, with the same
 checks and messages. But what is yours only, done in the interface: trusting a project (*Trust Project*, #2830) and
 *Toolchain Settings* (ISE's mode and paths, an SSH host, the programmers: this computer's; `toolchain_info` reads what they
-found, with no host, user or path).
+found, with no host, user or path). *Edit ▸ Undo* / *Redo* of a project command (Remove from Project, Rename, New
+Source…) steps through the commands the page ran, its history kept in the page (#8615): an assistant goes back with
+`versions` (`restore`), a version being kept before each tool that replaces or removes files.
 
 ## Connecting it
 
