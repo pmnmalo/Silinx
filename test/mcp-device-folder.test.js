@@ -286,7 +286,10 @@ test('#7529 edit_circuit renames a single device: its folder with it; refusals',
   assert.equal(part.label, 'crossing');
   const s = await ok('check_syntax', { project: 'R7529' });
   assert.doesNotMatch(s.text, /ERROR|WARNING/, s.text);
-  for (const [to, msg] of [['lib', 'lib is a reserved name of the project (its root\'s src, sim, lib, constraints): name the device otherwise'],
+  for (const [to, msg] of [['lib', 'lib is a reserved name of the project (its root\'s src, sim, lib, constraints, build, labs): name the device otherwise'],
+    // (build/, Silinx's outputs, and labs/, New Source's guided labs: the root's too, though no build/ is there yet, #8610)
+    ['build', 'build is a reserved name of the project (its root\'s src, sim, lib, constraints, build, labs): name the device otherwise'],
+    ['Labs', 'labs is a reserved name of the project (its root\'s src, sim, lib, constraints, build, labs): name the device otherwise'],
     ['9x', '\'9x\' is no device\'s name: a letter, then letters, digits and _']]) {
     const x = await call('edit_circuit', { project: 'R7529', path: 'bench.circ.json', operations: [{ op: 'set', id: dev.id, label: to }] });
     assert.deepEqual([x.isError, x.text], [true, `edit_circuit: operation 0 (set): ${msg} (nothing written)`]);

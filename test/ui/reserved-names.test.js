@@ -1,5 +1,5 @@
 // UI (#7426, the maintainer's decision on #7189): a project of before whose device is named as one of the root's own folders
-// (src, sim, lib, constraints): uart-avr's Uno named lib, its folder lib/, renamed lib_2 as the project opens, its folder,
+// (src, sim, lib, constraints, build, labs): uart-avr's Uno named lib, its folder lib/, renamed lib_2 as the project opens, its folder,
 // firmware and bench with it, the console's warning; in Portuguese too. (Its refusal on a rename: circuit-node-rename.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,8 +12,8 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const WARN = "WARNING: the device lib renamed lib_2: lib is a reserved name of the project (its root's src, sim, lib, constraints); its folder lib/ is lib_2/ now";
-const WARN_PT = 'WARNING: o dispositivo lib passou a chamar-se lib_2: lib é um nome reservado do projeto (as pastas src, sim, lib e constraints da sua raiz); a sua pasta lib/ é agora lib_2/';
+const WARN = "WARNING: the device lib renamed lib_2: lib is a reserved name of the project (its root's src, sim, lib, constraints, build, labs); its folder lib/ is lib_2/ now";
+const WARN_PT = 'WARNING: o dispositivo lib passou a chamar-se lib_2: lib é um nome reservado do projeto (as pastas src, sim, lib, constraints, build e labs da sua raiz); a sua pasta lib/ é agora lib_2/';
 
 // uart-avr with its Uno named lib, as a project of before could have it (written on the disk, past the checks)
 async function withLib(name) {

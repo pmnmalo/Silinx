@@ -147,11 +147,12 @@ test('the nodes renamed between the bench as saved and now (#6683): a board\'s l
   assert.deepEqual(benchRenames(null, a), []);
 });
 
-// #7426: the root's own folders (src, sim, lib, constraints) name no device: a rename to one refused, in any case, said;
-// another name taken as before
-test('#7426 a device renamed src, sim, lib or constraints: refused, said', () => {
-  for (const to of ['src', 'SIM', 'lib', 'Constraints']) {
-    assert.deepEqual(renameNode(bench(), 'A1', to), { error: `${to.toLowerCase()} is a reserved name of the project (its root's src, sim, lib, constraints): name the device otherwise` }, to);
+// #7426, #8610: the root's own folders (src, sim, lib, constraints, build, labs) name no device: a rename to one refused,
+// in any case, said; another name taken as before
+test('#7426 #8610 a device renamed src, sim, lib, constraints, build or labs: refused, said', () => {
+  for (const to of ['src', 'SIM', 'lib', 'Constraints', 'build', 'Labs']) {
+    assert.deepEqual(renameNode(bench(), 'A1', to), { error: `${to.toLowerCase()} is a reserved name of the project (its root's src, sim, lib, constraints, build, labs): name the device otherwise` }, to);
   }
   assert.equal(renameNode(bench(), 'A1', 'library').rename.to, 'library');
+  assert.equal(renameNode(bench(), 'A1', 'builder').rename.to, 'builder');
 });

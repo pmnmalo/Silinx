@@ -215,9 +215,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the bench (its row's Move to ▸ Bench), or remove it from the project)`; its HDL still built with the FPGA's until then);
   a followed project's not said to its follower, who cannot move them (its owner's, #7887).
   A drawing's generated file (its HDL, its C) and `build/` are not judged.
-* **Reserved names** (#7426): `src`, `sim`, `lib` and `constraints` are the project root's own folders (the bench's sources
-  and test benches, the Library, a device's constraints), so no device's folder (its part's label) may take one of them: a
-  rename to one, a new device so named and the MCP's `edit_circuit` are refused with a console message
+* **Reserved names** (#7426, #8610): `src`, `sim`, `lib`, `constraints`, `build` and `labs` are the project root's own
+  folders (the bench's sources and test benches, the Library, a device's constraints, Silinx's outputs, New Source's guided
+  labs), so no device's folder (its part's label) may take one of them, in any case, whether the folder is there yet or
+  not: a rename to one (its Properties…' Id, a node's on the bench), a new device so named and the MCP's `edit_circuit`
+  are refused with a console message
   (`core/bench-layout.js` reservedNameError); a default name skips them (`basys2`, `basys2_2`). A project of before with a
   device so named has it renamed `<name>_2` as it opens, its folder, files and bench with it, the console warning
   (`core/reserved-names.js`).

@@ -66,12 +66,12 @@ test('#5488 #6477 a folder that cannot be renamed (one of that name there): an e
   assert.deepEqual((await tree('ua')).filter(f => /^(avr|mcu)\//.test(f)), ['avr/hello.asm', 'mcu/notes.txt']);
 });
 
-test('#7426 a board renamed src, sim, lib or constraints: refused with its message, nothing written', async () => {
+test('#7426 #8610 a board renamed src, sim, lib, constraints, build or labs: refused with its message, nothing written', async () => {
   const before = await P.readFile('ua', BENCH);
-  for (const label of ['lib', 'Src']) {
+  for (const label of ['lib', 'Src', 'build', 'Labs']) {
     const r = await circ('ua', [{ op: 'set', id: 'M1', label }]);
     assert.equal(r.isError, true, r.text);
-    assert.match(r.text, new RegExp(`${label.toLowerCase()} is a reserved name of the project \\(its root's src, sim, lib, constraints\\): name the device otherwise`));
+    assert.match(r.text, new RegExp(`${label.toLowerCase()} is a reserved name of the project \\(its root's src, sim, lib, constraints, build, labs\\): name the device otherwise`));
   }
   assert.equal(await P.readFile('ua', BENCH), before);
 });

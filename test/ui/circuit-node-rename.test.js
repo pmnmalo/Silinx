@@ -15,8 +15,8 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const BAD_ID = "'1x' is not an id: a letter, then letters, digits and _";
 const USED_ID = "the id 'fpga' is used already";
 // (a name of the root's own folders, #7426)
-const RESERVED = "lib is a reserved name of the project (its root's src, sim, lib, constraints): name the device otherwise";
-const RESERVED_PT = 'sim é um nome reservado do projeto (as pastas src, sim, lib e constraints da sua raiz): dê outro nome ao dispositivo';
+const RESERVED = "lib is a reserved name of the project (its root's src, sim, lib, constraints, build, labs): name the device otherwise";
+const RESERVED_PT = 'sim é um nome reservado do projeto (as pastas src, sim, lib, constraints, build e labs da sua raiz): dê outro nome ao dispositivo';
 
 uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder, firmware and cable follow when saved; refusals in the console; Undo; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'BenchRename', template: 'uart-avr' });   // (its bench its System's, #6477)

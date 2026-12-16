@@ -274,7 +274,7 @@ test('#7426 a device named lib: renamed lib_2 as it opens, its folder and links 
   const pj = { ...asSystemProject({ ...newProjectJson('libdev'), files: [{ path: 'lib/src/top.vhd', lang: 'vhdl', role: 'design' }] }), profile: 'system' };
   const { io, log, files } = memIo('libdev', pj, { [BENCH_PATH]: JSON.stringify(bench), 'lib/src/top.vhd': '-- top\n', 'lib/src/ctl.fsm.json': fsm, 'lib/src/ctl.vhd': '-- ctl\n', 'nexys2/src/top.vhd': '-- top\n' });
   const r = await openMigration(io);
-  assert.deepEqual(r, { migrated: [], removed: [], refused: null, moved: 'WARNING: the device lib renamed lib_2: lib is a reserved name of the project (its root\'s src, sim, lib, constraints); its folder lib/ is lib_2/ now' });
+  assert.deepEqual(r, { migrated: [], removed: [], refused: null, moved: 'WARNING: the device lib renamed lib_2: lib is a reserved name of the project (its root\'s src, sim, lib, constraints, build, labs); its folder lib/ is lib_2/ now' });
   assert.deepEqual(log.slice(0, 2), ['version', 'rename lib']);
   assert.deepEqual(Object.keys(files).filter((f) => /^lib/.test(f)).sort(), ['lib_2/src/ctl.fsm.json', 'lib_2/src/ctl.vhd', 'lib_2/src/top.vhd']);
   assert.equal(JSON.parse(files['lib_2/src/ctl.fsm.json']).generatedFile, 'lib_2/src/ctl.vhd');
@@ -283,6 +283,20 @@ test('#7426 a device named lib: renamed lib_2 as it opens, its folder and links 
   const again = memIo('libdev', pj, files);
   const r2 = await openMigration(again.io);
   assert.ok(!r2?.moved?.includes('reserved'), JSON.stringify(r2));
+});
+
+// #8610: a device named build (its folder build/, the root's outputs' since) or labs (New Source's guided labs'): renamed
+// build_2, labs_2 as its project opens, its folder with it, warned
+test('#8610 devices named build and labs: renamed build_2 and labs_2 as their project opens, their folders with them, warned', async () => {
+  const bench = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'build', module: 'top' }, { id: 'F2', type: 'fpga-nexys2', x: 80, y: 0, label: 'Labs', module: 'top' }], wires: [] };
+  const pj = { ...asSystemProject({ ...newProjectJson('builddev'), files: [{ path: 'build/src/top.vhd', lang: 'vhdl', role: 'design' }] }), profile: 'system' };
+  const { io, files } = memIo('builddev', pj, { [BENCH_PATH]: JSON.stringify(bench), 'build/src/top.vhd': '-- top\n', 'Labs/src/top.vhd': '-- top\n' });
+  const r = await openMigration(io);
+  assert.equal(r.moved, [
+    'WARNING: the device build renamed build_2: build is a reserved name of the project (its root\'s src, sim, lib, constraints, build, labs); its folder build/ is build_2/ now',
+    'WARNING: the device Labs renamed labs_2: labs is a reserved name of the project (its root\'s src, sim, lib, constraints, build, labs); its folder Labs/ is labs_2/ now'].join('\n'));
+  assert.deepEqual(Object.keys(files).filter((f) => /\/src\//.test(f)).sort(), ['build_2/src/top.vhd', 'labs_2/src/top.vhd']);
+  assert.deepEqual(JSON.parse(files[BENCH_PATH]).parts.map((p) => p.label), ['build_2', 'labs_2']);
 });
 
 // #7428: a multi-device project of format 3 whose Arduino lists a drawing of the root's src/ and its FPGA an HDL module of

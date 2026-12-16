@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A device of a project of before named as one of the project root's own folders (src, sim, lib, constraints: #7426, the
+// A device of a project of before named as one of the project root's own folders (src, sim, lib, constraints, build, labs: #7426, #8610, the
 // maintainer's decision on #7189) renamed as it opens: its id and folder `<name>_2` (the next free one), its bench's part,
 // its files' and drawings' paths with it (core/bench-node.js renameNode), the console warned. A new name is refused where
 // it is given (core/bench-edit.js, core/bench-layout.js reservedNameError). Isomorphic module.

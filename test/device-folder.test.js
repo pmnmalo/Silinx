@@ -39,6 +39,9 @@ test('#7013 a device folder\'s name: its board\'s id as an identifier, a second 
   assert.equal(deviceFolderName({ type: 'fpga-basys2', board: 'basys2' }), 'basys2');
   assert.equal(deviceFolderName({ type: 'fpga-basys2', board: 'basys2' }, ['Basys2']), 'basys2_2', 'taken in any case');
   assert.equal(deviceFolderName({ type: 'fpga-basys2', board: 'basys2' }, ['basys2', 'basys2_2']), 'basys2_3');
+  // (a chip whose name were the root's build/ or labs/ given the next free one, #8610)
+  assert.equal(deviceFolderName({ type: 'chip:build', board: 'build' }), 'build_2');
+  assert.equal(deviceFolderName({ type: 'chip:labs', board: 'Labs' }), 'labs_2');
   assert.equal(deviceFolderName({ type: 'chip:xc3s250e-cp132', board: null }), 'xc3s250e');
   assert.equal(deviceFolderName({ type: 'chip:nothing-zz9', board: null }), 'device', 'a chip the database has not');
   assert.equal(deviceFolderName(null), 'device');
@@ -177,7 +180,7 @@ test('#7410 its folder renamed with its board: basys2 to nexys2, a chip\'s part 
   assert.equal(folderMovedLine({ from: 'xc3s250e', to: 'xc3s500e' }, false), 'Its device\'s folder xc3s250e/ renamed xc3s500e/ with its device.');
 });
 
-// #7426: a default name never one of the root's own folders (src, sim, lib, constraints): the next free one
+// #7426: a default name never one of the root's own folders (src, sim, lib, constraints, build, labs): the next free one
 test('#7426 a device\'s default folder never src, sim, lib nor constraints', () => {
   assert.equal(deviceFolderName({ board: 'lib' }), 'lib_2');
   assert.equal(deviceFolderName({ board: 'Constraints' }), 'Constraints_2');
@@ -191,6 +194,8 @@ test('#7529 deviceRename: a single device\'s new name its folder\'s; refused: no
   assert.equal(deviceRename(pj, 'basys2', files), null);
   assert.equal(deviceRename({ files: [] }, 'x', []), null);
   assert.match(deviceRename(pj, 'Sim', files).error, /^Sim is a reserved name|^sim is a reserved name/);
+  // (build/, Silinx's outputs, and labs/, New Source's guided labs: refused though the project has neither yet, #8610)
+  for (const to of ['build', 'Labs']) assert.equal(deviceRename(pj, to, files).error, `${to.toLowerCase()} is a reserved name of the project (its root's src, sim, lib, constraints, build, labs): name the device otherwise`);
   assert.equal(deviceRename(pj, '9x', files).error, '\'9x\' is no device\'s name: a letter, then letters, digits and _');
   assert.equal(deviceRename(pj, 'Other', files).error, 'Other/ exists already in the project: name the device otherwise');
   assert.deepEqual(renamedDevicePart({ id: 'F1', label: 'basys2', constraints: 'basys2/constraints/top.ucf', module: 'top', x: 1 }, 'basys2', 'mydev'),
