@@ -89,8 +89,11 @@ or `void model(uint8_t op, uint8_t a, uint8_t b, uint8_t *y)` in C. It is called
 between the calls; give a **latency** when the design's outputs come some cycles after its inputs. When a seed finds a
 bug, keep its vectors as a **directed test** of their own (`tb_<module>_seed<S>`), so the bug stays tested once fixed.
 
-For now this is the MCP's `test_bench_wizard` (`stimulus: "constrained"`, `constraints`, `sequences`, `seed`); the
-wizard's own page comes with the reference models (#8689).
+In the Test Bench Wizard choose *Constrained random* on the Input Vectors page: write the constraints and the sequences
+(one per line, `small 4: b < 4;` then `any 12`), the number of vectors and the seed (*New Seed* draws another). On the
+next page, *Fill Expected from Reference Model* runs the model chosen (a `.c` or `.py` file of the project) on the vectors.
+*Keep as a directed test* writes the vectors alone, without the seed. The MCP's `test_bench_wizard` does the same
+(`stimulus: "constrained"`, `expected: "model"`, `directed`).
 
 ## Design checks
 

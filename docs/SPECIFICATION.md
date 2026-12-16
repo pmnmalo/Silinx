@@ -1506,8 +1506,8 @@ Random values under constraints (#8689, the verification roadmap's phase 2, #865
   (`constraint: a, b: "a > b;", "b > a;" cannot all be met`); an unknown name, a syntax error (its line and column), a
   `randc` too wide are errors too.
 
-**The Test Bench Wizard's constrained-random stimulus** (`core/testbench-random.js`; the MCP's `test_bench_wizard`
-with `stimulus: constrained`) draws the inputs' values on this engine, each input a variable of its width (a `signed`
+**The Test Bench Wizard's constrained-random stimulus** (`core/testbench-random.js`; the wizard's Input Vectors page,
+*Constrained random*, `web/js/tbwizard-random.js`; the MCP's `test_bench_wizard` with `stimulus: constrained`) draws the inputs' values on this engine, each input a variable of its width (a `signed`
 port signed; the clock and the reset left out; a bidirectional port refused):
 
 - **Constraints** on the inputs, in the syntax above, hold for every vector; **sequences** are phases one after another,
@@ -1526,8 +1526,9 @@ port signed; the clock and the reset left out; a bidirectional port refused):
   `dist` names (`a_0_to_15`, `a_255`; a negative bound `m5`), and one for each sequence when there are two or more
   (`sequence_<name>`); the Coverage report counts them, and warns of a bin the seed never reached.
 
-**A reference model** (`core/refmodel.js`; the MCP's `test_bench_wizard` with `expected: model`, `model`,
-`model_function`, `latency`) gives the vectors' expected values at the transaction level: a function called once per
+**A reference model** (`core/refmodel.js`; the wizard's Vectors and Expected Outputs page, *Reference model*, its function,
+its latency and *Fill Expected from Reference Model*, `web/js/tbwizard-model.js`; the MCP's `test_bench_wizard` with
+`expected: model`, `model`, `model_function`, `latency`) gives the vectors' expected values at the transaction level: a function called once per
 vector, in order, its state kept from one call to the next (C's statics, Python's globals) and fresh at each run:
 
 - **in C** (a `.c` file, run by Silinx HLS's interpreter): `void model(uint8_t op, uint8_t a, uint8_t b, uint8_t *y)`,
@@ -1540,6 +1541,14 @@ vector, in order, its state kept from one call to the next (C's statics, Python'
 A model's error is the wizard's, the vector it was at named (`model: vector 0: ZeroDivisionError: divide by zero`). A
 seed's vectors are kept as a **directed test** (`directed: true`): the same vectors and expected values, no seed, no
 generator and no cover points, named `tb_<module>_seed<S>` by default, so a failure found at random stays a test.
+
+On the wizard's Input Vectors page, *Constrained random* shows the constraints (a text of them), the sequences (one per
+line: a name, a count, then `:` and their own constraints, `small 8: b < 4;`; none: one sequence of the number of
+vectors), the number of vectors and the seed, *New Seed* (another seed, at random) and *Keep as a directed test*; *Next*
+draws the vectors (an error of the constraints or of a sequence's line stays on the page), which the next page shows and
+lets edit as any. Its Summary lists the seed, each sequence's vectors and the cover points; the Console says the seed.
+The vectors page lists the project's C and Python files as reference models: *Fill Expected from Reference Model* fills
+the expected values in (the model's error beside the buttons, as the design's simulation's).
 
 A simulation has a seed too: `$random`, `$urandom` and `$urandom_range` without a seed variable draw from it (the
 Simulator's `seed`; without one, the same values as before), again from the start on a restart.

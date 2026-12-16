@@ -151,6 +151,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   const MODES = [
     ['exhaustive', 'Every combination of the inputs (exhaustive test)'],
     ['random', 'Random vectors'],
+    ['constrained', 'Constrained random (constraints and sequences, from a seed)'],
     ['count', 'Counting (all inputs as one number: 0, 1, 2, …)'],
     ['walking', 'Walking ones and zeros (all 0, all 1, then one bit at a time)'],
     ['manual', 'I will type the vectors in (starts with one empty vector)'],
@@ -169,29 +170,35 @@ export async function testBenchWizard({ module, name = null, location = null, la
     }
   };
   const syncStim = () => {
-    count.disabled = !['random', 'count'].includes(st.mode);
+    count.disabled = !['random', 'constrained', 'count'].includes(st.mode);
     p4skip = st.mode === 'none';
-    seed.disabled = st.mode !== 'random';
+    seed.disabled = !['random', 'constrained'].includes(st.mode);
+    rnd.box.style.display = st.mode === 'constrained' ? '' : 'none';
     stimNote.textContent = `Inputs (${ins.length ? ins.map(p => `${p.name}${p.width > 1 ? `[${p.width}]` : ''}`).join(', ') : 'none'})${st.clock ? `; ${st.clock} is the clock` : ''}${st.reset ? `; ${st.reset} is the reset (applied first)` : ''}. Outputs checked: ${outs.map(p => p.name).join(', ') || 'none'}.`;
     ioNote.textContent = ios.length ? `Bidirectional ports (${ios.map(p => `${p.name}${p.width > 1 ? `[${p.width}]` : ''}`).join(', ')}): the generated vectors come in pairs: the bench first drives the port like an input, then releases it (Z) with the same inputs, so that the design can drive the bus; the value on the bus is checked in both. You can change any row on the next page.` : '';
     ioNote.style.display = ios.length ? '' : 'none';
   };
   const ioNote = h('div', { class: 'hint tbw-ionote', style: { marginTop: '6px' } });
   [count, seed].forEach(e => e.addEventListener('change', () => { rows = []; }));
+  // (the constrained-random stimulus's fields, #8689: tbwizard-random.js)
+  // (loaded with the wizard: not at start-up)
+  const { mountRandomFields } = await import('./tbwizard-random.js');
+  const { mountModelFields } = await import('./tbwizard-model.js');
+  const rnd = mountRandomFields({ ins: () => ins, ios: () => ios, lang, st, seedInput: seed, changed: () => { rows = []; } });
   const p3 = {
     title: 'Input Vectors',
     render: () => h('div', {}, modeBox,
-      h('div', { class: 'form-grid', style: { marginTop: '8px' } }, ...field('Number of vectors:', count), ...field('Random seed:', seed)), stimNote, ioNote),
+      h('div', { class: 'form-grid', style: { marginTop: '8px' } }, ...field('Number of vectors:', count), ...field('Random seed:', seed)), rnd.box, stimNote, ioNote),
     onShow: () => {
       if (st.mode === 'exhaustive' && exhaustiveCount() > MAX_VECTORS) st.mode = 'random';
       renderModes(); syncStim();
     },
-    validate: () => {
+    validate: async () => {
       st.count = Math.max(1, Math.min(MAX_VECTORS, +count.value || 1)); st.seed = +seed.value || 1;
       if (st.mode === 'none') { rows = []; return null; }   // no vectors page, no vector table
       if (!rows.length) {
         try {
-          rows = st.mode === 'manual' ? [{ in: {}, drv: {}, exp: {} }] : makeVectors([...ins, ...ios], { mode: st.mode, count: st.count, seed: st.seed })
+          rows = st.mode === 'constrained' ? await rnd.draw() : st.mode === 'manual' ? [{ in: {}, drv: {}, exp: {} }] : makeVectors([...ins, ...ios], { mode: st.mode, count: st.count, seed: st.seed })
             .map(v => ({ in: { ...v.in }, drv: Object.fromEntries(ios.map(p => [p.name, /Z/.test(v.drv?.[p.name] || 'Z') ? 'Z' : showValue(v.drv[p.name], p.width)])), exp: {} }));
         } catch (e) { return e.message; }
       }
@@ -200,7 +207,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   };
 
   // ---------------------------------------------------------------- page 4: vectors and expected values (tbwizard-vectors.js)
-  const { p4, tbOpts, vectorsBits } = mountVectorsPage({
+  const { p4, tbOpts, vectorsBits, model } = mountVectorsPage({ mountModelFields,
     chk, ins: () => ins, ios: () => ios, lang, outs: () => outs, ports: () => ports, rows: () => rows, st, tbName,
     uut: () => uut
   });
@@ -234,6 +241,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
         st.reset ? `Reset: ${st.reset}, active '${st.active}' for ${st.cycles} ${st.clock ? 'clock cycle(s)' : 'x 10 ns'}` : 'Reset: none',
         `Vectors: ${v.length} (${MODES.find(m => m[0] === st.mode)?.[1] || st.mode})`,
         `Expected values: ${nexp ? `${nexp} vector(s) checked` : 'none (the outputs are only reported)'}`,
+        ...model.summary(), ...rnd.summary(),
         ...(ios.length ? [`Bidirectional ports: ${ios.map(p => p.name).join(', ')} (driven by the bench in ${v.length - nrel} vector(s), released in ${nrel})`] : []),
         '',
         'Run it with Simulate Behavioral Model: the console shows each mismatch and TEST PASSED / TEST FAILED.',
@@ -247,7 +255,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   const proxy = new Proxy(all, { get: (t, k) => (k === 'length' ? list().length : (typeof k === 'string' && /^\d+$/.test(k) ? list()[+k] : t[k])) });
   let text;
   const ok = await wizard('Test Bench Wizard', proxy, { width: 820, back,
-    finish: () => { text = st.mode === 'none' ? generateSkeleton(tbOpts([])) : generateTestbench(tbOpts(vectorsBits())); } });
+    finish: () => { text = st.mode === 'none' ? generateSkeleton(tbOpts([])) : generateTestbench(tbOpts(vectorsBits(), { random: rnd.random() })); } });
   if (!ok) return;
   const pj = S.project;
   await closeBeforeReplace(path());
@@ -257,6 +265,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   app.showInSim(tbName.value.trim());
   appLog(st.mode === 'none' ? `Test Bench Wizard: created the test bench skeleton ${path()} for '${uut.name}' (selected in the Simulation view): write the stimulus, then Simulate Behavioral Model.`
     : `Test Bench Wizard: created ${path()} (${rows.length} vector(s)) for '${uut.name}' (selected in the Simulation view). Run Simulate Behavioral Model to check the design.`, 'ok');
+  rnd.log();
   toast(`Test bench ${path()} created`, 'ok');
   app.openFile(path());
 }

@@ -9,10 +9,11 @@ import { designSources } from './tbwizard.js';
 
 const SHOWN_ROWS = 512;   // rows of the vector table shown at once (the rest is kept, not displayed)
 
-/** { p4, tbOpts, vectorsBits } of testBenchWizard (ins(), ios(), outs(), ports(), rows(), uut(): its current values). */
+/** { p4, tbOpts, vectorsBits, model } of testBenchWizard (ins(), ios(), outs(), ports(), rows(), uut(): its current values;
+ *  mountModelFields: tbwizard-model.js's, loaded with the wizard). */
 export function mountVectorsPage(ctx) {
   const {
-    chk, ins, ios, lang, outs, ports, rows, st, tbName, uut
+    chk, ins, ios, lang, outs, ports, rows, st, tbName, uut, mountModelFields
   } = ctx;
 
   // ---------------------------------------------------------------- page 4: vectors and expected values
@@ -96,17 +97,19 @@ export function mountVectorsPage(ctx) {
       busy.textContent = `Cannot simulate the design: ${e.message}`;   // (in the wizard, beside the vectors, #4747)
     }
   };
+  // (a reference model's expected values, #8689: tbwizard-model.js)
+  const model = mountModelFields({ rows, ins, chk, vectorsBits, render: () => renderTable(), busy });
   const p4 = {
     title: 'Vectors and Expected Outputs',
     render: () => h('div', {},
       h('div', { class: 'hint' }, 'One row per test vector: the inputs to apply and the outputs expected. Fill the expected values in by hand (what the design should do), or take them from a simulation of the current design (it then becomes a regression test: check them).'),
       h('div', { style: { marginTop: '6px', display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } },
         h('button', { class: 'btn', onclick: () => fillFromDesign() }, 'Fill Expected from Current Design'),
-        h('button', { class: 'btn', onclick: () => { rows().forEach(r => { r.exp = {}; }); busy.textContent = ''; renderTable(); } }, 'Clear Expected'),
+        h('button', { class: 'btn', onclick: () => { rows().forEach(r => { r.exp = {}; }); model.forget(); busy.textContent = ''; renderTable(); } }, 'Clear Expected'),
         h('button', { class: 'btn', onclick: () => { if (rows().length < MAX_VECTORS) { rows().push({ in: {}, drv: {}, exp: {} }); renderTable(); tblHost.scrollTop = tblHost.scrollHeight; } } }, 'Add Vector'),
         busy),
-      tblHost, vecNote, ioHint),
-    onShow: () => renderTable(),
+      model.box, tblHost, vecNote, ioHint),
+    onShow: () => { model.refresh(); renderTable(); },
     validate: () => {
       if (!rows().length) return 'Add at least one vector.';
       try { vectorsBits(); } catch (e) { return e.message; }
@@ -114,5 +117,5 @@ export function mountVectorsPage(ctx) {
     },
   };
 
-  return { p4, tbOpts, vectorsBits };
+  return { p4, tbOpts, vectorsBits, model };
 }

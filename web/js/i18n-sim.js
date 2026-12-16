@@ -18,6 +18,21 @@ export const SIM_PT = {
   'Simulation has finished; use Restart.': 'A simulação terminou; use Reiniciar.',
   'Stimuli: the expected outputs filled in from the simulation': 'Estímulos: as saídas esperadas preenchidas a partir da simulação',
   'simulation has finished; the force takes effect after restart': 'a simulação terminou; o forçamento tem efeito depois de reiniciar',
+  // the Test Bench Wizard's constrained-random stimulus and reference model (web/js/tbwizard-random.js, tbwizard-model.js, #8689)
+  'Constrained random (constraints and sequences, from a seed)': 'Aleatório com restrições (restrições e sequências, a partir de uma semente)',
+  'Constraints as SystemVerilog writes them: every vector meets them. The same seed, the same vectors.': 'Restrições como em SystemVerilog: todos os vetores as cumprem. A mesma semente, os mesmos vetores.',
+  'Constraints:': 'Restrições:',
+  'Sequences (one per line, name count: constraints):': 'Sequências (uma por linha, nome número: restrições):',
+  'New Seed': 'Nova Semente',
+  'Keep as a directed test (no seed)': 'Guardar como teste dirigido (sem semente)',
+  'Reference model:': 'Modelo de referência:',
+  'Function:': 'Função:',
+  'Latency (cycles):': 'Latência (ciclos):',
+  'Fill Expected from Reference Model': 'Preencher Esperados a partir do Modelo de Referência',
+  'Add a C (.c) or Python (.py) file with the model to the project first.': 'Primeiro adicione ao projeto um ficheiro C (.c) ou Python (.py) com o modelo.',
+  'Running the reference model…': 'A executar o modelo de referência…',
+  'Expected values filled in from the reference model.': 'Valores esperados preenchidos a partir do modelo de referência.',
+  'Sequences: each line a name, a count, then : and its constraints.': 'Sequências: cada linha um nome, um número, depois : e as suas restrições.',
 };
 
 export const SIM_PT_PATTERNS = [
@@ -26,6 +41,9 @@ export const SIM_PT_PATTERNS = [
     "Assistente de Bancada de Teste: criou o esqueleto da bancada de teste $1 para '$2' (selecionada na vista Simulação): escreva os estímulos e depois Simular Modelo Comportamental."],
   [/^Test Bench Wizard: created (?:the test bench (\S+)|(\S+)) \((\d+) vector\(s\)\) for '(.+)' \(selected in the Simulation view\)\. Run Simulate Behavioral Model to check the design\.$/,
     (m, name, path, n, uut) => `Assistente de Bancada de Teste: criou ${name ? `a bancada de teste ${name}` : path} (${n} vetor(es)) para '${uut}' (selecionada na vista Simulação). Execute Simular Modelo Comportamental para verificar o projeto.`],
+  // the Test Bench Wizard's constrained-random and reference model lines (#8689)
+  [/^Test Bench Wizard: constrained-random vectors of seed (\d+); the same seed gives the same vectors\.$/,
+    'Assistente de Bancada de Teste: vetores aleatórios com restrições da semente $1; a mesma semente dá os mesmos vetores.'],
   // Set as Top Module's line (web/js/design.js setTop)
   [/^Top-level simulation module set to '(.+)'\.$/, "Módulo de topo da simulação definido como '$1'."],
   [/^Top-level module set to '(.+)'\.$/, "Módulo de topo definido como '$1'."],
