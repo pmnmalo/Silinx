@@ -18,6 +18,7 @@ import { primitiveSources } from './unisim.js';
 import { startCoverage, coverageReport } from './coverage.js';
 import { naturalCompare } from './hier-order.js';
 import { escRegExp } from './escape.js';
+import { severityOf } from './log-severity.js';
 
 export const REGRESSION_PATH = 'build/regression.json';
 // a bench's run with no time of its plan's: 100 ms simulated, at most; and, whatever its time, 60 s, and 20 million time
@@ -81,7 +82,8 @@ export function regressionChecks(plan, benches) {
 
 /** A test bench `top` of the sources `srcs` run (the simulation view's, its proofs' benches left out), with the
  *  simulation's random `seed`, for `timeNs` at most (BENCH_TIME_NS by default): it passes when it ends (it finishes,
- *  nothing is left to happen or it says its `end` message) with no error and no failed assertion. { status: passed |
+ *  nothing is left to happen or it says its `end` message) with no error, no failed assertion and no line of its own
+ *  saying ERROR. { status: passed |
  *  failed | timeout (it did not end) | error (it did not compile), endedNs, messages (the errors, at most 3, or why it
  *  did not end), coverage: coverageReport's }; endedNs null when it ended with nothing left to happen. `files`: the data files it reads; `now()`: the clock of its time limit. */
 export function runBench(srcs, top, { seed = null, timeNs = null, end = null, files, limits = BENCH_LIMITS, now = () => Date.now() } = {}) {
@@ -110,7 +112,8 @@ export function runBench(srcs, top, { seed = null, timeNs = null, end = null, fi
     if ((now() - t0) / 1000 > limits.timeoutS) { why = `it stopped at its time limit (${limits.timeoutS} s)`; break; }
     chunk = Math.min(chunk * 2, 1e9);
   }
-  const bad = sim.log.filter(e => e.kind === 'error' || e.kind === 'failure');
+  // (and a printed line or a note the console shows as an error: a bench's own "ERROR: …", #8709)
+  const bad = sim.log.filter(e => e.kind === 'error' || e.kind === 'failure' || ((e.kind === 'print' || e.kind === 'note') && severityOf(e.text) === 'error'));
   const at = e => (e.file ? ` (${e.file}:${e.line})` : '');
   const cov = coverageReport(sim, srcs);
   // (when it ended: its end message's time, $finish's; nothing left to happen, null: the simulator does not say when)

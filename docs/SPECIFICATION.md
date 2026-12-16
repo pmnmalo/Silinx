@@ -1610,8 +1610,8 @@ a formal item, proved (bounded is not done).
 
 The **regression** (`core/regression.js`) runs every check of a project in one run: each plan item's (its test bench, a
 random one once per seed; its proof), then every other test bench of the project once (a module with no ports of a
-simulation file), on the simulation view's sources. A test bench **passes** when it ends with no error and no failed
-assertion; it **ends** when it finishes (`$finish`, `std.env.finish` or `stop`), when nothing is left to happen, or when it
+simulation file), on the simulation view's sources. A test bench **passes** when it ends with no error, no failed
+assertion and no line of its own the console shows as an error (a printed `ERROR: …` or a note saying it, #8709); it **ends** when it finishes (`$finish`, `std.env.finish` or `stop`), when nothing is left to happen, or when it
 says its end message (its item's `end`, else "Simulation finished OK" or "TEST PASSED", the examples' and the Test Bench
 Wizard's, its clock left running). It **does not finish** when it is still running at its time (its item's `time_ns`, else
 100 ms simulated), at 60 s, or at 20 million time steps in a chunk of its run. A proof passes when it is proved or bounded

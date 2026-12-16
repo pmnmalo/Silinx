@@ -256,3 +256,14 @@ test('#8704 the escapes in the regression: each one\'s test run every time, kept
     '  BACK: teach (cnt, found by a teacher on 2026-12-10): tb_fail FAILED', '  BACK: gone (cnt, found by a student on 2026-12-10): tb_gone did not run',
     'Regression: 3 checks, 1 passed, 1 failed, 0 did not finish, 1 did not run; the plan: 1 of 1 item done; the escapes: 1 of 3 kept.']);
 });
+
+test('#8709 a bench that reports its failures as printed ERROR lines ($display, a VHDL note), then ends: failed, with that line; its OK lines and a WARNING do not fail it', () => {
+  const v = (body) => src('sim/tb_p.v', `module tb_p;\n  initial begin\n${body}\n    $finish;\n  end\nendmodule\n`, 'sim');
+  let r = runBench([v('    $display("ERROR: the display shows 3, expected 4");\n    $display("ERROR: 1 check(s) failed");')], 'tb_p');
+  assert.deepEqual([r.status, r.messages], ['failed', ['ERROR: the display shows 3, expected 4 (sim/tb_p.v:2)', 'ERROR: 1 check(s) failed (sim/tb_p.v:2)']]);
+  r = runBench([v('    $display("WARNING: slow");\n    $display("errors: 0");\n    $display("Simulation finished OK");')], 'tb_p');
+  assert.deepEqual([r.status, r.messages], ['passed', []]);
+  const vhd = src('sim/tb_q.vhd', 'entity tb_q is end tb_q;\narchitecture sim of tb_q is\nbegin\n  process begin\n    report "ERROR: LD0 is off";\n    wait;\n  end process;\nend sim;\n', 'sim');
+  r = runBench([vhd], 'tb_q');
+  assert.deepEqual([r.status, r.messages], ['failed', ['ERROR: LD0 is off (sim/tb_q.vhd:5)']]);
+});
