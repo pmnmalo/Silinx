@@ -1598,7 +1598,9 @@ version is unchanged). Its items, one per thing to verify, each name:
   item's proof (`proof`): `equivalence` with a `reference` module, the module's `assertions`, or a state diagram's or ASM
   chart's `property` (`never`, `reach` a `state`, `exclusive` `outputs`), its `depth` optional, as Verify proves them.
 
-Its **escapes** (`escapes`, optional) record each bug found late, on the board, by a teacher or by a student: its `id`,
+isqrt-fpga has one (#8704): a directed item, the display's bench `tb_isqrt` for `isqrt_top`, and a random one, the
+C function's constrained-random bench `tb_isqrt_random` for `isqrt` (its three cover points); a project made from it
+copies it. Its **escapes** (`escapes`, optional) record each bug found late, on the board, by a teacher or by a student: its `id`,
 its `module`, what was `seen`, who found it (`foundBy`: `board`, `teacher`, `student`, `other`), its `date` (YYYY-MM-DD,
 a day of the calendar), its `cause` and the `test` bench that keeps its case for good. Every regression runs each escape's
 test (a bench an item also names runs once); an escape is **kept** while its test passes and **back** when it fails or is

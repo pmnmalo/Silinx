@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "display",
+      "module": "isqrt_top",
+      "what": "every number from 0 to 255 shows its root and remainder on the display, as a person reads it",
+      "method": "directed",
+      "check": {
+        "bench": "tb_isqrt"
+      }
+    },
+    {
+      "id": "c-function",
+      "module": "isqrt",
+      "what": "the C function's hardware gives isqrt.c's root through its handshake: 0, the middle and 255 reached",
+      "method": "random",
+      "check": {
+        "bench": "tb_isqrt_random"
+      }
+    }
+  ]
+}

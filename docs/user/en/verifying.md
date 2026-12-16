@@ -118,6 +118,8 @@ proved. It is a file of the project, `verification.json`:
 }
 ```
 
+The isqrt-fpga example has a plan: its display's test bench and the C function's random one.
+
 A **regression** runs every check of the plan and every other test bench of the project, and reports what passed,
 failed, did not finish or did not run, with each check's coverage, and whether each item of the plan is done. A bench
 ends with `$finish`, with nothing left to happen, or when it reports "Simulation finished OK" or "TEST PASSED". The

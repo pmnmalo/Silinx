@@ -2,7 +2,8 @@
 // project's plan (none: its regression runs its test benches) and writes it, its problems refused; regression runs every
 // check of the plan and every other test bench (a VHDL one and a Verilog one, a random one per seed, a proof through
 // verify, its counterexample not written), keeps its result in build/regression.json, the plan read against it; only
-// some items; a plan with problems refused; the escapes (a bug found late, its test run by every regression: kept, back).
+// some items; a plan with problems refused; the escapes (a bug found late, its test run by every regression: kept, back);
+// an example's plan (isqrt-fpga's) copied with the project.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -179,4 +180,13 @@ test('#8704 the escapes: written with their problems refused, their tests run by
   assert.deepEqual(r.data.counts.kept, 0);
   await ok('write_file', { project: 'r', path: `${D}/sim/tb_cnt.vhd`, text: TB_CNT });
   await ok('verification_plan', { project: 'r', items: [], escapes: [] });
+});
+
+test('#8704 an example with a plan: isqrt-fpga\'s, copied with the project, its regression: both items done', async () => {
+  await ok('new_project_from_example', { example: 'isqrt-fpga', name: 'q' });
+  let r = await ok('verification_plan', { project: 'q' });
+  assert.deepEqual(r.text.split('\n').map(l => l.replace(/\): .*/, ')')), ['Verification plan of q: 2 items.', 'display (isqrt_top, directed: tb_isqrt)', 'c-function (isqrt, random: tb_isqrt_random)']);
+  r = await ok('regression', { project: 'q' });
+  assert.deepEqual(r.text.split('\n').slice(-4), ['The verification plan:', '  done: display (isqrt_top, directed): its test bench passes',
+    '  done: c-function (isqrt, random): its test bench passes, every cover point reached (3)', 'Regression: 2 checks, 2 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.']);
 });

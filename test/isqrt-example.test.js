@@ -140,3 +140,22 @@ test('#8696 isqrt: the random bench catches a wrong C: its first mismatch with t
     assert.equal(log.at(-1).text, `TEST FAILED: ${ns.filter(x => x >= 200).length} of 64 vector(s) wrong (seed 1)`, lang);
   }
 });
+
+test('#8704 isqrt: its verification plan (the display\'s directed bench, the C function\'s random one), as the MCP and the interface write it; its regression: both items done, no warnings', async () => {
+  const { parsePlan, planText } = await import('../core/verification-plan.js');
+  const { benchesOf, runRegression, regressionLines } = await import('../core/regression.js');
+  const text = fs.readFileSync(path.join(ex.dir, 'verification.json'), 'utf8');
+  const { plan, problems } = parsePlan(text);
+  assert.deepEqual(problems, []);
+  assert.equal(planText(plan), text, 'the form the MCP and the dialog write');
+  assert.deepEqual(plan.items.map(i => [i.id, i.module, i.method, i.check.bench]), [['display', 'isqrt_top', 'directed', 'tb_isqrt'], ['c-function', 'isqrt', 'random', 'tb_isqrt_random']]);
+  // (the simulation's sources: the C function's HDL, the design's and the benches')
+  const srcs = ex.sources;
+  const benches = benchesOf(compile(srcs), f => f.startsWith('sim/'));
+  assert.deepEqual(benches.map(b => b.module), ['tb_isqrt', 'tb_isqrt_random']);
+  const r = await runRegression(plan, { benches, srcs });
+  assert.deepEqual(regressionLines(r).map(l => l.replace(/; coverage: .*/, '')), ['passed: tb_isqrt at 409611 ns', 'passed: tb_isqrt_random at 17540 ns', 'The verification plan:',
+    '  done: display (isqrt_top, directed): its test bench passes', '  done: c-function (isqrt, random): its test bench passes, every cover point reached (3)',
+    'Regression: 2 checks, 2 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.']);
+  assert.deepEqual(r.checks.map(c => c.coverage.summary.includes('cover points') ? c.coverage.totals.points : null), [null, { hit: 3, total: 3 }]);
+});
