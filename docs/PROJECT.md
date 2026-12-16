@@ -733,6 +733,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * Generated implementation output lives in `<project>/build/` (ISE work dir), bitstream `build/<top>.bit`; no source is
   made there (#6271: Add Source, Duplicate and the MCP's `new_source` share one check, `core/ident.js`
   newSourceRefusal, "build/ is written by Silinx itself.").
+* **A simulation's coverage is not stored** (#8661, the maintainer's decision taken with the phase): it is kept with its
+  run, in memory, as the waveforms are, and made again at each Simulate (`docs/SPECIFICATION.md`, Coverage of a test
+  bench's simulation); nothing in silinx.json nor in the project's files. Its cover points are comments of the sources
+  (`-- @cover <name>`). Merging several runs' coverage (test benches, seeds) is the regression's, the roadmap's phase 3.
 
 ## HTTP API (server/)
 

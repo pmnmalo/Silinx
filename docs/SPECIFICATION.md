@@ -1431,6 +1431,45 @@ confirmed by #4696's benchmark in a Worker:
 - **The FPGA devices' UART and clock generics** are scaled as a lone board's Try it scales them (`autoTimeScale`), per
   FPGA, in its RTL (#8051; *not yet implemented*: a bench's FPGA devices are not scaled yet, its phase 1).
 
+## Coverage of a test bench's simulation
+
+A test bench's behavioural simulation (#8661, the verification roadmap's phase 1, #8659) says how much of the design it
+exercised, per instance of the hierarchy, as an industry simulator's coverage says it:
+
+- **Statements and branches** (`packages/silinx-hdl/src/sim-coverage.js`): each statement of a process, and of the tasks,
+  procedures and functions it calls (one folded at elaboration is none), counted each time it runs; each arm of an `if`
+  chain (its `if`, its `elsif`s, its `else`: the implicit one when it has none, taken when no condition is true) and of a
+  `case` (its items, its others / default: the implicit one when its choices leave values out, never in VHDL, whose case is
+  complete). The interpreter counts them beside the debugger's check (`sim.cov`; no collector, no count). Port
+  connections, the primitives' models and the declarations' initial values are none of the design's. A conditional or
+  selected signal assignment is one statement (its choices are not branches yet).
+- **Toggles**: each port bit of every instance, its rises (0 to 1) and falls (1 to 0) between known values (a change from or
+  to X or Z is neither).
+- **State machines** (`core/coverage-fsm.js`): a signal a `case` chooses on by named constants (a VHDL enumeration's literals
+  or constants, Verilog's localparams or parameters), one of whose items at least assigns it (or the signal it is loaded
+  from, `state_reg <= state_next`) another of them. Its states are the enumeration's literals (VHDL) or those constants,
+  in their codes' order; its transitions those assignments, from the item's state to the constant's. A transition is a
+  change of state: a state staying in itself is not one (the maintainer's decision, #8661), and the state at the start of
+  the run counts as reached once. A state diagram's or an ASM chart's generated HDL (`state_reg`, `S_<name>`) gives the
+  drawing's states and transitions their counts by name (`drawingCoverage`; a self-loop none).
+- **Cover points**: a comment `-- @cover <name>` / `// @cover <name>` at the end of a statement's line, in the test bench or
+  the design, ignored by every other tool; covered each time the last statement of its line runs (`if count = 9 then null;
+  -- @cover wrap`). One on a line with no statement is not counted: `cover point <name> (<file> line <n>) is on no
+  statement: it is not counted`.
+
+The report (`core/coverage.js` `coverageReport`) lists the instances in the hierarchy's order, the test bench (the top when
+it has no ports and instances inside it) marked and left out of the totals (its cover points counted). Its summary line,
+`Coverage of <top>: statements 8/10 (80%), branches …, toggles …, states …, transitions …, cover points …` (a part only
+when there is one to cover; percentages rounded down), and its warnings: `cover point <name> (<file> line <n>) was never
+reached in <instance>`, `state <s> of <signal> in <instance> never reached` (`states <a>, <b> …`). A restart of the run
+counts again from none.
+
+The MCP's `simulate` returns it when asked (`coverage`: `off`, the default, keeping its answer short; `summary`; `full`), of
+the behavioural model only: the summary line and its warnings (`WARNING: …`) after the run's lines and in its messages,
+and `data.coverage` (`coverageData`): `{ summary, warnings, totals, units }`, each unit's hits and totals and what it
+left uncovered (`lines` as `file:line`, `branches` as `file:line kind`, `toggles` as `port[bit] rise|fall`, `states` as
+`signal=state`, `transitions` as `signal: a > b`, `points`; at most 50 of each) with `summary`, every item with `full`.
+
 ## The bench: one model, two views
 
 Decided with the maintainer (#5200), and since the bench-only design (#6431, #6590) one document, the bench. Its model

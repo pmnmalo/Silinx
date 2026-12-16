@@ -228,7 +228,7 @@ export const HDL_TOOLS = [
   },
   {
     name: 'simulate', title: 'Simulate Behavioral Model',
-    description: 'Run the simulation of the project\'s test bench (or another top) for a time, behavioural or against a model of the flow (post-synthesis, -translate, -map, -place & route with its timing): its messages (report / $display, assertions), where it stopped, and the signals\' values (the bench\'s by default; paths as tb/uut/count) with their changes.',
+    description: 'Simulate the project\'s test bench (or another top) for a time, behavioural or a flow\'s model (post-synthesis to post-route): its messages (report / $display, assertions), where it stopped, the signals\' values (the bench\'s by default; paths tb/uut/count), their changes; coverage.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); the bench (bench.circ.json, a multi-device bench\'s default; #a,b: devices a, b alone): its cables\' bytes, build/<name>.vcd.'),
       type: { type: 'object', description: 'The bench\'s terminals: { terminal: text }.' },
@@ -241,6 +241,7 @@ export const HDL_TOOLS = [
       model: { type: 'string', enum: ['behavioral', ...Object.keys(SIM_MODELS)], description: 'What the test bench runs against: behavioral (the sources, default) or the flow\'s model of the top (postpar with its timing).' },
       generate: { type: 'boolean', description: 'A model not made yet: make it first (its run_process), as "Generate and Simulate" does.' },
       vcd: STR('Write the waves as a VCD file into the exchange folder (its name, e.g. tb.vcd; a new file).'),
+      coverage: { type: 'string', enum: ['off', 'summary', 'full'] },
       forces: { type: 'array', items: { type: 'object', properties: {
         signal: STR('The signal\'s path (clk, uut/count, /tb/uut/count).'), value: { type: ['string', 'integer'], description: 'Force to this value (a constant).' },
         clock: { type: 'boolean', description: 'A clock: lead, then trail, every period.' }, lead: { type: ['string', 'integer'], description: 'A clock\'s leading edge value (default 0).' }, trail: { type: ['string', 'integer'], description: 'A clock\'s trailing edge value (default 1).' },
@@ -250,7 +251,7 @@ export const HDL_TOOLS = [
       }, required: ['signal'] }, description: 'Forces, as SSim\'s Force Constant and Force Clock (ssim force add): over what drives the signal, from start until cancel. A later force of a signal cuts its earlier one.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, top, time_ns: timeGiven, type, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces }, { signal } = {}) {
+    async run({ project: name, top, time_ns: timeGiven, type, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces, coverage = 'off' }, { signal } = {}) {
       // (a multi-device project's System, #4701: Simulate Bench, 100 ms by default)
       const sysFile = await systemOf(name, top);
       if (sysFile) return (await import('./mcp-bench-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, pause, debug });
@@ -266,6 +267,7 @@ export const HDL_TOOLS = [
       if (!Number.isInteger(maxChanges) || maxChanges < 1 || maxChanges > SIM_LIMITS.maxChanges) throw toolError(`max_changes: from 1 to ${SIM_LIMITS.maxChanges}`);
       if (!Number.isInteger(timeoutS) || timeoutS < 1 || timeoutS > SIM_LIMITS.maxTimeoutS) throw toolError(`timeout_s: from 1 to ${SIM_LIMITS.maxTimeoutS} s`);
       if (model !== 'behavioral' && !SIM_MODELS[model]) throw toolError(`model: behavioral or one of ${Object.keys(SIM_MODELS).join(', ')}`);
+      if (coverage === 'full' && model !== 'behavioral') throw toolError('coverage: of the behavioural model only (model: behavioral)');
       // the behavioural Check Syntax first, as the interface's simulation does
       const view = await elaborateView(name, { top, sim: true, hierarchy: true });   // (its hierarchy only, #4421)
       const { srcs, top: mod, diags } = view;
@@ -313,6 +315,9 @@ export const HDL_TOOLS = [
       const waveTail = vcd ? null : sig => (shown.has(sig) ? maxChanges : 1);
       const sim = new Simulator(design, { files: await dataFiles(name, simSrcs), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
       if (forces) for (const line of applyForces(sim, design, forces)) head.push(line);
+      // (its coverage, #8661: the behavioural model's, core/coverage.js)
+      const covered = model === 'behavioral' && coverage !== 'off' ? await import('../core/coverage.js') : null;
+      covered?.startCoverage(sim);
       // (the project's breakpoints on its HDL lines, Pause and the steps, #6650: server/mcp-hdl-debug.js)
       const { simulateSettingsOf } = await import('../core/bench-alone.js');
       const { debugHdlRun } = await import('./mcp-hdl-debug.js');
@@ -340,17 +345,20 @@ export const HDL_TOOLS = [
         if (!fs.existsSync(path.dirname(vcdPath))) throw toolError(`no folder '${path.dirname(vcdPath)}'`);
         try { fs.writeFileSync(vcdPath, toVCD(design, sim), { flag: 'wx' }); } catch (e) { throw toolError(e.code === 'EEXIST' ? `'${vcdPath}' exists: a VCD does not replace a file (give another name)` : e.message); }
       }
+      const cov = covered ? covered.coverageReport(sim, simSrcs) : null;
+      const covLines = cov ? [cov.summary, ...cov.warnings.map(w => `WARNING: ${w}`)] : [];
       const logText = l => `[${l.timeNs.toFixed(3)} ns] ${l.kind === 'print' ? '' : `${l.kind.toUpperCase()}: `}${l.text}`;
       // (its messages, #4749: the interface's simulation's, its process's title; the design's with their file and line)
       const simMessage = (text, severity, location = null) => messageData(makeMessage({ text, severity, source: 'sim', process, location }));
       const messages = [...head.map(t => simMessage(t, /^WARNING\b/.test(t) ? 'warning' : 'info')), ...diags.filter(d => d.severity !== 'error').map(d => diagMessage(d, { source: 'sim', process })),
         ...log.map(l => simMessage(logText(l), SIM_SEVERITY[l.kind] ?? 'text', l.file ? { file: l.file, line: l.line } : null)),
         ...said.map(t => simMessage(t, /^WARNING\b/.test(t) ? 'warning' : 'info')),
-        simMessage(stopped, failed ? 'error' : 'info', sim.stopped ? { file: sim.stopped.file, line: sim.stopped.line } : null), ...(limitLine ? [simMessage(limitLine, 'warning')] : [])];
-      const text = [...head, ...diags.filter(d => d.severity !== 'error').map(diagLine), ...log.map(logText), ...said, stopped, ...(limitLine ? [limitLine] : []),
+        simMessage(stopped, failed ? 'error' : 'info', sim.stopped ? { file: sim.stopped.file, line: sim.stopped.line } : null), ...(limitLine ? [simMessage(limitLine, 'warning')] : []),
+        ...covLines.map(t => simMessage(t, /^WARNING\b/.test(t) ? 'warning' : 'info'))];
+      const text = [...head, ...diags.filter(d => d.severity !== 'error').map(diagLine), ...log.map(logText), ...said, stopped, ...(limitLine ? [limitLine] : []), ...covLines,
         ...Object.entries(sigs).map(([n, s]) => `${n} = ${s.final ?? '(no value)'}${s.totalChanges > 1 ? ` (${s.totalChanges} changes)` : ''}`), ...(vcdPath ? [`Waves written: ${vcdPath}.`] : [])].join('\n');
       // (the lines the design prints, report / $display: the project's own text, #3528)
-      return { untrusted: log.length ? 'the design\'s messages (report, $display, assertions)' : undefined, text: clip(text), data: { project: name, top: mod, model, started: true, stoppedAtNs: st.now / 1000, finished: st.finished || null, limit: limit ? { kind: limit, ...(limit === 'time' ? { seconds: timeoutS } : { steps: SIM_LIMITS.steps }) } : null, failed, log, signals: sigs, warnings: diags.filter(d => d.severity !== 'error').map(diagJson), notes: head, messages, ...(sim.stopped ? { stopped: stops.at(-1) } : {}), ...(stops.length > 1 ? { stops } : {}), ...(vcdPath ? { vcd: vcdPath } : {}) }, isError: false };
+      return { untrusted: log.length ? 'the design\'s messages (report, $display, assertions)' : undefined, text: clip(text), data: { project: name, top: mod, model, started: true, stoppedAtNs: st.now / 1000, finished: st.finished || null, limit: limit ? { kind: limit, ...(limit === 'time' ? { seconds: timeoutS } : { steps: SIM_LIMITS.steps }) } : null, failed, log, signals: sigs, warnings: diags.filter(d => d.severity !== 'error').map(diagJson), notes: head, messages, ...(sim.stopped ? { stopped: stops.at(-1) } : {}), ...(stops.length > 1 ? { stops } : {}), ...(vcdPath ? { vcd: vcdPath } : {}), ...(cov ? { coverage: covered.coverageData(cov, coverage) } : {}) }, isError: false };
     },
   },
 ];
