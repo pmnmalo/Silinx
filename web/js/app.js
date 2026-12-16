@@ -31,7 +31,7 @@ import { isLabFile } from '/core/labs.js';
 import { primitiveTemplates } from '/core/prim-templates.js';
 import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
 import { projectBoardOf } from '/core/devices.js';
-import { setActionRunner, longPressMenu } from './ui.js';
+import { setActionRunner, longPressMenu, dialogOpen } from './ui.js';
 import { appLog, clearConsole, log, logError, logInfo, logLine, logWarning, renderDiagnostics, setDiagnostics, showConsolePage, uiLog } from './console.js';
 import { watchStale } from './stale-page.js';
 import { isOwnFailure } from './own-error.js';
@@ -311,11 +311,13 @@ async function reopenFiles(paths, between = async () => {}) {
 setMessageSink((text, level) => (level === 'error' ? logError : level === 'warning' ? logWarning : logInfo)(text));
 // (the toolbar's buttons refreshed when a command ends: Undo / Redo follow the project's history at once, #1199)
 // (the commands not finished yet counted, a dialog they open on its way: the UI tests wait for it, #5230)
-setActionRunner((label, fn) => {
+// (a command the user started while another records: its own Undo step, unless it was started in a dialog, part of the
+// command that opened it, #8390)
+setActionRunner((label, fn, { own = false } = {}) => {
   procState.actions++;
   let r;
   // (a command that replaces or removes files: a version of the project kept first, #5740: web/js/versions.js)
-  try { r = NOT_RECORDED.test(String(label || '')) ? fn() : history.run(label, riskyReason(label) ? async () => { await (await import('./versions.js')).versionBefore(label); return fn(); } : fn); } catch (e) { procState.actions--; throw e; }
+  try { r = NOT_RECORDED.test(String(label || '')) ? fn() : history.run(label, riskyReason(label) ? async () => { await (await import('./versions.js')).versionBefore(label); return fn(); } : fn, { own: own && !dialogOpen() }); } catch (e) { procState.actions--; throw e; }
   Promise.resolve(r).finally(() => { procState.actions--; refreshSteps(); }).catch(() => {});
   return r;
 });

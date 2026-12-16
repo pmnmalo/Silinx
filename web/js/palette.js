@@ -34,7 +34,7 @@ export function openPalette({ commands = [], files = [], placeholder = 'Search c
   const run = e => {
     if (!e) return;
     close(e);
-    Promise.resolve().then(() => (e.kind === 'command' ? runAction(e.c.label, e.c.action) : e.f.open())).catch(err => {
+    Promise.resolve().then(() => (e.kind === 'command' ? runAction(e.c.label, e.c.action, { own: true }) : e.f.open())).catch(err => {
       // (its failure in the console, as a menu's, #4747: never only in the browser's own)
       console.error(err);
       message(`${e.kind === 'command' ? e.c.label : e.f.path}: ${err.message || err}`, 'error');

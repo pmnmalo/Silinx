@@ -168,7 +168,10 @@ addEventListener('keydown', e => {
 // how a menu command runs (the app records the ones that change the project: Undo / Redo)
 let actionRunner = (label, fn) => fn();
 export function setActionRunner(f) { actionRunner = f; }
-export const runAction = (label, fn) => actionRunner(label, fn);
+// (`own`: a command the user started, a menu's, the toolbar's, a key's: an Undo step of its own, #8390)
+export const runAction = (label, fn, opts) => actionRunner(label, fn, opts);
+/** Whether a dialog is open (a command the user starts in it is part of the one that opened it, #8390). */
+export const dialogOpen = () => dialogStack.length > 0;
 // where a message goes (#3591: a menu action's error, an editor's "No quick fix here."): the app's console
 // (setMessageSink, app.js), a toast in a page without one (the demos); level: 'error', 'warning' or 'info'
 let messageSink = (text, level) => toast(text, level === 'info' ? 'info' : 'error');
@@ -246,7 +249,7 @@ function buildMenu(items) {
       e.stopPropagation(); closeMenus();
       // (its command's name, the history's and a version's reason: its label, or `command` when the label is short, #5897)
       const name = it.command ?? it.label;
-      Promise.resolve().then(() => runAction(name, it.action)).catch(err => { console.error(err); message(`${name}: ${err.message || err}`, 'error'); });
+      Promise.resolve().then(() => runAction(name, it.action, { own: true })).catch(err => { console.error(err); message(`${name}: ${err.message || err}`, 'error'); });
     });
     m.append(row);
   }

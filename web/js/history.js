@@ -68,8 +68,13 @@ export function createHistory(api, hooks) {
   const serial = fn => { const r = chain.then(fn, fn); chain = r.catch(() => {}); return r; };
   const reset = () => { undoStack.length = 0; redoStack.length = 0; hooks.changed?.(); };
 
-  /** Run a command; what it changes in the project becomes one Undo step. Nested commands join it. */
-  async function run(label, fn) {
+  /**
+   * Run a command; what it changes in the project becomes one Undo step. Nested commands join it; one the user started
+   * (`own`: a menu's, the toolbar's, a key's) while another is still recording waits for that one's end and makes a step
+   * of its own (#8390).
+   */
+  async function run(label, fn, { own = false } = {}) {
+    while (cur && own) await pending;
     if (cur) return fn();
     const name = hooks.project();
     if (!name) return fn();

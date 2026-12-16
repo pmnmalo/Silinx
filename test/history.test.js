@@ -138,6 +138,42 @@ test('nested commands make one step; no change, no step; a new command clears Re
   assert.equal(files.get('src/a.vhd'), 'typed', 'the document\'s save is not undone');
 });
 
+// #8390: a command the user starts (a menu's, `own`) while another is still recording waits for that one's end and makes a
+// step of its own, undone alone; one nested inside a command's fn (not `own`) still joins it
+test('#8390 a command the user starts while another records: a step of its own, after it; a nested one joins', async () => {
+  let release;
+  const { api, files, h } = setup();
+  const order = [];
+  const first = h.run('Add Source', async () => { await api.writeFile('P', 'src/new.vhd', 'N'); await new Promise(r => { release = r; }); order.push('first'); });
+  await new Promise(r => setTimeout(r, 0));
+  const second = h.run('Remove', async () => { order.push('second'); await api.deleteFile('P', 'src/b.v'); }, { own: true });
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(order, [], 'Remove waits for Add Source');
+  assert.ok(files.has('src/b.v'));
+  release();
+  await Promise.all([first, second]);
+  assert.deepEqual(order, ['first', 'second']);
+  assert.equal(h.undoLabel(), 'Remove');
+  await h.undo();
+  assert.deepEqual([files.get('src/b.v'), files.get('src/new.vhd')], ['B', 'N'], 'one Undo reverts Remove alone');
+  assert.equal(h.undoLabel(), 'Add Source');
+  await h.undo();
+  assert.equal(files.has('src/new.vhd'), false);
+  // (two the user starts while one records: each its step, in the order started)
+  let go;
+  const a = h.run('A', async () => { await api.writeFile('P', 'src/a.vhd', '1'); await new Promise(r => { go = r; }); });
+  await new Promise(r => setTimeout(r, 0));
+  const b = h.run('B', () => api.writeFile('P', 'src/a.vhd', '2'), { own: true }), c = h.run('C', () => api.writeFile('P', 'src/a.vhd', '3'), { own: true });
+  go();
+  await Promise.all([a, b, c]);
+  assert.equal(files.get('src/a.vhd'), '3');
+  for (const [label, was] of [['C', '2'], ['B', '1'], ['A', 'A']]) { assert.equal((await h.undo()).label, label); assert.equal(files.get('src/a.vhd'), was); }
+  // (a nested one: started inside the command's fn, it joins it)
+  await h.run('Outer', async () => { await api.writeFile('P', 'src/a.vhd', 'o'); await h.run('Inner', () => api.writeFile('P', 'src/b.v', 'i')); });
+  assert.equal((await h.undo()).label, 'Outer');
+  assert.deepEqual([files.get('src/a.vhd'), files.get('src/b.v')], ['A', 'B']);
+});
+
 test('an Undo clicked while the command is still running waits for it; files changed since: asked first', async () => {
   let release;
   const asked = [];

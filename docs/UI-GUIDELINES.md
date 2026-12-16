@@ -63,6 +63,9 @@ answer here.
   (and a result's Replace) is a command of the project's history, put back by Edit ▸ Undo, as by its toast's Undo
   (#8602); its page has no title, its counts are in its status line and an invalid regular expression is said in the
   console.
+- **One command, one Undo step**: a command the user starts (a menu's, the toolbar's, the command palette's, a key's) while
+  another is still running waits for it to end and is an Undo step of its own (#8390, `web/js/history.js` run's `own`); only
+  a command started inside another (by its code, or in the dialog it opened) joins its step.
 - **The side panels** are all alike (see below).
 - **Its view is its own** (#3074): what a document shows and how is kept in its editor, one per open document: a
   check box of its options (the Karnaugh map's 3D), a choice (the variables' order), Show K-map, a turn, a zoom,

@@ -97,7 +97,7 @@ export function selectionKeys(e, tree, cur) {
   }
   if (e.key === 'Delete' || e.key === 'Backspace') {
     const rows = keys.size > 1 ? selectedRows(tree) : pickable(cur) ? [cur] : [];
-    if (rows.length) runAction('Remove', () => removeSources(sourcesOf(rows)));
+    if (rows.length) runAction('Remove', () => removeSources(sourcesOf(rows)), { own: true });
     return true;
   }
   return false;
