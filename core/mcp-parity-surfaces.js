@@ -10,7 +10,6 @@ import { VIEW, EDITOR } from './mcp-parity.js';
 const V = { view: VIEW }, ED = { editor: EDITOR };
 const STOP = { view: 'a run stopped: the MCP client cancels its call (notifications/cancelled)' };
 const missing = (n, what) => ({ missing: `#${n}: ${what}` });
-const PNML = missing(8613, 'the Petri net\'s Analysis and PNML export and import');
 const ARRANGE = missing(8614, 'Arrange of an ASM chart and of a state diagram, an ASM chart\'s Encoding, Algebra from Module');
 const PART_TRY = missing(8643, 'a part package\'s Check and Try it');
 // a drawing's Try it bar (its panel's): run by try_it, its steps per cycle; its panel moved or closed, the view's
@@ -58,7 +57,7 @@ export const SURFACE_PARITY = {
     ...BAR, ...TRY,
     'Select and move': ED, 'Place': ED, 'Transition': ED, 'Arc': ED, 'Inhibitor': ED, 'Delete the selection': ED,
     'Check': ['check_drawing'],
-    '⋮ > ∑ Analysis': PNML, '⋮ > PNML ⇩': PNML, '⋮ > PNML ⇧': PNML,
+    '⋮ > ∑ Analysis': ['related_view'], '⋮ > PNML ⇩': ['pnml export'], '⋮ > PNML ⇧': ['pnml import'],
   }),
   ...under('Truth table', {
     '⋮ > Algebra from Module…': ARRANGE,
