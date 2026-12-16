@@ -131,6 +131,15 @@ In the Simulation tab, right-click a test bench (or the empty space): **Verifica
 last regression and adds, edits or removes its items and its escapes; **Save and Run Regression** saves it and runs it. **Run Regression**
 runs it alone; its report is in the console.
 
+## Mutation checks
+
+A test bench that passes is only as good as the bugs it would catch. A **mutation check** makes small changes to a
+module, one at a time (an operator swapped, a `not` dropped, a constant changed, a condition inverted, a state's transition
+dropped), and runs the bench on each one. A change the bench fails on is *killed*. One it still passes on *survived*:
+the bench does not check what it changes, unless the change does nothing (`c and c` becomes `c or c`). The report lists
+each survivor with its line, and gives the bench's score. A bench that kills nothing is reported as weak. Through an AI
+assistant it is the MCP's `mutation`.
+
 ## Design checks
 
 Check Syntax and the HDL editor, as you type, also look for what usually goes wrong: a latch inferred, an incomplete
@@ -177,7 +186,8 @@ browser, through adepttool on a local server).
 ## For an AI assistant
 
 The MCP server's tools (the `verify` and `board` sets): `verify` (an equivalence, the assertions or a property, the
-counterexample as a test bench), `verification_plan` and `regression` (the plan read or written, every check run),
+counterexample as a test bench), `verification_plan` and `regression` (the plan read or written, every check run), `mutation` (a test bench judged by
+the mutants of a module it kills),
 `simulate` with `coverage: "summary"` or `"full"` (the coverage report), `run_process` (`timing`, `power`), `timing_paths`, `capture_settings` and `capture`.
 See [Silinx for an AI assistant](ai-mcp.md).
 

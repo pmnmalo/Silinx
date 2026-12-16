@@ -1628,6 +1628,32 @@ with warnings when an item is not done or a check did not finish, or failed). Th
 problems as warnings) or writes it (`items`, `escapes`, each replacing its list, refused with the plan's problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 
+## Mutation checks
+
+A **mutation check** (`core/mutation.js`, #8707) judges a test bench by the bugs it catches. Small changes, **mutants**,
+are made to a module one at a time, and the bench is run on each:
+
+- an operator swapped: `and`/`or`, `nand`/`nor`, `xor`/`xnor`, `&`/`|`, `^` → `&`, `&&`/`||`, `+`/`-`, `=`/`/=`,
+  `==`/`!=`, `===`/`!==`, `<` → `>=`, `>` → `<=`, `>=` → `<`. An assignment's `<=` (VHDL's or Verilog's) is never changed,
+  and neither is a sign;
+- a `not` (`~`, `!`) dropped;
+- a constant changed: a bit literal's or a bit string's last bit flipped, a sized decimal or hexadecimal one made one more
+  (one less at its width's top), an integer one more. Never a range's bounds (`3 downto 0`, `[3:0]`), and never an index
+  (`sw(3)`, `sw[3]`);
+- an `if`'s, `elsif`'s or if-generate's condition inverted;
+- a **transition dropped**: in a process or an always block, an assignment to a target named after a state (`state`,
+  `next_state`) made a null statement.
+
+Mutants are made from the lexers' tokens, inside the module's architecture or module only, in the text's order; at most
+100 (the MCP's `max`), spread evenly over the module. The bench must pass on the design first. A mutant is **killed** when
+the bench fails on it, it stops on a run-time error, or it does not finish within twice the design's run. It **survived**
+when the bench still passes: the bench does not check what it changes, or the change is equivalent to the design
+(gates-fpga's `c and c` → `c or c`). A mutant that does not compile or elaborate is left out of the score. The report
+gives each survivor (its file, line and change; the first 20), the score (killed of the mutants that compile), and a
+warning: the bench is **weak** when it kills none; otherwise the survivors are counted. A module with no operator,
+constant, condition or transition of its own has no mutant, and is warned of. The MCP's `mutation` (the `verify` set)
+runs it on the simulation view's sources (`bench`, `module`, `max`, `seed`).
+
 ## The bench: one model, two views
 
 Decided with the maintainer (#5200), and since the bench-only design (#6431, #6590) one document, the bench. Its model

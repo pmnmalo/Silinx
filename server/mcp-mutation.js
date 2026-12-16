@@ -1,0 +1,40 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The MCP server's mutation check (#8707, the verification roadmap's phase 4, #8659, server/mcp.js): a test bench judged
+// by the bugs it catches, core/mutation.js run on the simulation view's sources as simulate and the regression run them:
+// the module's mutants, each killed or survived, the bench's score, and a weak bench warned of.
+import { toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRUSTED } from './mcp-util.js';
+
+export const MUTATION_TOOLS = [
+  {
+    name: 'mutation', title: 'Mutation Check',
+    description: 'Judge a test bench by the bugs it catches: small changes (mutants) are made to a module one at a time (an operator swapped, a `not` dropped, a constant\'s bit flipped, a condition inverted, a state\'s transition dropped) and the bench run on each. A mutant the bench fails on, or that does not finish, is killed; one it still passes on survived: the bench does not check what it changes (or the change is equivalent to the design). The report: each survivor with its line and change, the score (killed of the mutants that compile), a weak bench (killing none) warned of. The bench must pass on the design first.',
+    inputSchema: { type: 'object', properties: {
+      project: PROJECT,
+      bench: { type: 'string', description: 'The test bench (its module) run on each mutant.' },
+      module: { type: 'string', description: 'The module mutated (a VHDL or Verilog module of the design the bench tests).' },
+      max: { type: 'integer', minimum: 1, maximum: 500, description: 'At most this many mutants, spread over the module (default 100).' },
+      seed: { type: 'integer', minimum: 1, description: 'The simulation\'s random seed (a random bench\'s).' },
+    }, required: ['project', 'bench', 'module'], additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false },
+    async run({ project: name, bench, module, max, seed }, { signal } = {}) {
+      const pj = await readProject(name);
+      const { compile } = await import('../core/compile.js');
+      const { isVerifyBench } = await import('../core/verify.js');
+      const { benchesOf } = await import('../core/regression.js');
+      const M = await import('../core/mutation.js');
+      // the simulation view's sources, as simulate's and the regression's (a counterexample's test bench of Verify's left out)
+      const srcs = (await viewSourcesOf(name, pj, true)).filter(s => !isVerifyBench(s.text));
+      const sims = new Set(srcs.filter(s => s.role === 'sim').map(s => s.path));
+      const benches = benchesOf(compile(srcs), f => sims.has(f));
+      const tb = benches.find(b => b.module.toLowerCase() === bench.toLowerCase());
+      if (!tb) throw toolError(`bench: no test bench ${bench} in ${name}${benches.length ? ` (its test benches: ${benches.map(b => b.module).join(', ')})` : ''}`);
+      const { dataFiles } = await import('./mcp-hdl.js');
+      const files = await dataFiles(name, srcs);
+      const r = M.mutationCheck({ srcs, bench: tb.module, module, seed: seed ?? null, files, ...(max ? { max } : {}), onMutant: () => { if (signal?.aborted) throw toolError('cancelled'); } });
+      if (r.error && !r.design) throw toolError(`module: ${r.error}`);
+      const text = M.mutationLines(r).join('\n');
+      if (r.error) throw toolError(text);
+      return { untrusted: PROJECT_UNTRUSTED, text, data: { project: name, bench: r.bench, module: r.module, file: r.file, counts: r.counts, score: r.score, weak: r.weak, mutants: r.mutants } };
+    },
+  },
+];
