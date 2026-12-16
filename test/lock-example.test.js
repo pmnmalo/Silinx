@@ -59,7 +59,8 @@ test('#5111 lock: every kind of source; each drawing the base of its HDL file, t
 });
 
 // (#8618) the state diagram checked with seven overlapping transitions: D1–D3's clear and enter both true, HOLD's alarm
-// and done; its conditions are exclusive now, clear and alarm still taking precedence (the lock behaves as before). Every
+// and done; its conditions are exclusive now, clear and alarm still taking precedence (the lock behaves as before; HOLD's
+// done listed first, the open synthesis's netlist as small as before: 129 slices, test/slice-estimate.test.js). Every
 // drawing checked as its editor's Check does (the MCP's check_drawing), with its exact warnings: the state diagram's ALARM
 // and the Petri net's deadlock are the design (the third failure locks it until a reset)
 test('#8618 lock: the drawings checked, their exact warnings; the state diagram\'s transitions exclusive', async () => {
@@ -80,7 +81,7 @@ test('#8618 lock: the drawings checked, their exact warnings; the state diagram\
   assert.deepEqual(fsm.transitions.map((t) => `${name(t.from)} → ${name(t.to)}: ${t.cond}`), [
     'D0 → FAIL: enter && !ok', 'D0 → D1: enter && ok',
     ...['D1', 'D2', 'D3'].flatMap((s, i) => [`${s} → D0: clear`, `${s} → FAIL: enter && !clear && !ok`, `${s} → ${['D2', 'D3', 'OPEN'][i]}: enter && !clear && ok`]),
-    'OPEN → D0: clear', 'FAIL → HOLD: ', 'HOLD → ALARM: alarm', 'HOLD → D0: done && !alarm',
+    'OPEN → D0: clear', 'FAIL → HOLD: ', 'HOLD → D0: done && !alarm', 'HOLD → ALARM: alarm',
   ]);
   // lock-circuit's diagram is the same one (but its link to an HDL file)
   const { generatedFile, ...rest } = fsm;   // eslint-disable-line no-unused-vars

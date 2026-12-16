@@ -40,8 +40,8 @@
 --   OPEN  : clear -> D0
 --   OPEN  : otherwise -> OPEN (stays)
 --   FAIL  : 1 -> HOLD
---   HOLD  : alarm -> ALARM
 --   HOLD  : done && !alarm -> D0
+--   HOLD  : alarm -> ALARM
 --   HOLD  : otherwise -> HOLD (stays)
 --   ALARM : (no transition: stays in ALARM)
 --==============================================================================
@@ -142,10 +142,10 @@ begin
             when S_FAIL =>
                 state_next <= S_HOLD;
             when S_HOLD =>
-                if alarm = '1' then
-                    state_next <= S_ALARM;
-                elsif (done = '1') and (alarm = '0') then
+                if (done = '1') and (alarm = '0') then
                     state_next <= S_D0;
+                elsif alarm = '1' then
+                    state_next <= S_ALARM;
                 end if;
             when S_ALARM =>
                 null;
@@ -192,4 +192,4 @@ begin
     end process output_logic;
 
 end architecture rtl;
--- silinx-sync drawing:6abbc98097e334b6 hdl:ccf85ca7d459435f (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:f28b69a5d1ea843f hdl:5102ff2965fad00f (generated from the drawing: edit it, not this file)

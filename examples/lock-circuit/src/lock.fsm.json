@@ -242,17 +242,17 @@
       "outputs": {}
     },
     {
-      "id": "t14",
-      "from": "s7",
-      "to": "s8",
-      "cond": "alarm",
-      "outputs": {}
-    },
-    {
       "id": "t15",
       "from": "s7",
       "to": "s1",
       "cond": "done && !alarm",
+      "outputs": {}
+    },
+    {
+      "id": "t14",
+      "from": "s7",
+      "to": "s8",
+      "cond": "alarm",
       "outputs": {}
     }
   ],
