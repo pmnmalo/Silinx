@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRUSTED } from './mcp-util.js';
 
 const ITEM = {
-  type: 'object', description: 'An item: { id, module, what (a sentence), method (directed, random, formal), check }; check: a bench\'s { bench, seeds (random), time_ns, end }, a proof\'s { proof (equivalence, assertions, property), reference, property, state, outputs, depth }.',
+  type: 'object', description: 'An item: { id, module, what, method (directed, random, formal), check }; check: a bench\'s { bench, seeds, time_ns, end, mutation (least score, %) }, a proof\'s { proof (equivalence, assertions, property), reference, property, state, outputs, depth }.',
   properties: { id: { type: 'string' }, module: { type: 'string' }, what: { type: 'string' }, method: { type: 'string', enum: ['directed', 'random', 'formal'] }, check: { type: 'object' } },
   required: ['id', 'module', 'what', 'method', 'check'],
 };
@@ -37,7 +37,7 @@ function itemLines(plan, last) {
   const verdict = new Map((last?.items || []).map(i => [i.id, i]));
   return plan.items.map(it => {
     const v = verdict.get(it.id);
-    const check = it.method === 'formal' ? `${it.check?.proof ?? '?'}${it.check?.reference ? ` with ${it.check.reference}` : ''}` : `${it.check?.bench ?? '?'}${it.check?.seeds?.length ? `, seeds ${it.check.seeds.join(', ')}` : ''}`;
+    const check = it.method === 'formal' ? `${it.check?.proof ?? '?'}${it.check?.reference ? ` with ${it.check.reference}` : ''}` : `${it.check?.bench ?? '?'}${it.check?.seeds?.length ? `, seeds ${it.check.seeds.join(', ')}` : ''}${it.check?.mutation != null ? `, mutation score at least ${it.check.mutation}%` : ''}`;
     return `${it.id} (${it.module}, ${it.method}: ${check}): ${it.what}${v ? ` [${v.done ? 'done' : 'NOT DONE'}: ${v.why}]` : ' [not run]'}`;
   });
 }

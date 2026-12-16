@@ -26,6 +26,8 @@ export function benchItems(app, name) {
     '-', { label: 'Source Properties…', action: () => wizards().then(w => w.sourceProperties(file())) },
     simPropsItem,
     '-', ...planItems,
+    // (the bench judged by the bugs it catches, #8707: web/js/mutation-run.js, loaded when chosen)
+    { label: 'Mutation Check…', action: () => import('./mutation-run.js').then(m => m.mutationDialog(name)) },
   ].filter(Boolean);
 }
 /** The hierarchy's empty space's menu. */

@@ -25,7 +25,7 @@ const plain = t => h('span', { 'data-no-i18n': '' }, t);
 
 /** An item's check in a few words. */
 const checkWords = it => (it.method === 'formal' ? `${it.check?.proof ?? ''}${it.check?.reference ? ` with ${it.check.reference}` : ''}${it.check?.state ? ` ${it.check.property} ${it.check.state}` : it.check?.property ? ` ${it.check.property}` : ''}`
-  : `${it.check?.bench ?? ''}${it.check?.seeds?.length ? `, seeds ${it.check.seeds.join(', ')}` : ''}`);
+  : `${it.check?.bench ?? ''}${it.check?.seeds?.length ? `, seeds ${it.check.seeds.join(', ')}` : ''}${it.check?.mutation != null ? `, mutation ≥ ${it.check.mutation}%` : ''}`);
 
 /** The item editor: an item (`it`, none: a new one) asked; the edited item, or null (cancelled). `others`: the plan's
  *  other items (an id must be its own). */
@@ -39,6 +39,8 @@ async function editItem(it, others) {
   const seeds = h('input', { type: 'text', class: 'vp-seeds', value: (c.seeds || []).join(', '), placeholder: '1, 2, 3' });
   const time = h('input', { type: 'text', class: 'vp-time', value: c.time_ns ?? '', placeholder: '(until it ends)' });
   const end = h('input', { type: 'text', class: 'vp-end', value: c.end ?? '' });
+  // (the least mutation score of the bench on the module, #8707; empty: none asked)
+  const mutation = h('input', { type: 'text', class: 'vp-mutation', value: c.mutation ?? '', placeholder: '(none)' });
   const proof = select(PROOFS, c.proof ?? 'equivalence'); proof.classList.add('vp-proof');
   const reference = select(names(false).concat(names(true)), c.reference ?? ''); reference.classList.add('vp-reference');
   const property = select(PROPERTIES, c.property ?? 'never'); property.classList.add('vp-property');
@@ -46,13 +48,13 @@ async function editItem(it, others) {
   const outputs = h('input', { type: 'text', class: 'vp-outputs', value: (c.outputs || []).join(', '), placeholder: 'a, b' });
   const depth = h('input', { type: 'text', class: 'vp-depth', value: c.depth ?? '', placeholder: '20' });
   const rows = {
-    bench: field('Test bench:', bench), seeds: field('Seeds:', seeds), time: field('Time (ns):', time), end: field('End message:', end),
+    bench: field('Test bench:', bench), seeds: field('Seeds:', seeds), time: field('Time (ns):', time), end: field('End message:', end), mutation: field('Least mutation score (%):', mutation),
     proof: field('Proof:', proof), reference: field('Reference:', reference), property: field('Property:', property), state: field('State:', state),
     outputs: field('Outputs:', outputs), depth: field('Depth (cycles):', depth),
   };
   const show = () => {
     const formal = method.value === 'formal', p = proof.value, pr = property.value;
-    const on = { bench: !formal, seeds: method.value === 'random', time: !formal, end: !formal, proof: formal, reference: formal && p === 'equivalence',
+    const on = { bench: !formal, seeds: method.value === 'random', time: !formal, end: !formal, mutation: !formal, proof: formal, reference: formal && p === 'equivalence',
       property: formal && p === 'property', state: formal && p === 'property' && pr !== 'exclusive', outputs: formal && p === 'property' && pr === 'exclusive', depth: formal };
     for (const [k, els] of Object.entries(rows)) for (const el of els) el.style.display = on[k] ? '' : 'none';
   };
@@ -67,7 +69,8 @@ async function editItem(it, others) {
         ...(proof.value === 'property' ? { property: property.value, ...(property.value === 'exclusive' ? { outputs: list(outputs.value) } : { state: state.value.trim() }) } : {}),
         ...(num(depth.value) !== undefined ? { depth: num(depth.value) } : {}) }
       : { bench: bench.value, ...(method.value === 'random' && list(seeds.value).length ? { seeds: list(seeds.value).map(Number) } : {}),
-        ...(num(time.value) !== undefined ? { time_ns: num(time.value) } : {}), ...(end.value.trim() ? { end: end.value.trim() } : {}) };
+        ...(num(time.value) !== undefined ? { time_ns: num(time.value) } : {}), ...(end.value.trim() ? { end: end.value.trim() } : {}),
+        ...(num(mutation.value) !== undefined ? { mutation: num(mutation.value) } : {}) };
     return { id: id.value.trim(), module: mod.value, what: what.value.trim(), method: method.value, check };
   };
   const validate = () => {

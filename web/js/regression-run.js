@@ -17,7 +17,7 @@ import { proveCheck } from '/core/regression-prove.js';
 
 const PROCESS = 'Run Regression';
 // a report line's console kind: a failure an error, a check that did not finish or run a warning
-const kindOf = l => (/^(FAILED|  NOT DONE|  BACK)\b/.test(l) ? 'err' : /^did not\b/.test(l) ? 'warn' : undefined);
+const kindOf = l => (/^(FAILED|  NOT DONE|  BACK)\b/.test(l) ? 'err' : /^(did not\b|    survived:)/.test(l) ? 'warn' : undefined);
 
 /** The project's verification plan: { plan, problems, exists }. */
 export async function readPlan() {
@@ -30,8 +30,8 @@ export async function lastRegression() {
   try { return JSON.parse(await api.readFile(S.project.name, REGRESSION_PATH)); } catch { return null; }
 }
 
-// the data files the benches read ($readmemh, textio), with the sources' texts, as Simulate gives them
-async function dataFiles(srcs) {
+/** The data files the benches read ($readmemh, textio), with the sources' texts, as Simulate gives them. */
+export async function dataFiles(srcs) {
   const map = new Map(srcs.map(s => [s.path, s.text]));
   for (const f of filesState.fileTree.filter(f => /\.(mem|hex|txt|dat|coe|bin)$/i.test(f) && !/^build\//.test(f))) {
     try { map.set(f, await api.readFile(S.project.name, f)); } catch { /* ignore */ }

@@ -92,6 +92,15 @@ export const SIM_PT = {
   'Someone else': 'Outra pessoa',
   'Kept': 'Guardado',
   'Back': 'Voltou',
+  // Mutation Check… (web/js/mutation-run.js, #8707)
+  'Mutation Check…': 'Verificação por Mutação…',
+  'Mutation Check': 'Verificação por Mutação',
+  'Mutants, at most:': 'Mutantes, no máximo:',
+  'Least mutation score (%):': 'Pontuação de mutação mínima (%):',
+  'Started : "Mutation Check".': 'Iniciado : "Verificação por Mutação".',
+  'Run': 'Executar',
+  'Mutation Check: the design has no module to mutate': 'Verificação por Mutação: o projeto não tem nenhum módulo para mutar',
+  'Each mutant is a small change to the module (an operator, a constant, a condition, a state\'s transition); the bench is run on each, and a mutant it still passes on is one it does not check.': 'Cada mutante é uma pequena alteração ao módulo (um operador, uma constante, uma condição, a transição de um estado); a bancada de teste é executada em cada um, e um mutante em que ela ainda passa é um que ela não verifica.',
   'Started : "Run Regression".': 'Iniciado : "Executar Regressão".',
   'Process "Run Regression" failed: fix the verification plan first (Verification Plan…)': 'O processo "Executar Regressão" falhou: corrija primeiro o plano de verificação (Plano de Verificação…)',
 };

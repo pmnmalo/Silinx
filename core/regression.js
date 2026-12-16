@@ -19,6 +19,7 @@ import { startCoverage, coverageReport } from './coverage.js';
 import { naturalCompare } from './hier-order.js';
 import { escRegExp } from './escape.js';
 import { severityOf } from './log-severity.js';
+import { mutationCheck, mutantChange } from './mutation.js';
 
 export const REGRESSION_PATH = 'build/regression.json';
 // a bench's run with no time of its plan's: 100 ms simulated, at most; and, whatever its time, 60 s, and 20 million time
@@ -155,7 +156,13 @@ export async function runRegression(plan, { benches, srcs, files, prove, onCheck
     checks.push(done);
     await onCheck?.(done);
   }
-  const items = (plan.items || []).map(it => ({ id: it.id, module: it.module, method: it.method, ...itemVerdict(it, checks.filter(c => c.items.includes(it.id)), points) }));
+  const items = [];
+  for (const it of plan.items || []) {
+    const mine = checks.filter(c => c.items.includes(it.id));
+    // (a least mutation score: its bench's mutation check on the item's module, once its bench passes, #8707)
+    const mutation = it.check?.mutation != null && mine.length && mine.every(c => c.status === 'passed') ? await mutationOf(it, mine[0], { srcs, files }) : null;
+    items.push({ id: it.id, module: it.module, method: it.method, ...itemVerdict(it, mine, points, mutation), ...(mutation ? { mutation } : {}) });
+  }
   // (each escape kept when its test passes: the bug has not come back)
   const escapes = (plan.escapes || []).map(e => {
     const c = checks.find(x => x.escapes.includes(e.id));
@@ -167,8 +174,28 @@ export async function runRegression(plan, { benches, srcs, files, prove, onCheck
   return { checks, items, escapes, counts };
 }
 
-// an item's verdict from its checks: { done, why }
-function itemVerdict(it, mine, points) {
+// an item's mutation check (its bench, its first seed's, on its module): { min, score (%), killed, live, survived (the
+// first 5: 'file:line: change (kind)'), error }
+async function mutationOf(it, c, { srcs, files }) {
+  const r = await mutationCheck({ srcs, bench: c.bench, module: it.module, seed: c.seed, timeNs: c.timeNs, end: c.end, files });
+  const live = r.counts.killed + r.counts.survived;
+  const surv = r.mutants.filter(m => m.status === 'survived').slice(0, 5).map(m => `${r.file}:${m.line}: ${mutantChange(m)} (${m.kind})`);
+  return { min: it.check.mutation, score: r.score == null ? null : Math.round(100 * r.score), killed: r.counts.killed, live, survived: surv, ...(r.error ? { error: r.error } : {}) };
+}
+
+// an item's verdict from its checks (and its mutation check's): { done, why }
+function itemVerdict(it, mine, points, mutation) {
+  const v = benchVerdict(it, mine, points);
+  if (!mutation || !v.done) return v;
+  if (mutation.error) return { done: false, why: `its mutation check: ${mutation.error}` };
+  const of = `${mutation.killed} of ${mutation.live} mutants killed`;
+  if (mutation.score == null) return { done: false, why: `${v.why}; ${it.module} has no mutant to score` };
+  if (mutation.score < mutation.min) return { done: false, why: `mutation score ${mutation.score}%, at least ${mutation.min}% wanted (${of})` };
+  return { done: true, why: `${v.why}; mutation score ${mutation.score}% (${of}, at least ${mutation.min}%)` };
+}
+
+// an item's verdict from its benches' runs: { done, why }
+function benchVerdict(it, mine, points) {
   const not = mine.filter(c => c.status !== 'passed');
   const name = c => `${c.bench ?? it.check?.proof}${c.seed != null ? ` (seed ${c.seed})` : ''}`;
   if (it.method === 'formal') {
@@ -199,7 +226,11 @@ export function regressionLines({ checks, items, escapes = [], counts }) {
   }
   if (items.length) {
     lines.push('The verification plan:');
-    for (const i of items) lines.push(`  ${i.done ? 'done' : 'NOT DONE'}: ${i.id} (${i.module}, ${i.method}): ${i.why}`);
+    for (const i of items) {
+      lines.push(`  ${i.done ? 'done' : 'NOT DONE'}: ${i.id} (${i.module}, ${i.method}): ${i.why}`);
+      // (its score too low: what its bench does not check, the first mutants that survived)
+      if (!i.done && i.mutation?.score != null && i.mutation.score < i.mutation.min) for (const m of i.mutation.survived) lines.push(`    survived: ${m}`);
+    }
   }
   if (escapes.length) {
     lines.push('The escapes:');

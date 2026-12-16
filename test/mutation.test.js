@@ -5,7 +5,7 @@
 // survivors its equivalent mutants). The MCP's: test/mcp-mutation.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mutantsOf, mutationCheck, mutationLines } from '../core/mutation.js';
+import { mutantsOf, mutationCheck, mutationLines, benchUut } from '../core/mutation.js';
 import { example } from './examples-lib.mjs';
 
 const V = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
@@ -101,7 +101,7 @@ const SRCS = (lang, checks) => (lang === 'vhdl'
   ? [{ path: 'src/cnt.vhd', lang, role: 'design', text: V }, { path: 'sim/tb.vhd', lang, role: 'sim', text: TB_V(checks) }]
   : [{ path: 'src/cnt.v', lang, role: 'design', text: L }, { path: 'sim/tb.v', lang, role: 'sim', text: TB_L(checks) }]);
 
-test('#8707 the mutants of a VHDL module: each kind, in its architecture only (no port, no range, no `<=`), in the text\'s order', () => {
+test('#8707 the mutants of a VHDL module: each kind, in its architecture only (no port, no range, no `<=`), in the text\'s order', async () => {
   assert.deepEqual(list(V, 'vhdl'), [
     '8:49 constant: \'0\' => \'1\'',
     '11:5 condition inverted: rising_edge(clk) => not (rising_edge(clk))',
@@ -132,7 +132,7 @@ test('#8707 the mutants of a VHDL module: each kind, in its architecture only (n
   assert.deepEqual(mutantsOf(V, 'vhdl', 'other'), []);
 });
 
-test('#8707 the mutants of a Verilog module: each kind, in its module only (no header, no range, no `<=`)', () => {
+test('#8707 the mutants of a Verilog module: each kind, in its module only (no header, no range, no `<=`)', async () => {
   assert.deepEqual(list(L, 'verilog'), [
     '2:15 constant: 1\'b0 => 1\'b1',
     '4:5 condition inverted: rst => !(rst)',
@@ -166,8 +166,8 @@ test('#8707 the mutants of a Verilog module: each kind, in its module only (no h
 const run = (lang, checks = true, more = {}) => mutationCheck({ srcs: SRCS(lang, checks), bench: 'tb', module: 'cnt', ...more });
 const kinds = r => Object.fromEntries(['killed', 'survived', 'stillborn'].map(k => [k, r.mutants.filter(m => m.status === k).map(m => `${m.line} ${m.kind}`)]));
 
-test('#8707 a mutation check, in VHDL and in Verilog: a bench that checks the count kills every mutant but those it cannot see (an initial value the reset overrides, the reset\'s transition, the clock\'s edge); its score', () => {
-  const r = run('vhdl');
+test('#8707 a mutation check, in VHDL and in Verilog: a bench that checks the count kills every mutant but those it cannot see (an initial value the reset overrides, the reset\'s transition, the clock\'s edge); its score', async () => {
+  const r = await run('vhdl');
   assert.deepEqual(r.design.status, 'passed');
   assert.deepEqual(r.counts, { mutants: 24, killed: 21, survived: 3, stillborn: 0, made: 24 });
   assert.equal(r.score, 21 / 24);
@@ -181,7 +181,7 @@ test('#8707 a mutation check, in VHDL and in Verilog: a bench that checks the co
   ]);
   // (a killed mutant: why, its bench's first error)
   assert.deepEqual(r.mutants.find(m => m.kind === 'operator'), { line: 12, col: 14, kind: 'operator', from: '=', to: '/=', status: 'killed', why: 'count 0, expected 1 (sim/tb.vhd:18)' });
-  const l = run('verilog');
+  const l = await run('verilog');
   assert.deepEqual(l.counts, { mutants: 24, killed: 21, survived: 3, stillborn: 0, made: 24 });
   assert.deepEqual(mutationLines(l), [
     '  survived: src/cnt.v:2: 1\'b0 → 1\'b1 (constant)',
@@ -192,32 +192,32 @@ test('#8707 a mutation check, in VHDL and in Verilog: a bench that checks the co
   ]);
 });
 
-test('#8707 a weak bench (it only runs the design): it kills no mutant, warned; at most `max` mutants, spread over the module', () => {
+test('#8707 a weak bench (it only runs the design): it kills no mutant, warned; at most `max` mutants, spread over the module', async () => {
   for (const [lang, f] of [['vhdl', 'cnt.vhd'], ['verilog', 'cnt.v']]) {
-    const r = run(lang, false);
+    const r = await run(lang, false);
     assert.equal(r.weak, true, lang);
     assert.deepEqual(mutationLines(r).slice(-3), ['  … 4 more survived', 'Mutation check of cnt by tb: 0 of 24 mutants killed (0%).', 'WARNING: tb is weak: it kills no mutant of cnt.'], lang);
     assert.ok(mutationLines(r)[0].startsWith(`  survived: src/${f}:`), lang);
   }
-  const r = run('vhdl', true, { max: 6 });
+  const r = await run('vhdl', true, { max: 6 });
   assert.deepEqual(r.mutants.map(m => m.line), [8, 12, 13, 15, 15, 20], 'every fourth');
   assert.equal(mutationLines(r).at(-2), 'Mutation check of cnt by tb: 5 of 6 mutants killed (83%) (6 of its 24, spread over it).');
 });
 
-test('#8707 refused: a bench that fails on the design itself, a module that is none; a module with nothing to change; a mutant that does not compile left out of the score', () => {
+test('#8707 refused: a bench that fails on the design itself, a module that is none; a module with nothing to change; a mutant that does not compile left out of the score', async () => {
   const bad = SRCS('vhdl', true).map(s => (s.role === 'design' ? { ...s, text: s.text.replace('n <= n + 1', 'n <= n + 2') } : s));
-  const r = mutationCheck({ srcs: bad, bench: 'tb', module: 'cnt' });
+  const r = await mutationCheck({ srcs: bad, bench: 'tb', module: 'cnt' });
   assert.deepEqual(mutationLines(r), ['Mutation check of cnt by tb: tb does not pass on the design itself (failed: count 2, expected 1 (sim/tb.vhd:18)): fix it first.']);
   assert.deepEqual(r.mutants, []);
-  assert.deepEqual(mutationLines(run('vhdl', true, { module: 'nope' })), ['Mutation check of nope by tb: no module nope in the design.']);
+  assert.deepEqual(mutationLines(await run('vhdl', true, { module: 'nope' })), ['Mutation check of nope by tb: no module nope in the design.']);
   // (a module of wires only: no mutant)
   const wires = [{ path: 'src/w.v', lang: 'verilog', role: 'design', text: 'module w (input a, output y);\n  assign y = a;\nendmodule\n' },
     { path: 'sim/tb.v', lang: 'verilog', role: 'sim', text: 'module tb;\n  reg a = 0; wire y;\n  w uut (.a(a), .y(y));\n  initial begin #1 if (y !== a) $error("y"); $finish; end\nendmodule\n' }];
-  assert.deepEqual(mutationLines(mutationCheck({ srcs: wires, bench: 'tb', module: 'w' })), ['Mutation check of w by tb: 0 of 0 mutants killed.', 'WARNING: w has no mutant: no operator, constant, condition or transition of its own to change.']);
+  assert.deepEqual(mutationLines(await mutationCheck({ srcs: wires, bench: 'tb', module: 'w' })), ['Mutation check of w by tb: 0 of 0 mutants killed.', 'WARNING: w has no mutant: no operator, constant, condition or transition of its own to change.']);
   // (a mutant that does not compile, left out of the score: a generate's choice made a module that is none)
   const gen = [{ path: 'src/g.v', lang: 'verilog', role: 'design', text: 'module g (input [3:0] a, output [3:0] y);\n  localparam N = 4;\n  generate if (N == 4) begin : b\n    assign y = ~a;\n  end else begin : c\n    wide u (.a(a), .y(y));\n  end endgenerate\nendmodule\n' },
     { path: 'sim/tb.v', lang: 'verilog', role: 'sim', text: 'module tb;\n  reg [3:0] a = 4\'b0101; wire [3:0] y;\n  g uut (.a(a), .y(y));\n  initial begin #1 if (y !== 4\'b1010) $error("y"); $finish; end\nendmodule\n' }];
-  const st = mutationCheck({ srcs: gen, bench: 'tb', module: 'g' });
+  const st = await mutationCheck({ srcs: gen, bench: 'tb', module: 'g' });
   assert.deepEqual(st.mutants.map(m => [m.line, m.kind, m.status, m.why]), [[2, 'constant', 'stillborn', "src/g.v:6: module/entity 'wide' not found (instance 'u')"],
     [3, 'condition inverted', 'stillborn', "src/g.v:6: module/entity 'wide' not found (instance 'u')"], [3, 'operator', 'stillborn', "src/g.v:6: module/entity 'wide' not found (instance 'u')"],
     [3, 'constant', 'stillborn', "src/g.v:6: module/entity 'wide' not found (instance 'u')"], [4, 'not dropped', 'killed', 'y (sim/tb.v:4)']]);
@@ -227,8 +227,8 @@ test('#8707 refused: a bench that fails on the design itself, a module that is n
   assert.deepEqual(mutantsOf(vg, 'vhdl', 'g').map(m => `${m.kind}: ${m.from} => ${m.to}`), ['condition inverted: W = 4 => not (W = 4)', 'operator: = => /=', 'constant: 4 => 5']);
 });
 
-test('#8707 #8709 the examples\' benches: gates-fpga\'s kills all but its equivalent mutants (`c and c` → `c or c`); clock-fpga\'s, its failures printed as ERROR lines, kills its mutants', () => {
-  const g = mutationCheck({ srcs: example('gates-fpga').sources, bench: 'tb_gates', module: 'gates' });
+test('#8707 #8709 the examples\' benches: gates-fpga\'s kills all but its equivalent mutants (`c and c` → `c or c`); clock-fpga\'s, its failures printed as ERROR lines, kills its mutants', async () => {
+  const g = await mutationCheck({ srcs: example('gates-fpga').sources, bench: 'tb_gates', module: 'gates' });
   assert.deepEqual(mutationLines(g), [
     '  survived: src/gates.vhd:52: and → or (operator)',
     '  survived: src/gates.vhd:53: and → or (operator)',
@@ -236,8 +236,21 @@ test('#8707 #8709 the examples\' benches: gates-fpga\'s kills all but its equiva
     'Mutation check of gates by tb_gates: 33 of 36 mutants killed (92%).',
     'WARNING: 3 mutants survived: tb_gates does not check what they change (or they are equivalent to the design).',
   ]);
-  const c = mutationCheck({ srcs: example('clock-fpga').sources, bench: 'tb_clock', module: 'digital_clock', max: 20 });
+  const c = await mutationCheck({ srcs: example('clock-fpga').sources, bench: 'tb_clock', module: 'digital_clock', max: 20 });
   assert.equal(c.weak, false);
   assert.ok(c.counts.killed >= 10, JSON.stringify(c.counts));
   assert.ok(c.mutants.some(m => m.status === 'killed' && /^ERROR: /.test(m.why)), 'killed by its own ERROR line');
+});
+
+test('#8707 the module a bench tests, its unit under test (the Simulation tab\'s): the mutated module when none is named; a bench that tests none refused', async () => {
+  const ex = example('traffic-fpga');
+  assert.equal(benchUut(ex.sources, 'tb_traffic'), 'top');
+  assert.equal(benchUut(SRCS('vhdl', true), 'tb'), 'cnt');
+  assert.equal(benchUut(SRCS('verilog', true), 'tb'), 'cnt');
+  const r = await mutationCheck({ srcs: SRCS('verilog', true), bench: 'tb' });
+  assert.equal(r.module, 'cnt');
+  assert.equal(r.counts.killed, 21);
+  const alone = [{ path: 'sim/tb.v', lang: 'verilog', role: 'sim', text: 'module tb;\n  initial $finish;\nendmodule\n' }];
+  assert.equal(benchUut(alone, 'tb'), null);
+  assert.deepEqual(mutationLines(await mutationCheck({ srcs: alone, bench: 'tb' })), ['Mutation check by tb: tb tests no module of the design: name the module.']);
 });

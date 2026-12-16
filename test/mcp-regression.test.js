@@ -190,3 +190,22 @@ test('#8704 an example with a plan: isqrt-fpga\'s, copied with the project, its 
   assert.deepEqual(r.text.split('\n').slice(-4), ['The verification plan:', '  done: display (isqrt_top, directed): its test bench passes',
     '  done: c-function (isqrt, random): its test bench passes, every cover point reached (3)', 'Regression: 2 checks, 2 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.']);
 });
+
+test('#8707 an item\'s least mutation score through the MCP: written, read, and the regression\'s verdict by it', async () => {
+  let r = await ok('verification_plan', { project: 'r', items: [item('count', 'directed', { bench: 'tb_cnt', mutation: 60 })] });
+  r = await ok('verification_plan', { project: 'r' });
+  assert.match(r.text.split('\n')[1], /^count \(cnt, directed: tb_cnt, mutation score at least 60%\): /);
+  r = await ok('regression', { project: 'r' });
+  assert.ok(r.text.split('\n').includes('  done: count (cnt, directed): its test bench passes; mutation score 82% (9 of 11 mutants killed, at least 60%)'), r.text);
+  assert.deepEqual(r.data.items[0].mutation, { min: 60, score: 82, killed: 9, live: 11, survived: r.data.items[0].mutation.survived });
+  assert.equal(r.data.items[0].mutation.survived.length, 2);
+  // (above its score: not done, its survivors under it)
+  await ok('verification_plan', { project: 'r', items: [item('count', 'directed', { bench: 'tb_cnt', mutation: 90 })] });
+  r = await ok('regression', { project: 'r' });
+  const lines = r.text.split('\n');
+  const at = lines.indexOf('  NOT DONE: count (cnt, directed): mutation score 82%, at least 90% wanted (9 of 11 mutants killed)');
+  assert.ok(at > 0, r.text);
+  assert.ok(lines[at + 1].startsWith('    survived: ') && lines[at + 2].startsWith('    survived: '), r.text);
+  await fails('verification_plan', { project: 'r', items: [item('count', 'directed', { bench: 'tb_cnt', mutation: 120 })] }, "the plan is not written: item 'count': check: mutation: the least mutation score, 0 to 100 (%)");
+  await ok('verification_plan', { project: 'r', items: [] });
+});

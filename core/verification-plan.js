@@ -5,9 +5,10 @@
 // check, a test bench (a random one's seeds: the simulation's random seed, #8695) or a proof (Verify's: an equivalence
 // with a reference module, the module's assertions, a state diagram's property). The evidence that counts as done
 // follows from the method (core/regression.js itemVerdicts): directed, the bench passes; random, it passes for every
-// seed and every cover point is reached; formal, proved. Its escapes: each bug found late (on the board, by a teacher
-// or a student), what was seen, who found it and when, its cause and the test bench that keeps its case, run by every
-// regression. Isomorphic: the MCP's verification_plan and regression
+// seed and every cover point is reached, and its bench's mutation score on the module is at least its `mutation` (#8707);
+// formal, proved. Its escapes: each bug found late (on the board, by a teacher or a student), what was seen, who found it
+// and when, its cause and the test bench that keeps its case, run by every regression. Isomorphic: the MCP's
+// verification_plan and regression
 // (server/mcp-regression.js), the interface's.
 //
 //   parsePlan(text)       { plan, problems }: the file's plan (an empty one for no file), what is wrong with it
@@ -105,6 +106,7 @@ function checkOf(it) {
         out.push(c.property === 'exclusive' ? 'check: outputs: two or more 1-bit outputs' : 'check: state: the state of the drawing');
     }
     if (c.depth != null && !(Number.isInteger(c.depth) && c.depth >= 1 && c.depth <= MAX_DEPTH)) out.push(`check: depth: 1 to ${MAX_DEPTH} cycles`);
+    if (c.mutation != null) out.push('check: mutation: a test bench\'s, not a proof\'s');
     return out;
   }
   if (c.proof != null) out.push(`check: a ${it.method} item's is a test bench, not a proof`);
@@ -117,6 +119,8 @@ function checkOf(it) {
   }
   if (c.time_ns != null && !(typeof c.time_ns === 'number' && c.time_ns > 0 && c.time_ns <= MAX_TIME_NS)) out.push(`check: time_ns: more than 0, at most ${MAX_TIME_NS} ns`);
   if (c.end != null && !isText(c.end)) out.push('check: end: the message that ends the bench');
+  // (the least mutation score of the bench on the item's module, #8707)
+  if (c.mutation != null && !(Number.isInteger(c.mutation) && c.mutation >= 0 && c.mutation <= 100)) out.push('check: mutation: the least mutation score, 0 to 100 (%)');
   return out;
 }
 

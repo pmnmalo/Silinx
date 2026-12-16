@@ -1653,8 +1653,18 @@ when the bench still passes: the bench does not check what it changes, or the ch
 (gates-fpga's `c and c` → `c or c`). A mutant that does not compile or elaborate is left out of the score. The report
 gives each survivor (its file, line and change; the first 20), the score (killed of the mutants that compile), and a
 warning: the bench is **weak** when it kills none; otherwise the survivors are counted. A module with no operator,
-constant, condition or transition of its own has no mutant, and is warned of. The MCP's `mutation` (the `verify` set)
-runs it on the simulation view's sources (`bench`, `module`, `max`, `seed`).
+constant, condition or transition of its own has no mutant, and is warned of. The module mutated is the one named, or the
+one the bench tests (its unit under test, as the Simulation tab shows it); a bench that tests none must name one. The
+MCP's `mutation` (the `verify` set) runs it on the simulation view's sources (`bench`, `module`, `max`, `seed`). In the
+interface a test bench's menu in the Simulation tab holds **Mutation Check…**: its dialog names the bench, the module
+(the one it tests by default) and how many mutants at most (100), and its report goes to the console (each survivor a
+warning; the process completed, with warnings when a mutant survived or the bench is weak, or failed when it could not
+run).
+
+A plan item with a test bench may ask for a **least mutation score** (`check.mutation`, 0 to 100 %): once its bench
+passes, the regression runs the bench's mutation check on the item's module (its first seed's run), and the item is
+done only when the score is at least that much. Below it the item is not done, and the first five surviving mutants are
+listed under it. The Verification Plan dialog's item editor has the field, Least mutation score (%).
 
 ## The bench: one model, two views
 

@@ -8,6 +8,7 @@
 // the simulation's sources.
 //
 //   mutantsOf(text, lang, module)   the module's mutants: [{ line, col, kind, from, to, text }]
+//   benchUut(srcs, bench)           the module a test bench tests (its unit under test), or null
 //   mutationCheck(ctx)              the bench run on each: { module, bench, file, mutants, killed, survived, ... }
 //   mutationLines(result)           its report as text lines
 
@@ -15,6 +16,8 @@ import { lex } from '../packages/silinx-hdl/src/vhdl/lexer.js';
 import { tokenize } from '../packages/silinx-hdl/src/verilog/lexer.js';
 import { compile } from './compile.js';
 import { runBench } from './regression.js';
+import { uutOf } from './sim-hierarchy.js';
+import { instancesOf } from './hier-order.js';
 
 // a check's mutants, at most (spread over the module evenly when it has more); a mutant's run: 10 s at most
 const MAX_MUTANTS = 100;
@@ -156,14 +159,29 @@ function spread(list, max) {
   return Array.from({ length: max }, (_, k) => list[Math.floor(k * list.length / max)]);
 }
 
+/** The module the test bench `bench` tests (the Simulation tab's unit under test, core/sim-hierarchy.js): a module of
+ *  the design (`srcs`' that are not simulation files) it instantiates; null when it instantiates none. */
+export function benchUut(srcs, bench, lib = compile(srcs)) {
+  const sims = new Set(srcs.filter(s => s.role === 'sim').map(s => s.path));
+  const byName = new Map([...lib.modules.values()].map(m => [lc(m.name), m]));
+  const u = uutOf(byName.get(lc(bench))?.name ?? bench, {
+    instancesOf: n => (byName.has(lc(n)) ? instancesOf(byName.get(lc(n))) : null),
+    isDesign: n => { const m = byName.get(lc(n)); return !!m && m.kind !== 'package' && !sims.has(m.file); },
+  });
+  return u ? byName.get(lc(u.module)).name : null;
+}
+
 /** A mutation check: the test bench `bench` run on the design `srcs` ([{ path, lang, text, role }]), then on each
- *  mutant of `module` (at most `max`). `seed`, `timeNs`, `end`, `files`: the bench's run, as the regression's; a
- *  mutant's run lasts twice the design's at most. `onMutant(m)` after each. { module, bench, file, design: the bench's
+ *  mutant of `module` (none: the module the bench tests, benchUut) (at most `max`). `seed`, `timeNs`, `end`, `files`: the bench's run, as the regression's; a
+ *  mutant's run lasts twice the design's at most. `onMutant(m)` after each (awaited). { module, bench, file, design: the bench's
  *  run on the design, mutants (each with its status: killed | survived | stillborn (it does not compile), and why),
  *  counts: { mutants, killed, survived, stillborn, made (before `max`) }, score (killed of those that compile, 0 to 1,
  *  null with none), weak }; `error` (and no mutants) when the module is none or the bench fails on the design. */
-export function mutationCheck({ srcs, bench, module, seed = null, timeNs = null, end = null, files, max = MAX_MUTANTS, onMutant, limits = MUTANT_LIMITS }) {
+export async function mutationCheck({ srcs, bench, module: asked, seed = null, timeNs = null, end = null, files, max = MAX_MUTANTS, onMutant, limits = MUTANT_LIMITS }) {
   const lib = compile(srcs);
+  // (none asked: the module the bench tests)
+  const module = asked ?? benchUut(srcs, bench, lib) ?? '';
+  if (!module) return { module: null, bench, file: null, design: null, mutants: [], counts: { mutants: 0, killed: 0, survived: 0, stillborn: 0, made: 0 }, score: null, weak: false, error: `${bench} tests no module of the design: name the module` };
   const mod = lib.modules.get(module) ?? [...lib.modules.values()].find(m => lc(m.name) === lc(module));
   const base = { module, bench, file: mod?.file ?? null, design: null, mutants: [], counts: { mutants: 0, killed: 0, survived: 0, stillborn: 0, made: 0 }, score: null, weak: false };
   if (!mod || mod.kind === 'package') return { ...base, error: `no module ${module} in the design` };
@@ -175,30 +193,32 @@ export function mutationCheck({ srcs, bench, module, seed = null, timeNs = null,
   const made = mutantsOf(src.text, src.lang, mod.name);
   // (a mutant runs twice as long as the design did; one that ended with nothing left to happen, as long as the bench may)
   const mtime = design.endedNs != null ? Math.max(2 * design.endedNs, 1000) : timeNs;
-  const mutants = spread(made, max).map((m) => {
+  const mutants = [];
+  for (const m of spread(made, max)) {
     const r = runBench(srcs.map(s => (s === src ? { ...s, text: m.text } : s)), bench, { ...opts, timeNs: mtime, limits });
     const status = r.status === 'error' ? 'stillborn' : r.status === 'passed' ? 'survived' : 'killed';
     const why = r.status === 'failed' ? r.messages[0] ?? 'it failed' : r.status === 'timeout' ? 'it did not finish' : r.status === 'error' ? r.messages[0] ?? 'it does not compile' : null;
     const done = { line: m.line, col: m.col, kind: m.kind, from: m.from, to: m.to, status, why };
-    onMutant?.(done);
-    return done;
-  });
+    mutants.push(done);
+    await onMutant?.(done);
+  }
   const n = k => mutants.filter(m => m.status === k).length;
   const counts = { mutants: mutants.length, killed: n('killed'), survived: n('survived'), stillborn: n('stillborn'), made: made.length };
   const live = counts.killed + counts.survived;
   return { ...base, design, mutants, counts, score: live ? counts.killed / live : null, weak: live > 0 && counts.killed === 0 };
 }
 
-const change = m => (m.kind === 'not dropped' ? `${m.from} dropped` : m.kind === 'transition dropped' ? `${m.from.replace(/\s+/g, ' ')} dropped` : m.kind === 'condition inverted' ? `${m.from.replace(/\s+/g, ' ')} inverted` : `${m.from} → ${m.to}`);
+/** A mutant's change in words: `a and b` → `a or b`, `x dropped`, `c inverted`. */
+export const mutantChange = m => (m.kind === 'not dropped' ? `${m.from} dropped` : m.kind === 'transition dropped' ? `${m.from.replace(/\s+/g, ' ')} dropped` : m.kind === 'condition inverted' ? `${m.from.replace(/\s+/g, ' ')} inverted` : `${m.from} → ${m.to}`);
 
 /** A mutation check's report: a line per surviving mutant (the first 20), the score, and its warnings. */
 export function mutationLines(r) {
-  if (r.error) return [`Mutation check of ${r.module} by ${r.bench}: ${r.error}.`];
+  if (r.error) return [r.module ? `Mutation check of ${r.module} by ${r.bench}: ${r.error}.` : `Mutation check by ${r.bench}: ${r.error}.`];
   const c = r.counts;
   const live = c.killed + c.survived;
   const lines = [];
   const surv = r.mutants.filter(m => m.status === 'survived');
-  for (const m of surv.slice(0, SURVIVORS_SHOWN)) lines.push(`  survived: ${r.file}:${m.line}: ${change(m)} (${m.kind})`);
+  for (const m of surv.slice(0, SURVIVORS_SHOWN)) lines.push(`  survived: ${r.file}:${m.line}: ${mutantChange(m)} (${m.kind})`);
   if (surv.length > SURVIVORS_SHOWN) lines.push(`  … ${surv.length - SURVIVORS_SHOWN} more survived`);
   const of = c.made > c.mutants ? ` (${c.mutants} of its ${c.made}, spread over it)` : '';
   lines.push(`Mutation check of ${r.module} by ${r.bench}: ${c.killed} of ${live} mutant${live === 1 ? '' : 's'} killed${live ? ` (${Math.round(100 * r.score)}%)` : ''}${of}${c.stillborn ? `; ${c.stillborn} did not compile` : ''}.`);

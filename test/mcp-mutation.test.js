@@ -37,6 +37,9 @@ test('#8707 mutation: gates-fpga\'s bench kills every mutant but its equivalent 
   assert.deepEqual([r.data.bench, r.data.module, r.data.file, r.data.counts, r.data.weak], ['tb_gates', 'gates', 'basys2/src/gates.vhd', { mutants: 36, killed: 33, survived: 3, stillborn: 0, made: 36 }, false]);
   assert.equal(r.data.score, 33 / 36);
   assert.deepEqual(r.data.mutants.filter(m => m.status === 'survived').map(m => [m.line, m.from, m.to]), [[52, 'and', 'or'], [53, 'and', 'or'], [54, 'and', 'or']]);
+  // (no module named: the one the bench tests)
+  const u = await ok('mutation', { project: 'g', bench: 'tb_gates' });
+  assert.equal(u.text, r.text);
   // (at most `max`, spread over it)
   const m = await ok('mutation', { project: 'g', bench: 'tb_gates', module: 'gates', max: 4 });
   assert.equal(m.text.split('\n').at(-1), 'Mutation check of gates by tb_gates: 4 of 4 mutants killed (100%) (4 of its 36, spread over it).');

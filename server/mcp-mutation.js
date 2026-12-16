@@ -11,10 +11,10 @@ export const MUTATION_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       bench: { type: 'string', description: 'The test bench (its module) run on each mutant.' },
-      module: { type: 'string', description: 'The module mutated (a VHDL or Verilog module of the design the bench tests).' },
+      module: { type: 'string', description: 'The module mutated, a VHDL or Verilog module of the design (none: the one the bench tests, its unit under test).' },
       max: { type: 'integer', minimum: 1, maximum: 500, description: 'At most this many mutants, spread over the module (default 100).' },
       seed: { type: 'integer', minimum: 1, description: 'The simulation\'s random seed (a random bench\'s).' },
-    }, required: ['project', 'bench', 'module'], additionalProperties: false },
+    }, required: ['project', 'bench'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false },
     async run({ project: name, bench, module, max, seed }, { signal } = {}) {
       const pj = await readProject(name);
@@ -30,8 +30,8 @@ export const MUTATION_TOOLS = [
       if (!tb) throw toolError(`bench: no test bench ${bench} in ${name}${benches.length ? ` (its test benches: ${benches.map(b => b.module).join(', ')})` : ''}`);
       const { dataFiles } = await import('./mcp-hdl.js');
       const files = await dataFiles(name, srcs);
-      const r = M.mutationCheck({ srcs, bench: tb.module, module, seed: seed ?? null, files, ...(max ? { max } : {}), onMutant: () => { if (signal?.aborted) throw toolError('cancelled'); } });
-      if (r.error && !r.design) throw toolError(`module: ${r.error}`);
+      const r = await M.mutationCheck({ srcs, bench: tb.module, module, seed: seed ?? null, files, ...(max ? { max } : {}), onMutant: () => { if (signal?.aborted) throw toolError('cancelled'); } });
+      if (r.error && !r.design) throw toolError(r.module ? `module: ${r.error}` : `bench: ${r.error}`);
       const text = M.mutationLines(r).join('\n');
       if (r.error) throw toolError(text);
       return { untrusted: PROJECT_UNTRUSTED, text, data: { project: name, bench: r.bench, module: r.module, file: r.file, counts: r.counts, score: r.score, weak: r.weak, mutants: r.mutants } };

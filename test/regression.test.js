@@ -267,3 +267,24 @@ test('#8709 a bench that reports its failures as printed ERROR lines ($display, 
   r = runBench([vhd], 'tb_q');
   assert.deepEqual([r.status, r.messages], ['failed', ['ERROR: LD0 is off (sim/tb_q.vhd:5)']]);
 });
+
+test('#8707 an item\'s least mutation score: its bench\'s mutation check on its module once it passes; done at or above it, not done below it with its survivors; a formal item\'s refused', async () => {
+  assert.deepEqual(checkPlan({ items: [item('a', 'directed', { bench: 'tb_cnt', mutation: 101 }), item('b', 'random', { bench: 'tb_cnt', mutation: 50.5 }), item('c', 'formal', { proof: 'assertions', mutation: 50 })] }),
+    ["item 'a': check: mutation: the least mutation score, 0 to 100 (%)", "item 'b': check: mutation: the least mutation score, 0 to 100 (%)", "item 'c': check: mutation: a test bench's, not a proof's"]);
+  const run = async (min, bench = 'tb_cnt') => {
+    const plan = { items: [item('count', 'directed', { bench, mutation: min })] };
+    return runRegression(plan, { benches: BENCHES.filter(b => b.module === bench), srcs: SRCS });
+  };
+  // (a bench that checks nothing: below the score, its survivors under it)
+  let r = await run(50, 'tb_finish');
+  assert.deepEqual(regressionLines(r).slice(1), ['The verification plan:', '  NOT DONE: count (cnt, directed): mutation score 0%, at least 50% wanted (0 of 4 mutants killed)',
+    '    survived: src/cnt.v:2: rst inverted (condition inverted)', '    survived: src/cnt.v:2: 0 → 1 (constant)', '    survived: src/cnt.v:2: + → - (operator)', '    survived: src/cnt.v:2: 1 → 2 (constant)',
+    'Regression: 1 check, 1 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 0 of 1 item done.']);
+  assert.deepEqual(r.items[0].mutation, { min: 50, score: 0, killed: 0, live: 4, survived: ['src/cnt.v:2: rst inverted (condition inverted)', 'src/cnt.v:2: 0 → 1 (constant)', 'src/cnt.v:2: + → - (operator)', 'src/cnt.v:2: 1 → 2 (constant)'] });
+  // (one that checks the count: at its score, done)
+  r = await run(100);
+  assert.deepEqual(r.items.map(i => [i.done, i.why]), [[true, 'its test bench passes; mutation score 100% (4 of 4 mutants killed, at least 100%)']]);
+  // (its bench failing: no mutation check, the bench's verdict)
+  r = await run(10, 'tb_fail');
+  assert.deepEqual(r.items.map(i => [i.done, i.why, i.mutation]), [[false, 'tb_fail FAILED', undefined]]);
+});

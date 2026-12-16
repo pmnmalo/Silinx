@@ -139,8 +139,11 @@ A test bench that passes is only as good as the bugs it would catch. A **mutatio
 module, one at a time (an operator swapped, a `not` dropped, a constant changed, a condition inverted, a state's transition
 dropped), and runs the bench on each one. A change the bench fails on is *killed*. One it still passes on *survived*:
 the bench does not check what it changes, unless the change does nothing (`c and c` becomes `c or c`). The report lists
-each survivor with its line, and gives the bench's score. A bench that kills nothing is reported as weak. Through an AI
-assistant it is the MCP's `mutation`.
+each survivor with its line, and gives the bench's score. A bench that kills nothing is reported as weak. Right-click a
+test bench in the Simulation tab and choose **Mutation Check…**; through an AI assistant it is the MCP's `mutation`.
+
+A plan item can ask for a *least mutation score*: the regression then checks the bench's score on the item's module, and
+the item is done only when the bench catches enough of the mutants.
 
 ## Design checks
 

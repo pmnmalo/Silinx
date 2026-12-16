@@ -152,6 +152,7 @@ const PRODUCERS = {
     'Implement Design': 'impl', 'Generate Programming File': 'impl', ...Object.fromEntries(Object.values(EXTRA_STEPS).map((p) => [p, 'impl'])) },
   // (the regression, #8704: its benches', the Simulation view's, #8755)
   'web/js/regression-run.js': { 'Run Regression': 'sim' },
+  'web/js/mutation-run.js': { 'Mutation Check': 'sim' },   // (a bench run on each mutant, #8707)
   // (Verify: the Simulation view's processes)
   'core/verify.js': { [VERIFY_PROCESS]: 'sim' }, 'core/verify-props.js': { [PROPERTY_PROCESS]: 'sim' }, 'core/verify-assert.js': { [ASSERT_PROCESS]: 'sim' },
 };
