@@ -52,3 +52,13 @@
 .ex-list { display: flex; flex-direction: column; gap: 6px; }
 .ex-pick { text-align: left; padding: 8px 10px; border: 1px solid var(--border-light); border-radius: 4px; background: var(--panel); color: var(--fg); cursor: pointer; font: inherit; }
 .ex-pick:hover { background: var(--hover); border-color: var(--accent); }
+
+/* a simulation's Coverage report (#8661, web/js/coverage-view.js): its parts covered, the test bench's row muted */
+.cov-report .cov-units tr.cov-unit { cursor: pointer; }
+.cov-report .cov-units tr.current td { background: var(--hover); }
+.cov-report .cov-units tr.cov-bench td { color: var(--muted); }
+.cov-report .cov-units tr.cov-totals td { font-weight: bold; border-top: 2px solid var(--border); }
+.cov-report td.cov-full { color: var(--success); }
+.cov-report td.cov-none { color: var(--danger); }
+.cov-report .cov-detail h4 { margin: 10px 0 2px; font-size: 12px; }
+.cov-report .cov-detail ul { margin: 0; padding-left: 18px; font-family: var(--mono); font-size: 12px; }

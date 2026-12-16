@@ -134,7 +134,7 @@ BEGIN
       -- 1. no request: the cars keep their green
       cycles(20 * T, CARS, BLANK, "no request");
       -- 2. a press (2 clock cycles) after the 5 s of green: the yellow 4 clock cycles later
-      btn(0) <= '1';
+      btn(0) <= '1';                                         -- @cover walk_request
       cycles(2, CARS, BLANK, "a press, before the yellow");
       btn(0) <= '0';
       cycles(2, CARS, BLANK, "a press, before the yellow");
@@ -149,14 +149,14 @@ BEGIN
       -- the request was cleared: the cars keep their green
       cycles(10 * T, CARS, BLANK, "after the crossing (the request cleared)");
       -- 4. night mode: from the cars' green (3 clock cycles: 2 synchronising flip-flops, the state)
-      sw(1) <= '1';
+      sw(1) <= '1';                                          -- @cover night_on
       cycles(3, CARS, BLANK, "night switched on");
       blinking(3 * T, NIGHT, DARK, BLANK, "night");
       sw(1) <= '0';                                          -- back to day
       blinking(3, NIGHT, DARK, BLANK, "night switched off");
       cycles(10 * T, CARS, BLANK, "day again");
       if errors = 0 then
-         report "Simulation finished OK" severity note;
+         report "Simulation finished OK" severity note;     -- @cover all_checks_passed
       else
          report "ERROR: " & integer'image(errors) & " wrong value(s)" severity error;
       end if;

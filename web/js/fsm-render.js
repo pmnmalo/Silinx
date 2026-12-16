@@ -98,7 +98,7 @@ export function mountRender(ctx) {
 
   // ---------------------------------------------------------------------------- rendering
   function render() {
-    const { M, sel, diags, sim, destroyed } = state(), picked = state().picked ?? ((t) => sel?.type === t.kind && sel.id === t.id);   // (each item selected, #7707)
+    const { M, sel, diags, sim, destroyed, coverage } = state(), picked = state().picked ?? ((t) => sel?.type === t.kind && sel.id === t.id);   // (each item selected, #7707)
     if (destroyed) return;
     const bad = new Map();
     for (const d of diags) for (const id of [d.state, d.transition].filter(Boolean)) if (d.severity !== 'info' && bad.get(id) !== 'error') bad.set(id, d.severity);
@@ -109,7 +109,8 @@ export function mountRender(ctx) {
       const g = geom(t);
       if (!g) continue;
       const isSel = picked({ kind: 'trans', id: t.id });
-      const cls = ['fsm-edge', isSel ? 'sel' : '', bad.get(t.id) ? (bad.get(t.id) === 'error' ? 'err' : 'warn') : '', hot === t.id ? 'hot' : ''].filter(Boolean).join(' ');
+      const cls = ['fsm-edge', isSel ? 'sel' : '', bad.get(t.id) ? (bad.get(t.id) === 'error' ? 'err' : 'warn') : '', hot === t.id ? 'hot' : '',
+        coverage?.transitions[t.id] === 0 ? 'uncovered' : ''].filter(Boolean).join(' ');   // (never taken in a simulation, #8661)
       const st = styleOf('trans', t), k = (st.fontSize ?? 12) / 12;
       const marker = isSel ? `${uid}-arr-sel` : hot === t.id ? `${uid}-arr-hot` : st.stroke && !bad.get(t.id) ? markerOf(st.stroke) : `${uid}-arr`;
       const grp = sv('g', { class: cls, 'data-trans': t.id, style: vars([['--fsm-edge', st.stroke], ['--fsm-ew', st.strokeWidth], ['--fsm-dash', dashOf(st)], ['--fsm-cap', st.dash === 'dotted' ? 'round' : null]]) });
@@ -131,7 +132,8 @@ export function mountRender(ctx) {
     for (const s of M.states) {
       const r = radiusOf(s);
       const isSel = picked({ kind: 'state', id: s.id });
-      const cls = ['fsm-state', isSel ? 'sel' : '', s.id === M.initial ? 'initial' : '', bad.get(s.id) ? (bad.get(s.id) === 'error' ? 'err' : 'warn') : '', sim?.state === s.id ? 'current' : ''].filter(Boolean).join(' ');
+      const cls = ['fsm-state', isSel ? 'sel' : '', s.id === M.initial ? 'initial' : '', bad.get(s.id) ? (bad.get(s.id) === 'error' ? 'err' : 'warn') : '', sim?.state === s.id ? 'current' : '',
+        coverage?.states[s.id] === 0 ? 'uncovered' : ''].filter(Boolean).join(' ');   // (never reached in a simulation, #8661)
       const st = styleOf('state', s);
       const grp = sv('g', { class: cls, 'data-state': s.id, transform: `translate(${s.x},${s.y})`,
         style: vars([['--fsm-fill', st.fill], ['--fsm-stroke', st.stroke], ['--fsm-sw', st.strokeWidth]]) });

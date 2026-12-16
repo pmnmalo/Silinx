@@ -130,6 +130,8 @@ function selectionProcesses(sel, view) {
       { id: 'sim-run', label: 'Simulate Behavioral Model', ico: 'wave', run: () => runSimulation(mod) },
       // (the models the project's tool generates: none in the flows with no netgen, #3707)
       ...Object.entries(SIM_MODEL_NAMES).filter(([step]) => simModelsOf(projectTool()).includes(step)).map(([step, name]) => ({ id: `sim-${step}`, label: `Simulate ${name} Model`, ico: 'wave', run: () => runSimulation(mod, step) })),
+      // (the behavioural simulation's coverage, #8661: its report, the simulation run first when none is open)
+      { id: 'sim-coverage', label: 'Coverage Report', ico: 'process', run: async () => (await import('./coverage-ui.js')).openCoverage(mod, runSimulation) },
     ] },
     { id: 'verify', label: 'Verify Equivalence…', ico: 'process', run: async () => (await import('./verify.js')).verifyProcess(mod) },   // (#3177)
     { id: 'verify-assert', label: 'Verify Assertions…', ico: 'process', run: async () => (await import('./verify.js')).assertProcess(mod) },

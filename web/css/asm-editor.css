@@ -273,6 +273,7 @@ html[data-theme="dark"] .asm-editor .try-it-body .fsm-led.on { background: #2d6b
 .asm-editor .asm-node:hover .asm-shape { stroke: var(--asm-accent); }
 .asm-editor .asm-node.sel .asm-shape { stroke: var(--asm-accent); stroke-width: 2.5; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--asm-accent) 60%, transparent)); }
 .asm-editor .asm-node.warn .asm-shape { stroke: var(--asm-warn); stroke-dasharray: 6 3; }
+.asm-editor .asm-node.uncovered .asm-shape { fill: color-mix(in srgb, var(--danger) 12%, var(--bg)); stroke-dasharray: 2 3; }   /* never reached in a simulation (#8661) */
 .asm-editor .asm-node.err .asm-shape { stroke: var(--asm-danger); stroke-dasharray: 6 3; stroke-width: 2; }
 .asm-editor .asm-node.drop .asm-shape { stroke: var(--asm-ok); stroke-width: 3; stroke-dasharray: none; }
 .asm-editor .asm-text { fill: var(--asm-fg); font: 12px var(--asm-mono); pointer-events: none; }

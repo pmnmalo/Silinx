@@ -1470,6 +1470,20 @@ and `data.coverage` (`coverageData`): `{ summary, warnings, totals, units }`, ea
 left uncovered (`lines` as `file:line`, `branches` as `file:line kind`, `toggles` as `port[bit] rise|fall`, `states` as
 `signal=state`, `transitions` as `signal: a > b`, `points`; at most 50 of each) with `summary`, every item with `full`.
 
+In the interface (`web/js/coverage-ui.js`, `web/js/coverage-view.js`), every behavioural simulation counts its coverage from
+its start; its first run's summary line is said in the console. The Simulation tab's **Coverage Report** (a process
+under SSim Simulator, the MCP's `simulate` with `coverage`) opens the report of the module's simulation, run first when
+none is open, as a document (`coverage:<module>`, its tab `Coverage (<module>)`): its toolbar's Refresh; a table of the
+instances (its name and module, indented by its depth), each part `hit/total (n%)` (– when there is nothing to cover), the
+test bench's row muted, the totals' row `Design under test`; below it, what the instance chosen (a click; the first of the
+design's at first) left uncovered (Lines never run, Branches never taken, Toggles never seen, States never reached,
+Transitions never taken, Cover points never reached, or Everything covered), a line or a branch a link to its source; its
+status line the totals (`Statements 61%` …). It is made again after each run of its SSim and by Refresh, each time its
+summary and its warnings said in the console. While it is open, the lines no instance ran are marked in their HDL
+editors (`xl-uncovered-line`, its tip "Never run in the simulation (its Coverage report)"), and a state diagram's states
+never reached and transitions never taken, and an ASM chart's states never reached, drawn dashed (`uncovered`), an
+editor opened meanwhile too; closed, the marks are taken off.
+
 ## The bench: one model, two views
 
 Decided with the maintainer (#5200), and since the bench-only design (#6431, #6590) one document, the bench. Its model

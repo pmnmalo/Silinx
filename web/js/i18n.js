@@ -36,6 +36,7 @@ import { PROGRAM_PT, PROGRAM_PT_PATTERNS } from './i18n-program.js';
 import { SUMMARY_PT, SUMMARY_PT_PATTERNS } from './i18n-summary.js';
 import { MESSAGES_PT, MESSAGES_PT_PATTERNS } from './i18n-messages.js';
 import { SIM_PT, SIM_PT_PATTERNS } from './i18n-sim.js';
+import { COVERAGE_PT, COVERAGE_PT_PATTERNS } from './i18n-coverage.js';
 import { PROJECT_PT, PROJECT_PT_PATTERNS } from './i18n-project.js';
 import { VERSIONS_PT, VERSIONS_PT_PATTERNS } from './i18n-versions.js';
 import { EXPR_PT_PATTERNS, ASM_EXPR_PT_PATTERNS } from './i18n-expr.js';
@@ -515,6 +516,7 @@ keep(PROGRAM_PT, PROGRAM_PT_PATTERNS);   // the open families' Configure Target 
 keep(SUMMARY_PT, SUMMARY_PT_PATTERNS);   // the Design Summary's values (#4518)
 keep(MESSAGES_PT, MESSAGES_PT_PATTERNS);   // toasts, dialogs, plain elements' texts (#3539), template literals' (#4748)
 keep(SIM_PT, SIM_PT_PATTERNS);   // the simulation's application lines: the Console's and SSim's (#5223)
+keep(COVERAGE_PT, COVERAGE_PT_PATTERNS);   // a simulation's coverage: its report, its console's lines (#8661)
 keep(PROJECT_PT, PROJECT_PT_PATTERNS);   // the project's lifecycle's application lines (#5254)
 keep(VERSIONS_PT, VERSIONS_PT_PATTERNS);   // a project's versions (#5740)
 keep({}, [...EXPR_PT_PATTERNS, ...ASM_EXPR_PT_PATTERNS]);

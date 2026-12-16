@@ -102,6 +102,7 @@ export function mountFsmEditor(container, opts = {}) {
   let fitted = false;
   let hist = [JSON.stringify(M)], hi = 0, lastKey = null, lastT = 0;
   let diags = [];
+  let coverage = null;   // (a simulation's coverage of its states and transitions, #8661: web/js/coverage-ui.js)
   let drag = null;
   let destroyed = false;
   let panel = null;                    // 'tables' | 'sim' | null
@@ -260,7 +261,7 @@ export function mountFsmEditor(container, opts = {}) {
   });
 
   // ---------------------------------------------------------------------------- geometry, rendering (fsm-render.js)
-  const { encOf, geom, render } = mountRender({ state: () => ({ M, sel, diags, sim, destroyed, picked: (t) => pick.has(t) }), uid, gEdges, gStates, stateById, updateToolbar });
+  const { encOf, geom, render } = mountRender({ state: () => ({ M, sel, diags, sim, destroyed, coverage, picked: (t) => pick.has(t) }), uid, gEdges, gStates, stateById, updateToolbar });
 
   // ---------------------------------------------------------------------------- inline editing (fsm-inline.js)
   const { closeInline, editLabel, editState } = mountFsmInline({
@@ -348,6 +349,8 @@ export function mountFsmEditor(container, opts = {}) {
     setLink(file) { linkModel(M, file); hist = hist.map((s) => linkSnapshot(s, file, normalizeFsm)); refreshLink(); },
     refreshLink,
     validate: () => { runValidate(); return diags.slice(); },
+    /** A simulation's coverage drawn (#8661: { states, transitions } by id, core/coverage-fsm.js drawingCoverage), or none. */
+    setCoverage(c) { coverage = c; render(); },
     focus,
     showPanel: (p) => { if (panel !== p) togglePanel(p); },
     get panel() { return panel; },   // (the panel shown: a link's view=try opens 'sim', #2869)

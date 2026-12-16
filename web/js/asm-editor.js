@@ -168,6 +168,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   // the view fitted once, when the canvas first has a size, or the user's from the first press or zoom: a first
   // fit coming late (the canvas sized on a slow machine) moved the drawing under the pointer while it dragged (#339)
   let fitted = false;
+  let coverage = null;   // (a simulation's coverage of its states, #8661: web/js/coverage-ui.js)
   let snap = true;
   let diags = [];
   let hist = [JSON.stringify(M)], hi = 0, lastKey = null, lastT = 0, shared = null;
@@ -346,7 +347,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   });
 
   // ---------------------------------------------------------------------------- rendering (asm-render.js)
-  const { render, updateToolbar } = mountRender({ state: () => ({ M, sel, diags, hist, hi, sim: simApi.view() }), uid, gBlocks, gEdges, gNodes, status,
+  const { render, updateToolbar } = mountRender({ state: () => ({ M, sel, diags, hist, hi, sim: simApi.view(), coverage }), uid, gBlocks, gEdges, gNodes, status,
     delBtn, encSel, nodeById, caseExits, exitsOf, drawTarget });
 
   const flash = (msg) => onMessage?.(msg);
@@ -427,6 +428,8 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
     // its HDL file linked (generatedFile, #245): nothing else changes, Undo / Redo keep the link
     setLink(file) { linkModel(M, file); hist = hist.map((s) => linkSnapshot(s, file)); },
     validate: () => { runValidate(); return diags.slice(); },
+    /** A simulation's coverage drawn (#8661: { states } by id, core/coverage-fsm.js drawingCoverage), or none. */
+    setCoverage(c) { coverage = c; render(); },
     // the box a problem is about selected and shown (a click on its line in the console)
     focusNode: (id) => focusNode(id),
     // the Try it panel ('sim', a design link's view=try opens it, #2881) or none (null)

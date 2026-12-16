@@ -245,6 +245,9 @@ async function runSimulationInner(mod, model, stale) {
   const design = elaborate(lib, mod);
   const files = await readDataFiles();
   const sim = new Simulator(design, { files });
+  // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
+  const coverage = model ? null : await import('./coverage-ui.js');
+  coverage?.trackCoverage(mod, sim, srcs);
   if (!design.top) { setStatus(procId, 'err'); R.log(`ERROR: cannot elaborate '${mod}': ${design.diags.map(d => d.message).join('; ')}`, 'err'); return; }
   if (!await confirmElabErrors(title, lib, design)) { setStatus(procId, 'err'); return; }
   R.log(`Simulation model ready: ${designSize(design)}. Launching SSim view.`, 'ok');
@@ -283,7 +286,7 @@ async function runSimulationInner(mod, model, stale) {
         // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
         // Run to Cursor's line, its editor's cursor's)
         breakpoints: () => simulateSettingsOf(S.project, { nodes: [] }).breakpoints, onStop: s => markStopLine(s),
-        cursor: file => cursorAt(file),
+        cursor: file => cursorAt(file), onRunEnd: () => coverage?.afterRun(mod),
         benches, onBench: name => { const d = findDoc(`isim:${name}`); if (d) openDoc({ id: d.id }); else runSimulation(name); },
         // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
         // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)

@@ -26,7 +26,7 @@ export function mountRender(ctx) {
   }
 
   function render() {
-    const { M, sel, diags, sim } = state();   // (sim: the Try it panel's present cycle, asm-sim.js view(), #2880)
+    const { M, sel, diags, sim, coverage } = state();   // (sim: the Try it panel's present cycle, asm-sim.js view(), #2880)
     const diagBy = new Map();
     for (const d of diags) {
       if (!d.nodeId) continue;
@@ -109,6 +109,7 @@ export function mountRender(ctx) {
       const sev = diagBy.get(n.id);
       if (sev === 'error') cls.push('err'); else if (sev === 'warning') cls.push('warn');
       if (n.id === M.initial) cls.push('initial');
+      if (coverage?.states[n.id] === 0) cls.push('uncovered');   // (never reached in a simulation, #8661)
       if (sim) {
         if (n.id === sim.state) cls.push('sim-cur');
         if (n.id === sim.next) cls.push('sim-next');

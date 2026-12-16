@@ -38,6 +38,9 @@
 .fsm-editor .fsm-edge:hover .fsm-edge-line { stroke: var(--asm-accent); }
 .fsm-editor .fsm-edge.sel .fsm-edge-line { stroke: var(--asm-accent); stroke-width: max(2.6px, calc(var(--fsm-ew, 1.6) * 1px)); }
 .fsm-editor .fsm-edge.warn .fsm-edge-line { stroke: var(--asm-warn); stroke-dasharray: 6 3; }
+/* never reached / taken in a simulation (#8661: its Coverage report open) */
+.fsm-editor .fsm-state.uncovered .fsm-circle { fill: color-mix(in srgb, var(--danger) 12%, var(--bg)); stroke-dasharray: 2 3; }
+.fsm-editor .fsm-edge.uncovered .fsm-edge-line { stroke-dasharray: 2 4; opacity: 0.7; }
 .fsm-editor .fsm-edge.err .fsm-edge-line { stroke: var(--asm-danger); stroke-dasharray: 6 3; }
 .fsm-editor .fsm-edge.hot .fsm-edge-line { stroke: var(--fsm-hot); stroke-width: 3; stroke-dasharray: 8 4; }
 .fsm-editor .fsm-arrowhead { fill: color-mix(in srgb, var(--asm-fg) 85%, transparent); }

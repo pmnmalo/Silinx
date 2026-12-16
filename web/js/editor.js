@@ -209,6 +209,29 @@ const stopField = StateField.define({
   },
   provide: f => EditorView.decorations.from(f),
 });
+// the lines a simulation never ran (#8661: its Coverage report's, web/js/coverage-ui.js), marked while the report is open
+const uncoveredLines = StateEffect.define();
+const uncoveredMark = () => Decoration.line({ class: 'xl-uncovered-line', attributes: { title: t('Never run in the simulation (its Coverage report)') } });
+const uncoveredField = StateField.define({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    deco = deco.map(tr.changes);
+    for (const e of tr.effects) if (e.is(uncoveredLines)) deco = Decoration.set(e.value.map(at => uncoveredMark().range(at)));
+    return deco;
+  },
+  provide: f => EditorView.decorations.from(f),
+});
+/** The lines of an editor (createEditor's; 1-based) a simulation never ran, marked; none: unmarked. */
+function markUncovered({ view }, lines = []) {
+  const doc = view.state.doc, at = [...new Set(lines)].filter(l => l >= 1 && l <= doc.lines).sort((x, y) => x - y).map(l => doc.line(l).from);
+  view.dispatch({ effects: uncoveredLines.of(at) });
+}
+/** The lines an editor marks as never run (markUncovered's). */
+function uncoveredOf({ view }) {
+  const out = [];
+  view.state.field(uncoveredField).between(0, view.state.doc.length, from => { out.push(view.state.doc.lineAt(from).number); });
+  return out;
+}
 /** Mark the line `line` of an editor (createEditor's; 1-based) as where a debugger stopped, scrolled into view; null: none. */
 function markStop({ view }, line = null) {
   const doc = view.state.doc, at = line >= 1 && line <= doc.lines ? doc.line(line).from : null;
@@ -372,7 +395,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
         // under the pointer, a right-click's Rename Symbol… then off its name)
         breaking.of(breakpoints ? gutter({ class: 'cm-bp-gutter', renderEmptyElements: true }) : []), lineNumbers(), foldGutter(), indentFold, highlightActiveLineGutter(),
         history(), drawSelection(), highlightActiveLine(), bracketMatching(), closeBrackets(),
-        highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, stopField, peersField, peerSelField,
+        highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, stopField, uncoveredField, peersField, peerSelField,
         highlightingOf(status.syntax, lang, text.length), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }), EditorView.contentAttributes.of({ 'aria-label': `${path.split('/').pop() || t('Text')}, ${t(editorLangName(status.syntax))}` }),
         viewSettings.extensions, readOnliness.of(EditorState.readOnly.of(readOnly)), phrasing.of(EditorState.phrases.of(phrases())),
         lang === 'vhdl' || lang === 'verilog' ? autocompletion({ override: [ctx => (ro() ? null : completions(ctx))], icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] }) : wordsCompletion(status.syntax, cpu, renderKind, project),   // (the others', #6488)
@@ -489,6 +512,9 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
     // (where a debugger stopped, #6650: marked, or none)
     markStop(line) { markStop({ view }, line); },
     stopLine: () => stopLineOf({ view }),
+    // (the lines a simulation never ran, #8661: marked, or none)
+    markUncovered(lines) { markUncovered({ view }, lines); },
+    uncoveredLines: () => uncoveredOf({ view }),
     gotoLine(line, col = 1) {
       const off = offsetOf({ line: Math.max(0, line - 1), ch: Math.max(0, col - 1) });
       view.dispatch({ selection: { anchor: off }, effects: [flashLine.of(view.state.doc.lineAt(off).from), EditorView.scrollIntoView(off, { y: 'nearest', yMargin: 120 })] });

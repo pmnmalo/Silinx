@@ -87,6 +87,7 @@ export function mountRun(ctx) {
     if (sim.waveTruncated) setMsg('Waveform recording limit reached');
     else if (!sim.stopped) setMsg(sim.finished ? `Simulation ${sim.finished === 'error' ? 'stopped with an error' : 'finished'} at ${fmtTime(sim.now)}` : `Ready`);
     debug()?.afterRun();
+    ctx.opts?.onRunEnd?.();   // (its coverage's report made again, #8661)
     if (follow) followEnd();
     if (!keepView) setCursor(sim.now);
     objectsChanged();

@@ -155,6 +155,7 @@ export const SURFACE_PARITY = {
     'SSim Simulator': ['simulate'],
     'Simulate Behavioral Model': ['simulate'], 'Simulate Post-Synthesis Model': ['simulate'], 'Simulate Post-Translate Model': ['simulate'],
     'Simulate Post-Map Model': ['simulate'], 'Simulate Post-Place & Route Model': ['simulate'],
+    'Coverage Report': ['simulate'],   // (simulate's coverage: summary or full, #8661)
     'Verify Equivalence…': ['verify'], 'Verify Assertions…': ['verify'],
     'Create Test Bench (Wizard)…': ['test_bench_wizard'],
     // (a multi-device project's, a processor's)

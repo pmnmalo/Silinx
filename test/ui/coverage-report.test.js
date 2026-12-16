@@ -1,0 +1,104 @@
+// UI (#8661, the verification roadmap's phase 1, #8659): a simulation's Coverage report. traffic-fpga's test bench: the
+// Simulation tab's Coverage Report runs its simulation (SSim's first 1000 ns) and opens the report, its instances in the
+// hierarchy's order (the test bench's row muted), each part covered, the design's totals, the instance chosen's lines never
+// run (a link to its source); its summary in the console, its warning of the states never reached; the lines never run
+// marked in their HDL editor and the states never reached and transitions never taken on the state diagram; more run in
+// SSim, the report made again; closed, the marks taken off. Portuguese: its headings, its title, its summary in the console (its warnings' translations: test/i18n-coverage.test.js). The
+// counts are core/coverage.js's on the same run (test/coverage.test.js checks them by hand on small designs).
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+
+const D = '.doc:not([hidden])';
+const SUMMARY = 'Coverage of tb_traffic: statements 63/102 (61%), branches 24/70 (34%), toggles 35/170 (20%), states 1/7 (14%), transitions 0/8 (0%), cover points 0/3 (0%)';
+const WARNINGS = [
+  'WARNING: cover point walk_request (DIR/sim/tb_traffic.vhd line 137) was never reached in tb_traffic',
+  'WARNING: cover point night_on (DIR/sim/tb_traffic.vhd line 152) was never reached in tb_traffic',
+  'WARNING: cover point all_checks_passed (DIR/sim/tb_traffic.vhd line 159) was never reached in tb_traffic',
+  'WARNING: states s_cars_yellow, s_all_red, s_walk, s_walk_end, s_all_red_2, s_night of state_reg in tb_traffic.uut.u_fsm never reached',
+];
+// (the whole run, to its end)
+const ALL = 'Coverage of tb_traffic: statements 97/102 (95%), branches 65/70 (92%), toggles 125/170 (73%), states 7/7 (100%), transitions 8/8 (100%), cover points 3/3 (100%)';
+const rows = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .cov-units tr`)].map((r) => [...r.children].map((c) => c.textContent)), D);
+const open = (page, path) => page.eval(async (f) => (await import('/js/app.js')).app.openFile(f), path);
+
+uiTest('#8661 Coverage Report: traffic-fpga\'s test bench, its instances and totals, its console lines, the marks in the editors; Portuguese', E, async (page) => {
+  await page.setViewport(1680, 1050);
+  await makeProject(env, { name: 'Cov', template: 'traffic-fpga' });
+  await page.openProject('Cov');
+  const dir = 'basys2';
+  await page.waitFor(() => ['traffic', 'timer', 'tb_traffic'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'the modules' });
+  // (the state diagram and the timer's HDL open first: marked once the report is)
+  await open(page, `${dir}/src/traffic.fsm.json`);
+  await open(page, `${dir}/src/timer.vhd`);
+  await page.setView('sim');
+  await page.treeRow('#hier', 'tb_traffic');
+  await page.treeRow('#procs', 'Coverage Report', { dbl: true, exact: true });
+  await page.waitFor(() => window.Silinx.active?.id === 'coverage:tb_traffic' && !!document.querySelector('.doc:not([hidden]) .cov-report[data-ready]'), [], { what: 'the Coverage report' });
+  // (SSim's first run ended: the report made again)
+  await page.waitFor((d) => document.querySelector(`${d} .cov-totals`)?.textContent.includes('1/7 (14%)'), [D], { what: 'the report after the first run', timeout: 30000 });
+  assert.equal(await page.eval(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.trim().replace(/[×✕]$/, '')), 'Coverage (tb_traffic)');
+  assert.deepEqual(await rows(page), [
+    ['Instance', 'Statements', 'Branches', 'Toggles', 'States', 'Transitions', 'Cover points'],
+    ['tb_traffic (tb_traffic)', '17/82 (20%)', '4/25 (16%)', '–', '–', '–', '0/3 (0%)'],
+    ['uut (top)', '12/13 (92%)', '4/5 (80%)', '11/48 (22%)', '–', '–', '–'],
+    ['u_display (sevenseg)', '8/19 (42%)', '2/13 (15%)', '10/66 (15%)', '–', '–', '–'],
+    ['u_fsm (traffic)', '10/32 (31%)', '7/35 (20%)', '5/16 (31%)', '1/7 (14%)', '0/8 (0%)', '–'],
+    ['u_lamps (lamps)', '5/5 (100%)', '–', '2/18 (11%)', '–', '–', '–'],
+    ['u_timer (timer)', '28/33 (84%)', '11/17 (64%)', '7/22 (31%)', '–', '–', '–'],
+    ['Design under test', '63/102 (61%)', '24/70 (34%)', '35/170 (20%)', '1/7 (14%)', '0/8 (0%)', '0/3 (0%)'],
+  ]);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .cov-bench`)?.dataset.unit, D), 'tb_traffic');
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .doc-status .ds-f`)].map((f) => f.textContent), D),
+    ['Statements 61%', 'Branches 34%', 'Toggles 20%', 'States 14%', 'Transitions 0%', 'Cover points 0%']);
+  // (its summary and its warnings in the console)
+  const text = await page.consoleText();
+  assert.ok(text.includes(SUMMARY), text);
+  for (const w of WARNINGS) assert.ok(text.includes(w.replace('DIR', dir)), `${w}: ${text}`);
+  // (an instance chosen: its lines never run, a link to its source)
+  await page.click(`${D} .cov-units tr[data-unit="tb_traffic.uut.u_timer"]`);
+  const lines = await page.eval((d) => [...document.querySelectorAll(`${d} .cov-list[data-kind="lines"] li`)].map((l) => l.textContent), D);
+  assert.ok(lines.length > 0 && lines.every((l) => l.startsWith(`${l.split(':')[0]}:`) && /timer\.vhd:\d+$/.test(l)), lines.join(', '));
+  // (the timer's editor: the lines never run marked, the same; the state diagram: its states never reached, its transitions never taken)
+  const marked = await page.eval((f) => window.SilinxApp.findDoc(`file:${f}`).editor.uncoveredLines(), `${dir}/src/timer.vhd`);
+  assert.deepEqual(marked, lines.map((l) => Number(l.split(':').pop())));
+  const fsm = () => page.eval(() => ({ states: [...document.querySelectorAll('.fsm-state.uncovered')].map((s) => s.dataset.state),
+    edges: [...document.querySelectorAll('.fsm-edge.uncovered')].map((s) => s.dataset.trans) }));
+  await open(page, `${dir}/src/traffic.fsm.json`);
+  await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .fsm-state').length === 7, [], { what: 'the state diagram' });
+  assert.deepEqual(await fsm(), { states: ['s2', 's3', 's4', 's5', 's6', 's7'], edges: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'] });
+  // (SSim run to its end: the report made again, everything reached; the timer's lines all run)
+  await page.eval(() => window.SilinxApp.findDoc('isim:tb_traffic').view.runAll());
+  await page.waitFor(() => !window.SilinxApp.findDoc('isim:tb_traffic').view.state.running, [], { what: 'Run All', timeout: 60000 });
+  await page.eval(async () => (await import('/js/app.js')).openDoc({ id: 'coverage:tb_traffic' }));
+  await page.waitFor((d) => document.querySelector(`${d} .cov-totals`)?.textContent.includes('7/7 (100%)'), [D], { what: 'the report after Run All' });
+  assert.deepEqual((await rows(page)).at(-1), ['Design under test', '97/102 (95%)', '65/70 (92%)', '125/170 (73%)', '7/7 (100%)', '8/8 (100%)', '3/3 (100%)']);
+  assert.ok((await page.consoleText()).includes(ALL));
+  assert.deepEqual(await page.eval((f) => window.SilinxApp.findDoc(`file:${f}`).editor.uncoveredLines(), `${dir}/src/timer.vhd`), []);
+  await open(page, `${dir}/src/traffic.fsm.json`);
+  assert.deepEqual(await fsm(), { states: [], edges: [] });
+  // (an editor opened while the report is open: marked; the report closed: the marks taken off)
+  await open(page, `${dir}/src/sevenseg.v`);
+  const seg = () => page.eval((f) => window.SilinxApp.findDoc(`file:${f}`).editor.uncoveredLines(), `${dir}/src/sevenseg.v`);
+  await page.waitFor((f) => window.SilinxApp.findDoc(`file:${f}`)?.editor?.uncoveredLines().length > 0, [`${dir}/src/sevenseg.v`], { what: 'sevenseg.v marked' });
+  await page.eval(async () => { const a = await import('/js/app.js'); await a.closeDoc(a.findDoc('coverage:tb_traffic')); });
+  assert.deepEqual(await seg(), []);
+  // Portuguese: its title, its headings, its console's lines
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.setView('sim');
+    await page.treeRow('#hier', 'tb_traffic');
+    await page.treeRow('#procs', 'Relatório de Cobertura', { dbl: true, exact: true });
+    await page.waitFor(() => window.Silinx.active?.id === 'coverage:tb_traffic' && !!document.querySelector('.doc:not([hidden]) .cov-report[data-ready]'), [], { what: 'the report, in Portuguese' });
+    assert.equal(await page.eval(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.trim().replace(/[×✕]$/, '')), 'Cobertura (tb_traffic)');
+    assert.deepEqual((await rows(page))[0], ['Instância', 'Instruções', 'Ramos', 'Comutações', 'Estados', 'Transições', 'Pontos de cobertura']);
+    assert.equal((await rows(page)).at(-1)[0], 'Projeto em teste');
+    const pt = await page.consoleText();
+    assert.ok(pt.includes('Cobertura de tb_traffic: instruções 97/102 (95%), ramos 65/70 (92%), comutações 125/170 (73%), estados 7/7 (100%), transições 8/8 (100%), pontos de cobertura 3/3 (100%)'), pt);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+});

@@ -1,4 +1,4 @@
-# Verifying: proofs, the logic analyzer, timing and power
+# Verifying: proofs, coverage, the logic analyzer, timing and power
 
 [User's guide](README.md)
 
@@ -28,6 +28,28 @@ showing where it fails. A time limit (60 seconds by default) stops a long check 
 Verify Equivalence and Verify Assertions are in a module's right-click menu in the Design pane. The model is a course's design: one clock, every register taking its next
 value once per cycle, a register with no initial value starting at 0, as the FPGA's do. The same proof grades
 exercises: see [Automatic grading](grading.md).
+
+## Coverage
+
+A test bench passing says the cases it tried are right; **coverage** says how much of the design those cases exercised.
+After Simulate Behavioral Model, the Simulation tab's **Coverage Report** (under SSim Simulator) opens the report of the
+test bench's simulation, made again after each run in SSim. For each instance of the hierarchy it counts:
+
+- the **statements** run and the **branches** taken: each `if`, `elsif` and `else` (the implicit one too: no condition
+  true) and each `when` of a `case`;
+- the **toggles** of its ports: each bit going 0 to 1 and 1 to 0;
+- its **state machines'** states reached and transitions taken (a state staying in itself is not a transition): any
+  `case` on a state signal of named states, and the state diagrams' and ASM charts' generated HDL;
+- the **cover points** you declare: a comment `-- @cover <name>` (Verilog: `// @cover <name>`) at the end of a
+  statement's line, covered each time that statement runs, as `if count = 9 then null; -- @cover wrap`.
+
+The test bench's own row is muted and left out of the totals (its cover points count). A click on an instance lists what
+it left uncovered, each line a link to its source. While the report is open, the lines never run are marked in their
+HDL editors, and the states never reached and the transitions never taken on their state diagrams and ASM charts. Its
+summary and its warnings (a cover point never reached, states never reached) are in the console. traffic-fpga's test
+bench has three cover points: its first 1000 ns reach none of them; Run All reaches every state and every point.
+
+Coverage is kept with the simulation, not saved in the project: each Simulate counts it again.
 
 ## Design checks
 
@@ -75,7 +97,7 @@ browser, through adepttool on a local server).
 ## For an AI assistant
 
 The MCP server's tools (the `verify` and `board` sets): `verify` (an equivalence, the assertions or a property, the
-counterexample as a test bench), `run_process` (`timing`, `power`), `timing_paths`, `capture_settings` and `capture`.
+counterexample as a test bench), `simulate` with `coverage: "summary"` or `"full"` (the coverage report), `run_process` (`timing`, `power`), `timing_paths`, `capture_settings` and `capture`.
 See [Silinx for an AI assistant](ai-mcp.md).
 
 Next: [Boards and toolchains](boards.md). In detail: [the features](features.md).
