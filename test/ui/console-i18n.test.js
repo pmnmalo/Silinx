@@ -29,8 +29,8 @@ uiTest('#6274 the console\'s own lines in Portuguese and back in English; a tool
   await setLang(page, 'pt');
   assert.deepEqual((await lines(page)).slice(-4), ['src/top.vhd guardado.', 'Simular a Bancada: uno, fpga pronto(s), 2 fio(s).',
     'WARNING: basys2: as suas restrições não escritas: sem módulo de topo (Planeamento de Pinos de E/S)', 'src/top.vhd saved.']);
-  // the start-up's line
-  assert.ok((await lines(page)).some((l) => /Project Navigator — projeto em HDL, esquemáticos, simulação comportamental/.test(l)), (await lines(page)).join('\n'));
+  // the start-up's line (a digital and embedded systems lab, #8609)
+  assert.ok((await lines(page)).some((l) => /Project Navigator — um laboratório de sistemas digitais e embebidos: circuitos, HDL e desenhos/.test(l)), (await lines(page)).join('\n'));
   await setLang(page, 'en');
   assert.deepEqual((await lines(page)).slice(-4), EN);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

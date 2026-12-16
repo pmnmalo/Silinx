@@ -36,14 +36,21 @@ test('vhdl indent: the examples\' VHDL files, each line as indented by hand (but
     'examples/adc-pmod/fpga/adc_display.vhd:76: 4 11',
     'examples/adc-pmod/fpga/adc_display.vhd:77: 4 11',
     'examples/adc-pmod/fpga/adc_display.vhd:78: 4 11',
+    // (the LEDs at the board's level: a conditional assignment's 'else' value continued, aligned by hand under its
+    // first value, #8481)
+    'examples/blinky-fpga/src/top.vhd:91: 8 12',
     'examples/gates-fpga/sim/tb_gates.vhd:39: 15 17',
     'examples/gates-fpga/sim/tb_gates.vhd:44: 15 17',
+    'examples/lock-fpga/src/top.vhd:122: 8 11',   // (its LEDs, as blinky's, #8481)
     // (a selected assignment's last choice continued, its '&' one level in: selftest's four digits, #7983)
-    'examples/selftest-fpga/src/selftest.vhd:117: 8 12',
-    'examples/stopwatch-fpga/src/stopwatch.vhd:124: 8 11',
+    'examples/selftest-fpga/src/selftest.vhd:128: 8 12',
+    // (and stopwatch's, #8481)
+    'examples/stopwatch-fpga/src/stopwatch.vhd:127: 12 15',
+    'examples/stopwatch-fpga/src/stopwatch.vhd:131: 12 15',
     'examples/traffic-fpga/sim/tb_traffic.vhd:88: 18 20',
     'examples/traffic-fpga/src/timer.vhd:101: 8 13',
     'examples/traffic-fpga/src/timer.vhd:102: 8 13',
+    'examples/traffic-fpga/src/top.vhd:112: 8 11',   // (its LEDs, as blinky's, #8481)
   ]);
 });
 
