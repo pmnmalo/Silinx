@@ -22,12 +22,12 @@ import { escRegExp } from './escape.js';
 export const REGRESSION_PATH = 'build/regression.json';
 // a bench's run with no time of its plan's: 100 ms simulated, at most; and, whatever its time, 60 s, and 20 million time
 // steps in one of its chunks
-export const BENCH_TIME_NS = 100e6;
-export const BENCH_LIMITS = { timeoutS: 60, steps: 20e6 };
+const BENCH_TIME_NS = 100e6;
+const BENCH_LIMITS = { timeoutS: 60, steps: 20e6 };
 // a bench ends when it finishes ($finish, std.env.finish / stop), when nothing is left to happen, or when it says its end
 // message: the plan's `end`, else one of these (the examples' and the Test Bench Wizard's)
 const END_RE = /\b(?:simulation finished ok|test passed)\b/i;
-export const STATUSES = ['passed', 'failed', 'timeout', 'error'];
+const STATUSES = ['passed', 'failed', 'timeout', 'error'];
 const STATUS_WORDS = { passed: 'passed', failed: 'FAILED', timeout: 'did not finish', error: 'did not run' };
 const MESSAGES_MAX = 3;
 

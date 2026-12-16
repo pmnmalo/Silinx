@@ -13,13 +13,13 @@
 //   planText(plan)        the file's text
 
 export const PLAN_PATH = 'verification.json';
-export const PLAN_VERSION = 1;
-export const METHODS = ['directed', 'random', 'formal'];
-export const PROOFS = ['equivalence', 'assertions', 'property'];
-export const PROPERTIES = ['never', 'reach', 'exclusive'];
+const PLAN_VERSION = 1;
+const METHODS = ['directed', 'random', 'formal'];
+const PROOFS = ['equivalence', 'assertions', 'property'];
+const PROPERTIES = ['never', 'reach', 'exclusive'];
 // a bench's run, at most (core/regression.js): its simulated time, and a random item's seeds
-export const MAX_TIME_NS = 1e9;
-export const MAX_SEEDS = 100;
+const MAX_TIME_NS = 1e9;
+const MAX_SEEDS = 100;
 const SEED_MAX = 0xffffffff;
 const MAX_DEPTH = 1000;
 
