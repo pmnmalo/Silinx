@@ -12,7 +12,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, projectPath, elaborateView } from './mcp-util.js';
-import { exchangePath } from './mcp-transfer.js';
+import { exchangePath, writeExchange } from './mcp-transfer.js';
 import { isExerciseFile, exerciseProblems, visibleCopy, localize, newExercise, exerciseFileOf, withFileTexts } from '../core/grade-format.js';
 import { projectReference } from '../core/grade-author.js';
 import { starterProject, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
@@ -77,7 +77,7 @@ async function writeTemplate(name, rel, ex, folder, lang) {
   starter.set('silinx.json', `${JSON.stringify(markMadeByMcp(JSON.parse(starter.get('silinx.json'))), null, 2)}\n`);
   let files;
   try { files = templateFiles(ex, raw, { starter, beside: f => besides.get(f) }); } catch (e) { throw toolError(e.message); }
-  for (const [p, text] of files) { const f = path.join(dir, p); await fsp.mkdir(path.dirname(f), { recursive: true }); await fsp.writeFile(f, text); }
+  for (const [p, text] of files) { const f = path.join(dir, p); await fsp.mkdir(path.dirname(f), { recursive: true }); await writeExchange(f, text, { taken: `'${f}' exists: the template's files are new ones` }); }
   return { text: `${dir}: the template of ${ex.id}.exercise.json (${files.size} files: the starter project in ${language === 'vhdl' ? 'VHDL' : 'Verilog'}, the visible tests, README.md, the workflow)`,
     data: { project: name, exercise: rel, folder: dir, files: [...files.keys()] } };
 }

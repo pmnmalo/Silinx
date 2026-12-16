@@ -6,7 +6,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, clip } from './mcp-util.js';
-import { exchangePath } from './mcp-transfer.js';
+import { exchangePath, writeExchange } from './mcp-transfer.js';
 import { isPackageName, importPackage, exportPackage, userLibrary, catalogueLibrary } from './mcp-parts.js';
 
 const MAX_DIR_FILES = 5000;
@@ -212,7 +212,7 @@ export const KICAD_TOOLS = [
           lines = [`${path.basename(full)} written: the KiCad package ${identifier} ${version} of ${name != null ? `${Object.keys(files).length} file(s) of ${name}'s parts/${what ? ` and ${what}` : ''}` : what}`];
         }
       } catch (e) { throw toolError(e.message); }
-      await fsp.writeFile(full, bytes);
+      await writeExchange(full, bytes, { replace, taken: `file: '${file}' is in the exchange folder already (replace: true replaces it)` });
       return { text: lines.join('\n'), data: { file: path.basename(full), bytes: typeof bytes === 'string' ? Buffer.byteLength(bytes) : bytes.length } };
     },
   },

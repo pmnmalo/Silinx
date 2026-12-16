@@ -47,6 +47,16 @@ export async function exchangePath(p, what) {
   const rel = path.relative(under(full, dir) ? dir : root, full), relReal = path.relative(root, real);
   const hidden = [...rel.split(path.sep), ...relReal.split(path.sep)].find(s => s && hiddenName(s));
   if (hidden) throw toolError(`${what}: '${p}' is a hidden file or folder ('${hidden}'), which no tool reads nor writes`);
+  // a symbolic link as the file itself, or one on the way that leads nowhere: refused, whatever it names (a dangling
+  // link is not resolved by realOf, which keeps its name under its folder, so the checks above see it inside; a file
+  // written there would be created where the link points)
+  const base = under(full, dir) ? dir : root, steps = path.relative(base, full).split(path.sep).filter(Boolean);
+  for (let i = 0, q = base; i < steps.length; i++) {
+    q = path.join(q, steps[i]);
+    const st = await fsp.lstat(q).catch(() => null);
+    if (!st) break;
+    if (st.isSymbolicLink() && (i === steps.length - 1 || !(await fsp.stat(q).catch(() => null)))) throw toolError(`${what}: '${p}' is a symbolic link, which no tool follows in the exchange folder`);
+  }
   // the workspace and Silinx's configuration folder are no part of it (an exchange folder that holds them, the home
   // folder: a file written there would be a project, or Silinx's settings), as the system names them
   const fold = s => (FOLDS ? foldName(s) : s);
@@ -57,6 +67,19 @@ export async function exchangePath(p, what) {
   return full;
 }
 const FOLDS = process.platform === 'darwin' || process.platform === 'win32';
+
+/** A file of the exchange folder (a path exchangePath gave) written: a new one only (`wx`: a link put there meanwhile
+ *  is not followed), or, with `replace`, a new file beside it renamed over it (which replaces a link, never writes
+ *  through one). `taken` is the refusal's message when the file is there already and `replace` is not given. */
+export async function writeExchange(full, data, { replace = false, taken } = {}) {
+  if (!replace) {
+    try { await fsp.writeFile(full, data, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? toolError(taken) : e; }
+    return;
+  }
+  const tmp = path.join(path.dirname(full), `${path.basename(full)}.${process.pid}.${Date.now().toString(36)}.tmp`);
+  await fsp.writeFile(tmp, data, { flag: 'wx' });
+  try { await fsp.rename(tmp, full); } catch (e) { await fsp.rm(tmp, { force: true }); throw e; }
+}
 
 // a folder's files as a zip's entries ([{ path, data }], its paths relative to dir), the hidden ones left out (an
 // import takes none), and those skip(rel) leaves out (a file's or a folder's path); at most the zip's limits

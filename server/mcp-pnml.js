@@ -8,7 +8,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
-import { exchangePath } from './mcp-transfer.js';
+import { exchangePath, writeExchange } from './mcp-transfer.js';
 
 // (a PNML file's most bytes: the import gate's limit for one file decides; this only stops a huge read)
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -39,7 +39,7 @@ const ACTIONS = {
       const full = await exchangePath(out, 'file');
       if (!replace) { try { await fsp.stat(full); throw toolError(`file: '${out}' is in the exchange folder already (replace: true replaces it)`); } catch (e) { if (e.toolError) throw e; } }
       const xml = toPnml(m);
-      await fsp.writeFile(full, xml);
+      await writeExchange(full, xml, { replace, taken: `file: '${out}' is in the exchange folder already (replace: true replaces it)` });
       return { text: `${path.basename(full)} written: the PNML of ${rel} (${counts(m)})`, data: { project: name, path: rel, file: path.basename(full), bytes: Buffer.byteLength(xml) } };
     },
   },

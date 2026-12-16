@@ -198,6 +198,10 @@ read that user's files has the server too.
   their folders); a file of `build/` it reads is redacted as a report is (the ISE machine's address); and its
   `import_project` never takes the exchange folder as a whole (by default the user's Downloads: a `.xise` at its root,
   or the folder itself), only a project's own folder in it.
+- What the MCP server writes in the exchange folder (`server/mcp-transfer.js` `writeExchange`): a new file only, opened
+  with `wx`, or for a replace a new file beside it renamed over it, so a symbolic link is never written through; a path
+  whose file is a symbolic link, or that goes through one that leads nowhere, is refused whatever it names (a dangling
+  link is not resolved, so its target would escape the folder's checks).
 - A short link (#3223, `core/gist-link.js`): the project is encrypted where the link is made (AES-GCM, a random
   256-bit key and 96-bit IV each time) and saved as a secret gist of the user's account; the key is only in the link's
   fragment, which a browser never sends, so GitHub keeps only the ciphertext. Opening it reads the gist through GitHub's

@@ -10,7 +10,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, clip } from './mcp-util.js';
-import { exchangePath } from './mcp-transfer.js';
+import { exchangePath, writeExchange } from './mcp-transfer.js';
 
 const PART_UNTRUSTED = 'the part package\'s names and texts';
 const PKG_RE = /\.silinx-part\.json$/i;
@@ -103,7 +103,7 @@ export async function exportPackage({ file, part: id, project: name, replace, li
     return { text: `The link of the part ${part.id} (${part.number}) of ${name ?? 'your library'}: ${url}`, data: { link: url, id: part.id, length: url.length } };
   }
   const out = M.partFile(part).text;
-  await fsp.writeFile(full, out);
+  await writeExchange(full, out, { replace, taken: `file: '${file}' is in the exchange folder already (replace: true replaces it)` });
   return { text: `${path.basename(full)} written: the part ${part.id} (${part.number}) of ${name ?? 'your library'}`, data: { file: path.basename(full), bytes: Buffer.byteLength(out), id: part.id } };
 }
 
