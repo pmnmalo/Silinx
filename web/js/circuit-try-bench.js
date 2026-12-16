@@ -281,11 +281,12 @@ export async function tryOnBench({ nodes = null, models = null, netlist = null, 
 
 /** The bench's Try it from its row's menu or its Processes (#7785): its drawing opened, its Try it on (a System document of
  *  before, not a bench: the System Emulator). */
-export async function tryBench() {
+export async function tryBench(file = null) {
   const { shownSystem } = await import('./design-bench.js');
   const s = shownSystem();
-  if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return; }
-  const path = s.file;
+  // (a single device's bench, its Try it kept for a reload as `trybench:<file>`, #8597: its drawing, its editor running it)
+  const path = s?.system ? s.file : file;
+  if (!path) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return; }
   await (await import('./drawings.js')).openCircuit(path);
   const ed = findDoc(`circ:${path}`)?.circuitEditor;
   if (ed && !ed.simulating()) ed.toggleSim();

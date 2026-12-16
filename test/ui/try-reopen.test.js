@@ -1,6 +1,7 @@
 // UI (#8135: the Board Emulator's #163 in Try it; on the bench's drawing since #8372, #8465): a reload comes back to Try it,
 // run again on the bench's drawing: the project's own device's (its Try it, its view key `bench-try:`), a bench's device's
-// (its row's Try it, `bench-try:<node>`) and the bench's own (its row's menu's, `trybench:<file>`), the bench in front; a Try it
+// (its row's Try it, `bench-try:<node>`) and the bench's own (its row's menu's, `trybench:<file>`; a single device's bench's
+// toolbar's too, #8597), the bench in front; a Try it
 // stopped before the reload not run again; a device no longer on the bench not reopened, no message. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,6 +37,16 @@ uiTest('#8135 #8465 a reload comes back to Try it, run again on the bench: the p
   await page.waitFor((d) => window.Silinx.active?.id === d && !!window.Silinx.active.circuitEditor, [BENCH_DOC], { what: 'the bench reopened', timeout: 30000 });
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.simulating()), false, 'not run again');
+  // the bench's toolbar's Try it, a single device's bench (#8597): its key `trybench:<file>`, run again on the bench, no
+  // "the project has no bench of devices"
+  await page.eval((d) => window.SilinxApp.findDoc(d).circuitEditor.toggleSim(), BENCH_DOC);
+  await onBench(page, { what: 'the bench\'s toolbar\'s Try it' });
+  await keptAs(page, 'TryReopen', 'trybench:bench.circ.json');
+  await page.reload();
+  await onBench(page, { what: 'the bench\'s toolbar\'s Try it again' });
+  assert.deepEqual(await docs(page), { docs: BENCH, active: BENCH_DOC });
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((d) => d.textContent)), []);
+  await stopBench(page);
   // a bench's device (its row's Try it), a project of several devices: its node's key
   await makeProject(env, { name: 'TryReopenBench', template: 'uart-avr' });
   await page.openProject('TryReopenBench');
