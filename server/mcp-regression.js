@@ -2,7 +2,7 @@
 // The MCP server's verification plan and regression (#8704, the verification roadmap's phase 3, #8659, server/mcp.js):
 // verification_plan reads a project's plan (verification.json, core/verification-plan.js) with what is wrong with it,
 // or writes it; regression runs every check of the plan and every other test bench of the project (core/regression.js),
-// a bench on the simulation view's sources as simulate runs it, a proof through the verify tool (its counterexample's
+// a bench on the simulation view's sources as simulate runs it, a proof by Verify's functions (core/regression-prove.js, its counterexample's
 // test bench not written), and keeps its result in build/regression.json, the plan shown against it.
 import * as P from './projects.js';
 import { toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRUSTED } from './mcp-util.js';
@@ -94,14 +94,11 @@ export const REGRESSION_TOOLS = [
       if (only) benches = benches.filter(b => runPlan.items.some(i => String(i.check?.bench).toLowerCase() === b.module.toLowerCase()));
       const { dataFiles } = await import('./mcp-hdl.js');
       const files = await dataFiles(name, srcs);
-      const { VERIFY_TOOLS } = await import('./mcp-verify.js');
-      const verify = VERIFY_TOOLS.find(t => t.name === 'verify');
-      const prove = async c => {
-        const p = c.proof;
-        const r = await verify.run({ project: name, module: c.module, test_bench: false, ...(p.proof === 'equivalence' ? { reference: p.reference } : {}),
-          ...(p.proof === 'property' ? { property: p.property, ...(p.state ? { state: p.state } : {}), ...(p.outputs ? { outputs: p.outputs } : {}) } : {}), ...(p.depth ? { depth: p.depth } : {}) });
-        return { status: r.data.status, messages: r.data.status === 'proved' ? [] : r.text.split('\n').filter(Boolean).slice(0, 3) };
-      };
+      // (a proof by Verify's functions, as the interface's Run Regression: core/regression-prove.js)
+      const { proveCheck } = await import('../core/regression-prove.js');
+      const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
+      const { drawingOf } = await import('./mcp-verify.js');
+      const prove = c => proveCheck(c, { srcs, run: yosysNode, drawingOf: m => drawingOf(name, m) });
       const result = await R.runRegression(runPlan, { benches, srcs, files, prove, onCheck: () => { if (signal?.aborted) throw toolError('cancelled'); } });
       const kept = { at: new Date().toISOString(), ...(only ? { only } : {}), ...result };
       await P.writeFile(name, R.REGRESSION_PATH, `${JSON.stringify(kept, null, 2)}\n`);

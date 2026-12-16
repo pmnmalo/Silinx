@@ -1,0 +1,121 @@
+// UI: the verification plan and Run Regression (#8704, web/js/verification-plan-ui.js, web/js/regression-run.js): the
+// Simulation tab's menus offer them; the plan's items added (a directed one, a random one with its seeds), a wrong item
+// refused beside its fields, the plan saved and its regression run (each check's line in the console, the plan's items
+// done), verification.json and build/regression.json written; the plan shown again against its regression; an item
+// removed; a failing bench reported; Portuguese. The engine's results: test/regression.test.js; the MCP's, the same
+// functions: test/mcp-regression.test.js.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+
+// a random bench: its value the seed's (seed 1 odd, seed 2 even), a cover point each way
+const TB_RAND = `module tb_rand;
+  integer v;
+  initial begin
+    v = $urandom % 2;
+    if (v == 0) $display("even"); // @cover even
+    else $display("odd"); // @cover odd
+    $finish;
+  end
+endmodule
+`;
+const P = 'VPlan';
+// a menu item of a test bench's menu in the Simulation tab (`label`: in the page's language), its dialog `title` awaited
+async function benchMenu(page, label, title) {
+  const shown = () => page.eval(() => [...document.querySelectorAll('#task-sim-panel .task-sim-bench .row')].some((r) => r.getClientRects().length));
+  if (!await shown()) await page.simulation();
+  await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .task-sim-bench .row')].some((r) => r.getClientRects().length && /tb_gates/.test(r.textContent)), [], { what: 'the test benches' });
+  await page.rightClick('#task-sim-panel li.task-sim-bench[data-bench=tb_gates] > .row');
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: label });
+  if (title) await page.waitDialog(title);
+}
+// the item editor's fields set (the topmost dialog's), selects by value
+const setItem = (page, f) => page.eval((v) => {
+  const d = [...document.querySelectorAll('.dlg-overlay')].at(-1);
+  for (const [k, x] of Object.entries(v)) {
+    const el = d.querySelector(`.vp-${k}`);
+    el.value = x;
+    el.dispatchEvent(new Event('change'));
+  }
+}, f);
+const rows = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .vp-row')].map((r) => [...r.cells].map((c) => c.textContent)));
+
+uiTest('#8704 the verification plan: items added, a wrong one refused, saved and its regression run; shown against it; an item removed; a failing bench; Portuguese', E, async (page) => {
+  await makeProject(env, { name: P, template: 'gates-fpga', files: { 'basys2/sim/tb_rand.v': TB_RAND }, roles: { 'basys2/sim/tb_rand.v': 'sim' } });
+  await page.openProject(P);
+  await benchMenu(page, 'Verification Plan…', 'Verification Plan');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .vp-last').textContent), 'No regression run yet.');
+  assert.deepEqual(await rows(page), []);
+  // a directed item
+  await page.click('.dlg-overlay .vp-add');
+  await page.waitDialog('Add Plan Item');
+  await setItem(page, { id: 'gates', module: 'gates', what: 'every gate\'s truth table', method: 'directed', bench: 'tb_gates' });
+  assert.deepEqual(await page.eval(() => ['seeds', 'bench', 'proof'].map((k) => [...document.querySelectorAll('.dlg-overlay')].at(-1).querySelector(`.vp-${k}`).style.display)), ['none', '', 'none'], 'a directed item: its bench, no seeds, no proof');
+  await page.dialogButton('OK');
+  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .vp-row').length === 1, [], { what: 'the item added' });
+  // a random one with its seeds; first a wrong one, refused beside its fields
+  await page.click('.dlg-overlay .vp-add');
+  await page.waitDialog('Add Plan Item');
+  await setItem(page, { id: 'gates', module: 'gates', what: 'both values', method: 'random', bench: 'tb_rand', seeds: '1, 0' });
+  await page.dialogButton('OK');
+  await page.waitFor(() => /another item has it/.test([...document.querySelectorAll('.dlg-overlay')].at(-1).querySelector('.verify-error').textContent), [], { what: 'the id refused' });
+  await setItem(page, { id: 'parity' });
+  await page.dialogButton('OK');
+  await page.waitFor(() => /seeds: whole numbers from 1 to 4294967295/.test([...document.querySelectorAll('.dlg-overlay')].at(-1).querySelector('.verify-error').textContent), [], { what: 'the seed refused' });
+  await setItem(page, { seeds: '1, 2' });
+  await page.dialogButton('OK');
+  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .vp-row').length === 2, [], { what: 'the second item' });
+  assert.deepEqual(await rows(page), [['gates', 'gates', 'Directed', 'tb_gates', 'every gate\'s truth table', 'Not run'], ['parity', 'gates', 'Random', 'tb_rand, seeds 1, 2', 'both values', 'Not run']]);
+  // saved and run
+  await page.dialogButton('Save and Run Regression');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Process "Run Regression" completed successfully$/m, { timeout: 120000 });
+  const con = await page.consoleText();
+  for (const l of ['Started : "Run Regression".', 'passed: tb_gates at 160 ns', 'passed: tb_rand (seed 1) at 0 ns', 'passed: tb_rand (seed 2) at 0 ns', 'The verification plan:',
+    '  done: gates (gates, directed): its test bench passes', '  done: parity (gates, random): its test bench passes with 2 seeds, every cover point reached (2)',
+    'Regression: 3 checks, 3 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.']) assert.ok(con.split('\n').some((x) => x.startsWith(l)), `${l}\n${con}`);
+  assert.ok(con.includes('Verification plan saved: 2 item(s) (verification.json).'));
+  const plan = JSON.parse(await readWs(env, P, 'verification.json'));
+  assert.deepEqual(plan, { version: 1, items: [{ id: 'gates', module: 'gates', what: 'every gate\'s truth table', method: 'directed', check: { bench: 'tb_gates' } },
+    { id: 'parity', module: 'gates', what: 'both values', method: 'random', check: { bench: 'tb_rand', seeds: [1, 2] } }] });
+  assert.deepEqual(JSON.parse(await readWs(env, P, 'build/regression.json')).counts, { passed: 3, failed: 0, timeout: 0, error: 0, done: 2 });
+  // shown against its regression; an item removed
+  await benchMenu(page, 'Verification Plan…', 'Verification Plan');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .vp-last').textContent), 'Last regression: 3 passed, 0 failed, 0 did not finish, 0 did not run.');
+  assert.deepEqual((await rows(page)).map((r) => r[5]), ['Doneits test bench passes', 'Doneits test bench passes with 2 seeds, every cover point reached (2)']);
+  await page.click('.dlg-overlay .vp-row');
+  await page.click('.dlg-overlay .vp-remove');
+  assert.deepEqual((await rows(page)).map((r) => r[0]), ['parity']);
+  await page.dialogButton('Save');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Verification plan saved: 1 item\(s\) \(verification\.json\)\.$/m);
+  assert.deepEqual(JSON.parse(await readWs(env, P, 'verification.json')).items.map((i) => i.id), ['parity']);
+  // the seed that misses a cover point: not done, in the console's warnings
+  await page.eval(async (p) => (await import('/js/api.js')).api.writeFile(p, 'verification.json', JSON.stringify({ version: 1, items: [{ id: 'parity', module: 'gates', what: 'both values', method: 'random', check: { bench: 'tb_rand', seeds: [2] } }] })), P);
+  await benchMenu(page, 'Run Regression');
+  await page.waitConsole(/^Process "Run Regression" completed successfully with warnings$/m, { timeout: 120000 });
+  assert.ok((await page.consoleText()).includes('  NOT DONE: parity (gates, random): cover point odd never reached'));
+  // Portuguese
+  const lang = (l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
+  try {
+    await lang('pt');
+    await benchMenu(page, 'Plano de Verificação…', 'Plano de Verificação');
+    const text = await page.eval(() => document.querySelector('.dlg-overlay').textContent);
+    for (const t of ['Última regressão: 2 passaram, 0 falharam, 0 não terminaram, 0 não foram executadas.', 'Por fazer', 'Guardar e Executar Regressão', 'Adicionar…']) assert.ok(text.includes(t), `${t}: ${text}`);
+    await page.click('.dlg-overlay .vp-add');
+    await page.waitDialog('Adicionar Item do Plano');
+    assert.ok((await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].at(-1).textContent)).includes('O que é verificado:'));
+    await page.dialogButton('Cancelar');
+    await page.dialogButton('Cancelar');
+    await page.waitNoDialog();
+  } finally {
+    await lang('en');
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });

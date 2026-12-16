@@ -1612,7 +1612,13 @@ Wizard's, its clock left running). It **does not finish** when it is still runni
 (no failure found) and fails on its counterexample (not written into the project). The report gives each check's line
 (passed, FAILED, did not finish, did not run; where it ended; its coverage; its first three messages under it), each plan
 item's verdict (done or NOT DONE, and why), and the counts; the result is kept in `build/regression.json`, the plan
-shown against it. The MCP's `verification_plan` reads the plan (each item with its last verdict, the plan's problems as
+shown against it. A proof runs by Verify's functions (`core/regression-prove.js`), its messages Verify's warnings and
+errors. In the interface the Simulation tab's menus (a test bench's and the hierarchy's empty space's) hold **Verification
+Plan…**, a dialog that shows the plan against its last regression (each item Done, Not done or Not run, and why), adds,
+edits and removes its items (an item's fields as its method and proof need them, a wrong one refused beside them with the
+plan's problem) and saves it, or saves it and runs the regression; and **Run Regression**, its report in the console
+(each check's lines as it ends, a failure an error, a check that did not finish or run a warning; the process completed,
+with warnings when an item is not done or a check did not finish, or failed). The MCP's `verification_plan` reads the plan (each item with its last verdict, the plan's problems as
 warnings) or writes it (`items`, refused with its problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 

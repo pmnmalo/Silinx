@@ -99,7 +99,7 @@ export const VERIFY_TOOLS = [
 ];
 
 // the state diagram or ASM chart of module `top` (its model), from the project's drawings (its folders but build/)
-async function drawingOf(name, top) {
+export async function drawingOf(name, top) {
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
   const dir = P.projectDir(name);

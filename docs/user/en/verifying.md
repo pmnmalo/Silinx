@@ -123,6 +123,10 @@ failed, did not finish or did not run, with each check's coverage, and whether e
 ends with `$finish`, with nothing left to happen, or when it reports "Simulation finished OK" or "TEST PASSED". The
 regression keeps its result in `build/regression.json`.
 
+In the Simulation tab, right-click a test bench (or the empty space): **Verification Plan…** shows the plan against the
+last regression and adds, edits or removes its items; **Save and Run Regression** saves it and runs it. **Run Regression**
+runs it alone; its report is in the console.
+
 ## Design checks
 
 Check Syntax and the HDL editor, as you type, also look for what usually goes wrong: a latch inferred, an incomplete

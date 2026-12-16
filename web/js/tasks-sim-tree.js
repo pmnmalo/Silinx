@@ -25,6 +25,7 @@ export function benchItems(app, name) {
     ...removeItems((how) => import('./design.js').then(d => d.removeModule(file(), how))),   // (as the Design pane's, #5897, #5992)
     '-', { label: 'Source Properties…', action: () => wizards().then(w => w.sourceProperties(file())) },
     simPropsItem,
+    '-', ...planItems,
   ].filter(Boolean);
 }
 /** The hierarchy's empty space's menu. */
@@ -33,9 +34,15 @@ export function treeItems(app) {
     { label: 'New Test Bench…', action: () => newBench(app) },
     { label: 'Import Test Bench…', action: addCopy },
     '-', simPropsItem,
+    '-', ...planItems,
   ].filter(Boolean);
 }
 // (Simulate's run's seed, #8695: web/js/sim-properties.js, loaded when chosen)
 const simPropsItem = { label: 'Simulation Properties…', action: () => import('./sim-properties.js').then(m => m.simProperties()) };
+// (the verification plan and its regression, #8704: web/js/verification-plan-ui.js, web/js/regression-run.js, loaded when chosen)
+const planItems = [
+  { label: 'Verification Plan…', action: () => import('./verification-plan-ui.js').then(m => m.verificationPlan()) },
+  { label: 'Run Regression', action: () => import('./regression-run.js').then(m => m.regressionProcess()) },
+];
 /** The app's menu items in SSim's (its separators { sep: true }). */
 export const asSsim = items => items.map(x => (x === '-' ? { sep: true } : x));
