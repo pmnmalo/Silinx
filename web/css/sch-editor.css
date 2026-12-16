@@ -159,10 +159,6 @@
 .sch-editor .se-canvas[data-tool="wire"], .sch-editor .se-canvas[data-tool="io"], .sch-editor .se-canvas[data-tool="place"] { cursor: crosshair; }
 .sch-editor .se-canvas[data-tool="net"] { cursor: text; }
 .sch-editor .se-canvas.pan-ready, .sch-editor .se-canvas.panning, .sch-editor .se-canvas.panning * { cursor: grabbing !important; }
-.sch-editor .se-hint {
-  position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; pointer-events: none;
-  background: #ffffe1; border: 1px solid #767676; padding: 3px 10px; box-shadow: 2px 2px 3px rgba(0,0,0,.18); white-space: nowrap;
-}
 .sch-editor .se-prompt {
   position: absolute; z-index: 5; background: #ffffe1; border: 1px solid #767676; padding: 4px 6px; box-shadow: 2px 2px 4px rgba(0,0,0,.25);
   display: flex; flex-direction: column; gap: 2px; width: 200px;

@@ -4,6 +4,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, waitDownload } from './harness.js';
+import { schSaid } from './sch-console.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
@@ -200,13 +201,13 @@ uiTest('#1815 schematic: a bus tap\'s Properties refuse an MSB below its LSB (an
   await page.click(`${ED} svg .sym[data-id="S1"] .hitbox`);
   await page.waitFor((ed) => document.querySelector(`${ed} [data-param=msb]`), [ED], { what: 'the tap\'s properties' });
   const params = () => page.eval(() => window.Silinx.active.schEditor.getDoc().symbols[0].params);
-  const hint = (t) => page.waitFor((ed, x) => { const e = document.querySelector(`${ed} .se-hint`); return !!e && !e.hidden && e.textContent === x; }, [ED, t], { what: `the note: ${t}` });
+  const hint = await schSaid(page);   // (in the console, #8599)
   const set = async (name, v) => { await page.fill(`${ED} [data-param=${name}]`, String(v)); };
   await set('msb', 0);
-  await hint('A bus tap takes the bits MSB downto LSB: its MSB (0) cannot be below its LSB (1)');
+  await hint('A bus tap takes the bits MSB downto LSB: its MSB (0) cannot be below its LSB (1)', 'ERROR');
   assert.deepEqual([await params(), await page.eval((ed) => document.querySelector(`${ed} [data-param=msb]`).value, ED)], [{ msb: 2, lsb: 1 }, '2'], 'refused, the field back');
   await set('lsb', 3);
-  await hint('A bus tap takes the bits MSB downto LSB: its LSB (3) cannot be above its MSB (2)');
+  await hint('A bus tap takes the bits MSB downto LSB: its LSB (3) cannot be above its MSB (2)', 'ERROR');
   assert.deepEqual(await params(), { msb: 2, lsb: 1 });
   await set('msb', 5);
   await page.waitFor(() => window.Silinx.active.schEditor.getDoc().symbols[0].params.msb === 5, [], { what: 'MSB 5 taken' });
@@ -215,7 +216,7 @@ uiTest('#1815 schematic: a bus tap\'s Properties refuse an MSB below its LSB (an
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await set('msb', 4);
-    await hint('Um bus tap tira os bits MSB downto LSB: o seu MSB (4) não pode ser menor que o seu LSB (5)');
+    await hint('Um bus tap tira os bits MSB downto LSB: o seu MSB (4) não pode ser menor que o seu LSB (5)', 'ERROR');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

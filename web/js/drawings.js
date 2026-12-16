@@ -31,6 +31,7 @@ import { newerDrawing, olderDrawing } from '/core/doc-format.js';
 import { getNotation } from './notation.js';
 import { editorProblems } from './editor-problems.js';
 import { t } from './i18n.js';
+import { schMessage } from './sch-messages.js';
 import { reloadProject } from './project.js';
 import { markStale, saveAll } from './processes.js';
 import { openModuleSource, removeModule, renderHierarchy, saveProjectJson, setTop, topMenuItem } from './design.js';
@@ -650,7 +651,7 @@ export async function openSch(path) {
         sourceLanguage: { value: m => drawingChoice(S.project, path, modelLanguage(m) === 'verilog' ? modelLanguageId(m, 'verilog') : 'vhdl'),
           set: v => import('./drawings-lang.js').then(x => x.setSourceLanguage(path, v)).then(() => reloadProject(false)) },
         // (its tools' messages: the markers a rectangle added, #4000)
-        onMessage: text => { const w = /^WARNING: (.*)$/s.exec(text); log(w ? `WARNING: ${path.split('/').pop()}: ${t(w[1])}` : `${path.split('/').pop()}: ${t(text)}`, w ? 'warn' : 'info'); },
+        onMessage: schMessage(path.split('/').pop()),   // (its refusals ERROR lines, a move's changed connections a WARNING, #8599)
       });
       d.schEditor = ed;
       if (following()) ed.setBanner(followNotice(path));

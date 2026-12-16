@@ -24,6 +24,7 @@ import { isHdlBadge } from './design-only.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
+import { schMessage } from './sch-messages.js';
 
 // ---- schematic
 // Netlist written by netgen for `step` (postsynth / posttrans / postmap / postpar) with the
@@ -184,7 +185,7 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
           cur = inst;
           if (!ed) {
             ed = mountSchEditor(host, {
-              doc, modules, readOnly: true,
+              doc, modules, readOnly: true, onMessage: (...a) => schMessage(`${cur?.module ?? inst.module} (Schematic)`)(...a),   // (Try it's notes, #8599)
               // Try it (#1064): the instance drawn simulated with the design's sources (the RTL's, the netlist's
               // device primitives) and its generics' values
               simulate: true, simSources: () => all, simGenerics: () => instanceGenerics(cur),

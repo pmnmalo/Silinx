@@ -41,10 +41,10 @@ export function mountSchJunction(ctx) {
     if (!m.dx && !m.dy) return;
     const to = { x: m.at.x + m.dx, y: m.at.y + m.dy };
     let r;
-    try { r = moveJunction(m.orig, m.at, to, { modules: modules() }); } catch (e) { cancel(m); flash(e.message); return; }
+    try { r = moveJunction(m.orig, m.at, to, { modules: modules() }); } catch (e) { cancel(m); flash(e.message, 'error'); return; }
     setDoc(r.doc);
     if (r.short) { setSel(new Set([`junction:${m.at.x},${m.at.y}`])); render(); renderProps(); shortNote('The move', r.short); return; }
-    if (!r.kept) flash(CONNECTIONS_CHANGED);
+    if (!r.kept) flash(CONNECTIONS_CHANGED, 'warn');
     setSel(new Set([`junction:${to.x},${to.y}`]));
     pushUndo(m.before); changed(); render(); renderProps();
   }

@@ -4,6 +4,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { schSaid } from './sch-console.js';
 import { newDoc, netlist, generateHdl } from '../../core/schdoc.js';
 
 let env;
@@ -70,7 +71,7 @@ uiTest('#689 schematic: a net name another net has asks to connect them by name;
 });
 
 // #734: a net connected by name renamed by one of its net names: the whole set takes the new name (its other net
-// names, its I/O marker of that name), said in the status line, undone in one step; in English and Portuguese
+// names, its I/O marker of that name), said in the console (#8599), undone in one step; in English and Portuguese
 uiTest('#734 schematic: renaming a net name renames the whole net connected by name, its I/O marker too; one Undo (English, Portuguese)', E, async (page) => {
   // a -> U1 -> W2 named s; W3 named s too (one net, by name) -> U2 -> y; a second wire W5 named a: the input marker's net
   const doc = newDoc('rename', 'vhdl');
@@ -91,7 +92,7 @@ uiTest('#734 schematic: renaming a net name renames the whole net connected by n
     await page.eval((ed, v) => { const i = document.querySelector(`${ed} .se-field input`); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); }, ED, name);
   };
   // the status line's note (shown a moment, translated in Portuguese)
-  const hint = (t) => page.waitFor((ed, x) => { const e = document.querySelector(`${ed} .se-hint`); return !!e && !e.hidden && e.textContent === x; }, [ED, t], { what: `the note: ${t}` });
+  const hint = await schSaid(page);   // (in the console, #8599)
   for (const lang of ['en', 'pt']) {
     await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
     // s (and S: VHDL) renamed q from L1: L2 too, the two still one net
@@ -118,7 +119,7 @@ uiTest('#734 schematic: renaming a net name renames the whole net connected by n
 });
 
 // #754: a wire drawn between two named nets (s and t) is refused, as in ISE's schematic editor ("would create a
-// short"): the status line says why, nothing is added; a wire to an unnamed net is drawn. In English and Portuguese
+// short"): the console says why (#8599), nothing is added; a wire to an unnamed net is drawn. In English and Portuguese
 uiTest('#754 schematic: a wire between two named nets is refused with a note; to an unnamed net it is drawn (English, Portuguese)', E, async (page) => {
   // a -> U1 -> W2 named s; W3 named t -> U2 -> y; W6 (unnamed) -> U3
   const doc = newDoc('short', 'vhdl');
@@ -133,14 +134,14 @@ uiTest('#754 schematic: a wire between two named nets is refused with a note; to
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 3, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
-  const hint = (t) => page.waitFor((ed, x) => { const e = document.querySelector(`${ed} .se-hint`); return !!e && !e.hidden && e.textContent === x; }, [ED, t], { what: `the note: ${t}` });
+  const hint = await schSaid(page);   // (in the console, #8599)
   const draw = async (pts) => { await page.click(`${ED} .se-btn[data-act=wire]`); for (const [x, y] of pts) await page.click(await at(x, y)); await page.key('Escape'); };
   for (const lang of ['en', 'pt']) {
     await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
     // from W2's end (s) to W3's end (t): refused
     await draw([[220, 100], [220, 200], [40, 200], [40, 300]]);
     await hint(lang === 'en' ? "The wire would short net 's' and net 't': two named nets cannot be joined. Rename one of them first (the same name connects them)."
-      : "O fio poria em curto a rede 's' e a rede 't': duas redes com nome não podem ser unidas. Mude primeiro o nome de uma delas (o mesmo nome liga-as).");
+      : "O fio poria em curto a rede 's' e a rede 't': duas redes com nome não podem ser unidas. Mude primeiro o nome de uma delas (o mesmo nome liga-as).", 'ERROR');
     const d = await getDoc();
     assert.equal(d.wires.length, 5, `${lang}: no wire added`);
     const nl = netlist(d);
@@ -159,7 +160,7 @@ uiTest('#754 schematic: a wire between two named nets is refused with a note; to
 });
 
 // #806: a move, a wire segment dragged or a paste that would short two named nets is refused like a drawn wire
-// (#754): the schematic as it was, nothing to undo, the note in the status line; in English and Portuguese
+// (#754): the schematic as it was, nothing to undo, the note in the console (#8599); in English and Portuguese
 uiTest('#806 schematic: a segment dragged, a marker moved or a paste onto another named net is refused with a note (English, Portuguese)', E, async (page) => {
   // a -> U1 -> W2 named s, its end at (220, 100); W7 named t (free); W11 named u (free), 40 up-left of W2's end;
   // the input marker b (free)
@@ -176,7 +177,7 @@ uiTest('#806 schematic: a segment dragged, a marker moved or a paste onto anothe
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
   const doc0 = JSON.stringify(await getDoc());
-  const hint = (t) => page.waitFor((ed, x) => { const e = document.querySelector(`${ed} .se-hint`); return !!e && !e.hidden && e.textContent === x; }, [ED, t], { what: `the note: ${t}` });
+  const hint = await schSaid(page);   // (in the console, #8599)
   const note = (lang, what, a, b) => (lang === 'en'
     ? `${what} would short net '${a}' and net '${b}': two named nets cannot be joined. Rename one of them first (the same name connects them).`
     : `${{ 'The wire': 'O fio', 'The move': 'A deslocação', Pasting: 'Colar' }[what]} poria em curto a rede '${a}' e a rede '${b}': duas redes com nome não podem ser unidas. Mude primeiro o nome de uma delas (o mesmo nome liga-as).`);
@@ -188,18 +189,18 @@ uiTest('#806 schematic: a segment dragged, a marker moved or a paste onto anothe
     await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
     // W7 (t) dragged up by its segment onto W2's end (s)
     await page.drag(await at(250, 160), await at(250, 100));
-    await hint(note(lang, 'The move', 's', 't'));
+    await hint(note(lang, 'The move', 's', 't'), 'ERROR');
     await same(`${lang}: the segment`);
     // the marker b moved onto W2's end
     await page.drag(await at(400, 300), await at(220, 100));
-    await hint(note(lang, 'The move', 's', 'b'));
+    await hint(note(lang, 'The move', 's', 'b'), 'ERROR');
     await same(`${lang}: the marker`);
     // W11 (u) copied and pasted (40 right and down): the copy (its net u_1, a name of its own) ends on W2's end
     await page.click(await at(170, 60));
     await page.eval(() => window.Silinx.active.schEditor.copy());
     // (an offset given: the paste goes there, not at the mouse nor in a blank place, #1797)
     await page.eval(() => window.Silinx.active.schEditor.paste(undefined, { dx: 40, dy: 40 }));
-    await hint(note(lang, 'Pasting', 's', 'u_1'));
+    await hint(note(lang, 'Pasting', 's', 'u_1'), 'ERROR');
     await same(`${lang}: the paste`);
     await page.key('Escape');
   }

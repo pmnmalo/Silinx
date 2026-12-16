@@ -17,6 +17,7 @@ import { phoneOnly } from './phone-readonly.js';
 import { syncState } from './state-sync.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
+import { schMessage } from './sch-messages.js';
 
 // ---- truth tables (.bool.json, .tt.json): table -> HDL module, synchronized like ASM charts
 // The generated HDL module is linked by generatedFile: every change of the table rewrites it (its HDL
@@ -131,7 +132,7 @@ export async function openTtSchematic(ttPath) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
       // (not editable, but simulated in place: its inputs clicked, its outputs those of the table, #946)
-      const ed = mountSchEditor(host, { doc: first.doc, readOnly: true, simulate: true });
+      const ed = mountSchEditor(host, { doc: first.doc, readOnly: true, simulate: true, onMessage: schMessage(ttPath.split('/').pop()) });   // (Try it's notes, #8599)
       d.viewer = ed;
       // (where it comes from at the end of its toolbar, as the generated HDL's banner, #1193)
       d.showTt = ({ doc, errors }) => {

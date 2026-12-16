@@ -277,7 +277,7 @@ export function mountProps(ctx) {
   // word of VHDL or Verilog, in any letter case (#679), said
   function refused(v) {
     const r = reservedError(parseNetName(String(v).trim()).base);
-    if (r) flash(`${r}: choose another name.`);
+    if (r) flash(`${r}: choose another name.`, 'error');
     return !!r;
   }
   function newName(v, old, arrayed = false) {
@@ -357,7 +357,7 @@ function tapIndex(s, p, inp, flash) {
     const n = Math.max(0, Math.round(+x || 0)), o = other();
     if (p.name === 'msb' ? n < o : n > o) {
       flash(p.name === 'msb' ? `A bus tap takes the bits MSB downto LSB: its MSB (${n}) cannot be below its LSB (${o})`
-        : `A bus tap takes the bits MSB downto LSB: its LSB (${n}) cannot be above its MSB (${o})`, 4000);
+        : `A bus tap takes the bits MSB downto LSB: its LSB (${n}) cannot be above its MSB (${o})`, 'error');
       el.value = s.params[p.name];
       return;
     }

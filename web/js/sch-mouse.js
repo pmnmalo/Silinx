@@ -170,7 +170,7 @@ export function mountSchMouse(ctx) {
     if (keepConn() && m.conn0) {
       let now = null;
       try { now = connectivity(doc(), modules()); } catch { /* ignore */ }
-      if (now && !connectionsKept(m.conn0, now)) flash('Connections changed by this move (a pin now touches another net, or a wire could not be routed). Undo with Ctrl+Z if not intended.');
+      if (now && !connectionsKept(m.conn0, now)) flash('Connections changed by this move (a pin now touches another net, or a wire could not be routed). Undo with Ctrl+Z if not intended.', 'warn');
     }
     pushUndo(m.before); changed(); render(); renderProps();
   }

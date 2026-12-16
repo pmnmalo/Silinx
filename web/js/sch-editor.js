@@ -131,7 +131,7 @@ export function mountSchEditor(container, opts = {}) {
   container.innerHTML = '';
 
   // ---------------- DOM skeleton (sch-dom.js)
-  const { canvas, contentG, hint, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp } =
+  const { canvas, contentG, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp } =
     mountSchDom({ container, uidE });
 
   // ---------------- toolbar
@@ -206,7 +206,7 @@ export function mountSchEditor(container, opts = {}) {
 
   // ---------------- properties panel (sch-props.js); an I/O marker given a net's name (sch-join.js, #2170)
   const { joinMarker } = mountSchJoin({ doc: () => doc, nl: () => nl, container });
-  const message = text => (opts.onMessage ? opts.onMessage(text) : flash(text, 4000));   // (the console's, #2718: the tools', Update Symbol's, #5277)
+  const message = text => opts.onMessage?.(text, 'info');   // (the console's, #2718: the tools', Update Symbol's, #5277; a `WARNING: ` one a warning)
   const { renderProps, openSelected, renamed, joinByName, renameLabel, pushInto, canPushInto } = mountProps({ joinMarker, segSel, opts, container, propBody, readOnly, doc: () => doc, sel: () => sel, nl: () => nl,
     live: () => live, modules: () => modules, setGenLang: (v) => { genLang = v; }, edit: (...a) => edit(...a),
     flash: (...a) => flash(...a), message, rotateSel: (...a) => rotateSel(...a), mirrorSel: (...a) => mirrorSel(...a),
@@ -228,8 +228,8 @@ export function mountSchEditor(container, opts = {}) {
     readOnly, canvas, optBox, container, edit, flash: (...a) => flash(...a), shortNote, nextId, nextInstName,
     promptBox: (...a) => promptBox(...a), renderPalette, render, renderOverlay, renderProps,
     updateToolbar, updateStatus, joinByName, joinMarker, renamed, message });
-  // a short of two named nets refused (#754, #806): the status line says why
-  function shortNote(what, pair) { flash(shortText(what, pair), 6000); }
+  // a short of two named nets refused (#754, #806): an error of the console says why (#8599)
+  function shortNote(what, pair) { flash(shortText(what, pair), 'error'); }
   // a move or a paste that shorted two named nets (#806): the document as it was before, nothing to undo
   function refusedShort(before, what) {
     const short = netShort(JSON.parse(before), doc, { modules });
@@ -300,7 +300,7 @@ export function mountSchEditor(container, opts = {}) {
   // ---------------- live simulation (Logisim style): web/js/sch-live.js on core/schlive.js (sch-try.js)
   const { enterSim, leaveSim, showDiags, tryState, setTryState, sourcesChanged, tryWith } = mountSchTry({
     container, opts, pushInto, canPushInto, canSim, canvas, centerOn, contentG, destroyed: () => destroyed, doc: () => doc,
-    finishWire, flash: (...a) => flash(...a), genLang: () => genLang, hint, lastDiags: () => lastDiags,
+    finishWire, flash: (...a) => flash(...a), genLang: () => genLang, lastDiags: () => lastDiags,
     live: () => live, liveStarting: () => liveStarting, modules: () => modules, nl: () => nl, render, renderProps,
     sel: () => sel, setTool, sides, simBar, simG, tool: () => tool, updateStatus, view: () => view, wireDraw: () => wireDraw,
     setLive: (v) => { live = v; }, setLiveStarting: (v) => { liveStarting = v; },
@@ -321,7 +321,7 @@ export function mountSchEditor(container, opts = {}) {
 
   // ---------------- small UI helpers (sch-ui.js)
   const { flash, promptBox } = mountSchUi({
-    container, canvas, hint, svg, view: () => view
+    container, canvas, svg, view: () => view, onMessage: opts.onMessage
   });
 
   // ---------------- resize

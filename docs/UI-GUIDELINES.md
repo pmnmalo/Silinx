@@ -322,7 +322,10 @@ viewer of its own:
   editor, a viewer, the emulator or a process (a check, a validation, an engine's note, a log) are lines of the console
   (`web/js/messages.js`: `log(…)`, `WARNING: …`, `ERROR: …`), its Errors and Warnings tabs listing them, a click on
   one going to its place in the document. No problems panel, message box, log or warning line inside an editor or a
-  viewer, and no `alert()` (#2718).
+  viewer, and no `alert()` (#2718). An editor's refusal (a short of two named nets, a name that cannot be one) is an
+  `ERROR` line, its Errors tab in front; an edit that did what it could but not all (a move that changed the
+  connections) a `WARNING` line, its Warnings tab in front; a note (Rearrange's result) a line of its own; each names
+  its document's file (the Schematic editor's: `web/js/sch-messages.js`, #8599: no box over its canvas).
 - **Each message shows when it was written** (#5035): a muted `14:03:27` before each line of the console and each entry
   of its Errors and Warnings tabs (the day too, `20/11 23:58:01`, for one of another day; a shared project's owner's
   lines their owner's time), drawn from its `data-time` by the CSS, never part of its text.

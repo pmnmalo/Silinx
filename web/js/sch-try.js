@@ -11,7 +11,7 @@ import { fmtValue } from '/core/schlive.js';
 /** { enterSim, leaveSim, showDiags, tryState, setTryState, sourcesChanged } of mountSchEditor (destroyed(), doc(), genLang(), lastDiags(), live(), liveStarting(), modules(), nl(), sel(), tool(), view(), wireDraw(): its current values). */
 export function mountSchTry(ctx) {
   const {
-    container, opts, pushInto, canPushInto, canSim, canvas, centerOn, contentG, destroyed, doc, finishWire, flash, genLang, hint,
+    container, opts, pushInto, canPushInto, canSim, canvas, centerOn, contentG, destroyed, doc, finishWire, flash, genLang,
     lastDiags, live, liveStarting, modules, nl, render, renderProps, sel, setTool, sides, simBar, simG, tool, updateStatus,
     view, wireDraw, setLive, setLiveStarting, setLastDiags, setSel
   } = ctx;
@@ -46,7 +46,6 @@ export function mountSchTry(ctx) {
       });
       if (!res.ok) {
         setLastDiags(res.diagnostics?.length ? res.diagnostics : res.errors.map(message => ({ severity: 'error', message })));
-        hint.hidden = true;
         showDiags('Try it');
         updateStatus();
         return;
@@ -56,7 +55,6 @@ export function mountSchTry(ctx) {
       steps = tryOps(res.ctl.inputValues());
       recordLive(res.ctl.live, steps);
       sel().clear();
-      hint.hidden = true;
       // (its panel below the drawing, the side panels collapsed, the view as it was, #8138)
       simBar.dock.bottom(); sides?.start();
       container.classList.add('sim-mode');

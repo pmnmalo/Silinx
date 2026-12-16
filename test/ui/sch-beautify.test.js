@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { schSaid } from './sch-console.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
@@ -37,7 +38,7 @@ uiTest('#1730 schematic: Rearrange Wires draws the wires again (the selected one
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 4, [ED], { what: 'drawn' });
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
   const wires = async () => (await getDoc()).wires.map((w) => w.points);
-  const hint = (t) => page.waitFor((ed, x) => { const e = document.querySelector(`${ed} .se-hint`); return !!e && !e.hidden && e.textContent === x; }, [ED, t], { what: `the note: ${t}` });
+  const hint = await schSaid(page);   // (in the console, #8599)
   const button = (act) => page.eval((ed, a) => { const b = document.querySelector(`${ed} .se-toolbar [data-act=${a}]`); return b && [b.textContent.trim(), b.title, getComputedStyle(b).display !== 'none']; }, ED, act);
   const WIRES = `${ED} .se-toolbar [data-act=rewire]`, SHEET = `${ED} .se-toolbar [data-act=relayout]`, MORE = `${ED} .se-btn[data-act=more]`;
   assert.deepEqual(await button('rewire'), ['Rearrange Wires', TITLE_W, true]);
@@ -148,7 +149,7 @@ uiTest('#1994 schematic: Rearrange Wires orders a channel\'s wires with no cross
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 4, [ED], { what: 'drawn' });
   const wires = async () => (await page.eval(() => window.Silinx.active.schEditor.getDoc())).wires.map((w) => w.points);
   const hops = () => page.eval((ed) => [...document.querySelectorAll(`${ed} svg .wire path.wline`)].reduce((n, e) => n + (e.getAttribute('d').match(/ A/g) || []).length, 0), ED);
-  const hint = (t) => page.waitFor((ed, x) => { const e = document.querySelector(`${ed} .se-hint`); return !!e && !e.hidden && e.textContent === x; }, [ED, t], { what: `the note: ${t}` });
+  const hint = await schSaid(page);   // (in the console, #8599)
   assert.equal(await hops(), 2, 'two hop-overs');
   const before = await wires();
   await page.click(`${ED} .se-btn[data-act=more]`);

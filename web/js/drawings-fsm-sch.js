@@ -6,6 +6,7 @@ import { S, activateDoc, findDoc, flushDoc, openDoc } from './app.js';
 import { h } from './ui.js';
 import { api } from './api.js';
 import { logError, logInfo } from './console.js';
+import { schMessage } from './sch-messages.js';
 
 const fsmModel = async (path) => { const d = findDoc(`fsm:${path}`); if (d?.fsmEditor) { await flushDoc(d); return d.fsmEditor.getModel(); } return JSON.parse(await api.readFile(S.project.name, path)); };
 const schematicOf = async (model) => (await import('/core/fsm-schematic.js')).fsmSchematic(model);
@@ -23,7 +24,7 @@ export async function openFsmSchematic(path) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
       // (not editable, but simulated in place, as the Boolean algebra's schematic, #946)
-      const ed = mountSchEditor(host, { doc: first.doc, readOnly: true, simulate: true });
+      const ed = mountSchEditor(host, { doc: first.doc, readOnly: true, simulate: true, onMessage: schMessage(path.split('/').pop()) });   // (Try it's notes, #8599)
       d.viewer = ed;
       // (where it comes from at the end of its toolbar, as the Boolean algebra's schematic's)
       d.showFsm = ({ doc, error }) => {

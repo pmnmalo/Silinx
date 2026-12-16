@@ -7,7 +7,7 @@ import { h } from './dom.js';
 import { statusLine } from './status-line.js';
 import { mountTryDock, tryPanel } from './try-panel.js';
 
-/** { canvas, contentG, hint, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp } of mountSchEditor
+/** { canvas, contentG, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp } of mountSchEditor
  * (status: its status line, { el, set }, #2763; simBar: Try it's panel, { panel, bar, tools, body, dock, onClose }: its ✕
  * calls onClose, set by sch-try.js). */
 export function mountSchDom(ctx) {
@@ -32,15 +32,13 @@ export function mountSchDom(ctx) {
       <pattern id="se-grid-${uidE}" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="0.7" class="griddot"/></pattern>
       <pattern id="se-grid2-${uidE}" width="${GRID * 5}" height="${GRID * 5}" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1.1" class="griddot"/></pattern>
     </defs>
-    <g class="se-vp"><g class="se-sheet"></g><g class="se-content"></g><g class="se-simlayer"></g><g class="se-overlay"></g></g></svg>
-    <div class="se-hint" hidden></div>`;
+    <g class="se-vp"><g class="se-sheet"></g><g class="se-content"></g><g class="se-simlayer"></g><g class="se-overlay"></g></g></svg>`;
   const svg = canvas.querySelector('svg');
   const vp = svg.querySelector('.se-vp');
   const sheetG = svg.querySelector('.se-sheet');
   const contentG = svg.querySelector('.se-content');
   const overlayG = svg.querySelector('.se-overlay');
   const simG = svg.querySelector('.se-simlayer');
-  const hint = canvas.querySelector('.se-hint');
 
-  return { canvas, contentG, hint, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp };
+  return { canvas, contentG, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp };
 }

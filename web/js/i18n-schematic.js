@@ -175,6 +175,9 @@ export const SCH_PT_PATTERNS = [
   }).join(' e ')}`],
   [/^Another net is already named '(.*)'\.$/, "Já há outra rede chamada '$1'."],
   [/^A net is already named '(.*)'\.$/, "Já há uma rede chamada '$1'."],
+  // the Add Net Name and Add I/O Marker tools' refusals, in the console (#8599)
+  [/^Invalid net name '(.*)'$/, "Nome de rede inválido '$1'"],
+  [/^An I\/O marker named '(.*)' already exists$/, "Já existe um marcador de E/S chamado '$1'"],
   // a bus tap's MSB below its LSB refused (#1815)
   [/^A bus tap takes the bits MSB downto LSB: its MSB \((\d+)\) cannot be below its LSB \((\d+)\)$/, 'Um bus tap tira os bits MSB downto LSB: o seu MSB ($1) não pode ser menor que o seu LSB ($2)'],
   [/^A bus tap takes the bits MSB downto LSB: its LSB \((\d+)\) cannot be above its MSB \((\d+)\)$/, 'Um bus tap tira os bits MSB downto LSB: o seu LSB ($1) não pode ser maior que o seu MSB ($2)'],

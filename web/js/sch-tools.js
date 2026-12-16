@@ -154,8 +154,8 @@ export function mountTools(ctx) {
     if (!name) name = await promptBox(pt, 'Net name', nl()?.wireNet.get(hit.w.id)?.auto ? '' : (nl()?.wireNet.get(hit.w.id)?.name || ''));
     if (!name) return;
     const pn = parseNetName(name);
-    if (pn.bad) { flash(`Invalid net name '${name}'`); return; }
-    if (reservedError(pn.base)) { flash(`${reservedError(pn.base)}: choose another name.`); return; }   // (#679)
+    if (pn.bad) { flash(`Invalid net name '${name}'`, 'error'); return; }
+    if (reservedError(pn.base)) { flash(`${reservedError(pn.base)}: choose another name.`, 'error'); return; }   // (#679)
     if (!await joinByName(name, nl()?.wireNet.get(hit.w.id))) return;
     edit(() => {
       const n = nl()?.wireNet.get(hit.w.id);
@@ -171,7 +171,7 @@ export function mountTools(ctx) {
     // (curved, #1144: on a wire's curve, at the point of its path answering it)
     const cw = !near && curve.free() ? curve.wireAt(pt) : null;
     const p = near ? { x: near.x, y: near.y } : cw ? cw.at : { x: snap(pt.x), y: snap(pt.y) };
-    if (near?.port) { flash('There is already an I/O marker here'); return; }
+    if (near?.port) { flash('There is already an I/O marker here', 'error'); return; }
     let width = 1, suggest = '';
     const net = near?.pin ? nl()?.pinNet.get(`${near.sym.id}/${near.pin.name}`) : nl()?.wireNet.get(cw ? cw.w.id : wireNear(p, 0.5)?.w.id);
     if (near?.pin) width = pinWidthOn(net, near.sym.id, near.pin.name, near.pin.width) || net?.width || 1;   // (an arrayed instance's pin: N × w, #4451)
@@ -185,8 +185,8 @@ export function mountTools(ctx) {
     for (;;) {
       const name = await promptBox(pt, `${dir === 'in' ? 'Input' : dir === 'out' ? 'Output' : 'Bidirectional'} port name`, suggest);
       if (!name) return;
-      if (taken.has(name.toLowerCase())) { flash(`An I/O marker named '${name}' already exists`); return; }
-      if (reservedError(name)) { flash(`${reservedError(name)}: choose another name.`); return; }   // (#679)
+      if (taken.has(name.toLowerCase())) { flash(`An I/O marker named '${name}' already exists`, 'error'); return; }
+      if (reservedError(name)) { flash(`${reservedError(name)}: choose another name.`, 'error'); return; }   // (#679)
       // the name of another net (#2170): joined (its width; unconnected, its direction too), or another name asked
       const j = await joinMarker(name, net);
       if (j === false) continue;

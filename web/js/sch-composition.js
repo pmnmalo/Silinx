@@ -5,6 +5,7 @@
 import { closeDoc, findDoc, openDoc } from './app.js';
 import { h } from './ui.js';
 import { debounce } from './debounce.js';
+import { schMessage } from './sch-messages.js';
 
 const tabs = new Set();   // the open compositions, each { from, refresh }
 
@@ -48,6 +49,7 @@ export async function openComposition(sym, from = null, at = []) {
       };
       const ed = mountSchEditor(host, {
         doc: cur().doc, modules: D.modules, readOnly: true, simulate: true, simSources: () => D.sources, simLang: 'vhdl',
+        onMessage: schMessage(`${comp.symbol} (composition)`),   // (Try it's notes, #8599)
         onSelect: s => { intoBtn.disabled = !(s && levelOf(s.params.module)); },
         onUp: () => up(),
         onOpenModule: (name, { instance } = {}) => into(name, instance),

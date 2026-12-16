@@ -1,19 +1,16 @@
-// The schematic editor's small helpers (#405: out of mountSchEditor in sch-editor.js): a message flashed on the
-// canvas a moment, and a text asked for in a box at a point of the sheet.
+// The schematic editor's small helpers (#405: out of mountSchEditor in sch-editor.js): a message said in the console
+// (#8599: never over the canvas, docs/UI-GUIDELINES.md), and a text asked for in a box at a point of the sheet.
 import { h } from './dom.js';
 
-/** { flash, promptBox } of mountSchEditor (view(): its current values). */
+/** { flash, promptBox } of mountSchEditor (view(): its current values; onMessage(text, level): the host's console). */
 export function mountSchUi(ctx) {
   const {
-    container, canvas, hint, svg, view
+    container, canvas, svg, view, onMessage
   } = ctx;
 
   // ---------------- small UI helpers
-  let flashTimer = null;
-  function flash(msg, ms = 1800) {
-    hint.textContent = msg; hint.hidden = false;
-    clearTimeout(flashTimer); flashTimer = setTimeout(() => { hint.hidden = true; }, ms);
-  }
+  // (its level, #8599: 'error' a refusal, its Errors tab; 'warn' an edit that did what it could, its Warnings tab; 'info')
+  function flash(msg, level = 'info') { onMessage?.(msg, level); }
   function promptBox(pt, label, value) {
     return new Promise(resolve => {
       const r = svg.getBoundingClientRect(), cr = canvas.getBoundingClientRect();

@@ -22,10 +22,10 @@ export function mountSchBeautify(ctx) {
   }
   function rearrangeWires() {
     const only = scope();
-    if (only && !only.size) { flash('Rearrange Wires: no wire in the selection', 3000); return; }
+    if (only && !only.size) { flash('Rearrange Wires: no wire in the selection'); return; }
     let n = 0;
     edit(() => { n = beautifyWires(doc(), { modules: modules(), ...(only ? { only } : {}) }).changed.length; }, { keepProps: true });
-    flash(wiresNote('Rearrange Wires', n), 3000);
+    flash(wiresNote('Rearrange Wires', n));
   }
   // the whole sheet: laid out on a copy (ELK answers later), taken in one edit unless the drawing changed meanwhile
   async function rearrangeSheet() {
@@ -37,10 +37,10 @@ export function mountSchBeautify(ctx) {
       const r = await beautifySheet(d, { modules: modules(), layout: elk ? g => elk.layout(g) : undefined });
       if (snapshot() !== before) return;
       edit(() => { for (const k of ['symbols', 'ports', 'wires', 'labels', 'sheet']) doc()[k] = d[k]; }, { keepProps: true });
-      if (!r.sheet) { flash(sheetNote(r), 4000); return; }
-      if (snapshot() === before) { flash(sheetNote(r, true), 3000); return; }
+      if (!r.sheet) { flash(sheetNote(r)); return; }
+      if (snapshot() === before) { flash(sheetNote(r, true)); return; }
       fit();
-      flash(sheetNote(r, false), 3000);
+      flash(sheetNote(r, false));
     } finally { busy = false; }
   }
 

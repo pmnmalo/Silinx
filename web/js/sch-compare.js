@@ -16,7 +16,7 @@ export function mountCompareTicks({ container, doc, nl, modules, edit, flash }) 
   async function toggle(s, op, el) {
     const old = compareOps(s.params);
     const ops = COMPARE_OPS.filter(o => (o === op ? el.checked : old.includes(o)));
-    if (!ops.length) { el.checked = true; flash('At least one comparison stays ticked', 3000); return; }
+    if (!ops.length) { el.checked = true; flash('At least one comparison stays ticked'); return; }
     const next = { ...s.params, op: ops.join(',') };
     const rename = Object.fromEntries(old.filter(o => ops.includes(o)).map(o => [comparePin(s.params, o), comparePin(next, o)]));
     if (!el.checked && connected(s, comparePin(s.params, op))) {

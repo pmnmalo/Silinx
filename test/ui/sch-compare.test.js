@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { schSaid } from './sch-console.js';
 import { newDoc, netlist, generateHdl, symbolPins } from '../../core/schdoc.js';
 
 let env;
@@ -81,9 +82,10 @@ uiTest('#1555 schematic COMP: its comparisons ticked, an output pin each; wires 
   assert.equal((await getDoc()).wires.some((w) => w.id === 'W3'), false, 'the wire of EQ dropped');
   await warnings(["I/O marker 'y' is not connected"], 'GT only', ["I/O marker 'y' is not connected", 'U1: no output connected, skipped']);
 
-  // the last one: unticking it is refused, said in the status
+  // the last one: unticking it is refused, said in the console
+  const said = await schSaid(page);   // (in the console, #8599)
   await tick('gt');
-  await page.waitFor((ed) => document.querySelector(`${ed} .se-hint`)?.textContent === 'At least one comparison stays ticked', [ED], { what: 'refused' });
+  await said('At least one comparison stays ticked');
   assert.equal(await op(), 'gt');
   assert.equal(await ticks(), 'eq ne lt le gt+ ge');
 
@@ -153,8 +155,9 @@ uiTest('#1555 schematic COMP: its comparisons ticked, an output pin each; wires 
       await tick(o);
       await page.waitFor((x) => !window.Silinx.active.schEditor.getDoc().symbols[0].params.op.includes(x), [o], { what: `${o} unticked` });
     }
+    const saidPt = await schSaid(page);
     await tick('eq');
-    await page.waitFor((ed) => document.querySelector(`${ed} .se-hint`)?.textContent === 'Pelo menos uma comparação fica marcada', [ED], { what: 'refused (pt)' });
+    await saidPt('Pelo menos uma comparação fica marcada');
     assert.equal(await op(), 'eq');
     assert.equal(await conn('O'), 'y');
   } finally {
