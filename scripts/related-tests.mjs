@@ -18,7 +18,8 @@
 // of the modules that import one of those, at any depth. A changed module no test imports (#3544: about 60, the
 // translators', the HLS's, the simulator's parts) counts through its importers, up to the modules a test imports
 // (untestedReach). A changed module of the MCP server's tools (server/mcp-new-source.js) selects the MCP tests that call
-// one of its tools by name (call('new_source', …): through server/mcp.js, no import of theirs, #5951); a changed board or
+// one of its tools by name (call('new_source', …): through server/mcp.js, no import of theirs, #5951), and the other unit
+// tests that call one through a helper (ok('set_process_properties', …), #8675); a changed board or
 // device description (core/boards*.js, core/devices*.js) the MCP tests that list them all (list_devices) and its boards'
 // and parts' own (test/mcp-<id>.test.js, #6905); a changed board drawing the UI tests that draw every board, and an emulator's
 // (web/js/emulator-<id>.js) its board's UI test (#8382). And always the
@@ -224,6 +225,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   }
   // a test that names a changed file it reads ('CLAUDE.md', '.github/workflows/ci.yml', 'ci.yml')
   const quoted = n => new RegExp(`['"\`/]${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`);
+  // (a tool called by a test's helper: call('x', …), ok('x', …), no(…), fails(…), err(…), tool(…), #8675)
+  const called = n => new RegExp(`\\b(?:call|ok|no|fails|err|tool)\\w*\\(\\s*['"\`]${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`);
   // (a hub's name in a UI test is its import in the page, import('/js/i18n.js'): no UI test of it, #4166)
   // (a module's quoted name with a path names that module only, #7167: '../core/asm.js' is not packages/silinx-msp430/src/asm.js;
   // a bare name, 'asm.js', or a path that ends the module's, './src/index.js', '/js/git.js', names any module of that name; a
@@ -243,12 +246,15 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
       if ((isUnit(t) || (isUi(t) && !hub(f))) && t !== f && named(text)) (isUnit(t) ? unit : ui).add(t);
   }
   // the MCP tests that call a changed module's tool by name (#5951: New Source's change broke five, which reach
-  // server/mcp-new-source.js through server/mcp.js, no import of theirs)
+  // server/mcp-new-source.js through server/mcp.js, no import of theirs); the other unit tests that call one, its name a
+  // helper's first argument (ok('set_process_properties', …): #8617 broke test/system-example.test.js, #8675)
   for (const f of changed) {
     if (!/^server\/mcp[^/]*\.js$/.test(f) || files[f] == null) continue;
-    const names = mcpTools(files[f]).map(quoted);
+    const tools = mcpTools(files[f]), names = tools.map(quoted), calls = tools.map(called);
     if (!names.length) continue;
-    for (const [t, text] of Object.entries(files)) if (/^test\/mcp[^/]*\.test\.js$/.test(t) && names.some(r => r.test(text))) unit.add(t);
+    for (const [t, text] of Object.entries(files)) {
+      if (/^test\/mcp[^/]*\.test\.js$/.test(t) ? names.some(r => r.test(text)) : isUnit(t) && calls.some(r => r.test(text))) unit.add(t);
+    }
   }
   // the MCP tests that read the boards or the devices (#6905: a board added to core/boards-tangnano9k.js broke
   // test/mcp-tangprimer20k.test.js's list, which imports none of it): a changed board or device description (core/boards*.js,

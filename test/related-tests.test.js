@@ -448,9 +448,12 @@ test('#5951 related tests: an MCP tool module\'s change selects the MCP tests th
     'test/mcp-b.test.js': "import { TOOLS } from '../server/mcp.js';\nawait call('new_sources', {});\n",
     'test/mcp-c.test.js': "import { T } from '../server/mcp-new-source.js';\n",
     'test/other.test.js': "await call('new_source', {});\n",
+    'test/named.test.js': "const tools = ['new_source'];\n",
+    'test/ui/drawn.test.js': "await ok('new_source', {});\n",
   };
-  // the test that calls it, the one that imports it; not a tool of a longer name, nor a test of another family
-  assert.deepEqual(relatedTests(files, ['server/mcp-new-source.js']).unit, ['test/mcp-a.test.js', 'test/mcp-c.test.js']);
+  // the test that calls it, the one that imports it, another unit test that calls it through a helper (#8675); not a
+  // tool of a longer name, nor a test that only names it out of the MCP's tests, nor a UI test
+  assert.deepEqual(relatedTests(files, ['server/mcp-new-source.js']).unit, ['test/mcp-a.test.js', 'test/mcp-c.test.js', 'test/other.test.js']);
   // a module of no tool, a deleted one: through their imports only
   assert.deepEqual(relatedTests(files, ['server/mcp-util.js']).unit, []);
   assert.deepEqual(relatedTests(files, ['server/mcp-gone.js']).unit, []);
@@ -461,7 +464,11 @@ test('#5951 related tests: an MCP tool module\'s change selects the MCP tests th
     assert.ok(unit.includes(t), t);
     assert.doesNotMatch(repo[t], /mcp-new-source\.js/, `${t}: by its call, not an import`);
   }
-  assert.ok(!unit.includes('test/circuit-modules.test.js'), 'the MCP tests only');
+  // (another unit test that calls it, #8675: before, the MCP tests only)
+  assert.ok(unit.includes('test/circuit-modules.test.js'), 'ok(\'new_source\', …)');
+  assert.ok(unit.every((t) => !t.startsWith('test/ui/')));
+  // #8675: the Process Properties' change selects test/system-example.test.js, which calls set_process_properties
+  assert.ok(relatedTests(repo, ['server/mcp-settings.js']).unit.includes('test/system-example.test.js'));
 });
 
 // #6905: a board added to core/boards-tangnano9k.js broke test/mcp-tangprimer20k.test.js (its list_devices filter took the
