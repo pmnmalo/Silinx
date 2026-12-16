@@ -54,7 +54,8 @@ uiTest('#8599 schematic: a short and an invalid or reserved net name are ERROR l
     await page.click(await at(350, 400));
     await page.key('Escape');
   };
-  const errorRows = () => page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((d) => d.textContent));
+  // (the Errors tab drawn again a moment after the line, renderDiagnosticsSoon)
+  const inErrors = (x, what) => page.waitFor((t) => [...document.querySelectorAll('#console-errors .diag')].some((d) => d.textContent.includes(t)), [x], { what });
   const front = () => page.eval(() => [...document.querySelectorAll('#console-body .console-page')].find((p) => !p.hidden)?.dataset.page);
   const said = await schSaid(page);
   for (const lang of ['en', 'pt']) {
@@ -64,15 +65,15 @@ uiTest('#8599 schematic: a short and an invalid or reserved net name are ERROR l
     await draw([[220, 100], [240, 100], [240, 200], [20, 200], [20, 300], [40, 300]]);
     await said(T.short, 'ERROR');
     assert.equal(await front(), 'errors', `${lang}: the Errors tab in front`);
-    assert.ok((await errorRows()).some((r) => r.includes(T.short)), `${lang}: the short in the Errors tab`);
+    await inErrors(T.short, `${lang}: the short in the Errors tab`);
     await page.click('#console-tabs .tab[data-page=console]');
     // a name that is no net name, a reserved word: refused
     await nameW4('a b');
     await said(T.bad, 'ERROR');
-    assert.ok((await errorRows()).some((r) => r.includes(T.bad)), `${lang}: the invalid name in the Errors tab`);
+    await inErrors(T.bad, `${lang}: the invalid name in the Errors tab`);
     await nameW4('signal');
     await said(T.reserved, 'ERROR');
-    assert.ok((await errorRows()).some((r) => r.includes(T.reserved)), `${lang}: the reserved name in the Errors tab`);
+    await inErrors(T.reserved, `${lang}: the reserved name in the Errors tab`);
     assert.equal(JSON.stringify(await getDoc()), doc0, `${lang}: the schematic as it was`);
     // nothing written over the canvas
     assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .se-canvas > :not(svg)`)].filter((e) => e.getClientRects().length && e.textContent.trim()).length, ED), 0, `${lang}: no message over the canvas`);
