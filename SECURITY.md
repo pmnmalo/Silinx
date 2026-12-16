@@ -59,6 +59,18 @@ read that user's files has the server too.
   `h()`'s HTML goes: the other sinks (each a constant or one `test/safe-output.test.js` reviews) are reported in the
   console until they move onto it and the policy is enforced; a `<meta>` cannot carry a report-only policy, so the
   static editions have none (#6926).
+- What the browser edition keeps in that shared origin's storage, besides the GitHub token below: File ▸ Open
+  Workspace Folder… remembers the folder's handle in IndexedDB (`web/js/api-local.js`: the database
+  `silinx-standalone`, the development site's `silinx-dev-standalone`, its store `handles`), and that folder's trust
+  records are in `localStorage` (`web/js/trust-records.js`). A script of any page of `pmnmalo.github.io` (another Pages
+  site of the account, a fault of one, the development build `dev/`, published after every push to `main` with no
+  tests) can read that handle and, when the browser still holds the folder's permission (a Silinx tab open, or its
+  "allow on every visit"), read and write the folder's files with no prompt, and add trust records so that a project
+  it put there is trusted. Asking for the permission again would not close it (the grant is the browser's, given to
+  the origin), nor would a key in the page (any script of the origin reads it): only an origin of Silinx's own (a
+  custom domain) does; the same holds for the projects the edition keeps in the browser's own storage. Until then a
+  folder of work the user cares about is best opened in the local server's edition, and the browser's permission for
+  the folder not kept on every visit.
 - Every path a request names is confined to the project it belongs to; a project's zip is limited in
   size when it is unpacked. A hidden file or folder (`.git`, `.env`, an editor's settings) is no part of a project:
   no file route and no MCP tool reads, writes, renames or deletes one, by its name or through a link (#3035, #3036),

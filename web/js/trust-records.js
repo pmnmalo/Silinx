@@ -4,8 +4,10 @@
 // (unzipped, cloned by command-line git, synced, restored from the .trash) may hold anything. The projects the user makes
 // there and the ones they trust are recorded; an import's, a clone's, the MCP's never; a project renamed takes its record
 // along, one deleted loses it. The first time this browser opens a folder after the records came (none kept yet: an
-// update), its projects trusted until then are recorded once (the migration). The browser's own storage needs none:
-// nothing but Silinx writes it.
+// update), its projects trusted until then are recorded once (the migration). The browser's own storage needs none.
+// These records, and that storage, are only as safe as the page's origin: on the Pages site, whose origin every Pages
+// site of the account and the development build share, a script of any of those pages can write them, as it can read
+// the folder's handle (SECURITY.md); not only Silinx writes them there.
 import { prefKey } from './prefs.js';
 import { UNRECORDED } from '../../core/trust.js';
 
