@@ -2,7 +2,7 @@
 // project's plan (none: its regression runs its test benches) and writes it, its problems refused; regression runs every
 // check of the plan and every other test bench (a VHDL one and a Verilog one, a random one per seed, a proof through
 // verify, its counterexample not written), keeps its result in build/regression.json, the plan read against it; only
-// some items; a plan with problems refused.
+// some items; a plan with problems refused; the escapes (a bug found late, its test run by every regression: kept, back).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -92,7 +92,7 @@ test('#8704 no plan: the regression runs the test benches; its result kept', asy
   assert.equal(r.text, ['passed: tb_cnt at 112 ns; coverage: statements 5/5 (100%), branches 4/5 (80%), toggles 11/14 (78%)',
     'passed: tb_rand at 0 ns; coverage: statements 4/5 (80%), branches 1/2 (50%), cover points 1/2 (50%)',
     'Regression: 2 checks, 2 passed, 0 failed, 0 did not finish, 0 did not run.'].join('\n'));
-  assert.deepEqual(r.data.counts, { passed: 2, failed: 0, timeout: 0, error: 0, done: 0 });
+  assert.deepEqual(r.data.counts, { passed: 2, failed: 0, timeout: 0, error: 0, done: 0, kept: 0 });
   assert.equal(r.data.path, 'build/regression.json');
   const kept = JSON.parse((await ok('read_file', { project: 'r', path: 'build/regression.json' })).text);
   assert.deepEqual(kept.checks.map(c => [c.bench, c.status]), [['tb_cnt', 'passed'], ['tb_rand', 'passed']]);
@@ -130,7 +130,7 @@ test('#8704 the regression of the plan: each item\'s checks, a proof through ver
   assert.deepEqual(r.text.split('\n').slice(1), ['count (cnt, directed: tb_cnt): it counts from reset [done: its test bench passes]',
     'parity (cnt, random: tb_rand, seeds 1, 2, 3, 4): parity is checked [done: its test bench passes with 4 seeds, every cover point reached (2)]',
     'same (cnt, formal: equivalence with cnt_ref): it is its reference [done: proved]']);
-  assert.deepEqual(r.data.lastRun.counts, { passed: 6, failed: 0, timeout: 0, error: 0, done: 3 });
+  assert.deepEqual(r.data.lastRun.counts, { passed: 6, failed: 0, timeout: 0, error: 0, done: 3, kept: 0 });
   // (only some items: theirs, the other benches left out)
   r = await ok('regression', { project: 'r', items: ['count'] });
   assert.equal(r.text, ['passed: tb_cnt at 112 ns; coverage: statements 5/5 (100%), branches 4/5 (80%), toggles 11/14 (78%)', 'The verification plan:',
@@ -157,4 +157,26 @@ test('#8704 an item not done: a bench that fails, a seed that misses a cover poi
   assert.ok(v.text.split('\n').includes('WARNING: item \'x\': module: the module it verifies'));
   await ok('verification_plan', { project: 'r', items: [] });
   assert.equal((await ok('verification_plan', { project: 'r' })).text, 'Verification plan of r: 0 items.');
+});
+
+test('#8704 the escapes: written with their problems refused, their tests run by every regression, kept or back, read against the last run', async () => {
+  const esc = { id: 'skip9', module: 'cnt', seen: 'the display skipped 9 on the board', foundBy: 'board', date: '2026-12-10', cause: 'the enable was sampled a cycle late', test: 'tb_cnt' };
+  await fails('verification_plan', { project: 'r', escapes: [{ ...esc, date: '2026-13-01' }] }, 'the plan is not written: escape \'skip9\': date: when it was found, YYYY-MM-DD');
+  let r = await ok('verification_plan', { project: 'r', items: [item('count', 'directed', { bench: 'tb_cnt' })], escapes: [esc] });
+  assert.equal(r.text, 'Verification plan written: 1 item, 1 escape (verification.json).');
+  r = await ok('verification_plan', { project: 'r', items: [item('count', 'directed', { bench: 'tb_cnt' }), item('parity', 'random', { bench: 'tb_rand', seeds: [1, 2] })] });
+  assert.deepEqual(r.data.escapes, [esc], 'items written alone: the escapes kept');
+  r = await ok('regression', { project: 'r' });
+  const lines = r.text.split('\n');
+  assert.deepEqual(lines.slice(lines.indexOf('The escapes:')), ['The escapes:', '  kept: skip9 (cnt, found on the board on 2026-12-10): its test passes',
+    'Regression: 3 checks, 3 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done; the escapes: 1 of 1 kept.']);
+  r = await ok('verification_plan', { project: 'r' });
+  assert.deepEqual(r.text.split('\n').slice(-2), ['Escapes:', 'skip9 (cnt, found by board on 2026-12-10, test tb_cnt): the display skipped 9 on the board; cause: the enable was sampled a cycle late [kept: its test passes]']);
+  // (the bug back: its test fails)
+  await ok('write_file', { project: 'r', path: `${D}/sim/tb_cnt.vhd`, text: TB_CNT.replace('"1010"', '"1001"') });
+  r = await ok('regression', { project: 'r' });
+  assert.ok(r.text.split('\n').includes('  BACK: skip9 (cnt, found on the board on 2026-12-10): tb_cnt FAILED'), r.text);
+  assert.deepEqual(r.data.counts.kept, 0);
+  await ok('write_file', { project: 'r', path: `${D}/sim/tb_cnt.vhd`, text: TB_CNT });
+  await ok('verification_plan', { project: 'r', items: [], escapes: [] });
 });

@@ -75,6 +75,23 @@ export const SIM_PT = {
   'Not done': 'Por fazer',
   'Not run': 'Não executado',
   'No regression run yet.': 'Ainda não foi executada nenhuma regressão.',
+  // the escapes (web/js/verification-escapes-ui.js, #8704)
+  'Escapes (bugs found late, each kept by a test)': 'Escapes (erros encontrados tarde, cada um guardado por um teste)',
+  'Add Escape…': 'Adicionar Escape…',
+  'Add Escape': 'Adicionar Escape',
+  'Edit Escape': 'Editar Escape',
+  'What was seen:': 'O que foi visto:',
+  'What was seen': 'O que foi visto',
+  'Found:': 'Encontrado:',
+  'Found': 'Encontrado',
+  'Date:': 'Data:',
+  'Cause:': 'Causa:',
+  'On the board': 'Na placa',
+  'By a teacher': 'Por um professor',
+  'By a student': 'Por um aluno',
+  'Someone else': 'Outra pessoa',
+  'Kept': 'Guardado',
+  'Back': 'Voltou',
   'Started : "Run Regression".': 'Iniciado : "Executar Regressão".',
   'Process "Run Regression" failed: fix the verification plan first (Verification Plan…)': 'O processo "Executar Regressão" falhou: corrija primeiro o plano de verificação (Plano de Verificação…)',
 };
@@ -94,6 +111,7 @@ export const SIM_PT_PATTERNS = [
   // the Verification Plan dialog (#8704)
   [/^Last regression: (\d+) passed, (\d+) failed, (\d+) did not finish, (\d+) did not run\.$/, 'Última regressão: $1 passaram, $2 falharam, $3 não terminaram, $4 não foram executadas.'],
   [/^Verification plan saved: (\d+) item\(s\) \(verification\.json\)\.$/, 'Plano de verificação guardado: $1 item(ns) (verification.json).'],
+  [/^Verification plan saved: (\d+) item\(s\), (\d+) escape\(s\) \(verification\.json\)\.$/, 'Plano de verificação guardado: $1 item(ns), $2 escape(s) (verification.json).'],
   // Set as Top Module's line (web/js/design.js setTop)
   [/^Top-level simulation module set to '(.+)'\.$/, "Módulo de topo da simulação definido como '$1'."],
   [/^Top-level module set to '(.+)'\.$/, "Módulo de topo definido como '$1'."],

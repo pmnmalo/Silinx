@@ -30,6 +30,7 @@ const END_RE = /\b(?:simulation finished ok|test passed)\b/i;
 const STATUSES = ['passed', 'failed', 'timeout', 'error'];
 const STATUS_WORDS = { passed: 'passed', failed: 'FAILED', timeout: 'did not finish', error: 'did not run' };
 const MESSAGES_MAX = 3;
+const FOUND_WORDS = { board: 'on the board', teacher: 'by a teacher', student: 'by a student', other: 'late' };
 
 /** The test benches of the compiled library `lib`: the modules with no ports of the files `isSim(file)` says are
  *  simulation files, [{ module, file }] in their names' order. */
@@ -41,15 +42,16 @@ export function benchesOf(lib, isSim) {
 const lc = s => String(s ?? '').toLowerCase();
 
 /** The checks of a regression, in order: each plan item's (its test bench once, or once for each of its seeds; its
- *  proof), then each test bench no item names, once. A check: { id, kind: 'bench' | 'proof', items, module, bench,
+ *  proof), each escape's test bench (#8704: a bug found late, its case kept as a permanent test), then each test bench
+ *  no item or escape names, once. A check: { id, kind: 'bench' | 'proof', items, escapes (their ids), module, bench,
  *  seed, timeNs, end, proof }; one whose bench is not a test bench of the project: kind 'missing'. */
 export function regressionChecks(plan, benches) {
   const known = new Map(benches.map(b => [lc(b.module), b]));
   const checks = [], byKey = new Map(), named = new Set();
-  const add = (key, check, item) => {
+  const add = (key, check, item, escape = null) => {
     const had = byKey.get(key);
-    if (had) { if (item) had.items.push(item.id); return; }
-    const c = { id: key, ...check, items: item ? [item.id] : [] };
+    if (had) { if (item) had.items.push(item.id); if (escape) had.escapes.push(escape.id); return; }
+    const c = { id: key, ...check, items: item ? [item.id] : [], escapes: escape ? [escape.id] : [] };
     byKey.set(key, c);
     checks.push(c);
   };
@@ -67,6 +69,11 @@ export function regressionChecks(plan, benches) {
       const key = `bench:${lc(c.bench)}${seed != null ? `#${seed}` : ''}${run.timeNs != null ? `@${run.timeNs}` : ''}${run.end != null ? `~${run.end}` : ''}`;
       add(key, b ? { kind: 'bench', module: it.module, bench: b.module, file: b.file, seed, ...run } : { kind: 'missing', module: it.module, bench: c.bench, seed }, it);
     }
+  }
+  for (const e of plan.escapes || []) {
+    const b = known.get(lc(e.test));
+    named.add(lc(e.test));
+    add(`bench:${lc(e.test)}`, b ? { kind: 'bench', module: e.module, bench: b.module, file: b.file, seed: null, timeNs: null, end: null } : { kind: 'missing', module: e.module, bench: e.test, seed: null }, null, e);
   }
   for (const b of benches) if (!named.has(lc(b.module))) add(`bench:${lc(b.module)}`, { kind: 'bench', module: null, bench: b.module, file: b.file, seed: null, timeNs: null, end: null }, null);
   return checks;
@@ -124,7 +131,8 @@ function pointsOf(cov) {
 /** Every check of `plan` and of the project's test benches run, then each item's verdict. `ctx`: { benches (benchesOf),
  *  srcs (the simulation's sources), files, prove(check) (a proof's run: { status: proved | bounded | failed | timeout |
  *  error, messages }), onCheck(check, result) (after each), limits, now }. { checks: [{ ...check, status, endedNs,
- *  messages, coverage: { summary, totals } }], items: [{ id, module, method, done, why }], counts }. */
+ *  messages, coverage: { summary, totals } }], items: [{ id, module, method, done, why }], escapes: [{ id, module, foundBy, date,
+ *  cause, kept, why }], counts }. */
 export async function runRegression(plan, { benches, srcs, files, prove, onCheck, limits, now } = {}) {
   const checks = [];
   const points = new Map();
@@ -145,9 +153,15 @@ export async function runRegression(plan, { benches, srcs, files, prove, onCheck
     await onCheck?.(done);
   }
   const items = (plan.items || []).map(it => ({ id: it.id, module: it.module, method: it.method, ...itemVerdict(it, checks.filter(c => c.items.includes(it.id)), points) }));
+  // (each escape kept when its test passes: the bug has not come back)
+  const escapes = (plan.escapes || []).map(e => {
+    const c = checks.find(x => x.escapes.includes(e.id));
+    return { id: e.id, module: e.module, foundBy: e.foundBy, date: e.date, cause: e.cause, kept: c?.status === 'passed', why: c?.status === 'passed' ? 'its test passes' : `${e.test} ${STATUS_WORDS[c?.status ?? 'error']}` };
+  });
   const counts = Object.fromEntries(STATUSES.map(s => [s, checks.filter(c => c.status === s).length]));
   counts.done = items.filter(i => i.done).length;
-  return { checks, items, counts };
+  counts.kept = escapes.filter(e => e.kept).length;
+  return { checks, items, escapes, counts };
 }
 
 // an item's verdict from its checks: { done, why }
@@ -172,7 +186,7 @@ function itemVerdict(it, mine, points) {
 
 /** A regression's report as text: each check's line (its status, where it ended, its coverage, its messages under
  *  it), each plan item's verdict, then the counts. */
-export function regressionLines({ checks, items, counts }) {
+export function regressionLines({ checks, items, escapes = [], counts }) {
   const lines = [];
   for (const c of checks) {
     const what = c.kind === 'proof' ? `${c.module}: ${c.proof.proof}${c.proof.reference ? ` with ${c.proof.reference}` : ''}${c.proof.property ? ` ${c.proof.property}${c.proof.state ? ` ${c.proof.state}` : ''}` : ''}` : `${c.bench}${c.seed != null ? ` (seed ${c.seed})` : ''}`;
@@ -184,7 +198,11 @@ export function regressionLines({ checks, items, counts }) {
     lines.push('The verification plan:');
     for (const i of items) lines.push(`  ${i.done ? 'done' : 'NOT DONE'}: ${i.id} (${i.module}, ${i.method}): ${i.why}`);
   }
+  if (escapes.length) {
+    lines.push('The escapes:');
+    for (const e of escapes) lines.push(`  ${e.kept ? 'kept' : 'BACK'}: ${e.id} (${e.module}, found ${FOUND_WORDS[e.foundBy] ?? e.foundBy} on ${e.date}): ${e.why}`);
+  }
   const n = checks.length;
-  lines.push(`Regression: ${n} check${n === 1 ? '' : 's'}, ${counts.passed} passed, ${counts.failed} failed, ${counts.timeout} did not finish, ${counts.error} did not run${items.length ? `; the plan: ${counts.done} of ${items.length} item${items.length === 1 ? '' : 's'} done` : ''}.`);
+  lines.push(`Regression: ${n} check${n === 1 ? '' : 's'}, ${counts.passed} passed, ${counts.failed} failed, ${counts.timeout} did not finish, ${counts.error} did not run${items.length ? `; the plan: ${counts.done} of ${items.length} item${items.length === 1 ? '' : 's'} done` : ''}${escapes.length ? `; the escapes: ${counts.kept} of ${escapes.length} kept` : ''}.`);
   return lines;
 }

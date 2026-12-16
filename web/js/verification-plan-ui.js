@@ -1,6 +1,7 @@
 // The Verification Plan dialog (#8704, the verification roadmap's phase 3, #8659: the Simulation tab's menus,
 // web/js/tasks-sim-tree.js): the project's verification plan (verification.json, core/verification-plan.js) shown against
-// its last regression (each item done or not, and why), its items added, edited and removed, then saved, the plan's
+// its last regression (each item done or not, and why), its items and its escapes (web/js/verification-escapes-ui.js)
+// added, edited and removed, then saved, the plan's
 // problems refused as the MCP's verification_plan refuses them; Run Regression from it. Loaded when chosen.
 import { h, dialog } from './ui.js';
 import { field, select } from './wizards.js';
@@ -10,6 +11,7 @@ import { uiLog } from './console.js';
 import { designState } from './state-design.js';
 import { fieldError } from './verify.js';
 import { readPlan, lastRegression, regressionProcess } from './regression-run.js';
+import { mountEscapes } from './verification-escapes-ui.js';
 import { checkPlan, planText, PLAN_PATH } from '/core/verification-plan.js';
 
 const METHODS = [['directed', 'Directed'], ['random', 'Random'], ['formal', 'Formal']];
@@ -92,6 +94,9 @@ export async function verificationPlan() {
   const last = await lastRegression();
   const verdict = new Map((last?.items || []).map(i => [i.id, i]));
   let items = plan.items.slice(), chosen = -1;
+  const esc = mountEscapes(plan.escapes || [], last);
+  const whole = () => ({ ...plan, items, escapes: esc.list() });
+  const valid = () => { const p = checkPlan(whole()); return p.length ? err.say(p[0]) : true; };
   const tbody = h('tbody');
   const err = fieldError();
   const draw = () => {
@@ -116,13 +121,14 @@ export async function verificationPlan() {
       h('div', { class: 'vp-last' }, last ? `Last regression: ${last.counts.passed} passed, ${last.counts.failed} failed, ${last.counts.timeout} did not finish, ${last.counts.error} did not run.` : 'No regression run yet.'),
       h('div', { style: { maxHeight: '50vh', overflow: 'auto', marginTop: '8px' } }, h('table', { class: 'grid vp-items' }, h('thead', {}, h('tr', {}, ...head.map(t => h('th', {}, t)))), tbody)),
       h('div', { style: { marginTop: '8px' } }, h('button', { class: 'btn vp-add', onclick: add }, 'Add…'), ' ', h('button', { class: 'btn vp-edit', onclick: edit }, 'Edit…'), ' ',
-        h('button', { class: 'btn vp-remove', onclick: remove }, 'Remove')), err.el),
-    buttons: [{ label: 'Save', value: 'save', primary: true, validate: () => { const p = checkPlan({ ...plan, items }); return p.length ? err.say(p[0]) : true; } },
-      { label: 'Save and Run Regression', value: 'run', validate: () => { const p = checkPlan({ ...plan, items }); return p.length ? err.say(p[0]) : true; } },
+        h('button', { class: 'btn vp-remove', onclick: remove }, 'Remove')), esc.el, err.el),
+    buttons: [{ label: 'Save', value: 'save', primary: true, validate: valid }, { label: 'Save and Run Regression', value: 'run', validate: valid },
       { label: 'Cancel', value: null }],
   });
   if (!r || S.project?.name !== project) return;
-  await api.writeFile(project, PLAN_PATH, planText({ ...plan, items }));
-  uiLog(`Verification plan saved: ${items.length} item(s) (verification.json).`, 'ok');
+  const saved = whole();
+  if (!saved.escapes.length) delete saved.escapes;
+  await api.writeFile(project, PLAN_PATH, planText(saved));
+  uiLog(saved.escapes ? `Verification plan saved: ${items.length} item(s), ${saved.escapes.length} escape(s) (verification.json).` : `Verification plan saved: ${items.length} item(s) (verification.json).`, 'ok');
   if (r === 'run') await regressionProcess();
 }

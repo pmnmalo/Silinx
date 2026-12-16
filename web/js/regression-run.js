@@ -17,7 +17,7 @@ import { proveCheck } from '/core/regression-prove.js';
 
 const PROCESS = 'Run Regression';
 // a report line's console kind: a failure an error, a check that did not finish or run a warning
-const kindOf = l => (/^(FAILED|  NOT DONE)\b/.test(l) ? 'err' : /^did not\b/.test(l) ? 'warn' : undefined);
+const kindOf = l => (/^(FAILED|  NOT DONE|  BACK)\b/.test(l) ? 'err' : /^did not\b/.test(l) ? 'warn' : undefined);
 
 /** The project's verification plan: { plan, problems, exists }. */
 export async function readPlan() {
@@ -76,7 +76,9 @@ export async function regressionProcess({ only = null } = {}) {
   };
   const result = await runRegression(runPlan, { benches, srcs, files, prove, onCheck });
   const lines = regressionLines(result);
-  for (const l of lines.slice(lines.indexOf('The verification plan:') >= 0 ? lines.indexOf('The verification plan:') : lines.length - 1)) log(l, kindOf(l));
+  // (after the checks' lines, logged as they ended: the plan's verdicts, the escapes', the counts)
+  const from = ['The verification plan:', 'The escapes:'].map(t => lines.indexOf(t)).filter(i => i >= 0);
+  for (const l of lines.slice(from.length ? Math.min(...from) : lines.length - 1)) log(l, kindOf(l));
   const kept = { at: new Date().toISOString(), ...(only ? { only } : {}), ...result };
   await api.writeFile(S.project.name, REGRESSION_PATH, `${JSON.stringify(kept, null, 2)}\n`).catch(e => log(`WARNING:Regression - its result is not kept: ${e.message}`, 'warn'));
   const bad = result.counts.failed + result.counts.error, notDone = result.items.length - result.counts.done;

@@ -5,7 +5,9 @@
 // check, a test bench (a random one's seeds: the simulation's random seed, #8695) or a proof (Verify's: an equivalence
 // with a reference module, the module's assertions, a state diagram's property). The evidence that counts as done
 // follows from the method (core/regression.js itemVerdicts): directed, the bench passes; random, it passes for every
-// seed and every cover point is reached; formal, proved. Isomorphic: the MCP's verification_plan and regression
+// seed and every cover point is reached; formal, proved. Its escapes: each bug found late (on the board, by a teacher
+// or a student), what was seen, who found it and when, its cause and the test bench that keeps its case, run by every
+// regression. Isomorphic: the MCP's verification_plan and regression
 // (server/mcp-regression.js), the interface's.
 //
 //   parsePlan(text)       { plan, problems }: the file's plan (an empty one for no file), what is wrong with it
@@ -22,6 +24,8 @@ const MAX_TIME_NS = 1e9;
 const MAX_SEEDS = 100;
 const SEED_MAX = 0xffffffff;
 const MAX_DEPTH = 1000;
+// who found an escape (#8704): on the board, a teacher, a student, someone else
+const FOUND_BY = ['board', 'teacher', 'student', 'other'];
 
 const ID_RE = /^[A-Za-z][\w.-]{0,63}$/;
 const NAME_RE = /^[A-Za-z_][\w$]*$/;
@@ -60,8 +64,30 @@ export function checkPlan(plan) {
     if (!METHODS.includes(it.method)) out.push(`${at}: method: ${METHODS.join(', ')}`);
     out.push(...checkOf(it).map(p => `${at}: ${p}`));
   });
+  if (plan.escapes != null && !Array.isArray(plan.escapes)) return [...out, 'escapes: a list'];
+  const eids = new Set();
+  (plan.escapes || []).forEach((e, i) => {
+    const at = `escape ${isText(e?.id) ? `'${e.id}'` : i + 1}`;
+    if (!e || typeof e !== 'object') { out.push(`${at}: not an escape`); return; }
+    if (!ID_RE.test(String(e.id ?? ''))) out.push(`${at}: id: a name of letters, digits, '_', '.' and '-' (a letter first, at most 64)`);
+    else if (eids.has(e.id.toLowerCase())) out.push(`${at}: id: another escape has it`);
+    else eids.add(e.id.toLowerCase());
+    if (!NAME_RE.test(String(e.module ?? ''))) out.push(`${at}: module: the module the bug was in`);
+    if (!isText(e.seen)) out.push(`${at}: seen: what was seen, a sentence`);
+    if (!FOUND_BY.includes(e.foundBy)) out.push(`${at}: foundBy: ${FOUND_BY.join(', ')}`);
+    if (!okDate(e.date)) out.push(`${at}: date: when it was found, YYYY-MM-DD`);
+    if (!isText(e.cause)) out.push(`${at}: cause: its cause, a sentence`);
+    if (!NAME_RE.test(String(e.test ?? ''))) out.push(`${at}: test: the test bench that keeps its case`);
+  });
   return out;
 }
+
+// a date of the calendar, YYYY-MM-DD
+const okDate = (d) => {
+  if (!/^\d{4}-\d\d-\d\d$/.test(String(d ?? ''))) return false;
+  const t = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+};
 
 // an item's check: a test bench (directed, random) or a proof (formal)
 function checkOf(it) {

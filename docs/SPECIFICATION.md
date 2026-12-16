@@ -1598,6 +1598,12 @@ version is unchanged). Its items, one per thing to verify, each name:
   item's proof (`proof`): `equivalence` with a `reference` module, the module's `assertions`, or a state diagram's or ASM
   chart's `property` (`never`, `reach` a `state`, `exclusive` `outputs`), its `depth` optional, as Verify proves them.
 
+Its **escapes** (`escapes`, optional) record each bug found late, on the board, by a teacher or by a student: its `id`,
+its `module`, what was `seen`, who found it (`foundBy`: `board`, `teacher`, `student`, `other`), its `date` (YYYY-MM-DD,
+a day of the calendar), its `cause` and the `test` bench that keeps its case for good. Every regression runs each escape's
+test (a bench an item also names runs once); an escape is **kept** while its test passes and **back** when it fails or is
+gone.
+
 The evidence that counts as **done** follows from the method: a directed item, its test bench passes; a random item, it
 passes with every seed and every cover point of the run (`@cover`, core/coverage.js) is reached by one seed or another;
 a formal item, proved (bounded is not done).
@@ -1611,15 +1617,15 @@ Wizard's, its clock left running). It **does not finish** when it is still runni
 100 ms simulated), at 60 s, or at 20 million time steps in a chunk of its run. A proof passes when it is proved or bounded
 (no failure found) and fails on its counterexample (not written into the project). The report gives each check's line
 (passed, FAILED, did not finish, did not run; where it ended; its coverage; its first three messages under it), each plan
-item's verdict (done or NOT DONE, and why), and the counts; the result is kept in `build/regression.json`, the plan
+item's verdict (done or NOT DONE, and why), each escape's (kept or BACK), and the counts; the result is kept in `build/regression.json`, the plan
 shown against it. A proof runs by Verify's functions (`core/regression-prove.js`), its messages Verify's warnings and
 errors. In the interface the Simulation tab's menus (a test bench's and the hierarchy's empty space's) hold **Verification
-Plan…**, a dialog that shows the plan against its last regression (each item Done, Not done or Not run, and why), adds,
-edits and removes its items (an item's fields as its method and proof need them, a wrong one refused beside them with the
+Plan…**, a dialog that shows the plan against its last regression (each item Done, Not done or Not run, and why; each escape Kept, Back or Not run),
+adds, edits and removes its items and its escapes (an item's fields as its method and proof need them, a wrong one refused beside them with the
 plan's problem) and saves it, or saves it and runs the regression; and **Run Regression**, its report in the console
 (each check's lines as it ends, a failure an error, a check that did not finish or run a warning; the process completed,
-with warnings when an item is not done or a check did not finish, or failed). The MCP's `verification_plan` reads the plan (each item with its last verdict, the plan's problems as
-warnings) or writes it (`items`, refused with its problems); `regression` runs it (`items`: only those items' checks), a
+with warnings when an item is not done or a check did not finish, or failed). The MCP's `verification_plan` reads the plan (each item and escape with its last verdict, the plan's
+problems as warnings) or writes it (`items`, `escapes`, each replacing its list, refused with the plan's problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 
 ## The bench: one model, two views

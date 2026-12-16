@@ -2,7 +2,8 @@
 // format and its problems, core/regression.js's checks (a plan's, a random item's seeds, the other test benches), a
 // test bench's run (it passes when it ends with no error: $finish, nothing left to happen, its end message; it fails on
 // an error or a failed assertion; it does not finish; it does not compile), in VHDL and in Verilog, its coverage, the
-// items' verdicts (directed, random with its cover points over its seeds, formal) and the report's lines.
+// items' verdicts (directed, random with its cover points over its seeds, formal), the escapes (their problems, their
+// tests run every time, kept or back) and the report's lines.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePlan, checkPlan, planText, emptyPlan, PLAN_PATH } from '../core/verification-plan.js';
@@ -133,7 +134,7 @@ test('#8704 the test benches: the simulation files\' modules with no ports; the 
     ['bench:tb_rand#4', 'bench', ['rand']], ['bench:tb_rand#9', 'bench', ['rand']], ['bench:tb_cnt', 'bench', ['count', 'again']],
     ['bench:tb_gone', 'missing', ['gone']], ['proof:same', 'proof', ['same']],
     ['bench:tb_cntv', 'bench', []], ['bench:tb_cntv_bad', 'bench', []], ['bench:tb_fail', 'bench', []], ['bench:tb_finish', 'bench', []], ['bench:tb_free', 'bench', []]]);
-  assert.deepEqual(checks[0], { id: 'bench:tb_rand#4', kind: 'bench', module: 'cnt', bench: 'tb_rand', file: 'sim/tb_rand.v', seed: 4, timeNs: null, end: null, items: ['rand'] });
+  assert.deepEqual(checks[0], { id: 'bench:tb_rand#4', kind: 'bench', module: 'cnt', bench: 'tb_rand', file: 'sim/tb_rand.v', seed: 4, timeNs: null, end: null, items: ['rand'], escapes: [] });
   assert.deepEqual(checks[4].proof, { proof: 'equivalence', reference: 'cnt_ref' });
   // (a time or an end of its own: a run of its own)
   assert.deepEqual(regressionChecks({ items: [item('a', 'directed', { bench: 'tb_cnt' }), item('b', 'directed', { bench: 'tb_cnt', time_ns: 50 })] }, BENCHES).slice(0, 2).map(c => c.id), ['bench:tb_cnt', 'bench:tb_cnt@50']);
@@ -200,7 +201,7 @@ test('#8704 the regression: each item\'s verdict (directed, random over its seed
     ['count', true, 'its test bench passes'], ['vhdl', true, 'its test bench passes'],
     ['half', false, 'cover point odd never reached'], ['both', true, 'its test bench passes with 2 seeds, every cover point reached (2)'],
     ['same', true, 'proved'], ['asserts', false, 'bounded, not proved'], ['oops', false, 'failed'], ['gone', false, 'tb_gone did not run']]);
-  assert.deepEqual(r.counts, { passed: 7, failed: 3, timeout: 0, error: 1, done: 4 });
+  assert.deepEqual(r.counts, { passed: 7, failed: 3, timeout: 0, error: 1, done: 4, kept: 0 });
   const lines = regressionLines(r);
   const RAND = 'coverage: statements 4/5 (80%), branches 1/2 (50%), cover points 1/2 (50%)';
   assert.deepEqual(lines, [
@@ -225,4 +226,33 @@ test('#8704 the regression: each item\'s verdict (directed, random over its seed
   assert.deepEqual([t.checks[0].status, t.checks[0].messages, t.items[0].why], ['error', ['Yosys is gone'], 'error']);
   // (nothing to run)
   assert.deepEqual(regressionLines(await runRegression(emptyPlan(), { benches: [], srcs: [] })), ['Regression: 0 checks, 0 passed, 0 failed, 0 did not finish, 0 did not run.']);
+});
+
+const ESC = (id, test, more = {}) => ({ id, module: 'cnt', seen: 'the count skipped 9 on the board', foundBy: 'board', date: '2026-12-10', cause: 'the carry was one bit short', test, ...more });
+
+test('#8704 the escapes: their problems, each naming its escape', () => {
+  assert.deepEqual(checkPlan({ items: [], escapes: [ESC('wrap', 'tb_cnt'), ESC('teach', 'tb_fail', { foundBy: 'teacher', date: '2024-02-29' })] }), []);
+  assert.deepEqual(checkPlan({ items: [], escapes: [{ id: 'x' }] }), ['escape \'x\': module: the module the bug was in', 'escape \'x\': seen: what was seen, a sentence',
+    'escape \'x\': foundBy: board, teacher, student, other', 'escape \'x\': date: when it was found, YYYY-MM-DD', 'escape \'x\': cause: its cause, a sentence',
+    'escape \'x\': test: the test bench that keeps its case']);
+  assert.deepEqual(checkPlan({ items: [], escapes: [ESC('a', 'tb'), ESC('A', 'tb', { date: '2026-02-30' })] }), ['escape \'A\': id: another escape has it', 'escape \'A\': date: when it was found, YYYY-MM-DD']);
+  assert.deepEqual(checkPlan({ items: [], escapes: [ESC('m', 'tb', { date: '2026-13-01' })] }), ['escape \'m\': date: when it was found, YYYY-MM-DD'], 'a month that is none');
+  assert.deepEqual(checkPlan({ items: [], escapes: [7] }), ['escape 1: not an escape']);
+  assert.deepEqual(checkPlan({ items: [], escapes: {} }), ['escapes: a list']);
+  // (an item and an escape may share an id: their own lists)
+  assert.deepEqual(checkPlan({ items: [item('a', 'directed', { bench: 'tb' })], escapes: [ESC('a', 'tb')] }), []);
+});
+
+test('#8704 the escapes in the regression: each one\'s test run every time, kept while it passes, back when it fails, its test gone', async () => {
+  const plan = { items: [item('count', 'directed', { bench: 'tb_cnt' })], escapes: [ESC('wrap', 'tb_cnt'), ESC('teach', 'tb_fail', { foundBy: 'teacher' }), ESC('gone', 'tb_gone', { foundBy: 'student' })] };
+  const checks = regressionChecks(plan, BENCHES);
+  assert.deepEqual(checks.slice(0, 3).map(c => [c.id, c.kind, c.items, c.escapes]), [['bench:tb_cnt', 'bench', ['count'], ['wrap']], ['bench:tb_fail', 'bench', [], ['teach']], ['bench:tb_gone', 'missing', [], ['gone']]]);
+  assert.ok(!checks.slice(3).some(c => c.bench === 'tb_fail'), 'an escape\'s bench not run again as one of the others');
+  const r = await runRegression(plan, { benches: BENCHES.filter(b => ['tb_cnt', 'tb_fail'].includes(b.module)), srcs: SRCS });
+  assert.deepEqual(r.escapes.map(e => [e.id, e.kept, e.why]), [['wrap', true, 'its test passes'], ['teach', false, 'tb_fail FAILED'], ['gone', false, 'tb_gone did not run']]);
+  assert.deepEqual(r.counts, { passed: 1, failed: 1, timeout: 0, error: 1, done: 1, kept: 1 });
+  const lines = regressionLines(r);
+  assert.deepEqual(lines.slice(lines.indexOf('The escapes:')), ['The escapes:', '  kept: wrap (cnt, found on the board on 2026-12-10): its test passes',
+    '  BACK: teach (cnt, found by a teacher on 2026-12-10): tb_fail FAILED', '  BACK: gone (cnt, found by a student on 2026-12-10): tb_gone did not run',
+    'Regression: 3 checks, 1 passed, 1 failed, 0 did not finish, 1 did not run; the plan: 1 of 1 item done; the escapes: 1 of 3 kept.']);
 });

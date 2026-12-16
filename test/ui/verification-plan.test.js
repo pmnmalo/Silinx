@@ -84,7 +84,7 @@ uiTest('#8704 the verification plan: items added, a wrong one refused, saved and
   const plan = JSON.parse(await readWs(env, P, 'verification.json'));
   assert.deepEqual(plan, { version: 1, items: [{ id: 'gates', module: 'gates', what: 'every gate\'s truth table', method: 'directed', check: { bench: 'tb_gates' } },
     { id: 'parity', module: 'gates', what: 'both values', method: 'random', check: { bench: 'tb_rand', seeds: [1, 2] } }] });
-  assert.deepEqual(JSON.parse(await readWs(env, P, 'build/regression.json')).counts, { passed: 3, failed: 0, timeout: 0, error: 0, done: 2 });
+  assert.deepEqual(JSON.parse(await readWs(env, P, 'build/regression.json')).counts, { passed: 3, failed: 0, timeout: 0, error: 0, done: 2, kept: 0 });
   // shown against its regression; an item removed
   await benchMenu(page, 'Verification Plan…', 'Verification Plan');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .vp-last').textContent), 'Last regression: 3 passed, 0 failed, 0 did not finish, 0 did not run.');

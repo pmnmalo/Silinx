@@ -13,6 +13,12 @@ const ITEM = {
   required: ['id', 'module', 'what', 'method', 'check'],
 };
 
+const ESCAPE = {
+  type: 'object', description: 'An escape: { id, module, seen (what was seen), foundBy (board, teacher, student, other), date (YYYY-MM-DD), cause, test (the bench keeping its case) }.',
+  properties: { id: { type: 'string' }, module: { type: 'string' }, seen: { type: 'string' }, foundBy: { type: 'string', enum: ['board', 'teacher', 'student', 'other'] }, date: { type: 'string' }, cause: { type: 'string' }, test: { type: 'string' } },
+  required: ['id', 'module', 'seen', 'foundBy', 'date', 'cause', 'test'],
+};
+
 // the plan of a project: { plan, problems, exists }
 async function planOf(name) {
   const { PLAN_PATH, parsePlan } = await import('../core/verification-plan.js');
@@ -36,37 +42,50 @@ function itemLines(plan, last) {
   });
 }
 
+// a plan's escapes as lines, each with its last verdict, under their heading
+function escapeLines(plan, last) {
+  if (!plan.escapes?.length) return [];
+  const verdict = new Map((last?.escapes || []).map(e => [e.id, e]));
+  return ['Escapes:', ...plan.escapes.map(e => {
+    const v = verdict.get(e.id);
+    return `${e.id} (${e.module}, found by ${e.foundBy} on ${e.date}, test ${e.test}): ${e.seen}; cause: ${e.cause}${v ? ` [${v.kept ? 'kept' : 'BACK'}: ${v.why}]` : ' [not run]'}`;
+  })];
+}
+
 export const REGRESSION_TOOLS = [
   {
     name: 'verification_plan', title: 'Verification Plan',
-    description: 'A project\'s verification plan (verification.json): per module, what is checked, by which method (directed, random, formal) and its check (a test bench, a random one\'s seeds, or a proof), each item with its last regression\'s verdict. items: the plan written (replaced; [] empties it).',
+    description: 'A project\'s verification plan (verification.json): per module, what is checked, by which method (directed, random, formal) and its check (a test bench, a random one\'s seeds, or a proof), each item with its last regression\'s verdict; its escapes (bugs found late, each kept by a test). items, escapes: written (replaced).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       items: { type: 'array', items: ITEM, description: 'The plan\'s items, written in place of its own (none: the plan read).' },
+      escapes: { type: 'array', items: ESCAPE, description: 'The plan\'s escapes (bugs found late), written in place of its own; each one\'s test runs in every regression.' },
     }, required: ['project'], additionalProperties: false },
-    // (items: the plan replaced)
+    // (items, escapes: the plan's replaced)
     annotations: { readOnlyHint: false, destructiveHint: true },
-    async run({ project: name, items }) {
+    async run({ project: name, items, escapes }) {
       await readProject(name);
       const V = await import('../core/verification-plan.js');
-      if (items !== undefined) {
+      if (items !== undefined || escapes !== undefined) {
         const { plan: had } = await planOf(name);
-        const plan = { ...had, items };
+        const plan = { ...had, ...(items !== undefined ? { items } : {}), ...(escapes !== undefined ? { escapes } : {}) };
         const problems = V.checkPlan(plan);
         if (problems.length) throw toolError(`the plan is not written: ${problems.slice(0, 5).join('; ')}${problems.length > 5 ? `; … ${problems.length - 5} more` : ''}`);
         await P.writeFile(name, V.PLAN_PATH, V.planText(plan));
-        return { text: `Verification plan written: ${items.length} item${items.length === 1 ? '' : 's'} (${V.PLAN_PATH}).`, data: { project: name, path: V.PLAN_PATH, items } };
+        const n = plan.items.length, e = plan.escapes?.length ?? 0;
+        return { text: `Verification plan written: ${n} item${n === 1 ? '' : 's'}${e ? `, ${e} escape${e === 1 ? '' : 's'}` : ''} (${V.PLAN_PATH}).`, data: { project: name, path: V.PLAN_PATH, items: plan.items, escapes: plan.escapes ?? [] } };
       }
       const { plan, problems, exists } = await planOf(name);
       const last = await lastRun(name);
       const head = exists ? `Verification plan of ${name}: ${plan.items.length} item${plan.items.length === 1 ? '' : 's'}.` : `${name} has no verification plan (${V.PLAN_PATH}): its regression runs its test benches.`;
-      const lines = [head, ...itemLines(plan, last), ...problems.map(p => `WARNING: ${p}`)];
-      return { untrusted: PROJECT_UNTRUSTED, text: lines.join('\n'), data: { project: name, path: V.PLAN_PATH, exists, items: plan.items, problems, lastRun: last ? { at: last.at, counts: last.counts, items: last.items } : null } };
+      const lines = [head, ...itemLines(plan, last), ...escapeLines(plan, last), ...problems.map(p => `WARNING: ${p}`)];
+      return { untrusted: PROJECT_UNTRUSTED, text: lines.join('\n'), data: { project: name, path: V.PLAN_PATH, exists, items: plan.items, escapes: plan.escapes ?? [], problems,
+        lastRun: last ? { at: last.at, counts: last.counts, items: last.items, escapes: last.escapes ?? [] } : null } };
     },
   },
   {
     name: 'regression', title: 'Run Regression',
-    description: 'Run every check of a project in one run: its verification plan\'s (each item\'s test bench, a random one once per seed; its proof, as verify) and every other test bench. The report: each check passed, failed, did not finish or did not run, with its coverage; each plan item done or not, and why. Kept in build/regression.json.',
+    description: 'Run every check of a project in one run: its verification plan\'s (each item\'s test bench, a random one once per seed; its proof, as verify), every escape\'s test and every other test bench. The report: each check passed, failed, did not finish or did not run, with its coverage; each plan item done or not, and why. Kept in build/regression.json.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       items: { type: 'array', items: { type: 'string' }, description: 'Only these plan items\' checks (their ids; none: every check).' },

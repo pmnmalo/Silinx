@@ -123,8 +123,12 @@ failed, did not finish or did not run, with each check's coverage, and whether e
 ends with `$finish`, with nothing left to happen, or when it reports "Simulation finished OK" or "TEST PASSED". The
 regression keeps its result in `build/regression.json`.
 
+A bug found late, on the board or by a teacher, is an **escape**: the plan records what was seen, who found it and
+when, its cause, and the test bench that now checks its case. Every regression runs that test: the escape is *kept*
+while it passes, and reported *back* when it fails.
+
 In the Simulation tab, right-click a test bench (or the empty space): **Verification Plan…** shows the plan against the
-last regression and adds, edits or removes its items; **Save and Run Regression** saves it and runs it. **Run Regression**
+last regression and adds, edits or removes its items and its escapes; **Save and Run Regression** saves it and runs it. **Run Regression**
 runs it alone; its report is in the console.
 
 ## Design checks
