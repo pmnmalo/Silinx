@@ -372,9 +372,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   const renderMachine = (...a) => { insp.renderMachine(...a); lockSide(readOnly, side); };
 
   // ---------------------------------------------------------------------------- layout (asm-layout.js)
-  const { autoArrange } = mountAsmLayout({
-    M: () => M, caseExits, commit, destroyed: () => destroyed, exitsOf, fit, nodeById
-  });
+  const { autoArrange } = mountAsmLayout({ M: () => M, commit, destroyed: () => destroyed, fit });
 
   // ---------------------------------------------------------------------------- pointer interaction (asm-pointer.js)
   const { ro, tryInitialFit } = mountAsmPointer({

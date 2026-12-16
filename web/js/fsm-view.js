@@ -1,7 +1,7 @@
 // The state diagram editor's view (#405: out of mountFsmEditor in fsm-editor.js): the drawing's transform and zoom
 // label, screen to drawing and back, the zoom about a point, the diagram's bounds, the fit, the print, and the
 // automatic arrangement; the fit again when the documents' room changed (web/js/layout-fit.js, #3804).
-import { autoLayout } from '/core/fsm.js';
+import { arrangeFsm } from '/core/fsm.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { printDiagram, svgSnapshot } from './print.js';
 import { clamp, radiusOf } from './fsm-editor.js';
@@ -58,10 +58,7 @@ export function mountFsmView(ctx) {
     printDiagram({ title: `State diagram ${M().name}`, snapshot: snap, filename: `${M().name}_fsm` });
   }
   function arrange() {
-    const L = autoLayout(M());
-    for (const s of M().states) { const p = L.states.find((x) => x.id === s.id); s.x = p.x; s.y = p.y; }
-    for (const t of M().transitions) { delete t.bend; delete t.angle; }
-    delete M().entryAngle;   // (the reset's arrow back on the left, #4903)
+    arrangeFsm(M());   // (core/fsm.js, #8614)
     commit();
     requestAnimationFrame(fit);
   }

@@ -858,6 +858,16 @@ export function autoLayout(model) {
   return m;
 }
 
+/** Arrange (#8614: the editor's and the MCP's): the states of `m` moved where autoLayout puts them, in place, the
+ *  transitions' bends and the reset's arrow dropped. */
+export function arrangeFsm(m) {
+  const L = autoLayout(m);
+  for (const s of m.states) { const p = L.states.find((x) => x.id === s.id); s.x = p.x; s.y = p.y; }
+  for (const t of m.transitions) { delete t.bend; delete t.angle; }
+  delete m.entryAngle;   // (the reset's arrow back on the left, #4903)
+  return m;
+}
+
 /** Keep the previous positions; place the new states (no previous position) by the layout. */
 export function placeNew(m, prev) {
   const known = new Set(prev ? prev.states.filter((s) => m.states.some((x) => x.id === s.id && x.name === s.name)).map((s) => s.id) : []);
