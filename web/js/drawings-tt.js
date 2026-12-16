@@ -102,10 +102,11 @@ async function loadTtFromModule(ttPath) {
   const t = await moduleTable(T, mod);
   if (!t || !d?.ttEditor) return;
   if (!await confirmDlg(T, `Replace the contents of ${ttPath.split('/').pop()} by the truth table of '${mod}' (${t.inputs.length} input(s), ${t.outputs.length} output(s))?`)) return;
-  d.ttEditor.setModel({ ...d.ttEditor.getModel(), inputs: t.inputs, outputs: t.outputs, table: t.table, exprs: {} });
+  const { withModuleTable, moduleTableText } = await import('/core/logic.js');   // (the MCP's set_output_logic from_module's, #8614)
+  d.ttEditor.setModel(withModuleTable(d.ttEditor.getModel(), t));
   setDirty(d, true); refreshTtSchematic(ttPath, d.ttEditor.getModel());
   for (const w of t.warnings) uiLog(`WARNING: ${w}`, 'warn');
-  uiLog(`${ttPath}: truth table of '${mod}' (${1 << t.inputs.length} rows, exhaustive simulation).`, 'ok');
+  uiLog(moduleTableText(ttPath, mod, t), 'ok');
 }
 
 // The schematic of a truth table (#694): always generated from the table, in its HDL logic form (the

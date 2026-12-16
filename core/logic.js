@@ -876,3 +876,8 @@ export function truthTableFromModule(sources, moduleName, { maxInputs = MAX_INPU
   const warnings = unknown ? [`${unknown} output value(s) are not 0/1 (X, U or Z) in the simulation: shown as don't cares (X)`] : [];
   return { name: top.mod?.name || moduleName, inputs, outputs, table, lang, warnings };
 }
+
+/** Algebra from Module (#8614: the editor's and the MCP's): the table `model` given the truth table `t` of a module
+ *  (truthTableFromModule's): its inputs, outputs and rows, its expressions cleared; and what the console says of it. */
+export const withModuleTable = (model, t) => ({ ...model, inputs: t.inputs, outputs: t.outputs, table: t.table, exprs: {} });
+export const moduleTableText = (path, mod, t) => `${path}: truth table of '${mod}' (${1 << t.inputs.length} rows, exhaustive simulation).`;

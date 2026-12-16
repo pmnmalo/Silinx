@@ -2,6 +2,7 @@
 // (checked against a brute-force exact cover), Karnaugh map groups, and the circuits of a truth
 // table (VHDL / Verilog module, gate schematic) simulated back to the same table.
 import { test } from 'node:test';
+import * as L from '../core/logic.js';
 import assert from 'node:assert/strict';
 import {
   parseExpr, formatExpr, exprVars, exprColumn, canonical, canonicalAsts, minimize, minimalAst, gateCount, primeImplicants,
@@ -542,6 +543,13 @@ entity lat is port (g, d : in std_logic; q : out std_logic); end lat;
 architecture rtl of lat is begin process (g, d) begin if g = '1' then q <= d; end if; end process; end rtl;`;
   assert.throws(() => truthTableFromModule([{ path: 'lat.vhd', text: lat }], 'lat'), /latch/);
   assert.throws(() => truthTableFromModule([{ path: 'x.v', text: 'module x(input a, output y); assign y = a &; endmodule' }], 'x'), /cannot be compiled/);
+});
+
+test('#8614 Algebra from Module: the table given the module\'s inputs, outputs and rows, its expressions cleared, the rest kept', () => {
+  const t = truthTableFromModule([{ path: 'and2.v', text: 'module and2(input a, input b, output y); assign y = a & b; endmodule' }], 'and2');
+  const model = { name: 'tt', lang: 'vhdl', generatedFile: 'src/tt.vhd', inputs: ['x'], outputs: ['f'], table: { f: '01' }, exprs: { f: 'x' } };
+  assert.deepEqual(L.withModuleTable(model, t), { name: 'tt', lang: 'vhdl', generatedFile: 'src/tt.vhd', inputs: ['a', 'b'], outputs: ['y'], table: { y: '0001' }, exprs: {} });
+  assert.equal(L.moduleTableText('src/tt.bool.json', 'and2', t), "src/tt.bool.json: truth table of 'and2' (4 rows, exhaustive simulation).");
 });
 
 test('gate schematics (AND/OR, POS, XOR, NAND only, NOR only) pass netlist() and simulate to the truth table', () => {
