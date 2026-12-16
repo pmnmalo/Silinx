@@ -1315,7 +1315,10 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
     …`);
   - the run's time, 100 ms by default (the view's `Run 100 ms`): more than 0 and at most 10000 ms (10 s), and at least
     one device chosen; the Simulation and Try it Properties, the project's settings and the MCP's `simulate` refuse the
-    rest with the same check and words (#6257, `core/bench-alone.js` runTimeRefusal, runRefusal);
+    rest with the same check and words (#6257, `core/bench-alone.js` runTimeRefusal, runRefusal): the MCP's
+    `set_process_properties` refuses `simulation.nodes: []` and `try_nodes: []` as the dialogs refuse no device ticked
+    (`no node of <bench> is chosen to run`, #8617), `null` running every device (the choice kept removed), a field left
+    out leaving the choice as it was;
   - a device whose firmware is still starting when the run reaches its time (booting, its program not run yet: a Pico's
     CircuitPython boots in about 270 ms, past the 100 ms by default, #8606) is said in the console, an information line
     with its firmware's boot time, measured on its engine, and a length to run that sees it started, its boot time and
@@ -2175,7 +2178,7 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
 - **Try it Properties…** (the bench's row's menu and the Processes): which devices run, each FPGA's model, engine and
   rate. They are kept under silinx.json's `system.emulate.nodes` and `system.emulate.models` (the keys keep their names:
   no format change, a project of before read as it is); the MCP's `set_process_properties` sets them by `try_nodes` (no
-  `emulate_nodes`). No keyboard shortcut runs Try it.
+  `emulate_nodes`; `null` every device, `[]` refused as the dialog refuses none ticked, #8617). No keyboard shortcut runs Try it.
 - **The MCP's `try_it`** with a device or the bench says every peripheral after its run: the LEDs, the digits, the LCD's
   rows (`lcd`, null when it is off; a character code that is not ASCII's as `?`), the bytes the board's serial port sent
   over the whole run (`serial`), its VGA monitor (`vga`: its timing's summary and warnings, the colours of its last frame

@@ -63,16 +63,17 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   const r = f ? readBenchModel(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
   if (r.error) throw toolError(`${what}: ${f || name}: ${r.error}`);
   let next = pj;
-  // (fpga@postsynth: the node and its model, #5612; a node named alone: its RTL)
-  const ids = (nodes || []).map(x => String(x).split('@')[0]);
-  if (nodes !== undefined) next = withEmulateNodes(next, r.system, ids.length ? ids : null);
+  // (fpga@postsynth: the node and its model, #5612; a node named alone: its RTL; null: every node, [] refused as the
+  // dialog refuses no device ticked, core/bench-alone.js runRefusal, #8617)
+  const ids = nodes == null ? null : nodes.map(x => String(x).split('@')[0]);
+  if (nodes !== undefined) next = withEmulateNodes(next, r.system, ids);
   if (nodes !== undefined && !next.error) next = withEmulateModels(next, r.system, Object.fromEntries((nodes || []).map(x => String(x).split('@')).filter(([id, m]) => m !== undefined || r.system.nodes.some(n => n.id === id && n.kind === 'fpga')).map(([id, m]) => [id, m ?? 'rtl'])));
   if (next.error) throw toolError(`try_nodes: ${next.error}`);
   if (simulation !== undefined) {
     const s = simulation && typeof simulation === 'object' && !Array.isArray(simulation) ? simulation : null;
     const bad = s ? Object.keys(s).filter(k => !['nodes', 'ms', 'stimulus', 'breakpoints'].includes(k)) : ['?'];
     if (bad.length) throw toolError('simulation: { nodes, ms, stimulus, breakpoints }');
-    next = withSimulateSettings(next, r.system, { ...('nodes' in s ? { nodes: s.nodes?.length ? s.nodes : null } : {}), ...('ms' in s ? { ms: s.ms } : {}), ...('stimulus' in s ? { stimulus: s.stimulus } : {}), ...('breakpoints' in s ? { breakpoints: s.breakpoints } : {}) }, files);
+    next = withSimulateSettings(next, r.system, { ...('nodes' in s ? { nodes: s.nodes ?? null } : {}), ...('ms' in s ? { ms: s.ms } : {}), ...('stimulus' in s ? { stimulus: s.stimulus } : {}), ...('breakpoints' in s ? { breakpoints: s.breakpoints } : {}) }, files);
     if (next.error) throw toolError(`simulation: ${next.error}`);
   }
   await P.updateProject(name, () => next);
@@ -352,9 +353,9 @@ export const SETTINGS_TOOLS = [
       xc7_seeds: { type: 'integer', enum: XC7_SEEDS, description: 'A 7-series\' Place & Route: 1 seed (the default) or the best of 3.' },
       programmer_tool: STR('The programmer of its board or device (toolchain_info with project lists them; empty: the board\'s default).'),
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
-      try_nodes: { type: 'array', items: { type: 'string' }, description: 'Try it Properties\': the devices the bench\'s Try it runs (id@model; []: all).' },
+      try_nodes: { type: ['array', 'null'], items: { type: 'string' }, description: 'Try it Properties\': the devices the bench\'s Try it runs (id@model; null: all; [] refused, as the dialog refuses none ticked).' },
       emulator: { type: 'object', description: 'The Board Emulator\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, source, level, edge, mode } }.' },
-      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints } (its VHDL and Verilog lines\').' },
+      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all; [] refused), ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints } (its VHDL and Verilog lines\').' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, try_nodes: nodes, simulation, emulator }) {
