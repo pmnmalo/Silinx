@@ -83,6 +83,8 @@ const compareDoc = (page) => page.waitFor(() => {
   const el = d && document.querySelector('.diff-split');
   if (!el || el.querySelectorAll('.diff-pane .gen-banner').length < 2) return null;
   return { id: d.id, banners: [...el.querySelectorAll('.diff-pane .gen-banner')].map((b) => b.textContent),
+    // (its counts in the compare's status line, its last line, #8603)
+    counts: el.parentElement.lastElementChild.matches('.doc-status') ? [...el.parentElement.lastElementChild.querySelectorAll('.ds-f')].map((f) => f.textContent).join(', ') : null,
     marked: ['before', 'after'].map((side) => [...el.querySelectorAll(`.diff-${side} [data-state], .diff-${side} [data-trans]`)].filter((e) => getComputedStyle(e).filter !== 'none').map((e) => e.dataset.state || e.dataset.trans).sort()),
     atEnd: [...el.querySelectorAll('.diff-pane .gen-banner')].every((b) => b === b.parentElement.lastElementChild || b.nextElementSibling?.classList.contains('tb-more')) };
 }, [], { what: 'the compare document', timeout: 15000 });
@@ -102,7 +104,7 @@ uiTest('#3197 Compare (a drawing by its objects, an HDL file by its lines) and a
   await page.waitNoDialog();
   const c = await compareDoc(page);
   assert.equal(c.banners[0].replace(/[0-9a-f]{7}/, 'X'), 'Read-only, as it was in the commit X');
-  assert.equal(c.banners[1], 'Read-only, as it is now: 0 added, 0 removed, 2 moved or changed');
+  assert.deepEqual([c.banners[1], c.counts], ['Read-only, as it is now', '0 added, 0 removed, 2 moved or changed']);
   assert.deepEqual(c.marked, [['s1', 't2'], ['s1', 't2']]);
   assert.ok(c.atEnd, 'the notices at the right end of the toolbars');
   // committed; another author changed the same transition: the pull stops, then the conflict is resolved
@@ -144,10 +146,11 @@ uiTest('#3197 Compare (a drawing by its objects, an HDL file by its lines) and a
   const night = await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .git-commit')].find((x) => x.querySelector('.git-subject').textContent === 'Night')?.dataset.commit, [], { what: 'the commit Night' });
   await page.click(`.dlg-overlay .git-commit[data-commit="${night}"] .git-compare[data-path="src/timer.vhd"]`);
   await page.waitNoDialog();
-  const text = await page.waitFor(() => { const tb = document.querySelector('.diff-text'); return tb && { rows: tb.querySelectorAll('tr').length, changed: tb.querySelectorAll('tr:not(.diff-same)').length, bar: document.querySelector('.diff-bar .diff-counts')?.textContent }; }, [], { what: 'the HDL compare' });
+  const text = await page.waitFor(() => { const tb = document.querySelector('.diff-text'); return tb && { rows: tb.querySelectorAll('tbody tr').length, changed: tb.querySelectorAll('tbody tr:not(.diff-same)').length, bar: document.querySelector('.diff-bar').textContent, status: document.querySelector('.doc:not([hidden]) .doc-status .diff-counts')?.textContent }; }, [], { what: 'the HDL compare' });
   assert.ok(text.rows > 20, JSON.stringify(text));
   assert.equal(text.changed, 1);
-  assert.equal(text.bar, '1 line(s) changed');
+  // (its toolbar the read-only notice alone, the count in its status line, #8603)
+  assert.deepEqual([text.bar, text.status], ['Read-only', '1 line(s) changed']);
   assert.deepEqual(warnings(page), []);
 }, { timeout: 150000 });
 
@@ -162,7 +165,7 @@ uiTest('#3197 Compare and Resolve Conflicts in Portuguese', E, async (page) => {
   await page.click(`.dlg-overlay .git-compare[data-path="${FSM}"]`);
   await page.waitNoDialog();
   const c = await compareDoc(page);
-  assert.equal(c.banners[1], 'Só de leitura, como está agora: 0 acrescentado(s), 0 removido(s), 1 movido(s) ou alterado(s)');
+  assert.deepEqual([c.banners[1], c.counts], ['Só de leitura, como está agora', '0 acrescentado(s), 0 removido(s), 1 movido(s) ou alterado(s)']);
   // the dialog of the conflicts, in Portuguese
   const shown = page.eval(async () => (await import('/js/git-resolve-dialog.js')).resolveDialog([{ path: 'src/traffic.fsm.json', kind: 'fsm', conflicts: [{ id: 'transitions/t1', label: 'transitions t1', mine: 'changed (cond)', theirs: 'changed (cond)' }] }]));
   await page.waitDialog('Resolver Conflitos');

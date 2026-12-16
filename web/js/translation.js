@@ -48,7 +48,7 @@ export async function openTranslation(path, to = null) {
       const link = () => h('a', { onclick: () => openFile(path) }, path.split('/').pop());
       const banner = h('span', { class: 'gen-banner read-only' });
       const show = t => banner.replaceChildren(...(t.ok ? ['Read-only, translated from ', link()] : ['Cannot be translated from ', link()]));
-      const bar = h('div', { class: 'editor-bar' }, h('span', { class: 'path' }, name), banner);
+      const bar = h('div', { class: 'editor-bar' }, banner);   // (no name: the tab's, #8603)
       const host = h('div', { class: 'editor-host' });
       el.append(bar, host);
       show(r);

@@ -407,7 +407,6 @@ html[data-ui="silinx"] .isim-wavewin > .caption > .isim-toolbar { min-height: 0;
 html[data-ui="silinx"] .editor-bar { gap: 4px; }
 
 /* HDL editor */
-html[data-ui="silinx"] .editor-bar .path { color: var(--m-muted); }
 html[data-ui="silinx"] :is(.editor-bar .gen-banner, :is(.asm-toolbar, .tt-toolbar) > .gen-banner.read-only, .doc-toolbar > .gen-banner) { border-radius: 6px; }
 html[data-ui="silinx"] :is(.editor-bar .gen-banner, :is(.asm-toolbar, .tt-toolbar) > .gen-banner.read-only) a { color: var(--m-accent); }
 html[data-ui="silinx"] .xl-editor .cm-gutters { background: var(--m-surface); border-right: 1px solid var(--m-border); color: var(--m-muted); }

@@ -596,7 +596,8 @@ a project with no repository, Store Project in a GitHub Repository… and Open f
   first, and a click compares a file with the last commit; the window follows the changes while it is open.
 - **History…** lists the commits, and opens a file as it was in one, read only.
 - **Compare** (in Changes…, History… and Commit…) shows a drawing's two versions side by side, what was added, removed, moved
-  or changed marked on them, and an HDL file's lines side by side.
+  or changed marked on them, and an HDL file's lines side by side, each side's name the head of its column; its status
+  line counts what was added, removed, moved or changed (a drawing's) or the lines changed (an HDL file's).
 - **A drawing changed on both sides** (a circuit too) is merged by its objects on Pull, never as text, and its HDL
   made again; two objects both sides added are both kept, even under one id; for an object both sides changed, Pull
   asks whose version it keeps (Mine or Theirs), and checks the result as Check Drawing does.

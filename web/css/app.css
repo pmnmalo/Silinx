@@ -358,7 +358,6 @@ html[data-ui] .menu-popup .mi:has(> .sc > .collab-roles):hover { background: non
 .editor-host .xl-editor .cm-scroll-mark { position: absolute; left: 1px; right: 1px; height: 3px; cursor: pointer; background: var(--accent); }
 .editor-host .xl-editor .cm-scroll-mark.warning { background: var(--warning); }
 .editor-host .xl-editor .cm-scroll-mark.error { background: var(--danger); }
-.editor-bar .path { color: #555; margin-left: 6px; }
 .editor-bar select { height: 20px; }
 .editor-host .xl-editor .cm-tooltip-autocomplete > ul { max-height: 18em; }
 .editor-host .xl-editor .cm-tooltip-autocomplete > ul > li { display: flex; gap: 6px; align-items: center; padding: 1px 6px; max-width: 520px; }

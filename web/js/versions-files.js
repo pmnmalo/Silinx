@@ -32,7 +32,7 @@ export async function openVersionFile(id, path) {
     create(el, d) {
       const banner = h('span', { class: 'gen-banner read-only' }, `Read-only, as it was in version ${id}`);
       const host = h('div', { class: 'editor-host' });
-      el.append(h('div', { class: 'editor-bar' }, h('span', { class: 'path', 'data-no-i18n': '' }, path), banner), host);
+      el.append(h('div', { class: 'editor-bar' }, banner), host);   // (no path: the tab's tooltip's, #8603)
       d.editor = createEditor(host, { text, lang, path: name, readOnly: true });
       el.append(d.editor.status);   // (its status line, #2763)
       d.versionAt = { id, path };

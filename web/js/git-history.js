@@ -28,7 +28,7 @@ async function openFileAt(commit, path, date = '') {
     create(el, d) {
       const banner = h('span', { class: 'gen-banner read-only' }, `Read-only, as it was in the commit ${shortCommit(commit)}${date ? ` (${day(date)})` : ''}`);
       const host = h('div', { class: 'editor-host' });
-      el.append(h('div', { class: 'editor-bar' }, h('span', { class: 'path', 'data-no-i18n': '' }, path), banner), host);
+      el.append(h('div', { class: 'editor-bar' }, banner), host);   // (no path: the tab's tooltip's, #8603)
       d.editor = createEditor(host, { text: r.text, lang, path: name, readOnly: true });
       el.append(d.editor.status);   // (its status line, #2763)
       d.gitAt = { commit, path };

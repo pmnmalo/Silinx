@@ -189,3 +189,35 @@ uiTest('#3181 a project followed: "Read-only, following Ana\'s project" at the r
     assert.deepEqual(fp.errors, []);
   } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });
+
+// #8603: a file as a version had it, a translation and a text compare: their toolbar the read-only notice alone (no
+// path: the tab's tooltip's), the compare's count in its status line, its sides' names its columns' heads; in Portuguese
+uiTest('#8603 a version\'s file, a translation and a text compare: no path in the toolbar, the counts in the status line', E, async (page) => {
+  await makeProject(env, { name: 'RoNotePath', template: 'blinky-fpga' });
+  await page.openProject('RoNotePath');
+  const id = await page.eval(async () => (await (await import('/js/api.js')).api.saveVersion(window.Silinx.project.name, { label: 'kept', reason: 'manual' })).version.id);
+  await page.eval((v) => import('/js/versions-files.js').then((m) => m.openVersionFile(v, 'basys2/src/knight.vhd')), id);
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .editor-bar .gen-banner.read-only'), [], { what: 'the version\'s file' });
+  await check(page, `Read-only, as it was in version ${id}`, 'a version\'s file');
+  await inPortuguese(page, `Só de leitura, como estava na versão ${id}`, 'a version\'s file');
+  await page.eval(() => import('/js/translation.js').then((m) => m.openTranslation('basys2/src/knight.vhd', 'verilog')));
+  await page.waitFor(() => /^tr:/.test(window.Silinx.active?.id) && document.querySelector('.doc:not([hidden]) .editor-bar .gen-banner.read-only a'), [], { what: 'the translation' });
+  await check(page, 'Read-only, translated from knight.vhd', 'a translation');
+  await inPortuguese(page, 'Só de leitura, traduzido de knight.vhd', 'a translation');
+  // a text compare: the notice alone in its toolbar, the count in its status line, the sides' names its columns' heads
+  await page.eval(() => import('/js/drawing-diff-view.js').then((m) => m.openCompare('basys2/src/knight.vhd', { text: 'a\nb\nc\n', label: 'as it was in version 1' }, { text: 'a\nB\nc\n', label: 'as it is now' })));
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .diff-text'), [], { what: 'the compare' });
+  await check(page, 'Read-only', 'a text compare');
+  const compare = () => page.eval(() => {
+    const doc = document.querySelector('.doc:not([hidden])');
+    return { bar: doc.querySelector('.diff-bar').textContent, heads: [...doc.querySelectorAll('.diff-text th')].map((t) => t.textContent),
+      status: [...doc.querySelectorAll('.doc-status .ds-f')].map((f) => f.textContent), last: doc.lastElementChild.classList.contains('doc-status') };
+  });
+  assert.deepEqual(await compare(), { bar: 'Read-only', heads: ['as it was in version 1', 'as it is now'], status: ['1 line(s) changed'], last: true });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor(() => document.querySelector('.doc:not([hidden]) .diff-bar').textContent === 'Só de leitura', [], { what: 'Portuguese' });
+    assert.deepEqual(await compare(), { bar: 'Só de leitura', heads: ['como estava na versão 1', 'como está agora'], status: ['1 linha(s) alterada(s)'], last: true });
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});

@@ -43,6 +43,8 @@ const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = fill
 
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
 const EXAMPLES = {
+  // (a compare's side's notice, #8603: its version's, its commit's or now)
+  'Read-only, ${v.label}': 'Read-only, as it was in version 3',
   // (Set as Top Module's rename of a device's constraints file, #8302: core/top-constraints.js renamedLine)
   "Set as Top Module: ${renamedLine(deviceDir(S.project) ?? '', c.rename.from, c.rename.to, mod)}.": "Set as Top Module: basys2: its constraints file basys2/constraints/top.ucf renamed basys2/constraints/counter.ucf, its top counter's (a constraints file per top module, #8302).",
   // (Try it's one front door, #8051 phase 4: its name `name` / `as`, the Board Emulator's or Try it)
