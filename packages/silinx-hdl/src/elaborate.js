@@ -334,7 +334,7 @@ export function bindDecl(E, d) {
       const sig = newSignal(E, E.prefix + d.name, t, init, d.net === 'variable' ? 'var' : 'signal', d.loc);
       if (d.init && !lateInit) sig.hasInit = true;
       if (lateInit) {
-        const proc = addProc(E, { name: `${E.prefix}${d.name}_init`, kind: 'process', mode: 'initial', body: { k: 'asg', target: { k: 'sig', sig, t, name: d.name }, value: lateInit, nb: false, loc: d.loc },
+        const proc = addProc(E, { name: `${E.prefix}${d.name}_init`, kind: 'process', mode: 'initial', init: true, body: { k: 'asg', target: { k: 'sig', sig, t, name: d.name }, value: lateInit, nb: false, loc: d.loc },
           triggers: [], lang: E.lang, loc: d.loc, file: E.file });
         proc.declInit = true;   // (runs before the procedures: the simulator starts it first)
       }

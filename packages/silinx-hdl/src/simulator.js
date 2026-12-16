@@ -133,6 +133,7 @@ export class Simulator {
     this.curRt = null;
     if (this.dbg) { this.dbg.mode = null; this.dbg.update(); }   // (a restart: its breakpoints kept, no step going on)
     this.stats = { deltas: 0, events: 0, procRuns: 0 };
+    this.cov?.clear();   // (its coverage counted again, #8661)
     this.statics = new Map();   // the variables of the static Verilog tasks and functions (interp.js calleeFrame)
     for (const s of this.design.signals) {
       s.val = Array.isArray(s.init) ? s.init.map(x => x) : s.init;
@@ -314,6 +315,7 @@ export class Simulator {
     sig.evStamp = this.stamp;
     sig.lastT = this.now;
     this.stats.events++;
+    sig.cov?.(old, nv);   // (a signal its coverage watches, #8661: sim-coverage.js)
     if (sig.wave && !this.waveTruncated) {
       const w = sig.wave, n = w.t.length;
       if (w.t[n - 1] === this.now) {

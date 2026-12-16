@@ -702,8 +702,9 @@ const severities = { note: 0, warning: 1, error: 2, failure: 3 };
 
 export function* exec(s, ctx) {
   // (a debugger's stop before the statement, #6650: sim-debug.js; a function's statements run at once, never stopped)
-  const dbg = ctx.sim?.dbg;
+  const dbg = ctx.sim?.dbg, cov = ctx.sim?.cov;
   if (dbg?.on && !ctx.inFn) { const at = dbg.check(s, ctx); if (at) yield { stop: at }; }
+  if (cov) cov.st(s);   // (its coverage, #8661: sim-coverage.js)
   switch (s.k) {
     case 'blk':
       for (const x of s.stmts) {
@@ -720,26 +721,28 @@ export function* exec(s, ctx) {
     case 'if':   // (an elsif / else if chain followed in a loop: thousands of branches, #2577)
       if (s.q) return yield* execUnique(s, ctx);
       for (let n = s; ;) {
-        if (V.truth(evalE(n.c, ctx)) === 1) return yield* exec(n.then, ctx);
-        n = n.else;
-        if (!n) return;
-        if (n.k !== 'if' || n.q) return yield* exec(n, ctx);   // (an else's unique if: its own chain, #8034)
+        if (V.truth(evalE(n.c, ctx)) === 1) { cov?.ifArm(n, 0); return yield* exec(n.then, ctx); }
+        const e = n.else;
+        if (!e || e.k !== 'if' || e.q) { cov?.ifArm(n, 1); return e ? yield* exec(e, ctx) : undefined; }   // (an else's unique if: its own chain, #8034)
+        n = e;
       }
     case 'case': {
       const sel = evalE(s.sel, ctx);
       // (a unique, unique0 or priority case's choices all compared, #8034: the first matching one's body run)
-      let body = null, hits = 0;
-      for (const it of s.items) {
+      let body = null, hits = 0, at = 0;
+      for (let i = 0; i < s.items.length; i++) {
+        const it = s.items[i];
         for (const ch of it.choices) {
           if (!caseHit(s, sel, ch, ctx)) continue;
-          if (!s.q) return yield* exec(it.body, ctx);
-          if (!hits++) body = it.body;
+          if (!s.q) { cov?.caseArm(s, i); return yield* exec(it.body, ctx); }
+          if (!hits++) { body = it.body; at = i; }
         }
       }
       if (s.q) {
         violation(s, hits, !!s.def, ctx);
-        if (body) return yield* exec(body, ctx);
+        if (body) { cov?.caseArm(s, at); return yield* exec(body, ctx); }
       }
+      cov?.caseArm(s, s.items.length);
       if (s.def) return yield* exec(s.def, ctx);
       return;
     }
@@ -900,15 +903,17 @@ function caseHit(s, sel, ch, ctx) {
 // A unique, unique0 or priority if … else if chain (IEEE 1800-2017 12.4.2, #8034): every condition evaluated, the first
 // true one's branch run, else its else; a chain of its own (an else's qualified if) ends it.
 function* execUnique(s, ctx) {
-  let taken = null, hits = 0, els = null;
+  let taken = null, hits = 0, els = null, last = s;
   for (let n = s; ;) {
-    if (V.truth(evalE(n.c, ctx)) === 1 && !hits++) taken = n.then;
+    if (V.truth(evalE(n.c, ctx)) === 1 && !hits++) taken = n;
     const nx = n.else;
-    if (!nx || nx.k !== 'if' || nx.q) { els = nx; break; }
+    if (!nx || nx.k !== 'if' || nx.q) { els = nx; last = n; break; }
     n = nx;
   }
   violation(s, hits, !!els, ctx);
-  if (taken) return yield* exec(taken, ctx);
+  const cov = ctx.sim?.cov;
+  if (taken) { cov?.ifArm(taken, 0); return yield* exec(taken.then, ctx); }
+  cov?.ifArm(last, 1);
   if (els) return yield* exec(els, ctx);
 }
 

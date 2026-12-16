@@ -167,7 +167,7 @@ function elabPort(E, p, conn) {
     else init = fitAny(constOf(E, n, p.loc), t);
   }
   const initOnce = sig => {
-    const proc = addProc(E, { name: `${E.prefix}${p.name}_init`, kind: 'process', mode: 'initial', body: { k: 'asg', target: { k: 'sig', sig, t, name: p.name }, value: lateInit, nb: false, loc: p.loc },
+    const proc = addProc(E, { name: `${E.prefix}${p.name}_init`, kind: 'process', mode: 'initial', init: true, body: { k: 'asg', target: { k: 'sig', sig, t, name: p.name }, value: lateInit, nb: false, loc: p.loc },
       triggers: [], lang: E.lang, loc: p.loc, file: E.file });
     proc.declInit = true;
   };
