@@ -22,6 +22,7 @@ import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
 import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js';
 import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, systemOnBench, newSystemKind } from '../../core/project-kind.js';
+import { requestKind } from '../../core/project-start.js';
 import { ON_BENCH, noDevice } from '../../core/project-devices.js';
 import { exampleName } from '../../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/bench-doc.js';
@@ -710,9 +711,13 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       return { name: j.name, device: j.device, top: j.top, board: j.board, modified: j0.modified || 0 };
     })),
     load: name => loaded(name),
-    create: async ({ name, template: given = 'empty', device, board, kind = null }) => {
+    create: async ({ name, template: given = 'empty', device, board, start = null, kind: asked = null }) => {
       const template = exampleName(given);   // (an example's old name, #5894)
       if (projectNameError(name)) fail(projectNameError(name));
+      // (its start, or kind its older name, #8645: the server's rule and message)
+      const r = requestKind({ start, kind: asked });
+      if (r.error) fail(r.error);
+      const { kind } = r;
       // (a design and simulation project, #3780: empty, no board, no constraints; the server's rule and messages)
       // (a multi-device project, #4702: empty with its System document, or a System example; core/project-kind.js)
       const refused = createRefusal(kind, template);

@@ -36,6 +36,28 @@ const call = (...a) => app.call(...a);
 // projects
 // ------------------------------------------------------------------------------------------------
 
+// #8645: POST /projects takes start (circuit, single, multi), kind its older name; both, a 400
+test('#8645 POST /projects: start circuit, kind design its older name; both given a 400', async () => {
+  let r = await call('POST', '/projects', { name: 'StartCircuit', start: 'circuit' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  r = await call('GET', '/projects/StartCircuit');
+  assert.deepEqual([r.body.onBench, r.body.board], [[], null]);
+  r = await call('POST', '/projects', { name: 'KindDesign', kind: 'design' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual((await call('GET', '/projects/KindDesign')).body.onBench, []);
+  r = await call('POST', '/projects', { name: 'StartSingle', start: 'single', board: 'basys2' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal((await call('GET', '/projects/StartSingle')).body.board, 'basys2');
+  r = await call('POST', '/projects', { name: 'Both', start: 'circuit', kind: 'design' });
+  assert.deepEqual([r.status, r.body], [400, { error: 'start and kind: give start alone (kind is its older name)' }]);
+  r = await call('POST', '/projects', { name: 'NoStart', start: 'board' });
+  assert.deepEqual([r.status, r.body], [400, { error: "no start 'board' (the starts: circuit, single, multi)" }]);
+  r = await call('POST', '/projects', { name: 'StartBlinky', start: 'circuit', template: 'blinky-fpga' });
+  assert.deepEqual([r.status, r.body.error], [400, 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']);
+  assert.deepEqual((await call('GET', '/projects')).body.map((p) => p.name).filter((n) => ['Both', 'NoStart', 'StartBlinky'].includes(n)), [], 'nothing made');
+  for (const n of ['StartCircuit', 'KindDesign', 'StartSingle']) await P.deleteProject(n);
+});
+
 test('workspace: the folder where the projects are kept (the Start page says it, #1297)', async () => {
   const r = await call('GET', '/workspace');
   assert.equal(r.status, 200);

@@ -8,6 +8,7 @@ import * as P from './projects.js';
 import { withPlaces } from './project-places.js';
 import { orderExamples } from '../core/examples.js';
 import { offeredExamples } from '../core/project-kind.js';
+import { requestKind } from '../core/project-start.js';
 import { mountAssets } from './asset-routes.js';
 import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, relaySources, trustedTypesReportOnly } from './csp.js';
 import { configDir, relayConfig } from './toolchain.js';
@@ -205,7 +206,12 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   api.get('/workspace', wrap(() => ({ folder: P.workspaceDir() })));
   // the other relays this server's pages may share and follow through (config.json's relay.relays, #3227)
   api.get('/collab/relays', wrap(() => ({ relays: relayConfig().relays })));
-  api.post('/projects', wrap(req => P.createProject(req.body || {})));
+  // (its start, circuit, single or multi; kind its older name, never both, #8645: core/project-start.js requestKind)
+  api.post('/projects', wrap(req => {
+    const { start, ...body } = req.body || {}, r = requestKind({ start, kind: body.kind });
+    if (r.error) throw Object.assign(new Error(r.error), { status: 400 });
+    return P.createProject({ ...body, kind: r.kind });
+  }));
   // (its revision, ETag: a PUT with If-Match writes over that one only, else a 412 with the current one, #4726)
   api.get('/projects/:p', wrap(async (req, res) => {
     // (a multi-device project of before: onto its bench first, #6477)

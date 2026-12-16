@@ -71,6 +71,24 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   assert.equal(normalizeProjectJson({ ...pj, profile: undefined, kind: 'other' }, 'Drawn').json.profile, undefined);
 });
 
+// #8645: a project asked by its start (circuit) in the browser edition's store, as by kind design, its older name, and as
+// the server's; start and kind together, or a start that is none, refused with the server's message (server-api's test)
+test('#8645 a project made by its start: circuit as kind design, as the server\'s; both given, or no such start, refused', async () => {
+  const { root, ops } = folder();
+  const pj = await ops.create({ name: 'ByStart', start: 'circuit' });
+  await P.createProject({ name: 'ByStart', kind: 'design' });   // (the server's: start read by its route, server-api's test)
+  const server = diskTree(P.projectDir('ByStart'));
+  assert.deepEqual(under(await dump(root), 'ByStart'), sorted(server));
+  assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json', 'sim/', 'src/']);
+  assert.deepEqual([pj.onBench, pj.board, pj.constraints], [[], null, null]);
+  await P.createProject({ name: 'ByKind', kind: 'design' });
+  assert.deepEqual(Object.keys(diskTree(P.projectDir('ByKind'))).sort(), Object.keys(server).sort(), 'kind design, its older name: the same project');
+  for (const [args, message] of [[{ name: 'S2', start: 'circuit', kind: 'design' }, 'start and kind: give start alone (kind is its older name)'], [{ name: 'S3', start: 'board' }, "no start 'board' (the starts: circuit, single, multi)"],
+    [{ name: 'S4', start: 'circuit', template: 'blinky-fpga' }, 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
+    await assert.rejects(ops.create(args), { message });
+  }
+});
+
 test('#5757 a Circuit project from a Circuit example: the server\'s (no board, no constraints, its constraints file not copied)', async () => {
   const { root, ops } = folder();
   const pj = await ops.create({ name: 'GatesC', template: 'traffic-circuit', kind: 'design' });

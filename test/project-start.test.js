@@ -4,7 +4,7 @@
 // that is none, or not in this build, refused with its message.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { STARTS, START_IDS, startById, startOn, startKind } from '../core/project-start.js';
+import { STARTS, START_IDS, startById, startOn, startKind, requestKind } from '../core/project-start.js';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { noDevice } from '../core/project-devices.js';
@@ -47,4 +47,16 @@ test('startKind: the kind New Project makes; no such start, or multi-device in a
   assert.deepEqual(startKind('circuit'), { kind: 'design' });
   assert.deepEqual(startKind('nope'), { error: 'no start \'nope\' (the starts: circuit, single, multi)' });
   setBuildChannel('dev');
+});
+
+// #8645 (the maintainer's decision): a request to make a project asks its start, or kind, the start's older name, never
+// both; POST /api/projects and the browser edition's store read it so (requestKind)
+test('#8645 requestKind: start, or kind its older name; both, or no such start, refused', () => {
+  assert.deepEqual(['circuit', 'single', 'multi'].map((start) => requestKind({ start })), [{ kind: DESIGN_KIND }, { kind: 'fpga' }, { kind: SYSTEM_KIND }]);
+  assert.deepEqual(['design', 'system', 'fpga', 'logic'].map((kind) => requestKind({ kind })), [{ kind: 'design' }, { kind: 'system' }, { kind: 'fpga' }, { kind: 'logic' }]);
+  assert.deepEqual([requestKind(), requestKind({}), requestKind({ start: null, kind: null }), requestKind({ start: '' })], [{ kind: null }, { kind: null }, { kind: null }, { kind: null }]);
+  assert.deepEqual(requestKind({ start: 'circuit', kind: 'design' }), { error: 'start and kind: give start alone (kind is its older name)' });
+  assert.deepEqual(requestKind({ start: 'board' }), { error: "no start 'board' (the starts: circuit, single, multi)" });
+  setBuildChannel('release');
+  try { assert.deepEqual(requestKind({ start: 'multi' }), { error: SYSTEMS_OFF }); } finally { setBuildChannel('dev'); }
 });

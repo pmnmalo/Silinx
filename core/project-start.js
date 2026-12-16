@@ -32,3 +32,12 @@ export function startKind(id) {
   if (!startOn(id)) return { error: SYSTEMS_OFF };
   return { kind: s.kind };
 }
+/** The kind of project a request to make one asks for (#8645, the maintainer's decision): its `start` (circuit, single,
+ *  multi: startKind), or `kind`, its older name (a kind as createRefusal takes it: design, fpga, system, or a profile's
+ *  id), never both: { kind } (null: none asked) or { error }. The local server's POST /api/projects and the browser
+ *  edition's store, one rule and one message. */
+export function requestKind({ start = null, kind = null } = {}) {
+  if (start == null || start === '') return { kind: kind ?? null };
+  if (kind != null && kind !== '') return { error: 'start and kind: give start alone (kind is its older name)' };
+  return startKind(String(start));
+}

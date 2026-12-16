@@ -21,7 +21,7 @@ import { kindStep } from './project-kind-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain, supportedFamilies } from '/core/family-profile.js';
-import { DESIGN_KIND, systemOnBench } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-kind.js';
 import { noDevice, oneDevice, benchHoldsText } from '/core/project-devices.js';
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
 import { placeLines, placeText } from '/core/project-place.js';
@@ -310,7 +310,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (proc.chosen()) { await createProcessorProject(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value); countEvent('new-project'); app.showLeftPage('design'); toast(`Project ${name.value.trim()} created`, 'ok'); return; }
     // (an empty project of its mode, #5786: its top added with New Source, as any module)
     const design = isDesign(), asSystem = kinds.system();
-    const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, kind: kinds.kind() } : design ? { name: name.value.trim(), template: tplSel.value, kind: DESIGN_KIND } : {
+    const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, start: 'multi' } : design ? { name: name.value.trim(), template: tplSel.value, start: 'circuit' } : {
       name: name.value.trim(), template: tplSel.value,
       device: dp.value(),
       board: boardSel.value || null,   // (None Specified: no board, an example's too, #6898)
