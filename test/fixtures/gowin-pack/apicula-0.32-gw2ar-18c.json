@@ -44,8 +44,8 @@
       "fsBytes": 4618782
     },
     "lock-fpga": {
-      "routed": "8467ec9a3ea916033de8b76c6109948910a1a76179aaf6e5826e3b0474f726b1",
-      "fs": "055ec4d55218ff67af575cefaf60e55d84dbe9bfb8510cae08998efc6d1d3d17",
+      "routed": "3b188203c5d366c690abebd4c999ce4f72fc4726834951a8fb37892df49d0609",
+      "fs": "be9c305c405a7f61e49ab92e46cfdeaafc499a1963b45bedbfedeb056bc23b39",
       "fsBytes": 4618782
     },
     "selftest-fpga": {
