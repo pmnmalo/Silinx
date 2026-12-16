@@ -52,7 +52,7 @@ export async function makeNodeTop(name, mod, file, node = null) {
   // (its file renamed first, then its bench, as the interface's: web/js/bench-top-ui.js)
   if (r.rename) await P.renameFile(name, r.rename.from, r.rename.to);
   // (a bench-only project's: its FPGA part's module, #6477)
-  if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), systemFileText(sys, r.system, old));
+  if (r.system) await P.writeFile(name, sys, systemFileText(sys, r.system, old));
   const lines = [`${name}: ${r.text}.`, ...(r.rename ? [`${renamedLine(r.node, r.rename.from, r.rename.to, mod)}.`] : [])];
   return { text: lines.join('\n'), data: { project: name, top: sys, node: r.node, nodeTop: mod ?? file, ...(r.firmware ? { firmware: r.firmware } : {}), ...(r.constraints ? { constraints: r.constraints } : {}), changed: !!r.system } };
 }
@@ -67,6 +67,6 @@ export async function unsetNodeTop(name, mod, file = null, node = null) {
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);
   const r = nodeUntop(r0.system, mod, file, { node });
   if (r.error) throw toolError(r.error);
-  await fsp.writeFile(await projectPath(name, sys, 'write'), systemFileText(sys, r.system, old));
+  await P.writeFile(name, sys, systemFileText(sys, r.system, old));
   return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, unset: mod } };
 }

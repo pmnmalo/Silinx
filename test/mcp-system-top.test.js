@@ -185,3 +185,23 @@ test('#8228 set_top / unset_top of a Library module two boards use as their top:
   await fails('set_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: the board of a multi-device project whose top module top is to be');
   await fails('unset_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: a board of a multi-device project; the project \'lt1\' has one top');
 });
+
+test('#8723 regression: set_top / unset_top write the bench as every write does (P.writeFile): a project of a newer Silinx version refused, its bench not written', async () => {
+  await ok('new_project_from_example', { name: 'n8723', example: 'uart-avr' });
+  const file = path.join(P.projectDir('n8723'), 'silinx.json'), pj = fs.readFileSync(file, 'utf8');
+  const newer = () => fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(pj), version: 999 }));
+  const bench = path.join(P.projectDir('n8723'), BENCH);
+  const refused = async (tool, args) => {
+    const before = fs.readFileSync(bench, 'utf8');
+    const r = await call(tool, args);
+    assert.equal(r.isError, true, `${tool}: ${r.text}`);
+    assert.ok(r.text.startsWith(`${tool}: 'n8723' is a project of a newer Silinx version (its format 999; this one writes`), r.text);
+    assert.equal(fs.readFileSync(bench, 'utf8'), before, `${tool}: nothing written`);
+  };
+  newer();
+  await refused('unset_top', { project: 'n8723', top: 'uart' });
+  fs.writeFileSync(file, pj);
+  await ok('unset_top', { project: 'n8723', top: 'uart' });
+  newer();
+  await refused('set_top', { project: 'n8723', top: 'uart' });
+});
