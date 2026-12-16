@@ -99,8 +99,8 @@ answer here.
      Step, Power cycle and Rate, and its processor's steps while it is stopped, #8372; a program's routine and Call…), and at its right always ⇆ and ✕ (the bench's ⋮ before them, its When hidden: Pause or
      Keep running, #8476). Below the bar its body (`--try-it-body`, a lighter green): what the
      source's Try it shows, its inputs, its outputs, its marking, its time. The Petri net's panel is the reference. No
-     hint line in it (the maintainer's decision, 2026-12-12): what a click does is a tip (the Petri net's transitions')
-     and the Help's.
+     hint line in it (the maintainer's decision, 2026-12-12): what a click does is a tip (the Petri net's transitions',
+     the schematic's input and inout markers') and the Help's; nor a hint paragraph in its Properties panel (#8604).
   6. Only Try it's own panel is green (#8213, the maintainer's decision, 2026-12-12): the side panels (Properties, Parts,
      Symbols…) keep their own look while it runs, the schematic's and the circuit's Properties too.
   7. The inputs are changed in its body too, not only on the drawing (#8214, the maintainer's decision, 2026-12-12), by one

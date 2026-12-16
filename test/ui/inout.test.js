@@ -95,7 +95,9 @@ uiTest('Schematic Wizard: bidirectional markers on the right edge; live simulati
   const ctl = (id) => `${ED} .se-simlayer .lv-bidir[data-port="${id}"]`;
   const lvOf = (id) => page.eval((s) => [...document.querySelector(s).classList].find((c) => /^lv-[01xzn]$/.test(c)), ctl(id));
   assert.equal(await lvOf(sda.id), 'lv-z');
-  assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .lv-bidir-note')?.textContent || ''), /Bidirectional \(inout\) markers/);
+  // (no hint paragraph in the panel, #8604: what a click does is the marker's tip)
+  assert.equal(await page.eval(() => document.querySelectorAll('.doc:not([hidden]) .se-props .se-note').length), 0);
+  assert.equal(await page.eval((s) => document.querySelector(`${s} title`).textContent, ctl(sda.id)), 'sda: released (Z): click to drive the bus');
   // 1 bit: Z -> 0 -> 1 -> Z
   for (const want of ['lv-0', 'lv-1', 'lv-z']) {
     await page.click(ctl(sda.id));

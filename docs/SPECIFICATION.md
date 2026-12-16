@@ -1110,7 +1110,8 @@ module. A module whose ports do not meet the map's registers refuses the build, 
 
 The map is a drawing of the project (#5288, step 2): New Source ▸ Register Map; its HDL file always
 generated from it (`core/view-hdl.js`), its row in the Design pane (its **Registers** badge first); its editor a table
-(`web/js/regmap-editor.js`), its Check (the MCP's `check_drawing`), its Header button (the MCP's `related_view` header, written by `write_file`); the
+(`web/js/regmap-editor.js`), its bus (its protocol, an I²C address, an AXI4-Lite base address) in its Properties panel,
+never its toolbar (#8604), its Check (the MCP's `check_drawing`), its Header button (the MCP's `related_view` header, written by `write_file`); the
 MCP edits it through `write_file`, as its editor saves it; Simulate Bench says a cable's accesses when its FPGA end is
 a module made from a map or one that instances its slave (the device's hierarchy, `hierModules`), its lines in the
 console when a run stops. The **regs-avr** example (step 3) shows it: the Arduino writes `clear`, then `duty`, and reads

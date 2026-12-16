@@ -19,8 +19,6 @@ export const IO_PT = {
   'released (Z): click to drive the bus': 'libertado (Z): clique para atuar o barramento',
   'driven from outside: click to change or release (Z)': 'atuado do exterior: clique para mudar ou libertar (Z)',
   'Release the bus (Z): the circuit drives it': 'Libertar o barramento (Z): o circuito atua-o',
-  'Bidirectional (inout) markers show the value on the bus. Click one to drive the bus from outside (1-bit: Z, 0, 1 in turn; a bus opens the value editor, Z releases it); released (Z), the circuit drives it.':
-    'Os marcadores bidirecionais (inout) mostram o valor no barramento. Clique num para o atuar do exterior (1 bit: Z, 0, 1 alternadamente; um barramento abre o editor de valor, Z liberta-o); libertado (Z), é o circuito que o atua.',
 };
 
 export const IO_PT_PATTERNS = [

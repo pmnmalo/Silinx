@@ -122,3 +122,39 @@ uiTest('#4688 a register map on AXI4-Lite: its words, its base address, its HDL 
   assert.equal(m.registers.length, 3);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
+
+// #8604: the register map's bus, its I²C address and its AXI4-Lite base address are the document's settings: in its
+// Properties panel, never its toolbar (no field there); the panel folds as every editor's, its status line its last line;
+// in Portuguese
+uiTest('#8604 a register map: its bus and addresses in its Properties panel, no field in its toolbar; Portuguese', E, async (page) => {
+  const map = { format: 'silinx-regmap', version: 1, name: 'pwm_regs', bus: 'i2c', address: 0x42, registers: [{ name: 'ctrl', addr: 0, width: 8, access: 'rw', reset: 0 }] };
+  await makeProject(env, { name: 'RegsProps', files: { 'xc3s250e/src/pwm_regs.regs.json': JSON.stringify(map, null, 2) } });
+  await page.setViewport(1366, 768);
+  await page.openProject('RegsProps');
+  await page.eval(async () => (await import('/js/drawings-regs.js')).openRegs('xc3s250e/src/pwm_regs.regs.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} .regs-row`), [ED], { what: 'the register map editor' });
+  const look = () => page.eval((ed) => {
+    const r = document.querySelector(ed), bar = r.querySelector(':scope > .asm-toolbar'), side = r.querySelector('.asm-side');
+    const shown = (e) => !!e && e.getClientRects().length > 0;
+    return { fields: bar.querySelectorAll('select, input').length, cap: side.querySelector('.asm-cap').textContent,
+      props: [...side.querySelectorAll('.asm-field')].filter(shown).map((f) => [f.firstElementChild.textContent, f.querySelector('select, input').className.split(' ').pop()]),
+      last: r.lastElementChild.classList.contains('doc-status'), status: r.querySelector('.doc-status').textContent };
+  }, ED);
+  assert.deepEqual(await look(), { fields: 0, cap: 'Properties', props: [['Protocol', 'regs-bus'], ['Address', 'regs-address']], last: true, status: '1 register · 1 byte' });
+  // the bus changed from the panel: AXI4-Lite, its base address shown instead of the I²C address
+  await page.eval((ed) => { const s = document.querySelector(`${ed} .asm-side .regs-bus`); s.value = 'axi'; s.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
+  await page.waitFor(() => window.Silinx.active.regsEditor.getModel().bus === 'axi', [], { what: 'AXI4-Lite' });
+  assert.deepEqual((await look()).props, [['Protocol', 'regs-bus'], ['Base address', 'regs-base']]);
+  // folded to a strip and back, as every side panel
+  await page.click(`${ED} .asm-side .asm-fold`);
+  await page.waitFor((ed) => document.querySelector(ed).classList.contains('props-folded'), [ED], { what: 'folded' });
+  await page.click(`${ED} .asm-side`);
+  await page.waitFor((ed) => !document.querySelector(ed).classList.contains('props-folded'), [ED], { what: 'unfolded' });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor((ed) => document.querySelector(`${ed} .asm-side .asm-cap`).textContent === 'Propriedades', [ED], { what: 'Portuguese' });
+    const P = await look();
+    assert.deepEqual([P.fields, P.props, P.last], [0, [['Protocolo', 'regs-bus'], ['Endereço base', 'regs-base']], true]);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});

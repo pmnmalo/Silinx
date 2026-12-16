@@ -1,6 +1,7 @@
 // UI: the parts of the schematic's Try it (#405: out of liveController in web/js/sch-live.js): the inputs
 // (sch-live-inputs.js: a bus's value editor, its header, a bad value refused, the radix, +1, 0, Set, Escape; a clock's
-// Run and Pause, Step stopping it) and the panel (sch-live-instance.js: its title and notes, a module instance's pins);
+// Run and Pause, Step stopping it) and the panel (sch-live-instance.js: its title, no hint paragraph (#8604), a module
+// instance's pins);
 // the inputs' values kept from one Try it to the next, Reset setting them back (#2106); the buses' formats: no plain
 // Binary, Binary (Unsigned) by default and for a Binary saved before (#2160).
 // The whole Try it: test/ui/livesim.test.js.
@@ -52,9 +53,10 @@ uiTest('#405 Try it parts: the bus value editor, the clock\'s Run and Pause, the
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(`${sel} .se-simlayer .lv-ctl`), [ED], { what: 'Try it' });
   const ev = (fn, ...a) => page.eval(fn, ED, ...a);
-  // ---- the panel: its title and notes; no instance yet
+  // ---- the panel: its title, no hint paragraph (#8604: what a click does is its marker's tip); no instance yet
   assert.equal(await ev((sel) => document.querySelector(`${sel} .se-props .se-ptitle`).textContent), 'Try it');
-  assert.match(await ev((sel) => document.querySelector(`${sel} .se-props .se-note`).textContent), /^Click an input to change it: 1-bit inputs toggle/);
+  assert.equal(await ev((sel) => document.querySelectorAll(`${sel} .se-props .se-note`).length), 0);
+  assert.match(await ev((sel, id) => document.querySelector(`${sel} .lv-ctl[data-port="${id}"] title`).textContent, portId(doc, 'p')), /^p: click to change the value$/);
   assert.equal(await ev((sel) => document.querySelector(`${sel} .lv-inst`).innerHTML), '');
   // ---- the bus editor of p (4 bits): its header, a bad value refused, the radix, +1, 0, Set
   await page.click(`${ED} .lv-ctl[data-port="${portId(doc, 'p')}"]`);

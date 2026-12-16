@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The register map editor (#5288, docs/SPECIFICATION.md): a System's register map (<name>.regs.json, core/regmap.js), its
-// registers in a table, a row each (its address, name, width, access, reset, strobe), its bus in the toolbar (SPI, or
-// I²C at its address). Its HDL file is made from it (core/view-hdl.js, as a drawing's); its Header button writes the
+// registers in a table, a row each (its address, name, width, access, reset, strobe), its bus in its Properties panel
+// (SPI, I²C at its address, AXI4-Lite at its base address: the document's settings, never its toolbar's, #8604). Its HDL file is made from it (core/view-hdl.js, as a drawing's); its Header button writes the
 // Arduino's header (core/regmap-c.js). No hint line: its counts in its status line; its problems (`onProblems`, after
 // every change: core/regmap.js checkRegmap) and its messages go to the console (#2718).
 //
@@ -12,6 +12,8 @@
 import { h } from './ui.js';
 import { statusLine } from './status-line.js';
 import { toolWide } from './editor-icons.js';
+import { mountSideFold } from './side-fold.js';
+import { panelToggle, PROPS_KEY } from './narrow.js';
 import { normalizeRegmap, newRegmap, checkRegmap, hexByte, AXI_BASE } from '/core/regmap.js';
 
 const ACCESS = [['rw', 'rw'], ['ro', 'ro'], ['wo', 'wo']];
@@ -41,22 +43,30 @@ export function mountRegmapEditor(container, opts = {}) {
   // (an AXI4-Lite map's base address, its 4 KB window on the Zynq PS's M_AXI_GP0, #4688)
   const base = h('input', { type: 'text', class: 'asm-input mono regs-base', title: 'The base address of its 4 KB window on the PS\'s M_AXI_GP0 (0x40000000 to 0x7FFFF000)' });
   base.addEventListener('change', () => { const v = Number(base.value.trim()); edit({ ...M, base: Number.isInteger(v) ? v : base.value.trim() }); });
-  const baseLabel = h('span', { class: 'asm-label regs-base-label' }, 'Base address');
+  const baseLabel = h('span', { class: 'regs-base-label' }, 'Base address');
   const address = h('input', { type: 'text', class: 'asm-input mono regs-address', title: 'The I²C address of the FPGA (7 bits: 0x08 to 0x77)' });
   address.addEventListener('change', () => { const v = Number(address.value.trim()); edit({ ...M, address: Number.isInteger(v) ? v : address.value.trim() }); });
-  const addrLabel = h('span', { class: 'asm-label regs-address-label' }, 'Address');
+  const addrLabel = h('span', { class: 'regs-address-label' }, 'Address');
+  // (its Properties: the map's bus, its fields as every editor's side panel's)
+  const field = (label, input, cls = '') => h('label', { class: `asm-field ${cls}` }, label, input);
+  const addrField = field(addrLabel, address, 'regs-address-field'), baseField = field(baseLabel, base, 'regs-base-field');
+  const side = h('aside', { class: 'asm-side regs-side' }, h('div', { class: 'asm-cap' }, 'Properties'),
+    h('section', { class: 'asm-section regs-bus-section' }, h('h3', {}, 'Bus'), field(h('span', {}, 'Protocol'), bus), addrField, baseField));
   const toolbar = h('div', { class: 'asm-toolbar' },
     ...(readOnly ? [] : [btn('+ Register', 'Add a register after the last one', () => addRegister(), 'asm-wide regs-add'),
       btn('Remove', 'Remove the selected register', () => removeRegister(), 'regs-remove'), h('span', { class: 'asm-sep' })]),
-    h('span', { class: 'asm-label' }, 'Bus'), bus, addrLabel, address, baseLabel, base, h('span', { class: 'asm-sep' }),
     toolWide('check', 'Check', 'Check the register map: its names, addresses, widths and resets', () => opts.onCheck?.(check()), 'regs-check'),
     btn('Header', 'Write the program\'s header of the map (its addresses, a read and a write for each register): an Arduino\'s in its node\'s folder, a Zynq PS\'s in its ps/', () => opts.onHeader?.(), 'asm-wide regs-header'),
-    ...(opts.banner ? [h('span', { class: 'asm-spacer' }), opts.banner] : []));
+    h('span', { class: 'asm-spacer' }),
+    // (its Properties over the table on a narrow screen, as every editor's side panel)
+    h('div', { class: 'asm-group' }, panelToggle(root, h('button', { type: 'button', class: 'asm-btn asm-wide regs-props-btn', title: 'Show / hide the properties panel' }, '☰ Properties'), { key: PROPS_KEY })),
+    ...(opts.banner ? [opts.banner] : []));
   // ---------------------------------------------------------------- the table
   const table = h('table', { class: 'regs-table' });
   const body = h('div', { class: 'regs-body' }, table);
   const { el: statusEl, set: setStatus } = statusLine('regs-status');
-  root.append(toolbar, body, statusEl);
+  root.append(toolbar, h('div', { class: 'asm-body' }, h('div', { class: 'asm-main' }, body), side), statusEl);
+  mountSideFold({ root, side, key: 'silinx.regmap.props.folded' });
 
   // a register's field changed (a number: its text read, kept as typed when it is not one, for the check to say)
   const num = s => { const v = Number(String(s).trim()); return String(s).trim() !== '' && Number.isInteger(v) ? v : String(s).trim(); };
@@ -70,10 +80,10 @@ export function mountRegmapEditor(container, opts = {}) {
   function render() {
     bus.value = M.bus;
     bus.disabled = readOnly;
-    addrLabel.hidden = address.hidden = M.bus !== 'i2c';
+    addrField.hidden = address.hidden = M.bus !== 'i2c';
     address.value = M.bus === 'i2c' ? (Number.isInteger(M.address) ? hexByte(M.address) : String(M.address ?? '')) : '';
     address.disabled = readOnly;
-    baseLabel.hidden = base.hidden = M.bus !== 'axi';
+    baseField.hidden = base.hidden = M.bus !== 'axi';
     base.value = M.bus === 'axi' ? (Number.isInteger(M.base) ? `0x${M.base.toString(16).toUpperCase().padStart(8, '0')}` : String(M.base ?? '')) : '';
     base.disabled = readOnly;
     table.replaceChildren(h('tr', {}, ...['Address', 'Name', 'Width', 'Access', 'Reset value', 'Strobe'].map(c => h('th', {}, c))),
