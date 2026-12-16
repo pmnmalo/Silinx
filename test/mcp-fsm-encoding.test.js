@@ -71,7 +71,7 @@ test('#4908 set_fsm_encoding: an encoding chosen, the user\'s codes kept, a code
   assert.deepEqual([en.text.split('\n')[0], en.data.codes], ['Encoding set: enum', { A: null, B: null, C: null }]);
   // refused
   for (const [args, why] of [[{}, 'give encoding, codes or both'], [{ encoding: 'own' }, 'encoding: one of binary, gray, onehot, enum, user'],
-    [{ codes: { D: '1' } }, `no state 'D' in ${F}`], [{ codes: ['1'] }, 'codes: an object'], [{ path: H, encoding: 'gray' }, `${H}: not a state diagram (.fsm.json)`]]) {
+    [{ codes: { D: '1' } }, `no state 'D' in ${F}`], [{ codes: ['1'] }, 'codes: an object'], [{ path: H, encoding: 'gray' }, `${H}: not a state diagram (.fsm.json) nor an ASM chart (.asm.json)`]]) {
     const r = await call('set_fsm', { action: 'encoding', project: pj, path: F, ...args });
     assert.deepEqual([r.isError, r.text], [true, `set_fsm: ${why}`]);
   }

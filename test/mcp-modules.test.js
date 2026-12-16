@@ -84,7 +84,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(CHECK_TOOLS), ['check_drawing']);
   assert.deepEqual(names(SET_TOOLS), ['tool_sets']);   // (the tool sets, #5520)
   assert.deepEqual(names(FSM_TOOLS), ['set_fsm', 'edit_fsm']);
-  assert.deepEqual(Object.keys(FSM_TOOLS[0].actions), ['outputs', 'look', 'condition', 'encoding']);   // (a state's or a transition's outputs, #3814; its look, #3883; a transition's condition, #4489; the encoding, #4908)
+  assert.deepEqual(Object.keys(FSM_TOOLS[0].actions), ['outputs', 'look', 'condition', 'encoding', 'arrange']);   // (a state's or a transition's outputs, #3814; its look, #3883; a transition's condition, #4489; the encoding, #4908; Arrange, #8614)
   assert.deepEqual(names(SIGNAL_TOOLS), ['rename_signal']);   // (#7644)
   assert.deepEqual(names(CIRCUIT_TOOLS), ['circuit_parts', 'edit_circuit', 'implement_in']);   // (a digital circuit's parts and edits, #3897; Implement in…, #7196)
   assert.deepEqual(names(DEVICE_CHANGE_TOOLS), ['change_device']);   // (Change… a device, #7604)

@@ -141,7 +141,8 @@ const FSM_ACTIONS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, path: rel, encoding, codes }) {
       await readProject(name);
-      if (!/\.fsm\.json$/i.test(rel)) throw toolError(`${rel}: not a state diagram (.fsm.json)`);
+      if (/\.asm\.json$/i.test(rel)) return asmEncoding(name, rel, encoding, codes);   // (an ASM chart's ⋮ Encoding, #8614)
+      if (!/\.fsm\.json$/i.test(rel)) throw toolError(`${rel}: not a state diagram (.fsm.json) nor an ASM chart (.asm.json)`);
       if (encoding == null && codes == null) throw toolError('give encoding, codes or both');
       const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
       const F = await import('../core/fsm.js');
@@ -165,6 +166,31 @@ const FSM_ACTIONS = [
       return { text: [`${changed ? 'Encoding set' : 'The encoding is already this'}: ${m.encoding}${shown}`, ...problems, ...(sync?.messages || [])].join('\n'),
         data: { project: name, path: rel, encoding: m.encoding, codes: Object.fromEntries(enc.map(e => [e.name, m.encoding === 'enum' ? null : e.shown])), problems,
           ...(sync ? { hdl: { file: sync.target, written: !!sync.written } } : {}) } };
+    },
+  },
+  {
+    name: 'set_fsm_arrange', title: 'Arrange a state diagram or an ASM chart',
+    description: 'Arrange of a state diagram (.fsm.json) or an ASM chart (.asm.json), as its toolbar\'s Arrange (#8614): its states (boxes) laid out again, the bends dropped; the drawing written, its HDL made again.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The state diagram (.fsm.json) or ASM chart (.asm.json).') }, required: ['project', 'path'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    async run({ project: name, path: rel }) {
+      await readProject(name);
+      const asm = /\.asm\.json$/i.test(rel);
+      if (!asm && !/\.fsm\.json$/i.test(rel)) throw toolError(`${rel}: not a state diagram (.fsm.json) nor an ASM chart (.asm.json)`);
+      const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
+      let m;
+      if (asm) {
+        try { m = (await import('../core/asm.js')).normalizeModel(JSON.parse(text)); } catch (e) { throw toolError(`${rel}: ${e.message}`); }
+        (await import('../core/asm-arrange.js')).arrangeAsm(m);
+      } else {
+        const F = await import('../core/fsm.js');
+        try { m = F.normalizeFsm(JSON.parse(text)); } catch (e) { throw toolError(`${rel}: ${e.message}`); }
+        F.arrangeFsm(m);
+      }
+      const sync = await writeDrawing(name, rel, m);
+      const n = asm ? m.nodes.length : m.states.length;
+      return { text: [`${rel} arranged: ${n} ${asm ? 'box(es)' : 'state(s)'} laid out again`, ...(sync?.messages || [])].join('\n'),
+        data: { project: name, path: rel, positions: Object.fromEntries((asm ? m.nodes : m.states).map(x => [x.id, [x.x, x.y]])), ...hdlOf(sync) } };
     },
   },
   {
@@ -248,12 +274,38 @@ async function groupEdit(m, action, items, by, { st, tr }) {
   return { message: `${names} deleted${trs ? `, with ${out.removed.length - ids.length} transition(s)` : ''}` };
 }
 
+// a drawing written as its editor saves it, its HDL made again
+async function writeDrawing(name, rel, m) {
+  await P.writeFile(name, rel, JSON.stringify(m, null, 2));
+  const { syncDrawing } = await import('./drawing-sync.js');
+  return syncDrawing(P, name, rel);
+}
+const hdlOf = (sync) => (sync ? { hdl: { file: sync.target, written: !!sync.written } } : {});
+
+// an ASM chart's encoding, as its ⋮ menu's Encoding (#4055, #8614): binary, gray, onehot or enum; no codes of the user's
+async function asmEncoding(name, rel, encoding, codes) {
+  const A = await import('../core/asm.js');
+  if (codes != null || encoding === 'user') throw toolError(`${rel}: an ASM chart's encoding is ${A.ENCODINGS.join(', ')}: its states take no codes of the user's`);
+  if (encoding == null) throw toolError('give encoding');
+  const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
+  let m;
+  try { m = A.normalizeModel(JSON.parse(text)); } catch (e) { throw toolError(`${rel}: ${e.message}`); }
+  const changed = m.encoding !== encoding;
+  m.encoding = encoding;
+  const enc = A.stateEncoding(m);
+  const shown = encoding === 'enum' ? '' : `: ${enc.map(e => `${e.name} = ${e.bits}`).join(', ')}`;
+  const sync = changed ? await writeDrawing(name, rel, m) : null;
+  return { text: [`${changed ? 'Encoding set' : 'The encoding is already this'}: ${encoding}${shown}`, ...(sync?.messages || [])].join('\n'),
+    data: { project: name, path: rel, encoding, codes: Object.fromEntries(enc.map(e => [e.name, encoding === 'enum' ? null : e.bits])), ...hdlOf(sync) } };
+}
+
 const ACTION = Object.fromEntries(FSM_ACTIONS.map(t => [t.name.replace(/^set_fsm_/, ''), t]));
 export const FSM_TOOLS = [actionTool({
-  name: 'set_fsm', title: 'Set a state diagram\'s outputs, look, conditions or encoding',
-  description: 'Set a state diagram (.fsm.json) as its editor\'s Properties do; a value refused is not written, with the reason; the diagram written, its HDL made again. action: outputs (a state\'s, Moore, or a transition\'s, Mealy: values, a constant per output that fits its width or a don\'t care, X, - or bits as "1X0"; empty: the default), look (a state\'s or transition\'s look: fill, stroke, strokeWidth 0.5-10, color, fontSize 6-48, textStyle, font; a transition\'s dash; colours #rrggbb), condition (a transition\'s: condition over the inputs, x && !y, a == 2\'b01, empty: always; or otherwise), encoding (binary, gray, onehot, enum or user; codes: states\' binary codes, all as wide). Check\'s problems returned.',
-  actions: { outputs: ACTION.outputs, look: ACTION.look, condition: ACTION.condition, encoding: ACTION.encoding },
+  name: 'set_fsm', title: 'Set a state diagram\'s outputs, look, conditions, encoding; Arrange',
+  description: 'Set a state diagram (.fsm.json) as its editor\'s Properties do (a value refused: not written, with the reason); the diagram written, its HDL made again, Check\'s problems returned. action: outputs (a state\'s, Moore, or a transition\'s, Mealy: a constant per output that fits its width, or a don\'t care X, -, "1X0"; empty: the default), look (fill, stroke, strokeWidth 0.5-10, color, fontSize 6-48, textStyle, font; a transition\'s dash; colours #rrggbb), condition (a transition\'s, over the inputs: x && !y, a == 2\'b01; empty: always; or otherwise), encoding (binary, gray, onehot, enum, or user: codes, all as wide), arrange (Arrange). An ASM chart\'s (.asm.json) encoding (not user) and arrange too.',
+  actions: { outputs: ACTION.outputs, look: ACTION.look, condition: ACTION.condition, encoding: ACTION.encoding, arrange: ACTION.arrange },
   properties: {
+    path: STR('The state diagram (.fsm.json); encoding, arrange: or an ASM chart (.asm.json).'),
     state: STR('outputs, look: the state, by its name (or give transition).'),
     transition: STR('The transition, by its id (as read_file shows it): condition\'s; outputs\', look\'s (or give state).'),
   },
