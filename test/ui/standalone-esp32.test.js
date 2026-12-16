@@ -5,9 +5,10 @@
 // resolve module specifier '/vendor/micropython-jspi/micropython.mjs'"), LD0's pin toggling; the site's files the
 // page asked. No warnings. The examples tried on the bench (#8559, #8560): clock-esp32 on the Worker + Atomics back end (?esp32=worker, the page cross-origin isolated by
 // the site's service worker from its second load), its Worker started from its embedded text and its MicroPython from the
-// site's assets (before: "Failed to construct 'Worker': '/js/esp32-worker.js' is not a valid URL."); clock-pico's error
-// that a Pico runs with the local server, the edition having no copy of its firmware (before: "Failed to parse URL from
-// /vendor/rp2040/rp2040-bootrom-b1.bin"). The warnings: the emulation's rate's alone, where the machine is loaded.
+// site's assets (before: "Failed to construct 'Worker': '/js/esp32-worker.js' is not a valid URL."); clock-pico runs, its
+// firmware and the RP2040's bootrom from the site's assets (#8581; before, an error that a Pico runs with the local server,
+// #8560, and before that "Failed to parse URL from /vendor/rp2040/rp2040-bootrom-b1.bin"). The warnings: the emulation's
+// rate's alone, where the machine is loaded.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -18,11 +19,15 @@ import { setupUi, uiTest, ROOT } from './harness.js';
 import { runRowItem } from './row-menu.js';
 import { buildSite } from './site-lib.js';
 import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
+import { RP2040_FIRMWARE_RELEASE } from '../../core/rp2040-firmware.js';
 
 // (Silinx's MicroPython build, #5658: downloaded once into the tests' shared folder, the site's build copies it)
 process.env.SILINX_MICROPYTHON_JSPI_CACHE ??= path.join(os.tmpdir(), 'silinx-micropython-jspi');
+// (a Pico's firmware the same way, #8581)
+process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 
 const DIR = `assets/vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`;
+const PICO_DIR = `assets/vendor/rp2040/${RP2040_FIRMWARE_RELEASE}/`;   // (a Pico's firmware, #8581)
 const WASM = `assets/vendor/micropython-wasm/${JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/@micropython/micropython-webassembly-pyscript/package.json'), 'utf8')).version}/`;
 let env, site;
 // (the build's module served as JavaScript, as GitHub Pages serves a .mjs: the test's site serves no .mjs)
@@ -110,12 +115,16 @@ uiTest('#8559 regression: the browser edition: clock-esp32\'s Try it on the Work
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { url: () => 'about:blank', timeout: 600000 });
 
-uiTest('#8560 regression: the browser edition: clock-pico\'s Try it says a Pico runs with the local server, no URL that does not parse', E, async (page) => {
+uiTest('#8560 #8581 regression: the browser edition: clock-pico\'s Try it runs its Pico, its firmware from the site\'s assets', E, async (page) => {
   const n = await tryExample(page, 'l=2', 'clock-pico', 'pico');
-  const PICO = 'ERROR: Try it: bench: the Raspberry Pi Pico\'s MicroPython firmware is the local server\'s, not in the browser edition: a Pico runs with Silinx on your computer (its release\'s zip, run with Node.js)';
-  await page.waitFor((k, x) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((l) => l.textContent.trim() === x), [n, PICO], { what: 'its error', timeout: 60000 });
+  // (the bench runs, its board's GP0 set by the program: before, "a Pico runs with Silinx on your computer", #8560)
+  await page.waitFor(`(${BOARDS})()?.some((b) => b.pins && 'GP0' in b.pins)`, [], { what: 'the board\'s GP0', timeout: 180000 });
   const lines = await linesFrom(page, n);
-  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), [PICO]);
-  assert.ok(!site.served.some((p) => /rp2040/.test(p)), 'no firmware asked');
+  assert.ok(lines.includes('Try it: bench: pico, bench ready, 2 board(s).'), lines.join('\n'));
+  const problems = lines.filter((l) => /^(WARNING|ERROR)/.test(l));
+  assert.ok(problems.length <= 1 && problems.every((l) => RATE.test(l)), problems.join('\n'));
+  // (its MicroPython and the RP2040's bootrom from the site's assets' versioned folder, #8581; no other firmware)
+  const asked = site.served.filter((p) => /rp2040/.test(p));
+  assert.deepEqual([...new Set(asked)].sort(), [`${PICO_DIR}micropython-rpi-pico-v1.24.1.uf2`, `${PICO_DIR}rp2040-bootrom-b1.bin`]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
-}, { url: () => 'about:blank', timeout: 300000 });
+}, { url: () => 'about:blank', timeout: 600000 });

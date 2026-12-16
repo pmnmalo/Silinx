@@ -58,8 +58,8 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       if (m.type === 'error') x.fail(new Error(m.message)); else x.ok(m);
     };
     // (where an ESP32's JSPI build is, the page's address of it: the worker's, a Blob's in the browser edition, resolves no
-    // path, #7784; its Worker's MicroPython and a Pico's firmware the same way, #8559, #8560)
+    // path, #7784; its Worker's MicroPython and a Pico's firmware the same way, #8559, #8560, #8581)
     w.postMessage({ type: 'init', system, inputs, emulate, stimulus, esp32: esp32Forced(), jspi: micropythonJspiBase(),
-      wasm: assetBase('/vendor/micropython-wasm/', 'micropythonWasm'), rp2040: assetBase('/vendor/rp2040/') });
+      wasm: assetBase('/vendor/micropython-wasm/', 'micropythonWasm'), rp2040: assetBase('/vendor/rp2040/', 'rp2040') });
   });
 }

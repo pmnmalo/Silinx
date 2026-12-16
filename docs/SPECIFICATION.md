@@ -328,14 +328,18 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
 - **Its engine** is rp2040js (MIT, Wokwi's) running MicroPython's own firmware for the Pico (v1.24.1) and the RP2040's
   bootrom. Its time is rp2040js's simulation clock, so the device runs as the scheduler says. MicroPython boots in about 0.3 s
   of the bench's time: what reaches its UART before is lost, as on the board.
-- **Its firmware is not shipped** (`core/rp2040-firmware.js`): the local server downloads the `.uf2` and the bootrom once,
-  from their pinned addresses, checks their SHA-256 and keeps them in `~/.silinx/rp2040/` (`server/rp2040-firmware.js`); the
-  page reads them at `/vendor/rp2040/`. The bootrom's float library, mufplib, is for the RP2040 alone or under GPL-2.0, so
-  Silinx never distributes it. The browser edition has no copy yet: a Pico runs with the local server, and its Try it
-  says so (#8560: "the Raspberry Pi Pico's MicroPython firmware is the local server's, not in the browser edition: a Pico
-  runs with Silinx on your computer"). The page gives the bench's Web Worker the folder's address (`core/worker-assets.js`
-  assetBase: the local server's `/vendor/rp2040/` from the page's address; none in the browser edition), since a Worker
-  started from a Blob resolves no path.
+- **Its firmware** (`core/rp2040-firmware.js`) is not in the release's zip: the local server downloads the `.uf2` and the
+  bootrom once, from their pinned addresses, checks their SHA-256 and keeps them in `~/.silinx/rp2040/`
+  (`server/rp2040-firmware.js`); the page reads them at `/vendor/rp2040/`. The browser edition's site publishes them with
+  its assets (#8581): the Pico's and the Pico 2's MicroPython and CircuitPython `.uf2` (MIT) and the RP2040's bootrom
+  (BSD-3-Clause; its float library, mufplib, under the GPL-2.0 its author also gives it), in a folder named by their
+  releases, `assets/vendor/rp2040/micropython-v1.24.1-circuitpython-10.3.2/` (`RP2040_FIRMWARE_RELEASE`), the build's copies
+  of the local server's (about 5 MB, read only by a Pico's run, never at the page's start), with a `NOTICE.txt` of each
+  file's origin and licence, the licences' texts and mufplib's source (pico-bootrom-rp2040's tag `b1`). So a Pico runs in
+  the browser edition as with the local server. The page gives the bench's Web Worker the folder's address
+  (`core/worker-assets.js` assetBase: the local server's `/vendor/rp2040/` from the page's address; the site's assets
+  folder in the browser edition, its layout's `rp2040`), since a Worker started from a Blob resolves no path; given none,
+  its run's error says so ("the Raspberry Pi Pico's firmware has no address here").
 - **Its program** is a `.py` of its folder (its `firmware`), typed into MicroPython's raw REPL once its USB serial port is up;
   what it prints is its REPL's console, a terminal of its own (`<id>.repl`, in Simulate and Try it). A traceback is its
   error. When the program ends, the friendly REPL (`>>>`) takes what is typed.
@@ -458,7 +462,8 @@ A Raspberry Pi Pico 2 (`board: 'pico2'`, #6644) is a microcontroller device in M
 **emulated** (`core/bench-sim-rp2350-emu.js`) by silinx-cortexm (`packages/silinx-cortexm`, MIT: core 0, its Cortex-M33
 at 150 MHz, instruction by instruction; its boot ROM emulated, not run; the GPIO, the UARTs, the timers, the USB) on
 **MicroPython's own firmware** for it (`RPI_PICO2` v1.24.1's .uf2, MIT: pinned in `core/rp2040-firmware.js`
-`RP2350_FILES`, downloaded once by the local server into `~/.silinx/rp2040/`, as the Pico's, and not shipped), as the
+`RP2350_FILES`, downloaded once by the local server into `~/.silinx/rp2040/`, as the Pico's, not in the release's zip,
+and published with the browser edition's site's assets, #8581), as the
 Pico's runs on rp2040js: its REPL is its USB serial port, the program typed into its raw REPL, its console the device's
 (`pico2.repl`), its folder's other files and the debugger's hooks written first, its state saved by replay. Its times
 are its firmware's (its boot, about 30 ms to its USB, as the Pico's). PWM, ADC, SPI, I²C, PIO, DMA and the second core

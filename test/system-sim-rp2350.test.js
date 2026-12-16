@@ -21,7 +21,7 @@ import { RP2350_FIDELITY } from '../core/bench-sim-rp2350.js';
 before(async () => { await import('../server/esp32-spawn.js'); });
 const runs = [];
 // (each run's warning: the firmware not read, here with no local server)
-const BEHAVIOURAL = 'pico2: its MicroPython behavioural: MicroPython\'s firmware for the Pico 2 not read (the Raspberry Pi Pico\'s MicroPython firmware is the local server\'s, not in the browser edition: a Pico runs with Silinx on your computer (its release\'s zip, run with Node.js))';   // (no firmware source here, #8560)
+const BEHAVIOURAL = 'pico2: its MicroPython behavioural: MicroPython\'s firmware for the Pico 2 not read (the Raspberry Pi Pico\'s firmware has no address here (neither the local server\'s /vendor/rp2040/ nor the site\'s assets))';   // (no firmware source here, #8560, #8581)
 after(() => runs.forEach(disposeSystem));
 
 const SYS = (links = true) => ({ format: 'silinx-system', version: 2, name: 's', nodes: [

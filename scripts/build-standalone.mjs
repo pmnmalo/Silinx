@@ -25,6 +25,7 @@ import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, withMetaC
 import { withManifestLink, writePwa } from './pwa.mjs';
 import { relayList } from '../core/collab-link.js';
 import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../core/micropython-jspi.js';
+import { RP2040_FILES, RP2350_FILES, RP2040_FIRMWARE_RELEASE, rp2040Notice, RP2040_NOTICE_SECTIONS } from '../core/rp2040-firmware.js';
 import { inlineScripts, safeJs, safeText } from './inline-scripts.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,6 +73,9 @@ const LAYOUT = {
   // (MicroPython's WebAssembly port, its settrace build, for an ESP32 node's Worker + Atomics back end, #8559:
   // core/bench-sim-esp32.js, core/worker-assets.js assetBase)
   micropythonWasm: `vendor/micropython-wasm/${MICROPYTHON_WASM_VERSION}/`,
+  // (a Raspberry Pi Pico's and a Pico 2's firmware and the RP2040's bootrom, #8581: core/rp2040-firmware.js,
+  // core/bench-sim-rp2040.js, core/worker-assets.js assetBase)
+  rp2040: `vendor/rp2040/${RP2040_FIRMWARE_RELEASE}/`,
   site: new URL(arg('--assets-url') || (BUILD ? `${PUBLISHED}dev/` : PUBLISHED)).href,
 };
 // the assets this version publishes (writeAssets): their folder under assets/, where they come from, which files
@@ -143,9 +147,30 @@ async function writeMicropythonJspi(assets) {
   }
   console.log(`  assets/${LAYOUT.micropythonJspi}: ${MICROPYTHON_JSPI_FILES.length} file(s), ${(bytes / 1024 / 1024).toFixed(1)} MB`);
 }
+/** A Raspberry Pi Pico's and a Pico 2's firmware and the RP2040's bootrom in `assets` (#8581): not in node_modules, the
+ *  files the local server keeps (server/rp2040-firmware.js: downloaded from their pinned addresses once, checked by their
+ *  SHA-256; the bootrom's bytes made of its words), with a NOTICE.txt of their licences (THIRD-PARTY-NOTICES.md's). */
+async function writeRp2040(assets) {
+  const { rp2040Path } = await import('../server/rp2040-firmware.js');
+  const to = path.join(assets, LAYOUT.rp2040), files = [...RP2040_FILES, ...RP2350_FILES];
+  fs.mkdirSync(to, { recursive: true });
+  let bytes = 0;
+  for (const { file } of files) {
+    const from = await rp2040Path(file);
+    fs.copyFileSync(from, path.join(to, file));
+    bytes += fs.statSync(from).size;
+  }
+  const notices = fs.readFileSync(path.join(ROOT, 'THIRD-PARTY-NOTICES.md'), 'utf8');
+  const sections = new Map([...notices.matchAll(/^## (\S+) (\S+) [^\n]*\n[\s\S]*?\n```\n/gm)].map(m => [`${m[1]} ${m[2]}`, m[0]]));
+  const licences = RP2040_NOTICE_SECTIONS.map(k => sections.get(k));
+  if (licences.some(t => !t)) throw new Error(`THIRD-PARTY-NOTICES.md: no section ${RP2040_NOTICE_SECTIONS.filter((k, i) => !licences[i]).join(', ')} (run node scripts/third-party.mjs)`);
+  fs.writeFileSync(path.join(to, 'NOTICE.txt'), rp2040Notice(files, licences.join('\n')));
+  console.log(`  assets/${LAYOUT.rp2040}: ${files.length} file(s), ${(bytes / 1024 / 1024).toFixed(1)} MB`);
+}
 if (arg('--assets-only')) {
   writeAssets(path.resolve(arg('--assets-only')));
   await writeMicropythonJspi(path.resolve(arg('--assets-only')));
+  await writeRp2040(path.resolve(arg('--assets-only')));
   process.exit(0);
 }
 const esbuild = await import('esbuild');
@@ -317,5 +342,6 @@ if (siteArg > 0) {
   fs.writeFileSync(path.join(site, 'version.json'), `${JSON.stringify({ version: VERSION, build: BUILD && { commit: BUILD.commit, date: BUILD.date } })}\n`);
   writeAssets(path.join(site, 'assets'));
   await writeMicropythonJspi(path.join(site, 'assets'));
+  await writeRp2040(path.join(site, 'assets'));
   console.log(`wrote the site in ${path.relative(ROOT, site) || site}`);
 }

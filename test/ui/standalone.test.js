@@ -34,7 +34,12 @@ import { normalizeSystem } from '../../core/bench-doc.js';
 import { intelHex, echoProgram } from '../avr-asm.mjs';
 import { echoHex } from '../pic24-node-lib.mjs';
 import { MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
+import { RP2040_FILES, RP2350_FILES, RP2040_FIRMWARE_RELEASE } from '../../core/rp2040-firmware.js';
+import os from 'node:os';
 import { BENCH_DOC } from './try-device.js';
+
+// (a Pico's firmware the site publishes, #8581: downloaded once into the tests' shared folder, the build copies it)
+process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 
 // (Try it of the project's own device (the Board Emulator's until #8051 phase 6, on the bench's drawing since #8372) on
 // the compiled engine, no reason nor warning of another, the board's time running: its run in its worker,
@@ -1968,7 +1973,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     assert.equal(d['frame-ancestors'], undefined, 'not in a <meta> (the browser reports it as an error)');
     layout = JSON.parse(text.match(/window\.SILINX_ASSET_LAYOUT = (\{.*?\});\n/)[1]);
     assert.deepEqual({ ...layout, integrity: undefined, sizes: undefined }, { dir, yosys: `../vendor/yowasp-yosys/${yosysVersion}/gen/bundle.js`, nextpnr: `../vendor/nextpnr-spartan/${nextpnrVersion}/gen/bundle.js`, nextpnrS6: `../vendor/nextpnr-spartan6/${nextpnrS6Version}/gen/bundle.js`, nextpnrXc7: `../vendor/nextpnr-xc7/${nextpnrXc7Version}/gen/bundle.js`, xc7Parts, nextpnrIce40Package: { url: ice40.resolved, integrity: ice40.integrity }, nextpnrEcp5Package: { url: ecp5.resolved, integrity: ecp5.integrity }, nextpnrGowinPackage: { url: gowin.resolved, integrity: gowin.integrity }, nextpnrGatematePackage: { url: gatemate.resolved, integrity: gatemate.integrity }, nextpnrMachxo2Package: { url: machxo2.resolved, integrity: machxo2.integrity }, nextpnrMistralPackage: { url: mistral.resolved, integrity: mistral.integrity }, clangArmPackage: { url: clang.resolved, integrity: clang.integrity },
-      micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`, micropythonWasm: `vendor/micropython-wasm/${micropythonWasmVersion}/`, site: siteUrl, integrity: undefined, sizes: undefined });   // (an ESP32's JSPI build, #7784; its Worker's MicroPython, #8559)
+      micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`, micropythonWasm: `vendor/micropython-wasm/${micropythonWasmVersion}/`, rp2040: `vendor/rp2040/${RP2040_FIRMWARE_RELEASE}/`, site: siteUrl, integrity: undefined, sizes: undefined });   // (an ESP32's JSPI build, #7784; its Worker's MicroPython, #8559; a Pico's firmware, #8581)
     // (each asset's size beside its SHA-256, the first Implement's download said with it, #4628)
     assert.deepEqual(Object.keys(layout.sizes).sort(), Object.keys(layout.integrity).sort());
     for (const p of [`${dir}devices/xc3s250ecp132-4.json.gz`, `vendor/yowasp-yosys/${yosysVersion}/gen/yosys.core.wasm`]) assert.equal(layout.sizes[p], (await fs.stat(path.join(site, 'assets', p))).size, p);
@@ -1997,6 +2002,16 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   assert.deepEqual(await ls(`assets/${dir}bitdb/xc7`), xc7Parts.map((p) => `${p}.json.gz`));
   // (an ESP32's Worker's MicroPython, its settrace build and its module, with its package.json's licence, #8559)
   assert.deepEqual(await ls(`assets/vendor/micropython-wasm/${micropythonWasmVersion}`), ['micropython-settrace.wasm', 'micropython.mjs', 'package.json']);
+  // (a Pico's and a Pico 2's firmware and the RP2040's bootrom, with a NOTICE.txt of their licences, #8581: the .uf2s their
+  // pinned SHA-256, the bootrom its 16 KB; about 5 MB, read only by a Pico's run)
+  const picoDir = `assets/vendor/rp2040/${RP2040_FIRMWARE_RELEASE}`, picoFiles = [...RP2040_FILES, ...RP2350_FILES];
+  assert.deepEqual(await ls(picoDir), ['NOTICE.txt', ...picoFiles.map((f) => f.file)].sort());
+  for (const f of picoFiles.filter((x) => !x.words)) assert.equal(crypto.createHash('sha256').update(await fs.readFile(path.join(site, picoDir, f.file))).digest('hex'), f.sha256, f.file);
+  assert.equal((await fs.stat(path.join(site, picoDir, 'rp2040-bootrom-b1.bin'))).size, 16384);
+  const picoBytes = (await Promise.all(picoFiles.map((f) => fs.stat(path.join(site, picoDir, f.file))))).reduce((n, st) => n + st.size, 0);
+  assert.ok(picoBytes < 8 * 1024 * 1024, `${picoBytes} bytes`);
+  const picoNotice = await fs.readFile(path.join(site, picoDir, 'NOTICE.txt'), 'utf8');
+  for (const k of ['## micropython v1.24.1 ', '## circuitpython 10.3.2 ', '## pico-bootrom-rp2040 b1 ', 'Mark Owen']) assert.ok(picoNotice.includes(k), k);
   // #1237: each published asset's SHA-256 in the page (the cache checks it), and no other
   const { createHash } = await import('node:crypto');
   const published = [...(await ls(`assets/${dir}devices`)).map((f) => `${dir}devices/${f}`), ...(await ls(`assets/${dir}bitdb`)).filter((f) => f !== 's6' && f !== 'xc7').map((f) => `${dir}bitdb/${f}`), ...(await ls(`assets/${dir}bitdb/s6`)).map((f) => `${dir}bitdb/s6/${f}`),   // (the Spartan-6's folder, #2103)

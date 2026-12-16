@@ -1,11 +1,11 @@
 // Where a bench's engines find their files and Workers (#8559, #8560, core/worker-assets.js): the local server's root paths
 // resolved against the page's or the Worker's own address, whatever its path (a sub-path's page too); the browser edition's
-// folders its site's assets, none for a folder it does not publish (the Pico's firmware); none from a Worker's Blob address,
+// folders its site's assets (the Pico's firmware's too, #8581), none for a folder it does not publish; none from a Worker's Blob address,
 // where the page gives them; a Worker from its embedded text there, else its module of the server, else an error that says
 // why (before: "Failed to construct 'Worker': '/js/esp32-worker.js' is not a valid URL"). The ESP32's Worker told where its
 // MicroPython is; the Pico's firmware read from the folder the page gave (before: "Failed to parse URL from
-// /vendor/rp2040/rp2040-bootrom-b1.bin"), and in the browser edition the error that says it runs with the local server
-// (English, Portuguese).
+// /vendor/rp2040/rp2040-bootrom-b1.bin"), the local server's or the site's assets' (#8581), and with none the error that
+// says so (English, Portuguese).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { assetBase, workerFrom } from '../core/worker-assets.js';
@@ -16,10 +16,10 @@ const zynq = await import('../core/bench-sim-zynq.js');
 const rp = await import('../core/bench-sim-rp2040.js');
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
 
-const LAYOUT = { dir: 'dev-abc/', micropythonWasm: 'vendor/micropython-wasm/1.29.0-6/', site: 'https://pmnmalo.github.io/Silinx/dev/' };
+const LAYOUT = { dir: 'dev-abc/', micropythonWasm: 'vendor/micropython-wasm/1.29.0-6/', rp2040: 'vendor/rp2040/micropython-v1.24.1-circuitpython-10.3.2/', site: 'https://pmnmalo.github.io/Silinx/dev/' };
 const FETCH = globalThis.fetch, WORKER = globalThis.Worker;
 after(() => { globalThis.fetch = FETCH; globalThis.Worker = WORKER; delete globalThis.SILINX_ESP32_WORKER_SRC; delete globalThis.SILINX_ZYNQ_PS_WORKER_SRC; });
-const PICO = "the Raspberry Pi Pico's MicroPython firmware is the local server's, not in the browser edition: a Pico runs with Silinx on your computer (its release's zip, run with Node.js)";
+const PICO = "the Raspberry Pi Pico's firmware has no address here (neither the local server's /vendor/rp2040/ nor the site's assets)";
 
 test('#8559 #8560 a folder\'s address: the local server\'s from any page or module Worker, the site\'s assets, none from a Blob', () => {
   const W = '/vendor/micropython-wasm/', R = '/vendor/rp2040/';
@@ -33,7 +33,11 @@ test('#8559 #8560 a folder\'s address: the local server\'s from any page or modu
   assert.equal(assetBase(W, 'micropythonWasm', { layout: LAYOUT, href: 'file:///C:/Downloads/Silinx.html' }), 'https://pmnmalo.github.io/Silinx/dev/assets/vendor/micropython-wasm/1.29.0-6/');
   // (a folder the edition does not publish: none, the page or a file)
   assert.equal(assetBase(R, null, { layout: LAYOUT, href: 'https://pmnmalo.github.io/Silinx/dev/' }), null);
-  assert.equal(assetBase(R, 'rp2040', { layout: LAYOUT, href: 'file:///C:/Downloads/Silinx.html' }), null);
+  assert.equal(assetBase(R, 'rp2040', { layout: { ...LAYOUT, rp2040: undefined }, href: 'file:///C:/Downloads/Silinx.html' }), null);
+  // (the Pico's firmware, #8581: the site's assets' versioned folder, from the page or a file)
+  assert.equal(assetBase(R, 'rp2040', { layout: LAYOUT, href: 'https://pmnmalo.github.io/Silinx/' }), 'https://pmnmalo.github.io/Silinx/assets/vendor/rp2040/micropython-v1.24.1-circuitpython-10.3.2/');
+  assert.equal(assetBase(R, 'rp2040', { layout: LAYOUT, href: 'file:///C:/Downloads/Silinx.html' }), 'https://pmnmalo.github.io/Silinx/dev/assets/vendor/rp2040/micropython-v1.24.1-circuitpython-10.3.2/');
+  assert.equal(assetBase(R, 'rp2040', { layout: undefined, href: 'http://127.0.0.1:3000/index.html' }), 'http://127.0.0.1:3000/vendor/rp2040/');
   // (a Worker's Blob address, a page from a file with no layout, Node: none)
   assert.equal(assetBase(R, null, { layout: undefined, href: 'blob:http://127.0.0.1:3000/5f0e' }), null);
   assert.equal(assetBase(R, null, { layout: undefined, href: 'file:///tmp/x.html' }), null);
@@ -95,10 +99,10 @@ test('#8559 a Zynq PS\'s Worker the same way: from its embedded text', async () 
   assert.ok(made[0].message.sab instanceof SharedArrayBuffer);
 });
 
-test('#8560 regression: the Pico\'s firmware read from the folder the page gave; none (the browser edition): its error, English and Portuguese', async () => {
+test('#8560 #8581 regression: the Pico\'s firmware read from the folder the page gave (the local server\'s, the site\'s assets); none: its error, English and Portuguese', async () => {
   const asked = [];
   globalThis.fetch = async (u) => { asked.push(String(u)); return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; };
-  // (Node: no address, no folder: the browser edition's error, not a URL that does not parse)
+  // (Node: no address, no folder: said, not a URL that does not parse)
   assert.equal(rp.rp2040Problem(), PICO);
   await assert.rejects(rp.rp2040Source('rp2040-bootrom-b1.bin'), { message: PICO });
   assert.deepEqual(asked, []);
@@ -109,10 +113,15 @@ test('#8560 regression: the Pico\'s firmware read from the folder the page gave;
   assert.deepEqual(asked, ['http://127.0.0.1:3000/vendor/rp2040/rp2040-bootrom-b1.bin']);
   // (its file missing: the server's status said)
   globalThis.fetch = async () => ({ ok: false, status: 404 });
-  await assert.rejects(rp.rp2040Source('x.uf2'), { message: 'the RP2040\'s firmware x.uf2 could not be read (404: the RP2040 node runs with the local server for now)' });
+  await assert.rejects(rp.rp2040Source('x.uf2'), { message: 'the RP2040\'s firmware x.uf2 could not be read (404)' });
+  // (the browser edition's, #8581: the site's assets' folder the page gave)
+  globalThis.fetch = async (u) => { asked.push(String(u)); return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([4]).buffer }; };
+  rp.setRp2040Base(assetBase('/vendor/rp2040/', 'rp2040', { layout: LAYOUT, href: 'https://pmnmalo.github.io/Silinx/dev/' }));
+  assert.deepEqual([...await rp.rp2040Source('micropython-rpi-pico-v1.24.1.uf2')], [4]);
+  assert.equal(asked.at(-1), 'https://pmnmalo.github.io/Silinx/dev/assets/vendor/rp2040/micropython-v1.24.1-circuitpython-10.3.2/micropython-rpi-pico-v1.24.1.uf2');
   rp.setRp2040Base(null);
   assert.equal(rp.rp2040Problem(), PICO);
   await lateDictionaries;
   assert.equal(t(`Try it: bench: ${PICO}`),
-    'Experimentar: bancada: o firmware MicroPython do Raspberry Pi Pico é o do servidor local, não está na edição para o navegador: um Pico corre com o Silinx no seu computador (o zip da sua versão, corrido com Node.js)');
+    'Experimentar: bancada: o firmware do Raspberry Pi Pico não tem aqui endereço (nem o /vendor/rp2040/ do servidor local nem os recursos do site)');
 });

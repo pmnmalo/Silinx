@@ -54,8 +54,9 @@ packages/silinx-xc16/build/build.sh pins; GCC's headers and helpers with the GCC
 its BSD-style licences; Silinx's runtime, MIT; its JavaScript, Silinx's, AGPL-3.0-only, its LICENSE): Silinx does not
 ship it, it downloads it from npm's registry on the first build of a PIC24's C program.
 A System's Raspberry Pi Pico runs MicroPython's firmware (MIT) or CircuitPython's (Adafruit's, MIT) and the RP2040's
-bootrom (Raspberry Pi's, BSD-3-Clause; its float library mufplib for the RP2040 alone, or GPL-2.0): Silinx does not ship
-them, the local server downloads them on their first use. A System's ESP32 on JSPI runs Silinx's own build of
+bootrom (Raspberry Pi's, BSD-3-Clause; its float library mufplib for the RP2040 alone, or GPL-2.0): not in the release's
+zip, the local server downloads them on their first use; the browser edition's site publishes them with its assets, with
+a NOTICE.txt of their licences (mufplib under the GPL-2.0, its source at pico-bootrom-rp2040's tag b1). A System's ESP32 on JSPI runs Silinx's own build of
 MicroPython's WebAssembly port (MIT; its module silinx_jspi Silinx's), published as a release of Silinx's repository and
 downloaded the same way. A System's BBC micro:bit has its .hex made of the micro:bit Foundation's MicroPython firmware
 (MicroPython and CODAL, MIT; Nordic Semiconductor's SoftDevice and Master Boot Record in it, under Nordic's 5-Clause licence,
