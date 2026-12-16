@@ -1634,7 +1634,7 @@ answer; their Properties dialogs and the MCP's texts too).
 
 | Action | The whole bench | One device |
 | --- | --- | --- |
-| Check | **Check Bench**: the bench as a circuit and as its devices and cables (#4697) | its module's Check Syntax; its firmware read |
+| Check | **Check Bench**: the bench as a circuit and as its devices and cables (#4697) | its module's Check Syntax; its firmware read; a processor's program, each source by its editor's Check Syntax (the MCP's `check_syntax` with nothing named on a single processor board's project, #8605; on a bench of chips alone or of several devices it refuses, naming `check_drawing`) |
 | Simulate | **Simulate Bench**: every device simulated together (#4701) | its **Simulate Node**; an FPGA device's test bench |
 | Try it (the emulation, #7927, #8051) | **Try it** on the bench: everything on it emulated, every board drawn | the device's **Try it** on its board |
 | Implement | **Implement Bench** (every FPGA device implemented), **Build All** (every device not up to date built); with no device chosen, Build builds every device (#7925, the maintainer's decision: the MCP's `run_process` synthesize, implement or bitstream with no `node` on a bench of devices each in its folder runs them on every FPGA, as `node` `*`) | Implement Design for its board; a processor's **Build** |

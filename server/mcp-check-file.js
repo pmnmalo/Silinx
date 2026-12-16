@@ -59,3 +59,24 @@ export async function checkFile(name, rel) {
   const messages = [...diags.map(d => diagMessage(d, { process: 'Check Syntax' })), messageData(makeMessage({ text: end, severity: ok ? 'ok' : 'error', source: 'check', process: 'Check Syntax' }))];
   return { untrusted: diags.length ? FAILED : undefined, text: lines.join('\n'), data: { project: name, file: rel, checker, ok, errors: errors.map(diagJson), warnings: warnings.map(diagJson), messages }, isError: false };
 }
+
+/** check_syntax with no file and no top in a project with no top module (#8605): a single processor board's program, each
+ *  of its sources checked as its editor's Check Syntax (checkFile), their lines one after another; null when the project
+ *  has a top module (its design checked); refused (core/device-check.js) on a bench of chips alone or of several devices. */
+export async function checkProgram(name) {
+  const pj = await readProject(name);
+  if (pj.top) return null;
+  const tree = await P.fileTree(name), bench = benchFileOf(tree);
+  const { readBenchModel } = await import('../core/bench-doc.js');
+  const r0 = bench ? readBenchModel(await P.readFile(name, bench), { path: bench, project: name }) : null;
+  if (r0?.error) throw toolError(`${bench}: ${r0.error}`);
+  const { checkTarget } = await import('../core/device-check.js');
+  const t = checkTarget(r0?.system?.nodes, tree, name);
+  if (t.error) throw toolError(t.error);
+  const runs = [];
+  for (const f of t.sources) runs.push(await checkFile(name, f));
+  const all = k => runs.flatMap(r => r.data[k]);
+  const ok = runs.every(r => r.data.ok);
+  return { untrusted: runs.some(r => r.untrusted) ? FAILED : undefined, text: runs.map(r => r.text).join('\n'),
+    data: { project: name, node: t.node, files: t.sources, ok, errors: all('errors'), warnings: all('warnings'), messages: all('messages') }, isError: false };
+}
