@@ -345,7 +345,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     drawing's badges and no language badge. It runs by its own engine (Try it, Check Circuit: a state diagram's, an ASM
     chart's, a truth table's, a Petri net's, a circuit's; a schematic's Try it elaboration in memory, `core/sch-chip.js`),
     and its HDL is made in memory where a flow reads it (Check Syntax, a chip of a circuit, its parts in KiCad,
-    `core/drawn-sources.js`), in the language its drawing names. Rename, Duplicate and Remove take the drawing alone (the
+    `core/drawn-sources.js`), in the language its drawing names. **A register map of the bench** stays the bench's (#8645,
+    the maintainer's decision of 2026-12-16): no HDL file, its HDL made in memory for Check Syntax and a simulation that
+    uses it, as any drawing's of the bench; no engine of its own yet (its Try it: #8654). Rename, Duplicate and Remove take the drawing alone (the
     MCP's `rename_module`, `rename_file` `copy`, `remove_from_project`); the Command Palette lists it. A hand-written HDL
     file of the bench stays HDL, with its file's badge, and may have its HDL test bench. **A bench's drawing has no HDL test
     bench**: its simulation is Try it's; the Test Bench Wizard and New Source's Test Bench refuse a drawing's module of
