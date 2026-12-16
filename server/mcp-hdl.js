@@ -313,16 +313,18 @@ export const HDL_TOOLS = [
       // a long run in bounded memory, no recording's limit); with a VCD, every change (the recording's limit then)
       const shown = new Set(wanted.map(n => byPath.get(n) ?? byPath.get(String(n).toLowerCase())));
       const waveTail = vcd ? null : sig => (shown.has(sig) ? maxChanges : 1);
-      const sim = new Simulator(design, { files: await dataFiles(name, simSrcs), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
+      // (the project's Simulation Properties: its breakpoints, its run's seed, #6650, #8695)
+      const { simulateSettingsOf } = await import('../core/bench-alone.js');
+      const { breakpoints, seed } = simulateSettingsOf(await P.readProject(name), { nodes: [] });
+      if (seed) head.push(`Random seed: ${seed}`);
+      const sim = new Simulator(design, { ...(seed ? { seed } : {}), files: await dataFiles(name, simSrcs), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
       if (forces) for (const line of applyForces(sim, design, forces)) head.push(line);
       // (its coverage, #8661: the behavioural model's, core/coverage.js)
       const covered = model === 'behavioral' && coverage !== 'off' ? await import('../core/coverage.js') : null;
       covered?.startCoverage(sim);
       // (the project's breakpoints on its HDL lines, Pause and the steps, #6650: server/mcp-hdl-debug.js)
-      const { simulateSettingsOf } = await import('../core/bench-alone.js');
       const { debugHdlRun } = await import('./mcp-hdl-debug.js');
       const process = model === 'behavioral' ? 'Simulate Behavioral Model' : `Simulate ${SIM_MODELS[model]} Model`;
-      const breakpoints = simulateSettingsOf(await P.readProject(name), { nodes: [] }).breakpoints;
       const { st, limit, stops, said } = await debugHdlRun(sim, timeNs * 1000, (s, until) => runBounded(s, until, { timeoutS, signal }), { breakpoints, pause, debug, name: process });
       const fmt = (s, v) => (s.t?.w === 1 ? V.toBin(v) : `${V.toBin(v).length <= 16 ? `"${V.toBin(v)}"` : `x"${V.format(v, 'hex')}"`}`);
       const sigs = {};

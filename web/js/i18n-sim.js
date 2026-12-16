@@ -33,6 +33,9 @@ export const SIM_PT = {
   'Running the reference model…': 'A executar o modelo de referência…',
   'Expected values filled in from the reference model.': 'Valores esperados preenchidos a partir do modelo de referência.',
   'Sequences: each line a name, a count, then : and its constraints.': 'Sequências: cada linha um nome, um número, depois : e as suas restrições.',
+  // a test bench's Simulation Properties (web/js/sim-properties.js, #8695)
+  '$random and $urandom draw from it; empty: none.': '$random e $urandom tiram dela; vazio: nenhuma.',
+  'Simulation Properties: no random seed.': 'Propriedades da Simulação: sem semente aleatória.',
 };
 
 export const SIM_PT_PATTERNS = [
@@ -44,6 +47,7 @@ export const SIM_PT_PATTERNS = [
   // the Test Bench Wizard's constrained-random and reference model lines (#8689)
   [/^Test Bench Wizard: constrained-random vectors of seed (\d+); the same seed gives the same vectors\.$/,
     'Assistente de Bancada de Teste: vetores aleatórios com restrições da semente $1; a mesma semente dá os mesmos vetores.'],
+  [/^Simulation Properties: random seed (\d+)\.$/, 'Propriedades da Simulação: semente aleatória $1.'],
   // Set as Top Module's line (web/js/design.js setTop)
   [/^Top-level simulation module set to '(.+)'\.$/, "Módulo de topo da simulação definido como '$1'."],
   [/^Top-level module set to '(.+)'\.$/, "Módulo de topo definido como '$1'."],

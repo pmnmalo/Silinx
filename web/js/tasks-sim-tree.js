@@ -24,6 +24,7 @@ export function benchItems(app, name) {
     { label: 'Import Test Bench…', action: addCopy },
     ...removeItems((how) => import('./design.js').then(d => d.removeModule(file(), how))),   // (as the Design pane's, #5897, #5992)
     '-', { label: 'Source Properties…', action: () => wizards().then(w => w.sourceProperties(file())) },
+    simPropsItem,
   ].filter(Boolean);
 }
 /** The hierarchy's empty space's menu. */
@@ -31,7 +32,10 @@ export function treeItems(app) {
   return [
     { label: 'New Test Bench…', action: () => newBench(app) },
     { label: 'Import Test Bench…', action: addCopy },
+    '-', simPropsItem,
   ].filter(Boolean);
 }
+// (Simulate's run's seed, #8695: web/js/sim-properties.js, loaded when chosen)
+const simPropsItem = { label: 'Simulation Properties…', action: () => import('./sim-properties.js').then(m => m.simProperties()) };
 /** The app's menu items in SSim's (its separators { sep: true }). */
 export const asSsim = items => items.map(x => (x === '-' ? { sep: true } : x));

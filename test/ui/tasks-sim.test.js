@@ -457,7 +457,7 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   const ssimMenu = () => page.waitFor(() => { const m = [...document.querySelectorAll('.isim-menu-root > .isim-menu-item')].map((i) => `${i.querySelector('.lbl').textContent}${i.classList.contains('dis') ? ' (off)' : ''}`); return m.length ? m : null; }, [], { what: 'SSim\'s menu' });
   const below = (sel) => page.eval((s) => { const b = document.querySelector(s).getBoundingClientRect(), rows = [...document.querySelectorAll(`${s} .row`)].filter((r) => r.getClientRects().length);
     return { x: Math.round(b.left + 30), y: Math.round(((rows.at(-1)?.getBoundingClientRect().bottom ?? b.top) + b.bottom) / 2) }; }, sel);
-  const BENCH = ['Open', 'Rename…', 'Check Syntax', 'New Test Bench…', 'Import Test Bench…', 'Remove', 'Source Properties…'];   // (Remove…, #5992; its two removals, #7399)
+  const BENCH = ['Open', 'Rename…', 'Check Syntax', 'New Test Bench…', 'Import Test Bench…', 'Remove', 'Source Properties…', 'Simulation Properties…'];   // (Remove…, #5992; its two removals, #7399; the run's seed, #8695)
   // the side panel, nothing simulated: no bar (#5939: New Test Bench… and Import Test Bench… the project's and the device's
   // menus' first), the bench's menu, the empty space's
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row')?.getClientRects().length > 0, [], { what: 'the panel' });
@@ -470,7 +470,7 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   assert.ok(!(await page.eval(() => window.SilinxApp.S.docs.some((d) => /^isim:/.test(d.id)))), 'a right-click simulates nothing');
   await page.closeMenus();
   await page.rightClick(await below('#task-sim-panel .task-sim-trees'));
-  assert.deepEqual(await appMenu(), ['New Test Bench…', 'Import Test Bench…']);
+  assert.deepEqual(await appMenu(), ['New Test Bench…', 'Import Test Bench…', 'Simulation Properties…']);
   await page.closeMenus();
   // simulated: SSim's tree has them too; its bench's menu SSim's own commands (Go To Source), then the bench's
   await page.click('#task-sim-panel .task-sim-bench .row');
@@ -488,13 +488,13 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   await page.click('#task-sim-host .isim-tree > li > .row .twisty');
   await page.waitFor(() => !document.querySelector('#task-sim-host .isim-tree > li > ul'), [], { what: 'tb_top folded' });
   await page.rightClick(await below('#task-sim-host .isim-inst-panel > .body'));
-  assert.deepEqual(await ssimMenu(), ['New Test Bench…', 'Import Test Bench…']);
+  assert.deepEqual(await ssimMenu(), ['New Test Bench…', 'Import Test Bench…', 'Simulation Properties…']);
   await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#task-sim-tab .tab-lbl, #task-switch .task-btn[data-task="sim"]')?.textContent.includes('Simular'), [], { what: 'Portuguese' });
   await page.rightClick(await below('#task-sim-host .isim-inst-panel > .body'));
-  assert.deepEqual(await ssimMenu(), ['Nova Bancada de Teste…', 'Importar Bancada de Teste…']);
+  assert.deepEqual(await ssimMenu(), ['Nova Bancada de Teste…', 'Importar Bancada de Teste…', 'Propriedades da Simulação…']);
   await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // Go To Source on an instance: its module's source in Design (u_speed: its ASM drawing)

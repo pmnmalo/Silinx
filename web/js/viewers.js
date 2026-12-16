@@ -244,7 +244,10 @@ async function runSimulationInner(mod, model, stale) {
   if (model) lib.errors = lib.errors.filter(e => !/redefined/.test(e.message));
   const design = elaborate(lib, mod);
   const files = await readDataFiles();
-  const sim = new Simulator(design, { files });
+  // (the run's seed, Simulate Behavioral Model's Process Properties, #8695)
+  const { seed } = (await import('/core/bench-alone.js')).simulateSettingsOf(S.project, { nodes: [] });
+  if (seed) R.log(`Random seed: ${seed}`);
+  const sim = new Simulator(design, { ...(seed ? { seed } : {}), files });
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
   coverage?.trackCoverage(mod, sim, srcs);

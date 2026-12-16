@@ -1551,7 +1551,11 @@ The vectors page lists the project's C and Python files as reference models: *Fi
 the expected values in (the model's error beside the buttons, as the design's simulation's).
 
 A simulation has a seed too: `$random`, `$urandom` and `$urandom_range` without a seed variable draw from it (the
-Simulator's `seed`; without one, the same values as before), again from the start on a restart.
+Simulator's `seed`; without one, the same values as before), again from the start on a restart. It is the project's
+**Simulation Properties' seed** (silinx.json's `system.simulate.seed`, a whole number from 1 to 2^32 − 1, none by
+default, #8695): set by a test bench's *Simulation Properties…* (the Simulation tab's menus: a test bench's, the tree's
+empty space's, SSim's; its *Random seed*, *New Seed*; empty: none) and by the MCP's `set_process_properties` (`simulation: { seed }`, null: none); Simulate Behavioral Model and the MCP's
+`simulate` run with it, their first line `Random seed: N`. VHDL's `uniform` keeps its own seed variables.
 
 ## The bench: one model, two views
 

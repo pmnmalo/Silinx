@@ -56,8 +56,8 @@ async function setProgrammer(name, pj, { tool, cable }) {
 async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'try_nodes' : 'simulation';
   // (another project's Simulate: its breakpoints alone, on its VHDL and Verilog lines, #6650)
-  if (!systemOnBench(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints')) return hdlBreakpoints(name, pj, simulation.breakpoints, others);
-  if (!systemOnBench(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
+  if (!systemOnBench(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints' || k === 'seed')) return hdlBreakpoints(name, pj, simulation, others);
+  if (!systemOnBench(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints, seed } alone)' : ''}`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: the bench's, given alone (its FPGAs' properties are not the project's)`);
   const files = await P.fileTree(name), f = benchFileOf(files);
   const r = f ? readBenchModel(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
@@ -87,13 +87,16 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
 
 // a project's breakpoints on its HDL lines (#6650: Simulate stops there, as the editor's margin sets them), in its
 // Simulation Properties as a System's processors' are
-async function hdlBreakpoints(name, pj, breakpoints, others) {
+async function hdlBreakpoints(name, pj, { breakpoints, seed }, others) {
   if (Object.values(others).some(v => v !== undefined)) throw toolError('simulation: given alone');
-  const next = withSimulateSettings(pj, { nodes: [] }, { breakpoints }, await P.fileTree(name));
+  const next = withSimulateSettings(pj, { nodes: [] }, { ...(breakpoints !== undefined ? { breakpoints } : {}), ...(seed !== undefined ? { seed } : {}) }, await P.fileTree(name));
   if (next.error) throw toolError(`simulation: ${next.error}`);
   await P.updateProject(name, () => next);
-  const list = simulateSettingsOf(next, { nodes: [] }).breakpoints;
-  return { text: `${name}: Simulate ${list.length ? `stops at its breakpoints ${list.map(b => `${b.file}:${b.line}`).join(', ')}` : 'has no breakpoints'}.`, data: { project: name, simulation: { breakpoints: list } } };
+  const set = simulateSettingsOf(next, { nodes: [] }), list = set.breakpoints, said = [];
+  if (breakpoints !== undefined) said.push(`Simulate ${list.length ? `stops at its breakpoints ${list.map(b => `${b.file}:${b.line}`).join(', ')}` : 'has no breakpoints'}`);
+  // (its run's seed, #8695: Simulate Behavioral Model's Process Properties)
+  if (seed !== undefined) said.push(set.seed ? `Simulate's random seed is ${set.seed}` : 'Simulate has no random seed of its own');
+  return { text: `${name}: ${said.join('; ')}.`, data: { project: name, simulation: { ...(breakpoints !== undefined ? { breakpoints: list } : {}), ...(seed !== undefined ? { seed: set.seed } : {}) } } };
 }
 
 const devices = () => import('./devices.js');
@@ -355,7 +358,7 @@ export const SETTINGS_TOOLS = [
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
       try_nodes: { type: ['array', 'null'], items: { type: 'string' }, description: 'Try it Properties\': the devices the bench\'s Try it runs (id@model; null: all; [] refused, as the dialog refuses none ticked).' },
       emulator: { type: 'object', description: 'The Board Emulator\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, source, level, edge, mode } }.' },
-      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all; [] refused), ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints } (its VHDL and Verilog lines\').' },
+      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all; [] refused), ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints (its VHDL and Verilog lines\'), seed ($random\'s; null: none) }.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, try_nodes: nodes, simulation, emulator }) {

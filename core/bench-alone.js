@@ -132,20 +132,25 @@ export const runTimeRefusal = ms => (Number(ms) > 0 && Number(ms) <= SIMULATE_MS
 
 /** The project `pj`'s Simulation Properties (silinx.json's `system.simulate`, #5581's part 3) for `sys`: { nodes (the ids
  *  Simulate Bench runs, null: every node), ms (its run's time), stimulus (its stimulus file, or null), breakpoints (its
- *  processors' programs', [{ file, line }], #6565) }. */
+ *  processors' programs', [{ file, line }], #6565), seed (a test bench's run's: $random's and $urandom's, or null, #8695) }. */
 export function simulateSettingsOf(pj, sys) {
   const s = pj?.system?.simulate || {};
   const can = runnableNodes(sys);
   const ids = Array.isArray(s.nodes) ? can.filter(id => s.nodes.includes(id)) : null;
   return { nodes: ids && ids.length !== can.length ? ids : null, ms: Number.isFinite(s.ms) && s.ms > 0 ? s.ms : SIMULATE_MS, stimulus: s.stimulus || null,
-    breakpoints: Array.isArray(s.breakpoints) ? s.breakpoints.filter(okBreakpoint) : [] };
+    breakpoints: Array.isArray(s.breakpoints) ? s.breakpoints.filter(okBreakpoint) : [], seed: okSeed(s.seed) ? s.seed : null };
 }
+
+/** A simulation's seed: a whole number from 1 to 2^32 - 1 (#8695). */
+export const SEED_MAX = 0xffffffff;
+const okSeed = v => Number.isInteger(v) && v >= 1 && v <= SEED_MAX;
 
 // a breakpoint as kept: { file, line } (#6565: core/bench-breaks.js)
 const okBreakpoint = b => typeof b?.file === 'string' && !!b.file && Number.isInteger(b.line) && b.line >= 1;
 
 /** Why the Simulation Properties `{ nodes, ms, stimulus }` cannot be (`files` the project's paths), or null. */
-function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints }, files) {
+function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, seed }, files) {
+  if (seed != null && !okSeed(seed)) return `seed: a whole number from 1 to ${SEED_MAX} (none: the simulator's own)`;
   if (nodes != null && !runnableNodes(sys).every(id => nodes.includes(id))) { const why = runRefusal(sys, nodes); if (why) return why; }
   if (ms != null && runTimeRefusal(ms)) return runTimeRefusal(ms);
   if (stimulus && !/\.stim\.json$/i.test(stimulus)) return `${stimulus}: a stimulus file is a .stim.json`;
@@ -167,6 +172,7 @@ export function withSimulateSettings(pj, sys, set, files = null) {
   if ('nodes' in set) { if (set.nodes == null || runnableNodes(sys).every(id => set.nodes.includes(id))) delete next.nodes; else next.nodes = runnableNodes(sys).filter(id => set.nodes.includes(id)); }
   if ('ms' in set) { if (set.ms == null || Number(set.ms) === SIMULATE_MS) delete next.ms; else next.ms = Number(set.ms); }
   if ('stimulus' in set) { if (!set.stimulus) delete next.stimulus; else next.stimulus = set.stimulus; }
+  if ('seed' in set) { if (set.seed == null) delete next.seed; else next.seed = set.seed; }
   if ('breakpoints' in set) { if (!set.breakpoints?.length) delete next.breakpoints; else next.breakpoints = set.breakpoints.map(b => ({ file: b.file, line: b.line })); }
   const system = Object.keys(next).length ? { ...rest, simulate: next } : rest;
   const out = { ...pj, system };

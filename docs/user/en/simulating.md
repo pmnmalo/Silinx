@@ -40,6 +40,12 @@ same (its breakpoints, `pause` and `debug`'s steps).
   writes the test bench.
 - Or write it by hand, in VHDL or Verilog.
 
+## A random seed
+
+`$random` and `$urandom` give the same values run after run. To try others, right-click a test bench in the Simulation
+tab ▸ *Simulation Properties…* and give a **Random seed** (*New Seed* draws one): the same seed gives the same run, so a failure
+found with it replays. Empty is the simulator's own.
+
 ## SystemVerilog's checks
 
 A `.sv` source's `unique`, `unique0` and `priority` `if` and `case` are checked as the simulation runs (IEEE

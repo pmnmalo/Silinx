@@ -57,7 +57,7 @@ test('#6650 set_process_properties: a board project\'s breakpoints on its HDL li
   assert.deepEqual((await ok('read_file', { project: 'b', path: 'silinx.json' })).text.includes('"breakpoints"'), true);
   await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/none.v', line: 2 }] } }, 'simulation: basys2/src/none.v: no such file in the project');
   await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/counter.v', line: 0 }] } }, 'simulation: breakpoints: [{ file, line }], a line from 1');
-  await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [], ms: 3 } }, 'simulation: the project \'b\' is not a multi-device project (another project\'s: { breakpoints } alone)');
+  await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [], ms: 3 } }, 'simulation: the project \'b\' is not a multi-device project (another project\'s: { breakpoints, seed } alone)');
   await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [] }, optimization: 'area' }, 'simulation: given alone');
   // (none: said so, the property gone)
   const none = await ok('set_process_properties', { project: 'd', simulation: { breakpoints: [] } });
@@ -111,4 +111,29 @@ test('#6650 simulate: debug\'s errors, and its steps after a run that did not st
   await fails('simulate', { project: 'd', time_ns: 20, pause: true, debug: ['cursor:99'] }, `debug: ${D}/sim/tb.vhd: no statement at line 99 or after it`);
   const r = await ok('simulate', { project: 'd', time_ns: 20, signals: ['n'], debug: ['into'] });
   assert.deepEqual(r.text.split('\n'), [`WARNING: ${SIM}: debug: the simulation is not stopped, the steps from 'into' on not taken`, 'Simulation of <tb> stopped at 20 ns.', 'n = x"C" (3 changes)']);
+});
+
+test('#8695 set_process_properties simulation.seed: Simulate\'s random seed; simulate draws $urandom from it, the same seed the same values, none the simulator\'s own; its errors', async () => {
+  const URAND = 'module tbr;\n  integer k;\n  initial begin\n    for (k = 0; k < 4; k = k + 1) $display("%0d", $urandom % 1000);\n    $finish;\n  end\nendmodule\n';
+  await ok('write_file', { project: 'd', path: `${D}/sim/tbr.v`, text: URAND });
+  const run = async () => { const r = await ok('simulate', { project: 'd', top: 'tbr', time_ns: 100, signals: [] }); return { log: r.data.log.map(l => l.text).slice(0, 4), seeded: r.text.split('\n').includes(`Random seed: 77`) }; };
+  const own = await run();
+  assert.equal(own.seeded, false);
+  assert.deepEqual(await run(), own, 'no seed: the same values run after run');
+  let r = await ok('set_process_properties', { project: 'd', simulation: { seed: 77 } });
+  assert.equal(r.text, 'd: Simulate\'s random seed is 77.');
+  assert.deepEqual(r.data.simulation, { seed: 77 });
+  assert.equal(JSON.parse((await ok('read_file', { project: 'd', path: 'silinx.json' })).text).system.simulate.seed, 77);
+  const seeded = await run();
+  assert.equal(seeded.seeded, true);
+  assert.notDeepEqual(seeded.log, own.log);
+  assert.deepEqual(await run(), seeded, 'the same seed, the same values');
+  // (another seed, other values; breakpoints and seed together; none again: the simulator's own)
+  await ok('set_process_properties', { project: 'd', simulation: { seed: 78 } });
+  assert.notDeepEqual((await run()).log, seeded.log);
+  r = await ok('set_process_properties', { project: 'd', simulation: { breakpoints: [], seed: null } });
+  assert.equal(r.text, 'd: Simulate has no breakpoints; Simulate has no random seed of its own.');
+  assert.deepEqual(await run(), own);
+  assert.equal(JSON.parse((await ok('read_file', { project: 'd', path: 'silinx.json' })).text).system, undefined);
+  for (const bad of [0, -1, 1.5, 2 ** 32, 'x']) await fails('set_process_properties', { project: 'd', simulation: { seed: bad } }, 'simulation: seed: a whole number from 1 to 4294967295 (none: the simulator\'s own)');
 });

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX } from '../core/bench-alone.js';
+import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX, SEED_MAX } from '../core/bench-alone.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { checkSystem } from '../core/bench-check.js';
@@ -164,11 +164,11 @@ test('#5581 a GPIO input held at 0, its link cut: in the engine, the Uno\'s D4 (
 
 test('#5581 the Simulation Properties in silinx.json: the nodes, the run\'s time, the stimulus file; left out at their defaults; refusals', () => {
   const sys = uartAvr(), pj = { name: 'ua' };
-  assert.deepEqual(simulateSettingsOf(pj, sys), { nodes: null, ms: SIMULATE_MS, stimulus: null, breakpoints: [] });
+  assert.deepEqual(simulateSettingsOf(pj, sys), { nodes: null, ms: SIMULATE_MS, stimulus: null, breakpoints: [], seed: null });
   assert.equal(SIMULATE_MS, 100);
   const set = withSimulateSettings(pj, sys, { nodes: ['fpga'], ms: 20, stimulus: 'ua.stim.json' }, ['ua.stim.json']);
   assert.deepEqual(set, { name: 'ua', system: { simulate: { nodes: ['fpga'], ms: 20, stimulus: 'ua.stim.json' } } });
-  assert.deepEqual(simulateSettingsOf(set, sys), { nodes: ['fpga'], ms: 20, stimulus: 'ua.stim.json', breakpoints: [] });
+  assert.deepEqual(simulateSettingsOf(set, sys), { nodes: ['fpga'], ms: 20, stimulus: 'ua.stim.json', breakpoints: [], seed: null });
   // (the Emulation Properties kept; only what is given changed; the defaults left out)
   const both = withEmulateNodes(set, sys, ['uno']);
   assert.deepEqual(withSimulateSettings(both, sys, { ms: 100 }).system, { simulate: { nodes: ['fpga'], stimulus: 'ua.stim.json' }, emulate: { nodes: ['uno'] } });
@@ -182,7 +182,7 @@ test('#5581 the Simulation Properties in silinx.json: the nodes, the run\'s time
   no({ stimulus: 'a.json' }, 'a.json: a stimulus file is a .stim.json');
   no({ stimulus: 'b.stim.json' }, 'b.stim.json: no such file in the project');
   // (a node removed since: not run; a time not a number: the default's)
-  assert.deepEqual(simulateSettingsOf({ system: { simulate: { nodes: ['old', 'fpga'], ms: 'x' } } }, sys), { nodes: ['fpga'], ms: 100, stimulus: null, breakpoints: [] });
+  assert.deepEqual(simulateSettingsOf({ system: { simulate: { nodes: ['old', 'fpga'], ms: 'x' } } }, sys), { nodes: ['fpga'], ms: 100, stimulus: null, breakpoints: [], seed: null });
 });
 
 test('#6257 a System\'s run time: one check (Simulation Properties\', its dialog\'s, the MCP simulate\'s): more than 0, at most 10 s', () => {
@@ -190,4 +190,16 @@ test('#6257 a System\'s run time: one check (Simulation Properties\', its dialog
   assert.equal(SIMULATE_MS_MAX, 10000);
   assert.deepEqual([0.001, 1, 100, 10000, '30'].map(runTimeRefusal), [null, null, null, null, null]);
   assert.deepEqual([0, -1, 10000.5, 20000, 'x', '', null, undefined, NaN].map(runTimeRefusal), Array(9).fill(why));
+});
+
+test('#8695 the Simulation Properties\' seed: kept, read, left out when none; refused out of 1 to 2^32 - 1; a seed of silinx.json out of range read as none', () => {
+  const sys = { nodes: [] }, pj = { name: 'p' };
+  const set = withSimulateSettings(pj, sys, { seed: 4294967295 });
+  assert.deepEqual(set, { name: 'p', system: { simulate: { seed: 4294967295 } } });
+  assert.equal(simulateSettingsOf(set, sys).seed, 4294967295);
+  assert.deepEqual(withSimulateSettings(set, sys, { seed: null }), { name: 'p' });
+  assert.deepEqual(withSimulateSettings(set, sys, { breakpoints: [] }).system, { simulate: { seed: 4294967295 } });
+  for (const bad of [0, -3, 2.5, 4294967296, '7', NaN]) assert.deepEqual(withSimulateSettings(pj, sys, { seed: bad }), { error: 'seed: a whole number from 1 to 4294967295 (none: the simulator\'s own)' }, String(bad));
+  for (const odd of [0, 'x', 2 ** 40]) assert.equal(simulateSettingsOf({ system: { simulate: { seed: odd } } }, sys).seed, null);
+  assert.equal(SEED_MAX, 2 ** 32 - 1);
 });
