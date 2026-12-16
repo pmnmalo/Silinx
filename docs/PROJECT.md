@@ -6,7 +6,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 ```json
 {
   "name": "blinky",
-  "version": 6,
+  "version": 7,
   "simTop": "tb_top",
   "files": [
     { "path": "nexys2/src/counter.v",  "lang": "verilog", "role": "design" },
@@ -21,7 +21,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "F1", "type": "fpga-nexys2", "label":
 "nexys2", "variant": "500", "module": "top", "constraints": "nexys2/constraints/top.ucf", "lang": "vhdl" }`.
 
-* **Format 6** (#7925, the maintainer's decision: the project is what its bench holds): silinx.json has no `top`,
+* **Format 6** (#7925, the maintainer's decision: the project is what its bench holds; format 7 since #8302 adds only its
+  constraints files' names, below): silinx.json has no `top`,
   `profile`, `board` nor `device` (nor `kind`, a description of version 1's): they are read from its bench when it is
   read (`core/device-settings.js` projectFromBench) and left out when it is written (benchFromProject, both stores and
   every writer of the MCP's). With **no device** on its bench, its top is the bench's own `module` (`bench.circ.json`'s
@@ -187,8 +188,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     the wizards' IP; never a Digital Electronic Circuit (#8042, the maintainer's): a circuit is the bench's (its own or a
     sub-circuit), the Library's or a Circuit project's, never inside an FPGA's design, so Add Source does not offer it on
     an FPGA, and Implement in… of a bench's circuit into an FPGA is refused;
-  * a project with no device: the bench's (#7892: its HDL, generated and written, shown and taken as any project's);
-  * the bench (the root's `src/`, `sim/`): HDL and the drawings but register maps (its virtual chips, its sub-circuits);
+  * a project with no device: the bench's (its drawings with no HDL file, their HDL made in memory where a flow reads
+    it, #8219, below);
+  * the bench (the root's `src/`, `sim/`): HDL, the drawings (its virtual chips, its sub-circuits), register maps and
+    memory files, Silinx HLS's C and C++ (#8132, below);
   * the Library (`lib/`): HDL and the drawings a device shares (schematics, state diagrams, ASM charts, Petri nets, truth
     tables) and the benches' sub-circuits (#7716): no register map nor program;
   * an Arduino (AVR): `.ino`, C, C++ (`.c`, `.cc`, `.cpp`, `.cxx`, their headers), `.S`, `.asm`, `.hex`; a PIC24: `.c`,
@@ -445,18 +448,22 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   toolchain implements. The MCP's
   `set_design_properties` `toolchain`, `set_process_properties` `programmer_tool` and `cable`, `toolchain_info`
   `project`.
-* `version`: 6 since #7925 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
+* `version`: 7 since #8302 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
   project's root, #7426, 5 a lone device's board, device and PS on its bench part, #7892, 6 what the project is read
-  from its bench, its top, profile, board and device out of silinx.json, written as it opens); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
+  from its bench, its top, profile, board and device out of silinx.json, #7925, 7 each FPGA device's constraints file
+  named after its top, `core/project-migrations.js` projectV6toV7, written as it opens); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
   as its `profile`; a project's files moved as it opens, `core/project-open.js`) and written in the newest
   on its next save, a version of the project (`before-migrate`) holding it as it was kept first. A newer one is said.
 * `kind` (version 1 only, never written since #5907): `"design"` for a design and simulation project (#3891, #4103),
   `"system"` for a project of several devices of before #5440; absent, an FPGA project. Read as the profile below.
 * `profile` (#5440, roadmap #5416; written from #5907 to format 5, never since format 6, #7925): what a description of
   before said the project was: `"logic"` (Digital Logic: a circuit), `"fpga"` (a single device), `"embedded"` (Embedded /
-  SoC) or `"system"` (System: several devices on a bench). It is read only by the migrations, before the project's bench is
-  (`core/project-migrations.js` describedShape; format 6's line says where it differs from the bench, which is kept), and
-  kept nowhere in memory (#7925 A3: the profiles' module removed). A project whose bench holds several devices and
+  SoC) or `"system"` (System: several devices on a bench). It is read only where a description is read without its
+  bench's devices (`core/project-migrations.js` describedShape: by the migrations, format 6's line saying where it
+  differs from the bench, which is kept; and by the readers of a description of before or one made in memory before its
+  bench is written: `core/project-bench.js` benchedProject and benchOfNone, `core/device-settings.js`, the browser
+  edition's store, `web/js/project-store.js`); a description read with its bench's devices (`onBench`) is read from
+  them, never from a profile; none is kept in memory (#7925 A3: the profiles' module removed). A project whose bench holds several devices and
   whose top is no module has its bench as its top,
   `bench.circ.json` (#6590: its board and instrument parts the devices, its cables, `core/bench-doc.js`;
   checked by `core/bench-check.js`, #4697; a System document of before, `<name>.sys.json`, migrated onto it when it
@@ -482,8 +489,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Planning, Design Properties: in the interface shown, disabled with the reason; the local server's and the MCP's flow
   refused: "has no device on its bench: place a board or a device on it…"), its drawings and circuits simulated, its HDL
   shown as any project's; its Simulate and Try it are the toolbar's as any project's, its bench's circuit run on its
-  drawing when no module is selected (the MCP's `try_it bench` steps it, by `cycles`), the Toolchain Settings
-  always there; with **exactly one FPGA** (a board's or a chip's) and nothing else,
+  drawing when no module is selected (the MCP's `try_it bench` steps it, by `cycles`), its Toolchain Settings
+  there as any project's (the local application's, #8556); with **exactly one FPGA** (a board's or a chip's) and nothing else,
   that FPGA's Toolchain and programmer are the project's. The last device taken off the bench turns the flow off at once,
   one placed again turns it on (the project read again); no file is deleted, and the project is what its bench then holds
   (format 6, #7925). The bench itself, `bench.circ.json`, is not deleted while its one FPGA's part holds the
@@ -493,8 +500,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`core/project-bench-model.js`, the engine's one device): with no device on it, a design one (drawings simulated, no
   board), the kind of device of its files and of Add Source's `design`; else its FPGA's, the settings that its
   silinx.json and its bench's part give it (format 5); a lone FPGA placed on a circuit's bench takes its settings on its
-  part as any device's. A description read without its bench (one made in memory, a project not migrated yet) is one
-  FPGA's, the default: no stored profile or kind is read but by the migration (`describedShape`, #7925 A); whether the bench runs as several devices is its own (`systemOnBench`: several devices, an instrument, or a processor
+  part as any device's. A description read without its bench (one made in memory, a project not migrated yet) is read as
+  it says it is (`describedShape`: its profile, or version 1's kind; with neither, one FPGA's, the default, #7925 A); whether the bench runs as several devices is its own (`systemOnBench`: several devices, an instrument, or a processor
   board, whose machinery is the bench of several devices'), #7925 A3.
 * **The project's top is always its bench** (#7925, the maintainer's decision: no System, the project is what its bench
   holds; `core/bench-devices.js`): its devices (`benchDevicesOf`: each with its kind, its settings and its folder, a lone
@@ -728,36 +735,101 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 
 All under `/api`. JSON in/out. Errors: `{ error: "message" }` with 4xx/5xx.
 A page sends its version (`X-Silinx-Version`); a server of another version answers with its own, and the page offers a
-reload (#4754).
+reload (#4754). With a token (`serve` makes one at every start, #2564), every request carries it (`X-Silinx-Token`), but
+`POST /token` and `GET /proof`; a request another site's page made is refused (#4739).
 
 | Method | Path | Description |
 |---|---|---|
-| GET | /projects | list `[{ name, device, top, board, modified }]` |
-| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and, where benches of several devices are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board? }` create |
-| GET | /projects/:p | project json + `fileTree` |
-| PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982) |
-| DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) |
-| GET | /projects/:p/file?path=... | raw file text |
-| PUT | /projects/:p/file?path=... | write raw text body -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655, its two writers, a board's node saved as it is placed and the editor's Save, one at a time, so neither takes the other's write for a change by another window, #7961; the System editor and `edit_system` that used it are gone, #6678, #6697) |
-| DELETE | /projects/:p/file?path=... | delete file (and remove from files list) |
+| GET | /projects | list `[{ name, device, top, board, constraints?, onBench?, modified, stored: 'folder', github: 'owner/repo' or null }]`; a project whose silinx.json cannot be read: `{ name, damaged, modified, stored, github }` (#4755, #4314, #7925) |
+| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and, where benches of several devices are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board?, kind? }` create (`kind`: the start, `core/project-kind.js` createRefusal) |
+| GET | /projects/:p | project json + `fileTree` (+ `moved`, the files a single device's folder took as it opened, #7013); its `ETag` |
+| PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982); with `If-Match: <etag>` written over that revision only, else a 412 `{ error, project, etag }` (#4726) |
+| DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) -> `{ ok }` |
+| POST | /projects/:p/rename-project | `{ to }` -> `{ name, message }`: Rename Project… (#4641; refused while a process of it runs or it is shared live) |
+| POST | /projects/:p/trust | Trust Project: the project from outside trusted (#2830; no MCP tool) -> the project json |
+| GET | /projects/:p/file?path=... | raw file text (`&bytes=1`: its bytes, a firmware's .elf, #5198) |
+| PUT | /projects/:p/file?path=... | write raw text body (or JSON `{ text }`) -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655, its two writers, a board's node saved as it is placed and the editor's Save, one at a time, so neither takes the other's write for a change by another window, #7961; the System editor and `edit_system` that used it are gone, #6678, #6697) |
+| POST | /projects/:p/rename | `{ from, to }` a file or folder renamed, its entries in the project -> the project json |
+| DELETE | /projects/:p/file?path=... | delete file (and remove from files list) -> `{ ok, trashed? }` (`&trash=1`: Delete File / Delete Folder, into the workspace's `.trash`, #3364) |
 | GET | /projects/:p/sources | `[{ path, lang, role, text }]` all HDL sources (for the in-browser compiler) |
-| GET | /devices | the parts of every ISE 14.7 WebPACK family, the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5 and Gowin families + boards database (server/devices.js) |
-| GET | /toolchain | detected ISE + programmer tools |
-| PUT | /toolchain | save toolchain settings (`~/.silinx/config.json`) |
-| POST | /projects/:p/implement | `{ steps?: ['synth','translate','map','par','trce','bitgen','prombit'] }` -> `{ job }` |
-| GET | /projects/:p/reports | parsed utilization / timing summaries of last run |
+| GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843) |
+| GET | /templates | the examples' names, in the interface's order (`core/examples.js`; the multi-device ones only where benches of several devices are on) |
+| GET | /templates/:name/files | `{ project, files }`: an example's silinx.json and its files' texts (#2826) |
+| GET | /workspace | `{ folder }`: where the projects are kept (#1297) |
+| GET | /devices | the parts of every ISE 14.7 WebPACK family (Spartan-3, -3E, -3A / 3AN, -3A DSP, Spartan-6, Virtex-4, -5, -6), the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5, Gowin GW1N, GateMate, MachXO2 and MachXO3 families and Intel's MAX 10, Cyclone IV E and Cyclone V + boards database (`core/devices.js` getDeviceDb: `families`, `allParts`, `allBoards`, `parts`, `boards`, `packages`…; server/devices.js) |
+| GET | /toolchain | detected toolchains (`?project=`: also `open`, whether the Silinx toolchain implements its device): `{ platform, config, configPath, ise, silinx, iseRun, vivado, quartus, deviceBuilder, programmers, helpers, dockerImage, redact }` |
+| PUT | /toolchain | save toolchain settings (`~/.silinx/config.json`) -> as GET |
+| POST | /toolchain/build-device | `{ part }` or `{ project }` -> `{ job, part }`: a device's description built from the user's own ISE (developers only, #8) |
+| GET | /projects/:p/open-status | the Silinx toolchain for the project's device: `{ available, reason, part, device, graph, shipped, bitDb, canBuild, steps? }` |
+| POST | /projects/:p/implement | `{ steps?: ['synth','translate','map','par','trce','bitgen','prombit'], toolchain?: 'silinx' or 'vivado' or 'quartus', synthUpToDate?, generateOnly?, node? }` -> `{ job }` (`node`: a bench's FPGA device, or `'*'`, #5446; the body checked as `run_process` takes it, #4753) |
+| POST | /projects/:p/firmware | `{ node }` -> `{ job }`: an Arduino device's firmware compiled by arduino-cli (`'*'` every one, #5503) |
+| POST | /projects/:p/try-c | `{ file, fn, args?, text? }` -> the result `{ …, lines }` or `{ error }`: a PIC24 device's C function tried, built by XC16 (#6652) |
+| POST | /projects/:p/ps | `{ node? }` -> `{ job }`: a Zynq board's PS program compiled by arm-none-eabi-gcc (#4687) |
+| POST | /projects/:p/ps-run | `{ node? }` -> `{ job }`: the PS program loaded over JTAG and started by OpenOCD (#4687) |
+| GET | /projects/:p/build-plan | the bench's build plan, the FPGA devices first (#5489) |
+| POST | /projects/:p/build | `{ node }` (a device, or `'*'`) -> `{ job }`: the bench built by its plan (#5489) |
+| GET | /projects/:p/reports | parsed utilization / timing summaries of last run (`?node=`: a bench's device's) |
+| GET | /projects/:p/bitinfo | the bitstream's header: `{ available, path, … , warning? }` |
+| GET | /projects/:p/fpga-view | the implemented design inside the FPGA (ISE's or the Silinx toolchain's routing, cached in build/), or `{ available: false, reason }` |
+| POST | /projects/:p/capture | `{ arm?, timeoutS?, device? }` -> `{ job }`: the logic analyzer's capture on the board, its result `{ capture, file }` (#3176) |
 | POST | /projects/:p/program | `{ bitfile?, tool?, cable?, board?, position? }` -> `{ job }` (`POST /program` with `project` in the body: its older form, kept, #4754) |
 | POST | /projects/:p/prom | `{ op, board?, bitfile?, verify?, reconfigure? }` -> `{ job }` (`POST /prom` with `project`: kept) |
-| POST | /projects/:p/editor/open | `{ path?, line? }`: Open in VS Code (`POST /editor/open` with `project`: kept) |
+| GET | /projects/:p/boards | `{ devices, nodes, lines }`: the connected boards matched to the bench's devices by their USB ids (#5489) |
+| GET | /projects/:p/program-plan?node= | `{ steps, devices }`: the programming steps of a device or `'*'`, the boards to pick (#5447) |
+| POST | /projects/:p/program-system | `{ node, chosen? }` -> `{ job }`: the bench's devices programmed on their boards, the FPGAs first (`chosen`: `{ id: serial or port }`, #5489) |
+| GET | /projects/:p/identify?node= | `{ node, board, serial, how, refused, candidates: [{ number, device, text, of, sign, signal }] }`: Identify's candidate boards (#8232) |
+| POST | /projects/:p/identify | `{ node, serial?, number? }` -> `{ job }`: a candidate made to signal (#8232) |
+| GET | /projects/:p/board-serials | `{ serials: { node: serial or null } }`: this computer's boards of the devices (#8232) |
+| PUT | /projects/:p/board-serial | `{ node, serial or null }` -> `{ node, serial }`: Remember / Forget a device's board (#8232) |
+| POST | /jtag/scan | `{ tool?, cable? }` -> `{ job }` |
+| POST | /projects/:p/editor/open | `{ path?, line? }`: Open in VS Code -> `{ opened, editor, path }` or `{ url, editor, path }` (`POST /editor/open` with `project`: kept) |
+| GET | /editor | `{ available, label?, reason?, warning? }`: the editor Open in VS Code starts (#4017) |
+| GET | /projects/:p/export.zip | the project as a zip (`?kind=xilinx`, the default, a Xilinx ISE project; `?kind=silinx` the Silinx project, `&copy=1` a copy given out, #4205, `&backup=1` its back-up, #4971); `X-Silinx-Warnings` |
+| GET | /projects/:p/export.xise | the project's ISE `.xise`, nothing written (#1432) |
+| POST | /projects/:p/sync-xise | `{ direction?: 'auto' or 'import' or 'export' }` -> `{ direction, file, project, skipped?, warnings? }`: the `.xise` beside the project written or read back |
 | POST | /import-zip?name= | a project's zip (the body) imported as the project `name` (`/projects/import-zip`: kept) |
 | POST | /import-xise | `{ name, xise, files }` (`/projects/import-xise`: kept) |
-| POST | /projects/:p/merge | `{ zip (base64), resolve?, label? }`: Merge Contribution… (the zip as the body with `?label=` and `X-Silinx-Resolve`: kept) |
-| GET | /projects/:p/versions | `{ versions, warning? }`: the project's versions, newest first (#5740); `warning`: a damaged index's repair (#5908) |
-| POST | /projects/:p/versions | `{ label?, author?, reason? }` -> `{ version, saved }`: Save Version… (`reason`: `manual`, or `before-…` before one of the page's risky commands) |
+| POST | /projects/:p/merge-preview | the contribution's zip (the body, or `{ zip (base64) }`) -> each file's state, the conflicts, the texts (#4206) |
+| POST | /projects/:p/merge | `{ zip (base64), resolve?, label? }` -> `{ written, removed, regenerated, taken, untrusted, lines }`: Merge Contribution… (the zip as the body with `?label=` and `X-Silinx-Resolve`: kept) |
+| POST | /projects/:p/undo-merge | the last merge undone |
+| GET | /projects/:p/versions | `{ versions, warning? }`: the project's versions, newest first (#5740); `?path=`: those that changed that file, each with its state (#6529); `warning`: a damaged index's repair (#5908) |
+| POST | /projects/:p/versions | `{ label?, author?, reason?, editor? }` -> `{ version, saved }`: Save Version… (`reason`: `manual`, or `before-…` before one of the page's risky commands) |
 | GET | /projects/:p/versions/:id | `{ version, json, files }`: a version's project |
 | GET | /projects/:p/versions/:id/diff | `{ version, files: [{ path, state }], json }`: what differs between a version and the project now (#5741) |
 | POST | /projects/:p/versions/:id/restore | `{ path?, author? }` -> `{ written, removed, json, version, before }`: the whole project or one file restored, the project before it kept as a version |
-| POST | /jtag/scan | `{ tool?, cable? }` -> `{ job }` |
-| GET | /jobs/:id?since=N | `{ id, kind, status:'running'|'ok'|'error', lines:[...since N], next, result }` |
+| GET | /git | `{ enabled }`: whether git is on (`SILINX_GIT=off`: the git routes refused, 403) |
+| GET | /git/repositories | `{ source, repositories: [{ repository, url, private, description, pushedAt }] }`: the user's GitHub repositories (#4653) |
+| POST | /git/clone | `{ url, name?, ifExists?: 'error' or 'open' or 'replace' or 'rename', discardChanges? }`: a GitHub repository cloned as a project (a project of the name: a 409 with what to ask, #4618) |
+| GET | /projects/:p/git/status | `{ repository, root, remote, branch, upstream, ahead, behind, files: [{ path, state }] }` (#3195) |
+| POST | /projects/:p/git/init | `{ remote? }`: a repository made of the project |
+| POST | /projects/:p/git/commit | `{ message }` -> `{ commit, branch, files }` |
+| POST | /projects/:p/git/push | -> `{ branch, remote, pushed }` (the project's back-up on GitHub, #4971) |
+| POST | /projects/:p/git/pull | `{ resolve? }`: GitHub's changes, a conflict resolved by its choices (#3195) |
+| GET | /projects/:p/git/branches | `{ project, branch, github, branches: [{ name, current, local, remote }], warnings }` (#4213) |
+| POST | /projects/:p/git/branch | `{ branch }` -> `{ project, branch, from, commit }`: New Branch… |
+| POST | /projects/:p/git/switch | `{ branch }`: Switch Branch… |
+| POST | /projects/:p/git/merge | `{ branch, resolve? }`: Merge Branch… |
+| GET | /projects/:p/git/checks | the checks GitHub ran on the last pushed commit (#3194) |
+| GET | /projects/:p/git/log?limit= | `[{ commit, author, date, message, files }]`, newest first |
+| GET | /projects/:p/git/show?commit=&path= | a file's text as it was in a commit |
+| GET | /gist | `{ available }`: whether short links can be made (the server's GitHub token, #3223) |
+| POST | /gist | `{ design, expiresDays? }` -> `{ id, key, expires, deleted }`: a short link's secret gist (`expires_days`: kept, #4754) |
+| GET | /gist/account?project= | where the short links are made: the token's account, the project's repository, whether private (#3995) |
+| GET | /gists | the token's short links (#3635) |
+| POST | /gists/delete | `{ ids?, expired? }` -> `{ deleted }` |
+| GET | /kicad/libraries | `{ libraries, fetched, note }`: Browse KiCad Libraries…'s libraries (`?refresh=1`: the index fetched again, #4285) |
+| GET | /kicad/libraries/:id | `{ library, cached, contents, footprints }`: what a library holds |
+| POST | /projects/:p/kicad/import | `{ library, libraries?, replace? }` -> `{ written, lines, parts }`: a library's parts into the project's parts/ |
+| POST | /projects/:p/kicad/catalogue | `{ part, replace? }` -> `{ type, written, lines, parts }`: a part of the KiCad catalogue (#4305) |
+| POST | /ngspice | `{ netlist }` -> the run's result and `said`: a circuit's own netlist run by ngspice (#5386, #6243) |
+| POST | /projects/:name/grade/synthesis | `{ exercise, test }` -> `{ result }`: an exercise's synthesis test graded (#3216) |
+| GET | /jobs | `[{ id, kind, status, startedAt, endedAt, meta }]` |
+| GET | /jobs/:id?since=N | `{ id, kind, meta, status:'running'|'ok'|'error', cancelled, startedAt, endedAt, lines:[...since N], next, result, error }` |
+| POST | /jobs/:id/cancel | the job cancelled (its processes killed) -> as GET |
+| GET | /collab/relays | `{ relays }`: the other relays this server's pages share and follow through (config.json's `relay.relays`, #3227) |
+| WS | /collab/share, /collab/follow, /collab/meet/host, /collab/meet/peer | the relay of shared projects (WebSockets, `server/collab-relay.js`, #3181, #4542) |
+| POST | /token | `{ code }` -> `{ token }`: a launcher's one-time code exchanged for the token (no token needed, its Origin required, #2955) |
+| POST | /open-code | -> `{ code }`: a one-time code for the address a second launch opens |
+| GET | /proof?nonce= | `{ proof }`: an HMAC of the launcher's nonce, that this server holds the token (no token needed, #2955) |
 
 Jobs are implemented in `server/jobs.js`.
