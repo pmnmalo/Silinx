@@ -4,7 +4,8 @@
 // chart and an ASM chart's state diagram (core/fsm-asm.js), a Petri net's state machine (core/petri-fsm.js, #2696), a
 // truth table's schematic (core/logic.js, #694), a state diagram's (its gate-level implementation, core/fsm-schematic.js,
 // #4910) and a truth table's results, the editor's results panel (#2927); a register map's Arduino header (core/regmap-c.js,
-// #5288), what its editor's Header button writes, written by write_file; a Petri net's Analysis (core/petri-analysis.js, #8613). The others are read_file's (a drawing's HDL), c_generated's and
+// #5288), what its editor's Header button writes, written by write_file; a Petri net's Analysis (core/petri-analysis.js, #8613);
+// a module's C model, View C Model (core/c-model.js, #8644). The others are read_file's (a drawing's HDL), c_generated's and
 // c_synthesis_report's (a C source's).
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
@@ -13,7 +14,7 @@ import { notationSetting } from './mcp-notation.js';
 import { NOTATION_IDS, showExpr } from '../core/expr-notation.js';
 import { MAX_NODES, litsOf, part, sizeOf } from '../core/expr-part.js';
 
-const VIEWS = ['translation', 'asm', 'fsm', 'schematic', 'results', 'header', 'analysis'];
+const VIEWS = ['translation', 'asm', 'fsm', 'schematic', 'results', 'header', 'analysis', 'c'];
 // (Settings ▸ Boolean Notation's, #3915, then the older ones formatExpr has)
 const NOTATIONS = [...NOTATION_IDS, 'slash-compact', 'textbook', 'compact', 'ascii'];
 const base = p => p.split('/').pop();
@@ -26,15 +27,15 @@ const json = (text, rel) => { try { return JSON.parse(text); } catch (e) { throw
 export const VIEW_TOOLS = [
   {
     name: 'related_view', title: 'A read-only view related to a source',
-    description: 'A read-only view beside a source: translation (an HDL source in its other language), asm (a state diagram\'s ASM chart, JSON), fsm (an ASM chart\'s state diagram, a Petri net\'s state machine; JSON), schematic (a truth table\'s or circuit\'s logic drawn, a state diagram\'s in gates and D flip-flops; JSON), results (a truth table\'s per output, as its editor: least-gates, least-delay, Karnaugh, Quine-McCluskey\'s, canonical, XOR, NAND, NOR forms, minterms, maxterms, gates; the logic set_output_logic sets), header (a register map\'s .h), analysis (a Petri net\'s Analysis: markings, bounds, deadlocks, liveness, invariants).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('A .vhd, .v or a drawing (.fsm.json, .asm.json, .pn.json, .bool.json, .circ.json, .regs.json).'), view: { type: 'string', enum: VIEWS, description: 'The view.' }, notation: { type: 'string', enum: NOTATIONS, description: 'results, fsm: the expressions\' notation (default: the table\'s own, else set_notation\'s Boolean Notation, else engineering, a̅.b + c).' } }, required: ['project', 'path', 'view'], additionalProperties: false },
+    description: 'A read-only view beside a source: translation (an HDL source in its other language), asm (a state diagram\'s ASM chart, JSON), fsm (an ASM chart\'s state diagram, a Petri net\'s state machine; JSON), schematic (a truth table\'s or circuit\'s logic drawn, a state diagram\'s in gates and D flip-flops; JSON), results (a truth table\'s per output, as its editor: least-gates, least-delay, Karnaugh, Quine-McCluskey\'s, canonical, XOR, NAND, NOR forms, minterms, maxterms, gates; the logic set_output_logic sets), header (a register map\'s .h), analysis (a Petri net\'s Analysis: markings, bounds, deadlocks, liveness, invariants), c (a module\'s C model, View C Model).',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('A .vhd, .v or a drawing (.fsm.json, .asm.json, .pn.json, .bool.json, .circ.json, .regs.json).'), view: { type: 'string', enum: VIEWS, description: 'The view.' }, notation: { type: 'string', enum: NOTATIONS, description: 'results, fsm: the expressions\' notation (default: the table\'s own, else set_notation\'s Boolean Notation, else engineering, a̅.b + c).' }, module: STR('c: a module of the file (default: its only one, or the one named as the file).') }, required: ['project', 'path', 'view'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false },
     // (every view holds the source's names, a translation its text: labelled, #4174)
     async run(args) { return { ...await relatedView(args), untrusted: `the view of ${args.path}, which holds its names and text` }; },
   },
 ];
 
-async function relatedView({ project: name, path: rel, view, notation }) {
+async function relatedView({ project: name, path: rel, view, notation, module: mod }) {
   await readProject(name);
   if (!VIEWS.includes(view)) throw toolError(`view: ${VIEWS.join(', ')}`);
   const text = await source(name, rel);
@@ -48,6 +49,7 @@ async function relatedView({ project: name, path: rel, view, notation }) {
     if (!r.ok) throw toolError(`${base(rel)} cannot be translated to ${to === 'vhdl' ? 'VHDL' : 'Verilog'}: ${r.errors.map(e => `${e.line ? `line ${e.line}: ` : ''}${e.message}`).join('; ')}`);
     return { text: r.text, data: { project: name, path: rel, view, lang: to, name: translatedPath(base(rel), to), text: r.text } };
   }
+  if (view === 'c') return cModelView(name, rel, text, mod);
   if (view === 'header') {
     const R = await import('../core/regmap.js');
     if (!R.isRegmapFile(rel)) throw toolError(`${rel}: a register map (.regs.json) has a header`);
@@ -131,6 +133,28 @@ async function petriAnalysis(name, rel, doc) {
     bounds: a.bounds, liveness: a.liveness, safe: a.safe, live: a.live, reversible: a.reversible, conservative: a.conservative } };
 }
 
+// View C Model (#1530, #8644): the C model of the module of an HDL source or of a drawing's HDL file (the module given, or
+// the file's only one, or the one named as the file), as the Processes' View C Model writes it (core/c-model.js)
+async function cModelView(name, rel, text, mod) {
+  let file = rel;
+  if (!hdlLangOf(rel)) {
+    const m = /\.(fsm|asm|tt|bool|pn|sch)\.json$/i.test(rel) ? json(text, rel) : null;
+    if (!m) throw toolError(`${rel}: an HDL source (.vhd, .v) or a drawing has a C model`);
+    if (!m.generatedFile) throw toolError(`${rel} has no HDL file: its C model is its device's`);
+    file = m.generatedFile;
+  }
+  const sources = (await P.readSources(name)).filter(s => !s.missing);
+  const { compile } = await import('../core/compile.js');
+  let mods = [];
+  try { mods = [...compile(sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && s.role !== 'sim')).modules.values()].filter(m => m.file === file).map(m => m.name); } catch { /* its errors: cModelOf's */ }
+  const stem = base(file).replace(/\..*$/, '').toLowerCase();
+  const top = mod ?? (mods.length === 1 ? mods[0] : mods.find(m => m.toLowerCase() === stem));
+  if (mod != null && !mods.some(m => m.toLowerCase() === mod.toLowerCase())) throw toolError(`no module '${mod}' in ${file}${mods.length ? `: ${mods.join(', ')}` : ''}`);
+  if (!top) throw toolError(mods.length ? `${file} holds ${mods.join(', ')}: give module` : `no module in ${file}`);
+  const r = await (await import('../core/c-model.js')).cModelOf(sources, top);
+  if (!r.ok) throw toolError(r.error);
+  return { text: `${r.message}\n\n${r.text}`, data: { project: name, path: rel, view: 'c', module: top, name: r.name, clock: r.clock, text: r.text } };
+}
 const reply = (name, rel, view, model, more = {}) => ({ text: JSON.stringify(model, null, 2), data: { project: name, path: rel, view, model, ...more } });
 
 // a truth table's results, as the editor's results panel shows them (web/js/truthtable.js renderResults, #2927): each

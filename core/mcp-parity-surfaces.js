@@ -136,7 +136,7 @@ export const SURFACE_PARITY = {
     'View Synthesis Report': ['get_report'], 'View Static Timing Report': ['get_report', 'timing_paths'], 'View Memory Report': ['get_report'],
     'View RTL Schematic': V, 'View Technology Schematic': V,
     'Check Syntax': ['check_syntax'], 'Behavioral Check Syntax': ['check_syntax'],
-    'View C Model': missing(8644, 'a module\'s C model'),
+    'View C Model': ['related_view'],
     'Implement Design': ['run_process'], 'Translate': ['run_process'], 'Map': ['run_process'], 'Place & Route': ['run_process'],
     'Generate Post-Place & Route Static Timing': ['run_process', 'timing_paths'],
     'Generate Text Power Report': ['run_process', 'get_report'],
