@@ -6,7 +6,9 @@
 // desktop's, whatever was left open or closed on a narrow screen.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject, chromeOnly, ROOT } from './harness.js';
 import { BENCH_DOC, onBench } from './try-device.js';
 
 let env;
@@ -130,6 +132,33 @@ uiTest('narrow screen 820×1180: the FSM and Petri net editors, their properties
   // the Properties button in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   assert.equal(await page.eval((d) => document.querySelector(`${d} .petri-editor .narrow-only`).textContent, DOC), '☰ Propriedades');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  await noWarnings(page);
+});
+
+// #8598: the Part editor's Properties over the canvas behind its toolbar's ☰ button, as every editor's side panel
+uiTest('#8598 narrow screen 820×1180: the Part editor, its properties over the canvas', E, async (page) => {
+  const part = fs.readFileSync(path.join(ROOT, 'test/fixtures/parts/maj3.silinx-part.json'), 'utf8');
+  await makeProject(env, { name: 'Narrow_part', kind: 'design', top: '', files: { 'parts/maj3.silinx-part.json': part } });
+  await page.setViewport(820, 1180);
+  await page.openProject('Narrow_part');
+  await page.eval(() => window.SilinxApp.openFile('parts/maj3.silinx-part.json'));
+  await page.waitFor((d) => document.querySelector(`${d} .part-editor .part-pin`), [DOC], { what: 'the Part editor' });
+  await sideButton(page);
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded' });
+  const ed = `${DOC} .part-editor`;
+  const canvas = await width(page, `${ed} .asm-canvas-wrap`);
+  assert.ok(!(await shown(page, `${ed} .asm-side`)), 'the Properties not beside the canvas');
+  await page.click(`${ed} .asm-toolbar .narrow-only`);
+  assert.ok(await shown(page, `${ed} .asm-side`), 'its Properties shown');
+  assert.equal(await width(page, `${ed} .asm-canvas-wrap`), canvas);
+  const c = await rect(page, `${ed} .asm-canvas-wrap`), sd = await rect(page, `${ed} .asm-side`);
+  assert.ok(sd.right === c.right && sd.left > c.left + 0.3 * canvas, JSON.stringify({ c, sd }));
+  await page.click(`${ed} .asm-toolbar .narrow-only`);
+  assert.ok(!(await shown(page, `${ed} .asm-side`)));
+  assert.deepEqual(await noSideScroll(page), { page: true, over: [] });
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  assert.equal(await page.eval((x) => document.querySelector(`${x} .asm-toolbar .narrow-only`).textContent, ed), '☰ Propriedades');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   await noWarnings(page);
 });

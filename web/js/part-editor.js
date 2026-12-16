@@ -27,6 +27,7 @@ import { fsmFields, hdlFields } from './part-editor-logic.js';
 import { setDrawing } from '/core/part-edit-logic.js';
 import { cleanSvg } from '/core/skin-svg.js';
 import { mountSideFold } from './side-fold.js';
+import { panelToggle, PROPS_KEY } from './narrow.js';
 import { foldPanel, mountTryDock, tryBtn, tryPanel, trySides } from './try-panel.js';
 import { t } from './i18n.js';
 import { toolbarMenu } from './toolbar-menu.js';
@@ -69,7 +70,10 @@ export function mountPartEditor(container, opts = {}) {
     ...(readOnly ? [] : [...Object.values(tools), h('span', { class: 'asm-sep' })]),
     toolWide('sim', 'Try it', 'Try the part alone: click an input pin to change its level, its outputs show theirs', () => toggleTry(), 'part-try'),
     toolWide('check', 'Check', 'Check the part: its pins, its footprint, its behaviour, as an import checks it', () => opts.onCheck?.(check()), 'part-check'),
-    h('span', { class: 'asm-spacer' }), ...(readOnly ? [] : [more.el, pick]), ...(opts.banner ? [opts.banner] : []));
+    h('span', { class: 'asm-spacer' }),
+    // (its Properties over the canvas on a narrow screen, as every editor's side panel, #8598)
+    h('div', { class: 'asm-group' }, panelToggle(root, h('button', { type: 'button', class: 'asm-btn asm-wide part-props-btn', title: 'Show / hide the properties panel' }, '☰ Properties'), { key: PROPS_KEY })),
+    ...(readOnly ? [] : [more.el, pick]), ...(opts.banner ? [opts.banner] : []));
   // ---------------------------------------------------------------- canvas and side panel
   const svg = sv('svg', { class: 'asm-canvas part-canvas' });
   // (Try it's panel below the part, #8138: web/js/try-panel.js; its body the inputs, a click on one's button toggling it
