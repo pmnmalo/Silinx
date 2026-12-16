@@ -10,7 +10,6 @@ import { VIEW, EDITOR } from './mcp-parity.js';
 const V = { view: VIEW }, ED = { editor: EDITOR };
 const STOP = { view: 'a run stopped: the MCP client cancels its call (notifications/cancelled)' };
 const missing = (n, what) => ({ missing: `#${n}: ${what}` });
-const PART_TRY = missing(8643, 'a part package\'s Check and Try it');
 // a drawing's Try it bar (its panel's): run by try_it, its steps per cycle; its panel moved or closed, the view's
 const TRY = {
   'Try it': ['try_it'],
@@ -112,8 +111,8 @@ export const SURFACE_PARITY = {
   // (the Part editor: a .silinx-part.json's bits and drawing, its package written by edit_part)
   ...under('Part', {
     ...BAR, ...TRY,
-    'Try it': PART_TRY, 'Reset': PART_TRY,
-    'Check': PART_TRY,
+    'Try it': ['try_it'], 'Reset': ['try_it'],   // (a part package's Try it: try_it's steps, every input at 0 first, #8643)
+    'Check': ['check_drawing'],
     'Select a pin or a bit, drag a bit to move it': ED,
     ...Object.fromEntries(['LED', 'Display', 'Slide switch', 'Button', 'Text', 'Potentiometer', 'Serial display'].map((n) => [n, ['edit_part']])),
     '⋮ > Edit as JSON…': ['read_file', 'edit_part'],

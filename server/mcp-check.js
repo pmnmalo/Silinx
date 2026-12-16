@@ -1,7 +1,7 @@
 // The MCP server's Check of a drawing (server/mcp.js, #2674, #2803), as its editor's toolbar checks it: an ASM chart's
 // Validate (core/asm.js), a state diagram's Check (core/fsm.js validateFsm), a Petri net's Check (core/petri-analysis.js
 // checkPetri: its validation and its token game's transitions that never fire and deadlocks), a circuit's (core/circuit-check.js, #3897), a
-// schematic's (its netlist and its HDL generation, #6854).
+// schematic's (its netlist and its HDL generation, #6854), a part package's (core/part-try.js partCheck, #8643).
 import { toolError, STR, PROJECT, projectText, readProject, systemFileArg } from './mcp-util.js';
 
 const KINDS = [
@@ -15,6 +15,8 @@ const KINDS = [
   // a schematic's (#6854): its editor's Check, the netlist's problems and its HDL generation's (web/js/sch-check.js), in
   // its language, with the project's modules
   { re: /\.sch\.json$/i, what: 'Check Schematic', check: async (m, ctx) => { const S = await import('../core/schdoc.js'); const modules = ctx.modules ?? {}; const doc = S.normalizeDoc(m, { modules }); return S.generateHdl(doc, { lang: doc.lang, modules }).diagnostics; } },
+  // a part package's (#8643): its editor's Check, its draft's problems and a state machine's or a module's deeper check
+  { re: /\.silinx-part\.json$/i, what: 'Check Part', check: async m => (await import('../core/part-try.js')).partCheck(m) },
   { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null, bench: ctx.bench ?? null, signals: ctx.signals ?? null }) },
 ];
 // the item a message is about (the editor selects it when the message is clicked)
@@ -64,8 +66,8 @@ async function benchSignals(name, file, m) {
 export const CHECK_TOOLS = [
   {
     name: 'check_drawing', title: 'Check a drawing',
-    description: 'Check an ASM chart (.asm.json: Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also dead transitions, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, loose parts and wires), a register map (.regs.json) or a schematic (.sch.json: its netlist\'s, its HDL\'s) as its editor\'s Check: its errors and warnings. A multi-device bench: Check Bench\'s, described, checked, its build plan. A bench: first, the signals at its FPGA boards and chips, as drawn (Signals at …).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The drawing (e.g. src/ctl.pn.json).'),
+    description: 'Check an ASM chart (.asm.json: Validate), a state diagram (.fsm.json), a Petri net (.pn.json: dead transitions, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, loose parts, wires), a register map (.regs.json), a schematic (.sch.json: its netlist\'s, HDL\'s) or a part (.silinx-part.json) as its editor\'s Check: errors, warnings. A multi-device bench: Check Bench\'s, its build plan. A bench: first, the signals at its FPGA boards and chips (Signals at …).',
+    inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('A drawing or part (src/ctl.pn.json).'),
       boards: { type: 'boolean', description: 'The bench: its devices\' connected boards by USB id, as Connected Boards.' },
       inside: { type: 'boolean', description: 'A bench: its boards\' chips wired to their I/O, as Show inside draws them (Inside …).' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
@@ -76,7 +78,7 @@ export const CHECK_TOOLS = [
       if (boards !== undefined) throw toolError('boards: the bench only (its devices\' connected boards)');
       if (inside !== undefined && !/\.circ\.json$/i.test(file)) throw toolError('inside: a circuit only (.circ.json: its boards\' chips)');
       const kind = KINDS.find(k => k.re.test(file));
-      if (!kind) throw toolError(`'${file}' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map or a schematic (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json)`);
+      if (!kind) throw toolError(`'${file}' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map, a schematic or a part (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json, .silinx-part.json)`);
       let m;
       const text = await projectText(name, file, `no drawing '${file}' in the project '${name}'`);
       try { m = JSON.parse(text); } catch { throw toolError(`no drawing '${file}' in the project '${name}'`); }

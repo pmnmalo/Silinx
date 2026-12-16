@@ -78,7 +78,7 @@ test('check_drawing: an ASM chart (the blinky example\'s, clean), a file that is
   assert.equal((await ok('check_drawing', { project: 'b', file: 'basys2/src/speed_ctrl.asm.json' })).text, 'Process "Validate" of speed_ctrl.asm.json completed successfully.');
   const notOne = await call('check_drawing', { project: 'b', file: 'basys2/src/blinky.vhd' });
   assert.equal(notOne.isError, true);
-  assert.equal(notOne.text, 'check_drawing: \'basys2/src/blinky.vhd\' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map or a schematic (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json)');
+  assert.equal(notOne.text, 'check_drawing: \'basys2/src/blinky.vhd\' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map, a schematic or a part (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json, .silinx-part.json)');
   const missing = await call('check_drawing', { project: 'b', file: 'basys2/src/none.pn.json' });
   assert.equal(missing.isError, true);
   assert.equal(missing.text, 'check_drawing: no drawing \'basys2/src/none.pn.json\' in the project \'b\'');

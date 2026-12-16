@@ -7,10 +7,12 @@
 // Try it opens it: web/js/device-try.js, a processor board's with its bench); the whole bench (`bench`, or its file: the
 // bench's Try it on its drawing runs it whole, its devices too, #7785: web/js/circuit-try-bench.js), every device the
 // Try it Properties tick. A register map (`file` a .regs.json, #8654): its transactions stepped (server/mcp-try-regmap.js).
+// A part package (`file`, .silinx-part.json) run alone, as its editor's Try it (#8643).
 import { toolError, PROJECT, STR } from './mcp-util.js';
 import * as P from './projects.js';
 import { MAX_CYCLES, tryDrawing } from './mcp-simulate-drawing.js';
 import { tryProgram } from './mcp-try-routine.js';
+import { PART_FILE, tryPart } from './mcp-try-part.js';
 import { TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
 import { systemOnBench } from '../core/project-kind.js';
@@ -122,7 +124,7 @@ export const TRY_IT_TOOLS = [
     description: 'The interface\'s Try it. file: a drawing stepped (an ASM chart or state diagram: per cycle its state, outputs, path; a schematic\'s inputs set: its outputs; a circuit\'s steps: LEDs, probes, meters; a register map\'s transactions), or a program\'s routine or function called (its result, what it changed, its cycles). device: a device on its board, controls set at their times: what its board shows, its links\' bytes, terminals. bench (or its file): every device (Try it Properties). An FPGA board: LEDs, digits, LCD, serial, VGA.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
-      file: STR('A drawing (.asm/.fsm/.sch/.circ/.regs.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py).'),
+      file: STR('A drawing (.asm/.fsm/.sch/.circ/.regs.json), a part (.silinx-part.json) or a program (.asm, .s, .c, .ino, .cpp, .py).'),
       device: STR('A device\'s id (an FPGA, a microcontroller), run on its board.'),
       bench: { type: ['boolean', 'string'], description: 'The whole bench (true, or its file, bench.circ.json); one with no device, its circuit stepped by cycles.' },
       cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['integer', 'string'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us.' },
@@ -158,8 +160,8 @@ export const TRY_IT_TOOLS = [
       }
       // (the bench's file holding its devices: the whole bench, #7785)
       const asBench = file !== undefined && await benchFile(name, file);
-      const kind = device !== undefined || bench || asBench ? 'board' : DRAWING.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : null;
-      if (!kind) throw toolError(`file: '${file}' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json, .regs.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)`);
+      const kind = device !== undefined || bench || asBench ? 'board' : DRAWING.test(file) || PART_FILE.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : null;
+      if (!kind) throw toolError(`file: '${file}' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json, .regs.json), a part (.silinx-part.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)`);
       const wrong = Object.keys(args).filter(k => Object.entries(OWN).some(([t, ks]) => t !== kind && ks.includes(k)));
       if (wrong.length) throw toolError(`${wrong.join(', ')}: not a ${kind === 'board' ? (bench || asBench ? 'bench' : 'device') : kind}'s`);
       if (kind === 'drawing' && /\.regs\.json$/i.test(file)) {
@@ -169,6 +171,8 @@ export const TRY_IT_TOOLS = [
       if (args.transactions) throw toolError('transactions: a register map\'s (.regs.json); a drawing takes cycles');
       if (kind === 'drawing') {
         if (!args.cycles) throw toolError('cycles: a drawing\'s inputs, one object per clock cycle (a circuit\'s per step)');
+        // (a part package, its editor's Try it, #8643: its input pins' levels per step)
+        if (PART_FILE.test(file)) { if (args.ngspice !== undefined) throw toolError('ngspice: a circuit\'s'); return tryPart(name, file, args.cycles); }
         return tryDrawing(name, file, args.cycles, { ngspice: args.ngspice });
       }
       if (kind === 'program') {

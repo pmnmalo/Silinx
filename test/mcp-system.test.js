@@ -100,7 +100,7 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
 
 test('check_drawing of a System: not a drawing, a System document of before not migrated, not in the project; boards a bench\'s alone (#6590, #7925)', async () => {
   const err = async (args, message) => { const r = await call('check_drawing', args); assert.equal(r.isError, true); assert.equal(r.text, `check_drawing: ${message}`); };
-  await err({ project: 'u', file: 'src/uart.vhd' }, '\'src/uart.vhd\' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map or a schematic (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json)');
+  await err({ project: 'u', file: 'src/uart.vhd' }, '\'src/uart.vhd\' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map, a schematic or a part (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json, .silinx-part.json)');
   // (a System document of before: never the project's bench, there or not, valid or not; only the migration of a project of
   // before reads one, its errors its, test/bench-migrate.test.js, #7925)
   await err({ project: 'u', file: 'none.sys.json' }, '\'none.sys.json\' is not the project\'s bench (bench.circ.json)');

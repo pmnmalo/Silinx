@@ -36,14 +36,12 @@ test('#8616 every tool the surfaces\' table names is one of the server\'s; every
   assert.deepEqual(['3 processes', '2 processes'].map((k) => SURFACE_PARITY[`FSM > ⋮ > Coding Style > ${k}`]), [['set_fsm style'], ['set_fsm style']]);
   // (View C Model, #8644)
   assert.deepEqual(SURFACE_PARITY['Processes > View C Model'], ['related_view']);
+  // (a part package's Check and Try it, #8643)
+  assert.deepEqual(['Check', 'Try it', 'Reset'].map((k) => SURFACE_PARITY[`Part > ${k}`]), [['check_drawing'], ['try_it'], ['try_it']]);
   // (the Petri net's Analysis and PNML, #8613)
   assert.deepEqual(['∑ Analysis', 'PNML ⇩', 'PNML ⇧'].map((k) => SURFACE_PARITY[`Petri net > ⋮ > ${k}`]), [['related_view'], ['pnml export'], ['pnml import']]);
 });
 
-test('#8616 a tool still missing names its open issue: the walk\'s own finds (#8643)', () => {
-  const missing = Object.entries(SURFACE_PARITY).filter(([, e]) => e.missing);
-  for (const [path, e] of missing) assert.match(e.missing, /^#\d+: \S/, path);
-  const byIssue = (n) => missing.filter(([, e]) => e.missing.startsWith(`#${n}:`)).map(([p]) => p).sort();
-  assert.deepEqual(byIssue(8643), ['Part > Check', 'Part > Reset', 'Part > Try it']);
-  assert.deepEqual([...new Set(missing.map(([, e]) => e.missing.match(/^#(\d+)/)[1]))].sort(), ['8643']);
+test('#8616 no tool missing: the walk\'s own finds (#8642-#8644) all made', () => {
+  assert.deepEqual(Object.entries(SURFACE_PARITY).filter(([, e]) => e.missing).map(([p]) => p), []);
 });
