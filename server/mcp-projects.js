@@ -150,6 +150,16 @@ async function moduleViews(name, pj, nodes, tree, roots = null) {
 }
 /** The uses of the module `module` of the project `name` (moduleUses's, #7625: remove_from_project's warning): [{ in,
  *  instance, top }], none when its sources do not compile. */
+
+// (a bench of several devices, or one with an instrument, #8607: its bench its top, what it holds, no top nor part of its
+// own: "its bench its top (2 devices: pico, basys2)"), else null
+function heldText(pj) {
+  const d = devicesOnBench(pj);
+  if (!d || (d.length < 2 && !d.some((x) => x.kind === 'instrument'))) return null;
+  const of = (xs, one, many) => (xs.length ? `${xs.length} ${xs.length === 1 ? one : many}: ${xs.map((x) => x.board || x.type).join(', ')}` : null);
+  return `its bench its top (${[of(d.filter((x) => x.kind !== 'instrument'), 'device', 'devices'), of(d.filter((x) => x.kind === 'instrument'), 'instrument', 'instruments')].filter(Boolean).join('; ')})`;
+}
+
 export async function moduleUsesOf(name, module) {
   const pj = await P.readProject(name);
   const { nodes, tree } = await systemOf(name, pj);
@@ -314,7 +324,7 @@ export const PROJECT_TOOLS = [
       const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')), pj.constraints ? await P.readFile(name, pj.constraints).catch(() => null) : null) : null;
       // (on a board: the ports it has no part for, left unconnected, said, #8356, as New Project's)
       const pins = pj.board ? await newProjectPins(name, pj) : [];
-      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}${[...inLanguage.lines, ...pins].map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, language: languageOf(pj), warnings: [...inLanguage.warnings, ...pins], opens, trusted: false } };
+      return { text: `Project '${name}' made from the example ${example}: ${heldText(pj) ?? `top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed})`}.${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}${[...inLanguage.lines, ...pins].map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, language: languageOf(pj), warnings: [...inLanguage.warnings, ...pins], opens, trusted: false } };
     },
   },
   {

@@ -96,3 +96,15 @@ test('#5757 #7925 the examples by start: list_examples\' starts (no modes, no ki
   await fails('new_project_from_example', { name: 'ce3', example: 'traffic-circuit', start: 'circuit', board: 'nexys2' }, 'start circuit: a circuit has no board');
   await fails('new_project_from_example', { name: 'ce5', example: 'gates-fpga', start: 'circuit' }, 'gates-fpga is not a circuit example (it starts with single)');
 });
+
+// #8607: a bench of several devices (or with an instrument) made from an example says what its bench holds, no empty top
+// nor a part of its own ("top , no board (xc3s250ecp132-4)" before)
+test('#8607 new_project_from_example of a multi-device example: its bench its top, what it holds', async () => {
+  for (const [ex, held] of [['uart-fpga-pico', '2 devices: pico, basys2'], ['uart-zynq', '1 device: zybo-z7; 1 instrument: terminal']]) {
+    const r = await ok('new_project_from_example', { name: `m_${ex.replace(/-/g, '_')}`, example: ex });
+    assert.ok(r.text.startsWith(`Project 'm_${ex.replace(/-/g, '_')}' made from the example ${ex}: its bench its top (${held}). `), r.text);
+  }
+  // (one device: its top, its board and its part, as before)
+  const one = await ok('new_project_from_example', { name: 'm_adc', example: 'adc-pmod' });
+  assert.ok(one.text.startsWith("Project 'm_adc' made from the example adc-pmod: top adc_display, basys2 (xc3s250ecp132-4). "), one.text);
+});
