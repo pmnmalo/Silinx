@@ -31,12 +31,52 @@ const GCD = `unsigned gcd(unsigned a, unsigned b) {
 const ADD = 'int add(int a, int b) { return a + b; }\n';
 const SCH = fs.readFileSync(path.join(ROOT, 'examples/gates-fpga/src/gates.sch.json'), 'utf8');
 
-// the document in front, once it has settled (a view made again opens after an await)
-const settled = async (page) => { await tick(400); return page.eval(() => { const a = window.Silinx.active; return a && window.Silinx.docs.includes(a) && !a.closed ? a.id : null; }); };
+// the document in front
+const front = (page) => page.eval(() => { const a = window.Silinx.active; return a && window.Silinx.docs.includes(a) && !a.closed ? a.id : null; });
+// the page's requests still pending, by when they were sent (a view opens after its module's import and the files it reads; a
+// request older than 5 s is one that stays open, not one a view waits for: the server's events, a worker's script): Chrome's
+// by the DevTools Protocol's Network events, Firefox's and WebKit's by Playwright's request events
+let pending = new Map();
+const track = async (page) => {
+  pending = new Map();
+  if (page.cdp) {
+    page.cdp.on((msg) => {
+      if (msg.sessionId !== page.sessionId) return;
+      if (msg.method === 'Network.requestWillBeSent') pending.set(msg.params.requestId, Date.now());
+      else if (msg.method === 'Network.loadingFinished' || msg.method === 'Network.loadingFailed') pending.delete(msg.params.requestId);
+    });
+    await page.send('Network.enable');
+  } else {
+    page.page.on('request', (r) => pending.set(r, Date.now()));
+    for (const ev of ['requestfinished', 'requestfailed']) page.page.on(ev, (r) => pending.delete(r));
+  }
+};
+const loading = () => [...pending.values()].some((t) => Date.now() - t < 5000);
+// the document in front once it has settled, not after a fixed time (a slow runner read the view of the badge before,
+// #8589): with `from`, the one in front before a click that opens a view, until another is in front, or nothing has loaded
+// nor changed for 1 s (the badge's view already in front); then until nothing loads and it has stayed the same for 300 ms.
+// One that has not settled in 30 s fails the test.
+const settled = async (page, { from } = {}) => {
+  const t0 = Date.now();
+  const quiet = async (ms, done = () => false) => {
+    let id = await front(page), since = Date.now();
+    for (;;) {
+      if (done(id)) return id;
+      if (Date.now() - t0 > 30000) throw new Error(`the view in front not settled in 30 s (${id}${loading() ? ', requests still loading' : ''})`);
+      await tick(50);
+      const now = await front(page);
+      if (now !== id || loading()) { id = now; since = Date.now(); continue; }
+      if (Date.now() - since >= ms) return id;
+    }
+  };
+  if (from !== undefined) await quiet(1000, (id) => id !== from);
+  return quiet(300);
+};
 
 uiTest('#1621 a view clicked again in the Design pane stays open and in front: every row kind\'s badges and rows, a C module\'s HDL and ASM, View C Model', E, async (page) => {
   await makeProject(env, { name: 'Reclick', template: 'traffic-fpga', files: { 'basys2/src/gcd.c': GCD, 'basys2/src/add.c': ADD, 'basys2/src/gates.sch.json': SCH, 'basys2/src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
   await page.openProject('Reclick');
+  await track(page);
   await page.leftTab('design');
   await page.waitFor(() => ['gcd', 'add', 'gates', 'net', 'traffic', 'lamps'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'the modules' });
   // the reported case, with the mouse: a C module's VHDL clicked twice, then double-clicked
@@ -64,8 +104,9 @@ uiTest('#1621 a view clicked again in the Design pane stays open and in front: e
       if (how === 'dbl') { ev('click', 1); ev('click', 2); ev('dblclick', 2); } else ev('click', 1);
     }, i, b, how);
     for (const [b, text] of r.badges.entries()) {
+      const from = await settled(page);
       await act('click', b);
-      const id = await settled(page);
+      const id = await settled(page, { from });
       assert.ok(id, `${r.lbl} [${text}] opens a view`);
       await act('click', b);
       assert.equal(await settled(page), id, `${r.lbl} [${text}] clicked again`);
@@ -73,8 +114,9 @@ uiTest('#1621 a view clicked again in the Design pane stays open and in front: e
       assert.equal(await settled(page), id, `${r.lbl} [${text}] double-clicked`);
       opened.push(id);
     }
+    const from = await settled(page);
     await act('dbl');
-    const id = await settled(page);
+    const id = await settled(page, { from });
     if (!id) continue;
     await act('dbl');
     assert.equal(await settled(page), id, `${r.lbl} double-clicked again`);
@@ -88,4 +130,4 @@ uiTest('#1621 a view clicked again in the Design pane stays open and in front: e
   assert.equal(await settled(page), 'text:top.pwr');
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .report-text')?.textContent), 'Power 2');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
-});
+}, { timeout: 300000 });   // (the whole test: a wait for each view until it has settled, each at most 30 s, #8589)
