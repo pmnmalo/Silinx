@@ -5,6 +5,7 @@
 // set_fsm_look: a state's or a transition's look (#3883) as its Properties' Look sets it (core/fsm-style.js setStyle:
 // the same checks and messages); the HDL made from the diagram does not change. set_fsm_encoding: the state encoding
 // and the states' codes of the user's (#4908), as the machine's and a state's Properties set them (core/fsm-codes.js).
+// set_fsm_style: the HDL's Coding Style (#8642), as the editor's ⋮ menu sets it (core/fsm.js FSM_STYLES).
 // edit_fsm (#4974): a transition's next state, a transition added or removed, a state added or renamed, as the editor's
 // transition table does them (core/fsm-edit.js); a signal renamed everywhere (rename_signal, #7644: server/mcp-signal.js).
 import * as P from './projects.js';
@@ -194,6 +195,29 @@ const FSM_ACTIONS = [
     },
   },
   {
+    name: 'set_fsm_style', title: 'Set a state diagram\'s Coding Style',
+    description: 'The Coding Style of a state diagram (.fsm.json), as its ⋮ menu\'s (#8642): 3process (the state register, the next state and the outputs apart) or 2process (the next state and the outputs in one process); the diagram written, its HDL made again.',
+    inputSchema: { type: 'object', properties: {
+      project: PROJECT, path: STR('The state diagram: a .fsm.json file of the project.'),
+      style: { type: 'string', enum: ['3process', '2process'], description: 'The style of the generated HDL.' },
+    }, required: ['project', 'path', 'style'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    async run({ project: name, path: rel, style }) {
+      await readProject(name);
+      if (!/\.fsm\.json$/i.test(rel)) throw toolError(`${rel}: not a state diagram (.fsm.json)`);
+      const F = await import('../core/fsm.js');
+      if (!F.FSM_STYLES.includes(style)) throw toolError(`style: one of ${F.FSM_STYLES.join(', ')}`);
+      const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
+      let m;
+      try { m = F.normalizeFsm(JSON.parse(text)); } catch (e) { throw toolError(`${rel}: ${e.message}`); }
+      const changed = m.style !== style;
+      m.style = style;
+      const sync = changed ? await writeDrawing(name, rel, m) : null;
+      return { text: [`${changed ? 'Coding Style set' : 'The Coding Style is already this'}: ${style}`, ...(sync?.messages || [])].join('\n'),
+        data: { project: name, path: rel, style, ...hdlOf(sync) } };
+    },
+  },
+  {
     name: 'edit_fsm', title: 'Edit a state diagram as its transition table does (state diagram)',
     description: 'Edit a state diagram (.fsm.json) as its transition table (the Tables panel) and its diagram do: next_state (transition, to; or a state\'s otherwise row: state, to), add_transition (from state to to, default itself, with condition, empty: always; before the else or right after transition after), remove_transition, add_state (name, empty: S<n>), rename_state (state, name), rename_signal (signal, name: an input, output, the clock or the reset renamed everywhere), delete_items and move_items (items; by). A name used twice, a state or transition not there: refused, nothing written. Conditions, outputs: set_fsm. The diagram written, its HDL made again; its Check\'s errors and warnings returned.',
     inputSchema: { type: 'object', properties: {
@@ -301,9 +325,9 @@ async function asmEncoding(name, rel, encoding, codes) {
 
 const ACTION = Object.fromEntries(FSM_ACTIONS.map(t => [t.name.replace(/^set_fsm_/, ''), t]));
 export const FSM_TOOLS = [actionTool({
-  name: 'set_fsm', title: 'Set a state diagram\'s outputs, look, conditions, encoding; Arrange',
-  description: 'Set a state diagram (.fsm.json) as its editor\'s Properties do (a value refused: not written, with the reason); the diagram written, its HDL made again, Check\'s problems returned. action: outputs (a state\'s, Moore, or a transition\'s, Mealy: a constant per output that fits its width, or a don\'t care X, -, "1X0"; empty: the default), look (fill, stroke, strokeWidth 0.5-10, color, fontSize 6-48, textStyle, font; a transition\'s dash; colours #rrggbb), condition (a transition\'s, over the inputs: x && !y, a == 2\'b01; empty: always; or otherwise), encoding (binary, gray, onehot, enum, or user: codes, all as wide), arrange (Arrange). An ASM chart\'s (.asm.json) encoding (not user) and arrange too.',
-  actions: { outputs: ACTION.outputs, look: ACTION.look, condition: ACTION.condition, encoding: ACTION.encoding, arrange: ACTION.arrange },
+  name: 'set_fsm', title: 'Set a state diagram\'s outputs, look, conditions, encoding, style; Arrange',
+  description: 'Set a state diagram (.fsm.json) as its editor\'s Properties do (a value refused: not written, with the reason); the diagram written, its HDL made again, Check\'s problems returned. action: outputs (a state\'s, Moore, or a transition\'s, Mealy: a constant per output that fits its width, or a don\'t care X, -, "1X0"; empty: the default), look (fill, stroke, strokeWidth 0.5-10, color, fontSize 6-48, textStyle, font; a transition\'s dash; colours #rrggbb), condition (a transition\'s, over the inputs: x && !y, a == 2\'b01; empty: always; or otherwise), encoding (binary, gray, onehot, enum, or user: codes, all as wide), arrange, style (3process, 2process). An ASM chart\'s encoding (not user), arrange too.',
+  actions: { outputs: ACTION.outputs, look: ACTION.look, condition: ACTION.condition, encoding: ACTION.encoding, arrange: ACTION.arrange, style: ACTION.style },
   properties: {
     path: STR('The state diagram (.fsm.json); encoding, arrange: or an ASM chart (.asm.json).'),
     state: STR('outputs, look: the state, by its name (or give transition).'),

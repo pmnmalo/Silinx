@@ -50,8 +50,8 @@ export const SURFACE_PARITY = {
     '⋮ > Arrange': ['set_fsm arrange'],
     '⋮ > Convert to ASM chart': ['convert_drawing'],
     '⋮ > Verify Property…': ['verify'],
-    '⋮ > Coding Style > 3 processes': missing(8642, 'a state diagram\'s Coding Style'),
-    '⋮ > Coding Style > 2 processes': missing(8642, 'a state diagram\'s Coding Style'),
+    '⋮ > Coding Style > 3 processes': ['set_fsm style'],
+    '⋮ > Coding Style > 2 processes': ['set_fsm style'],
   }),
   ...under('Petri net', {
     ...BAR, ...TRY,
