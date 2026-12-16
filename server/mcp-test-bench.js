@@ -30,6 +30,7 @@ export const TEST_BENCH_TOOLS = [
       model: STR('expected model: the reference model\'s file, C (.c) or Python (.py): void model(ins, *outs) or def model(t) -> dict.'),
       directed: { type: 'boolean', description: 'constrained: a seed\'s vectors as a directed test (default name tb_<module>_seed<S>), no generator.' },
       model_function: STR('Its function (default model).'), latency: { type: 'integer', description: 'expected model: its outputs compared this many cycles later (default 0).' },
+      handshake: { anyOf: [{ type: 'boolean' }, { type: 'object' }], description: 'A block-level handshake (HLS\'s ap_start / ap_done, #8696): each vector a transaction. true: guessed (the default when there is one); false: none; or {start, done, valid: {output: port}, ignore: [outputs], timeout_cycles}.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run(a) {
@@ -89,8 +90,17 @@ export const TEST_BENCH_TOOLS = [
       if (st.clock && st.clock === st.reset) throw toolError('The clock and the reset must be different ports.');
       if (st.clock && !(st.period >= 2)) throw toolError('The clock period must be at least 2 ns.');
       if (!st.clock && !(st.settle >= 1)) throw toolError('The settling time must be at least 1 ns.');
-      const special = new Set([st.clock, st.reset].filter(Boolean));
-      const ins = ports.filter(p => p.dir === 'in' && !special.has(p.name)), outs = ports.filter(p => p.dir === 'out'), ios = ports.filter(p => p.dir === 'inout');
+      // (a handshake, #8696: guessed from Silinx HLS's ports, given, or none)
+      const H = await import('../core/testbench-handshake.js');
+      const guessed = H.guessHandshake(ports);
+      const ask = a.handshake ?? (guessed && st.clock && a.stimulus !== 'none' ? true : false);
+      if (ask === true && !guessed) throw toolError('handshake: the module has no ap_start and ap_done to guess it from: give {start, done}');
+      const hsGiven = ask === true ? guessed : ask && typeof ask === 'object' ? { ...(guessed ?? { valid: {}, ignore: [] }), ...ask, timeoutCycles: ask.timeout_cycles ?? guessed?.timeoutCycles } : null;
+      if (hsGiven && a.stimulus === 'none') throw toolError('handshake: a skeleton has no transactions');
+      let hs = null;
+      try { hs = hsGiven && H.handshakeOf(ports, hsGiven, st.clock ? { port: st.clock } : null); } catch (e) { throw toolError(e.message); }
+      const special = new Set([st.clock, st.reset, hs?.start].filter(Boolean));
+      const ins = ports.filter(p => p.dir === 'in' && !special.has(p.name)), outs = ports.filter(p => p.dir === 'out' && !hs?.control.has(p.name)), ios = ports.filter(p => p.dir === 'inout');
       const chk = [...outs, ...ios];
       const bits = [...ins, ...ios].reduce((n, p) => n + p.width, 0);
       const exhaustive = 2 ** bits * (ios.length ? 2 : 1);
@@ -104,7 +114,7 @@ export const TEST_BENCH_TOOLS = [
       if (a.directed && mode !== 'constrained') throw toolError('directed: with stimulus constrained');
       if (a.expected !== 'model' && (a.model_function !== undefined || a.latency !== undefined)) throw toolError('model_function, latency: with expected model');
       const opts = (vectors, extra = {}) => ({ name: tbName, lang, uut: { name: uut.name, params: [] }, ports, vectors,
-        clock: st.clock ? { port: st.clock, periodNs: st.period } : null, reset: st.reset ? { port: st.reset, active: st.active, cycles: st.cycles } : null, settleNs: st.settle, ...extra });
+        clock: st.clock ? { port: st.clock, periodNs: st.period } : null, reset: st.reset ? { port: st.reset, active: st.active, cycles: st.cycles } : null, settleNs: st.settle, ...(hs ? { handshake: hsGiven } : {}), ...extra });
       let text, vectors = [], random = null;
       if (mode === 'none') text = T.generateSkeleton(opts([]));
       else {
@@ -163,10 +173,11 @@ export const TEST_BENCH_TOOLS = [
       await (await import('./drawing-sync.js')).keepSourceLanguage(P, name, path, choice);   // (its own, #6801)
       const nexp = vectors.filter(x => chk.some(p => x.exp[p.name] && /[01]/.test(x.exp[p.name]))).length;
       const lines = [`Test Bench Wizard: created ${path} (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}), the test bench ${tbName} of ${uut.name}.`,
-        st.clock ? `Clock: ${st.clock}, ${st.period} ns${mode === 'none' ? '' : ' (sequential test, one vector per clock cycle)'}` : `Combinational test${mode === 'none' ? '' : `, settling time ${st.settle} ns`}`,
+        st.clock ? `Clock: ${st.clock}, ${st.period} ns${mode === 'none' ? '' : hs ? '' : ' (sequential test, one vector per clock cycle)'}` : `Combinational test${mode === 'none' ? '' : `, settling time ${st.settle} ns`}`,
         st.reset ? `Reset: ${st.reset}, active '${st.active}' for ${st.cycles} ${st.clock ? 'clock cycle(s)' : 'x 10 ns'}` : 'Reset: none',
         mode === 'none' ? 'Vectors: none — a skeleton: write the stimulus (set the inputs, wait, check the outputs) where the comments show.'
           : `Vectors: ${vectors.length} (${mode}); expected values: ${nexp ? `${nexp} vector(s) checked` : 'none (the outputs are only reported)'}.`,
+        ...(hs ? [`Handshake: each vector a transaction: ${hs.start} raised, ${hs.done} waited for (at most ${hs.timeout} cycle(s)), the outputs read then${Object.keys(hs.valid).length ? ` (${Object.entries(hs.valid).map(([o, v]) => `${o} when ${v} says it is valid`).join(', ')})` : ''}${hs.ignore.length ? `; ${hs.ignore.join(', ')} not checked` : ''}.`] : []),
         ...(a.expected === 'model' ? [`Expected values: the reference model ${String(a.model).trim()}'s (${a.model_function ?? 'model'}${a.latency ? `, compared ${a.latency} cycle(s) later` : ''}).`] : []),
 
         ...(random ? [`Seed ${random.seed}: the same seed gives the same vectors; the first mismatch is reported with its cycle and the seed.`,
@@ -174,7 +185,7 @@ export const TEST_BENCH_TOOLS = [
           `Cover points: ${[...random.bins.map(b => b.name), ...(random.phases.length > 1 ? random.phases.map(ph => `sequence_${ph.name}`) : [])].join(', ') || 'none'} (simulate with coverage counts them).`,
           ...(random.solved === 'search' ? ['The constraints were solved by search (their variables\' values too many to list): near uniform.'] : [])] : []),
         'Run it with simulate (top: the test bench): the log shows each mismatch and TEST PASSED / TEST FAILED.'];
-      return { text: lines.join('\n'), data: { project: name, path, testBench: tbName, module: uut.name, clock: st.clock || null, reset: st.reset || null, vectors: vectors.length, checked: nexp, ...(random ? { seed: random.seed, sequences: random.phases.map(ph => ({ name: ph.name, from: ph.from, count: ph.count })), coverPoints: random.bins.map(b => b.name) } : {}) } };
+      return { text: lines.join('\n'), data: { project: name, path, testBench: tbName, module: uut.name, clock: st.clock || null, reset: st.reset || null, handshake: hs ? { start: hs.start, done: hs.done, valid: hs.valid, ignore: hs.ignore, timeoutCycles: hs.timeout } : null, vectors: vectors.length, checked: nexp, ...(random ? { seed: random.seed, sequences: random.phases.map(ph => ({ name: ph.name, from: ph.from, count: ph.count })), coverPoints: random.bins.map(b => b.name) } : {}) } };
     },
   },
 ];

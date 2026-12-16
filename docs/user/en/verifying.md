@@ -95,6 +95,12 @@ next page, *Fill Expected from Reference Model* runs the model chosen (a `.c` or
 *Keep as a directed test* writes the vectors alone, without the seed. The MCP's `test_bench_wizard` does the same
 (`stimulus: "constrained"`, `expected: "model"`, `directed`).
 
+A module made from a C function by Silinx HLS takes as many clock cycles as its loops need, behind its handshake
+(`ap_start`, `ap_done`). For it the wizard ticks **Handshake** on the Clock and Reset page: each vector becomes a
+transaction, its inputs set and `ap_start` raised, then `ap_done` waited for (at most the **timeout**'s cycles), and the
+outputs read then. The vectors' columns are the data alone, so the C function itself is the reference model: choose its
+`.c` file and its name as the function.
+
 ## Design checks
 
 Check Syntax and the HDL editor, as you type, also look for what usually goes wrong: a latch inferred, an incomplete

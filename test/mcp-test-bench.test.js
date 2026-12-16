@@ -24,7 +24,7 @@ const RUN = 'Run it with simulate (top: the test bench): the log shows each mism
 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-test-bench-');
-  for (const ex of ['gates-fpga', 'blinky-fpga', 'traffic-fpga']) await ok('new_project_from_example', { name: ex.replace(/-fpga$/, ''), example: ex });
+  for (const ex of ['gates-fpga', 'blinky-fpga', 'traffic-fpga', 'isqrt-fpga']) await ok('new_project_from_example', { name: ex.replace(/-fpga$/, ''), example: ex });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -148,6 +148,33 @@ test('#8689 test_bench_wizard: a reference model\'s expected values, in C and in
   await fails('test_bench_wizard', { ...args, name: 'tb_m6', model: 'basys2/sim/prime.c', model_function: 'other' }, 'model: no function \'other\' defined in the C source');
   await fails('test_bench_wizard', { ...args, name: 'tb_m7', model: 'basys2/sim/wrong.py' }, 'model: no function \'model\' defined in the Python source');
   await fails('test_bench_wizard', { ...args, name: 'tb_m8', model: 'basys2/sim/prime.py', latency: 40 }, 'model: the latency must be 0 to 39 cycles');
+});
+
+test('#8696 test_bench_wizard: isqrt\'s C function made into hardware, its handshake guessed: constrained-random transactions checked against isqrt.c; TEST PASSED in VHDL and in Verilog; the refusals', async () => {
+  const args = { project: 'isqrt', module: 'isqrt', stimulus: 'constrained', seed: 3, count: 30, constraints: 'n inside {[0:15], [240:255]};', expected: 'model', model: 'basys2/src/isqrt.c', model_function: 'isqrt' };
+  for (const [lang, ext] of [['vhdl', 'vhd'], ['verilog', 'v']]) {
+    const r = await ok('test_bench_wizard', { ...args, name: `tb_hs_${ext}`, language: lang });
+    assert.deepEqual(r.text.split('\n').slice(0, 6), [`Test Bench Wizard: created basys2/sim/tb_hs_${ext}.${ext} (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}), the test bench tb_hs_${ext} of isqrt.`,
+      'Clock: ap_clk, 20 ns', "Reset: ap_rst, active '1' for 2 clock cycle(s)", 'Vectors: 30 (constrained); expected values: 30 vector(s) checked.',
+      'Handshake: each vector a transaction: ap_start raised, ap_done waited for (at most 1000 cycle(s)), the outputs read then (remainder when remainder_ap_vld says it is valid); ap_idle, ap_ready not checked.',
+      "Expected values: the reference model basys2/src/isqrt.c's (isqrt)."]);
+    assert.deepEqual(r.data.handshake, { start: 'ap_start', done: 'ap_done', valid: { remainder: 'remainder_ap_vld' }, ignore: ['ap_idle', 'ap_ready'], timeoutCycles: 1000 });
+    const log = await run('isqrt', `tb_hs_${ext}`);
+    assert.deepEqual([log.log[0], log.failed], ['TEST PASSED: 30 vector(s) (seed 3)', false], lang);
+  }
+  // (handshake false: one vector per clock cycle, the model's outputs then compared with every output of the module:
+  // refused, ap_return not the only one its parameters leave out)
+  await fails('test_bench_wizard', { ...args, name: 'tb_cycle', handshake: false }, 'model: isqrt returns a value: it is the output of the module the parameters leave out, and they leave ap_done, ap_idle, ap_ready, remainder_ap_vld, ap_return');
+  // (a handshake given: a short timeout, its own; a module with no handshake to guess)
+  const t = await ok('test_bench_wizard', { ...args, name: 'tb_short', handshake: { timeout_cycles: 3 } });
+  assert.deepEqual(t.data.handshake.timeoutCycles, 3);
+  const short = await run('isqrt', 'tb_short');
+  assert.equal(short.failed, true);
+  assert.match(short.log[0], /^vector \d+: no ap_done within 3 cycle\(s\)$/);
+  await fails('test_bench_wizard', { project: 'isqrt', module: 'sevenseg', name: 'tb_seg', handshake: true }, 'handshake: the module has no ap_start and ap_done to guess it from: give {start, done}');
+  await fails('test_bench_wizard', { project: 'isqrt', module: 'isqrt', name: 'tb_skel', stimulus: 'none', handshake: true }, 'handshake: a skeleton has no transactions');
+  await fails('test_bench_wizard', { ...args, name: 'tb_bad', handshake: { done: 'n' } }, "handshake: the done 'n' is not a one-bit output");
+  await fails('test_bench_wizard', { ...args, name: 'tb_clk', clock: '', handshake: true }, 'handshake: a clock is needed (the transactions are counted in its cycles)');
 });
 
 test('test_bench_wizard: the wizard\'s refusals', async () => {

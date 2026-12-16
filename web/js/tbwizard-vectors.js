@@ -73,7 +73,7 @@ export function mountVectorsPage(ctx) {
     name: tbName.value.trim(), lang: lang.value, uut: { name: uut().name, params: [] }, ports: ports(), vectors,
     clock: st.clock ? { port: st.clock, periodNs: st.period } : null,
     reset: st.reset ? { port: st.reset, active: st.active, cycles: st.cycles } : null,
-    settleNs: st.settle, ...extra,
+    settleNs: st.settle, ...(st.hs ? { handshake: st.hs } : {}), ...extra,   // (a handshake, #8696)
   });
   // expected values = what the current design does (a regression test)
   const fillFromDesign = async () => {

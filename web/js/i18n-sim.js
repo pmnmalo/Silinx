@@ -36,6 +36,12 @@ export const SIM_PT = {
   // a test bench's Simulation Properties (web/js/sim-properties.js, #8695)
   '$random and $urandom draw from it; empty: none.': '$random e $urandom tiram dela; vazio: nenhuma.',
   'Simulation Properties: no random seed.': 'Propriedades da Simulação: sem semente aleatória.',
+  // the Test Bench Wizard's handshake (web/js/tbwizard-handshake.js, #8696)
+  'Handshake (each vector a transaction):': 'Handshake (cada vetor uma transação):',
+  'Timeout (cycles):': 'Tempo limite (ciclos):',
+  "Transactions: each vector's inputs set and the start raised, the done waited for, the outputs read then (an output with a valid port of its own when that port says so).":
+    'Transações: as entradas de cada vetor definidas e o início ativado, o fim esperado, as saídas lidas então (uma saída com porto de validade próprio quando esse porto o indica).',
+  'The timeout must be 1 to 1000000 cycles.': 'O tempo limite deve ser de 1 a 1000000 ciclos.',
 };
 
 export const SIM_PT_PATTERNS = [
@@ -45,6 +51,8 @@ export const SIM_PT_PATTERNS = [
   [/^Test Bench Wizard: created (?:the test bench (\S+)|(\S+)) \((\d+) vector\(s\)\) for '(.+)' \(selected in the Simulation view\)\. Run Simulate Behavioral Model to check the design\.$/,
     (m, name, path, n, uut) => `Assistente de Bancada de Teste: criou ${name ? `a bancada de teste ${name}` : path} (${n} vetor(es)) para '${uut}' (selecionada na vista Simulação). Execute Simular Modelo Comportamental para verificar o projeto.`],
   // the Test Bench Wizard's constrained-random and reference model lines (#8689)
+  // the Test Bench Wizard's summary: its handshake (#8696)
+  [/^Handshake: (\S+) raised, (\S+) waited for \(at most (\d+) cycle\(s\)\), the outputs read then$/, 'Handshake: $1 ativado, $2 esperado (no máximo $3 ciclo(s)), as saídas lidas então'],
   [/^Test Bench Wizard: constrained-random vectors of seed (\d+); the same seed gives the same vectors\.$/,
     'Assistente de Bancada de Teste: vetores aleatórios com restrições da semente $1; a mesma semente dá os mesmos vetores.'],
   [/^Simulation Properties: random seed (\d+)\.$/, 'Propriedades da Simulação: semente aleatória $1.'],

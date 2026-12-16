@@ -40,7 +40,10 @@ export async function testBenchWizard({ module, name = null, location = null, la
   let ports = [], ins = [], outs = [], ios = [], clockSigs = new Set();
   let rows = [];          // [{ in: { port: text }, drv: { port: text }, exp: { port: text } }] as typed in the table
   let p4skip = false;   // no vectors (skeleton): the vectors page is left out
-  const st = { clock: '', period: 20, reset: '', active: '1', cycles: 2, settle: 10, mode: 'exhaustive', count: 32, seed: 1 };
+  const st = { clock: '', period: 20, reset: '', active: '1', cycles: 2, settle: 10, mode: 'exhaustive', count: 32, seed: 1, hs: null };
+  // (the handshake's row, #8696: web/js/tbwizard-handshake.js; st.hs the bench's handshake, or null)
+  const { mountHandshake, HS_NOTE } = await import('./tbwizard-handshake.js');
+  const hsf = mountHandshake({ ports: () => ports });
 
   const analyse = () => {
     const lib = compile(designSources());
@@ -56,11 +59,13 @@ export async function testBenchWizard({ module, name = null, location = null, la
     st.clock = g.clock || ''; st.reset = g.reset || ''; st.active = g.resetActive;
     // a design with no clocked logic is tested as combinational
     if (!clockSigs.size && !clkNames.size) st.clock = '';
+    hsf.guess();
   };
   const splitPorts = () => {
-    const special = new Set([st.clock, st.reset].filter(Boolean));
+    const special = new Set([st.clock, st.reset, st.hs?.start].filter(Boolean));
+    const control = new Set(st.hs ? [st.hs.done, ...Object.values(st.hs.valid), ...st.hs.ignore] : []);   // (not checked)
     ins = ports.filter(p => p.dir === 'in' && !special.has(p.name));
-    outs = ports.filter(p => p.dir === 'out');
+    outs = ports.filter(p => p.dir === 'out' && !control.has(p.name));
     ios = ports.filter(p => p.dir === 'inout');
   };
   // bits of the generated stimulus: the inputs and the bidirectional ports (driven like inputs)
@@ -117,14 +122,15 @@ export async function testBenchWizard({ module, name = null, location = null, la
     for (const p of ports.filter(x => x.dir === 'in' && x.kind === 'sl')) sel.append(h('option', { value: p.name, selected: p.name === value, 'data-no-i18n': '' }, p.name));   // (a port's name: not translated, #4705)
   };
   const syncKind = () => {
-    kindNote.textContent = clkSel.value
+    hsf.sync(clkSel.value);
+    kindNote.textContent = clkSel.value && hsf.active() ? HS_NOTE : clkSel.value
       ? `Sequential test: inputs change at the falling edge of ${clkSel.value}, the design reacts at the rising edge, and the outputs are checked at the next falling edge (one vector per clock cycle).`
       : 'Combinational test: each vector is applied, and the outputs are checked after the settling time.';
     period.disabled = !clkSel.value;
     settle.disabled = !!clkSel.value;
     active.disabled = cycles.disabled = !rstSel.value;
   };
-  [clkSel, rstSel].forEach(e => e.addEventListener('change', () => { syncKind(); rows = []; }));
+  [clkSel, rstSel, hsf.box].forEach(e => e.addEventListener('change', () => { syncKind(); rows = []; }));
   const p2 = {
     title: 'Clock and Reset',
     render: () => h('div', {},
@@ -132,12 +138,15 @@ export async function testBenchWizard({ module, name = null, location = null, la
         ...field('Clock port:', clkSel), ...field('Clock period (ns):', period),
         ...field('Reset port:', rstSel), ...field('Reset level:', active), ...field('Reset for (clock cycles):', cycles),
         ...field('Settling time (ns):', settle)),
-      kindNote),
+      hsf.box, kindNote),
     onShow: () => { fillPortSelect(clkSel, st.clock); fillPortSelect(rstSel, st.reset); active.value = st.active; syncKind(); },
     validate: () => {
       if (clkSel.value && clkSel.value === rstSel.value) return 'The clock and the reset must be different ports.';
       if (clkSel.value && !(+period.value >= 2)) return 'The clock period must be at least 2 ns.';
       if (!clkSel.value && !(+settle.value >= 1)) return 'The settling time must be at least 1 ns.';
+      const bad = hsf.validate();
+      if (bad) return bad;
+      st.hs = hsf.active();
       Object.assign(st, { clock: clkSel.value, reset: rstSel.value, period: +period.value, active: active.value, cycles: Math.max(1, +cycles.value || 1), settle: +settle.value });
       splitPorts();
       return null;
@@ -238,7 +247,8 @@ export async function testBenchWizard({ module, name = null, location = null, la
         `The wizard will create the test bench ${path()} (${lang.value === 'vhdl' ? 'VHDL' : 'Verilog'}) and select it in the Simulation view.`,
         '',
         `Unit under test: ${uut.name}`,
-        st.clock ? `Clock: ${st.clock}, ${st.period} ns (sequential test, one vector per clock cycle)` : `Combinational test, settling time ${st.settle} ns`,
+        st.clock ? `Clock: ${st.clock}, ${st.period} ns${st.hs ? '' : ' (sequential test, one vector per clock cycle)'}` : `Combinational test, settling time ${st.settle} ns`,
+        ...hsf.summary(st.hs),
         st.reset ? `Reset: ${st.reset}, active '${st.active}' for ${st.cycles} ${st.clock ? 'clock cycle(s)' : 'x 10 ns'}` : 'Reset: none',
         `Vectors: ${v.length} (${MODES.find(m => m[0] === st.mode)?.[1] || st.mode})`,
         `Expected values: ${nexp ? `${nexp} vector(s) checked` : 'none (the outputs are only reported)'}`,

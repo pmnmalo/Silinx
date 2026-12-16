@@ -1550,6 +1550,29 @@ lets edit as any. Its Summary lists the seed, each sequence's vectors and the co
 The vectors page lists the project's C and Python files as reference models: *Fill Expected from Reference Model* fills
 the expected values in (the model's error beside the buttons, as the design's simulation's).
 
+**A handshake** (#8696; `core/testbench-handshake.js`; the wizard's Clock and Reset page, *Handshake*,
+`web/js/tbwizard-handshake.js`; the MCP's `test_bench_wizard` with `handshake`) makes the bench one at the transaction
+level, for a module that takes as many clock cycles as it needs behind a block-level handshake: Silinx HLS's (a C
+function made into hardware: `ap_start`, `ap_done`, `ap_idle`, `ap_ready`, an output's `<name>_ap_vld`):
+
+- **Guessed** from the ports: a module with an input `ap_start` and an output `ap_done` has one, ticked on the page (with a
+  clock; none without one) and the MCP's default; unticked (`handshake: false`), one vector per clock cycle as before. The
+  MCP takes another too: `{start, done, valid: {output: its valid port}, ignore: [outputs], timeout_cycles}`.
+- **Each vector a transaction**: its driver sets the inputs and raises the start at a falling edge of the clock, and
+  holds it while the transactions follow one another (dropped at the end); its monitor waits for the done, at most the
+  timeout's cycles (1000 by default, 1 to 1000000), and reads the outputs at the falling edge the done is high, an output
+  with a valid port when that port is high (the last such value; never valid: `X`, a mismatch).
+- **The data alone are checked**: the start is the bench's, the done, the valid ports, `ap_idle` and `ap_ready` are left
+  out of the vectors' columns, so a reference model's outputs are the data's (a C function's return value its
+  `ap_return`): Silinx HLS's C function is its own model (`ap_uint<4> isqrt(ap_uint<8> n, ap_uint<5> *remainder)`; a
+  model's types may be templates).
+- **The scoreboard** as above; a mismatch's cycle the falling edge the done was read at; a transaction that never ends is
+  reported (`vector 1: no ap_done within 50 cycle(s)`), counted and ends the test (`TEST FAILED: 1 of 3 vector(s) wrong`).
+- **The header** says it: `Handshake: each vector a transaction: its inputs set and ap_start raised, then ap_done waited for
+  (at most 1000 cycle(s)), the outputs read at the falling edge ap_done is high (remainder when remainder_ap_vld is);
+  ap_idle, ap_ready not checked.`; the Summary `Handshake: ap_start raised, ap_done waited for (at most 1000 cycle(s)),
+  the outputs read then`. The driver's and the monitor's code are kept apart, as UVM's agents (#8665) will take them.
+
 A simulation has a seed too: `$random`, `$urandom` and `$urandom_range` without a seed variable draw from it (the
 Simulator's `seed`; without one, the same values as before), again from the start on a restart. It is the project's
 **Simulation Properties' seed** (silinx.json's `system.simulate.seed`, a whole number from 1 to 2^32 − 1, none by

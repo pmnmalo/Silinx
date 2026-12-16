@@ -24,7 +24,9 @@ const fold = (s) => s.toLowerCase();
 
 // the C model's parameters: [{ name, type, ptr }] and whether it returns a value, from its definition's header
 function cSignature(source, fn) {
-  const m = new RegExp(`(?:^|[;}\\s])((?:[A-Za-z_]\\w*\\s+)*?[A-Za-z_]\\w*)\\s*(\\*?)\\s*\\b${fn}\\s*\\(([^)]*)\\)\\s*\\{`).exec(source);
+  // (a type a template's too: Silinx HLS's ap_uint<4>, #8696)
+  const T = '[A-Za-z_][\\w:]*(?:\\s*<[^<>;{}()]*>)?';
+  const m = new RegExp(`(?:^|[;}\\s])((?:${T}\\s+)*?${T})\\s*(\\*?)\\s*\\b${fn}\\s*\\(([^)]*)\\)\\s*\\{`).exec(source);
   if (!m) throw new Error(`model: no function '${fn}' defined in the C source`);
   const ret = `${m[1]}${m[2]}`.replace(/\b(static|inline|extern)\b/g, '').trim();
   const params = m[3].trim() === '' || m[3].trim() === 'void' ? [] : m[3].split(',').map((s) => {
