@@ -151,3 +151,16 @@ test('every Dockerfile\'s base is pinned by its digest; Dependabot updates the V
   const dependabot = fs.readFileSync(path.join(DIR, '..', 'dependabot.yml'), 'utf8');
   assert.match(dependabot, /\n  - package-ecosystem: docker\n    directory: \/scripts\/vitis-hls-image\n/);
 });
+
+test('every job that takes an OIDC token to publish on npm runs in the environment npm (its tag rule and npm\'s trusted publisher name it)', () => {
+  const npm = [];
+  for (const f of workflowFiles(DIR)) {
+    const yml = read(f);
+    for (const [name, job] of Object.entries(jobsOf(yml))) {
+      if (jobPermissions(yml, job)['id-token'] !== 'write' || !/\n\s+npm publish /.test(job)) continue;
+      npm.push(`${f}:${name}`);
+      assert.match('\n' + job, /\n {4}environment: npm\n/, `${f}:${name}: environment npm`);
+    }
+  }
+  for (const f of ['silinx-fpga-release.yml', 'silinx-pic24-release.yml', 'silinx-avr-gcc.yml', 'silinx-msp430-gcc.yml', 'silinx-xc16.yml']) assert.ok(npm.includes(`${f}:publish`), f);
+});

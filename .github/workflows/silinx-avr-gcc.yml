@@ -59,6 +59,9 @@ jobs:
   publish:
     needs: build
     if: startsWith(github.ref, 'refs/tags/silinx-avr-gcc-v')
+    # the environment npm: its deployment rule takes the packages' version tags only (silinx-*-v*), and npm's trusted
+    # publisher names it, so a job of another ref (a branch, a pull request) gets no publishing token
+    environment: npm
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
