@@ -168,11 +168,12 @@ uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock n
 
   // zoom in / out / fit (the viewBox)
   const vbw = () => page.eval((v) => document.querySelector(`${v} .fv-svg`).viewBox.baseVal.width, V);
-  await page.click(`${V} .fv-bar .btn`, { text: 'Fit' });   // (picking a net zoomed to it)
+  await page.click(`${V} .fv-bar [data-act=fit]`);   // (picking a net zoomed to it; the shared zoom tools, #8601)
   const w0 = await vbw();
-  await page.click(`${V} .fv-bar .btn`, { text: '+' });
-  assert.ok(await vbw() < w0 * 0.8, 'zoomed in');
-  await page.click(`${V} .fv-bar .btn`, { text: 'Fit' });
+  await page.click(`${V} .fv-bar [data-act=zin]`);
+  assert.ok(await vbw() < w0 * 0.85, 'zoomed in');
+  await page.click(`${V} .fv-bar [data-act=zout]`);
+  await page.click(`${V} .fv-bar [data-act=fit]`);
   assert.ok(Math.abs(await vbw() - w0) < 1, 'back to the whole chip');
   // an I/O pad
   await page.click(`${V} .fv-site[data-i="${await idxOf(page, 'y')}"]`);
@@ -205,7 +206,7 @@ uiTest('FPGA view: not placed and routed yet asks to run Implement Design (No: n
   await page.eval(() => window.SilinxApp.S && import('/js/i18n.js').then((m) => m.setLanguage('pt')));
   await page.waitFor(() => document.documentElement.lang === 'pt');
   const pt = await page.eval((v) => window.__uiTexts(document.querySelector(v)), V);
-  assert.deepEqual(untranslated(en, pt, [/^@?(Fit|DCMs \/ PLLs|Flip-flops|IOBs)$/]), []);
+  assert.deepEqual(untranslated(en, pt, [/^@?(DCMs \/ PLLs|Flip-flops|IOBs)$/]), []);
   assert.match(await page.eval((v) => document.querySelector(`${v} .fv-detail`).innerText, V), /Tabelas de consulta \(LUTs\)[\s\S]*valor inicial 1/);
 });
 
@@ -266,5 +267,55 @@ uiTest('#2668 FPGA view: the side panel as the Design editors\' Properties: fold
   await page.click(`${V} .fv-bar .btn`, { text: '☰ Properties' });
   assert.equal((await look()).shown, false, 'hidden again');
   await page.setViewport(1366, 768);
+  assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
+});
+
+// #8601: the FPGA view's toolbar as every document's (docs/UI-GUIDELINES.md): the shared zoom tools, Colour by a choice
+// of its ⋮ menu (no select), "Not in sync with the sources" at its right end when the sources changed since the
+// implementation (no bar under the toolbar), the status line its last line; in Portuguese
+uiTest('#8601 FPGA view: the out-of-date notice at the toolbar\'s right end, no bar; the shared zoom tools; Colour by in its ⋮ menu; Portuguese', E, async (page) => {
+  await routedProject('StalePj');
+  await page.setViewport(1366, 768);
+  await page.openProject('StalePj');
+  await page.eval(async () => { (await import('/js/state-proc.js')).procState.status.par = 'stale'; });
+  await page.menu('Tools', 'Implemented Design (FPGA View)');
+  await page.waitFor(() => window.Silinx.active?.id === 'fpgaview' && document.querySelector('.doc:not([hidden]) .fv-site'), [], { what: 'FPGA view open' });
+  const look = () => page.eval((v) => {
+    const fv = document.querySelector(v), bar = fv.querySelector(':scope > .fv-bar'), note = bar.querySelector('.gen-banner');
+    const shown = (c) => c.getClientRects().length > 0 && getComputedStyle(c).position !== 'absolute';
+    const right = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight);
+    return {
+      children: [...fv.children].map((c) => c.className.split(' ')[0]),
+      note: note && { text: note.textContent, cls: note.className, gap: Math.round(right - note.getBoundingClientRect().right),
+        after: [...bar.children].filter((c) => c !== note && shown(c) && c.getBoundingClientRect().left >= note.getBoundingClientRect().left - 1).map((c) => c.className) },
+      fields: bar.querySelectorAll('select, input').length,
+      tools: [...bar.querySelectorAll(':scope > [data-act]')].map((b) => `${b.dataset.act}${b.querySelector('svg') ? ' (icon)' : ''}`),
+      more: [...bar.querySelectorAll('.tb-more-menu > *')].map((e) => `${e.getAttribute('aria-checked') === 'true' ? '✓ ' : ''}${e.textContent.replace(/^✓/, '')}`),
+      last: fv.lastElementChild.classList.contains('doc-status'),
+    };
+  }, V);
+  const L = await look();
+  assert.deepEqual(L, {
+    children: ['doc-toolbar', 'fv-main', 'doc-status'],
+    note: { text: 'Not in sync with the sources', cls: 'gen-banner out-of-sync fv-stale', gap: 0, after: [] },
+    fields: 0, tools: ['zin (icon)', 'zout (icon)', 'fit (icon)'], more: ['Colour by', '✓ Top-level modules'], last: true,
+  });
+  // the ⋮ menu's Colour by: the module colours kept, the choice checked
+  await page.click(`${V} .fv-bar .tb-more-btn`);
+  await page.click(`${V} .fv-bar .tb-more-menu [data-value="1"]`);
+  assert.equal(await page.eval((v) => document.querySelectorAll(`${v} .fv-mod`).length, V), 2);
+  // in Portuguese
+  await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('pt')));
+  try {
+    await page.waitFor(() => document.documentElement.lang === 'pt');
+    const P = await look();
+    assert.deepEqual([P.note.text, P.note.gap, P.more], ['Não sincronizado com as fontes', 0, ['Colorir por', '✓ Módulos do nível de topo']]);
+  } finally { await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en'))); }
+  // up to date: no notice
+  await page.eval(async () => { (await import('/js/state-proc.js')).procState.status.par = 'ok'; });
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('fpgaview')));
+  await page.menu('Tools', 'Implemented Design (FPGA View)');
+  await page.waitFor(() => window.Silinx.active?.id === 'fpgaview' && document.querySelector('.doc:not([hidden]) .fv-site'), [], { what: 'FPGA view open again' });
+  assert.equal((await look()).note, null);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });

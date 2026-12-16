@@ -46,9 +46,11 @@ answer here.
   menu: no menu styles of a viewer's own.
 - **How a document is drawn or encoded is a choice of its ⋮ menu** (`menuChoice`), never a select of its toolbar: the
   ASM chart's Encoding (#4055), the schematic's Wires: Direct, Orthogonal or Curved (#4081), Wire crossings: Hop-overs
-  or Plain crossings in the schematic's, the RTL's and the circuit's menus (`web/js/wire-crossings.js`, #4101).
+  or Plain crossings in the schematic's, the RTL's and the circuit's menus (`web/js/wire-crossings.js`, #4101), the FPGA
+  View's Colour by (its sites by the modules of a hierarchy level, #8601).
 - **What a toolbar says is at its right end**, never between its tools (#2725): the read-only notice and "Not in
-  sync with …", after the spacer and the ☰ panels' buttons, before the ⋮ menu (`test/ui/toolbar-info-right.test.js`).
+  sync with …", after the spacer and the ☰ panels' buttons, before the ⋮ menu (`test/ui/toolbar-info-right.test.js`);
+  the FPGA View's "Not in sync with the sources" when the sources changed since its implementation (#8601).
   Nothing else the toolbar says: the rest is the status line's (#2763).
 - **An editor that looks like another says what it is at its toolbar's start** (#3943), the one exception: the
   Symbol Editor's toolbar starts with "Edit Symbol:", plain text in the toolbar's colour (no badge, no dot, #3991), as

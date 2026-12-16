@@ -19,7 +19,7 @@ export const FSM_PT = {
   'Tables': 'Tabelas', 'State table, transition table and encoded transition table': 'Tabela de estados, tabela de transições e tabela de transições codificada',
   'Layout and conversion': 'Disposição e conversão', 'Step through the diagram: set the inputs, apply clock edges, see the state and the outputs': 'Percorrer o diagrama passo a passo: definir as entradas, aplicar flancos de relógio, ver o estado e as saídas',
   'State': 'Estado', 'Click the drawing to add a state (or double-click it)': 'Clique no desenho para acrescentar um estado (ou faça duplo clique nele)',
-  'Arrange': 'Organizar', 'Automatic layout of the states': 'Disposição automática dos estados', 'Zoom out': 'Reduzir', 'Zoom in': 'Ampliar',
+  'Arrange': 'Organizar', 'Automatic layout of the states': 'Disposição automática dos estados',
   'Fit': 'Ajustar',
   'Make an ASM chart (.asm.json) of this state machine': 'Fazer um fluxograma ASM (.asm.json) desta máquina de estados',
   'Encoding:': 'Codificação:', 'Coding Style': 'Estilo de Código', 'Encoding': 'Codificação',

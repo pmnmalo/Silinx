@@ -17,6 +17,8 @@ import { mountSiteDetails } from './fpgaview-details.js';
 import { mountSideFold } from './side-fold.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
 import { statusLine } from './status-line.js';
+import { ICON } from './editor-icons.js';
+import { toolbarMenu, menuChoice } from './toolbar-menu.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const S = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
@@ -156,22 +158,26 @@ export function mountFpgaView(el, { model, top = '', entities = new Map(), onSel
   // ------------------------------------------------------------------ DOM
   const root = h('div', { class: 'fv' });
   el.append(root);
-  const levelSel = h('select', { title: 'Colour the sites by the modules of this hierarchy level', onchange: e => { level = +e.target.value; paint(); legend(); } },
-    ...Array.from({ length: maxLevel }, (_, k) => h('option', { value: k + 1 }, k === 0 ? 'Top-level modules' : `Hierarchy level ${k + 1}`)));
+  // how the sites are coloured: a choice of the toolbar's ⋮ menu, never a select of its toolbar (docs/UI-GUIDELINES.md, #8601)
+  const more = toolbarMenu(menuChoice('Colour by', Array.from({ length: maxLevel }, (_, k) => ({ value: k + 1, label: k === 0 ? 'Top-level modules' : `Hierarchy level ${k + 1}` })),
+    { value: level, title: 'Colour the sites by the modules of this hierarchy level', onChange: v => { level = v; paint(); legend(); } }), { title: 'Colour by' });
   const clockBtn = h('button', { class: 'btn', title: 'Show the global clock nets: the clock buffers and every flip-flop they drive', onclick: () => { showClocks = !showClocks; clockBtn.classList.toggle('on', showClocks); overlay(); } }, 'Clock network');
   const netSearch = h('input', { type: 'search', class: 'fv-search', placeholder: 'Find a net or a site…', oninput: () => netList() });
   // (its status line, #2763: the site, net or module selected, then the slices and I/Os used)
   const line = statusLine();
   const nSlices = model.device.tiles.reduce((k, t) => k + t[4].filter((s) => isSlice(s[1])).length, 0);
   const usage = `${model.insts.filter((i) => isSlice(i.type)).length} of ${nSlices} slices · ${model.insts.filter((i) => isIo(i.type)).length} I/Os`;
+  // (the shared zoom tools, then its settings, a spacer, ☰ Properties, the notice at the right end and the ⋮ menu, #8601)
+  const tool = (act, title, onclick) => h('button', { type: 'button', class: 'btn tb-btn', 'data-act': act, title, html: ICON[act], onclick });
   root.append(h('div', { class: 'doc-toolbar fv-bar' },
-    h('button', { class: 'btn', title: 'Zoom to the whole chip', onclick: () => fit() }, 'Fit'),
-    h('button', { class: 'btn', title: 'Zoom in', onclick: () => zoom(1.4) }, '+'),
-    h('button', { class: 'btn', title: 'Zoom out', onclick: () => zoom(1 / 1.4) }, '−'),
-    h('span', { class: 'fv-sep' }), 'Colour by:', levelSel, clockBtn,
+    tool('zin', 'Zoom In', () => zoom(1.25)), tool('zout', 'Zoom Out', () => zoom(0.8)), tool('fit', 'Zoom to Full View', () => fit()),
+    h('span', { class: 'fv-sep' }), clockBtn,
+    h('span', { class: 'fv-spacer' }),
     // (a narrow window: the side panel over the chip, shown by this, as the diagram editors', #2668)
-    panelToggle(root, h('button', { class: 'btn', title: 'Show / hide the properties panel' }, '☰ Properties'), { key: PROPS_KEY })));
-  if (stale) root.append(h('div', { class: 'fv-stale' }, 'The sources changed since this implementation: run Implement Design again to see the new one.'));
+    panelToggle(root, h('button', { class: 'btn', title: 'Show / hide the properties panel' }, '☰ Properties'), { key: PROPS_KEY }),
+    // (the sources changed since the implementation: "Not in sync", the toolbar's notice, never a bar of its own)
+    ...(stale ? [h('span', { class: 'gen-banner out-of-sync fv-stale', title: 'The sources changed since this implementation: run Implement Design again to see the new one.' }, 'Not in sync with the sources')] : []),
+    more.el));
   const svg = S('svg', { class: 'fv-svg', 'aria-label': 'FPGA', role: 'img' });
   const canvas = h('div', { class: 'fv-canvas' }, svg);
   const tip = h('div', { class: 'fv-tip', hidden: true, 'data-no-i18n': '' });

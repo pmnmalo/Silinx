@@ -1,10 +1,12 @@
 /* View Implemented Design (FPGA): web/js/fpgaview.js. The chip is drawn dark (a die) in every theme. */
 .fv { display: flex; flex-direction: column; height: 100%; background: var(--panel, #fff); color: var(--fg, #000); }
-.fv-bar { gap: 6px; flex-wrap: wrap; }
+.fv-bar { gap: 6px; flex-wrap: wrap; position: relative; padding-right: 36px; }   /* (its ⋮ menu's room, at its right end) */
+.fv .fv-bar .tb-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.fv .fv-bar .tb-btn svg { width: 16px; height: 16px; }
+.fv-spacer { flex: 1; }
 .fv .fv-bar .btn { min-width: 0; padding: 0 10px; }
 .fv .fv-bar .btn.on { background: #f5c542; border-color: #b8860b; color: #000; }
 .fv-sep { width: 1px; height: 18px; background: var(--border-light, #ccc); margin: 0 4px; }
-.fv-stale { padding: 4px 10px; background: #fff4ce; color: #5a4a00; border-bottom: 1px solid #e6d690; }
 .fv-main { flex: 1; display: flex; min-height: 0; }
 .fv-canvas { flex: 1; position: relative; min-width: 0; overflow: hidden; background: #0d1117; cursor: grab; }
 .fv-canvas.panning { cursor: grabbing; }

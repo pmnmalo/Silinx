@@ -475,13 +475,13 @@ html[data-ui] .menu-popup .mi:has(> .sc > .collab-roles):hover { background: non
 .doc-toolbar { display: flex; align-items: center; gap: 2px; padding: 2px 4px; background: var(--toolbar-grad); border-bottom: 1px solid #ccc; flex: none; }
 .doc-body { flex: 1; min-height: 0; position: relative; }
 
-.editor-bar .gen-banner, :is(.asm-toolbar, .tt-toolbar) > .gen-banner.read-only { padding: 1px 8px; background: #fff4ce; border: 1px solid #e6d690; border-radius: 3px; color: #5a4a00; }
-:is(.editor-bar .gen-banner, :is(.asm-toolbar, .tt-toolbar) > .gen-banner.read-only) a { color: #0645ad; cursor: pointer; text-decoration: underline; }
+.editor-bar .gen-banner, :is(.asm-toolbar, .tt-toolbar) > .gen-banner.read-only, .doc-toolbar > .gen-banner { padding: 1px 8px; background: #fff4ce; border: 1px solid #e6d690; border-radius: 3px; color: #5a4a00; }
+:is(.editor-bar .gen-banner, :is(.asm-toolbar, .tt-toolbar) > .gen-banner.read-only, .doc-toolbar > .gen-banner) a { color: #0645ad; cursor: pointer; text-decoration: underline; }
 
 .gen-banner.out-of-sync { background: #fdecea; border-color: #e0a0a0; color: #900; }
 /* a read-only document's notice ("Read-only, generated from …"), the same in every editor's toolbar (#2697): at its
    right end, before its ⋮ menu (the schematic's, placed apart), ellipsized when the window is narrow */
-:is(.editor-bar, .se-toolbar, .asm-toolbar, .tt-toolbar) > .gen-banner.read-only { margin-left: auto; min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.editor-bar, .se-toolbar, .asm-toolbar, .tt-toolbar) > .gen-banner.read-only, .doc-toolbar > .gen-banner { margin-left: auto; min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* a read-only document's text field (web/js/lock-fields.js, #5736; the module name, #5718): read only, so that its text
    is still selected and copied, but drawn as the disabled fields beside it */
