@@ -8,7 +8,7 @@ import { runFlow, backendOf, familyOfPart, familyName, deviceFamily, constraints
 import { readConstraints } from '../packages/silinx-fpga/src/constraints.js';
 import { gatemateUtilization, gatematePlaced, gatemateSdc, clockName, RETRIES } from '../packages/silinx-fpga/src/open-flow-gatemate.js';
 import { orderSteps } from '../packages/silinx-fpga/src/open-steps.js';
-import { compareConfigs } from '../scripts/gatemate-measure.mjs';
+import { compareConfigs, gmunpackRead } from '../scripts/gatemate-measure.mjs';
 
 const BLINKY = 'module blinky(input clk, output reg [1:0] led);\n  reg [23:0] c = 0;\n  always @(posedge clk) begin c <= c + 1; led <= c[23:22]; end\nendmodule\n';
 const PINS = '# the evaluation board\'s clock and two of its LEDs\nPin_in "clk" Loc = "IO_SB_A8" | SCHMITT_TRIGGER=true;\nNET "led[0]" Loc = "IO_EB_B1";   # D1\n'
@@ -103,7 +103,6 @@ function memoryIo(ccf, extra = {}) {
 }
 const SPEC = { top: 'blinky', family: 'gatemate', device: 'ccgm1a1', pkg: 'fbga324', speed: '', steps: ['synth', 'translate', 'par', 'trce', 'bitgen'] };
 const warnings = log => log.filter(l => /^WARNING/.test(l));
-const text = v => (typeof v === 'string' ? v : new TextDecoder().decode(v));
 
 test('a design from HDL to its bitstream on the CCGM1A1: synth_gatemate, nextpnr at the CCF\'s pins and clock, gmpack; read back by gmunpack', { timeout: 300000 }, async () => {
   const { log, files, io } = memoryIo(PINS);
@@ -122,10 +121,8 @@ test('a design from HDL to its bitstream on the CCGM1A1: synth_gatemate, nextpnr
   const bit = files['blinky.bit'];
   assert.equal(r.report.bit.size, bit.length);
   assert.match(log.find(l => /^Bitstream: /.test(l)), new RegExp(`^Bitstream: build/blinky\\.bit \\(${bit.length} bytes, gmpack in [\\d.]+ m?s\\)$`));
-  // gmunpack: the configuration nextpnr wrote, setting by setting
-  const { runGmunpack } = await import('@yowasp/nextpnr-himbaechel-gatemate');
-  const back = (await runGmunpack(['design.bit', 'design.cfg'], { 'design.bit': bit }, { stdout: () => {}, stderr: () => {}, fetchProgress: () => {} }))['design.cfg'];
-  const cmp = compareConfigs(files['open/routed.cfg'], text(back));
+  // gmunpack: the configuration nextpnr wrote, setting by setting (read where gmunpack does not trap, #8582)
+  const cmp = compareConfigs(files['open/routed.cfg'], (await gmunpackRead(bit)).text);
   assert.ok(cmp.settings > 100);
   assert.deepEqual([cmp.lost.filter(s => !/FF_INIT/.test(s)), cmp.added], [[], []]);
 });

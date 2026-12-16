@@ -87,10 +87,40 @@ async function run(fn, args, files) {
   }
 }
 
+/** gmunpack's shifts of the heap, in bytes (#8582): none first, then these (each, by the reason below, enough to move a tile's
+ *  block 7 KB from the memory's end; the design that crashed at none read at every one of them up to 16 KB). */
+export const GMUNPACK_SHIFTS = [0, 1000, 4000, 8000];
+
+/**
+ * A bitstream read back by gmunpack (#8582): { text, shift }, the configuration's text and the shift of the heap it was read
+ * at (0 but where gmunpack crashed). Project Peppercorn's gmunpack (v1.13, in @yowasp/nextpnr-himbaechel-gatemate) reads past
+ * the end of every tile's configuration: BaseBitDatabase::data_to_config passes data_bytes_to_array the count of the tile's
+ * bits times 8 where it takes a count of bytes, 7232 bytes read of a block of 113. Only the block's own bits are used, so its
+ * reading is right; but a block within those 7 KB of the end of WebAssembly's memory traps ("memory access out of bounds"),
+ * as on pong-fpga's bitstream on the GateMate EVB. Then read again, the heap shifted by a longer name of the output file (its
+ * string allocated before the chip's blocks): the same reader, the same configuration. Another error, or the trap at every
+ * shift, is thrown.
+ */
+export async function gmunpackRead(bit, { shifts = GMUNPACK_SHIFTS } = {}) {
+  const { runGmunpack } = await load();
+  let trap;
+  for (const shift of shifts) {
+    const out = `design${'_'.repeat(shift)}.cfg`;
+    try {
+      const files = await runGmunpack(['design.bit', out], { 'design.bit': bit }, { stdout: () => {}, stderr: () => {}, fetchProgress: () => {} });
+      return { text: text(files[out]), shift };
+    } catch (e) {
+      if (!(e instanceof WebAssembly.RuntimeError && /memory access out of bounds/.test(e.message))) throw e;
+      trap = e;
+    }
+  }
+  throw new Error(`gmunpack: ${trap.message} at every shift of the heap (${shifts.join(', ')} bytes)`);
+}
+
 /** The GateMate's back half on a synthesised flat Verilog: { synth, par, bit }, each { ok, … } or { ok: false, error }. */
 export async function measureNetlist({ syn, top, mhz = null, device, seed = 1, router }) {
   const ccf = deviceCcf(mhz);
-  const { runYosys, runNextpnrHimbaechelGatemate, runGmpack, runGmunpack } = await load();
+  const { runYosys, runNextpnrHimbaechelGatemate, runGmpack } = await load();
   const r = { device, synth: { ok: false }, par: { ok: false }, bit: { ok: false } };
   const y = await run(runYosys, ['-q', '-p', `read_verilog -sv top_syn.v; synth_gatemate -luttree -nomx8 -top ${top}; write_json netlist.json`], { 'top_syn.v': syn });
   r.synth.warnings = y.lines.filter(l => /^Warning:/.test(l)).map(l => l.replace(/^Warning:\s*/, ''));
@@ -114,10 +144,10 @@ export async function measureNetlist({ syn, top, mhz = null, device, seed = 1, r
   r.bit = { ok: true, size: bit.length, warnings: p.lines.filter(l => /warning/i.test(l)) };
   // the bitstream read back by gmunpack: the configuration nextpnr wrote, its settings that are not zero (a tile nextpnr writes
   // with only zeros is left out of the read back, and so of the bitstream packed again from it); and packed again, the same bytes
-  const u = await run(runGmunpack, ['design.bit', 'unpacked.txt'], { 'design.bit': bit });
-  if (u.error) return { ...r, bit: { ...r.bit, readBack: { error: u.error } } };
-  r.bit.readBack = compareConfigs(text(n.files['impl.txt']), text(u.files['unpacked.txt']));
-  const again = await run(runGmpack, ['unpacked.txt', 'again.bit'], { 'unpacked.txt': u.files['unpacked.txt'] });
+  let u;
+  try { u = await gmunpackRead(bit); } catch (e) { return { ...r, bit: { ...r.bit, readBack: { error: e.message } } }; }
+  r.bit.readBack = { ...compareConfigs(text(n.files['impl.txt']), u.text), ...(u.shift && { shift: u.shift }) };
+  const again = await run(runGmpack, ['unpacked.txt', 'again.bit'], { 'unpacked.txt': u.text });
   r.bit.sameBytes = !again.error && Buffer.compare(Buffer.from(again.files['again.bit']), Buffer.from(bit)) === 0;
   return r;
 }

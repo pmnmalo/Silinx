@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cellCounts, synthSize, splitWarnings, clockMhz, deviceCcf, configSettings, compareConfigs, table, measureNetlist, exampleNetlist, DEVICES, CLOCK_PIN } from '../scripts/gatemate-measure.mjs';
+import { cellCounts, synthSize, splitWarnings, clockMhz, deviceCcf, configSettings, compareConfigs, table, measureNetlist, exampleNetlist, gmunpackRead, GMUNPACK_SHIFTS, DEVICES, CLOCK_PIN } from '../scripts/gatemate-measure.mjs';
 
 test('the parts measured: the CCGM1A1 and CCGM1A2, clk on the A1 Evaluation Board\'s clock pin', () => {
   assert.deepEqual(DEVICES, ['CCGM1A1', 'CCGM1A2']);
@@ -61,6 +61,12 @@ test('nextpnr\'s configuration against the one read back: the same (an all-zero 
   const written = '.tile 1 1 1\nA 1\nB 10\nB 10\n.tile 0 2 39\nIM1.P09 000\n';
   assert.deepEqual(compareConfigs(written, '.tile 1 1 1\nB 10\nA 1\nB 10\n'), { settings: 3, lost: [], added: [] });
   assert.deepEqual(compareConfigs(written, '.tile 1 1 1\nA 1\nB 10\nC 1\n'), { settings: 3, lost: ['.tile 1 1 1|B 10'], added: ['.tile 1 1 1|C 1'] });
+});
+
+test('#8582 gmunpack\'s read back: at no shift of the heap first; an error that is not its trap thrown as it is, not read again', async () => {
+  assert.deepEqual(GMUNPACK_SHIFTS, [0, 1000, 4000, 8000]);
+  // (a bitstream of no command gmunpack knows: its own error, exit status 1)
+  await assert.rejects(gmunpackRead(Buffer.from([0x12, 0x34])), e => e.constructor.name === 'Exit' && e.code === 1);
 });
 
 test('the table: one row per example, what failed and why, the warnings counted, the run time', () => {
