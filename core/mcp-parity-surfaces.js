@@ -10,7 +10,6 @@ import { VIEW, EDITOR } from './mcp-parity.js';
 const V = { view: VIEW }, ED = { editor: EDITOR };
 const STOP = { view: 'a run stopped: the MCP client cancels its call (notifications/cancelled)' };
 const missing = (n, what) => ({ missing: `#${n}: ${what}` });
-const ARRANGE = missing(8614, 'Arrange of an ASM chart and of a state diagram, an ASM chart\'s Encoding, Algebra from Module');
 const PART_TRY = missing(8643, 'a part package\'s Check and Try it');
 // a drawing's Try it bar (its panel's): run by try_it, its steps per cycle; its panel moved or closed, the view's
 const TRY = {
@@ -37,17 +36,18 @@ export const SURFACE_PARITY = {
     ...BAR, ...TRY,
     'Select and move': ED, 'State': ED, 'Decision': ED, 'Case': ED, 'Cond. output': ED, 'Every cycle': ED, 'Delete selection': ED,
     'Validate': ['check_drawing'],
-    '⋮ > Arrange': ARRANGE,
+    '⋮ > Arrange': ['set_fsm arrange'],
     '⋮ > # Snap': ED,
     '⋮ > Verify Property…': ['verify'],
-    '⋮ > Encoding > Binary': ARRANGE, '⋮ > Encoding > Gray': ARRANGE, '⋮ > Encoding > One-hot': ARRANGE, '⋮ > Encoding > Enum / auto': ARRANGE,
+    '⋮ > Encoding > Binary': ['set_fsm encoding'], '⋮ > Encoding > Gray': ['set_fsm encoding'], '⋮ > Encoding > One-hot': ['set_fsm encoding'],
+    '⋮ > Encoding > Enum / auto': ['set_fsm encoding'],
   }),
   ...under('FSM', {
     ...BAR, ...TRY,
     'Select and move': ED, 'State': ED, 'Delete the selected state or transition': ED,
     'Check': ['check_drawing'],
     'Tables': ['edit_fsm'],   // (its transition table: edit_fsm's)
-    '⋮ > Arrange': ARRANGE,
+    '⋮ > Arrange': ['set_fsm arrange'],
     '⋮ > Convert to ASM chart': ['convert_drawing'],
     '⋮ > Verify Property…': ['verify'],
     '⋮ > Coding Style > 3 processes': missing(8642, 'a state diagram\'s Coding Style'),
@@ -60,7 +60,7 @@ export const SURFACE_PARITY = {
     '⋮ > ∑ Analysis': ['related_view'], '⋮ > PNML ⇩': ['pnml export'], '⋮ > PNML ⇧': ['pnml import'],
   }),
   ...under('Truth table', {
-    '⋮ > Algebra from Module…': ARRANGE,
+    '⋮ > Algebra from Module…': ['set_output_logic'],
     '⋮ > Handwritten Algebra…': { editor: EDITOR, tools: ['set_output_logic'] },   // (the pen's input: its table written by write_file)
     ...Object.fromEntries(['As in the Settings', 'Electronics / Engineering: a̅.b + c', 'Text only: /a.b + c', 'Logic / Set theory: ¬a ∧ b ∨ c',
       'VHDL: (not a and b) or c', 'Verilog: (~a & b) | c'].map((n) => [`⋮ > Notation > ${n}`, ['set_notation']])),

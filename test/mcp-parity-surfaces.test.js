@@ -29,18 +29,19 @@ test('#8616 every tool the surfaces\' table names is one of the server\'s; every
   assert.deepEqual(SURFACE_PARITY['Processes > Menu > Process Properties…'], ['set_process_properties']);
   assert.deepEqual(SURFACE_PARITY['Files > Add Copy to Project…'], ['import_source']);
   assert.deepEqual(toolsOf(SURFACE_PARITY['No > Such']), []);
+  // (Arrange, an ASM chart's Encoding, Algebra from Module, #8614)
+  assert.deepEqual(['ASM > ⋮ > Arrange', 'FSM > ⋮ > Arrange', 'ASM > ⋮ > Encoding > One-hot', 'Truth table > ⋮ > Algebra from Module…'].map((k) => SURFACE_PARITY[k]),
+    [['set_fsm arrange'], ['set_fsm arrange'], ['set_fsm encoding'], ['set_output_logic']]);
   // (the Petri net's Analysis and PNML, #8613)
   assert.deepEqual(['∑ Analysis', 'PNML ⇩', 'PNML ⇧'].map((k) => SURFACE_PARITY[`Petri net > ⋮ > ${k}`]), [['related_view'], ['pnml export'], ['pnml import']]);
 });
 
-test('#8616 a tool still missing names its open issue: the drawings\' (#8614), the walk\'s own finds (#8642-#8644)', () => {
+test('#8616 a tool still missing names its open issue: the walk\'s own finds (#8642-#8644)', () => {
   const missing = Object.entries(SURFACE_PARITY).filter(([, e]) => e.missing);
   for (const [path, e] of missing) assert.match(e.missing, /^#\d+: \S/, path);
   const byIssue = (n) => missing.filter(([, e]) => e.missing.startsWith(`#${n}:`)).map(([p]) => p).sort();
-  assert.deepEqual(byIssue(8614), ['ASM > ⋮ > Arrange', 'ASM > ⋮ > Encoding > Binary', 'ASM > ⋮ > Encoding > Enum / auto', 'ASM > ⋮ > Encoding > Gray',
-    'ASM > ⋮ > Encoding > One-hot', 'FSM > ⋮ > Arrange', 'Truth table > ⋮ > Algebra from Module…']);
   assert.deepEqual(byIssue(8642), ['FSM > ⋮ > Coding Style > 2 processes', 'FSM > ⋮ > Coding Style > 3 processes']);
   assert.deepEqual(byIssue(8643), ['Part > Check', 'Part > Reset', 'Part > Try it']);
   assert.deepEqual(byIssue(8644), ['Processes > View C Model']);
-  assert.deepEqual([...new Set(missing.map(([, e]) => e.missing.match(/^#(\d+)/)[1]))].sort(), ['8614', '8642', '8643', '8644']);
+  assert.deepEqual([...new Set(missing.map(([, e]) => e.missing.match(/^#(\d+)/)[1]))].sort(), ['8642', '8643', '8644']);
 });
