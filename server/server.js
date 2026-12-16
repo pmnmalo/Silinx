@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import * as P from './projects.js';
 import { withPlaces } from './project-places.js';
@@ -53,8 +54,14 @@ export function pageCsp(file) {
 
 export { ASSET_CSP } from './asset-routes.js';
 
-/** A loopback address (the server only reachable from this machine). */
-const isLoopback = host => ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(String(host).toLowerCase()) || /^127\./.test(String(host)) || /^::ffff:127\./.test(String(host));
+/** A loopback address (the server only reachable from this machine): localhost, or an IP literal of 127.0.0.0/8 or ::1;
+ *  never a name that only starts with 127. (127.0.0.1.nip.io resolves wherever its owner says, #8720). */
+const isLoopback = host => {
+  const h = String(host).toLowerCase().replace(/^\[(.*)\]$/, '$1');
+  if (h === 'localhost' || h === '::1') return true;
+  const v4 = /^::ffff:(.*)$/.exec(h)?.[1] ?? h;
+  return net.isIPv4(v4) && v4.startsWith('127.');
+};
 
 
 export async function createApp({ host = '127.0.0.1', token = null, codes = createOpenCodes(), relay = relayConfig() } = {}) {
@@ -78,6 +85,13 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   const tokenOk = t => typeof t === 'string' && crypto.timingSafeEqual(digest(t), digest(token));
   app.locals.openCode = () => codes.issue();
   const tokenless = req => (req.method === 'POST' && req.path === '/token') || (req.method === 'GET' && req.path === '/proof');
+  // (every request, the page's files and the downloads on first use, /vendor/…, too: a page rebinding its name to this
+  // server reaches none of it, #8717)
+  app.use((req, res, next) => {
+    const hostName = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+    if (!exposed && hostName && !LOCAL.has(hostName) && hostName !== String(host).toLowerCase()) return res.status(403).set('Cache-Control', 'no-store').json({ error: 'forbidden host' });
+    next();
+  });
   app.use('/api', (req, res, next) => {
     // never cached (#1434): a project's text would stay in the browser's disk cache after the project is deleted
     res.set('Cache-Control', 'no-store');
@@ -86,8 +100,6 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
     // no word of the server's software, #1236)
     const pageVersion = req.get('X-Silinx-Version');
     if (pageVersion && pageVersion !== VERSION) res.set('X-Silinx-Version', VERSION);
-    const hostName = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
-    if (!exposed && hostName && !LOCAL.has(hostName) && hostName !== String(host).toLowerCase()) return res.status(403).json({ error: 'forbidden host' });
     if (token && !tokenless(req) && !tokenOk(req.headers['x-silinx-token']))
       return res.status(403).json({ error: 'this Silinx server needs its token: open the URL it printed at start-up' });
     // a request another site's page made (an <img>, a link, a form: the browser says so in
@@ -162,9 +174,11 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
     next();
   });
   // (a merge's JSON carries its zip, in base64: read by its route, server/merge-routes.js, up to the zip's own limit, #4754)
+  // (the requests that need no token, a code or a nonce, read 1 KB at most: anyone who reaches the server may send them, #8719)
   const jsonBody = express.json({ limit: '20mb' }), OWN_JSON = /^\/projects\/[^/]+\/merge$/;
-  app.use('/api', (req, res, next) => (OWN_JSON.test(req.path) ? next() : jsonBody(req, res, next)));
-  app.use('/api', express.text({ type: 'text/*', limit: '20mb' }));
+  const smallJson = express.json({ limit: '1kb' }), textBody = express.text({ type: 'text/*', limit: '20mb' });
+  app.use('/api', (req, res, next) => (tokenless(req) ? smallJson(req, res, next) : OWN_JSON.test(req.path) ? next() : jsonBody(req, res, next)));
+  app.use('/api', (req, res, next) => (tokenless(req) ? next() : textBody(req, res, next)));
 
   // Content-Security-Policy of the pages: scripts only from the server itself (and the pages' own
   // inline scripts, by their hashes), no plug-ins, no framing; so a script injected into a page

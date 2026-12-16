@@ -39,7 +39,10 @@ read that user's files has the server too.
   start is the only way in, on loopback too (another user of the same computer has none, #2564); it
   refuses an API request another site's page made (`Sec-Fetch-Site`), and such a request of a file Silinx downloads on
   its first use (the firmware's, nextpnr's, #6920), one that changes something from another Origin,
-  and, bound to loopback, one whose Host is not local. The browser a launcher opens is given a one-time code
+  and, bound to loopback, any request whose Host is not local, the page's files and those downloads too (#8717). Loopback is
+  `localhost` or an IP address of 127.0.0.0/8 or `::1`, never a name that only starts with `127.` (#8720). The two
+  requests that need no token (the one-time code's exchange, a second launch's proof) read a body of 1 KB at most
+  (#8719). The browser a launcher opens is given a one-time code
   (single use, for a minute), which the page exchanges for the token, so that the token is on no command line; nor is
   the code: the opener (`open`, `xdg-open`, `start`) is given a page of the configuration folder, readable by its owner
   only and deleted after the code's minute, that leads the browser to the address with its code (#3409); a

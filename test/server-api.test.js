@@ -584,8 +584,13 @@ test('security: foreign Host headers and cross-origin writes are refused', async
   // no Host header at all (HTTP/1.0 style) is accepted
   r = await app.raw('GET', '/api/templates', { headers: { host: '' } });
   assert.equal(r.status, 200);
-  // the static UI is not guarded
-  r = await app.raw('GET', '/', { headers: { host: 'evil.example' } });
+  // the page's files and the downloads on first use are guarded too (#8717: a page rebinding its name to 127.0.0.1)
+  for (const url of ['/', '/core/version.js', '/vendor/micropython-jspi/micropython.mjs', '/vendor/rp2040/x.uf2', '/vendor/nextpnr-ice40/x.js']) {
+    r = await app.raw('GET', url, { headers: { host: 'evil.example' } });
+    assert.equal(r.status, 403, url);
+    assert.deepEqual(r.body, { error: 'forbidden host' }, url);
+  }
+  r = await app.raw('GET', '/', { headers: { host: `localhost:${port}` } });
   assert.equal(r.status, 200);
 
   const body = JSON.stringify({ name: 'Evil' });
@@ -678,7 +683,10 @@ test('#4739 serve on another address than loopback over plain HTTP: refused, not
   assert.equal(exposedRefusal('0.0.0.0'), 'serve --host 0.0.0.0: other computers would reach this server over plain HTTP, and its token, which gives '
     + 'the whole server, would cross the network unencrypted. Give a certificate (--tls-cert <file.pem> --tls-key <file.pem>), or add '
     + '--insecure-http to accept it (a network you trust)');
-  for (const host of ['127.0.0.1', 'localhost', '::1']) assert.equal(exposedRefusal(host), null, host);
+  for (const host of ['127.0.0.1', 'localhost', '::1', '[::1]', '127.1.2.3', '::ffff:127.0.0.1', 'LOCALHOST']) assert.equal(exposedRefusal(host), null, host);
+  // a name that only starts with 127. is no loopback address: it resolves wherever its owner says (#8720)
+  for (const host of ['127.evil.example', '127.0.0.1.nip.io', '127.0.0.1.', '127.0.0.256', '::ffff:192.0.2.7'])
+    assert.equal(exposedRefusal(host), exposedRefusal('0.0.0.0').replace('0.0.0.0', host), host);
   assert.equal(exposedRefusal('0.0.0.0', { insecureHttp: true }), null);
   assert.equal(exposedRefusal('0.0.0.0', { tls: { cert: 'c', key: 'k' } }), null);
 });

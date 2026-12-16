@@ -48,6 +48,22 @@ test('regression #3014: a second launch opens the code only when it is one issue
   assert.doesNotMatch(bin, /#code=\$\{code\}/);
 });
 
+test('#8719 POST /api/token and GET /api/proof, which need no token, read 1 KB of body at most (a 413), the others 20 MB', async () => {
+  const app = await startApp({ token: 'T'.repeat(43) });
+  try {
+    const big = JSON.stringify({ code: 'x'.repeat(4096) });
+    let r = await app.raw('POST', '/api/token', { headers: { origin: app.origin, 'content-type': 'application/json' }, body: big });
+    assert.equal(r.status, 413);
+    assert.deepEqual(r.body, { error: 'request entity too large' });
+    // (a small one is read: an unknown code, refused as such)
+    r = await app.raw('POST', '/api/token', { headers: { origin: app.origin, 'content-type': 'application/json' }, body: '{"code":"x"}' });
+    assert.equal(r.status, 403);
+    // (a text body is not read for them)
+    r = await app.raw('POST', '/api/token', { headers: { origin: app.origin, 'content-type': 'text/plain' }, body: 'x'.repeat(4096) });
+    assert.equal(r.status, 403);
+  } finally { await app.close(); }
+});
+
 test('POST /api/token: the token for a code, once, from the page only (its Origin); expired codes refused', async () => {
   let t = 0;
   const codes = createOpenCodes({ ttl: 60_000, now: () => t });
