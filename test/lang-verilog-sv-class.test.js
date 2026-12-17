@@ -152,7 +152,7 @@ endmodule
 // a test bench's elaboration errors
 const errorsOf = body => simulate([{ path: 't.sv', text: `${PACKET}class D; int y; endclass\nmodule tb;\n${body}\nendmodule\n` }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`);
 
-test('the errors: members, assignments and comparisons of handles, new, the parts not supported yet', () => {
+test('the errors: members, assignments and comparisons of handles, new, the qualifiers not supported yet', () => {
   assert.deepEqual(errorsOf('Packet c; initial begin c = new(1); c.z = 1; end'), ["16: class 'Packet' has no property 'z'"]);
   assert.deepEqual(errorsOf('Packet c; initial begin c = new(1); c.go(); end'), ["16: class 'Packet' has no method 'go'"]);
   assert.deepEqual(errorsOf('Packet c; initial c = 5;'), ["16: a handle of class 'Packet' takes a handle of its class or null, not a value"]);
@@ -162,11 +162,9 @@ test('the errors: members, assignments and comparisons of handles, new, the part
   assert.deepEqual(errorsOf('Packet c, e; initial $display("%0d", c < e);'), ["16: a class handle is compared with == or != to another handle or null, not with '<'"]);
   assert.deepEqual(errorsOf('D d; initial d = new(3);'), ["16: class 'D' has no constructor: new takes no arguments"]);
   assert.deepEqual(errorsOf('int i; initial i = new;'), ['16: new(…) makes an object: assign it to a handle of its class']);
-  assert.deepEqual(errorsOf('Packet c; initial begin c = new(1); c.new(2); end'), ["16: 'new' is called by 'new(…)', not through a handle"]);
-  assert.deepEqual(errorsOf('Packet c; int i; initial begin c = new(1); i = c.show(); end'), ["16: 'c.show' is a procedure/task, not a function"]);
+  assert.deepEqual(errorsOf('Packet c; initial begin c = new(1); c.new(2); end'), ["16: 'new' is called by 'new(…)', or as super.new(…) in a constructor, not through a handle"]);
+  assert.deepEqual(errorsOf('Packet c; int i; initial begin c = new(1); i = c.show(); end'), ["16: 'show' is a procedure/task, not a function"]);
   assert.deepEqual(errorsOf('class E; int a; int a; endclass'), ["16: 'a' is declared twice in class 'E'"]);
-  assert.deepEqual(errorsOf('class F extends D; endclass'), ["16: class 'F' extends 'D': inheritance is not supported yet (#8804)"]);
-  assert.deepEqual(errorsOf('virtual class G; endclass'), ["16: virtual class 'G': not supported yet (#8804)"]);
   assert.deepEqual(errorsOf('class H; static int n; endclass'), ["16: 'static' property 'n': not supported yet (#8804)"]);
   assert.deepEqual(errorsOf('class K; local function void f(); endfunction endclass'), ["16: 'local' method 'f': not supported yet (#8804)"]);
 });
@@ -199,3 +197,105 @@ test('a handle in the waves: its object as text, class and number, or null; and 
   const id = vcd.match(/\$var string 1 (\S+) p \$end/)[1];
   assert.deepEqual(vcd.split('\n').filter(l => l.endsWith(` ${id}`) && l.startsWith('s')), ['snull ' + id, 'sPacket#1 ' + id, 'sPacket#2 ' + id, 'snull ' + id]);
 });
+
+const SHAPES = `virtual class Shape;
+  string name;
+  function new(string n); name = n; endfunction
+  pure virtual function int area();
+  virtual function string kind(); return "shape"; endfunction
+  function void show(); $display("%s %s %0d", name, kind(), area()); endfunction
+endclass
+class Rect extends Shape;
+  int w, h;
+  function new(string n, int w0, int h0); super.new(n); w = w0; h = h0; endfunction
+  virtual function int area(); return w * h; endfunction
+  virtual function string kind(); return "rect"; endfunction
+endclass
+class Square extends Rect;
+  function new(int s); super.new("sq", s, s); endfunction
+  virtual function string kind(); return {"square/", super.kind()}; endfunction
+endclass
+`;
+
+test('#8804 inheritance: extends, super.new, virtual methods chosen by the object\'s class, pure virtual in a virtual class, super.m() (8.13–8.21)', () => {
+  assert.deepEqual(run(`${SHAPES}module tb;
+  Shape s[$];
+  Rect r;
+  Square q;
+  initial begin
+    r = new("r", 2, 3);
+    q = new(4);
+    s.push_back(r); s.push_back(q);
+    foreach (s[i]) s[i].show();
+    $display("%0d %0d %0d", s[1].area(), s[0] == r, s[1] != q);
+  end
+endmodule
+`), ['r rect 6', 'sq square/rect 16', '16 1 0']);
+});
+
+test('#8804 a base\'s handle: its own members and its methods, the virtual ones the object\'s; a property of the same name; extends B(args); a base\'s constructor run with no constructor of its own', () => {
+  assert.deepEqual(run(`class A;
+  int v = 1;
+  function new(int k); v = k; endfunction
+  function int get(); return v; endfunction
+  virtual function int vget(); return v; endfunction
+  function int callv(); return vget(); endfunction
+endclass
+class B extends A(7);
+  int v = 100;
+  function int get(); return v + super.v; endfunction
+  virtual function int vget(); return v; endfunction
+endclass
+class P; int x = 1; function new(); x = 2; endfunction endclass
+class Q extends P; int y = 3; endclass
+module tb;
+  A a; B b; P p; Q q;
+  initial begin
+    b = new;
+    a = b;
+    $display("%0d %0d %0d %0d %0d %0d", a.v, b.v, a.get(), b.get(), a.vget(), a.callv());
+    q = new;
+    p = q;
+    $display("%0d %0d %0d %0d", q.x, p.x, q.y, p == q);
+  end
+endmodule
+`), ['7 100 7 107 100 100', '2 2 3 1']);
+});
+
+test('#8804 $cast: a function, 1 and the handle assigned or 0; a statement, an error when the object is not of the class', () => {
+  const out = sim({ 't.sv': `${SHAPES}module tb;
+  Shape s[$];
+  Rect r;
+  Square q;
+  initial begin
+    r = new("r", 2, 3);
+    q = new(4);
+    s.push_back(r); s.push_back(q);
+    $display("%0d %0d", $cast(r, s[1]), r.area());
+    if (!$cast(q, s[0])) $display("s[0] is no square");
+    $cast(r, null);
+    $display("%0d", r == null);
+    $cast(q, s[0]);
+    $display("not reached");
+  end
+endmodule
+` }, 'tb', { allowErrors: true }).out;
+  assert.deepEqual(out, ['1 16', 's[0] is no square', '1', "$cast failed: an object of class 'Rect' is not a 'Square' (in tb/initial_22)"]);
+});
+
+test('#8804 inheritance\'s errors, at the class or the call', () => {
+  const pre = 'class C; int x; function new(int a); x = a; endfunction endclass virtual class V; pure virtual function int f(); endclass class D extends C; function new(); super.new(1); endfunction endclass\n';
+  const errs = body => simulate([{ path: 't.sv', text: `${pre}module tb;\n${body}\nendmodule\n` }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`);
+  assert.deepEqual(errs('class E extends Nope; endclass'), ["3: class 'E' extends 'Nope', which is not a class"]);
+  assert.deepEqual(errs('V v; initial v = new;'), ["3: class 'V' is virtual: new makes an object of a class that extends it"]);
+  assert.deepEqual(errs('class W extends V; endclass'), ["3: class 'W' does not implement pure virtual method 'f' of class 'V'"]);
+  assert.deepEqual(errs('class X; pure virtual function int g(); endclass'), ["3: pure virtual method 'g' in class 'X', which is not virtual"]);
+  assert.deepEqual(errs('class Y extends V; virtual function int f(); return super.f(); endfunction endclass'), ["3: pure virtual method 'f' of class 'V' has no body: called through super"]);
+  assert.deepEqual(errs('class Z extends C; endclass'), ["3: missing argument 'a' in call to 'new'"]);
+  assert.deepEqual(errs('C c; D d; initial begin c = new(2); d = c; end'), ["3: a handle of class 'C' assigned to one of class 'D': $cast(dst, src) converts a handle to a derived class"]);
+  assert.deepEqual(errs('int i, j; initial $cast(i, j);'), ['3: $cast converts a class handle to a handle of another class here']);
+  assert.deepEqual(errs('class U; endclass C c; U u; initial $cast(c, u);'), ["3: $cast of a handle of class 'U' to class 'C': neither derives from the other"]);
+  assert.deepEqual(errs('C c; initial $cast(c);'), ['3: $cast takes two arguments: the destination and the source']);
+  assert.deepEqual(errs('class U; endclass C c; U u; initial $display("%0d", c == u);'), ["3: handles of classes 'C' and 'U' compared"]);
+});
+

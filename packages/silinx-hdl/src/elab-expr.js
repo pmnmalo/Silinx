@@ -52,6 +52,7 @@ function refNode(E, entry, name) {
     case 'loc': return locNode(E, entry, name);
     case 'alias': return entry.rv;   // VHDL signal parameter: the actual signal itself
     case 'prop': return svClasses(ElabError).propRef(E, entry, name);   // (a class's property in its method, #8804)
+    case 'super': return svClasses(ElabError).superRef(E, entry);   // (this, as its base class)
   }
   return null;
 }
@@ -133,7 +134,7 @@ function bindExpr0(E, e, expect, loc) {
       if (!entry && E.lang === 'verilog' && (e.path || e.name.includes('.'))) {
         // (a method called with no parentheses, q.size or a.unique_index, #8782)
         const sm = svMethod(E, e.name, [], loc, e.path);
-        if (sm?.method) return bindCall(E, sm.method, sm.args, e.name, loc);   // (a class's, h.get, #8804)
+        if (sm?.method) return sm.call(false);   // (a class's, h.get, #8804)
         if (sm && !sm.assign && !sm.stmt) return sm.node;
         const r = hierResolve(E, e.name, e.path, loc);
         if (r?.node) return r.node;

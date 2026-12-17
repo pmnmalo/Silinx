@@ -132,11 +132,34 @@ initial begin
 end
 ```
 
-Inheritance (`extends`, `virtual` methods), `static` members and parameterized classes come next.
+A class may extend another (`extends`): a handle of the base class can hold an object of the derived one, and a
+`virtual` method is the object's own when it is called. `$cast(d, b)` gives a base's handle to a derived one, checking
+the object's class.
+
+```systemverilog
+virtual class Shape;
+  pure virtual function int area();
+endclass
+class Rect extends Shape;
+  int w, h;
+  function new(int a, int b); w = a; h = b; endfunction
+  virtual function int area(); return w * h; endfunction
+endclass
+
+Shape s;
+Rect r;
+initial begin
+  r = new(2, 3);
+  s = r;                        // a Rect is a Shape
+  $display("%0d", s.area());    // 6: Rect's area()
+end
+```
+
+`static` members, `local` and `protected`, and parameterized classes come next.
 
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): class inheritance, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): static and parameterized classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).
