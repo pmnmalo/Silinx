@@ -48,6 +48,9 @@ import { keepOnReload, forgetRecord } from './collab-resume.js';
 import { docsState } from './state-docs.js';
 
 const ARRIVE_MS = 20_000;
+// (#8794: what the room says while its join is answered, before the project is followed: said once it is; an editor
+// link the owner renewed told it follows read only, its owner's word now coming before the join's answer, #8762)
+let early = [];
 let fol = null;   // { name, session, following, driven (the owner's view last followed), top (a module's link's module, opened
                   //   once the project is, #3631), act (the owner's activity put on the page, #4002), front (the
                   //   document in front, as this page left it: another one brought there, once the project has opened (settled), is the
@@ -103,6 +106,7 @@ export async function startFollowing(hash = location.hash) {
 // the room joined, the project arrived (`ms` at most): the session; its failure thrown
 async function joined(link, WS, name, sign, resumed, ms) {
   let session;
+  early = [];
   try {
     // (#3835: a relay's connection made again; a room the owner's page hosts, through the meeting point)
     session = await followRoom({ url: WS ? 'silinx-host:' : relayUrl(link.relay || location.href, 'follow'), WebSocket: WS, room: link.room, key: link.key, sign, owner: link.owner ?? null, user: { name }, onEvent: ev => onEvent(ev), resumed, ...(WS ? { transport: WS.rejoin } : {}) });
@@ -159,6 +163,7 @@ function followed(session, { hash, link, name, resumed = null }) {
   if (resumed) collabLog(session.editor ? `Editing ${collab.owner}'s project "${project.name}" with them again after the page was reloaded.` : `Following ${collab.owner}'s project "${project.name}" again after the page was reloaded.`, 'ok');
   else if (session.editor) collabLog(`Editing ${collab.owner}'s project "${project.name}" with them: its text files and drawings change as you all edit them (Following ${collab.owner}, in the toolbar).`, 'ok');
   else collabLog(`Following ${collab.owner}'s project "${project.name}", read only: their changes appear as they make them, and what they do (their documents, views and selection) while you follow them (Following ${collab.owner}, in the toolbar).`, 'ok');
+  for (const ev of early.splice(0)) onEvent(ev);
   return project.name;
 }
 
@@ -224,7 +229,7 @@ function draw() {
 }
 
 function onEvent(ev) {
-  if (!fol) return;
+  if (!fol) { if (ev.type === 'error') early.push(ev); return; }
   if (ev.type === 'peers' || ev.type === 'activity') { draw(); track(); }
   else if (ev.type === 'offline') {
     collabLog(`WARNING: The connection to ${collab.owner}'s project "${collab.project}" was lost: reconnecting${collab.editor ? ' (your changes meanwhile are sent once it is back)' : ' (what you see is as it was then until it is back)'}.`, 'warn');
