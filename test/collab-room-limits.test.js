@@ -208,6 +208,38 @@ test('#6924 the server\'s relay: the connections waiting for their first message
   } finally { relay.close(); srv.closeAllConnections?.(); await new Promise(r => srv.close(r)); }
 });
 
+test('#8718 regression: another local user\'s idle followers fill 127.0.0.1\'s places; the owner, with its token, still opens its room (a budget of its own)', async () => {
+  const http = await import('node:http');
+  const { WebSocket } = await import('ws');
+  const { attachRelay, RELAY_LIMITS, BUSY, SUBPROTOCOL } = await import('../server/collab-relay.js');
+  const srv = http.createServer();
+  const relay = attachRelay(srv, { limits: { ...RELAY_LIMITS, perAddress: 2 }, tokenOk: t => t === 'T0K3N' });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const open = (role, protocols = [SUBPROTOCOL]) => new Promise((res, rej) => { const w = new WebSocket(`ws://127.0.0.1:${srv.address().port}/api/collab/${role}`, protocols); w.got = []; w.on('message', d => w.got.push(JSON.parse(String(d)))); w.on('open', () => res(w)); w.on('error', rej); });
+  const closed = w => new Promise(r => (w.readyState === 3 ? r(1008) : w.on('close', c => r(c))));
+  const settled = () => new Promise(r => setTimeout(r, 50));
+  try {
+    const idle = [await open('follow'), await open('follow')];
+    await settled();
+    assert.equal(relay.waitingFrom('127.0.0.1'), 2);
+    const more = await open('follow');
+    assert.equal(await closed(more), 1008);
+    assert.deepEqual(more.got, [{ type: 'error', message: BUSY }]);
+    // (the owner, its token in its subprotocols: let in, counted apart)
+    const owner = await open('share', [SUBPROTOCOL, 'token.T0K3N']);
+    await settled();
+    assert.deepEqual([owner.got, owner.readyState], [[], 1]);
+    assert.deepEqual([relay.waitingFrom('127.0.0.1'), relay.waitingFrom('127.0.0.1', { token: true })], [2, 1]);
+    // (a wrong token is refused as before, never in the owners' budget)
+    const wrong = await open('share', [SUBPROTOCOL, 'token.nope']);
+    assert.equal(await closed(wrong), 1008);
+    assert.deepEqual(wrong.got, [{ type: 'error', message: 'sharing a project needs this Silinx server\'s token' }]);
+    for (const w of [...idle, owner]) w.close();
+    await settled();
+    assert.deepEqual([relay.waiting(), relay.waitingFrom('127.0.0.1', { token: true })], [0, 0]);
+  } finally { relay.close(); srv.closeAllConnections?.(); await new Promise(r => srv.close(r)); }
+});
+
 test('#6933 the joins a room forwards to its owner: a burst, then at the rate; past it refused (1008), the owner told nothing of it', async () => {
   assert.deepEqual([ROOM_LIMITS.joinRate, ROOM_LIMITS.joinBurst], [1, 64]);
   let t = 0;
