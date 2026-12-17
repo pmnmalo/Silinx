@@ -44,8 +44,9 @@ read that user's files has the server too.
   the code: the opener (`open`, `xdg-open`, `start`) is given a page of the configuration folder, readable by its owner
   only and deleted after the code's minute, that leads the browser to the address with its code (#3409); a
   second launch opens a server already on its port only when that server proves it holds the token of its file
-  (#2955). The token travels in a request's `X-Silinx-Token` header only, never in a request's address (the printed `#token=` stays in the
-  browser, #3045). The MCP server's `share_project` sends it only to the server it belongs to: a loopback address whose
+  (#2955). The token travels in a request's `X-Silinx-Token` header, and in the owner's upgrade to the relay as a WebSocket
+  subprotocol (`Sec-WebSocket-Protocol: token.<token>`, `server/collab-relay.js`, #8724), never in a request's address
+  (the printed `#token=` stays in the browser, #3045). The MCP server's `share_project` sends it only to the server it belongs to: a loopback address whose
   server proves it holds it, as a second launch asks; a relay on another computer takes its own key (#3181).
 - The pages carry a Content Security Policy with the hashes of their scripts and styles. On the Pages site its `'self'`
   is the whole `pmnmalo.github.io` origin, every Pages site of the account and the development build's `dev/` (#6926),
@@ -172,7 +173,9 @@ read that user's files has the server too.
   `open_link` takes a design's own board and top only as names, as the link's `board=` and `top=` are.
   What an assistant writes into a project the user made (trusted) is the user's own: `write_file` there reaches the native
   tools when the user runs them, a constraints file included (Vivado reads an XDC as Tcl, within the commands Vivado allows
-  there), so an assistant's changes to a trusted project are the user's to review before building (#6928).
+  there), so an assistant's changes to a trusted project are the user's to review before building (#6928). So is a file
+  `import_source` copies from the exchange folder into a trusted project (the MCP's, and the interface's Import Source):
+  the project stays trusted, and an imported constraints file reaches Vivado as a written one does (#8724).
 - What the MCP server tells an assistant of the user's folders (#3412, #3418): its results and errors name the
   workspace and the exchange folder `<workspace>` and `<exchange folder>`, never their absolute paths (the user's name,
   their folders); a file of `build/` it reads is redacted as a report is (the ISE machine's address); and its
