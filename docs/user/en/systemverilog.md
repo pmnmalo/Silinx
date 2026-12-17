@@ -299,11 +299,25 @@ $display("%0.2f%%", c1.get_coverage());
 its sampling. With **Coverage** on, the Coverage report lists each covergroup's coverpoints, their bins hit and never hit,
 and the console warns of the bins never hit.
 
-Not yet: `cross`, transition and `wildcard` bins, covergroup arguments, and covergroups in a class.
+A **cross** counts the combinations of its coverpoints' bins, one bin per pair (or triple…), and `binsof` selects
+some of them to merge, ignore or forbid:
+
+```systemverilog
+c_op_data: cross c_op, c_data {
+  bins big_ops = binsof(c_op) intersect {[4:7]} && binsof(c_data.high);   // one bin for all of them
+  ignore_bins idle = binsof(c_data.zero);
+  illegal_bins bad = binsof(c_op) intersect {7} && binsof(c_data.low);
+}
+```
+
+A cross of a variable, `cross c_op, en;`, makes the variable's coverpoint. The Coverage report lists a cross as
+`c_op_data (c_op × c_data)`, its bins named by their coverpoints' bins, `<auto[3],high>`.
+
+Not yet: transition and `wildcard` bins, covergroup arguments, and covergroups in a class.
 
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): crosses and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

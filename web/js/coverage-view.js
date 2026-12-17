@@ -3,7 +3,7 @@
 // toolbar (Refresh), the instances of the hierarchy, each with its statements, branches, toggles, states, transitions and
 // cover points covered (the test bench's row muted: out of the totals), the design's totals, and what the instance chosen
 // left uncovered (a line or a branch a link to its source); SystemVerilog's covergroups (#8829), each with its
-// coverpoints' bins hit and those never hit; its status line the totals. As every viewer
+// coverpoints' and crosses' bins hit and those never hit; its status line the totals. As every viewer
 // (docs/UI-GUIDELINES.md): no title (its tab's), its messages the console's (web/js/coverage-ui.js).
 import { h } from './ui.js';
 import { statusLine } from './status-line.js';
@@ -58,7 +58,7 @@ export function mountCoverage(el, { report, onOpenSource }) {
       ...data.covergroups.flatMap(g => [
         h('tr', { class: 'cov-cg-group', 'data-cg': g.name }, h('td', { 'data-no-i18n': '' }, g.scope ? `${g.name} (${g.scope})` : g.name), h('td', {}),
           h('td', { class: `num cov-${g.coverage >= 100 ? 'full' : g.coverage > 0 ? 'part' : 'none'}`, 'data-no-i18n': '' }, `${g.coverage}%`), h('td', {})),
-        ...g.points.map(p => h('tr', { class: 'cov-cg-point', 'data-cp': `${g.name}.${p.name}` }, h('td', { 'data-no-i18n': '', style: 'padding-left: 1.4em' }, p.name),
+        ...g.points.map(p => h('tr', { class: 'cov-cg-point', 'data-cp': `${g.name}.${p.name}` }, h('td', { 'data-no-i18n': '', style: 'padding-left: 1.4em' }, p.cross ? `${p.name} (${p.cross.join(' × ')})` : p.name),
           cell(p), h('td', { class: 'num', 'data-no-i18n': '' }, `${p.coverage}%`), h('td', { 'data-no-i18n': '' }, p.uncovered.join(', ')))),
       ]))] : []));
     line.set([...KINDS.filter(([k]) => data.totals[k].total).map(([k, label]) => `${label} ${pct(data.totals[k])}%`),

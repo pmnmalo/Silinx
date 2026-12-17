@@ -1762,7 +1762,17 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   values no other bin has (not counted in the coverage), `ignore_bins` (values left out of every bin) and `illegal_bins`
   (a value sampled in one is an error in the log, "illegal bin b of coverpoint c in covergroup g hit at T: value v", and
   the run goes on); with no bins, automatic ones: one per value up to `option.auto_bin_max` (64), else that many bins of
-  equal ranges. A value with x or z bits is not sampled. Options (`option.x = v;` in the covergroup or a coverpoint):
+  equal ranges. A value with x or z bits is not sampled. A **cross** (part 2, IEEE 1800 19.6), `[label:] cross a, b [, …]
+  [iff (c)] [{ … }]`, of two coverpoints or more (declared before or after it; a variable's name makes its implicit
+  coverpoint, automatic bins, placed before the cross), has one bin per tuple of its coverpoints' bins (their default
+  ones left out), named `<lo,big>`; its body's `bins b = select;` makes one bin of every tuple the select expression
+  takes (those tuples no longer bins of their own; a bins that selects none left is no bin), `ignore_bins` and
+  `illegal_bins` take tuples out (a tuple sampled in an illegal one: "illegal bin b of cross x in covergroup g hit at T:
+  bins <hi,zero>", the run goes on). A select expression: `binsof(p)` (every bin of p), `binsof(p.b)` (bin b, or bins
+  array b's every bin), `binsof(…) intersect { values }` (a bin with a value in the set), `!`, `&&`, `||`, parentheses.
+  A sample counts every tuple of its coverpoints' bins hit (each bin's own iff true) when the cross's iff holds; a
+  coverpoint not sampled (its iff, x or z, ignored or illegal) leaves the cross not sampled. A cross is a point of its
+  covergroup: its coverage its bins covered over its bins, weighted by its own `option.weight`. Options (`option.x = v;` in the covergroup or a coverpoint):
   `at_least` (the hits that cover a bin, 1), `auto_bin_max`, `weight` (a coverpoint's share of its covergroup's coverage,
   1; 0 left out), `goal`, `per_instance`, `comment`. A coverpoint's coverage is its bins covered over its bins (default
   ones left out), a covergroup's its coverpoints' weighted mean: `h.get_inst_coverage()` the instance's,
@@ -1771,11 +1781,15 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   (#8661) lists each covergroup type with its coverage and its coverpoints' bins hit and never hit, adds "covergroup bins
   hit/total" to its totals and its summary line, and warns of each covergroup's bins never hit ("covergroup cg in tb: bins
   c.a, c.b never hit", ten at most named); the MCP's `simulate` with `coverage` returns `covergroups` (summary: each
-  coverpoint's bins never hit; full: every bin's count and each instance's coverage). Errors: `cross`, transition bins
+  coverpoint's bins never hit; full: every bin's count and each instance's coverage; a cross's point names its
+  coverpoints, `cross: ['a', 'b']`, and the report shows it as `x (a × b)`). Errors: transition bins
   (`=>`), `wildcard` bins, a bins `with` filter, `default sequence`, a covergroup's arguments, a covergroup in a class (each
   an error that says it is not supported yet), a coverpoint of a value that is not integral, two coverpoints or bins of one
   name, an unknown option, `default` as an array of bins, `get_coverage()` as a statement and `sample` / `start` / `stop`
-  as a value, a covergroup with an event outside a module; when it runs, a null handle's `sample()`. `covergroup` in a
+  as a value, a covergroup with an event outside a module; a cross of one coverpoint, of a cross, of a name neither a
+  coverpoint nor an integral variable, of more than 65536 bins, a `binsof` of a coverpoint the cross has not or of a bin
+  its coverpoint has not, two bins of one name in a cross, an array of cross bins, a cross bins' `with` or `matches` and a
+  cross's functions; when it runs, a null handle's `sample()`. `covergroup` in a
   Verilog file (`.v`) is named a SystemVerilog construct; synthesis refuses a covergroup and any class's handle.
 
 ## The verification plan and the regression
