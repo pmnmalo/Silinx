@@ -18,7 +18,7 @@ await loadInterfaces();   // (randomization is loaded with the classes, as the a
 function run(text) {
   const r = sim({ 't.sv': text });
   assert.deepEqual(diags({ 't.sv': text }).map(d => `${d.severity} ${d.line}: ${d.message}`), [], 'no diagnostics');
-  return { out: r.out.filter(l => !/^randomize\(\)/.test(l)), warnings: r.sim.log.filter(e => e.kind === 'warning').map(e => e.text) };
+  return { out: r.out.filter(l => !/^(std::)?randomize\(\)/.test(l)), warnings: r.sim.log.filter(e => e.kind === 'warning').map(e => e.text) };
 }
 const nums = line => line.split(' ').map(Number);
 
@@ -165,6 +165,129 @@ test('the errors, each at its line', () => {
   assert.deepEqual(errs(use('r = q.size() with { a < 2; };')), ["error 5: 'with { … }' follows randomize(), not q.size()"]);
   assert.deepEqual(errs(use('r = h.srandom(3);')), ['error 5: srandom(seed) is a statement: it returns nothing']);
   assert.deepEqual(errs('module tb;\n  rand bit [3:0] x;\nendmodule\n'), ["error 2: 'rand' declares a class's random property: declare it in a class, whose randomize() gives its random properties values"]);
+});
+
+test('soft constraints: met when they can be, the later over the earlier, a with block\'s hard ones over them (#8821 part 3)', () => {
+  const { out, warnings } = run(`class S;
+  rand bit [7:0] x;
+  constraint lim { x < 10; }
+  constraint pref { soft x == 3; soft x == 5; soft x == 50; }
+endclass
+module tb;
+  S s = new;
+  initial begin
+    repeat (3) begin void'(s.randomize()); $display("%0d", s.x); end
+    void'(s.randomize() with { x != 5; }); $display("%0d", s.x);
+    void'(s.randomize() with { soft x == 7; }); $display("%0d", s.x);
+  end
+endmodule
+`);
+  assert.deepEqual(warnings, []);
+  // (x == 50 cannot be met with x < 10: left out; x == 5, the later, over x == 3; x != 5: x == 3; the with block's soft, the last, first)
+  assert.deepEqual(out, ['5', '5', '5', '3', '7']);
+});
+
+test('rand_mode and constraint_mode: a property kept as it is, a block left out; their values; srandom keeps them', () => {
+  const { out, warnings } = run(`class M;
+  rand bit [7:0] x, y;
+  constraint cx { x < 4; }
+  constraint cy { y > 250; }
+  task free(); cx.constraint_mode(0); cy.constraint_mode(0); y.rand_mode(0); endtask
+endclass
+module tb;
+  M m = new;
+  int big;
+  initial begin
+    m.y = 9; m.free();
+    $display("%0d %0d %0d %0d", m.x.rand_mode(), m.y.rand_mode(), m.cx.constraint_mode(), m.cy.constraint_mode());
+    for (int i = 0; i < 40; i++) begin void'(m.randomize()); if (m.y != 9) $display("y moved"); if (m.x >= 4) big = 1; end
+    $display("x free %0d", big);
+    m.cy.constraint_mode(1); $display("held %0d", m.randomize());   // (y kept at 9 is still under cy: it cannot be met)
+    m.srandom(2); m.y.rand_mode(1); m.cx.constraint_mode(1);
+    void'(m.randomize()); $display("%0d %0d", m.x < 4, m.y > 250);
+    m.rand_mode(0); m.x = 200; m.constraint_mode(0);
+    $display("%0d %0d", m.randomize(), m.x);
+  end
+endmodule
+`);
+  assert.deepEqual(warnings, ['randomize() of class \'M\' failed at 0 ns: "constraint cy (line 4)" is never met']);
+  assert.deepEqual(out, ['1 0 0 0', 'x free 1', 'held 0', '1 1', '1 200']);
+});
+
+test('pre_randomize and post_randomize: around each randomize(), the object\'s class\'s (an override, through a base handle), no post_randomize when it fails', () => {
+  const { out, warnings } = run(`class B;
+  rand bit [3:0] v;
+  int log[$];
+  constraint c { v < 8; }
+  function void pre_randomize(); log.push_back(1); endfunction
+  function void post_randomize(); log.push_back(v < 8 ? 2 : 9); endfunction
+endclass
+class D extends B;
+  function void post_randomize(); log.push_back(3); endfunction
+endclass
+module tb;
+  B b = new;
+  D d = new;
+  B h;
+  initial begin
+    void'(b.randomize());
+    void'(b.randomize() with { v > 9; });
+    h = d; void'(h.randomize());
+    $display("%p %p", b.log, d.log);
+  end
+endmodule
+`);
+  assert.deepEqual(warnings, ["randomize() of class 'B' failed at 0 ns: v: \"constraint c (line 4)\", \"randomize() with (line 17)\" cannot all be met"]);
+  assert.deepEqual(out, ['(1, 2, 1) (1, 3)']);
+});
+
+test('std::randomize(v, …) with { … }: the variables given new values, the caller\'s names read; a failure 0 and its warning', () => {
+  const { out, warnings } = run(`module tb;
+  int a; bit [3:0] c; int lim = 6; int ok;
+  initial begin
+    repeat (20) begin
+      ok = std::randomize(a, c) with { a > 0; a < lim; c == a + 1; };
+      if (!ok || a <= 0 || a >= 6 || c != a + 1) $display("bad %0d %0d %0d", ok, a, c);
+    end
+    ok = std::randomize(c) with { c > 20; };
+    $display("%0d", ok);
+  end
+endmodule
+`);
+  assert.deepEqual(out, ['0']);
+  assert.deepEqual(warnings, ['std::randomize() failed at 0 ns: c: "randomize() with (line 8)" cannot all be met']);
+});
+
+test('inside on an int: solved, its values from the set (#8827)', () => {
+  const { out, warnings } = run(`class W;
+  rand int v;
+  rand int unsigned u;
+  constraint c { v inside {[-3:-1], 1000000}; u inside {[32'hFFFF_FFF0:32'hFFFF_FFFF]}; }
+endclass
+module tb;
+  W w = new;
+  initial repeat (20) begin
+    if (!w.randomize()) $display("failed");
+    if (!(w.v inside {[-3:-1], 1000000}) || w.u < 32'hFFFF_FFF0) $display("bad %0d %0d", w.v, w.u);
+  end
+endmodule
+`);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(out, []);
+});
+
+test('part 3\'s errors, each at its line', () => {
+  const use = body => `class C;\n  rand bit [7:0] a; bit [7:0] k;\n  constraint c { a < 9; }\nendclass\nmodule tb; C h; int r; real f; initial begin h = new;\n  ${body}\nend endmodule\n`;
+  const errs = text => diags({ 't.sv': text }).map(d => `${d.severity} ${d.line}: ${d.message}`);
+  assert.deepEqual(errs(use('h.k.rand_mode(0);')), ["error 6: 'k' is not a random property of class 'C'"]);
+  assert.deepEqual(errs(use('h.zz.constraint_mode(0);')), ["error 6: 'zz' is not a constraint of class 'C'"]);
+  assert.deepEqual(errs(use('r = h.rand_mode();')), ['error 6: rand_mode() as a value is one random property\'s: h.x.rand_mode(), 1 or 0']);
+  assert.deepEqual(errs(use('h.a.rand_mode();')), ['error 6: rand_mode(on) takes one argument: 0 turns it off, 1 on']);
+  assert.deepEqual(errs(use('std::randomize(r);')), ["error 6: std::randomize() returns 1 or 0: use its value, or void'(std::randomize(…))"]);
+  assert.deepEqual(errs(use('r = std::randomize(f);')), ["error 6: std::randomize: 'f' is not integral (bit, logic, int…)"]);
+  assert.deepEqual(errs(use('r = std::randomize(r + 1);')), ['error 6: std::randomize randomizes variables: give each by its name']);
+  assert.deepEqual(errs('class C;\n  rand bit [3:0] a;\n  constraint c { if (a > 2) soft a == 4; }\nendclass\nmodule tb; endmodule\n'), ["error 3: a soft constraint inside if or -> is not supported: write it at the block's top (constraint c (line 3))"]);
+  assert.deepEqual(errs('class C;\n  rand bit [3:0] a;\n  function void pre_randomize(int z); endfunction\nendclass\nmodule tb; C h; int r; initial begin h = new; r = h.randomize(); end endmodule\n'), ["error 3: pre_randomize of class 'C' takes no argument and is not static"]);
 });
 
 test('#8823 a syntax error in a class: its message at its line, the class read on', () => {

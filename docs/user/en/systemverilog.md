@@ -249,8 +249,28 @@ end
 ```
 
 A derived class's constraint block replaces its base's of the same name. `void'(p.randomize());` drops the result.
-Not yet: `foreach`, `unique` and `soft` in a constraint, `randomize(v)` of chosen variables, `rand_mode` and
-`constraint_mode`, `pre_randomize` / `post_randomize`.
+
+A `soft` constraint is met when it can be: a later one wins over an earlier one, and a `with` block's over the class's.
+`p.len.rand_mode(0)` keeps `len` as it is, `p.c_len.constraint_mode(0)` leaves the block out (`1` turns either back
+on), and `p.len.rand_mode()` says which. A class's `pre_randomize()` and `post_randomize()` run around each
+`randomize()`. `std::randomize(a, b) with { … }` gives a test bench's own variables new values:
+
+```systemverilog
+class Packet;
+  rand bit [3:0] len;
+  constraint c_len { soft len == 4; }                 // unless a with block says otherwise
+  function void post_randomize(); $display("len %0d", len); endfunction
+endclass
+
+initial begin
+  int gap;
+  void'(p.randomize());                               // len 4
+  void'(p.randomize() with { len > 8; });             // the soft one left out
+  if (std::randomize(gap) with { gap inside {[2:6]}; }) #(gap) $display("after %0d", gap);
+end
+```
+
+Not yet: `foreach`, `unique` and `disable soft` in a constraint, and `randomize(v)` of chosen properties.
 
 ## Not supported yet
 

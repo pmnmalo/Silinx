@@ -116,6 +116,14 @@ test('#8825 solve … before …: a first variable with a dist of its own drawn 
   [1 / 8, 1 / 8, 1 / 8, 5 / 8].forEach((p, i) => assert.ok(Math.abs(n[i] - N * p) < 5 * Math.sqrt(N * p * (1 - p)), `m = ${i}: ${n[i]} of ${N}`));
 });
 
+test('#8827 inside on a wide variable: its values from the set, each as likely; an empty one a conflict', () => {
+  const r = randomizer({ vars: [{ name: 'a', width: 32, signed: true }], constraints: 'a inside {[40:41], 1000}; a != 1000;', seed: 3 });
+  const seen = new Set();
+  for (let i = 0; i < 50; i++) seen.add(r.next().get('a'));
+  assert.deepEqual([...seen].sort(), [40n, 41n]);
+  assert.throws(() => randomizer({ vars: [{ name: 'a', width: 32 }], constraints: 'a inside {5}; a > 6;' }).next(), /a: "a inside \{5\};", "a > 6;" cannot all be met/);
+});
+
 test('#8689 search: a large group\'s values found through its relations; groups apart drawn from streams of their own', () => {
   const r = randomizer({ vars: [{ name: 'a', width: 32 }, { name: 'b', width: 32 }, { name: 's', width: 16, signed: true }], constraints: 'a + b == 1000; a > 990; s < -100;', seed: 2 });
   assert.equal(r.solved, 'search');

@@ -1505,7 +1505,7 @@ Random values under constraints (#8689, the verification roadmap's phase 2, #865
 - **Solving** (`packages/silinx-hdl/src/rand-solve.js`): the variables a constraint ties together are solved as a group. A group of 2^20
   combinations at most is solved exactly: every solution as likely as any other, or as its `dist` weights say. A larger
   group is searched, each variable drawn in turn within the bounds its relations give (solved for it, linear through `+`
-  and `-`), near uniform. `solve a before b` draws `a`'s values as if alone (each as likely, or by `a`'s own `dist`, #8825),
+  and `-`), near uniform; a variable `inside` a set of numbers is drawn from the set, each value as likely (#8827). `solve a before b` draws `a`'s values as if alone (each as likely, or by `a`'s own `dist`, #8825),
   then `b`'s.
 - **The seed**: the same seed gives the same values, so a failure replays; each group draws from a stream of its own, so a
   constraint added on one input does not change another's values.
@@ -1728,11 +1728,26 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   (18.7). `randomize()` and `srandom(seed)` in a class's methods are its object's. Each object draws from its own
   stream, seeded from its number, one per call site and per value of what its constraints read, so a run replays and a
   `randc` cycles across the calls of one site; `h.srandom(seed)` starts it again from the seed. `void'(f(…))` drops a
-  function's value. Errors: a random property of another type, a `randc` too wide, an unknown name, an operator the
+  function's value.
+  Part 3 (#8821): `soft e;` (18.5.14) is met when it can be: a randomize() keeps every hard constraint and, from the
+  highest priority down (a later block's or item's over an earlier one's, a `with` block's over the class's), each soft
+  one that can still be met with those kept; the others are left out, with no warning. `h.x.rand_mode(0)` keeps random
+  property `x` as it is (its value read as a constant by the constraints, which still hold on it), `h.c.constraint_mode(0)`
+  leaves block `c` out, `h.rand_mode(0)` / `h.constraint_mode(0)` every one, `1` back on; `h.x.rand_mode()` and
+  `h.c.constraint_mode()` are 1 or 0; in a method, `x.rand_mode(…)`, `c.constraint_mode(…)` and `rand_mode(…)` are its
+  object's; each object keeps its own, `srandom` too. A class's `pre_randomize()` and `post_randomize()` (`function void`,
+  no argument; inherited, or the object's class's override through a base handle) run before randomize() solves and
+  after it succeeded (not after a failure). `std::randomize(v, …) with { … }` (18.12) gives the variables named new
+  values within the with block's constraints (a name among them a variable, any other the caller's), 1 or 0 and a
+  warning "std::randomize() failed at T: …"; its stream is the simulation's, one per call site.
+  Errors: a random property of another type, a `randc` too wide, an unknown name, an operator the
   engine has not (`**`, a bit select with a random index…), a `dist` inside `if` or `->`, `solve … before` of a name
-  that is not a random property, two blocks of one name in a class, `foreach`, `unique`, `soft` and `disable soft` in
-  a constraint (each one error, the block read on), `randomize()` as a statement, `randomize(v, …)`, `with { … }` after
-  another method, `srandom` in an expression; when it runs, a null handle's `randomize()` and a value with x or z bits
+  that is not a random property, two blocks of one name in a class, `foreach`, `unique` and `disable soft` in a
+  constraint (each one error, the block read on), a `soft` constraint inside `if` or `->`, `randomize()` as a statement,
+  `randomize(v, …)`, `with { … }` after another method, `srandom` in an expression, `rand_mode` of a property that is
+  not random and `constraint_mode` of a block the class has not, `rand_mode()` / `constraint_mode()` as a value of the
+  whole object, either with no argument as a statement, a `pre_randomize` / `post_randomize` with arguments or static,
+  `std::randomize` as a statement, of no variable, of an expression or of a variable that is not integral; when it runs, a null handle's `randomize()` and a value with x or z bits
   read by a constraint. `rand`, `randc` and `constraint` outside a class are an error that says they belong in a class.
   `constraint` in a Verilog file (`.v`) is named a SystemVerilog construct; synthesis refuses a class.
 

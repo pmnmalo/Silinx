@@ -8,7 +8,9 @@ const bin = (o, a, b) => ({ op: 'binary', o, a, b });
 const copy = e => structuredClone(e);
 /** `a` inside the set `items` (Parser's insideItem's) as an expression: its items' matches or'ed. */
 export function insideExpr(a, items) {
-  return items.map(it => {
+  // (marked with its operands, `inside`, for a constraint's solver: sv-rand.js, #8821)
+  const plain = items.every(it => it.range || it.op !== 'lit' || !/[xz?]/i.test(it.bits));
+  const e = items.map(it => {
     if (it.range) return bin('&&', bin('>=', copy(a), it.range[0]), bin('<=', copy(a), it.range[1]));
     if (it.op !== 'lit' || !/[xz?]/i.test(it.bits)) return bin('==', copy(a), it);
     // (==?: the literal's x / z / ? bits masked out of both sides; ~ of the mask at the comparison's width, its bits
@@ -17,6 +19,7 @@ export function insideExpr(a, items) {
     const value = { ...it, bits: it.bits.replace(/[xz?]/gi, '0') };
     return bin('==', bin('&', copy(a), { op: 'unary', o: '~', a: mask }), value);
   }).reduce((x, y) => bin('||', x, y));
+  return plain ? { ...e, inside: { a, items } } : e;
 }
 
 /** Parser's methods of this part, assigned to its prototype by parser.js. */

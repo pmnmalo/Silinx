@@ -182,6 +182,24 @@ module tb;
 endmodule
 `;
 
+const KTB = `class Cfg;
+  rand bit [3:0] n;
+  int calls;
+  constraint c { soft n == 6; }
+  function void post_randomize(); calls++; endfunction
+endclass
+module tb;
+  Cfg k = new;
+  int a;
+  initial begin
+    k.calls = 0;
+    void'(k.randomize()); $display("%0d", k.n);
+    k.n.rand_mode(0); k.n = 2; void'(k.randomize()); $display("%0d %0d", k.n, k.calls);
+    if (std::randomize(a) with { a inside {[40:41]}; }) $display("%0d", a >= 40 && a <= 41);
+  end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -221,6 +239,9 @@ before(async () => {
   await ok('new_project', { name: 'rnd' });
   await ok('write_file', { project: 'rnd', path: 'sim/tb.sv', text: RTB });
   await ok('set_top', { project: 'rnd', sim_top: 'tb' });
+  await ok('new_project', { name: 'rmode' });
+  await ok('write_file', { project: 'rmode', path: 'sim/tb.sv', text: KTB });
+  await ok('set_top', { project: 'rmode', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -309,6 +330,12 @@ test("simulate runs a test bench's program block: it reads the design after its 
 test("simulate randomizes a test bench's class: its constraints and a with block met, a failed randomize() 0 and its warning (#8821)", async () => {
   const r = await ok('simulate', { project: 'rnd', time_ns: 10 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 1 1', 'print: 1 1', 'print: 1 1', 'print: 1 1',
-    "warning: randomize() of class 'Pkt' failed at 0 ns: no values of len found that meet \"constraint c (line 3)\", \"randomize() with (line 10)\" (200 attempts: they may conflict)", 'print: 0']);
+    "warning: randomize() of class 'Pkt' failed at 0 ns: len: \"constraint c (line 3)\", \"randomize() with (line 10)\" cannot all be met", 'print: 0']);
+  assert.deepEqual(r.data.warnings, []);
+});
+
+test("simulate runs soft constraints, rand_mode, post_randomize and std::randomize (#8821)", async () => {
+  const r = await ok('simulate', { project: 'rmode', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 6', 'print: 2 2', 'print: 1']);
   assert.deepEqual(r.data.warnings, []);
 });
