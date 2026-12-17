@@ -176,8 +176,9 @@ export const stmtMethods = {
       if (t.t === 'id' && (this.endsCall(this.i + 1) || (this.peek().v === '(' && this.isTaskCall()) || (this.peek().v === '.' && this.isHierTaskCall()))) {
         const name = this.hierName(), path = this.hierPath; const args = [];
         if (this.accept('(')) { if (!this.is(')')) do { args.push(this.expr()); } while (this.accept(',')); this.expect(')'); }
+        const w = this.withClause();
         this.expect(';');
-        return { kind: 'call', name, args, ...(path ? { path } : {}) };
+        return { kind: 'call', name, args, ...(path ? { path } : {}), ...(w ? { with: w } : {}) };
       }
       // assignment
       const target = this.lvalue();
@@ -302,7 +303,7 @@ export const stmtMethods = {
   // after a task call: its ';', or the next statement on a later line (the ';' is missing)
   endsCall(k) {
     const t = this.toks[k];
-    if (this.is(';', t)) return true;
+    if (this.is(';', t) || (t.v === 'with' && this.is('(', this.toks[k + 1]))) return true;   // (q.sort with (…);, #8782)
     const starts = t.t === 'id' || t.t === 'kw' || t.t === 'sys' || ['#', '@', '->', '{'].some(v => this.is(v, t));
     return starts && t.line > this.toks[k - 1].line;
   },
@@ -346,6 +347,8 @@ export const stmtMethods = {
     const path = [{ name: n, index: null }];
     let dyn = false;
     for (;;) {
+      // (an array's reduction methods and, or, xor: keywords as gate names, #8782)
+      if (this.is('.') && ['and', 'or', 'xor'].some(w => this.is(w, this.peek()))) { this.next(); const s = this.next().v; n += '.' + s; path.push({ name: s, index: null }); continue; }
       if (this.is('.') && this.peek().t === 'id') { this.next(); const s = this.ident(); n += '.' + s; path.push({ name: s, index: null }); continue; }
       if (this.is('[')) {
         const k = this.closeBracket(this.i);

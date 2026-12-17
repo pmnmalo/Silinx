@@ -76,6 +76,20 @@ An associative array (`int count[string]`, `byte mem[int]`) holds values by key:
 is new, `count.exists("sub")` asks for one, `count.num()` counts them, and `foreach (count[op])` runs over the keys in
 order, as do `first`, `next`, `last` and `prev`.
 
+The array methods check and reorder them: `q.sum()`, `q.max()`, `q.find with (item > 3)` (a queue of the elements
+found), `q.find_index with (item == 0)`, `q.unique()`, `q.sort()`, `q.rsort() with (item.len())`, `q.shuffle()`. In a
+`with (…)` clause, `item` is the element and `item.index` its index.
+
+```systemverilog
+int got[$], late[$];
+initial begin
+  // … got filled by the monitor
+  late = got.find_index with (item > 100);
+  if (late.size()) $display("%0d results above 100, the first at %0d", late.size(), late[0]);
+  $display("mean %0d", got.sum() / got.size());
+end
+```
+
 ```systemverilog
 int expected[$];
 initial begin
@@ -96,7 +110,7 @@ end
 
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): the array methods (`sum`, `find`, `sort` and the others), classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

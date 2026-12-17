@@ -108,8 +108,8 @@ test("a random sequence of a queue's operations against a JavaScript array", () 
 
 test("the methods a queue or a dynamic array has not, or used where they do not fit: the elaboration's errors", () => {
   const msgs = text => diags({ 't.sv': `module tb; int q[$]; int d[]; int n; initial begin ${text} end endmodule` }).map(d => d.message);
-  assert.deepEqual(msgs('n = q.sum();'), ["'sum' is not a method of a queue (size, delete, push_back, push_front, insert, pop_front, pop_back)"]);
-  assert.deepEqual(msgs('d.push_back(1);'), ["'push_back' is not a method of a dynamic array (size, delete)"]);
+  assert.deepEqual(msgs('n = q.total();'), ["'total' is not a method of a queue (size, delete, push_back, push_front, insert, pop_front, pop_back; the array methods: sum, find, sort…)"]);
+  assert.deepEqual(msgs('d.push_back(1);'), ["'push_back' is not a method of a dynamic array (size, delete; the array methods: sum, find, sort…)"]);
   assert.deepEqual(msgs('n = q.size(1);'), ["a queue's size() takes no arguments"]);
   assert.deepEqual(msgs('d.delete(1);'), ["a dynamic array's delete() takes no arguments"]);
   assert.deepEqual(msgs('q.size();'), ["a queue's size() gives a value: use it in an expression"]);

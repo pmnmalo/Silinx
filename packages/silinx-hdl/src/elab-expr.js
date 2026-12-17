@@ -13,7 +13,7 @@ import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, defaultValue, diag, elabType,
   enumChar, evalRange, fold, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT,
 } from './elaborate.js';
-import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf } from './elab-call.js';
+import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf, svMethod } from './elab-call.js';
 import { bindQueueExpr, queueElem, queueSlice } from './sv-queue.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
@@ -126,6 +126,9 @@ function bindExpr0(E, e, expect, loc) {
       if (e.pkg) throw notDeclared(e.name, loc);
       if (E.lang === 'vhdl' && e.name === 'now') return { k: 'now', t: TIME, unit: 1 };
       if (!entry && E.lang === 'verilog' && (e.path || e.name.includes('.'))) {
+        // (a method called with no parentheses, q.size or a.unique_index, #8782)
+        const sm = svMethod(E, e.name, [], loc, e.path);
+        if (sm && !sm.assign && !sm.stmt) return sm.node;
         const r = hierResolve(E, e.name, e.path, loc);
         if (r?.node) return r.node;
         if (r?.entry) {

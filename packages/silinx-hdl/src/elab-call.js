@@ -147,7 +147,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   // (a SystemVerilog string's method, #8782: s.len(); one that changes s, s.itoa(n), a statement)
-  const sm = name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path) : null;
+  const sm = name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path, e.with) : null;
   if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
   if (sm) return sm.node;
   if (name[0] === '$') {
@@ -500,20 +500,25 @@ function bindString(s, name, args, loc) {
  * name as `base` (its path, `path`: a[i].len()); null when the name's prefix is not a string (a task of another
  * scope…).
  */
-export function svMethod(E, name, args, loc, path) {
+export function svMethod(E, name, args, loc, path, withE = null) {
   const dot = name.lastIndexOf('.');
-  if (E.lang !== 'verilog' || dot < 1) return null;
+  if (E.lang !== 'verilog' || dot < 1) {
+    if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
+    return null;
+  }
   const pre = name.slice(0, dot), segs = path ? path.slice(0, -1) : segments(pre);
   let base = null, lv = null;
   // the prefix as a hierarchical name (top.s), then as its elements and fields (names[0], r.s)
   for (const x of [{ op: 'ref', name: pre, ...(path ? { path: segs } : {}) }, segs && exprOf(segs)]) {
     try { base = x && bindExpr(E, x, null, loc); } catch { base = null; }
     lv = x;
-    if (base?.t.kind === 'str' || base?.t.kind === 'queue' || base?.t.kind === 'assoc') break;
+    if (['str', 'queue', 'assoc', 'array'].includes(base?.t.kind)) break;
   }
   const m = name.slice(dot + 1), at = { base: pre, path: path?.slice(0, -1) };
   // (a dynamic array's or a queue's: sv-queue.js, #8782)
-  if (base?.t.kind === 'queue' || base?.t.kind === 'assoc') return { ...bindQueue(E, base, m, args, loc, lv), ...at };
+  const qm = ['queue', 'assoc', 'array'].includes(base?.t.kind) ? bindQueue(E, base, m, args, loc, lv, withE) : null;
+  if (qm) return { ...qm, ...at };
+  if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
   if (base?.t.kind !== 'str') return null;
   return { ...bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), ...at };
 }
