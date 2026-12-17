@@ -28,7 +28,7 @@ const name = t => (t.dyn ? 'a dynamic array' : 'a queue');
 /** Expression e bound by its queue hooks (a queue's $, {…} or new[] where a queue is expected), or undefined. */
 export function bindQueueExpr(E, e, expect, loc) {
   if (e.op === 'ref' && e.name === '$' && E.dollar) return { k: 'svq', op: 'last', args: [E.dollar], t: INT };
-  if (e.op === 'new') {
+  if (e.op === 'new' && e.size) {
     if (expect?.kind !== 'queue' || !expect.dyn) throw new ElabError('new[] makes a dynamic array: assign it to one', loc);
     const args = [bindExpr(E, e.size, null, loc), ...(e.init ? [bindExpr(E, e.init, expect, loc)] : [])];
     return { k: 'svq', op: 'new', args, dflt: dfltOf(expect), t: expect };
@@ -83,7 +83,7 @@ export function bindQueue(E, q, m, args, loc, lv, withE) {
 }
 
 // an element's value at its type: a vector at its width, anything else as it is
-const fit = (v, et) => (Array.isArray(v) || v.str !== undefined || et.kind === 'queue' || et.kind === 'array' || et.kind === 'str' || v.real !== undefined ? v : V.resize(v, et.w, et.s));
+const fit = (v, et) => (Array.isArray(v) || v.str !== undefined || et.kind === 'queue' || et.kind === 'array' || et.kind === 'str' || v.real !== undefined || V.isObj(v) ? v : V.resize(v, et.w, et.s));
 const bounded = (t, a) => (t.max !== undefined && a.length > t.max + 1 ? a.slice(0, t.max + 1) : a);
 
 /** The value of node n ({ k: 'svq' }) in ctx. */

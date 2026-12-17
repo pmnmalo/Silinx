@@ -71,6 +71,7 @@ export function formatDisplay(args, ctx, defaultRadix = 'd') {
 
 function fmtOne(v, t, spec, width, ctx, prec = '') {
   if (isStr(v)) return v.str;
+  if (V.isObj(v)) return V.svText(v);   // (a class handle, #8804: its class and object's number, or null)
   if (Array.isArray(v)) return toStr(v, t);
   let s;
   if ((spec === 'f' || spec === 'e' || spec === 'g') || (t && t.kind === 'real' && spec === 'd')) {

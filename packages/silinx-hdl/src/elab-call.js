@@ -11,6 +11,7 @@ import * as V from './values.js';
 import { bindExpr, edgeOperand, hierResolve, slvNum, strAsLogic } from './elab-expr.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING } from './util.js';
 import { bindQueue, queueQuery } from './sv-queue.js';
+import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
 // an error at that call, in its file (callNesting: passed up through the functions being bound, to the statement or
@@ -148,6 +149,7 @@ export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   // (a SystemVerilog string's method, #8782: s.len(); one that changes s, s.itoa(n), a statement)
   const sm = name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path, e.with) : null;
+  if (sm?.method) return bindCall(E, sm.method, sm.args, name, loc);   // (a class's method, #8804)
   if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
   if (sm) return sm.node;
   if (name[0] === '$') {
@@ -309,6 +311,7 @@ export function aggregateParamType(entry, k, a) {
 }
 
 export function bindCall(E, entry, rawArgs, name, loc) {
+  if (entry.method) rawArgs = [{ op: 'ref', name: 'this' }, ...rawArgs];   // (a class's method called in another: this's, #8804)
   entry = pickOverload(E, entry, rawArgs, loc);
   const decl = entry.decl;
   if (decl.kind === 'task') throw new ElabError(`'${name}' is a procedure/task, not a function`, loc);
@@ -512,9 +515,16 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   for (const x of [{ op: 'ref', name: pre, ...(path ? { path: segs } : {}) }, segs && exprOf(segs)]) {
     try { base = x && bindExpr(E, x, null, loc); } catch { base = null; }
     lv = x;
-    if (['str', 'queue', 'assoc', 'array'].includes(base?.t.kind)) break;
+    if (['str', 'queue', 'assoc', 'array', 'class', 'null'].includes(base?.t.kind)) break;
   }
   const m = name.slice(dot + 1), at = { base: pre, path: path?.slice(0, -1) };
+  // (a class's method through a handle, #8804: { method, args }, called by the caller)
+  if (base?.t.kind === 'class' || base?.t.kind === 'null') {
+    if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
+    if (base.t.kind === 'null') throw new ElabError(`null has no method '${m}'`, loc);
+    if (!base.t.cls.methods.has(m) && base.t.cls.props.some(p => p.name === m)) return null;   // (h.x: a property, fieldNode's)
+    return svClasses(ElabError, loc).methodCall(E, base, m, args, loc);
+  }
   // (a dynamic array's or a queue's: sv-queue.js, #8782)
   const qm = ['queue', 'assoc', 'array'].includes(base?.t.kind) ? bindQueue(E, base, m, args, loc, lv, withE) : null;
   if (qm) return { ...qm, ...at };

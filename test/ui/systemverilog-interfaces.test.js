@@ -36,13 +36,13 @@ uiTest('#8034 SystemVerilog\'s interfaces: no mark in the editor, Check Syntax c
   await page.waitConsole(/Process "Check Syntax" (completed successfully|failed)[^\n]*$/);
   assert.deepEqual(await lastCheck(page), ['Analyzing Verilog file "basys2/src/bus_if.sv" into library work', 'Analyzing Verilog file "basys2/src/parts.sv" into library work',
     'Analyzing Verilog file "basys2/src/top.sv" into library work', 'Elaborating top module <top>: 5 signals, 3 processes.', 'Process "Check Syntax" completed successfully']);
-  // a class: refused, its message on its line
-  await env.server.api('PUT', `/api/projects/SvIfc/file?path=${encodeURIComponent('basys2/src/stim.sv')}`, 'class stim;\n  rand bit [7:0] v;\nendclass\n');
+  // a program block: refused, its message on its line
+  await env.server.api('PUT', `/api/projects/SvIfc/file?path=${encodeURIComponent('basys2/src/stim.sv')}`, 'program stim;\nendprogram\n');
   await page.eval(() => window.SilinxApp.reloadProject());
   await page.waitFor(() => window.Silinx.fileTree.includes('basys2/src/stim.sv'), [], { what: 'stim.sv in the project' });
   await open(page, 'basys2/src/stim.sv');
-  await page.waitFor(() => window.Silinx.active.editor.diagnostics().length > 0, [], { what: 'the class\'s mark', timeout: 8000 });
-  const msg = "'class': a class, of SystemVerilog's verification language, which Silinx does not support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); write a test bench as a module with initial blocks, tasks and $display";
+  await page.waitFor(() => window.Silinx.active.editor.diagnostics().length > 0, [], { what: 'the program block\'s mark', timeout: 8000 });
+  const msg = "'program': a program block, of SystemVerilog's verification language, which Silinx does not support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); write a test bench as a module with initial blocks, tasks and $display";
   assert.deepEqual(await marked(page), [`error:1: ${msg}`]);
   await page.eval(async () => (await import('/js/processes.js')).checkSyntax('top'));
   await page.waitConsole(/Process "Check Syntax" failed[^\n]*$/);

@@ -18,6 +18,7 @@ import {
 } from './elab-expr.js';
 import { bindBlock, cI } from './elab-stmt.js';
 import { queueType } from './sv-queue.js';
+import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
@@ -275,6 +276,7 @@ export function usesScope(ctx, mod, lang) {
 // ---------------------------------------------------------------- declarations
 export function bindDecl(E, d) {
   switch (d.kind) {
+    case 'class': return svClasses(ElabError, d.loc).declareClass(E, d);   // (SystemVerilog's, #8804)
     case 'type': {
       if (d.type.kind === 'enum') {
         const n = d.type.values.length;
@@ -612,6 +614,7 @@ export function defaultValue(t, lang, net) {
     case 'str': return { str: t.slen ? '\u0000'.repeat(t.slen) : '' };
     case 'queue': return [];
     case 'assoc': return new Map();
+    case 'class': case 'null': return V.NULL_H;
     case 'array':
       if (t.fields) return t.fields.map(f => defaultValue(f.t, lang, net));
       return t.unconstrained ? [] : Array.from({ length: t.len }, () => defaultValue(t.elem, lang, net));
@@ -820,6 +823,7 @@ export function bindLvalue(E, e, loc) {
       if (entry.kind === 'sig') return { k: 'sig', sig: entry.sig, t: entry.t || entry.sig.t, name: e.name };
       if (entry.kind === 'loc') return locNode(E, entry, e.name);
       if (entry.kind === 'alias' && entry.lv) return entry.lv;
+      if (entry.kind === 'prop') return svClasses(ElabError, loc).propRef(E, entry, e.name);   // (a class's property in a method, #8804)
       throw new ElabError(`cannot assign to '${e.name}'`, loc);
     }
     case 'index': {
@@ -841,7 +845,7 @@ export function bindLvalue(E, e, loc) {
       const w = V.toNum(constOf(E, bindExpr(E, e.width), loc));
       return { k: 'pslice', base, start: bindExpr(E, e.start, null, loc), dir: e.dir, t: vecT(w) };
     }
-    case 'field': return fieldNode(E, bindLvalue(E, e.base, loc), e.name, loc);
+    case 'field': { const b = bindLvalue(E, e.base, loc); return fieldNode(E, b.t.kind === 'class' ? bindExpr(E, e.base, null, loc) : b, e.name, loc); }   // (a class's property: through its handle read, #8804)
     case 'apply': {
       let base = bindLvalue(E, { op: 'ref', name: e.name }, loc);
       const args = positional(e.args);
@@ -878,6 +882,7 @@ export function lroot(L) {
 }
 
 export function checkAssignable(E, target, value, loc) {
+  if (target.t.kind === 'class' || value.t.kind === 'class' || value.t.kind === 'null') svClasses(ElabError, loc).checkHandle(target.t, value.t, loc);   // (#8804)
   if (E.lang !== 'vhdl') return;
   const tw = target.t.w, vw = value.t.w;
   if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c')

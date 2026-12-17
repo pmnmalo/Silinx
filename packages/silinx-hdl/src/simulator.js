@@ -305,6 +305,8 @@ export class Simulator {
     if (Array.isArray(nv) || nv instanceof Map) {
       // (strings' and associative arrays' elements too: sameDeep, #8782)
       if (sameDeep(nv, old)) return;
+    } else if (V.isObj(old) || V.isObj(nv)) {
+      if (old === nv) return;   // (a class handle: the same object, #8804)
     } else if (old?.str !== undefined || nv?.str !== undefined) {
       if (old?.str === nv?.str) return;   // (a string signal: its text; V.same took any two strings as equal)
     } else if (!Array.isArray(old) && V.same(old, nv) && old.w === nv.w) return;

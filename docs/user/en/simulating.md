@@ -59,9 +59,9 @@ one: the values it never takes, or the items' order, are left to the synthesis.
 
 A `.sv` source's interfaces and modports are simulated and synthesized: an interface instance `bus` is its signals, seen
 in the waveforms as `bus.data`, `bus.valid`…; a module's port `bus_if.master b` takes the modport's signals, connected by
-name, `.b(bus)` or `.b(bus.slave)`. SystemVerilog's verification language (classes, randomization, covergroups, program
-blocks, mailboxes, semaphores, DPI) is not supported: Check Syntax says so at its line; write the test bench as a module
-with `initial` blocks, tasks and `$display`.
+name, `.b(bus)` or `.b(bus.slave)`. A test bench's strings, queues, dynamic and associative arrays and classes are
+simulated ([SystemVerilog](systemverilog.md#test-benches)); the rest of the verification language (randomization,
+covergroups, program blocks, mailboxes, semaphores, DPI) is not supported yet: Check Syntax says so at its line.
 
 ## After the synthesis
 

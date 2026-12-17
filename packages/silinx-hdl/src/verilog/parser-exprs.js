@@ -113,6 +113,12 @@ export const exprMethods = {
       if (this.accept('(')) { init = this.expr(); this.expect(')'); }
       return { op: 'new', size, init };
     }
+    // (a class's constructor, new or new(args), #8804)
+    if (this.isWord('new') && [';', '(', ')', ','].includes(this.peek().v)) {
+      this.svUse('class');
+      this.next();
+      return { op: 'new', args: this.accept('(') ? this.callArgs() : [] };
+    }
     if (this.is('{')) {
       this.next();
       if (this.accept('}')) return { op: 'concat', parts: [] };   // (SystemVerilog's empty queue, #8782)
@@ -155,6 +161,13 @@ export const exprMethods = {
     throw new Sync();
   },
 
+  /** A call's arguments after its '(', to its ')' read. */
+  callArgs() {
+    const args = [];
+    if (!this.is(')')) do { args.push(this.expr()); } while (this.accept(','));
+    this.expect(')');
+    return args;
+  },
   // an array method's `with (expr)` (IEEE 1800-2017 7.12), or null
   withClause() {
     if (!(this.isWord('with') && this.is('(', this.peek()))) return null;

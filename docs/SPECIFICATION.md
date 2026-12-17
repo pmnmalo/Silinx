@@ -1632,6 +1632,23 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   MCP's `simulate` (their `changes`, `width` null) and in the VCD (a `string` variable, white space and backslashes
   written `\xNN`): a string quoted (`"hi"`), a queue or a dynamic array `'{3, 4}`, an associative array
   `'{"a":1, "b":2}` in its keys' order, numbers in decimal. A fixed array is still not recorded.
+- **Classes** (#8804, IEEE 1800 8), declared in a module or before the modules: `class C; … endclass [: C]`, its
+  properties variables of any type (a handle to a class too, its own), each with its initial value, and its methods
+  functions and tasks, automatic, a task's waits taken. `C h;` is a handle, `null` at first; `h = new;` or
+  `h = new(args)` makes an object, its properties at their initial values (an `int` with none: x, as in a module), then
+  its constructor `function new(…)` run; a class with none takes no arguments. `h.x` reads and writes a property,
+  `h.m(…)` calls a method (`h.m`: a function with no arguments), in a method `x`, `this.x` and `m(…)` those of the object
+  it runs on. Handles are compared with `==` and `!=` (another of the class, or `null`), are true in a condition when they
+  hold an object, are kept in queues and arrays, passed to tasks and functions, returned by them. Two handles of one
+  object share it: a property written through one is read through the other. Reading or writing a property through
+  `null` stops the run with an error at its process ("null handle: its property 'x' read"). A handle is shown, in
+  `$display` (any format) and the waves, as its class and its object's number, `C#2` (numbered from 1 in each run), or
+  `null`; a property's change is not a change of the handle. Errors: a member the class lacks, a handle assigned a value or
+  a handle of another class, a value assigned a handle, `<` and the other comparisons of handles, `new` where no handle
+  is expected, arguments to a class with no constructor, a name declared twice; inheritance (`extends`), `virtual`,
+  `static`, `local`, `protected`, `const`, `extern` and `pure` are the next steps of #8804, each refused by name;
+  `rand`, `randc` and `constraint` (randomization, #8664 phase 4) are refused as in a module. Synthesis refuses a class
+  ("SystemVerilog's class 'C' cannot be synthesized: it belongs to a test bench").
 
 ## The verification plan and the regression
 

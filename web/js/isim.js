@@ -174,6 +174,7 @@ export function typeName(sig) {
     case 'str': return 'string';
     case 'queue': return t.dyn ? 'dynamic array' : 'queue';   // (a test bench's, #8782)
     case 'assoc': return 'associative array';
+    case 'class': return `class ${t.cls.name}`;   // (a handle, #8804)
     case 'array': return vhdl ? `array${t.left !== undefined ? ` [${t.left}${t.desc ? ' downto ' : ' to '}${t.right}]` : ''}` : `Array${t.left !== undefined ? ` [${t.left}:${t.right}]` : ''}`;
     case 'logic':
       if (vhdl) return t.w === 1 && t.scalar ? 'std_logic' : `${t.s ? 'signed' : 'std_logic_vector'}${rng(t)}`;

@@ -15,6 +15,7 @@ import {
 } from './elaborate.js';
 import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf, svMethod } from './elab-call.js';
 import { bindQueueExpr, queueElem, queueSlice } from './sv-queue.js';
+import { svClasses } from './verilog/sv-interfaces-lazy.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -50,6 +51,7 @@ function refNode(E, entry, name) {
     case 'const': return { k: 'c', val: entry.val, t: entry.t, name };
     case 'loc': return locNode(E, entry, name);
     case 'alias': return entry.rv;   // VHDL signal parameter: the actual signal itself
+    case 'prop': return svClasses(ElabError).propRef(E, entry, name);   // (a class's property in its method, #8804)
   }
   return null;
 }
@@ -114,7 +116,10 @@ function bindExpr0(E, e, expect, loc) {
       // ('0 '1 'x 'z: in a context-determined expression the fill extends to the context width)
       return { k: 'c', val: V.fromBits(bit.repeat(w)), t: expect || BIT, fillBit: bit };
     }
+    case 'bound': return e.node;   // (an operand already bound: a method's object, #8804)
+    case 'new': return svClasses(ElabError, loc).newNode(E, e, expect, loc);   // (a class's object, #8804)
     case 'ref': {
+      if (E.lang === 'verilog' && e.name === 'null' && !E.sc.lookup('null')) return { k: 'c', val: V.NULL_H, t: svClasses(ElabError, loc).NULL_T };
       const entry = e.pkg ? packageScope(E.ctx, e.pkg, E.file, loc, E)?.lookup(e.name) : lookupOrErr(E, e.name, loc);
       if (entry?.kind === 'subalias') return bindExpr0(E, { ...e, name: entry.target }, expect, loc);
       if (entry) {
@@ -128,6 +133,7 @@ function bindExpr0(E, e, expect, loc) {
       if (!entry && E.lang === 'verilog' && (e.path || e.name.includes('.'))) {
         // (a method called with no parentheses, q.size or a.unique_index, #8782)
         const sm = svMethod(E, e.name, [], loc, e.path);
+        if (sm?.method) return bindCall(E, sm.method, sm.args, e.name, loc);   // (a class's, h.get, #8804)
         if (sm && !sm.assign && !sm.stmt) return sm.node;
         const r = hierResolve(E, e.name, e.path, loc);
         if (r?.node) return r.node;
@@ -229,6 +235,11 @@ function bindExpr0(E, e, expect, loc) {
 
 // VHDL record element selection r.f: the element of the record (an array of its fields)
 export function fieldNode(E, base, name, loc) {
+  if (base.t.kind === 'class' || base.t.kind === 'null') {   // (a class's property through a handle, #8804)
+    const p = svClasses(ElabError, loc).propNode(E, base, name, loc);
+    if (p) return p;
+    throw new ElabError(`'${name}' is a method of class '${base.t.cls.name}': call it`, loc);
+  }
   // a member of a SystemVerilog packed structure: its bits of the vector
   if (base.t.members) {
     const m = base.t.members.find(x => x.name === name);
@@ -560,6 +571,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (E.lang === 'vhdl' && (BITWISE.has(o) || ARITH.has(o))) { a = strAsLogic(a, b); b = strAsLogic(b, a); }
   // (SystemVerilog's string variable compared, #8782: as text, a literal one too)
   if (E.lang === 'verilog' && (svString(E, a) || svString(E, b))) { const c = compareStrings(o, a, b); if (c) return c; }
+  if (E.lang === 'verilog' && (a.t.w === 0 || b.t.w === 0) && (a.t.kind === 'class' || a.t.kind === 'null' || b.t.kind === 'class' || b.t.kind === 'null')) return svClasses(ElabError, loc).compareHandles(o, a, b, loc);   // (#8804)
   if (E.lang === 'verilog') { a = strVec(E, a); b = strVec(E, b); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o))) { a = slvNum(E, a); b = slvNum(E, b); }
   // REAL operands: floating point (time * real, real / real, comparisons...)

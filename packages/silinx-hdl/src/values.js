@@ -82,6 +82,7 @@ export const withSign = (a, s) => (a.s === s ? a : { ...a, s });
 // Truthiness: 1 if any known 1 bit, X if only unknowns, else 0.
 export function truth(a) {
   if (a.v & ~a.x) return 1;
+  if (a.cls) return 1;   // (a class handle to an object, #8804; null's false)
   return a.x ? -1 : 0;
 }
 export const isTrue = a => truth(a) === 1;
@@ -341,6 +342,7 @@ export function toDec(a, signed = a.s) {
  */
 export function svText(v, t) {
   if (v?.str !== undefined) return JSON.stringify(v.str);
+  if (v?.cls !== undefined) return v.cls ? `${v.cls.name}#${v.id}` : 'null';   // (a class handle, #8804)
   if (Array.isArray(v)) return `'{${v.map(e => svText(e, t?.elem)).join(', ')}}`;
   if (v instanceof Map) {
     const num = k => k[0] === 'n', order = ([a], [b]) => (num(a) && num(b) ? (BigInt(a.slice(1)) < BigInt(b.slice(1)) ? -1 : 1) : a < b ? -1 : 1);
@@ -349,7 +351,10 @@ export function svText(v, t) {
   return v?.w !== undefined ? toDec(v, t?.s ?? v.s) : String(v);
 }
 /** Whether type t is a test bench's string, queue, dynamic or associative array (svText's values, #8782). */
-export const isSvType = t => t?.kind === 'str' || t?.kind === 'queue' || t?.kind === 'assoc';
+export const isSvType = t => t?.kind === 'str' || t?.kind === 'queue' || t?.kind === 'assoc' || t?.kind === 'class';
+/** A class's null handle (#8804: sv-class.js), and is v a handle (an object or null)? */
+export const NULL_H = Object.freeze({ cls: null, id: 0, f: Object.freeze([]) });
+export const isObj = v => v?.cls !== undefined;
 
 export function format(a, radix = 'hex') {
   if (radix === 'bin') return toBin(a);
