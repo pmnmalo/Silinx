@@ -246,6 +246,7 @@ export function bindVlogCall(E, e, expect, loc) {
       case '$rtoi': { const a = A(0); return fold({ k: 'conv', a, ext: true, rtoi: true, t: INT }); }   // truncates
       case '$itor': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: REAL }); }
       case '$realtobits': case '$bitstoreal': return A(0);
+      case '$get_coverage': return svClasses(ElabError, loc).getCoverageNode();   // (the covergroups', #8829)
     }
     throw new ElabError(`system function ${name} is not supported`, loc);
   }

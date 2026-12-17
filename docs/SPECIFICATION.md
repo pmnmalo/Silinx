@@ -1465,9 +1465,10 @@ exercised, per instance of the hierarchy, as an industry simulator's coverage sa
 
 The report (`core/coverage.js` `coverageReport`) lists the instances in the hierarchy's order, the test bench (the top when
 it has no ports and instances inside it) marked and left out of the totals (its cover points counted). Its summary line,
-`Coverage of <top>: statements 8/10 (80%), branches …, toggles …, states …, transitions …, cover points …` (a part only
+`Coverage of <top>: statements 8/10 (80%), branches …, toggles …, states …, transitions …, cover points …, covergroup bins …` (a part only
 when there is one to cover; percentages rounded down), and its warnings: `cover point <name> (<file> line <n>) was never
-reached in <instance>`, `state <s> of <signal> in <instance> never reached` (`states <a>, <b> …`). A restart of the run
+reached in <instance>`, `state <s> of <signal> in <instance> never reached` (`states <a>, <b> …`), `covergroup <g> in <scope>: bin <p>.<b> never hit`
+(`bins …`; SystemVerilog's covergroups, #8829, below). A restart of the run
 counts again from none.
 
 The MCP's `simulate` returns it when asked (`coverage`: `off`, the default, keeping its answer short; `summary`; `full`), of
@@ -1750,6 +1751,32 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   `std::randomize` as a statement, of no variable, of an expression or of a variable that is not integral; when it runs, a null handle's `randomize()` and a value with x or z bits
   read by a constraint. `rand`, `randc` and `constraint` outside a class are an error that says they belong in a class.
   `constraint` in a Verilog file (`.v`) is named a SystemVerilog construct; synthesis refuses a class.
+- **Functional coverage** (#8829, #8664 phase 5, IEEE 1800 19; `packages/silinx-hdl/src/sv-cover.js`, loaded
+  with the classes; read by `verilog/parser-refuse.js`): a `covergroup … endgroup` in a module or a program (or a file,
+  then sampled by its `sample()` only) is a class of its own: `cg h = new;` makes an instance. Its sampling: its event
+  (`covergroup cg @(posedge clk);`: a process of its module that samples every instance at each event), and
+  `h.sample()`, or `h.sample(a, …)` with `with function sample(type a, …)`, whose arguments the coverpoints read. A
+  `coverpoint e` (named `label: coverpoint e`, else by its expression, an integral one) with `iff (c)` (not sampled while
+  `c` is not 1) and its bins: `bins b = {v, [lo:hi], [lo:$]};` one bin of the values listed, `bins b[] = {…}` one bin per
+  value, `bins b[N] = {…}` the values shared among N bins in order (the last one taking the rest), `bins b = default` the
+  values no other bin has (not counted in the coverage), `ignore_bins` (values left out of every bin) and `illegal_bins`
+  (a value sampled in one is an error in the log, "illegal bin b of coverpoint c in covergroup g hit at T: value v", and
+  the run goes on); with no bins, automatic ones: one per value up to `option.auto_bin_max` (64), else that many bins of
+  equal ranges. A value with x or z bits is not sampled. Options (`option.x = v;` in the covergroup or a coverpoint):
+  `at_least` (the hits that cover a bin, 1), `auto_bin_max`, `weight` (a coverpoint's share of its covergroup's coverage,
+  1; 0 left out), `goal`, `per_instance`, `comment`. A coverpoint's coverage is its bins covered over its bins (default
+  ones left out), a covergroup's its coverpoints' weighted mean: `h.get_inst_coverage()` the instance's,
+  `h.get_coverage()` (and `cg::get_coverage()`) its type's, every instance's counts merged, `$get_coverage()` every
+  type's mean, reals from 0 to 100; `h.stop()` and `h.start()` stop and start its sampling. The **Coverage report**
+  (#8661) lists each covergroup type with its coverage and its coverpoints' bins hit and never hit, adds "covergroup bins
+  hit/total" to its totals and its summary line, and warns of each covergroup's bins never hit ("covergroup cg in tb: bins
+  c.a, c.b never hit", ten at most named); the MCP's `simulate` with `coverage` returns `covergroups` (summary: each
+  coverpoint's bins never hit; full: every bin's count and each instance's coverage). Errors: `cross`, transition bins
+  (`=>`), `wildcard` bins, a bins `with` filter, `default sequence`, a covergroup's arguments, a covergroup in a class (each
+  an error that says it is not supported yet), a coverpoint of a value that is not integral, two coverpoints or bins of one
+  name, an unknown option, `default` as an array of bins, `get_coverage()` as a statement and `sample` / `start` / `stop`
+  as a value, a covergroup with an event outside a module; when it runs, a null handle's `sample()`. `covergroup` in a
+  Verilog file (`.v`) is named a SystemVerilog construct; synthesis refuses a covergroup and any class's handle.
 
 ## The verification plan and the regression
 

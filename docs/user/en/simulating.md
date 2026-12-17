@@ -60,9 +60,9 @@ one: the values it never takes, or the items' order, are left to the synthesis.
 A `.sv` source's interfaces and modports are simulated and synthesized: an interface instance `bus` is its signals, seen
 in the waveforms as `bus.data`, `bus.valid`…; a module's port `bus_if.master b` takes the modport's signals, connected by
 name, `.b(bus)` or `.b(bus.slave)`. A test bench's strings, queues, dynamic and associative arrays and classes are
-simulated, with events, mailboxes, semaphores, program blocks and randomization ([SystemVerilog](systemverilog.md#test-benches)); the rest of the
-verification language (covergroups, DPI) is not supported yet: Check Syntax says so at
-its line.
+simulated, with events, mailboxes, semaphores, program blocks, randomization and covergroups ([SystemVerilog](systemverilog.md#test-benches)),
+the covergroups' bins in the Coverage report; the rest of the verification language (virtual interfaces, DPI) is not
+supported yet: Check Syntax says so at its line.
 
 ## After the synthesis
 

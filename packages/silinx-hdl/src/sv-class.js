@@ -20,12 +20,18 @@ import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
 import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
 import { declareConstraints, evalRand, execMode, execSrandom, modeNode, randomizeNode, stdRandomizeNode } from './sv-rand.js';
+import { bindCover, coverCall, coverNew, declareCover, evalCover, execCover, getCoverageNode } from './sv-cover.js';
+export { getCoverageNode };
+/** A covergroup's statement (cgsample, cgtick: sv-cover.js's), bound. */
+export const bindCoverStmt = (E, s, loc) => bindCover(E, s, loc, callNode);
 export { modeNode, stdRandomizeNode };
 
+const COVER_TASKS = new Set(['cgsample', 'cgtick', 'start', 'stop']);
 /** A statement of a built-in method: a mailbox's or a semaphore's (they may wait), an object's srandom (#8821). */
 export function* execBuiltin(s, ctx) {
   if (s.m === 'srandom') return execSrandom(s, ctx);
   if (s.m === 'rand_mode' || s.m === 'constraint_mode') return execMode(s, ctx);
+  if (COVER_TASKS.has(s.m)) return execCover(s, ctx);   // (a covergroup's, #8829)
   return yield* execMailbox(s, ctx);
 }
 
@@ -84,6 +90,7 @@ export function declareClass(E, d) {
     cls.props.push({ name: p.name, t: pt, init: p.init, loc: p.loc, CE, ent });
   }
   declareConstraints(CE, cls, d.constraints);   // (its rand properties and constraint blocks, #8821)
+  if (d.cover) declareCover(CE, cls, d);   // (a covergroup's bins, #8829)
   const methods = d.methods.map(m => (m.qual?.extern ? externBody(E, d, m) : m));
   // (the constructor calls its base's first: super.new(…) written first, or added, with extends B(args)'s arguments)
   const baseNew = base?.methods.has('new');
@@ -254,6 +261,7 @@ export function callNode(E, h, m, args, loc, stmt, withC = null) {
   const cls = h.t.cls, ent = cls?.methods.get(m);
   if (!ent && cls && (m === 'randomize' || m === 'srandom')) return randomizeNode(E, h, m, args, withC, loc, stmt, m === 'randomize' ? hookStmts(E, h, loc) : null);   // (built in, #8821)
   if (!ent && cls && (m === 'rand_mode' || m === 'constraint_mode')) return modeNode(E, h, m, null, args, loc, stmt);
+  if (!ent && cls?.cover && ['get_coverage', 'get_inst_coverage', 'start', 'stop'].includes(m)) return coverCall(E, h, m, args, loc, stmt);
   if (!ent) throw new ElabError(`class '${cls?.name ?? 'null'}' has no method '${m}'`, loc);
   if (ent.decl.ctor && !(h.sup && stmt)) throw new ElabError(`'new' is called by 'new(…)', or as super.new(…) in a constructor, not through a handle`, loc);
   access(E, ent.owner, ent.qual, `method '${m}'`, loc);
@@ -343,7 +351,8 @@ export function evalSvc(n, ctx) {
     }
     case 'cur': return ctx.newObj;
     case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
-    case 'rnd': case 'srnd': case 'mode': return evalRand(n, ctx);   // (h.randomize(), std::randomize(), h.x.rand_mode(), #8821)
+    case 'rnd': case 'srnd': case 'mode': return evalRand(n, ctx);
+    case 'cgcur': case 'cgcov': case 'cgall': return evalCover(n, ctx);   // (a covergroup's, #8829)   // (h.randomize(), std::randomize(), h.x.rand_mode(), #8821)
     case 'sprop': return staticBox(n.cell, ctx)[0];
     case 'copy': {
       const o = evalE(n.src, ctx);
@@ -372,6 +381,7 @@ export function evalSvc(n, ctx) {
       const cls = n.t.cls;
       const id = newId(ctx);
       const o = { cls, id, f: cls.props.map((p, k) => (n.init[k] ? evalE(n.init[k], ctx) : defaultValue(p.t, 'verilog'))) };
+      if (cls.cover) coverNew(o, ctx);   // (a covergroup's counts, #8829)
       if (n.ctor) {
         const saved = ctx.newObj;
         ctx.newObj = o;

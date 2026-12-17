@@ -2,9 +2,9 @@
 // Portuguese strings of a simulation's coverage (#8661): its Coverage report (web/js/coverage-view.js), its process, its
 // marks' tips and its console's lines (core/coverage.js's summary and warnings, said by web/js/coverage-ui.js), merged into
 // the dictionary of i18n.js. The design's names (instances, states, signals, files) are never translated.
-const KIND_PT = { statements: 'instruções', branches: 'ramos', toggles: 'comutações', states: 'estados', transitions: 'transições', 'cover points': 'pontos de cobertura' };
+const KIND_PT = { statements: 'instruções', branches: 'ramos', toggles: 'comutações', states: 'estados', transitions: 'transições', 'cover points': 'pontos de cobertura', 'covergroup bins': 'bins dos covergroups' };
 // the summary's parts: "statements 8/10 (80%), branches …"
-const parts = (s) => s.replace(/(statements|branches|toggles|states|transitions|cover points) (\d+\/\d+ \(\d+%\))/g, (m, k, v) => `${KIND_PT[k]} ${v}`);
+const parts = (s) => s.replace(/(statements|branches|toggles|states|transitions|cover points|covergroup bins) (\d+\/\d+ \(\d+%\))/g, (m, k, v) => `${KIND_PT[k]} ${v}`);
 
 export const COVERAGE_PT = {
   'Coverage Report': 'Relatório de Cobertura',
@@ -15,6 +15,8 @@ export const COVERAGE_PT = {
   'States never reached': 'Estados nunca alcançados', 'Transitions never taken': 'Transições nunca tomadas',
   'Cover points never reached': 'Pontos de cobertura nunca alcançados', 'Everything covered': 'Tudo coberto',
   'Never run in the simulation (its Coverage report)': 'Nunca executada na simulação (o seu Relatório de Cobertura)',
+  'Functional coverage (covergroups)': 'Cobertura funcional (covergroups)', 'Group / coverpoint': 'Grupo / coverpoint', 'Bins hit': 'Bins atingidos',
+  Coverage: 'Cobertura', 'Bins never hit': 'Bins nunca atingidos',
 };
 
 export const COVERAGE_PT_PATTERNS = [
@@ -27,4 +29,7 @@ export const COVERAGE_PT_PATTERNS = [
   [/^WARNING: cover point (\S+) \((\S+) line (\d+)\) was never reached in (\S+)$/, 'AVISO: o ponto de cobertura $1 ($2 linha $3) nunca foi alcançado em $4'],
   [/^WARNING: state (\S+) of (\S+) in (\S+) never reached$/, 'AVISO: o estado $1 de $2 em $3 nunca foi alcançado'],
   [/^WARNING: states (.+) of (\S+) in (\S+) never reached$/, 'AVISO: os estados $1 de $2 em $3 nunca foram alcançados'],
+  [/^Covergroup bins (\d+)%$/, 'Bins dos covergroups $1%'],
+  [/^WARNING: covergroup (\S+)(?: in (\S+))?: bin (.+) never hit$/, (m, g, s, b) => `AVISO: covergroup ${g}${s ? ` em ${s}` : ''}: o bin ${b} nunca foi atingido`],
+  [/^WARNING: covergroup (\S+)(?: in (\S+))?: bins (.+) never hit$/, (m, g, s, b) => `AVISO: covergroup ${g}${s ? ` em ${s}` : ''}: os bins ${b} nunca foram atingidos`],
 ];

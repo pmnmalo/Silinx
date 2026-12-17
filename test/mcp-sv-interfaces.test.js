@@ -78,9 +78,9 @@ test('#8034 an interface\'s project: checked with no warning, simulated, built t
   assert.match(r.text, /Number of Slice Flip Flops: 17 out of 4896/);
 });
 
-test('#8034 a covergroup in a source: Check Syntax\'s error, its message (a program block before #8814, simulated since)', async () => {
-  await ok('write_file', { project: 'ifc', path: 'basys2/src/stim.sv', text: 'covergroup stim;\nendgroup\n' });
+test('#8034 a DPI import in a source: Check Syntax\'s error, its message (a program block before #8814, a covergroup before #8829, simulated since)', async () => {
+  await ok('write_file', { project: 'ifc', path: 'basys2/src/stim.sv', text: 'import "DPI-C" function int f(input int a);\n' });
   const r = await call('check_syntax', { project: 'ifc' });
-  assert.equal(r.text, [`ERROR:HDLCompiler - "basys2/src/stim.sv" Line 1: ${refusedMessage('covergroup')}`,
+  assert.equal(r.text, [`ERROR:HDLCompiler - "basys2/src/stim.sv" Line 1: ${refusedMessage('import', 'import "DPI-C"')}`,
     'Process "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).'].join('\n'));
 });

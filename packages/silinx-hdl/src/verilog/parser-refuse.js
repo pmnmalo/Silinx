@@ -1,22 +1,22 @@
 // Silinx - the Verilog parser's refusals of SystemVerilog's verification language (#8034, phase 6, the maintainer's D6):
-// randomization, constraints, covergroups, virtual interfaces and the DPI (program blocks: parser.js's module(true),
+// randomization, constraints, virtual interfaces and the DPI (program blocks: parser.js's module(true),
 // mailboxes and semaphores: sv-mailbox.js, since #8814). Silinx simulates and synthesizes SystemVerilog's design
 // constructs; each of these is one error, at its first token, that names it and says what to write instead, and the
 // parser goes on after it (an `endgroup`, or the declaration's ';') with no cascade of errors. A class is read here
-// too (#8804, #8664 phase 2: classDecl), with its constraint blocks (#8821: constraintDecl).
+// too (#8804, #8664 phase 2: classDecl), with its constraint blocks (#8821: constraintDecl), and a covergroup (#8829:
+// covergroupDecl, below).
 
 import { Sync } from './parser-defs.js';
 
 // what each construct is, in the message: "'<word>': <what>, of SystemVerilog's verification language, …"
 const WHAT = Object.assign(Object.create(null), {
-  covergroup: 'a covergroup (functional coverage)',
   virtual: 'a virtual interface', import: 'the DPI (a C function called)',
   export: 'the DPI (a function exported to C)',
 });
 // the words a declaration's type starts with that the lexer reads as names
 const TYPE_WORDS = new Set(['bit', 'byte', 'int', 'shortint', 'longint', 'enum', 'struct', 'union', 'string']);
 // a block's end, skipped to
-const END = Object.assign(Object.create(null), { covergroup: 'endgroup' });
+const END = Object.assign(Object.create(null), {});
 // a class's qualifiers of its items (IEEE 1800-2017 8.3)
 const QUALIFIERS = new Set(['static', 'local', 'protected', 'virtual', 'pure', 'extern', 'const', 'rand', 'randc', 'automatic']);
 
@@ -33,7 +33,7 @@ export const refuseMethods = {
   word(v, t = this.tok) { return this.is(v, t) || this.isWord(v, t); },
   /** The verification construct at the current token, if any: its word (a DPI import or export: 'import' / 'export'). */
   verificationWord() {
-    for (const w of ['covergroup', 'constraint']) if (this.word(w)) return w;
+    if (this.word('constraint')) return 'constraint';
     // (rand bit [3:0] x; rand my_t y: a declaration after it; not an instance of a module named rand)
     for (const w of ['rand', 'randc']) if (this.word(w) && (this.peek().t === 'kw' || TYPE_WORDS.has(this.peek().v) || this.typeNames.has(this.peek().v))) return w;
     if (this.word('virtual') && (this.word('interface', this.peek()) || (this.peek().t === 'id' && !this.word('class', this.peek())))) return 'virtual';
@@ -212,7 +212,14 @@ export const refuseMethods = {
     if (this.accept(';')) return;
     // (a constraint block, #8821; rand / randc: a property's qualifiers, below)
     if (this.word('constraint')) { (cls.constraints ??= []).push(this.constraintDecl()); return; }
-    // (a covergroup: refused as in a module)
+    // (a covergroup in a class: phase 5's third part, #8829)
+    if (this.word('covergroup')) {
+      this.error('a covergroup in a class is not supported yet: declare it in the module or program');
+      while (this.tok.t !== 'eof' && !this.word('endgroup')) this.next();
+      this.next();
+      if (this.accept(':')) this.next();
+      return;
+    }
     const refused = this.verificationWord();
     if (refused && refused !== 'rand' && refused !== 'randc') { this.refuseVerification(refused); return; }
     const q = {};
@@ -229,5 +236,156 @@ export const refuseMethods = {
     const decls = [];
     this.netDecl([], decls, true);
     for (const d of decls) if (d.kind === 'signal') cls.props.push(Object.assign(d, { net: 'variable', qual: q }));
+  },
+};
+
+// ===================================================================== covergroups
+// SystemVerilog's covergroups read (#8829, #8664 phase 5; IEEE 1800-2017 19): `covergroup cg [@(event) | with function
+// sample(args)]; … endgroup` in a module, a program or a package, its coverpoints, their bins and its options. A
+// covergroup is read as a class (its type: handles, new, methods) with a `sample` method whose body is one statement,
+// `cgsample`, that counts its bins (sv-cover.js); its sampling event, as a process of the module, `always @(event)`,
+// whose `cgtick` samples the covergroup's instances. Crosses, transition bins, wildcard bins and a covergroup's
+// arguments are refused for now, each one error at its line, the rest of the covergroup read. (Here rather than in a
+// module of its own: the parser is loaded as the app starts, #8829.)
+
+const BIN_KINDS = new Set(['bins', 'ignore_bins', 'illegal_bins']);
+
+/** Parser's methods of the covergroups, assigned to its prototype by parser.js. */
+export const coverMethods = {
+  /** A covergroup: { cls, proc, tok }, cls its class (kind 'class', with `cover`), proc its sampling process or null,
+   *  tok its first token (for a message at its line). */
+  covergroupDecl() {
+    const loc = this.loc(), tok = this.tok;
+    this.svUse('covergroup');
+    this.next();
+    const name = this.ident();
+    this.typeNames.add(name);
+    if (this.is('(')) {   // (a covergroup's arguments, new(…)'s: phase 5's third part)
+      this.error("a covergroup's arguments are not supported yet: read the values it needs from the scope it is in");
+      this.skipParens();
+    }
+    let event = null, sample = null;
+    if (this.is('@')) {
+      this.next();
+      if (this.is('@')) { this.error('a covergroup sampled at a block event (@@) is not supported: give it a signal\'s event'); this.next(); }
+      event = this.eventList();
+      this.expect(';');
+    } else if (this.word('with')) {
+      this.next();
+      if (!this.is('function')) { this.error("expected 'function sample(…)' after 'with'"); throw new Sync(); }
+      this.next();
+      sample = this.funcBody(this.loc(), 'function', true, true);   // (its header alone, ';' read)
+      if (sample.name !== 'sample') this.error(`a covergroup's function is sample(…), not ${sample.name}(…)`);
+    } else this.expect(';');
+    const cover = { points: [], options: [], event: !!event, loc };
+    while (!this.word('endgroup') && this.tok.t !== 'eof') {
+      const i0 = this.i;
+      try { this.coverItem(cover); } catch (e) { if (!(e instanceof Sync)) throw e; this.syncCover(); }
+      if (this.i === i0) this.next();
+    }
+    if (this.word('endgroup')) { this.next(); if (this.accept(':')) this.ident(); } else this.error("expected 'endgroup'");
+    const method = { kind: 'function', name: 'sample', params: sample?.params ?? [], returnType: null, decls: [], body: [{ kind: 'cgsample', loc }], loc, automatic: true, retVar: 'sample', qual: {} };
+    const cls = { kind: 'class', name, virtual: false, base: null, baseArgs: null, props: [], methods: [method], cover, loc };
+    const proc = event ? { kind: 'process', label: `${name}_sample`, sens: event, initial: false, decls: [], body: [{ kind: 'cgtick', name, loc }], loc } : null;
+    return { cls, proc, tok };
+  },
+
+  // an item of a covergroup: an option, a coverpoint (labelled or not), a cross (refused)
+  coverItem(cover) {
+    if (this.accept(';')) return;
+    const loc = this.loc();
+    if ((this.word('option') || this.word('type_option')) && this.is('.', this.peek())) { cover.options.push(this.coverOption()); return; }
+    let label = null;
+    if (this.tok.t === 'id' && this.is(':', this.peek())) { label = this.ident(); this.next(); }
+    if (this.word('cross')) { this.error('cross coverage is not supported yet: cover each coverpoint on its own'); throw new Sync(); }
+    if (!this.word('coverpoint')) { this.error(`expected 'coverpoint', 'cross' or 'option' in a covergroup but found '${this.tok.v || this.tok.t}'`); throw new Sync(); }
+    this.next();
+    const e = this.expr();
+    const iff = this.coverIff();
+    const point = { name: label, e, iff, bins: [], options: [], loc };
+    if (this.accept('{')) {
+      while (!this.is('}') && this.tok.t !== 'eof') {
+        const j0 = this.i;
+        try { this.binsItem(point); } catch (x) { if (!(x instanceof Sync)) throw x; this.syncCover(true); }
+        if (this.i === j0) this.next();
+      }
+      this.expect('}');
+    } else this.expect(';');
+    cover.points.push(point);
+  },
+
+  // option.name = value; / type_option.name = value;
+  coverOption() {
+    const loc = this.loc(), type = this.next().v === 'type_option';
+    this.expect('.');
+    const name = this.ident();
+    this.expect('=');
+    const value = this.expr();
+    this.expect(';');
+    return { name, value, type, loc };
+  },
+
+  // iff (c), or null
+  coverIff() {
+    if (!this.word('iff')) return null;
+    this.next();
+    this.expect('(');
+    const c = this.expr();
+    this.expect(')');
+    return c;
+  },
+
+  // [wildcard] bins | ignore_bins | illegal_bins name [[N] | []] = { values } | default [iff (c)];  option.x = v;
+  binsItem(point) {
+    if (this.accept(';')) return;
+    const loc = this.loc();
+    if (this.word('option') && this.is('.', this.peek())) { point.options.push(this.coverOption()); return; }
+    if (this.word('wildcard')) { this.error('wildcard bins are not supported yet: list the values'); throw new Sync(); }
+    if (!BIN_KINDS.has(this.tok.v)) { this.error(`expected bins, ignore_bins or illegal_bins but found '${this.tok.v || this.tok.t}'`); throw new Sync(); }
+    const kind = this.next().v.replace('_bins', '');
+    const name = this.ident();
+    let array = null;
+    if (this.accept('[')) { array = this.is(']') ? true : this.expr(); this.expect(']'); }
+    this.expect('=');
+    let values = null, dflt = false;
+    if (this.word('default')) {
+      this.next();
+      if (this.word('sequence')) { this.error('default sequence bins are not supported'); throw new Sync(); }
+      dflt = true;
+    } else if (this.is('(')) {
+      this.error('transition bins (a => b) are not supported yet: cover the values');
+      throw new Sync();
+    } else {
+      this.expect('{');
+      values = [];
+      if (!this.is('}')) do { values.push(this.insideItem()); } while (this.accept(','));
+      this.expect('}');
+    }
+    if (this.word('with')) { this.error("a bins' with (…) filter is not supported: list the values"); throw new Sync(); }
+    const iff = this.coverIff();
+    this.expect(';');
+    point.bins.push({ kind, name, array, values, default: dflt, iff, loc });
+  },
+
+  // after an error: past the item's ';' (or its { … }), not past the covergroup's end (inBlock: nor its '}')
+  syncCover(inBlock = false) {
+    let depth = 0;
+    while (this.tok.t !== 'eof' && !this.word('endgroup')) {
+      if (this.is('}') && depth === 0) { if (!inBlock) this.next(); return; }
+      const t = this.next();
+      if (t.v === '{') depth++;
+      else if (t.v === '}' && --depth === 0) return;
+      else if (t.v === ';' && depth === 0) return;
+    }
+  },
+
+  // ( … ) skipped, nested ones with it
+  skipParens() {
+    let depth = 0;
+    do {
+      const t = this.next();
+      if (t.v === '(') depth++;
+      else if (t.v === ')') depth--;
+    } while (depth > 0 && this.tok.t !== 'eof');
   },
 };

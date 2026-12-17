@@ -254,6 +254,8 @@ export function writeModule(ctx) {
     portDecl.push(`  ${p.dir === 'in' ? 'input' : p.dir === 'out' ? 'output' : 'inout'} ${p.dir === 'in' ? 'wire' : 'logic'} ${sgn(s.t) ? 'signed ' : ''}${w > 1 || !s.t.scalar ? `[${w - 1}:0] ` : ''}${sigName.get(s)}${p.dir === 'in' ? '' : initOf(s, w)}`);
   }
   for (const s of design.signals) {
+    // (a class's handle, a covergroup's too: a test bench's, #8829)
+    if (s.t?.kind === 'class') fail(`SystemVerilog's class '${s.t.cls?.name}' cannot be synthesized: it belongs to a test bench`, s, s.file);
     if (portOf.has(s) || skipSig.has(s) || nullVec(s.t)) continue;
     const t = s.t, name = sigName.get(s);
     if (isMem(t) || (Array.isArray(s.val) && !isRec(t))) {
