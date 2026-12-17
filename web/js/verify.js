@@ -76,21 +76,25 @@ export const depthOk = (depth, err) => {
   return err.say(`The depth is a number of clock cycles from 1 to ${MAX_DEPTH}`);
 };
 
-// the depth and the time limit asked (Verify Assertions): { depth, timeLimit }, or null (cancelled)
+// the depth, the time limit and the way asked (Verify Assertions): { depth, timeLimit, composed }, or null (cancelled)
 async function askDepth() {
   const depth = h('input', { type: 'number', min: 1, max: MAX_DEPTH, value: last.depth || VERIFY_DEPTH, style: { width: '6em' } });
+  // (#8774: the instances' modules proved first, each instance then replaced by its assertions)
+  const composed = h('input', { type: 'checkbox', checked: !!last.composed });
   const err = fieldError(), limit = timeLimitField(err);
   const r = await dialog({
     title: ASSERT_PROCESS, width: 460,
     body: h('div', { class: 'verify-dlg' },
       h('p', {}, 'Proves that the module\'s assertions hold for every input sequence, or shows the first clock cycle where one fails.'),
-      h('label', {}, 'Depth (clock cycles):'), depth, limit.row, err.el),
+      h('label', {}, 'Depth (clock cycles):'), depth, limit.row,
+      h('label', { style: { display: 'block', marginTop: '8px' } }, composed, 'Part by part (the instantiated modules first)'), err.el),
     buttons: [{ label: 'Verify', primary: true, value: true, validate: () => depthOk(depth, err) && limit.ok() },
       { label: 'Cancel', value: null }],
   });
   if (!r) return null;
   last.depth = +depth.value;
-  return { depth: +depth.value, timeLimit: +limit.input.value };
+  last.composed = composed.checked;
+  return { depth: +depth.value, timeLimit: +limit.input.value, composed: composed.checked };
 }
 
 /** Verify Equivalence of module `mod`: the reference asked, the check run, a counterexample simulated. */
@@ -105,23 +109,25 @@ export async function verifyProcess(mod, { reference, depth, timeLimit } = {}) {
 }
 
 /** Verify Assertions of module `mod`: the depth asked, its assertions proved, a counterexample simulated. */
-export async function assertProcess(mod, { depth, timeLimit } = {}) {
-  if (depth == null) { const a = await askDepth(); if (!a) return null; ({ depth, timeLimit } = a); }
-  try { return await verifyInner(mod, { depth, timeLimit }); }
+export async function assertProcess(mod, { depth, timeLimit, composed = false } = {}) {
+  if (depth == null) { const a = await askDepth(); if (!a) return null; ({ depth, timeLimit, composed } = a); }
+  try { return await verifyInner(mod, { depth, timeLimit, composed }); }
   catch (e) { setStatus('verify-assert', 'err'); log(`ERROR:Verify - ${e.message}`, 'err'); return null; }
 }
 
-async function verifyInner(mod, { reference = null, depth, timeLimit }) {
+async function verifyInner(mod, { reference = null, depth, timeLimit, composed = false }) {
   const id = reference ? 'verify' : 'verify-assert';
   if (!await saveAll()) { setStatus(id, 'err'); return null; }
   setStatus(id, 'running');
   const srcs = verifySources();
   // (Yosys: the page's workers, or the browser edition's own, as the emulator's compiled engine runs it)
   const run = await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone);
-  const r = reference ? await verifyEquivalence(srcs, { top: mod, reference, depth, timeLimit, run }) : await verifyAssertions(srcs, { top: mod, depth, timeLimit, run });
+  const C = composed ? await import('/core/verify-compose.js') : null;
+  const r = reference ? await verifyEquivalence(srcs, { top: mod, reference, depth, timeLimit, run })
+    : C ? await C.verifyComposed(srcs, { top: mod, depth, timeLimit, run }) : await verifyAssertions(srcs, { top: mod, depth, timeLimit, run });
   const tb = benchName(r.top);
   const bench = r.status === 'failed' ? await writeBench(tb, inDevice(S.project, `sim/${tb}.${r.lang === 'vhdl' ? 'vhd' : 'v'}`), () => counterexampleBench(r, { name: tb })) : null;
-  for (const m of (reference ? verifyMessages : assertMessages)(r, { bench })) log(m.text, m.kind === 'info' ? undefined : m.kind);
+  for (const m of (reference ? verifyMessages : C ? C.composedMessages : assertMessages)(r, { bench })) log(m.text, m.kind === 'info' ? undefined : m.kind);
   setStatus(id, r.status === 'proved' && !r.warnings.length ? 'ok' : r.status === 'proved' || r.status === 'bounded' || (r.status === 'timeout' && r.checked) ? 'warn' : 'err');
   // the counterexample replayed: the waveform viewer shows it, the console the same difference
   if (bench) await runSimulation(tb);

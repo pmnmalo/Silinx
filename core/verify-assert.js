@@ -45,7 +45,7 @@ export function countAssertions(design) {
  * Prove the assertions of module `top` of the sources ([{ path, text, lang }]): proved (by induction), bounded (none
  * fails in the first `depth` clock cycles) or failed (the counterexample, replayed). run(args, files, onLine): Yosys's.
  */
-export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, timeLimit = VERIFY_TIME_LIMIT, run, onLine = () => {} } = {}) {
+export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, timeLimit = VERIFY_TIME_LIMIT, run, onLine = () => {}, transform = null, free = false } = {}) {
   const error = (...errors) => ({ status: 'error', errors, warnings: [], depth });
   if (!top) return error('no module to verify');
   if (!(Number.isInteger(depth) && depth >= 1 && depth <= MAX_DEPTH)) return error(`the depth must be a number of clock cycles from 1 to ${MAX_DEPTH}`);
@@ -55,6 +55,8 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   if (libErrs.length) return error(...libErrs.slice(0, 5).map(e => `${e.file}:${e.line} ${e.message}`));
   const uut = moduleOf(lib, top, 'the module');
   if (uut.error) return error(uut.error);
+  // (#8774: the design abstracted, core/verify-compose.js's; free: what nothing drives left free in ABC's proofs too)
+  if (transform) uut.design = transform(uut.design);
   const { asserts, assumes } = countAssertions(uut.design);
   const bad = uut.ports.filter(p => p.dir === 'inout' || p.kind === 'other');
   if (bad.length) return error(`port ${bad[0].name} of '${uut.unit.name}' is ${bad[0].dir === 'inout' ? 'bidirectional' : 'of a type Verify cannot drive (bits, vectors and integers only)'}`);
@@ -85,8 +87,8 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   // (steps: the counterexample's length as Yosys gives it)
   const out = { ...r, steps: r.cycle, errors: [], warnings: [...warnings, ...r.warnings], depth, top: uut.unit.name, reference: null,
     lang: uut.unit.lang, ports, clocks: uut.clocks, asserts, assumes, lives: lives.length, log: lines };
-  if (asserts && r.status === 'bounded') Object.assign(out, await unbounded(run, text, left(), log));
-  if (lives.length && (out.status === 'proved' || out.status === 'bounded')) return liveness(out, run, text, { lives, depth, left: left(), inputs: inputs.filter(n => !uut.clocks.includes(n)), onLine: log });
+  if (asserts && r.status === 'bounded') Object.assign(out, await unbounded(run, text, left(), log, free));
+  if (lives.length && (out.status === 'proved' || out.status === 'bounded')) return liveness(out, run, text, { lives, depth, left: left(), inputs: inputs.filter(n => !uut.clocks.includes(n)), free, onLine: log });
   if (r.status !== 'failed') return out;
   // the counterexample replayed: the first assertion the simulator reports, and its clock cycle: a clocked assertion
   // fails at the rising edge of the cycle whose values it reads (which Yosys reports a cycle later), a combinational one
@@ -122,10 +124,10 @@ async function liveness(out, run, text, opts) {
 // (#8774) the induction did not succeed: ABC's pdr, PDR_SECONDS at most (the time limit's rest): { status: 'proved',
 // method: 'pdr' } (an inductive invariant found), { beyond } (an assertion fails after the depth: the depth that shows
 // its counterexample) or nothing (undecided: bounded as it was)
-async function unbounded(run, text, left, onLine) {
+async function unbounded(run, text, left, onLine, free) {
   if (left <= 1) return {};
   let w;
-  try { w = await runWithin(run, ['-p', assertPdrScript(Math.min(PDR_SECONDS, left - 1))], { [`${UUT}.sv`]: text, ...abcFiles() }, onLine, left); }
+  try { w = await runWithin(run, ['-p', assertPdrScript(Math.min(PDR_SECONDS, left - 1), { free })], { [`${UUT}.sv`]: text, ...abcFiles() }, onLine, left); }
   catch { return {}; }
   const p = w.timedOut ? null : readAssertPdr(w.files);
   return p === 'proved' ? { status: 'proved', method: 'pdr' } : p ? { beyond: p.frame + 1 } : {};

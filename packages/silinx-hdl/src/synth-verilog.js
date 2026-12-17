@@ -138,6 +138,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   // its port signals remain, with the processes that drive its inputs from their actuals.
   const prims = [], skipSig = new Set(), skipProc = new Set();
   const primDriven = new Set();  // signals driven by a primitive's output: no initial value of their own
+  for (const sg of design.free || []) primDriven.add(sg);   // (and those an abstracted instance drove, free: Verify's, #8774)
   (function walk(inst) {
     for (const c of inst.children || []) {
       if (!String(c.file || '').startsWith('<silinx>/')) { walk(c); continue; }

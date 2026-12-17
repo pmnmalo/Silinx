@@ -50,10 +50,10 @@ const plain = n => n.replace(/silinx\$live(\d+)/g, 'silinx_live$1_');
 export const liveText = text => plain(String(text));
 
 /** Yosys's script: the flat module's AIG, its live wires and `trigger` (an assumption broken) its outputs. */
-function liveScript() {
+function liveScript(free = false) {
   return [
     // (the live wires made outputs at once: read by nothing else, they and their registers are dead logic to opt_clean)
-    `read_verilog -sv -formal ${UUT}.sv`, `hierarchy -top ${UUT}`, 'proc', 'expose w:*silinx_live*_', 'memory', 'opt_clean', 'async2sync',
+    `read_verilog -sv -formal ${UUT}.sv`, `hierarchy -top ${UUT}`, 'proc', ...(free ? ['setundef -undriven -expose'] : []), 'expose w:*silinx_live*_', 'memory', 'opt_clean', 'async2sync',
     // (its safety assertions are Verify Assertions'; its assumptions kept: made assertions, miter's trigger)
     'chformal -assert -remove', 'chformal -cover -remove', 'chformal -assume2assert', 'chformal -lower',
     `miter -assert -flatten -make_outputs ${UUT} ${MITER}`, `hierarchy -top ${MITER}`, 'opt_clean',
@@ -178,9 +178,9 @@ function lasso(text, s) {
  * 'proved' | 'failed' | 'bounded' | 'timeout' | 'error', method, property ({ file, line } of the one that fails), loop,
  * cycles (the inputs `inputs`' alone, the loop's cycles once) }.
  */
-export async function proveLiveness(run, text, { lives, depth, left, inputs, onLine = () => {} }) {
+export async function proveLiveness(run, text, { lives, depth, left, inputs, free = false, onLine = () => {} }) {
   const t0 = Date.now(), rest = () => left - (Date.now() - t0) / 1000;
-  const a = await runWithin(run, ['-p', liveScript()], { 'silinx_uut.sv': liveText(text) }, onLine, Math.max(rest(), 0.001));
+  const a = await runWithin(run, ['-p', liveScript(free)], { 'silinx_uut.sv': liveText(text) }, onLine, Math.max(rest(), 0.001));
   if (a.timedOut) return { status: 'timeout' };
   const aag = a.files?.[LIVE_AAG];
   const s = aag && toSafety(typeof aag === 'string' ? aag : new TextDecoder().decode(aag), lives.map(l => l.name));

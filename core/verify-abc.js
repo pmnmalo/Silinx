@@ -84,9 +84,11 @@ const ASSERT_AIG = 'silinx_assert.aig', ASSERT_STATUS = 'silinx_assert_pdr.sts';
  * Verify Assertions reads it (core/verify.js assertScript), `miter -assert` (its one output an assertion failing, its
  * assumptions kept as constraints), its registers at their initial values (0 when they have none), then pdr.
  */
-export function assertPdrScript(seconds) {
+export function assertPdrScript(seconds, { free = false } = {}) {
   return [
-    `read_verilog -sv -formal ${UUT}.sv`, 'proc', 'memory', 'opt_clean', 'async2sync', 'chformal -lower', `hierarchy -top ${UUT}`, 'opt_clean',
+    `read_verilog -sv -formal ${UUT}.sv`, 'proc', 'memory', 'opt_clean', 'async2sync', 'chformal -lower', `hierarchy -top ${UUT}`,
+    // (free, #8774: a signal nothing drives, an abstracted instance's, an input of its own, as Yosys's SAT takes it)
+    ...(free ? ['setundef -undriven -expose'] : []), 'opt_clean',
     `miter -assert -flatten ${UUT} ${MITER}`, `hierarchy -top ${MITER}`, 'opt_clean',
     'setundef -zero -init', 'techmap', 'opt -fast', 'dffunmap', 'setundef -zero', 'aigmap', 'opt_clean', `write_aiger -zinit ${ASSERT_AIG}`,
     `design -reset`, `read_verilog ${ABC_HOST}`, 'hierarchy -top silinx_abc', 'techmap',

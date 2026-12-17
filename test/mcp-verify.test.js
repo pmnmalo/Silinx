@@ -218,3 +218,15 @@ test('#8774 verify with the property returns: traffic\'s lights kept away from C
     'Process "Verify Property" failed', 'Simulation of verify_traffic:', '  VERIFY: 3 clock cycle(s) replayed'].join('\n'));
   assert.deepEqual([r.data.status, r.data.holds, r.data.cycle, r.data.live, r.data.property], ['failed', false, 3, { status: 'failed', loop: { from: 2, to: 2 } }, { kind: 'returns', state: 'CARS' }]);
 });
+
+test('#8774 verify compositional: the counters proved alone, then the top with each replaced by its assertion; the refusal', async () => {
+  await ok('new_project', { name: 'cp' });
+  await ok('write_file', { project: 'cp', path: 'xc3s250e/src/cnt.v', text: "module cnt (input clk, input en, output reg [3:0] c = 0);\n  always @(posedge clk) if (en) c <= (c == 4'd9) ? 4'd0 : c + 1'b1;\n  always @(posedge clk) assert (c <= 4'd9);\nendmodule\n" });
+  await ok('write_file', { project: 'cp', path: 'xc3s250e/src/top.v', text: "module top (input clk, input a, output [3:0] x);\n  cnt u1 (.clk(clk), .en(a), .c(x));\n  always @(posedge clk) assert (x != 4'd15);\nendmodule\n" });
+  await ok('set_top', { project: 'cp', top: 'top' });
+  const r = await ok('verify', { project: 'cp', compositional: true });
+  assert.deepEqual(r.text.split('\n').slice(1, 3), ['Proving \'top\' part by part: first the modules it instantiates that have assertions, each alone.',
+    '\'cnt\' (u1): proved by induction over 2 clock cycle(s): its instances replaced by its assertions.']);
+  assert.deepEqual([r.data.status, r.data.parts, r.data.whole, r.data.asserts, r.data.assumes], ['proved', [{ module: 'cnt', instances: ['u1'], status: 'proved', induction: 2 }], undefined, 1, 1]);
+  assert.equal((await call('verify', { project: 'cp', compositional: true, reference: 'cnt' })).text, 'verify: compositional is for the module\'s own assertions: no reference nor property');
+});

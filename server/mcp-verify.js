@@ -21,6 +21,7 @@ export const VERIFY_TOOLS = [
       depth: { type: 'integer', description: 'How many clock cycles the check covers at most (default 20, at most 1000).' },
       time_limit: { type: 'number', description: 'Seconds the check may take at most (default 60, at most 3600), as the dialogs\' Time limit: past it, the result is timeout, with the cycles checked by then (checked).' },
       language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'The counterexample\'s test bench\'s language (default: the module\'s).' },
+      compositional: { type: 'boolean', description: 'Part by part: the instantiated modules\' assertions proved first, then the module with each instance replaced by them (default false).' },
       test_bench: { type: 'boolean', description: 'Write the counterexample\'s test bench and replay it (default true).' },
       property: { type: 'string', enum: ['never', 'reach', 'exclusive', 'returns'], description: 'A property of the module\'s state diagram or ASM chart to prove: never (it never reaches state), reach (it reaches state: the way there is the counterexample), exclusive (the 1-bit outputs never 1 together), returns (it always returns to state).' },
       state: STR('The property\'s state (never, reach): its name in the drawing.'),
@@ -43,11 +44,13 @@ export const VERIFY_TOOLS = [
       // an earlier counterexample's test bench (of ports that may have changed since)
       const srcs = (await viewSourcesOf(name, pj, true)).filter(s => !V.isVerifyBench(s.text));
       if (a.property && a.reference) throw toolError('give a reference or a property, not both');
+      if (a.compositional && (a.property || a.reference)) throw toolError('compositional is for the module\'s own assertions: no reference nor property');
+      const C = a.compositional ? await import('../core/verify-compose.js') : null;
       const Pr = await import('../core/verify-props.js');
       const drawing = a.property ? await drawingOf(name, top) : null;
       const r = a.property ? await Pr.verifyProperty(srcs, { drawing, property: a.property === 'exclusive' ? { kind: 'exclusive', outputs: a.outputs || [] } : { kind: a.property, state: a.state }, depth, timeLimit, run: yosysNode })
         : a.reference ? await V.verifyEquivalence(srcs, { top, reference: a.reference, depth, timeLimit, run: yosysNode })
-          : await A.verifyAssertions(srcs, { top, depth, timeLimit, run: yosysNode });
+          : C ? await C.verifyComposed(srcs, { top, depth, timeLimit, run: yosysNode }) : await A.verifyAssertions(srcs, { top, depth, timeLimit, run: yosysNode });
       let bench = null, replay = [];
       const pb = a.property && r.status === 'failed' ? Pr.propertyBench(r) : null;
       if (r.status === 'failed' && a.test_bench !== false) {
@@ -74,7 +77,7 @@ export const VERIFY_TOOLS = [
         const s = simulate([...primitiveSources([...srcs, tbSrc]), ...srcs, tbSrc], tb, { until: 1e15 });
         replay = s.errors.length ? s.errors.slice(0, 3).map(e => `ERROR: ${e.file}:${e.line} ${e.message}`) : s.sim.log.map(l => l.text);
       }
-      const messages = a.property ? Pr.propertyMessages(r, { bench }) : a.reference ? V.verifyMessages(r, { bench }) : A.assertMessages(r, { bench });
+      const messages = a.property ? Pr.propertyMessages(r, { bench }) : a.reference ? V.verifyMessages(r, { bench }) : (C ? C.composedMessages : A.assertMessages)(r, { bench });
       const lines = messages.map(m => m.text.trim()).filter(Boolean);
       if (replay.length) lines.push(`Simulation of ${pb ? pb.name : benchName(r.top)}:`, ...replay.map(l => `  ${l}`));
       if (a.property) {
@@ -91,6 +94,8 @@ export const VERIFY_TOOLS = [
       }
       const data = { project: name, module: r.top ?? top, reference: r.reference ?? a.reference ?? null, status: r.status, depth,
         ...(a.reference ? {} : { asserts: r.asserts, assumes: r.assumes }),
+        // (compositional, #8774: each instantiated module's own proof; whole, the module proved with them whole)
+        ...(r.parts ? { parts: r.parts.map(p => ({ ...p, instances: p.instances.map(i => i.split('.').slice(1).join('.')) })), ...(r.whole ? { whole: true } : {}) } : {}),
         // (its liveness properties, #8774: their verdict, a failing one's place and loop; the assertions' own, safety)
         ...(r.live ? { lives: r.lives, live: { status: r.live.status, ...(r.live.method ? { method: r.live.method } : {}), ...(r.live.property ? { property: r.live.property, loop: r.live.loop } : {}) },
           ...(r.asserts ? { safety: r.safety } : {}) } : {}),

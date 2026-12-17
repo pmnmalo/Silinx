@@ -1683,6 +1683,24 @@ The verdicts:
 With assertions as well, each has its own verdict, and the whole is proved only when both are (the MCP's `safety` and
 `live`).
 
+## Compositional proofs
+
+Verify Assertions can prove a module **part by part** (#8774, `core/verify-compose.js`): its dialog's check box, the
+MCP's `verify` with `compositional`. Off by default, the proof is the whole module's, as before. Part by part:
+- **the parts:** each module the module instantiates that has assertions (its own or its instances') is proved alone
+  first, as Verify Assertions proves it, its outermost instances only;
+- **the contract:** then the module is proved with every instance of a proved module replaced by its contract. The
+  instance's clocked processes are dropped, so its registers take any value at every clock cycle, and its other logic
+  stays. Its assertions become assumptions, and its assumptions, what it needs of its inputs, become assertions the
+  module must prove. That over-approximates the instance, so a proof of the module so is a proof of it whole;
+- **not enough:** when the module fails so, the failure may come from the freedom alone. The module is then proved
+  whole, its instances' assertions with it, with a warning: an instance's assumption not met, or its assertions not
+  saying enough of what it does;
+- **kept whole:** a module not proved alone (failed, bounded), and every instance when the module has no assertion of
+  its own;
+- **the console:** each part's verdict comes first, then the module's. The MCP's data adds `parts` (each module, its
+  instances, its verdict and method) and `whole`.
+
 ## Mutation checks
 
 A **mutation check** (`core/mutation.js`, #8707) judges a test bench by the bugs it catches. Small changes, **mutants**,
