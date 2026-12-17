@@ -7,4 +7,5 @@ In detail:
 
 - **A lone FPGA's empty folder no longer makes a project "of before" (#8391):** `core/bench-devices.js` benchPlaceOf takes
   the root's files as the FPGA's only for a description before format 4, or when its constraints file is at the root (a
-  single device laid out at its root, moved into its folder as it opens); else the root's `src/` and `sim/` are the bench's.
+  single device laid out at its root, moved into its folder as it opens); else a circuit in the root's `src/` is the bench's,
+  its other files there still the FPGA's (#8769).

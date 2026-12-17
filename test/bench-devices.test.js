@@ -48,20 +48,21 @@ test('a lone FPGA of before (its files at the root): every file its, the Library
   assert.deepEqual(brief(benchPlaceOf(FPGA, 'lib/x.vhd', lone)), { id: 'lib', kind: 'library' });
 });
 
-// #8391: a new single-FPGA project (format 4 or later) whose device folder is still empty: its root's src/ and sim/ the
-// bench's (a circuit there no FPGA's source, no warning), a file at its root no device's; its constraints file at the root
-// (a single device laid out at its root, of any format, #7925) still the FPGA's
-test('a lone FPGA of format 4 or later, its folder empty: the root\'s src/ and sim/ the bench\'s, not its own', () => {
+// #8391: a new single-FPGA project (format 4 or later) whose device folder is still empty: a circuit in its root's src/
+// the bench's (no FPGA's source, no warning); its other files at the root its FPGA's, as before (#8769: an HDL source, a
+// drawing, a test bench, as the MCP's write_file puts them); its constraints file at the root (a single device laid out at
+// its root, of any format, #7925): a circuit there the FPGA's too
+test('a lone FPGA of format 4 or later, its folder empty: a circuit of the root\'s the bench\'s, its other files its own', () => {
   const NEW = { ...FPGA, version: 7, constraints: '' }, id = benchDevicesOf(NEW, lone)[0].id, files = ['src/breadboard.circ.json'];
   const place = (pj, p, f = files) => brief(benchPlaceOf(pj, p, { ...lone, files: f }));
-  assert.deepEqual(['src/breadboard.circ.json', 'sim/tb.vhd', 'top.vhd', 'lib/x.vhd'].map((p) => place(NEW, p)), [
-    { id: 'bench', kind: 'bench' }, { id: 'bench', kind: 'bench' }, null, { id: 'lib', kind: 'library' }]);
+  assert.deepEqual(['src/breadboard.circ.json', 'src/a.vhd', 'src/me.fsm.json', 'sim/tb.vhd', 'top.vhd', 'lib/x.vhd'].map((p) => place(NEW, p)), [
+    { id: 'bench', kind: 'bench' }, { id, kind: 'fpga' }, { id, kind: 'fpga' }, { id, kind: 'fpga' }, { id, kind: 'fpga' }, { id: 'lib', kind: 'library' }]);
   assert.equal(pathRefusal(NEW, 'src/breadboard.circ.json', { ...lone, files }), null, 'a circuit of the bench\'s: no refusal');
-  // (of format 3, or with its constraints file at the root: its files at the root, its own)
-  assert.deepEqual(place({ ...NEW, version: 3 }, 'src/a.vhd'), { id, kind: 'fpga' });
+  // (of format 3, or with its constraints file at the root: a circuit at the root its own)
+  assert.deepEqual(place({ ...NEW, version: 3 }, 'src/breadboard.circ.json'), { id, kind: 'fpga' });
   const ROOT = { ...NEW, constraints: 'constraints/top.ucf' };
-  assert.deepEqual(place(ROOT, 'src/a.vhd', ['constraints/top.ucf', 'src/a.vhd']), { id, kind: 'fpga' });
-  assert.deepEqual(place(ROOT, 'src/a.vhd', ['src/a.vhd']), { id: 'bench', kind: 'bench' }, 'its constraints file not written yet');
+  assert.deepEqual(place(ROOT, 'src/breadboard.circ.json', ['constraints/top.ucf', ...files]), { id, kind: 'fpga' });
+  assert.deepEqual(place(ROOT, 'src/breadboard.circ.json'), { id: 'bench', kind: 'bench' }, 'its constraints file not written yet');
   assert.match(pathRefusal({ ...NEW, version: 3 }, 'src/breadboard.circ.json', { ...lone, files }) ?? '', /is not a source of an FPGA/);
 });
 
