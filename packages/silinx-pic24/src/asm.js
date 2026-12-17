@@ -143,6 +143,8 @@ function shift(c) {
   if (ops[0].kind === 'expr') return [fileOp(c, 0xd40000 | SH[c.m])];
   if (ops.length === 3) {
     if (!(c.m in SHN)) fail(`${c.m}: no multi-bit form`);
+    // (a word's only: xc16-as refuses lsr.b Wb, Wns, Wnd, #8401)
+    if (b) fail(`${c.m}.B: no multi-bit form (a word's only: ${c.m} Wb, Wns, Wnd)`);
     const base = SHN[c.m] | (reg(ops[0], 'Wb') << 11) | (reg(ops[2], 'Wnd') << 7);
     return [ops[1].kind === 'lit' ? base | 0x40 | lit(c, ops[1], 0, 15, 'lit4') : base | reg(ops[1], 'Wns')];
   }
@@ -426,7 +428,14 @@ function statement(s, raw, env, put) {
   env.repeat = mn === 'REPEAT';
   if (repeated && (NOT_REPEATED.has(mn) || (mn === 'MOV' && sfx.includes('D')))) fail(`${head.toLowerCase()} cannot follow a REPEAT`);
   let out;
-  try { out = enc({ m: mn, sfx: sfx.filter((x) => x !== 'W'), ops: rest ? split(rest) : [], env, pc: env.pc }); } catch (e) { throw new Error(`${raw.trim()}: ${e.message}`); }
+  try {
+    // (its operands as its form reads them: one it never reads is one too many, which xc16-as refuses, #8401)
+    const all = rest ? split(rest) : [], read = new Set();
+    const ops = new Proxy(all, { get: (t, k) => { if (typeof k === 'string' && /^\d+$/.test(k)) read.add(+k); return t[k]; } });
+    out = enc({ m: mn, sfx: sfx.filter((x) => x !== 'W'), ops, env, pc: env.pc });
+    const used = read.size ? Math.max(...read) + 1 : 0;
+    if (all.length > used) fail(`${all.length - used === 1 ? 'one operand' : `${all.length - used} operands`} too many, its form takes ${used} (xc16-as refuses it)`);
+  } catch (e) { throw new Error(`${raw.trim()}: ${e.message}`); }
   for (const w of out) put(w);
 }
 

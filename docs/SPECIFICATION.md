@@ -1938,7 +1938,8 @@ device's linker script (#7895): the reset vector, the vector table (0x004 to 0x0
 labels `handle()` names, the linker's `__DefaultInterrupt` (BREAK, RESET) unless the program has its own `.global` one, and
 the code; the data sections near ones first, then the largest first; the configuration words. Its words are XC16's, word
 for word (`.org` an offset from the code's start, `.align`'s fill NOPs, `tblpage()` of a label, `clr WREG`), and it refuses
-what xc16-as refuses after a REPEAT; XC16 checks it nightly on every example (#5936). Its errors and warnings are by file and line; a program that
+what xc16-as refuses after a REPEAT, and an operand more than an instruction's form takes (`cp w1, w2, w3`: `one operand too
+many, its form takes 2 (xc16-as refuses it)`, #8401), never ignoring it; XC16 checks it nightly on every example (#5936). Its errors and warnings are by file and line; a program that
 leaves the watchdog on is warned. Several assembly files: the one named as the device's firmware is built (the assembler builds
 one file). A device with C goes to XC16 (#5482,
 `server/xc16-compile.js`, `core/xc16-compile.js`): [MPLAB XC16](https://www.microchip.com/xc16) compiles and links the

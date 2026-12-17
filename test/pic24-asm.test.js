@@ -4,7 +4,9 @@
 // A sample of each form assembled: its fixed bits the manual's, its fields the values the sample names.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { pic24Assemble } from './pic24-asm.mjs';
+import { assembleProgram } from '../packages/silinx-pic24/src/index.js';
 
 // [the manual's encoding, a sample, its fields] (a bit instruction on f: the manual's bbbf…fb, its last b `c` here,
 // bit4<3>, and bbb bit4<2:0>, as XC16 encodes them: `bclr.b 0x6a7, #5` 0xA9A6A7, a byte's address's LSB there, #6017)
@@ -316,7 +318,6 @@ test('#6025 a name the .inc gives a register and its bit field (DSRPAG…): the 
   const own = assemble(['.equ TBLPAG, 0x54', 'mov w0, TBLPAG']), given = assemble(['mov w0, DISICNT'], { symbols: { DISICNT: 0x52 } });
   assert.deepEqual([[...own.words], own.warnings, [...given.words], given.warnings], [[0x8802a0], [], [0x880290], []]);
   // (the uart-fpga-pic24 example's assembly, until #7898, names the registers _DSRPAG and _DSWPAG: no warning, its words the register's)
-  const fs = await import('node:fs');
   const ex = assembleProgram(fs.readFileSync(new URL('fixtures/pic24-asm/lcd_uart.asm', import.meta.url), 'utf8'), { file: 'lcd_uart.asm' });
   assert.deepEqual([ex.errors, ex.warnings], [[], []]);
   assert.ok([...ex.words].includes(0x880190) && [...ex.words].includes(0x8801a0) && ![...ex.words].includes(0x880000));
@@ -447,4 +448,44 @@ test('#6031 #6030 regression: a long line\'s operand ([ then spaces, no ]) and .
   assert.equal(linked(['.global x__reset', 'nop']), false);
   // a bracketed operand as before
   assert.deepEqual([...assemble(['mov [ w1 ], w0', 'mov [w1 + w2], w0', 'mov [ ++w3 ], w0']).words], [...assemble(['mov [w1], w0', 'mov [w1+w2], w0', 'mov [++w3], w0']).words]);
+});
+
+// #8401: an operand more than the instruction's form takes refused, as xc16-as refuses it ("Invalid operands specified", or
+// "Too many operands"), never ignored: every instruction line of every-form.s (test/fixtures/pic24-oracle, every form) with
+// one more operand, a register, a literal or an indirect one. XC16's verdicts (xc16-as 2.10, @silinx/xc16's, on every-form.s
+// so changed): every one refused but the three that are another form of the same instruction, which both take
+const MORE = [', w3', ', #1', ', [w3]'];
+const XC16_TAKES = ['sl w1, w2, w3', 'asr w1, w2, w3', 'mov var, w3'];
+test('#8401 an operand too many refused in every form, as xc16-as refuses it', () => {
+  const text = fs.readFileSync(new URL('fixtures/pic24-oracle/every-form.s', import.meta.url), 'utf8');
+  const lines = text.split('\n'), code = (l) => l.replace(/;.*/, '').trim().replace(/^[\w.$]+:\s*/, '');
+  // (an instruction with operands: a bare one, nop or push.s, takes the extra one after a space, not a comma)
+  // (none after .end: not assembled)
+  const end = lines.findIndex((l) => code(l) === '.end');
+  const instr = lines.flatMap((l, i) => (i < end && code(l) && !/^(\.|config\b)/i.test(code(l)) ? [i] : []));
+  assert.ok(instr.length > 200, `${instr.length} instruction lines`);
+  for (const more of MORE) {
+    const changed = lines.map((l, i) => (instr.includes(i) ? `${l.replace(/;.*/, '').trimEnd()}${/\s/.test(code(l)) ? more : more.replace(/^,/, '')}` : l));
+    const r = assembleProgram(changed.join('\n'), { file: 'every-form.s' });
+    const refused = new Set(r.errors.map((e) => e.line));
+    const taken = instr.filter((i) => !refused.has(i + 1)).map((i) => code(changed[i]));
+    assert.deepEqual(taken, more === ', w3' ? XC16_TAKES : [], `${more}: taken`);
+  }
+});
+
+test('#8401 the issue\'s forms: refused, said; their right forms still taken', () => {
+  const one = (l) => assembleProgram(`    .global __reset\n    .text\n__reset:\n    ${l}\n`, { file: 'x.s' });
+  const said = (l) => one(l).errors.map((e) => e.message);
+  assert.deepEqual(said('cp w1, w2, w3'), ['cp w1, w2, w3: one operand too many, its form takes 2 (xc16-as refuses it)']);
+  assert.deepEqual(said('bset w1, #4, w3'), ['bset w1, #4, w3: one operand too many, its form takes 2 (xc16-as refuses it)']);
+  assert.deepEqual(said('btst.c w1, #3, w3'), ['btst.c w1, #3, w3: one operand too many, its form takes 2 (xc16-as refuses it)']);
+  assert.deepEqual(said('mov w2, w3, w4'), ['mov w2, w3, w4: one operand too many, its form takes 2 (xc16-as refuses it)']);
+  assert.deepEqual(said('cp0 w1, w2'), ['cp0 w1, w2: one operand too many, its form takes 1 (xc16-as refuses it)']);
+  assert.deepEqual(said('nop w1, w2'), ['nop w1, w2: 2 operands too many, its form takes 0 (xc16-as refuses it)']);
+  // (a byte's shift has no multi-bit form: xc16-as refuses lsr.b Wb, Wns, Wnd)
+  assert.deepEqual(said('lsr.b w1, w2, w3'), ['lsr.b w1, w2, w3: LSR.B: no multi-bit form (a word\'s only: LSR Wb, Wns, Wnd)']);
+  for (const l of ['cp w1, w2', 'bset w1, #4', 'mov w2, w3', 'cp0 w1', 'nop', 'lsr w1, w2, w3', 'add w1, w2, w3']) {
+    const r = one(l);
+    assert.deepEqual([r.errors, r.warnings], [[], []], l);
+  }
 });
