@@ -3,12 +3,13 @@
 // mailboxes and semaphores: sv-mailbox.js, since #8814). Silinx simulates and synthesizes SystemVerilog's design
 // constructs; each of these is one error, at its first token, that names it and says what to write instead, and the
 // parser goes on after it (an `endgroup`, or the declaration's ';') with no cascade of errors. A class is read here
-// too (#8804, #8664 phase 2: classDecl), and a program block's rules checked (#8814: programRules).
+// too (#8804, #8664 phase 2: classDecl), with its constraint blocks (#8821: constraintDecl).
+
+import { Sync } from './parser-defs.js';
 
 // what each construct is, in the message: "'<word>': <what>, of SystemVerilog's verification language, …"
 const WHAT = Object.assign(Object.create(null), {
   covergroup: 'a covergroup (functional coverage)',
-  rand: 'randomization', randc: 'randomization', constraint: 'a constraint (randomization)',
   virtual: 'a virtual interface', import: 'the DPI (a C function called)',
   export: 'the DPI (a function exported to C)',
 });
@@ -19,8 +20,12 @@ const END = Object.assign(Object.create(null), { covergroup: 'endgroup' });
 // a class's qualifiers of its items (IEEE 1800-2017 8.3)
 const QUALIFIERS = new Set(['static', 'local', 'protected', 'virtual', 'pure', 'extern', 'const', 'rand', 'randc', 'automatic']);
 
+// (randomization outside a class: where it belongs, #8821)
+const CLASS_ONLY = { rand: "declares a class's random property", randc: "declares a class's random-cyclic property", constraint: 'is a constraint block of a class' };
 /** The message of a refused construct `word` (written as `shown`: import "DPI-C"). */
-export const refusedMessage = (word, shown = word) => `'${shown}': ${WHAT[word]}, of SystemVerilog's verification language, which Silinx does not `
+export const refusedMessage = (word, shown = word) => CLASS_ONLY[word]
+  ? `'${shown}' ${CLASS_ONLY[word]}: declare it in a class, whose randomize() gives its random properties values`
+  : `'${shown}': ${WHAT[word]}, of SystemVerilog's verification language, which Silinx does not `
   + 'support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); '
   + 'write a test bench as a module with initial blocks, tasks and $display';
 
@@ -93,6 +98,78 @@ export const refuseMethods = {
     if (this.accept(':')) this.ident();
     return cls;
   },
+  /**
+   * A class's constraint block (#8821, IEEE 1800-2017 18.5): `constraint c { items }`, { name, items, loc }. Its items
+   * ({ k, loc }): { k: 'expr', e } a condition; { k: 'impl', c, body } c -> body; { k: 'if', c, then, else };
+   * { k: 'dist', e, items: [{ lo, hi, w, each }] } (each: :=, else :/); { k: 'before', first, then } (names).
+   */
+  constraintDecl() {
+    const loc = this.loc();
+    this.svUse('constraint');
+    this.next();
+    const name = this.ident();
+    return { name, items: this.constraintBlock(), loc };
+  },
+  // a constraint block's items, from its '{' to its '}' read
+  constraintBlock() {
+    this.expect('{');
+    const items = [];
+    while (!this.is('}') && this.tok.t !== 'eof') { const it = this.constraintItem(); if (it) items.push(it); }
+    this.expect('}');
+    return items;
+  },
+  // `{ items }` or one item (after -> or if)
+  constraintSet() { return this.is('{') ? this.constraintBlock() : [this.constraintItem()].filter(Boolean); },
+  constraintItem() {
+    const loc = this.loc();
+    if (this.isWord('solve')) {
+      this.next();
+      const names = () => { const ns = []; do ns.push(this.ident()); while (this.accept(',')); return ns; };
+      const first = names();
+      if (!this.isWord('before')) { this.error("expected 'before' in solve … before …"); throw new Sync(); }
+      this.next();
+      const then = names();
+      this.expect(';');
+      return { k: 'before', first, then, loc };
+    }
+    if (this.is('if')) {
+      this.next(); this.expect('(');
+      const c = this.expr(); this.expect(')');
+      const then = this.constraintSet(), els = this.accept('else') ? this.constraintSet() : [];
+      return { k: 'if', c, then, else: els, loc };
+    }
+    for (const w of ['foreach', 'unique', 'soft', 'disable']) {
+      if (!this.isWord(w) && !this.is(w)) continue;
+      this.error(`'${w}' in a constraint is not supported: write each value's constraint`);
+      // (the item skipped, to its ';' or past its { … }, the block's next item read: null)
+      let depth = 0;
+      while (this.tok.t !== 'eof') {
+        if (this.is('}') && depth === 0) return null;
+        const t = this.next();
+        if (t.v === '{') depth++;
+        else if (t.v === '}' && --depth === 0) return null;
+        else if (t.v === ';' && depth === 0) return null;
+      }
+      return null;
+    }
+    const e = this.expr();
+    if (this.accept('->')) return { k: 'impl', c: e, body: this.constraintSet(), loc };
+    if (this.isWord('dist')) {
+      this.next(); this.expect('{');
+      const items = [];
+      do {
+        // (:= and :/, each two tokens)
+        const r = this.insideItem(), each = this.is(':') && this.is('=', this.peek());
+        if (!each && !(this.is(':') && this.is('/', this.peek()))) { this.error("expected ':=' or ':/' after a dist's value"); throw new Sync(); }
+        this.next(); this.next();
+        items.push({ lo: r.range ? r.range[0] : r, hi: r.range ? r.range[1] : r, w: this.expr(), each });
+      } while (this.accept(','));
+      this.expect('}'); this.expect(';');
+      return { k: 'dist', e, items, loc };
+    }
+    this.expect(';');
+    return { k: 'expr', e, loc };
+  },
   // a parameterized class's parameters, #(int N = 4, type T = int) (IEEE 1800-2017 8.25), or null
   classParamDecls() {
     if (!this.accept('#')) return null;
@@ -126,9 +203,11 @@ export const refuseMethods = {
   },
   classItem(cls) {
     if (this.accept(';')) return;
-    // (randomization, a constraint, a covergroup: refused as in a module, the declaration after rand read)
+    // (a constraint block, #8821; rand / randc: a property's qualifiers, below)
+    if (this.word('constraint')) { (cls.constraints ??= []).push(this.constraintDecl()); return; }
+    // (a covergroup: refused as in a module)
     const refused = this.verificationWord();
-    if (refused) { this.refuseVerification(refused); if (refused !== 'rand' && refused !== 'randc') return; }
+    if (refused && refused !== 'rand' && refused !== 'randc') { this.refuseVerification(refused); return; }
     const q = {};
     while (QUALIFIERS.has(this.tok.v) && this.tok.t !== 'op' && !(this.tok.v === 'const' && this.peek().v === '(')) q[this.next().v] = true;
     const ql = this.loc();

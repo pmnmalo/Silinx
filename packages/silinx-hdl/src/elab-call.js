@@ -253,6 +253,7 @@ export function bindVlogCall(E, e, expect, loc) {
   // a recursive call: inside the function its name is the return variable; find the function
   for (let sc = E.sc; entry && entry.kind !== 'func' && sc; sc = sc.parent) { const x = sc.local(name); if (x && x.kind === 'func') entry = x; }
   if (!entry && (e.path || name.includes('.'))) entry = hierResolve(E, name, e.path, loc)?.entry || null;   // top.f(x), blk.f(x)
+  if (!entry && (name === 'randomize' || name === 'srandom') && E.sc.lookup('this')) return thisCall(E, name, e.args, loc, false, e.with);
   if (!entry || entry.kind !== 'func') throw new ElabError(`function '${name}' is not declared`, loc);
   return bindCall(E, entry, e.args, name, loc);
 }
@@ -505,10 +506,15 @@ function bindString(s, name, args, loc) {
  * name as `base` (its path, `path`: a[i].len()); null when the name's prefix is not a string (a task of another
  * scope…).
  */
+/** randomize() / srandom(seed) in a class's method, its object's (#8821): a call through `this`. */
+export function thisCall(E, name, args, loc, stmt, withC) {
+  return svClasses(ElabError, loc).callNode(E, bindExpr(E, { op: 'ref', name: 'this' }, null, loc), name, args, loc, stmt, withC);
+}
+
 export function svMethod(E, name, args, loc, path, withE = null) {
   const dot = name.lastIndexOf('.');
   if (E.lang !== 'verilog' || dot < 1) {
-    if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
+    if (withE && !withE.constraints) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
     return null;
   }
   const pre = name.slice(0, dot), segs = path ? path.slice(0, -1) : segments(pre);
@@ -523,11 +529,12 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   const m = name.slice(dot + 1), at = { base: pre, path: path?.slice(0, -1) };
   // (a class's method through a handle, #8804: { method, args }, called by the caller)
   if (base?.t.kind === 'class' || base?.t.kind === 'null') {
-    if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
+    if (withE && !(withE.constraints && m === 'randomize')) throw new ElabError(`'with' follows an array's method (sum, find, sort…) or randomize(), not ${name}()`, loc);
     if (base.t.kind === 'null') throw new ElabError(`null has no method '${m}'`, loc);
     if (!base.t.cls.methods.has(m) && (base.t.cls.props.some(p => p.name === m) || base.t.cls.statics.has(m))) return null;   // (h.x: a property, fieldNode's)
-    return { method: true, call: stmt => svClasses(ElabError, loc).callNode(E, base, m, args, loc, stmt) };
+    return { method: true, call: stmt => svClasses(ElabError, loc).callNode(E, base, m, args, loc, stmt, withE) };
   }
+  if (withE?.constraints) throw new ElabError(`'with { … }' follows randomize(), not ${name}()`, loc);
   // (a dynamic array's or a queue's: sv-queue.js, #8782)
   const qm = ['queue', 'assoc', 'array'].includes(base?.t.kind) ? bindQueue(E, base, m, args, loc, lv, withE) : null;
   if (qm) return { ...qm, ...at };

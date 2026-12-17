@@ -426,9 +426,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   skips an interface's definition and reads an interface port as a port. AMD Vivado reads the sources as they are
   (`read_verilog -sv`).
 * **SystemVerilog's verification language is refused** (#8034, D6; `packages/silinx-hdl/src/verilog/parser-refuse.js`):
-  a `covergroup`, a `constraint`, `rand` / `randc`, `virtual` interfaces and a DPI `import "DPI-C"` / `export "DPI-C"`
-  (classes since #8804, mailboxes, semaphores and program blocks since #8814: simulated in test benches,
-  docs/SPECIFICATION.md)
+  a `covergroup`, `virtual` interfaces and a DPI `import "DPI-C"` / `export "DPI-C"`
+  (classes since #8804, mailboxes, semaphores and program blocks since #8814, a class's `rand` / `randc` properties and
+  `constraint` blocks since #8821: simulated in test benches, docs/SPECIFICATION.md; `rand`, `randc` and `constraint`
+  outside a class: "'rand' declares a class's random property: declare it in a class, whose randomize() gives its
+  random properties values")
   are one Check Syntax error each, at its line, and the rest
   of the file is read: "'<construct>': <what it is>, of SystemVerilog's verification language, which Silinx does not
   support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages);

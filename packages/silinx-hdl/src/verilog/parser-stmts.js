@@ -22,6 +22,13 @@ export const stmtMethods = {
     const t = this.tok;
     try {
       if (this.accept(';')) return { kind: 'null' };
+      // (SystemVerilog's void'(f(…)): a function's value dropped, IEEE 1800-2017 13.4.1, #8821)
+      if (this.isWord('void') && this.peek().t === 'cast') {
+        this.next(); this.next(); this.expect('(');
+        const e = this.expr();
+        this.expect(')'); this.expect(';');
+        return { kind: 'void', e };
+      }
       // SystemVerilog return [expression]; (a function's value / leaving a task)
       if (this.isWord('return') && !this.is('=', this.peek()) && !this.is('<=', this.peek())) {
         this.svUse('return'); this.next();
@@ -310,7 +317,7 @@ export const stmtMethods = {
   // after a task call: its ';', or the next statement on a later line (the ';' is missing)
   endsCall(k) {
     const t = this.toks[k];
-    if (this.is(';', t) || (t.v === 'with' && this.is('(', this.toks[k + 1]))) return true;   // (q.sort with (…);, #8782)
+    if (this.is(';', t) || (t.v === 'with' && (this.is('(', this.toks[k + 1]) || this.is('{', this.toks[k + 1])))) return true;   // (q.sort with (…);, #8782; h.randomize() with {…};, #8821)
     const starts = t.t === 'id' || t.t === 'kw' || t.t === 'sys' || ['#', '@', '->', '{'].some(v => this.is(v, t));
     return starts && t.line > this.toks[k - 1].line;
   },

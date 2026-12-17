@@ -169,8 +169,10 @@ export const exprMethods = {
     this.expect(')');
     return args;
   },
-  // an array method's `with (expr)` (IEEE 1800-2017 7.12), or null
+  // an array method's `with (expr)` (IEEE 1800-2017 7.12), randomize()'s `with { constraints }` ({ constraints }, 18.7,
+  // #8821), or null
   withClause() {
+    if (this.isWord('with') && this.is('{', this.peek())) { this.svUse('with'); this.next(); return { constraints: this.constraintBlock() }; }
     if (!(this.isWord('with') && this.is('(', this.peek()))) return null;
     this.svUse('with'); this.next(); this.next();
     const e = this.expr();

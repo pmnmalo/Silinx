@@ -167,9 +167,11 @@ test('the errors: members, assignments and comparisons of handles, new', () => {
   assert.deepEqual(errorsOf('class E; int a; int a; endclass'), ["16: 'a' is declared twice in class 'E'"]);
 });
 
-test('randomization and constraints in a class: refused as in a module (#8664 phase 4)', () => {
-  const r = simulate([{ path: 't.sv', text: 'class R;\n  rand bit [3:0] x;\n  constraint c { x < 4; }\nendclass\nmodule tb; endmodule\n' }], 'tb', { until: 10 });
-  assert.deepEqual(r.errors.map(e => `${e.line}: ${e.message.split(',')[0]}`), ["2: 'rand': randomization", "3: 'constraint': a constraint (randomization)"]);
+test('randomization: a class\'s (#8821, lang-verilog-sv-rand.test.js); rand and constraint in a module say so', () => {
+  const r = simulate([{ path: 't.sv', text: 'module tb;\n  rand bit [3:0] x;\n  constraint c { x < 4; }\nendmodule\n' }], 'tb', { until: 10 });
+  assert.deepEqual(r.errors.map(e => `${e.line}: ${e.message}`), [
+    "2: 'rand' declares a class's random property: declare it in a class, whose randomize() gives its random properties values",
+    "3: 'constraint' is a constraint block of a class: declare it in a class, whose randomize() gives its random properties values"]);
 });
 
 test('synthesis refuses a class; Check Syntax reads a test bench of classes, and warns of one in a .v file', () => {

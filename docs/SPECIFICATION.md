@@ -1505,10 +1505,11 @@ Random values under constraints (#8689, the verification roadmap's phase 2, #865
 - **Solving** (`packages/silinx-hdl/src/rand-solve.js`): the variables a constraint ties together are solved as a group. A group of 2^20
   combinations at most is solved exactly: every solution as likely as any other, or as its `dist` weights say. A larger
   group is searched, each variable drawn in turn within the bounds its relations give (solved for it, linear through `+`
-  and `-`), near uniform. `solve a before b` draws `a`'s values as if alone (each as likely), then `b`'s.
+  and `-`), near uniform. `solve a before b` draws `a`'s values as if alone (each as likely, or by `a`'s own `dist`, #8825),
+  then `b`'s.
 - **The seed**: the same seed gives the same values, so a failure replays; each group draws from a stream of its own, so a
   constraint added on one input does not change another's values.
-- **Messages**: constraints that cannot all be met are named, the fewest that conflict
+- **Messages**: constraints that cannot all be met are named (each source once), the fewest that conflict
   (`constraint: a, b: "a > b;", "b > a;" cannot all be met`); an unknown name, a syntax error (its line and column), a
   `randc` too wide are errors too.
 
@@ -1713,6 +1714,27 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   (`program test (bus_if.tb b)`). `program` in a Verilog file (`.v`) is named a SystemVerilog construct; synthesis
   refuses a program. Errors: an `always` procedure (`always`, `always_ff`, `always_comb`, `always_latch`) or a module
   instance in a program, and a program with no `endprogram`.
+- **Randomization** (#8821, IEEE 1800 18; `packages/silinx-hdl/src/sv-rand.js`, loaded with the classes, on the engine
+  above): a class's `rand` and `randc` properties (integral ones: `bit`, `logic`, `int`, `byte`… vectors; `randc` of 16
+  bits at most) and its `constraint` blocks, compiled into the engine's constraints when the class is declared: a
+  random property is a variable, any other name a constraint reads (a property that is not random, a parameter, a
+  constant; in a `with` block the caller's variables too) a value read when `randomize()` runs. A constraint holds
+  relations, arithmetic (on unbounded integers, as the engine's), logic, `?:`, `inside`, a constant bit of a random
+  property (`a[0]`), `->`, `if … else`, `dist` and `solve … before`. A derived class's block replaces its base's of the
+  same name; `h.randomize()` solves the object's class's blocks (virtual: through a base handle, the derived class's).
+  `h.randomize()` is a function: 1 when every constraint is met and the random properties written, else 0, the
+  properties as they were and a warning "randomize() of class 'C' failed at T: …" naming the constraints that conflict.
+  `h.randomize() with { … }` adds its constraints for that call, a name the object's property first, then the caller's
+  (18.7). `randomize()` and `srandom(seed)` in a class's methods are its object's. Each object draws from its own
+  stream, seeded from its number, one per call site and per value of what its constraints read, so a run replays and a
+  `randc` cycles across the calls of one site; `h.srandom(seed)` starts it again from the seed. `void'(f(…))` drops a
+  function's value. Errors: a random property of another type, a `randc` too wide, an unknown name, an operator the
+  engine has not (`**`, a bit select with a random index…), a `dist` inside `if` or `->`, `solve … before` of a name
+  that is not a random property, two blocks of one name in a class, `foreach`, `unique`, `soft` and `disable soft` in
+  a constraint (each one error, the block read on), `randomize()` as a statement, `randomize(v, …)`, `with { … }` after
+  another method, `srandom` in an expression; when it runs, a null handle's `randomize()` and a value with x or z bits
+  read by a constraint. `rand`, `randc` and `constraint` outside a class are an error that says they belong in a class.
+  `constraint` in a Verilog file (`.v`) is named a SystemVerilog construct; synthesis refuses a class.
 
 ## The verification plan and the regression
 
