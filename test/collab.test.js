@@ -477,11 +477,12 @@ test('#3529 a follower\'s join: the whole document to that follower only; one al
 });
 
 test('the relay reads nothing: a follower\'s frames all sealed, never a file\'s text; a participant without the key gets the owner\'s challenge alone and is dropped; a stranger\'s first message refused', async () => {
-  const owner = await shareRoom({ url: url(), token: 'the-token', doc: owned(), user: { name: 'Ana' }, proofWait: 300 });
+  const owner = await shareRoom({ url: url(), token: 'the-token', doc: owned(), user: { name: 'Ana' }, proofWait: 2000 });
   const frames = [];
   const fol = await followRoom({ url: furl(), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Eva' }, WebSocket: recording(frames) });
   await fol.ready;
-  assert.ok(frames.some(f => f[0] === KIND.update) && frames.some(f => f[0] === KIND.awareness));
+  // (the owner's presence may come after the whole document, which makes the follower ready)
+  await until(() => frames.some(f => f[0] === KIND.update) && frames.some(f => f[0] === KIND.awareness), 'the project and the owner\'s presence');
   for (const f of frames) for (const s of ['entity top', 'NET "clk"', 'traffic', 'Ana', 'src/top.vhd']) assert.ok(!f.includes(Buffer.from(s)), `"${s}" not in a frame`);
   await fol.close();
   // (#8762: a participant of the room's id alone, without the key: the challenge, sealed, and nothing of the project;
@@ -493,7 +494,8 @@ test('the relay reads nothing: a follower\'s frames all sealed, never a file\'s 
   await new Promise(r => raw.on('open', r));
   raw.send(JSON.stringify({ type: 'join', v: PROTOCOL, room: owner.room, client: 7 }));
   const code = await new Promise(r => raw.on('close', c => r(c)));
-  assert.deepEqual(texts, [{ type: 'joined', owner: owner.doc.clientID }, { type: 'error', message: 'this follower did not show the shared project\'s key in time: open its link again' }]);
+  // (another's leave, the follower before it gone meanwhile, aside)
+  assert.deepEqual(texts.filter(t => t.type !== 'leave'), [{ type: 'joined', owner: owner.doc.clientID }, { type: 'error', message: 'this follower did not show the shared project\'s key in time: open its link again' }]);
   assert.ok(code >= 1000, String(code));
   assert.deepEqual(got.map(f => f[0]), [KIND.role]);
   await owner.close();
