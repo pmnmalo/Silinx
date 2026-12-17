@@ -79,7 +79,9 @@ export const VERIFY_TOOLS = [
       if (replay.length) lines.push(`Simulation of ${pb ? pb.name : benchName(r.top)}:`, ...replay.map(l => `  ${l}`));
       if (a.property) {
         const data = { project: name, module: r.module ?? top, property: r.property, status: r.status, holds: !!r.holds, depth,
-          ...(r.status === 'proved' ? { induction: r.induction } : {}),
+          // (a proof by ABC's pdr, the induction not enough, #8774: its method; a failure it finds after the depth: beyond)
+          ...(r.status === 'proved' ? (r.method ? { method: r.method } : { induction: r.induction }) : {}),
+          ...(r.status === 'bounded' && r.beyond ? { beyond: r.beyond } : {}),
           ...(r.status === 'timeout' ? { timeLimit, checked: r.checked } : {}),
           ...(r.status === 'failed' ? { cycle: r.cycle, counterexample: r.cycles, testBench: bench, replay } : {}),
           errors: r.errors, warnings: r.warnings };
@@ -87,7 +89,7 @@ export const VERIFY_TOOLS = [
       }
       const data = { project: name, module: r.top ?? top, reference: r.reference ?? a.reference ?? null, status: r.status, depth,
         ...(a.reference ? {} : { asserts: r.asserts, assumes: r.assumes }),
-        // (an equivalence's proof: its method, #3262; the induction's length when it was one)
+        // (an equivalence's proof: its method, #3262, an assertions' by pdr's too, #8774; the induction's length when it was one)
         ...(r.status === 'proved' ? (r.method ? { method: r.method } : { induction: r.induction }) : {}),
         ...(r.status === 'bounded' && r.beyond ? { beyond: r.beyond } : {}),
         ...(r.status === 'timeout' ? { timeLimit, checked: r.checked } : {}),

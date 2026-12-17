@@ -1630,6 +1630,18 @@ with warnings when an item is not done or a check did not finish, or failed). Th
 problems as warnings) or writes it (`items`, `escapes`, each replacing its list, refused with the plan's problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 
+## Unbounded proofs
+
+Verify Assertions and Verify Property (`core/verify-assert.js`) prove first by Yosys's SAT solver to the depth, then
+by induction (`sat -tempinduct`). When the induction does not succeed (#8774), ABC's PDR runs on the module's
+assertions, made into one output by `miter -assert`, with its assumptions kept as constraints. It runs for 10 seconds
+at most (`PDR_SECONDS`, Verify Equivalence's), within the time limit's rest. Its verdicts:
+- **an inductive invariant found:** *proved*, "by an inductive invariant, ABC's pdr" (the MCP's `method: 'pdr'`);
+- **an assertion that fails after the depth:** still *bounded*, its warning naming the depth that shows the counterexample
+  (`beyond`). A state that a reach property's drawing reaches later is said the same way: the depth that shows the way
+  there;
+- **undecided:** *bounded*, as before, its warning saying that neither the induction nor PDR succeeded.
+
 ## Mutation checks
 
 A **mutation check** (`core/mutation.js`, #8707) judges a test bench by the bugs it catches. Small changes, **mutants**,

@@ -40,7 +40,7 @@ test('exclusive: x and y both 1 in state C, at clock cycle 3, replayed (a VHDL d
     const r = await check(m, { kind: 'exclusive', outputs: ['x', 'y'] });
     assert.deepEqual([r.status, r.holds, r.cycle, r.warnings, r.cycles.slice(0, 2).map(c => c.in.go)], ['failed', false, 3, [], ['1', '1']], lang);
     assert.deepEqual(msgs(r, { bench: 'sim/verify_xy.vhd' }).slice(1), [
-      ['info', 'Proving that \'xy\' never has x and y both 1: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.'],
+      ['info', 'Proving that \'xy\' never has x and y both 1: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).'],
       ['err', 'ERROR:Verify - \'xy\' has x and y both 1 at clock cycle 3.'],
       ['info', 'The counterexample\'s test bench: sim/verify_xy.vhd (it replays the 3 clock cycle(s) in the simulator).'],
       ['err', 'Process "Verify Property" failed'],
@@ -77,7 +77,8 @@ test('reach: the way to a state (it holds), a state never reached (an error), to
   assert.deepEqual([d.status, d.holds], ['proved', false]);
   assert.deepEqual(msgs(d).slice(2), [['err', 'ERROR:Verify - \'xy\' never reaches state D, for any input sequence (proved by induction over 1 clock cycle(s)).'], ['err', 'Process "Verify Property" failed']]);
   const b = await check(m, { kind: 'reach', state: 'C' }, 2);
-  assert.deepEqual([b.status, b.holds, msgs(b).slice(2)], ['bounded', false, [['warn', 'WARNING:Verify - \'xy\' does not reach state C in the first 2 clock cycle(s): a larger depth checks more cycles.'], ['ok', 'Process "Verify Property" completed successfully with 1 warning(s)']]]);
+  // (ABC's pdr finds the way after the depth, #8774: the depth that shows it, the 3 clock cycles above)
+  assert.deepEqual([b.status, b.holds, b.beyond, msgs(b).slice(2)], ['bounded', false, 3, [['warn', 'WARNING:Verify - \'xy\' does not reach state C in the first 2 clock cycle(s), but ABC\'s pdr finds it reached later: a depth of 3 shows the way there.'], ['ok', 'Process "Verify Property" completed successfully with 1 warning(s)']]]);
 });
 
 test('the examples\' drawings: traffic\'s state diagram reaches WALK at cycle 4; blinky\'s ASM chart leaves IDLE only after its debouncing', async () => {
@@ -132,7 +133,7 @@ test('#3261 the time limit: blinky\'s ASM chart, reaching WAIT_RELEASE within 20
   assert.deepEqual([r.status, r.holds, r.timeLimit, r.errors, r.warnings], ['timeout', false, 3, [], []]);
   assert.ok(r.checked >= 1 && r.checked < 200, String(r.checked));
   assert.deepEqual(msgs(r).slice(1), [
-    ['info', 'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction.'],
+    ['info', 'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).'],
     ['warn', `WARNING:Verify - the check did not finish in 3 s (its time limit): 'speed_ctrl' does not reach state WAIT_RELEASE in the first ${r.checked} clock cycle(s), not checked beyond them: a larger time limit, or a smaller depth.`],
     ['ok', 'Process "Verify Property" completed successfully with 1 warning(s)'],
   ]);

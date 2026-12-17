@@ -86,7 +86,7 @@ test('a clocked VHDL assertion that fails: at clock cycle 10, its message, repla
   r.cycles.forEach((c, k) => assert.equal(c.uut.q, k.toString(2).padStart(4, '0')));
   assert.deepEqual(msgs(r, { bench: 'sim/verify_cnt.vhd' }), [
     ['hdr', 'Started : "Verify Assertions".'],
-    ['info', 'Proving the 1 assertion(s) of \'cnt\': Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.'],
+    ['info', 'Proving the 1 assertion(s) of \'cnt\': Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).'],
     ['err', 'ERROR:Verify - an assertion of \'cnt\' fails at clock cycle 10: src/cnt.vhd:8: c reached 9.'],
     ['info', 'The counterexample\'s test bench: sim/verify_cnt.vhd (it replays the 10 clock cycle(s) in the simulator).'],
     ['err', 'Process "Verify Assertions" failed'],
@@ -111,18 +111,18 @@ test('a concurrent VHDL assertion of a saturating counter: proved by induction; 
     const r = await check([SAT], 'sat9', depth);
     assert.deepEqual([r.status, r.induction, r.warnings, r.errors], ['proved', 1, [], []]);
     assert.deepEqual(msgs(r).slice(1), [
-      ['info', `Proving the 1 assertion(s) of 'sat9': Yosys's SAT solver, at most ${depth} clock cycle(s), then a proof by induction.`],
+      ['info', `Proving the 1 assertion(s) of 'sat9': Yosys's SAT solver, at most ${depth} clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).`],
       ['ok', 'Proved: the assertions of \'sat9\' hold for every input sequence (by induction over 1 clock cycle(s)).'],
       ['ok', 'Process "Verify Assertions" completed successfully'],
     ]);
   }
 });
 
-test('an assertion that fails after the depth: bounded (a warning), then found with a larger depth', async () => {
+test('an assertion that fails after the depth: bounded (a warning, the depth that shows it ABC\'s pdr\'s, #8774), then found with that depth', async () => {
   const r = await check([CNT], 'cnt', 5);
-  assert.deepEqual([r.status, r.warnings], ['bounded', []]);
+  assert.deepEqual([r.status, r.beyond, r.warnings], ['bounded', 11, []]);
   assert.deepEqual(msgs(r).slice(2), [
-    ['warn', 'WARNING:Verify - no assertion fails in the first 5 clock cycle(s), but they are not proved beyond them (the induction did not succeed): a larger depth checks more cycles.'],
+    ['warn', 'WARNING:Verify - no assertion fails in the first 5 clock cycle(s), but ABC\'s pdr finds one failing later: a depth of 11 shows its counterexample.'],
     ['ok', 'Process "Verify Assertions" completed successfully with 1 warning(s)'],
   ]);
   assert.deepEqual([(await check([CNT], 'cnt', 11)).cycle], [10]);
@@ -141,7 +141,7 @@ test('SystemVerilog concurrent assertions: |=> with disable iff proved; |-> that
 test('a combinational module: an assumption makes its assertion hold; without it, the counterexample at once', async () => {
   const ok = await check([ADD], 'add');
   assert.deepEqual([ok.status, ok.asserts, ok.assumes, ok.clocks], ['proved', 1, 1, []]);
-  assert.equal(msgs(ok)[1][1], 'Proving the 1 assertion(s) of \'add\' (1 assumption(s) taken as true): Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.');
+  assert.equal(msgs(ok)[1][1], 'Proving the 1 assertion(s) of \'add\' (1 assumption(s) taken as true): Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).');
   const r = await check([ADD_NO], 'add_no');
   assert.deepEqual([r.status, r.cycle, r.failure], ['failed', 1, { file: 'src/add_no.v', line: 4, text: 'Assertion violation.' }]);
   assert.ok(parseInt(r.cycles[0].uut.s, 2) >= 15);
@@ -216,4 +216,54 @@ endmodule
   const f = await check([bad], 'oh2');
   assert.deepEqual([f.status, f.cycle, f.failure, f.cycles[0].in.s], ['failed', 1, { file: 'src/oh2.v', line: 4, text: 'Assertion violation.' }, '11']);
   for (const lang of ['verilog', 'vhdl']) assert.deepEqual(replay(f, lang, [bad]), [[0, 4, 'Assertion violation.']], lang);
+});
+
+// (#8774) a true property whose unreachable states run longer than the depth: the induction does not succeed, ABC's pdr
+// proves it (an inductive invariant: c at most 9); an assumption kept as pdr's constraint; a failure after the depth, the
+// depth that shows its counterexample (and one less does not)
+// (small enough for pdr to decide in a second or two, under load too)
+const C30 = { path: 'src/c30.vhd', lang: 'vhdl', text: `${H}entity c30 is port (clk, en : in std_logic; q : out unsigned(4 downto 0)); end c30;
+architecture rtl of c30 is
+  signal c : unsigned(4 downto 0) := (others => '0');
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      if en = '1' then
+        if c = 9 then c <= (others => '0'); else c <= c + 1; end if;
+      end if;
+    end if;
+  end process;
+  assert c /= 30 report "c reached 30" severity error;
+  q <= c;
+end rtl;
+` };
+const UP = (assume, n, w = 5) => ({ path: 'src/up.v', lang: 'verilog', text: `module up (input clk, input en, output reg [${w - 1}:0] c = 0);
+  always @(posedge clk) if (en) c <= c + ${w}'d1;
+${assume ? `  always @(posedge clk) assume (!(en && c == ${w}'d9));\n` : ''}  always @(posedge clk) assert (c != ${w}'d${n});
+endmodule
+` });
+
+test('#8774 induction not enough: ABC\'s pdr proves it (VHDL), under an assumption too (Verilog); its messages', async () => {
+  const r = await check([C30], 'c30', 10);
+  assert.deepEqual([r.status, r.method, r.induction, r.warnings], ['proved', 'pdr', undefined, []]);
+  assert.deepEqual(msgs(r).slice(1), [
+    ['info', 'Proving the 1 assertion(s) of \'c30\': Yosys\'s SAT solver, at most 10 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).'],
+    ['ok', 'Proved: the assertions of \'c30\' hold for every input sequence (by an inductive invariant, ABC\'s pdr).'],
+    ['ok', 'Process "Verify Assertions" completed successfully'],
+  ]);
+  const a = await check([UP(true, 20)], 'up', 5);
+  assert.deepEqual([a.status, a.method, a.assumes], ['proved', 'pdr', 1]);
+  // (by induction with a depth that covers the unreachable states, 9 to 20: no pdr)
+  assert.deepEqual([(await check([C30], 'c30', 2)).status, (await check([UP(true, 20)], 'up', 20)).method], ['proved', undefined]);
+});
+
+test('#8774 a failure after the depth: bounded, ABC\'s pdr\'s depth that shows it; that depth fails, one less does not', async () => {
+  const r = await check([UP(false, 20)], 'up', 5);
+  assert.deepEqual([r.status, r.beyond], ['bounded', 22]);
+  assert.deepEqual(msgs(r).slice(2), [
+    ['warn', 'WARNING:Verify - no assertion fails in the first 5 clock cycle(s), but ABC\'s pdr finds one failing later: a depth of 22 shows its counterexample.'],
+    ['ok', 'Process "Verify Assertions" completed successfully with 1 warning(s)'],
+  ]);
+  const f = await check([UP(false, 20)], 'up', 22);
+  assert.deepEqual([f.status, f.cycle, (await check([UP(false, 20)], 'up', 21)).status], ['failed', 21, 'bounded']);
 });

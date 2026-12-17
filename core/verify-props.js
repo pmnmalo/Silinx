@@ -15,7 +15,7 @@ import { generateFsm } from './fsm-hdl.js';
 import { normalizeFsm } from './fsm.js';
 import { generate as generateAsm } from './asm-gen.js';
 import { normalizeModel as normalizeAsm } from './asm.js';
-import { verifyAssertions } from './verify-assert.js';
+import { verifyAssertions, HOW, assertProvedBy } from './verify-assert.js';
 import { VERIFY_DEPTH, timeoutEnd } from './verify.js';
 import { counterexampleBench, benchName } from './verify-bench.js';
 
@@ -124,7 +124,7 @@ export function propertyMessages(r, { bench = null } = {}) {
     return M;
   }
   const p = r.property, what = propertyText(p);
-  M.push({ text: `Proving that '${r.module}' ${what}: Yosys's SAT solver, at most ${r.depth} clock cycle(s), then a proof by induction.`, kind: 'info' });
+  M.push({ text: `Proving that '${r.module}' ${what}: ${HOW(r.depth)}.`, kind: 'info' });
   const warns = r.warnings.map(w => ({ text: `WARNING:Verify - ${w}`, kind: 'warn' }));
   M.push(...warns);
   if (r.status === 'timeout') {
@@ -138,19 +138,21 @@ export function propertyMessages(r, { bench = null } = {}) {
       if (bench) M.push({ text: `The way there as a test bench: ${bench} (it replays the ${r.cycle} clock cycle(s) in the simulator).`, kind: 'info' });
       end(true, warns.length);
     } else if (r.status === 'proved') {
-      M.push({ text: `ERROR:Verify - '${r.module}' never reaches state ${p.state}, for any input sequence (proved by induction over ${r.induction} clock cycle(s)).`, kind: 'err' });
+      M.push({ text: `ERROR:Verify - '${r.module}' never reaches state ${p.state}, for any input sequence (proved ${assertProvedBy(r)}).`, kind: 'err' });
       end(false);
     } else {
-      M.push({ text: `WARNING:Verify - '${r.module}' does not reach state ${p.state} in the first ${r.depth} clock cycle(s): a larger depth checks more cycles.`, kind: 'warn' });
+      M.push({ text: r.beyond ? `WARNING:Verify - '${r.module}' does not reach state ${p.state} in the first ${r.depth} clock cycle(s), but ABC's pdr finds it reached later: a depth of ${r.beyond} shows the way there.`
+        : `WARNING:Verify - '${r.module}' does not reach state ${p.state} in the first ${r.depth} clock cycle(s): a larger depth checks more cycles.`, kind: 'warn' });
       end(true, warns.length + 1);
     }
     return M;
   }
   if (r.status === 'proved') {
-    M.push({ text: `Proved: '${r.module}' ${what}, for every input sequence (by induction over ${r.induction} clock cycle(s)).`, kind: 'ok' });
+    M.push({ text: `Proved: '${r.module}' ${what}, for every input sequence (${assertProvedBy(r)}).`, kind: 'ok' });
     end(true, warns.length);
   } else if (r.status === 'bounded') {
-    M.push({ text: `WARNING:Verify - '${r.module}' ${what} in the first ${r.depth} clock cycle(s), but it is not proved beyond them (the induction did not succeed): a larger depth checks more cycles.`, kind: 'warn' });
+    M.push({ text: r.beyond ? `WARNING:Verify - '${r.module}' ${what} in the first ${r.depth} clock cycle(s), but ABC's pdr finds it failing later: a depth of ${r.beyond} shows its counterexample.`
+      : `WARNING:Verify - '${r.module}' ${what} in the first ${r.depth} clock cycle(s), but it is not proved beyond them (neither the induction nor ABC's pdr succeeded): a larger depth checks more cycles.`, kind: 'warn' });
     end(true, warns.length + 1);
   } else {
     M.push({ text: `ERROR:Verify - '${r.module}' ${failsText(r)} at clock cycle ${r.cycle}.`, kind: 'err' });

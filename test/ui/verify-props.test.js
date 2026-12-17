@@ -74,7 +74,7 @@ uiTest('#3177 Verify Property: a state diagram\'s outputs both 1 found and repla
   await page.click('.dlg-buttons .btn.primary');
   await page.waitConsole(/Process "Verify Property" failed/, { timeout: 60000 });
   assert.deepEqual((await lines(page, 'Started : "Verify Property".')).slice(0, 7), ['Started : "Verify Property".', '',
-    'Proving that \'xy\' never has x and y both 1: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
+    'Proving that \'xy\' never has x and y both 1: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
     'ERROR:Verify - \'xy\' has x and y both 1 at clock cycle 3.',
     'The counterexample\'s test bench: xc3s250e/sim/verify_xy.vhd (it replays the 3 clock cycle(s) in the simulator).', '',
     'Process "Verify Property" failed']);
@@ -149,7 +149,7 @@ uiTest('#3261 Verify Property\'s time limit: blinky\'s ASM chart stopped after 3
   const k = /in the first (\d+) clock cycle/.exec(out[3])?.[1];
   assert.ok(+k >= 1 && +k < 200, out[3]);
   assert.deepEqual(out, ['Started : "Verify Property".', '',
-    'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction.',
+    'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
     `WARNING:Verify - the check did not finish in 3 s (its time limit): 'speed_ctrl' does not reach state WAIT_RELEASE in the first ${k} clock cycle(s), not checked beyond them: a larger time limit, or a smaller depth.`, '',
     'Process "Verify Property" completed successfully with 1 warning(s)']);
   // the next check: in a new worker, 2 cycles (bounded); the limit kept

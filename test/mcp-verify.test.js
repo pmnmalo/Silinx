@@ -114,7 +114,7 @@ test('verify with no reference: the module\'s assertions; one that fails replaye
   await ok('write_file', { project: 'a', path: 'xc3s250e/src/cnt.vhd', text });
   await ok('set_top', { project: 'a', top: 'cnt' });
   const r = await ok('verify', { project: 'a' });
-  assert.equal(r.text, ['Started : "Verify Assertions".', 'Proving the 1 assertion(s) of \'cnt\': Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
+  assert.equal(r.text, ['Started : "Verify Assertions".', 'Proving the 1 assertion(s) of \'cnt\': Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
     'ERROR:Verify - an assertion of \'cnt\' fails at clock cycle 10: xc3s250e/src/cnt.vhd:8: c reached 9.',
     'The counterexample\'s test bench: xc3s250e/sim/verify_cnt.vhd (it replays the 10 clock cycle(s) in the simulator).', 'Process "Verify Assertions" failed',
     'Simulation of verify_cnt:', '  c reached 9', '  VERIFY: 10 clock cycle(s) replayed'].join('\n'));
@@ -132,7 +132,7 @@ test('verify with no reference: the module\'s assertions; one that fails replaye
 test('verify with a property: a state diagram\'s state never reached (failed, replayed), reached (the way there); the refusals', async () => {
   await ok('new_project_from_example', { example: 'traffic-fpga', name: 'tp' });
   const r = await ok('verify', { project: 'tp', module: 'traffic', property: 'never', state: 'NIGHT' });
-  assert.equal(r.text, ['Started : "Verify Property".', 'Proving that \'traffic\' never reaches state NIGHT: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
+  assert.equal(r.text, ['Started : "Verify Property".', 'Proving that \'traffic\' never reaches state NIGHT: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
     'ERROR:Verify - \'traffic\' reaches state NIGHT at clock cycle 2.', 'The counterexample\'s test bench: basys2/sim/verify_traffic.vhd (it replays the 2 clock cycle(s) in the simulator).',
     'Process "Verify Property" failed', 'Simulation of verify_traffic:', '  traffic reaches state NIGHT', '  VERIFY: 2 clock cycle(s) replayed'].join('\n'));
   assert.deepEqual([r.data.status, r.data.holds, r.data.cycle, r.data.testBench, r.data.property, r.data.warnings], ['failed', false, 2, 'basys2/sim/verify_traffic.vhd', { kind: 'never', state: 'NIGHT' }, []]);
@@ -160,9 +160,29 @@ test('#3261 verify\'s time_limit: blinky\'s ASM chart stopped after 3 s (timeout
   const k = r.data.checked;
   assert.ok(k >= 1 && k < 200, String(k));
   assert.deepEqual([r.data.status, r.data.holds, r.data.timeLimit, r.data.testBench, r.data.errors, r.data.warnings], ['timeout', false, 3, undefined, [], []]);
-  assert.equal(r.text, ['Started : "Verify Property".', 'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction.',
+  assert.equal(r.text, ['Started : "Verify Property".', 'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
     `WARNING:Verify - the check did not finish in 3 s (its time limit): 'speed_ctrl' does not reach state WAIT_RELEASE in the first ${k} clock cycle(s), not checked beyond them: a larger time limit, or a smaller depth.`,
     'Process "Verify Property" completed successfully with 1 warning(s)'].join('\n'));
   const bad = await call('verify', { project: 'v', reference: 'cnt_ref', time_limit: 0 });
   assert.deepEqual([bad.isError, bad.data.errors], [true, ['the time limit must be a number of seconds, more than 0 and at most 3600']]);
 });
+
+test('#8774 verify: the assertions induction leaves bounded proved by ABC\'s pdr; a failure after the depth, the depth that shows it', async () => {
+  await ok('new_project', { name: 'u' });
+  const up = assume => `module up (input clk, input en, output reg [4:0] c = 0);
+  always @(posedge clk) if (en) c <= c + 5'd1;
+${assume ? '  always @(posedge clk) assume (!(en && c == 5\'d9));\n' : ''}  always @(posedge clk) assert (c != 5'd20);
+endmodule
+`;
+  await ok('write_file', { project: 'u', path: 'xc3s250e/src/up.v', text: up(true) });
+  await ok('set_top', { project: 'u', top: 'up' });
+  let r = await ok('verify', { project: 'u', depth: 5 });
+  assert.deepEqual(r.text.split('\n').slice(1), ['Proving the 1 assertion(s) of \'up\' (1 assumption(s) taken as true): Yosys\'s SAT solver, at most 5 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
+    'Proved: the assertions of \'up\' hold for every input sequence (by an inductive invariant, ABC\'s pdr).', 'Process "Verify Assertions" completed successfully']);
+  assert.deepEqual([r.data.status, r.data.method, r.data.induction], ['proved', 'pdr', undefined]);
+  await ok('write_file', { project: 'u', path: 'xc3s250e/src/up.v', text: up(false) });
+  r = await ok('verify', { project: 'u', depth: 5 });
+  assert.equal(r.text.split('\n')[2], 'WARNING:Verify - no assertion fails in the first 5 clock cycle(s), but ABC\'s pdr finds one failing later: a depth of 22 shows its counterexample.');
+  assert.deepEqual([r.data.status, r.data.beyond, r.data.warnings], ['bounded', 22, []]);
+});
+

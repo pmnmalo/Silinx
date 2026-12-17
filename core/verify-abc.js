@@ -76,6 +76,31 @@ export function abcScript(depth, seconds) {
   ].join('; ');
 }
 
+// the files of PDR on a module's assertions (#8774): its AIG (one output: an assertion failing) and pdr's status
+const ASSERT_AIG = 'silinx_assert.aig', ASSERT_STATUS = 'silinx_assert_pdr.sts';
+
+/**
+ * The Yosys script of ABC's pdr on the assertions of the flat module silinx_uut.sv (#8774), `seconds` at most: read as
+ * Verify Assertions reads it (core/verify.js assertScript), `miter -assert` (its one output an assertion failing, its
+ * assumptions kept as constraints), its registers at their initial values (0 when they have none), then pdr.
+ */
+export function assertPdrScript(seconds) {
+  return [
+    `read_verilog -sv -formal ${UUT}.sv`, 'proc', 'memory', 'opt_clean', 'async2sync', 'chformal -lower', `hierarchy -top ${UUT}`, 'opt_clean',
+    `miter -assert -flatten ${UUT} ${MITER}`, `hierarchy -top ${MITER}`, 'opt_clean',
+    'setundef -zero -init', 'techmap', 'opt -fast', 'dffunmap', 'setundef -zero', 'aigmap', 'opt_clean', `write_aiger -zinit ${ASSERT_AIG}`,
+    `design -reset`, `read_verilog ${ABC_HOST}`, 'hierarchy -top silinx_abc', 'techmap',
+    `abc -script ${inline(['strash', '&get -n', `read_aiger ${ASSERT_AIG}`, `pdr -T ${Math.max(1, Math.floor(seconds))}`, `write_status ${ASSERT_STATUS}`, '&put'])}`,
+  ].join('; ');
+}
+
+/** pdr's verdict on the assertions, from its status file: 'proved', { frame } (an assertion fails, `frame` clock cycles
+ *  in, from 0) or null (undecided in its time, or no status). */
+export function readAssertPdr(files) {
+  const m = /^snl_(SAT|UNSAT|UNK) (-?\d+)(?: \S+ \d+ (\d+))?/.exec(String(files?.[ASSERT_STATUS] ?? ''));
+  return !m ? null : m[1] === 'UNSAT' ? 'proved' : m[1] === 'SAT' && m[3] !== undefined ? { frame: +m[3] } : null;
+}
+
 /** The files of ABC's run, besides the two modules'. */
 export const abcFiles = () => ({ [ABC_HOST]: HOST_TEXT });
 

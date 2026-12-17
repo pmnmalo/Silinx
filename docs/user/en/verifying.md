@@ -22,6 +22,9 @@ showing where it fails. A time limit (60 seconds by default) stops a long check 
 - **Verify Assertions…**: the module's own assertions proved. VHDL's `assert` (of severity warning, error or
   failure) and Verilog's, immediate (`assert (…)`) and concurrent (`assert property (@(posedge clk) …)`); `assume`
   says what the inputs may do. A failure names the assertion, at its clock cycle, with its own message.
+  The proof is by induction. When induction is not enough (a true property whose unreachable states run longer than
+  the depth), ABC's PDR looks for an inductive invariant. It either proves the property for every input sequence, or it
+  finds a failure past the depth and says which depth shows its counterexample.
 - **Verify Property…**: a state diagram's or an ASM chart's property, from the drawing's ⋮ menu: a state that is
   **never reached**, a state that **is reached** (its way there shown), or 1-bit outputs **never 1 together**.
 

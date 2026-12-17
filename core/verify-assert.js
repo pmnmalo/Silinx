@@ -18,8 +18,9 @@ import { primitiveSources } from './unisim.js';
 import { toVerilog } from './synth-verilog.js';
 import { clocksOf } from './schematic.js';
 import { VERIFY_DEPTH, MAX_DEPTH, assertScript, readVerifyLog, moduleOf, timeoutEnd } from './verify.js';
-import { VERIFY_TIME_LIMIT, timeLimitError, runLimited, cyclesChecked } from './verify-limit.js';
+import { VERIFY_TIME_LIMIT, timeLimitError, runLimited, runWithin, cyclesChecked } from './verify-limit.js';
 import { counterexampleBench, benchName, PERIOD } from './verify-bench.js';
+import { assertPdrScript, readAssertPdr, abcFiles, PDR_SECONDS } from './verify-abc.js';
 
 export const ASSERT_PROCESS = 'Verify Assertions';
 const UUT = 'silinx_uut';
@@ -65,6 +66,7 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
     warnings.push(...v.warnings.map(w => `${uut.unit.name}: ${w.message ?? w}`));
   } catch (e) { return error(`'${uut.unit.name}' cannot be verified: ${e.message}`); }
   const lines = [];
+  const t0 = Date.now();
   let t;
   try { t = await runLimited(run, ['-p', assertScript(depth)], { [`${UUT}.sv`]: text }, l => { lines.push(l); onLine(l); }, timeLimit); }
   catch (e) { return { ...error(e.message), log: lines }; }
@@ -75,6 +77,7 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   // (steps: the counterexample's length as Yosys gives it)
   const out = { ...r, steps: r.cycle, errors: [], warnings: [...warnings, ...r.warnings], depth, top: uut.unit.name, reference: null,
     lang: uut.unit.lang, ports, clocks: uut.clocks, asserts, assumes, log: lines };
+  if (r.status === 'bounded') Object.assign(out, await unbounded(run, text, timeLimit - (Date.now() - t0) / 1000, l => { lines.push(l); onLine(l); }));
   if (r.status !== 'failed') return out;
   // the counterexample replayed: the first assertion the simulator reports, and its clock cycle: a clocked assertion
   // fails at the rising edge of the cycle whose values it reads (which Yosys reports a cycle later), a combinational one
@@ -89,6 +92,18 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   out.cycles = out.cycles.slice(0, out.cycle);
   out.failure = { file: failure.file, line: failure.line, text: failure.text };
   return out;
+}
+
+// (#8774) the induction did not succeed: ABC's pdr, PDR_SECONDS at most (the time limit's rest): { status: 'proved',
+// method: 'pdr' } (an inductive invariant found), { beyond } (an assertion fails after the depth: the depth that shows
+// its counterexample) or nothing (undecided: bounded as it was)
+async function unbounded(run, text, left, onLine) {
+  if (left <= 1) return {};
+  let w;
+  try { w = await runWithin(run, ['-p', assertPdrScript(Math.min(PDR_SECONDS, left - 1))], { [`${UUT}.sv`]: text, ...abcFiles() }, onLine, left); }
+  catch { return {}; }
+  const p = w.timedOut ? null : readAssertPdr(w.files);
+  return p === 'proved' ? { status: 'proved', method: 'pdr' } : p ? { beyond: p.frame + 1 } : {};
 }
 
 // the counterexample's test bench simulated: the first assertion of the module's files that it reports
@@ -108,6 +123,11 @@ function replayFailure(sources, r) {
   return { ...l, clocked };
 }
 
+/** How the assertions are proved, as the console says it (#8774): Yosys's SAT solver to the depth, induction, then pdr. */
+export const HOW = depth => `Yosys's SAT solver, at most ${depth} clock cycle(s), then a proof by induction (ABC's pdr when it does not succeed)`;
+/** How a proof was made: "by induction over 2 clock cycle(s)", or "by an inductive invariant, ABC's pdr" (#8774). */
+export const assertProvedBy = r => (r.method === 'pdr' ? 'by an inductive invariant, ABC\'s pdr' : `by induction over ${r.induction} clock cycle(s)`);
+
 /** The console's messages of a proof of assertions (the interface's and the MCP tool's alike), as verifyMessages'. */
 export function assertMessages(r, { top = r.top, bench = null } = {}) {
   const M = [{ text: `\nStarted : "${ASSERT_PROCESS}".\n`, kind: 'hdr' }];
@@ -119,14 +139,15 @@ export function assertMessages(r, { top = r.top, bench = null } = {}) {
     return M;
   }
   const assumed = r.assumes ? ` (${r.assumes} assumption(s) taken as true)` : '';
-  M.push({ text: `Proving the ${r.asserts} assertion(s) of '${top}'${assumed}: Yosys's SAT solver, at most ${r.depth} clock cycle(s), then a proof by induction.`, kind: 'info' });
+  M.push({ text: `Proving the ${r.asserts} assertion(s) of '${top}'${assumed}: ${HOW(r.depth)}.`, kind: 'info' });
   const warns = r.warnings.map(w => ({ text: `WARNING:Verify - ${w}`, kind: 'warn' }));
   M.push(...warns);
   if (r.status === 'proved') {
-    M.push({ text: `Proved: the assertions of '${top}' hold for every input sequence (by induction over ${r.induction} clock cycle(s)).`, kind: 'ok' });
+    M.push({ text: `Proved: the assertions of '${top}' hold for every input sequence (${assertProvedBy(r)}).`, kind: 'ok' });
     end(true, warns.length);
   } else if (r.status === 'bounded') {
-    M.push({ text: `WARNING:Verify - no assertion fails in the first ${r.depth} clock cycle(s), but they are not proved beyond them (the induction did not succeed): a larger depth checks more cycles.`, kind: 'warn' });
+    M.push({ text: r.beyond ? `WARNING:Verify - no assertion fails in the first ${r.depth} clock cycle(s), but ABC's pdr finds one failing later: a depth of ${r.beyond} shows its counterexample.`
+      : `WARNING:Verify - no assertion fails in the first ${r.depth} clock cycle(s), but they are not proved beyond them (neither the induction nor ABC's pdr succeeded): a larger depth checks more cycles.`, kind: 'warn' });
     end(true, warns.length + 1);
   } else if (r.status === 'timeout') {
     timeoutEnd(M, r, 'no assertion fails', end, warns.length);

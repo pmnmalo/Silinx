@@ -96,7 +96,7 @@ uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replay
   await page.click('.dlg-buttons .btn.primary');
   await page.waitConsole(/Process "Verify Assertions" failed/, { timeout: 60000 });
   assert.deepEqual((await lines(page, 'Started : "Verify Assertions".')).slice(0, 7), ['Started : "Verify Assertions".', '',
-    'Proving the 1 assertion(s) of \'cnt\': Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
+    'Proving the 1 assertion(s) of \'cnt\': Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
     'ERROR:Verify - an assertion of \'cnt\' fails at clock cycle 10: xc3s250e/src/cnt.vhd:8: c reached 9.',
     'The counterexample\'s test bench: xc3s250e/sim/verify_cnt.vhd (it replays the 10 clock cycle(s) in the simulator).', '',
     'Process "Verify Assertions" failed']);
