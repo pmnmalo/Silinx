@@ -75,7 +75,8 @@ server. They are not in an exported zip, and they are not commits: for a history
 ## Merging a copy back (Merge Contribution…)
 
 A teacher hands out a project; each student or group works on a copy, at home. *Project ▸ Merge Contribution…* brings
-a copy back into the project, from its folder or from its zip. A copy remembers where it came from, so the merge is
+a copy back into the project, from its folder or from its zip: **Choose…** picks either (Folder… or .zip file…), or
+drop it on the Contribution row; Silinx checks it is a Silinx project and says so. A copy remembers where it came from, so the merge is
 three-way: what only one side changed is taken, a drawing both changed is merged by its objects (a state each side
 added: both kept), and a text file by its lines, the same lines chosen in the **merge view** (Mine, Theirs, Both, or
 written by hand), never with conflict markers. *Project ▸ Undo Merge* puts the project back as it was. Detail:

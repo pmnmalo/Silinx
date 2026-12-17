@@ -553,7 +553,10 @@ editor would open on the server's screen.
 ## Merging a group's work (Merge Contribution…)
 
 When several people work on copies of one project (each at home, on a copy a teacher handed out), *Project ▸ Merge
-Contribution…* brings a copy back into the project: its folder, or the .zip *File ▸ Export Project (.zip)…* made of it.
+Contribution…* brings a copy back into the project: its folder, or the .zip *File ▸ Export Project (.zip)…* made of it,
+chosen with **Choose…** (Folder… or .zip file…) or dropped on the Contribution row, as Import Project… takes a project.
+The window says the Silinx project it found; anything else (an ISE project, no project) is refused there and in the
+console, before any comparison.
 A copy given out remembers where it came from (the project and its version then), so the merge is three-way:
 - what only one side changed, added or removed is taken;
 - a drawing both changed is merged by its objects (a state each side added: both kept), and its HDL made again;
