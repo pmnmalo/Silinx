@@ -132,7 +132,10 @@ uiTest('#8405 Try it: a source saved while the run is first prepared runs again'
   // a change saved meanwhile: led <= sw
   await page.eval(async () => { const d = window.SilinxApp.findDoc('file:basys2/src/inv.vhd'); d.editor.setValue(d.editor.getValue().replace('led <= not sw;', 'led <= sw;')); await d.save(); });
   await page.eval(() => window.__hold.release());
-  await readies(page, 2, 'the run, then run again for the change');
+  // (run again once, and ready after it: on a slow machine the run again comes while the first run still compiles, which it
+  // replaces, so one ready line or two)
+  await page.waitFor((t) => { const l = [...document.querySelectorAll('#console-log .ln')].map((x) => x.textContent), i = l.indexOf(t);
+    return i >= 0 && l.slice(i + 1).some((x) => / ready, 1 board\(s\)\.$/.test(x)); }, [AGAIN], { what: 'the run again for the change, ready', timeout: 60000 });
   assert.equal(await runs(page), 1, 'run again once');
   const node = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((q) => q.type?.startsWith('fpga-'))), sel = await boardArtOf(page, node.label || node.id);
   // (the change runs: SW0 off, LD0 off; SW0 on lights it)
