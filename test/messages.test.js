@@ -150,6 +150,8 @@ const PRODUCERS = {
   'web/js/viewers.js': { 'Simulate Behavioral Model': 'sim', 'Simulate Post-Place & Route Model': 'sim', 'Simulate Post-Synthesis Model': 'sim' },
   'web/js/implement.js': { 'Check Constraints': 'impl', 'Synthesize - Vivado': 'impl', [OPEN_SYNTH]: 'impl',
     'Implement Design': 'impl', 'Generate Programming File': 'impl', ...Object.fromEntries(Object.values(EXTRA_STEPS).map((p) => [p, 'impl'])) },
+  // (the regression, #8704: its benches', the Simulation view's, #8755)
+  'web/js/regression-run.js': { 'Run Regression': 'sim' },
   // (Verify: the Simulation view's processes)
   'core/verify.js': { [VERIFY_PROCESS]: 'sim' }, 'core/verify-props.js': { [PROPERTY_PROCESS]: 'sim' }, 'core/verify-assert.js': { [ASSERT_PROCESS]: 'sim' },
 };
@@ -157,7 +159,8 @@ const ROOT = new URL('../', import.meta.url);
 const producersFound = () => ['web/js', 'core'].flatMap((d) => readdirSync(new URL(`${d}/`, ROOT)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`))
   // (messages.js and console.js read the headers, #4728: console.js's runs, they write none but startRun's; a run's
   // writer states its source, #4749)
-  .filter((f) => !['web/js/messages.js', 'web/js/console.js'].includes(f) && /Started : \\?"|\bstartRun\(\{/.test(readFileSync(new URL(f, ROOT), 'utf8'))).sort();
+  // (a translation of a header writes none, #8755: i18n-sim.js's of the regression's)
+  .filter((f) => !['web/js/messages.js', 'web/js/console.js'].includes(f) && !/^web\/js\/i18n[-\w]*\.js$/.test(f) && /Started : \\?"|\bstartRun\(\{/.test(readFileSync(new URL(f, ROOT), 'utf8'))).sort();
 
 test('#4729 every module writing a process\'s header is known, and each of its processes has its intended source', () => {
   assert.deepEqual(producersFound(), Object.keys(PRODUCERS).sort());
