@@ -13,6 +13,7 @@
 import { createCircuitSim } from './circuit-sim.js';
 import { circuitNets, netText } from './circuit-net.js';
 import { ContractNode } from './bench-contract.js';
+import { createScopeRecorder, scopeSettings } from './circuit-scope.js';
 
 const num = (level) => (level === '1' ? 1 : level === '0' ? 0 : null);
 const lvl = (v) => (v == null ? 'Z' : Number(v) ? '1' : '0');
@@ -28,12 +29,17 @@ export class CircuitNode {
     const byNet = new Map();
     for (const [name, ref] of this.refs) { const k = nets.pinNet.get(ref); byNet.set(k, [...(byNet.get(k) || []), name]); }
     this.out = [];
+    // (its oscilloscopes recording it, #8799: their samples sent with each state, core/bench-emu.js boardStates, the run's
+    // time from 0)
+    this.rec = model.parts.some((p) => p.type === 'oscilloscope') ? createScopeRecorder(model) : null;
     this.sim = createCircuitSim(model, { nets, external: [...this.refs.values()], runner,
-      onLevel: (net, level, time) => { for (const pin of byNet.get(net) || []) this.out.push({ pin, t: Math.round((time - (this.base ?? 0)) * 1000), value: num(level) }); } });
+      onLevel: (net, level, time) => { for (const pin of byNet.get(net) || []) this.out.push({ pin, t: Math.round((time - (this.base ?? 0)) * 1000), value: num(level) }); },
+      onUpdate: this.rec ? (time) => this.sim && this.rec.sample(this.sim, Math.max(0, time - (this.base ?? time))) : null });
     this.sim.run();
     this.out = [];   // (settled at 0: its levels at the start, value()'s)
     this.base = this.sim.time;
     this.now = 0;
+    this.rec?.sample(this.sim, 0);   // (its probes' voltages at the start)
     this.set = new Map();   // a pin's value as set, and its strength
     this.weak = new Map();
     this.log = [];
@@ -131,6 +137,18 @@ export class CircuitNode {
 
   /** Its graphic OLEDs' displays (#5336): { id: { on, lit, pages, rows } }. */
   oleds() { return this.sim.oleds(); }
+
+  /** Its oscilloscopes' samples since the last call (#8799: core/circuit-scope.js drain), or null: none. */
+  scopes() { return this.rec?.drain() ?? null; }
+
+  /** Its oscilloscopes' screens now (#8799: try_it's bench), each on its part's settings, `views`' ({ id: { setting } })
+   *  over them: { id: { settings, m: [CH1's measurements, CH2's] (null: off, its lead free, nothing on its screen) } }. */
+  scopeScreens(views = {}) {
+    return Object.fromEntries((this.rec?.scopes ?? []).map((s) => {
+      const settings = scopeSettings({ ...s.part, ...views[s.id] }), sc = this.rec.screen(s.id, settings, this.now * 1e-12);
+      return [s.id, { settings, m: sc.m.map((x, k) => (x && sc.ch[k].on ? x : null)) }];
+    }));
+  }
 
   /** Its lamps (an LED, a display's segments): { port: { on, times } } (lit now, the times it lit, seen at the windows' ends). */
   lamps() { return Object.fromEntries([...this.lit].map(([k, v]) => [k, { ...v }])); }

@@ -44,10 +44,12 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     const b = opts.bench?.(), single = b && !b.system && b.path === BENCH_PATH && systemsOn() ? singleBenchSystem(b.project, M(), b.path) : null;
     return b && benchRuns(M(), b.path, single ?? b.system) ? { ...b, system: single ?? b.system, single: !!single } : null;
   };
+  // (each oscilloscope's view while trying it: its settings from its part's, changed by its keys for the run alone, #8799)
+  const viewsOf = (r) => Object.fromEntries(r.scopes.map((s) => [s.id, { settings: scopeSettings(s.part), cursors: [] }]));
   // a simulation of the circuit, its oscilloscopes recording it
   function makeSim() {
     rec = createScopeRecorder(M());
-    views = Object.fromEntries(rec.scopes.map((s) => [s.id, { settings: scopeSettings(s.part), cursors: [] }]));
+    views = viewsOf(rec);
     let made = null;
     made = createCircuitSim(M(), { runner: opts.hdl?.()?.runner, onUpdate: (t) => made && rec.sample(made, t) });
     rec.sample(made, made.time);
@@ -80,12 +82,15 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   async function startBench(b) {
     if (starting) return;
     stopTicks(); stopBench(); sim = null; rec = null; render();
+    // (its oscilloscopes, #8799: their samples the run's, sent with each of its states; their views this page's)
+    const scopes = createScopeRecorder(M());
     starting = true;
     let r = null;
-    try { r = await (await import('./circuit-try-bench.js')).startBenchTry({ path: b.path, root, render, model: M, single: b.single ? b.system : null }); } finally { starting = false; }
+    try { r = await (await import('./circuit-try-bench.js')).startBenchTry({ path: b.path, root, render, model: M, single: b.single ? b.system : null, scopes }); } finally { starting = false; }
     if (!r) { render(); return; }
     if (destroyed()) { r.stop(); return; }
     bench = r; sim = r.sim; detents = {};
+    rec = scopes; views = viewsOf(rec);
     if (following) followBench();
     render();
   }

@@ -72,7 +72,7 @@ uiTest('#6812 Try it: signals by their name from the top; a Watch row\'s CH1, CH
   // kept in the project
   await page.waitFor(async () => (await (await fetch('/api/projects/EmuWatch')).json()).emulator?.tick8?.scope?.tdiv === 1e-7, [], { what: 'saved' });
   assert.deepEqual((await env.server.api('GET', '/api/projects/EmuWatch')).emulator,
-    { tick8: { watch: ['tick', 'cnt'], scope: { ch1: 'tick', ch2: 'cnt(2)', tdiv: 1e-7, vdiv: 1, source: 1, level: 1.6, edge: 'rise', mode: 'auto' } } });
+    { tick8: { watch: ['tick', 'cnt'], scope: { ch1: 'tick', ch2: 'cnt(2)', tdiv: 1e-7, vdiv: 1, vdiv2: 1, on1: true, on2: true, pos1: 2, pos2: 2, source: 1, level: 1.6, edge: 'rise', mode: 'auto' } } });
   // opened again: restored; a saved name no longer in the design said
   await stopBench(page);
   await env.server.api('PUT', '/api/projects/EmuWatch', { ...(await env.server.api('GET', '/api/projects/EmuWatch')), emulator: { tick8: { watch: ['tick', 'cnt', 'gone'], scope: { ch1: 'tick', ch2: 'cnt(2)', tdiv: 1e-7 } } } });

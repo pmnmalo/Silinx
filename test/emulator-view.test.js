@@ -54,7 +54,7 @@ test('a module\'s view: checked; changed in part; a channel cleared; an empty on
   assert.equal(emulatorViewError({ watch: Array.from({ length: 65 }, (_, i) => `s${i}`) }), 'watch: at most 64 signals');
   assert.equal(emulatorViewError({ scope: { vdiv: 3 } }), 'scope.vdiv: a scale of 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5 V a division');
   assert.equal(emulatorViewError({ scope: { ch2: '' } }), 'scope.ch2: a one-bit signal\'s name (led(0), tick), or null');
-  assert.equal(emulatorViewError({ scope: 'x' }), 'scope: an object { ch1, ch2, tdiv, vdiv, source, level, edge, mode }');
+  assert.equal(emulatorViewError({ scope: 'x' }), 'scope: an object { ch1, ch2, tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode }');
   let pj = { name: 'p', top: 'bench' };
   pj = withEmulatorView(pj, 'bench', { watch: ['led', 'gone'], scope: { ch1: 'n5', ch2: 'led(9)', source: '2' } });
   assert.deepEqual(pj.emulator, { bench: { watch: ['led', 'gone'], scope: { ch1: 'n5', ch2: 'led(9)', source: 2 } } });

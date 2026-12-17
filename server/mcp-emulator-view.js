@@ -20,6 +20,6 @@ export async function emulatorProperties(name, pj, emulator, others) {
   const v = emulatorViewOf(next, module), st = scopeSettings(v.scope);
   const scope = { ch1: v.scope?.ch1 ?? null, ch2: v.scope?.ch2 ?? null, ...st };
   const text = `${name}: Try it on ${module}: Watch ${v.watch?.length ? v.watch.join(', ') : 'empty'}; oscilloscope CH1 ${scope.ch1 ?? 'none'}, CH2 ${scope.ch2 ?? 'none'}, `
-    + `${formatSi(st.tdiv, 's')}/div, ${formatSi(st.vdiv, 'V')}/div, trigger CH${st.source} ${st.edge === 'fall' ? 'falling' : 'rising'} at ${formatSi(st.level, 'V')}, ${st.mode}.`;
+    + `${formatSi(st.tdiv, 's')}/div, ${[1, 2].map((k) => `CH${k} ${st[`on${k}`] ? formatSi(k === 1 ? st.vdiv : st.vdiv2, 'V') + '/div' : 'off'}`).join(', ')}, trigger CH${st.source} ${st.edge === 'fall' ? 'falling' : 'rising'} at ${formatSi(st.level, 'V')}, ${st.mode}.`;
   return { text, data: { project: name, module, watch: v.watch ?? [], scope } };
 }

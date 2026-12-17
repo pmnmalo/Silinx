@@ -100,8 +100,9 @@ test('a circuit\'s scope: a 74LS14 RC oscillator\'s frequency and duty cycle aga
 });
 
 test('a scope\'s settings: normalized (the nearest time base and scale), set by edit_circuit\'s set, refused', () => {
-  assert.deepEqual(scopeSettings({}), { tdiv: 1e-3, vdiv: 1, source: 1, level: 1.5, edge: 'rise', mode: 'auto' });
-  assert.deepEqual(scopeSettings({ tdiv: 0.0013, vdiv: 0.3, source: '2', level: 99, edge: 'fall', mode: 'single' }), { tdiv: 1e-3, vdiv: 0.2, source: 2, level: 20, edge: 'fall', mode: 'single' });
+  const CH = { on1: true, on2: true, pos1: 2, pos2: 2 };
+  assert.deepEqual(scopeSettings({}), { tdiv: 1e-3, vdiv: 1, vdiv2: 1, ...CH, source: 1, level: 1.5, edge: 'rise', mode: 'auto' });
+  assert.deepEqual(scopeSettings({ tdiv: 0.0013, vdiv: 0.3, source: '2', level: 99, edge: 'fall', mode: 'single' }), { tdiv: 1e-3, vdiv: 0.2, vdiv2: 0.2, ...CH, source: 2, level: 20, edge: 'fall', mode: 'single' });
   const { m } = oscillator();
   const r = setPartProps(m, 'OSC1', { tdiv: 5e-4, vdiv: 2, source: 2, level: 1.2, edge: 'fall', mode: 'normal' });
   assert.deepEqual(Object.fromEntries(['tdiv', 'vdiv', 'source', 'level', 'edge', 'mode'].map((k) => [k, r.model.parts.at(-1)[k]])), { tdiv: 5e-4, vdiv: 2, source: 2, level: 1.2, edge: 'fall', mode: 'normal' });

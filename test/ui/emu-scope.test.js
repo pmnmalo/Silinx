@@ -62,7 +62,7 @@ uiTest('#5383 Try it\'s oscilloscope: a signal\'s trace, its frequency and duty 
   // each with its tip
   assert.deepEqual(await page.eval((d) => { const k = document.querySelector(`${d} [data-input="scope-t-up"]`); return [getComputedStyle(k.querySelector('rect')).fill, getComputedStyle(k.querySelector('text')).fill]; }, D),
     ['rgb(74, 81, 92)', 'rgb(242, 244, 247)']);
-  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .circ-scope-legend`)].map((t) => t.textContent), D), ['HORIZONTAL', 'VERTICAL', 'TRIG SOURCE', 'SLOPE', 'TRIG LEVEL', 'TRIG MODE']);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .circ-scope-legend`)].map((t) => t.textContent), D), ['HORIZONTAL', 'TRIG LEVEL', 'TRIG SOURCE', 'SLOPE', 'TRIG MODE', 'VERTICAL', 'POSITION']);
   assert.equal(await page.eval((d) => document.querySelector(`${d} [data-input="scope-t-down"] title`).textContent, D), 'Time base: less time a division (a faster sweep)');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

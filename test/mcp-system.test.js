@@ -387,3 +387,25 @@ test('#5470 simulate with controls on a circuit\'s DHT22: its temperature and hu
   const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls: [{ node: 'bench', control: 'DHT1.hum', value: 120 }] });
   assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: DHT1.hum\'s value: humidity (%) from 0 to 100']);
 });
+
+test('#8799 try_it on a bench: its oscilloscopes\' measurements at the end, on their settings and `scopes`\' view over them; an unknown one refused', async () => {
+  // a 50 Hz clock on CH1 beside an Uno, CH2 free
+  const circ = { format: 'silinx-circuit', version: 1, name: 'osc', lang: 'vhdl',
+    parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'CLK1', type: 'clock', x: 30, y: 30, hz: 50 }, { id: 'OSC1', type: 'oscilloscope', x: 40, y: 50, tdiv: 5e-3 }],
+    wires: [{ id: 'c', points: [[30, 30], [40, 50]], color: 'blue' }] };
+  writeBench({ format: 'silinx-system', version: 2, name: 'osc', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/d2.hex', interfaces: [] },
+    { id: 'bench', kind: 'circuit', circuit: 'src/osc.circ.json', interfaces: [] }], links: [] }, circ);
+  const r = await ok('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 60e6 });
+  assert.equal(r.text.split('\n').at(-2), 'bench\'s circuit: lit none; OSC1 CH1 f 50 Hz, T 20 ms, D 50 %, Vpp 5 V, Vavg 2.5 V.', 'CH2\'s lead free: nothing measured');
+  const sc = r.data.boards.bench.scopes.OSC1;
+  assert.deepEqual([sc.settings.tdiv, sc.m[0].frequency, sc.m[0].vpp, sc.m[1]], [5e-3, 50, 5, null]);
+  assert.equal(r.data.boards.bench.scopes.OSC1.ch, undefined, 'its measurements, not its samples');
+  // (its view for the run: CH2 off, CH1 on 2 V a division; its file as it was)
+  const v = await ok('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 60e6, scopes: { OSC1: { on2: false, vdiv: 2 } } });
+  assert.equal(v.text.split('\n').at(-2), 'bench\'s circuit: lit none; OSC1 CH1 f 50 Hz, T 20 ms, D 50 %, Vpp 5 V, Vavg 2.5 V; OSC1 CH2 off.');
+  assert.deepEqual([v.data.boards.bench.scopes.OSC1.settings.vdiv, v.data.boards.bench.scopes.OSC1.settings.on2], [2, false]);
+  const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, scopes: { OSC9: { tdiv: 1e-3 } } });
+  assert.deepEqual([x.isError, x.text], [true, 'try_it: scopes: no oscilloscope \'OSC9\' on the bench (OSC1)']);
+  const y = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, scopes: { OSC1: { pos1: 9 } } });
+  assert.deepEqual([y.isError, y.text], [true, 'try_it: scopes: OSC1.pos1: CH1\'s 0 V from 0 to 8 divisions above the screen\'s bottom, by 0.5']);
+});

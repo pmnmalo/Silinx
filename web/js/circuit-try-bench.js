@@ -27,9 +27,10 @@ const BENCH_RUN = 'Try it: bench';
 /**
  * The bench at `path` tried on its own drawing (`root` the editor's: the run held while it is not seen; `render()` its drawing
  * again; `model()` its circuit): its run, { sim (the circuit editor's simulation's face), stop() }, or null (said in the
- * console). Its drawings saved first, its microcontrollers' firmware built first, as Emulate Bench's.
+ * console). Its drawings saved first, its microcontrollers' firmware built first, as Emulate Bench's. `scopes`: its
+ * oscilloscopes' recorder (core/circuit-scope.js createScopeRecorder: feed, clear), given their samples as the run sends them.
  */
-export async function startBenchTry({ path, root, render, model, single = null }) {
+export async function startBenchTry({ path, root, render, model, single = null, scopes = null }) {
   // (a device's own Try it, #8372: the devices it asked for and their models, else the Try it Properties')
   const choice = asked;
   asked = null;
@@ -59,7 +60,9 @@ export async function startBenchTry({ path, root, render, model, single = null }
     return r;
   };
   const v = mountSystemEmulator({ system: () => R.system(), prepare: (x, o) => prepare(x, o), models: () => R.models(),   // (o: each FPGA's engine and timing divider, #8462)
-    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, seen: root, onFrame: () => { render(); strips(); }, onRestart: () => face?.reset(),
+    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, seen: root, onFrame: () => { render(); strips(); }, onRestart: () => { face?.reset(); scopes?.clear(); },
+    // (its oscilloscopes' samples, each state's, recorded where their screens are drawn, #8799)
+    onState: (st) => { const d = st.boards?.[id()]?.scopes; if (d) scopes?.feed(d); },
     // (Run to Cursor's line, #8372 phase 3: the cursor's of the file's editor, when it is open, as the System Emulator's)
     cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; },
     // (a terminal its drawing shows, a Terminal part's (its label its node), not among the panels', #8372 phase 4)

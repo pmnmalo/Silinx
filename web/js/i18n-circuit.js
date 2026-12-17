@@ -325,7 +325,7 @@ export const CIRCUIT_PT = {
   'Humidity (%)': 'Humidade (%)',
   // (the analog parts, #5382)
   // (an oscilloscope, #5383)
-  'Oscilloscope': 'Osciloscópio', 'Time base (per division)': 'Base de tempo (por divisão)', 'Scale (per division)': 'Escala (por divisão)', 'Trigger source': 'Fonte do disparo',
+  'Oscilloscope': 'Osciloscópio', 'Time base (per division)': 'Base de tempo (por divisão)', 'Trigger source': 'Fonte do disparo',
   'Trigger edge': 'Flanco do disparo', 'Trigger level (V)': 'Nível do disparo (V)', 'Trigger mode': 'Modo do disparo', 'Rising': 'Ascendente', 'Falling': 'Descendente',
   'Auto': 'Automático', 'Normal': 'Normal', 'Single': 'Único', 'Waiting for the trigger': 'À espera do disparo',
   // (its front panel's legends and keys' tips, #6803)
@@ -333,8 +333,16 @@ export const CIRCUIT_PT = {
   'AUTO': 'AUTO', 'NORMAL': 'NORMAL', 'SINGLE': 'ÚNICO', 'DUTY': 'CICLO',
   'Time base: less time a division (a faster sweep)': 'Base de tempo: menos tempo por divisão (um varrimento mais rápido)',
   'Time base: more time a division (a slower sweep)': 'Base de tempo: mais tempo por divisão (um varrimento mais lento)',
-  'Scale: fewer volts a division, both channels (taller traces)': 'Escala: menos volts por divisão, nos dois canais (traços mais altos)',
-  'Scale: more volts a division, both channels (shorter traces)': 'Escala: mais volts por divisão, nos dois canais (traços mais baixos)',
+  // (a row a channel, #8799: its key, its scale, its position)
+  'POSITION': 'POSIÇÃO', 'CH1 scale (per division)': 'Escala do CH1 (por divisão)', 'CH2 scale (per division)': 'Escala do CH2 (por divisão)',
+  'CH1 on': 'CH1 ligado', 'CH2 on': 'CH2 ligado', 'CH1 position (divisions)': 'Posição do CH1 (divisões)', 'CH2 position (divisions)': 'Posição do CH2 (divisões)',
+  'CH1\'s scale: fewer volts a division (a taller trace)': 'Escala do CH1: menos volts por divisão (um traço mais alto)',
+  'CH1\'s scale: more volts a division (a shorter trace)': 'Escala do CH1: mais volts por divisão (um traço mais baixo)',
+  'CH2\'s scale: fewer volts a division (a taller trace)': 'Escala do CH2: menos volts por divisão (um traço mais alto)',
+  'CH2\'s scale: more volts a division (a shorter trace)': 'Escala do CH2: mais volts por divisão (um traço mais baixo)',
+  'CH1 on or off (lit while it is on)': 'CH1 ligado ou desligado (aceso enquanto está ligado)', 'CH2 on or off (lit while it is on)': 'CH2 ligado ou desligado (aceso enquanto está ligado)',
+  'CH1\'s position: half a division lower': 'Posição do CH1: meia divisão mais abaixo', 'CH1\'s position: half a division higher': 'Posição do CH1: meia divisão mais acima',
+  'CH2\'s position: half a division lower': 'Posição do CH2: meia divisão mais abaixo', 'CH2\'s position: half a division higher': 'Posição do CH2: meia divisão mais acima',
   'Trigger source: the channel whose edge starts the screen, CH1 or CH2': 'Fonte do disparo: o canal cujo flanco começa o ecrã, CH1 ou CH2',
   'Trigger slope: its source\'s rising (↑) or falling (↓) edge': 'Flanco do disparo: o flanco ascendente (↑) ou descendente (↓) da sua fonte',
   'Trigger level: 0.1 V lower': 'Nível do disparo: 0,1 V mais baixo', 'Trigger level: 0.1 V higher': 'Nível do disparo: 0,1 V mais alto',
@@ -342,7 +350,7 @@ export const CIRCUIT_PT = {
   'Cursors: a click on the screen sets A, then B: the time between them and each channel\'s volts at them': 'Cursores: um clique no ecrã põe o A, depois o B: o tempo entre eles e os volts de cada canal neles',
   'Duty cycle: 5 % less (a click while trying it)': 'Ciclo de trabalho: menos 5 % (um clique ao experimentar)',
   'Duty cycle: 5 % more (a click while trying it)': 'Ciclo de trabalho: mais 5 % (um clique ao experimentar)',
-  'Two channels, CH1 and CH2, each the voltage of the net its lead touches against GND, drawn against time while trying the circuit: from its trigger (its source\'s edge through its level; auto shows the last screen without one, normal waits for one, single keeps the first), over its time base and its scale (each its − and +). A click on its screen sets a cursor, then a second: their Δt. Under it, each channel\'s frequency, period, duty cycle, Vpp and mean. Not a port of the HDL.': 'Dois canais, CH1 e CH2, cada um a tensão da rede em que toca a sua ponta em relação a GND, desenhada ao longo do tempo ao experimentar o circuito: a partir do seu disparo (o flanco da sua fonte através do seu nível; automático mostra o último ecrã sem ele, normal espera por um, único guarda o primeiro), na sua base de tempo e na sua escala (cada uma com o seu − e +). Um clique no seu ecrã põe um cursor, depois um segundo: o seu Δt. Por baixo, a frequência, o período, o ciclo de trabalho, o Vpp e a média de cada canal. Não é um porto do HDL.',
+  'Two channels, CH1 and CH2, each the voltage of the net its lead touches against GND, drawn against time while trying the circuit: from its trigger (its source\'s edge through its level; auto shows the last screen without one, normal waits for one, single keeps the first), over its time base and each channel\'s scale (each its − and +), each channel on or off and moved up or down (its key, its ▼ and ▲): on the bench its settings, while trying it the run\'s view. A click on its screen sets a cursor, then a second: their Δt. Under it, each channel\'s frequency, period, duty cycle, Vpp and mean. Not a port of the HDL.': 'Dois canais, CH1 e CH2, cada um a tensão da rede em que toca a sua ponta em relação a GND, desenhada ao longo do tempo ao experimentar o circuito: a partir do seu disparo (o flanco da sua fonte através do seu nível; automático mostra o último ecrã sem ele, normal espera por um, único guarda o primeiro), na sua base de tempo e na escala de cada canal (cada uma com o seu − e +), cada canal ligado ou desligado e subido ou descido (a sua tecla, o seu ▼ e ▲): na bancada as suas definições, ao experimentar a vista da execução. Um clique no seu ecrã põe um cursor, depois um segundo: o seu Δt. Por baixo, a frequência, o período, o ciclo de trabalho, o Vpp e a média de cada canal. Não é um porto do HDL.',
   // (a generator, a comparator, the DAC and ADC Pmods, #5384)
   'Function generator': 'Gerador de funções', 'Dual comparator (LM393)': 'Comparador duplo (LM393)', 'Pmod DA2 (two 12-bit DACs, SPI)': 'Pmod DA2 (dois DACs de 12 bits, SPI)',
   'Pmod AD1 (two 12-bit ADCs, SPI)': 'Pmod AD1 (dois ADCs de 12 bits, SPI)', 'High level (V)': 'Nível alto (V)', 'Low level (V)': 'Nível baixo (V)',

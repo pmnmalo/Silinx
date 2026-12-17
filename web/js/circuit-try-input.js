@@ -1,8 +1,21 @@
 // The circuit editor's inputs clicked while trying it (#7521, moved from web/js/circuit-editor.js's mountCircuitEditor as
 // it was): a switch flipped, a DIP lever, a button or a keypad's key held, a temperature sensor's and a sensing part's −
-// and +, an encoder's detents, an oscilloscope's knobs and screen; a board's switches and buttons on the bench's run (#7785).
+// and +, an encoder's detents, an oscilloscope's knobs and screen; a board's switches and buttons on the bench's run (#7785);
+// an oscilloscope's keys on the bench, not trying it (#8799: benchKey).
 // Its Try it: web/js/circuit-try.js.
 import { partDef, nudged } from '/core/circuit-parts.js';
+import { setPartProps } from '/core/circuit-edit.js';
+import { scopeKeyProps } from '/core/circuit-scope.js';
+
+/** A part's key clicked on the bench, not trying it (`t` as tryInput's): an oscilloscope's front-panel key (#8799) sets its
+ *  settings as its Properties set them (`edit(r)`: the editor's applyEdit, one undoable edit); a key at its end, or
+ *  `readOnly`, `select()`s the part alone. Whether it was such a key (its screen is not: a cursor while trying it). */
+export function benchKey(t, { M, readOnly, edit, select }) {
+  if (!t?.input?.startsWith('scope-') || t.input === 'scope-screen') return false;
+  const p = M.parts.find((x) => x.id === t.id), props = !readOnly && p ? scopeKeyProps(p, t.input) : null;
+  if (!props || !edit(setPartProps(M, t.id, props))) select();
+  return true;
+}
 
 /** The input t ({ id, input, lever }: the part's under the pointer) of the pointer event e set in the simulation `sim` (M:
  *  the circuit; tryIt: its Try it's { setInput, runSim, turn, scopeInput, boardInput, boardNudge, boardTurn, boardPower, terminalLine }): a button's press, { kind: 'press', id,

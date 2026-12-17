@@ -28,7 +28,29 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
   rec.sample(sim, sim.time);
   // (its analog side recorded from time 0 for ngspice, #5386)
   if (ngspice) { if (!sim.analog) throw toolError('ngspice: the circuit has no analog part (a resistor, a capacitor, an LED…): nothing for it to simulate'); sim.recordSpice(); }
-  const scopeData = () => Object.fromEntries(rec.scopes.map((s) => { const sc = rec.screen(s.id, s.part, sim.time * 1e-9); return [s.id, sc.m.map((x, k) => (x && sc.ch[k].on ? x : null))]; }));
+  // (each scope's view: its part's settings, changed for the run by a step's <id>.<setting> or <id>.key, as its keys while
+  // trying it, #8799)
+  const { scopeSettings, scopeSettingError, scopeValue, SCOPE_PROPS } = await import('../core/circuit-scope.js');
+  const { turnKnob } = await import('../core/scope.js');
+  const views = Object.fromEntries(rec.scopes.map((s) => [s.id, scopeSettings(s.part)])), scopeIds = new Map(rec.scopes.map((s) => [s.id.toLowerCase(), s.id]));
+  const KEYS = ['t-up', 't-down', 'v-up', 'v-down', 'v2-up', 'v2-down', 'ch1', 'ch2', 'p1-up', 'p1-down', 'p2-up', 'p2-down', 'l-up', 'l-down', 'source', 'edge', 'mode'];
+  const scopeView = (k, n, v) => {
+    const [idl, prop] = [n.slice(0, n.lastIndexOf('.')).toLowerCase(), n.slice(n.lastIndexOf('.') + 1)], id = scopeIds.get(idl);
+    if (!id) return null;
+    if (prop === 'key') {
+      if (!KEYS.includes(v)) throw toolError(`step ${k}: ${n} = ${JSON.stringify(v)}: a key of its front panel (${KEYS.join(', ')})`);
+      turnKnob(views[id], `scope-${v}`);
+    } else {
+      if (!SCOPE_PROPS.includes(prop)) throw toolError(`step ${k}: ${n}: not a setting of ${id} (${SCOPE_PROPS.join(', ')}, or key)`);
+      const x = /^on[12]$/.test(prop) && [0, 1, '0', '1'].includes(v) ? String(v) === '1' : v, e = scopeSettingError(prop, x);
+      if (e) throw toolError(`step ${k}: ${id}.${e}`);
+      views[id][prop] = scopeValue(prop, x);
+    }
+    rec.rearm(id);
+    return id;
+  };
+  const viewText = (ids) => [...new Set(ids)].map((id) => { const v = views[id]; return `; ${id} ${formatSi(v.tdiv, 's')}/div, ${[1, 2].map((c) => `CH${c} ${v[`on${c}`] ? `${formatSi(c === 1 ? v.vdiv : v.vdiv2, 'V')}/div at ${v[`pos${c}`]} div` : 'off'}`).join(', ')}, trigger CH${v.source} ${v.edge === 'fall' ? 'falling' : 'rising'} at ${formatSi(v.level, 'V')}, ${v.mode}`; }).join('');
+  const scopeData = () => Object.fromEntries(rec.scopes.map((s) => { const sc = rec.screen(s.id, views[s.id], sim.time * 1e-9); return [s.id, sc.m.map((x, k) => (x && sc.ch[k].on ? x : null))]; }));
   const scopeText = () => Object.entries(scopeData()).map(([id, ms]) => ms.map((x, k) => { if (!x) return ''; const t = measureText(x); return `; ${id} CH${k + 1} f ${t.frequency}, T ${t.period}, D ${t.duty}, Vpp ${t.vpp}, Vavg ${t.mean}`; }).join('')).join('');
   const leds = () => sim.outputs();
   // (a modelled part whose module cannot run live: said, its pins driving nothing, #4284)
@@ -97,8 +119,11 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
       if (!Number.isFinite(us) || us < 0 || us > 1e6) throw toolError(`step ${k}: after_us = ${JSON.stringify(step.after_us)}: the time let pass before its inputs, 0 to 1000000 µs`);
       note(sim.advance(us * 1000));
     }
+    const viewed = [];
     for (const [n, v] of Object.entries(step)) {
       if (n === 'after_us') continue;
+      // (an oscilloscope's view for the run, #8799: OSC1.tdiv, OSC1.key)
+      if (n.includes('.') && scopeIds.has(n.slice(0, n.lastIndexOf('.')).toLowerCase())) { viewed.push(scopeView(k, n, v)); continue; }
       if (sensing.has(n.toLowerCase())) {
         const { p, x } = sensing.get(n.toLowerCase()), val = Number(v);
         if (!Number.isFinite(val) || val < x.min || val > x.max) throw toolError(`step ${k}: ${n} = ${JSON.stringify(v)}: ${x.label.toLowerCase()} from ${x.min} to ${x.max}`);
@@ -121,7 +146,7 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
     }
     const r = sim.run();
     const outs = leds();
-    lines.push(`step ${k}: inputs ${inputs.map((i) => `${i.name}=${at(i)}`).join(' ') || 'none'}; t = ${r.time} ns${r.quiet ? '' : ' (still changing)'}; LEDs ${Object.entries(outs).map(([a, b]) => `${a}=${b}`).join(' ') || 'none'}${probeText()}${textText()}`, ...note(r));
+    lines.push(`step ${k}: inputs ${inputs.map((i) => `${i.name}=${at(i)}`).join(' ') || 'none'}; t = ${r.time} ns${r.quiet ? '' : ' (still changing)'}; LEDs ${Object.entries(outs).map(([a, b]) => `${a}=${b}`).join(' ') || 'none'}${viewText(viewed)}${probeText()}${textText()}`, ...note(r));
     const lcds = Object.fromEntries(Object.entries(sim.lcds()).map(([id, s]) => [id, s.on ? s.lines : null]));
     const oleds = Object.fromEntries(Object.entries(sim.oleds()).map(([id, s]) => [id, s.on ? { lit: s.lit, rows: s.rows } : null]));
     rows.push({ step: k, time: r.time, quiet: r.quiet, inputs: Object.fromEntries(inputs.map((i) => [i.name, at(i)])), leds: Object.fromEntries(Object.entries(outs).map(([a, b]) => [a, Number(b)])), ...(probeName.size ? { probes: probes() } : {}), ...(Object.keys(meters()).length ? { volts: meters() } : {}), ...(rec.scopes.length ? { scopes: scopeData() } : {}), ...(sim.analog ? { mA: Object.fromEntries(Object.entries(sim.lampCurrents()).map(([id, v]) => [id, mA(v)])) } : {}), ...(Object.keys(lcds).length ? { lcds } : {}), ...(Object.keys(oleds).length ? { oleds } : {}), ...(Object.keys(texts()).length ? { texts: texts() } : {}), ...(Object.keys(serials()).length ? { serials: serials() } : {}) });

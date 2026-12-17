@@ -440,6 +440,11 @@ html[data-theme="dark"] .circuit-editor .circ-simbar { color: var(--m-fg); }
 .circuit-editor .circ-scope-title .circ-scope-ch1 { fill: #ffd60a; } .circuit-editor .circ-scope-title .circ-scope-ch2 { fill: #3ad6ff; }
 .circuit-editor .circ-scope-cur { font: 8px var(--asm-mono, monospace); fill: #f2f4f2; pointer-events: none; }
 .circuit-editor .circ-scope-unmeasured { font: 7.2px var(--asm-mono, monospace); fill: #6b737d; pointer-events: none; }
+.circuit-editor .circ-scope-chkey text { fill: #6b737d; } .circuit-editor .circ-scope-off { fill: #6b737d; }
+.circuit-editor .circ-scope-chkey.on.circ-scope-ch1 rect { stroke: #ffd60a; } .circuit-editor .circ-scope-chkey.on.circ-scope-ch1 text { fill: #ffd60a; }
+.circuit-editor .circ-scope-chkey.on.circ-scope-ch2 rect { stroke: #3ad6ff; } .circuit-editor .circ-scope-chkey.on.circ-scope-ch2 text { fill: #3ad6ff; }
+.circuit-editor .circ-scope-zero-text { font: bold 7px Arial, sans-serif; pointer-events: none; }
+.circuit-editor .circ-scope-zero-text.circ-scope-ch1 { fill: #ffd60a; } .circuit-editor .circ-scope-zero-text.circ-scope-ch2 { fill: #3ad6ff; }
 /* a function generator, the Pmod DA2 and AD1 (#5384, web/js/circuit-draw-bench.js) */
 .circuit-editor .circ-bench-case { fill: #d9dde3; stroke: #6b7280; }
 /* a System's instruments on the bench, #6433: a Terminal's screen, an MQTT broker's case */
