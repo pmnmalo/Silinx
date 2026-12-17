@@ -278,3 +278,24 @@ module tb;
 endmodule`);
   assert.deepEqual(d.filter(x => /^\$/.test(x.message)).map(x => `${x.severity} ${x.message}`), ['info $info: X is 1', 'warning $warning: i = 1']);
 });
+
+test('#8815 a port connected to another instance\'s hierarchical name, .clk(dut.clk): the instance\'s port, no implicit net', () => {
+  const r = outW(`
+module ctr (input clk, output reg [3:0] c = 0);
+  always @(posedge clk) c <= c + 1;
+endmodule
+module d (input clk);
+  ctr u (.clk(clk), .c());
+endmodule
+module tb;
+  reg clk = 0;
+  wire [3:0] q;
+  d dut (.clk(clk));
+  ctr mirror (.clk(dut.clk), .c(q));
+  initial begin
+    repeat (3) begin #1 clk = 1; #1 clk = 0; end
+    $display("%0d %0d", q, dut.u.c);
+  end
+endmodule`);   // (no warning: outW asserts it)
+  assert.deepEqual(r, ['3 3']);
+});

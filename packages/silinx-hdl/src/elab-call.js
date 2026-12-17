@@ -513,9 +513,10 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   }
   const pre = name.slice(0, dot), segs = path ? path.slice(0, -1) : segments(pre);
   let base = null, lv = null;
+  const probe = E.implicitNets ? { ...E, implicitNets: false } : E;   // (a try declares no implicit net: dut.clk's dut is an instance, #8815)
   // the prefix as a hierarchical name (top.s), then as its elements and fields (names[0], r.s)
   for (const x of [{ op: 'ref', name: pre, ...(path ? { path: segs } : {}) }, segs && exprOf(segs)]) {
-    try { base = x && bindExpr(E, x, null, loc); } catch { base = null; }
+    try { base = x && bindExpr(probe, x, null, loc); } catch { base = null; }
     lv = x;
     if (['str', 'queue', 'assoc', 'array', 'class', 'null'].includes(base?.t.kind)) break;
   }
