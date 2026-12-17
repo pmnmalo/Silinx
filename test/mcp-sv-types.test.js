@@ -98,3 +98,11 @@ test("simulate runs a test bench's array methods (find_index with, sort, sum), w
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 2 1 101 250']);
   assert.deepEqual(r.data.warnings, []);
 });
+
+test("simulate returns a string's, a queue's and an associative array's changes as text (#8782)", async () => {
+  const r = await ok('simulate', { project: 'q', time_ns: 10, signals: ['q', 'd'] });
+  assert.deepEqual(r.data.signals.q, { width: null, final: "'{1, 2, 4}", changes: [[0, "'{1, 2, 4}"]], totalChanges: 1 });
+  assert.deepEqual(r.data.signals.d, { width: null, final: "'{30, 10, 20, 40}", changes: [[0, "'{30, 10, 20, 40}"]], totalChanges: 1 });
+  const a = await ok('simulate', { project: 'a', time_ns: 10, signals: ['count'] });
+  assert.deepEqual(a.data.signals.count, { width: null, final: `'{"add":3, "sub":1}`, changes: [[0, `'{"add":3, "sub":1}`]], totalChanges: 1 });
+});

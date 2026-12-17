@@ -334,6 +334,23 @@ export function toDec(a, signed = a.s) {
   return (signed ? BigInt.asIntN(a.w, a.v) : a.v).toString();
 }
 
+/**
+ * A SystemVerilog test bench's value as text (#8782), as its waveform, the MCP and the VCD show it: a string quoted,
+ * a queue or a dynamic array '{a, b}, an associative array '{key:value, …} in its keys' order, a vector in decimal
+ * (signed by its type), t the value's type.
+ */
+export function svText(v, t) {
+  if (v?.str !== undefined) return JSON.stringify(v.str);
+  if (Array.isArray(v)) return `'{${v.map(e => svText(e, t?.elem)).join(', ')}}`;
+  if (v instanceof Map) {
+    const num = k => k[0] === 'n', order = ([a], [b]) => (num(a) && num(b) ? (BigInt(a.slice(1)) < BigInt(b.slice(1)) ? -1 : 1) : a < b ? -1 : 1);
+    return `'{${[...v].sort(order).map(([, [k, e]]) => `${svText(k, t?.key)}:${svText(e, t?.elem)}`).join(', ')}}`;
+  }
+  return v?.w !== undefined ? toDec(v, t?.s ?? v.s) : String(v);
+}
+/** Whether type t is a test bench's string, queue, dynamic or associative array (svText's values, #8782). */
+export const isSvType = t => t?.kind === 'str' || t?.kind === 'queue' || t?.kind === 'assoc';
+
 export function format(a, radix = 'hex') {
   if (radix === 'bin') return toBin(a);
   if (radix === 'dec') return toDec(a, false);

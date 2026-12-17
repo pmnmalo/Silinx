@@ -1625,6 +1625,11 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   associative array. `with (e)` reads each element as `item`, or as the name given (`q.find(x) with (x > 2)`), and
   its index as `item.index`; `sort` keeps tied elements in their order, `rsort` is its reverse. A method without arguments may be called without its parentheses
   (`q.sum`, `a.sort;`). Synthesis refuses them.
+- **In the waves** (#8782): a test bench's strings, queues, dynamic and associative arrays are recorded as they change
+  (a write of the same value no change) and shown as text, in SSim (its Objects panel, its waves, `show value`), in the
+  MCP's `simulate` (their `changes`, `width` null) and in the VCD (a `string` variable, white space and backslashes
+  written `\xNN`): a string quoted (`"hi"`), a queue or a dynamic array `'{3, 4}`, an associative array
+  `'{"a":1, "b":2}` in its keys' order, numbers in decimal. A fixed array is still not recorded.
 
 ## The verification plan and the regression
 

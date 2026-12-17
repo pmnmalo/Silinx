@@ -72,6 +72,9 @@ Queues (`int q[$]`) and dynamic arrays (`int d[]`) hold a test bench's expected 
 with `q.push_back(x)` and `q.push_front(x)`, gives its elements with `q.pop_front()`, and its last one is `q[$]`; a
 dynamic array is sized with `d = new[n]`. Both have `size()` and run in `foreach`.
 
+SSim shows them as text in the Objects panel, the waves and `show value`: a string as `"hi"`, a queue as `'{3, 4}`,
+an associative array as `'{"add":3, "sub":1}`.
+
 An associative array (`int count[string]`, `byte mem[int]`) holds values by key: `count["add"] += 1` adds the key if it
 is new, `count.exists("sub")` asks for one, `count.num()` counts them, and `foreach (count[op])` runs over the keys in
 order, as do `first`, `next`, `last` and `prev`.

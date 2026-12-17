@@ -122,6 +122,7 @@ export function isBitsType(t) { return t.kind === 'logic' || t.kind === 'int'; }
 
 export function formatValue(v, t, radix = 'default') {
   if (v == null) return '';
+  if (V.isSvType(t) || v instanceof Map) return V.svText(v, t);   // (a test bench's string, queue, associative array, #8782)
   if (Array.isArray(v)) return '(array)';
   if (v.str !== undefined) return `"${v.str}"`;
   const k = t?.kind;
@@ -171,6 +172,8 @@ export function typeName(sig) {
     case 'time': return 'time';
     case 'real': return 'real';
     case 'str': return 'string';
+    case 'queue': return t.dyn ? 'dynamic array' : 'queue';   // (a test bench's, #8782)
+    case 'assoc': return 'associative array';
     case 'array': return vhdl ? `array${t.left !== undefined ? ` [${t.left}${t.desc ? ' downto ' : ' to '}${t.right}]` : ''}` : `Array${t.left !== undefined ? ` [${t.left}:${t.right}]` : ''}`;
     case 'logic':
       if (vhdl) return t.w === 1 && t.scalar ? 'std_logic' : `${t.s ? 'signed' : 'std_logic_vector'}${rng(t)}`;

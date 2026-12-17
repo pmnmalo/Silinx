@@ -4,6 +4,7 @@
 // (#6650). mountObjects(ctx) is called by mountISim where this code was.
 import { esc, h } from './dom.js';
 import { formatValue, pathOf, typeName, ICON } from './isim.js';
+import { isSvType } from '/core/values.js';
 
 /** { renderObjects, updateObjectValues } of an SSim window. */
 export function mountObjects(ctx) {
@@ -77,7 +78,7 @@ export function mountObjects(ctx) {
     for (const r of objRows) {
       const sig = r.sig;
       const v = sig.wave ? sim.valueAt(sig, st.cursor) : sig.val;
-      const s = Array.isArray(v) ? '(array)' : formatValue(v, sig.t, sig.t.kind === 'logic' && sig.t.w > 1 ? 'bin' : 'default');
+      const s = Array.isArray(v) && !isSvType(sig.t) ? '(array)' : formatValue(v, sig.t, sig.t.kind === 'logic' && sig.t.w > 1 ? 'bin' : 'default');
       if (r.val.textContent !== s) r.val.textContent = s;
       r.val.classList.toggle('x', !!(v && !Array.isArray(v) && v.x));
     }
