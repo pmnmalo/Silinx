@@ -27,7 +27,8 @@ import { bootSize, eagerSize, why } from '../scripts/boot-size.mjs';
 // whose names esbuild renamed in a race, 3,650 or 3,651 KiB on one commit): 3,736 KiB, the budget its 6 KiB above as before;
 // on 2026-12-17 Yjs off the start-up (#8442: a drawing's editor and its view settings read without the live binding,
 // collab-editor.js and core/collab-kinds.js): 682 → 645 modules, 3,736 → 3,623 KiB, the budget lowered with the same
-// headroom
+// headroom; then main at 3,626 KiB, the diagnostics' help (core/hints.js) loaded after start-up (#8785): 643 modules,
+// 3,570 KiB, the budget kept as it was, for the HDL front end's SystemVerilog test benches (#8664) and PSL (#8774)
 const BUDGET = { modules: 646, eagerKiB: 3629 };
 
 const size = bootSize();
@@ -68,6 +69,11 @@ test('#5093 the System\'s editor, its simulators and the PIC24 emulator load on 
   for (const heavy of ['web/js/bench-open.js', 'core/bench-run.js', 'core/bench-emu.js', 'packages/silinx-pic24/src/index.js']) {
     assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
   }
+});
+
+test('#8785 the diagnostics\' help, core/hints.js, loads after start-up (web/js/diaghelp.js imports it when the page starts)', async () => {
+  const r = await size;
+  assert.equal(why(r.graph, 'core/hints.js'), null, `core/hints.js loads at start-up: ${why(r.graph, 'core/hints.js')?.join(' → ')}`);
 });
 
 test('#5093 the HDL editor, CodeMirror, loads when a text file is first opened (#6063)', async () => {
