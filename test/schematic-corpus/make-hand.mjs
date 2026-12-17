@@ -3,7 +3,8 @@
 // Each pin gets a short wire and a net name at its end (the nets joined by name, as in ISE); a schematic marked
 // `beautify` is then laid out again by Beautify Sheet (core/schbeautify-sheet.js: the same nets, the wires drawn
 // between the pins), the others stay as drawn (their turned symbols, their markers' sides, their own wires). Run it
-// again only to change them: the corpus tests the files as they are.
+// again only to change them: the corpus tests the files as they are, and a run rewrites every one of them (with a
+// name, that one) as today's Beautify Sheet lays them out; the files were last written so on #8749's main.
 //
 //   node test/schematic-corpus/make-hand.mjs [name]
 import fs from 'node:fs';
