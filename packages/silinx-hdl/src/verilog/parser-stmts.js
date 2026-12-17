@@ -173,7 +173,7 @@ export const stmtMethods = {
         this.expect(';');
         return { kind: 'call', name: t.v, args };
       }
-      if (t.t === 'id' && (this.endsCall(this.i + 1) || (this.peek().v === '(' && this.isTaskCall()) || ((this.peek().v === '.' || this.peek().v === '[') && this.isHierTaskCall()))) {   // (q[i].m(…): a class's method, #8804)
+      if (t.t === 'id' && (this.endsCall(this.i + 1) || (this.peek().v === '(' && this.isTaskCall()) || ((this.peek().v === '.' || this.peek().v === '[' || this.peek().v === '::') && this.isHierTaskCall()))) {   // (q[i].m(…): a class's method, #8804)
         const name = this.hierName(), path = this.hierPath; const args = [];
         if (this.accept('(')) { if (!this.is(')')) do { args.push(this.expr()); } while (this.accept(',')); this.expect(')'); }
         const w = this.withClause();
@@ -313,7 +313,7 @@ export const stmtMethods = {
     let k = this.i + 1;
     for (;;) {
       const t = this.toks[k];
-      if (this.is('.', t) && this.toks[k + 1].t === 'id') { k += 2; continue; }
+      if ((this.is('.', t) || this.is('::', t)) && this.toks[k + 1].t === 'id') { k += 2; continue; }
       if (this.is('[', t)) { const e = this.closeBracket(k); if (e < 0) return false; k = e + 1; continue; }
       break;
     }

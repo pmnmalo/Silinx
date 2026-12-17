@@ -142,10 +142,11 @@ export const itemMethods = {
     let returnType = null;
     if (kind === 'function') {
       if (this.isWord('void')) this.next();
-      else if (this.tok.t === 'id' && !this.is(';', this.peek()) && !this.is('(', this.peek()) && !this.is('.', this.peek())) returnType = this.dataType();   // int f, my_t f
+      else if (this.tok.t === 'id' && !this.is(';', this.peek()) && !this.is('(', this.peek()) && !this.is('.', this.peek()) && !(this.is('::', this.peek()) && ['(', ';'].some(v => this.is(v, this.peek(3))))) returnType = this.dataType();   // int f, my_t f (not C::f)
       else { this.accept('reg'); this.accept('logic'); returnType = this.dataType(); }
     }
-    const name = this.ident();
+    let name = this.ident();
+    if (this.is('::') && this.peek().t === 'id') { this.next(); name += '::' + this.ident(); }   // (a class's extern method's body, #8804)
     const params = [], decls = [];
     const parseType = () => {
       this.accept('reg'); this.accept('wire'); this.accept('logic');

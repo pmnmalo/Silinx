@@ -114,9 +114,10 @@ export const exprMethods = {
       return { op: 'new', size, init };
     }
     // (a class's constructor, new or new(args), #8804)
-    if (this.isWord('new') && [';', '(', ')', ','].includes(this.peek().v)) {
+    if (this.isWord('new') && ([';', '(', ')', ','].includes(this.peek().v) || this.peek().t === 'id')) {
       this.svUse('class');
       this.next();
+      if (this.tok.t === 'id') return { op: 'new', copy: this.expr() };   // (new h: a copy of h's object, #8804)
       return { op: 'new', args: this.accept('(') ? this.callArgs() : [] };
     }
     if (this.is('{')) {

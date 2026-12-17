@@ -542,6 +542,14 @@ class Parser {
     this.svUse('typedef');
     const loc = this.loc();
     this.next();
+    if (this.isWord('class')) {   // (typedef class C;: a class declared later, #8804)
+      this.next();
+      const name = this.ident();
+      this.expect(';');
+      this.typeNames.add(name);
+      decls.push({ kind: 'classfwd', name, loc });
+      return;
+    }
     this.accept('logic') || this.accept('reg') || this.accept('wire');
     let type = this.dataType();
     const name = this.ident();

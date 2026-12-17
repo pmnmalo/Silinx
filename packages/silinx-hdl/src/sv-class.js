@@ -12,7 +12,7 @@
 //   new     new(args): an object of t.cls, its properties at their initial values, then its constructor called
 //   cur     the object being constructed (the constructor's `this`)
 //   eq      a == b, a != b (neg) of two handles: the same object
-import { ElabError, Scope, bindLvalue, defaultValue, diag, elabType } from './elaborate.js';
+import { ElabError, Scope, bindLvalue, constOf, defaultValue, diag, elabType } from './elaborate.js';
 import { bindCall, boundFunction } from './elab-call.js';
 import { bindExpr } from './elab-expr.js';
 import { bindCallStmt } from './elab-stmt.js';
@@ -23,34 +23,54 @@ export const NULL_T = { kind: 'null', w: 0 };
 const isHandle = t => t?.kind === 'class' || t?.kind === 'null';
 const thisRef = { op: 'ref', name: 'this' };
 
-/** Declaration d of a class (the parser's { kind: 'class', … }) in scope E: its type, its properties and methods. */
+/** Declaration d of a class (the parser's { kind: 'class', … }, or a `typedef class C;`'s { kind: 'classfwd' }) in
+ *  scope E: its type, its properties and methods. */
 export function declareClass(E, d) {
+  const prev = E.sc.local?.(d.name) ?? E.sc.map?.get(d.name);
+  const fwd = prev?.kind === 'type' && prev.t?.kind === 'class' && prev.t.cls.pending ? prev.t : null;
+  if (d.kind === 'classfwd') {
+    if (!prev) E.sc.def(d.name, { kind: 'type', t: { kind: 'class', cls: { name: d.name, pending: d.loc, props: [], statics: new Map(), methods: new Map(), subs: [] }, w: 0 } });
+    return;
+  }
   let base = null;
   if (d.base) {
     const be = E.sc.lookup(d.base);
-    if (be?.kind !== 'type' || be.t?.kind !== 'class') throw new ElabError(`class '${d.name}' extends '${d.base}', which is not a class`, d.loc);
+    if (be?.kind !== 'type' || be.t?.kind !== 'class' || be.t.cls.pending) throw new ElabError(`class '${d.name}' extends '${d.base}', which is not a class${be?.t?.cls?.pending ? ' declared yet' : ''}`, d.loc);
     base = be.t.cls;
   }
   // (a derived class's object: its base's properties first, at the same places, then its own; its methods its base's,
-  // but the constructor, then its own over them)
-  const cls = { name: d.name, base, virtual: d.virtual, props: base ? [...base.props] : [], methods: new Map(base ? [...base.methods].filter(([m]) => m !== 'new') : []), subs: [] };
+  // but the constructor, then its own over them; a class declared by typedef class first: that description filled)
+  const cls = Object.assign(fwd?.cls ?? {}, {
+    name: d.name, base, virtual: d.virtual, props: base ? [...base.props] : [], statics: new Map(base?.statics),
+    methods: new Map(base ? [...base.methods].filter(([m]) => m !== 'new') : []), subs: fwd?.cls.subs ?? [],
+  });
+  delete cls.pending;
   base?.subs.push(cls);
-  const t = { kind: 'class', cls, w: 0 };
-  E.sc.def(d.name, { kind: 'type', t });
+  const t = fwd ?? { kind: 'class', cls, w: 0 };
+  if (!fwd) E.sc.def(d.name, { kind: 'type', t });
   const sc = new Scope(base ? base.CE.sc : E.sc);
-  const CE = { ...E, sc, fb: null, outerFb: E.fb, inProcess: false };
+  const CE = { ...E, sc, fb: null, outerFb: E.fb, inProcess: false, cls };
   cls.CE = CE;
   if (base) sc.def('super', { kind: 'super', t: { kind: 'class', cls: base, w: 0 } });
   const own = new Set();
   for (const p of d.props) {
-    unsupported(p.qual, `property '${p.name}'`, p.loc);
     if (own.has(p.name)) throw new ElabError(`'${p.name}' is declared twice in class '${d.name}'`, p.loc);
     own.add(p.name);
-    const pt = elabType(CE, p.type);
-    sc.def(p.name, { kind: 'prop', i: cls.props.length, t: pt });
-    cls.props.push({ name: p.name, t: pt, init: p.init, loc: p.loc, CE });
+    const pt = elabType(CE, p.type), q = p.qual || {};
+    if (q.static) {
+      // (one value for the class, its objects' and the derived classes': kept per run, its initial value a constant)
+      const cell = { init: p.init ? constOf(CE, bindExpr(CE, p.init, pt, p.loc), p.loc) : defaultValue(pt, 'verilog') };
+      const ent = { kind: 'sprop', cell, t: pt, owner: cls, qual: q, name: p.name };
+      cls.statics.set(p.name, ent);
+      sc.def(p.name, ent);
+      E.sc.def(`${d.name}::${p.name}`, ent);
+      continue;
+    }
+    const ent = { kind: 'prop', i: cls.props.length, t: pt, owner: cls, qual: q };
+    sc.def(p.name, ent);
+    cls.props.push({ name: p.name, t: pt, init: p.init, loc: p.loc, CE, ent });
   }
-  const methods = [...d.methods];
+  const methods = d.methods.map(m => (m.qual?.extern ? externBody(E, d, m) : m));
   // (the constructor calls its base's first: super.new(…) written first, or added, with extends B(args)'s arguments)
   const baseNew = base?.methods.has('new');
   const superNew = { kind: 'call', name: 'super.new', args: d.baseArgs || [], loc: d.loc };
@@ -59,14 +79,16 @@ export function declareClass(E, d) {
   else if (!ctor && baseNew) methods.push({ kind: 'function', name: 'new', params: [], returnType: null, decls: [], body: [superNew], loc: d.loc, automatic: true, ctor: true, qual: {} });
   const mine = new Set();
   for (const m of methods) {
-    unsupported(m.qual, `method '${m.name}'`, m.loc);
     if (mine.has(m.name)) throw new ElabError(`method '${m.name}' is declared twice in class '${d.name}'`, m.loc);
     mine.add(m.name);
-    const over = cls.methods.get(m.name);
-    const decl = { ...m, params: [{ name: 'this', dir: 'in', type: { kind: 'named', name: d.name } }, ...m.params] };
-    const ent = { kind: 'func', decl, E: CE, cache: new Map(), method: true, mname: m.name, cls, virtual: !!(m.qual?.virtual || over?.virtual), pure: !!m.qual?.pure };
+    const over = cls.methods.get(m.name), q = m.qual || {};
+    if (q.static && (q.virtual || m.ctor)) throw new ElabError(`${m.ctor ? 'the constructor' : `virtual method '${m.name}'`} of class '${d.name}' is not static`, m.loc);
+    // (a static method has no this: called by C::m(…), by its name in the class, or through a handle, its object unused)
+    const decl = q.static ? m : { ...m, params: [{ name: 'this', dir: 'in', type: { kind: 'named', name: d.name } }, ...m.params] };
+    const ent = { kind: 'func', decl, E: m.ctor ? { ...CE, ctor: true } : q.static ? { ...CE, staticMethod: m.name } : CE, cache: new Map(), method: !q.static, static: !!q.static, mname: m.name, cls, owner: cls, qual: q, virtual: !!(q.virtual || over?.virtual), pure: !!q.pure };
     if (ent.pure && !d.virtual) throw new ElabError(`pure virtual method '${m.name}' in class '${d.name}', which is not virtual`, m.loc);
     sc.def(m.name, ent);
+    if (q.static) E.sc.def(`${d.name}::${m.name}`, ent);
     cls.methods.set(m.name, ent);
   }
   if (!d.virtual) {
@@ -75,17 +97,27 @@ export function declareClass(E, d) {
   }
 }
 
-// the qualifiers of the next pull request of #8804
-function unsupported(q, what, loc) {
-  const w = Object.keys(q || {}).find(k => k !== 'automatic' && k !== 'virtual' && k !== 'pure');
-  if (w) throw new ElabError(`'${w}' ${what}: not supported yet (#8804)`, loc);
+// an extern method's prototype m: its body, `function C::m(…) … endfunction` outside the class (IEEE 1800-2017 8.24)
+function externBody(E, d, m) {
+  const body = E.sc.lookup(`${d.name}::${m.name}`);
+  if (body?.kind !== 'func' || !body.decl.body) throw new ElabError(`extern method '${m.name}' of class '${d.name}' has no body: write ${m.kind} ${d.name}::${m.name}(…) after the class`, m.loc);
+  const b = body.decl;
+  if (b.params.length !== m.params.length || b.kind !== m.kind) throw new ElabError(`${d.name}::${m.name} is not as its extern prototype in class '${d.name}' declares it`, b.loc);
+  return { ...b, name: m.name, qual: m.qual, ctor: m.ctor, returnType: m.ctor ? null : b.returnType, ...(b.retVar ? { retVar: m.name } : {}) };
+}
+
+/** A member of class owner with qualifiers q, used in E: an error when local or protected keep it from E. */
+function access(E, owner, q, what, loc) {
+  if (q?.local && E.cls !== owner) throw new ElabError(`${what} of class '${owner.name}' is local: used only in its class`, loc);
+  if (q?.protected && !(E.cls && isA(E.cls, owner))) throw new ElabError(`${what} of class '${owner.name}' is protected: used only in its class and the classes that extend it`, loc);
 }
 
 /** The classes declared by decls in E: each method of each bound (its errors at its line), as a call would. */
 export function checkClasses(E, decls) {
   for (const d of decls) {
     const cls = E.sc.lookup(d.name)?.t?.cls;
-    if (!cls) continue;
+    if (cls?.pending) diag(E, `class '${d.name}' is declared by typedef class but not defined`, d.loc);
+    if (!cls || d.kind === 'classfwd') continue;
     for (const ent of cls.methods.values()) {
       if (ent.cls !== cls || ent.pure) continue;
       try {
@@ -106,20 +138,28 @@ const descendants = cls => cls.subs.flatMap(c => [c, ...descendants(c)]);
 /** super in a method: this, as its base class (its members, its methods called as they are there: not virtual). */
 export const superRef = (E, entry) => ({ ...bindExpr(E, thisRef, null), t: entry.t, sup: true });
 
-/** A property's entry in a method (its name alone): this.name. */
-export function propRef(E, entry, name) {
-  return { k: 'svc', op: 'prop', obj: bindExpr(E, thisRef, null), i: entry.i, t: entry.t, name };
+/** A property's entry in a method (its name alone): this.name, or the class's static property; C::name. */
+export function propRef(E, entry, name, loc) {
+  access(E, entry.owner, entry.qual, `property '${name}'`, loc);
+  if (entry.kind === 'sprop') return staticNode(entry);
+  if (E.staticMethod) throw new ElabError(`static method '${E.staticMethod}' uses property '${name}': it has no object (this)`, loc);
+  return { k: 'svc', op: 'prop', obj: bindExpr(E, thisRef, null), i: entry.i, t: entry.t, name, konst: !!entry.qual?.const, self: true };
 }
+const staticNode = ent => ({ k: 'svc', op: 'sprop', cell: ent.cell, t: ent.t, name: ent.name, konst: !!ent.qual.const });   // (not its entry: a walk would follow its class)
 
 /** h.name of handle node h (a property, read or written). */
 export function propNode(E, h, name, loc) {
   if (h.t.kind === 'null') throw new ElabError(`null has no property '${name}'`, loc);
   const cls = h.t.cls, i = cls.props.findLastIndex(p => p.name === name);   // (its own, over a base's of the same name)
   if (i < 0) {
-    if (cls.methods.has(name)) return null;   // (a method called without parentheses: methodCall)
+    const st = cls.statics.get(name);
+    if (st) { access(E, st.owner, st.qual, `property '${name}'`, loc); return staticNode(st); }
+    if (cls.methods.has(name)) return null;   // (a method called without parentheses: callNode)
     throw new ElabError(`class '${cls.name}' has no property '${name}'`, loc);
   }
-  return { k: 'svc', op: 'prop', obj: h, i, t: cls.props[i].t, name };
+  const ent = cls.props[i].ent;
+  access(E, ent.owner, ent.qual, `property '${name}'`, loc);
+  return { k: 'svc', op: 'prop', obj: h, i, t: ent.t, name, konst: !!ent.qual.const, self: h.name === 'this' };
 }
 
 /**
@@ -131,7 +171,8 @@ export function callNode(E, h, m, args, loc, stmt) {
   const cls = h.t.cls, ent = cls?.methods.get(m);
   if (!ent) throw new ElabError(`class '${cls?.name ?? 'null'}' has no method '${m}'`, loc);
   if (ent.decl.ctor && !(h.sup && stmt)) throw new ElabError(`'new' is called by 'new(…)', or as super.new(…) in a constructor, not through a handle`, loc);
-  const all = [{ op: 'bound', node: h }, ...args];
+  access(E, ent.owner, ent.qual, `method '${m}'`, loc);
+  const all = ent.static ? args : [{ op: 'bound', node: h }, ...args];   // (a static method: the handle's class's, no object)
   const one = e => {
     if (e.pure) throw new ElabError(`pure virtual method '${m}' of class '${e.cls.name}' has no body: called through super`, loc);
     if (!stmt) return bindCall(E, { ...e, method: false }, all, m, loc);
@@ -156,6 +197,11 @@ const BIT1 = { kind: 'logic', w: 1, s: false };
 
 /** new(args) where a handle of class type t is expected. */
 export function newNode(E, e, t, loc) {
+  if (e.copy) {
+    const src = bindExpr(E, e.copy, null, loc);
+    if (src.t.kind !== 'class') throw new ElabError('new h copies the object of class handle h', loc);
+    return { k: 'svc', op: 'copy', src, t: src.t };
+  }
   if (t?.kind !== 'class') throw new ElabError('new(…) makes an object: assign it to a handle of its class', loc);
   const cls = t.cls;
   if (cls.virtual) throw new ElabError(`class '${cls.name}' is virtual: new makes an object of a class that extends it`, loc);
@@ -179,7 +225,10 @@ export function compareHandles(o, a, b, loc) {
 }
 
 /** Is handle value v (or null) assignable to a handle of type t (from one of type vt)? An error otherwise. */
-export function checkHandle(t, vt, loc) {
+export function checkHandle(t, vt, loc, target, E) {
+  if (target?.konst && !(E?.ctor && target.op === 'prop' && target.self)) {
+    throw new ElabError(`property '${target.name}' is const: assigned only by its declaration${target.op === 'prop' ? ' or its class\'s constructor' : ''}`, loc);
+  }
   if (t.kind !== 'class' && !isHandle(vt)) return;
   if (t.kind === 'class' && !isHandle(vt)) throw new ElabError(`a handle of class '${t.cls.name}' takes a handle of its class or null, not a value`, loc);
   if (t.kind !== 'class') throw new ElabError(vt.kind === 'null' ? 'null is assigned to a class handle, not to a value' : `a handle of class '${vt.cls.name}' is assigned to a handle of its class, not to a value`, loc);
@@ -206,6 +255,12 @@ export function evalSvc(n, ctx) {
       return o.f[n.i];
     }
     case 'cur': return ctx.newObj;
+    case 'sprop': return staticBox(n.cell, ctx)[0];
+    case 'copy': {
+      const o = evalE(n.src, ctx);
+      if (!o.cls) throw new SimError('null handle: copied by new');
+      return { cls: o.cls, id: ctx.sim ? (ctx.sim.objects = (ctx.sim.objects ?? 0) + 1) : ++objects, f: [...o.f] };   // (a shallow copy, 8.12)
+    }
     case 'isa': return n.set.has(evalE(n.obj, ctx).cls) ? V.ONE : V.ZERO;
     case 'vcall': {
       const o = evalE(n.obj, ctx);
@@ -241,7 +296,14 @@ export function evalSvc(n, ctx) {
 
 /** The write of property node L (resolveTarget's): the object's slot, written at once. */
 export function svcTarget(L, ctx, out) {
+  if (L.op === 'sprop') { out.push({ loc: 0, fr: staticBox(L.cell, ctx), elem: null, lo: 0, w: L.t.w, whole: true }); return; }
   const o = evalE(L.obj, ctx);
   if (!o.cls) throw new SimError(`null handle: its property '${L.name}' written`);
   out.push({ loc: L.i, fr: o.f, elem: null, lo: 0, w: L.t.w, whole: true });
+}
+
+// a static property's value: one box per run ([value]), at its initial value first
+function staticBox(cell, ctx) {
+  const all = ctx.sim ? (ctx.sim.statics ??= new Map()) : (cell.all ??= new Map());
+  return all.get(cell) ?? all.set(cell, [cell.init]).get(cell);
 }

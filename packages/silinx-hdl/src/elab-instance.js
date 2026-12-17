@@ -94,7 +94,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   }
   for (const d of late) safe(E, d.loc, () => bindDecl(E, d));
   // (a SystemVerilog class's methods bound once its module's classes are all declared, its errors said: #8804)
-  if (mod.decls.some(d => d.kind === 'class')) safe(E, mod.loc, () => svClasses(ElabError, mod.loc).checkClasses(E, mod.decls.filter(d => d.kind === 'class')));
+  const classes = mod.decls.filter(d => d.kind === 'class' || d.kind === 'classfwd');
+  if (classes.length) safe(E, mod.loc, () => svClasses(ElabError, mod.loc).checkClasses(E, classes));
   // Verilog defparam: overrides for the parameters of instances below this one (path, value)
   E.defparams = [...(paramOverrides.defparams || [])];
   for (const it of mod.items || []) {

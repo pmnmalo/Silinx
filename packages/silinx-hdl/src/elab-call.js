@@ -456,7 +456,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
     const up = x.k === 'loc' ? x.up : (x.k === 'call' || x.k === 'task') && x.fn?.outer < fn.level ? x.fn.outer : null;
     if (up != null && !(fn.outer <= up)) fn.outer = up;
   });
-  fn.impure = rw.reads.size > 0 || rw.writes.size > 0 || fn.outer != null || containsKind(fn.body, ['delay', 'event', 'wait', 'sys', 'fork', 'waitfork']);
+  fn.impure = rw.reads.size > 0 || rw.writes.size > 0 || fn.outer != null || containsKind(fn.body, ['delay', 'event', 'wait', 'sys', 'fork', 'waitfork', 'svc']);
   return fn;
 }
 
@@ -523,7 +523,7 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   if (base?.t.kind === 'class' || base?.t.kind === 'null') {
     if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
     if (base.t.kind === 'null') throw new ElabError(`null has no method '${m}'`, loc);
-    if (!base.t.cls.methods.has(m) && base.t.cls.props.some(p => p.name === m)) return null;   // (h.x: a property, fieldNode's)
+    if (!base.t.cls.methods.has(m) && (base.t.cls.props.some(p => p.name === m) || base.t.cls.statics.has(m))) return null;   // (h.x: a property, fieldNode's)
     return { method: true, call: stmt => svClasses(ElabError, loc).callNode(E, base, m, args, loc, stmt) };
   }
   // (a dynamic array's or a queue's: sv-queue.js, #8782)

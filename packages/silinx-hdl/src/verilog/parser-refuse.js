@@ -103,7 +103,7 @@ export const refuseMethods = {
     if (this.is('function') || this.is('task')) {
       const kind = this.next().v;
       this.accept('automatic');
-      const fn = this.funcBody(ql, kind, true, !!q.pure);
+      const fn = this.funcBody(ql, kind, true, !!(q.pure || q.extern));   // (a prototype: its body C::m outside, 8.24)
       if (fn.name === 'new') { fn.returnType = null; delete fn.retVar; fn.kind = 'function'; fn.ctor = true; }
       cls.methods.push(Object.assign(fn, { qual: q }));
       return;
