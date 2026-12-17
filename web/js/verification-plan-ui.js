@@ -94,8 +94,8 @@ export async function verificationPlan() {
   const last = await lastRegression();
   const verdict = new Map((last?.items || []).map(i => [i.id, i]));
   let items = plan.items.slice(), chosen = -1;
-  const esc = mountEscapes(plan.escapes || [], last);
-  const whole = () => ({ ...plan, items, escapes: esc.list() });
+  const escapes = mountEscapes(plan.escapes || [], last);
+  const whole = () => ({ ...plan, items, escapes: escapes.list() });
   const valid = () => { const p = checkPlan(whole()); return p.length ? err.say(p[0]) : true; };
   const tbody = h('tbody');
   const err = fieldError();
@@ -121,7 +121,7 @@ export async function verificationPlan() {
       h('div', { class: 'vp-last' }, last ? `Last regression: ${last.counts.passed} passed, ${last.counts.failed} failed, ${last.counts.timeout} did not finish, ${last.counts.error} did not run.` : 'No regression run yet.'),
       h('div', { style: { maxHeight: '50vh', overflow: 'auto', marginTop: '8px' } }, h('table', { class: 'grid vp-items' }, h('thead', {}, h('tr', {}, ...head.map(t => h('th', {}, t)))), tbody)),
       h('div', { style: { marginTop: '8px' } }, h('button', { class: 'btn vp-add', onclick: add }, 'Add…'), ' ', h('button', { class: 'btn vp-edit', onclick: edit }, 'Edit…'), ' ',
-        h('button', { class: 'btn vp-remove', onclick: remove }, 'Remove')), esc.el, err.el),
+        h('button', { class: 'btn vp-remove', onclick: remove }, 'Remove')), escapes.el, err.el),
     buttons: [{ label: 'Save', value: 'save', primary: true, validate: valid }, { label: 'Save and Run Regression', value: 'run', validate: valid },
       { label: 'Cancel', value: null }],
   });
