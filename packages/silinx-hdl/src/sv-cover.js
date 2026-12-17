@@ -178,10 +178,11 @@ function pointBins(E, p, width, signed, opt, loc) {
 const ends = (seq, hist) => seq.length <= hist.length && seq.every((set, k) => within(set, hist[hist.length - seq.length + k]));
 
 // a coverpoint of a covergroup: its bins over the type of its expression (a cross's variable: an implicit one)
-function coverpointOf(CE, TE, cls, opt, p, name) {
+function coverpointOf(CE, TE, cls, opt, p, name, shape = false) {
   const t = bindExpr(TE, p.e, null, p.loc).t;
   if (!(t.w > 0) || ['real', 'str', 'class', 'null', 'queue', 'assoc', 'array'].includes(t.kind) || t.fields) throw new ElabError('a coverpoint covers an integral value (bit, logic, int…)', p.loc);
   if (t.w > 64) throw new ElabError(`a coverpoint of ${t.w} bits: at most 64`, p.loc);
+  if (shape) return { name, width: t.w, signed: !!t.s, ...optionsOf(CE, [], opt, p.loc), bins: [], ast: p };   // (its bins: each instance's)
   const popt = optionsOf(CE, p.options, opt, p.loc);
   const bins = pointBins(CE, { ...p, name }, t.w, !!t.s, popt, p.loc);
   if (popt.detect_overlap) {
@@ -256,11 +257,36 @@ function crossOf(CE, cls, opt, x, comps, points) {
  *  order (a cross's implicit coverpoints before it). CE: its class's env; d: its declaration (parser-refuse.js
  *  coverMethods'). */
 export function declareCover(CE, cls, d) {
-  const cover = d.cover, opt = optionsOf(CE, cover.options, OPTIONS, cover.loc, true);
-  // (the coverpoints' expressions bound for their types, sample()'s arguments as constants of theirs)
-  const sc = new Scope(CE.sc), sample = d.methods.find(m => m.name === 'sample');
-  for (const a of sample?.params ?? []) { const t = elabType(CE, a.type, true); sc.def(a.name, { kind: 'const', val: V.allX(t.w || 1, t.s), t }); }
-  const TE = { ...CE, sc };
+  const cover = d.cover, sample = d.methods.find(m => m.name === 'sample');
+  // (the coverpoints' expressions bound for their types: sample()'s arguments and the covergroup's as constants of
+  // theirs)
+  const consts = (args, vals) => {
+    const sc = new Scope(CE.sc);
+    args.forEach((a, k) => { const t = elabType(CE, a.type, true); sc.def(a.name, { kind: 'const', val: vals ? vals[k] : V.allX(t.w || 1, t.s), t }); });
+    return sc;
+  };
+  const TE = { ...CE, sc: consts([...(sample?.params ?? []), ...(cover.args ?? [])]) };
+  if (cover.outer) {
+    // (a class's covergroup: its coverpoints read its class's object, this, its members)
+    TE.sc.def('this', { kind: 'alias', rv: { k: 'svc', op: 'cur', t: { kind: 'class', cls: cover.outer, w: 0 } } });
+    TE.cls = cover.outer;
+  }
+  for (const a of cover.args ?? []) if (a.dir !== 'in') throw new ElabError(`a covergroup's argument '${a.name}' is an input`, cover.loc);
+  const make = (BE, shape) => makeCover(BE, TE, cls, cover, shape);
+  if (!cover.args) { cls.cover = make(CE, false); return; }
+  // (with arguments, part 3b: its bins made for each list of values new(…) is given, when it makes an object; its
+  // coverpoints' and crosses' names and types checked here)
+  const made = new Map();
+  cls.cover = { ...make(CE, true), args: cover.args, build: (vals) => {
+    const key = vals.map(v => `${v.v}/${v.x}`).join(',');
+    if (!made.has(key)) made.set(key, make({ ...CE, sc: consts(cover.args, vals) }, false));
+    return made.get(key);
+  } };
+}
+
+// a covergroup's coverpoints and crosses (shape: their names and types alone, no bins), its options BE's constants
+function makeCover(BE, TE, cls, cover, shape) {
+  const opt = shape ? optionsOf(BE, [], OPTIONS, cover.loc, true) : optionsOf(BE, cover.options, OPTIONS, cover.loc, true);
   const points = [], byName = new Map();
   const add = (p) => {
     if (byName.has(p.name)) throw new ElabError(`${p.cross ? 'cross' : 'coverpoint'} '${p.name}' is declared twice in covergroup '${cls.name}'`, p.ast.loc);
@@ -268,7 +294,7 @@ export function declareCover(CE, cls, d) {
     points.push(p);
   };
   // (its coverpoints first, so that a cross names one declared after it)
-  const made = cover.points.map((p, i) => (p.cross ? null : coverpointOf(CE, TE, cls, opt, p, p.name ?? (p.e.op === 'ref' && !p.e.name.includes('.') ? p.e.name : `coverpoint_${i}`))));
+  const made = cover.points.map((p, i) => (p.cross ? null : coverpointOf(BE, TE, cls, opt, p, p.name ?? (p.e.op === 'ref' && !p.e.name.includes('.') ? p.e.name : `coverpoint_${i}`), shape)));
   const names = new Set([...made.filter(Boolean).map(p => p.name), ...cover.points.filter(p => p.cross && p.name).map(p => p.name)]);
   cover.points.forEach((x, i) => {
     if (!x.cross) return add(made[i]);
@@ -276,10 +302,9 @@ export function declareCover(CE, cls, d) {
     // (a coverpoint of the covergroup, declared before or after the cross (or a cross: refused below), else a variable:
     // its implicit coverpoint, IEEE 1800-2017 19.6)
     for (const { name, loc } of x.cross) {
-      if (!names.has(name) && !byName.has(name)) add(coverpointOf(CE, TE, cls, opt, { name, e: { op: 'ref', name }, iff: null, bins: [], options: [], loc }, name));
+      if (!names.has(name) && !byName.has(name)) add(coverpointOf(BE, TE, cls, opt, { name, e: { op: 'ref', name }, iff: null, bins: [], options: [], loc }, name, shape));
     }
-    x.name ??= `cross_${i}`;
-    points.push({ pending: x });
+    points.push({ pending: { ...x, name: x.name ?? `cross_${i}` } });
   });
   // (the crosses' bins, every coverpoint known)
   points.forEach((p, i) => {
@@ -289,12 +314,12 @@ export function declareCover(CE, cls, d) {
       if (points[k].pending || points[k].cross) throw new ElabError(`cross '${p.pending.name}': '${c.name}' is a cross, not a coverpoint`, c.loc);
       return k;
     });
-    const x = crossOf(CE, cls, opt, p.pending, comps, points);
+    const x = shape ? { name: p.pending.name, cross: comps, ...optionsOf(BE, [], opt, p.pending.loc), bins: [], ast: p.pending } : crossOf(BE, cls, opt, p.pending, comps, points);
     if (byName.has(x.name)) throw new ElabError(`cross '${x.name}' is declared twice in covergroup '${cls.name}'`, x.ast.loc);
     byName.set(x.name, i);
     points[i] = x;
   });
-  cls.cover = { scope: CE.inst?.path ?? '', points, ...opt };
+  return { scope: BE.inst?.path ?? '', points, ...opt, ...(cover.outer ? { outer: cover.outer } : {}) };
 }
 
 /** A covergroup's statements: its sample()'s body, `cgsample` (the bins of `this` counted), and its sampling event's,
@@ -307,20 +332,37 @@ export function bindCover(E, s, loc, callNode) {
     // (not enumerable: the walkers of a process's reads do not go into the class)
     return Object.defineProperty(n, 'cls', { value: t.cls, enumerable: false });
   }
-  const self = bindExpr(E, { op: 'ref', name: 'this' }, null, loc), cls = self.t.cls;
+  const self = bindExpr(E, { op: 'ref', name: 'this' }, null, loc), cls = self.t.cls, outer = cls.cover.outer;
+  if (outer) {
+    // (a class's covergroup, part 3b: its coverpoints bound in its class, this its object (outer$), its sample()'s and
+    // its own arguments by their names)
+    const sc = new Scope(outer.CE.sc), own = (n) => ({ kind: 'alias', rv: bindExpr(E, { op: 'ref', name: n }, null, loc) });
+    sc.def('this', own('this.outer$'));
+    for (const n of [...(cls.methods.get('sample')?.decl.params ?? []).map(p => p.name).filter(n => n !== 'this'), ...(cls.cover.args ?? []).map(a => a.name)]) sc.def(n, own(n));
+    E = { ...E, sc, cls: outer };
+  }
   const nodes = cls.cover.points.map(p => ({
     e: p.cross ? null : bindExpr(E, p.ast.e, null, p.ast.loc),
     iff: p.ast.iff ? bindExpr(E, p.ast.iff, null, p.ast.loc) : null,
-    bins: p.bins.map(b => (b.iffAst ? bindExpr(E, b.iffAst, null, loc) : null)),
+    // (its bins' iff by their declaration: a covergroup with arguments makes its bins for each object)
+    iffs: new Map(p.ast.bins.filter(b => b.iff).map(b => [b.iff, bindExpr(E, b.iff, null, b.loc ?? loc)])),
   }));
   return { k: 'svtask', m: 'cgsample', obj: self, nodes, loc };
 }
 
 /** A new covergroup object: its counts, and the run's list of its covergroups' instances. */
 export function coverNew(o, ctx) {
-  o.cg = { on: true, counts: o.cls.cover.points.map(p => p.bins.map(() => 0)), hist: o.cls.cover.points.map(() => []) };
+  let cover = o.cls.cover;
+  if (cover.args) {
+    // (its bins for its arguments' values, its constructor's: part 3b)
+    const vals = cover.args.map(a => o.f[o.cls.props.findLastIndex(p => p.name === a.name)]);
+    try { cover = cover.build(vals); } catch (e) { if (e instanceof ElabError) throw new SimError(`new of covergroup '${o.cls.name}'(${vals.map(v => (v.x ? 'x' : V.toBig(v))).join(', ')}): ${e.message}`); throw e; }
+  }
+  o.cover = cover;
+  o.cg = { on: true, counts: cover.points.map(p => p.bins.map(() => 0)), hist: cover.points.map(() => []) };
   const sim = ctx.sim;
-  if (sim) (sim.cgs ??= []).push({ type: o.cls.name, scope: o.cls.cover.scope, cover: o.cls.cover, o });
+  // (the list carries the merge of its objects' counts, for the Coverage report: core/coverage.js)
+  if (sim) (sim.cgs ??= Object.assign([], { merge: mergeCounts })).push({ type: o.cls.name, scope: cover.scope, cover, o });
 }
 
 const truth = (v) => !v.x && v.v !== 0n;
@@ -335,7 +377,7 @@ export function execCover(s, ctx) {
   if (!o.cls) throw new SimError(`null handle: its ${s.m === 'cgsample' ? 'sample' : s.m}() called`);
   if (s.m === 'start' || s.m === 'stop') { o.cg.on = s.m === 'start'; return; }
   if (!o.cg.on) return;
-  const pts = o.cls.cover.points, hits = pts.map(() => []), at = () => formatTime(ctx.sim?.now ?? 0);
+  const pts = o.cover.points, hits = pts.map(() => []), at = () => formatTime(ctx.sim?.now ?? 0);
   const ok = (iff) => !iff || truth(evalE(iff, ctx));
   pts.forEach((p, i) => {
     if (p.cross) return;
@@ -359,11 +401,11 @@ export function execCover(s, ctx) {
     p.bins.forEach((b, k) => {
       if (b.default || (b.trans ? skipTrans || !b.trans.some(q => ends(q, hist)) : ignored || !inSet(b, x, p.width))) return;
       if (!b.trans) hit = true;   // (a transition's bin: not a value's, for the default bin)
-      if (ok(n.bins[k])) { o.cg.counts[i][k]++; hits[i].push(k); }
+      if (ok(n.iffs.get(b.iffAst))) { o.cg.counts[i][k]++; hits[i].push(k); }
     });
     if (ignored) return;
     const d = hit ? -1 : p.bins.findIndex(b => b.default);
-    if (d >= 0 && ok(n.bins[d])) o.cg.counts[i][d]++;
+    if (d >= 0 && ok(n.iffs.get(p.bins[d].iffAst))) o.cg.counts[i][d]++;
   });
   // (a cross: each tuple of its coverpoints' bins hit in this sample, IEEE 1800-2017 19.6)
   pts.forEach((p, i) => {
@@ -377,7 +419,7 @@ export function execCover(s, ctx) {
         ctx.sim?.emit({ kind: 'error', text: `illegal bin ${p.illegal.get(key)} of cross ${p.name} in covergroup ${o.cls.name} hit at ${at()}: bins <${names}>` });
         continue;
       }
-      for (const k of p.index.get(key) ?? []) if (ok(s.nodes[i].bins[k])) o.cg.counts[i][k]++;
+      for (const k of p.index.get(key) ?? []) if (ok(s.nodes[i].iffs.get(p.bins[k].iffAst))) o.cg.counts[i][k]++;
     }
   });
 }
@@ -397,13 +439,33 @@ function groupCoverage(cover, counts, typed = false) {
 }
 /** A covergroup type's coverage (IEEE 1800-2017 19.11.3): its instances' coverage, their mean weighted by option.weight;
  *  with type_option.merge_instances, of their counts merged; 0 with no instance. */
+// a type's type_option values (with arguments: its objects', their bins made with them)
+const typeOptions = (cgs, cls) => (cgs.find(e => e.o.cls === cls)?.o.cover ?? cls.cover).type;
 function typeCoverage(cgs, cls) {
-  const insts = cgs.filter(e => e.o.cls === cls), cover = cls.cover;
+  const insts = cgs.filter(e => e.o.cls === cls);
   if (!insts.length) return 0;
-  if (cover.type.merge_instances) return groupCoverage(cover, cover.points.map((p, i) => p.bins.map((_, k) => insts.reduce((n, e) => n + e.o.cg.counts[i][k], 0))), true);
-  const w = insts.length * cover.weight;
-  return w ? insts.reduce((a, e) => a + cover.weight * groupCoverage(cover, e.o.cg.counts), 0) / w : 0;
+  if (typeOptions(cgs, cls).merge_instances) { const m = mergeCounts(insts.map(e => e.o)); return groupCoverage(m.cover, m.counts, true); }
+  return insts.reduce((a, e) => a + groupCoverage(e.o.cover, e.o.cg.counts), 0) / insts.length;
 }
+/** Objects' counts merged: { cover: { points }, counts }, a coverpoint's or cross's bins by their names (an object's bins
+ *  its arguments', part 3b), in the order they come. */
+function mergeCounts(objs) {
+  const points = [], counts = [], at = new Map();
+  for (const o of objs) {
+    o.cover.points.forEach((p, i) => {
+      if (!at.has(p.name)) { at.set(p.name, points.length); points.push({ ...p, bins: [], names: new Map() }); counts.push([]); }
+      const k = at.get(p.name), q = points[k];
+      p.bins.forEach((b, j) => {
+        if (!q.names.has(b.name)) { q.names.set(b.name, q.bins.length); q.bins.push(b); counts[k].push(0); }
+        counts[k][q.names.get(b.name)] += o.cg.counts[i][j];
+      });
+    });
+  }
+  // (a cross's coverpoints by their places in the merged list)
+  for (const q of points) if (q.cross) q.cross = q.cross.map(c => at.get(objs[0].cover.points[c].name));
+  return { cover: { ...objs[0].cover, points }, counts };
+}
+
 
 /** h.get_coverage() / h.get_inst_coverage() (values: reals) and h.start() / h.stop() (statements) of a covergroup handle. */
 export function coverCall(E, h, m, args, loc, stmt) {
@@ -425,10 +487,10 @@ export function evalCover(n, ctx) {
   const cgs = ctx.sim?.cgs ?? [];
   if (n.op === 'cgall') {
     // (every type's, weighted by its type_option.weight)
-    const types = [...new Set(cgs.map(e => e.o.cls))], w = types.reduce((a, c) => a + c.cover.type.weight, 0);
-    return V.real(w ? types.reduce((a, c) => a + c.cover.type.weight * typeCoverage(cgs, c), 0) / w : 0);
+    const types = [...new Set(cgs.map(e => e.o.cls))], w = types.reduce((a, c) => a + typeOptions(cgs, c).weight, 0);
+    return V.real(w ? types.reduce((a, c) => a + typeOptions(cgs, c).weight * typeCoverage(cgs, c), 0) / w : 0);
   }
   const o = evalE(n.obj, ctx);
   if (!o.cls) throw new SimError(`null handle: its ${n.m}() called`);
-  return V.real(n.m === 'get_inst_coverage' ? groupCoverage(o.cls.cover, o.cg.counts) : typeCoverage(cgs, o.cls));
+  return V.real(n.m === 'get_inst_coverage' ? groupCoverage(o.cover, o.cg.counts) : typeCoverage(cgs, o.cls));
 }

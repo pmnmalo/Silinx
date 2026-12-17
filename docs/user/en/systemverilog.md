@@ -328,7 +328,26 @@ covergroup fsm_cg @(posedge clk);
 endgroup
 ```
 
-Not yet: covergroup arguments, and covergroups in a class.
+A covergroup takes arguments, given by `new`, and its bins can use them: each object has its own bins. A
+covergroup declared in a class covers the class's properties; the class makes it in its constructor and samples it:
+
+```systemverilog
+covergroup range_cg (int lo, int hi) with function sample(logic [7:0] x);
+  coverpoint x { bins in_range[] = {[lo:hi]}; bins above = {[hi+1:$]}; }
+endgroup
+range_cg small = new(0, 3), big = new(100, 103);
+
+class Packet;
+  rand bit [3:0] len;
+  covergroup len_cg;
+    coverpoint len { bins short = {[0:3]}; bins long = {[4:15]}; }
+  endgroup
+  function new; len_cg = new; endfunction
+  function void sent; len_cg.sample(); endfunction
+endclass
+```
+
+Not yet: a covergroup's `ref` arguments, and a class's covergroup sampled at an event (call its `sample()`).
 
 ## Not supported yet
 

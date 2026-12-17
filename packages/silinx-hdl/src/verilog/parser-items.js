@@ -172,6 +172,8 @@ export const itemMethods = {
       }
       this.expect(')');
     }
+    // (a covergroup's arguments, #8829: its header alone, no ';' after it)
+    if (proto === 'header') return { kind, name, params, loc };
     this.expect(';');
     if (proto) return { kind, name, params, returnType, decls, body: null, loc, automatic, ...(kind === 'function' ? { retVar: name } : {}) };
     for (;;) {

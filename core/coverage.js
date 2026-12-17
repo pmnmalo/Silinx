@@ -65,13 +65,14 @@ function coverGroups(sim) {
   const types = new Map();
   for (const e of sim?.cgs ?? []) {
     const key = `${e.scope}|${e.type}`;
-    if (!types.has(key)) types.set(key, { name: e.type, scope: e.scope, cover: e.cover, insts: [] });
-    types.get(key).insts.push(e.o.cg.counts);
+    if (!types.has(key)) types.set(key, { name: e.type, scope: e.scope, objs: [] });
+    types.get(key).objs.push(e.o);
   }
-  return [...types.values()].map(({ name, scope, cover, insts }) => {
-    const sum = cover.points.map((p, i) => p.bins.map((_, k) => insts.reduce((n, c) => n + c[i][k], 0)));
-    const merged = groupOf(cover, sum, true), instances = insts.map(c => ({ ...(cover.name ? { name: cover.name } : {}), ...groupOf(cover, c) }));
-    const coverage = cover.type.merge_instances ? merged.coverage : instances.reduce((a, x) => a + x.coverage, 0) / instances.length;
+  return [...types.values()].map(({ name, scope, objs }) => {
+    // (its objects' bins merged by name: a covergroup with arguments makes each object's own)
+    const m = sim.cgs.merge(objs), merged = groupOf(m.cover, m.counts, true);
+    const instances = objs.map(o => ({ ...(o.cover.name ? { name: o.cover.name } : {}), ...groupOf(o.cover, o.cg.counts) }));
+    const coverage = m.cover.type.merge_instances ? merged.coverage : instances.reduce((a, x) => a + x.coverage, 0) / instances.length;
     return { name, scope, coverage, points: merged.points, instances };
   });
 }

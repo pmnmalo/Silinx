@@ -89,6 +89,7 @@ export function declareClass(E, d) {
     sc.def(p.name, ent);
     cls.props.push({ name: p.name, t: pt, init: p.init, loc: p.loc, CE, ent });
   }
+  for (const g of d.covergroups ?? []) embedCover(CE, cls, d, g, own);   // (its covergroups, #8829)
   declareConstraints(CE, cls, d.constraints);   // (its rand properties and constraint blocks, #8821)
   if (d.cover) declareCover(CE, cls, d);   // (a covergroup's bins, #8829)
   const methods = d.methods.map(m => (m.qual?.extern ? externBody(E, d, m) : m));
@@ -116,6 +117,22 @@ export function declareClass(E, d) {
     const pure = [...cls.methods.values()].find(m => m.pure);
     if (pure) throw new ElabError(`class '${d.name}' does not implement pure virtual method '${pure.mname}' of class '${pure.cls.name}'`, d.loc);
   }
+}
+
+// a covergroup g of class d (#8829 part 3b): a class of its own, C::cg, its objects holding their class's object
+// (outer$, its constructor's first argument: new passes this), and a property cg of d's objects
+function embedCover(CE, cls, d, g, own) {
+  if (own.has(g.name)) throw new ElabError(`'${g.name}' is declared twice in class '${d.name}'`, g.loc);
+  own.add(g.name);
+  const outer = { name: 'outer$', dir: 'in', type: { kind: 'named', name: d.name } };
+  const ctor = g.methods.find(m => m.ctor) ?? { kind: 'function', name: 'new', params: [], returnType: null, decls: [], body: [], loc: g.loc, automatic: true, ctor: true, qual: {} };
+  const set = { kind: 'assign', target: { op: 'ref', name: 'this.outer$' }, value: { op: 'ref', name: 'outer$' }, nonblocking: false, delay: null, loc: g.loc };
+  const gd = { ...g, name: `${d.name}::${g.name}`, props: [{ name: 'outer$', type: outer.type, init: null, qual: {}, loc: g.loc }, ...g.props],
+    methods: [...g.methods.filter(m => !m.ctor), { ...ctor, params: [outer, ...ctor.params], body: [set, ...ctor.body] }], cover: { ...g.cover, outer: cls } };
+  declareClass(CE, gd);
+  const t = CE.sc.lookup(gd.name).t, ent = { kind: 'prop', i: cls.props.length, t, owner: cls, qual: {} };
+  CE.sc.def(g.name, ent);
+  cls.props.push({ name: g.name, t, init: null, loc: g.loc, CE, ent });
 }
 
 // an extern method's prototype m: its body, `function C::m(…) … endfunction` outside the class (IEEE 1800-2017 8.24)
@@ -299,6 +316,11 @@ export function newNode(E, e, t, loc) {
   if (t?.kind !== 'class') throw new ElabError('new(…) makes an object: assign it to a handle of its class', loc);
   const cls = t.cls;
   if (cls.virtual) throw new ElabError(`class '${cls.name}' is virtual: new makes an object of a class that extends it`, loc);
+  if (cls.cover?.outer) {
+    // (a class's covergroup: made in its class's methods, its object this)
+    if (!E.cls || !isA(E.cls, cls.cover.outer)) throw new ElabError(`covergroup '${cls.name}' is made by new in a method of class '${cls.cover.outer.name}'`, loc);
+    e = { ...e, args: [{ op: 'ref', name: 'this' }, ...e.args] };
+  }
   const init = cls.props.map(p => (p.init ? bindExpr(p.CE, p.init, p.t, p.loc) : null));
   const ent = cls.methods.get('new');
   let ctor = null;
@@ -381,12 +403,12 @@ export function evalSvc(n, ctx) {
       const cls = n.t.cls;
       const id = newId(ctx);
       const o = { cls, id, f: cls.props.map((p, k) => (n.init[k] ? evalE(n.init[k], ctx) : defaultValue(p.t, 'verilog'))) };
-      if (cls.cover) coverNew(o, ctx);   // (a covergroup's counts, #8829)
       if (n.ctor) {
         const saved = ctx.newObj;
         ctx.newObj = o;
         try { runSync(exec(n.ctor, ctx)); } finally { ctx.newObj = saved; }
       }
+      if (cls.cover) coverNew(o, ctx);   // (a covergroup's bins and counts, its arguments set: #8829)
       return o;
     }
   }
