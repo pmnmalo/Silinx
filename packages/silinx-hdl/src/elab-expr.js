@@ -13,7 +13,7 @@ import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, defaultValue, diag, elabType,
   enumChar, evalRange, fold, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT,
 } from './elaborate.js';
-import { bindBuiltin, bindCall, bindVlogCall, positional } from './elab-call.js';
+import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf } from './elab-call.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -55,6 +55,8 @@ function refNode(E, entry, name) {
 
 export function bindExpr(E, e, expect = null, loc) {
   const n = bindExpr0(E, e, expect, loc);
+  // (an integral value where a SystemVerilog string is expected, {3{"ab"}}, 8'h41: its text, #8782)
+  if (expect?.kind === 'str' && E.lang === 'verilog' && (n.t.kind === 'logic' || n.t.kind === 'int')) return stringOf(n);
   return n;
 }
 
@@ -167,6 +169,8 @@ function bindExpr0(E, e, expect, loc) {
           ? { k: 'str', value: p.strText ?? e.parts[k].ch, t: STR } : p));
         return { k: 'strcat', parts, t: STR };
       }
+      // (a SystemVerilog string among them, #8782: text, every other part's value made text)
+      if (E.lang === 'verilog' && parts.some(p => svString(E, p))) return { k: 'strcat', parts: parts.map(stringOf), t: STR };
       if (E.lang === 'verilog') parts = parts.map(p => strVec(E, p));
       if (parts.some(p => p.t.kind === 'str')) return { k: 'strcat', parts, t: STR };
       if (parts.length === 1 && E.lang === 'verilog') return { k: 'conv', a: parts[0], ext: false, t: vecT(parts[0].t.w) };
@@ -176,7 +180,10 @@ function bindExpr0(E, e, expect, loc) {
     case 'repl': {
       const count = bindExpr(E, e.count, null, loc);
       const n = V.toNum(constOf(E, count, loc));
-      const a = bindExpr(E, e.value, null, loc);
+      let a = bindExpr(E, e.value, null, loc);
+      // (a SystemVerilog string's: its text n times, #8782)
+      if (E.lang === 'verilog' && svString(E, a)) return { k: 'strcat', parts: Array(n).fill(a), t: STR };
+      a = E.lang === 'verilog' ? strVec(E, a) : a;
       return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n * a.t.w) });
     }
     case 'unary': {
@@ -332,11 +339,15 @@ export function packedElem(base, index) {
   return { k: 'pslice', base, start, dir: '+', t: p.elem };
 }
 
+// a SystemVerilog string's value, not a literal (a literal is a vector of its characters, strVec)
+const svString = (E, n) => n.t.kind === 'str' && strVec(E, n) === n;
+
 function indexNode(E, base, idxExpr, loc) {
   const index = bindExpr(E, idxExpr, null, loc);
   if (base.t.packed) return packedElem(base, index);
   // (chk: VHDL, an index outside the range of the array is a run-time error)
   if (base.t.kind === 'array') return { k: 'elem', base, index, t: base.t.elem, ...(E.lang === 'vhdl' ? { chk: true } : {}) };
+  if (base.t.kind === 'str' && E.lang === 'verilog') return { k: 'svs', op: 'getc', args: [base, index], t: vecT(8) };   // (s[i]: its byte, #8782)
   if (base.t.kind === 'str') return { k: 'chr', base, index, t: CHAR };   // s(i): a CHARACTER
   if (index.k === 'c' && !index.val.x) {
     const p = bitpos(base.t, V.toNum(index.val));
@@ -538,6 +549,8 @@ function bindBinary1(E, e, expect, loc, a) {
   else if (e.a.op === 'aggregate' && e.b.op !== 'aggregate') { b = bindExpr(E, e.b, null, loc); a = bindExpr(E, e.a, b.t, loc); }
   else { a = bindExpr(E, e.a, ARITH.has(o) || BITWISE.has(o) ? expect : null, loc); b = bindExpr(E, e.b, a.t.kind === 'logic' || a.t.kind === 'enum' ? a.t : null, loc); }
   if (E.lang === 'vhdl' && (BITWISE.has(o) || ARITH.has(o))) { a = strAsLogic(a, b); b = strAsLogic(b, a); }
+  // (SystemVerilog's string variable compared, #8782: as text, a literal one too)
+  if (E.lang === 'verilog' && (svString(E, a) || svString(E, b))) { const c = compareStrings(o, a, b); if (c) return c; }
   if (E.lang === 'verilog') { a = strVec(E, a); b = strVec(E, b); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o))) { a = slvNum(E, a); b = slvNum(E, b); }
   // REAL operands: floating point (time * real, real / real, comparisons...)

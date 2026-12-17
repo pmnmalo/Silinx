@@ -1584,6 +1584,22 @@ default, #8695): set by a test bench's *Simulation Properties…* (the Simulatio
 empty space's, SSim's; its *Random seed*, *New Seed*; empty: none) and by the MCP's `set_process_properties` (`simulation: { seed }`, null: none); Simulate Behavioral Model and the MCP's
 `simulate` run with it, their first line `Random seed: N`. VHDL's `uniform` keeps its own seed variables.
 
+## SystemVerilog's test benches
+
+A test bench in SystemVerilog may use the language's verification part (IEEE 1800, #8664), taken in phases: its dynamic
+data types (#8782) first, then classes, processes and channels, randomization, functional coverage, and virtual
+interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `simulate`) and refused by synthesis
+("… cannot be synthesized: it belongs to a test bench"); what is not yet taken, Check Syntax refuses at its line.
+
+- **`string`** (IEEE 1800 6.16) is text of any length, empty by default. It is assigned a literal, another string or an
+  integral value (its bytes as characters, the zero bytes dropped: `16'h4142` is `"AB"`); compared as text (`==`, `!=`,
+  `<`, `<=`, `>`, `>=`, a literal on either side); concatenated and replicated (`{s, "!"}`, `{3{s}}`); indexed (`s[i]`, the
+  byte at `i` from 0, 0 out of range); held in arrays; passed to and returned by functions and tasks; written by
+  `$sformatf` and printed by `%s`. Its methods: `len`, `getc`, `putc`, `toupper`, `tolower`, `compare`, `icompare`,
+  `substr`, `atoi`, `atohex`, `atooct`, `atobin`, `atoreal`, and those that replace it, `itoa`, `hextoa`, `octtoa`,
+  `bintoa`, `realtoa`, statements. An index or a range outside the string changes nothing (`putc`) or gives `""`
+  (`substr`), as the standard says. A Verilog-2001 design may still name a net `string`.
+
 ## The verification plan and the regression
 
 A project's **verification plan** (#8704, the verification roadmap's phase 3, #8659) is a document of the project,

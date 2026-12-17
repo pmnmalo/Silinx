@@ -247,7 +247,7 @@ export class Simulator {
       const arr = sig.val;
       if (sig.forced || wr.elem < 0 || wr.elem >= arr.length) return;
       const old = arr[wr.elem], nv = applyElem(old, wr, val);
-      if (Array.isArray(nv) ? sameDeep(old, nv) : V.same(old, nv) && old.w === nv.w) return;
+      if (sameDeep(old, nv)) return;   // (a string element too: SystemVerilog's, #8782)
       arr[wr.elem] = nv;
       this.changed(sig, arr, arr);
       return;

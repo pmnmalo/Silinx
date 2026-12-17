@@ -2,6 +2,7 @@
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, notDeclared, pickOverload } from './elab-expr.js';
+import { svMethod } from './elab-call.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
@@ -234,6 +235,10 @@ function isScopeName(E, name) {
 }
 
 function bindCallStmt(E, s, loc) {
+  // (a SystemVerilog string's method, #8782: s.itoa(n) assigns s; s.len() alone, a value, refused)
+  const sm = E.lang === 'verilog' && !E.sc.lookup(s.name) ? svMethod(E, s.name, s.args || [], loc, s.path) : null;
+  if (sm && !sm.assign) throw new ElabError(`a string's ${s.name.slice(s.name.lastIndexOf('.') + 1)}() gives a value: use it in an expression`, loc);
+  if (sm) return { k: 'asg', target: bindLvalue(E, { op: 'ref', name: sm.base, ...(sm.path ? { path: sm.path } : {}) }, loc), value: sm.node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
   if (E.lang === 'verilog' && (s.path || s.name.includes('.')) && !E.sc.lookup(s.name)) {
     // a task of another scope: top.t(x), blk.t(x)
     const r = hierResolve(E, s.name, s.path, loc);

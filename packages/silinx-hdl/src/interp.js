@@ -6,7 +6,7 @@
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
-import { formatDisplay, imageOf, strToVal, toStr } from './interp-format.js';
+import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-format.js';
 import { resolveExcept } from './simulator.js';
 export { formatDisplay, formatTime, imageOf, strToVal, toStr } from './interp-format.js';
 export { mathReal } from './interp-textio.js';
@@ -225,6 +225,7 @@ export function evalE(n, ctx) {
       return { str: imageOf(v, t) };
     }
     case 'strcat': return { str: n.parts.map(p => toStr(evalE(p, ctx), p.t)).join('') };
+    case 'svs': return evalSvs(n, x => evalE(x, ctx));   // (SystemVerilog's string, #8782)
     case 'arr': {
       const F = n.t.fields;   // record: one type per element; arrays of arrays: no resize
       return n.elems.map((e, k) => { const v = evalE(e, ctx), et = F ? F[k].t : n.t.elem; return Array.isArray(v) || isStr(v) || et.kind === 'array' || et.kind === 'str' ? v : V.resize(v, et.w); });
@@ -596,7 +597,7 @@ export function resolveTarget(L, ctx, out) {
 
 // New value of one array element after applying write wr (wr.elem) with value val.
 export function applyElem(old, wr, val) {
-  if (wr.sub || Array.isArray(old)) return Array.isArray(val) ? val.slice() : val;
+  if (wr.sub || Array.isArray(old) || isStr(old)) return Array.isArray(val) ? val.slice() : val;   // (a string element: SystemVerilog's, #8782)
   return wr.lo === 0 && wr.w === old.w ? { ...V.resize(val, old.w), s: old.s } : V.setBits(old, wr.lo, wr.w, V.resize(val, wr.w));
 }
 
