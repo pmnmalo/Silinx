@@ -10,9 +10,9 @@
 // constraints and its with block's: one solver per object, per call and per leaves' values (the engine's randc and its
 // stream stay with it), seeded from the object (its number, or srandom's seed), so a run replays. When the constraints
 // cannot be met, randomize() returns 0, the properties as they were, and a warning names the conflict.
-import { ElabError, constOf } from './elaborate.js';
+import { ElabError, bindLvalue, constOf } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
-import { SimError, evalE, formatTime } from './interp.js';
+import { SimError, doAssign, evalE, exec, formatTime, runSync } from './interp.js';
 import { randomizer } from './rand.js';
 import * as V from './values.js';
 
@@ -43,7 +43,7 @@ function convItems(items, ctx) {
   return items.map(it => {
     const src = `${ctx.what} (line ${it.loc?.line ?? '?'})`;
     switch (it.k) {
-      case 'expr': return { k: 'expr', e: conv(it.e, ctx), src };
+      case 'expr': return { k: 'expr', e: conv(it.e, ctx), src, ...(it.soft ? { soft: true, loc: it.loc } : {}) };
       case 'impl': return { k: 'impl', c: conv(it.c, ctx), body: convItems(it.body, ctx), src };
       case 'if': return { k: 'if', c: conv(it.c, ctx), then: convItems(it.then, ctx), else: convItems(it.else, ctx), src };
       case 'before': {
@@ -70,6 +70,11 @@ function readsObject(e, ctx) {
 function conv(e, ctx) {
   const loc = ctx.loc;
   if (!readsObject(e, ctx)) return leaf(bindExpr(ctx.E, e, null, loc), ctx);
+  // (e inside {…} as the engine's inside: its bounds and its values drawn from the set; the set's items not random)
+  if (e.inside && !readsObject(e.inside.items, ctx)) {
+    const one = x => leaf(bindExpr(ctx.E, x, null, loc), ctx);
+    return { k: 'inside', a: conv(e.inside.a, ctx), set: e.inside.items.map(it => (it.range ? { lo: one(it.range[0]), hi: one(it.range[1]) } : { lo: one(it), hi: one(it) })) };
+  }
   switch (e.op) {
     case 'ref': {
       const r = ctx.resolve(e.name, loc);
@@ -126,17 +131,29 @@ export function declareConstraints(CE, cls, decls = []) {
   }
 }
 
-// (the engine's rule: a dist is a constraint of its own, not inside if or ->)
+// (the engine's rule: a dist is a constraint of its own, not inside if or ->; and a soft one, Silinx's)
 function checkDist(tree, inner = false) {
   for (const c of tree) {
     if (c.k === 'dist' && inner) throw new ElabError(`a dist is a constraint of its own, not inside if or -> (${c.src})`, c.loc);
+    if (c.soft && inner) throw new ElabError(`a soft constraint inside if or -> is not supported: write it at the block's top (${c.src})`, c.loc);
     if (c.k === 'impl') checkDist(c.body, true);
     if (c.k === 'if') checkDist([...c.then, ...c.else], true);
   }
 }
 
-/** h.randomize() [with { … }] (stmt false: a value, 1 or 0) or h.srandom(seed) (a statement) of class handle node h. */
-export function randomizeNode(E, h, m, args, withC, loc, stmt) {
+// a with block's constraints compiled: names resolved by `resolve` first, then bound in E
+function withTree(E, withC, resolve, loc) {
+  if (!withC) return null;
+  const leaves = [];
+  const tree = withC.constraints.map(it => convItems([it], { E, resolve, leaves, what: 'randomize() with', loc: it.loc ?? loc })[0]);
+  checkDist(tree);
+  return { tree, leaves };
+}
+const whereOf = loc => `${loc?.file ?? ''}:${loc?.line ?? 0}:${loc?.col ?? 0}`;
+
+/** h.randomize() [with { … }] (stmt false: a value, 1 or 0) or h.srandom(seed) (a statement) of class handle node h;
+ *  hooks: Map class -> { pre, post } statements, its pre_randomize() / post_randomize() (sv-class.js's hookStmts). */
+export function randomizeNode(E, h, m, args, withC, loc, stmt, hooks = null) {
   const cls = h.t.cls;
   if (m === 'srandom') {
     if (!stmt) throw new ElabError('srandom(seed) is a statement: it returns nothing', loc);
@@ -145,16 +162,58 @@ export function randomizeNode(E, h, m, args, withC, loc, stmt) {
   }
   if (stmt) throw new ElabError("randomize() returns 1 or 0: use its value (if (!h.randomize()) …, assert (h.randomize())), or void'(h.randomize())", loc);
   if (args.length) throw new ElabError('randomize(v, …) of chosen variables is not supported: randomize() randomizes the rand properties', loc);
-  let w = null;
-  if (withC) {
-    // (a name of the object's class first, then the caller's, IEEE 1800-2017 18.7)
-    const own = classResolve(cls, cls.randVars), leaves = [];
-    const ctx = { E, resolve: (n) => own(n), leaves, what: 'randomize() with', loc };
-    const tree = withC.constraints.map(it => convItems([it], { ...ctx, loc: it.loc ?? loc })[0]);
-    checkDist(tree);
-    w = { tree, leaves };
+  // (a name of the object's class first, then the caller's, IEEE 1800-2017 18.7)
+  const w = withTree(E, withC, classResolve(cls, cls.randVars), loc);
+  return { k: 'svc', op: 'rnd', obj: h, with: w, hooks, site: Symbol('randomize'), where: whereOf(loc), loc, t: INT };
+}
+
+/** h.x.rand_mode(on) / h.rand_mode(on) / h.c.constraint_mode(on) / h.constraint_mode(on) (statements), h.x.rand_mode()
+ *  and h.c.constraint_mode() (values, 1 or 0): member the property's or the block's name, null for all (#8821). */
+export function modeNode(E, h, m, member, args, loc, stmt) {
+  const cls = h.t.cls, what = m === 'rand_mode' ? 'random property' : 'constraint';
+  if (member != null) {
+    const ok = m === 'rand_mode' ? cls.randVars.some(v => v.name === member) : cls.cons.has(member);
+    if (!ok) throw new ElabError(`'${member}' is not a ${what} of class '${cls.name}'`, loc);
   }
-  return { k: 'svc', op: 'rnd', obj: h, with: w, site: Symbol('randomize'), where: `${loc?.file ?? ''}:${loc?.line ?? 0}:${loc?.col ?? 0}`, loc, t: INT };
+  if (!stmt) {
+    if (member == null || args.length) throw new ElabError(`${m}() as a value is one ${what}'s: h.${m === 'rand_mode' ? 'x' : 'c'}.${m}(), 1 or 0`, loc);
+    return { k: 'svc', op: 'mode', m, obj: h, member, t: INT };
+  }
+  if (args.length !== 1) throw new ElabError(`${m}(on) takes one argument: 0 turns it off, 1 on`, loc);
+  return { k: 'svtask', m, obj: h, member, on: bindExpr(E, args[0], INT, loc), loc };
+}
+const modes = o => (o.rnd ??= { seed: mix(o.id, 0x5eed), solvers: new Map() });
+
+/** h.x.rand_mode(on) / h.c.constraint_mode(on), run. */
+export function execMode(s, ctx) {
+  const o = evalE(s.obj, ctx);
+  if (!o.cls) throw new SimError(`null handle: its ${s.m}() called`);
+  const st = modes(o), key = s.m === 'rand_mode' ? 'randOff' : 'consOff', on = V.toNum(evalE(s.on, ctx)) !== 0;
+  const all = s.m === 'rand_mode' ? o.cls.randVars.map(v => v.name) : [...o.cls.cons.keys()];
+  st[key] ??= new Set();
+  for (const n of s.member != null ? [s.member] : all) on ? st[key].delete(n) : st[key].add(n);
+}
+/** h.x.rand_mode() / h.c.constraint_mode(): 1 on, 0 off. */
+function evalMode(n, ctx) {
+  const o = evalE(n.obj, ctx);
+  if (!o.cls) throw new SimError(`null handle: its ${n.m}() called`);
+  const off = o.rnd?.[n.m === 'rand_mode' ? 'randOff' : 'consOff'];
+  return V.fromInt(off?.has(n.member) ? 0 : 1, 32, true);
+}
+
+/** std::randomize(v, …) [with { … }] (#8821, IEEE 1800-2017 18.12): the variables given, each integral, new values
+ *  within the with block's constraints (a name among them a variable, any other the caller's). */
+export function stdRandomizeNode(E, args, withC, loc, stmt) {
+  if (stmt) throw new ElabError("std::randomize() returns 1 or 0: use its value, or void'(std::randomize(…))", loc);
+  if (!args.length) throw new ElabError('std::randomize(v, …) takes the variables to randomize', loc);
+  const vars = args.map(a => {
+    if (a.op !== 'ref' || a.path || a.name.includes('.')) throw new ElabError('std::randomize randomizes variables: give each by its name', loc);
+    const L = bindLvalue(E, a, loc), t = bindExpr(E, a, null, loc).t;
+    if (!integral(t)) throw new ElabError(`std::randomize: '${a.name}' is not integral (bit, logic, int…)`, loc);
+    return { name: a.name, width: t.w, signed: !!t.s, L, t };
+  });
+  const w = withTree(E, withC, n => (vars.some(v => v.name === n) ? { v: n } : null), loc);
+  return { k: 'svc', op: 'srnd', vars, with: w, where: whereOf(loc), loc, t: INT };
 }
 
 // a leaf's value: a property of the object, or a value bound elsewhere
@@ -163,49 +222,97 @@ const leafValue = (x, o, ctx) => {
   if (v.x) throw new SimError('a constraint reads a value with x or z bits');
   return BigInt(V.toBig(v));
 };
-function substIds(x, vals) {
-  if (Array.isArray(x)) return x.map(y => substIds(y, vals));
+// the tree with its leaves' values (`@k`) and its fixed variables' (a random property whose rand_mode is off) put in
+function substIds(x, vals, fixed = new Map()) {
+  if (Array.isArray(x)) return x.map(y => substIds(y, vals, fixed));
   if (!x || typeof x !== 'object') return x;
   if (x.k === 'id' && x.name[0] === '@') return { k: 'num', v: vals[+x.name.slice(1)] };
+  if (x.k === 'id' && fixed.has(x.name)) return { k: 'num', v: fixed.get(x.name) };
+  if (x.k === 'before') {   // (solve … before … of the variables still random)
+    const keep = ns => ns.filter(n => !fixed.has(n));
+    return { ...x, first: keep(x.first), then: keep(x.then) };
+  }
   const out = {};
-  for (const [k, v] of Object.entries(x)) out[k] = typeof v === 'object' ? substIds(v, vals) : v;
+  for (const [k, v] of Object.entries(x)) out[k] = typeof v === 'object' ? substIds(v, vals, fixed) : v;
   return out;
 }
 const mix = (a, b) => (Math.imul(a ^ (b >>> 0), 0x9e3779b1) + 0x7f4a7c15) >>> 0;
 function seedOf(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; }
+const dropEmpty = tree => tree.filter(c => c.k !== 'before' || (c.first.length && c.then.length));
+
+// a solver of vars under tree: its soft constraints (IEEE 1800-2017 18.5.14) kept from the highest priority (the last)
+// down, each while it can be met with the hard ones and those kept before it; a soft one that cannot is left out
+function solver(vars, tree, seed) {
+  const hard = tree.filter(c => !c.soft), soft = tree.filter(c => c.soft).map(({ soft: _, ...c }) => c);
+  const make = cs => randomizer({ vars, constraints: dropEmpty(cs), seed });
+  if (!soft.length) return make(hard);
+  const meets = cs => { try { make(cs).next(); return true; } catch { return false; } };
+  if (meets([...hard, ...soft])) return make([...hard, ...soft]);
+  let kept = [];
+  for (let i = soft.length - 1; i >= 0; i--) if (meets([...hard, soft[i], ...kept])) kept = [soft[i], ...kept];
+  return make([...hard, ...kept]);
+}
 
 /** randomize()'s value: 1 when every constraint is met (the random properties written), else 0 (a warning). */
-export function evalRandomize(n, ctx) {
+function evalRandomize(n, ctx) {
   const o = evalE(n.obj, ctx);
   if (!o.cls) throw new SimError('null handle: its randomize() called');
-  const cls = o.cls, vars = cls.randVars ?? [];
-  const parts = [...(cls.cons ?? new Map()).values(), ...(n.with ? [n.with] : [])];
+  const cls = o.cls, st = modes(o);
+  const hook = (k) => { for (let c = cls; c; c = c.base) { const s = n.hooks?.get(c)?.[k]; if (s) return runSync(exec(s, ctx)); } };
+  hook('pre');   // (pre_randomize(), the object's class's, IEEE 1800-2017 18.6.2)
+  const vars = (cls.randVars ?? []).filter(v => !st.randOff?.has(v.name));
+  const fixed = new Map((cls.randVars ?? []).filter(v => st.randOff?.has(v.name)).map(v => [v.name, BigInt(V.toBig(o.f[v.i]))]));
+  const parts = [...(cls.cons ?? new Map())].filter(([name]) => !st.consOff?.has(name)).map(([, p]) => p).concat(n.with ? [n.with] : []);
   const vals = parts.map(p => p.leaves.map(x => leafValue(x, o, ctx)));
-  const key = vals.map(v => v.join(',')).join('|');
-  o.rnd ??= { seed: mix(o.id, 0x5eed), solvers: new Map() };
+  const key = [...vals.map(v => v.join(',')), [...fixed].join(','), [...(st.consOff ?? [])].join(',')].join('|');
   const sk = `${cls.name}|${n.where}|${key}`;   // (each call's own seed, from where it is written)
-  let r = o.rnd.solvers.get(n.site)?.get(key);
+  let r = st.solvers.get(n.site)?.get(key);
   if (!r) {
-    const tree = parts.flatMap((p, k) => substIds(p.tree, vals[k]));
+    const tree = parts.flatMap((p, k) => substIds(p.tree, vals[k], fixed));
     try {
-      r = randomizer({ vars: vars.map(v => ({ name: v.name, width: v.width, signed: v.signed, cyclic: v.cyclic })), constraints: tree, seed: mix(o.rnd.seed, seedOf(sk)) });
-    } catch (e) { return failed(cls, e, ctx); }
-    if (!o.rnd.solvers.has(n.site)) o.rnd.solvers.set(n.site, new Map());
-    o.rnd.solvers.get(n.site).set(key, r);
+      r = solver(vars.map(v => ({ name: v.name, width: v.width, signed: v.signed, cyclic: v.cyclic })), tree, mix(st.seed, seedOf(sk)));
+    } catch (e) { return failed(cls.name, e, ctx); }
+    if (!st.solvers.has(n.site)) st.solvers.set(n.site, new Map());
+    st.solvers.get(n.site).set(key, r);
   }
   let got;
-  try { got = r.next(); } catch (e) { return failed(cls, e, ctx); }
+  try { got = r.next(); } catch (e) { return failed(cls.name, e, ctx); }
   for (const v of vars) o.f[v.i] = V.fromInt(got.get(v.name), v.width, v.signed);
+  hook('post');   // (post_randomize(), only when it succeeded)
   return V.fromInt(1, 32, true);
 }
-function failed(cls, e, ctx) {
-  ctx.sim?.emit({ kind: 'warning', text: `randomize() of class '${cls.name}' failed at ${formatTime(ctx.sim?.now ?? 0)}: ${e.message.replace(/^constraint: /, '')}` });
+function failed(what, e, ctx) {
+  ctx.sim?.emit({ kind: 'warning', text: `${what.startsWith('std::') ? what : `randomize() of class '${what}'`} failed at ${formatTime(ctx.sim?.now ?? 0)}: ${e.message.replace(/^constraint: /, '')}` });
   return V.fromInt(0, 32, true);
 }
 
-/** h.srandom(seed): the object's randomization started again from seed. */
+// std::randomize's value: the variables written, 1; else 0 and a warning
+function evalStdRandomize(n, ctx) {
+  const vals = n.with ? n.with.leaves.map(x => leafValue(x, null, ctx)) : [];
+  const store = (ctx.sim ?? ctx).stdRnd ??= new Map();
+  const key = `${n.where}|${vals.join(',')}`;
+  let r = store.get(key);
+  if (!r) {
+    try { r = solver(n.vars.map(v => ({ name: v.name, width: v.width, signed: v.signed })), n.with ? substIds(n.with.tree, vals) : [], seedOf(key)); } catch (e) { return failed('std::randomize()', e, ctx); }
+    store.set(key, r);
+  }
+  let got;
+  try { got = r.next(); } catch (e) { return failed('std::randomize()', e, ctx); }
+  for (const v of n.vars) doAssign({ target: v.L, value: { k: 'c', val: V.fromInt(got.get(v.name), v.width, v.signed), t: v.t }, nb: false }, ctx);
+  return V.fromInt(1, 32, true);
+}
+
+/** The randomization's values: randomize(), std::randomize(), rand_mode() / constraint_mode(). */
+export function evalRand(n, ctx) {
+  if (n.op === 'rnd') return evalRandomize(n, ctx);
+  if (n.op === 'srnd') return evalStdRandomize(n, ctx);
+  return evalMode(n, ctx);
+}
+
+/** h.srandom(seed): the object's randomization started again from seed (its rand_mode and constraint_mode kept). */
 export function execSrandom(s, ctx) {
   const o = evalE(s.obj, ctx);
   if (!o.cls) throw new SimError('null handle: its srandom() called');
-  o.rnd = { seed: mix(V.toNum(evalE(s.seed, ctx)) >>> 0, 0x5eed), solvers: new Map() };
+  const st = modes(o);
+  o.rnd = { ...st, seed: mix(V.toNum(evalE(s.seed, ctx)) >>> 0, 0x5eed), solvers: new Map() };
 }

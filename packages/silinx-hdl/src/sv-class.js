@@ -19,11 +19,13 @@ import { bindCallStmt } from './elab-stmt.js';
 import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
 import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
-import { declareConstraints, evalRandomize, execSrandom, randomizeNode } from './sv-rand.js';
+import { declareConstraints, evalRand, execMode, execSrandom, modeNode, randomizeNode, stdRandomizeNode } from './sv-rand.js';
+export { modeNode, stdRandomizeNode };
 
 /** A statement of a built-in method: a mailbox's or a semaphore's (they may wait), an object's srandom (#8821). */
 export function* execBuiltin(s, ctx) {
   if (s.m === 'srandom') return execSrandom(s, ctx);
+  if (s.m === 'rand_mode' || s.m === 'constraint_mode') return execMode(s, ctx);
   return yield* execMailbox(s, ctx);
 }
 
@@ -229,10 +231,29 @@ export function propNode(E, h, name, loc) {
  * (IEEE 1800-2017 8.20) is the one of the object's class, chosen when it runs ({ op: 'vcall' } in an expression, an if
  * chain of { op: 'isa' } in a statement), but through super (h.sup), the base's.
  */
+// pre_randomize() / post_randomize() of h's class and of the classes an object of it may be (#8821): Map class ->
+// { pre, post }, each its call on the object as a statement (the class's own or inherited, not virtual: randomize() picks
+// the object's class's)
+function hookStmts(E, h, loc) {
+  const out = new Map();
+  for (const c of [h.t.cls, ...descendants(h.t.cls)]) {
+    const one = (m) => {
+      const ent = c.methods.get(m);
+      if (!ent || ent.pure) return null;
+      if (ent.decl.params?.some(p => p.name !== 'this') || ent.static) throw new ElabError(`${m} of class '${c.name}' takes no argument and is not static`, ent.decl.loc ?? loc);
+      return callNode(E, { ...h, t: { ...h.t, cls: c }, sup: true }, m, [], loc, true);
+    };
+    const pre = one('pre_randomize'), post = one('post_randomize');
+    if (pre || post) out.set(c, { pre, post });
+  }
+  return out.size ? out : null;
+}
+
 export function callNode(E, h, m, args, loc, stmt, withC = null) {
   if (h.t.cls?.builtin) return builtinCall(E, h, m, args, loc, stmt);
   const cls = h.t.cls, ent = cls?.methods.get(m);
-  if (!ent && cls && (m === 'randomize' || m === 'srandom')) return randomizeNode(E, h, m, args, withC, loc, stmt);   // (built in, #8821)
+  if (!ent && cls && (m === 'randomize' || m === 'srandom')) return randomizeNode(E, h, m, args, withC, loc, stmt, m === 'randomize' ? hookStmts(E, h, loc) : null);   // (built in, #8821)
+  if (!ent && cls && (m === 'rand_mode' || m === 'constraint_mode')) return modeNode(E, h, m, null, args, loc, stmt);
   if (!ent) throw new ElabError(`class '${cls?.name ?? 'null'}' has no method '${m}'`, loc);
   if (ent.decl.ctor && !(h.sup && stmt)) throw new ElabError(`'new' is called by 'new(…)', or as super.new(…) in a constructor, not through a handle`, loc);
   access(E, ent.owner, ent.qual, `method '${m}'`, loc);
@@ -322,7 +343,7 @@ export function evalSvc(n, ctx) {
     }
     case 'cur': return ctx.newObj;
     case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
-    case 'rnd': return evalRandomize(n, ctx);   // (h.randomize(), #8821)
+    case 'rnd': case 'srnd': case 'mode': return evalRand(n, ctx);   // (h.randomize(), std::randomize(), h.x.rand_mode(), #8821)
     case 'sprop': return staticBox(n.cell, ctx)[0];
     case 'copy': {
       const o = evalE(n.src, ctx);

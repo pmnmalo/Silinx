@@ -122,9 +122,20 @@ function exact(g, size, rnd) {
 function bounds(v, cons) {
   let [lo, hi] = v.domain;
   const isV = (e) => e.k === 'id' && e.name === v.name, num = (e) => (varsOf(e).size ? null : evalExpr(e, new Map()));
-  let dist = null;
+  let dist = null, inset = null;
   for (const c of cons) {
     if (c.k === 'dist' && isV(c.e)) { dist = c; continue; }
+    // (v inside {numbers}: its bounds, and its values drawn from the set, each as likely, as a dist of := 1, #8827)
+    if (c.k === 'expr' && c.e.k === 'inside' && isV(c.e.a)) {
+      const set = c.e.set.map(r => ({ lo: num(r.lo), hi: num(r.hi) }));
+      if (set.some(r => r.lo == null || r.hi == null)) continue;
+      const live = set.filter(r => r.lo <= r.hi);
+      if (!live.length) { lo = hi + 1n; continue; }
+      const min = live.reduce((m, r) => (r.lo < m ? r.lo : m), live[0].lo), max = live.reduce((m, r) => (r.hi > m ? r.hi : m), live[0].hi);
+      lo = lo > min ? lo : min; hi = hi < max ? hi : max;
+      inset = { k: 'dist', items: live.map(r => ({ lo: { k: 'num', v: r.lo }, hi: { k: 'num', v: r.hi }, w: 1n, each: true })) };
+      continue;
+    }
     if (c.k !== 'expr' || c.e.k !== 'bin') continue;
     const { op, a, b } = c.e;
     const [x, k, rel] = isV(a) && num(b) != null ? [a, num(b), op] : isV(b) && num(a) != null ? [b, num(a), { '<': '>', '<=': '>=', '>': '<', '>=': '<=' }[op] ?? op] : [];
@@ -135,7 +146,7 @@ function bounds(v, cons) {
     if (rel === '>') lo = lo > k + 1n ? lo : k + 1n;
     if (rel === '>=') lo = lo > k ? lo : k;
   }
-  return { lo, hi, dist };
+  return { lo, hi, dist: dist ?? inset };
 }
 
 function search(g, rnd) {

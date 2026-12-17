@@ -138,7 +138,14 @@ export const refuseMethods = {
       const then = this.constraintSet(), els = this.accept('else') ? this.constraintSet() : [];
       return { k: 'if', c, then, else: els, loc };
     }
-    for (const w of ['foreach', 'unique', 'soft', 'disable']) {
+    // (soft e;: met when it can be, IEEE 1800-2017 18.5.14, #8821)
+    if (this.isWord('soft')) {
+      this.next();
+      const e = this.expr();
+      this.expect(';');
+      return { k: 'expr', e, soft: true, loc };
+    }
+    for (const w of ['foreach', 'unique', 'disable']) {
       if (!this.isWord(w) && !this.is(w)) continue;
       this.error(`'${w}' in a constraint is not supported: write each value's constraint`);
       // (the item skipped, to its ';' or past its { … }, the block's next item read: null)

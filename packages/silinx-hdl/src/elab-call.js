@@ -253,7 +253,8 @@ export function bindVlogCall(E, e, expect, loc) {
   // a recursive call: inside the function its name is the return variable; find the function
   for (let sc = E.sc; entry && entry.kind !== 'func' && sc; sc = sc.parent) { const x = sc.local(name); if (x && x.kind === 'func') entry = x; }
   if (!entry && (e.path || name.includes('.'))) entry = hierResolve(E, name, e.path, loc)?.entry || null;   // top.f(x), blk.f(x)
-  if (!entry && (name === 'randomize' || name === 'srandom') && E.sc.lookup('this')) return thisCall(E, name, e.args, loc, false, e.with);
+  if (!entry && THIS_CALLS.has(name) && E.sc.lookup('this')) return thisCall(E, name, e.args, loc, false, e.with);
+  if (name === 'std::randomize') return svClasses(ElabError, loc).stdRandomizeNode(E, e.args, e.with, loc, false);   // (#8821)
   if (!entry || entry.kind !== 'func') throw new ElabError(`function '${name}' is not declared`, loc);
   return bindCall(E, entry, e.args, name, loc);
 }
@@ -506,7 +507,19 @@ function bindString(s, name, args, loc) {
  * name as `base` (its path, `path`: a[i].len()); null when the name's prefix is not a string (a task of another
  * scope…).
  */
-/** randomize() / srandom(seed) in a class's method, its object's (#8821): a call through `this`. */
+// h.x.rand_mode(…) / h.c.constraint_mode(…), or x's / c's of `this` in a method (#8821): the object's member's; null
+// when pre is itself a handle (h.rand_mode(…): every member's, callNode's)
+function memberMode(probe, E, pre, m, args, loc) {
+  const tryBind = (n) => { try { return bindExpr(probe, { op: 'ref', name: n }, null, loc); } catch { return null; } };
+  if (tryBind(pre)?.t.kind === 'class') return null;
+  const d = pre.lastIndexOf('.'), hn = d > 0 ? pre.slice(0, d) : 'this', member = pre.slice(d + 1);
+  const h = (d > 0 || E.sc.lookup('this')) ? tryBind(hn) : null;
+  if (h?.t.kind !== 'class') return null;
+  return { method: true, call: stmt => svClasses(ElabError, loc).modeNode(E, h, m, member, args, loc, stmt) };
+}
+
+/** randomize(), srandom(seed), rand_mode(on), constraint_mode(on) in a class's method, its object's (#8821): a call through `this`. */
+export const THIS_CALLS = new Set(['randomize', 'srandom', 'rand_mode', 'constraint_mode']);
 export function thisCall(E, name, args, loc, stmt, withC) {
   return svClasses(ElabError, loc).callNode(E, bindExpr(E, { op: 'ref', name: 'this' }, null, loc), name, args, loc, stmt, withC);
 }
@@ -520,6 +533,8 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   const pre = name.slice(0, dot), segs = path ? path.slice(0, -1) : segments(pre);
   let base = null, lv = null;
   const probe = E.implicitNets ? { ...E, implicitNets: false } : E;   // (a try declares no implicit net: dut.clk's dut is an instance, #8815)
+  const mode = name.slice(dot + 1);
+  if (mode === 'rand_mode' || mode === 'constraint_mode') { const r = memberMode(probe, E, pre, mode, args, loc); if (r) return r; }
   // the prefix as a hierarchical name (top.s), then as its elements and fields (names[0], r.s)
   for (const x of [{ op: 'ref', name: pre, ...(path ? { path: segs } : {}) }, segs && exprOf(segs)]) {
     try { base = x && bindExpr(probe, x, null, loc); } catch { base = null; }
