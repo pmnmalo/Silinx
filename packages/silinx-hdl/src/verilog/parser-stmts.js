@@ -173,7 +173,7 @@ export const stmtMethods = {
         this.expect(';');
         return { kind: 'call', name: t.v, args };
       }
-      if (t.t === 'id' && (this.endsCall(this.i + 1) || (this.peek().v === '(' && this.isTaskCall()) || (this.peek().v === '.' && this.isHierTaskCall()))) {
+      if (t.t === 'id' && (this.endsCall(this.i + 1) || (this.peek().v === '(' && this.isTaskCall()) || ((this.peek().v === '.' || this.peek().v === '[') && this.isHierTaskCall()))) {   // (q[i].m(…): a class's method, #8804)
         const name = this.hierName(), path = this.hierPath; const args = [];
         if (this.accept('(')) { if (!this.is(')')) do { args.push(this.expr()); } while (this.accept(',')); this.expect(')'); }
         const w = this.withClause();

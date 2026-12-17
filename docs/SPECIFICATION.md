@@ -1645,10 +1645,24 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   `$display` (any format) and the waves, as its class and its object's number, `C#2` (numbered from 1 in each run), or
   `null`; a property's change is not a change of the handle. Errors: a member the class lacks, a handle assigned a value or
   a handle of another class, a value assigned a handle, `<` and the other comparisons of handles, `new` where no handle
-  is expected, arguments to a class with no constructor, a name declared twice; inheritance (`extends`), `virtual`,
-  `static`, `local`, `protected`, `const`, `extern` and `pure` are the next steps of #8804, each refused by name;
+  is expected, arguments to a class with no constructor, a name declared twice; every method of a class is checked when
+  its module is, called or not. `static`, `local`, `protected`, `const` and `extern` are the next step of #8804, each
+  refused by name;
   `rand`, `randc` and `constraint` (randomization, #8664 phase 4) are refused as in a module. Synthesis refuses a class
   ("SystemVerilog's class 'C' cannot be synthesized: it belongs to a test bench").
+- **Inheritance** (#8804, IEEE 1800 8.13–8.21): `class D extends B;` (or `extends B(args)`, the arguments of B's
+  constructor) has B's properties and methods, then its own; a property of the same name is D's own, B's read as
+  `super.x`. D's constructor calls B's first: `super.new(…)` as its first statement, else it is added (with `extends
+  B(args)`'s arguments, or none); a class with no constructor of its own has one that calls its base's. A handle of D is
+  a handle of B (assigned, compared, passed), not the reverse: `$cast(d, b)` does it, as a function 1 with d assigned
+  when b's object is a D (or b is null), else 0 and d as it was; as a statement an error at run time ("$cast failed: an
+  object of class 'B' is not a 'D'"). A method is called as the handle's class has it, but a `virtual` one (virtual in
+  B, its overrides too) as the object's class has it, when it runs, through any handle and in B's own methods;
+  `super.m()` calls B's. A `virtual class` makes no object (`new` refused); its `pure virtual` methods are prototypes,
+  which each class that extends it and is not virtual implements, else an error at that class. Errors: a base that is no
+  class, a handle of B assigned to one of D (`$cast` named), handles of unrelated classes compared or cast, `$cast` of
+  values, a pure virtual method in a class that is not virtual or called through `super`, a base's constructor's
+  missing arguments.
 
 ## The verification plan and the regression
 

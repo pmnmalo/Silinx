@@ -5,6 +5,7 @@ import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { bindExpr } from './elab-expr.js';
 import { nativePrimitive } from './native.js';
+import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
 import {
   ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
@@ -92,6 +93,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     }
   }
   for (const d of late) safe(E, d.loc, () => bindDecl(E, d));
+  // (a SystemVerilog class's methods bound once its module's classes are all declared, its errors said: #8804)
+  if (mod.decls.some(d => d.kind === 'class')) safe(E, mod.loc, () => svClasses(ElabError, mod.loc).checkClasses(E, mod.decls.filter(d => d.kind === 'class')));
   // Verilog defparam: overrides for the parameters of instances below this one (path, value)
   E.defparams = [...(paramOverrides.defparams || [])];
   for (const it of mod.items || []) {

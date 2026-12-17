@@ -137,7 +137,8 @@ export const itemMethods = {
     this.autoScope = automatic;
     try { return this.funcBody(loc, kind, automatic); } finally { this.autoScope = outerAuto; }
   },
-  funcBody(loc, kind, automatic) {
+  // (proto: a prototype, its header alone: a class's pure virtual method, #8804)
+  funcBody(loc, kind, automatic, proto = false) {
     let returnType = null;
     if (kind === 'function') {
       if (this.isWord('void')) this.next();
@@ -171,6 +172,7 @@ export const itemMethods = {
       this.expect(')');
     }
     this.expect(';');
+    if (proto) return { kind, name, params, returnType, decls, body: null, loc, automatic, ...(kind === 'function' ? { retVar: name } : {}) };
     for (;;) {
       if (this.isAny('input', 'output', 'inout')) {
         const g = parseParamGroup();

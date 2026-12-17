@@ -74,6 +74,29 @@ module tb;
 endmodule
 `;
 
+const ITB = `virtual class Shape;
+  pure virtual function int area();
+endclass
+class Rect extends Shape;
+  int w, h;
+  function new(int a, int b); w = a; h = b; endfunction
+  virtual function int area(); return w * h; endfunction
+endclass
+class Square extends Rect;
+  function new(int s); super.new(s, s); endfunction
+endclass
+module tb;
+  Shape s[$];
+  Square q;
+  Rect r;
+  initial begin
+    r = new(2, 3); q = new(4);
+    s.push_back(r); s.push_back(q);
+    foreach (s[i]) $display("%0d %0d", s[i].area(), $cast(q, s[i]));
+  end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -91,6 +114,9 @@ before(async () => {
   await ok('new_project', { name: 'c' });
   await ok('write_file', { project: 'c', path: 'sim/tb.sv', text: CTB });
   await ok('set_top', { project: 'c', sim_top: 'tb' });
+  await ok('new_project', { name: 'i' });
+  await ok('write_file', { project: 'i', path: 'sim/tb.sv', text: ITB });
+  await ok('set_top', { project: 'i', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -133,4 +159,10 @@ test("simulate runs a test bench's classes: new, methods, a handle's changes as 
   assert.deepEqual(r.data.warnings, []);
   assert.deepEqual(r.data.signals.p, { width: null, final: 'Packet#1', changes: [[0, 'Packet#1']], totalChanges: 1 });
   assert.deepEqual(r.data.signals.q, { width: null, final: 'null', changes: [[0, 'null'], [1, 'Packet#1'], [2, 'null']], totalChanges: 3 });
+});
+
+test("simulate runs a test bench's derived classes: virtual methods chosen by the object, $cast, with no warning (#8804)", async () => {
+  const r = await ok('simulate', { project: 'i', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 6 0', 'print: 16 1']);
+  assert.deepEqual(r.data.warnings, []);
 });
