@@ -53,9 +53,11 @@ export function socketPair() {
 }
 
 /** The rooms of a page that hosts them. */
-export function hostedRooms({ limits = HOST_LIMITS, room = null } = {}) {
-  // (room: the id its room opens with, #4850: the owner's page loaded again, its followers' links the same)
-  const host = collabRooms({ limits, ...(room ? { newRoom: () => room } : {}) });
+export function hostedRooms({ limits = HOST_LIMITS, room = null, seen = null } = {}) {
+  // (room: the id its room opens with, #4850: the owner's page loaded again, its followers' links the same; seen: its
+  // editors' last counters before, so that an edit passed then goes no further now, kept by the page with its share)
+  let kept = room && Array.isArray(seen) ? seen : null;
+  const host = collabRooms({ limits, ...(room ? { newRoom: () => room } : {}), seen: new Map(kept ? [[room, kept]] : []), keepSeen: (id, k) => { kept = k; } });
   const attach = (end, role, max = Infinity) => {
     const p = host.welcome(end, role);
     const size = d => (typeof d === 'string' ? d.length : d.byteLength);
@@ -65,5 +67,5 @@ export function hostedRooms({ limits = HOST_LIMITS, room = null } = {}) {
   };
   // (the owner's participant: `new owner(url, protocols)` connects it to the page's room, as a WebSocket would)
   const owner = function HostedOwnerSocket() { const { client, room } = socketPair(); attach(room, 'owner'); return client; };
-  return { rooms: host.rooms, owner, follower: end => attach(end, 'follower', limits.followerFrame), closeRoom: host.closeRoom };
+  return { rooms: host.rooms, owner, follower: end => attach(end, 'follower', limits.followerFrame), closeRoom: host.closeRoom, seen: () => kept };
 }

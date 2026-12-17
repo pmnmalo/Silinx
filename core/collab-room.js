@@ -32,7 +32,10 @@
 // `close()`. A platform whose rooms sleep (#4541: the Cloudflare relay's Durable Objects, whose memory is lost while
 // their sockets stay open) keeps what each socket is (`keep(socket, state)`, at each change: { role, room, client }, and
 // the owner's { editors, owner, list, resume }) and gives it back when it wakes (`restore([[socket, state], …])`); it names its room
-// (`newRoom()`: the one id its rooms open with).
+// (`newRoom()`: the one id its rooms open with). Its editors' last counters, so that an edit passed before a sleep (or
+// before the owner's page that hosts the room loaded again) goes no further after it: `keepSeen(room, [[session, n],
+// …])` after each edit it forwards (null once the room ended), given back as `seen` (a Map: room -> those) when the
+// rooms are made again.
 import { KIND, PROTOCOL, OLDER_PROTOCOL, NOT_SHARED, fromFrame, senderOf } from './collab-wire.js';
 import { b64url } from './collab-crypto.js';
 import { verifierOf, verifyFrame, editsSeen, PUB_RE } from './collab-sign.js';
@@ -75,14 +78,14 @@ const clientId = v => (Number.isSafeInteger(v) && v >= 0 && v <= 0xFFFFFFFF ? v 
  *  secret), grace (its timer while lost) }), welcome(socket, role) -> { message(data, binary), close() },
  *  restore([[socket, state], …]) -> Map<socket, { message, close }>, closeRoom(id, reason) }. role: 'owner' |
  *  'follower'. */
-export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = null, keep = () => {}, keepList = null } = {}) {
+export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = null, keep = () => {}, keepList = null, seen = new Map(), keepSeen = null } = {}) {
   limits = { ...ROOM_LIMITS, ...limits };
   const rooms = new Map();   // room -> { owner, ownerClient, followers: Map<ws, client> }
   const randomId = () => b64url(crypto.getRandomValues(new Uint8Array(16)));
   const verifierFor = pub => { const v = verifierOf(pub); v.catch(() => {}); return v; };
   // (a room: its editors' one key, or its owner's key and the last list it signed, #4745)
-  const newRoomOf = (owner, ownerClient, { editors = null, ownerKey = null, list = null, resume }) => {
-    const r = { owner, ownerClient, followers: new Map(), joins: { tokens: limits.joinBurst, filled: now() }, editors, verify: editors && verifierFor(editors), ownerKey, ownerVerify: ownerKey && verifierFor(ownerKey), list: null, keys: new Map(), listing: Promise.resolve(), seen: editsSeen(), resume, grace: null };
+  const newRoomOf = (owner, ownerClient, { editors = null, ownerKey = null, list = null, resume, room }) => {
+    const r = { owner, ownerClient, followers: new Map(), joins: { tokens: limits.joinBurst, filled: now() }, editors, verify: editors && verifierFor(editors), ownerKey, ownerVerify: ownerKey && verifierFor(ownerKey), list: null, keys: new Map(), listing: Promise.resolve(), seen: editsSeen(undefined, seen.get(room)), resume, grace: null };
     if (ownerKey && isList(list)) { r.list = list; r.listing = editorKeys(list).then(k => { r.keys = k; }); }
     return r;
   };
@@ -97,6 +100,8 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
     rooms.delete(id);
     clearTimeout(r.grace);
     if (r.ownerKey) keepList?.(id, null);
+    seen.delete(id);
+    keepSeen?.(id, null);
     for (const ws of r.followers.keys()) { json(ws, { type: 'closed', reason }); ws.close(1000, 'closed'); }
     // (the owner told why too: its connection's end is no loss to resume, #3835)
     if (r.owner?.readyState === 1) { json(r.owner, { type: 'closed', reason }); r.owner.close(1000, 'closed'); }
@@ -142,7 +147,7 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
           const editors = msg.editors === undefined ? null : String(msg.editors);
           const room = newRoom ? newRoom() : randomId();
           const resume = randomId();
-          rooms.set(room, newRoomOf(ws, msg.client, { editors, ownerKey: msg.owner === undefined ? null : String(msg.owner), resume }));
+          rooms.set(room, newRoomOf(ws, msg.client, { editors, ownerKey: msg.owner === undefined ? null : String(msg.owner), resume, room }));
           me = { role: 'owner', room, client: msg.client };
           kept(ws, me);
           return json(ws, { type: 'opened', room, resume });
@@ -254,6 +259,7 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
           return json(ws, { type: 'error', message: 'read only: this link cannot change the shared project (not an editor\'s)' });
         }
         if (rooms.get(me.room) !== r || !r.seen(ok)) return;
+        keepSeen?.(me.room, r.seen.kept());
         for (const o of others()) o.send(frame, { binary: true });
       });
     };
@@ -285,7 +291,7 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
     const out = new Map();
     for (const [ws, s] of entries) {
       if (s?.role !== 'owner' || rooms.has(s.room)) continue;
-      rooms.set(s.room, newRoomOf(ws, s.client, { editors: s.editors ?? null, ownerKey: s.owner ?? null, list: s.list ?? lists.get(s.room) ?? null, resume: s.resume }));
+      rooms.set(s.room, newRoomOf(ws, s.client, { editors: s.editors ?? null, ownerKey: s.owner ?? null, list: s.list ?? lists.get(s.room) ?? null, resume: s.resume, room: s.room }));
       out.set(ws, welcome(ws, 'owner', s));
     }
     for (const [ws, s] of entries) {

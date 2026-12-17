@@ -80,7 +80,7 @@ function objectState(target) {
         });
       },
       getWebSockets: () => [...sockets].filter(e => e.readyState === 1).map(view),
-      storage: { stored, get: async k => structuredClone(stored.get(k)), put: async (k, v) => { stored.set(k, structuredClone(v)); }, delete: async k => stored.delete(k) },
+      storage: { stored, get: async k => (Array.isArray(k) ? new Map(k.filter(x => stored.has(x)).map(x => [x, structuredClone(stored.get(x))])) : structuredClone(stored.get(k))), put: async (k, v) => { stored.set(k, structuredClone(v)); }, delete: async k => stored.delete(k) },
       blockConcurrencyWhile(fn) { const p = Promise.resolve().then(fn); gate = gate.then(() => p).catch(() => {}); return p; },
     },
     later,

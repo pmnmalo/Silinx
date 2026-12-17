@@ -162,6 +162,42 @@ test('#4745 evicted: the editors\' list in the object\'s storage, not in a socke
   assert.deepEqual(errors, []);
 });
 
+test('asleep: the editors\' last counters kept in the object\'s storage, so that an edit passed before the sleep goes no further after it; removed with the room', async () => {
+  const doc = owned();
+  const owner = await shareRoom({ url: share(), token: KEY, doc, user: { name: 'Ana' }, editors: true });
+  const ed = await followRoom({ url: follow(), room: owner.room, key: owner.key, owner: owner.ownerKey, sign: owner.editKey, user: { name: 'Eva' } });
+  await ed.ready;
+  await until(() => ed.listed, 'the editor listed');
+  // two raw followers: one replays what it got, the other records the edits forwarded to it
+  const raw = async client => {
+    const ws = new WebSocket(roomUrl(follow(), owner.room), [SUBPROTOCOL]);
+    const edits = [];
+    ws.on('message', (d, binary) => { if (binary && d[0] === KIND.edit) edits.push(Buffer.from(d).toString('hex')); });
+    await new Promise(x => ws.on('open', x));
+    ws.send(JSON.stringify({ type: 'join', v: PROTOCOL, room: owner.room, client }));
+    return { ws, edits };
+  };
+  const replayer = await raw(11), watcher = await raw(12);
+  await until(() => roomOf(relay, owner.room).followers.size === 3, 'the raw followers in');
+  editFile(ed.doc, 'src/top.vhd', '-- one\n');
+  await until(() => docFile(doc, 'src/top.vhd') === '-- one\n' && replayer.edits.length && watcher.edits.length === replayer.edits.length, 'the edits forwarded');
+  const o = relay.namespaces.ROOMS.objects.get(owner.room);
+  const { stored } = o.state.ctx.storage;
+  await until(() => stored.get('seen')?.kept?.length >= 1, 'the counters stored', 4000);
+  assert.equal(stored.get('seen').room, owner.room);
+  const before = watcher.edits.length;
+  await relay.hibernate();   // (its memory lost: the room made again from its sockets and its storage)
+  for (const f of replayer.edits) replayer.ws.send(Buffer.from(f, 'hex'));
+  editFile(ed.doc, 'src/top.vhd', '-- two\n');
+  await until(() => docFile(doc, 'src/top.vhd') === '-- two\n' && watcher.edits.length > before, 'the next edit');
+  await sleep(100);
+  assert.equal(new Set(watcher.edits).size, watcher.edits.length, 'no edit forwarded twice');
+  for (const r of [replayer, watcher]) r.ws.close();
+  await ed.close();
+  await owner.close();
+  await until(() => !stored.has('seen'), 'the counters removed with the room');
+});
+
 test('its key: an owner without it, or with another, refused, said; a relay with no key opens no room; a follower needs none', async () => {
   await assert.rejects(shareRoom({ url: share(), token: 'wrong', doc: owned(), user: { name: 'x' } }), new RegExp(`^Error: ${NEEDS_KEY}$`));
   await assert.rejects(shareRoom({ url: share(), token: null, doc: owned(), user: { name: 'x' } }), new RegExp(`^Error: ${NEEDS_KEY}$`));

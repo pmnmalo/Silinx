@@ -90,10 +90,11 @@ export function editSeq(frame) {
 
 /** A room's filter of its editors' frames (#4736): fresh(frame) says whether a frame whose signature is the room's comes
  *  after the last one of its session (then remembered), false for one already passed (a replay). `sessions` most
- *  recently seen remembered. */
-export function editsSeen(sessions = 1024) {
-  const last = new Map();
-  return frame => {
+ *  recently seen remembered. `kept`: the last counters of a room before (fresh.kept()'s [[session, n], …], a room made
+ *  again after a sleep or its owner's page loaded again), so that a frame passed before goes no further after either. */
+export function editsSeen(sessions = 1024, kept = []) {
+  const last = new Map((Array.isArray(kept) ? kept : []).filter(e => Array.isArray(e) && typeof e[0] === 'string' && Number.isSafeInteger(e[1])).slice(-sessions));
+  const fresh = frame => {
     const s = editSeq(frame);
     if (!s) return false;
     const was = last.get(s.session);
@@ -103,6 +104,8 @@ export function editsSeen(sessions = 1024) {
     if (last.size > sessions) last.delete(last.keys().next().value);
     return true;
   };
+  fresh.kept = () => [...last];
+  return fresh;
 }
 
 export { b64url };

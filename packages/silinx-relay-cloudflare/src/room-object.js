@@ -10,7 +10,9 @@
 // - a follower of a room it does not hold (#6924): refused before its socket is accepted, as an object with no socket
 //   wakes without reading its storage, so that a follow of no room makes no room again and writes nothing.
 // The owner's list of its editors (#4745, 32 keys at most) is kept in the object's storage, not in the owner's socket's
-// attachment (2 KB at most): read back before the room is made again, the object's events waiting for it.
+// attachment (2 KB at most): read back before the room is made again, the object's events waiting for it. So are its
+// editors' last counters (core/collab-sign.js editsSeen), written a second at most after an edit forwarded (an object
+// does not sleep while that wait is pending), so that an edit passed before a sleep goes no further after it.
 // An object named by a meeting point's topic (#4542, `meet.<topic>`) runs that meeting point instead
 // (src/core/collab-meeting.js: a hosted room's owner's page and its followers, their signalling and their messages
 // until a direct path connects).
@@ -23,6 +25,8 @@ import { SUBPROTOCOL, NOT_SHARED } from './core/collab-wire.js';
 export const RELAY_LIMITS = Object.freeze({ ownerFrame: 16 << 20, followerFrame: 64 << 10, ...ROOM_LIMITS, grace: 120_000, rooms: 1 });
 const MEETING = new Set(['host', 'peer']);
 const LIST = 'editors';   // (the storage's key of the room's editors' list)
+const SEEN = 'seen';      // (and of its editors' last counters: { room, kept })
+const SEEN_WAIT = 1000;   // (ms: the counters written at most this long after an edit)
 
 // a participant refused once its WebSocket is open: the reason said, its connection closed, as Silinx's relay does
 export function refused(message) {
@@ -44,19 +48,31 @@ export class RelayRoom {
     this.limits = limits;
     this.room = null;
     this.ends = new Map();   // a socket's id (its attachment's) -> { id, role, ws (the latest object of it), p }
+    this.seen = new Map();   // (the room's editors' last counters, read back when it wakes)
+    this.seenTimer = null;
     this.host = collabRooms({
       limits,
       newRoom: () => this.room,
       keep: (s, state) => { s.ws.serializeAttachment({ ...s.ws.deserializeAttachment(), state }); },
       keepList: (room, list) => { (list ? ctx.storage.put(LIST, list) : ctx.storage.delete(LIST)).catch?.(() => {}); },
+      seen: this.seen,
+      keepSeen: (room, kept) => this.keepSeen(room, kept),
     });
     this.meet = collabMeetings({ limits: { ...MEET_LIMITS, ...limits.meet }, keep: (s, state) => { s.ws.serializeAttachment({ ...s.ws.deserializeAttachment(), state }); } });
     // (awake again: the room made from what its sockets are and from its editors' list in the storage; a socket with
     // none, one whose first message had not come, as new; an object with no socket has nothing to make again, #6924)
-    if (ctx.getWebSockets().length) ctx.blockConcurrencyWhile(async () => this.wake(await ctx.storage.get(LIST)));
+    if (ctx.getWebSockets().length) ctx.blockConcurrencyWhile(async () => { const got = await ctx.storage.get([LIST, SEEN]); this.wake(got.get(LIST), got.get(SEEN)); });
   }
 
-  wake(list) {
+  // the editors' last counters kept: written once the edits pause a little (null: the room ended, forgotten at once)
+  keepSeen(room, kept) {
+    clearTimeout(this.seenTimer);
+    this.seenTimer = null;
+    if (!kept) { this.ctx.storage.delete(SEEN).catch?.(() => {}); return; }
+    this.seenTimer = setTimeout(() => { this.seenTimer = null; this.ctx.storage.put(SEEN, { room, kept }).catch?.(() => {}); }, SEEN_WAIT);
+  }
+
+  wake(list, seen = null) {
     const ctx = this.ctx;
     const entries = [], meeting = [];
     for (const ws of ctx.getWebSockets()) {
@@ -67,6 +83,7 @@ export class RelayRoom {
       if (a.state) (MEETING.has(a.role) ? meeting : entries).push([s, a.state]);
       else s.p = MEETING.has(a.role) ? this.meet.welcome(s, a.role, a.room) : this.host.welcome(s, a.role);
     }
+    if (seen?.room && seen.room === this.room && Array.isArray(seen.kept)) this.seen.set(seen.room, seen.kept);
     for (const [s, p] of [...this.host.restore(entries, { lists: new Map(list && this.room ? [[this.room, list]] : []) }), ...this.meet.restore(meeting)]) s.p = p;
     for (const s of this.ends.values()) if (!s.p) { this.ends.delete(s.id); s.ws.close(1011, 'lost'); }
   }

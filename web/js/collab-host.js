@@ -7,9 +7,10 @@
 import { hostedRooms } from '/core/collab-loop.js';
 import { collabLog } from './collab-log.js';
 
-/** The room of a share hosted by this page, and the owner's socket to it (room: its id, #4850: the page loaded again). */
-export function hostRoom(room = null) {
-  const hosted = hostedRooms({ room });
+/** The room of a share hosted by this page, and the owner's socket to it (room: its id, #4850: the page loaded again;
+ *  seen: its editors' last counters then). */
+export function hostRoom(room = null, seen = null) {
+  const hosted = hostedRooms({ room, seen });
   return { hosted, WebSocket: hosted.owner };
 }
 

@@ -179,7 +179,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   // (#4850: the document as it was, its client id the same, the disk's changes since put into it as any)
   const doc = resumed ? restoredDoc(resumed.session) : projectDoc(), bases = resumed ? new Map(resumed.bases) : new Map();
   publishProject(doc, { ...await readAll(project), owner: name, bases });
-  const host = via === 'host' ? (await import('./collab-host.js')).hostRoom(resumed?.session.room) : null;
+  const host = via === 'host' ? (await import('./collab-host.js')).hostRoom(resumed?.session.room, resumed?.seen ?? null) : null;
   const hostKey = host ? (resumed?.host ? await hostKeyOf(resumed.host.key) : await newHostKey()) : null;
   // (a relay's room resumed with its secret; one this page hosts opened again with the same id and keys)
   const again = resumed && { ...resumed.session, resume: host ? null : resumed.session.resume };
@@ -231,7 +231,7 @@ export async function resumeSharing(rec) {
 }
 // (the share as its page keeps it for a reload, #4850)
 const kept = () => (share && !share.session.closed()
-  ? ownerRecord({ project: share.project, name: share.name, via: share.via, relay: share.relay, host: share.hostText ? { key: share.hostText, pub: share.pub } : null, session: share.session.snapshot(), bases: share.bases, known: share.known, made: share.made })
+  ? ownerRecord({ project: share.project, name: share.name, via: share.via, relay: share.relay, host: share.hostText ? { key: share.hostText, pub: share.pub } : null, session: share.session.snapshot(), bases: share.bases, known: share.known, made: share.made, seen: share.hosted?.seen() ?? null })
   : null);
 
 /** Stops sharing: the followers are told, and see the project no longer. */

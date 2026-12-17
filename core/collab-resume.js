@@ -3,7 +3,8 @@
 // after the tab was closed: the browser's own scope for sessionStorage). The owner's record: its project, its name, the
 // way it shares (the relay's address and key, or the hosted room's meeting key), its session's snapshot
 // (core/collab-client.js shareRoom's: the document's state and client id, the links' keys, the room and the relay's
-// secret that resumes it, its awareness's clock), the drawings' bases, the followers it has said, the links it showed.
+// secret that resumes it, its awareness's clock), the drawings' bases, the followers it has said, the links it showed,
+// and a room it hosts its editors' last counters (an edit passed before the reload goes no further after it).
 // A follower's: the link it follows (the fragment it was opened at), its name, its session's snapshot (followRoom's:
 // the document's state and client id, an editor's own changes, the editors' key it signs with now). What the link
 // already carries is all a follower keeps; the owner's resume secret and meeting key stay in its own tab.
@@ -21,6 +22,7 @@ export const RECORD_VERSION = 1;
 export const RECORD_MAX_AGE = 10 * 60_000;
 /** The largest record kept (a tab's sessionStorage holds about 5 MB of text, in UTF-16). */
 const RECORD_MAX = 2_000_000;
+const SEEN_MAX = 1024;   // (the editors' sessions a room remembers, core/collab-sign.js editsSeen)
 
 // (bytes as base64, by chunks: a document's state is too large for one String.fromCharCode call)
 export { toB64, fromB64 };
@@ -33,11 +35,13 @@ const text = rec => { const t = JSON.stringify(rec); return t.length <= RECORD_M
 
 /** The owner's record: { project, name, via, relay ({ address, key } | null), host ({ key (the meeting key's text),
  *  pub } | null), session (shareRoom's snapshot()), bases (Map), known ([[client, name]]), made ({ view, edit }) }. */
-export function ownerRecord({ project, name, via, relay = null, host = null, session, bases = new Map(), known = [], made = {}, at = Date.now() }) {
+export function ownerRecord({ project, name, via, relay = null, host = null, session, bases = new Map(), known = [], made = {}, seen = null, at = Date.now() }) {
   return text({
     v: RECORD_VERSION, role: 'owner', at, project, name, via, relay, host,
     session: { ...session, doc: toB64(session.doc) },
     bases: [...bases], known: [...known], made: { view: !!made.view, edit: !!made.edit },
+    // (a room this page hosts: its editors' last counters, core/collab-loop.js hostedRooms)
+    ...(seen ? { seen } : {}),
   });
 }
 
@@ -71,6 +75,7 @@ export function readRecord(raw, now = Date.now()) {
       if (r.host !== null && !(r.host && SIGN_RE.test(String(r.host.key)) && PUB_RE.test(String(r.host.pub)))) return null;
       if (!Array.isArray(r.bases) || !r.bases.every(([p, t]) => str(p, 1000) && typeof t === 'string')) return null;
       if (!Array.isArray(r.known) || !r.known.every(([c, n]) => client(c) && str(n, 64))) return null;
+      if (r.seen !== undefined && !(Array.isArray(r.seen) && r.seen.length <= SEEN_MAX && r.seen.every(e => Array.isArray(e) && str(e[0], 16) && Number.isSafeInteger(e[1]) && e[1] >= 0))) return null;
       return { ...r, session: { ...s, doc: fromB64(s.doc) }, bases: new Map(r.bases), known: new Map(r.known), made: { view: !!r.made?.view, edit: !!r.made?.edit } };
     }
     if (r.role === 'follower') {
