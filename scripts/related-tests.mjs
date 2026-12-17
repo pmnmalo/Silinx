@@ -19,7 +19,8 @@
 // translators', the HLS's, the simulator's parts) counts through its importers, up to the modules a test imports
 // (untestedReach). A changed module of the MCP server's tools (server/mcp-new-source.js) selects the MCP tests that call
 // one of its tools by name (call('new_source', …): through server/mcp.js, no import of theirs, #5951), and the other unit
-// tests that call one through a helper (ok('set_process_properties', …), #8675); a changed board or
+// tests that call one through a helper (ok('set_process_properties', …), #8675); a module those tool modules import, at any
+// depth (core/device-change-apply.js), the same tests of their tools, at most MCP_TOOL_TESTS (#7918); a changed board or
 // device description (core/boards*.js, core/devices*.js) the MCP tests that list them all (list_devices) and its boards'
 // and parts' own (test/mcp-<id>.test.js, #6905); a changed board drawing the UI tests that draw every board, and an emulator's
 // (web/js/emulator-<id>.js) its board's UI test (#8382). And always the
@@ -178,6 +179,29 @@ export function mcpTools(text) {
   return [...String(text).matchAll(/\bname:\s*'([a-z][a-z0-9_]*)',\s*title:/g)].map(m => m[1]);
 }
 
+/** The tests a changed module's MCP tools select at most (#7918): more, and none (as a hub's, #4166: the nightly runs
+ *  them). The whole server imports most core modules through server/projects.js (core/project-open.js, project-json.js:
+ *  50 of the 51 tool modules), and the common tools (new_project, write_file, run_process) are in most MCP tests: on
+ *  2026-12-17, of the 975 modules with a tool module above them, 104 selected under 10 MCP tests, 80 from 10 to 49, the
+ *  rest 50 to 186 of the 187. */
+export const MCP_TOOL_TESTS = 50;
+
+/** The MCP tool modules (toolModule(f)) above a module f in the importers' graph (above: each file's importers), the walk
+ *  stopping at each one it finds; sorted. */
+export function mcpToolModules(f, above, toolModule) {
+  const found = new Set(), seen = new Set([f]);
+  for (let level = [f]; level.length;) {
+    const next = [];
+    for (const g of level) for (const i of above[g] || []) {
+      if (seen.has(i)) continue;
+      seen.add(i);
+      if (toolModule(i)) found.add(i); else next.push(i);
+    }
+    level = next;
+  }
+  return [...found].sort();
+}
+
 export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   const hub = f => hubs.includes(f);
   // (a page script's absolute import, as the server serves it: /core/… the repository's core/, /js/… web/js/, #2093)
@@ -255,6 +279,22 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     for (const [t, text] of Object.entries(files)) {
       if (/^test\/mcp[^/]*\.test\.js$/.test(t) ? names.some(r => r.test(text)) : isUnit(t) && calls.some(r => r.test(text))) unit.add(t);
     }
+  }
+  // the MCP tests that call a tool whose module imports a changed module, at any depth (#7918: PR 7916's format 5 broke
+  // mcp-device-change, mcp-upduino, mcp-zynq-ps and the boards' new_project tests, which reach core/project-open.js
+  // through server/mcp.js and a tool's module, no import of theirs): the server's tool modules above it (server/mcp*.js
+  // that define tools), the walk stopping at each (server/mcp.js above them routes them all), their tools' tests as
+  // #5951's; none for a module whose tools would select more than MCP_TOOL_TESTS tests (as a hub, #4166: the nightly's)
+  const toolModule = f => /^server\/mcp[^/]*\.js$/.test(f) && files[f] != null && mcpTools(files[f]).length > 0;
+  const above = {};
+  for (const f of Object.keys(files)) if (/\.m?js$/.test(f) && !inTests(f) && !f.startsWith('web/')) for (const d of deps[f]) (above[d] ||= []).push(f);
+  for (const f of ch) {
+    if (!/\.m?js$/.test(f) || inTests(f) || f.startsWith('web/') || toolModule(f)) continue;
+    const mods = mcpToolModules(f, above, toolModule);
+    if (!mods.length) continue;
+    const tools = mods.flatMap(m => mcpTools(files[m])), names = tools.map(quoted), calls = tools.map(called);
+    const its = Object.keys(files).filter(t => (/^test\/mcp[^/]*\.test\.js$/.test(t) ? names.some(r => r.test(files[t])) : isUnit(t) && calls.some(r => r.test(files[t]))));
+    if (its.length <= MCP_TOOL_TESTS) for (const t of its) unit.add(t);
   }
   // the MCP tests that read the boards or the devices (#6905: a board added to core/boards-tangnano9k.js broke
   // test/mcp-tangprimer20k.test.js's list, which imports none of it): a changed board or device description (core/boards*.js,

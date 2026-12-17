@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -444,8 +444,8 @@ test('#5951 related tests: an MCP tool module\'s change selects the MCP tests th
     'server/mcp.js': "import { T } from './mcp-new-source.js';\nexport const TOOLS = [...T];\n",
     'server/mcp-new-source.js': "export const T = [{ name: 'new_source', title: 'New Source' }];\n",
     'server/mcp-util.js': 'export const u = 1;\n',
-    'test/mcp-a.test.js': "import { TOOLS } from '../server/mcp.js';\nawait call('new_source', {});\n",
-    'test/mcp-b.test.js': "import { TOOLS } from '../server/mcp.js';\nawait call('new_sources', {});\n",
+    'test/mcp-a.test.js': "import { call } from './mcp-lib.js';\nawait call('new_source', {});\n",
+    'test/mcp-b.test.js': "import { call } from './mcp-lib.js';\nawait call('new_sources', {});\n",
     'test/mcp-c.test.js': "import { T } from '../server/mcp-new-source.js';\n",
     'test/other.test.js': "await call('new_source', {});\n",
     'test/named.test.js': "const tools = ['new_source'];\n",
@@ -469,6 +469,51 @@ test('#5951 related tests: an MCP tool module\'s change selects the MCP tests th
   assert.ok(unit.every((t) => !t.startsWith('test/ui/')));
   // #8675: the Process Properties' change selects test/system-example.test.js, which calls set_process_properties
   assert.ok(relatedTests(repo, ['server/mcp-settings.js']).unit.includes('test/system-example.test.js'));
+});
+
+// #7918: PR 7916 changed core modules the MCP's tools import (core/project-open.js, device-settings.js) and broke MCP tests
+// that reach them through server/mcp.js and a tool's module, no import of theirs: a changed module selects the MCP tests of
+// the tools whose modules import it, at any depth, up to MCP_TOOL_TESTS tests
+test('#7918 related tests: a module the MCP\'s tools import selects their tests, the walk stopping at a tool module, a wide one none', () => {
+  const files = {
+    'server/mcp.js': "import { T } from './mcp-dev.js';\nimport { O } from './mcp-other.js';\nexport const TOOLS = [{ name: 'core_tool', title: 'C' }, ...T, ...O];\n",
+    'server/mcp-dev.js': "import { apply } from '../core/dev-apply.js';\nexport const T = [{ name: 'change_device', title: 'Change' }];\n",
+    'server/mcp-other.js': "import { u } from './projects.js';\nexport const O = [{ name: 'other_tool', title: 'O' }];\n",
+    'server/projects.js': "export const u = 1;\n",
+    'core/dev-apply.js': "import { s } from './dev-settings.js';\nexport const apply = s;\n",
+    'core/dev-settings.js': "export const s = 1;\n",
+    'core/alone.js': "export const a = 1;\n",
+    'test/mcp-a.test.js': "import { call } from './mcp-lib.js';\nawait call('change_device', {});\n",
+    'test/mcp-b.test.js': "import { call } from './mcp-lib.js';\nawait call('other_tool', {});\n",
+    'test/mcp-c.test.js': "import { call } from './mcp-lib.js';\nawait call('core_tool', {});\n",
+    'test/mcp-lib.js': "export const call = () => {};\n",
+    'test/other.test.js': "await ok('change_device', {});\n",
+    'test/named.test.js': "const tools = ['change_device'];\n",
+  };
+  // (the MCP tests run the server through a helper of theirs, as the repository's: they import none of its modules)
+  const above = {};
+  for (const [f, t] of Object.entries(files)) for (const m of t.matchAll(/from '(.+?)'/g)) (above[m[1].replace(/^\.\.\//, '').replace(/^\.\//, f.startsWith('server/') ? 'server/' : 'core/')] ||= []).push(f);
+  const tool = (f) => /^server\/mcp[^/]*\.js$/.test(f) && mcpTools(files[f]).length > 0;
+  // (the tool modules above it, not server/mcp.js above them: its own tools' tests are not selected)
+  assert.deepEqual(mcpToolModules('core/dev-settings.js', above, tool), ['server/mcp-dev.js']);
+  assert.deepEqual(mcpToolModules('server/projects.js', above, tool), ['server/mcp-other.js']);
+  assert.deepEqual(mcpToolModules('core/alone.js', above, tool), []);
+  // a core module two levels under the tool's: the MCP test that calls it, the other unit test that calls it through a helper
+  // (#8675); not another tool's test, nor server/mcp.js's own tool's, nor a test that only names the tool
+  assert.deepEqual(relatedTests(files, ['core/dev-settings.js']).unit, ['test/mcp-a.test.js', 'test/other.test.js']);
+  assert.deepEqual(relatedTests(files, ['server/projects.js']).unit, ['test/mcp-b.test.js']);
+  assert.deepEqual(relatedTests(files, ['core/alone.js']).unit, []);
+  // more than MCP_TOOL_TESTS tests to select: none (a hub's, the nightly's)
+  const wide = { ...files };
+  for (let i = 0; i < MCP_TOOL_TESTS; i++) wide[`test/mcp-w${i}.test.js`] = "await call('change_device', {});\n";
+  assert.deepEqual(relatedTests(wide, ['core/dev-settings.js']).unit, []);
+  // the repository: core/device-change-apply.js selects change_device's test (none before #7918); core/project-open.js,
+  // which the whole server imports through server/projects.js, no MCP test by this rule
+  const repo = sources();
+  const unit = relatedTests(repo, ['core/device-change-apply.js']).unit;
+  assert.ok(unit.includes('test/mcp-device-change.test.js'));
+  assert.doesNotMatch(repo['test/mcp-device-change.test.js'], /device-change-apply\.js/, 'by its call, not an import');
+  assert.ok(relatedTests(repo, ['core/project-open.js']).unit.every((t) => !t.startsWith('test/mcp')));
 });
 
 // #6905: a board added to core/boards-tangnano9k.js broke test/mcp-tangprimer20k.test.js (its list_devices filter took the
