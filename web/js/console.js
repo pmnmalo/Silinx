@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { h } from './ui.js';
 import { quickFixes } from '/core/quickfix.js';
 import { t, onLanguageChange, getLanguage } from './i18n.js';
-import { hintRow, sevWord } from './diaghelp.js';
+import { hintRow, hintsLoaded, sevWord } from './diaghelp.js';
 import { S, app } from './app.js';
 import { isTrusted, refusedProject } from '/core/trust.js';
 import { needsWinUsb, WINUSB_GUIDE } from '/core/webusb-support.js';
@@ -337,6 +337,8 @@ function actionButton(d) {
 // line's source; the checks' and the editors' entries, of no source, always)
 // a run's message as its editor says it on its line: without the file and line its text starts with (its console's line's)
 const atLine = d => (d.inText ? { ...d, message: d.message.replace(new RegExp(`^${escRegExp(d.file)}:${d.line}(?::\\d+)?:\\s*`), '') } : d);
+// (the messages shown before core/hints.js arrived given their help, #8785)
+hintsLoaded.then(() => { if (procState.diags.length) renderDiagnostics({ quiet: true }); }).catch(() => {});
 export function renderDiagnostics({ quiet = false } = {}) {
   const diags = procState.diags;
   // (a run's messages by file and line, Compile Firmware's, a synthesis's: on their lines in the open editors, #6465)

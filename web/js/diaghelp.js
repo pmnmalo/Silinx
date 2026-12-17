@@ -2,10 +2,15 @@
 // on/off setting (Edit ▸ Design Checks), and the plain-language explanation + fix of a message
 // (core/hints.js) shown under it in the Errors / Warnings tabs (expandable) and in the editor tooltip.
 import { designChecks } from '/core/lint.js';
-import { hintFor, HINT_LABELS } from '/core/hints.js';
 import { getLanguage } from './i18n.js';
 import { h } from './ui.js';
 import { prefKey } from './prefs.js';
+
+// core/hints.js (50 KiB) loaded after start-up, not in it (#8785): first needed when a message is shown; the console
+// redraws its messages when it arrives (hintsLoaded)
+let hints = null;
+export const hintsLoaded = import('/core/hints.js').then((m) => { hints = m; });
+const hintFor = d => hints?.hintFor(d) ?? null;
 
 const KEY = prefKey('silinx.lint');
 /** Lint warnings on (default) or off; the language rules (errors) always run. */
@@ -30,7 +35,7 @@ export const sevWord = d => SEV[d.severity] || 'WARNING';
 export function hintTooltip(d) {
   const hn = hintFor(d);
   if (!hn) return '';
-  const L = HINT_LABELS[lang()], t = hn[lang()];
+  const L = hints.HINT_LABELS[lang()], t = hn[lang()];
   return `\n\n${L.explain}: ${t.explain}\n${L.fix}: ${t.fix}`;
 }
 
@@ -39,7 +44,7 @@ const open = new Set();   // messages whose help is expanded (kept when the list
 export function hintRow(d) {
   const hn = hintFor(d);
   if (!hn) return null;
-  const L = HINT_LABELS[lang()], t = hn[lang()];
+  const L = hints.HINT_LABELS[lang()], t = hn[lang()];
   const key = `${d.file}:${d.line}:${d.message}`;
   const box = h('div', { class: 'diag-hint', 'data-no-i18n': true, 'data-hint': hn.id },
     h('div', {}, h('b', {}, `${L.explain}: `), t.explain),
