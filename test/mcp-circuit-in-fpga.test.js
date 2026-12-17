@@ -38,7 +38,10 @@ test('#8042 new_source: no circuit in the Basys2; the bench and the Library take
   await fails('new_source', { project: 'r', type: 'circuit', name: 'c1' }, 'Digital Electronic Circuit: not a source of an FPGA');
   assert.equal(fs.existsSync(dir('basys2/src/c1.circ.json')), false);
   const b = await ok('new_source', { project: 'r', type: 'circuit', name: 'c2', node: 'bench' });
-  assert.deepEqual(b.text.split('\n'), ['Created Digital Electronic Circuit \'src/c2.circ.json\'.', 'src/c2.vhd generated from src/c2.circ.json']);
+  // (the bench's: no HDL file, its HDL made in memory where a flow reads it, #8219; the root's src/ the bench's while the
+  // Basys2's folder is still empty, #8391, #8769)
+  assert.deepEqual(b.text.split('\n'), ['Created Digital Electronic Circuit \'src/c2.circ.json\'.']);
+  assert.equal(fs.existsSync(dir('src/c2.vhd')), false);
   const l = await ok('new_source', { project: 'r', type: 'circuit', name: 'c3', node: 'lib' });
   assert.deepEqual(l.text.split('\n'), ['Created Digital Electronic Circuit \'lib/c3.circ.json\'.', 'lib/c3.vhd generated from lib/c3.circ.json']);
   // (a schematic still the FPGA's)
