@@ -259,7 +259,7 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   // (a run that ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651)
   recordNodes(ready.sim, sys);
   // (its oscilloscopes' views, #8799: those of the circuits run)
-  const views = !emu ? {} : scopeViews(scopes, emu.boards.filter(b => b.kind === 'circuit').flatMap(b => engineOf(ready.sim.nodes.get(b.id))?.rec?.scopes.map(x => x.id) ?? []));
+  const views = !emu ? {} : scopeViews(scopes, emu.boards.flatMap(b => engineOf(ready.sim.nodes.get(b.id))?.rec?.scopes.map(x => x.id) ?? []));
   const shown = controls ? await saidShown(await runControls(ready.sim, emu.boards, controls, ms * 1e9, views), vgaImage) : null;
   let end = controls ? null : await runSteps(ready, steps, ms * 1e9);
   // (a processor stopped at a breakpoint, #6565: the run ends there, said; paused at its end, then its steps, each stop
@@ -318,11 +318,12 @@ async function runControls(sim, boards, controls, end, views = {}) {
   for (const [id, s] of Object.entries(shown)) if (s.serial) s.serial = [...(before[id]?.serial ?? []), ...s.serial];
   // (a circuit's oscilloscopes, #8799: their screens' measurements at the end, on their settings and try_it's `scopes`
   // over them, as the bench's Try it draws them; not their samples)
-  for (const b of boards.filter(x => x.kind === 'circuit')) {
-    const s = shown[b.id];
-    if (!s) continue;
+  // (the boards whose engine records oscilloscopes: a circuit's)
+  for (const b of boards) {
+    const s = shown[b.id], eng = engineOf(sim.nodes.get(b.id));
+    if (!s || !eng?.scopeScreens) continue;
     delete s.scopes;
-    const sc = engineOf(sim.nodes.get(b.id))?.scopeScreens?.(views);
+    const sc = eng.scopeScreens(views);
     if (sc && Object.keys(sc).length) s.scopes = sc;
   }
   return shown;

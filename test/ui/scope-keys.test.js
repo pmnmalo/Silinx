@@ -36,6 +36,16 @@ uiTest('#8799 the oscilloscope\'s keys: on the bench its settings (undone by Edi
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await texts(page), ['5 ms/div', '1.5 V', '1 V/div', '1 V/div']);
   assert.deepEqual(await lit(page), [true, true], 'both channels on, their keys lit');
+  // its panel laid out as a bench scope's: no key over another, nor over a readout, every key within its case
+  assert.deepEqual(await page.eval((o) => {
+    const box = (e) => e.getBoundingClientRect(), over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    const keys = [...document.querySelectorAll(`${o} .circ-scope-btn`)].map((k) => [k.dataset.input, box(k.querySelector('rect'))]);
+    const reads = [...document.querySelectorAll(`${o} text.circ-scope-text, ${o} .circ-scope-legend`)].map((t) => [t.textContent, box(t)]), c = box(document.querySelector(`${o} .circ-scope-case`));
+    return [...keys.flatMap(([a, x], i) => keys.slice(i + 1).filter(([, y]) => over(x, y)).map(([b]) => `${a} over ${b}`)),
+      ...keys.flatMap(([a, x]) => reads.filter(([, y]) => over(x, y)).map(([b]) => `${a} over '${b}'`)),
+      ...keys.filter(([, x]) => x.left < c.left || x.right > c.right || x.bottom > c.bottom).map(([a]) => `${a} out of its case`)];
+  }, OSC), []);
+  assert.equal(await page.eval((o) => document.querySelectorAll(`${o} .circ-scope-btn`).length, OSC), 17, 'its 17 keys');
   // on the bench: each key an edit of its settings, its Properties with them
   await key(page, 'scope-t-up');
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'OSC1').tdiv === 0.01, [], { what: 'its time base set' });
@@ -54,7 +64,8 @@ uiTest('#8799 the oscilloscope\'s keys: on the bench its settings (undone by Edi
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
-  await measured(page, /^CH1 f 50 Hz T 20 ms D 50 %/);
+  // (its clock ticking in real time by the page's timers: about 50 Hz)
+  await measured(page, /^CH1 f (4[5-9](\.\d+)?|5[0-5](\.\d+)?) Hz /);
   await key(page, 'scope-ch2');
   await page.waitFor((o) => document.querySelector(`${o} [data-input="scope-ch2"]`).classList.contains('on'), [OSC], { what: 'CH2 on in the view' });
   await key(page, 'scope-t-down');
@@ -71,7 +82,7 @@ uiTest('#8799 the oscilloscope\'s keys: on the bench its settings (undone by Edi
   await page.waitFor((o) => [...document.querySelectorAll(`${o} .circ-scope-legend`)].some((t) => t.textContent === 'POSIÇÃO'), [OSC], { what: 'Portuguese' });
   assert.deepEqual(await page.eval((o) => ['scope-v2-down', 'scope-ch1', 'scope-p2-up'].map((k) => document.querySelector(`${o} [data-input="${k}"] title`).textContent), OSC),
     ['Escala do CH2: menos volts por divisão (um traço mais alto)', 'CH1 ligado ou desligado (aceso enquanto está ligado)', 'Posição do CH2: meia divisão mais acima']);
-  assert.ok((await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection label, ${ed} .circ-selection .asm-label`)].map((l) => l.textContent), ED)).includes('Escala do CH2 (por divisão)'));
+  assert.ok((await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field > span`)].map((l) => l.textContent), ED)).includes('Escala do CH2 (por divisão)'));
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
