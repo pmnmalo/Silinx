@@ -12,7 +12,7 @@ import { SOFTWARE, SUPPORTED, detectProject } from '/core/project-software.js';
 import { projectNameError, projectNameFrom } from '/core/project-name.js';
 import { askReplaceProject, field, replaceProjectWith, zipFolderSelection } from './wizards.js';
 import { noDevice } from '/core/project-devices.js';
-import { projectChooser } from './project-chooser.js';
+import { projectChooser, zipNames } from './project-chooser.js';
 
 // what Import Project needs (#4747: said in its dialog, else in the console)
 const PICK = 'Select the project folder, a .zip, or a .xise with its sources.', PICK_SILINX = 'Select the project folder or the .zip of the Silinx project.';
@@ -86,10 +86,8 @@ async function pickedProject(files) {
     const bundle = api.standalone && files.find(f => /\.json$/i.test(f.name));
     return bundle ? { software: 'silinx', path: bundle.name, found: `Silinx project: ${bundle.name}` } : detectProject(files.map(f => f.name));
   }
-  const { readZip } = await import('/core/zip.js');
-  const names = [];
-  // (the entries' names only: none inflated)
-  try { await readZip(new Uint8Array(await zf.arrayBuffer()), null, { onEntry: e => { names.push(e.path); return true; } }); } catch (e) { return { error: `${zf.name}: not a zip Silinx reads (${e.message})` }; }
+  let names;
+  try { names = await zipNames(zf); } catch (e) { return { error: `${zf.name}: not a zip Silinx reads (${e.message})` }; }
   return detectProject(names);
 }
 

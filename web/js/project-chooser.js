@@ -2,7 +2,8 @@
 // (.zip file…; Xilinx ISE's .zip / .xise file(s)…), each its own picker since a browser's takes one or the other; the
 // row a drop target for either, a folder dropped read through its entries (webkitGetAsEntry); what was chosen shown
 // beside the button. The dialog reads the choice (web/js/project-zip-dialogs.js), the folder's files as the folder
-// picker gives them (each its webkitRelativePath, '<folder>/<path>').
+// picker gives them (each its webkitRelativePath, '<folder>/<path>'). Merge Contribution…'s Contribution: row is the
+// same (#8841, web/js/merge-dialog.js), its file item a .zip's.
 import { h, popupMenu } from './ui.js';
 import { droppedEntries } from './dropped-entries.js';
 
@@ -49,4 +50,13 @@ export function projectChooser(onPick) {
     el, show,
     setFiles({ label, accept, multiple }) { fileLabel = label; fileInp.accept = accept; fileInp.multiple = multiple; },
   };
+}
+
+/** A .zip file's entries' paths, none inflated (what core/project-software.js detectProject reads); an Error when the
+ *  file is no zip Silinx reads. */
+export async function zipNames(file) {
+  const { readZip } = await import('/core/zip.js');
+  const names = [];
+  await readZip(new Uint8Array(await file.arrayBuffer()), null, { onEntry: e => { names.push(e.path); return true; } });
+  return names;
 }

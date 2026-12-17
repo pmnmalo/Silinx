@@ -184,7 +184,6 @@ Object.assign(PT, {
   'Build folders, ISE output files and hidden files are not imported.': 'As pastas de compilação, os ficheiros gerados pelo ISE e os ficheiros ocultos não são importados.',
   'No project found: Silinx looks for silinx.json (Silinx), a .xise (Xilinx ISE), a .xpr (AMD Vivado), a .qpf or .qsf (Intel Quartus).':
     'Nenhum projeto encontrado: o Silinx procura um silinx.json (Silinx), um .xise (Xilinx ISE), um .xpr (AMD Vivado), um .qpf ou .qsf (Intel Quartus).',
-  'or .zip file:': 'ou ficheiro .zip:',
   'Easiest setup on any OS:': 'Configuração mais simples em qualquer sistema operativo:',
   'build the private Docker image with the Silinx kit (docker/ise/README.md):': 'construa a imagem Docker privada com o kit do Silinx (docker/ise/README.md):',
   '(Windows: build-ise-image.ps1). It configures Silinx automatically.': '(Windows: build-ise-image.ps1). Configura o Silinx automaticamente.',

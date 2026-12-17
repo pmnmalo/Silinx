@@ -137,6 +137,35 @@ test('the MCP: merge_preview lists the conflicts, merge_contribution refuses wit
   assert.equal((await call('contribution', { action: 'preview', project: 'base2', from: 'ise.zip' })).text, 'contribution: the contribution is a Xilinx ISE project: only a Silinx project (its .zip or its folder) is merged');
 });
 
+test('#8841 the MCP: a contribution given as its folder, as its .zip (the same merge); a folder of no Silinx project, or of an ISE one, refused as the window refuses it', async () => {
+  await P.createProject({ name: 'base4', template: 'traffic-fpga' });
+  fs.writeFileSync(path.join(tmp, 'exchange', 'base4.zip'), (await exportProjectZip(P, 'base4', 'silinx', { copy: true })).zip);
+  assert.equal((await call('import_project', { name: 'dora', from: 'base4.zip' })).isError, false);
+  fsm('dora', (m) => { m.transitions[0].cond = 'night and req'; });
+  assert.equal((await call('export_project', { project: 'dora', kind: 'silinx', path: 'dora.zip' })).isError, false);
+  // (the zip's files in a folder of the exchange folder, as the contribution's folder is)
+  const dir = path.join(tmp, 'exchange', 'dora-folder');
+  for (const e of await readZip(fs.readFileSync(path.join(tmp, 'exchange', 'dora.zip')), NODE_CODEC)) {
+    fs.mkdirSync(path.dirname(path.join(dir, e.path)), { recursive: true });
+    fs.writeFileSync(path.join(dir, e.path), e.data);
+  }
+  const fromZip = await call('contribution', { action: 'preview', project: 'base4', from: 'dora.zip' });
+  const fromDir = await call('contribution', { action: 'preview', project: 'base4', from: 'dora-folder' });
+  assert.equal(fromDir.isError, false, fromDir.text);
+  assert.equal(fromDir.text, fromZip.text.replace(/^Merge of dora\.zip /, 'Merge of dora-folder '));
+  assert.match(fromDir.text, /^Merge of dora-folder into 'base4': three-way, 2 file\(s\) differ, 0 conflict\(s\) to choose\./);
+  const r = await call('contribution', { action: 'merge', project: 'base4', from: 'dora-folder' });
+  assert.equal(r.isError, false, r.text);
+  assert.equal(JSON.parse(file('base4', FSM)).transitions[0].cond, 'night and req');
+  // (a folder with no silinx.json; an ISE project's folder: the window's messages, core/project-merge.js contributionProject)
+  fs.mkdirSync(path.join(tmp, 'exchange', 'loose'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'exchange', 'loose', 'a.vhd'), '-- a\n');
+  const none = await call('contribution', { action: 'preview', project: 'base4', from: 'loose' });
+  assert.deepEqual([none.isError, none.text], [true, 'contribution: the contribution has no silinx.json: it is no Silinx project']);
+  fs.writeFileSync(path.join(tmp, 'exchange', 'loose', 'lab.xise'), '<project/>');
+  assert.equal((await call('contribution', { action: 'preview', project: 'base4', from: 'loose' })).text, 'contribution: the contribution is a Xilinx ISE project: only a Silinx project (its .zip or its folder) is merged');
+});
+
 test('#4214 the MCP: a text file\'s conflict per hunk in merge_preview, resolved per hunk by merge_contribution; a renamed file merged into its new path', async () => {
   await P.createProject({ name: 'base3', template: 'traffic-fpga' });
   fs.writeFileSync(path.join(tmp, 'exchange', 'base3.zip'), (await exportProjectZip(P, 'base3', 'silinx', { copy: true })).zip);
