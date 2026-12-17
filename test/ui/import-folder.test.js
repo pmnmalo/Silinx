@@ -1,5 +1,5 @@
 // UI: Import Project…, a Silinx project from its folder (#3965): the Silinx choice's rows an ISE project's
-// (the project folder, or a .zip file, then the project's name), a folder's software preselected (as a zip's), the
+// (the project's folder or file in one Project: row, #8837, then the project's name), a folder's software preselected (as a zip's), the
 // folder imported as the .zip of the same project (its build folder and hidden files left out, no warning); a folder of
 // no project said; in Portuguese.
 import { before, after } from 'node:test';
@@ -14,11 +14,11 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-// the window's fields, their labels, the folder's and the file's shown
+// the window's fields, their labels, the fields shown (the Project: row's chooser for both, #8837)
 const rows = (page) => page.eval(() => {
   const grid = document.querySelectorAll('.dlg-overlay .form-grid')[1];
   return [...grid.querySelectorAll(':scope > label')].filter((l) => !l.hidden).map((l) => l.textContent)
-    .concat([...grid.querySelectorAll('input')].filter((i) => !i.hidden).map((i) => i.dataset.field || i.type));
+    .concat([...grid.querySelectorAll(':scope > *:not(label)')].filter((i) => !i.hidden).map((i) => i.dataset.field || i.type));
 });
 const checked = (page, id) => page.waitFor((i) => document.querySelector(`.dlg-overlay input[data-field=software-${i}]`).checked, [id], { what: `${id} checked` });
 const info = (page, text) => page.waitFor((t) => [...document.querySelectorAll('.dlg-overlay .dlg-body .hint')].at(-1).textContent === t, [text], { what: `'${text}'` });
@@ -43,10 +43,10 @@ uiTest('#3965 Import Project…: a Silinx project from its folder, in the Xilinx
 
   // the same rows for both
   await openImport(page, 'xilinx');
-  assert.deepEqual(await rows(page), ['Project folder:', 'or .zip / .xise file(s):', 'Project name:', 'folder', 'file', 'text']);
+  assert.deepEqual(await rows(page), ['Project:', 'Project name:', 'project', 'text']);
   await page.click('.dlg-overlay input[data-field=software-silinx]');
-  assert.deepEqual(await rows(page), ['Project folder:', 'or .zip file:', 'Project name:', 'folder', 'file', 'text']);
-  assert.equal(await hint(page), 'Import a whole Silinx project from its folder (the folder with the silinx.json file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…). Its build folder (build) and hidden files are not imported.');
+  assert.deepEqual(await rows(page), ['Project:', 'Project name:', 'project', 'text']);
+  assert.equal(await hint(page), 'Import a whole Silinx project from its folder (the folder with the silinx.json file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…): choose either, or drop it on the Project row. Its build folder (build) and hidden files are not imported.');
   // the Silinx project's folder: Silinx preselected, the name its folder's; a folder of no project, said
   await page.click('.dlg-overlay input[data-field=software-xilinx]');
   await setFolder(page, dir);
@@ -81,8 +81,8 @@ uiTest('#3965 Import Project…: a Silinx project from its folder, in the Xilinx
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitDialog('Importar Projeto');
-    assert.deepEqual(await rows(page), ['Pasta do projeto:', 'ou ficheiro .zip:', 'Nome do projeto:', 'folder', 'file', 'text']);
-    assert.equal(await hint(page), 'Importe um projeto Silinx completo a partir da sua pasta (a pasta com o ficheiro silinx.json), ou de um .zip dessa pasta (p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…). A sua pasta de compilação (build) e os ficheiros ocultos não são importados.');
+    assert.deepEqual(await rows(page), ['Projeto:', 'Nome do projeto:', 'project', 'text']);
+    assert.equal(await hint(page), 'Importe um projeto Silinx completo a partir da sua pasta (a pasta com o ficheiro silinx.json), ou de um .zip dessa pasta (p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…): escolha um deles, ou largue-o na linha Projeto. A sua pasta de compilação (build) e os ficheiros ocultos não são importados.');
     await setFolder(page, none);
     await info(page, 'A pasta não tem silinx.json nem .xise: não é um projeto que o Silinx leia.');
     await setFolder(page, dir);
