@@ -7,6 +7,7 @@ import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
 import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-format.js';
+import { evalSvq } from './sv-queue.js';
 import { resolveExcept } from './simulator.js';
 export { formatDisplay, formatTime, imageOf, strToVal, toStr } from './interp-format.js';
 export { mathReal } from './interp-textio.js';
@@ -226,6 +227,7 @@ export function evalE(n, ctx) {
     }
     case 'strcat': return { str: n.parts.map(p => toStr(evalE(p, ctx), p.t)).join('') };
     case 'svs': return evalSvs(n, x => evalE(x, ctx));   // (SystemVerilog's string, #8782)
+    case 'svq': return evalSvq(n, ctx);   // (its dynamic arrays and queues)
     case 'arr': {
       const F = n.t.fields;   // record: one type per element; arrays of arrays: no resize
       return n.elems.map((e, k) => { const v = evalE(e, ctx), et = F ? F[k].t : n.t.elem; return Array.isArray(v) || isStr(v) || et.kind === 'array' || et.kind === 'str' ? v : V.resize(v, et.w); });

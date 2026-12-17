@@ -10,6 +10,7 @@ import { SimError } from './interp.js';
 import * as V from './values.js';
 import { bindExpr, edgeOperand, hierResolve, slvNum, strAsLogic } from './elab-expr.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING } from './util.js';
+import { bindQueue, queueQuery } from './sv-queue.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
 // an error at that call, in its file (callNesting: passed up through the functions being bound, to the statement or
@@ -147,7 +148,7 @@ export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   // (a SystemVerilog string's method, #8782: s.len(); one that changes s, s.itoa(n), a statement)
   const sm = name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path) : null;
-  if (sm?.assign) throw new ElabError(`a string's ${name.slice(name.lastIndexOf('.') + 1)}() changes the string: a statement, not a value`, loc);
+  if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue') : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
   if (sm) return sm.node;
   if (name[0] === '$') {
     const A = i => bindExpr(E, e.args[i], null, loc);
@@ -192,6 +193,7 @@ export function bindVlogCall(E, e, expect, loc) {
       // array queries (IEEE 1800-2017 20.7) of dimension d (1: the first unpacked one, or the
       // first packed one of a vector)
       case '$left': case '$right': case '$low': case '$high': case '$size': case '$increment': {
+        if (T(0).kind === 'queue' && (!e.args[1] || V.toNum(constOf(E, A(1), loc)) === 1)) return queueQuery(name, A(0));   // (a queue's, #8782: foreach over it)
         const dims = dimsOf(T(0));
         const d = e.args[1] ? V.toNum(constOf(E, A(1), loc)) : 1;
         if (d < 1 || d > dims.length) throw new ElabError(`${name}: no dimension ${d}`, loc);
@@ -502,14 +504,18 @@ export function svMethod(E, name, args, loc, path) {
   const dot = name.lastIndexOf('.');
   if (E.lang !== 'verilog' || dot < 1) return null;
   const pre = name.slice(0, dot), segs = path ? path.slice(0, -1) : segments(pre);
-  let base = null;
+  let base = null, lv = null;
   // the prefix as a hierarchical name (top.s), then as its elements and fields (names[0], r.s)
   for (const x of [{ op: 'ref', name: pre, ...(path ? { path: segs } : {}) }, segs && exprOf(segs)]) {
     try { base = x && bindExpr(E, x, null, loc); } catch { base = null; }
-    if (base?.t.kind === 'str') break;
+    lv = x;
+    if (base?.t.kind === 'str' || base?.t.kind === 'queue') break;
   }
+  const m = name.slice(dot + 1), at = { base: pre, path: path?.slice(0, -1) };
+  // (a dynamic array's or a queue's: sv-queue.js, #8782)
+  if (base?.t.kind === 'queue') return { ...bindQueue(E, base, m, args, loc, lv), ...at };
   if (base?.t.kind !== 'str') return null;
-  return { ...bindString(base, name.slice(dot + 1), args.map(a => bindExpr(E, a, null, loc)), loc), base: name.slice(0, dot), path: path?.slice(0, -1) };
+  return { ...bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), ...at };
 }
 
 // a.b[2].c's segments ({ name, index }), the indexes constant; null for another name

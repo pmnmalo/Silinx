@@ -1599,6 +1599,14 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   `substr`, `atoi`, `atohex`, `atooct`, `atobin`, `atoreal`, and those that replace it, `itoa`, `hextoa`, `octtoa`,
   `bintoa`, `realtoa`, statements. An index or a range outside the string changes nothing (`putc`) or gives `""`
   (`substr`), as the standard says. A Verilog-2001 design may still name a net `string`.
+- **Dynamic arrays and queues** (IEEE 1800 7.5, 7.10): `T d[]` and `T q[$]`, bounded `T q[$:max]`, empty at first. An
+  element is read and written by index, `$` the last one (`q[$]`, `q[$-1]`); a read outside gives the element's default,
+  a write outside changes nothing. `q[a:b]` is a slice; `{}`, `{q, x}` and `{x, q}` build a queue; `new[n]` and
+  `new[n] (d)` size a dynamic array (its first elements kept, the rest the default; a negative size a run-time error).
+  A dynamic array's methods are `size` and `delete()`; a queue's also `delete(i)`, `push_back`, `push_front`,
+  `insert(i, x)`, `pop_front` and `pop_back` (a pop of an empty queue gives the default; alone, a statement, it drops
+  the element). A bounded queue keeps its first `max + 1` elements. `foreach` runs over them, and `$size`, `$left`
+  (0), `$right` (the last index), `$low`, `$high` and `$increment` (-1) answer for them as they run.
 
 ## The verification plan and the regression
 

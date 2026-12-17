@@ -17,6 +17,7 @@ import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, notDeclared, packedElem, positional, sliceNode,
 } from './elab-expr.js';
 import { bindBlock, cI } from './elab-stmt.js';
+import { queueType } from './sv-queue.js';
 import { MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
@@ -484,6 +485,7 @@ function typeOf(E, ts, allowUnconstrained) {
     case 'character': return CHAR;
     case 'array': {
       const elem = elabType(E, ts.elem);
+      if (ts.range?.dyn) return queueType(E, ts.range, elem, ts.loc || E.inst?.loc);   // (a dynamic array, a queue: #8782)
       if (!ts.range) return { kind: 'array', unconstrained: true, elem, w: 0, ...indexStart(E, ts.index) };
       const r = evalRange(E, ts.range), { left, right, desc } = r;
       const lo = Math.min(left, right), len = rangeLen(r);
@@ -608,6 +610,7 @@ export function defaultValue(t, lang, net) {
     case 'time': return V.fromInt(0, 64, true);
     case 'real': return V.fromInt(0, 64, true);
     case 'str': return { str: t.slen ? '\u0000'.repeat(t.slen) : '' };
+    case 'queue': return [];
     case 'array':
       if (t.fields) return t.fields.map(f => defaultValue(f.t, lang, net));
       return t.unconstrained ? [] : Array.from({ length: t.len }, () => defaultValue(t.elem, lang, net));
@@ -820,10 +823,10 @@ export function bindLvalue(E, e, loc) {
     }
     case 'index': {
       const base = bindLvalue(E, e.base, loc);
-      const index = bindExpr(E, e.index, null, loc);
+      const index = bindExpr(base.t.kind === 'queue' ? { ...E, dollar: base } : E, e.index, null, loc);   // ($: a queue's last, #8782)
       const chk = E.lang === 'vhdl' ? { chk: true } : {};
       if (base.t.packed) return packedElem(base, index);
-      if (base.t.kind === 'array') return { k: 'elem', base, index, t: base.t.elem, ...chk };
+      if (base.t.kind === 'array' || base.t.kind === 'queue') return { k: 'elem', base, index, t: base.t.elem, ...chk };
       if (base.t.kind === 'str') return { k: 'chr', base, index, t: CHAR };
       return { k: 'bit', base, index, t: BIT, ...chk };
     }

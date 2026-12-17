@@ -1,5 +1,5 @@
-// The MCP server's simulate runs a SystemVerilog test bench with strings (#8782): its printed lines in the result, no
-// warning, the same function as the interface's Simulate.
+// The MCP server's simulate runs a SystemVerilog test bench with strings and queues (#8782): its printed lines in the
+// result, no warning, the same function as the interface's Simulate.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,11 +25,25 @@ const TB = `module tb;
 endmodule
 `;
 
+const QTB = `module tb;
+  int q[$] = {3, 1, 2};
+  int d[];
+  initial begin
+    q.push_back(4); d = new[q.size()];
+    foreach (q[i]) d[i] = q[i] * 10;
+    $display("%0d %0d %0d", q.pop_front(), d[$], d.size());
+  end
+endmodule
+`;
+
 before(async () => {
-  tmp = await scratchEnv('silinx-mcp-sv-string-');
+  tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
   await ok('write_file', { project: 's', path: 'sim/tb.sv', text: TB });
   await ok('set_top', { project: 's', sim_top: 'tb' });
+  await ok('new_project', { name: 'q' });
+  await ok('write_file', { project: 'q', path: 'sim/tb.sv', text: QTB });
+  await ok('set_top', { project: 'q', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -38,4 +52,10 @@ test("simulate prints a test bench's strings, with no warning", async () => {
   assert.deepEqual(r.data.log.map(l => `${l.kind} ${l.line}: ${l.text}`), ['print 4: COUNTER: 0 ERRORS (PASSED) 26']);
   assert.deepEqual(r.data.warnings, []);
   assert.equal(r.text.split('\n')[0], '[0.000 ns] COUNTER: 0 ERRORS (PASSED) 26');
+});
+
+test("simulate runs a test bench's queues and dynamic arrays, with no warning", async () => {
+  const r = await ok('simulate', { project: 'q', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 3 40 4']);
+  assert.deepEqual(r.data.warnings, []);
 });
