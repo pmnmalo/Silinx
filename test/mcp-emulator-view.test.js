@@ -1,4 +1,4 @@
-// MCP (#6812): set_process_properties' `emulator`, the Board Emulator's Watch and oscilloscope as the project keeps them
+// MCP (#6812): set_process_properties' `emulator`, Try it's Watch and oscilloscope as the project keeps them
 // (server/mcp-emulator-view.js): blinky-fpga's Watch and its scope's channels and settings saved for its top, said;
 // one part changed, the others kept; a channel cleared; another module's apart; each refusal (a setting out of its
 // range, a key that is no setting, given with another property).
@@ -25,12 +25,12 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 test('#6812 set_process_properties emulator: the Watch and the oscilloscope kept for a module, said; changed in part; refused', async () => {
   await ok('new_project_from_example', { name: 'bb', example: 'blinky-fpga' });
   const r = await ok('set_process_properties', { project: 'bb', emulator: { watch: ['led', 'u_knight.pattern'], scope: { ch1: 'tick', ch2: 'led(0)', tdiv: 1e-5, edge: 'fall' } } });
-  assert.equal(r.text, 'bb: the Board Emulator of top: Watch led, u_knight.pattern; oscilloscope CH1 tick, CH2 led(0), 10 µs/div, 1 V/div, trigger CH1 falling at 1.5 V, auto.');
+  assert.equal(r.text, 'bb: Try it on top: Watch led, u_knight.pattern; oscilloscope CH1 tick, CH2 led(0), 10 µs/div, 1 V/div, trigger CH1 falling at 1.5 V, auto.');
   assert.deepEqual(r.data, { project: 'bb', module: 'top', watch: ['led', 'u_knight.pattern'], scope: { ch1: 'tick', ch2: 'led(0)', tdiv: 1e-5, vdiv: 1, source: 1, level: 1.5, edge: 'fall', mode: 'auto' } });
   assert.deepEqual((await P.readProject('bb')).emulator, { top: { watch: ['led', 'u_knight.pattern'], scope: { ch1: 'tick', ch2: 'led(0)', tdiv: 1e-5, edge: 'fall' } } });
   // its scope alone: the Watch kept; CH2 cleared; the trigger's level
   const s = await ok('set_process_properties', { project: 'bb', emulator: { scope: { ch2: null, level: 2, mode: 'single' } } });
-  assert.equal(s.text, 'bb: the Board Emulator of top: Watch led, u_knight.pattern; oscilloscope CH1 tick, CH2 none, 10 µs/div, 1 V/div, trigger CH1 falling at 2 V, single.');
+  assert.equal(s.text, 'bb: Try it on top: Watch led, u_knight.pattern; oscilloscope CH1 tick, CH2 none, 10 µs/div, 1 V/div, trigger CH1 falling at 2 V, single.');
   assert.deepEqual((await P.readProject('bb')).emulator.top, { watch: ['led', 'u_knight.pattern'], scope: { ch1: 'tick', tdiv: 1e-5, edge: 'fall', level: 2, mode: 'single' } });
   // another module's apart; an empty Watch dropped
   await ok('set_process_properties', { project: 'bb', emulator: { module: 'other', watch: ['x'] } });

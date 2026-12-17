@@ -139,11 +139,11 @@ test('the flow\'s posttrans and postmap steps: the models synthesized with the t
   assert.deepEqual(lines.filter(l => /^(WARNING|INFO|ERROR|Synthesizing|Placing|Post-)/.test(l)), [
     "Synthesizing 'cnt' with the generics the test bench 'tb' gives: n = 3",
     `Post-Translate Simulation Model: build/netgen/translate/cnt_translate.vhd (VHDL, SIMPRIM primitives) and build/netgen/translate/cnt_translate.v (Verilog), ${count(/translate\.v \(Verilog\), (\d+) primitives/)} primitives`,
-    'Post-Translate model for the Board Emulator, with the design\'s own generics: build/netgen/translate/cnt_translate_board.vhd (VHDL) and build/netgen/translate/cnt_translate_board.v (Verilog)',
+    'Post-Translate model for Try it, with the design\'s own generics: build/netgen/translate/cnt_translate_board.vhd (VHDL) and build/netgen/translate/cnt_translate_board.v (Verilog)',
     'Placing and routing the design synthesized with the test bench\'s generics (nextpnr packs at Place & Route), for its Post-Map model.',
     'Placing and routing the design with its own generics (nextpnr packs at Place & Route), for its Post-Map model.',
     `Post-Map Simulation Model: build/netgen/map/cnt_map.vhd (VHDL, SIMPRIM primitives) and build/netgen/map/cnt_map.v (Verilog), ${count(/map\.v \(Verilog\), (\d+) primitives/)} primitives`,
-    'Post-Map model for the Board Emulator, with the design\'s own generics: build/netgen/map/cnt_map_board.vhd (VHDL) and build/netgen/map/cnt_map_board.v (Verilog)',
+    'Post-Map model for Try it, with the design\'s own generics: build/netgen/map/cnt_map_board.vhd (VHDL) and build/netgen/map/cnt_map_board.v (Verilog)',
   ]);
   // the test bench on the models: q counts every 3 clocks (95 ns: 9 edges, q = 3), no warnings; the board's count
   // every 1000 (25 us: 2500 edges, q = 2)

@@ -179,7 +179,7 @@ export const PT = {
   'Generate Post-Place & Route Static Timing': 'Gerar Análise Temporal Estática Pós-Place & Route', 'Generate Text Power Report': 'Gerar Relatório de Consumo (Texto)',
   'Back-annotate Pin Locations': 'Anotar a Localização dos Pinos',
   'Simulate Post-Synthesis Model': 'Simular Modelo Pós-Síntese', 'Simulate Post-Translate Model': 'Simular Modelo Pós-Translate',
-  'Simulate Post-Map Model': 'Simular Modelo Pós-Map', 'Simulate Post-Place & Route Model': 'Simular Modelo Pós-Place & Route', 'Board Emulator': 'Emulador da Placa', 'Check for Updates': 'Procurar Atualizações', 'Developers:': 'Programadores:', 'developed with Claude (Anthropic)': 'desenvolvido com Claude (Anthropic)', 'Silinx was developed for educational purposes, specifically to support the teaching of Digital Systems, because AMD/Xilinx discontinued support for Xilinx ISE a long time ago.': 'O Silinx foi desenvolvido para fins educativos, especificamente para apoiar o ensino de Sistemas Digitais, porque a AMD/Xilinx descontinuou o suporte ao Xilinx ISE há muito tempo.', 'Files:': 'Ficheiros:',
+  'Simulate Post-Map Model': 'Simular Modelo Pós-Map', 'Simulate Post-Place & Route Model': 'Simular Modelo Pós-Place & Route', 'Check for Updates': 'Procurar Atualizações', 'Developers:': 'Programadores:', 'developed with Claude (Anthropic)': 'desenvolvido com Claude (Anthropic)', 'Silinx was developed for educational purposes, specifically to support the teaching of Digital Systems, because AMD/Xilinx discontinued support for Xilinx ISE a long time ago.': 'O Silinx foi desenvolvido para fins educativos, especificamente para apoiar o ensino de Sistemas Digitais, porque a AMD/Xilinx descontinuou o suporte ao Xilinx ISE há muito tempo.', 'Files:': 'Ficheiros:',
   'All (Implementation + Simulation)': 'Todas (Implementação + Simulação)', 'Simulation only': 'Só simulação', 'File:': 'Ficheiro:', 'Language:': 'Linguagem:',
   'Project Preferred Language': 'Linguagem Preferida do Projeto', 'A VHDL file written by hand: its VHDL standard only': 'Um ficheiro VHDL escrito à mão: só a sua norma de VHDL', 'Design Properties': 'Propriedades do Desenho', 'Top Module:': 'Módulo de Topo:',
   'Optimization:': 'Otimização:', 'Fast': 'Rápido',
@@ -403,7 +403,7 @@ export const PT = {
   // a single document's module and model in the task's bar (#854)
   'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route',
   // its message centre (web/js/messages.js, #798)
-  'Emulator': 'Emulador', 'Synthesis': 'Síntese', 'Messages from': 'Mensagens de', 'Command line': 'Linha de comandos',
+  'Synthesis': 'Síntese', 'Messages from': 'Mensagens de', 'Command line': 'Linha de comandos',
   'Show it in the drawing': 'Mostrar no desenho',   // a schematic's Check's line in the console below (#993)
   'Open the file at this line': 'Abrir o ficheiro nesta linha',   // an HDL error's line in the console (#5221)
   'Type an SSim command (help)': 'Escreva um comando do SSim (help)', 'Type a command or a file name': 'Escreva um comando ou o nome de um ficheiro',
@@ -436,7 +436,7 @@ export const PT = {
   'Documents': 'Documentos', 'Panels': 'Painéis',
   'Document': 'Documento', 'Panes': 'Áreas', 'More tools': 'Mais ferramentas',   // (a phone's panes and toolbar, #5121)
   'Read-only on a phone': 'Só de leitura num telemóvel', 'Edit it on a tablet or a computer': 'Edite-o num tablet ou num computador',   // (a phone's editors, #5121)
-  'Switches and buttons': 'Interruptores e botões',   // (a phone's Board Emulator, #5121)
+  'Switches and buttons': 'Interruptores e botões',   // (Try it's touch strip on a phone, circuit-try-touch.js, #5121)
   'Search commands and files (Ctrl+K)': 'Procurar comandos e ficheiros (Ctrl+K)', 'Search commands and files…': 'Procurar comandos e ficheiros…',
   'Search commands and files': 'Procurar comandos e ficheiros',
   'Open a source from the Design panel, or search for any command or file.': 'Abra uma fonte no painel Projeto, ou procure qualquer comando ou ficheiro.',

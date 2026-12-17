@@ -1,8 +1,8 @@
 // Silinx - a System's adapter of the event-driven simulator (#4696; the scheduler: core/bench-sim.js;
 // the simulator: packages/silinx-hdl/src/simulator.js): an FPGA node (or a test bench's module) simulated with its
 // X values, delays and waveforms. Its clocks are its own (each rising at its periods: k × period, as the compiled
-// engine's edges, core/bench-sim-compiled.js); its registers with no initial value start at 0, as on the FPGA (the
-// Board Emulator's powerUpZero, web/js/emulator.js); its output pins' changes are read from their waveforms (the
+// engine's edges, core/bench-sim-compiled.js); its registers with no initial value start at 0, as on the FPGA (as the
+// removed Board Emulator's powerUpZero, #8051); its output pins' changes are read from their waveforms (the
 // simulator's sig.wave), each at its time. A pin's unknown value (X, Z) is null.
 //
 //   const node = new EventNode({ design, clocks: [{ port: 'clk', period: 20000 }], pins: ['tx'] });
@@ -18,7 +18,7 @@ import { boardWiring, boardOutputs, lcdFeed } from './emulate.js';
 const BOARD_TAIL = 1 << 20;
 
 const allX = (v) => v && !Array.isArray(v) && v.w > 0 && v.x === V.mask(v.w);
-// (as web/js/emulator.js powerUpZero; the waveform's value at 0 too, so that a pin starts at its value)
+// (as the removed Board Emulator's powerUpZero, #8051; the waveform's value at 0 too, so that a pin starts at its value)
 function powerUpZero(design) {
   const zeroOf = (v) => V.withSign(V.fromInt(0, v.w, false), v.s);
   for (const s of design.signals) {
@@ -135,8 +135,8 @@ export class EventNode {
   messages() { return this.pending.splice(0); }
 }
 
-/** What an event-driven node's board shows (#8051), as the Board Emulator's event-driven engine reads it
- *  (web/js/emulator.js): from the waveforms of its board's signals (core/emulate.js boardOutputs, lcdFeed); no VGA monitor
+/** What an event-driven node's board shows (#8051), as the removed Board Emulator's event-driven engine read it
+ *  (#8051): from the waveforms of its board's signals (core/emulate.js boardOutputs, lcdFeed); no VGA monitor
  *  nor serial port of its (the compiled engine's only, as the Board Emulator's). Only its pins' and its board's signals
  *  are recorded, each cut at a window's start to its value then. */
 class EventBoard {

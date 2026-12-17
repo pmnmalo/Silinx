@@ -14,7 +14,7 @@
 // result says so meanwhile (connected: false), a write merged then and sent once it is back; a share's, its room resumed
 // on the relay (its status: connected: false meanwhile). follow_project gives the owner's activity too (#4002): where its
 // page is (its open documents, the one in front, its Design view, its task) and its Design pane's selection, the
-// processes it runs (their marks, the end of the run's log), its simulations (their time, view and forces), its Board Emulators (their inputs, run, rate); a project share_project shares sends the runs run_process
+// processes it runs (their marks, the end of the run's log), its simulations (their time, view and forces), its Try it runs (their inputs, run, rate); a project share_project shares sends the runs run_process
 // makes of it (sharedRun).
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -312,7 +312,7 @@ export const COLLAB_TOOLS = [
   },
   {
     name: 'follow_project', title: 'Follow a shared project (read only)',
-    description: 'Follow a project someone shares (a …/#view=… link; …&relay=… through that relay; an older …/#follow=…), read only, as the interface opened at that link; an editor\'s link (…/#edit=…) writes, source and settings. Gives its files, who is in it, the owner\'s open file, cursor and selection (ownerView) and activity (ownerActivity: documents, processes, logs, simulations, Board Emulators, Try it). path: that file\'s text now (a drawing as merged, with its Check). version: the owner\'s versions; an editor saves, restores. stop: leave; keep: an untrusted copy in the workspace (Keep a Copy). Reconnects on its own (connected; ownerAway, ownerResumed).',
+    description: 'Follow a project someone shares (a …/#view=… link; …&relay=… through that relay; an older …/#follow=…), read only, as the interface opened at that link; an editor\'s link (…/#edit=…) writes, source and settings. Gives its files, who is in it, the owner\'s open file, cursor and selection (ownerView) and activity (ownerActivity: documents, processes, logs, simulations, Try it). path: that file\'s text now (a drawing as merged, with its Check). version: the owner\'s versions; an editor saves, restores. stop: leave; keep: an untrusted copy in the workspace (Keep a Copy). Reconnects on its own (connected; ownerAway, ownerResumed).',
     inputSchema: { type: 'object', properties: {
       link: STR('The link to follow (the whole address).'),
       path: STR('A file of the project: its text as it is now.'),

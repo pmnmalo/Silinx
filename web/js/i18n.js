@@ -61,7 +61,6 @@ const PT_PATTERNS = [
   [/^Not saved: (.+)\.$/s, 'Não guardado: $1.'],
   [/^The skin was not removed: this browser did not keep the change \((.+)\)\.$/s, 'O aspeto não foi removido: este navegador não guardou a alteração ($1).'],
   [/^CH(\d): pick a signal…$/, 'CH$1: escolha um sinal…'],   // (the emulator's oscilloscope, #5383, #6812)
-  [/^Zoom (\d+) %( \(fit\))?$/, (m, z, f) => `Zoom ${z} %${f ? ' (ajustado)' : ''}`],   // (the Board Emulator's status line, #6816)
   [/^(\d+) states?(?: · (\d+) every-cycle blocks?)?$/, (m, n, b) => `${n} estado${n === '1' ? '' : 's'}${b ? ` · ${b} bloco${b === '1' ? '' : 's'} de cada ciclo` : ''}`],   // (the ASM editor's toolbar, #2730)
   // the serial terminal's rates (#2536)
   [/^(\d+) baud$/, '$1 baud'],

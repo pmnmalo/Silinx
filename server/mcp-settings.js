@@ -347,7 +347,7 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_process_properties', title: 'Process Properties',
-    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); the bench\'s (try_nodes: Try it Properties; simulation); the Board Emulator\'s Watch and oscilloscope (emulator).',
+    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); the bench\'s (try_nodes: Try it Properties; simulation); Try it\'s Watch and oscilloscope (emulator).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       optimization: { type: 'string', enum: OPTIMIZATIONS, description: 'The Optimization.' },
@@ -357,13 +357,13 @@ export const SETTINGS_TOOLS = [
       programmer_tool: STR('The programmer of its board or device (toolchain_info with project lists them; empty: the board\'s default).'),
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
       try_nodes: { type: ['array', 'null'], items: { type: 'string' }, description: 'Try it Properties\': the devices the bench\'s Try it runs (id@model; null: all; [] refused, as the dialog refuses none ticked).' },
-      emulator: { type: 'object', description: 'The Board Emulator\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, source, level, edge, mode } }.' },
+      emulator: { type: 'object', description: 'Try it\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, source, level, edge, mode } }.' },
       simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all; [] refused), ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints (its VHDL and Verilog lines\'), seed ($random\'s; null: none) }.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, try_nodes: nodes, simulation, emulator }) {
       const pj = await readProject(name);
-      // (the Board Emulator's Watch and oscilloscope, #6812)
+      // (Try it's Watch and oscilloscope, #6812)
       if (emulator !== undefined) return emulatorProperties(name, pj, emulator, { optimization, clock, map, seeds, tool, cable, nodes, simulation });
       // (a multi-device project's Try it and Simulation Properties, #5581, #8051: the nodes the bench's Try it runs; Simulate Bench's
       // nodes, time and stimulus file)

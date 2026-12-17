@@ -76,7 +76,7 @@ export function mountNextpnrModels(ctx) {
     const v = io.read(`open/${name}_yosys.v`);
     return v == null ? null : { top: name, files: { [`${name}.json`]: json, [`${name}_yosys.v`]: v } };
   }
-  const ownSynth = async () => synth() || earlierSynth() || (log(`Synthesizing '${top}' with its own generics, for the Board Emulator`), synthesizeWith({}));
+  const ownSynth = async () => synth() || earlierSynth() || (log(`Synthesizing '${top}' with its own generics, for Try it`), synthesizeWith({}));
   // the design the models are made of: { synth, own (synthesized with the test bench's generics), generics, testbench }
   async function design() {
     const { generics: g, testbench } = generics();
@@ -97,7 +97,7 @@ export function mountNextpnrModels(ctx) {
     const b = board != null ? io.write(`netgen/${dir}/${top}_${suffix}_board.v`, board) : null;
     report.simModels = { ...(report.simModels || {}), [step]: { path: v, verilog: v, ...(d.own ? { testbench: d.testbench, generics: d.generics } : {}), ...(b ? { board: { path: b, verilog: b } } : {}) } };
     log(`${title} Simulation Model: ${v} (Verilog, the ${cells}), ${count}`);
-    if (b) log(`${title} model for the Board Emulator, with the design's own generics: ${b}`);
+    if (b) log(`${title} model for Try it, with the design's own generics: ${b}`);
   }
   // the cells of a netlist's top (Yosys's JSON, or nextpnr's)
   const cellCount = (json) => {

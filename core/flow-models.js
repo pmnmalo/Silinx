@@ -67,7 +67,7 @@ export function mountSimModels(ctx) {
     if (board) b = { path: io.write(`netgen/${dir}/${top}_${suffix}_board.vhd`, board.vhdl), verilog: io.write(`netgen/${dir}/${top}_${suffix}_board.v`, board.verilog) };
     report.simModels = { ...(report.simModels || {}), [step]: { path: vhd, verilog: v, ...(sdf ? { sdf } : {}), ...(testbench ? { testbench, generics } : {}), ...(b ? { board: b } : {}) } };
     log(`${title} Simulation Model: ${vhd} (VHDL, ${prims} primitives)${sdf ? `, ${v} (Verilog) and ${sdf} (SDF, the static timing's delays)` : ` and ${v} (Verilog)`}, ${count}`);
-    if (b) log(`${title} model for the Board Emulator, with the design's own generics: ${b.path} (VHDL) and ${b.verilog} (Verilog)`);
+    if (b) log(`${title} model for Try it, with the design's own generics: ${b.path} (VHDL) and ${b.verilog} (Verilog)`);
   }
   // The board's model (#622). A model synthesized with a test bench's generics (blinky's divider of 2 instead of
   // 25 000 000) runs on the Board Emulator thousands of times too fast; the emulator runs the design's own beside
@@ -80,8 +80,8 @@ export function mountSimModels(ctx) {
     try {
       const m = make();
       if (m) return m;
-    } catch (e) { log(`INFO:Silinx - no ${title} model for the Board Emulator (${e.message}): it runs the test bench's`); return null; }
-    log(`INFO:Silinx - no ${title} model for the Board Emulator (no implementation of '${top}' to make it of): it runs the test bench's`);
+    } catch (e) { log(`INFO:Silinx - no ${title} model for Try it (${e.message}): it runs the test bench's`); return null; }
+    log(`INFO:Silinx - no ${title} model for Try it (no implementation of '${top}' to make it of): it runs the test bench's`);
     return null;
   }
   // the synthesis of an earlier run, as synthesizeOpen's result: its netlist() and Verilog (the netlist()'s top: the
@@ -112,7 +112,7 @@ export function mountSimModels(ctx) {
     if (withTestbench(d)) {
       own = synth() || earlierSynth();
       if (!own) {
-        log(`Synthesizing '${top}' with its own generics, for the Board Emulator`);
+        log(`Synthesizing '${top}' with its own generics, for Try it`);
         own = await synthesizeWith({});
       }
       try { ownM = await models(own, { top, part: spec.part }); } catch (e) { ownErr = e; }

@@ -2606,7 +2606,7 @@ Board Emulator's DOM layouts, their breadboard kits and their parts' style gone 
 `emulator-board.js`, the LEDs' look and the print view with #8372 phase 6), the Try it panel's boxes' style and the
 7-segment digit (`web/js/emulator-style.js`, the bench's drawing's and Try it panel's), the compiled
 engine's Yosys (`web/js/emulator-yosys.js`, Verify's and the exercises' too), the scope and the XADC panel. A view kept before (a reload, a design link's `ui=`, a followed owner's) with an old board view's document (`emulator:<top>[@<model>]`) opens nothing in its place, without a message (its other documents open as before);
-a shared project's follower follows only Try it. The console's emulation lines are Try it's, Design's (no filter of their own, #8386). Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its
+a shared project's follower follows only Try it. The console's emulation lines are Try it's, Design's (no filter of their own, #8386). No text the app shows names the Board Emulator (#8183): the netlist models' lines ("Post-Synthesis model for Try it, with the design's own generics: …"), the MCP's `emulator` property ("<project>: Try it on <module>: Watch …") and its tools' descriptions say Try it; its labels' translations went with it. Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its
 board: the loss is written on #8118, with the tests to bring back with it. `core/emulate-compiled.js` stays: the
 examples' unit tests run their designs on it as a reference.
 

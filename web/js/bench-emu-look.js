@@ -1,10 +1,10 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The System Emulator's look into an FPGA's design (#8051 phase 3d), its box of the side panel as the Board Emulator's
-// side panel has it (web/js/emulator-side.js): its Watch (the design's signals, their values after each run, on either
+// The System Emulator's look into an FPGA's design (#8051 phase 3d), its box of the side panel as the removed Board Emulator's
+// side panel had it (#8051): its Watch (the design's signals, their values after each run, on either
 // engine), its oscilloscope (web/js/emulator-scope.js on the event-driven engine's waveforms, what changed since the last
 // state: the compiled engine keeps none) and its XADC's analog inputs (web/js/emulator-xadc.js: the event-driven
 // engine's). The run's worker reads them (core/bench-emu-watch.js: `watch`, `scope`, `xadc`); each state's `looks`
-// painted here. The Watch and the scope kept in the project as the Board Emulator keeps them (core/emulator-view.js).
+// painted here. The Watch and the scope kept in the project (core/emulator-view.js), as the Board Emulator kept them.
 //
 //   const stop = lookInto(boxesEl, ready, say)   (each FPGA's box of boxesEl, web/js/bench-emu-side.js', given its look; ready.onLooks set)
 import { h } from './ui.js';

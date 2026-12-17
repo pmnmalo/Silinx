@@ -428,7 +428,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'project_info', title: 'A project\'s settings and files',
-    description: 'Where a project is stored (stored) and last back-up (lastBackup: { at, how } or null); its bench\'s devices (devices: none, no flow; deviceDetails: their files), benchModel, benches (circuits holding boards: { node, circuit, devices }), tree, top module, test bench, device, board, constraints file, files (path, language, role: design/sim/impl), its Implementation and Simulation hierarchies\' roots (the Design pane\'s), simulationTree (the Simulation tab\'s), the files implementation and the Board Emulator read (flowFiles: constraints, memories); shared live (share_project): sharing, its mode, followers (p2p/relay); documents: its documents\' formats (newer: read only; older: migrated on save).',
+    description: 'Where a project is stored (stored) and last back-up (lastBackup: { at, how } or null); its bench\'s devices (devices: none, no flow; deviceDetails: their files), benchModel, benches (circuits holding boards: { node, circuit, devices }), tree, top module, test bench, device, board, constraints file, files (path, language, role: design/sim/impl), its Implementation and Simulation hierarchies\' roots (the Design pane\'s), simulationTree (the Simulation tab\'s), the files implementation and Try it read (flowFiles: constraints, memories); shared live (share_project): sharing, its mode, followers (p2p/relay); documents: its documents\' formats (newer: read only; older: migrated on save).',
     inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name }) {

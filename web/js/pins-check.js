@@ -1,6 +1,6 @@
 // Emulate and Program with no pins set (#1508): the project has no UCF, or its UCF gives no LOC to any port; an alert says
-// so before the board is emulated or programmed, its I/O Pin Planning one click away. Used by the Board Emulator
-// (web/js/viewers.js openEmulator) and iMPACT's Program FPGA (web/js/impact.js).
+// so before the board is emulated or programmed, its I/O Pin Planning one click away. Used by Try it
+// (web/js/try-it.js) and iMPACT's Program FPGA (web/js/impact.js).
 
 import { dialog, h } from './ui.js';
 import { readPins } from './constraints-format.js';

@@ -1,7 +1,7 @@
 // Silinx - the Board Emulator on the compiled cycle simulator (#418, part 2 of #102): the design's
 // word-level netlist (core/compiled-sim.js netlistOf) compiled with what the board shows counted cycle by
 // cycle (core/emulate.js outputWatch), behind the part of the event-driven simulator's interface the
-// emulator uses (web/js/emulator.js): now (ps), run(until), force(sig, value), at(t, fn), reset(), log,
+// Board Emulator used (web/js/emulator.js, removed with it, #8051): now (ps), run(until), force(sig, value), at(t, fn), reset(), log,
 // finished; and outputs() / lcd() in place of the recorded waveforms, value(sig) for the Watch box.
 //
 // Time is the main clock's cycles times its period: run(until) runs the whole cycles up to `until`. A design

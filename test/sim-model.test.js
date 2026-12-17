@@ -133,9 +133,9 @@ test('the flow\'s postsynth step: the model synthesized with the test bench\'s g
   // (no synthesis of the design before: the step synthesizes it with its own generics too)
   assert.deepEqual(lines.filter(l => /^(WARNING|INFO|Synthesizing|Post-Synthesis)/.test(l)), [
     "Synthesizing 'cnt' with the generics the test bench 'tb' gives: n = 3",
-    "Synthesizing 'cnt' with its own generics, for the Board Emulator",
+    "Synthesizing 'cnt' with its own generics, for Try it",
     `Post-Synthesis Simulation Model: build/netgen/synthesis/cnt_synthesis.vhd (VHDL, UNISIM primitives) and build/netgen/synthesis/cnt_synthesis.v (Verilog), ${lines.join('\n').match(/\(Verilog\), (\d+) cells/)[1]} cells`,
-    'Post-Synthesis model for the Board Emulator, with the design\'s own generics: build/netgen/synthesis/cnt_synthesis_board.vhd (VHDL) and build/netgen/synthesis/cnt_synthesis_board.v (Verilog)',
+    'Post-Synthesis model for Try it, with the design\'s own generics: build/netgen/synthesis/cnt_synthesis_board.vhd (VHDL) and build/netgen/synthesis/cnt_synthesis_board.v (Verilog)',
   ]);
   // the Verilog model a wire a bit (#575): no bus but the top's port
   assert.deepEqual([...written['netgen/synthesis/cnt_synthesis.v'].matchAll(/^ {2}wire (\[[^\]]+\]) (\S+);/gm)].map(m => m[2]), ['q']);

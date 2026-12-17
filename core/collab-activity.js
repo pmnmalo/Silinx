@@ -1,7 +1,7 @@
 // A shared project's owner's activity (#4002): what the owner does, not its files, for its followers to follow: by
 // channel (`ui`: where the owner is, the open documents, the one in front, the page, the Design view, the task, as a
 // design link's view, core/design-link.js encodeUi; `design`: the Design pane's selection and its expanded rows; and,
-// in the next parts, the processes run, the simulation, the Board Emulator), each channel's latest value kept by the
+// in the next parts, the processes run, the simulation, Try it), each channel's latest value kept by the
 // owner and sent again to a follower that joins (core/collab-client.js: KIND.activity, the owner's frames only).
 // A value is JSON, its size and the channels' number capped; what a follower takes is untrusted input, checked again
 // by the page that applies it (core/collab-channels.js).
