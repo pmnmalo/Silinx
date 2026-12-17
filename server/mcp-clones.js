@@ -16,18 +16,23 @@ async function read() {
   try { const m = JSON.parse(await fs.readFile(fileOf(), 'utf8')); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch { return {}; }
 }
 let queue = Promise.resolve();
-// (one change at a time, written whole then renamed)
-const change = fn => (queue = queue.then(async () => {
-  const m = await read();
-  if (fn(m) === false) return;
-  const f = fileOf(), tmp = `${f}.${process.pid}.tmp`;
-  await fs.mkdir(path.dirname(f), { recursive: true });
-  await fs.writeFile(tmp, JSON.stringify(m));
-  await fs.rename(tmp, f);
-}).catch(() => {}));
+// (one change at a time, written whole then renamed; a change that fails rejects when `failing`, the next ones run still)
+const change = (fn, { failing = false } = {}) => {
+  const run = queue.then(async () => {
+    const m = await read();
+    if (fn(m) === false) return;
+    const f = fileOf(), tmp = `${f}.${process.pid}.tmp`;
+    await fs.mkdir(path.dirname(f), { recursive: true });
+    await fs.writeFile(tmp, JSON.stringify(m));
+    await fs.rename(tmp, f);
+  });
+  queue = run.catch(() => {});
+  return failing ? run : queue;
+};
 
-/** The project `name` was cloned by the MCP server from `repository` (owner/repo). */
-export const recordMcpClone = (name, repository) => change(m => { m[key(name)] = String(repository); });
+/** The project `name` was cloned by the MCP server from `repository` (owner/repo); rejects when it cannot be recorded
+ *  (#8714: a clone with no record would be pushed anywhere, its caller removes it). */
+export const recordMcpClone = (name, repository) => change(m => { m[key(name)] = String(repository); }, { failing: true });
 /** The repository the MCP server cloned the project `name` from, or null (not one the MCP cloned). */
 export const mcpCloneOf = async name => { await queue; const r = (await read())[key(name)]; return typeof r === 'string' ? r : null; };
 /** A project renamed: its record follows it. */

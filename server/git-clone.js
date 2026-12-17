@@ -34,6 +34,14 @@ export async function gitCloneChoosing({ url, name = null, ifExists = 'error', d
     clone: ({ url: u, name: n, replace }) => (replace ? held(n, () => B.gitClone({ url: u, name: n, madeBy, replace })) : B.gitClone({ url: u, name: n, madeBy, replace })),
     sameRepository: (have, remote) => !!have && names(remote).includes(String(have).toLowerCase()),
   }, { url, name, ifExists, discardChanges });
-  if (!r.opened) await (madeBy === 'mcp' ? recordMcpClone(r.project, r.repository) : forgetMcpClone(r.project));
+  if (!r.opened && madeBy !== 'mcp') await forgetMcpClone(r.project);
+  // (a clone of the MCP's that cannot be recorded as one is removed, never left to push anywhere, #8714)
+  if (!r.opened && madeBy === 'mcp') {
+    try { await recordMcpClone(r.project, r.repository); } catch (e) {
+      await held(r.project, () => P.deleteProject(r.project)).catch(() => {});
+      throw new Git.GitError(`the clone of ${r.repository} was removed: Silinx could not record it as the MCP server's (${e.code || e.message}), and git_push limits only a clone it records to mcp.remotes`,
+        'Check that Silinx\'s configuration folder can be written, then clone again.', 500);
+    }
+  }
   return r;
 }

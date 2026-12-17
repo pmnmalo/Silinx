@@ -282,3 +282,26 @@ test('#6982 a project the MCP cloned: pushed by the MCP only to a repository of 
     assert.ok(fs.existsSync(path.join(process.env.SILINX_CONFIG_DIR, 'mcp-clones')));
   } finally { fs.rmSync(cfg, { force: true }); }
 });
+
+test('#8714 regression: a clone of the MCP\'s whose record cannot be written is removed and the clone refused, never left to push anywhere', async () => {
+  const P = await import('../server/projects.js');
+  const own = path.join(tmp, 'lab14.git');
+  fs.mkdirSync(own);
+  sh(own, 'init', '--quiet', '--bare');
+  sh(path.join(tmp, 'seed'), 'push', '--quiet', own, 'HEAD:main');
+  // (the records' folder a file: the record cannot be written)
+  const records = path.join(process.env.SILINX_CONFIG_DIR, 'mcp-clones'), kept = `${records}.kept`;
+  if (fs.existsSync(records)) fs.renameSync(records, kept);
+  fs.writeFileSync(records, '');
+  try {
+    await fails('git', { action: 'clone', url: own, name: 'lab14' }, 'the clone of local/lab14 was removed: Silinx could not record it as the MCP server\'s (EEXIST), and git_push limits only a clone it records to mcp.remotes\nHint: Check that Silinx\'s configuration folder can be written, then clone again.');
+    assert.equal(fs.existsSync(P.projectDir('lab14')), false, 'no project left');
+  } finally {
+    fs.rmSync(records, { force: true });
+    if (fs.existsSync(kept)) fs.renameSync(kept, records);
+  }
+  // (the folder writable again: cloned and recorded)
+  await ok('git', { action: 'clone', url: own, name: 'lab14' });
+  const { mcpCloneOf } = await import('../server/mcp-clones.js');
+  assert.equal(await mcpCloneOf('lab14'), 'local/lab14');
+});
