@@ -35,7 +35,7 @@ export function liveOf(text) {
   const out = [];
   const lines = String(text).split('\n');
   lines.forEach((l, i) => {
-    const m = /^\s*(\S*silinx\$live\d+) = /.exec(l);
+    const m = /^\s*(\S*silinx\$live\d+)\s+<?= /.exec(l);
     if (!m || out.some(x => x.name === m[1])) return;
     // (its source: the comment of its block, "// assign_3 (src/t.v:3)")
     const c = lines.slice(Math.max(0, i - 3), i).reverse().map(x => /\/\/ \S+ \((.+):(\d+)\)\s*$/.exec(x)).find(Boolean);

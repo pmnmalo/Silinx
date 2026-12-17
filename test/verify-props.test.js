@@ -103,7 +103,7 @@ test('the refusals; the copy: the module renamed, the assertion before its end, 
   assert.equal(propertyError(m, { kind: 'exclusive', outputs: ['x'] }), 'the property \'exclusive\' needs two 1-bit outputs or more');
   assert.equal(propertyError(m, { kind: 'exclusive', outputs: ['x', 'go'] }), '\'go\' is not a 1-bit output of \'xy\' (its 1-bit outputs: x, y)');
   assert.equal(propertyError(m, { kind: 'exclusive', outputs: ['x', 'x'] }), 'the property \'exclusive\' names an output twice');
-  assert.equal(propertyError(m, { kind: 'sometimes' }), 'a property is one of never, reach, exclusive');
+  assert.equal(propertyError(m, { kind: 'sometimes' }), 'a property is one of never, reach, exclusive, returns');
   const e = await check(m, { kind: 'never', state: 'Z' });
   assert.deepEqual(msgs(e), [['hdr', 'Started : "Verify Property".'], ['err', 'ERROR:Verify - \'Z\' is not a state of \'xy\' (its states: A, B, C, D)'], ['err', 'Process "Verify Property" failed']]);
   const v = propertyCopy(m, { kind: 'never', state: 'D' });
@@ -137,4 +137,30 @@ test('#3261 the time limit: blinky\'s ASM chart, reaching WAIT_RELEASE within 20
     ['warn', `WARNING:Verify - the check did not finish in 3 s (its time limit): 'speed_ctrl' does not reach state WAIT_RELEASE in the first ${r.checked} clock cycle(s), not checked beyond them: a larger time limit, or a smaller depth.`],
     ['ok', 'Process "Verify Property" completed successfully with 1 warning(s)'],
   ]);
+});
+
+// #8774: returns, a liveness property: proved (B and C left at once: A again whatever go does, staying in A too), or
+// its loop (B kept while go is 0), in a VHDL drawing (its PSL comment) and a Verilog one (s_eventually); its bench replayed
+test('returns: the machine always returns to a state, proved; or the loop that keeps it away, its bench replayed', async () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const m = FSM(lang);
+    let r = await check(m, { kind: 'returns', state: 'A' });
+    assert.deepEqual([r.status, r.holds, r.live.loop, r.warnings], ['failed', false, { from: 2, to: 2 }, []], lang);
+    assert.deepEqual(r.cycles.map(c => c.in.go), ['1', '0', '0'], lang);
+    assert.deepEqual(msgs(r, { bench: 'sim/verify_xy.vhd' }).slice(1), [
+      ['info', 'Proving that \'xy\' always returns to state A: ABC\'s bmc3 for a loop of at most 20 clock cycle(s), then its pdr.'],
+      ['err', 'ERROR:Verify - \'xy\' keeps away from state A while clock cycles 2 to 2 repeat forever, after the 1 before them.'],
+      ['info', 'The counterexample\'s test bench: sim/verify_xy.vhd (it replays the 3 clock cycle(s), the loop twice, in the simulator).'],
+      ['err', 'Process "Verify Property" failed'],
+    ], lang);
+    assert.deepEqual(replay(r, [hdlOf(m)]), [], lang);
+    assert.match(propertyBench(r).text, /^(--|\/\/) Counterexample of Verify \(Silinx\): 'xy' keeps away from state A while clock cycles 2 to 2 repeat, after the 1 before them \(the loop twice\)\.\n/, lang);
+    assert.match(r.copy.text, lang === 'vhdl' ? /\n {4}-- psl assert always \(eventually! \(state_reg = S_A\)\) @rising_edge\(clk\);\n/
+      : /\n {4}assert property \(@\(posedge clk\) s_eventually \(state_reg == S_A\)\);\n/, lang);
+    const left = { ...m, transitions: m.transitions.map(t => (t.id === 't2' ? { ...t, cond: '' } : t)) };
+    r = await check(left, { kind: 'returns', state: 'A' });
+    assert.deepEqual([r.status, r.holds], ['proved', true], lang);
+    assert.deepEqual(msgs(r)[2], ['ok', 'Proved: \'xy\' always returns to state A, for every input sequence (no loop of its states keeps it away: ABC\'s pdr).'], lang);
+  }
+  assert.equal(propertyError(FSM('vhdl'), { kind: 'returns' }), 'the property \'returns\' needs a state');
 });

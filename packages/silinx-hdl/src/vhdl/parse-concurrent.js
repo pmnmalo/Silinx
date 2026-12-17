@@ -89,7 +89,7 @@ export const concurrentMethods = {
         case 'if': return [this.parseIfGenerate(label, loc)];
         case 'case': return [this.parseCaseGenerate(label, loc)];
         case 'block': return this.parseBlock(decls);
-        case 'assert': return [this.parseConcurrentAssert(label, loc)];
+        case 'assert': return this.isPslAssert() ? this.parsePslAssert(decls, label, loc) : [this.parseConcurrentAssert(label, loc)];
         case 'with': return [this.parseSelectedAssign(label, loc)];
         case 'entity': case 'component': case 'configuration':
           return this.parseInstance(label, loc);

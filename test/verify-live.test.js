@@ -9,7 +9,7 @@ import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { verifyAssertions, assertMessages } from '../core/verify-assert.js';
 import { liveOf, liveText, toSafety } from '../core/verify-live.js';
 import { counterexampleBench, benchName } from '../core/verify-bench.js';
-import { simulate } from '../core/compile.js';
+import { simulate, compile } from '../core/compile.js';
 
 const run = (args, files, onLine) => yosysNode(args, files, onLine);
 const check = (srcs, top, depth) => verifyAssertions(srcs, { top, depth, run });
@@ -88,4 +88,44 @@ test('#8774 the pieces: the live wires of a flat module and their places, rename
   assert.deepEqual(liveOf(text), [{ name: 'silinx_live1_', file: 'src/t.v', line: 6 }, { name: 'silinx_live2_', file: 'src/t.v', line: 7 }]);
   assert.match(liveText(text), /silinx_live1_ = \(silinx\$pending1 \|\| req\)/);
   assert.equal(toSafety('aag 1 1 0 1 0\n2\n2\ni0 a\no0 y\n', ['silinx_live1_']), null);
+});
+
+// VHDL's: PSL's directive (VHDL-2008) or its comment (-- psl, every standard), [a ->] [next] eventually! b, abort
+const TV = (body, prop) => ({ path: 'src/t.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity t is port (clk, rst, req : in std_logic; o : out std_logic); end t;
+architecture a of t is
+  signal busy : std_logic := '0';
+  signal k : integer range 0 to 3 := 0;
+begin
+${body}
+  o <= busy;
+  ${prop}
+end a;
+` });
+const VECHO = '  process (clk) begin if rising_edge(clk) then busy <= req; end if; end process;';
+const VHELD = "  process (clk) begin if rising_edge(clk) then if req = '0' then k <= (k + 1) mod 4; end if; end if; end process;\n  busy <= '1' when k = 3 else '0';";
+
+test('#8774 VHDL: PSL\'s assert always ([a ->] [next] eventually! b) [abort r] @rising_edge(clk), its comment form too; proved, or its loop', async () => {
+  const proved = async (body, prop) => (await check([TV(body, prop)], 't')).status;
+  assert.equal(await proved(VECHO, 'assert always (req -> eventually! busy) @rising_edge(clk);'), 'proved');
+  assert.equal(await proved(VECHO, '-- psl assert always (req -> next eventually! busy) abort rst @rising_edge(clk);'), 'proved');
+  assert.equal(await proved(VECHO, "assert always (eventually! (busy = '0')) @rising_edge(clk);"), 'failed');
+  const r = await check([TV(VHELD, 'assert always (req -> eventually! busy) @rising_edge(clk);')], 't');
+  assert.deepEqual([r.status, r.live.property, r.live.loop, r.cycles.map(c => c.in.req)], ['failed', { file: 'src/t.vhd', line: 10 }, { from: 2, to: 2 }, ['1', '1', '1']]);
+  assert.deepEqual(msgs(r)[2], ['err', 'ERROR:Verify - a liveness property of \'t\' fails: src/t.vhd:10: its obligation stays open forever when clock cycles 2 to 2 repeat, after the 1 before them.']);
+  // (its bench, in VHDL and in Verilog)
+  for (const lang of ['vhdl', 'verilog']) {
+    const tb = { path: `sim/${benchName('t')}.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, role: 'simulation', text: counterexampleBench(r, { lang }) };
+    const s = simulate([TV(VHELD, 'assert always (req -> eventually! busy) @rising_edge(clk);'), tb], benchName('t'), { until: 1e15 });
+    assert.deepEqual([s.errors, s.sim.log.filter(l => /^VERIFY: /.test(l.text)).map(l => l.text)], [[], ['VERIFY: 3 clock cycle(s) replayed']], lang);
+  }
+});
+
+test('#8774 VHDL: another PSL property, not checked, a warning; an ordinary comment that names psl, nothing', () => {
+  for (const [prop, warn] of [['assert always (req -> next busy) @rising_edge(clk);', 'PSL property other than always ([a ->] [next] eventually! b): not checked by the simulation nor by Verify'],
+    ['assert always (req -> eventually! busy);', 'PSL property with no clock (@ rising_edge(clk)): not checked by the simulation nor by Verify'],
+    ['-- psl: the lights\' rule', null]]) {
+    const lib = compile([TV(VECHO, prop)]);
+    assert.deepEqual(lib.errors.map(e => [e.severity, e.line, e.message]), warn ? [['warning', 9, warn]] : [], prop);
+  }
 });

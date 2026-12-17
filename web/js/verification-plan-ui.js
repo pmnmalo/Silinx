@@ -16,7 +16,7 @@ import { checkPlan, planText, PLAN_PATH } from '/core/verification-plan.js';
 
 const METHODS = [['directed', 'Directed'], ['random', 'Random'], ['formal', 'Formal']];
 const PROOFS = [['equivalence', 'Equivalence with a reference'], ['assertions', 'Its assertions'], ['property', 'A property of its drawing']];
-const PROPERTIES = [['never', 'Never reaches a state'], ['reach', 'Reaches a state'], ['exclusive', 'Outputs never 1 together']];
+const PROPERTIES = [['never', 'Never reaches a state'], ['reach', 'Reaches a state'], ['exclusive', 'Outputs never 1 together'], ['returns', 'Always returns to a state']];
 
 // the project's modules: its design's and its test benches (a simulation file's)
 const sims = () => new Set(designState.sources.filter(s => s.role === 'sim').map(s => s.path));

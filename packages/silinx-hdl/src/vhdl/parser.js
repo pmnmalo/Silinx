@@ -43,6 +43,7 @@ import { purityErrors } from './purity.js';
 import { declaredNames, interfaceNames, declarationErrors } from './labels.js';
 import { declarationMethods } from './parse-decls.js';
 import { concurrentMethods } from './parse-concurrent.js';
+import { pslMethods, pslReader } from './parse-psl.js';
 import { sequentialMethods } from './parse-seq.js';
 import { expressionMethods } from './parse-expr.js';
 import { nestingMethods } from './parse-nesting.js';
@@ -530,4 +531,5 @@ class Parser {
 }
 // the declarations, the concurrent and sequential statements, the expressions (parse-decls.js, parse-concurrent.js,
 // parse-seq.js, parse-expr.js, #405)
-Object.assign(Parser.prototype, declarationMethods, concurrentMethods, sequentialMethods, expressionMethods, nestingMethods, interfaceRefMethods);
+Object.assign(Parser.prototype, declarationMethods, concurrentMethods, sequentialMethods, expressionMethods, nestingMethods, interfaceRefMethods,
+  pslMethods, { parseMonitor: pslReader(Parser, lex) });

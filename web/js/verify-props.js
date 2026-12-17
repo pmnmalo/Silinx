@@ -15,7 +15,7 @@ import { inDevice } from '/core/import-source.js';
 import { S } from './app.js';
 
 const last = {};
-const KINDS = [['never', 'Never reaches a state'], ['reach', 'Reaches a state'], ['exclusive', 'Outputs never 1 together']];
+const KINDS = [['never', 'Never reaches a state'], ['reach', 'Reaches a state'], ['exclusive', 'Outputs never 1 together'], ['returns', 'Always returns to a state']];
 
 // the drawing's states and 1-bit outputs
 function namesOf(m) {

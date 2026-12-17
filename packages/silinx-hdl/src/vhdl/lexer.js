@@ -37,7 +37,7 @@ export const KEYWORDS = new Set([
 // Multi-character delimiters, longest first.
 const OPS3 = ['?/=', '?<=', '?>='];
 const OPS2 = ['=>', '**', ':=', '/=', '>=', '<=', '<>', '??', '?=', '?<', '?>'];
-const OPS1 = '&()*+,-./:;<=>|[]@?^';
+const OPS1 = '&()*+,-./:;<=>|[]@?^!';   // (! PSL's eventually!, #8774)
 
 const isDigit = (c) => c >= '0' && c <= '9';
 const isLetter = (c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
@@ -129,7 +129,13 @@ export function lex(src) {
     // whitespace
     if (c === ' ' || c === '\t' || c === '\r' || c === '\n' || c === '\f' || c === '\v' || c === ' ') { adv(); continue; }
     // comments
-    if (c === '-' && src[i + 1] === '-') { while (i < n && src[i] !== '\n') adv(); continue; }
+    if (c === '-' && src[i + 1] === '-') {
+      // (a PSL directive in a comment, -- psl assert …: read as the statement it is, as GHDL's -fpsl does, #8774)
+      const psl = /^--[ \t]*psl[ \t]+(?=assert\b)/i.exec(src.slice(i, i + 40));
+      if (psl) { adv(psl[0].length); continue; }
+      while (i < n && src[i] !== '\n') adv();
+      continue;
+    }
     if (c === '/' && src[i + 1] === '*') {
       const l0 = line, c0 = col;
       adv(2);
