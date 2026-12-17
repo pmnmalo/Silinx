@@ -3,6 +3,7 @@
 // mountConsole(ctx) is called by mountISim where this code was, with what it uses of the simulator window.
 import { h } from './dom.js';
 import { fmtTime, parseTime, formatValue, parseValue } from './isim.js';
+import { isSvType } from '/core/values.js';
 import { makeMessage } from '/core/message.js';
 import { t, onLanguageChange } from './i18n.js';
 
@@ -94,7 +95,7 @@ export function mountConsole(ctx) {
         if (!sig) throw new Error(`signal '${tk[2] || ''}' not found`);
         const ri = tk.indexOf('-radix');
         const radix = ri > 0 ? ({ dec: 'sdec', unsigned: 'udec' }[tk[ri + 1]] || tk[ri + 1]) : 'default';
-        logLine(Array.isArray(sig.val) ? '(array)' : formatValue(sig.val, sig.t, radix));
+        logLine(Array.isArray(sig.val) && !isSvType(sig.t) ? '(array)' : formatValue(sig.val, sig.t, radix));
         return;
       }
       if (c0 === 'wave' && tk[1] === 'add') {

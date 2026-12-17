@@ -258,7 +258,8 @@ function indexError(i, t) {
 
 // equality of values, arrays (and records, arrays of arrays) element by element
 export function sameDeep(a, b) {
-  if (a instanceof Map || b instanceof Map) return a === b;   // (an associative array's: a new Map for each change, #8782)
+  // (an associative array's: the same keys, and their elements, #8782)
+  if (a instanceof Map || b instanceof Map) return a instanceof Map && b instanceof Map && a.size === b.size && [...a].every(([k, [, e]]) => b.has(k) && sameDeep(e, b.get(k)[1]));
   if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => sameDeep(e, b[i]));
   if (isStr(a) || isStr(b)) return isStr(a) && isStr(b) && a.str === b.str;
   return V.same(a, b) && a.w === b.w;

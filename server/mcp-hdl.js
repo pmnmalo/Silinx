@@ -326,13 +326,14 @@ export const HDL_TOOLS = [
       const { debugHdlRun } = await import('./mcp-hdl-debug.js');
       const process = model === 'behavioral' ? 'Simulate Behavioral Model' : `Simulate ${SIM_MODELS[model]} Model`;
       const { st, limit, stops, said } = await debugHdlRun(sim, timeNs * 1000, (s, until) => runBounded(s, until, { timeoutS, signal }), { breakpoints, pause, debug, name: process });
-      const fmt = (s, v) => (s.t?.w === 1 ? V.toBin(v) : `${V.toBin(v).length <= 16 ? `"${V.toBin(v)}"` : `x"${V.format(v, 'hex')}"`}`);
+      // (a test bench's string, queue or associative array: its text, '{3, 4}, #8782)
+      const fmt = (s, v) => (V.isSvType(s.t) ? V.svText(v, s.t) : s.t?.w === 1 ? V.toBin(v) : `${V.toBin(v).length <= 16 ? `"${V.toBin(v)}"` : `x"${V.format(v, 'hex')}"`}`);
       const sigs = {};
       for (const n of wanted) {
         const s = byPath.get(n) ?? byPath.get(String(n).toLowerCase());
         const w = s.wave;
         const changes = w ? w.t.map((t, i) => [t / 1000, fmt(s, w.v[i])]) : [];
-        sigs[n] = { width: s.t?.w ?? null, final: changes.length ? changes.at(-1)[1] : null, changes: changes.slice(-Math.max(1, maxChanges)), totalChanges: (w?.dropped || 0) + changes.length };
+        sigs[n] = { width: V.isSvType(s.t) ? null : s.t?.w ?? null, final: changes.length ? changes.at(-1)[1] : null, changes: changes.slice(-Math.max(1, maxChanges)), totalChanges: (w?.dropped || 0) + changes.length };
       }
       const failed = st.finished === 'error' || log.some(l => l.kind === 'error' || l.kind === 'failure');
       const stopped = `Simulation of <${mod}> stopped at ${st.now / 1000} ns${st.finished ? ` (${st.finished})` : sim.stopped ? ` (${sim.stopped.file}:${sim.stopped.line})` : ''}.`;

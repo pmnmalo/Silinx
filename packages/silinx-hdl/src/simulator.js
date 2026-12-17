@@ -142,7 +142,8 @@ export class Simulator {
       s.lastT = undefined;   // time of the last event (VHDL 'last_event / 'stable(T))
       s.waiters = new Set();
       s.forced = null;
-      s.wave = Array.isArray(s.init) || s.t.kind === 'str' ? null : { t: [0], v: [s.val] };
+      // (a fixed array's none; a test bench's strings, queues and associative arrays recorded too, #8782)
+      s.wave = Array.isArray(s.init) && !V.isSvType(s.t) ? null : { t: [0], v: [s.val] };
     }
     this.rts = this.design.procs.map(p => ({ p, gen: null, native: null, done: false, rec: null, ctx: null, fork: null, parent: null, kids: null, waitKids: false, evWaits: 0 }));
     // Resolved signals: a logic signal with several drivers (VHDL processes / concurrent
@@ -242,8 +243,9 @@ export class Simulator {
   write(wr, val, drv = this.curProc) {
     const sig = wr.sig;
     if (sig.res) { this.writeResolved(sig, wr, val, drv); return; }
-    if (wr.elem != null && !wr.path && Array.isArray(sig.val)) {
-      // memory element: compare and update that element only (the array is the signal's own)
+    if (wr.elem != null && !wr.path && Array.isArray(sig.val) && !V.isSvType(sig.t)) {
+      // memory element: compare and update that element only (the array is the signal's own; a queue's or a dynamic
+      // array's, its waveform's values, a new one, #8782)
       const arr = sig.val;
       if (sig.forced || wr.elem < 0 || wr.elem >= arr.length) return;
       const old = arr[wr.elem], nv = applyElem(old, wr, val);
@@ -321,7 +323,7 @@ export class Simulator {
       const w = sig.wave, n = w.t.length;
       if (w.t[n - 1] === this.now) {
         w.v[n - 1] = nv;
-        if (n >= 2 && V.same(w.v[n - 2], nv)) { w.t.pop(); w.v.pop(); }
+        if (n >= 2 && (V.isSvType(sig.t) ? sameDeep(w.v[n - 2], nv) : V.same(w.v[n - 2], nv))) { w.t.pop(); w.v.pop(); }
       } else { w.t.push(this.now); w.v.push(nv); }
       if (this.waveTail) {
         // (one more than asked: the one before, which a glitch of this time step back to it pops)
@@ -674,18 +676,21 @@ export function toVCD(design, sim, { signals = design.signals, timescale = '1ps'
   };
   const decl = (name, s) => {
     if (!ids.has(s)) ids.set(s, idOf());
-    const ty = s.t.kind === 'int' ? 'integer' : s.kind === 'var' || s.net === 'reg' ? 'reg' : 'wire';
-    lines.push(`$var ${ty} ${s.t.w} ${ids.get(s)} ${name.replace(/\s/g, '_')} $end`);
+    // (a test bench's string, queue or associative array: a VCD string, its text svText's, #8782)
+    const ty = V.isSvType(s.t) ? 'string' : s.t.kind === 'int' ? 'integer' : s.kind === 'var' || s.net === 'reg' ? 'reg' : 'wire';
+    lines.push(`$var ${ty} ${V.isSvType(s.t) ? 1 : s.t.w} ${ids.get(s)} ${name.replace(/\s/g, '_')} $end`);
   };
   emitScope(design.top);
   lines.push('$enddefinitions $end');
   const evs = [];
-  for (const [s, id] of ids) s.wave.t.forEach((t, i) => evs.push([t, id, s.wave.v[i], s.t.w]));
+  for (const [s, id] of ids) s.wave.t.forEach((t, i) => evs.push([t, id, s.wave.v[i], V.isSvType(s.t) ? s.t : s.t.w]));
   evs.sort((a, b) => a[0] - b[0]);
   let cur = -1;
   for (const [t, id, v, w] of evs) {
     if (t !== cur) { lines.push(`#${t}`); cur = t; }
-    lines.push(w === 1 ? `${V.toBin(v)}${id}` : `b${V.toBin(v).replace(/^0+(?=.)/, '')} ${id}`);
+    // (a string's value: its text, a backslash and white space escaped as \xNN)
+    if (typeof w === 'object') lines.push(`s${V.svText(v, w).replace(/[\\\s]/g, c => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`)} ${id}`);
+    else lines.push(w === 1 ? `${V.toBin(v)}${id}` : `b${V.toBin(v).replace(/^0+(?=.)/, '')} ${id}`);
   }
   return lines.join('\n') + '\n';
 }
