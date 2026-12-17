@@ -76,7 +76,7 @@ test('#5215 a circuit node\'s problems: a board naming no node, or a node of ano
   assert.deepEqual(circuitNodePins(sys, BENCH, normalizeCircuit(u)).pins.map((p) => [p.name, p.nodePin]), [['A1:SDA', 'A4']]);
 });
 
-test('#5215 the check of a circuit node: its fields; its boards and pins with its circuit read; a pin both a link\'s and the circuit\'s; the nodes it reaches join something', () => {
+test('#5215 the check of a circuit node: its fields; its boards and pins with its circuit read; a pin both a link\'s and the circuit\'s (#8806: one the link drives); the nodes it reaches join something', () => {
   const lines = (sys, ctx) => analyzeSystem(sys, { modules: PORTS, files: ['src/bench.circ.json', 'fw/p.hex'], ...ctx }).diags.map((d) => `${d.severity}: ${d.message}`);
   // (its circuit not read: its fields only; the Uno joins nothing)
   assert.deepEqual(lines(system()), ['warning: uno joins nothing: no link reaches it', 'warning: bench joins nothing: no link reaches it']);
@@ -90,6 +90,10 @@ test('#5215 the check of a circuit node: its fields; its boards and pins with it
     [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }, { id: 'p', kind: 'gpio', a: 'uno.out', b: 'fpga.press' }]);
   assert.deepEqual(lines(linked, { circuits: { 'src/bench.circ.json': bench() } }), ['warning: p: uno\'s D5, a 5 V output, drives fpga\'s btn (pin C6), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards',
     `warning: ${HOT}`, 'error: bench: fpga\'s btn is both the link p\'s and the circuit\'s (F1 JB1)']);
+  // (#8806: the FPGA's tx, the link console's from the board, read by an oscilloscope's probe too: one driver, no error)
+  const probe = bench({ more: [{ id: 'OSC1', type: 'oscilloscope', x: 40, y: 60 }], wires: [{ id: 'p', points: [[1, 30], [40, 60]] }] });
+  assert.deepEqual(circuitNodePins(system(), BENCH, probe, { ports: PORTS }).pins.filter((q) => q.nodePin === 'tx').map((q) => [q.name, q.to]), [['F1:JA2', 'circuit']]);
+  assert.deepEqual(lines(system(), { circuits: { 'src/bench.circ.json': probe } }), [`warning: ${HOT}`]);
 });
 
 test('#5215 the plan of a circuit node: a wire each way to an Arduino\'s pin, one to or from an FPGA\'s port; its errors', () => {

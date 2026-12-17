@@ -67,6 +67,22 @@ test('the scheduler: the levels at 0, a burst delivered at its times plus its la
   noMessages(sys);
 });
 
+test('#8806 the scheduler: an output driving two links (a bench\'s probe on a cable\'s pin), each its own lag; an input still driven by one', () => {
+  const sys = new SystemSim({ wide: 100e6 });
+  sys.addNode('a', new Scripted({ script: [{ t: 30e6, pin: 'o', value: 0 }, { t: 31e6, pin: 'o', value: 1 }] }));
+  const b = sys.addNode('b', new Scripted({ init: 0 }));
+  const c = sys.addNode('c', new Scripted({ init: 0 }));
+  const l1 = sys.link({ name: 'cable', from: 'a.o', to: 'b.i', latency: 2e6 });
+  const l2 = sys.link({ name: 'probe', from: 'a.o', to: 'c.i', latency: 5e6 });
+  assert.throws(() => sys.link({ from: 'b.o', to: 'c.i' }), /'c.i' is driven by two links/);
+  sys.run(1e9);
+  assert.deepEqual([l1.sent, l2.sent], [[0, 1, 30e6, 0, 31e6, 1], [0, 1, 30e6, 0, 31e6, 1]], 'each link the source\'s changes');
+  assert.deepEqual(b.got, [0, 'i', 1, 32e6, 'i', 0, 33e6, 'i', 1]);
+  assert.deepEqual(c.got, [0, 'i', 1, 35e6, 'i', 0, 36e6, 'i', 1], 'the levels at 0, then each change at its own link\'s lag');
+  assert.equal(sys.stats.late, 0);
+  noMessages(sys);
+});
+
 test('the scheduler: the quantum fine while a link is active (its fine quantum, the smallest), wide while idle', () => {
   const sys = new SystemSim({ wide: 50e6 });
   const a = sys.addNode('a', new Scripted({ script: [{ t: 110e6, pin: 'o', value: 0 }] }));
@@ -155,7 +171,6 @@ test('the scheduler\'s errors: the nodes, the links, the times', () => {
   assert.throws(() => sys.link({ from: 'a.o', to: 'b.i', kind: 'uart', baud: 0 }), /needs its baud rate/);
   assert.throws(() => sys.link({ from: 'a.o', to: 'b.i', latency: 0 }), /latency: 1 ps or more/);
   sys.link({ name: 'w', from: 'a.o', to: 'b.i' });
-  assert.throws(() => sys.link({ from: 'a.o', to: 'a.i' }), /'a.o' already drives a link/);
   assert.throws(() => sys.link({ from: 'b.o', to: 'b.i' }), /'b.i' is driven by two links/);
   assert.throws(() => sys.link({ name: 'w', from: 'b.o', to: 'a.i' }), /a link 'w' already/);
   assert.throws(() => new SystemSim({ wide: 0 }), /quanta are times above 0/);

@@ -409,3 +409,18 @@ test('#8799 try_it on a bench: its oscilloscopes\' measurements at the end, on t
   const y = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, scopes: { OSC1: { pos1: 9 } } });
   assert.deepEqual([y.isError, y.text], [true, 'try_it: scopes: OSC1.pos1: CH1\'s 0 V from 0 to 8 divisions above the screen\'s bottom, by 0.5']);
 });
+
+test('#8806 regression: an oscilloscope on the FPGA\'s TX, the terminal\'s cable on it too: Check Bench clean, Try it measures its bits', async () => {
+  // (the board's JA2, pin A3: uart's tx, the link console's from the FPGA; CH1's probe on it on the bench)
+  const circ = { format: 'silinx-circuit', version: 1, name: 'osc', lang: 'vhdl',
+    parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga' }, { id: 'OSC1', type: 'oscilloscope', x: 40, y: 50, tdiv: 1e-3 }],
+    wires: [{ id: 'c', points: [[1, 0], [40, 50]], color: 'blue' }] };
+  writeBench(system({ nodes: [{ id: 'bench', kind: 'circuit', circuit: 'x', interfaces: [] }] }), circ);
+  const c = await ok('check_drawing', { project: 'u', file: BENCH_PATH });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  // ('U', 0x55: its bits 1 and 0 in turn, 4.8 kHz at 9600 baud; the line idle at 3.3 V between the bytes)
+  const r = await ok('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 20e6, type: { term: 'UUUUUUUU' } });
+  assert.equal(r.data.terminals.term, 'UUUUUUUU', 'the cable\'s bytes as before');
+  assert.equal(r.text.split('\n').at(-2), 'bench\'s circuit: lit none; OSC1 CH1 f 4.8 kHz, T 208 µs, D 50 %, Vpp 3.3 V, Vavg 3.13 V.');
+  assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+});

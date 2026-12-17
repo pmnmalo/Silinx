@@ -81,7 +81,7 @@ export class SystemSim {
     this.nodes = new Map();
     this.links = new Map();
     this.drivenBy = new Map();   // 'node.pin' (an input) -> its link
-    this.outLinks = new Map();   // 'node.pin' (an output) -> its link
+    this.outLinks = new Map();   // 'node.pin' (an output) -> its links (a bench's probe on a cable's pin, #8806)
     this.watched = new Map();   // 'node.pin' (an output no link reads, watched: a board's LED) -> [t, value, …] (#5212)
     this.recorded = new Map();   // 'node.pin' (a recorded node's output, #6550) -> [t, value, weak, …] (weak: a pull-up)
     this.vars = new Map();   // 'node.name' (a recorded processor's variable, #6558) -> { size (bytes), changes: [t, value, …] }
@@ -121,7 +121,6 @@ export class SystemSim {
     const src = this.pinOf(from, 'outputs');
     const dsts = (Array.isArray(to) ? to : [to]).map((p) => this.pinOf(p, 'inputs'));
     if (!dsts.length) throw new Error(`the link from '${from}' goes nowhere`);
-    if (this.outLinks.has(from)) throw new Error(`'${from}' already drives a link`);
     for (const d of dsts) if (this.drivenBy.has(d.key)) throw new Error(`'${d.key}' is driven by two links`);
     if (kind === 'uart' && !(baud > 0)) throw new Error('a UART link needs its baud rate');
     if (latency != null && !(latency >= 1)) throw new Error('a link\'s latency: 1 ps or more');
@@ -136,7 +135,7 @@ export class SystemSim {
       sent: [], trace: [],   // the changes at the source's times, and at the other ends': [t, value, t, value…]
     };
     this.links.set(name, link);
-    this.outLinks.set(src.key, link);
+    this.outLinks.set(src.key, [...(this.outLinks.get(src.key) ?? []), link]);
     for (const d of dsts) this.drivenBy.set(d.key, link);
     return link;
   }
@@ -242,25 +241,30 @@ export class SystemSim {
   // pin's kept at its time)
   route(name, changes, T) {
     for (const { pin, t, value: v } of changes) {
-      const l = this.outLinks.get(`${name}.${pin}`), value = v ?? l?.pull ?? null;
+      const ls = this.outLinks.get(`${name}.${pin}`) ?? [], value = v ?? ls[0]?.pull ?? null;
       const w = this.watched.get(`${name}.${pin}`);
       if (w && w.at(-1) !== value) w.push(t, value);
       const r = this.recorded.get(`${name}.${pin}`);
       if (r) r.push(t, v ?? null, !!engineOf(this.nodes.get(name)).pulled?.(pin));
-      if (!l || value === l.level) continue;
-      l.level = value;
-      l.sent.push(t, value);
-      this.stats.changes++;
-      if (l.latency != null) l.lag = l.latency;
-      else if (l.lag == null || t - l.last > l.hold) l.lag = Math.max(T - t, l.fine);
-      let d = t + l.lag;
-      if (d < T) { this.stats.late++; d = T; }
-      d = Math.max(d, l.delivered);
-      l.delivered = d;
-      l.last = t;
-      l.activeUntil = Math.max(l.activeUntil, t + l.hold, d);
-      insert(this.pending, { t: d, link: l, value });
+      for (const l of ls) this.send(l, t, v ?? l.pull ?? null, T);
     }
+  }
+
+  // a change of a link's source at t, seen at the window's end T: delivered at t plus the link's lag
+  send(l, t, value, T) {
+    if (value === l.level) return;
+    l.level = value;
+    l.sent.push(t, value);
+    this.stats.changes++;
+    if (l.latency != null) l.lag = l.latency;
+    else if (l.lag == null || t - l.last > l.hold) l.lag = Math.max(T - t, l.fine);
+    let d = t + l.lag;
+    if (d < T) { this.stats.late++; d = T; }
+    d = Math.max(d, l.delivered);
+    l.delivered = d;
+    l.last = t;
+    l.activeUntil = Math.max(l.activeUntil, t + l.hold, d);
+    insert(this.pending, { t: d, link: l, value });
   }
 
   // the window from now: its end

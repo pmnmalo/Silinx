@@ -614,6 +614,9 @@ VERTICAL scale and its POSITION.
   trying it (the circuit's, or the bench's whole run with its devices) its keys change the run's view alone, at once,
   and the part's settings come back once it stops. A circuit with an oscilloscope runs in real time (a tenth of a second
   at a time: slower than real time rather than falling behind).
+- **On a board's pin a cable takes too (#8806):** a probe on the bench may read a board's output that a cable carries
+  (an FPGA's UART TX, its cable to a terminal): the cable and the probe both see it. A pin the cable drives (an RX) is
+  the cable's alone: the circuit wiring it too is an error of Check Bench.
 - **The MCP server:** try_it says each step each scope's measurements over its screen (`; OSC1 CH1 f 790 Hz,
   T 1.27 ms, D 30.2 %, Vpp 3.16 V, Vavg 1.05 V`), with `after_us` to let the time pass; a step's `OSC1.<setting>` or
   `OSC1.key` (`t-up`, `v2-down`, `ch1`, `p1-up`…, its keys' names) changes its view for the run, said on the step's line;
