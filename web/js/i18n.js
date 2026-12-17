@@ -175,7 +175,6 @@ Object.assign(PT, {
     'Dica: faça duplo clique num processo no painel Processos para o executar. A simulação corre inteiramente no Silinx; a síntese e a implementação das FPGAs Intel usam o Intel Quartus Prime Lite (Definições da Toolchain (a roda dentada da barra de ferramentas)).',
   'Print…': 'Imprimir…', 'Print': 'Imprimir', 'Source': 'Fonte', 'Source (read-only)': 'Fonte (só de leitura)', 'Marker': 'Marcador', 'Time shown': 'Tempo mostrado', 'Simulation time': 'Tempo de simulação', 'project name': 'nome do projeto', 'new project name': 'nome do novo projeto', 'file name': 'nome do ficheiro',
   'Device': 'Dispositivo', 'Top': 'Topo', 'Board': 'Placa', 'Last Used': 'Último uso', 'Stored In': 'Guardado em', 'Workspace Folder': 'Pasta de Trabalho', 'Browser Storage': 'Armazenamento do Navegador',   // (Open Project's Stored In, #4314)
-  '.zip file:': 'Ficheiro .zip:',
   // (Import Project…'s Project: row, #8837)
   'Choose…': 'Escolher…', 'Folder…': 'Pasta…', '.zip file…': 'Ficheiro .zip…', '.zip / .xise file(s)…': 'Ficheiro(s) .zip / .xise…',
   'No folder or file chosen': 'Nenhuma pasta ou ficheiro escolhido',
