@@ -338,7 +338,7 @@ export const coverMethods = {
   crossBin(x) {
     if (this.accept(';')) return;
     const loc = this.loc();
-    if (this.word('option') && this.is('.', this.peek())) { x.options.push(this.coverOption()); return; }
+    if ((this.word('option') || this.word('type_option')) && this.is('.', this.peek())) { x.options.push(this.coverOption()); return; }
     if (this.word('function')) { this.error("a cross's functions are not supported: select its bins with binsof"); throw new Sync(); }
     if (!BIN_KINDS.has(this.tok.v)) { this.error(`expected bins, ignore_bins or illegal_bins but found '${this.tok.v || this.tok.t}'`); throw new Sync(); }
     const kind = this.next().v.replace('_bins', '');
@@ -409,22 +409,23 @@ export const coverMethods = {
   binsItem(point) {
     if (this.accept(';')) return;
     const loc = this.loc();
-    if (this.word('option') && this.is('.', this.peek())) { point.options.push(this.coverOption()); return; }
-    if (this.word('wildcard')) { this.error('wildcard bins are not supported yet: list the values'); throw new Sync(); }
+    if ((this.word('option') || this.word('type_option')) && this.is('.', this.peek())) { point.options.push(this.coverOption()); return; }
+    const wildcard = !!(this.word('wildcard') && this.next());
     if (!BIN_KINDS.has(this.tok.v)) { this.error(`expected bins, ignore_bins or illegal_bins but found '${this.tok.v || this.tok.t}'`); throw new Sync(); }
     const kind = this.next().v.replace('_bins', '');
     const name = this.ident();
     let array = null;
     if (this.accept('[')) { array = this.is(']') ? true : this.expr(); this.expect(']'); }
     this.expect('=');
-    let values = null, dflt = false;
+    let values = null, dflt = false, trans = null;
     if (this.word('default')) {
       this.next();
       if (this.word('sequence')) { this.error('default sequence bins are not supported'); throw new Sync(); }
       dflt = true;
     } else if (this.is('(')) {
-      this.error('transition bins (a => b) are not supported yet: cover the values');
-      throw new Sync();
+      // (transitions: (a => b …), (c => d …), part 3)
+      trans = [];
+      do { trans.push(this.transSequence()); } while (this.accept(','));
     } else {
       this.expect('{');
       values = [];
@@ -434,7 +435,41 @@ export const coverMethods = {
     if (this.word('with')) { this.error("a bins' with (…) filter is not supported: list the values"); throw new Sync(); }
     const iff = this.coverIff();
     this.expect(';');
-    point.bins.push({ kind, name, array, values, default: dflt, iff, loc });
+    point.bins.push({ kind, name, array, values, trans, wildcard, default: dflt, iff, loc });
+  },
+
+  // ( set [[* n[:m]]] => set … ): [{ values, rep: [n, m] | null }] (IEEE 1800-2017 19.5.2)
+  transSequence() {
+    this.expect('(');
+    const steps = [];
+    do {
+      const values = [];
+      do {
+        // (a name before [* …], [-> …] or [= …]: the name, its repetition read below, not a bit select)
+        const rep = this.tok.t === 'id' && this.is('[', this.peek()) && ['*', '->', '='].some(v => this.is(v, this.peek(2)));
+        values.push(rep ? { op: 'ref', name: this.ident() } : this.insideItem());
+      } while (this.accept(','));
+      let rep = null;
+      if (this.is('[')) {
+        this.next();
+        if (this.is('->') || this.is('=')) { this.error(`a transition's [${this.tok.v} …] repetition is not supported: write [* n] (consecutive)`); throw new Sync(); }
+        this.expect('*');
+        const n = this.expr();
+        rep = [n, this.accept(':') ? this.expr() : n];
+        this.expect(']');
+      }
+      steps.push({ values, rep });
+    } while (this.acceptArrow());
+    this.expect(')');
+    return steps;
+  },
+  // `=>` (read as '=' then '>' outside a property)
+  acceptArrow() {
+    if (this.accept('=>')) return true;
+    if (!(this.is('=') && this.is('>', this.peek()))) return false;
+    this.next();
+    this.next();
+    return true;
   },
 
   // after an error: past the item's ';' (or its { … }), not past the covergroup's end (inBlock: nor its '}')
