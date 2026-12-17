@@ -769,6 +769,21 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   server's import, its lines in the console. The MCP's `import_project` takes the same (a .zip, a .xise in a folder of
   its own, a project folder of the exchange folder), its format found the same way, its optional `format` (silinx,
   xilinx) winning when given; a `.xise` given is that ISE project's.
+* **Merge Contribution…** (Project menu, #4206, #8841): its first window has Import Project…'s chooser
+  (`web/js/project-chooser.js`): one **Contribution:** row, a **Choose…** button whose menu opens the folder's picker
+  (**Folder…**) or the file's (**.zip file…**, one .zip), the row a drop target for either; beside the button, what was
+  chosen (the folder's name and its file count, or the file's name). The contribution must be a Silinx project, found as
+  Import Project… finds a project (`core/project-merge.js` contributionProject, on `core/project-software.js`
+  detectProject), the same for the window and the merge (contributionOf: the MCP's `contribution`, the server's and the
+  browser's merge): its shallowest `silinx.json` is the project's, taken over a `.xise` beside it and said ("Silinx
+  project: silinx.json (silinx.json taken over traffic.xise)"); refused, in the window and in the console
+  (`ERROR: Merge Contribution: …`), with **Compare** disabled until a Silinx project is chosen: another software's
+  project ("the contribution is a Xilinx ISE project: only a Silinx project (its .zip or its folder) is merged"; an AMD
+  Vivado's, an Intel Quartus's), none ("the contribution has no silinx.json: it is no Silinx project"), two Silinx
+  projects side by side (Import Project…'s message), a file dropped that is no .zip ("notes.txt: not a .zip (choose the
+  contribution's folder or its .zip)"). Then the merge as before: a folder made the zip of its export
+  (`web/js/wizards.js` zipFolderSelection), its comparison's window, the conflicts, Undo Merge. The MCP's
+  `contribution` takes the same: a .zip or a folder of the exchange folder.
 
 ## HTTP API (server/)
 
