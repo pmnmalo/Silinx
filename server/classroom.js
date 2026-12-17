@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
+import { commandPath } from './exe-path.js';
 import { promisify } from 'node:util';
 import { loadExercise, gradeAll } from './grade.js';
 import { localize } from '../core/grade-format.js';
@@ -63,8 +64,15 @@ export function makeTemplate(exerciseFile, starterDir, outDir, { version = VERSI
 
 // ---------------------------------------------------------------- the teacher's run
 const exec = promisify(execFile);
-/** The commands' runner (the GitHub CLI and git): { stdout }; a test gives its own. */
-const RUNNER = (cmd, args, opts = {}) => exec(cmd, args, { maxBuffer: 64 << 20, ...opts });
+/** Run the command `cmd` (the GitHub CLI, git) by its program's absolute path, found through PATH alone (#8783,
+ *  server/exe-path.js: on Windows never one of the current folder): { stdout }; `which` and `exec`, the tests'. */
+export function runCommand(cmd, args, opts = {}, { which = commandPath, exec: run = exec } = {}) {
+  const program = which(cmd);
+  if (!program) return Promise.reject(new Error(`${cmd} is not installed (or not on the PATH)`));
+  return run(program, args, { maxBuffer: 64 << 20, ...opts });
+}
+/** The commands' runner: { stdout }; a test gives its own. */
+const RUNNER = (cmd, args, opts = {}) => runCommand(cmd, args, opts);
 
 /** The repositories of an assignment: the organization's whose name is <assignment>-<student>, not archived, by name. */
 export async function assignmentRepos(org, assignment, { runner = RUNNER } = {}) {

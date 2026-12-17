@@ -14,7 +14,7 @@ import path from 'node:path';
 import { execFileSync, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { makeTemplate, workflowYaml, gradeClassroom, assignmentRepos, CHECKOUT, SETUP_NODE, WORKFLOW } from '../server/classroom.js';
+import { makeTemplate, workflowYaml, gradeClassroom, assignmentRepos, runCommand, CHECKOUT, SETUP_NODE, WORKFLOW } from '../server/classroom.js';
 import { classroomCommand } from '../server/classroom-cli.js';
 import { gradeAll } from '../server/grade.js';
 import { VERSION } from '../core/version.js';
@@ -196,4 +196,19 @@ test('#3193 the docs\' commands: silinx classroom template and grade as docs/use
   assert.deepEqual(await run(['template', EXERCISE, path.join(tmp, 'no-starter'), '--language', 'verilog']), { code: 0, out: `${path.join(tmp, 'no-starter')}: the template of counter4.exercise.json (7 files: the starter project made from the statement, the visible tests, README.md, ${WORKFLOW})\n`, err: '' });
   assert.match(fs.readFileSync(path.join(tmp, 'no-starter/src/counter4.v'), 'utf8'), /^\/\/ counter4: the exercise's top module, with the statement's ports\./);
   assert.deepEqual(await run(['template', EXERCISE, path.join(tmp, 'no-starter-c'), '--language', 'c']), { code: 1, out: '', err: 'silinx classroom template: the starter\'s language: vhdl or verilog (c)\n' });
+});
+
+test('#8783 regression: git and gh run by their program\'s path, found through PATH alone (server/exe-path.js), never a bare name; one not found refused', async () => {
+  const calls = [];
+  const exec = async (program, args, opts) => { calls.push([program, args, opts.maxBuffer, opts.env?.X]); return { stdout: '' }; };
+  const which = name => ({ git: 'C:\\Program Files\\Git\\cmd\\git.exe', gh: 'C:\\Program Files\\GitHub CLI\\gh.exe' })[name] ?? null;
+  await runCommand('git', ['-C', 'd', 'rev-list'], { env: { X: '1' } }, { which, exec });
+  await runCommand('gh', ['repo', 'list'], {}, { which, exec });
+  assert.deepEqual(calls, [['C:\\Program Files\\Git\\cmd\\git.exe', ['-C', 'd', 'rev-list'], 64 << 20, '1'], ['C:\\Program Files\\GitHub CLI\\gh.exe', ['repo', 'list'], 64 << 20, undefined]]);
+  await assert.rejects(runCommand('gh', [], {}, { which: () => null, exec }), { message: 'gh is not installed (or not on the PATH)' });
+  assert.equal(calls.length, 2, 'nothing run');
+  // (off Windows the name itself, the system searching PATH alone; the real lookup by default)
+  const { commandPath } = await import('../server/exe-path.js');
+  assert.equal(commandPath('git', { platform: 'linux' }), 'git');
+  assert.match((await runCommand('git', ['--version'])).stdout, /^git version /);
 });
