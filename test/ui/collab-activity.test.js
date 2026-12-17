@@ -158,6 +158,31 @@ uiTest('#5541 a viewer\'s press on a row while the owner selects another: browsi
   } catch (e) { await explained(fp, e); } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });
 
+// #8076: the owner's selection arriving before its row is on the follower's page (its project still opening, its Design
+// pane still filling: CI, 'waiting for the owner\'s selection followed'): looked for again at the next look, selected
+// once its row is there, its Processes the module's; not taken for put while it was not
+uiTest('#8076 the owner\'s selection before its row is on the page: selected once the row is there', E, async (page) => {
+  await makeProject(env, { name: 'GatesSelLate', template: 'gates-fpga' });
+  const put = () => page.eval(async () => {
+    const a = await import('/js/collab-activity.js'), c = await import('/core/collab-channels.js');
+    const design = c.designActivity('device', new Map());
+    window.__st ??= a.followState();
+    await a.followActivity(window.__st, (ch) => (ch === 'design' ? design : null));
+    return [window.SilinxApp.S.selKey ?? null, document.querySelector('#hier .row.sel')?.dataset.key ?? null, window.SilinxApp.S.sel ? Object.keys(window.SilinxApp.S.sel).sort().join() : null];
+  });
+  // (no project open yet: nothing to select)
+  assert.equal(await page.eval(() => window.SilinxApp.S.project?.name ?? null), null);
+  assert.deepEqual(await put(), [null, null, null]);
+  // (its project open, its top module selected by the opening; the next look: the owner's row, the device's, selected as
+  // the owner's click would)
+  await page.openProject('GatesSelLate');
+  assert.deepEqual(await page.eval(() => window.SilinxApp.S.selKey), 'm:gates');
+  assert.deepEqual(await put(), ['device', 'device', 'type']);
+  // (the next look again: nothing more, nothing undone)
+  assert.deepEqual(await put(), ['device', 'device', 'type']);
+  assert.deepEqual(await warnings(page), []);
+});
+
 // #4865: the viewer's own click while the owner's document was still opening at the viewer's (its Design Summary, its
 // summary.js held here by CDP's Fetch: a loaded machine): browsing alone, the document the viewer opens then stays in
 // front, the owner's Design Summary opening behind it, not brought over it once it has opened

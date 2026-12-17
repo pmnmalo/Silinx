@@ -47,7 +47,7 @@ export function ownerActivity(session) {
  *  documents it opened from the owner's) }; forget() makes the next follow put it all again. */
 export function followState() {
   const st = { applied: {}, opened: new Set() };
-  st.forget = () => { st.applied = {}; st.tries = null; };   // (each Try it put again whole: the follower's own steps undone, #8478)
+  st.forget = () => { st.applied = {}; st.tries = null; st.selPending = false; };   // (each Try it put again whole: the follower's own steps undone, #8478)
   return st;
 }
 
@@ -64,11 +64,14 @@ export async function followActivity(st, get, live = () => true) {
     if (u) { await applyUi(st, u, get, live); st.applied.design = null; }   // (a view changed: its selection put again)
     if (!live()) return;
   }
+  // (#8076: a row selected that the page has not drawn yet, its project still opening or its Design pane still filling,
+  // looked for again at the next look until it is there, not taken for put)
   const design = get('design'), designKey = JSON.stringify(design);
-  if (design !== null && st.applied.design !== designKey) {
+  if (design !== null && (st.applied.design !== designKey || st.selPending)) {
+    const first = st.applied.design !== designKey;
     st.applied.design = designKey;
     const d = followedDesign(design);
-    if (d) applyDesign(d);
+    st.selPending = !!d && !applyDesign(d, first);
   }
   await followSim(st, get);
   if (!live()) return;
@@ -95,13 +98,17 @@ async function applyUi(st, { view: v, layout }, get, live) {
   if (layout) applyLayout(layout);
 }
 
-function applyDesign(d) {
-  for (const [k, on] of d.open) panes.treeOpen.set(k, on);
-  if (!S.project) return;
-  panes.selKey = d.sel;
-  renderHierarchy();
-  const row = d.sel && document.querySelector(`#hier [data-key="${CSS.escape(d.sel)}"]`);
+// the owner's Design pane put on the page (`first`: what it is changed since the last time); whether its row selected was
+// there to select (none selected: true)
+function applyDesign(d, first = true) {
+  if (first) for (const [k, on] of d.open) panes.treeOpen.set(k, on);
+  if (!S.project) return false;
+  // (drawn again when it changed, or when its selection was not put yet: not at every look for a row still to come)
+  if (first || panes.selKey !== d.sel) { panes.selKey = d.sel; renderHierarchy(); }
+  if (!d.sel) return true;
+  const row = document.querySelector(`#hier [data-key="${CSS.escape(d.sel)}"]`);
   if (row) row.dispatchEvent(new MouseEvent('click'));   // (its selection: its Processes; not the follower's own click)
+  return !!row;
 }
 
 // what a follower does there on its own: a click (a row, its twisty, a page, a view, a task) or the Design tree's keys
