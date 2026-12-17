@@ -60,3 +60,16 @@ test('#8707 mutation: a weak bench (it checks nothing) warned of; a bench or a m
   assert.match(f.text, /^mutation: Mutation check of gates by tb_gates: tb_gates does not pass on the design itself \(failed: ERROR: prime_sop \(LD0\) for \d+ is '0', expected '1' \(basys2\/sim\/tb_gates\.vhd:38\)\): fix it first\.$/);
   await ok('write_file', { project: 'g', path: 'basys2/src/gates.vhd', text });
 });
+
+test('#8707 module_spec: a module\'s specification with the project\'s own texts and the steps; a module that is none refused', async () => {
+  await ok('write_file', { project: 'g', path: 'LAB.md', text: '# Lab 1\nVerify the prime detector: every number from 0 to 15.' });
+  const r = await ok('module_spec', { project: 'g', module: 'gates' });
+  const lines = r.text.split('\n');
+  assert.equal(lines[0], 'Specification of gates (basys2/src/gates.vhd, VHDL):');
+  assert.ok(lines.includes('  sw : in std_logic_vector(3 downto 0)') && lines.includes('Its test benches: tb_gates, tb_run.'), r.text);
+  const at = lines.indexOf('The project\'s LAB.md:');
+  assert.deepEqual(lines.slice(at, at + 3), ['The project\'s LAB.md:', '  # Lab 1', '  Verify the prime detector: every number from 0 to 15.']);
+  assert.match(lines.at(-2), /^  3\. mutation \(bench, module gates\): /);
+  assert.deepEqual([r.data.module, r.data.clock, r.data.benches, r.data.texts.map(t => t.path)], ['gates', null, ['tb_gates', 'tb_run'], ['LAB.md']]);
+  await fails('module_spec', { project: 'g', module: 'tb_gates' }, 'module: no module tb_gates in g\'s design');
+});

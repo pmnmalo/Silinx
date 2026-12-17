@@ -1666,6 +1666,15 @@ passes, the regression runs the bench's mutation check on the item's module (its
 done only when the score is at least that much. Below it the item is not done, and the first five surviving mutants are
 listed under it. The Verification Plan dialog's item editor has the field, Least mutation score (%).
 
+**Verifying from the specification.** The MCP's `module_spec` (the `verify` set, `core/module-spec.js`) gives an
+assistant what it writes a test bench, assertions and a reference model from: the module's header (the comment lines
+right above it, library and use clauses and `` `timescale `` skipped, rules of `-` or `=` dropped), its generics and ports
+as declared with their lines' comments, its clock and reset (by their names), the test benches that test it, and the
+project's own texts (its `.md` and `.txt` files, the build's aside, 6000 characters at most in all). It ends with the steps
+by which Silinx checks the work: a self-checking bench (assertions, not prints), its syntax and its run on the design (a
+failure reported as a disagreement with the specification, the design not changed to pass it), its mutation check, and
+its item in the verification plan with its least mutation score.
+
 ## The bench: one model, two views
 
 Decided with the maintainer (#5200), and since the bench-only design (#6431, #6590) one document, the bench. Its model

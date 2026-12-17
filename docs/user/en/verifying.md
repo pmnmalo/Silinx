@@ -145,6 +145,10 @@ test bench in the Simulation tab and choose **Mutation Check…**; through an AI
 A plan item can ask for a *least mutation score*: the regression then checks the bench's score on the item's module, and
 the item is done only when the bench catches enough of the mutants.
 
+An AI assistant can verify a module from its specification: the MCP's `module_spec` gives it the module's header
+comments, its ports and generics with their comments, and the project's own texts (a lab's statement in a `.md` or
+`.txt` file); it writes a self-checking bench from them, and Silinx checks that bench by its run and its mutation score.
+
 ## Design checks
 
 Check Syntax and the HDL editor, as you type, also look for what usually goes wrong: a latch inferred, an incomplete

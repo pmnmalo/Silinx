@@ -116,7 +116,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(HDL_TOOLS), ['check_syntax', 'simulate']);
   assert.deepEqual(names(VERIFY_TOOLS), ['verify']);
   assert.deepEqual(names(REGRESSION_TOOLS), ['verification_plan', 'regression']);
-  assert.deepEqual(names(MUTATION_TOOLS), ['mutation']);
+  assert.deepEqual(names(MUTATION_TOOLS), ['mutation', 'module_spec']);
   assert.deepEqual(names(WCFG_TOOLS), ['save_wave_config', 'load_wave_config']);
   assert.deepEqual(names(HLS_TOOLS), ['hls']);
   assert.deepEqual(names(Object.values(HLS_TOOLS[0].actions)), ['c_simulation', 'c_cosimulation', 'c_synthesis_report', 'c_generated']);

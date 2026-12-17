@@ -1,7 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The MCP server's mutation check (#8707, the verification roadmap's phase 4, #8659, server/mcp.js): a test bench judged
 // by the bugs it catches, core/mutation.js run on the simulation view's sources as simulate and the regression run them:
-// the module's mutants, each killed or survived, the bench's score, and a weak bench warned of.
+// the module's mutants, each killed or survived, the bench's score, and a weak bench warned of; module_spec gives a
+// module's specification (core/module-spec.js), what the assistant writes a bench from before the check.
+import * as P from './projects.js';
 import { toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRUSTED } from './mcp-util.js';
 
 export const MUTATION_TOOLS = [
@@ -35,6 +37,28 @@ export const MUTATION_TOOLS = [
       const text = M.mutationLines(r).join('\n');
       if (r.error) throw toolError(text);
       return { untrusted: PROJECT_UNTRUSTED, text, data: { project: name, bench: r.bench, module: r.module, file: r.file, counts: r.counts, score: r.score, weak: r.weak, mutants: r.mutants } };
+    },
+  },
+  {
+    name: 'module_spec', title: 'Module Specification',
+    description: 'A module\'s specification, to verify it from: the comments above it (its header) and on its ports\' and generics\' lines, its ports and generics as declared, its clock and reset, the test benches that test it, and the project\'s own texts (a lab\'s statement: its .md and .txt files). Then the steps: write a self-checking test bench from it, simulate it, judge it with mutation, record it in the verification plan.',
+    inputSchema: { type: 'object', properties: {
+      project: PROJECT,
+      module: { type: 'string', description: 'The module (of the design, not a test bench).' },
+    }, required: ['project', 'module'], additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false },
+    async run({ project: name, module }) {
+      const pj = await readProject(name);
+      const { isVerifyBench } = await import('../core/verify.js');
+      const S = await import('../core/module-spec.js');
+      const srcs = (await viewSourcesOf(name, pj, true)).filter(s => !isVerifyBench(s.text));
+      // (the project's own texts: its Markdown and text files, the build's aside)
+      const paths = (await P.fileTree(name)).filter(f => /\.(md|txt)$/i.test(f) && !/^build\//.test(f));
+      const texts = [];
+      for (const path of paths) texts.push({ path, text: await P.readFile(name, path) });
+      const spec = S.moduleSpec(srcs, module, { texts });
+      if (!spec) throw toolError(`module: no module ${module} in ${name}'s design`);
+      return { untrusted: PROJECT_UNTRUSTED, text: S.specLines(spec).join('\n'), data: { project: name, ...spec } };
     },
   },
 ];
