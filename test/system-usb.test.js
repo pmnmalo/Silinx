@@ -5,7 +5,7 @@
 // its exact lines; the node's usb in the document, its edit and its check, their messages.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchBoards, boardLines, nodeUsbIds, deviceText, MCU_USB } from '../core/bench-usb.js';
+import { matchBoards, boardLines, nodeUsbIds, deviceText, MCU_USB, boardKey } from '../core/bench-usb.js';
 import { readUsbId, usbIdText, usbError, normalUsb } from '../core/usb-id.js';
 import { normalizeSystem, readBenchModel, writeSystem } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';
@@ -168,4 +168,36 @@ test('#8485 every FPGA board: Digilent\'s Adept id only for an Adept board (djtg
     assert.equal(m.nodes[0].device, null, board);
     assert.deepEqual(m.nodes[0].candidates ?? [], [], board);
   }
+});
+
+// #8487: a board's key its serial number only when no other connected board of its USB id has it: a CH340 Nano's (none)
+// and an older CP2102's or an ST-Link V2 clone's (one every board shares) its port, while it stays in its USB socket; a
+// stored serial number several connected boards share takes none of them, said
+const CH_A = { vendor: '1a86', product: '7523', port: '/dev/cu.usbserial-110' }, CH_B = { ...CH_A, port: '/dev/cu.usbserial-120' };
+const ZERO_A = { vendor: '1a86', product: '7523', serial: '0001', port: '/dev/cu.usbserial-130' }, ZERO_B = { ...ZERO_A, port: '/dev/cu.usbserial-140' };
+const ST_A = { vendor: '0483', product: '3748', serial: 'STV2' }, ST_B = { ...ST_A };
+test('#8487 a board\'s key: its own serial number, else its port; CH340 boards told apart by their ports', () => {
+  const all = [UNO_A, UNO_B, CH_A, CH_B, ZERO_A, ZERO_B, ST_A, ST_B];
+  assert.deepEqual(all.map((d) => boardKey(d, all)), ['A1', 'B2', '/dev/cu.usbserial-110', '/dev/cu.usbserial-120', '/dev/cu.usbserial-130', '/dev/cu.usbserial-140', null, null]);
+  // (a serial number of its own, another kind's the same: still its own)
+  assert.equal(boardKey(ZERO_A, [ZERO_A, { vendor: '2341', product: '0043', serial: '0001' }]), '0001');
+  // (two Nanos with no serial number, each stored by its port: each its own board)
+  const two = matchBoards(sys({ ...NANO, usb: { serial: '/dev/cu.usbserial-120' } }, { ...NANO, id: 'nano2', usb: { serial: '/dev/cu.usbserial-110' } }), [CH_A, CH_B]).nodes;
+  assert.deepEqual(two.map((n) => [n.id, n.device, n.message]), [['nano', CH_B, null], ['nano2', CH_A, null]]);
+  // (with none stored: two boards it could be, its message as before)
+  assert.equal(matchBoards(sys(NANO), [CH_A, CH_B]).nodes[0].message,
+    'nano: 2 connected boards could be it (USB 1a86:7523, no serial number (port /dev/cu.usbserial-110); USB 1a86:7523, no serial number (port /dev/cu.usbserial-120)): give it its board\'s serial number');
+});
+
+test('#8487 a serial number two connected boards share: not a key, said; each by its port', () => {
+  const r = matchBoards(sys({ ...NANO, usb: { serial: '0001' } }), [ZERO_A, ZERO_B]).nodes[0];
+  assert.deepEqual([r.device, r.stale, r.candidates], [null, undefined, [ZERO_A, ZERO_B]]);
+  assert.equal(r.message, 'nano: 2 connected boards share the serial number 0001 (USB 1a86:7523, serial 0001 (port /dev/cu.usbserial-130); USB 1a86:7523, serial 0001 (port /dev/cu.usbserial-140)): identify the one to use (by its port)');
+  assert.deepEqual(boardLines({ nodes: [r] }, [ZERO_A, ZERO_B]).slice(-1), [`WARNING: ${r.message}`]);
+  assert.equal(matchBoards(sys({ ...NANO, usb: { serial: '/dev/cu.usbserial-140' } }), [ZERO_A, ZERO_B]).nodes[0].device, ZERO_B);
+  // (one of them alone connected: its serial number its own again)
+  assert.equal(matchBoards(sys({ ...NANO, usb: { serial: '0001' } }), [ZERO_A]).nodes[0].device, ZERO_A);
+  // (two Blue Pill dongles of one serial number, no port: neither taken)
+  const BP = { id: 'bp', kind: 'mcu', board: 'bluepill', interfaces: [], usb: { serial: 'STV2' } };
+  assert.match(matchBoards(sys(BP), [ST_A, ST_B]).nodes[0].message, /^bp: 2 connected boards share the serial number STV2 \(/);
 });

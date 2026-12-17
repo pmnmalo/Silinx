@@ -71,8 +71,8 @@ test('#8232 two Basys2 boards: the candidates numbered, board 2 signals, the one
   boards([D1, D2]);
   const c = await I.identifyCandidates('id', 'fpga');
   assert.deepEqual(c, { node: 'fpga', board: 'Digilent Basys2', serial: null, how: 'fpga', refused: null, candidates: [
-    { number: 1, device: D1, text: 'USB 1443:0007, serial D1 (Digilent USB Device)', of: null, sign: 'LEDs blinking 1 (1 in binary), display "b 1"', signal: true },
-    { number: 2, device: D2, text: 'USB 1443:0007, serial D2 (Digilent USB Device)', of: null, sign: 'LEDs blinking 10 (2 in binary), display "b 2"', signal: true }] });
+    { number: 1, device: D1, text: 'USB 1443:0007, serial D1 (Digilent USB Device)', of: null, key: 'D1', sign: 'LEDs blinking 1 (1 in binary), display "b 1"', signal: true },
+    { number: 2, device: D2, text: 'USB 1443:0007, serial D2 (Digilent USB Device)', of: null, key: 'D2', sign: 'LEDs blinking 10 (2 in binary), display "b 2"', signal: true }] });
   // (board 2 signals: its identifying design, by djtgcfg on its serial number)
   const j = await waitJob(jobs, (await I.startIdentify('id', { node: 'fpga', number: 2 })).id, { timeoutMs: 30000 });
   assert.equal(j.status, 'ok', j.lines.join('\n'));
@@ -154,7 +154,7 @@ test('#8482 a Basys2 with no serial number in the USB listing: the only one sign
   const N = { vendor: '1443', product: '0007', name: 'Digilent Adept USB Device' };
   boards([N]);
   const c = await I.identifyCandidates('bare', 'fpga');
-  assert.deepEqual(c.candidates, [{ number: 1, device: N, text: 'USB 1443:0007, no serial number (Digilent Adept USB Device)', of: 'fpga', sign: 'LEDs blinking 1 (1 in binary), display "b 1"', signal: true }]);
+  assert.deepEqual(c.candidates, [{ number: 1, device: N, text: 'USB 1443:0007, no serial number (Digilent Adept USB Device)', of: 'fpga', key: null, sign: 'LEDs blinking 1 (1 in binary), display "b 1"', signal: true }]);
   const j = await waitJob(jobs, (await I.startIdentify('bare', { node: 'fpga', number: 1 })).id, { timeoutMs: 30000 });
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.result, { node: 'fpga', number: 1, serial: null, sign: 'LEDs blinking 1 (1 in binary), display "b 1"' });

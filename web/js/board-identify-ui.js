@@ -50,10 +50,11 @@ export async function identifyBoard(node) {
   let c;
   try { c = await api.identifyCandidates(S.project.name, node); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
   if (!c.candidates.length && !c.add) { logError(`Identify ${node}: no ${c.board} connected`); return null; }
-  // (a board's key: its serial number; one with none, the only one of its kind: '' (any board of its kind: Program takes
-  // the only one), #8482; several with none: not stored)
-  const keyOf = x => x.device.serial || (c.candidates.length === 1 ? '' : null);
-  let chosen = c.candidates.find(x => x.device.serial && x.device.serial === c.serial)?.device.serial ?? null;
+  // (a board's key: its serial number, or its port when another connected board shares it or it has none, the local
+  // server's, #8487; one with none, the only one of its kind: '' (any board of its kind: Program takes the only one), #8482;
+  // several with none: not stored)
+  const keyOf = x => (x.key !== undefined ? x.key : x.device.serial) || (c.candidates.length === 1 ? '' : null);
+  let chosen = c.candidates.find(x => keyOf(x) && keyOf(x) === c.serial) ? c.serial : null;
   const rows = c.candidates.map(x => {
     const key = keyOf(x);
     const radio = h('input', { type: 'radio', name: 'identify-board', value: key ?? '', class: 'identify-pick', disabled: key == null, checked: chosen != null && key === chosen });

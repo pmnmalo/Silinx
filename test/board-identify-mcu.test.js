@@ -153,3 +153,31 @@ test('#8232 an MSP430 LaunchPad\'s Identify refused, said; the MCP\'s program_bo
   assert.equal(sig.text.split('\n')[0], 'nucleo: board 1 (serial 066DFF551) signals: LED LD2 blinking 1 time, 3 rounds, then its program running again. use \'066DFF551\' stores it as nucleo\'s board.');
   assert.match(tclOf('nucleo-f401re'), /^adapter serial 066DFF551$/m);
 });
+
+// #8487: two CH340 Unos (no serial number): each keyed by its port, Show Sign resets the one asked for, This One stores its
+// port, which the match then takes; two boards of one serial number (an older CP2102's 0001) by their ports too; two
+// Nucleos whose ST-Links share one serial number: OpenOCD picks by serial number, so neither signals, said
+test('#8487 boards with no serial number or a shared one: keyed by their ports; a shared ST-Link serial number refused, said', { skip: POSIX_ONLY }, async () => {
+  const CH = { vendor: '1a86', product: '7523', name: 'USB Serial' };
+  await P.createProject({ name: 'ch340s', template: 'uart-avr' });
+  boards([{ ...CH, port: '/dev/cu.usbserial-110' }, { ...CH, port: '/dev/cu.usbserial-120' }]);
+  const c = await I.identifyCandidates('ch340s', 'uno');
+  assert.deepEqual(c.candidates.map(x => [x.number, x.key, x.signal]), [[1, '/dev/cu.usbserial-110', true], [2, '/dev/cu.usbserial-120', true]]);
+  const j = await signal('ch340s', 'uno', 2);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.equal(j.result.serial, '/dev/cu.usbserial-120');
+  assert.deepEqual(resets().slice(-1), ['/dev/cu.usbserial-120']);
+  assert.deepEqual(await I.rememberBoard('ch340s', { node: 'uno', serial: j.result.serial }), { node: 'uno', serial: '/dev/cu.usbserial-120' });
+  const again = await I.identifyCandidates('ch340s', 'uno');
+  assert.deepEqual([again.serial, again.candidates.map(x => x.of)], ['/dev/cu.usbserial-120', [null, 'uno']]);
+  // (a serial number both share: their ports their keys)
+  boards([{ ...CH, serial: '0001', port: '/dev/cu.usbserial-130' }, { ...CH, serial: '0001', port: '/dev/cu.usbserial-140' }]);
+  assert.deepEqual((await I.identifyCandidates('ch340s', 'uno')).candidates.map(x => [x.key, x.signal]), [['/dev/cu.usbserial-130', true], ['/dev/cu.usbserial-140', true]]);
+  // (two ST-Links of one serial number: OpenOCD cannot pick either)
+  await made('stclones', 'nucleo-f401re');
+  boards([N1, { ...N1 }]);
+  const st = await I.identifyCandidates('stclones', 'nucleo');
+  assert.deepEqual(st.candidates.map(x => [x.key, x.signal]), [[null, false], [null, false]]);
+  await assert.rejects(I.startIdentify('stclones', { node: 'nucleo', number: 1 }),
+    { message: 'nucleo: the board USB 0483:374b, serial 066DFF551 (STM32 STLink) has a serial number another connected board shares: its programmer cannot pick it among the others' });
+});

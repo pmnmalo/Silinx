@@ -76,6 +76,16 @@ export function deviceText(d) {
 }
 
 /**
+ * A connected device's key, the one a node's stored board names (#8487): its serial number when no other connected device
+ * of its USB id has it (a CH340 has none, an older CP2102 gives every board 0001, ST-Link V2 clones one serial number), else
+ * its port (its serial port's address: stable while it stays in the same USB socket), or null (none to tell it by).
+ */
+export function boardKey(d, devices = []) {
+  if (d.serial && !devices.some(o => o !== d && o.vendor === d.vendor && o.product === d.product && o.serial === d.serial)) return d.serial;
+  return d.port ?? null;
+}
+
+/**
  * The System `sys`'s FPGA and microcontroller nodes matched to the connected `devices` ([{ vendor, product (4 hex
  * digits, lower case), serial, name, port }]): { nodes: [{ id, device (the matched one, or null), message (a problem,
  * or null) }] } in the plan's order. A node with a serial number takes the device with it; the others a device of their
@@ -83,7 +93,9 @@ export function deviceText(d) {
  * that could be it, or one device two nodes could take (`… could be …: give … its board's serial number`), has its
  * message; a node with no known USB id too. A node with no device has its `candidates`: the connected boards of its kind
  * that no node took (Identify's, #8232); one whose serial number is not connected, `stale` (that serial number): another
- * board of its kind is never taken in its place, its message says it is there (use it, or identify it).
+ * board of its kind is never taken in its place, its message says it is there (use it, or identify it). A node's serial
+ * number is its board's key (boardKey: a port for a board whose serial number another connected board shares, or that has
+ * none, #8487); one that several connected boards share takes none of them, said.
  */
 export function matchBoards(sys, devices = []) {
   const all = (sys?.nodes || []).filter(n => n.kind === 'fpga' || n.kind === 'mcu');
@@ -94,8 +106,11 @@ export function matchBoards(sys, devices = []) {
   // (a serial number first: its own device)
   for (const n of nodes.filter(x => x.usb?.serial)) {
     const ids = nodeUsbIds(n);
-    const d = devices.find(x => x.serial === n.usb.serial && (!ids.length || ids.some(id => fits(x, id))));
-    if (d) { out.get(n.id).device = d; taken.add(d); } else Object.assign(out.get(n.id), { stale: n.usb.serial, message: `${n.id}: no board connected for it (${want(n)}, serial ${n.usb.serial})` });
+    const mine = x => !ids.length || ids.some(id => fits(x, id));
+    const d = devices.find(x => boardKey(x, devices) === n.usb.serial && mine(x));
+    const shared = d ? [] : devices.filter(x => x.serial === n.usb.serial && mine(x));
+    if (d) { out.get(n.id).device = d; taken.add(d); } else if (shared.length > 1) out.get(n.id).message = `${n.id}: ${shared.length} connected boards share the serial number ${n.usb.serial} (${shared.map(deviceText).join('; ')}): identify the one to use (by its port)`;
+    else Object.assign(out.get(n.id), { stale: n.usb.serial, message: `${n.id}: no board connected for it (${want(n)}, serial ${n.usb.serial})` });
   }
   // (the others: a node whose one board is no other's alone takes it, until none is left to take; a Nano that can only be
   // the CH340 leaves the Uno its ATmega16U2)

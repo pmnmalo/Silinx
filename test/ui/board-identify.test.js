@@ -8,6 +8,7 @@
 // stand-in, test/fixtures/serial-reset-stub), in Portuguese too. (Properties' USB serial, its Identify… and Forget: test/ui/circuit-node-psclocks-usb; a
 // board's context menu's Identify…: test/ui/device-change-board, test/ui/device-delete.) Two Basys2 whose Adept gives the USB
 // listing no serial number (#8484): listed by their own, djtgcfg enum's, board 2 signalled by it and stored; in Portuguese.
+// Two CH340 Unos with no serial number (#8487): each by its port, board 2 reset by it and stored by it.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -179,4 +180,29 @@ uiTest('#8484 Identify on the local server: two Basys2 with no USB serial number
     await press(page, 'Cancelar');
   } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 120000 });
+
+// #8487: two CH340 Unos, no serial number: each its port as its key, both can be picked; Show Sign resets board 2 by its
+// port, This One stores its port as the Uno's board on this computer
+uiTest('#8487 Identify: two CH340 boards with no serial number told apart by their ports, board 2 stored by its port', E, async (page) => {
+  if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
+  const CH = { vendor: '1a86', product: '7523', name: 'USB Serial' };
+  boards({ ...CH, port: '/dev/cu.usbserial-110' }, { ...CH, port: '/dev/cu.usbserial-120' });
+  fs.writeFileSync(path.join(dir, 'arduino-ports.json'), '[]');
+  fs.rmSync(path.join(dir, 'resets.json'), { force: true });
+  await makeProject(env, { name: 'Ch340s', template: 'uart-avr' });
+  await page.openProject('Ch340s');
+  await page.leftTab('design');
+  await page.eval(() => { window.__picked = undefined; import('/js/board-identify-ui.js').then((m) => m.identifyBoard('uno')).then((v) => { window.__picked = v; }); });
+  await title(page, 'Identify the Board');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .identify-row')].map((r) => [r.querySelector('.identify-pick').disabled, r.querySelector('.identify-signal').disabled])), [[false, false], [false, false]]);
+  await page.eval(() => document.querySelectorAll('.dlg .identify-signal')[1].click());
+  await page.waitConsole(/^Identify uno: \/dev\/cu\.usbserial-120 reset \(its DTR\)\.$/m, { timeout: 30000 });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'resets.json'), 'utf8')), ['/dev/cu.usbserial-120']);
+  await page.eval(() => document.querySelectorAll('.dlg .identify-pick')[1].click());
+  await press(page, 'This One');
+  await page.waitFor(() => window.__picked !== undefined, [], { what: 'This One' });
+  assert.equal(await page.eval(() => window.__picked), '/dev/cu.usbserial-120');
+  assert.ok(Object.values(serials()).some((v) => v.uno === '/dev/cu.usbserial-120'), JSON.stringify(serials()));
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
 }, { timeout: 120000 });

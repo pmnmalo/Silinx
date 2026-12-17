@@ -2358,6 +2358,17 @@ chosen as the device's board on this computer, so Program takes it without askin
   device), on the local server only when it is the only board of its kind (its programmer takes it unpicked; among
   several, refused: `the board … has no serial number: its programmer cannot pick it among the others`); its row is chosen
   only when it is the only one of its kind, and This One then stores none (any board of its kind: Program takes the only one).
+- **A board with no serial number of its own: its port** (#8487, `core/bench-usb.js` `boardKey`): a serial number is a
+  board's key only when no other connected board of its USB id has it (a CH340 gives none; an older CP2102 gives every board
+  `0001`; ST-Link V2 clone dongles one serial number); else its key is its port (its serial port's address, arduino-cli's,
+  stable while it stays in the same USB socket), or none. Identify's rows take that key (This One stores the port; an
+  Arduino's Show Sign resets it by its port; a board whose programmer picks it by serial number, an FPGA's or OpenOCD's,
+  signals among several only by a serial number of its own: `… has a serial number another connected board shares: its
+  programmer cannot pick it among the others`); Choose the Board and Use This Board the same. A stored serial number that
+  several connected boards share takes none of them (`uno: 2 connected boards share the serial number 0001 (…): identify the
+  one to use (by its port)`), and Program refuses a board picked for a programmer that picks by serial number when another
+  connected board has that number too (`its board's serial number … is another connected board's too: its programmer cannot
+  pick it (…)`).
 - The MCP's `program_board` with `device` and `identify` (`true`: the boards listed, numbered, each with its sign; `N`: board N
   signals, a board with no serial number said so: `board 1 (no serial number) signals: …`), `use` (a serial number stored as the device's board on this computer) and `forget`.
 

@@ -16,7 +16,7 @@ import { logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { dialog, h, downloadText } from './ui.js';
-import { deviceText } from '/core/bench-usb.js';
+import { deviceText, boardKey } from '/core/bench-usb.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { programRefusal, summaryLines } from '/core/bench-program.js';
 import { shownSystem } from './design-bench.js';
@@ -52,21 +52,23 @@ async function offerHex(s) {
 const WEB_SERIAL = Symbol('Web Serial'), BROWSER = Symbol('this browser'), STORED = Symbol('stored');
 async function pickBoard(s, devices, webSerial = false) {
   // (its stored board not connected, one other of its kind there: never taken silently, #8232)
+  // (its key: its serial number, or its port when it has none of its own, #8487)
   const other = s.stale && s.candidates?.length === 1 ? s.candidates[0] : null;
-  if (other?.serial) {
+  const same = other && (devices.find(d => ['vendor', 'product', 'serial', 'port'].every(k => d[k] === other[k])) ?? other), otherKey = same && boardKey(same, devices);
+  if (otherKey) {
     const v = await dialog({
       title: 'Use Another Board',
       body: h('div', {}, h('p', {}, `${s.id}: its board (serial ${s.stale}) is not connected; another of its kind is:`), h('p', { 'data-no-i18n': 'true' }, deviceText(other)),
         h('p', {}, 'Use it, and store it as its board on this computer?')),
       buttons: [{ label: 'Use This Board', value: 'use', primary: true }, { label: 'Identify…', value: 'identify' }, { label: 'Skip', value: null }],
     });
-    if (v === 'use') { try { await api.rememberBoard(S.project.name, s.id, other.serial); return STORED; } catch (e) { logError(`${s.id}: ${e.message}`); return null; } }
+    if (v === 'use') { try { await api.rememberBoard(S.project.name, s.id, otherKey); return STORED; } catch (e) { logError(`${s.id}: ${e.message}`); return null; } }
     if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) != null ? STORED : null;
     return null;
   }
-  const keyed = devices.filter(d => d.serial || d.port);
+  const keyed = devices.filter(d => boardKey(d, devices));
   if (!keyed.length && !webSerial) return null;
-  const sel = keyed.length ? h('select', { class: 'sys-pick-board' }, ...keyed.map(d => h('option', { value: d.serial || d.port }, deviceText(d)))) : null;
+  const sel = keyed.length ? h('select', { class: 'sys-pick-board' }, ...keyed.map(d => h('option', { value: boardKey(d, devices) }, deviceText(d)))) : null;
   const v = await dialog({
     title: 'Choose the Board',
     body: h('div', {}, h('p', {}, `The board to program the node ${s.id} on:`), sel || h('p', {}, 'No connected board was found by the local server.')),

@@ -94,3 +94,22 @@ test('#6651 Program All\'s summary: a line a node, programmed, failed or not pro
   ]);
   assert.deepEqual(summaryLines([]), []);
 });
+
+// #8487: a board chosen by its key (its port when its serial number is another's too); a programmer that picks its board by
+// its serial number refused one another connected board shares
+test('#8487 a shared serial number: a board picked by its port; a JTAG or ST-Link board of a shared serial number refused', () => {
+  const Z1 = { vendor: '2341', product: '0043', serial: '0001', port: '/dev/cu.usbmodem201' }, Z2 = { ...Z1, port: '/dev/cu.usbmodem202' };
+  assert.equal(deviceByKey([Z1, Z2], '/dev/cu.usbmodem202'), Z2);
+  assert.equal(deviceByKey([Z1, Z2], '0001'), null, 'a shared serial number names no board');
+  assert.equal(deviceByKey([Z1], '0001'), Z1);
+  const [, u] = steps([Z1, Z2, ADEPT], { chosen: { uno: '/dev/cu.usbmodem202' } });
+  assert.deepEqual([u.device, u.refused], [Z2, null]);
+  // (two Adepts of one serial number: the FPGA's chosen one refused, its programmer picks by serial number)
+  const D2 = { ...ADEPT };
+  const [f] = steps([UNO_A, ADEPT, D2], { chosen: { fpga: 'D1' } });
+  assert.equal(f.refused, 'no connected board with the serial number or port D1');
+  const BP = { id: 'bp', kind: 'mcu', board: 'bluepill', interfaces: [], usb: { serial: 'STV2' } }, ST = { vendor: '0483', product: '3748', serial: 'STV2', port: '/dev/cu.usbmodem301' };
+  const plan = { nodes: [entry('bp', 'mcu', { programmer: 'stlink', image: 'bp/main.elf' })] };
+  const [b] = steps([ST, { ...ST, port: '/dev/cu.usbmodem302' }], { chosen: { bp: '/dev/cu.usbmodem301' } }, plan, { nodes: [BP] });
+  assert.equal(b.refused, 'its board\'s serial number STV2 is another connected board\'s too: its programmer cannot pick it (USB 0483:3748, serial STV2 (port /dev/cu.usbmodem301))');
+});
