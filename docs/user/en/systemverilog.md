@@ -180,6 +180,21 @@ Bin #(string, 4) names;    // a Bin of up to 4 strings
 Bin small;                 // Bin #(int, 2)
 ```
 
+A test bench's processes can wait for each other with named events. `e.triggered` stays true for the rest of the time
+step of its trigger, so a process that starts waiting a moment later in the same step does not miss it:
+
+```systemverilog
+event done;
+initial begin
+  // … stimulus …
+  -> done;
+end
+initial begin
+  wait (done.triggered);      // the trigger is not missed, even in the same time step
+  $display("finished at %0t", $time);
+end
+```
+
 ## Not supported yet
 
 SystemVerilog's other verification features are coming in phases (#8664): randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not

@@ -456,7 +456,7 @@ function typeOf(E, ts, allowUnconstrained) {
       if (!ts.range && ts.signedOnly) return { ...BIT, s: true, signedOnly: true };
       if (!ts.range) {
         if (ts.unconstrained) return { ...vecT(1, ts.signed), unconstrained: true, ...mk };
-        return { ...BIT, s: !!ts.signed };
+        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}) };   // (a named event's, its .triggered, #8814)
       }
       const r = evalRange(E, ts.range), { left, right, desc } = r;
       const w = rangeLen(r);

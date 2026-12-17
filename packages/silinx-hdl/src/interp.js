@@ -197,6 +197,7 @@ export function evalE(n, ctx) {
       const s = n.sig, sim = ctx.sim;
       if (n.a === 'last_value') return s.prev ?? s.val;
       const now = sim ? sim.now : 0, lt = s.lastT;
+      if (n.a === 'triggered') return V.fromBool(lt !== undefined && lt === now);   // (a SystemVerilog event's, #8814)
       if (n.a === 'last_event') return V.fromInt(lt === undefined ? 2 ** 53 - 1 : now - lt, 64, true);
       const T = V.toNum(evalE(n.T, ctx));
       if (T === 0 || lt === now) return V.fromBool(!(sim && s.evStamp === sim.stamp) && (T === 0 || lt !== now));

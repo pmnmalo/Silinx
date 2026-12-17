@@ -236,6 +236,9 @@ function bindExpr0(E, e, expect, loc) {
 
 // VHDL record element selection r.f: the element of the record (an array of its fields)
 export function fieldNode(E, base, name, loc) {
+  // (a named event's e.triggered: triggered in this time step, #8814; its ref: the event read, so a wait wakes on it)
+  if (name === 'triggered' && !base.t.event && !base.t.members && base.t.kind !== 'class') throw new ElabError(`'triggered' is a named event's: '${base.name ?? 'it'}' is not an event`, loc);
+  if (base.k === 'sig' && base.t.event && name === 'triggered') return { k: 'sigattr', a: 'triggered', sig: base.sig, ref: base, t: { kind: 'logic', w: 1, s: false } };
   if (base.t.kind === 'class' || base.t.kind === 'null') {   // (a class's property through a handle, #8804)
     const p = svClasses(ElabError, loc).propNode(E, base, name, loc);
     if (p) return p;
