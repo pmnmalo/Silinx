@@ -149,6 +149,10 @@ export const stmtMethods = {
         if (this.accept(';')) return w;
         return { kind: 'block', label: null, decls: [], stmts: [w, this.stmt()] };
       }
+      if (this.isWord('wait_order') && this.is('(', this.peek())) {   // (IEEE 1800 15.5.4: refused, #8814)
+        this.error('wait_order is not supported: wait for each event in turn, @(a); @(b);');
+        throw new Sync();
+      }
       if (this.is('disable') && this.is('fork', this.peek())) { this.next(); this.next(); this.expect(';'); return { kind: 'disablefork' }; }
       if (this.is('disable')) {   // disable <named block | task>
         this.next();
@@ -156,12 +160,15 @@ export const stmtMethods = {
         this.expect(';');
         return { kind: 'disable', label };
       }
-      if (this.is('->')) {   // trigger a named event (toggles its variable)
+      // trigger a named event (toggles its variable); ->> e: in the nonblocking region (SystemVerilog, #8814)
+      if (this.is('->')) {
+        const nb = this.is('>', this.peek());   // (read as -> then >)
+        if (nb) { this.svUse('->>'); this.next(); }
         this.next();
         const name = this.hierName();
         this.expect(';');
         const ref = { op: 'ref', name };
-        return { kind: 'assign', target: ref, value: { op: 'unary', o: '~', a: ref }, nonblocking: false, delay: null };
+        return { kind: 'assign', target: ref, value: { op: 'unary', o: '~', a: ref }, nonblocking: nb, delay: null, trigger: true };
       }
       if (t.t === 'sys' && (SYS_NOARG.has(t.v) || !['=', '<=', '['].some(v => this.is(v, this.peek())))) {
         this.next();

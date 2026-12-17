@@ -1685,6 +1685,12 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   name without its parameters (`Stack#2`). Errors: two specializations' handles mixed, more values than parameters, a
   parameter with no default given none, a type given for a value or a value for a type, a value that is not constant,
   `#(…)` after a class with no parameters.
+- **Events** (#8814, IEEE 1800 15.5): a named event (`event e;`) is triggered by `-> e` and waited for by `@(e)`, as in
+  Verilog; `e.triggered` is 1 from its trigger to the end of that time step, so `wait (e.triggered)` goes on whether it
+  starts before or after the trigger in the same time step (the race `@(e)` has); `->> e` triggers it in the
+  nonblocking region, after the time step's blocking assignments. `->>` in a Verilog file (`.v`) is named a
+  SystemVerilog construct. Errors: an event assigned another event or `null` (event variables are not supported),
+  `->` or `.triggered` of what is not an event, and `wait_order`, refused by name.
 
 ## The verification plan and the regression
 

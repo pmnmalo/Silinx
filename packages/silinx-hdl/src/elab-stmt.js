@@ -106,10 +106,15 @@ function bindStmt0(E, s, loc) {
       if (aw) return aw;
       const target = bindLvalue(E, s.target, loc);
       // (others => v) into a slice of run-time bounds: v into each of its elements (#11)
+      const evMsg = () => `event '${target.name}' is triggered by -> ${target.name}: it is not assigned another event or null`;
+      if (target.t.event && s.value.op === 'ref' && s.value.name === 'null') throw new ElabError(evMsg(), loc);
       const fill = target.k === 'daslice' && s.value.op === 'aggregate' && s.value.items.length === 1
         && s.value.items[0].choices?.length === 1 && s.value.items[0].choices[0] === 'others';
       const value = fill ? { k: 'afill', a: bindExpr(E, s.value.items[0].value, target.t.elem, loc), t: target.t } : bindExpr(E, s.value, target.t, loc);
       if (E.lang === 'verilog') ctxSize(value, target.t.w);
+      // (an event made another, or null, IEEE 1800 15.5.5: not supported; the trigger -> e is an assignment too, #8814)
+      if (target.t.event && value.k === 'sig' && value.t.event) throw new ElabError(evMsg(), loc);
+      if (s.trigger && !target.t.event) throw new ElabError(`'${target.name ?? 'it'}' is not an event: -> triggers a named event`, loc);
       checkAssignable(E, target, value, loc);
       const root = lroot(target.k === 'cat' ? target.parts[0] : target);
       if (E.lang === 'vhdl' && s.nonblocking && root.k === 'loc' && !E.inFunction) diag(E, `'${root.name}' is a variable: use ':='`, loc, 'warning');

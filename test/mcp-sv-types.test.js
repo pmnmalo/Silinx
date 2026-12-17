@@ -132,6 +132,16 @@ const PTB = `module tb;
 endmodule
 `;
 
+const ETB = `module tb;
+  event done;
+  initial begin #3 ->> done; end
+  initial begin
+    wait (done.triggered);
+    $display("done at %0t", $time);
+  end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -159,6 +169,9 @@ before(async () => {
   await ok('write_file', { project: 'pc', path: 'sim/bins.sv', text: PKG });
   await ok('write_file', { project: 'pc', path: 'sim/tb.sv', text: PTB });
   await ok('set_top', { project: 'pc', sim_top: 'tb' });
+  await ok('new_project', { name: 'ev' });
+  await ok('write_file', { project: 'ev', path: 'sim/tb.sv', text: ETB });
+  await ok('set_top', { project: 'ev', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -223,5 +236,11 @@ test("simulate runs a class's static members and local ones, with no warning; it
 test("simulate runs a parameterized class of a package, with no warning (#8804)", async () => {
   const r = await ok('simulate', { project: 'pc', time_ns: 10 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 1 0 a']);
+  assert.deepEqual(r.data.warnings, []);
+});
+
+test("simulate runs a test bench's events: ->> and wait (e.triggered), with no warning (#8814)", async () => {
+  const r = await ok('simulate', { project: 'ev', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: done at 3']);
   assert.deepEqual(r.data.warnings, []);
 });
