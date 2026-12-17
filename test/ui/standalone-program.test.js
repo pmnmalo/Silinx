@@ -12,7 +12,8 @@
 //   - the ULX3S: blinky's .bit made in the browser, loaded into the ECP5's SRAM through its FT231X in bit-bang mode (DONE);
 //   - the MachXO3LF Starter Kit (#6200): blinky's .bit made in the browser, loaded into the MachXO3's SRAM through its FT2232H (DONE);
 //   - the Spartan-3E Starter Kit (#8494): its USB (an embedded Platform Cable) not driven by the browser: iMPACT's Initialize
-//     Chain and Program FPGA refused, said, no Digilent Adept asked for; in Portuguese.
+//     Chain and Program FPGA refused, said, no Digilent Adept asked for; in Portuguese;
+//   - iMPACT's note by the board's USB (#8519): the Basys2's Adept, the Basys 3's FT2232H, the S3E Starter's refusal; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -285,3 +286,37 @@ uiTest('#8494 browser edition: the S3E Starter\'s USB not driven: Initialize Cha
     await run(true);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
 }, { url: () => 'about:blank', timeout: 180000 });
+
+// #8519: iMPACT's note by the board's USB: the Basys2's Adept (udev 1443, its PROM), the Basys 3's FT2232H (udev 0403, no
+// Adept), the S3E Starter's refusal; a line each, in English and in Portuguese
+uiTest('#8519 browser edition: iMPACT\'s note by the board: the Basys2\'s Adept, the Basys 3\'s FT2232H, the S3E Starter refused; Portuguese', E, async (page) => {
+  // (the project's iMPACT, its note once it names what is expected: `want` its first line's)
+  const note = async (name, want) => {
+    await page.eval((n) => window.Silinx.project?.name === n || window.SilinxApp.openProject(n), name);
+    await page.waitFor((n) => window.Silinx.project?.name === n, [name], { what: name });
+    await page.eval(() => window.SilinxApp.openImpact());
+    await page.waitFor((w) => new RegExp(w).test(document.querySelector('.doc:not([hidden]) .note-box div')?.textContent ?? ''), [want], { what: `${name}'s note` });
+    return page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .note-box div')].map((d) => d.textContent));
+  };
+  const S3E = 'Xilinx Spartan-3E Starter Kit (Digilent, rev D)';
+  const check = async (pt) => {
+    const b2 = await note('WebNoteB2', 'Adept'), b3 = await note('WebNoteB3', 'FT2232H'), s3e = await note('WebNoteS3e', 'Spartan-3E');
+    const udev = (n) => n.find((l) => l.startsWith('• Linux'))?.match(/idVendor}=="(\w+)"/)?.[1];
+    assert.equal(b2[0], pt ? 'O browser programa a FPGA pela porta USB da própria placa (o seu USB Digilent Adept), com WebUSB: Chrome ou Edge, não Firefox nem Safari, nem nenhum browser num iPad ou iPhone (aí todos usam o motor do Safari).'
+      : 'The browser programs the FPGA through the board\'s own USB port (its Digilent Adept USB), with WebUSB: Chrome or Edge, not Firefox or Safari, nor any browser on an iPad or iPhone (all run on Safari\'s engine there).');
+    assert.deepEqual([b2.length, udev(b2), b3.length, udev(b3)], [6, '1443', 5, '0403']);
+    assert.match(b3[0], pt ? /\(o seu FT2232H\)/ : /\(its FT2232H\)/);
+    assert.ok(!b3.some((l) => /Adept|PROM/.test(l)), b3.join(' | '));
+    assert.deepEqual(s3e, [pt ? `Este browser não controla o USB da ${S3E}: programe-a a partir do servidor local.` : `This browser does not drive the ${S3E}'s USB: program it from the local server.`]);
+  };
+  await boot(page);
+  for (const [name, b] of [['WebNoteB2', 'basys2'], ['WebNoteB3', 'basys3'], ['WebNoteS3e', 's3e-starter']]) await newProject(page, name, 'blinky-fpga', b);
+  await check(false);
+  await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
+  try {
+    await boot(page);
+    await page.waitFor(() => document.documentElement.lang === 'pt', [], { what: 'Portuguese' });
+    await check(true);
+  } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
+  assert.deepEqual(problems(await page.consoleText()), []);
+}, { url: () => 'about:blank', timeout: 240000 });

@@ -2174,7 +2174,12 @@ with no board, the Adept's. Any other board (the S3, S3E and S3A Starter, the Pa
 6, the Mimas V2, the Intel DE boards) opens no chooser: its Program, Initialize Chain, PROM and logic analyzer's capture are
 refused in the console before its bitstream is asked for (`this browser does not drive the Numato Mimas V2's USB: program
 it from the local server`; `… program its PROM …`, `… capture its signals …`), as its Identify is (`… identify its boards
-…`). The local server and the MCP program them with their own tools, unchanged.
+…`). The local server and the MCP program them with their own tools, unchanged. iMPACT's note in the browser edition says
+the same, by the board (#8519, `core/usb-program-note.js`, a line each, translated): an Adept board's (its Digilent Adept
+USB, Adept's driver replaced by WinUSB with Zadig on Windows, a udev rule for vendor 1443 on Linux, its PROM programmed the
+same way), an FTDI board's (its chip named: the FT2232H, FT231X, FT232H, BL702 or BL616; FTDI's driver replaced on Windows,
+vendor 0403 on Linux), the OrangeCrab's DFU bootloader (vendor 1209), and for a board the browser does not drive its
+refusal alone (`This browser does not drive the Numato Mimas V2's USB: program it from the local server.`).
 
 - The Bench row's **Build Plan** says the plan in the console, one line a device:
   `fpga: out of date (fpga/uart.vhd changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG`.

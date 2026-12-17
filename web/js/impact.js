@@ -17,6 +17,7 @@ import { openOnlyDevice, quartusDevice } from '/packages/silinx-fpga/src/parts.j
 import { vendorFlashText } from '/core/vendor-flash.js';
 import { refusedProject, isTrusted } from '/core/trust.js';
 import { noWebUsb } from '/core/webusb-support.js';
+import { browserProgramNote } from '/core/usb-program-note.js';
 import { downloadUrl } from './download.js';
 import { procState } from './state-proc.js';
 
@@ -110,11 +111,8 @@ export function mountImpact(el) {
   const renderHelp = () => {
     const p = board?.programmer;
     if (api.standalone) {
-      help.textContent = 'The browser programs the FPGA through the board\'s own USB port (Digilent Basys2 / Nexys2), with WebUSB: Chrome or Edge, not Firefox or Safari, nor any browser on an iPad or iPhone (all run on Safari\'s engine there). The first time, choose the board in the list the browser shows.\n'
-        + '• Windows: if Digilent Adept is installed, its driver holds the board; to use it from the browser, give it the WinUSB driver with Zadig (zadig.akeo.ie; Adept then no longer sees it until its driver is put back).\n'
-        + '• Linux: allow access to the board (a udev rule: SUBSYSTEM=="usb", ATTR{idVendor}=="1443", MODE="0666").\n'
-        + '• Close Adept, iMPACT or the Silinx application first: one program at a time can use the board.\n'
-        + 'The Platform Flash (PROM) is programmed the same way: select it in the chain.';
+      // (by the board's USB as the browser drives it, a line each: translated each, #8519)
+      help.replaceChildren(...browserProgramNote(board).map((line) => h('div', {}, line)));
       return;
     }
     // (a board whose maker's tool writes its flash over its USB: that first, the way it is programmed, #3711)
