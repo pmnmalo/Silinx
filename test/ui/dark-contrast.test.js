@@ -79,7 +79,12 @@ async function themed(page, theme) {
   };
   return { check, bad };
 }
-const closeDialogs = (page) => page.eval(() => document.querySelectorAll('.dlg-overlay').forEach((d) => d.remove()));
+// (#8791: closed as the user closes them, their ✕, innermost first, so the command that opened one ends: one removed from
+// the page left it recording, and the next menu command waited for it, #8390)
+const closeDialogs = async (page) => {
+  await page.eval(() => { for (const d of [...document.querySelectorAll('.dlg-overlay')].reverse()) { const x = d.querySelector('.dlg-x'); if (x) x.click(); else d.remove(); } });
+  await page.waitNoDialog();
+};
 const tab = (page, name) => page.click(`#console-tabs .tab[data-page=${name}]`);
 // the next page of the wizard on top: false on its last page
 async function nextPage(page) {
