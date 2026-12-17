@@ -342,7 +342,7 @@ export function toDec(a, signed = a.s) {
  */
 export function svText(v, t) {
   if (v?.str !== undefined) return JSON.stringify(v.str);
-  if (v?.cls !== undefined) return v.cls ? `${v.cls.name}#${v.id}` : 'null';   // (a class handle, #8804)
+  if (v?.cls !== undefined) return v.cls ? `${v.cls.tname ?? v.cls.name}#${v.id}` : 'null';   // (a class handle, #8804)
   if (Array.isArray(v)) return `'{${v.map(e => svText(e, t?.elem)).join(', ')}}`;
   if (v instanceof Map) {
     const num = k => k[0] === 'n', order = ([a], [b]) => (num(a) && num(b) ? (BigInt(a.slice(1)) < BigInt(b.slice(1)) ? -1 : 1) : a < b ? -1 : 1);

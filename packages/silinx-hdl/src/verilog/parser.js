@@ -60,14 +60,17 @@ class Parser {
   }
   isWord(v, t = this.tok) { return t.t === 'id' && t.v === v; }
   // does a declaration start here with a data type (not an instance of a module: `bit u1 (…)`)
+  // a type's word: a built-in one or a typedef's (a parameterized class's argument, C #(int))
+  isTypeWord() { return this.tok.t === 'id' && (TYPEWORDS.has(this.tok.v) || this.typeNames.has(this.tok.v)); }
   isTypeStart() {
     const t = this.tok;
     if (t.t !== 'id') return false;
     if (t.v === 'struct' || t.v === 'enum' || t.v === 'union') return this.peek().t === 'id' || this.is('{', this.peek());
     // p::type_t name / p::type_t [7:0] name
-    if (this.is('::', this.peek()) && this.peek(2).t === 'id') { const a = this.peek(3); return a.t === 'id' || this.is('[', a); }
+    if (this.is('::', this.peek()) && this.peek(2).t === 'id') { const a = this.peek(3); return a.t === 'id' || this.is('[', a) || (this.is('#', a) && this.is('(', this.peek(4))); }
     if (!TYPEWORDS.has(t.v) && !this.typeNames.has(t.v)) return false;
     const p = this.peek();
+    if (this.typeNames.has(t.v) && this.is('#', p) && this.is('(', this.peek(2))) return true;   // C #(8) h (#8804)
     if (p.t === 'id') return !this.is('(', this.peek(2));
     return this.is('[', p) || this.is('signed', p) || this.is('unsigned', p);
   }
@@ -450,7 +453,7 @@ class Parser {
     const t = this.tok;
     // (SystemVerilog's string, #8782: a test bench's text, of any length; the VHDL front end's string type; a name after
     // it, as Verilog-2001 may name a net `string`)
-    if (this.isWord('string') && this.peek().t === 'id') { this.svUse('string'); this.next(); return { kind: 'string' }; }
+    if (this.isWord('string') && (this.peek().t === 'id' || this.is(')', this.peek()) || this.is(',', this.peek()))) { this.svUse('string'); this.next(); return { kind: 'string' }; }
     if (t.t === 'id' && ATOMS[t.v]) {
       if (!NAME_END.has(this.peek().v)) this.svUse(t.v);
       this.next();
@@ -464,13 +467,13 @@ class Parser {
     if (t.t === 'id' && this.is('::', this.peek()) && this.peek(2).t === 'id') {   // p::type_t
       this.next(); this.next();
       const n = `${t.v}::${this.ident()}`;
-      const dims = this.packedDims();
-      return { kind: 'named', name: n, ...(dims.length ? { dims } : {}) };
+      const params = this.classParams(), dims = this.packedDims();
+      return { kind: 'named', name: n, ...(params ? { params } : {}), ...(dims.length ? { dims } : {}) };
     }
     if (t.t === 'id' && this.typeNames.has(t.v)) {
       this.next();
-      const dims = this.packedDims();
-      return { kind: 'named', name: t.v, ...(dims.length ? { dims } : {}) };
+      const params = this.classParams(), dims = this.packedDims();   // (C #(8, int): a parameterized class's, #8804)
+      return { kind: 'named', name: t.v, ...(params ? { params } : {}), ...(dims.length ? { dims } : {}) };
     }
     if (this.isWord('bit')) { if (!NAME_END.has(this.peek().v)) this.svUse('bit'); this.next(); }
     const signed = !!this.accept('signed');

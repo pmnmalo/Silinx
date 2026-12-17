@@ -26,6 +26,8 @@ const thisRef = { op: 'ref', name: 'this' };
 /** Declaration d of a class (the parser's { kind: 'class', … }, or a `typedef class C;`'s { kind: 'classfwd' }) in
  *  scope E: its type, its properties and methods. */
 export function declareClass(E, d) {
+  // (a parameterized class: its template, a class for each list of values and types it is given, #8804)
+  if (d.params) { E.sc.def(d.name, { kind: 'type', t: { kind: 'classtpl', tpl: { d, E, specs: new Map() }, w: 0 } }); return; }
   const prev = E.sc.local?.(d.name) ?? E.sc.map?.get(d.name);
   const fwd = prev?.kind === 'type' && prev.t?.kind === 'class' && prev.t.cls.pending ? prev.t : null;
   if (d.kind === 'classfwd') {
@@ -35,8 +37,9 @@ export function declareClass(E, d) {
   let base = null;
   if (d.base) {
     const be = E.sc.lookup(d.base);
-    if (be?.kind !== 'type' || be.t?.kind !== 'class' || be.t.cls.pending) throw new ElabError(`class '${d.name}' extends '${d.base}', which is not a class${be?.t?.cls?.pending ? ' declared yet' : ''}`, d.loc);
-    base = be.t.cls;
+    const bt = be?.kind === 'type' && (be.t?.kind === 'classtpl' || d.baseParams) ? specialize(E, be.t, d.baseParams || [], d.base, d.loc) : be?.t;
+    if (be?.kind !== 'type' || bt?.kind !== 'class' || bt.cls.pending) throw new ElabError(`class '${d.name}' extends '${d.base}', which is not a class${bt?.cls?.pending ? ' declared yet' : ''}`, d.loc);
+    base = bt.cls;
   }
   // (a derived class's object: its base's properties first, at the same places, then its own; its methods its base's,
   // but the constructor, then its own over them; a class declared by typedef class first: that description filled)
@@ -112,10 +115,59 @@ function access(E, owner, q, what, loc) {
   if (q?.protected && !(E.cls && isA(E.cls, owner))) throw new ElabError(`${what} of class '${owner.name}' is protected: used only in its class and the classes that extend it`, loc);
 }
 
+/**
+ * The class of parameterized class t (its template) given args ({ expr } or { type }, in its parameters' order; the
+ * others their defaults), used as name: the same class for the same values and types (IEEE 1800-2017 8.25).
+ */
+export function specialize(E, t, args, name, loc) {
+  if (t?.kind !== 'classtpl') throw new ElabError(`'${name}' is not a parameterized class: #(…) gives a parameterized class's parameters`, loc);
+  const { d, E: TE, specs } = t.tpl;
+  if (args.length > d.params.length) throw new ElabError(`class '${d.name}' has ${d.params.length} parameter(s), given ${args.length}`, loc);
+  const sc = new Scope(TE.sc), key = [], shown = [];
+  d.params.forEach((p, k) => {
+    const a = args[k];
+    if (!a && !p.default) throw new ElabError(`class '${d.name}' needs a value for its parameter '${p.name}': it has no default`, loc);
+    if (p.isType) {
+      if (a && !a.type) throw new ElabError(`parameter '${p.name}' of class '${d.name}' is a type: given a value`, loc);
+      const pt = a ? elabType(E, a.type) : elabType({ ...TE, sc }, p.default);
+      sc.def(p.name, { kind: 'type', t: pt });
+      key.push(typeKey(pt)); shown.push(typeShown(pt));
+      return;
+    }
+    if (a?.type) throw new ElabError(`parameter '${p.name}' of class '${d.name}' is a value: given a type`, loc);
+    const want = p.type ? elabType({ ...TE, sc }, p.type) : null;
+    const n = a ? bindExpr(E, a.expr, want, loc) : bindExpr({ ...TE, sc }, p.default, want, p.loc);
+    let val;
+    try { val = constOf(E, n, loc); } catch (e) { if (e instanceof ElabError) throw new ElabError(`parameter '${p.name}' of class '${d.name}' takes a constant`, loc); throw e; }
+    sc.def(p.name, { kind: 'const', val, t: want ?? n.t });
+    key.push(JSON.stringify(val, (k2, v) => (typeof v === 'bigint' ? String(v) : v)));
+    shown.push(val.str !== undefined ? JSON.stringify(val.str) : val.x ? key[key.length - 1] : String(val.s && val.w && (val.v >> BigInt(val.w - 1)) & 1n ? val.v - (1n << BigInt(val.w)) : val.v));
+  });
+  const k = key.join('\u0000');
+  if (!specs.has(k)) {
+    const label = `${d.name}#(${shown.join(', ')})`;
+    const SE = { ...TE, sc };
+    declareClass(SE, { ...d, params: null });
+    const st = sc.local?.(d.name) ?? sc.map.get(d.name);
+    st.t.cls.name = label;
+    st.t.cls.tname = d.name;
+    specs.set(k, st.t);
+    checkClasses(SE, [{ ...d, params: null }]);
+  }
+  return specs.get(k);
+}
+const typeIds = new WeakMap();
+let typeCount = 0;
+const typeKey = t => (t.kind === 'class' ? `class:${typeIds.get(t.cls) ?? typeIds.set(t.cls, ++typeCount).get(t.cls)}` : JSON.stringify(t, (k, v) => (typeof v === 'bigint' ? String(v) : k === 'cls' ? undefined : v)));
+const typeShown = t => (t.kind === 'class' ? t.cls.name : t.name ?? (t.kind === 'str' ? 'string' : t.kind === 'logic' ? `logic${t.s ? ' signed' : ''} [${t.w - 1}:0]` : t.kind));
+
 /** The classes declared by decls in E: each method of each bound (its errors at its line), as a call would. */
 export function checkClasses(E, decls) {
   for (const d of decls) {
-    const cls = E.sc.lookup(d.name)?.t?.cls;
+    const t = E.sc.lookup(d.name)?.t;
+    // (a parameterized class: its methods checked in the class its defaults give, when every parameter has one)
+    if (t?.kind === 'classtpl') { if (t.tpl.d === d && d.params.every(p => p.default)) specialize(E, t, [], d.name, d.loc); continue; }
+    const cls = t?.cls;
     if (cls?.pending) diag(E, `class '${d.name}' is declared by typedef class but not defined`, d.loc);
     if (!cls || d.kind === 'classfwd') continue;
     for (const ent of cls.methods.values()) {

@@ -369,3 +369,86 @@ test('#8804 the errors of static, local, protected, const, extern and typedef cl
   assert.deepEqual(sim({ 't.sv': `${pre}module tb; C c, d; initial d = new c; endmodule\n` }, 'tb', { allowErrors: true }).out, ['null handle: copied by new (in tb/initial_2)']);
 });
 
+test('#8804 parameterized classes: values and types, their defaults, one class per specialization (its statics its own), a derived class of a specialization (8.25)', () => {
+  assert.deepEqual(run(`class Stack #(int DEPTH = 4, type T = int);
+  T items[$];
+  static int made = 0;
+  function new(); made++; endfunction
+  function bit push(T v); if (items.size() >= DEPTH) return 0; items.push_back(v); return 1; endfunction
+  function T pop(); return items.pop_back(); endfunction
+  function int room(); return DEPTH - items.size(); endfunction
+endclass
+class Named #(type T = string) extends Stack #(2, T);
+  function T top(); return items[items.size() - 1]; endfunction
+endclass
+module tb;
+  Stack s4;
+  Stack #(2) s2;
+  Stack #(2) s2b;
+  Stack #(3, string) ss;
+  Named nn;
+  bit ok;
+  initial begin
+    s4 = new; s2 = new; s2b = new; ss = new; nn = new;
+    ok = s2.push(1); ok = s2.push(2);
+    $display("%0d %0d %0d", s4.room(), s2.push(3), s2.room());
+    ok = ss.push("a"); ok = ss.push("b");
+    $display("%s %0d", ss.pop(), ss.room());
+    ok = nn.push("x"); ok = nn.push("y");
+    $display("%s %0d %0d %0d", nn.top(), s2.made, s4.made, ss.made);
+    s2b = s2;
+    $display("%p %p %0d", s2, nn, s2b == s2);
+  end
+endmodule
+`), ['4 0 0', 'b 2', 'y 2 1 1', 'Stack#2 Named#5 1']);
+});
+
+test('#8804 classes in packages: p::C, imported, C::x of an imported class, a parameterized one p::C #(…), a derived class of a specialization', () => {
+  assert.deepEqual(run(`package shapes;
+  class Box;
+    int w = 2;
+    static int made = 0;
+    function new(int a); w = a; made++; endfunction
+    function int twice(); return w * 2; endfunction
+  endclass
+  class Fifo #(type T = int, int N = 2);
+    T q[$];
+    function new(T first); q.push_back(first); endfunction
+    function int cap(); return N; endfunction
+  endclass
+  class Words extends Fifo #(string, 3);
+    function new(); super.new("w"); endfunction
+  endclass
+endpackage
+module tb;
+  import shapes::*;
+  shapes::Box a;
+  Box b;
+  shapes::Fifo #(byte, 8) f;
+  Words w;
+  initial begin
+    a = new(3); b = new(5); f = new(5); w = new;
+    $display("%0d %0d %0d %0d", a.twice(), b.w, shapes::Box::made, Box::made);
+    $display("%0d %0d %0d %s", f.q[0], f.cap(), w.cap(), w.q[0]);
+  end
+endmodule
+`), ['6 5 2 2', '5 8 3 w']);
+});
+
+test('#8804 parameterized classes\' errors: specializations mixed, parameters\' number, kind, constancy and defaults, #(…) of a class with none; a package\'s class\'s method checked', () => {
+  const pre = 'class P #(int N = 4, type T = int); T v; function int n(); return N; endfunction endclass class Q #(int M); endclass class R; endclass\n';
+  const errs = body => simulate([{ path: 't.sv', text: `${pre}module tb;\n${body}\nendmodule\n` }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`);
+  assert.deepEqual(errs('P #(4) a; P #(2) b; initial a = b;'), ["3: a handle of class 'P#(2, int)' assigned to one of class 'P#(4, int)'"]);
+  assert.deepEqual(errs('P #(4, byte) a; P b; initial a = b;'), ["3: a handle of class 'P#(4, int)' assigned to one of class 'P#(4, logic signed [7:0])'"]);
+  assert.deepEqual(errs('P #(4) a; P b; initial a = b;'), []);
+  assert.deepEqual(errs('P #(1, int, 3) a;'), ["3: class 'P' has 2 parameter(s), given 3"]);
+  assert.deepEqual(errs('Q q;'), ["3: class 'Q' needs a value for its parameter 'M': it has no default"]);
+  assert.deepEqual(errs('P #(int) a;'), ["3: parameter 'N' of class 'P' is a value: given a type"]);
+  assert.deepEqual(errs('P #(4, 5) a;'), ["3: parameter 'T' of class 'P' is a type: given a value"]);
+  assert.deepEqual(errs('R #(3) r;'), ["3: 'R' is not a parameterized class: #(…) gives a parameterized class's parameters"]);
+  assert.deepEqual(errs('int k; P #(k) a;'), ["3: parameter 'N' of class 'P' takes a constant"]);
+  assert.deepEqual(errs('class W #(int N = 1); function int f(); return nope; endfunction endclass'), ["3: 'nope' is not declared"]);
+  const pkg = simulate([{ path: 't.sv', text: 'package p;\n  class C; function int f(); return nope; endfunction endclass\nendpackage\nmodule tb; import p::*; endmodule\n' }], 'tb', { until: 10 });
+  assert.deepEqual(pkg.errors.map(e => `${e.line}: ${e.message}`), ["2: 'nope' is not declared"]);
+});
+

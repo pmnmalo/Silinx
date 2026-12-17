@@ -71,14 +71,16 @@ export const refuseMethods = {
     this.next();
     const name = this.ident();
     this.typeNames.add(name);
-    let base = null, baseArgs = null;
+    const params = this.classParamDecls();
+    let base = null, baseArgs = null, baseParams = null;
     if (this.isWord('extends')) {
       this.next();
       base = this.ident();
+      baseParams = this.classParams();
       if (this.accept('(')) { baseArgs = this.callArgs(); }
     }
     this.expect(';');
-    const cls = { kind: 'class', name, virtual, base, baseArgs, props: [], methods: [], loc };
+    const cls = { kind: 'class', name, virtual, base, baseArgs, props: [], methods: [], loc, ...(params ? { params } : {}), ...(baseParams ? { baseParams } : {}) };
     const outerAuto = this.autoScope;
     this.autoScope = true;
     try {
@@ -91,6 +93,37 @@ export const refuseMethods = {
     if (this.word('endclass')) this.next(); else this.error(`expected 'endclass' but found end of file`);
     if (this.accept(':')) this.ident();
     return cls;
+  },
+  // a parameterized class's parameters, #(int N = 4, type T = int) (IEEE 1800-2017 8.25), or null
+  classParamDecls() {
+    if (!this.accept('#')) return null;
+    this.expect('(');
+    const params = [];
+    if (!this.is(')')) do {
+      this.accept('parameter') || this.accept('localparam');
+      const loc = this.loc();
+      if (this.isWord('type')) {
+        this.next();
+        const name = this.ident();
+        this.typeNames.add(name);
+        params.push({ name, isType: true, default: this.accept('=') ? this.dataType() : null, loc });
+        continue;
+      }
+      const { type } = this.paramType();
+      const name = this.ident();
+      params.push({ name, type, default: this.accept('=') ? this.expr() : null, loc });
+    } while (this.accept(','));
+    this.expect(')');
+    return params;
+  },
+  // a parameterized class's specialization's values and types, C #(8, int), or null
+  classParams() {
+    if (!(this.is('#') && this.is('(', this.peek()))) return null;
+    this.next(); this.next();
+    const args = [];
+    if (!this.is(')')) do { args.push(this.isTypeWord() ? { type: this.dataType() } : { expr: this.expr() }); } while (this.accept(','));
+    this.expect(')');
+    return args;
   },
   classItem(cls) {
     if (this.accept(';')) return;

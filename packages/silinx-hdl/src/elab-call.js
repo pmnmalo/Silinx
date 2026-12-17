@@ -338,7 +338,8 @@ export function bindCall(E, entry, rawArgs, name, loc) {
   checkCallNesting(E, loc);
   const fn = boundFunction(entry, args, loc);
   if (decl.kind === 'task' || !fn.retT) throw new ElabError(`'${name}' is a procedure/task, not a function`, loc);
-  args.forEach((a, k) => { if (E.lang === 'verilog') ctxSize(a, fn.params[k].t.w); });
+  // (a value for a string parameter: its text, as an assignment's, #8812)
+  args.forEach((a, k) => { if (E.lang === 'verilog' && fn.params[k].t.kind === 'str') args[k] = stringOf(a); else if (E.lang === 'verilog') ctxSize(a, fn.params[k].t.w); });
   // a function's output / inout arguments (SystemVerilog f(k, o) in an expression): the actuals
   // are assigned when it returns
   const outs = decl.params.map((p, k) => (p.dir === 'out' || p.dir === 'inout') && argExprs[k] && isLvalueExpr(argExprs[k]) ? bindLvalue(E, argExprs[k], loc) : null);

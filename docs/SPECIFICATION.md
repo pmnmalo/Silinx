@@ -1673,8 +1673,18 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   classes may hold handles of each other. `new h` makes a copy of h's object: its properties' values, a handle among
   them the same object (a shallow copy). Errors: a local or protected member used outside, a const property assigned,
   a static method that uses a property, a static constructor or virtual method, an extern method with no body or not
-  as its prototype, a typedef class not defined, `new` of a value; at run time a copy of null. Parameterized classes
-  and classes in packages are the next step of #8804.
+  as its prototype, a typedef class not defined, `new` of a value; at run time a copy of null.
+- **Parameterized classes and classes in packages** (#8804, IEEE 1800 8.25, 26): `class C #(int N = 4, type T = int);`
+  has value and type parameters, given in order by `C #(8, string)` (the others their defaults; `C` alone all of them).
+  Each list of values and types makes a class of its own, named `C#(8, string)` in messages: two handles of one are
+  assigned and compared, of two different ones not; its static properties are its own. A class may extend a
+  specialization, `extends C #(2, T)`, its own parameters among the values. When every parameter has a default, the
+  class those make is checked with its module; another specialization's methods when it is first used. A class
+  declared in a package is used as `p::C` (`p::C #(…)` too), or by its name where the package is imported, its static
+  members as `C::x` or `p::C::x`; a package's methods are checked with the package. A handle is shown by its class's
+  name without its parameters (`Stack#2`). Errors: two specializations' handles mixed, more values than parameters, a
+  parameter with no default given none, a type given for a value or a value for a type, a value that is not constant,
+  `#(…)` after a class with no parameters.
 
 ## The verification plan and the regression
 
