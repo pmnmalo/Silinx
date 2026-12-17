@@ -25,11 +25,12 @@ async function importArchive(name, file, { libraries, origin, replace, symbols, 
       pkg = await readPcmPackage(new Uint8Array(await fsp.readFile(full)), { inflate: (d, limit) => zlib.inflateRawSync(d, { maxOutputLength: Math.max(1, limit) }) });
     } else {
       if (!st.isDirectory()) throw new Error(`file: '${file}' is not a folder`);
-      const names = (await fsp.readdir(full)).filter((n) => /^[A-Za-z0-9][A-Za-z0-9._+-]*\.kicad_sym$/.test(n));
+      // (its plain files only, never a symbolic link to a file elsewhere, #8722)
+      const names = (await fsp.readdir(full, { withFileTypes: true })).filter((d) => d.isFile() && /^[A-Za-z0-9][A-Za-z0-9._+-]*\.kicad_sym$/.test(d.name)).map((d) => d.name);
       if (names.length > MAX_DIR_FILES) throw new Error(`file: '${file}' has more than ${MAX_DIR_FILES} symbols`);
       const files = [];
       for (const n of names) {
-        const s = await fsp.stat(path.join(full, n));
+        const s = await fsp.lstat(path.join(full, n));
         if (s.isFile() && s.size <= SEXPR_LIMITS.maxBytes) files.push({ name: n, text: await fsp.readFile(path.join(full, n), 'utf8') });
       }
       pkg = symdirPackage(path.basename(full), files);

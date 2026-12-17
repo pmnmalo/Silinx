@@ -95,6 +95,21 @@ test('import_part with a package\'s .zip and a .kicad_symdir folder of the excha
   await fails('import_part', { project: 'Z', file: 'none.zip' }, 'file: no file \'none.zip\' in the exchange folder');
 });
 
+test('#8722 regression: a .kicad_symdir folder\'s symbolic link to a file elsewhere is not read, its plain files imported', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
+  const ex = path.join(tmp, 'exchange');
+  process.env.SILINX_MCP_FOLDER = ex;
+  fs.mkdirSync(path.join(ex, 'Linked.kicad_symdir'), { recursive: true });
+  const one = (name, value) => `(kicad_symbol_lib (version 20251024) (symbol "${name}" (property "Value" "${value}") (property "Footprint" "PinHeader_1x02_P2.54mm_Vertical") (symbol "${name}_1_1" (pin input line (name "A") (number "1")) (pin output line (name "Y") (number "2")))))`;
+  fs.writeFileSync(path.join(ex, 'Linked.kicad_symdir', 'BUF.kicad_sym'), one('BUF', 'TEST-BUF'));
+  // (a file outside the exchange folder, a library that parses: linked into the folder)
+  fs.writeFileSync(path.join(tmp, 'outside.kicad_sym'), one('SECRET', 'NOT-HERE'));
+  fs.symlinkSync(path.join(tmp, 'outside.kicad_sym'), path.join(ex, 'Linked.kicad_symdir', 'LEAK.kicad_sym'));
+  await ok('new_project', { name: 'K8722' });
+  const d = await ok('import_part', { project: 'K8722', file: 'Linked.kicad_symdir' });
+  assert.deepEqual(d.data.written, ['parts/Linked.kicad_symdir/BUF.kicad_sym']);
+  assert.ok(!fs.existsSync(path.join(tmp, 'ws', 'K8722', 'parts', 'Linked.kicad_symdir', 'LEAK.kicad_sym')));
+});
+
 test('part_libraries with catalogue: its parts, searched; import_part with a part: its refusals (no network here)', async () => {
   const c = await ok('part_libraries', { catalogue: true, query: 'nand hct' });
   assert.deepEqual(c.text.split('\n'), ['kicad-74xx/74HCT00: 74HCT00, as the 7400: Quad 2-input NAND (KiCad 74xx symbols 9.0.0, CC-BY-SA-4.0)']);
