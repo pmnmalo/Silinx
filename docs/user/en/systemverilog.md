@@ -349,9 +349,53 @@ endclass
 
 Not yet: a covergroup's `ref` arguments, and a class's covergroup sampled at an event (call its `sample()`).
 
+### Virtual interfaces
+
+A class cannot have an interface's instance, but it can hold a **virtual interface**, a handle to one: a driver writes
+the design's inputs through it, and a monitor waits on its clock and reads its signals. The test bench gives each one
+the instance (or a modport of it) when it makes it:
+
+```systemverilog
+class Driver;
+  virtual bus_if vif;
+  function new(virtual bus_if v); vif = v; endfunction
+  task send(bit [7:0] d);
+    @(posedge vif.clk);
+    vif.data <= d; vif.valid <= 1;
+    @(posedge vif.clk);
+    vif.valid <= 0;
+  endtask
+endclass
+
+class Monitor;
+  virtual bus_if.mon vif;                  // a modport: its signals only
+  function new(virtual bus_if.mon v); vif = v; endfunction
+  task run;
+    forever begin
+      @(posedge vif.clk);
+      if (vif.valid) $display("%0t got %0d", $time, vif.data);
+    end
+  endtask
+endclass
+
+module tb;
+  logic clk = 0;
+  always #5 clk = ~clk;
+  bus_if bus (clk);
+  Driver drv = new(bus);
+  Monitor mon = new(bus.mon);
+  initial begin
+    fork mon.run; join_none
+    drv.send(42);
+  end
+endmodule
+```
+
+A virtual interface is `null` until it is given one: using a null one's signal is an error when the simulation runs.
+
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): clocking blocks. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

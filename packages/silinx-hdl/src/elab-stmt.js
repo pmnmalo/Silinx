@@ -196,15 +196,15 @@ function bindStmt0(E, s, loc) {
     case 'event': {
       const stmt = s.stmt ? bindStmt(E, s.stmt, loc) : null;
       const triggers = s.events === 'all' ? triggersOfReads(stmt) : s.events.flatMap(ev => bindTrigger(E, ev.expr, ev.edge, loc));
-      return { k: 'event', triggers, stmt, loc };
+      return { k: 'event', triggers, stmt, loc, ...(triggers.some(t => t.dyn) ? { dyn: true } : {}) };
     }
     case 'wait': {
       const until = s.until ? vsize(E, bindExpr(E, s.until, null, loc)) : null;
       let triggers = [];
       if (s.on) triggers = s.on.flatMap(x => bindTrigger(E, x, 'any', loc));
-      else if (until) triggers = triggersOfReads(until);
+      else if (until) triggers = [...triggersOfReads(until), ...(containsKind(until, ['svc']) ? svClasses(ElabError, loc).vifTriggers(until, 'any') ?? [] : [])];   // (a virtual interface's signals too, #8836)
       if (until && !s.on && !triggers.length && !s.for) diag(E, 'wait until condition does not depend on any signal', loc, 'warning');
-      return { k: 'wait', until, triggers, forT: s.for ? bindExpr(E, s.for, null, loc) : null, level: !!s.level, loc };
+      return { k: 'wait', until, triggers, forT: s.for ? bindExpr(E, s.for, null, loc) : null, level: !!s.level, loc, ...(triggers.some(t => t.dyn) ? { dyn: true } : {}) };
     }
     case 'call': return bindCallStmt(E, s, loc);
     case 'report': return { k: 'report', msg: bindExpr(E, s.message, null, loc), sev: s.severity || 'note', loc };
@@ -357,6 +357,9 @@ export function bindCallStmt(E, s, loc) {
 export function bindTrigger(E, expr, edge, loc) {
   const n = bindExpr(E, expr, null, loc);
   if (n.k === 'sig') return [{ sig: n.sig, edge, pos: null }];   // pos null: the whole signal
+  // (a virtual interface's signal, #8836: the one it has when it waits)
+  const bit = n.k === 'bit' && n.index.k === 'c' && n.base.k === 'svc' && n.base.op === 'vifsig';
+  if ((n.k === 'svc' && n.op === 'vifsig') || bit) return svClasses(ElabError, loc).vifTriggers(bit ? n.base : n, edge, bit ? bitpos(n.base.t, V.toNum(n.index.val)) : null);
   if (n.k === 'bit' && n.base.k === 'sig' && n.index.k === 'c') return [{ sig: n.base.sig, edge, pos: bitpos(n.base.t, V.toNum(n.index.val)) }];
   const reads = readsOf(n);
   if (edge !== 'any') diag(E, 'edge on a complex expression: treated as any change', loc, 'warning');

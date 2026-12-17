@@ -10,7 +10,7 @@ import { Sync } from './parser-defs.js';
 
 // what each construct is, in the message: "'<word>': <what>, of SystemVerilog's verification language, …"
 const WHAT = Object.assign(Object.create(null), {
-  virtual: 'a virtual interface', import: 'the DPI (a C function called)',
+  import: 'the DPI (a C function called)',
   export: 'the DPI (a function exported to C)',
 });
 // the words a declaration's type starts with that the lexer reads as names
@@ -36,12 +36,43 @@ export const refuseMethods = {
     if (this.word('constraint')) return 'constraint';
     // (rand bit [3:0] x; rand my_t y: a declaration after it; not an instance of a module named rand)
     for (const w of ['rand', 'randc']) if (this.word(w) && (this.peek().t === 'kw' || TYPE_WORDS.has(this.peek().v) || this.typeNames.has(this.peek().v))) return w;
-    if (this.word('virtual') && (this.word('interface', this.peek()) || (this.peek().t === 'id' && !this.word('class', this.peek())))) return 'virtual';
+    // (a virtual interface's type, the flattener's: virtual interface bus_if (…), #8836; else a name no interface has)
+    if (this.word('virtual') && !this.isVirtualType() && (this.word('interface', this.peek()) || (this.peek().t === 'id' && !this.word('class', this.peek())))) return 'virtual';
     if ((this.word('import') || this.word('export')) && this.peek().t === 'str' && /^DPI/.test(this.peek().v)) return this.tok.v;
     return null;
   },
+  /** At `virtual interface bus_if[.mp] (`: a virtual interface's type, as the interfaces' flattening writes it (#8836). */
+  isVirtualType(t = 0) {
+    if (!this.word('virtual', this.peek(t)) || !this.word('interface', this.peek(t + 1)) || this.peek(t + 2).t !== 'id') return false;
+    const k = this.is('.', this.peek(t + 3)) ? t + 5 : t + 3;
+    return this.is('(', this.peek(k));
+  },
+  /** A virtual interface's type: { kind: 'vif', name, modport, sigs: [{ name, dir, type }] } (#8836). */
+  virtualType() {
+    const loc = this.loc(), vt = this.tok;
+    this.next(); this.next();
+    const name = this.ident(), modport = this.accept('.') ? this.ident() : null, sigs = [];
+    this.expect('(');
+    if (!this.is(')')) do {
+      const dir = this.isAny('input', 'output', 'inout') ? this.next().v : null;
+      const plain = !!(this.accept('logic') || this.accept('wire') || this.accept('reg'));
+      const type = plain && this.tok.t === 'id' && [',', ')', '['].includes(this.peek().v) ? { kind: 'logic', range: null, signed: false } : this.dataType();
+      sigs.push({ name: this.ident(), dir, type, ...(this.is('[') ? { dims: this.unpackedDims() } : {}) });
+    } while (this.accept(','));
+    this.expect(')');
+    this.svUse('virtual interface', vt);
+    return { kind: 'vif', name, modport, sigs, loc };
+  },
   /** Refuses the construct `word` at the current token: its error, then the parser past it. */
   refuseVerification(word) {
+    // (virtual foo with no interface foo: its name said)
+    if (word === 'virtual') {
+      const n = this.word('interface', this.peek()) ? this.peek(2) : this.peek();
+      this.error(`'${n.v}' is not an interface: a virtual interface names one (interface ${n.v} … endinterface)`);
+      while (this.tok.t !== 'eof' && !this.is(';')) this.next();
+      this.next();
+      return;
+    }
     this.error(refusedMessage(word, word === 'import' || word === 'export' ? `${word} "${this.peek().v}"` : word));
     if (word === 'rand' || word === 'randc') { this.next(); return; }   // (the declaration after it read as it is)
     const end = END[word];
@@ -224,7 +255,7 @@ export const refuseMethods = {
     const refused = this.verificationWord();
     if (refused && refused !== 'rand' && refused !== 'randc') { this.refuseVerification(refused); return; }
     const q = {};
-    while (QUALIFIERS.has(this.tok.v) && this.tok.t !== 'op' && !(this.tok.v === 'const' && this.peek().v === '(')) q[this.next().v] = true;
+    while (QUALIFIERS.has(this.tok.v) && this.tok.t !== 'op' && !(this.tok.v === 'const' && this.peek().v === '(') && !this.isVirtualType()) q[this.next().v] = true;
     const ql = this.loc();
     if (this.is('function') || this.is('task')) {
       const kind = this.next().v;

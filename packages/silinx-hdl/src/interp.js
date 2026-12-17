@@ -265,6 +265,7 @@ export function sameDeep(a, b) {
   if (a instanceof Map || b instanceof Map) return a instanceof Map && b instanceof Map && a.size === b.size && [...a].every(([k, [, e]]) => b.has(k) && sameDeep(e, b.get(k)[1]));
   if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => sameDeep(e, b[i]));
   if (isStr(a) || isStr(b)) return isStr(a) && isStr(b) && a.str === b.str;
+  if (V.isObj(a) || V.isObj(b)) return a === b;   // (a class's handle, a virtual interface's: the same one, #8836)
   return V.same(a, b) && a.w === b.w;
 }
 
@@ -819,19 +820,20 @@ export function* exec(s, ctx) {
       return;
     }
     case 'event':
-      yield { triggers: s.triggers };
+      yield { triggers: s.dyn ? svClasses(SimError).resolveTriggers(s.triggers, ctx) : s.triggers };   // (a virtual interface's, #8836)
       if (s.stmt) return yield* exec(s.stmt, ctx);
       return;
     case 'wait': {
+      const triggers = s.dyn ? svClasses(SimError).resolveTriggers(s.triggers, ctx) : s.triggers;   // (a virtual interface's, #8836)
       if (s.level && s.until) { // Verilog wait(cond): no wait if already true
-        while (V.truth(evalE(s.until, ctx)) !== 1) yield { triggers: s.triggers };
+        while (V.truth(evalE(s.until, ctx)) !== 1) yield { triggers };
         return;
       }
-      if (s.forT && !s.until && !s.triggers.length) { yield { delay: V.toNum(evalE(s.forT, ctx)) }; return; }
-      if (!s.forT && !s.until && !s.triggers.length) { yield { forever: true }; return; }
+      if (s.forT && !s.until && !triggers.length) { yield { delay: V.toNum(evalE(s.forT, ctx)) }; return; }
+      if (!s.forT && !s.until && !triggers.length) { yield { forever: true }; return; }
       const deadline = s.forT ? ctx.sim.now + V.toNum(evalE(s.forT, ctx)) : null;
       for (;;) {
-        const r = yield { triggers: s.triggers, deadline };
+        const r = yield { triggers, deadline };
         if (r === 'timeout') return;
         if (!s.until || V.truth(evalE(s.until, ctx)) === 1) return;
       }

@@ -255,6 +255,7 @@ export function writeModule(ctx) {
   }
   for (const s of design.signals) {
     // (a class's handle, a covergroup's too: a test bench's, #8829)
+    if (s.t?.kind === 'vif') fail(`SystemVerilog's virtual interface '${s.name}' cannot be synthesized: it belongs to a test bench`, s, s.file);
     if (s.t?.kind === 'class') fail(`SystemVerilog's class '${s.t.cls?.name}' cannot be synthesized: it belongs to a test bench`, s, s.file);
     if (portOf.has(s) || skipSig.has(s) || nullVec(s.t)) continue;
     const t = s.t, name = sigName.get(s);

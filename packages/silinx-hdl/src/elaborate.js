@@ -478,14 +478,14 @@ function typeOf(E, ts, allowUnconstrained) {
     case 'boolean': return BOOL;
     case 'time': return TIME;
     case 'real': return REAL;
-    // string(1 to n): its length, for its default value (n times character'left: a variable that is
-    // then written character by character, neorv32's to_hexstring_f)
+    // string(1 to n): its length, for its default value (n times character'left: a variable that is then written character by character, neorv32's to_hexstring_f)
     case 'string': {
       if (!ts.range) return STR;
       const r = evalRange(E, ts.range);
       return { ...STR, slen: rangeLen(r) };
     }
     case 'character': return CHAR;
+    case 'vif': return svClasses(ElabError, ts.loc).vifType(E, ts);   // (a virtual interface, #8836)
     case 'array': {
       const elem = elabType(E, ts.elem);
       if (ts.range?.dyn) return queueType(E, ts.range, elem, ts.loc || E.inst?.loc);   // (a dynamic array, a queue: #8782)
@@ -616,7 +616,7 @@ export function defaultValue(t, lang, net) {
     case 'str': return { str: t.slen ? '\u0000'.repeat(t.slen) : '' };
     case 'queue': return [];
     case 'assoc': return new Map();
-    case 'class': case 'null': return V.NULL_H;
+    case 'class': case 'null': case 'vif': return V.NULL_H;
     case 'array':
       if (t.fields) return t.fields.map(f => defaultValue(f.t, lang, net));
       return t.unconstrained ? [] : Array.from({ length: t.len }, () => defaultValue(t.elem, lang, net));
@@ -847,7 +847,7 @@ export function bindLvalue(E, e, loc) {
       const w = V.toNum(constOf(E, bindExpr(E, e.width), loc));
       return { k: 'pslice', base, start: bindExpr(E, e.start, null, loc), dir: e.dir, t: vecT(w) };
     }
-    case 'field': { const b = bindLvalue(E, e.base, loc); return fieldNode(E, b.t.kind === 'class' ? bindExpr(E, e.base, null, loc) : b, e.name, loc); }   // (a class's property: through its handle read, #8804)
+    case 'field': { const b = bindLvalue(E, e.base, loc); return fieldNode(E, b.t.kind === 'class' || b.t.kind === 'vif' ? bindExpr(E, e.base, null, loc) : b, e.name, loc); }   // (a class's property: through its handle read, #8804)
     case 'apply': {
       let base = bindLvalue(E, { op: 'ref', name: e.name }, loc);
       const args = positional(e.args);
@@ -884,7 +884,7 @@ export function lroot(L) {
 }
 
 export function checkAssignable(E, target, value, loc) {
-  if (target.konst || target.t.kind === 'class' || value.t.kind === 'class' || value.t.kind === 'null') svClasses(ElabError, loc).checkHandle(target.t, value.t, loc, target, E);   // (#8804)
+  if (target.konst || target.t.kind === 'class' || value.t.kind === 'class' || value.t.kind === 'null' || target.t.kind === 'vif' || value.t.kind === 'vif') svClasses(ElabError, loc).checkHandle(target.t, value.t, loc, target, E);   // (#8804)
   if (E.lang !== 'vhdl') return;
   const tw = target.t.w, vw = value.t.w;
   if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c')

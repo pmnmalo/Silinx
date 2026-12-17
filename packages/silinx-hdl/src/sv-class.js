@@ -20,8 +20,10 @@ import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
 import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
 import { declareConstraints, evalRand, execMode, execSrandom, modeNode, randomizeNode, stdRandomizeNode } from './sv-rand.js';
+import { checkVif, evalVif, resolveTriggers, sameVif, vifSignal, vifTarget, vifTriggers, vifType, vifValue } from './sv-vif.js';
 import { bindCover, coverCall, coverNew, declareCover, evalCover, execCover, getCoverageNode } from './sv-cover.js';
 export { getCoverageNode };
+export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
 /** A covergroup's statement (cgsample, cgtick: sv-cover.js's), bound. */
 export const bindCoverStmt = (E, s, loc) => bindCover(E, s, loc, callNode);
 export { modeNode, stdRandomizeNode };
@@ -36,7 +38,7 @@ export function* execBuiltin(s, ctx) {
 }
 
 export const NULL_T = { kind: 'null', w: 0 };
-const isHandle = t => t?.kind === 'class' || t?.kind === 'null';
+const isHandle = t => t?.kind === 'class' || t?.kind === 'null' || t?.kind === 'vif';
 const thisRef = { op: 'ref', name: 'this' };
 
 /** Declaration d of a class (the parser's { kind: 'class', … }, or a `typedef class C;`'s { kind: 'classfwd' }) in
@@ -336,6 +338,7 @@ export function newNode(E, e, t, loc) {
 export function compareHandles(o, a, b, loc) {
   if (!isHandle(a.t) && !isHandle(b.t)) return null;
   if (!isHandle(a.t) || !isHandle(b.t) || (o !== '==' && o !== '!=' && o !== '===' && o !== '!==')) throw new ElabError(`a class handle is compared with == or != to another handle or null, not with '${o}'`, loc);
+  if ((a.t.kind === 'vif' && b.t.kind === 'class') || (a.t.kind === 'class' && b.t.kind === 'vif')) throw new ElabError('a virtual interface is compared with another virtual interface or null, not with a class handle', loc);
   if (a.t.kind === 'class' && b.t.kind === 'class' && !isA(a.t.cls, b.t.cls) && !isA(b.t.cls, a.t.cls)) throw new ElabError(`handles of classes '${a.t.cls.name}' and '${b.t.cls.name}' compared`, loc);
   return { k: 'svc', op: 'eq', neg: o[0] === '!', args: [a, b], t: { kind: 'logic', w: 1, s: false } };
 }
@@ -345,6 +348,7 @@ export function checkHandle(t, vt, loc, target, E) {
   if (target?.konst && !(E?.ctor && target.op === 'prop' && target.self)) {
     throw new ElabError(`property '${target.name}' is const: assigned only by its declaration${target.op === 'prop' ? ' or its class\'s constructor' : ''}`, loc);
   }
+  if (t.kind === 'vif' || vt.kind === 'vif') return checkVif(t, vt, loc);   // (a virtual interface's, #8836)
   if (t.kind !== 'class' && !isHandle(vt)) return;
   if (t.kind === 'class' && !isHandle(vt)) throw new ElabError(`a handle of class '${t.cls.name}' takes a handle of its class or null, not a value`, loc);
   if (t.kind !== 'class') throw new ElabError(vt.kind === 'null' ? 'null is assigned to a class handle, not to a value' : `a handle of class '${vt.cls.name}' is assigned to a handle of its class, not to a value`, loc);
@@ -398,7 +402,8 @@ export function evalSvc(n, ctx) {
       doAssign({ target: n.target, value: { k: 'c', val: o, t: to }, nb: false }, ctx);
       return V.ONE;
     }
-    case 'eq': { const same = evalE(n.args[0], ctx) === evalE(n.args[1], ctx); return same !== n.neg ? V.ONE : V.ZERO; }
+    case 'vifval': case 'vifsig': return evalVif(n, ctx);   // (a virtual interface's, #8836)
+    case 'eq': { const same = sameVif(evalE(n.args[0], ctx), evalE(n.args[1], ctx)); return same !== n.neg ? V.ONE : V.ZERO; }
     case 'new': {
       const cls = n.t.cls;
       const id = newId(ctx);
@@ -417,6 +422,7 @@ export function evalSvc(n, ctx) {
 
 /** The write of property node L (resolveTarget's): the object's slot, written at once. */
 export function svcTarget(L, ctx, out) {
+  if (L.op === 'vifsig') { vifTarget(L, ctx, out); return; }
   if (L.op === 'sprop') { out.push({ loc: 0, fr: staticBox(L.cell, ctx), elem: null, lo: 0, w: L.t.w, whole: true }); return; }
   const o = evalE(L.obj, ctx);
   if (!o.cls) throw new SimError(`null handle: its property '${L.name}' written`);

@@ -138,8 +138,11 @@ test('#8034 an interface\'s errors: each at its line, the rest of the design rea
   assert.deepEqual(at('module a (bus_if.master b);\n  assign b.nope = 1\'b0;\nendmodule'), [
     "x.sv:2 error: 'nope' is not a signal of interface bus_if's modport master"]);
   assert.deepEqual(at('module a (bus_if.boss b);\nendmodule'), ["x.sv:1 error: 'boss' is not a modport of interface bus_if"]);
-  assert.deepEqual(at('module a (input logic clk, output logic [7:0] y);\n  bus_if bus (clk);\n  assign y = bus;\nendmodule'), [
-    "x.sv:3 error: interface bus_if's 'bus' used as a value: use one of its signals (bus.<signal>)"]);
+  // (an instance as a value: a virtual interface's, #8836; assigned to a vector, the elaboration's error)
+  const lib = compile([sv('i.sv', IFACE), sv('x.sv', 'module a (input logic clk, output logic [7:0] y);\n  bus_if bus (clk);\n  assign y = bus;\nendmodule')]);
+  assert.deepEqual(lib.errors, []);
+  assert.deepEqual(elaborate(lib, 'a').diags.map(d => `${d.line}: ${d.message}`), [
+    "3: interface bus_if's 'bus' assigned to a value: assign it to a virtual interface (virtual bus_if v), or use one of its signals (bus.<signal>)"]);
   assert.deepEqual(at('module a (input logic clk);\n  bus_if bus[2] (clk);\nendmodule'), ['x.sv:2 error: interface bus_if: an array of interfaces (bus[…]) is not supported']);
   assert.deepEqual(at('module s (bus_if.slave b); endmodule\nmodule a (input logic clk);\n  bus_if bus (clk);\n  s u (bus);\nendmodule'), [
     'x.sv:4 error: module s: an interface port connected by its position: connect it by name (.<port>(<interface>))']);
@@ -183,8 +186,13 @@ const REFUSED = [
   ['constraint', 'module k;\n  constraint c { x < 4; }\nendmodule\n'],   // (in a class: randomization, #8821)
   ['import "DPI-C"', 'import "DPI-C" function int f(input int a);\n'],
   ['rand', 'module r;\n  rand bit [3:0] x;\nendmodule\n'],
-  ['virtual', 'module vi;\n  virtual bus_if vif;\nendmodule\n'],
 ];
+// (a virtual interface, #8836: taken; one of a name no interface has, its error, the next module read)
+test('#8836 a virtual interface of a name no interface has: one error, the next module read', () => {
+  const lib = compile([sv('v.sv', 'module vi;\n  virtual bus_if vif;\nendmodule\nmodule after (output logic y);\n  assign y = 1\'b1;\nendmodule\n')]);
+  assert.deepEqual(lib.errors.map(e => `${e.line}: ${e.message}`), ["2: 'bus_if' is not an interface: a virtual interface names one (interface bus_if … endinterface)"]);
+  assert.ok(lib.modules.has('after'));
+});
 for (const [word, text] of REFUSED) {
   test(`#8034 SystemVerilog's verification language refused: '${word}', one error, the next module read`, () => {
     const lib = compile([sv('v.sv', `${text}module after (output logic y);\n  assign y = 1'b1;\nendmodule\n`)]);
@@ -195,7 +203,7 @@ for (const [word, text] of REFUSED) {
 }
 
 test('#8034 the refusals\' message names the construct and says what to write instead', () => {
-  assert.equal(refusedMessage('virtual'), "'virtual': a virtual interface, of SystemVerilog's verification language, which Silinx does not support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); write a test bench as a module with initial blocks, tasks and $display");
+  assert.equal(refusedMessage('import', 'import "DPI-C"'), "'import \"DPI-C\"': the DPI (a C function called), of SystemVerilog's verification language, which Silinx does not support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); write a test bench as a module with initial blocks, tasks and $display");
   // (rand as a module's name, an instance of it: no refusal)
   assert.deepEqual(errorsOf([sv('r.v', 'module rand (input a); endmodule\nmodule t; wire w; rand u (w); endmodule')]), []);
 });
