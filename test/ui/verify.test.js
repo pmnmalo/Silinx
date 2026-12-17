@@ -34,6 +34,10 @@ const REF = (name, next) => `module ${name} (input clk, rst, en, output [3:0] q)
 endmodule
 `;
 
+// (#8774) a counter of 0 to 9 and its assertion; a top that relies on it
+const C10 = "module c10 (input clk, input en, output reg [3:0] c = 0);\n  always @(posedge clk) if (en) c <= (c == 4'd9) ? 4'd0 : c + 1'b1;\n  always @(posedge clk) assert (c <= 4'd9);\nendmodule\n";
+const TWO = "module two (input clk, input a, output [3:0] x);\n  c10 u1 (.clk(clk), .en(a), .c(x));\n  always @(posedge clk) assert (x != 4'd15);\nendmodule\n";
+
 // the module's right-click Verify Equivalence…: its dialog
 async function openVerify(page, label = 'Verify Equivalence…', mod = 'cnt') {
   await page.treeRow('#hier', mod, { right: true });
@@ -88,11 +92,11 @@ const ASSERT_CNT = CNT.replace('    if rising_edge(clk) then\n', '    if rising_
 const SAT9 = CNT.replace(/cnt/g, 'sat9').replace("elsif en = '1' then", "elsif en = '1' and c /= 9 then").replace('  q <= std_logic_vector(c);', '  assert c <= 9 report "c above 9" severity error;\n  q <= std_logic_vector(c);');
 
 uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replayed in SSim, assertions proved; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'AssertUi', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': ASSERT_CNT, 'xc3s250e/src/sat9.vhd': SAT9 } });
+  await makeProject(env, { name: 'AssertUi', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': ASSERT_CNT, 'xc3s250e/src/sat9.vhd': SAT9, 'xc3s250e/src/c10.v': C10, 'xc3s250e/src/two.v': TWO } });
   await page.openProject('AssertUi');
   const dlg = await openVerify(page, 'Verify Assertions…');
   assert.deepEqual(dlg, { title: 'Verify Assertions', labels: ['Proves that the module\'s assertions hold for every input sequence, or shows the first clock cycle where one fails.',
-    'Depth (clock cycles):', 'Time limit (s):'], options: [], depth: '20', buttons: ['Verify', 'Cancel'] });
+    'Depth (clock cycles):', 'Time limit (s):', 'Part by part (the instantiated modules first)'], options: [], depth: '20', buttons: ['Verify', 'Cancel'] });
   await page.click('.dlg-buttons .btn.primary');
   await page.waitConsole(/Process "Verify Assertions" failed/, { timeout: 60000 });
   assert.deepEqual((await lines(page, 'Started : "Verify Assertions".')).slice(0, 7), ['Started : "Verify Assertions".', '',
@@ -107,10 +111,15 @@ uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replay
   await openVerify(page, 'Verify Assertions…', 'sat9');
   await page.click('.dlg-buttons .btn.primary');
   await page.waitConsole(/Proved: the assertions of 'sat9' hold for every input sequence \(by induction over 1 clock cycle\(s\)\)\.\n\nProcess "Verify Assertions" completed successfully(?! with)/, { timeout: 60000 });
+  // (#8774) part by part: the counter proved alone, then the top with it replaced by its assertion
+  await openVerify(page, 'Verify Assertions…', 'two');
+  await page.eval(() => { const b = [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('input[type=checkbox]'); b.checked = true; });
+  await page.click('.dlg-buttons .btn.primary');
+  await page.waitConsole(/Proving 'two' part by part: first the modules it instantiates that have assertions, each alone\.\n'c10' \(u1\): proved by induction over 2 clock cycle\(s\): its instances replaced by its assertions\.\n[^]*Proved: the assertions of 'two' hold for every input sequence/, { timeout: 60000 });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   const pt = await openVerify(page, 'Verificar Asserções…');
   assert.deepEqual([pt.title, pt.labels, pt.buttons], ['Verificar Asserções', ['Prova que as asserções do módulo se verificam para qualquer sequência de entradas, ou mostra o primeiro ciclo de relógio em que uma falha.',
-    'Profundidade (ciclos de relógio):', 'Tempo limite (s):'], ['Verificar', 'Cancelar']]);
+    'Profundidade (ciclos de relógio):', 'Tempo limite (s):', 'Por partes (primeiro os módulos instanciados)'], ['Verificar', 'Cancelar']]);
   await page.click('.dlg-buttons .btn', { text: 'Cancelar' });
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

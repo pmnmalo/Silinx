@@ -30,6 +30,9 @@ showing where it fails. A time limit (60 seconds by default) stops a long check 
   `-- psl` comment. The simulation cannot check it, since a run ends, but Verify Assertions proves it. It fails when the
   design can loop through its states forever without the `ack`, and it shows that loop: the clock cycles that repeat
   forever, and the ones before them.
+  **Part by part**, a check box of its dialog, proves first each module the module instantiates that has assertions,
+  then the module with each such instance replaced by its assertions. A proof that only needs what the instances
+  promise is then simpler. When their assertions are not enough, the module is proved whole, with a warning.
 - **Verify Property…**: a state diagram's or an ASM chart's property, from the drawing's ⋮ menu: a state that is
   **never reached**, a state that **is reached** (its way there shown), 1-bit outputs **never 1 together**, or a state the
   machine **always returns to**, whatever the inputs do. That one fails on a loop of clock cycles that keeps the machine
