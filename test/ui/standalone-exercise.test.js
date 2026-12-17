@@ -50,7 +50,7 @@ uiTest('#3216 browser edition: the synthesis tests run in the page (the flow\'s 
 
   await page.goto(site.url);
   await page.booted({ devices: true, what: 'site boot' });
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [zipFile]);
   await page.fill('.dlg-overlay input[type=text]', 'Cnt');
   await page.dialogButton('Import');

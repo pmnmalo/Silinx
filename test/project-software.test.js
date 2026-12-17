@@ -1,8 +1,9 @@
 // core/project-software.js (#3703): the software of Import Project… and Export Project (.zip)…'s Software: row,
-// and the software of a zip's files, as the import reads them (server/project-zip.js importProjectEntries).
+// and the project of a zip's or a folder's files, as Import Project…, the MCP's import_project and the import read it
+// (#8837: no Software: row on the import; server/project-zip.js importProjectEntries).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SOFTWARE, SUPPORTED, projectSoftware } from '../core/project-software.js';
+import { LOOKED_FOR, SOFTWARE, SUPPORTED, detectProject, projectFile } from '../core/project-software.js';
 import { TRANSFER_TOOLS } from '../server/mcp-transfer.js';
 
 test('#3703 SOFTWARE: Silinx and Xilinx ISE supported, the export\'s kinds; Vivado and Quartus disabled with their reason', () => {
@@ -14,17 +15,50 @@ test('#3703 SOFTWARE: Silinx and Xilinx ISE supported, the export\'s kinds; Viva
   assert.ok(Object.isFrozen(SOFTWARE) && SOFTWARE.every(Object.isFrozen));
 });
 
-test('#3703 projectSoftware: a .xise first, then a silinx.json, a .xpr, a .qpf or .qsf; in a folder too, any case', () => {
-  assert.equal(projectSoftware(['silinx.json', 'top.vhd']), 'silinx');
-  assert.equal(projectSoftware(['traffic/silinx.json', 'traffic/top.vhd']), 'silinx');
-  assert.equal(projectSoftware(['blinky.xise', 'blinky.vhd', 'blinky.ucf']), 'xilinx');
-  assert.equal(projectSoftware(['p/BLINKY.XISE']), 'xilinx');
-  // (a .xise wins, as the import takes it: importProjectEntries)
-  assert.equal(projectSoftware(['silinx.json', 'p.xise']), 'xilinx');
-  assert.equal(projectSoftware(['v/v.xpr', 'v/v.srcs/sources_1/top.v']), 'vivado');
-  assert.equal(projectSoftware(['q.qpf', 'q.qsf', 'q.v']), 'quartus');
-  assert.equal(projectSoftware(['q.qsf']), 'quartus');
-  assert.equal(projectSoftware(new Set(['a.silinx.json.bak', 'mysilinx.json'])), null);
-  assert.equal(projectSoftware([]), null);
-  assert.equal(projectSoftware(['top.vhd', 'readme.md']), null);
+const LOOK = 'silinx.json (Silinx), a .xise (Xilinx ISE), a .xpr (AMD Vivado), a .qpf or .qsf (Intel Quartus)';
+
+test('#8837 detectProject: each format by its project file, in a folder too, any case; what it found said', () => {
+  assert.deepEqual(detectProject(['silinx.json', 'top.vhd']), { software: 'silinx', path: 'silinx.json', found: 'Silinx project: silinx.json' });
+  assert.deepEqual(detectProject(['traffic/silinx.json', 'traffic/top.vhd']), { software: 'silinx', path: 'traffic/silinx.json', found: 'Silinx project: silinx.json' });
+  assert.deepEqual(detectProject(['blinky.xise', 'blinky.vhd', 'blinky.ucf']), { software: 'xilinx', path: 'blinky.xise', found: 'Xilinx ISE project: blinky.xise' });
+  assert.deepEqual(detectProject(['p/BLINKY.XISE']), { software: 'xilinx', path: 'p/BLINKY.XISE', found: 'Xilinx ISE project: BLINKY.XISE' });
+  // (a .xise in a sub-folder of an ISE project: the shallowest taken, as the import does)
+  assert.equal(detectProject(['p/top.xise', 'p/old/top.xise']).path, 'p/top.xise');
+  assert.equal(LOOKED_FOR, LOOK);
+});
+
+test('#8837 detectProject: AMD Vivado and Intel Quartus found, not imported yet: their reason', () => {
+  assert.deepEqual(detectProject(['v/v.xpr', 'v/v.srcs/sources_1/top.v']), { software: 'vivado', path: 'v/v.xpr', error: 'Silinx does not read or write an AMD Vivado project (.xpr) yet.' });
+  assert.deepEqual(detectProject(['q.qpf', 'q.qsf', 'q.v']), { software: 'quartus', path: 'q.qpf', error: 'Silinx does not read or write an Intel Quartus project (.qpf, .qsf) yet.' });
+  assert.equal(detectProject(['q.qsf']).software, 'quartus');
+});
+
+test('#8837 detectProject: no project file refused, what it looks for listed', () => {
+  for (const paths of [[], ['top.vhd', 'readme.md'], new Set(['a.silinx.json.bak', 'mysilinx.json'])]) {
+    assert.deepEqual(detectProject(paths), { error: `No project found: Silinx looks for ${LOOK}.` });
+  }
+});
+
+test('#8837 detectProject: silinx.json wins over the others, and says so; then a .xise over a .xpr', () => {
+  assert.deepEqual(detectProject(['silinx.json', 'p.xise', 'src/top.vhd']), { software: 'silinx', path: 'silinx.json', found: 'Silinx project: silinx.json (silinx.json taken over p.xise)' });
+  // (deeper or not: the silinx.json)
+  assert.equal(detectProject(['p.xise', 'v.xpr', 'copy/silinx.json']).software, 'silinx');
+  assert.deepEqual(detectProject(['p.xise', 'v.xpr', 'q.qsf']), { software: 'xilinx', path: 'p.xise', found: 'Xilinx ISE project: p.xise (p.xise taken over v.xpr, q.qsf)' });
+  // an explicit format wins (the MCP's): its file or none
+  assert.deepEqual(detectProject(['silinx.json', 'p.xise'], 'xilinx'), { software: 'xilinx', path: 'p.xise', found: 'Xilinx ISE project: p.xise (p.xise taken over silinx.json)' });
+  assert.deepEqual(detectProject(['p.xise'], 'silinx'), { error: 'No Silinx project found: no silinx.json in it.' });
+  assert.deepEqual(detectProject(['silinx.json'], 'xilinx'), { error: 'No Xilinx ISE project found: no .xise in it.' });
+});
+
+test('#8837 detectProject: two projects side by side refused, which one not guessed', () => {
+  assert.deepEqual(detectProject(['lab/a.xise', 'lab/b.xise', 'lab/top.vhd']), { software: 'xilinx', path: 'lab/a.xise',
+    error: '2 Xilinx ISE projects side by side (a.xise, b.xise): choose one, its .xise with its sources, or a folder that holds only it.' });
+  assert.deepEqual(detectProject(['all/a/silinx.json', 'all/b/silinx.json']), { software: 'silinx', path: 'all/a/silinx.json',
+    error: '2 Silinx projects side by side (all/a/silinx.json, all/b/silinx.json): choose one, its own folder or its .zip.' });
+});
+
+test('#8837 projectFile: what the import takes, a silinx.json first (server/project-zip.js, web/js/project-store.js)', () => {
+  assert.deepEqual(projectFile(['p.xise', 'silinx.json']), { software: 'silinx', path: 'silinx.json', same: ['silinx.json'] });
+  assert.equal(projectFile(['p.xise', 'silinx.json'], 'xilinx').path, 'p.xise');
+  assert.equal(projectFile(['top.v']), undefined);
 });

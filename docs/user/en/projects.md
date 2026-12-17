@@ -33,10 +33,13 @@ repository's too, its GitHub repository kept).
 
 *File ▸ Export Project (.zip)…* first asks the software the zip goes to: **Silinx** saves the whole project (its
 drawings included), **Xilinx ISE** a zip that opens in Xilinx ISE 14.7. *File ▸ Import Project…* takes either back:
-a Silinx project's zip or its folder (the one with its `silinx.json`), or an ISE project, its `.xise` or a zip, its
-schematics too. Its **Project:** row has one **Choose…** button, for the project's **Folder…** or its **.zip
-file…** (an ISE project's **.zip / .xise file(s)…**); you can also drop the folder or the zip on that row. The project's
-name is made from what you chose, unless you typed one. An imported project came from outside: it runs AMD Vivado or Intel Quartus Prime and programs a board only once you press
+a Silinx project's zip or its folder (the one with its `silinx.json`), or an ISE project, its folder, its `.xise` or a
+zip, its schematics too. Its **Project:** row has one **Choose…** button, for the project's **Folder…** or its **.zip /
+.xise file(s)…**; you can also drop the folder or the zip on that row. There is no format to pick: Silinx finds it in
+the files and says what it found ("Xilinx ISE project: traffic.xise"); a folder with both a `silinx.json` and a `.xise`
+is imported as the Silinx project. An AMD Vivado (`.xpr`) or Intel Quartus (`.qpf`, `.qsf`) project is not imported yet,
+and a folder or zip with no project file is refused, the console saying why. The project's name is made from what you
+chose, unless you typed one. An imported project came from outside: it runs AMD Vivado or Intel Quartus Prime and programs a board only once you press
 **Trust Project** in the console.
 
 ## The project's versions

@@ -42,7 +42,7 @@ async function importZip(page) {
   const pj = { name: 'S', top: 'top', board: 'basys2-250', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }], device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, trusted: true };
   const file = path.join(env.tmp, 'student.zip');
   await fs.writeFile(file, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: 'src/top.vhd', data: top }], codec));
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [file]);
   await page.fill('.dlg-overlay input[type=text]', NAME);
   await page.dialogButton('Import');

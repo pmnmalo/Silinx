@@ -1,7 +1,9 @@
 // UI: Import Project…'s one Project: row (#8837): one Choose… button, its menu the folder's picker (Folder…) or the
-// file's (.zip file…; Xilinx ISE's .zip / .xise file(s)…), what was chosen shown beside it and the project's name made
-// from it; the row a drop target for a folder (read through its entries) or a .zip. A folder and a .zip chosen, a folder
-// and a .zip dropped, each imported, no warning; in Portuguese.
+// files' (.zip / .xise file(s)…), what was chosen shown beside it and the project's name made from it; the row a drop
+// target for a folder (read through its entries) or a .zip. No Software: row: the format found and said (a silinx.json
+// taken over a .xise, and said), a project Silinx does not read (AMD Vivado's), two ISE projects side by side refused, in
+// the console too, Import disabled. A folder and a .zip chosen, a folder and a .zip dropped, each imported, no warning;
+// in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -15,14 +17,16 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const ROW = '.dlg-overlay [data-field=project]';
-// the window's second grid: its labels, and the Project: row's text (Choose… and what was chosen)
+// the window's grid: its labels, and the Project: row's text (Choose… and what was chosen)
 const rows = (page) => page.eval(() => {
-  const grid = document.querySelectorAll('.dlg-overlay .form-grid')[1];
+  const grid = document.querySelector('.dlg-overlay .form-grid');
   return [...grid.querySelectorAll(':scope > label')].map((l) => l.textContent).concat(grid.querySelector('[data-field=project]').innerText.replace(/\s+/g, ' ').trim());
 });
 const picked = (page, text) => page.waitFor((t) => document.querySelector('.dlg-overlay .chooser-picked')?.innerText.replace(/\s+/g, ' ').trim() === t, [text], { what: `'${text}' chosen` });
 const nameIs = (page, n) => page.waitFor((v) => document.querySelector('.dlg-overlay input[type=text]').value === v, [n], { what: `the name ${n}` });
-const hint = (page) => page.eval(() => document.querySelector('.dlg-overlay .form-grid + .hint').textContent);
+const hint = (page) => page.eval(() => document.querySelector('.dlg-overlay .dlg-body .hint').textContent);
+const info = (page, text) => page.waitFor((t) => [...document.querySelectorAll('.dlg-overlay .dlg-body .hint')].at(-1).textContent === t, [text], { what: `'${text}'` });
+const importOff = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].find((b) => /^Import(ar)?$/.test(b.textContent)).disabled);
 
 // Choose…'s menu: its items' labels, the one named clicked (the inputs' click() recorded, no picker opened)
 async function menuItems(page) {
@@ -99,30 +103,27 @@ uiTest('#8837 Import Project…: one Project: row, a folder or a .zip chosen or 
   const zip64 = (await fs.readFile(zip)).toString('base64');
 
   // the rows: Project: (Choose…, nothing chosen) and the name; Choose…'s menu, each item its picker
-  await openImport(page, 'silinx');
+  await openImport(page);
   assert.deepEqual(await rows(page), ['Project:', 'Project name:', 'Choose… No folder or file chosen']);
-  assert.equal(await hint(page), 'Import a whole Silinx project from its folder (the folder with the silinx.json file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…): choose either, or drop it on the Project row. Its build folder (build) and hidden files are not imported.');
-  assert.deepEqual(await menuItems(page), ['Folder…', '.zip file…']);
+  assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay [data-field^=software-]').length), 0, 'no Software: row');
+  assert.equal(await hint(page), 'Import a Silinx project (the folder with its silinx.json, or a .zip of it, e.g. one exported with File ▸ Export Project (.zip)…) or a Xilinx ISE project (the folder with its .xise, a .zip of it, or the .xise with its sources): choose it, or drop it on the Project row. Its format is found in its files. Build folders, ISE output files and hidden files are not imported.');
+  assert.equal(await importOff(page), true, 'Import disabled: nothing chosen');
+  assert.deepEqual(await menuItems(page), ['Folder…', '.zip / .xise file(s)…']);
   assert.deepEqual(await chooseItem(page, 'Folder…'), ['folder']);
-  assert.deepEqual(await menuItems(page), ['Folder…', '.zip file…']);
-  assert.deepEqual(await chooseItem(page, '.zip file…'), ['file']);
-  assert.deepEqual(await page.eval((s) => [document.querySelector(s).accept, document.querySelector(s).multiple], FILE), ['.zip', false]);
-  // (Xilinx ISE's: a .zip, or a .xise with its sources)
-  await page.click('.dlg-overlay input[data-field=software-xilinx]');
-  assert.match(await hint(page), /^Import an ISE project from its folder \(the folder with the \.xise file\), from a \.zip of that folder .*, or from its \.xise with its sources: choose either, or drop it on the Project row\. /);
   assert.deepEqual(await menuItems(page), ['Folder…', '.zip / .xise file(s)…']);
   assert.deepEqual(await chooseItem(page, '.zip / .xise file(s)…'), ['file']);
-  assert.equal(await page.eval((s) => document.querySelector(s).multiple, FILE), true);
-  await page.click('.dlg-overlay input[data-field=software-silinx]');
+  assert.deepEqual(await page.eval((s) => [document.querySelector(s).accept, document.querySelector(s).multiple], FILE), ['.zip,.xise,.v,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst', true]);
 
   // a folder chosen: its name and count shown, the name made from it; then the .zip: the folder's choice replaced
   await setFolder(page, dir);
   await page.waitFor(() => document.querySelector('.dlg-overlay input[data-field=folder]').files.length > 0, [], { what: 'the folder\'s files' });
   const count = await page.eval(() => document.querySelector('.dlg-overlay input[data-field=folder]').files.length);
   await picked(page, `gates-folder — ${count} file(s)`);
+  await info(page, 'Silinx project: silinx.json');
   await nameIs(page, 'gates-folder');
   await page.setFiles(FILE, [zip]);
   await picked(page, 'gates-lab.zip');
+  await info(page, 'Silinx project: silinx.json');
   await nameIs(page, 'gates-folder');   // (a name there kept)
   await page.fill('.dlg-overlay input[type=text]', '');
   await page.setFiles(FILE, [zip]);
@@ -130,42 +131,64 @@ uiTest('#8837 Import Project…: one Project: row, a folder or a .zip chosen or 
   await imported(page, 'gates-lab');
 
   // a folder chosen, imported
-  await openImport(page, 'silinx');
+  await openImport(page);
   await setFolder(page, dir);
   await picked(page, `gates-folder — ${count} file(s)`);
   await page.fill('.dlg-overlay input[type=text]', 'Picked');
   await imported(page, 'Picked', { name: 'gates-folder', count: files.length });
 
   // a folder dropped: its files read, as the picker's
-  await openImport(page, 'silinx');
+  await openImport(page);
   await dropFolder(page, 'dropped-lab', files);
   await picked(page, `dropped-lab — ${files.length} file(s)`);
+  await info(page, 'Silinx project: silinx.json');
   await nameIs(page, 'dropped-lab');
   await imported(page, 'dropped-lab', { name: 'dropped-lab', count: files.length });
 
   // a .zip dropped
-  await openImport(page, 'silinx');
+  await openImport(page);
   await dropFile(page, 'zip-lab.zip', zip64);
   await picked(page, 'zip-lab.zip');
+  await info(page, 'Silinx project: silinx.json');
   await nameIs(page, 'zip-lab');
   await imported(page, 'zip-lab');
+
+  // a .xise beside the silinx.json: the Silinx project taken, and said; imported as it
+  const xise = ['traffic.xise', Buffer.from('<?xml version="1.0"?><project/>').toString('base64')];
+  await openImport(page);
+  await dropFolder(page, 'both-lab', [...files, xise]);
+  await info(page, 'Silinx project: silinx.json (silinx.json taken over traffic.xise)');
+  await imported(page, 'both-lab', { name: 'both-lab', count: files.length + 1 });
+  // an AMD Vivado project, two ISE projects side by side: refused, in the console too, Import disabled
+  const errors = async () => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
+  const VIVADO = 'Silinx does not read or write an AMD Vivado project (.xpr) yet.', TWO = '2 Xilinx ISE projects side by side (a.xise, b.xise): choose one, its .xise with its sources, or a folder that holds only it.';
+  await openImport(page);
+  await dropFolder(page, 'viv', [['v.xpr', btoa('<Project/>')], ['top.v', btoa('module top; endmodule\n')]]);
+  await info(page, VIVADO);
+  assert.equal(await importOff(page), true);
+  await dropFolder(page, 'two', [['a.xise', xise[1]], ['b.xise', xise[1]]]);
+  await info(page, TWO);
+  assert.equal(await importOff(page), true);
+  assert.deepEqual(await errors(), [`ERROR: Import Project: ${VIVADO}`, `ERROR: Import Project: ${TWO}`]);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
 
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.menu('Ficheiro', 'Importar Projeto…');
     await page.waitDialog('Importar Projeto');
-    await page.click('.dlg-overlay input[data-field=software-silinx]');
     assert.deepEqual(await rows(page), ['Projeto:', 'Nome do projeto:', 'Escolher… Nenhuma pasta ou ficheiro escolhido']);
-    assert.equal(await hint(page), 'Importe um projeto Silinx completo a partir da sua pasta (a pasta com o ficheiro silinx.json), ou de um .zip dessa pasta (p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…): escolha um deles, ou largue-o na linha Projeto. A sua pasta de compilação (build) e os ficheiros ocultos não são importados.');
-    assert.deepEqual(await menuItems(page), ['Pasta…', 'Ficheiro .zip…']);
-    await page.click('.dlg-overlay input[data-field=software-xilinx]');
+    assert.match(await hint(page), /^Importe um projeto Silinx \(a pasta com o seu silinx\.json.*: escolha-o, ou largue-o na linha Projeto\. O seu formato é reconhecido pelos seus ficheiros\. /);
     assert.deepEqual(await menuItems(page), ['Pasta…', 'Ficheiro(s) .zip / .xise…']);
     await page.key('Escape');
-    assert.match(await hint(page), /^Importe um projeto ISE a partir da sua pasta .*: escolha um deles, ou largue-o na linha Projeto\. /);
     await dropFolder(page, 'dropped-lab', files);
     await picked(page, `dropped-lab — ${files.length} ficheiro(s)`);
-    await page.waitFor(() => document.querySelector('.dlg-overlay input[data-field=software-silinx]').checked, [], { what: 'Silinx preselected' });
+    await info(page, 'Projeto Silinx: silinx.json');
+    await dropFolder(page, 'both-lab', [...files, xise]);
+    await info(page, 'Projeto Silinx: silinx.json (silinx.json escolhido em vez de traffic.xise)');
+    await dropFolder(page, 'two', [['a.xise', xise[1]], ['b.xise', xise[1]]]);
+    await info(page, '2 projetos Xilinx ISE lado a lado (a.xise, b.xise): escolha um, o seu .xise com as suas fontes, ou uma pasta só com ele.');
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }

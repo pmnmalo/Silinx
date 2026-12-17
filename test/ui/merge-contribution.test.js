@@ -27,7 +27,7 @@ uiTest('#4206 Merge Contribution…: the files that differ and what is done with
   await exportZip(page, 'silinx');
   const copy = path.join(env.tmp, 'teacher-copy.zip');
   await fs.copyFile(await waitDownload(page, 'Teacher-silinx.zip'), copy);
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [copy]);
   await page.fill('.dlg-overlay input[type=text]', 'Ana');
   await page.dialogButton('Import');
@@ -105,7 +105,7 @@ uiTest('#4214 Merge Contribution…: a text file merged by its lines, the same l
   await exportZip(page, 'silinx');
   const copy = path.join(env.tmp, 'prof-copy.zip');
   await fs.copyFile(await waitDownload(page, 'Prof-silinx.zip'), copy);
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [copy]);
   await page.fill('.dlg-overlay input[type=text]', 'Rui');
   await page.dialogButton('Import');

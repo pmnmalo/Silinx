@@ -1554,7 +1554,7 @@ uiTest('#483 browser edition: a hostile zip (paths leaving the project, a broken
   await fs.writeFile(zipFile, zip);
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [zipFile]);
   await page.fill('.dlg-overlay input[type=text]', 'Hostile');
   await page.dialogButton('Import');
@@ -1602,7 +1602,7 @@ uiTest('#4205 browser edition: a copy imported keeps its origin and ancestor apa
   const unzip = async (f) => Object.fromEntries((await readZip(new Uint8Array(await fs.readFile(f)), codec)).map((e) => [e.path, Buffer.from(e.data).toString('utf8')]));
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [zipFile]);
   await page.fill('.dlg-overlay input[type=text]', 'Student');
   await page.dialogButton('Import');
@@ -1619,7 +1619,7 @@ uiTest('#4205 browser edition: a copy imported keeps its origin and ancestor apa
   const own = { name: 'Mine', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] };
   const ownZip = path.join(env.tmp, 'mine-plain.zip');
   await fs.writeFile(ownZip, await createZip([{ path: 'silinx.json', data: JSON.stringify(own) }, { path: 'src/top.vhd', data: top }], codec));
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [ownZip]);
   await page.fill('.dlg-overlay input[type=text]', 'Mine');
   await page.dialogButton('Import');
@@ -1643,7 +1643,7 @@ uiTest('#4276 browser edition: Export Project (.zip)… to Xilinx ISE with no co
   await fs.writeFile(src, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: 'src/top.vhd', data: top }], codec));
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [src]);
   await page.fill('.dlg-overlay input[type=text]', 'NoUcf');
   await page.dialogButton('Import');
@@ -1658,7 +1658,7 @@ uiTest('#4276 browser edition: Export Project (.zip)… to Xilinx ISE with no co
   const entries = await readZip(new Uint8Array(await fs.readFile(zip)), codec);
   assert.deepEqual(entries.map((e) => e.path).sort(), ['NoUcf.xise', 'src/top.vhd']);
   assert.doesNotMatch(Buffer.from(entries.find((e) => e.path === 'NoUcf.xise').data).toString('utf8'), /FILE_UCF/);
-  await openImport(page, 'xilinx');
+  await openImport(page);
   await page.setFiles(FILE, [zip]);
   await page.fill('.dlg-overlay input[type=text]', 'NoUcfBack');
   await page.dialogButton('Import');
@@ -1678,7 +1678,7 @@ uiTest('#6870 browser edition: Export Project (.zip)… to Xilinx ISE of a VHDL-
   await fs.writeFile(src, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: 'src/top.vhd', data: top }], codec));
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [src]);
   await page.fill('.dlg-overlay input[type=text]', 'Std2008');
   await page.dialogButton('Import');
@@ -1703,7 +1703,7 @@ uiTest('#4206 browser edition: Merge Contribution… of a copy changed, three-wa
   await fs.writeFile(plain, await createZip([{ path: 'silinx.json', data: JSON.stringify({ name: 'Base', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] }) }, { path: 'src/top.vhd', data: top }], codec));
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [plain]);
   await page.fill('.dlg-overlay input[type=text]', 'MBase');
   await page.dialogButton('Import');
@@ -1748,10 +1748,10 @@ uiTest('#3965 browser edition: a Silinx project imported from its folder, its bu
   }
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
-  await openImport(page, 'xilinx');
+  await openImport(page);
   await setFolder(page, dir);
-  // (the folder's software preselected; its name the project's)
-  await page.waitFor(() => document.querySelector('.dlg-overlay input[data-field=software-silinx]').checked, [], { what: 'Silinx checked' });
+  // (the folder's format found and said, #8837; its name the project's)
+  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .dlg-body .hint')].at(-1).textContent === 'Silinx project: silinx.json', [], { what: 'the Silinx project found' });
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay input[type=text]').value), 'folder-import');
   await page.fill('.dlg-overlay input[type=text]', 'FromFolder');
   await page.dialogButton('Import');
@@ -1785,15 +1785,13 @@ uiTest('#3548 browser edition: no project bundle in the File menu (English, Port
   const en = await fileMenu();
   assert.ok(en.includes('Import Project…') && en.includes('Export Project (.zip)…'), en.join(' | '));
   assert.deepEqual(en.filter((l) => /bundle/i.test(l)), []);
-  await openImport(page, 'silinx');
-  assert.equal(await page.eval((f) => document.querySelector(f).accept, FILE), '.zip,.json');
-  // (no line about a bundle under the Silinx hint, nor with Xilinx ISE, #4003: a bundle opens all the same)
+  await openImport(page);
+  assert.equal(await page.eval((f) => document.querySelector(f).accept, FILE), '.zip,.xise,.v,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.json');
+  // (no line about a bundle in the hint, #4003: a bundle opens all the same)
   const bundleLines = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .hint')].map((e) => e.textContent).filter((t) => /bundle|pacote/i.test(t)));
   assert.deepEqual(await bundleLines(), []);
-  await page.click('.dlg-overlay input[data-field=software-xilinx]');
-  assert.deepEqual(await bundleLines(), []);
-  await page.click('.dlg-overlay input[data-field=software-silinx]');
   await page.setFiles(FILE, [file]);
+  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .dlg-body .hint')].at(-1).textContent === 'Silinx project: OldLab.silinx.json', [], { what: 'the bundle found' });
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay input[type=text]').value), 'OldLab', 'the name the file\'s, as a zip\'s');
   await page.dialogButton('Import');
   await page.waitFor(() => window.Silinx.project?.name === 'OldLab' && document.querySelector('#hier .row'), [], { what: 'the imported project open', timeout: 30000 });   // (an import, slow on CI, #4462)
@@ -1812,7 +1810,7 @@ uiTest('#3548 browser edition: no project bundle in the File menu (English, Port
   // zip (api.exportZip, the bundle's before)
   const bad = path.join(env.tmp, 'OldLab.json');
   await fs.writeFile(bad, '{"format":"other"}');
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [bad]);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay input[type=text]').value), 'OldLab');
   await page.dialogButton('Import');
@@ -1914,7 +1912,7 @@ uiTest('#2320 browser edition: Export Project (.zip)… to Xilinx ISE writes a C
   await fs.writeFile(zipFile, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: 'src/twice.c', data: 'int twice(int a) {\n  return a + a;\n}\n' }], codec));
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [zipFile]);
   await page.fill('.dlg-overlay input[type=text]', 'CMod');
   await page.dialogButton('Import');

@@ -1065,3 +1065,13 @@ test('a workspace folder\'s silinx.json read again only when changed: a project 
     assert.equal((await ops.project('Desc')).simTop, 'tb_fifth');
   } finally { proto.getFile = getFile; clock.restore(); }
 });
+
+test('#8837 projectFromZip: a silinx.json and a .xise, the Silinx project taken (as the server\'s import)', () => {
+  const enc = new TextEncoder();
+  const E = (path, data) => ({ path, data: enc.encode(data) });
+  const pj = { name: 'Both', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] };
+  const r = projectFromZip('Both', gateEntries([E('p.xise', '<project/>'), E('silinx.json', JSON.stringify(pj)), E('src/top.vhd', 'entity top is end;')]),
+    { textOf, xiseProject: () => { throw new Error('read as an ISE project'); } });
+  assert.equal(r.json.top, 'top');
+  assert.deepEqual(Object.keys(r.files).sort(), ['src/top.vhd']);   // (the .xise not imported, as the server's)
+});

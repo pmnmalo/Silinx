@@ -33,7 +33,7 @@ uiTest('#4205 Export Project (.zip) as Silinx gives a copy (its origin, its ance
   assert.ok(!(await page.eval(() => window.Silinx.diskTree)).some((f) => /silinx\.base\.json|\.silinx/.test(f)));
   await fs.access(path.join(env.server.workspace, 'Base', '.silinx', 'snapshots', `${pj.origin.rev}.json`));
   // the copy imported: an id of its own, the origin kept, the ancestor not a file of it
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [zip]);
   await page.fill('.dlg-overlay input[type=text]', 'Ana');
   await page.dialogButton('Import');

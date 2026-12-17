@@ -763,7 +763,7 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   const srcTree = (await env.server.api('GET', '/api/projects/ZipSrc')).fileTree;
 
   // import the Silinx zip under a new name: every file and the settings come back
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [silinxZip]);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay input[type=text]').value), 'ZipSrc', 'name suggested from the zip');
   await page.fill('.dlg-overlay input[type=text]', 'ZipCopy');
@@ -777,7 +777,7 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   assert.equal(await readWs(env, 'ZipCopy', 'basys2/src/speed_ctrl.asm.json'), await readWs(env, 'ZipSrc', 'basys2/src/speed_ctrl.asm.json'));
 
   // the Xilinx zip (a .xise and its sources) imports as an ISE project
-  await openImport(page, 'xilinx');
+  await openImport(page);
   await page.setFiles(FILE, [xilinxZip]);
   await page.fill('.dlg-overlay input[type=text]', 'FromIse');
   await page.dialogButton('Import');
@@ -792,7 +792,7 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   await page.openProject('ZipCopy');
   const bad = path.join(env.tmp, 'broken.zip');
   await fs.writeFile(bad, 'this is not a zip file');
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [bad]);
   await page.fill('.dlg-overlay input[type=text]', 'ZipCopy');
   await page.dialogButton('Import');
@@ -818,7 +818,7 @@ uiTest('#4276 Export Project (.zip)… to Xilinx ISE of a new project with no co
   const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: (d) => zlib.inflateRawSync(d) });
   assert.deepEqual(entries.map((e) => e.path).sort(), ['NoUcf.xise', 'basys2/src/top.vhd']);
   assert.doesNotMatch(Buffer.from(entries.find((e) => e.path === 'NoUcf.xise').data).toString('utf8'), /FILE_UCF/);
-  await openImport(page, 'xilinx');
+  await openImport(page);
   await page.setFiles(FILE, [zip]);
   await page.fill('.dlg-overlay input[type=text]', 'NoUcfBack');
   await page.dialogButton('Import');
@@ -840,7 +840,7 @@ uiTest('#4288 Export Project (.zip)… to Silinx of a new project with no constr
   const zip = await waitDownload(page, 'NoUcfS-silinx.zip');
   const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: (d) => zlib.inflateRawSync(d) });
   assert.ok(!entries.some((e) => e.path === 'basys2/constraints/top.ucf'));
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [zip]);
   await page.fill('.dlg-overlay input[type=text]', 'NoUcfSBack');
   await page.dialogButton('Import');
@@ -861,7 +861,7 @@ uiTest('#4356 Import Project… of a Silinx zip missing its own constraints file
   await fs.writeFile(file, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }], { deflate: (d) => zlib.deflateRawSync(d) }));
   await makeProject(env, { name: 'Holder', board: 'basys2' });
   await page.openProject('Holder');
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [file]);
   await page.fill('.dlg-overlay input[type=text]', 'OwnUcf');
   await page.dialogButton('Import');
@@ -871,10 +871,10 @@ uiTest('#4356 Import Project… of a Silinx zip missing its own constraints file
   assert.equal((await env.server.api('GET', '/api/projects/OwnUcf')).constraints, 'constraints/board.ucf');
 });
 
-// #3703: Import Project… and Export Project (.zip)…: the software chosen in the window (Silinx, Xilinx ISE; AMD
-// Vivado and Intel Quartus disabled, their reason their tip), the import's preselected from the zip picked, the choice
-// kept; in Portuguese
-uiTest('#3703 Import / Export Project (.zip)…: the Software row, the zip\'s software preselected, the choice kept; in Portuguese', E, async (page) => {
+// #3703: Export Project (.zip)…: the software chosen in the window (Silinx, Xilinx ISE; AMD Vivado and Intel Quartus
+// disabled, their reason their tip), the choice kept; Import Project… (#8837): no Software row, the zip's format found and
+// said, a project Silinx does not read refused; in Portuguese
+uiTest('#3703 #8837 Export Project (.zip)…\'s Software row, the choice kept; Import Project… finds the zip\'s format; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SoftSrc', template: 'gates-fpga' });
   await page.openProject('SoftSrc');
   const row = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .software-row label')].map((l) => {
@@ -904,43 +904,44 @@ uiTest('#3703 Import / Export Project (.zip)…: the Software row, the zip\'s so
   const silinxZip = await waitDownload(page, 'SoftSrc-silinx.zip');
   await page.waitConsole(/Exported SoftSrc-silinx\.zip: the whole Silinx project/);
 
-  // the import: the software of the zip picked preselected, the project's folder row for both (#3965)
+  // the import (#8837): no Software: row, the format found in the zip picked and said; a Vivado project's zip, a zip of
+  // no project: refused, in the console too, Import disabled
   const { createZip } = await import('../../core/zip.js');
   const zlib = await import('node:zlib');
   const codec = { deflate: (d) => zlib.deflateRawSync(d), inflate: (d, l) => zlib.inflateRawSync(d, { maxOutputLength: l }) };
   const vivado = path.join(env.tmp, 'vivado.zip'), none = path.join(env.tmp, 'notes.zip');
   await fs.writeFile(vivado, await createZip([{ path: 'v/v.xpr', data: '<Project/>' }, { path: 'v/top.v', data: 'module top; endmodule\n' }], codec));
   await fs.writeFile(none, await createZip([{ path: 'notes.txt', data: 'notes\n' }], codec));
-  const folderShown = () => page.eval(() => !document.querySelector('.dlg-overlay [data-field=project]').hidden && !!document.querySelector('.dlg-overlay input[data-field=folder]'));   // (the Project: row, its folder's picker, #8837)
   const info = (text) => page.waitFor((t) => [...document.querySelectorAll('.dlg-overlay .dlg-body .hint')].at(-1).textContent === t, [text], { what: `'${text}'` });
+  const importOff = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].find((b) => b.textContent === 'Import' || b.textContent === 'Importar').disabled);
+  const errors = async () => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
   await page.menu('File', 'Import Project…');
   await page.waitDialog('Import Project');
-  assert.deepEqual(await row(), ['Silinx (checked)', 'Xilinx ISE', VIVADO, QUARTUS]);
-  assert.equal(await folderShown(), true);
+  assert.deepEqual(await row(), []);
+  assert.equal(await importOff(), true);
   await page.setFiles(FILE, [iseZip]);
-  await checked('xilinx');
-  assert.equal(await folderShown(), true);
-  assert.match(await hint(), /^Import an ISE project from its folder/);
+  await info('Xilinx ISE project: SoftSrc.xise');
+  assert.equal(await importOff(), false);
   await page.setFiles(FILE, [silinxZip]);
-  await checked('silinx');
-  assert.equal(await folderShown(), true);
-  assert.match(await hint(), /^Import a whole Silinx project from its folder \(the folder with the silinx\.json file\), or from a \.zip of that folder/);
-  // a Vivado project's zip, a zip of no project: said under the fields, the choice unchanged
+  await info('Silinx project: silinx.json');
   await page.setFiles(FILE, [vivado]);
   await info('Silinx does not read or write an AMD Vivado project (.xpr) yet.');
+  assert.equal(await importOff(), true);
   await page.setFiles(FILE, [none]);
-  await info('The zip holds no silinx.json nor .xise: it is not a project Silinx reads.');
-  await checked('silinx');
+  const NONE = 'No project found: Silinx looks for silinx.json (Silinx), a .xise (Xilinx ISE), a .xpr (AMD Vivado), a .qpf or .qsf (Intel Quartus).';
+  await info(NONE);
+  assert.equal(await importOff(), true);
+  assert.deepEqual(await errors(), ['ERROR: Import Project: Silinx does not read or write an AMD Vivado project (.xpr) yet.', `ERROR: Import Project: ${NONE}`]);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitDialog('Importar Projeto');
-    await info('O zip não tem silinx.json nem .xise: não é um projeto que o Silinx leia.');
-    assert.deepEqual(await row(), ['Silinx (checked)', 'Xilinx ISE', 'AMD Vivado (ainda não) (disabled: O Silinx ainda não lê nem escreve um projeto AMD Vivado (.xpr).)',
-      'Intel Quartus (ainda não) (disabled: O Silinx ainda não lê nem escreve um projeto Intel Quartus (.qpf, .qsf).)']);
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .form-grid > label').textContent), 'Programa:');
-    await page.click('.dlg-overlay input[data-field=software-xilinx]');
-    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .form-grid + .hint').textContent), /^Importe um projeto ISE a partir da sua pasta/);
+    await info('Nenhum projeto encontrado: o Silinx procura um silinx.json (Silinx), um .xise (Xilinx ISE), um .xpr (AMD Vivado), um .qpf ou .qsf (Intel Quartus).');
+    await page.setFiles(FILE, [vivado]);
+    await info('O Silinx ainda não lê nem escreve um projeto AMD Vivado (.xpr).');
+    await page.setFiles(FILE, [iseZip]);
+    await info('Projeto Xilinx ISE: SoftSrc.xise');
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .dlg-body .hint').textContent), /^Importe um projeto Silinx \(a pasta com o seu silinx\.json/);
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
@@ -960,7 +961,7 @@ uiTest('#2830 Import Project…, Silinx: the import gate leaves out what it refu
     { path: '../evil.vhd', data: top }], codec);
   const file = path.join(env.tmp, 'gate-silinx.zip');
   await fs.writeFile(file, zip);
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [file]);
   await page.fill('.dlg-overlay input[type=text]', 'Gated');
   await page.dialogButton('Import');
@@ -1010,7 +1011,7 @@ uiTest('#2830 an imported project waits for the user\'s trust: the console line 
   const pj = { name: 'O', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }], device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, trusted: true };
   const file = path.join(env.tmp, 'outside-silinx.zip');
   await fs.writeFile(file, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: 'src/top.vhd', data: top }], codec));
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [file]);
   await page.fill('.dlg-overlay input[type=text]', 'Outside');
   await page.dialogButton('Import');

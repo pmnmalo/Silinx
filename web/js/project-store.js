@@ -14,6 +14,7 @@ import { constraintsExtOf } from '../../packages/silinx-fpga/src/parts.js';
 import { topForBoard } from '../../core/board-generics.js';
 import { resolveBoard } from '../../core/devices.js';
 import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText, isDefaultConstraints } from '../../core/project-defaults.js';
+import { projectFile } from '../../core/project-software.js';
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
@@ -182,8 +183,10 @@ export function normalizeProjectJson(saved, name) {
 export function projectFromZip(name, gated, { xiseProject, textOf }) {
   const entries = requireGated(gated, 'projectFromZip').map(f => ({ ...f, text: f.text ?? textOf(f) }));
   textOf = e => e.text;
-  const xe = entries.filter(e => /\.xise$/i.test(e.path)).sort((a, b) => a.path.split('/').length - b.path.split('/').length)[0];
-  const pe = entries.find(e => /(^|\/)silinx\.json$/.test(e.path));
+  // (its silinx.json, else its .xise, #8837: core/project-software.js projectFile, as the server's import)
+  const pf = projectFile(entries.map(e => e.path));
+  const xe = pf?.software === 'xilinx' ? entries.find(e => e.path === pf.path) : undefined;
+  const pe = pf?.software === 'silinx' ? entries.find(e => e.path === pf.path) : undefined;
   // (a project file the import gate refused: why)
   const refused = gated.refusals.find(x => /(\.xise|(^|\/)silinx\.json)$/i.test(x.path));
   if (!xe && !pe) fail(refused ? `${refused.path}: not imported: ${refused.reason}` : 'the zip contains no .xise (ISE project) and no silinx.json');

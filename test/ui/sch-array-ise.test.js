@@ -70,7 +70,7 @@ uiTest('#3828 #4275 Export Project to Xilinx ISE and Import Project back: reg(3:
   assert.match(text('basys2/src/reg1.sym'), /<pin polarity="Input" x="192" y="-320" name="d" \/>/);
 
   // and back, as a new project
-  await openImport(page, 'xilinx');
+  await openImport(page);
   await page.setFiles(FILE, [zip]);
   await page.fill('.dlg-overlay input[type=text]', 'ArrBack');
   await page.dialogButton('Import');
