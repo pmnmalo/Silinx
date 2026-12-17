@@ -239,6 +239,7 @@ export function fieldNode(E, base, name, loc) {
   // (a named event's e.triggered: triggered in this time step, #8814; its ref: the event read, so a wait wakes on it)
   if (name === 'triggered' && !base.t.event && !base.t.members && base.t.kind !== 'class') throw new ElabError(`'triggered' is a named event's: '${base.name ?? 'it'}' is not an event`, loc);
   if (base.k === 'sig' && base.t.event && name === 'triggered') return { k: 'sigattr', a: 'triggered', sig: base.sig, ref: base, t: { kind: 'logic', w: 1, s: false } };
+  if (base.t.kind === 'vif') return svClasses(ElabError, loc).vifSignal(base, name, loc);   // (a virtual interface's signal, #8836)
   if (base.t.kind === 'class' || base.t.kind === 'null') {   // (a class's property through a handle, #8804)
     const p = svClasses(ElabError, loc).propNode(E, base, name, loc);
     if (p) return p;
@@ -575,7 +576,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (E.lang === 'vhdl' && (BITWISE.has(o) || ARITH.has(o))) { a = strAsLogic(a, b); b = strAsLogic(b, a); }
   // (SystemVerilog's string variable compared, #8782: as text, a literal one too)
   if (E.lang === 'verilog' && (svString(E, a) || svString(E, b))) { const c = compareStrings(o, a, b); if (c) return c; }
-  if (E.lang === 'verilog' && (a.t.w === 0 || b.t.w === 0) && (a.t.kind === 'class' || a.t.kind === 'null' || b.t.kind === 'class' || b.t.kind === 'null')) return svClasses(ElabError, loc).compareHandles(o, a, b, loc);   // (#8804)
+  if (E.lang === 'verilog' && (a.t.w === 0 || b.t.w === 0) && (a.t.kind === 'class' || a.t.kind === 'null' || b.t.kind === 'class' || b.t.kind === 'null' || a.t.kind === 'vif' || b.t.kind === 'vif')) return svClasses(ElabError, loc).compareHandles(o, a, b, loc);   // (#8804)
   if (E.lang === 'verilog') { a = strVec(E, a); b = strVec(E, b); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o))) { a = slvNum(E, a); b = slvNum(E, b); }
   // REAL operands: floating point (time * real, real / real, comparisons...)

@@ -16,6 +16,10 @@
 //   bus_if #(.W(16)) bus (clk);      an instance: its signals declared, its ports assigned from the connections
 //   b.data, bus.valid[0]             a signal: \b.data , \bus.valid [0]
 //   sub u (.b(bus), .p(bus.slave))   a connection to an interface port: a connection per signal of the port's
+//   virtual bus_if[.mp] [#(…)] vif   a virtual interface (#8836): `virtual interface bus_if (logic [7:0] data, …)`, its
+//                                    signals' types (a modport's with their directions), the parser's type of it
+//   vif = bus; vif = b.master        an instance (or an interface port) as a value: `$__interface("bus_if", \bus.data ,
+//                                    …)`, a handle to its signals (the modport's)
 //
 // A module's interface port takes the interface's parameters' defaults. Every line keeps its number (an interface's
 // definition is blanked, a use rewritten on its line), so the messages point at the source.
@@ -264,11 +268,44 @@ export function flattenInterfaces(sources) {
     // an interface's definition: blanked, its lines kept
     for (const f of ifaces.values()) if (f.file === s.path) edit(f.start, f.end, src.slice(f.start, f.end).replace(/[^\n]/g, ' '));
     for (const m of mods.get(s)) module(m);
+    virtuals();
     if (!edits.length) return s;
     edits.sort((x, y) => y[0] - x[0]);
     let out = src;
     for (const [a, b, t] of edits) out = out.slice(0, a) + t + out.slice(b);
     return { ...s, text: out };
+
+    // virtual [interface] bus_if[.mp] [#(…)]: the interface's signals in the type (#8836)
+    function virtuals() {
+      for (let i = 0; i < toks.length; i++) {
+        if (!iword(toks[i], 'virtual')) continue;
+        let k = i + 1;
+        if (iword(toks[k], 'interface')) k++;
+        const iface = ifaces.get(toks[k]?.v);
+        if (!iface || toks[k].t !== 'id') continue;
+        let modport = null;
+        if (toks[k + 1]?.v === '.' && toks[k + 2]?.t === 'id') {
+          modport = toks[k + 2].v;
+          // (an unknown one: said, the interface's signals in its place)
+          if (!iface.modports.has(modport)) { errors.push(err(s.path, toks[k + 2], `'${modport}' is not a modport of interface ${iface.name}`)); modport = null; }
+          k += 2;
+        }
+        const values = toks[k + 1]?.v === '#' ? paramValues(iface, k + 1) : new Map();
+        const end = toks[k + 1]?.v === '#' ? closing(toks, k + 2) - 1 : k;
+        const sigs = carried(iface, modport).map(x => `${x.dir ?? ''} ${typeOf(iface, x.name, values)} ${x.name}${iface.signals.get(x.name).dims}`.trim());
+        edit(toks[i].at, tokEnd(src, toks[end]), `virtual interface ${iface.name}${modport ? `.${modport}` : ''} (${sigs.join(', ').replace(/\s*\n\s*/g, ' ')})`);
+        i = end;
+      }
+    }
+    // #(…)'s values of an interface's parameters, toks[k] the '#'
+    function paramValues(iface, k) {
+      const values = new Map(), names = [...iface.params.keys()];
+      split(toks, k + 2, closing(toks, k + 1) - 1).forEach(([a, b], n) => {
+        if (toks[a].v === '.' && toks[a + 1]?.t === 'id') values.set(toks[a + 1].v, text(src, toks, a + 3, b - 1));
+        else if (names[n]) values.set(names[n], text(src, toks, a, b));
+      });
+      return values;
+    }
 
     function module(m) {
       const { items } = m.hp;
@@ -310,16 +347,8 @@ export function flattenInterfaces(sources) {
       function instance(t, i) {
         const iface = ifaces.get(t.v);
         let k = i + 1;
-        const values = new Map();
-        if (toks[k]?.v === '#') {
-          const end = closing(toks, k + 1);
-          const names = [...iface.params.keys()];
-          split(toks, k + 2, end - 1).forEach(([a, b], n) => {
-            if (toks[a].v === '.' && toks[a + 1]?.t === 'id') values.set(toks[a + 1].v, text(src, toks, a + 3, b - 1));
-            else if (names[n]) values.set(names[n], text(src, toks, a, b));
-          });
-          k = end;
-        }
+        const values = toks[k]?.v === '#' ? paramValues(iface, k) : new Map();
+        if (toks[k]?.v === '#') k = closing(toks, k + 1);
         const decls = [];
         let semi = k;
         for (; semi < toks.length && toks[semi].v !== ';'; semi = toks[semi].v === '(' ? closing(toks, semi) : semi + 1);
@@ -379,10 +408,14 @@ export function flattenInterfaces(sources) {
       // bus.data → \bus.data ; returns the index after it
       function reference(i) {
         const l = locals.get(toks[i].v);
-        if (toks[i + 1]?.v !== '.' || toks[i + 2]?.t !== 'id') {
-          // (a local signal of the same name as an interface's instance is the module's own error)
-          errors.push(err(s.path, toks[i], `interface ${l.iface.name}'s '${toks[i].v}' used as a value: use one of its signals (${toks[i].v}.<signal>)`));
-          return i + 1;
+        // (the instance, or a modport of it, as a value: a virtual interface's, #8836)
+        const mp = toks[i + 1]?.v === '.' && toks[i + 2]?.t === 'id' && l.iface.modports.has(toks[i + 2].v) && !l.iface.signals.has(toks[i + 2].v) ? toks[i + 2].v : null;
+        if (mp || toks[i + 1]?.v !== '.' || toks[i + 2]?.t !== 'id') {
+          const last = mp ? i + 2 : i, a = toks[i].at, b = tokEnd(src, toks[last]);
+          if (a == null || b == null) { errors.push(err(s.path, toks[i], `interface ${l.iface.name}: its instance used inside a macro: not supported`)); return last + 1; }
+          const sigs = carried(l.iface, l.modport).filter(x => !mp || l.iface.modports.get(mp).some(y => y.name === x.name));
+          edit(a, b, `$__interface("${l.iface.name}${mp ? `.${mp}` : ''}", ${sigs.map(x => esc(toks[i].v, x.name)).join(', ')})`);
+          return last + 1;
         }
         const sig = toks[i + 2].v;
         const allowed = carried(l.iface, l.modport).map(x => x.name);

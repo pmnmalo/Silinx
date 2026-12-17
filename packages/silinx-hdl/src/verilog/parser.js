@@ -67,6 +67,7 @@ class Parser {
   isBuiltinClass() { return (this.isWord('mailbox') || this.isWord('semaphore')) && (this.peek().t === 'id' || this.is('#', this.peek())); }
   isTypeStart() {
     const t = this.tok;
+    if (t.v === 'virtual') return this.isVirtualType();   // (a virtual interface's, #8836)
     if (t.t !== 'id') return false;
     if (t.v === 'struct' || t.v === 'enum' || t.v === 'union') return this.peek().t === 'id' || this.is('{', this.peek());
     // p::type_t name / p::type_t [7:0] name
@@ -477,6 +478,7 @@ class Parser {
       return { kind: 'logic', range: { left: { op: 'int', value: String(ATOMS[t.v] - 1) }, right: { op: 'int', value: '0' }, dir: null }, signed: !unsigned };
     }
     if (this.isWord('struct') || this.isWord('union')) return this.structType();
+    if (this.isWord('virtual')) return this.virtualType();
     if (this.isWord('enum')) return this.enumType();
     if (t.t === 'id' && this.is('::', this.peek()) && this.peek(2).t === 'id') {   // p::type_t
       this.next(); this.next();

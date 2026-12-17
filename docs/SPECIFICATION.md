@@ -1816,6 +1816,21 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   of more than 256 values, `type_option.strobe = 1`, a coverpoint's `type_option` other than `weight`, `goal` and
   `comment`, `option.name` or `comment` not a string; when it runs, a null handle's `sample()`. `covergroup` in a
   Verilog file (`.v`) is named a SystemVerilog construct; synthesis refuses a covergroup and any class's handle.
+- **Virtual interfaces** (#8836, IEEE 1800-2017 25.9): `virtual [interface] bus_if[.mp] [#(…)] vif` declares a handle to
+  an interface's instance, in a module, a class (a property) or a function's or task's arguments, null by default. It is
+  assigned an instance of its interface (`vif = bus`, `drv = new(bus)`, at its declaration too), a modport of one
+  (`bus.mon`), an interface port of the module, another virtual interface of its interface or `null`; a modport's
+  virtual interface takes an instance that has the modport's signals. `vif.sig` reads the instance's signal, writes it
+  (`=` at once, `<=` at the end of the time step) and waits on it: `@(posedge vif.clk)`, `wait (vif.valid)` and an
+  `always @(posedge vif.clk)` wait on the signal the handle has when they wait. `==` and `!=` compare two (the same
+  instance) or one with `null`. The interfaces being flattened before they are parsed (#8034), `virtual bus_if vif`
+  reaches the parser as its signals' types and an instance used as a value as a handle to its signals. The waves show a
+  virtual interface's value as its instance's name (or `null`). Errors: a name that is not an interface, a modport the
+  interface has not, an instance of another interface, a modport's instance without a signal the virtual interface
+  needs, a signal the interface (its modport) has not, a value assigned to it or it assigned to a value, a comparison
+  with a class handle; when it runs, a null one's signal read, written or waited on ("null virtual interface: its
+  signal 'clk' waited on"). `virtual interface` in a Verilog file (`.v`) is named a SystemVerilog construct; synthesis
+  refuses a virtual interface.
 
 ## The verification plan and the regression
 

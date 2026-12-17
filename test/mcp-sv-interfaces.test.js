@@ -84,3 +84,33 @@ test('#8034 a DPI import in a source: Check Syntax\'s error, its message (a prog
   assert.equal(r.text, [`ERROR:HDLCompiler - "basys2/src/stim.sv" Line 1: ${refusedMessage('import', 'import "DPI-C"')}`,
     'Process "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).'].join('\n'));
 });
+
+// a virtual interface (#8836): a driver class reaches the design's interface; simulated, with no warning
+test('#8836 simulate: a class drives an interface through a virtual interface', async () => {
+  await ok('new_project', { name: 'vif' });
+  await ok('write_file', { project: 'vif', path: 'sim/tb.sv', text: `interface bus_if (input logic clk);
+  logic [7:0] data;
+endinterface
+class Driver;
+  virtual bus_if vif;
+  function new(virtual bus_if v); vif = v; endfunction
+  task put(bit [7:0] d); @(posedge vif.clk); vif.data <= d; endtask
+endclass
+module tb;
+  logic clk = 0;
+  always #5 clk = ~clk;
+  bus_if bus (clk);
+  Driver drv;
+  initial begin
+    drv = new(bus);
+    drv.put(3); drv.put(4);
+    #1 $display("data=%0d", bus.data);
+    $finish;
+  end
+endmodule
+` });
+  await ok('set_top', { project: 'vif', sim_top: 'tb' });
+  const r = await ok('simulate', { project: 'vif', time_ns: 100 });
+  // (put(3) at the edge at 5 ns, put(4) at 15: 4 at 16 ns)
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: data=4', 'note: simulation finished ($finish) at 16 ns']);
+});

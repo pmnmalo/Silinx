@@ -339,7 +339,7 @@ function elabProcess(E, it) {
   // hierarchical names: dut.blk.v, #12)
   const PE = { ...E, sc: new Scope(E.sc), fb, inProcess: true, procRef: {}, blockPath: [] };
   for (const d of it.decls || []) bindDecl(PE, d);
-  const body = bindBlock(PE, it.body, it.loc);
+  let body = bindBlock(PE, it.body, it.loc);
   let mode, triggers = [];
   if (it.sens === null) mode = it.initial ? 'initial' : 'loop';
   else if (it.sens === 'all') { mode = 'comb'; triggers = triggersOfReads(body); }
@@ -348,6 +348,8 @@ function elabProcess(E, it) {
     const edged = triggers.some(t => t.edge !== 'any');
     mode = E.lang === 'vhdl' ? 'sens' : (edged ? 'wait-first' : 'comb');
   }
+  // (an event control on a virtual interface's signal, #8836: a loop that waits on the one it has each time)
+  if (triggers.some(t => t.dyn)) { body = { k: 'event', triggers, dyn: true, stmt: body, loc: it.loc }; triggers = []; mode = 'loop'; }
   const label = it.label || (it.initial ? `initial_${it.loc?.line}` : `${E.lang === 'vhdl' ? 'process' : 'always'}_${it.loc?.line}`);
   const proc = addProc(E, {
     name: E.prefix + label, kind: 'process', mode, body, triggers, lang: E.lang, loc: it.loc, file: E.file,

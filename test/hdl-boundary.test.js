@@ -26,6 +26,7 @@ const FRONT_END = new Set([
   'sv-mailbox.js',   // (mailbox and semaphore, loaded with the classes: #8814)
   'sv-rand.js', 'rand.js', 'rand-expr.js', 'rand-parse.js', 'rand-solve.js',   // (randomization, loaded with the classes: #8821)
   'sv-cover.js',   // (covergroups: #8829; their parser's methods in verilog/parser-refuse.js)
+  'sv-vif.js',   // (virtual interfaces: #8836; their type's parser in verilog/parser-refuse.js)
   'synth-module.js', 'synth-operators.js', 'synth-stmts.js', 'synth-tables.js',
   'synth-values.js', 'synth-verilog.js',
   'unisim-jtag.js', 'unisim-ps7.js', 'unisim-ps7-ports.js', 'unisim-s6.js', 'unisim-xc7.js', 'unisim.js', 'unisim-names.js',   // (unisim-xc7.js: #4362; unisim-ps7.js: #4688; its ports: #6044; its names: #7107)
@@ -114,7 +115,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 80);
+  assert.equal(FRONT_END.size, 81);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710), each one's old path in core/ re-exporting it
   for (const f of FRONT_END) assert.equal(moved(`core/${f.slice(HDL.length)}`), f);
