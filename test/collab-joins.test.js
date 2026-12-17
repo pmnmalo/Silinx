@@ -94,13 +94,20 @@ const raw = (h, room, client) => new Promise(resolve => {
   ws.addEventListener('open', () => { ws.send(JSON.stringify({ v: PROTOCOL, type: 'join', room, client })); resolve(ws); });
 });
 
-test('#6933 many joins of a room\'s id: the owner\'s whole-document answers bounded; a follower then joins, and reconnects, answered whole', async () => {
+test('#6933 many joins of a room\'s id alone: no whole-document answer (each must show the link\'s key first); joins with the link paced; a follower then joins, and reconnects, answered whole', async () => {
   const { h, doc, owner, counted } = await share({ burst: 250_000, rate: 100_000 });
   const ws = [];
   for (let i = 0; i < 20; i++) ws.push(await raw(h, owner.room, 1000 + i));
   await sleep(150);
-  // (250 KB at once: two answers of 150 KB, the bucket past empty; one more at most in 150 ms at 100 KB a second)
-  try { assert.ok(counted.n >= 2 && counted.n <= 3, `${counted.n} whole-document answers`); } finally { for (const w of ws) w.close(); }
+  try { assert.equal(counted.n, 0, `${counted.n} whole-document answers to joins with no key`); } finally { for (const w of ws) w.close(); }
+  await until(() => h.rooms.get(owner.room).followers.size === 0, 'the joiners gone');
+  // joins with the link (core/collab-join-proof.js): paced, 250 KB at once, two answers of 150 KB, one more at most in
+  // 150 ms at 100 KB a second
+  const socket = function FollowerSocket() { const { client, room } = socketPair(); h.follower(room); return client; };
+  const keyed = await Promise.all(Array.from({ length: 6 }, (_, i) => followRoom({ url: 'silinx-host:', room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: `F${i}` }, WebSocket: socket, reconnect: false })));
+  await until(() => counted.n >= 2, 'the first answers');
+  await sleep(150);
+  try { assert.ok(counted.n >= 2 && counted.n <= 3, `${counted.n} whole-document answers`); } finally { for (const k of keyed) await k.close(); }
   await until(() => h.rooms.get(owner.room).followers.size === 0, 'the joiners gone');
   // a follower with the link: answered once the bucket has room, the document whole
   const ends = [];

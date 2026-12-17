@@ -76,7 +76,7 @@ test('the owner\'s page hosts the room: the project arrives at two followers, an
 });
 
 test('read only in the page\'s room: a follower\'s edit refused, never at the owner\'s; a frame larger than a follower\'s maximum closes their socket, the others kept', async () => {
-  const h = hostedRooms({ limits: { ...HOST_LIMITS, followerFrame: 100 } });
+  const h = hostedRooms({ limits: { ...HOST_LIMITS, followerFrame: 300 } });
   const doc = owned();
   const owner = keep(await shareRoom({ url: 'silinx-host:', doc, user: { name: 'Ana' }, WebSocket: h.owner }));
   const errors = [];
@@ -96,7 +96,7 @@ test('read only in the page\'s room: a follower\'s edit refused, never at the ow
   const ends = [];
   const big = keep(await followRoom({ url: 'silinx-host:', room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Eva' }, WebSocket: followerSocket(h, ends) }));
   await big.ready;
-  await big.send(KIND.awareness, new Uint8Array(300));
+  await big.send(KIND.awareness, new Uint8Array(600));
   await until(() => big.closed(), 'the large one closed');
   assert.equal(ends[0].readyState, 3);
   await until(() => h.rooms.get(owner.room).followers.size === 1, 'one follower left');

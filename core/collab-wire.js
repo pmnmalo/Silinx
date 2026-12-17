@@ -35,6 +35,8 @@ export function senderOf(frame, kind = KIND.from) {
 
 /** A room its owner no longer shares, as the room says it to a follower that joins (core/collab-room.js). */
 export const NOT_SHARED = 'this shared project is no longer shared (its owner stopped sharing it)';
+/** What a follower the owner dropped is told: it did not show the link's key in time (core/collab-join-proof.js). */
+export const NOT_PROVEN = 'this follower did not show the shared project\'s key in time: open its link again';
 
 /** A relay's WebSocket address with the room it reaches (#4541: `?room=`, a follower's join and the owner's resume):
  *  the Cloudflare relay's Worker gives each room's sockets to that room's Durable Object; Silinx's relay reads the room

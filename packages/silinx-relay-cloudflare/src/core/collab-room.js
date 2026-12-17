@@ -36,7 +36,7 @@
 // before the owner's page that hosts the room loaded again) goes no further after it: `keepSeen(room, [[session, n],
 // …])` after each edit it forwards (null once the room ended), given back as `seen` (a Map: room -> those) when the
 // rooms are made again.
-import { KIND, PROTOCOL, OLDER_PROTOCOL, NOT_SHARED, fromFrame, senderOf } from './collab-wire.js';
+import { KIND, PROTOCOL, OLDER_PROTOCOL, NOT_SHARED, NOT_PROVEN, fromFrame, senderOf } from './collab-wire.js';
 import { b64url } from './collab-crypto.js';
 import { verifierOf, verifyFrame, editsSeen, PUB_RE } from './collab-sign.js';
 import { isList, checkList, editorKeys, verifyEdit } from './collab-editors.js';
@@ -198,6 +198,11 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
           let msg = null;
           try { msg = JSON.parse(String(data)); } catch { /* ignored */ }
           if (msg?.type === 'close') closeRoom(me.room, 'the owner stopped sharing');
+          // (a follower that did not show the link's key in time, core/collab-join-proof.js: its connection closed)
+          else if (msg?.type === 'drop' && clientId(msg.client) !== null) {
+            const f = [...r.followers].find(([, c]) => c === msg.client)?.[0];
+            if (f) fail(f, NOT_PROVEN);
+          }
           // (#3997: the editors' key renewed, an editor demoted: the old key's edits refused from now)
           else if (msg?.type === 'rekey' && r.verify && PUB_RE.test(String(msg.editors))) { r.editors = msg.editors; r.verify = verifierFor(msg.editors); kept(ws, me); }
           // (#4745: the owner's list of its editors, signed, past the last one: the editors' keys from now)

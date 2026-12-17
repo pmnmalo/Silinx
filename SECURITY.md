@@ -576,7 +576,10 @@ Share Project… (and the MCP's `share_project`) shares the open project live; a
   when the owner lets editors in, an editor's edits signed with the room's key (`core/collab-sign.js`). A follower's presence (who they are, what they look at) goes through marked with the client id it joined with, so it
   speaks for that follower only, never for the owner nor another (#3360). What a join asks for (the whole document,
   who is in) goes to the follower that joined only (#3529): joining and leaving again multiplies nobody else's
-  download. Since a room's id alone makes a join, the owner's answers are paced by the bytes they send (#6933,
+  download. A room's id alone makes a join but no answer: the owner answers a follower only once it has shown that it
+  holds the link's key, the owner's challenge (16 random bytes, sealed with that key, to that follower only) put back in
+  its presence, sealed too (`core/collab-join-proof.js`); one that has not in 15 s is dropped by the room, told why. The
+  owner's answers are also paced by the bytes they send (#6933,
   `core/collab-joins.js`: 32 MB at once, then 256 KB a second, a client 3 times in 10 s) and a room forwards its owner
   64 joins at once, then one a second (the next refused). Its limits: a
   follower's message 64 KB, the owner's 16 MB, a follower's presence 8 KB and 10 a second after a burst of 40 (the

@@ -97,8 +97,9 @@ test('trackOnEvents(): a poke at each event that may move a cursor, in the captu
   assert.equal(pokes, TRACK_EVENTS.length, 'unwatched');
 });
 
-test('a follower moving its cursor without a pause, on a room whose bucket holds 2: nothing dropped, no warning; its last view at the owner\'s', async () => {
-  const h = hostedRooms({ limits: { ...HOST_LIMITS, awarenessBurst: 2 } });
+test('a follower moving its cursor without a pause, on a room whose bucket holds 3: nothing dropped, no warning; its last view at the owner\'s', async () => {
+  // (3: its presence at its join, its proof of the link's key put in it, then its views)
+  const h = hostedRooms({ limits: { ...HOST_LIMITS, awarenessBurst: 3 } });
   const errors = [];
   const owner = await shareRoom({ url: 'silinx-host:', WebSocket: h.owner, doc: owned(), user: { name: 'Ana' }, onEvent: e => { if (e.type === 'error') errors.push(e.message); } });
   const Follower = function FollowerSocket() { const { socketPair } = FollowerSocket; const { client, room } = socketPair(); h.follower(room); return client; };

@@ -39,6 +39,8 @@ const PROJECT = { name: 'traffic', top: 'top', files: [{ path: 'src/top.vhd', la
 const FILES = { 'src/top.vhd': 'entity top is end;\n', 'src/top.ucf': 'NET "clk" LOC = "B8";\n' };
 const owned = () => { const doc = projectDoc(); publishProject(doc, { project: { ...PROJECT, fileTree: Object.keys(FILES) }, files: FILES, owner: 'Ana' }); return doc; };
 const url = () => relayUrl(base, 'share'), furl = () => relayUrl(base, 'follow');
+// (a connection whose binary frames are kept, as they arrive)
+const recording = frames => class extends WebSocket { constructor(...a) { super(...a); this.on('message', (d, bin) => { if (bin) frames.push(Buffer.from(d)); }); } };
 
 test('crypto: a sealed message opens with its key, room and kind only; a key\'s text round trips', async () => {
   const { key, text } = await newKey();
@@ -446,15 +448,14 @@ test('#3529 a follower\'s join: the whole document to that follower only; one al
   const owner = await shareRoom({ url: url(), token: 'the-token', doc, user: { name: 'Ana' } });
   const fol = await followRoom({ url: furl(), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Eva' } });
   await fol.ready;
-  // (a raw follower already in: what reaches it counted, by kind)
-  const raw = new WebSocket(furl(), [SUBPROTOCOL]);
+  // (a follower already in, its connection's frames counted by kind: the owner's challenge, its own snapshot, the
+  // awareness)
   const frames = [];
-  raw.on('message', (d, bin) => { if (bin) frames.push(Buffer.from(d)); });
-  await new Promise(r => raw.on('open', r));
-  raw.send(JSON.stringify({ type: 'join', v: PROTOCOL, room: owner.room, client: 7 }));
-  await until(() => frames.length >= 2, 'its own snapshot and the awareness');
+  const raw = await followRoom({ url: furl(), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Ivo' }, WebSocket: recording(frames) });
+  await raw.ready;
   await sleep(100);
-  assert.deepEqual(frames.map(f => f[0]), [KIND.update, KIND.awareness]);
+  assert.deepEqual(frames.filter(f => f[0] === KIND.update).length, 1);
+  assert.ok(frames.some(f => f[0] === KIND.role), 'the challenge');
   frames.length = 0;
   // (five joins and leaves: each joiner has the project; the one in gets their awareness only, never a snapshot)
   for (let k = 0; k < 5; k++) {
@@ -465,31 +466,36 @@ test('#3529 a follower\'s join: the whole document to that follower only; one al
   }
   await sleep(150);
   assert.equal(frames.filter(f => f[0] === KIND.update).length, 0);
-  assert.ok(frames.every(f => f[0] === KIND.from), frames.map(f => f[0]).join());
+  assert.ok(frames.every(f => [KIND.from, KIND.awareness].includes(f[0])), frames.map(f => f[0]).join());
   // (an owner's change still reaches every follower)
   putFile(doc, 'src/top.vhd', 'entity top is end; -- 2\n');
   await until(() => docFile(fol.doc, 'src/top.vhd') === 'entity top is end; -- 2\n', 'the change');
   await until(() => frames.some(f => f[0] === KIND.update), 'the change, to the raw follower too');
-  raw.close();
+  await raw.close();
   await fol.close();
   await owner.close();
 });
 
-test('the relay reads nothing: a participant without the key gets only sealed frames, never a file\'s text; a stranger\'s first message refused', async () => {
-  const owner = await shareRoom({ url: url(), token: 'the-token', doc: owned(), user: { name: 'Ana' } });
-  const raw = new WebSocket(furl(), [SUBPROTOCOL]);
+test('the relay reads nothing: a follower\'s frames all sealed, never a file\'s text; a participant without the key gets the owner\'s challenge alone and is dropped; a stranger\'s first message refused', async () => {
+  const owner = await shareRoom({ url: url(), token: 'the-token', doc: owned(), user: { name: 'Ana' }, proofWait: 300 });
   const frames = [];
+  const fol = await followRoom({ url: furl(), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Eva' }, WebSocket: recording(frames) });
+  await fol.ready;
+  assert.ok(frames.some(f => f[0] === KIND.update) && frames.some(f => f[0] === KIND.awareness));
+  for (const f of frames) for (const s of ['entity top', 'NET "clk"', 'traffic', 'Ana', 'src/top.vhd']) assert.ok(!f.includes(Buffer.from(s)), `"${s}" not in a frame`);
+  await fol.close();
+  // (#8743: a participant of the room's id alone, without the key: the challenge, sealed, and nothing of the project;
+  // dropped once its time is past)
+  const raw = new WebSocket(furl(), [SUBPROTOCOL]);
+  const got = [];
   const texts = [];
-  raw.on('message', (d, bin) => (bin ? frames.push(Buffer.from(d)) : texts.push(JSON.parse(String(d)))));
+  raw.on('message', (d, bin) => (bin ? got.push(Buffer.from(d)) : texts.push(JSON.parse(String(d)))));
   await new Promise(r => raw.on('open', r));
   raw.send(JSON.stringify({ type: 'join', v: PROTOCOL, room: owner.room, client: 7 }));
-  await until(() => frames.length >= 2, 'the snapshot and the awareness');
-  assert.deepEqual(texts[0], { type: 'joined', owner: owner.doc.clientID });
-  for (const f of frames) {
-    assert.ok([KIND.update, KIND.awareness].includes(f[0]));
-    for (const s of ['entity top', 'NET "clk"', 'traffic', 'Ana', 'src/top.vhd']) assert.ok(!f.includes(Buffer.from(s)), `"${s}" not in a frame`);
-  }
-  raw.close();
+  const code = await new Promise(r => raw.on('close', c => r(c)));
+  assert.deepEqual(texts, [{ type: 'joined', owner: owner.doc.clientID }, { type: 'error', message: 'this follower did not show the shared project\'s key in time: open its link again' }]);
+  assert.ok(code >= 1000, String(code));
+  assert.deepEqual(got.map(f => f[0]), [KIND.role]);
   await owner.close();
   // (no hello, an old protocol, a binary first, a room opened at the follow endpoint: closed with the reason)
   for (const first of [JSON.stringify({ type: 'join', v: 0, room: 'x', client: 1 }), JSON.stringify({ type: 'hello', v: PROTOCOL, client: 1 }), Buffer.from([1, 2, 3]), JSON.stringify({ type: 'open', v: PROTOCOL, client: 1 })]) {
@@ -505,7 +511,7 @@ test('the relay reads nothing: a participant without the key gets only sealed fr
 
 test('the relay\'s limits: followers per room, rooms, a follower\'s frame size (its connection closed, the room and the others kept); a room ends with its owner\'s connection', async () => {
   const s = http.createServer();
-  const relay = attachRelay(s, { limits: { ...RELAY_LIMITS, followers: 2, rooms: 1, followerFrame: 100 } });
+  const relay = attachRelay(s, { limits: { ...RELAY_LIMITS, followers: 2, rooms: 1, followerFrame: 300 } });
   await new Promise(r => s.listen(0, '127.0.0.1', r));
   const at = role => `ws://127.0.0.1:${s.address().port}/api/collab/${role}`;
   const owner = await shareRoom({ url: at('share'), doc: owned(), user: { name: 'Ana' } });
@@ -520,7 +526,7 @@ test('the relay\'s limits: followers per room, rooms, a follower\'s frame size (
   big.send(JSON.stringify({ type: 'join', v: PROTOCOL, room: owner.room, client: 9 }));
   await until(() => relay.rooms.get(owner.room).followers.size === 2, 'the second follower in');
   await assert.rejects(followRoom({ url: at('follow'), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Eva' } }), /has 2 followers already/);
-  big.send(new Uint8Array(200));
+  big.send(new Uint8Array(600));
   assert.equal(await new Promise(r => big.on('close', c => r(c))), 1009);
   await until(() => relay.rooms.get(owner.room).followers.size === 1, 'the large one gone');
   // the room, the owner and the other follower kept: an edit still arrives

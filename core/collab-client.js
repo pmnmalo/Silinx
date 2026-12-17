@@ -48,6 +48,7 @@ import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, 
 import { VIEW_MS, OWNER_VIEW_MS } from './collab-pace.js';
 import { joinPacer, JOIN_LIMITS } from './collab-joins.js';
 import { editAuthors } from './collab-authors.js';
+import { joinProofs, challengeOf, PROOF_WAIT } from './collab-join-proof.js';
 
 // (the wire's constants and its marked frames, in a module of their own that imports nothing: the Cloudflare relay's
 // copy of the room's logic, #4541)
@@ -210,7 +211,7 @@ const byList = (room, keys) => async frame => (await verifyEdit(await keys(), ro
  *  editors' key), room, resume (the relay's secret: the room resumed, its links the same; null: a room the page hosts,
  *  opened again, the host naming it), clock (its awareness's) }, as snapshot() gave them; a room the relay no longer
  *  keeps: NOT_SHARED thrown. joins: its answers to joins paced (core/collab-joins.js, #6933). */
-export async function shareRoom({ url, token = null, doc, user, editors = false, WebSocket: WS = globalThis.WebSocket, onEvent = () => {}, limits = FOLLOW_LIMITS, reconnect = RECONNECT, viewMs = OWNER_VIEW_MS, resumed = null, joins = JOIN_LIMITS }) {
+export async function shareRoom({ url, token = null, doc, user, editors = false, WebSocket: WS = globalThis.WebSocket, onEvent = () => {}, limits = FOLLOW_LIMITS, reconnect = RECONNECT, viewMs = OWNER_VIEW_MS, resumed = null, joins = JOIN_LIMITS, proofWait = PROOF_WAIT }) {
   const { key, text } = resumed ? { key: await keyOf(resumed.key), text: resumed.key } : await newKey();
   let signer = !editors ? null : resumed?.sign ? { key: await signerOf(resumed.sign), text: resumed.sign, pub: pubOf(resumed.sign) } : await newSigner();
   // (#4745: the owner's own key, which signs its lists of the editors' keys; a page resumed from a record of before,
@@ -266,6 +267,13 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     for (const [ch, v] of activity.all()) await sendTo(c, client, KIND.activity, activityBytes(ch, v));
     return all.length;
   }, { limits: joins });
+  // (a join answered once its follower shows the link's key, its challenge in its presence: core/collab-join-proof.js)
+  const proofs = joinProofs({
+    challenge: (c, client, nonce) => sendRole(c, client, { type: 'challenge', nonce }),
+    admit: (c, client) => answers.join(client, c),
+    drop: (c, client) => c.control({ type: 'drop', client }),
+    wait: proofWait,
+  });
   const keyOfPeer = client => { const k = awareness.getStates().get(client)?.key; return PUB_RE.test(String(k)) ? k : null; };
   const control = async (c, msg) => {
     if (c.first?.(msg)) {
@@ -280,8 +288,8 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     if (msg.type === 'join') {   // (someone joined: the whole document and who is in, for them only, #3529; paced, #6933)
       const client = Number(msg.client);
       if (!Number.isSafeInteger(client) || client < 0 || client > 0xFFFFFFFF) return;
-      await answers.join(client, c);
-    } else if (msg.type === 'leave') { answers.leave(Number(msg.client)); removeAwarenessStates(awareness, [Number(msg.client)], 'relay'); }
+      await proofs.join(client, c);
+    } else if (msg.type === 'leave') { proofs.leave(Number(msg.client)); answers.leave(Number(msg.client)); removeAwarenessStates(awareness, [Number(msg.client)], 'relay'); }
     else if (msg.type === 'closed') c.closedReason = msg.reason;
     else if (msg.type === 'error') onEvent({ type: 'error', message: String(msg.message || '') });
   };
@@ -292,8 +300,10 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     const from = senderOf(frame);
     if (!from) return;
     const { kind, bytes } = await unseal(key, room, from.frame);
-    if (kind === KIND.awareness) applyAwarenessFrom(awareness, bytes, from.client);
-    else if (kind === KIND.enrol && ownerKey) await enrolIn(bytes, from.client);
+    if (kind === KIND.awareness) {
+      applyAwarenessFrom(awareness, bytes, from.client);
+      if (proofs.waiting(from.client)) proofs.seen(from.client, awareness.getStates().get(from.client)?.proof);
+    } else if (kind === KIND.enrol && ownerKey) await enrolIn(bytes, from.client);
   };
   // (#4745: a follower's request to be listed, signed with the editor link's key: listed at once, MAX_EDITORS at most)
   const enrolIn = async (bytes, client) => {
@@ -326,6 +336,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     doc.off('update', onUpdate);
     meter.stop();
     answers.stop();
+    proofs.stop();
     awareness.destroy();
     onEvent({ type: 'closed', reason });
   };
@@ -620,7 +631,9 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
       const outside = updateOutside(doc, m.bytes);
       if (!outside) Y.applyUpdate(doc, m.bytes, 'remote');
       const again = arrived;
-      if (!capped(c, m.bytes.length, outside)) { synced(); if (!outside) catchUp(c, m.bytes, again); }
+      // (ready at the whole document, the join's answer, which comes once this follower showed the link's key: an
+      // update of the owner's broadcast to the room meanwhile is not it)
+      if (!capped(c, m.bytes.length, outside)) { if (again || Y.parseUpdateMeta(m.bytes).from.get(owner) === 0) synced(); if (!outside) catchUp(c, m.bytes, again); }
     }
     else if (m.kind === KIND.awareness) applyAwarenessFrom(awareness, m.bytes);   // (the owner's: who is in)
     else if (m.kind === KIND.role) await roleIn(m.bytes);
@@ -631,6 +644,10 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
   const roleIn = async bytes => {
     let msg = null;
     try { msg = JSON.parse(new TextDecoder().decode(bytes)); } catch { return; }
+    // (the owner's challenge at this join: shown in this follower's presence, which the link's key seals,
+    // core/collab-join-proof.js)
+    const challenge = challengeOf(msg);
+    if (challenge) { awareness.setLocalStateField('proof', challenge); return; }
     if (ownerPub && msg?.role === 'editor') {
       // (#4745: promoted, its own key listed)
       signer = own.key;
