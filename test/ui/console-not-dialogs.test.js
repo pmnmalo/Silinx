@@ -1,8 +1,8 @@
 // UI: messages in the console, not in a modal box (#4747, docs/UI-GUIDELINES.md). A command's failure or refusal an
 // ERROR line of the console (`ERROR: <command>: <message>`) and an entry of the Errors tab in front, no dialog, in
 // English and in Portuguese; a list of a design's errors a line each; a wizard's last check (what it makes, made) said
-// in the wizard, which stays open, never in a second box after it closed; Import Project's missing files said in its
-// dialog. Both interfaces (SILINX_UI_INTERFACE).
+// in the wizard, which stays open, never in a second box after it closed; Import Project's Import disabled while
+// nothing is chosen. Both interfaces (SILINX_UI_INTERFACE).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -55,7 +55,7 @@ uiTest('#4747 a command\'s failure and refusal in the console, its Errors tab in
   assert.equal(await page.dialogCount(), 0);
 });
 
-uiTest('#4747 a wizard\'s last check said in the wizard, which stays open; Import Project\'s missing files in its dialog', E, async (page) => {
+uiTest('#4747 a wizard\'s last check said in the wizard, which stays open; Import Project\'s Import disabled with nothing chosen', E, async (page) => {
   await makeProject(env, { name: 'WizPj', top: 'blink', files: { 'src/blink.v': BLINK } });
   await page.openProject('WizPj');
   await clear(page);
@@ -73,11 +73,10 @@ uiTest('#4747 a wizard\'s last check said in the wizard, which stays open; Impor
   await page.waitNoDialog();
   assert.equal(await page.eval(() => window.__wiz), true);
   assert.deepEqual(await errLines(page), []);
-  // Import Project with nothing picked: said in its dialog, which stays open
+  // Import Project with nothing picked: its Import disabled until a project is chosen (#8837), nothing said
   await page.eval(() => { import('/js/project-zip-dialogs.js').then((m) => m.importProjectDialog()); });
   await page.waitDialog('Import Project');
-  await page.dialogButton('Import');
-  await page.waitFor(() => /^Select the project folder/.test([...document.querySelectorAll('.dlg-overlay .dlg-body > div > .hint')].pop()?.textContent || ''), [], { what: 'what is missing, in the dialog' });
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].find((b) => b.textContent === 'Import').disabled), true);
   assert.equal(await page.dialogCount(), 1);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();

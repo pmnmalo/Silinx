@@ -788,17 +788,26 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   for (const f of ['basys2/src/top.vhd', 'basys2/src/knight.vhd', 'basys2/src/counter.v', 'basys2/constraints/top.ucf']) assert.ok(ise.fileTree.includes(f), `${f} imported: ${ise.fileTree}`);
   assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight : knight')));
 
-  // a broken zip imported over an existing (open) project: error, and the existing project is still there
+  // a file that is no zip: refused when chosen (#8837), Import disabled
   await page.openProject('ZipCopy');
-  const bad = path.join(env.tmp, 'broken.zip');
-  await fs.writeFile(bad, 'this is not a zip file');
+  const junk = path.join(env.tmp, 'junk.zip');
+  await fs.writeFile(junk, 'this is not a zip file');
   await openImport(page);
+  await page.setFiles(FILE, [junk]);
+  await page.waitConsole(/^ERROR: Import Project: junk\.zip: not a zip Silinx reads \(.+\)$/m);
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].find((b) => b.textContent === 'Import').disabled), true);
+  // a zip whose files cannot be read (its entries listed, their data broken) imported over an existing (open) project:
+  // error, and the existing project is still there
+  const bad = path.join(env.tmp, 'broken.zip');
+  const bytes = await fs.readFile(silinxZip);
+  for (let i = 64; i < bytes.length / 2; i++) bytes[i] ^= 0x5a;   // (the first entries' data; the directory at the end kept)
+  await fs.writeFile(bad, bytes);
   await page.setFiles(FILE, [bad]);
   await page.fill('.dlg-overlay input[type=text]', 'ZipCopy');
   await page.dialogButton('Import');
   await page.waitDialog('Replace Project');
   await page.dialogButton('Yes');
-  await page.waitConsole(/^ERROR: Import Project: .*cannot read zip/m);   // (in the console, no box, #4747)
+  await page.waitConsole(/^ERROR: Import Project: (?!junk)/m);   // (in the console, no box, #4747)
   await page.waitNoDialog();
   const kept = await env.server.api('GET', '/api/projects/ZipCopy');
   assert.deepEqual(kept.fileTree, srcTree, 'the project that the import would have replaced is kept');

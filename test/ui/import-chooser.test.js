@@ -48,7 +48,7 @@ async function chooseItem(page, label) {
 // a drop on the Project: row: a folder (its files, [path, base64], as entries) or a file (through a DataTransfer)
 const dropFolder = (page, name, files) => page.eval((name, files) => {
   const file = (n, b64) => ({ isFile: true, isDirectory: false, name: n, file: (ok) => ok(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], n)) });
-  const dir = (n) => ({ isFile: false, isDirectory: true, name: n, kids: [], createReader() { let done = false; return { readEntries: (ok) => { ok(done ? [] : this.kids); done = true; } }; } });
+  const dir = (n) => ({ isFile: false, isDirectory: true, name: n, kids: [], createReader() { let done = false; return { readEntries: (ok) => { const batch = done ? [] : this.kids; done = true; ok(batch); } }; } });
   const root = dir(name);
   for (const [p, b64] of files) {
     const parts = p.split('/');
@@ -93,6 +93,7 @@ let src;
 uiTest('#8837 Import Project…: one Project: row, a folder or a .zip chosen or dropped, the name made from it; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ChooseSrc', template: 'gates-fpga', board: 'basys2' });
   src = await env.server.api('GET', '/api/projects/ChooseSrc');
+  await page.openProject('ChooseSrc');
   const dir = path.join(env.tmp, 'gates-folder');
   await fs.cp(path.join(env.server.workspace, 'ChooseSrc'), dir, { recursive: true });
   await fs.rm(path.join(dir, 'build'), { recursive: true, force: true });

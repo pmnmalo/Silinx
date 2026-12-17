@@ -95,7 +95,7 @@ async function pickedProject(files) {
 
 export async function importProjectDialog() {
   // what was chosen: a folder's files (each its webkitRelativePath) or the files picked; the project found in it
-  let chosen = { folder: [], files: [] }, found = null, turn = 0;
+  let chosen = { folder: [], files: [] }, found = null, turn = 0, logged = null;
   const name = h('input', { type: 'text', placeholder: 'new project name' });
   const info = h('div', { class: 'hint', style: { minHeight: '16px' } });
   const hint = h('div', { class: 'hint', style: { marginTop: '10px' } }, ...IMPORT_HINT);
@@ -107,7 +107,9 @@ export async function importProjectDialog() {
     found = r;
     info.textContent = r.error || r.found;
     if (importBtn.el) importBtn.el.disabled = !!r.error;
-    if (r.error) commandError('Import Project', r.error);
+    // (once: the same choice given again, Chrome's folder picker's second change, not said twice)
+    if (r.error && r.error !== logged) commandError('Import Project', r.error);
+    logged = r.error || null;
   };
   const chooser = projectChooser(async ({ folder, files }) => {
     const mine = ++turn;
