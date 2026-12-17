@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // What the page loads at start-up (#5093): the static import closure of web/js/app.js (the modules the local server
-// sends before the page runs, their source's bytes) and, in an esbuild bundle split at its dynamic imports, the eager
-// part (the entry and the chunks it imports statically), minified and gzipped. test/boot-size.test.js holds it under a
-// budget; `node scripts/boot-size.mjs` prints it, `--why <file>` the static chain from app.js to a module, `--top N`
+// sends before the page runs, their source's bytes) and its eager part: that closure in one esbuild bundle, its dynamic
+// imports left out, minified and gzipped (#8443: the eager chunks of a split bundle, which it measured before, vary by a
+// few bytes from one build to another, esbuild's chunks renaming their clashing names in a race); the bundle split at its
+// dynamic imports counts the chunks and the whole. test/boot-size.test.js holds it under a budget; `node scripts/boot-size.mjs` prints it, `--why <file>` the static chain from app.js to a module, `--top N`
 // the largest eager modules.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,9 +24,11 @@ function importMap(root) {
 // names a path through the link and a package's own bare imports, esbuild's, the real one: lib0 counted twice)
 const real = p => { try { return fs.realpathSync(p); } catch { return p; } };
 
-const plugin = (map, root) => ({
+const plugin = (map, root, { lazyOut = false } = {}) => ({
   name: 'silinx-boot-size',
   setup(b) {
+    // (the eager bundle's: what is loaded on first use, a dynamic import, left out)
+    if (lazyOut) b.onResolve({ filter: /.*/ }, a => (a.kind === 'dynamic-import' ? { path: a.path, external: true } : undefined));
     b.onResolve({ filter: /^\/(core|packages)\// }, a => ({ path: real(path.join(root, a.path)) }));
     b.onResolve({ filter: /^\/vendor\/npm\// }, a => ({ path: real(path.join(root, 'node_modules', a.path.slice('/vendor/npm/'.length))) }));
     b.onResolve({ filter: /^[^./]/ }, a => (map[a.path] ? { path: real(path.join(root, 'node_modules', map[a.path].slice('/vendor/npm/'.length))) } : undefined));
@@ -35,18 +38,36 @@ const plugin = (map, root) => ({
   },
 });
 
+// the esbuild options of both bundles
+const options = (root, lazyOut) => ({
+  entryPoints: [path.join(root, ENTRY)], absWorkingDir: root,
+  bundle: true, format: 'esm', minify: true, write: false, outdir: path.join(root, '.boot-size'),
+  target: 'es2022', metafile: true, logLevel: 'silent', plugins: [plugin(importMap(root), root, { lazyOut })],
+  define: { __SILINX_BUILD__: 'null', __SILINX_SITE_RELAYS__: '[]' },
+  loader: { '.wasm': 'empty', '.png': 'empty', '.svg': 'empty' },
+});
+
+/** The eager part (#8443): the entry's static closure in one bundle, its dynamic imports left out, its bytes the same
+ *  on every build: { eagerBytes, eagerGzip, perModule } (the bytes each source module takes in it). */
+export async function eagerSize({ root = ROOT } = {}) {
+  const esbuild = await import('esbuild');
+  root = real(root);
+  const res = await esbuild.build({ ...options(root, true), splitting: false, treeShaking: false });
+  const out = res.outputFiles.find(o => o.path.endsWith('.js'));
+  const meta = Object.values(res.metafile.outputs).find(o => o.entryPoint);
+  const buf = Buffer.from(out.contents);
+  return {
+    eagerBytes: buf.length, eagerGzip: zlib.gzipSync(buf).length,
+    perModule: new Map(Object.entries(meta.inputs).map(([f, v]) => [f, v.bytesInOutput])),
+  };
+}
+
 // the measure: { modules, sourceBytes, eagerBytes, eagerGzip, totalBytes, chunks, eagerChunks, graph }; root: the
 // repository's (a test's tree of its own, #6396)
 export async function bootSize({ root = ROOT } = {}) {
   const esbuild = await import('esbuild');
   root = real(root);
-  const res = await esbuild.build({
-    entryPoints: [path.join(root, ENTRY)], absWorkingDir: root,
-    bundle: true, format: 'esm', splitting: true, minify: true, write: false, outdir: path.join(root, '.boot-size'),
-    target: 'es2022', metafile: true, logLevel: 'silent', plugins: [plugin(importMap(root), root)],
-    define: { __SILINX_BUILD__: 'null', __SILINX_SITE_RELAYS__: '[]' },
-    loader: { '.wasm': 'empty', '.png': 'empty', '.svg': 'empty' },
-  });
+  const [res, eager] = await Promise.all([esbuild.build({ ...options(root, false), splitting: true }), eagerSize({ root })]);
   const { inputs, outputs } = res.metafile;
   // the source modules reached from the entry by static imports
   const graph = new Map();
@@ -59,26 +80,19 @@ export async function bootSize({ root = ROOT } = {}) {
     }
   }
   const sourceBytes = [...seen].reduce((s, f) => s + (inputs[f]?.bytes || 0), 0);
-  // the eager chunks: the entry's output and what it imports statically
-  // (the metafile's paths are POSIX ones, on Windows too)
-  const texts = new Map(res.outputFiles.map(o => [path.relative(root, o.path).split(path.sep).join('/'), o.contents]));
+  // the eager chunks of the split bundle (counted): the entry's output and what it imports statically
   const entryOut = Object.keys(outputs).find(o => outputs[o].entryPoint === ENTRY);
-  const eager = new Set([entryOut]);
+  const chunks = new Set([entryOut]);
   for (const queue = [entryOut]; queue.length;) {
     for (const imp of outputs[queue.shift()].imports) {
-      if (imp.kind === 'import-statement' && !eager.has(imp.path)) { eager.add(imp.path); queue.push(imp.path); }
+      if (imp.kind === 'import-statement' && !chunks.has(imp.path)) { chunks.add(imp.path); queue.push(imp.path); }
     }
   }
   const js = Object.keys(outputs).filter(o => o.endsWith('.js'));
-  const eagerBuf = Buffer.concat([...eager].map(o => Buffer.from(texts.get(o))));
-  // the eager bytes per source module (what the eager chunks hold of each)
-  const perModule = new Map();
-  for (const o of eager) for (const [f, v] of Object.entries(outputs[o].inputs)) perModule.set(f, (perModule.get(f) || 0) + v.bytesInOutput);
   return {
-    modules: seen.size, sourceBytes,
-    eagerBytes: eagerBuf.length, eagerGzip: zlib.gzipSync(eagerBuf).length,
+    modules: seen.size, sourceBytes, ...eager,
     totalBytes: js.reduce((s, o) => s + outputs[o].bytes, 0),
-    chunks: js.length, eagerChunks: eager.size, graph, perModule, metafile: res.metafile,
+    chunks: js.length, eagerChunks: chunks.size, graph, metafile: res.metafile,
   };
 }
 

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { bootSize, why } from '../scripts/boot-size.mjs';
+import { bootSize, eagerSize, why } from '../scripts/boot-size.mjs';
 
 // on 2026-11-28, after the toolchain's step lists left its index (#6056), the System's code (#6059), the HDL editor (#6063)
 // and the Explorer 16/32's pins their own data module (#6117): 706 modules, 3,752 KiB minified (main had 940 and 4,933)
@@ -22,8 +22,10 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 // 3,594 KiB, the budget kept as it was; on 2026-12-14 main at 3,651 KiB, the shared project's path checks out of
 // core/collab-doc.js (#8432): 3,644 KiB; on 2026-12-16 main at 3,650 KiB (21 bytes under), the Test Bench Wizard
 // (tbwizard.js) loaded on first use, its helper designSources a module of its own (#8698): 682 → 681 modules, 3,650 →
-// 3,635 KiB, the budget kept as it was
-const BUDGET = { modules: 682, eagerKiB: 3650 };
+// 3,635 KiB, the budget kept as it was; then main at 3,644 KiB, the measure made the same on every build (#8443: the
+// static closure in one bundle, its dynamic imports out, not tree-shaken, rather than the split bundle's eager chunks,
+// whose names esbuild renamed in a race, 3,650 or 3,651 KiB on one commit): 3,736 KiB, the budget its 6 KiB above as before
+const BUDGET = { modules: 682, eagerKiB: 3742 };
 
 const size = bootSize();
 
@@ -35,6 +37,18 @@ test('#5093 start-up within its budget: the static closure of app.js and the eag
   // (the measure itself: the eager part a share of the whole, gzipped smaller, the chunks counted)
   assert.ok(r.modules > 100 && r.eagerBytes < r.totalBytes && r.eagerGzip < r.eagerBytes / 2);
   assert.ok(r.eagerChunks >= 1 && r.eagerChunks < r.chunks);
+});
+
+// (#8443) the split bundle's eager chunks measured 3,731,786 or 3,731,800 bytes on one commit, one build in three the
+// latter: esbuild's chunks rename a clashing name (lib0's `from`, `from2`) in a race
+test('#8443 the eager part measures the same on every build', async () => {
+  const r = await size;
+  const again = [];
+  for (let i = 0; i < 5; i++) again.push((await eagerSize()).eagerBytes);
+  assert.deepEqual(again, Array(5).fill(r.eagerBytes));
+  // (every module of the static closure's in it but those that leave nothing in it)
+  const none = [...r.graph.keys()].filter((f) => !r.perModule.has(f));
+  assert.ok(none.length < 10 && none.every((f) => r.metafile.inputs[f].bytes < 32 * 1024), none.join(', '));
 });
 
 test('#5093 the toolchain\'s flows load on first use, not at start-up', async () => {
