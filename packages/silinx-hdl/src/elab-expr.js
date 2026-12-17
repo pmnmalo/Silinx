@@ -14,6 +14,7 @@ import {
   enumChar, evalRange, fold, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT,
 } from './elaborate.js';
 import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf } from './elab-call.js';
+import { bindQueueExpr, queueElem, queueSlice } from './sv-queue.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -54,6 +55,9 @@ function refNode(E, entry, name) {
 }
 
 export function bindExpr(E, e, expect = null, loc) {
+  // (SystemVerilog's dynamic arrays and queues, #8782: $ in a queue's index, {…} and new[] where one is expected)
+  const qn = E.lang === 'verilog' ? bindQueueExpr(E, e, expect, e.loc || loc) : undefined;
+  if (qn) return qn;
   const n = bindExpr0(E, e, expect, loc);
   // (an integral value where a SystemVerilog string is expected, {3{"ab"}}, 8'h41: its text, #8782)
   if (expect?.kind === 'str' && E.lang === 'verilog' && (n.t.kind === 'logic' || n.t.kind === 'int')) return stringOf(n);
@@ -343,6 +347,7 @@ export function packedElem(base, index) {
 const svString = (E, n) => n.t.kind === 'str' && strVec(E, n) === n;
 
 function indexNode(E, base, idxExpr, loc) {
+  if (base.t.kind === 'queue') return queueElem(E, base, idxExpr, loc);   // (#8782)
   const index = bindExpr(E, idxExpr, null, loc);
   if (base.t.packed) return packedElem(base, index);
   // (chk: VHDL, an index outside the range of the array is a run-time error)
@@ -385,6 +390,7 @@ function fixedWidth(E, left, right, dir) {
 }
 
 export function sliceNode(E, base, leftE, rightE, loc, dir) {
+  if (base.t.kind === 'queue') return queueSlice(E, base, leftE, rightE, loc);   // (#8782)
   const left = bindExpr(E, leftE, null, loc), right = bindExpr(E, rightE, null, loc);
   // a slice of a string (s(1 to n), n known at run time too): a string
   if (base.t.kind === 'str') return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: STR };

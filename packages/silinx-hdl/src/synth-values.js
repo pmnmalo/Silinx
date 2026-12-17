@@ -235,6 +235,7 @@ export function mountValues(ctx) {
       case 'sys': case 'now': case 'str': case 'image': case 'strcat': case 'chr': case 'strlen': case 'sigattr':
         fail(`'${n.name || n.k}' cannot be synthesized`, n); break;
       case 'svs': fail("a SystemVerilog string cannot be synthesized: it belongs to a test bench", n); break;   // (#8782)
+      case 'svq': fail('a SystemVerilog dynamic array or queue cannot be synthesized: it belongs to a test bench', n); break;
       case 'aslice': case 'daslice': fail('array slices (a part of an array of vectors) are not supported by the open synthesis', n); break;
       case 'xloc': fail(`'${n.name}': a hierarchical reference to a variable of another block cannot be synthesized`, n); break;
       default: fail(`expression '${n.k}' not supported by synthesis`, n);

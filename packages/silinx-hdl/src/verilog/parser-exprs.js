@@ -104,8 +104,18 @@ export const exprMethods = {
       this.next(); const e = this.expr(); this.expect(')');
       return e;
     }
+    // (a dynamic array's new[n], new[n](a), #8782)
+    if (this.isWord('new') && this.is('[', this.peek())) {
+      this.next(); this.next();
+      const size = this.expr();
+      this.expect(']');
+      let init = null;
+      if (this.accept('(')) { init = this.expr(); this.expect(')'); }
+      return { op: 'new', size, init };
+    }
     if (this.is('{')) {
       this.next();
+      if (this.accept('}')) return { op: 'concat', parts: [] };   // (SystemVerilog's empty queue, #8782)
       const first = this.expr();
       if (this.is('{')) { // replication
         this.next();

@@ -130,7 +130,7 @@ test("a method used where it does not fit, or one a string has not: the elaborat
   assert.deepEqual(msgs('n = s.size();'), ["'size' is not a method of a string (len, getc, putc, toupper, tolower, compare, icompare, substr, atoi, atohex, atooct, atobin, atoreal, itoa, hextoa, octtoa, bintoa, realtoa)"]);
   assert.deepEqual(msgs('n = s.substr(1);'), ["a string's substr() takes 2 arguments"]);
   assert.deepEqual(msgs('n = s.len(1);'), ["a string's len() takes no arguments"]);
-  assert.deepEqual(msgs('n = s.itoa(1);'), ["a string's itoa() changes the string: a statement, not a value"]);
+  assert.deepEqual(msgs('n = s.itoa(1);'), ["a string's itoa() changes it: a statement, not a value"]);
   assert.deepEqual(msgs('s.len();'), ["a string's len() gives a value: use it in an expression"]);
 });
 

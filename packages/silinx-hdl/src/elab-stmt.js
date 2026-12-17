@@ -237,8 +237,9 @@ function isScopeName(E, name) {
 function bindCallStmt(E, s, loc) {
   // (a SystemVerilog string's method, #8782: s.itoa(n) assigns s; s.len() alone, a value, refused)
   const sm = E.lang === 'verilog' && !E.sc.lookup(s.name) ? svMethod(E, s.name, s.args || [], loc, s.path) : null;
-  if (sm && !sm.assign) throw new ElabError(`a string's ${s.name.slice(s.name.lastIndexOf('.') + 1)}() gives a value: use it in an expression`, loc);
-  if (sm) return { k: 'asg', target: bindLvalue(E, { op: 'ref', name: sm.base, ...(sm.path ? { path: sm.path } : {}) }, loc), value: sm.node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
+  // (a queue's pop alone: the queue without its element, sm.stmt)
+  if (sm && !sm.assign && !sm.stmt) throw new ElabError(`${sm.node.k === 'svq' ? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue') : 'a string'}'s ${s.name.slice(s.name.lastIndexOf('.') + 1)}() gives a value: use it in an expression`, loc);
+  if (sm) return { k: 'asg', target: bindLvalue(E, { op: 'ref', name: sm.base, ...(sm.path ? { path: sm.path } : {}) }, loc), value: sm.stmt ?? sm.node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
   if (E.lang === 'verilog' && (s.path || s.name.includes('.')) && !E.sc.lookup(s.name)) {
     // a task of another scope: top.t(x), blk.t(x)
     const r = hierResolve(E, s.name, s.path, loc);

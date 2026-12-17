@@ -411,6 +411,15 @@ class Parser {
     const dims = [];
     while (this.is('[')) {
       this.next();
+      // (SystemVerilog's dynamic array [] and queue [$], [$:max], #8782: a test bench's, of a length set as it runs)
+      if (this.is(']')) { this.svUse('[]'); this.next(); dims.push({ dyn: 'array' }); continue; }
+      if (this.tok.t === 'sys' && this.tok.v === '$' && (this.is(']', this.peek()) || this.is(':', this.peek()))) {
+        this.svUse('[$]'); this.next();
+        const max = this.accept(':') ? this.expr() : null;
+        this.expect(']');
+        dims.push({ dyn: 'queue', max });
+        continue;
+      }
       const left = this.expr();
       if (this.accept(':')) { const right = this.expr(); this.expect(']'); dims.push({ left, right, dir: null }); continue; }
       this.expect(']');

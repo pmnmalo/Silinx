@@ -68,6 +68,19 @@ indexed with `s[i]`, written by `$sformatf` and printed with `%s`. Its methods a
 `s.toupper()`, `s.substr(i, j)`, `s.compare(t)`, `s.atoi()`, `s.itoa(n)` and the others. A string belongs to a test
 bench: synthesis refuses it.
 
+Queues (`int q[$]`) and dynamic arrays (`int d[]`) hold a test bench's expected values and transactions: a queue grows
+with `q.push_back(x)` and `q.push_front(x)`, gives its elements with `q.pop_front()`, and its last one is `q[$]`; a
+dynamic array is sized with `d = new[n]`. Both have `size()` and run in `foreach`.
+
+```systemverilog
+int expected[$];
+initial begin
+  expected.push_back(3); expected.push_back(5);
+  foreach (expected[i]) $display("expected[%0d] = %0d", i, expected[i]);
+  if (result != expected.pop_front()) $display("mismatch");
+end
+```
+
 ```systemverilog
 string name = "counter", line;
 initial begin
@@ -79,8 +92,7 @@ end
 
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): dynamic arrays, queues and associative
-arrays, classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): associative arrays and the array methods, classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).
