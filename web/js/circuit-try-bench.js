@@ -36,7 +36,9 @@ export async function startBenchTry({ path, root, render, model, single = null }
   const { tryChecks, withOwnPins } = await import('./try-it.js');
   const { shownSystem } = await import('./design-bench.js');
   const { designNow } = await import('./bench-emu-open.js');
-  // (the design as run, taken before the run reads it, its pins too: a change saved meanwhile runs again, #8177, #8456)
+  // (the design as run, taken before the run reads it, its pins too: a change saved meanwhile runs again, #8177, #8456;
+  // its constraints read first, as runAgain's `now()` is: ones Try it regenerated just before, #3742, are not a change, #8792)
+  await (await import('./processes.js')).loadUcfText();
   const ran = designNow();
   // (a single FPGA project's bench: its own System, `single`, its board's node the project's device; every node runs)
   const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
