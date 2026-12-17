@@ -1617,6 +1617,14 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   `delete(k)`, and `first(k)`, `last(k)`, `next(k)` and `prev(k)`, which write the key found into `k` and give 1, or
   give 0 and leave `k` as it was. The keys are in order: integral ones by value (signed by the key's type, `[*]`'s as
   written), strings by their characters. `foreach (m[k])` runs over the keys in that order. Synthesis refuses them.
+- **The array methods** (IEEE 1800 7.12), of queues, dynamic arrays, fixed arrays (low index first) and associative
+  arrays (in their keys' order, `item.index` the key): the locators `find`, `find_index`, `find_first(_index)`,
+  `find_last(_index)` (each with `with (…)`), `min`, `max`, `unique` and `unique_index`, which give a queue; the
+  reductions `sum`, `product`, `and`, `or` and `xor`, at the element's type (with `with`, at its expression's); and the
+  ordering statements `reverse`, `sort`, `rsort` and `shuffle` (`shuffle` from the run's random seed), but on an
+  associative array. `with (e)` reads each element as `item`, or as the name given (`q.find(x) with (x > 2)`), and
+  its index as `item.index`; `sort` keeps tied elements in their order, `rsort` is its reverse. A method without arguments may be called without its parentheses
+  (`q.sum`, `a.sort;`). Synthesis refuses them.
 
 ## The verification plan and the regression
 

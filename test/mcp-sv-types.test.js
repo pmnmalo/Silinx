@@ -36,6 +36,17 @@ const QTB = `module tb;
 endmodule
 `;
 
+const MTB = `module tb;
+  int got[$] = {7, 120, 30, 250};
+  int late[$];
+  initial begin
+    late = got.find_index with (item > 100);
+    got.sort();
+    $display("%0d %0d %0d %0d", late.size(), late[0], got.sum() / got.size(), got[$]);
+  end
+endmodule
+`;
+
 const ATB = `module tb;
   int count[string];
   initial begin
@@ -54,6 +65,9 @@ before(async () => {
   await ok('new_project', { name: 'q' });
   await ok('write_file', { project: 'q', path: 'sim/tb.sv', text: QTB });
   await ok('set_top', { project: 'q', sim_top: 'tb' });
+  await ok('new_project', { name: 'm' });
+  await ok('write_file', { project: 'm', path: 'sim/tb.sv', text: MTB });
+  await ok('set_top', { project: 'm', sim_top: 'tb' });
   await ok('new_project', { name: 'a' });
   await ok('write_file', { project: 'a', path: 'sim/tb.sv', text: ATB });
   await ok('set_top', { project: 'a', sim_top: 'tb' });
@@ -76,5 +90,11 @@ test("simulate runs a test bench's queues and dynamic arrays, with no warning", 
 test("simulate runs a test bench's associative arrays, their keys in order, with no warning", async () => {
   const r = await ok('simulate', { project: 'a', time_ns: 10 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: add 3', 'print: sub 1', 'print: 2 0']);
+  assert.deepEqual(r.data.warnings, []);
+});
+
+test("simulate runs a test bench's array methods (find_index with, sort, sum), with no warning", async () => {
+  const r = await ok('simulate', { project: 'm', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 2 1 101 250']);
   assert.deepEqual(r.data.warnings, []);
 });

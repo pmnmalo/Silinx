@@ -142,12 +142,26 @@ export const exprMethods = {
         const args = [];
         if (!this.is(')')) do { args.push(this.expr()); } while (this.accept(','));
         this.expect(')');
-        return path ? { op: 'call', name, args, path } : { op: 'call', name, args };
+        const w = this.withClause();
+        return { op: 'call', name, args, ...(path ? { path } : {}), ...(w ? { with: w } : {}) };
+      }
+      // (an array method with no parentheses, a.sum with (item * 2), #8782)
+      if (name.includes('.') && this.isWord('with') && this.is('(', this.peek())) {
+        return { op: 'call', name, args: [], ...(path ? { path } : {}), with: this.withClause() };
       }
       return this.postfix(path ? { op: 'ref', name, path } : { op: 'ref', name });
     }
     this.error(`unexpected '${t.v || t.t}' in expression`);
     throw new Sync();
+  },
+
+  // an array method's `with (expr)` (IEEE 1800-2017 7.12), or null
+  withClause() {
+    if (!(this.isWord('with') && this.is('(', this.peek()))) return null;
+    this.svUse('with'); this.next(); this.next();
+    const e = this.expr();
+    this.expect(')');
+    return e;
   },
 
   // SystemVerilog's set membership (IEEE 1800-2017 11.4.13, #8034): e inside {v, [lo:hi], …}, read after its '{', is

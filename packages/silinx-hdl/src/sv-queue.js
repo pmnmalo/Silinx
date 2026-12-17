@@ -10,7 +10,7 @@
 //           written back to the queue, wb, its value the element popped; a pop alone a statement: drop_front, drop_back)
 // A write q[i] = v is an element's (out of range: no change). Elaborated by bindExpr's and svMethod's hooks
 // (elab-expr.js, elab-call.js), evaluated by evalSvq (interp.js).
-import { ElabError, INT, bindLvalue, constOf, defaultValue, elabType } from './elaborate.js';
+import { ElabError, INT, Scope, bindLvalue, constOf, defaultValue, elabType } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import * as V from './values.js';
@@ -65,10 +65,13 @@ const METHODS = {
  * The method `m` of queue node q (lv: its name, an lvalue), args unbound: { node } (a value), { node, assign: true } (a
  * statement: q takes the node's value), or for a pop { node, stmt } (stmt: the statement's value, the queue without it).
  */
-export function bindQueue(E, q, m, args, loc, lv) {
+export function bindQueue(E, q, m, args, loc, lv, withE) {
+  if (ARRAY_METHODS.has(m)) return bindArrayMethod(E, q, m, args, withE, loc);
+  if (withE) throw new ElabError(`${m}() takes no 'with' clause`, loc);
+  if (q.t.kind === 'array') return null;
   if (q.t.kind === 'assoc') return bindAssoc(E, q, m, args, loc);
   const d = METHODS[m];
-  if (!d || (q.t.dyn && !d[1])) throw new ElabError(`'${m}' is not a method of ${name(q.t)} (${Object.keys(METHODS).filter(k => !q.t.dyn || METHODS[k][1]).join(', ')})`, loc);
+  if (!d || (q.t.dyn && !d[1])) throw new ElabError(`'${m}' is not a method of ${name(q.t)} (${Object.keys(METHODS).filter(k => !q.t.dyn || METHODS[k][1]).join(', ')}; the array methods: sum, find, sort…)`, loc);
   const counts = [d[0]].flat();
   if (!counts.includes(args.length) || (q.t.dyn && m === 'delete' && args.length)) throw new ElabError(`${name(q.t)}'s ${m}() takes ${q.t.dyn && m === 'delete' ? 'no' : counts.join(' or ').replace(/^0$/, 'no')} argument${counts.join() === '1' ? '' : 's'}`, loc);
   const bound = args.map((a, k) => bindExpr({ ...E, dollar: q }, a, (m === 'insert' ? k === 1 : m.startsWith('push')) ? q.t.elem : null, loc));
@@ -87,6 +90,8 @@ const bounded = (t, a) => (t.max !== undefined && a.length > t.max + 1 ? a.slice
 export function evalSvq(n, ctx) {
   const ev = x => evalE(x, ctx);
   const int = x => { const v = ev(x); return v.x ? null : V.toNum(v); };
+  if (n.op === 'item') return ITERS.get(n.id)[n.idx ? 1 : 0];   // (an array method's iterator, item or item.index)
+  if (n.op === 'am') return evalArrayMethod(n, ctx, ev);
   const q = n.op === 'new' || n.op === 'cat' ? null : ev(n.args[0]);
   if (q instanceof Map) return evalAssoc(n, ctx, q, ev);   // (an associative array's)
   const et = n.t.kind === 'queue' ? n.t.elem : n.t;
@@ -214,6 +219,94 @@ function evalAssoc(n, ctx, m, ev) {
       if (!at) return V.fromInt(0);
       doAssign({ target: n.wb, value: { k: 'c', val: at[1][0], t: n.wb.t }, nb: false }, ctx);
       return V.fromInt(1);
+    }
+  }
+}
+
+// ---------------- the array methods (IEEE 1800-2017 7.12) ----------------
+// Of a queue, a dynamic array, a fixed unpacked array (its elements low index first) and, but the ordering ones, an
+// associative array (its keys in order): one node { k: 'svq', op: 'am', m, args: [a, with?], id, t }. `with (e)` gives
+// each element's key, e read with the iterator `item` (or the name given, a.find(x) with (x > 2)) and `item.index`:
+// nodes { k: 'svq', op: 'item', id, idx } whose values evalArrayMethod sets in ITERS before each element's e.
+//   find, find_first, find_last (their _index too: the indexes), min, max, unique, unique_index: a queue
+//   sum, product, and, or, xor: one value, of the element's type (with: of e's)
+//   reverse, sort, rsort, shuffle: statements, the array reordered (sort, rsort: by e with)
+const LOCATORS = ['find', 'find_index', 'find_first', 'find_first_index', 'find_last', 'find_last_index'];
+const ORDERING = ['reverse', 'sort', 'rsort', 'shuffle'], REDUCTIONS = ['sum', 'product', 'and', 'or', 'xor'];
+const ARRAY_METHODS = new Set([...LOCATORS, 'min', 'max', 'unique', 'unique_index', ...ORDERING, ...REDUCTIONS]);
+const ITERS = new Map();
+let iterIds = 0;
+const queueOf = elem => ({ kind: 'queue', dyn: false, elem, lo: 0, w: 0 });
+const what = t => ({ assoc: 'an associative array', array: 'an array' }[t.kind] ?? name(t));
+
+/** The array method `m` of array node a (args unbound; withE its `with` expression, or null): as bindQueue's. */
+function bindArrayMethod(E, a, m, args, withE, loc) {
+  const t = a.t, ordering = ORDERING.includes(m);
+  if (ordering && t.kind === 'assoc') throw new ElabError(`an associative array has no ${m}(): its keys keep it in order`, loc);
+  if (args.length > 1 || (args.length && (args[0].op !== 'ref' || args[0].path || args[0].name.includes('.')))) {
+    throw new ElabError(`${what(t)}'s ${m}() takes the name of its iterator, or no argument`, loc);
+  }
+  if (LOCATORS.includes(m) && !withE) throw new ElabError(`${m}() needs a 'with (…)' clause: the elements it looks for`, loc);
+  if ((m === 'reverse' || m === 'shuffle') && withE) throw new ElabError(`${m}() takes no 'with' clause`, loc);
+  const it = args[0]?.name ?? 'item', id = ++iterIds, idxT = t.kind === 'assoc' ? t.key ?? INT : INT;
+  let w = null;
+  if (withE) {
+    const sc = new Scope(E.sc);
+    sc.def(it, { kind: 'alias', rv: { k: 'svq', op: 'item', id, args: [], t: t.elem } });
+    sc.def(`${it}.index`, { kind: 'alias', rv: { k: 'svq', op: 'item', id, idx: true, args: [], t: idxT } });
+    w = bindExpr({ ...E, sc }, withE, null, loc);
+  }
+  const index = m.endsWith('index');
+  const rt = ordering ? t : REDUCTIONS.includes(m) ? (w ? w.t : t.elem) : queueOf(index ? idxT : t.elem);
+  const node = { k: 'svq', op: 'am', m, args: w ? [a, w] : [a], id, t: rt };
+  return ordering ? { node, assign: true } : { node };
+}
+
+// a value's order (strings by their characters, vectors by value, an unknown one first) and its identity (unique)
+const before = (a, b) => (a.str !== undefined ? a.str < b.str : a.x || b.x ? !!a.x && !b.x : V.toBig(a) < V.toBig(b));
+const ident = a => (a.str !== undefined ? `s${a.str}` : Array.isArray(a) ? JSON.stringify(a, (_, x) => (typeof x === 'bigint' ? `${x}` : x)) : `${a.v}:${a.x}`);
+
+// an array method's value (or, an ordering one's, the array reordered)
+function evalArrayMethod(n, ctx, ev) {
+  const a = ev(n.args[0]), t = n.args[0].t, w = n.args[1];
+  let els, idx;
+  if (a instanceof Map) { const e = [...a].sort(keyOrder); els = e.map(x => x[1][1]); idx = e.map(x => x[1][0]); }
+  else { const lo = t.kind === 'array' ? t.lo : 0; els = a; idx = a.map((_, k) => V.fromInt(lo + k)); }
+  const keys = els.map((e, k) => {
+    if (!w) return e;
+    ITERS.set(n.id, [e, idx[k]]);
+    try { return ev(w); } finally { ITERS.delete(n.id); }
+  });
+  const all = els.map((_, k) => k), m = n.m;
+  const pick = ks => (m.endsWith('index') ? ks.map(k => idx[k]) : ks.map(k => els[k]));
+  switch (m) {
+    case 'find': case 'find_index': return pick(all.filter(k => V.isTrue(keys[k])));
+    case 'find_first': case 'find_first_index': return pick(all.filter(k => V.isTrue(keys[k])).slice(0, 1));
+    case 'find_last': case 'find_last_index': return pick(all.filter(k => V.isTrue(keys[k])).slice(-1));
+    case 'min': case 'max': {
+      if (!els.length) return [];
+      const best = all.reduce((b, k) => ((m === 'min' ? before(keys[k], keys[b]) : before(keys[b], keys[k])) ? k : b));
+      return [els[best]];
+    }
+    case 'unique': case 'unique_index': {
+      const seen = new Set();
+      return pick(all.filter(k => !seen.has(ident(keys[k])) && seen.add(ident(keys[k]))));
+    }
+    case 'reverse': return els.slice().reverse();
+    case 'sort': case 'rsort': {
+      const o = all.slice().sort((p, q) => (before(keys[p], keys[q]) ? -1 : before(keys[q], keys[p]) ? 1 : p - q));
+      return (m === 'rsort' ? o.reverse() : o).map(k => els[k]);
+    }
+    case 'shuffle': {
+      const r = els.slice();
+      for (let k = r.length - 1; k > 0; k--) { const j = ((ctx.sim?.random() ?? 0) >>> 0) % (k + 1); [r[k], r[j]] = [r[j], r[k]]; }
+      return r;
+    }
+    default: {   // sum, product, and, or, xor: at the type of the value
+      const rt = n.t, f = { sum: V.add, product: V.mul, and: V.and, or: V.or, xor: V.xor }[m];
+      if (rt.w === undefined || !rt.w || keys.some(k => k.v === undefined)) throw new SimError(`${m}() of elements that are not numbers`);
+      const unit = V.fromInt(m === 'product' ? 1 : m === 'and' ? -1 : 0, rt.w, rt.s);
+      return keys.reduce((acc, k) => f(acc, V.resize(k, rt.w, rt.s), rt.w, rt.s), unit);
     }
   }
 }
