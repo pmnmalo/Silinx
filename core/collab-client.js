@@ -32,7 +32,7 @@
 //                                    KIND.activity (#4002: the owner's activity, { ch, v }: what it does by channel,
 //                                    core/collab-activity.js; each channel's latest value sent again, for it only, to
 //                                    a follower that joins; the room forwards none of a follower's, as any frame of
-//                                    theirs but their awareness and an editor's signed edit), KIND.sig (#SIGNPR: the
+//                                    theirs but their awareness and an editor's signed edit), KIND.sig (#8765: the
 //                                    signature with the owner's key of the owner's frame before it, sealed; a follower
 //                                    whose link has the owner's key takes that frame only with it,
 //                                    core/collab-owner-sign.js)
@@ -260,7 +260,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   let p = null, room = null, resume = null, cur = null, resumes = resumed ? 1 : 0;   // (#4850: its room resumed, times)
   let ended = null, stopped = false, lostAt = null, timer = null;   // (why it ended; close() called; since when lost)
   // a frame for one follower, on the connection `c` (a join's answer: on the connection it came on)
-  // (#SIGNPR: the owner's frames each followed by its signature with the owner's key, which its links carry)
+  // (#8765: the owner's frames each followed by its signature with the owner's key, which its links carry)
   const signed = f => (ownerKey ? ownerSigned(ownerKey.key, key, room, f) : f);
   const sendTo = (c, client, kind, bytes) => c.frame(async () => [await signed(await seal(key, room, kind, bytes))].flat().map(f => toFrame(client, f)));
   // (#3997: the owner's word to one participant of its role; #4745: a participant's own key, as its awareness gives it)

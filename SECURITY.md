@@ -575,7 +575,7 @@ Share Project… (and the MCP's `share_project`) shares the open project live; a
   token (or a relay's key); joining one, its id. It forwards only the owner's updates (a follower's are refused) and,
   when the owner lets editors in, an editor's edits signed with the room's key (`core/collab-sign.js`). A follower's presence (who they are, what they look at) goes through marked with the client id it joined with, so it
   speaks for that follower only, never for the owner nor another (#3360). The owner's own frames are signed with the
-  owner's key, the one its links carry (#SIGNPR, `core/collab-owner-sign.js`): every participant holds the link's key,
+  owner's key, the one its links carry (#8765, `core/collab-owner-sign.js`): every participant holds the link's key,
   so a frame sealed with it does not say who sealed it, and a follower whose link has the owner's key takes an owner's
   frame only once the signature that follows it is the owner's (one that is not refused, the follower told once); a
   follower whose link has no owner's key (a view-only link of an owner of before) takes them as before. What a join asks for (the whole document,

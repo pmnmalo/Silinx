@@ -1,4 +1,4 @@
-// The owner's frames signed with the owner's key (#SIGNPR, core/collab-owner-sign.js): every participant holds the
+// The owner's frames signed with the owner's key (#8765, core/collab-owner-sign.js): every participant holds the
 // link's key, so a participant who runs the relay could seal frames of its own and send them as the owner's; a
 // follower whose link has the owner's key takes an owner's frame only once the signature that follows it is the
 // owner's. The rules alone (a frame and its signature, one with none, another's signature, a signature of another
