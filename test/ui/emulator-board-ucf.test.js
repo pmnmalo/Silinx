@@ -61,6 +61,9 @@ uiTest('#3742 Try it on another board\'s constraints: said, their regeneration o
   await page.waitDialog(TITLE);
   await page.dialogButton('Yes');
   await running(page);
+  // (run once, #8792: the regenerated file is not a change saved while the run was prepared; a run again would come
+  // once runAgain's 800 ms pass, which a compile faster than CI's had not, so they are let pass before it is read)
+  await new Promise((r) => setTimeout(r, 1500));
   const ucf = await readUcf('EmuOtherBoard');
   assert.match(ucf, /NET "clk"\s+LOC = "V10"/);
   assert.doesNotMatch(ucf, /"(B8|P11|L3|M5|M11)"/);
