@@ -114,3 +114,28 @@ endmodule
   // (put(3) at the edge at 5 ns, put(4) at 15: 4 at 16 ns)
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: data=4', 'note: simulation finished ($finish) at 16 ns']);
 });
+
+// a clocking block (#8836 part 2): a test bench drives and samples a counter through one; simulated, with no warning
+test('#8836 simulate: a clocking block drives a design and samples it', async () => {
+  await ok('new_project', { name: 'clk' });
+  await ok('write_file', { project: 'clk', path: 'sim/tb.sv', text: `module tb;
+  logic clk = 0, en = 0;
+  logic [3:0] count = 0;
+  always #5 clk = ~clk;
+  always_ff @(posedge clk) if (en) count <= count + 1;
+  default clocking cb @(posedge clk);
+    input count;
+    output en;
+  endclocking
+  initial begin
+    @(cb) cb.en <= 1;
+    ##3 $display("count=%0d", cb.count);
+    $finish;
+  end
+endmodule
+` });
+  await ok('set_top', { project: 'clk', sim_top: 'tb' });
+  const r = await ok('simulate', { project: 'clk', time_ns: 100 });
+  // (en 1 from the edge at 5 ns: counted at 15, 25 and 35; sampled at 35 before that edge's: 2)
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: count=2', 'note: simulation finished ($finish) at 35 ns']);
+});

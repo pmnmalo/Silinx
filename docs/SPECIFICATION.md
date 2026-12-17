@@ -1834,6 +1834,22 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   with a class handle; when it runs, a null one's signal read, written or waited on ("null virtual interface: its
   signal 'clk' waited on"). `virtual interface` in a Verilog file (`.v`) is named a SystemVerilog construct; synthesis
   refuses a virtual interface.
+- **Clocking blocks** (#8836 part 2, IEEE 1800-2017 14): `[default] clocking cb @(event); [default input #1step
+  [output #s];] input a; output #s b; inout c; endclocking` in a module or a program names its signals at a clocking
+  event (a signal's edge). An input is sampled just before the event (`#1step`, the only input skew taken): the simulator
+  samples it when it changes the event's signal, before any process wakes, so `cb.a` is the value the design had before
+  that edge's updates, until the next event. `cb.b <= v` drives an output at the clocking event plus its skew (`#0` by
+  default: at that time step's end, as `<=`), at once when it runs at a clocking event (after `@(cb)` or `##n`), else
+  at the next one. `@(cb)` waits for the event; `##n` (an expression in parentheses too) for n events of the module's
+  default clocking block (`default clocking cb @(…); … endclocking` or `default clocking cb;`), `##0` for none at an
+  event, for the next one away from it. An inout signal is both. Errors: `##n` with no default clocking block, an input
+  driven, an output driven with `=`, a part of one, or with a delay, a name the block has not or the module has not, two
+  of one name, an input skew other than `#1step`, `#1step` as an output's, an edge skew, `@(posedge cb)`, a `default
+  clocking` that names no clocking block, a global clocking block, a signal given an expression (`input x = a`), any
+  other item in the block (each an error that says what to write, or that it is not supported yet); when it runs, an
+  output or the block read. `clocking` and `##` in a Verilog file (`.v`) are named SystemVerilog constructs; synthesis
+  refuses a clocking block. A clocking block in an interface (its modports' and a virtual interface's `vif.cb`) is not
+  supported yet: the interface's error says so.
 
 ## The verification plan and the regression
 

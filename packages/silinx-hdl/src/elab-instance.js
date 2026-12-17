@@ -273,6 +273,8 @@ export function addProc(E, proc) {
 }
 
 function elabItems(E, items) {
+  // (the clocking blocks first: the processes before them name them too, #8836)
+  for (const it of items) if (it.kind === 'clocking') safe(E, it.loc, () => svClasses(ElabError, it.loc).declareClocking(E, it));
   for (const it of items) {
     try {
       switch (it.kind) {
@@ -284,6 +286,7 @@ function elabItems(E, items) {
         case 'decl': bindDecl(E, it.decl); break;
         case 'defparam': break;   // (applied when the instance it names is elaborated)
         case 'elabtask': elabTask(E, it); break;
+        case 'clocking': break;   // (above)
         default: diag(E, `unsupported item '${it.kind}'`, it.loc, 'warning');
       }
     } catch (e) {

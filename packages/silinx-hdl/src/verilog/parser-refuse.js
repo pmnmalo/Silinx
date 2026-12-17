@@ -63,6 +63,66 @@ export const refuseMethods = {
     this.svUse('virtual interface', vt);
     return { kind: 'vif', name, modport, sigs, loc };
   },
+  /** At a clocking block: `clocking`, `default clocking`, `global clocking` (#8836). */
+  isClocking() {
+    return (this.word('clocking') && this.peek().t !== 'op') || ((this.word('default') || this.word('global')) && this.word('clocking', this.peek()));
+  },
+  /**
+   * A clocking block (#8836 part 2; IEEE 1800-2017 14): `[default] clocking [cb] @(event); [default input #1step
+   * [output #s];] input a, b; output #s c; … endclocking [: cb]`, or `default clocking cb;`: { kind: 'clocking', name,
+   * events, isDefault, signals: [{ dir, name, skew, loc }], defaults: { input, output }, loc } (a skew: { step } or
+   * { amount }, an expression), or { kind: 'clocking', ref, isDefault: true, loc }.
+   */
+  clockingDecl() {
+    const loc = this.loc(), first = this.tok;
+    this.svUse('clocking', first);
+    if (this.word('global')) this.error('a global clocking block is not supported yet: declare a clocking block (clocking cb @(posedge clk); … endclocking)');
+    const isDefault = this.word('default') || this.word('global');
+    if (isDefault) this.next();
+    this.next();
+    const name = this.tok.t === 'id' ? this.ident() : null;
+    if (isDefault && name && this.accept(';')) return { kind: 'clocking', ref: name, isDefault: true, loc };
+    this.expect('@');
+    const events = this.eventList();
+    this.expect(';');
+    const signals = [], defaults = {};
+    const skew = () => {
+      if (this.word('posedge') || this.word('negedge') || this.word('edge')) { this.error(`a clocking block's edge skew (${this.tok.v}) is not supported yet: give a delay (#2) or none`); this.next(); }
+      if (!this.accept('#')) return null;
+      if (this.tok.t === 'int' && this.tok.v === '1' && this.word('step', this.peek())) { this.next(); this.next(); return { step: true }; }
+      return { amount: this.delayValue() };
+    };
+    while (this.tok.t !== 'eof' && !this.word('endclocking')) {
+      if (this.accept('default')) {
+        while (this.isAny('input', 'output')) { const d = this.next().v; defaults[d] = skew() ?? defaults[d]; }
+        this.expect(';');
+        continue;
+      }
+      if (!this.isAny('input', 'output', 'inout')) { this.error(`'${this.tok.v}' in a clocking block: it holds its signals (input, output, inout) and their default skews`); this.sync(); continue; }
+      const dir = this.next().v, sk = skew();
+      // (input #1 output #2 a: both)
+      const osk = dir === 'input' && this.is('output') ? (this.next(), skew()) : undefined;
+      do {
+        const n = this.tok, sname = this.ident();
+        if (this.accept('=')) { this.error(`clocking block signal '${sname}' = expression is not supported yet: name a signal of the module`, n); this.expr(); }
+        signals.push({ dir: osk !== undefined ? 'inout' : dir, name: sname, skew: sk, ...(osk !== undefined ? { oskew: osk } : {}), loc: this.loc(n) });
+      } while (this.accept(','));
+      this.expect(';');
+    }
+    if (!this.word('endclocking')) this.error("expected 'endclocking'", first);
+    this.next();
+    if (this.accept(':')) this.next();
+    return { kind: 'clocking', name, events, isDefault, signals, defaults, loc };
+  },
+  /** ##n [statement]: the default clocking block's n cycles (#8836). */
+  cycleDelay() {
+    const loc = this.loc();
+    this.svUse('##', this.tok);
+    this.next(); this.next();
+    let n;
+    if (this.accept('(')) { n = this.expr(); this.expect(')'); } else n = this.primary();
+    return { kind: 'cycles', n, stmt: this.is(';') ? (this.next(), null) : this.stmt(), loc };
+  },
   /** Refuses the construct `word` at the current token: its error, then the parser past it. */
   refuseVerification(word) {
     // (virtual foo with no interface foo: its name said)

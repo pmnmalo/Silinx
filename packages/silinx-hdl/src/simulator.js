@@ -340,6 +340,8 @@ export class Simulator {
         this.emit({ kind: 'warning', text: 'waveform recording limit reached; further changes are not recorded' });
       }
     }
+    // (a clocking block's event: its inputs sampled before any process wakes, #8836)
+    if (sig.clocking) for (const f of sig.clocking) f(old, nv, this);
     if (sig.waiters.size) {
       for (const rec of [...sig.waiters]) {
         if (rec.fired) continue;

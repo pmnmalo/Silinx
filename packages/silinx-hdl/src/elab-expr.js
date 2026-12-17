@@ -53,6 +53,7 @@ function refNode(E, entry, name) {
     case 'alias': return entry.rv;   // VHDL signal parameter: the actual signal itself
     case 'prop': case 'sprop': return svClasses(ElabError).propRef(E, entry, name, E.at);   // (a class's property in its method, C::x, #8804)
     case 'super': return svClasses(ElabError).superRef(E, entry);   // (this, as its base class)
+    case 'clocking': return svClasses(ElabError).clockingRef(entry);   // (a clocking block, #8836)
   }
   return null;
 }
@@ -240,6 +241,7 @@ export function fieldNode(E, base, name, loc) {
   if (name === 'triggered' && !base.t.event && !base.t.members && base.t.kind !== 'class') throw new ElabError(`'triggered' is a named event's: '${base.name ?? 'it'}' is not an event`, loc);
   if (base.k === 'sig' && base.t.event && name === 'triggered') return { k: 'sigattr', a: 'triggered', sig: base.sig, ref: base, t: { kind: 'logic', w: 1, s: false } };
   if (base.t.kind === 'vif') return svClasses(ElabError, loc).vifSignal(base, name, loc);   // (a virtual interface's signal, #8836)
+  if (base.t.kind === 'clocking') return svClasses(ElabError, loc).clockingVar(base, name, loc);   // (a clocking block's signal, #8836)
   if (base.t.kind === 'class' || base.t.kind === 'null') {   // (a class's property through a handle, #8804)
     const p = svClasses(ElabError, loc).propNode(E, base, name, loc);
     if (p) return p;
