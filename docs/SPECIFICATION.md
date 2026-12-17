@@ -1646,8 +1646,7 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   `null`; a property's change is not a change of the handle. Errors: a member the class lacks, a handle assigned a value or
   a handle of another class, a value assigned a handle, `<` and the other comparisons of handles, `new` where no handle
   is expected, arguments to a class with no constructor, a name declared twice; every method of a class is checked when
-  its module is, called or not. `static`, `local`, `protected`, `const` and `extern` are the next step of #8804, each
-  refused by name;
+  its module is, called or not;
   `rand`, `randc` and `constraint` (randomization, #8664 phase 4) are refused as in a module. Synthesis refuses a class
   ("SystemVerilog's class 'C' cannot be synthesized: it belongs to a test bench").
 - **Inheritance** (#8804, IEEE 1800 8.13–8.21): `class D extends B;` (or `extends B(args)`, the arguments of B's
@@ -1663,6 +1662,19 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   class, a handle of B assigned to one of D (`$cast` named), handles of unrelated classes compared or cast, `$cast` of
   values, a pure virtual method in a class that is not virtual or called through `super`, a base's constructor's
   missing arguments.
+- **A class's qualifiers** (#8804, IEEE 1800 8.9–8.12, 8.18, 8.24, 8.27): a `static` property is one for its class and
+  the classes that extend it, at its initial value (a constant) when each run starts, read and written as `C::x`, by its
+  name in the class's methods or through any handle of the class; a `static` method has no object (`this`), called as
+  `C::f(…)`, by its name or through a handle, and uses no property that is not static. A `local` member is used only in
+  its class's methods, a `protected` one in those of the classes that extend it too. A `const` property is assigned by
+  its declaration or, with none, by its class's constructor (its own object's), never again; a `static const` one by
+  its declaration only. An `extern` method is a prototype in its class, its body `function C::f(…) … endfunction`
+  after the class (the same kind and number of arguments). `typedef class C;` names a class defined later, so that
+  classes may hold handles of each other. `new h` makes a copy of h's object: its properties' values, a handle among
+  them the same object (a shallow copy). Errors: a local or protected member used outside, a const property assigned,
+  a static method that uses a property, a static constructor or virtual method, an extern method with no body or not
+  as its prototype, a typedef class not defined, `new` of a value; at run time a copy of null. Parameterized classes
+  and classes in packages are the next step of #8804.
 
 ## The verification plan and the regression
 

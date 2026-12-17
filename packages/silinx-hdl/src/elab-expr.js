@@ -51,7 +51,7 @@ function refNode(E, entry, name) {
     case 'const': return { k: 'c', val: entry.val, t: entry.t, name };
     case 'loc': return locNode(E, entry, name);
     case 'alias': return entry.rv;   // VHDL signal parameter: the actual signal itself
-    case 'prop': return svClasses(ElabError).propRef(E, entry, name);   // (a class's property in its method, #8804)
+    case 'prop': case 'sprop': return svClasses(ElabError).propRef(E, entry, name, E.at);   // (a class's property in its method, C::x, #8804)
     case 'super': return svClasses(ElabError).superRef(E, entry);   // (this, as its base class)
   }
   return null;

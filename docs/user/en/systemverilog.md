@@ -155,11 +155,14 @@ initial begin
 end
 ```
 
-`static` members, `local` and `protected`, and parameterized classes come next.
+A class's `static` properties and methods belong to the class, not to its objects (`C::count`); `local` and
+`protected` members are hidden from the rest of the test bench, a `const` property is set once, by its constructor;
+an `extern` method's body is written after the class, as `function C::f(…)`; `typedef class C;` names a class
+written later, and `new h` copies h's object. Parameterized classes and classes in packages come next.
 
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): static and parameterized classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): parameterized classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

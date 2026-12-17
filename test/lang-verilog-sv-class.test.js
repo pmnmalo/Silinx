@@ -152,7 +152,7 @@ endmodule
 // a test bench's elaboration errors
 const errorsOf = body => simulate([{ path: 't.sv', text: `${PACKET}class D; int y; endclass\nmodule tb;\n${body}\nendmodule\n` }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`);
 
-test('the errors: members, assignments and comparisons of handles, new, the qualifiers not supported yet', () => {
+test('the errors: members, assignments and comparisons of handles, new', () => {
   assert.deepEqual(errorsOf('Packet c; initial begin c = new(1); c.z = 1; end'), ["16: class 'Packet' has no property 'z'"]);
   assert.deepEqual(errorsOf('Packet c; initial begin c = new(1); c.go(); end'), ["16: class 'Packet' has no method 'go'"]);
   assert.deepEqual(errorsOf('Packet c; initial c = 5;'), ["16: a handle of class 'Packet' takes a handle of its class or null, not a value"]);
@@ -165,8 +165,6 @@ test('the errors: members, assignments and comparisons of handles, new, the qual
   assert.deepEqual(errorsOf('Packet c; initial begin c = new(1); c.new(2); end'), ["16: 'new' is called by 'new(…)', or as super.new(…) in a constructor, not through a handle"]);
   assert.deepEqual(errorsOf('Packet c; int i; initial begin c = new(1); i = c.show(); end'), ["16: 'show' is a procedure/task, not a function"]);
   assert.deepEqual(errorsOf('class E; int a; int a; endclass'), ["16: 'a' is declared twice in class 'E'"]);
-  assert.deepEqual(errorsOf('class H; static int n; endclass'), ["16: 'static' property 'n': not supported yet (#8804)"]);
-  assert.deepEqual(errorsOf('class K; local function void f(); endfunction endclass'), ["16: 'local' method 'f': not supported yet (#8804)"]);
 });
 
 test('randomization and constraints in a class: refused as in a module (#8664 phase 4)', () => {
@@ -297,5 +295,77 @@ test('#8804 inheritance\'s errors, at the class or the call', () => {
   assert.deepEqual(errs('class U; endclass C c; U u; initial $cast(c, u);'), ["3: $cast of a handle of class 'U' to class 'C': neither derives from the other"]);
   assert.deepEqual(errs('C c; initial $cast(c);'), ['3: $cast takes two arguments: the destination and the source']);
   assert.deepEqual(errs('class U; endclass C c; U u; initial $display("%0d", c == u);'), ["3: handles of classes 'C' and 'U' compared"]);
+});
+
+const COUNTER = `typedef class Node;
+class Counter;
+  static int count = 0;
+  static int made;
+  local int secret = 7;
+  protected int prot = 3;
+  const int id;
+  int v = 0;
+  Node head;
+  function new(int i); id = i; count++; made = count; endfunction
+  static function int total(); return count; endfunction
+  extern function int peek();
+  extern task bump(int by);
+endclass
+function int Counter::peek(); return secret + prot; endfunction
+task Counter::bump(int by); v += by; endtask
+class Sub extends Counter;
+  function new(); super.new(9); endfunction
+  function int p2(); return prot * 2; endfunction
+endclass
+class Node; int val; Node next; endclass
+`;
+
+test('#8804 static properties and methods (C::x, C::f(), through a handle), local and protected members, const properties set by the constructor, extern methods, typedef class, new h (8.9–8.12, 8.18, 8.24, 8.27)', () => {
+  assert.deepEqual(run(`${COUNTER}module tb;
+  Counter a, b, c;
+  Sub s;
+  initial begin
+    a = new(1); b = new(2);
+    s = new;
+    $display("%0d %0d %0d %0d", Counter::count, a.count, Counter::total(), b.made);
+    Counter::count = 10;
+    $display("%0d %0d %0d", s.count, a.peek(), s.p2());
+    a.bump(5); a.bump(1);
+    a.head = new; a.head.next = new; a.head.next.val = 4;
+    c = new a;
+    c.v = 100;
+    $display("%0d %0d %0d %0d", a.v, c.v, c.id, c == a);
+    $display("%0d %0d", c.head.next.val, c.head == a.head);
+  end
+endmodule
+`), ['3 3 3 3', '10 10 6', '6 100 1 0', '4 1']);
+});
+
+test('#8804 a static property is one per run: a second run starts at its initial value', () => {
+  const tb = `class K; static int n = 5; function new(); n++; endfunction endclass
+module tb; K k; initial begin k = new; $display("%0d", K::n); end endmodule
+`;
+  assert.deepEqual(run(tb), ['6']);
+  assert.deepEqual(run(tb), ['6']);
+});
+
+test('#8804 the errors of static, local, protected, const, extern and typedef class, at their line', () => {
+  const pre = 'class C; local int sec; protected int pro; const int k = 1; int v; function new(); endfunction local function int lf(); return 1; endfunction endclass\n';
+  const errs = body => simulate([{ path: 't.sv', text: `${pre}module tb;\n${body}\nendmodule\n` }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`);
+  assert.deepEqual(errs('C c; initial begin c = new; $display(c.sec); end'), ["3: property 'sec' of class 'C' is local: used only in its class"]);
+  assert.deepEqual(errs('C c; initial begin c = new; $display(c.lf()); end'), ["3: method 'lf' of class 'C' is local: used only in its class"]);
+  assert.deepEqual(errs('C c; initial begin c = new; $display(c.pro); end'), ["3: property 'pro' of class 'C' is protected: used only in its class and the classes that extend it"]);
+  assert.deepEqual(errs('class D extends C; function int g(); return sec + pro; endfunction endclass'), ["3: property 'sec' of class 'C' is local: used only in its class"]);
+  assert.deepEqual(errs('C c; initial begin c = new; c.k = 3; end'), ["3: property 'k' is const: assigned only by its declaration or its class's constructor"]);
+  assert.deepEqual(errs('class E; const int q; function new(E o); o.q = 1; endfunction endclass'), ["3: property 'q' is const: assigned only by its declaration or its class's constructor"]);
+  assert.deepEqual(errs('class S; static const int z = 1; endclass initial S::z = 2;'), ["3: property 'z' is const: assigned only by its declaration"]);
+  assert.deepEqual(errs('class S; int v; static function int f(); return v; endfunction endclass'), ["3: static method 'f' uses property 'v': it has no object (this)"]);
+  assert.deepEqual(errs('class F; static function new(); endfunction endclass'), ["3: the constructor of class 'F' is not static"]);
+  assert.deepEqual(errs('class G; static virtual function int f(); return 1; endfunction endclass'), ["3: virtual method 'f' of class 'G' is not static"]);
+  assert.deepEqual(errs('class H; extern function int f(); endclass'), ["3: extern method 'f' of class 'H' has no body: write function H::f(…) after the class"]);
+  assert.deepEqual(errs('class I; extern function int f(int a); endclass function int I::f(); return 1; endfunction'), ["3: I::f is not as its extern prototype in class 'I' declares it"]);
+  assert.deepEqual(errs('int i; C c; initial c = new i;'), ['3: new h copies the object of class handle h']);
+  assert.deepEqual(errs('typedef class Q; Q q;'), ["3: class 'Q' is declared by typedef class but not defined"]);
+  assert.deepEqual(sim({ 't.sv': `${pre}module tb; C c, d; initial d = new c; endmodule\n` }, 'tb', { allowErrors: true }).out, ['null handle: copied by new (in tb/initial_2)']);
 });
 

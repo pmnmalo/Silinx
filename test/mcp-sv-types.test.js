@@ -97,6 +97,22 @@ module tb;
 endmodule
 `;
 
+const STB = `class Id;
+  static int next = 1;
+  local int mine;
+  function new(); mine = next; next++; endfunction
+  function int get(); return mine; endfunction
+  static function int issued(); return next - 1; endfunction
+endclass
+module tb;
+  Id a, b;
+  initial begin
+    a = new; b = new;
+    $display("%0d %0d %0d", a.get(), b.get(), Id::issued());
+  end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -117,6 +133,9 @@ before(async () => {
   await ok('new_project', { name: 'i' });
   await ok('write_file', { project: 'i', path: 'sim/tb.sv', text: ITB });
   await ok('set_top', { project: 'i', sim_top: 'tb' });
+  await ok('new_project', { name: 'st' });
+  await ok('write_file', { project: 'st', path: 'sim/tb.sv', text: STB });
+  await ok('set_top', { project: 'st', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -165,4 +184,15 @@ test("simulate runs a test bench's derived classes: virtual methods chosen by th
   const r = await ok('simulate', { project: 'i', time_ns: 10 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 6 0', 'print: 16 1']);
   assert.deepEqual(r.data.warnings, []);
+});
+
+test("simulate runs a class's static members and local ones, with no warning; its error names a local one used outside (#8804)", async () => {
+  const r = await ok('simulate', { project: 'st', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 1 2 2']);
+  assert.deepEqual(r.data.warnings, []);
+  await ok('write_file', { project: 'st', path: 'sim/tb.sv', text: STB.replace('a.get()', 'a.mine') });
+  const c = await call('simulate', { project: 'st', time_ns: 10 });
+  assert.equal(c.text, ['ERROR:HDLCompiler - "sim/tb.sv" Line 12: property \'mine\' of class \'Id\' is local: used only in its class',
+    'The simulation of <tb> did not start: 1 error(s) (check_syntax with simulation).'].join('\n'));
+  await ok('write_file', { project: 'st', path: 'sim/tb.sv', text: STB });
 });

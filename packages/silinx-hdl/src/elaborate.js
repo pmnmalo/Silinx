@@ -276,7 +276,7 @@ export function usesScope(ctx, mod, lang) {
 // ---------------------------------------------------------------- declarations
 export function bindDecl(E, d) {
   switch (d.kind) {
-    case 'class': return svClasses(ElabError, d.loc).declareClass(E, d);   // (SystemVerilog's, #8804)
+    case 'class': case 'classfwd': return svClasses(ElabError, d.loc).declareClass(E, d);   // (SystemVerilog's, #8804)
     case 'type': {
       if (d.type.kind === 'enum') {
         const n = d.type.values.length;
@@ -682,7 +682,7 @@ export function constOf(E, n, loc) {
 function constParts(n) {
   switch (n.k) {
     case 'c': case 'str': return true;
-    case 'sig': case 'loc': case 'edge': case 'event': case 'sys': case 'now': case 'sigattr': case 'textio_eof': return false;
+    case 'sig': case 'loc': case 'edge': case 'event': case 'sys': case 'now': case 'sigattr': case 'textio_eof': case 'svc': return false;
     case 'chr': return [n.base, n.index];
     case 'strlen': return [n.a];
     case 'call': return n.fn.impure ? false : n.args;
@@ -823,7 +823,7 @@ export function bindLvalue(E, e, loc) {
       if (entry.kind === 'sig') return { k: 'sig', sig: entry.sig, t: entry.t || entry.sig.t, name: e.name };
       if (entry.kind === 'loc') return locNode(E, entry, e.name);
       if (entry.kind === 'alias' && entry.lv) return entry.lv;
-      if (entry.kind === 'prop') return svClasses(ElabError, loc).propRef(E, entry, e.name);   // (a class's property in a method, #8804)
+      if (entry.kind === 'prop' || entry.kind === 'sprop') return svClasses(ElabError, loc).propRef(E, entry, e.name, loc);   // (a class's property in a method, #8804)
       throw new ElabError(`cannot assign to '${e.name}'`, loc);
     }
     case 'index': {
@@ -882,7 +882,7 @@ export function lroot(L) {
 }
 
 export function checkAssignable(E, target, value, loc) {
-  if (target.t.kind === 'class' || value.t.kind === 'class' || value.t.kind === 'null') svClasses(ElabError, loc).checkHandle(target.t, value.t, loc);   // (#8804)
+  if (target.konst || target.t.kind === 'class' || value.t.kind === 'class' || value.t.kind === 'null') svClasses(ElabError, loc).checkHandle(target.t, value.t, loc, target, E);   // (#8804)
   if (E.lang !== 'vhdl') return;
   const tw = target.t.w, vw = value.t.w;
   if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c')
