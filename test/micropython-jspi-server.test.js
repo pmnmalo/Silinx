@@ -41,6 +41,22 @@ test('#5658 downloaded once, checked by its SHA-256, kept', async () => {
   assert.deepEqual(calls, ['https://example.test/micropython.mjs'], 'downloaded once');
 });
 
+test('#8715 regression: a kept file is checked against its pin again on this process\'s first use: changed, downloaded again', async () => {
+  const kept = [{ ...FILES[0], file: 'kept.mjs' }], to = path.join(dir, 'kept.mjs');
+  fs.writeFileSync(to, 'globalThis.changed = true;');
+  const calls = [], fetch = fakeFetch({ 'https://example.test/micropython.mjs': MJS }, calls);
+  assert.equal(await micropythonJspiPath('kept.mjs', { files: kept, fetch }), to);
+  assert.deepEqual([[...fs.readFileSync(to)], calls], [[...MJS], ['https://example.test/micropython.mjs']], 'the pinned one downloaded again');
+  // (checked, then used as it is: no download)
+  assert.equal(await micropythonJspiPath('kept.mjs', { files: kept, fetch }), to);
+  assert.equal(calls.length, 1);
+  // (a kept file that is the pinned one: used, not downloaded)
+  const whole = [{ ...FILES[0], file: 'whole.mjs' }];
+  fs.writeFileSync(path.join(dir, 'whole.mjs'), MJS);
+  assert.equal(await micropythonJspiPath('whole.mjs', { files: whole, fetch }), path.join(dir, 'whole.mjs'));
+  assert.equal(calls.length, 1);
+});
+
 test('#5658 refused: another SHA-256 (nothing kept), an HTTP error, no network, a file that is none', async () => {
   const bad = [{ ...FILES[0], file: 'bad.mjs' }];
   await assert.rejects(micropythonJspiPath('bad.mjs', { files: bad, fetch: fakeFetch({ 'https://example.test/micropython.mjs': 'tampered' }, []) }),
