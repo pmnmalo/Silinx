@@ -133,6 +133,18 @@ test('#8829 simulate, coverage: a covergroup\'s bins in the summary, its warning
   assert.deepEqual(full.instances, [66.67]);
 });
 
+// a covergroup's arguments (#8829 part 3b): each object's bins its own, merged by name in the report
+test('#8829 simulate, coverage: a covergroup with arguments, its objects\' bins merged by name', async () => {
+  await ok('new_project', { name: 'ca' });
+  await ok('write_file', { project: 'ca', path: 'sim/tb.sv', text: 'module tb;\n  covergroup cg(int top) with function sample(bit [2:0] v);\n    cv: coverpoint v { bins lo[] = {[0:top]}; }\n  endgroup\n  cg a = new(1), b = new(2);\n  initial begin a.sample(0); b.sample(2); end\nendmodule\n' });
+  await ok('set_top', { project: 'ca', sim_top: 'tb' });
+  const c = (await ok('simulate', { project: 'ca', time_ns: 10, coverage: 'full' })).data.coverage;
+  // (a: lo[0], lo[1], 1 of 2; b: lo[0..2], 1 of 3: their mean, 41.67; the bins of both by name: 2 of 3 hit)
+  assert.deepEqual(c.covergroups.map(g => [g.coverage, g.points[0].bins, g.instances]),
+    [[41.67, [{ name: 'lo[0]', count: 1 }, { name: 'lo[1]', count: 0 }, { name: 'lo[2]', count: 1 }], [50, 33.33]]]);
+  assert.deepEqual(c.warnings, ['covergroup cg in tb: bin cv.lo[1] never hit']);
+});
+
 // a cross (#8829 part 2): its bins, the coverpoints it crosses
 test('#8829 simulate, coverage: a cross\'s bins and the coverpoints it crosses', async () => {
   await ok('new_project', { name: 'cx' });

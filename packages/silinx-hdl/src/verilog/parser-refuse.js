@@ -212,12 +212,13 @@ export const refuseMethods = {
     if (this.accept(';')) return;
     // (a constraint block, #8821; rand / randc: a property's qualifiers, below)
     if (this.word('constraint')) { (cls.constraints ??= []).push(this.constraintDecl()); return; }
-    // (a covergroup in a class: phase 5's third part, #8829)
+    // (a covergroup in a class, #8829 part 3b: its type C::cg, a property cg of the class's objects, made by cg = new in
+    // its methods; its coverpoints read the object's properties; sampled by cg.sample())
     if (this.word('covergroup')) {
-      this.error('a covergroup in a class is not supported yet: declare it in the module or program');
-      while (this.tok.t !== 'eof' && !this.word('endgroup')) this.next();
-      this.next();
-      if (this.accept(':')) this.next();
+      const tok = this.tok, { cls: cg, proc } = this.covergroupDecl();
+      this.typeNames.delete(cg.name);   // (its name the property's, not a type's)
+      if (proc) this.error("a class's covergroup sampled at an event is not supported yet: call its sample()", tok);
+      (cls.covergroups ??= []).push(cg);
       return;
     }
     const refused = this.verificationWord();
@@ -259,12 +260,28 @@ export const coverMethods = {
     const loc = this.loc(), tok = this.tok;
     this.svUse('covergroup');
     this.next();
-    const name = this.ident();
+    let name, args = null;
+    if (this.is('(', this.peek())) {
+      // (its arguments, new(…)'s, part 3b: input ones; a ref one refused)
+      let depth = 0, k = 1, ref = null;
+      for (let t = this.peek(k); t.t !== 'eof'; t = this.peek(++k)) {
+        if (t.v === '(') depth++;
+        else if (t.v === ')' && --depth === 0) break;
+        else if (this.isWord('ref', t)) ref ??= t;
+      }
+      if (ref) {
+        this.error("a covergroup's ref arguments are not supported yet: pass the value (an input argument), or name the variable in the covergroup", ref);
+        name = this.ident();
+        while (k-- > 1) this.next();
+        this.next();
+        args = [];
+      } else {
+        const h = this.funcBody(loc, 'task', true, 'header');
+        name = h.name;
+        args = h.params;
+      }
+    } else name = this.ident();
     this.typeNames.add(name);
-    if (this.is('(')) {   // (a covergroup's arguments, new(…)'s: phase 5's third part)
-      this.error("a covergroup's arguments are not supported yet: read the values it needs from the scope it is in");
-      this.skipParens();
-    }
     let event = null, sample = null;
     if (this.is('@')) {
       this.next();
@@ -278,7 +295,7 @@ export const coverMethods = {
       sample = this.funcBody(this.loc(), 'function', true, true);   // (its header alone, ';' read)
       if (sample.name !== 'sample') this.error(`a covergroup's function is sample(…), not ${sample.name}(…)`);
     } else this.expect(';');
-    const cover = { points: [], options: [], event: !!event, loc };
+    const cover = { points: [], options: [], event: !!event, args, loc };
     while (!this.word('endgroup') && this.tok.t !== 'eof') {
       const i0 = this.i;
       try { this.coverItem(cover); } catch (e) { if (!(e instanceof Sync)) throw e; this.syncCover(); }
@@ -286,7 +303,11 @@ export const coverMethods = {
     }
     if (this.word('endgroup')) { this.next(); if (this.accept(':')) this.ident(); } else this.error("expected 'endgroup'");
     const method = { kind: 'function', name: 'sample', params: sample?.params ?? [], returnType: null, decls: [], body: [{ kind: 'cgsample', loc }], loc, automatic: true, retVar: 'sample', qual: {} };
-    const cls = { kind: 'class', name, virtual: false, base: null, baseArgs: null, props: [], methods: [method], cover, loc };
+    // (its arguments: properties of its objects, set by its constructor, read by its coverpoints and its bins)
+    const props = (args ?? []).map(a => ({ name: a.name, type: a.type, init: null, qual: {}, loc }));
+    const ctor = args && { kind: 'function', name: 'new', params: args, returnType: null, decls: [], loc, automatic: true, ctor: true, qual: {},
+      body: args.map(a => ({ kind: 'assign', target: { op: 'ref', name: `this.${a.name}` }, value: { op: 'ref', name: a.name }, nonblocking: false, delay: null, loc })) };
+    const cls = { kind: 'class', name, virtual: false, base: null, baseArgs: null, props, methods: ctor ? [method, ctor] : [method], cover, loc };
     const proc = event ? { kind: 'process', label: `${name}_sample`, sens: event, initial: false, decls: [], body: [{ kind: 'cgtick', name, loc }], loc } : null;
     return { cls, proc, tok };
   },
@@ -482,15 +503,5 @@ export const coverMethods = {
       else if (t.v === '}' && --depth === 0) return;
       else if (t.v === ';' && depth === 0) return;
     }
-  },
-
-  // ( … ) skipped, nested ones with it
-  skipParens() {
-    let depth = 0;
-    do {
-      const t = this.next();
-      if (t.v === '(') depth++;
-      else if (t.v === ')') depth--;
-    } while (depth > 0 && this.tok.t !== 'eof');
   },
 };

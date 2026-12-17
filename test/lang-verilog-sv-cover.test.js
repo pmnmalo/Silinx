@@ -139,8 +139,6 @@ test('the errors, each at its line', () => {
   assert.deepEqual(errs(cg('option.goal_x = 3; coverpoint a;')), ['error 4: option.goal_x is not supported (option.at_least, auto_bin_max, weight, goal, name, comment, per_instance, detect_overlap, cross_num_print_missing, get_inst_coverage; type_option.weight, goal, comment, merge_instances, strobe)']);
   assert.deepEqual(errs(cg('coverpoint a { bins d[2] = default; }')), ['error 4: bins d = default: one bin, not an array']);
   assert.deepEqual(errs(cg('coverpoint zz;')), ["error 4: 'zz' is not declared"]);
-  assert.deepEqual(errs('module tb;\n  covergroup g(int n);\n  endgroup\nendmodule\n'), ["error 2: a covergroup's arguments are not supported yet: read the values it needs from the scope it is in"]);
-  assert.deepEqual(errs('class C;\n  covergroup g;\n  endgroup\nendclass\nmodule tb; endmodule\n'), ['error 2: a covergroup in a class is not supported yet: declare it in the module or program']);
   assert.deepEqual(errs('covergroup g @(posedge clk);\nendgroup\nmodule tb; endmodule\n'), ['error 1: a covergroup outside a module has no sampling event: call its sample()']);
   const use = body => `module tb;\n  covergroup g with function sample(bit b);\n    coverpoint b;\n  endgroup\n  g h = new; real x;\n  initial begin\n    ${body}\n  end\nendmodule\n`;
   assert.deepEqual(errs(use('h.get_coverage();')), ['error 7: get_coverage() returns the coverage, a real: use its value']);
@@ -342,4 +340,80 @@ endmodule
   // loads (0001_????): 8'h13 sampled from 15 ns, 100; (75 + 100) / 2)
   assert.deepEqual(out, ['87.50']);
   assert.deepEqual(other, ['error: illegal bin skip of coverpoint state in covergroup fsm_cg hit at 75 ns: values 0 => 2', 'note: simulation finished ($finish) at 80 ns']);
+});
+
+// part 3b: a covergroup's arguments, a class's covergroups (IEEE 1800-2017 19.3, 19.4)
+const ARGS = `module tb;
+  logic [3:0] v;
+  covergroup cg (int lo, int hi) with function sample(logic [3:0] x);
+    option.at_least = 1;
+    cx: coverpoint x { bins in_range[] = {[lo:hi]}; bins above = {[hi+1:$]}; }
+    cl: coverpoint x iff (x != lo);
+  endgroup
+  cg a = new(2, 4), b = new(5, 6);
+  initial begin
+    a.sample(2); a.sample(3); a.sample(9);
+    b.sample(5); b.sample(5);
+    $display("%0.2f %0.2f %0.2f", a.get_inst_coverage(), b.get_inst_coverage(), a.get_coverage());
+  end
+endmodule
+`;
+test('a covergroup\'s arguments: each object\'s bins made with its new(…)\'s values, read by its coverpoints too; the report merges the bins by name', () => {
+  // (a(2, 4): cx's in_range[2..4] and above, 2, 3 and 9 hit: 3/4; cl (x != 2): 3 and 9 of 16; b(5, 6): in_range[5] of
+  // 3, cl none (x == 5): (33.33 + 0) / 2; get_coverage(): their mean)
+  assert.deepEqual(run(ARGS).out, ['43.75 16.67 30.21']);
+  const g = report(ARGS.replace('initial begin', 'initial begin #1;')).groups[0];
+  assert.deepEqual(g.points.map(p => `${p.name} ${p.bins.map(b => `${b.name}=${b.count}`).join(' ')}`).slice(0, 1), ['cx in_range[2]=1 in_range[3]=1 in_range[4]=0 above=1 in_range[5]=2 in_range[6]=0']);
+  assert.equal(Math.round(g.coverage * 100) / 100, 30.21);
+});
+
+const EMBED = `class Pkt;
+  rand bit [3:0] len;
+  bit [1:0] kind;
+  covergroup cg with function sample(bit last);
+    cl: coverpoint len { bins small = {[0:3]}; bins big = {[4:15]}; }
+    ck: coverpoint kind;
+    cx: coverpoint last;
+  endgroup
+  covergroup cr (int top);
+    coverpoint len { bins lo = {[0:top]}; bins hi = {[top+1:$]}; }
+  endgroup
+  function new(int top);
+    cg = new;
+    cr = new(top);
+  endfunction
+  function void put(bit [3:0] l, bit [1:0] k);
+    len = l; kind = k;
+    cg.sample(k == 3);
+    cr.sample();
+  endfunction
+endclass
+module tb;
+  Pkt p = new(7);
+  initial begin
+    p.put(1, 0); p.put(9, 3); p.put(5, 1);
+    $display("%0.2f %0.2f %0.2f", p.cg.get_inst_coverage(), p.cr.get_coverage(), $get_coverage());
+  end
+endmodule
+`;
+test('a class\'s covergroups: its objects\' properties covered, sampled by cg.sample(…), one with arguments; made in its constructor', () => {
+  // (cg: len small (1) and big (9, 5), kind 0, 3, 1 of 4, last 0 and 1: (100 + 75 + 100) / 3; cr(7): lo (1, 5) and hi (9))
+  assert.deepEqual(run(EMBED).out, ['91.67 100.00 95.83']);
+  assert.deepEqual(report(EMBED.replace('initial begin', 'initial begin #1;')).groups.map(g => g.name), ['Pkt::cg', 'Pkt::cr']);
+});
+
+test('part 3b\'s errors', () => {
+  const errs = text => diags({ 't.sv': text }).map(d => `${d.severity} ${d.line}: ${d.message}`);
+  assert.deepEqual(errs('module tb;\n  logic [3:0] v;\n  covergroup g(ref logic [3:0] x);\n    coverpoint x;\n  endgroup\nendmodule\n'),
+    ["error 3: a covergroup's ref arguments are not supported yet: pass the value (an input argument), or name the variable in the covergroup"]);
+  assert.deepEqual(errs('module tb;\n  covergroup g(output int n);\n  endgroup\nendmodule\n'), ["error 2: a covergroup's argument 'n' is an input"]);
+  assert.deepEqual(errs('class C;\n  bit b; logic clk;\n  covergroup g @(posedge clk);\n    coverpoint b;\n  endgroup\nendclass\nmodule tb; endmodule\n'),
+    ["error 3: a class's covergroup sampled at an event is not supported yet: call its sample()"]);
+  assert.deepEqual(errs('class C;\n  bit b;\n  covergroup g;\n    coverpoint b;\n  endgroup\nendclass\nmodule tb;\n  C c = new;\n  initial c.g = new;\nendmodule\n'),
+    ["error 9: covergroup 'C::g' is made by new in a method of class 'C'"]);
+  assert.deepEqual(errs('class C;\n  bit g;\n  covergroup g;\n  endgroup\nendclass\nmodule tb; endmodule\n'), ["error 3: 'g' is declared twice in class 'C'"]);
+  assert.deepEqual(errs('class C;\n  covergroup g;\n    coverpoint zz;\n  endgroup\nendclass\nmodule tb; endmodule\n'), ["error 3: 'zz' is not declared"]);
+  // (a bins made with new(…)'s values: its errors when it runs)
+  const r = sim({ 't.sv': 'module tb;\n  covergroup g(int n) with function sample(bit [3:0] v);\n    coverpoint v { bins b[n] = {[0:15]}; }\n  endgroup\n  g h;\n  initial h = new(0);\nendmodule\n' }, 'tb', { allowErrors: true });
+  assert.deepEqual(r.out, ["new of covergroup 'g'(0): bins b[0]: at least one bin (in tb/initial_6)"]);
 });

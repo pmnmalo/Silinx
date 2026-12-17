@@ -1795,12 +1795,18 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   merged, weighted by `type_option.weight`; 0 with no instance), `$get_coverage()` every type's, weighted by its
   `type_option.weight`, reals from 0 to 100 (part 1 merged the counts always: since part 3 as IEEE says); `h.stop()` and `h.start()` stop and start its sampling. The **Coverage report**
   (#8661) lists each covergroup type with its coverage (`get_coverage()`'s) and its coverpoints' bins hit and never hit
-  (its instances' counts merged), adds "covergroup bins
+  (its instances' counts merged, a bin by its name), adds "covergroup bins
   hit/total" to its totals and its summary line, and warns of each covergroup's bins never hit ("covergroup cg in tb: bins
   c.a, c.b never hit", ten at most named); the MCP's `simulate` with `coverage` returns `covergroups` (summary: each
   coverpoint's bins never hit; full: every bin's count and each instance's coverage; a cross's point names its
-  coverpoints, `cross: ['a', 'b']`, and the report shows it as `x (a × b)`). Errors: a bins `with` filter, `default sequence`, a covergroup's arguments, a covergroup in a class (each
-  an error that says it is not supported yet), a coverpoint of a value that is not integral, two coverpoints or bins of one
+  coverpoints, `cross: ['a', 'b']`, and the report shows it as `x (a × b)`). A covergroup's **arguments** (part 3b, IEEE 1800-2017 19.3),
+  `covergroup cg(int lo, int hi)`, are given by `new(…)`: its coverpoints and its bins read them, and each object's bins
+  are made with its values (two objects of one type may have different bins; the report merges them by name). A
+  **covergroup in a class** (19.4) is a property of the class's objects, made by `cg = new(…)` in its methods (its type
+  `C::cg`), its coverpoints reading the object's properties, sampled by `cg.sample(…)`. Errors: a bins `with` filter,
+  `default sequence`, a covergroup's `ref` arguments, a class's covergroup sampled at an event (each an error that says
+  it is not supported yet), an argument that is not an input, a class's covergroup made outside its class's methods, a
+  bins made with `new`'s values that has none (an error when the simulation runs: `new of covergroup 'cg'(0): …`), a coverpoint of a value that is not integral, two coverpoints or bins of one
   name, an unknown option, `default` as an array of bins, `get_coverage()` as a statement and `sample` / `start` / `stop`
   as a value, a covergroup with an event outside a module; a cross of one coverpoint, of a cross, of a name neither a
   coverpoint nor an integral variable, of more than 65536 bins, a `binsof` of a coverpoint the cross has not or of a bin
