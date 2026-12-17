@@ -2,10 +2,10 @@
 # Silinx launcher for Linux: run ./start-silinx.sh (or double-click it, "Run in terminal").
 cd "$(dirname "$0")" || exit 1
 if ! command -v node >/dev/null 2>&1; then
-  echo "Node.js is not installed. Install the LTS version (https://nodejs.org, or e.g. 'sudo apt install nodejs npm') and run this again."
+  echo "Node.js is not installed. Install the LTS version (https://nodejs.org: a distribution's own package may be too old) and run this again."
   exit 1
 fi
-if ! node -e "process.exit(+process.versions.node.split('.')[0] >= 18 ? 0 : 1)"; then
+if ! node -e "import('./core/node-version.js').then(m => { const e = m.nodeVersionError(); if (e) { console.log(e); process.exit(1); } })"; then
   echo "Your Node.js is too old: install the current LTS version from https://nodejs.org"; exit 1
 fi
 [ -d node_modules/express ] || npm ci --omit=dev --ignore-scripts || exit 1

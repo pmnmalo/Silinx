@@ -150,8 +150,9 @@ Silinx runs on **Node.js**, a free program.
    - **Windows:** keep the option *Add to PATH* ticked (it is by default). You do **not** need the
      extra "Tools for native modules".
    - **macOS:** open the downloaded `.pkg` and follow the steps.
-   - **Linux:** use your package manager (Ubuntu/Debian: `sudo apt install nodejs npm`) or the
-     installer from nodejs.org. Version 18 or newer is needed.
+   - **Linux:** use the installer or the package manager instructions of nodejs.org (a distribution's
+     own `nodejs` package may be too old). Node.js 22.22.3 or later on 22, or 24.15.0 or later, is
+     needed (an older one is refused at start, with the version it needs).
 
 ### Step 2: download Silinx
 

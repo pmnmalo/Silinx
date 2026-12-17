@@ -91,8 +91,9 @@ Zynq's processor and logic, simulated and tried together and programmed device b
   *Silinx toolchain*, the default mode (the project's device's toolchain: Design Properties' *Toolchain*), synthesizes (Yosys), places and routes (nextpnr) and writes the bitstream, in the
   browser or locally.
 - **On your computer:** download `silinx-<version>.zip` from the
-  [latest release](https://github.com/pmnmalo/Silinx/releases/latest), unzip it and start it with Node.js: your
-  projects as folders, offline, with AMD Vivado or Intel Quartus Prime for the other boards.
+  [latest release](https://github.com/pmnmalo/Silinx/releases/latest), unzip it and start it with Node.js (22.22.3 or
+  later on 22, or 24.15.0 or later: the current LTS): your projects as folders, offline, with AMD Vivado or Intel
+  Quartus Prime for the other boards.
 
 Step by step: [Getting started](docs/user/en/getting-started.md)
 

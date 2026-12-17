@@ -12,7 +12,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node -e "process.exit(+process.versions.node.split('.')[0] >= 18 ? 0 : 1)"
+node -e "import('./core/node-version.js').then(m => { const e = m.nodeVersionError(); if (e) { console.log(e); process.exit(1); } })"
 if errorlevel 1 (
   echo  Your Node.js is too old. Install the current "LTS" version from https://nodejs.org
   start "" https://nodejs.org

@@ -6,6 +6,11 @@ import path from 'node:path';
 import { within } from '../server/paths.js';
 import { parseDescription } from '../core/project-json.js';
 import { designSize } from '../core/hdl-check.js';
+import { nodeVersionError } from '../core/node-version.js';
+
+// (an older Node.js refused at once, with the version needed and the one found: its Yosys would fail later, #7921)
+const tooOld = nodeVersionError();
+if (tooOld) { console.error(tooOld); process.exit(1); }
 
 const [cmd = 'serve', ...args] = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };

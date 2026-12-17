@@ -10,11 +10,25 @@
  */
 export function yosysError(e) {
   if (e?.code !== undefined) return { message: `Yosys failed (exit code ${e.code})`, code: e.code, crash: false };
+  // (no WebAssembly exnref, #7921: engineTooOld; inline, as the Blob worker's copy of this function has no helpers)
+  if (typeof e?.message === 'string' && /exnref|invalid value type 'exn'/.test(e.message)) {
+    return { message: 'Yosys failed: this Node.js or browser is too old for its WebAssembly (exception handling with exnref): Silinx needs Node.js 22.22.3 or later on 22, or 24.15.0 or later, or a current browser', code: undefined, crash: true };
+  }
   const wasmException = typeof WebAssembly !== 'undefined' && WebAssembly.Exception && e instanceof WebAssembly.Exception;
   const what = wasmException ? 'an exception inside its WebAssembly module that it does not handle (out of memory?)'
     : typeof e?.message === 'string' && e.message ? e.message
     : e?.name || (e != null && typeof e !== 'object' ? String(e) : `an error without a message (${Object.prototype.toString.call(e)})`);
   return { message: `Yosys failed: ${what}`, code: undefined, crash: true };
+}
+
+/**
+ * What a run says when the JavaScript engine cannot compile Yosys's WebAssembly because it lacks the exception handling
+ * with exnref (#7921: Node.js 22.11's "invalid value type 'exn', enable with --experimental-wasm-exnref"), rather than
+ * V8's message: the Node.js needed (the IDE's core/node-version.js says the same) or a current browser. null: another
+ * error.
+ */
+export function engineTooOld(message) {
+  return /exnref|invalid value type 'exn'/.test(String(message)) ? yosysError({ message: String(message) }).message : null;
 }
 
 /** Text of a Yosys output file (YoWASP gives strings, or bytes for binary files). */

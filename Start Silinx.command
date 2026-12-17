@@ -13,7 +13,7 @@ if ! command -v node >/dev/null 2>&1; then
   read -r -p "Press Enter to close this window."
   exit 1
 fi
-if ! node -e "process.exit(+process.versions.node.split('.')[0] >= 18 ? 0 : 1)"; then
+if ! node -e "import('./core/node-version.js').then(m => { const e = m.nodeVersionError(); if (e) { console.log(e); process.exit(1); } })"; then
   echo "Your Node.js is too old. Install the current \"LTS\" version from https://nodejs.org"
   open "https://nodejs.org"; read -r -p "Press Enter to close this window."; exit 1
 fi

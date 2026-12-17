@@ -4,6 +4,7 @@
 import { Worker } from 'node:worker_threads';
 import os from 'node:os';
 import { runYosysOnce } from './synth-open.js';
+import { engineTooOld } from './synth-open-yosys.js';
 
 /**
  * run() for Node: Yosys from @yowasp/yosys in this process. With a signal (its fifth argument, { signal }), in a worker
@@ -31,7 +32,7 @@ function yosysStoppable(args, files, onLine, signal) {
       else if (m.error) end(reject, Object.assign(new Error(m.error), { code: m.code, crash: m.crash }));
       else end(resolve, m.files);
     });
-    w.on('error', e => end(reject, new Error(`Yosys failed: ${e.message}`)));
+    w.on('error', e => end(reject, new Error(engineTooOld(e.message) || `Yosys failed: ${e.message}`)));
     w.postMessage({ id: 1, args, files });
   });
 }
@@ -59,7 +60,7 @@ export function yosysWorkers(n = Math.min(4, Math.max(1, (os.availableParallelis
     w.on('error', e => {
       // the worker died: its run fails, the next runs start another
       count--;
-      w.job?.reject(new Error(`Yosys failed: ${e.message}`));
+      w.job?.reject(new Error(engineTooOld(e.message) || `Yosys failed: ${e.message}`));
       w.job = null;
       if (queue.length && count < n) next(start());
     });
