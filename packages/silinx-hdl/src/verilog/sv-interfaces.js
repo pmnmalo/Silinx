@@ -220,16 +220,18 @@ export function flattenInterfaces(sources) {
   }
   return { sources: sources.map(s => (files.has(s) ? rewrite(s, files.get(s)) : s)), errors, uses, names: new Set(ifaces.keys()) };
 
-  // the modules of a file: { name, i: 'module', header: [open, close) of its port list, end: 'endmodule' }
+  // the modules of a file: { name, i: 'module', header: [open, close) of its port list, end: 'endmodule' } (a program
+  // block's too, to its 'endprogram', #8814)
   function modules(toks) {
     const out = [];
     for (let i = 0; i < toks.length; i++) {
-      if (!(toks[i].t === 'kw' && (toks[i].v === 'module' || toks[i].v === 'macromodule'))) continue;
+      const prog = toks[i].t === 'id' && toks[i].v === 'program' && toks[i + 1]?.t === 'id';
+      if (!prog && !(toks[i].t === 'kw' && (toks[i].v === 'module' || toks[i].v === 'macromodule'))) continue;
       const m = { name: toks[i + 1]?.v, i, header: null, end: toks.length };
       let k = i + 2;
       while (k < toks.length && toks[k].v !== '(' && toks[k].v !== ';') k = toks[k].v === '#' ? closing(toks, k + 1) : k + 1;
       if (toks[k]?.v === '(') { const e = closing(toks, k); m.header = [k + 1, e - 1]; k = e; }
-      for (; k < toks.length; k++) if (toks[k].t === 'kw' && toks[k].v === 'endmodule') break;
+      for (; k < toks.length; k++) if (prog ? toks[k].t === 'id' && toks[k].v === 'endprogram' : toks[k].t === 'kw' && toks[k].v === 'endmodule') break;
       m.end = k;
       out.push(m);
       i = k;

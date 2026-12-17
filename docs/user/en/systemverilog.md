@@ -209,9 +209,26 @@ initial forever begin
 end
 ```
 
+A **program block** holds a test bench's stimulus and checks. Its `initial` blocks run after the design has settled
+in each time step, so they read a flip-flop's new value with no race, and the simulation ends by itself when they
+have all ended:
+
+```systemverilog
+program test (input logic clk, output logic rst, input logic [3:0] q);
+  initial begin
+    rst = 1; @(posedge clk); rst = 0;
+    repeat (5) @(posedge clk);
+    $display("q = %0d", q);   // the count after the fifth edge
+  end                         // the last initial block of the programs ended: the simulation finishes
+endprogram
+```
+
+Instantiate it in the test bench's module as a module (`test t (.clk(clk), .rst(rst), .q(q));`); it has no `always`
+blocks and instantiates no module.
+
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): randomization, covergroups, program blocks and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): randomization, covergroups and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

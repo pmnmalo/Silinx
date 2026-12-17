@@ -1703,6 +1703,16 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   parameters on a semaphore or more than one type on a mailbox, `new h` of either, a typed mailbox given or getting a
   value of another kind (a string for an integer), and a handle of one mailbox type assigned to another; when it runs, a
   null handle's method and a negative bound.
+- **Program blocks** (#8814, IEEE 1800 24): `program p (ports); … endprogram`, a test bench's unit: instantiated in a
+  module as a module is, or a top of its own; it holds declarations, tasks and functions, `initial` procedures and
+  continuous assignments. Its `initial` procedures (and the threads they fork) run in the reactive region: once the
+  design's time step has settled, its nonblocking assignments included, so a program reads a flip-flop's new value
+  where a module's `initial` block races it; what they write wakes the design again in the same time step. When every
+  program's `initial` procedures have ended, the simulation finishes, its note "simulation finished (its program
+  blocks ended) at T" (`$finish` before that ends it as before). A program's interface ports are a module's
+  (`program test (bus_if.tb b)`). `program` in a Verilog file (`.v`) is named a SystemVerilog construct; synthesis
+  refuses a program. Errors: an `always` procedure (`always`, `always_ff`, `always_comb`, `always_latch`) or a module
+  instance in a program, and a program with no `endprogram`.
 
 ## The verification plan and the regression
 
