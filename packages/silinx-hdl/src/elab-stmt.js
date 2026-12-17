@@ -127,6 +127,7 @@ function bindStmt0(E, s, loc) {
       if (E.lang === 'vhdl') rangeCheck(asg);
       // Verilog `a = #d b;`: the process waits d, then assigns the value sampled before the wait
       if (E.lang === 'verilog' && !asg.nb && asg.delay) asg.intra = true;
+      if (root.k === 'svc' && root.op === 'cbvar') return svClasses(ElabError, loc).clockingDrive(asg, root, loc);   // (cb.x <= v, #8836)
       return asg;
     }
     case 'if': return bindIf(E, s, loc);
@@ -188,6 +189,7 @@ function bindStmt0(E, s, loc) {
       return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
     }
     case 'null': return { k: 'null', loc };
+    case 'cycles': return svClasses(ElabError, loc).cyclesNode(E, s, loc, bindStmt);   // (##n, #8836)
     case 'cgsample': case 'cgtick': return svClasses(ElabError, loc).bindCoverStmt(E, s, loc);   // (a covergroup's, #8829)
     // (void'(f(…)): its value computed and dropped, an if with nothing in it, #8821)
     case 'void': return { k: 'if', c: bindExpr(E, s.e, null, loc), then: { k: 'null', loc }, else: null, loc };
@@ -357,6 +359,7 @@ export function bindCallStmt(E, s, loc) {
 export function bindTrigger(E, expr, edge, loc) {
   const n = bindExpr(E, expr, null, loc);
   if (n.k === 'sig') return [{ sig: n.sig, edge, pos: null }];   // pos null: the whole signal
+  if (n.k === 'svc' && n.op === 'cbref') return svClasses(ElabError, loc).clockingTriggers(n, edge, loc);   // (@(cb), #8836)
   // (a virtual interface's signal, #8836: the one it has when it waits)
   const bit = n.k === 'bit' && n.index.k === 'c' && n.base.k === 'svc' && n.base.op === 'vifsig';
   if ((n.k === 'svc' && n.op === 'vifsig') || bit) return svClasses(ElabError, loc).vifTriggers(bit ? n.base : n, edge, bit ? bitpos(n.base.t, V.toNum(n.index.val)) : null);

@@ -138,6 +138,7 @@ export const stmtMethods = {
       if (this.is('while')) { this.next(); this.expect('('); const cond = this.expr(); this.expect(')'); return { kind: 'while', cond, body: this.stmt() }; }
       if (this.is('repeat')) { this.next(); this.expect('('); const count = this.expr(); this.expect(')'); return { kind: 'repeat', count, body: this.stmt() }; }
       if (this.is('forever')) { this.next(); return { kind: 'forever', body: this.stmt() }; }
+      if (this.is('#') && this.is('#', this.peek())) return this.cycleDelay();   // (##n: a clocking block's cycles, #8836)
       if (this.is('#')) {
         this.next();
         const amount = this.delayValue();

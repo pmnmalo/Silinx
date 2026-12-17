@@ -393,9 +393,32 @@ endmodule
 
 A virtual interface is `null` until it is given one: using a null one's signal is an error when the simulation runs.
 
+### Clocking blocks
+
+A **clocking block** names a module's signals at a clock edge, so that a test bench reads the design's outputs as they
+were just before the edge and drives its inputs a little after it, never racing the design:
+
+```systemverilog
+default clocking cb @(posedge clk);
+  default output #1;          // inputs driven 1 ns after the edge
+  input q, ready;             // sampled just before each edge
+  output d, valid;
+endclocking
+
+initial begin
+  @(cb);                      // wait for an edge
+  cb.d <= 8'd10; cb.valid <= 1;
+  ##1 cb.valid <= 0;          // one clock later
+  ##2 $display("q=%0d", cb.q);
+end
+```
+
+`##n` waits n edges of the default clocking block. Only `#1step` is taken for inputs (the value just before the edge);
+outputs take any delay.
+
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): clocking blocks. DPI is not
-supported. Check Syntax reports each one at its line.
+SystemVerilog's other verification features are coming in phases (#8664): clocking blocks in an interface. DPI
+is not supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

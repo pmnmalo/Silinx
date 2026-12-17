@@ -595,6 +595,7 @@ class Parser {
       // declaration after it read)
       // (a covergroup: a class, and its sampling event a process of the module, #8829)
       if (this.word('covergroup')) { const { cls, proc } = this.covergroupDecl(); decls.push(cls); if (proc) items.push(proc); return; }
+      if (this.isClocking()) return items.push(this.clockingDecl());   // (a clocking block, #8836)
       const refused = this.verificationWord();
       if (refused) { this.refuseVerification(refused); if (refused !== 'rand' && refused !== 'randc') return; }
       if (this.word('class') || (this.word('virtual') && this.word('class', this.peek()))) return decls.push(this.classDecl());
