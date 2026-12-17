@@ -50,15 +50,17 @@ function pointOf(p, counts) {
   const counted = bins.filter(b => !b.default), hit = counted.filter(b => b.count >= Math.max(1, p.at_least)).length;
   return { name: p.name, hit, total: counted.length, coverage: counted.length ? (100 * hit) / counted.length : 100, bins };
 }
-const groupOf = (cover, counts) => {
+// typed: weighted by type_option.weight (a type's counts merged), else option.weight (an instance's)
+const groupOf = (cover, counts, typed = false) => {
   // (a cross: the names of the coverpoints it crosses, #8829)
   const points = cover.points.map((p, i) => ({ ...pointOf(p, counts[i]), ...(p.cross ? { cross: p.cross.map(k => cover.points[k].name) } : {}) }));
-  const w = cover.points.reduce((a, p) => a + p.weight, 0);
-  return { coverage: w ? points.reduce((a, q, i) => a + cover.points[i].weight * q.coverage, 0) / w : 100, points };
+  const wt = (p) => (typed ? p.type.weight : p.weight), w = cover.points.reduce((a, p) => a + wt(p), 0);
+  return { coverage: w ? points.reduce((a, q, i) => a + wt(cover.points[i]) * q.coverage, 0) / w : 100, points };
 };
 
 /** The run's covergroups (sim.cgs: sv-cover.js's), each type's: [{ name, scope, coverage, points, instances:
- *  [{ coverage, points }] }], its points its instances' counts merged. */
+ *  [{ name, coverage, points }] }], its points its instances' counts merged, its coverage get_coverage()'s (IEEE
+ *  1800-2017 19.11.3: its instances' mean, or with type_option.merge_instances its counts merged). */
 function coverGroups(sim) {
   const types = new Map();
   for (const e of sim?.cgs ?? []) {
@@ -68,7 +70,9 @@ function coverGroups(sim) {
   }
   return [...types.values()].map(({ name, scope, cover, insts }) => {
     const sum = cover.points.map((p, i) => p.bins.map((_, k) => insts.reduce((n, c) => n + c[i][k], 0)));
-    return { name, scope, ...groupOf(cover, sum), instances: insts.map(c => groupOf(cover, c)) };
+    const merged = groupOf(cover, sum, true), instances = insts.map(c => ({ ...(cover.name ? { name: cover.name } : {}), ...groupOf(cover, c) }));
+    const coverage = cover.type.merge_instances ? merged.coverage : instances.reduce((a, x) => a + x.coverage, 0) / instances.length;
+    return { name, scope, coverage, points: merged.points, instances };
   });
 }
 

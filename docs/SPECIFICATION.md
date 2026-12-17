@@ -1762,7 +1762,15 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   values no other bin has (not counted in the coverage), `ignore_bins` (values left out of every bin) and `illegal_bins`
   (a value sampled in one is an error in the log, "illegal bin b of coverpoint c in covergroup g hit at T: value v", and
   the run goes on); with no bins, automatic ones: one per value up to `option.auto_bin_max` (64), else that many bins of
-  equal ranges. A value with x or z bits is not sampled. A **cross** (part 2, IEEE 1800 19.6), `[label:] cross a, b [, …]
+  equal ranges. A value with x or z bits is not sampled. **Transition bins** (part 3, IEEE 1800 19.5.2): `bins t = (1 =>
+  2 => 3), (4 => 5);` one bin hit when the coverpoint's last samples are one of its sequences (each step a set of values
+  and ranges; `v [* n]` and `v [* n:m]` the value n times, or n to m times, in a row), `bins t[] = (1, 2 => 7, 8);` one
+  bin per transition of single values (`t[2=>8]`); an `illegal_bins` transition is an error in the log ("illegal bin b of
+  coverpoint c in covergroup g hit at T: values 9 => 9"), an `ignore_bins` one keeps every transition bin from counting
+  the sample that ends it. Each instance keeps a coverpoint's sampled values, as many as its longest transition; a
+  transition bin is not a value bin (the default bin counts the values no value bin has). **Wildcard bins** (19.5.4):
+  `wildcard bins w = {4'b1?0?};` a value whose bits match the constant's, its x, z and ? bits any bit (`ignore_bins` and
+  `illegal_bins` too; ranges as in any bins). A **cross** (part 2, IEEE 1800 19.6), `[label:] cross a, b [, …]
   [iff (c)] [{ … }]`, of two coverpoints or more (declared before or after it; a variable's name makes its implicit
   coverpoint, automatic bins, placed before the cross), has one bin per tuple of its coverpoints' bins (their default
   ones left out), named `<lo,big>`; its body's `bins b = select;` makes one bin of every tuple the select expression
@@ -1772,24 +1780,35 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   array b's every bin), `binsof(…) intersect { values }` (a bin with a value in the set), `!`, `&&`, `||`, parentheses.
   A sample counts every tuple of its coverpoints' bins hit (each bin's own iff true) when the cross's iff holds; a
   coverpoint not sampled (its iff, x or z, ignored or illegal) leaves the cross not sampled. A cross is a point of its
-  covergroup: its coverage its bins covered over its bins, weighted by its own `option.weight`. Options (`option.x = v;` in the covergroup or a coverpoint):
-  `at_least` (the hits that cover a bin, 1), `auto_bin_max`, `weight` (a coverpoint's share of its covergroup's coverage,
-  1; 0 left out), `goal`, `per_instance`, `comment`. A coverpoint's coverage is its bins covered over its bins (default
-  ones left out), a covergroup's its coverpoints' weighted mean: `h.get_inst_coverage()` the instance's,
-  `h.get_coverage()` (and `cg::get_coverage()`) its type's, every instance's counts merged, `$get_coverage()` every
-  type's mean, reals from 0 to 100; `h.stop()` and `h.start()` stop and start its sampling. The **Coverage report**
-  (#8661) lists each covergroup type with its coverage and its coverpoints' bins hit and never hit, adds "covergroup bins
+  covergroup: its coverage its bins covered over its bins, weighted by its own `option.weight`. Options (19.7;
+  `option.x = v;` in the covergroup, a coverpoint or a cross; `at_least`, `auto_bin_max`, `detect_overlap` and
+  `cross_num_print_missing` a covergroup's the default of its coverpoints and crosses): `at_least` (the hits that cover a
+  bin, 1), `auto_bin_max` (64), `weight` (an instance's share: a coverpoint's or cross's of its covergroup's coverage, 1;
+  0 left out), `detect_overlap` (1: a warning for each two value bins of a coverpoint with a value in common, "coverpoint
+  'v': bins lo and mid overlap (option.detect_overlap)"), `name` (the instance's, a string), `goal`, `per_instance`,
+  `comment`, `cross_num_print_missing`, `get_inst_coverage` (read, no effect: the report lists every bin never hit, ten at
+  most in its warning); `type_option.x = v;` (the type's): `weight` (a covergroup's share of `$get_coverage()`, or a
+  coverpoint's or cross's of its type's merged coverage), `goal`, `comment`, `merge_instances`, `strobe` (0 only). A
+  coverpoint's coverage is its bins covered over its bins (default ones left out), a covergroup's its coverpoints' and
+  crosses' weighted mean: `h.get_inst_coverage()` the instance's, `h.get_coverage()` (and `cg::get_coverage()`) its
+  type's (19.11.3: its instances' coverages' mean, by default; with `type_option.merge_instances = 1`, of their counts
+  merged, weighted by `type_option.weight`; 0 with no instance), `$get_coverage()` every type's, weighted by its
+  `type_option.weight`, reals from 0 to 100 (part 1 merged the counts always: since part 3 as IEEE says); `h.stop()` and `h.start()` stop and start its sampling. The **Coverage report**
+  (#8661) lists each covergroup type with its coverage (`get_coverage()`'s) and its coverpoints' bins hit and never hit
+  (its instances' counts merged), adds "covergroup bins
   hit/total" to its totals and its summary line, and warns of each covergroup's bins never hit ("covergroup cg in tb: bins
   c.a, c.b never hit", ten at most named); the MCP's `simulate` with `coverage` returns `covergroups` (summary: each
   coverpoint's bins never hit; full: every bin's count and each instance's coverage; a cross's point names its
-  coverpoints, `cross: ['a', 'b']`, and the report shows it as `x (a × b)`). Errors: transition bins
-  (`=>`), `wildcard` bins, a bins `with` filter, `default sequence`, a covergroup's arguments, a covergroup in a class (each
+  coverpoints, `cross: ['a', 'b']`, and the report shows it as `x (a × b)`). Errors: a bins `with` filter, `default sequence`, a covergroup's arguments, a covergroup in a class (each
   an error that says it is not supported yet), a coverpoint of a value that is not integral, two coverpoints or bins of one
   name, an unknown option, `default` as an array of bins, `get_coverage()` as a statement and `sample` / `start` / `stop`
   as a value, a covergroup with an event outside a module; a cross of one coverpoint, of a cross, of a name neither a
   coverpoint nor an integral variable, of more than 65536 bins, a `binsof` of a coverpoint the cross has not or of a bin
   its coverpoint has not, two bins of one name in a cross, an array of cross bins, a cross bins' `with` or `matches` and a
-  cross's functions; when it runs, a null handle's `sample()`. `covergroup` in a
+  cross's functions; a transition's `[-> …]` and `[= …]` repetitions, a repetition of 0, an array of N transition bins,
+  wildcard transitions, an array of wildcard bins, more than 4096 transitions in a bins (its repetitions unrolled) or one
+  of more than 256 values, `type_option.strobe = 1`, a coverpoint's `type_option` other than `weight`, `goal` and
+  `comment`, `option.name` or `comment` not a string; when it runs, a null handle's `sample()`. `covergroup` in a
   Verilog file (`.v`) is named a SystemVerilog construct; synthesis refuses a covergroup and any class's handle.
 
 ## The verification plan and the regression

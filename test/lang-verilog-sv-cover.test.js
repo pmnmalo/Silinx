@@ -84,10 +84,11 @@ test('a covergroup sampled at its event: value, range, array, automatic and defa
   assert.deepEqual(coverageData(r, 'full').covergroups[0].instances, [75]);
 });
 
-test('sample(…) with arguments, two instances: get_inst_coverage one\'s, get_coverage both merged, $get_coverage every type\'s; options; start / stop', () => {
+test('sample(…) with arguments, two instances: get_inst_coverage one\'s, get_coverage both merged (merge_instances), $get_coverage every type\'s; options; start / stop', () => {
   const { out, other } = run(`module tb;
   covergroup cs with function sample(bit [1:0] k, bit [3:0] n);
     option.at_least = 2;
+    type_option.merge_instances = 1;
     ck: coverpoint k;
     cn: coverpoint n { option.weight = 0; bins lo = {[0:7]}; bins hi = {[8:15]}; }
   endgroup
@@ -107,9 +108,10 @@ test('sample(…) with arguments, two instances: get_inst_coverage one\'s, get_c
   end
 endmodule
 `);
-  // (at_least 2: a's k=0 twice (1 of 4 bins), b's k=2 twice (1/4); merged k=0, 1, 2 twice (3/4); cn's weight 0: not
-  // counted; few: 4 automatic bins of 4 values each ([0:3] … [12:15]), 17's low bits 1 and 3 in [0:3]: 1/4)
-  assert.deepEqual(out, ['25.00 25.00 75.00 25.00', '50.00']);
+  // (at_least 2: a's k=0 twice (1 of 4 bins), b's k=2 twice (1/4), cn's option.weight 0: not counted; merged (the
+  // type's, by type_option.weight: cn counted): k=0, 1, 2 twice (3/4), cn's lo five times, hi once (1/2), 62.5; few: 4 automatic
+  // bins of 4 values each ([0:3] … [12:15]), 17's low bits 1 and 3 in [0:3]: 1/4; $get_coverage: (62.5 + 25) / 2)
+  assert.deepEqual(out, ['25.00 25.00 62.50 25.00', '43.75']);
   assert.deepEqual(other, []);
 });
 
@@ -131,12 +133,10 @@ endmodule
 test('the errors, each at its line', () => {
   const errs = text => diags({ 't.sv': text }).map(d => `${d.severity} ${d.line}: ${d.message}`);
   const cg = body => `module tb;\n  logic [3:0] a; real r;\n  covergroup g;\n    ${body}\n  endgroup\n  g h = new;\nendmodule\n`;
-  assert.deepEqual(errs(cg('coverpoint a { bins t = (1 => 2); }')), ['error 4: transition bins (a => b) are not supported yet: cover the values']);
-  assert.deepEqual(errs(cg('coverpoint a { wildcard bins w = {4\'b1?0?}; }')), ['error 4: wildcard bins are not supported yet: list the values']);
   assert.deepEqual(errs(cg('coverpoint r;')), ['error 4: a coverpoint covers an integral value (bit, logic, int…)']);
   assert.deepEqual(errs(cg('coverpoint a { bins x = {1}; bins x = {2}; }')), ["error 4: bins 'x' is declared twice in coverpoint 'a'"]);
   assert.deepEqual(errs(cg('coverpoint a; coverpoint a;')), ["error 4: coverpoint 'a' is declared twice in covergroup 'g'"]);
-  assert.deepEqual(errs(cg('option.goal_x = 3; coverpoint a;')), ['error 4: option.goal_x is not supported (option.at_least, auto_bin_max, weight, goal, per_instance, comment)']);
+  assert.deepEqual(errs(cg('option.goal_x = 3; coverpoint a;')), ['error 4: option.goal_x is not supported (option.at_least, auto_bin_max, weight, goal, name, comment, per_instance, detect_overlap, cross_num_print_missing, get_inst_coverage; type_option.weight, goal, comment, merge_instances, strobe)']);
   assert.deepEqual(errs(cg('coverpoint a { bins d[2] = default; }')), ['error 4: bins d = default: one bin, not an array']);
   assert.deepEqual(errs(cg('coverpoint zz;')), ["error 4: 'zz' is not declared"]);
   assert.deepEqual(errs('module tb;\n  covergroup g(int n);\n  endgroup\nendmodule\n'), ["error 2: a covergroup's arguments are not supported yet: read the values it needs from the scope it is in"]);
@@ -238,4 +238,108 @@ test('a cross\'s errors, each at its line', () => {
   assert.deepEqual(errs(cg('cross ca, r;')), ['error 5: a coverpoint covers an integral value (bit, logic, int…)']);
   assert.deepEqual(errs(cg('cross ca, zz;')), ["error 5: 'zz' is not declared"]);
   assert.deepEqual(errs(`module tb;\n  logic [15:0] a, b;\n  covergroup g;\n    option.auto_bin_max = 1000;\n    cross a, b;\n  endgroup\n  g h = new;\nendmodule\n`), ['error 5: cross cross_0: 1000000 bins, more than 65536']);
+});
+
+// part 3: transitions, wildcards, the options (IEEE 1800-2017 19.5.2, 19.5.4, 19.7, 19.11)
+test('transition bins: sequences, repetitions, an array of transitions, an illegal one; wildcard bins; the default bin', () => {
+  const { out, other } = run(`module tb;
+  covergroup g with function sample(logic [3:0] v);
+    cv: coverpoint v {
+      bins t = (1 => 2 => 3), (4 => 5);
+      bins r = (6 [*3]);
+      bins ta[] = (1, 2 => 7, 8);
+      bins rr = (10 => 11 [*2:3]);
+      wildcard bins w = {4'b1?0?};
+      illegal_bins bad = (9 => 9);
+      bins rest = default;
+    }
+  endgroup
+  g h = new;
+  initial begin
+    h.sample(1); h.sample(2); h.sample(3); h.sample(4); h.sample(5); h.sample(6); h.sample(6); h.sample(6); h.sample(6);
+    h.sample(2); h.sample(8); h.sample(12); h.sample(9); h.sample(9); h.sample(0);
+    h.sample(10); h.sample(11); h.sample(11); h.sample(11); h.sample(11);
+    $display("%0.2f", h.get_inst_coverage());
+  end
+endmodule
+`);
+  // (t: 1 2 3 and 4 5; r: the third and the fourth 6; ta: 2 => 8 alone; rr: 10 11 11 and 10 11 11 11, not the fifth
+  // 11; w (1?0?): 8, 12, 9 (the second 9 illegal, not counted); the default bin: every value no value bin has (the
+  // transition bins are not value bins); 5 bins of 8 hit)
+  assert.deepEqual(out, ['62.50']);
+  assert.deepEqual(other, ['error: illegal bin bad of coverpoint cv in covergroup g hit at 0 ns: values 9 => 9']);
+});
+
+test('get_coverage(): the instances\' mean by default, type_option.weight in $get_coverage, an ignore transition, detect_overlap\'s warning', () => {
+  const text = `module tb;
+  covergroup a with function sample(bit [1:0] v);
+    type_option.weight = 3;
+    coverpoint v { option.detect_overlap = 1; bins lo = {[0:1]}; bins mid = {[1:2]}; bins hi = {3}; }
+  endgroup
+  covergroup b with function sample(bit [1:0] v);
+    coverpoint v { bins up = (0 => 1), (1 => 2); ignore_bins skip = (2 => 3 => 0); bins any = (3 => 0); }
+  endgroup
+  a x = new, y = new;
+  b z = new;
+  initial begin
+    x.sample(0); y.sample(3); y.sample(2);
+    z.sample(0); z.sample(1); z.sample(2); z.sample(3); z.sample(0);
+    $display("%0.2f %0.2f %0.2f %0.2f", x.get_inst_coverage(), y.get_inst_coverage(), x.get_coverage(), z.get_coverage());
+    $display("%0.2f", $get_coverage());
+  end
+endmodule
+`;
+  // (x: lo (1/3); y: hi and mid (2/3); a's type: their mean, 50, not merged (3/3); b: up hit, any's (3 => 0) ignored as
+  // (2 => 3 => 0) ends there: 50; $get_coverage: (3 × 50 + 50) / 4)
+  assert.deepEqual(sim({ 't.sv': text }, 'tb').out, ['33.33 66.67 50.00 50.00', '50.00']);
+  assert.deepEqual(diags({ 't.sv': text }).map(d => `${d.severity} ${d.line}: ${d.message}`), ["warning 4: coverpoint 'v': bins lo and mid overlap (option.detect_overlap)"]);
+  const g = report(text.replace('initial begin', 'initial begin #1;')).groups;
+  assert.deepEqual(g.map(x => [x.name, Math.round(x.coverage * 100) / 100, x.instances.map(i => Math.round(i.coverage * 100) / 100)]), [['a', 50, [33.33, 66.67]], ['b', 50, [50]]]);
+});
+
+test('part 3\'s errors, each at its line', () => {
+  const errs = text => diags({ 't.sv': text }).map(d => `${d.severity} ${d.line}: ${d.message}`);
+  const cg = body => `module tb;\n  logic [3:0] a;\n  covergroup g;\n    ${body}\n  endgroup\n  g h = new;\nendmodule\n`;
+  assert.deepEqual(errs(cg('coverpoint a { bins t = (1 [-> 2] => 3); }')), ["error 4: a transition's [-> …] repetition is not supported: write [* n] (consecutive)"]);
+  assert.deepEqual(errs(cg('coverpoint a { bins t = (1 [= 2]); }')), ["error 4: a transition's [= …] repetition is not supported: write [* n] (consecutive)"]);
+  assert.deepEqual(errs(cg('coverpoint a { bins t = (1 [*0]); }')), ['error 4: bins t: a repetition [* 0] is of 1 or more']);
+  assert.deepEqual(errs(cg('coverpoint a { bins t[2] = (1 => 2); }')), ['error 4: bins t[N] of transitions: write t[] (one bin per transition) or one bin']);
+  assert.deepEqual(errs(cg('coverpoint a { wildcard bins t = (1 => 2); }')), ['error 4: wildcard bins t: of values, not transitions']);
+  assert.deepEqual(errs(cg("coverpoint a { wildcard bins w[] = {4'b1?0?}; }")), ['error 4: wildcard bins w: one bin, not an array']);
+  assert.deepEqual(errs(cg('type_option.strobe = 1; coverpoint a;')), ['error 4: type_option.strobe = 1 (sampling at the end of the time step) is not supported']);
+  assert.deepEqual(errs(cg('coverpoint a { type_option.merge_instances = 1; }')), ['error 4: type_option.merge_instances is not supported (option.at_least, auto_bin_max, weight, goal, name, comment, per_instance, detect_overlap, cross_num_print_missing, get_inst_coverage; type_option.weight, goal, comment, merge_instances, strobe)']);
+  assert.deepEqual(errs(cg('option.name = 3; coverpoint a;')), ['error 4: option.name is a string']);
+  assert.deepEqual(errs(cg('option.name = "g1"; option.comment = "the values"; option.cross_num_print_missing = 5; option.get_inst_coverage = 1; coverpoint a;')), []);
+});
+
+test('transitions of an enum\'s states sampled at an event: a name\'s repetition (RUN [*4:8]), an illegal one; a wildcard bins of a byte', () => {
+  const { out, other } = run(`module tb;
+  typedef enum logic [1:0] { IDLE, RUN, DONE } st_t;
+  st_t state = IDLE; logic [7:0] opcode = 0; logic clk = 0;
+  always #5 clk = ~clk;
+  covergroup fsm_cg @(posedge clk);
+    coverpoint state {
+      bins start = (IDLE => RUN);
+      bins long_run = (RUN [*4:8]);
+      bins steps[] = (IDLE, RUN => DONE);
+      illegal_bins skip = (IDLE => DONE);
+    }
+    coverpoint opcode { wildcard bins loads = {8'b0001_????}; }
+  endgroup
+  fsm_cg c = new;
+  initial begin
+    @(negedge clk) state = RUN; opcode = 8'h13;
+    repeat (4) @(negedge clk);
+    state = DONE; @(negedge clk);
+    state = IDLE; @(negedge clk);
+    state = DONE; @(negedge clk);
+    $display("%0.2f", c.get_coverage());
+    $finish;
+  end
+endmodule
+`);
+  // (start: IDLE => RUN; long_run: RUN four times; steps: RUN => DONE, not IDLE => DONE (illegal): state 3 of 4 bins;
+  // loads (0001_????): 8'h13 sampled from 15 ns, 100; (75 + 100) / 2)
+  assert.deepEqual(out, ['87.50']);
+  assert.deepEqual(other, ['error: illegal bin skip of coverpoint state in covergroup fsm_cg hit at 75 ns: values 0 => 2', 'note: simulation finished ($finish) at 80 ns']);
 });

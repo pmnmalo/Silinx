@@ -294,8 +294,9 @@ $display("%0.2f%%", c1.get_coverage());
 ```
 
 `covergroup cg with function sample(bit [3:0] v);` samples the values given, `c1.sample(x)`. `option.at_least`,
-`option.auto_bin_max` and `option.weight` set how bins count. `get_inst_coverage()` is one instance's coverage,
-`get_coverage()` its type's (every instance merged), `$get_coverage()` every covergroup's; `stop()` and `start()` pause
+`option.auto_bin_max` and `option.weight` set how bins count, and `option.detect_overlap = 1` warns of bins that share a
+value. `get_inst_coverage()` is one instance's coverage, `get_coverage()` its type's (the mean of its instances; with
+`type_option.merge_instances = 1`, of their bins merged), `$get_coverage()` every covergroup's; `stop()` and `start()` pause
 its sampling. With **Coverage** on, the Coverage report lists each covergroup's coverpoints, their bins hit and never hit,
 and the console warns of the bins never hit.
 
@@ -313,7 +314,21 @@ c_op_data: cross c_op, c_data {
 A cross of a variable, `cross c_op, en;`, makes the variable's coverpoint. The Coverage report lists a cross as
 `c_op_data (c_op × c_data)`, its bins named by their coverpoints' bins, `<auto[3],high>`.
 
-Not yet: transition and `wildcard` bins, covergroup arguments, and covergroups in a class.
+**Transition bins** count sequences of values, sample after sample, and **wildcard bins** match a pattern:
+
+```systemverilog
+covergroup fsm_cg @(posedge clk);
+  coverpoint state {
+    bins start = (IDLE => RUN);
+    bins long_run = (RUN [*4:8]);                 // RUN 4 to 8 samples in a row
+    bins steps[] = (IDLE, RUN => DONE);           // one bin per transition: steps[0=>2], steps[1=>2]
+    illegal_bins skip = (IDLE => DONE);           // an error in the console
+  }
+  coverpoint opcode { wildcard bins loads = {8'b0001_????}; }
+endgroup
+```
+
+Not yet: covergroup arguments, and covergroups in a class.
 
 ## Not supported yet
 

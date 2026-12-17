@@ -7,16 +7,22 @@
 //
 // A coverpoint's coverage is its bins hit at least option.at_least times of its bins (its default bin, its ignore_bins
 // and illegal_bins not counted); a covergroup's, its coverpoints' weighted by option.weight (IEEE 1800-2017 19.11):
-// get_inst_coverage() the instance's, get_coverage() the type's (its instances' counts merged), $get_coverage() every
-// covergroup type's, each 0 to 100 (a real). A value with x or z bits is not sampled; an illegal bin's value is an
+// get_inst_coverage() the instance's, get_coverage() the type's (its instances' mean, or with
+// type_option.merge_instances their counts merged), $get_coverage() every covergroup type's weighted by its
+// type_option.weight, each 0 to 100 (a real). Transition bins (part 3) match the coverpoint's last sampled values, each
+// instance keeping as many as its longest transition; a wildcard bins' x, z and ? bits match any bit. A value with x or z bits is not sampled; an illegal bin's value is an
 // error of the run, which goes on.
-import { ElabError, Scope, constOf, elabType } from './elaborate.js';
+import { ElabError, Scope, constOf, diag, elabType } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
 import { SimError, evalE, exec, formatTime, runSync } from './interp.js';
 import * as V from './values.js';
 
 const REAL = { kind: 'real', w: 64, s: true };
-const OPTIONS = { at_least: 1, auto_bin_max: 64, weight: 1, goal: 100, per_instance: 0 };
+const OPTIONS = { at_least: 1, auto_bin_max: 64, weight: 1, goal: 100, per_instance: 0, detect_overlap: 0, cross_num_print_missing: 0, get_inst_coverage: 0 };
+const TYPE_OPTIONS = { weight: 1, goal: 100, merge_instances: 0, strobe: 0 };
+// (a covergroup's options its coverpoints and crosses take as their own defaults, IEEE 1800-2017 19.7: weight, goal,
+// name and comment are each one's own)
+const INHERITED = ['at_least', 'auto_bin_max', 'detect_overlap', 'cross_num_print_missing'];
 const MAX_VALUES = 1 << 16;   // (the values an array of bins lists, at most)
 
 // a constant's BigInt; `$` (in a range: the coverpoint's last value) as `dollar`
@@ -25,14 +31,25 @@ function constBig(E, e, loc, dollar = null) {
   return BigInt(V.toBig(constOf(E, bindExpr(E, e, null, loc), loc)));
 }
 
-// options [{ name, value }] as { at_least, … } over `base`
-function optionsOf(E, opts, base, loc) {
-  const out = { ...base };
+// options [{ name, value, type }] as { at_least, …, name, type: { weight, goal, merge_instances, strobe } }, the
+// inherited ones `base`'s; group: a covergroup's (every type_option), else a coverpoint's or a cross's (type_option's
+// weight, goal and comment)
+function optionsOf(E, opts, base, loc, group = false) {
+  const out = { ...OPTIONS, ...Object.fromEntries(INHERITED.map(k => [k, base[k] ?? OPTIONS[k]])), type: { ...TYPE_OPTIONS } };
   for (const o of opts) {
-    if (o.name === 'comment') continue;
-    if (!(o.name in OPTIONS) || o.type) throw new ElabError(`${o.type ? 'type_option' : 'option'}.${o.name} is not supported (option.at_least, auto_bin_max, weight, goal, per_instance, comment)`, o.loc ?? loc);
-    out[o.name] = Number(constBig(E, o.value, o.loc ?? loc));
-    if (out[o.name] < 0 || (o.name === 'auto_bin_max' && out[o.name] < 1)) throw new ElabError(`option.${o.name} cannot be ${out[o.name]}`, o.loc ?? loc);
+    const at = o.loc ?? loc, what = `${o.type ? 'type_option' : 'option'}.${o.name}`;
+    if (o.name === 'comment' || (o.name === 'name' && !o.type)) {
+      if (o.value.op !== 'str') throw new ElabError(`${what} is a string`, at);
+      if (o.name === 'name') out.name = o.value.value;
+      continue;
+    }
+    if (!(o.name in (o.type ? TYPE_OPTIONS : OPTIONS)) || (o.type && !group && o.name !== 'weight' && o.name !== 'goal')) {
+      throw new ElabError(`${what} is not supported (option.at_least, auto_bin_max, weight, goal, name, comment, per_instance, detect_overlap, cross_num_print_missing, get_inst_coverage; type_option.weight, goal, comment, merge_instances, strobe)`, at);
+    }
+    const v = Number(constBig(E, o.value, at));
+    if (v < 0 || (o.name === 'auto_bin_max' && v < 1)) throw new ElabError(`${what} cannot be ${v}`, at);
+    if (o.type && o.name === 'strobe' && v) throw new ElabError('type_option.strobe = 1 (sampling at the end of the time step) is not supported', at);
+    (o.type ? out.type : out)[o.name] = v;
   }
   return out;
 }
@@ -43,12 +60,58 @@ const rangesOf = (E, values, lo, hi, loc) => values.map(v => {
   return r[0] <= r[1] ? r : [r[1], r[0]];
 });
 const within = (ranges, x) => ranges.some(([a, b]) => x >= a && x <= b);
+// a set of values: its ranges, and a wildcard bins' patterns { care, val } (its x, z and ? bits matching any bit)
+const inSet = (m, x, width) => within(m.ranges, x) || !!m.wild?.some(w => (BigInt.asUintN(width, x) & w.care) === w.val);
+const MAX_TRANS = 4096;   // (a transition bins' sequences, its repetitions unrolled, at most)
+
+// a wildcard bins' values: ranges, and the constants' patterns
+function wildOf(E, values, lo, hi, loc) {
+  const ranges = [], wild = [];
+  for (const v of values) {
+    if (v.range) { ranges.push(...rangesOf(E, [v], lo, hi, loc)); continue; }
+    const c = constOf(E, bindExpr(E, v, null, loc), loc);
+    const care = ~c.x & V.mask(c.w);
+    wild.push({ care, val: c.v & care });
+  }
+  return { ranges, wild };
+}
+
+// a transition bins' sequences: each one value set (ranges) per sample, its repetitions ([* n:m]) unrolled
+function transOf(E, b, lo, hi) {
+  const out = [];
+  for (const seq of b.trans) {
+    let alts = [[]];
+    for (const st of seq) {
+      const set = rangesOf(E, st.values, lo, hi, b.loc);
+      const [n, m] = st.rep ? st.rep.map(e => Number(constBig(E, e, b.loc))) : [1, 1];
+      if (!(n >= 1 && m >= n)) throw new ElabError(`bins ${b.name}: a repetition [* ${n}${m !== n ? `:${m}` : ''}] is of 1 or more`, b.loc);
+      alts = alts.flatMap(a => Array.from({ length: m - n + 1 }, (_, r) => [...a, ...Array(n + r).fill(set)]));
+      if (alts.length > MAX_TRANS || alts[0].length > 256) throw new ElabError(`bins ${b.name}: more than ${MAX_TRANS} transitions, or one of more than 256 values`, b.loc);
+    }
+    out.push(...alts);
+  }
+  return out;
+}
+// a transition array's bins, b[]: one per transition of single values, named b[1=>2]
+function transArray(b, seqs) {
+  const out = [];
+  for (const seq of seqs) {
+    let alts = [[]];
+    for (const set of seq) {
+      const vals = set.flatMap(([a, z]) => { const r = []; for (let x = a; x <= z && r.length <= MAX_TRANS; x++) r.push(x); return r; });
+      alts = alts.flatMap(a => vals.map(x => [...a, x]));
+      if (alts.length > MAX_TRANS) throw new ElabError(`bins ${b.name}[]: more than ${MAX_TRANS} transitions`, b.loc);
+    }
+    for (const a of alts) out.push({ name: `${b.name}[${a.join('=>')}]`, ranges: [], trans: [a.map(x => [[x, x]])], iffAst: b.iff });
+  }
+  return out;
+}
 const count = ranges => ranges.reduce((n, [a, b]) => n + (b - a + 1n), 0n);
 
 // a coverpoint's bins: [{ name, ranges, default?, iff }] and its ignore and illegal values
 function pointBins(E, p, width, signed, opt, loc) {
   const lo = signed ? -(1n << BigInt(width - 1)) : 0n, hi = signed ? (1n << BigInt(width - 1)) - 1n : (1n << BigInt(width)) - 1n;
-  const bins = [], ignore = [], illegal = [];
+  const bins = [], ignore = [], illegal = [], ignoreWild = [], ignoreTrans = [];
   const names = new Set();
   const add = (b) => {
     if (names.has(b.name)) throw new ElabError(`bins '${b.name}' is declared twice in coverpoint '${p.name}'`, b.loc ?? loc);
@@ -60,6 +123,25 @@ function pointBins(E, p, width, signed, opt, loc) {
       if (b.kind !== 'bins') { if (b.kind === 'illegal') illegal.push({ name: b.name, default: true }); continue; }
       if (b.array != null) throw new ElabError(`bins ${b.name} = default: one bin, not an array`, b.loc);
       add({ name: b.name, default: true, ranges: [], iffAst: b.iff });
+      continue;
+    }
+    if (b.trans) {
+      // (transition bins, IEEE 1800-2017 19.5.2: a sequence of the coverpoint's sampled values)
+      if (b.wildcard) throw new ElabError(`wildcard bins ${b.name}: of values, not transitions`, b.loc);
+      const seqs = transOf(E, b, lo, hi);
+      if (b.kind === 'ignore') { ignoreTrans.push(...seqs); continue; }
+      if (b.kind === 'illegal') { illegal.push({ name: b.name, ranges: [], trans: seqs }); continue; }
+      if (b.array == null) add({ name: b.name, ranges: [], trans: seqs, iffAst: b.iff });
+      else if (b.array === true) transArray(b, seqs).forEach(add);
+      else throw new ElabError(`bins ${b.name}[N] of transitions: write ${b.name}[] (one bin per transition) or one bin`, b.loc);
+      continue;
+    }
+    if (b.wildcard) {
+      const m = wildOf(E, b.values, lo, hi, b.loc);
+      if (b.kind === 'ignore') { ignore.push(...m.ranges); ignoreWild.push(...m.wild); continue; }
+      if (b.kind === 'illegal') { illegal.push({ name: b.name, ...m }); continue; }
+      if (b.array != null) throw new ElabError(`wildcard bins ${b.name}: one bin, not an array`, b.loc);
+      add({ name: b.name, ...m, iffAst: b.iff });
       continue;
     }
     const ranges = rangesOf(E, b.values, lo, hi, b.loc);
@@ -77,7 +159,7 @@ function pointBins(E, p, width, signed, opt, loc) {
       add({ name: b.array === true ? `${b.name}[${part[0]}]` : `${b.name}[${i}]`, ranges: part.map(x => [x, x]), iffAst: b.iff });
     }
   }
-  const out = (x) => within(ignore, x) || illegal.some(b => b.ranges && within(b.ranges, x));
+  const out = (x) => inSet({ ranges: ignore, wild: ignoreWild }, x, width) || illegal.some(b => b.ranges && !b.trans && inSet(b, x, width));
   if (!bins.some(b => !b.default)) {
     // (automatic bins: one per value, or auto_bin_max of them sharing the values evenly, IEEE 1800-2017 19.5.3; a
     // value ignored or illegal has no bin of its own)
@@ -89,8 +171,11 @@ function pointBins(E, p, width, signed, opt, loc) {
     }
     bins.unshift(...autos);
   }
-  return { bins, ignore, illegal };
+  const hist = Math.max(0, ...bins.concat(illegal).flatMap(b => b.trans ?? []).concat(ignoreTrans).map(q => q.length));
+  return { bins, ignore: { ranges: ignore, wild: ignoreWild }, illegal, ignoreTrans, hist };
 }
+// a sequence's match with the last samples (hist: the coverpoint's sampled values, the last one last)
+const ends = (seq, hist) => seq.length <= hist.length && seq.every((set, k) => within(set, hist[hist.length - seq.length + k]));
 
 // a coverpoint of a covergroup: its bins over the type of its expression (a cross's variable: an implicit one)
 function coverpointOf(CE, TE, cls, opt, p, name) {
@@ -98,7 +183,15 @@ function coverpointOf(CE, TE, cls, opt, p, name) {
   if (!(t.w > 0) || ['real', 'str', 'class', 'null', 'queue', 'assoc', 'array'].includes(t.kind) || t.fields) throw new ElabError('a coverpoint covers an integral value (bit, logic, int…)', p.loc);
   if (t.w > 64) throw new ElabError(`a coverpoint of ${t.w} bits: at most 64`, p.loc);
   const popt = optionsOf(CE, p.options, opt, p.loc);
-  return { name, width: t.w, signed: !!t.s, ...popt, ...pointBins(CE, { ...p, name }, t.w, !!t.s, popt, p.loc), ast: p };
+  const bins = pointBins(CE, { ...p, name }, t.w, !!t.s, popt, p.loc);
+  if (popt.detect_overlap) {
+    // (option.detect_overlap: a warning for each two of its value bins with a value in common, IEEE 1800-2017 19.7)
+    const vb = bins.bins.filter(b => !b.default && !b.trans && b.ranges.length);
+    vb.forEach((a, k) => vb.slice(k + 1).forEach(b => {
+      if (a.ranges.some(([p0, p1]) => b.ranges.some(([q0, q1]) => p0 <= q1 && q0 <= p1))) diag(CE, `coverpoint '${name}': bins ${a.name} and ${b.name} overlap (option.detect_overlap)`, p.loc, 'warning');
+    }));
+  }
+  return { name, width: t.w, signed: !!t.s, ...popt, ...bins, ast: p };
 }
 
 // a cross's bins (IEEE 1800-2017 19.6): one per tuple of its coverpoints' bins (their default ones left out), but the
@@ -163,7 +256,7 @@ function crossOf(CE, cls, opt, x, comps, points) {
  *  order (a cross's implicit coverpoints before it). CE: its class's env; d: its declaration (parser-refuse.js
  *  coverMethods'). */
 export function declareCover(CE, cls, d) {
-  const cover = d.cover, opt = optionsOf(CE, cover.options, OPTIONS, cover.loc);
+  const cover = d.cover, opt = optionsOf(CE, cover.options, OPTIONS, cover.loc, true);
   // (the coverpoints' expressions bound for their types, sample()'s arguments as constants of theirs)
   const sc = new Scope(CE.sc), sample = d.methods.find(m => m.name === 'sample');
   for (const a of sample?.params ?? []) { const t = elabType(CE, a.type, true); sc.def(a.name, { kind: 'const', val: V.allX(t.w || 1, t.s), t }); }
@@ -225,7 +318,7 @@ export function bindCover(E, s, loc, callNode) {
 
 /** A new covergroup object: its counts, and the run's list of its covergroups' instances. */
 export function coverNew(o, ctx) {
-  o.cg = { on: true, counts: o.cls.cover.points.map(p => p.bins.map(() => 0)) };
+  o.cg = { on: true, counts: o.cls.cover.points.map(p => p.bins.map(() => 0)), hist: o.cls.cover.points.map(() => []) };
   const sim = ctx.sim;
   if (sim) (sim.cgs ??= []).push({ type: o.cls.name, scope: o.cls.cover.scope, cover: o.cls.cover, o });
 }
@@ -251,18 +344,24 @@ export function execCover(s, ctx) {
     const v = evalE(n.e, ctx);
     if (v.x) return;
     const x = p.signed ? BigInt.asIntN(p.width, BigInt(V.toBig(v))) : BigInt.asUintN(p.width, BigInt(V.toBig(v)));
-    const bad = p.illegal.find(b => (b.default ? !p.bins.some(c => !c.default && within(c.ranges, x)) : within(b.ranges, x)));
+    // (its history: the values sampled, as many as its longest transition)
+    const hist = o.cg.hist[i];
+    if (p.hist) { hist.push(x); if (hist.length > p.hist) hist.shift(); }
+    const valued = (c) => !c.default && !c.trans && inSet(c, x, p.width);
+    const bad = p.illegal.find(b => (b.default ? !p.bins.some(valued) : b.trans ? b.trans.some(q => ends(q, hist)) : inSet(b, x, p.width)));
     if (bad) {
-      ctx.sim?.emit({ kind: 'error', text: `illegal bin ${bad.name} of coverpoint ${p.name} in covergroup ${o.cls.name} hit at ${at()}: value ${x}` });
+      ctx.sim?.emit({ kind: 'error', text: `illegal bin ${bad.name} of coverpoint ${p.name} in covergroup ${o.cls.name} hit at ${at()}: ${bad.trans ? `values ${hist.slice(-bad.trans.find(q => ends(q, hist)).length).join(' => ')}` : `value ${x}`}` });
       return;
     }
-    if (within(p.ignore, x)) return;
+    const ignored = inSet(p.ignore, x, p.width), skipTrans = p.ignoreTrans.some(q => ends(q, hist));
+    if (ignored && !p.hist) return;
     let hit = false;
     p.bins.forEach((b, k) => {
-      if (b.default || !within(b.ranges, x)) return;
-      hit = true;
+      if (b.default || (b.trans ? skipTrans || !b.trans.some(q => ends(q, hist)) : ignored || !inSet(b, x, p.width))) return;
+      if (!b.trans) hit = true;   // (a transition's bin: not a value's, for the default bin)
       if (ok(n.bins[k])) { o.cg.counts[i][k]++; hits[i].push(k); }
     });
+    if (ignored) return;
     const d = hit ? -1 : p.bins.findIndex(b => b.default);
     if (d >= 0 && ok(n.bins[d])) o.cg.counts[i][d]++;
   });
@@ -289,17 +388,22 @@ function pointCoverage(p, counts) {
   if (!idx.length) return 100;
   return (100 * idx.filter(k => counts[k] >= Math.max(1, p.at_least)).length) / idx.length;
 }
-/** A covergroup's coverage of counts (per coverpoint): its coverpoints' weighted by option.weight. */
-function groupCoverage(cover, counts) {
+/** A covergroup's coverage of counts (per coverpoint and cross): theirs weighted by option.weight (an instance's), or
+ *  by type_option.weight (typed: its type's, its instances merged). */
+function groupCoverage(cover, counts, typed = false) {
   let sum = 0, w = 0;
-  cover.points.forEach((p, i) => { sum += p.weight * pointCoverage(p, counts[i]); w += p.weight; });
+  cover.points.forEach((p, i) => { const pw = typed ? p.type.weight : p.weight; sum += pw * pointCoverage(p, counts[i]); w += pw; });
   return w ? sum / w : 100;
 }
-// the counts of a type's instances merged
-const merged = (cgs, cls) => {
-  const insts = cgs.filter(e => e.o.cls === cls);
-  return cls.cover.points.map((p, i) => p.bins.map((_, k) => insts.reduce((n, e) => n + e.o.cg.counts[i][k], 0)));
-};
+/** A covergroup type's coverage (IEEE 1800-2017 19.11.3): its instances' coverage, their mean weighted by option.weight;
+ *  with type_option.merge_instances, of their counts merged; 0 with no instance. */
+function typeCoverage(cgs, cls) {
+  const insts = cgs.filter(e => e.o.cls === cls), cover = cls.cover;
+  if (!insts.length) return 0;
+  if (cover.type.merge_instances) return groupCoverage(cover, cover.points.map((p, i) => p.bins.map((_, k) => insts.reduce((n, e) => n + e.o.cg.counts[i][k], 0))), true);
+  const w = insts.length * cover.weight;
+  return w ? insts.reduce((a, e) => a + cover.weight * groupCoverage(cover, e.o.cg.counts), 0) / w : 0;
+}
 
 /** h.get_coverage() / h.get_inst_coverage() (values: reals) and h.start() / h.stop() (statements) of a covergroup handle. */
 export function coverCall(E, h, m, args, loc, stmt) {
@@ -320,10 +424,11 @@ export function evalCover(n, ctx) {
   if (n.op === 'cgcur') return ctx.cgObj;
   const cgs = ctx.sim?.cgs ?? [];
   if (n.op === 'cgall') {
-    const types = [...new Set(cgs.map(e => e.o.cls))];
-    return V.real(types.length ? types.reduce((a, c) => a + groupCoverage(c.cover, merged(cgs, c)), 0) / types.length : 0);
+    // (every type's, weighted by its type_option.weight)
+    const types = [...new Set(cgs.map(e => e.o.cls))], w = types.reduce((a, c) => a + c.cover.type.weight, 0);
+    return V.real(w ? types.reduce((a, c) => a + c.cover.type.weight * typeCoverage(cgs, c), 0) / w : 0);
   }
   const o = evalE(n.obj, ctx);
   if (!o.cls) throw new SimError(`null handle: its ${n.m}() called`);
-  return V.real(groupCoverage(o.cls.cover, n.m === 'get_inst_coverage' ? o.cg.counts : merged(cgs, o.cls)));
+  return V.real(n.m === 'get_inst_coverage' ? groupCoverage(o.cls.cover, o.cg.counts) : typeCoverage(cgs, o.cls));
 }
