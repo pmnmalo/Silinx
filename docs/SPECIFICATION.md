@@ -1642,6 +1642,33 @@ at most (`PDR_SECONDS`, Verify Equivalence's), within the time limit's rest. Its
   there;
 - **undecided:** *bounded*, as before, its warning saying that neither the induction nor PDR succeeded.
 
+## Liveness properties
+
+A liveness property says that something comes eventually, whatever the inputs do (#8774). In Verilog, Verify reads
+SystemVerilog's `assert property (@(posedge clk) [disable iff (r)] [a |-> | a |=>] s_eventually b)`:
+- **its meaning:** after each `a`, `b` comes at `a`'s clock cycle or later (`|=>`: after it); with no `a`, `b` comes
+  again and again;
+- **the simulation:** a run ends, so it cannot check one. The front end lowers each to its monitor: a wire,
+  `silinx$live<N>`, 1 while an obligation is outstanding, and its register. The simulation runs them and reports nothing;
+- **not checked, with a warning:** an `assume property` with `s_eventually` (a fairness assumption), one with a pass or
+  else action, and one with no clocking event.
+
+Verify Assertions proves the module's liveness properties with its assertions (`core/verify-live.js`). Yosys makes the
+flat module an AIG, each live wire an output and its assumptions one more (`miter -assert`). Silinx then translates it
+to safety (liveness to safety): an input saves the state once, every register is copied then, and a flag per property
+says that its obligation has stayed open since. The problem fails when the state comes back to the saved one with a flag
+set and no assumption broken. ABC's bmc3 looks for such a loop in the depth's clock cycles, then its pdr for a proof.
+ABC refuses an AIG's own justice properties, which is why Silinx does the translation.
+
+The verdicts:
+- **proved:** no loop of the design's states leaves an obligation open;
+- **failed:** its place, and its loop: the clock cycles that repeat forever and the ones before them. The counterexample's
+  test bench plays the loop twice;
+- **bounded:** no such loop within the depth, and no proof.
+
+With assertions as well, each has its own verdict, and the whole is proved only when both are (the MCP's `safety` and
+`live`).
+
 ## Mutation checks
 
 A **mutation check** (`core/mutation.js`, #8707) judges a test bench by the bugs it catches. Small changes, **mutants**,

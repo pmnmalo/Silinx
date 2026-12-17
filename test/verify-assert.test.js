@@ -155,7 +155,7 @@ test('the refusals: no module, no assertion (a note is not one), a depth out of 
   const errs = async (srcs, top, depth) => (await check(srcs, top, depth)).errors;
   assert.deepEqual(await errs([CNT], undefined), ['no module to verify']);
   assert.deepEqual(await errs([CNT], 'nope'), ['the module \'nope\' is not a module of the project']);
-  assert.deepEqual(await errs([NOTE], 'n'), ['\'n\' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…) or assert property (@(posedge clk) …))']);
+  assert.deepEqual(await errs([NOTE], 'n'), ['\'n\' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…), assert property (@(posedge clk) …) or a liveness property, assert property (@(posedge clk) a |-> s_eventually b))']);
   assert.deepEqual(await errs([CNT], 'cnt', 0), ['the depth must be a number of clock cycles from 1 to 1000']);
   assert.match((await errs([{ ...CNT, text: CNT.text.replace('end rtl;', 'end') }], 'cnt'))[0], /^src\/cnt\.vhd:\d+ /);
   const r = await check([NOTE], 'n');

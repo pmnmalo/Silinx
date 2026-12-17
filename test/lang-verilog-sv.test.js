@@ -190,6 +190,36 @@ endmodule`, 'tb', { allowErrors: true });
   assert.deepEqual(r.log.filter(l => l.kind === 'error').map(l => [l.time / 1000, l.line, l.text]), [[45, 8, 'Assertion violation.'], [55, 8, 'Assertion violation.']]);
 });
 
+// #8774: a liveness property (s_eventually) is Verify's alone: parsed with no warning, a wire and a register of its own
+// that the simulation runs (its obligation outstanding) and checks nothing of; a fairness assumption, an else action
+// or no clock: not checked, a warning each
+test('liveness properties: assert property (@(posedge clk) [disable iff (r)] [a |-> | a |=>] s_eventually b), no warning, simulated as its monitor', () => {
+  const r = sim(`
+module tb;
+  reg clk = 0, rst = 1, req = 0, ack = 0;
+  always #5 clk = ~clk;
+  assert property (@(posedge clk) disable iff (rst) req |-> s_eventually ack);
+  assert property (@(posedge clk) req |=> s_eventually ack);
+  assert property (@(posedge clk) s_eventually ack);
+  assume property (@(posedge clk) s_eventually req);
+  assert property (@(posedge clk) req |-> s_eventually ack) else $display("never");
+  assert property (req |-> s_eventually ack);
+  initial begin
+    #12 rst = 0; req = 1;
+    #20 req = 0;
+    #20 ack = 1;
+    #10 $display("open %b %b", tb.\silinx$live1 , tb.\silinx$pending1 );
+    $finish;
+  end
+endmodule`, 'tb', { allowErrors: true });
+  assert.deepEqual(warningsOf(r), [
+    '8: assume property with s_eventually (a fairness assumption): not checked by the simulation nor by Verify',
+    '9: assert property with s_eventually and a pass or else action: not checked by the simulation nor by Verify',
+    '10: assert property with s_eventually and no clocking event (@(posedge clk)): not checked by the simulation nor by Verify',
+  ]);
+  assert.deepEqual([r.out, r.log.filter(l => l.kind === 'error').length], [['open 0 0'], 0]);
+});
+
 test('function and task ports without a direction take the one before (input first)', () => {
   const r = outW(`
 module tb;

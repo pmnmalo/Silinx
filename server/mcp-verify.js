@@ -15,7 +15,7 @@ const failed = r => (r.status === 'error' || r.status === 'failed' ? 'Verify\'s 
 export const VERIFY_TOOLS = [
   {
     name: 'verify', title: 'Verify Equivalence',
-    description: 'Prove that a module gives a reference module\'s outputs for every input sequence, as Verify Equivalence: a structural proof first (Yosys, signals matched by name), else ABC side by side from the initial state up to depth cycles, then pdr. The result: proved (its method), bounded (no difference in depth cycles) or failed: the first cycle an output differs, the counterexample a test bench, sim/verify_<module>, replaying it (simulate). Both need the same ports. With no reference, the module\'s own assertions are proved (Verify Assertions); with property (a state diagram\'s or ASM chart\'s module), that property (Verify Property…).',
+    description: 'Prove that a module gives a reference module\'s outputs for every input sequence, as Verify Equivalence: a structural proof first (Yosys, signals matched by name), else ABC side by side from the initial state up to depth cycles, then pdr. The result: proved (its method), bounded (no difference in depth cycles) or failed: the first cycle an output differs, the counterexample a test bench, sim/verify_<module>, replaying it (simulate). Both need the same ports. With no reference, the module\'s own assertions are proved (Verify Assertions), liveness (s_eventually) too; with property (a state diagram\'s or ASM chart\'s module), that property (Verify Property…).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, module: STR('The module to verify (default: the project\'s top).'), reference: STR('The reference module: the outputs it must give (none: the module\'s own assertions are proved).'),
       depth: { type: 'integer', description: 'How many clock cycles the check covers at most (default 20, at most 1000).' },
@@ -89,6 +89,9 @@ export const VERIFY_TOOLS = [
       }
       const data = { project: name, module: r.top ?? top, reference: r.reference ?? a.reference ?? null, status: r.status, depth,
         ...(a.reference ? {} : { asserts: r.asserts, assumes: r.assumes }),
+        // (its liveness properties, #8774: their verdict, a failing one's place and loop; the assertions' own, safety)
+        ...(r.live ? { lives: r.lives, live: { status: r.live.status, ...(r.live.method ? { method: r.live.method } : {}), ...(r.live.property ? { property: r.live.property, loop: r.live.loop } : {}) },
+          ...(r.asserts ? { safety: r.safety } : {}) } : {}),
         // (an equivalence's proof: its method, #3262, an assertions' by pdr's too, #8774; the induction's length when it was one)
         ...(r.status === 'proved' ? (r.method ? { method: r.method } : { induction: r.induction }) : {}),
         ...(r.status === 'bounded' && r.beyond ? { beyond: r.beyond } : {}),

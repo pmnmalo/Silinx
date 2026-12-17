@@ -21,6 +21,7 @@ import { VERIFY_DEPTH, MAX_DEPTH, assertScript, readVerifyLog, moduleOf, timeout
 import { VERIFY_TIME_LIMIT, timeLimitError, runLimited, runWithin, cyclesChecked } from './verify-limit.js';
 import { counterexampleBench, benchName, PERIOD } from './verify-bench.js';
 import { assertPdrScript, readAssertPdr, abcFiles, PDR_SECONDS } from './verify-abc.js';
+import { liveOf, proveLiveness } from './verify-live.js';
 
 export const ASSERT_PROCESS = 'Verify Assertions';
 const UUT = 'silinx_uut';
@@ -55,7 +56,6 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   const uut = moduleOf(lib, top, 'the module');
   if (uut.error) return error(uut.error);
   const { asserts, assumes } = countAssertions(uut.design);
-  if (!asserts) return error(`'${uut.unit.name}' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…) or assert property (@(posedge clk) …))`);
   const bad = uut.ports.filter(p => p.dir === 'inout' || p.kind === 'other');
   if (bad.length) return error(`port ${bad[0].name} of '${uut.unit.name}' is ${bad[0].dir === 'inout' ? 'bidirectional' : 'of a type Verify cannot drive (bits, vectors and integers only)'}`);
   const warnings = [];
@@ -65,19 +65,28 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
     text = v.text;
     warnings.push(...v.warnings.map(w => `${uut.unit.name}: ${w.message ?? w}`));
   } catch (e) { return error(`'${uut.unit.name}' cannot be verified: ${e.message}`); }
+  // (its liveness properties, #8774: their wires in the flat module)
+  const lives = liveOf(text);
+  if (!asserts && !lives.length) return error(`'${uut.unit.name}' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…), assert property (@(posedge clk) …) or a liveness property, assert property (@(posedge clk) a |-> s_eventually b))`);
   const lines = [];
-  const t0 = Date.now();
-  let t;
-  try { t = await runLimited(run, ['-p', assertScript(depth)], { [`${UUT}.sv`]: text }, l => { lines.push(l); onLine(l); }, timeLimit); }
-  catch (e) { return { ...error(e.message), log: lines }; }
+  const log = l => { lines.push(l); onLine(l); };
+  const t0 = Date.now(), left = () => timeLimit - (Date.now() - t0) / 1000;
   const ports = uut.ports.map(p => ({ name: p.name, dir: p.dir, width: p.width, uut: p }));
   const inputs = ports.filter(p => p.dir === 'in').map(p => p.name);
-  const r = t ? { status: 'timeout', timeLimit, checked: cyclesChecked(lines), warnings: [] } : readVerifyLog(lines, [], { inputs });
-  if (r.status === 'error') return { ...error('Yosys gave no result (its log has neither a proof nor a counterexample)'), log: lines };
+  // (no assertion: the liveness properties alone)
+  let r = { status: 'proved', warnings: [] };
+  if (asserts) {
+    let t;
+    try { t = await runLimited(run, ['-p', assertScript(depth)], { [`${UUT}.sv`]: text }, log, timeLimit); }
+    catch (e) { return { ...error(e.message), log: lines }; }
+    r = t ? { status: 'timeout', timeLimit, checked: cyclesChecked(lines), warnings: [] } : readVerifyLog(lines, [], { inputs });
+    if (r.status === 'error') return { ...error('Yosys gave no result (its log has neither a proof nor a counterexample)'), log: lines };
+  }
   // (steps: the counterexample's length as Yosys gives it)
   const out = { ...r, steps: r.cycle, errors: [], warnings: [...warnings, ...r.warnings], depth, top: uut.unit.name, reference: null,
-    lang: uut.unit.lang, ports, clocks: uut.clocks, asserts, assumes, log: lines };
-  if (r.status === 'bounded') Object.assign(out, await unbounded(run, text, timeLimit - (Date.now() - t0) / 1000, l => { lines.push(l); onLine(l); }));
+    lang: uut.unit.lang, ports, clocks: uut.clocks, asserts, assumes, lives: lives.length, log: lines };
+  if (asserts && r.status === 'bounded') Object.assign(out, await unbounded(run, text, left(), log));
+  if (lives.length && (out.status === 'proved' || out.status === 'bounded')) return liveness(out, run, text, { lives, depth, left: left(), inputs: inputs.filter(n => !uut.clocks.includes(n)), onLine: log });
   if (r.status !== 'failed') return out;
   // the counterexample replayed: the first assertion the simulator reports, and its clock cycle: a clocked assertion
   // fails at the rising edge of the cycle whose values it reads (which Yosys reports a cycle later), a combinational one
@@ -91,6 +100,22 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   out.cycle = Math.min(out.cycle, Math.floor(ns / PERIOD) + (atEdge && !failure.clocked ? 2 : 1));
   out.cycles = out.cycles.slice(0, out.cycle);
   out.failure = { file: failure.file, line: failure.line, text: failure.text };
+  return out;
+}
+
+// (#8774) the liveness properties proved, the assertions' verdict out.status (proved or bounded): the whole's, the
+// assertions' kept as out.safety; a loop that fails one, its cycles the counterexample (its loop twice: the replay shows it)
+async function liveness(out, run, text, opts) {
+  let lv;
+  try { lv = await proveLiveness(run, text, opts); } catch { lv = { status: 'error' }; }
+  out.live = lv;
+  if (out.asserts) out.safety = out.status;
+  if (lv.status === 'error') return { ...out, status: 'error', errors: ['Yosys gave no result for the liveness properties'] };
+  if (lv.status === 'failed') {
+    const cycles = [...lv.cycles, ...lv.cycles.slice(lv.loop.from - 1)];
+    return { ...out, status: 'failed', cycles, cycle: cycles.length, steps: cycles.length, failure: null };
+  }
+  if (lv.status !== 'proved' || out.status === 'bounded') out.status = 'bounded';
   return out;
 }
 
@@ -139,9 +164,14 @@ export function assertMessages(r, { top = r.top, bench = null } = {}) {
     return M;
   }
   const assumed = r.assumes ? ` (${r.assumes} assumption(s) taken as true)` : '';
-  M.push({ text: `Proving the ${r.asserts} assertion(s) of '${top}'${assumed}: ${HOW(r.depth)}.`, kind: 'info' });
+  const lv = r.live, props = r.lives === 1 ? 'the 1 liveness property' : `the ${r.lives} liveness properties`;
+  const loops = `ABC's bmc3 for a loop of at most ${r.depth} clock cycle(s), then its pdr`;
+  M.push({ text: !r.lives ? `Proving the ${r.asserts} assertion(s) of '${top}'${assumed}: ${HOW(r.depth)}.`
+    : r.asserts ? `Proving the ${r.asserts} assertion(s) and ${props} of '${top}'${assumed}: ${HOW(r.depth)}; the liveness: ${loops}.`
+      : `Proving ${props} of '${top}'${assumed}: ${loops}.`, kind: 'info' });
   const warns = r.warnings.map(w => ({ text: `WARNING:Verify - ${w}`, kind: 'warn' }));
   M.push(...warns);
+  if (lv) return liveMessages(M, r, { top, bench, end, warns: warns.length });
   if (r.status === 'proved') {
     M.push({ text: `Proved: the assertions of '${top}' hold for every input sequence (${assertProvedBy(r)}).`, kind: 'ok' });
     end(true, warns.length);
@@ -159,3 +189,32 @@ export function assertMessages(r, { top = r.top, bench = null } = {}) {
   }
   return M;
 }
+
+// (#8774) the messages of a proof with liveness properties: the assertions' verdict (out.safety), then the liveness's
+function liveMessages(M, r, { top, bench, end, warns }) {
+  const lv = r.live;
+  let warn = warns;
+  if (r.asserts && r.safety === 'proved') M.push({ text: `Proved: the assertions of '${top}' hold for every input sequence (${assertProvedBy(r)}).`, kind: 'ok' });
+  else if (r.asserts) {
+    M.push({ text: r.beyond ? `WARNING:Verify - no assertion fails in the first ${r.depth} clock cycle(s), but ABC's pdr finds one failing later: a depth of ${r.beyond} shows its counterexample.`
+      : `WARNING:Verify - no assertion fails in the first ${r.depth} clock cycle(s), but they are not proved beyond them (neither the induction nor ABC's pdr succeeded): a larger depth checks more cycles.`, kind: 'warn' });
+    warn++;
+  }
+  const what = r.lives === 1 ? 'liveness property' : 'liveness properties';
+  if (lv.status === 'proved') {
+    M.push({ text: `Proved: the ${what} of '${top}' ${r.lives === 1 ? 'holds' : 'hold'} for every input sequence (no loop of its states leaves an obligation open: ${lv.method === 'pdr' ? 'ABC\'s pdr' : 'every reachable state explored, ABC\'s bmc3'}).`, kind: 'ok' });
+  } else if (lv.status === 'failed') {
+    const { property: p, loop } = lv;
+    M.push({ text: `ERROR:Verify - a liveness property of '${top}' fails: ${p.file}:${p.line}: its obligation stays open forever when clock cycles ${loop.from} to ${loop.to} repeat, after the ${loop.from - 1} before them.`, kind: 'err' });
+    if (bench) M.push({ text: `The counterexample's test bench: ${bench} (it replays the ${r.cycle} clock cycle(s), the loop twice, in the simulator).`, kind: 'info' });
+    end(false);
+    return M;
+  } else {
+    M.push({ text: lv.status === 'timeout' ? `WARNING:Verify - the time limit stopped the proof of the ${what} of '${top}' before it decided.`
+      : `WARNING:Verify - no loop of the first ${r.depth} clock cycle(s) leaves an obligation of '${top}' open, but the ${what} ${r.lives === 1 ? 'is' : 'are'} not proved (ABC's pdr did not succeed): a larger depth checks longer loops.`, kind: 'warn' });
+    warn++;
+  }
+  end(true, warn);
+  return M;
+}
+

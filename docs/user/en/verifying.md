@@ -25,6 +25,10 @@ showing where it fails. A time limit (60 seconds by default) stops a long check 
   The proof is by induction. When induction is not enough (a true property whose unreachable states run longer than
   the depth), ABC's PDR looks for an inductive invariant. It either proves the property for every input sequence, or it
   finds a failure past the depth and says which depth shows its counterexample.
+  A liveness property says that something comes eventually: in Verilog, `assert property (@(posedge clk) req |->
+  s_eventually ack)`. The simulation cannot check it, since a run ends, but Verify Assertions proves it. It fails when the
+  design can loop through its states forever without the `ack`, and it shows that loop: the clock cycles that repeat
+  forever, and the ones before them.
 - **Verify Property…**: a state diagram's or an ASM chart's property, from the drawing's ⋮ menu: a state that is
   **never reached**, a state that **is reached** (its way there shown), or 1-bit outputs **never 1 together**.
 

@@ -104,7 +104,7 @@ test('verify: the refusals', async () => {
   assert.deepEqual([m.isError, m.text], [true, 'verify: xc3s250e/sim/verify_cnt.vhd exists and is not a test bench of Verify: rename it, or give test_bench false']);
   assert.equal(await P.readFile('v', 'xc3s250e/sim/verify_cnt.vhd'), '-- mine\n');
   const none = await call('verify', { project: 'v' });
-  assert.deepEqual([none.isError, none.text], [true, ['Started : "Verify Assertions".', 'ERROR:Verify - \'cnt\' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…) or assert property (@(posedge clk) …))', 'Process "Verify Assertions" failed'].join('\n')]);
+  assert.deepEqual([none.isError, none.text], [true, ['Started : "Verify Assertions".', 'ERROR:Verify - \'cnt\' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…), assert property (@(posedge clk) …) or a liveness property, assert property (@(posedge clk) a |-> s_eventually b))', 'Process "Verify Assertions" failed'].join('\n')]);
   assert.equal((await call('verify', { project: 'nope', reference: 'x' })).text, 'verify: no project \'nope\' in the workspace');
 });
 
@@ -186,3 +186,25 @@ endmodule
   assert.deepEqual([r.data.status, r.data.beyond, r.data.warnings], ['bounded', 22, []]);
 });
 
+
+test('#8774 verify: a liveness property; proved, or the loop that fails it, its test bench written and replayed', async () => {
+  await ok('new_project', { name: 'l' });
+  const t = busy => `module t (input clk, input req, output o);
+${busy}
+  assign o = busy;
+  assert property (@(posedge clk) req |-> s_eventually busy);
+endmodule
+`;
+  await ok('write_file', { project: 'l', path: 'xc3s250e/src/t.v', text: t('  reg busy = 0;\n  always @(posedge clk) busy <= req;') });
+  await ok('set_top', { project: 'l', top: 't' });
+  let r = await ok('verify', { project: 'l' });
+  assert.equal(r.text.split('\n')[2], 'Proved: the liveness property of \'t\' holds for every input sequence (no loop of its states leaves an obligation open: ABC\'s pdr).');
+  assert.deepEqual([r.data.status, r.data.asserts, r.data.lives, r.data.live], ['proved', 0, 1, { status: 'proved', method: 'pdr' }]);
+  await ok('write_file', { project: 'l', path: 'xc3s250e/src/t.v', text: t('  reg [1:0] k = 0;\n  always @(posedge clk) if (!req) k <= k + 1\'b1;\n  wire busy = (k == 2\'d3);') });
+  r = await call('verify', { project: 'l' });
+  assert.deepEqual(r.text.split('\n').slice(2, 5), ['ERROR:Verify - a liveness property of \'t\' fails: xc3s250e/src/t.v:6: its obligation stays open forever when clock cycles 2 to 2 repeat, after the 1 before them.',
+    'The counterexample\'s test bench: xc3s250e/sim/verify_t.v (it replays the 3 clock cycle(s), the loop twice, in the simulator).', 'Process "Verify Assertions" failed']);
+  assert.deepEqual([r.isError, r.data.status, r.data.live, r.data.testBench, r.data.counterexample.length],
+    [false, 'failed', { status: 'failed', property: { file: 'xc3s250e/src/t.v', line: 6 }, loop: { from: 2, to: 2 } }, 'xc3s250e/sim/verify_t.v', 3]);
+  assert.ok(r.data.replay.includes('VERIFY: 3 clock cycle(s) replayed'), r.text);
+});
