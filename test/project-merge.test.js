@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { compareProjects, contributionOf, mergeDescription, mergeProjects, openConflicts, textsOf } from '../core/project-merge.js';
+import { compareProjects, contributionOf, contributionProject, mergeDescription, mergeProjects, openConflicts, textsOf } from '../core/project-merge.js';
 import { giveCopy } from '../core/project-rev.js';
 import { gateEntries } from '../core/import-gate.js';
 import { EXAMPLE_ORDER } from '../core/examples.js';
@@ -202,12 +202,27 @@ test('an old copy: the project\'s changes since kept, the copy\'s taken; a file 
   assert.deepEqual(states(two), { [a]: 'conflict', [b]: 'conflict', [listed.path]: 'mine' });
 });
 
+test('#8841 contributionProject: a contribution\'s Silinx project found as Import Project… finds a project (a silinx.json over a .xise, said); another software\'s project, none, or two side by side refused', () => {
+  assert.deepEqual(contributionProject(['ana/silinx.json', 'ana/src/a.vhd', 'ana/silinx.base.json']), { path: 'ana/silinx.json', found: 'Silinx project: silinx.json' });
+  assert.deepEqual(contributionProject(['silinx.json', 'traffic.xise', 'sub/silinx.json']), { path: 'silinx.json', found: 'Silinx project: silinx.json (silinx.json taken over traffic.xise)' });
+  assert.deepEqual(contributionProject(['lab/traffic.xise', 'lab/a.vhd']), { error: 'the contribution is a Xilinx ISE project: only a Silinx project (its .zip or its folder) is merged' });
+  assert.deepEqual(contributionProject(['p/p.xpr']), { error: 'the contribution is an AMD Vivado project: only a Silinx project (its .zip or its folder) is merged' });
+  assert.deepEqual(contributionProject(['p.qsf']), { error: 'the contribution is an Intel Quartus project: only a Silinx project (its .zip or its folder) is merged' });
+  assert.deepEqual(contributionProject(['a.vhd', 'notes.txt']), { error: 'the contribution has no silinx.json: it is no Silinx project' });
+  assert.deepEqual(contributionProject([]), { error: 'the contribution has no silinx.json: it is no Silinx project' });
+  assert.deepEqual(contributionProject(['a/silinx.json', 'b/silinx.json']), { error: '2 Silinx projects side by side (a/silinx.json, b/silinx.json): choose one, its own folder or its .zip.' });
+});
+
 test('contributionOf: a zip\'s project in its root folder, its ancestor apart, build/ and hidden files out; an ISE project, or none, refused', async () => {
   const E = (p, t) => ({ path: p, data: new TextEncoder().encode(t) });
   const c = contributionOf(gateEntries([E('ana/silinx.json', '{"name":"x"}'), E('ana/src/a.vhd', '-- a\n'), E('ana/silinx.base.json', '{}'), E('ana/build/top.bit', 'b'), E('other/b.vhd', 'b')]));
   assert.deepEqual([c.json, c.files, c.ancestorText], [{ name: 'x' }, { 'src/a.vhd': '-- a\n' }, '{}']);
   assert.throws(() => contributionOf(gateEntries([E('p.xise', '<x/>'), E('a.vhd', '')])), { message: 'the contribution is a Xilinx ISE project: only a Silinx project (its .zip or its folder) is merged' });
   assert.throws(() => contributionOf(gateEntries([E('a.vhd', '')])), { message: 'the contribution has no silinx.json: it is no Silinx project' });
+  // (#8841: the same as Merge Contribution…'s window finds: another software's, two side by side; a .xise beside the silinx.json left out)
+  assert.throws(() => contributionOf(gateEntries([E('p/p.xpr', '<x/>')])), { message: 'the contribution is an AMD Vivado project: only a Silinx project (its .zip or its folder) is merged' });
+  assert.throws(() => contributionOf(gateEntries([E('a/silinx.json', '{}'), E('b/silinx.json', '{}')])), { message: '2 Silinx projects side by side (a/silinx.json, b/silinx.json): choose one, its own folder or its .zip.' });
+  assert.deepEqual(contributionOf(gateEntries([E('silinx.json', '{"name":"y"}'), E('lab.xise', '<x/>'), E('a.vhd', '-- a\n')])).files, { 'a.vhd': '-- a\n' });
   assert.throws(() => contributionOf(gateEntries([E('silinx.json', '[1]')])), { message: 'the contribution\'s silinx.json is not a project\'s description' });
   // (its description's paths that are no project's: dropped, said)
   const bad = contributionOf(gateEntries([E('silinx.json', JSON.stringify({ files: [{ path: 'src/a.vhd' }, { path: '../../etc/passwd' }, { path: '.git/config' }, 'junk'], constraints: '/etc/x.ucf', excluded: ['build/x', 'ok.txt'] })), E('src/a.vhd', '')]));

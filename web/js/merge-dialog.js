@@ -1,6 +1,9 @@
 // Project ▸ Merge Contribution… and Undo Merge (#4206; the merge: core/project-merge.js, core/merge-apply.js, on the
 // server or in the browser's back end): another person's copy of the project (its folder, or a .zip of it) merged into
-// the open project. Its first window picks the contribution; the second lists the files that differ, what the merge
+// the open project. Its first window picks the contribution (#8841: one Contribution: row, Import Project…'s chooser,
+// web/js/project-chooser.js: Choose…'s Folder… or .zip file…, or either dropped on the row; what was chosen shown,
+// the Silinx project found in it said, another software's or none refused: core/project-merge.js contributionProject,
+// the MCP's contribution tool's); the second lists the files that differ, what the merge
 // does with each (taken, kept, removed, merged by its objects, made again from its drawing) and, for each conflict,
 // Mine or Theirs (a drawing's per object, silinx.json's per field), with a file's Compare (the window closes, the
 // comparison opens, and the console's line opens the window again, the choices made kept). A text file both sides
@@ -18,6 +21,8 @@ import { S } from './app.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { field, zipFolderSelection } from './wizards.js';
+import { projectChooser, zipNames } from './project-chooser.js';
+import { contributionProject } from '/core/project-merge.js';
 import { applyChanges } from './project-watch.js';
 import { filesState } from './state-files.js';
 
@@ -33,23 +38,49 @@ const folderName = files => (files[0]?.webkitRelativePath || '').split('/')[0];
 const err = text => collabLog(`ERROR: Merge Contribution: ${text}`, 'err');
 const key = s => s.replace(/[^\w-]/g, '_');
 
+// the contribution of the files picked or dropped: a .zip's entries (none inflated), its Silinx project found in them
+async function pickedContribution(files) {
+  const zf = files.find(f => /\.zip$/i.test(f.name));
+  if (!zf) return { error: `${files[0].name}: not a .zip (choose the contribution's folder or its .zip)` };
+  try { return contributionProject(await zipNames(zf)); } catch (e) { return { error: `${zf.name}: not a zip Silinx reads (${e.message})` }; }
+}
+
 /** Project ▸ Merge Contribution…: the contribution picked, compared, the conflicts chosen, merged. */
 export async function mergeContributionDialog() {
   if (!S.project) return null;
-  const fileInp = h('input', { type: 'file', accept: '.zip', 'data-field': 'file' });
-  const dirInp = h('input', { type: 'file', webkitdirectory: true, multiple: true, 'data-field': 'folder' });
-  fileInp.addEventListener('change', () => { dirInp.value = ''; });
-  dirInp.addEventListener('change', () => { fileInp.value = ''; });
+  // what was chosen (a folder's files, each its webkitRelativePath, or the files picked), the project found in it
+  let chosen = { folder: [], files: [] }, found = null, turn = 0, logged = null;
+  const info = h('div', { class: 'hint merge-found', style: { minHeight: '16px' } });
+  const compareBtn = { label: 'Compare', primary: true, value: true, disabled: true, validate: () => !!found && !found.error };
+  // what was found: said in the window, a refusal in the console too (once), Compare enabled for a Silinx project
+  const said = r => {
+    found = r;
+    info.textContent = r.error || r.found;
+    if (compareBtn.el) compareBtn.el.disabled = !!r.error;
+    if (r.error && r.error !== logged) err(r.error);
+    logged = r.error || null;
+  };
+  const chooser = projectChooser(async ({ folder, files }) => {
+    const mine = ++turn;
+    chosen = { folder: folder || [], files: files || [] };
+    // (Compare disabled while what was chosen is read: a zip's entries)
+    found = null;
+    if (compareBtn.el) compareBtn.el.disabled = true;
+    if (folder) return said(contributionProject(folder.map(f => f.webkitRelativePath || f.name)));
+    const r = await pickedContribution(files);
+    if (mine === turn) said(r);
+  });
+  chooser.setFiles({ label: '.zip file…', accept: '.zip', multiple: false });
   const r = await dialog({
     title: 'Merge Contribution', width: 600,
     body: h('div', {},
-      h('div', { class: 'hint' }, 'Merge another person\'s copy of this project into it: its folder, or a .zip of it (File ▸ Export Project (.zip)…, Silinx). What only one side changed is taken; for what both changed, you choose.'),
-      h('div', { class: 'form-grid', style: { marginTop: '10px' } }, ...field('Contribution folder:', dirInp), ...field('or .zip file:', fileInp))),
-    buttons: [{ label: 'Compare', primary: true, value: true }, { label: 'Cancel', value: null }],
+      h('div', { class: 'hint' }, 'Merge another person\'s copy of this project into it: its folder, or a .zip of it (File ▸ Export Project (.zip)…, Silinx): choose it, or drop it on the Contribution row. What only one side changed is taken; for what both changed, you choose.'),
+      h('div', { class: 'form-grid', style: { marginTop: '10px' } }, ...field('Contribution:', chooser.el)),
+      info),
+    buttons: [compareBtn, { label: 'Cancel', value: null }],
   });
   if (!r) return null;
-  const dir = [...dirInp.files], zf = fileInp.files[0];
-  if (!dir.length && !zf) { err('no contribution chosen (its folder or its .zip).'); return null; }
+  const dir = chosen.folder, zf = chosen.files.find(f => /\.zip$/i.test(f.name));
   let zip, label;
   try {
     if (dir.length) { const z = await zipFolderSelection(dir, 'silinx'); zip = z.blob; label = `the folder '${folderName(dir)}'`; } else { zip = zf; label = zf.name; }

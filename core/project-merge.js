@@ -17,6 +17,7 @@
 // A drawing's generated HDL file (its generatedFile) is never a conflict: it is made again from the merged drawing by
 // the caller. silinx.json is merged by its fields (its files' list by path, the process properties by name); its id,
 // origin and trust are the project's, never the contribution's. Isomorphic.
+//   contributionProject(paths) -> { path, found } | { error }    the Silinx project of a contribution's files (#8841)
 //   contributionOf(gated) -> { json, files, ancestorText }       a contribution's zip or folder, as the import gate let it
 //   compareProjects({ ancestor, mine, theirs }) -> comparison    each file's state, the drawings' conflicts, silinx.json's
 //   mergeProjects(comparison, resolve) -> { json, write, remove, taken, regenerate }   or an Error (conflicts left)
@@ -26,22 +27,34 @@ import { DRAWING_RE, mergeDrawings } from './drawing-merge.js';
 import { drawingConflicts, checkResolved } from './git-resolve.js';
 import { mergeText, resolveText, checkTextChoice, findRenames } from './text-merge.js';
 import { readStamp } from './hdl-cache.js';
+import { SOFTWARE, detectProject } from './project-software.js';
 
 const VOLATILE = new Set(['id', 'origin', 'trusted', 'madeBy', 'name']);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const parse = t => { try { const j = JSON.parse(t); return j && typeof j === 'object' && !Array.isArray(j) ? j : null; } catch { return null; } };
 const fail = (message, extra = {}) => Object.assign(new Error(message), { status: 400, ...extra });
 
+const AN = { xilinx: 'a', vivado: 'an', quartus: 'an' };
+/** The Silinx project of a contribution's files (their paths: a zip's entries, a folder's files), as Merge
+ *  Contribution…'s window finds it before the merge and contributionOf when it reads them (#8841: Import Project…'s
+ *  detection, core/project-software.js detectProject): { path (its silinx.json, the shallowest), found (what the window
+ *  says: "Silinx project: silinx.json") }, or { error }: another software's project (import it), none, or two Silinx
+ *  projects side by side. */
+export function contributionProject(paths) {
+  const r = detectProject(paths);
+  if (r.software === 'silinx') return r.error ? { error: r.error } : { path: r.path, found: r.found };
+  if (r.software) return { error: `the contribution is ${AN[r.software]} ${SOFTWARE.find(x => x.id === r.software).label} project: only a Silinx project (its .zip or its folder) is merged` };
+  return { error: 'the contribution has no silinx.json: it is no Silinx project' };
+}
+
 /** A contribution as the import gate let it through (a Silinx project's zip or folder): { json (its silinx.json), files
  *  ({ path: text }: its project's files, its root folder taken off; build/ and hidden files never), ancestorText (its
  *  ANCESTOR_FILE, or null), skipped (paths left out) }; an Error when it is no Silinx project (an ISE project's: import it). */
 export function contributionOf(gated) {
   const entries = requireGated(gated, 'contributionOf');
-  const pj = entries.filter(e => /(^|\/)silinx\.json$/.test(e.path)).sort((a, b) => a.path.split('/').length - b.path.split('/').length)[0];
-  if (!pj) {
-    if (entries.some(e => /\.xise$/i.test(e.path))) throw fail('the contribution is a Xilinx ISE project: only a Silinx project (its .zip or its folder) is merged');
-    throw fail('the contribution has no silinx.json: it is no Silinx project');
-  }
+  const found = contributionProject(entries.map(e => e.path));
+  if (found.error) throw fail(found.error);
+  const pj = entries.find(e => e.path === found.path);
   const json = parse(pj.text);
   if (!json) throw fail('the contribution\'s silinx.json is not a project\'s description');
   const root = pj.path.includes('/') ? pj.path.slice(0, pj.path.lastIndexOf('/') + 1) : '';
