@@ -258,6 +258,7 @@ function indexError(i, t) {
 
 // equality of values, arrays (and records, arrays of arrays) element by element
 export function sameDeep(a, b) {
+  if (a instanceof Map || b instanceof Map) return a === b;   // (an associative array's: a new Map for each change, #8782)
   if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => sameDeep(e, b[i]));
   if (isStr(a) || isStr(b)) return isStr(a) && isStr(b) && a.str === b.str;
   return V.same(a, b) && a.w === b.w;
@@ -627,7 +628,7 @@ export function applyWrite(cur, wr, val, inPlace = false) {
   }
   // (a value of the container's width and sign is stored as it is: values are never changed in place, and a
   // netlist primitive's 0 / 1 stays the shared constant its inputs are compared with, #695)
-  if (wr.whole) return Array.isArray(val) ? val.slice() : isStr(val) || val.real !== undefined || cur?.real !== undefined ? val : V.resize(val, cur.w, cur.s);
+  if (wr.whole) return Array.isArray(val) ? val.slice() : isStr(val) || val instanceof Map || val.real !== undefined || cur?.real !== undefined ? val : V.resize(val, cur.w, cur.s);
   return V.setBits(cur, wr.lo, wr.w, V.resize(val, wr.w));
 }
 

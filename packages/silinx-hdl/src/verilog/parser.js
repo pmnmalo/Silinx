@@ -420,6 +420,15 @@ class Parser {
         dims.push({ dyn: 'queue', max });
         continue;
       }
+      // (an associative array [*], [string], [int], [my_t]: its key's type)
+      if (this.is('*') && this.is(']', this.peek())) { this.svUse('[*]'); this.next(); this.next(); dims.push({ dyn: 'assoc', key: null }); continue; }
+      if (((this.tok.t === 'id' && (TYPEWORDS.has(this.tok.v) || this.typeNames.has(this.tok.v))) || this.is('integer')) && this.is(']', this.peek())) {
+        this.svUse('[type]');
+        const key = this.isWord('string') ? (this.svUse('string'), this.next(), { kind: 'string' }) : this.dataType();
+        this.expect(']');
+        dims.push({ dyn: 'assoc', key });
+        continue;
+      }
       const left = this.expr();
       if (this.accept(':')) { const right = this.expr(); this.expect(']'); dims.push({ left, right, dir: null }); continue; }
       this.expect(']');

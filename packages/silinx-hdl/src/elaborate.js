@@ -611,6 +611,7 @@ export function defaultValue(t, lang, net) {
     case 'real': return V.fromInt(0, 64, true);
     case 'str': return { str: t.slen ? '\u0000'.repeat(t.slen) : '' };
     case 'queue': return [];
+    case 'assoc': return new Map();
     case 'array':
       if (t.fields) return t.fields.map(f => defaultValue(f.t, lang, net));
       return t.unconstrained ? [] : Array.from({ length: t.len }, () => defaultValue(t.elem, lang, net));

@@ -72,6 +72,10 @@ Queues (`int q[$]`) and dynamic arrays (`int d[]`) hold a test bench's expected 
 with `q.push_back(x)` and `q.push_front(x)`, gives its elements with `q.pop_front()`, and its last one is `q[$]`; a
 dynamic array is sized with `d = new[n]`. Both have `size()` and run in `foreach`.
 
+An associative array (`int count[string]`, `byte mem[int]`) holds values by key: `count["add"] += 1` adds the key if it
+is new, `count.exists("sub")` asks for one, `count.num()` counts them, and `foreach (count[op])` runs over the keys in
+order, as do `first`, `next`, `last` and `prev`.
+
 ```systemverilog
 int expected[$];
 initial begin
@@ -92,7 +96,7 @@ end
 
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): associative arrays and the array methods, classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): the array methods (`sum`, `find`, `sort` and the others), classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

@@ -347,7 +347,7 @@ export function packedElem(base, index) {
 const svString = (E, n) => n.t.kind === 'str' && strVec(E, n) === n;
 
 function indexNode(E, base, idxExpr, loc) {
-  if (base.t.kind === 'queue') return queueElem(E, base, idxExpr, loc);   // (#8782)
+  if (base.t.kind === 'queue' || base.t.kind === 'assoc') return queueElem(E, base, idxExpr, loc);   // (#8782)
   const index = bindExpr(E, idxExpr, null, loc);
   if (base.t.packed) return packedElem(base, index);
   // (chk: VHDL, an index outside the range of the array is a run-time error)

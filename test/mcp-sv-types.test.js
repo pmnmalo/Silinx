@@ -36,6 +36,16 @@ const QTB = `module tb;
 endmodule
 `;
 
+const ATB = `module tb;
+  int count[string];
+  initial begin
+    count["add"] = 2; count["sub"] = 1; count["add"] += 1;
+    foreach (count[op]) $display("%s %0d", op, count[op]);
+    $display("%0d %0d", count.num(), count.exists("mul"));
+  end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -44,6 +54,9 @@ before(async () => {
   await ok('new_project', { name: 'q' });
   await ok('write_file', { project: 'q', path: 'sim/tb.sv', text: QTB });
   await ok('set_top', { project: 'q', sim_top: 'tb' });
+  await ok('new_project', { name: 'a' });
+  await ok('write_file', { project: 'a', path: 'sim/tb.sv', text: ATB });
+  await ok('set_top', { project: 'a', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -57,5 +70,11 @@ test("simulate prints a test bench's strings, with no warning", async () => {
 test("simulate runs a test bench's queues and dynamic arrays, with no warning", async () => {
   const r = await ok('simulate', { project: 'q', time_ns: 10 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 3 40 4']);
+  assert.deepEqual(r.data.warnings, []);
+});
+
+test("simulate runs a test bench's associative arrays, their keys in order, with no warning", async () => {
+  const r = await ok('simulate', { project: 'a', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: add 3', 'print: sub 1', 'print: 2 0']);
   assert.deepEqual(r.data.warnings, []);
 });
