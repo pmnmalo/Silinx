@@ -116,6 +116,14 @@ test('link: the views a design has, the default base, the errors', async () => {
   await fails('link', { action: 'make', project: 'traffic', view: 'run' }, 'view: one of try, simulate');
   await fails('link', { action: 'make', project: 'traffic', base: 'javascript:alert(1)' }, 'base: \'javascript:alert(1)\' is not an http(s) address');
   await fails('link', { action: 'make', project: 'traffic', base: 'nope' }, 'base: \'nope\' is not an address');
+  // (#8721: only Silinx's site, a page under it, or a server of this computer; never a site an assistant chooses)
+  const elsewhere = b => `base: '${b}' is neither Silinx's site (https://pmnmalo.github.io/Silinx/) nor a Silinx server of this computer (http://localhost:<port>/): a link opens only there`;
+  for (const b of ['https://attacker.example/', 'https://pmnmalo.github.io/', 'https://pmnmalo.github.io/SilinxEvil/', 'http://pmnmalo.github.io/Silinx/',
+    'http://127.evil.example:3000/', 'http://127.0.0.1.nip.io/', 'http://192.0.2.7:3000/'])
+    await fails('link', { action: 'make', project: 'traffic', base: b }, elsewhere(b));
+  for (const [b, at] of [['https://pmnmalo.github.io/Silinx/dev/', 'https://pmnmalo.github.io/Silinx/dev/#design='], ['http://127.0.0.1:8080/', 'http://127.0.0.1:8080/#design='],
+    ['http://[::1]:3000/', 'http://[::1]:3000/#design='], ['https://LOCALHOST/', 'https://localhost/#design=']])
+    assert.ok((await ok('link', { action: 'make', project: 'traffic', base: b })).data.link.startsWith(at), b);
   await fails('link', { action: 'make', project: 'nothere' }, 'no project \'nothere\' in the workspace');
   await ok('new_project', { name: 'empty' });
   // (the board emulator's view, gone with Emulate, #8051 phase 5)

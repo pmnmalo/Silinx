@@ -149,7 +149,9 @@ read that user's files has the server too.
   address included; the Cloudflare relay set (`live_relay`, `config.json`'s `liveRelay`, which `share_project`'s
   `relay: true` uses) passes the same check: `live_relay` sets only a relay of `relay.relays`, and one set before that
   no longer named there is refused (#6237), so an assistant cannot pick a relay of its own; the interface keeps its
-  relay in the browser (below), and the HTTP API refuses a `liveRelay` setting as unknown (#4753). Both lists are `FILE_ONLY` settings: the page cannot change them. A tool's result that holds a
+  relay in the browser (below), and the HTTP API refuses a `liveRelay` setting as unknown (#4753). `link`'s `base`, the
+  address a project's link (or a short link and its key) opens, is Silinx's site or a page under it, or a Silinx server
+  of this computer (loopback), never another site (#8721). Both lists are `FILE_ONLY` settings: the page cannot change them. A tool's result that holds a
   project's or a remote's text (`read_file`, `find_in_project`, `git_log`, `git_diff`, `git_checks`, `get_report`, `import_project`'s and `git_clone`'s
   whole result (#6241: the names their zip, folder or repository chose), `import_source`'s warnings, `follow_project`'s files and names, `share_project`'s followers and warnings, `open_link`'s design,
   `project_info`, `list_projects` whenever it lists a project (their `silinx.json`'s tops, boards and devices, a damaged one's

@@ -40,6 +40,12 @@ async function labIds(name) {
 // where a short link is made (#3995), the words of Share Project…'s line (web/js/link-copy.js)
 const accountLine = a => `Signed in to GitHub as ${a.login || '?'}; ${!a.repository ? 'the project is in no GitHub repository' : `the project is in the repository ${a.repository} (${a.private === true ? 'private' : a.private === false ? 'public' : 'not seen with this sign-in'})`}.`;
 
+// the addresses a link opens (#8721): Silinx's site (SITE_URL, and its pages under it: dev/) or a Silinx server of this
+// computer (loopback), never a site an assistant led astray chooses, which the link would hand the project (or a short
+// link's key)
+const LOOPBACK_HOST = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/;
+const baseAllowed = url => !url.username && !url.password && (url.href.startsWith(SITE_URL) || LOOPBACK_HOST.test(url.hostname));
+
 // the links', one tool's actions (#5520: LINK_TOOLS)
 const LINK_ACTIONS = [
   {
@@ -48,7 +54,7 @@ const LINK_ACTIONS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, view: { type: 'string', enum: LINK_VIEWS, description: 'What the link opens: try or simulate (default: the project only).' },
       top: STR('The module to open (default: the project\'s top); with view simulate, the test bench (default: the project\'s).'),
-      base: STR(`The address of Silinx the link opens (default ${SITE_URL}; e.g. http://localhost:3000/).`),
+      base: STR(`The address of Silinx the link opens: ${SITE_URL} (the default) or a page under it, or a Silinx server of this computer (e.g. http://localhost:3000/).`),
       lab: STR('A guided lab of the project to open beside it (its id: lab action list).'),
       short: { type: 'boolean', description: 'A short link (#gist=…): the project encrypted in a secret gist of the server\'s GH_TOKEN account; only the link opens it.' },
       qr: { type: 'boolean', description: `The link's QR code too, an SVG. A link longer than a QR code holds (${QR_MAX_BYTES} bytes) has none, a warning saying so.` },
@@ -61,6 +67,7 @@ const LINK_ACTIONS = [
       let url;
       try { url = new URL(base); } catch { throw toolError(`base: '${base}' is not an address`); }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw toolError(`base: '${base}' is not an http(s) address`);
+      if (!baseAllowed(url)) throw toolError(`base: '${base}' is neither Silinx's site (${SITE_URL}) nor a Silinx server of this computer (http://localhost:<port>/): a link opens only there`);
       const files = await projectFiles(name);
       const problem = viewProblem(pj, files, { view, top });
       if (problem) throw toolError(problem);
