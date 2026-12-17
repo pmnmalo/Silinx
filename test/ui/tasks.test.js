@@ -140,9 +140,10 @@ uiTest('#8545 Tasks at 1366 × 768: one task, its side panel\'s tabs (Simulate\'
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.waitFor(() => window.Silinx.active?.title === 'SSim (tb_top)', [], { what: 'the simulation brought to the front' });
   assert.equal((await state(page)).page, 'sim');
+  // (a design source brought to the front: the Design tab, #8840; the tab as it was before)
   await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitFor(() => window.Silinx.active?.title === 'top.vhd', [], { what: 'the editor in front' });
-  assert.equal((await state(page)).page, 'sim', 'a source brought to the front: the tab as it is');
+  assert.equal((await state(page)).page, undefined, 'a design source brought to the front: the Design tab (#8840)');
   await page.click('#task-switch .task-btn[data-task="edit"]');
   // Design's Implementation tab (#8388: the Implement task before): its processes, its Design Summary brought forward (as
   // choosing Implement did, #1372; not opened with the project, #8388); its documents Design's, beside the editor: the
@@ -156,10 +157,10 @@ uiTest('#8545 Tasks at 1366 × 768: one task, its side panel\'s tabs (Simulate\'
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('iMPACT'), [], { what: 'iMPACT' });
   s = await state(page);
   assert.deepEqual([s.task, s.page, s.tabs.filter((t) => !t.startsWith('SSim'))], ['edit', 'impl', ['top.vhd', 'Design Summary', 'iMPACT']]);
-  // the editor brought to the front again: the task and the tab stay
+  // the editor brought to the front again: the task stays, the Design tab forward (#8840: the tab stayed before)
   await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitFor(() => window.Silinx.active?.title === 'top.vhd', [], { what: 'the editor in front' });
-  assert.deepEqual([(await state(page)).task, (await state(page)).page], ['edit', 'impl']);
+  assert.deepEqual([(await state(page)).task, (await state(page)).page], ['edit', undefined]);
   await page.leftTab('design');
   // maximize: the document's tab double-clicked (Edit's: a task with tabs); kept for its task; the bar's button gives the space back
   await page.click('#task-switch .task-btn[data-task="edit"]');
@@ -924,8 +925,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   const set = (id, v) => page.eval((i, x) => { const s = document.getElementById(i); s.value = x; s.dispatchEvent(new Event('change')); }, id, v);
   const panel = () => page.eval(() => {
     const p = document.getElementById('task-sim-panel'), e = document.getElementById('task-empty').getBoundingClientRect(), r = p.getBoundingClientRect();
-    // (the rows under the project and its device, #5789: their names; the device's hierarchy, each test bench under its unit under
-    // test, #8650)
+    // (the rows under the project and its device, #5789: their names; the test benches, each with its unit under test, #8840)
     const rows = [...p.querySelectorAll('.tree li > .row')].filter((x) => x.getClientRects().length);
     return { tab: document.querySelector('#left-tabs .tab.active .tab-lbl').textContent, rows: rows.map((x) => (x.querySelector('select')?.id || x.querySelector('.lbl').textContent) + (x.classList.contains('sel') ? '*' : '')),
       beside: Math.round(r.right) <= Math.round(e.left) + 1, side: !!document.querySelector('#task-view [data-act="side"]')?.getClientRects().length };
@@ -940,7 +940,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent),
     'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-empty button')].filter((b) => b.getClientRects().length).length), 0);
-  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['TasksBench', 'xc3s250e-4-cp132', 'and2', 'task-bench', 'task-model'], beside: true, side: true });
+  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['TasksBench', 'xc3s250e-4-cp132', 'task-bench', 'task-model'], beside: true, side: true });
   // (folded by the side panel's button, as the other tasks', #1428)
   await page.click('#task-view [data-act="side"]');
   assert.ok(!(await shown(page, '#task-sim-panel')) && Math.round(await page.eval(() => document.getElementById('task-empty').getBoundingClientRect().left)) <= Math.round(await page.eval(() => document.getElementById('workspace').getBoundingClientRect().left)) + 1, 'folded');
@@ -963,7 +963,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   await page.waitFor(() => document.getElementById('task-bench').options[0].textContent === 'Selecione o módulo do projeto a simular...', [], { what: 'Portuguese' });
   assert.deepEqual(await page.eval(() => [document.getElementById('task-model').options[0].textContent, document.querySelector('#left-tabs .tab.active .tab-lbl').textContent,
     ...[...document.querySelectorAll('#task-sim-panel .lbl')].filter((e) => e.getClientRects().length).map((e) => e.textContent)]),
-    ['Selecione o modelo de simulação...', 'Simulação', 'TasksBench', 'xc3s250e-4-cp132', 'and2']);   // (the project's, the device's and its modules' names as they are, #5789, #8650)
+    ['Selecione o modelo de simulação...', 'Simulação', 'TasksBench', 'xc3s250e-4-cp132']);   // (the project's and the device's names as they are, #5789; no module's row, #8840)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // the wizard: its test bench becomes the one Simulate runs; the panel lists the test benches, the choices gone
   await runRowItem(page, '#task-sim-panel', 'xc3s250e-4-cp132', 'New Test Bench…');
@@ -977,7 +977,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   assert.deepEqual(await page.eval(() => [document.getElementById('left').dataset.page, window.Silinx.active.el.dataset.task]), ['sim', 'edit']);
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row.sel .lbl')?.textContent === 'tb_and2', [], { what: 'its row' });
-  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['TasksBench', 'xc3s250e-4-cp132', 'and2', 'tb_and2*'], beside: true, side: true });
+  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['TasksBench', 'xc3s250e-4-cp132', 'tb_and2*', 'uut : and2'], beside: true, side: true });
   assert.notEqual(await page.eval(() => document.querySelector('#task-empty p').textContent), 'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.');
   // its row clicked: simulated
   await page.click('#task-sim-panel .task-sim-bench .row.sel');
@@ -1382,7 +1382,7 @@ uiTest('#1321 Tasks: the toolbar in the header in its place, without Stop, Toolc
     return { inHeader: tb.parentElement.id === 'topbar',
       cmds: [...tb.querySelectorAll('.tb-btn')].filter(vis).map((b) => b.dataset.cmd), oneLine: document.getElementById('topbar').getBoundingClientRect().height <= 64 };
   });
-  assert.deepEqual(await L(), { inHeader: true, cmds: ['newProject', 'open', 'closeProject', 'share', 'print', 'undo', 'redo', 'cut', 'copy', 'paste', 'find'], oneLine: true });
+  assert.deepEqual(await L(), { inHeader: true, cmds: ['newProject', 'open', 'importProject', 'exportProject', 'closeProject', 'print', 'undo', 'redo', 'cut', 'copy', 'paste', 'find'], oneLine: true });
   assert.ok(await page.eval(() => document.getElementById('toolbar').getBoundingClientRect().left < document.getElementById('task-switch').getBoundingClientRect().left), 'before the tasks');
   await noWarnings(page);
 }, { build: DEV });

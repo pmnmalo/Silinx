@@ -677,7 +677,7 @@ uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first i
   // (Share Project: the main toolbar's and the File menu's, #3716)
   assert.deepEqual(await startPage(page), { buttons: 0, top: true, commands: [
     // (no git group: the Collaboration tab's, shown with no project too, #4619)
-    'New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)… (disabled)'] });
+    'New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)… (disabled)', 'Close Project (disabled)'] });
   // drawn again with a project open (a late drawing while one opens): the same page kept, only its host's attribute
   // changes, so that a click pressed before is not lost (#494, #1222)
   assert.deepEqual(await page.eval(async () => {
@@ -704,7 +704,7 @@ uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first i
   await page.openProject('StartZip');
   await page.leftTab('start');
   await page.waitFor(() => document.getElementById('start-page').hasAttribute('data-project'), [], { what: 'the exports enabled' });
-  assert.deepEqual((await startPage(page)).commands, ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…']);
+  assert.deepEqual((await startPage(page)).commands, ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);
   // (the software chosen in the export's window, #3703)
   for (const [id, zip] of [['silinx', 'StartZip-silinx.zip'], ['xilinx', 'StartZip.zip']]) {
     await page.click('#start-page .entry a', { text: 'Export Project (.zip)…' });
@@ -720,7 +720,7 @@ uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first i
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#start-page .start-box .entry a')?.textContent === 'Novo Projeto…', [], { what: 'the commands in Portuguese' });
-  assert.deepEqual((await startPage(page)).commands, ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…', 'Exportar Projeto (.zip)…']);
+  assert.deepEqual((await startPage(page)).commands, ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…', 'Exportar Projeto (.zip)…', 'Fechar Projeto']);
   // the File menu's: Import Project…, a folder, a .zip or a .xise (#3965); the export a .zip only (#4132)
   const fileMenu = () => page.eval(async () => {
     const { t } = await import('/js/i18n.js');

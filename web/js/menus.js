@@ -245,8 +245,11 @@ export function setupToolbar() {
   tb.append(
     btn('newProject', 'New Project', () => wiz.newProjectWizard()),
     btn('open', 'Open Project', () => wiz.openProjectDialog()),
+    // as File ▸ Import Project… and Export Project (.zip)… (#8840: in place of Share Project's button, #3716, which File ▸ Share
+    // Project… keeps)
+    btn('importProject', 'Import Project', () => import('./project-zip-dialogs.js').then(m => m.importProjectDialog())),
+    btn('exportProject', 'Export Project', () => import('./project-zip-dialogs.js').then(m => m.exportProjectDialog()), () => !!S.project),
     btn('closeProject', 'Close Project', () => closeProject(), () => !!S.project),   // as File ▸ Close Project (#2027)
-    btn('share', 'Share Project', () => import('./share-how.js').then(m => m.shareDialog()), () => canShare()),   // as File ▸ Share Project…: a copy or live (#3716; after Close Project, #3719)
     btn('print', 'Print', () => printActive(), printable),   // as File ▸ Print… (#1251)
     h('div', { class: 'tb-sep' }),
     btn('undo', 'Undo', () => undoAny(), () => undoesProject() || !!docEditor(docsState.active)),   // as Edit ▸ Undo (enabled as it is, #1192)
@@ -316,7 +319,7 @@ export function refreshSteps() {
     else if (b.dataset.step === 'implement') setText(b, 'title', why || 'Implement Top Module');
     else if (b.dataset.step === 'program') setText(b, 'title', why || 'Configure Target Device (iMPACT)');
   }
-  for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=cut], [data-cmd=copy], [data-cmd=paste], [data-cmd=undo], [data-cmd=redo], [data-cmd=print], [data-cmd=share], [data-cmd=closeProject], [data-cmd=board])')) b.disabled = !b._enabled();
+  for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=cut], [data-cmd=copy], [data-cmd=paste], [data-cmd=undo], [data-cmd=redo], [data-cmd=print], [data-cmd=exportProject], [data-cmd=closeProject], [data-cmd=board])')) b.disabled = !b._enabled();
 }
 
 // Command palette: every enabled menu command and every project file (the bench's drawings too, which have no HDL file,

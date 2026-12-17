@@ -235,23 +235,17 @@ async function treeMenu(page, row, item) {
   else await page.closeMenus();
   return items;
 }
-const toolbarShare = (page) => page.eval(() => {
-  const cmds = [...document.querySelectorAll('#toolbar .tb-btn')].map((b) => b.dataset.cmd), b = document.querySelector('#toolbar .tb-btn[data-cmd=share]');
-  return b && { around: cmds.slice(cmds.indexOf('share') - 1, cmds.indexOf('share') + 2), title: b.title, disabled: b.disabled, shown: b.getClientRects().length > 0 };
-});
-uiTest('#3716 Share Project in the main toolbar, after Close Project (#3719), none on the Start page; who is in, at the top bar\'s right end', E, async (page) => {
-  // no project: disabled
+uiTest('#3716 Share Project in the File menu (its main toolbar\'s button gone, #8840), none on the Start page; who is in, at the top bar\'s right end', E, async (page) => {
   await page.eval(() => window.SilinxApp.closeProject?.());
-  await page.waitFor(() => !window.Silinx.project && document.querySelector('#toolbar .tb-btn[data-cmd=share]')?.disabled, [], { what: 'Share Project disabled' });
-  assert.deepEqual(await toolbarShare(page), { around: ['closeProject', 'share', 'print'], title: 'Share Project', disabled: true, shown: true });
+  await page.waitFor(() => !window.Silinx.project, [], { what: 'no project' });
+  assert.equal(await page.eval(() => document.querySelector('#toolbar .tb-btn[data-cmd=share]')), null, 'no Share Project button (#8840)');
   await makeProject(env, { name: 'StartShared', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('StartShared');
-  await page.waitFor(() => !document.querySelector('#toolbar .tb-btn[data-cmd=share]').disabled, [], { what: 'Share Project enabled' });
-  // (the Start page: none, the toolbar's and the File menu's)
+  // (the Start page: none, the File menu's)
   await page.leftTab('start');
   await page.waitFor(() => document.getElementById('start-page').hasAttribute('data-project'), [], { what: 'the Start page with the project' });
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#start-page .entry a')].some((a) => /^Share /.test(a.textContent)))));
-  await page.click('#toolbar .tb-btn[data-cmd=share]');
+  await page.menu('File', 'Share Project…');
   await page.waitDialog('Share Project');
   await chooseLive(page);
   await page.fill('.dlg-overlay input[data-field=name]', 'Ana');
@@ -268,10 +262,6 @@ uiTest('#3716 Share Project in the main toolbar, after Close Project (#3719), no
     await page.waitFor((u) => document.documentElement.dataset.ui === u && document.querySelector('.collab-presence')?.parentNode.id === 'top-actions', [ui], { what: `who is in, in the ${ui} interface` });
     assert.deepEqual(await presencePlace(page), PLACE[ui]);
   }
-  // in Portuguese: the button's tip
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => document.querySelector('#toolbar .tb-btn[data-cmd=share]')?.title === 'Partilhar Projeto', [], { what: 'Partilhar Projeto' });
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await page.eval(async () => (await import('/js/collab-share.js')).stopSharing());
   await page.waitConsole(/^Stopped sharing "StartShared": its followers no longer see it\.$/m);
   assert.deepEqual(await consoleWarnings(page), []);

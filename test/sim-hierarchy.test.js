@@ -7,9 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { uutOf, simHierarchy, libSimHierarchy, simHierarchyLines } from '../core/sim-hierarchy.js';
+import { uutOf, simHierarchy, simBenches, libSimBenches, simBenchLines } from '../core/sim-hierarchy.js';
 import { compile } from '../core/compile.js';
-import { hierarchyRoots } from '../core/hier-order.js';
 
 // a design: top holds a (twice) and b, a holds leaf; tb_top tests top, tb_a tests a, tb_leaf tests leaf
 const MODS = {
@@ -85,20 +84,37 @@ test('#8650 a module that holds itself a leaf where it comes back; skipped modul
   assert.deepEqual(lines(t2), ['top', '  [tb_top]']);
 });
 
-test('#8650 a compiled library\'s (stopwatch-fpga, a test bench added for a submodule), and as text', () => {
+test('#8840 the Simulation tab\'s list: each test bench, its instances under it, its unit under test marked; one with none listed too', () => {
+  const list = simBenches({ benches: BENCHES, instancesOf });
+  assert.deepEqual(list.map((b) => [b.name, b.uut]), [['tb_a', { module: 'A', inst: 'dut' }], ['tb_leaf', { module: 'leaf', inst: 'x' }], ['tb_none', null], ['tb_top', { module: 'top', inst: 'uut' }]]);
+  assert.deepEqual(simBenchLines(list), [
+    'tb_a (test bench)', '  dut : A (unit under test)', '    l : leaf',
+    'tb_leaf (test bench)', '  x : leaf (unit under test)',
+    'tb_none (test bench)',
+    'tb_top (test bench)', '  uut : top (unit under test)', '    u_a1 : a', '      l : leaf', '    u_a2 : a', '      l : leaf', '    u_b : b',
+  ]);
+  // (the unit under test's row alone marked)
+  assert.deepEqual(list[3].children.map((c) => c.uut), [true]);
+  assert.deepEqual(list[3].children[0].children.map((c) => c.uut), [false, false, false]);
+  // (none: an empty list)
+  assert.deepEqual(simBenches({ benches: [], instancesOf }), []);
+  assert.deepEqual(simBenchLines([]), []);
+});
+
+test('#8840 the list: a module that holds itself a leaf where it comes back; skipped modules (a circuit\'s parts) no rows nor units under test; an instance named as its module its name alone', () => {
+  const mods = { tb: [{ name: 'part1', module: 'and2' }, { name: 'r', module: 'r' }], r: [{ name: 'again', module: 'r' }], and2: [] };
+  const of = (n) => mods[n] ?? null;
+  assert.deepEqual(simBenchLines(simBenches({ benches: ['tb'], instancesOf: of, skip: (m) => m === 'and2' })), ['tb (test bench)', '  r (unit under test)', '    again : r']);
+});
+
+test('#8840 a compiled library\'s list (stopwatch-fpga, a test bench added for a submodule), and as text', () => {
   const dir = path.resolve(import.meta.dirname, '../examples/stopwatch-fpga');
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
   const sources = pj.files.map((f) => ({ path: f.path, lang: f.lang, role: f.role, text: fs.readFileSync(path.join(dir, f.path), 'utf8') }));
   sources.push({ path: 'sim/tb_debounce.vhd', lang: 'vhdl', role: 'sim', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nentity tb_debounce is\nend tb_debounce;\narchitecture sim of tb_debounce is\n  signal clk, i, o : std_logic := \'0\';\nbegin\n  uut: entity work.debounce port map (clk => clk, btn => i, press => o);\nend sim;\n' });
   const lib = compile(sources);
-  const design = sources.filter((s) => s.role !== 'sim').map((s) => s.path);
-  const roots = hierarchyRoots(lib, { top: pj.top, visible: (n) => design.includes(lib.modules.get(n.toLowerCase())?.file) });
-  assert.deepEqual(roots, ['stopwatch']);
-  const t = libSimHierarchy(lib, { roots, isBench: (f) => /^sim\//.test(f) });
-  assert.deepEqual(simHierarchyLines(t), [
-    'stopwatch', '  tb_stopwatch (test bench)',
-    '  db0 : debounce', '    tb_debounce (test bench)', '  db1 : debounce', '  db2 : debounce', '  db3 : debounce', '  dec : to_decimal', '  display : sevenseg',
+  assert.deepEqual(simBenchLines(libSimBenches(lib, { isBench: (f) => /^sim\//.test(f) })), [
+    'tb_debounce (test bench)', '  uut : debounce (unit under test)',
+    'tb_stopwatch (test bench)', '  uut : stopwatch (unit under test)', '    db0 : debounce', '    db1 : debounce', '    db2 : debounce', '    db3 : debounce', '    dec : to_decimal', '    display : sevenseg',
   ]);
-  // (one whose unit under test is not found: last, said)
-  assert.deepEqual(simHierarchyLines({ rows: [], loose: [{ name: 'tb_x', uut: null }] }), ['tb_x (test bench, no unit under test)']);
 });

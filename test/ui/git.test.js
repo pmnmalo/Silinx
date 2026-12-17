@@ -217,7 +217,7 @@ uiTest('#3534 #4619 Store Project in a GitHub Repository… in the Collaboration
   // (the Start page: its project commands alone, #4619)
   await page.leftTab('start');
   await page.waitFor(() => !!document.querySelector('#start-page .start-box'), [], { what: 'the Start page' });
-  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)… (disabled)']);   // (New and Open first, #5939)
+  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)… (disabled)', 'Close Project (disabled)']);   // (New and Open first, #5939)
   // no project open: the tab's disabled, as the exports
   await page.leftTab('collab');
   await page.waitFor(() => [...document.querySelectorAll('#collab-page .entry a')].some((a) => a.textContent === 'Open from GitHub Repository…'), [], { what: 'the Collaboration tab' });
@@ -226,7 +226,7 @@ uiTest('#3534 #4619 Store Project in a GitHub Repository… in the Collaboration
   await page.openProject('startgit');
   await page.leftTab('start');
   await page.waitFor(() => document.getElementById('start-page').hasAttribute('data-project'), [], { what: 'the commands enabled' });
-  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…']);
+  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);
   await page.leftTab('collab');
   await page.waitFor(() => [...document.querySelectorAll('#collab-page .entry a:not(.disabled)')].some((a) => a.textContent === 'Store Project in a GitHub Repository…'), [], { what: 'the tab\'s command enabled' });
   assert.deepEqual(await repoCommands(page), ['Open from GitHub Repository…', 'Store Project in a GitHub Repository…']);
@@ -266,6 +266,6 @@ uiTest('#3534 #4619 Store Project in a GitHub Repository… in the Collaboration
   }
   // (the Start page still without it, #4619)
   await page.leftTab('start');
-  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…']);
+  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);
   assert.deepEqual(warnings(page), []);
 });

@@ -191,6 +191,9 @@ uiTest('#4865 a viewer browsing alone while the owner\'s Design Summary was open
   await page.openProject('GatesActLate');
   await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the owner\'s Design Summary in front' });
+  // (the owner back on the Design tab, the Design Summary still in front: the Design Summary brings the Implementation tab
+  // forward, #8840, which the viewer would follow)
+  await page.leftTab('design');
   const link = await shareNow(page);
   const p = await env.newPage(env.server.url);
   const held = [];
@@ -224,4 +227,36 @@ uiTest('#4865 a viewer browsing alone while the owner\'s Design Summary was open
     assert.deepEqual(await warnings(p), []);
     assert.deepEqual(p.errors, []);
   } finally { off(); await p.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+});
+
+// #8840: the document brought to the front chooses the side panel's tab; a viewer's tab is the owner's (#4002): the owner
+// back on the Design tab with its Design Summary, then a test bench's source, in front; a viewer joining then has them in
+// front on the Design tab, as the owner, not the tab the document would choose (the mirrored Design Summary brought the
+// viewer's page to Implementation, the owner on Design)
+uiTest('#8840 a viewer whose owner has the Design Summary or a test bench in front on the Design tab keeps the Design tab', E, async (page) => {
+  await makeProject(env, { name: 'GatesTabs', template: 'gates-fpga' });
+  await page.openProject('GatesTabs');
+  const link = await shareNow(page);
+  const front = async (fn, id, what) => {
+    await page.eval(fn);
+    await page.waitFor((x) => window.Silinx.active?.id === x, [id], { what });
+    await page.leftTab('design');
+    await page.waitFor((x) => window.Silinx.active?.id === x && document.getElementById('left')?.dataset.page === 'design', [id], { what: `${what}, on the Design tab` });
+  };
+  for (const [fn, id, what] of [[() => window.SilinxApp.openSummary(), 'summary', 'the Design Summary'],
+    [() => window.SilinxApp.openFile('basys2/sim/tb_gates.vhd'), 'file:basys2/sim/tb_gates.vhd', 'the test bench']]) {
+    await front(fn, id, what);
+    const fp = await join(link, 'Rui');
+    try {
+      await fp.waitFor((x) => window.Silinx.active?.id === x, [id], { what: `${what} in front at the viewer's`, timeout: 30000 });
+      // (the page's next frames: whatever the follow does after it)
+      await fp.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 400)))));
+      assert.equal(await fp.eval(() => document.getElementById('left')?.dataset.page), 'design', `${what}: the viewer's tab`);
+      assert.ok(await fp.eval(() => !!document.querySelector('#hier .row[data-key="project"] .lbl')?.getClientRects().length), 'the Design pane shown');
+      assert.equal(await presence(fp), 'Following Ana');
+      assert.deepEqual(await warnings(fp), []);
+    } catch (e) { await explained(fp, e); } finally { await fp.close(); }
+  }
+  await page.eval(async () => (await import('/js/collab-share.js')).stopSharing());
+  assert.deepEqual(await warnings(page), []);
 });
