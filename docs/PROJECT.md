@@ -744,6 +744,16 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   run, in memory, as the waveforms are, and made again at each Simulate (`docs/SPECIFICATION.md`, Coverage of a test
   bench's simulation); nothing in silinx.json nor in the project's files. Its cover points are comments of the sources
   (`-- @cover <name>`). Merging several runs' coverage (test benches, seeds) is the regression's, the roadmap's phase 3.
+* **Import Project…** (File menu, #3703, #3965, #8837): its window's Software: row (Silinx, Xilinx ISE; AMD Vivado and
+  Intel Quartus disabled), preselected from what is chosen; then one **Project:** row, a **Choose…** button whose menu
+  opens the folder's picker (**Folder…**) or the file's (**.zip file…**; Xilinx ISE's **.zip / .xise file(s)…**, a
+  .xise with its sources), each its own since a browser's picker takes a folder or a file, never both; the row is a drop
+  target for either (a folder dropped read through its entries, its files given the paths the folder picker gives).
+  Beside the button, what was chosen: the folder's name and its file count, or the file's name; the Project name, when
+  empty, made from it (`core/project-name.js` projectNameFrom). The import itself is the same for a pick and a drop: a
+  folder made the zip of its export (`web/js/wizards.js` zipFolderSelection: a Silinx project's build folder and hidden
+  files, an ISE project's outputs left out), then the server's import, its lines in the console. The MCP's
+  `import_project` takes the same: a .zip, a .xise in a folder of its own or a project folder of the exchange folder.
 
 ## HTTP API (server/)
 

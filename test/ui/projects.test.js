@@ -911,7 +911,7 @@ uiTest('#3703 Import / Export Project (.zip)…: the Software row, the zip\'s so
   const vivado = path.join(env.tmp, 'vivado.zip'), none = path.join(env.tmp, 'notes.zip');
   await fs.writeFile(vivado, await createZip([{ path: 'v/v.xpr', data: '<Project/>' }, { path: 'v/top.v', data: 'module top; endmodule\n' }], codec));
   await fs.writeFile(none, await createZip([{ path: 'notes.txt', data: 'notes\n' }], codec));
-  const folderShown = () => page.eval(() => !document.querySelector('.dlg-overlay input[data-field=folder]').hidden);
+  const folderShown = () => page.eval(() => !document.querySelector('.dlg-overlay [data-field=project]').hidden && !!document.querySelector('.dlg-overlay input[data-field=folder]'));   // (the Project: row, its folder's picker, #8837)
   const info = (text) => page.waitFor((t) => [...document.querySelectorAll('.dlg-overlay .dlg-body .hint')].at(-1).textContent === t, [text], { what: `'${text}'` });
   await page.menu('File', 'Import Project…');
   await page.waitDialog('Import Project');

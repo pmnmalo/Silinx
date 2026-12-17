@@ -12,6 +12,7 @@ import { SOFTWARE, SUPPORTED, projectSoftware } from '/core/project-software.js'
 import { projectNameError, projectNameFrom } from '/core/project-name.js';
 import { askReplaceProject, field, replaceProjectWith, zipFolderSelection } from './wizards.js';
 import { noDevice } from '/core/project-devices.js';
+import { projectChooser } from './project-chooser.js';
 
 // what Import Project needs (#4747: said in its dialog, else in the console)
 const PICK_ISE = 'Select the project folder, a .zip, or a .xise with its sources.', PICK_SILINX = 'Select the project folder or the .zip of the Silinx project.';
@@ -61,7 +62,8 @@ export async function exportProjectDialog() {
 }
 
 // ------------------------------------------------------------------ Import Project…
-// Both in the same rows (#3965): the project's folder, or a .zip file, then the project's name.
+// Both in the same rows (#3965): the project's folder or its file, in one Project: row (#8837: one Choose… button, its
+// menu the folder's picker or the file's, the row a drop target for either, project-chooser.js), then the project's name.
 // Silinx: the project's folder (the folder with its silinx.json: its files but the hidden ones and build/, as its
 // export, core/project-folder.js), or a .zip made with Export Project (.zip)… to Silinx (silinx.json + every project
 // file); in the browser edition also a project bundle (.silinx.json) of its File ▸ Download Project Bundle before
@@ -69,9 +71,9 @@ export async function exportProjectDialog() {
 // Xilinx ISE: the project's folder (the folder with its .xise), a .zip of that folder, or a .xise with its sources.
 const ISE_ACCEPT = '.zip,.xise,.v,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst';
 const IMPORT_HINTS = {
-  silinx: ['Import a whole Silinx project from its folder (the folder with the silinx.json file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…). ',
+  silinx: ['Import a whole Silinx project from its folder (the folder with the silinx.json file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…): choose either, or drop it on the Project row. ',
     'Its build folder (build) and hidden files are not imported.'],
-  xilinx: ['Import an ISE project from its folder (the folder with the .xise file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…). ',
+  xilinx: ['Import an ISE project from its folder (the folder with the .xise file), from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…), or from its .xise with its sources: choose either, or drop it on the Project row. ',
     'ISE output files in the folder (xst, _ngo, netlists, bitstreams, logs) are not imported.'],
 };
 const NOT_A_PROJECT = 'The zip holds no silinx.json nor .xise: it is not a project Silinx reads.';
@@ -93,41 +95,26 @@ async function pickedSoftware(files) {
 
 export async function importProjectDialog() {
   let software = saved(IMPORT_KEY);
-  const fileInp = h('input', { type: 'file', 'data-field': 'file' });
-  const dirInp = h('input', { type: 'file', webkitdirectory: true, multiple: true, 'data-field': 'folder' });
+  // what was chosen: a folder's files (each its webkitRelativePath) or the files picked
+  let chosen = { folder: [], files: [] };
   const name = h('input', { type: 'text', placeholder: 'new project name' });
   const info = h('div', { class: 'hint', style: { minHeight: '16px' } });
   const hint = h('div', { class: 'hint', style: { marginTop: '10px' } });
-  const [dirLabel] = field('Project folder:', dirInp), fileLabel = h('label', {});
   // the folder's line: its files and its project file (the software's), else what is missing
   const folderInfo = () => {
-    const files = [...dirInp.files], pf = files.find(PROJECT_FILE[software]);
+    const files = chosen.folder, pf = files.find(PROJECT_FILE[software]);
     info.textContent = files.length ? `Folder '${folderName(files)}': ${files.length} file(s)${pf ? `, project ${pf.name}` : ` — no ${software === 'xilinx' ? '.xise' : 'silinx.json'} found!`}` : '';
   };
-  const show = () => {
-    const ise = software === 'xilinx';
-    hint.replaceChildren(...[IMPORT_HINTS[software]].flat());
-    fileLabel.textContent = ise ? 'or .zip / .xise file(s):' : 'or .zip file:';
-    fileInp.multiple = ise;
-    fileInp.accept = ise ? ISE_ACCEPT : api.standalone ? '.zip,.json' : '.zip';
-    if (dirInp.files.length) folderInfo();
-  };
-  const row = softwareRow(software, id => { software = id; show(); }, 'import-software');
-  show();
   const suggest = n => { if (!name.value && n) name.value = projectNameFrom(n); };
-  fileInp.addEventListener('change', async () => {
-    dirInp.value = '';
-    const files = [...fileInp.files];
+  const pickedFiles = async files => {
     const f = files.find(x => /\.(zip|xise|json)$/i.test(x.name)) || files[0];
     if (f) suggest(f.name);
     info.textContent = files.length > 1 ? `${files.length} file(s) selected` : '';
     const found = await pickedSoftware(files);
     if (SUPPORTED.includes(found)) { if (found !== software) row.set(found); }
     else if (found) info.textContent = found === 'none' ? NOT_A_PROJECT : softwareOf(found).reason;
-  });
-  dirInp.addEventListener('change', () => {
-    fileInp.value = '';
-    const files = [...dirInp.files];
+  };
+  const pickedFolder = files => {
     const xise = files.find(PROJECT_FILE.xilinx);
     suggest(xise ? xise.name : folderName(files));
     // (the folder's software preselected, as a zip's: its files' paths, core/project-software.js)
@@ -135,9 +122,21 @@ export async function importProjectDialog() {
     if (SUPPORTED.includes(found) && found !== software) row.set(found);
     else folderInfo();
     if (files.length && !SUPPORTED.includes(found)) info.textContent = found ? softwareOf(found).reason : NOT_A_FOLDER;
+  };
+  const chooser = projectChooser(({ folder, files }) => {
+    chosen = { folder: folder || [], files: files || [] };
+    return folder ? pickedFolder(folder) : pickedFiles(files);
   });
+  const show = () => {
+    const ise = software === 'xilinx';
+    hint.replaceChildren(...[IMPORT_HINTS[software]].flat());
+    chooser.setFiles({ label: ise ? '.zip / .xise file(s)…' : '.zip file…', multiple: ise, accept: ise ? ISE_ACCEPT : api.standalone ? '.zip,.json' : '.zip' });
+    if (chosen.folder.length) folderInfo();
+  };
+  const row = softwareRow(software, id => { software = id; show(); }, 'import-software');
+  show();
   const importProblem = () => {
-    const files = [...fileInp.files], some = dirInp.files.length > 0;
+    const files = chosen.files, some = chosen.folder.length > 0;
     if (software === 'xilinx' && !some && !files.some(f => /\.(zip|xise)$/i.test(f.name))) return PICK_ISE;
     if (software !== 'xilinx' && !some && !files.length) return PICK_SILINX;
     const typed = name.value.trim();
@@ -149,7 +148,7 @@ export async function importProjectDialog() {
       h('div', { class: 'form-grid' }, ...row.el),
       hint,
       h('div', { class: 'form-grid', style: { marginTop: '10px' } },
-        dirLabel, dirInp, fileLabel, fileInp,
+        ...field('Project:', chooser.el),
         ...field('Project name:', name)),
       info),
     // (what is missing, or a name refused: said in the dialog, beside the fields, #4747; not in a box after it closed)
@@ -157,7 +156,7 @@ export async function importProjectDialog() {
   });
   if (!r) return;
   keep(IMPORT_KEY, software);
-  return software === 'xilinx' ? importIse([...fileInp.files], dirInp.files, name.value.trim()) : importSilinx(fileInp.files[0], dirInp.files, name.value.trim());
+  return software === 'xilinx' ? importIse(chosen.files, chosen.folder, name.value.trim()) : importSilinx(chosen.files[0], chosen.folder, name.value.trim());
 }
 
 async function importIse(files, dirFiles, typed) {

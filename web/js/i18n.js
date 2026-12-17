@@ -134,6 +134,7 @@ const PT_PATTERNS = [
   [/^(\d+) Errors$/, '$1 Erros'], [/^(\d+) Warnings$/, '$1 Avisos'], [/^(\d+) HDL files$/, '$1 ficheiros HDL'],
   [/^position (\d+)$/, 'posição $1'],
   [/^(\d+) file\(s\) selected$/, '$1 ficheiro(s) selecionado(s)'],
+  [/^— (\d+) file\(s\)$/, '— $1 ficheiro(s)'],
   [/^Folder '(.*)': (\d+) file\(s\), project (.*)$/, "Pasta '$1': $2 ficheiro(s), projeto $3"],
   [/^Folder '(.*)': (\d+) file\(s\) — no (silinx\.json|\.xise) found!$/, "Pasta '$1': $2 ficheiro(s) — sem $3!"],
   [/^Balanced \((Speed|Area)\)$/, (m, g) => `Equilibrado (${g === 'Speed' ? 'Velocidade' : 'Área'})`],
@@ -171,8 +172,11 @@ Object.assign(PT, {
   'Print…': 'Imprimir…', 'Print': 'Imprimir', 'Source': 'Fonte', 'Source (read-only)': 'Fonte (só de leitura)', 'Marker': 'Marcador', 'Time shown': 'Tempo mostrado', 'Simulation time': 'Tempo de simulação', 'project name': 'nome do projeto', 'new project name': 'nome do novo projeto', 'file name': 'nome do ficheiro',
   'Device': 'Dispositivo', 'Top': 'Topo', 'Board': 'Placa', 'Last Used': 'Último uso', 'Stored In': 'Guardado em', 'Workspace Folder': 'Pasta de Trabalho', 'Browser Storage': 'Armazenamento do Navegador',   // (Open Project's Stored In, #4314)
   '.zip file:': 'Ficheiro .zip:',
-  'Import a whole Silinx project from its folder (the folder with the silinx.json file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…).':
-    'Importe um projeto Silinx completo a partir da sua pasta (a pasta com o ficheiro silinx.json), ou de um .zip dessa pasta (p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…).',
+  'Import a whole Silinx project from its folder (the folder with the silinx.json file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…): choose either, or drop it on the Project row.':
+    'Importe um projeto Silinx completo a partir da sua pasta (a pasta com o ficheiro silinx.json), ou de um .zip dessa pasta (p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…): escolha um deles, ou largue-o na linha Projeto.',
+  // (Import Project…'s Project: row, #8837)
+  'Choose…': 'Escolher…', 'Folder…': 'Pasta…', '.zip file…': 'Ficheiro .zip…', '.zip / .xise file(s)…': 'Ficheiro(s) .zip / .xise…',
+  'No folder or file chosen': 'Nenhuma pasta ou ficheiro escolhido',
   'Its build folder (build) and hidden files are not imported.': 'A sua pasta de compilação (build) e os ficheiros ocultos não são importados.',
   'or .zip file:': 'ou ficheiro .zip:',
   'The folder holds no silinx.json nor .xise: it is not a project Silinx reads.': 'A pasta não tem silinx.json nem .xise: não é um projeto que o Silinx leia.',
