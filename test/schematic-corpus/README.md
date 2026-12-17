@@ -4,14 +4,16 @@ Like the design corpus (`test/designs-corpus/`) for HDL designs, the diagram cor
 state machines and Petri nets, and the HLS corpus (`test/hls-corpus/`) for C, this corpus (#1687) takes
 **schematics** through everything Silinx does with them, and records what each stage gives.
 
-    npm test                                              test/schematic-corpus.test.js: the fast stages (a few seconds)
+    npm test                                              test/schematic-corpus.test.js: the fast stages (a few seconds);
+                                                          test/schematic-corpus-synth.test.js: synth (about 2½ minutes)
     npm run test:schematics                               the committed schematics, every stage (about 12 minutes)
     npm run test:schematics -- --filter bus --stages load,check,hdl,sim,ise
     npm run test:schematics -- --generated --filter itc99 the schematics of the design corpus (the network once)
     npm run test:schematics -- --update                   record the results as the expectations, and the table below
 
-`run.mjs`'s long part (Yosys and the flow to a `.bit`, the generated schematics) is not part of `npm test`: run it
-by hand, or at a release.
+`run.mjs`'s longest part (the flow to a `.bit`, the generated schematics) is not part of `npm test`: run it by hand,
+or at a release. The synthesis of the committed schematics is (#8819): its expectations went stale unnoticed while it
+ran only here, and so did the flow's, which had lost its nextpnr engine.
 
 ## The schematics
 
@@ -100,17 +102,17 @@ memory limits (`skip: too large`).
 | net_names | hand | pass | pass | pass | pass | pass | pass (6 / 0) | complete | 1 |
 | gates_inverted | hand | pass | pass | pass | pass | pass | pass (11 / 0) | complete | 1 |
 | vcc_gnd | hand | pass | pass | pass | pass | pass | pass (0 / 0) | complete | 1 |
-| arith | hand | pass | pass | pass | pass | pass | pass (20 / 0) | complete | 1 |
+| arith | hand | pass | pass | pass | pass | pass | pass (11 / 0) | complete | 1 |
 | mux_dec | hand | pass | pass | pass | pass | pass | pass (16 / 0) | complete | 1 |
 | flipflops | hand | pass | pass | pass | pass | pass | pass (1 / 17) | complete | 1 |
 | tristate | hand | pass | pass | pass | pass | pass | pass (2 / 0) | complete | 2 |
 | half_adder | hand | pass | pass | pass | pass | pass | pass (2 / 0) | complete |  |
 | full_adder | hand | pass | pass | pass | pass | pass | pass (2 / 0) | complete | 1 |
 | curved_hops | hand | pass | pass | pass | pass | pass | pass (0 / 0) | complete |  |
-| bus_bitnames | hand | pass | pass | pass | pass | pass | fail: bus_bitnames.vhd:16 expected ':' but found '(' | xc3s100ecp132-4: fail: the design has errors | 2 |
+| bus_bitnames | hand | pass | pass | pass | pass | pass | pass (0 / 0) | complete | 2 |
 | bus_offset | hand | pass | pass | pass | pass | pass | pass (0 / 0) | complete | 2 |
 | tap_range | hand | pass | fail: bus tap XLXI_1 takes bit 5, outside its bus 'a' (3 downto 0) | pass | skip: no reference | mismatch: the reference's simulation: the simulation stopped (error) | pass (0 / 0) | complete | 8 |
-| tap_reversed | hand | pass | fail: bus tap XLXI_1: its MSB (1) is below its LSB (2): a bus tap takes the bits MSB downto LSB | fail: vhdl: tap_reversed.vhd:16: slice 1 to 2 of 'a' against its direction (3 downto 0) | skip: no reference | mismatch: the reference does not elaborate: tap_reversed.vhd:16 slice 1 to 2 of 'a' against its direction (3 downto 0) | pass (0 / 0) | complete | 4 |
+| tap_reversed | hand | pass | fail: bus tap XLXI_1: its MSB (1) is below its LSB (2): a bus tap takes the bits MSB downto LSB | fail: vhdl: tap_reversed.vhd:16: slice 1 to 2 of 'a' against its direction (3 downto 0) | skip: no reference | mismatch: the reference does not elaborate: tap_reversed.vhd:16 slice 1 to 2 of 'a' against its direction (3 downto 0) | fail: tap_reversed.vhd:16 slice 1 to 2 of 'a' against its direction (3 downto 0) | xc3s100ecp132-4: fail: the design has errors | 4 |
 | ise-MyAND2b4 | ise | pass | pass | pass | pass | pass | pass (4 / 0) | complete |  |
 | ise-Mux4to1b4 | ise | pass | pass | pass | pass | pass | pass (8 / 0) | complete |  |
 | ise-list1 | ise | pass | pass | pass | skip: no reference | pass | pass (1 / 4) | complete |  |

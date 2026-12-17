@@ -3,7 +3,8 @@
 // the schematics generated from the design corpus's HDL (test/designs-corpus/manifest.json, fetched; their schematics
 // made at run time into .cache/schematic-corpus/, never committed), through the stages of lib.mjs, each schematic's
 // results compared with expected.json. The fast stages (load, check, hdl, sim, ise) of the committed schematics also
-// run in the unit tests (test/schematic-corpus.test.js); synth and flow, and the generated schematics, only here.
+// run in the unit tests (test/schematic-corpus.test.js), and their synth too (test/schematic-corpus-synth.test.js,
+// #8819); the flow, and the generated schematics, only here.
 //
 //   npm run test:schematics                                the committed schematics, every stage
 //   npm run test:schematics -- --filter bus --stages load,check,sim

@@ -190,6 +190,10 @@ function diffKey(a, b, at = '') {
   return at || '(root)';
 }
 
+/** A synthesis warning with Yosys's internal names made one `$…`: `$procdff$12`, `$auto$opt_dff.cc:123:run$456`, and
+ *  those that begin with a source's name and line, `$tristate_syn.v:14$5` (#8819), so the expectation names none. */
+export const synthWarning = w => w.replace(/\$[^\s$']+\$[^\s']*/g, '$…');
+
 /** Yosys's synthesis of the schematic's VHDL: { synth, quality: { luts, ffs }, warnings }. */
 export async function runSynth(doc, uses = [], hdlUses = [], lang = 'vhdl') {
   const { synthesizeOpen } = await import('../../core/synth-front.js');
@@ -200,7 +204,7 @@ export async function runSynth(doc, uses = [], hdlUses = [], lang = 'vhdl') {
   if (!fe.design) return { synth: status(fe.reason), quality: null, warnings: [] };
   try {
     const r = await synthesizeOpen(fe.design, { family: 'spartan3e', run: yosysNode, effort: 'normal' });
-    return { synth: 'pass', quality: { luts: r.util.luts || 0, ffs: r.util.flipFlops || 0 }, warnings: uniq(r.warnings.map(w => w.replace(/\$\w+\$[^\s']*/g, '$…'))).sort() };
+    return { synth: 'pass', quality: { luts: r.util.luts || 0, ffs: r.util.flipFlops || 0 }, warnings: uniq(r.warnings.map(synthWarning)).sort() };
   } catch (e) { return { synth: status(e.message), quality: null, warnings: [] }; }
 }
 
@@ -215,6 +219,7 @@ export async function runFlow(doc, uses = [], hdlUses = [], lang = 'vhdl', parts
   const { dbFileNames, dbFilesFrom, makeBitDb } = await import('../../packages/silinx-fpga/src/fpga/bitdb.js');
   const { yosysNode } = await import('../../packages/silinx-fpga/src/synth-open-node.js');
   const { shippedDevicePath } = await import('../../packages/silinx-fpga/src/fpga/device-node.js');
+  const { nextpnrNode } = await import('../../packages/silinx-fpga/src/nextpnr-node.js');
   const { boardClockUcf } = await import('../designs-corpus/lib.mjs');
   const DB = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../packages/silinx-fpga/bitdb');
   const m = modulesOf(uses, lang, hdlUses);
@@ -231,7 +236,7 @@ export async function runFlow(doc, uses = [], hdlUses = [], lang = 'vhdl', parts
     const lines = [], store = {};
     const spec = { top: doc.name, part, device: dev, pkg, family: 'spartan3e', steps: ['synth', 'translate', 'map', 'par', 'bitgen'], seed: 1, effort: 1, synthEffort: 'normal', startupClk: 'JtagClk' };
     const io = { log: l => lines.push(l), sources: () => sources, ucf: clock ? boardClockUcf(clock.name) : null, ucfName: 'corpus.ucf',
-      device: () => device, bitDb: () => db, yosys: yosysNode, write: (n, d) => { store[n] = d; return `build/${n}`; }, read: n => (typeof store[n] === 'string' ? store[n] : null), save: () => {} };
+      device: () => device, bitDb: () => db, yosys: yosysNode, nextpnr: { spartan3e: nextpnrNode() }, write: (n, d) => { store[n] = d; return `build/${n}`; }, read: n => (typeof store[n] === 'string' ? store[n] : null), save: () => {} };
     try {
       const r = await runOpenFlow(spec, io);
       out[part] = r.ok && Object.keys(store).some(k => /\.bit$/.test(k)) ? 'complete' : status(r.error || lines.find(l => /ERROR/.test(l)) || 'no bitstream');

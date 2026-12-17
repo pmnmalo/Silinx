@@ -1,12 +1,13 @@
 // The schematic corpus's fast part (#1687, test/schematic-corpus/): every committed schematic (the hand-made ones, the
 // ISE fixtures, the gates example) loaded and saved the same, its own checks, Check Syntax of its VHDL and Verilog,
 // both simulated against its reference, its ISE export imported back: each stage's status and exact warnings as
-// test/schematic-corpus/expected.json records them (npm run test:schematics -- --update). The synthesis and the flow
-// to a .bit, and the schematics generated from the design corpus, run in npm run test:schematics only.
+// test/schematic-corpus/expected.json records them (npm run test:schematics -- --update). The synthesis is
+// test/schematic-corpus-synth.test.js's (#8819); the flow to a .bit, and the schematics generated from the design
+// corpus, run in npm run test:schematics only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { FAST_STAGES, STAGES, runFast, compareExpectations, updatedExpectations, stimulusOf, compareBehaviour, table } from './schematic-corpus/lib.mjs';
+import { FAST_STAGES, STAGES, runFast, compareExpectations, updatedExpectations, stimulusOf, compareBehaviour, table, synthWarning } from './schematic-corpus/lib.mjs';
 import { loadItems } from './schematic-corpus/items.mjs';
 import { frontEnd } from './diff-synth.js';
 
@@ -91,4 +92,14 @@ test('compareExpectations / updatedExpectations: a changed status, a new or vani
   const u = updatedExpectations(e, { s: { load: 'pass', check: 'pass', warnings: { check: ['w2'] } } });
   assert.deepEqual(u, { s: { load: 'pass', check: 'pass', synth: 'pass', quality: { luts: 2, ffs: 0 }, warnings: { check: ['w2'] } } });
   assert.match(table({ schematics: [{ name: 's', source: 'hand' }] }, u), /^\| s \| hand \| pass \| pass \| - \| - \| - \| pass \(2 \/ 0\) \| - \| 1 \|$/m);
+});
+
+test('synthWarning: Yosys\'s internal names made one $…, the older ones and those that begin with a source\'s name and line (#8819)', () => {
+  const w = n => `Warning: multiple conflicting drivers for tristate.${n} [0]:`;
+  for (const n of ['$procdff$12', '$auto$opt_dff.cc:123:run$456', '$tristate_syn.v:14$5', '$tristate_syn.v:14$5.y_0', '$flatten\\u1.$and$x.v:3$7'])
+    assert.equal(synthWarning(w(n)), w('$…'), n);
+  // the rest of the text kept: two names, a quoted signal, no name at all
+  assert.equal(synthWarning("Wire a.$x.v:1$2 drives $add$y.v:4$9 and 'b'"), "Wire a.$… drives $… and 'b'");
+  assert.equal(synthWarning('Warning: Replacing memory \\m with list of registers.'), 'Warning: Replacing memory \\m with list of registers.');
+  assert.equal(synthWarning('a $ sign alone'), 'a $ sign alone');
 });

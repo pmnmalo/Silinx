@@ -8,7 +8,7 @@
   "synth": "pass",
   "flow": "complete",
   "quality": {
-   "luts": 20,
+   "luts": 11,
    "ffs": 0
   },
   "parts": {
@@ -29,14 +29,17 @@
   "hdl": "pass",
   "sim": "pass",
   "ise": "pass",
-  "synth": "fail: bus_bitnames.vhd:16 expected ':' but found '('",
-  "flow": "xc3s100ecp132-4: fail: the design has errors",
-  "quality": null,
+  "synth": "pass",
+  "flow": "complete",
+  "quality": {
+   "luts": 0,
+   "ffs": 0
+  },
   "parts": {
-   "xc3s100ecp132-4": "fail: the design has errors",
-   "xc3s250ecp132-4": "fail: the design has errors",
-   "xc3s500efg320-4": "fail: the design has errors",
-   "xc3s1200efg320-4": "fail: the design has errors"
+   "xc3s100ecp132-4": "complete",
+   "xc3s250ecp132-4": "complete",
+   "xc3s500efg320-4": "complete",
+   "xc3s1200efg320-4": "complete"
   },
   "warnings": {
    "hdl": [
@@ -1453,17 +1456,14 @@
   "hdl": "fail: vhdl: tap_reversed.vhd:16: slice 1 to 2 of 'a' against its direction (3 downto 0)",
   "sim": "skip: no reference",
   "ise": "mismatch: the reference does not elaborate: tap_reversed.vhd:16 slice 1 to 2 of 'a' against its direction (3 downto 0)",
-  "synth": "pass",
-  "flow": "complete",
-  "quality": {
-   "luts": 0,
-   "ffs": 0
-  },
+  "synth": "fail: tap_reversed.vhd:16 slice 1 to 2 of 'a' against its direction (3 downto 0)",
+  "flow": "xc3s100ecp132-4: fail: the design has errors",
+  "quality": null,
   "parts": {
-   "xc3s100ecp132-4": "complete",
-   "xc3s250ecp132-4": "complete",
-   "xc3s500efg320-4": "complete",
-   "xc3s1200efg320-4": "complete"
+   "xc3s100ecp132-4": "fail: the design has errors",
+   "xc3s250ecp132-4": "fail: the design has errors",
+   "xc3s500efg320-4": "fail: the design has errors",
+   "xc3s1200efg320-4": "fail: the design has errors"
   },
   "warnings": {
    "ise": [
