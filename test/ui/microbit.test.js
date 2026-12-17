@@ -210,9 +210,12 @@ uiTest('#7097 #8051 #8536 Try it: the compass\'s sliders turn it east, its headi
 
 // (#7098) audio's sounds on its speaker: the sound playing said with its tone in its box (#8536); Portuguese
 uiTest('#7098 #8051 #8536 Try it: a built-in sound on its speaker, its name with its tone; Portuguese', E, async (page) => {
-  await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    if button_a.was_pressed():\n        audio.play(Sound.SOARING, wait=False)\n    sleep(20)\n');
+  await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\ndisplay.show(Image.HEART)\nwhile True:\n    if button_a.was_pressed():\n        audio.play(Sound.SOARING, wait=False)\n    sleep(20)\n');
   const art = await tryMicrobit(page);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent === 'no tone', [MB], { what: 'no tone', timeout: 120000 });
+  // (#8473: its program running, its heart shown, before A is pressed: the speaker says 'no tone' from the panel's first
+  // paint, while MicroPython still loads, which on a loaded runner took the SOARING's 60 s)
+  await page.waitFor((a) => document.querySelector(`${a} .circ-bd-led[data-part=display][data-k="1"]`).classList.contains('circ-bd-on'), [art], { what: 'the heart lit', timeout: 120000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent, MB), 'no tone');
   // (button A pressed on the drawing and let go: SOARING, its tone above 4 kHz)
   const release = await clickOnBoard(page, art, 'A', { hold: true });
   await page.waitFor((b) => /^♪ \d+ Hz \(Sound\.SOARING\)$/.test(document.querySelector(`${b} .sys-mb-speaker`).textContent), [MB], { what: 'SOARING', timeout: 60000 });
