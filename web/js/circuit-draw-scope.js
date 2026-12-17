@@ -102,12 +102,12 @@ export function drawScope(g, p, live) {
     btn(sx + P * 1.1, ty, `CH${st.source}`, 'scope-source', P * 2), btn(sx + P * 3.3, ty, st.edge === 'fall' ? '↓' : '↑', 'scope-edge'),
     btn(sx + P * 6.0, ty, t(MODES[st.mode]), 'scope-mode', P * 2.6));
   const cy = ty + P * 1.65;
-  g.append(legend(sx + P * 3.65, cy - P * 0.75, 'VERTICAL'), legend(sx + P * 7.1, cy - P * 0.75, 'POSITION'));
+  g.append(legend(sx + P * 4, cy - P * 0.75, 'VERTICAL'), legend(sx + P * 7.9, cy - P * 0.75, 'POSITION'));
   [0, 1].forEach((k) => {
     const y = cy + k * P, n = k + 1, v = k ? 'scope-v2' : 'scope-v';
     g.append(btn(sx + P * 0.8, y, `CH${n}`, `scope-ch${n}`, P * 1.4, ` circ-scope-chkey circ-scope-ch${n}${on[k] ? ' on' : ''}`),
-      btn(sx + P * 2.1, y, '−', `${v}-down`), txt(sx + P * 3.65, y + 1, `${formatSi(scale[k], 'V')}/div`, `circ-scope-text${on[k] ? '' : ' circ-scope-off'}`, 'middle'), btn(sx + P * 5.2, y, '+', `${v}-up`),
-      btn(sx + P * 6.6, y, '▼', `scope-p${n}-down`), btn(sx + P * 7.6, y, '▲', `scope-p${n}-up`));
+      btn(sx + P * 2, y, '−', `${v}-down`), txt(sx + P * 4, y + 1, `${formatSi(scale[k], 'V')}/div`, `circ-scope-text${on[k] ? '' : ' circ-scope-off'}`, 'middle'), btn(sx + P * 6, y, '+', `${v}-up`),
+      btn(sx + P * 7.4, y, '▼', `scope-p${n}-down`), btn(sx + P * 8.4, y, '▲', `scope-p${n}-up`));
   });
   // its readouts: the cursors' on the screen (its top left), each channel's measurements under the panel
   const cur = live?.cursors ?? [];
