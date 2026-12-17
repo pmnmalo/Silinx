@@ -105,9 +105,11 @@ function exact(g, size, rnd) {
     exact: true,
     draw(env) {
       let idx = sols.map((_, j) => j);
-      for (const i of order) {   // (each first variable's value: as likely as any other it can take)
+      for (const i of order) {   // (each first variable's value: as likely as any other it can take, or by its own dist, #8825)
         const vals = [...new Set(idx.map(j => sols[j][i]))];
-        const v = cyc.has(i) ? cyc.get(i).next(x => vals.includes(x)) : vals[Number(rnd.below(BigInt(vals.length)))];
+        const own = dists.filter(d => { const vs = varsOf(d); return vs.size === 1 && vs.has(names[i]); });
+        const w = vals.map(x => own.reduce((p, d) => p * distWeight(d, new Map([[names[i], x]])), 1n));
+        const v = cyc.has(i) ? cyc.get(i).next(x => vals.includes(x)) : vals[rnd.pick(w)];
         idx = idx.filter(j => sols[j][i] === v);
       }
       const s = sols[pick(idx)];
@@ -190,7 +192,7 @@ function search(g, rnd) {
         }
         if (ok) return;
       }
-      throw new Error(`constraint: no values of ${g.vars.map(v => v.name).join(', ')} found that meet ${cons.map(c => `"${c.src}"`).join(', ')} (${RESTARTS} attempts: they may conflict)`);
+      throw new Error(`constraint: no values of ${g.vars.map(v => v.name).join(', ')} found that meet ${names(cons)} (${RESTARTS} attempts: they may conflict)`);
     },
   };
 }
@@ -228,5 +230,7 @@ function linear(e, name, range) {
 function conflict(g, cons, solvable) {
   let core = cons.slice();
   if (cons.length <= 8) for (const c of cons) { const rest = core.filter(x => x !== c); if (!solvable(rest)) core = rest; }
-  return `constraint: ${g.vars.map(v => v.name).join(', ')}: ${core.map(c => `"${c.src}"`).join(', ')} cannot all be met`;
+  return `constraint: ${g.vars.map(v => v.name).join(', ')}: ${names(core)} cannot all be met`;
 }
+// (constraints' sources, each once: a block's items share their block's)
+const names = (cs) => [...new Set(cs.map(c => `"${c.src}"`))].join(', ');

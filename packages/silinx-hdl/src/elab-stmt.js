@@ -2,7 +2,7 @@
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, notDeclared, pickOverload } from './elab-expr.js';
-import { stringOf, svMethod } from './elab-call.js';
+import { stringOf, svMethod, thisCall } from './elab-call.js';
 import { assocForeach, assocWrite } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
@@ -188,6 +188,8 @@ function bindStmt0(E, s, loc) {
       return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
     }
     case 'null': return { k: 'null', loc };
+    // (void'(f(…)): its value computed and dropped, an if with nothing in it, #8821)
+    case 'void': return { k: 'if', c: bindExpr(E, s.e, null, loc), then: { k: 'null', loc }, else: null, loc };
     case 'delay': return { k: 'delay', amount: bindExpr(E, s.amount, null, loc), unit: E.timeUnit, prec: E.timePrec, stmt: s.stmt ? bindStmt(E, s.stmt, loc) : null, loc };
     case 'disable': return { k: 'disable', label: s.label, loc };
     case 'event': {
@@ -253,6 +255,7 @@ export function bindCallStmt(E, s, loc) {
   // (a class's method through a handle, #8804: its call, the object's class's when it is virtual)
   if (sm?.method) return sm.call(true);
   if (s.name === '$cast') return svClasses(ElabError, loc).castNode(E, s.args, loc, true);   // (a class handle's, #8804)
+  if ((s.name === 'srandom' || s.name === 'randomize') && !E.sc.lookup(s.name) && E.sc.lookup('this')) return thisCall(E, s.name, s.args || [], loc, true, s.with);   // (#8821)
   // (a queue's pop alone: the queue without its element, sm.stmt)
   if (sm && !sm.assign && !sm.stmt) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${s.name.slice(s.name.lastIndexOf('.') + 1)}() gives a value: use it in an expression`, loc);
   if (sm) return { k: 'asg', target: bindLvalue(E, { op: 'ref', name: sm.base, ...(sm.path ? { path: sm.path } : {}) }, loc), value: sm.stmt ?? sm.node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };

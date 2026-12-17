@@ -226,9 +226,35 @@ endprogram
 Instantiate it in the test bench's module as a module (`test t (.clk(clk), .rst(rst), .q(q));`); it has no `always`
 blocks and instantiates no module.
 
+A class's **random properties** (`rand`, `randc`) take new values at each `randomize()`, within its **constraint
+blocks**: relations and arithmetic, `inside`, `dist`, `->`, `if … else`, `solve … before`. `randomize()` returns 1, or 0
+when the constraints cannot all be met (the properties then keep their values, and a warning names the constraints that
+conflict). `randomize() with { … }` adds constraints for one call; their names are the object's first, then the
+caller's. The same run gives the same values; `srandom(seed)` starts an object's values again from a seed of its own:
+
+```systemverilog
+class Packet;
+  rand bit [7:0] addr;
+  rand bit [3:0] len;
+  randc bit [1:0] kind;                               // each of its 4 values once before any repeats
+  constraint c_addr { addr inside {[8'h40:8'h4F]}; addr[0] == 0; }
+  constraint c_len  { len dist { [1:4] :/ 3, 15 := 1 }; kind == 3 -> len == 15; }
+endclass
+
+Packet p = new;
+initial repeat (8) begin
+  if (!p.randomize() with { len != 2; }) $display("no packet");
+  $display("%h %0d %0d", p.addr, p.len, p.kind);
+end
+```
+
+A derived class's constraint block replaces its base's of the same name. `void'(p.randomize());` drops the result.
+Not yet: `foreach`, `unique` and `soft` in a constraint, `randomize(v)` of chosen variables, `rand_mode` and
+`constraint_mode`, `pre_randomize` / `post_randomize`.
+
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): randomization, covergroups and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): covergroups and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

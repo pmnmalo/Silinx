@@ -18,9 +18,14 @@ import { bindExpr } from './elab-expr.js';
 import { bindCallStmt } from './elab-stmt.js';
 import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
-import { builtinCall, builtinType, evalBuiltin, newBuiltin } from './sv-mailbox.js';
+import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
+import { declareConstraints, evalRandomize, execSrandom, randomizeNode } from './sv-rand.js';
 
-export { execBuiltin } from './sv-mailbox.js';
+/** A statement of a built-in method: a mailbox's or a semaphore's (they may wait), an object's srandom (#8821). */
+export function* execBuiltin(s, ctx) {
+  if (s.m === 'srandom') return execSrandom(s, ctx);
+  return yield* execMailbox(s, ctx);
+}
 
 export const NULL_T = { kind: 'null', w: 0 };
 const isHandle = t => t?.kind === 'class' || t?.kind === 'null';
@@ -76,6 +81,7 @@ export function declareClass(E, d) {
     sc.def(p.name, ent);
     cls.props.push({ name: p.name, t: pt, init: p.init, loc: p.loc, CE, ent });
   }
+  declareConstraints(CE, cls, d.constraints);   // (its rand properties and constraint blocks, #8821)
   const methods = d.methods.map(m => (m.qual?.extern ? externBody(E, d, m) : m));
   // (the constructor calls its base's first: super.new(…) written first, or added, with extends B(args)'s arguments)
   const baseNew = base?.methods.has('new');
@@ -223,9 +229,10 @@ export function propNode(E, h, name, loc) {
  * (IEEE 1800-2017 8.20) is the one of the object's class, chosen when it runs ({ op: 'vcall' } in an expression, an if
  * chain of { op: 'isa' } in a statement), but through super (h.sup), the base's.
  */
-export function callNode(E, h, m, args, loc, stmt) {
+export function callNode(E, h, m, args, loc, stmt, withC = null) {
   if (h.t.cls?.builtin) return builtinCall(E, h, m, args, loc, stmt);
   const cls = h.t.cls, ent = cls?.methods.get(m);
+  if (!ent && cls && (m === 'randomize' || m === 'srandom')) return randomizeNode(E, h, m, args, withC, loc, stmt);   // (built in, #8821)
   if (!ent) throw new ElabError(`class '${cls?.name ?? 'null'}' has no method '${m}'`, loc);
   if (ent.decl.ctor && !(h.sup && stmt)) throw new ElabError(`'new' is called by 'new(…)', or as super.new(…) in a constructor, not through a handle`, loc);
   access(E, ent.owner, ent.qual, `method '${m}'`, loc);
@@ -315,6 +322,7 @@ export function evalSvc(n, ctx) {
     }
     case 'cur': return ctx.newObj;
     case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
+    case 'rnd': return evalRandomize(n, ctx);   // (h.randomize(), #8821)
     case 'sprop': return staticBox(n.cell, ctx)[0];
     case 'copy': {
       const o = evalE(n.src, ctx);

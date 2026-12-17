@@ -108,6 +108,14 @@ test('#8689 solve … before …: the first variable\'s values equally likely, t
   assert.deepEqual(ks.slice(6).sort(), [0, 1, 2, 3, 4, 5]);
 });
 
+test('#8825 solve … before …: a first variable with a dist of its own drawn by its weights, not uniformly', () => {
+  const r = randomizer({ vars: [{ name: 'm', width: 2 }, { name: 'v', width: 4 }], constraints: 'm dist { 0 := 1, [1:2] :/ 2, 3 := 5 }; m == 0 -> v == 0; solve m before v;', seed: 5 });
+  const n = [0, 0, 0, 0], N = 4000;
+  for (let i = 0; i < N; i++) { const x = r.next(); n[Number(x.get('m'))]++; if (x.get('m') === 0n) assert.equal(x.get('v'), 0n); }
+  // (weights 1, 1, 1, 5 of 8; within 5 standard deviations: uniform's 1000 each is far outside)
+  [1 / 8, 1 / 8, 1 / 8, 5 / 8].forEach((p, i) => assert.ok(Math.abs(n[i] - N * p) < 5 * Math.sqrt(N * p * (1 - p)), `m = ${i}: ${n[i]} of ${N}`));
+});
+
 test('#8689 search: a large group\'s values found through its relations; groups apart drawn from streams of their own', () => {
   const r = randomizer({ vars: [{ name: 'a', width: 32 }, { name: 'b', width: 32 }, { name: 's', width: 16, signed: true }], constraints: 'a + b == 1000; a > 990; s < -100;', seed: 2 });
   assert.equal(r.solved, 'search');

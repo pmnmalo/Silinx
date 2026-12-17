@@ -167,6 +167,21 @@ program check (input logic clk, output logic rst, input logic [3:0] q);
 endprogram
 `;
 
+const RTB = `class Pkt;
+  rand bit [3:0] len;
+  constraint c { len inside {[2:5]}; }
+endclass
+module tb;
+  Pkt p = new;
+  int ok;
+  initial begin
+    repeat (4) begin ok = p.randomize() with { len != 3; }; $display("%0d %0d", ok, p.len >= 2 && p.len <= 5 && p.len != 3); end
+    ok = p.randomize() with { len > 7; };
+    $display("%0d", ok);
+  end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -203,6 +218,9 @@ before(async () => {
   await ok('new_project', { name: 'prog' });
   await ok('write_file', { project: 'prog', path: 'sim/tb.sv', text: GTB });
   await ok('set_top', { project: 'prog', sim_top: 'tb' });
+  await ok('new_project', { name: 'rnd' });
+  await ok('write_file', { project: 'rnd', path: 'sim/tb.sv', text: RTB });
+  await ok('set_top', { project: 'rnd', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -285,5 +303,12 @@ test("simulate runs a test bench's mailbox and semaphore: a bounded put waits fo
 test("simulate runs a test bench's program block: it reads the design after its edge, and the run ends with it (#8814)", async () => {
   const r = await ok('simulate', { project: 'prog', time_ns: 1000 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: q 3', 'note: simulation finished (its program blocks ended) at 35 ns']);
+  assert.deepEqual(r.data.warnings, []);
+});
+
+test("simulate randomizes a test bench's class: its constraints and a with block met, a failed randomize() 0 and its warning (#8821)", async () => {
+  const r = await ok('simulate', { project: 'rnd', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 1 1', 'print: 1 1', 'print: 1 1', 'print: 1 1',
+    "warning: randomize() of class 'Pkt' failed at 0 ns: no values of len found that meet \"constraint c (line 3)\", \"randomize() with (line 10)\" (200 attempts: they may conflict)", 'print: 0']);
   assert.deepEqual(r.data.warnings, []);
 });

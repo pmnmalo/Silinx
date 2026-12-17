@@ -180,7 +180,7 @@ test('#8034 flattenInterfaces: sources with no interface are the same objects; a
 
 // SystemVerilog's verification language: one error each, the module after it read
 const REFUSED = [
-  ['constraint', 'class C;\n  constraint c { x < 4; }\nendclass\n'],
+  ['constraint', 'module k;\n  constraint c { x < 4; }\nendmodule\n'],   // (in a class: randomization, #8821)
   ['import "DPI-C"', 'import "DPI-C" function int f(input int a);\n'],
   ['covergroup', 'module cg (input logic clk, input logic [1:0] a);\n  covergroup g @(posedge clk);\n    coverpoint a;\n  endgroup\nendmodule\n'],
   ['rand', 'module r;\n  rand bit [3:0] x;\nendmodule\n'],
