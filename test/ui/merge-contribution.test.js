@@ -174,11 +174,11 @@ const compareOff = (page) => page.eval(() => [...document.querySelectorAll('.dlg
 const openMerge = async (page) => { await page.menu('Project', 'Merge Contribution…'); await page.waitDialog('Merge Contribution'); };
 
 uiTest('#8841 Merge Contribution…: one Contribution: row, a folder or a .zip chosen or dropped, each merged; no Silinx project refused; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Prof', template: 'traffic-fpga', board: 'basys2' });
-  await page.openProject('Prof');
+  await makeProject(env, { name: 'Tutor', template: 'traffic-fpga', board: 'basys2' });
+  await page.openProject('Tutor');
   await exportZip(page, 'silinx');
-  const given = path.join(env.tmp, 'prof-given.zip');
-  await fs.copyFile(await waitDownload(page, 'Prof-silinx.zip'), given);
+  const given = path.join(env.tmp, 'tutor-given.zip');
+  await fs.copyFile(await waitDownload(page, 'Tutor-silinx.zip'), given);
   await openImport(page);
   await page.setFiles(FILE, [given]);
   await page.fill('.dlg-overlay input[type=text]', 'Eva');
@@ -195,8 +195,8 @@ uiTest('#8841 Merge Contribution…: one Contribution: row, a folder or a .zip c
   await fs.cp(path.join(env.server.workspace, 'Eva'), dir, { recursive: true });
   await fs.rm(path.join(dir, 'build'), { recursive: true, force: true });
   const files = await filesOf(dir);
-  await page.openProject('Prof');
-  const before = await readWs(env, 'Prof', FSM);
+  await page.openProject('Tutor');
+  const before = await readWs(env, 'Tutor', FSM);
 
   // the rows: Contribution: (Choose…, nothing chosen); Choose…'s menu, each item its picker; Compare disabled
   await openMerge(page);
@@ -208,6 +208,8 @@ uiTest('#8841 Merge Contribution…: one Contribution: row, a folder or a .zip c
   assert.deepEqual(await menuItems(page), ['Folder…', '.zip file…']);
   assert.deepEqual(await chooseItem(page, '.zip file…'), ['file']);
   assert.deepEqual(await page.eval((s) => [document.querySelector(s).accept, document.querySelector(s).multiple], FILE), ['.zip', false]);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
 
   // each way of giving the contribution: what was chosen and its project said, compared, merged (its line, no warning), undone
   const merged = [];
@@ -222,15 +224,15 @@ uiTest('#8841 Merge Contribution…: one Contribution: row, a folder or a .zip c
     merged.push(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .merge-file')].map((r) => [r.dataset.path, r.querySelector('.merge-state').textContent])));
     await page.dialogButton('Merge');
     await page.waitNoDialog();
-    await saidAfter(start, `^Merged ${label.replace(/[.'()]/g, '\\$&')} into 'Prof' \\(three-way[^)]*\\): .+\\. Undo Merge$`);
+    await saidAfter(start, `^Merged ${label.replace(/[.'()]/g, '\\$&')} into 'Tutor' \\(three-way[^)]*\\): .+\\. Undo Merge$`);
     const ls = await lines(page, start);
     assert.deepEqual(ls.filter((l) => /^(WARNING|ERROR)/.test(l)), [], `${label}: no warnings`);
-    assert.equal(JSON.parse(await readWs(env, 'Prof', FSM)).transitions[0].cond, 'night and req');
+    assert.equal(JSON.parse(await readWs(env, 'Tutor', FSM)).transitions[0].cond, 'night and req');
     merged.push(ls.find((l) => l.startsWith('Merged ')).replace(label, '<label>'));
     const undo = (await page.consoleText()).length;
     await page.menu('Project', 'Undo Merge');
-    await saidAfter(undo, '^Undid the last merge of \'Prof\': \\d+ file\\(s\\) put back, 0 removed\\.$');
-    assert.equal(await readWs(env, 'Prof', FSM), before);
+    await saidAfter(undo, '^Undid the last merge of \'Tutor\': \\d+ file\\(s\\) put back, 0 removed\\.$');
+    assert.equal(await readWs(env, 'Tutor', FSM), before);
   };
   // (a line of the console written after `start`: the same merge's line said again each time)
   const saidAfter = (start, src) => page.waitFor((st, s) => new RegExp(s, 'm').test(window.__console().slice(st)), [start, src], { what: `console /${src}/` });
@@ -238,9 +240,13 @@ uiTest('#8841 Merge Contribution…: one Contribution: row, a folder or a .zip c
   await mergeIt(() => page.setFiles(FILE, [zip]), 'eva-work.zip', 'eva-work.zip');
   await mergeIt(() => dropFolder(page, 'eva-dropped', files), `eva-dropped — ${files.length} file(s)`, 'the folder \'eva-dropped\'');
   await mergeIt(() => dropFile(page, 'eva-work.zip', zip64), 'eva-work.zip', 'eva-work.zip');
-  // (the same comparison and the same merge, whichever way it was given)
-  for (let i = 2; i < merged.length; i += 2) assert.deepEqual([merged[i], merged[i + 1]], [merged[0], merged[1]]);
+  // (the same comparison and the same merge, whichever way it was given: three-way, the folder taken from the
+  // workspace carrying no ancestor of its own, through the project's snapshot of its origin, the .zip through its own)
+  for (let i = 2; i < merged.length; i += 2) assert.deepEqual(merged[i], merged[0]);
   assert.deepEqual(merged[0].map(([p]) => p), [FSM, 'basys2/src/traffic.vhd']);
+  const FOLDER_LINE = "Merged <label> into 'Tutor' (three-way, through the project's snapshot of the contribution's origin): 2 file(s) written. Undo Merge";
+  const ZIP_LINE = "Merged <label> into 'Tutor' (three-way, through the ancestor the contribution carries): 2 file(s) written. Undo Merge";
+  assert.deepEqual([merged[1], merged[3], merged[5], merged[7]], [FOLDER_LINE, ZIP_LINE, FOLDER_LINE, ZIP_LINE]);
 
   // no Silinx project: an ISE project's folder, a folder with none, a file that is no .zip; refused, said, Compare disabled
   const from = (await page.consoleText()).length;
