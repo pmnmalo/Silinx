@@ -47,6 +47,7 @@ import { selectionValue, selectionPacer } from './collab-select.js';
 import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, roomUrl } from './collab-wire.js';
 import { VIEW_MS, OWNER_VIEW_MS } from './collab-pace.js';
 import { joinPacer, JOIN_LIMITS } from './collab-joins.js';
+import { editAuthors } from './collab-authors.js';
 
 // (the wire's constants and its marked frames, in a module of their own that imports nothing: the Cloudflare relay's
 // copy of the room's logic, #4541)
@@ -178,10 +179,11 @@ function participant({ conn, room, key, doc, awareness, owner, onEvent, viewMs =
 // an editor's edit, at its arrival: applied when `checked(frame)` gives it back (its signature the room's; null: not)
 // and `admit(bytes)` (#3527: what it changes, its size)
 async function applyEdit(doc, key, room, checked, frame, admit = () => true) {
-  const f = await checked(frame);
+  // (checked: the frame, or { frame, id } with the editor key's id that signed it, #4745)
+  const r = await checked(frame), f = r?.frame ?? r;
   if (!f) return false;
   const { bytes } = await unseal(key, room, f);
-  if (!admit(bytes)) return false;
+  if (!admit(bytes, r?.id ?? '')) return false;
   Y.applyUpdate(doc, bytes, 'remote');
   return true;
 }
@@ -192,7 +194,7 @@ export const NOT_INVITED = 'this editor link is not this shared project\'s, or i
 // (#4745: an edit checked against the editors' one key, a room of an older owner's page's; or against the keys of the
 // owner's list of them)
 const byKey = (room, verifier) => async frame => { const v = await verifier(); return v ? verifyFrame(v, room, frame) : null; };
-const byList = (room, keys) => async frame => (await verifyEdit(await keys(), room, frame))?.frame ?? null;
+const byList = (room, keys) => async frame => (await verifyEdit(await keys(), room, frame)) ?? null;
 
 /** The owner shares `doc`: the room opened on the relay at `url` (its share endpoint, with the server's token).
  *  Returns { room, key (the link's), editKey (an editor link's, with `editors`), peers(), setView(), connected(),
@@ -238,8 +240,10 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   // (#3527: an editor's edit refused, said, when it changes another part than the files and the drawings, or would take
   // the document past what a follower takes)
   const meter = docMeter(doc);
-  const admit = bytes => {
-    const why = editOutside(doc, bytes) || meter.over(limits.total, bytes.length);
+  // (an edit that writes as the owner, or as another editor, refused: core/collab-authors.js)
+  const authors = editAuthors(() => doc.clientID);
+  const admit = (bytes, editor) => {
+    const why = editOutside(doc, bytes) || meter.over(limits.total, bytes.length) || authors(bytes, editor);
     if (why) { onEvent({ type: 'error', message: `an editor's change was refused: ${why}` }); return false; }
     meter.add(bytes.length);
     return true;
@@ -519,6 +523,8 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
   ready.catch(() => {});
   let warned = false, left = false;
   let cur = null, owner = null, away = false, backs = 0, askAgain = false;   // (the connection now; the owner's client id; the owner away, back how often, #4850; its request to be listed made again, #5570)
+  // (an editor's edit that writes as the owner, or as another editor, refused: core/collab-authors.js)
+  const authors = editAuthors(() => owner);
   let ended = null, stopped = false, lostAt = null, timer = null;   // (why it ended; close() called; since when lost)
   // (the document past what a follower takes: left, said once; #3527: its bytes, whatever they hold, the updates and
   // the edits received counted; an editor's edit the owner refuses, refused here too, not applied)
@@ -600,7 +606,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
   };
   const frameIn = async (c, frame) => {
     if (left || ended) return;
-    if (frame[0] === KIND.edit) { let n = 0; if (await applyEdit(doc, key, room, checked, frame, b => { n = b.length; return !editOutside(doc, b) && !meter.over(limits.total, n); }).catch(() => false)) capped(c, n); return; }
+    if (frame[0] === KIND.edit) { let n = 0; if (await applyEdit(doc, key, room, checked, frame, (b, editor) => { n = b.length; return !editOutside(doc, b) && !meter.over(limits.total, n) && !authors(b, editor); }).catch(() => false)) capped(c, n); return; }
     // (another follower's awareness, marked by the room with who sent it, #3360; anything else is the owner's)
     const from = senderOf(frame);
     let m;
