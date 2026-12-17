@@ -1596,7 +1596,7 @@ version is unchanged). Its items, one per thing to verify, each name:
   the simulation's random seed, #8695: what `$random` and `$urandom` draw from; a Test Bench Wizard's random vectors are
   fixed when it writes them, their seed in its header), its run's `time_ns` and its `end` message, both optional; a formal
   item's proof (`proof`): `equivalence` with a `reference` module, the module's `assertions`, or a state diagram's or ASM
-  chart's `property` (`never`, `reach` a `state`, `exclusive` `outputs`), its `depth` optional, as Verify proves them.
+  chart's `property` (`never`, `reach` or `returns` a `state`, `exclusive` `outputs`), its `depth` optional, as Verify proves them.
 
 isqrt-fpga has one (#8704): a directed item, the display's bench `tb_isqrt` for `isqrt_top`, and a random one, the
 C function's constrained-random bench `tb_isqrt_random` for `isqrt` (its three cover points); a project made from it
@@ -1652,6 +1652,20 @@ SystemVerilog's `assert property (@(posedge clk) [disable iff (r)] [a |-> | a |=
   `silinx$live<N>`, 1 while an obligation is outstanding, and its register. The simulation runs them and reports nothing;
 - **not checked, with a warning:** an `assume property` with `s_eventually` (a fairness assumption), one with a pass or
   else action, and one with no clocking event.
+
+In VHDL, Verify reads PSL's `assert always ([a ->] [next] eventually! b) [abort r] @rising_edge(clk);` (#8774):
+- **its forms:** VHDL-2008's directive, among the architecture's statements, or the same in a comment, `-- psl assert …`,
+  which every VHDL standard reads (as GHDL does with `-fpsl`). Another comment that names psl is a comment;
+- **its meaning:** that of the Verilog form, `next` for `|=>` and `abort r` for `disable iff (r)`; `a` and `b` are
+  conditions (a `std_logic` is true at '1');
+- **the simulation:** as in Verilog. The front end writes its monitor in VHDL and reads it, its signals named as the
+  Verilog ones;
+- **not checked, with a warning:** any other PSL property (`always (a -> next b)`…), and one with no clock (`@`).
+
+A state diagram's or an ASM chart's Verify Property… has a liveness property too, **returns**: the machine always
+returns to state S. The drawing's HDL copy gets it as `-- psl assert always (eventually! (state_reg = S_S))
+@rising_edge(clk);` in VHDL and `assert property (@(posedge clk) s_eventually (state_reg == S_S));` in Verilog. Its
+counterexample is a loop that keeps the machine away from S, with its test bench.
 
 Verify Assertions proves the module's liveness properties with its assertions (`core/verify-live.js`). Yosys makes the
 flat module an AIG, each live wire an output and its assumptions one more (`miter -assert`). Silinx then translates it

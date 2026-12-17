@@ -5,6 +5,8 @@
 //   never:     the machine never reaches state S          (assert state_reg /= S_S)
 //   reach:     the machine reaches state S                (the same assertion: its counterexample is the way there)
 //   exclusive: two 1-bit outputs or more are never 1 together (assert no two of them are 1)
+//   returns:   the machine always returns to state S          (a liveness property, #8774: VHDL's PSL
+//              always (eventually! state_reg = S_S), Verilog's s_eventually; its counterexample, a loop that keeps away)
 // A counterexample's test bench holds the copy and the bench (sim/verify_<module>): the simulation reports the
 // property's assertion at the clock cycle the proof found.
 //
@@ -15,12 +17,12 @@ import { generateFsm } from './fsm-hdl.js';
 import { normalizeFsm } from './fsm.js';
 import { generate as generateAsm } from './asm-gen.js';
 import { normalizeModel as normalizeAsm } from './asm.js';
-import { verifyAssertions, HOW, assertProvedBy } from './verify-assert.js';
+import { verifyAssertions, HOW, assertProvedBy, before } from './verify-assert.js';
 import { VERIFY_DEPTH, timeoutEnd } from './verify.js';
 import { counterexampleBench, benchName } from './verify-bench.js';
 
 export const PROPERTY_PROCESS = 'Verify Property';
-const PROPERTY_KINDS = ['never', 'reach', 'exclusive'];
+const PROPERTY_KINDS = ['never', 'reach', 'exclusive', 'returns'];
 
 // the drawing normalized, its states' and 1-bit outputs' names
 function drawingOf(drawing) {
@@ -34,6 +36,7 @@ function drawingOf(drawing) {
 function propertyText(p) {
   if (p.kind === 'never') return `never reaches state ${p.state}`;
   if (p.kind === 'reach') return `reaches state ${p.state}`;
+  if (p.kind === 'returns') return `always returns to state ${p.state}`;
   return `never has ${p.outputs.slice(0, -1).join(', ')} and ${p.outputs[p.outputs.length - 1]} both 1`;
 }
 
@@ -68,7 +71,10 @@ export function propertyCopy(drawing, p, lang, { withCheck = true } = {}) {
     const pairs = p.outputs.flatMap((a, i) => p.outputs.slice(i + 1).map(b => [a, b]));
     check = V ? `not (${pairs.map(([a, b]) => `(${a} = '1' and ${b} = '1')`).join(' or ')})` : `!(${pairs.map(([a, b]) => `(${a} && ${b})`).join(' || ')})`;
   } else check = V ? `state_reg /= S_${p.state}` : `state_reg != S_${p.state}`;
-  const line = V ? `    verify_property : assert ${check} report "${msg}" severity error;` : `    always @* verify_property: assert (${check}) else $error("${msg}");`;
+  let line = V ? `    verify_property : assert ${check} report "${msg}" severity error;` : `    always @* verify_property: assert (${check}) else $error("${msg}");`;
+  // (returns: a liveness property, of the machine's clock; VHDL's as a PSL comment, read by every standard)
+  if (p.kind === 'returns') line = V ? `    -- psl assert always (eventually! (state_reg = S_${p.state})) @rising_edge(${d.m.clock});`
+    : `    assert property (@(posedge ${d.m.clock}) s_eventually (state_reg == S_${p.state}));`;
   const comment = `${V ? '--' : '//'} the property Verify proves (#3177): '${d.m.name}' ${propertyText(p)}`;
   if (!withCheck) return { name, path: `sim/${name}.${V ? 'vhd' : 'v'}`, lang: g.lang, text, check: line };
   text = V ? text.replace(/\nend architecture rtl;/, `\n    ${comment}\n${line}\n\nend architecture rtl;`)
@@ -94,7 +100,8 @@ export async function verifyProperty(sources, { drawing, property: p, depth = VE
 }
 
 // what a failed property's counterexample shows
-const failsText = r => (r.property.kind === 'never' ? `reaches state ${r.property.state}`
+const failsText = r => (r.property.kind === 'returns' ? `keeps away from state ${r.property.state} while clock cycles ${r.live.loop.from} to ${r.live.loop.to} repeat`
+  : r.property.kind === 'never' ? `reaches state ${r.property.state}`
   : `has ${r.property.outputs.filter(o => r.cycles[r.cycle - 1]?.uut[o] === '1').join(' and ') || r.property.outputs.join(', ')} both 1`);
 
 /**
@@ -103,7 +110,8 @@ const failsText = r => (r.property.kind === 'never' ? `reaches state ${r.propert
  */
 export function propertyBench(r, drawing = null) {
   const p = r.property, name = benchName(r.module);
-  const about = p.kind === 'reach' ? `'${r.module}' reaches state ${p.state} at clock cycle ${r.cycle}` : `'${r.module}' ${failsText(r)} at clock cycle ${r.cycle}`;
+  const about = p.kind === 'reach' ? `'${r.module}' reaches state ${p.state} at clock cycle ${r.cycle}`
+    : p.kind === 'returns' ? `'${r.module}' ${failsText(r)}${before(r.live.loop)} (the loop twice)` : `'${r.module}' ${failsText(r)} at clock cycle ${r.cycle}`;
   let prelude = r.copy.text, checks = [];
   if (p.kind === 'exclusive') {
     const c = propertyCopy(drawing || r.drawing, p, r.copy.lang, { withCheck: false });
@@ -124,7 +132,7 @@ export function propertyMessages(r, { bench = null } = {}) {
     return M;
   }
   const p = r.property, what = propertyText(p);
-  M.push({ text: `Proving that '${r.module}' ${what}: ${HOW(r.depth)}.`, kind: 'info' });
+  M.push({ text: `Proving that '${r.module}' ${what}: ${p.kind === 'returns' ? `ABC's bmc3 for a loop of at most ${r.depth} clock cycle(s), then its pdr` : HOW(r.depth)}.`, kind: 'info' });
   const warns = r.warnings.map(w => ({ text: `WARNING:Verify - ${w}`, kind: 'warn' }));
   M.push(...warns);
   if (r.status === 'timeout') {
@@ -147,6 +155,7 @@ export function propertyMessages(r, { bench = null } = {}) {
     }
     return M;
   }
+  if (p.kind === 'returns') return returnsMessages(M, r, { bench, end, warns: warns.length });
   if (r.status === 'proved') {
     M.push({ text: `Proved: '${r.module}' ${what}, for every input sequence (${assertProvedBy(r)}).`, kind: 'ok' });
     end(true, warns.length);
@@ -161,3 +170,21 @@ export function propertyMessages(r, { bench = null } = {}) {
   }
   return M;
 }
+
+// (#8774) the messages of returns, a liveness property: proved, its loop, or bounded
+function returnsMessages(M, r, { bench, end, warns }) {
+  const p = r.property;
+  if (r.status === 'proved') {
+    M.push({ text: `Proved: '${r.module}' always returns to state ${p.state}, for every input sequence (no loop of its states keeps it away: ${r.live.method === 'pdr' ? 'ABC\'s pdr' : 'every reachable state explored, ABC\'s bmc3'}).`, kind: 'ok' });
+    end(true, warns);
+  } else if (r.status === 'failed') {
+    M.push({ text: `ERROR:Verify - '${r.module}' ${failsText(r)} forever${before(r.live.loop)}.`, kind: 'err' });
+    if (bench) M.push({ text: `The counterexample's test bench: ${bench} (it replays the ${r.cycle} clock cycle(s), the loop twice, in the simulator).`, kind: 'info' });
+    end(false);
+  } else {
+    M.push({ text: `WARNING:Verify - no loop of the first ${r.depth} clock cycle(s) keeps '${r.module}' away from state ${p.state}, but it is not proved (ABC's pdr did not succeed): a larger depth checks longer loops.`, kind: 'warn' });
+    end(true, warns + 1);
+  }
+  return M;
+}
+

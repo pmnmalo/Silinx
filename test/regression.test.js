@@ -121,7 +121,8 @@ test('#8704 the plan\'s problems, each naming its item', () => {
   assert.deepEqual(probs([item('a', 'formal', { proof: 'assertions', reference: 'r', depth: 1001 })]), ['item \'a\': check: reference: an equivalence\'s only', 'item \'a\': check: depth: 1 to 1000 cycles']);
   assert.deepEqual(probs([item('a', 'formal', { proof: 'property', property: 'reach' })]), ['item \'a\': check: state: the state of the drawing']);
   assert.deepEqual(probs([item('a', 'formal', { proof: 'property', property: 'exclusive', outputs: ['x'] })]), ['item \'a\': check: outputs: two or more 1-bit outputs']);
-  assert.deepEqual(probs([item('a', 'formal', { proof: 'property', property: 'always' })]), ['item \'a\': check: property: never, reach, exclusive']);
+  assert.deepEqual(probs([item('a', 'formal', { proof: 'property', property: 'returns' })]), ['item \'a\': check: state: the state of the drawing']);   // (#8774)
+  assert.deepEqual(probs([item('a', 'formal', { proof: 'property', property: 'always' })]), ['item \'a\': check: property: never, reach, exclusive, returns']);
 });
 
 test('#8704 the test benches: the simulation files\' modules with no ports; the checks of a plan in order, a random item\'s seeds, the other benches once', () => {

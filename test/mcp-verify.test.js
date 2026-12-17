@@ -104,7 +104,7 @@ test('verify: the refusals', async () => {
   assert.deepEqual([m.isError, m.text], [true, 'verify: xc3s250e/sim/verify_cnt.vhd exists and is not a test bench of Verify: rename it, or give test_bench false']);
   assert.equal(await P.readFile('v', 'xc3s250e/sim/verify_cnt.vhd'), '-- mine\n');
   const none = await call('verify', { project: 'v' });
-  assert.deepEqual([none.isError, none.text], [true, ['Started : "Verify Assertions".', 'ERROR:Verify - \'cnt\' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…), assert property (@(posedge clk) …) or a liveness property, assert property (@(posedge clk) a |-> s_eventually b))', 'Process "Verify Assertions" failed'].join('\n')]);
+  assert.deepEqual([none.isError, none.text], [true, ['Started : "Verify Assertions".', 'ERROR:Verify - \'cnt\' has no assertion to prove (VHDL: assert … severity warning, error or failure, or a liveness property, assert always (a -> eventually! b) @rising_edge(clk); Verilog: assert (…), assert property (@(posedge clk) …) or a liveness property, assert property (@(posedge clk) a |-> s_eventually b))', 'Process "Verify Assertions" failed'].join('\n')]);
   assert.equal((await call('verify', { project: 'nope', reference: 'x' })).text, 'verify: no project \'nope\' in the workspace');
 });
 
@@ -207,4 +207,14 @@ endmodule
   assert.deepEqual([r.isError, r.data.status, r.data.live, r.data.testBench, r.data.counterexample.length],
     [false, 'failed', { status: 'failed', property: { file: 'xc3s250e/src/t.v', line: 6 }, loop: { from: 2, to: 2 } }, 'xc3s250e/sim/verify_t.v', 3]);
   assert.ok(r.data.replay.includes('VERIFY: 3 clock cycle(s) replayed'), r.text);
+});
+
+test('#8774 verify with the property returns: traffic\'s lights kept away from CARS by a timer never done, its loop replayed', async () => {
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'tr' });
+  const r = await ok('verify', { project: 'tr', module: 'traffic', property: 'returns', state: 'CARS' });
+  assert.equal(r.text, ['Started : "Verify Property".', 'Proving that \'traffic\' always returns to state CARS: ABC\'s bmc3 for a loop of at most 20 clock cycle(s), then its pdr.',
+    'ERROR:Verify - \'traffic\' keeps away from state CARS while clock cycles 2 to 2 repeat forever, after the 1 before them.',
+    'The counterexample\'s test bench: basys2/sim/verify_traffic.vhd (it replays the 3 clock cycle(s), the loop twice, in the simulator).',
+    'Process "Verify Property" failed', 'Simulation of verify_traffic:', '  VERIFY: 3 clock cycle(s) replayed'].join('\n'));
+  assert.deepEqual([r.data.status, r.data.holds, r.data.cycle, r.data.live, r.data.property], ['failed', false, 3, { status: 'failed', loop: { from: 2, to: 2 } }, { kind: 'returns', state: 'CARS' }]);
 });

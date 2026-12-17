@@ -22,7 +22,7 @@ export const VERIFY_TOOLS = [
       time_limit: { type: 'number', description: 'Seconds the check may take at most (default 60, at most 3600), as the dialogs\' Time limit: past it, the result is timeout, with the cycles checked by then (checked).' },
       language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'The counterexample\'s test bench\'s language (default: the module\'s).' },
       test_bench: { type: 'boolean', description: 'Write the counterexample\'s test bench and replay it (default true).' },
-      property: { type: 'string', enum: ['never', 'reach', 'exclusive'], description: 'A property of the module\'s state diagram or ASM chart to prove instead: never (it never reaches state), reach (it reaches state: the way there is the counterexample), exclusive (the 1-bit outputs never 1 together); the test bench asserts it.' },
+      property: { type: 'string', enum: ['never', 'reach', 'exclusive', 'returns'], description: 'A property of the module\'s state diagram or ASM chart to prove: never (it never reaches state), reach (it reaches state: the way there is the counterexample), exclusive (the 1-bit outputs never 1 together), returns (it always returns to state).' },
       state: STR('The property\'s state (never, reach): its name in the drawing.'),
       outputs: { type: 'array', items: { type: 'string' }, description: 'The property\'s 1-bit outputs (exclusive): two or more.' },
     }, required: ['project'], additionalProperties: false },
@@ -84,6 +84,8 @@ export const VERIFY_TOOLS = [
           ...(r.status === 'bounded' && r.beyond ? { beyond: r.beyond } : {}),
           ...(r.status === 'timeout' ? { timeLimit, checked: r.checked } : {}),
           ...(r.status === 'failed' ? { cycle: r.cycle, counterexample: r.cycles, testBench: bench, replay } : {}),
+          // (returns, a liveness property, #8774: its verdict, its method or its loop)
+          ...(r.live ? { live: { status: r.live.status, ...(r.live.method ? { method: r.live.method } : {}), ...(r.live.loop ? { loop: r.live.loop } : {}) } } : {}),
           errors: r.errors, warnings: r.warnings };
         return { text: lines.join('\n'), data, isError: r.status === 'error', untrusted: failed(r) };
       }

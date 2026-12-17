@@ -19,7 +19,7 @@ export const PLAN_PATH = 'verification.json';
 const PLAN_VERSION = 1;
 const METHODS = ['directed', 'random', 'formal'];
 const PROOFS = ['equivalence', 'assertions', 'property'];
-const PROPERTIES = ['never', 'reach', 'exclusive'];
+const PROPERTIES = ['never', 'reach', 'exclusive', 'returns'];
 // a bench's run, at most (core/regression.js): its simulated time, and a random item's seeds
 const MAX_TIME_NS = 1e9;
 const MAX_SEEDS = 100;

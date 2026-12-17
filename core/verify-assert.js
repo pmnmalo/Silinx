@@ -67,7 +67,7 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   } catch (e) { return error(`'${uut.unit.name}' cannot be verified: ${e.message}`); }
   // (its liveness properties, #8774: their wires in the flat module)
   const lives = liveOf(text);
-  if (!asserts && !lives.length) return error(`'${uut.unit.name}' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…), assert property (@(posedge clk) …) or a liveness property, assert property (@(posedge clk) a |-> s_eventually b))`);
+  if (!asserts && !lives.length) return error(`'${uut.unit.name}' has no assertion to prove (VHDL: assert … severity warning, error or failure, or a liveness property, assert always (a -> eventually! b) @rising_edge(clk); Verilog: assert (…), assert property (@(posedge clk) …) or a liveness property, assert property (@(posedge clk) a |-> s_eventually b))`);
   const lines = [];
   const log = l => { lines.push(l); onLine(l); };
   const t0 = Date.now(), left = () => timeLimit - (Date.now() - t0) / 1000;
@@ -190,6 +190,9 @@ export function assertMessages(r, { top = r.top, bench = null } = {}) {
   return M;
 }
 
+// (#8774) a loop's cycles before it, when there are some
+export const before = loop => (loop.from > 1 ? `, after the ${loop.from - 1} before them` : '');
+
 // (#8774) the messages of a proof with liveness properties: the assertions' verdict (out.safety), then the liveness's
 function liveMessages(M, r, { top, bench, end, warns }) {
   const lv = r.live;
@@ -205,7 +208,7 @@ function liveMessages(M, r, { top, bench, end, warns }) {
     M.push({ text: `Proved: the ${what} of '${top}' ${r.lives === 1 ? 'holds' : 'hold'} for every input sequence (no loop of its states leaves an obligation open: ${lv.method === 'pdr' ? 'ABC\'s pdr' : 'every reachable state explored, ABC\'s bmc3'}).`, kind: 'ok' });
   } else if (lv.status === 'failed') {
     const { property: p, loop } = lv;
-    M.push({ text: `ERROR:Verify - a liveness property of '${top}' fails: ${p.file}:${p.line}: its obligation stays open forever when clock cycles ${loop.from} to ${loop.to} repeat, after the ${loop.from - 1} before them.`, kind: 'err' });
+    M.push({ text: `ERROR:Verify - a liveness property of '${top}' fails: ${p.file}:${p.line}: its obligation stays open forever when clock cycles ${loop.from} to ${loop.to} repeat${before(loop)}.`, kind: 'err' });
     if (bench) M.push({ text: `The counterexample's test bench: ${bench} (it replays the ${r.cycle} clock cycle(s), the loop twice, in the simulator).`, kind: 'info' });
     end(false);
     return M;

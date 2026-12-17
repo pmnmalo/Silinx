@@ -16,6 +16,7 @@ export const VERIFY_PT = {
   'Time limit (s):': 'Tempo limite (s):',
   'Property:': 'Propriedade:', 'State:': 'Estado:', 'Outputs (1 bit):': 'Saídas (1 bit):',
   'Never reaches a state': 'Nunca alcança um estado', 'Reaches a state': 'Alcança um estado', 'Outputs never 1 together': 'Saídas nunca a 1 em simultâneo',
+  'Always returns to a state': 'Regressa sempre a um estado',
   'Proves that the module\'s assertions hold for every input sequence, or shows the first clock cycle where one fails.':
     'Prova que as asserções do módulo se verificam para qualquer sequência de entradas, ou mostra o primeiro ciclo de relógio em que uma falha.',
 };
