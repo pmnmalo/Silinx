@@ -311,7 +311,7 @@ test('#6924 the rate-limiting binding RATE_LIMITER, when the Worker has it: each
 });
 
 test('the limits: a follower\'s frame too large closes it (1009), the room and the others kept; followers per room', async () => {
-  const r = await relayWith({ ...RELAY_LIMITS, followerFrame: 100, followers: 2 });
+  const r = await relayWith({ ...RELAY_LIMITS, followerFrame: 300, followers: 2 });
   const owner = await shareRoom({ url: share(r), token: KEY, doc: owned(), user: { name: 'Ana' } });
   const errors = [];
   const fol = await followRoom({ url: follow(r), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Rui' }, onEvent: errorsOf(errors) });
@@ -321,7 +321,7 @@ test('the limits: a follower\'s frame too large closes it (1009), the room and t
   big.send(JSON.stringify({ type: 'join', v: PROTOCOL, room: owner.room, client: 9 }));
   await until(() => roomOf(r, owner.room).followers.size === 2, 'the second follower in');
   await assert.rejects(followRoom({ url: follow(r), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Eva' } }), /has 2 followers already/);
-  big.send(new Uint8Array(200));
+  big.send(new Uint8Array(600));
   assert.equal(await new Promise(x => big.on('close', c => x(c))), 1009);
   await until(() => roomOf(r, owner.room).followers.size === 1, 'the large one gone');
   owner.doc.getMap('files').get('src/top.vhd').insert(0, '-- kept\n');
