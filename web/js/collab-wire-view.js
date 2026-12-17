@@ -4,7 +4,7 @@
 // on this computer for that shared project (its owner, its name and the drawing's path), applied when the drawing opens
 // (the file's style until a choice is made) and saved when it changes; never sent.
 //   keepWireStyles(docs, where)      where: { owner, project }; called on every track of collab-follow.js
-import { editorOf } from './collab-drawing.js';
+import { editorOf } from './collab-editor.js';
 import { isWireStyle } from '/core/wire-style.js';
 
 const KEY = 'silinx.collab.wireStyles', MAX = 200;

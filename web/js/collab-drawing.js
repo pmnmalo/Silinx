@@ -12,12 +12,11 @@
 //   bindDrawing(d, doc, path, { mine, say }) -> unbind()      keepDrawingsBound(bound, docs, doc, editable, opts)
 import * as Y from 'yjs';
 import { putDrawing, drawingModel, drawingMap, pruneDrawing, sameModel, withView } from '/core/collab-model.js';
+import { editorOf, modelOf } from './collab-editor.js';
 
 const RETRY_MS = 120, MERGE_MS = 1500;
-/** The editor of a drawing edited live (#3183: a state diagram's, a truth table's, an ASM chart's, a Petri net's, a
- *  schematic's, a circuit's: #4203), null: none; modelOf(editor): its model (a schematic's, its document). */
-export const editorOf = d => d?.fsmEditor || d?.ttEditor || d?.asmEditor || d?.petriEditor || d?.schEditor || d?.circuitEditor || null;
-export const modelOf = ed => (ed.getModel ? ed.getModel() : ed.getDoc());
+// (a drawing's editor and its model: a module of their own, without Yjs, read at start-up, #8442)
+export { editorOf, modelOf };
 const same = sameModel;
 
 /** A drawing's editor (d: its document, its editor editorOf(d)) bound to its structure; first made the same, the

@@ -24,8 +24,11 @@ import { bootSize, eagerSize, why } from '../scripts/boot-size.mjs';
 // (tbwizard.js) loaded on first use, its helper designSources a module of its own (#8698): 682 → 681 modules, 3,650 →
 // 3,635 KiB, the budget kept as it was; then main at 3,644 KiB, the measure made the same on every build (#8443: the
 // static closure in one bundle, its dynamic imports out, not tree-shaken, rather than the split bundle's eager chunks,
-// whose names esbuild renamed in a race, 3,650 or 3,651 KiB on one commit): 3,736 KiB, the budget its 6 KiB above as before
-const BUDGET = { modules: 682, eagerKiB: 3742 };
+// whose names esbuild renamed in a race, 3,650 or 3,651 KiB on one commit): 3,736 KiB, the budget its 6 KiB above as before;
+// on 2026-12-17 Yjs off the start-up (#8442: a drawing's editor and its view settings read without the live binding,
+// collab-editor.js and core/collab-kinds.js): 682 → 645 modules, 3,736 → 3,623 KiB, the budget lowered with the same
+// headroom
+const BUDGET = { modules: 646, eagerKiB: 3629 };
 
 const size = bootSize();
 
@@ -124,6 +127,18 @@ test('#8698 the Test Bench Wizard loads on first use, not at start-up: the truth
   assert.ok(why(r.graph, 'web/js/design-sources.js'), 'design-sources.js: the truth table\'s, at start-up');
   // (the wizard's module still exports it, as before: its re-export)
   assert.match(fs.readFileSync(new URL('../web/js/tbwizard.js', import.meta.url), 'utf8'), /^export \{ designSources \};/m);
+});
+
+test('#8442 Yjs loads with a shared or followed project, not at start-up: the live binding of the drawings off the chain', async () => {
+  const r = await size;
+  for (const late of ['node_modules/yjs/dist/yjs.mjs', 'web/js/collab-drawing.js', 'core/collab-model.js']) assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  assert.ok(why(r.graph, 'web/js/collab-editor.js'), 'collab-editor.js: project-watch.js\'s, at start-up');
+  // (the modules they moved out of still export them, the same functions)
+  const [model, kinds] = await Promise.all([import('../core/collab-model.js'), import('../core/collab-kinds.js')]);
+  for (const k of ['viewFields', 'withoutView', 'withView']) assert.equal(model[k], kinds[k], k);
+  assert.deepEqual([kinds.viewFields('a.sch.json'), kinds.viewFields('b.circ.json'), kinds.viewFields('c.fsm.json'), kinds.viewFields('d.vhd')], [['wireStyle'], ['wireStyle'], [], []]);
+  assert.deepEqual(kinds.withView('a.sch.json', { wires: [], wireStyle: 'curved' }, '{"wireStyle":"direct"}'), { wires: [], wireStyle: 'direct' });
+  assert.match(fs.readFileSync(new URL('../web/js/collab-drawing.js', import.meta.url), 'utf8'), /^export \{ editorOf, modelOf \};/m);
 });
 
 test('#7728 the Collaboration tab\'s module loads as the app starts, not statically: its page\'s modules (git\'s, live sharing\'s, the relay\'s) none of the first paint\'s', async () => {

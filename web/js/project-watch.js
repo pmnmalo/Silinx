@@ -10,8 +10,8 @@ import { S, activateDoc, closeDoc, openFile, refreshSummary, setDirty, flushDoc 
 import { reloadProject } from './project.js';
 import { restoreImplStatus, saveImplStatus } from './processes.js';
 import { editsDrawingHere } from './collab-state.js';
-import { editorOf, modelOf } from './collab-drawing.js';
-import { withView } from '/core/collab-model.js';
+import { editorOf, modelOf } from './collab-editor.js';
+import { withView } from '/core/collab-kinds.js';
 import { textTag } from '/core/text-tag.js';
 import { runState } from './state-run.js';
 import { docsState } from './state-docs.js';

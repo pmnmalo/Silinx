@@ -28,7 +28,7 @@ import { normalizeModel as normalizeAsm } from './asm.js';
 import { normalizePetri } from './petri.js';
 import { normalizeDoc } from './schdoc.js';
 import { normalizeCircuit } from './circuit.js';
-import { drawingKind, liveDrawing } from './collab-kinds.js';
+import { drawingKind, liveDrawing, VIEW_FIELDS, viewFields, withoutView, withView } from './collab-kinds.js';
 export { drawingKind, liveDrawing };
 
 // the truth table's shape (#3183): its outputs a collection keyed by their names (two participants adding one output
@@ -76,36 +76,18 @@ const schModel = sh => normalizeDoc(ordered(sh, SCH_KEYS));
  *  participant's new objects' ids made its own (ids that are names, a truth table's outputs, are not); seqIds: a new
  *  object's id another one has in the structure already made the next free one of its sequence (a circuit's); view:
  *  its settings that are how a participant sees it, not the drawing (#4239: the wires' style), never in the structure. */
+// (the view settings moved to the light collab-kinds.js, which the start-up reads without Yjs, #8442)
+export { viewFields, withoutView, withView };
 const DRAWING_KINDS = Object.freeze({
   fsm: { collections: ['states', 'transitions'], refs: { transitions: { from: 'states', to: 'states' } }, setRefs: { initial: 'states' }, shape: normalizeFsm, model: normalizeFsm, ownIds: true },
   tt: { collections: ['outputs'], refs: {}, setRefs: {}, shape: ttShape, model: ttModel, ownIds: false },
   asm: { collections: ['nodes', 'edges'], refs: { edges: { from: 'nodes', to: 'nodes' } }, setRefs: { initial: 'nodes' }, shape: normalizeAsm, model: normalizeAsm, ownIds: true },
   pn: { collections: ['places', 'transitions', 'arcs'], refs: { arcs: { from: ['places', 'transitions'], to: ['places', 'transitions'] } }, setRefs: {}, shape: normalizePetri, model: normalizePetri, ownIds: true },
-  sch: { collections: SCH_COLLS, refs: {}, setRefs: {}, shape: schShape, model: schModel, ownIds: true, view: ['wireStyle'] },
+  sch: { collections: SCH_COLLS, refs: {}, setRefs: {}, shape: schShape, model: schModel, ownIds: true, view: VIEW_FIELDS.sch },
   // (the circuit, #4203: its parts' ids are their names, U3, S1, the HDL's ports and labels: a new one another
   // participant took already becomes the next free one of its sequence, U4, never U3~x)
-  circ: { collections: ['parts', 'wires'], refs: {}, setRefs: {}, shape: normalizeCircuit, model: normalizeCircuit, ownIds: false, seqIds: true, view: ['wireStyle'] },
+  circ: { collections: ['parts', 'wires'], refs: {}, setRefs: {}, shape: normalizeCircuit, model: normalizeCircuit, ownIds: false, seqIds: true, view: VIEW_FIELDS.circ },
 });
-/** A drawing's view settings (#4239): how each participant sees it (a schematic's or a circuit's wires drawn Direct,
- *  Orthogonal or Curved, core/wire-style.js), each one's own, never shared: left out of the structure, its file's kept
- *  by the owner's writes. [] for a kind that has none. */
-export const viewFields = path => DRAWING_KINDS[drawingKind(path)]?.view || [];
-/** A model with its view settings left out (a copy). */
-export function withoutView(path, model) {
-  const out = { ...model };
-  for (const k of viewFields(path)) delete out[k];
-  return out;
-}
-/** A model with the view settings of `from` (a model, or a file's text: the owner's file, the editor's own model) put
- *  back; a copy. */
-export function withView(path, model, from) {
-  let v = from;
-  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } }
-  const out = withoutView(path, model);
-  for (const k of viewFields(path)) if (v && typeof v === 'object' && k in v) out[k] = v[k];
-  return out;
-}
-
 /** What a follower takes of a room's drawings (#3361: the owner may be hostile): their objects, all together. */
 export const DRAWING_OBJECTS_MAX = 100_000;
 
