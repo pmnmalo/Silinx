@@ -272,9 +272,38 @@ end
 
 Not yet: `foreach`, `unique` and `disable soft` in a constraint, and `randomize(v)` of chosen properties.
 
+### Functional coverage
+
+A **covergroup** counts the values a test bench saw: each `coverpoint` sorts its expression's values into **bins**, and
+the covergroup's coverage is the share of its bins hit. It samples at its event, or when `sample()` is called:
+
+```systemverilog
+covergroup cg @(posedge clk);
+  c_op: coverpoint op;                       // automatic bins, one per value
+  c_data: coverpoint data iff (en) {         // sampled only while en is 1
+    bins zero = {0};
+    bins low[2] = {[1:8]};                   // two bins: 1 to 4, 5 to 8
+    bins high = {[200:$]};
+    ignore_bins skip = {100};
+    illegal_bins bad = {99};                 // an error in the console when sampled
+  }
+endgroup
+cg c1 = new;
+…
+$display("%0.2f%%", c1.get_coverage());
+```
+
+`covergroup cg with function sample(bit [3:0] v);` samples the values given, `c1.sample(x)`. `option.at_least`,
+`option.auto_bin_max` and `option.weight` set how bins count. `get_inst_coverage()` is one instance's coverage,
+`get_coverage()` its type's (every instance merged), `$get_coverage()` every covergroup's; `stop()` and `start()` pause
+its sampling. With **Coverage** on, the Coverage report lists each covergroup's coverpoints, their bins hit and never hit,
+and the console warns of the bins never hit.
+
+Not yet: `cross`, transition and `wildcard` bins, covergroup arguments, and covergroups in a class.
+
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): covergroups and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): crosses and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

@@ -6,7 +6,7 @@ import { itemMethods } from './parser-items.js';
 import { stmtMethods } from './parser-stmts.js';
 import { exprMethods } from './parser-exprs.js';
 import { assertMethods } from './parser-assert.js';
-import { refuseMethods } from './parser-refuse.js';
+import { refuseMethods, coverMethods } from './parser-refuse.js';
 import { nestingMethods } from './parser-nesting.js';
 import { genChain } from '../util.js';
 
@@ -173,6 +173,11 @@ class Parser {
         if (this.accept(':')) this.next();
       } else if (this.word('class') || (this.word('virtual') && this.word('class', this.peek()))) {
         try { unitDecls.push(this.classDecl()); } catch (e) { if (!(e instanceof Sync)) throw e; this.sync(); }
+      } else if (this.word('covergroup')) {
+        // (a covergroup of the file: one sampled by sample() only, #8829)
+        const { cls, proc, tok } = this.covergroupDecl();
+        if (proc) this.error('a covergroup outside a module has no sampling event: call its sample()', tok);
+        unitDecls.push(cls);
       } else if (this.verificationWord()) {
         // (a covergroup, the DPI…: SystemVerilog's verification language, refused, #8034)
         this.refuseVerification(this.verificationWord());
@@ -586,6 +591,8 @@ class Parser {
       if (this.accept(';')) return;
       // (SystemVerilog's verification language, refused, #8034: a class, a covergroup, a mailbox…; rand / randc the
       // declaration after it read)
+      // (a covergroup: a class, and its sampling event a process of the module, #8829)
+      if (this.word('covergroup')) { const { cls, proc } = this.covergroupDecl(); decls.push(cls); if (proc) items.push(proc); return; }
       const refused = this.verificationWord();
       if (refused) { this.refuseVerification(refused); if (refused !== 'rand' && refused !== 'randc') return; }
       if (this.word('class') || (this.word('virtual') && this.word('class', this.peek()))) return decls.push(this.classDecl());
@@ -892,4 +899,4 @@ class Parser {
   }
 }
 // (its generate blocks, functions and instances, statements and expressions: parser-items.js, parser-stmts.js, parser-exprs.js)
-Object.assign(Parser.prototype, itemMethods, stmtMethods, exprMethods, assertMethods, nestingMethods, refuseMethods);
+Object.assign(Parser.prototype, itemMethods, stmtMethods, exprMethods, assertMethods, nestingMethods, refuseMethods, coverMethods);

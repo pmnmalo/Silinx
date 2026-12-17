@@ -2,7 +2,8 @@
 // A simulation's Coverage report as a document (#8661, the verification roadmap's phase 1, #8659: core/coverage.js's): its
 // toolbar (Refresh), the instances of the hierarchy, each with its statements, branches, toggles, states, transitions and
 // cover points covered (the test bench's row muted: out of the totals), the design's totals, and what the instance chosen
-// left uncovered (a line or a branch a link to its source); its status line the totals. As every viewer
+// left uncovered (a line or a branch a link to its source); SystemVerilog's covergroups (#8829), each with its
+// coverpoints' bins hit and those never hit; its status line the totals. As every viewer
 // (docs/UI-GUIDELINES.md): no title (its tab's), its messages the console's (web/js/coverage-ui.js).
 import { h } from './ui.js';
 import { statusLine } from './status-line.js';
@@ -26,10 +27,11 @@ export function mountCoverage(el, { report, onOpenSource }) {
   const line = statusLine();
   const table = h('table', { class: 'ex-table cov-units' });
   const detail = h('div', { class: 'cov-detail' });
+  const groups = h('div', { class: 'cov-groups' });
   let chosen = null, data = null;
   const refreshBtn = h('button', { type: 'button', class: 'asm-btn asm-wide', 'data-cmd': 'coverage-refresh', title: 'Make the report again from the simulation as it is now', onclick: () => refresh() }, 'Refresh');
   root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, refreshBtn), h('div', { class: 'asm-spacer' })),
-    h('div', { class: 'ex-main' }, h('div', { class: 'ex-page' }, table, detail)), line.el);
+    h('div', { class: 'ex-main' }, h('div', { class: 'ex-page' }, table, groups, detail)), line.el);
   el.append(root);
 
   function refresh() {
@@ -51,7 +53,16 @@ export function mountCoverage(el, { report, onOpenSource }) {
         return h('li', { 'data-no-i18n': '' }, at ? h('a', { href: '#', onclick: (e) => { e.preventDefault(); onOpenSource?.(at); } }, s) : s);
       })))),
     ...(UNCOVERED.some(([k]) => u.uncovered[k].length) ? [] : [h('p', { class: 'cov-all' }, 'Everything covered')])] : []));
-    line.set(KINDS.filter(([k]) => data.totals[k].total).map(([k, label]) => `${label} ${pct(data.totals[k])}%`));
+    groups.replaceChildren(...(data.covergroups?.length ? [h('h3', {}, 'Functional coverage (covergroups)'), h('table', { class: 'ex-table cov-cg' },
+      h('tr', {}, h('th', {}, 'Group / coverpoint'), h('th', {}, 'Bins hit'), h('th', {}, 'Coverage'), h('th', {}, 'Bins never hit')),
+      ...data.covergroups.flatMap(g => [
+        h('tr', { class: 'cov-cg-group', 'data-cg': g.name }, h('td', { 'data-no-i18n': '' }, g.scope ? `${g.name} (${g.scope})` : g.name), h('td', {}),
+          h('td', { class: `num cov-${g.coverage >= 100 ? 'full' : g.coverage > 0 ? 'part' : 'none'}`, 'data-no-i18n': '' }, `${g.coverage}%`), h('td', {})),
+        ...g.points.map(p => h('tr', { class: 'cov-cg-point', 'data-cp': `${g.name}.${p.name}` }, h('td', { 'data-no-i18n': '', style: 'padding-left: 1.4em' }, p.name),
+          cell(p), h('td', { class: 'num', 'data-no-i18n': '' }, `${p.coverage}%`), h('td', { 'data-no-i18n': '' }, p.uncovered.join(', ')))),
+      ]))] : []));
+    line.set([...KINDS.filter(([k]) => data.totals[k].total).map(([k, label]) => `${label} ${pct(data.totals[k])}%`),
+      ...(data.totals.bins?.total ? [`Covergroup bins ${pct(data.totals.bins)}%`] : [])]);
     root.dataset.ready = '1';
   }
   refresh();

@@ -188,6 +188,7 @@ function bindStmt0(E, s, loc) {
       return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
     }
     case 'null': return { k: 'null', loc };
+    case 'cgsample': case 'cgtick': return svClasses(ElabError, loc).bindCoverStmt(E, s, loc);   // (a covergroup's, #8829)
     // (void'(f(…)): its value computed and dropped, an if with nothing in it, #8821)
     case 'void': return { k: 'if', c: bindExpr(E, s.e, null, loc), then: { k: 'null', loc }, else: null, loc };
     case 'delay': return { k: 'delay', amount: bindExpr(E, s.amount, null, loc), unit: E.timeUnit, prec: E.timePrec, stmt: s.stmt ? bindStmt(E, s.stmt, loc) : null, loc };

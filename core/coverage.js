@@ -11,7 +11,8 @@
 // statement, in the test bench or the design: it is covered each time the last statement of its line runs (as
 // `if count = 9 then null; -- @cover wrap`); a point on a line with no statement is not counted (a warning says so).
 // The totals count the design under test: every instance but the test bench (the top when it has no ports); its cover
-// points count wherever they are.
+// points count wherever they are, and so do its covergroups' bins (SystemVerilog's, #8829: each type's instances'
+// counts merged; a bin covered when hit option.at_least times, a default bin not counted).
 import { simCoverage } from '../packages/silinx-hdl/src/sim-coverage.js';
 import { fsmCoverage } from './coverage-fsm.js';
 
@@ -39,8 +40,36 @@ export function coverPoints(sources) {
 // hit of total as a part: "8/10 (80%)" (rounded down: never 100% short of all)
 const part = ({ hit, total }) => `${hit}/${total} (${Math.floor((hit * 100) / total)}%)`;
 
-const KINDS = ['statements', 'branches', 'toggles', 'states', 'transitions', 'points'];
-const LABELS = { statements: 'statements', branches: 'branches', toggles: 'toggles', states: 'states', transitions: 'transitions', points: 'cover points' };
+const KINDS = ['statements', 'branches', 'toggles', 'states', 'transitions', 'points', 'bins'];
+const LABELS = { statements: 'statements', branches: 'branches', toggles: 'toggles', states: 'states', transitions: 'transitions', points: 'cover points', bins: 'covergroup bins' };
+
+// a coverpoint's bins of counts: [{ name, count, default? }], its hit and total (the bins hit at_least times, not the
+// default one) and its coverage, 0 to 100
+function pointOf(p, counts) {
+  const bins = p.bins.map((b, k) => ({ name: b.name, count: counts[k], ...(b.default ? { default: true } : {}) }));
+  const counted = bins.filter(b => !b.default), hit = counted.filter(b => b.count >= Math.max(1, p.at_least)).length;
+  return { name: p.name, hit, total: counted.length, coverage: counted.length ? (100 * hit) / counted.length : 100, bins };
+}
+const groupOf = (cover, counts) => {
+  const points = cover.points.map((p, i) => pointOf(p, counts[i]));
+  const w = cover.points.reduce((a, p) => a + p.weight, 0);
+  return { coverage: w ? points.reduce((a, q, i) => a + cover.points[i].weight * q.coverage, 0) / w : 100, points };
+};
+
+/** The run's covergroups (sim.cgs: sv-cover.js's), each type's: [{ name, scope, coverage, points, instances:
+ *  [{ coverage, points }] }], its points its instances' counts merged. */
+function coverGroups(sim) {
+  const types = new Map();
+  for (const e of sim?.cgs ?? []) {
+    const key = `${e.scope}|${e.type}`;
+    if (!types.has(key)) types.set(key, { name: e.type, scope: e.scope, cover: e.cover, insts: [] });
+    types.get(key).insts.push(e.o.cg.counts);
+  }
+  return [...types.values()].map(({ name, scope, cover, insts }) => {
+    const sum = cover.points.map((p, i) => p.bins.map((_, k) => insts.reduce((n, c) => n + c[i][k], 0)));
+    return { name, scope, ...groupOf(cover, sum), instances: insts.map(c => groupOf(cover, c)) };
+  });
+}
 
 /** The report of the simulator `sim`'s coverage (startCoverage's), with the cover points of `sources` ([{ path, text }],
  *  the run's HDL): { top, units: [{ path, module, file, lang, statements, branches, toggles, fsms, points, bench }],
@@ -68,6 +97,12 @@ export function coverageReport(sim, sources = []) {
   }
   const totals = Object.fromEntries(KINDS.map(k => [k, { hit: 0, total: 0 }]));
   const add = (k, hit, total) => { totals[k].hit += hit; totals[k].total += total; };
+  const groups = coverGroups(sim);
+  for (const g of groups) {
+    for (const p of g.points) add('bins', p.hit, p.total);
+    const never = g.points.flatMap(p => p.bins.filter(b => !b.default && b.count < 1).map(b => `${p.name}.${b.name}`));
+    if (never.length) warnings.push(`covergroup ${g.name}${g.scope ? ` in ${g.scope}` : ''}: ${never.length === 1 ? 'bin' : 'bins'} ${never.slice(0, 10).join(', ')}${never.length > 10 ? `, … ${never.length - 10} more` : ''} never hit`);
+  }
   for (const u of units) {
     for (const p of u.points) add('points', p.count ? 1 : 0, 1);
     if (u.bench) continue;
@@ -83,17 +118,28 @@ export function coverageReport(sim, sources = []) {
   }
   const parts = KINDS.filter(k => totals[k].total).map(k => `${LABELS[k]} ${part(totals[k])}`);
   const summary = `Coverage of ${top}: ${parts.length ? parts.join(', ') : 'nothing to cover'}`;
-  return { top, units, totals, summary, warnings };
+  return { top, units, groups, totals, summary, warnings };
 }
 
 // the most uncovered items of a kind listed per unit in a summary
 const UNCOVERED_MAX = 50;
 
+// a covergroup's data: its coverage (rounded to 0.01) and its coverpoints' hits; 'summary' the bins never hit, 'full'
+// every bin's count and each instance's coverage
+function groupData(g, detail) {
+  const r2 = x => Math.round(x * 100) / 100;
+  const points = g.points.map(p => ({
+    name: p.name, coverage: r2(p.coverage), hit: p.hit, total: p.total,
+    ...(detail === 'full' ? { bins: p.bins } : { uncovered: p.bins.filter(b => !b.default && b.count < 1).map(b => b.name).slice(0, UNCOVERED_MAX) }),
+  }));
+  return { name: g.name, scope: g.scope, coverage: r2(g.coverage), points, ...(detail === 'full' ? { instances: g.instances.map(x => r2(x.coverage)) } : {}) };
+}
+
 /** A report's (coverageReport's) data as the MCP's simulate returns it: `detail` 'summary' each unit's hits and totals and
  *  what it left uncovered (its lines as file:line, its branches as file:line kind, its port bits' toggles as port[bit]
  *  rise / fall, its states, transitions and cover points; at most 50 of each), 'full' the report's units as they are. */
 export function coverageData(report, detail = 'summary') {
-  const base = { summary: report.summary, warnings: report.warnings, totals: report.totals };
+  const base = { summary: report.summary, warnings: report.warnings, totals: report.totals, ...(report.groups?.length ? { covergroups: report.groups.map(g => groupData(g, detail)) } : {}) };
   if (detail === 'full') return { ...base, units: report.units };
   const cap = (list) => (list.length > UNCOVERED_MAX ? [...list.slice(0, UNCOVERED_MAX), `… ${list.length - UNCOVERED_MAX} more`] : list);
   const units = report.units.map(u => {

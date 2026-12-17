@@ -77,7 +77,7 @@ test('simulate, coverage summary: its summary line and its warnings (text and me
   const c = r.data.coverage;
   assert.equal(c.summary, SUMMARY);
   assert.deepEqual(c.warnings, WARNINGS());
-  assert.deepEqual(c.totals, { statements: { hit: 8, total: 10 }, branches: { hit: 8, total: 10 }, toggles: { hit: 5, total: 6 }, states: { hit: 3, total: 4 }, transitions: { hit: 3, total: 4 }, points: { hit: 1, total: 2 } });
+  assert.deepEqual(c.totals, { statements: { hit: 8, total: 10 }, branches: { hit: 8, total: 10 }, toggles: { hit: 5, total: 6 }, states: { hit: 3, total: 4 }, transitions: { hit: 3, total: 4 }, points: { hit: 1, total: 2 }, bins: { hit: 0, total: 0 } });
   assert.deepEqual(c.units.map(u => [u.path, u.module, !!u.bench]), [['tb', 'tb', true], ['tb.u', 'f', false]]);
   // the design's: DONE's else assignment (line 12, its second statement) and ERR's (13) never run; go never rises
   assert.deepEqual(c.units[1].uncovered, {
@@ -101,4 +101,34 @@ test('simulate, coverage full: every item; off (the default): none', async () =>
 test('simulate, coverage: its errors', async () => {
   await fails({ project: 'c', coverage: 'all' }, 'coverage: one of off, summary, full');
   await fails({ project: 'c', coverage: 'full', model: 'postsynth' }, 'coverage: of the behavioural model only (model: behavioral)');
+});
+
+// a SystemVerilog covergroup's bins (#8829): its line in the summary, its warning, its data (summary and full)
+const CG_TB = `module tb;
+  logic [1:0] k;
+  covergroup cg with function sample(logic [1:0] v);
+    cv: coverpoint v { bins lo = {[0:1]}; bins two = {2}; bins three = {3}; }
+  endgroup
+  cg g = new;
+  initial begin
+    g.sample(0); g.sample(2); g.sample(2);
+    $display("%0.2f", g.get_coverage());
+  end
+endmodule
+`;
+test('#8829 simulate, coverage: a covergroup\'s bins in the summary, its warning, its data', async () => {
+  await ok('new_project', { name: 'cg' });
+  await ok('write_file', { project: 'cg', path: 'sim/tb.sv', text: CG_TB });
+  await ok('set_top', { project: 'cg', sim_top: 'tb' });
+  const r = await ok('simulate', { project: 'cg', time_ns: 10, coverage: 'summary' });
+  const c = r.data.coverage;
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 66.67']);
+  assert.match(c.summary, /, covergroup bins 2\/3 \(66%\)$/);
+  assert.deepEqual(c.totals.bins, { hit: 2, total: 3 });
+  assert.deepEqual(c.warnings, ['covergroup cg in tb: bin cv.three never hit']);
+  assert.ok(r.text.includes('WARNING: covergroup cg in tb: bin cv.three never hit'));
+  assert.deepEqual(c.covergroups, [{ name: 'cg', scope: 'tb', coverage: 66.67, points: [{ name: 'cv', coverage: 66.67, hit: 2, total: 3, uncovered: ['three'] }] }]);
+  const full = (await ok('simulate', { project: 'cg', time_ns: 10, coverage: 'full' })).data.coverage.covergroups[0];
+  assert.deepEqual(full.points[0].bins, [{ name: 'lo', count: 1 }, { name: 'two', count: 2 }, { name: 'three', count: 0 }]);
+  assert.deepEqual(full.instances, [66.67]);
 });

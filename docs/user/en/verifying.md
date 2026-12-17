@@ -54,7 +54,9 @@ test bench's simulation, made again after each run in SSim. For each instance of
 - its **state machines'** states reached and transitions taken (a state staying in itself is not a transition): any
   `case` on a state signal of named states, and the state diagrams' and ASM charts' generated HDL;
 - the **cover points** you declare: a comment `-- @cover <name>` (Verilog: `// @cover <name>`) at the end of a
-  statement's line, covered each time that statement runs, as `if count = 9 then null; -- @cover wrap`.
+  statement's line, covered each time that statement runs, as `if count = 9 then null; -- @cover wrap`;
+- a SystemVerilog test bench's **covergroups**' bins ([SystemVerilog](systemverilog.md#functional-coverage)), listed
+  under the instances with each coverpoint's bins never hit.
 
 The test bench's own row is muted and left out of the totals (its cover points count). A click on an instance lists what
 it left uncovered, each line a link to its source. While the report is open, the lines never run are marked in their

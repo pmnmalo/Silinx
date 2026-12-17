@@ -426,9 +426,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   skips an interface's definition and reads an interface port as a port. AMD Vivado reads the sources as they are
   (`read_verilog -sv`).
 * **SystemVerilog's verification language is refused** (#8034, D6; `packages/silinx-hdl/src/verilog/parser-refuse.js`):
-  a `covergroup`, `virtual` interfaces and a DPI `import "DPI-C"` / `export "DPI-C"`
+  `virtual` interfaces and a DPI `import "DPI-C"` / `export "DPI-C"`
   (classes since #8804, mailboxes, semaphores and program blocks since #8814, a class's `rand` / `randc` properties and
-  `constraint` blocks since #8821: simulated in test benches, docs/SPECIFICATION.md; `rand`, `randc` and `constraint`
+  `constraint` blocks since #8821, covergroups since #8829: simulated in test benches, docs/SPECIFICATION.md; `rand`, `randc` and `constraint`
   outside a class: "'rand' declares a class's random property: declare it in a class, whose randomize() gives its
   random properties values")
   are one Check Syntax error each, at its line, and the rest

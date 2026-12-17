@@ -31,3 +31,11 @@ test('#8661 the console\'s lines: the summary and every warning, the design\'s n
     'AVISO: os estados s_walk, s_night de state_reg em tb_traffic.uut.u_fsm nunca foram alcançados');
   assert.equal(t('Never run in the simulation (its Coverage report)'), 'Nunca executada na simulação (o seu Relatório de Cobertura)');
 });
+
+test('#8829 covergroups in the Coverage report and the console, in Portuguese', () => {
+  assert.deepEqual(['Functional coverage (covergroups)', 'Group / coverpoint', 'Bins hit', 'Coverage', 'Bins never hit', 'Covergroup bins 75%'].map(t),
+    ['Cobertura funcional (covergroups)', 'Grupo / coverpoint', 'Bins atingidos', 'Cobertura', 'Bins nunca atingidos', 'Bins dos covergroups 75%']);
+  assert.equal(t('Coverage of tb: statements 8/10 (80%), covergroup bins 9/12 (75%)'), 'Cobertura de tb: instruções 8/10 (80%), bins dos covergroups 9/12 (75%)');
+  assert.equal(t('WARNING: covergroup cg in tb: bin c_op.auto[7] never hit'), 'AVISO: covergroup cg em tb: o bin c_op.auto[7] nunca foi atingido');
+  assert.equal(t('WARNING: covergroup cg: bins c_op.auto[6], c_data.high never hit'), 'AVISO: covergroup cg: os bins c_op.auto[6], c_data.high nunca foram atingidos');
+});
