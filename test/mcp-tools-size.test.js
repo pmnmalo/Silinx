@@ -13,8 +13,10 @@ import { SETS, initialSets } from '../server/mcp-sets.js';
  *  the co-design's real boards, serial_terminal, when main was at 128 KB to a few characters; the default list's since
  *  #5520), and of one tool set's; the core set's its own, 28 KB since #7785: Try it (try_it) is one of the three steps
  *  of a design (Try it, Simulate, Implement), in every session as simulate and run_process are (Pedro's, #7809), ~27 KB
- *  with it. */
-export const LIST_MAX = 136 * 1024, TOOL_MAX = 700, ARG_MAX = 250, SET_MAX = 24 * 1024, CORE_MAX = 28 * 1024;
+ *  with it; 32 KB since #8702 (Pedro's choice, its option 4): the core set at 28,662 characters, 10 under 28 KB, every
+ *  core feature paid in poorer descriptions, so the largest tools' prose that repeated their arguments' enums moved into
+ *  the arguments' descriptions (26,825), then the budget raised for the headroom left (~5.9k). */
+export const LIST_MAX = 136 * 1024, TOOL_MAX = 700, ARG_MAX = 250, SET_MAX = 24 * 1024, CORE_MAX = 32 * 1024;
 const list = TOOLS.map(({ run, ...t }) => t);
 
 test('#4752 tools/list under its budget: a session\'s default list (#5520: the core set)', async () => {

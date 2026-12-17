@@ -113,7 +113,8 @@ server's name before `-e`, which takes several values).
 
 **Tool sets (#5520).** The tools come in sets, so that a client's model does not carry every tool's description at
 every session: `tools/list` holds the **core** set (`tool_sets`, the projects and their files, `new_source`,
-`check_syntax`, `check_drawing`, `simulate`, `try_it`, `run_process`, `get_report`). The others are `files`, `wizards`,
+`check_syntax`, `check_drawing`, `simulate`, `try_it`, `run_process`, `get_report`), under a budget of 32 KiB of JSON
+(#8702: each option of a tool's argument told in that argument's description, not again in the tool's). The others are `files`, `wizards`,
 `drawings`, `schematic`, `circuits`, `verify`, `board`, `git`, `sharing`, `versions` and `teaching`.
 `tool_sets` lists them, with their tools, and `tool_sets` with `enable: ["git"]` (or `["all"]`) lists a set from
 then on: the server tells the client (`notifications/tools/list_changed`), which asks for the list again. A call of a

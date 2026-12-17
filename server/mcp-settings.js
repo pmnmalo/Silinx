@@ -167,13 +167,13 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_design_properties', title: 'Design Properties',
-    description: 'Change a project\'s target as Design Properties does: its board (none: no board) or device (part, package, speed), synthesis tool (silinx: the Silinx toolchain, the Xilinx ISE families\' only; vivado: AMD Vivado, the Artix-7\'s and Zynq-7000\'s default, the Spartan-7\'s and Kintex-7\'s only; quartus: Intel Quartus Prime, the Intel FPGAs\'), Preferred Language (the drawings\' HDL made again in it). A new device is checked against the design (warnings). update_constraints writes a new board\'s pins for the top\'s ports into the constraints file, as Update Constraints does.',
+    description: 'Change a project\'s target as Design Properties does: its board or device (part, package, speed), synthesis tool, Preferred Language. A new device is checked against the design (warnings). update_constraints writes a new board\'s pins for the top\'s ports into the constraints file, as Update Constraints does.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, board: STR('The board (list_devices), or none for no board.'), variant: STR('The board\'s variant (default: the board\'s default).'),
       part: STR('The device, e.g. xc3s500e; with no board. An Intel part\'s ordering code (5CEBA4F23C7: the 5CEBA4, its F23 package, its grade C7) gives its package and speed too.'), package: STR('The package, e.g. fg320.'), speed: STR('The speed grade, e.g. -4.'),
-      synth_tool: { type: 'string', enum: SYNTH_TOOLS, description: 'The synthesis tool.' },
-      toolchain: { type: 'string', enum: SYNTH_TOOLS, description: 'The project\'s toolchain, its device\'s (#6800): synth_tool\'s other name.' },
-      preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008, verilog or systemverilog (new sources .sv; a drawing\'s HDL Verilog): the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
+      synth_tool: { type: 'string', enum: SYNTH_TOOLS, description: 'silinx: the Silinx toolchain, the ISE families\' only; vivado: AMD Vivado, the Artix-7\'s and Zynq-7000\'s default, the Spartan-7\'s and Kintex-7\'s only; quartus: Intel Quartus Prime, the Intel FPGAs\'.' },
+      toolchain: { type: 'string', enum: SYNTH_TOOLS, description: 'synth_tool\'s other name.' },
+      preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl: vhdl-93; systemverilog: new sources .sv, a drawing\'s HDL Verilog. The drawings with no language of their own made again in it; the VHDL standard the project\'s (its badges, Vivado, ISE).' },
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },

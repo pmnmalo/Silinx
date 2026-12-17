@@ -121,16 +121,16 @@ function portsOf(list) {
 export const NEW_SOURCE_TOOLS = [
   {
     name: 'new_source', title: 'New Source',
-    description: 'Add a new source, as New Source does: module (with its ports), test_bench (of a module), package (VHDL), mem, c or cpp (Silinx HLS), ps (a Zynq board\'s PS program), an empty drawing (schematic, fsm or an FSM Wizard template, asm, petri, boolean: a truth table, circuit: a breadboard or a template\'s assembly, regmap), lab (labs/<name>.lab.json); a microcontroller\'s sketch, c_source, cpp_source, assembly (AVR; a PIC24\'s: c_source, assembly a .s, c_header) or python (Pico, ESP32). The device\'s types only (a device of the bench: node). In VHDL or Verilog (default: the Preferred Language), from the wizard\'s templates; edit it with write_file. An existing file is kept.',
+    description: 'Add a new source, as New Source does, of a type the device takes (a device of the bench: node), in VHDL or Verilog (default: the Preferred Language), from the wizard\'s templates; edit it with write_file. An existing file is kept.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, type: { type: 'string', enum: Object.keys(TYPES), description: 'The source\'s type.' },
+      project: PROJECT, type: { type: 'string', enum: Object.keys(TYPES), description: 'package: VHDL; c, cpp: Silinx HLS; ps: a Zynq PS program; schematic to regmap: empty drawings (boolean a truth table, circuit a breadboard); lab: labs/<name>.lab.json; sketch to python: a microcontroller\'s (assembly: AVR, PIC24 .s; c_header: PIC24).' },
       name: STR('Its file name, without the extension (letters, digits, _ and -; a letter first).'),
       location: STR('Its folder in the project (default: src, sim for a test bench).'),
       node: STR('A device of the bench, the source in its folder (default: the location\'s, else the first FPGA); bench: the bench\'s own module (src/, sim/); lib: a Library module, shared (lib/, lib/sim/).'),
-      language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language (a module, a test bench, a drawing), as New Source\'s five (#6801, #8034): project (the Preferred Language, the default), vhdl-93, vhdl-2008, verilog or systemverilog, kept as its own; vhdl and verilog as before.' },
+      language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language (a module, a test bench, a drawing), kept as its own; project: the Preferred Language (default); vhdl as before.' },
       module: STR('A module: its name (default: the file name). A test bench: the module it tests (default: the project\'s top).'),
       architecture: STR('A VHDL module: its architecture\'s name (default Behavioral).'),
-      template: { type: 'string', enum: [...new Set([...CIRCUIT_TEMPLATES, ...FSM_TEMPLATES].map((t) => t.id))], description: 'An fsm: the FSM Wizard\'s template: empty, counter, updown, enable, ring, johnson (N states), detector (of a pattern), traffic. A circuit: the circuit wizard\'s setup: boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop.' },
+      template: { type: 'string', enum: [...new Set([...CIRCUIT_TEMPLATES, ...FSM_TEMPLATES].map((t) => t.id))], description: 'An fsm: the FSM Wizard\'s (empty, counter, updown, enable, ring, johnson: N states, detector: a pattern\'s, traffic). A circuit: the circuit wizard\'s setup (the others, counter).' },
       template_params: { type: 'object', description: 'An fsm\'s: counter, updown, enable, ring, johnson {n}; detector {pattern: bits or a regular expression over 0 and 1, overlap: yes|no, type: moore|mealy}. A circuit\'s: boards {n: 1-4, size: half|full}, io {n, m: 1-8}, others {chip} as the wizard.' },
       ports: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, dir: { type: 'string', enum: ['in', 'out', 'inout'] }, msb: { type: 'integer' }, lsb: { type: 'integer' } }, required: ['name'] }, description: 'A module: its ports (a bus with msb and lsb; default: clk and rst).' },
     }, required: ['project', 'type', 'name'], additionalProperties: false },

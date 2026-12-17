@@ -203,9 +203,9 @@ const FAILED = 'the compiler\'s messages, which quote the design\'s names and fi
 export const HDL_TOOLS = [
   {
     name: 'check_syntax', title: 'Check Syntax',
-    description: 'Parse and elaborate the design (or, with simulation, the test bench) as the application\'s Check Syntax does: errors and warnings with file and line, the design checks (latches, sensitivity lists, unused signals…) included, a C source or a drawing whose module cannot be made by its own errors; in a design and simulation project, as its Check Design (its drawings named); a single processor board\'s project, its program. With file, one source as its editor\'s Check Syntax: an FPGA\'s C by Silinx HLS, a processor\'s (PIC24, Arduino, Zynq PS) as its own C. With lint false, as Edit ▸ Design Checks (Lint Warnings) off: lint warnings left out (errors kept).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The module to elaborate (default: the project\'s top, or its test bench with simulation).'), file: STR('One C or C++ source, an AVR\'s or a PIC24\'s assembly program, a Python program (MicroPython\'s compiler), or a JSON or TOML file, to check (a path of the project), as its editor\'s Check Syntax (a constraints file: check_constraints).'), simulation: { type: 'boolean', description: 'Check the simulation view (the test bench and the design).' },
-      lint: { type: 'boolean', description: 'The design checks\' lint warnings, as Edit ▸ Design Checks (Lint Warnings) (default true, the interface\'s default).' } }, required: ['project'], additionalProperties: false },
+    description: 'Parse and elaborate the design (or the test bench) as Check Syntax does: errors and warnings with file and line, the design checks (latches, sensitivity lists, unused signals…) included, a C source or a drawing whose module cannot be made by its own errors; a design and simulation project\'s as its Check Design (its drawings named); a single processor board\'s project, its program.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The module to elaborate (default: the project\'s top, or its test bench with simulation).'), file: STR('One source, as its editor\'s Check Syntax: C or C++ (an FPGA\'s by Silinx HLS, a processor\'s as its own), an AVR\'s or PIC24\'s assembly, Python (MicroPython\'s compiler), JSON or TOML (a constraints file: check_constraints).'), simulation: { type: 'boolean', description: 'Check the simulation view (the test bench and the design).' },
+      lint: { type: 'boolean', description: 'Lint warnings, as Edit ▸ Design Checks (Lint Warnings) (default true); false: left out, errors kept.' } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, top, file, simulation = false, lint = true }) {
       if (file != null) return (await import('./mcp-check-file.js')).checkFile(name, file);   // (#6130)
@@ -233,7 +233,7 @@ export const HDL_TOOLS = [
       project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); the bench (bench.circ.json, a multi-device bench\'s default; #a,b: devices a, b alone): its cables\' bytes, build/<name>.vcd.'),
       type: { type: 'object', description: 'The bench\'s terminals: { terminal: text }.' },
       pause: { type: 'boolean', description: 'Pause at the run\'s end: a processor of the bench where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
-      debug: { type: 'array', items: { type: 'string' }, description: 'The steps after each stop, in order: into, over, out, continue, cursor:N, N a line (Step Into, Step Over, Step Out, Continue, Run to Cursor); a test bench\'s cursor:FILE:N too.' },
+      debug: { type: 'array', items: { type: 'string' }, description: 'Steps after each stop, in order: into, over, out, continue, cursor:N (N a line; a test bench\'s cursor:FILE:N too).' },
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },
       signals: { type: 'array', items: { type: 'string' }, description: 'The signals to return (names of the top, or paths through instances: uut/count).' },
       max_changes: { type: 'integer', description: `The changes of each signal returned at most (default 20, the last ones; from 1 to ${SIM_LIMITS.maxChanges}, and ${nth(SIM_LIMITS.changes)} in all).` },
@@ -243,12 +243,12 @@ export const HDL_TOOLS = [
       vcd: STR('Write the waves as a VCD file into the exchange folder (its name, e.g. tb.vcd; a new file).'),
       coverage: { type: 'string', enum: ['off', 'summary', 'full'] },
       forces: { type: 'array', items: { type: 'object', properties: {
-        signal: STR('The signal\'s path (clk, uut/count, /tb/uut/count).'), value: { type: ['string', 'integer'], description: 'Force to this value (a constant).' },
-        clock: { type: 'boolean', description: 'A clock: lead, then trail, every period.' }, lead: { type: ['string', 'integer'], description: 'A clock\'s leading edge value (default 0).' }, trail: { type: ['string', 'integer'], description: 'A clock\'s trailing edge value (default 1).' },
-        period: { type: ['string', 'number'], description: 'A clock\'s period (default 10 ns; a number: ns).' }, duty: { type: 'number', description: 'A clock\'s duty cycle, % (default 50).' },
-        start: { type: ['string', 'number'], description: 'When the force starts (default 0; a time: 20 ns, 1.5 us; a number: ns).' }, cancel: { type: ['string', 'number'], description: 'When it is released (default never; a time, or a number: ns).' },
-        radix: { type: 'string', enum: ['bin', 'hex', 'dec', 'oct', 'ascii'], description: 'The values\' radix (default: binary, a VHDL / Verilog literal or 0x… read as such).' },
-      }, required: ['signal'] }, description: 'Forces, as SSim\'s Force Constant and Force Clock (ssim force add): over what drives the signal, from start until cancel. A later force of a signal cuts its earlier one.' },
+        signal: STR('Its path (clk, uut/count, /tb/uut/count).'), value: { type: ['string', 'integer'] },
+        clock: { type: 'boolean' }, lead: { type: ['string', 'integer'] }, trail: { type: ['string', 'integer'] },
+        period: { type: ['string', 'number'] }, duty: { type: 'number' },
+        start: { type: ['string', 'number'] }, cancel: { type: ['string', 'number'] },
+        radix: { type: 'string', enum: ['bin', 'hex', 'dec', 'oct', 'ascii'], description: 'Default: binary, a VHDL / Verilog literal or 0x… read as such.' },
+      }, required: ['signal'] }, description: 'Forces, as SSim\'s Force (ssim force add), over what drives the signal: a value, or a clock: lead (0) then trail (1) every period (10 ns), duty % (50); from start (0) until cancel (never), times as 20 ns, 1.5 us or ns. A later force cuts the earlier.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, top, time_ns: timeGiven, type, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces, coverage = 'off' }, { signal } = {}) {

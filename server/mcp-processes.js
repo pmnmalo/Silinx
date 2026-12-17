@@ -255,10 +255,10 @@ async function addBench(name, { toolchain, node }) {
 export const PROCESS_TOOLS = [
   {
     name: 'run_process', title: 'Run a process',
-    description: 'Run a process and wait: synthesize, implement, bitstream (Generate Programming File), timing, power, pins (Back-annotate Pin Locations), post_synthesis_model / post_translate_model / post_map_model / post_par_model (then simulate with model); firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); build: the bench\'s out-of-date devices, by its plan; add_bench: a processor board\'s bench. The Silinx toolchain by default (Xilinx ISE\'s XST none); toolchain vivado (AMD Vivado, 7-series; no simulation models; the Artix-7 and Zynq-7000 logic also silinx, on trial). Returns the errors, the warnings (with files and lines) and the log\'s end.',
+    description: 'Run a process and wait: bitstream: Generate Programming File; pins: Back-annotate Pin Locations; post_*_model: then simulate with model; firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); build: the bench\'s out-of-date devices, by its plan; add_bench: a processor board\'s bench. The Silinx toolchain by default; vivado: 7-series, no simulation models. Returns the errors, the warnings (with files and lines) and the log\'s end.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench'], description: 'The process.' },
-      toolchain: { type: 'string', enum: ['silinx', 'vivado', 'quartus'], description: 'The toolchain (default: the project\'s synthesis tool; Xilinx ISE\'s XST is none since #6940).' },
+      project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench'] },
+      toolchain: { type: 'string', enum: ['silinx', 'vivado', 'quartus'], description: 'Default: the project\'s synthesis tool (Xilinx ISE\'s XST none, #6940; the Artix-7 and Zynq-7000 logic also silinx, on trial).' },
       node: STR('A device\'s label (* all): an FPGA\'s; firmware: a processor\'s (* every Arduino and PIC24); ps: a Zynq\'s; build: any.'),
       log_lines: { type: 'integer', description: `The lines of the end of the log returned (default 40; from 1 to ${PROCESS_LIMITS.logLines}).` },
       timeout_s: { type: 'integer', description: `How long to wait, in seconds (default 1800; from 1 to ${PROCESS_LIMITS.timeoutS}): then the process is stopped.` },
