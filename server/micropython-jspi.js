@@ -13,13 +13,15 @@ import { setEsp32JspiLoader } from '../core/bench-sim-esp32.js';
 
 const jspiDir = () => process.env.SILINX_MICROPYTHON_JSPI_CACHE || path.join(process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx'), 'micropython-jspi', MICROPYTHON_JSPI_RELEASE);
 const pending = new Map();
+/** The tests' pins (files: as MICROPYTHON_JSPI_FILES), for a route's: a kept file is served only when it is the pinned one (#8775). */
+export const MICROPYTHON_JSPI_TESTING = { files: null };
 const verified = new Set();   // (the files checked by this process: a kept one checked again on its first use, #8715)
 const keptWhole = (f, to) => { try { return crypto.createHash('sha256').update(fs.readFileSync(to)).digest('hex') === f.sha256; } catch { return false; } };
 
 /** The path of the build's file `file` (or of `files`: a test's), downloaded (`fetch`) and checked first when it is not
  *  kept yet, or when the kept one is not the pinned one on this process's first use of it (#8715); throws why not (no
  *  such file, the download failed, its SHA-256 not the pinned one). */
-export function micropythonJspiPath(file, { files = MICROPYTHON_JSPI_FILES, fetch = globalThis.fetch } = {}) {
+export function micropythonJspiPath(file, { files = MICROPYTHON_JSPI_TESTING.files || MICROPYTHON_JSPI_FILES, fetch = globalThis.fetch } = {}) {
   const f = files.find(x => x.file === file);
   if (!f) return Promise.reject(new Error(`no file '${file}' in Silinx's MicroPython build (${files.map(x => x.file).join(', ')})`));
   const to = path.join(jspiDir(), f.file);

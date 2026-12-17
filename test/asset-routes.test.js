@@ -3,6 +3,7 @@
 // may download on its first request refuses another site's page.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -78,6 +79,10 @@ test('#7545 a downloaded file kept under a dot-folder (~/.silinx/…) is served,
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'micropython.mjs'), 'export const kept = 1;');
   process.env.SILINX_MICROPYTHON_JSPI_CACHE = dir;
+  // (the kept file the pinned one, #8715: one that is not would be downloaded again, #8775)
+  const { MICROPYTHON_JSPI_TESTING } = await import('../server/micropython-jspi.js');
+  MICROPYTHON_JSPI_TESTING.files = [{ file: 'micropython.mjs', url: 'https://example.test/micropython.mjs', what: 'the test\'s module',
+    sha256: crypto.createHash('sha256').update('export const kept = 1;').digest('hex') }];
   try {
     const r = await fetch(`${origin}/vendor/micropython-jspi/micropython.mjs`, { headers: { 'Sec-Fetch-Site': 'same-origin' } });
     assert.equal(r.status, 200);
@@ -86,6 +91,7 @@ test('#7545 a downloaded file kept under a dot-folder (~/.silinx/…) is served,
     const n = await fetch(`${origin}/vendor/micropython-jspi/nothing.wasm`);
     assert.deepEqual([n.status, await n.json()], [404, { error: 'no such file' }]);
   } finally {
+    MICROPYTHON_JSPI_TESTING.files = null;
     delete process.env.SILINX_MICROPYTHON_JSPI_CACHE;
     fs.rmSync(path.dirname(path.dirname(dir)), { recursive: true, force: true });
   }
