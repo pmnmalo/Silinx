@@ -744,16 +744,31 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   run, in memory, as the waveforms are, and made again at each Simulate (`docs/SPECIFICATION.md`, Coverage of a test
   bench's simulation); nothing in silinx.json nor in the project's files. Its cover points are comments of the sources
   (`-- @cover <name>`). Merging several runs' coverage (test benches, seeds) is the regression's, the roadmap's phase 3.
-* **Import Project…** (File menu, #3703, #3965, #8837): its window's Software: row (Silinx, Xilinx ISE; AMD Vivado and
-  Intel Quartus disabled), preselected from what is chosen; then one **Project:** row, a **Choose…** button whose menu
-  opens the folder's picker (**Folder…**) or the file's (**.zip file…**; Xilinx ISE's **.zip / .xise file(s)…**, a
-  .xise with its sources), each its own since a browser's picker takes a folder or a file, never both; the row is a drop
-  target for either (a folder dropped read through its entries, its files given the paths the folder picker gives).
-  Beside the button, what was chosen: the folder's name and its file count, or the file's name; the Project name, when
-  empty, made from it (`core/project-name.js` projectNameFrom). The import itself is the same for a pick and a drop: a
-  folder made the zip of its export (`web/js/wizards.js` zipFolderSelection: a Silinx project's build folder and hidden
-  files, an ISE project's outputs left out), then the server's import, its lines in the console. The MCP's
-  `import_project` takes the same: a .zip, a .xise in a folder of its own or a project folder of the exchange folder.
+* **Import Project…** (File menu, #3703, #3965, #8837): no Software: row; one **Project:** row, a **Choose…** button
+  whose menu opens the folder's picker (**Folder…**) or the files' (**.zip / .xise file(s)…**: a .zip, or an ISE
+  project's .xise with its sources), each its own since a browser's picker takes a folder or a file, never both; the row
+  is a drop target for either (a folder dropped read through its entries, its files given the paths the folder picker
+  gives). Beside the button, what was chosen: the folder's name and its file count, or the file's name; the Project name,
+  when empty, made from it (`core/project-software.js`'s project file for an ISE folder, else the folder's or the file's
+  name: `core/project-name.js` projectNameFrom).
+  **The format is found in the files** (the maintainer's decision, #8837; `core/project-software.js` detectProject, the
+  dialog's and the MCP's `import_project`'s, with the same messages): `silinx.json` → Silinx; a `.xise` → Xilinx ISE; a
+  `.xpr` → AMD Vivado; a `.qpf` or `.qsf` → Intel Quartus. The dialog says what it found ("Xilinx ISE project:
+  traffic.xise"). Several kinds: `silinx.json` is taken over the others (a Silinx project's folder may hold the `.xise`
+  kept beside it), then a `.xise`, and the dialog says so ("Silinx project: silinx.json (silinx.json taken over
+  traffic.xise)"); the import itself takes the same (`server/project-zip.js` importProjectEntries,
+  `web/js/project-store.js` projectFromZip: `core/project-software.js` projectFile). The shallowest project file is the
+  project's; two of one kind side by side (two `.xise` in one folder) are refused, which one not guessed: "2 Xilinx ISE
+  projects side by side (a.xise, b.xise): choose one, its .xise with its sources, or a folder that holds only it." An AMD
+  Vivado or Intel Quartus project is refused, not yet ("Silinx does not read or write an AMD Vivado project (.xpr)
+  yet."); no project file is refused with what is looked for ("No project found: Silinx looks for silinx.json (Silinx),
+  a .xise (Xilinx ISE), a .xpr (AMD Vivado), a .qpf or .qsf (Intel Quartus)."). A refusal is said in the dialog and in
+  the console (`ERROR: Import Project: …`), and Import stays disabled until a project Silinx reads is chosen.
+  The import itself is the same for a pick and a drop: a folder made the zip of its export (`web/js/wizards.js`
+  zipFolderSelection: a Silinx project's build folder and hidden files, an ISE project's outputs left out), then the
+  server's import, its lines in the console. The MCP's `import_project` takes the same (a .zip, a .xise in a folder of
+  its own, a project folder of the exchange folder), its format found the same way, its optional `format` (silinx,
+  xilinx) winning when given; a `.xise` given is that ISE project's.
 
 ## HTTP API (server/)
 

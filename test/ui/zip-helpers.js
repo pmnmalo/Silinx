@@ -34,9 +34,8 @@ export async function exportZip(page, id) {
   await page.waitNoDialog();
 }
 
-/** Import Project…'s window, `id` (silinx, xilinx) chosen in it. */
-export async function openImport(page, id) {
+/** Import Project…'s window (no Software: row: the format found in what is chosen, #8837). */
+export async function openImport(page) {
   await page.menu('File', 'Import Project…');
   await page.waitDialog('Import Project');
-  await software(page, id);
 }

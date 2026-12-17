@@ -79,3 +79,14 @@ test('#3965 every example: its folder takes its export\'s zip files, and imports
     assert.deepEqual((await snapshot(`${ex}_f`)).files, (await snapshot(ex)).files, ex);
   }
 });
+
+test('#8837 a Silinx project\'s zip with a .xise beside its silinx.json: imported as the Silinx project, its drawings kept', async () => {
+  await P.createProject({ name: 'both_src', template: 'traffic-fpga', board: 'basys2' });
+  const { zip } = await exportProjectZip(P, 'both_src', 'silinx');
+  const entries = (await readZip(zip, NODE_CODEC)).map(e => ({ path: e.path, data: e.data }));
+  entries.push({ path: 'traffic.xise', data: new TextEncoder().encode('<?xml version="1.0"?><project/>') });
+  const r = await importProjectEntries(P, 'both_in', gateEntries(entries), bad);
+  const src = await P.readProject('both_src');
+  assert.deepEqual([r.project.top, r.project.files.map(f => f.path)], [src.top, src.files.map(f => f.path)]);
+  assert.deepEqual(r.warnings, []);
+});

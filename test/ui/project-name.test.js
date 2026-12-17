@@ -72,7 +72,7 @@ uiTest('#3538 Import Project…, Silinx and Xilinx ISE: the name suggested from 
   await exportZip(page, 'silinx');
   const zip = path.join(env.tmp, '2026-lab.zip');
   await fs.copyFile(await waitDownload(page, 'NameSrc-silinx.zip'), zip);
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [zip]);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay input[type=text]').value), 'p_2026-lab');
   await page.dialogButton('Import');
@@ -88,7 +88,7 @@ uiTest('#3538 Import Project…, Silinx and Xilinx ISE: the name suggested from 
   const ise = path.join(env.tmp, 'ise', '2026-lab.zip');
   await fs.mkdir(path.dirname(ise), { recursive: true });
   await fs.copyFile(await waitDownload(page, 'p_2026-lab.zip'), ise);
-  await openImport(page, 'xilinx');
+  await openImport(page);
   await page.setFiles(FILE, [ise]);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay input[type=text]').value), 'p_2026-lab');
   await page.fill('.dlg-overlay input[type=text]', 'lab.1');

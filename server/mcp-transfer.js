@@ -143,13 +143,14 @@ export const TRANSFER_TOOLS = [
   },
   {
     name: 'import_project', title: 'Import a project',
-    description: 'Make a new project in the workspace from one in the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER), as the File menu\'s Import Project… does, the software read from the files: a .zip (an ISE project with its .xise, or a Silinx one with its silinx.json), an ISE project\'s .xise (in a folder of its own) or a project folder (ISE\'s or Silinx\'s, its build folder left out). Its sources, constraints and other files are copied (not ISE\'s outputs nor hidden files); returns the files listed but not found, and the import\'s warnings.',
+    description: 'Make a new project in the workspace from one in the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER), as the File menu\'s Import Project… does, the format read from the files (a silinx.json first, then a .xise; a .xpr or .qpf/.qsf: not yet), or format\'s: a .zip, an ISE project\'s .xise (in a folder of its own) or a project folder (ISE\'s or Silinx\'s, its build folder left out). Its sources, constraints and other files are copied (not ISE\'s outputs nor hidden files); returns the files listed but not found, and the import\'s warnings.',
     inputSchema: { type: 'object', properties: {
       name: STR('The new project\'s name (letters, digits, - and _).'),
       from: STR('The .zip, the .xise or the project folder, in the exchange folder: its name, a path in it, or an absolute path inside it.'),
+      format: { type: 'string', enum: ['silinx', 'xilinx'], description: 'The project\'s format, when the files hold both a silinx.json and a .xise (default: found in the files, the silinx.json first).' },
     }, required: ['name', 'from'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ name, from }) {
+    async run({ name, from, format = null }) {
       const src = await exchangePath(from, 'from');
       let st;
       try { st = await fsp.stat(src); } catch { throw toolError(`no file or folder '${src}'`); }
@@ -165,12 +166,13 @@ export const TRANSFER_TOOLS = [
       // (a Silinx project's folder, its silinx.json at its root and no .xise there: its files as its export's zip, its
       // build folder left out, #3965, core/project-folder.js)
       if (st.isDirectory()) {
-        const { projectSoftware } = await import('../core/project-software.js');
         const { silinxFolderSkips } = await import('../core/project-folder.js');
-        const silinx = projectSoftware(await fsp.readdir(src)) === 'silinx';
+        const top = await fsp.readdir(src);
+        const silinx = format ? format === 'silinx' : top.some(n => /^silinx\.json$/i.test(n));
         entries = await folderEntries(src, silinx ? silinxFolderSkips : undefined);
       }
       else if (xise) {
+        if (format === 'silinx') throw toolError(`from: '${from}' is a Xilinx ISE project's .xise, not a Silinx project`);
         // the .xise chosen first: the import takes the first of the shallowest
         const all = await folderEntries(path.dirname(src));
         const me = path.basename(src);
@@ -188,17 +190,25 @@ export const TRANSFER_TOOLS = [
         if (entries instanceof Uint8Array) { const { NODE_CODEC } = await import('./impl-routes.js'); gated = await gateZip(entries, NODE_CODEC); }
         else gated = gateEntries(entries);
       } catch (e) { throw e instanceof GateError ? toolError(e.message) : e; }
+      // its project (#8837, core/project-software.js detectProject, as Import Project…'s): a silinx.json first, else a
+      // .xise; a .xise given its own; none, or one of software Silinx does not read yet, or two ISE projects side by side,
+      // refused with what it looks for
+      const { detectProject } = await import('../core/project-software.js');
+      // (a project file the gate refused too: the import says why, importProjectEntries)
+      const paths = [...gated.files.map(e => e.path), ...gated.refusals.map(x => x.path)];
+      const found = detectProject(xise ? [path.basename(src)] : paths, xise ? 'xilinx' : format);
+      if (found.error) throw toolError(found.error);
       const { importProjectEntries } = await import('./project-zip.js');
       let r;
-      try { r = await importProjectEntries(P, name, gated, toolError); } catch (e) {
+      try { r = await importProjectEntries(P, name, gated, toolError, { software: found.software }); } catch (e) {
         if (e.toolError) throw e;
         throw toolError(e.message);
       }
       const pj = r.project;
-      const kind = gated.files.some(e => /\.xise$/i.test(e.path)) ? 'Xilinx ISE' : 'Silinx';
+      const kind = found.software === 'xilinx' ? 'Xilinx ISE' : 'Silinx';
       const lines = [...r.warnings.map(w => `WARNING: ${w}`), ...r.missing.map(m => `WARNING: ${m}: listed by the project, not found`),
         `Imported the ${kind} project as '${name}': top ${pj.top || '(none)'}, test bench ${pj.simTop || '(none)'}, ${pj.board || 'no board'} (${pj.device ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : 'no device'}), ${(pj.files || []).length} source(s)${r.extra.length ? `, ${r.extra.length} other file(s)` : ''}.`];
-      return { text: lines.join('\n'), data: { project: name, kind: kind === 'Xilinx ISE' ? 'xilinx' : 'silinx', top: pj.top || null, simTop: pj.simTop || null, board: pj.board || null, device: pj.device || null, files: (pj.files || []).map(f => f.path), extra: r.extra, missing: r.missing, warnings: r.warnings }, untrusted: r.warnings.length ? 'the import\'s warnings, which name its files' : undefined };   // (else the project's, the zip's or the folder's names: untrustedOf, #6241)
+      return { text: lines.join('\n'), data: { project: name, kind: found.software, found: found.found, top: pj.top || null, simTop: pj.simTop || null, board: pj.board || null, device: pj.device || null, files: (pj.files || []).map(f => f.path), extra: r.extra, missing: r.missing, warnings: r.warnings }, untrusted: r.warnings.length ? 'the import\'s warnings, which name its files' : undefined };   // (else the project's, the zip's or the folder's names: untrustedOf, #6241)
     },
   },
   {

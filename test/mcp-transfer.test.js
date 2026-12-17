@@ -99,7 +99,7 @@ test('import_project: a Silinx project folder as its .zip, its build folder and 
   // a folder of no project
   fs.mkdirSync(out('no-project/src'), { recursive: true });
   fs.writeFileSync(out('no-project/src/top.vhd'), 'entity top is end;\n');
-  await fails('import_project', { name: 'np', from: 'no-project' }, 'the zip contains no .xise (ISE project) and no silinx.json');
+  await fails('import_project', { name: 'np', from: 'no-project' }, 'No project found: Silinx looks for silinx.json (Silinx), a .xise (Xilinx ISE), a .xpr (AMD Vivado), a .qpf or .qsf (Intel Quartus).');
 });
 
 test('import_project: a hostile zip, what is sound imported, what was dropped said', async () => {
@@ -168,7 +168,7 @@ test('export_project / import_project: the errors', async () => {
   fs.writeFileSync(out('junk.zip'), 'not a zip');
   await fails('import_project', { name: 'n1', from: out('junk.zip') }, 'cannot read zip: not a zip file');
   fs.writeFileSync(out('plain.zip'), await createZip([{ path: 'readme.txt', data: enc('x') }], NODE_CODEC));
-  await fails('import_project', { name: 'n1', from: out('plain.zip') }, 'the zip contains no .xise (ISE project) and no silinx.json');
+  await fails('import_project', { name: 'n1', from: out('plain.zip') }, 'No project found: Silinx looks for silinx.json (Silinx), a .xise (Xilinx ISE), a .xpr (AMD Vivado), a .qpf or .qsf (Intel Quartus).');
   assert.ok(!fs.existsSync(P.projectDir('n1')));
 });
 

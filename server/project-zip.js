@@ -23,6 +23,7 @@ import { readSnapshot, saveSnapshot } from './project-snapshots.js';
 import { hiddenName, readWithin } from './paths.js';
 import { exportCSources, exportIseSchematics, exportXise } from './xise.js';
 import { iseSvWarnings } from '../core/xise.js';
+import { projectFile } from '../core/project-software.js';
 import { isCSource } from '../core/view-hdl.js';
 import { ISE_OUTPUT, NODE_CODEC, SILINX_ONLY, importXiseProject } from './impl-routes.js';
 import { parseDescription } from '../core/project-json.js';
@@ -105,21 +106,23 @@ async function asCopy(P, name, entries) {
 /** A new project `name` from the entries of a zip or a folder, as the import gate let them through (core/import-gate.js
  *  gateZip / gateEntries, #2830): { project, missing, warnings, extra (the files copied that are neither its sources nor its
  *  constraints) }, the gate's refusals first in the warnings.
- *  bad(message): the error of an entry set that is not a project. */
-export async function importProjectEntries(P, name, gated, bad) {
+ *  bad(message): the error of an entry set that is not a project. Its project: its silinx.json, else its .xise (#8837,
+ *  core/project-software.js projectFile), or `software`'s (the MCP's explicit format). */
+export async function importProjectEntries(P, name, gated, bad, { software = null } = {}) {
   const entries = requireGated(gated, 'importProjectEntries');
   // a project this import made and could not finish (a file that cannot be written, a full disk) removed again, so that
   // a half-built project is never left and the import can be done again (no 409, #4758); one that was there, kept
   const dir = P.projectDir(name);
   const there = await fs.stat(dir).then(() => true, () => false);
-  try { return await importInto(P, name, gated, entries, bad); } catch (e) {
+  try { return await importInto(P, name, gated, entries, bad, software); } catch (e) {
     if (!there && e.status !== 409) await fs.rm(dir, { recursive: true, force: true }).catch(() => {});   // (409: another's, made meanwhile)
     throw e;
   }
 }
-async function importInto(P, name, gated, entries, bad) {
-  const xiseEntry = entries.filter(e => /\.xise$/i.test(e.path)).sort((x, y) => x.path.split('/').length - y.path.split('/').length)[0];
-  const pjEntry = entries.find(e => /(^|\/)silinx\.json$/i.test(e.path));
+async function importInto(P, name, gated, entries, bad, software) {
+  const pf = projectFile(entries.map(e => e.path), software === 'xilinx' || software === 'silinx' ? software : null);
+  const entryOf = id => (pf?.software === id ? entries.find(e => e.path === pf.path) : undefined);
+  const xiseEntry = entryOf('xilinx'), pjEntry = entryOf('silinx');
   const root = (xiseEntry || pjEntry) ? path.posix.dirname((xiseEntry || pjEntry).path) : '';
   const rel = p => (root === '.' || !root ? p : p.startsWith(root + '/') ? p.slice(root.length + 1) : null);
   const text = e => Buffer.from(e.data).toString('utf8');

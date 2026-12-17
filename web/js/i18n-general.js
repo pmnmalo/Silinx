@@ -150,14 +150,11 @@ export const PT = {
   'Software:': 'Programa:', 'AMD Vivado (not yet)': 'AMD Vivado (ainda não)', 'Intel Quartus (not yet)': 'Intel Quartus (ainda não)',
   'Silinx does not read or write an AMD Vivado project (.xpr) yet.': 'O Silinx ainda não lê nem escreve um projeto AMD Vivado (.xpr).',
   'Silinx does not read or write an Intel Quartus project (.qpf, .qsf) yet.': 'O Silinx ainda não lê nem escreve um projeto Intel Quartus (.qpf, .qsf).',
-  'The zip holds no silinx.json nor .xise: it is not a project Silinx reads.': 'O zip não tem silinx.json nem .xise: não é um projeto que o Silinx leia.',
   'The whole Silinx project: silinx.json and every project file (sources, ASM charts, schematics, constraints, simulation files). It opens in Silinx.':
     'O projeto Silinx completo: o silinx.json e todos os ficheiros do projeto (fontes, diagramas ASM, esquemáticos, restrições, ficheiros de simulação). Abre no Silinx.',
   'A Xilinx ISE 14.7 project: its .xise and its sources, the schematics as ISE schematics, the other drawings and the C sources as their HDL. It opens in Xilinx ISE.':
     'Um projeto Xilinx ISE 14.7: o seu .xise e as suas fontes, os esquemáticos como esquemáticos do ISE, os outros diagramas e as fontes C como o seu HDL. Abre no Xilinx ISE.',
   'Select the project folder, a .zip, or a .xise with its sources.': 'Selecione a pasta do projeto, um .zip, ou um .xise com as suas fontes.',
-  'ISE output files in the folder (xst, _ngo, netlists, bitstreams, logs) are not imported.': 'Os ficheiros gerados pelo ISE na pasta (xst, _ngo, netlists, bitstreams, logs) não são importados.',
-  'Import an ISE project from its folder (the folder with the .xise file), from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…), or from its .xise with its sources: choose either, or drop it on the Project row.': 'Importe um projeto ISE a partir da sua pasta (a pasta com o ficheiro .xise), de um .zip dessa pasta (p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…), ou do seu .xise com as suas fontes: escolha um deles, ou largue-o na linha Projeto.',
   'New Source': 'Nova Fonte', 'New or Imported Source': 'Fonte Nova ou Importada', 'Select the type of the new source and name its file.': 'Selecione o tipo da nova fonte e dê nome ao seu ficheiro.', 'File name:': 'Nome do ficheiro:',
   'Define Module': 'Definir Módulo', 'Entity / Module name:': 'Nome da entidade / módulo:',
   'Renamed with Rename… in the Design pane': 'Muda-se com Mudar o Nome… no painel Design',   // (a drawing's module name, #5718)

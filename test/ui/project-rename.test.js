@@ -149,7 +149,7 @@ uiTest('#4641 the browser edition: a project of the browser\'s storage renamed t
   const pj = { name: 'W', top: 'top', board: 'basys2-250', files: [{ path: SRC, lang: 'vhdl', role: 'design' }], device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' } };
   const file = path.join(env.tmp, 'rename-site.zip');
   await fs.writeFile(file, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: SRC, data: TOP }], codec));
-  await openImport(page, 'silinx');
+  await openImport(page);
   await page.setFiles(FILE, [file]);
   await page.fill('.dlg-overlay input[type=text]', 'WebOne');
   await page.dialogButton('Import');

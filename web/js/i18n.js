@@ -135,8 +135,12 @@ const PT_PATTERNS = [
   [/^position (\d+)$/, 'posição $1'],
   [/^(\d+) file\(s\) selected$/, '$1 ficheiro(s) selecionado(s)'],
   [/^— (\d+) file\(s\)$/, '— $1 ficheiro(s)'],
-  [/^Folder '(.*)': (\d+) file\(s\), project (.*)$/, "Pasta '$1': $2 ficheiro(s), projeto $3"],
-  [/^Folder '(.*)': (\d+) file\(s\) — no (silinx\.json|\.xise) found!$/, "Pasta '$1': $2 ficheiro(s) — sem $3!"],
+  // (what Import Project… found, #8837: core/project-software.js detectProject)
+  [/^(Silinx|Xilinx ISE) project: (.+) \((.+) taken over (.+)\)$/, 'Projeto $1: $2 ($3 escolhido em vez de $4)'],
+  [/^(Silinx|Xilinx ISE) project: (.+)$/, 'Projeto $1: $2'],
+  [/^(\d+) Xilinx ISE projects side by side \((.+)\): choose one, its \.xise with its sources, or a folder that holds only it\.$/, '$1 projetos Xilinx ISE lado a lado ($2): escolha um, o seu .xise com as suas fontes, ou uma pasta só com ele.'],
+  [/^(\d+) Silinx projects side by side \((.+)\): choose one, its own folder or its \.zip\.$/, '$1 projetos Silinx lado a lado ($2): escolha um, a sua própria pasta ou o seu .zip.'],
+  [/^(.+): not a zip Silinx reads \((.+)\)$/, '$1: não é um zip que o Silinx leia ($2)'],
   [/^Balanced \((Speed|Area)\)$/, (m, g) => `Equilibrado (${g === 'Speed' ? 'Velocidade' : 'Área'})`],
   [/^Example: (.*)$/, 'Exemplo: $1'],
   [/^Settings file: (.*)$/, 'Ficheiro de definições: $1'],
@@ -172,14 +176,15 @@ Object.assign(PT, {
   'Print…': 'Imprimir…', 'Print': 'Imprimir', 'Source': 'Fonte', 'Source (read-only)': 'Fonte (só de leitura)', 'Marker': 'Marcador', 'Time shown': 'Tempo mostrado', 'Simulation time': 'Tempo de simulação', 'project name': 'nome do projeto', 'new project name': 'nome do novo projeto', 'file name': 'nome do ficheiro',
   'Device': 'Dispositivo', 'Top': 'Topo', 'Board': 'Placa', 'Last Used': 'Último uso', 'Stored In': 'Guardado em', 'Workspace Folder': 'Pasta de Trabalho', 'Browser Storage': 'Armazenamento do Navegador',   // (Open Project's Stored In, #4314)
   '.zip file:': 'Ficheiro .zip:',
-  'Import a whole Silinx project from its folder (the folder with the silinx.json file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…): choose either, or drop it on the Project row.':
-    'Importe um projeto Silinx completo a partir da sua pasta (a pasta com o ficheiro silinx.json), ou de um .zip dessa pasta (p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…): escolha um deles, ou largue-o na linha Projeto.',
   // (Import Project…'s Project: row, #8837)
   'Choose…': 'Escolher…', 'Folder…': 'Pasta…', '.zip file…': 'Ficheiro .zip…', '.zip / .xise file(s)…': 'Ficheiro(s) .zip / .xise…',
   'No folder or file chosen': 'Nenhuma pasta ou ficheiro escolhido',
-  'Its build folder (build) and hidden files are not imported.': 'A sua pasta de compilação (build) e os ficheiros ocultos não são importados.',
+  'Import a Silinx project (the folder with its silinx.json, or a .zip of it, e.g. one exported with File ▸ Export Project (.zip)…) or a Xilinx ISE project (the folder with its .xise, a .zip of it, or the .xise with its sources): choose it, or drop it on the Project row. Its format is found in its files.':
+    'Importe um projeto Silinx (a pasta com o seu silinx.json, ou um .zip dela, p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…) ou um projeto Xilinx ISE (a pasta com o seu .xise, um .zip dela, ou o .xise com as suas fontes): escolha-o, ou largue-o na linha Projeto. O seu formato é reconhecido pelos seus ficheiros.',
+  'Build folders, ISE output files and hidden files are not imported.': 'As pastas de compilação, os ficheiros gerados pelo ISE e os ficheiros ocultos não são importados.',
+  'No project found: Silinx looks for silinx.json (Silinx), a .xise (Xilinx ISE), a .xpr (AMD Vivado), a .qpf or .qsf (Intel Quartus).':
+    'Nenhum projeto encontrado: o Silinx procura um silinx.json (Silinx), um .xise (Xilinx ISE), um .xpr (AMD Vivado), um .qpf ou .qsf (Intel Quartus).',
   'or .zip file:': 'ou ficheiro .zip:',
-  'The folder holds no silinx.json nor .xise: it is not a project Silinx reads.': 'A pasta não tem silinx.json nem .xise: não é um projeto que o Silinx leia.',
   'Easiest setup on any OS:': 'Configuração mais simples em qualquer sistema operativo:',
   'build the private Docker image with the Silinx kit (docker/ise/README.md):': 'construa a imagem Docker privada com o kit do Silinx (docker/ise/README.md):',
   '(Windows: build-ise-image.ps1). It configures Silinx automatically.': '(Windows: build-ise-image.ps1). Configura o Silinx automaticamente.',
