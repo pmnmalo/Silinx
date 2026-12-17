@@ -168,7 +168,8 @@ test('folder: a project from each example for the Mimas V2: its top\'s generics 
     // (an example's file in the board's folder, #7013: mimas_v2/src/…; its bench at the root)
     // (a drawing moved with its generated file's path, written again: the same drawing)
     // (its constraints file named after its top, #8302)
-    const at = (f) => (f === 'bench/bench.circ.json' ? 'bench.circ.json' : f === EXAMPLES[t].json.constraints ? `mimas_v2/constraints/${EXAMPLES[t].json.top}.ucf` : `mimas_v2/${f}`);   // (an example's bench, format 3's, at the copy's root, #7426)
+    // (its verification plan at the root too: the project's, not a device's, docs/PROJECT.md, #8704)
+    const at = (f) => (f === 'bench/bench.circ.json' ? 'bench.circ.json' : f === 'verification.json' ? f : f === EXAMPLES[t].json.constraints ? `mimas_v2/constraints/${EXAMPLES[t].json.top}.ucf` : `mimas_v2/${f}`);   // (an example's bench, format 3's, at the copy's root, #7426)
     const same = (f) => !f.endsWith('.json') ? mine[at(f)] === EXAMPLES[t].files[f]
       : JSON.stringify(JSON.parse(mine[at(f)])) === JSON.stringify(JSON.parse(EXAMPLES[t].files[f].replace(/"generatedFile": "/g, '"generatedFile": "mimas_v2/')));
     const pj = EXAMPLES[t].json, changed = Object.keys(EXAMPLES[t].files).filter(f => !same(f));
