@@ -23,6 +23,7 @@ const FRONT_END = new Set([
   'native.js', 'util.js', 'values.js',
   'sv-queue.js',   // (SystemVerilog's dynamic arrays and queues: #8782)
   'sv-class.js',   // (its classes, loaded with the interfaces' flattening: #8804)
+  'sv-mailbox.js',   // (mailbox and semaphore, loaded with the classes: #8814)
   'synth-module.js', 'synth-operators.js', 'synth-stmts.js', 'synth-tables.js',
   'synth-values.js', 'synth-verilog.js',
   'unisim-jtag.js', 'unisim-ps7.js', 'unisim-ps7-ports.js', 'unisim-s6.js', 'unisim-xc7.js', 'unisim.js', 'unisim-names.js',   // (unisim-xc7.js: #4362; unisim-ps7.js: #4688; its ports: #6044; its names: #7107)
@@ -111,7 +112,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 73);
+  assert.equal(FRONT_END.size, 74);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710), each one's old path in core/ re-exporting it
   for (const f of FRONT_END) assert.equal(moved(`core/${f.slice(HDL.length)}`), f);

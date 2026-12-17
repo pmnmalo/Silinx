@@ -875,6 +875,7 @@ export function* exec(s, ctx) {
     }
     case 'waitfork': yield { waitFork: true }; return;
     case 'disablefork': yield { disableFork: true }; return;
+    case 'svtask': return yield* svClasses(SimError).execBuiltin(s, ctx);   // (a mailbox's or a semaphore's put, get, peek: they wait, #8814)
     case 'report': {
       const msg = toStr(evalE(s.msg, ctx), s.msg.t);
       ctx.sim?.report(s.sev, msg, s.loc);

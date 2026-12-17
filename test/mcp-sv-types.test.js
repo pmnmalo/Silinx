@@ -142,6 +142,15 @@ const ETB = `module tb;
 endmodule
 `;
 
+const BTB = `module tb;
+  mailbox #(int) mb = new(1);
+  semaphore key = new(1);
+  int got;
+  initial for (int i = 1; i <= 3; i++) mb.put(i);
+  initial repeat (3) begin #2 mb.get(got); key.get(); $display("got %0d at %0t", got, $time); key.put(); end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -172,6 +181,9 @@ before(async () => {
   await ok('new_project', { name: 'ev' });
   await ok('write_file', { project: 'ev', path: 'sim/tb.sv', text: ETB });
   await ok('set_top', { project: 'ev', sim_top: 'tb' });
+  await ok('new_project', { name: 'box' });
+  await ok('write_file', { project: 'box', path: 'sim/tb.sv', text: BTB });
+  await ok('set_top', { project: 'box', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -242,5 +254,11 @@ test("simulate runs a parameterized class of a package, with no warning (#8804)"
 test("simulate runs a test bench's events: ->> and wait (e.triggered), with no warning (#8814)", async () => {
   const r = await ok('simulate', { project: 'ev', time_ns: 10 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: done at 3']);
+  assert.deepEqual(r.data.warnings, []);
+});
+
+test("simulate runs a test bench's mailbox and semaphore: a bounded put waits for the get, with no warning (#8814)", async () => {
+  const r = await ok('simulate', { project: 'box', time_ns: 20 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: got 1 at 2', 'print: got 2 at 4', 'print: got 3 at 6']);
   assert.deepEqual(r.data.warnings, []);
 });

@@ -495,7 +495,7 @@ function typeOf(E, ts, allowUnconstrained) {
       return { kind: 'array', left, right, desc, lo, len, elem, w: elem.w };
     }
     case 'named': {
-      const e = ts.pkg ? packageScope(E.ctx, ts.pkg, E.file, ts.loc || E.inst?.loc, E)?.lookup(ts.name) : E.sc.lookup(ts.name);
+      const e = ts.builtin ? { kind: 'type', t: { kind: 'classtpl', builtin: ts.builtin } } : ts.pkg ? packageScope(E.ctx, ts.pkg, E.file, ts.loc || E.inst?.loc, E)?.lookup(ts.name) : E.sc.lookup(ts.name);
       if (!e || e.kind !== 'type') {
         const std = stdTypeName(ts.name);
         if (std) return elabType(E, { ...std, range: ts.range || null });

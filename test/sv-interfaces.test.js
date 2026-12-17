@@ -185,8 +185,6 @@ const REFUSED = [
   ['import "DPI-C"', 'import "DPI-C" function int f(input int a);\n'],
   ['covergroup', 'module cg (input logic clk, input logic [1:0] a);\n  covergroup g @(posedge clk);\n    coverpoint a;\n  endgroup\nendmodule\n'],
   ['rand', 'module r;\n  rand bit [3:0] x;\nendmodule\n'],
-  ['mailbox', 'module mb;\n  mailbox #(int) m = new;\nendmodule\n'],
-  ['semaphore', 'module se;\n  semaphore s = new(1);\nendmodule\n'],
   ['virtual', 'module vi;\n  virtual bus_if vif;\nendmodule\n'],
 ];
 for (const [word, text] of REFUSED) {

@@ -1,14 +1,14 @@
 // Silinx - the Verilog parser's refusals of SystemVerilog's verification language (#8034, phase 6, the maintainer's D6):
-// randomization, constraints, covergroups, program blocks, mailboxes, semaphores, virtual interfaces and the
-// DPI. Silinx simulates and synthesizes SystemVerilog's design constructs; each of these is one error, at its first
-// token, that names it and says what to write instead, and the parser goes on after it (an `endprogram`, `endgroup`, or
-// the declaration's ';') with no cascade of errors. A class is read here too (#8804, #8664 phase 2: classDecl).
+// randomization, constraints, covergroups, program blocks, virtual interfaces and the DPI (mailboxes and semaphores:
+// sv-mailbox.js since #8814). Silinx simulates and synthesizes SystemVerilog's design constructs; each of these is one
+// error, at its first token, that names it and says what to write instead, and the parser goes on after it (an
+// `endprogram`, `endgroup`, or the declaration's ';') with no cascade of errors. A class is read here too (#8804, #8664 phase 2: classDecl).
 
 // what each construct is, in the message: "'<word>': <what>, of SystemVerilog's verification language, …"
 const WHAT = Object.assign(Object.create(null), {
   program: 'a program block', covergroup: 'a covergroup (functional coverage)',
-  rand: 'randomization', randc: 'randomization', constraint: 'a constraint (randomization)', mailbox: 'a mailbox',
-  semaphore: 'a semaphore', virtual: 'a virtual interface', import: 'the DPI (a C function called)',
+  rand: 'randomization', randc: 'randomization', constraint: 'a constraint (randomization)',
+  virtual: 'a virtual interface', import: 'the DPI (a C function called)',
   export: 'the DPI (a function exported to C)',
 });
 // the words a declaration's type starts with that the lexer reads as names
@@ -31,8 +31,6 @@ export const refuseMethods = {
     // (rand bit [3:0] x; rand my_t y: a declaration after it; not an instance of a module named rand)
     for (const w of ['rand', 'randc']) if (this.word(w) && (this.peek().t === 'kw' || TYPE_WORDS.has(this.peek().v) || this.typeNames.has(this.peek().v))) return w;
     if (this.word('virtual') && (this.word('interface', this.peek()) || (this.peek().t === 'id' && !this.word('class', this.peek())))) return 'virtual';
-    // (mailbox m; mailbox #(int) m = new; semaphore s = new(1))
-    for (const w of ['mailbox', 'semaphore']) if (this.isWord(w) && (this.peek().t === 'id' || this.is('#', this.peek()))) return w;
     if ((this.word('import') || this.word('export')) && this.peek().t === 'str' && /^DPI/.test(this.peek().v)) return this.tok.v;
     return null;
   },
