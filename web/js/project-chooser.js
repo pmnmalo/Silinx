@@ -28,8 +28,9 @@ export function projectChooser(onPick) {
     const r = button.getBoundingClientRect();
     popupMenu([{ label: 'Folder…', action: () => dirInp.click() }, { label: fileLabel, action: () => fileInp.click() }], r.left, r.bottom + 2);
   });
-  fileInp.addEventListener('change', () => { dirInp.value = ''; pick({ files: [...fileInp.files] }); });
-  dirInp.addEventListener('change', () => { fileInp.value = ''; pick({ folder: [...dirInp.files] }); });
+  // (a change with no files left alone: Chrome's folder picker sends one before it has listed the folder, then another)
+  fileInp.addEventListener('change', () => { if (fileInp.files.length) { dirInp.value = ''; pick({ files: [...fileInp.files] }); } });
+  dirInp.addEventListener('change', () => { if (dirInp.files.length) { fileInp.value = ''; pick({ folder: [...dirInp.files] }); } });
   // a folder or files dropped on the row
   const over = on => el.classList.toggle('drop-over', on);
   el.addEventListener('dragover', e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; over(true); });
