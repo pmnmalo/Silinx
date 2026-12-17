@@ -2,7 +2,7 @@
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, notDeclared, pickOverload } from './elab-expr.js';
-import { svMethod } from './elab-call.js';
+import { stringOf, svMethod } from './elab-call.js';
 import { assocForeach, assocWrite } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
@@ -178,7 +178,10 @@ function bindStmt0(E, s, loc) {
     }
     case 'exit': case 'next': return { k: s.kind, c: s.cond ? bindExpr(E, s.cond, null, loc) : null, loc, label: s.label };
     // the return type is the expected type of aggregates and of character / enumeration literals
-    case 'return': return { k: 'ret', value: s.value ? bindExpr(E, s.value, E.retT && !E.retT.unconstrained && (s.value.op === 'aggregate' || E.retT.char || E.retT.kind === 'enum') ? E.retT : null, loc) : null, loc };
+    case 'return': {
+      const v = s.value ? bindExpr(E, s.value, E.retT && !E.retT.unconstrained && (s.value.op === 'aggregate' || E.retT.char || E.retT.kind === 'enum') ? E.retT : null, loc) : null;
+      return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
+    }
     case 'null': return { k: 'null', loc };
     case 'delay': return { k: 'delay', amount: bindExpr(E, s.amount, null, loc), unit: E.timeUnit, prec: E.timePrec, stmt: s.stmt ? bindStmt(E, s.stmt, loc) : null, loc };
     case 'disable': return { k: 'disable', label: s.label, loc };

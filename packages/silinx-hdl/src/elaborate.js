@@ -87,7 +87,7 @@ class ImportScope extends Scope {
     const own = this.map.get(name);
     if (own) return own;
     const i = name.indexOf('::');
-    if (i > 0) return this.scoped.get(name.slice(0, i))?.map.get(name.slice(i + 2));
+    if (i > 0 && this.scoped.has(name.slice(0, i))) return this.scoped.get(name.slice(0, i)).map.get(name.slice(i + 2));   // (else C::x of an imported class, #8804)
     for (const ps of this.imports) { const e = ps.map.get(name); if (e) return e; }
     return undefined;
   }
@@ -251,6 +251,7 @@ export function packageScope(ctx, name, file, loc, diagE) {
   for (const d of pkg.decls) {
     try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError)) throw e; diag(E, e.message, e.loc || d.loc); }
   }
+  const classes = pkg.decls.filter(d => d.kind === 'class' || d.kind === 'classfwd'); if (classes.length) svClasses(ElabError, pkg.loc).checkClasses(E, classes);   // (#8804)
   return sc;
 }
 
@@ -500,6 +501,7 @@ function typeOf(E, ts, allowUnconstrained) {
         if (std) return elabType(E, { ...std, range: ts.range || null });
         throw new ElabError(`unknown type '${ts.name}'`);
       }
+      if (e.t?.kind === 'classtpl' || ts.params) return svClasses(ElabError, ts.loc).specialize(E, e.t, ts.params || [], ts.name, ts.loc);   // (#8804)
       if (e.unconstrained) {
         if (!ts.range) {
           if (allowUnconstrained) return { kind: 'array', unconstrained: true, elem: elabType(E, e.unconstrained.elem), w: 0, name: e.name, ...indexStart(E, e.unconstrained.index) };

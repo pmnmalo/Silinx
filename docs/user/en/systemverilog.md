@@ -158,11 +158,31 @@ end
 A class's `static` properties and methods belong to the class, not to its objects (`C::count`); `local` and
 `protected` members are hidden from the rest of the test bench, a `const` property is set once, by its constructor;
 an `extern` method's body is written after the class, as `function C::f(…)`; `typedef class C;` names a class
-written later, and `new h` copies h's object. Parameterized classes and classes in packages come next.
+written later, and `new h` copies h's object.
+
+A class may take parameters, values and types, and a class may be declared in a package and used where the package
+is imported:
+
+```systemverilog
+package bins;
+  class Bin #(type T = int, int N = 2);
+    T items[$];
+    function bit add(T v);
+      if (items.size() >= N) return 0;
+      items.push_back(v);
+      return 1;
+    endfunction
+  endclass
+endpackage
+
+import bins::*;
+Bin #(string, 4) names;    // a Bin of up to 4 strings
+Bin small;                 // Bin #(int, 2)
+```
 
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): parameterized classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

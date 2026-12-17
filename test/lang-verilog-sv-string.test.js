@@ -147,3 +147,21 @@ test('synthesis refuses a string; Check Syntax reads one, and warns of it in a .
   assert.deepEqual(hdlCheck({ path: 'tb.v', sources: [{ path: 'tb.v', text: tb }] }).diags.map(d => `${d.severity}: ${d.message}`),
     ["warning: SystemVerilog construct 'string' in a Verilog file: rename it .sv"]);
 });
+
+test('#8812 a string parameter takes a literal as its text, and a string function returns it (it returned "")', () => {
+  assert.deepEqual(run(`module tb;
+  string q[$];
+  function automatic string echo(string v); return v; endfunction
+  function automatic void put(string v); q.push_back(v); endfunction
+  function automatic string first(); return q[0]; endfunction
+  function automatic string hex(); return 16'h4142; endfunction
+  string w;
+  initial begin
+    put("x");
+    w = echo("abc");
+    $display("[%s] [%s] [%s] %0d", echo("e"), first(), hex(), w.len());
+  end
+endmodule
+`), ['[e] [x] [AB] 3']);
+});
+

@@ -82,7 +82,7 @@ export function compile(sources, { keep = false } = {}) {
   const typeNames = new Set();
   for (let round = 0; round < 8; round++) {
     const n0 = typeNames.size;
-    for (const r of parsed) if (r.lang === 'verilog') for (const u of r.units) if (u.kind === 'package') for (const d of u.decls) if (d.kind === 'type') typeNames.add(d.name);
+    for (const r of parsed) if (r.lang === 'verilog') for (const u of r.units) if (u.kind === 'package') for (const d of u.decls) if (d.kind === 'type' || d.kind === 'class' || d.kind === 'classfwd') typeNames.add(d.name);   // (a package's classes too, #8804)
     if (typeNames.size === n0) break;
     for (let k = 0; k < parsed.length; k++) {
       const r = parsed[k];

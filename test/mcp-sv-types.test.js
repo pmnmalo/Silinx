@@ -113,6 +113,25 @@ module tb;
 endmodule
 `;
 
+const PKG = `package bins;
+  class Bin #(type T = int, int N = 2);
+    T items[$];
+    function bit add(T v); if (items.size() >= N) return 0; items.push_back(v); return 1; endfunction
+  endclass
+endpackage
+`;
+const PTB = `module tb;
+  import bins::*;
+  Bin #(string, 1) b;
+  bit ok;
+  initial begin
+    b = new;
+    ok = b.add("a");
+    $display("%0d %0d %s", ok, b.add("b"), b.items[0]);
+  end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -136,6 +155,10 @@ before(async () => {
   await ok('new_project', { name: 'st' });
   await ok('write_file', { project: 'st', path: 'sim/tb.sv', text: STB });
   await ok('set_top', { project: 'st', sim_top: 'tb' });
+  await ok('new_project', { name: 'pc' });
+  await ok('write_file', { project: 'pc', path: 'sim/bins.sv', text: PKG });
+  await ok('write_file', { project: 'pc', path: 'sim/tb.sv', text: PTB });
+  await ok('set_top', { project: 'pc', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -195,4 +218,10 @@ test("simulate runs a class's static members and local ones, with no warning; it
   assert.equal(c.text, ['ERROR:HDLCompiler - "sim/tb.sv" Line 12: property \'mine\' of class \'Id\' is local: used only in its class',
     'The simulation of <tb> did not start: 1 error(s) (check_syntax with simulation).'].join('\n'));
   await ok('write_file', { project: 'st', path: 'sim/tb.sv', text: STB });
+});
+
+test("simulate runs a parameterized class of a package, with no warning (#8804)", async () => {
+  const r = await ok('simulate', { project: 'pc', time_ns: 10 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 1 0 a']);
+  assert.deepEqual(r.data.warnings, []);
 });
