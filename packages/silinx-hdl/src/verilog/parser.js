@@ -428,6 +428,9 @@ class Parser {
     if (this.accept('time')) return timeType();
     if (this.isAny('real', 'realtime')) { this.next(); return { kind: 'real' }; }
     const t = this.tok;
+    // (SystemVerilog's string, #8782: a test bench's text, of any length; the VHDL front end's string type; a name after
+    // it, as Verilog-2001 may name a net `string`)
+    if (this.isWord('string') && this.peek().t === 'id') { this.svUse('string'); this.next(); return { kind: 'string' }; }
     if (t.t === 'id' && ATOMS[t.v]) {
       if (!NAME_END.has(this.peek().v)) this.svUse(t.v);
       this.next();

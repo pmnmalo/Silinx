@@ -61,10 +61,26 @@ Interfaces and modports are simulated and synthesized. An interface instance `bu
 show as `bus.data`, `bus.valid` and so on. A module's port `bus_if.master b` takes the modport's signals. Connect it by
 name, `.b(bus)` or `.b(bus.slave)`.
 
-## Not supported
+## Test benches
 
-SystemVerilog's verification features are not supported: classes, randomization, covergroups, program blocks,
-mailboxes, semaphores and DPI. Check Syntax reports each one at its line. Write a test bench as a module with `initial`
-blocks, tasks and `$display`.
+A test bench can use SystemVerilog's `string`: text of any length, compared with `==` and `<`, joined with `{a, b}`,
+indexed with `s[i]`, written by `$sformatf` and printed with `%s`. Its methods are the standard's: `s.len()`,
+`s.toupper()`, `s.substr(i, j)`, `s.compare(t)`, `s.atoi()`, `s.itoa(n)` and the others. A string belongs to a test
+bench: synthesis refuses it.
+
+```systemverilog
+string name = "counter", line;
+initial begin
+  line = $sformatf("%s: %0d errors", name, errors);
+  if (errors == 0) line = {line, " (passed)"};
+  $display("%s", line.toupper());
+end
+```
+
+## Not supported yet
+
+SystemVerilog's other verification features are coming in phases (#8664): dynamic arrays, queues and associative
+arrays, classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

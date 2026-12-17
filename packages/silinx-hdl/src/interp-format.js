@@ -101,3 +101,75 @@ export function strToVal(str) {
   for (const ch of str) v = (v << 8n) | BigInt(ch.charCodeAt(0) & 255);
   return V.mk(Math.max(8, str.length * 8), v);
 }
+
+// ---------------- SystemVerilog's string (#8782): its operations' values, { k: 'svs', op, args } (elab-call.js says what each
+// does) ----------------
+// a value's text: its bytes from the most significant, the zero bytes (and the unknown ones) dropped
+function vecText(v) {
+  let s = '';
+  for (let i = Math.ceil(v.w / 8) - 1; i >= 0; i--) {
+    const b = Number((v.v >> BigInt(i * 8)) & 255n), x = (v.x >> BigInt(i * 8)) & 255n;
+    if (b && !x) s += String.fromCharCode(b);
+  }
+  return s;
+}
+// a number from text in a base: its leading digits (and _), an optional sign first; 0 for none
+function atoBase(s, base) {
+  const m = new RegExp(`^\\s*([-+]?)([${'0123456789abcdef'.slice(0, base)}_]+)`, 'i').exec(s);
+  if (!m) return 0n;
+  const d = m[2].replace(/_/g, '');
+  let n = 0n;
+  for (const c of d.toLowerCase()) n = n * BigInt(base) + BigInt(parseInt(c, base));
+  return m[1] === '-' ? -n : n;
+}
+const int32 = n => V.mk(32, BigInt.asUintN(32, n), 0n, true);
+const numOf = v => (v.x ? 0n : v.real !== undefined ? BigInt(Math.trunc(v.real)) : V.toBig(v));
+
+/** The value of node n ({ k: 'svs' }), its operands evaluated by ev. */
+export function evalSvs(n, ev) {
+  const val = ev;
+  const text = x => { const v = val(x); return v.str ?? vecText(v); };
+  // (a character's literal, "J", is a string here: its last byte)
+  const int = x => { const v = val(x); return v.str !== undefined ? v.str.charCodeAt(v.str.length - 1) || 0 : v.x ? null : Number(numOf(v)); };
+  switch (n.op) {
+    case 'fromvec': return { str: text(n.args[0]) };
+    case 'cmp': {
+      const a = text(n.args[0]), b = text(n.args[1]);
+      const r = { '==': a === b, '!=': a !== b, '<': a < b, '<=': a <= b, '>': a > b, '>=': a >= b }[n.o];
+      return V.fromBool(r);
+    }
+    case 'len': return V.fromInt(text(n.args[0]).length);
+    case 'getc': {
+      const s = text(n.args[0]), i = int(n.args[1]);
+      return V.fromInt(i === null || i < 0 || i >= s.length ? 0 : s.charCodeAt(i), 8, false);
+    }
+    case 'putc': {
+      const s = text(n.args[0]), i = int(n.args[1]), c = int(n.args[2]) & 255;
+      return { str: i === null || i < 0 || i >= s.length || !c ? s : s.slice(0, i) + String.fromCharCode(c) + s.slice(i + 1) };
+    }
+    case 'toupper': return { str: text(n.args[0]).toUpperCase() };
+    case 'tolower': return { str: text(n.args[0]).toLowerCase() };
+    case 'compare': case 'icompare': {
+      let a = text(n.args[0]), b = text(n.args[1]);
+      if (n.op === 'icompare') { a = a.toLowerCase(); b = b.toLowerCase(); }
+      return V.fromInt(a < b ? -1 : a > b ? 1 : 0);
+    }
+    case 'substr': {
+      const s = text(n.args[0]), i = int(n.args[1]), j = int(n.args[2]);
+      return { str: i === null || j === null || i < 0 || j < i || j >= s.length ? '' : s.slice(i, j + 1) };
+    }
+    case 'atoi': return int32(atoBase(text(n.args[0]), 10));
+    case 'atohex': return int32(atoBase(text(n.args[0]), 16));
+    case 'atooct': return int32(atoBase(text(n.args[0]), 8));
+    case 'atobin': return int32(atoBase(text(n.args[0]), 2));
+    case 'atoreal': { const m = /^\s*[-+]?(\d[\d_]*)?(\.\d[\d_]*)?([eE][-+]?\d+)?/.exec(text(n.args[0])); return V.real(Number(m[0].replace(/_/g, '')) || 0); }
+    case 'itoa': case 'hextoa': case 'octtoa': case 'bintoa': {
+      const v = val(n.args[1]);
+      if (v.x) return { str: 'x' };
+      const base = { itoa: 10, hextoa: 16, octtoa: 8, bintoa: 2 }[n.op];
+      return { str: (n.args[1].t.s || v.real !== undefined ? numOf(v) : V.toBig(v)).toString(base) };
+    }
+    case 'realtoa': return { str: String(V.toReal(val(n.args[1]))) };
+  }
+  throw new Error(`svs: ${n.op}`);
+}

@@ -145,6 +145,10 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
 
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
+  // (a SystemVerilog string's method, #8782: s.len(); one that changes s, s.itoa(n), a statement)
+  const sm = name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path) : null;
+  if (sm?.assign) throw new ElabError(`a string's ${name.slice(name.lastIndexOf('.') + 1)}() changes the string: a statement, not a value`, loc);
+  if (sm) return sm.node;
   if (name[0] === '$') {
     const A = i => bindExpr(E, e.args[i], null, loc);
     // the type of an argument that may be a type's name ($bits(my_t))
@@ -448,4 +452,82 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
   });
   fn.impure = rw.reads.size > 0 || rw.writes.size > 0 || fn.outer != null || containsKind(fn.body, ['delay', 'event', 'wait', 'sys', 'fork', 'waitfork']);
   return fn;
+}
+
+// ---------------- SystemVerilog's string (#8782, #8664 phase 1; IEEE 1800-2017 6.16) ----------------
+// A test bench's text, of any length, a value { str } as the VHDL front end's strings. Its operations, one node
+// { k: 'svs', op, args: [operands], t } (evaluated by interp-format.js's evalSvs):
+//   fromvec   an integral value as text: its bytes from the most significant, the zero bytes dropped
+//   cat       {a, b, …}; rep {n{a}}
+//   cmp       ==, !=, <, <=, >, >= (o): lexicographic, a 1-bit result
+//   getc      s[i] and s.getc(i): the byte at i (from 0), 0 out of range
+//   putc      s.putc(i, c): s with byte i replaced (no change out of range, nor for a 0)
+//   len, toupper, tolower, compare, icompare, substr, atoi, atohex, atooct, atobin, atoreal: the methods
+//   itoa, hextoa, octtoa, bintoa, realtoa: s.itoa(n)… — s replaced by the number's text (the method a statement)
+// the methods: their result's type (null: a statement, its string replaced) and their arguments' count (a function:
+// elaborate.js's types read when it runs, an import cycle through the interpreter)
+const METHODS = () => ({
+  __proto__: null, len: [INT, 0], getc: [vecT(8), 1], toupper: [STR, 0], tolower: [STR, 0], compare: [INT, 1], icompare: [INT, 1],
+  substr: [STR, 2], atoi: [INT, 0], atohex: [INT, 0], atooct: [INT, 0], atobin: [INT, 0], atoreal: [REAL, 0],
+  putc: [null, 2], itoa: [null, 1], hextoa: [null, 1], octtoa: [null, 1], bintoa: [null, 1], realtoa: [null, 1],
+});
+
+/** Node n as a string: itself, or an integral value's text (fromvec). */
+export const stringOf = n => (n.t.kind === 'str' ? n : { k: 'svs', op: 'fromvec', args: [n], t: STR });
+
+/** s == t, s < t…: both strings (a literal is one): their comparison, or null (not strings). */
+export function compareStrings(o, a, b) {
+  if (!['==', '!=', '<', '<=', '>', '>=', '===', '!=='].includes(o) || (a.t.kind !== 'str' && b.t.kind !== 'str')) return null;
+  return { k: 'svs', op: 'cmp', o: o.replace(/^(==|!=)=$/, '$1'), args: [stringOf(a), stringOf(b)], t: vecT(1) };
+}
+
+/**
+ * The method `name` of string node s, its arguments args (bound): { node } (an expression) or { node, assign: true }
+ * (a statement: s takes the node's value). Unknown, or the wrong count of arguments: an error.
+ */
+function bindString(s, name, args, loc) {
+  const m = METHODS()[name];
+  if (!m) throw new ElabError(`'${name}' is not a method of a string (len, getc, putc, toupper, tolower, compare, icompare, substr, atoi, atohex, atooct, atobin, atoreal, itoa, hextoa, octtoa, bintoa, realtoa)`, loc);
+  if (args.length !== m[1]) throw new ElabError(`a string's ${name}() takes ${m[1] || 'no'} argument${m[1] === 1 ? '' : 's'}`, loc);
+  const node = { k: 'svs', op: name, args: [s, ...args.map(x => (name === 'compare' || name === 'icompare' ? stringOf(x) : x))], t: m[0] ?? STR };
+  return m[0] ? { node } : { node, assign: true };
+}
+
+/**
+ * A call s.m(args) (Verilog's call `name` 's.m') of a method of string s: { node[, assign] } as bindString's, s's
+ * name as `base` (its path, `path`: a[i].len()); null when the name's prefix is not a string (a task of another
+ * scope…).
+ */
+export function svMethod(E, name, args, loc, path) {
+  const dot = name.lastIndexOf('.');
+  if (E.lang !== 'verilog' || dot < 1) return null;
+  const pre = name.slice(0, dot), segs = path ? path.slice(0, -1) : segments(pre);
+  let base = null;
+  // the prefix as a hierarchical name (top.s), then as its elements and fields (names[0], r.s)
+  for (const x of [{ op: 'ref', name: pre, ...(path ? { path: segs } : {}) }, segs && exprOf(segs)]) {
+    try { base = x && bindExpr(E, x, null, loc); } catch { base = null; }
+    if (base?.t.kind === 'str') break;
+  }
+  if (base?.t.kind !== 'str') return null;
+  return { ...bindString(base, name.slice(dot + 1), args.map(a => bindExpr(E, a, null, loc)), loc), base: name.slice(0, dot), path: path?.slice(0, -1) };
+}
+
+// a.b[2].c's segments ({ name, index }), the indexes constant; null for another name
+function segments(name) {
+  const segs = [];
+  for (const p of name.split('.')) {
+    const m = /^([A-Za-z_][\w$]*)(?:\[(\d+)\])?$/.exec(p);
+    if (!m) return null;
+    segs.push({ name: m[1], index: m[2] === undefined ? null : { op: 'int', value: m[2] } });
+  }
+  return segs;
+}
+// the expression of segments: the first a name, each next one a field, each index an element
+function exprOf(segs) {
+  let e = null;
+  for (const g of segs) {
+    e = e ? { op: 'field', base: e, name: g.name } : { op: 'ref', name: g.name };
+    if (g.index) e = { op: 'index', base: e, index: g.index };
+  }
+  return e;
 }
