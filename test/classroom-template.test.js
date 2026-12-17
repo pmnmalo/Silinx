@@ -10,7 +10,7 @@ import { VERSION } from '../core/version.js';
 import { ROOT } from './grade-fixtures.mjs';
 
 test('#3841 server/classroom.js exports what it did before the move, core/classroom-template.js\'s own', () => {
-  assert.deepEqual(Object.keys(server).sort(), ['CHECKOUT', 'SETUP_NODE', 'WORKFLOW', 'assignmentRepos', 'gradeClassroom', 'makeTemplate', 'workflowYaml']);
+  assert.deepEqual(Object.keys(server).sort(), ['CHECKOUT', 'SETUP_NODE', 'WORKFLOW', 'assignmentRepos', 'gradeClassroom', 'makeTemplate', 'runCommand', 'workflowYaml']);   // (runCommand: #8783)
   for (const k of ['CHECKOUT', 'SETUP_NODE', 'WORKFLOW', 'workflowYaml']) assert.equal(server[k], core[k], k);
   assert.equal(core.WORKFLOW, '.github/workflows/silinx-grade.yml');
 });
