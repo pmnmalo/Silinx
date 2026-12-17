@@ -104,7 +104,10 @@ read that user's files has the server too.
   credential helper's: Silinx never asks for, stores or logs one (an error's URLs lose their `user:password@`). A
   cloned project passes the import gate and is untrusted (#2830); its hidden files (`.vscode`, `.envrc`, `.gitattributes`,
   `.github`; not `.git` nor the `.gitignore`) stay in the repository, out of the project's folder (git's sparse checkout),
-  and a commit leaves them as they are (#3359). A pull's files go through the import gate too: a hidden file, a tool's
+  and a commit leaves them as they are (#3359). A teacher's `silinx classroom grade` clones the students' repositories with
+  the same settings, environment and sparse checkout (#8713, `server/git-untrusted.js`: no hooks, git-lfs, submodules or
+  symbolic links, https and ssh only, no hidden file in the folder), each into the output folder's child of the student's
+  name, which starts with a letter or a digit (#8712). A pull's files go through the import gate too: a hidden file, a tool's
   output or another spelling of `silinx.json` stays out of the folder (in the repository, untouched by a commit), with a
   warning each, and another file the gate refuses pulls nothing, as does a name another tracked file has but for its case
   (one file on a case-insensitive file system, #3524). An untrusted project in a repository keeps its mark in

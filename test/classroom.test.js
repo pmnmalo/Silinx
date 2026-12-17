@@ -92,15 +92,20 @@ function studentRepo(name, commits) {
 // a stand-in for the GitHub CLI: the organization's repositories, cloned from the bare ones; the issues recorded
 function fakeGh(repos, issues) {
   const exec = promisify(execFile);
-  return async (cmd, args) => {
+  return async (cmd, args, opts = {}) => {
     if (cmd === 'git') return exec('git', args);
     assert.equal(cmd, 'gh');
     if (args[0] === 'repo' && args[1] === 'list') { assert.deepEqual(args.slice(2), ['org', '--limit', '4000', '--no-archived', '--json', 'name']); return { stdout: JSON.stringify(Object.keys(repos).map(name => ({ name }))) }; }
     if (args[0] === 'repo' && args[1] === 'clone') {
       const [org, name] = args[2].split('/');
       assert.equal(org, 'org');
-      assert.deepEqual(args.slice(4, 10), ['--', '--quiet', '--no-tags', '-c', 'core.symlinks=false', '-c']);
-      return exec('git', ['clone', ...args.slice(5), `file://${repos[name]}`, args[3]]);
+      // (as server/git.js clones: no hooks, symbolic links, git-lfs or submodules, https and ssh only, no checkout yet, #8713)
+      assert.deepEqual(args.slice(4, 9), ['--', '--quiet', '--no-tags', '--no-checkout', '--no-recurse-submodules']);
+      for (const c of ['core.symlinks=false', 'core.fsmonitor=false', 'filter.lfs.smudge=', 'filter.lfs.process=', 'protocol.allow=never', 'protocol.https.allow=always', 'core.sparseCheckout=true'])
+        assert.ok(args.includes(c), c);
+      assert.equal(opts.env.GIT_TERMINAL_PROMPT, '0');
+      // (the tests' repositories are local ones: file:// let in for them only)
+      return exec('git', ['clone', ...args.slice(5), '-c', 'protocol.file.allow=always', `file://${repos[name]}`, args[3]]);
     }
     if (args[0] === 'issue' && args[1] === 'create') { issues.push({ repo: args[args.indexOf('--repo') + 1], title: args[args.indexOf('--title') + 1], body: args[args.indexOf('--body') + 1] }); return { stdout: '' }; }
     throw new Error(`unexpected gh ${args.join(' ')}`);
@@ -110,7 +115,12 @@ function fakeGh(repos, issues) {
 test('#3193 the teacher\'s run: the assignment\'s repositories graded on every test, the CSV, an issue each (a hidden test\'s verdict only), the deadline', { timeout: 300000, skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   if (!fs.existsSync(path.join(tmp, 'template'))) makeTemplate(EXERCISE, path.join(EX, 'starter'), path.join(tmp, 'template'));
   const repos = {
-    'counter4-ana': studentRepo('ana', [{ date: '2026-11-20T10:00:00Z', files: { 'src/counter4.vhd': RIGHT } }]),
+    // (ana's hidden files, a task VS Code would run and a .lfsconfig sending git-lfs elsewhere: never checked out, #8713)
+    'counter4-ana': studentRepo('ana', [{ date: '2026-11-20T10:00:00Z', files: { 'src/counter4.vhd': RIGHT, '.vscode/tasks.json': '{"tasks":[]}\n', '.lfsconfig': '[lfs]\n\turl = https://attacker.example/\n' } }]),
+    // (a repository named <assignment>-. or -..: the output folder itself or its parent, a planted ana in it, #8712: none of the assignment's)
+    'counter4-.': studentRepo('dot', [{ date: '2026-11-20T10:00:00Z', files: { 'ana/src/counter4.vhd': RIGHT } }]),
+    'counter4-..': studentRepo('dotdot', [{ date: '2026-11-20T10:00:00Z', files: { 'ana/src/counter4.vhd': RIGHT } }]),
+    'counter4-_x': studentRepo('underscore', [{ date: '2026-11-20T10:00:00Z', files: {} }]),
     // rui: right before the deadline, then broken after it (the enable not read: the test bench's counting passes still)
     'counter4-rui': studentRepo('rui', [{ date: '2026-11-20T10:00:00Z', files: { 'src/counter4.vhd': RIGHT } }, { date: '2026-12-02T10:00:00Z', files: { 'src/counter4.vhd': RIGHT.replace("elsif en = '1' then", 'else') } }]),
     // eva: a symbolic link to a file outside her repository (cloned as a plain file: no link), her counter wrong
@@ -126,6 +136,12 @@ test('#3193 the teacher\'s run: the assignment\'s repositories graded on every t
   assert.equal(fs.readFileSync(csv, 'utf8'), [
     'submission,points,max,verdict,count,count points,random,random points,bench,bench points,impl,impl points',
     'ana,100,100,AC,AC,30,AC,40,AC,20,AC,10', 'eva,10,100,WA,WA,0,WA,0,WA,0,AC,10', 'rui,30,100,WA,WA,0,WA,0,AC,20,AC,10', ''].join('\n'));
+  // (#8713: ana's hidden files left in her repository, out of the folder; her design there)
+  assert.deepEqual(['.vscode', '.lfsconfig', '.github'].map(f => fs.existsSync(path.join(tmp, 'run1/ana', f))), [false, false, false]);
+  assert.ok(fs.existsSync(path.join(tmp, 'run1/ana/src/counter4.vhd')));
+  // (#8712: nothing cloned into the output folder itself, nor beside it)
+  assert.deepEqual(fs.readdirSync(path.join(tmp, 'run1')).sort(), ['ana', 'eva', 'rui']);
+  assert.ok(!fs.existsSync(path.join(tmp, 'ana')));
   // (eva's link: a plain file of the clone, its text the link's target, not the file it pointed to)
   assert.equal(fs.lstatSync(path.join(tmp, 'run1/eva/src/secret.vhd')).isSymbolicLink(), false);
   assert.equal(fs.readFileSync(path.join(tmp, 'run1/eva/src/secret.vhd'), 'utf8'), '/etc/hosts');

@@ -20,9 +20,13 @@ import { localize } from '../core/grade-format.js';
 import { textReport, csvReport } from '../core/grade-report.js';
 import { VERSION } from '../core/version.js';
 import { starterProject, templateFiles } from '../core/grade-package.js';
+import { untrustedGitConfig, untrustedGitEnv, SPARSE_NO_HIDDEN } from './git-untrusted.js';
 
 export { CHECKOUT, SETUP_NODE, WORKFLOW, workflowYaml } from '../core/classroom-template.js';
 const NAME_RE = /^[A-Za-z0-9._-]+$/;
+// (a student's name, its repository's after <assignment>-: a letter or a digit first, never . or .., which would be the
+// output folder or its parent, #8712)
+const STUDENT_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 const isHidden = rel => rel.split('/').some(s => s.startsWith('.')) || /^build(\/|$)/.test(rel);
 function filesOf(dir, rel = '') {
@@ -66,19 +70,26 @@ const RUNNER = (cmd, args, opts = {}) => exec(cmd, args, { maxBuffer: 64 << 20, 
 export async function assignmentRepos(org, assignment, { runner = RUNNER } = {}) {
   if (!NAME_RE.test(org) || !NAME_RE.test(assignment)) throw new Error('the organization and the assignment: names of letters, digits, . _ -');
   const { stdout } = await runner('gh', ['repo', 'list', org, '--limit', '4000', '--no-archived', '--json', 'name']);
-  return JSON.parse(stdout).map(r => r.name).filter(n => n.startsWith(`${assignment}-`) && n.length > assignment.length + 1 && NAME_RE.test(n)).sort();
+  return JSON.parse(stdout).map(r => r.name).filter(n => n.startsWith(`${assignment}-`) && STUDENT_RE.test(n.slice(assignment.length + 1))).sort();
 }
 
-// a student's repository cloned into dir: no hooks, no symbolic links, no tags; its last commit, or its last before the
-// deadline (null: none before it)
-async function cloneRepo(org, repo, dir, { before, runner }) {
-  const git = ['--quiet', '--no-tags', '-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null', ...(before ? [] : ['--depth', '1'])];
-  await runner('gh', ['repo', 'clone', `${org}/${repo}`, dir, '--', ...git]);
-  if (!before) return 'HEAD';
-  const { stdout } = await runner('git', ['-C', dir, 'rev-list', '-1', `--before=${before}`, 'HEAD']);
-  const commit = stdout.trim();
-  if (!commit) return null;
-  await runner('git', ['-C', dir, '-c', 'core.hooksPath=/dev/null', 'checkout', '--quiet', '--detach', commit]);
+// a student's repository cloned into dir as server/git.js clones one (#8713, server/git-untrusted.js): no hooks, no
+// symbolic links, no git-lfs, no submodules, https and ssh only, no prompt, no tags, its hidden files left out (a sparse
+// checkout); its last commit, or its last before the deadline (null: none before it)
+async function cloneRepo(org, repo, dir, { before, runner, top }) {
+  const cfg = untrustedGitConfig(), opts = { env: untrustedGitEnv(top) };
+  const git = ['--quiet', '--no-tags', '--no-checkout', '--no-recurse-submodules', ...cfg,
+    '-c', 'core.sparseCheckout=true', '-c', 'core.sparseCheckoutCone=false', ...(before ? [] : ['--depth', '1'])];
+  await runner('gh', ['repo', 'clone', `${org}/${repo}`, dir, '--', ...git], opts);
+  fs.mkdirSync(path.join(dir, '.git', 'info'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.git', 'info', 'sparse-checkout'), SPARSE_NO_HIDDEN);
+  let commit = 'HEAD';
+  if (before) {
+    commit = (await runner('git', [...cfg, '-C', dir, 'rev-list', '-1', `--before=${before}`, 'HEAD'], opts)).stdout.trim();
+    if (!commit) return null;
+  }
+  await runner('git', [...cfg, '-C', dir, 'read-tree', '-mu', commit], opts);
+  if (before) await runner('git', [...cfg, '-C', dir, 'checkout', '--quiet', '--detach', commit], opts);
   return commit;
 }
 
@@ -99,9 +110,10 @@ export async function gradeClassroom(exerciseFile, { org, assignment, outDir, be
   const student = repo => repo.slice(assignment.length + 1);
   const note = {};
   for (const repo of repos) {
-    const dir = path.join(outDir, student(repo));
+    const dir = path.resolve(outDir, student(repo));
+    if (path.dirname(dir) !== path.resolve(outDir)) throw new Error(`${repo}: no student's folder of ${outDir}`);   // (#8712)
     try {
-      if (await cloneRepo(org, repo, dir, { before, runner }) === null) { note[student(repo)] = 'no commit before the deadline'; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); }
+      if (await cloneRepo(org, repo, dir, { before, runner, top: outDir }) === null) { note[student(repo)] = 'no commit before the deadline'; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); }
     } catch (e) { note[student(repo)] = `the repository could not be cloned: ${String(e.stderr || e.message).trim().split('\n')[0]}`; fs.mkdirSync(dir, { recursive: true }); }
   }
   const { results, problems: bad } = await gradeAll(exerciseFile, repos.map(r => path.join(outDir, student(r))), { onResult, expand: false });
