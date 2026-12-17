@@ -484,7 +484,7 @@ test('the relay reads nothing: a follower\'s frames all sealed, never a file\'s 
   assert.ok(frames.some(f => f[0] === KIND.update) && frames.some(f => f[0] === KIND.awareness));
   for (const f of frames) for (const s of ['entity top', 'NET "clk"', 'traffic', 'Ana', 'src/top.vhd']) assert.ok(!f.includes(Buffer.from(s)), `"${s}" not in a frame`);
   await fol.close();
-  // (#8743: a participant of the room's id alone, without the key: the challenge, sealed, and nothing of the project;
+  // (#8762: a participant of the room's id alone, without the key: the challenge, sealed, and nothing of the project;
   // dropped once its time is past)
   const raw = new WebSocket(furl(), [SUBPROTOCOL]);
   const got = [];
