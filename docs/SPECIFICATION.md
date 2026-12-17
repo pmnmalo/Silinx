@@ -1493,16 +1493,16 @@ editor opened meanwhile too; closed, the marks are taken off.
 ## Constrained-random values
 
 Random values under constraints (#8689, the verification roadmap's phase 2, #8659) have SystemVerilog's meaning (IEEE 1800
-§18), so that its `randomize()` and `constraint` blocks (#8664) run on the same engine (`core/rand.js`):
+§18), so that its `randomize()` and `constraint` blocks (#8664) run on the same engine (`packages/silinx-hdl/src/rand.js`, moved there from `core/`, #8821):
 
 - **Variables** have a width and a sign; `rand` ones take any value their constraints allow, `randc` (cyclic, 16 bits at
   most) every such value once, in a random order, before any repeats.
-- **Constraints** are written in SystemVerilog's syntax (`core/rand-parse.js`): relations and arithmetic, `inside {…}`,
+- **Constraints** are written in SystemVerilog's syntax (`packages/silinx-hdl/src/rand-parse.js`): relations and arithmetic, `inside {…}`,
   `dist { v := w, [a:b] :/ w }` (`:=` the weight of each value, `:/` the range's weight shared among its values), `->`,
   `if … else`, `solve … before …`, sized numbers (`8'hFF`; no x or z). A `dist` is a constraint of its own (not inside
   `if` or `->`). Arithmetic is on unbounded integers: `a + b == 300` holds for 8-bit `a = 200, b = 100` (SystemVerilog's
   sized arithmetic, where it wraps, is #8664's).
-- **Solving** (`core/rand-solve.js`): the variables a constraint ties together are solved as a group. A group of 2^20
+- **Solving** (`packages/silinx-hdl/src/rand-solve.js`): the variables a constraint ties together are solved as a group. A group of 2^20
   combinations at most is solved exactly: every solution as likely as any other, or as its `dist` weights say. A larger
   group is searched, each variable drawn in turn within the bounds its relations give (solved for it, linear through `+`
   and `-`), near uniform. `solve a before b` draws `a`'s values as if alone (each as likely), then `b`'s.
