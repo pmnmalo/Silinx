@@ -1,7 +1,7 @@
 // UI: Undo / Redo of everything (web/js/history.js and the editors' own histories): the project's
 // commands (Convert to Schematic, Rename, Remove from Project, Design Properties, Delete Folder…)
 // through Edit ▸ Undo / Redo, and the edits of every editor (text, schematic, truth table, pin
-// planner) through the same Edit menu.
+// planner) through the same Edit menu; a command the user starts while another records an Undo step of its own (#8390).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -274,4 +274,38 @@ uiTest('a schematic alone in the project (#177) gets its HDL file when the proje
   await page.treeRow('#hier', 'gate', { exact: true });
   await page.menu('Project', 'Set as Top Module');
   await page.waitFor(() => window.Silinx.project.top === 'gate', [], { what: 'top from the Project menu', timeout: 15000 });
+});
+
+uiTest('#8390 Remove clicked while another command still records: run after it, an Undo step of its own', E, async (page) => {
+  await makeProject(env, { name: 'UndoOwn', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV, 'basys2/src/other.vhd': INV.replaceAll('inv', 'other') }, top: 'top', board: 'basys2' });
+  await page.openProject('UndoOwn');
+  const n = (await page.consoleText()).split('\n').length;
+  // a command that writes a file, then holds until released (as New Source's end)
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    window.__slowDone = false;
+    (await import('/js/ui.js')).runAction('Slow command', async () => {
+      await api.writeFile('UndoOwn', 'notes.txt', 'slow');
+      await new Promise((r) => { window.__release = r; });
+    }).then(() => { window.__slowDone = true; });
+  });
+  await page.waitFor(() => !!window.__release, [], { what: 'the slow command holding' });
+  // Remove of other.vhd from its row's menu: it waits for the slow command
+  await page.treeRow('#hier', 'other', { right: true, exact: true });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false, 'Remove waits: no question yet');
+  await page.eval(() => window.__release());
+  await page.waitFor(() => window.__slowDone === true, [], { what: 'the slow command over' });
+  await page.dialogButton('Remove from Project');
+  await page.waitNoDialog();
+  await page.waitFor(() => !window.Silinx.project?.files?.some((f) => (f.path || f) === 'basys2/src/other.vhd'), [], { what: 'other.vhd removed' });
+  // one Undo: the removal alone; the next, the slow command's
+  assert.ok((await editMenu(page)).includes('Undo Remove'), 'the removal its own step');
+  await page.menu('Edit', 'Undo Remove');
+  await page.waitFor(() => window.Silinx.project?.files?.some((f) => (f.path || f) === 'basys2/src/other.vhd'), [], { what: 'other.vhd back' });
+  assert.equal(await readWs(env, 'UndoOwn', 'notes.txt'), 'slow', 'the slow command\'s file kept');
+  assert.ok((await editMenu(page)).includes('Undo Slow command'), 'the slow command next');
+  assert.deepEqual((await page.consoleText()).split('\n').slice(n - 1).filter((l) => /^(Removed|Undo:|WARNING|ERROR)/.test(l)), [
+    'Removed basys2/src/other.vhd from the project (the file is kept in the project folder).', 'Undo: Remove.']);
 });
