@@ -78,9 +78,9 @@ test('#8034 an interface\'s project: checked with no warning, simulated, built t
   assert.match(r.text, /Number of Slice Flip Flops: 17 out of 4896/);
 });
 
-test('#8034 a class in a source: Check Syntax\'s error, its message', async () => {
-  await ok('write_file', { project: 'ifc', path: 'basys2/src/stim.sv', text: 'class stim;\n  rand bit [7:0] v;\nendclass\n' });
+test('#8034 a program block in a source: Check Syntax\'s error, its message', async () => {
+  await ok('write_file', { project: 'ifc', path: 'basys2/src/stim.sv', text: 'program stim;\nendprogram\n' });
   const r = await call('check_syntax', { project: 'ifc' });
-  assert.equal(r.text, [`ERROR:HDLCompiler - "basys2/src/stim.sv" Line 1: ${refusedMessage('class')}`,
+  assert.equal(r.text, [`ERROR:HDLCompiler - "basys2/src/stim.sv" Line 1: ${refusedMessage('program')}`,
     'Process "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).'].join('\n'));
 });

@@ -163,6 +163,8 @@ class Parser {
         while (this.tok.t !== 'eof' && !this.isWord('endinterface')) this.next();
         this.next();
         if (this.accept(':')) this.next();
+      } else if (this.word('class') || (this.word('virtual') && this.word('class', this.peek()))) {
+        try { unitDecls.push(this.classDecl()); } catch (e) { if (!(e instanceof Sync)) throw e; this.sync(); }
       } else if (this.verificationWord()) {
         // (a class, a program block, the DPI…: SystemVerilog's verification language, refused, #8034)
         this.refuseVerification(this.verificationWord());
@@ -564,6 +566,7 @@ class Parser {
       // declaration after it read)
       const refused = this.verificationWord();
       if (refused) { this.refuseVerification(refused); if (refused !== 'rand' && refused !== 'randc') return; }
+      if (this.word('class') || (this.word('virtual') && this.word('class', this.peek()))) return decls.push(this.classDecl());
       this.skipQualifiers();
       if (this.isAny('input', 'output', 'inout')) return this.portDecl();
       if (this.isAny('wire', 'reg', 'logic', 'integer', 'tri', 'supply0', 'supply1', 'genvar', 'time', 'real', 'realtime', ...Object.keys(WIRED)) || this.isTypeStart())

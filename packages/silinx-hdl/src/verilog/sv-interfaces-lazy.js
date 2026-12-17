@@ -18,6 +18,13 @@ export function provideInterfaces(mod) { globalThis[KEY] ??= mod; }
 // (and loaded in the background from the start, off the start-up's path: a compile that awaits nothing has it by then)
 if (!globalThis[KEY]) loadInterfaces().catch(() => {});
 
+/** SystemVerilog's classes (#8804: ../sv-class.js, re-exported by sv-interfaces.js and loaded with it); before, an Err. */
+export function svClasses(Err = Error, loc) {
+  const mod = globalThis[KEY];
+  if (!mod) throw new Err('SystemVerilog\'s classes are not loaded yet: check the design again', loc);
+  return mod.classes;
+}
+
 /** Is it loaded? */
 export const interfacesLoaded = () => !!globalThis[KEY];
 

@@ -238,9 +238,15 @@ function isScopeName(E, name) {
   return insts.has(first);
 }
 
-function bindCallStmt(E, s, loc) {
+export function bindCallStmt(E, s, loc) {
   // (a SystemVerilog string's method, #8782: s.itoa(n) assigns s; s.len() alone, a value, refused)
   const sm = E.lang === 'verilog' && !E.sc.lookup(s.name) ? svMethod(E, s.name, s.args || [], loc, s.path, s.with) : null;
+  // (a class's method through a handle, #8804: called as a task of this scope, its object the first argument)
+  if (sm?.method) {
+    const sc = new Scope(E.sc);
+    sc.def('\u0000method', sm.method);
+    return bindCallStmt({ ...E, sc }, { ...s, name: '\u0000method', path: null, with: null, args: sm.args }, loc);
+  }
   // (a queue's pop alone: the queue without its element, sm.stmt)
   if (sm && !sm.assign && !sm.stmt) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${s.name.slice(s.name.lastIndexOf('.') + 1)}() gives a value: use it in an expression`, loc);
   if (sm) return { k: 'asg', target: bindLvalue(E, { op: 'ref', name: sm.base, ...(sm.path ? { path: sm.path } : {}) }, loc), value: sm.stmt ?? sm.node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
@@ -281,6 +287,7 @@ function bindCallStmt(E, s, loc) {
     return { k: 'sys', name: sysName, args, loc };
   }
   let entry = s.pkg ? packageScope(E.ctx, s.pkg, E.file, loc, E)?.lookup(name) : E.sc.lookup(name);
+  if (entry?.method) s = { ...s, args: [{ op: 'ref', name: 'this' }, ...s.args] };   // (a class's method in another: this's, #8804)
   if (entry && entry.kind === 'func') entry = pickOverload(E, entry, s.args, loc);
   if (!entry || entry.kind !== 'func') {
     if (E.lang === 'vhdl' && !s.pkg && TEXTIO_PROCS.has(name)) return bindTextio(E, name, s.args, loc);

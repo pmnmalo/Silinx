@@ -8,6 +8,7 @@ import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
 import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-format.js';
 import { evalSvq } from './sv-queue.js';
+import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
 export { formatDisplay, formatTime, imageOf, strToVal, toStr } from './interp-format.js';
 export { mathReal } from './interp-textio.js';
@@ -228,9 +229,10 @@ export function evalE(n, ctx) {
     case 'strcat': return { str: n.parts.map(p => toStr(evalE(p, ctx), p.t)).join('') };
     case 'svs': return evalSvs(n, x => evalE(x, ctx));   // (SystemVerilog's string, #8782)
     case 'svq': return evalSvq(n, ctx);   // (its dynamic arrays and queues)
+    case 'svc': return svClasses(SimError).evalSvc(n, ctx);   // (its classes, #8804)
     case 'arr': {
       const F = n.t.fields;   // record: one type per element; arrays of arrays: no resize
-      return n.elems.map((e, k) => { const v = evalE(e, ctx), et = F ? F[k].t : n.t.elem; return Array.isArray(v) || isStr(v) || et.kind === 'array' || et.kind === 'str' ? v : V.resize(v, et.w); });
+      return n.elems.map((e, k) => { const v = evalE(e, ctx), et = F ? F[k].t : n.t.elem; return Array.isArray(v) || isStr(v) || V.isObj(v) || et.kind === 'array' || et.kind === 'str' ? v : V.resize(v, et.w); });
     }
     case 'now': {
       const ps = ctx.sim ? ctx.sim.now : 0;
@@ -505,7 +507,7 @@ function callFunction(n, ctx) {
     const p = f.params[k];
     if (!p) return;
     const v = evalE(a, ctx);
-    frame[p.i] = Array.isArray(v) ? v.slice() : (p.t.kind === 'str' ? v : fit(v, p.t.w, p.t.s));
+    frame[p.i] = Array.isArray(v) ? v.slice() : (p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
   });
   // (the depth counts in the callee's context too: it was copied before the increment, so a function
   // calling itself without end overflowed the JavaScript stack instead of this error)
@@ -524,7 +526,7 @@ function callFunction(n, ctx) {
       const L = n.outTargets[k];
       if (L && p.i != null) doAssign({ target: L, value: { k: 'c', val: frame[p.i], t: p.t }, nb: false }, ctx);
     });
-    return Array.isArray(val) || isStr(val) ? val : fit(val, f.retT.w, f.retT.s);
+    return Array.isArray(val) || isStr(val) || V.isObj(val) ? val : fit(val, f.retT.w, f.retT.s);
   } finally { ctx.depth--; done?.(); }
 }
 
@@ -535,6 +537,7 @@ export function resolveTarget(L, ctx, out) {
     case 'sig': out.push({ sig: L.sig, elem: null, lo: 0, w: L.t.w, whole: true }); return;
     case 'loc': out.push({ loc: L.i, fr: locFrame(L, ctx), elem: null, lo: 0, w: L.t.w, whole: true }); return;
     case 'cat': for (const p of L.parts) resolveTarget(p, ctx, out); return;
+    case 'svc': svClasses(SimError).svcTarget(L, ctx, out); return;   // (a class's property, #8804)
     case 'elem': {
       const base = [];
       resolveTarget(L.base, ctx, base);
@@ -601,7 +604,7 @@ export function resolveTarget(L, ctx, out) {
 
 // New value of one array element after applying write wr (wr.elem) with value val.
 export function applyElem(old, wr, val) {
-  if (wr.sub || Array.isArray(old) || isStr(old)) return Array.isArray(val) ? val.slice() : val;   // (a string element: SystemVerilog's, #8782)
+  if (wr.sub || Array.isArray(old) || isStr(old) || V.isObj(old)) return Array.isArray(val) ? val.slice() : val;   // (a class handle, #8804)   // (a string element: SystemVerilog's, #8782)
   return wr.lo === 0 && wr.w === old.w ? { ...V.resize(val, old.w), s: old.s } : V.setBits(old, wr.lo, wr.w, V.resize(val, wr.w));
 }
 
@@ -629,7 +632,7 @@ export function applyWrite(cur, wr, val, inPlace = false) {
   }
   // (a value of the container's width and sign is stored as it is: values are never changed in place, and a
   // netlist primitive's 0 / 1 stays the shared constant its inputs are compared with, #695)
-  if (wr.whole) return Array.isArray(val) ? val.slice() : isStr(val) || val instanceof Map || val.real !== undefined || cur?.real !== undefined ? val : V.resize(val, cur.w, cur.s);
+  if (wr.whole) return Array.isArray(val) ? val.slice() : isStr(val) || val instanceof Map || V.isObj(val) || val.real !== undefined || cur?.real !== undefined ? val : V.resize(val, cur.w, cur.s);
   return V.setBits(cur, wr.lo, wr.w, V.resize(val, wr.w));
 }
 
@@ -841,7 +844,7 @@ export function* exec(s, ctx) {
           const p = f.params[k];
           if (p && !p.alias && p.dir !== 'out' && a) {
             const v = evalE(a, ctx);
-            frame[p.i] = Array.isArray(v) ? v.slice() : (isStr(v) || p.t.kind === 'str' ? v : fit(v, p.t.w, p.t.s));
+            frame[p.i] = Array.isArray(v) ? v.slice() : (isStr(v) || p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
           }
         });
         const sub = calleeCtx(f, frame, ctx);

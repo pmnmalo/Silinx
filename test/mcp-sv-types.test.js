@@ -57,6 +57,23 @@ const ATB = `module tb;
 endmodule
 `;
 
+const CTB = `class Packet;
+  int addr;
+  function new(int a); addr = a; endfunction
+  function int twice(); return 2 * addr; endfunction
+endclass
+module tb;
+  Packet p, q;
+  initial begin
+    p = new(21);
+    #1 q = p;
+    q.addr = 5;
+    $display("%0d %0d %p", p.twice(), p == q, q);
+    #1 q = null;
+  end
+endmodule
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -71,6 +88,9 @@ before(async () => {
   await ok('new_project', { name: 'a' });
   await ok('write_file', { project: 'a', path: 'sim/tb.sv', text: ATB });
   await ok('set_top', { project: 'a', sim_top: 'tb' });
+  await ok('new_project', { name: 'c' });
+  await ok('write_file', { project: 'c', path: 'sim/tb.sv', text: CTB });
+  await ok('set_top', { project: 'c', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -105,4 +125,12 @@ test("simulate returns a string's, a queue's and an associative array's changes 
   assert.deepEqual(r.data.signals.d, { width: null, final: "'{30, 10, 20, 40}", changes: [[0, "'{30, 10, 20, 40}"]], totalChanges: 1 });
   const a = await ok('simulate', { project: 'a', time_ns: 10, signals: ['count'] });
   assert.deepEqual(a.data.signals.count, { width: null, final: `'{"add":3, "sub":1}`, changes: [[0, `'{"add":3, "sub":1}`]], totalChanges: 1 });
+});
+
+test("simulate runs a test bench's classes: new, methods, a handle's changes as text, with no warning (#8804)", async () => {
+  const r = await ok('simulate', { project: 'c', time_ns: 10, signals: ['p', 'q'] });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 10 1 Packet#1']);
+  assert.deepEqual(r.data.warnings, []);
+  assert.deepEqual(r.data.signals.p, { width: null, final: 'Packet#1', changes: [[0, 'Packet#1']], totalChanges: 1 });
+  assert.deepEqual(r.data.signals.q, { width: null, final: 'null', changes: [[0, 'null'], [1, 'Packet#1'], [2, 'null']], totalChanges: 3 });
 });

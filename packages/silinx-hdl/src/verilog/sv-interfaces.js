@@ -20,6 +20,8 @@
 // A module's interface port takes the interface's parameters' defaults. Every line keeps its number (an interface's
 // definition is blanked, a use rewritten on its line), so the messages point at the source.
 import { tokenize } from './lexer.js';
+// (SystemVerilog's classes, loaded with this module, #8804: sv-interfaces-lazy.js's svClasses)
+export * as classes from '../sv-class.js';
 
 const esc = (a, b) => `\\${a}.${b} `;
 const DIRS = new Set(['input', 'output', 'inout']);

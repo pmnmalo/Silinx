@@ -111,9 +111,32 @@ initial begin
 end
 ```
 
+A test bench may also hold **classes** (#8804): a class's properties and methods, objects made by `new`, handles to
+them. Two handles to one object share it, and a handle is `null` until it is given one. `$display` and the waves show a
+handle as its class and its object's number (`Packet#1`), or `null`.
+
+```systemverilog
+class Packet;
+  int addr;
+  logic [7:0] data = 8'h5a;
+  function new(int a); addr = a; endfunction
+  function int sum(); return addr + data; endfunction
+endclass
+
+Packet p, q;
+initial begin
+  p = new(3);
+  q = p;             // the same object
+  q.addr = 10;
+  $display("%0d %p", p.sum(), p);   // 100 Packet#1
+end
+```
+
+Inheritance (`extends`, `virtual` methods), `static` members and parameterized classes come next.
+
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): classes, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): class inheritance, randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).
