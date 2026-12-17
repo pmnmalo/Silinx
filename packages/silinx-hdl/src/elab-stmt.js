@@ -3,6 +3,7 @@
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, notDeclared, pickOverload } from './elab-expr.js';
 import { svMethod } from './elab-call.js';
+import { assocForeach, assocWrite } from './sv-queue.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
@@ -71,6 +72,7 @@ function bindIf(E, s, loc) {
 }
 
 function bindStmt0(E, s, loc) {
+  if (s.foreach) { const a = assocForeach(E, s); if (a) return bindStmt0(E, a, loc); }   // (an associative array's, #8782)
   switch (s.kind) {
     case 'block': {
       const sc = new Scope(E.sc);
@@ -99,6 +101,8 @@ function bindStmt0(E, s, loc) {
     case 'waitfork': return { k: 'waitfork', loc };
     case 'disablefork': return { k: 'disablefork', loc };
     case 'assign': {
+      const aw = E.lang === 'verilog' ? assocWrite(E, s, loc) : null;   // (m[k] = v of an associative array, #8782)
+      if (aw) return aw;
       const target = bindLvalue(E, s.target, loc);
       // (others => v) into a slice of run-time bounds: v into each of its elements (#11)
       const fill = target.k === 'daslice' && s.value.op === 'aggregate' && s.value.items.length === 1
@@ -238,7 +242,7 @@ function bindCallStmt(E, s, loc) {
   // (a SystemVerilog string's method, #8782: s.itoa(n) assigns s; s.len() alone, a value, refused)
   const sm = E.lang === 'verilog' && !E.sc.lookup(s.name) ? svMethod(E, s.name, s.args || [], loc, s.path) : null;
   // (a queue's pop alone: the queue without its element, sm.stmt)
-  if (sm && !sm.assign && !sm.stmt) throw new ElabError(`${sm.node.k === 'svq' ? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue') : 'a string'}'s ${s.name.slice(s.name.lastIndexOf('.') + 1)}() gives a value: use it in an expression`, loc);
+  if (sm && !sm.assign && !sm.stmt) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${s.name.slice(s.name.lastIndexOf('.') + 1)}() gives a value: use it in an expression`, loc);
   if (sm) return { k: 'asg', target: bindLvalue(E, { op: 'ref', name: sm.base, ...(sm.path ? { path: sm.path } : {}) }, loc), value: sm.stmt ?? sm.node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
   if (E.lang === 'verilog' && (s.path || s.name.includes('.')) && !E.sc.lookup(s.name)) {
     // a task of another scope: top.t(x), blk.t(x)

@@ -1607,6 +1607,12 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   `insert(i, x)`, `pop_front` and `pop_back` (a pop of an empty queue gives the default; alone, a statement, it drops
   the element). A bounded queue keeps its first `max + 1` elements. `foreach` runs over them, and `$size`, `$left`
   (0), `$right` (the last index), `$low`, `$high` and `$increment` (-1) answer for them as they run.
+- **Associative arrays** (IEEE 1800 7.8, 7.9): `T m[K]`, keyed by a string (`[string]`), an integral type (`[int]`,
+  `[byte]`, a typedef) or any integral value (`[*]`), empty at first. `m[k]` reads an element (the default for a key it
+  has not) and `m[k] = v` writes one, adding its key. The methods are `num()` and `size()`, `exists(k)`, `delete()`,
+  `delete(k)`, and `first(k)`, `last(k)`, `next(k)` and `prev(k)`, which write the key found into `k` and give 1, or
+  give 0 and leave `k` as it was. The keys are in order: integral ones by value (signed by the key's type, `[*]`'s as
+  written), strings by their characters. `foreach (m[k])` runs over the keys in that order. Synthesis refuses them.
 
 ## The verification plan and the regression
 

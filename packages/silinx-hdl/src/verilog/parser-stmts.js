@@ -265,6 +265,8 @@ export const stmtMethods = {
     do { vars.push(this.tok.t === 'id' ? this.ident() : null); } while (this.accept(','));
     this.expect(']'); this.expect(')');
     let body = this.stmt();
+    // (the loop as written, for an associative array's: its keys in order, elab-stmt.js, #8782)
+    const foreach = { arr: structuredClone(arr), vars, body };
     const q = (f, d) => ({ op: 'call', name: f, args: [structuredClone(arr), { op: 'int', value: String(d) }] });
     const asg = (v, value) => ({ kind: 'assign', target: { op: 'ref', name: v }, value, nonblocking: false, delay: null });
     for (let d = vars.length; d >= 1; d--) {
@@ -276,7 +278,7 @@ export const stmtMethods = {
       const loop = { kind: 'for', init: asg(v, q('$left', d)), cond, step: asg(v, { op: 'binary', o: '-', a: ref, b: q('$increment', d) }), body };
       body = { kind: 'block', label: null, decls: [{ kind: 'signal', name: v, type: { kind: 'integer', range: null }, init: null, net: 'variable' }], stmts: [loop] };
     }
-    return body;
+    return { ...body, foreach };
   },
 
   // id '(' ... ')' ';' at statement level is a task call (not an assignment target)

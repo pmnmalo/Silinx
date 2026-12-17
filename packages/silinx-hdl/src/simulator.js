@@ -300,8 +300,9 @@ export class Simulator {
   setSignal(sig, nv) {
     if (sig.forced) return;
     const old = sig.val;
-    if (Array.isArray(nv)) {
-      if (Array.isArray(old) && nv.length === old.length && nv.every((e, i) => (Array.isArray(e) ? sameDeep(e, old[i]) : V.same(e, old[i])))) return;
+    if (Array.isArray(nv) || nv instanceof Map) {
+      // (strings' and associative arrays' elements too: sameDeep, #8782)
+      if (sameDeep(nv, old)) return;
     } else if (old?.str !== undefined || nv?.str !== undefined) {
       if (old?.str === nv?.str) return;   // (a string signal: its text; V.same took any two strings as equal)
     } else if (!Array.isArray(old) && V.same(old, nv) && old.w === nv.w) return;

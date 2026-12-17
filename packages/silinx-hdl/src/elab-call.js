@@ -148,7 +148,7 @@ export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   // (a SystemVerilog string's method, #8782: s.len(); one that changes s, s.itoa(n), a statement)
   const sm = name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path) : null;
-  if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue') : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
+  if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
   if (sm) return sm.node;
   if (name[0] === '$') {
     const A = i => bindExpr(E, e.args[i], null, loc);
@@ -509,11 +509,11 @@ export function svMethod(E, name, args, loc, path) {
   for (const x of [{ op: 'ref', name: pre, ...(path ? { path: segs } : {}) }, segs && exprOf(segs)]) {
     try { base = x && bindExpr(E, x, null, loc); } catch { base = null; }
     lv = x;
-    if (base?.t.kind === 'str' || base?.t.kind === 'queue') break;
+    if (base?.t.kind === 'str' || base?.t.kind === 'queue' || base?.t.kind === 'assoc') break;
   }
   const m = name.slice(dot + 1), at = { base: pre, path: path?.slice(0, -1) };
   // (a dynamic array's or a queue's: sv-queue.js, #8782)
-  if (base?.t.kind === 'queue') return { ...bindQueue(E, base, m, args, loc, lv), ...at };
+  if (base?.t.kind === 'queue' || base?.t.kind === 'assoc') return { ...bindQueue(E, base, m, args, loc, lv), ...at };
   if (base?.t.kind !== 'str') return null;
   return { ...bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), ...at };
 }
