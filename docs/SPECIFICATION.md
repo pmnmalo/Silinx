@@ -1192,7 +1192,11 @@ bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from
 bench's circuit device's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
 and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run, an FPGA board's button let go held
 down, drawn pressed, until the design has run with it (as the Board Emulator's: 100 ms of the user's time at the set rate,
-a click while paused taken on Run, #8457). An Explorer 16/32 on the bench (#8362,
+a click while paused taken on Run, #8457). Its oscilloscopes are recorded by the run (#8799): the bench's circuit
+device's (`core/bench-sim-circuit.js`) samples its probes' voltages and sends what is new with each state (its `scopes`,
+`onState`), the page's recorder draws their screens, and their front panels' keys change the run's view alone, at once,
+as a circuit's Try it's (the part's settings kept; `try_it`'s `scopes` does the same, its line their measurements at the
+end). An Explorer 16/32 on the bench (#8362,
 `web/js/circuit-draw-explorer.js`) has its own parts drawn where the board has them (`EXPLORER_PLACES`): its LEDs D3–D10,
 its buttons S3, S6, S5, S4, its LCD's glass, R6's knob, the TC1047A; on the run its LEDs lit, its LCD's rows, a button
 pressed while held (by its name, `bd-btn`; let go, held until the PIC24 has had it for a real press, the System

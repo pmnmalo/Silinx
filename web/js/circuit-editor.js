@@ -36,7 +36,7 @@ import { wireDragStart, wireDragTo, bendRemoved } from './circuit-wire-drag.js';
 import { checkCircuit } from '/core/circuit-check.js';
 import { clone } from '/core/util.js';
 import { drawCircuit, draftSvg, circuitBounds, P } from './circuit-draw.js';
-import { tryInput } from './circuit-try-input.js';
+import { tryInput, benchKey } from './circuit-try-input.js';
 import { addStyledWire } from '/core/circuit-route.js';
 import { mountCircuitToolbar, circuitSimBar, readOnlyTools } from './circuit-toolbar.js';
 import { mountCircuitSide } from './circuit-side.js';
@@ -206,8 +206,8 @@ export function mountCircuitEditor(container, opts = {}) {
     root.focus({ preventScroll: true });
     fitted = true;
     const w = toWorld(e.clientX, e.clientY), g = toGrid(w), t = hit(e), sim = tryIt.sim();
-    // (an input of the part under the pointer clicked while trying it: circuit-try-input.js; a button held, its press)
-    if (sim && t?.input) { const d = tryInput(t, e, { M, sim, tryIt }); if (d) drag = d; return; }
+    // (an input of the part under the pointer clicked while trying it: circuit-try-input.js; a button held, its press; an oscilloscope's key on the bench, its settings, #8799)
+    if (sim && t?.input) { const d = tryInput(t, e, { M, sim, tryIt }); if (d) drag = d; return; } else if (!sim && tool === 'select' && benchKey(t, { M, readOnly, edit: (r) => applyEdit(r, { kind: 'part', id: t.id }), select: () => { pick.set({ kind: t.kind, id: t.id }); render(); } })) return;
     if ((readOnly || sim) && tool !== 'select') setTool('select');
     if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g, props: placedLanguage(type) }); setTool('select'); if (applyEdit(r, r.id ? { kind: 'part', id: r.id } : null)) cables?.placed(r.id); return; }   // (a board on a bench: its node, #6328)
     if (tool === 'cable') { e.preventDefault(); cables.click(t, e); return; }   // (a board's interface, then the other's, #6328; no mousedown, which closed its menu, #7795)

@@ -15,7 +15,7 @@ import { scopeChoices, emulatorViewOf, withEmulatorView, resolveEmulatorView } f
 import { intervalWhileSeen } from './when-hidden.js';
 import { onLanguageChange } from './i18n.js';
 
-const P = 20, X = 6, Y = 18;   // (the scope drawn as a part at (X, Y): its case from (0, 8) to (264, 360) pixels)
+const P = 20, X = 6, Y = 20.65;   // (the scope drawn as a part at (X, Y): its case from (0, 8) to (264, 413) pixels)
 const IO_VOLTS = 3.3;
 
 /** The box (null: a design with no one-bit signal): { draw(), stop(), setChannel(k, name), channels() } (stop(): its
@@ -39,7 +39,7 @@ export function mountEmuScope({ design, sim, side, compiled, note = () => {}, vi
     return s;
   };
   const tip = (k) => `The signal on CH${k + 1} (${k ? 'cyan' : 'yellow'}): a one-bit signal of the design or a vector's bit, by its name from the top; a Watch row's CH${k + 1} puts its signal here too.`;
-  const svg = sv('svg', { class: 'emu-scope-svg', viewBox: '-4 4 272 360', width: '100%' });
+  const svg = sv('svg', { class: 'emu-scope-svg', viewBox: '-4 4 272 413', width: '100%' });
   const box = h('div', { class: 'emu-box emu-scope circuit-editor' }, h('h4', {}, 'Oscilloscope'), pick(0), pick(1), svg);
   const picks = [...box.querySelectorAll('select')];
   // a channel chosen: its list showing it, its waveform recorded from now
@@ -80,13 +80,13 @@ export function mountEmuScope({ design, sim, side, compiled, note = () => {}, vi
   }
   function screen() {
     ch.forEach(record);
-    const now = sim.now * 1e-12, span = settings.tdiv * DIVS;
+    const now = sim.now * 1e-12, span = settings.tdiv * DIVS, on = [settings.on1, settings.on2];   // (a channel off: no trace, #8799)
     const tr = ch.map((c) => (c ? waveTrace(c.s.wave, now - 20 * span, IO_VOLTS, c.bit) : null));
     const src = tr[settings.source - 1];
     const trig = src ? triggerTime(src, settings, now, span * 0.9) : null;
     const waiting = trig == null && settings.mode !== 'auto';
     const t0 = trig != null && !waiting ? trig - span * 0.1 : now - span, t1 = t0 + span;
-    return { t0, t1, trig: waiting ? null : trig, waiting, ch: tr.map((x) => (x && !waiting ? { ...x.window(t0, t1), on: true } : { t: [], v: [], on: !!x })),
+    return { t0, t1, trig: waiting ? null : trig, waiting, ch: tr.map((x, k) => (x && !waiting ? { ...x.window(t0, t1), on: on[k] } : { t: [], v: [], on: !!x && on[k] })),
       m: tr.map((x) => (x && !waiting && x.t.length ? measure(x, t0, t1) : null)) };
   }
   function draw() {

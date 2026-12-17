@@ -595,21 +595,31 @@ A resistor's resistance and a capacitor's capacitance are set in their Propertie
 
 The **Oscilloscope** of the Analog group (#5383): two probes, CH1 and CH2, each the voltage of the net its lead touches
 against GND (a logic net's at its levels' volts, an analog net's solved), drawn against time while trying the circuit,
-on a screen of 10 × 8 divisions (0 V two divisions above its bottom).
+on a screen of 10 × 8 divisions. Its front panel is a bench scope's (#6803, #8799): HORIZONTAL and the trigger's level
+on the first row, the trigger's source, slope and mode on the second, then a row a channel: its key (CH1, CH2), its
+VERTICAL scale and its POSITION.
 
-- **Its time base and scale:** 1 µs to 1 s a division, 10 mV to 5 V a division, each between its − and +.
-- **Its trigger:** its source (CH1 or CH2), its edge (↑ rising, ↓ falling) and its level (− and +, 0.1 V), marked on the
-  screen; its mode: AUTO shows the last screen even with no trigger, NORMAL waits for one ("Waiting for the trigger"),
-  SINGLE keeps the first screen it triggered on (a knob's click arms it again).
+- **Its time base:** 1 µs to 1 s a division, between its − and +.
+- **Each channel (#8799):** its scale, 10 mV to 5 V a division, between its − and + (CH2's CH1's until it is set); on or
+  off by its key, lit while it is on (off, no trace and nothing measured); its position, its 0 V from 0 to 8 divisions
+  above the screen's bottom (two at first), half a division by its ▼ and ▲, marked at the screen's left with its number.
+- **Its trigger:** its source (CH1 or CH2), its edge (↑ rising, ↓ falling) and its level (− and +, 0.1 V, from −20 to
+  20 V), marked on the screen on its source's scale; its mode: AUTO shows the last screen even with no trigger, NORMAL
+  waits for one ("Waiting for the trigger"), SINGLE keeps the first screen it triggered on (a key's click arms it again).
 - **Its cursors:** a click on its screen sets cursor A, a second B: their Δt and 1/Δt, each channel's volts at them.
 - **Its measurements,** each channel's over the screen: its frequency f, its period T, its duty cycle D, its Vpp, its
   mean Vavg (core/scope.js: the period between rising crossings of the middle, the rise and fall times 10 % to 90 %).
-- Its settings are saved in its Properties (Try it starts from them); the knobs while trying change them for the run.
-  A circuit with an oscilloscope runs in real time (a tenth of a second at a time: slower than real time rather than
-  falling behind).
+- **Its settings** are saved in its Properties, and its keys set them on the bench (#8799): each click an edit of the
+  part, undone by Undo, as a Properties' field; a key at its range's end changes nothing. Try it starts from them; while
+  trying it (the circuit's, or the bench's whole run with its devices) its keys change the run's view alone, at once,
+  and the part's settings come back once it stops. A circuit with an oscilloscope runs in real time (a tenth of a second
+  at a time: slower than real time rather than falling behind).
 - **The MCP server:** try_it says each step each scope's measurements over its screen (`; OSC1 CH1 f 790 Hz,
-  T 1.27 ms, D 30.2 %, Vpp 3.16 V, Vavg 1.05 V`), with `after_us` to let the time pass; edit_circuit's set takes `tdiv`,
-  `vdiv`, `source`, `level`, `edge` and `mode`.
+  T 1.27 ms, D 30.2 %, Vpp 3.16 V, Vavg 1.05 V`), with `after_us` to let the time pass; a step's `OSC1.<setting>` or
+  `OSC1.key` (`t-up`, `v2-down`, `ch1`, `p1-up`…, its keys' names) changes its view for the run, said on the step's line;
+  edit_circuit's set takes `tdiv`, `vdiv`, `vdiv2`, `on1`, `on2`, `pos1`, `pos2`, `source`, `level`, `edge` and `mode`;
+  try_it of a bench says each scope's measurements at the end on the circuit's line, `scopes` (`{ OSC1: { on2: false } }`)
+  its view for the run.
 
 ## A function generator, a comparator, the Pmod DA2 and AD1
 

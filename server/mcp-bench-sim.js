@@ -36,6 +36,9 @@ import { controlSteps } from '../core/bench-controls.js';
 import { applyControl } from '../core/bench-emu-fpga-io.js';
 import { fpgaNotes } from '../core/fpga-note.js';
 import { watchValues } from '../core/bench-emu-watch.js';
+import { engineOf } from '../core/bench-contract.js';
+import { SCOPE_PROPS, scopeSettingError, scopeValue } from '../core/circuit-scope.js';
+import { measureText } from '../core/scope.js';
 import { watchChoices, watchText } from '../core/emulator-view.js';
 import { vgaSummary, vgaPng } from './mcp-vga.js';
 import { sourcesWithDrawn } from '../core/drawn-sources.js';
@@ -99,12 +102,12 @@ async function mapTexts(name) {
   return out;
 }
 
-export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, timing = {}, watch = {}, check = false } = {}) {
+export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, timing = {}, watch = {}, scopes = null, check = false } = {}) {
   const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system, engines, timing, check });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
   const looks = watchedSignals(sys, r.designs, watch);   // (each FPGA's Watch, #8051 phase 3d)
-  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
+  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks, scopes }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
 }
 
 // each FPGA of the System `sys` that runs through its Check Syntax (its hierarchy's errors, as the interface's Try it,
@@ -244,7 +247,7 @@ async function engineGenerics(sys, designs, engines, run, said, timing = {}) {
 }
 
 // the System built, run and said
-async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null, looks = {} }) {
+async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null, looks = {}, scopes = null }) {
   let steps = [];   // (a step after the run's end: not reached)
   try { steps = stimulus ? stimulusSteps(stimulus, { boards: emu?.boards ?? [], terminals: [...ready.terminals.keys()], nodes: ready.sim.nodes }) : []; }
   catch (e) { throw toolError(`${set.stimulus}: ${e.message}`); }
@@ -255,7 +258,9 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   }
   // (a run that ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651)
   recordNodes(ready.sim, sys);
-  const shown = controls ? await saidShown(await runControls(ready.sim, emu.boards, controls, ms * 1e9), vgaImage) : null;
+  // (its oscilloscopes' views, #8799: those of the circuits run)
+  const views = !emu ? {} : scopeViews(scopes, emu.boards.filter(b => b.kind === 'circuit').flatMap(b => engineOf(ready.sim.nodes.get(b.id))?.rec?.scopes.map(x => x.id) ?? []));
+  const shown = controls ? await saidShown(await runControls(ready.sim, emu.boards, controls, ms * 1e9, views), vgaImage) : null;
   let end = controls ? null : await runSteps(ready, steps, ms * 1e9);
   // (a processor stopped at a breakpoint, #6565: the run ends there, said; paused at its end, then its steps, each stop
   // said with its call stack, #6609)
@@ -299,7 +304,7 @@ async function emulated(sys, how) {
 // its last 10 ms: { node: { leds, digits, lcd, serial, vga } (an FPGA's, every peripheral its board has, #8051) | { pins,
 // led } | { leds, inputs, lit } (a circuit's, #5322) }, an FPGA's serial bytes those of the whole run; the run awaited (an
 // ESP32's JSPI back end, #5658)
-async function runControls(sim, boards, controls, end) {
+async function runControls(sim, boards, controls, end, views = {}) {
   let list;
   // (core/bench-controls.js, #5602: its error the tool's)
   try { list = controlSteps(boards, controls, end); } catch (e) { throw toolError(e.message); }
@@ -311,7 +316,33 @@ async function runControls(sim, boards, controls, end) {
   await go(end);
   const shown = boardStates(sim, boards, from, end, {}, { more: true, vga: true });
   for (const [id, s] of Object.entries(shown)) if (s.serial) s.serial = [...(before[id]?.serial ?? []), ...s.serial];
+  // (a circuit's oscilloscopes, #8799: their screens' measurements at the end, on their settings and try_it's `scopes`
+  // over them, as the bench's Try it draws them; not their samples)
+  for (const b of boards.filter(x => x.kind === 'circuit')) {
+    const s = shown[b.id];
+    if (!s) continue;
+    delete s.scopes;
+    const sc = engineOf(sim.nodes.get(b.id))?.scopeScreens?.(views);
+    if (sc && Object.keys(sc).length) s.scopes = sc;
+  }
   return shown;
+}
+
+// try_it's `scopes` (#8799: { id: { setting: value } }, the bench's oscilloscopes' views for the run, as their keys while
+// trying it) checked against the bench's oscilloscopes (`ids`)
+function scopeViews(scopes, ids) {
+  if (scopes == null) return {};
+  if (typeof scopes !== 'object' || Array.isArray(scopes)) throw toolError('scopes: { id: { setting: value } } (an oscilloscope\'s tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode)');
+  return Object.fromEntries(Object.entries(scopes).map(([id, v]) => {
+    if (!ids.includes(id)) throw toolError(`scopes: no oscilloscope '${id}' on the bench (${ids.join(', ') || 'none'})`);
+    if (v == null || typeof v !== 'object' || Array.isArray(v)) throw toolError(`scopes: ${id}: { setting: value }`);
+    for (const [k, x] of Object.entries(v)) {
+      if (!SCOPE_PROPS.includes(k)) throw toolError(`scopes: ${id}.${k}: not a setting of the oscilloscope (${SCOPE_PROPS.join(', ')})`);
+      const e = scopeSettingError(k, x);
+      if (e) throw toolError(`scopes: ${id}.${e}`);
+    }
+    return [id, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scopeValue(k, x)]))];
+  }));
 }
 
 // an FPGA board's LCD and VGA monitor as said (#8051): its LCD's rows as text (a character code that is not ASCII's: ?), its
@@ -340,7 +371,7 @@ const LED_NAMES = { D13: 'LED L', GP25: 'LED (GP25)' };
 const ledText = (b, s) => (s.lights ? `LEDs ${Object.entries(s.lights).filter(([, v]) => v > 0.5).map(([n]) => n).join(', ') || 'off'}; `   // (a board of several, by their names: an MSP430 LaunchPad's, #6648)
   : b?.led && s.led != null ? `${LED_NAMES[b.led] ?? `LED (${b.led})`} ${s.led > 0.5 ? 'on' : 'off'}; ` : '');
 // what the boards show, a line each (boards: emulationBoards')
-const boardLines = (shown, boards = []) => Object.entries(shown).map(([id, s]) => (s.off ? `${id}'s board: power off.` : s.held ? explorerLine(id, s) : s.brightness ? microbitLine(id, s) : s.inputs && s.lit ? `${id}'s circuit: lit ${s.lit.join(' ') || 'none'}${Object.entries(s.sensors || {}).map(([k, x]) => `; ${k} ${x.temp.toFixed(1)} °C`).join('')}${Object.entries(s.servos || {}).map(([k, x]) => `; ${k} at ${Math.round(x.angle)}°`).join('')}${Object.entries(s.buzzers || {}).map(([k, x]) => `; ${k} ${x.sounding ? `${x.hz} Hz` : 'silent'}`).join('')}${Object.entries(s.steppers || {}).map(([k, x]) => `; ${k} at ${x.angle}°`).join('')}${Object.entries(s.sds || {}).map(([k, x]) => `; ${k} ${x.stage}, ${x.written.length} block(s) written`).join('')}${Object.entries(s.sonars || {}).map(([k, x]) => `; ${k} ${x.cm} cm`).join('')}${Object.entries(s.pirs || {}).map(([k, x]) => `; ${k} OUT ${x.out ? 1 : 0}`).join('')}${Object.entries(s.dhts || {}).map(([k, x]) => `; ${k} ${x.temp} °C ${x.hum} %`).join('')}.` : s.leds
+const boardLines = (shown, boards = []) => Object.entries(shown).map(([id, s]) => (s.off ? `${id}'s board: power off.` : s.held ? explorerLine(id, s) : s.brightness ? microbitLine(id, s) : s.inputs && s.lit ? `${id}'s circuit: lit ${s.lit.join(' ') || 'none'}${Object.entries(s.sensors || {}).map(([k, x]) => `; ${k} ${x.temp.toFixed(1)} °C`).join('')}${Object.entries(s.servos || {}).map(([k, x]) => `; ${k} at ${Math.round(x.angle)}°`).join('')}${Object.entries(s.buzzers || {}).map(([k, x]) => `; ${k} ${x.sounding ? `${x.hz} Hz` : 'silent'}`).join('')}${Object.entries(s.steppers || {}).map(([k, x]) => `; ${k} at ${x.angle}°`).join('')}${Object.entries(s.sds || {}).map(([k, x]) => `; ${k} ${x.stage}, ${x.written.length} block(s) written`).join('')}${Object.entries(s.sonars || {}).map(([k, x]) => `; ${k} ${x.cm} cm`).join('')}${Object.entries(s.pirs || {}).map(([k, x]) => `; ${k} OUT ${x.out ? 1 : 0}`).join('')}${Object.entries(s.dhts || {}).map(([k, x]) => `; ${k} ${x.temp} °C ${x.hum} %`).join('')}${scopeLine(s.scopes)}.` : s.leds
   ? `${id}'s board: LEDs ${s.leds.map((v, k) => [v, k]).filter(([v]) => v > 0.5).map(([, k]) => `LD${k}`).join(' ') || 'off'}${s.digits?.some(Boolean) ? `; display ${s.digits.map(d => (d ? digitText(d) : ' ')).reverse().join('')}` : ''}${fpgaMore(s)}.`
   : `${id}'s board: ${ledText(boards.find(b => b.id === id), s)}pins high ${Object.entries(s.pins).filter(([, v]) => v === 1).map(([p]) => p).join(' ') || 'none'}${pinsInText(s)}.`));
 // an FPGA board's other peripherals (#8051): its LCD's rows, the bytes its serial port sent, its VGA monitor's frame
@@ -349,6 +380,9 @@ const fpgaMore = s => (s.lcd !== undefined ? `; LCD ${s.lcd ? s.lcd.map(r => `"$
   + (s.vga ? `; VGA ${s.vga.signal ? `${s.vga.summary}, ${s.vga.colours} colour${s.vga.colours === 1 ? '' : 's'}, frame ${s.vga.checksum}${s.vga.image ? ` (${s.vga.image})` : ''}` : 'no signal'}${s.vga.warnings?.length ? ` (${s.vga.warnings.join('; ')})` : ''}` : '');
 // a processor board's header pins held from outside (#5885): `; D2 held at 0`
 const pinsInText = s => (s.pinsIn ? `; ${Object.entries(s.pinsIn).map(([p, v]) => `${p} held at ${v}`).join(', ')}` : '');
+// a circuit's oscilloscopes as its line says them (#8799): each channel's measurements on its screen, as try_it's circuit's
+// (one with nothing measured, its lead free: none), a channel off said
+const scopeLine = (scopes = {}) => Object.entries(scopes).map(([id, x]) => x.m.map((m, k) => { if (!m) return x.settings[`on${k + 1}`] ? '' : `; ${id} CH${k + 1} off`; const t = measureText(m); return `; ${id} CH${k + 1} f ${t.frequency}, T ${t.period}, D ${t.duty}, Vpp ${t.vpp}, Vavg ${t.mean}`; }).join('')).join('');
 // an Explorer 16/32's (#5484): its LEDs lit, its buttons held, R6, the temperature, the LCD's rows
 const explorerLine = (id, s) => `${id}'s Explorer 16/32: LEDs ${Object.entries(s.leds).filter(([, v]) => v > 0.5).map(([d]) => d).join(' ') || 'off'}`
   + `; held ${Object.entries(s.held).filter(([, v]) => v).map(([b]) => b).join(' ') || 'none'}; R6 at ${Math.round(s.analog.R6 * 100)} %, ${s.analog.TC1047A} °C`

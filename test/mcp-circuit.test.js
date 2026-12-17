@@ -562,6 +562,27 @@ test('#6803 edit_circuit: every key of an oscilloscope\'s front panel as its set
   await ok('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', tdiv: 0.001, vdiv: 1, source: 1, edge: 'rise', level: 1.2, mode: 'auto' }] });
 });
 
+test('#8799 edit_circuit: each channel\'s scale, on or off and position, saved as its front panel\'s keys set them; try_it\'s steps: a scope\'s view for the run (a setting, a key), its file kept; refused', async () => {
+  const e = await ok('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', vdiv2: 0.5, on2: false, pos1: 3.5, pos2: 0 }] });
+  assert.deepEqual([e.data.errors, e.data.warnings], [[], []]);
+  const osc = () => JSON.parse(read('src/osc.circ.json')).parts.find((p) => p.id === 'OSC1');
+  assert.deepEqual([osc().vdiv, osc().vdiv2, osc().on1, osc().on2, osc().pos1, osc().pos2], [1, 0.5, true, false, 3.5, 0]);
+  await fails('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', pos1: 9 }] }, 'operation 0 (set): pos1: CH1\'s 0 V from 0 to 8 divisions above the screen\'s bottom, by 0.5 (nothing written)');
+  await fails('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', on1: 'off' }] }, 'operation 0 (set): on1: CH1 on (true) or off (false) (nothing written)');
+  await ok('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', vdiv2: 1, on2: true, pos1: 2, pos2: 2 }] });
+  // the view while trying it: CH2 off and CH1's scale a step down (a key), then the time base a step up; the file as it was
+  const was = read('src/osc.circ.json');
+  const r = await ok('try_it', { project: 'c', file: 'src/osc.circ.json', cycles: [{ after_us: 12000 }, { 'OSC1.on2': 0, 'osc1.key': 'v-down' }, { 'OSC1.key': 't-up', after_us: 1000 }] });
+  assert.deepEqual(r.data.steps.map((x) => x.scopes.OSC1.map((m) => m != null)), [[true, true], [true, false], [true, false]]);
+  const lines = r.text.split('\n');
+  assert.match(lines.at(-2), /^step 1: inputs none; t = \d+ ns; LEDs none; OSC1 1 ms\/div, CH1 500 mV\/div at 2 div, CH2 off, trigger CH1 rising at 1\.2 V, auto; OSC1 CH1 f 79\d Hz, T 1\.2\d ms, D 30\.\d %, Vpp 3\.16 V, Vavg [\d.]+ V$/);
+  assert.match(lines.at(-1), /; OSC1 2 ms\/div, CH1 500 mV\/div at 2 div, CH2 off, /);
+  assert.equal(read('src/osc.circ.json'), was, 'the run\'s view alone: its settings kept');
+  await fails('try_it', { project: 'c', file: 'src/osc.circ.json', cycles: [{ 'OSC1.key': 'v3-up' }] }, 'step 0: OSC1.key = "v3-up": a key of its front panel (t-up, t-down, v-up, v-down, v2-up, v2-down, ch1, ch2, p1-up, p1-down, p2-up, p2-down, l-up, l-down, source, edge, mode)');
+  await fails('try_it', { project: 'c', file: 'src/osc.circ.json', cycles: [{ 'OSC1.colour': 'red' }] }, 'step 0: OSC1.colour: not a setting of OSC1 (tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode, or key)');
+  await fails('try_it', { project: 'c', file: 'src/osc.circ.json', cycles: [{ 'OSC1.tdiv': 3e-4 }] }, `step 0: OSC1.tdiv: a time base of ${TIMEBASES.join(', ')} s a division`);
+});
+
 test('#5384 edit_circuit: a function generator\'s PWM (its frequency, duty cycle, wave) through an RC; try_it: its duty turned, the capacitor\'s mean; circuit_parts its choices', async () => {
   // FG1 (OUT (0,0), COM (1,0)) through R1 10 kΩ ((0,4)-(4,4)) into C1 1 µF ((8,4)-(9,4)), VM1 on the capacitor
   await ok('write_file', { project: 'c', path: 'src/pwm.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'pwm', lang: 'vhdl',
@@ -578,7 +599,7 @@ test('#5384 edit_circuit: a function generator\'s PWM (its frequency, duty cycle
   assert.ok(Math.abs(b - 0.6 * 3.3) < 0.03, `60 %: ${b} V`);
   const parts = await ok('circuit_parts', {});
   assert.deepEqual(parts.data.parts.find((p) => p.type === 'function-generator').choices, [{ prop: 'wave', options: ['square', 'sine', 'triangle'], default: 'square' }]);
-  assert.deepEqual(parts.data.parts.find((p) => p.type === 'oscilloscope').settings, ['tdiv', 'vdiv', 'source', 'level', 'edge', 'mode']);
+  assert.deepEqual(parts.data.parts.find((p) => p.type === 'oscilloscope').settings, ['tdiv', 'vdiv', 'vdiv2', 'on1', 'on2', 'pos1', 'pos2', 'source', 'level', 'edge', 'mode']);
 });
 
 test('#5386 try_it with ngspice: the 74LS14 oscillator\'s scope and the PWM\'s voltmeter by ngspice as by Silinx, one way, said; a circuit with no analog part refused', async () => {

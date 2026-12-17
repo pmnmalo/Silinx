@@ -357,7 +357,7 @@ export const SETTINGS_TOOLS = [
       programmer_tool: STR('The programmer of its board or device (toolchain_info with project lists them; empty: the board\'s default).'),
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
       try_nodes: { type: ['array', 'null'], items: { type: 'string' }, description: 'Try it Properties\': the devices the bench\'s Try it runs (id@model; null: all; [] refused, as the dialog refuses none ticked).' },
-      emulator: { type: 'object', description: 'Try it\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, source, level, edge, mode } }.' },
+      emulator: { type: 'object', description: 'Try it\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode } }.' },
       simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all; [] refused), ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints (its VHDL and Verilog lines\'), seed ($random\'s; null: none) }.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },

@@ -31,7 +31,7 @@ const DEVICE_KINDS = ['fpga', 'mcu'];
 const OWN = {
   drawing: ['cycles', 'ngspice', 'transactions'],
   program: ['routine', 'arguments', 'registers', 'max_cycles', 'max_ms'],
-  board: ['controls', 'type', 'time_ns', 'pause', 'debug', 'model', 'vga_image', 'engines', 'timing', 'watch'],
+  board: ['controls', 'type', 'time_ns', 'pause', 'debug', 'model', 'vga_image', 'engines', 'timing', 'watch', 'scopes'],
 };
 
 // the project's System and the file it is read from: a multi-device project's bench, else a single device project's own
@@ -53,14 +53,14 @@ async function systemOfProject(name) {
 }
 
 // a device of the project run on its board (`id`), on its model `model` (an FPGA's of a bench); or the whole bench
-async function tryBoard(name, { device, bench, controls = [], type, time_ns: timeNs, pause = false, debug = [], model, vga_image: vgaImage, engines = {}, timing = {}, watch = {} }) {
+async function tryBoard(name, { device, bench, controls = [], type, time_ns: timeNs, pause = false, debug = [], model, vga_image: vgaImage, engines = {}, timing = {}, watch = {}, scopes = null }) {
   if (!Array.isArray(controls)) throw toolError('controls: a list of { node, control, on | value, at_ns }');
   const ms = timeNs != null ? timeNs / 1e6 : undefined;
   const { simulateSystem } = await import('./mcp-bench-sim.js');
   // (the bench by its file; a System document of before is no bench: only its migration reads it, #7925)
   if (typeof bench === 'string') {
     if (model != null) throw toolError('model: a device\'s (device), each bench\'s FPGA its Try it Properties\' (set_process_properties try_nodes)');
-    return simulateSystem(name, bench, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, as: 'Try it: bench' });
+    return simulateSystem(name, bench, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as: 'Try it: bench' });
   }
   const s = await systemOfProject(name);
   if (bench) {
@@ -71,9 +71,9 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
       const d = s.model.nodes[0];
       // (a device with no board whose bench holds not its chip, #8049: as its device's Try it says)
       if (!own) throw toolError(!d.board ? `bench: ${bareChipRefusal(d.id)}` : `bench: the project '${name}' is a single device's with no board on its bench: try_it device ${d.id}`);
-      return simulateSystem(name, BENCH_PATH, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, as: 'Try it: bench', system: { file: BENCH_PATH, system: own } });
+      return simulateSystem(name, BENCH_PATH, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as: 'Try it: bench', system: { file: BENCH_PATH, system: own } });
     }
-    return simulateSystem(name, s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, as: 'Try it: bench' });
+    return simulateSystem(name, s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as: 'Try it: bench' });
   }
   const n = s.model.nodes.find(x => x.id === device);
   if (!n) throw toolError(`device: no device '${device}' in the project '${name}' (${s.model.nodes.filter(x => DEVICE_KINDS.includes(x.kind)).map(x => x.id).join(', ') || 'none'})`);
@@ -88,12 +88,12 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   if (!n.board) {   // (a microcontroller's chip keeps its board, #7662)
     const own = s.own ? await singleBench(name) : null;
     if (s.own && !own) throw toolError(bareChipRefusal(device));
-    return simulateSystem(name, s.own ? BENCH_PATH : s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, as, ...(own ? { system: { file: BENCH_PATH, system: own } } : { models: model == null ? null : model === 'rtl' ? {} : { [device]: model } }) });
+    return simulateSystem(name, s.own ? BENCH_PATH : s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, ...(own ? { system: { file: BENCH_PATH, system: own } } : { models: model == null ? null : model === 'rtl' ? {} : { [device]: model } }) });
   }
-  if (s.own) return simulateSystem(name, `${s.file}#${device}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, as, system: { file: s.file, system: s.model } });
+  if (s.own) return simulateSystem(name, `${s.file}#${device}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, system: { file: s.file, system: s.model } });
   // (a processor board's with its bench, as the interface's: core/processor-shield.js)
   const { withShield } = await import('../core/processor-shield.js');
-  return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
+  return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
 }
 
 // a single FPGA project's bench as its System (core/project-bench-model.js singleBenchSystem), or null: none, or neither its
@@ -127,7 +127,7 @@ export const TRY_IT_TOOLS = [
       file: STR('A drawing (.asm/.fsm/.sch/.circ/.regs.json), a part (.silinx-part.json) or a program (.asm, .s, .c, .ino, .cpp, .py).'),
       device: STR('A device\'s id (an FPGA, a microcontroller), run on its board.'),
       bench: { type: ['boolean', 'string'], description: 'The whole bench (true, or its file, bench.circ.json); one with no device, its circuit stepped by cycles.' },
-      cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['integer', 'string'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us.' },
+      cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['number', 'string', 'boolean'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us, an oscilloscope\'s view (OSC1.tdiv: 0.002, OSC1.on2: false, OSC1.key: v2-up).' },
       transactions: { type: 'array', items: { type: 'object' }, description: 'A register map\'s: { op: write|read|set, reg|addr, value|bytes, count, wstrb }' },
       ngspice: { type: 'boolean', description: 'A circuit\'s analog parts run by ngspice too.' },
       routine: STR('A program\'s routine label or function name.'),
@@ -145,6 +145,7 @@ export const TRY_IT_TOOLS = [
       engines: { type: 'object', additionalProperties: { type: 'string', enum: ['compiled', 'event'] }, description: 'Each FPGA\'s engine: { id: engine }.' },
       timing: { type: 'object', additionalProperties: { type: 'integer', minimum: 1 }, description: 'Each FPGA\'s timing generics\' divider: { id: k }.' },
       watch: { type: 'object', additionalProperties: { type: 'array', items: { type: 'string' } }, description: 'Each FPGA\'s Watch: { id: [top\'s signal names] }, their values at the end.' },
+      scopes: { type: 'object', description: 'The bench\'s oscilloscopes\' views for the run: { OSC1: { tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode } }; their measurements at the end.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run(args) {

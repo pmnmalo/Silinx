@@ -8,7 +8,7 @@ import { clone } from './util.js';
 import { LM75_TEMP } from './circuit-lm75.js';
 import { PIR_HOLD } from './circuit-pir.js';
 import { parseSi, formatSi, sig3 } from './circuit-analog-parts.js';
-import { SCOPE_PROPS, scopeSettingError } from './circuit-scope.js';
+import { SCOPE_PROPS, scopeSettingError, scopeValue } from './circuit-scope.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { shieldFits, SNAP } from './circuit-shields.js';
 import { WIRE_STYLES, isWireStyle, setWireStyle as setStyleOf } from './wire-style.js';
@@ -230,7 +230,8 @@ export function addWire(m, { from, to, via = [], color, id } = {}) {
  * a DIP switch's list of its levers, or { lever: k, on }), a clock's frequency (`hz`, in real time), a temperature sensor's
  * temperature (`temp`, °C, #5342), a part's sensed values (its `sense`'s props: an ultrasonic sensor's `cm`, #5456), a
  * motion sensor's hold time (`hold`, s) and jumper (`retrigger`, #5463), an analog part's values (its `values`' props: a
- * resistor's `ohms`, a capacitor's `farads`, #5382), an oscilloscope's settings (`tdiv`, `vdiv`, `source`, `level`, `edge`, `mode`, #5383).
+ * resistor's `ohms`, a capacitor's `farads`, #5382), an oscilloscope's settings (`tdiv`, `vdiv`, `vdiv2`, `on1`, `on2`, `pos1`, `pos2`, `source`, `level`, `edge`, `mode`, #5383,
+ * #8799: its front panel's keys on the bench too).
  */
 export const setPartProps = (m, id, props = {}) => edit(m, (c) => {
   const p = partIn(c, id);
@@ -267,7 +268,7 @@ export const setPartProps = (m, id, props = {}) => edit(m, (c) => {
     } else if (d?.type === 'oscilloscope' && SCOPE_PROPS.includes(k)) {   // (an oscilloscope's settings, #5383)
       const e = scopeSettingError(k, v);
       if (e) return e;
-      p[k] = ['edge', 'mode'].includes(k) ? v : Number(v);
+      p[k] = scopeValue(k, v);
     } else if (k === 'hold') { const h = Number(v); if (!Number.isFinite(h) || h < PIR_HOLD.min || h > PIR_HOLD.max) return `hold: a time from ${PIR_HOLD.min} to ${PIR_HOLD.max} s`; p.hold = Math.round(h); }
     else if (k === 'retrigger') p.retrigger = !!v;
     else if (k === 'temp') { const t = Number(v); if (!Number.isFinite(t) || t < LM75_TEMP.min || t > LM75_TEMP.max) return `temp: a temperature from ${LM75_TEMP.min} to ${LM75_TEMP.max} °C`; p.temp = Math.round(t * 2) / 2; }

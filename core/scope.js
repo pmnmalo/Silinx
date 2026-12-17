@@ -126,19 +126,30 @@ export function measureText(m) {
 
 /**
  * A knob of a scope turned (#5383, the circuit editor's and the Board Emulator's): `st` its settings changed in place by
- * `input` (scope-t-up / -down its time base, scope-v-up / -down its scale, scope-l-up / -down its trigger's level by
- * 0.1 V, scope-source, scope-edge, scope-mode); true when its time base changed (its cursors then cleared).
+ * `input` (scope-t-up / -down its time base, scope-v-up / -down CH1's scale, scope-v2-up / -down CH2's (#8799),
+ * scope-ch1 / scope-ch2 a channel on or off, scope-p1-up / -down and scope-p2-up / -down a channel's position by half a
+ * division, scope-l-up / -down its trigger's level by 0.1 V, scope-source, scope-edge, scope-mode), each within its
+ * range; true when its time base changed (its cursors then cleared).
  */
 export function turnKnob(st, input) {
   const step = (list, x, d) => list[Math.min(list.length - 1, Math.max(0, list.indexOf(x) + d))];
-  if (input === 'scope-t-up' || input === 'scope-t-down') { st.tdiv = step(TIMEBASES, st.tdiv, input === 'scope-t-up' ? 1 : -1); return true; }
-  if (input === 'scope-v-up' || input === 'scope-v-down') st.vdiv = step(VSCALES, st.vdiv, input === 'scope-v-up' ? 1 : -1);
-  else if (input === 'scope-l-up' || input === 'scope-l-down') st.level = Math.round((st.level + (input === 'scope-l-up' ? 0.1 : -0.1)) * 100) / 100;
+  const within = (x, lo, hi) => Math.min(hi, Math.max(lo, Math.round(x * 100) / 100));
+  const up = /-up$/.test(input) ? 1 : -1;
+  if (input === 'scope-t-up' || input === 'scope-t-down') { st.tdiv = step(TIMEBASES, st.tdiv, up); return true; }
+  if (input === 'scope-v-up' || input === 'scope-v-down') st.vdiv = step(VSCALES, st.vdiv, up);
+  else if (input === 'scope-v2-up' || input === 'scope-v2-down') st.vdiv2 = step(VSCALES, st.vdiv2 ?? st.vdiv, up);
+  else if (input === 'scope-ch1' || input === 'scope-ch2') { const k = `on${input.slice(-1)}`; st[k] = st[k] === false; }
+  else if (/^scope-p[12]-(up|down)$/.test(input)) { const k = `pos${input[7]}`; st[k] = within((st[k] ?? POSITION.default) + up * POSITION.step, POSITION.min, POSITION.max); }
+  else if (input === 'scope-l-up' || input === 'scope-l-down') st.level = within(st.level + up * 0.1, LEVELS.min, LEVELS.max);
   else if (input === 'scope-source') st.source = st.source === 1 ? 2 : 1;
   else if (input === 'scope-edge') st.edge = st.edge === 'rise' ? 'fall' : 'rise';
   else if (input === 'scope-mode') st.mode = TRIGGER_MODES[(TRIGGER_MODES.indexOf(st.mode) + 1) % TRIGGER_MODES.length];
   return false;
 }
+/** A channel's position (#8799): its 0 V in divisions above the screen's bottom, half a division a click. */
+export const POSITION = { min: 0, max: 8, step: 0.5, default: 2 };
+/** The trigger's level's range (V). */
+export const LEVELS = { min: -20, max: 20 };
 
 /**
  * A logic signal's waveform as a trace (#5383, the Board Emulator's): its changes ({ t: [ps…], v: [values] }, a

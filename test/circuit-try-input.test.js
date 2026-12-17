@@ -8,7 +8,7 @@ import './ui/core-hooks.js';
 import { halfAdder } from './circuit-helpers.mjs';
 import { partPins, partHoles } from '../core/circuit-parts.js';
 
-const { tryInput } = await import('../web/js/circuit-try-input.js');
+const { tryInput, benchKey } = await import('../web/js/circuit-try-input.js');
 const { circuitBounds, P } = await import('../web/js/circuit-draw.js');
 
 // a simulation and a Try it, logging their calls
@@ -21,6 +21,20 @@ function stand() {
 }
 const M = { parts: [{ id: 'US1', type: 'hc-sr04', x: 0, y: 0 }], wires: [] };
 const ev = { clientX: 30, target: { closest: () => ({ getBoundingClientRect: () => ({ left: 10, width: 80 }) }) } };
+
+test('#8799 an oscilloscope\'s key on the bench (benchKey): an edit of its settings; at its end, read-only, its screen: none', () => {
+  const OSC = { parts: [{ id: 'OSC1', type: 'oscilloscope', x: 0, y: 0, tdiv: 1, vdiv: 1, vdiv2: 1 }], wires: [] };
+  const run = (t, { readOnly = false, ok = true } = {}) => { const log = []; const was = benchKey(t, { M: OSC, readOnly, edit: (r) => { log.push(['edit', r.error ?? r.model.parts[0]]); return ok; }, select: () => log.push(['select']) }); return [was, log]; };
+  const [was, [[what, p]]] = run({ id: 'OSC1', input: 'scope-t-down' });
+  assert.deepEqual([was, what, p.tdiv, OSC.parts[0].tdiv], [true, 'edit', 0.5, 1], 'a new model, the old one kept: its undo');
+  assert.deepEqual(run({ id: 'OSC1', input: 'scope-ch2' })[1][0][1].on2, false);
+  assert.deepEqual(run({ id: 'OSC1', input: 'scope-t-up' }), [true, [['select']]], 'at its end: the part selected, no edit');
+  assert.deepEqual(run({ id: 'OSC1', input: 'scope-t-down' }, { readOnly: true }), [true, [['select']]], 'read-only');
+  assert.deepEqual(run({ id: 'OSC1', input: 'scope-t-down' }, { ok: false })[1].at(-1), ['select'], 'an edit refused (trying it)');
+  assert.deepEqual(run({ id: 'OSC1', input: 'scope-screen' }), [false, []], 'its screen: no key');
+  assert.deepEqual(run({ id: 'S1', input: 'switch' }), [false, []]);
+  assert.deepEqual(run(null), [false, []]);
+});
 
 test('an input clicked while trying it: each its action; a button held, its press the drag returned', () => {
   const run = (t) => { const s = stand(); const d = tryInput(t, ev, { M, sim: s.sim, tryIt: s.tryIt }); return [d, s.log]; };

@@ -1,9 +1,10 @@
 // The Board Emulator's Watch and oscilloscope as a project keeps them (#6812): a module's watched signals and its scope's
 // channels and settings, in the project's description (`emulator: { <module>: { watch: [name…], scope: { ch1, ch2, tdiv,
-// vdiv, source, level, edge, mode } } }`), set in the emulator's side panel or by the MCP server's set_process_properties;
+// vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode } } }`), set in the emulator's side panel or by the MCP
+// server's set_process_properties;
 // each signal by its name from the top (`led`, `u_u1.q`, without the top's own name; a vector's bit `led(0)`, Verilog's
 // `led[0]`). Isomorphic module.
-import { SCOPE_PROPS, scopeSettingError } from './circuit-scope.js';
+import { SCOPE_PROPS, scopeSettingError, scopeValue } from './circuit-scope.js';
 import * as V from './values.js';
 
 /** A watched signal's value as the Watch shows it (`w` its width): a vector's bits and its hex, a bit's 0 / 1 / X; ? when
@@ -59,7 +60,7 @@ export function emulatorViewError(view) {
     if (watch.length > WATCH_MAX) return `watch: at most ${WATCH_MAX} signals`;
   }
   if (scope !== undefined) {
-    if (scope == null || typeof scope !== 'object' || Array.isArray(scope)) return 'scope: an object { ch1, ch2, tdiv, vdiv, source, level, edge, mode }';
+    if (scope == null || typeof scope !== 'object' || Array.isArray(scope)) return `scope: an object { ch1, ch2, ${SCOPE_PROPS.join(', ')} }`;
     for (const [k, v] of Object.entries(scope)) {
       if (k === 'ch1' || k === 'ch2') { if (v !== null && (typeof v !== 'string' || !v.trim())) return `scope.${k}: a one-bit signal's name (led(0), tick), or null`; continue; }
       if (!SCOPE_PROPS.includes(k)) return `scope.${k}: not a setting of the oscilloscope (ch1, ch2, ${SCOPE_PROPS.join(', ')})`;
@@ -75,7 +76,7 @@ export function emulatorViewError(view) {
 export function withEmulatorView(pj, module, view) {
   const was = emulatorViewOf(pj, module);
   const next = { ...was, ...(view.watch !== undefined ? { watch: [...view.watch] } : {}),
-    ...(view.scope !== undefined ? { scope: { ...was.scope, ...Object.fromEntries(Object.entries(view.scope).map(([k, v]) => [k, (k === 'source' || k === 'tdiv' || k === 'vdiv' || k === 'level') ? Number(v) : v])) } } : {}) };
+    ...(view.scope !== undefined ? { scope: { ...was.scope, ...Object.fromEntries(Object.entries(view.scope).map(([k, v]) => [k, k === 'ch1' || k === 'ch2' ? v : scopeValue(k, v)])) } } : {}) };
   if (next.watch && !next.watch.length) delete next.watch;
   if (next.scope) { for (const k of ['ch1', 'ch2']) if (next.scope[k] == null) delete next.scope[k]; if (!Object.keys(next.scope).length) delete next.scope; }
   const all = { ...pj.emulator, [module]: next };

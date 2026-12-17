@@ -12,7 +12,8 @@
 // is gone (#8372 phase 6).
 //
 //   const v = mountSystemEmulator({ system, prepare(system) -> { run, inputs } | { error }, onMessage(text, level), models(),
-//     cursor(file) (its editor's cursor's line, #6627), seen (the element whose sight holds it), onFrame(), onRestart(), name });
+//     cursor(file) (its editor's cursor's line, #6627), seen (the element whose sight holds it), onFrame(), onRestart(), name,
+//     onState(st) (each state the run sends, in order: what is new since the last, an oscilloscope's samples, #8799) });
 //   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.set(node, pin, value); v.hold(node, pin, on); v.power(node, on) (an FPGA board's power switch, as its click, #8504); v.powered(node) (whether it is on, as its last click set it; null: no such board, #8503); v.state(); v.boards(); v.load(); v.held(); v.destroy();
 // While it is not seen (another browser tab, another document tab) it is held (#5276: web/js/when-hidden.js, its When
 // hidden setting), and on in real time when seen again, the time held not caught up.
@@ -136,7 +137,7 @@ export function mountSystemEmulator(opts) {
     for (const [id, b] of Object.entries(r.engines ?? {})) say(`${NAME}: ${esp32EngineText(id, b)}.`);   // (#5658)
     for (const t of engineNotes(r, boards, NAME, Object.keys(engines).length ? null : tryEngine().auto)) say(t);   // (each FPGA's engine and why, #8135)
     const st = await r.run(0);
-    report = st.report; shown = st.boards || {};
+    report = st.report; shown = st.boards || {}; opts.onState?.(st);
     layout();
     return r;
   }
@@ -160,7 +161,7 @@ export function mountSystemEmulator(opts) {
     if (ready !== was) return;   // (power-cycled meanwhile: the old run's answer dropped)
     busy = false; clock.busy = false;
     if (destroyed) return;
-    report = st.report; shown = st.boards || shown; clock.now = report.now; pace.done(report.now, st.ms);   // (paced by its engine's time, #8502)
+    report = st.report; shown = st.boards || shown; opts.onState?.(st); clock.now = report.now; pace.done(report.now, st.ms);   // (paced by its engine's time, #8502)
     holds.tick(clock.now, { settled: true });
     // (its processor stopped, a step's end, #6627: paused there, its panels shown)
     if (st.stopped) { pause(); D.showStop(st.stopped); return; }
@@ -208,7 +209,7 @@ export function mountSystemEmulator(opts) {
     busy = true;
     let st;
     try { st = await ready.run(report.now + dt, { vga: wantsVga(true) }); } catch (e) { say(`ERROR: ${NAME}: ${e.message}`, 'error'); return; } finally { busy = false; }
-    report = st.report; shown = st.boards || shown; clock.now = report.now;
+    report = st.report; shown = st.boards || shown; opts.onState?.(st); clock.now = report.now;
     holds.tick(clock.now, { settled: true });
     paint();
   }
