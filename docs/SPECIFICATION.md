@@ -1005,8 +1005,10 @@ checks the bench as a circuit and the bench made from it, as it is edited, when 
 its messages in the console as every check's: a device's or a cable's id, kind, board, module or firmware unknown; an
 interface's baud, frame, pins and direction; an FPGA device's port not of its module, of the wrong direction (a TX that is
 an input: TX and RX crossed), with no pin or a pin not on its board; the baud and the frame equal at both ends; a wire
-driven twice or by nothing (a warning); a pin used by two cables; a 5 V output on a 3.3 V FPGA input (a warning); a device
-that joins nothing (a warning).
+driven twice or by nothing (a warning); a pin used by two cables; a board's pin a cable drives that the bench's circuit
+wires too (two drivers), while one the cable takes from the board, an output, the circuit may read as well (an
+oscilloscope's probe on a UART's TX, #8806: the run's scheduler gives that output a link to each); a 5 V output on a
+3.3 V FPGA input (a warning); a device that joins nothing (a warning).
 
 The bench, as `uart-avr`'s holds it (a circuit's format, `silinx-circuit`; its other parts and wires as any circuit's):
 

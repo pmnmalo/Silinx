@@ -3,6 +3,7 @@
 // while trying the circuit: each key the run's view alone (a channel on again, the time base), at once, the part's
 // settings kept and shown again once it stops; the bench's whole run (a Terminal on it, #7785): its scope recorded and
 // measured, its keys the run's view; Portuguese (the new keys' tips, the POSITION legend, the Properties). No warnings.
+// A probe on the FPGA's TX, which its UART's cable to a terminal takes too (#8806): its Try it runs with no error, the line read.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -112,3 +113,36 @@ uiTest('#8799 the bench\'s Try it: its oscilloscope recorded by the run, measure
   await page.click(`${BAR} .sysemu-run`);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+// (#8806: the uart example's FPGA on its Basys2, its UART cabled to a terminal, and OSC1's CH1 probe on the board's JA2,
+// pin A3, its tx: the cable's from the board, read by the probe too)
+const FPGA_SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', nodes: [
+  { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { clk: 'B8', rx: 'J3', tx: 'A3', 'btn<0>': 'C6', 'led<0>': 'C5' }, interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }], x: 300, y: 0 },
+  { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
+  { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 200 },
+], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
+const PROBE = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
+  parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' }, { id: 'OSC1', type: 'oscilloscope', x: 40, y: 80, tdiv: 1e-3 }],
+  wires: [{ id: 'p', points: [[1, 30], [40, 80]], color: 'blue' }] };
+
+uiTest('#8806 an oscilloscope on the FPGA\'s TX, the terminal\'s cable on it too: the bench\'s Try it runs with no error, the probe reads the line, the cable still carries it', E, async (page) => {
+  await makeProject(env, { name: 'ScopeTx', template: 'uart-fpga', files: { 'emu.sys.json': FPGA_SYS, 'bench.circ.json': JSON.stringify(PROBE, null, 2) } });
+  oldSystemProject(env, 'ScopeTx');
+  await page.setViewport(1440, 900);
+  await page.openProject('ScopeTx');
+  await tryBenchItself(page);
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running once ready', timeout: 90000 });
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
+  // (the line idle, high: 3.3 V)
+  await measured(page, /Vpp 0 V Vavg 3\.3 V$/, 60000);
+  // a byte typed on the terminal T1: echoed by the FPGA through the cable
+  await page.click(`${ED} [data-id=T1] [data-input=term]`);
+  await page.waitFor(() => document.activeElement?.classList.contains('circ-term-line'), [], { what: 'T1\'s line open' });
+  await page.type('U');
+  await page.key('Enter');
+  await page.waitFor(() => /^U/.test(window.Silinx.active.circuitEditor.sim().boards().T1?.text ?? ''), [], { what: 'the echo', timeout: 60000 });
+  await page.click(`${BAR} .sysemu-run`);
+  const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)|already drives|both the link/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { timeout: 240000 });
