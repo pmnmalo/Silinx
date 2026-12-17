@@ -263,3 +263,24 @@ test('#7790 edit_circuit\'s cable to a board with no interface: its node alone, 
   // (no error nor warning: its signals set later in its Properties)
   assert.deepEqual([r.data.errors, r.data.warnings, o.data.errors, o.data.warnings], [[], [], [], []]);
 });
+
+// #7834: a project started as Circuit (no device) with two Arduino Unos placed on its bench is what its bench holds (#6906,
+// #7925): its System made from them, Check Bench clean (no FPGA's error, no "first node" one), the cable between them
+// added and checked as the multi-device start's
+test('#7834 a Circuit-start project with two Unos on its bench: a System of them, checked clean; a cable between them', async () => {
+  await ok('new_project', { name: 'circ2', start: 'circuit' });
+  const r = await ok('edit_circuit', { project: 'circ2', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'arduino-uno', at: [60, 0] }] });
+  assert.deepEqual(r.text.split('\n'), ['A1 (arduino-uno) added', 'uno: on the bench, its Arduino Uno (A1, labelled uno)', 'A2 (arduino-uno) added', 'uno2: on the bench, its Arduino Uno (A2, labelled uno2)',
+    'circ2: on its bench now: Arduino Uno (uno), Arduino Uno (uno2).', 'WARNING: A1 (Arduino Uno) joins nothing', 'WARNING: A2 (Arduino Uno) joins nothing',
+    'Process "Check Circuit" of bench.circ.json completed successfully with 2 warning(s).']);
+  assert.deepEqual(await nodesOf('circ2'), [['uno', 'mcu', 'arduino-uno'], ['uno2', 'mcu', 'arduino-uno'], ['bench', 'circuit', null]]);
+  const c = await ok('check_drawing', { project: 'circ2', file: BENCH });
+  assert.deepEqual(c.text.split('\n'), ['Bench circ2: 3 devices, 0 cables', 'node uno: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
+    'node uno2: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0', 'node bench: the bench, circuit bench.circ.json',
+    'No wires: no link joins two resolved interfaces.', 'Process "Check Bench" of bench.circ.json completed successfully.']);
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  await ok('edit_circuit', { project: 'circ2', path: BENCH, operations: [{ op: 'cable', a: 'uno.Serial', b: 'uno2.Serial' }] });
+  const w = await ok('check_drawing', { project: 'circ2', file: BENCH });
+  assert.deepEqual(w.data.wires.filter((x) => x.link === 'c1').map((x) => `${x.from.node}.${x.from.pin} -> ${x.to.node}.${x.to.pin}`), ['uno.D1 -> uno2.D0', 'uno2.D1 -> uno.D0']);
+  assert.deepEqual([w.data.errors, w.data.warnings], [[], []]);
+});
