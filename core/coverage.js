@@ -51,7 +51,8 @@ function pointOf(p, counts) {
   return { name: p.name, hit, total: counted.length, coverage: counted.length ? (100 * hit) / counted.length : 100, bins };
 }
 const groupOf = (cover, counts) => {
-  const points = cover.points.map((p, i) => pointOf(p, counts[i]));
+  // (a cross: the names of the coverpoints it crosses, #8829)
+  const points = cover.points.map((p, i) => ({ ...pointOf(p, counts[i]), ...(p.cross ? { cross: p.cross.map(k => cover.points[k].name) } : {}) }));
   const w = cover.points.reduce((a, p) => a + p.weight, 0);
   return { coverage: w ? points.reduce((a, q, i) => a + cover.points[i].weight * q.coverage, 0) / w : 100, points };
 };
@@ -129,7 +130,7 @@ const UNCOVERED_MAX = 50;
 function groupData(g, detail) {
   const r2 = x => Math.round(x * 100) / 100;
   const points = g.points.map(p => ({
-    name: p.name, coverage: r2(p.coverage), hit: p.hit, total: p.total,
+    name: p.name, ...(p.cross ? { cross: p.cross } : {}), coverage: r2(p.coverage), hit: p.hit, total: p.total,
     ...(detail === 'full' ? { bins: p.bins } : { uncovered: p.bins.filter(b => !b.default && b.count < 1).map(b => b.name).slice(0, UNCOVERED_MAX) }),
   }));
   return { name: g.name, scope: g.scope, coverage: r2(g.coverage), points, ...(detail === 'full' ? { instances: g.instances.map(x => r2(x.coverage)) } : {}) };

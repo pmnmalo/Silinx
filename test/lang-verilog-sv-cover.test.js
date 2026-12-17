@@ -1,7 +1,8 @@
 // Verilog conformance: SystemVerilog's covergroups in test benches (#8829, #8664 phase 5; IEEE 1800-2017 19): a
 // covergroup sampled at its event or by sample(…) with arguments, its coverpoints' bins (values and ranges, arrays of
 // bins, automatic bins, default, ignore and illegal ones, iff), its options, get_coverage(), get_inst_coverage(),
-// $get_coverage(), start() / stop(), and the Coverage report's covergroups (core/coverage.js). The reference: the bins
+// $get_coverage(), start() / stop(), crosses (part 2: automatic bins, binsof selects, ignore and illegal ones, a
+// variable's implicit coverpoint), and the Coverage report's covergroups (core/coverage.js). The reference: the bins
 // hit counted by hand from the stimulus, the coverages from IEEE 1800-2017 19.11's formulas.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -130,7 +131,6 @@ endmodule
 test('the errors, each at its line', () => {
   const errs = text => diags({ 't.sv': text }).map(d => `${d.severity} ${d.line}: ${d.message}`);
   const cg = body => `module tb;\n  logic [3:0] a; real r;\n  covergroup g;\n    ${body}\n  endgroup\n  g h = new;\nendmodule\n`;
-  assert.deepEqual(errs(cg('cross a, a;')), ['error 4: cross coverage is not supported yet: cover each coverpoint on its own']);
   assert.deepEqual(errs(cg('coverpoint a { bins t = (1 => 2); }')), ['error 4: transition bins (a => b) are not supported yet: cover the values']);
   assert.deepEqual(errs(cg('coverpoint a { wildcard bins w = {4\'b1?0?}; }')), ['error 4: wildcard bins are not supported yet: list the values']);
   assert.deepEqual(errs(cg('coverpoint r;')), ['error 4: a coverpoint covers an integral value (bit, logic, int…)']);
@@ -157,4 +157,85 @@ test('a null handle\'s sample(): an error when it runs; synthesis refuses a cove
   // (its handle's new: a class's construct too)
   assert.deepEqual(hdlCheck({ path: 'tb.v', sources: [{ path: 'tb.v', text }] }).diags.filter(d => d.message.startsWith('SystemVerilog')).map(d => `${d.line}: ${d.message}`),
     ["2: SystemVerilog construct 'covergroup' in a Verilog file: rename it .sv", "5: SystemVerilog construct 'class' in a Verilog file: rename it .sv"]);
+});
+
+// crosses (#8829 part 2, IEEE 1800-2017 19.6)
+const XTB = `module tb;
+  logic c;
+  covergroup g with function sample(logic [1:0] x, logic [1:0] y, logic z);
+    ca: coverpoint x { bins lo = {[0:1]}; bins hi = {[2:3]}; }
+    cb: coverpoint y { bins zero = {0}; bins one = {1}; bins big = {[2:3]}; }
+    axb: cross ca, cb {
+      bins both_hi = binsof(ca.hi) && binsof(cb.big);
+      ignore_bins nz = binsof(cb) intersect {1} && binsof(ca.lo);
+      illegal_bins bad = binsof(ca.hi) && binsof(cb.zero);
+    }
+    cz: cross ca, z;
+  endgroup
+  g h = new;
+  initial begin
+    h.sample(0, 0, 0); h.sample(1, 1, 1); h.sample(2, 3, 0); h.sample(3, 2, 1); h.sample(2, 0, 0); h.sample(0, 2, 1);
+    $display("%0.2f %0.2f", h.get_inst_coverage(), $get_coverage());
+  end
+endmodule
+`;
+test('a cross: a tuple of its coverpoints\' bins per bin, a user bins of a select, ignore and illegal selects, a variable\'s implicit coverpoint', () => {
+  const { out, other } = run(XTB);
+  // (axb: (hi,big) both_hi's, (lo,one) ignored, (hi,zero) illegal, the three others automatic: 3 of 4 hit; cz: every
+  // tuple of ca's two bins and z's two automatic ones hit; ca, cb and z all hit: (100 + 100 + 75 + 100 + 100) / 5)
+  assert.deepEqual(out, ['95.00 95.00']);
+  assert.deepEqual(other, ['error: illegal bin bad of cross axb in covergroup g hit at 0 ns: bins <hi,zero>']);
+  const r = report(XTB.replace('logic c;', 'logic c;\n  initial #1 $finish;'));
+  assert.deepEqual(r.groups[0].points.map(p => `${p.name} ${p.hit}/${p.total} ${p.bins.map(b => `${b.name}=${b.count}`).join(' ')}`), [
+    'ca 2/2 lo=3 hi=3', 'cb 3/3 zero=2 one=1 big=3',
+    'axb 3/4 both_hi=2 <lo,zero>=1 <lo,big>=1 <hi,one>=0',
+    'z 2/2 auto[0]=3 auto[1]=3',
+    'cz 4/4 <lo,auto[0]>=1 <lo,auto[1]>=2 <hi,auto[0]>=2 <hi,auto[1]>=1']);
+  assert.deepEqual(r.warnings.filter(w => w.startsWith('covergroup')), ['covergroup g in tb: bin axb.<hi,one> never hit']);
+  assert.deepEqual(coverageData(r).covergroups[0].points.filter(p => p.cross).map(p => [p.name, p.cross, p.uncovered]), [['axb', ['ca', 'cb'], ['<hi,one>']], ['cz', ['ca', 'z'], []]]);
+});
+
+test('a cross sampled at an event, with iff, its coverpoints\' iff and ignored values; a cross\'s option.weight', () => {
+  const { out } = run(`module tb;
+  logic clk = 0, en = 1;
+  logic [1:0] a, b;
+  always #5 clk = ~clk;
+  covergroup g @(posedge clk);
+    ca: coverpoint a { ignore_bins three = {3}; }
+    cb: coverpoint b iff (b != 0);
+    x: cross ca, cb iff (en) { option.weight = 2; }
+  endgroup
+  g h = new;
+  initial begin
+    a = 0; b = 1; @(negedge clk);
+    a = 3; b = 1; @(negedge clk);
+    a = 1; b = 0; @(negedge clk);
+    en = 0; a = 2; b = 2; @(negedge clk);
+    $display("%0.2f", h.get_coverage());
+    $finish;
+  end
+endmodule
+`);
+  // (ca: 0, 1 and 2 of its three bins (3 ignored): 100; cb: 1 and 2 of its four (0 not sampled): 50; x: (0,1) only (a = 3
+  // ignored, b = 0 not sampled, en low): 1 of 3 × 4 bins; (100 + 50 + 2 × 100 / 12) / 4)
+  assert.deepEqual(out, [(((100 + 50 + 2 * 100 / 12) / 4).toFixed(2))]);
+});
+
+test('a cross\'s errors, each at its line', () => {
+  const errs = text => diags({ 't.sv': text }).map(d => `${d.severity} ${d.line}: ${d.message}`);
+  const cg = body => `module tb;\n  logic [3:0] a, b; real r;\n  covergroup g;\n    ca: coverpoint a; cb: coverpoint b;\n    ${body}\n  endgroup\n  g h = new;\nendmodule\n`;
+  assert.deepEqual(errs(cg('cross ca;')), ['error 5: a cross crosses two coverpoints or more']);
+  assert.deepEqual(errs(cg('x: cross ca, cb { bins q = binsof(a); }')), ["error 5: binsof(a): 'a' is not a coverpoint of cross 'x'"]);
+  assert.deepEqual(errs(cg('x: cross ca, cb { bins q = binsof(ca.lo); }')), ["error 5: binsof(ca.lo): coverpoint 'ca' has no bins 'lo'"]);
+  assert.deepEqual(errs(cg('x: cross ca, cb { bins q = binsof(ca); bins q = binsof(cb); }')), ["error 5: bins 'q' is declared twice in cross 'x'"]);
+  assert.deepEqual(errs(cg('x: cross ca, cb { bins q[] = binsof(ca); }')), ['error 5: an array of cross bins is not supported: one bin per select']);
+  assert.deepEqual(errs(cg('x: cross ca, cb { bins q = binsof(ca) with (ca > 1); }')), ["error 5: a cross bins' with is not supported: select its bins with binsof … intersect"]);
+  assert.deepEqual(errs(cg('x: cross ca, cb { bins q = ca; }')), ["error 5: expected binsof(…) in a cross's bins but found 'ca'"]);
+  assert.deepEqual(errs(cg('ca: cross ca, cb;')), ["error 5: cross 'ca' is declared twice in covergroup 'g'"]);
+  assert.deepEqual(errs(cg('x: cross ca, cb; y: cross x, ca;')), ["error 5: cross 'y': 'x' is a cross, not a coverpoint"]);
+  // (a coverpoint declared after the cross that names it)
+  assert.deepEqual(errs(cg('x: cross ca, cc; cc: coverpoint a[0];')), []);
+  assert.deepEqual(errs(cg('cross ca, r;')), ['error 5: a coverpoint covers an integral value (bit, logic, int…)']);
+  assert.deepEqual(errs(cg('cross ca, zz;')), ["error 5: 'zz' is not declared"]);
+  assert.deepEqual(errs(`module tb;\n  logic [15:0] a, b;\n  covergroup g;\n    option.auto_bin_max = 1000;\n    cross a, b;\n  endgroup\n  g h = new;\nendmodule\n`), ['error 5: cross cross_0: 1000000 bins, more than 65536']);
 });

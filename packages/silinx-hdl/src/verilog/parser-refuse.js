@@ -241,10 +241,11 @@ export const refuseMethods = {
 
 // ===================================================================== covergroups
 // SystemVerilog's covergroups read (#8829, #8664 phase 5; IEEE 1800-2017 19): `covergroup cg [@(event) | with function
-// sample(args)]; … endgroup` in a module, a program or a package, its coverpoints, their bins and its options. A
+// sample(args)]; … endgroup` in a module, a program or a package, its coverpoints, their bins, its crosses (their
+// bins selected by binsof, part 2) and its options. A
 // covergroup is read as a class (its type: handles, new, methods) with a `sample` method whose body is one statement,
 // `cgsample`, that counts its bins (sv-cover.js); its sampling event, as a process of the module, `always @(event)`,
-// whose `cgtick` samples the covergroup's instances. Crosses, transition bins, wildcard bins and a covergroup's
+// whose `cgtick` samples the covergroup's instances. Transition bins, wildcard bins and a covergroup's
 // arguments are refused for now, each one error at its line, the rest of the covergroup read. (Here rather than in a
 // module of its own: the parser is loaded as the app starts, #8829.)
 
@@ -290,14 +291,14 @@ export const coverMethods = {
     return { cls, proc, tok };
   },
 
-  // an item of a covergroup: an option, a coverpoint (labelled or not), a cross (refused)
+  // an item of a covergroup: an option, a coverpoint (labelled or not), a cross
   coverItem(cover) {
     if (this.accept(';')) return;
     const loc = this.loc();
     if ((this.word('option') || this.word('type_option')) && this.is('.', this.peek())) { cover.options.push(this.coverOption()); return; }
     let label = null;
     if (this.tok.t === 'id' && this.is(':', this.peek())) { label = this.ident(); this.next(); }
-    if (this.word('cross')) { this.error('cross coverage is not supported yet: cover each coverpoint on its own'); throw new Sync(); }
+    if (this.word('cross')) { cover.points.push(this.crossItem(label, loc)); return; }
     if (!this.word('coverpoint')) { this.error(`expected 'coverpoint', 'cross' or 'option' in a covergroup but found '${this.tok.v || this.tok.t}'`); throw new Sync(); }
     this.next();
     const e = this.expr();
@@ -312,6 +313,75 @@ export const coverMethods = {
       this.expect('}');
     } else this.expect(';');
     cover.points.push(point);
+  },
+
+  // cross a, b [, …] [iff (c)] ; | { bins / ignore_bins / illegal_bins name = select [iff (c)]; option.x = v; }
+  // (#8829 part 2): { name, cross: [{ name, loc }], iff, bins: [{ kind, name, sel, iff, loc }], options, loc }
+  crossItem(name, loc) {
+    this.next();
+    const items = [];
+    do { const at = this.loc(); items.push({ name: this.ident(), loc: at }); } while (this.accept(','));
+    const iff = this.coverIff();
+    const x = { name, cross: items, iff, bins: [], options: [], loc };
+    if (this.accept('{')) {
+      while (!this.is('}') && this.tok.t !== 'eof') {
+        const j0 = this.i;
+        try { this.crossBin(x); } catch (e) { if (!(e instanceof Sync)) throw e; this.syncCover(true); }
+        if (this.i === j0) this.next();
+      }
+      this.expect('}');
+    } else this.expect(';');
+    return x;
+  },
+
+  // an item of a cross's body
+  crossBin(x) {
+    if (this.accept(';')) return;
+    const loc = this.loc();
+    if (this.word('option') && this.is('.', this.peek())) { x.options.push(this.coverOption()); return; }
+    if (this.word('function')) { this.error("a cross's functions are not supported: select its bins with binsof"); throw new Sync(); }
+    if (!BIN_KINDS.has(this.tok.v)) { this.error(`expected bins, ignore_bins or illegal_bins but found '${this.tok.v || this.tok.t}'`); throw new Sync(); }
+    const kind = this.next().v.replace('_bins', '');
+    const name = this.ident();
+    if (this.is('[')) { this.error('an array of cross bins is not supported: one bin per select'); throw new Sync(); }
+    this.expect('=');
+    const sel = this.selectOr();
+    if (this.word('with') || this.word('matches')) { this.error(`a cross bins' ${this.tok.v} is not supported: select its bins with binsof … intersect`); throw new Sync(); }
+    const iff = this.coverIff();
+    this.expect(';');
+    x.bins.push({ kind, name, sel, iff, loc });
+  },
+
+  // a select expression (IEEE 1800-2017 19.6.1): binsof(p[.b]) [intersect { values }], !, &&, ||, ( … )
+  selectOr() {
+    let a = this.selectAnd();
+    while (this.accept('||')) a = { op: '||', a, b: this.selectAnd() };
+    return a;
+  },
+  selectAnd() {
+    let a = this.selectUnary();
+    while (this.accept('&&')) a = { op: '&&', a, b: this.selectUnary() };
+    return a;
+  },
+  selectUnary() {
+    const loc = this.loc();
+    if (this.accept('!')) return { op: '!', a: this.selectUnary(), loc };
+    if (this.accept('(')) { const e = this.selectOr(); this.expect(')'); return e; }
+    if (!this.word('binsof')) { this.error(`expected binsof(…) in a cross's bins but found '${this.tok.v || this.tok.t}'`); throw new Sync(); }
+    this.next();
+    this.expect('(');
+    const point = this.ident();
+    const bin = this.accept('.') ? this.ident() : null;
+    this.expect(')');
+    let values = null;
+    if (this.word('intersect')) {
+      this.next();
+      this.expect('{');
+      values = [];
+      if (!this.is('}')) do { values.push(this.insideItem()); } while (this.accept(','));
+      this.expect('}');
+    }
+    return { op: 'binsof', point, bin, values, loc };
   },
 
   // option.name = value; / type_option.name = value;

@@ -92,24 +92,114 @@ function pointBins(E, p, width, signed, opt, loc) {
   return { bins, ignore, illegal };
 }
 
+// a coverpoint of a covergroup: its bins over the type of its expression (a cross's variable: an implicit one)
+function coverpointOf(CE, TE, cls, opt, p, name) {
+  const t = bindExpr(TE, p.e, null, p.loc).t;
+  if (!(t.w > 0) || ['real', 'str', 'class', 'null', 'queue', 'assoc', 'array'].includes(t.kind) || t.fields) throw new ElabError('a coverpoint covers an integral value (bit, logic, int…)', p.loc);
+  if (t.w > 64) throw new ElabError(`a coverpoint of ${t.w} bits: at most 64`, p.loc);
+  const popt = optionsOf(CE, p.options, opt, p.loc);
+  return { name, width: t.w, signed: !!t.s, ...popt, ...pointBins(CE, { ...p, name }, t.w, !!t.s, popt, p.loc), ast: p };
+}
+
+// a cross's bins (IEEE 1800-2017 19.6): one per tuple of its coverpoints' bins (their default ones left out), but the
+// tuples a user-defined bins selects (one bin of them all), and the ignored and illegal ones (neither counted).
+// { name, cross: [point indices], bins: [{ name }], index: Map(tuple's key → [bin]), ignore, illegal: Map(key → name) }
+function crossOf(CE, cls, opt, x, comps, points) {
+  const ps = comps.map(i => points[i]);
+  const lists = ps.map(p => p.bins.map((b, k) => k).filter(k => !p.bins[k].default));
+  const total = lists.reduce((n, l) => n * l.length, 1);
+  if (total > MAX_VALUES) throw new ElabError(`cross ${x.name}: ${total} bins, more than ${MAX_VALUES}`, x.loc);
+  let tuples = [[]];
+  for (const l of lists) tuples = tuples.flatMap(t => l.map(k => [...t, k]));
+  const sel = (e) => {
+    if (e.op === '!') { const f = sel(e.a); return t => !f(t); }
+    if (e.op === '&&' || e.op === '||') { const f = sel(e.a), g = sel(e.b); return e.op === '&&' ? t => f(t) && g(t) : t => f(t) || g(t); }
+    const j = ps.findIndex(p => p.name === e.point);
+    if (j < 0) throw new ElabError(`binsof(${e.point}): '${e.point}' is not a coverpoint of cross '${x.name}'`, e.loc ?? x.loc);
+    const p = ps[j];
+    let ok = () => true;
+    if (e.bin) {
+      const ks = new Set(p.bins.map((b, k) => k).filter(k => p.bins[k].name === e.bin || p.bins[k].name.startsWith(`${e.bin}[`)));
+      if (!ks.size) throw new ElabError(`binsof(${e.point}.${e.bin}): coverpoint '${e.point}' has no bins '${e.bin}'`, e.loc ?? x.loc);
+      ok = t => ks.has(t[j]);
+    }
+    if (!e.values) return ok;
+    const lo = p.signed ? -(1n << BigInt(p.width - 1)) : 0n, hi = p.signed ? (1n << BigInt(p.width - 1)) - 1n : (1n << BigInt(p.width)) - 1n;
+    const set = rangesOf(CE, e.values, lo, hi, e.loc ?? x.loc);
+    return t => ok(t) && p.bins[t[j]].ranges.some(([a, b]) => set.some(([c, d]) => a <= d && c <= b));
+  };
+  const key = t => t.join(',');
+  const ignore = new Set(), illegal = new Map(), user = [], names = new Set();
+  for (const b of x.bins) {
+    if (names.has(b.name)) throw new ElabError(`bins '${b.name}' is declared twice in cross '${x.name}'`, b.loc ?? x.loc);
+    names.add(b.name);
+    const f = sel(b.sel), keys = tuples.filter(f).map(key);
+    if (b.kind === 'ignore') keys.forEach(k => ignore.add(k));
+    else if (b.kind === 'illegal') keys.forEach(k => { if (!illegal.has(k)) illegal.set(k, b.name); });
+    else user.push({ name: b.name, keys, iffAst: b.iff });
+  }
+  const out = k => ignore.has(k) || illegal.has(k);
+  const bins = [], index = new Map(), taken = new Set();
+  const put = (k, n) => { if (!index.has(k)) index.set(k, []); index.get(k).push(n); };
+  for (const b of user) {
+    const keys = b.keys.filter(k => !out(k));
+    keys.forEach(k => taken.add(k));
+    if (!keys.length) continue;   // (a bins that selects nothing left: no bin, as an empty coverpoint bin)
+    keys.forEach(k => put(k, bins.length));
+    bins.push({ name: b.name, iffAst: b.iffAst });
+  }
+  for (const t of tuples) {
+    const k = key(t);
+    if (out(k) || taken.has(k)) continue;
+    put(k, bins.length);
+    bins.push({ name: `<${t.map((n, j) => ps[j].bins[n].name).join(',')}>`, auto: true });
+  }
+  const xopt = optionsOf(CE, x.options, opt, x.loc);
+  return { name: x.name, cross: comps, ...xopt, bins, index, ignore, illegal, ast: x };
+}
+
 /** A covergroup's bins, made when its class is declared: cls.cover = { scope, points: [{ name, bins, ignore, illegal,
- *  at_least, weight, … }], at_least, weight, … }. CE: its class's env; d: its declaration (parser-refuse.js coverMethods'). */
+ *  at_least, weight, … }, a cross's { name, cross, bins, index, … }], at_least, weight, … }, in their declaration's
+ *  order (a cross's implicit coverpoints before it). CE: its class's env; d: its declaration (parser-refuse.js
+ *  coverMethods'). */
 export function declareCover(CE, cls, d) {
   const cover = d.cover, opt = optionsOf(CE, cover.options, OPTIONS, cover.loc);
   // (the coverpoints' expressions bound for their types, sample()'s arguments as constants of theirs)
   const sc = new Scope(CE.sc), sample = d.methods.find(m => m.name === 'sample');
   for (const a of sample?.params ?? []) { const t = elabType(CE, a.type, true); sc.def(a.name, { kind: 'const', val: V.allX(t.w || 1, t.s), t }); }
   const TE = { ...CE, sc };
-  const seen = new Set();
-  const points = cover.points.map((p, i) => {
-    const t = bindExpr(TE, p.e, null, p.loc).t;
-    if (!(t.w > 0) || ['real', 'str', 'class', 'null', 'queue', 'assoc', 'array'].includes(t.kind) || t.fields) throw new ElabError('a coverpoint covers an integral value (bit, logic, int…)', p.loc);
-    if (t.w > 64) throw new ElabError(`a coverpoint of ${t.w} bits: at most 64`, p.loc);
-    const name = p.name ?? (p.e.op === 'ref' && !p.e.name.includes('.') ? p.e.name : `coverpoint_${i}`);
-    if (seen.has(name)) throw new ElabError(`coverpoint '${name}' is declared twice in covergroup '${cls.name}'`, p.loc);
-    seen.add(name);
-    const popt = optionsOf(CE, p.options, { ...opt, auto_bin_max: opt.auto_bin_max }, p.loc);
-    return { name, width: t.w, signed: !!t.s, ...popt, ...pointBins(CE, { ...p, name }, t.w, !!t.s, popt, p.loc), ast: p };
+  const points = [], byName = new Map();
+  const add = (p) => {
+    if (byName.has(p.name)) throw new ElabError(`${p.cross ? 'cross' : 'coverpoint'} '${p.name}' is declared twice in covergroup '${cls.name}'`, p.ast.loc);
+    byName.set(p.name, points.length);
+    points.push(p);
+  };
+  // (its coverpoints first, so that a cross names one declared after it)
+  const made = cover.points.map((p, i) => (p.cross ? null : coverpointOf(CE, TE, cls, opt, p, p.name ?? (p.e.op === 'ref' && !p.e.name.includes('.') ? p.e.name : `coverpoint_${i}`))));
+  const names = new Set([...made.filter(Boolean).map(p => p.name), ...cover.points.filter(p => p.cross && p.name).map(p => p.name)]);
+  cover.points.forEach((x, i) => {
+    if (!x.cross) return add(made[i]);
+    if (x.cross.length < 2) throw new ElabError('a cross crosses two coverpoints or more', x.loc);
+    // (a coverpoint of the covergroup, declared before or after the cross (or a cross: refused below), else a variable:
+    // its implicit coverpoint, IEEE 1800-2017 19.6)
+    for (const { name, loc } of x.cross) {
+      if (!names.has(name) && !byName.has(name)) add(coverpointOf(CE, TE, cls, opt, { name, e: { op: 'ref', name }, iff: null, bins: [], options: [], loc }, name));
+    }
+    x.name ??= `cross_${i}`;
+    points.push({ pending: x });
+  });
+  // (the crosses' bins, every coverpoint known)
+  points.forEach((p, i) => {
+    if (!p.pending) return;
+    const comps = p.pending.cross.map(c => {
+      const k = byName.get(c.name) ?? points.findIndex(q => q.pending?.name === c.name);
+      if (points[k].pending || points[k].cross) throw new ElabError(`cross '${p.pending.name}': '${c.name}' is a cross, not a coverpoint`, c.loc);
+      return k;
+    });
+    const x = crossOf(CE, cls, opt, p.pending, comps, points);
+    if (byName.has(x.name)) throw new ElabError(`cross '${x.name}' is declared twice in covergroup '${cls.name}'`, x.ast.loc);
+    byName.set(x.name, i);
+    points[i] = x;
   });
   cls.cover = { scope: CE.inst?.path ?? '', points, ...opt };
 }
@@ -126,7 +216,7 @@ export function bindCover(E, s, loc, callNode) {
   }
   const self = bindExpr(E, { op: 'ref', name: 'this' }, null, loc), cls = self.t.cls;
   const nodes = cls.cover.points.map(p => ({
-    e: bindExpr(E, p.ast.e, null, p.ast.loc),
+    e: p.cross ? null : bindExpr(E, p.ast.e, null, p.ast.loc),
     iff: p.ast.iff ? bindExpr(E, p.ast.iff, null, p.ast.loc) : null,
     bins: p.bins.map(b => (b.iffAst ? bindExpr(E, b.iffAst, null, loc) : null)),
   }));
@@ -152,15 +242,18 @@ export function execCover(s, ctx) {
   if (!o.cls) throw new SimError(`null handle: its ${s.m === 'cgsample' ? 'sample' : s.m}() called`);
   if (s.m === 'start' || s.m === 'stop') { o.cg.on = s.m === 'start'; return; }
   if (!o.cg.on) return;
-  o.cls.cover.points.forEach((p, i) => {
+  const pts = o.cls.cover.points, hits = pts.map(() => []), at = () => formatTime(ctx.sim?.now ?? 0);
+  const ok = (iff) => !iff || truth(evalE(iff, ctx));
+  pts.forEach((p, i) => {
+    if (p.cross) return;
     const n = s.nodes[i];
-    if (n.iff && !truth(evalE(n.iff, ctx))) return;
+    if (!ok(n.iff)) return;
     const v = evalE(n.e, ctx);
     if (v.x) return;
     const x = p.signed ? BigInt.asIntN(p.width, BigInt(V.toBig(v))) : BigInt.asUintN(p.width, BigInt(V.toBig(v)));
     const bad = p.illegal.find(b => (b.default ? !p.bins.some(c => !c.default && within(c.ranges, x)) : within(b.ranges, x)));
     if (bad) {
-      ctx.sim?.emit({ kind: 'error', text: `illegal bin ${bad.name} of coverpoint ${p.name} in covergroup ${o.cls.name} hit at ${formatTime(ctx.sim?.now ?? 0)}: value ${x}` });
+      ctx.sim?.emit({ kind: 'error', text: `illegal bin ${bad.name} of coverpoint ${p.name} in covergroup ${o.cls.name} hit at ${at()}: value ${x}` });
       return;
     }
     if (within(p.ignore, x)) return;
@@ -168,10 +261,25 @@ export function execCover(s, ctx) {
     p.bins.forEach((b, k) => {
       if (b.default || !within(b.ranges, x)) return;
       hit = true;
-      if (!n.bins[k] || truth(evalE(n.bins[k], ctx))) o.cg.counts[i][k]++;
+      if (ok(n.bins[k])) { o.cg.counts[i][k]++; hits[i].push(k); }
     });
     const d = hit ? -1 : p.bins.findIndex(b => b.default);
-    if (d >= 0 && (!n.bins[d] || truth(evalE(n.bins[d], ctx)))) o.cg.counts[i][d]++;
+    if (d >= 0 && ok(n.bins[d])) o.cg.counts[i][d]++;
+  });
+  // (a cross: each tuple of its coverpoints' bins hit in this sample, IEEE 1800-2017 19.6)
+  pts.forEach((p, i) => {
+    if (!p.cross || !ok(s.nodes[i].iff) || p.cross.some(c => !hits[c].length)) return;
+    let tuples = [[]];
+    for (const c of p.cross) tuples = tuples.flatMap(t => hits[c].map(k => [...t, k]));
+    for (const t of tuples) {
+      const key = t.join(',');
+      if (p.illegal.has(key)) {
+        const names = t.map((k, j) => pts[p.cross[j]].bins[k].name).join(',');
+        ctx.sim?.emit({ kind: 'error', text: `illegal bin ${p.illegal.get(key)} of cross ${p.name} in covergroup ${o.cls.name} hit at ${at()}: bins <${names}>` });
+        continue;
+      }
+      for (const k of p.index.get(key) ?? []) if (ok(s.nodes[i].bins[k])) o.cg.counts[i][k]++;
+    }
   });
 }
 

@@ -103,10 +103,10 @@ uiTest('#8661 Coverage Report: traffic-fpga\'s test bench, its instances and tot
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 });
 
-// #8829: a SystemVerilog test bench's covergroup: its table under the instances (each coverpoint's bins hit, its
-// coverage, its bins never hit), its bins in the status line, its warning in the console; Portuguese: its headings
+// #8829: a SystemVerilog test bench's covergroup: its table under the instances (each coverpoint's and cross's bins
+// hit, its coverage, its bins never hit; a cross of a variable, rst: its implicit coverpoint), its bins in the status line, its warning in the console; Portuguese: its headings
 const CNT = 'module cnt (input logic clk, input logic rst, output logic [1:0] q);\n  always_ff @(posedge clk) if (rst) q <= 0; else q <= q + 1;\nendmodule\n';
-const CG_TB = 'module tb;\n  logic clk = 0, rst = 1;\n  logic [1:0] q;\n  cnt uut (.clk(clk), .rst(rst), .q(q));\n  always #5 clk = ~clk;\n  covergroup cg @(posedge clk);\n    cq: coverpoint q { bins low = {[0:1]}; bins two = {2}; bins three = {3}; }\n  endgroup\n  cg c = new;\n  initial begin #12 rst = 0; #30 $finish; end\nendmodule\n';
+const CG_TB = 'module tb;\n  logic clk = 0, rst = 1;\n  logic [1:0] q;\n  cnt uut (.clk(clk), .rst(rst), .q(q));\n  always #5 clk = ~clk;\n  covergroup cg @(posedge clk);\n    cq: coverpoint q { bins low = {[0:1]}; bins two = {2}; bins three = {3}; }\n    x: cross cq, rst;\n  endgroup\n  cg c = new;\n  initial begin #12 rst = 0; #30 $finish; end\nendmodule\n';
 const cgRows = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .cov-cg tr`)].map((r) => [...r.children].map((c) => c.textContent)), D);
 
 uiTest('#8829 Coverage Report: a covergroup\'s coverpoints and bins, the status line, the console\'s warning; Portuguese', E, async (page) => {
@@ -121,13 +121,15 @@ uiTest('#8829 Coverage Report: a covergroup\'s coverpoints and bins, the status 
     ['Group / coverpoint', 'Bins hit', 'Coverage', 'Bins never hit'],
     ['cg (tb)', '', '66.67%', ''],
     ['cq', '2/3 (66%)', '66.67%', 'three'],
+    ['rst', '2/2 (100%)', '100%', ''],
+    ['x (cq × rst)', '2/6 (33%)', '33.33%', '<low,auto[1]>, <two,auto[1]>, <three,auto[0]>, <three,auto[1]>'],
   ]);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .cov-groups h3`)?.textContent, D), 'Functional coverage (covergroups)');
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .doc-status .ds-f`)].map((f) => f.textContent), D),
-    ['Statements 100%', 'Branches 100%', 'Toggles 75%', 'Covergroup bins 66%']);
+    ['Statements 100%', 'Branches 100%', 'Toggles 75%', 'Covergroup bins 54%']);
   const text = await page.consoleText();
-  assert.ok(text.includes('Coverage of tb: statements 3/3 (100%), branches 2/2 (100%), toggles 6/8 (75%), covergroup bins 2/3 (66%)'), text.slice(-1500));
-  assert.ok(text.includes('WARNING: covergroup cg in tb: bin cq.three never hit'), text.slice(-1500));
+  assert.ok(text.includes('Coverage of tb: statements 3/3 (100%), branches 2/2 (100%), toggles 6/8 (75%), covergroup bins 6/11 (54%)'), text.slice(-1500));
+  assert.ok(text.includes('WARNING: covergroup cg in tb: bins cq.three, x.<low,auto[1]>, x.<two,auto[1]>, x.<three,auto[0]>, x.<three,auto[1]> never hit'), text.slice(-1500));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.treeRow('#procs', 'Relatório de Cobertura', { dbl: true, exact: true });
