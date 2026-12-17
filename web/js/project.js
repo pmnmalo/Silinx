@@ -337,7 +337,9 @@ export async function renderStartPage() {
     // with no project too (#4619)
     h('div', { class: 'start-box' }, h('h3', {}, 'Project Commands'),
       ...[['New Project…', 'newProject', () => wiz.newProjectWizard()], ['Open Project…', 'open', () => wiz.openProjectDialog()],
-        ['Import Project…', 'open', zipDialog('importProjectDialog')], ['Export Project (.zip)…', 'save', () => S.project && zipDialog('exportProjectDialog')(), true]].map(command)),
+        ['Import Project…', 'importProject', zipDialog('importProjectDialog')], ['Export Project (.zip)…', 'exportProject', () => S.project && zipDialog('exportProjectDialog')(), true],
+        // (Close Project last, #8840: disabled with none, as the export)
+        ['Close Project', 'closeProject', () => S.project && closeProject(), true, 'start-close']].map(command)),
     // (where the projects are kept above the recent ones, #2029)
     api.standalone ? await storageBox() : await workspaceBox(),
     h('div', { class: 'start-box' }, h('h3', {}, 'Recent Projects'),

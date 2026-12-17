@@ -38,7 +38,7 @@ import { documentNotices, formatVersion, newerProject } from '../core/doc-format
 import { benchTexts } from './bench-texts.js';
 import { projectTopConstraints, renamedLine } from '../core/top-constraints.js';
 import { deviceDir } from '../core/import-source.js';
-import { libSimHierarchy, simHierarchyLines } from '../core/sim-hierarchy.js';
+import { libSimBenches, simBenchLines } from '../core/sim-hierarchy.js';
 
 // what list_projects holds from the projects themselves (#6929)
 const LISTED_UNTRUSTED = 'the projects\' tops, boards and devices as their silinx.json say them, and why a damaged one cannot be read';
@@ -79,20 +79,16 @@ async function hierarchyOf(name, pj, sim) {
   try { return hierarchyRoots(compile(await viewSourcesOf(name, pj, sim)), { sim, top: pj.top || '' }); } catch { return []; }
 }
 
-// the Simulation tab's tree (#8650, core/sim-hierarchy.js): the design's roots (`roots`, the Implementation view's; its top
-// wherever it is, its Library modules and, with a device, the bench's own modules left out, as the tab's) with each test bench under the module it tests; null with no test bench
+// the Simulation tab's list (#8840, core/sim-hierarchy.js; the design's hierarchy with each test bench under the module it
+// tests before, #8650): the test benches, each with its instances, its unit under test's among them; null with no test bench
 // or when the sources do not compile
-async function simTreeOf(name, pj, roots) {
+async function simTreeOf(name, pj) {
   const benches = new Set((pj.files || []).filter(f => f.role === 'sim').map(f => f.path));
   if (!benches.size) return null;
   const { compile } = await import('../core/compile.js');
-  const { inBench, inLibrary } = await import('../core/bench-layout.js');
   let lib;
   try { lib = compile(await viewSourcesOf(name, pj, true)); } catch { return null; }
-  const file = m => lib.modules.get(String(m).toLowerCase())?.file ?? '';
-  const isTop = m => String(m).toLowerCase() === String(pj.top || '').toLowerCase();
-  const mine = roots.filter(m => !/(^|\/)bench\.circ\.json$/.test(file(m)) && (isTop(m) || (!inLibrary(file(m)) && (noDevice(pj) || !inBench(file(m))))));
-  return libSimHierarchy(lib, { roots: mine, isBench: f => benches.has(f) });
+  return { benches: libSimBenches(lib, { isBench: f => benches.has(f) }) };
 }
 
 // a project's System (core/project-bench-model.js, #5416's phase 3: implicit for an FPGA or a design project) and its nodes
@@ -428,7 +424,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'project_info', title: 'A project\'s settings and files',
-    description: 'Where a project is stored (stored) and last back-up (lastBackup: { at, how } or null); its bench\'s devices (devices: none, no flow; deviceDetails: their files), benchModel, benches (circuits holding boards: { node, circuit, devices }), tree, top module, test bench, device, board, constraints file, files (path, language, role: design/sim/impl), its Implementation and Simulation hierarchies\' roots (the Design pane\'s), simulationTree (the Simulation tab\'s), the files implementation and Try it read (flowFiles: constraints, memories); shared live (share_project): sharing, its mode, followers (p2p/relay); documents: its documents\' formats (newer: read only; older: migrated on save).',
+    description: 'Where a project is stored (stored) and last back-up (lastBackup: { at, how } or null); its bench\'s devices (devices: none, no flow; deviceDetails: their files), benchModel, benches (circuits holding boards: { node, circuit, devices }), tree, top module, test bench, device, board, constraints file, files (path, language, role: design/sim/impl), its Implementation and Simulation hierarchies\' roots (the Design pane\'s), simulationTree (its test benches, each its uut), the files implementation and Try it read (flowFiles: constraints, memories); shared live (share_project): sharing, its mode, followers (p2p/relay); documents: its documents\' formats (newer: read only; older: migrated on save).',
     inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name }) {
@@ -462,7 +458,7 @@ export const PROJECT_TOOLS = [
       const all = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
       const hierarchy = { implementation: await hierarchyOf(name, pj, false), simulation: await hierarchyOf(name, pj, true) };
       // (the Simulation tab's: the design's hierarchy, each test bench under the module it tests, #8650)
-      const simTree = await simTreeOf(name, pj, hierarchy.implementation);
+      const simTree = await simTreeOf(name, pj);
       // (the files the implementation and the emulator read, as the Implementation view lists them under the top, #4591)
       const flow = flowFiles(pj, all);
       // (a processor board's single device project, #6110: its board and its microcontroller, no FPGA device, top nor constraints)
@@ -477,7 +473,7 @@ export const PROJECT_TOOLS = [
         ...(retired ? [`  note: ${retired}`] : []),
         ...files.map(f => `  ${f.path} (${f.lang}, ${f.role})`), ...(data.otherFiles.length ? [`  other files: ${data.otherFiles.join(', ')}`] : []),
         ...Object.entries(hierarchy).filter(([, r]) => r.length).map(([v, r]) => `  ${v} hierarchy: ${r.join(', ')}`),
-        ...(simTree ? ['  simulation tree (the Simulation tab\'s: each test bench under the module it tests):', ...simHierarchyLines(simTree).map(l => `    ${l}`)] : []),
+        ...(simTree ? ['  simulation tree (the Simulation tab\'s: the test benches, each with its unit under test):', ...simBenchLines(simTree.benches).map(l => `    ${l}`)] : []),
         ...(flow.length ? [`  implementation and emulation files: ${flow.map(f => `${f.path} (${f.kind})`).join(', ')}`] : []),
         ...(devicesApart(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
         ...(benches.length ? [`  benches: ${benches.map(benchText).join('; ')}`] : []),

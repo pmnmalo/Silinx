@@ -58,6 +58,10 @@ answer here.
   Try it's bar starts with "Try it", not to be taken for the Schematic editor; and an **Exit** button after its zoom
   closes it, as its tab's × (`closeDoc`: its changes saved first, the Close prompt if they cannot be). Not the
   document's name (the tab's): what kind of editor it is.
+- **The main toolbar's project buttons** (#8840, the maintainer's decision, 2026-12-17; `web/js/menus.js` `setupToolbar`): New
+  Project, Open Project, Import Project, Export Project and Close Project, in that order, then Print, each as its File
+  menu's item; Export Project and Close Project off with no project open. Share Project has no button (#3716's, removed):
+  it is the File menu's Share Project… and the project's menu's.
 - **No Undo, Redo or Print in a document's toolbar**: the main toolbar's, the Edit and File menus' and Ctrl+Z,
   Ctrl+Y, Ctrl+P act on the document in front (#2505, #2514). Nor in a document's page: Find in Project's Replace All
   (and a result's Replace) is a command of the project's history, put back by Edit ▸ Undo, as by its toast's Undo
@@ -166,20 +170,21 @@ whose question it answers, never under a name of its own.
   the Start page's icon (the side panel's home) and "Open or create a project." (with a project and no document open, the
   task's name and what to do; Simulate's, with the Simulation tab in front).
 - **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
-  Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the project's
-  modules' hierarchy as the Design pane shows it (the device's top and its instances, `inst : module`) with each test bench
-  under the module it tests (its unit under test: the instance named `uut` / `dut`, else the highest design module it
-  instantiates; one with none under the device; one clicked is simulated; under it what it instantiates but its unit under
-  test, #8650), the module and model prompts under the device when there is no test bench, a bench
-  of several devices' Simulate tree; with a simulation open, a simulation's **Instances and Objects** (SSim's, taken out of
-  its document): the simulation in front's, else, a source in front, the last one's while it is open (#1343). It has no
-  tabs of its own (Simulate's Files page, #1395, is the side panel's Files tab). The simulations (the waves) are documents
-  of the document area as any other, beside the sources, their tabs among theirs; a simulation brought to the front brings
-  the Simulation tab forward; a source brought to the front leaves the tab as it is; the tab chosen (or Simulate) brings
-  the simulation it shows to the front, as the Implementation tab its Design Summary. The console's filter, when the viewer
-  has not picked one, is Simulation's while the tab is in front. A tool with no simulation has no Simulation tab, nor has
-  a closed project. A layout kept or a design link's view that had the Simulate task in front opens with the Simulation
-  tab in front.
+  Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, under the
+  project and its device, the list of the project's **test benches**, as SSim lists them (#8840, the maintainer's decision,
+  2026-12-17, in place of the design's hierarchy with each test bench under the module it tests, #8650): each test bench's
+  row (one clicked is simulated), its unit under test always under it (`uut : <module tested>`, the instance named `uut` /
+  `dut`, else the highest design module it instantiates), with its other instances and their instances down the hierarchy;
+  the module and model prompts under the device when there is no test bench, a bench of several devices' Simulate tree;
+  with a simulation open, a simulation's **Instances and Objects** (SSim's, taken out of its document): the simulation in
+  front's, else, a source in front, the last one's while it is open (#1343). It has no tabs of its own (Simulate's Files
+  page, #1395, is the side panel's Files tab). The simulations (the waves) are documents of the document area as any
+  other, beside the sources, their tabs among theirs; a simulation brought to the front brings the Simulation tab forward
+  from any tab, and a test bench's source from Design or Implementation (below, the document in front chooses the
+  tab); the tab chosen (or Simulate) brings the simulation it shows to the front, as the Implementation tab its Design
+  Summary. The console's filter, when the viewer has not picked one, is Simulation's while the tab is in front. A tool
+  with no simulation has no Simulation tab, nor has a closed project. A layout kept or a design link's view that had the
+  Simulate task in front opens with the Simulation tab in front.
 - **Implement is a tab of the side panel, not a task** (#8388): the **Implementation** tab, between Simulation and Files. Its page is the project's implementation
   processes: the tree of the project, its device and its top module (the top's whatever the Design page has selected),
   Synthesize, Implement Design and Generate Programming File with their reports, timing, power, the pins, Configure Target
@@ -219,6 +224,17 @@ whose question it answers, never under a name of its own.
 Every editor and viewer has one status line, its last line, the Schematic editor's (`statusLine()` of
 `web/js/status-line.js`, `.doc-status` of `web/css/status-line.css`, the same look in every document) (#2763):
 
+- **The document in front chooses the hierarchy tab** (#8840, the maintainer's decision, 2026-12-17; `web/js/tasks.js`
+  `pageOfDoc` and `followPage`): a document brought to the front (its tab chosen) brings forward the side
+  panel's tab it belongs to: a test bench's source (VHDL, Verilog: a file whose role is simulation) or a simulation, its
+  coverage, the **Simulation** tab; a drawing (schematic, FSM, ASM, truth table, Petri net, circuit) or a design source
+  (VHDL, Verilog, C…) the **Design** tab; the Design Summary and iMPACT the **Implementation** tab; any other document
+  leaves the tab as it is: I/O Pin Planning (the design's, opened from the Design pane and the Implementation tab alike,
+  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches only among those three tabs: on the Start, Files,
+  Collaboration or Teaching tab the tab stays (the viewer is there for it), but a simulation brought to the front
+  brings the Simulation tab forward from any tab (#8545). A tool with no such tab (no simulation, no implementation) stays,
+  a project's documents reopened as it opens bring no tab forward (above), and on a follower's page (a shared project
+  followed) only a simulation switches it (#8545): its tab is the owner's (#4002), the owner's documents in front there.
 - **What it says:** what the document is now, in short fields at its right: a drawing's counts ("7 state(s), 8
   transition(s)", "2 places · 2 transitions · 4 arcs", "3 states"), its kind and encoding ("Moore", "Encoding:
   Binary"), its tokens (a Petri net), a table's inputs, outputs and rows, the schematic's cursor and zoom; a text
@@ -304,7 +320,8 @@ viewer of its own:
   and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place). A device's top module's row has `[I/O Pins]`
   (#8302: I/O Pin Planning for that device and module); a module that is not a top has none.
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
-  project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
+  project's and the device's rows; the Start page's Project Commands: New Project…, Open Project…, Import Project…,
+  Export Project (.zip)… and Close Project last, #8840, the last two off with no project open). A device's row has one menu
   in the Design pane, the Implementation tab and Simulate (#5878), each one's own items first.
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a bench of several devices) is never
   Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every

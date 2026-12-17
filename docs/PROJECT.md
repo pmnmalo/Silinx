@@ -548,6 +548,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   and the MCP's `run_process` follow what the bench holds (`devicesApart`), never the profile; with no device chosen on a
   bench of devices each in its folder, Build builds every device (the maintainer's decision: `run_process` synthesize,
   implement or bitstream with no `node` runs every FPGA, as `node` `*`, where it was refused).
+* **The Simulation tab lists the test benches** (#8840, the maintainer's decision, 2026-12-17; `core/sim-hierarchy.js` `simBenches`,
+  `web/js/tasks-sim-panel.js`): a single device's Simulation tab is the list of its test benches, as SSim lists them, each
+  with its unit under test (`uut : <module tested>`) always under it, no longer the design's hierarchy with each test bench
+  under the module it tests (#8650, which a bench of several devices' tree keeps); the MCP's `project_info` says it as
+  `simulationTree: { benches: [{ name, uut, children }] }` and its text lines. Which side panel tab a document in front
+  brings forward, and the main toolbar's and the Start page's project commands, are
+  [UI-GUIDELINES.md](UI-GUIDELINES.md)'s.
 * **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with
   no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `node`)
   programs the device alone on the bench; with several it asks which (a dialog: each device, or every one, Program All;

@@ -10,9 +10,14 @@ const PAPER = 'fill="#fff" stroke="#556"', EDGE = 'stroke="#556"';
 const SHEET = `<path d="M3 1.5h7l3 3v10H3z" ${PAPER}/><path d="M10 1.5v3h3" fill="none" ${EDGE}/>`;
 const INK = { c: '#0050a0', h: '#306030', ino: '#00808a', asm: '#806000', ld: '#606', py: '#3a6ea5', hex: '#a03000', data: '#506070' };
 const KIND = (text, ink, size) => S(`${SHEET}<text x="8" y="12" font-size="${+size}" text-anchor="middle" fill="${esc(ink)}" font-family="Arial" font-weight="bold">${esc(text)}</text>`);
+// (the project's folder: New, Close, Import and Export Project's, #8840)
+const FOLDER = '<path d="M2 4h5l1 1.5h6v8.5H2z" fill="#f4d27a" stroke="#b48a2c"/>';
 export const icons = {
-  newProject: S('<path d="M2 4h5l1 1.5h6v8.5H2z" fill="#f4d27a" stroke="#b48a2c"/><path d="M11 1v6M8 4h6" stroke="#2a8a2a" stroke-width="2"/>'),
-  closeProject: S('<path d="M2 4h5l1 1.5h6v8.5H2z" fill="#f4d27a" stroke="#b48a2c"/><path d="M9.5 1.5l4 4M13.5 1.5l-4 4" stroke="#c0392b" stroke-width="2"/>'),
+  newProject: S(FOLDER + '<path d="M11 1v6M8 4h6" stroke="#2a8a2a" stroke-width="2"/>'),
+  closeProject: S(FOLDER + '<path d="M9.5 1.5l4 4M13.5 1.5l-4 4" stroke="#c0392b" stroke-width="2"/>'),
+  // (Import Project… and Export Project (.zip)…, the main toolbar's, #8840: a folder, an arrow into it, out of it)
+  importProject: S(FOLDER + '<path d="M11.5 1v6M9 4.5l2.5 2.5L14 4.5" fill="none" stroke="#2a8a2a" stroke-width="1.8"/>'),
+  exportProject: S(FOLDER + '<path d="M11.5 7V1M9 3.5L11.5 1 14 3.5" fill="none" stroke="#2b6fd1" stroke-width="1.8"/>'),
   open: S('<path d="M1.5 4h5l1 1.5h6v8H1.5z" fill="#f4d27a" stroke="#b48a2c"/><path d="M3 8h12l-2 5.5H1.5z" fill="#fbe7a6" stroke="#b48a2c"/>'),
   save: S('<rect x="2" y="2" width="12" height="12" rx="1" fill="#4a72b8" stroke="#24467e"/><rect x="4.5" y="2.5" width="7" height="4.5" fill="#fff"/><rect x="4" y="9" width="8" height="5" fill="#d9e4f5"/>'),
   saveAll: S('<rect x="4" y="1" width="11" height="11" rx="1" fill="#7f9fd6" stroke="#24467e"/><rect x="1" y="4" width="11" height="11" rx="1" fill="#4a72b8" stroke="#24467e"/><rect x="3.5" y="4.5" width="6" height="4" fill="#fff"/>'),

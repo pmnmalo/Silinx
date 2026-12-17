@@ -148,10 +148,18 @@ documents open beside the design. Opening a project opens no Design Summary. Bri
 start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
 pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then the Implementation tab's top module with its processes
-under it, or the Simulation tab's modules' hierarchy (the top and its instances, as in the Design pane) with each test bench
-under the module it tests: a test bench of a submodule under that submodule, one that instantiates no module of the design
-under the device. Sources are
+under it, or the Simulation tab's list of the test benches, as the simulator lists them, each with its unit under test
+always under it (`uut : counter`) and the instances under that. Sources are
 added in the Design pane: these trees have no [Add].
+
+The tab follows the document you bring to the front: a test bench's source or a simulation brings the **Simulation** tab
+forward, a drawing or a design source (VHDL, Verilog, C) the **Design** tab, the Design Summary or iMPACT the
+**Implementation** tab; the other documents (I/O Pin Planning, a report…) leave the tab as it is. On the Start, Files or Collaboration tab it stays where you are (a simulation still brings the
+Simulation tab forward).
+
+The main toolbar's first buttons are the project's: **New Project**, **Open Project**, **Import Project**, **Export
+Project** and **Close Project** (the last two need an open project), as the File menu's items; sharing is File ▸ **Share
+Project…**. The Start page's Project Commands end with **Close Project** too.
 
 A module's **Remove** asks whether to keep its files in the project folder (**Remove from Project**: the Files view adds them
 back) or to delete them too (**Remove and Delete Files**: into the workspace's `.trash`); one Undo takes either back. On a

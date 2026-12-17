@@ -366,15 +366,60 @@ function followActive() {
   const t = taskOf(d);
   state.tasks[t].doc = d.id;
   keep();
-  // (a simulation brought to the front: the Simulation tab forward, its Instances and Objects there, #8545, as the Simulate
-  // task came forward before)
-  if (isSimDoc(d) && !simFront() && app.S.project) showSimTab();
+  followPage(d);
   if (t !== current()) setTask(t, { fromDoc: true }); else tagDocs();
 }
-// the side panel's Simulation tab in front, the panel shown if it was folded (#8545)
-function showSimTab() {
+// The side panel's hierarchy page a document brings forward when it comes to the front (#8840, followPage below): a
+// simulation, a test bench's source or its coverage the Simulation tab; a drawing or a design source (HDL, C) the Design
+// tab; the Design Summary and iMPACT the Implementation tab; any other none, the page stays as it is: I/O Pin Planning (the
+// design's, opened from the Design pane and from the Implementation tab alike, #8085), the RTL and Technology schematics (a
+// module's menu's too), the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab's documents. No DOM:
+// unit tested (test/doc-page.test.js).
+const SIM_IDS = /^(isim|syswaves|syssim|coverage)(:|$)/;
+const IMPL_IDS = /^(summary|impact)(:|$)/;
+// (the drawings and what is made of them, the related views of a source: web/js/drawings*.js, related-docs.js, c-source.js…)
+const DESIGN_IDS = /^(sch|asm|fsm|pn|circ|tt|regs|sym|part|circsch|fsmsch|ttsch|comp|comphdl|chdl|casm|cmodel|tr|asmfsm|fsmasm|pnfsm|crep):/;
+// a design source's file: an HDL, a C or C++ one, a processor's program
+const SOURCE = /\.(vhd|vhdl|v|vh|sv|svh|c|h|cpp|hpp|cc|s|asm|py|ino)$/i;
+
+/** The page ('sim', 'impl', 'design') the document `d` brings forward, or null: none. `modules` the project's
+ *  ({ name, file, role }: role 'sim', a test bench's; its files' { file, role } too, a test bench not compiled yet). */
+export function pageOfDoc(d, modules = []) {
+  const id = String(d?.id || '');
+  if (!id) return null;
+  if (SIM_IDS.test(id)) return 'sim';
+  if (IMPL_IDS.test(id)) return 'impl';
+  if (DESIGN_IDS.test(id)) return 'design';
+  const path = d.path || (/^file:(.+)$/.exec(id)?.[1] ?? '');
+  if (!path) return null;
+  const mods = modules.filter(m => m.file === path);
+  if (mods.some(m => m.role === 'sim')) return 'sim';
+  if (mods.length || SOURCE.test(path)) return 'design';
+  return null;
+}
+// the side panel's hierarchy tabs, which a document brought to the front chooses among (#8840)
+const HIERARCHY_PAGES = ['design', SIM_PAGE, IMPL_PAGE];
+/** The side panel's tab of the document `d` brought to the front (#8840, pageOfDoc above): a test bench or a simulation
+ *  the Simulation tab, a drawing or a design source the Design tab, the Design Summary or iMPACT the Implementation
+ *  tab; only while one of them is in front (not the Start, Files, Collaboration or Teaching page the viewer is on), but a
+ *  simulation from any page, its Instances and Objects there (#8545, as the Simulate task came forward before); the others
+ *  never on a follower's page (a shared project followed: its tab the owner's, web/js/collab-activity.js). */
+function followPage(d) {
+  if (!app.S.project) return;
+  // (the project's files' roles too: a test bench's source the library does not hold yet)
+  const page = pageOfDoc(d, [...(app.S.modules || []), ...(app.S.project.files || []).map(f => ({ file: f.path, role: f.role }))]);
+  if (!page || page === panes.leftPage) return;
+  // (a simulation from any page, #8545; the others only from a hierarchy tab, and never on a follower's page, whose tab is
+  // the owner's, #4002: the owner's documents arrive there, the Design Summary in front with the owner on Design)
+  if (!(page === SIM_PAGE && isSimDoc(d)) && (!HIERARCHY_PAGES.includes(panes.leftPage) || app.following?.())) return;
+  const tab = document.querySelector(`#left-tabs .tab[data-page="${page}"]`);
+  if (!tab || tab.hidden) return;   // (a tool with no simulation or no implementation: no such tab)
+  showPage(page);
+}
+// a tab of the side panel in front, the panel shown if it was folded (#8545)
+function showPage(page) {
   if (!arr().side) arrange({ [sideKey()]: true });
-  app.showLeftPage(SIM_PAGE);
+  app.showLeftPage(page);
 }
 
 let implDot = null;

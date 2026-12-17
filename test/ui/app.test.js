@@ -721,8 +721,8 @@ uiTest('toolbar: Print, enabled with a document in front, opens its print previe
   const cmds = () => page.eval(() => [...document.querySelectorAll('#toolbar .tb-btn')].map((b) => b.dataset.cmd));
   const printOff = () => page.eval(() => document.querySelector('#toolbar .tb-btn[data-cmd=print]').disabled);
   const list = await cmds();
-  // (Close Project then Share Project between Open Project and Print, #2027, #3716, #3719)
-  assert.deepEqual(list.slice(list.indexOf('open'), list.indexOf('open') + 4), ['open', 'closeProject', 'share', 'print'], list.join(' '));
+  // (Import Project, Export Project, Close Project between Open Project and Print, #2027, #8840; no Share Project, #3716's)
+  assert.deepEqual(list.slice(list.indexOf('open'), list.indexOf('open') + 5), ['open', 'importProject', 'exportProject', 'closeProject', 'print'], list.join(' '));
   for (const gone of ['summary', 'schematic', 'pins']) assert.ok(!list.includes(gone), `${gone}: ${list.join(' ')}`);
   assert.equal(await page.eval(() => document.querySelector('#toolbar .tb-btn[data-cmd=print]').title), 'Print');
   assert.equal(await printOff(), true, 'no document: Print off');
@@ -832,7 +832,7 @@ uiTest('#1101 #1225 #5939 the Start page: "Project Commands" right under the pan
       entries: [...h3s[0].parentElement.querySelectorAll('.entry a')].map((a) => a.textContent), second: parseFloat(getComputedStyle(h3s[1]).marginTop) };
   });
   assert.deepEqual([g.text, g.top, g.buttons], ['Project Commands', g.pad, 0], JSON.stringify(g));
-  assert.deepEqual(g.entries, ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…']);
+  assert.deepEqual(g.entries, ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);   // (Close Project last, #8840)
   assert.ok(g.second > 0, 'the next heading keeps its space above');
   // (where the projects are kept above the recent ones, #2029; no Teaching box: the Teaching tab's, #3533)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#start-page .start-box h3')].filter((e) => e.getClientRects().length).map((e) => e.textContent)),
