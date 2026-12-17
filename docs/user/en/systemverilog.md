@@ -195,9 +195,23 @@ initial begin
 end
 ```
 
+A producer and a consumer can pass values through a mailbox; a bounded mailbox makes the producer wait while it is
+full, and a semaphore lets one process at a time use a shared resource:
+
+```systemverilog
+mailbox #(int) mb = new(2);   // at most 2 messages
+semaphore bus = new(1);       // one key
+int v;
+initial for (int i = 0; i < 8; i++) mb.put(i);        // waits while the mailbox is full
+initial forever begin
+  mb.get(v);                                          // waits while it is empty
+  bus.get(); $display("%0t: %0d", $time, v); #1 bus.put();
+end
+```
+
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): randomization, covergroups, program blocks, mailboxes, semaphores and virtual interfaces. DPI is not
+SystemVerilog's other verification features are coming in phases (#8664): randomization, covergroups, program blocks and virtual interfaces. DPI is not
 supported. Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

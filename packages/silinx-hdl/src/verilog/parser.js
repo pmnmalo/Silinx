@@ -62,12 +62,16 @@ class Parser {
   // does a declaration start here with a data type (not an instance of a module: `bit u1 (…)`)
   // a type's word: a built-in one or a typedef's (a parameterized class's argument, C #(int))
   isTypeWord() { return this.tok.t === 'id' && (TYPEWORDS.has(this.tok.v) || this.typeNames.has(this.tok.v)); }
+  // SystemVerilog's built-in classes, a type when a name or #(…) follows (mailbox m; mailbox #(int) m): otherwise a
+  // Verilog name like any other (wire semaphore;), #8814
+  isBuiltinClass() { return (this.isWord('mailbox') || this.isWord('semaphore')) && (this.peek().t === 'id' || this.is('#', this.peek())); }
   isTypeStart() {
     const t = this.tok;
     if (t.t !== 'id') return false;
     if (t.v === 'struct' || t.v === 'enum' || t.v === 'union') return this.peek().t === 'id' || this.is('{', this.peek());
     // p::type_t name / p::type_t [7:0] name
     if (this.is('::', this.peek()) && this.peek(2).t === 'id') { const a = this.peek(3); return a.t === 'id' || this.is('[', a) || (this.is('#', a) && this.is('(', this.peek(4))); }
+    if (this.isBuiltinClass()) return true;
     if (!TYPEWORDS.has(t.v) && !this.typeNames.has(t.v)) return false;
     const p = this.peek();
     if (this.typeNames.has(t.v) && this.is('#', p) && this.is('(', this.peek(2))) return true;   // C #(8) h (#8804)
@@ -470,10 +474,12 @@ class Parser {
       const params = this.classParams(), dims = this.packedDims();
       return { kind: 'named', name: n, ...(params ? { params } : {}), ...(dims.length ? { dims } : {}) };
     }
-    if (t.t === 'id' && this.typeNames.has(t.v)) {
+    if (t.t === 'id' && (this.typeNames.has(t.v) || this.isBuiltinClass())) {
+      const builtin = this.isBuiltinClass() && !this.typeNames.has(t.v) ? t.v : null;   // (#8814)
+      if (builtin) this.svUse(builtin);
       this.next();
       const params = this.classParams(), dims = this.packedDims();   // (C #(8, int): a parameterized class's, #8804)
-      return { kind: 'named', name: t.v, ...(params ? { params } : {}), ...(dims.length ? { dims } : {}) };
+      return { kind: 'named', name: t.v, ...(builtin ? { builtin } : {}), ...(params ? { params } : {}), ...(dims.length ? { dims } : {}) };
     }
     if (this.isWord('bit')) { if (!NAME_END.has(this.peek().v)) this.svUse('bit'); this.next(); }
     const signed = !!this.accept('signed');

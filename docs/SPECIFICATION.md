@@ -1691,6 +1691,18 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   nonblocking region, after the time step's blocking assignments. `->>` in a Verilog file (`.v`) is named a
   SystemVerilog construct. Errors: an event assigned another event or `null` (event variables are not supported),
   `->` or `.triggered` of what is not an event, and `wait_order`, refused by name.
+- **Mailboxes and semaphores** (#8814, IEEE 1800 15.3, 15.4): SystemVerilog's built-in classes, with handles as a
+  class's (null, passed to tasks, in queues). `mailbox #(T) m = new(n)` holds messages of type `T` (`mailbox`: of any
+  type, each got as it was put), at most `n` of them (`new` or `new(0)`: no bound); `m.put(v)` waits while it is full,
+  `m.get(x)` and `m.peek(x)` while it is empty (peek leaves the message); `m.try_put(v)`, `m.try_get(x)`,
+  `m.try_peek(x)` return 1 or 0 at once, `m.num()` the messages it holds. `semaphore s = new(k)` holds `k` keys (none
+  if not given): `s.get(n)` waits for `n` (1 if not given), `s.put(n)` gives them back, `s.try_get(n)` returns 1 if it
+  took them. Waiting processes look again whenever a message or a key comes or goes, in the order the scheduler wakes
+  them. `mailbox` and `semaphore` in a Verilog file (`.v`) are named SystemVerilog constructs. Errors: a method that
+  waits (put, get, peek, a semaphore's get and put) in an expression, an unknown method, the wrong number of arguments,
+  parameters on a semaphore or more than one type on a mailbox, `new h` of either, a typed mailbox given or getting a
+  value of another kind (a string for an integer), and a handle of one mailbox type assigned to another; when it runs, a
+  null handle's method and a negative bound.
 
 ## The verification plan and the regression
 

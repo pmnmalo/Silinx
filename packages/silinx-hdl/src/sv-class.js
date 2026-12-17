@@ -18,6 +18,9 @@ import { bindExpr } from './elab-expr.js';
 import { bindCallStmt } from './elab-stmt.js';
 import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
+import { builtinCall, builtinType, evalBuiltin, newBuiltin } from './sv-mailbox.js';
+
+export { execBuiltin } from './sv-mailbox.js';
 
 export const NULL_T = { kind: 'null', w: 0 };
 const isHandle = t => t?.kind === 'class' || t?.kind === 'null';
@@ -120,6 +123,7 @@ function access(E, owner, q, what, loc) {
  * others their defaults), used as name: the same class for the same values and types (IEEE 1800-2017 8.25).
  */
 export function specialize(E, t, args, name, loc) {
+  if (t?.builtin) return builtinType(E, t.builtin, args, loc);   // (mailbox, mailbox #(T), semaphore: #8814)
   if (t?.kind !== 'classtpl') throw new ElabError(`'${name}' is not a parameterized class: #(…) gives a parameterized class's parameters`, loc);
   const { d, E: TE, specs } = t.tpl;
   if (args.length > d.params.length) throw new ElabError(`class '${d.name}' has ${d.params.length} parameter(s), given ${args.length}`, loc);
@@ -158,8 +162,8 @@ export function specialize(E, t, args, name, loc) {
 }
 const typeIds = new WeakMap();
 let typeCount = 0;
-const typeKey = t => (t.kind === 'class' ? `class:${typeIds.get(t.cls) ?? typeIds.set(t.cls, ++typeCount).get(t.cls)}` : JSON.stringify(t, (k, v) => (typeof v === 'bigint' ? String(v) : k === 'cls' ? undefined : v)));
-const typeShown = t => (t.kind === 'class' ? t.cls.name : t.name ?? (t.kind === 'str' ? 'string' : t.kind === 'logic' ? `logic${t.s ? ' signed' : ''} [${t.w - 1}:0]` : t.kind));
+export const typeKey = t => (t.kind === 'class' ? `class:${typeIds.get(t.cls) ?? typeIds.set(t.cls, ++typeCount).get(t.cls)}` : JSON.stringify(t, (k, v) => (typeof v === 'bigint' ? String(v) : k === 'cls' ? undefined : v)));
+export const typeShown = t => (t.kind === 'class' ? t.cls.name : t.name ?? (t.kind === 'str' ? 'string' : t.kind === 'logic' ? `logic${t.s ? ' signed' : ''} [${t.w - 1}:0]` : t.kind));
 
 /** The classes declared by decls in E: each method of each bound (its errors at its line), as a call would. */
 export function checkClasses(E, decls) {
@@ -220,6 +224,7 @@ export function propNode(E, h, name, loc) {
  * chain of { op: 'isa' } in a statement), but through super (h.sup), the base's.
  */
 export function callNode(E, h, m, args, loc, stmt) {
+  if (h.t.cls?.builtin) return builtinCall(E, h, m, args, loc, stmt);
   const cls = h.t.cls, ent = cls?.methods.get(m);
   if (!ent) throw new ElabError(`class '${cls?.name ?? 'null'}' has no method '${m}'`, loc);
   if (ent.decl.ctor && !(h.sup && stmt)) throw new ElabError(`'new' is called by 'new(…)', or as super.new(…) in a constructor, not through a handle`, loc);
@@ -249,6 +254,7 @@ const BIT1 = { kind: 'logic', w: 1, s: false };
 
 /** new(args) where a handle of class type t is expected. */
 export function newNode(E, e, t, loc) {
+  if (t?.kind === 'class' && t.cls.builtin) return newBuiltin(E, e, t, loc);
   if (e.copy) {
     const src = bindExpr(E, e.copy, null, loc);
     if (src.t.kind !== 'class') throw new ElabError('new h copies the object of class handle h', loc);
@@ -299,6 +305,7 @@ export function castNode(E, args, loc, stmt) {
 }
 
 let objects = 0;
+const newId = ctx => (ctx.sim ? (ctx.sim.objects = (ctx.sim.objects ?? 0) + 1) : ++objects);   // (numbered from 1 in each run)
 export function evalSvc(n, ctx) {
   switch (n.op) {
     case 'prop': {
@@ -307,11 +314,12 @@ export function evalSvc(n, ctx) {
       return o.f[n.i];
     }
     case 'cur': return ctx.newObj;
+    case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
     case 'sprop': return staticBox(n.cell, ctx)[0];
     case 'copy': {
       const o = evalE(n.src, ctx);
       if (!o.cls) throw new SimError('null handle: copied by new');
-      return { cls: o.cls, id: ctx.sim ? (ctx.sim.objects = (ctx.sim.objects ?? 0) + 1) : ++objects, f: [...o.f] };   // (a shallow copy, 8.12)
+      return { cls: o.cls, id: newId(ctx), f: [...o.f] };   // (a shallow copy, 8.12)
     }
     case 'isa': return n.set.has(evalE(n.obj, ctx).cls) ? V.ONE : V.ZERO;
     case 'vcall': {
@@ -333,7 +341,7 @@ export function evalSvc(n, ctx) {
     case 'eq': { const same = evalE(n.args[0], ctx) === evalE(n.args[1], ctx); return same !== n.neg ? V.ONE : V.ZERO; }
     case 'new': {
       const cls = n.t.cls;
-      const id = ctx.sim ? (ctx.sim.objects = (ctx.sim.objects ?? 0) + 1) : ++objects;   // (numbered from 1 in each run)
+      const id = newId(ctx);
       const o = { cls, id, f: cls.props.map((p, k) => (n.init[k] ? evalE(n.init[k], ctx) : defaultValue(p.t, 'verilog'))) };
       if (n.ctor) {
         const saved = ctx.newObj;
