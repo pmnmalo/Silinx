@@ -85,6 +85,8 @@ function resolve(sig, except) {
   return V.weak(V.mk(w, v, x, sig.t.s), ((W | H | L) & D) | ((cur.h || 0n) & und));
 }
 
+// a SystemVerilog program's initial procedure (its threads share it): reactive, and the simulation's end when all have ended
+const isProgram = p => p.mode === 'initial' && !p.init && !!p.inst?.mod?.program;
 const sameVal = (a, b) => (Array.isArray(a) || Array.isArray(b) ? a === b : V.same(a, b) && a.real === b.real);
 const less = (x, y) => x.t < y.t || (x.t === y.t && x.s < y.s);
 
@@ -117,6 +119,7 @@ export class Simulator {
     this.active = [];
     this.nbaQ = [];
     this.nextDelta = [];        // VHDL `wait for 0 ns`: resume in the next delta
+    this.reactiveQ = [];        // SystemVerilog programs' processes, run once the time step's design has settled (#8814)
     this.drvTx = new Map();     // VHDL drivers: proc -> Map(target key -> pending heap items)
     this.log = [];
     this.finished = null;
@@ -197,7 +200,8 @@ export class Simulator {
     if (!this.finished) {
       this.flushDeferred();   // (the time step's violations, before it ends, #8034)
       this.finished = reason;
-      this.emit({ kind: 'note', text: `simulation ${reason === 'stop' ? 'stopped' : 'finished'} ($${reason}) at ${formatTime(this.now)}` });
+      const why = reason === 'program' ? 'its program blocks ended' : `$${reason}`;   // (a program's implicit $finish, #8814)
+      this.emit({ kind: 'note', text: `simulation ${reason === 'stop' ? 'stopped' : 'finished'} (${why}) at ${formatTime(this.now)}` });
     }
   }
   random() {
@@ -466,7 +470,12 @@ export class Simulator {
         this.processError(rt, e);
         return;
       }
-      if (r.done) { rt.done = true; if (rt.fork) this.threadDone(rt, r.value); return; }
+      if (r.done) {
+        rt.done = true;
+        if (rt.fork) this.threadDone(rt, r.value);
+        else if (this.programProcs && isProgram(rt.p) && !--this.programProcs) this.finish('program');
+        return;
+      }
       const req = r.value;
       // (a debugger's stop, #6650: the run ends here, the process goes on from its statement when it is resumed; its
       // debugger, sim.dbg, sim-debug.js's simDebugger(sim), loaded by those who debug, not at the app's start-up)
@@ -545,6 +554,9 @@ export class Simulator {
     if (this.started) return;
     this.started = true;
     // (variable initializers evaluated at time 0 first: integer b = a + 1; IEEE 1800-2017 10.5)
+    // (a SystemVerilog program's initial procedures: when they have all ended, the simulation ends, IEEE 1800 24.7, #8814)
+    this.programProcs = this.rts.filter(r => isProgram(r.p)).length;
+    this.hasPrograms = this.programProcs > 0;
     for (const rt of [...this.rts.filter(r => r.p.declInit), ...this.rts.filter(r => !r.p.declInit)]) {
       if (rt.p.mode === 'native') this.startNative(rt);
       else rt.gen = this.makeGen(rt);
@@ -561,13 +573,19 @@ export class Simulator {
         this.active = [];
         for (let i = 0; i < q.length; i++) {
           const { rt } = q[i];
+          // (a program's process: in the reactive region, once the design's time step has settled, IEEE 1800 24.3, #8814)
+          if (this.hasPrograms && !q[i].reactive && isProgram(rt.p)) { this.reactiveQ.push({ ...q[i], reactive: true }); continue; }
           this.resume(rt, q[i].val);
           if (this.finished) return;     // $finish / error / failure: nothing else runs
           // (a debugger's stop: the rest of the delta kept, its process first, run when the run goes on, #6650)
           if (this.stopped) { this.active = [{ rt, val: undefined }, ...q.slice(i + 1), ...this.active]; return; }
         }
       }
-      if (!this.nbaQ.length && !this.nextDelta.length) { this.settled = this.stamp; break; }
+      if (!this.nbaQ.length && !this.nextDelta.length) {
+        if (this.reactiveQ.length) { this.active = this.reactiveQ; this.reactiveQ = []; continue; }
+        this.settled = this.stamp;
+        break;
+      }
       const q = this.nbaQ;
       this.nbaQ = [];
       this.stamp++;

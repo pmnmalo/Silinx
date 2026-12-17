@@ -151,6 +151,22 @@ const BTB = `module tb;
 endmodule
 `;
 
+const GTB = `module tb;
+  logic clk = 0, rst;
+  logic [3:0] q;
+  always #5 clk = ~clk;
+  always_ff @(posedge clk) q <= rst ? 4'd0 : q + 1;
+  check c (.clk(clk), .rst(rst), .q(q));
+endmodule
+program check (input logic clk, output logic rst, input logic [3:0] q);
+  initial begin
+    rst = 1; @(posedge clk); rst = 0;
+    repeat (3) @(posedge clk);
+    $display("q %0d", q);
+  end
+endprogram
+`;
+
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-sv-types-');
   await ok('new_project', { name: 's' });
@@ -184,6 +200,9 @@ before(async () => {
   await ok('new_project', { name: 'box' });
   await ok('write_file', { project: 'box', path: 'sim/tb.sv', text: BTB });
   await ok('set_top', { project: 'box', sim_top: 'tb' });
+  await ok('new_project', { name: 'prog' });
+  await ok('write_file', { project: 'prog', path: 'sim/tb.sv', text: GTB });
+  await ok('set_top', { project: 'prog', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -260,5 +279,11 @@ test("simulate runs a test bench's events: ->> and wait (e.triggered), with no w
 test("simulate runs a test bench's mailbox and semaphore: a bounded put waits for the get, with no warning (#8814)", async () => {
   const r = await ok('simulate', { project: 'box', time_ns: 20 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: got 1 at 2', 'print: got 2 at 4', 'print: got 3 at 6']);
+  assert.deepEqual(r.data.warnings, []);
+});
+
+test("simulate runs a test bench's program block: it reads the design after its edge, and the run ends with it (#8814)", async () => {
+  const r = await ok('simulate', { project: 'prog', time_ns: 1000 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: q 3', 'note: simulation finished (its program blocks ended) at 35 ns']);
   assert.deepEqual(r.data.warnings, []);
 });

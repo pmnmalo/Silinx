@@ -156,12 +156,13 @@ class Parser {
     // parameters outside any module; every module of the file sees them
     const unitDecls = [], unitItems = [], unitUses = [];
     while (this.tok.t !== 'eof') {
-      if (this.is('module') || this.is('macromodule')) {
-        try { units.push(this.module()); }
+      if (this.is('module') || this.is('macromodule') || this.word('program')) {
+        const prog = this.word('program');   // (a SystemVerilog program block: a module of its own rules, #8814)
+        try { units.push(this.module(prog)); }
         catch (e) {
           if (!(e instanceof Sync)) throw e;
-          while (this.tok.t !== 'eof' && !this.is('endmodule')) this.next();
-          this.accept('endmodule');
+          while (this.tok.t !== 'eof' && !(prog ? this.word('endprogram') : this.is('endmodule'))) this.next();
+          this.next();
         }
       } else if (this.isWord('interface')) {
         // an interface (#8034): flattened before the parse when the sources are compiled (verilog/sv-interfaces.js);
@@ -173,7 +174,7 @@ class Parser {
       } else if (this.word('class') || (this.word('virtual') && this.word('class', this.peek()))) {
         try { unitDecls.push(this.classDecl()); } catch (e) { if (!(e instanceof Sync)) throw e; this.sync(); }
       } else if (this.verificationWord()) {
-        // (a class, a program block, the DPI…: SystemVerilog's verification language, refused, #8034)
+        // (a covergroup, the DPI…: SystemVerilog's verification language, refused, #8034)
         this.refuseVerification(this.verificationWord());
       } else if (this.isAny('function', 'task', 'localparam', 'parameter') || this.isWord('typedef')) {
         this.cur = { params: [] };
@@ -266,12 +267,13 @@ class Parser {
   }
 
   // ---------------- module ----------------
-  module() {
+  module(prog = false) {
     const start = this.next();
+    if (prog) this.svUse('program');
     const name = this.ident();
     const mod = {
       kind: 'module', name, lang: 'verilog', file: this.file, loc: this.loc(start),
-      params: [], ports: [], decls: [], items: [], uses: [],
+      params: [], ports: [], decls: [], items: [], uses: [], ...(prog ? { program: true } : {}),
     };
     if (this.timescale) mod.timescale = this.timescale;
     this.cur = mod;
@@ -316,9 +318,12 @@ class Parser {
     }
     this.expect(';');
     this.beginGenScope();
-    while (!this.is('endmodule') && this.tok.t !== 'eof') this.moduleItem(mod.items, mod.decls, true);
+    const atEnd = () => (prog ? this.word('endprogram') : this.is('endmodule'));
+    while (!atEnd() && this.tok.t !== 'eof') this.moduleItem(mod.items, mod.decls, true);
     this.endGenScope(mod.items, mod.decls, mod.ports.map(p => p.name));
-    this.expect('endmodule');
+    if (!prog) this.expect('endmodule');
+    else if (this.word('endprogram')) this.next();
+    else this.error("expected 'endprogram'");
     if (this.accept(':')) this.ident();
     this.finishExplicitPorts(mod);
     for (const p of mod.ports) {
@@ -651,7 +656,10 @@ class Parser {
         this.expect(';');
         return;
       }
-      if (this.isAny('always', 'always_ff', 'always_comb', 'always_latch')) return items.push(this.always());
+      if (this.isAny('always', 'always_ff', 'always_comb', 'always_latch')) {
+        if (this.cur?.program) return void (this.error(`a program block has no ${this.tok.v}: its processes are initial ones`), this.always());   // (#8814, IEEE 1800 24.3)
+        return items.push(this.always());
+      }
       if (this.is('initial')) {
         const loc = this.loc(); this.next();
         return items.push({ kind: 'process', label: null, sens: null, initial: true, decls: [], body: [this.stmt()], loc });
@@ -686,6 +694,7 @@ class Parser {
         return;
       }
       if (t.t === 'kw' && GATES.has(t.v)) return this.gateInst(items);
+      if (t.t === 'id' && this.cur?.program) { this.error(`a program block instantiates no module: '${t.v}' is instantiated in a module, the program given its signals as ports`); return void this.instance([]); }
       if (t.t === 'id' || (t.t === 'sys' && !SYS_NOARG.has(t.v) && (this.is('#', this.peek()) || this.peek().t === 'id'))) return this.instance(items);
       this.error(`unexpected '${t.v || t.t}' in module body`);
       throw new Sync();

@@ -77,6 +77,7 @@ export function writeModule(ctx) {
 
   let pn = 0;
   function process(p) {
+    if (p.inst?.mod?.program) fail(`SystemVerilog's program '${p.inst.module}' cannot be synthesized: it belongs to a test bench`, p, p.file);   // (#8814)
     if (p.mode === 'initial' || p.mode === 'loop') return initialProcess(p);
     const ctx = { proc: p, locals: new Map(), fn: null, base: `p${pn++}`, flags: [] };
     const file = p.file;

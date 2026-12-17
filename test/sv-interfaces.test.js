@@ -181,7 +181,6 @@ test('#8034 flattenInterfaces: sources with no interface are the same objects; a
 // SystemVerilog's verification language: one error each, the module after it read
 const REFUSED = [
   ['constraint', 'class C;\n  constraint c { x < 4; }\nendclass\n'],
-  ['program', 'program p;\n  initial $display("x");\nendprogram\n'],
   ['import "DPI-C"', 'import "DPI-C" function int f(input int a);\n'],
   ['covergroup', 'module cg (input logic clk, input logic [1:0] a);\n  covergroup g @(posedge clk);\n    coverpoint a;\n  endgroup\nendmodule\n'],
   ['rand', 'module r;\n  rand bit [3:0] x;\nendmodule\n'],
@@ -197,7 +196,7 @@ for (const [word, text] of REFUSED) {
 }
 
 test('#8034 the refusals\' message names the construct and says what to write instead', () => {
-  assert.equal(refusedMessage('program'), "'program': a program block, of SystemVerilog's verification language, which Silinx does not support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); write a test bench as a module with initial blocks, tasks and $display");
+  assert.equal(refusedMessage('covergroup'), "'covergroup': a covergroup (functional coverage), of SystemVerilog's verification language, which Silinx does not support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); write a test bench as a module with initial blocks, tasks and $display");
   // (rand as a module's name, an instance of it: no refusal)
   assert.deepEqual(errorsOf([sv('r.v', 'module rand (input a); endmodule\nmodule t; wire w; rand u (w); endmodule')]), []);
 });
