@@ -126,3 +126,33 @@ test('an error inside the lock releases it, and same-process callers are still t
   assert.deepEqual(order, ['in1', 'out1', 'in2', 'out2', 'in3', 'out3']);
   assert.equal((await P.readProject('err')).top, 't3');
 });
+
+test('#8716 regression: the locks\' folder is the user\'s own (0700); one that is a symbolic link or no folder is refused, nothing written in it', async () => {
+  const ws = process.env.SILINX_WORKSPACE;
+  // (the system's: the user's id in its name where there is one, made 0700)
+  const dir = L.locksDir(ws);
+  if (process.getuid) {
+    assert.equal(path.dirname(dir), path.join(os.tmpdir(), `silinx-locks-${process.getuid()}`));
+    assert.equal((await fsp.stat(path.dirname(dir))).mode & 0o777, 0o700);
+  }
+  const root = path.join(tmp, 'locks-8716'), elsewhere = path.join(tmp, 'elsewhere-8716');
+  await fsp.mkdir(elsewhere);
+  L.LOCKS_TESTING.root = root;
+  try {
+    // a symbolic link (another user's, to a folder of theirs): refused, nothing made there
+    await fsp.symlink(elsewhere, root, process.platform === 'win32' ? 'junction' : 'dir');
+    const refused = what => ({ status: 500, message: `${root}, the folder of Silinx's project locks, is ${what}: not used (another user of this computer may have made it): remove it, then try again` });
+    await assert.rejects(L.withFileLock(ws, 'p8716', async () => assert.fail('ran')), refused('a symbolic link'));
+    assert.deepEqual(await fsp.readdir(elsewhere), []);
+    // a file
+    await fsp.rm(root);
+    await fsp.writeFile(root, '');
+    await assert.rejects(L.withFileLock(ws, 'p8716', async () => assert.fail('ran')), refused('not a folder'));
+    // the user's own folder, open to others: closed, then used
+    await fsp.rm(root);
+    await fsp.mkdir(root, { mode: 0o755 });
+    await fsp.chmod(root, 0o755);
+    assert.equal(await L.withFileLock(ws, 'p8716', async () => 'held'), 'held');
+    if (process.getuid) assert.equal((await fsp.stat(root)).mode & 0o777, 0o700);
+  } finally { L.LOCKS_TESTING.root = null; }
+});
