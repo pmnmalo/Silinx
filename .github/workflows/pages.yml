@@ -128,14 +128,24 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # (a deployment takes 16 to 69 s; one stuck on GitHub's side in syncing_files is cancelled after 8 minutes and tried
+    # once more, #8117: both within the job's time)
+    timeout-minutes: 20
     # the deployment's token on this job only (the build job, which runs the repository's code, has none, #1436)
     permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        continue-on-error: true
+        with:
+          timeout: 480000
+      - id: again
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 480000

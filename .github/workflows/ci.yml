@@ -45,9 +45,9 @@ jobs:
       workflow: ci.yml
 
   # the unit tests, in parts at once of about the same time (scripts/test-shard.mjs, by each file's time in
-  # test/timings.json, #573): on Linux all of them in six parts (five until 2026-11-28: they took 57 to 85 of their 90
-  # minutes on 2026-11-27); on Windows in six too (four until #6456: a part reached the 90 minutes, 2026-11-30), on
-  # macOS in six too (four until #7118: they took 69 to over 90 minutes, 2026-12-03; three until #5314),
+  # test/timings.json, #573): on Linux all of them in eight parts (six until #7870: they took 62 to over 90 minutes on
+  # 2026-12-08; five until 2026-11-28); on Windows in eight too (six until #7870, four until #6456: a part reached the 90
+  # minutes, 2026-11-30), on macOS in eight too (six until #7870, four until #7118; three until #5314),
   # but the toolchain's heaviest tests (HEAVY in scripts/test-shard.mjs, --light: the whole open flow on every feature,
   # device and example, the post-place & route models, the synthesis on the corpus), about half the time, which ran 60 to 80 minutes there
   # (#3124). A part takes as long as its longest file at least (its tests one after another): a file over 15 minutes

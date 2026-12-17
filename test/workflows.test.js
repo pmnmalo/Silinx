@@ -432,3 +432,28 @@ test('workflows: usability.yml\'s plan takes an interface, a language, test/usab
   assert.match(step, /-- "\$\{files\[@\]\}"/);
   assert.doesNotMatch(step, /\$FILES(?!")/);
 });
+
+// (#8117) a Pages deployment stuck on GitHub's side (syncing_files) took the deploy job's 10 minutes: the deployment
+// cancelled after 8 minutes and tried once more, both within the job's time
+test('#8117 pages.yml: a stuck deployment tried once more, both within the deploy job\'s time', () => {
+  const deploy = read('pages.yml').slice(read('pages.yml').indexOf('\n  deploy:\n'));
+  const minutes = Number(/\n    timeout-minutes: (\d+)\n/.exec(deploy)[1]);
+  const steps = [...deploy.matchAll(/ {6}- id: (\w+)\n((?: {8}.*\n)+)/g)].map(m => ({ id: m[1], body: m[2] }));
+  assert.deepEqual(steps.map(s => s.id), ['deployment', 'again']);
+  for (const s of steps) assert.match(s.body, /uses: actions\/deploy-pages@[0-9a-f]{40} /, s.id);
+  assert.match(steps[0].body, /continue-on-error: true/);
+  assert.match(steps[1].body, /if: steps\.deployment\.outcome == 'failure'/);
+  const ms = steps.map(s => Number(/timeout: (\d+)/.exec(s.body)[1]));
+  assert.ok(ms.reduce((a, b) => a + b) / 60000 + 2 <= minutes, `${ms} ms within ${minutes} minutes`);
+  assert.match(deploy, /url: \$\{\{ steps\.deployment\.outputs\.page_url \|\| steps\.again\.outputs\.page_url \}\}/);
+});
+
+// (#8474) ci.yml's comment on the unit tests' parts says as many as its matrix runs
+test('#8474 ci.yml: the unit tests\' parts its comment says, its matrix\'s', () => {
+  const yml = read('ci.yml');
+  const n = /\n        shard: \[([\d, ]+)\]\n/.exec(yml)[1].split(',').length;
+  const words = { 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
+  const said = /on Linux all of them in (\w+) parts/.exec(yml)[1];
+  assert.equal(said, words[n]);
+  for (const os of ['Windows', 'macOS']) assert.match(yml, new RegExp(`on ${os} in ${words[n]} too`), os);
+});
