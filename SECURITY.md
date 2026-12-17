@@ -574,7 +574,11 @@ Share Project… (and the MCP's `share_project`) shares the open project live; a
   the link's fragment (AES-GCM, `core/collab-crypto.js`), which a browser never sends. Opening a room takes the server's
   token (or a relay's key); joining one, its id. It forwards only the owner's updates (a follower's are refused) and,
   when the owner lets editors in, an editor's edits signed with the room's key (`core/collab-sign.js`). A follower's presence (who they are, what they look at) goes through marked with the client id it joined with, so it
-  speaks for that follower only, never for the owner nor another (#3360). What a join asks for (the whole document,
+  speaks for that follower only, never for the owner nor another (#3360). The owner's own frames are signed with the
+  owner's key, the one its links carry (#SIGNPR, `core/collab-owner-sign.js`): every participant holds the link's key,
+  so a frame sealed with it does not say who sealed it, and a follower whose link has the owner's key takes an owner's
+  frame only once the signature that follows it is the owner's (one that is not refused, the follower told once); a
+  follower whose link has no owner's key (a view-only link of an owner of before) takes them as before. What a join asks for (the whole document,
   who is in) goes to the follower that joined only (#3529): joining and leaving again multiplies nobody else's
   download. A room's id alone makes a join but no answer: the owner answers a follower only once it has shown that it
   holds the link's key, the owner's challenge (16 random bytes, sealed with that key, to that follower only) put back in

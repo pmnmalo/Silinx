@@ -32,7 +32,10 @@
 //                                    KIND.activity (#4002: the owner's activity, { ch, v }: what it does by channel,
 //                                    core/collab-activity.js; each channel's latest value sent again, for it only, to
 //                                    a follower that joins; the room forwards none of a follower's, as any frame of
-//                                    theirs but their awareness and an editor's signed edit)
+//                                    theirs but their awareness and an editor's signed edit), KIND.sig (#SIGNPR: the
+//                                    signature with the owner's key of the owner's frame before it, sealed; a follower
+//                                    whose link has the owner's key takes that frame only with it,
+//                                    core/collab-owner-sign.js)
 // The relay never reads them: a hosted one, for the browser edition, can be the same.
 import * as Y from 'yjs';
 import { Awareness, encodeAwarenessUpdate, applyAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
@@ -40,6 +43,7 @@ import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
 import { newKey, keyOf, seal, unseal } from './collab-crypto.js';
 import { newSigner, signerOf, verifierOf, signFrame, verifyFrame, SIGN_RE, PUB_RE, editIvs, pubOf } from './collab-sign.js';
+import { ownerSigned, ownerFrames } from './collab-owner-sign.js';
 import { keyId, signList, checkList, editorKeys, signEdit, verifyEdit, signEnrol, checkEnrol, MAX_EDITORS } from './collab-editors.js';
 import { docTooLarge, docMeter, editOutside, updateOutside, FOLLOW_LIMITS } from './collab-doc.js';
 import { activityBytes, activityOf, activityStore } from './collab-activity.js';
@@ -113,7 +117,7 @@ function connection(url, WS, protocols, onControl, onFrame, onFailure = () => {}
   return {
     ws, opened,
     control: msg => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); },
-    frame: make => { out = out.then(make).then(f => { if (f && ws.readyState === 1) ws.send(f); }).catch(onOut); return out; },
+    frame: make => { out = out.then(make).then(f => { for (const x of [f].flat()) if (x && ws.readyState === 1) ws.send(x); }).catch(onOut); return out; },
   };
 }
 
@@ -148,8 +152,8 @@ const viewOf = v => {
   return { path: v.path, line: Number.isInteger(v.line) ? v.line : null, ch: Number.isInteger(v.ch) ? v.ch : null, ...(sel ? { sel } : {}) };
 };
 
-function participant({ conn, room, key, doc, awareness, owner, onEvent, viewMs = VIEW_MS }) {
-  const send = (kind, bytes) => conn().frame(() => seal(key, room, kind, bytes));
+function participant({ conn, room, key, doc, awareness, owner, onEvent, viewMs = VIEW_MS, signed = f => f }) {
+  const send = (kind, bytes) => conn().frame(async () => signed(await seal(key, room, kind, bytes)));
   awareness.on('update', ({ added, updated, removed }, origin) => {
     if (origin === 'local') send(KIND.awareness, encodeAwarenessUpdate(awareness, [...added, ...updated, ...removed]));
   });
@@ -160,7 +164,7 @@ function participant({ conn, room, key, doc, awareness, owner, onEvent, viewMs =
     room, doc, awareness,
     send,
     /** A frame for one follower only (#3529: the room gives it to that client). */
-    sendTo: (client, kind, bytes) => conn().frame(async () => toFrame(client, await seal(key, room, kind, bytes))),
+    sendTo: (client, kind, bytes) => conn().frame(async () => [await signed(await seal(key, room, kind, bytes))].flat().map(f => toFrame(client, f))),
     /** The participants but this one: [{ client, name, color, role, view: { path, line, ch, sel? } | null }]. */
     peers: () => peersOf(awareness, owner()),
     /** What this participant looks at (null: nothing open): { path, line, ch, sel } (sel: its selection, #4192), sent
@@ -256,7 +260,9 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   let p = null, room = null, resume = null, cur = null, resumes = resumed ? 1 : 0;   // (#4850: its room resumed, times)
   let ended = null, stopped = false, lostAt = null, timer = null;   // (why it ended; close() called; since when lost)
   // a frame for one follower, on the connection `c` (a join's answer: on the connection it came on)
-  const sendTo = (c, client, kind, bytes) => c.frame(async () => toFrame(client, await seal(key, room, kind, bytes)));
+  // (#SIGNPR: the owner's frames each followed by its signature with the owner's key, which its links carry)
+  const signed = f => (ownerKey ? ownerSigned(ownerKey.key, key, room, f) : f);
+  const sendTo = (c, client, kind, bytes) => c.frame(async () => [await signed(await seal(key, room, kind, bytes))].flat().map(f => toFrame(client, f)));
   // (#3997: the owner's word to one participant of its role; #4745: a participant's own key, as its awareness gives it)
   const sendRole = (c, client, msg) => sendTo(c, client, KIND.role, new TextEncoder().encode(JSON.stringify(msg)));
   // (#6933: a join's answer, the whole document and who is in, for them only (#3529); paced, a burst of them coalesced)
@@ -378,7 +384,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   try { first = await connect(resumed?.resume ? { type: 'resume', room, resume: resumed.resume } : { type: 'open', ...(ownerKey ? { owner: ownerKey.pub } : signer ? { editors: signer.pub } : {}) }); } catch (e) { awareness.destroy(); meter.stop(); answers.stop(); throw e; }
   ({ room } = first.answer);
   resume = typeof first.answer.resume === 'string' ? first.answer.resume : null;
-  p = participant({ conn: () => cur, room, key, doc, awareness, owner: () => doc.clientID, onEvent, viewMs });
+  p = participant({ conn: () => cur, room, key, doc, awareness, owner: () => doc.clientID, onEvent, viewMs, signed });
   use(first.c);
   // (#4745: a room opened, its first list; resumed, the relay has the last one, the document too)
   if (ownerKey && !resumed?.resume) await publishList();
@@ -517,6 +523,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
     return verifier;
   };
   const ownerVerifier = ownerPub ? verifierOf(ownerPub) : null;
+  const ownerSigns = ownerVerifier && ownerFrames({ key, room, verifier: ownerVerifier, refused: why => { if (!warned) { warned = true; onEvent({ type: 'error', message: why }); failed(new Error(why)); } } });
   ownerVerifier?.catch(() => {});
   let listed = null, listedKeys = new Map();
   const keysOfDoc = async () => {
@@ -618,8 +625,10 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
   const frameIn = async (c, frame) => {
     if (left || ended) return;
     if (frame[0] === KIND.edit) { let n = 0; if (await applyEdit(doc, key, room, checked, frame, (b, editor) => { n = b.length; return !editOutside(doc, b) && !meter.over(limits.total, n) && !authors(b, editor); }).catch(() => false)) capped(c, n); return; }
-    // (another follower's awareness, marked by the room with who sent it, #3360; anything else is the owner's)
+    // (another follower's awareness, marked by the room with who sent it, #3360; anything else is the owner's, taken
+    // once its signature is the owner's when the link has the owner's key)
     const from = senderOf(frame);
+    if (!from && ownerSigns && !(frame = await ownerSigns.take(frame, c))) return;
     let m;
     try { m = await unseal(key, room, from ? from.frame : frame); } catch (e) {
       if (!warned) { warned = true; onEvent({ type: 'error', message: e.message }); failed(e); }
