@@ -88,13 +88,6 @@ uiTest('#3177 Verify Property: a state diagram\'s outputs both 1 found and repla
   await setDialog(page, 'never', { state: 'D' });
   await page.click('.dlg-buttons .btn.primary');
   await page.waitConsole(/Proved: 'xy' never reaches state D, for every input sequence \(by induction over 1 clock cycle\(s\)\)\.\n\nProcess "Verify Property" completed successfully(?! with)/, { timeout: 60000 });
-  // (#8774) returns, a liveness property: B kept while go is 0, its loop
-  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/xy.fsm.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/xy.fsm.json' && document.querySelector(ed), [ED]);
-  await openDialog(page);
-  await setDialog(page, 'returns', { state: 'A' });
-  await page.click('.dlg-buttons .btn.primary');
-  await page.waitConsole(/ERROR:Verify - 'xy' keeps away from state A while clock cycles 2 to 2 repeat forever, after the 1 before them\.\nThe counterexample's test bench: xc3s250e\/sim\/verify_xy\.vhd \(it replays the 3 clock cycle\(s\), the loop twice, in the simulator\)\./, { timeout: 60000 });
   // the ASM chart's menu: its states
   await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl.asm.json'));
   await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/ctl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node]'), [], { what: 'ASM chart editor' });
@@ -110,6 +103,13 @@ uiTest('#3177 Verify Property: a state diagram\'s outputs both 1 found and repla
   await page.click('.dlg-buttons .btn', { text: 'Cancelar' });
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  // (#8774) returns, a liveness property: B kept while go is 0, its loop (last: its counterexample's test bench opens)
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/xy.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/xy.fsm.json' && document.querySelector(ed), [ED]);
+  await openDialog(page);
+  await setDialog(page, 'returns', { state: 'A' });
+  await page.click('.dlg-buttons .btn.primary');
+  await page.waitConsole(/ERROR:Verify - 'xy' keeps away from state A while clock cycles 2 to 2 repeat forever, after the 1 before them\.\nThe counterexample's test bench: xc3s250e\/sim\/verify_xy\.vhd \(it replays the 3 clock cycle\(s\), the loop twice, in the simulator\)\./, { timeout: 60000 });
   noWarnings(page);
 }, { timeout: 180000 });
 
