@@ -85,7 +85,9 @@ export function bindQueue(E, q, m, args, loc, lv, withE) {
 }
 
 // an element's value at its type: a vector at its width, anything else as it is
-const fit = (v, et) => (Array.isArray(v) || v.str !== undefined || et.kind === 'queue' || et.kind === 'array' || et.kind === 'str' || v.real !== undefined || V.isObj(v) ? v : V.resize(v, et.w, et.s));
+// (an element of a 2-state type, int q[$]: its x and z bits 0, #8805)
+const fit = (v, et) => (Array.isArray(v) || v.str !== undefined || et.kind === 'queue' || et.kind === 'array' || et.kind === 'str' || v.real !== undefined || V.isObj(v) ? v
+  : et.two ? V.twoState(V.resize(v, et.w, et.s)) : V.resize(v, et.w, et.s));
 const bounded = (t, a) => (t.max !== undefined && a.length > t.max + 1 ? a.slice(0, t.max + 1) : a);
 
 /** The value of node n ({ k: 'svq' }) in ctx. */

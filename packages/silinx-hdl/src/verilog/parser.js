@@ -486,8 +486,9 @@ class Parser {
       this.next();
       const unsigned = !!this.accept('unsigned');
       this.accept('signed');
-      if (t.v === 'int' && !unsigned) return { kind: 'integer', range: null };
-      return { kind: 'logic', range: { left: { op: 'int', value: String(ATOMS[t.v] - 1) }, right: { op: 'int', value: '0' }, dir: null }, signed: !unsigned };
+      // (two: a 2-state type's, its variables 0 at first and an x or z written to them 0, #8805)
+      if (t.v === 'int' && !unsigned) return { kind: 'integer', range: null, two: true };
+      return { kind: 'logic', range: { left: { op: 'int', value: String(ATOMS[t.v] - 1) }, right: { op: 'int', value: '0' }, dir: null }, signed: !unsigned, two: true };
     }
     if (this.isWord('struct') || this.isWord('union')) return this.structType();
     if (this.isWord('virtual')) return this.virtualType();
@@ -505,11 +506,12 @@ class Parser {
       const params = this.classParams(), dims = this.packedDims();   // (C #(8, int): a parameterized class's, #8804)
       return { kind: 'named', name: t.v, ...(builtin ? { builtin } : {}), ...(params ? { params } : {}), ...(dims.length ? { dims } : {}) };
     }
-    if (this.isWord('bit')) { if (!NAME_END.has(this.peek().v)) this.svUse('bit'); this.next(); }
+    const two = this.isWord('bit');
+    if (two) { if (!NAME_END.has(this.peek().v)) this.svUse('bit'); this.next(); }
     const signed = !!this.accept('signed');
     this.accept('unsigned');
     const dims = this.packedDims();
-    const ty = { kind: 'logic', range: dims[0] || null, signed };
+    const ty = { kind: 'logic', range: dims[0] || null, signed, ...(two ? { two } : {}) };
     if (dims.length > 1) ty.inner = dims.slice(1);
     return ty;
   }

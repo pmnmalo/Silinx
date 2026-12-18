@@ -55,6 +55,13 @@ byte for byte the one the same example gives in Verilog.
 - **Xilinx ISE** does not read SystemVerilog (neither XST nor ISim). It refuses a project with a `.sv` file and says
   which files those are. Use the Silinx toolchain for the Spartan-3E and Spartan-6 boards.
 
+## 2-state types
+
+A variable of a 2-state type (`bit`, `byte`, `shortint`, `int`, `longint`, or a packed struct whose members are all
+2-state) starts at 0, as IEEE 1800 asks. So do an array's elements, a queue's new ones, a class's properties and a
+block's variables. An x or a z written to it becomes 0. The 4-state types (`logic`, `reg`, `integer`) start at x. In
+synthesis a 2-state register starts at 0 too, its flip-flops' initial value, as the simulation shows it.
+
 ## Interfaces and modports
 
 Interfaces and modports are simulated and synthesized. An interface instance `bus` is its signals, which the waveforms

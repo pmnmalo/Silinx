@@ -539,10 +539,11 @@ function callFunction(n, ctx) {
 
 // ---------------- assignment targets ----------------
 // Resolve an L-target to a list of writes { sig | loc (in the frame fr), elem, lo, w, t }
+const TWO = { two: true };   // (a write to a 2-state variable, #8805: applyWrite's)
 export function resolveTarget(L, ctx, out) {
   switch (L.k) {
-    case 'sig': out.push({ sig: L.sig, elem: null, lo: 0, w: L.t.w, whole: true }); return;
-    case 'loc': out.push({ loc: L.i, fr: locFrame(L, ctx), elem: null, lo: 0, w: L.t.w, whole: true }); return;
+    case 'sig': out.push({ sig: L.sig, elem: null, lo: 0, w: L.t.w, whole: true, ...(L.t.two ? TWO : {}) }); return;
+    case 'loc': out.push({ loc: L.i, fr: locFrame(L, ctx), elem: null, lo: 0, w: L.t.w, whole: true, ...(L.t.two ? TWO : {}) }); return;
     case 'cat': for (const p of L.parts) resolveTarget(p, ctx, out); return;
     case 'svc': svClasses(SimError).svcTarget(L, ctx, out); return;   // (a class's property, #8804)
     case 'elem': {
@@ -551,7 +552,7 @@ export function resolveTarget(L, ctx, out) {
       const b = base[0];
       const i = evalE(L.index, ctx);
       if (i.x) { out.push({ ...b, invalid: true, w: L.t.w }); return; }
-      const wr = { ...b, elem: V.toNum(i) - L.base.t.lo, lo: 0, w: L.t.w, whole: false };
+      const wr = { ...b, elem: V.toNum(i) - L.base.t.lo, lo: 0, w: L.t.w, whole: false, ...(L.t.two ? TWO : {}) };
       if (L.chk && (wr.elem < 0 || wr.elem >= L.base.t.len)) throw indexError(V.toNum(i), L.base.t);
       // element of an element (arrays of arrays, records): the outer indices form a path
       if (b.elem != null) wr.path = [...(b.path || []), b.elem];
@@ -568,7 +569,7 @@ export function resolveTarget(L, ctx, out) {
       for (let j = 0; j < rg.len; j++) {
         const elem = rg.off + j;
         if (elem < 0 || elem >= L.base.t.len) { out.push({ ...b, invalid: true, w: L.t.elem.w }); continue; }
-        const wr = { ...b, elem, lo: 0, w: L.t.elem.w, whole: false, sub: L.t.elem.kind === 'array' };
+        const wr = { ...b, elem, lo: 0, w: L.t.elem.w, whole: false, sub: L.t.elem.kind === 'array', ...(L.t.elem.two ? TWO : {}) };
         if (b.elem != null) wr.path = [...(b.path || []), b.elem];
         out.push(wr);
       }
@@ -611,6 +612,7 @@ export function resolveTarget(L, ctx, out) {
 
 // New value of one array element after applying write wr (wr.elem) with value val.
 export function applyElem(old, wr, val) {
+  if (wr.two) val = V.twoState(val);   // (#8805)
   if (wr.sub || Array.isArray(old) || isStr(old) || V.isObj(old)) return Array.isArray(val) ? val.slice() : val;   // (a class handle, #8804)   // (a string element: SystemVerilog's, #8782)
   return wr.lo === 0 && wr.w === old.w ? { ...V.resize(val, old.w), s: old.s } : V.setBits(old, wr.lo, wr.w, V.resize(val, wr.w));
 }
@@ -619,6 +621,7 @@ export function applyElem(old, wr, val) {
 // Arrays: every container owns its array (a whole assignment stores a copy), so an element
 // write may update it in place (inPlace) instead of copying the whole memory.
 export function applyWrite(cur, wr, val, inPlace = false) {
+  if (wr.two) val = V.twoState(val);   // (a 2-state variable's bits: an x or a z 0, #8805)
   if (wr.chr != null) {   // s(i) := c
     const str = toStr(cur);
     if (wr.chr < 0 || wr.chr >= str.length) throw new SimError(`index ${wr.chr + 1} out of range for a string of length ${str.length}`);

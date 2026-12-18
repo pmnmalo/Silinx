@@ -390,7 +390,7 @@ export function bindDecl(E, d) {
 function packedOf(E, range, elem, signed = false) {
   const { left, right, desc } = evalRange(E, range);
   const n = Math.abs(left - right) + 1, w = n * elem.w;
-  return { kind: 'logic', w, s: !!signed, left: w - 1, right: 0, desc: true, packed: { left, right, desc, n, elem } };
+  return { kind: 'logic', w, s: !!signed, left: w - 1, right: 0, desc: true, packed: { left, right, desc, n, elem }, ...(elem.two ? { two: true } : {}) };
 }
 
 // The bits of a value of type t, and its elements (an array of arrays': those of each level, #3555; a record's fields)
@@ -425,12 +425,12 @@ function typeOf(E, ts, allowUnconstrained) {
       // (a packed union: every member from bit 0, the union as wide as its widest member)
       if (ts.union) {
         const w = Math.max(0, ...fields.map(f => f.t.w));
-        return { kind: 'logic', w, s: !!ts.signed, left: w - 1, right: 0, desc: true, members: fields.map(f => ({ name: f.name, t: f.t, lo: 0 })) };
+        return { kind: 'logic', w, s: !!ts.signed, left: w - 1, right: 0, desc: true, members: fields.map(f => ({ name: f.name, t: f.t, lo: 0 })), ...V.twoOf(fields) };
       }
       let lo = fields.reduce((a, f) => a + f.t.w, 0);
       const w = lo;
       const members = fields.map(f => { lo -= f.t.w; return { name: f.name, t: f.t, lo }; });
-      return { kind: 'logic', w, s: !!ts.signed, left: w - 1, right: 0, desc: true, members };
+      return { kind: 'logic', w, s: !!ts.signed, left: w - 1, right: 0, desc: true, members, ...V.twoOf(fields) };
     }
     case 'svenum': {
       // the names are constants of the base type (int by default): each one more than the one
@@ -450,19 +450,19 @@ function typeOf(E, ts, allowUnconstrained) {
     }
     case 'logic': {
       // mark: std_logic_vector / bit_vector (not the numeric_std unsigned / signed types)
-      const mk = ts.mark ? { mark: ts.mark } : null;
+      const mk = ts.mark ? { mark: ts.mark } : null, two = ts.two ? { two: true } : null;   // (two: SystemVerilog's 2-state types, #8805)
       // a Verilog parameter declared `signed` without a range: the range of its value (signedOnly)
       if (!ts.range && ts.signedOnly) return { ...BIT, s: true, signedOnly: true };
       if (!ts.range) {
         if (ts.unconstrained) return { ...vecT(1, ts.signed), unconstrained: true, ...mk };
-        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}) };   // (a named event's, its .triggered, #8814)
+        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}), ...two };   // (a named event's, its .triggered, #8814)
       }
       const r = evalRange(E, ts.range), { left, right, desc } = r;
       const w = rangeLen(r);
-      return { kind: 'logic', w, s: !!ts.signed, left, right, desc, ...mk };
+      return { kind: 'logic', w, s: !!ts.signed, left, right, desc, ...mk, ...two };
     }
     case 'integer': {
-      const t = { ...INT };
+      const t = { ...INT, ...(ts.two ? { two: true } : {}) };   // (int, SystemVerilog's 2-state integer, #8805)
       if (ts.range) {
         const r = evalRange(E, ts.range);
         t.rlo = Math.min(r.left, r.right); t.rhi = Math.max(r.left, r.right);
@@ -603,9 +603,9 @@ export const scalarBounds = t => (t.rleft !== undefined ? [t.rleft, t.rright]
 
 export function defaultValue(t, lang, net) {
   switch (t.kind) {
-    case 'logic': return V.allX(t.w, t.s);
+    case 'logic': return t.two ? V.mk(t.w, 0n, 0n, t.s) : V.allX(t.w, t.s);   // (a 2-state type's: 0, IEEE 1800-2017 6.8, #8805)
     case 'int': {
-      if (lang === 'verilog') return V.allX(32, true);
+      if (lang === 'verilog') return t.two ? V.fromInt(0, 32, true) : V.allX(32, true);
       return V.fromInt(scalarBounds(t)[0], 32, true);   // T'left
     }
     case 'bool': return V.ZERO;
@@ -659,7 +659,7 @@ export function fitAny(v, t) {
     return v.map((e, k) => fitAny(e, t.fields ? t.fields[k].t : t.elem));
   }
   if (v.str !== undefined) return fitVal(strToVal(v.str), t);
-  return fitVal(v, t);
+  return t.two ? V.twoState(fitVal(v, t)) : fitVal(v, t);
 }
 
 // ---------------------------------------------------------------- constant evaluation
