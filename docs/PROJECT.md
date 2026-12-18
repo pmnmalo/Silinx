@@ -4,7 +4,9 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 `SILINX_WORKSPACE`) containing `silinx.json`. The browser edition keeps its projects in its own storage or in a workspace
 folder on the disk, chosen in Open Project (#8874: Workspace Folder or Browser Storage, its list the projects of the place
 chosen; [UI-GUIDELINES.md](UI-GUIDELINES.md)); the application's is its workspace folder, which Open Project shows and
-changes (#8876: *Change Folder…*, a folder of the server's disk) and the MCP's `list_projects` lists. The application's
+changes (#8876: *Change Folder…*, a folder of the server's disk), New Project's Location chooses as Open Project does
+(#8897: the project is created in the place chosen; the MCP's `new_project` makes it in the folder `workspace_folder`
+chose) and the MCP's `list_projects` lists. The application's
 workspace folder is `SILINX_WORKSPACE` when it is set (a launcher's, a classroom's, a test's: then it is not changed from
 the page nor by the MCP), else the one chosen, kept across restarts in `~/.silinx/config.json`'s `workspace` (its real
 path, every link followed; Toolchain Settings never sets it), else `~/Silinx-projects`. A folder chosen (Change Folder…,

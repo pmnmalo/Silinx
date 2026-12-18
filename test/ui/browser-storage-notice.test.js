@@ -53,8 +53,8 @@ const wizardHint = async (page, l = EN) => {
   await page.click('.dlg-overlay .dlg-buttons button', { index: 1 });   // (Next >: its kind, With an FPGA, #5041)
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its name' });
   await page.eval(RED);
-  // (the storage's line, under the name's fields: the device's follow it on the same page, #6143)
-  const hint = await page.eval(() => window.__red(document.querySelector('.dlg-overlay .wiz-main .form-grid + .hint')));
+  // (the storage's line: its Location's, Open Project's place, its Browser Storage's warning last, #8897)
+  const hint = await page.eval(() => window.__red([...document.querySelectorAll('.dlg-overlay .wiz-main .open-project-place .hint')].at(-1)));
   await page.dialogButton(l.cancel);
   await page.waitNoDialog();
   return hint;
@@ -69,14 +69,14 @@ uiTest('#4957 browser edition: the projects kept in the browser\'s storage said 
   await boot(page);
   const st = await notices(page);
   assert.deepEqual(st.start, { text: 'Clearing the browser\'s data loses the projects kept in its storage.', red: true, cls: true });
-  assert.deepEqual(await wizardHint(page), { text: 'Projects are kept in this browser\'s storage (File ▸ Open Workspace Folder… keeps them in a folder on the disk).', red: true, cls: true });
+  assert.deepEqual(await wizardHint(page), { text: 'Clearing the browser\'s data loses the projects kept in its storage.', red: true, cls: true });
   assert.deepEqual(await problems(page), []);
   // in Portuguese: the same notices, translated, still in red
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await boot(page);
   const pt = await notices(page);
   assert.deepEqual(pt.start, { text: 'Limpar os dados do navegador perde os projetos guardados no seu armazenamento.', red: true, cls: true });
-  assert.deepEqual(await wizardHint(page, PT), { text: 'Os projetos ficam guardados neste browser (File ▸ Open Workspace Folder… guarda-os numa pasta do disco).', red: true, cls: true });
+  assert.deepEqual(await wizardHint(page, PT), { text: 'Limpar os dados do navegador perde os projetos guardados no seu armazenamento.', red: true, cls: true });
   assert.deepEqual(await problems(page), []);
 }, { url: () => 'about:blank', timeout: 180000 });
 
@@ -89,6 +89,6 @@ uiTest('#4957 browser edition: the projects in a workspace folder on the disk: n
   await page.waitConsole(/Projects are now kept in the folder 'Silinx-projects' on the disk/);
   const st = await notices(page);
   assert.deepEqual(st.start, { text: 'Clearing the browser\'s data loses the projects kept in its storage.', red: false, cls: false });
-  assert.deepEqual(await wizardHint(page), { text: 'Projects are kept in the folder Silinx-projects on the disk (File ▸ Open Workspace Folder… to change it).', red: false, cls: false });
+  assert.deepEqual(await wizardHint(page), { text: 'Clearing the browser\'s data loses the projects kept in its storage.', red: false, cls: false });
   assert.deepEqual(await problems(page), []);
 }, { url: () => 'about:blank', skip: chromeOnly, timeout: 180000 });

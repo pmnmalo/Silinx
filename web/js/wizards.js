@@ -175,12 +175,10 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     name: template !== 'empty' ? template : '', template, board: '',
     device: { ...DEFAULT_DEVICE }, lang: 'vhdl',
   };
-  // where the project goes: the server's workspace folder; in the browser edition, the browser's
-  // storage or the workspace folder picked on the disk (#107, #125)
-  const kept = api.standalone ? api.storage() : null;
-  const where = !kept ? { location: '<workspace>/', hint: 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).' }
-    : kept.kind === 'folder' ? { location: `${kept.folder}/`, hint: `Projects are kept in the folder ${kept.folder} on the disk (File ▸ Open Workspace Folder… to change it).` }
-      : { location: 'this browser: ', browser: true, hint: kept.supported ? "Projects are kept in this browser's storage (File ▸ Open Workspace Folder… keeps them in a folder on the disk)." : "Projects are kept in this browser's storage (a folder on the disk needs Chrome or Edge)." };
+  // where the project goes (#8897): Open Project's place (web/js/open-project-place.js), the Location's: the workspace
+  // folder (Choose / Change Folder…: the browser's picker, the application's folder browser, #8876) or, in the browser
+  // edition, Browser Storage; a place chosen is the storage in use (the open project closed first), the project made there
+  const place = await (await import('./open-project-place.js')).placeBox();
   const name = h('input', { type: 'text', value: st.name, placeholder: 'project name' });
   const tplSel = select([['empty', 'Empty project'], ...templates.map(t => [t, `Example: ${t}`])], template);
   syncTemplates(tplSel, 'board');   // (a single device's first: no multi-device example, #4702)
@@ -242,10 +240,8 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       h('div', { class: 'hint' }, 'Enter a name and location for the project.'),
       h('div', { class: 'form-grid' },
         ...field('Name:', name),
-        ...field('Location:', h('input', { type: 'text', value: where.location + (st.name || '…'), disabled: true })),
+        ...field('Location:', place),
         ...tplField),
-      // (in the browser's storage, in red: clearing the browser's data loses them, #4957)
-      h('div', { class: where.browser ? 'hint storage-browser' : 'hint', style: { marginTop: '6px' } }, where.hint),
       settingsHint, systemNote,
       h('div', { class: 'form-grid' },
         // (no Product Category: ISE's, one option, All, filtering nothing, #6173)

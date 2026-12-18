@@ -29,7 +29,8 @@ export const EXCEPTIONS = {
  * (`tools`) when there are some. The paths in English, the interface's own labels.
  */
 export const MENU_PARITY = {
-  'File > New Project…': ['new_project', 'new_project_from_example', 'list_examples'],
+  // (its Location, #8897: the workspace folder, workspace_folder's; Browser Storage the browser edition's, no MCP's)
+  'File > New Project…': ['new_project', 'new_project_from_example', 'list_examples', 'workspace_folder'],
   'File > Open Project…': ['list_projects', 'project_info'],
   'File > Import Project…': ['import_project'],
   'File > Export Project (.zip)…': ['export_project'],
