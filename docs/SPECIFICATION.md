@@ -1865,9 +1865,14 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   result: integral values of 64 bits or fewer (`int`, `longint`, `byte`, `bit`/`logic` vectors; an x or z bit passed as
   0), `real` (C's `double`) and `string` (C's `const char *`), or none (`void`); an argument of more than 64 bits is an
   array of 32-bit words, its least significant first (`const svBitVecVal *`, the IEEE's `svdpi.h`, which Silinx gives
-  when the project has none: `svBit`, `svLogic`, `svBitVecVal`, `SV_PACKED_DATA_NELEMS`; an x or z bit 0); a
+  when the project has none: `svBit`, `svLogic`, `svBitVecVal`, `svLogicVecVal`, `svOpenArrayHandle`, `sv_0` … `sv_x`,
+  `SV_PACKED_DATA_NELEMS` and the open arrays' functions; an x or z bit 0), or of `svLogicVecVal` (`aval`, `bval`: 4-state,
+  its x and z kept both ways); a
   fixed-size unpacked array of integral values (64 bits or fewer) or reals (`int a[4]`, `real r[0:1]`) is a C array, its
-  left element C's `[0]` (`int d[3:0]`: `d[3]`); an `output` or `inout` argument is the C function's pointer (`int *q`;
+  left element C's `[0]` (`int d[3:0]`: `d[3]`); an open array (`int a[]`: a dynamic array, a queue or a fixed-size
+  array given to it) is an `svOpenArrayHandle`, read by `svDimensions`, `svSize`, `svLow`, `svHigh`, `svLeft`, `svRight`,
+  `svIncrement` (one dimension, indices 0 to n - 1) and `svGetArrElemPtr1` / `svGetArrayPtr` (a `void *` to its elements,
+  `NULL` outside it), an `inout` one's elements written back; an `output` or `inout` argument is the C function's pointer (`int *q`;
   a string's `const char **`), its value after the call the argument's; a subroutine's argument takes unpacked
   dimensions (`int a[4]`), the test bench's functions too; an imported
   task's C function returns an `int` (not read). `export "DPI-C" [c_name =] function name;` gives the C a function of the
@@ -1875,14 +1880,14 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   with input arguments and a result of the DPI's types; the functions a file exports are those its imports' C may call,
   as the import's scope sees them. Each C file's globals are kept from call to call and start again with the run
   (Restart); its `printf` writes in the simulation's console, as `$write`. Errors when the design is checked (when an
-  import is called, for its exports): an argument of another type (an open array: a dynamic array or a queue; an array
+  import is called, for its exports): an argument of another type (an array of strings or of wide values, an array
   of arrays), a result of more than 64 bits or an array (an output argument instead), an exported task, an
   export of no function where the import is declared, of a task, or of a function with an `output` argument (each said
   at its line), `import "DPI-C"` not followed by `function` or `task`; when it runs (an error at the call): no C file
   defining the function, or two, a C file with errors (its first one said), its arguments' count, an output or an
-  array whose C argument is no pointer, its run's error (a division by zero) at its C line, or `exit()`. A C file calling an exported
-  function is no HLS source (its HDL cannot be made): a simulation whose hierarchy does not need it says it is left out
-  (#8865). `import "DPI-C"` in a Verilog file (`.v`) is named a SystemVerilog construct; SystemC's DPI (`"DPI-SC"`) is
+  array whose C argument is no pointer, an open array's function given another handle (at its C line), its run's error (a division by zero) at its C line, or `exit()`. A C file including `svdpi.h` is
+  the DPI's, no HLS source (no HDL made of it, no error, no warning); one calling an exported function without it is
+  still made one, its HDL's errors said as a file left out of the simulation's hierarchy (#8865). `import "DPI-C"` in a Verilog file (`.v`) is named a SystemVerilog construct; SystemC's DPI (`"DPI-SC"`) is
   refused, its message naming `"DPI-C"`; synthesis refuses an imported function. The MCP's `simulate` and a
   regression's runs take the project's C as the interface does.
 

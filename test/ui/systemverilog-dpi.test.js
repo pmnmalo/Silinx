@@ -71,23 +71,25 @@ uiTest('#8852 Simulate Behavioral Model: an imported task\'s output argument, th
   ]);
 });
 
-// the DPI's part 3 (#8852): a fixed-size array and a vector over 64 bits (svdpi.h's svBitVecVal words)
+// the DPI's part 3 (#8852): a fixed-size array, a vector over 64 bits (svdpi.h's svBitVecVal words), an open array
 const TB3 = [
   'module tb_dpi3;',
   '  import "DPI-C" function int sum(input int a[3]);',
   '  import "DPI-C" function void swap(input bit [127:0] x, output bit [127:0] y);',
-  '  int a[3]; bit [127:0] y;',
+  '  import "DPI-C" function int count(input int q[]);',
+  '  int a[3]; bit [127:0] y; int q[$];',
   '  initial begin',
   '    a[0] = 1; a[1] = 20; a[2] = 300;',
   "    swap(128'h11111111_22222222_33333333_44444444, y);",
-  '    $display("%0d %h", sum(a), y);',
+  '    q.push_back(8); q.push_back(9);',
+  '    $display("%0d %h %0d", sum(a), y, count(q));',
   '  end',
   'endmodule',
   '',
 ].join('\n');
-const MODEL3 = '#include "svdpi.h"\nint sum(const int *a) { return a[0] + a[1] + a[2]; }\nvoid swap(const svBitVecVal *x, svBitVecVal *y) { for (int i = 0; i < 4; i++) y[i] = x[3 - i]; }\n';
+const MODEL3 = '#include "svdpi.h"\nint sum(const int *a) { return a[0] + a[1] + a[2]; }\nvoid swap(const svBitVecVal *x, svBitVecVal *y) { for (int i = 0; i < 4; i++) y[i] = x[3 - i]; }\nint count(const svOpenArrayHandle h) { return svSize(h, 1) * 100 + *(int *)svGetArrElemPtr1(h, 1); }\n';
 
-uiTest('#8852 Simulate Behavioral Model: a C array and a 128-bit vector as svBitVecVal words', E, async (page) => {
+uiTest('#8852 Simulate Behavioral Model: a C array, a 128-bit vector as svBitVecVal words, an open array; the svdpi.h file no HLS source', E, async (page) => {
   await makeProject(env, { name: 'SvDpi3', top: 'blink', simTop: 'tb_dpi3', files: { 'xc3s250e/src/blink.v': BLINK, 'xc3s250e/sim/tb_dpi3.sv': TB3, 'xc3s250e/sim/vec.c': MODEL3 },
     roles: { 'xc3s250e/sim/tb_dpi3.sv': 'sim', 'xc3s250e/sim/vec.c': 'sim' } });
   await page.openProject('SvDpi3');
@@ -95,13 +97,9 @@ uiTest('#8852 Simulate Behavioral Model: a C array and a 128-bit vector as svBit
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_dpi3' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 30000 });
   const lines = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].map((d) => ({ text: d.textContent, cls: d.className })));
   const texts = lines.map((l) => l.text);
-  // (321; the words reversed: x's most significant word y's least)
-  assert.ok(texts.includes('321 44444444333333332222222211111111'), texts.join('\n'));
+  // (321; the words reversed: x's most significant word y's least; 2 elements, the second 9: 209)
+  assert.ok(texts.includes('321 44444444333333332222222211111111 209'), texts.join('\n'));
   assert.deepEqual(lines.filter((l) => /k-(warning|error|failure)/.test(l.cls)).map((l) => l.text), [], 'no warning in SSim');
-  // (svdpi.h is the DPI's, no HLS header: the file is no HLS source, its HDL's errors, left out of the hierarchy, #8865)
-  assert.deepEqual((await page.consoleText()).split('\n').filter((t) => /WARNING|ERROR/.test(t)), [
-    'ERROR:SilinxC - "xc3s250e/sim/vec.c" Line 1: the header \'svdpi.h\' is not one of Silinx HLS\'s (ap_int.h, ap_fixed.h, stdint.h, stdbool.h, stdio.h, stdlib.h, string.h, math.h, stddef.h, limits.h, assert.h)',
-    'ERROR:SilinxC - "xc3s250e/sim/vec.c" Line 3: a type expected, not \'svBitVecVal\'',
-    'WARNING:Silinx - "xc3s250e/sim/vec.c": not in the hierarchy of the top module \'tb_dpi3\': left out, its 2 errors not checked (Check Syntax shows them)',
-  ]);
+  // (a C file including svdpi.h is the DPI's, no HLS source: no error, no warning in the console)
+  assert.deepEqual((await page.consoleText()).split('\n').filter((t) => /WARNING|ERROR/.test(t)), []);
 });

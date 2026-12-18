@@ -58,7 +58,30 @@ export function simulateC(source, { file = 'input.c', maxSteps = MAX_STEPS, entr
  * to call. dpiMachine(source, { file, headers }) -> { diagnostics, has(name), call(name, args) } (null when it has
  * errors); call's args BigInt, number (a double) or string (a const char *), its result { value, output, error }.
  */
-const TEXT = { w: 64, s: false, ap: false, text: true };
+const TEXT = { w: 64, s: false, ap: false, text: true }, F64 = { fl: 64, w: 64, s: true };
+const INT32 = { w: 32, s: true, ap: false };
+/** svdpi.h's open array functions (IEEE 1800-2017 Annex I; its clause 35.5.6) on a handle of one dimension, its indices 0 to n - 1
+ *  (a dynamic array's, a queue's): their result, or undefined for another function. */
+function svdpiCall(m, name, xs, e) {
+  if (!/^sv(Dimensions|Size|Low|High|Left|Right|Increment|GetArrayPtr|GetArrElemPtr1?)$/.test(name)) return undefined;
+  const h = xs[0];
+  if (!h?.arr?.dpiOpen) m.fail(e, `${name}: its handle is not an open array (an argument declared int a[] in the import)`);
+  const n = h.arr.length, d = name === 'svDimensions' || name.startsWith('svGet') ? 1 : Number(m.intOf(xs[1]));
+  const int = (v) => ({ v: BigInt(v), t: INT32 });
+  if (d !== 1) return int(0);
+  switch (name) {
+    case 'svDimensions': return int(1);
+    case 'svSize': return int(n);
+    case 'svLow': case 'svLeft': return int(0);
+    case 'svHigh': case 'svRight': return int(n - 1);
+    case 'svIncrement': return int(n > 1 ? -1 : 1);   // (1 when its left is not below its right)
+    default: {
+      // (an element's pointer, a void * the C casts back; an index outside the array: NULL)
+      const i = name === 'svGetArrayPtr' ? 0 : Number(m.intOf(xs[1]));
+      return i >= 0 && i < n ? { ptr: m.elemRef(h.arr, i, h.t), t: h.t } : { v: 0n, t: INT32 };
+    }
+  }
+}
 export function dpiMachine(source, { file = 'dpi.c', headers = null, maxSteps = MAX_STEPS } = {}) {
   const checked = checkC(source, file, { headers, program: true });
   if (checked.diagnostics.some((d) => d.severity === 'error')) return { diagnostics: checked.diagnostics, has: () => false, call: null };
@@ -69,24 +92,46 @@ export function dpiMachine(source, { file = 'dpi.c', headers = null, maxSteps = 
   return {
     diagnostics: checked.diagnostics,
     has: (name) => !!fnOf(name),
-    /** name(args) (an output argument { out, value }: a pointer to a cell, its value after the call in outs[k]); a
-     *  function the C declares but does not define, one of exports (Map(name -> (args) => result)), the caller's. */
+    /** name(args) (an output argument { out, value }: a pointer to a cell, its value after the call in outs[k]; an array
+     *  { array: [values] }, a wide value's words { array, aval, bval, wide }, an open array's { array, open }); a function the
+     *  C declares but does not define, one of exports (Map(name -> (args) => result)), the caller's, or svdpi.h's. */
     call(name, args, exports = null) {
       const fn = fnOf(name);
       m.steps = 0;
       try {
         if (!started) { for (const it of checked.ast.items) if (it.kind === 'var') m.globals.set(it.name, m.cell(it)); started = true; }
-        if (fn.params.length !== args.length) return { error: `the C function ${name} takes ${fn.params.length} argument${fn.params.length === 1 ? '' : 's'}, the import ${args.length}` };
+        // (each argument's C parameters: a wide value's two when the C takes an svLogicVecVal, its members aval and bval)
+        const slots = [];
+        let j = 0;
+        for (const a of args) { const four = !!a?.wide && /_aval$/.test(fn.params[j]?.name ?? '') && /_bval$/.test(fn.params[j + 1]?.name ?? ''); slots.push(four ? [j, j + 1] : [j]); j += four ? 2 : 1; }
+        if (fn.params.length !== j) return { error: `the C function ${name} takes ${fn.params.length} argument${fn.params.length === 1 ? '' : 's'}, the import ${args.length}` };
         // (an array's, a wide value's: a pointer or an array of C's; an output's: a pointer; an output string's: char **)
         const to = (k) => { const pt = fn.params[k].type; return pt.kind === 'ptr' ? pt.to : pt.kind === 'array' ? pt.of : null; };
-        const bad = args.findIndex((a, k) => (a?.array || a?.out) && (!to(k) || (a.str && to(k).kind !== 'ptr')));
+        const bad = args.findIndex((a, k) => (a?.array || a?.out) && (!to(slots[k][0]) || (a.str && to(slots[k][0]).kind !== 'ptr')));
         if (bad >= 0) {
-          const p = fn.params[bad].name, a = args[bad];
+          const p = fn.params[slots[bad][0]].name, a = args[bad];
           return { error: `the C function ${name}'s argument '${p}' is the import's ${a.array ? `array: a pointer or an array (${a.wide ? 'svBitVecVal' : 'int'} *${p})` : a.str ? `output string: a const char **${p}` : `output: a pointer (int *${p})`}` };
         }
-        const cells = args.map((a, k) => (a?.array ? a.array.map((v) => ({ v: m.as({ v, t: typeOf(to(k)) }, typeOf(to(k))) }))
-          : a?.str ? [{ v: m.strPtr(a.value) }] : a?.out ? [{ v: m.as({ v: a.value, t: typeOf(to(k)) }, typeOf(to(k))) }] : null));
-        m.extern = (f, xs) => {
+        const vals = [], reads = [];
+        const cellsOf = (vs, t) => vs.map((v) => ({ v: m.as({ v, t }, t) }));
+        args.forEach((a, k) => {
+          const [p, q] = slots[k], t = a?.open ? (a.open.real ? F64 : { w: a.open.w, s: a.open.s, ap: false }) : a?.str ? TEXT : to(p) ? typeOf(to(p)) : null;
+          if (q !== undefined) {
+            const av = cellsOf(a.aval, typeOf(to(p))), bv = cellsOf(a.bval, typeOf(to(q)));
+            vals[p] = { arr: av, t: typeOf(to(p)) }; vals[q] = { arr: bv, t: typeOf(to(q)) };
+            reads[k] = () => ({ aval: av.map((c) => c.v), bval: bv.map((c) => c.v) });
+          } else if (a?.array) {
+            const cells = cellsOf(a.array, t);
+            if (a.open) cells.dpiOpen = true;   // (an svOpenArrayHandle: svSize and svGetArrElemPtr1 read it)
+            vals[p] = { arr: cells, t }; reads[k] = () => cells.map((c) => c.v);
+          } else if (a?.out) {
+            const cell = [{ v: a.str ? m.strPtr(a.value) : m.as({ v: a.value, t }, t) }];
+            vals[p] = { ptr: m.elemRef(cell, 0, t), t }; reads[k] = () => (a.str ? m.cString(cell[0].v) ?? '' : cell[0].v);
+          } else vals[p] = typeof a === 'string' ? m.strPtr(a) : { v: a, t: typeOf(fn.params[p].type) };
+        });
+        m.extern = (f, xs, e) => {
+          const lib = svdpiCall(m, f.name, xs, e);
+          if (lib !== undefined) return lib;
           if (!exports?.has(f.name)) return undefined;
           const r = exports.get(f.name)(xs.map((x, k) => (f.params[k].type.kind === 'ptr' ? m.cString(x) ?? '' : m.as(x, typeOf(f.params[k].type)))));
           if (f.ret.kind === 'void') return null;
@@ -94,16 +139,13 @@ export function dpiMachine(source, { file = 'dpi.c', headers = null, maxSteps = 
         };
         // (invoke's, its result as it is: a const char *'s text)
         const scope = new Map();
-        // (an output string's cell: a const char *'s, as an array of them, #2309)
-        const tOf = (k) => (args[k]?.str ? TEXT : typeOf(to(k)));
-        m.bind(scope, fn, args.map((a, k) => (a?.array ? { arr: cells[k], t: tOf(k) } : cells[k] ? { ptr: m.elemRef(cells[k], 0, tOf(k)), t: tOf(k) }
-          : typeof a === 'string' ? m.strPtr(a) : { v: a, t: typeOf(fn.params[k].type) })));
+        m.bind(scope, fn, vals);
         m.frames.push({ fn, scopes: [scope] });
         let r;
         try { r = m.items(fn.body.items); } finally { m.frames.pop(); m.extern = null; }
         const x = r instanceof Return && fn.ret.kind !== 'void' ? r.value : null;
         const value = !x ? null : fn.ret.kind === 'ptr' ? m.cString(x) ?? null : m.as(x, typeOf(fn.ret));
-        const outs = cells.map((c, k) => (!args[k]?.out ? undefined : args[k].array ? c.map((x) => x.v) : args[k].str ? m.cString(c[0].v) ?? '' : c[0].v));
+        const outs = args.map((a, k) => (a?.out ? reads[k]() : undefined));
         return { value, outs, output: m.out.splice(0).join('') };
       } catch (e) {
         if (!(e instanceof Halt || e instanceof Exit)) throw e;
@@ -271,7 +313,7 @@ class Machine {
     if (!fn) return this.library(name, e);
     if (!fn.body) {
       // (a SystemVerilog function the DPI's C calls, exported: the caller's, #8852)
-      const r = this.extern?.(fn, this.callArgs(fn, e));
+      const r = this.extern?.(fn, this.callArgs(fn, e), e);
       if (r !== undefined) return r ?? { v: 0n, t: { w: 32, s: true } };
       this.fail(e, `'${name}' is declared but not defined`);
     }

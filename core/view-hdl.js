@@ -28,6 +28,7 @@ export const isView = path => VIEW_RE.test(String(path || ''));
 export const isCSource = path => /\.(c|cpp|cc|cxx)$/i.test(String(path || ''));
 /** A source whose HDL is made here: a drawing or a C source. */
 export const isGeneratedSource = path => isView(path) || isCSource(path);
+const DPI_C = /^[ \t]*#[ \t]*include[ \t]*[<"]svdpi\.h[>"]/m;
 
 /**
  * One source's HDL: { path, lang, text, module, errors: [message] } (path: the source's own, so that the
@@ -37,7 +38,8 @@ export const isGeneratedSource = path => isView(path) || isCSource(path);
  * here as for a source without one, and `lost` names that file.
  */
 export function viewHdl(path, text, { modules = {}, linked = null, lang = 'vhdl', clock, family, hls = null, mults } = {}) {
-  if (isCSource(path)) return cHdl(path, text, lang, clock, family, hls, mults);
+  // (a C file of SystemVerilog's DPI, IEEE 1800's #include "svdpi.h": the simulation's C, no HLS source, #8852)
+  if (isCSource(path)) return DPI_C.test(String(text ?? '')) ? null : cHdl(path, text, lang, clock, family, hls, mults);
   if (!isView(path)) return null;
   let m;
   try { m = JSON.parse(text); } catch (e) { return { path, lang: 'vhdl', text: '', module: null, errors: [`${path}: ${e.message}`] }; }
