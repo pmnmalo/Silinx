@@ -19,7 +19,7 @@ const warnings = async page => (await page.consoleText()).split('\n').filter(l =
 uiTest('#8129 regression: New Project started as a Circuit: Simulate and Try it shown and enabled, Try it runs its bench; Implement and Program say why they are off; in English and in Portuguese', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
-  await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Started');
@@ -27,7 +27,7 @@ uiTest('#8129 regression: New Project started as a Circuit: Simulate and Try it 
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'Started' && document.documentElement.dataset.projectKind === 'design', [], { what: 'project Started open, no device on its bench' });
+  await page.waitFor(() => window.Silinx.project?.name === 'Started' && document.documentElement.dataset.noDevice != null, [], { what: 'project Started open, no device on its bench' });
   // (nothing drawn yet: no top, no module selected; before, the task bar's Implement hidden, Try it, Implement
   // and Program hidden in the toolbar's steps, Simulate's disabled)
   assert.deepEqual(await page.eval(() => [window.Silinx.project.top, window.Silinx.project.onBench]), ['', []]);

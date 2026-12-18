@@ -45,14 +45,14 @@ test('#5414 project_info of an FPGA project and of a design project: its one nod
   assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, 'implicit' in n, n.board, n.module, n.files, n.folder]), [['basys2', 'fpga', false, 'basys2', 'top', ['basys2/constraints/top.ucf'], 'basys2']]);
   assert.ok(f.data.nodes[0].inFolder.includes('basys2/constraints/top.ucf'), String(f.data.nodes[0].inFolder));
   assert.doesNotMatch(f.text, /nodes:/);
-  await P.createProject({ name: 'dl', kind: 'design' });
+  await P.createProject({ name: 'dl', start: 'circuit' });
   const d = await call('project_info', { project: 'dl' });
   assert.deepEqual(d.data.nodes, [{ id: 'design', kind: 'design', board: null, module: null, lang: 'vhdl', files: [] }]);
   assert.doesNotMatch(d.text, /nodes:/);
 });
 
 test('#5414 #7925 project_info of a multi-device project with no System document nor bench: one FPGA\'s, the default, whatever its description said', async () => {
-  await P.createProject({ name: 'sx', kind: 'system' });
+  await P.createProject({ name: 'sx', start: 'multi' });
   // (a new one's its bench alone, #6477: removed, none; its description of before, format 5, saying it a System: with no
   // bench it is one FPGA's, its stored profile not read, #7925; no bench made for it: a System's is its own)
   fs.rmSync(path.join(P.projectDir('sx'), 'bench.circ.json'));

@@ -20,7 +20,7 @@ const centre = (page, sel) => page.eval((s) => { const r = document.querySelecto
 const vals = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-canvas [data-id=DHT1] .circ-dht-val`)].map((t) => t.textContent), ED);
 
 uiTest('#5470 Circuit editor: a DHT11\'s temperature and humidity set in Try it, a button\'s start read; its Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircDht', kind: 'design', top: '', files: { 'src/dht.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircDht', start: 'circuit', top: '', files: { 'src/dht.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircDht');
   await page.eval(() => window.SilinxApp.openFile('src/dht.circ.json'));

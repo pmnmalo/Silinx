@@ -58,24 +58,25 @@ test('#4702 uart-avr: its FPGA module the uart example\'s sources, its firmware 
   assert.deepEqual(SYSTEM_EXAMPLES, ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq', 'uart-two-fpga']);
 });
 
-test('#4702 the kinds\' rules: a multi-device project empty or from a System example; a new one\'s silinx.json and System', () => {
-  assert.equal(createRefusal('system', 'empty'), null);
-  assert.equal(createRefusal('system', 'uart-avr'), null);
+test('#4702 the starts\' rules: multi-device empty or from a System example; a new one\'s silinx.json and System', () => {
+  assert.equal(createRefusal('multi', 'empty'), null);
+  assert.equal(createRefusal('multi', 'uart-avr'), null);
   assert.equal(createRefusal(null, 'uart'), null);
-  assert.equal(createRefusal('system', 'uart'), 'a multi-device project starts empty or from a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga)');
-  assert.equal(createRefusal(null, 'uart-avr'), null);   // (the example's kind)
-  assert.equal(createRefusal('design', 'uart-avr'), 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
-  // (fpga a profile's id, #5440: an FPGA project, never from a System example)
-  assert.equal(createRefusal('fpga', 'uart-avr'), 'an FPGA project starts from an FPGA example: uart-avr is a System example');
-  assert.equal(createRefusal('fpga', 'uart'), null);
+  assert.equal(createRefusal('multi', 'uart'), 'multi-device starts empty or from a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga)');
+  assert.equal(createRefusal(null, 'uart-avr'), null);   // (the example's start)
+  assert.equal(createRefusal('circuit', 'uart-avr'), 'a circuit starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
+  // (a single device, never from a System example)
+  assert.equal(createRefusal('single', 'uart-avr'), 'a single device starts from an FPGA or a processor board\'s example: uart-avr is a System example (start multi)');
+  assert.equal(createRefusal('single', 'uart'), null);
   // (what its bench holds, #7925: two devices; its kind not read)
   const two = [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, { id: 'U1', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }];
-  assert.equal(boardRefusal({ name: 'uart-avr', onBench: two }, { board: 'basys2' }), 'uart-avr: a multi-device project has no board: its System names each FPGA node\'s');
+  assert.equal(boardRefusal({ name: 'uart-avr', onBench: two }, { board: 'basys2' }), 'uart-avr: its bench holds several devices, each its own board: give no board nor device');
   assert.equal(boardRefusal({ name: 'uart-avr', kind: 'system' }, { board: 'basys2' }), null);
   assert.equal(boardRefusal({ name: 'uart', board: 'basys2' }, { board: 'nexys2' }), null);
-  assert.equal(createRefusal('design', 'uart'), 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
-  assert.equal(createRefusal('pico', 'empty'), 'unknown project kind \'pico\'');
-  const j = newProjectJson('sys1', { kind: 'system' });
+  assert.equal(createRefusal('circuit', 'uart'), 'a circuit starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
+  // (no start of that name: a kind of before's names none, #7892)
+  for (const s of ['pico', 'design', 'system', 'fpga', 'embedded', 'logic']) assert.equal(createRefusal(s, 'empty'), `no start '${s}' (the starts: circuit, single, multi)`, s);
+  const j = newProjectJson('sys1', { start: 'multi' });
   // (no profile: its bench says what it is, empty until its devices are placed on it, #7925 A3)
   assert.deepEqual([j.kind, j.profile, j.onBench, j.board, j.constraints, j.top, systemOnBench(j)], [undefined, undefined, [], null, null, '', false]);
   assert.deepEqual(asSystemProject({ name: 'x', board: 'basys2', constraints: 'c.ucf', top: 'uart' }), { name: 'x', board: null, constraints: null, top: '' });
@@ -105,7 +106,7 @@ test('#4702 uart-avr made with the MCP server: its System checked (the 5 V warni
   assert.deepEqual(['D8', 'D9', 'D10', 'D11', 'D12', 'D13'].map((p) => e.data.boards.uno.pins[p]), [0, 1, 0, 1, 0, 0]);
   // (not an FPGA project's example)
   const r = await call('new_project_from_example', { name: 'ub', example: 'uart-avr', board: 'nexys2' });
-  assert.deepEqual([r.isError, r.text], [true, 'new_project_from_example: ub: a multi-device project has no board: its System names each FPGA node\'s']);
+  assert.deepEqual([r.isError, r.text], [true, 'new_project_from_example: ub: its bench holds several devices, each its own board: give no board nor device']);
 });
 
 test('#5214 spi-avr: its firmware spi.asm assembled; made with the MCP server, its System checked (its 5 V warnings) and simulated (the counts sent, each answered with the one before plus one)', async () => {
@@ -302,8 +303,8 @@ test('#5581 uart-avr\'s nodes run alone with the MCP server: the FPGA with a ter
   await no('set_process_properties', { project: 'un', try_nodes: ['x'] }, 'set_process_properties: try_nodes: x: no such node to run in uart_avr (its nodes: uno, fpga)');
   await no('set_process_properties', { project: 'un', try_nodes: ['fpga'], optimization: 'area' }, 'set_process_properties: try_nodes: the bench\'s, given alone (its FPGAs\' properties are not the project\'s)');
   await ok('new_project_from_example', { name: 'ug', example: 'gates-fpga' });
-  await no('set_process_properties', { project: 'ug', try_nodes: ['fpga'] }, 'set_process_properties: try_nodes: the project \'ug\' is not a multi-device project');
-  await no('simulate', { project: 'ug', top: '#fpga', time_ns: 1e6 }, 'simulate: top: #fpga: the project \'ug\' is not a multi-device project');
+  await no('set_process_properties', { project: 'ug', try_nodes: ['fpga'] }, 'set_process_properties: try_nodes: the project \'ug\' has no bench of several devices');
+  await no('simulate', { project: 'ug', top: '#fpga', time_ns: 1e6 }, 'simulate: top: #fpga: the project \'ug\' has no bench of several devices');
 });
 
 test('#5581 an FPGA node\'s constraints file with the MCP server: check_constraints against its module and its board; a port that is not the module\'s, its exact error', async () => {

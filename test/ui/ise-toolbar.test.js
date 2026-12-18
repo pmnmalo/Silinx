@@ -29,9 +29,9 @@ uiTest('#5114 the toolbar: no New ASM State Diagram, Try it (Emulate Behavioral 
 });
 
 uiTest('#5114 #8129 a project with no device: its Try it there (the bench\'s circuit), no Implement nor Configure Target Device button', E, async (page) => {
-  await makeProject(env, { name: 'TbEmuDrawn', kind: 'design' });
+  await makeProject(env, { name: 'TbEmuDrawn', start: 'circuit' });
   await page.openProject('TbEmuDrawn');
-  await page.waitFor(() => document.documentElement.dataset.projectKind === 'design', [], { what: 'the design project open' });
+  await page.waitFor(() => document.documentElement.dataset.noDevice != null, [], { what: 'the design project open' });
   assert.equal((await emulate(page)).hidden, false);   // (Try it always there, #8129: the bench's circuit tried)
   assert.ok(!(await buttons(page)).some(c => ['board', 'run', 'impact'].includes(c)));
 });

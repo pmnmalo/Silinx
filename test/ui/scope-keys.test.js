@@ -30,7 +30,7 @@ const shown = (page, re) => page.waitFor((o, src) => [...document.querySelectorA
 const measured = (page, re, timeout = 15000) => page.waitFor((o, src) => new RegExp(src).test(document.querySelector(`${o} .circ-scope-meas.circ-scope-ch1`)?.textContent ?? ''), [OSC, re.source], { what: String(re), timeout });
 
 uiTest('#8799 the oscilloscope\'s keys: on the bench its settings (undone by Edit ▸ Undo), while trying it the run\'s view alone; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ScopeKeys', kind: 'design', top: '', files: { 'src/scope.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'ScopeKeys', start: 'circuit', top: '', files: { 'src/scope.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('ScopeKeys');
   await page.eval(() => window.SilinxApp.openFile('src/scope.circ.json'));

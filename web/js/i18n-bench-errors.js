@@ -128,5 +128,5 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^'(.+)' is a Library module: say which board's top it is \((.+)\)$/, (m, a, b) => `'${a}' é um módulo da Biblioteca: diga de que placa é o topo (${b === 'none lists it' ? 'nenhuma o lista' : b})`],
   [/^'(.+)' is the top module of (.+): say which board's top it is no longer$/, "'$1' é o módulo de topo de $2: diga de que placa deixa de o ser"],
   [/^'(.+)' is not (\S+)'s top module \(it is (.+)'s\)$/, "'$1' não é o módulo de topo de $2 (é o de $3)"],
-  [/^a multi-device project's top is its bench: Unset as Top Module unsets an FPGA board's top module$/, 'o topo de um projeto multidispositivo é a sua bancada: Retirar como Módulo de Topo retira o módulo de topo de uma placa FPGA'],
+  [/^with several devices on the bench the project's top is its bench: Unset as Top Module unsets an FPGA board's top module$/, 'com vários dispositivos na bancada o topo do projeto é a sua bancada: Retirar como Módulo de Topo retira o módulo de topo de uma placa FPGA'],
 ];

@@ -237,7 +237,7 @@ test('#7925 what the project is follows its bench both ways: a second device mak
 test('#7925 regression: a description of before that differs from format 6\'s only by its version\'s form written in format 6 when it opens, its version as stored kept once; opened again, nothing', async () => {
   // (before, writeProject kept such a description's text as it was, #5907's: format 6's step then ran, and kept a version
   // of the project as read, at each opening, and its first save kept another)
-  await P.createProject({ name: 'Old6', template: 'empty', kind: 'design' });
+  await P.createProject({ name: 'Old6', template: 'empty', start: 'circuit' });
   const dir = P.projectDir('Old6'), file = path.join(dir, 'silinx.json');
   const v1 = { ...JSON.parse(await fs.readFile(file, 'utf8')), version: 1, kind: 'design' };
   await fs.writeFile(file, `${JSON.stringify(v1, null, 2)}\n`);
@@ -254,4 +254,23 @@ test('#7925 regression: a description of before that differs from format 6\'s on
   await P.writeProject('Old6', { ...await P.readProject('Old6'), excluded: ['src/x.vhd'] });
   assert.equal((await migrations()).length, 1);
   assert.equal(startOf(await P.readProject('Old6')), 'circuit');
+});
+
+// #7892: no kind of project: a description in today's format that still says a profile or a kind (written by hand, or by
+// a Silinx of before #7925) is read by its bench alone, the field ignored, and never written back
+test('#7892 a description of today with a profile or a kind: ignored, what it is its bench\'s; written without it', async () => {
+  const { DOCUMENTS } = await import('../core/doc-envelope.js');
+  const V = DOCUMENTS.find((d) => d.type === 'project').version;
+  const nexys = { id: 'F1', type: 'fpga-nexys2', x: 0, y: 40, label: 'nexys2', variant: '500', module: 'top', constraints: 'nexys2/top.ucf' };
+  const uno = { id: 'A1', type: 'arduino-uno', x: 80, y: 40, label: 'uno' };
+  for (const said of [{ profile: 'logic' }, { kind: 'design' }, { profile: 'system', kind: 'system' }, { profile: 'fpga' }, { kind: 'other' }]) {
+    const stored = { ...V5(said), version: V };
+    for (const [bench, start] of [[benchOf(), 'circuit'], [benchOf(nexys), 'single'], [benchOf(nexys, uno), 'multi']]) {
+      const text = `${JSON.stringify(bench, null, 2)}\n`, pj = projectFromBench(migrateProject(stored), text);
+      assert.equal(startOf(pj), start, `${JSON.stringify(said)} on ${start}`);
+      const { onBench, ...j } = pj;   // eslint-disable-line no-unused-vars
+      const out = benchFromProject(j, text)?.json ?? j;
+      assert.deepEqual(['profile' in out, 'kind' in out], [false, false], `${JSON.stringify(said)} on ${start}: not written`);
+    }
+  }
 });

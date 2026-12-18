@@ -7,7 +7,7 @@ import { h, dialog } from './ui.js';
 import { S } from './app.js';
 import { logInfo } from './console.js';
 import { currentProject } from './project.js';
-import { SYSTEM_NOTE } from './project-start-ui.js';
+import { DEVICES_NOTE } from './project-start-ui.js';
 import { systemOnBench } from '/core/project-devices.js';
 import { renameProblem } from '/core/project-rename.js';
 
@@ -31,7 +31,7 @@ export async function projectPropertiesDialog() {
     title: 'Project Properties', width: 520, buttons,
     body: h('div', { class: 'form-grid' },
       ...field('Name:', name), err,
-      systemOnBench(pj0) && !pj0.top ? h('div', { class: 'hint', style: { gridColumn: '1 / -1' } }, SYSTEM_NOTE) : null),
+      systemOnBench(pj0) && !pj0.top ? h('div', { class: 'hint', style: { gridColumn: '1 / -1' } }, DEVICES_NOTE) : null),
   });
   if (!r) return;
   // (the choices applied to the project as it is now: a reload while the dialog was open replaced it, #2281)

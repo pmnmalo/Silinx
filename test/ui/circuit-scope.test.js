@@ -24,7 +24,7 @@ const texts = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .
 const knob = async (page, input) => page.click(await centre(page, `${ED} .circ-canvas [data-id=OSC1] [data-input="${input}"] rect`));
 
 uiTest('#5383 Circuit editor: an oscilloscope on an RC oscillator: its traces, measurements, time base, trigger mode, cursors; its Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircScope', kind: 'design', top: '', files: { 'src/osc.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircScope', start: 'circuit', top: '', files: { 'src/osc.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircScope');
   await page.eval(() => window.SilinxApp.openFile('src/osc.circ.json'));

@@ -14,7 +14,7 @@ const lang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).s
 const rows = (page) => page.eval(() => [...document.querySelectorAll('.circ-lib-part[data-group="Project modules"]')].map((b) => [b.dataset.part, b.querySelector('.nm')?.textContent, b.title]));
 
 uiTest('#7488 Project modules: the project\'s own modules alone, no palette block nor its levels; English and Portuguese', E, async (page) => {
-  await env.server.api('POST', '/api/projects', { name: 'Crossing', template: 'traffic-circuit', kind: 'design' });
+  await env.server.api('POST', '/api/projects', { name: 'Crossing', template: 'traffic-circuit', start: 'circuit' });
   await page.openProject('Crossing');
   await page.eval(async () => (await import('/js/drawings.js')).openCircuit('bench.circ.json'));
   await page.waitFor(() => document.querySelectorAll('.circ-lib-part[data-group="Project modules"]').length >= 3, [], { what: 'the Project modules' });

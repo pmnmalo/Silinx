@@ -17,7 +17,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
 const BENCH = 'bench.circ.json';
-const NOTE = 'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
+const NOTE = 'Several devices on its bench, each its own board: each FPGA with its pins, each microcontroller with its firmware; the project has no board of its own.';
 
 const openWizard = async (page) => {
   await page.menu('File', 'New Project…');
@@ -28,7 +28,7 @@ const startFrom = page => page.eval(() => [...document.querySelector('.dlg-overl
 // New Project ▸ System: its name, its Start from (`template`), Finish; its bench open
 async function newSystemProject(page, name, template) {
   await openWizard(page);
-  await page.click('.dlg-overlay .kind-card[data-kind=system] input');
+  await page.click('.dlg-overlay .kind-card[data-start=multi] input');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   assert.deepEqual(await startFrom(page), ['empty', 'uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq', 'uart-two-fpga']);
@@ -83,11 +83,11 @@ uiTest('#4702 New Project ▸ System, empty: its bench (#6477), its one node (#6
   await page.dialogButton('< Back');
   // in Portuguese: the System card and its settings (its name's page, #6143)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.click('.dlg-overlay .kind-card[data-kind=system] input');
+  await page.click('.dlg-overlay .kind-card[data-start=multi] input');
   await page.dialogButton('Seguinte >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its first page' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'CoPt');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .system-note')?.textContent === 'Um projeto multidispositivo não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.', [], { what: 'Portuguese' });
+  await page.waitFor(() => document.querySelector('.dlg-overlay .system-note')?.textContent === 'Vários dispositivos na sua bancada, cada um com a sua placa: cada FPGA com os seus pinos, cada microcontrolador com o seu firmware; o projeto não tem placa própria.', [], { what: 'Portuguese' });
   await page.dialogButton('Cancelar');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

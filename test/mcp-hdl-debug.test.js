@@ -57,7 +57,7 @@ test('#6650 set_process_properties: a board project\'s breakpoints on its HDL li
   assert.deepEqual((await ok('read_file', { project: 'b', path: 'silinx.json' })).text.includes('"breakpoints"'), true);
   await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/none.v', line: 2 }] } }, 'simulation: basys2/src/none.v: no such file in the project');
   await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/counter.v', line: 0 }] } }, 'simulation: breakpoints: [{ file, line }], a line from 1');
-  await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [], ms: 3 } }, 'simulation: the project \'b\' is not a multi-device project (another project\'s: { breakpoints, seed } alone)');
+  await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [], ms: 3 } }, 'simulation: the project \'b\' has no bench of several devices (another project\'s: { breakpoints, seed } alone)');
   await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [] }, optimization: 'area' }, 'simulation: given alone');
   // (none: said so, the property gone)
   const none = await ok('set_process_properties', { project: 'd', simulation: { breakpoints: [] } });

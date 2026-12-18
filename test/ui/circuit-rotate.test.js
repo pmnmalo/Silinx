@@ -55,7 +55,7 @@ const near = (a, b) => ['x0', 'x1', 'y0', 'y1'].every((s) => Math.abs(a[s] - b[s
 const sortPts = (ps) => ps.map(([x, y]) => [Math.round(x * 10) / 10 + 0, Math.round(y * 10) / 10 + 0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
 uiTest('#4114 #8554 Circuit editor: every kind of part turned 90°, 180° and 270°, and mirrored, drawn as the unturned part turned (flipped), its texts upright', E, async (page) => {
-  await makeProject(env, { name: 'CircTurn', kind: 'design', top: '', files: {
+  await makeProject(env, { name: 'CircTurn', start: 'circuit', top: '', files: {
     'src/turned.circ.json': JSON.stringify(circuit(), null, 2),
     'src/one.circ.json': JSON.stringify({ ...circuit(), name: 'one', parts: [{ id: 'U1', type: '7400', x: 10, y: 10, rot: 3 }] }, null, 2),
   } });

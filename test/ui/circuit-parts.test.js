@@ -42,7 +42,7 @@ const info = (page) => page.eval((ed) => {
 const centre = (page, sel) => page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
 
 uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a clock, a slide switch; tried live; the library and the properties; Portuguese', () => env, async (page) => {
-  await makeProject(env, { name: 'PartsPj', kind: 'design', top: '', files: { 'src/panel.circ.json': JSON.stringify(panel(), null, 2) } });
+  await makeProject(env, { name: 'PartsPj', start: 'circuit', top: '', files: { 'src/panel.circ.json': JSON.stringify(panel(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('PartsPj');
   await page.eval(() => window.SilinxApp.openFile('src/panel.circ.json'));
@@ -115,7 +115,7 @@ uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a
 }, { timeout: 120000 });
 
 uiTest('Circuit editor, the MSI ICs (#3900): a 7447 from the library\'s MSI group placed, its pinout with its active low pins barred; Portuguese', () => env, async (page) => {
-  await makeProject(env, { name: 'MsiPj', kind: 'design', top: '', files: { 'src/m.circ.json': JSON.stringify(newCircuit('m'), null, 2) } });
+  await makeProject(env, { name: 'MsiPj', start: 'circuit', top: '', files: { 'src/m.circ.json': JSON.stringify(newCircuit('m'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('MsiPj');
   await page.eval(() => window.SilinxApp.openFile('src/m.circ.json'));

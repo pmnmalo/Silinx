@@ -21,7 +21,7 @@ const shown = (page) => page.eval((ed) => { const g = document.querySelector(`${
 const state = (page) => page.eval(() => window.Silinx.active.circuitEditor.sim().pirs().PIR1);
 
 uiTest('#5463 Circuit editor: a PIR\'s dome held in Try it, its OUT lighting an LED for its hold time; its Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircPir', kind: 'design', top: '', files: { 'src/pir.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircPir', start: 'circuit', top: '', files: { 'src/pir.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircPir');
   await page.eval(() => window.SilinxApp.openFile('src/pir.circ.json'));

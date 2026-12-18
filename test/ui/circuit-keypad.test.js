@@ -18,7 +18,7 @@ const lit = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-canv
 const keyAt = (page, k) => page.eval((ed, key) => { const r = document.querySelector(`${ed} .circ-canvas [data-id=KP1] [data-key="${key}"] rect`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, ED, k);
 
 uiTest('#5364 Circuit editor: a 4×4 keypad, its keys held down in Try it joining a row to a column; Check; its Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircKeys', kind: 'design', top: '', files: { 'src/keys.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircKeys', start: 'circuit', top: '', files: { 'src/keys.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKeys');
   await page.eval(() => window.SilinxApp.openFile('src/keys.circ.json'));

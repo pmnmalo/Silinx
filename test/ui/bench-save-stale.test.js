@@ -42,7 +42,7 @@ const changeOnRead = (page, when) => page.eval(async (f, w) => {
 // a multi-device project's bench: an Arduino Uno placed (its node, uno, a sketch in its folder), then moved (the bench
 // not saved)
 async function bench(page, name) {
-  await makeProject(env, { name, kind: 'system' });
+  await makeProject(env, { name, start: 'multi' });
   await page.setViewport(1440, 900);
   await page.openProject(name);
   await page.eval((f) => window.SilinxApp.openFile(f), BENCH);
@@ -66,7 +66,7 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'buzz', lang: 'vhdl',
 const BUZZ = 'src/buzz.circ.json';
 
 uiTest('#7867 a circuit saved during a running Try it, its switch clicked meanwhile: Try it leaves the model as it is, the save settles clean', E, async (page) => {
-  await makeProject(env, { name: 'SaveTrying', kind: 'design', top: '', files: { [BUZZ]: JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'SaveTrying', start: 'circuit', top: '', files: { [BUZZ]: JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('SaveTrying');
   await page.eval((f) => window.SilinxApp.openFile(f), BUZZ);

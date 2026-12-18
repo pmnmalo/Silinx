@@ -129,7 +129,7 @@ test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its 
   process.env.STUB_ADDR = String(0x08000000);
   try {
     const P = await import('../server/projects.js');
-    await P.createProject({ name: 'nu', kind: 'embedded', bench: false });
+    await P.createProject({ name: 'nu', start: 'multi', bench: false });
     const r = processorProject(await P.readProject('nu'), 'nucleo-f401re');
     for (const w of r.writes) await P.writeFile('nu', w.path, w.text);
     const n = readBenchModel(r.writes[0].text).system.nodes[0];

@@ -52,8 +52,8 @@ const folder = () => { const root = fakeDirectory('Silinx-projects'); const stor
 
 test('#3780 a design and simulation project: the server\'s (silinx.json text, src/ sim/, no constraints/); its kind kept by an import', async () => {
   const { root, ops } = folder();
-  const pj = await ops.create({ name: 'Drawn', kind: 'design' });
-  await P.createProject({ name: 'Drawn', kind: 'design' });
+  const pj = await ops.create({ name: 'Drawn', start: 'circuit' });
+  await P.createProject({ name: 'Drawn', start: 'circuit' });
   const server = diskTree(P.projectDir('Drawn'));
   assert.deepEqual(under(await dump(root), 'Drawn'), sorted(server));
   assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json', 'sim/', 'src/']);
@@ -61,9 +61,10 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   assert.equal(server['silinx.json'], projectJsonText('Drawn', benchFromProject(migrateProject(pj), server[BENCH_PATH]).json));
   assert.deepEqual([pj.kind, pj.profile, pj.onBench, pj.board, pj.constraints], [undefined, undefined, [], null, null]);
   // (the same refusals, the same messages)
-  for (const [args, message] of [[{ name: 'D2', kind: 'other' }, 'unknown project kind \'other\''], [{ name: 'D3', kind: 'design', template: 'blinky-fpga' }, 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
+  for (const [args, message] of [[{ name: 'D2', start: 'other' }, 'no start \'other\' (the starts: circuit, single, multi)'], [{ name: 'D3', start: 'circuit', template: 'blinky-fpga' }, 'a circuit starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)'],
+    [{ name: 'D4', kind: 'design' }, 'kind: no longer taken: give start (circuit, single, multi)']]) {
     await assert.rejects(ops.create(args), { message });
-    await assert.rejects(P.createProject(args), { message });
+    if (!args.kind) await assert.rejects(P.createProject(args), { message });   // (kind: POST /api/projects's refusal, server-api's test)
   }
   const { normalizeProjectJson } = await import('../web/js/project-store.js');
   assert.deepEqual(['profile', 'board', 'kind'].map(k => normalizeProjectJson({ ...pj, board: 'basys2' }, 'Drawn').json[k]), [undefined, null, undefined]);   // (format 6: what it is its bench's, #7925 A3)
@@ -71,28 +72,26 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   assert.equal(normalizeProjectJson({ ...pj, profile: undefined, kind: 'other' }, 'Drawn').json.profile, undefined);
 });
 
-// #8645: a project asked by its start (circuit) in the browser edition's store, as by kind design, its older name, and as
-// the server's; start and kind together, or a start that is none, refused with the server's message (server-api's test)
-test('#8645 a project made by its start: circuit as kind design, as the server\'s; both given, or no such start, refused', async () => {
+// #8645, #7892: a project asked by its start (circuit) in the browser edition's store, as the server's; kind, its older name,
+// no longer taken, or a start that is none, refused with the server's message (server-api's test)
+test('#7892 a project made by its start: circuit, as the server\'s; kind, or no such start, refused', async () => {
   const { root, ops } = folder();
   const pj = await ops.create({ name: 'ByStart', start: 'circuit' });
-  await P.createProject({ name: 'ByStart', kind: 'design' });   // (the server's: start read by its route, server-api's test)
+  await P.createProject({ name: 'ByStart', start: 'circuit' });   // (the server's: start read by its route, server-api's test)
   const server = diskTree(P.projectDir('ByStart'));
   assert.deepEqual(under(await dump(root), 'ByStart'), sorted(server));
   assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json', 'sim/', 'src/']);
   assert.deepEqual([pj.onBench, pj.board, pj.constraints], [[], null, null]);
-  await P.createProject({ name: 'ByKind', kind: 'design' });
-  assert.deepEqual(Object.keys(diskTree(P.projectDir('ByKind'))).sort(), Object.keys(server).sort(), 'kind design, its older name: the same project');
-  for (const [args, message] of [[{ name: 'S2', start: 'circuit', kind: 'design' }, 'start and kind: give start alone (kind is its older name)'], [{ name: 'S3', start: 'board' }, "no start 'board' (the starts: circuit, single, multi)"],
-    [{ name: 'S4', start: 'circuit', template: 'blinky-fpga' }, 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
+  for (const [args, message] of [[{ name: 'S1', kind: 'design' }, 'kind: no longer taken: give start (circuit, single, multi)'], [{ name: 'S2', start: 'circuit', kind: 'design' }, 'kind: no longer taken: give start (circuit, single, multi)'], [{ name: 'S3', start: 'board' }, "no start 'board' (the starts: circuit, single, multi)"],
+    [{ name: 'S4', start: 'circuit', template: 'blinky-fpga' }, 'a circuit starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
     await assert.rejects(ops.create(args), { message });
   }
 });
 
 test('#5757 a Circuit project from a Circuit example: the server\'s (no board, no constraints, its constraints file not copied)', async () => {
   const { root, ops } = folder();
-  const pj = await ops.create({ name: 'GatesC', template: 'traffic-circuit', kind: 'design' });
-  await P.createProject({ name: 'GatesC', template: 'traffic-circuit', kind: 'design' });
+  const pj = await ops.create({ name: 'GatesC', template: 'traffic-circuit', start: 'circuit' });
+  await P.createProject({ name: 'GatesC', template: 'traffic-circuit', start: 'circuit' });
   const server = diskTree(P.projectDir('GatesC'));
   assert.deepEqual(under(await dump(root), 'GatesC'), sorted(server));
   // (its description as its writer writes it: what it is its bench's, format 6, #7925)
@@ -115,23 +114,23 @@ test('folder: a new empty project is the server\'s (silinx.json text, src/ sim/ 
   assert.deepEqual([listed], [{ name: 'Empty', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: '', board: 'basys2', modified: listed.modified }]);
 });
 
-test('#6111 a new System (Embedded / SoC, a processor board\'s single device project\'s first step) project: the server\'s, no src/ sim/ constraints/', async () => {
+test('#6111 a new multi-device project (a processor board\'s single device project\'s first step too): the server\'s, no src/ sim/ constraints/', async () => {
   const { newProjectDirs } = await import('../core/project-defaults.js');
-  assert.deepEqual([newProjectDirs('system'), newProjectDirs('embedded'), newProjectDirs('design'), newProjectDirs(), newProjectDirs('fpga')], [[], [], ['src', 'sim'], ['src', 'sim', 'constraints'], ['src', 'sim', 'constraints']]);
-  for (const kind of ['system', 'embedded']) {
+  assert.deepEqual([newProjectDirs('multi'), newProjectDirs('circuit'), newProjectDirs(), newProjectDirs('single')], [[], ['src', 'sim'], ['src', 'sim', 'constraints'], ['src', 'sim', 'constraints']]);
+  {
     const { root, ops } = folder();
-    const name = `Sys6111_${kind}`;
-    await ops.create({ name, kind });
-    await P.createProject({ name, kind });
+    const name = 'Sys6111';
+    await ops.create({ name, start: 'multi' });
+    await P.createProject({ name, start: 'multi' });
     const server = diskTree(P.projectDir(name));
     assert.deepEqual(under(await dump(root), name), sorted(server));
-    assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json'], kind);   // (its bench, #6328; its bench alone, its System, #6477)
+    assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json']);   // (its bench, #6328; its bench alone, its System, #6477)
   }
   // (a processor board's single device project's first step: its bench too, no System document, #7735: the `bench: false`
   // of before, its System document alone, #6328, no longer an option, ignored)
   const { root, ops } = folder();
-  await ops.create({ name: 'NoBench', kind: 'embedded', bench: false });
-  await P.createProject({ name: 'NoBench', kind: 'embedded', bench: false });
+  await ops.create({ name: 'NoBench', start: 'multi', bench: false });
+  await P.createProject({ name: 'NoBench', start: 'multi', bench: false });
   const server = diskTree(P.projectDir('NoBench'));
   assert.deepEqual(under(await dump(root), 'NoBench'), sorted(server));
   assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json']);

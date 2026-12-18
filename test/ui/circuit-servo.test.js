@@ -22,7 +22,7 @@ const at = (page, x, y) => page.eval((ed, gx, gy) => {
 }, ED, x, y);
 
 uiTest('#5347 Circuit editor: a servo placed from the Parts panel\'s Outputs, its arm at 90°, Check, Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircServo', kind: 'design', top: '', files: { 'src/s.circ.json': JSON.stringify(newCircuit('s'), null, 2) } });
+  await makeProject(env, { name: 'CircServo', start: 'circuit', top: '', files: { 'src/s.circ.json': JSON.stringify(newCircuit('s'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircServo');
   await page.eval(() => window.SilinxApp.openFile('src/s.circ.json'));

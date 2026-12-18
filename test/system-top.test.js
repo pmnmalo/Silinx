@@ -21,11 +21,11 @@ test('#5402 #6714 a System as the top: refused in a release, in a design project
   setBuildChannel('dev');
   assert.equal(systemTopRefusal({ name: 'd', kind: 'design', onBench: [] }), 'the project \'d\' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)');
   // (#7925: its kind not read; read without its bench, one FPGA's)
-  assert.equal(systemTopRefusal({ name: 'd', kind: 'design' }), 'the project \'d\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
+  assert.equal(systemTopRefusal({ name: 'd', kind: 'design' }), 'the project \'d\' has no bench of several devices: a bench of several devices is its project\'s top (bench.circ.json); place a second device on it (#6906; the MCP\'s edit_circuit)');
   // (#7892: its bench asked, not its kind: one with no device on it, its profile FPGA)
   assert.equal(systemTopRefusal({ ...fpga(), onBench: [] }), 'the project \'p\' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)');
   // (#6714 regression: an FPGA project no longer made a multi-device project through a System document)
-  assert.equal(systemTopRefusal(fpga()), 'the project \'p\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
+  assert.equal(systemTopRefusal(fpga()), 'the project \'p\' has no bench of several devices: a bench of several devices is its project\'s top (bench.circ.json); place a second device on it (#6906; the MCP\'s edit_circuit)');
   assert.equal(systemTopRefusal({ ...asSystemProject(fpga()), onBench: TWO }), null);
 });
 
@@ -52,10 +52,10 @@ test('#5583 a module of a multi-device project as the top: its FPGA node\'s top 
   // (its top already, whatever its case: nothing to write)
   assert.deepEqual(nodeTop(sys, 'uart', 'fpga/uart.vhd'), { system: null, node: 'fpga', text: '\'uart\' is already fpga\'s top module' });
   // refused: a module in no node's folder, in a microcontroller's
-  assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
-  assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
+  assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
+  assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
   assert.deepEqual(nodeTop(sys, 'ctl', 'uno/ctl.vhd'), { error: 'uno/ctl.vhd is no program of uno (an .ino, a C or C++ source, or an assembly program)' });
-  assert.equal(NODE_UNSET_REFUSAL, 'a multi-device project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');
+  assert.equal(NODE_UNSET_REFUSAL, 'with several devices on the bench the project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');
 });
 
 test('#7533 a device\'s top unset: the FPGA node whose folder holds it none then, the others kept (one of the same name too); refusals', () => {

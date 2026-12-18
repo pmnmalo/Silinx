@@ -8,7 +8,7 @@ import { readWithin } from './paths.js';
 import { orderExamples, exampleStarts, exampleName, exampleBoardType } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
 import { systemOnBench, noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
-import { DESIGN_KIND, newSystemKind, offeredExamples, STARTS, START_IDS, startKind } from '../core/project-start.js';
+import { offeredExamples, STARTS, START_IDS, startRefusal } from '../core/project-start.js';
 import { withBenchDevices, benchDevices } from '../core/bench-shape.js';
 // (the devices on a project's bench, #7892: what it is; [] read without its bench)
 // (each with its name, #8950: its node's and its folder's, the part's label, else its id, core/bench-circuit.js boardNodeId;
@@ -317,7 +317,7 @@ export const PROJECT_TOOLS = [
       if (begins === 'circuit') {
         if (board || variant) throw toolError('start circuit: a circuit has no board');
         if (language) throw toolError('start circuit: language is an FPGA example\'s');
-        try { await P.createProject({ name, template: example, kind: DESIGN_KIND, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
+        try { await P.createProject({ name, template: example, start: 'circuit', madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: true });
         // (its bench's chip, the top module, and the parts on its ports said, #7044)
         const mb = (await import('../core/circuit-module-bench.js')).moduleBenchText(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')));
@@ -371,21 +371,20 @@ export const PROJECT_TOOLS = [
       if (isProcessorBoard(board) && (start === undefined || start === 'single')) return newProcessorProject(name, board, { runtime: runtime0, variant, language });
       if (runtime !== undefined) throw toolError('runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico, pico-w, pico2 or pico2-w)');
       // (what it begins with, its start, #6906: core/project-start.js; nothing of it kept nor said, no type of project, #7925)
-      let given;
-      if (start !== undefined) { const r = startKind(start); if (r.error) throw toolError(r.error); given = r.kind; }
-      // (a multi-device project, #4702: no board, its System document, no top document)
-      if (newSystemKind(given)) {
+      if (start !== undefined && startRefusal(start)) throw toolError(startRefusal(start));
+      // (multi-device, #4702: no board, its bench empty, no top document)
+      if (start === 'multi') {
         if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (#5202)
         if (board || variant || language !== undefined) throw toolError('start multi: a new project begins with an empty bench; place its devices on it (edit_circuit add), not board, variant or language');
-        try { await P.createProject({ name, kind: given, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
+        try { await P.createProject({ name, start, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         // (its bench alone, its System's, #6477)
         return { text: `Empty project '${name}' made: no device on its bench ${BENCH_PATH} yet. Place its boards on the bench (edit_circuit add: each a board of the bench), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then set each board's (edit_circuit set: module, firmware, interfaces).${UNTRUSTED}`, data: { project: name, board: null, system: BENCH_PATH /* (bench's old key, kept one release, #7926) */, bench: BENCH_PATH, devices: [], trusted: false } };
       }
-      const designOnly = (given ?? 'fpga') === DESIGN_KIND;
+      const designOnly = start === 'circuit';
       if (designOnly && (board || variant)) throw toolError('start circuit: a new project begins with no device; give start circuit or a board, not both');
       let device;
       if (board || variant) ({ board, device } = await boardDevice(board, variant));
-      try { await P.createProject({ name, device, board, kind: designOnly ? DESIGN_KIND : null, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
+      try { await P.createProject({ name, device, board, start: designOnly ? 'circuit' : null, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
       // (its Preferred Language, New Project's, the default when none is given, #6416; its top added as any module,
       // new_source or write_file, #5786)
       await P.updateProject(name, pj => withLanguage(pj, language !== undefined ? parseLanguage(language) : defaults.fpga));
@@ -405,7 +404,7 @@ export const PROJECT_TOOLS = [
     async run({ project: name, top, sim_top: simTop, node, update_constraints: constraints = false }) {
       const before = await readProject(name);
       if (!top && !simTop) throw toolError('give top, sim_top or both');
-      if (node != null && !(top && systemOnBench(before))) throw toolError('node: the board of a multi-device project whose top module top is to be');
+      if (node != null && !(top && systemOnBench(before))) throw toolError('node: with several devices on the bench, the board whose top module top is to be');
       // (a System: the project made a multi-device project, it its top, #5402)
       if (top && (isSystemSource(top) || isSystemFile(top))) { if (simTop) throw toolError('the bench as the top: give no sim_top with it'); return makeSystemTop(name, top); }
       // (a microcontroller's program source of a multi-device or processor board project: its node's program, its top, #7197)
@@ -488,7 +487,7 @@ export const PROJECT_TOOLS = [
       const views = await moduleViews(name, pj, nodes, tree);
       const data = { devices: devicesOf(pj, await benchNames(name)), ...benchKeys(nodes, system), benches, ...(tree ? { tree } : {}), modules: views.modules, instances: views.instances, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu || devicesApart(pj) ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, ...(retired ? { note: retired } : {}), files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, ...(simTree ? { simulationTree: simTree } : {}), flowFiles: flow };
       // (a multi-device one's: its devices on its bench, no board nor device of its own, #7631)
-      return shared({ text: [mcu ? `${name}: a single device project on the ${mcu.name} (${mcu.mcu})` : devicesApart(pj) && !processorBoardOf(pj) ? `${name}: a multi-device project, test bench ${data.simTop || '(none)'}` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
+      return shared({ text: [mcu ? `${name}: a single device project on the ${mcu.name} (${mcu.mcu})` : devicesApart(pj) && !processorBoardOf(pj) ? `${name}: several devices on its bench, test bench ${data.simTop || '(none)'}` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
         ...(retired ? [`  note: ${retired}`] : []),
         ...files.map(f => `  ${f.path} (${f.lang}, ${f.role})`), ...(data.otherFiles.length ? [`  other files: ${data.otherFiles.join(', ')}`] : []),
         ...Object.entries(hierarchy).filter(([, r]) => r.length).map(([v, r]) => `  ${v} hierarchy: ${r.join(', ')}`),

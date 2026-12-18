@@ -1,5 +1,5 @@
 // UI: a project saved before silinx.json's version 2 (#5907: its mode as the old kind) opens as it did: a Circuit
-// project of `kind: 'design'` in Circuit mode (the page's design flag, its profile Digital Logic), a System one of
+// project of `kind: 'design'` in Circuit mode (the page's no-device flag), a System one of
 // `kind: 'system'` a System; its description read through the migration, in version 2 once saved, its kind never
 // written again, a version of the project ('before a document's new format') holding it as it was; no warnings; in both
 // interfaces (SILINX_UI_INTERFACE).
@@ -19,13 +19,13 @@ const E = () => env;
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR|AVISO|ERRO)\b/.test(l));
 
 uiTest('#5907 a Circuit project of version 1 (kind design): opened in Circuit mode; saved in version 2, its kind gone, a version kept first', E, async (page) => {
-  await makeProject(env, { name: 'OldCircuit', kind: 'design' });
+  await makeProject(env, { name: 'OldCircuit', start: 'circuit' });
   const file = path.join(env.server.workspace, 'OldCircuit', 'silinx.json');
   const v1 = { ...JSON.parse(fs.readFileSync(file, 'utf8')), version: 1, kind: 'design' };
   delete v1.profile;
   fs.writeFileSync(file, `${JSON.stringify(v1, null, 2)}\n`);
   await page.openProject('OldCircuit');
-  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.projectKind, window.Silinx.project.onBench, 'kind' in window.Silinx.project, window.Silinx.project.version]), ['design', [], false, V]);
+  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.noDevice != null, window.Silinx.project.onBench, 'kind' in window.Silinx.project, window.Silinx.project.version]), [true, [], false, V]);
   // (written: in version 2, the project as it was kept first)
   // (a save that changes nothing keeps it as it was; one that changes it writes today's version, 3 since #7191)
   await page.eval(() => { window.Silinx.project.excluded = ['src/x.vhd']; return window.SilinxApp.saveProjectJson(); });
@@ -40,6 +40,6 @@ uiTest('#5907 a Circuit project of version 1 (kind design): opened in Circuit mo
   assert.deepEqual([kept.version, kept.kind], [1, 'design'], 'as it was');
   // (opened again: Circuit still)
   await page.openProject('OldCircuit');
-  assert.equal(await page.eval(() => document.documentElement.dataset.projectKind), 'design');
+  assert.equal(await page.eval(() => document.documentElement.dataset.noDevice != null), true);
   assert.deepEqual(await warnings(page), []);
 });

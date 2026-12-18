@@ -58,7 +58,7 @@ uiTest('#4257 #4322 #4619 no project: the Start and Collaboration tabs, the Star
   await open(page, 'TabsFpga');
   assert.deepEqual(await side(page), { row: true, tabs: all, active: chosen, pages: [chosen] });
   // a design and simulation project (never opened: nothing of its own kept): its tabs too, the same tab
-  await makeProject(env, { name: 'TabsDesign', kind: 'design' });
+  await makeProject(env, { name: 'TabsDesign', start: 'circuit' });
   await open(page, 'TabsDesign');
   assert.deepEqual(await side(page), { row: true, tabs: all, active: chosen, pages: [chosen] });
   await page.leftTab('collab');

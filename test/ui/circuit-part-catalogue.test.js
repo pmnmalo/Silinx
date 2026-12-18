@@ -24,7 +24,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const shown = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .part-cat-row')].map((r) => [r.dataset.part, r.textContent]));
 
 uiTest('#6563 Parts Catalogue…: its parts searched, one read and shown, added to the project and to your library; bytes not the pinned ones refused; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircCat', kind: 'design', top: '', files: { 'src/cc.circ.json': JSON.stringify(newCircuit('cc', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'CircCat', start: 'circuit', top: '', files: { 'src/cc.circ.json': JSON.stringify(newCircuit('cc', 'vhdl'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.eval(() => localStorage.removeItem('silinx.parts.library'));
   await page.openProject('CircCat');

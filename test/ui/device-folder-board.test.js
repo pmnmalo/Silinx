@@ -65,7 +65,7 @@ uiTest('#7410 Design Properties: basys2/ renamed nexys2/ with its board, its lin
 uiTest('#7925 A3 Design Properties: a board placed on a circuit, its folder basys2/ only named: its part\'s label and constraints renamed nexys2, nothing moved, no error', E, async (page) => {
   const bench = { format: 'silinx-circuit', version: 1, name: 'bench', module: '', wires: [],
     parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', constraints: 'basys2/constraints/top.ucf', lang: 'vhdl' }] };
-  await makeProject(env, { name: 'Named7925', kind: 'design', files: { 'bench.circ.json': `${JSON.stringify(bench, null, 2)}\n` } });
+  await makeProject(env, { name: 'Named7925', start: 'circuit', files: { 'bench.circ.json': `${JSON.stringify(bench, null, 2)}\n` } });
   await page.openProject('Named7925');
   await page.waitFor(() => window.Silinx.project.constraints === 'basys2/constraints/top.ucf', [], { what: 'its board on its bench' });
   assert.ok(!roots('Named7925').includes('basys2'), 'its folder only named');

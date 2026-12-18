@@ -23,7 +23,7 @@ const probes = (page) => page.eval(() => Object.values(window.Silinx.active.circ
 const mark = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-canvas [data-id=ENC1] .circ-enc-mark`).getAttribute('transform'), ED);
 
 uiTest('#5451 Circuit editor: a rotary encoder turned with ↻ and ↺ in Try it, its knob pushed; Check; its Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircEnc', kind: 'design', top: '', files: { 'src/enc.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircEnc', start: 'circuit', top: '', files: { 'src/enc.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircEnc');
   await page.eval(() => window.SilinxApp.openFile('src/enc.circ.json'));

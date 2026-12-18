@@ -23,7 +23,7 @@ const pressed = (page) => page.eval(() => [...document.querySelectorAll('#mc-fil
 for (const lang of ['en', 'pt']) {
   uiTest(`#4716 #7892 a project with no device's Check Syntax's lines under the Design filter (${lang})`, E, async (page) => {
     const name = `CheckDesign${lang}`;
-    await makeProject(env, { name, kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
+    await makeProject(env, { name, start: 'circuit', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
     await page.openProject(name);
     await page.waitFor(() => document.querySelector('#hier .row.top-mod'), [], { what: 'the drawing\'s row' });   // (no HDL file: a module of the bench, #8219)
     if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });

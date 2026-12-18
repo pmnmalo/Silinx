@@ -28,7 +28,7 @@ const inside = (page) => page.eval((ed) => {
 uiTest('#4505 Show inside: the 4023\'s gates, 1C crossing 1Y as the wires cross (a hop-over or plain); the latches\' symbol; Portuguese', () => env, async (page) => {
   const m = icBench('4023', { name: 'nand3' });
   assert.deepEqual(checkCircuit(m).map((x) => `${x.severity}: ${x.message}`), []);
-  await makeProject(env, { name: 'CrossPj', kind: 'design', top: '', files: { 'src/nand3.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'CrossPj', start: 'circuit', top: '', files: { 'src/nand3.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CrossPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.circuit.hops', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });

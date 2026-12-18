@@ -34,7 +34,7 @@ const lit = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .ci
 const title = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-selection h3`)?.textContent ?? null, ED);
 
 uiTest('Circuit editor: a box selects several items, moved, turned, deleted, copied and pasted together, one Undo each', E, async (page) => {
-  await makeProject(env, { name: 'CircMulti', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircMulti', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircMulti');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

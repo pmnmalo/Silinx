@@ -96,7 +96,7 @@ export const DEVICE_CHANGE_TOOLS = [
     name: 'change_device', title: 'Change… a device',
     description: 'Change a device of the bench, as its Change… does (#7604), in place: an FPGA\'s board (list_devices; none, then part, package and speed: on its own chip) and preferred_language, as New Project chooses them; a processor board another of its type (a MicroPython program\'s: any that runs it), its runtime. Its interfaces go to the same connectors of the new board, else its first free Pmod, else they and their cables are removed; a wire on one of its pins goes to the pin of that name, else is removed; its constraints are remapped (a port on the pin of the same name, then Auto-assign from Board) in the new format; a name that is the old board\'s default follows the board. A version is kept first.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, device: STR('The device: its name on the bench (a multi-device project\'s node, its folder\'s); default the bench\'s one device.'),
+      project: PROJECT, device: STR('The device: its name on the bench (with several devices, its folder\'s); default the bench\'s one device.'),
       board: STR('The new board (list_devices), or none: a device on its own chip (part, package, speed).'), variant: STR('Its variant (default the board\'s default).'),
       part: STR('With board none: the device, e.g. xc3s500e.'), package: STR('With board none: its package, e.g. fg320.'), speed: STR('With board none: its speed grade, e.g. -4.'),
       preferred_language: { type: 'string', enum: LANGUAGE_IDS, description: 'An FPGA\'s language: vhdl-93, vhdl-2008, verilog or systemverilog (default its own).' },

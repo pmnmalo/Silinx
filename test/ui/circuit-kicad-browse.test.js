@@ -28,7 +28,7 @@ uiTest('Browse KiCad Libraries…: the server\'s libraries, a search, a package\
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'packages-v1.json'), fs.readFileSync(new URL('pcm/packages-v1.json', FIX), 'utf8').replace('SHA_OF_THE_ZIP', sha));
   fs.writeFileSync(path.join(dir, `${sha}.zip`), zip);
-  await makeProject(env, { name: 'CircBrowse', kind: 'design', top: '', files: { 'src/b.circ.json': JSON.stringify(newCircuit('b', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'CircBrowse', start: 'circuit', top: '', files: { 'src/b.circ.json': JSON.stringify(newCircuit('b', 'vhdl'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircBrowse');
   await page.eval(() => window.SilinxApp.openFile('src/b.circ.json'));

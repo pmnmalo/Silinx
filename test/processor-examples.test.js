@@ -89,9 +89,8 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
   }
   assert.deepEqual(['gates-fpga', 'blinky-fpga', 'traffic-circuit', 'uart-avr', 'nothere'].map(exampleBoardType), ['fpga', 'fpga', null, null, 'fpga']);
   assert.deepEqual(orderExamples(['uart-avr', 'lock-pic24', 'blinky-pic24', 'lock-circuit', 'gates-fpga']), ['gates-fpga', 'lock-circuit', 'blinky-pic24', 'lock-pic24', 'uart-avr']);
-  assert.deepEqual([createRefusal(null, 'blinky-pic24'), createRefusal('fpga', 'blinky-pic24'), createRefusal('system', 'clock-pic24'), createRefusal('embedded', 'lock-pic24'), createRefusal('design', 'traffic-pic24')],
-    [null, null, 'clock-pic24 is a processor board\'s example: a single device project starts from it (mode board)', 'lock-pic24 is a processor board\'s example: a single device project starts from it (mode board)',
-      'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']);
+  assert.deepEqual([createRefusal(null, 'blinky-pic24'), createRefusal('single', 'blinky-pic24'), createRefusal('multi', 'clock-pic24'), createRefusal('circuit', 'traffic-pic24')],
+    [null, null, 'clock-pic24 is a processor board\'s example: a single device starts from it (start single)', 'a circuit starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']);
 });
 
 test('#5874 #7898 each example: a single device project of its board alone (its System of one node, its firmware in the node\'s folder, as New Project\'s starter); its C built by Silinx\'s XC16, no error nor warning', { timeout: 300000 }, async () => {

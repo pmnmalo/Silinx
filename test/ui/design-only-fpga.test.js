@@ -29,9 +29,9 @@ const offered = (page) => page.eval(async () => {
 uiTest('#3891 #7892 a project with no device: its Toolchain Settings (#8129), the Design view, Export Project with Silinx\'s alone, no Xilinx equivalents; its Language column, RTL Schematic; an FPGA project\'s', E, async (page) => {
   const sch = newDoc('board', 'vhdl');
   sch.symbols.push({ id: 'S1', type: 'fdce', x: 400, y: 300, rot: 0, mirror: false, name: 'U1', params: { init: '0' } });
-  await makeProject(env, { name: 'DrawnFpga', kind: 'design', files: { 'src/traffic.fsm.json': FSM, 'src/board.sch.json': JSON.stringify(sch) }, top: 'traffic' });
+  await makeProject(env, { name: 'DrawnFpga', start: 'circuit', files: { 'src/traffic.fsm.json': FSM, 'src/board.sch.json': JSON.stringify(sch) }, top: 'traffic' });
   await page.openProject('DrawnFpga');
-  await page.waitFor(() => document.documentElement.dataset.projectKind === 'design' && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the design project' });
+  await page.waitFor(() => document.documentElement.dataset.noDevice != null && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the design project' });
   await page.eval(() => window.SilinxApp.renderFilesPage?.());
   const d = await offered(page);
   assert.ok(d.tools.includes('Toolchain Settings…') && d.settings.includes('Toolchain Settings…'), 'Toolchain Settings…');   // (#8129: hidden before)
@@ -80,7 +80,7 @@ uiTest('#3891 #7892 a project with no device: its Toolchain Settings (#8129), th
   // an FPGA project: its toolchain, its RTL Schematic, its Implementation view, its Language column
   await makeProject(env, { name: 'FpgaPj', board: 'basys2', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('FpgaPj');
-  await page.waitFor(() => !document.documentElement.dataset.projectKind && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the FPGA project' });
+  await page.waitFor(() => document.documentElement.dataset.noDevice == null && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the FPGA project' });
   await page.eval(() => window.SilinxApp.renderFilesPage?.());
   const f = await offered(page);
   assert.ok(f.tools.includes('RTL Schematic') && f.tools.includes('Toolchain Settings…') && f.view.includes('Implementation'), JSON.stringify(f));

@@ -20,7 +20,7 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'sd', lang: 'vhdl',
 const state = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-canvas [data-id=SD1] .circ-sd-state`)].map((t) => t.textContent), ED);
 
 uiTest('#5477 Circuit editor: an SD card module drawn, Try it\'s state as it is clocked up and sent CMD0; its Part info and state in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircSd', kind: 'design', top: '', files: { 'src/sd.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircSd', start: 'circuit', top: '', files: { 'src/sd.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSd');
   await page.eval(() => window.SilinxApp.openFile('src/sd.circ.json'));

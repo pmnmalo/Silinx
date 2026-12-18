@@ -22,7 +22,7 @@ const where = (m, id) => { const p = m.parts.find((x) => x.id === id); return [p
 const wire = (m, id) => m.wires.find((w) => w.id === id).points;
 
 uiTest('Circuit editor: a breadboard dragged carries its parts, the wires follow (Keep connections); turned; copied and pasted', E, async (page) => {
-  await makeProject(env, { name: 'CircMoves', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircMoves', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircMoves');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

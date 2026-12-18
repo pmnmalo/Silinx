@@ -16,7 +16,7 @@ const P = await import('../server/projects.js');
 const listing = () => fs.readdirSync(tmp, { recursive: true }).sort();
 
 test('#5344 #6477 a multi-device project: in its own folder, its bench (its System, no System document)', async () => {
-  await P.createProject({ name: 'cd1', kind: 'system' });
+  await P.createProject({ name: 'cd1', start: 'multi' });
   const dir = P.projectDir('cd1');
   assert.deepEqual([fs.existsSync(path.join(dir, 'bench.circ.json')), fs.existsSync(path.join(dir, 'cd1.sys.json'))], [true, false]);
   const pj = await P.readProject('cd1');
@@ -26,14 +26,14 @@ test('#5344 #6477 a multi-device project: in its own folder, its bench (its Syst
 test('#5344 a multi-device project whose name carries a path: refused, nothing written', async () => {
   const before = listing();
   for (const name of ['../out', 'a/b', 'a\\b', '..', '/tmp/x', 'x/../../y']) {
-    await assert.rejects(P.createProject({ name, kind: 'system' }),
+    await assert.rejects(P.createProject({ name, start: 'multi' }),
       { status: 400, message: `invalid project name '${name}': a letter, then up to 63 letters, digits, - and _` }, name);
   }
   assert.deepEqual(listing(), before);
 });
 
 test('#5440 #7925 a multi-device project\'s profile its bench\'s, never written; the old kind id codesign no longer a multi-device project (Pedro: no compatibility)', async () => {
-  await P.createProject({ name: 'old1', kind: 'embedded' });
+  await P.createProject({ name: 'old1', start: 'multi' });
   const file = path.join(P.projectDir('old1'), 'silinx.json');
   // (format 6: what it is read from its bench, no device on it yet a circuit; written by no save)
   assert.deepEqual([JSON.parse(fs.readFileSync(file, 'utf8')).profile, (await P.readProject('old1')).profile, (await P.readProject('old1')).onBench], [undefined, undefined, []]);

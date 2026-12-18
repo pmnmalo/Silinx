@@ -16,7 +16,7 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'buzz', lang: 'vhdl',
 const shown = (page) => page.eval((ed) => { const g = document.querySelector(`${ed} .circ-canvas [data-id=BZ1]`); return [g.querySelectorAll('.circ-buzz-wave').length, g.querySelector('.circ-buzz-hz')?.textContent ?? null]; }, ED);
 
 uiTest('#5454 Circuit editor: a buzzer on a switch sounding in Try it (its waves, its tone), silent off; Check; its Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircBuzz', kind: 'design', top: '', files: { 'src/buzz.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircBuzz', start: 'circuit', top: '', files: { 'src/buzz.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircBuzz');
   await page.eval(() => window.SilinxApp.openFile('src/buzz.circ.json'));

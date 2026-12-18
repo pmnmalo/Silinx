@@ -85,7 +85,7 @@ test('a single device project with a device and no board: its bench its chip, ch
   assert.equal(partRefusal('fpga-basys2', JSON.parse(b.text), 'bench.circ.json'), null);
   assert.match(partRefusal('chip:xc3s250e-pq208', null, 'fpga/src/x.circ.json'), /^XC3S250E PQ208: only the project's bench/);
   // (Change Mode: off the bench going down to Circuit; placed on it going up with a device and no board)
-  const up = JSON.parse(benchWithBoard(missingBench(newProjectJson('c', { kind: 'design' }), []).text, null, PQ208)).parts.map((p) => [p.id, p.type]);
+  const up = JSON.parse(benchWithBoard(missingBench(newProjectJson('c', { start: 'circuit' }), []).text, null, PQ208)).parts.map((p) => [p.id, p.type]);
   assert.deepEqual(up.at(-1), ['U1', 'chip:xc3s250e-pq208']);
 });
 

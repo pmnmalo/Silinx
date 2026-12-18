@@ -15,7 +15,7 @@ const lang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).s
 async function fromExample(page, name, ex, t) {
   await page.menu(t.file, t.newProject);
   await page.waitDialog(t.wizard);
-  await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton(t.next);
   await page.waitFor((h) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === h, [t.create]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);

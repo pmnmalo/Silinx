@@ -24,7 +24,7 @@ const titles = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} 
 const press = (page, id) => page.click(`${ED} .circ-canvas [data-id="${id}"]`);   // (a real mouse click: its mousedown closed the menu, #7795)
 
 uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from the Instruments, each a node; a cable to the Terminal; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Instr', kind: 'system' });
+  await makeProject(env, { name: 'Instr', start: 'multi' });
   await page.setViewport(1440, 900);
   await page.openProject('Instr');
   await page.leftTab('design');

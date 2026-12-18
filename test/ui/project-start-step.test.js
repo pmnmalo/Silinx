@@ -30,29 +30,29 @@ const shownLabels = page => page.eval(() => [...document.querySelector('.dlg-ove
 const kindPage = page => page.eval(() => ({
   title: document.querySelector('.dlg-overlay .wiz-main h3').textContent,
   hint: document.querySelector('.dlg-overlay .wiz-main .hint').textContent,
-  cards: [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.kind, c.dataset.start, !!c.querySelector('.kind-art svg path, .kind-art svg rect'), c.querySelector('.kind-name').textContent,
+  cards: [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.start, !!c.querySelector('.kind-art svg path, .kind-art svg rect'), c.querySelector('.kind-name').textContent,
     c.querySelector('.kind-about').textContent, c.querySelector('.kind-not-yet')?.textContent ?? null, c.querySelector('input').checked, c.querySelector('input').disabled]),
   steps: [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map(s => s.textContent),
 }));
 // Digital Logic's card says nothing of FPGA or HDL (#5133: its students need not know what an FPGA is)
 // Start from's options offered (not hidden; the page's first select, the device's after it, #6143)
 const startFrom = page => page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].filter(o => !o.hidden && !o.disabled).map(o => o.value));
-const designCardText = page => page.eval(() => document.querySelector('.dlg-overlay .kind-card[data-kind=design]').textContent);
+const designCardText = page => page.eval(() => document.querySelector('.dlg-overlay .kind-card[data-start=circuit]').textContent);
 const openWizard = async (page, l) => {
   await page.menu(l.file, l.item).catch(() => page.menu(l.file, L.en.item));
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s kind' });
 };
 
-// (the three starts, #5754, #7925 A3: Circuit, Single device, Multi-device, each the kind it makes, its start, its drawing)
+// (the three starts, #5754, #7925 A3: Circuit, Single device, Multi-device, each its start, its drawing)
 const EN_CARDS = [
-  ['design', 'circuit', true, 'Circuit', 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.', null, false, false],
-  ['fpga', 'single', true, 'Single device', 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.', null, true, false],
-  ['system', 'multi', true, 'Multi-device', 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.', null, false, false],
+  ['circuit', true, 'Circuit', 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.', null, false, false],
+  ['single', true, 'Single device', 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.', null, true, false],
+  ['multi', true, 'Multi-device', 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.', null, false, false],
 ];
 const PT_CARDS = [
-  ['design', 'circuit', true, 'Circuito', 'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada, onde se ligam portas, flip-flops e circuitos integrados; esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.', null, false, false],
-  ['fpga', 'single', true, 'Dispositivo único', 'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.', null, true, false],
-  ['system', 'multi', true, 'Multidispositivo', 'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.', null, false, false],
+  ['circuit', true, 'Circuito', 'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada, onde se ligam portas, flip-flops e circuitos integrados; esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.', null, false, false],
+  ['single', true, 'Dispositivo único', 'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.', null, true, false],
+  ['multi', true, 'Multidispositivo', 'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.', null, false, false],
 ];
 
 // what of an FPGA the interface shows of the open project (none in a project with no FPGA; its HDL shown, #7892): the
@@ -85,7 +85,7 @@ const NOTHING_PT = { ...NOTHING, tasks: ['Implementar'] };
 // a project with no FPGA made through the kind page (`l`: its language's buttons), a state diagram its top (added after it)
 async function makeNoFpga(page, name, l) {
   await openWizard(page, l);
-  await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton(l.next);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.dialogButton(l.next);
@@ -110,22 +110,22 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
     steps: ['Start with', 'Create New Project', 'Project Summary'] });   // (its settings the name's page's, #6143)
   assert.doesNotMatch(await designCardText(page), /FPGA|HDL/);
   // (System: chosen by its card, #4702; the FPGA chosen back)
-  await page.click('.dlg-overlay .kind-card[data-kind=system]');
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'system');
-  await page.click('.dlg-overlay .kind-card[data-kind=fpga]');
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'fpga');
+  await page.click('.dlg-overlay .kind-card[data-start=multi]');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'multi');
+  await page.click('.dlg-overlay .kind-card[data-start=single]');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'single');
   // FPGA (the default): Start from as before
   await page.dialogButton('Next >');
   assert.equal(await h3(page), 'Create New Project');
   assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Example:']);
   // back, Circuit: its examples alone to start from (#5757: the drawings-only ones); its kind kept going back and forth
   await page.dialogButton('< Back');
-  await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton('Next >');
   assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Example:']);
   assert.deepEqual(await startFrom(page), ['empty', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);   // (the Circuit examples, #5779, #7044)
   await page.dialogButton('< Back');
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'design');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'circuit');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(await warnings(page), []);
@@ -166,7 +166,7 @@ uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuit
 
 uiTest('#5757 New Project: a Circuit project from the gates example, no board, no constraints, nothing of an FPGA shown', E, async (page) => {
   await openWizard(page, L.en);
-  await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'GatesC');
   await page.fill('.dlg-overlay .wiz-main select', 'gates-circuit');   // (gates-fpga an FPGA example only since #7044)
@@ -186,7 +186,7 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
 // (#5779: a Circuit version of an example, made by New Project ▸ Circuit; in Portuguese its Start from's option)
 async function circuitExample(page, name, l, example) {
   await openWizard(page, l);
-  await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton(l.next);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', example);
@@ -210,7 +210,7 @@ uiTest('#5779 in Portuguese: New Project ▸ Circuito ▸ lock-circuit, its Star
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await openWizard(page, L.pt);
-    await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+    await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
     await page.dialogButton(L.pt.next);
     assert.ok(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select option')].some(o => o.value === 'lock-circuit' && !o.hidden && /^Exemplo: lock-circuit$/.test(o.textContent))));
     await page.dialogButton(L.pt.cancel);

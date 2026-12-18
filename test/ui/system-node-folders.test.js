@@ -22,7 +22,7 @@ uiTest('#5488 an old multi-device project (its System document of version 1): no
   assert.deepEqual(await errors(page), []);   // (not read: no System from it, #7925)
   // (its document opened: a text file, why it is not the bench said)
   await page.eval(() => window.SilinxApp.openFile('old.sys.json'));
-  const said = 'WARNING: old.sys.json: opened as a text file, not migrated onto a bench: a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again in a new multi-device project, each node\'s files in its folder';
+  const said = 'WARNING: old.sys.json: opened as a text file, not migrated onto a bench: a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again on a new project\'s bench (start multi), each device\'s files in its folder';
   await page.waitFor((s) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === s), [said], { what: 'the old System said' });
   assert.deepEqual((await consoleLines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), [said]);
 });

@@ -25,7 +25,7 @@ uiTest('Circuit editor: a 7442 decoder written once in VHDL: Parts panel, Check,
     p.x = -14; p.y = 5 * k;
     w.points[0] = [p.x, p.y];
   });
-  await makeProject(env, { name: 'CircDecoder', kind: 'design', top: '', files: { 'src/c7442.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'CircDecoder', start: 'circuit', top: '', files: { 'src/c7442.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircDecoder');
   await page.eval(() => window.SilinxApp.openFile('src/c7442.circ.json'));

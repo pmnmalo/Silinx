@@ -28,7 +28,7 @@ async function loaded(name) {
 }
 async function example(name, template) { await P.createProject({ name, template }); return loaded(name); }
 async function processor(name, board) {
-  await P.createProject({ name, kind: 'embedded', bench: false });
+  await P.createProject({ name, start: 'multi', bench: false });
   const r = processorProject(await P.readProject(name), board);
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);

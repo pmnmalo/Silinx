@@ -30,7 +30,7 @@ uiTest('Circuit editor: a KiCad LED and slide switch behave as the library\'s (#
   const m = newCircuit('kp', 'vhdl', { breadboard: false });
   m.parts.push({ id: 'P1', type: 'supply', x: -20, y: -20 }, { id: 'S1', type: T('SW_SPDT'), x: 0, y: 0 }, { id: 'D1', type: T('LED_Green'), x: 10, y: 1 });
   m.wires.push({ id: 'w1', points: [[-20, -20], [0, 0]] }, { id: 'w2', points: [[-20, -19], [2, 0]] }, { id: 'w3', points: [[1, 0], [10, 0]] }, { id: 'w4', points: [[10, 1], [-20, -19]] });
-  await makeProject(env, { name: 'CircKiParts', kind: 'design', top: '', files: { 'src/kp.circ.json': JSON.stringify(m, null, 2), 'parts/p.kicad_sym': LIB, 'parts/leds.pretty/LED_D5.0mm_test.kicad_mod': LED_FP } });
+  await makeProject(env, { name: 'CircKiParts', start: 'circuit', top: '', files: { 'src/kp.circ.json': JSON.stringify(m, null, 2), 'parts/p.kicad_sym': LIB, 'parts/leds.pretty/LED_D5.0mm_test.kicad_mod': LED_FP } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKiParts');
   await page.eval(() => window.SilinxApp.openFile('src/kp.circ.json'));

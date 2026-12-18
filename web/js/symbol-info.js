@@ -15,7 +15,7 @@ import { composition, levelLine } from '/core/symlib.js';
 import { getLanguage, onLanguageChange } from './i18n.js';
 import { esc, h } from './dom.js';
 import { dialog } from './ui.js';
-import { designKind } from './project-device-flag.js';
+import { noDeviceOpen } from './project-device-flag.js';
 import { trustedHtml } from '../../core/trusted-types.js';
 
 
@@ -183,7 +183,7 @@ export function openSymbolInfo(opts) {
       for (const p of d.params) pt.append(h('label', { class: 'sd-param' }, h('span', { text: p.label }), paramInput(p, lang)));
       side.append(pt, h('div', { class: 'sd-note', text: T('Change the parameters to see the tables and the HDL update (the placed symbol is not changed).', lang) }));
     }
-    if (d.xilinx.length && !designKind()) side.append(h('div', { class: 'sd-xil' }, h('div', { class: 'sd-h4', text: T('Xilinx library equivalents', lang) }), h('div', { class: 'sd-xnames', text: d.xilinx.join(', ') })));
+    if (d.xilinx.length && !noDeviceOpen()) side.append(h('div', { class: 'sd-xil' }, h('div', { class: 'sd-h4', text: T('Xilinx library equivalents', lang) }), h('div', { class: 'sd-xnames', text: d.xilinx.join(', ') })));
     const main = h('div', { class: 'sd-main' });
     main.append(h('h3', { text: T('Description', lang) }), ...d.text.map(t => h('p', { text: t })));
     if (d.formula) main.append(h('div', { class: 'sd-formula' }, h('span', { text: `${T('Formula', lang)}: ` }), h('code', { text: d.formula })));

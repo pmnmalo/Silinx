@@ -19,7 +19,7 @@ const read = (page) => page.eval(async () => {
 });
 
 uiTest('#7925 a bench holding no device: the Design pane the bench\'s row alone; its devices placed, each its row', E, async (page) => {
-  await makeProject(env, { name: 'Empty', kind: 'system' });
+  await makeProject(env, { name: 'Empty', start: 'multi' });
   await page.openProject('Empty');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]'), [], { what: 'the project\'s row' });
@@ -38,12 +38,12 @@ uiTest('#7925 a bench holding no device: the Design pane the bench\'s row alone;
 });
 
 uiTest('#7925 Simulate\'s tree by the bench: a bench of two devices its devices\' tree; a bench of none the test benches\'', E, async (page) => {
-  await makeProject(env, { name: 'Wired', kind: 'design' });
+  await makeProject(env, { name: 'Wired', start: 'circuit' });
   await writeWs(env, 'Wired', 'bench.circ.json', bench([{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }]));
   await page.openProject('Wired');
   const tree = () => page.eval(async () => [window.Silinx.project.onBench.length, (await import('/js/tasks-sim-panel.js')).benchTree(window.Silinx.project)]);
   assert.deepEqual(await tree(), [2, true]);
-  await makeProject(env, { name: 'Bare', kind: 'system' });
+  await makeProject(env, { name: 'Bare', start: 'multi' });
   await page.openProject('Bare');
   assert.deepEqual(await tree(), [0, false]);
 });

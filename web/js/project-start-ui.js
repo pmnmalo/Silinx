@@ -1,7 +1,7 @@
-// Silinx - the project's kind in New Project (#3780, core/project-start.js): an FPGA project (a board and a device), or a
-// design and simulation project (no board, no device, no flow, no HDL shown), or a System; New Project asks what it starts with on
-// its first page (web/js/project-start-step.js, #5041, #5754). No Change Mode since #6906: what a project is comes from its
-// bench (web/js/bench-shape-ui.js).
+// Silinx - New Project's start (#3780, core/project-start.js; #7892: no kind of project): one device (a board and a device),
+// none (a circuit: no board, no device, no flow) or several (multi-device), asked on its first page
+// (web/js/project-start-step.js, #5041, #5754). No Change Mode since #6906: what a project is comes from its bench
+// (web/js/bench-shape-ui.js).
 import { exampleStarts, exampleBoardType, exampleBoardOf } from '/core/examples.js';
 import { boardsOfType, examplesFit } from '/core/processor-board.js';
 import { benchFileOf } from '/core/bench-doc.js';
@@ -9,21 +9,22 @@ import { api } from './api.js';
 import { app } from './app.js';
 
 /**
- * Shows the fields of an FPGA project (`fpga`: the inputs of a form-grid, each after its label) only when `isDesign()`
- * says no (nor `isSystem()`, a System's profile chosen). Returns the function that applies it (called again when the
- * choice changes).
+ * Shows a single device's fields (`fpga`: the inputs of a form-grid, each after its label) only when `off()` says no (a
+ * circuit or multi-device chosen: no device, or each device its own board). Returns the function that applies it (called
+ * again when the choice changes).
  */
-export function kindFields(isDesign, fpga, isSystem = () => false) {
+export function startFields(off, fpga) {
   const apply = () => {
-    const off = isDesign() || isSystem();   // (a System's profile, #5440: its nodes name their boards)
-    for (const el of fpga) for (const x of [el, el.previousElementSibling]) if (x) x.style.display = off ? 'none' : '';
+    const hide = off();
+    for (const el of fpga) for (const x of [el, el.previousElementSibling]) if (x) x.style.display = hide ? 'none' : '';
   };
   apply();
   return apply;
 }
 
-/** New Project's settings page of a multi-device project (#4702): what stands for the device and the flow. */
-export const SYSTEM_NOTE = 'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
+/** New Project's settings page for multi-device, and Project Properties' for a bench of several devices with no top
+ *  (#4702, #7892): what stands for the device and the flow. */
+export const DEVICES_NOTE = 'Several devices on its bench, each its own board: each FPGA with its pins, each microcontroller with its firmware; the project has no board of its own.';
 
 /** New Project's Start from for the start chosen (#4702, #5757: core/examples.js exampleStarts): a multi-device project's the
  *  System examples, a Circuit project's the Circuit examples, a single device project's the others (the test designs: a Board

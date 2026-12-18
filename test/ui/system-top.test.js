@@ -93,8 +93,8 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   assert.deepEqual(await project(page), before);
   // a module in no node's folder: refused, the System still its top
   await page.eval(() => window.SilinxApp.setTop('lone', false));
-  await page.waitConsole(/^ERROR: Set as Top Module: 'lone' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder$/m);
+  await page.waitConsole(/^ERROR: Set as Top Module: 'lone' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder$/m);
   assert.deepEqual(await project(page), before);
-  assert.deepEqual(await warnings(page), ['ERROR: Set as Top Module: \'lone\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder']);
+  assert.deepEqual(await warnings(page), ['ERROR: Set as Top Module: \'lone\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder']);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

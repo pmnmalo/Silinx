@@ -26,7 +26,7 @@ const types = (page) => page.eval(() => window.Silinx.active.circuitEditor.getMo
 const files = async (name) => (await env.server.api('GET', `/api/projects/${name}`)).fileTree;
 
 uiTest('#6906 a board placed on a circuit\'s bench: the project its single device, its board the board placed, the console says it', E, async (page) => {
-  await makeProject(env, { name: 'ShapeC', kind: 'design' });
+  await makeProject(env, { name: 'ShapeC', start: 'circuit' });
   await openBench(page, 'ShapeC');
   assert.deepEqual(await types(page), ['supply', 'breadboard-full']);   // (a new Circuit project's bench: a full breadboard and its supply, bb1580d66)
   await page.eval(async () => {

@@ -17,7 +17,7 @@ const shown = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .
 const centre = (page, sel) => page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
 
 uiTest('Circuit editor: the Properties show the Circuit\'s section with nothing selected, only the selection\'s with a part or a wire; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircProps', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircProps', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircProps');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

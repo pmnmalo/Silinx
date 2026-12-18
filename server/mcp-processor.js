@@ -22,7 +22,7 @@ export async function newProcessorProject(name, board, { runtime, variant, langu
   // (checked before anything is made: the board, the runtime)
   const check = processorProject({ name, files: [] }, board, { runtime });
   if (check.error) throw toolError(check.error);
-  try { await P.createProject({ name, kind: 'embedded', madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }   // (its bench its board's alone, written below, #7735)
+  try { await P.createProject({ name, start: 'multi', madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }   // (its bench its board's alone, written below, #7735)
   // (its language the preferences' default, #7735, #7192: a C board's C or C++, a Python board's firmware unless `runtime`)
   const languages = (await (await import('./toolchain.js')).loadConfig()).languages;
   const r = processorProject(await P.readProject(name), board, { runtime, languages });

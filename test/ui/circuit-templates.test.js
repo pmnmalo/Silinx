@@ -24,7 +24,7 @@ async function insert(page, id, params, t) {
 }
 
 uiTest('#7056 Templates…: a full breadboard and its supply, a counter with its display, inserted below, undone; English and Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Tpl', kind: 'design', files: { 'src/lab.circ.json': JSON.stringify(circuitTemplate('boards', { n: 1, size: 'half' }, { name: 'lab' }), null, 2) } });
+  await makeProject(env, { name: 'Tpl', start: 'circuit', files: { 'src/lab.circ.json': JSON.stringify(circuitTemplate('boards', { n: 1, size: 'half' }, { name: 'lab' }), null, 2) } });
   await page.openProject('Tpl');
   await page.eval(async () => (await import('/js/drawings.js')).openCircuit('src/lab.circ.json'));
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the circuit editor' });

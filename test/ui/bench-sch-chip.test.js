@@ -15,7 +15,7 @@ const ED = '.doc:not([hidden])';
 const lit = (page, id) => page.eval((ed, i) => !!document.querySelector(`${ed} .circ-canvas [data-id=${i}] .circ-led`)?.classList.contains('lit'), ED, id);
 
 uiTest('#8219 the bench\'s schematic chip runs by its Try it engine: the crossing\'s car lamps lit', E, async (page) => {
-  await makeProject(env, { name: 'SchChip', template: 'traffic-circuit', kind: 'design', });
+  await makeProject(env, { name: 'SchChip', template: 'traffic-circuit', start: 'circuit', });
   await page.openProject('SchChip');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => window.Silinx.project?.name === 'SchChip' && !!window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });

@@ -66,8 +66,8 @@ test('#7013 a new project\'s device folder: its board\'s id, else its chip\'s pa
   assert.equal(deviceDir(j), 'basys2');
   assert.equal(newProjectJson('p', { board: 'basys2' }).constraints, 'constraints/top.ucf', 'no folder: at its root as before');
   assert.deepEqual(newProjectDirs(null, 'basys2'), ['basys2/src', 'basys2/sim', 'basys2/constraints']);
-  assert.deepEqual(newProjectDirs('fpga', 'basys2'), ['basys2/src', 'basys2/sim', 'basys2/constraints']);
-  assert.deepEqual(newProjectDirs('design', 'basys2'), ['src', 'sim'], 'a design and simulation project\'s at its root');
+  assert.deepEqual(newProjectDirs('single', 'basys2'), ['basys2/src', 'basys2/sim', 'basys2/constraints']);
+  assert.deepEqual(newProjectDirs('circuit', 'basys2'), ['src', 'sim'], 'a Circuit project\'s at its root (#7892: its start)');
   assert.deepEqual(newProjectDirs(null), ['src', 'sim', 'constraints']);
 });
 

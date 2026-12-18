@@ -28,7 +28,7 @@ const place = (page, type) => page.eval(async (ed, t) => {
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 
 uiTest('#6590 #6906 #7716 the Parts panel: the bench and its circuits (src/) its boards and instruments, a device\'s own circuit none (#6809); every project\'s bench all, no mode refusing them', E, async (page) => {
-  await makeProject(env, { name: 'ModeC', kind: 'design', files: { 'src/c.circ.json': C } });
+  await makeProject(env, { name: 'ModeC', start: 'circuit', files: { 'src/c.circ.json': C } });
   await openCircuit(page, 'ModeC', 'src/c.circ.json');
   // (a circuit of the bench's, src/: its boards, chips and instruments too, as the bench's, #7716)
   const c = await groups(page);

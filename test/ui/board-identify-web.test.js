@@ -25,7 +25,7 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('.dlg .iden
 
 async function madeNucleo(name) {
   const api = env.server.api;
-  await api('POST', '/api/projects', { name, template: 'empty', kind: 'embedded', bench: false });
+  await api('POST', '/api/projects', { name, template: 'empty', start: 'multi', bench: false });
   const pj = await api('GET', `/api/projects/${encodeURIComponent(name)}`);
   delete pj.fileTree;
   const r = processorProject(pj, 'nucleo-f401re');

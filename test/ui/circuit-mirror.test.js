@@ -30,7 +30,7 @@ async function partMenu(page, id, label) {
 }
 
 uiTest('#8554 Circuit editor: a part mirrored (Ctrl+M, the toolbar, its menu) and turned back (Shift+R), its wires following; Properties; saved, reloaded, undone', E, async (page) => {
-  await makeProject(env, { name: 'CircMirror', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(withResistor(), null, 2) } });
+  await makeProject(env, { name: 'CircMirror', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(withResistor(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircMirror');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

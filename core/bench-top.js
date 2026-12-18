@@ -19,7 +19,7 @@ import { nodeDevice } from './bench-fpga-project.js';
 export function systemTopRefusal(pj) {
   if (!systemsOn()) return SYSTEMS_OFF;
   if (noDevice(pj)) return `the project '${pj.name}' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)`;
-  if (!systemOnBench(pj)) return `the project '${pj.name}' is no multi-device project: a multi-device project's top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
+  if (!systemOnBench(pj)) return `the project '${pj.name}' has no bench of several devices: a bench of several devices is its project's top (bench.circ.json); place a second device on it (#6906; the MCP's edit_circuit)`;
   return null;
 }
 
@@ -85,7 +85,7 @@ function topNode(sys, mod, file, node) {
     if (users.length === 1) return users[0];
     return { error: `'${mod}' is a Library module: say which board's top it is (${users.map(x => x.id).join(', ') || 'none lists it'})` };
   }
-  return { error: `'${mod || file}' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder` };
+  return { error: `'${mod || file}' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder` };
 }
 
 /**
@@ -127,4 +127,4 @@ export function nodeUntop(sys, mod, file = null, { node = null } = {}) {
 
 /** What a multi-device project's Unset as Top Module unsets (#5583, #7533): a board's top module, never the project's top,
  *  its System. */
-export const NODE_UNSET_REFUSAL = 'a multi-device project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module';
+export const NODE_UNSET_REFUSAL = 'with several devices on the bench the project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module';

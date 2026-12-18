@@ -14,7 +14,7 @@ import { h } from './dom.js';
 import { moduleNameInput } from './module-name-field.js';
 import { reservedError } from '/core/reserved.js';
 import { naturalCompare } from '/core/hier-order.js';
-import { designKind } from './project-device-flag.js';
+import { noDeviceOpen } from './project-device-flag.js';
 import { clone, snap, KEYS } from './sch-editor.js';
 import { mountMultiProps } from './sch-multi.js';
 import { mountCompareTicks } from './sch-compare.js';
@@ -225,7 +225,7 @@ export function mountProps(ctx) {
         const el = chk(!!S.ff[q], () => retype(doc(), s, t, modules()));
         el.dataset.ff = q;
         if (!t) el.disabled = true;
-        propBody.append(field(label, el, t ? null : designKind() ? 'not with the other inputs chosen' : 'not with the other inputs chosen (no such Xilinx flip-flop)'));
+        propBody.append(field(label, el, t ? null : noDeviceOpen() ? 'not with the other inputs chosen' : 'not with the other inputs chosen (no such Xilinx flip-flop)'));
       }
     }
     if (s.type === 'module') {

@@ -216,7 +216,7 @@ async function gestures(page, cfg) {
 uiTest('#4291 the editors\' view gestures are the schematic\'s: smooth wheel and pinch zoom about the pointer, trackpad pan, two fingers, Safari\'s pinch (#4296), Space and the middle button pan, within the zoom\'s limits (schematic, circuit, ASM chart, state diagram, Petri net)', E, async (page) => {
   const doc = newDoc('vg', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'and2', x: 200, y: 120, rot: 0, mirror: false, name: 'XLXI_1', params: { width: 1 } });
-  await makeProject(env, { name: 'ViewGestures', kind: 'design', top: '', files: {
+  await makeProject(env, { name: 'ViewGestures', start: 'circuit', top: '', files: {
     'src/vg.sch.json': JSON.stringify(doc),
     'src/half_adder.circ.json': JSON.stringify(halfAdder()),
     'src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')),

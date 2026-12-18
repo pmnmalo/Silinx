@@ -33,7 +33,7 @@ const shown = page => page.eval(() => {
     buttons: [...document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=impact])')].filter(b => !b.hidden).map(b => b.dataset.cmd),
     tasks: [...new Set([...document.querySelectorAll('.task-btn')].filter(visible).map(b => b.dataset.task))],
     implTab: !document.getElementById('task-procs-tab')?.hidden,
-    kind: document.documentElement.dataset.projectKind || null,
+    noDevice: document.documentElement.dataset.noDevice != null,
   };
 });
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
@@ -41,8 +41,8 @@ const warnings = async page => (await page.consoleText()).split('\n').filter(l =
 uiTest('#3780 New Project: Design and simulation only, no board, no device, its drawing with no HDL file (#8219); the flow shown, disabled with the reason (#8129)', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
-  // (its kind first, #5041: Digital Logic, #5133; then its name and its examples, #5757: no Project Mode field)
-  await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+  // (its start first, #5041: Digital Logic, #5133; then its name and its examples, #5757: no Project Mode field)
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Drawn');
@@ -73,13 +73,13 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, its 
   const why = 'Place an FPGA on the bench to implement or program it';
   assert.deepEqual(s.menuOff, [['Implement Top Module', why], ['I/O Pin Planning', why], ['iMPACT (Configure Target Device)', why], ['Implemented Design (FPGA View)', why], ['Design Summary', why]]);
   // (every step of the toolbar shown, #8129: Simulate and Try it enabled, Implement and Program disabled with the reason)
-  assert.deepEqual([s.steps, s.stepsOff, s.buttons, s.kind], [['check', 'simulate', 'implement', 'try', 'program'], [['implement', why], ['program', why]], ['run', 'impact'], 'design']);
+  assert.deepEqual([s.steps, s.stepsOff, s.buttons, s.noDevice], [['check', 'simulate', 'implement', 'try', 'program'], [['implement', why], ['program', why]], ['run', 'impact'], true]);
   assert.deepEqual([s.tasks, s.implTab], [['edit', 'sim', 'impl', 'collab'], true]);   // (every task, #8129; Implement and Collaborate Design's tabs, #8388)
   assert.deepEqual(await warnings(page), []);
 });
 
 uiTest('#7074 a top drawing added through the API while the project is still opening (the wizard\'s): once its opening is done, no "Not made" warning', E, async (page) => {
-  await makeProject(env, { name: 'Opening', kind: 'design', files: {} });
+  await makeProject(env, { name: 'Opening', start: 'circuit', files: {} });
   // (opened as the wizard opens it, not awaited: S.project is the project as its opening starts, its drawings' check after)
   await page.eval(() => { window.SilinxApp.openProject('Opening'); });
   await page.waitFor(() => window.Silinx.project?.name === 'Opening', [], { what: 'project Opening open' });
@@ -94,7 +94,7 @@ uiTest('#7074 a top drawing added through the API while the project is still ope
 });
 
 uiTest('#7892 a project with no device: its drawing with no HDL file (#8219), an HDL file added as any project\'s, New Source\'s drawings and HDL with a Language; HLS\'s C, register maps and memory files (#8132), in Portuguese too', E, async (page) => {
-  await makeProject(env, { name: 'DrawnFsm', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
+  await makeProject(env, { name: 'DrawnFsm', start: 'circuit', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnFsm');
   await page.waitFor(() => document.querySelector('#hier .row.top-mod'), [], { what: 'the drawing\'s row' });
   await projectSettled(page);
@@ -139,7 +139,7 @@ uiTest('#7892 regression: a single device\'s board deleted from its bench: the f
   await page.openProject('OffBench');
   await page.waitFor(() => window.Silinx.project?.name === 'OffBench' && document.querySelector('#hier .row.top-mod'), [], { what: 'OffBench open' });
   let s = await shown(page);
-  assert.deepEqual([s.steps.includes('implement'), s.buttons, s.kind], [true, ['run', 'impact'], null]);
+  assert.deepEqual([s.steps.includes('implement'), s.buttons, s.noDevice], [true, ['run', 'impact'], false]);
   const board = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'OffBench', 'bench.circ.json'), 'utf8')).parts.find(p => p.type === 'fpga-basys2');
   // its row's Delete, its sources leaving the project (asked)
   await page.leftTab('design');
@@ -148,7 +148,7 @@ uiTest('#7892 regression: a single device\'s board deleted from its bench: the f
   await page.click('body > .menu-popup .mi', { text: 'Delete' });
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the question' });
   await page.click('.dlg-overlay button', { text: 'Delete' });
-  await page.waitFor(() => document.documentElement.dataset.projectKind === 'design', [], { what: 'no device on its bench' });
+  await page.waitFor(() => document.documentElement.dataset.noDevice != null, [], { what: 'no device on its bench' });
   s = await shown(page);
   // (no device on its bench: no flow, whatever it was, #7925 A3)
   assert.deepEqual([s.steps.includes('implement'), s.stepsOff.map(x => x[0]), s.buttons, await page.eval(() => window.Silinx.project.onBench)], [true, ['check', 'implement', 'program'], ['run', 'impact'], []]);
@@ -161,6 +161,6 @@ uiTest('#7892 regression: a single device\'s board deleted from its bench: the f
     d.circuitEditor.applyModel({ ...m, parts: [...m.parts, b] }, { mine: true });
     await (await import('/js/app.js')).flushDoc(d);
   }, board);
-  await page.waitFor(() => !document.documentElement.dataset.projectKind && [...document.querySelectorAll('#toolbar .m-step')].some(b => b.dataset.step === 'implement' && !b.disabled), [], { what: 'the flow back' });
+  await page.waitFor(() => document.documentElement.dataset.noDevice == null && [...document.querySelectorAll('#toolbar .m-step')].some(b => b.dataset.step === 'implement' && !b.disabled), [], { what: 'the flow back' });
   assert.deepEqual(await warnings(page), []);
 });

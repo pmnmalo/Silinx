@@ -22,7 +22,7 @@ const points = (page, id) => page.eval((i) => window.Silinx.active.circuitEditor
 const waitPoints = (page, id, pts, what) => page.waitFor((i, p) => JSON.stringify(window.Silinx.active.circuitEditor.getModel().wires.find((w) => w.id === i).points) === p, [id, JSON.stringify(pts)], { what });
 
 uiTest('#4930 #4931 Circuit editor: a wire\'s end dragged to another hole, its bends dragged, added and removed; undone', E, async (page) => {
-  await makeProject(env, { name: 'WireEdit', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'WireEdit', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('WireEdit');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

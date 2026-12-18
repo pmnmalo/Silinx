@@ -28,7 +28,7 @@ const ARCH_ALLOWED = new Map([
 const KIND_ALLOWED = new Map([
   ['web/js/design-bench.js', 8], ['web/js/device-menu.js', 1], ['core/regmap-header.js', 2] /* the Header's place, drawings-regs.js's and design-bench.js's mcuFolder, #8948 */,
   ['web/js/link-open.js', 1], ['web/js/processor-shield-ui.js', 1],
-  ['web/js/project-start-step.js', 2], ['web/js/summary.js', 1],
+  ['web/js/summary.js', 1],
   ['web/js/bench-constraints-ui.js', 2], ['web/js/bench-emu-open.js', 1],
   ['web/js/bench-emu-view.js', 1], ['web/js/bench-emulate-ui.js', 1], ['web/js/bench-implement-tree.js', 4],
   ['web/js/bench-open.js', 3], ['web/js/bench-processes.js', 5], ['web/js/bench-program-ui.js', 1],
@@ -36,7 +36,7 @@ const KIND_ALLOWED = new Map([
   ['core/adept.js', 1], ['core/avr-compile.js', 1], ['core/bench-fpga-build.js', 1], ['core/drawing-code.js', 1],
   ['core/ftdi-jtag.js', 1], ['core/ila-link.js', 1], ['core/lattice-sram.js', 1],
   ['core/processor-shield.js', 3],
-  ['core/project-defaults.js', 1], ['core/project-devices.js', 1], ['core/project-migrations.js', 2], ['core/project-device-info.js', 4],
+  ['core/project-devices.js', 1], ['core/project-migrations.js', 2], ['core/project-device-info.js', 4],
   ['core/serial-line.js', 1], ['core/source-types.js', 3],
   ['core/bench-alone.js', 1], ['core/bench-build.js', 14], ['core/bench-check-circuit.js', 1],
   ['core/bench-check.js', 12], ['core/bench-circuit.js', 3], ['core/bench-constraints.js', 1],

@@ -14,7 +14,7 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const colour = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-color-in`)?.value, ED);
 
 uiTest('Circuit editor: a wire\'s Colour in its Properties, drawn, saved, undone (#3898, #4121)', E, async (page) => {
-  await makeProject(env, { name: 'WireCol', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'WireCol', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('WireCol');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

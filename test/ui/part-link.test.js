@@ -21,8 +21,8 @@ const packed = async (text) => toBase64url(new Uint8Array(await browserCodec().d
 
 uiTest('#6394 a part\'s link: copied from the Parts panel, given to the running app, its part shown and added; broken and hostile links refused; Portuguese', E, async (page) => {
   const m = newCircuit('pl', 'vhdl');
-  await makeProject(env, { name: 'PartLink', kind: 'design', top: '', files: { 'src/pl.circ.json': JSON.stringify(m, null, 2), 'parts/maj3.silinx-part.json': MAJ3 } });
-  await makeProject(env, { name: 'PartLink2', kind: 'design', top: '', files: { 'src/pl.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'PartLink', start: 'circuit', top: '', files: { 'src/pl.circ.json': JSON.stringify(m, null, 2), 'parts/maj3.silinx-part.json': MAJ3 } });
+  await makeProject(env, { name: 'PartLink2', start: 'circuit', top: '', files: { 'src/pl.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.eval(() => localStorage.removeItem('silinx.parts.library'));
   await page.openProject('PartLink');

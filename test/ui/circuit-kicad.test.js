@@ -35,7 +35,7 @@ const LIB = `(kicad_symbol_lib\n\t(version 20251024)\n\t(generator "t")\n\t${AND
 uiTest('Circuit editor: a project\'s KiCad parts in the Parts panel, placed, their Part info, Check; Import KiCad Part…; Portuguese', E, async (page) => {
   const m = newCircuit('kc', 'vhdl');
   m.parts.push({ id: 'U1', type: T('74HC00'), x: 40, y: 20 }, { id: 'M1', type: T('SENSOR'), x: 40, y: 30 });
-  await makeProject(env, { name: 'CircKicad', kind: 'design', top: '', files: { 'src/kc.circ.json': JSON.stringify(m, null, 2), 'parts/ttl.kicad_sym': fs.readFileSync(new URL('ttl.kicad_sym', FIX), 'utf8'),
+  await makeProject(env, { name: 'CircKicad', start: 'circuit', top: '', files: { 'src/kc.circ.json': JSON.stringify(m, null, 2), 'parts/ttl.kicad_sym': fs.readFileSync(new URL('ttl.kicad_sym', FIX), 'utf8'),
     'parts/imported.pretty/Module_1x04.kicad_mod': fs.readFileSync(new URL('imported.pretty/Module_1x04.kicad_mod', FIX), 'utf8') } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKicad');
@@ -129,7 +129,7 @@ uiTest('Circuit editor: a KiCad part drawn only by its footprint\'s drawing (#43
     (property "ki_keywords" "LED") (property "Footprint" "leds:LED_D5.0mm_test") (symbol "LED_Red_5mm_1_1" ${pin('passive', 1, 'K')} ${pin('passive', 2, 'A')})))`;
   const m = newCircuit('kl', 'vhdl');
   m.parts.push({ id: 'D1', type: 'parts/leds.kicad_sym#LED_Red_5mm', x: 10, y: 8 });
-  await makeProject(env, { name: 'CircKicadLook', kind: 'design', top: '', files: { 'src/kl.circ.json': JSON.stringify(m, null, 2), 'parts/leds.kicad_sym': lib,
+  await makeProject(env, { name: 'CircKicadLook', start: 'circuit', top: '', files: { 'src/kl.circ.json': JSON.stringify(m, null, 2), 'parts/leds.kicad_sym': lib,
     'parts/leds.pretty/LED_D5.0mm_test.kicad_mod': fs.readFileSync(new URL('../../parts.pretty/LED_D5.0mm_test.kicad_mod', FIX), 'utf8') } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKicadLook');

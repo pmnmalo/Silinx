@@ -15,10 +15,10 @@ uiTest('#4194 the truth table\'s HDL link: not in sync (its banner, its file ope
     const { renderTtLink } = await import('/js/tt-link.js');
     const el = document.createElement('div');
     const opened = [];
-    if (d) document.documentElement.dataset.projectKind = 'design'; else delete document.documentElement.dataset.projectKind;
+    if (d) document.documentElement.dataset.noDevice = ''; else delete document.documentElement.dataset.noDevice;
     renderTtLink(el, { linkInfo: () => i, onOpenFile: (f) => opened.push(f) });
     el.querySelector('a')?.click();
-    delete document.documentElement.dataset.projectKind;
+    delete document.documentElement.dataset.noDevice;
     return { text: el.textContent, hdl: el.dataset.hdl, cls: el.firstElementChild?.className ?? null, opened };
   }, info, design);
   assert.deepEqual(await run({ file: 'src/lamps.vhd', why: 'the table has errors' }), { text: 'Not in sync with lamps.vhd — the table has errors', hdl: '', cls: 'gen-banner out-of-sync', opened: ['src/lamps.vhd'] });

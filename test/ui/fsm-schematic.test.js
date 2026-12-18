@@ -48,7 +48,7 @@ const view = (page) => page.eval((id) => {
 for (const kind of ['fpga', 'design']) {
   uiTest(`#4910 a state diagram's schematic (${kind === 'design' ? 'a design and simulation project' : 'an FPGA project'}): its badge, the flip-flops and the gates, read-only, following the diagram; beside it; one-hot: none, why said; Portuguese; no warnings`, E, async (page) => {
     const name = `FsmSch_${kind}`;
-    await makeProject(env, { name, kind: kind === 'design' ? 'design' : undefined, top: 'traffic', files: { 'xc3s250e/src/traffic.fsm.json': JSON.stringify(FSM, null, 2), 'xc3s250e/src/hot.fsm.json': HOT } });
+    await makeProject(env, { name, start: kind === 'design' ? 'circuit' : undefined, top: 'traffic', files: { 'xc3s250e/src/traffic.fsm.json': JSON.stringify(FSM, null, 2), 'xc3s250e/src/hot.fsm.json': HOT } });
     await page.openProject(name);
     await page.waitFor(() => ['traffic', 'hot'].every((n) => window.Silinx.modules.some((m) => m.name === n)), [], { what: 'the modules' });
     const tip = 'Its gate-level implementation: the state flip-flops and the logic in gates';

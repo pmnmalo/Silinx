@@ -44,10 +44,10 @@ uiTest('#7892 a project with no device\'s editors: their HDL fields, as an FPGA 
   sch.symbols.push({ id: 'S1', type: 'fdce', x: 400, y: 300, rot: 0, mirror: false, name: 'U1', params: { init: '0' } });
   const asm = newModel('seq', 'vhdl');
   asm.generics = [{ name: 'N', default: 4 }];
-  await makeProject(env, { name: 'DrawnEd', kind: 'design', top: 'traffic',
+  await makeProject(env, { name: 'DrawnEd', start: 'circuit', top: 'traffic',
     files: { 'src/traffic.fsm.json': FSM, 'src/lamps.bool.json': BOOL, 'src/board.sch.json': JSON.stringify(sch), 'src/seq.asm.json': JSON.stringify(asm) } });
   await page.openProject('DrawnEd');
-  await page.waitFor(() => document.documentElement.dataset.projectKind === 'design' && window.Silinx.modules.some((m) => m.name === 'seq'), [], { what: 'the design project' });
+  await page.waitFor(() => document.documentElement.dataset.noDevice != null && window.Silinx.modules.some((m) => m.name === 'seq'), [], { what: 'the design project' });
 
   // the schematic: its sheet's properties with its Language and its HDL; the palette's HDL BLOCK, no Device Primitives
   await open(page, 'src/board.sch.json', 'sch:src/board.sch.json');

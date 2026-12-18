@@ -26,7 +26,7 @@ async function place(page, type, fx, fy) {
 }
 
 uiTest('#9081 Circuit editor: a placed board\'s grey preview gone, nothing left of it once deleted; a wire\'s draft gone with its tool', E, async (page) => {
-  await makeProject(env, { name: 'PlaceGhost', kind: 'system' });
+  await makeProject(env, { name: 'PlaceGhost', start: 'multi' });
   await page.setViewport(1440, 900);
   await page.openProject('PlaceGhost');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));

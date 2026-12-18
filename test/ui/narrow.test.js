@@ -139,7 +139,7 @@ uiTest('narrow screen 820×1180: the FSM and Petri net editors, their properties
 // #8598: the Part editor's Properties over the canvas behind its toolbar's ☰ button, as every editor's side panel
 uiTest('#8598 narrow screen 820×1180: the Part editor, its properties over the canvas', E, async (page) => {
   const part = fs.readFileSync(path.join(ROOT, 'test/fixtures/parts/maj3.silinx-part.json'), 'utf8');
-  await makeProject(env, { name: 'Narrow_part', kind: 'design', top: '', files: { 'parts/maj3.silinx-part.json': part } });
+  await makeProject(env, { name: 'Narrow_part', start: 'circuit', top: '', files: { 'parts/maj3.silinx-part.json': part } });
   await page.setViewport(820, 1180);
   await page.openProject('Narrow_part');
   await page.eval(() => window.SilinxApp.openFile('parts/maj3.silinx-part.json'));

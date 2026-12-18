@@ -112,7 +112,7 @@ test('toolchain_info: a project\'s device\'s toolchains and programmer; the fami
   // (with none: as before, every tool's)
   r = await call('toolchain_info');
   assert.equal(r.data.project, undefined);
-  await P.createProject({ name: 'logic', designOnly: true }).catch(() => P.createProject({ name: 'logic', kind: 'design' }));
+  await P.createProject({ name: 'logic', designOnly: true }).catch(() => P.createProject({ name: 'logic', start: 'circuit' }));
   const logic = await P.readProject('logic');
   if (!logic.device?.part || logic.designOnly || logic.kind === 'design') await fails('toolchain_info', { project: 'logic' }, 'the project \'logic\' has no FPGA of its own: no toolchain');
 });

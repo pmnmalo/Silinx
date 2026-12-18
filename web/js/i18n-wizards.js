@@ -31,8 +31,8 @@ export const WIZARDS_PT = {
   'Python Firmware:': 'Firmware Python:',
   // (Systems not in a release yet, #5202: core/build-channel.js)
   "A bench of several devices is not in this release yet: it is in the development build (the site's dev/) until it is stable.": 'Uma bancada de vários dispositivos ainda não está nesta versão: está na versão de desenvolvimento (a dev/ do site) até estar estável.',
-  'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.':
-    'Um projeto multidispositivo não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.',
+  'Several devices on its bench, each its own board: each FPGA with its pins, each microcontroller with its firmware; the project has no board of its own.':
+    'Vários dispositivos na sua bancada, cada um com a sua placa: cada FPGA com os seus pinos, cada microcontrolador com o seu firmware; o projeto não tem placa própria.',
   // a System as the top (#5402, core/bench-top.js)
   'Replace Project': 'Substituir Projeto',   // (New Project's and the imports', #3538)
   // Rename Project… (#4641)
@@ -163,17 +163,16 @@ export const WIZARDS_PT_PATTERNS = [
   [/^Silinx (.+) is up to date \(latest release on GitHub: (.+)\)\.$/, 'O Silinx $1 está atualizado (última versão no GitHub: $2).'],
   // (a System as the top, #5402: web/js/bench-top-ui.js)
   [/^the project '(.+)' has no device on its bench: its top is a drawing \(devices placed on its bench make the bench its top\)$/, "o projeto '$1' não tem nenhum dispositivo na bancada: o seu topo é um desenho (dispositivos colocados na bancada fazem da bancada o seu topo)"],
-  [/^the multi-device project '(.+)' has no bench \((\S+)\)$/, "o projeto multidispositivo '$1' não tem bancada ($2)"],
   [/^the project '(.+)' has no bench \((\S+)\)$/, "o projeto '$1' não tem bancada ($2)"],
   // (Set as Top Module on a System document of a project that is no multi-device project, refused, #6714: core/bench-top.js)
-  [/^the project '(.+)' is no multi-device project: a multi-device project's top is its bench \((\S+)\), a second device placed on it makes it one \(#6906; the MCP's edit_circuit\)$/,
-    "o projeto '$1' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada ($2), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)"],
+  [/^the project '(.+)' has no bench of several devices: a bench of several devices is its project's top \((\S+)\); place a second device on it \(#6906; the MCP's edit_circuit\)$/,
+    "o projeto '$1' não tem uma bancada de vários dispositivos: uma bancada de vários dispositivos é o topo do seu projeto ($2); coloque nela um segundo dispositivo (#6906; o edit_circuit do MCP)"],
   // (a module of a multi-device project: its FPGA node's top, #5583)
   [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the bench stays the project's top\)\.?$/,
     (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' é agora o módulo de topo de ${n} (a bancada continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
   [/^(Set as Top Module: )?'(.+)' is already (\S+)'s top module\.?$/, (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' já é o módulo de topo de ${n}${m.endsWith('.') ? '.' : ''}`],
-  [/^'(.+)' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder$/,
-    "'$1' não está na pasta de nenhuma placa da bancada: o topo de um projeto multidispositivo é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta"],
+  [/^'(.+)' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder$/,
+    "'$1' não está na pasta de nenhuma placa da bancada: com vários dispositivos na bancada o topo do projeto é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta"],
   [/^'(.+)' is in the folder of (\S+), a (.+) node: only an FPGA node has a top module, a microcontroller a program$/,
     (m, mod, n, k) => `'${mod}' está na pasta de ${n}, um nó ${{ Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k] ?? k}: só um nó FPGA tem módulo de topo, um microcontrolador um programa`],
   // (a microcontroller's program as its top, #7197)

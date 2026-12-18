@@ -43,7 +43,7 @@ export function partRefusal(type, m = null, path = null, { inBench = benchPlace(
   // (a release's single device, #5202: `devices` the flattened bench's once it is placed, core/bench-flatten.js
   // benchDeviceCount, a circuit holding devices too, #7716; else the circuit's own)
   const more = devices != null ? devices > 1 : (m?.parts ?? []).some((p) => DEVICES.includes(kindOf(p.type)));
-  if ((DEVICES.includes(k) && (k === 'node' || more)) || (more && devices != null && /^module:/i.test(String(type)))) return `${title}: a second device makes a multi-device project: ${SYSTEMS_OFF}`;
+  if ((DEVICES.includes(k) && (k === 'node' || more)) || (more && devices != null && /^module:/i.test(String(type)))) return `${title}: a second device on the bench: ${SYSTEMS_OFF}`;
   return null;
 }
 

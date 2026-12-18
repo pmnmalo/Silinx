@@ -97,8 +97,8 @@ test('every project of the repository: the same project after its migration; the
 });
 
 test('the writers: never a kind; New Project\'s no profile (#7925 A3: its bench says what it is), the current version', () => {
-  for (const k of [null, 'fpga', 'design', 'logic', 'system', 'embedded']) {
-    const j = newProjectJson('n', { kind: k });
+  for (const k of [null, 'single', 'circuit', 'multi']) {
+    const j = newProjectJson('n', { start: k });
     assert.deepEqual([j.version, 'kind' in j, 'profile' in j], [PROJECT_VERSION, false, false], String(k));
   }
   const text = projectJsonText('d', { version: 1, name: 'd', kind: 'design', board: null, files: [] });
@@ -120,7 +120,7 @@ let rpc = 0;
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
 
 test('#5907 the local server: read migrated, the file as it was; its next save the current version, a version kept first, once; Rename leaves it', async () => {
-  await P.createProject({ name: 'Old', kind: 'design' });
+  await P.createProject({ name: 'Old', start: 'circuit' });
   const file = path.join(P.projectDir('Old'), 'silinx.json');
   await fs.writeFile(file, V1_TEXT);
   const pj = await P.readProject('Old');
@@ -163,7 +163,7 @@ test('#5907 the browser edition\'s stores: read migrated; the next save the curr
     const ops = projectOps(() => store, {}, { beforeMigrate: async (name, { json }) => { calls.push([name, (await store.load(name)).json.kind, json.kind]); } });
     // (made a design and simulation project, as the description of before is: no device on its bench, #7932; an FPGA's
     // bench under it would be a device of its own, its settings the bench's, read from its part)
-    await ops.create({ name: 'Old', template: 'empty', kind: 'design' });
+    await ops.create({ name: 'Old', template: 'empty', start: 'circuit' });
     await writeOld();
     // (read, not opened: the opening writes it in format 6, #7925, below)
     const p = migrateProject((await store.load('Old', { fresh: true })).json);
@@ -188,7 +188,7 @@ test('#5907 the browser edition\'s stores: read migrated; the next save the curr
 
 test('#5914 the browser edition\'s folder store: a silinx.json with a byte order mark opens, as the local server\'s (#4755)', async () => {
   const d = fakeDirectory('Silinx-projects'), store = folderStore(d), ops = projectOps(() => store, {});
-  await ops.create({ name: 'Bom', template: 'empty', kind: 'design' });   // (a design project, as its description: no device on its bench)
+  await ops.create({ name: 'Bom', template: 'empty', start: 'circuit' });   // (a design project, as its description: no device on its bench)
   const f = await (await d.getDirectoryHandle('Bom')).getFileHandle('silinx.json');
   const w = await f.createWritable();
   await w.write(`﻿${V1_TEXT.replace('"Old"', '"Bom"')}`);
