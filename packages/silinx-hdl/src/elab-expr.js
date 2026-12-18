@@ -282,9 +282,12 @@ function splitHier(name) {
 // Returns { entry } (what the scope declares under the last name: signal, constant, variable,
 // function, task) or { node } (a member or element select), or null.
 export function hierResolve(E, name, path, loc) {
-  const segs = path || splitHier(name);
+  let segs = path || splitHier(name);
   if (segs.length < 2) return null;
   let cur = E.sc.lookup(segs[0].name), node = null;
+  // (an interface's clocking block, flattened to bus.cb: bus.cb.x, #8836 part 3)
+  const cb = !cur && segs.length > 2 && !segs[0].index && E.sc.lookup(`${segs[0].name}.${segs[1].name}`);
+  if (cb?.kind === 'clocking') { cur = cb; segs = [{ name: `${segs[0].name}.${segs[1].name}`, index: segs[1].index }, ...segs.slice(2)]; }
   if (!cur && E.modSc && segs[0].name === E.inst?.module && !segs[0].index) cur = { kind: 'gen', sc: E.modSc };
   if (!cur) return null;
   const toNode = seg => {

@@ -416,9 +416,28 @@ end
 `##n` waits n edges of the default clocking block. Only `#1step` is taken for inputs (the value just before the edge);
 outputs take any delay.
 
+An interface can hold its clocking blocks: a modport lists one (`modport tb (clocking cb);`), a module of that modport
+uses it through its port (`p.cb.data <= 1`), and a virtual interface reaches the one of its instance:
+
+```systemverilog
+interface bus_if (input logic clk);
+  logic [7:0] data;
+  logic valid;
+  clocking mon @(posedge clk);
+    input data, valid;
+  endclocking
+endinterface
+
+class monitor;
+  virtual bus_if v;
+  task run();
+    forever begin @(v.mon); if (v.mon.valid) $display("data=%0d", v.mon.data); end
+  endtask
+endclass
+```
+
 ## Not supported yet
 
-SystemVerilog's other verification features are coming in phases (#8664): clocking blocks in an interface. DPI
-is not supported. Check Syntax reports each one at its line.
+DPI (`import "DPI-C"`) is not supported: Check Syntax reports it at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

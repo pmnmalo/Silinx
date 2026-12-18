@@ -16,6 +16,7 @@ import { bindExpr } from './elab-expr.js';
 import { bindTrigger } from './elab-stmt.js';
 import { SimError, evalE, exec } from './interp.js';
 import * as V from './values.js';
+import { vifClocking } from './sv-vif.js';
 
 const DEFAULT = '$default clocking';
 
@@ -43,8 +44,8 @@ export function declareClocking(E, it) {
   for (const s of it.signals) {
     if (names.has(s.name)) throw new ElabError(`clocking block ${it.name}: '${s.name}' is declared twice`, s.loc);
     names.add(s.name);
-    const n = bindExpr(E, { op: 'ref', name: s.name }, null, s.loc);
-    if (n.k !== 'sig') throw new ElabError(`clocking block ${it.name}: '${s.name}' is not a signal of the module`, s.loc);
+    const n = bindExpr(E, s.expr ?? { op: 'ref', name: s.name }, null, s.loc);
+    if (n.k !== 'sig') throw new ElabError(`clocking block ${it.name}: '${s.name}'${s.expr ? ' = …' : ''} is not a signal of the module${s.expr ? ': name one (input x = a)' : ''}`, s.loc);
     if (s.dir !== 'output') delay(s.skew, 'input', s.loc);   // (#1step only)
     const out = s.dir === 'output' ? delay(s.skew, 'output', s.loc) : s.dir === 'inout' ? delay(s.oskew, 'output', s.loc) : 0;
     vars.push({ name: s.name, dir: s.dir, sig: n.sig, t: n.t, skew: (s.dir === 'output' ? s.skew : s.oskew) ? out : outSkew });
@@ -85,29 +86,33 @@ function drive(sim, v, val) {
 }
 
 /** cb (a name of the scope's clocking block): its node, for @(cb) and cb.x. */
-export const clockingRef = (entry) => ({ k: 'svc', op: 'cbref', cb: entry.cb, t: { kind: 'clocking', w: 0 } });
+export const clockingRef = (entry) => ({ k: 'svc', op: 'cbref', cb: entry.cb, cbName: entry.cb.name, t: { kind: 'clocking', w: 0 } });
+// a clocking block's node's block: its own, or the one its virtual interface has when it runs (vif.cb.x, part 3)
+const cbOf = (n, ctx, what) => n.cb ?? vifClocking(evalE(n.dyn.obj, ctx), n.dyn.name, what);
+const indexOf = (n, cb) => n.i ?? cb.vars.findIndex(x => x.name === n.v.name);
 
 /** cb.name of clocking block node h: its variable. */
 export function clockingVar(h, name, loc) {
-  const v = h.cb.vars.find(x => x.name === name);
-  if (!v) throw new ElabError(`'${name}' is not a signal of clocking block ${h.cb.name}`, loc);
-  return { k: 'svc', op: 'cbvar', cb: h.cb, v, i: h.cb.vars.indexOf(v), t: v.t, name: `${h.cb.name}.${name}` };
+  const vars = h.cb?.vars ?? h.t.vars, v = vars.find(x => x.name === name);
+  if (!v) throw new ElabError(`'${name}' is not a signal of clocking block ${h.cbName}`, loc);
+  if (!h.cb) return { k: 'svc', op: 'cbvar', dyn: h, cbName: h.cbName, v, t: v.t, name: `${h.cbName}.${name}` };   // (vif.cb.x)
+  return { k: 'svc', op: 'cbvar', cb: h.cb, cbName: h.cbName, v, i: h.cb.vars.indexOf(v), t: v.t, name: `${h.cb.name}.${name}` };
 }
 
 /** @(cb)'s triggers: its event's. */
 export function clockingTriggers(n, edge, loc) {
-  if (edge !== 'any') throw new ElabError(`@(${edge === 'pos' ? 'posedge' : 'negedge'} ${n.cb.name}): a clocking block is waited on as @(${n.cb.name})`, loc);
-  return n.cb.triggers;
+  if (edge !== 'any') throw new ElabError(`@(${edge === 'pos' ? 'posedge' : 'negedge'} ${n.cbName}): a clocking block is waited on as @(${n.cbName})`, loc);
+  return n.cb ? n.cb.triggers : [{ dyn: n, edge, pos: null }];   // (@(vif.cb): when it waits)
 }
 
 /** An assignment asg (bound) to a clocking block's variable: its drive, cb.x <= v. */
 export function clockingDrive(asg, root, loc) {
-  const v = root.v, cb = root.cb;
+  const v = root.v, cb = { name: root.cbName };
   if (v.dir === 'input') throw new ElabError(`'${v.name}' is an input of clocking block ${cb.name}: it is read, not driven`, loc);
   if (!asg.nb) throw new ElabError(`clocking block ${cb.name}'s output '${v.name}' is driven with <= (a synchronous drive), not =`, loc);
   if (asg.target !== root) throw new ElabError(`clocking block ${cb.name}'s output '${v.name}' is driven whole, not a part of it`, loc);
   if (asg.delay) throw new ElabError(`clocking block ${cb.name}'s output '${v.name}': its drive's delay is its skew, or ##n before it`, loc);
-  return { k: 'svtask', m: 'cbdrive', cb, v, value: asg.value, loc };
+  return { k: 'svtask', m: 'cbdrive', node: root, value: asg.value, loc };
 }
 
 /** ##n [stmt]: the default clocking block's n cycles. */
@@ -119,21 +124,23 @@ export function cyclesNode(E, s, loc, bindStmt) {
 
 /** A clocking block's node's value: an input's sample. */
 export function evalClocking(n, ctx) {
-  if (n.op === 'cbref') throw new SimError(`clocking block ${n.cb.name} is waited on (@(${n.cb.name})), not read`);
-  if (n.v.dir === 'output') throw new SimError(`clocking block ${n.cb.name}'s output '${n.v.name}' is driven, not read`);
-  const st = ctx.sim && stateOf(n.cb, ctx.sim);
-  return st?.sampled ? st.sampled[n.i] : n.v.sig.val;
+  if (n.op !== 'cbvar') throw new SimError(`clocking block ${n.cbName} is waited on (@(${n.cbName})), not read`);
+  if (n.v.dir === 'output') throw new SimError(`clocking block ${n.cbName}'s output '${n.v.name}' is driven, not read`);
+  const cb = cbOf(n, ctx, 'read'), i = indexOf(n, cb);
+  const st = ctx.sim && stateOf(cb, ctx.sim);
+  return st?.sampled ? st.sampled[i] : cb.vars[i].sig.val;
 }
 
 /** cb.x <= v and ##n (execBuiltin's). */
 export function* execClocking(s, ctx) {
-  const st = stateOf(s.cb, ctx.sim);
   if (s.m === 'cbdrive') {
+    const cb = cbOf(s.node, ctx, 'driven'), v = cb.vars[indexOf(s.node, cb)], st = stateOf(cb, ctx.sim);
     const val = evalE(s.value, ctx);
-    if (st.at === ctx.sim.now) drive(ctx.sim, s.v, val);   // (at the clocking event: now)
-    else st.pending.push([s.v, val]);
+    if (st.at === ctx.sim.now) drive(ctx.sim, v, val);   // (at the clocking event: now)
+    else st.pending.push([v, val]);
     return;
   }
+  const st = stateOf(s.cb, ctx.sim);
   const n = V.toNum(evalE(s.n, ctx));
   if (!(n >= 0)) throw new SimError(`##${n}: a number of cycles, 0 or more`);
   // (##0 at a clocking event: none)

@@ -1845,11 +1845,19 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   event, for the next one away from it. An inout signal is both. Errors: `##n` with no default clocking block, an input
   driven, an output driven with `=`, a part of one, or with a delay, a name the block has not or the module has not, two
   of one name, an input skew other than `#1step`, `#1step` as an output's, an edge skew, `@(posedge cb)`, a `default
-  clocking` that names no clocking block, a global clocking block, a signal given an expression (`input x = a`), any
-  other item in the block (each an error that says what to write, or that it is not supported yet); when it runs, an
+  clocking` that names no clocking block, a global clocking block, a signal given an expression other than a signal
+  (`input x = a + b`; `input x = a` names `a` x in the block), any other item in the block (each an error that says what to write, or that it is not supported yet); when it runs, an
   output or the block read. `clocking` and `##` in a Verilog file (`.v`) are named SystemVerilog constructs; synthesis
-  refuses a clocking block. A clocking block in an interface (its modports' and a virtual interface's `vif.cb`) is not
-  supported yet: the interface's error says so.
+  refuses a clocking block.
+- **An interface's clocking blocks** (#8836 part 3, IEEE 1800-2017 14, 25.5): an interface declares clocking blocks on
+  its signals; each instance has its own (`bus.cb.x`, `@(bus.cb)` in the module of the instance), a modport lists one
+  (`modport tb (clocking cb)`: its signals, with their directions, and its event's signal carried), so a module of that
+  modport uses it through its port (`p.cb.x`), and a virtual interface reaches the one of the instance it holds when it
+  runs (`v.cb.x`, `v.cb.y <= 1`, `@(v.cb)`). A design whose interface has a clocking block synthesizes, the block left
+  out (a test bench's). Errors: a clocking block's signal the interface has not, one with no name or no `endclocking`,
+  two of one name, a modport's clocking block the interface has not, a clocking block a module's modport does not list,
+  a virtual interface given an instance or modport without its clocking block (or its event's signal); when it runs,
+  a null virtual interface's clocking block waited on, read or driven.
 
 ## The verification plan and the regression
 

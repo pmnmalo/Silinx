@@ -406,7 +406,7 @@ export function evalSvc(n, ctx) {
       return V.ONE;
     }
     case 'vifval': case 'vifsig': return evalVif(n, ctx);   // (a virtual interface's, #8836)
-    case 'cbref': case 'cbvar': return evalClocking(n, ctx);   // (a clocking block's, #8836)
+    case 'cbref': case 'vifcb': case 'cbvar': return evalClocking(n, ctx);   // (a clocking block's, #8836)
     case 'eq': { const same = sameVif(evalE(n.args[0], ctx), evalE(n.args[1], ctx)); return same !== n.neg ? V.ONE : V.ZERO; }
     case 'new': {
       const cls = n.t.cls;

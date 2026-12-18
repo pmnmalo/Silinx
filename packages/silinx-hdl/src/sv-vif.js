@@ -12,17 +12,22 @@ import { SimError, evalE } from './interp.js';
 /** A virtual interface's type: { kind: 'vif', name, modport, sigs: [{ name, dir, t }], w: 0 }. */
 export function vifType(E, ts) {
   const sigs = ts.sigs.map(s => ({ name: s.name, dir: s.dir, t: elabType(E, s.dims ? { kind: 'array', elem: s.type, range: s.dims[0] } : s.type) }));
-  return { kind: 'vif', name: ts.name, modport: ts.modport, sigs, w: 0 };
+  // (its clocking blocks: [{ name, vars: [{ name, dir, t }] }], their signals the interface's, part 3)
+  const cbs = (ts.clockings ?? []).map(c => ({ name: c.name, vars: c.vars.map(v => ({ ...v, t: sigs.find(s => s.name === (v.sig ?? v.name))?.t })) }));
+  return { kind: 'vif', name: ts.name, modport: ts.modport, sigs, cbs, w: 0 };
 }
 const vifName = t => `virtual interface ${t.name}${t.modport ? `.${t.modport}` : ''}`;
 
 /** $__interface("bus_if", \bus.data , …): an instance's (or a modport's) signals as a virtual interface's value. */
 export function vifValue(E, e, loc) {
   const [name, modport = null] = (e.args[0].value ?? e.args[0].str).split('.');
-  const nodes = e.args.slice(1).map(a => bindExpr(E, a, null, loc));
+  const all = e.args.slice(1).map(a => bindExpr(E, a, null, loc));
+  // (its signals, then its clocking blocks, part 3)
+  const nodes = all.filter(n => n.op !== 'cbref'), cbs = all.filter(n => n.op === 'cbref').map(n => n.cb);
   const inst = nodes[0]?.name?.replace(/\.[^.]*$/, '') ?? '';
   const sigs = nodes.map(n => ({ name: n.name.slice(inst.length + 1), dir: null, t: n.t }));
-  return { k: 'svc', op: 'vifval', nodes, names: sigs.map(s => s.name), inst, t: { kind: 'vif', name, modport, sigs, w: 0, inst } };
+  const cbNames = cbs.map(c => c.name.slice(inst.length + 1));
+  return { k: 'svc', op: 'vifval', nodes, names: sigs.map(s => s.name), cbs, cbNames, inst, t: { kind: 'vif', name, modport, sigs, cbs: cbNames.map(n => ({ name: n })), w: 0, inst } };
 }
 
 /** A value of type vt assigned to a virtual interface of type t (or the other way): its error, if any. */
@@ -33,10 +38,15 @@ export function checkVif(t, vt, loc) {
   if (vt.name !== t.name) throw new ElabError(`a ${vifName(t)} takes an instance of interface ${t.name}, not of interface ${vt.name}`, loc);
   const missing = t.sigs.find(s => !vt.sigs.some(x => x.name === s.name));
   if (missing) throw new ElabError(`a ${vifName(t)} takes an instance with signal '${missing.name}': ${vt.inst ? `'${vt.inst}${vt.modport ? `.${vt.modport}` : ''}'` : `the ${vifName(vt)}`} has none`, loc);
+  const cb = (t.cbs ?? []).find(c => !(vt.cbs ?? []).some(x => x.name === c.name));
+  if (cb) throw new ElabError(`a ${vifName(t)} takes an instance with clocking block ${cb.name}: ${vt.inst ? `'${vt.inst}${vt.modport ? `.${vt.modport}` : ''}'` : `the ${vifName(vt)}`} has none`, loc);
 }
 
 /** vif.name of virtual interface node h: its signal. */
 export function vifSignal(h, name, loc) {
+  // (a clocking block of it: vif.cb, its block chosen when it runs, part 3)
+  const cb = (h.t.cbs ?? []).find(x => x.name === name);
+  if (cb) return { k: 'svc', op: 'vifcb', obj: h, name, cbName: `${h.name ?? h.t.name}.${name}`, t: { kind: 'clocking', w: 0, vars: cb.vars } };
   const s = h.t.sigs.find(x => x.name === name);
   if (!s) throw new ElabError(`'${name}' is not a signal of ${h.t.modport ? `modport ${h.t.modport} of ` : ''}interface ${h.t.name}`, loc);
   return { k: 'svc', op: 'vifsig', obj: h, name, t: s.t };
@@ -57,10 +67,14 @@ export function vifTriggers(n, edge, pos = null) {
 }
 
 /** Triggers with a virtual interface's signal: each its signal now. */
-export const resolveTriggers = (triggers, ctx) => triggers.map(tr => (tr.dyn ? { sig: handle(evalE(tr.dyn.obj, ctx), tr.dyn.name, 'waited on').sigs.get(tr.dyn.name), edge: tr.edge, pos: tr.pos } : tr));
+export const resolveTriggers = (triggers, ctx) => triggers.flatMap(tr => (!tr.dyn ? [tr]
+  : tr.dyn.op === 'vifcb' ? vifClocking(evalE(tr.dyn.obj, ctx), tr.dyn.name, 'waited on').triggers   // (@(vif.cb), part 3)
+    : [{ sig: handle(evalE(tr.dyn.obj, ctx), tr.dyn.name, 'waited on').sigs.get(tr.dyn.name), edge: tr.edge, pos: tr.pos }]));
+/** The clocking block `name` of virtual interface value o. */
+export const vifClocking = (o, name, what) => handle(o, name, what, 'clocking block').cbs.get(name);
 
-function handle(o, name, what) {
-  if (!o?.sigs) throw new SimError(`null virtual interface: its signal '${name}' ${what}`);
+function handle(o, name, what, kind = 'signal') {
+  if (!o?.sigs) throw new SimError(`null virtual interface: its ${kind} '${name}' ${what}`);
   return o;
 }
 
@@ -68,10 +82,10 @@ function handle(o, name, what) {
 export function evalVif(n, ctx) {
   if (n.op === 'vifsig') return handle(evalE(n.obj, ctx), n.name, 'read').sigs.get(n.name).val;
   // (one handle per instance and list of signals; == compares their signals: sameVif)
-  const sig0 = n.nodes[0].sig, key = n.names.join(',');
+  const sig0 = n.nodes[0].sig, key = [...n.names, ...n.cbNames].join(',');
   const all = (sig0.vifs ??= new Map());
   // (cls: null, a handle's, V.isObj: passed to a function as it is)
-  if (!all.has(key)) all.set(key, { cls: null, inst: n.inst, sigs: new Map(n.nodes.map((x, k) => [n.names[k], x.sig])) });
+  if (!all.has(key)) all.set(key, { cls: null, inst: n.inst, sigs: new Map(n.nodes.map((x, k) => [n.names[k], x.sig])), cbs: new Map(n.cbs.map((c, k) => [n.cbNames[k], c])) });
   return all.get(key);
 }
 /** Two virtual interfaces' values: the same instance's (a signal in common), or both null. */

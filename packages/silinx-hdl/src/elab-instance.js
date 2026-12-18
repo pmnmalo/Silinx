@@ -92,7 +92,10 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
       return inst;
     }
   }
-  for (const d of late) safe(E, d.loc, () => bindDecl(E, d));
+  // (with the clocking blocks in their places: after their signals, before the initializers that name them, #8836)
+  const at = x => (x.loc?.line ?? 0) * 1e6 + (x.loc?.col ?? 0);
+  const cbs = (mod.items || []).filter(it => it.kind === 'clocking');
+  for (const d of cbs.length ? [...late, ...cbs].sort((a, b) => at(a) - at(b)) : late) safe(E, d.loc, () => (d.kind === 'clocking' ? declareClockings(E, [d]) : bindDecl(E, d)));
   // (a SystemVerilog class's methods bound once its module's classes are all declared, its errors said: #8804)
   const classes = mod.decls.filter(d => d.kind === 'class' || d.kind === 'classfwd');
   if (classes.length) safe(E, mod.loc, () => svClasses(ElabError, mod.loc).checkClasses(E, classes));
@@ -105,7 +108,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
       E.defparams.push({ path: it.path.split('.'), val: constOf(E, n, it.loc), t: n.t });
     });
   }
-  elabItems(E, mod.items);
+  elabItems(E, mod.items, true);
   // items with a hierarchical name into a generate block that comes after them (a forward
   // reference): elaborated again, now that every generate block exists
   const deferred = E.deferred;
@@ -272,9 +275,10 @@ export function addProc(E, proc) {
   return proc;
 }
 
-function elabItems(E, items) {
-  // (the clocking blocks first: the processes before them name them too, #8836)
-  for (const it of items) if (it.kind === 'clocking') safe(E, it.loc, () => svClasses(ElabError, it.loc).declareClocking(E, it));
+// (the clocking blocks first: the processes and initializers before them name them too, #8836)
+const declareClockings = (E, items) => { for (const it of items) if (it.kind === 'clocking') safe(E, it.loc, () => svClasses(ElabError, it.loc).declareClocking(E, it)); };
+function elabItems(E, items, declared = false) {
+  if (!declared) declareClockings(E, items);
   for (const it of items) {
     try {
       switch (it.kind) {

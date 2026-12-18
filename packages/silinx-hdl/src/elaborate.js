@@ -318,7 +318,7 @@ export function bindDecl(E, d) {
       let lateInit = null;
       if (d.init) {
         const n = bindExpr(E, d.init, t, d.loc);
-        if (E.lang === 'verilog') ctxSize(n, t.w);
+        if (E.lang === 'verilog') ctxSize(n, t.w); if (t.kind === 'vif' || n.t.kind === 'vif') svClasses(ElabError, d.loc).checkHandle(t, n.t, d.loc);   // (virtual bus_if v = bus, #8836)
         // a module variable's initializer that is not constant (integer b = a + 1;, IEEE 1800-2017
         // 10.5): evaluated once at time 0, before the initial and always procedures start
         if (E.lang === 'verilog' && !E.fb && !isConstNode(n)) lateInit = n;

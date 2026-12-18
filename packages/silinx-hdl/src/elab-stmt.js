@@ -359,7 +359,7 @@ export function bindCallStmt(E, s, loc) {
 export function bindTrigger(E, expr, edge, loc) {
   const n = bindExpr(E, expr, null, loc);
   if (n.k === 'sig') return [{ sig: n.sig, edge, pos: null }];   // pos null: the whole signal
-  if (n.k === 'svc' && n.op === 'cbref') return svClasses(ElabError, loc).clockingTriggers(n, edge, loc);   // (@(cb), #8836)
+  if (n.k === 'svc' && (n.op === 'cbref' || n.op === 'vifcb')) return svClasses(ElabError, loc).clockingTriggers(n, edge, loc);   // (@(cb), #8836)
   // (a virtual interface's signal, #8836: the one it has when it waits)
   const bit = n.k === 'bit' && n.index.k === 'c' && n.base.k === 'svc' && n.base.op === 'vifsig';
   if ((n.k === 'svc' && n.op === 'vifsig') || bit) return svClasses(ElabError, loc).vifTriggers(bit ? n.base : n, edge, bit ? bitpos(n.base.t, V.toNum(n.index.val)) : null);
