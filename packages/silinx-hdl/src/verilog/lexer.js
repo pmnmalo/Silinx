@@ -67,11 +67,27 @@ export function tokenize(src, file, errors, opts = {}) {
     }
   }
 
+  // a directive's macro name (`ifdef NAME): the next identifier, the text after it read on (a macro's body may hold
+  // `ifdef A x `else y `endif on one line, as UVM's do, IEEE 1800-2017 22.6, #8665)
+  function macroName() {
+    while (ch(i) === ' ' || ch(i) === '\t') adv();
+    let s = '';
+    while (has(i) && /[A-Za-z0-9_$]/.test(ch(i))) { s += ch(i); adv(); }
+    return s;
+  }
+
   function restOfLine() {
     let s = '';
     while (has(i) && ch(i) !== '\n') {
       if (ch(i) === '\\' && ch(i + 1) === '\n') { adv(2); s += ' '; continue; }
-      if (ch(i) === '/' && ch(i + 1) === '/') { while (has(i) && ch(i) !== '\n') adv(); break; }
+      if (ch(i) === '/' && ch(i + 1) === '/') {
+        // (a one-line comment left out; one ending in \ still continues the line, IEEE 1800-2017 22.5.1, as UVM's macros
+        // write `F(x) // note \`, #8665)
+        let back = false;
+        while (has(i) && ch(i) !== '\n') { if (ch(i) !== '\r' && ch(i) !== ' ' && ch(i) !== '\t') back = ch(i) === '\\'; adv(); }
+        if (!back || !has(i)) break;
+        adv(); s += ' '; continue;
+      }
       s += ch(i); adv();
     }
     return s;
@@ -110,12 +126,12 @@ export function tokenize(src, file, errors, opts = {}) {
       let name = '';
       while (has(i) && /[A-Za-z0-9_]/.test(ch(i))) { name += ch(i); adv(); }
       if (name === 'ifdef' || name === 'ifndef') {
-        const m = restOfLine().trim().split(/\s+/)[0];
+        const m = macroName();
         const d = defines.has(m);
         const on = name === 'ifdef' ? d : !d;
         cond.push({ active: on, taken: on });
       } else if (name === 'elsif') {
-        const m = restOfLine().trim().split(/\s+/)[0];
+        const m = macroName();
         const top = cond[cond.length - 1];
         if (!top) { err('`elsif without `ifdef'); continue; }
         top.active = !top.taken && defines.has(m);
@@ -145,19 +161,21 @@ export function tokenize(src, file, errors, opts = {}) {
         else if (text == null) err(`\`include file '${m[1]}' not found in the project`, l0, c0);
         else if ((opts.depth || 0) > 16) err('`include nested too deeply', l0, c0);
         else {
-          const sub = tokenize(text, file, errors, { ...opts, defines, timescale, budget, depth: (opts.depth || 0) + 1 });
+          const sub = tokenize(text, file, errors, { ...opts, name: m[1], defines, timescale, budget, depth: (opts.depth || 0) + 1 });
           if (sub.timescale) timescale = sub.timescale;
           for (const t of sub.tokens) if (t.t !== 'eof') toks.push(t);
           if (budget.halt) break;   // (a limit of the expansions: its one error)
         }
       } else if (['default_nettype', 'resetall', 'celldefine', 'endcelldefine', 'unconnected_drive', 'nounconnected_drive'].includes(name)) {
         restOfLine();
-      } else if (defines.has(name)) {
+      } else if (defines.has(name) || name === '__FILE__' || name === '__LINE__') {
         // The macro's text replaces its use in the source (IEEE 1364-2005 19.3.1), so it joins the
         // text around it (`WIDTH'b0110, f4_`name). A body has no newlines (line continuations are
         // spaces); the newlines of the arguments are kept after it, so the next lines keep their
         // numbers.
-        const mac = defines.get(name);
+        // (`__FILE__ and `__LINE__, IEEE 1800-2017 22.13: the file's name, as written where it is included, and the line's
+        // number, as a string literal and a decimal number; a `define of the same name is the macro, #8665)
+        const mac = defines.get(name) ?? { params: null, body: name === '__FILE__' ? `"${String(opts.name ?? file).replace(/[\\"]/g, '\\$&')}"` : String(l0) };
         let body = mac.body, nl = '', j = i;
         if (mac.params) {
           // actual arguments: comma-separated at parenthesis depth 0; each replaces its parameter
@@ -323,6 +341,13 @@ export function macroArgs(ch, has, j) {
     let depth = 0, cur = '';
     while (has(j) && !(depth === 0 && ch(j) === ')')) {
       const c = ch(j);
+      // (a string literal whole: its commas and parentheses its own, #8665)
+      if (c === '"') {
+        cur += c; j++;
+        while (has(j) && ch(j) !== '"' && ch(j) !== '\n') { if (ch(j) === '\\') { cur += ch(j); j++; } cur += ch(j); j++; }
+        if (has(j) && ch(j) === '"') { cur += '"'; j++; }
+        continue;
+      }
       if (c === '(' || c === '[' || c === '{') depth++;
       if (c === ')' || c === ']' || c === '}') depth--;
       if (c === '\n') nl += '\n';

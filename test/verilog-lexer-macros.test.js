@@ -20,6 +20,8 @@ test('macroArgs: the arguments at depth 0, the newlines they span, where the use
   assert.deepEqual(at('  ( f(1, 2), {c, d}, [3:0] )'), { args: ['f(1, 2)', '{c, d}', '[3:0]'], nl: '', j: 28 });
   assert.deepEqual(at('(a,\n b,\n c)'), { args: ['a', 'b', 'c'], nl: '\n\n', j: 11 });
   assert.deepEqual(at('()'), { args: [''], nl: '', j: 2 });
+  // (a string literal whole, its commas and parentheses its own, #8665)
+  assert.deepEqual(at('("a, (b", c)'), { args: ['"a, (b"', 'c'], nl: '', j: 12 });
   assert.deepEqual(at(' x'), { args: [], nl: '', j: 1 });
   // (as tokenize reads them: a use's arguments, its errors)
   const toks = s => { const e = []; const r = tokenize(s, 't.v', e); return [r.tokens.filter(t => t.t !== 'eof').map(t => t.v).join(' '), e.map(x => x.message)]; };

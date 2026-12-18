@@ -1900,8 +1900,13 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   as downloaded (`assets/vendor/uvm/uvm-core-2020.3.1/`). Its sources are compiled with the design, unchanged, under
   the folder `uvm/`: `uvm/silinx_uvm_pkg.sv`, Silinx's, defines `UVM_NO_DPI` (the library's C left out) and includes
   `uvm_pkg.sv`; every other file is a header (`header`: included, never compiled alone), its `` `include `` names read
-  from `uvm/src/` first (a source's `incdir`; UVM's base names repeat), then as a project's. Silinx's SystemVerilog does
-  not read the whole library yet: the test benches that use it come with #8665's next parts.
+  from `uvm/src/` first (a source's `incdir`; UVM's base names repeat), then as a project's. The preprocessor reads its
+  macros as IEEE 1800-2017 22 writes them, in any project's file too: a `` `define `` continues past a `//` comment
+  that ends in `\`; `` `__FILE__ `` and `` `__LINE__ `` are the file's name (as written where it is included) and the
+  line's number where they are used; a macro's argument keeps a string literal whole (its commas and parentheses);
+  `` `ifdef `` / `` `ifndef `` / `` `elsif `` name one identifier, the text after it read on, so `` `ifdef A x `else y
+  `endif `` holds on one line, in a macro's body too. Silinx's SystemVerilog does not read the whole library yet: the
+  test benches that use it come with #8665's next parts.
 
 ## The verification plan and the regression
 

@@ -41,6 +41,34 @@ test('preprocessor diagnostics: undefined macros, missing `endif, `include of a 
   assert.deepEqual(errs('`include "nothere.vh"\nmodule tb; endmodule\n'), ["1:1 `include file 'nothere.vh' not found in the project"]);
 });
 
+// #8665 (Accellera's UVM's macros): a `define continued past a // comment that ends in \; `__FILE__ and `__LINE__; a
+// macro's argument holding a string's commas and parentheses; `ifdef NAME text `else text `endif on one line, a macro's
+// body's too; each run and checked against its expected output, with no warnings
+test('preprocessor: // comment \\ continuing a `define, `__FILE__ / `__LINE__, strings in macro arguments, `ifdef on one line (#8665)', () => {
+  const src = {
+    'h.svh': '`define WHERE $sformatf("%s:%0d", `__FILE__, `__LINE__)\n',
+    'tb.sv': [
+      '`include "h.svh"',
+      '`define TWO(a, b) \\',
+      '  $display("%s|%s", a, b); // the first \\',
+      '  $display("2");',
+      '`define PICK(x) `ifdef FAST x `else 0 `endif',
+      'module tb;',
+      '  initial begin',
+      '    `TWO("a, (b", "c)")',
+      '    $display("%0d %0d", `PICK(5), `__LINE__);',
+      '    `define FAST',
+      '    $display("%0d %s %s", `PICK(5), `__FILE__, `WHERE);',
+      '    `ifdef FAST $display("fast"); `else $display("slow"); `endif',
+      '  end',
+      'endmodule',
+    ].join('\n') + '\n',
+  };
+  assert.deepEqual(diags(src, 'tb').map(d => `${d.line}: ${d.message}`), []);
+  // (`WHERE's `__FILE__ and `__LINE__ where it is used: the test bench's file and line)
+  assert.deepEqual(sim(src).out, ['a, (b|c)', '2', '0 9', '5 tb.sv tb.sv:11', 'fast']);
+});
+
 test('functions and tasks: undeclared function, task used as a function', () => {
   assert.deepEqual(errs('module tb;\n  initial $display("%d", f(1));\nendmodule\n'), ["2:11 function 'f' is not declared"]);
   assert.deepEqual(errs('module tb;\n  task t; begin end endtask\n  initial $display("%d", t(1));\nendmodule\n'), ["3:11 't' is a procedure/task, not a function"]);
