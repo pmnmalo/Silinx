@@ -85,7 +85,7 @@ export function mountSchHover(ctx) {
   function showTip(key, target, cx, cy) {
     const html = tipHtml(key, target);
     if (!html) { hideTip(); return; }
-    if (tip.innerHTML !== html) tip.innerHTML = trustedHtml(html);
+    if (tip.innerHTML !== html) tip.innerHTML = trustedHtml(tipHtml(key, target));   // (its builder's call: what the policy's review reads)
     tip.hidden = false;
     const r = container.getBoundingClientRect();
     let x = cx - r.left + 14, y = cy - r.top + 16;

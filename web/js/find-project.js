@@ -67,7 +67,7 @@ function mountFind(el) {
 
   async function run() {
     const { re, error } = findPattern(opts());
-    results.innerHTML = '';
+    results.replaceChildren();
     last = [];
     if (error) { logError(`Invalid regular expression: ${error}`); searched(); return; }
     if (!re) { searched(); return; }

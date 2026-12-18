@@ -133,6 +133,11 @@ export function mountRender(ctx) {
     if (live) live.update(true);
   }
   function renderOverlay() {
+    overlayG.innerHTML = trustedHtml(overlaySvg());
+  }
+  // the tools' overlay: a symbol being placed, a wire being drawn, a stroke's ink, the band: geometry numbers, a symbol's
+  // drawing escaped by sch-svg.js symbolSvg, a graphic's by graphicGhost
+  function overlaySvg() {
     const { tool, placing, modules, cursor, wireDraw, hoverPin, drag } = state();
     let s = '';
     if (tool === 'place' && placing) {
@@ -157,7 +162,7 @@ export function mountRender(ctx) {
       const r = bandRect();
       s += `<rect class="band" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
     }
-    overlayG.innerHTML = trustedHtml(s);
+    return s;
   }
   function updateToolbar() {
     const { live, tool, sel, doc } = state();

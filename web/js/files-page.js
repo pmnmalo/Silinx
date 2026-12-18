@@ -16,7 +16,7 @@ const $ = id => document.getElementById(id);
 
 export function renderFilesPage() {
   const host = $('files-page');
-  host.innerHTML = '';
+  host.replaceChildren();
   if (!S.project) return;
   const tbl = h('table', { class: 'grid' }, h('tr', {}, h('th', {}, 'File Name'), h('th', {}, 'Association'), h('th', {}, 'Language')));
   // files sorted by path, each folder as a row of its own (right-click: rename / delete the folder)

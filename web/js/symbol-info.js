@@ -82,8 +82,7 @@ export function openSymbolInfo(opts) {
   }
 
   function drawing(d) {
-    const svg = opts.draw ? opts.draw(d.sym, d.def) : '';
-    return h('div', { class: 'sd-draw', html: svg });
+    return h('div', { class: 'sd-draw', html: opts.draw ? opts.draw(d.sym, d.def) : '' });
   }
 
   function tableEl(rows, head, cls = '') {

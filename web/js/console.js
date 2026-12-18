@@ -346,7 +346,7 @@ export function renderDiagnostics({ quiet = false } = {}) {
   const errs = diags.filter(d => d.severity === 'error'), warns = diags.filter(d => d.severity !== 'error');
   const set = shownSourcesNow(), shown = d => !d.src || isShown(set, d.src);
   const fill = (el, list, ico) => {
-    el.innerHTML = '';
+    el.replaceChildren();
     if (!list.length) { el.append(h('div', { class: 'ln info' }, t('No messages.'))); return; }
     for (const d of list) {
       const hint = hintRow(d);   // plain-language explanation + fix, expandable under the message
@@ -444,7 +444,7 @@ async function applyDiagFix(d, f) {
 
 // the Clear button: the console's lines and the messages of the tabs
 export function clearConsole() {
-  $('console-log').innerHTML = '';
+  $('console-log').replaceChildren();
   lineCur = 'app';
   procState.diags = [];
   lastConsoleDiag = null;

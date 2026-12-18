@@ -46,6 +46,7 @@ import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
+import { trustedHtml } from './trusted-html.js';
 
 // the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots): the task bar's, not Implement's nor
 // Simulate's, pages of the side panel since #8388 and #8545: Design's alone
@@ -317,7 +318,7 @@ function tagDocs() {
     const sysSim = sim && benchTree(app.S.project);
     const noBench = sim && !sysSim && !simChoices(app.S.project, app.S.modules).benches.length;
     empty.querySelector('p').textContent = start ? NO_PROJECT : sysSim ? SYSTEM_SIM : noBench ? NO_BENCH : HINT[page];
-    empty.querySelector('.ico').innerHTML = ICON[start ? 'home' : page];
+    empty.querySelector('.ico').innerHTML = trustedHtml(start ? ICON.home : ICON[page]);
     const go = empty.querySelector('button');
     go.textContent = ACTION[page] || '';
     go.disabled = !mainEnabled();
