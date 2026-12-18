@@ -402,8 +402,8 @@ export const coverMethods = {
       // (its arguments, new(…)'s, part 3b: input ones; a ref one refused)
       let depth = 0, k = 1, ref = null;
       for (let t = this.peek(k); t.t !== 'eof'; t = this.peek(++k)) {
-        if (t.v === '(') depth++;
-        else if (t.v === ')' && --depth === 0) break;
+        if (this.is('(', t)) depth++;   // (the operators: not a string ")", #8893)
+        else if (this.is(')', t) && --depth === 0) break;
         else if (this.isWord('ref', t)) ref ??= t;
       }
       if (ref) {
