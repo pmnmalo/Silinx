@@ -76,7 +76,7 @@ function value(expr, env) {
 
 function range(v, lo, hi, what) { if (v < lo || v > hi) fail(`${what} ${v} not in ${lo}..${hi}`); return v; }
 
-// ---- the encoders: (ctx) -> [words]; ctx = { m (mnemonic), sfx (suffixes), ops (operands), env, pc }
+// ---- the encoders: (ctx) -> [words]; ctx = { m (mnemonic), sfx (suffixes but .W), wide (.W written), ops (operands), env, pc }
 const B = (c) => (c.sfx.includes('B') ? 1 : 0);
 const isW = (o) => o?.kind === 'w';
 const isMem = (o) => o?.kind === 'mem' && typeof o.mode === 'number';
@@ -182,6 +182,9 @@ function bits(c) {
     if (f & 1) fail(`${c.m} f: f is a word's (even) address`);
     return [(BIT_F[c.m] << 16) | ((bit & 7) << 13) | f | (bit >> 3)];   // (bit4<3> at op<0>: XC16's, #6017)
   }
+  // (a Ws form's suffixes as xc16-as takes them, #8744: BTST's and BTSTS's none, .C or .Z; BTSC's and BTSS's no .B)
+  if ((c.m === 'BTST' || c.m === 'BTSTS') && (b || c.wide)) fail(`${c.m}.${b ? 'B' : 'W'} Ws: no .B or .W (${c.m}, ${c.m}.C or ${c.m}.Z Ws) (xc16-as refuses it)`);
+  if ((c.m === 'BTSC' || c.m === 'BTSS') && b) fail(`${c.m}.B Ws: no .B (a byte's bit in ${c.m}.B f, #bit3 only) (xc16-as refuses it)`);
   const s = ws(ops[0]);
   if (ops[1].kind === 'w') {
     if (c.m !== 'BTST') fail(`${c.m} Ws, Wb: BTST only`);
@@ -197,7 +200,8 @@ function bits(c) {
 function mov(c) {
   const { ops } = c, b = B(c);
   if (c.sfx.includes('D')) {
-    // Ws to Wnd (a register pair's too), else Wns to Wd
+    // Ws to Wnd (a register pair's too), else Wns to Wd; a register a pair's, even (xc16-as refuses an odd one, #8744)
+    pair(c, ops[0]); pair(c, ops[1]);
     if (isW(ops[1])) return [0xbe0000 | ((ops[1].n >> 1) << 8) | pq(ws(ops[0]))];
     return movDto(ops);
   }
@@ -220,6 +224,10 @@ function mov(c) {
   const wb = s.mode === 6 ? s.wb : t.mode === 6 ? t.wb : 0;
   return [0x780000 | (wb << 15) | (b << 14) | qd(t) | pq(s)];
 }
+// (a .D form's register: a pair's first, even)
+function pair(c, o) {
+  if (isW(o) && o.n & 1) fail(`${c.m}.D: W${o.n} is not a register pair's (an even register, W0, W2 … W14) (xc16-as refuses it)`);
+}
 function movDto(ops) {
   const s = reg(ops[0], 'Wns'), d = ws(ops[1]);
   return [0xbe8000 | qd(d) | ((s >> 1) << 1)];
@@ -237,10 +245,14 @@ function pushPop(c) {
   const { ops } = c, push = c.m === 'PUSH';
   if (c.sfx.includes('S')) return [push ? 0xfea000 : 0xfe8000];
   if (c.sfx.includes('D')) {
+    pair(c, ops[0]);
     const n = reg(ops[0]);
     return [push ? 0xbe9f80 | ((n >> 1) << 1) : 0xbe0000 | ((n >> 1) << 8) | (MODES.predec << 4) | 15];
   }
-  if (ops[0].kind === 'expr') { const f = fOf(c, ops[0], 0xfffe); return [(push ? 0xf80000 : 0xf90000) | f]; }
+  if (ops[0].kind === 'expr') {
+    if (c.wide) fail(`${c.m}.W f: no .W in its f form (${c.m} f) (xc16-as refuses it)`);
+    return [(push ? 0xf80000 : 0xf90000) | fOf(c, ops[0], 0xfffe)];
+  }
   const x = ws(ops[0]);
   if (push) return [0x780000 | (MODES.postinc << 11) | (15 << 7) | pq(x)];
   return [0x780000 | qd(x) | (MODES.predec << 4) | 15];
@@ -414,15 +426,34 @@ const DIRECTIVES = {
 const NOT_REPEATED = new Set(['BRA', 'RCALL', 'CALL', 'GOTO', 'RETURN', 'RETFIE', 'RETLW', 'REPEAT', 'DISI', 'LNK', 'ULNK', 'PWRSAV', 'RESET',
   'CPSEQ', 'CPSGT', 'CPSLT', 'CPSNE']);
 
+// each mnemonic's suffixes as xc16-as takes them (XC16 2.10's, #8744: '' none; any other its 'Invalid mnemonic'): .B and .W
+// but where listed
+const SUFFIXES = {
+  ...Object.fromEntries(['BRA', 'RCALL', 'CALL', 'GOTO', 'RETURN', 'RETFIE', 'REPEAT', 'DISI', 'LNK', 'ULNK', 'NOP', 'NOPR', 'RESET',
+    'CLRWDT', 'BOOTSWP', 'PWRSAV', 'FBCL', 'FF1L', 'FF1R', 'EXCH'].map((m) => [m, ['']])),
+  SE: ['', 'W'], ZE: ['', 'W'], DAW: ['B'], BSW: ['', 'C', 'Z'], BTST: ['', 'B', 'W', 'C', 'Z'], BTSTS: ['', 'B', 'W', 'C', 'Z'],
+  MOV: ['', 'B', 'W', 'D'], PUSH: ['', 'W', 'D', 'S'], POP: ['', 'W', 'D', 'S'], MUL: ['', 'B', 'W', 'SS', 'SU', 'US', 'UU'],
+  DIV: ['S', 'U', 'SW', 'SD', 'UW', 'UD'],
+};
+
 // a line's statement assembled into put(): a directive or an instruction (its errors thrown, its line's text before)
 function statement(s, raw, env, put) {
-  const [head, rest = ''] = s.split(/\s+(.*)/);
+  let [head, rest = ''] = s.split(/\s+(.*)/);
   const d = DIRECTIVES[head.toLowerCase()];
   if (d) { d(rest, env, put); return; }
   if (head[0] === '.') fail(`no directive ${head}`);
   if (env.section !== 'text') fail(`an instruction outside the program's section (.text): ${raw.trim()}`);
+  // (xc16-as's mnemonic ends at a space or a comma, one comma right after it taken as the operands' separator, push.s, or
+  // add.b, w1, w2, w3; a comma first after a space, push.s , w3, or after that one, nop,, refused, #8744)
+  [, head, rest] = /^([^\s,]*)(?:,|\s*)(.*)$/s.exec(s);
+  if (/^\s*,/.test(rest)) fail(`${raw.trim()}: rest of line ignored; first ignored character is \`,'`);
   const [mn, ...sfx] = head.toUpperCase().split('.');
   const enc = TABLE[mn] ?? fail(`no instruction ${mn}: ${raw}`);
+  const takes = SUFFIXES[mn] ?? ['', 'B', 'W'];
+  if (!takes.map((x) => (x ? `.${x}` : '')).includes(head.slice(mn.length).toUpperCase())) {
+    const all = takes.map((x) => (x ? `.${x}` : 'no suffix'));
+    fail(`${raw.trim()}: Invalid mnemonic: '${head.toLowerCase()}' (${mn} takes ${all.length > 1 ? `${all.slice(0, -1).join(', ')} or ${all.at(-1)}` : all[0]})`);
+  }
   // (xc16-as's: an instruction REPEAT cannot repeat, right after one, whatever labels or directives are between, #7895)
   const repeated = env.repeat;
   env.repeat = mn === 'REPEAT';
@@ -432,7 +463,7 @@ function statement(s, raw, env, put) {
     // (its operands as its form reads them: one it never reads is one too many, which xc16-as refuses, #8401)
     const all = rest ? split(rest) : [], read = new Set();
     const ops = new Proxy(all, { get: (t, k) => { if (typeof k === 'string' && /^\d+$/.test(k)) read.add(+k); return t[k]; } });
-    out = enc({ m: mn, sfx: sfx.filter((x) => x !== 'W'), ops, env, pc: env.pc });
+    out = enc({ m: mn, sfx: sfx.filter((x) => x !== 'W'), wide: sfx.includes('W'), ops, env, pc: env.pc });
     const used = read.size ? Math.max(...read) + 1 : 0;
     if (all.length > used) fail(`${all.length - used === 1 ? 'one operand' : `${all.length - used} operands`} too many, its form takes ${used} (xc16-as refuses it)`);
   } catch (e) { throw new Error(`${raw.trim()}: ${e.message}`); }

@@ -489,3 +489,110 @@ test('#8401 the issue\'s forms: refused, said; their right forms still taken', (
     assert.deepEqual([r.errors, r.warnings], [[], []], l);
   }
 });
+
+// #8744: a mnemonic's suffixes as xc16-as takes them, never one ignored. XC16's verdicts (xc16-as 2.10, @silinx/xc16's): each
+// mnemonic's suffixes (any other its "Invalid mnemonic"), and, every-form.s's instruction lines (test/fixtures/pic24-oracle)
+// each given a suffix its mnemonic takes, those whose form refuses it ("Invalid operands specified", "Too many operands")
+const XC16_SUFFIXES = {
+  bootswp: [''], bra: [''], call: [''], clrwdt: [''], disi: [''], exch: [''], fbcl: [''], ff1l: [''], ff1r: [''], goto: [''], lnk: [''],
+  nop: [''], nopr: [''], pwrsav: [''], rcall: [''], repeat: [''], reset: [''], retfie: [''], return: [''], ulnk: [''],
+  se: ['', 'w'], ze: ['', 'w'], daw: ['b'], bsw: ['', 'c', 'z'], btst: ['', 'b', 'w', 'c', 'z'], btsts: ['', 'b', 'w', 'c', 'z'],
+  mov: ['', 'b', 'w', 'd'], push: ['', 'w', 'd', 's'], pop: ['', 'w', 'd', 's'], mul: ['', 'b', 'w', 'ss', 'su', 'us', 'uu'],
+  div: ['s', 'u', 'sw', 'sd', 'uw', 'ud'],
+};   // (the others: none, .b or .w)
+const XC16_REFUSES_FORM = {
+  'q': [],
+  's': ['push.s var', 'pop.s var', 'push.s w1', 'pop.s w1', 'push.s [w1++]', 'pop.s [w1]', 'push.s w2', 'pop.s w2'],
+  'c': ['btst.c var, #3', 'btsts.c var, #6'],
+  'z': ['btst.z var, #3', 'btsts.z var, #6'],
+  'u': [],
+  'd': ['mov.d var', 'mov.d var, WREG', 'mov.d var, w1', 'mov.d w1, var', 'mov.d WREG, var', 'mov.d w2, TRISA', 'mov.d PORTA, w3', 'mov.d #0x1234, w1', 'mov.d #-1, w1', 'mov.d #var, w2', 'mov.d #0x12, w1', "mov.d #'A', w1", 'mov.d #tblpage(table), w0', 'mov.d #tbloffset(table), w1', 'mov.d #handle(sub), w2', 'mov.d [w1+4], w2', 'mov.d w2, [w1-4]', 'mov.d [w1+1022], w2', 'mov.d [w1+3], w2', 'mov.d w2, [w1-511]', 'mov.d w1, w2', 'mov.d [w1++], [w2--]', 'mov.d [--w1], [++w2]', 'mov.d [w1+w3], w2', 'mov.d w2, [w1+w3]', 'mov.d [w1+w3], [w2+w3]', 'push.d var', 'pop.d var', 'push.d w1', 'pop.d w1', 'push.d [w1++]', 'pop.d [w1]', 'push.d', 'pop.d'],
+  'sw': [],
+  'sd': [],
+  'uw': [],
+  'ud': [],
+  'ss': ['mul.ss var', 'mul.ss w2, #31, w4', 'mul.ss w2, #5, w4'],
+  'su': ['mul.su var'],
+  'us': ['mul.us var', 'mul.us w2, #31, w4', 'mul.us w2, #5, w4'],
+  'uu': ['mul.uu var'],
+  'b.b': [],
+  'w': ['btst.w w1, #3', 'btst.w w1, w2', 'btst.w [w1], w2', 'btsts.w w1, #6', 'mov.w [w1+3], w2', 'mov.w w2, [w1-511]', 'push.w var', 'pop.w var', 'push.w', 'pop.w', 'mul.w w2, w3, w4', 'mul.w w2, [w3], w4', 'mul.w w2, [w3++], w4', 'mul.w w2, #31, w4', 'mul.w w2, #5, w4'],
+  'b': ['add.b #1023, w1', 'xor.b #0x3ff, w2', 'ior.b #0x100, w2', 'sl.b w1, w2, w3', 'sl.b w1, #15, w3', 'lsr.b w1, w2, w3', 'lsr.b w1, #4, w3', 'asr.b w1, w2, w3', 'asr.b w1, #1, w3', 'bset.b var, #15', 'bclr.b w1, #12', 'btg.b var, #9', 'btst.b w1, #3', 'btst.b w1, w2', 'btst.b [w1], w2', 'btsts.b w1, #6', 'btss.b w1, #10', 'btsc.b var, #11', 'btsc.b [w1], #0', 'mov.b var, w1', 'mov.b w1, var', 'mov.b w2, TRISA', 'mov.b PORTA, w3', 'mov.b #0x1234, w1', 'mov.b #tblpage(table), w0', 'mov.b #tbloffset(table), w1', 'mov.b #handle(sub), w2', 'mov.b [w1+1022], w2', 'mul.b w2, w3, w4', 'mul.b w2, [w3], w4', 'mul.b w2, [w3++], w4', 'mul.b w2, #31, w4', 'mul.b w2, #5, w4', 'retlw.b #1023, w0'],
+  '': ['mov [w1+3], w2', 'mov w2, [w1-511]', 'push', 'pop', 'mul w2, w3, w4', 'mul w2, [w3], w4', 'mul w2, [w3++], w4', 'mul w2, #31, w4', 'mul w2, #5, w4'],
+};
+// (where Silinx still differs, xc16-as taking what it refuses: MOV.B's negative literal and a symbol's, #8910; a bit
+// instruction's odd f, #8911)
+const DIFFERS = { b: ['mov.b #-1, w1', 'mov.b #var, w2'], w: ['bset.w var+1, #2'], '': ['bset var+1, #2'] };
+const everyForm = () => {
+  const lines = fs.readFileSync(new URL('fixtures/pic24-oracle/every-form.s', import.meta.url), 'utf8').split('\n');
+  const code = (l) => l.replace(/;.*/, '').trim().replace(/^[\w.$]+:\s*/, '');
+  const end = lines.findIndex((l) => code(l) === '.end');
+  return { lines, code, instr: lines.flatMap((l, i) => (i < end && code(l) && !/^(\.|config\b)/i.test(code(l)) ? [i] : [])) };
+};
+test('#8744 every form given every suffix: refused where xc16-as refuses it, a suffix its mnemonic does not take as an invalid mnemonic', () => {
+  const { lines, code, instr } = everyForm();
+  for (const sfx of Object.keys(XC16_REFUSES_FORM)) {
+    const changed = lines.map((l, i) => (instr.includes(i) ? l.replace(/;.*/, '').trimEnd().replace(/^(\s*(?:[\w.$]+:\s*)?[a-z0-9]+)(\.[a-z.]*)?/i, (_, h) => `${h}${sfx ? `.${sfx}` : ''}`) : l));
+    const said = new Map(assembleProgram(changed.join('\n'), { file: 'every-form.s' }).errors.map((e) => [e.line, e.message]));
+    const invalid = [], refused = new Set();
+    for (const i of instr) {
+      const c = code(changed[i]), head = c.split(/\s/)[0], m = head.split('.')[0].toLowerCase();
+      if (!(XC16_SUFFIXES[m] ?? ['', 'b', 'w']).includes(sfx)) {
+        if (!said.get(i + 1)?.startsWith(`${changed[i].trim()}: Invalid mnemonic: '${head.toLowerCase()}' (`)) invalid.push([c, said.get(i + 1)]);
+      } else if (said.has(i + 1)) refused.add(c);
+    }
+    assert.deepEqual(invalid, [], `.${sfx}: an invalid mnemonic`);
+    assert.deepEqual([...refused].sort(), [...XC16_REFUSES_FORM[sfx], ...(DIFFERS[sfx] ?? [])].sort(), `.${sfx}: refused in its form`);
+  }
+});
+
+test('#8744 a head written with a comma: one right after the mnemonic its operands\' separator; one after a space, or two, refused, as xc16-as', () => {
+  const { lines, code, instr } = everyForm();
+  const was = assembleProgram(lines.join('\n'), { file: 'every-form.s' });
+  const head = (sep) => lines.map((l, i) => (instr.includes(i) ? l.replace(/;.*/, '').trimEnd().replace(/^(\s*(?:[\w.$]+:\s*)?[a-z0-9.]+)\s*/i, (_, h) => `${h}${sep}`) : l));
+  for (const sep of [',', ', ']) {
+    const r = assembleProgram(head(sep).join('\n'), { file: 'every-form.s' });
+    assert.deepEqual([r.errors, r.warnings], [[], []], `"${sep}"`);
+    assert.deepEqual([...r.words], [...was.words], `"${sep}": the same words`);
+  }
+  // (xc16-as's verdict on each line so written: "rest of line ignored; first ignored character is `,'")
+  for (const sep of [' , ', ',, ']) {
+    const changed = head(sep), r = assembleProgram(changed.join('\n'), { file: 'every-form.s' });
+    assert.deepEqual(r.errors.map((e) => e.message), instr.map((i) => `${changed[i].trim()}: rest of line ignored; first ignored character is \`,'`), `"${sep}"`);
+  }
+  assert.ok(instr.some((i) => !/\s/.test(code(lines[i]))), 'a bare instruction among them (nop,)');
+});
+
+test('#8744 the issue\'s forms: refused, said as xc16-as says it; their right forms still taken', () => {
+  const one = (l) => assembleProgram(`    .global __reset\n    .text\n__reset:\n    ${l}\n`, { file: 'x.s' });
+  const said = (l) => one(l).errors.map((e) => e.message);
+  assert.deepEqual(said('add.q w1, w2, w3'), ["add.q w1, w2, w3: Invalid mnemonic: 'add.q' (ADD takes no suffix, .B or .W)"]);
+  assert.deepEqual(said('swap.s w1'), ["swap.s w1: Invalid mnemonic: 'swap.s' (SWAP takes no suffix, .B or .W)"]);
+  assert.deepEqual(said('ADD.Q w1, w2, w3'), ["ADD.Q w1, w2, w3: Invalid mnemonic: 'add.q' (ADD takes no suffix, .B or .W)"]);
+  assert.deepEqual(said('add. w1, w2, w3'), ["add. w1, w2, w3: Invalid mnemonic: 'add.' (ADD takes no suffix, .B or .W)"]);
+  assert.deepEqual(said('add.b.b w1, w2, w3'), ["add.b.b w1, w2, w3: Invalid mnemonic: 'add.b.b' (ADD takes no suffix, .B or .W)"]);
+  assert.deepEqual(said('nop.w'), ["nop.w: Invalid mnemonic: 'nop.w' (NOP takes no suffix)"]);
+  assert.deepEqual(said('daw w1'), ["daw w1: Invalid mnemonic: 'daw' (DAW takes .B)"]);
+  assert.deepEqual(said('div w2, w3'), ["div w2, w3: Invalid mnemonic: 'div' (DIV takes .S, .U, .SW, .SD, .UW or .UD)"]);
+  assert.deepEqual(said('se.b w1, w2'), ["se.b w1, w2: Invalid mnemonic: 'se.b' (SE takes no suffix or .W)"]);
+  assert.deepEqual(said('push.b w1'), ["push.b w1: Invalid mnemonic: 'push.b' (PUSH takes no suffix, .W, .D or .S)"]);
+  // (the head's comma)
+  assert.deepEqual(said('push.s, w3'), ['push.s, w3: one operand too many, its form takes 0 (xc16-as refuses it)']);
+  assert.deepEqual(said('pop.s, [w3]'), ['pop.s, [w3]: one operand too many, its form takes 0 (xc16-as refuses it)']);
+  assert.deepEqual(said('nop, w3'), ['nop, w3: one operand too many, its form takes 0 (xc16-as refuses it)']);
+  assert.deepEqual(said('push.s ,'), ["push.s ,: rest of line ignored; first ignored character is `,'"]);
+  assert.deepEqual(said('push.s,,'), ["push.s,,: rest of line ignored; first ignored character is `,'"]);
+  assert.deepEqual(said('add , w1, w2, w3'), ["add , w1, w2, w3: rest of line ignored; first ignored character is `,'"]);
+  // (a suffix the mnemonic takes, its form not: xc16-as's "Invalid operands specified")
+  assert.deepEqual(said('btst.w w1, #4'), ['btst.w w1, #4: BTST.W Ws: no .B or .W (BTST, BTST.C or BTST.Z Ws) (xc16-as refuses it)']);
+  assert.deepEqual(said('btsts.b [w1], #2'), ['btsts.b [w1], #2: BTSTS.B Ws: no .B or .W (BTSTS, BTSTS.C or BTSTS.Z Ws) (xc16-as refuses it)']);
+  assert.deepEqual(said('btsc.b [w1], #7'), ["btsc.b [w1], #7: BTSC.B Ws: no .B (a byte's bit in BTSC.B f, #bit3 only) (xc16-as refuses it)"]);
+  assert.deepEqual(said('push.w 0x800'), ['push.w 0x800: PUSH.W f: no .W in its f form (PUSH f) (xc16-as refuses it)']);
+  assert.deepEqual(said('pop.d w1'), ["pop.d w1: POP.D: W1 is not a register pair's (an even register, W0, W2 … W14) (xc16-as refuses it)"]);
+  assert.deepEqual(said('mov.d w2, w5'), ["mov.d w2, w5: MOV.D: W5 is not a register pair's (an even register, W0, W2 … W14) (xc16-as refuses it)"]);
+  assert.deepEqual(said('mov.d w3, [w2]'), ["mov.d w3, [w2]: MOV.D: W3 is not a register pair's (an even register, W0, W2 … W14) (xc16-as refuses it)"]);
+  // (taken: the words of the form without the comma)
+  const words = (l) => { const r = one(l); assert.deepEqual([r.errors, r.warnings], [[], []], l); return [...r.words.slice(0x104 / 2)]; };
+  for (const [l, same] of [['push.s,', 'push.s'], ['nop,', 'nop'], ['add, w1, w2, w3', 'add w1, w2, w3'], ['add.b,w1,w2,w3', 'add.b w1, w2, w3'], ['retfie, ', 'retfie']]) assert.deepEqual(words(l), words(same), l);
+  for (const l of ['daw.b w1', 'div.sw w2, w3', 'bsw w1, w2', 'bsw.c w1, w2', 'btsc.w [w1], #7', 'bset.b [w1], #7', 'push.w w1', 'mov.d w2, w4', 'mul.uu w2, w3, w4', 'se.w w1, w2', 'ADD.B w1, w2, w3']) words(l);
+});
