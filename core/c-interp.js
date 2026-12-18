@@ -266,8 +266,10 @@ class Machine {
     this.frames.push({ fn, scopes: [scope] });
     try {
       const r = this.items(fn.body.items);
-      if (r instanceof Return) return r.value && fn.ret.kind !== 'void' ? { v: this.as(r.value, typeOf(fn.ret), r.at), t: typeOf(fn.ret) } : null;
-      return null;
+      if (!(r instanceof Return) || !r.value || fn.ret.kind === 'void') return null;
+      // (a pointer's result, void * too: the pointer itself, an array's its first element's, a string's its text's, #8866)
+      if (fn.ret.kind === 'ptr') { const x = r.value; return x.str !== undefined ? this.strPtr(x.str) : x.heap !== undefined ? this.heapPtr(x, fn.ret.to, r.at) : x.arr ? { ptr: this.elemRef(x.arr, 0, x.t), t: x.t } : x; }
+      return { v: this.as(r.value, typeOf(fn.ret), r.at), t: typeOf(fn.ret) };
     } catch (e) { if (isStackOverflow(e)) e.fn ??= fn; throw e; } finally { this.frames.pop(); }
   }
   /** A function's parameters in its scope. */
