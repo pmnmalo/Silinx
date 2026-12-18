@@ -190,6 +190,9 @@ A class may declare types of its own, `typedef T tab_t[string];`, used outside i
 A method may be called on a call's result, `get_object().print()`, and a parameterized class's static members named
 through a specialization, `pool #(string)::get()`.
 
+`process::self()` gives the running thread as an object: `p.status()`, `p.kill()` and `p.await()` see it, end it and
+wait for it to end.
+
 A class may take parameters, values and types, and a class may be declared in a package and used where the package
 is imported:
 

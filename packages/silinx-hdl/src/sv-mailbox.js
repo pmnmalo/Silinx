@@ -12,6 +12,7 @@ import { stringOf } from './elab-call.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import { typeKey, typeShown } from './sv-class.js';
 import * as V from './values.js';
+import { PROCESS, processCall } from './sv-process.js';
 
 const INT = { kind: 'integer', w: 32, s: true };
 const BIT1 = { kind: 'logic', w: 1, s: false };
@@ -31,9 +32,13 @@ const METHODS = { __proto__: null,
   chandle: { __proto__: null },
 };
 
-/** The type of built-in class kind ('mailbox', 'semaphore' or 'chandle') given args (its #(…): a mailbox's one type). */
+/** The type of built-in class kind ('mailbox', 'semaphore', 'chandle' or 'process') given args (its #(…): a mailbox's one type). */
 export function builtinType(E, kind, args, loc) {
   if (kind === 'chandle') return CHANDLE;
+  if (kind === 'process') {   // (sv-process.js, #8665)
+    if (args.length) throw new ElabError('process has no parameters', loc);
+    return PROCESS;
+  }
   if (kind === 'semaphore') {
     if (args.length) throw new ElabError('semaphore has no parameters: #(…) gives a mailbox its messages\' type', loc);
     return SEMAPHORE;
@@ -46,6 +51,7 @@ export function builtinType(E, kind, args, loc) {
 
 /** new(n) of built-in class type t: a mailbox's bound (0: none), a semaphore's keys (0 if none). */
 export function newBuiltin(E, e, t, loc) {
+  if (t.cls.builtin === 'process') throw new ElabError('a process is not made by new: process::self() gives the running one', loc);
   if (t.cls.builtin === 'chandle') throw new ElabError('a chandle is made by C (a DPI function), not by new: it is null until one gives it', loc);
   if (e.copy) throw new ElabError(`a ${t.cls.builtin} is not copied by new`, loc);
   if (e.args.length > 1) throw new ElabError(`new of a ${t.cls.builtin} takes at most one argument: ${t.cls.builtin === 'mailbox' ? 'its bound' : 'its keys'}`, loc);
@@ -54,6 +60,7 @@ export function newBuiltin(E, e, t, loc) {
 
 /** h.m(args) of a built-in class's handle node h: an expression's node (stmt false) or a statement's. */
 export function builtinCall(E, h, m, args, loc, stmt) {
+  if (h.t.cls.builtin === 'process') return processCall(E, h, m, args, loc, stmt);   // (sv-process.js, #8665)
   const kind = h.t.cls.builtin, spec = METHODS[kind][m];
   if (!spec) throw new ElabError(`${kind} has no method '${m}'`, loc);
   if (args.length < spec.args[0] || args.length > spec.args[1]) throw new ElabError(`${kind}'s ${m} takes ${spec.args[1] ? (spec.args[0] === spec.args[1] ? 'one argument' : 'at most one argument') : 'no argument'}`, loc);

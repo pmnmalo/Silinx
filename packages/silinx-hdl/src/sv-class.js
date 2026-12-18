@@ -19,12 +19,14 @@ import { bindCallStmt } from './elab-stmt.js';
 import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
 import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
+import { evalProcess, execProcess, processConst } from './sv-process.js';
 import { declareConstraints, evalRand, execMode, execSrandom, modeNode, randomizeNode, stdRandomizeNode } from './sv-rand.js';
 import { dpiCall, evalDpi } from './sv-dpi.js';
 import { clockingDrive, clockingRef, clockingTriggers, clockingVar, cyclesNode, declareClocking, evalClocking, execClocking } from './sv-clocking.js';
 import { checkVif, evalVif, resolveTriggers, sameVif, vifSignal, vifTarget, vifTriggers, vifType, vifValue } from './sv-vif.js';
 import { bindCover, coverCall, coverNew, declareCover, evalCover, execCover, getCoverageNode } from './sv-cover.js';
 export { bindPattern } from './sv-pattern.js';   // ('{…}, #8665: loaded with the classes, off the start-up)
+export { processSelf } from './sv-process.js';   // (process::self(), #8665)
 export { getCoverageNode };
 export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
 export { dpiCall };   // (the DPI, #8852)
@@ -36,6 +38,7 @@ export { modeNode, stdRandomizeNode };
 const COVER_TASKS = new Set(['cgsample', 'cgtick', 'start', 'stop']);
 /** A statement of a built-in method: a mailbox's or a semaphore's (they may wait), an object's srandom (#8821). */
 export function* execBuiltin(s, ctx) {
+  if (s.proc) return yield* execProcess(s, ctx);   // (a process's kill(), await()…, #8665)
   if (s.m === 'srandom') return execSrandom(s, ctx);
   if (s.m === 'rand_mode' || s.m === 'constraint_mode') return execMode(s, ctx);
   if (COVER_TASKS.has(s.m)) return execCover(s, ctx);   // (a covergroup's, #8829)
@@ -51,13 +54,14 @@ const thisRef = { op: 'ref', name: 'this' };
 // T::x, T a class's name that is not its declaration's (a typedef's, C #(…)'s): its static property or method, its
 // typedef, its parameter, in the class's scope (#8665)
 Scope.scoped = (sc, name) => {
+  if (name.startsWith('process::')) return processConst(name);   // (process::KILLED…, #8665)
   const i = name.lastIndexOf('::'), c = sc.lookup(name.slice(0, i));
   const e = c?.kind === 'type' && c.t?.kind === 'class' ? c.t.cls.CE?.sc.lookup(name.slice(i + 2)) : null;
   return e && e.kind !== 'prop' ? e : null;
 };
 
 /** C #(…)::m, e { op: 'ref' | 'call', name: 'C::m', spec: [values and types] } (#8665): [E, e] binding it, the
- *  specialization a hidden type name of a scope of its own, `C#::m` found through it (Scope.scoped). */
+ *  specialization a type name of a scope of its own, `C #(…)::m` found through it (Scope.scoped). */
 export function specScope(E, e, loc) {
   const i = e.name.lastIndexOf('::'), c = e.name.slice(0, i), sc = new Scope(E.sc);
   sc.def(`${c} #(…)`, { kind: 'type', t: elabType(E, { kind: 'named', name: c, params: e.spec }) });
@@ -407,6 +411,7 @@ export function evalSvc(n, ctx) {
     }
     case 'cur': return ctx.newObj;
     case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
+    case 'pself': case 'pcall': return evalProcess(n, ctx);   // (process::self(), p.status(), #8665)
     case 'rnd': case 'srnd': case 'mode': return evalRand(n, ctx);
     case 'cgcur': case 'cgcov': case 'cgall': return evalCover(n, ctx);   // (a covergroup's, #8829)   // (h.randomize(), std::randomize(), h.x.rand_mode(), #8821)
     case 'sprop': return staticBox(n.cell, ctx)[0];

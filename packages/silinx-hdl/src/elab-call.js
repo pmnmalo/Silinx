@@ -147,6 +147,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
 
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
+  if (name === 'process::self') return svClasses(ElabError, loc).processSelf(e.args, loc);   // (#8665)
   // (a method of a call's result, f().g(), #8665: the result a class handle)
   if (e.recv) {
     const h = bindExpr(E, e.recv, null, loc);

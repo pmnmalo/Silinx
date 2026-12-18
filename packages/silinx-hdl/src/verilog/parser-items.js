@@ -205,7 +205,8 @@ export const itemMethods = {
       } else if (this.isAny('reg', 'integer', 'logic', 'real', 'time') || this.isTypeStart() || (['automatic', 'static'].includes(this.tok.v) && this.peek().t !== 'op')) {
         const life = this.lifetime();
         this.localVars(decls, life || (automatic ? 'automatic' : null));
-      } else if (this.isWord('typedef')) this.typedef(decls);
+      } else if (this.is('event')) this.eventDecls(decls);
+      else if (this.isWord('typedef')) this.typedef(decls);
       else break;
     }
     const body = [...(decls.inits || [])];
