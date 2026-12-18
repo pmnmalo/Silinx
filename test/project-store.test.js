@@ -1075,3 +1075,19 @@ test('#8837 projectFromZip: a silinx.json and a .xise, the Silinx project taken 
   assert.equal(r.json.top, 'top');
   assert.deepEqual(Object.keys(r.files).sort(), ['src/top.vhd']);   // (the .xise not imported, as the server's)
 });
+
+test('#8849 projectFromZip: a .xise with a silinx.json of settings, the ISE project with them; a Silinx project\'s listed .xise kept; ISE\'s outputs left out', () => {
+  const enc = new TextEncoder();
+  const E = (path, data) => ({ path, data: enc.encode(data) });
+  const xiseProject = (name, text, files) => ({ json: { ...emptyProjectJson(name), top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] }, files: { 'src/top.vhd': files['src/top.vhd'] }, warnings: [] });
+  const outputs = [E('top.ngc', 'netlist'), E('_xmsgs/xst.xmsgs', 'x')];
+  // B: the ISE project, the settings merged, its outputs left out
+  const b = projectFromZip('B', gateEntries([E('p.xise', '<project/>'), E('silinx.json', JSON.stringify({ board: 'basys2', preferredLanguage: 'vhdl' })), E('src/top.vhd', 'entity top is end;'), ...outputs]), { textOf, xiseProject });
+  assert.deepEqual([b.json.top, b.json.board, b.json.preferredLanguage], ['top', 'basys2', 'vhdl']);
+  assert.deepEqual(Object.keys(b.files).sort(), ['src/top.vhd']);
+  // A: the Silinx project; its .xise kept when it lists it, its outputs left out
+  const pj = { name: 'A', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'p.xise', lang: 'other', role: 'other' }] };
+  const a = projectFromZip('A', gateEntries([E('p.xise', '<project/>'), E('silinx.json', JSON.stringify(pj)), E('src/top.vhd', 'entity top is end;'), ...outputs]),
+    { textOf, xiseProject: () => { throw new Error('read as an ISE project'); } });
+  assert.deepEqual(Object.keys(a.files).sort(), ['p.xise', 'src/top.vhd']);
+});

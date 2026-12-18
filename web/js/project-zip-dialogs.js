@@ -8,11 +8,11 @@ import { h, dialog } from './ui.js';
 import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';   // (the application's lines, under every filter, #4729)
 import { prefKey } from './prefs.js';
-import { SOFTWARE, SUPPORTED, detectProject } from '/core/project-software.js';
+import { SOFTWARE, SUPPORTED, describesFiles, detectProject, silinxJsonOf } from '/core/project-software.js';
 import { projectNameError, projectNameFrom } from '/core/project-name.js';
 import { askReplaceProject, field, replaceProjectWith, zipFolderSelection } from './wizards.js';
 import { noDevice } from '/core/project-devices.js';
-import { projectChooser, zipNames } from './project-chooser.js';
+import { projectChooser, zipListing } from './project-chooser.js';
 
 // what Import Project needs (#4747: said in its dialog, else in the console)
 const PICK = 'Select the project folder, a .zip, or a .xise with its sources.', PICK_SILINX = 'Select the project folder or the .zip of the Silinx project.';
@@ -86,9 +86,15 @@ async function pickedProject(files) {
     const bundle = api.standalone && files.find(f => /\.json$/i.test(f.name));
     return bundle ? { software: 'silinx', path: bundle.name, found: `Silinx project: ${bundle.name}` } : detectProject(files.map(f => f.name));
   }
-  let names;
-  try { names = await zipNames(zf); } catch (e) { return { error: `${zf.name}: not a zip Silinx reads (${e.message})` }; }
-  return detectProject(names);
+  let z;
+  try { z = await zipListing(zf); } catch (e) { return { error: `${zf.name}: not a zip Silinx reads (${e.message})` }; }
+  return detectProject(z.names, null, { silinxProject: z.silinxJson == null || describesFiles(z.silinxJson) });
+}
+/** A folder's project (#8849: its silinx.json read, a Silinx project's description or Silinx's settings beside a .xise). */
+async function folderProject(folder) {
+  const paths = folder.map(f => f.webkitRelativePath || f.name), pj = silinxJsonOf(paths);
+  const text = pj ? await folder[paths.indexOf(pj)].text().catch(() => '') : null;
+  return detectProject(paths, null, { silinxProject: text == null || describesFiles(text) });
 }
 
 export async function importProjectDialog() {
@@ -116,7 +122,8 @@ export async function importProjectDialog() {
     found = null;
     if (importBtn.el) importBtn.el.disabled = true;
     if (folder) {
-      const r = detectProject(folder.map(f => f.webkitRelativePath || f.name));
+      const r = await folderProject(folder);
+      if (mine !== turn) return;
       suggest(r.software === 'xilinx' && !r.error ? r.path.split('/').pop() : folderName(folder));
       return said(r);
     }

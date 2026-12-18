@@ -101,3 +101,58 @@ test('#8837 two ISE projects side by side: refused, which one said to choose; it
   const r = await ok('import_project', { name: 't_other', from: out('two/other.xise') });
   assert.deepEqual([r.data.kind, r.data.found], ['xilinx', 'Xilinx ISE project: other.xise']);
 });
+
+// #8849: the three shapes. A: a silinx.json describing its own files, a .xise beside it, a Silinx project (the .xise taken
+// only if its description lists it); B: a .xise with a silinx.json of settings only (no file list), the ISE project with
+// the settings merged; C: a silinx.json or a .xise alone. ISE's own outputs never imported, whichever the format.
+const pjOf = (name) => JSON.parse(fs.readFileSync(path.join(process.env.SILINX_WORKSPACE, name, 'silinx.json'), 'utf8'));
+const has = (name, f) => fs.existsSync(path.join(process.env.SILINX_WORKSPACE, name, f));
+const OUTPUTS = [{ path: 'top.ngc', data: 'netlist' }, { path: '_xmsgs/xst.xmsgs', data: 'x' }, { path: 'top.syr', data: 'report' }];
+
+test('#8849 B: a .xise with a silinx.json of settings, folder and .zip: the ISE project, the settings merged, ISE\'s outputs left out', async () => {
+  await setup();
+  const settings = { name: 'Orig', board: 'basys2', stimuli: { clk: 'clock' }, preferredLanguage: 'vhdl', impl: { optLevel: 2 } };
+  await both('b', [...ise, { path: 'silinx.json', data: JSON.stringify(settings) }, ...OUTPUTS]);
+  for (const from of ['b', 'b.zip']) {
+    const name = `b_${from.length}`;
+    const r = await ok('import_project', { name, from: out(from) });
+    assert.deepEqual([r.data.kind, r.data.found, r.data.warnings], ['xilinx', 'Xilinx ISE project: gates.xise (silinx.json\'s settings with it)', []], from);
+    const pj = pjOf(name);
+    assert.deepEqual([pj.board, pj.stimuli, pj.impl.optLevel], ['basys2', { clk: 'clock' }, 2], `${from}: the settings merged`);
+    for (const o of OUTPUTS) assert.equal(has(name, o.path), false, `${from}: ${o.path} left out`);
+  }
+});
+
+test('#8849 A: a Silinx project with a .xise beside it, folder and .zip: the Silinx project, the .xise taken only if listed, ISE\'s outputs left out', async () => {
+  await setup();
+  const xise = ise.find((e) => e.path === 'gates.xise');
+  const desc = JSON.parse(Buffer.from(silinx.find((e) => e.path === 'silinx.json').data).toString());
+  const listing = { ...desc, files: [...desc.files, { path: 'gates.xise', lang: 'other', role: 'other' }] };
+  await both('a1', [...silinx, xise, ...OUTPUTS]);
+  await both('a2', [...silinx.filter((e) => e.path !== 'silinx.json'), { path: 'silinx.json', data: JSON.stringify(listing) }, xise]);
+  for (const from of ['a1', 'a1.zip', 'a2', 'a2.zip']) {
+    const name = `a_${from.replace('.', '_')}`;
+    const r = await ok('import_project', { name, from: out(from) });
+    assert.deepEqual([r.data.kind, r.data.found], ['silinx', 'Silinx project: silinx.json (silinx.json taken over gates.xise)'], from);
+    assert.equal(has(name, 'gates.xise'), from.startsWith('a2'), `${from}: the .xise ${from.startsWith('a2') ? 'listed, imported' : 'not listed, left out'}`);
+    for (const o of OUTPUTS) assert.equal(has(name, o.path), false, `${from}: ${o.path} left out`);
+  }
+});
+
+test('#8849 C: a silinx.json of settings alone is a Silinx project; a .xise alone an ISE one; format: xilinx on A merges the silinx.json\'s settings', async () => {
+  await setup();
+  await both('c', [{ path: 'silinx.json', data: JSON.stringify({ board: 'basys2' }) }, { path: 'src/top.vhd', data: 'entity top is end;\n' }]);
+  for (const from of ['c', 'c.zip']) {
+    const r = await ok('import_project', { name: `c_${from.length}`, from: out(from) });
+    assert.deepEqual([r.data.kind, r.data.found], ['silinx', 'Silinx project: silinx.json'], from);
+  }
+  // (the ISE project, the Silinx project's settings with it: its board, which an ISE project alone has not)
+  await both('ax', [...silinx, ise.find((e) => e.path === 'gates.xise'), ...ise.filter((e) => e.path !== 'gates.xise' && !silinx.some((s) => s.path === e.path))]);
+  for (const from of ['ax', 'ax.zip']) {
+    const name = `ax_${from.length}`;
+    const r = await ok('import_project', { name, from: out(from), format: 'xilinx' });
+    assert.equal(r.data.kind, 'xilinx', from);
+    assert.equal(r.data.board, 'basys2', `${from}: the board merged`);
+  }
+  assert.equal((await ok('import_project', { name: 'x_alone', from: out('x.zip') })).data.board, null);
+});

@@ -3,7 +3,8 @@
 // (#8837: no Software: row on the import; server/project-zip.js importProjectEntries).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LOOKED_FOR, SOFTWARE, SUPPORTED, detectProject, projectFile } from '../core/project-software.js';
+import { ISE_ONLY_OUTPUT, LOOKED_FOR, SOFTWARE, SUPPORTED, describesFiles, detectProject, projectFile, silinxJsonOf } from '../core/project-software.js';
+import { ISE_OUTPUT } from '../server/impl-routes.js';
 import { TRANSFER_TOOLS } from '../server/mcp-transfer.js';
 
 test('#3703 SOFTWARE: Silinx and Xilinx ISE supported, the export\'s kinds; Vivado and Quartus disabled with their reason', () => {
@@ -61,4 +62,30 @@ test('#8837 projectFile: what the import takes, a silinx.json first (server/proj
   assert.deepEqual(projectFile(['p.xise', 'silinx.json']), { software: 'silinx', path: 'silinx.json', same: ['silinx.json'] });
   assert.equal(projectFile(['p.xise', 'silinx.json'], 'xilinx').path, 'p.xise');
   assert.equal(projectFile(['top.v']), undefined);
+});
+
+test('#8849 describesFiles: a Silinx project\'s description (its files listed), not Silinx\'s settings alone', () => {
+  assert.equal(describesFiles(JSON.stringify({ name: 'p', files: [] })), true);
+  assert.equal(describesFiles('﻿{"files":[{"path":"src/top.vhd"}]}'), true);
+  for (const t of [JSON.stringify({ board: 'basys2', stimuli: {} }), '{ broken', '[1,2]', 'null', '', null, JSON.stringify({ files: 'src' })]) assert.equal(describesFiles(t), false, String(t));
+  assert.equal(silinxJsonOf(['p/old/silinx.json', 'p/silinx.json', 'p/top.xise']), 'p/silinx.json');
+  assert.equal(silinxJsonOf(['p/top.xise']), undefined);
+});
+
+test('#8849 a .xise with a silinx.json of settings: the ISE project, the settings with it, said; a silinx.json of settings alone still Silinx\'s', () => {
+  const settings = { silinxProject: false };
+  assert.deepEqual(detectProject(['p/p.xise', 'p/silinx.json', 'p/top.vhd'], null, settings), { software: 'xilinx', path: 'p/p.xise', found: 'Xilinx ISE project: p.xise (silinx.json\'s settings with it)' });
+  assert.equal(detectProject(['p.xise', 'silinx.json', 'v.xpr'], null, settings).found, 'Xilinx ISE project: p.xise (silinx.json\'s settings with it; p.xise taken over v.xpr)');
+  assert.deepEqual(projectFile(['silinx.json', 'p.xise'], null, settings), { software: 'xilinx', path: 'p.xise', same: ['p.xise'] });
+  assert.deepEqual(detectProject(['silinx.json', 'top.vhd'], null, settings), { software: 'silinx', path: 'silinx.json', found: 'Silinx project: silinx.json' });
+  // (a Silinx project's description: silinx.json taken, as before)
+  assert.equal(detectProject(['silinx.json', 'p.xise']).software, 'silinx');
+});
+
+test('#8849 ISE_ONLY_OUTPUT: ISE\'s own outputs, a part of ISE_OUTPUT, not the files a Silinx project may hold', () => {
+  for (const p of ['top.ngc', 'p/top.ncd', '_xmsgs/xst.xmsgs', 'xst/work/hdpdeps.ref', '_ngo/netlist.lst', 'iseconfig/p.projectmgr', 'top.syr', 'top.twr', 'p.gise', 'planAhead_run_1/x.log']) {
+    assert.ok(ISE_ONLY_OUTPUT.test(p), p);
+    assert.ok(ISE_OUTPUT.test(p), `${p}: ISE_OUTPUT's too`);
+  }
+  for (const p of ['constraints/top.pcf', 'docs/notes.html', 'src/rom.bin', 'data.xml', 'run.log', 'cfg.ini', 'src/top.vhd', 'xstuff/a.v', 'src/xst.v']) assert.equal(ISE_ONLY_OUTPUT.test(p), false, p);
 });

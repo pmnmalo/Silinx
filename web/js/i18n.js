@@ -136,6 +136,8 @@ const PT_PATTERNS = [
   [/^(\d+) file\(s\) selected$/, '$1 ficheiro(s) selecionado(s)'],
   [/^— (\d+) file\(s\)$/, '— $1 ficheiro(s)'],
   // (what Import Project… found, #8837: core/project-software.js detectProject)
+  [/^Xilinx ISE project: (.+) \(silinx\.json's settings with it; (.+) taken over (.+)\)$/, "Projeto Xilinx ISE: $1 (com as definições do silinx.json; $2 escolhido em vez de $3)"],
+  [/^Xilinx ISE project: (.+) \(silinx\.json's settings with it\)$/, 'Projeto Xilinx ISE: $1 (com as definições do silinx.json)'],
   [/^(Silinx|Xilinx ISE) project: (.+) \((.+) taken over (.+)\)$/, 'Projeto $1: $2 ($3 escolhido em vez de $4)'],
   [/^(Silinx|Xilinx ISE) project: (.+)$/, 'Projeto $1: $2'],
   [/^(\d+) Xilinx ISE projects side by side \((.+)\): choose one, its \.xise with its sources, or a folder that holds only it\.$/, '$1 projetos Xilinx ISE lado a lado ($2): escolha um, o seu .xise com as suas fontes, ou uma pasta só com ele.'],

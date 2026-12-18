@@ -486,6 +486,9 @@ export async function importXiseProject(P, name, xiseText, provided) {
 }
 
 // Files ISE/ISim generate in a project folder: never imported (they are rebuilt by the flow).
+// (an ISE project's import leaves these out; a Silinx project's only ISE's own outputs, a narrower list, since this one
+// also takes files a Silinx project may hold, an iCE40's .pcf, a .xml, a .html, a .bin, a .log: core/project-software.js
+// ISE_ONLY_OUTPUT, #8849)
 export const ISE_OUTPUT = /(^|\/)(build|_ngo|xst|iseconfig|_xmsgs|isim|xlnx_auto_0_xdb|planAhead_run_\d+|\.Xil)\/|\.(ngc|ngd|ncd|ngr|ngm|pcf|bld|map|mrp|par|pad|twr|twx|xpi|unroutes|bgn|drc|bit|bin|mcs|prm|syr|lso|xrpt|xwbt|ptwx|cmd_log|stx|gise|wdb|exe|log|xmsgs|prj|cmd|ini|xreport|html|xml|vhf)$|(^|\/)\./i;
 
 // inflate stops at the entry's declared size (core/zip.js: a zip bomb is refused, not inflated)
