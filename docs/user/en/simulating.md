@@ -61,8 +61,8 @@ A `.sv` source's interfaces and modports are simulated and synthesized: an inter
 in the waveforms as `bus.data`, `bus.valid`…; a module's port `bus_if.master b` takes the modport's signals, connected by
 name, `.b(bus)` or `.b(bus.slave)`. A test bench's strings, queues, dynamic and associative arrays and classes are
 simulated, with events, mailboxes, semaphores, program blocks, randomization and covergroups ([SystemVerilog](systemverilog.md#test-benches)),
-the covergroups' bins in the Coverage report, virtual interfaces and clocking blocks (an interface's too); the rest of
-the verification language (DPI) is not supported yet: Check Syntax says so at its line.
+the covergroups' bins in the Coverage report, virtual interfaces, clocking blocks (an interface's too) and the DPI's
+imported C functions, run on the project's C files ([SystemVerilog](systemverilog.md#the-dpi-c-functions)).
 
 ## After the synthesis
 

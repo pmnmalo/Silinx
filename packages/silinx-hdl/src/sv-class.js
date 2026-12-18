@@ -20,11 +20,13 @@ import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
 import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
 import { declareConstraints, evalRand, execMode, execSrandom, modeNode, randomizeNode, stdRandomizeNode } from './sv-rand.js';
+import { dpiCall, evalDpi } from './sv-dpi.js';
 import { clockingDrive, clockingRef, clockingTriggers, clockingVar, cyclesNode, declareClocking, evalClocking, execClocking } from './sv-clocking.js';
 import { checkVif, evalVif, resolveTriggers, sameVif, vifSignal, vifTarget, vifTriggers, vifType, vifValue } from './sv-vif.js';
 import { bindCover, coverCall, coverNew, declareCover, evalCover, execCover, getCoverageNode } from './sv-cover.js';
 export { getCoverageNode };
 export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
+export { dpiCall };   // (the DPI, #8852)
 export { clockingDrive, clockingRef, clockingTriggers, clockingVar, cyclesNode, declareClocking };   // (clocking blocks, #8836)
 /** A covergroup's statement (cgsample, cgtick: sv-cover.js's), bound. */
 export const bindCoverStmt = (E, s, loc) => bindCover(E, s, loc, callNode);
@@ -36,7 +38,8 @@ export function* execBuiltin(s, ctx) {
   if (s.m === 'srandom') return execSrandom(s, ctx);
   if (s.m === 'rand_mode' || s.m === 'constraint_mode') return execMode(s, ctx);
   if (COVER_TASKS.has(s.m)) return execCover(s, ctx);   // (a covergroup's, #8829)
-  if (s.m === 'cbdrive' || s.m === 'cycles') return yield* execClocking(s, ctx);   // (a clocking block's, #8836)
+  if (s.m === 'cbdrive' || s.m === 'cycles') return yield* execClocking(s, ctx);
+  if (s.m === 'dpi') return void evalDpi(s.call, ctx);   // (a void imported function's call, #8852)   // (a clocking block's, #8836)
   return yield* execMailbox(s, ctx);
 }
 
@@ -406,7 +409,8 @@ export function evalSvc(n, ctx) {
       return V.ONE;
     }
     case 'vifval': case 'vifsig': return evalVif(n, ctx);   // (a virtual interface's, #8836)
-    case 'cbref': case 'vifcb': case 'cbvar': return evalClocking(n, ctx);   // (a clocking block's, #8836)
+    case 'cbref': case 'vifcb': case 'cbvar': return evalClocking(n, ctx);
+    case 'dpi': return evalDpi(n, ctx);   // (an imported function's, #8852)   // (a clocking block's, #8836)
     case 'eq': { const same = sameVif(evalE(n.args[0], ctx), evalE(n.args[1], ctx)); return same !== n.neg ? V.ONE : V.ZERO; }
     case 'new': {
       const cls = n.t.cls;

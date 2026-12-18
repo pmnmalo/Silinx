@@ -235,7 +235,8 @@ export function mountValues(ctx) {
       case 'sys': case 'now': case 'str': case 'image': case 'strcat': case 'chr': case 'strlen': case 'sigattr':
         fail(`'${n.name || n.k}' cannot be synthesized`, n); break;
       case 'svs': fail("a SystemVerilog string cannot be synthesized: it belongs to a test bench", n); break;   // (#8782)
-      case 'svc': if (n.cb) fail(`SystemVerilog's clocking block ${n.cb.name} cannot be synthesized: it belongs to a test bench`, n);   // (#8836)
+      case 'svc': if (n.op === 'dpi') fail(`SystemVerilog's imported C function ${n.cname} (import "DPI-C") cannot be synthesized: it belongs to a test bench`, n);   // (#8852)
+        if (n.cb) fail(`SystemVerilog's clocking block ${n.cb.name} cannot be synthesized: it belongs to a test bench`, n);   // (#8836)
         fail(`SystemVerilog's class '${(n.t.cls ?? n.obj?.t.cls ?? n.args?.[0].t.cls ?? n.args?.[1].t.cls)?.name}' cannot be synthesized: it belongs to a test bench`, n); break;   // (#8804)
       case 'svq': fail(n.op === 'am' ? `SystemVerilog's array method ${n.m}() cannot be synthesized: it belongs to a test bench` : 'a SystemVerilog dynamic array or queue cannot be synthesized: it belongs to a test bench', n); break;
       case 'aslice': case 'daslice': fail('array slices (a part of an array of vectors) are not supported by the open synthesis', n); break;

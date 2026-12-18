@@ -278,6 +278,7 @@ export function bindCallStmt(E, s, loc) {
   if (sub?.kind === 'subalias') return bindCallStmt(E, { ...s, name: sub.target }, loc);
   const name = s.name;
   const sysName = name[0] === '$' ? name : (['finish', 'stop'].includes(name.toLowerCase()) ? name.toLowerCase() : null);
+  if (name === '$__dpi') return svClasses(ElabError, loc).dpiCall(E, s, loc, true);   // (a void imported function's body, #8852)
   if (sysName && !(name[0] !== '$' && E.sc.lookup(name))) {
     // $dumpvars(levels, tb_top, dut, …): an argument may name a scope (the module, an instance, a
     // named or generate block) rather than a value (#12); the VCD tasks only note it

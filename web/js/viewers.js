@@ -212,7 +212,8 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
 // ---- simulation (SSim)
 async function readDataFiles() {
   const map = new Map(designState.sources.map(s => [s.path, s.text]));
-  for (const f of filesState.fileTree.filter(f => /\.(mem|hex|txt|dat|coe|bin)$/i.test(f))) {
+  // (and the C a test bench's DPI calls, #8852)
+  for (const f of filesState.fileTree.filter(f => /\.(mem|hex|txt|dat|coe|bin|c|h|hh|hpp)$/i.test(f) && !/^build\//.test(f))) {
     try { map.set(f, await api.readFile(S.project.name, f)); } catch { /* ignore */ }
   }
   return map;
@@ -247,7 +248,9 @@ async function runSimulationInner(mod, model, stale) {
   // (the run's seed, Simulate Behavioral Model's Process Properties, #8695)
   const { seed } = (await import('/core/bench-alone.js')).simulateSettingsOf(S.project, { nodes: [] });
   if (seed) R.log(`Random seed: ${seed}`);
-  const sim = new Simulator(design, { ...(seed ? { seed } : {}), files });
+  // (the DPI's C, when the project has some: its engine loaded then, #8852)
+  const dpi = [...files.keys()].some(p => /\.c$/i.test(p)) ? (await import('/core/sv-dpi-c.js')).dpiEngine(files) : null;
+  const sim = new Simulator(design, { ...(seed ? { seed } : {}), files, ...(dpi ? { dpi } : {}) });
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
   coverage?.trackCoverage(mod, sim, srcs);

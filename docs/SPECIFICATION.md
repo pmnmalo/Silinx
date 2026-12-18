@@ -1858,6 +1858,19 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   two of one name, a modport's clocking block the interface has not, a clocking block a module's modport does not list,
   a virtual interface given an instance or modport without its clocking block (or its event's signal); when it runs,
   a null virtual interface's clocking block waited on, read or driven.
+- **The DPI** (#8852, IEEE 1800-2017 35): `import "DPI-C" [pure|context] [c_name =] function type name(args);`, in a
+  module, a program, an interface or a file, declares a function whose calls run the C function `c_name` (its name by
+  default) of the project's C files (`.c`, not `build/`'s; its headers, `.h`, found by their `#include`) on Silinx's C
+  interpreter (HLS's C simulation's): in the browser, with no compiler. Its arguments and result: integral values of 64
+  bits or fewer (`int`, `longint`, `byte`, `bit`/`logic` vectors; an x or z bit passed as 0), `real` (C's `double`) and
+  `string` (C's `const char *`), or none (`void`). Each C file's globals are kept from call to call and start again with
+  the run (Restart); its `printf` writes in the simulation's console, as `$write`. Errors when the design is checked: an
+  imported task, an `output` or `inout` argument, an argument or result of another type, `export "DPI-C"` (each not
+  supported yet), `import "DPI-C"` not followed by `function`; when it runs (an error at the call): no C file defining
+  the function, or two, a C file with errors (its first one said), its arguments' count, its run's error (a division by
+  zero) at its C line, or `exit()`. `import "DPI-C"` in a Verilog file (`.v`) is named a SystemVerilog construct;
+  synthesis refuses an imported function. The MCP's `simulate` and a regression's runs take the project's C as the
+  interface does.
 
 ## The verification plan and the regression
 

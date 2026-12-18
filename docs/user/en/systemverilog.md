@@ -436,8 +436,24 @@ class monitor;
 endclass
 ```
 
+### The DPI: C functions
+
+A test bench can call a C function of the project: `import "DPI-C"` declares it, and the simulation runs it from the
+project's `.c` files on Silinx's own C interpreter, in the browser (no compiler needed):
+
+```systemverilog
+module tb;
+  import "DPI-C" function int model(int a);   // in sim/model.c: int model(int a) { return a * a; }
+  initial $display("model(3)=%0d", model(3));
+endmodule
+```
+
+Its arguments and result can be integers up to 64 bits, `real` (C's `double`) and `string` (C's `const char *`). The C
+file's global variables keep their values from call to call, and its `printf` writes in the console.
+
 ## Not supported yet
 
-DPI (`import "DPI-C"`) is not supported: Check Syntax reports it at its line.
+The DPI's imported tasks, `output` arguments and `export "DPI-C"` (C calling SystemVerilog) are not supported yet:
+Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

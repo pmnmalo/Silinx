@@ -112,6 +112,7 @@ export class Simulator {
   }
 
   reset() {
+    this.opts.dpi?.reset?.();   // (the DPI's C, its globals as they start, #8852)
     this.now = 0;
     this.stamp = 0;
     this.settled = -1;   // the stamp of the last delta when it settled (force)

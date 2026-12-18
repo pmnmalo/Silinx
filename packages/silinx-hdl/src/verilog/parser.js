@@ -179,6 +179,9 @@ class Parser {
         const { cls, proc, tok } = this.covergroupDecl();
         if (proc) this.error('a covergroup outside a module has no sampling event: call its sample()', tok);
         unitDecls.push(cls);
+      } else if (this.isDpiImport()) {
+        const fn = this.dpiImport();   // (a C function imported, #8852)
+        if (fn) unitDecls.push(fn);
       } else if (this.verificationWord()) {
         // (a covergroup, the DPI…: SystemVerilog's verification language, refused, #8034)
         this.refuseVerification(this.verificationWord());
@@ -596,6 +599,7 @@ class Parser {
       // (a covergroup: a class, and its sampling event a process of the module, #8829)
       if (this.word('covergroup')) { const { cls, proc } = this.covergroupDecl(); decls.push(cls); if (proc) items.push(proc); return; }
       if (this.isClocking()) return items.push(this.clockingDecl());   // (a clocking block, #8836)
+      if (this.isDpiImport()) { const fn = this.dpiImport(); if (fn) decls.push(fn); return; }   // (a C function imported, #8852)
       const refused = this.verificationWord();
       if (refused) { this.refuseVerification(refused); if (refused !== 'rand' && refused !== 'randc') return; }
       if (this.word('class') || (this.word('virtual') && this.word('class', this.peek()))) return decls.push(this.classDecl());

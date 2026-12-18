@@ -247,7 +247,8 @@ export function bindVlogCall(E, e, expect, loc) {
       case '$itor': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: REAL }); }
       case '$realtobits': case '$bitstoreal': return A(0);
       case '$get_coverage': return svClasses(ElabError, loc).getCoverageNode();   // (the covergroups', #8829)
-      case '$__interface': return svClasses(ElabError, loc).vifValue(E, e, loc);   // (an instance as a virtual interface's value, #8836)
+      case '$__interface': return svClasses(ElabError, loc).vifValue(E, e, loc);
+      case '$__dpi': return svClasses(ElabError, loc).dpiCall(E, e, loc);   // (an imported function's body, #8852)   // (an instance as a virtual interface's value, #8836)
     }
     throw new ElabError(`system function ${name} is not supported`, loc);
   }

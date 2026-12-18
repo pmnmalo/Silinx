@@ -20,6 +20,7 @@ import { naturalCompare } from './hier-order.js';
 import { escRegExp } from './escape.js';
 import { severityOf } from './log-severity.js';
 import { mutationCheck, mutantChange } from './mutation.js';
+import { dpiEngine } from './sv-dpi-c.js';
 
 export const REGRESSION_PATH = 'build/regression.json';
 // a bench's run with no time of its plan's: 100 ms simulated, at most; and, whatever its time, 60 s, and 20 million time
@@ -96,7 +97,8 @@ export function runBench(srcs, top, { seed = null, timeNs = null, end = null, fi
     const shown = (errs.length ? errs : [{ message: `no module ${top}` }]).slice(0, MESSAGES_MAX);
     return { status: 'error', endedNs: 0, messages: shown.map(d => `${d.file ? `${d.file}:${d.line}: ` : ''}${d.message}`), coverage: null };
   }
-  const sim = new Simulator(design, { ...(seed ? { seed } : {}), files: files ?? new Map(srcs.map(s => [s.path, s.text])), maxWaveEvents: 0 });
+  const simFiles = files ?? new Map(srcs.map(s => [s.path, s.text])), dpi = dpiEngine(simFiles);   // (the DPI's C, #8852)
+  const sim = new Simulator(design, { ...(seed ? { seed } : {}), files: simFiles, maxWaveEvents: 0, ...(dpi ? { dpi } : {}) });
   startCoverage(sim);
   const endRe = end ? new RegExp(escRegExp(end), 'i') : END_RE;
   // (where it says it: the bench's end, its clock left running)

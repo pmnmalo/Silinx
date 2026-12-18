@@ -13,6 +13,7 @@ import { parseTime, parseValue } from '../core/ssim-values.js';
 import { findSignalIn, injectForceIn } from '../core/ssim-forces.js';
 import { deviceFamily, familyName, openFlowDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 import { simModelsOf, toolOf } from '../core/tool-descriptors.js';
+import { dpiEngine } from '../core/sv-dpi-c.js';
 
 const SIM_MODELS = { postsynth: 'Post-Synthesis', posttrans: 'Post-Translate', postmap: 'Post-Map', postpar: 'Post-Place & Route' };
 // the process that makes each model (run_process), and the stage it comes after
@@ -65,7 +66,8 @@ const STAGE = { postsynth: 'synth', posttrans: 'translate', postmap: 'map', post
 // the project's data files ($readmemh, textio: viewers.js readDataFiles), with the sources' texts
 export async function dataFiles(name, srcs) {
   const map = new Map(srcs.map(s => [s.path, s.text]));
-  for (const f of (await P.fileTree(name)).filter(f => /\.(mem|hex|txt|dat|coe|bin)$/i.test(f) && !/^build\//.test(f))) {
+  // (and the C a test bench's DPI calls, #8852)
+  for (const f of (await P.fileTree(name)).filter(f => /\.(mem|hex|txt|dat|coe|bin|c|h|hh|hpp)$/i.test(f) && !/^build\//.test(f))) {
     try { map.set(f, await P.readFile(name, f)); } catch { /* ignore */ }
   }
   return map;
@@ -317,7 +319,8 @@ export const HDL_TOOLS = [
       const { simulateSettingsOf } = await import('../core/bench-alone.js');
       const { breakpoints, seed } = simulateSettingsOf(await P.readProject(name), { nodes: [] });
       if (seed) head.push(`Random seed: ${seed}`);
-      const sim = new Simulator(design, { ...(seed ? { seed } : {}), files: await dataFiles(name, simSrcs), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
+      const files = await dataFiles(name, simSrcs), dpi = dpiEngine(files);   // (the DPI's C, #8852)
+      const sim = new Simulator(design, { ...(seed ? { seed } : {}), files, ...(dpi ? { dpi } : {}), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
       if (forces) for (const line of applyForces(sim, design, forces)) head.push(line);
       // (its coverage, #8661: the behavioural model's, core/coverage.js)
       const covered = model === 'behavioral' && coverage !== 'off' ? await import('../core/coverage.js') : null;
