@@ -157,16 +157,21 @@ export const itemMethods = {
       if (this.tok.t === 'id' && (TYPEWORDS.has(this.tok.v) || this.typeNames.has(this.tok.v)) && [',', ')', ';'].includes(this.peek().v)) return { kind: 'logic', range: null, signed: false };
       return this.dataType();
     };
+    // (ref, IEEE 1800-2017 13.5.2, #8665: the argument itself, read and written as an inout's, copied in and back;
+    // const ref: an input's)
+    const word = v => this.is(v) || this.isWord(v);
+    const isDir = () => this.isAny('input', 'output', 'inout') || word('ref') || (word('const') && (this.is('ref', this.peek()) || this.isWord('ref', this.peek())));
     const parseParamGroup = () => {
+      const konst = word('const') ? !!this.next() : false;
       const d = this.next().v;
-      const dir = d === 'input' ? 'in' : d === 'output' ? 'out' : 'inout';
-      return { dir, type: parseType() };
+      const dir = d === 'input' || konst ? 'in' : d === 'output' ? 'out' : 'inout';
+      return { dir, type: parseType(), ...(d === 'ref' ? { ref: true } : {}) };
     };
     if (this.accept('(')) { // ANSI style
       if (!this.is(')')) {
         let cur = { dir: 'in', type: { kind: 'logic', range: null, signed: false } };
         do {
-          if (this.isAny('input', 'output', 'inout')) cur = parseParamGroup();
+          if (isDir()) cur = parseParamGroup();
           // a type without a direction: the direction of the parameter before (input first)
           else if (this.isAny('integer', 'reg', 'logic', 'signed', 'time', 'real', '[') || this.isTypeStart()) cur = { dir: cur.dir, type: parseType() };
           // (an unpacked array argument, int a[4], int a[3:0], as a typedef's: the DPI's C arrays, #8852)
@@ -202,6 +207,7 @@ export const itemMethods = {
     delete decls.inits;
     while (!this.isAny('endfunction', 'endtask', 'endmodule') && this.tok.t !== 'eof') { const i0 = this.i; body.push(this.stmt()); if (this.i === i0) break; }
     if (this.isAny('endfunction', 'endtask')) this.next(); else this.error(`expected '${kind === 'task' ? 'endtask' : 'endfunction'}' but found '${this.tok.v || this.tok.t}'`);
+    this.endLabel(name);   // (endfunction : f, IEEE 1800-2017 13.4, #8665)
     // `input [4:0] r; reg [4:0] r;` / `input x; integer x;`: the second declaration gives the
     // argument's type (it does not declare a variable of its own)
     for (let k = decls.length - 1; k >= 0; k--) {

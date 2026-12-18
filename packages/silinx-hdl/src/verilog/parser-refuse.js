@@ -232,7 +232,7 @@ export const refuseMethods = {
       }
     } finally { this.autoScope = outerAuto; }
     if (this.word('endclass')) this.next(); else this.error(`expected 'endclass' but found end of file`);
-    if (this.accept(':')) this.ident();
+    this.endLabel(cls.name);
     return cls;
   },
   /**

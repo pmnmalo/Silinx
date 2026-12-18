@@ -1698,6 +1698,13 @@ including file's messages name the including file.
   method's too, may have a default, `function int f(int a, int b = 10);`; a call that leaves it out, `f(1)`, or empty,
   `f(1, , "y")`, takes it. Errors: an argument with no default left out or empty ("missing argument 'a' in call to
   'f'"), one argument too many.
+- **`ref` arguments, `chandle`, end labels** (#8665, IEEE 1800 13.5.2, 6.14, 13.4): a `ref` argument is read and
+  written as an `inout`'s (copied in, and back when the call ends), a `const ref` one as an `input`'s. A `chandle` is a
+  handle C gives through the DPI: null until then, compared with null and with another chandle, kept in queues and
+  arrays; it has no methods and no `new` ("a chandle is made by C (a DPI function), not by new"); passing one to or
+  from a C function is not supported yet. An end keyword's label, `endfunction : f`, `endtask`, `endclass`,
+  `endpackage`, `endmodule`, `endprogram`, is the name it ends (an extern body's, `C::f`, by `f`): another name is an
+  error ("the end label 'g' is not the name 'f' it ends").
 - **Parameterized classes and classes in packages** (#8804, IEEE 1800 8.25, 26): `class C #(int N = 4, type T = int);`
   has value and type parameters, given in order by `C #(8, string)` (the others their defaults; `C` alone all of them).
   Each list of values and types makes a class of its own, named `C#(8, string)` in messages: two handles of one are
