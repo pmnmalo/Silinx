@@ -117,6 +117,10 @@ async function launchChromeOnce(exe, tmp, profile, extraArgs, { fileAccess = tru
     ...(fileAccess ? ['--allow-file-access-from-files'] : []),
     ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
     ...(process.env.SILINX_UI_CHROME_ARGS ? process.env.SILINX_UI_CHROME_ARGS.split(/\s+/).filter(Boolean) : []),   // e.g. --disable-gpu
+    // the connection as Chrome estimates a fast one, whatever this machine's network is: the background download of what
+    // Implement needs is not started on a slow one, which Chrome guessed on some nights here (3G: the prefetch tests timed
+    // out waiting for it, #8833); after SILINX_UI_CHROME_ARGS, which does not undo it (the last one counts)
+    '--force-effective-connection-type=4G',
     ...extraArgs,
     'about:blank',
   ];
