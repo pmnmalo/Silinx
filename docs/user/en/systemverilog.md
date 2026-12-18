@@ -79,6 +79,11 @@ An associative array (`int count[string]`, `byte mem[int]`) holds values by key:
 is new, `count.exists("sub")` asks for one, `count.num()` counts them, and `foreach (count[op])` runs over the keys in
 order, as do `first`, `next`, `last` and `prev`.
 
+An assignment pattern `'{…}` writes a whole value, of the type it is assigned to: a queue's or a dynamic array's
+elements, `q = '{1, 2, 3}` (`'{}` empty), an associative array's entries, `n = '{1: 10, 5: 50}`, with the value of a
+key it has not, `int count[string] = '{default: 0}`, a struct's fields, `r = '{1, 2}` or `r = '{hi: 5, default: 0}`, and
+a fixed array's elements, `a = '{9, 8, 7}` or `a = '{1: 4, default: 0}`.
+
 The array methods check and reorder them: `q.sum()`, `q.max()`, `q.find with (item > 3)` (a queue of the elements
 found), `q.find_index with (item == 0)`, `q.unique()`, `q.sort()`, `q.rsort() with (item.len())`, `q.shuffle()`. In a
 `with (…)` clause, `item` is the element and `item.index` its index.

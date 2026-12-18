@@ -1630,6 +1630,14 @@ including file's messages name the including file.
   `delete(k)`, and `first(k)`, `last(k)`, `next(k)` and `prev(k)`, which write the key found into `k` and give 1, or
   give 0 and leave `k` as it was. The keys are in order: integral ones by value (signed by the key's type, `[*]`'s as
   written), strings by their characters. `foreach (m[k])` runs over the keys in that order. Synthesis refuses them.
+- **Assignment patterns** (#8665, IEEE 1800 10.9, 7.9.11): `'{…}`, typed by what it is assigned to (a variable, an
+  argument, a function's value): a queue's or a dynamic array's elements in order, `'{1, 2, 3}` (`'{}` empty); an
+  associative array's entries, `'{k: v, …}`, and `default: v`, the value it reads for a key it has not (kept by its
+  copies, its writes and `delete()`); a packed struct's fields, one each in order or by name, `'{hi: 5, default: 0}`;
+  a fixed array's elements from the left, one each, or by index with `default:`. Errors: a count that is not the
+  struct's or the array's, keys and positions mixed, keys for a queue, positions for an associative array, a field the
+  struct has not, two defaults, a target of no such type (a vector, `$display`'s argument). In a `.v` file Check
+  Syntax warns that it is SystemVerilog.
 - **The array methods** (IEEE 1800 7.12), of queues, dynamic arrays, fixed arrays (low index first) and associative
   arrays (in their keys' order, `item.index` the key): the locators `find`, `find_index`, `find_first(_index)`,
   `find_last(_index)` (each with `with (…)`), `min`, `max`, `unique` and `unique_index`, which give a queue; the

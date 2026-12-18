@@ -24,6 +24,7 @@ import { dpiCall, evalDpi } from './sv-dpi.js';
 import { clockingDrive, clockingRef, clockingTriggers, clockingVar, cyclesNode, declareClocking, evalClocking, execClocking } from './sv-clocking.js';
 import { checkVif, evalVif, resolveTriggers, sameVif, vifSignal, vifTarget, vifTriggers, vifType, vifValue } from './sv-vif.js';
 import { bindCover, coverCall, coverNew, declareCover, evalCover, execCover, getCoverageNode } from './sv-cover.js';
+export { bindPattern } from './sv-pattern.js';   // ('{…}, #8665: loaded with the classes, off the start-up)
 export { getCoverageNode };
 export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
 export { dpiCall };   // (the DPI, #8852)

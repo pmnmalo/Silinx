@@ -14,6 +14,7 @@ import { ElabError, INT, Scope, bindLvalue, constOf, defaultValue, elabType } fr
 import { bindExpr } from './elab-expr.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import * as V from './values.js';
+import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 /** The type of a dynamic dimension (the parser's { dyn: 'array' | 'queue' | 'assoc', max, key }) of elements elem. */
 export function queueType(E, range, elem, loc) {
@@ -33,6 +34,7 @@ export function bindQueueExpr(E, e, expect, loc) {
     const args = [bindExpr(E, e.size, null, loc), ...(e.init ? [bindExpr(E, e.init, expect, loc)] : [])];
     return { k: 'svq', op: 'new', args, dflt: dfltOf(expect), t: expect };
   }
+  if (e.op === 'pattern') return svClasses(ElabError, loc).bindPattern(E, e, expect, loc);   // ('{…}: sv-pattern.js, loaded with the classes, #8665)
   if (e.op === 'concat' && expect?.kind === 'queue') {
     const args = e.parts.map(p => bindExpr(E, p, expect.elem, loc));
     return { k: 'svq', op: 'cat', args, spread: args.map(a => a.t.kind === 'queue'), t: expect };
@@ -92,6 +94,7 @@ export function evalSvq(n, ctx) {
   const int = x => { const v = ev(x); return v.x ? null : V.toNum(v); };
   if (n.op === 'item') return ITERS.get(n.id)[n.idx ? 1 : 0];   // (an array method's iterator, item or item.index)
   if (n.op === 'am') return evalArrayMethod(n, ctx, ev);
+  if (n.op === 'alit') return assocLiteral(n, ev);
   const q = n.op === 'new' || n.op === 'cat' ? null : ev(n.args[0]);
   if (q instanceof Map) return evalAssoc(n, ctx, q, ev);   // (an associative array's)
   const et = n.t.kind === 'queue' ? n.t.elem : n.t;
@@ -179,6 +182,19 @@ export function assocForeach(E, s) {
 }
 
 // a key's text in the Map ([*] and an integral key: its value at the key's type), null for an unknown one
+// '{k: v, default: d} (sv-pattern.js): its entries, and d the value of a key it has not, kept by the Map (DFLT) and by
+// the Maps made of it (IEEE 1800-2017 7.9.11, #8665)
+const DFLT = Symbol.for('silinx.assoc-default');   // (interp.js's sameDeep compares it)
+const keep = (r, m) => { if (m[DFLT] !== undefined) r[DFLT] = m[DFLT]; return r; };
+function assocLiteral(n, ev) {
+  const kt = n.t.key, m = new Map();
+  n.keys.forEach((k, i) => {
+    const kv = ev(k), key = keyText(kv, kt);
+    if (key !== null) m.set(key, [kt && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.vals[i]), n.t.elem)]);
+  });
+  if (n.ad) m[DFLT] = fit(ev(n.ad), n.t.elem);
+  return m;
+}
 function keyText(v, kt) {
   if (v.str !== undefined) return `s${v.str}`;
   if (v.x) return null;
@@ -195,18 +211,18 @@ function evalAssoc(n, ctx, m, ev) {
   const kt = n.args[0].t.key, et = n.args[0].t.elem;
   const key = n.args[1] ? keyText(ev(n.args[1]), kt) : null;
   switch (n.op) {
-    case 'aget': return key !== null && m.has(key) ? m.get(key)[1] : n.dflt;
+    case 'aget': return key !== null && m.has(key) ? m.get(key)[1] : m[DFLT] ?? n.dflt;
     case 'aset': {
       if (key === null) return m;
       const kv = ev(n.args[1]);
-      return new Map(m).set(key, [kt && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.args[2]), et)]);
+      return keep(new Map(m).set(key, [kt && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.args[2]), et)]), m);
     }
     case 'anum': case 'asize': return V.fromInt(m.size);
     case 'aexists': return V.fromInt(key !== null && m.has(key) ? 1 : 0);
     case 'adelete': {
-      if (n.args.length === 1) return new Map();
+      if (n.args.length === 1) return keep(new Map(), m);
       if (key === null || !m.has(key)) return m;
-      const r = new Map(m); r.delete(key); return r;
+      const r = keep(new Map(m), m); r.delete(key); return r;
     }
     default: {   // first, last, next, prev
       const keys = [...m].sort(keyOrder), op = n.op.slice(1);

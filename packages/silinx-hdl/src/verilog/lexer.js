@@ -235,6 +235,8 @@ export function tokenize(src, file, errors, opts = {}) {
       toks.push({ t: 'id', v: s, line: l0, col: c0 });
       continue;
     }
+    // an assignment pattern's '{ (IEEE 1800-2017 10.9, #8665)
+    if (c === "'" && ch(i + 1) === '{') { adv(); adv(); toks.push({ t: 'op', v: "'{", line: l0, col: c0 }); continue; }
     // numbers: [size]'[s]base digits | decimal | real
     if (/[0-9']/.test(c)) {
       let size = '';
