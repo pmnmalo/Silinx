@@ -1,7 +1,8 @@
 // Silinx - a block's or a subprogram's local variable waited on (@r, wait (r), Verilog's, #8895): each frame keeps a watch of a
-// variable some process waits on (frame.watch[i], a signal's waiters), and a write of the variable wakes them.
+// variable some process waits on (frame.watch[i], a signal's waiters), and a write of the variable wakes them. Also an
+// assignment inside an expression, SystemVerilog's n++ (#8809).
 import * as V from './values.js';
-import { SimError, applyWrite, locFrame } from './interp.js';
+import { SimError, applyWrite, doAssign, evalE, locFrame } from './interp.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // A write w (resolveTarget's, its loc and frame fr) of value v to a block's or a subprogram's local variable: the
@@ -22,4 +23,12 @@ export function dynTriggers(triggers, ctx) {
 function locWatch(n, ctx) {
   const fr = locFrame(n, ctx), watch = (fr.watch ??= []);
   return (watch[n.i] ??= { name: n.name, waiters: new Set() });
+}
+
+/** An n++ or a ++n inside an expression (#8809, elab-expr.js's bindIncdec): its assignment done now, at once; its value
+ *  the operand's before it (n++, n--) or after it (++n, --n). */
+export function evalIncdec(n, ctx) {
+  const old = evalE(n.read, ctx);
+  if (n.asg?.k === 'asg') doAssign(n.asg, ctx);
+  return n.pre ? evalE(n.read, ctx) : old;
 }

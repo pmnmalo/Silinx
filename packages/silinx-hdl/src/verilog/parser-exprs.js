@@ -85,6 +85,8 @@ export const exprMethods = {
 
   primary() {
     const t = this.tok;
+    // (++n, --n: SystemVerilog's increment and decrement inside an expression, #8809; n++, n--: incdec, after a name)
+    if (this.is('++') || this.is('--')) { const o = this.next().v[0]; return { op: 'incdec', o, pre: true, a: this.primary() }; }
     if (t.t === 'int') {
       this.next();
       // SystemVerilog size cast: 8'(expr)
@@ -169,7 +171,7 @@ export const exprMethods = {
       if (name.includes('.') && this.isWord('with') && this.is('(', this.peek())) {
         return { op: 'call', name, args: [], ...(path ? { path } : {}), with: this.withClause() };
       }
-      return this.postfix(path ? { op: 'ref', name, path } : { op: 'ref', name });
+      return this.incdec(this.postfix(path ? { op: 'ref', name, path } : { op: 'ref', name }));
     }
     this.error(`unexpected '${t.v || t.t}' in expression`);
     throw new Sync();
@@ -210,6 +212,12 @@ export const exprMethods = {
     const lo = this.expr(); this.expect(':');
     const hi = this.expr(); this.expect(']');
     return { range: [lo, hi] };
+  },
+
+  // a name's n++ or n-- (#8809), or the name
+  incdec(a) {
+    if (!this.is('++') && !this.is('--')) return a;
+    return { op: 'incdec', o: this.next().v[0], pre: false, a };
   },
 
   postfix(base) {

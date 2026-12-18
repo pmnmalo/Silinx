@@ -240,6 +240,11 @@ export function mountValues(ctx) {
         fail(`SystemVerilog's class '${(n.t.cls ?? n.obj?.t.cls ?? n.args?.[0].t.cls ?? n.args?.[1].t.cls)?.name}' cannot be synthesized: it belongs to a test bench`, n); break;   // (#8804)
       case 'svq': fail(n.op === 'am' ? `SystemVerilog's array method ${n.m}() cannot be synthesized: it belongs to a test bench` : 'a SystemVerilog dynamic array or queue cannot be synthesized: it belongs to a test bench', n); break;
       case 'aslice': case 'daslice': fail('array slices (a part of an array of vectors) are not supported by the open synthesis', n); break;
+      // (as XST refuses an assignment inside an expression; the statement n++; is synthesized, #8809)
+      case 'incdec': {
+        const v = n.read.name ?? n.read.sig?.name.split('.').pop() ?? 'n', op = n.o.repeat(2);
+        fail(`SystemVerilog's ${n.pre ? op + v : v + op} inside an expression cannot be synthesized: write ${v}${op}; as a statement of its own`, n); break;
+      }
       case 'xloc': fail(`'${n.name}': a hierarchical reference to a variable of another block cannot be synthesized`, n); break;
       default: fail(`expression '${n.k}' not supported by synthesis`, n);
     }

@@ -10,7 +10,7 @@ import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-forma
 import { evalSvq } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
-import { dynTriggers, locWrite } from './interp-locals.js';
+import { dynTriggers, evalIncdec, locWrite } from './interp-locals.js';
 export { formatDisplay, formatTime, imageOf, strToVal, toStr } from './interp-format.js';
 export { mathReal } from './interp-textio.js';
 
@@ -231,6 +231,7 @@ export function evalE(n, ctx) {
     case 'strcat': return { str: n.parts.map(p => toStr(evalE(p, ctx), p.t)).join('') };
     case 'svs': return evalSvs(n, x => evalE(x, ctx));   // (SystemVerilog's string, #8782)
     case 'svq': return evalSvq(n, ctx);   // (its dynamic arrays and queues)
+    case 'incdec': return evalIncdec(n, ctx);   // (n++, --n inside an expression, #8809)
     case 'svc': return svClasses(SimError).evalSvc(n, ctx);   // (its classes, #8804)
     case 'arr': {
       const F = n.t.fields;   // record: one type per element; arrays of arrays: no resize

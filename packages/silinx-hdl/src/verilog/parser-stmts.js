@@ -195,7 +195,12 @@ export const stmtMethods = {
         this.expect(';');
         return { kind: 'call', name, args, ...(path ? { path } : {}), ...(w ? { with: w } : {}) };
       }
-      // assignment
+      // assignment; ++n; and --n; (#8809)
+      if (this.is('++') || this.is('--')) {
+        const o = this.next().v[0], target = this.lvalue();
+        this.expect(';');
+        return { kind: 'assign', target, value: { op: 'binary', o, a: target, b: { op: 'int', value: '1' } }, nonblocking: false, delay: null };
+      }
       const target = this.lvalue();
       if (this.is('++') || this.is('--')) {
         const o = this.next().v[0];
