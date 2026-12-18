@@ -326,22 +326,17 @@ export async function renderStartPage() {
   // (git's presence asked with the projects: its group drawn with the answer, a failed first ask asked again, #3968)
   const [projects] = await Promise.all([api.projects().catch(() => []), gitAvailable()]);
   const recentHere = recent().filter(r => projects.some(p => p.name === r));
-  // (an export: the open project's, disabled with none; project-zip-dialogs.js loaded when used)
-  // (the page is the same whether a project is open or not, so that a late drawing keeps it, #494, #1222: an export
-  // disabled with none by the host's data-project, web/css/app.css)
+  // (project-zip-dialogs.js loaded when used)
   const zipDialog = f => () => import('./project-zip-dialogs.js').then(m => m[f]());   // (the software chosen in the window, #3703)
-  const command = ([l, ic, f, exp, cls]) => h('div', { class: `entry${exp ? ' start-export' : ''}${cls ? ` ${cls}` : ''}` }, icon(ic), h('a', { onclick: f }, l));
+  const command = ([l, ic, f]) => h('div', { class: 'entry' }, icon(ic), h('a', { onclick: f }, l));
   const page = h('div', { class: 'page' },
-    // New Project and Open Project first (buttons above it before #5939), then the import and the export, as the File menu
-    // has them (#1216; the software chosen in their window, #3703); the GitHub commands are the Collaboration tab's, shown
-    // with no project too (#4619)
+    // New Project and Open Project first (buttons above it before #5939), then the import, as the File menu has them
+    // (#1216; the software chosen in its window, #3703); no Export Project nor Close Project: the Start page is shown with
+    // no project open only (#8874, the maintainer's decision: the toolbar's and the File menu's); the GitHub commands are
+    // the Collaboration tab's, shown with no project too (#4619)
     h('div', { class: 'start-box' }, h('h3', {}, 'Project Commands'),
       ...[['New Project…', 'newProject', () => wiz.newProjectWizard()], ['Open Project…', 'open', () => wiz.openProjectDialog()],
-        ['Import Project…', 'importProject', zipDialog('importProjectDialog')], ['Export Project (.zip)…', 'exportProject', () => S.project && zipDialog('exportProjectDialog')(), true],
-        // (Close Project last, #8840: disabled with none, as the export)
-        ['Close Project', 'closeProject', () => S.project && closeProject(), true, 'start-close']].map(command)),
-    // (where the projects are kept above the recent ones, #2029)
-    api.standalone ? await storageBox() : await workspaceBox(),
+        ['Import Project…', 'importProject', zipDialog('importProjectDialog')]].map(command)),
     h('div', { class: 'start-box' }, h('h3', {}, 'Recent Projects'),
       // (its menu: Open Project, Rename Project…, #4641)
       ...(recentHere.map(r => h('div', { class: 'entry', 'data-recent': r, oncontextmenu: e => recentMenu(e, r) }, icon('project'), h('a', { 'data-no-i18n': '', onclick: () => openProject(r).then(() => showLeftPage('design')) }, r)))),
@@ -365,28 +360,6 @@ function recentMenu(e, name) {
     { label: 'Rename Project…', action: () => import('./project-rename.js').then(m => m.renameProjectDialog(name)) },
   ], e.clientX, e.clientY);
 }
-// the application's Start page: where the projects are kept, the server's workspace folder (information only, #1297)
-async function workspaceBox() {
-  const folder = (await api.workspace?.().catch(() => null))?.folder;
-  return folder ? h('div', { class: 'start-box start-storage' }, h('h3', {}, 'Where Projects Are Kept'),
-    h('div', { class: 'entry' }, 'In the workspace folder on the disk:'), h('div', { class: 'entry start-folder', 'data-no-i18n': '' }, folder)) : null;
-}
-// the browser edition's Start page: where the projects are kept, and the folder commands
-async function storageBox() {
-  const st = api.storage();
-  const entry = (label, ic, fn, attrs = {}) => h('div', { class: 'entry', ...attrs }, icon(ic), fn ? h('a', { onclick: fn }, label) : h('span', { class: 'disabled' }, label));
-  const inBrowser = st.kind === 'folder' ? (await api.browserProjects().catch(() => [])).length : 0;
-  return h('div', { class: 'start-box start-storage' }, h('h3', {}, 'Where Projects Are Kept'),
-    // (the browser's storage in red: clearing the browser's data loses the projects, #4957)
-    h('div', { class: st.kind === 'folder' ? 'entry' : 'entry storage-browser' }, st.kind === 'folder' ? `In the folder ${st.folder} on the disk.` : 'In this browser\'s storage.'),
-    st.kind !== 'folder' && st.remembered && st.supported ? entry(`Reopen ${st.remembered}`, 'open', () => reopenWorkspaceFolder()) : null,
-    st.supported ? entry('Open Workspace Folder…', 'open', () => openWorkspaceFolder())
-      : entry('Open Workspace Folder…', 'open', null, { title: st.unsupportedReason }),
-    st.supported ? null : h('div', { class: 'entry hint' }, 'A folder on the disk needs Chrome or Edge.'),
-    st.kind === 'folder' && inBrowser ? entry('Copy Browser Projects to the Folder', 'project', () => askCopyBrowserProjects()) : null,
-    st.kind === 'folder' ? entry('Use Browser Storage', 'project', () => useBrowserStorage()) : null);
-}
-
 // ------------------------------------------------------------------ where the browser edition keeps the projects
 // the browser's storage, or a workspace folder on the disk (Chrome / Edge: File System Access API)
 export function storageMenuItems() {
@@ -417,13 +390,15 @@ async function switchStorage(what, fn) {
 export const openWorkspaceFolder = () => switchStorage('Open Workspace Folder', () => api.openWorkspaceFolder());
 // (#4667: the project the start-up left closed for want of the folder's permission reopened where it was, unless the
 // user opened another one meanwhile; nothing awaited before the browser's request: the click's activation)
-async function reopenWorkspaceFolder() {
+export async function reopenWorkspaceFolder() {
   if (S.project) forgetWaiting();
-  if (await switchStorage('Open Workspace Folder', () => api.reopenWorkspaceFolder())) await reopenWaiting();
+  const done = await switchStorage('Open Workspace Folder', () => api.reopenWorkspaceFolder());
+  if (done) await reopenWaiting();
+  return done;
 }
-const useBrowserStorage = () => switchStorage('Use Browser Storage', () => api.useBrowserStorage());
+export const useBrowserStorage = () => switchStorage('Use Browser Storage', () => api.useBrowserStorage());
 // the command's: asked first, how many into which folder (#6148; the first run's offer asks its own question)
-async function askCopyBrowserProjects() {
+export async function askCopyBrowserProjects() {
   const n = (await api.browserProjects().catch(() => [])).length;
   const folder = api.storage().folder;
   if (!await confirmDlg('Copy Browser Projects to the Folder', `Copy the ${n} project(s) of this browser's storage into the folder '${folder}'? A project the folder already has is not replaced.`,

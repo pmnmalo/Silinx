@@ -35,15 +35,16 @@ That's all. Things to know:
   another computer use **File ▸ Export Project (.zip)…** (and **File ▸ Import Project
   (.zip)…** to load it back, from the zip or from the project's folder, the one with its silinx.json; it also opens a `.silinx.json` project bundle of an earlier version). Clearing the browser's data deletes them.
 - **Or keep them in a folder on your disk** (Chrome or Edge): **File ▸ Open Workspace Folder…**
-  (also on the Start page) and choose a folder, for instance a new `Silinx-projects` folder in your
+  (or **Workspace Folder** in *File ▸ Open Project…*) and choose a folder, for instance a new `Silinx-projects` folder in your
   Documents. Each project is then an ordinary folder in it (`silinx.json`, its bench `bench.circ.json`, a folder
   per device, `lib/` with the modules they share, and `build/` with the bitstream: [a project's
   folder](projects.md)), the same as Silinx running locally (Way 2): the
   folder opens there too, and a project's folder can be zipped and handed in. The browser remembers
-  the folder; when it asks for permission again, click **Reopen Silinx-projects** on the Start page.
+  the folder; when it asks for permission again, click **Reopen Silinx-projects** (the File menu's, or Open Project's).
   **File ▸ Copy Browser Projects to the Folder** copies the projects you already had in the browser,
-  and **File ▸ Use Browser Storage** goes back to the browser. The Start page's *Where Projects Are Kept*
-  says where they are. The first time Silinx opens in Chrome or Edge, the console offers **Choose a Workspace
+  and **File ▸ Use Browser Storage** (or Open Project's **Browser Storage**) goes back to the browser. *File ▸ Open
+  Project…* says where they are, above its list: **Workspace Folder** (its folder, **Change Folder…**) or **Browser
+  Storage**, the list showing the projects of the place chosen. The first time Silinx opens in Chrome or Edge, the console offers **Choose a Workspace
   Folder…** or **Keep in This Browser**; with a folder chosen, the projects already in the browser can
   be copied or moved into it (a move asks before deleting them from the browser). Firefox and Safari
   cannot open a folder: there the projects stay in the browser. A project kept only in the browser and not

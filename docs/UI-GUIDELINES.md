@@ -158,6 +158,22 @@ whose question it answers, never under a name of its own.
 - **One side panel** (#8545, the maintainer's decision, 2026-12-15): the window has one main side panel, its tabs, in
   this order, **Start, Design, Simulation, Implementation, Files, Collaboration** (then Teaching when it is shown). No task,
   editor or viewer has a main side panel of its own beside it (a document's own side panel, below, is the document's).
+- **The Start tab only with no project open** (#8874, the maintainer's decision, 2026-12-18): with no project open the side
+  panel shows the Start tab (and Collaboration's), its page in front; once a project opens the Start tab and its page are
+  not shown (the Design page in front, or the tab last chosen), and a command asking for the Start page with a project open
+  gets the Design page; closing the project brings them back. Its Project Commands are New Project…, Open Project… and
+  Import Project… (no Export Project nor Close Project, the maintainer's decision, 2026-12-18; see below). The Start page has no *Where Projects Are Kept* (#1297's,
+  #2029's): where the projects are kept is Open Project's (below).
+- **Open Project chooses where it opens from** (#8874, the maintainer's decision, 2026-12-18; `web/js/open-project-place.js`):
+  above its table (Project, Device, Board, Stored In, Last Used), in the browser edition, two options: **Workspace
+  Folder**, its folder's name beside it (*No folder chosen.* with none) and *Choose Folder…* / *Change Folder…* (with
+  *Reopen <folder>* when the browser asks for its permission again; off, its reason the tip, where the browser cannot give
+  a folder, *A folder on the disk needs Chrome or Edge.* under it), *Copy Browser Projects to the Folder* under it when the
+  browser's storage has projects; and **Browser Storage**, *Clearing the browser's data loses the projects kept in its
+  storage.* under it, in red while it is the one chosen (#4957). No Git Repository option (the maintainer's decision: a
+  repository's project is opened from the Collaboration tab). Choosing one makes it the storage in use, as File ▸ Open
+  Workspace Folder… and Use Browser Storage do (the open project closed first), and the table lists that place's projects.
+  The application (a server) has one place, its workspace folder: *Workspace Folder:* and its path, no option to choose.
 - **The task bar: Design | Simulate | Implement | Collaborate** (#8388, #8545, the maintainer's decisions). Design is the
   only task; Simulate, Implement and Collaborate are not tasks: they bring the side panel forward on its **Simulation**,
   **Implementation** and **Collaboration** tabs, and Design brings it forward on its Design tab; each shows the side panel
@@ -240,8 +256,8 @@ Every editor and viewer has one status line, its last line, the Schematic editor
   coverage, the **Simulation** tab; a drawing (schematic, FSM, ASM, truth table, Petri net, circuit) or a design source
   (VHDL, Verilog, C…) the **Design** tab; the Design Summary and iMPACT the **Implementation** tab; any other document
   leaves the tab as it is: I/O Pin Planning (the design's, opened from the Design pane and the Implementation tab alike,
-  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches from those three tabs and from the Start tab
-  (#8871, the maintainer's decision, 2026-12-18: the Start tab in front, a document's tab chosen brings its tab forward);
+  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches from those three tabs (the Start
+  tab's #8871 is moot: with a project open there is no Start tab, #8874, the Start page asked for being the Design page);
   on the Files, Collaboration or Teaching tab the tab stays (the viewer is there for it), but a simulation brought to the front
   brings the Simulation tab forward from any tab (#8545). A tool with no such tab (no simulation, no implementation) stays,
   a project's documents reopened as it opens bring no tab forward (above), and on a follower's page (a shared project
@@ -331,8 +347,9 @@ viewer of its own:
   and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place). A device's top module's row has `[I/O Pins]`
   (#8302: I/O Pin Planning for that device and module); a module that is not a top has none.
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
-  project's and the device's rows; the Start page's Project Commands: New Project…, Open Project…, Import Project…,
-  Export Project (.zip)… and Close Project last, #8840, the last two off with no project open). A device's row has one menu
+  project's and the device's rows; the Start page's Project Commands: New Project…, Open Project… and Import Project…,
+  no Export Project nor Close Project, #8874, the maintainer's decision of 2026-12-18 replacing #8840's Close Project
+  last: the Start page is shown with no project open only, both are the main toolbar's and the File menu's). A device's row has one menu
   in the Design pane, the Implementation tab and a bench of several devices' Simulate tree (#5878), each one's own items
   first (a single device's Simulation tab has no device's row, #8875).
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a bench of several devices) is never
