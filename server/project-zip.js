@@ -23,7 +23,7 @@ import { readSnapshot, saveSnapshot } from './project-snapshots.js';
 import { hiddenName, readWithin } from './paths.js';
 import { exportCSources, exportIseSchematics, exportXise } from './xise.js';
 import { iseSvWarnings } from '../core/xise.js';
-import { projectFile } from '../core/project-software.js';
+import { ISE_ONLY_OUTPUT, describesFiles, projectFile, silinxJsonOf } from '../core/project-software.js';
 import { isCSource } from '../core/view-hdl.js';
 import { ISE_OUTPUT, NODE_CODEC, SILINX_ONLY, importXiseProject } from './impl-routes.js';
 import { parseDescription } from '../core/project-json.js';
@@ -120,12 +120,16 @@ export async function importProjectEntries(P, name, gated, bad, { software = nul
   }
 }
 async function importInto(P, name, gated, entries, bad, software) {
-  const pf = projectFile(entries.map(e => e.path), software === 'xilinx' || software === 'silinx' ? software : null);
-  const entryOf = id => (pf?.software === id ? entries.find(e => e.path === pf.path) : undefined);
-  const xiseEntry = entryOf('xilinx'), pjEntry = entryOf('silinx');
+  const text = e => Buffer.from(e.data).toString('utf8');
+  // its project (#8837, #8849): a silinx.json describing its own files first, else a .xise (Silinx's settings beside it,
+  // a silinx.json of no files, taken with it), or `software`'s; the silinx.json, if any, read by either: a Silinx
+  // project's description, or the settings an ISE project takes
+  const pjAny = entries.find(e => e.path === silinxJsonOf(entries.map(x => x.path)));
+  const pf = projectFile(entries.map(e => e.path), software === 'xilinx' || software === 'silinx' ? software : null, { silinxProject: !pjAny || describesFiles(text(pjAny)) });
+  const xiseEntry = pf?.software === 'xilinx' ? entries.find(e => e.path === pf.path) : undefined;
+  const pjEntry = pf ? pjAny : undefined;
   const root = (xiseEntry || pjEntry) ? path.posix.dirname((xiseEntry || pjEntry).path) : '';
   const rel = p => (root === '.' || !root ? p : p.startsWith(root + '/') ? p.slice(root.length + 1) : null);
-  const text = e => Buffer.from(e.data).toString('utf8');
   let result;
   if (xiseEntry) {
     const provided = {};
@@ -147,10 +151,14 @@ async function importInto(P, name, gated, entries, bad, software) {
   // Silinx export: nothing is written yet (the empty project's default constraints path is not a
   // file) and the zip is the whole project, so every file is restored whatever its extension.
   const written = new Set(xiseEntry ? (result.project.files || []).map(f => f.path).concat(result.project.constraints || []) : []);
+  // (a Silinx project's .xise beside it not taken, but one its description lists, #8849; ISE's own outputs never, its
+  // narrower list: core/project-software.js ISE_ONLY_OUTPUT)
+  let described = new Set();
+  if (pjEntry && !xiseEntry) try { described = new Set(JSON.parse(text(pjEntry).replace(/^\uFEFF/, '')).files.map(f => f?.path)); } catch { /* no list */ }
   const extra = [];
   for (const e of entries) {
     const r = rel(e.path);
-    if (r === null || written.has(r) || /\.xise$/i.test(r) || P.isProjectFile(r) || (xiseEntry && ISE_OUTPUT.test(r))) continue;
+    if (r === null || written.has(r) || (/\.xise$/i.test(r) && !described.has(r)) || P.isProjectFile(r) || (xiseEntry ? ISE_OUTPUT : ISE_ONLY_OUTPUT).test(r)) continue;
     if (pjEntry && !xiseEntry && r === ANCESTOR_FILE) continue;   // (a copy's ancestor: kept apart, below, #4205)
     // the path in the project, once the root folder is taken off, by the import gate's rules again (#3405): the gate
     // checked the zip's path, p/build/top.bit, where build/ (Silinx's own: the bitstream, the reports) is not first

@@ -14,7 +14,7 @@ import { constraintsExtOf } from '../../packages/silinx-fpga/src/parts.js';
 import { topForBoard } from '../../core/board-generics.js';
 import { resolveBoard } from '../../core/devices.js';
 import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText, isDefaultConstraints } from '../../core/project-defaults.js';
-import { projectFile } from '../../core/project-software.js';
+import { ISE_ONLY_OUTPUT, describesFiles, projectFile, silinxJsonOf } from '../../core/project-software.js';
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
@@ -183,10 +183,12 @@ export function normalizeProjectJson(saved, name) {
 export function projectFromZip(name, gated, { xiseProject, textOf }) {
   const entries = requireGated(gated, 'projectFromZip').map(f => ({ ...f, text: f.text ?? textOf(f) }));
   textOf = e => e.text;
-  // (its silinx.json, else its .xise, #8837: core/project-software.js projectFile, as the server's import)
-  const pf = projectFile(entries.map(e => e.path));
+  // (its silinx.json describing its own files, else its .xise, a silinx.json of settings taken with it, #8837, #8849:
+  // core/project-software.js projectFile, as the server's import)
+  const pjAny = entries.find(e => e.path === silinxJsonOf(entries.map(x => x.path)));
+  const pf = projectFile(entries.map(e => e.path), null, { silinxProject: !pjAny || describesFiles(textOf(pjAny)) });
   const xe = pf?.software === 'xilinx' ? entries.find(e => e.path === pf.path) : undefined;
-  const pe = pf?.software === 'silinx' ? entries.find(e => e.path === pf.path) : undefined;
+  const pe = pf ? pjAny : undefined;
   // (a project file the import gate refused: why)
   const refused = gated.refusals.find(x => /(\.xise|(^|\/)silinx\.json)$/i.test(x.path));
   if (!xe && !pe) fail(refused ? `${refused.path}: not imported: ${refused.reason}` : 'the zip contains no .xise (ISE project) and no silinx.json');
@@ -207,7 +209,11 @@ export function projectFromZip(name, gated, { xiseProject, textOf }) {
   // (an ISE project's sources are xiseProject's already; a Silinx export's files are all the zip's: the empty project's
   // default constraints path is not a file, and constraints/top.ucf, the pins, is one to keep, #2894)
   const known = new Set(xe ? p.json.files.map(f => f.path).concat(p.json.constraints) : []);
-  for (const [k, v] of Object.entries(files)) if (!known.has(k) && !/\.xise$/i.test(k) && !isDescriptor(k) && !(pe && !xe && k === ANCESTOR_FILE)) p.files[k] = v;
+  // (a Silinx project's .xise beside it not taken, but one its description lists, #8849; ISE's own outputs never: the
+  // narrower list for a Silinx project, core/project-software.js ISE_ONLY_OUTPUT)
+  let described = new Set();
+  if (pe && !xe) try { described = new Set(JSON.parse(textOf(pe).replace(/^\uFEFF/, '')).files.map(f => f?.path)); } catch { /* no list */ }
+  for (const [k, v] of Object.entries(files)) if (!known.has(k) && !(/\.xise$/i.test(k) && !described.has(k)) && !ISE_ONLY_OUTPUT.test(k) && !isDescriptor(k) && !(pe && !xe && k === ANCESTOR_FILE)) p.files[k] = v;
   const missing = [];
   if (pe) {
     let saved = null;

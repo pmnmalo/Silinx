@@ -116,6 +116,12 @@ uiTest('#8837 Import Project…: one Project: row, a folder or a .zip chosen or 
   const errors = async () => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
   const VIVADO = 'Silinx does not read or write an AMD Vivado project (.xpr) yet.', TWO = '2 Xilinx ISE projects side by side (a.xise, b.xise): choose one, its .xise with its sources, or a folder that holds only it.';
   await openImport(page);
+  // a .xise with a silinx.json of Silinx's settings only (#8849): the ISE project, the settings with it
+  const settings = ['silinx.json', Buffer.from(JSON.stringify({ board: 'basys2', preferredLanguage: 'vhdl' })).toString('base64')];
+  await dropFolder(page, 'ise-set', [xise, settings, ['top.vhd', btoa('entity top is end;\n')]]);
+  await info(page, 'Xilinx ISE project: traffic.xise (silinx.json\'s settings with it)');
+  assert.equal(await importOff(page), false);
+  await nameIs(page, 'traffic');
   await dropFolder(page, 'viv', [['v.xpr', btoa('<Project/>')], ['top.v', btoa('module top; endmodule\n')]]);
   await info(page, VIVADO);
   assert.equal(await importOff(page), true);
@@ -140,6 +146,8 @@ uiTest('#8837 Import Project…: one Project: row, a folder or a .zip chosen or 
     await info(page, 'Projeto Silinx: silinx.json');
     await dropFolder(page, 'both-lab', [...files, xise]);
     await info(page, 'Projeto Silinx: silinx.json (silinx.json escolhido em vez de traffic.xise)');
+    await dropFolder(page, 'ise-set', [xise, settings]);
+    await info(page, 'Projeto Xilinx ISE: traffic.xise (com as definições do silinx.json)');
     await dropFolder(page, 'two', [['a.xise', xise[1]], ['b.xise', xise[1]]]);
     await info(page, '2 projetos Xilinx ISE lado a lado (a.xise, b.xise): escolha um, o seu .xise com as suas fontes, ou uma pasta só com ele.');
     await page.dialogButton('Cancelar');

@@ -55,8 +55,16 @@ export function projectChooser(onPick) {
 /** A .zip file's entries' paths, none inflated (what core/project-software.js detectProject reads); an Error when the
  *  file is no zip Silinx reads. */
 export async function zipNames(file) {
-  const { readZip } = await import('/core/zip.js');
+  return (await zipListing(file, false)).names;
+}
+
+/** A .zip file's entries' paths and its shallowest silinx.json's text (null if none), that entry alone inflated: what
+ *  tells a Silinx project from Silinx's settings beside an ISE project (#8849, core/project-software.js describesFiles). */
+export async function zipListing(file, json = true) {
+  const { readZip, browserCodec } = await import('/core/zip.js');
   const names = [];
-  await readZip(new Uint8Array(await file.arrayBuffer()), null, { onEntry: e => { names.push(e.path); return true; } });
-  return names;
+  const read = await readZip(new Uint8Array(await file.arrayBuffer()), json ? browserCodec() : null,
+    { onEntry: e => { names.push(e.path); return json && /(^|\/)silinx\.json$/i.test(e.path) ? null : true; } });
+  const pj = read.sort((a, b) => a.path.split('/').length - b.path.split('/').length)[0];
+  return { names, silinxJson: pj ? new TextDecoder().decode(pj.data) : null };
 }

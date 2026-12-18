@@ -168,7 +168,11 @@ export const TRANSFER_TOOLS = [
       if (st.isDirectory()) {
         const { silinxFolderSkips } = await import('../core/project-folder.js');
         const top = await fsp.readdir(src);
-        const silinx = format ? format === 'silinx' : top.some(n => /^silinx\.json$/i.test(n));
+        // (a silinx.json describing its own files, or with no .xise beside it, #8849: else Silinx's settings beside an
+        // ISE project)
+        const { describesFiles } = await import('../core/project-software.js');
+        const pj = top.find(n => /^silinx\.json$/i.test(n));
+        const silinx = format ? format === 'silinx' : !!pj && (!top.some(n => /\.xise$/i.test(n)) || describesFiles(await fsp.readFile(path.join(src, pj), 'utf8').catch(() => '')));
         entries = await folderEntries(src, silinx ? silinxFolderSkips : undefined);
       }
       else if (xise) {
@@ -193,10 +197,11 @@ export const TRANSFER_TOOLS = [
       // its project (#8837, core/project-software.js detectProject, as Import Project…'s): a silinx.json first, else a
       // .xise; a .xise given its own; none, or one of software Silinx does not read yet, or two ISE projects side by side,
       // refused with what it looks for
-      const { detectProject } = await import('../core/project-software.js');
+      const { describesFiles, detectProject, silinxJsonOf } = await import('../core/project-software.js');
+      const pjPath = silinxJsonOf(gated.files.map(e => e.path)), pjFile = pjPath && gated.files.find(e => e.path === pjPath);
       // (a project file the gate refused too: the import says why, importProjectEntries)
       const paths = [...gated.files.map(e => e.path), ...gated.refusals.map(x => x.path)];
-      const found = detectProject(xise ? [path.basename(src)] : paths, xise ? 'xilinx' : format);
+      const found = detectProject(xise ? [path.basename(src)] : paths, xise ? 'xilinx' : format, { silinxProject: !pjFile || describesFiles(Buffer.from(pjFile.data).toString('utf8')) });
       if (found.error) throw toolError(found.error);
       const { importProjectEntries } = await import('./project-zip.js');
       let r;

@@ -754,10 +754,22 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   **The format is found in the files** (the maintainer's decision, #8837; `core/project-software.js` detectProject, the
   dialog's and the MCP's `import_project`'s, with the same messages): `silinx.json` → Silinx; a `.xise` → Xilinx ISE; a
   `.xpr` → AMD Vivado; a `.qpf` or `.qsf` → Intel Quartus. The dialog says what it found ("Xilinx ISE project:
-  traffic.xise"). Several kinds: `silinx.json` is taken over the others (a Silinx project's folder may hold the `.xise`
-  kept beside it), then a `.xise`, and the dialog says so ("Silinx project: silinx.json (silinx.json taken over
-  traffic.xise)"); the import itself takes the same (`server/project-zip.js` importProjectEntries,
-  `web/js/project-store.js` projectFromZip: `core/project-software.js` projectFile). The shallowest project file is the
+  traffic.xise"). Several kinds, three shapes, told by the `silinx.json`'s text (#8849, `core/project-software.js`
+  describesFiles; the dialog reads the folder's `silinx.json`, or inflates the zip's alone):
+  A. a `silinx.json` that describes its own files (a `files` list: a Silinx project) with a `.xise` beside it: the Silinx
+     project, taken over the others, and the dialog says so ("Silinx project: silinx.json (silinx.json taken over
+     traffic.xise)"); the `.xise` is not imported, unless the project's `files` list it, then imported as any file of it;
+  B. a `.xise` with a `silinx.json` of Silinx's settings only (no `files` list, or no JSON): the ISE project, the
+     settings (board, stimuli, language, VHDL standard, implementation options) merged into it, as an ISE project
+     exported by Silinx brings them ("Xilinx ISE project: traffic.xise (silinx.json's settings with it)");
+  C. a `silinx.json` alone (whatever its text) a Silinx project, a `.xise` alone an ISE one; then a `.xise` over a `.xpr`
+     or a `.qpf` / `.qsf`.
+  The import itself takes the same (`server/project-zip.js` importProjectEntries, `web/js/project-store.js`
+  projectFromZip: `core/project-software.js` projectFile), and an ISE import takes a `silinx.json`'s settings whatever
+  chose it (the MCP's `format: 'xilinx'` on shape A too). ISE's own outputs are never imported, whichever the format: an
+  ISE import leaves out `server/impl-routes.js` ISE_OUTPUT; a Silinx project's import only ISE's own (`.ngc`, `.ncd`,
+  `_xmsgs/`, `xst/`, `_ngo/`, reports…: `core/project-software.js` ISE_ONLY_OUTPUT), not ISE_OUTPUT's other files a
+  Silinx project may hold (an iCE40's `.pcf`, a `.xml`, a `.html`, a `.bin`, a `.log`); both silently. The shallowest project file is the
   project's; two of one kind side by side (two `.xise` in one folder) are refused, which one not guessed: "2 Xilinx ISE
   projects side by side (a.xise, b.xise): choose one, its .xise with its sources, or a folder that holds only it." An AMD
   Vivado or Intel Quartus project is refused, not yet ("Silinx does not read or write an AMD Vivado project (.xpr)
