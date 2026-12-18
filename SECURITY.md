@@ -59,9 +59,13 @@ read that user's files has the server too.
   constructed and adopted (`web/js/adopt-style.js`), and only `style="…"` attributes are allowed inline
   (`style-src-attr`), so a `<style>` injected into a page is not applied (#6926). The local server's pages also carry
   a report-only policy that requires Trusted Types for every script sink, with one policy, `silinx`
-  (`web/js/trusted-html.js`), through which every HTML sink of `web/js` and of the pages' inline scripts goes, `h()`'s
-  `html:` included (#7168); the script URLs and the dynamic code are reported in the console until they move onto it
-  and the policy is enforced; a `<meta>` cannot carry a report-only policy, so the static editions have none (#6926).
+  (`core/trusted-types.js`), through which every HTML sink of `web/js` and of the pages' inline scripts goes, `h()`'s
+  `html:` included (#7168), and every address a script is started from (a Worker's, a `<script>`'s, the service
+  worker's: `trustedScriptUrl(…)`, which takes only an address of the page's own origin, a `blob:` Silinx made of a
+  Worker's embedded text, `scriptBlobUrl(…)`, or one under the browser edition's assets' site, and refuses any other,
+  in a browser with no Trusted Types too; `test/trusted-types.test.js` checks that every such sink of `web/` and
+  `core/` goes through it); the dynamic code is reported in the console until it moves onto it and the policy is
+  enforced; a `<meta>` cannot carry a report-only policy, so the static editions have none (#6926).
   The policy passes its HTML as it is: what keeps project text out of the markup is `test/safe-output.test.js`'s gate
   on what reaches it (#7168): every sink's value is a `trustedHtml(…)` call (or `h()`'s `html:`), never a string (an
   element is emptied by `replaceChildren()`), and every argument of `trustedHtml(…)` and every `html:` value is a

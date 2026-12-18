@@ -46,7 +46,7 @@ import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 // the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots): the task bar's, not Implement's nor
 // Simulate's, pages of the side panel since #8388 and #8545: Design's alone

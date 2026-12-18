@@ -4,7 +4,7 @@
 // driver).
 import { esc } from './dom.js';
 import { BOXES } from './schematic-view.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** { hideTip, keyOfTarget, select, setHover, showTip } of mountSchematic (hoverKey(), netEls(), netInfo(), nodeEls(), prep(), selKey(): its current values). */
 export function mountSchHover(ctx) {

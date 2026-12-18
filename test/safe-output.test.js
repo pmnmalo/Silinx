@@ -1,7 +1,7 @@
 // Safe output (#2830): what a project names (a module, a port, a label, a comment, a file) reaches the page only as text.
 // A project imported from outside carries anyone's text in every one of those fields, so:
 // - every HTML sink of web/js and of the pages' inline scripts (web/*.html) goes through the pages' Trusted Types
-//   policy (web/js/trusted-html.js, #7168): its value a trustedHtml(…) call (or h()'s html:, which dom.js passes
+//   policy (core/trusted-types.js, #7168): its value a trustedHtml(…) call (or h()'s html:, which dom.js passes
 //   through it), never a string, and that call's argument safe by its form (a constant, a module constant or its entry:
 //   an icon, an escaping helper's call: web/js/dom.js esc, highlightHdl, svgText…, a template, a choice, a
 //   concatenation of these) or one of the reviewed arguments below, each with its reason; every spelling of a sink (#2986: ['innerHTML'], { html },

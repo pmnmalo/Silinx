@@ -16,6 +16,7 @@ import { findBoard } from '/core/devices.js';
 import { vendorFlash } from '/core/vendor-flash.js';
 import { hierarchySources, leftOutWarning, notBuiltLine } from '/core/top-hierarchy.js';
 import { loadPrimitives, primitivesLoaded } from '/core/unisim-lazy.js';
+import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 
 // the devices whose device description and bit database are published (packages/silinx-fpga/devices,
 // packages/silinx-fpga/bitdb): device/package -> the description's file
@@ -141,7 +142,7 @@ function getWorker() {
   // bundle has no imports): a file:// page is an opaque origin, from which Chrome refuses a module Blob
   // worker but starts a ISE style one (#512)
   const src = globalThis.SILINX_FLOW_WORKER_SRC;
-  const w = src ? new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))) : new Worker('/js/open-flow-worker.js', { type: 'module' });
+  const w = src ? new Worker(trustedScriptUrl(scriptBlobUrl(src))) : new Worker(trustedScriptUrl('/js/open-flow-worker.js'), { type: 'module' });
   w.onmessage = ({ data }) => runs.get(data.id)?.onData(data);
   w.onerror = e => stopWorker(new Error(`the Silinx toolchain could not start in this browser: ${e.message || 'the worker failed'}`));
   worker = w;

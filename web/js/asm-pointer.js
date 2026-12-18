@@ -7,7 +7,7 @@ import { pasteFromKey } from './clipboard.js';
 import { viewGestures } from './view-gestures.js';
 import { GRID, pathD, portGeom, routeEdge, nodeSize } from './asm-editor.js';
 import { mountDrawingSelect } from './drawing-select.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** { ro, tryInitialFit } of mountAsmEditor (M(), drag(), fitted(), sel(), spaceDown(), view(): its current values). */
 export function mountAsmPointer(ctx) {

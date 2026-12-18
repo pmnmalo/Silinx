@@ -8,7 +8,7 @@ import { h } from './dom.js';
 import { prefKey } from './prefs.js';
 import { mountSideResize } from './side-resize.js';
 import { foldPanel, trySides } from './try-panel.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 const CHEVRON = { left: '<path d="M10 3.5L5.5 8l4.5 4.5"/>', right: '<path d="M6 3.5L10.5 8 6 12.5"/>' };
 export const foldChevron = (dir) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dir === 'left' ? CHEVRON.left : CHEVRON.right}</svg>`;

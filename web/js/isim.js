@@ -38,7 +38,7 @@ import { mountView } from './isim-view.js';
 import { mountStatus } from './isim-status.js';
 import { mountColors } from './isim-colors.js';
 import { wavePrintView } from './isim-print.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 // ------------------------------------------------------------------------------- constants
 export const ROW_H = 20;

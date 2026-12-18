@@ -16,7 +16,7 @@ import { WIRE_STYLES, WIRE_STYLE_TITLE, setWireStyle, wireStyleOf } from '/core/
 import { esc } from './dom.js';
 import { menuChoice, setChoice } from './toolbar-menu.js';
 import { clone, onSeg } from './sch-editor.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** { items, style, free, setStyle, setOwn, wireD, hops, hopD, previewD, wireAt, labelAt, wireText, handlesSvg, inBand, beginKnot, moveKnot, endKnot,
  *  cancelKnot, removeKnot } of a schematic editor (doc(), sel(), view(): its current ones). */

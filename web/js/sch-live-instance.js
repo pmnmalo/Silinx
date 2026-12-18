@@ -4,7 +4,7 @@ import { SYMBOLS, symbolPins } from '/core/schdoc.js';
 import { esc } from './dom.js';
 import { fmtValue } from '/core/schlive.js';
 import { lvClass } from './sch-live.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** { renderInstance, renderProps } of liveController (propEl(), radix(), selSym(): its current values). */
 export function mountLiveInstance(ctx) {

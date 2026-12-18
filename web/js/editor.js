@@ -35,7 +35,7 @@ import { hasSymbols } from '/core/source-symbols.js';
 import { syntaxOf, syntaxNow, hasSyntax } from './editor-modes.js';
 import { peersField, peerSetter } from './editor-peers.js';
 import { peerSelField, peerSelSetter, textSelection } from './editor-peer-sel.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 export { SNIPPETS, snippetsFor, instTemplate } from './editor-templates.js';
 export { viewMenu } from './editor-view.js';   // (its toolbar's ⋮ menu, #6426: loaded with the editor)

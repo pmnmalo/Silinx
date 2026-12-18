@@ -5,7 +5,7 @@
 import { esc, h } from './dom.js';
 import { ICON, UNITS, parseTime } from './isim.js';
 import { toolbarMenu } from './toolbar-menu.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** { btns, rfUnit, rfVal, stimBar } of mountISim (api(): its current values). */
 export function mountToolbar(ctx) {

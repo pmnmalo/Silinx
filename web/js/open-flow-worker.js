@@ -21,6 +21,7 @@ import { ice40FromTarball } from './nextpnr-ice40-browser.js';
 import { routerFallback } from './nextpnr-router-fallback.js';
 import { runClangIn } from './clang-browser.js';
 import { assetFetch, assetFetchSource, assetCached, meteredConnection, prefetchAssets, pruneAssetCache, YOSYS_FILES, nextpnrFiles, nextpnrChipdb } from './asset-cache.js';
+import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 
 // (Yosys in this worker's own thread, where it cannot start workers of its own: its Blobs readable, #556)
 readableBlobs();
@@ -204,8 +205,8 @@ self.onmessage = async ({ data }) => {
     let pool = null;
     if (!pools.has(bundle) && typeof Worker !== 'undefined') {
       try {
-        const url = URL.createObjectURL(new Blob([yosysSource(bundle)], { type: 'text/javascript' }));
-        pools.set(bundle, yosysPool({ spawn: () => new Worker(url) }));   // (classic workers: from a file:// page too, #512)
+        const url = scriptBlobUrl(yosysSource(bundle));
+        pools.set(bundle, yosysPool({ spawn: () => new Worker(trustedScriptUrl(url)) }));   // (classic workers: from a file:// page too, #512)
       } catch { pools.set(bundle, null); }
     }
     pool = pools.get(bundle) || null;

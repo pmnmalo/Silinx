@@ -20,7 +20,7 @@ import { instanceParams, newSymbol, normalizeSymbol, reconcile, symbolDef, symbo
 import { mountSymbolSide } from './symbol-side.js';
 import { clone } from '/core/util.js';
 import { viewGestures } from './view-gestures.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 const HOW = 'Click a pin to select it; drag it to another place or side; ◀ ▶ or the arrow keys move it along its side';
 const M = 40;   // (the margin around the symbol: its pins' names)
 

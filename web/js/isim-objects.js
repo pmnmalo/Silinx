@@ -5,7 +5,7 @@
 import { esc, h } from './dom.js';
 import { formatValue, pathOf, typeName, ICON } from './isim.js';
 import { isSvType } from '/core/values.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** { renderObjects, updateObjectValues } of an SSim window. */
 export function mountObjects(ctx) {

@@ -46,7 +46,7 @@ import { foldPanel, mountTryDock, tryPanel, trySides } from './try-panel.js';
 import { drawnLength } from './notation.js';
 import { mountDrawingSelect } from './drawing-select.js';
 import { graphItemsInBox, moveGraphItems } from '/core/graph-group.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 export { clone };   // (core/util.js's)
 
 const SVGNS = 'http://www.w3.org/2000/svg';

@@ -43,7 +43,7 @@ import { mountAsmSim } from './asm-sim.js';
 import { foldPanel, mountTryDock, trySides } from './try-panel.js';
 import { drawnCond, drawnLength, onNotation } from './notation.js';
 import { lockFields } from './lock-fields.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 export const GRID = 20;
 const CHW = 7.25;          // approx. width of a 12px monospace character

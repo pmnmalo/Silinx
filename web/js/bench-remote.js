@@ -8,13 +8,14 @@
 import { mergeReport } from '/core/bench-report-delta.js';
 import { micropythonJspiBase } from '/core/micropython-jspi.js';
 import { assetBase } from '/core/worker-assets.js';
+import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 
 let workerUrl = null;
 
 function spawn() {
   const src = globalThis.SILINX_SYSTEM_WORKER_SRC;
-  if (src) workerUrl ??= URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-  return src ? new Worker(workerUrl) : new Worker('/js/bench-worker.js', { type: 'module' });
+  if (src) workerUrl ??= scriptBlobUrl(src);
+  return src ? new Worker(trustedScriptUrl(workerUrl)) : new Worker(trustedScriptUrl('/js/bench-worker.js'), { type: 'module' });
 }
 
 // an ESP32's back end forced by the page's address, ?esp32=worker or ?esp32=jspi (#5658: a diagnosis, the tests' comparison

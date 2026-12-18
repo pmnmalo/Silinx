@@ -11,7 +11,7 @@ import { getSymbolStandard } from './symbol-standard.js';
 import { attachSymbolTip, hideSymbolTip, TIP_W, TIP_H } from './symbol-tip.js';
 import { popupMenu } from './ui.js';
 import { designKind } from './project-kind-flag.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** A symbol's drawing, small (the Symbols panel's, the circuit editor's Parts panel's, #4062): an <svg> W × H of class
  *  cls, the symbol (sym, its def: core/schdoc.js symbolDef) scaled down to fit, centred. In IEC 60617-12 (std, Settings ▸

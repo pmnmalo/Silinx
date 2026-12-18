@@ -46,7 +46,7 @@
     import { LIBRARIES } from './js/schematic-demo-data.js';
     // every text put into innerHTML, its attributes' too (#484: a Verilog escaped identifier may hold < " &)
     import { esc } from './js/dom.js';
-    import { trustedHtml } from './js/trusted-html.js';
+    import { trustedHtml } from '/core/trusted-types.js';
 
     const $ = id => document.getElementById(id);
     const status = t => { $('status').textContent = t; };

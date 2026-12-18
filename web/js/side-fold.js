@@ -6,7 +6,7 @@ import { h } from './dom.js';
 import { prefKey } from './prefs.js';
 import { foldChevron } from './sch-panels.js';
 import { mountSideResize } from './side-resize.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** The side panel `side` of the editor `root` foldable, its title (.asm-cap) first; `key`: its preference; `titles`: its
  *  button's tips (another panel's name: I/O Pin Planning's Board Resources, #2671); `cls`: the class of `root` folded,
