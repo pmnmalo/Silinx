@@ -38,6 +38,7 @@ import { mountView } from './isim-view.js';
 import { mountStatus } from './isim-status.js';
 import { mountColors } from './isim-colors.js';
 import { wavePrintView } from './isim-print.js';
+import { trustedHtml } from './trusted-html.js';
 
 // ------------------------------------------------------------------------------- constants
 export const ROW_H = 20;
@@ -241,7 +242,7 @@ export function mountISim(container, opts = {}) {
   // ---------------------------------------------------------------- DOM skeleton
   const root = h('div', { class: 'isim' });
   root.tabIndex = -1;
-  root.innerHTML = `
+  root.innerHTML = trustedHtml(`
     <div class="isim-title"><span class="isim-title-ico">${ICON.runFor}</span><span class="isim-title-text"></span></div>
     <div class="isim-toolbar"></div>
     <div class="isim-main">
@@ -273,7 +274,7 @@ export function mountISim(container, opts = {}) {
       <div class="isim-cmdline"><span>SSim&gt;</span><input type="text" spellcheck="false" autocomplete="off" placeholder="Type a command (help)"></div>
     </div>
     <div class="doc-status isim-status"><span class="isim-st-msg">Ready</span><span class="isim-progress"><span></span></span><span class="isim-st-delta"></span><span class="isim-st-time"></span></div>
-  `;
+  `);
   container.appendChild(root);
   const leftEl = root.querySelector('.isim-left'), $ = (s) => root.querySelector(s) || leftEl.querySelector(s);   // (its Instances and Objects: the Simulation tab's too, #8545)
   $('.isim-title-text').textContent = opts.title || `SSim - [${design.top?.name ?? 'design'}]`;

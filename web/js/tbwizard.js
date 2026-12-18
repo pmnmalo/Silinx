@@ -117,7 +117,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   const settle = h('input', { type: 'number', min: 1, value: st.settle, style: { width: '90px' } });
   const kindNote = h('div', { class: 'hint', style: { marginTop: '10px' } });
   const fillPortSelect = (sel, value) => {
-    sel.innerHTML = '';
+    sel.replaceChildren();
     sel.append(h('option', { value: '' }, '(none)'));
     for (const p of ports.filter(x => x.dir === 'in' && x.kind === 'sl')) sel.append(h('option', { value: p.name, selected: p.name === value, 'data-no-i18n': '' }, p.name));   // (a port's name: not translated, #4705)
   };
@@ -168,7 +168,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
     ['none', 'No vectors: a test bench skeleton (clock, reset and the module); I will write the stimulus'],
   ];
   const renderModes = () => {
-    modeBox.innerHTML = '';
+    modeBox.replaceChildren();
     const n = totalBits();
     const nv = exhaustiveCount();
     for (const [id, label] of MODES) {

@@ -38,7 +38,7 @@ export function mountModelFields({ rows, ins, chk, vectorsBits, render, busy }) 
     /** The project's C and Python files (its folder's, in the project or not), listed again as the page is shown. */
     refresh() {
       const files = (filesState.diskTree || filesState.fileTree || []).filter(p => /\.(c|py)$/i.test(p));
-      file.innerHTML = '';
+      file.replaceChildren();
       for (const p of files) file.append(h('option', { value: p, 'data-no-i18n': '' }, p));
       if (!files.length) file.append(h('option', { value: '' }, '(none)'));
     },

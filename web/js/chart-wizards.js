@@ -57,7 +57,7 @@ function ioPage(p1, extra = []) {
 function statesTable(states, onChange = () => {}, fixed = () => false) {
   const tbl = h('table', { class: 'grid cw-states' });
   const render = () => {
-    tbl.innerHTML = '';
+    tbl.replaceChildren();
     tbl.append(h('tr', {}, h('th', {}, 'State'), h('th', {}, '')));
     states.forEach((s, k) => {
       const nm = h('input', { type: 'text', class: 'cw-sname', value: s, style: { width: '140px' } });
@@ -91,7 +91,7 @@ function statesTable(states, onChange = () => {}, fixed = () => false) {
 function transitionsTable(states, transitions) {
   const tbl = h('table', { class: 'grid cw-trans' });
   const render = () => {
-    tbl.innerHTML = '';
+    tbl.replaceChildren();
     tbl.append(h('tr', {}, h('th', {}, 'From'), h('th', {}, 'To'), h('th', { title: 'Empty: always' }, 'Condition'), h('th', {}, '')));
     const opts = states.filter(Boolean).map(s => [s, s]);
     transitions.forEach((t, k) => {

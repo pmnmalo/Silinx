@@ -51,7 +51,7 @@ export function mountConsole(ctx) {
   const prevOnLog = sim.onLog;
   sim.onLog = (e) => { prevOnLog?.(e); appendConsole(formatLog(e), 'k-' + e.kind, e); };
   cleanups.push(() => { sim.onLog = prevOnLog; });
-  $('.isim-clear').addEventListener('click', () => { cons.innerHTML = ''; consoleLines = 0; });
+  $('.isim-clear').addEventListener('click', () => { cons.replaceChildren(); consoleLines = 0; });
 
   const HELP = [
     'Available commands:',

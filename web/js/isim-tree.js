@@ -33,7 +33,7 @@ export function mountTree(ctx) {
     e.preventDefault(); showMenu(e.clientX, e.clientY, m);
   });
   function renderTree() {
-    treeEl.innerHTML = '';
+    treeEl.replaceChildren();
     const mk = (inst, isTop) => {
       const li = h('li');
       const procs = (inst.procs || []).filter(p => p.kind !== 'glue');
