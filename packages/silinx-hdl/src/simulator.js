@@ -343,24 +343,28 @@ export class Simulator {
     }
     // (a clocking block's event: its inputs sampled before any process wakes, #8836)
     if (sig.clocking) for (const f of sig.clocking) f(old, nv, this);
-    if (sig.waiters.size) {
-      for (const rec of [...sig.waiters]) {
-        if (rec.fired) continue;
-        for (const tr of rec.triggers) {
-          if (tr.sig !== sig) continue;
-          if (tr.edge !== 'any' || tr.pos != null) {   // pos null: whole signal (an edge is on its LSB)
-            if (Array.isArray(nv)) { if (tr.edge !== 'any') continue; }
-            else {
-              const pos = tr.pos ?? 0;
-              const o = old && !Array.isArray(old) ? bitOf(old, pos) : 2, n = bitOf(nv, pos);
-              if (o === n) continue;
-              if (tr.edge === 'pos' && !((o === 0) || (o === 2 && n === 1))) continue;
-              if (tr.edge === 'neg' && !((o === 1) || (o === 2 && n === 0))) continue;
-            }
+    if (sig.waiters.size) this.wake(sig, old, nv);
+  }
+
+  // The processes waiting on sig (a signal, or a block's or a task's local variable's watch, #8895) whose event its
+  // change from old to nv is: woken.
+  wake(sig, old, nv) {
+    for (const rec of [...sig.waiters]) {
+      if (rec.fired) continue;
+      for (const tr of rec.triggers) {
+        if (tr.sig !== sig) continue;
+        if (tr.edge !== 'any' || tr.pos != null) {   // pos null: whole signal (an edge is on its LSB)
+          if (Array.isArray(nv)) { if (tr.edge !== 'any') continue; }
+          else {
+            const pos = tr.pos ?? 0;
+            const o = old && !Array.isArray(old) ? bitOf(old, pos) : 2, n = bitOf(nv, pos);
+            if (o === n) continue;
+            if (tr.edge === 'pos' && !((o === 0) || (o === 2 && n === 1))) continue;
+            if (tr.edge === 'neg' && !((o === 1) || (o === 2 && n === 0))) continue;
           }
-          this.fire(rec, 'event');
-          break;
         }
+        this.fire(rec, 'event');
+        break;
       }
     }
   }

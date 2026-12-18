@@ -204,7 +204,7 @@ function bindStmt0(E, s, loc) {
       const until = s.until ? vsize(E, bindExpr(E, s.until, null, loc)) : null;
       let triggers = [];
       if (s.on) triggers = s.on.flatMap(x => bindTrigger(E, x, 'any', loc));
-      else if (until) triggers = [...triggersOfReads(until), ...(containsKind(until, ['svc']) ? svClasses(ElabError, loc).vifTriggers(until, 'any') ?? [] : [])];   // (a virtual interface's signals too, #8836)
+      else if (until) triggers = [...triggersOfReads(until), ...(containsKind(until, ['svc']) ? svClasses(ElabError, loc).vifTriggers(until, 'any') ?? [] : []), ...locTriggers(E, until)];   // (a virtual interface's signals too, #8836; a local's, #8895)
       if (until && !s.on && !triggers.length && !s.for) diag(E, 'wait until condition does not depend on any signal', loc, 'warning');
       return { k: 'wait', until, triggers, forT: s.for ? bindExpr(E, s.for, null, loc) : null, level: !!s.level, loc, ...(triggers.some(t => t.dyn) ? { dyn: true } : {}) };
     }
@@ -365,7 +365,18 @@ export function bindTrigger(E, expr, edge, loc) {
   const bit = n.k === 'bit' && n.index.k === 'c' && n.base.k === 'svc' && n.base.op === 'vifsig';
   if ((n.k === 'svc' && n.op === 'vifsig') || bit) return svClasses(ElabError, loc).vifTriggers(bit ? n.base : n, edge, bit ? bitpos(n.base.t, V.toNum(n.index.val)) : null);
   if (n.k === 'bit' && n.base.k === 'sig' && n.index.k === 'c') return [{ sig: n.base.sig, edge, pos: bitpos(n.base.t, V.toNum(n.index.val)) }];
+  // (a block's or a task's local variable, #8895: its frame's, known when the wait starts)
+  if (E.lang !== 'vhdl' && n.k === 'loc') return [{ dyn: n, edge, pos: null }];
+  if (E.lang !== 'vhdl' && n.k === 'bit' && n.base.k === 'loc' && n.index.k === 'c') return [{ dyn: n.base, edge, pos: bitpos(n.base.t, V.toNum(n.index.val)) }];
   const reads = readsOf(n);
   if (edge !== 'any') diag(E, 'edge on a complex expression: treated as any change', loc, 'warning');
-  return [...reads].map(sig => ({ sig, edge: 'any', pos: null }));
+  return [...[...reads].map(sig => ({ sig, edge: 'any', pos: null })), ...locTriggers(E, n)];
+}
+
+// The triggers of the local variables expression n reads (Verilog's, #8895), each any change.
+function locTriggers(E, n) {
+  if (E.lang === 'vhdl') return [];
+  const seen = new Map();
+  walk(n, x => { if (x.k === 'loc' && !x.loop) seen.set(`${x.up ?? ''}.${x.i}`, x); });
+  return [...seen.values()].map(x => ({ dyn: x, edge: 'any', pos: null }));
 }

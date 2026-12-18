@@ -20,6 +20,7 @@ const FRONT_END = new Set([
   'bound-walk.js', 'compile.js',   // (bound-walk.js: #2577)
   'elab-call.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
   'interp-format.js', 'interp-textio.js', 'interp.js', 'simulator.js',
+  'interp-locals.js',   // (a local variable waited on: #8895)
   'native.js', 'util.js', 'values.js',
   'sv-queue.js',   // (SystemVerilog's dynamic arrays and queues: #8782)
   'sv-class.js',   // (its classes, loaded with the interfaces' flattening: #8804)
