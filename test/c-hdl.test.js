@@ -219,3 +219,15 @@ bool tob(int a, unsigned char c, bool *b, bool *d) {
   return e && (a & 2);
 }`, 'tob', { ins: [{ name: 'a', w: 32, s: true }, { name: 'c', w: 8, s: false }], outs: [{ name: 'b', w: 1, s: false }, { name: 'd', w: 1, s: false }], ret: { w: 1, s: false }, n: 30, seed: 9 });
 });
+
+// #8852: a C file of SystemVerilog's DPI (#include "svdpi.h") is the simulation's C, no HLS source: no HDL made of it,
+// no errors (svdpi.h, svBitVecVal… are no HLS's); one without svdpi.h still made, its errors given
+test('#8852 viewHdl: a C file including svdpi.h is no HLS source (null); one without it still made', async () => {
+  const { viewHdl } = await import('../core/view-hdl.js');
+  const dpi = '#include "svdpi.h"\nvoid swap(const svBitVecVal *x, svBitVecVal *y) { y[0] = x[1]; }\n';
+  assert.equal(viewHdl('sim/vec.c', dpi, { lang: 'verilog' }), null);
+  assert.equal(viewHdl('sim/vec.c', '  # include <svdpi.h>\nint f(int a) { return a; }\n', { lang: 'verilog' }), null);
+  // (svdpi.h in a comment or a string: an HLS source as any)
+  const v = viewHdl('src/f.c', '// not #include "svdpi.h"\nint f(int a) { return a + 1; }\n', { lang: 'verilog' });
+  assert.deepEqual([v.module, v.errors], ['f', []]);
+});

@@ -235,6 +235,27 @@ endmodule
   const r = await ok('simulate', { project: 'dpi', time_ns: 100 });
   // (321; the words reversed: x's most significant word y's least)
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 321 44444444333333332222222211111111 dpi', 'note: simulation finished ($finish) at 0 ns']);
-  // (svdpi.h is the DPI's, no HLS header: the file is no HLS source, left out of the hierarchy, #8865)
-  assert.deepEqual(r.data.warnings.map(w => `${w.file}: ${w.message}`), ["sim/model.c: not in the hierarchy of the top module 'tb': left out, its 4 errors not checked (Check Syntax shows them)"]);
+  // (a C file including svdpi.h is the DPI's, no HLS source: no warning)
+  assert.deepEqual(r.data.warnings ?? [], []);
+});
+
+// the DPI's part 3b (#8852): an open array (svOpenArrayHandle) and a 4-state vector (svLogicVecVal)
+test('#8852 simulate: an open array read by svSize and svGetArrElemPtr1, a 4-state vector\'s x and z through svLogicVecVal', async () => {
+  await ok('write_file', { project: 'dpi', path: 'sim/model.c', text: '#include "svdpi.h"\nint sum(const svOpenArrayHandle h) { int s = 0; for (int i = 0; i < svSize(h, 1); i++) s += *(int *)svGetArrElemPtr1(h, i); return s; }\nvoid same(const svLogicVecVal *a, svLogicVecVal *b) { for (int i = 0; i < 3; i++) b[i] = a[i]; }\n' });
+  await ok('write_file', { project: 'dpi', path: 'sim/tb.sv', text: `module tb;
+  import "DPI-C" function int sum(input int a[]);
+  import "DPI-C" function void same(input logic [95:0] a, output logic [95:0] b);
+  int q[$]; logic [95:0] b;
+  initial begin
+    q.push_back(4); q.push_back(40); q.push_back(400);
+    same(96'h1_xxxxxxxx_zzzzzzz2, b);
+    $display("%0d %h", sum(q), b);
+    $finish;
+  end
+endmodule
+` });
+  const r = await ok('simulate', { project: 'dpi', time_ns: 100 });
+  // (444; the value as it was, its x and z kept)
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 444 00000001xxxxxxxxzzzzzzz2', 'note: simulation finished ($finish) at 0 ns']);
+  assert.deepEqual(r.data.warnings ?? [], []);
 });

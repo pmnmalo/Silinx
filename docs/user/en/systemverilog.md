@@ -472,15 +472,32 @@ int expect_of(int a) { return ref_of(a) * 10; }
 ```
 
 Vectors wider than 64 bits go to C as arrays of 32-bit words (`svBitVecVal *` of `#include "svdpi.h"`, which Silinx
-provides), fixed-size arrays (`int a[4]`) as C arrays, and an `output string` as a `const char **`.
+provides; `svLogicVecVal *` keeps their x and z bits), fixed-size arrays (`int a[4]`) as C arrays, and an `output string`
+as a `const char **`. An open array (`int a[]`) takes a dynamic array or a queue, and the C reads it through its handle:
 
-A C file that calls a SystemVerilog function or includes `svdpi.h` cannot be made into HDL by Silinx HLS, so a simulation warns that it is
-left out of the design; the DPI still runs it.
+```systemverilog
+import "DPI-C" function int total(input int a[]);
+int q[$];
+initial begin q.push_back(5); q.push_back(7); $display("%0d", total(q)); end   // 12
+```
+
+```c
+#include "svdpi.h"
+int total(const svOpenArrayHandle h) {
+  int s = 0;
+  for (int i = svLow(h, 1); i <= svHigh(h, 1); i++) s += *(int *)svGetArrElemPtr1(h, i);
+  return s;
+}
+```
+
+A C file that includes `svdpi.h` is the simulation's, not a Silinx HLS source. One that calls a SystemVerilog function
+without it cannot be made into HDL by Silinx HLS, so a simulation warns that it is left out of the design; the DPI still
+runs it.
 
 ## Not supported yet
 
-The DPI's exported tasks (a task may wait, a C function cannot), open arrays (`int a[]`, `svOpenArrayHandle`) and
-4-state vectors (`svLogicVecVal`: a `logic` vector's x and z bits go to C as 0) are not supported yet: Check Syntax
-reports each one at its line.
+The DPI's exported tasks (a task may wait, a C function cannot), and open arrays of more than one dimension, of
+strings or of vectors over 64 bits, are not supported yet: Check Syntax reports each one at its line. A `logic`
+vector of 64 bits or fewer goes to C as a 2-state value (its x and z bits 0).
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

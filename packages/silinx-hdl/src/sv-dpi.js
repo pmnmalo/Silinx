@@ -7,22 +7,25 @@
 // argument a pointer of the C function's (int *o), its value after the call the argument's (part 2). The functions the
 // file exports (`export "DPI-C" function f;`) are the C's to call while it runs: exports, Map(C name -> function). Part
 // 3: a vector of more than 64 bits is an array of 32-bit words (svBitVecVal *, its least significant word first; its x
-// and z bits 0), a fixed-size unpacked array a C array (its left element C's [0]), an output string a const char **.
+// and z bits 0; or svLogicVecVal *, IEEE 1800's aval and bval words, 4-state), a fixed-size unpacked array a C array (its
+// left element C's [0]), a dynamic array's or a queue's an open array (svOpenArrayHandle, read by svSize,
+// svGetArrElemPtr1…), an output string a const char **.
 import { ElabError, bindLvalue, elabType } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
 import { boundFunction } from './elab-call.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import * as V from './values.js';
 
-// a type's C side: 'int', 'real', 'string', 'wide' (an integral value of more than 64 bits) or 'array' (a fixed-size
-// unpacked array of integral values or reals); null when the DPI takes none of it yet
+// a type's C side: 'int', 'real', 'string', 'wide' (an integral value of more than 64 bits), 'array' (a fixed-size
+// unpacked array of integral values or reals) or 'open' (a dynamic array's or a queue's); null when the DPI takes none
 const integral = t => ['logic', 'int', 'enum'].includes(t.kind);
 const kindOf = t => (t.kind === 'real' ? 'real' : t.kind === 'str' ? 'string' : integral(t) ? (t.w <= 64 ? 'int' : 'wide')
-  : t.kind === 'array' && !t.fields && t.len > 0 && ['int', 'real'].includes(kindOf(t.elem)) ? 'array' : null);
+  : t.kind === 'array' && !t.fields && t.len > 0 && ['int', 'real'].includes(kindOf(t.elem)) ? 'array'
+  : t.kind === 'queue' && ['int', 'real'].includes(kindOf(t.elem)) ? 'open' : null);
 const scalar = t => ['int', 'real', 'string'].includes(kindOf(t));
 const typeText = t => (t.kind === 'array' ? (t.unconstrained || !t.len ? 'an open array' : t.elem.kind === 'array' ? 'an array of arrays' : `an array of ${typeText(t.elem).replace(/^an? /, '')}s`)
   : t.kind === 'queue' ? (t.dyn ? 'a dynamic array' : 'a queue') : t.w > 64 ? `a ${t.w}-bit value` : `a ${t.kind === 'str' ? 'string' : t.kind}`);
-const TAKES = 'the DPI takes integral values (svBitVecVal * over 64 bits), real, string and fixed-size arrays of them (others, open arrays, not supported yet)';
+const TAKES = 'the DPI takes integral values (svBitVecVal * or svLogicVecVal * over 64 bits), real, string and arrays of integral values of 64 bits or fewer or reals (fixed-size: a C array; dynamic: an open array)';
 
 /** $__dpi("c_name", args…) of an imported function's or task's body (E its subprogram's: E.retT its result's type). */
 export function dpiCall(E, e, loc, statement = false) {
@@ -61,8 +64,12 @@ const toC = (v, t) => {
   if (kind === 'real') return V.toReal(v);
   if (kind === 'string') return v.str ?? '';
   if (kind === 'array') return { array: ordered(t, v).map(e => toC(e, t.elem)) };
+  // (an open array: its elements, their C type's width and sign or a double)
+  if (kind === 'open') return { array: v.map(e => toC(e, t.elem)), open: { w: t.elem.w <= 32 ? 32 : 64, s: !!t.elem.s, real: t.elem.kind === 'real' } };
   const bits = v.v & ~v.x;   // (x and z: 0, a 2-state value's)
-  if (kind === 'wide') return { array: Array.from({ length: Math.ceil(t.w / 32) }, (_, k) => (bits >> BigInt(32 * k)) & 0xffffffffn), wide: true };
+  // (svLogicVecVal's: aval the value's bits, x 1 and z 0; bval 1 for an x or a z, IEEE 1800 Annex I)
+  const words = b => Array.from({ length: Math.ceil(t.w / 32) }, (_, k) => (b >> BigInt(32 * k)) & 0xffffffffn);
+  if (kind === 'wide') return { array: words(bits), aval: words(v.v ^ v.x), bval: words(v.x), wide: true };
   return t.s ? BigInt.asIntN(t.w, bits) : bits;
 };
 const word = r => BigInt.asUintN(32, typeof r === 'bigint' ? r : BigInt(Math.trunc(Number(r ?? 0))));
@@ -71,7 +78,10 @@ const fromC = (r, t) => {
   if (kind === 'real') return V.real(Number(r ?? 0));
   if (kind === 'string') return { str: String(r ?? '') };
   if (kind === 'array') return ordered(t, (r ?? []).map(e => fromC(e, t.elem)));
-  if (kind === 'wide') return V.mk(t.w, BigInt.asUintN(t.w, (r ?? []).reduce((a, x, k) => a | (word(x) << BigInt(32 * k)), 0n)), 0n, t.s);
+  if (kind === 'open') return (r ?? []).map(e => fromC(e, t.elem));
+  const join = ws => BigInt.asUintN(t.w, (ws ?? []).reduce((a, x, k) => a | (word(x) << BigInt(32 * k)), 0n));
+  if (kind === 'wide' && r?.aval) { const a = join(r.aval), b = join(r.bval); return V.mk(t.w, a ^ b, b, t.s); }   // (a z: aval 0, v 1)
+  if (kind === 'wide') return V.mk(t.w, join(r), 0n, t.s);
   return V.mk(t.w, BigInt.asUintN(t.w, typeof r === 'bigint' ? r : BigInt(Math.trunc(Number(r ?? 0)))), 0n, t.s);
 };
 

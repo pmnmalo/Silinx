@@ -124,6 +124,41 @@ void name_of(int n, const char **s) { *s = n == 7 ? "seven" : "other"; }
     ["error: import \"DPI-C\" function one: the C function one's argument 'a' is the import's array: a pointer or an array (int *a)"]);
 });
 
+test('part 3b: open arrays (svOpenArrayHandle: svSize, svLow, svHigh, svGetArrElemPtr1, svGetArrayPtr), 4-state vectors (svLogicVecVal)', () => {
+  const sv = `module tb;
+  import "DPI-C" function int total(input int a[]);
+  import "DPI-C" function void scale(inout real r[], input real k);
+  import "DPI-C" function void xz(input logic [95:0] a, output logic [95:0] b);
+  import "DPI-C" function int info(input int a[]);
+  int q[$]; int d[]; int f[3]; real r[]; logic [95:0] a = 96'h0_0000000x_z0000001, b;
+  initial begin
+    q.push_back(5); q.push_back(7); q.push_back(9); d = new[2]; d[0] = 100; d[1] = 200; r = new[2]; r[0] = 1.0; r[1] = 2.5;
+    f[0] = 1; f[1] = 2; f[2] = 3;
+    $display("%0d %0d %0d %0d", total(q), total(d), total(f), info(q));
+    scale(r, 2.0); $display("%f %f", r[0], r[1]);
+    xz(a, b); $display("%h", b);
+  end
+endmodule`;
+  const files = new Map([['sim/m.c', `#include "svdpi.h"
+int total(const svOpenArrayHandle h) {
+  int s = 0;
+  for (int i = svLow(h, 1); i <= svHigh(h, 1); i++) s += *(int *)svGetArrElemPtr1(h, i);
+  return s * 10 + svSize(h, 1);
+}
+int info(const svOpenArrayHandle h) { return svDimensions(h) * 1000 + svLeft(h, 1) * 100 + svRight(h, 1) * 10 + (svIncrement(h, 1) < 0) + (svGetArrElemPtr1(h, 3) == 0) * 4 + svSize(h, 2); }
+void scale(const svOpenArrayHandle h, double k) { double *p = (double *)svGetArrayPtr(h); for (int i = 0; i < svSize(h, 1); i++) p[i] = p[i] * k; }
+void xz(const svLogicVecVal *a, svLogicVecVal *b) { for (int i = 0; i < 3; i++) { b[i].aval = a[2 - i].aval; b[i].bval = a[2 - i].bval; } }
+`]]);
+  // ((5 + 7 + 9) * 10 + 3; (100 + 200) * 10 + 2; a fixed array given to an open one: 6 * 10 + 3; info: one dimension, left
+  // 0, right 2, increment -1, element 3 NULL, a second dimension's size 0: 1025; the words reversed, x and z kept)
+  assert.deepEqual(run(sv, files).log, ['213 3002 63 1025', '2.000000 5.000000', 'z00000010000000x00000000']);
+  // (a handle that is no open array's, at its C line)
+  const bad = run('module tb;\n  import "DPI-C" function int n(input int a[2]);\n  int a[2];\n  initial $display(n(a));\nendmodule\n',
+    new Map([['sim/m.c', '#include "svdpi.h"\nint n(int *a) {\n  return svSize(a, 1);\n}\n']]));
+  assert.deepEqual(bad.log.filter(l => l.startsWith('error')).map(l => l.replace(/ \(in tb\/initial_\d+\)$/, '')),
+    ['error: import "DPI-C" function n: svSize: its handle is not an open array (an argument declared int a[] in the import) (sim/m.c:3)']);
+});
+
 test('the C\'s globals start again with the run (Restart); a C file\'s run-time error, at its line', () => {
   const sv = `module tb;
   import "DPI-C" function int add(int a, int b);
@@ -147,10 +182,12 @@ test('the DPI\'s errors: when the design is checked, and when it runs', () => {
   // (part 3: an output string, a vector over 64 bits, a fixed-size array taken; an open array, a result over 64 bits or an
   // array, their errors)
   assert.deepEqual(errs(M('import "DPI-C" function void f(output string s, input logic [99:0] w, inout int a[4]);\n  string x; int y[4];', 'f(x, 1, y)')), []);
-  assert.deepEqual(errs(M('import "DPI-C" function void f(input int a[]);\n  int y[];', 'f(y)')),
-    [`error 2: import "DPI-C" function f: its argument 'a' is a dynamic array: ${'the DPI takes integral values (svBitVecVal * over 64 bits), real, string and fixed-size arrays of them (others, open arrays, not supported yet)'}`]);
+  // (part 3b: an open array taken; one of strings, of wide values, its error)
+  assert.deepEqual(errs(M('import "DPI-C" function void f(input int a[]);\n  int y[];', 'f(y)')), []);
+  assert.deepEqual(errs(M('import "DPI-C" function void f(input string a[]);\n  string y[];', 'f(y)')),
+    [`error 2: import "DPI-C" function f: its argument 'a' is a dynamic array: ${'the DPI takes integral values (svBitVecVal * or svLogicVecVal * over 64 bits), real, string and arrays of integral values of 64 bits or fewer or reals (fixed-size: a C array; dynamic: an open array)'}`]);
   assert.deepEqual(errs(M('import "DPI-C" function int f(input real a[2][2]);\n  real y[2][2];', 'f(y)')),
-    [`error 2: import "DPI-C" function f: its argument 'a' is an array of arrays: ${'the DPI takes integral values (svBitVecVal * over 64 bits), real, string and fixed-size arrays of them (others, open arrays, not supported yet)'}`]);
+    [`error 2: import "DPI-C" function f: its argument 'a' is an array of arrays: ${'the DPI takes integral values (svBitVecVal * or svLogicVecVal * over 64 bits), real, string and arrays of integral values of 64 bits or fewer or reals (fixed-size: a C array; dynamic: an open array)'}`]);
   assert.deepEqual(errs(M('export "DPI-C" task t;')), ['error 2: an exported task (export "DPI-C" task) is not supported: C calls SystemVerilog functions (a task may wait, a C function cannot)']);
   const X = (exp, fn) => M(`import "DPI-C" function int f(int a);\n  ${exp}\n  ${fn}`, '$display(f(1))');
   assert.deepEqual(errs(X('export "DPI-C" function g;', '')), ['error 3: export "DPI-C" function g: no function g where the import is declared (export a function of the module or the file that imports)']);
@@ -158,7 +195,7 @@ test('the DPI\'s errors: when the design is checked, and when it runs', () => {
   assert.deepEqual(errs(X('export "DPI-C" function g;', 'function int g(output int o); o = 1; return 0; endfunction')),
     ["error 3: export \"DPI-C\" function g: its output argument 'o' is not supported: C gets the function's result"]);
   assert.deepEqual(errs(X('export "DPI-C" function g;', 'function logic [99:0] g(int a); return a; endfunction')),
-    ['error 3: export "DPI-C" function g: it returns a 100-bit value: the DPI takes integral values (svBitVecVal * over 64 bits), real, string and fixed-size arrays of them (others, open arrays, not supported yet)']);
+    ['error 3: export "DPI-C" function g: it returns a 100-bit value: the DPI takes integral values (svBitVecVal * or svLogicVecVal * over 64 bits), real, string and arrays of integral values of 64 bits or fewer or reals (fixed-size: a C array; dynamic: an open array)']);
   assert.deepEqual(errs(M('import "DPI-C" function logic [99:0] f(int a);', '$display(f(1))')),
     ['error 2: import "DPI-C" function f: it returns a 100-bit value: the DPI returns integral values of 64 bits or fewer, real and string (a wider value or an array: an output argument)']);
   assert.deepEqual(errs(M('import "DPI-C" module m;')), ["error 2: expected 'function' or 'task' after import \"DPI-C\" but found 'module'"]);
