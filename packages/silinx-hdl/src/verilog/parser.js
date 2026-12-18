@@ -218,6 +218,7 @@ class Parser {
     if (this.timescale) pkg.timescale = this.timescale;
     const items = [];
     this.cur = { params: [], uses: pkg.uses };
+    this.portExprDecls = new Map(); this.portNames = new Map();   // (a package has no ports: none of a module before it)
     while (!this.isWord('endpackage') && this.tok.t !== 'eof') {
       if (this.isWord('import')) { this.importDecl(pkg.uses); continue; }
       this.moduleItem(items, pkg.decls, false);
