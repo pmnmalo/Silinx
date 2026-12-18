@@ -1,8 +1,7 @@
 // UI: the side panel's pages of boxes, Start, Collaboration and Teaching, alike (#6144), in both interfaces
 // (SILINX_UI_INTERFACE): their padding, the boxes' insets, the gap between boxes, the headings' size, weight and margins,
 // the rows' spacing; the Start page's own padding of the Silinx interface's Tasks layout (#1409's, its bar of buttons gone
-// since #5939) gone; the Start page with no project open (its tab only then, #8874). Light and dark, in Portuguese, on a
-// narrow screen (the drawer's); no warnings.
+// since #5939) gone. Light and dark, in Portuguese, on a narrow screen (the drawer's); no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -32,21 +31,14 @@ const spacing = (page, id) => page.eval((id) => {
     row: [c(row).paddingTop, c(row).paddingBottom, c(row).gap, c(row).fontSize, c(row).lineHeight],
   };
 }, id);
-// the three pages' spacing, each shown by its tab: the Start page's with no project open (its tab only then, #8874), the
-// others' with the project `name` open
-async function measure(page, name) {
+// the three pages' spacing, each shown by its tab
+async function measure(page) {
   const out = {};
-  const show = async (tab) => {
+  for (const [tab, id] of Object.entries(PAGES)) {
     await page.leftTab(tab);
-    await page.waitFor((i) => document.getElementById(i).getClientRects().length > 0 && !!document.querySelector(`#${i} .start-box .entry`), [PAGES[tab]], { what: `the ${tab} page` });
-    out[tab] = await spacing(page, PAGES[tab]);
-  };
-  await page.eval(() => window.SilinxApp.closeProject());
-  await page.waitFor(() => !window.Silinx.project && document.documentElement.hasAttribute('data-no-project'), [], { what: 'no project' });
-  await show('start');
-  await page.openProject(name);
-  await show('collab');
-  await show('teaching');
+    await page.waitFor((i) => document.getElementById(i).getClientRects().length > 0 && !!document.querySelector(`#${i} .start-box .entry`), [id], { what: `the ${tab} page` });
+    out[tab] = await spacing(page, id);
+  }
   return out;
 }
 // every page as the Collaboration page (the Start and Collaboration pages have two boxes or more: their gap too)
@@ -63,7 +55,8 @@ uiTest('#6144 the Start, Collaboration and Teaching pages alike: padding, boxes,
   await page.eval(async () => { (await import('/core/build-channel.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
   await page.setViewport(1366, 768);
   await makeProject(env, { name: 'SidePages', template: 'gates-fpga' });
-  const light = await measure(page, 'SidePages');
+  await page.openProject('SidePages');
+  const light = await measure(page);
   alike(light, 'light');
   // the pages' padding, the shared .page's: no padding of the Start page's own
   assert.ok(light.start.inset[0] >= 14, `the Start page's boxes inset as the others' (${light.start.inset[0]}px)`);
@@ -71,14 +64,14 @@ uiTest('#6144 the Start, Collaboration and Teaching pages alike: padding, boxes,
   await page.eval(async () => (await import('/js/silinx.js')).setTheme('dark'));
   try {
     await page.waitFor(() => document.documentElement.dataset.theme === 'dark', [], { what: 'dark' });
-    assert.deepEqual(await measure(page, 'SidePages'), light, 'dark as light');
+    assert.deepEqual(await measure(page), light, 'dark as light');
   } finally {
     await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
   }
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => document.querySelector('#teach-page .start-box h3')?.textContent === 'Laboratórios e Exercícios', [], { what: 'Portuguese' });
-    alike(await measure(page, 'SidePages'), 'Portuguese');
+    alike(await measure(page), 'Portuguese');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
@@ -89,9 +82,10 @@ uiTest('#6144 the Start, Collaboration and Teaching pages alike: padding, boxes,
 uiTest('#6144 the three pages alike on a narrow screen', E, async (page) => {
   await page.eval(async () => { (await import('/core/build-channel.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
   await makeProject(env, { name: 'SidePagesNarrow', template: 'gates-fpga' });
+  await page.openProject('SidePagesNarrow');
   await page.setViewport(820, 1180);
   try {
-    alike(await measure(page, 'SidePagesNarrow'), 'narrow');
+    alike(await measure(page), 'narrow');
   } finally {
     await page.setViewport(1366, 768);
   }

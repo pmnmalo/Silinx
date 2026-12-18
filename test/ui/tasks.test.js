@@ -1262,14 +1262,14 @@ uiTest('#1208 Tasks ▸ the Implementation tab: the top\'s processes whatever is
 // (View/Edit Schematic: the Design page's); in Portuguese
 // #8388: the tabs in order, Implementation between Design and Files; the one in front named, the others their icons, across
 // the panel's width
-uiTest('#1159 #1160 #8388 #8545 Tasks: no heading under the side panel\'s tabs; Design, Simulation, Implementation, Files (no Start with a project, #8874); the Implementation tab\'s Processes without the top\'s drawing', E, async (page) => {
+uiTest('#1159 #1160 #8388 #8545 Tasks: no heading under the side panel\'s tabs; Start, Design, Simulation, Implementation, Files; the Implementation tab\'s Processes without the top\'s drawing', E, async (page) => {
   await makeProject(env, { name: 'TasksHeads', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksHeads');
   await page.click('#task-switch .task-btn[data-task="edit"]');
   const heading = () => page.eval(() => [...document.querySelectorAll('#left-pages .ise-panel > .caption')].filter((c) => c.getClientRects().length).map((c) => c.textContent));
-  for (const p of ['design', 'sim', 'impl', 'files', 'collab']) {   // (no Teaching tab, #7391; no Start tab with a project, #8874)
+  for (const p of ['start', 'design', 'sim', 'impl', 'files', 'collab']) {   // (no Teaching tab, #7391)
     await page.click(`#left-tabs .tab[data-page=${p}]`);
     assert.deepEqual(await heading(), [], p);
   }
@@ -1281,7 +1281,7 @@ uiTest('#1159 #1160 #8388 #8545 Tasks: no heading under the side panel\'s tabs; 
     above: document.getElementById('left-tabs').getBoundingClientRect().bottom <= document.getElementById('procs').getBoundingClientRect().top + 1,
     drawing: [...document.querySelectorAll('#procs .row')].filter((r) => r.getClientRects().length).map((r) => r.querySelector('.lbl').textContent).filter((l) => /^View\/Edit/.test(l)),
   }));
-  assert.deepEqual(await impl(), { tabs: [['design', ''], ['sim', ''], ['impl', 'Implementation'], ['files', ''], ['collab', '']], above: true, drawing: [] });
+  assert.deepEqual(await impl(), { tabs: [['start', ''], ['design', ''], ['sim', ''], ['impl', 'Implementation'], ['files', ''], ['collab', '']], above: true, drawing: [] });
   // (the tabs across the panel: the one in front the room the icons leave)
   const width = await page.eval(() => { const b = document.getElementById('left-tabs'), cs = getComputedStyle(b), t = [...b.querySelectorAll('.tab')].filter((x) => x.getClientRects().length); return [t.at(-1).getBoundingClientRect().right - t[0].getBoundingClientRect().left, b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; });
   assert.ok(Math.abs(width[0] - width[1]) < 1, `the tabs across the panel: ${width}`);
@@ -1290,10 +1290,10 @@ uiTest('#1159 #1160 #8388 #8545 Tasks: no heading under the side panel\'s tabs; 
   await page.eval(() => { const A = window.SilinxApp; A.S.sel = { type: 'module', module: 'gates', file: 'basys2/src/gates.vhd', sch: 'basys2/src/gates.sch.json' }; A.renderProcesses(); });
   assert.deepEqual((await impl()).drawing, []);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.deepEqual((await impl()).tabs, [['design', ''], ['sim', ''], ['impl', 'Implementação'], ['files', ''], ['collab', '']]);
+  assert.deepEqual((await impl()).tabs, [['start', ''], ['design', ''], ['sim', ''], ['impl', 'Implementação'], ['files', ''], ['collab', '']]);
   // (the Design page in front: its name, the Implementation tab its icon, its name its tooltip)
   await page.click('#left-tabs .tab[data-page=design]');
-  assert.deepEqual((await impl()).tabs.map((t) => t[1]), ['Projeto', '', '', '', '']);
+  assert.deepEqual((await impl()).tabs.map((t) => t[1]), ['', 'Projeto', '', '', '', '']);
   assert.equal(await page.eval(() => document.getElementById('task-procs-tab').title), 'Implementação');
   assert.equal(await page.eval(() => document.getElementById('task-sim-tab').title), 'Simulação');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -1811,14 +1811,6 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 #8545 Tasks (${theme}): the
   // the Start page: no buttons (New Project… and Open Project… its Project Commands', #5939), its commands' icons shown
   // (none were: 0 px wide)
   await go('edit');
-  // the Files page: its rows as the trees', its folders' icon the app's (its first folder the board's, sorted before the bench's, #6834, #7200)
-  await page.leftTab('files');
-  await page.waitFor(() => document.querySelector('#files-page tr[data-file]')?.getClientRects().length > 0, [], { what: 'the Files page' });
-  assert.deepEqual(await page.eval(() => ({ rows: [...new Set([...document.querySelectorAll('#files-page tr:not(:first-child)')].map((t) => Math.round(t.getBoundingClientRect().height)))],
-    folder: document.querySelector('#files-page .folder-row td').textContent, icon: !!document.querySelector('#files-page .folder-row .ico svg') })),
-  { rows: [26], folder: 'basys2/', icon: true });
-  // (the Start page: with no project open, #8874)
-  await page.eval(() => window.SilinxApp.closeProject());
   await page.leftTab('start');
   await page.waitFor(() => document.querySelector('#start-page .start-box h3')?.getClientRects().length > 0, [], { what: 'the Start page' });
   const start = await page.eval(() => {
@@ -1827,6 +1819,12 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 #8545 Tasks (${theme}): the
       icons: [...new Set([...document.querySelectorAll('#start-page .entry .ico')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().width)))] };
   });
   assert.deepEqual(start, { buttons: 0, icons: [16] });
+  // the Files page: its rows as the trees', its folders' icon the app's (its first folder the board's, sorted before the bench's, #6834, #7200)
+  await page.leftTab('files');
+  await page.waitFor(() => document.querySelector('#files-page tr[data-file]')?.getClientRects().length > 0, [], { what: 'the Files page' });
+  assert.deepEqual(await page.eval(() => ({ rows: [...new Set([...document.querySelectorAll('#files-page tr:not(:first-child)')].map((t) => Math.round(t.getBoundingClientRect().height)))],
+    folder: document.querySelector('#files-page .folder-row td').textContent, icon: !!document.querySelector('#files-page .folder-row .ico svg') })),
+  { rows: [26], folder: 'basys2/', icon: true });
   await noWarnings(page);
 });
 

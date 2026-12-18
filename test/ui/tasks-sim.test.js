@@ -403,9 +403,9 @@ uiTest('#1259 #8545 Tasks ▸ Simulate: the side panel\'s Simulation tab holds t
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimSide');
-  // the side panel's tabs, in their order (no Start tab with a project open, #8874); Simulate brings the Simulation tab forward
+  // the side panel's tabs, in their order; Simulate brings the Simulation tab forward
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => !t.hidden && t.getClientRects().length).map((t) => t.dataset.page)),
-    ['design', 'sim', 'impl', 'files', 'collab']);
+    ['start', 'design', 'sim', 'impl', 'files', 'collab']);
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.waitFor(() => document.getElementById('left').dataset.page === 'sim' && document.querySelector('#task-switch .task-btn[data-task="sim"]').getAttribute('aria-current') === 'true', [], { what: 'the Simulation tab, Simulate pressed' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit', 'Design the only task');

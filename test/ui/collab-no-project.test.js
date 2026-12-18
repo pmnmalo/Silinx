@@ -72,7 +72,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   // the Start and Collaboration tabs; the Start page's project commands alone
   assert.deepEqual(await shownTabs(page), ['start', 'collab']);
   await page.waitFor(() => !!document.querySelector('#start-page .start-box'), [], { what: 'the Start page' });
-  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…']);   // (New Project… and Open Project… first, #5939)
+  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);   // (New Project… and Open Project… first, #5939)
   assert.equal(await page.eval(() => [...document.querySelectorAll('#start-page .entry a')].some((a) => /GitHub/.test(a.textContent))), false, 'no GitHub command on the Start page');
   // the tab: the sign-in, Open from GitHub Repository…, the project's commands disabled; the relay
   await page.leftTab('collab');
@@ -88,7 +88,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   // (back from the Collaboration tab with no project: its Start tab clicked, the harness's leftTab('start') being the Start page alone's)
   await page.click('#left-tabs .tab[data-page=start]');
   await page.waitFor(() => !!document.querySelector('#start-page .start-box'), [], { what: 'the Start page in Portuguese' });
-  assert.deepEqual(await startCommands(page), ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…']);
+  assert.deepEqual(await startCommands(page), ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…', 'Exportar Projeto (.zip)…', 'Fechar Projeto']);
   await page.eval(() => localStorage.removeItem('silinx.lang'));
   await boot(page);
   await page.leftTab('collab');
@@ -108,7 +108,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   await page.dialogButton('Open');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'nopro-ana' && !!window.SilinxApp.S.git, [], { what: 'nopro-ana open' });
-  assert.deepEqual(await shownTabs(page), ['design', 'sim', 'impl', 'files', 'collab']);   // (no Teaching tab, #7391)
+  assert.deepEqual(await shownTabs(page), ['start', 'design', 'sim', 'impl', 'files', 'collab']);   // (no Teaching tab, #7391)
   await page.leftTab('collab');
   await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.'], RELAY,
     ['Git Repository', 'Sign out of GitHub', `GitHub: ${REPO}`, 'Branch: main', 'Commit and Push…', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', 'Changes…', 'History…', 'GitHub Checks']], 'the repository\'s box');
@@ -135,7 +135,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   await page.waitDialog('Store Project in a GitHub Repository');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  // (no Start tab with the project open, #8874)
-  assert.equal(await page.eval(() => document.querySelector('#left-tabs .tab[data-page=start]').getClientRects().length), 0);
+  await page.leftTab('start');
+  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);   // (New Project… and Open Project… first, #5939)
   await noWarnings(page);
 }, { url: () => 'about:blank', timeout: 180000 });

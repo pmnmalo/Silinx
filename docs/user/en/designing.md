@@ -160,7 +160,7 @@ Simulation tab forward).
 
 The main toolbar's first buttons are the project's: **New Project**, **Open Project**, **Import Project**, **Export
 Project** and **Close Project** (the last two need an open project), as the File menu's items; sharing is File ▸ **Share
-Project…**. The Start page, shown only while no project is open, has New Project…, Open Project… and Import Project….
+Project…**. The Start page's Project Commands end with **Close Project** too.
 
 A module's **Remove** asks whether to keep its files in the project folder (**Remove from Project**: the Files view adds them
 back) or to delete them too (**Remove and Delete Files**: into the workspace's `.trash`); one Undo takes either back. On a
