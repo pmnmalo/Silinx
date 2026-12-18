@@ -16,11 +16,12 @@ export function dpiEngine(files) {
   let machines = null;
   const load = () => (machines ??= cs.map(([path, text]) => ({ path, m: dpiMachine(text, { file: path, headers }) })));
   return {
-    /** The C function `name` called with args: { value, output, error }. */
-    call(name, args) {
+    /** The C function `name` called with args (an output's { out, value }), the SystemVerilog functions it may call
+     *  exports (Map(name -> function)): { value, outs, output, error }. */
+    call(name, args, exports = null) {
       const found = load().filter((x) => x.m.has(name));
       if (found.length > 1) return { error: `the C function ${name} is defined in two files, ${found.map((x) => x.path).join(' and ')}` };
-      if (found.length) return found[0].m.call(name, args);
+      if (found.length) return found[0].m.call(name, args, exports);
       const bad = load().find((x) => x.m.diagnostics.some((d) => d.severity === 'error'));
       const first = bad?.m.diagnostics.find((d) => d.severity === 'error');
       return { error: `no C file of the project defines ${name}()${bad ? `: ${bad.path} has errors (line ${first.line}: ${first.message})` : ''}` };

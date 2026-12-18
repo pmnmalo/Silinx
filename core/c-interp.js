@@ -68,21 +68,33 @@ export function dpiMachine(source, { file = 'dpi.c', headers = null, maxSteps = 
   return {
     diagnostics: checked.diagnostics,
     has: (name) => !!fnOf(name),
-    call(name, args) {
+    /** name(args) (an output argument { out, value }: a pointer to a cell, its value after the call in outs[k]); a
+     *  function the C declares but does not define, one of exports (Map(name -> (args) => result)), the caller's. */
+    call(name, args, exports = null) {
       const fn = fnOf(name);
       m.steps = 0;
       try {
         if (!started) { for (const it of checked.ast.items) if (it.kind === 'var') m.globals.set(it.name, m.cell(it)); started = true; }
         if (fn.params.length !== args.length) return { error: `the C function ${name} takes ${fn.params.length} argument${fn.params.length === 1 ? '' : 's'}, the import ${args.length}` };
+        const bad = args.findIndex((a, k) => a?.out && fn.params[k].type.kind !== 'ptr');
+        if (bad >= 0) return { error: `the C function ${name}'s argument '${fn.params[bad].name}' is the import's output: a pointer (int *${fn.params[bad].name})` };
+        const cells = args.map((a, k) => (a?.out ? [{ v: m.as({ v: a.value, t: typeOf(fn.params[k].type.to) }, typeOf(fn.params[k].type.to)) }] : null));
+        m.extern = (f, xs) => {
+          if (!exports?.has(f.name)) return undefined;
+          const r = exports.get(f.name)(xs.map((x, k) => (f.params[k].type.kind === 'ptr' ? m.cString(x) ?? '' : m.as(x, typeOf(f.params[k].type)))));
+          if (f.ret.kind === 'void') return null;
+          return typeof r === 'string' ? m.strPtr(r) : { v: m.as({ v: r ?? 0n, t: typeOf(f.ret) }, typeOf(f.ret)), t: typeOf(f.ret) };
+        };
         // (invoke's, its result as it is: a const char *'s text)
         const scope = new Map();
-        m.bind(scope, fn, args.map((a, k) => (typeof a === 'string' ? m.strPtr(a) : { v: a, t: typeOf(fn.params[k].type) })));
+        m.bind(scope, fn, args.map((a, k) => (cells[k] ? { ptr: m.elemRef(cells[k], 0, typeOf(fn.params[k].type.to)), t: typeOf(fn.params[k].type.to) }
+          : typeof a === 'string' ? m.strPtr(a) : { v: a, t: typeOf(fn.params[k].type) })));
         m.frames.push({ fn, scopes: [scope] });
         let r;
-        try { r = m.items(fn.body.items); } finally { m.frames.pop(); }
+        try { r = m.items(fn.body.items); } finally { m.frames.pop(); m.extern = null; }
         const x = r instanceof Return && fn.ret.kind !== 'void' ? r.value : null;
         const value = !x ? null : fn.ret.kind === 'ptr' ? m.cString(x) ?? null : m.as(x, typeOf(fn.ret));
-        return { value, output: m.out.splice(0).join('') };
+        return { value, outs: cells.map((c) => c?.[0].v), output: m.out.splice(0).join('') };
       } catch (e) {
         if (!(e instanceof Halt || e instanceof Exit)) throw e;
         return { output: m.out.splice(0).join(''), error: e instanceof Exit ? `it called exit(${e.code})` : `${e.message} (${file}:${e.loc?.line ?? 1})` };
@@ -247,7 +259,12 @@ class Machine {
     const name = e.callee.name;
     const fn = this.c.funcs.get(name);
     if (!fn) return this.library(name, e);
-    if (!fn.body) this.fail(e, `'${name}' is declared but not defined`);
+    if (!fn.body) {
+      // (a SystemVerilog function the DPI's C calls, exported: the caller's, #8852)
+      const r = this.extern?.(fn, this.callArgs(fn, e));
+      if (r !== undefined) return r ?? { v: 0n, t: { w: 32, s: true } };
+      this.fail(e, `'${name}' is declared but not defined`);
+    }
     const args = this.callArgs(fn, e);
     const isTop = name === this.c.top && this.frames.length && this.frames.at(-1).fn.name !== name;
     let rec = null;

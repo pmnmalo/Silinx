@@ -63,6 +63,33 @@ endmodule
   assert.deepEqual(run(sv, FILES).log, ['add 1', 'add 2', '5 -1', '1.500000 hi bob 15000000000', 'note 7 -94']);
 });
 
+test('part 2: output and inout arguments (the C\'s pointers), an imported task, the exported functions C calls', () => {
+  const sv = `module tb;
+  import "DPI-C" function void divmod(input int a, input int b, output int q, inout int r);
+  import "DPI-C" task step(input int n, output real h);
+  import "DPI-C" function int twice_sv(int x);
+  export "DPI-C" function scale;
+  export "DPI-C" sv_name = function label;
+  function int scale(int v); return v * 3; endfunction
+  function string label(int v); return $sformatf("L%0d", v); endfunction
+  int q, r = 5; real h;
+  initial begin
+    divmod(17, 5, q, r); $display("q=%0d r=%0d", q, r);
+    step(3, h); $display("h=%f", h);
+    $display("t=%0d", twice_sv(7));
+  end
+endmodule`;
+  const files = new Map([['sim/m.c', `#include <stdio.h>
+int scale(int v);
+const char *sv_name(int v);
+void divmod(int a, int b, int *q, int *r) { *q = a / b; *r = *r * 100 + a % b; }
+int step(int n, double *h) { *h = n / 2.0; return 0; }
+int twice_sv(int x) { printf("%s ", sv_name(x)); return scale(x) * 2; }
+`]]);
+  // (17 / 5 = 3, r = 5 * 100 + 17 % 5 = 502; 3 / 2.0 = 1.5; label(7) = "L7", scale(7) * 2 = 42)
+  assert.deepEqual(run(sv, files).log, ['q=3 r=502', 'h=1.500000', 'L7 t=42']);
+});
+
 test('the C\'s globals start again with the run (Restart); a C file\'s run-time error, at its line', () => {
   const sv = `module tb;
   import "DPI-C" function int add(int a, int b);
@@ -79,16 +106,27 @@ endmodule
 
 test('the DPI\'s errors: when the design is checked, and when it runs', () => {
   const M = (imp, body = 'begin end') => `module tb;\n  ${imp}\n  initial ${body};\nendmodule\n`;
-  assert.deepEqual(errs(M('import "DPI-C" task t(int a);')), ['error 2: an imported task (import "DPI-C" task) is not supported yet: import a function']);
-  assert.deepEqual(errs(M('import "DPI-C" function void f(output int a);')), ["error 2: an imported function's output argument ('a') is not supported yet: return the value"]);
+  // (part 2: an imported task and an output argument taken; an output string, an exported task, an export of no function
+  // or of an output argument, or of a type the DPI does not take, their errors)
+  assert.deepEqual(errs(M('import "DPI-C" task t(int a);', 't(1)')), []);
+  assert.deepEqual(errs(M('import "DPI-C" function void f(output int a);\n  int x;', 'f(x)')), []);
+  assert.deepEqual(errs(M('import "DPI-C" function void f(output string s);\n  string x;', 'f(x)')),
+    ["error 2: import \"DPI-C\" function f: its output argument 's' is a string: an output of the DPI is an integral value or a real (a string not supported yet)"]);
+  assert.deepEqual(errs(M('export "DPI-C" task t;')), ['error 2: an exported task (export "DPI-C" task) is not supported: C calls SystemVerilog functions (a task may wait, a C function cannot)']);
+  const X = (exp, fn) => M(`import "DPI-C" function int f(int a);\n  ${exp}\n  ${fn}`, '$display(f(1))');
+  assert.deepEqual(errs(X('export "DPI-C" function g;', '')), ['error 3: export "DPI-C" function g: no function g where the import is declared (export a function of the module or the file that imports)']);
+  assert.deepEqual(errs(X('export "DPI-C" function g;', 'task g; endtask')), ['error 3: export "DPI-C" function g: g is a task: C calls SystemVerilog functions (a task may wait, a C function cannot)']);
+  assert.deepEqual(errs(X('export "DPI-C" function g;', 'function int g(output int o); o = 1; return 0; endfunction')),
+    ["error 3: export \"DPI-C\" function g: its output argument 'o' is not supported: C gets the function's result"]);
+  assert.deepEqual(errs(X('export "DPI-C" function g;', 'function logic [99:0] g(int a); return a; endfunction')),
+    ['error 3: export "DPI-C" function g: it returns a 100-bit value: the DPI takes integral values of 64 bits or fewer, real and string (others not supported yet)']);
   assert.deepEqual(errs(M('import "DPI-C" function int f(logic [99:0] a);', '$display(f(1))')),
     ["error 2: import \"DPI-C\" function f: its argument 'a' is a 100-bit value: the DPI takes integral values of 64 bits or fewer, real and string (others not supported yet)"]);
   assert.deepEqual(errs(M('import "DPI-C" function logic [99:0] f(int a);', '$display(f(1))')),
     ['error 2: import "DPI-C" function f: it returns a 100-bit value: the DPI returns integral values of 64 bits or fewer, real and string (others not supported yet)']);
   assert.deepEqual(errs(M('import "DPI-C" module m;')), ["error 2: expected 'function' or 'task' after import \"DPI-C\" but found 'module'"]);
-  assert.deepEqual(errs(M('export "DPI-C" function f;')), ['error 2: export "DPI-C" (a SystemVerilog function C calls) is not supported yet: import the C functions the test bench calls']);
   // (when it runs: no C, no such function, its arguments' count, two files defining it, a file with errors)
-  const runErr = (imp, body, files) => run(M(imp, body), files).log.filter(l => l.startsWith('error')).map(l => l.replace(/ \(in tb\/initial_3\)$/, ''));
+  const runErr = (imp, body, files) => run(M(imp, body), files).log.filter(l => l.startsWith('error')).map(l => l.replace(/ \(in tb\/initial_\d+\)$/, ''));
   const ADD = 'import "DPI-C" function int add(int a, int b);';
   assert.deepEqual(runErr(ADD, '$display(add(1, 2))', new Map()), ["error: import \"DPI-C\" function add: no C file of the project defines add() (the DPI runs the project's C files on Silinx's C interpreter)"]);
   assert.deepEqual(runErr('import "DPI-C" function int sub(int a);', '$display(sub(1))', FILES), ['error: import "DPI-C" function sub: no C file of the project defines sub()']);
@@ -97,6 +135,9 @@ test('the DPI\'s errors: when the design is checked, and when it runs', () => {
     ['error: import "DPI-C" function add: the C function add is defined in two files, sim/model.c and sim/two.c']);
   assert.deepEqual(runErr('import "DPI-C" function int sub(int a);', '$display(sub(1))', new Map([['sim/bad.c', 'int f( {']])),
     ["error: import \"DPI-C\" function sub: no C file of the project defines sub(): sim/bad.c has errors (line 1: a type expected, not '{')"]);
+  // (an output whose C argument is no pointer)
+  assert.deepEqual(runErr('import "DPI-C" function void add(input int a, output int b);\n  int x;', 'add(1, x)', FILES),
+    ["error: import \"DPI-C\" function add: the C function add's argument 'b' is the import's output: a pointer (int *b)"]);
 });
 
 test('dpiMachine: a C file\'s functions called one at a time, its globals kept; build/\'s C left out of the DPI', () => {

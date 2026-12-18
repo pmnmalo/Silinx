@@ -46,30 +46,35 @@ export const refuseMethods = {
   isDpiImport() { return (this.word('import') || this.word('export')) && this.peek().t === 'str' && /^DPI(-C)?$/.test(this.peek().v); },
   /**
    * `import "DPI-C" [context|pure] [c_name =] function type name(args);` (#8852, IEEE 1800-2017 35.5): a function whose
-   * body calls the C function, `return $__dpi("c_name", args…)` (a void one's: the call alone), run by the simulation's
-   * DPI (its option dpi: the project's C, core/sv-dpi-c.js); { kind: 'function', …, dpi: { cname, prop } }, or null.
+   * body calls the C function, `return $__dpi("c_name", args…)` (a void one's, a task's: the call alone), run by the
+   * simulation's DPI (its option dpi: the project's C, core/sv-dpi-c.js); { kind: 'function' | 'task', …, dpi: { cname,
+   * prop } }, or null. `export "DPI-C" [c_name =] function name;`: the function C may call, in the file's list of exports
+   * (this.dpiExports), which every import of the file holds (part 2: its call reads it once the file is read); null.
    */
   dpiImport() {
-    const loc = this.loc(), tok = this.tok;
+    const loc = this.loc(), tok = this.tok, exports = (this.dpiExports ??= []);
     this.svUse(`${tok.v} "DPI-C"`, tok);
-    if (this.word('export')) {
-      this.error('export "DPI-C" (a SystemVerilog function C calls) is not supported yet: import the C functions the test bench calls');
-      while (this.tok.t !== 'eof' && !this.is(';')) this.next();
-      this.next();
-      return null;
-    }
+    const skip = () => { while (this.tok.t !== 'eof' && !this.is(';')) this.next(); this.next(); return null; };
+    const exported = this.word('export');
     this.next(); this.next();
-    const prop = this.word('context') || this.word('pure') ? this.next().v : null;
+    const prop = !exported && (this.word('context') || this.word('pure')) ? this.next().v : null;
     let cname = null;
     if (this.tok.t === 'id' && this.is('=', this.peek())) { cname = this.ident(); this.next(); }
     const kind = this.isAny('function', 'task') ? this.next().v : null;
-    if (!kind) { this.error(`expected 'function' or 'task' after import "DPI-C" but found '${this.tok.v || this.tok.t}'`); while (this.tok.t !== 'eof' && !this.is(';')) this.next(); this.next(); return null; }
+    if (!kind) { this.error(`expected 'function' or 'task' after ${tok.v} "DPI-C" but found '${this.tok.v || this.tok.t}'`); return skip(); }
+    if (exported) {
+      if (kind === 'task') { this.error('an exported task (export "DPI-C" task) is not supported: C calls SystemVerilog functions (a task may wait, a C function cannot)', tok); return skip(); }
+      const name = this.ident();
+      exports.push({ name, cname: cname ?? name, loc });
+      this.expect(';');
+      return null;
+    }
     const fn = this.funcBody(loc, kind, true, true);
-    if (kind === 'task') { this.error('an imported task (import "DPI-C" task) is not supported yet: import a function', tok); return null; }
-    const out = fn.params.find(p => p.dir !== 'in');
-    if (out) { this.error(`an imported function's ${out.dir === 'out' ? 'output' : 'inout'} argument ('${out.name}') is not supported yet: return the value`, tok); return null; }
-    const call = { op: 'call', name: '$__dpi', args: [{ op: 'str', value: cname ?? fn.name }, ...fn.params.map(p => ({ op: 'ref', name: p.name }))] };
-    fn.body = fn.returnType ? [{ kind: 'return', value: call, loc }] : [{ kind: 'call', name: '$__dpi', args: call.args, loc }];
+    const call = {
+      op: 'call', name: '$__dpi', dpiExports: exports, dpiTask: kind === 'task',
+      args: [{ op: 'str', value: cname ?? fn.name }, ...fn.params.map(p => ({ op: 'ref', name: p.name, dpiDir: p.dir }))],
+    };
+    fn.body = fn.returnType ? [{ kind: 'return', value: call, loc }] : [{ kind: 'call', name: '$__dpi', args: call.args, dpiExports: exports, dpiTask: call.dpiTask, loc }];
     return Object.assign(fn, { dpi: { cname: cname ?? fn.name, prop } });
   },
   /** At `virtual interface bus_if[.mp] (`: a virtual interface's type, as the interfaces' flattening writes it (#8836). */
