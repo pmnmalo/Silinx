@@ -310,7 +310,7 @@ export function pickOverload(E, entry, rawArgs, loc) {
 // The expected type of a subprogram's k-th actual when it is an aggregate: its parameter's type,
 // if constrained (a function's or a procedure's, #4411); null otherwise
 export function aggregateParamType(entry, k, a) {
-  if (a?.op !== 'aggregate') return null;
+  if (a?.op !== 'aggregate' && a?.op !== 'pattern') return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
   let at = null;
   try { at = elabType(entry.E, entry.decl.params[k].type, true); } catch { at = null; }
   return at && !at.unconstrained ? at : null;

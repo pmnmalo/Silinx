@@ -649,7 +649,7 @@ export function signedOnly(n) {
 }
 
 export function fitVal(v, t) {
-  if (v.str !== undefined || Array.isArray(v)) return v;
+  if (v.str !== undefined || Array.isArray(v) || v instanceof Map) return v;   // (an associative array's, '{…}: #8665)
   return V.withSign(V.resize(v, t.w), t.s);
 }
 export function fitAny(v, t) {

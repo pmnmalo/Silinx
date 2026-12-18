@@ -260,9 +260,13 @@ function indexError(i, t) {
 }
 
 // equality of values, arrays (and records, arrays of arrays) element by element
+const ASSOC_DFLT = Symbol.for('silinx.assoc-default');   // (sv-queue.js's DFLT)
 export function sameDeep(a, b) {
-  // (an associative array's: the same keys, and their elements, #8782)
-  if (a instanceof Map || b instanceof Map) return a instanceof Map && b instanceof Map && a.size === b.size && [...a].every(([k, [, e]]) => b.has(k) && sameDeep(e, b.get(k)[1]));
+  // (an associative array's: the same keys, and their elements, #8782; and its default, '{default: v}, #8665)
+  if (a instanceof Map || b instanceof Map) {
+    if (!(a instanceof Map && b instanceof Map) || (a[ASSOC_DFLT] !== b[ASSOC_DFLT] && !(a[ASSOC_DFLT] && b[ASSOC_DFLT] && sameDeep(a[ASSOC_DFLT], b[ASSOC_DFLT])))) return false;
+    return a.size === b.size && [...a].every(([k, [, e]]) => b.has(k) && sameDeep(e, b.get(k)[1]));
+  }
   if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => sameDeep(e, b[i]));
   if (isStr(a) || isStr(b)) return isStr(a) && isStr(b) && a.str === b.str;
   if (V.isObj(a) || V.isObj(b)) return a === b;   // (a class's handle, a virtual interface's: the same one, #8836)

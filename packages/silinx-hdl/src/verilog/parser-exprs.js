@@ -92,6 +92,18 @@ export const exprMethods = {
       return { op: 'int', value: t.v };
     }
     if (t.t === 'real') { this.next(); return { op: 'real', value: t.v }; }
+    // an assignment pattern, '{a, b}, '{}, '{default: v}, '{k: v} (IEEE 1800-2017 10.9, #8665): its type the target's
+    if (this.is("'{")) {
+      this.svUse("'{…}"); this.next();
+      const items = [];
+      if (!this.is('}')) do {
+        if (this.is('default') && this.is(':', this.peek())) { this.next(); this.next(); items.push({ key: 'default', value: this.expr() }); continue; }
+        const v = this.expr();
+        items.push(this.accept(':') ? { key: v, value: this.expr() } : { value: v });
+      } while (this.accept(','));
+      this.expect('}');
+      return { op: 'pattern', items };
+    }
     if (t.t === 'based') { this.next(); const { bits, sized } = basedToBits(t); return { op: 'lit', bits, signed: t.signed, sized }; }
     if (t.t === 'fill') { this.next(); return { op: 'fill', bit: t.v }; }
     if (t.t === 'str') { this.next(); return { op: 'str', value: t.v }; }
