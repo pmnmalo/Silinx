@@ -14,7 +14,7 @@
 const T = 1n, F = 0n;
 const truth = (v) => v != null && v !== 0n;
 
-const BIN = {
+const BIN = { __proto__: null,
   '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b,
   '/': (a, b) => (b === 0n ? null : a / b), '%': (a, b) => (b === 0n ? null : a % b),
   '&': (a, b) => a & b, '|': (a, b) => a | b, '^': (a, b) => a ^ b,

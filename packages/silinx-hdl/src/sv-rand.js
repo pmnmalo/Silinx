@@ -18,7 +18,7 @@ import * as V from './values.js';
 
 const INT = { kind: 'integer', w: 32, s: true };
 const BIN = new Set(['+', '-', '*', '/', '%', '&', '|', '^', '<<', '>>', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
-const SAME = { '===': '==', '!==': '!=', '<<<': '<<', '>>>': '>>' };
+const SAME = { __proto__: null, '===': '==', '!==': '!=', '<<<': '<<', '>>>': '>>' };
 const RANDC_BITS = 16;
 // (an integral type: a vector's bits, int, integer, byte… (each a kind of its own); not a real, a string, a handle, an
 // array or a record)

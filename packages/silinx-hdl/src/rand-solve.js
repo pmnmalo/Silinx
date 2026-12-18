@@ -208,7 +208,7 @@ function search(g, rnd) {
   };
 }
 
-const REL = { '==': '==', '<': '>', '<=': '>=', '>': '<', '>=': '<=' };
+const REL = { __proto__: null, '==': '==', '<': '>', '<=': '>=', '>': '<', '>=': '<=' };
 
 // `e` (a relation of v and other variables, each in the range `range(name)` gives: [lo, hi], a value when lo === hi) as
 // [op, kLo, kHi]: v op k for some k in [kLo, kHi]; null when v is not on it once with a coefficient ±1 through + and -,
