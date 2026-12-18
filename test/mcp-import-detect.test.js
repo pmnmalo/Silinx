@@ -49,7 +49,7 @@ const setup = () => (ready ??= (async () => {
   ise = await unzipped(out('src-ise.zip'));
 })());
 
-test('#8837 a Silinx project and a Xilinx ISE one, each from its folder and its .zip: found, imported, the format said', async () => {
+test('#8837 a Silinx project and a Xilinx ISE project, each from its folder and its .zip: found, imported, the format said', async () => {
   await setup();
   await both('s', silinx);
   await both('x', ise);
@@ -74,7 +74,7 @@ test('#8837 AMD Vivado and Intel Quartus projects, folder and .zip: refused, not
   for (const n of ['v1', 'q1', 'n1']) assert.equal(fs.existsSync(path.join(process.env.SILINX_WORKSPACE, n)), false, `no project ${n}`);
 });
 
-test('#8837 a silinx.json and a .xise: the Silinx project taken, and said (the import too); format: xilinx the ISE one', async () => {
+test('#8837 a silinx.json and a .xise: the Silinx project taken, and said (the import too); format: xilinx the ISE project', async () => {
   await setup();
   const xise = ise.find((e) => e.path === 'gates.xise');
   await both('sx', [...silinx, xise]);
