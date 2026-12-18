@@ -1,0 +1,31 @@
+// Silinx - SystemVerilog's DPI on the project's C (#8852, #8664 phase 7): the simulation's option dpi
+// (packages/silinx-hdl/src/sv-dpi.js), the C functions an imported function names (import "DPI-C" function int add(int a,
+// int b);) found in the project's C files (.c, not build/'s; its headers, .h, for their #include) and run by Silinx's C
+// interpreter (core/c-interp.js's dpiMachine), each file's globals kept from call to call for the run. Isomorphic.
+import { dpiMachine } from './c-interp.js';
+
+const C = /\.c$/i, H = /\.(h|hh|hpp)$/i, BUILD = /^build\//;
+
+/** The DPI of a run whose files (Map path -> text, the simulation's) hold the project's C: { call, reset }; null when
+ *  there is no C file. */
+export function dpiEngine(files) {
+  const all = [...(files ?? new Map())].filter(([p, t]) => typeof t === 'string' && !BUILD.test(p));
+  const cs = all.filter(([p]) => C.test(p));
+  if (!cs.length) return null;
+  const headers = Object.fromEntries(all.filter(([p]) => H.test(p)));
+  let machines = null;
+  const load = () => (machines ??= cs.map(([path, text]) => ({ path, m: dpiMachine(text, { file: path, headers }) })));
+  return {
+    /** The C function `name` called with args: { value, output, error }. */
+    call(name, args) {
+      const found = load().filter((x) => x.m.has(name));
+      if (found.length > 1) return { error: `the C function ${name} is defined in two files, ${found.map((x) => x.path).join(' and ')}` };
+      if (found.length) return found[0].m.call(name, args);
+      const bad = load().find((x) => x.m.diagnostics.some((d) => d.severity === 'error'));
+      const first = bad?.m.diagnostics.find((d) => d.severity === 'error');
+      return { error: `no C file of the project defines ${name}()${bad ? `: ${bad.path} has errors (line ${first.line}: ${first.message})` : ''}` };
+    },
+    /** A new run: the C files' globals as they start. */
+    reset() { machines = null; },
+  };
+}

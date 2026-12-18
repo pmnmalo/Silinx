@@ -53,6 +53,44 @@ export function simulateC(source, { file = 'input.c', maxSteps = MAX_STEPS, entr
   return { ...r, top: checked.top, diagnostics: [...checked.diagnostics, ...[...m.warned.values()].map((d) => ({ ...d, file: d.file || file }))], files: Object.fromEntries(m.fs) };
 }
 
+/**
+ * A C program whose functions SystemVerilog's DPI calls one at a time (#8852, core/sv-dpi-c.js): its globals kept from call
+ * to call. dpiMachine(source, { file, headers }) -> { diagnostics, has(name), call(name, args) } (null when it has
+ * errors); call's args BigInt, number (a double) or string (a const char *), its result { value, output, error }.
+ */
+export function dpiMachine(source, { file = 'dpi.c', headers = null, maxSteps = MAX_STEPS } = {}) {
+  const checked = checkC(source, file, { headers, program: true });
+  if (checked.diagnostics.some((d) => d.severity === 'error')) return { diagnostics: checked.diagnostics, has: () => false, call: null };
+  const m = new Machine(checked, maxSteps);
+  m.files = headers || {};
+  let started = false;
+  const fnOf = (name) => (checked.funcs.get(name)?.body ? checked.funcs.get(name) : null);
+  return {
+    diagnostics: checked.diagnostics,
+    has: (name) => !!fnOf(name),
+    call(name, args) {
+      const fn = fnOf(name);
+      m.steps = 0;
+      try {
+        if (!started) { for (const it of checked.ast.items) if (it.kind === 'var') m.globals.set(it.name, m.cell(it)); started = true; }
+        if (fn.params.length !== args.length) return { error: `the C function ${name} takes ${fn.params.length} argument${fn.params.length === 1 ? '' : 's'}, the import ${args.length}` };
+        // (invoke's, its result as it is: a const char *'s text)
+        const scope = new Map();
+        m.bind(scope, fn, args.map((a, k) => (typeof a === 'string' ? m.strPtr(a) : { v: a, t: typeOf(fn.params[k].type) })));
+        m.frames.push({ fn, scopes: [scope] });
+        let r;
+        try { r = m.items(fn.body.items); } finally { m.frames.pop(); }
+        const x = r instanceof Return && fn.ret.kind !== 'void' ? r.value : null;
+        const value = !x ? null : fn.ret.kind === 'ptr' ? m.cString(x) ?? null : m.as(x, typeOf(fn.ret));
+        return { value, output: m.out.splice(0).join('') };
+      } catch (e) {
+        if (!(e instanceof Halt || e instanceof Exit)) throw e;
+        return { output: m.out.splice(0).join(''), error: e instanceof Exit ? `it called exit(${e.code})` : `${e.message} (${file}:${e.loc?.line ?? 1})` };
+      }
+    },
+  };
+}
+
 /** An array parameter's dimensions (two or more: int a[3][4], int a[][4]), its first from n, the elements given; else
  *  null (#1786). */
 function dimsOf(t, n) {

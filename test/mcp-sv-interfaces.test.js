@@ -78,10 +78,10 @@ test('#8034 an interface\'s project: checked with no warning, simulated, built t
   assert.match(r.text, /Number of Slice Flip Flops: 17 out of 4896/);
 });
 
-test('#8034 a DPI import in a source: Check Syntax\'s error, its message (a program block before #8814, a covergroup before #8829, simulated since)', async () => {
-  await ok('write_file', { project: 'ifc', path: 'basys2/src/stim.sv', text: 'import "DPI-C" function int f(input int a);\n' });
+test('#8034 a SystemC DPI import in a source: Check Syntax\'s error, its message (a C function\'s, "DPI-C", taken since #8852)', async () => {
+  await ok('write_file', { project: 'ifc', path: 'basys2/src/stim.sv', text: 'import "DPI-SC" function int f(input int a);\n' });
   const r = await call('check_syntax', { project: 'ifc' });
-  assert.equal(r.text, [`ERROR:HDLCompiler - "basys2/src/stim.sv" Line 1: ${refusedMessage('import', 'import "DPI-C"')}`,
+  assert.equal(r.text, [`ERROR:HDLCompiler - "basys2/src/stim.sv" Line 1: ${refusedMessage('import', 'import "DPI-SC"')}`,
     'Process "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).'].join('\n'));
 });
 
@@ -175,4 +175,21 @@ endmodule
   const r = await ok('simulate', { project: 'clkif', time_ns: 100 });
   // (en 1 from the edge at 5 ns: counted at 15, 25 and 35; sampled at 35 before that edge's: 2)
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: count=2', 'note: simulation finished ($finish) at 35 ns']);
+});
+
+// the DPI (#8852): a test bench calls a C function of the project, its printf in the log; simulated, with no warning
+test('#8852 simulate: a test bench calls the project\'s C through the DPI', async () => {
+  await ok('new_project', { name: 'dpi' });
+  await ok('write_file', { project: 'dpi', path: 'sim/model.c', text: '#include <stdio.h>\nint calls = 0;\nint model(int a) { calls++; printf("model call %d\\n", calls); return a * a; }\n' });
+  await ok('write_file', { project: 'dpi', path: 'sim/tb.sv', text: `module tb;
+  import "DPI-C" function int model(int a);
+  initial begin
+    for (int k = 2; k <= 3; k++) $display("model(%0d)=%0d", k, model(k));
+    $finish;
+  end
+endmodule
+` });
+  await ok('set_top', { project: 'dpi', sim_top: 'tb' });
+  const r = await ok('simulate', { project: 'dpi', time_ns: 100 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: model call 1', 'print: model(2)=4', 'print: model call 2', 'print: model(3)=9', 'note: simulation finished ($finish) at 0 ns']);
 });

@@ -10,8 +10,9 @@ import { Sync } from './parser-defs.js';
 
 // what each construct is, in the message: "'<word>': <what>, of SystemVerilog's verification language, …"
 const WHAT = Object.assign(Object.create(null), {
-  import: 'the DPI (a C function called)',
-  export: 'the DPI (a function exported to C)',
+  // (a DPI other than "DPI-C": SystemC's, "DPI-SC"; Silinx's C functions are imported by "DPI-C", #8852)
+  import: 'a SystemC function imported (Silinx imports C functions: import "DPI-C")',
+  export: 'a function exported to SystemC (Silinx imports C functions: import "DPI-C")',
 });
 // the words a declaration's type starts with that the lexer reads as names
 const TYPE_WORDS = new Set(['bit', 'byte', 'int', 'shortint', 'longint', 'enum', 'struct', 'union', 'string']);
@@ -40,6 +41,36 @@ export const refuseMethods = {
     if (this.word('virtual') && !this.isVirtualType() && (this.word('interface', this.peek()) || (this.peek().t === 'id' && !this.word('class', this.peek())))) return 'virtual';
     if ((this.word('import') || this.word('export')) && this.peek().t === 'str' && /^DPI/.test(this.peek().v)) return this.tok.v;
     return null;
+  },
+  /** At `import "DPI-C"`: a C function imported (#8852). */
+  isDpiImport() { return (this.word('import') || this.word('export')) && this.peek().t === 'str' && /^DPI(-C)?$/.test(this.peek().v); },
+  /**
+   * `import "DPI-C" [context|pure] [c_name =] function type name(args);` (#8852, IEEE 1800-2017 35.5): a function whose
+   * body calls the C function, `return $__dpi("c_name", args…)` (a void one's: the call alone), run by the simulation's
+   * DPI (its option dpi: the project's C, core/sv-dpi-c.js); { kind: 'function', …, dpi: { cname, prop } }, or null.
+   */
+  dpiImport() {
+    const loc = this.loc(), tok = this.tok;
+    this.svUse(`${tok.v} "DPI-C"`, tok);
+    if (this.word('export')) {
+      this.error('export "DPI-C" (a SystemVerilog function C calls) is not supported yet: import the C functions the test bench calls');
+      while (this.tok.t !== 'eof' && !this.is(';')) this.next();
+      this.next();
+      return null;
+    }
+    this.next(); this.next();
+    const prop = this.word('context') || this.word('pure') ? this.next().v : null;
+    let cname = null;
+    if (this.tok.t === 'id' && this.is('=', this.peek())) { cname = this.ident(); this.next(); }
+    const kind = this.isAny('function', 'task') ? this.next().v : null;
+    if (!kind) { this.error(`expected 'function' or 'task' after import "DPI-C" but found '${this.tok.v || this.tok.t}'`); while (this.tok.t !== 'eof' && !this.is(';')) this.next(); this.next(); return null; }
+    const fn = this.funcBody(loc, kind, true, true);
+    if (kind === 'task') { this.error('an imported task (import "DPI-C" task) is not supported yet: import a function', tok); return null; }
+    const out = fn.params.find(p => p.dir !== 'in');
+    if (out) { this.error(`an imported function's ${out.dir === 'out' ? 'output' : 'inout'} argument ('${out.name}') is not supported yet: return the value`, tok); return null; }
+    const call = { op: 'call', name: '$__dpi', args: [{ op: 'str', value: cname ?? fn.name }, ...fn.params.map(p => ({ op: 'ref', name: p.name }))] };
+    fn.body = fn.returnType ? [{ kind: 'return', value: call, loc }] : [{ kind: 'call', name: '$__dpi', args: call.args, loc }];
+    return Object.assign(fn, { dpi: { cname: cname ?? fn.name, prop } });
   },
   /** At `virtual interface bus_if[.mp] (`: a virtual interface's type, as the interfaces' flattening writes it (#8836). */
   isVirtualType(t = 0) {

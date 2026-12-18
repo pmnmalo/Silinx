@@ -184,7 +184,7 @@ test('#8034 flattenInterfaces: sources with no interface are the same objects; a
 // SystemVerilog's verification language: one error each, the module after it read
 const REFUSED = [
   ['constraint', 'module k;\n  constraint c { x < 4; }\nendmodule\n'],   // (in a class: randomization, #8821)
-  ['import "DPI-C"', 'import "DPI-C" function int f(input int a);\n'],
+  ['import "DPI-SC"', 'import "DPI-SC" function int f(input int a);\n'],   // ("DPI-C": C functions, simulated, #8852)
   ['rand', 'module r;\n  rand bit [3:0] x;\nendmodule\n'],
 ];
 // (a virtual interface, #8836: taken; one of a name no interface has, its error, the next module read)
@@ -203,7 +203,7 @@ for (const [word, text] of REFUSED) {
 }
 
 test('#8034 the refusals\' message names the construct and says what to write instead', () => {
-  assert.equal(refusedMessage('import', 'import "DPI-C"'), "'import \"DPI-C\"': the DPI (a C function called), of SystemVerilog's verification language, which Silinx does not support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); write a test bench as a module with initial blocks, tasks and $display");
+  assert.equal(refusedMessage('import', 'import "DPI-SC"'), "'import \"DPI-SC\"': a SystemC function imported (Silinx imports C functions: import \"DPI-C\"), of SystemVerilog's verification language, which Silinx does not support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages); write a test bench as a module with initial blocks, tasks and $display");
   // (rand as a module's name, an instance of it: no refusal)
   assert.deepEqual(errorsOf([sv('r.v', 'module rand (input a); endmodule\nmodule t; wire w; rand u (w); endmodule')]), []);
 });
