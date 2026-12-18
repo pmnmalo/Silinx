@@ -3,7 +3,7 @@
 // (IEEE 1364-2005 §3–§12, §17, §19).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { out, sim, vinit, vlog, diags, warningsOf } from './lang-util.js';
+import { out, outW, sim, vinit, vlog, diags, warningsOf } from './lang-util.js';
 
 test('reg / wire / integer defaults: reg and integer start as x, an undriven wire is z', () => {
   const r = out(vinit(`#1 $display("%b %b %0d %b", r, w, i, t);`, `reg [3:0] r; wire [3:0] w; integer i; tri t;`));
@@ -613,4 +613,13 @@ end;`);
   // 10 rising edges (15 .. 105 ns) after the reset is released, none counted once en is 0
   assert.deepEqual(vl, ['10', '10']);
   assert.deepEqual(vh, vl);
+});
+
+test('a task call whose argument is the string ")" or "(": a call, not an assignment (#8893)', () => {
+  // (the call's closing parenthesis found among the operators, not a string's text; a .v file, no warnings)
+  assert.deepEqual(outW(vinit('show(")"); show("("); show("a)b");', 'task show(input [8*3:1] s); $display("[%0s]", s); endtask'), []),
+    ['[)]', '[(]', '[a)b]']);
+  // (a queue's method, as Accellera's UVM writes it: msg_queue.push_back(")"), #8665)
+  assert.deepEqual(outW({ 't.sv': `module tb;\n  string q[$];\n  initial begin q.push_back("("); q.push_back(")"); $display("%0s%0s %0d", q[0], q[1], q.size()); end\nendmodule\n` }, []),
+    ['() 2']);
 });

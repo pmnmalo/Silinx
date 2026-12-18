@@ -302,8 +302,8 @@ export const stmtMethods = {
     let depth = 0, k = this.i + 1;
     for (; k < this.toks.length; k++) {
       const t = this.toks[k];
-      if (t.v === '(') depth++;
-      else if (t.v === ')') { depth--; if (depth === 0) break; }
+      if (this.is('(', t)) depth++;   // (the operators: not a string ")", #8893)
+      else if (this.is(')', t)) { depth--; if (depth === 0) break; }
       if (t.t === 'eof') return false;
     }
     return this.endsCall(k + 1);
