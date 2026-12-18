@@ -187,6 +187,9 @@ that name.
 
 A class may declare types of its own, `typedef T tab_t[string];`, used outside it as `C::tab_t`.
 
+A method may be called on a call's result, `get_object().print()`, and a parameterized class's static members named
+through a specialization, `pool #(string)::get()`.
+
 A class may take parameters, values and types, and a class may be declared in a package and used where the package
 is imported:
 

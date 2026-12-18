@@ -60,6 +60,7 @@ function refNode(E, entry, name) {
 }
 
 export function bindExpr(E, e, expect = null, loc) {
+  if (e.spec) return bindExpr(...svClasses(ElabError, loc).specScope(E, e, loc), expect, loc);   // (C #(…)::m, #8665)
   // (SystemVerilog's dynamic arrays and queues, #8782: $ in a queue's index, {…} and new[] where one is expected)
   const qn = E.lang === 'verilog' ? bindQueueExpr(E, e, expect, e.loc || loc) : undefined;
   if (qn) return qn;

@@ -75,12 +75,20 @@ class Parser {
     if (this.isBuiltinClass()) return true;
     if (!TYPEWORDS.has(t.v) && !this.typeNames.has(t.v)) return false;
     const p = this.peek();
-    if (this.typeNames.has(t.v) && this.is('#', p) && this.is('(', this.peek(2))) return true;   // C #(8) h (#8804)
+    if (this.typeNames.has(t.v) && this.is('#', p) && this.is('(', this.peek(2))) return !this.is('::', this.afterParens(this.i + 2));   // C #(8) h (#8804; not C #(8)::f(), #8665)
     if (p.t === 'id') return !this.is('(', this.peek(2));
     return this.is('[', p) || this.is('signed', p) || this.is('unsigned', p);
   }
 
   // the declarations at the start of a block: its variables, parameters, types
+  // the token after the parentheses that open at token k
+  afterParens(k) {
+    for (let depth = 0; k < this.toks.length - 1; k++) {
+      if (this.is('(', this.toks[k])) depth++;
+      else if (this.is(')', this.toks[k]) && --depth === 0) return this.toks[k + 1];
+    }
+    return this.toks[this.toks.length - 1];
+  }
   blockDecls() {
     const decls = [];
     decls.inits = [];

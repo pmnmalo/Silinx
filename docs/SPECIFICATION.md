@@ -1705,6 +1705,12 @@ including file's messages name the including file.
   from a C function is not supported yet. An end keyword's label, `endfunction : f`, `endtask`, `endclass`,
   `endpackage`, `endmodule`, `endprogram`, is the name it ends (an extern body's, `C::f`, by `f`): another name is an
   error ("the end label 'g' is not the name 'f' it ends").
+- **A method of a call's result, a specialization's static members** (#8665, IEEE 1800-2017 8.13, 8.25.1): a method
+  may be called on what a call returns, `f().g()` and `f().g().h()`, as a value or a statement, when it returns a class's
+  object ("g() is called on a call's result, which is not a class's object" otherwise); `C #(T)::m` and `C #(T)::f(…)`
+  name a static member of a parameterized class's specialization, in an expression or as a statement (`C #(T)::f();`,
+  neither a declaration nor an instance). A `` `define ``'s parameter's default may hold parentheses and strings of its
+  own, `` `define B(S, RO=get()) ``.
 - **A class's typedefs, `++` and `--` in expressions** (#8665, IEEE 1800 8.4, 11.4.2): a class may declare types,
   `typedef T tab_t[string];`, its own and its derived classes' (`C::t` outside it, as a static property); in a
   parameterized class `C`, `C #(…)` names another specialization (`typedef C #(T) this_type;`), and a typedef of a

@@ -10,6 +10,11 @@ test('defineOf: a name, its parameters (with their defaults) and its body; null 
   assert.deepEqual(defineOf('ADD(a, b) ((a) + (b))'), { name: 'ADD', params: [{ name: 'a' }, { name: 'b' }], body: '((a) + (b))' });
   assert.deepEqual(defineOf('F(x, y = 2 ) x*y'), { name: 'F', params: [{ name: 'x' }, { name: 'y', def: '2' }], body: 'x*y' });
   assert.deepEqual(defineOf('G() 1'), { name: 'G', params: [], body: '1' });
+  // a default with parentheses of its own, read to the list's closing one (#8665: UVM's `uvm_report_begin)
+  assert.deepEqual(defineOf('B(S, RO=get_ro()) begin RO.x(S); end'), { name: 'B', params: [{ name: 'S' }, { name: 'RO', def: 'get_ro()' }], body: 'begin RO.x(S); end' });
+  assert.deepEqual(defineOf('Q(a = ")") a'), { name: 'Q', params: [{ name: 'a', def: '")"' }], body: 'a' });
+  assert.deepEqual(defineOf('U(a b'), { name: 'U', params: null, body: '(a b' });
+  assert.deepEqual(defineOf('S (x) x'), { name: 'S', params: null, body: '(x) x' });
   assert.equal(defineOf('8bad'), null);
   assert.equal(defineOf(''), null);
 });
@@ -29,4 +34,5 @@ test('macroArgs: the arguments at depth 0, the newlines they span, where the use
   assert.deepEqual(toks('`define F(x, y = 2) x*y\nassign y = `F(3,);'), ['assign y = 3 * 2 ;', []]);
   assert.deepEqual(toks('`define F(x) x\nassign y = `F(1, 2);'), ['assign y = 1 ;', ['macro `F expects 1 argument(s)']]);
   assert.deepEqual(toks('`define 8x 1'), ['', ['bad `define']]);
+  assert.deepEqual(toks('`define B(S, RO=get_ro()) RO.x(S)\nassign y = `B(1);'), ['assign y = get_ro ( ) . x ( 1 ) ;', []]);
 });

@@ -325,12 +325,14 @@ export function tokenize(src, file, errors, opts = {}) {
 /** A `define's text (after `define): { name, params, body }, params null (no parentheses) or [{ name, def? }] (a
  *  parameter `name` or `name = default text`, SystemVerilog), or null when it names nothing (#8888: out of tokenize). */
 export function defineOf(body) {
-  const m = /^([A-Za-z_][A-Za-z0-9_]*)(\([^)]*\))?\s*(.*)$/.exec(body);
+  const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(body);
   if (!m) return null;
-  // parameters: `name` or `name = default text` (SystemVerilog)
-  const params = m[2] ? m[2].slice(1, -1).split(',').map(x => x.trim()).filter(Boolean)
+  // parameters: `name` or `name = default text` (SystemVerilog), read to their closing parenthesis as a use's arguments
+  // are (a default's own parentheses and strings its own: RO=uvm_get_report_object(), #8665); none closed: no parameters
+  const n = m[0].length, a = body[n] === '(' ? macroArgs(k => body[k], k => k < body.length, n) : null;
+  const params = a && a.j <= body.length ? a.args.filter(Boolean)
     .map(x => { const k = x.indexOf('='); return k < 0 ? { name: x } : { name: x.slice(0, k).trim(), def: x.slice(k + 1).trim() }; }) : null;
-  return { name: m[1], params, body: m[3] || '' };
+  return { name: m[0], params, body: body.slice(params ? a.j : n).trim() };
 }
 
 /** A macro use's actual arguments, read from j (after its name) through ch(k) / has(k): { args, nl, j }, args

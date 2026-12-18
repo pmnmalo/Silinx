@@ -188,6 +188,13 @@ export const stmtMethods = {
         this.expect(';');
         return { kind: 'call', name: t.v, args };
       }
+      // C #(T)::f(…); and f().g(); (#8665): the call read as an expression's
+      if (t.t === 'id' && ((this.typeNames.has(t.v) && this.is('#', this.peek()) && this.is('(', this.peek(2))) || this.callThenDot())) {
+        const e = this.expr(), at = this.tok;
+        this.expect(';');
+        if (e.op !== 'call') this.error('expected a call', at);
+        return { kind: 'call', name: e.name, args: e.args, ...(e.recv ? { recv: e.recv } : {}), ...(e.spec ? { spec: e.spec } : {}) };
+      }
       if (t.t === 'id' && (this.endsCall(this.i + 1) || (this.peek().v === '(' && this.isTaskCall()) || ((this.peek().v === '.' || this.peek().v === '[' || this.peek().v === '::') && this.isHierTaskCall()))) {   // (q[i].m(…): a class's method, #8804)
         const name = this.hierName(), path = this.hierPath; const args = [];
         if (this.accept('(')) args.push(...this.callArgs());
@@ -317,7 +324,8 @@ export const stmtMethods = {
   // a module instance here: `name #(…` or `name inst (` (never a statement)
   isInstanceStart() {
     if (this.tok.t !== 'id') return false;
-    return this.is('#', this.peek()) || (this.peek().t === 'id' && this.is('(', this.peek(2)));
+    if (this.is('#', this.peek())) return !(this.is('(', this.peek(2)) && this.is('::', this.afterParens(this.i + 2)));   // (not C #(T)::f();, #8665)
+    return this.peek().t === 'id' && this.is('(', this.peek(2));
   },
 
   // after a task call: its ';', or the next statement on a later line (the ';' is missing)
@@ -329,6 +337,19 @@ export const stmtMethods = {
   },
 
   // a.b.t(…); / blk[1].t; at statement level: a call of a task of another scope
+  /** Is it a.b(…). — a call, its result's method next (f().g(), #8665)? */
+  callThenDot() {
+    let k = this.i + 1;
+    const T = j => this.toks[Math.min(j, this.toks.length - 1)];
+    while ((this.is('.', T(k)) || this.is('::', T(k))) && T(k + 1).t === 'id') k += 2;
+    if (!this.is('(', T(k))) return false;
+    for (let depth = 0; k < this.toks.length; k++) {
+      if (this.is('(', T(k))) depth++;
+      else if (this.is(')', T(k)) && --depth === 0) break;
+      else if (T(k).t === 'eof') return false;
+    }
+    return this.is('.', T(k + 1));
+  },
   isHierTaskCall() {
     let k = this.i + 1;
     for (;;) {

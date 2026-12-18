@@ -538,3 +538,41 @@ module tb;
 endmodule
 `), ['4 1 2 1', '1 2 3']);
 });
+
+// #8665 (Accellera's UVM): a method of a call's result, f().g() (IEEE 1800-2017 8.13: `uvm_error's
+// uvm_get_report_object().uvm_get_report_object()), as a value and as a statement; a specialization's static member,
+// C #(T)::m and C #(T)::f(…) (8.25.1), in an expression and as a statement, not a declaration's type nor an instance
+test('#8665 f().g(), C #(T)::m and C #(T)::f()', () => {
+  assert.deepEqual(run(`class R;
+  int n = 0;
+  function new(int n = 0); this.n = n; endfunction
+  function R me(); return this; endfunction
+  function int get(); return n; endfunction
+  function void bump(); n++; endfunction
+endclass
+class U #(type T = int);
+  static int calls = 0, count = 3;
+  static function int width(); return $bits(T); endfunction
+  static function void hit(); calls += $bits(T); endfunction
+endclass
+\`define B(S, RO=mk(5)) RO.me().get() + S
+module tb;
+  function automatic R mk(int n); R r = new(n); return r; endfunction
+  R r = new;
+  initial begin
+    $display("%0d %0d %0d %0d %0d", mk(7).get(), mk(2).me().get(), \`B(10), U#(byte)::width() + U #(longint)::width(), U#(bit [3:0])::count);
+    U#(byte)::hit(); U #(byte)::hit(); r.me().bump(); r.me().me().bump();
+    $display("%0d %0d %0d", U#(byte)::calls, U#(int)::calls, r.n);
+  end
+endmodule
+`), ['7 2 15 72 3', '16 0 2']);
+  const errs = body => simulate([{ path: 't.sv', text: `class P; static function int f(); return 1; endfunction endclass
+class U #(type T = int); static int k = 1; endclass
+module tb;\n  function automatic int g(); return 3; endfunction\n  int a;\n${body}\nendmodule\n` }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`);
+  assert.deepEqual(errs('  initial a = g().h();'), ['6: h() is called on a call\'s result, which is not a class\'s object']);
+  assert.deepEqual(errs('  initial g().h();'), ['6: h() is called on a call\'s result, which is not a class\'s object']);
+  assert.deepEqual(errs('  initial a = U#(byte)::nope;'), ["6: 'U #(…)::nope' is not declared"]);
+  assert.deepEqual(errs('  initial a = U#(byte)::nope();'), ["6: function 'U #(…)::nope' is not declared"]);
+  assert.deepEqual(errs('  initial a = P#(int)::f();'), ["6: 'P' is not a parameterized class: #(…) gives a parameterized class's parameters"]);
+  assert.deepEqual(errs('  initial a = R::x;'), ["6: 'R::x' is not declared"]);
+});
