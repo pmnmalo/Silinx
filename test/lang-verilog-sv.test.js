@@ -376,6 +376,18 @@ endmodule`,
   assert.deepEqual(r, ['7 8 8 3', '13']);
 });
 
+// #8880: a package's variables and nets: the first unit of a file (the parser's port tables not yet made), or after a
+// module (one named as that module's port is the package's, not a refinement of the port)
+test('a package\'s variables and nets, as the file\'s first unit and after a module with a port of the same name (#8880)', () => {
+  const r = outW({
+    'p.sv': `package p; typedef int t; t count = 3; wire w; logic [3:0] a = 4'd9; endpackage`,
+    'tb.sv': `module m(input a); endmodule
+package q; logic a = 1'b1; endpackage
+module tb; initial #1 $display("%0d %0d %0d", p::count, p::a, q::a); endmodule`,
+  }, [], 'tb');
+  assert.deepEqual(r, ['3 9 1']);
+});
+
 // #6: function output arguments in an expression, real math of run-time values, an instance's
 // parameter (u.P), rand / randc / const qualifiers, packed unions, enum name ranges
 test('SystemVerilog: function output arguments in expressions, run-time real math, u.P, qualifiers, unions, enum ranges (#6)', () => {
