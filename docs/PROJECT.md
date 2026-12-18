@@ -3,8 +3,17 @@
 A project is a directory under the workspace (default `~/Silinx-projects`, override with
 `SILINX_WORKSPACE`) containing `silinx.json`. The browser edition keeps its projects in its own storage or in a workspace
 folder on the disk, chosen in Open Project (#8874: Workspace Folder or Browser Storage, its list the projects of the place
-chosen; [UI-GUIDELINES.md](UI-GUIDELINES.md)); the application's is its workspace folder, which Open Project shows and the
-MCP's `list_projects` lists:
+chosen; [UI-GUIDELINES.md](UI-GUIDELINES.md)); the application's is its workspace folder, which Open Project shows and
+changes (#8876: *Change Folder…*, a folder of the server's disk) and the MCP's `list_projects` lists. The application's
+workspace folder is `SILINX_WORKSPACE` when it is set (a launcher's, a classroom's, a test's: then it is not changed from
+the page nor by the MCP), else the one chosen, kept across restarts in `~/.silinx/config.json`'s `workspace` (its real
+path, every link followed; Toolchain Settings never sets it), else `~/Silinx-projects`. A folder chosen (Change Folder…,
+`PUT /api/workspace`, the MCP's `workspace_folder`, one function, `server/workspace-folder.js`) is an existing folder of the
+user's that they can write, never a system folder (`/`, `/usr`, `/etc`, `/System`, `/Library`, `/private`, Windows's
+drives, `Windows`, `Program Files`…), the home folder itself, Silinx's configuration folder or a project's folder (one
+with a `silinx.json`); it is changed and browsed from this computer only (a request from another address refused, besides
+the token and the origin's checks of every request; a follower's or collaborator's page reaches the relay, never the API),
+and the open project is closed first:
 
 ```json
 {
@@ -835,7 +844,9 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843) |
 | GET | /templates | the examples' names, in the interface's order (`core/examples.js`; the multi-device ones only where benches of several devices are on) |
 | GET | /templates/:name/files | `{ project, files }`: an example's silinx.json and its files' texts (#2826) |
-| GET | /workspace | `{ folder }`: where the projects are kept (#1297; Open Project's Workspace Folder, #8874) |
+| GET | /workspace | `{ folder, source, changeable }`: where the projects are kept (#1297; Open Project's Workspace Folder, #8874); `source` `environment` (`SILINX_WORKSPACE`: `changeable` false), `chosen` (config.json's) or `default` (#8876) |
+| PUT | /workspace | `{ folder }` -> `{ folder, source, changeable, was }`: Open Project's Change Folder… (#8876), the folder checked and kept in config.json; from this computer only; 409 when `SILINX_WORKSPACE` sets it |
+| GET | /workspace/folders?path=... | `{ path, parent, home, folders }`: the folder browser's (#8876), a folder's folders (no file, hidden folder or link), its real path; default the workspace folder; from this computer only |
 | GET | /devices | the parts of every ISE 14.7 WebPACK family (Spartan-3, -3E, -3A / 3AN, -3A DSP, Spartan-6, Virtex-4, -5, -6), the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5, Gowin GW1N, GateMate, MachXO2 and MachXO3 families and Intel's MAX 10, Cyclone IV E and Cyclone V + boards database (`core/devices.js` getDeviceDb: `families`, `allParts`, `allBoards`, `parts`, `boards`, `packages`…; server/devices.js) |
 | GET | /toolchain | detected toolchains (`?project=`: also `open`, whether the Silinx toolchain implements its device): `{ platform, config, configPath, ise, silinx, iseRun, vivado, quartus, deviceBuilder, programmers, helpers, dockerImage, redact }` |
 | PUT | /toolchain | save toolchain settings (`~/.silinx/config.json`) -> as GET |

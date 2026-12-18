@@ -376,13 +376,13 @@ const storageLine = st => (st.kind === 'folder'
   ? `Projects are now kept in the folder '${st.folder}' on the disk: each project is a folder in the format of the full Silinx application.`
   : 'Projects are now kept in this browser\'s storage.');
 // the open project belongs to the storage left: closed first
-async function switchStorage(what, fn) {
+async function switchStorage(what, fn, line = storageLine) {
   if (blockedByRun(what)) return;
   if (S.project) { await closeProject(); if (S.project) return; }
   let st;
   try { st = await fn(); } catch (e) { commandError(what, e.message); return; }
   if (!st) return false;   // the folder picker was cancelled
-  log(storageLine(st), 'ok');
+  log(line(st), 'ok');
   showLeftPage('start');
   return true;
 }
@@ -397,6 +397,10 @@ export async function reopenWorkspaceFolder() {
   return done;
 }
 export const useBrowserStorage = () => switchStorage('Use Browser Storage', () => api.useBrowserStorage());
+// the application's (#8876): its workspace folder changed to a folder of the server's disk (checked there), the open
+// project closed first
+export const changeServerWorkspace = folder => switchStorage('Change Workspace Folder', () => api.setWorkspace(folder),
+  r => `Projects are now kept in the folder '${r.folder}' on the disk.`);
 // the command's: asked first, how many into which folder (#6148; the first run's offer asks its own question)
 export async function askCopyBrowserProjects() {
   const n = (await api.browserProjects().catch(() => [])).length;

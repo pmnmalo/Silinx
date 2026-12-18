@@ -173,7 +173,14 @@ whose question it answers, never under a name of its own.
   storage.* under it, in red while it is the one chosen (#4957). No Git Repository option (the maintainer's decision: a
   repository's project is opened from the Collaboration tab). Choosing one makes it the storage in use, as File ▸ Open
   Workspace Folder… and Use Browser Storage do (the open project closed first), and the table lists that place's projects.
-  The application (a server) has one place, its workspace folder: *Workspace Folder:* and its path, no option to choose.
+  The application (a server) has one place, its workspace folder: *Workspace Folder:* and its path, and *Change Folder…*
+  (#8876, the maintainer's decision, 2026-12-18): a folder of the server's disk picked in its folder browser,
+  *Change Workspace Folder* (`web/js/server-folder-picker.js`): the folder's path in a field (a path typed and Enter goes
+  to it, Enter again chooses it), *Up* and *Home*, its folders listed (no file, no hidden folder, no link; *No folders in
+  it.* with none), *Choose This Folder* and *Cancel*. The open project is closed first, the folder checked by the server
+  (an existing folder of the user's, never a system folder, the home folder itself, Silinx's configuration folder or a
+  project's folder: a refusal said in the console), kept across restarts, and the table lists its projects. When
+  `SILINX_WORKSPACE` sets the folder, no *Change Folder…*: *Set by SILINX_WORKSPACE where Silinx is started.* under it.
 - **The task bar: Design | Simulate | Implement | Collaborate** (#8388, #8545, the maintainer's decisions). Design is the
   only task; Simulate, Implement and Collaborate are not tasks: they bring the side panel forward on its **Simulation**,
   **Implementation** and **Collaboration** tabs, and Design brings it forward on its Design tab; each shows the side panel

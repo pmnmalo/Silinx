@@ -26,6 +26,7 @@ import { channelScript } from './build-channel.js';
 import { VERSION } from '../core/version.js';
 import { ISOLATION_HEADERS } from '../core/cross-origin.js';
 import { textTag } from '../core/text-tag.js';
+import { browseFolders, fromThisComputer, setWorkspaceFolder, workspaceInfo } from './workspace-folder.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -217,7 +218,14 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   }));
   api.get('/projects', wrap(async () => withPlaces(await P.listProjects())));   // (with where each is kept, #4314)
   // where the projects are kept: the Start page says it (#1297)
-  api.get('/workspace', wrap(() => ({ folder: P.workspaceDir() })));
+  // (its source too: SILINX_WORKSPACE's, the one chosen, the default; changed from the page when not SILINX_WORKSPACE's, #8876)
+  api.get('/workspace', wrap(() => workspaceInfo()));
+  // Open Project's Change Folder… (#8876): the folder checked (server/workspace-folder.js) and kept in config.json; the
+  // folder browser lists a folder's folders. From this computer only, besides the token and the origin checks above
+  // (never another machine's request, nor a follower's, whose requests go to the relay, never to the API)
+  const local = req => { if (!fromThisComputer(req)) throw Object.assign(new Error('the workspace folder is changed on the computer Silinx runs on only'), { status: 403 }); };
+  api.put('/workspace', wrap(req => { local(req); return setWorkspaceFolder(req.body?.folder); }));
+  api.get('/workspace/folders', wrap(req => { local(req); return browseFolders(typeof req.query.path === 'string' ? req.query.path : ''); }));
   // the other relays this server's pages may share and follow through (config.json's relay.relays, #3227)
   api.get('/collab/relays', wrap(() => ({ relays: relayConfig().relays })));
   // (its start, circuit, single or multi; kind its older name, never both, #8645: core/project-start.js requestKind)

@@ -2,7 +2,8 @@
 // (the server's), and its GitHub repository when it is in one (its origin's, here a clone's remote set on the disk); its
 // tip in words; in both interfaces (SILINX_UI_INTERFACE); in Portuguese; no warnings. (The browser edition's, its
 // storage and a clone from GitHub: test/ui/collab-tab-browser.test.js.) Its place (#8874, web/js/open-project-place.js):
-// the application's, its workspace folder alone (the browser edition's choice: test/ui/open-project-place-browser.test.js).
+// the application's, its workspace folder alone (the browser edition's choice: test/ui/open-project-place-browser.test.js;
+// its Change Folder…, #8876: test/ui/workspace-folder-change.test.js).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -71,13 +72,14 @@ uiTest('#8874 the application\'s Open Project: its place, the workspace folder, 
   const place = () => page.eval(() => { const b = document.querySelector('.dlg-overlay .open-project-place'); return b && { texts: [...b.children].map((e) => e.textContent), radios: b.querySelectorAll('input').length, buttons: b.querySelectorAll('button').length, before: !!b.nextElementSibling?.querySelector('table.grid') }; });
   await page.click('#start-page .entry a', { text: 'Open Project…' });
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .open-project-place .opp-row'), [], { what: 'its place' });
-  assert.deepEqual(await place(), { texts: [`Workspace Folder:${env.server.workspace}`, 'The projects are kept in the workspace folder on the disk.'], radios: 0, buttons: 0, before: true });
+  // (SILINX_WORKSPACE, the harness's, sets it: no Change Folder…, said, #8876; its change: workspace-folder-change.test.js)
+  assert.deepEqual(await place(), { texts: [`Workspace Folder:${env.server.workspace}`, 'Set by SILINX_WORKSPACE where Silinx is started.'], radios: 0, buttons: 0, before: true });
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.menu('File', 'Open Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .open-project-place .opp-row'), [], { what: 'its place in Portuguese' });
-  assert.deepEqual((await place()).texts, [`Pasta de Trabalho:${env.server.workspace}`, 'Os projetos ficam na pasta de trabalho no disco.'], 'the folder not translated');
+  assert.deepEqual((await place()).texts, [`Pasta de Trabalho:${env.server.workspace}`, 'Definida por SILINX_WORKSPACE onde o Silinx é iniciado.'], 'the folder not translated');
   await page.click('.dlg-overlay .dlg-buttons button', { index: 2 });
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

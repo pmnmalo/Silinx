@@ -49,6 +49,11 @@ export const PT = {
   // (Open Project's place, #8874)
   'Workspace Folder:': 'Pasta de Trabalho:', 'No folder chosen.': 'Nenhuma pasta escolhida.', 'Choose Folder…': 'Escolher Pasta…', 'Change Folder…': 'Mudar de Pasta…',
   'The projects are kept in the workspace folder on the disk.': 'Os projetos ficam na pasta de trabalho no disco.',
+  // (the application's Change Folder…, its folder browser, #8876)
+  'Set by SILINX_WORKSPACE where Silinx is started.': 'Definida por SILINX_WORKSPACE onde o Silinx é iniciado.',
+  'Change Workspace Folder': 'Mudar a Pasta de Trabalho', 'Choose This Folder': 'Escolher Esta Pasta', 'Up': 'Acima', 'Home': 'Início',
+  'Folder': 'Pasta', 'Folders': 'Pastas', 'No folders in it.': 'Não tem pastas.',
+  'The projects are kept as folders in the folder chosen.': 'Os projetos ficam como pastas na pasta escolhida.',
   'Clearing the browser\'s data loses the projects kept in its storage.': 'Limpar os dados do navegador perde os projetos guardados no seu armazenamento.',
   'A folder on the disk needs Chrome or Edge.': 'Uma pasta no disco precisa do Chrome ou do Edge.',
   'Projects are kept in a folder on the disk (File > Use Browser Storage to go back)': 'Os projetos ficam numa pasta no disco (Ficheiro > Usar o Armazenamento do Navegador para voltar)',

@@ -196,9 +196,17 @@ function unknownSettings(partial) {
 /** The settings that name a program to run or its arguments: set in config.json (or with the
  *  command line) only, never through the API (Toolchain Settings does not show them). */
 // (quartus.path: the folder whose quartus_* tools run, as paths' binaries: the file's only, #5378)
-export const FILE_ONLY = ['docker.command', 'docker.extraArgs', 'ssh.sshArgs', 'ssh.identity', 'ssh.earlierDirs', 'paths', 'relay', 'mcp', 'editor', 'quartus.path'];
+// (workspace: the workspace folder, set by its own route and checks, PUT /api/workspace, #8876, never Toolchain Settings')
+export const FILE_ONLY = ['docker.command', 'docker.extraArgs', 'ssh.sshArgs', 'ssh.identity', 'ssh.earlierDirs', 'paths', 'relay', 'mcp', 'editor', 'quartus.path', 'workspace'];
 // the earlier build folders on the ssh host remembered (their files came from projects and stay there, #3407)
 const EARLIER_DIRS = 100;
+
+/** The workspace folder the user chose (#8876: Open Project's Change Folder…, the MCP's workspace_folder; config.json's
+ *  workspace, an absolute path, its real one when chosen), or null. */
+export function workspaceSetting(cfg = null) {
+  const w = (cfg === null ? configFile() : cfg)?.workspace;
+  return typeof w === 'string' && w && path.isAbsolute(w) && !/[\x00-\x1f]/.test(w) ? w : null;
+}
 
 /** The GitHub repositories the MCP server may make a project's remote (#3363; config.json only): ["owner/repo",
  *  "owner/*"], in lower case. */

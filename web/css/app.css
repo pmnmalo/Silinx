@@ -226,6 +226,13 @@ html:root .dlg-overlay :is(.wiz-main, .open-project-place) .hint.storage-browser
 .open-project-place .opp-none { color: #888; }
 .open-project-place .opp-copy { padding-left: 22px; }
 .open-project-place .hint { padding-left: 22px; margin-bottom: 4px; }
+/* the application's folder browser (#8876, web/js/server-folder-picker.js) */
+.server-folder-picker .sfp-bar { display: flex; gap: 6px; margin-bottom: 6px; }
+.server-folder-picker .sfp-path { flex: 1; font-family: var(--mono, monospace); font-size: 12px; }
+.server-folder-picker .sfp-list { height: 260px; overflow: auto; border: 1px solid var(--border); background: var(--bg); margin-bottom: 6px; }
+.server-folder-picker .sfp-row { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 3px 8px; font: inherit; color: var(--fg); cursor: pointer; }
+.server-folder-picker .sfp-row:hover, .server-folder-picker .sfp-row:focus-visible { background: var(--hover); }
+.server-folder-picker .sfp-empty { padding: 6px 8px; color: var(--muted); }
 /* New Project's first page, the project's kind (#5041): one card per kind, the Systems' not chosen yet */
 .kind-cards { display: flex; flex-direction: column; gap: 8px; }
 /* (its radio, its drawing and its words in a row: a dialog's label is a block otherwise, #5754) */
