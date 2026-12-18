@@ -25,12 +25,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // counters, constant icons or values from a fixed list.
 const REVIEWED = {
   'web/js/dom.js': 1,                 // h()'s html: option itself (each call site is scanned on its own)
-  'web/js/asm-editor.js': 1,          // constant definitions, a counter in their ids
-  'web/js/asm-pointer.js': 1,         // a path's points: numbers
-  'web/js/asm-render.js': 3,          // text through esc; types and encodings from fixed lists; points numbers
   'web/js/editor.js': 1,              // a tooltip: names through esc
-  'web/js/emulator-pcb.js': 1,        // the board's own art, its text through svgText
-  'web/js/fsm-editor.js': 1,          // constant definitions, a counter in their ids
   'web/js/isim-menu.js': 1,           // the item's label through esc
   'web/js/isim-objects.js': 1,        // signal names and values through esc
   'web/js/isim-toolbar.js': 1,        // the time units (a fixed list) through esc
@@ -42,7 +37,6 @@ const REVIEWED = {
   'web/js/tasks.js': 1,               // a constant icon
   'web/js/toolbar-menu.js': 1,        // a constant icon
   'web/js/toolchain-dialog.js': 1,    // a constant status icon (wizards.js's, moved with Toolchain Settings, #6800)
-  'web/js/truthtable.js': 1,          // a constant icon and the menu's own label
 };
 
 const files = () => {
@@ -183,6 +177,12 @@ const TRUSTED_FILES = [
   'web/js/sch-props.js', 'web/js/sch-render.js', 'web/js/sch-toolbar.js', 'web/js/sch-tools.js', 'web/js/schematic-hover.js',
   'web/js/schematic-render.js', 'web/js/schematic-view.js', 'web/js/side-fold.js', 'web/js/symbol-editor.js',
   'web/js/symbol-info.js',
+  // the other drawings' editors and views (#7168 phase 2b)
+  'web/js/asm-editor.js', 'web/js/asm-inspector.js', 'web/js/asm-pointer.js', 'web/js/asm-render.js',
+  'web/js/circuit-editor.js', 'web/js/emulator-pcb.js', 'web/js/fpgaview-details.js', 'web/js/fpgaview.js',
+  'web/js/fsm-editor.js', 'web/js/part-editor.js', 'web/js/petri-editor.js', 'web/js/pinplanner-board.js',
+  'web/js/pinplanner.js', 'web/js/regmap-editor.js', 'web/js/truthtable.js', 'web/js/tt-link.js',
+  'web/js/tt-results.js', 'web/js/tt-rows.js',
 ];
 
 // the arguments of trustedHtml(…) (and h()'s html: values) of TRUSTED_FILES not safe by their form: file -> { the
@@ -240,6 +240,23 @@ const REVIEWED_HTML = {
   'web/js/symbol-info.js': {
     'svg': "the symbol's drawing (opts.draw: sch-svg.js's symbolSvg), escaped as it is",
     'opts.highlight ? opts.highlight(d.hdl[hdlLang], hdlLang) : esc(d.hdl[hdlLang])': 'HDL through highlightHdl or esc',
+  },
+  'web/js/asm-editor.js': {
+    '` <defs> <pattern id="${uid}-grid" width="${GRID}" height="${GRID}" patternUnits': "the canvas's definitions: constants (the grid), a counter in their ids",
+  },
+  'web/js/asm-pointer.js': {
+    '`<path class="asm-edge-temp" d="${pathD(pts)}" marker-end="url(#${uid}-arr-sel)"': "an edge being drawn: its points numbers, a counter in its marker's id",
+  },
+  'web/js/asm-render.js': {
+    'blocksSvg(M)': "the ASM blocks' outlines: numbers",
+    'edgesSvg(M, sel, sim)': 'the edges: ids and case values through esc, points numbers, classes from fixed lists',
+    'nodesSvg(M, sel, sim, diagBy, enc, coverage)': 'the boxes: names, actions, conditions and state codes through esc; types from a fixed list; numbers',
+  },
+  'web/js/emulator-pcb.js': {
+    'scopeIds(body, `b${++drawn}`)': "a board's drawing (its callers' art, the text through svgText), its ids made its own: a counter",
+  },
+  'web/js/fsm-editor.js': {
+    '` <defs> <pattern id="${uid}-grid" width="${GRID}" height="${GRID}" patternUnits': "the canvas's definitions: constants (the grid), a counter in their ids",
   },
 };
 

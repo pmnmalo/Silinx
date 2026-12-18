@@ -218,7 +218,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     for (const b of viewBtns) { b.classList.toggle('on', b.dataset.view === view); b.setAttribute('aria-pressed', String(b.dataset.view === view)); }
     if (view === 'board') { boardView.render(); portsView.render(); }
     textView.shown(view === 'text', root, line.el);
-    tableHost.innerHTML = '';
+    tableHost.replaceChildren();
     const tbl = h('table', { class: 'grid' }, h('tr', {}, ...['I/O Name', 'Direction', 'Board Resource', 'Site (LOC)', 'I/O Std.', 'Drive', 'Slew', 'Pull', 'Clock period (ns)'].map(t => h('th', {}, t))));
     for (const n of nets) {
       const a = asg[n.net] || {};
@@ -258,7 +258,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     const assigned = nets.filter(n => asg[n.net]?.loc).length;
     setStatus(`${assigned}/${nets.length} I/Os assigned`);
     // resources panel
-    resHost.innerHTML = '';
+    resHost.replaceChildren();
     if (!board) { resHost.append(h('div', { class: 'asm-section pp-none' }, 'No board selected. Choose one in Project ▸ Design Properties to see the board resources and auto-assign pins.')); return; }
     let grp = null, body = null;
     for (const r of board.resources) {

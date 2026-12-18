@@ -43,6 +43,7 @@ import { mountAsmSim } from './asm-sim.js';
 import { foldPanel, mountTryDock, trySides } from './try-panel.js';
 import { drawnCond, drawnLength, onNotation } from './notation.js';
 import { lockFields } from './lock-fields.js';
+import { trustedHtml } from './trusted-html.js';
 
 export const GRID = 20;
 const CHW = 7.25;          // approx. width of a 12px monospace character
@@ -178,7 +179,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   const timers = {};
 
   // ---------------------------------------------------------------------------- DOM
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = h('div', { class: 'asm-editor', tabindex: '0' });
   container.append(root);
 
@@ -241,7 +242,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   // canvas
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('class', 'asm-canvas');
-  svg.innerHTML = `
+  svg.innerHTML = trustedHtml(`
     <defs>
       <pattern id="${uid}-grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse">
         <circle cx="0.5" cy="0.5" r="0.9" class="asm-griddot"/>
@@ -259,7 +260,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
     <rect class="asm-bg" x="0" y="0" width="100%" height="100%" fill="url(#${uid}-grid)"/>
     <g class="asm-vp">
       <g class="asm-blocks"></g><g class="asm-edges"></g><g class="asm-nodes"></g><g class="asm-overlay"></g>
-    </g>`;
+    </g>`);
   const vp = svg.querySelector('.asm-vp');
   const gBlocks = svg.querySelector('.asm-blocks');
   const gEdges = svg.querySelector('.asm-edges');

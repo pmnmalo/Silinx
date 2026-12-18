@@ -67,7 +67,7 @@ export function mountCircuitEditor(container, opts = {}) {
   const hist = [JSON.stringify(M)];
   let hi = 0, shared = null;
 
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = h('div', { class: 'asm-editor circuit-editor', tabindex: '0' });
   container.append(root);
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
@@ -353,6 +353,6 @@ export function mountCircuitEditor(container, opts = {}) {
     showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }),
     // (several items, #7518: [{ kind, id }…], the first the one its Properties are of)
     selectItems(list) { const ok = (list ?? []).filter((x) => x?.id && itemOf(x.id)).map((x) => ({ kind: x.kind || 'part', id: x.id })); pick.set(ok[0] ?? null, ok.slice(1)); render(); }, selection: () => pick.items(),
-    destroy() { destroyed = true; signals.destroy(); tryIt.stopTicks(); simBar.destroy(); ro?.disconnect(); offLayout(); offSymbols(); offLang(); offArt(); parts.destroy(); container.innerHTML = ''; },   // (every subscription its mount made, its Parts panel's too: none kept the closed editor till it fired, #8510)
+    destroy() { destroyed = true; signals.destroy(); tryIt.stopTicks(); simBar.destroy(); ro?.disconnect(); offLayout(); offSymbols(); offLang(); offArt(); parts.destroy(); container.replaceChildren(); },   // (every subscription its mount made, its Parts panel's too: none kept the closed editor till it fired, #8510)
   };
 }

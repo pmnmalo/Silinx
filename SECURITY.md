@@ -60,9 +60,9 @@ read that user's files has the server too.
   (`style-src-attr`), so a `<style>` injected into a page is not applied (#6926). The local server's pages also carry
   a report-only policy that requires Trusted Types for every script sink, with one policy, `silinx`
   (`web/js/trusted-html.js`), through which `h()`'s HTML goes and, area by area, every HTML sink of `web/js` (#7168:
-  the schematic and its symbols first); the other sinks (each a constant or one `test/safe-output.test.js` reviews)
-  are reported in the console until they move onto it and the policy is enforced; a `<meta>` cannot carry a
-  report-only policy, so the static editions have none (#6926). The policy passes its HTML as it is: what keeps
+  the schematic and its symbols, the other drawings' editors and views); the other sinks (each a constant or one
+  `test/safe-output.test.js` reviews) are reported in the console until they move onto it and the policy is enforced; a `<meta>`
+  cannot carry a report-only policy, so the static editions have none (#6926). The policy passes its HTML as it is: what keeps
   project text out of the markup is `test/safe-output.test.js`'s gate on what reaches it (#7168). In a file moved
   onto the policy every sink's value is a `trustedHtml(…)` call (or `h()`'s `html:`), never a string (an element is
   emptied by `replaceChildren()`), and every argument of `trustedHtml(…)` and every `html:` value is a constant

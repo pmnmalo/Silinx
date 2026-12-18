@@ -4,6 +4,7 @@
 // called by mountAsmEditor where this code was.
 import { stateEncoding } from '/core/asm.js';
 import { esc } from './dom.js';
+import { trustedHtml } from './trusted-html.js';
 import { drawnCond } from './notation.js';
 import { drawSvgBarsIn } from './overbar.js';
 import { CASE_BAR, ENCODING_NAMES, nodeSize, box, pathD, portGeom, portsOf, routeEdge } from './asm-editor.js';
@@ -25,18 +26,8 @@ export function mountRender(ctx) {
     return out;
   }
 
-  function render() {
-    const { M, sel, diags, sim, coverage } = state();   // (sim: the Try it panel's present cycle, asm-sim.js view(), #2880)
-    const diagBy = new Map();
-    for (const d of diags) {
-      if (!d.nodeId) continue;
-      const cur = diagBy.get(d.nodeId);
-      if (!cur || (cur === 'warning' && d.severity === 'error') || cur === 'info') diagBy.set(d.nodeId, d.severity);
-    }
-    let enc = new Map();
-    try { enc = new Map(stateEncoding(M).map((s) => [s.id, s])); } catch { /* ignore */ }
-
-    // ASM block outlines
+  // the ASM blocks' outlines: numbers
+  function blocksSvg(M) {
     let bh = '';
     for (const s of M.nodes) {
       if (s.type !== 'state' && s.type !== 'always') continue;
@@ -49,9 +40,10 @@ export function mountRender(ctx) {
       }
       bh += `<rect class="asm-block${s.type === 'always' ? ' asm-block-always' : ''}" x="${l - 14}" y="${t - 32}" width="${r - l + 28}" height="${b - t + 46}" rx="10"/>`;
     }
-    gBlocks.innerHTML = bh;
-
-    // edges
+    return bh;
+  }
+  // the edges, and the case boxes' stems and bars: ids and case values through esc, points numbers
+  function edgesSvg(M, sel, sim) {
     const lanes = { l: 0, r: 0 };
     let eh = '';
     for (const e of M.edges) {
@@ -96,9 +88,10 @@ export function mountRender(ctx) {
       for (const e of M.edges) { const t = e.from === n.id && drawTarget(e); if (t) xs.push(t.x); }
       ch += `<path class="asm-case-bar" d="M${n.x},${bx.b} L${n.x},${by} M${Math.min(...xs)},${by} L${Math.max(...xs)},${by}"/>`;
     }
-    gEdges.innerHTML = ch + eh;
-
-    // nodes
+    return ch + eh;
+  }
+  // the boxes: names, actions, conditions and codes through esc; types from a fixed list; numbers
+  function nodesSvg(M, sel, sim, diagBy, enc, coverage) {
     const inAlways = new Set();
     for (const a of M.nodes) if (a.type === 'always') for (const id of blockMembers(a.id)) inAlways.add(id);
     let nh = '';
@@ -176,7 +169,22 @@ export function mountRender(ctx) {
       }
       nh += `<g class="${cls.join(' ')}" data-node="${esc(n.id)}" transform="translate(${n.x},${n.y})">${inner}</g>`;
     }
-    gNodes.innerHTML = nh;
+    return nh;
+  }
+  function render() {
+    const { M, sel, diags, sim, coverage } = state();   // (sim: the Try it panel's present cycle, asm-sim.js view(), #2880)
+    const diagBy = new Map();
+    for (const d of diags) {
+      if (!d.nodeId) continue;
+      const cur = diagBy.get(d.nodeId);
+      if (!cur || (cur === 'warning' && d.severity === 'error') || cur === 'info') diagBy.set(d.nodeId, d.severity);
+    }
+    let enc = new Map();
+    try { enc = new Map(stateEncoding(M).map((s) => [s.id, s])); } catch { /* ignore */ }
+
+    gBlocks.innerHTML = trustedHtml(blocksSvg(M));
+    gEdges.innerHTML = trustedHtml(edgesSvg(M, sel, sim));
+    gNodes.innerHTML = trustedHtml(nodesSvg(M, sel, sim, diagBy, enc, coverage));
     drawSvgBarsIn(gNodes, '.asm-text');   // (the Engineering notation's bars: lines over their letters, #4484)
 
     const ns = M.nodes.filter((n) => n.type === 'state').length;

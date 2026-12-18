@@ -46,7 +46,7 @@ export function mountPartEditor(container, opts = {}) {
   const hist = [JSON.stringify(M)];
   let hi = 0, destroyed = false;
 
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = h('div', { class: 'asm-editor part-editor', tabindex: '0' });
   container.append(root);
   // ---------------------------------------------------------------- toolbar
@@ -309,7 +309,7 @@ export function mountPartEditor(container, opts = {}) {
     canUndo: () => !readOnly && hi > 0,
     canRedo: () => !readOnly && hi < hist.length - 1,
     check, selectPin, readOnly: () => readOnly,
-    destroy() { destroyed = true; tryDock.destroy(); container.innerHTML = ''; },
+    destroy() { destroyed = true; tryDock.destroy(); container.replaceChildren(); },
     get destroyed() { return destroyed; },
   };
 }
