@@ -4,6 +4,16 @@ What changed in each version of @silinx/msp430-gcc, TI's MSP430 toolchain in Web
 first. Its versions are its own (semver, 0.x until its API is stable), apart from Silinx's. What changed since the last
 release is in [changes/](changes/).
 
+## 0.2.0
+
+In detail:
+
+- **A failed build leaves `process.exitCode` as it was (#7372):** in Node, Emscripten's runtime set `process.exitCode`
+  to a tool's non-zero exit (cc1 on a C error, ld on an overflow), so a process whose build failed on purpose exited 1;
+  the driver's `run` keeps it as it was around each tool's run.
+- **An assembly source's lines for a debugger (#7071):** `compileSteps` gives `as` `-g` for a `.s` and a `.S` when
+  `debug` is on (the default), so an assembly program's ELF has its DWARF line table; a C source's lines remain cc1's.
+
 ## 0.1.0
 
 In short:

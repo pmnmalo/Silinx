@@ -4,6 +4,14 @@ What changed in each version of @silinx/xc16, Microchip's XC16 compiler in WebAs
 first. Its versions are its own (semver, 0.x until its API is stable), apart from Silinx's. What changed since the last
 release is in [changes/](changes/).
 
+## 0.1.1
+
+In detail:
+
+- **Published by its release workflow (#7893):** `silinx-xc16.yml` publishes the package with npm's trusted publishing
+  (GitHub's OIDC, no token) and its provenance attestation; 0.1.0 was published by hand, the package not yet on npm
+  for a trusted publisher to be set.
+
 ## 0.1.0
 
 In short:
