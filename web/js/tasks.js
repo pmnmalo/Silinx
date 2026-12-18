@@ -61,7 +61,9 @@ const ACTION = { ...taskField('action'), sim: SIM_DEF?.action };
 const NO_BENCH = 'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.';
 // (a multi-device project's, #5581: its tree's Simulate Bench and Simulate Node)
 const SYSTEM_SIM = 'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.';
-const HINT = { ...taskField('hint'), sim: SIM_DEF?.hint };
+// (the Implementation and Collaboration tabs in front: their own pages, as Start's, Design's and Simulate's, #8872)
+const HINT = { ...taskField('hint'), sim: SIM_DEF?.hint, impl: 'Run the implementation\'s processes from the Implementation panel.',
+  collab: 'Share the project, live or as a copy, or keep it in a Git repository, from the Collaboration panel.' };
 const NO_PROJECT = 'Open or create a project.';
 const L = body => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON = {
@@ -304,9 +306,10 @@ function tagDocs() {
   if (empty) {
     empty.hidden = !on() || mine > 0;
     // (no project: Start, the Start page's icon and what to do, #8388; Simulate's with the Simulation tab in front, as the
-    // Simulate task's page was, #8545; Design's otherwise)
-    const start = !app?.S.project, sim = !start && simFront(), page = sim ? 'sim' : current();
-    empty.querySelector('h2').textContent = start ? 'Start' : sim ? BAR_LABEL.sim : TASK_LABEL[current()];
+    // Simulate task's page was, #8545; Implement's and Collaborate's with theirs, #8872; Design's otherwise)
+    const start = !app?.S.project, sim = !start && simFront();
+    const page = sim ? 'sim' : !start && implFront() ? 'impl' : !start && panes.leftPage === 'collab' ? 'collab' : current();
+    empty.querySelector('h2').textContent = start ? 'Start' : BAR_LABEL[page];
     if (start) delete empty.querySelector('h2').dataset.i18nTask;
     else empty.querySelector('h2').dataset.i18nTask = 'Design';   // ("Projetar", not "Projeto": the Design pane's, #1046, #4953)
     empty.dataset.start = start ? 'on' : 'off';
@@ -316,7 +319,7 @@ function tagDocs() {
     empty.querySelector('p').textContent = start ? NO_PROJECT : sysSim ? SYSTEM_SIM : noBench ? NO_BENCH : HINT[page];
     empty.querySelector('.ico').innerHTML = ICON[start ? 'home' : page];
     const go = empty.querySelector('button');
-    go.textContent = ACTION[page];
+    go.textContent = ACTION[page] || '';
     go.disabled = !mainEnabled();
     go.hidden = true;   // (no task's page has a button: their side panels' processes, #1349, #1376, #1367, #1420)
   }

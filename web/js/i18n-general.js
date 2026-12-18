@@ -368,6 +368,8 @@ export const PT = {
   'Show or hide the messages': 'Mostrar ou esconder as mensagens', 'Maximize the document (double-click its tab)': 'Maximizar o documento (duplo clique no separador)',
   'Open a source from the Design panel.': 'Abra uma fonte no painel Projeto.',
   'Simulate the design: its waves open here.': 'Simule o projeto: as formas de onda abrem aqui.',
+  'Run the implementation\'s processes from the Implementation panel.': 'Execute os processos da implementação no painel Implementação.',   // (#8872)
+  'Share the project, live or as a copy, or keep it in a Git repository, from the Collaboration panel.': 'Partilhe o projeto, em direto ou como cópia, ou guarde-o num repositório Git, no painel Colaboração.',
   'Implement the design: synthesis, place & route and the programming file.': 'Implemente o projeto: síntese, place & route e o ficheiro de programação.',
   // a task's dot, its button's tooltip (#991): "<task> — <state>"
   'done, no warnings': 'concluído, sem avisos', 'done with warnings': 'concluído com avisos', 'errors': 'erros',
