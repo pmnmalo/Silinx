@@ -1715,6 +1715,14 @@ including file's messages name the including file.
   from a C function is not supported yet. An end keyword's label, `endfunction : f`, `endtask`, `endclass`,
   `endpackage`, `endmodule`, `endprogram`, is the name it ends (an extern body's, `C::f`, by `f`): another name is an
   error ("the end label 'g' is not the name 'f' it ends").
+- **The process class** (#8665, IEEE 1800-2017 9.7): `process p = process::self();` names the running thread (an
+  `initial` or `always`, a fork's branch); `p.status()` is `process::FINISHED`, `RUNNING`, `WAITING`, `SUSPENDED` or
+  `KILLED`; `p.kill()` ends it and the threads its forks started (a fork's branch so ended counts as done for its
+  `join`), the thread itself when it kills itself; `p.await()` waits for it to end; `p.srandom(seed)`,
+  `p.get_randstate()` and `p.set_randstate(s)` keep its own random state (`$urandom`'s stream stays the simulation's).
+  Errors: `new` ("a process is not made by new: process::self() gives the running one"), `suspend()` and `resume()`
+  ("not supported yet"), `await()` of itself at run time ("a process awaits itself: it would wait forever"). `event e;`
+  may be a block's or a function's declaration; waiting on a block's local variable is #8895's.
 - **A method of a call's result, a specialization's static members** (#8665, IEEE 1800-2017 8.13, 8.25.1): a method
   may be called on what a call returns, `f().g()` and `f().g().h()`, as a value or a statement, when it returns a class's
   object ("g() is called on a call's result, which is not a class's object" otherwise); `C #(T)::m` and `C #(T)::f(…)`

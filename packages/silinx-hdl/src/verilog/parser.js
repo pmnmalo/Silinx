@@ -64,7 +64,12 @@ class Parser {
   isTypeWord() { return this.tok.t === 'id' && (TYPEWORDS.has(this.tok.v) || this.typeNames.has(this.tok.v)); }
   // SystemVerilog's built-in classes, a type when a name or #(…) follows (mailbox m; mailbox #(int) m): otherwise a
   // Verilog name like any other (wire semaphore;), #8814
-  isBuiltinClass() { return (this.isWord('mailbox') || this.isWord('semaphore') || this.isWord('chandle')) && (this.peek().t === 'id' || this.is('#', this.peek())); }
+  // (not an instance of a module of that name, process u1 (…); but a function's return type, function chandle f (…))
+  isBuiltinClass() {
+    if (!(this.isWord('mailbox') || this.isWord('semaphore') || this.isWord('chandle') || this.isWord('process'))) return false;
+    const ret = ['function', 'automatic', 'static'].includes(this.toks[this.i - 1]?.v);
+    return (this.peek().t === 'id' && (ret || !this.is('(', this.peek(2)))) || this.is('#', this.peek());
+  }
   isTypeStart() {
     const t = this.tok;
     if (t.v === 'virtual') return this.isVirtualType();   // (a virtual interface's, #8836)
@@ -81,6 +86,12 @@ class Parser {
   }
 
   // the declarations at the start of a block: its variables, parameters, types
+  // event e, f; (after which: a module's, a block's or a function's, #8665): named events, 1-bit variables toggled by `-> e`
+  eventDecls(decls) {
+    this.next();
+    do { const loc = this.loc(); decls.push({ kind: 'signal', name: this.ident(), type: { kind: 'logic', range: null, signed: false, event: true }, init: { op: 'lit', bits: '0', signed: false, sized: true }, net: 'reg', loc }); } while (this.accept(','));
+    this.expect(';');
+  }
   // the token after the parentheses that open at token k
   afterParens(k) {
     for (let depth = 0; k < this.toks.length - 1; k++) {
@@ -96,6 +107,7 @@ class Parser {
       this.skipQualifiers();
       const life = this.lifetime();
       if (this.isAny('reg', 'integer', 'logic', 'real', 'time') || this.isTypeStart()) this.localVars(decls, life);
+      else if (this.is('event')) this.eventDecls(decls);
       else if (this.isAny('parameter', 'localparam')) {
         this.next();
         const { type } = this.paramType();
@@ -658,12 +670,7 @@ class Parser {
         items.push({ kind: 'elabtask', name: t.v, args, loc });
         return;
       }
-      if (this.is('event')) {   // named events: 1-bit variables toggled by `-> e`
-        this.next();
-        do { const loc = this.loc(); decls.push({ kind: 'signal', name: this.ident(), type: { kind: 'logic', range: null, signed: false, event: true }, init: { op: 'lit', bits: '0', signed: false, sized: true }, net: 'reg', loc }); } while (this.accept(','));
-        this.expect(';');
-        return;
-      }
+      if (this.is('event')) { this.eventDecls(decls); return; }
       if (this.isAny('parameter', 'localparam')) {
         const local = this.next().v === 'localparam' || !topLevel;
         const { type } = this.paramType();

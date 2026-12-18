@@ -479,6 +479,7 @@ export class Simulator {
       }
       if (r.done) {
         rt.done = true;
+        if (rt.proc) this.procEnded(rt);   // (its process's await(), #8665)
         if (rt.fork) this.threadDone(rt, r.value);
         else if (this.programProcs && isProgram(rt.p) && !--this.programProcs) this.finish('program');
         return;
@@ -508,6 +509,10 @@ export class Simulator {
         rt.waitKids = true;
       } else if (req.disableFork) {
         this.killKids(rt);
+        val = undefined; continue;
+      } else if (req.kill) {   // (a process's kill(): its thread, maybe this one or one it runs in, #8665)
+        this.killProcess(req.kill);
+        if (rt.done) return;
         val = undefined; continue;
       }
       return;
@@ -551,10 +556,22 @@ export class Simulator {
     rt.kids.clear();
   }
   killThread(kid) {
-    kid.done = true;
+    kid.done = kid.killed = true;
+    if (kid.proc) this.procEnded(kid);
     const rec = kid.rec;
     if (rec && !rec.fired) { rec.fired = true; for (const tr of rec.triggers) tr.sig.waiters.delete(rec); }
     this.killKids(kid);
+  }
+
+  // a process's kill() (sv-process.js, #8665): thread rt and its forks' threads end; a fork's branch counts as done
+  killProcess(rt) {
+    this.killThread(rt);
+    if (rt.fork && rt.parent.kids?.has(rt)) this.threadDone(rt, undefined);
+  }
+  // thread rt ended: those waiting on its process's await() look again
+  procEnded(rt) {
+    const s = rt.proc.sig;
+    this.changed(s, s.val, s.val === V.ZERO ? V.ONE : V.ZERO);
   }
 
   start() {
