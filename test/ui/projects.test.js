@@ -800,7 +800,12 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   // error, and the existing project is still there
   const bad = path.join(env.tmp, 'broken.zip');
   const bytes = await fs.readFile(silinxZip);
-  for (let i = 64; i < bytes.length / 2; i++) bytes[i] ^= 0x5a;   // (the first entries' data; the directory at the end kept)
+  // (the data of its entries after the first, silinx.json, which the window reads (#8849): their local headers, from the
+  // second, found by their signature; the directory at the end kept)
+  const heads = [];
+  for (let i = 0; i + 4 <= bytes.length; i++) if (bytes.readUInt32LE(i) === 0x04034b50) heads.push(i);
+  const cd = bytes.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  for (const [k, h] of heads.slice(1).entries()) for (let i = h + 30 + bytes.readUInt16LE(h + 26); i < (heads[k + 2] ?? cd); i++) bytes[i] ^= 0x5a;
   await fs.writeFile(bad, bytes);
   await page.setFiles(FILE, [bad]);
   await page.fill('.dlg-overlay input[type=text]', 'ZipCopy');
