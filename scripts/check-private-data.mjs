@@ -26,6 +26,7 @@ import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { escRegExp } from '../core/escape.js';
+import { UVM_TARBALL } from '../core/uvm-lib.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -469,6 +470,13 @@ const readBlob = (root, sha) => execFileSync('git', ['cat-file', 'blob', sha], {
 const SOURCES_ONLY = new Set(['e-mail address', 'IP address', 'IPv6 address', 'MAC address', 'computer name', 'computer or user in a setting',
   'login (user@address)', 'login (user@name)', 'network path']);
 
+// a third-party download a job publishes as its publisher made it, known by its pinned SHA-256 (#8899): Accellera's
+// UVM tarball (core/uvm-lib.js, the site's assets/vendor/uvm/), whose documents name Accellera's lists and the folders
+// of its own build; not checked, as a package of node_modules/ is not (the same bytes only: any other file, at any path,
+// is scanned)
+const PINNED_DOWNLOADS = new Set([UVM_TARBALL.sha256]);
+const pinnedDownload = (buf) => PINNED_DOWNLOADS.has(crypto.createHash('sha256').update(buf).digest('hex'));
+
 /** The files under `paths` (a file, or a folder's files, recursively; links not followed): what a job publishes (#6918),
  *  each under its path as given, scanned as bytes as the tracked files are, for what a build may add: a home or
  *  temporary folder with a user's name, this computer's ssh machine, a private name, a key, a token, a password,
@@ -478,7 +486,10 @@ export function scanFiles(paths) {
   const walk = (p) => {
     const st = fs.lstatSync(p);
     if (st.isDirectory()) for (const e of fs.readdirSync(p).sort()) walk(path.join(p, e));
-    else if (st.isFile()) out.push(...scanBuffer(p.split(path.sep).join('/'), fs.readFileSync(p)));
+    else if (st.isFile()) {
+      const buf = fs.readFileSync(p);
+      if (!pinnedDownload(buf)) out.push(...scanBuffer(p.split(path.sep).join('/'), buf));
+    }
   };
   for (const p of paths) walk(p);
   // an archive's file (archive:path): the repository's own file under its path in the archive, as its top folder's

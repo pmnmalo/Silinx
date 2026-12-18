@@ -602,3 +602,24 @@ test('#7805 regression: the site\'s copy of the ESP32\'s JSPI build passes (Emsc
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('#8899 a published folder: the pinned UVM tarball as Accellera made it not checked (its SHA-256); any other file at its path is', async () => {
+  const { uvmTarballPath } = await import('../server/uvm-lib.js');
+  const real = await uvmTarballPath();   // (the tarball the site publishes: downloaded once, checked, kept)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-8899-'));
+  try {
+    const at8899 = path.join(dir, 'assets', 'vendor', 'uvm');
+    fs.mkdirSync(at8899, { recursive: true });
+    fs.copyFileSync(real, path.join(at8899, 'uvm-core-2020.3.1.tar.gz'));
+    // (its documents name Accellera's lists and the folders of its own build: found when it is scanned as any file)
+    assert.ok(scanBuffer('x.tar.gz', fs.readFileSync(real)).some((x) => /home folder/.test(x.kind)));
+    assert.deepEqual(scanFiles([dir]), []);
+    // (another file under its name: scanned, its gzip holding no tar refused as an archive not read)
+    fs.writeFileSync(path.join(at8899, 'uvm-core-2020.3.1.tar.gz'), zlib.gzipSync(Buffer.from('a text\n')));
+    assert.deepEqual(scanFiles([dir]).map((x) => `${x.kind}: ${x.text}`), ['archive not read: uvm-core-2020.3.1.tar']);
+    // (and a file of the build beside it, as any)
+    const home = ['', 'home', 'carol'].join('/');
+    fs.writeFileSync(path.join(at8899, 'notes.txt'), `see ${home}/x\n`);
+    assert.ok(scanFiles([dir]).some((x) => x.text === home));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
