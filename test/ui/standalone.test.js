@@ -486,16 +486,24 @@ const FAKE_FOLDER = (url) => `(() => {
   };
 })();`;
 const NO_FOLDER_API = 'Object.defineProperty(window, "showDirectoryPicker", { value: undefined, configurable: true, writable: true });';
-const startEntries = (page) => page.eval(() => [...document.querySelectorAll('#start-page .start-storage .entry')]
-  .map((e) => ({ text: e.textContent.trim(), link: !!e.querySelector('a'), title: e.title || '' })));
-// where the projects are kept, as the Start page's Where Projects Are Kept says it (no status bar since #6413): the page
-// rendered as it is when shown
-const statusStorage = (page) => page.eval(async () => {
-  await window.SilinxApp.renderStartPage();
-  const t = document.querySelector('#start-page .start-storage .entry')?.textContent.trim() ?? '';
-  const m = /^In the folder (.+) on the disk\.$/.exec(t);
-  return m ? `Storage: folder ${m[1]}` : t === 'In this browser\'s storage.' ? 'Storage: this browser' : t;
-});
+// Open Project's place (#8874, the Start page's Where Projects Are Kept before it): the option checked, the folder shown,
+// its buttons, links and lines; the dialog opened and closed (by its buttons' places: in any language)
+const placeOf = () => {
+  const b = document.querySelector('.dlg-overlay .open-project-place');
+  return { checked: b.querySelector('input:checked')?.value ?? null, folderOff: b.querySelector('input[value=folder]').disabled,
+    folder: b.querySelector('.opp-folder, .opp-none')?.textContent ?? null, buttons: [...b.querySelectorAll('button')].map((x) => x.textContent),
+    links: [...b.querySelectorAll('a')].map((x) => x.textContent), hints: [...b.querySelectorAll('.hint')].map((x) => x.textContent),
+    title: b.querySelector('label.opp-option').title || '' };
+};
+const openPlace = async (page) => {
+  await page.menu('File', 'Open Project…');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .open-project-place .opp-row'), [], { what: 'Open Project\'s place' });
+};
+const closePlace = async (page) => { await page.click('.dlg-overlay .dlg-buttons button', { index: 2 }); await page.waitNoDialog(); };
+const startEntries = async (page) => { await openPlace(page); const r = await page.eval(placeOf); await closePlace(page); return r; };
+// where the projects are kept (no status bar since #6413, no Start page's box since #8874): the storage in use
+// (as Open Project's place says it)
+const statusStorage = async (page) => { const p = await startEntries(page); return p.checked === 'folder' ? `Storage: folder ${p.folder}` : 'Storage: this browser'; };
 // the File menu's storage items, as its definition has them (the Silinx interface shows no menu bar, #1321: the
 // commands its header and the harness's page.menu run)
 const fileMenu = (page) => page.eval(() => {
@@ -1019,17 +1027,14 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
     await page.eval(async (url) => window.__fakeRoot && (await import(url)).flushFake(window.__fakeRoot), fakeUrl).catch(() => {});   // the fake folder written
     await page.goto(siteUrl);
     await page.waitFor(() => window.SilinxApp?.S.menus?.length && window.Silinx.devices
-      && document.querySelector('#start-page .start-storage .entry, #hier .lbl'), [], { what: 'site boot' });
+      && document.querySelector('#start-page .start-box, #hier .lbl'), [], { what: 'site boot' });
   };
   const files = () => page.eval(async (url) => (await import(url)).dump(window.__fakeRoot), fakeUrl);
   await boot();
   await page.waitConsole(/Browser edition: projects are stored in this browser \(File > Export Project \(\.zip\)… to keep a copy; File > Open Workspace Folder… keeps them in a folder on the disk\)\. Implement Design/);
   assert.equal(await statusStorage(page), 'Storage: this browser');
   assert.deepEqual(await fileMenu(page), [{ label: 'Open Workspace Folder…', disabled: false, title: '' }]);
-  assert.deepEqual(await startEntries(page), [
-    { text: 'In this browser\'s storage.', link: false, title: '' },
-    { text: 'Open Workspace Folder…', link: true, title: '' },
-  ]);
+  assert.deepEqual(await startEntries(page), { checked: 'browser', folderOff: false, folder: 'No folder chosen.', buttons: ['Choose Folder…'], links: [], hints: ['Clearing the browser\'s data loses the projects kept in its storage.'], title: '' });
   // a project in the browser's storage, then the folder
   await newProject(page, 'InBrowser', 'blinky-fpga');
   await page.menu('File', 'Open Workspace Folder…');
@@ -1047,8 +1052,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   await page.waitNoDialog();
   assert.deepEqual(await fileMenu(page), [{ label: 'Open Workspace Folder…', disabled: false, title: '' },
     { label: 'Copy Browser Projects to the Folder', disabled: false, title: '' }, { label: 'Use Browser Storage', disabled: false, title: '' }]);
-  await page.waitFor(() => /In the folder/.test(document.querySelector('#start-page .start-storage')?.textContent || ''));
-  assert.deepEqual((await startEntries(page)).map((e) => e.text), ['In the folder Silinx-projects on the disk.', 'Open Workspace Folder…', 'Copy Browser Projects to the Folder', 'Use Browser Storage']);
+  assert.deepEqual(await startEntries(page), { checked: 'folder', folderOff: false, folder: 'Silinx-projects', buttons: ['Change Folder…'], links: ['Copy Browser Projects to the Folder'], hints: ['Clearing the browser\'s data loses the projects kept in its storage.'], title: '' });
   // a project created and edited in the folder: a project folder as the full application's
   await newProject(page, 'Disk', 'stopwatch-fpga');
   // (New Project opens it on its bench, #6834: waited for, the file then opened over it)
@@ -1132,23 +1136,23 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   await page.eval(() => localStorage.setItem('__fakefs.permission', 'prompt'));
   await boot();
   await page.waitConsole(/Waiting for the browser's permission to the workspace folder 'Silinx-projects'…/);
-  await page.waitConsole(/The workspace folder 'Silinx-projects' needs the browser's permission again: Start page > Reopen Silinx-projects\./, { timeout: 20000 });
+  await page.waitConsole(/The workspace folder 'Silinx-projects' needs the browser's permission again: File > Reopen Silinx-projects\./, { timeout: 20000 });
   assert.equal(await page.eval(() => window.Silinx.project), null);
   assert.equal(await statusStorage(page), 'Storage: this browser');
   await page.eval(() => localStorage.removeItem('__fakefs.answerAfter'));
   // after a browser restart the permission is asked again (a click: Reopen <folder>)
   await page.eval(() => localStorage.setItem('__fakefs.permission', 'prompt'));
   await boot();
-  await page.waitConsole(/The workspace folder 'Silinx-projects' needs the browser's permission again: Start page > Reopen Silinx-projects\./);
+  await page.waitConsole(/The workspace folder 'Silinx-projects' needs the browser's permission again: File > Reopen Silinx-projects\./);
   assert.equal(await page.eval(() => window.Silinx.project), null);
   assert.equal(await statusStorage(page), 'Storage: this browser');
-  assert.deepEqual(await startEntries(page), [
-    { text: 'In this browser\'s storage.', link: false, title: '' },
-    { text: 'Reopen Silinx-projects', link: true, title: '' },
-    { text: 'Open Workspace Folder…', link: true, title: '' },
-  ]);
+  assert.deepEqual(await startEntries(page), { checked: 'browser', folderOff: false, folder: 'Silinx-projects', buttons: ['Change Folder…', 'Reopen Silinx-projects'], links: [], hints: ['Clearing the browser\'s data loses the projects kept in its storage.'], title: '' });
   assert.deepEqual((await fileMenu(page)).map((i) => i.label), ['Open Workspace Folder…', 'Reopen Silinx-projects']);
-  await page.click('#start-page .start-storage a', { text: 'Reopen Silinx-projects' });
+  // (Open Project's Reopen <folder>, #8874: the folder the storage, the dialog's list its projects)
+  await openPlace(page);
+  await page.click('.dlg-overlay .open-project-place .opp-reopen');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .open-project-place input:checked')?.value === 'folder', [], { what: 'the folder chosen' });
+  await closePlace(page);
   await page.waitConsole(/Projects are now kept in the folder 'Silinx-projects' on the disk/);
   assert.equal(await page.eval(() => window.__fakeRoot.queryPermission({ mode: 'readwrite' })), 'granted');
   // (#4667: the project the reload left closed for want of the permission, reopened where it was: its file in front)
@@ -1252,33 +1256,33 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   await boot();
   await page.waitConsole(/Browser edition: projects are stored in this browser/);
   assert.doesNotMatch(await page.consoleText(), /needs the browser's permission again/);
-  assert.deepEqual((await startEntries(page)).map((e) => e.text), ['In this browser\'s storage.', 'Reopen Silinx-projects', 'Open Workspace Folder…']);
-  // in Portuguese: the Start page (texts and tooltips) translated (the Silinx interface: no status bar, #1039, no menu bar, #1321)
+  assert.deepEqual((await startEntries(page)).buttons, ['Change Folder…', 'Reopen Silinx-projects']);
+  // in Portuguese: Open Project's place (texts and tooltips) translated (the Silinx interface: no status bar, #1039, no menu
+  // bar, #1321; the Start page's box gone, #8874)
   const texts = async () => {
-    await page.leftTab('start');
+    await openPlace(page);
     await page.eval(TEXTS);
-    return page.eval(() => window.__uiTexts(document.getElementById('start-page')));
+    const t = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay .open-project-place')));
+    await closePlace(page);
+    return t;
   };
   const en = await texts();
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await boot();
   const pt = await texts();
-  assert.ok(pt.includes('Reabrir Silinx-projects') && pt.includes('Onde Ficam os Projetos'), pt.join(' | '));
+  assert.ok(pt.includes('Reabrir Silinx-projects') && pt.includes('Armazenamento do Navegador') && pt.includes('Mudar de Pasta…'), pt.join(' | '));
   assert.deepEqual(untranslated(en, pt, [/^(InBrowser|Disk|Silinx-projects)$/]), []);
 }, { url: () => 'about:blank', skip: chromeOnly, timeout: 120000 });
 
 uiTest('browser edition without the File System Access API (Firefox, Safari): Open Workspace Folder… disabled, and why', E, async (page) => {
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_FOLDER_API });
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp?.S.menus?.length && document.querySelector('#start-page .start-storage'), [], { what: 'site boot' });
+  await page.waitFor(() => window.SilinxApp?.S.menus?.length && document.querySelector('#start-page .start-box'), [], { what: 'site boot' });
   await page.waitConsole(/Browser edition: projects are stored in this browser \(File > Export Project \(\.zip\)… to keep a copy\)\. Implement Design/);
   assert.equal(await statusStorage(page), 'Storage: this browser');
   assert.deepEqual(await fileMenu(page), [{ label: 'Open Workspace Folder…', disabled: true, title: UNSUPPORTED }]);
-  assert.deepEqual(await startEntries(page), [
-    { text: 'In this browser\'s storage.', link: false, title: '' },
-    { text: 'Open Workspace Folder…', link: false, title: UNSUPPORTED },
-    { text: 'A folder on the disk needs Chrome or Edge.', link: false, title: '' },
-  ]);
+  assert.deepEqual(await startEntries(page), { checked: 'browser', folderOff: true, folder: 'No folder chosen.', buttons: [], links: [],
+    hints: ['A folder on the disk needs Chrome or Edge.', 'Clearing the browser\'s data loses the projects kept in its storage.'], title: UNSUPPORTED });
   // the browser's storage works as before
   await newProject(page, 'NoFolder', 'blinky-fpga');
   assert.ok(await page.eval(() => JSON.parse(localStorage.getItem('silinx.standalone.project:NoFolder')).json.name === 'NoFolder'));

@@ -293,7 +293,7 @@ export const CONSOLE_PT_PATTERNS = [
     'Edição de desenvolvimento (feita a partir do main, não uma versão): os seus projetos ficam à parte dos da edição estável, $1 (uma pasta de trabalho no disco pode ser aberta pelas duas).'],
   [/^Programmers found: (none \(install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT\)|.+)$/,
     (m, l) => `Programadores encontrados: ${l.startsWith('none (') ? 'nenhum (instale o openFPGALoader, o xc3sprog, o Digilent Adept ou o iMPACT do ISE)' : l}`],
-  [/^The workspace folder '(.+)' needs the browser's permission again: Start page > Reopen \1\.$/, "A pasta de trabalho '$1' precisa de novo da permissão do navegador: Página inicial > Reabrir $1."],
+  [/^The workspace folder '(.+)' needs the browser's permission again: File > Reopen \1\.$/, "A pasta de trabalho '$1' precisa de novo da permissão do navegador: Ficheiro > Reabrir $1."],
   [/^Waiting for the browser's permission to the workspace folder '(.+)'…$/, "À espera da permissão do navegador para a pasta de trabalho '$1'…"],
   [/^Projects are kept in the folder '(.+)' on the disk \(the browser's permission came late\)\.$/, "Os projetos são guardados na pasta '$1' no disco (a permissão do navegador chegou tarde)."],
   // the project's (web/js/design.js, project.js, project-watch.js, processes.js, wizards.js)

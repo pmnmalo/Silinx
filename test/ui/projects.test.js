@@ -276,16 +276,42 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
 
-// #1297: the application's Start page says where its projects are kept (the server's workspace folder), information only
-uiTest('#1297 the Start page of the application: Where Projects Are Kept, the workspace folder, no browser commands; Portuguese', E, async (page) => {
-  await page.leftTab('start');
-  const box = () => page.eval(() => { const b = document.querySelector('#start-page .start-storage'); return b && { h3: b.querySelector('h3').textContent, entries: [...b.querySelectorAll('.entry')].map((e) => e.textContent), links: b.querySelectorAll('a').length }; });
-  await page.waitFor(() => !!document.querySelector('#start-page .start-storage'), [], { what: 'the box' });
-  assert.deepEqual(await box(), { h3: 'Where Projects Are Kept', entries: ['In the workspace folder on the disk:', env.server.workspace], links: 0 });
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => document.querySelector('#start-page .start-storage h3')?.textContent === 'Onde Ficam os Projetos', [], { what: 'Portuguese' });
-  assert.deepEqual((await box()).entries, ['Na pasta de trabalho no disco:', env.server.workspace], 'the folder not translated');
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+// #8874: the Start tab and page only with no project open: a project opened hides them (the Design page in front), Close
+// Project brings them back; the page asked for with a project (a command's, a kept view's) is the Design page
+uiTest('#8874 the Start tab only with no project open: hidden once one opens, back after Close Project', E, async (page) => {
+  await makeProject(env, { name: 'NoStart', template: 'gates-fpga' });
+  await page.eval(() => window.SilinxApp.closeProject?.());
+  const tabs = () => page.eval(() => ({ tabs: [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page),
+    start: !document.querySelector('.left-page[data-page=start]').hidden, page: document.getElementById('left').dataset.page }));
+  await page.waitFor(() => !window.Silinx.project && document.getElementById('left').dataset.page === 'start', [], { what: 'no project: the Start page' });
+  assert.deepEqual((await tabs()).start, true);
+  assert.ok((await tabs()).tabs.includes('start'));
+  // opened from the Start page's Open Project…: no Start tab, the Design page in front
+  await page.click('#start-page .entry a', { text: 'Open Project…' });
+  await page.waitDialog('Open Project');
+  await page.dblclick('.dlg-overlay table.grid tr', { text: 'NoStart' });
+  await page.waitFor(() => window.Silinx.project?.name === 'NoStart', [], { what: 'the project open' });
+  await page.waitNoDialog();
+  await page.waitFor(() => document.getElementById('left').dataset.page === 'design', [], { what: 'the Design page' });
+  let t = await tabs();
+  assert.equal(t.start, false);
+  assert.ok(!t.tabs.includes('start') && t.tabs.includes('design'), t.tabs.join());
+  // the Start page asked for with a project: the Design page instead
+  await page.eval(() => window.SilinxApp.showLeftPage('start'));
+  t = await tabs();
+  assert.deepEqual([t.start, t.page], [false, 'design']);
+  // Close Project: the Start tab and page back
+  await page.menu('File', 'Close Project');
+  await page.waitFor(() => !window.Silinx.project && !document.querySelector('.left-page[data-page=start]').hidden, [], { what: 'closed: the Start page' });
+  t = await tabs();
+  assert.ok(t.tabs.includes('start') && !t.tabs.includes('design'), t.tabs.join());
+  assert.equal(t.page, 'start');
+  // a project opened by other means (the Recent Projects' list): no Start tab either
+  await page.waitFor(() => [...document.querySelectorAll('#start-page .entry[data-recent] a')].some((a) => a.textContent === 'NoStart'), [], { what: 'the recent project listed' });
+  await page.click('#start-page a', { text: 'NoStart' });
+  await page.waitFor(() => window.Silinx.project?.name === 'NoStart' && document.getElementById('left').dataset.page === 'design', [], { what: 'reopened' });
+  assert.ok(!(await tabs()).tabs.includes('start'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
 uiTest('open, switch and close projects (Open Project dialog, Recent Projects, Start page)', E, async (page) => {
@@ -673,11 +699,11 @@ const startPage = (page) => page.eval(() => {
 uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first in Project Commands, then the Silinx and Xilinx imports and exports, no git group', E, async (page) => {
   await page.eval(() => window.SilinxApp.closeProject?.());
   await page.leftTab('start');
-  await page.waitFor(() => document.querySelectorAll('#start-page .start-box .entry').length >= 4, [], { what: 'the Start page' });
+  await page.waitFor(() => document.querySelectorAll('#start-page .start-box .entry').length >= 3, [], { what: 'the Start page' });
   // (Share Project: the main toolbar's and the File menu's, #3716)
   assert.deepEqual(await startPage(page), { buttons: 0, top: true, commands: [
     // (no git group: the Collaboration tab's, shown with no project too, #4619)
-    'New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)… (disabled)', 'Close Project (disabled)'] });
+    'New Project…', 'Open Project…', 'Import Project…'] });
   // drawn again with a project open (a late drawing while one opens): the same page kept, only its host's attribute
   // changes, so that a click pressed before is not lost (#494, #1222)
   assert.deepEqual(await page.eval(async () => {
@@ -699,20 +725,6 @@ uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first i
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  // a project open: the exports enabled, downloading its zips
-  await makeProject(env, { name: 'StartZip', template: 'blinky-fpga', board: 'basys2' });
-  await page.openProject('StartZip');
-  await page.leftTab('start');
-  await page.waitFor(() => document.getElementById('start-page').hasAttribute('data-project'), [], { what: 'the exports enabled' });
-  assert.deepEqual((await startPage(page)).commands, ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);
-  // (the software chosen in the export's window, #3703)
-  for (const [id, zip] of [['silinx', 'StartZip-silinx.zip'], ['xilinx', 'StartZip.zip']]) {
-    await page.click('#start-page .entry a', { text: 'Export Project (.zip)…' });
-    await page.waitDialog('Export Project');
-    await page.click(`.dlg-overlay input[data-field=software-${id}]`);
-    await page.dialogButton('Export');
-    await waitDownload(page, zip);
-  }
   await page.click('#start-page .entry a', { text: 'Import Project…' });
   await page.waitDialog('Import Project');
   await page.dialogButton('Cancel');
@@ -720,7 +732,8 @@ uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first i
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#start-page .start-box .entry a')?.textContent === 'Novo Projeto…', [], { what: 'the commands in Portuguese' });
-  assert.deepEqual((await startPage(page)).commands, ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…', 'Exportar Projeto (.zip)…', 'Fechar Projeto']);
+  assert.deepEqual((await startPage(page)).commands, ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…']);
+  // (a project open: no Start page, #8874; its exports the File menu's and the toolbar's)
   // the File menu's: Import Project…, a folder, a .zip or a .xise (#3965); the export a .zip only (#4132)
   const fileMenu = () => page.eval(async () => {
     const { t } = await import('/js/i18n.js');

@@ -273,7 +273,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'list_projects', title: 'List the projects',
-    description: 'The projects of the Silinx workspace, with their top module, device and board, the devices on their benches, and where each is kept (the workspace folder, its GitHub repository).',
+    description: 'The projects of the Silinx workspace folder (the place Open Project\'s Workspace Folder lists), with their top module, device and board, the devices on their benches, and where each is kept (the workspace folder, its GitHub repository).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run() {

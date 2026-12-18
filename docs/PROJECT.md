@@ -1,7 +1,10 @@
 # Silinx project model
 
 A project is a directory under the workspace (default `~/Silinx-projects`, override with
-`SILINX_WORKSPACE`) containing `silinx.json`:
+`SILINX_WORKSPACE`) containing `silinx.json`. The browser edition keeps its projects in its own storage or in a workspace
+folder on the disk, chosen in Open Project (#8874: Workspace Folder or Browser Storage, its list the projects of the place
+chosen; [UI-GUIDELINES.md](UI-GUIDELINES.md)); the application's is its workspace folder, which Open Project shows and the
+MCP's `list_projects` lists:
 
 ```json
 {
@@ -832,7 +835,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843) |
 | GET | /templates | the examples' names, in the interface's order (`core/examples.js`; the multi-device ones only where benches of several devices are on) |
 | GET | /templates/:name/files | `{ project, files }`: an example's silinx.json and its files' texts (#2826) |
-| GET | /workspace | `{ folder }`: where the projects are kept (#1297) |
+| GET | /workspace | `{ folder }`: where the projects are kept (#1297; Open Project's Workspace Folder, #8874) |
 | GET | /devices | the parts of every ISE 14.7 WebPACK family (Spartan-3, -3E, -3A / 3AN, -3A DSP, Spartan-6, Virtex-4, -5, -6), the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5, Gowin GW1N, GateMate, MachXO2 and MachXO3 families and Intel's MAX 10, Cyclone IV E and Cyclone V + boards database (`core/devices.js` getDeviceDb: `families`, `allParts`, `allBoards`, `parts`, `boards`, `packages`…; server/devices.js) |
 | GET | /toolchain | detected toolchains (`?project=`: also `open`, whether the Silinx toolchain implements its device): `{ platform, config, configPath, ise, silinx, iseRun, vivado, quartus, deviceBuilder, programmers, helpers, dockerImage, redact }` |
 | PUT | /toolchain | save toolchain settings (`~/.silinx/config.json`) -> as GET |

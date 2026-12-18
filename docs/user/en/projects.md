@@ -18,7 +18,7 @@ computer to another, and how their history is kept: by Silinx's own versions, or
 - **In the browser**, at first: the projects are kept in this browser, on this computer. Clearing the browser's data
   deletes them, so keep a copy: a project kept only in the browser and not backed up for 7 days is said once in the
   console when it opens, with **Export Project (.zip)** and **Store Project in a GitHub Repository…** beside it.
-- **In a folder of your disk** (Chrome and Edge): *File ▸ Open Workspace Folder…* (also on the Start page) and a
+- **In a folder of your disk** (Chrome and Edge): *File ▸ Open Workspace Folder…* (or *Workspace Folder* in Open Project) and a
   folder chosen, for instance a new `Silinx-projects` in your Documents. Each project is then an ordinary folder in
   it, which can be zipped and handed in. *File ▸ Copy Browser Projects to the Folder* copies the projects you had in
   the browser; *File ▸ Use Browser Storage* goes back to the browser. Firefox and Safari cannot open a folder: there
@@ -26,7 +26,9 @@ computer to another, and how their history is kept: by Silinx's own versions, or
 - **With Silinx running on your computer** (the local server), in `Silinx-projects` in your user folder, as ordinary
   folders: copied, backed up or zipped as any other.
 
-The Start page's *Where Projects Are Kept* says where the projects are kept. *File ▸ Rename Project…* renames a project and its folder (a git
+*File ▸ Open Project…* says where the projects are kept, above its list: in the browser, **Workspace Folder** (the
+folder, *Choose Folder…* or *Change Folder…*) or **Browser Storage**, chosen there, its list the projects of the place
+chosen; with Silinx running on your computer, the workspace folder, its path. *File ▸ Rename Project…* renames a project and its folder (a git
 repository's too, its GitHub repository kept).
 
 ## Export and import

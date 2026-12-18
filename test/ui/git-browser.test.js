@@ -392,8 +392,8 @@ uiTest('#3968 #4619 the browser edition opened fresh: the Start page without Git
   await page.eval(() => { for (const s of [localStorage, sessionStorage]) s.removeItem('silinx.github-token'); window.SilinxApp.closeProject?.(); });
   await page.eval(() => localStorage.removeItem('silinx.lastProject'));
   for (const [lang, start, repo] of [
-    ['en', ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project'], ['Sign in with GitHub…', 'Open from GitHub Repository…', 'Store Project in a GitHub Repository… (disabled)']],
-    ['pt', ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…', 'Exportar Projeto (.zip)…', 'Fechar Projeto'], ['Iniciar sessão no GitHub…', 'Abrir do Repositório GitHub…', 'Guardar o Projeto num Repositório GitHub… (disabled)']],
+    ['en', ['New Project…', 'Open Project…', 'Import Project…'], ['Sign in with GitHub…', 'Open from GitHub Repository…', 'Store Project in a GitHub Repository… (disabled)']],
+    ['pt', ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…'], ['Iniciar sessão no GitHub…', 'Abrir do Repositório GitHub…', 'Guardar o Projeto num Repositório GitHub… (disabled)']],
   ]) {
     await page.eval((l) => (l === 'pt' ? localStorage.setItem('silinx.lang', 'pt') : localStorage.removeItem('silinx.lang')), lang);
     await boot(page);
