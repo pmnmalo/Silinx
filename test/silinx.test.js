@@ -268,9 +268,9 @@ test('theme.css: the pages\' own colours have a dark value; no colour written in
   }
   // (an LED's colour, the board's: written by no script since #4684; the old view's emulator-paint.js gone with #8372 phase 6)
   assert.deepEqual(found, [
+    "about-dialog.js: background: '#c4161c'",
+    "about-dialog.js: color: '#fff'",
     "fpgaview.js: color = '#4e79a7'",
-    "wizards.js: background: '#c4161c'",
-    "wizards.js: color: '#fff'",
   ]);
   // the Try it panel's boxes' style sheet: the page's parts (not a board's, a monitor's or a terminal's) in theme colours
   // (the Board Emulator's bar, status line, log and board note gone with its layouts, #8540)

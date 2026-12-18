@@ -28,7 +28,9 @@ import { bootSize, eagerSize, why } from '../scripts/boot-size.mjs';
 // on 2026-12-17 Yjs off the start-up (#8442: a drawing's editor and its view settings read without the live binding,
 // collab-editor.js and core/collab-kinds.js): 682 → 645 modules, 3,736 → 3,623 KiB, the budget lowered with the same
 // headroom; then main at 3,626 KiB, the diagnostics' help (core/hints.js) loaded after start-up (#8785): 643 modules,
-// 3,570 KiB, the budget kept as it was, for the HDL front end's SystemVerilog test benches (#8664) and PSL (#8774)
+// 3,570 KiB, the budget kept as it was, for the HDL front end's SystemVerilog test benches (#8664) and PSL (#8774);
+// then main at 646 modules and 3,627 KiB, the About dialog and the components' list (web/js/about-dialog.js,
+// core/third-party.js) loaded on first use (#8890): 645 modules, 3,607 KiB, the budget kept as it was, for UVM (#8665)
 const BUDGET = { modules: 646, eagerKiB: 3629 };
 
 const size = bootSize();
@@ -125,6 +127,13 @@ test('#5093 why: the static chain from app.js to a module', () => {
   assert.deepEqual(why(graph, 'web/js/app.js'), ['web/js/app.js']);
   assert.equal(why(graph, 'core/x.js'), null);   // (reached from no chain of the entry's)
   assert.equal(why(graph, 'core/none.js'), null);
+});
+
+test('#8890 the About dialog and the open-source components\' list load on first use, not at start-up', async () => {
+  const r = await size;
+  for (const late of ['web/js/about-dialog.js', 'core/third-party.js']) assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  // (wizards.js still exports aboutDialog, which imports it)
+  assert.match(fs.readFileSync(new URL('../web/js/wizards.js', import.meta.url), 'utf8'), /^export const aboutDialog = \(\.\.\.a\) => import\('\.\/about-dialog\.js'\)/m);
 });
 
 test('#8698 the Test Bench Wizard loads on first use, not at start-up: the truth table\'s design sources a module of their own', async () => {
