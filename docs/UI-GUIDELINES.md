@@ -230,8 +230,9 @@ Every editor and viewer has one status line, its last line, the Schematic editor
   coverage, the **Simulation** tab; a drawing (schematic, FSM, ASM, truth table, Petri net, circuit) or a design source
   (VHDL, Verilog, C…) the **Design** tab; the Design Summary and iMPACT the **Implementation** tab; any other document
   leaves the tab as it is: I/O Pin Planning (the design's, opened from the Design pane and the Implementation tab alike,
-  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches only among those three tabs: on the Start, Files,
-  Collaboration or Teaching tab the tab stays (the viewer is there for it), but a simulation brought to the front
+  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches from those three tabs and from the Start tab
+  (#8871, the maintainer's decision, 2026-12-18: the Start tab in front, a document's tab chosen brings its tab forward);
+  on the Files, Collaboration or Teaching tab the tab stays (the viewer is there for it), but a simulation brought to the front
   brings the Simulation tab forward from any tab (#8545). A tool with no such tab (no simulation, no implementation) stays,
   a project's documents reopened as it opens bring no tab forward (above), and on a follower's page (a shared project
   followed) only a simulation switches it (#8545): its tab is the owner's (#4002), the owner's documents in front there.
