@@ -10,6 +10,8 @@ import { circuitNets } from './circuit-net.js';
 import { mcuBoard } from './bench-doc.js';
 
 const lc = (s) => String(s).toLowerCase();
+// (the parts that only read a net: an oscilloscope, a voltmeter, a logic probe)
+const READERS = new Set(['meter', 'probe']);
 const portBase = (name) => { const m = /^(.+?)<(\d+)>$/.exec(name); return m ? { base: m[1], bit: Number(m[2]) } : { base: name, bit: null }; };
 
 /** The node a board part of a circuit names: its label, else its id. */
@@ -18,7 +20,8 @@ export const boardNodeId = (p) => p.label || p.id;
 /**
  * A circuit node's boards and pins: { boards: [{ part, title, node }] (the nodes it reaches), pins: [{ name (its pin of
  * the node: 'A1:D2'), part, n, pin ('D2', 'JB1'), node, nodePin (the node's pin: 'D2', 'led[0]'), to ('both': an
- * Arduino's; 'circuit': an FPGA's output drives it; 'node': it drives an FPGA's input), volts, loc, port }], problems:
+ * Arduino's; 'circuit': an FPGA's output drives it; 'node': it drives an FPGA's input; 'read': a net of meters and probes
+ * alone, which reads the node's pin and drives nothing, #8844; own: a microcontroller's, which may drive it), volts, loc, port }], problems:
  * [{ severity, message }] }. `n` the circuit node, `m` its circuit (normalized), `ports`: { module: [{ name, dir, width }]
  * or null } (null: the modules' ports not known, an FPGA's pins not resolved).
  */
@@ -26,6 +29,9 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
   const problems = [], boards = [], pins = [];
   const err = (message) => problems.push({ severity: 'error', message }), warn = (message) => problems.push({ severity: 'warning', message });
   const nets = circuitNets(m), seen = new Set();
+  // (a net whose other pins are all meters' and probes': an oscilloscope's channel on a UART's RX, #8844)
+  const kindOf = new Map(m.parts.map((p) => [p.id, partDefOf(p)?.kind]));
+  const readsOnly = (net, part, n) => net.pins.every((x) => (x.part === part ? x.n === n : READERS.has(kindOf.get(x.part))));
   for (const p of m.parts) {
     const d = partDefOf(p);
     // (an FPGA's own chip, #6840: its package's every pin its node's, the pin's name its LOC, #8049)
@@ -57,6 +63,7 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
         const one = (def?.width ?? 1) === 1;
         Object.assign(pin, { nodePin: bit == null || (def && one) ? base : `${base}[${bit}]`, port: key, loc: q.loc, to: def?.dir === 'out' ? 'circuit' : 'node' });
       }
+      if (pin.to !== 'circuit' && readsOnly(net, p.id, q.n)) Object.assign(pin, { to: 'read', ...(mcu ? { own: true } : {}) });
       // (a node's pin once: an Uno's SDA is its A4)
       const k = `${T.id}.${pin.nodePin}`;
       if (seen.has(k)) continue;

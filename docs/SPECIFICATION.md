@@ -1007,7 +1007,10 @@ interface's baud, frame, pins and direction; an FPGA device's port not of its mo
 an input: TX and RX crossed), with no pin or a pin not on its board; the baud and the frame equal at both ends; a wire
 driven twice or by nothing (a warning); a pin used by two cables; a board's pin a cable drives that the bench's circuit
 wires too (two drivers), while one the cable takes from the board, an output, the circuit may read as well (an
-oscilloscope's probe on a UART's TX, #8806: the run's scheduler gives that output a link to each); a 5 V output on a
+oscilloscope's probe on a UART's TX, #8806: the run's scheduler gives that output a link to each), and a net of the
+circuit whose other parts are all meters and probes (an oscilloscope, a voltmeter, a logic probe) only reads its board's
+pin, whichever way it goes (a probe on a UART's RX, #8844: it is fed what drives the pin, the cable's other end, or the
+processor's pin itself, and drives nothing); a 5 V output on a
 3.3 V FPGA input (a warning); a device that joins nothing (a warning).
 
 The bench, as `uart-avr`'s holds it (a circuit's format, `silinx-circuit`; its other parts and wires as any circuit's):
