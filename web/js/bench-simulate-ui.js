@@ -16,7 +16,7 @@ import { relInNode } from '/core/bench-layout.js';
 import { runnableNodes, simulateSettingsOf, withSimulateSettings, runRefusal, runTimeRefusal } from '/core/bench-alone.js';
 import { isStimulusFile, newStimulus } from '/core/bench-stimulus-file.js';
 import { withShield } from '/core/processor-shield.js';
-import { deviceRoots, simRows } from './tasks-sim-rows.js';
+import { benchRows } from './tasks-sim-rows.js';
 
 
 // the System `file` simulated in a document of its own (web/js/bench-sim-open.js), for its time: the nodes `nodes`
@@ -43,12 +43,13 @@ export function simulateSystem() {
 
 // a node's test benches: the simulation sources of its folder (their modules)
 const benchesOf = id => (designState.modules || []).filter(m => m.role === 'sim' && relInNode(m.file, id) != null).map(m => m.name).sort();
-// an FPGA node's modules' hierarchy, each test bench under the module it tests (#8650, as a single device's Simulation tab:
-// web/js/tasks-sim-rows.js): its roots its top and the root modules of its folder
+// an FPGA node's test benches, one under the other (#8875, as a single device's Simulation tab: web/js/tasks-sim-rows.js; its
+// modules' hierarchy with each test bench under the module it tests before, #8650): each named with the module it tests, its
+// instances under it (its unit under test's among them), its ids by its node and its path
 function nodeRows(n) {
-  const mine = r => String(r).toLowerCase() === String(n.module || '').toLowerCase() || relInNode(app.moduleInfo(r)?.file ?? '', n.id) != null;
-  const bench = b => ({ id: `sim-tb-${n.id}-${b}`, label: b, ico: 'sim', run: async () => { await app.setTop(b, true); return app.runSimulation(b); } });
-  return simRows(app, { roots: deviceRoots(app, designState.lib, n.module || '').filter(mine), benches: benchesOf(n.id), bench, top: n.module || '', id: `sim-m-${n.id}` });
+  const ids = (rows, at) => rows.map(r => ({ ...r, id: `${at}/${r.label}`, children: ids(r.children, `${at}/${r.label}`) }));
+  return benchRows(app, benchesOf(n.id), ({ name, meta, children }) => ({ id: `sim-tb-${n.id}-${name}`, label: name, meta, ico: 'sim',
+    children: ids(children, `sim-tb-${n.id}-${name}`), run: async () => { await app.setTop(name, true); return app.runSimulation(name); } }));
 }
 
 // a node's processes in Simulate: its Try it and its simulation's runs

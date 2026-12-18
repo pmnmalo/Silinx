@@ -170,12 +170,17 @@ whose question it answers, never under a name of its own.
   the Start page's icon (the side panel's home) and "Open or create a project." (with a project and no document open, the
   task's name and what to do; Simulate's, with the Simulation tab in front).
 - **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
-  Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, under the
-  project and its device, the list of the project's **test benches**, as SSim lists them (#8840, the maintainer's decision,
-  2026-12-17, in place of the design's hierarchy with each test bench under the module it tests, #8650): each test bench's
-  row (one clicked is simulated), its unit under test always under it (`uut : <module tested>`, the instance named `uut` /
-  `dut`, else the highest design module it instantiates), with its other instances and their instances down the hierarchy;
-  the module and model prompts under the device when there is no test bench, a bench of several devices' Simulate tree;
+  Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the list of
+  the project's **test benches** alone, one under the other, as SSim lists them (#8875, the maintainer's decision,
+  2026-12-18: no project's nor device's row above them, a single device's and a Circuit project's; #8840 replaced the
+  design's hierarchy with each test bench under the module it tests, #8650): each test bench's row (one clicked is
+  simulated) **names the module it tests** beside its own name, as a device's row its board: its name, then the module as
+  its meta, `tb_clock (clock)` (none when it tests none), so that which module a test bench relates to is seen at once;
+  its unit under test always under it (`uut : <module tested>`, the instance named `uut` / `dut`, else the highest design
+  module it instantiates), with its other instances and their instances down the hierarchy; the module and model prompts
+  alone when there is no test bench; its commands (New Test Bench…, Import Test Bench…) the test benches' menus and the
+  empty space's. A bench of several devices' Simulate tree: the bench's row, each device's row, an FPGA device's test
+  benches under it, one level, named as a single device's (no module's row), then its runs;
   with a simulation open, a simulation's **Instances and Objects** (SSim's, taken out of its document): the simulation in
   front's, else, a source in front, the last one's while it is open (#1343). It has no tabs of its own (Simulate's Files
   page, #1395, is the side panel's Files tab). The simulations (the waves) are documents of the document area as any
@@ -323,13 +328,15 @@ viewer of its own:
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; the Start page's Project Commands: New Project…, Open Project…, Import Project…,
   Export Project (.zip)… and Close Project last, #8840, the last two off with no project open). A device's row has one menu
-  in the Design pane, the Implementation tab and Simulate (#5878), each one's own items first.
+  in the Design pane, the Implementation tab and a bench of several devices' Simulate tree (#5878), each one's own items
+  first (a single device's Simulation tab has no device's row, #8875).
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a bench of several devices) is never
   Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every
   project is its bench (#6834, #7642): the top row is the project's, named after it, its bench's `[Circuit]` badge opening
   the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a project's modules with
   no device under it (no Design device), a lone FPGA's device row under it, a bench of several devices' boards
-  under it. The Simulate tree's and the Implementation tab's top row is the bench too (#7660), a device's row its
+  under it. The Implementation tab's top row is the bench too (#7660), and a bench of several devices' Simulate tree's
+  (a single device's and a Circuit project's Simulation tab its test benches alone, #8875), a device's row its
   name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
   (`web/js/tree-badges.js`), one row height and indent.
 - A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;

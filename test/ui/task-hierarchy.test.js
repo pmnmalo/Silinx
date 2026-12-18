@@ -1,8 +1,10 @@
 // UI (#5789): the Tasks interface's Implement and Simulate side panels (Emulate's too until #8051), one layout
 // (web/js/task-hierarchy.js): the project, its device (a Circuit project's Design, #6537), then the task's own rows:
-// Implement's, the top module (no source's badge) and its processes; Simulate's, the project's test benches, each with its
-// instances under it, its unit under test (`uut : module`) first (#8840: the device's modules' hierarchy with each test bench
-// under the module it tests before, #8650), with none the module and model prompts under the device. The
+// Implement's, the top module (no source's badge) and its processes. Simulate's (#8875): the project's test benches alone, no
+// project's nor device's row above them, each named with the module it tests (`tb_top (top)`), its instances under it, its
+// unit under test (`uut : module`) among them (#8840: under the project and its device; the device's modules' hierarchy with
+// each test bench under the module it tests before, #8650), with none the module and model prompts alone; a bench of
+// several devices' FPGA device's test benches under that device's row, one level. The
 // hierarchy's names not translated, no process's menu on them; in Portuguese. No warnings. (Try it no row of
 // Implement's, #8444: test/ui/tasks-emu-procs.test.js.)
 import { before, after } from 'node:test';
@@ -19,6 +21,7 @@ const INV = 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n';
 const TB = 'module tb_top;\n  reg clk = 0; reg [3:0] sw = 0; wire [3:0] led; wire x;\n  top uut(.clk(clk), .sw(sw), .led(led), .x(x));\n  always #5 clk = ~clk;\n  initial #100 $finish;\nendmodule\n';
 // (its board's name, its device beside it, #6895)
 const DEV = 'Basys2 (xc3s250e-4-cp132)';
+const TBINV = 'module tb_inv;\n  reg a = 0; wire y;\n  inv x(.a(a), .y(y));\n  initial #10 $finish;\nendmodule\n';
 const FSM = JSON.stringify({ format: 'silinx-fsm', version: 1, name: 'm', inputs: [{ name: 'a', width: 1 }], outputs: [], states: [{ id: 's0', name: 'S0', x: 100, y: 100 }], transitions: [], reset: 's0', clock: 'clk' });
 
 async function tasksInterface(page) {
@@ -42,7 +45,7 @@ async function noWarnings(page) {
 }
 const task = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 
-uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge) and its processes; the test benches, each with its unit under test (#8840); Portuguese', E, async (page) => {
+uiTest('#5789 Implement: the project, its device, the top (no badge) and its processes; Simulate: the test benches alone, each naming the module it tests, its unit under test under it (#8875); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Hier', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'src/inv.v': INV, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
   await tasksInterface(page);
   await page.openProject('Hier');
@@ -56,17 +59,18 @@ uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge
   // (the hierarchy's rows: no process's menu)
   await page.eval(() => document.querySelector('#procs .row.proc-hier').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 120 })));
   assert.equal(await page.eval(() => !!document.querySelector('.menu-popup')?.getClientRects().length), false, 'no menu');
-  // Simulate: the test bench under the device, its unit under test under it, its submodule under that (#8840: not the design's
-  // hierarchy)
+  // Simulate: the test bench alone, the module it tests beside it, its unit under test under it, its submodule under that
+  // (#8875: no project's nor device's row; #8840: not the design's hierarchy)
   await task(page, 'sim');
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench')?.getClientRects().length > 0, [], { what: 'Simulate\'s test benches' });
-  const SIM = ['Hier', `  ${DEV}`, '    tb_top', '      uut : top', '        u1 : inv'];
+  const SIM = ['tb_top (top)', '  uut : top', '    u1 : inv'];
   assert.deepEqual(await rows(page, '#task-sim-panel .task-sim-benches'), SIM);
-  assert.equal(await badges(page, '#task-sim-panel'), 0, 'no source\'s badge');
+  assert.equal(await page.eval(() => document.querySelectorAll('#task-sim-panel .badge').length), 0, 'no source\'s badge');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-bench')].map((li) => li.dataset.uut)), ['top']);
   // the test bench's twisty folds its rows; a click on its row simulates it, as before
   const fold = () => page.eval(() => [...document.querySelectorAll('#task-sim-panel .task-sim-benches .row')].find((r) => r.querySelector('.lbl')?.textContent === 'tb_top').querySelector('.twisty').click());
   await fold();
-  assert.deepEqual(await rows(page, '#task-sim-panel .task-sim-benches'), ['Hier', `  ${DEV}`, '    tb_top']);
+  assert.deepEqual(await rows(page, '#task-sim-panel .task-sim-benches'), ['tb_top (top)']);
   await fold();
   // in Portuguese: the names as they are, the processes translated
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -78,27 +82,23 @@ uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge
   await noWarnings(page);
 });
 
-uiTest('#5789 Simulate with no test bench: the project and its device, the prompts under it (no hierarchy, #8840); a Circuit project: its Design row (#6537), no device', E, async (page) => {
+uiTest('#5789 Simulate with no test bench: the prompts alone (#8875: no project\'s nor device\'s row; no hierarchy, #8840); a Circuit project\'s test benches alone too', E, async (page) => {
   await makeProject(env, { name: 'HierNoTb', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'src/inv.v': INV } });
   await tasksInterface(page);
   await page.openProject('HierNoTb');
   await task(page, 'sim');
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-choice')?.getClientRects().length > 0, [], { what: 'the prompts' });
   const r = await rows(page, '#task-sim-panel .task-sim-benches');
-  assert.deepEqual(r.slice(0, 2), ['HierNoTb', `  ${DEV}`]);
-  assert.equal(r.length, 4, String(r));
-  assert.ok(r.slice(2).every((x) => /^ {4}\S/.test(x)), `the prompts under the device, no module's row: ${r}`);
+  assert.equal(r.length, 2, String(r));
+  assert.ok(r.every((x) => /^\S/.test(x) && !x.includes('HierNoTb') && !x.includes('xc3s')), `the prompts alone, no project's, device's nor module's row: ${r}`);
   // (what to do: the page beside it, not a hint line)
   assert.match(await page.eval(() => document.querySelector('#task-empty p').textContent), /no test bench yet/);
-  // a Circuit project: its Design, no device
-  await makeProject(env, { name: 'HierCircuit', kind: 'design', files: { 'src/m.fsm.json': FSM }, top: 'm' });
+  // a Circuit project: its test benches alone, no project's nor Design row
+  await makeProject(env, { name: 'HierCircuit', kind: 'design', files: { 'src/m.fsm.json': FSM, 'src/inv.v': INV, 'sim/tb_inv.v': TBINV }, top: 'm', roles: { 'sim/tb_inv.v': 'sim' } });
   await page.openProject('HierCircuit');
   await task(page, 'sim');
-  await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-benches li')?.getClientRects().length > 0, [], { what: 'Simulate\'s tree' });
-  const c = await rows(page, '#task-sim-panel .task-sim-benches');
-  // (its Design row, as the Design pane's, #6537: no device)
-  assert.deepEqual(c.slice(0, 2), ['HierCircuit', '  Design']);
-  assert.ok(c.slice(2).every((x) => x.startsWith('    ') && !x.includes('xc')), `no device: ${c}`);
+  await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench')?.getClientRects().length > 0, [], { what: 'Simulate\'s test benches' });
+  assert.deepEqual(await rows(page, '#task-sim-panel .task-sim-benches'), ['tb_inv (inv)', '  x : inv']);
   await noWarnings(page);
 });
 
@@ -109,29 +109,61 @@ const TOP3 = 'module top(input clk, input [3:0] sw, output [3:0] led, output x, 
 const SPARE = 'module spare(input a, output y);\n  assign y = a;\nendmodule\n';
 const TB3 = 'module tb_top;\n  reg clk = 0; reg [3:0] sw = 0; wire [3:0] led; wire x, z;\n  top uut(.clk(clk), .sw(sw), .led(led), .x(x), .z(z));\n  initial #100 $finish;\nendmodule\n';
 const TBMID = 'module tb_mid;\n  reg a = 0; wire y;\n  mid dut(.a(a), .y(y));\n  initial #10 $finish;\nendmodule\n';
-const TBINV = 'module tb_inv;\n  reg a = 0; wire y;\n  inv x(.a(a), .y(y));\n  initial #10 $finish;\nendmodule\n';
 const TBNONE = 'module tb_none;\n  initial #10 $finish;\nendmodule\n';
 // (#8840: a list of the test benches, in natural order, each with its instances, its unit under test first; not the
 // design's hierarchy with each under the module it tests, #8650)
-const LEVELS = ['Levels', `  ${DEV}`, '    tb_inv', '      x : inv', '    tb_mid', '      dut : mid', '        i1 : inv', '    tb_none', '    tb_top', '      uut : top', '        m1 : mid', '          i1 : inv', '        u2 : inv'];
+// (#8875: alone, each naming the module it tests, no project's nor device's row)
+const LEVELS = ['tb_inv (inv)', '  x : inv', 'tb_mid (mid)', '  dut : mid', '    i1 : inv', 'tb_none', 'tb_top (top)', '  uut : top', '    m1 : mid', '      i1 : inv', '    u2 : inv'];
 
-uiTest('#8840 the Simulation tab: the test benches, each with its unit under test and its instances under it, one with none listed too; Portuguese', E, async (page) => {
+uiTest('#8840 #8875 the Simulation tab: the test benches alone, each naming the module it tests, its unit under test and its instances under it, one with none listed too; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Levels', board: 'basys2', top: 'top', files: { 'src/top.v': TOP3, 'src/mid.v': MID, 'src/inv.v': INV, 'src/spare.v': SPARE, 'sim/tb_top.v': TB3, 'sim/tb_mid.v': TBMID, 'sim/tb_inv.v': TBINV, 'sim/tb_none.v': TBNONE },
     roles: { 'sim/tb_top.v': 'sim', 'sim/tb_mid.v': 'sim', 'sim/tb_inv.v': 'sim', 'sim/tb_none.v': 'sim' } });
   await tasksInterface(page);
   await page.openProject('Levels');
   await task(page, 'sim');
   await page.waitFor(() => document.querySelectorAll('#task-sim-panel .task-sim-bench').length === 4, [], { what: 'the four test benches' });
-  // (under the device, the design's modules not rows of their own: spare none)
+  // (no project's nor device's row; the design's modules not rows of their own: spare none)
   assert.deepEqual(await rows(page, '#task-sim-panel .task-sim-benches'), LEVELS);
   // the test benches' rows (simulated when clicked), the modules' names; the one Simulate runs selected
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-bench')].map((li) => li.dataset.bench)), ['tb_inv', 'tb_mid', 'tb_none', 'tb_top']);
   assert.equal(await page.eval(() => document.querySelector('#task-sim-panel li.task-sim-bench > .row.sel')?.closest('li').dataset.bench), 'tb_top');
-  assert.equal(await badges(page, '#task-sim-panel'), 0, 'no source\'s badge');
+  assert.equal(await page.eval(() => document.querySelectorAll('#task-sim-panel .badge').length), 0, 'no source\'s badge');
+  // (each test bench's module its meta, beside its name: none for the one that tests none)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-bench')].map((li) => [li.dataset.uut ?? null, li.querySelector(':scope > .row .meta')?.textContent ?? null])),
+    [['inv', '(inv)'], ['mid', '(mid)'], [null, null], ['top', '(top)']]);
   // in Portuguese: the names as they are
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#task-sim-tab .tab-lbl')?.textContent === 'Simulação', [], { what: 'Portuguese' });
   assert.deepEqual(await rows(page, '#task-sim-panel .task-sim-benches'), LEVELS);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  await noWarnings(page);
+});
+
+// (a test bench of the FPGA's debounce, in VHDL as its sources)
+const TBDEB = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity tb_debounce is\nend tb_debounce;\narchitecture sim of tb_debounce is\n  signal clk, i, o : std_logic := \'0\';\nbegin\n  uut: entity work.debounce generic map (STABLE => 2) port map (clk => clk, btn => i, press => o);\nend sim;\n';
+
+uiTest('#8875 a bench of several devices: its FPGA\'s test benches under its row, one level (no module\'s row), each naming the module it tests; Portuguese', E, async (page) => {
+  const tbUart = (await import('node:fs')).readFileSync(new URL('../../examples/uart-fpga/sim/tb_uart.vhd', import.meta.url), 'utf8');
+  await makeProject(env, { name: 'HierTwo', template: 'uart-fpga-pico', files: { 'fpga/sim/tb_uart.vhd': tbUart, 'fpga/sim/tb_debounce.vhd': TBDEB },
+    roles: { 'fpga/sim/tb_uart.vhd': 'sim', 'fpga/sim/tb_debounce.vhd': 'sim' } });
+  await tasksInterface(page);
+  await page.openProject('HierTwo');
+  await task(page, 'sim');
+  await page.waitFor(() => document.querySelector('#task-sim-panel [data-proc="sim-tb-fpga-tb_uart"]')?.getClientRects().length > 0, [], { what: 'the FPGA\'s test benches' });
+  // the FPGA's row's own rows: its test benches, each its module beside it, then its runs; no module's row (#8650's tree gone)
+  const own = () => page.eval(() => [...document.querySelectorAll('#task-sim-panel [data-proc="sim-n-fpga"] > ul > li')].map((li) => {
+    const r = li.querySelector(':scope > .row'), meta = r.querySelector('.meta')?.textContent;
+    return `${r.querySelector('.lbl').textContent}${meta ? ` ${meta}` : ''}`;
+  }));
+  assert.deepEqual((await own()).slice(0, 2), ['tb_debounce (debounce)', 'tb_uart (uart)']);
+  assert.equal(await page.eval(() => document.querySelectorAll('#task-sim-panel [data-proc^="sim-m-"]').length), 0, 'no module\'s row');
+  // (under each test bench its unit under test)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel [data-proc="sim-tb-fpga-tb_uart"] > ul > li > .row .lbl')].map((l) => l.textContent)), ['uut : uart']);
+  // in Portuguese: the names as they are
+  const en = await own();
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor(() => document.querySelector('#task-sim-tab .tab-lbl')?.textContent === 'Simulação', [], { what: 'Portuguese' });
+  assert.deepEqual((await own()).slice(0, 2), en.slice(0, 2));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
 });
