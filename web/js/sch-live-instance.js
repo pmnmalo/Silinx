@@ -4,6 +4,7 @@ import { SYMBOLS, symbolPins } from '/core/schdoc.js';
 import { esc } from './dom.js';
 import { fmtValue } from '/core/schlive.js';
 import { lvClass } from './sch-live.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** { renderInstance, renderProps } of liveController (propEl(), radix(), selSym(): its current values). */
 export function mountLiveInstance(ctx) {
@@ -16,7 +17,7 @@ export function mountLiveInstance(ctx) {
     if (!propEl()) return;
     const box = propEl().querySelector('.lv-inst');
     if (!box) return;
-    if (!selSym()) { box.innerHTML = ''; return; }
+    if (!selSym()) { box.replaceChildren(); return; }
     const ports = live.instancePorts(selSym().id);
     const rows = ports.length
       ? ports.map(p => `<tr class="${lvClass(p.value)}"><td>${esc(p.name)}</td><td>${p.dir === 'in' ? 'in' : p.dir === 'out' ? 'out' : 'inout'}</td><td class="v">${esc(fmtValue(p.value, radix()))}</td></tr>`).join('')
@@ -25,14 +26,14 @@ export function mountLiveInstance(ctx) {
         try { ps = symbolPins(selSym(), modules); } catch { /* none */ }
         return ps.map(p => { const v = live.pinValue(selSym().id, p.name); return `<tr class="${lvClass(v)}"><td>${esc(p.name)}</td><td>${esc(p.dir)}</td><td class="v">${esc(fmtValue(v, radix()))}</td></tr>`; }).join('');
       })();
-    box.innerHTML = `<div class="se-ptitle" data-no-i18n>${esc(selSym().name)} : ${esc(selSym().type === 'module' ? selSym().params.module : (SYMBOLS[selSym().type]?.title || selSym().type))}</div>`
-      + `<table class="lv-ports" data-no-i18n><tbody>${rows}</tbody></table>`;
+    box.innerHTML = trustedHtml(`<div class="se-ptitle" data-no-i18n>${esc(selSym().name)} : ${esc(selSym().type === 'module' ? selSym().params.module : (SYMBOLS[selSym().type]?.title || selSym().type))}</div>`
+      + `<table class="lv-ports" data-no-i18n><tbody>${rows}</tbody></table>`);
     // (a palette symbol built of others: its composition, its values these, #4808)
     if (canPushInto?.(selSym())) box.append(h('div', { class: 'se-pbtns' }, h('button', { class: 'btn lv-push', type: 'button', text: 'Push into', title: 'How it is built, with these values (or double-click it)', onclick: () => pushInto(selSym()) })));
   }
   function renderProps(el) {
     setPropEl(el);
-    el.innerHTML = '';
+    el.replaceChildren();
     // (no hint paragraphs, #8604: what a click does is its marker's tip, the colours the Help's; Try it's rule 5)
     el.append(h('div', { class: 'se-ptitle', text: 'Try it' }), h('div', { class: 'lv-inst' }));
     renderInstance();

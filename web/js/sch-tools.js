@@ -34,7 +34,7 @@ export function mountTools(ctx) {
   }
   const netNameInput = h('input', { type: 'text', class: 'se-optin', placeholder: 'net name' });
   function renderOpts() {
-    optBox.innerHTML = '';
+    optBox.replaceChildren();
     if (tool() === 'net') optBox.append(h('label', { text: 'Name:' }), netNameInput);
     // (Add I/O Marker: no options, its name asked, its direction its pins', #1109, #1180)
     else if (tool() === 'place' && placing()) optBox.append(h('span', { class: 'se-placing', text: `Placing ${placing().type === 'module' ? placing().params.module : (placing().preset || SYMBOLS[placing().type]?.title || placing().type)}` }));

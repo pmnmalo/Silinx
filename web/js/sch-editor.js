@@ -128,7 +128,7 @@ export function mountSchEditor(container, opts = {}) {
   container.classList.toggle('read-only', readOnly);
   container.classList.toggle('ro-sim', readOnly && canSim);
   if (!container.hasAttribute('tabindex')) container.tabIndex = 0;
-  container.innerHTML = '';
+  container.replaceChildren();
 
   // ---------------- DOM skeleton (sch-dom.js)
   const { canvas, contentG, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp } =
@@ -165,7 +165,7 @@ export function mountSchEditor(container, opts = {}) {
   let infoItem = null;
   function itemTarget(it) { return { type: it.type, params: { ...defaultParams(it.type), ...clone(it.params || {}) }, preset: it.preset || null }; }
   function showSymInfo(it) {
-    symInfo.innerHTML = '';
+    symInfo.replaceChildren();
     if (!it) return;
     const lang = getLanguage();
     const sum = it.type === 'module' ? it.desc : symbolSummary(it.type, { ...defaultParams(it.type), ...it.params }, lang, it.preset || undefined);
@@ -175,7 +175,7 @@ export function mountSchEditor(container, opts = {}) {
   }
   function renderCats() {
     const cur = catSel.value || '<all>';
-    catSel.innerHTML = '';
+    catSel.replaceChildren();
     catSel.append(h('option', { value: '<all>', text: '<--All Symbols-->' }));
     for (const c of SYMBOL_CATEGORIES) if (!designKind() || c !== 'Device Primitives') catSel.append(h('option', { value: c, text: c }));   // (none in a design project, #3891)
     catSel.value = cur;
@@ -396,7 +396,7 @@ export function mountSchEditor(container, opts = {}) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKeyUp);
       ro?.disconnect();
-      container.innerHTML = '';
+      container.replaceChildren();
       container.classList.remove('sch-editor');
     },
   };

@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { prefKey } from './prefs.js';
 import { foldChevron } from './sch-panels.js';
 import { mountSideResize } from './side-resize.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** The side panel `side` of the editor `root` foldable, its title (.asm-cap) first; `key`: its preference; `titles`: its
  *  button's tips (another panel's name: I/O Pin Planning's Board Resources, #2671); `cls`: the class of `root` folded,
@@ -19,7 +20,7 @@ export function mountSideFold({ root, side, key, titles = { fold: 'Collapse the 
     root.classList.toggle(cls, folded);
     const title = folded ? titles.unfold : titles.fold;
     b.title = title; b.setAttribute('aria-label', title); b.setAttribute('aria-expanded', String(!folded));
-    b.innerHTML = foldChevron(folded ? away : toward);
+    b.innerHTML = trustedHtml(foldChevron(folded ? away : toward));
     if (remember) try { localStorage.setItem(prefKey(key), folded ? '1' : '0'); } catch { /* storage unavailable */ }
     dispatchEvent(new Event('resize'));
   }

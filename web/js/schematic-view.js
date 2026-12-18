@@ -14,6 +14,7 @@ import { onLayoutToggled } from './layout-fit.js';
 import { iecGate } from '/core/symbol-standard.js';
 import { getSymbolStandard, onSymbolStandard } from './symbol-standard.js';
 import { debounce } from './debounce.js';
+import { trustedHtml } from './trusted-html.js';
 
 export const SVGNS = 'http://www.w3.org/2000/svg';
 const FONT = '11px Arial, Helvetica, sans-serif';
@@ -454,7 +455,7 @@ export function mountSchematic(container, opts = {}) {
 
   container.classList.add('sch-view');
   if (!container.hasAttribute('tabindex')) container.tabIndex = 0;
-  container.innerHTML = `
+  container.innerHTML = trustedHtml(`
     <svg class="sch-svg" xmlns="${SVGNS}"><g class="sch-vp"></g></svg>
     <div class="sch-toolbar">
       <button type="button" class="sch-btn" data-act="fit" title="Zoom to Full View (F)">${ICON.fit}</button>
@@ -466,7 +467,7 @@ export function mountSchematic(container, opts = {}) {
     </div>
     <div class="sch-hint" hidden></div>
     <div class="sch-tip" hidden></div>
-    <div class="sch-zoomlabel"></div>`;
+    <div class="sch-zoomlabel"></div>`);
   const svg = container.querySelector('.sch-svg');
   const vp = svg.querySelector('.sch-vp');
   const hint = container.querySelector('.sch-hint');
@@ -555,7 +556,7 @@ export function mountSchematic(container, opts = {}) {
       }).join('');
     }
     if (meta.title) html += `<span class="sch-title">${esc(meta.title)}</span>`;
-    crumbs.innerHTML = html;
+    crumbs.innerHTML = trustedHtml(html);
     upBtn.disabled = bc.length < 2;
   }
   function goUp() {
@@ -591,7 +592,7 @@ export function mountSchematic(container, opts = {}) {
     prep = prepare(graph);
     if (!prep.nodes.length) {
       layout = null; content = ''; bounds = { x: 0, y: 0, w: 0, h: 0 };
-      vp.innerHTML = '';
+      vp.replaceChildren();
       setHint(graph.empty || 'Empty schematic — this unit has no ports, logic or instances.');
       hint.classList.add('empty');
       return;
@@ -734,7 +735,7 @@ export function mountSchematic(container, opts = {}) {
     clearTimeout(tipTimer);
     ro?.disconnect(); offLayout(); offSymbols();
     removeEventListener("resize", onResize);
-    container.innerHTML = '';
+    container.replaceChildren();
     container.classList.remove('sch-view', 'sch-lod', 'panning');
     container.style.backgroundSize = container.style.backgroundPosition = '';
   }
