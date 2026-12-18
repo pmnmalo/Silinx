@@ -78,7 +78,7 @@ uiTest('#7892 a project with no device\'s wizards: their Language, their HDL in 
   // (no note of the project's top: a new project starts empty, its top added as any module, #5786; its settings on the
   // name's page, #6143: no device to choose, no lead of theirs)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main .hint')].filter((h) => h.offsetParent !== null).map((h) => h.textContent)),
-    ['Enter a name and location for the project.', 'Set by SILINX_WORKSPACE where Silinx is started.']);   // (its Location: Open Project's place, #8897)
+    ['Enter a name and location for the project.', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).']);
   await cancel(page);
   assert.deepEqual(await warnings(page), []);
 });

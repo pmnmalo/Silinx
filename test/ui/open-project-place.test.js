@@ -1,9 +1,8 @@
 // UI: File ▸ Open Project…'s Stored In column (#4314, core/project-place.js): each project's place, the workspace folder
 // (the server's), and its GitHub repository when it is in one (its origin's, here a clone's remote set on the disk); its
 // tip in words; in both interfaces (SILINX_UI_INTERFACE); in Portuguese; no warnings. (The browser edition's, its
-// storage and a clone from GitHub: test/ui/collab-tab-browser.test.js.) Its place (#8874, web/js/open-project-place.js):
-// the application's, its workspace folder alone (the browser edition's choice: test/ui/open-project-place-browser.test.js;
-// its Change Folder…, #8876: test/ui/workspace-folder-change.test.js).
+// storage and a clone from GitHub: test/ui/collab-tab-browser.test.js.) No place above its table (#8918: the Start page's
+// Where Projects Are Kept, test/ui/projects.test.js; its Change Folder…, #8876: test/ui/workspace-folder-change.test.js).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -62,24 +61,25 @@ uiTest('#4314 Open Project: each project\'s Stored In, the workspace folder and 
   await noWarnings(page);
 });
 
-// #8874: the application's Open Project says where it opens from (the server's workspace folder, its one place: no Browser
-// Storage), above its table; the Start page has no Where Projects Are Kept (#1297's, before)
-uiTest('#8874 the application\'s Open Project: its place, the workspace folder, no Browser Storage; no Where Projects Are Kept on the Start page; Portuguese', E, async (page) => {
+// #8918: Open Project chooses no place (#8874's, undone): its table alone, no Workspace Folder nor Browser Storage, no
+// Change Folder…; the place is the Start page's Where Projects Are Kept
+uiTest('#8918 the application\'s Open Project: no place above its table, no Workspace Folder, no Change Folder…; Portuguese', E, async (page) => {
   await page.eval(() => window.SilinxApp.closeProject?.());
   await page.leftTab('start');
-  await page.waitFor(() => !!document.querySelector('#start-page .start-box h3'), [], { what: 'the Start page' });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#start-page .start-box h3')].map((e) => e.textContent)), ['Project Commands', 'Recent Projects']);
-  const place = () => page.eval(() => { const b = document.querySelector('.dlg-overlay .open-project-place'); return b && { texts: [...b.children].map((e) => e.textContent), radios: b.querySelectorAll('input').length, buttons: b.querySelectorAll('button').length, before: !!b.nextElementSibling?.querySelector('table.grid') }; });
+  await page.waitFor(() => !!document.querySelector('#start-page .start-storage'), [], { what: 'the Start page\'s Where Projects Are Kept' });
+  const body = () => page.eval(() => { const b = document.querySelector('.dlg-overlay .dlg-body'); return { place: !!b.querySelector('.open-project-place'), radios: b.querySelectorAll('input[type=radio]').length,
+    buttons: b.querySelectorAll('button').length, first: b.firstElementChild?.firstElementChild?.firstElementChild?.tagName }; });
+  const none = { place: false, radios: 0, buttons: 0, first: 'TABLE' };
   await page.click('#start-page .entry a', { text: 'Open Project…' });
-  await page.waitFor(() => !!document.querySelector('.dlg-overlay .open-project-place .opp-row'), [], { what: 'its place' });
-  // (SILINX_WORKSPACE, the harness's, sets it: no Change Folder…, said, #8876; its change: workspace-folder-change.test.js)
-  assert.deepEqual(await place(), { texts: [`Workspace Folder:${env.server.workspace}`, 'Set by SILINX_WORKSPACE where Silinx is started.'], radios: 0, buttons: 0, before: true });
+  await page.waitDialog('Open Project');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay table.grid'), [], { what: 'its table' });
+  assert.deepEqual(await body(), none);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.menu('File', 'Open Project…');
-  await page.waitFor(() => !!document.querySelector('.dlg-overlay .open-project-place .opp-row'), [], { what: 'its place in Portuguese' });
-  assert.deepEqual((await place()).texts, [`Pasta de Trabalho:${env.server.workspace}`, 'Definida por SILINX_WORKSPACE onde o Silinx é iniciado.'], 'the folder not translated');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay table.grid'), [], { what: 'its table in Portuguese' });
+  assert.deepEqual(await body(), none);
   await page.click('.dlg-overlay .dlg-buttons button', { index: 2 });
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

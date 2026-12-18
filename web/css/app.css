@@ -215,17 +215,9 @@ html[data-starting] #app { visibility: hidden; }   /* (at start-up, the last pro
 .new-project-page .form-grid { grid-template-columns: 210px 1fr; }   /* (its long labels on one line) */
 .new-project-page .form-grid + .form-grid { margin-top: 6px; }
 .new-project-page .form-grid.wiz-pairs { grid-template-columns: 210px 1fr 70px 1fr; }
-/* the projects kept in the browser's storage (the New Project wizard's notice, Open Project's Browser Storage, #8874): in
-   red, both interfaces and themes, over their own colours (#4957) */
-html:root .dlg-overlay :is(.wiz-main, .open-project-place) .hint.storage-browser { color: var(--error-fg); }
-/* Open Project's place (#8874): Workspace Folder, its folder and its button in a row, then Browser Storage */
-.open-project-place { margin-bottom: 8px; }
-.open-project-place .opp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 26px; }
-.open-project-place .opp-option { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
-.open-project-place .opp-folder { font-family: var(--mono, monospace); font-size: 12px; overflow-wrap: anywhere; }
-.open-project-place .opp-none { color: #888; }
-.open-project-place .opp-copy { padding-left: 22px; }
-.open-project-place .hint { padding-left: 22px; margin-bottom: 4px; }
+/* the projects kept in the browser's storage (the New Project wizard's notice, the Start page's Where Projects Are Kept,
+   the status line's Storage): in red, both interfaces and themes, over their own colours (#4957) */
+html:root .dlg-overlay .wiz-main .hint.storage-browser, html:root #start-page .start-storage .entry.storage-browser { color: var(--error-fg); }
 /* the application's folder browser (#8876, web/js/server-folder-picker.js) */
 .server-folder-picker .sfp-bar { display: flex; gap: 6px; margin-bottom: 6px; }
 .server-folder-picker .sfp-path { flex: 1; font-family: var(--mono, monospace); font-size: 12px; }
@@ -294,6 +286,7 @@ table.grid tr.sel td { background: #dbe8fb; }
 :is(#start-page, #collab-page, #teach-page) .start-box:first-child h3 { margin-top: 0; }
 .start-box .entry { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
 .start-box .entry .ico, .start-box .entry .ico svg { width: 16px; height: 16px; flex: none; }   /* (their icons, as the File menu's: none shown before, #1409) */
+.start-box .start-folder { display: block; font-family: var(--mono, monospace); font-size: 12px; overflow-wrap: anywhere; }   /* (the application's workspace folder, #1297) */
 .start-box .entry .disabled, .start-box .entry.hint { color: #888; cursor: default; }
 /* New Project and Open Project at the top of the Start page, half of it each (#1216); a line between the Silinx and
    the Xilinx commands */

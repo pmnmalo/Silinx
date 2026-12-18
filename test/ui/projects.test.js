@@ -314,6 +314,23 @@ uiTest('#8874 the Start tab only with no project open: hidden once one opens, ba
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
+// #1297, #8918: the application's Start page says where its projects are kept (the server's workspace folder), back from
+// Open Project; set by SILINX_WORKSPACE (the harness's), no Change Folder… (it: test/ui/workspace-folder-change.test.js)
+uiTest('#1297 #8918 the Start page of the application: Where Projects Are Kept, the workspace folder, SILINX_WORKSPACE\'s; Portuguese', E, async (page) => {
+  await page.eval(() => window.SilinxApp.closeProject?.());
+  await page.leftTab('start');
+  const box = () => page.eval(() => { const b = document.querySelector('#start-page .start-storage'); return b && { h3: b.querySelector('h3').textContent, entries: [...b.querySelectorAll('.entry')].map((e) => e.textContent), links: b.querySelectorAll('a').length }; });
+  await page.waitFor(() => !!document.querySelector('#start-page .start-storage'), [], { what: 'the box' });
+  // (above the recent projects, #2029)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#start-page .start-box h3')].map((e) => e.textContent)), ['Project Commands', 'Where Projects Are Kept', 'Recent Projects']);
+  assert.deepEqual(await box(), { h3: 'Where Projects Are Kept', entries: ['In the workspace folder on the disk:', env.server.workspace, 'Set by SILINX_WORKSPACE where Silinx is started.'], links: 0 });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor(() => document.querySelector('#start-page .start-storage h3')?.textContent === 'Onde Ficam os Projetos', [], { what: 'Portuguese' });
+  assert.deepEqual((await box()).entries, ['Na pasta de trabalho no disco:', env.server.workspace, 'Definida por SILINX_WORKSPACE onde o Silinx é iniciado.'], 'the folder not translated');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});
+
 uiTest('open, switch and close projects (Open Project dialog, Recent Projects, Start page)', E, async (page) => {
   for (const n of ['Alpha', 'Beta']) {
     await makeProject(env, { name: n, files: { [`xc3s250e/src/${n.toLowerCase()}.vhd`]: `library ieee; use ieee.std_logic_1164.all;\nentity ${n.toLowerCase()} is port (a : in std_logic; y : out std_logic); end;\narchitecture r of ${n.toLowerCase()} is begin y <= not a; end r;\n` }, top: n.toLowerCase() });

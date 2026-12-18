@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The application's workspace folder changed (#8876): Open Project's Change Folder… (PUT /api/workspace, the folder
+// The application's workspace folder changed (#8876): the Start page's Change Folder… (PUT /api/workspace, the folder
 // picked in a folder browser of the server's disk, GET /api/workspace/folders) and the MCP's workspace_folder, through
 // the same checks and messages. The folder is kept in config.json's workspace (across restarts); SILINX_WORKSPACE, when
 // set, wins over it (a launcher's, a test's, a classroom's folder: then the folder is not changed from the page). The

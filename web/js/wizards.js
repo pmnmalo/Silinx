@@ -175,10 +175,12 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     name: template !== 'empty' ? template : '', template, board: '',
     device: { ...DEFAULT_DEVICE }, lang: 'vhdl',
   };
-  // where the project goes (#8897): Open Project's place (web/js/open-project-place.js), the Location's: the workspace
-  // folder (Choose / Change Folder…: the browser's picker, the application's folder browser, #8876) or, in the browser
-  // edition, Browser Storage; a place chosen is the storage in use (the open project closed first), the project made there
-  const place = await (await import('./open-project-place.js')).placeBox();
+  // where the project goes: the server's workspace folder; in the browser edition, the browser's
+  // storage or the workspace folder picked on the disk (#107, #125)
+  const kept = api.standalone ? api.storage() : null;
+  const where = !kept ? { location: '<workspace>/', hint: 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).' }
+    : kept.kind === 'folder' ? { location: `${kept.folder}/`, hint: `Projects are kept in the folder ${kept.folder} on the disk (File ▸ Open Workspace Folder… to change it).` }
+      : { location: 'this browser: ', browser: true, hint: kept.supported ? "Projects are kept in this browser's storage (File ▸ Open Workspace Folder… keeps them in a folder on the disk)." : "Projects are kept in this browser's storage (a folder on the disk needs Chrome or Edge)." };
   const name = h('input', { type: 'text', value: st.name, placeholder: 'project name' });
   const tplSel = select([['empty', 'Empty project'], ...templates.map(t => [t, `Example: ${t}`])], template);
   syncTemplates(tplSel, 'board');   // (a single device's first: no multi-device example, #4702)
@@ -240,8 +242,10 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       h('div', { class: 'hint' }, 'Enter a name and location for the project.'),
       h('div', { class: 'form-grid' },
         ...field('Name:', name),
-        ...field('Location:', place),
+        ...field('Location:', h('input', { type: 'text', value: where.location + (st.name || '…'), disabled: true })),
         ...tplField),
+      // (in the browser's storage, in red: clearing the browser's data loses them, #4957)
+      h('div', { class: where.browser ? 'hint storage-browser' : 'hint', style: { marginTop: '6px' } }, where.hint),
       settingsHint, systemNote,
       h('div', { class: 'form-grid' },
         // (no Product Category: ISE's, one option, All, filtering nothing, #6173)
@@ -344,9 +348,28 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
 const dateText = ms => { const d = new Date(ms), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 
 export async function openProjectDialog() {
-  const { listSelection } = await import('./open-project-delete.js');
+  // the projects by when they were last changed or opened, the newest first, that date last (#1156); no Top column (its
+  // top module said little, #4314)
+  const list = byLastUsed(await api.projects(), opened());
+  const tbl = h('table', { class: 'grid open-project-list' }, h('tr', {}, h('th', {}, 'Project'), h('th', {}, 'Device'), h('th', {}, 'Board'), h('th', {}, 'Stored In'), h('th', {}, 'Last Used')));
+  const rows = [];
+  for (const p of list) {
+    // (a project with no device: no FPGA device, #3891; several devices: none of their own, #7547; a processor board's: its
+    // board, no FPGA device, #7631; the Board cell what its bench holds, no type of project, #7925)
+    const design = noDevice(p), multi = !design && isMultiDevice(p), proc = !!processorBoardOf(p);
+    const tr = h('tr', { 'data-project': p.name }, h('td', { 'data-no-i18n': '' }, p.name),   // (its name: not translated, 'clock' not 'relógio', #4705)
+      // (a damaged one, its silinx.json unreadable: said in its row, why in its tip; opened, the console says it, #4755)
+      p.damaged ? h('td', { class: 'pj-damaged', colspan: 2, title: p.damaged }, 'Damaged: silinx.json cannot be read')
+        : h('td', {}, p.device && !design && !multi && !proc ? `${p.device.part}${p.device.speed}-${p.device.package}` : ''), p.damaged ? null : h('td', {}, benchHoldsText(p)),
+      // (where it is kept: the workspace folder or this browser's storage, its GitHub repository, #4314)
+      h('td', { class: 'pj-place', title: placeText(p) }, ...placeLines(p).map((l, i) => h('div', i ? { 'data-no-i18n': '' } : {}, l))),
+      h('td', { class: 'pj-used', 'data-no-i18n': '' }, p.used ? dateText(p.used) : ''));
+    tr.addEventListener('dblclick', e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { sel.set([p.name]); document.querySelector('.dlg .btn.primary')?.click(); } });
+    tbl.append(tr);
+    rows.push({ tr, name: p.name });
+  }
   // several selected, and Delete (#5785, web/js/open-project-delete.js): Open for one project, Delete for one or more
-  let btns = [], rows = [], tbl = null, sel = null;
+  let btns = [];
   const enable = names => { if (btns[0]?.el) { btns[0].el.disabled = names.length !== 1; btns[1].el.disabled = !names.length; } };
   const del = async names => {
     const { deleteProjects } = await import('./open-project-delete.js');
@@ -354,39 +377,11 @@ export async function openProjectDialog() {
     sel.set(sel.names().filter(n => rows.some(r => r.name === n)));
     tbl.focus();
   };
-  // the projects of the place chosen (#8874), listed again when it changes
-  const holder = h('div', { class: 'open-project-table' });
-  const fill = async () => {
-    // the projects by when they were last changed or opened, the newest first, that date last (#1156); no Top column (its
-    // top module said little, #4314)
-    const list = byLastUsed(await api.projects().catch(() => []), opened());
-    tbl = h('table', { class: 'grid open-project-list' }, h('tr', {}, h('th', {}, 'Project'), h('th', {}, 'Device'), h('th', {}, 'Board'), h('th', {}, 'Stored In'), h('th', {}, 'Last Used')));
-    rows = [];
-    for (const p of list) {
-      // (a project with no device: no FPGA device, #3891; several devices: none of their own, #7547; a processor board's: its
-      // board, no FPGA device, #7631; the Board cell what its bench holds, no type of project, #7925)
-      const design = noDevice(p), multi = !design && isMultiDevice(p), proc = !!processorBoardOf(p);
-      const tr = h('tr', { 'data-project': p.name }, h('td', { 'data-no-i18n': '' }, p.name),   // (its name: not translated, 'clock' not 'relógio', #4705)
-        // (a damaged one, its silinx.json unreadable: said in its row, why in its tip; opened, the console says it, #4755)
-        p.damaged ? h('td', { class: 'pj-damaged', colspan: 2, title: p.damaged }, 'Damaged: silinx.json cannot be read')
-          : h('td', {}, p.device && !design && !multi && !proc ? `${p.device.part}${p.device.speed}-${p.device.package}` : ''), p.damaged ? null : h('td', {}, benchHoldsText(p)),
-        // (where it is kept: the workspace folder or this browser's storage, its GitHub repository, #4314)
-        h('td', { class: 'pj-place', title: placeText(p) }, ...placeLines(p).map((l, i) => h('div', i ? { 'data-no-i18n': '' } : {}, l))),
-        h('td', { class: 'pj-used', 'data-no-i18n': '' }, p.used ? dateText(p.used) : ''));
-      tr.addEventListener('dblclick', e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { sel.set([p.name]); document.querySelector('.dlg .btn.primary')?.click(); } });
-      tbl.append(tr);
-      rows.push({ tr, name: p.name });
-    }
-    sel = listSelection(tbl, rows, { onChange: enable, onDelete: del });
-    holder.replaceChildren(list.length ? h('div', { style: { maxHeight: '320px', overflow: 'auto', border: '1px solid var(--frame)' } }, tbl) : h('div', {}, 'No projects found in the workspace.'));
-    enable([]);
-  };
-  await fill();
-  // (where to open from, #8874: web/js/open-project-place.js)
-  const place = await (await import('./open-project-place.js')).placeBox({ onChange: fill });
+  const { listSelection } = await import('./open-project-delete.js');
+  const sel = listSelection(tbl, rows, { onChange: enable, onDelete: del });
   const r = await dialog({
     title: 'Open Project', width: 800, className: 'open-project',
-    body: h('div', {}, place, holder),
+    body: h('div', {}, list.length ? h('div', { style: { maxHeight: '320px', overflow: 'auto', border: '1px solid var(--frame)' } }, tbl) : h('div', {}, 'No projects found in the workspace.')),
     buttons: [{ label: 'Open', primary: true, value: () => (sel.names().length === 1 ? sel.names()[0] : null), disabled: true },
       { label: 'Delete', keep: true, disabled: true, value: () => del(sel.names()) }, { label: 'Cancel', value: null }],
     onOpen: ({ buttons }) => { btns = buttons; },

@@ -337,6 +337,9 @@ export async function renderStartPage() {
     h('div', { class: 'start-box' }, h('h3', {}, 'Project Commands'),
       ...[['New Project…', 'newProject', () => wiz.newProjectWizard()], ['Open Project…', 'open', () => wiz.openProjectDialog()],
         ['Import Project…', 'importProject', zipDialog('importProjectDialog')]].map(command)),
+    // (where the projects are kept above the recent ones, #2029; back from Open Project and New Project, #8918, the
+    // maintainer's decision)
+    api.standalone ? await storageBox() : await workspaceBox(),
     h('div', { class: 'start-box' }, h('h3', {}, 'Recent Projects'),
       // (its menu: Open Project, Rename Project…, #4641)
       ...(recentHere.map(r => h('div', { class: 'entry', 'data-recent': r, oncontextmenu: e => recentMenu(e, r) }, icon('project'), h('a', { 'data-no-i18n': '', onclick: () => openProject(r).then(() => showLeftPage('design')) }, r)))),
@@ -360,6 +363,37 @@ function recentMenu(e, name) {
     { label: 'Rename Project…', action: () => import('./project-rename.js').then(m => m.renameProjectDialog(name)) },
   ], e.clientX, e.clientY);
 }
+// the application's Start page: where the projects are kept, the server's workspace folder (#1297), and Change Folder…:
+// a folder of the server's disk picked in the folder browser (#8876, web/js/server-folder-picker.js; none when
+// SILINX_WORKSPACE sets it, #8918)
+async function workspaceBox() {
+  const ws = await api.workspace?.().catch(() => null), folder = ws?.folder;
+  if (!folder) return null;
+  const change = async () => {
+    const picked = await (await import('./server-folder-picker.js')).pickServerFolder({ start: folder });
+    if (picked) await changeServerWorkspace(picked);
+  };
+  return h('div', { class: 'start-box start-storage' }, h('h3', {}, 'Where Projects Are Kept'),
+    h('div', { class: 'entry' }, 'In the workspace folder on the disk:'), h('div', { class: 'entry start-folder', 'data-no-i18n': '' }, folder),
+    ws.changeable ? h('div', { class: 'entry start-change-folder' }, icon('open'), h('a', { onclick: change }, 'Change Folder…'))
+      : h('div', { class: 'entry hint' }, 'Set by SILINX_WORKSPACE where Silinx is started.'));
+}
+// the browser edition's Start page: where the projects are kept, and the folder commands
+async function storageBox() {
+  const st = api.storage();
+  const entry = (label, ic, fn, attrs = {}) => h('div', { class: 'entry', ...attrs }, icon(ic), fn ? h('a', { onclick: fn }, label) : h('span', { class: 'disabled' }, label));
+  const inBrowser = st.kind === 'folder' ? (await api.browserProjects().catch(() => [])).length : 0;
+  return h('div', { class: 'start-box start-storage' }, h('h3', {}, 'Where Projects Are Kept'),
+    // (the browser's storage in red: clearing the browser's data loses the projects, #4957)
+    h('div', { class: st.kind === 'folder' ? 'entry' : 'entry storage-browser' }, st.kind === 'folder' ? `In the folder ${st.folder} on the disk.` : 'In this browser\'s storage.'),
+    st.kind !== 'folder' && st.remembered && st.supported ? entry(`Reopen ${st.remembered}`, 'open', () => reopenWorkspaceFolder()) : null,
+    st.supported ? entry('Open Workspace Folder…', 'open', () => openWorkspaceFolder())
+      : entry('Open Workspace Folder…', 'open', null, { title: st.unsupportedReason }),
+    st.supported ? null : h('div', { class: 'entry hint' }, 'A folder on the disk needs Chrome or Edge.'),
+    st.kind === 'folder' && inBrowser ? entry('Copy Browser Projects to the Folder', 'project', () => askCopyBrowserProjects()) : null,
+    st.kind === 'folder' ? entry('Use Browser Storage', 'project', () => useBrowserStorage()) : null);
+}
+
 // ------------------------------------------------------------------ where the browser edition keeps the projects
 // the browser's storage, or a workspace folder on the disk (Chrome / Edge: File System Access API)
 export function storageMenuItems() {
@@ -390,19 +424,19 @@ async function switchStorage(what, fn, line = storageLine) {
 export const openWorkspaceFolder = () => switchStorage('Open Workspace Folder', () => api.openWorkspaceFolder());
 // (#4667: the project the start-up left closed for want of the folder's permission reopened where it was, unless the
 // user opened another one meanwhile; nothing awaited before the browser's request: the click's activation)
-export async function reopenWorkspaceFolder() {
+async function reopenWorkspaceFolder() {
   if (S.project) forgetWaiting();
   const done = await switchStorage('Open Workspace Folder', () => api.reopenWorkspaceFolder());
   if (done) await reopenWaiting();
   return done;
 }
-export const useBrowserStorage = () => switchStorage('Use Browser Storage', () => api.useBrowserStorage());
+const useBrowserStorage = () => switchStorage('Use Browser Storage', () => api.useBrowserStorage());
 // the application's (#8876): its workspace folder changed to a folder of the server's disk (checked there), the open
 // project closed first
-export const changeServerWorkspace = folder => switchStorage('Change Workspace Folder', () => api.setWorkspace(folder),
+const changeServerWorkspace = folder => switchStorage('Change Workspace Folder', () => api.setWorkspace(folder),
   r => `Projects are now kept in the folder '${r.folder}' on the disk.`);
 // the command's: asked first, how many into which folder (#6148; the first run's offer asks its own question)
-export async function askCopyBrowserProjects() {
+async function askCopyBrowserProjects() {
   const n = (await api.browserProjects().catch(() => [])).length;
   const folder = api.storage().folder;
   if (!await confirmDlg('Copy Browser Projects to the Folder', `Copy the ${n} project(s) of this browser's storage into the folder '${folder}'? A project the folder already has is not replaced.`,

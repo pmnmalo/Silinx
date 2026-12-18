@@ -1,4 +1,4 @@
-// The MCP's workspace_folder (#8876): the workspace folder said, and changed as Open Project's Change Folder… changes it
+// The MCP's workspace_folder (#8876): the workspace folder said, and changed as the Start page's Change Folder… changes it
 // (server/workspace-folder.js setWorkspaceFolder), with the route's checks and messages; SILINX_WORKSPACE winning.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,7 +63,7 @@ test('#8876 workspace_folder: changed as Change Folder… changes it, its refusa
   }
 });
 
-test('#8897 New Project\'s Location: new_project and new_project_from_example make the project in the folder workspace_folder chose', async () => {
+test('#8876 #8918 new_project and new_project_from_example make the project in the folder workspace_folder chose (the Start page\'s Change Folder…)', async () => {
   delete process.env.SILINX_WORKSPACE;
   try {
     const d = path.join(tmp, 'location'); fs.mkdirSync(d);

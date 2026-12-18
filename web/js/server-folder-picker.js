@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The application's folder browser (#8876): a folder of the server's disk picked for Open Project's Change Folder…, its
+// The application's folder browser (#8876): a folder of the server's disk picked for the Start page's Change Folder…, its
 // folders listed by the server (GET /api/workspace/folders: no file, no hidden folder, no link), Up to the parent, Home,
 // a path typed in its field and gone to (Enter; Enter again chooses it). A folder that cannot be read is said in the
 // console, the browser left where it was. Resolves the folder chosen, or null.
