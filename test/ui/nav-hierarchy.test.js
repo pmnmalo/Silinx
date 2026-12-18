@@ -2,7 +2,7 @@
 // Export Project, Close Project, then Print (no Share Project button: File ▸ Share Project…), Export and Close off with no
 // project; the Start page's Project Commands ending with Close Project, off with no project; the document brought to the
 // front choosing the side panel's tab (web/js/tasks.js pageOfDoc): a design source Design, a test bench Simulation, the Design
-// Summary Implementation, and Design again; none from the Files tab. In Portuguese. No warnings.
+// Summary Implementation, and Design again; none from the Files tab; from the Start tab too (#8871). In Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -96,5 +96,35 @@ uiTest('#8840 the document brought to the front chooses the tab: a design source
   await activate(ids.find((id) => /^summary/.test(id)));
   await activate(tb);
   assert.equal(await leftPage(page), 'files');
+  await noWarnings(page);
+});
+
+// #8871: the Start tab in front, a document's tab chosen brings its tab forward, as from Design, Simulation or
+// Implementation (it stayed on Start before); a report still leaves it as it is (#8085)
+uiTest('#8871 with the Start tab in front, the document brought to the front chooses the tab: a design source Design, a test bench Simulation, the Design Summary Implementation', E, async (page) => {
+  await makeProject(env, { name: 'NavStart', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
+  await page.openProject('NavStart');
+  await page.showSide();
+  const open = (p) => page.eval((x) => window.SilinxApp.openFile(x), p);
+  const activate = (id) => page.eval((x) => window.SilinxApp.activateDoc(window.Silinx.docs.find((d) => d.id === x)), id);
+  await open('src/top.v');
+  await open('sim/tb_top.v');
+  await front(page, () => window.SilinxApp.openSummary(), 'impl', 'the Design Summary: Implementation');
+  const ids = await page.eval(() => window.Silinx.docs.map((d) => d.id));
+  const top = ids.find((id) => /src\/top\.v$/.test(id)), tb = ids.find((id) => /tb_top\.v$/.test(id)), sum = ids.find((id) => /^summary/.test(id));
+  assert.ok(top && tb && sum, JSON.stringify(ids));
+  const start = async () => {
+    await page.leftTab('start');
+    await page.waitFor(() => document.getElementById('left')?.dataset.page === 'start', [], { what: 'Start' });
+  };
+  await start();
+  await activate(top);
+  await page.waitFor(() => document.getElementById('left')?.dataset.page === 'design', [], { what: 'from Start, the design source: Design' });
+  await start();
+  await activate(tb);
+  await page.waitFor(() => document.getElementById('left')?.dataset.page === 'sim', [], { what: 'from Start, the test bench: Simulation' });
+  await start();
+  await activate(sum);
+  await page.waitFor(() => document.getElementById('left')?.dataset.page === 'impl', [], { what: 'from Start, the Design Summary: Implementation' });
   await noWarnings(page);
 });

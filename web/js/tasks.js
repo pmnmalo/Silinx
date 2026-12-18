@@ -397,21 +397,24 @@ export function pageOfDoc(d, modules = []) {
   if (mods.length || SOURCE.test(path)) return 'design';
   return null;
 }
-// the side panel's hierarchy tabs, which a document brought to the front chooses among (#8840)
+// the side panel's hierarchy tabs, which a document brought to the front chooses among (#8840), and the pages it chooses
+// from: those and the Start page (#8871: the Start tab in front, a document's tab chosen brings its tab forward)
 const HIERARCHY_PAGES = ['design', SIM_PAGE, IMPL_PAGE];
+const FOLLOW_FROM = ['start', ...HIERARCHY_PAGES];
 /** The side panel's tab of the document `d` brought to the front (#8840, pageOfDoc above): a test bench or a simulation
  *  the Simulation tab, a drawing or a design source the Design tab, the Design Summary or iMPACT the Implementation
- *  tab; only while one of them is in front (not the Start, Files, Collaboration or Teaching page the viewer is on), but a
- *  simulation from any page, its Instances and Objects there (#8545, as the Simulate task came forward before); the others
- *  never on a follower's page (a shared project followed: its tab the owner's, web/js/collab-activity.js). */
+ *  tab; only while one of them or the Start page is in front (#8871; not the Files, Collaboration or Teaching page the
+ *  viewer is on), but a simulation from any page, its Instances and Objects there (#8545, as the Simulate task came
+ *  forward before); the others never on a follower's page (a shared project followed: its tab the owner's, web/js/collab-activity.js). */
 function followPage(d) {
   if (!app.S.project) return;
   // (the project's files' roles too: a test bench's source the library does not hold yet)
   const page = pageOfDoc(d, [...(app.S.modules || []), ...(app.S.project.files || []).map(f => ({ file: f.path, role: f.role }))]);
   if (!page || page === panes.leftPage) return;
-  // (a simulation from any page, #8545; the others only from a hierarchy tab, and never on a follower's page, whose tab is
-  // the owner's, #4002: the owner's documents arrive there, the Design Summary in front with the owner on Design)
-  if (!(page === SIM_PAGE && isSimDoc(d)) && (!HIERARCHY_PAGES.includes(panes.leftPage) || app.following?.())) return;
+  // (a simulation from any page, #8545; the others only from a hierarchy tab or the Start page, #8871, and never on a
+  // follower's page, whose tab is the owner's, #4002: the owner's documents arrive there, the Design Summary in front with
+  // the owner on Design)
+  if (!(page === SIM_PAGE && isSimDoc(d)) && (!FOLLOW_FROM.includes(panes.leftPage) || app.following?.())) return;
   const tab = document.querySelector(`#left-tabs .tab[data-page="${page}"]`);
   if (!tab || tab.hidden) return;   // (a tool with no simulation or no implementation: no such tab)
   showPage(page);
