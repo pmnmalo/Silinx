@@ -249,3 +249,32 @@ test('#1757 C simulation: a hexadecimal constant ending in F is an integer (0xFF
   const r = simulateC(src, { file: 't.c' });
   assert.deepEqual([r.ok, r.diagnostics.map((d) => d.message), r.output, r.exitCode], [true, ['no function to synthesize: Silinx HLS makes the top function into a module (main() is the test bench)'], '65535 31 14 11259375 3 20\n', 0]);
 });
+
+// #8866: a function returning a pointer (int *, void *, a malloc'ed buffer's, an array's decayed) gave a TypeError in
+// Machine.as (its result converted as an integer); the pointer is returned as it is, as C does
+const POINTERS = `#include <stdio.h>
+#include <stdlib.h>
+int *id(int *p) { return p; }
+void *any(void *p) { return p; }
+int *mk(int n) { return malloc(n * sizeof(int)); }
+int g[3] = {7, 8, 9};
+int *first(void) { return g; }
+int main(void) {
+  int a[3] = {1, 2, 3};
+  int *r = id(a + 1);
+  int *s = (int *)any(a);
+  double d[2] = {1.5, 2.5};
+  double *e = (double *)any(d);
+  int *m = mk(2);
+  m[1] = 40;
+  printf("%d %d %d %d %d\\n", r[1], s[2], (int)(e[1] * 2), m[1] + 2, first()[2]);
+  free(m);
+  return 0;
+}
+`;
+test('#8866 C simulation: a function returning a pointer (int *, void * cast back, malloc\'s, an array\'s), its pointer as it is', () => {
+  const sim = simulateC(POINTERS, { file: 't.c' });
+  // (a[2] 3, a[2] 3, 2.5 * 2 5, 40 + 2 42, g[2] 9)
+  assert.deepEqual([sim.error, sim.output, sim.exitCode], [null, '3 3 5 42 9\n', 0]);
+});
+test('#8866 C simulation against cc: the pointers functions return', { skip: noCC }, () => { same(POINTERS, { exit: 0 }); });
