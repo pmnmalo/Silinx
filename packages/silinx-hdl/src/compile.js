@@ -42,6 +42,7 @@ function parseKept(lang, s, include, typeNames) {
   }
   const includes = [];
   const inc = name => { const text = include(name); includes.push([name, text]); return text; };
+  inc.path = include.path;
   const result = parseOne(lang, s, () => (lang === 'vhdl' ? parseVhdl(s.text, s.path) : parseVerilog(s.text, s.path, typeNames ? { include: inc, typeNames } : { include: inc })));
   stats.parsed++;
   parses.set(key, { text: s.text, includes, result: structuredClone(result) });
@@ -60,11 +61,13 @@ export function compile(sources, { keep = false } = {}) {
   const parsed = [];
   // Verilog `include "name": a project file of that path (or base name); a library's file, of its folder (its incdir:
   // Accellera's UVM's src/, #8665, whose base names repeat)
-  const include = name => {
+  // (include.path(name): that file's path, which its errors and locations name, #8884)
+  const fileOf = name => {
     const base = name.split(/[\\/]/).pop();
-    const f = sources.find(x => x.path === name) || sources.find(x => x.incdir && x.path === `${x.incdir}/${name}`) || sources.find(x => String(x.path).split(/[\\/]/).pop() === base);
-    return f ? f.text : null;
+    return sources.find(x => x.path === name) || sources.find(x => x.incdir && x.path === `${x.incdir}/${name}`) || sources.find(x => String(x.path).split(/[\\/]/).pop() === base);
   };
+  const include = name => fileOf(name)?.text ?? null;
+  include.path = name => fileOf(name)?.path ?? null;
   for (const s of sources) {
     const lang = s.lang || langOfPath(s.path);
     if ((lang !== 'vhdl' && lang !== 'verilog') || s.header) continue;   // (a header: included, not compiled alone)

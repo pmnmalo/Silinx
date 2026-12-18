@@ -111,13 +111,14 @@ class Parser {
   }
   get tok() { return this.toks[this.i]; }
   peek(k = 1) { return this.toks[Math.min(this.i + k, this.toks.length - 1)]; }
-  loc(t = this.tok) { return { line: t.line, col: t.col }; }
+  // (a token of an included file: its file too, #8884)
+  loc(t = this.tok) { return t.file ? { line: t.line, col: t.col, file: t.file } : { line: t.line, col: t.col }; }
   is(v, t = this.tok) { return (t.t === 'op' || t.t === 'kw') && t.v === v; }
   isAny(...vs) { return vs.some(v => this.is(v)); }
   next() { const t = this.tok; if (t.t !== 'eof') this.i++; return t; }
   accept(v) { if (this.is(v)) { return this.next(); } return null; }
   error(msg, t = this.tok, sev = 'error') {
-    this.errors.push({ file: this.file, line: t.line, col: t.col, message: msg, severity: sev });
+    this.errors.push({ file: t.file ?? this.file, line: t.line, col: t.col, message: msg, severity: sev });
   }
   expect(v) {
     if (this.is(v)) return this.next();
@@ -214,7 +215,7 @@ class Parser {
     const start = this.next();
     const name = this.ident();
     this.expect(';');
-    const pkg = { kind: 'package', name, lang: 'verilog', file: this.file, loc: this.loc(start), decls: [], uses: [] };
+    const pkg = { kind: 'package', name, lang: 'verilog', file: start.file ?? this.file, loc: this.loc(start), decls: [], uses: [] };
     if (this.timescale) pkg.timescale = this.timescale;
     const items = [];
     this.cur = { params: [], uses: pkg.uses };
@@ -282,7 +283,7 @@ class Parser {
     if (prog) this.svUse('program');
     const name = this.ident();
     const mod = {
-      kind: 'module', name, lang: 'verilog', file: this.file, loc: this.loc(start),
+      kind: 'module', name, lang: 'verilog', file: start.file ?? this.file, loc: this.loc(start),
       params: [], ports: [], decls: [], items: [], uses: [], ...(prog ? { program: true } : {}),
     };
     if (this.timescale) mod.timescale = this.timescale;

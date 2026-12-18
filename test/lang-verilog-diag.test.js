@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { diags, sim } from './lang-util.js';
+import { compile } from '../core/compile.js';
 
 const list = (src, sev, top = 'tb') => diags(src, top, { lang: 'verilog' }).filter(d => d.severity === sev).map(d => `${d.line}:${d.col} ${d.message}`);
 const errs = (src, top) => list(src, 'error', top);
@@ -67,6 +68,22 @@ test('preprocessor: // comment \\ continuing a `define, `__FILE__ / `__LINE__, s
   assert.deepEqual(diags(src, 'tb').map(d => `${d.line}: ${d.message}`), []);
   // (`WHERE's `__FILE__ and `__LINE__ where it is used: the test bench's file and line)
   assert.deepEqual(sim(src).out, ['a, (b|c)', '2', '0 9', '5 tb.sv tb.sv:11', 'fast']);
+});
+
+// #8884: an `included file's errors name it, at its own lines (its project path, or its name as written), and so does a
+// unit it defines; the including file's errors still name that file
+test('an `included file\'s errors and units name that file, at its own lines (#8884)', () => {
+  const r = compile([
+    { path: 'src/defs.svh', text: 'localparam int A = 1;\nlocalparam int B = ;\n' },
+    { path: 'src/pkgs.svh', text: '\n\npackage p; localparam int C = 3; endpackage\n' },
+    { path: 'tb.sv', text: '`include "defs.svh"\n`include "pkgs.svh"\nmodule tb;\n  initial $display(p::C +);\nendmodule\n' },
+  ]);
+  assert.deepEqual(r.errors.map(e => `${e.file}:${e.line}:${e.col} ${e.message}`), [
+    "src/defs.svh:2:20 unexpected ';' in expression",
+    "tb.sv:4:26 unexpected ')' in expression",
+  ]);
+  const pkg = r.parsed.find(x => x.file === 'tb.sv').units.find(u => u.name === 'p');
+  assert.deepEqual([pkg.file, pkg.loc], ['src/pkgs.svh', { line: 3, col: 1, file: 'src/pkgs.svh' }]);
 });
 
 test('functions and tasks: undeclared function, task used as a function', () => {

@@ -1603,6 +1603,11 @@ data types (#8782) first, then classes, processes and channels, randomization, f
 interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `simulate`) and refused by synthesis
 ("… cannot be synthesized: it belongs to a test bench"); what is not yet taken, Check Syntax refuses at its line.
 
+A Verilog or SystemVerilog file's `` `include ``d text is that file's (#8884): the preprocessor's and the parser's
+messages about it name the included file, its project path (or its name as written when it is found otherwise), at
+its own line and column, and so do the locations of what it declares and the modules and packages it defines; the
+including file's messages name the including file.
+
 - **`string`** (IEEE 1800 6.16) is text of any length, empty by default. It is assigned a literal, another string or an
   integral value (its bytes as characters, the zero bytes dropped: `16'h4142` is `"AB"`); compared as text (`==`, `!=`,
   `<`, `<=`, `>`, `>=`, a literal on either side); concatenated and replicated (`{s, "!"}`, `{3{s}}`); indexed (`s[i]`, the

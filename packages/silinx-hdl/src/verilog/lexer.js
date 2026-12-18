@@ -161,9 +161,11 @@ export function tokenize(src, file, errors, opts = {}) {
         else if (text == null) err(`\`include file '${m[1]}' not found in the project`, l0, c0);
         else if ((opts.depth || 0) > 16) err('`include nested too deeply', l0, c0);
         else {
-          const sub = tokenize(text, file, errors, { ...opts, name: m[1], defines, timescale, budget, depth: (opts.depth || 0) + 1 });
+          // (its errors and its tokens name it: the project's path of it, or its name as written, #8884)
+          const inFile = opts.include.path?.(m[1]) ?? m[1];
+          const sub = tokenize(text, inFile, errors, { ...opts, name: m[1], defines, timescale, budget, depth: (opts.depth || 0) + 1 });
           if (sub.timescale) timescale = sub.timescale;
-          for (const t of sub.tokens) if (t.t !== 'eof') toks.push(t);
+          for (const t of sub.tokens) if (t.t !== 'eof') { t.file ??= inFile; toks.push(t); }
           if (budget.halt) break;   // (a limit of the expansions: its one error)
         }
       } else if (['default_nettype', 'resetall', 'celldefine', 'endcelldefine', 'unconnected_drive', 'nounconnected_drive'].includes(name)) {
