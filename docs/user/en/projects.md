@@ -28,11 +28,11 @@ computer to another, and how their history is kept: by Silinx's own versions, or
   your disk (one of yours, not a system folder nor your home folder itself); Silinx remembers it the next time it
   starts. When Silinx was started with `SILINX_WORKSPACE`, the folder is that one and is changed there.
 
-The Start page's **Where Projects Are Kept** (shown while no project is open) says where the projects are kept: in the
+The Start page's **Where Projects Are Kept** says where the projects are kept: in the
 browser, the browser's storage or the folder, with *Reopen <folder>*, *Open Workspace Folder…*, *Copy Browser Projects
 to the Folder* and *Use Browser Storage*; with Silinx running on your computer, the workspace folder, its path, and
 *Change Folder…*: a folder browser of your disk (*Up*, *Home*, a folder's name to go into it, or its path typed and
-Enter), *Choose This Folder* making it the workspace folder. *File ▸ Open Project…* lists the projects of that place.
+Enter), *Choose This Folder* making it the workspace folder (the open project closed first). *File ▸ Open Project…* lists the projects of that place.
 *File ▸ Rename Project…* renames a project and its folder (a git
 repository's too, its GitHub repository kept).
 

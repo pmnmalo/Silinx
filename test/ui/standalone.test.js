@@ -1139,14 +1139,14 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   await page.eval(() => localStorage.setItem('__fakefs.permission', 'prompt'));
   await boot();
   await page.waitConsole(/Waiting for the browser's permission to the workspace folder 'Silinx-projects'…/);
-  await page.waitConsole(/The workspace folder 'Silinx-projects' needs the browser's permission again: File > Reopen Silinx-projects\./, { timeout: 20000 });
+  await page.waitConsole(/The workspace folder 'Silinx-projects' needs the browser's permission again: Start page > Reopen Silinx-projects\./, { timeout: 20000 });
   assert.equal(await page.eval(() => window.Silinx.project), null);
   assert.equal(await statusStorage(page), 'Storage: this browser');
   await page.eval(() => localStorage.removeItem('__fakefs.answerAfter'));
   // after a browser restart the permission is asked again (a click: Reopen <folder>)
   await page.eval(() => localStorage.setItem('__fakefs.permission', 'prompt'));
   await boot();
-  await page.waitConsole(/The workspace folder 'Silinx-projects' needs the browser's permission again: File > Reopen Silinx-projects\./);
+  await page.waitConsole(/The workspace folder 'Silinx-projects' needs the browser's permission again: Start page > Reopen Silinx-projects\./);
   assert.equal(await page.eval(() => window.Silinx.project), null);
   assert.equal(await statusStorage(page), 'Storage: this browser');
   assert.deepEqual(await startEntries(page), [

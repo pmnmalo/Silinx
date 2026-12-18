@@ -217,15 +217,16 @@ uiTest('#3534 #4619 Store Project in a GitHub Repository… in the Collaboration
   // (the Start page: its project commands alone, #4619)
   await page.leftTab('start');
   await page.waitFor(() => !!document.querySelector('#start-page .start-box'), [], { what: 'the Start page' });
-  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…']);   // (New and Open first, #5939)
+  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)… (disabled)', 'Close Project (disabled)']);   // (New and Open first, #5939)
   // no project open: the tab's disabled, as the exports
   await page.leftTab('collab');
   await page.waitFor(() => [...document.querySelectorAll('#collab-page .entry a')].some((a) => a.textContent === 'Open from GitHub Repository…'), [], { what: 'the Collaboration tab' });
   assert.deepEqual(await repoCommands(page), ['Open from GitHub Repository…', 'Store Project in a GitHub Repository… (disabled)']);
   await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'startgit', template: 'gates-fpga' }); });
   await page.openProject('startgit');
-  // (no Start tab with a project open, #8874)
-  assert.equal(await page.eval(() => document.querySelector('#left-tabs .tab[data-page=start]').getClientRects().length), 0);
+  await page.leftTab('start');
+  await page.waitFor(() => document.getElementById('start-page').hasAttribute('data-project'), [], { what: 'the commands enabled' });
+  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);
   await page.leftTab('collab');
   await page.waitFor(() => [...document.querySelectorAll('#collab-page .entry a:not(.disabled)')].some((a) => a.textContent === 'Store Project in a GitHub Repository…'), [], { what: 'the tab\'s command enabled' });
   assert.deepEqual(await repoCommands(page), ['Open from GitHub Repository…', 'Store Project in a GitHub Repository…']);
@@ -263,7 +264,8 @@ uiTest('#3534 #4619 Store Project in a GitHub Repository… in the Collaboration
     const items = await treeItems(page, row);
     assert.ok(!items.includes('Store Project in a GitHub Repository…') && items.includes('Git'), `row ${row}: ${items.join(' | ')}`);
   }
-  // (the Start page still without it, #4619; not shown with a project, #8874)
-  assert.ok(!(await page.eval(() => [...document.querySelectorAll('#start-page .entry a')].some((a) => /GitHub/.test(a.textContent)))));
+  // (the Start page still without it, #4619)
+  await page.leftTab('start');
+  assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);
   assert.deepEqual(warnings(page), []);
 });

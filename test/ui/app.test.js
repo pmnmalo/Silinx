@@ -821,7 +821,6 @@ uiTest('a reload comes back to the simulation (ISim) and Try it, run again for t
 // #1225, #5939: "Project Commands" right under the pane's caption (the page's own padding), New Project… and Open Project…
 // its first entries (buttons above it before #5939)
 uiTest('#1101 #1225 #5939 the Start page: "Project Commands" right under the pane\'s caption (the page\'s own padding), New Project… and Open Project… first, as the Design pane\'s content', E, async (page) => {
-  await page.eval(() => window.SilinxApp.closeProject?.());   // (no Start page with a project open, #8874)
   await page.leftTab('start');
   await page.waitFor(() => document.querySelector('#start-page .start-box h3'), [], { what: 'the Start page' });
   const g = await page.eval(() => {
@@ -833,7 +832,7 @@ uiTest('#1101 #1225 #5939 the Start page: "Project Commands" right under the pan
       entries: [...h3s[0].parentElement.querySelectorAll('.entry a')].map((a) => a.textContent), second: parseFloat(getComputedStyle(h3s[1]).marginTop) };
   });
   assert.deepEqual([g.text, g.top, g.buttons], ['Project Commands', g.pad, 0], JSON.stringify(g));
-  assert.deepEqual(g.entries, ['New Project…', 'Open Project…', 'Import Project…']);   // (no Export Project nor Close Project: the Start page with no project only, #8874)
+  assert.deepEqual(g.entries, ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…', 'Close Project']);   // (Close Project last, #8840)
   assert.ok(g.second > 0, 'the next heading keeps its space above');
   // (where the projects are kept above the recent ones, #2029, back from Open Project, #8918; no Teaching box: the Teaching tab's, #3533)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#start-page .start-box h3')].filter((e) => e.getClientRects().length).map((e) => e.textContent)),

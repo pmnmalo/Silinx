@@ -91,7 +91,6 @@ html #doc-tabs .tab.tab-slot[hidden] { display: none; }
 .bottom-tabs .tab .tlabel { overflow: hidden; text-overflow: ellipsis; }
 html #left-tabs .tab[hidden] { display: none; }   /* (the Collaboration tab with no git, #4215) */
 html[data-no-project] #left-tabs .tab:not([data-page="start"], [data-page="collab"]) { display: none; }   /* no project open: the Start tab, and Collaboration's sign-in and Open from GitHub Repository… (#4257, #4322, #4619) */
-html:not([data-no-project]) #left-tabs .tab[data-page="start"] { display: none; }   /* a project open: no Start tab (#8874) */
 /* (and both whole, sharing the row, where their names fit: web/js/left-tabs-fit.js, #4625; the Silinx interface's
    inactive tab's name shown, tasks.css hiding it) */
 html[data-no-project] #left #left-tabs[data-fit] .tab:not([hidden]) { flex: 1 1 0; justify-content: center; }
