@@ -49,9 +49,9 @@ uiTest('#1224 Tasks ▸ Implement with no top module: said so, Set Top Module…
   assert.equal(await note(page), null, 'no note with a top');
   assert.equal((await rows(page))[3], 'Design Summary/Reports', 'the Design Summary with a top (#1287), under the project, its device and its top (#5789)');
   assert.equal((await env.server.api('GET', '/api/projects/NoTop')).top, 'top');
-  // the Design Summary opened at once, in front, as when the Implementation tab is chosen with a top (#1372, #8388)
-  await page.waitFor(() => window.Silinx.active?.id === 'summary' && document.getElementById('left').dataset.page === 'impl', [], { what: 'the Design Summary in front' });
-  assert.ok(await page.eval(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('Design Summary')), 'its tab');
+  // no Design Summary opened by it, the Implementation tab kept in front (#8927, the maintainer's: opened at once before)
+  await new Promise((r) => setTimeout(r, 500));
+  assert.deepEqual(await page.eval(() => [!!window.SilinxApp.findDoc('summary'), document.getElementById('left').dataset.page]), [false, 'impl'], 'no Design Summary');
   // in Portuguese
   await page.eval(async () => { window.SilinxApp.S.project.top = ''; await window.SilinxApp.saveProjectJson(); window.SilinxApp.renderProcesses(); });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

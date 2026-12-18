@@ -84,6 +84,7 @@ for (const theme of ['light', 'dark']) {
     // the Design Summary's cards: the first with its caption, the tops in line
     await page.openProject(`Dlg-${theme}`);
     await go(page, 'impl');
+    await page.eval(() => window.SilinxApp.openSummary());   // (not opened by the tab, #8927)
     await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .summary-table').length > 1, [], { what: 'the Design Summary' });
     assert.deepEqual(await page.eval(() => {
       const t = [...document.querySelectorAll('.doc:not([hidden]) .summary-table')];

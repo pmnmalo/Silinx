@@ -155,15 +155,6 @@ test('#917 simChoices: the test benches, then the design\'s modules with the top
   assert.deepEqual(SIM.simChoices(null, []), { benches: [], design: [] });
 });
 
-test('#802 implementationEnded: Implement\'s dot from running to done, with or without warnings', () => {
-  assert.equal(IMPL.implementationEnded('running', 'ok'), true);
-  assert.equal(IMPL.implementationEnded('running', 'warn'), true);
-  assert.equal(IMPL.implementationEnded('running', 'err'), false);
-  assert.equal(IMPL.implementationEnded('ok', 'ok'), false);
-  assert.equal(IMPL.implementationEnded(null, 'ok'), false);
-  assert.equal(IMPL.implementationEnded('running', 'running'), false);
-});
-
 test('taskDot: the worst status of the task\'s processes (errors, then running, out of date, warnings, done)', () => {
   assert.equal(T.taskDot('edit', {}), null);
   assert.equal(T.taskDot('edit', { check: 'ok' }), 'ok');

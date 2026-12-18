@@ -130,9 +130,10 @@ uiTest('#5642 #5878 #8085 #8051 Tasks ▸ Implement: I/O Pin Planning (its tree\
   await page.click(`${D} .pp-view[data-view=text]`);
   await page.waitFor(() => window.Silinx.active.pinText()?.getValue() === 'NET "led" LOC = "M5" ;\n', [], { what: 'the Text view' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
-  // Design's Implementation tab (#8388: the Implement task, where it was hidden, before): its Design Summary brought
-  // forward; its device's menu's I/O Pin Planning brings I/O Pin Planning forward again
+  // Design's Implementation tab (#8388: the Implement task, where it was hidden, before), the Design Summary opened (not
+  // by the tab, #8927); its device's menu's I/O Pin Planning brings I/O Pin Planning forward again
   await page.implementation();
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await runRowItem(page, '#procs', 'Basys2', 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'on the Design page' });
