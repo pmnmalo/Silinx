@@ -454,3 +454,31 @@ test('#8804 parameterized classes\' errors: specializations mixed, parameters\' 
   assert.deepEqual(pkg.errors.map(e => `${e.line}: ${e.message}`), ["2: 'nope' is not declared"]);
 });
 
+
+// #8665 (Accellera's UVM writes them throughout): an argument's default value (IEEE 1800-2017 13.5.3), taken when a call
+// leaves the argument out or empty, f(1, , "y"), in a function, a task, a constructor and a method; an extern
+// constructor's body, function C::new(…) (8.24), and an extern method's body in a package, written after its class
+test('#8665 default argument values, empty arguments, an extern constructor\'s body, extern bodies in a package', () => {
+  assert.deepEqual(run(`package p;
+  class C; int v; extern function new(int v = 5); extern function int g(int a = 1); endclass
+  function C::new(int v = 5); this.v = v; endfunction
+  function int C::g(int a = 1); return a + v; endfunction
+endpackage
+module tb;
+  import p::*;
+  function int f(int a, int b = 10, string s = "x"); $display("%s", s); return a + b; endfunction
+  task automatic t(int k = 3, output int o); o = k * 2; endtask
+  C h; int o;
+  initial begin
+    $display("%0d %0d %0d", f(1), f(1, 2), f(1, , "y"));
+    t(, o); $display("%0d", o); t(4, o); $display("%0d", o);
+    h = new; $display("%0d %0d", h.v, h.g()); h = new(4); $display("%0d", h.g(2));
+  end
+endmodule
+`), ['x', 'x', 'y', '11 3 11', '6', '8', '5 6', '6']);
+  // (an argument with no default, left out or empty, is missing; one too many is an error)
+  const errs = body => simulate([{ path: 't.sv', text: `module tb;\n  function int f(int a, int b = 1); return a + b; endfunction\n${body}\nendmodule\n` }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`);
+  assert.deepEqual(errs('  initial $display(f());'), ["3: missing argument 'a' in call to 'f'"]);
+  assert.deepEqual(errs('  initial $display(f(, 2));'), ["3: missing argument 'a' in call to 'f'"]);
+  assert.deepEqual(errs('  initial $display(f(1, 2, 3));'), ["3: too many arguments in call to 'f'"]);
+});

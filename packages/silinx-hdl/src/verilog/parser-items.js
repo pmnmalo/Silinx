@@ -142,6 +142,8 @@ export const itemMethods = {
     let returnType = null;
     if (kind === 'function') {
       if (this.isWord('void')) this.next();
+      // (an extern constructor's body, function C::new(…): no return type, IEEE 1800-2017 8.24, #8665)
+      else if (this.tok.t === 'id' && this.is('::', this.peek()) && this.peek(2).v === 'new' && this.is('(', this.peek(3)));
       else if (this.tok.t === 'id' && !this.is(';', this.peek()) && !this.is('(', this.peek()) && !this.is('.', this.peek()) && !(this.is('::', this.peek()) && ['(', ';'].some(v => this.is(v, this.peek(3))))) returnType = this.dataType();   // int f, my_t f (not C::f)
       else { this.accept('reg'); this.accept('logic'); returnType = this.dataType(); }
     }
@@ -171,7 +173,8 @@ export const itemMethods = {
           const name = this.ident(), dims = this.is('[') ? this.unpackedDims() : [];
           let type = cur.type;
           for (let k = dims.length - 1; k >= 0; k--) type = { kind: 'array', range: dims[k], elem: type };
-          params.push({ name, ...cur, type });
+          // (its default value, IEEE 1800-2017 13.5.3: a call that leaves the argument out takes it, #8665)
+          params.push({ name, ...cur, type, ...(this.accept('=') ? { default: this.expr() } : {}) });
         } while (this.accept(','));
       }
       this.expect(')');
