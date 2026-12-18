@@ -12,7 +12,7 @@
 //   new     new(args): an object of t.cls, its properties at their initial values, then its constructor called
 //   cur     the object being constructed (the constructor's `this`)
 //   eq      a == b, a != b (neg) of two handles: the same object
-import { ElabError, Scope, bindLvalue, constOf, defaultValue, diag, elabType } from './elaborate.js';
+import { ElabError, Scope, bindDecl, bindLvalue, constOf, defaultValue, diag, elabType } from './elaborate.js';
 import { bindCall, boundFunction } from './elab-call.js';
 import { bindExpr } from './elab-expr.js';
 import { bindCallStmt } from './elab-stmt.js';
@@ -48,6 +48,14 @@ export const NULL_T = { kind: 'null', w: 0 };
 const isHandle = t => t?.kind === 'class' || t?.kind === 'null' || t?.kind === 'vif';
 const thisRef = { op: 'ref', name: 'this' };
 
+// T::x, T a class's name that is not its declaration's (a typedef's, C #(…)'s): its static property or method, its
+// typedef, its parameter, in the class's scope (#8665)
+Scope.scoped = (sc, name) => {
+  const i = name.lastIndexOf('::'), c = sc.lookup(name.slice(0, i));
+  const e = c?.kind === 'type' && c.t?.kind === 'class' ? c.t.cls.CE?.sc.lookup(name.slice(i + 2)) : null;
+  return e && e.kind !== 'prop' ? e : null;
+};
+
 /** Declaration d of a class (the parser's { kind: 'class', … }, or a `typedef class C;`'s { kind: 'classfwd' }) in
  *  scope E: its type, its properties and methods. */
 export function declareClass(E, d) {
@@ -81,6 +89,8 @@ export function declareClass(E, d) {
   cls.CE = CE;
   if (base) sc.def('super', { kind: 'super', t: { kind: 'class', cls: base, w: 0 } });
   const own = new Set();
+  // (its typedefs: types of its scope, and C::t outside it, as its static properties, #8665)
+  for (const td of d.typedefs ?? []) { bindDecl(CE, td); const ent = sc.local(td.name); if (ent) E.sc.def(`${d.name}::${td.name}`, ent); }
   for (const p of d.props) {
     if (own.has(p.name)) throw new ElabError(`'${p.name}' is declared twice in class '${d.name}'`, p.loc);
     own.add(p.name);
@@ -165,6 +175,7 @@ function access(E, owner, q, what, loc) {
  */
 export function specialize(E, t, args, name, loc) {
   if (t?.builtin) return builtinType(E, t.builtin, args, loc);   // (mailbox, mailbox #(T), semaphore: #8814)
+  if (t?.kind === 'class' && t.cls.tpl) t = t.cls.tpl;   // (C #(…) in C, whose name there is its specialization's, #8665)
   if (t?.kind !== 'classtpl') throw new ElabError(`'${name}' is not a parameterized class: #(…) gives a parameterized class's parameters`, loc);
   const { d, E: TE, specs } = t.tpl;
   if (args.length > d.params.length) throw new ElabError(`class '${d.name}' has ${d.params.length} parameter(s), given ${args.length}`, loc);
@@ -192,11 +203,14 @@ export function specialize(E, t, args, name, loc) {
   if (!specs.has(k)) {
     const label = `${d.name}#(${shown.join(', ')})`;
     const SE = { ...TE, sc };
-    declareClass(SE, { ...d, params: null });
+    // (declared first, as by typedef class, and kept: its own members may name it, typedef C #(T) this_type, #8665)
+    declareClass(SE, { kind: 'classfwd', name: d.name, loc: d.loc });
     const st = sc.local?.(d.name) ?? sc.map.get(d.name);
+    specs.set(k, st.t);
+    st.t.cls.tpl = t;
+    declareClass(SE, { ...d, params: null });
     st.t.cls.name = label;
     st.t.cls.tname = d.name;
-    specs.set(k, st.t);
     checkClasses(SE, [{ ...d, params: null }]);
   }
   return specs.get(k);

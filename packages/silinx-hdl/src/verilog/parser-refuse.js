@@ -358,6 +358,8 @@ export const refuseMethods = {
       (cls.covergroups ??= []).push(cg);
       return;
     }
+    // (a typedef in a class, IEEE 1800-2017 8.4: its type, C::t outside, #8665)
+    if (this.isWord('typedef')) { const decls = []; this.typedef(decls); (cls.typedefs ??= []).push(...decls); return; }
     const refused = this.verificationWord();
     if (refused && refused !== 'rand' && refused !== 'randc') { this.refuseVerification(refused); return; }
     const q = {};

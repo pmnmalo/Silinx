@@ -30,9 +30,8 @@ export const itemMethods = {
     this.accept('genvar');
     const v = this.ident(); this.expect('='); const init = this.expr(); this.expect(';');
     const cond = this.expr(); this.expect(';');
-    const sv = this.ident();
+    const { v: sv, value: step } = this.loopStep();
     if (sv !== v) this.error('generate loop step must assign the loop variable');
-    const step = this.stepValue(v);
     this.expect(')');
     const blk = this.genBlock();
     const node = { kind: 'generate_for', label: blk.label, var: v, init, cond, step, decls: blk.decls, items: blk.items, loc };
@@ -40,6 +39,12 @@ export const itemMethods = {
     return node;
   },
 
+  // a loop's step: { v, value }, its variable and the value assigned to it (++i and --i too, #8665)
+  loopStep() {
+    if (!this.is('++') && !this.is('--')) { const v = this.ident(); return { v, value: this.stepValue(v) }; }
+    const o = this.next().v[0], v = this.ident();
+    return { v, value: { op: 'binary', o, a: { op: 'ref', name: v }, b: { op: 'int', value: '1' } } };
+  },
   // after `i` in a step: `= expr`, `++`, `--`, `+= e`, `-= e`
   stepValue(v) {
     const ref = { op: 'ref', name: v };
