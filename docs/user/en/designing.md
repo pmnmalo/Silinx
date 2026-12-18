@@ -144,7 +144,7 @@ pins, the timing, Configure Target Device…), each with its state, and nothing 
 of the task bar says how the last run went; the constraints file and the memory images are in the Files view, and Try it is in the device's menu and
 on the toolbar. Its
 documents open beside the design. Opening a project opens no Design Summary, nor does bringing the Implementation tab forward
-(its tab or the Implement button) or an implementation that ends: double-click **Design Summary/Reports** in the
+(its tab or the Implement button) or an implementation that ends (Generate Post-Place & Route Static Timing's too): double-click **Design Summary/Reports** in the
 Processes to open it; once open, it follows each run. The Implementation tab
 starts with the same hierarchy as the Design pane, its rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design

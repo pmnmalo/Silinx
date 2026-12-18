@@ -789,6 +789,28 @@ uiTest('#802 #8388 #8927 Tasks ▸ the Implementation tab: the top\'s Processes;
   await noWarnings(page);
 }, { build: DEV, timeout: 180000 });
 
+// #8929: Generate Post-Place & Route Static Timing opens no Design Summary when it ends (the maintainer's, as Implement,
+// #8927: it opened it before); Design Summary/Reports does, its timing there
+uiTest('#8929 Tasks ▸ the Implementation tab: Generate Post-Place & Route Static Timing opens no Design Summary', E, async (page) => {
+  await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
+  await makeProject(env, { name: 'TasksTiming', template: 'blinky-fpga' });
+  await page.setViewport(1366, 768);
+  await tasksInterface(page);
+  await page.openProject('TasksTiming');
+  await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
+  await page.implementation();
+  await page.treeRow('#procs', 'Generate Post-Place & Route Static Timing', { dbl: true, exact: true });
+  await page.waitConsole(/Process "Generate Post-Place & Route Static Timing" (completed successfully|failed)/, { timeout: 120000 });
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.deepEqual(await page.eval(() => [!!window.SilinxApp.findDoc('summary'), [...document.querySelectorAll('#doc-tabs .tab')].some((t) => t.textContent.includes('Design Summary'))]),
+    [false, false], 'no Design Summary opened by the timing');
+  // Design Summary/Reports opens it, the run's timing in it
+  await page.treeRow('#procs', 'Design Summary/Reports', { dbl: true, exact: true });
+  await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary' && /Timing/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the Design Summary with its timing', timeout: 30000 });
+  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
+  await noWarnings(page);
+}, { build: DEV, timeout: 180000 });
+
 // #803: Program arranges iMPACT: the chain and Program FPGA / PROM; the board's tool and cable folded away; every
 // operation of the PROM shown, no More… (#1025); the programming file's state no line of its own (Program FPGA asks: #1024)
 // (#1172: iMPACT in Implement, the Program task gone; in Design since #8388)

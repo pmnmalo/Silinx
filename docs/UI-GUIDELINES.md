@@ -225,7 +225,8 @@ whose question it answers, never under a name of its own.
   has a closed project. The documents it opens (the Design Summary, the reports, the RTL and Technology schematics,
   iMPACT, the FPGA View, the capture) are Design's, in Design's document area. The Design Summary is never opened on its own
   (#8927, the maintainer's): not with the project (#8388), not when the Implementation tab is brought forward (its tab, the
-  Implement button, Set Top Module… from it), not when an implementation ends; it opens when asked for (Design
+  Implement button, Set Top Module… from it), not when an implementation ends, Generate Post-Place & Route Static
+  Timing's included (#8929); it opens when asked for (Design
   Summary/Reports in the Processes, the Design Summary command, a link to it), and while open it follows the runs. The console's filter, when the viewer has not picked one, follows the tab: Implementation's while it is in
   front, Design's otherwise; programming the board (iMPACT's, an open family's Program) shows its lines whatever the filter, as a
   command the viewer runs does (#2262). A layout kept or a design link's view that had the Implement task in front opens Design with

@@ -10,7 +10,7 @@ import { h, confirmDlg } from './ui.js';
 import { elaborate } from '/core/compile.js';
 import { severityOf } from '/core/log-severity.js';
 import { countEvent } from './analytics.js';
-import { S, closeDoc, findDoc, moduleInfo, openDoc, openSummary, projectBoard, refreshSummary, setDirty } from './app.js';
+import { S, closeDoc, findDoc, moduleInfo, openDoc, projectBoard, refreshSummary, setDirty } from './app.js';
 import { log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
 import { showCommandLines } from './messages.js';
 import { reloadProject } from './project.js';
@@ -385,8 +385,9 @@ export async function generateSimModel(mod, step) {
   if (rel) uiLog(`${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view, or emulate it on the board).`, 'ok');
   return true;
 }
+// (its timing in the Design Summary, which it opens no more, #8929, the maintainer's: an open one follows the run)
 export async function postParTiming(mod) {
-  if (await runImpl(mod, FLOW_UP_TO.par, { timing: true })) openSummary();
+  await runImpl(mod, FLOW_UP_TO.par, { timing: true });
 }
 export async function textPowerReport(mod) {
   if (!await runImpl(mod, [...FLOW_UP_TO.par, 'xpwr'])) return;
