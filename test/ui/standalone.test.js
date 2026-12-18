@@ -836,6 +836,9 @@ uiTest('#967 #4628 browser edition: what Implement needs is downloaded once the 
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Kept' && window.Silinx.project.top);
+  // (a fast connection, as the harness gives Chrome whatever the machine's network: on a slow one the download waits for
+  // the first Implement, #8833)
+  assert.equal(await page.eval(() => navigator.connection?.effectiveType ?? '4g'), '4g', 'the connection the harness pins');
   const opened = Date.now();
   // not while the project opens: none of it asked for in the next second and a half
   await new Promise((ok) => setTimeout(ok, 1500));
@@ -957,6 +960,9 @@ uiTest('#1051 the site installable as an app: its manifest, icons and service wo
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Away' && window.Silinx.project.top);
+  // (a fast connection, as the harness gives Chrome whatever the machine's network: on a slow one the download waits for
+  // the first Implement, #8833)
+  assert.equal(await page.eval(() => navigator.connection?.effectiveType ?? '4g'), '4g', 'the connection the harness pins');
   // (nextpnr's bundle and the device's chip database too, the default engine's, #2136)
   await page.waitFor(() => caches.open('silinx-assets').then((c) => c.keys()).then((ks) => ks.length >= 20 && ks.some((k) => k.url.endsWith('/chipdb/chipdb-xc3s250e.bin.gz'))), [], { what: 'the assets prefetched', timeout: 90000 });
   // the site out of reach: the page opens from the worker's copy, the project with it, and the flow runs to the bitstream

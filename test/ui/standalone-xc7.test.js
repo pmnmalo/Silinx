@@ -89,6 +89,9 @@ for (const [example, top, id, issue] of [['blinky-fpga', 'top', 'basys3', 3143],
     // in the background, once the project opened (#967): the part's bit database, nextpnr-himbaechel-xc7 and the part's chip
     // database (the xc7a35t's: the xc7a50t's) into Cache Storage, beside Yosys
     const assets = id === 'basys3' ? XC7_ASSETS : [...XC7_A100T_ASSETS, ...XC7_ASSETS.slice(2)];
+    // (a fast connection, as the harness gives Chrome whatever the machine's network: on a slow one the download waits for
+    // the first Implement, #8833)
+    assert.equal(await page.eval(() => navigator.connection?.effectiveType ?? '4g'), '4g', 'the connection the harness pins');
     await page.waitFor((w) => caches.open('silinx-assets').then((c) => c.keys()).then((ks) => w.every((p) => ks.some((k) => new RegExp(p).test(k.url)))), [assets.map((r) => r.source)], { what: 'the assets prefetched', timeout: 60000 });
     await page.setView('impl');
     const served = site.served.length, before = (await page.consoleText()).length;
