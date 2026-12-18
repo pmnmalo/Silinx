@@ -908,7 +908,8 @@ const XISE = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 `;
 const TOP_VHD = 'library ieee; use ieee.std_logic_1164.all;\nentity top is port(a : in std_logic; y : out std_logic); end top;\narchitecture rtl of top is begin y <= a; end rtl;\n';
 
-let WARN_XCO;
+// the .xise's CORE Generator IP: every ISE import of XISE warns it, a test alone too (#8859)
+const WARN_XCO = 'ipcore_dir/fifo.xco: CORE Generator IP (.xco) is not converted by Silinx and was left out of the project (the file itself is kept in the project folder when importing a .zip)';
 test('xise: import with provided / missing files (unsafe paths mapped into the project), export, sync', async () => {
   let r = await call('POST', '/projects/import-xise', { name: 'X1', xise: XISE, files: { 'rtl/top.vhd': TOP_VHD, 'util.v': 'module util; endmodule\n', 'board.ucf': 'NET "a" LOC = "P1";\n' } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -919,9 +920,7 @@ test('xise: import with provided / missing files (unsafe paths mapped into the p
     { path: 'sim/tb.vhd', lang: 'vhdl', role: 'sim' },
   ]);
   assert.deepEqual(r.body.missing, ['C:/work/tb.vhd']);
-  assert.equal(r.body.warnings.length, 1);
-  [WARN_XCO] = r.body.warnings;
-  assert.match(WARN_XCO, /fifo.xco: CORE Generator IP/);
+  assert.deepEqual(r.body.warnings, [WARN_XCO]);
   assert.deepEqual(pj.device, { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-5' });
   assert.deepEqual(pj.impl, { optMode: 'Area', optLevel: 2, startupClk: 'UserClk' });
   assert.equal(pj.top, 'top');
