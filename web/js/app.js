@@ -21,7 +21,7 @@ import { registerServiceWorker } from './pwa.js';
 import { createHistory } from './history.js';
 import { sharedUndo } from './history-shared.js';
 import { riskyReason } from './versions-risky.js';
-import { viewHdl } from '/core/view-hdl.js';
+import { roleIn, viewHdl } from '/core/view-hdl.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { isConstraintsFile } from '/core/file-kinds.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
@@ -187,7 +187,7 @@ export function compileProject() {
       const was = designState.viewSources.map(v => v.text).join('\n');
       designState.viewSources = []; designState.viewElsewhere = {}; designState.failedDrawings = []; failedC.length = 0;
       for (const [f, t] of views) {
-        const r = viewHdl(f, t, { modules: mods0, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults() });
+        const r = viewHdl(f, t, { modules: mods0, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults(), role: roleIn(S.project, f) });
         if (!r?.text) { if (isC(f)) failedC.push([f, r]); else if (r?.errors?.length) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors }); continue; }
         // (one with errors whose HDL is still made: Check Syntax says them, its HDL not compiled there, #5799)
         if (!hdlMods.has(String(r.module).toLowerCase()) && r.errors.length && !isC(f)) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors });

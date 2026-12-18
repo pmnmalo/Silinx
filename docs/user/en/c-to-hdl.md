@@ -227,6 +227,13 @@ structs is an array per member; a member array of an array of structs is one arr
 Each refused construct has its own message, at its line and column, saying what is not possible
 and what to write instead.
 
+**Check Syntax** of a `.c` or `.cpp` source says all of them (#8865): HLS's checks, the RTL blackboxes it calls,
+then, when those pass, what the making of its HDL refuses (a function it declares but never defines, `'f' is declared
+but not defined`), with the messages the Design pane and the flows give. A C file of the test benches (`sim/`'s,
+`tb/`'s, `test/`'s, a `tb_…` file's) or one including `svdpi.h` is the simulation's C, the one a SystemVerilog test
+bench calls through the DPI: no HLS source, no HDL made of it; its Check Syntax (`Analyzing DPI C file`) checks it as
+the C simulation reads it.
+
 ## The module made
 
 Names and behaviour as Vitis HLS makes them (UG1399, "Interface synthesis"):

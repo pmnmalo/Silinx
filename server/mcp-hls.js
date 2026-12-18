@@ -13,7 +13,7 @@ const IS_C = /\.(c|cpp|cc|cxx)$/i;
 
 // the C source, its HDL language and the options Silinx HLS schedules it with (the interface's hlsClock / hlsFamily /
 // hlsMults and S.hls)
-async function cContext(name, rel) {
+export async function cContext(name, rel) {
   const pj = await readProject(name);
   if (typeof rel !== 'string' || !IS_C.test(rel)) throw toolError(`path: a C or C++ source of the project (.c, .cpp), not '${rel}'`);
   const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);

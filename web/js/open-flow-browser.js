@@ -4,7 +4,7 @@
 // the bit database and Yosys (WebAssembly) are fetched from the site's assets/ folder (published
 // with the page: .github/workflows/pages.yml).
 import { unconstrainedPorts } from '/core/auto-pins.js';
-import { isGeneratedSource, viewHdl } from '/core/view-hdl.js';
+import { isGeneratedSource, roleIn, viewHdl } from '/core/view-hdl.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { blackboxesIn, blackboxModels } from '/core/c-blackbox.js';
 import { compile } from '/core/compile.js';
@@ -184,7 +184,7 @@ export async function runBrowserFlow({ project, files, steps, resources = null, 
     const models = blackboxModels(hls);   // (a blackbox's C model: the C simulation's, not a module, #2854)
     for (const p of viewPaths.filter(v => !models.has(v))) {
       // (a drawing whose HDL file is gone, deleted or removed from the project, is one without it: #231)
-      const r = viewHdl(p, files[p], { lang: project.preferredLanguage, modules, linked: f => typeof files[f] === 'string' && (project.files || []).some(x => x.path === f), hls });
+      const r = viewHdl(p, files[p], { lang: project.preferredLanguage, modules, linked: f => typeof files[f] === 'string' && (project.files || []).some(x => x.path === f), hls, role: roleIn(project, p) });
       if (!r || (r.text && hdlMods.has(String(r.module).toLowerCase()))) continue;
       for (const e of r.errors) onLine(`WARNING:Silinx - ${e}`);
       if (r.text) sources.push({ path: `${p}.${r.lang === 'vhdl' ? 'vhd' : 'v'}`, lang: r.lang, text: r.text });

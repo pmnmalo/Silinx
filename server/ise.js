@@ -359,7 +359,7 @@ const DEFAULT_SETTINGS_SH = '/opt/Xilinx/14.7/ISE_DS/settings64.sh';
 // (the ports without a pin location: core/auto-pins.js, shared with the browser edition)
 export { unconstrainedPorts } from '../core/auto-pins.js';
 import { unconstrainedPorts, pinsTaken } from '../core/auto-pins.js';
-import { isGeneratedSource, viewHdl } from '../core/view-hdl.js';
+import { isGeneratedSource, roleIn, viewHdl } from '../core/view-hdl.js';
 import { inCpuNode } from '../core/drawing-code.js';
 import { blackboxesIn, blackboxModels } from '../core/c-blackbox.js';
 import { modulesFromLibrary } from '../core/schdoc.js';
@@ -395,7 +395,7 @@ export async function viewSources(project, projectDir, hdl = []) {
   const hls = await blackboxesIn(disk, f => fs.readFile(path.join(projectDir, f), 'utf8'));   // (#1903)
   const models = blackboxModels(hls);   // (a blackbox's C model: the C simulation's, not a module, #2854)
   for (const f of views.filter(v => !models.has(v))) {
-    const r = viewHdl(f, await fs.readFile(path.join(projectDir, f), 'utf8'), { modules, linked: p => inProject.has(p), lang: project.preferredLanguage, hls });
+    const r = viewHdl(f, await fs.readFile(path.join(projectDir, f), 'utf8'), { modules, linked: p => inProject.has(p), lang: project.preferredLanguage, hls, role: roleIn(project, f) });
     if (r && r.text && !hdlMods.has(String(r.module).toLowerCase())) res.push(r);
     else if (r && !r.text && r.errors.length) res.push(r);
   }

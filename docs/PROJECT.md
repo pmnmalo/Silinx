@@ -204,6 +204,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     the wizards' IP; never a Digital Electronic Circuit (#8042, the maintainer's): a circuit is the bench's (its own or a
     sub-circuit), the Library's or a Circuit project's, never inside an FPGA's design, so Add Source does not offer it on
     an FPGA, and Implement in… of a bench's circuit into an FPGA is refused;
+    an FPGA's C / C++ is Silinx HLS's (its HDL made from it, its Check Syntax HLS's and its HDL's errors) only in the
+    design: a C file of the test benches (its role Simulation, `sim/`'s, `tb/`'s, `test/`'s, a `tb_…` file's) or one
+    including `svdpi.h` is the simulation's C (SystemVerilog's DPI, a test bench's reference model), never an HLS source
+    and no HDL made of it (#8865);
   * a project with no device: the bench's (its drawings with no HDL file, their HDL made in memory where a flow reads
     it, #8219, below);
   * the bench (the root's `src/`, `sim/`): HDL, the drawings (its virtual chips, its sub-circuits), register maps and

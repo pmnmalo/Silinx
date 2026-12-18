@@ -1896,9 +1896,11 @@ including file's messages name the including file.
   export of no function where the import is declared, of a task, or of a function with an `output` argument (each said
   at its line), `import "DPI-C"` not followed by `function` or `task`; when it runs (an error at the call): no C file
   defining the function, or two, a C file with errors (its first one said), its arguments' count, an output or an
-  array whose C argument is no pointer, an open array's function given another handle (at its C line), its run's error (a division by zero) at its C line, or `exit()`. A C file including `svdpi.h` is
-  the DPI's, no HLS source (no HDL made of it, no error, no warning); one calling an exported function without it is
-  still made one, its HDL's errors said as a file left out of the simulation's hierarchy (#8865). `import "DPI-C"` in a Verilog file (`.v`) is named a SystemVerilog construct; SystemC's DPI (`"DPI-SC"`) is
+  array whose C argument is no pointer, an open array's function given another handle (at its C line), its run's error (a division by zero) at its C line, or `exit()`. The simulation's C, a
+  C file of the test benches (its role Simulation: `sim/`'s, `tb/`'s, `test/`'s, a `tb_…` file's) or one including
+  `svdpi.h`, is the DPI's, no HLS source (#8865): no HDL made of it, no error, no warning, never a file left out of the
+  simulation's hierarchy; its Check Syntax (`Analyzing DPI C file "…"`) checks it as the DPI's C interpreter reads it
+  (names, calls, types, `svdpi.h`'s; no HLS rule: a function it declares and never defines, an exported one, is no error). `import "DPI-C"` in a Verilog file (`.v`) is named a SystemVerilog construct; SystemC's DPI (`"DPI-SC"`) is
   refused, its message naming `"DPI-C"`; synthesis refuses an imported function. The MCP's `simulate` and a
   regression's runs take the project's C as the interface does.
 - **Accellera's UVM library** (#8665, IEEE 1800.2-2020: the Accellera Systems Initiative's `uvm-core` 2020.3.1,
