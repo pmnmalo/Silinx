@@ -147,6 +147,12 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
 
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
+  // (a method of a call's result, f().g(), #8665: the result a class handle)
+  if (e.recv) {
+    const h = bindExpr(E, e.recv, null, loc);
+    if (h.t.kind !== 'class') throw new ElabError(`${name}() is called on a call's result, which is not a class's object`, loc);
+    return svClasses(ElabError, loc).callNode(E, h, name, e.args, loc, false);
+  }
   // (a SystemVerilog string's method, #8782: s.len(); one that changes s, s.itoa(n), a statement)
   const sm = name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path, e.with) : null;
   if (sm?.method) return sm.call(false);   // (a class's method, #8804)

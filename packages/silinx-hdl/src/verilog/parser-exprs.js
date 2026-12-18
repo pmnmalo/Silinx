@@ -159,13 +159,22 @@ export const exprMethods = {
       const e = this.expr(); this.expect(')');
       return { op: 'call', name: '$__type_cast', args: [{ op: 'ref', name: t.v }, e] };
     }
+    // a parameterized class's specialization's member, C #(T)::m or C #(T)::f(…) (IEEE 1800-2017 8.25.1, #8665)
+    if (t.t === 'id' && this.typeNames.has(t.v) && this.is('#', this.peek()) && this.is('(', this.peek(2))) {
+      this.next();
+      const spec = this.classParams();
+      this.expect('::');
+      const name = `${t.v}::${this.ident()}`;
+      if (!this.accept('(')) return this.postfix({ op: 'ref', name, spec });
+      return this.callChain({ op: 'call', name, args: this.callArgs(), spec });
+    }
     if (t.t === 'id') {
       const name = this.hierName(), path = this.hierPath;
       if (this.is('(')) {
         this.next();
         const args = this.callArgs();
         const w = this.withClause();
-        return { op: 'call', name, args, ...(path ? { path } : {}), ...(w ? { with: w } : {}) };
+        return this.callChain({ op: 'call', name, args, ...(path ? { path } : {}), ...(w ? { with: w } : {}) });
       }
       // (an array method with no parentheses, a.sum with (item * 2), #8782)
       if (name.includes('.') && this.isWord('with') && this.is('(', this.peek())) {
@@ -175,6 +184,18 @@ export const exprMethods = {
     }
     this.error(`unexpected '${t.v || t.t}' in expression`);
     throw new Sync();
+  },
+
+  /** A method called on a call's result, f().g(…), and on its result in turn (IEEE 1800-2017 8.13; #8665: UVM's
+   *  `uvm_error, uvm_get_report_object().uvm_get_report_object()): { op: 'call', name: g, args, recv: f's call }. */
+  callChain(e) {
+    while (this.is('.') && this.peek().t === 'id' && this.is('(', this.peek(2))) {
+      this.next();
+      const name = this.next().v;
+      this.next();
+      e = { op: 'call', name, args: this.callArgs(), recv: e };
+    }
+    return e;
   },
 
   /** A call's arguments after its '(', to its ')' read; one left empty, f(a, , c), null (its default value's, IEEE

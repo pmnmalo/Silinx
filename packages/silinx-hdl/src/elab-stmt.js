@@ -253,6 +253,13 @@ function isScopeName(E, name) {
 }
 
 export function bindCallStmt(E, s, loc) {
+  // (C #(T)::f(…); and f().g();, #8665: a specialization's static method, a method of a call's result)
+  if (s.spec) return bindCallStmt(...svClasses(ElabError, loc).specScope(E, s, loc), loc);
+  if (s.recv) {
+    const h = bindExpr(E, s.recv, null, loc);
+    if (h.t.kind !== 'class') throw new ElabError(`${s.name}() is called on a call's result, which is not a class's object`, loc);
+    return svClasses(ElabError, loc).callNode(E, h, s.name, s.args, loc, true);
+  }
   // (a SystemVerilog string's method, #8782: s.itoa(n) assigns s; s.len() alone, a value, refused)
   const sm = E.lang === 'verilog' && !E.sc.lookup(s.name) ? svMethod(E, s.name, s.args || [], loc, s.path, s.with) : null;
   // (a class's method through a handle, #8804: its call, the object's class's when it is virtual)

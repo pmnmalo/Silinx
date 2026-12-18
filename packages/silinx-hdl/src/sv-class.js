@@ -56,6 +56,15 @@ Scope.scoped = (sc, name) => {
   return e && e.kind !== 'prop' ? e : null;
 };
 
+/** C #(…)::m, e { op: 'ref' | 'call', name: 'C::m', spec: [values and types] } (#8665): [E, e] binding it, the
+ *  specialization a hidden type name of a scope of its own, `C#::m` found through it (Scope.scoped). */
+export function specScope(E, e, loc) {
+  const i = e.name.lastIndexOf('::'), c = e.name.slice(0, i), sc = new Scope(E.sc);
+  sc.def(`${c} #(…)`, { kind: 'type', t: elabType(E, { kind: 'named', name: c, params: e.spec }) });
+  const { spec, ...rest } = e;
+  return [{ ...E, sc }, { ...rest, name: `${c} #(…)::${e.name.slice(i + 2)}` }];
+}
+
 /** Declaration d of a class (the parser's { kind: 'class', … }, or a `typedef class C;`'s { kind: 'classfwd' }) in
  *  scope E: its type, its properties and methods. */
 export function declareClass(E, d) {
