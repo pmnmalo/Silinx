@@ -16,6 +16,8 @@ import * as V from './values.js';
 const INT = { kind: 'integer', w: 32, s: true };
 const BIT1 = { kind: 'logic', w: 1, s: false };
 const SEMAPHORE = { kind: 'class', cls: { name: 'semaphore', builtin: 'semaphore', props: [], statics: new Map(), methods: new Map(), subs: [] }, w: 0 };
+// (a chandle, IEEE 1800-2017 6.14, #8665: a C pointer's handle, null until the DPI gives one; no methods, no new)
+const CHANDLE = { kind: 'class', cls: { name: 'chandle', builtin: 'chandle', props: [], statics: new Map(), methods: new Map(), subs: [] }, w: 0 };
 const mailboxes = new Map();   // the key of T ('' untyped) → its mailbox class's type
 
 // each method: its arguments (min, max), whether it is a task (a statement that may wait) and what its argument is
@@ -26,10 +28,12 @@ const METHODS = { __proto__: null,
     peek: { args: [1, 1], task: true, target: true }, try_peek: { args: [1, 1], target: true },
   },
   semaphore: { __proto__: null, get: { args: [0, 1], task: true }, put: { args: [0, 1], task: true }, try_get: { args: [0, 1] } },
+  chandle: { __proto__: null },
 };
 
-/** The type of built-in class kind ('mailbox' or 'semaphore') given args (its #(…): a mailbox's one type). */
+/** The type of built-in class kind ('mailbox', 'semaphore' or 'chandle') given args (its #(…): a mailbox's one type). */
 export function builtinType(E, kind, args, loc) {
+  if (kind === 'chandle') return CHANDLE;
   if (kind === 'semaphore') {
     if (args.length) throw new ElabError('semaphore has no parameters: #(…) gives a mailbox its messages\' type', loc);
     return SEMAPHORE;
@@ -42,6 +46,7 @@ export function builtinType(E, kind, args, loc) {
 
 /** new(n) of built-in class type t: a mailbox's bound (0: none), a semaphore's keys (0 if none). */
 export function newBuiltin(E, e, t, loc) {
+  if (t.cls.builtin === 'chandle') throw new ElabError('a chandle is made by C (a DPI function), not by new: it is null until one gives it', loc);
   if (e.copy) throw new ElabError(`a ${t.cls.builtin} is not copied by new`, loc);
   if (e.args.length > 1) throw new ElabError(`new of a ${t.cls.builtin} takes at most one argument: ${t.cls.builtin === 'mailbox' ? 'its bound' : 'its keys'}`, loc);
   return { k: 'svc', op: 'bnew', args: e.args.map(a => bindExpr(E, a, INT, loc)), t };

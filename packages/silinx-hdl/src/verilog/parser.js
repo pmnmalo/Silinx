@@ -64,7 +64,7 @@ class Parser {
   isTypeWord() { return this.tok.t === 'id' && (TYPEWORDS.has(this.tok.v) || this.typeNames.has(this.tok.v)); }
   // SystemVerilog's built-in classes, a type when a name or #(…) follows (mailbox m; mailbox #(int) m): otherwise a
   // Verilog name like any other (wire semaphore;), #8814
-  isBuiltinClass() { return (this.isWord('mailbox') || this.isWord('semaphore')) && (this.peek().t === 'id' || this.is('#', this.peek())); }
+  isBuiltinClass() { return (this.isWord('mailbox') || this.isWord('semaphore') || this.isWord('chandle')) && (this.peek().t === 'id' || this.is('#', this.peek())); }
   isTypeStart() {
     const t = this.tok;
     if (t.v === 'virtual') return this.isVirtualType();   // (a virtual interface's, #8836)
@@ -113,6 +113,13 @@ class Parser {
   peek(k = 1) { return this.toks[Math.min(this.i + k, this.toks.length - 1)]; }
   // (a token of an included file: its file too, #8884)
   loc(t = this.tok) { return t.file ? { line: t.line, col: t.col, file: t.file } : { line: t.line, col: t.col }; }
+  // an end keyword's label, endfunction : f (IEEE 1800-2017 13.4, 26.2, #8665): the name it ends (an extern method's
+  // body, C::f, by f), or an error
+  endLabel(name) {
+    if (!this.accept(':')) return;
+    const t = this.tok, l = this.is('new') || this.isWord('new') ? this.next().v : this.ident();
+    if (name && l !== String(name).split('::').pop()) this.error(`the end label '${l}' is not the name '${String(name).split('::').pop()}' it ends`, t);
+  }
   is(v, t = this.tok) { return (t.t === 'op' || t.t === 'kw') && t.v === v; }
   isAny(...vs) { return vs.some(v => this.is(v)); }
   next() { const t = this.tok; if (t.t !== 'eof') this.i++; return t; }
@@ -225,7 +232,7 @@ class Parser {
       this.moduleItem(items, pkg.decls, false);
     }
     this.expectWord('endpackage');
-    if (this.accept(':')) this.ident();
+    this.endLabel(name);   // (endpackage : p)
     // (a package's parameters are constants: nothing overrides them)
     for (const pr of this.cur.params) pkg.decls.push({ kind: 'const', name: pr.name, type: pr.type, value: pr.default, loc: pr.loc });
     return pkg;
@@ -335,7 +342,7 @@ class Parser {
     if (!prog) this.expect('endmodule');
     else if (this.word('endprogram')) this.next();
     else this.error("expected 'endprogram'");
-    if (this.accept(':')) this.ident();
+    this.endLabel(mod.name);
     this.finishExplicitPorts(mod);
     for (const p of mod.ports) {
       if (p.declared === false) this.error(`port '${p.name}' has no direction declaration`, { line: p.loc.line, col: p.loc.col });

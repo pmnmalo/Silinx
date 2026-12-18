@@ -482,3 +482,33 @@ endmodule
   assert.deepEqual(errs('  initial $display(f(, 2));'), ["3: missing argument 'a' in call to 'f'"]);
   assert.deepEqual(errs('  initial $display(f(1, 2, 3));'), ["3: too many arguments in call to 'f'"]);
 });
+
+// #8665 (Accellera's UVM): end labels checked (IEEE 1800-2017 13.4, 8.3, 26.2, 23.2), chandle (6.14: a handle C gives,
+// null until then; a built-in class of no methods), ref and const ref arguments (13.5.2: an inout's and an input's)
+test('#8665 end labels, chandle, ref and const ref arguments', () => {
+  assert.deepEqual(run(`package p;
+  function chandle f(string r); return null; endfunction : f
+  class C; extern function new(); endclass : C
+  function C::new(); endfunction : new
+endpackage : p
+module tb;
+  import p::*;
+  function automatic void add(ref int q[$], input int v); q.push_back(v); endfunction : add
+  function automatic int sum(const ref int q[$]); int s = 0; foreach (q[i]) s += q[i]; return s; endfunction
+  task automatic grow(ref bit b[], input int k); b = new[k]; endtask : grow
+  chandle h, hs[$]; int q[$]; bit b[]; C c;
+  initial begin
+    h = f("x"); hs.push_back(h); $display("%0d %0d %0d", h == null, hs.size(), hs[0] == h);
+    add(q, 3); add(q, 4); grow(b, 5); c = new; $display("%0d %0d %0d", q.size(), sum(q), b.size());
+  end
+endmodule : tb
+`), ['1 1 1', '2 7 5']);
+  const errs = body => simulate([{ path: 't.sv', text: `module tb;\n${body}\nendmodule\n` }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`);
+  assert.deepEqual(errs('  function void f(); endfunction : g'), ["2: the end label 'g' is not the name 'f' it ends"]);
+  assert.deepEqual(errs('  class K; endclass : L'), ["2: the end label 'L' is not the name 'K' it ends"]);
+  assert.deepEqual(simulate([{ path: 't.sv', text: 'module tb; endmodule : top\n' }], 'tb', { until: 10 }).errors.map(e => `${e.line}: ${e.message}`),
+    ["1: the end label 'top' is not the name 'tb' it ends"]);
+  assert.deepEqual(errs('  chandle h; initial h = new;'), ['2: a chandle is made by C (a DPI function), not by new: it is null until one gives it']);
+  assert.deepEqual(errs('  chandle h; initial h.x();'), ["2: chandle has no method 'x'"]);
+  assert.deepEqual(errs('  chandle h; int i; initial i = h;'), ["2: a handle of class 'chandle' is assigned to a handle of its class, not to a value"]);
+});

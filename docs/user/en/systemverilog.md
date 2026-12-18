@@ -168,6 +168,10 @@ an `extern` method's body is written after the class, as `function C::f(…)` (a
 An argument of a function, a task, a constructor or a method may have a default value, `function int f(int a, int b =
 10);`: a call may leave it out, `f(1)`, or empty, `f(1, , 3)`.
 
+An argument may be `ref`, the caller's variable, read and written (`function void add(ref int q[$], int v);`), or
+`const ref`, only read. An end keyword may repeat the name it ends, `endfunction : add`, `endclass : C`, which must be
+that name.
+
 A class may take parameters, values and types, and a class may be declared in a package and used where the package
 is imported:
 
