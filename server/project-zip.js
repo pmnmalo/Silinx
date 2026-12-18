@@ -158,13 +158,14 @@ async function importInto(P, name, gated, entries, bad, software) {
   const extra = [];
   for (const e of entries) {
     const r = rel(e.path);
-    if (r === null || written.has(r) || (/\.xise$/i.test(r) && !described.has(r)) || P.isProjectFile(r) || (xiseEntry ? ISE_OUTPUT : ISE_ONLY_OUTPUT).test(r)) continue;
+    if (r === null || written.has(r) || (/\.xise$/i.test(r) && !described.has(r)) || P.isProjectFile(r) || (xiseEntry && ISE_OUTPUT.test(r))) continue;
     if (pjEntry && !xiseEntry && r === ANCESTOR_FILE) continue;   // (a copy's ancestor: kept apart, below, #4205)
     // the path in the project, once the root folder is taken off, by the import gate's rules again (#3405): the gate
     // checked the zip's path, p/build/top.bit, where build/ (Silinx's own: the bitstream, the reports) is not first
     const gatedRel = normalizePath(r);
     if (gatedRel.reason) { result.warnings.push(`${e.path}: not imported: ${gatedRel.reason}`); continue; }
     const norm = gatedRel.path;
+    if (!xiseEntry && ISE_ONLY_OUTPUT.test(norm)) continue;   // (a Silinx project's import: ISE's own outputs left out, silently)
     // (no hidden file or folder: an export has none, and a .git/ or an editor's settings would run commands)
     if (norm.startsWith('..') || path.posix.isAbsolute(norm) || norm.split('/').some(hiddenName)) continue;
     const to = P.safeJoin(P.projectDir(name), norm);
