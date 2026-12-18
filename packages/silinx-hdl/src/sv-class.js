@@ -432,10 +432,10 @@ export function evalSvc(n, ctx) {
 /** The write of property node L (resolveTarget's): the object's slot, written at once. */
 export function svcTarget(L, ctx, out) {
   if (L.op === 'vifsig') { vifTarget(L, ctx, out); return; }
-  if (L.op === 'sprop') { out.push({ loc: 0, fr: staticBox(L.cell, ctx), elem: null, lo: 0, w: L.t.w, whole: true }); return; }
+  if (L.op === 'sprop') { out.push({ loc: 0, fr: staticBox(L.cell, ctx), elem: null, lo: 0, w: L.t.w, whole: true, ...(L.t.two ? { two: true } : {}) }); return; }
   const o = evalE(L.obj, ctx);
   if (!o.cls) throw new SimError(`null handle: its property '${L.name}' written`);
-  out.push({ loc: L.i, fr: o.f, elem: null, lo: 0, w: L.t.w, whole: true });
+  out.push({ loc: L.i, fr: o.f, elem: null, lo: 0, w: L.t.w, whole: true, ...(L.t.two ? { two: true } : {}) });   // (two: a 2-state property's, #8805)
 }
 
 // a static property's value: one box per run ([value]), at its initial value first

@@ -13,6 +13,11 @@ export function mk(w, v = 0n, x = 0n, s = false) {
 }
 
 export const allX = (w, s = false) => mk(w, 0n, mask(w), s);
+// a value written to a 2-state variable (SystemVerilog's bit, int…, IEEE 1800-2017 6.3.2, #8805): its x and z bits 0;
+// an array's elements each
+// a packed struct's or union's 2-state mark: a 2-state type's when all its members (fields: { t }) are (IEEE 1800-2017 7.2.1)
+export const twoOf = fields => (fields.length && fields.every(f => f.t.two) ? { two: true } : {});
+export const twoState = a => (Array.isArray(a) ? a.map(twoState) : typeof a?.v === 'bigint' && a.x && a.real === undefined ? mk(a.w, a.v & ~a.x, 0n, a.s) : a);
 // a with the weak bits h (none: a itself, strong)
 export function weak(a, h) {
   h &= mask(a.w) & ~(a.x & a.v);   // (a Z has no strength)

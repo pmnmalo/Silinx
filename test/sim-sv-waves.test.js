@@ -30,7 +30,7 @@ test("a test bench's strings, queues and associative arrays recorded as they cha
   assert.deepEqual(waves().w, {
     s: ['0: "hi there"', '5: "yo"'],
     q: ["0: '{3}", "5: '{3, 4}", "7: '{}"],
-    d: ["0: '{}", "5: '{x, x}", "7: '{x, -1}"],   // (byte's default x: the simulator's 4-state byte, noted on #8782)
+    d: ["0: '{}", "5: '{0, 0}", "7: '{0, -1}"],   // (byte is 2-state: its elements start at 0, #8805)
     m: [`0: '{"a":-2, "b":1}`],
     names: [`0: '{-1:"y", 10:"x"}`],
   });
@@ -38,7 +38,7 @@ test("a test bench's strings, queues and associative arrays recorded as they cha
 
 test('#8782 an element written in place: the earlier wave values keep theirs; an associative array rewritten with its value: no change', () => {
   const { w } = waves();
-  assert.equal(w.d[1], "5: '{x, x}");
+  assert.equal(w.d[1], "5: '{0, 0}");
   assert.deepEqual(w.m, [`0: '{"a":-2, "b":1}`]);
 });
 
@@ -54,5 +54,5 @@ test('the VCD writes them as strings, their white space escaped', () => {
   const vcd = toVCD(r.design, r.sim).split('\n').filter(l => !l.startsWith('$date'));
   assert.deepEqual(vcd.filter(l => l.startsWith('$var')), ['$var string 1 ! s $end', '$var string 1 " q $end', '$var string 1 # d $end',
     '$var string 1 $ m $end', '$var string 1 % names $end']);
-  assert.deepEqual(vcd.slice(vcd.indexOf('#5000')), ['#5000', 's"yo" !', `s'{3,\\x204} "`, `s'{x,\\x20x} #`, '#7000', `s'{} "`, `s'{x,\\x20-1} #`, '']);
+  assert.deepEqual(vcd.slice(vcd.indexOf('#5000')), ['#5000', 's"yo" !', `s'{3,\\x204} "`, `s'{0,\\x200} #`, '#7000', `s'{} "`, `s'{0,\\x20-1} #`, '']);
 });
