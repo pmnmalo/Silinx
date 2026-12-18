@@ -4,6 +4,15 @@ What changed in each version of @silinx/avr-gcc, Arduino's AVR toolchain in WebA
 first. Its versions are its own (semver, 0.x until its API is stable), apart from Silinx's. What changed since the last
 release is in [changes/](changes/).
 
+## 0.2.1
+
+In detail:
+
+- **The package's repository on github.com (#8921):** package.json's `repository.url`, the README's links and
+  build/SOURCES.md named a mirror's host in place of github.com, and npm's provenance check refuses a package whose
+  repository is not the one its workflow ran in (E422, as @silinx/avr-gcc's publishing was refused). They now name
+  https://github.com/pmnmalo/Silinx. Test: package-repository (every package's repository as provenance expects it).
+
 ## 0.2.0
 
 In short:
