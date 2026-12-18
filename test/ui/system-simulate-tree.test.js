@@ -32,7 +32,8 @@ const term = (page) => page.eval((d) => document.querySelector(`${d} .sys-term-o
 // (the Design pane's rows, #6537: the project, its System, its Bench, its boards on it)
 // (the FPGA's modules' hierarchy before its runs, as a single device's Simulation tab, #8650: its top, their instances; the
 // names not translated)
-const FPGA_HIER = ['    uart', '      button : debounce', '      display : sevenseg', '      receiver : uart_rx', '      transmitter : uart_tx'];
+// (the FPGA's test benches under its row, none in this example: no longer its design's hierarchy, #8875)
+const FPGA_HIER = [];
 const EN = ['SysSim', '  Simulation Properties…', '  Simulate Bench', '  uno (Arduino Uno)', '    Try it', '    Simulate Node', '  fpga (Digilent Basys2)', ...FPGA_HIER, '    Try it', '    Simulate Node'];
 
 uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a document of its own, the Simulation Properties (the nodes, the time, a stimulus file); Portuguese', E, async (page) => {
