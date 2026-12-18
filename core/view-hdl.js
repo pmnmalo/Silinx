@@ -12,6 +12,7 @@ import { generateFsm, fsmErrors, normalizeFsm } from './fsm.js';
 import { generateTableHdl, validateTable, normalizeTable } from './logic.js';
 import { generatePetri, petriErrors, normalizePetri } from './petri.js';
 import { cToHdl } from './c-hdl.js';
+import { roleOfPath } from './file-kinds.js';
 import { generateCircuit } from './circuit-hdl.js';
 import { normalizeCircuit } from './circuit.js';
 import { circuitErrors } from './circuit-check.js';
@@ -29,17 +30,24 @@ export const isCSource = path => /\.(c|cpp|cc|cxx)$/i.test(String(path || ''));
 /** A source whose HDL is made here: a drawing or a C source. */
 export const isGeneratedSource = path => isView(path) || isCSource(path);
 const DPI_C = /^[ \t]*#[ \t]*include[ \t]*[<"]svdpi\.h[>"]/m;
+/** Whether a C source is the simulation's, no HLS source (#8865): a test bench's (its role in the project 'sim': the C
+ *  its SystemVerilog calls through the DPI), or one including the DPI's svdpi.h (#8852). */
+export const isSimC = (path, text, role) => isCSource(path) && (role === 'sim' || DPI_C.test(String(text ?? '')));
+/** A source's role in the project: project.files', else its path's (a C source is listed in none: sim/'s, tb/'s, test/'s,
+ *  tb_…'s the simulation's, core/file-kinds.js roleOfPath). */
+export const roleIn = (project, path) => (project?.files || []).find(f => f.path === path)?.role || roleOfPath(path);
 
 /**
  * One source's HDL: { path, lang, text, module, errors: [message] } (path: the source's own, so that the
  * messages point at it), or null when it is kept in sync with an HDL file, or not a drawn source.
  * modules: the project's modules (the schematics' module symbols). linked(file): whether its HDL file
  * (generatedFile) is there, in the project (default: always); when it is not (#231), the HDL is made
- * here as for a source without one, and `lost` names that file.
+ * here as for a source without one, and `lost` names that file. role: the source's role in the project (roleIn).
  */
-export function viewHdl(path, text, { modules = {}, linked = null, lang = 'vhdl', clock, family, hls = null, mults } = {}) {
-  // (a C file of SystemVerilog's DPI, IEEE 1800's #include "svdpi.h": the simulation's C, no HLS source, #8852)
-  if (isCSource(path)) return DPI_C.test(String(text ?? '')) ? null : cHdl(path, text, lang, clock, family, hls, mults);
+export function viewHdl(path, text, { modules = {}, linked = null, lang = 'vhdl', clock, family, hls = null, mults, role } = {}) {
+  // (the simulation's C, a test bench's or one of SystemVerilog's DPI, IEEE 1800's #include "svdpi.h": no HLS source, #8852,
+  // #8865)
+  if (isCSource(path)) return isSimC(path, text, role) ? null : cHdl(path, text, lang, clock, family, hls, mults);
   if (!isView(path)) return null;
   let m;
   try { m = JSON.parse(text); } catch (e) { return { path, lang: 'vhdl', text: '', module: null, errors: [`${path}: ${e.message}`] }; }

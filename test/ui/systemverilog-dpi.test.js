@@ -63,12 +63,9 @@ uiTest('#8852 Simulate Behavioral Model: an imported task\'s output argument, th
   const texts = lines.map((l) => l.text);
   assert.ok(texts.includes('got=5 expect=50'), texts.join('\n'));
   assert.deepEqual(lines.filter((l) => /k-(warning|error|failure)/.test(l.cls)).map((l) => l.text), [], 'no warning in SSim');
-  // (the C file calling a SystemVerilog function is no HLS source: its HDL's error, and the simulation says it is left
+  // (the C file calling a SystemVerilog function, a test bench's, is no HLS source: no HDL made of it, no error, no file left
   // out, #8865)
-  assert.deepEqual((await page.consoleText()).split('\n').filter((t) => /WARNING|ERROR/.test(t)), [
-    'ERROR:SilinxC - "xc3s250e/sim/check.c" Line 3: \'ref_of\' is declared but not defined',
-    'WARNING:Silinx - "xc3s250e/sim/check.c": not in the hierarchy of the top module \'tb_dpi2\': left out, its 1 error not checked (Check Syntax shows them)',
-  ]);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((t) => /WARNING|ERROR/.test(t)), []);
 });
 
 // the DPI's part 3 (#8852): a fixed-size array, a vector over 64 bits (svdpi.h's svBitVecVal words), an open array

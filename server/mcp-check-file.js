@@ -8,6 +8,7 @@ import { benchFileOf } from '../core/bench-doc.js';
 import * as P from './projects.js';
 import { toolError, readProject, projectText, diagLine, diagJson, diagMessage } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
+import { cContext } from './mcp-hls.js';
 
 const IS_C = /\.(c|cpp|cc|cxx)$/i;
 // a failed check's lines quote the source's names (#3681)
@@ -42,13 +43,15 @@ export async function checkFile(name, rel) {
     lines.push(`Analyzing ${cpuC(cpu).name} file "${rel}"`);
     diags = checkCpuC(text, rel, cpu, { files: tree }).diagnostics;
   } else {
-    lines.push(`Analyzing Silinx HLS file "${rel}"`);
-    const { checkC } = await import('../core/c-check.js');
-    const { blackboxesIn, blackboxChecks } = await import('../core/c-blackbox.js');
-    const r = checkC(text, rel);
+    // (an FPGA's C, as the interface's: Silinx HLS's checks and its HDL's errors, or the simulation's C, the DPI's, #8865)
+    const c = await cContext(name, rel);
+    const { checkCFile } = await import('../core/c-syntax.js');
+    const { roleIn } = await import('../core/view-hdl.js');
+    const r = checkCFile(rel, text, { role: roleIn(pj, rel), hls: c.hls, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults });
+    checker = r.checker;
+    lines.push(`Analyzing ${checker} file "${rel}"`);
     if (r.top) info.push(`Top function: ${r.top}`);
-    const hls = r.ok ? await blackboxesIn(tree, f => P.readFile(name, f)).catch(() => null) : null;
-    diags = [...r.diagnostics.map(d => ({ ...d, file: rel })), ...(hls ? blackboxChecks(r, hls) : [])];
+    diags = r.diagnostics;
   }
   diags = diags.map(d => ({ ...d, tool: py ? 'MicroPython' : asm ? 'SilinxAsm' : data ? 'SilinxData' : 'SilinxC' }));
   const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity !== 'error');

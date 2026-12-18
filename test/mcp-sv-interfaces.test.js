@@ -212,8 +212,11 @@ endmodule
 ` });
   const r = await ok('simulate', { project: 'dpi', time_ns: 100 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: got=5 expect=50', 'note: simulation finished ($finish) at 0 ns']);
-  // (a C file calling a SystemVerilog function is no HLS source: its HDL not made, the simulation says it is left out)
-  assert.deepEqual(r.data.warnings.map(w => `${w.file}: ${w.message}`), ["sim/model.c: not in the hierarchy of the top module 'tb': left out, its 1 error not checked (Check Syntax shows them)"]);
+  // (the simulation's C, sim/'s, is no HLS source, #8865: its HDL never made, no error and no file left out; Check Syntax
+  // checks it as the DPI's C)
+  assert.deepEqual([r.data.errors ?? [], r.data.warnings], [[], []]);
+  const c = await ok('check_syntax', { project: 'dpi', file: 'sim/model.c' });
+  assert.deepEqual(c.text.split('\n'), ['Analyzing DPI C file "sim/model.c"', 'Process "Check Syntax" of sim/model.c completed successfully']);
 });
 
 // the DPI's part 3 (#8852): a fixed-size array, a vector over 64 bits (svdpi.h's svBitVecVal), an output string

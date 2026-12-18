@@ -1,6 +1,7 @@
 // UI (#1524): Silinx HLS in the app: a .c file opens in the editor with C's highlighting and its checks' messages as
 // lint marks; Check Syntax (the editor's button, its menu) logs the top function and lists the errors and warnings,
-// each with its plain-language help (English, Portuguese); a correct file passes with its warning. Both interfaces.
+// each with its plain-language help (English, Portuguese); a correct file passes with its warning; a file whose HDL
+// cannot be made fails, and a test bench's C is checked as the DPI's (#8865).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -66,5 +67,31 @@ uiTest('#1524 Silinx HLS: a .c file in the editor (C highlighting, the checks as
   await page.waitConsole(/Process "Check Syntax" failed \(4 error\(s\), 0 warning\(s\)\)[\s\S]*Process "Check Syntax" failed \(4 error/);
   await page.waitFor(() => /hardware tem um número fixo de cópias/.test(document.querySelector('#console-errors .diag-hint[data-hint="c-recursion"]')?.textContent || ''), [], { what: 'the help in Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});
+
+// #8865: Check Syntax of a C file says what its HDL's making refuses (a function declared, never defined), as the Design
+// pane's HLS; a test bench's C (sim/'s, the DPI's) is no HLS source: checked as the DPI's C, no error
+const CALLS_SV = 'int ref_of(int a);\nint expect_of(int a) { return ref_of(a) * 10; }\n';
+uiTest('#8865 Check Syntax of a C file: its HDL\'s error (a function declared, never defined); a test bench\'s C the DPI\'s', E, async (page) => {
+  await makeProject(env, { name: 'CDef', files: { 'xc3s250e/src/model.c': CALLS_SV, 'xc3s250e/sim/model.c': CALLS_SV } });
+  await page.openProject('CDef');
+  await page.showMessages();
+  const check = async (path, end) => {
+    await page.eval((p) => window.SilinxApp.openFile(p), path);
+    await page.waitFor((p) => window.Silinx.active?.id === `file:${p}` && window.Silinx.active.editor, [path]);
+    await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
+    await page.waitConsole(end);
+    const log = (await page.consoleText()).split('\n');
+    return log.slice(log.findLastIndex((t) => t.startsWith('Analyzing ')));
+  };
+  assert.deepEqual(await check('xc3s250e/src/model.c', /Process "Check Syntax" failed \(1 error/), [
+    'Analyzing Silinx HLS file "xc3s250e/src/model.c"', 'Top function: expect_of',
+    'ERROR:SilinxC - "xc3s250e/src/model.c" Line 2: \'ref_of\' is declared but not defined', '',
+    'Process "Check Syntax" failed (1 error(s), 0 warning(s))',
+  ]);
+  assert.deepEqual(await check('xc3s250e/sim/model.c', /Process "Check Syntax" completed successfully$/m), [
+    'Analyzing DPI C file "xc3s250e/sim/model.c"', '', 'Process "Check Syntax" completed successfully',
+  ]);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });

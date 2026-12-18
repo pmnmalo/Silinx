@@ -8,9 +8,8 @@ import { h, dialog, popupMenu, longPressMenu } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
 import { reservedModuleDiags } from '/core/reserved.js';
 import { naturalCompare } from '/core/hier-order.js';
-import { checkC } from '/core/c-check.js';
+import { roleIn } from '/core/view-hdl.js';
 import { iseOnlyDevice, projectToolchain } from '/core/family-profile.js';
-import { blackboxChecks } from '/core/c-blackbox.js';
 import * as wiz from './wizards.js';
 import { designDiags, lintEnabled, sevWord } from './diaghelp.js';
 import { designSize, hdlCheck, svInVerilogFiles } from '/core/hdl-check.js';
@@ -26,7 +25,7 @@ import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt 
 import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
 import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
-import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, isC } from './c-source.js';
+import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, hlsClock, hlsFamily, hlsMults, isC } from './c-source.js';
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
 import { noDevice } from '/core/project-devices.js';
@@ -442,23 +441,23 @@ export async function checkFileSyntax(path) {
   }
   // (a processor's C: its own checks, not Silinx HLS's, core/cpu-c.js, #6127)
   const cpu = cpuOf(path), cFile = isC(path) || !!cpu;
-  R.log(cpu ? `Analyzing ${cpuName(cpu)} file "${path}"` : cFile ? `Analyzing Silinx HLS file "${path}"` : `${/\.vhdl?$/i.test(path) ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${path}" into library work`);
+  // (an FPGA's C: Silinx HLS's, or the simulation's, the DPI's, core/c-syntax.js, #8865)
+  const C = cFile && !cpu ? await import('/core/c-syntax.js') : null, text = cFile ? await api.readFile(S.project.name, path) : null;
+  R.log(cpu ? `Analyzing ${cpuName(cpu)} file "${path}"` : cFile ? `Analyzing ${C.cCheckerName(path, text, roleIn(S.project, path))} file "${path}"` : `${/\.vhdl?$/i.test(path) ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${path}" into library work`);
   const info = [];
-  const diags = cpu ? cpuDiagnostics(path, await api.readFile(S.project.name, path), cpu).map(d => ({ ...d, tool: 'SilinxC' }))
-    : cFile ? await cDiagnostics(path, info) : (await loadPrimitives(), hdlDiagnostics(path, null, info));
+  const diags = cpu ? cpuDiagnostics(path, text, cpu).map(d => ({ ...d, tool: 'SilinxC' }))
+    : cFile ? cDiagnostics(C, path, text, info) : (await loadPrimitives(), hdlDiagnostics(path, null, info));
   if (cFile) for (const l of info) R.log(l);   // (a C source's top function, its analysis's; an HDL file's modules elaborated: with no error only, #5332)
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => (cFile ? [] : info));
   return !ne;
 }
 
-// Silinx HLS (#1524): the checks of a C source (core/c-check.js), its top function said
-async function cDiagnostics(path, info) {
-  const text = await api.readFile(S.project.name, path);
-  const r = checkC(text, path);
+// Silinx HLS (#1524): the checks of a C source (core/c-syntax.js), its top function said: HLS's, the RTL blackboxes it calls
+// (#2995: in their own files), the errors of its HDL (#8865); the simulation's C, the DPI's, its own (#8865)
+function cDiagnostics(C, path, text, info) {
+  const r = C.checkCFile(path, text, { role: roleIn(S.project, path), hls: cState.hls, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), mults: hlsMults() });
   if (r.top) info.push(`Top function: ${r.top}`);
-  // (the descriptions of the RTL blackboxes it calls too, as its synthesis checks them, #2995: in their own files)
-  const bb = r.ok && cState.hls ? blackboxChecks(r, cState.hls) : [];
-  return [...r.diagnostics.map(d => ({ ...d, file: path, tool: 'SilinxC' })), ...bb.map(d => ({ ...d, tool: 'SilinxC' }))];
+  return r.diagnostics.map(d => ({ ...d, tool: 'SilinxC' }));
 }
 
 // ------------------------------------------------------------------ process status persistence

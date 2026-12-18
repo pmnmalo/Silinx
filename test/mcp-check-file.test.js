@@ -2,7 +2,8 @@
 // PIC24's XC16 program with <xc.h> (#6127), an Arduino's sketch (#6128) and a Zynq PS program (#6129) checked as their
 // processor's C, with no error and no warning, never by Silinx HLS; a processor's C's error and warning said; an FPGA's C
 // by Silinx HLS as before (its top function; <xc.h> refused); an HDL file or a missing one refused; an AVR's and a PIC24's
-// assembly program by its assembler (#6465), an Arduino's .S refused.
+// assembly program by its assembler (#6465), an Arduino's .S refused; an FPGA's C's HDL errors, the simulation's C the
+// DPI's (#8865).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -67,6 +68,31 @@ test('#6130 an FPGA\'s C by Silinx HLS as before: its top function, <xc.h> refus
   assert.match(v.text, /file: a C or C\+\+ source .*not 'basys2\/src\/isqrt_top\.vhd'; the HDL is checked with its design/);
   const m = await call('check_syntax', { project: 'hls', file: 'basys2/src/none.c' });
   assert.deepEqual([m.isError, /no file 'basys2\/src\/none\.c' in the project 'hls'/.test(m.text)], [true, true]);
+});
+
+// (#8865) Check Syntax of an FPGA's C says what its HDL's making refuses, as the Design pane's and the flows' HLS; the
+// simulation's C (a test bench's, the DPI's) is no HLS source: checked as the DPI's C, no HLS error
+const CALLS_SV = 'int ref_of(int a);\nint expect_of(int a) { return ref_of(a) * 10; }\n';
+test('#8865 check_syntax of an FPGA\'s C: its HDL\'s errors too (a function declared, never defined); the simulation\'s C the DPI\'s', async () => {
+  await ok('new_project_from_example', { name: 'hlsdef', example: 'isqrt-fpga' });
+  await ok('write_file', { project: 'hlsdef', path: 'basys2/src/model.c', text: CALLS_SV });
+  const d = await ok('check_syntax', { project: 'hlsdef', file: 'basys2/src/model.c' });
+  assert.deepEqual(d.text.split('\n'), ['Analyzing Silinx HLS file "basys2/src/model.c"', 'Top function: expect_of',
+    'ERROR:SilinxC - "basys2/src/model.c" Line 2: \'ref_of\' is declared but not defined',
+    'Process "Check Syntax" of basys2/src/model.c failed (1 error(s), 0 warning(s))']);
+  assert.deepEqual([d.data.checker, d.data.ok, d.data.errors.map(e => [e.line, e.col, e.message]), d.data.warnings], ['Silinx HLS', false, [[2, 31, "'ref_of' is declared but not defined"]], []]);
+  // (the same message as the HDL's: the hls tool's generated HDL refuses it)
+  const g = await call('hls', { project: 'hlsdef', path: 'basys2/src/model.c', action: 'generated' });
+  assert.deepEqual([g.isError, g.text], [true, "hls: basys2/src/model.c: line 2: 'ref_of' is declared but not defined"]);
+  // (the simulation's C, a test bench's: the DPI's, its SystemVerilog function declared only; svdpi.h's types known)
+  await ok('write_file', { project: 'hlsdef', path: 'basys2/sim/model.c', text: CALLS_SV });
+  const s = await ok('check_syntax', { project: 'hlsdef', file: 'basys2/sim/model.c' });
+  assert.deepEqual(s.text.split('\n'), ['Analyzing DPI C file "basys2/sim/model.c"', 'Process "Check Syntax" of basys2/sim/model.c completed successfully']);
+  assert.deepEqual([s.data.checker, s.data.ok, s.data.errors, s.data.warnings], ['DPI C', true, [], []]);
+  await ok('write_file', { project: 'hlsdef', path: 'basys2/sim/vec.c', text: '#include "svdpi.h"\nvoid swap(const svBitVecVal *x, svBitVecVal *y) { y[0] = x[1]; y[1] = x[0]; }\nint bad(int a) { return b; }\n' });
+  const v = await ok('check_syntax', { project: 'hlsdef', file: 'basys2/sim/vec.c' });
+  assert.deepEqual(v.text.split('\n'), ['Analyzing DPI C file "basys2/sim/vec.c"', 'ERROR:SilinxC - "basys2/sim/vec.c" Line 3: \'b\' is not declared',
+    'Process "Check Syntax" of basys2/sim/vec.c failed (1 error(s), 0 warning(s))']);
 });
 
 test('#6465 check_syntax of an AVR\'s and a PIC24\'s assembly program: their assembler\'s, clean; its errors and warning said', async () => {
