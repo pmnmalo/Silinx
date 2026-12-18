@@ -6,7 +6,7 @@ import { PROPS_KEY, SYMBOLS_KEY, panelToggle } from './narrow.js';
 import { h } from './dom.js';
 import { ICON } from './sch-editor.js';
 import { GRAPHIC_LABELS, GRAPHIC_TITLES, GRAPHIC_TOOLS } from './sch-graphics.js';
-import { designKind } from './project-kind-flag.js';
+import { designKind } from './project-device-flag.js';
 import { crossingsChoice } from './wire-crossings.js';
 
 /** { optBox } of mountSchEditor (live(): its current values). */

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER } from '../core/examples.js';
-import { SYSTEM_EXAMPLES } from '../core/project-kind.js';
+import { SYSTEM_EXAMPLES } from '../core/project-start.js';
 import { VERSION } from '../core/version.js';
 import { plain, NOTE } from './mcp-label.js';
 

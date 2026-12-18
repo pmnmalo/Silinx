@@ -163,7 +163,7 @@ test('#6931 grading: an exercise in a hidden folder is not read', async () => {
 
 test('#6948 the bench migration\'s record: .silinx/bench-migrated.json a link replaced (the file it named unchanged), one to read not followed', { skip }, async () => {
   const { migrateOnOpen, migratedFrom } = await import('../server/bench-migrate.js');
-  const { asSystemProject } = await import('../core/project-kind.js');
+  const { asSystemProject } = await import('../core/project-start.js');
   await P.createProject({ name: 'Mig' });
   // (a System of before, its description of format 5: what it is said there, #7925)
   const pj0 = JSON.parse(fs.readFileSync(path.join(P.projectDir('Mig'), 'silinx.json'), 'utf8'));

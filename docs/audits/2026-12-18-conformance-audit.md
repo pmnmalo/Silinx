@@ -193,7 +193,7 @@ CLAUDE.md's) and the Where column is the code's.
 | One guard, "the interface's words the MCP's" (e.g. `pic/blk.sch.json: a schematic is not a source of a PIC24: it takes …`) | PROJECT.md:101, 226-233 | partly | `core/source-guard.js:72` vs `core/drawing-code.js:41-47`, `core/source-types.js:121` |
 | Eject `<module>_copy`; Make Local Copy `<module>_<device>`; Move to Library lists it; exact lines | PROJECT.md:283-296 | conforms | `core/eject.js:17`, `core/library-moves.js:139`; run: `eject`, `move_to_library`, `make_local_copy` |
 | New project: `start` circuit + a board refused, exact message; circuit → "Empty project 'p' made: no device on its bench" | PROJECT.md:597-599 | conforms | run; `server/mcp-projects.js:386` |
-| "With none chosen, the project begins with an empty bench" | PROJECT.md:592 | diverges | `server/mcp-projects.js:387` (MCP default: the Basys2-250's chip on the bench); `web/js/project-kind-step.js:33` (interface default card Single device) |
+| "With none chosen, the project begins with an empty bench" | PROJECT.md:592 | diverges | `server/mcp-projects.js:387` (MCP default: the Basys2-250's chip on the bench); `web/js/project-start-step.js:32` (interface default card Single device) |
 | No tool's data names a kind of project (no "a multi-device project") | PROJECT.md:50-52, 596-597 | in flight (#7200) | `server/mcp-projects.js:481` ("a single device project", "a multi-device project"), `server/mcp-settings.js:197,205`, `core/bench-top.js:22,130` |
 | `list_projects`' line `on its bench uno, fpga` | PROJECT.md:563 | diverges | `server/mcp-projects.js:289` prints part ids (`on its bench A1, F1`); `test/mcp-project-shapes.test.js:32` asserts the ids |
 | Open Project's list: `no device`, a board, `N devices` (PT too) | PROJECT.md:549-551 | conforms | `core/project-devices.js:64-69`, `web/js/wizards.js:372`, `web/js/i18n-wizards.js:21` |
@@ -306,7 +306,7 @@ Counts: 21 conforms, 6 in flight, 3 partly, 2 not implemented, 5 diverges, 11 sp
 | Web Serial in Chrome, Edge and Firefox | SPEC:3325, 3458 | diverges (text vs message) | core/serial-line.js:22 ("needs Chrome or Edge") |
 | Real board's serial terminal (Real Board…, MCP `serial_terminal`) | SPEC:3327 | conforms | web/js/bench-serial-ui.js:13, server/serial-monitor.js |
 | Hardware in the loop (real MCU with a simulated FPGA, JTAG pin bridge, probes) | SPEC:3337-3345 | not implemented | web/js/bench-serial-ui.js:1-5 (terminal only); nothing in core/ila-capture.js |
-| Course benches 3, 4, 5 (ESP32+VGA, two ESP32s over MQTT, precise PWM) | SPEC:3353-3357 | not implemented (no example) | core/project-kind.js:21 SYSTEM_EXAMPLES |
+| Course benches 3, 4, 5 (ESP32+VGA, two ESP32s over MQTT, precise PWM) | SPEC:3353-3357 | not implemented (no example) | core/project-start.js:56 SYSTEM_EXAMPLES |
 | Processor examples: `.hex` shipped (Arduino's arduino-cli's, Explorer's, MSP430's) | SPEC:3408, 3417, 3440 | spec outdated | `git ls-files examples` has no .hex; contradicts SPEC:2380 (#7787) |
 | Where each part runs: ESP32 real firmware on Espressif's QEMU, local server | SPEC:3455 | not implemented | core/bench-sim-esp32.js:129 ("Espressif's QEMU, later") |
 | MCP "Later" tools `emulate_system`, `node_mode` | SPEC:3478-3481 | spec outdated | `try_it` with `bench` does presses/reads (server/mcp-try-it.js:56-77) |
@@ -503,7 +503,7 @@ The refusal itself conforms; only the wording differs from the quoted guard mess
 neither `start` nor `board` puts the default chip on the bench (run: part `chip:xc3s250e-cp132`, label `xc3s250e`, and new
 sources go to `xc3s250e/`; message "Empty project 'e' made: no board (xc3s250ecp132-4)"; `server/mcp-projects.js:387`; the
 tool's description says "default: the Basys2-250's device, no board"). The interface's Start with always has a card chosen,
-Single device by default (`web/js/project-kind-step.js:33`). PROJECT.md:541 says the opposite of :592 ("with neither, one
+Single device by default (`web/js/project-start-step.js:32`). PROJECT.md:541 says the opposite of :592 ("with neither, one
 FPGA's, the default"). Either way, the sentence at :592 matches neither the interface nor the MCP.
 
 **`list_projects`' devices line (diverges).** PROJECT.md:563 shows `on its bench uno, fpga`, the devices' names. The code
@@ -618,7 +618,7 @@ MCU's port joined to the simulated FPGA's UART; a BSCAN pin bridge; probes on ca
 (web/js/bench-serial-ui.js:1-5): the simulated FPGA is not fed. Decided (SPEC:3633) says real-time HIL "comes later".
 
 **Course benches 3–5 (not implemented).** SPEC:3353-3357 present them in a numbered list among shipped examples; none exists
-(core/project-kind.js:21 SYSTEM_EXAMPLES; no MQTT or ESP32+FPGA bench in examples/).
+(core/project-start.js:56 SYSTEM_EXAMPLES; no MQTT or ESP32+FPGA bench in examples/).
 
 **Processor examples' `.hex` (spec outdated).** SPEC:3408 (Explorer's `.hex` made by the tests' assembler), 3417 (Uno's
 "its `.hex` arduino-cli's"), 3440 (MSP430 "Their `.hex` comes with them"); `git ls-files examples` lists no .hex, as SPEC:2380 says

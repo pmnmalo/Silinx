@@ -12,7 +12,7 @@ import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { DRAWINGS, LANGUAGES } from './grade-format.js';
 
 import { hdlLanguageOf } from './preferred-language.js';
-import { ownBench } from './project-kind.js';
+import { ownBench } from './project-devices.js';
 const langOf = p => (/\.(vhd|vhdl)$/i.test(p) ? 'vhdl' : /\.(v|sv)$/i.test(p) ? 'verilog' : null);
 const kindOf = p => { const k = VIEW_RE.exec(p)?.[1].toLowerCase(); return k === 'bool' ? 'tt' : k; };
 const get = (files, p) => (files instanceof Map ? files.get(p) : files[p]);

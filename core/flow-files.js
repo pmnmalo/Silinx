@@ -6,8 +6,7 @@
 // (#4609, #4622) and the MCP server's project_info list them so. A design and simulation project (#3780) has none.
 // Isomorphic module (browser + Node).
 
-import { systemOnBench } from './project-kind.js';
-import { noDevice } from './project-devices.js';
+import { systemOnBench, noDevice } from './project-devices.js';
 import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
 /** A constraints file's name (any family's format). */

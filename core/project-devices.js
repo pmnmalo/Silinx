@@ -6,7 +6,10 @@
 // project has no flow, no Toolchain, no Design Summary, no Design Properties: its drawings and circuits simulated. A
 // description read without its bench (one made in memory, a project not migrated yet) is one FPGA's, the default (#7925 A:
 // no stored kind or profile read, only the migration reads one: core/project-migrations.js describedShape). No bench read here (core/bench-shape.js withBenchDevices: this module light,
-// on the start-up's path). Isomorphic module (browser + Node).
+// on the start-up's path). The messages of a project with no device on its bench, and whether a path is its bench alone
+// (core/project-kind.js's before, #7892). Isomorphic module (browser + Node).
+
+import { BENCH_PATH } from './bench-doc.js';
 
 /** The field of a project read that holds its bench's devices (never written). */
 export const ON_BENCH = 'onBench';
@@ -67,3 +70,13 @@ export function benchHoldsText(pj) {
   if (!d.length) return 'no device';
   return d.length === 1 ? d[0].board || pj?.board || '' : `${d.length} devices`;
 }
+
+/** Whether `path` is the bench of the project `pj` when it is no multi-device project (#6834: a Circuit project's, an FPGA Board
+ *  project's, core/project-bench.js): a drawing alone, neither a module of its design nor made into HDL (a System
+ *  project's is its System's). */
+export const ownBench = (pj, path) => path === BENCH_PATH && !!pj && !systemOnBench(pj);
+/** The messages (the interface's console and dialogs and the MCP server's results say the same). */
+export const DESIGN_ONLY_MESSAGES = {
+  ise: name => `the project '${name}' has no device on its bench: it is exported as a Silinx project, not as an ISE project`,
+  flow: name => `the project '${name}' has no device on its bench: place a board or a device on it to implement or program it`,
+};

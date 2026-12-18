@@ -12,7 +12,7 @@ import { normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
 import { benchModelOf, BENCH_PATH } from './bench-doc.js';
 import { nodeConstraintsPath, pinsText } from './bench-constraints.js';
-import { systemOnBench } from './project-kind.js';
+import { systemOnBench } from './project-devices.js';
 import { sourceTypesOf } from './source-types.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ)\.json$/i;

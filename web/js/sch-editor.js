@@ -57,7 +57,7 @@ import { mountSchJunction } from './sch-junction.js';
 import { shortText } from '/core/schjunction.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { clone } from '/core/util.js';
-import { designKind } from './project-kind-flag.js';
+import { designKind } from './project-device-flag.js';
 import { onSymbolStandard } from './symbol-standard.js';
 export { clone };   // (core/util.js's)
 

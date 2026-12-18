@@ -1,4 +1,4 @@
-// UI: New Project asks the project's mode first (#5041, #5754: web/js/project-kind-step.js, core/project-start.js), three cards
+// UI: New Project asks the project's mode first (#5041, #5754: web/js/project-start-step.js, core/project-start.js), three cards
 // with a drawing each: Circuit (the design and simulation project, #3780, #3891; no FPGA or HDL in its card, #5133), Board (the
 // default: an FPGA project) or System (#4702:
 // test/ui/system-new-project.test.js); with no FPGA, no example to start from. A project with no

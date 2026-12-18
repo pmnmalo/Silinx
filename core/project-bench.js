@@ -6,8 +6,7 @@
 // (#6477, #6788). A project with none gets it when it opens (server/bench-migrate.js, the browser's store), one made new
 // too (it opens). Isomorphic module (browser + Node).
 import { BENCH_PATH, mcuBoard } from './bench-doc.js';
-import { systemOnBench } from './project-kind.js';
-import { noDevice, devicesOnBench } from './project-devices.js';
+import { systemOnBench, noDevice, devicesOnBench } from './project-devices.js';
 import { describedShape } from './project-migrations.js';
 import { normalizeCircuit } from './circuit.js';
 import { circuitTemplate } from './circuit-templates.js';

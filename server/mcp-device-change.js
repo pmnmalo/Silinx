@@ -105,7 +105,7 @@ export const DEVICE_CHANGE_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     async run({ project: name, device = null, board = null, variant = null, part = null, package: pkg = null, speed = null, preferred_language: lang = null, runtime = null }) {
       const pj = await readProject(name);
-      const C = await import('../core/device-change.js'), M = await import('../core/device-change-mcu.js'), { systemOnBench } = await import('../core/project-kind.js');
+      const C = await import('../core/device-change.js'), M = await import('../core/device-change-mcu.js'), { systemOnBench } = await import('../core/project-devices.js');
       const m = await benchOf(name), p = partOf(m, device, (x) => C.isFpgaDevice(x) || M.isProcessorDevice(x));
       // (a processor board: another board, its Python firmware, #7604's second part)
       if (M.isProcessorDevice(p)) {

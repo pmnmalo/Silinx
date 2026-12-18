@@ -15,7 +15,7 @@ import { unlabelled } from './mcp-label.js';
 import { Pic24Node, Explorer1632 } from '../packages/silinx-pic24/src/index.js';
 import { exampleBuild } from './xc16-example-build.mjs';
 import { PROCESSOR_EXAMPLES, PROCESSOR_ORDER, exampleBoardType, exampleStarts, orderExamples } from '../core/examples.js';
-import { createRefusal } from '../core/project-kind.js';
+import { createRefusal } from '../core/project-start.js';
 import { oneDevice } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { BOARD_TYPES, boardType, processorBoardOf, processorExampleText } from '../core/processor-board.js';

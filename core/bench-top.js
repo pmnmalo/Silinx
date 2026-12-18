@@ -7,8 +7,8 @@
 // before, it made the project an FPGA project again). Off in a release, as Systems are (#5202). One rule and one set of
 // messages for the interface and the MCP server. Isomorphic module (browser + Node).
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
-import { asSystemProject, systemOnBench } from './project-kind.js';
-import { noDevice } from './project-devices.js';
+import { systemOnBench, noDevice } from './project-devices.js';
+import { asSystemProject } from './project-start.js';
 import { changeNode, NODE_KIND_NAMES } from './bench-edit.js';
 import { nodeOfPath, builtFirmwarePath, inLibrary } from './bench-layout.js';
 import { mcuBoard } from './bench-doc.js';

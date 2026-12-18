@@ -15,7 +15,7 @@ import { composition, levelLine } from '/core/symlib.js';
 import { getLanguage, onLanguageChange } from './i18n.js';
 import { esc, h } from './dom.js';
 import { dialog } from './ui.js';
-import { designKind } from './project-kind-flag.js';
+import { designKind } from './project-device-flag.js';
 import { trustedHtml } from '../../core/trusted-types.js';
 
 

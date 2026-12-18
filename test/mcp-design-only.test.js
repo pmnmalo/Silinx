@@ -1,4 +1,4 @@
-// The MCP server in a design and simulation project (#3780, server/mcp-design-only.js, core/project-kind.js): new_project
+// The MCP server in a design and simulation project (#3780, server/mcp-design-only.js, core/project-start.js): new_project
 // start circuit (no board, no device, no constraints), project_info without HDL, the flow's and the HDL's tools refused
 // with the interface's messages, the drawings as in any project (a drawing of the bench with no HDL file, no HDL test
 // bench of the bench, #8219), and set_design_properties' board makes it an FPGA project, its board taken off the bench a circuit again (no type, #7925).

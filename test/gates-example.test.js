@@ -11,7 +11,7 @@ import { netlist, generateHdl, normalizeDoc } from '../core/schdoc.js';
 import { readStamp } from '../core/hdl-cache.js';
 import { EXAMPLES, TARGETS, targetName, example, exampleUcf, runTestbench } from './examples-lib.mjs';
 import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER, orderExamples } from '../core/examples.js';
-import { SYSTEM_EXAMPLES } from '../core/project-kind.js';
+import { SYSTEM_EXAMPLES } from '../core/project-start.js';
 
 const ex = example('gates-fpga');
 const doc = JSON.parse(fs.readFileSync(path.join(ex.dir, 'src/gates.sch.json'), 'utf8'));

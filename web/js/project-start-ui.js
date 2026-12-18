@@ -1,6 +1,6 @@
-// Silinx - the project's kind in New Project (#3780, core/project-kind.js): an FPGA project (a board and a device), or a
+// Silinx - the project's kind in New Project (#3780, core/project-start.js): an FPGA project (a board and a device), or a
 // design and simulation project (no board, no device, no flow, no HDL shown), or a System; New Project asks what it starts with on
-// its first page (web/js/project-kind-step.js, #5041, #5754). No Change Mode since #6906: what a project is comes from its
+// its first page (web/js/project-start-step.js, #5041, #5754). No Change Mode since #6906: what a project is comes from its
 // bench (web/js/bench-shape-ui.js).
 import { exampleStarts, exampleBoardType, exampleBoardOf } from '/core/examples.js';
 import { boardsOfType, examplesFit } from '/core/processor-board.js';

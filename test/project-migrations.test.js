@@ -15,8 +15,7 @@ import { projectV1toV2, projectV5toV6, projectV6toV7, describedShape } from '../
 import { migrateProject, olderProject, parseDescription } from '../core/project-json.js';
 import { newProjectJson, projectJsonText } from '../core/project-defaults.js';
 import { PROJECT_VERSION } from '../core/doc-format.js';
-import { systemOnBench } from '../core/project-kind.js';
-import { noDevice, oneDevice } from '../core/project-devices.js';
+import { systemOnBench, noDevice, oneDevice } from '../core/project-devices.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';

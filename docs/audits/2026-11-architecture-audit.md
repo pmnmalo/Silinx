@@ -407,7 +407,7 @@ The format data is spread over `family.js:105-108`, `core/tool-descriptors.js:17
 `core/constraints-wizard.js:31`, `packages/silinx-fpga/src/board-constraints.js` and `web/js/new-source.js:43-68`. The
 extension list `ucf|pcf|lpf|cst|ccf|xdc|qsf` is written by hand in at least 16 places (`core/collab-doc.js:53`,
 `core/flow-files.js:12`, `core/import-gate.js:59`, `core/import-source.js:9,12`, `core/ident.js:23`,
-`core/project-kind.js:65,111`, `server/mcp-constraints.js:51`, `web/js/design.js:477`, `web/js/tasks.js:99`,
+core/project-kind.js:65,111 (gone since #7892), `server/mcp-constraints.js:51`, `web/js/design.js:477`, `web/js/tasks.js:99`,
 `web/js/project.js:221`, `web/js/processes.js:474`, `web/js/new-source.js:62`, …). It has already drifted
 (section 10).
 

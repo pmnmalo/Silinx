@@ -7,8 +7,8 @@ import * as P from './projects.js';
 import { readWithin } from './paths.js';
 import { orderExamples, exampleStarts, exampleName, exampleBoardType } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
-import { DESIGN_KIND, systemOnBench, newSystemKind, offeredExamples } from '../core/project-kind.js';
-import { noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
+import { systemOnBench, noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
+import { DESIGN_KIND, newSystemKind, offeredExamples, STARTS, START_IDS, startKind } from '../core/project-start.js';
 import { withBenchDevices, benchDevices } from '../core/bench-shape.js';
 // (the devices on a project's bench, #7892: what it is; [] read without its bench)
 // (each with its name, #8950: its node's and its folder's, the part's label, else its id, core/bench-circuit.js boardNodeId;
@@ -23,7 +23,6 @@ async function benchNames(name) {
 }
 import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
 import { deviceLanguagesOf } from '../core/device-languages.js';
-import { STARTS, START_IDS, startKind } from '../core/project-start.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { placeText } from '../core/project-place.js';
 import { withPlaces } from './project-places.js';

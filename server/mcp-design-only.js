@@ -1,10 +1,9 @@
-// The MCP server in a project with no device (#3780, core/project-kind.js): what the interface hides there, its tools
+// The MCP server in a project with no device (#3780, core/project-devices.js): what the interface hides there, its tools
 // refuse, with the interface's messages: the flow (implementation, its reports, the board, the logic analyzer, the
 // constraints, the device's wizards; Silinx HLS no more, the bench's, #8132) and ISE's export; its HDL is the bench's, as any project's (#7892).
 // server/mcp.js asks before every call.
 import * as P from './projects.js';
-import { DESIGN_ONLY_MESSAGES as M } from '../core/project-kind.js';
-import { noDevice } from '../core/project-devices.js';
+import { DESIGN_ONLY_MESSAGES as M, noDevice } from '../core/project-devices.js';
 import { toolError } from './mcp-util.js';
 
 // the tools of the flow: none runs in a design project

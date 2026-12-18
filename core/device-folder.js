@@ -12,7 +12,7 @@ import { renameEntries } from './project-entries.js';
 import { relInNode, RESERVED_NAMES, reservedNameError } from './bench-layout.js';
 import { isName } from './ident.js';
 import { BENCH_PATH, isSystemFile } from './bench-doc.js';
-import { systemOnBench } from './project-kind.js';
+import { systemOnBench } from './project-devices.js';
 
 export { folderBase } from './import-source.js';
 

@@ -1,5 +1,5 @@
 // The constraints formats' extensions derived from their registry (#6071, the architecture audit #5902): the lists the
-// IDE wrote by hand (core/flow-files.js, collab-doc.js, ident.js, import-gate.js, message-location.js, project-kind.js,
+// IDE wrote by hand (core/flow-files.js, collab-doc.js, ident.js, import-gate.js, message-location.js, project-start.js,
 // source-types.js, import-source.js; server/mcp-constraints.js; web/js's design.js, processes.js, project.js, tasks.js)
 // are the registry's now, and each matches the same names as its old regular expression (written out here as the
 // reference) over every file kind, case, and near miss.

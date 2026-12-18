@@ -12,7 +12,7 @@
 import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
 import { addNode } from './bench-edit.js';
 import { withBenchDevices } from './bench-shape.js';
-import { systemOnBench } from './project-kind.js';
+import { systemOnBench } from './project-devices.js';
 import { BOARD_SUFFIX } from './examples.js';
 import { migrateToBench } from './bench-migrate.js';
 import { partLanguage } from './device-languages.js';

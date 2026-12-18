@@ -9,8 +9,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { parseDescription } from '../core/project-json.js';
 import { projectJsonText } from '../core/project-defaults.js';
-import { oneFpga } from '../core/project-devices.js';
-import { systemOnBench } from '../core/project-kind.js';
+import { oneFpga, systemOnBench } from '../core/project-devices.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-top-type-removed-'); });

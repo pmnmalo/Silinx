@@ -7,7 +7,7 @@ import { compile } from './compile.js';
 import { modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { inCpuNode } from './drawing-code.js';
-import { ownBench } from './project-kind.js';
+import { ownBench } from './project-devices.js';
 import { benchFileOf } from './bench-doc.js';
 import { circuitPartModules, moduleParts } from './circuit-modules.js';
 import { setModuleParts } from './circuit-parts.js';

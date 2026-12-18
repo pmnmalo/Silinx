@@ -15,7 +15,7 @@ import { withCableLinks } from '../core/circuit-cables.js';
 import { isNodePart, NODE_PROPS, writeSystem } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { systemOnBench } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 
 const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
@@ -95,7 +95,7 @@ test('#6477 refused and kept: a board with no bench part, a bench elsewhere, a c
 // (its FPGA node's pins, through which its interfaces are found again on its board's)
 test('a multi-device project migrated on opening: its nodes\' constraints read in every format, the GateMate\'s .ccf among them', async () => {
   const { migrateOnOpen } = await import('../server/bench-migrate.js');
-  const { asSystemProject } = await import('../core/project-kind.js');
+  const { asSystemProject } = await import('../core/project-start.js');
   const files = ['g.sys.json', 'a/top.ucf', 'b/top.xdc', 'c/top.pcf', 'd/top.lpf', 'e/top.cst', 'f/top.qsf', 'h/top.ccf', 'h/top.vhd'], read = [];
   const P = {
     readProject: async () => ({ ...asSystemProject({ name: 'g' }), profile: 'system' }),   // (a System of before: its description says what it is, #7925 A3)

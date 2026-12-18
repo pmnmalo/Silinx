@@ -15,7 +15,7 @@ import { renamePortInSource } from './port-rename-hdl.js';
 import { isSymbolFile, symbolText } from './symbol-layout.js';
 import { syncDrawing } from './drawing-sync.js';
 import { projectDeviceInfo } from './project-device-info.js';
-import { systemOnBench } from './project-kind.js';
+import { systemOnBench } from './project-devices.js';
 import { benchFileOf } from './bench-doc.js';
 import { escRegExp } from './escape.js';
 

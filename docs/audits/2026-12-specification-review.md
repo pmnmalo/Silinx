@@ -61,7 +61,7 @@ with them. How the documents treat what only the development build has is the fi
    in one place (#7863), and the model for the others.
 6. **Two behaviours contradict "any project can hold any of these":** a Circuit project refuses a processor board as
    its first device (`core/bench-shape.js:72`), and refuses an HDL file and hides every HDL badge (the Digital Logic
-   profile, `core/project-kind.js:96`, `web/js/design-only.js`), so a circuit's project cannot take a VHDL module
+   profile, core/project-kind.js:96 (gone since #7892), `web/js/design-only.js`), so a circuit's project cannot take a VHDL module
    without first becoming an FPGA's. Both are issues for the maintainer (section 5).
 
 **Proposed:** four documentation pull requests (section 4: the front documents; the specification and the
@@ -190,7 +190,7 @@ Mostly **current** against the code; its problems are of structure.
 ### 2.8 docs/ARCHITECTURE.md
 
 - **Outdated (§ The project):** "Its profile says which node kinds its System may hold … its kind, as kept, is an FPGA
-  project or a design and simulation project" (`core/project-kind.js`).
+  project or a design and simulation project" (core/project-kind.js (gone since #7892)).
 - **Contradicts (§ The System):** "the project kinds are its special cases, its profiles … each only limiting the node
   kinds"; the table's statuses: the reactive model's C and MicroPython "planned" (done: `core/drawing-code.js`,
   #7842), the PIC24's emulator "phase 1", XC16 "an experiment"; the layers' msp430-gcc "not used yet" and the MSP430
@@ -424,7 +424,7 @@ requests); the fourth is decided and filed (#7892), the first and the fifth file
 2. **A Circuit project refuses a processor board as its first device** (`core/bench-shape.js:72`: "a circuit's
    drawings go to an FPGA (a processor board's project: New Project ▸ Single device)"), against "one opens a project
    and adds components". Its drawings stay the bench's; the board would become its device. Decided (2026-12-08): every project takes any device; part of #7892.
-3. **A Circuit project refuses HDL and hides it** (the Digital Logic profile: `core/project-kind.js:96` addRefusal,
+3. **A Circuit project refuses HDL and hides it** (the Digital Logic profile: core/project-kind.js:96 (gone since #7892) addRefusal,
    `web/js/design-only.js`): a VHDL or Verilog module on the bench (a virtual chip, which the bench takes in an FPGA's
    project, `DEVICE_SOURCES.bench`) is refused until a device is placed; the statement's Draw it has VHDL and Verilog
    in any project. Decided by the maintainer (2026-12-08): the rule disappears with the profile, a Circuit project

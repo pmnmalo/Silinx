@@ -14,7 +14,7 @@ import { following } from './collab-state.js';
 import { elaborate } from '/core/compile.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { benchFileOf, readBenchModel, systemFileText } from '/core/bench-doc.js';
-import { systemOnBench } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-devices.js';
 import { changeNode } from '/core/bench-edit.js';
 import { nodeBoard } from '/core/bench-fpga-project.js';
 import { constraintsPaths, nodeConstraintsIn, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';

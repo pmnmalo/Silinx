@@ -3,7 +3,7 @@
 // and the MCP's related_view header's, the same function. The map's (`path`) System's first microcontroller's folder
 // (#5488, <id>/<name>.h), else firmware/<name>.h; an AXI4-Lite map's its Zynq node's ps/ (#4688: the node whose folder
 // holds the map, <id>/ps/<name>.h; a single device project's ps/<name>.h). Isomorphic module (browser + Node).
-import { devicesInFoldersOf } from './project-kind.js';
+import { devicesInFoldersOf } from './devices-in-folders.js';
 import { projectBenchModel } from './project-bench-model.js';
 import { projectDeviceInfo } from './project-device-info.js';
 

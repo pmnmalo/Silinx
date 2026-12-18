@@ -8,7 +8,7 @@
 import { partDef, partDefOf } from './circuit-parts.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
-import { systemOnBench } from './project-kind.js';
+import { systemOnBench } from './project-devices.js';
 import { deviceDir } from './import-source.js';
 
 const kindOf = (type) => partDef(type)?.kind ?? null;

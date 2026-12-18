@@ -26,7 +26,7 @@ import { onLanguageChange, treeName } from './i18n.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { withMenus } from './device-menu-rows.js';
 import { projectDeviceInfo, benchTree } from '/core/project-device-info.js';
-import { devicesInFoldersOf } from '/core/project-kind.js';
+import { devicesInFoldersOf } from '/core/devices-in-folders.js';
 
 // (a multi-device project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, as a text
 // file, #6678)
@@ -56,7 +56,7 @@ onLanguageChange(() => { if (devicesInFolders() || document.querySelector('#hier
  *  what its bench holds (#7925, core/bench-devices.js benchLoneOf: not one FPGA whose sources sit in its folder's src/); a
  *  project read without its bench, or whose bench holds no device yet, by the devices it was read with (#7956: a new multi-device project's empty bench its System's, its Cable tool and a board placed its node;
  *  its Design pane the bench's own modules all the same, renderSystem's). */
-export const devicesInFolders = () => devicesInFoldersOf(S.project, viewed());   // (core/project-kind.js's, the MCP's too, #8948)
+export const devicesInFolders = () => devicesInFoldersOf(S.project, viewed());   // (core/devices-in-folders.js's, the MCP's too, #8948)
 
 /** The open project's nodes (core/project-device-info.js), its System document's text the view's. */
 const shownNodes = () => projectDeviceInfo(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });

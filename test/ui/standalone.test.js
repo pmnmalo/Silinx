@@ -28,7 +28,7 @@ import crypto from 'node:crypto';
 import { createZip, readZip } from '../../core/zip.js';
 import { TRACKER_SOURCES, WORKERS_SOURCES } from '../../server/csp.js';
 import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER } from '../../core/examples.js';
-import { SYSTEM_EXAMPLES } from '../../core/project-kind.js';
+import { SYSTEM_EXAMPLES } from '../../core/project-start.js';
 import { systemPlan } from '../../core/bench-build.js';
 import { normalizeSystem } from '../../core/bench-doc.js';
 import { intelHex, echoProgram } from '../avr-asm.mjs';
