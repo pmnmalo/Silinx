@@ -21,7 +21,7 @@ const cmShown = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-
 const echo = (page) => page.eval(() => window.Silinx.active.circuitEditor.sim().sonars().US1);
 
 uiTest('#5456 Circuit editor: an HC-SR04 triggered from a switch in Try it, its echo in real time; its distance\'s + and its Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircSonar', kind: 'design', top: '', files: { 'src/son.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircSonar', start: 'circuit', top: '', files: { 'src/son.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSonar');
   await page.eval(() => window.SilinxApp.openFile('src/son.circ.json'));

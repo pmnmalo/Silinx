@@ -33,7 +33,7 @@ test('#7631 list_projects and project_info: a processor board\'s project its boa
   // (#8950: the devices by their names, their nodes' and folders', as the rest of the MCP takes them; their part ids kept in data)
   assert.deepEqual(l.data.projects.find((p) => p.name === 'Multi').devices.map((d) => [d.id, d.name, d.kind]), [['F1', 'basys2', 'fpga'], ['A1', 'uno', 'mcu']]);
   const first = async (n) => (await ok('project_info', { project: n })).text.split('\n')[0];
-  assert.equal(await first('Multi'), 'Multi: a multi-device project, test bench (none)');
+  assert.equal(await first('Multi'), 'Multi: several devices on its bench, test bench (none)');
   assert.equal((await ok('project_info', { project: 'Multi' })).data.device, null);
   assert.equal(await first('PicoOne'), 'PicoOne: a single device project on the Raspberry Pi Pico W (RP2040)');
   assert.equal(await first('FpgaOne'), 'FpgaOne: top (none), test bench (none), basys2 (xc3s250ecp132-4), constraints basys2/constraints/top.ucf');
@@ -55,7 +55,7 @@ test('#7925 regression: project_info and list_projects by what the bench holds, 
   const two = await ok('project_info', { project: 'Drawn' });
   // (format 6, #7925: a multi-device project, what its bench holds; its tree's top its bench, #6633)
   assert.deepEqual([two.data.devices.map((d) => d.kind), two.data.device, two.data.board, two.data.tree.kind, two.data.tree.system], [['fpga', 'mcu'], null, null, 'bench', true]);
-  assert.match(two.text, /^Drawn: a multi-device project/);
+  assert.match(two.text, /^Drawn: several devices on its bench/);
   assert.match(two.text, /^ {2}nodes: /m);
   const drawn = (await ok('list_projects', {})).data.projects.find((p) => p.name === 'Drawn');
   assert.deepEqual([drawn.top, drawn.board, drawn.device], [null, null, null]);

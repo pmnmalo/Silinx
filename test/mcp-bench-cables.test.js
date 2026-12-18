@@ -68,7 +68,7 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
 
 test('#6328 simulate runs a bench\'s cable as the System\'s link: two Unos\' UART through it, its bytes decoded', async () => {
   const { echoProgram, intelHex } = await import('./avr-asm.mjs');
-  await P.createProject({ name: 'two', kind: 'system' });
+  await P.createProject({ name: 'two', start: 'multi' });
   const dir = P.projectDir('two');
   for (const id of ['u1', 'u2']) { fs.mkdirSync(path.join(dir, id), { recursive: true }); fs.writeFileSync(path.join(dir, id, 'echo.hex'), intelHex(echoProgram())); }
   // (a bench-only project, #6477: each Uno's firmware its part's)

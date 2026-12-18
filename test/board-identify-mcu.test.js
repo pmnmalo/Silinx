@@ -43,7 +43,7 @@ after(() => { process.env.PATH = oldPath; fs.rmSync(tmp, { recursive: true, forc
 
 // a processor board's single device project (its node's id: its board's kind, `nucleo`, `bluepill`…)
 async function made(name, board) {
-  await P.createProject({ name, kind: 'embedded', bench: false });
+  await P.createProject({ name, start: 'multi', bench: false });
   const r = processorProject(await P.readProject(name), board);
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);

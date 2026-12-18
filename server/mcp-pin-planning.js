@@ -114,7 +114,7 @@ export const PIN_PLANNING_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, clear: { type: 'boolean', description: 'Clear All first: every pin and clock taken off (default false).' },
       auto: { type: 'boolean', description: 'Auto-assign from Board (default false; a file not there yet, its top\'s first, always starts from the board\'s pins).' }, pins: PINS, attributes: ATTRIBUTES,
-      node: STR('A multi-device project\'s FPGA device: its top module\'s pins in its constraints file (its own, else the one of its folder, then recorded as its own).'),
+      node: STR('With several devices on the bench, the FPGA device: its top module\'s pins in its constraints file (its own, else the one of its folder, then recorded as its own).'),
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     run: ({ project: name, clear, auto, pins, attributes, node }) => planProject(name, { clear, auto, pins, attributes, node }),

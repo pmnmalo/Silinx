@@ -28,9 +28,9 @@ const cancel = async (page) => {
 const wizard = (page, mod, fn) => page.eval((m, f) => { import(`/js/${m}.js`).then((x) => x[f]()); }, mod, fn);
 
 uiTest('#7892 a project with no device\'s wizards: their Language, their HDL in their hints and summaries; New Project\'s note; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'DrawnWiz', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
+  await makeProject(env, { name: 'DrawnWiz', start: 'circuit', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnWiz');
-  await page.waitFor(() => document.documentElement.dataset.projectKind === 'design' && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the design project' });
+  await page.waitFor(() => document.documentElement.dataset.noDevice != null && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the design project' });
   // the Schematic Wizard: its first page "Name and Language"; its summary with the HDL's language
   wizard(page, 'modwizard', 'schematicWizard');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3'), [], { what: 'the Schematic Wizard' });
@@ -71,7 +71,7 @@ uiTest('#7892 a project with no device\'s wizards: their Language, their HDL in 
   // New Project, a design project: no note of its top nor of an HDL module
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
-  await page.click('.dlg-overlay .kind-card[data-kind=design] input');   // (its kind first: Digital Logic, #5041, #5133)
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');   // (its kind first: Digital Logic, #5041, #5133)
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Drawn2');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
@@ -84,7 +84,7 @@ uiTest('#7892 a project with no device\'s wizards: their Language, their HDL in 
 });
 
 uiTest('#7892 #8219 a project with no device\'s drawn module: Rename…, Source Properties…, Remove from Project, its badges, the Command Palette: its drawing, no HDL file', E, async (page) => {
-  await makeProject(env, { name: 'DrawnDlg', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
+  await makeProject(env, { name: 'DrawnDlg', start: 'circuit', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnDlg');
   await page.waitFor(() => document.querySelector('#hier .row.top-mod'), [], { what: 'the drawing\'s row' });
   // opened: no device in the console, the Design pane, Open Project's list

@@ -13,7 +13,7 @@ const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 
 uiTest('#7192 Settings ▸ Device Languages…: chosen, kept by the server, said; a board placed takes its kind\'s; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Langs', kind: 'design' });
+  await makeProject(env, { name: 'Langs', start: 'circuit' });
   await page.openProject('Langs');
   const open = () => page.eval(() => { import('/js/device-languages.js').then((m) => m.deviceLanguagesDialog()); });
   await open();

@@ -24,7 +24,7 @@ const fills = (page) => page.eval((ed) => {
 const NONE = { U1: Array(12).fill('none'), U2: Array(12).fill('none') };
 
 uiTest('#4299 Show inside: an IC\'s leads unfilled (no black triangles), in both themes and standards, in the print', E, async (page) => {
-  await makeProject(env, { name: 'CircLeads', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircLeads', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLeads');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });

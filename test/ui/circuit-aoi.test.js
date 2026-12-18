@@ -56,7 +56,7 @@ uiTest('#4498 the AND-OR-INVERT gates: their symbols in the Parts panel, their g
     assert.deepEqual(checkCircuit(m).map((x) => `${x.severity}: ${x.message}`), [], t);
     files[`src/aoi${t}.circ.json`] = JSON.stringify(m, null, 2);
   }
-  await makeProject(env, { name: 'AoiPj', kind: 'design', top: '', files });
+  await makeProject(env, { name: 'AoiPj', start: 'circuit', top: '', files });
   await page.setViewport(1440, 900);
   await page.openProject('AoiPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });

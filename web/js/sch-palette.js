@@ -10,7 +10,7 @@ import { fitQualifier, iecQualifier } from '/core/symbol-standard.js';
 import { getSymbolStandard } from './symbol-standard.js';
 import { attachSymbolTip, hideSymbolTip, TIP_W, TIP_H } from './symbol-tip.js';
 import { popupMenu } from './ui.js';
-import { designKind } from './project-device-flag.js';
+import { noDeviceOpen } from './project-device-flag.js';
 import { trustedHtml } from '../../core/trusted-types.js';
 
 /** A symbol's drawing, small (the Symbols panel's, the circuit editor's Parts panel's, #4062): an <svg> W × H of class
@@ -70,7 +70,7 @@ export function mountSchPalette(ctx) {
     for (const [type, S] of Object.entries(SYMBOLS)) {
       if (type === 'module' || S.hidden) continue;
       // (a project with no device: no device primitive, #3891; its HDL blocks the bench's, #7892)
-      if (designKind() && S.prim) continue;
+      if (noDeviceOpen() && S.prim) continue;
       // (a device primitive: of the project's family only, #791)
       if (S.families && !S.families.includes(device()?.family)) continue;
       // parameterised symbols listed under their Xilinx-style names (D2_4E, DEMUX1_4...), then the generic one

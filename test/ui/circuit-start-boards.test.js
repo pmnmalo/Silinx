@@ -13,7 +13,7 @@ const at = (page, fx, fy) => page.eval((ed, x, y) => { const r = document.queryS
 
 uiTest('#7834 a Circuit-start project with two Unos on its bench: its devices in the Design pane, the Components view and the Cable tool shown', () => env, async (page) => {
   // (Circuit: start 'circuit', a design project's kind, core/project-start.js)
-  await makeProject(env, { name: 'CircUnos', kind: 'design' });
+  await makeProject(env, { name: 'CircUnos', start: 'circuit' });
   await page.setViewport(1440, 900);
   await page.openProject('CircUnos');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));

@@ -23,7 +23,7 @@ uiTest('Circuit editor: a 74259 addressable latch written once in VHDL: Parts pa
     p.x = -14; p.y = 3 * k;
     w.points[0] = [p.x, p.y];
   });
-  await makeProject(env, { name: 'CircLatch', kind: 'design', top: '', files: { 'src/c74259.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'CircLatch', start: 'circuit', top: '', files: { 'src/c74259.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLatch');
   await page.eval(() => window.SilinxApp.openFile('src/c74259.circ.json'));

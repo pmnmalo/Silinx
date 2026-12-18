@@ -22,7 +22,7 @@ const menu = async (page, cls) => { await page.click(`${ED} .tb-more-btn`); awai
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 
 uiTest('Circuit editor ⋮: Export ICs as KiCad Symbols…, Export Parts as KiCad Package…, read back; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircExport', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2), 'parts/ttl.kicad_sym': LIB } });
+  await makeProject(env, { name: 'CircExport', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2), 'parts/ttl.kicad_sym': LIB } });
   await page.setViewport(1440, 900);
   await page.openProject('CircExport');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

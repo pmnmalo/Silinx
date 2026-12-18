@@ -27,7 +27,7 @@ uiTest('Circuit editor: a KiCad part modelled by a module of the project: its ti
   const m = newCircuit('mc', 'vhdl', { breadboard: false });
   m.parts.push({ id: 'P1', type: 'supply', x: -20, y: -20 }, { id: 'U1', type: T, x: 40, y: 20 }, { id: 'S1', type: 'logic-switch', x: 30, y: 20, label: 'a' }, { id: 'D1', type: 'led', x: 50, y: 25, label: 'y' });
   m.wires.push({ id: 'w1', points: [[30, 20], [40, 20]] }, { id: 'w2', points: [[41, 20], [50, 25]] }, { id: 'w3', points: [[51, 25], [-20, -19]] });
-  await makeProject(env, { name: 'CircHdl', kind: 'design', top: '', files: { 'src/mc.circ.json': JSON.stringify(m, null, 2), 'src/test_inv.vhd': VHD, 'parts/m.kicad_sym': LIB({ 'Silinx.HDL': 'test_inv' }) } });
+  await makeProject(env, { name: 'CircHdl', start: 'circuit', top: '', files: { 'src/mc.circ.json': JSON.stringify(m, null, 2), 'src/test_inv.vhd': VHD, 'parts/m.kicad_sym': LIB({ 'Silinx.HDL': 'test_inv' }) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircHdl');
   await page.eval(() => window.SilinxApp.openFile('src/mc.circ.json'));

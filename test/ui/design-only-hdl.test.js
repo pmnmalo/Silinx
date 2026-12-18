@@ -52,10 +52,10 @@ const warnings = async (page) => (await page.consoleText()).split('\n').filter((
 uiTest('#7892 #8219 a project with no device: Symbol Info with Equivalent HDL; the tabs\' menus and View with no HDL beside; Portuguese; no warnings', E, async (page) => {
   const doc = newDoc('mux', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'mux4', x: 300, y: 300, rot: 0, mirror: false, name: 'U1', params: { width: 1, en: false, selBus: false } });
-  await makeProject(env, { name: 'DrawnNoHdl', kind: 'design', files: { 'src/mux.sch.json': JSON.stringify(doc), 'src/traffic.fsm.json': FSM }, top: 'traffic' });
+  await makeProject(env, { name: 'DrawnNoHdl', start: 'circuit', files: { 'src/mux.sch.json': JSON.stringify(doc), 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnNoHdl');
   // (its drawings the bench's: no HDL file, their HDL made in memory, #8219)
-  await page.waitFor(() => window.Silinx.modules?.some((m) => m.name === 'traffic') && document.documentElement.dataset.projectKind === 'design', [], { what: 'the design project' });
+  await page.waitFor(() => window.Silinx.modules?.some((m) => m.name === 'traffic') && document.documentElement.dataset.noDevice != null, [], { what: 'the design project' });
 
   // Symbol Info: its description, pins, parameters and truth table; its HDL
   await page.eval(() => window.SilinxApp.openSch('src/mux.sch.json'));

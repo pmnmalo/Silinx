@@ -158,7 +158,7 @@ uiTest('#6701 an MQTT link drawn with the Cable tool: a Pico W\'s MQTT interface
 }, { timeout: 180000 });
 
 uiTest('#6328 a circuit that is no System\'s bench: no Cable tool', E, async (page) => {
-  await makeProject(env, { name: 'NoBench', kind: 'design', top: '', files: { 'src/c.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [{ id: 'S1', type: 'logic-switch', x: 0, y: 0 }], wires: [] }) } });
+  await makeProject(env, { name: 'NoBench', start: 'circuit', top: '', files: { 'src/c.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [{ id: 'S1', type: 'logic-switch', x: 0, y: 0 }], wires: [] }) } });
   await page.openProject('NoBench');
   await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=S1]`), [ED], { what: 'the circuit editor' });

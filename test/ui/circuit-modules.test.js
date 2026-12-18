@@ -16,7 +16,7 @@ const E = () => env;
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].map((r) => r.querySelector('.lbl').textContent));
 
 uiTest('#4216 #8219 a circuit one row of the Design pane, its ICs its instances (#8223), their modules none; the Test Bench\'s Associate Source none of the bench\'s modules', E, async (page) => {
-  await makeProject(env, { name: 'CircMods', kind: 'design', top: '', files: {
+  await makeProject(env, { name: 'CircMods', start: 'circuit', top: '', files: {
     'src/disp.circ.json': JSON.stringify(circuitTemplate('seg7', { display: 'ca' }, { name: 'disp' }), null, 2),
     'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);

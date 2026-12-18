@@ -61,7 +61,7 @@ uiTest('#6590 a multi-device project\'s bench opens on its components: blocks, p
 });
 
 uiTest('#6590 a circuit that is no System\'s bench: no Components button, its parts and wires', E, async (page) => {
-  await makeProject(env, { name: 'Plain', kind: 'design', files: { 'src/c.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [{ id: 'D1', type: 'led', x: 0, y: 0 }], wires: [] }) } });
+  await makeProject(env, { name: 'Plain', start: 'circuit', files: { 'src/c.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [{ id: 'D1', type: 'led', x: 0, y: 0 }], wires: [] }) } });
   await page.openProject('Plain');
   await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=D1]`), [ED], { what: 'its parts' });

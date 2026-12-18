@@ -98,9 +98,9 @@ test('#7044 the browser edition: the lock\'s bench its module, the gates\' its o
     return { json: JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), files };
   };
   const ops = projectOps(() => store, { 'lock-circuit': example('lock-circuit'), 'gates-circuit': example('gates-circuit') });
-  await ops.create({ name: 'Lk', template: 'lock-circuit', kind: 'design' });
+  await ops.create({ name: 'Lk', template: 'lock-circuit', start: 'circuit' });
   const b = JSON.parse((await store.load('Lk')).files[BENCH]);
   assert.deepEqual(b.parts.map((p) => p.type), JSON.parse(await P.readFile('lock_circuit', BENCH)).parts.map((p) => p.type), 'the server\'s');
-  await ops.create({ name: 'Gc', template: 'gates-circuit', kind: 'design' });
+  await ops.create({ name: 'Gc', template: 'gates-circuit', start: 'circuit' });
   assert.equal((await store.load('Gc')).files[BENCH], fs.readFileSync(path.join(ROOT, 'examples/gates-circuit/bench/bench.circ.json'), 'utf8'));
 });

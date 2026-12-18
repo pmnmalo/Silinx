@@ -20,7 +20,7 @@ const warnings = async (page) => (await lines(page)).filter((l) => /WARNING|ERRO
 const hdlNamed = async (page) => (await lines(page)).filter((l) => /\.vhdl?\b|\.v\b|\bHDL\b|HDLCompiler|VHDL|Verilog/.test(l));
 
 uiTest('#7892 #8219 a project with no device\'s console: no HDL file made when it opens; a drawing with errors, Check Syntax; Find in Project', E, async (page) => {
-  await makeProject(env, { name: 'DrawnMsg', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
+  await makeProject(env, { name: 'DrawnMsg', start: 'circuit', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnMsg');
   await page.waitFor(() => document.querySelector('#hier .row.top-mod'), [], { what: 'the drawing\'s row' });
   await page.eval(async () => { await (await import('/js/project.js')).projectSettled(); });
@@ -51,7 +51,7 @@ uiTest('#7892 #8219 a project with no device\'s console: no HDL file made when i
 
 uiTest('#7892 #8219 a project with no device\'s drawing and a file of its HDL\'s name: no clash, no [No HDL], no warning; the file left as it is', E, async (page) => {
   // (src/traffic.vhd in the folder, holding something else: a drawing of the bench has no HDL file to write there)
-  await makeProject(env, { name: 'DrawnClash', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
+  await makeProject(env, { name: 'DrawnClash', start: 'circuit', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await writeWs(env, 'DrawnClash', 'src/traffic.vhd', '-- my notes\n');
   await page.openProject('DrawnClash');
   await page.waitFor(() => document.querySelector('#hier .row.top-mod'), [], { what: 'the drawing\'s row' });

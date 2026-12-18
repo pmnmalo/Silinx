@@ -22,7 +22,7 @@ uiTest('Circuit editor: a 74280 parity generator written once in VHDL: Parts pan
     p.x = -14; p.y = 3 * k;
     w.points[0] = [p.x, p.y];
   });
-  await makeProject(env, { name: 'CircParity', kind: 'design', top: '', files: { 'src/c74280.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'CircParity', start: 'circuit', top: '', files: { 'src/c74280.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircParity');
   await page.eval(() => window.SilinxApp.openFile('src/c74280.circ.json'));

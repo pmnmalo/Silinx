@@ -36,7 +36,7 @@ async function write(page, rs, b) {
 const glass = (page) => page.eval((ed) => { const g = document.querySelector(`${ed} [data-id=LCD1]`); return [g.querySelector('.circ-lcd-glass').classList.contains('on'), [...g.querySelectorAll('.circ-lcd-char')].map((c) => `${c.dataset.row}:${c.dataset.col}:${c.textContent}`)]; }, ED);
 
 uiTest('#5330 Circuit editor: a character LCD written by switches in Try it, its glass lit and its A drawn; its row, Check, Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircLcd', kind: 'design', top: '', files: { 'src/lcd.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircLcd', start: 'circuit', top: '', files: { 'src/lcd.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLcd');
   await page.eval(() => window.SilinxApp.openFile('src/lcd.circ.json'));

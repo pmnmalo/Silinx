@@ -29,7 +29,7 @@ export async function makeSystemTop(name, file = null) {
     await fsp.access(await projectPath(name, file)).catch(() => { throw toolError(`${file}: no such file in the project '${name}'`); });
   }
   const sys = file || await projectBenchModel(name);
-  if (!sys) throw toolError(`the multi-device project '${name}' has no bench (${BENCH_PATH})`);
+  if (!sys) throw toolError(`the project '${name}' has no bench (${BENCH_PATH})`);
   const r = toSystemTop(pj, sys);
   await P.updateProject(name, () => r.pj);
   return { text: `${name}: its bench ${r.file} its top.`,
@@ -41,7 +41,7 @@ export async function makeSystemTop(name, file = null) {
  *  project's top. */
 export async function makeNodeTop(name, mod, file, node = null) {
   const sys = await projectBenchModel(name);
-  if (!sys) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
+  if (!sys) throw toolError(`the project '${name}' has no bench (bench.circ.json)`);
   const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
   const r0 = readBenchModel(old, { path: sys, project: name });
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);
@@ -61,7 +61,7 @@ export async function makeNodeTop(name, mod, file, node = null) {
  *  none then, written in its bench; the other nodes keep theirs, the System stays the project's top. */
 export async function unsetNodeTop(name, mod, file = null, node = null) {
   const sys = await projectBenchModel(name);
-  if (!sys) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
+  if (!sys) throw toolError(`the project '${name}' has no bench (bench.circ.json)`);
   const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
   const r0 = readBenchModel(old, { path: sys, project: name });
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);

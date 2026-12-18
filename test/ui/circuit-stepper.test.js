@@ -18,7 +18,7 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'st', lang: 'vhdl',
 const shown = (page) => page.eval((ed) => { const g = document.querySelector(`${ed} .circ-canvas [data-id=M1]`); return [[...g.querySelectorAll('.circ-step-led')].map((l) => (l.classList.contains('on') ? 1 : 0)).join(''), g.querySelector('.circ-step-angle').textContent]; }, ED);
 
 uiTest('#5476 Circuit editor: a stepper motor stepped by four switches in Try it, its LEDs and its angle; its Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircStep', kind: 'design', top: '', files: { 'src/st.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircStep', start: 'circuit', top: '', files: { 'src/st.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircStep');
   await page.eval(() => window.SilinxApp.openFile('src/st.circ.json'));

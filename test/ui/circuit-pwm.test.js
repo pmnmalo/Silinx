@@ -20,7 +20,7 @@ const centre = (page, sel) => page.eval((s) => { const r = document.querySelecto
 const opacity = (page) => page.eval((ed) => Number(document.querySelector(`${ed} .circ-canvas [data-id=D1] .circ-led`)?.style.opacity || 0), ED);
 
 uiTest('#5384 Circuit editor: a PWM-dimmed LED, its duty cycle turned in Try it, the scope\'s duty; the Pmods drawn; Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircPwm', kind: 'design', top: '', files: { 'src/pwm.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircPwm', start: 'circuit', top: '', files: { 'src/pwm.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircPwm');
   await page.eval(() => window.SilinxApp.openFile('src/pwm.circ.json'));

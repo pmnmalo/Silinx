@@ -50,7 +50,7 @@ after(() => { process.env.PATH = oldPath; fs.rmSync(tmp, { recursive: true, forc
 
 // a LaunchPad's single device project, its firmware a .hex of 16 bytes at the G2553's flash
 async function made(name, board = 'msp-exp430g2et') {
-  await P.createProject({ name, kind: 'embedded', bench: false });
+  await P.createProject({ name, start: 'multi', bench: false });
   const r = processorProject(await P.readProject(name), board);
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);

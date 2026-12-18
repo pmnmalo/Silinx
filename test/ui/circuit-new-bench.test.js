@@ -20,7 +20,7 @@ uiTest('#7745 em português: a new Circuit project opens on its bench, a full br
   try {
     await page.menu('Ficheiro', 'Novo Projeto…');
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'Novo Projeto' });
-    await page.click('.dlg-overlay .kind-card[data-kind=design] input');
+    await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
     await page.dialogButton('Seguinte >');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Criar Novo Projeto', [], { what: 'Criar Novo Projeto' });
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Bancada');

@@ -41,7 +41,7 @@ after(() => { process.env.PATH = oldPath; fs.rmSync(tmp, { recursive: true, forc
 
 // a Nucleo's (or a Blue Pill's) single device project, its firmware a .hex of 16 bytes at the flash's start
 async function made(name, board = 'nucleo-f401re') {
-  await P.createProject({ name, kind: 'embedded', bench: false });
+  await P.createProject({ name, start: 'multi', bench: false });
   const r = processorProject(await P.readProject(name), board);
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);

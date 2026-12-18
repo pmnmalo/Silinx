@@ -9,9 +9,9 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 
-// a new multi-device project of the profile `profile`, its bench open: its Parts panel's Boards and Instruments
-async function groups(page, name, profile) {
-  await makeProject(env, { name, kind: profile });
+// a new multi-device project, its bench open: its Parts panel's Boards and Instruments
+async function groups(page, name) {
+  await makeProject(env, { name, start: 'multi' });   // (an Embedded / SoC project of before: a multi-device one, #7892)
   await page.openProject(name);
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="arduino-uno"]`), [ED], { what: 'the Parts panel' });
@@ -19,9 +19,9 @@ async function groups(page, name, profile) {
 }
 
 uiTest('#5910 #6906 a bench: an Embedded / SoC project\'s offers the Terminal and the MQTT broker, as a multi-device project\'s', E, async (page) => {
-  const [boards, both] = await groups(page, 'Emb', 'embedded');
+  const [boards, both] = await groups(page, 'Emb');
   assert.ok(boards > 0);
   assert.equal(both, 2);
-  assert.deepEqual(await groups(page, 'Sys', 'system'), [boards, 2]);
+  assert.deepEqual(await groups(page, 'Sys'), [boards, 2]);
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.diags.filter((d) => d.severity === 'warning' || d.severity === 'error').map((d) => d.message)), []);
 });

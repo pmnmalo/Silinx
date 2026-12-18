@@ -27,7 +27,7 @@ async function pick(page, type) {
 const status = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .doc-status .ds-f`)].map((f) => f.textContent), ED);
 
 uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire drawn, simulated live, checked, its HDL; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircPj', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircPj', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircPj');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
@@ -110,7 +110,7 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
 
 uiTest('Circuit editor: New Source ▸ Circuit makes one with its breadboard and supply, opened; a button held while pressed', E, async (page) => {
   // (a Circuit project's: an FPGA takes no circuit, #8042)
-  await makeProject(env, { name: 'CircNew', kind: 'design', top: '' });
+  await makeProject(env, { name: 'CircNew', start: 'circuit', top: '' });
   await page.setViewport(1440, 900);
   await page.openProject('CircNew');
   await page.menu('Project', 'Add Source…');
@@ -147,7 +147,7 @@ uiTest('Circuit editor: New Source ▸ Circuit makes one with its breadboard and
 }, { timeout: 120000 });
 
 uiTest('Circuit editor: its Properties fold to a strip and expand, remembered; on a narrow window over the canvas behind ☰ Properties', E, async (page) => {
-  await makeProject(env, { name: 'CircFold', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircFold', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircFold');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

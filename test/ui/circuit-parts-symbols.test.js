@@ -37,7 +37,7 @@ const IEEE = { 7400: [0, true, false], 7432: [0, false, true] }, IEC = { 7400: [
 const looks = async (page) => ({ 7400: await look(page, '7400'), 7432: await look(page, '7432') });
 
 uiTest('#4242 the Parts panel\'s gate ICs in Settings ▸ Schematic Symbols\' standard, drawn again when it changes', E, async (page) => {
-  await makeProject(env, { name: 'CircParts', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircParts', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircParts');
   await page.eval(() => { try { localStorage.removeItem('silinx.symbols'); } catch { /* none */ } });

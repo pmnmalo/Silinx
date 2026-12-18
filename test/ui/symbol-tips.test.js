@@ -62,7 +62,7 @@ async function away(page, sel, opts) {
 
 uiTest('#4524 IEC thumbnails with their qualifiers, all distinct; the tips\' cards in the Symbols and Parts panels; Portuguese', E, async (page) => {
   const doc = newDoc('tips', 'vhdl');
-  await makeProject(env, { name: 'Tips', kind: 'design', top: '', files: { 'src/tips.sch.json': JSON.stringify(doc), 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'Tips', start: 'circuit', top: '', files: { 'src/tips.sch.json': JSON.stringify(doc), 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('Tips');
   await standard(page, 'iec');

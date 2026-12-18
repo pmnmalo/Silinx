@@ -20,7 +20,7 @@ async function placeUno(page, fx, fy) {
 }
 
 uiTest('#6328 a new multi-device project on its bench: an Uno placed on it adds its node; a second; a cable between them; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Bench', kind: 'system' });
+  await makeProject(env, { name: 'Bench', start: 'multi' });
   await page.setViewport(1440, 900);
   await page.openProject('Bench');
   await page.leftTab('design');

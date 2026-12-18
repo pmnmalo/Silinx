@@ -29,7 +29,7 @@ async function cableEnd(page, id, menu, entry) {
 
 // the bench: a Basys2, an Uno and a Pico W placed, in the parts view; its parts' ids
 async function bench(page, name) {
-  await makeProject(env, { name, kind: 'system' });
+  await makeProject(env, { name, start: 'multi' });
   await page.setViewport(1440, 900);
   await page.openProject(name);
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));

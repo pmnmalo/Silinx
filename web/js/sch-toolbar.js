@@ -6,7 +6,7 @@ import { PROPS_KEY, SYMBOLS_KEY, panelToggle } from './narrow.js';
 import { h } from './dom.js';
 import { ICON } from './sch-editor.js';
 import { GRAPHIC_LABELS, GRAPHIC_TITLES, GRAPHIC_TOOLS } from './sch-graphics.js';
-import { designKind } from './project-device-flag.js';
+import { noDeviceOpen } from './project-device-flag.js';
 import { crossingsChoice } from './wire-crossings.js';
 
 /** { optBox } of mountSchEditor (live(): its current values). */
@@ -24,7 +24,7 @@ export function mountSchToolbar(ctx) {
     h('button', { type: 'button', class: 'se-btn wide', 'data-act': 'rewire', title: 'Rearrange Wires: draw the wires again with few bends and crossings, the symbols, I/O markers and net names where they are; with a selection, only its wires. The connections stay the same', html: `${ICON.rewire}<span>Rearrange Wires</span>` }),
     h('button', { type: 'button', class: 'se-btn wide', 'data-act': 'relayout', title: 'Rearrange Schematic: lay the whole schematic out again, easier to read (the inputs on the left, the outputs on the right, the symbols moved in the order of the signals, the wires with few bends and crossings). The connections stay the same', html: `${ICON.beautify}<span>Rearrange Schematic</span>` }),
     // (Wires, how the wires are drawn: Direct, Orthogonal, Curved, #4081; before Hop-overs, #1175)
-    h('span', { class: 'se-sep' }), h('div', { class: 'se-wires', role: 'group', title: designKind() ? 'How the wires are drawn: straight from end to end, the technical drawing\'s horizontal and vertical lines, or smooth curves of any shape (the connections and the nets the same)'
+    h('span', { class: 'se-sep' }), h('div', { class: 'se-wires', role: 'group', title: noDeviceOpen() ? 'How the wires are drawn: straight from end to end, the technical drawing\'s horizontal and vertical lines, or smooth curves of any shape (the connections and the nets the same)'
       : 'How the wires are drawn: straight from end to end, the technical drawing\'s horizontal and vertical lines, or smooth curves of any shape (the connections, the nets and the HDL the same)' },
       ...wireItems),
     // (Wire crossings: Hop-overs, Plain crossings, a choice as Wires, #4101)

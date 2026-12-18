@@ -33,10 +33,10 @@ let rpc = 0;
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
 
 const S3E = { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' };
-const CIRCUIT = newProjectJson('c', { kind: 'design' });
+const CIRCUIT = newProjectJson('c', { start: 'circuit' });
 const FPGA = { ...newProjectJson('f', { board: 'basys2', device: S3E }), top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }], constraints: 'top.ucf' };
 // a multi-device project as it is read: its bench's devices (#7925 A3: what it is, no profile)
-const SYSTEM = { ...newProjectJson('s', { kind: 'system' }), onBench: [{ id: 'basys2', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, { id: 'uno', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }] };
+const SYSTEM = { ...newProjectJson('s', { start: 'multi' }), onBench: [{ id: 'basys2', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, { id: 'uno', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }] };
 const parts = (text) => JSON.parse(text).parts.map((p) => `${p.id} ${p.type}${p.label ? ` ${p.label}` : ''}`);
 const warnings = (text) => checkCircuit(normalizeCircuit(JSON.parse(text)), undefined, { path: BENCH_PATH }).map((d) => `${d.severity}: ${d.message}`);
 
@@ -54,8 +54,8 @@ test('a Circuit project\'s bench: a breadboard and its supply; an FPGA single de
   assert.equal(missingBench(FPGA, [BENCH_PATH]), null);
   assert.equal(missingBench(SYSTEM, []), null);
   // (a new multi-device project's bench made with it, empty, core/bench-doc.js newSystemFiles: none other)
-  assert.equal(missingBench(newProjectJson('s', { kind: 'system' }), [BENCH_PATH]), null);
-  assert.equal(missingBench({ ...newProjectJson('u', { kind: 'embedded' }), board: 'arduino-uno' }, []), null);
+  assert.equal(missingBench(newProjectJson('s', { start: 'multi' }), [BENCH_PATH]), null);
+  assert.equal(missingBench({ ...newProjectJson('u', { start: 'multi' }), board: 'arduino-uno' }, []), null);
   assert.equal(fpgaBoardPart('no-such-board'), null);
   assert.deepEqual([benchedProject(CIRCUIT), benchedProject(FPGA), benchedProject(null)], [true, true, false]);
   assert.equal(benchText(FPGA), `its bench ${BENCH_PATH}: its Digilent Basys2 on it, the parts around it placed and wired there`);
@@ -101,9 +101,9 @@ test('#7925 A3 a board given to a circuit\'s bench: placed below the breadboard,
 });
 
 test('the local server: a new Circuit and FPGA project made with their bench, an example\'s copy too; a project of before given it when it opens (its version kept first), an untrusted one not; the MCP opening one', async () => {
-  await P.createProject({ name: 'NewC', kind: 'design' });
+  await P.createProject({ name: 'NewC', start: 'circuit' });
   await P.createProject({ name: 'NewF', board: 'basys2' });
-  await P.createProject({ name: 'Lock', template: 'lock-circuit', kind: 'design' });
+  await P.createProject({ name: 'Lock', template: 'lock-circuit', start: 'circuit' });
   await P.createProject({ name: 'Blinky', template: 'blinky-fpga' });
   for (const n of ['NewC', 'NewF', 'Lock', 'Blinky']) assert.ok((await P.fileTree(n)).includes(BENCH_PATH), n);
   assert.deepEqual(parts(await P.readFile('Blinky', BENCH_PATH)), ['F1 fpga-basys2 basys2']);   // (its part named by its device's folder, #7013)
@@ -165,9 +165,9 @@ test('the MCP: new_project gives its bench (data.bench); project_info its tree, 
 test('the browser edition: a new project made with its bench; one of before given it when it opens, beforeMigrate first', async () => {
   const store = browserStore(memStorage()), calls = [];
   const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push([name, Object.keys((await store.load(name)).files).includes(BENCH_PATH)]); } });
-  await ops.create({ name: 'BC', template: 'empty', kind: 'design' });
+  await ops.create({ name: 'BC', template: 'empty', start: 'circuit' });
   await ops.create({ name: 'BF', template: 'empty', board: 'basys2' });
-  await ops.create({ name: 'BS', template: 'empty', kind: 'system' });
+  await ops.create({ name: 'BS', template: 'empty', start: 'multi' });
   assert.ok(Object.keys((await store.load('BC')).files).includes(BENCH_PATH));
   assert.deepEqual(parts((await store.load('BF')).files[BENCH_PATH]), ['F1 fpga-basys2 basys2']);
   // (one of before the bench, format 3: its settings all its silinx.json's)

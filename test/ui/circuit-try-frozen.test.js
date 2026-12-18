@@ -20,7 +20,7 @@ const at = (page, x, y) => page.eval((ed, gx, gy) => {
 const model = (page) => page.eval(() => JSON.stringify(window.Silinx.active.circuitEditor.getModel()));
 
 uiTest('#5365 Circuit editor: in Try it nothing is edited (no drag, no Delete, R, cut, paste, undo, wire, part placed; its Properties off); its switches clicked', E, async (page) => {
-  await makeProject(env, { name: 'CircFrozen', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircFrozen', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircFrozen');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

@@ -17,7 +17,7 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const page3 = (page) => page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent);
 
 uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parameter refused, the summary; three full breadboards; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircWiz', kind: 'design', top: '' });
+  await makeProject(env, { name: 'CircWiz', start: 'circuit', top: '' });
   await page.setViewport(1440, 900);
   await page.openProject('CircWiz');
   // second in New Source's list

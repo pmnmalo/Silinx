@@ -24,7 +24,7 @@ function holder(name, inner) {
 }
 
 uiTest('#7195 a circuit holding a circuit: Try it through it; its Check with no warning, Portuguese too; the Design pane down to g', () => env, async (page) => {
-  await makeProject(env, { name: 'Nested', kind: 'design', top: 'mid', files: { 'src/g.vhd': G, ...holder('leaf', 'g'), ...holder('mid', 'leaf') } });
+  await makeProject(env, { name: 'Nested', start: 'circuit', top: 'mid', files: { 'src/g.vhd': G, ...holder('leaf', 'g'), ...holder('mid', 'leaf') } });
   await page.openProject('Nested');
   await page.leftTab('design');
   // (the Design pane: mid, its chip of leaf, leaf's of g, each its part's label, its module's name, #8223: its drawing's, not its HDL's u_u1)

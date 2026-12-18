@@ -26,7 +26,7 @@ test('#4766 newProjectJson: the default device, a board, the device\'s constrain
   assert.equal(NEW_IMPL.optLevel, 1);
   const ice = { family: 'ice40', part: 'up5k', package: 'sg48', speed: '' };
   assert.deepEqual([newProjectJson('i', { device: ice, board: 'icebreaker' }).constraints, newProjectJson('i', { device: ice, board: 'icebreaker' }).board], ['constraints/top.pcf', 'icebreaker']);
-  const d = newProjectJson('d', { device: ice, board: 'icebreaker', kind: 'design' });
+  const d = newProjectJson('d', { device: ice, board: 'icebreaker', start: 'circuit' });
   assert.deepEqual([d.kind, d.profile, d.onBench, d.board, d.constraints, d.device], [undefined, undefined, [], null, null, { ...DEFAULT_DEVICE }]);   // (no profile: its bench, empty, says what it is, #7925)
   // (the browser store's names are core's)
   assert.equal(storeText, projectJsonText);

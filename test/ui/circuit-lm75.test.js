@@ -23,7 +23,7 @@ const shown = (page) => page.eval((ed) => [document.querySelector(`${ed} [data-i
 
 uiTest('#5342 Circuit editor: the LM75\'s + and − in Try it, its OS lighting an LED over TOS until under THYST; its Temperature; Portuguese', E, async (page) => {
   // (the circuit the bench's, src/: an FPGA takes none, #8042)
-  await makeProject(env, { name: 'CircTemp', kind: 'design', top: '', files: { 'src/temp.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircTemp', start: 'circuit', top: '', files: { 'src/temp.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircTemp');
   await page.eval(() => window.SilinxApp.openFile('src/temp.circ.json'));

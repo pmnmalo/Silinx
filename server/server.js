@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as P from './projects.js';
 import { withPlaces } from './project-places.js';
 import { orderExamples } from '../core/examples.js';
-import { offeredExamples, requestKind } from '../core/project-start.js';
+import { offeredExamples, requestStart } from '../core/project-start.js';
 import { mountAssets } from './asset-routes.js';
 import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, relaySources, trustedTypesReportOnly, workerCsp } from './csp.js';
 import { configDir, relayConfig } from './toolchain.js';
@@ -232,11 +232,11 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   api.get('/workspace/folders', wrap(req => { local(req); return browseFolders(typeof req.query.path === 'string' ? req.query.path : ''); }));
   // the other relays this server's pages may share and follow through (config.json's relay.relays, #3227)
   api.get('/collab/relays', wrap(() => ({ relays: relayConfig().relays })));
-  // (its start, circuit, single or multi; kind its older name, never both, #8645: core/project-start.js requestKind)
+  // (its start, circuit, single or multi; kind, its older name, no longer taken, #7892: core/project-start.js requestStart)
   api.post('/projects', wrap(req => {
-    const { start, ...body } = req.body || {}, r = requestKind({ start, kind: body.kind });
+    const { start, kind, ...body } = req.body || {}, r = requestStart({ start, kind });
     if (r.error) throw Object.assign(new Error(r.error), { status: 400 });
-    return P.createProject({ ...body, kind: r.kind });
+    return P.createProject({ ...body, start: r.start });
   }));
   // (its revision, ETag: a PUT with If-Match writes over that one only, else a 412 with the current one, #4726)
   api.get('/projects/:p', wrap(async (req, res) => {

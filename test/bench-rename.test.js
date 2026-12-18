@@ -76,7 +76,7 @@ test('the local server: an old single device project\'s bench renamed when it op
 test('the browser edition: an old single device project\'s bench renamed when it opens, beforeMigrate first', async () => {
   const store = browserStore(memStorage()), calls = [];
   const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push([name, Object.keys((await store.load(name)).files).includes(OLD_BENCH_PATH)]); } });
-  await ops.create({ name: 'OldPico', template: 'empty', kind: 'embedded' });
+  await ops.create({ name: 'OldPico', template: 'empty', start: 'multi' });
   await store.removePath('OldPico', BENCH_PATH);   // (a project of before: its bench in shield/ alone)
   // (its description of then: format 5, what it is in it, #7925)
   await store.saveJson('OldPico', { ...(await store.load('OldPico')).json, version: 5, profile: 'embedded', board: null, top: '', device: DEFAULT });

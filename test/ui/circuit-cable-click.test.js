@@ -28,7 +28,7 @@ async function cableEnd(page, id) {
 const cabled = (page) => page.waitFor(() => (window.Silinx.active.circuitEditor.getModel().cables ?? []).some((c) => c.a === 'uno.Serial' && c.b === 'uno2.Serial'), [], { what: 'the cable drawn' });
 
 uiTest('#7795 the Cable tool with the mouse: a board\'s menu stays open, an interface chosen, the other board: the cable drawn in the component view, shown in the parts view', () => env, async (page) => {
-  await makeProject(env, { name: 'CableClick', kind: 'system' });
+  await makeProject(env, { name: 'CableClick', start: 'multi' });
   await page.setViewport(1440, 900);
   await page.openProject('CableClick');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
@@ -65,7 +65,7 @@ uiTest('#7795 the Cable tool with the mouse: a board\'s menu stays open, an inte
 }, { timeout: 180000 });
 
 uiTest('#7867 a board pressed with the Cable tool while its placement is still being saved: its menu once it is, not "no board of the bench"', () => env, async (page) => {
-  await makeProject(env, { name: 'CableSaving', kind: 'system' });
+  await makeProject(env, { name: 'CableSaving', start: 'multi' });
   await page.setViewport(1440, 900);
   await page.openProject('CableSaving');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
@@ -93,7 +93,7 @@ uiTest('#7867 a board pressed with the Cable tool while its placement is still b
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 uiTest('#7867 a board placed while the bench is being saved: the save does not write the bench of before over it, the bench saved again with it', () => env, async (page) => {
-  await makeProject(env, { name: 'CableStale', kind: 'system' });
+  await makeProject(env, { name: 'CableStale', start: 'multi' });
   await page.setViewport(1440, 900);
   await page.openProject('CableStale');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));

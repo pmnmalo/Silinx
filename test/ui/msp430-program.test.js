@@ -47,7 +47,7 @@ const downloads = (page) => page.waitFor(() => (window.__downloads || []).every(
 // a G2ET's single device project, as New Project makes it, its .hex 16 bytes at the flash's start
 async function madeG2et(name) {
   const api = env.server.api;
-  await api('POST', '/api/projects', { name, template: 'empty', kind: 'embedded', bench: false });
+  await api('POST', '/api/projects', { name, template: 'empty', start: 'multi', bench: false });
   const pj = await api('GET', `/api/projects/${encodeURIComponent(name)}`);
   delete pj.fileTree;
   const r = processorProject(pj, 'msp-exp430g2et');

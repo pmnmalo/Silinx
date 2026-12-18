@@ -41,7 +41,7 @@ function memIo(name, project, texts) {
 
 // a Circuit project of now (its bench made, format 6): its project and its files, opened until nothing is left to do
 async function circuitProject(name, texts) {
-  let pj = { ...newProjectJson(name, { kind: 'design' }), trusted: true }, files = { ...texts };
+  let pj = { ...newProjectJson(name, { start: 'circuit' }), trusted: true }, files = { ...texts };
   for (let i = 0; i < 5; i++) {
     const run = memIo(name, pj, files);
     if (!await openMigration(run.io)) return { pj, files };

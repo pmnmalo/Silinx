@@ -14,8 +14,8 @@ import { reservedNameDiags } from './processes.js';
 import { countEvent } from './analytics.js';
 import { confirmDeviceChange, folderWithBoard } from './device-change.js';
 import { boardTop } from './board-top.js';
-import { SYSTEM_NOTE, kindFields, openNewSystem, syncTemplates } from './project-start-ui.js';
-import { kindStep } from './project-start-step.js';
+import { DEVICES_NOTE, startFields, openNewSystem, syncTemplates } from './project-start-ui.js';
+import { startStep } from './project-start-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain } from '/core/family-profile.js';
@@ -183,9 +183,9 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const name = h('input', { type: 'text', value: st.name, placeholder: 'project name' });
   const tplSel = select([['empty', 'Empty project'], ...templates.map(t => [t, `Example: ${t}`])], template);
   syncTemplates(tplSel, 'board');   // (a single device's first: no multi-device example, #4702)
-  // the project's kind, asked first (#5041, #3780): with no FPGA (a design and simulation project: no board, no device, no
-  // HDL), with an FPGA, or a System (not yet); an example's an FPGA project (Start from not shown with no FPGA)
-  const kinds = kindStep('fpga', () => syncKind());
+  // what the project starts with, asked first (#5041, #3780, #6906): a circuit (no device), a single device, or several
+  // (multi-device: not in a release)
+  const starts = startStep('single', () => syncStart());
   const tplField = field('Example:', tplSel);   // (Start from before #6906: Start with is the first page's)
   const boardSel = select(boardOptions(db), '');
   // (the processor boards, a single device project's alone, #5756: web/js/processor-new.js)
@@ -193,7 +193,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const proc = processorFields(boardSel);
   const dp = devicePicker(db, st.device);
   boardSel.addEventListener('change', () => {
-    syncKind();
+    syncStart();
     const b = db.boards.find(x => x.id === boardSel.value);
     st.device = b ? { ...b.device } : { ...DEFAULT_DEVICE };
     dp.set(st.device);
@@ -208,22 +208,22 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const langSel = select(LANGUAGES, await (await import('./device-languages.js')).deviceLanguages().then((l) => l.fpga, () => DEFAULT_LANGUAGE));
   // (an example chosen leaves the board, the device and the language as the user set them, in either order, #7930: the
   // example made for them; before, its own board and language were written over them, #6270, #6898)
-  const isDesign = () => kinds.design();   // (from a Circuit example too, #5757)
+  const isDesign = () => starts.circuit();   // (from a Circuit example too, #5757)
   const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
-  const fpgaFields = kindFields(() => isDesign() || kinds.system(), fpgaList);
-  const syncKind = () => {
+  const fpgaFields = startFields(() => isDesign() || starts.multi(), fpgaList);
+  const syncStart = () => {
     // (each start its examples, #4702, #5757: a Circuit project's the drawings-only ones; a single device project's its Board Type's, #5874)
-    syncTemplates(tplSel, kinds.design() ? 'circuit' : kinds.system() ? 'multi' : 'single', kinds.boardType(), boardSel.value);
+    syncTemplates(tplSel, starts.start(), starts.boardType(), boardSel.value);
     nameFromTemplate();   // (another start's examples: Empty project chosen again, the example's name gone)
     fpgaFields();
-    systemNote.style.display = kinds.system() ? '' : 'none';
+    systemNote.style.display = starts.multi() ? '' : 'none';
     syncHint();
-    proc.sync(fpgaList, kinds.boardType(), tplSel.value !== 'empty');
+    proc.sync(fpgaList, starts.boardType(), tplSel.value !== 'empty');
   };
-  const systemNote = h('div', { class: 'hint system-note', style: { display: 'none' } }, SYSTEM_NOTE);
+  const systemNote = h('div', { class: 'hint system-note', style: { display: 'none' } }, DEVICES_NOTE);
   // (the settings' lead: the Board mode's, a design and simulation project and a System have no device to choose)
   const settingsHint = h('div', { class: 'hint wiz-section' }, 'Select the device and design flow for the project.');
-  const syncHint = () => { settingsHint.style.display = isDesign() || kinds.system() ? 'none' : ''; };
+  const syncHint = () => { settingsHint.style.display = isDesign() || starts.multi() ? 'none' : ''; };
   // the name from Start from (#6175): an empty name, or the one the example chosen before gave, becomes the example's
   // name (empty again for Empty project); a name typed is the user's, never changed
   let fromTemplate = template !== 'empty' ? template : '';
@@ -232,7 +232,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (!name.value.trim() || name.value.trim() === fromTemplate) name.value = now;
     fromTemplate = now;
   };
-  tplSel.addEventListener('change', () => { nameFromTemplate(); syncKind(); });
+  tplSel.addEventListener('change', () => { nameFromTemplate(); syncStart(); });
   // the project's name and location, then its device and design flow: one page (ISE's Create New Project and Project
   // Settings, #6143)
   const p1 = {
@@ -270,7 +270,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       }
       return null;
     },
-    onShow: () => syncKind(),
+    onShow: () => syncStart(),
   };
   const summary = h('div');
   const p3 = {
@@ -280,7 +280,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       summary.replaceChildren();
       const b = db.boards.find(x => x.id === boardSel.value);
       if (proc.chosen()) { summary.append(h('pre', { class: 'code-box' }, processorSummary(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value))); return; }
-      if (kinds.system()) {
+      if (starts.multi()) {
         summary.append(h('pre', { class: 'code-box' }, `Project Navigator will create a new project with the following specifications.\n\n` +
           `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Multi-device\n\n` +
           `Flow:\n  Top-Level Source: its bench (FPGA and microcontroller boards)\n  Simulator:        Simulate Bench`));
@@ -300,13 +300,13 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     },
   };
   // (an example asked for: an FPGA project, its kind's page passed)
-  const ok = await wizard('New Project Wizard', [kinds.page, p1, p3], { width: 800, className: 'new-project-wizard', start: template !== 'empty' ? 1 : 0 });
+  const ok = await wizard('New Project Wizard', [starts.page, p1, p3], { width: 800, className: 'new-project-wizard', start: template !== 'empty' ? 1 : 0 });
   if (!ok) return;
   try {
     if (st.replace) await removeExistingProject(name.value.trim());
     if (proc.chosen()) { await createProcessorProject(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value); countEvent('new-project'); app.showLeftPage('design'); toast(`Project ${name.value.trim()} created`, 'ok'); return; }
     // (an empty project of its mode, #5786: its top added with New Source, as any module)
-    const design = isDesign(), asSystem = kinds.system();
+    const design = isDesign(), asSystem = starts.multi();
     const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, start: 'multi' } : design ? { name: name.value.trim(), template: tplSel.value, start: 'circuit' } : {
       name: name.value.trim(), template: tplSel.value,
       device: dp.value(),

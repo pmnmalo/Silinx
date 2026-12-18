@@ -56,7 +56,7 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'try_nodes' : 'simulation';
   // (another project's Simulate: its breakpoints alone, on its VHDL and Verilog lines, #6650)
   if (!systemOnBench(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints' || k === 'seed')) return hdlBreakpoints(name, pj, simulation, others);
-  if (!systemOnBench(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints, seed } alone)' : ''}`);
+  if (!systemOnBench(pj)) throw toolError(`${what}: the project '${name}' has no bench of several devices${what === 'simulation' ? ' (another project\'s: { breakpoints, seed } alone)' : ''}`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: the bench's, given alone (its FPGAs' properties are not the project's)`);
   const files = await P.fileTree(name), f = benchFileOf(files);
   const r = f ? readBenchModel(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
@@ -193,7 +193,7 @@ export const SETTINGS_TOOLS = [
       if (device && systemOnBench(pj)) {
         const mcu = processorBoardOf(pj);
         throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit)`
-          : `the project '${name}' is a multi-device project: its nodes name their boards and languages, their parts on its bench (edit_circuit)`);
+          : `the project '${name}' has several devices on its bench: each names its board and language, its part on the bench (edit_circuit)`);
       }
       // (a project with no device on its bench given a board: its board placed on its bench, as edit_circuit places it, #7925
       // A3: its folder and its constraints file named, no file moved, no top; its device, synthesis tool and language then

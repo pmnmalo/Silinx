@@ -16,7 +16,7 @@ const row = () => [...[...document.querySelectorAll('#hier li')].find((li) => li
 const banner = (page) => page.eval((s) => document.querySelector(`${s} .se-banner`)?.textContent, SCH);
 
 uiTest('#4069 a circuit\'s schematic: its Design row\'s badge, read-only, generated from it, following it; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircSch', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircSch', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSch');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

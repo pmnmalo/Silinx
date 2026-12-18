@@ -32,7 +32,7 @@ const inside = (page) => page.eval((ed) => {
 uiTest('#4505 Show inside: the 74244\'s buffers standing, its enables\' buses (dots at their branches, bubbles), crossing as the wires cross; IEEE, IEC; Portuguese', () => env, async (page) => {
   const m = icBench('74244', { name: 'octal' }), hex = icBench('74365', { name: 'hex' });
   assert.deepEqual([...checkCircuit(m), ...checkCircuit(hex)].map((x) => `${x.severity}: ${x.message}`), []);
-  await makeProject(env, { name: 'TriPj', kind: 'design', top: '', files: { 'src/octal.circ.json': JSON.stringify(m, null, 2), 'src/hex.circ.json': JSON.stringify(hex, null, 2) } });
+  await makeProject(env, { name: 'TriPj', start: 'circuit', top: '', files: { 'src/octal.circ.json': JSON.stringify(m, null, 2), 'src/hex.circ.json': JSON.stringify(hex, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('TriPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.circuit.hops', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });

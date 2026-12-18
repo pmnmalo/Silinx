@@ -94,7 +94,7 @@ uiTest('#5789 Simulate with no test bench: the prompts alone (#8875: no project\
   // (what to do: the page beside it, not a hint line)
   assert.match(await page.eval(() => document.querySelector('#task-empty p').textContent), /no test bench yet/);
   // a Circuit project: its test benches alone, no project's nor Design row
-  await makeProject(env, { name: 'HierCircuit', kind: 'design', files: { 'src/m.fsm.json': FSM, 'src/inv.v': INV, 'sim/tb_inv.v': TBINV }, top: 'm', roles: { 'sim/tb_inv.v': 'sim' } });
+  await makeProject(env, { name: 'HierCircuit', start: 'circuit', files: { 'src/m.fsm.json': FSM, 'src/inv.v': INV, 'sim/tb_inv.v': TBINV }, top: 'm', roles: { 'sim/tb_inv.v': 'sim' } });
   await page.openProject('HierCircuit');
   await task(page, 'sim');
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench')?.getClientRects().length > 0, [], { what: 'Simulate\'s test benches' });

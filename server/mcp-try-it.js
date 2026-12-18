@@ -39,7 +39,7 @@ async function systemOfProject(name) {
   const pj = await P.readProject(name);
   if (systemOnBench(pj) && !pj.top) {
     const file = benchFileOf(await P.fileTree(name));
-    if (!file) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
+    if (!file) throw toolError(`the project '${name}' has no bench (bench.circ.json)`);
     const { projectSystemOf } = await import('./bench-plan.js');
     let model;
     try { ({ model } = await projectSystemOf(name)); } catch (e) { throw toolError(e.message); }

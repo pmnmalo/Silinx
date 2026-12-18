@@ -23,7 +23,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const NOTE = 'osc.circ.json: ngspice: one way — the digital outputs, as Silinx simulated them, drive ngspice\'s analog circuit; ngspice\'s waveforms change nothing of the digital side';
 
 uiTest('#5386 Circuit editor: Try it\'s ngspice on an RC oscillator: its button, the run again by ngspice, one way, its scope\'s ranges in the console; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircSpice', kind: 'design', top: '', files: { 'src/osc.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircSpice', start: 'circuit', top: '', files: { 'src/osc.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSpice');
   await page.eval(() => window.SilinxApp.openFile('src/osc.circ.json'));

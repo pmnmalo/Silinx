@@ -36,7 +36,7 @@ const press = (page, label) => page.eval((l) => [...document.querySelectorAll('.
 // an STM32 board's single device project, as New Project makes it, its .hex the 16 bytes BYTES at the flash's start
 async function madeStm32(name, board) {
   const api = env.server.api;
-  await api('POST', '/api/projects', { name, template: 'empty', kind: 'embedded', bench: false });
+  await api('POST', '/api/projects', { name, template: 'empty', start: 'multi', bench: false });
   const pj = await api('GET', `/api/projects/${encodeURIComponent(name)}`);
   delete pj.fileTree;
   const r = processorProject(pj, board);

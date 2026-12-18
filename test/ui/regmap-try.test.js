@@ -35,7 +35,7 @@ const transact = async (page, op, reg, value) => {
 };
 
 uiTest('#8654 a bench register map tried: its transactions stepped, its registers and outputs, its console lines; an edit ends it; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'RegTry', kind: 'design', top: '', files: { [FILE]: writeRegmap(MAP) } });
+  await makeProject(env, { name: 'RegTry', start: 'circuit', top: '', files: { [FILE]: writeRegmap(MAP) } });
   await page.openProject('RegTry');
   await page.eval((f) => window.SilinxApp.openFile(f), FILE);
   await page.waitFor((ed) => document.querySelector(`${ed} .regs-row`), [ED], { what: 'the register map editor' });

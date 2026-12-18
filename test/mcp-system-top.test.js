@@ -44,7 +44,7 @@ test('#6714 regression: set_top on a System document of an FPGA project refused 
   await ok('new_project', { name: 's7', board: 'nexys2' });
   await ok('write_file', { project: 's7', path: 'lab.sys.json', text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) });
   const before = await P.readProject('s7');
-  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
+  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' has no bench of several devices: a bench of several devices is its project\'s top (bench.circ.json); place a second device on it (#6906; the MCP\'s edit_circuit)');
   assert.deepEqual(await P.readProject('s7'), before, 'not changed');
   // (set_design_properties mode system no more: a lone device is a single device, format 6, #7925)
 });
@@ -68,8 +68,8 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   assert.equal(sysText().nodes[1].module, 'uart');
   // refused: a module in no node's folder; unset_top (the test bench's still unset)
   await ok('write_file', { project: 's2', path: 'lone.vhd', text: ent('lone') });
-  await fails('set_top', { project: 's2', top: 'lone' }, '\'lone\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder');
-  await fails('unset_top', { project: 's2' }, 'top: the FPGA board\'s top module to unset (a multi-device project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module)');
+  await fails('set_top', { project: 's2', top: 'lone' }, '\'lone\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder');
+  await fails('unset_top', { project: 's2' }, 'top: the FPGA board\'s top module to unset (with several devices on the bench the project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module)');
   const u = await ok('unset_top', { project: 's2', simulation: true });
   assert.equal(u.text, 'The project \'s2\' has no test bench: nothing to unset.');
   pj = await P.readProject('s2');
@@ -149,10 +149,10 @@ test('#7533 unset_top of an FPGA board\'s top module in a multi-device project: 
   assert.deepEqual([pj.onBench.length > 1, pj.top || ''], [true, '']);
   // refused, nothing written: no board's top now; another folder's file; a project with one top given another module
   const before = fs.readFileSync(path.join(P.projectDir('u7533'), BENCH), 'utf8');
-  await fails('unset_top', { project: 'u7533', top: 'uart' }, '\'uart\' is the top module of no FPGA board of the bench: a multi-device project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');
+  await fails('unset_top', { project: 'u7533', top: 'uart' }, '\'uart\' is the top module of no FPGA board of the bench: with several devices on the bench the project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');
   assert.equal(fs.readFileSync(path.join(P.projectDir('u7533'), BENCH), 'utf8'), before, 'nothing written');
   await ok('set_top', { project: 'u7533', top: 'uart' });
-  await fails('unset_top', { project: 'u7533', top: 'uart', path: 'uno/x.vhd' }, '\'uart\' is the top module of no FPGA board of the bench: a multi-device project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');
+  await fails('unset_top', { project: 'u7533', top: 'uart', path: 'uno/x.vhd' }, '\'uart\' is the top module of no FPGA board of the bench: with several devices on the bench the project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');
   assert.equal(sysText().nodes[1].module, 'uart');
   await ok('unset_top', { project: 'u7533', top: 'uart', path: 'fpga/uart.vhd' });
   assert.equal(sysText().nodes[1].module ?? null, null);
@@ -182,8 +182,8 @@ test('#8228 set_top / unset_top of a Library module two boards use as their top:
   await fails('set_top', { project: 'lt', top: 'top', node: 'nexys9' }, 'no board \'nexys9\' on the bench (basys2, fpga)');
   // (node outside a multi-device project refused)
   await ok('new_project_from_example', { name: 'lt1', example: 'blinky-fpga' });
-  await fails('set_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: the board of a multi-device project whose top module top is to be');
-  await fails('unset_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: a board of a multi-device project; the project \'lt1\' has one top');
+  await fails('set_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: with several devices on the bench, the board whose top module top is to be');
+  await fails('unset_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: a board of a bench of several devices; the project \'lt1\' has one top');
 });
 
 test('#8723 regression: set_top / unset_top write the bench as every write does (P.writeFile): a project of a newer Silinx version refused, its bench not written', async () => {

@@ -23,7 +23,7 @@ import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
 import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js';
 import { systemOnBench, ON_BENCH, noDevice } from '../../core/project-devices.js';
-import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind, requestKind } from '../../core/project-start.js';
+import { boardRefusal, circuitExample, createRefusal, multiStart, noDeviceStart, requestStart } from '../../core/project-start.js';
 import { exampleName } from '../../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/bench-doc.js';
 import { describedShape } from '../../core/project-migrations.js';
@@ -163,7 +163,7 @@ export function normalizeProjectJson(saved, name) {
   // (a description of before as its migration reads it, its kind or profile, #7925: one read with its bench's devices, theirs)
   const shape = Array.isArray(saved[ON_BENCH]) ? null : describedShape(saved);
   const none = shape ? shape === 'circuit' : noDevice(saved), system = shape ? ['mcu', 'multi'].includes(shape) : systemOnBench(saved);
-  if ((!fromBench || 'board' in saved) && (none || (system && (saved.kind === SYSTEM_KIND || (!saved.top && !mcuBoard(saved.board)))))) json.board = null;
+  if ((!fromBench || 'board' in saved) && (none || (system && (saved.kind === 'system' || (!saved.top && !mcuBoard(saved.board)))))) json.board = null;
   if (saved.trusted === false) json.trusted = false;   // (a project from outside, #2830: never made trusted by its description)
   // (its id and the origin of a copy, #4205)
   if (isProjectId(saved.id)) json.id = saved.id;
@@ -719,16 +719,16 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       return { name: j.name, device: j.device, top: j.top, board: j.board, modified: j0.modified || 0 };
     })),
     load: name => loaded(name),
-    create: async ({ name, template: given = 'empty', device, board, start = null, kind: asked = null }) => {
+    create: async ({ name, template: given = 'empty', device, board, start: asked = null, kind = null }) => {
       const template = exampleName(given);   // (an example's old name, #5894)
       if (projectNameError(name)) fail(projectNameError(name));
-      // (its start, or kind its older name, #8645: the server's rule and message)
-      const r = requestKind({ start, kind: asked });
+      // (its start; kind, its older name, no longer taken, #7892: the server's rule and message)
+      const r = requestStart({ start: asked, kind });
       if (r.error) fail(r.error);
-      const { kind } = r;
-      // (a design and simulation project, #3780: empty, no board, no constraints; the server's rule and messages)
-      // (a multi-device project, #4702: empty with its System document, or a System example; core/project-start.js)
-      const refused = createRefusal(kind, template);
+      const { start } = r;
+      // (a circuit, #3780: empty or a Circuit example's, no board, no constraints; multi-device, #4702: empty or a System
+      // example's; core/project-start.js, the server's rule and messages)
+      const refused = createRefusal(start, template);
       if (refused) fail(refused);
       // (one in another case too: the same folder on a case-insensitive file system, #3538)
       const other = sameProject(await S().list(), name)?.name;
@@ -740,7 +740,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         const noBoard = boardRefusal((await import('../../core/bench-shape.js')).withBenchDevices(json, ex.files?.[FOLDER_BENCH_PATH] ?? ex.files?.[BENCH_PATH] ?? null), { board, device });   // (a System example, #4702)
         if (noBoard) fail(noBoard);
         // (a Circuit example, #5757: a design project, no board, its constraints file left out, as the server's)
-        if (kind === DESIGN_KIND) {
+        if (noDeviceStart(start)) {
           const c = circuitExample(json), files = rootedBench(clone(ex.files));
           for (const f of c.drop) delete files[f];
           // (its bench its top module as a chip on a breadboard, its ports on switches, buttons, LEDs, as the server's, #7044)
@@ -783,11 +783,11 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       }
       // (an FPGA project's files in its device's folder, #7013, as the server's)
       const folder = newDeviceFolder(board, device || DEFAULT_DEVICE);   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
-      const json = newProjectJson(name, { device, board, kind, folder });   // (core/project-defaults.js, as the server's, #4766)
+      const json = newProjectJson(name, { device, board, start, folder });   // (core/project-defaults.js, as the server's, #4766)
       await recordOwn(name);
       // (a multi-device project: its System document and its bench, its one node, #6328)
-      const sysFiles = newSystemKind(kind) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage).map((f) => [f.path, f.text])) : {};
-      await create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(kind, folder) });   // (none for a multi-device project, #6111)
+      const sysFiles = multiStart(start) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage).map((f) => [f.path, f.text])) : {};
+      await create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(start, folder) });   // (none for multi-device, #6111)
       return clone(json);
     },
     /** A whole project at once (imports, bundles, copies): its description normalised (what it drops

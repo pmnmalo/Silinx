@@ -603,8 +603,18 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   tool's data says a start, mode, kind or profile (`new_project`: `Empty project 'p' made: no device on its bench`; a
   refusal names the start: `start circuit: a new project begins with no device; give start circuit or a board, not
   both`). Nor does the code derive one (#7925 A3: the profiles' and the modes' modules and Change Mode's plans
-  removed): New Project's three starts are `core/project-start.js`'s (its cards'
-  `data-start`: circuit, single, multi), each making its new project as it always did and keeping nothing of it. **A device is placed one way on every bench** (the maintainer's decision, #7925), whatever the project began
+  removed; #7892: no kind either, its module core/project-kind.js gone): New Project's three starts are `core/project-start.js`'s
+  (its cards' `data-start`: circuit, single, multi), each making its new project as it always did and keeping nothing of
+  it; the server's, the browser edition's and the MCP's stores make a project by its `start` alone (`createProject({ start
+  })`, `createRefusal(start, template)`: `a circuit starts empty or from a Circuit example (…)`, `multi-device starts
+  empty or from a System example (…)`, `a single device starts from an FPGA or a processor board's example: uart-avr is a
+  System example (start multi)`). The page says whether the open project's bench holds no device by `<html
+  data-no-device>` (`web/js/project-device-flag.js`, the editors hiding a device's primitives there), never by a kind.
+  New Project's Multi-device card and Project Properties of a bench of several devices with no top say `Several devices
+  on its bench, each its own board: each FPGA with its pins, each microcontroller with its firmware; the project has no
+  board of its own.`; no message says "a multi-device project": the refusals and the MCP's texts say what the bench
+  holds (`the project 'p' has no bench of several devices`, `with several devices on the bench the project's top is its
+  bench`). **A device is placed one way on every bench** (the maintainer's decision, #7925), whatever the project began
   as: it is named as it is placed (its label its device's name and its folder's, said in the console: `fpga: on the bench, its
   Digilent Basys2 (F1, labelled fpga)`), the bench stays open and the project is read again, never opened again, and no file
   is moved. The first FPGA or chip placed on a bench that held none gets its folder (the maintainer's decision, #7925 A3):
@@ -842,7 +852,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | Method | Path | Description |
 |---|---|---|
 | GET | /projects | list `[{ name, device, top, board, constraints?, onBench?, modified, stored: 'folder', github: 'owner/repo' or null }]`; a project whose silinx.json cannot be read: `{ name, damaged, modified, stored, github }` (#4755, #4314, #7925) |
-| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and, where benches of several devices are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board?, start? }` create (`start`: what it begins with, `circuit`, `single` or `multi`, as New Project's Start with and the MCP's `start`; `kind`, its older name, still taken (a kind: `design`, `fpga`, `system`), never with `start`: `core/project-start.js` requestKind, #8645) |
+| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and, where benches of several devices are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board?, start? }` create (`start`: what it begins with, `circuit`, `single` or `multi`, as New Project's Start with and the MCP's `start`; `kind`, its older name, no longer taken (#7892): a 400, `kind: no longer taken: give start (circuit, single, multi)`, `core/project-start.js` requestStart; a start that is none, `no start 'x' (the starts: circuit, single, multi)`) |
 | GET | /projects/:p | project json + `fileTree` (+ `moved`, the files a single device's folder took as it opened, #7013); its `ETag` |
 | PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982); with `If-Match: <etag>` written over that revision only, else a 412 `{ error, project, etag }` (#4726) |
 | DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) -> `{ ok }` |

@@ -1,9 +1,9 @@
-// Silinx - New Project's first page, Start with (#6906's phase 2, core/project-start.js; #7925 A3: no mode nor profile):
-// a Circuit (no device at start: the design and simulation project, #3780, #3891: no FPGA or HDL in its card, #5133), a
-// Single device (one device: an FPGA's flow, its emulator and its programming; a processor board's) or Multi-device
-// (several devices linked, roadmap #4695, #4702), each a card with a small drawing and a few words: what it is for. Each card creates the project kind it always did (its data-kind: design,
-// fpga, system), its data-start the start's id; nothing of it is kept, the project's bench saying what it is.
-import { DESIGN_KIND, newSystemKind, STARTS, startOn } from '/core/project-start.js';
+// Silinx - New Project's first page, Start with (#6906's phase 2, core/project-start.js; #7925 A3, #7892: no mode, profile
+// nor kind): a Circuit (no device at start, #3780, #3891: no FPGA or HDL in its card, #5133), a Single device (one device:
+// an FPGA's flow, its emulator and its programming; a processor board's) or Multi-device (several devices linked, roadmap
+// #4695, #4702), each a card with a small drawing and a few words: what it is for, its data-start the start's id; nothing
+// of it is kept, the project's bench saying what it is.
+import { STARTS, startOn } from '/core/project-start.js';
 import { SYSTEMS_OFF, systemsOn } from '/core/build-channel.js';
 import { BOARD_TYPES } from '/core/processor-board.js';
 import { h } from './ui.js';
@@ -25,12 +25,13 @@ const art = id => h('span', { class: 'kind-art', 'aria-hidden': 'true' },
     ...ART[id].map(([tag, a]) => sv(tag, a))));
 
 /**
- * The page (`value`: the kind first chosen, 'fpga' or 'design'). Returns { page, kind(), boardType() }: the wizard's page,
- * the kind chosen now and the Board card's Board Type (#5756: FPGA, Arduino, PIC24, Raspberry Pi Pico, ESP32: the
- * settings page's boards; FPGA for another card); `onChange(kind)` is called when either changes.
+ * The page (`value`: the start first chosen, 'single' or 'circuit'). Returns { page, start(), circuit(), multi(),
+ * boardType() }: the wizard's page, the start chosen now and the Single device card's Device Type (#5756: FPGA, Arduino,
+ * PIC24, Raspberry Pi Pico, ESP32: the settings page's boards; FPGA for another card); `onChange(start)` is called when
+ * either changes.
  */
-export function kindStep(value = 'fpga', onChange = () => {}) {
-  let kind = value;
+export function startStep(value = 'single', onChange = () => {}) {
+  let start = value;
   // (the Board card's Board Type, shown while it is chosen; the processors' where Systems are on, #5202)
   const typeSel = h('select', { class: 'board-type' }, ...(systemsOn() ? BOARD_TYPES : BOARD_TYPES.slice(0, 1)).map(x => h('option', { value: x.id, ...(x.id === 'fpga' ? {} : { 'data-no-i18n': true }) }, x.label)));
   const typeRow = h('div', { class: 'board-type-row' }, h('span', {}, 'Device Type:'), typeSel);
@@ -38,17 +39,17 @@ export function kindStep(value = 'fpga', onChange = () => {}) {
   // size, #6143)
   const showType = () => {
     typeRow.style.display = systemsOn() ? '' : 'none';
-    typeRow.style.visibility = kind === 'fpga' ? '' : 'hidden';
+    typeRow.style.visibility = start === 'single' ? '' : 'hidden';
   };
-  typeSel.addEventListener('change', () => onChange(kind));
+  typeSel.addEventListener('change', () => onChange(start));
   showType();
   const card = m => {
     // (Systems not in a release yet: its card disabled, the reason said, #5202)
     const off = !startOn(m.id);
-    const input = h('input', { type: 'radio', name: 'project-kind', value: m.kind, disabled: off });
-    input.checked = m.kind === kind;
-    input.addEventListener('change', () => { if (input.checked) { kind = m.kind; showType(); onChange(kind); } });
-    return h('label', { class: `kind-card${off ? ' off' : ''}`, 'data-kind': m.kind, 'data-start': m.id },
+    const input = h('input', { type: 'radio', name: 'project-start', value: m.id, disabled: off });
+    input.checked = m.id === start;
+    input.addEventListener('change', () => { if (input.checked) { start = m.id; showType(); onChange(start); } });
+    return h('label', { class: `kind-card${off ? ' off' : ''}`, 'data-start': m.id },
       input, art(m.id),
       h('div', { class: 'kind-text' },
         h('div', { class: 'kind-name' }, m.label),
@@ -62,5 +63,5 @@ export function kindStep(value = 'fpga', onChange = () => {}) {
       h('div', { class: 'hint' }, 'Choose what the project starts with.'),
       h('div', { class: 'kind-cards', role: 'radiogroup' }, ...STARTS.map(card))),
   };
-  return { page, kind: () => kind, design: () => kind === DESIGN_KIND, system: () => newSystemKind(kind), boardType: () => (kind === 'fpga' ? typeSel.value : 'fpga') };
+  return { page, start: () => start, circuit: () => start === 'circuit', multi: () => start === 'multi', boardType: () => (start === 'single' ? typeSel.value : 'fpga') };
 }

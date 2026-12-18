@@ -38,7 +38,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 // a single device project of `board` of before (its silinx.json and its System document, as New Project made it till #7735)
 const fresh = board => {
-  const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board), n = readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system.nodes[0];
+  const r = processorProject(newProjectJson('t', { start: 'multi' }), board), n = readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system.nodes[0];
   const a = addNode(newSystem('t'), { kind: 'mcu', id: n.id, board, runtime: n.runtime ?? null });
   return { pj: r.project, sys: { path: 't.sys.json', text: writeSystem({ ...a.system, nodes: a.system.nodes.map(x => ({ ...x, firmware: r.firmware })) }) } };
 };
@@ -115,7 +115,7 @@ const run = async (name, on) => {
 // a new single device project of `board` moved onto its bench (#6494: a bench-only project, its System its bench's), its board alone
 // on it: { pj, sys ({ path, text }: the bench) }
 // (a new one, bench only, #7735: its board alone on its bench, as New Project makes it)
-const onBench = board => { const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board); return { pj: r.project, sys: r.writes[0] }; };
+const onBench = board => { const r = processorProject(newProjectJson('t', { start: 'multi' }), board); return { pj: r.project, sys: r.writes[0] }; };
 
 test('#6539 a bench-only single device project\'s bench holding its board alone: Add Bench completes it (its breadboard and supply, the board below, its node\'s settings kept); then refused', () => {
   for (const board of ['arduino-uno', 'pico', 'esp32-devkitc']) {

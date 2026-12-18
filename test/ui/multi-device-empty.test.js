@@ -19,7 +19,7 @@ const reopen = (page, name) => page.eval(async (n) => { await (await import('/js
 uiTest('#7547 an empty multi-device project: one row, the project\'s, its bench\'s [Circuit]; the console names its devices; Open Project\'s columns; Portuguese', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s kind' });
-  await page.click('.dlg-overlay .kind-card[data-kind=system] input');
+  await page.click('.dlg-overlay .kind-card[data-start=multi] input');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Md7547');
   await page.dialogButton('Next >');

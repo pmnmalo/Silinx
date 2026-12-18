@@ -39,9 +39,9 @@ async function systemOf(name, top) {
   // (#a,b: its nodes a and b alone, #5581; the project's System's when no file is named; a multi-device project's bench, its
   // System when it has no System document, #6433; a System document's name, its bench's once migrated, refused else, #7925)
   if (top && !top.startsWith('#')) { const f = top.replace(/#.*$/, ''); return isSystemFile(f) || (isSystemSource(f) && systemOnBench(pj)) ? top : null; }
-  if (!systemOnBench(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' is not a multi-device project`); return null; }
+  if (!systemOnBench(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' has no bench of several devices`); return null; }
   const f = benchFileOf(await P.fileTree(name));
-  if (!f) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
+  if (!f) throw toolError(`the project '${name}' has no bench (bench.circ.json)`);
   return f + (top || '');
 }
 

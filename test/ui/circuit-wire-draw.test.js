@@ -25,7 +25,7 @@ async function draw(page, ...pts) {
 }
 
 uiTest('#4083 Circuit editor: a wire from A to B in its style: Orthogonal routed, Direct through a point, Curved; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircDraw', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify({ ...halfAdder(), wireStyle: 'orthogonal' }, null, 2) } });
+  await makeProject(env, { name: 'CircDraw', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify({ ...halfAdder(), wireStyle: 'orthogonal' }, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircDraw');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

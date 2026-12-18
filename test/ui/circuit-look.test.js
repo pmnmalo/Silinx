@@ -25,7 +25,7 @@ const entries = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed}
   .map((e) => e.classList.contains('tb-menu-title') ? `${e.textContent}:` : `${e.getAttribute('aria-checked') === 'true' ? '*' : ''}${e.lastChild.textContent} ${e.getAttribute('role')}`), ED);
 
 uiTest('Circuit editor: Show inside draws the strips and the gates; ⋮ Wires, Direct, Orthogonal or Curved (undone), and Wire crossings: Hop-overs, Plain crossings; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircLook', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircLook', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLook');
   await page.eval(() => { for (const k of ['inside', 'hops']) try { localStorage.removeItem(`silinx.circuit.${k}`); } catch { /* none */ } });

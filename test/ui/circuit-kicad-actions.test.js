@@ -21,7 +21,7 @@ const where = (page) => page.eval((ed) => {
 }, ED);
 
 uiTest('#4534 Parts panel: Import KiCad Part… and Browse KiCad Libraries… in the KiCad catalogue\'s section, none at the top; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircActions', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircActions', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircActions');
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));

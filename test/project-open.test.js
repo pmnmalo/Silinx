@@ -69,7 +69,7 @@ test('#7201 untrusted: left as it is, nothing read nor written', async () => {
 });
 
 test('#7201 a Circuit project with no bench: its bench, its version kept first, once; opened again, nothing', async () => {
-  const pj = newProjectJson('C', { kind: 'design' });
+  const pj = newProjectJson('C', { start: 'circuit' });
   const { io, log, files } = memIo('C', pj, {});
   assert.deepEqual(await openMigration(io), { migrated: [BENCH_PATH], removed: [], refused: null });
   assert.deepEqual(log, ['version', `write ${BENCH_PATH}`]);

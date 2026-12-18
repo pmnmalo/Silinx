@@ -51,7 +51,7 @@ const inside = (page, id) => page.eval((ed, u) => {
 uiTest('#4934 Show inside: the 7475\'s four latches as its datasheet draws them, their enables shared by pairs; the 74375\'s; IEEE and IEC, Portuguese', () => env, async (page) => {
   const m = circuit();
   assert.deepEqual(checkCircuit(m).map((x) => `${x.severity}: ${x.message}`), []);
-  await makeProject(env, { name: 'LatchPj', kind: 'design', top: '', files: { 'src/latches.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'LatchPj', start: 'circuit', top: '', files: { 'src/latches.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('LatchPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols', 'silinx.circuit.hops']) try { localStorage.removeItem(k); } catch { /* none */ } });

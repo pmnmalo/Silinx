@@ -3,7 +3,7 @@
 // that file's text (#4766). Isomorphic module (browser + Node).
 
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
-import { asDesignProject, asSystemProject, newSystemKind } from './project-start.js';
+import { asDesignProject, asSystemProject, multiStart, noDeviceStart } from './project-start.js';
 import { migrateProject } from './project-json.js';
 import { ON_BENCH } from './project-devices.js';
 import { DOCUMENTS } from './doc-envelope.js';
@@ -19,28 +19,28 @@ export const NEW_IMPL = Object.freeze({ optMode: 'Speed', optLevel: 1, startupCl
 export const DEFAULT_DEVICE = Object.freeze({ family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' });
 
 /** A new empty project's silinx.json (#4766, one for the server and the browser): its device and board (none: the
- *  default device, no board), its constraints file the device's format (no profile: its bench says what it is, #7925
- *  A3); kind 'design': a design and simulation project (#3780: no board, no constraints), 'system' / 'embedded': a
- *  Multi-device project; `folder`: its device's folder (#7013, core/import-source.js newDeviceFolder: basys2/constraints/top.ucf),
- *  an FPGA project's only. */
-export function newProjectJson(name, { device, board, kind = null, folder = null } = {}) {
+ *  default device, no board), its constraints file the device's format (no profile nor kind: its bench says what it is,
+ *  #7925 A3, #7892); its `start` (core/project-start.js): circuit, no device (#3780: no board, no constraints), multi,
+ *  several devices (its bench empty), single or none, one; `folder`: its device's folder (#7013,
+ *  core/import-source.js newDeviceFolder: basys2/constraints/top.ucf), a single device's only. */
+export function newProjectJson(name, { device, board, start = null, folder = null } = {}) {
   const json = {
     name, version: PROJECT_VERSION, device: { ...(device || DEFAULT_DEVICE) }, board: board ?? null, top: '', simTop: '', files: [],
     constraints: `${folder ? `${folder}/` : ''}constraints/top${constraintsExtOf(device)}`, stimuli: {}, impl: { ...NEW_IMPL },
   };
   // (a multi-device project, #4702: its bench empty, its devices placed on it then, #7925)
-  if (newSystemKind(kind)) return { ...asSystemProject({ ...json, device: { ...DEFAULT_DEVICE } }), [ON_BENCH]: [] };
-  return kind && kind !== 'fpga' ? asDesignProject({ ...json, device: { ...DEFAULT_DEVICE } }) : json;
+  if (multiStart(start)) return { ...asSystemProject({ ...json, device: { ...DEFAULT_DEVICE } }), [ON_BENCH]: [] };
+  return noDeviceStart(start) ? asDesignProject({ ...json, device: { ...DEFAULT_DEVICE } }) : json;
 }
 
 /** A new empty project's folders (one list for the server and the browser): an FPGA project's src/, sim/ and
- *  constraints/ (a project with a constraints file), a design and simulation project's src/ and sim/; a System
- *  project's none (#6111: a processor board's single device project too, each node's sources in its own folder, #5488); an FPGA
- *  project's in its device's folder `folder` (#7013). */
-export function newProjectDirs(kind = null, folder = null) {
-  if (newSystemKind(kind)) return [];
+ *  constraints/ (a project with a constraints file), a circuit's (start circuit) src/ and sim/; multi-device's none
+ *  (#6111: a processor board's single device project too, each device's sources in its own folder, #5488); a single
+ *  device's in its device's folder `folder` (#7013). */
+export function newProjectDirs(start = null, folder = null) {
+  if (multiStart(start)) return [];
   // (in its device's folder when its constraints are: an FPGA project's, not a design project's, which has none)
-  const c = newProjectJson('', { kind, folder }).constraints, at = c && folder && c.startsWith(`${folder}/`) ? `${folder}/` : '';
+  const c = newProjectJson('', { start, folder }).constraints, at = c && folder && c.startsWith(`${folder}/`) ? `${folder}/` : '';
   return ['src', 'sim', ...(c ? ['constraints'] : [])].map((d) => `${at}${d}`);
 }
 

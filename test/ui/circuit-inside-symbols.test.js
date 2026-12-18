@@ -54,7 +54,7 @@ const lines = (page, id) => page.eval((ed, u) => {
 const LINES = { lines: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13].map((n) => [n, true, true]), names: ['GND', 'VCC'] };
 
 uiTest('#4220 Show inside: the ICs\' gates in Settings ▸ Schematic Symbols\' standard, drawn again when it changes', E, async (page) => {
-  await makeProject(env, { name: 'CircSyms', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircSyms', start: 'circuit', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSyms');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });

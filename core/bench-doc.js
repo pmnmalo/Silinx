@@ -41,7 +41,7 @@ export const SYSTEM_FORMAT = 'silinx-system';
 // firmware/, are not read: no backward compatibility, roadmap #5479)
 export const SYSTEM_VERSION = 2;
 /** Why a System document of version 1 is not read (#5488), the interface's and the MCP's words. */
-export const OLD_SYSTEM = 'a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again in a new multi-device project, each node\'s files in its folder';
+export const OLD_SYSTEM = 'a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again on a new project\'s bench (start multi), each device\'s files in its folder';
 // (a design node: a design and simulation project's drawings, no board: the Digital Logic profile's, #5440)
 export const NODE_KINDS = ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker'];
 export const LINK_KINDS = ['uart', 'gpio', 'spi', 'i2c', 'mqtt'];

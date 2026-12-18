@@ -269,7 +269,7 @@ uiTest('#4984 #5033 the Design pane: an ADD8 as its composition, [Schematic] and
 // #5033: a design and simulation project (#3780): its composition's rows [Schematic], no HDL badge (a module of the bench
 // has no target language, #8219)
 uiTest('#5033 #8219 a project with no device: a composition\'s rows [Schematic], no HDL badge', E, async (page) => {
-  await makeProject(env, { name: 'CompHierD', kind: 'design', files: { 'src/top.sch.json': JSON.stringify(adderFfDoc()) } });
+  await makeProject(env, { name: 'CompHierD', start: 'circuit', files: { 'src/top.sch.json': JSON.stringify(adderFfDoc()) } });
   await page.openProject('CompHierD');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'u1 : ADD8'), [], { what: 'its composition\'s row' });
   const all = await hierRows(page), at = all.findIndex((r) => r.trim().startsWith('u1 : ADD8'));

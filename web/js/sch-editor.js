@@ -57,7 +57,7 @@ import { mountSchJunction } from './sch-junction.js';
 import { shortText } from '/core/schjunction.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { clone } from '/core/util.js';
-import { designKind } from './project-device-flag.js';
+import { noDeviceOpen } from './project-device-flag.js';
 import { onSymbolStandard } from './symbol-standard.js';
 export { clone };   // (core/util.js's)
 
@@ -177,7 +177,7 @@ export function mountSchEditor(container, opts = {}) {
     const cur = catSel.value || '<all>';
     catSel.replaceChildren();
     catSel.append(h('option', { value: '<all>', text: '<--All Symbols-->' }));
-    for (const c of SYMBOL_CATEGORIES) if (!designKind() || c !== 'Device Primitives') catSel.append(h('option', { value: c, text: c }));   // (none in a design project, #3891)
+    for (const c of SYMBOL_CATEGORIES) if (!noDeviceOpen() || c !== 'Device Primitives') catSel.append(h('option', { value: c, text: c }));   // (none in a design project, #3891)
     catSel.value = cur;
   }
   catSel.addEventListener('change', renderPalette);

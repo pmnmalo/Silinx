@@ -38,7 +38,7 @@ async function importPart(page, file, into = 'project') {
 uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile files refused; your library; New Part…; ⋮ Remove…; Portuguese', E, async (page) => {
   const m = newCircuit('pk', 'vhdl');
   m.parts.push({ id: 'U1', type: M3, x: 40, y: 20 }, { id: 'M1', type: SN, x: 40, y: 30 });
-  await makeProject(env, { name: 'CircPkg', kind: 'design', top: '', files: { 'src/pk.circ.json': JSON.stringify(m, null, 2), [M3]: MAJ3, [SN]: pkg('sensor', `"drawing": "${SVG}", `), [TG]: TOGGLE } });
+  await makeProject(env, { name: 'CircPkg', start: 'circuit', top: '', files: { 'src/pk.circ.json': JSON.stringify(m, null, 2), [M3]: MAJ3, [SN]: pkg('sensor', `"drawing": "${SVG}", `), [TG]: TOGGLE } });
   await page.setViewport(1440, 900);
   await page.eval(() => localStorage.removeItem('silinx.parts.library'));
   await page.openProject('CircPkg');
@@ -156,7 +156,7 @@ uiTest('#6394 a part package\'s bits: drawn on its body, played in Try it (a swi
   m.parts.push({ id: 'M1', type: 'parts/board.silinx-part.json', x: 10, y: 10, label: 'brd' }, { id: 'P1', type: 'supply', x: 2, y: 10 });
   // (GND and COM on the supply's −, B on the segment a's pin)
   m.wires.push({ id: 'w1', points: [[2, 11], [10, 10]] }, { id: 'w2', points: [[2, 11], [20, 11], [20, 10]] }, { id: 'w3', points: [[12, 10], [12, 12], [13, 12], [13, 10]] });
-  await makeProject(env, { name: 'CircBits', kind: 'design', top: '', files: { 'src/pb.circ.json': JSON.stringify(m, null, 2), 'parts/board.silinx-part.json': JSON.stringify(BOARD, null, 2) } });
+  await makeProject(env, { name: 'CircBits', start: 'circuit', top: '', files: { 'src/pb.circ.json': JSON.stringify(m, null, 2), 'parts/board.silinx-part.json': JSON.stringify(BOARD, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircBits');
   await page.eval(() => window.SilinxApp.openFile('src/pb.circ.json'));
@@ -207,7 +207,7 @@ uiTest('#6513 a part package\'s potentiometer: its knob and − + on its body; i
   const m = newCircuit('kn', 'vhdl', { breadboard: false });
   m.parts.push({ id: 'M1', type: 'parts/knob.silinx-part.json', x: 10, y: 10 }, { id: 'P1', type: 'supply', x: 2, y: 10 }, { id: 'VM1', type: 'voltmeter', x: 11, y: 14 });
   m.wires.push({ id: 'w1', points: [[2, 10], [10, 10]] }, { id: 'w2', points: [[2, 11], [2, 13], [12, 13], [12, 10]] }, { id: 'w3', points: [[11, 10], [11, 14]] }, { id: 'w4', points: [[12, 14], [12, 16], [2, 16], [2, 11]] });
-  await makeProject(env, { name: 'CircKnob', kind: 'design', top: '', files: { 'src/kn.circ.json': JSON.stringify(m, null, 2), 'parts/knob.silinx-part.json': JSON.stringify(KNOB, null, 2) } });
+  await makeProject(env, { name: 'CircKnob', start: 'circuit', top: '', files: { 'src/kn.circ.json': JSON.stringify(m, null, 2), 'parts/knob.silinx-part.json': JSON.stringify(KNOB, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKnob');
   await page.eval(() => window.SilinxApp.openFile('src/kn.circ.json'));
@@ -235,7 +235,7 @@ uiTest('#6504 a part package\'s serial display: its lines on its body, empty; in
   const m = newCircuit('st', 'vhdl', { breadboard: false });
   m.parts.push({ id: 'M1', type: 'parts/term.silinx-part.json', x: 10, y: 10 }, { id: 'P1', type: 'supply', x: 2, y: 10 });
   m.wires.push({ id: 'w1', points: [[2, 11], [10, 10]] }, { id: 'w2', points: [[11, 10], [11, 12], [12, 12], [12, 10]] });
-  await makeProject(env, { name: 'CircSerial', kind: 'design', top: '', files: { 'src/st.circ.json': JSON.stringify(m, null, 2), 'parts/term.silinx-part.json': JSON.stringify(TERM, null, 2) } });
+  await makeProject(env, { name: 'CircSerial', start: 'circuit', top: '', files: { 'src/st.circ.json': JSON.stringify(m, null, 2), 'parts/term.silinx-part.json': JSON.stringify(TERM, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSerial');
   await page.eval(() => window.SilinxApp.openFile('src/st.circ.json'));

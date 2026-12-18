@@ -20,7 +20,7 @@ import { foldName, sameNameIn, spelledAs } from '../core/fold-name.js';
 import { fsFailure } from './fs-error.js';
 import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-name.js';
-import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newFpgaKind, newSystemKind } from '../core/project-start.js';
+import { boardRefusal, circuitExample, createRefusal, multiStart, noDeviceStart } from '../core/project-start.js';
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings, benchDeleteRefusal } from '../core/device-settings.js';
@@ -465,11 +465,12 @@ async function copyDir(src, dst, { skipRoot = null } = {}) {
 // fromOutside: an import's project, trusted: false from its first write, so an import that fails halfway leaves no
 // trusted project (#2956, core/trust.js); the user's own (neither an import's nor the MCP's) recorded as trusted (#4735)
 // madeBy 'mcp': a project the MCP server makes, untrusted too, its messages saying so (#2981)
-// kind 'design': a design and simulation project (#3780, core/project-start.js): an empty one, no board, no constraints
-export async function createProject({ name, template: given = 'empty', device, board, kind = null, fromOutside = false, madeBy = null }) {
+// start: what it starts with (core/project-start.js, #7892): circuit, no device (#3780: an empty one or a Circuit example's,
+// no board, no constraints); multi, several devices (its bench empty, or a System example's); single or none, one
+export async function createProject({ name, template: given = 'empty', device, board, start = null, fromOutside = false, madeBy = null }) {
   const template = exampleName(given);   // (an example's old name, #5894)
-  // (a design project starts empty, a System one empty or from a System example: core/project-start.js, #4702)
-  const refused = createRefusal(kind, template);
+  // (a circuit starts empty or from a Circuit example, multi-device empty or from a System example: core/project-start.js, #4702)
+  const refused = createRefusal(start, template);
   if (refused) throw new HttpError(400, refused);
   const dir = projectDir(name);
   // (one in another case too: the same folder on a case-insensitive file system, #3538)
@@ -491,7 +492,7 @@ export async function createProject({ name, template: given = 'empty', device, b
     // (its bench at the project's root, format 4's, #7426: an example's of format 3 in bench/ moved)
     await fs.rename(safeJoin(dir, FOLDER_BENCH_PATH), safeJoin(dir, BENCH_PATH)).then(() => fs.rmdir(safeJoin(dir, 'bench')).catch(() => {}), () => {});
     // (a Circuit example, #5757: a design project, no board, its constraints file left out of the copy)
-    if (kind === DESIGN_KIND) {
+    if (noDeviceStart(start)) {
       const c = circuitExample(pj);
       // (and its folder, left empty: the browser edition's has none, #5757)
       for (const f of c.drop) { await fs.rm(safeJoin(dir, f), { force: true }); if (path.dirname(f) !== '.') await fs.rmdir(safeJoin(dir, path.dirname(f))).catch(() => {}); }
@@ -533,18 +534,18 @@ export async function createProject({ name, template: given = 'empty', device, b
     return out;
   }
   // (a board given alone: its own device, not the default chip, #8241)
-  if (board && !device && newFpgaKind(kind)) device = boardsDevice(board) ?? undefined;
+  if (board && !device && !noDeviceStart(start) && !multiStart(start)) device = boardsDevice(board) ?? undefined;
   // (its folders, as the browser edition's: none but its own for a multi-device project, #6111)
   await fs.mkdir(dir, { recursive: true });
   // (an FPGA project's files in its device's folder, #7013, always: one layout, #7925)
   const folder = newDeviceFolder(board, device || DEFAULT_DEVICE);   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
-  for (const d of newProjectDirs(kind, folder)) await fs.mkdir(path.join(dir, d), { recursive: true });
+  for (const d of newProjectDirs(start, folder)) await fs.mkdir(path.join(dir, d), { recursive: true });
   // (core/project-defaults.js, as the browser edition's, #4766; Optimization Fast, #4828)
-  const json = { ...newProjectJson(name, { device, board, kind, folder }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
+  const json = { ...newProjectJson(name, { device, board, start, folder }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
   await recordMade(dir, { fromOutside, madeBy });
   // (a multi-device project: its System document, its top, #4702; inside its folder as every project path, #5344; its bench,
   // its one node, #6328)
-  if (newSystemKind(kind)) for (const f of newSystemFiles(name, json.preferredLanguage)) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
+  if (multiStart(start)) for (const f of newSystemFiles(name, json.preferredLanguage)) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
   await writeBench(dir, json, fromOutside);
   return writeProject(name, json);
 }

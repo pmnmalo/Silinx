@@ -42,7 +42,7 @@ export function migrateToBench(files, texts) {
   // (a node left out of the bench, a circuit of no board: its System would lose it, kept as it is)
   if (r.warnings?.length) return { error: `${doc}: ${r.warnings.join('; ')}: kept as it is` };
   // (a bench elsewhere than a multi-device project's, src/bench.circ.json: the project's System not found on it, kept as it is)
-  if (benchFileOf([r.path]) !== r.path) return { error: `${doc}: its bench ${r.path} is not a multi-device project's (${BENCH_PATH}): kept as it is` };
+  if (benchFileOf([r.path]) !== r.path) return { error: `${doc}: its bench ${r.path} is not a project's bench (${BENCH_PATH}): kept as it is` };
   // (an FPGA node's interfaces on its board's pins, its ports found again through its constraints)
   const parts = r.model.parts.map((p) => {
     // (an FPGA node: its pins read from its constraints, withNodePins's)

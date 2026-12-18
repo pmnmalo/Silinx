@@ -59,14 +59,14 @@ test('#7391 the Teaching tab\'s switch: hidden in every build until it is mature
   assert.equal(teachingOn(), false);
 });
 
-test('#5202 the kinds\' rules and the examples offered, in each channel', () => {
+test('#5202 the starts\' rules and the examples offered, in each channel', () => {
   const all = [...EXAMPLE_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES];
-  assert.deepEqual([createRefusal('system'), createRefusal(null, 'uart-avr'), createRefusal(null, 'blinky-pic24'), offeredExamples(all)], [null, null, null, all]);
+  assert.deepEqual([createRefusal('multi'), createRefusal(null, 'uart-avr'), createRefusal(null, 'blinky-pic24'), offeredExamples(all)], [null, null, null, all]);
   setBuildChannel('release');
   try {
     // (a processor board's example too, #5874: its machinery a System's)
-    assert.deepEqual([createRefusal('system'), createRefusal('system', 'uart-avr'), createRefusal(null, 'uart-avr'), createRefusal(null, 'blinky-pic24')], [OFF, OFF, OFF, OFF]);
-    assert.deepEqual([createRefusal(null, 'uart'), createRefusal('design'), createRefusal(null)], [null, null, null], 'the other kinds as before');
+    assert.deepEqual([createRefusal('multi'), createRefusal('multi', 'uart-avr'), createRefusal(null, 'uart-avr'), createRefusal(null, 'blinky-pic24')], [OFF, OFF, OFF, OFF]);
+    assert.deepEqual([createRefusal(null, 'uart'), createRefusal('circuit'), createRefusal(null)], [null, null, null], 'the other starts as before');
     assert.deepEqual(offeredExamples(all), EXAMPLE_ORDER);
   } finally { setBuildChannel('dev'); }
 });
@@ -78,7 +78,7 @@ test('#5202 the local server in a release: /templates without the System example
   setBuildChannel('release');
   try {
     assert.deepEqual((await app.call('GET', '/templates')).body, OFFERED);
-    for (const body of [{ name: 'Cd', kind: 'system' }, { name: 'Cd', template: 'uart-avr' }]) {
+    for (const body of [{ name: 'Cd', start: 'multi' }, { name: 'Cd', template: 'uart-avr' }]) {
       const r = await app.call('POST', '/projects', body);
       assert.deepEqual([r.status, r.body.error], [400, OFF], JSON.stringify(body));
     }
@@ -110,7 +110,7 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
     assert.equal((await call('new_source', { project: 'f1', type: 'circuit', name: 'c', node: 'bench' })).isError, false);
     // (a second device, the project's Basys2-250 there: refused, #6906)
     const added = await call('edit_circuit', { project: 'f1', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
-    assert.deepEqual([added.isError, added.text], [true, `edit_circuit: operation 0 (add): Arduino Uno: a second device makes a multi-device project: ${OFF} (nothing written)`], added.text);
+    assert.deepEqual([added.isError, added.text], [true, `edit_circuit: operation 0 (add): Arduino Uno: a second device on the bench: ${OFF} (nothing written)`], added.text);
   } finally { setBuildChannel('dev'); }
   const c = await call('check_drawing', { project: 'ua', file: 'bench.circ.json' });
   assert.equal(c.isError, false, c.text);
@@ -148,7 +148,7 @@ test('#8938 a release\'s Circuit project: its first board placed (the Parts pane
     const first = await call('edit_circuit', { project: 'cb', path: 'bench.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
     assert.equal(first.isError, false, first.text);
     const second = await call('edit_circuit', { project: 'cb', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [120, 30] }] });
-    assert.deepEqual([second.isError, second.text], [true, `edit_circuit: operation 0 (add): Digilent Basys2: a second device makes a multi-device project: ${OFF} (nothing written)`]);
+    assert.deepEqual([second.isError, second.text], [true, `edit_circuit: operation 0 (add): Digilent Basys2: a second device on the bench: ${OFF} (nothing written)`]);
     const term = await call('edit_circuit', { project: 'cb', path: 'bench.circ.json', operations: [{ op: 'add', type: 'terminal', at: [0, 120] }] });
     assert.equal(term.isError, true, term.text);
   } finally { setBuildChannel('dev'); }

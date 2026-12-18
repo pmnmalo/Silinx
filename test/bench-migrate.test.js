@@ -82,7 +82,7 @@ test('#6477 refused and kept: a board with no bench part, a bench elsewhere, a c
   // (a bench elsewhere, src/bench.circ.json: its System not found there once written, kept as it is)
   const at = { ...doc([{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }, { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [] }]),
     'src/bench.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }], wires: [] }) };
-  assert.deepEqual(migrateToBench(['a.sys.json', 'src/bench.circ.json'], at), { error: 'a.sys.json: its bench src/bench.circ.json is not a multi-device project\'s (bench.circ.json): kept as it is' });
+  assert.deepEqual(migrateToBench(['a.sys.json', 'src/bench.circ.json'], at), { error: 'a.sys.json: its bench src/bench.circ.json is not a project\'s bench (bench.circ.json): kept as it is' });
   // (a circuit of no board, left out of a bench: its System would lose it, kept as it is)
   const lone = { ...doc([{ id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] }, { id: 'bench', kind: 'circuit', circuit: 'src/temp.circ.json', interfaces: [] }]),
     'src/temp.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'temp', parts: [{ id: 'U1', type: 'lm75', x: 0, y: 0 }], wires: [] }) };

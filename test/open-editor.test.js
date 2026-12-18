@@ -32,7 +32,7 @@ before(async () => {
   await fs.writeFile(path.join(dir, '.vscode', 'settings.json'), '{}');
   await fs.writeFile(path.join(tmp, 'outside.txt'), 'not the project\'s');
   if (!POSIX_ONLY) await fs.symlink(path.join(tmp, 'outside.txt'), path.join(dir, 'src', 'link.vhd'));
-  await P.createProject({ name: 'drawn', kind: 'design' });
+  await P.createProject({ name: 'drawn', start: 'circuit' });
   await fs.writeFile(path.join(P.projectDir('drawn'), 'top.vhd'), 'entity top is end;\n');
   srv = await startApp();
 });

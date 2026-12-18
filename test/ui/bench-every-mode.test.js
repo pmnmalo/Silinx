@@ -29,7 +29,7 @@ async function open(page, name, opts, first = name) {
 }
 
 uiTest('#6834 a Circuit project is its bench: the top row the project\'s, its modules under it, no Design device; opened, the bench\'s circuit; its menu the project\'s', E, async (page) => {
-  await open(page, 'LockBench', { template: 'lock-circuit', kind: 'design' });
+  await open(page, 'LockBench', { template: 'lock-circuit', start: 'circuit' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'safe'), [], { what: 'the modules' });
   const r = await rows(page);
   assert.deepEqual(r.slice(0, 2), ['LockBench', '  safe']);

@@ -20,14 +20,14 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const OFF = 'A bench of several devices is not in this release yet: it is in the development build (the site\'s dev/) until it is stable.';
 const OFF_PT = 'Uma bancada de vários dispositivos ainda não está nesta versão: está na versão de desenvolvimento (a dev/ do site) até estar estável.';
-const card = (page) => page.eval(() => { const c = document.querySelector('.dlg-overlay .kind-card[data-kind=system]'); return { off: c.classList.contains('off'), disabled: c.querySelector('input').disabled, why: c.querySelector('.kind-not-yet')?.textContent }; });
+const card = (page) => page.eval(() => { const c = document.querySelector('.dlg-overlay .kind-card[data-start=multi]'); return { off: c.classList.contains('off'), disabled: c.querySelector('input').disabled, why: c.querySelector('.kind-not-yet')?.textContent }; });
 
 uiTest('#5202 a release: New Project\'s System card disabled with its reason, no System example; Portuguese', E, async (page) => {
   assert.equal(await page.eval(() => globalThis.SILINX_CHANNEL), 'release');
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s kind' });
   assert.deepEqual(await card(page), { off: true, disabled: true, why: OFF });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.kind, c.querySelector('input').disabled])), [['design', false], ['fpga', false], ['system', true]]);   // (the three modes, #5754: Embedded / SoC a System's profile)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.start, c.querySelector('input').disabled])), [['circuit', false], ['single', false], ['multi', true]]);   // (the three starts, #7892: the cards' data-start alone)
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main select'), [], { what: 'Start from' });
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map(o => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER]);   // (the Circuit versions, hidden for a single device project, #5779)
@@ -46,7 +46,7 @@ uiTest('#5202 a release: New Project\'s System card disabled with its reason, no
 // (#5215's circuit was a device's, which offers no board, #6809; an FPGA takes no circuit since #8042: a circuit of the
 // bench's offers them, in a release too, #7716, #7726)
 uiTest('#5215 #7716 a release: a bench circuit\'s Parts panel has the Boards', E, async (page) => {
-  await makeProject(env, { name: 'CircRel', kind: 'design', top: '', files: { 'src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
+  await makeProject(env, { name: 'CircRel', start: 'circuit', top: '', files: { 'src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
   await page.openProject('CircRel');
   await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
   const ed = '.doc:not([hidden]) .circuit-editor';

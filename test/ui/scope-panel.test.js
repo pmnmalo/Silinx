@@ -40,7 +40,7 @@ const panel = (page) => page.eval((o, keys) => ({
 const shown = (page, re) => page.waitFor((o, src) => [...document.querySelectorAll(`${o} text`)].some((t) => new RegExp(src).test(t.textContent)), [OSC, re.source], { what: String(re) });
 
 uiTest('#6803 the oscilloscope\'s front panel: each key\'s legend and tip, its own colours; each key does its job while trying it; the generator\'s DUTY; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ScopePanel', kind: 'design', top: '', files: { 'src/osc.circ.json': JSON.stringify(CIRC, null, 2), 'src/fg.circ.json': JSON.stringify(FG, null, 2) } });
+  await makeProject(env, { name: 'ScopePanel', start: 'circuit', top: '', files: { 'src/osc.circ.json': JSON.stringify(CIRC, null, 2), 'src/fg.circ.json': JSON.stringify(FG, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('ScopePanel');
   await page.eval(() => window.SilinxApp.openFile('src/osc.circ.json'));

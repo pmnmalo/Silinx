@@ -270,7 +270,7 @@ uiTest('#4873 two pages\' saves overlapping: the later write on disk told to the
 
 uiTest('#6707 a drawing\'s file told changed on disk with the text the drawing opened with: not opened again, its edit since kept; a real change still reloads it', E, async (page) => {
   const text = `${JSON.stringify(newCircuit('b'), null, 2)}\n`;
-  await makeProject(env, { name: 'LateEvent', kind: 'design', files: { 'src/b.circ.json': text } });
+  await makeProject(env, { name: 'LateEvent', start: 'circuit', files: { 'src/b.circ.json': text } });
   await page.openProject('LateEvent');
   await page.eval(() => window.SilinxApp.openFile('src/b.circ.json'));
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the circuit editor' });

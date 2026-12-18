@@ -20,7 +20,7 @@ import { prefKey } from './prefs.js';
 import { watchProject, stopWatching } from './project-watch.js';
 import { gitAvailable } from './git.js';
 import { refreshSteps } from './menus.js';
-import { setKindFlag } from './project-device-flag.js';
+import { setDeviceFlag } from './project-device-flag.js';
 import { systemOnBench, noDevice } from '/core/project-devices.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { mcuBoard } from '/core/bench-doc.js';
@@ -249,7 +249,7 @@ async function reloadProjectNow(render = true, depth = 0) {
   updateTitle();
   renderHierarchy();
   renderFilesPage();
-  setKindFlag(S.project);   // (the editors' flag, #3780)
+  setDeviceFlag(S.project);   // (the editors' flag, #3780)
   refreshSteps();   // (a design and simulation project's toolbar: no Implement, Emulate or Program, #3780)
   if (!render) return;
 }
@@ -280,7 +280,7 @@ async function closeProjectNow() {
   if (!await closeAllDocs()) return;
   stopWatching();
   S.project = null; designState.lib = null; designState.sources = []; designState.modules = [];
-  setKindFlag(null);
+  setDeviceFlag(null);
   resetProjectState();
   try { localStorage.removeItem(prefKey('silinx.lastProject')); } catch { /* ignore */ }
   try { sessionStorage.setItem(prefKey('silinx.lastProject'), ''); } catch { /* ignore */ }   // (this tab's: none)

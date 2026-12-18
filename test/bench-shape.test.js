@@ -44,7 +44,7 @@ const label = (r, id) => JSON.parse(r.plan.write.text).parts.find((p) => p.id ==
 
 test('#6906 #7925 a circuit\'s first device: an FPGA board its folder and its constraints file named on its part, no top, nothing moved; a chip of its device; a processor board placed as it is', () => {
   setBuildChannel('dev');
-  const c = { ...newProjectJson('C', { kind: 'design' }), name: 'C' }, b0 = JSON.parse(missingBench(c).text);
+  const c = { ...newProjectJson('C', { start: 'circuit' }), name: 'C' }, b0 = JSON.parse(missingBench(c).text);
   const r = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-basys2', 'fpga')] }, { files: ['bench.circ.json'] });
   assert.deepEqual([r.from, r.to, r.added.map((d) => d.id), r.plan.moves, r.plan.project], ['circuit', 'single', ['F1'], [], c]);
   const f1 = label(r, 'F1');
@@ -68,7 +68,7 @@ test('#6906 #7925 a circuit\'s first device: an FPGA board its folder and its co
 
 test('#7925 A3 a circuit\'s drawings stay at the root when its first FPGA is placed: the bench\'s own modules, its top the bench\'s', () => {
   setBuildChannel('dev');
-  const c = { ...newProjectJson('D', { kind: 'design' }), name: 'D', top: 'traffic', files: [{ path: 'src/traffic.fsm.json', lang: 'fsm', role: 'design' }, { path: 'src/traffic.vhd', lang: 'vhdl', role: 'design' }] };
+  const c = { ...newProjectJson('D', { start: 'circuit' }), name: 'D', top: 'traffic', files: [{ path: 'src/traffic.fsm.json', lang: 'fsm', role: 'design' }, { path: 'src/traffic.vhd', lang: 'vhdl', role: 'design' }] };
   const b0 = { ...JSON.parse(missingBench(c).text), module: 'traffic' };
   const r = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-nexys2', 'fpga')] }, { files: ['src/traffic.fsm.json', 'src/traffic.vhd', 'bench.circ.json'] });
   assert.deepEqual([r.plan.moves, r.plan.project.files.map((f) => f.path)], [[], ['src/traffic.fsm.json', 'src/traffic.vhd']]);
@@ -78,7 +78,7 @@ test('#7925 A3 a circuit\'s drawings stay at the root when its first FPGA is pla
 
 test('#7570 #7925 a device placed again whose folder holds its sources: that folder its own, its constraints file named again when it is there', () => {
   setBuildChannel('dev');
-  const c = { ...newProjectJson('A', { kind: 'design' }), name: 'A' }, b0 = JSON.parse(missingBench(c).text);
+  const c = { ...newProjectJson('A', { start: 'circuit' }), name: 'A' }, b0 = JSON.parse(missingBench(c).text);
   const files = ['basys2/src/top.vhd', 'basys2/constraints/top.ucf', 'bench.circ.json'];
   const r = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-basys2', 'fpga')] }, { files });
   assert.deepEqual([label(r, 'F1').label, label(r, 'F1').constraints, r.plan.done], ['basys2', 'basys2/constraints/top.ucf', []]);
@@ -112,7 +112,7 @@ test('#6906 #7925 a device taken off the bench has no plan: no file moved nor de
 
 test('#7925 a bench holding no device whose project holds only Library modules, or files in a device\'s folder: devices placed, nothing moved', () => {
   setBuildChannel('dev');
-  const pj = { ...newProjectJson('L', { kind: 'design' }), name: 'L', files: [{ path: 'lib/bool.bool.json' }, { path: 'lib/bool.vhd' }, { path: 'basys2/src/uart.vhd' }] };
+  const pj = { ...newProjectJson('L', { start: 'circuit' }), name: 'L', files: [{ path: 'lib/bool.bool.json' }, { path: 'lib/bool.vhd' }, { path: 'basys2/src/uart.vhd' }] };
   const b1 = bench(part('F1', 'fpga-basys2', 'xc3s250e'), part('X1', 'explorer-1632', 'pic', 80), part('T1', 'terminal', 'term', 160));
   const r = benchChange(pj, bench(), b1, { files: ['lib/bool.bool.json', 'lib/bool.vhd', 'basys2/src/uart.vhd', 'bench.circ.json'] });
   assert.deepEqual([r.to, r.plan.error, r.plan.moves, r.devices.map((d) => d.label)], ['multi', undefined, [], ['xc3s250e', 'pic', 'term']]);
