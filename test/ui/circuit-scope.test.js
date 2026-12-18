@@ -31,7 +31,7 @@ uiTest('#5383 Circuit editor: an oscilloscope on an RC oscillator: its traces, m
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=OSC1] .circ-scope-screen`), [ED], { what: 'the scope drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="oscilloscope"]`)?.dataset.group, ED), 'Analog');
-  assert.deepEqual((await texts(page)).filter((t) => /div|AUTO|CH1$|V$/.test(t)), ['500 µs/div', '1 V/div', 'CH1', '1.2 V', 'AUTO'], 'its settings, no traces');
+  assert.deepEqual((await texts(page)).filter((t) => /div|AUTO|CH1$|V$/.test(t)), ['500 µs/div', '1.2 V', 'CH1', 'AUTO', 'CH1', '1 V/div', '1 V/div'], 'its settings (#8799: the trigger level by the time base, a row a channel), no traces');
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .circ-canvas [data-id=OSC1] .circ-scope-trace`).length, ED), 0);
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
@@ -70,7 +70,7 @@ uiTest('#5383 Circuit editor: an oscilloscope on an RC oscillator: its traces, m
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => /^Dois canais, CH1 e CH2/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection label`)].map((l) => l.firstChild.textContent).filter((t) => /disparo|divisão/.test(t)), ED),
-    ['Base de tempo (por divisão)', 'Escala (por divisão)', 'Fonte do disparo', 'Flanco do disparo', 'Nível do disparo (V)', 'Modo do disparo']);
+    ['Base de tempo (por divisão)', 'Escala do CH1 (por divisão)', 'Escala do CH2 (por divisão)', 'Fonte do disparo', 'Flanco do disparo', 'Nível do disparo (V)', 'Modo do disparo']);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="oscilloscope"]`)?.textContent, ED), 'Osciloscópio');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
