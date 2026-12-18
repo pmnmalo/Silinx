@@ -1891,6 +1891,17 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   still made one, its HDL's errors said as a file left out of the simulation's hierarchy (#8865). `import "DPI-C"` in a Verilog file (`.v`) is named a SystemVerilog construct; SystemC's DPI (`"DPI-SC"`) is
   refused, its message naming `"DPI-C"`; synthesis refuses an imported function. The MCP's `simulate` and a
   regression's runs take the project's C as the interface does.
+- **Accellera's UVM library** (#8665, IEEE 1800.2-2020: the Accellera Systems Initiative's `uvm-core` 2020.3.1,
+  Apache-2.0, its LICENSE and NOTICE in THIRD-PARTY-NOTICES.md): not in the repository nor the release's zip. The local
+  server downloads its release's tarball once from its pinned address (`core/uvm-lib.js` `UVM_TARBALL`, its tag, commit
+  and SHA-256 in `PINNED`), checks its SHA-256 and keeps it in `~/.silinx/uvm/` (`SILINX_UVM_CACHE` names the folder;
+  `server/uvm-lib.js`); a tarball whose SHA-256 is not the pinned one is refused, saying so, and kept nowhere. The page
+  reads it at `/vendor/uvm/uvm-core-2020.3.1.tar.gz`, and the browser edition's site publishes it with its assets,
+  as downloaded (`assets/vendor/uvm/uvm-core-2020.3.1/`). Its sources are compiled with the design, unchanged, under
+  the folder `uvm/`: `uvm/silinx_uvm_pkg.sv`, Silinx's, defines `UVM_NO_DPI` (the library's C left out) and includes
+  `uvm_pkg.sv`; every other file is a header (`header`: included, never compiled alone), its `` `include `` names read
+  from `uvm/src/` first (a source's `incdir`; UVM's base names repeat), then as a project's. Silinx's SystemVerilog does
+  not read the whole library yet: the test benches that use it come with #8665's next parts.
 
 ## The verification plan and the regression
 

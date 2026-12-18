@@ -75,6 +75,13 @@ export function mountAssets(app, root) {
     const { rp2040Path } = await import('./rp2040-firmware.js');
     try { sendKept(res, await rp2040Path(req.params.file)); } catch (e) { vendorError(res, e, /^no RP2040 firmware file/); }
   });
+  // Accellera's UVM library (#8665): its tarball, downloaded once by the local server (server/uvm-lib.js), not shipped
+  app.get('/vendor/uvm/:file', ownSite, async (req, res) => {
+    const { uvmTarballPath } = await import('./uvm-lib.js');
+    const { UVM_TARBALL } = await import('../core/uvm-lib.js');
+    if (req.params.file !== UVM_TARBALL.file) return res.status(404).json({ error: 'no such file' });   // (not repeated, #6341)
+    try { sendKept(res, await uvmTarballPath()); } catch (e) { vendorError(res, e, /^$/); }
+  });
   // (the micro:bit's MicroPython, #6646: server/microbit-firmware.js, not shipped)
   app.get('/vendor/microbit/:file', ownSite, async (req, res) => {
     const { microbitFirmwarePath } = await import('./microbit-firmware.js');

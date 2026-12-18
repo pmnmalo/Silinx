@@ -26,6 +26,7 @@ import { withManifestLink, writePwa } from './pwa.mjs';
 import { relayList } from '../core/collab-link.js';
 import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../core/micropython-jspi.js';
 import { RP2040_FILES, RP2350_FILES, RP2040_FIRMWARE_RELEASE, rp2040Notice, RP2040_NOTICE_SECTIONS } from '../core/rp2040-firmware.js';
+import { UVM_RELEASE, UVM_TARBALL } from '../core/uvm-lib.js';
 import { inlineScripts, safeJs, safeText } from './inline-scripts.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,6 +77,8 @@ const LAYOUT = {
   // (a Raspberry Pi Pico's and a Pico 2's firmware and the RP2040's bootrom, #8581: core/rp2040-firmware.js,
   // core/bench-sim-rp2040.js, core/worker-assets.js assetBase)
   rp2040: `vendor/rp2040/${RP2040_FIRMWARE_RELEASE}/`,
+  // (Accellera's UVM library, #8665: core/uvm-lib.js)
+  uvm: `vendor/uvm/${UVM_RELEASE}/`,
   site: new URL(arg('--assets-url') || (BUILD ? `${PUBLISHED}dev/` : PUBLISHED)).href,
 };
 // the assets this version publishes (writeAssets): their folder under assets/, where they come from, which files
@@ -167,10 +170,20 @@ async function writeRp2040(assets) {
   fs.writeFileSync(path.join(to, 'NOTICE.txt'), rp2040Notice(files, licences.join('\n')));
   console.log(`  assets/${LAYOUT.rp2040}: ${files.length} file(s), ${(bytes / 1024 / 1024).toFixed(1)} MB`);
 }
+/** Accellera's UVM library's tarball in `assets` (#8665): the one the local server keeps (server/uvm-lib.js: downloaded from
+ *  its pinned address once, checked by its SHA-256), as downloaded; its licence and NOTICE are THIRD-PARTY-NOTICES.md's. */
+async function writeUvm(assets) {
+  const { uvmTarballPath } = await import('../server/uvm-lib.js');
+  const to = path.join(assets, LAYOUT.uvm), from = await uvmTarballPath();
+  fs.mkdirSync(to, { recursive: true });
+  fs.copyFileSync(from, path.join(to, UVM_TARBALL.file));
+  console.log(`  assets/${LAYOUT.uvm}: 1 file, ${(fs.statSync(from).size / 1024 / 1024).toFixed(1)} MB`);
+}
 if (arg('--assets-only')) {
   writeAssets(path.resolve(arg('--assets-only')));
   await writeMicropythonJspi(path.resolve(arg('--assets-only')));
   await writeRp2040(path.resolve(arg('--assets-only')));
+  await writeUvm(path.resolve(arg('--assets-only')));
   process.exit(0);
 }
 const esbuild = await import('esbuild');
@@ -343,5 +356,6 @@ if (siteArg > 0) {
   writeAssets(path.join(site, 'assets'));
   await writeMicropythonJspi(path.join(site, 'assets'));
   await writeRp2040(path.join(site, 'assets'));
+  await writeUvm(path.join(site, 'assets'));
   console.log(`wrote the site in ${path.relative(ROOT, site) || site}`);
 }

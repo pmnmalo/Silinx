@@ -58,15 +58,16 @@ export function compile(sources, { keep = false } = {}) {
   const original = new Map(flat.sources.map((s, k) => [s, sources[k]]));
   sources = flat.sources;
   const parsed = [];
-  // Verilog `include "name": a project file of that path (or base name)
+  // Verilog `include "name": a project file of that path (or base name); a library's file, of its folder (its incdir:
+  // Accellera's UVM's src/, #8665, whose base names repeat)
   const include = name => {
     const base = name.split(/[\\/]/).pop();
-    const f = sources.find(x => x.path === name) || sources.find(x => String(x.path).split(/[\\/]/).pop() === base);
+    const f = sources.find(x => x.path === name) || sources.find(x => x.incdir && x.path === `${x.incdir}/${name}`) || sources.find(x => String(x.path).split(/[\\/]/).pop() === base);
     return f ? f.text : null;
   };
   for (const s of sources) {
     const lang = s.lang || langOfPath(s.path);
-    if (lang !== 'vhdl' && lang !== 'verilog') continue;
+    if ((lang !== 'vhdl' && lang !== 'verilog') || s.header) continue;   // (a header: included, not compiled alone)
     const r = keep ? parseKept(lang, s, include) : parseOne(lang, s, () => (lang === 'vhdl' ? parseVhdl(s.text, s.path) : parseVerilog(s.text, s.path, { include })));
     r.role = s.role || 'design';
     r.text = original.get(s)?.text ?? s.text;   // (design checks: suppression comments, use clauses; a file as written)

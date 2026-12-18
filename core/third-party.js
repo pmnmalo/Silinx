@@ -861,6 +861,13 @@ export const THIRD_PARTY = [
     "standalone": false
   },
   {
+    "name": "uvm-core",
+    "version": "2020.3.1",
+    "license": "Apache-2.0",
+    "url": "https://gh.ali360.cloudns.ch/accellera-official/uvm-core",
+    "ported": true
+  },
+  {
     "name": "vary",
     "version": "1.1.2",
     "license": "MIT",
