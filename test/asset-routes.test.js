@@ -54,14 +54,16 @@ test('#6341 no document, no folder\'s index, nothing of a package\'s folder but 
 });
 
 test('#6341 a downloaded firmware\'s name that is not one: a 404 as JSON that does not repeat it', async () => {
-  const r = await fetch(`${origin}/vendor/rp2040/no-such%3Cb%3E.uf2`);
-  assert.equal(r.status, 404);
-  assert.deepEqual(await r.json(), { error: 'no such file' });
+  // (#8665: UVM's tarball's route the same, before anything is downloaded)
+  for (const u of ['/vendor/rp2040/no-such%3Cb%3E.uf2', '/vendor/uvm/no-such%3Cb%3E.tar.gz', '/vendor/uvm/uvm-core-2020.3.0.tar.gz']) {
+    const r = await fetch(origin + u);
+    assert.deepEqual([r.status, await r.json()], [404, { error: 'no such file' }], u);
+  }
 });
 
 test('#6920 a route that may download: another site\'s request refused before anything is downloaded; the page\'s own served', async () => {
   // (names that are no file of theirs, and the nextpnr packages installed: the old code answered them without a download)
-  for (const u of ['/vendor/rp2040/nothing.uf2', '/vendor/micropython-jspi/nothing.wasm', '/vendor/nextpnr-spartan6/package.json', '/vendor/nextpnr-xc7/package.json'])
+  for (const u of ['/vendor/rp2040/nothing.uf2', '/vendor/micropython-jspi/nothing.wasm', '/vendor/nextpnr-spartan6/package.json', '/vendor/nextpnr-xc7/package.json', '/vendor/uvm/uvm-core-2020.3.1.tar.gz'])
     for (const site of ['cross-site', 'same-site']) {
       const r = await fetch(origin + u, { headers: { 'Sec-Fetch-Site': site } });
       assert.deepEqual([r.status, await r.json()], [403, { error: 'cross-site request refused' }], `${u} ${site}`);

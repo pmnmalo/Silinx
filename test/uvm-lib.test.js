@@ -1,0 +1,117 @@
+// Accellera's UVM library (#8665): its pin, its tarball checked and read (core/uvm-lib.js), kept by the local server
+// (server/uvm-lib.js), its sources compiled with a design (a library's folder, its headers: compile's incdir and header).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
+import { UVM_TARBALL, UVM_RELEASE, PINNED, usesUvm, uvmFiles, uvmSources, UVM_PKG_PATH } from '../core/uvm-lib.js';
+import { compile } from '../core/compile.js';
+
+// a .tar.gz of { path: text }, under a first folder (as GitHub's), for the tests that need no download
+function tgz(files) {
+  const blocks = [];
+  for (const [p, text] of Object.entries(files)) {
+    const data = Buffer.from(text), h = Buffer.alloc(512);
+    h.write(`uvm-core-x/${p}`, 0); h.write('0000644\0', 100); h.write('0000000\0', 108); h.write('0000000\0', 116);
+    h.write(`${data.length.toString(8).padStart(11, '0')}\0`, 124); h.write('00000000000\0', 136); h.write('        ', 148); h.write('0', 156); h.write('ustar\0', 257); h.write('00', 263);
+    h.write(`${[...h].reduce((a, b) => a + b, 0).toString(8).padStart(6, '0')}\0 `, 148);
+    blocks.push(h, data, Buffer.alloc((512 - (data.length % 512)) % 512));
+  }
+  return new Uint8Array(zlib.gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)])));
+}
+const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+
+test('#8665 the pin: Accellera\'s uvm-core 2020.3.1, its tag\'s commit and its tarball\'s SHA-256', () => {
+  assert.equal(UVM_RELEASE, 'uvm-core-2020.3.1');
+  assert.deepEqual(PINNED.map(p => [p.kind, p.repo ?? p.url, p.tag ?? p.sha256]), [
+    ['tag', 'accellera-official/uvm-core', '2020.3.1'],
+    ['sha256', 'https://codeload.github.com/accellera-official/uvm-core/tar.gz/refs/tags/2020.3.1', 'f55bdbc02cc500d4a2f41b31bad127653289eb2073f806ce156fb82662b362b8'],
+  ]);
+  assert.equal(PINNED[0].commit, '78c06547a2a0a29b3dc9dcafae62b75b2ff61544');
+});
+
+test('#8665 usesUvm: a source that includes uvm_macros.svh or imports uvm_pkg', () => {
+  assert.equal(usesUvm('`include "uvm_macros.svh"\nmodule tb; endmodule'), true);
+  assert.equal(usesUvm('module tb; import uvm_pkg::*; endmodule'), true);
+  assert.equal(usesUvm('import uvm_pkg :: uvm_test;'), true);
+  // (a comment's name, another package, nothing)
+  assert.equal(usesUvm('module tb; import my_uvm_pkg::*; endmodule'), false);
+  assert.equal(usesUvm('`include "my_macros.svh"'), false);
+  assert.equal(usesUvm(null), false);
+});
+
+test('#8665 uvmFiles: a tarball that is not the pinned one refused, its SHA-256 said', async () => {
+  const bytes = tgz({ 'src/uvm_pkg.sv': 'package uvm_pkg; endpackage\n' });
+  await assert.rejects(uvmFiles(bytes), { message: `Accellera's UVM library (uvm-core 2020.3.1, IEEE 1800.2-2020): its tarball is not the one Silinx expects (its SHA-256 ${sha(bytes)}, not ${UVM_TARBALL.sha256})` });
+});
+
+test('#8665 compile: a library\'s headers included from its folder (incdir) before a base name, never compiled alone', () => {
+  // (two headers of the same base name, as UVM's macros/ and deprecated/macros/; a header .sv that alone has errors)
+  const lib = [
+    { path: 'lib/pkg_top.sv', text: '`include "p.sv"\n', incdir: 'lib/src' },
+    { path: 'lib/src/p.sv', text: 'package p;\n`include "b/defs.svh"\n  localparam int V = `VAL;\nendpackage\n', incdir: 'lib/src', header: true },
+    { path: 'lib/src/a/defs.svh', text: '`define VAL 1\n', incdir: 'lib/src', header: true },
+    { path: 'lib/src/b/defs.svh', text: '`define VAL 7\n', incdir: 'lib/src', header: true },
+  ];
+  const r = compile([...lib, { path: 'tb.sv', text: 'module tb; initial $display("%0d", p::V); endmodule\n' }]);
+  assert.deepEqual(r.errors.map(e => `${e.file}:${e.line}: ${e.message}`), []);
+  assert.deepEqual(r.parsed.map(x => x.file), ['lib/pkg_top.sv', 'tb.sv']);
+  const pkg = r.parsed[0].units.find(u => u.name === 'p');
+  assert.deepEqual(pkg.decls.find(d => d.name === 'V').value, { op: 'int', value: '7' });
+});
+
+// (the real tarball: kept by the local server, downloaded once; SILINX_UVM_CACHE a shared one)
+test('#8665 the pinned tarball: its files, the sources it adds, its includes all found', async () => {
+  const { uvmLibraryFiles } = await import('../server/uvm-lib.js');
+  const files = await uvmLibraryFiles();
+  const src = Object.keys(files).filter(p => p.startsWith('src/'));
+  assert.equal(src.length, 181);
+  assert.ok(files['LICENSE.txt'].includes('Apache License'));
+  assert.ok(files['NOTICE.txt'].includes('Accellera'));
+  const sources = uvmSources(files);
+  assert.deepEqual(sources[0], { path: UVM_PKG_PATH, text: '`define UVM_NO_DPI\n`include "uvm_pkg.sv"\n', role: 'library', incdir: 'uvm/src' });
+  assert.equal(sources.length, 182);
+  assert.ok(sources.slice(1).every(s => s.header && s.role === 'library' && s.path.startsWith('uvm/src/')));
+  // (every `include the library makes found: what is left is SystemVerilog Silinx does not read yet, #8665's next parts)
+  const r = compile([...sources, { path: 'sim/tb.sv', text: '`include "uvm_macros.svh"\nmodule tb; endmodule\n' }]);
+  assert.deepEqual(r.errors.filter(e => /`include/.test(e.message)).map(e => e.message), []);
+  // (no header compiled alone: the errors are those of Silinx's file and of the test bench, which include them)
+  assert.deepEqual([...new Set(r.errors.map(e => e.file))].sort(), ['sim/tb.sv', UVM_PKG_PATH]);
+});
+
+test('#8665 uvmSources: a library without src/uvm_pkg.sv refused', () => {
+  assert.throws(() => uvmSources({ 'src/uvm_macros.svh': '' }), { message: 'Accellera\'s UVM library (uvm-core 2020.3.1, IEEE 1800.2-2020): no src/uvm_pkg.sv' });
+});
+
+test('#8665 the local server: the tarball downloaded once, checked, kept; refused for a while, tried again; another refused', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-uvm-'));
+  const old = process.env.SILINX_UVM_CACHE;
+  process.env.SILINX_UVM_CACHE = dir;
+  try {
+    const { uvmTarballPath } = await import(`../server/uvm-lib.js?t=${Date.now()}`);
+    const bytes = tgz({ 'src/uvm_pkg.sv': 'package uvm_pkg; endpackage\n' });
+    const tarball = { file: 'test.tar.gz', url: 'https://example.invalid/test.tar.gz', sha256: sha(bytes), what: 'a test tarball' };
+    const seen = [], waits = [];
+    const answers = [{ ok: false, status: 429, headers: new Headers({ 'retry-after': '3' }) }, { ok: true, arrayBuffer: async () => bytes.buffer }];
+    const fetch = async url => { seen.push(url); return answers.shift(); };
+    const to = await uvmTarballPath({ tarball, fetch, wait: async ms => { waits.push(ms); } });
+    assert.equal(to, path.join(dir, 'test.tar.gz'));
+    assert.deepEqual([seen.length, waits], [2, [3000]]);
+    assert.equal(sha(fs.readFileSync(to)), tarball.sha256);
+    // (kept: not downloaded again)
+    assert.equal(await uvmTarballPath({ tarball, fetch: async () => assert.fail('downloaded again') }), to);
+    // (another tarball, not the one pinned: refused, nothing kept)
+    const bad = { ...tarball, file: 'bad.tar.gz', sha256: '0'.repeat(64) };
+    await assert.rejects(uvmTarballPath({ tarball: bad, fetch: async () => ({ ok: true, arrayBuffer: async () => bytes.buffer }) }),
+      { message: `a test tarball downloaded from https://example.invalid/test.tar.gz is not the one Silinx expects (its SHA-256 ${sha(bytes)}, not ${'0'.repeat(64)}): not used` });
+    assert.equal(fs.existsSync(path.join(dir, 'bad.tar.gz')), false);
+    await assert.rejects(uvmTarballPath({ tarball: bad, fetch: async () => ({ ok: false, status: 404 }) }),
+      { message: 'a test tarball could not be downloaded from https://example.invalid/test.tar.gz (HTTP 404): a UVM test bench needs it once' });
+  } finally {
+    if (old === undefined) delete process.env.SILINX_UVM_CACHE; else process.env.SILINX_UVM_CACHE = old;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
