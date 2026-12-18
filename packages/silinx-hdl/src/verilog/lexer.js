@@ -129,13 +129,9 @@ export function tokenize(src, file, errors, opts = {}) {
       } else if (!active()) {
         restOfLine();
       } else if (name === 'define') {
-        const body = restOfLine().trim();
-        const m = /^([A-Za-z_][A-Za-z0-9_]*)(\([^)]*\))?\s*(.*)$/.exec(body);
-        if (!m) { err('bad `define'); continue; }
-        // parameters: `name` or `name = default text` (SystemVerilog)
-        const params = m[2] ? m[2].slice(1, -1).split(',').map(x => x.trim()).filter(Boolean)
-          .map(x => { const k = x.indexOf('='); return k < 0 ? { name: x } : { name: x.slice(0, k).trim(), def: x.slice(k + 1).trim() }; }) : null;
-        defines.set(m[1], { params, body: m[3] || '' });
+        const d = defineOf(restOfLine().trim());
+        if (!d) { err('bad `define'); continue; }
+        defines.set(d.name, { params: d.params, body: d.body });
       } else if (name === 'undef') {
         defines.delete(restOfLine().trim());
       } else if (name === 'timescale') {
@@ -166,22 +162,8 @@ export function tokenize(src, file, errors, opts = {}) {
         if (mac.params) {
           // actual arguments: comma-separated at parenthesis depth 0; each replaces its parameter
           // (an empty one: the parameter's default value, SystemVerilog `define F(a = text))
-          while (ch(j) === ' ' || ch(j) === '\t') j++;
-          const args = [];
-          if (ch(j) === '(') {
-            j++;
-            let depth = 0, cur = '';
-            while (has(j) && !(depth === 0 && ch(j) === ')')) {
-              const c = ch(j);
-              if (c === '(' || c === '[' || c === '{') depth++;
-              if (c === ')' || c === ']' || c === '}') depth--;
-              if (c === '\n') nl += '\n';
-              if (c === ',' && depth === 0) { args.push(cur.trim()); cur = ''; } else cur += c;
-              j++;
-            }
-            j++;
-            args.push(cur.trim());
-          }
+          const a = macroArgs(ch, has, j), args = a.args;
+          nl = a.nl; j = a.j;
           if (!mac.params.length && args.length === 1 && args[0] === '') args.length = 0;
           const missing = mac.params.slice(args.length).some(p => p.def === undefined);
           if (args.length > mac.params.length || missing) err(`macro \`${name} expects ${mac.params.length} argument(s)`, l0, c0);
@@ -317,6 +299,41 @@ export function tokenize(src, file, errors, opts = {}) {
 }
 
 
+
+/** A `define's text (after `define): { name, params, body }, params null (no parentheses) or [{ name, def? }] (a
+ *  parameter `name` or `name = default text`, SystemVerilog), or null when it names nothing (#8888: out of tokenize). */
+export function defineOf(body) {
+  const m = /^([A-Za-z_][A-Za-z0-9_]*)(\([^)]*\))?\s*(.*)$/.exec(body);
+  if (!m) return null;
+  // parameters: `name` or `name = default text` (SystemVerilog)
+  const params = m[2] ? m[2].slice(1, -1).split(',').map(x => x.trim()).filter(Boolean)
+    .map(x => { const k = x.indexOf('='); return k < 0 ? { name: x } : { name: x.slice(0, k).trim(), def: x.slice(k + 1).trim() }; }) : null;
+  return { name: m[1], params, body: m[3] || '' };
+}
+
+/** A macro use's actual arguments, read from j (after its name) through ch(k) / has(k): { args, nl, j }, args
+ *  comma-separated at parenthesis depth 0 (none: no parentheses), nl the newlines they span, j after the ')' (#8888: out
+ *  of tokenize). */
+export function macroArgs(ch, has, j) {
+  let nl = '';
+  while (ch(j) === ' ' || ch(j) === '\t') j++;
+  const args = [];
+  if (ch(j) === '(') {
+    j++;
+    let depth = 0, cur = '';
+    while (has(j) && !(depth === 0 && ch(j) === ')')) {
+      const c = ch(j);
+      if (c === '(' || c === '[' || c === '{') depth++;
+      if (c === ')' || c === ']' || c === '}') depth--;
+      if (c === '\n') nl += '\n';
+      if (c === ',' && depth === 0) { args.push(cur.trim()); cur = ''; } else cur += c;
+      j++;
+    }
+    j++;
+    args.push(cur.trim());
+  }
+  return { args, nl, j };
+}
 
 // Convert a based literal token into IR bits (MSB first).
 export function basedToBits(tok) {
