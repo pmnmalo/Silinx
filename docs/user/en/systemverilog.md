@@ -451,9 +451,32 @@ endmodule
 Its arguments and result can be integers up to 64 bits, `real` (C's `double`) and `string` (C's `const char *`). The C
 file's global variables keep their values from call to call, and its `printf` writes in the console.
 
+An `output` or `inout` argument is a pointer in C, and a task can be imported too. The C can also call a function of
+the test bench that `export "DPI-C"` names:
+
+```systemverilog
+module tb;
+  import "DPI-C" task check(input int a, output int got);
+  import "DPI-C" function int expect_of(int a);
+  export "DPI-C" function ref_of;
+  function int ref_of(int a); return a + 1; endfunction
+  int got;
+  initial begin check(4, got); $display("got=%0d expect=%0d", got, expect_of(4)); end   // got=5 expect=50
+endmodule
+```
+
+```c
+int ref_of(int a);                                       /* the test bench's, exported */
+int check(int a, int *got) { *got = a + 1; return 0; }  /* a task's C function returns an int */
+int expect_of(int a) { return ref_of(a) * 10; }
+```
+
+A C file that calls a SystemVerilog function cannot be made into HDL by Silinx HLS, so a simulation warns that it is
+left out of the design; the DPI still runs it.
+
 ## Not supported yet
 
-The DPI's imported tasks, `output` arguments and `export "DPI-C"` (C calling SystemVerilog) are not supported yet:
-Check Syntax reports each one at its line.
+The DPI's exported tasks (a task may wait, a C function cannot), `output` strings, open arrays and vectors over 64 bits
+are not supported yet: Check Syntax reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

@@ -193,3 +193,25 @@ endmodule
   const r = await ok('simulate', { project: 'dpi', time_ns: 100 });
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: model call 1', 'print: model(2)=4', 'print: model call 2', 'print: model(3)=9', 'note: simulation finished ($finish) at 0 ns']);
 });
+
+// the DPI's part 2 (#8852): an imported task with an output argument, its C calling an exported function; no warning
+test('#8852 simulate: an imported task\'s output argument, the C calling the test bench\'s exported function', async () => {
+  await ok('write_file', { project: 'dpi', path: 'sim/model.c', text: 'int ref_of(int a);\nint check(int a, int *got) { *got = a + 1; return 0; }\nint expect_of(int a) { return ref_of(a) * 10; }\n' });
+  await ok('write_file', { project: 'dpi', path: 'sim/tb.sv', text: `module tb;
+  import "DPI-C" task check(input int a, output int got);
+  import "DPI-C" function int expect_of(int a);
+  export "DPI-C" function ref_of;
+  function int ref_of(int a); return a + 1; endfunction
+  int got;
+  initial begin
+    check(4, got);
+    $display("got=%0d expect=%0d", got, expect_of(4));
+    $finish;
+  end
+endmodule
+` });
+  const r = await ok('simulate', { project: 'dpi', time_ns: 100 });
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: got=5 expect=50', 'note: simulation finished ($finish) at 0 ns']);
+  // (a C file calling a SystemVerilog function is no HLS source: its HDL not made, the simulation says it is left out)
+  assert.deepEqual(r.data.warnings.map(w => `${w.file}: ${w.message}`), ["sim/model.c: not in the hierarchy of the top module 'tb': left out, its 1 error not checked (Check Syntax shows them)"]);
+});

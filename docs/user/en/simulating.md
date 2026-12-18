@@ -62,7 +62,7 @@ in the waveforms as `bus.data`, `bus.valid`…; a module's port `bus_if.master b
 name, `.b(bus)` or `.b(bus.slave)`. A test bench's strings, queues, dynamic and associative arrays and classes are
 simulated, with events, mailboxes, semaphores, program blocks, randomization and covergroups ([SystemVerilog](systemverilog.md#test-benches)),
 the covergroups' bins in the Coverage report, virtual interfaces, clocking blocks (an interface's too) and the DPI's
-imported C functions, run on the project's C files ([SystemVerilog](systemverilog.md#the-dpi-c-functions)).
+imported C functions and tasks, run on the project's C files, which may call the test bench's exported functions ([SystemVerilog](systemverilog.md#the-dpi-c-functions)).
 
 ## After the synthesis
 
