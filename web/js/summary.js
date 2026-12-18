@@ -38,7 +38,7 @@ export function mountSummary(el, { node = null } = {}) {
     if (n !== asked) return latest;
     const part = S.devices?.parts.find(p => p.part === pj.device.part);
     const errs = procState.diags.filter(d => d.severity === 'error').length, warns = procState.diags.length - errs;
-    page.innerHTML = '';
+    page.replaceChildren();
     page.append(h('h2', {}, node ? `${node} Device Status` : `${pj.name} Project Status`));
     const row = (a, b, c, d) => h('tr', {}, h('th', {}, a), h('td', {}, b ?? ''), h('th', {}, c ?? ''), h('td', {}, d ?? ''));
     const sum = rep?.summary || {};

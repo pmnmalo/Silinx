@@ -764,6 +764,7 @@ let collabTab = null;
 const collabPage = () => (collabTab ??= import('./collab-tab.js')).then(m => m.renderCollabPage());
 
 import { renderFilesPage, moveFolder, dropFolder } from './files-page.js';
+import { trustedHtml } from './trusted-html.js';
 export { renderFilesPage, moveFolder, dropFolder };   // (moved, #6281)
 
 // ------------------------------------------------------------------ menus & toolbar (web/js/menus.js)
@@ -792,7 +793,7 @@ async function boot() {
   startI18n();
   // the site's page: installable as an app, kept for offline use (#1051)
   if (globalThis.SILINX_STANDALONE) registerServiceWorker();
-  document.querySelectorAll('.ico-inline[data-icon]').forEach(e => { e.innerHTML = icons[e.dataset.icon] || ''; });
+  document.querySelectorAll('.ico-inline[data-icon]').forEach(e => { const ico = e.dataset.icon; e.innerHTML = trustedHtml(icons[ico] || ''); });
   setupMenus();
   setupToolbar();
   mountPhoneToolbar();   // (a phone: the tools it is for, the others in a menu, #5121)

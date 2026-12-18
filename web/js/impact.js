@@ -76,7 +76,7 @@ export function mountImpact(el) {
     : bitfile;
 
   const renderChain = () => {
-    chainHost.innerHTML = '';
+    chainHost.replaceChildren();
     chain.forEach((d, i) => {
       if (i) chainHost.append(h('div', { class: 'impact-link' }));
       const file = d.role === 'fpga' ? fpgaFile : d.role === 'prom' || d.role === 'spi' ? promFile : '';

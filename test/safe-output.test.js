@@ -1,11 +1,12 @@
 // Safe output (#2830): what a project names (a module, a port, a label, a comment, a file) reaches the page only as text.
 // A project imported from outside carries anyone's text in every one of those fields, so:
-// - every HTML sink of web/js (innerHTML / outerHTML assigned, insertAdjacentHTML, document.write, h()'s html:) is
-//   given a constant string, or is one of the sinks reviewed below, whose project text goes through an escaping helper
-//   (web/js/dom.js esc, highlightHdl, svgText…): a new sink built from a non-constant string fails here until it is
-//   reviewed and listed (the counts only shrink); every spelling of a sink (#2986: ['innerHTML'], { html }, srcdoc,
-//   parseFromString, setHTMLUnsafe…), in web/js and in the pages' inline scripts (web/*.html); the SVG and HTML
-//   templates of core/ and server/ (graphicSvg…) escape their values too, or are reviewed;
+// - every HTML sink of web/js and of the pages' inline scripts (web/*.html) goes through the pages' Trusted Types
+//   policy (web/js/trusted-html.js, #7168): its value a trustedHtml(…) call (or h()'s html:, which dom.js passes
+//   through it), never a string, and that call's argument safe by its form (a constant, a module constant or its entry:
+//   an icon, an escaping helper's call: web/js/dom.js esc, highlightHdl, svgText…, a template, a choice, a
+//   concatenation of these) or one of the reviewed arguments below, each with its reason; every spelling of a sink (#2986: ['innerHTML'], { html },
+//   srcdoc, parseFromString, setHTMLUnsafe…); the SVG and HTML templates of core/ and server/ (graphicSvg…) escape their
+//   values too, or are reviewed;
 // - the pages' Content Security Policy runs no inline script but the page's own (by hash), so an injection that
 //   slipped through still could not run; the local server's pages have no 'unsafe-eval' (#4741: the compiled
 //   simulator runs in its worker), the static editions keep it for their workers (started from Blobs, under the page's
@@ -20,19 +21,6 @@ import { fileURLToPath } from 'node:url';
 import { contentSecurityPolicy } from '../server/csp.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-// the sinks built from a non-constant string, reviewed (#2830): file -> how many. Their project text is escaped: esc()
-// (web/js/dom.js), highlightHdl (web/js/highlight.js), sch-svg.js / schgraphics.js's escapers; the rest are numbers,
-// counters, constant icons or values from a fixed list.
-const REVIEWED = {
-  'web/js/dom.js': 1,                 // h()'s html: option itself (each call site is scanned on its own)
-  'web/js/editor.js': 1,              // a tooltip: names through esc
-  'web/js/print-doc.js': 3,           // printPageHtml: the title and meta through esc, the body highlightHdl / esc / the live DOM
-  'web/js/adopt-style.js': 1,         // writePage: document.write of the print views' page (printPageHtml, print.js printHtml) into their window
-  'web/js/processes.js': 1,           // a constant status icon
-  'web/js/tasks.js': 1,               // a constant icon
-  'web/js/toolbar-menu.js': 1,        // a constant icon
-};
 
 const files = () => {
   const out = [];
@@ -82,17 +70,6 @@ export function constantAt(src, i) {
   return /^\s*([;,)}\n]|$)/.test(src.slice(j + 1, j + 3));
 }
 
-/** The sinks of a source given a non-constant value: [{ line, text }]. */
-export function nonConstantSinks(src) {
-  const at = [];
-  for (const m of src.matchAll(SINKS)) if (!constantAt(src, m.index + m[0].length)) at.push(m.index);
-  for (const m of src.matchAll(SINK_NAME)) at.push(m.index);
-  return at.sort((a, b) => a - b).map(i => {
-    const line = src.slice(0, i).split('\n').length;
-    return { line, text: src.split('\n')[line - 1].trim().slice(0, 120) };
-  });
-}
-
 /** The inline scripts of an HTML page (not an import map, not a script of its own file): [{ src, line }], line the
  *  page's line the script starts on. */
 export function inlineScripts(html) {
@@ -104,88 +81,15 @@ export function inlineScripts(html) {
   return out;
 }
 
-test('the scanner: a constant string passes, anything built from a value is a sink to review', () => {
-  const sinks = s => nonConstantSinks(s).length;
-  assert.equal(sinks("el.innerHTML = '';"), 0);
-  assert.equal(sinks('el.innerHTML = `<svg class="a"><rect/></svg>`;'), 0);
-  assert.equal(sinks("h('div', { html: '<b>x</b>' })"), 0);
-  assert.equal(sinks('el.innerHTML = name;'), 1);
-  assert.equal(sinks('el.innerHTML = `<b>${name}</b>`;'), 1);
-  assert.equal(sinks("el.innerHTML = '<b>' + name + '</b>';"), 1);
-  assert.equal(sinks('el.innerHTML += row;'), 1);
-  assert.equal(sinks('el.outerHTML = x;'), 1);
-  assert.equal(sinks("el.insertAdjacentHTML('beforeend', `<i>${x}</i>`);"), 1);
-  assert.equal(sinks("el.insertAdjacentHTML('beforeend', '<i></i>');"), 0);
-  assert.equal(sinks('document.write(page);'), 1);
-  assert.equal(sinks("h('div', { class: 'a', html: label })"), 1);
-  assert.equal(sinks("h('button', { html: icons.remove, title: 'Remove' })"), 0, 'a constant icon');
-  assert.equal(sinks("b.innerHTML = ICON[key];"), 0, 'a constant icon');
-  assert.equal(sinks("b.innerHTML = icons[name] + label;"), 1);
-  assert.equal(sinks('if (a.innerHTML === b) x();'), 0, 'a comparison is no sink');
-  assert.equal(sinks('const s = host.outerHTML;'), 0, 'reading is no sink');
-
-  // (#2986: the spellings the scan missed before, each a sink now)
-  assert.equal(sinks("h('div', { class: 'a', html })"), 1, "h()'s { html } shorthand");
-  assert.equal(sinks("h('div', { html, title: 't' })"), 1, "h()'s { html } shorthand");
-  assert.equal(sinks('const { title, html } = view;'), 0, 'a destructuring is no sink');
-  assert.equal(sinks("el['innerHTML'] = x;"), 1, 'a computed property');
-  assert.equal(sinks("el['innerHTML'] = '';"), 0);
-  assert.equal(sinks("const prop = 'innerHTML'; el[prop] = x;"), 1, "a property named in a string: el[prop] =");
-  assert.equal(sinks("Object.assign(el, { innerHTML: x });"), 1, 'Object.assign');
-  assert.equal(sinks("Object.assign(el, { innerHTML: '' });"), 0);
-  assert.equal(sinks('frame.srcdoc = page;'), 1, "an iframe's srcdoc");
-  assert.equal(sinks("new DOMParser().parseFromString(svg, 'image/svg+xml');"), 1, 'DOMParser');
-  assert.equal(sinks('el.setHTMLUnsafe(x);'), 1, 'setHTMLUnsafe');
-  assert.equal(sinks('Document.parseHTMLUnsafe(x);'), 1, 'Document.parseHTMLUnsafe');
-  assert.equal(sinks('range.createContextualFragment(x);'), 1, 'createContextualFragment');
-});
-
-test("the pages' inline scripts: each one found with its line, not an import map nor a script of its own file", () => {
+test("the inline scripts' scanner: each one found with its line, not an import map nor a script of its own file", () => {
   const page = '<html>\n<script type="importmap">{"a": 1}</script>\n<script src="/x.js"></script>\n<script type="module">\n  el.innerHTML = name;\n</script>\n';
   const s = inlineScripts(page);
   assert.equal(s.length, 1);
   assert.equal(s[0].line, 4);
-  assert.deepEqual(nonConstantSinks(s[0].src).map(x => s[0].line + x.line - 1), [5]);
+  assert.deepEqual(trustedSinks(s[0].src).raw.map(l => s[0].line + l - 1), [5]);
 });
 
-test('every HTML sink of web/js is a constant string or a reviewed one (the reviewed counts only shrink)', () => {
-  const got = {}, where = {};
-  for (const f of files().filter(f => !TRUSTED_FILES.includes(f))) {
-    const s = nonConstantSinks(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-    if (s.length) { got[f] = s.length; where[f] = s.map(x => `${f}:${x.line}: ${x.text}`); }
-  }
-  const unreviewed = Object.keys(got).filter(f => got[f] > (REVIEWED[f] || 0)).flatMap(f => where[f]);
-  assert.deepEqual(unreviewed, [], 'HTML built from a non-constant string: use textContent / h() children, or escape every project text (esc) and list the file in REVIEWED');
-  // (a reviewed sink gone: its count lowered, so that none comes back unreviewed)
-  assert.deepEqual(Object.fromEntries(Object.keys(REVIEWED).filter(f => (got[f] || 0) < REVIEWED[f]).map(f => [f, got[f] || 0])), {});
-});
-
-// Trusted Types (#7168): the files whose HTML sinks go through the pages' policy (web/js/trusted-html.js), area by area
-// until the whole of web/js does. In them every sink's value is a trustedHtml(…) call, never a string (an element emptied
-// by replaceChildren(), as innerHTML = '' throws under Trusted Types), or h()'s html:, which dom.js passes through it;
-// and every trustedHtml(…) argument and html: value is safe by its form (safeHtmlArg: a constant, a constant icon, an
-// escaping helper's call, a template of these) or one of REVIEWED_HTML's, each with its reason.
-const TRUSTED_FILES = [
-  // the schematic and its symbols (#7168 phase 2a)
-  'web/js/editor-icons.js', 'web/js/icons.js', 'web/js/palette.js', 'web/js/sch-curve.js', 'web/js/sch-dom.js',
-  'web/js/sch-editor.js', 'web/js/sch-live-instance.js', 'web/js/sch-live.js', 'web/js/sch-palette.js', 'web/js/sch-panels.js',
-  'web/js/sch-props.js', 'web/js/sch-render.js', 'web/js/sch-toolbar.js', 'web/js/sch-tools.js', 'web/js/schematic-hover.js',
-  'web/js/schematic-render.js', 'web/js/schematic-view.js', 'web/js/side-fold.js', 'web/js/symbol-editor.js',
-  'web/js/symbol-info.js',
-  // the other drawings' editors and views (#7168 phase 2b)
-  'web/js/asm-editor.js', 'web/js/asm-inspector.js', 'web/js/asm-pointer.js', 'web/js/asm-render.js',
-  'web/js/circuit-editor.js', 'web/js/emulator-pcb.js', 'web/js/fpgaview-details.js', 'web/js/fpgaview.js',
-  'web/js/fsm-editor.js', 'web/js/part-editor.js', 'web/js/petri-editor.js', 'web/js/pinplanner-board.js',
-  'web/js/pinplanner.js', 'web/js/regmap-editor.js', 'web/js/truthtable.js', 'web/js/tt-link.js',
-  'web/js/tt-results.js', 'web/js/tt-rows.js',
-  // ISim, the wizards and the dialogs (#7168 phase 2c)
-  'web/js/isim.js', 'web/js/isim-console.js', 'web/js/isim-debug.js', 'web/js/isim-menu.js', 'web/js/isim-objects.js',
-  'web/js/isim-toolbar.js', 'web/js/isim-tree.js', 'web/js/c-source.js', 'web/js/chart-wizards.js',
-  'web/js/device-picker.js', 'web/js/modwizard.js', 'web/js/new-source.js', 'web/js/tbwizard.js',
-  'web/js/tbwizard-model.js', 'web/js/tbwizard-vectors.js', 'web/js/toolchain-dialog.js', 'web/js/wizards.js',
-];
-
-// the arguments of trustedHtml(…) (and h()'s html: values) of TRUSTED_FILES not safe by their form: file -> { the
+// the arguments of trustedHtml(…) (and h()'s html: values) of web/js and the pages not safe by their form: file -> { the
 // argument (argKey: its spaces collapsed; a long one, its first 80 characters and a hash of it all): why its project
 // text is escaped }. An argument changed is reviewed again; one gone is taken out (the list only shrinks).
 const REVIEWED_HTML = {
@@ -213,20 +117,16 @@ const REVIEWED_HTML = {
   'web/js/sch-render.js': {
     '`<rect class="sheet" x="0" y="0" width="${W}" height="${H}"/>` + `<rect class="g… #2757ef14': "the sheet: its size numbers, a counter in its ids; its name, language and description through esc",
     "parts.join('')": 'the drawing: names, nets, descriptions through esc (sch-svg.js, core/schgraphics.js graphicSvg); geometry numbers (normalizeDoc)',
-    's': 'the selection and the tools\' overlay: names through esc, coordinates numbers',
-  },
-  'web/js/sch-toolbar.js': {
-    "ICON['g' + t]": "a graphics tool's constant icon (GRAPHIC_TOOLS, a fixed list)",
+    'overlaySvg()': "the tools' overlay: geometry numbers; a symbol placed through sch-svg.js symbolSvg's esc, a graphic's by graphicGhost",
   },
   'web/js/schematic-hover.js': {
-    'html': 'tipHtml: names through esc; widths numbers',
+    'tipHtml(key, target)': 'a tooltip: names through esc; widths numbers',
   },
   'web/js/schematic-render.js': {
     'content()': 'the view: labels through esc; kinds and gates constants (core/schematic.js); coordinates numbers',
   },
   'web/js/schematic-view.js': {
-    '` <svg class="sch-svg" xmlns="${SVGNS}"><g class="sch-vp"></g></svg> <div class=… #64fa8c44': 'the frame: the SVG namespace and constant icons',
-    'html': 'the breadcrumb: paths, labels and the title through esc',
+    'crumbsHtml(bc, meta.title)': 'the breadcrumb: paths, labels and the title through esc',
   },
   'web/js/side-fold.js': {
     'foldChevron(folded ? away : toward)': 'a constant chevron',
@@ -235,7 +135,7 @@ const REVIEWED_HTML = {
     'symbolSvg(s, def)': "sch-svg.js's symbolSvg: pin and module names through its esc; geometry numbers (#3755)",
   },
   'web/js/symbol-info.js': {
-    'svg': "the symbol's drawing (opts.draw: sch-svg.js's symbolSvg), escaped as it is",
+    "opts.draw ? opts.draw(d.sym, d.def) : ''": "the symbol's drawing (opts.draw: sch-svg.js's symbolSvg), escaped as it is",
     'opts.highlight ? opts.highlight(d.hdl[hdlLang], hdlLang) : esc(d.hdl[hdlLang])': 'HDL through highlightHdl or esc',
   },
   'web/js/asm-editor.js': {
@@ -264,6 +164,18 @@ const REVIEWED_HTML = {
   'web/js/isim-tree.js': {
     "`<span class=\"twisty\">${hasKids ? (inst._isimOpen === false ? '▸' : '▾') : ''}</… #6101c7a1": "an instance's row: its name and module through esc, constant icons; badgesHtml: the module's language badges, from a fixed list",
     '`<span class="twisty">▸</span><span class="ico">${ICON.top}</span><span class="l… #bf644f05': "a top module's row: its name through esc, a constant icon; badgesHtml: its language badges, from a fixed list",
+  },
+  'web/js/adopt-style.js': {
+    'withoutStyles(html, css)': "writePage: the print views' page (print-doc.js printPageHtml, print.js printHtml) without its <style> elements",
+  },
+  'web/js/print-doc.js': {
+    'printPageHtml({ title: v.title || d.title, meta, body: v.body, css: v.css, app: … #0f1cc0f3': "a view's printed page: the title and meta through esc, the view's body (its own print view's)",
+    'printPageHtml({ title, meta, body: textBody(d.editor.getValue(), langOf(d.path |… #3fc7dd7b': "a text's printed page: the title and meta through esc, the text through highlightHdl / esc",
+    'printPageHtml({ title: d.title, meta, body: domSnapshot(d.el, { drop: CHROME }),… #726b3a78': "a document's printed page: the title and meta through esc, the body the live DOM's snapshot",
+  },
+  'web/schematic-demo.html': {
+    "design.top ? li(design.top) : ''": "the hierarchy: the instances' paths, names and modules through esc",
+    's.text.split(\'\\n\').map((l, i) => i + 1 === line ? `<span class="hl"><span class=… #c59cc282': "the source's lines through esc; line numbers",
   },
 };
 
@@ -336,18 +248,126 @@ function ternary(a) {
   }
 }
 
-const ESCAPING = /^(?:esc|xesc|escXml|escAttr|svgText|highlightHdl)\(/;
-const ICON_ONLY = /^(?:icons|ICON|ICONS|DESIGN_ICON)(?:\.\w+|\[(?:\w+|'\w+'|"\w+")\])$/;
-/** Whether an HTML argument is safe by its form: a constant string, a constant icon, an escaping helper's call, or a
- *  template whose every value is one of these. */
-export function safeHtmlArg(arg) {
+const ESCAPERS = new Set(['esc', 'xesc', 'escXml', 'escAttr', 'svgText', 'highlightHdl']);
+const ESCAPING = new RegExp(`^(?:${[...ESCAPERS].join('|')})\\(`);
+// The module constants (#7168 2d): a module-level `const` (an icon table, a string, a function that wraps one) whose value
+// reads nothing but strings, its own parameters and other module constants, of its module or imported from one, and
+// that nothing changes but to another constant (icons.js's icons.truthtable = icons.algebra). An entry of such a table,
+// by any key, is a constant: an unknown or inherited one (constructor, __proto__) is undefined or a function's text,
+// never HTML from data.
+const KEYWORDS = new Set(['true', 'false', 'null', 'undefined', 'typeof', 'void', 'new', 'in', 'of', 'instanceof']);
+/** An expression's code with its strings' and templates' text blanked out (a template's ${…} kept), comments dropped. */
+function codeOf(x) {
+  let out = '';
+  for (let i = 0; i < x.length;) {
+    const c = x[i];
+    if (c === '/' && x[i + 1] === '/') { while (i < x.length && x[i] !== '\n') i++; continue; }
+    if (c === '/' && x[i + 1] === '*') { const j = x.indexOf('*/', i + 2); i = j < 0 ? x.length : j + 2; continue; }
+    if (c === "'" || c === '"') { i++; while (i < x.length && x[i] !== c) i += x[i] === '\\' ? 2 : 1; i++; out += ' "" '; continue; }
+    if (c === '`') {
+      for (i++; i < x.length && x[i] !== '`';) {
+        if (x[i] === '\\') i += 2;
+        else if (x[i] === '$' && x[i + 1] === '{') { const j = exprEnd(x, i + 2, '}'); out += ` (${codeOf(x.slice(i + 2, j))}) `; i = j + 1; }
+        else i++;
+      }
+      i++; out += ' "" '; continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
+/** The names an expression reads: its identifiers but property names (.x, an object's x:) and keywords; an arrow
+ *  function's own parameters aside. */
+export function namesRead(x) {
+  const code = codeOf(x), own = new Set();
+  const arrow = /^\s*(?:\(([^()]*)\)|([\w$]+))\s*=>/.exec(code);
+  if (arrow) for (const p of (arrow[1] ?? arrow[2]).split(',')) { const m = /^\s*([\w$]+)/.exec(p); if (m) own.add(m[1]); }
+  const out = new Set();
+  for (const m of code.matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)) {
+    const before = code.slice(0, m.index), after = code.slice(m.index + m[0].length);
+    if (/[{,]\s*$/.test(before) && /^\s*:/.test(after)) continue;
+    if (!KEYWORDS.has(m[0]) && !own.has(m[0])) out.add(m[0]);
+  }
+  return out;
+}
+/** A source's module-level consts [{ name, value }] and imports from web/js modules [{ name, as, from }]. */
+function declarations(src) {
+  const decls = [], imports = [];
+  for (const m of src.matchAll(/^(?:export )?const ([\w$]+) = /gm)) {
+    const at = m.index + m[0].length;
+    // (its other declarators: const A = …, B = …)
+    const [value, ...more] = operands(src.slice(at, exprEnd(src, at, ';\n')), ',');
+    decls.push({ name: m[1], value });
+    for (const d of more) { const n = /^\s*([\w$]+)\s*=([\s\S]*)$/.exec(d); if (n) decls.push({ name: n[1], value: n[2] }); }
+  }
+  for (const m of src.matchAll(/^import \{([^}]*)\} from '\.\/([\w-]+\.js)'/gm)) {
+    for (const part of m[1].split(',')) {
+      const n = /^\s*([\w$]+)(?:\s+as\s+([\w$]+))?\s*$/.exec(part);
+      if (n) imports.push({ name: n[1], as: n[2] ?? n[1], from: `web/js/${m[2]}` });
+    }
+  }
+  return { decls, imports };
+}
+/** The names of `consts` a source changes but to a constant: an entry assigned another value (NAME.x = v, NAME[k] = v),
+ *  added to (+=), Object.assign'd or deleted. */
+function changedNames(src, consts) {
+  const out = new Set();
+  for (const m of src.matchAll(/(?<![.\w$])([\w$]+)(?:\.[\w$]+|\[[^\]\n]*\])\s*(=(?!=)|[-+*/%|&^]=)\s*/g)) {
+    if (!consts.has(m[1])) continue;
+    const at = m.index + m[0].length;
+    if (m[2] !== '=' || ![...namesRead(src.slice(at, exprEnd(src, at, ';\n')))].every(n => consts.has(n))) out.add(m[1]);
+  }
+  for (const m of src.matchAll(/\bObject\.assign\(\s*([\w$]+)|\bdelete\s+([\w$]+)/g)) if (consts.has(m[1] ?? m[2])) out.add(m[1] ?? m[2]);
+  return out;
+}
+/** The module constants of each source ({ file: src }): file -> Set of the names, its own and those it imports. */
+export function moduleConstants(sources) {
+  const parsed = Object.fromEntries(Object.entries(sources).map(([f, src]) => [f, declarations(src)]));
+  const banned = new Set();   // (`${file}\0${name}`: changed but to a constant, there or where it is imported)
+  for (;;) {
+    const out = Object.fromEntries(Object.keys(sources).map(f => [f, new Set()]));
+    for (let more = true; more;) {
+      more = false;
+      for (const [f, { decls, imports }] of Object.entries(parsed)) {
+        const add = n => { if (!out[f].has(n) && !banned.has(`${f}\0${n}`)) { out[f].add(n); more = true; } };
+        for (const i of imports) if (out[i.from]?.has(i.name)) add(i.as);
+        for (const d of decls) if ([...namesRead(d.value)].every(n => out[f].has(n) || ESCAPERS.has(n))) add(d.name);
+      }
+    }
+    const before = banned.size;
+    for (const [f, { imports }] of Object.entries(parsed)) {
+      for (const n of changedNames(sources[f], out[f])) {
+        banned.add(`${f}\0${n}`);
+        for (const i of imports) if (i.as === n) banned.add(`${i.from}\0${i.name}`);
+      }
+    }
+    if (banned.size === before) return out;
+  }
+}
+/** Whether `a` is a module constant, or an entry of one (NAME.x, NAME[any key]). */
+function constantEntry(a, consts) {
+  const m = /^([\w$]+)/.exec(a);
+  if (!m || !consts.has(m[1])) return false;
+  let i = m[1].length;
+  while (i < a.length) {
+    if (a[i] === '.' && /^\.[\w$]+/.test(a.slice(i))) i += /^\.[\w$]+/.exec(a.slice(i))[0].length;
+    else if (a[i] === '[') i = exprEnd(a, i + 1, ']') + 1;
+    else return false;
+  }
+  return i === a.length;
+}
+/** Whether an HTML argument is safe by its form: a constant string, a module constant or its entry (`consts`: an
+ *  icon table's), an escaping helper's call, a template whose every value is one of these, a choice between them, a
+ *  concatenation or an || of them. */
+export function safeHtmlArg(arg, consts = new Set()) {
   const a = arg.trim();
-  if (a[0] === '(' && exprEnd(a, 1) === a.length - 1) return safeHtmlArg(a.slice(1, -1));
+  const safe = x => safeHtmlArg(x, consts);
+  if (constantEntry(a, consts)) return true;
+  if (a[0] === '(' && exprEnd(a, 1) === a.length - 1) return safe(a.slice(1, -1));
   // (a choice between safe values, its condition never in the HTML; a concatenation or an || of safe values: #7168 2c)
   const t = ternary(a);
-  if (t) return safeHtmlArg(t[1]) && safeHtmlArg(t[2]);
-  for (const op of ['||', '+']) { const p = operands(a, op); if (p.length > 1) return p.every(safeHtmlArg); }
-  if (ICON_ONLY.test(a)) return true;
+  if (t) return safe(t[1]) && safe(t[2]);
+  for (const op of ['||', '+']) { const p = operands(a, op); if (p.length > 1) return p.every(safe); }
   if (ESCAPING.test(a)) return exprEnd(a, a.indexOf('(') + 1) === a.length - 1;
   if (/^['"]/.test(a)) return exprEnd(a, 0, '+?:|&') === a.length && constantAt(a, 0);
   if (a[0] !== '`' || exprEnd(a, 0, '+?:|&,.[(') !== a.length) return false;
@@ -357,7 +377,7 @@ export function safeHtmlArg(arg) {
     else if (a[i] === '$' && a[i + 1] === '{') { const j = exprEnd(a, i + 2, '}'); values.push(a.slice(i + 2, j)); i = j + 1; }
     else i++;
   }
-  return values.every(safeHtmlArg);
+  return values.every(safe);
 }
 
 /** The HTML of a source that reaches its sinks: { line, arg, raw } for each trustedHtml(…) argument and h()'s html:
@@ -386,7 +406,8 @@ export function argKey(arg) {
 }
 
 test('the Trusted Types scanner: a sink takes trustedHtml(…), whose argument is safe by its form or a reviewed one', () => {
-  const safe = safeHtmlArg;
+  const tables = new Set(['ICON', 'icons']);   // (module constants: icon tables)
+  const safe = a => safeHtmlArg(a, tables);
   assert.ok(safe("'<b>x</b>'"));
   assert.ok(safe('`<svg class="a"><rect/></svg>`'));
   assert.ok(safe('ICON.more') && safe('ICON[icon]') && safe("icons['file']"));
@@ -399,7 +420,7 @@ test('the Trusted Types scanner: a sink takes trustedHtml(…), whose argument i
   assert.ok(!safe("'<b>' + name"));
   assert.ok(!safe('esc(a) + b'), 'more than the helper alone');
   assert.ok(!safe('`<b>`.replace(x, y)'), 'a template given to something else');
-  assert.ok(!safe("ICON['g' + t]"));
+  assert.ok(safe("ICON['g' + t]"), "a constant table's entry, by any key");
   assert.ok(!safe("x ? '<b>' : name"));
   assert.ok(!safe('`${`${name}`}`'), 'a nested template is checked too');
   // (a choice, a concatenation, an || of safe values: #7168 2c)
@@ -442,41 +463,83 @@ test('the Trusted Types scanner: a sink takes trustedHtml(…), whose argument i
   assert.deepEqual(raw, [3, 4, 8], "a string, even an empty one, a value not through the policy, a sink by its name");
 });
 
-test("Trusted Types: every HTML sink of the converted areas goes through trustedHtml(…), safe by its form or reviewed (#7168)", () => {
+test('the Trusted Types scanner: every spelling of a sink given a string is one not through the policy (#2986)', () => {
+  const raw = src => trustedSinks(src).raw.length;
+  for (const sink of ['el.innerHTML = X;', 'el.innerHTML += X;', 'el.outerHTML = X;', "el.insertAdjacentHTML('beforeend', X);",
+    'document.write(X);', "el['innerHTML'] = X;", 'Object.assign(el, { innerHTML: X });', 'frame.srcdoc = X;',
+    "new DOMParser().parseFromString(X, 'image/svg+xml');", 'el.setHTMLUnsafe(X);', 'Document.parseHTMLUnsafe(X);',
+    'range.createContextualFragment(X);']) {
+    assert.equal(raw(sink.replace('X', "''")), 1, sink);
+    assert.equal(raw(sink.replace('X', 'name')), 1, sink);
+    assert.equal(raw(sink.replace('X', 'trustedHtml(name)')), 0, sink);
+  }
+  assert.equal(raw("const prop = 'innerHTML'; el[prop] = x;"), 1, "a property named in a string: el[prop] =");
+  assert.equal(raw('if (a.innerHTML === b) x();'), 0, 'a comparison is no sink');
+  assert.equal(raw('const s = host.outerHTML;'), 0, 'reading is no sink');
+  assert.equal(raw('const { title, html } = view;') + trustedSinks('const { title, html } = view;').args.length, 0, 'a destructuring is no sink');
+  assert.deepEqual(trustedSinks("h('div', { html, title: 't' })").args, [{ line: 1, arg: 'html' }], "h()'s { html } shorthand");
+  // (a module's own constant string, by its name: safe as the string is)
+  // (a module constant, by its name: a constant string, a table of them, a function wrapping one; or an entry of one, by
+  // any key; imported from another module's too; never one that is changed but to a constant, #7168 2d)
+  const c = moduleConstants({
+    'web/js/a.js': [
+      "const S = (body, vb = '0 0 16 16') => `<svg viewBox=\"${vb}\">${body}</svg>`;",
+      "const FOLDER = '<path/>';",
+      "export const icons = { file: S(FOLDER + '<path/>'), 'a-b': '<i/>' };",
+      'icons.old = icons.file;',
+      "export const DOTS = '<svg/>';",
+      'const T = `<b>${x}</b>`;',
+      "let L = '<i/>';",
+      "const DATA = { a: '<b/>', b: name };",
+      "const MADE = makeIcons();",
+      "const CHANGED = { a: '<b/>' };",
+      'CHANGED[k] = userText;',
+      "const ASSIGNED = { a: '<b/>' };",
+      'Object.assign(ASSIGNED, more);',
+    ].join('\n'),
+    'web/js/b.js': "import { icons as I, DOTS } from './a.js';\nimport { ICON } from './c.js';\nexport const DESIGN = I.file;",
+    'web/js/c.js': "export const ICON = { a: '<b/>' };",
+    'web/js/d.js': "import { ICON } from './c.js';\nICON.x = window.name;",
+  });
+  assert.deepEqual([...c['web/js/a.js']].sort(), ['DOTS', 'FOLDER', 'S', 'icons']);
+  assert.deepEqual([...c['web/js/b.js']].sort(), ['DESIGN', 'DOTS', 'I']);
+  assert.deepEqual([...c['web/js/c.js']], [], 'a table another module changes to data');
+  const ca = c['web/js/a.js'], cb = c['web/js/b.js'];
+  assert.ok(safeHtmlArg('DOTS', ca) && safeHtmlArg('`${DOTS}<b>x</b>`', ca) && safeHtmlArg('icons.file', ca));
+  assert.ok(safeHtmlArg('icons[key]', ca) && safeHtmlArg("icons[a.b[c]] || ''", ca) && safeHtmlArg('icons.file', ca));
+  assert.ok(safeHtmlArg('I[name]', cb) && safeHtmlArg('DESIGN', cb));
+  assert.ok(!safeHtmlArg('T', ca) && !safeHtmlArg('L', ca) && !safeHtmlArg('DOTS', new Set()), 'not a module constant');
+  assert.ok(!safeHtmlArg('DATA[k]', ca) && !safeHtmlArg('MADE[k]', ca), 'a table with data in it, or made by a call');
+  assert.ok(!safeHtmlArg('CHANGED[k]', ca) && !safeHtmlArg('ASSIGNED.a', ca), 'a table changed to data');
+  assert.ok(!safeHtmlArg('S(name)', ca) && !safeHtmlArg('icons[k](x)', ca) && !safeHtmlArg('icons.file.replace(a, b)', ca), 'a call of one');
+});
+
+// web/js's sources and the pages' inline scripts (web/*.html): [{ f, src, line }], line the source's first line in its file
+const sources = () => [
+  ...files().map(f => ({ f, src: fs.readFileSync(path.join(ROOT, f), 'utf8'), line: 1 })),
+  ...fs.readdirSync(path.join(ROOT, 'web')).filter(f => f.endsWith('.html')).map(f => `web/${f}`)
+    .flatMap(f => inlineScripts(fs.readFileSync(path.join(ROOT, f), 'utf8')).map(({ src, line }) => ({ f, src, line }))),
+];
+
+test("Trusted Types: every HTML sink of web/js and the pages' scripts goes through trustedHtml(…), safe by its form or reviewed (#7168)", () => {
   const raw = [], unreviewed = [], used = new Set();
-  for (const f of TRUSTED_FILES) {
-    const s = trustedSinks(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-    raw.push(...s.raw.map(l => `${f}:${l}`));
+  const all = sources(), consts = moduleConstants(Object.fromEntries(files().map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')])));
+  for (const { f, src, line: first } of all) {
+    const s = trustedSinks(src);
+    raw.push(...s.raw.map(l => `${f}:${first + l - 1}`));
     for (const { line, arg } of s.args) {
-      if (safeHtmlArg(arg)) continue;
+      if (safeHtmlArg(arg, consts[f] ?? moduleConstants({ [f]: src })[f]) || (f === 'web/js/dom.js' && arg === 'v')) continue;   // (h()'s html: itself, each call site checked on its own)
       const k = argKey(arg);
       if (REVIEWED_HTML[f]?.[k]) used.add(`${f}\0${k}`);
-      else unreviewed.push(`${f}:${line}: ${JSON.stringify(k)}`);
+      else unreviewed.push(`${f}:${first + line - 1}: ${JSON.stringify(k)}`);
     }
   }
   assert.deepEqual(raw, [], 'a sink given a string: trustedHtml(…) it, or empty the element with replaceChildren()');
   assert.deepEqual(unreviewed, [], 'HTML built from a value: escape every project text (esc…) or list the argument in REVIEWED_HTML with its reason');
   const stale = Object.entries(REVIEWED_HTML).flatMap(([f, r]) => Object.keys(r).filter(k => !used.has(`${f}\0${k}`)).map(k => `${f}: ${k}`));
   assert.deepEqual(stale, [], 'a reviewed argument no longer there: take it out of REVIEWED_HTML');
-  assert.deepEqual(Object.keys(REVIEWED_HTML).filter(f => !TRUSTED_FILES.includes(f)), []);
-  assert.deepEqual(TRUSTED_FILES.filter(f => !files().includes(f)), [], 'a converted file gone');
-});
-
-// the pages' inline scripts (web/*.html), reviewed as REVIEWED above (#2986)
-const REVIEWED_PAGES = {
-  'web/schematic-demo.html': 2,       // the hierarchy's names and the source's lines through esc; line numbers
-};
-
-test("every HTML sink of the pages' inline scripts (web/*.html) is a constant string or a reviewed one", () => {
-  const got = {}, where = {};
-  for (const f of fs.readdirSync(path.join(ROOT, 'web')).filter(f => f.endsWith('.html')).map(f => `web/${f}`)) {
-    const s = inlineScripts(fs.readFileSync(path.join(ROOT, f), 'utf8'))
-      .flatMap(({ src, line }) => nonConstantSinks(src).map(x => `${f}:${line + x.line - 1}: ${x.text}`));
-    if (s.length) { got[f] = s.length; where[f] = s; }
-  }
-  const unreviewed = Object.keys(got).filter(f => got[f] > (REVIEWED_PAGES[f] || 0)).flatMap(f => where[f]);
-  assert.deepEqual(unreviewed, [], 'HTML built from a non-constant string: use textContent, or escape every project text (esc) and list the page in REVIEWED_PAGES');
-  assert.deepEqual(Object.fromEntries(Object.keys(REVIEWED_PAGES).filter(f => (got[f] || 0) < REVIEWED_PAGES[f]).map(f => [f, got[f] || 0])), {});
+  // (no reviewed argument a bare variable: the call of the function that builds it, or its code)
+  assert.deepEqual(Object.entries(REVIEWED_HTML).flatMap(([f, r]) => Object.keys(r).filter(k => /^[\w$]+$/.test(k)).map(k => `${f}: ${k}`)), []);
 });
 
 // The style sheets web/js writes (#6934): a project's text in a selector or a value could end its string and add rules of

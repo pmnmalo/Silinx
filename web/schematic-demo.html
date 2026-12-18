@@ -46,6 +46,7 @@
     import { LIBRARIES } from './js/schematic-demo-data.js';
     // every text put into innerHTML, its attributes' too (#484: a Verilog escaped identifier may hold < " &)
     import { esc } from './js/dom.js';
+    import { trustedHtml } from './js/trusted-html.js';
 
     const $ = id => document.getElementById(id);
     const status = t => { $('status').textContent = t; };
@@ -77,7 +78,7 @@
       $('libSel').value = key;
       sources = L.sources;
       lib = compile(sources);
-      $('topSel').innerHTML = '';
+      $('topSel').replaceChildren();
       for (const t of L.tops) $('topSel').add(new Option(t, t));
       elab(L.tops[0]);
     }
@@ -96,7 +97,7 @@
 
     function renderTree() {
       const li = i => `<li><div class="row" data-path="${esc(i.path)}"><span class="twisty">${i.children?.length ? '▾' : ''}</span>${esc(i.name)} <span style="color:var(--muted)">(${esc(i.module)})</span></div>${i.children?.length ? `<ul>${i.children.map(li).join('')}</ul>` : ''}</li>`;
-      $('tree').innerHTML = design.top ? li(design.top) : '';
+      $('tree').innerHTML = trustedHtml(design.top ? li(design.top) : '');
     }
     $('tree').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) open(r.dataset.path); });
 
@@ -118,7 +119,7 @@
       const s = sources.find(x => x.path === file);
       $('srcCaption').textContent = `Source — ${file}:${line}`;
       if (!s) { $('srcText').textContent = '(source not available)'; return; }
-      $('srcText').innerHTML = s.text.split('\n').map((l, i) => i + 1 === line ? `<span class="hl"><span class="ln">${i + 1}</span>${esc(l)}</span>` : `<span class="ln">${i + 1}</span>${esc(l)}\n`).join('');
+      $('srcText').innerHTML = trustedHtml(s.text.split('\n').map((l, i) => i + 1 === line ? `<span class="hl"><span class="ln">${i + 1}</span>${esc(l)}</span>` : `<span class="ln">${i + 1}</span>${esc(l)}\n`).join(''));
       const hl = $('srcText').querySelector('.hl');
       if (hl) hl.scrollIntoView({ block: 'center' });
       if (!quiet) status(`Opened source ${file}:${line}`);

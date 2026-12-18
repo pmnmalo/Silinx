@@ -35,6 +35,7 @@ import { hasSymbols } from '/core/source-symbols.js';
 import { syntaxOf, syntaxNow, hasSyntax } from './editor-modes.js';
 import { peersField, peerSetter } from './editor-peers.js';
 import { peerSelField, peerSelSetter, textSelection } from './editor-peer-sel.js';
+import { trustedHtml } from './trusted-html.js';
 
 export { SNIPPETS, snippetsFor, instTemplate } from './editor-templates.js';
 export { viewMenu } from './editor-view.js';   // (its toolbar's ⋮ menu, #6426: loaded with the editor)
@@ -460,7 +461,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
       if (!word) return;
       const info = lookupSym(word);
       if (!info) return;
-      tip.innerHTML = `<b>${esc(info.name)}</b> <span class="k">${esc(info.kind)}</span>${info.detail ? `<div class="d">${esc(info.detail)}</div>` : ''}`;
+      tip.innerHTML = trustedHtml(`<b>${esc(info.name)}</b> <span class="k">${esc(info.kind)}</span>${info.detail ? `<div class="d">${esc(info.detail)}</div>` : ''}`);
       tip.style.left = `${ev.clientX + 12}px`;
       tip.style.top = `${ev.clientY + 14}px`;
       tip.style.display = 'block';

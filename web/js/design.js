@@ -56,7 +56,7 @@ export const addFromFolderDialog = viaMenus('addFromFolderDialog');
 export function renderHierarchy() {
   const host = $('hier');
   const focused = host.contains(document.activeElement) ? (document.activeElement.closest('.badge') ? 'badge' : 'tree') : null;
-  host.innerHTML = '';
+  host.replaceChildren();
   // (no project: nothing, its Design page is not shown then: the Start page's New Project and Open Project, #5284)
   if (!S.project) return;
   const pj = S.project;

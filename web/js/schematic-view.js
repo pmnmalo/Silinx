@@ -446,6 +446,21 @@ const ICON = {
   up: '<svg viewBox="0 0 16 16"><path d="M8 2L3 7h3v6h4V7h3z" fill="#f4c542" stroke="#8a6500"/></svg>',
 };
 
+// a schematic view's breadcrumb `bc` and its `title`: paths, labels and the title through esc
+function crumbsHtml(bc, title) {
+  let html = '';
+  if (bc.length) {
+    html = bc.map((b, i) => {
+      const last = i === bc.length - 1;
+      return (i ? '<span class="sch-crumb-sep">›</span>' : '') +
+        (last ? `<span class="sch-crumb cur" title="${esc(b.path ?? '')}">${esc(b.label ?? b.path)}</span>`
+              : `<a class="sch-crumb" data-i="${esc(i)}" title="${esc(b.path ?? '')}">${esc(b.label ?? b.path)}</a>`);
+    }).join('');
+  }
+  if (title) html += `<span class="sch-title">${esc(title)}</span>`;
+  return html;
+}
+
 // ------------------------------------------------------------------ the viewer
 export function mountSchematic(container, opts = {}) {
   const { onOpenInstance, onOpenSource, onSelect } = opts;
@@ -546,17 +561,7 @@ export function mountSchematic(container, opts = {}) {
   // ---------------- toolbar / breadcrumb
   function renderCrumbs() {
     const bc = Array.isArray(meta.breadcrumb) ? meta.breadcrumb : [];
-    let html = '';
-    if (bc.length) {
-      html = bc.map((b, i) => {
-        const last = i === bc.length - 1;
-        return (i ? '<span class="sch-crumb-sep">›</span>' : '') +
-          (last ? `<span class="sch-crumb cur" title="${esc(b.path ?? '')}">${esc(b.label ?? b.path)}</span>`
-                : `<a class="sch-crumb" data-i="${esc(i)}" title="${esc(b.path ?? '')}">${esc(b.label ?? b.path)}</a>`);
-      }).join('');
-    }
-    if (meta.title) html += `<span class="sch-title">${esc(meta.title)}</span>`;
-    crumbs.innerHTML = trustedHtml(html);
+    crumbs.innerHTML = trustedHtml(crumbsHtml(bc, meta.title));
     upBtn.disabled = bc.length < 2;
   }
   function goUp() {

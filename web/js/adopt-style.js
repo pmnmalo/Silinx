@@ -4,6 +4,8 @@
 // style, a drawing's comparison's colours, the print views' pages (written into a window that inherits the page's
 // policy) and CodeMirror's (style-mod-adopted.js) go this way.
 
+import { trustedHtml } from './trusted-html.js';
+
 /** A style sheet of `css` adopted by `doc` (after its others; its text kept as written, `text`: a print view's page
  *  read back whole) -> a function that removes it. */
 export function adoptStyle(css, doc = document) {
@@ -19,8 +21,13 @@ export function adoptStyle(css, doc = document) {
  *  left, so that one whose removal joins another's halves (`<sty<style></style>le>`) goes too (#7294). */
 export function writePage(win, html) {
   const css = [];
+  win.document.open(); win.document.write(trustedHtml(withoutStyles(html, css))); win.document.close();
+  for (const text of css) adoptStyle(text, win.document);
+}
+
+/** The page `html` with its <style> elements taken out, their text pushed onto `css`. */
+function withoutStyles(html, css) {
   let rest = html, was;
   do { was = rest; rest = rest.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (m, text) => { css.push(text); return ''; }); } while (rest !== was);
-  win.document.open(); win.document.write(rest); win.document.close();
-  for (const text of css) adoptStyle(text, win.document);
+  return rest;
 }

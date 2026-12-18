@@ -231,7 +231,7 @@ function rowTags(tags) {
   }));
 }
 function renderProcessTree(host, defs) {
-  host.innerHTML = '';
+  host.replaceChildren();
   const tree = h('ul', { class: 'tree' });
   const add = (ul, p) => {
     const li = h('li', { 'data-proc': p.id || null });   // (the Tasks interface leaves other tasks' groups out of Implement: #923)
