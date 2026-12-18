@@ -167,8 +167,13 @@ whose question it answers, never under a name of its own.
   Simulate's button carries the simulation's checks' state dot and Implement's the implementation's, their tips the dot's
   meaning. The bar always has its four buttons: Collaborate is off when there is no Collaboration tab (no git and no live
   sharing). **With no project open** every button of the task bar is off, and the document area shows **Start**, with
-  the Start page's icon (the side panel's home) and "Open or create a project." (with a project and no document open, the
-  task's name and what to do; Simulate's, with the Simulation tab in front).
+  the Start page's icon (the side panel's home) and "Open or create a project.". **With a project and no document open**
+  the document area shows the landing page of the task bar's button pressed (#8872, the maintainer's request): its icon,
+  its name and what to do there, in its side panel's tab. Design's (the pen): "Open a source from the Design panel.";
+  Simulate's (the wave): its test benches' line (none yet: the wizard or SSim's stimuli; a bench of several devices: Simulate
+  Bench and Simulate Node); Implement's (the lightning bolt): "Run the implementation's processes from the Implementation
+  panel."; Collaborate's (the branch): "Share the project, live or as a copy, or keep it in a Git repository, from the
+  Collaboration panel.". A landing page has no button: the actions are its side panel's.
 - **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
   Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the list of
   the project's **test benches** alone, one under the other, as SSim lists them (#8875, the maintainer's decision,
