@@ -1,16 +1,15 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The Simulation tab's hierarchy (#8650): the design's modules as the Design pane shows them (its roots, the top first,
-// each module's instances under it down the hierarchy), each test bench under the module it tests (its unit under test),
-// as ISE's Simulation view relates them; a test bench whose unit under test is not found (it instantiates no module of
-// the design) loose, under the device: a multi-device project's nodes' (web/js/bench-simulate-ui.js). A single device's
-// tab lists its test benches instead (#8840: simBenches, the MCP's project_info's, server/mcp-projects.js; the tab's rows
-// web/js/tasks-sim-panel.js). Isomorphic (browser + Node).
+// The Simulation tab's list (#8875, the maintainer's decision: its test benches alone, one under the other; #8840 a single
+// device's, the design's hierarchy with each test bench under the module it tests before, #8650): each test bench with the
+// module it tests (its unit under test) and its instances under it, as SSim's Instances show them; a single device's, a
+// Circuit project's and each device's of a bench of several devices (web/js/tasks-sim-rows.js), the MCP's project_info's
+// (server/mcp-projects.js). Isomorphic (browser + Node).
 //
 //   uutOf(bench, { instancesOf, isDesign })     the bench's unit under test: { module, inst }, or null
-//   simHierarchy({ roots, benches, instancesOf, skip })   { rows, loose }: rows [{ module, inst, benches, children }]
-//   simBenches({ benches, instancesOf, skip })  the single device's Simulation tab since #8840: its test benches, each
-//                                               with its instances under it (its unit under test's among them)
-//   libSimBenches(lib, { isBench }), simBenchLines(list)   the same of a compiled library, and as text (the MCP's)
+//   simBenches({ benches, instancesOf, skip })  the Simulation tab's test benches, each with its unit under test and its
+//                                               instances under it (its unit under test's among them)
+//   libSimBenches(lib, { isBench, deviceOf })   the same of a compiled library (each its device, a bench of several devices')
+//   simBenchLines(list)                         as text (the MCP's), each test bench naming the module it tests (#8875)
 
 import { instanceOrder, instancesOf as instancesOfMod, naturalCompare } from './hier-order.js';
 
@@ -41,31 +40,10 @@ export function uutOf(bench, { instancesOf, isDesign }) {
   return { module: top.module, inst: top.name };
 }
 
-/** The hierarchy of the design's `roots` (module names, in the Design pane's order) with the test benches `benches` under
- *  the modules they test: `rows` [{ module, inst (null: a root), benches: [{ name, inst }], children }], each test bench
- *  under its unit under test's first row (depth first, the top first); `loose` the test benches whose unit under test has
- *  no row ([{ name, uut }]: uut its module, or null). `skip(module)`: a module that has no row (a circuit's part, #4216). */
-export function simHierarchy({ roots, benches = [], instancesOf, skip = () => false }) {
-  const benchSet = new Set(benches.map(lc));
-  const isDesign = n => !benchSet.has(lc(n)) && !skip(n) && instancesOf(n) != null;
-  const uuts = benches.map(name => ({ name, uut: uutOf(name, { instancesOf, isDesign }) }));
-  const placed = new Set();
-  const node = (module, inst, above) => {
-    const mine = uuts.filter(b => b.uut && !placed.has(b.name) && lc(b.uut.module) === lc(module));
-    for (const b of mine) placed.add(b.name);
-    const up = [...above, lc(module)];
-    // (a module that holds itself: a leaf where it comes back, as the Design pane's)
-    const kids = above.includes(lc(module)) ? [] : (instancesOf(module) || []).filter(k => !skip(k.module) && !benchSet.has(lc(k.module)));
-    return { module, inst, benches: mine.map(b => ({ name: b.name, inst: b.uut.inst })), children: kids.map(k => node(k.module, k.name, up)) };
-  };
-  const rows = roots.filter(r => !benchSet.has(lc(r))).map(r => node(r, null, []));
-  const loose = uuts.filter(b => !placed.has(b.name)).map(b => ({ name: b.name, uut: b.uut?.module ?? null }));
-  return { rows, loose };
-}
-
-/** The Simulation tab's list (#8840: a single device's, in place of the hierarchy above): each test bench of `benches`
+/** The Simulation tab's list (#8840, #8875): each test bench of `benches`
  *  [{ name, uut: { module, inst } or null, children }], its instances under it down the hierarchy as SSim's Instances show
- *  them ([{ module, inst, uut (its unit under test's row), children }]); `instancesOf` and `skip` as simHierarchy's. */
+ *  them ([{ module, inst, uut (its unit under test's row), children }]); `instancesOf(name)`: a module's instances [{ name, module }] (null: no module of that name); `skip(module)`: a
+ *  module that has no row (a circuit's part, #4216). */
 export function simBenches({ benches = [], instancesOf, skip = () => false }) {
   const benchSet = new Set(benches.map(lc));
   const isDesign = n => !benchSet.has(lc(n)) && !skip(n) && instancesOf(n) != null;
@@ -81,25 +59,36 @@ export function simBenches({ benches = [], instancesOf, skip = () => false }) {
   });
 }
 
-/** simBenches of the compiled library `lib` (core/compile.js): `isBench(file)` a test bench's file (its role sim). */
-export function libSimBenches(lib, { isBench }) {
+/** simBenches of the compiled library `lib` (core/compile.js): `isBench(file)` a test bench's file (its role sim);
+ *  `deviceOf(file)`: a bench of several devices' device a test bench's file is in (#8875), each test bench's `device` then,
+ *  the list by device (in `devices`' order) then by name. */
+export function libSimBenches(lib, { isBench, deviceOf = null, devices = [] }) {
   const mods = [...lib.modules.values()].filter(m => m.kind !== 'package');
   const benches = mods.filter(m => isBench(m.file)).map(m => m.name).sort(naturalCompare);
   const instancesOf = n => { const m = lib.modules.get(lc(n)); return m ? instanceOrder(instancesOfMod(m)) : null; };
-  return simBenches({ benches, instancesOf });
+  const list = simBenches({ benches, instancesOf });
+  if (!deviceOf) return list;
+  const at = d => { const i = devices.indexOf(d); return i < 0 ? devices.length : i; };
+  return list.map(b => ({ ...b, device: deviceOf(lib.modules.get(lc(b.name))?.file ?? '') ?? null }))
+    .sort((a, b) => at(a.device) - at(b.device) || String(a.device ?? '').localeCompare(String(b.device ?? '')) || naturalCompare(a.name, b.name));
 }
 
-/** A simBenches list as text lines, two spaces a level: a test bench `name (test bench)`, each instance `inst : module`
- *  (its module's name alone when they are the same), its unit under test's `… (unit under test)`. */
+/** A simBenches list as text lines, two spaces a level: a test bench `name (test bench of module)` (the module it tests;
+ *  `name (test bench)`: none, #8875), each instance `inst : module` (its module's name alone when they are the same), its
+ *  unit under test's `… (unit under test)`; a test bench of a device (`device`, a bench of several devices') under its
+ *  device's line `device:`, as the Simulation tab lists them. */
 export function simBenchLines(list) {
   const out = [];
+  let device;
   const add = (n, depth) => {
     out.push(`${'  '.repeat(depth)}${lc(n.inst) !== lc(n.module) ? `${n.inst} : ${n.module}` : n.module}${n.uut ? ' (unit under test)' : ''}`);
     for (const c of n.children) add(c, depth + 1);
   };
   for (const b of list) {
-    out.push(`${b.name} (test bench)`);
-    for (const c of b.children) add(c, 1);
+    if (b.device && b.device !== device) out.push(`${(device = b.device)}:`);
+    const d = b.device ? 1 : 0;
+    out.push(`${'  '.repeat(d)}${b.name} (test bench${b.uut ? ` of ${b.uut.module}` : ''})`);
+    for (const c of b.children) add(c, d + 1);
   }
   return out;
 }

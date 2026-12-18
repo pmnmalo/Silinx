@@ -1,13 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The Simulation tab's rows under a device (#8650, web/js/tasks-sim-rows.js) on a compiled project: the device's roots as the
-// Design pane's (the top first; no test bench, no Library module but its top, none of the bench's own in a project with a
-// device, not the bench's circuit), its modules' hierarchy with each test bench's row under the module it tests (its row
-// told which instance its unit under test is), one with none found after them; the top's icon; ids by a prefix.
+// The Simulation tab's rows (#8875, web/js/tasks-sim-rows.js) on a compiled project: the test benches alone, one under the
+// other in the order given (no module's row of the design: #8650's tree gone), each told the module it tests and its meta
+// `(module)` (none: no meta), its instances under it as SSim's (`inst : module`, its unit under test's among them, a
+// circuit's parts none); the instances' names as the Design pane's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile } from '../core/compile.js';
 import { instancesOf } from '../core/hier-order.js';
-import { deviceRoots, simRows } from '../web/js/tasks-sim-rows.js';
+import { benchRows, instLabel, uutMeta } from '../web/js/tasks-sim-rows.js';
+import { designState } from '../web/js/state-design.js';
 
 const V = {
   'basys2/src/top.v': 'module top(input a, output y, output z);\n  mid m1(.a(a), .y(y));\n  inv u2(.a(a), .y(z));\nendmodule\n',
@@ -23,46 +24,43 @@ const V = {
 };
 const lib = compile(Object.entries(V).map(([p, text]) => ({ path: p, lang: 'verilog', role: /\/sim\//.test(p) ? 'sim' : 'design', text })));
 const role = (f) => (/\/sim\//.test(f) ? 'sim' : 'design');
-const appOf = (project) => ({
-  S: { project },
+const appOf = () => ({
   moduleInfo: (n) => { const m = lib.modules.get(String(n).toLowerCase()); return m ? { name: m.name, file: m.file, role: role(m.file), mod: m } : null; },
   instancesOf,
 });
-const PJ = { name: 'p', top: 'top', board: 'basys2', device: { part: 'xc3s250e', speed: '-4', package: 'cp132' } };
 const BENCHES = ['tb_empty', 'tb_inv', 'tb_mid', 'tb_top'];
-const bench = (name, inst) => ({ label: name, bench: true, inst, children: [] });
-// (the rows as `depth label`, a test bench's `[label] its unit under test's instance`)
-const lines = (defs, d = 0) => defs.flatMap((r) => [`${'  '.repeat(d)}${r.bench ? `[${r.label}] ${r.inst}` : `${r.label} ${r.ico}`}`, ...lines(r.children, d + 1)]);
+const bench = ({ name, uut, meta, children }) => ({ label: name, uut, meta, children });
+// (the rows as `depth label meta`)
+const lines = (defs, d = 0) => defs.flatMap((r) => [`${'  '.repeat(d)}${r.label}${r.meta ? ` ${r.meta}` : ''}`, ...lines(r.children, d + 1)]);
 
-test('#8650 the device\'s roots: the top first, no test bench, no Library module but its top, none of the bench\'s own', () => {
-  assert.deepEqual(deviceRoots(appOf(PJ), lib, 'top'), ['top', 'spare']);
-  // (a Library module the top: its root)
-  assert.deepEqual(deviceRoots(appOf({ ...PJ, top: 'shared' }), lib, 'shared'), ['shared', 'spare', 'top']);
-  // (the top one of the bench's own, a single device's src/: its root)
-  assert.deepEqual(deviceRoots(appOf({ ...PJ, top: 'onbench' }), lib, 'onbench'), ['onbench', 'spare', 'top']);
-  // (a project with no device, a Circuit project: the bench's own modules its roots)
-  assert.ok(deviceRoots(appOf({ name: 'c', onBench: [] }), lib, '').includes('onbench'));
-  assert.deepEqual(deviceRoots(appOf(PJ), null, 'top'), []);
-});
-
-test('#8650 each test bench\'s row under the module it tests, a submodule\'s under its first row; the rest after; the top\'s icon', () => {
-  const app = appOf(PJ);
-  const rows = simRows(app, { roots: deviceRoots(app, lib, 'top'), benches: BENCHES, bench, top: 'top' });
+test('#8875 the test benches alone, one under the other, each naming the module it tests; its instances under it, its unit under test\'s among them', () => {
+  const rows = benchRows(appOf(), BENCHES, bench);
   assert.deepEqual(lines(rows), [
-    'top moduleTop', '  [tb_top] uut',
-    '  m1 : mid module', '    [tb_mid] dut', '    i1 : inv module', '      [tb_inv] x',
-    '  u2 : inv module',
-    'spare module',
-    '[tb_empty] null',
+    'tb_empty',
+    'tb_inv (inv)', '  x : inv',
+    'tb_mid (mid)', '  dut : mid', '    i1 : inv', '  helper : inv',
+    'tb_top (top)', '  uut : top', '    m1 : mid', '      i1 : inv', '    u2 : inv',
   ]);
-  assert.ok(rows.every((r) => !('id' in r)), 'no ids without a prefix');
-  // (with a prefix: each module row's id its path)
-  const ids = simRows(app, { roots: ['top'], benches: [], bench, top: 'top', id: 'sim-m-fpga' });
-  assert.deepEqual([ids[0].id, ...ids[0].children.map((c) => c.id), ids[0].children[0].children[0].id], ['sim-m-fpga/top', 'sim-m-fpga/top/m1', 'sim-m-fpga/top/u2', 'sim-m-fpga/top/m1/i1']);
+  assert.deepEqual(rows.map((r) => r.uut), [null, 'inv', 'mid', 'top']);
+  // (the design's modules no rows of their own: spare, the top, none at the list's level)
+  assert.deepEqual(rows.map((r) => r.label), BENCHES);
+  // (the instances' rows: modules, names not translated)
+  assert.ok(rows[3].children.every((c) => c.ico === 'module' && c.raw));
+  // (no test bench: no row)
+  assert.deepEqual(benchRows(appOf(), [], bench), []);
 });
 
-test('#8650 regression: no test bench flat under the device beside the others when it tests a submodule', () => {
-  const app = appOf(PJ);
-  const rows = simRows(app, { roots: deviceRoots(app, lib, 'top'), benches: BENCHES, bench, top: 'top' });
-  assert.deepEqual(rows.filter((r) => r.bench).map((r) => r.label), ['tb_empty']);
+test('#8875 a circuit\'s parts no rows; a test bench of a part tests no module of the design', () => {
+  const before = designState.partModules;
+  designState.partModules = new Set(['inv']);
+  try {
+    assert.deepEqual(lines(benchRows(appOf(), ['tb_inv', 'tb_mid'], bench)), ['tb_inv', 'tb_mid (mid)', '  dut : mid']);
+  } finally { designState.partModules = before; }
+});
+
+test('#8875 a row\'s meta and an instance\'s name', () => {
+  assert.equal(uutMeta('clock'), '(clock)');
+  assert.equal(uutMeta(null), '');
+  assert.equal(instLabel('uut', 'clock'), 'uut : clock');
+  assert.equal(instLabel('Clock', 'clock'), 'clock');
 });

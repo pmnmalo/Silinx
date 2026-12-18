@@ -5,7 +5,6 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { rowItems } from './row-menu.js';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 
 let env;
@@ -460,12 +459,12 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   const BENCH = ['Open', 'Rename…', 'Check Syntax', 'New Test Bench…', 'Import Test Bench…', 'Remove', 'Source Properties…', 'Simulation Properties…',
     'Verification Plan…', 'Run Regression', 'Mutation Check…'];   // (Remove…, #5992; its two removals, #7399; the run's seed, #8695; the verification plan and its regression, #8704; the mutation check, #8707)
   const EMPTY = ['New Test Bench…', 'Import Test Bench…', 'Simulation Properties…', 'Verification Plan…', 'Run Regression'];
-  // the side panel, nothing simulated: no bar (#5939: New Test Bench… and Import Test Bench… the project's and the device's
-  // menus' first), the bench's menu, the empty space's
+  // the side panel, nothing simulated: no bar (#5939: New Test Bench… and Import Test Bench… the empty space's menu's first,
+  // the project's and the device's rows' too before #8875), the bench's menu, the empty space's
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row')?.getClientRects().length > 0, [], { what: 'the panel' });
   assert.deepEqual(await bars('#task-sim-panel'), []);
-  // (the device's row: its name, its part its meta, #7660)
-  for (const r of ['TasksSimCmds', 'Basys2']) assert.deepEqual((await rowItems(page, '#task-sim-panel', r)).slice(0, 2), ['New Test Bench…', 'Import Test Bench…'], r);
+  // (no project's nor device's row, #8875: the test benches alone, their commands the empty space's menu's)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].map((l) => l.textContent).filter((t) => t === 'TasksSimCmds' || t === 'Basys2')), []);
   await page.rightClick('#task-sim-panel .task-sim-bench .row');
   assert.deepEqual((await appMenu()).map((x) => x.replace(' (off)', '')), BENCH);
   assert.equal(await page.eval(() => Math.round(document.querySelector('body > .menu-popup .mi').getBoundingClientRect().height)), 30);

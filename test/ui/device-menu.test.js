@@ -1,5 +1,5 @@
 // UI (#5878, #5939): a device's row's menu (web/js/device-menu.js), the same in the Design pane and in the Tasks
-// interface's Implement and Simulate trees: Try it, Add Source… (#6417), I/O Pin Planning (a device with pins to
+// interface's Implement tree (the Simulation tab's a single device's none since #8875: its test benches alone): Try it, Add Source… (#6417), I/O Pin Planning (a device with pins to
 // plan; the tasks' trees' only since #6808), Check Design, Design Properties…; the project's row's Check Design (a System's
 // Check Bench). No Emulate tree, nor its device rows' [I/O Pins] tag (#8051: the Emulate task retired). An FPGA project, a
 // Circuit project, a System. In Portuguese. No warnings.
@@ -56,8 +56,8 @@ uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, I
   // Planning too), the project's with its Check Design; no row's tag (Emulate's [I/O Pins] gone with its task, #8051)
   // (the tasks' trees name it as the Design pane's row: its name, its part its meta, #6895, #7660)
   const tdev = dev;
-  const OWN = { impl: ['Program FPGA'], sim: ['New Test Bench…', 'Import Test Bench…'] };
-  for (const [t, host] of [['impl', '#procs'], ['sim', '#task-sim-panel']]) {
+  const OWN = { impl: ['Program FPGA'] };
+  for (const [t, host] of [['impl', '#procs']]) {
     await go(page, t);
     await page.waitFor((h, d) => [...document.querySelectorAll(`${h} .row .lbl`)].some((l) => l.textContent === d && l.getClientRects().length), [host, tdev], { what: `${t}'s device` });
     assert.deepEqual(await rowMenu(page, host, tdev), [...OWN[t], ...DEVICE], t);
@@ -69,7 +69,7 @@ uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, I
       await go(page, t);
     }
     const pj = await rowMenu(page, host, 'DevMenu');
-    assert.deepEqual(pj.slice(0, OWN[t].length + (t === 'sim' ? 0 : 1)), [...(t === 'sim' ? [] : ['I/O Pin Planning']), ...OWN[t]], `${t}: the project's own`);
+    assert.deepEqual(pj.slice(0, OWN[t].length + 1), ['I/O Pin Planning', ...OWN[t]], `${t}: the project's own`);
     assert.ok(pj.includes('Check Design'), `${t}: the project's`);
     assert.deepEqual(await tagsOf(page, host), [], t);
   }
@@ -90,11 +90,14 @@ uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Desi
   // (its Try it first, the bench's circuit run, #8129)
   assert.deepEqual(pjMenu.slice(0, 4), ['Try it', 'Add Source…', 'Check Design', 'Project Properties…']);
   assert.ok(!pjMenu.includes('I/O Pin Planning') && !pjMenu.includes('Design Properties…'), pjMenu.join(', '));
-  // (Simulate's: no device row, the project's its New Test Bench… and Import Test Bench…, #8129: hidden before)
+  // (Simulate's: no project's row since #8875, its New Test Bench… and Import Test Bench… the empty space's menu's)
   await go(page, 'sim');
-  await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'DevCircuit' && l.getClientRects().length), [], { what: 'Simulate\'s project' });
-  assert.deepEqual((await rowMenu(page, '#task-sim-panel', 'DevCircuit'))[0], 'New Test Bench…');
-  assert.ok((await rowMenu(page, '#task-sim-panel', 'DevCircuit')).includes('Import Test Bench…'));
+  await page.waitFor(() => !!document.querySelector('#task-sim-panel .task-sim-trees')?.getClientRects().length, [], { what: 'Simulate\'s list' });
+  assert.ok(!(await page.eval(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'DevCircuit'))), 'no project\'s row');
+  await page.eval(() => { const t = document.querySelector('#task-sim-panel .task-sim-trees'), b = t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 20, clientY: b.bottom - 5 })); });
+  const empty = await page.waitFor(() => { const x = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return x.length ? x : null; }, [], { what: 'the empty space\'s menu' });
+  await page.closeMenus();
+  assert.deepEqual(empty.slice(0, 2), ['New Test Bench…', 'Import Test Bench…']);
   assert.deepEqual(await warnings(page), []);
 });
 

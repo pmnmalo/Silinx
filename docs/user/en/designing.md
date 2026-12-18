@@ -144,12 +144,13 @@ pins, the timing, Configure Target Device…), each with its state, and nothing 
 of the task bar says how the last run went; the constraints file and the memory images are in the Files view, and Try it is in the device's menu and
 on the toolbar. Its
 documents open beside the design. Opening a project opens no Design Summary. Bringing the Implementation tab forward
-(its tab or the Implement button) opens it, and it comes forward when an implementation ends while the tab is in front. The Implementation and Simulation tabs
-start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its
+(its tab or the Implement button) opens it, and it comes forward when an implementation ends while the tab is in front. The Implementation tab
+starts with the same hierarchy as the Design pane, its rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
-pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then the Implementation tab's top module with its processes
-under it, or the Simulation tab's list of the test benches, as the simulator lists them, each with its unit under test
-always under it (`uut : counter`) and the instances under that. Sources are
+pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then its top module with its processes under it. The Simulation
+tab lists the test benches alone, one under the other, as the simulator lists them: each names the module it tests beside
+its own name (`tb_counter (counter)`), its unit under test always under it (`uut : counter`) and the instances under that;
+in a multi-device project each FPGA device's test benches are under that device's row. Sources are
 added in the Design pane: these trees have no [Add].
 
 The tab follows the document you bring to the front: a test bench's source or a simulation brings the **Simulation** tab

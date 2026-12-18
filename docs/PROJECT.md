@@ -548,11 +548,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   and the MCP's `run_process` follow what the bench holds (`devicesApart`), never the profile; with no device chosen on a
   bench of devices each in its folder, Build builds every device (the maintainer's decision: `run_process` synthesize,
   implement or bitstream with no `node` runs every FPGA, as `node` `*`, where it was refused).
-* **The Simulation tab lists the test benches** (#8840, the maintainer's decision, 2026-12-17; `core/sim-hierarchy.js` `simBenches`,
-  `web/js/tasks-sim-panel.js`): a single device's Simulation tab is the list of its test benches, as SSim lists them, each
-  with its unit under test (`uut : <module tested>`) always under it, no longer the design's hierarchy with each test bench
-  under the module it tests (#8650, which a bench of several devices' tree keeps); the MCP's `project_info` says it as
-  `simulationTree: { benches: [{ name, uut, children }] }` and its text lines. Which side panel tab a document in front
+* **The Simulation tab lists the test benches** (#8840, #8875, the maintainer's decisions, 2026-12-17 and 2026-12-18;
+  `core/sim-hierarchy.js` `simBenches`, `web/js/tasks-sim-rows.js`, `web/js/tasks-sim-panel.js`): a single device's and a
+  Circuit project's Simulation tab is the list of its test benches alone, one under the other, as SSim lists them (no
+  project's nor device's row above them), each row naming the module it tests beside its name (`tb_clock (clock)`), its
+  unit under test (`uut : <module tested>`) always under it; a bench of several devices' lists each FPGA device's test
+  benches under that device's row, one level, the same way. No longer the design's hierarchy with each test bench under
+  the module it tests (#8650). The MCP's `project_info` says it as `simulationTree: { benches: [{ name, uut, children,
+  device? }] }` (`device`: a bench of several devices' test bench's) and its text lines (`tb_clock (test bench of clock)`,
+  under each device's line `fpga:`), a Circuit project's too. Which side panel tab a document in front
   brings forward, and the main toolbar's and the Start page's project commands, are
   [UI-GUIDELINES.md](UI-GUIDELINES.md)'s.
 * **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with

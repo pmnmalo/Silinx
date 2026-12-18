@@ -925,7 +925,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   const set = (id, v) => page.eval((i, x) => { const s = document.getElementById(i); s.value = x; s.dispatchEvent(new Event('change')); }, id, v);
   const panel = () => page.eval(() => {
     const p = document.getElementById('task-sim-panel'), e = document.getElementById('task-empty').getBoundingClientRect(), r = p.getBoundingClientRect();
-    // (the rows under the project and its device, #5789: their names; the test benches, each with its unit under test, #8840)
+    // (the test benches alone, each with its unit under test, #8875: no project's nor device's row, #5789 before)
     const rows = [...p.querySelectorAll('.tree li > .row')].filter((x) => x.getClientRects().length);
     return { tab: document.querySelector('#left-tabs .tab.active .tab-lbl').textContent, rows: rows.map((x) => (x.querySelector('select')?.id || x.querySelector('.lbl').textContent) + (x.classList.contains('sel') ? '*' : '')),
       beside: Math.round(r.right) <= Math.round(e.left) + 1, side: !!document.querySelector('#task-view [data-act="side"]')?.getClientRects().length };
@@ -934,13 +934,13 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
     model: ['?', 'Select simulation model...'] };
   const prompts = async () => { const m = await choice('task-model'); return { bench: await choice('task-bench'), model: [m.value, m.options[0][1]] }; };
   // no test bench: said; the side panel beside the page (no button on it, #1376): the module and the model, each on its
-  // prompt; no Simulate row (#1378), the wizard the project's and the device's menus' New Test Bench (a bar's, #1385, before
-  // #5939)
-  await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'xc3s250e-4-cp132' && l.getClientRects().length), [], { what: 'the device' });
+  // prompt; no Simulate row (#1378), the wizard the empty space's menu's New Test Bench (a bar's, #1385, before #5939; the
+  // project's and the device's rows' too before #8875)
+  await page.waitFor(() => document.getElementById('task-bench')?.getClientRects().length > 0, [], { what: 'the prompts' });
   assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent),
     'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-empty button')].filter((b) => b.getClientRects().length).length), 0);
-  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['TasksBench', 'xc3s250e-4-cp132', 'task-bench', 'task-model'], beside: true, side: true });
+  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['task-bench', 'task-model'], beside: true, side: true });
   // (folded by the side panel's button, as the other tasks', #1428)
   await page.click('#task-view [data-act="side"]');
   assert.ok(!(await shown(page, '#task-sim-panel')) && Math.round(await page.eval(() => document.getElementById('task-empty').getBoundingClientRect().left)) <= Math.round(await page.eval(() => document.getElementById('workspace').getBoundingClientRect().left)) + 1, 'folded');
@@ -963,10 +963,14 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   await page.waitFor(() => document.getElementById('task-bench').options[0].textContent === 'Selecione o módulo do projeto a simular...', [], { what: 'Portuguese' });
   assert.deepEqual(await page.eval(() => [document.getElementById('task-model').options[0].textContent, document.querySelector('#left-tabs .tab.active .tab-lbl').textContent,
     ...[...document.querySelectorAll('#task-sim-panel .lbl')].filter((e) => e.getClientRects().length).map((e) => e.textContent)]),
-    ['Selecione o modelo de simulação...', 'Simulação', 'TasksBench', 'xc3s250e-4-cp132']);   // (the project's and the device's names as they are, #5789; no module's row, #8840)
+    ['Selecione o modelo de simulação...', 'Simulação']);   // (no project's nor device's row, #8875; no module's row, #8840)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // the wizard: its test bench becomes the one Simulate runs; the panel lists the test benches, the choices gone
-  await runRowItem(page, '#task-sim-panel', 'xc3s250e-4-cp132', 'New Test Bench…');
+  const below = await page.eval(() => { const b = document.querySelector('#task-sim-panel .task-sim-trees').getBoundingClientRect(), last = [...document.querySelectorAll('#task-sim-panel .row')].filter((r) => r.getClientRects().length).at(-1);
+    return { x: Math.round(b.left + 30), y: Math.round(((last?.getBoundingClientRect().bottom ?? b.top) + b.bottom) / 2) }; });
+  await page.rightClick(below);
+  await page.waitFor(() => [...document.querySelectorAll('body > .menu-popup .mi')].some((i) => i.textContent.trim() === 'New Test Bench…'), [], { what: 'New Test Bench…' });
+  await page.click('body > .menu-popup .mi', { text: 'New Test Bench…' });
   await page.waitDialog('Test Bench Wizard');
   for (let k = 0; k < 4; k++) await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -977,7 +981,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   assert.deepEqual(await page.eval(() => [document.getElementById('left').dataset.page, window.Silinx.active.el.dataset.task]), ['sim', 'edit']);
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row.sel .lbl')?.textContent === 'tb_and2', [], { what: 'its row' });
-  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['TasksBench', 'xc3s250e-4-cp132', 'tb_and2*', 'uut : and2'], beside: true, side: true });
+  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['tb_and2*', 'uut : and2'], beside: true, side: true });
   assert.notEqual(await page.eval(() => document.querySelector('#task-empty p').textContent), 'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.');
   // its row clicked: simulated
   await page.click('#task-sim-panel .task-sim-bench .row.sel');

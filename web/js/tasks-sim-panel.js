@@ -1,20 +1,20 @@
-// The Simulation tab's tree with nothing simulated yet (#1376; Simulate's side panel's until #8545, the side panel's
+// The Simulation tab's list with nothing simulated yet (#1376; Simulate's side panel's until #8545, the side panel's
 // Simulation tab's page since, web/js/tasks-sim-tab.js; web/css/tasks.css):
-// - under the project and its device (none in a Circuit project), as the Design pane shows them (#5789,
-//   web/js/task-hierarchy.js), the project's test benches (#8840: a list, not the design's hierarchy with each test bench
-//   under the module it tests, #8650); a test bench's row clicked is simulated (#1378); under it what it instantiates, as
-//   SSim's Instances show it once simulated: its unit under test (`uut : module`) first, and their instances;
-// - with none, the module to simulate and the model, each on its prompt, under the device, the
-//   simulation run once both are chosen (#1378); the Test Bench Wizard is the bar's New Test Bench… (#1385); the page beside says what to do.
+// - the project's test benches alone, one under the other (#8875, the maintainer's decision: no project's nor device's row
+//   above them, #5789, #7660, nor the design's hierarchy, #8650, #8840), each named with the module it tests beside it
+//   (`tb_clock (clock)`, web/js/tasks-sim-rows.js); a test bench's row clicked is simulated (#1378); under it what it
+//   instantiates, as SSim's Instances show it once simulated: its unit under test (`uut : module`), and their instances;
+// - with none, the module to simulate and the model, each on its prompt, the simulation run once both are chosen (#1378);
+//   the Test Bench Wizard is the empty space's menu's New Test Bench… (#1385); the page beside says what to do.
 // A simulation open, the page shows SSim's tree.
 
 import { h, popupMenu } from './ui.js';
 import { icon } from './icons.js';
 import { benchSelect, modelSelect, promptChoices, refreshBench, simChoices, simTarget } from './tasks-sim.js';
 import { benchItems, treeItems } from './tasks-sim-tree.js';
+import { benchRows } from './tasks-sim-rows.js';
 import { designState } from './state-design.js';
-import { hierarchyDefs, hierarchyTree, objectsOf } from './task-hierarchy.js';
-import { withMenus } from './device-menu-rows.js';
+import { hierarchyTree } from './task-hierarchy.js';
 import { devicesApart } from '../../core/project-devices.js';   // (relative: tasks.js loads in Node too, #4843)
 import { systemsOn } from '../../core/build-channel.js';
 
@@ -47,8 +47,9 @@ export function mountSimPanel(app, { simulate, page }) {
   });
   page.append(panel);
 
-  // a test bench's row (simulated when clicked, its menu), its instances under it: its unit under test's among them
-  const bench = name => ({ label: name, ico: 'sim', raw: true, li: 'task-sim-bench', data: { 'data-bench': name }, children: objectsOf(app, name), row: r => {
+  // a test bench's row (simulated when clicked, its menu), the module it tests its meta, its instances under it: its unit
+  // under test's among them
+  const bench = ({ name, uut, meta, children }) => ({ label: name, meta, ico: 'sim', raw: true, li: 'task-sim-bench', data: { 'data-bench': name, ...(uut ? { 'data-uut': uut } : {}) }, children, row: r => {
     r.title = `Simulate ${name}`;
     clickable(r, () => app.setTop(name, true).then(() => simulate()));   // (its twisty folds it: not a click of the row)
     r.addEventListener('contextmenu', e => { e.preventDefault(); popupMenu(benchItems(app, name), e.clientX, e.clientY); });
@@ -64,16 +65,14 @@ export function mountSimPanel(app, { simulate, page }) {
       benches.hidden = !S.project || sys;
       system.hidden = !sys;
       refreshBench(app);
-      // (drawn again when the project, its device, its test benches or their objects change; the prompts, with no test
-      // bench, under the device)
-      const rows = S.project && !sys ? names.map(bench) : [];
-      const defs = S.project && !sys ? withMenus(hierarchyDefs(S.project, rows, 'sim'), 'sim') : [];
-      const key = JSON.stringify(defs, (k, v) => (k === 'row' ? undefined : v));
+      // (drawn again when the project, its test benches or their objects change; the prompts, with no test bench, the list's)
+      const defs = S.project && !sys ? benchRows(app, names, bench) : [];
+      const key = JSON.stringify([S.project?.name ?? null, defs], (k, v) => (k === 'row' ? undefined : v));
       if (benches.dataset.key !== key) {
         benches.dataset.key = key;
         choices.append(...prompts);
         benches.replaceChildren(...hierarchyTree(defs, folded));
-        if (defs.length && !names.length) (benches.querySelector('[data-proc="sim-device"] > ul') || benches.querySelector('[data-proc="sim-project"] > ul'))?.append(...prompts);
+        if (S.project && !sys && !names.length) benches.append(...prompts);
       }
       const cur = S.project ? simTarget(S.project, designState.modules) : null;
       for (const li of benches.querySelectorAll('li.task-sim-bench')) li.firstChild.classList.toggle('sel', li.dataset.bench === cur);

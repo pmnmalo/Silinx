@@ -1,13 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The Simulation tab's hierarchy (#8650, core/sim-hierarchy.js): the design's modules as the Design pane shows them, each
-// test bench under the module it tests (its unit under test: the instance named uut / dut, else the highest design module
-// it instantiates), one with none found loose; a module with no test bench still a row; a module that holds itself a leaf
-// where it comes back; the same of a compiled library (an example's), and as text.
+// The Simulation tab's list (#8840, #8875, core/sim-hierarchy.js): the test benches, each with the module it tests (its unit
+// under test: the instance named uut / dut, else the highest design module it instantiates) and its instances under it; a
+// module that holds itself a leaf where it comes back; the same of a compiled library (an example's, a bench of several
+// devices' by device), and as text, each test bench naming the module it tests.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { uutOf, simHierarchy, simBenches, libSimBenches, simBenchLines } from '../core/sim-hierarchy.js';
+import { uutOf, simBenches, libSimBenches, simBenchLines } from '../core/sim-hierarchy.js';
 import { compile } from '../core/compile.js';
 
 // a design: top holds a (twice) and b, a holds leaf; tb_top tests top, tb_a tests a, tb_leaf tests leaf
@@ -24,38 +24,6 @@ const MODS = {
 };
 const instancesOf = (n) => MODS[String(n).toLowerCase()] ?? null;
 const BENCHES = ['tb_a', 'tb_leaf', 'tb_none', 'tb_top'];
-// (the rows as `depth name`, test benches `[name]`)
-const lines = ({ rows, loose }) => {
-  const out = [];
-  const add = (n, d) => { out.push(`${'  '.repeat(d)}${n.inst ? `${n.inst} : ${n.module}` : n.module}`); for (const b of n.benches) out.push(`${'  '.repeat(d + 1)}[${b.name}]`); for (const c of n.children) add(c, d + 1); };
-  for (const n of rows) add(n, 0);
-  return [...out, ...loose.map((b) => `[${b.name}]`)];
-};
-
-test('#8650 a test bench under the module it tests, a submodule\'s under its first row; modules with none rows; one with no unit under test loose', () => {
-  const t = simHierarchy({ roots: ['top', 'spare'], benches: BENCHES, instancesOf });
-  assert.deepEqual(lines(t), [
-    'top', '  [tb_top]',
-    '  u_a1 : a', '    [tb_a]', '    l : leaf', '      [tb_leaf]',
-    '  u_a2 : a', '    l : leaf',
-    '  u_b : b',
-    'spare',
-    '[tb_none]',
-  ]);
-  assert.deepEqual(t.loose, [{ name: 'tb_none', uut: null }]);
-  // (each test bench's instance of its unit under test, as its source names it)
-  assert.deepEqual(t.rows[0].benches, [{ name: 'tb_top', inst: 'uut' }]);
-  assert.deepEqual(t.rows[0].children[0].benches, [{ name: 'tb_a', inst: 'dut' }]);
-});
-
-test('#8650 a test bench whose unit under test has no row (a module not in the roots\' hierarchy) loose, its module said', () => {
-  const t = simHierarchy({ roots: ['b'], benches: ['tb_top'], instancesOf });
-  assert.deepEqual(lines(t), ['b', '[tb_top]']);
-  assert.deepEqual(t.loose, [{ name: 'tb_top', uut: 'top' }]);
-  // no roots (nothing compiled): every test bench loose
-  assert.deepEqual(lines(simHierarchy({ roots: [], benches: ['tb_a'], instancesOf })), ['[tb_a]']);
-});
-
 test('#8650 the unit under test: uut / dut by name first, else the highest design module, else the first; null with none', () => {
   const isDesign = (n) => !!instancesOf(n) && !/^tb_/i.test(n);
   // (named: dut even after another instance)
@@ -75,23 +43,14 @@ test('#8650 the unit under test: uut / dut by name first, else the highest desig
   assert.deepEqual(uutOf('tb', { instancesOf: (n) => m5[n] ?? instancesOf(n), isDesign }), { module: 'b', inst: 'g.uut' });
 });
 
-test('#8650 a module that holds itself a leaf where it comes back; skipped modules (a circuit\'s parts) no rows nor units under test', () => {
-  const m = { r: [{ name: 'again', module: 'r' }, { name: 'p', module: 'part' }], part: [], tb_r: [{ name: 'uut', module: 'r' }], tb_p: [{ name: 'uut', module: 'part' }] };
-  const t = simHierarchy({ roots: ['r'], benches: ['tb_r', 'tb_p'], instancesOf: (n) => m[n] ?? null, skip: (n) => n === 'part' });
-  assert.deepEqual(lines(t), ['r', '  [tb_r]', '  again : r', '[tb_p]']);
-  // (a test bench among the roots or instantiated: no row of its own)
-  const t2 = simHierarchy({ roots: ['tb_top', 'top'], benches: ['tb_top'], instancesOf: (n) => ({ top: [{ name: 'x', module: 'tb_top' }], tb_top: [{ name: 'uut', module: 'top' }] })[n] ?? null });
-  assert.deepEqual(lines(t2), ['top', '  [tb_top]']);
-});
-
 test('#8840 the Simulation tab\'s list: each test bench, its instances under it, its unit under test marked; one with none listed too', () => {
   const list = simBenches({ benches: BENCHES, instancesOf });
   assert.deepEqual(list.map((b) => [b.name, b.uut]), [['tb_a', { module: 'A', inst: 'dut' }], ['tb_leaf', { module: 'leaf', inst: 'x' }], ['tb_none', null], ['tb_top', { module: 'top', inst: 'uut' }]]);
   assert.deepEqual(simBenchLines(list), [
-    'tb_a (test bench)', '  dut : A (unit under test)', '    l : leaf',
-    'tb_leaf (test bench)', '  x : leaf (unit under test)',
+    'tb_a (test bench of A)', '  dut : A (unit under test)', '    l : leaf',
+    'tb_leaf (test bench of leaf)', '  x : leaf (unit under test)',
     'tb_none (test bench)',
-    'tb_top (test bench)', '  uut : top (unit under test)', '    u_a1 : a', '      l : leaf', '    u_a2 : a', '      l : leaf', '    u_b : b',
+    'tb_top (test bench of top)', '  uut : top (unit under test)', '    u_a1 : a', '      l : leaf', '    u_a2 : a', '      l : leaf', '    u_b : b',
   ]);
   // (the unit under test's row alone marked)
   assert.deepEqual(list[3].children.map((c) => c.uut), [true]);
@@ -104,7 +63,7 @@ test('#8840 the Simulation tab\'s list: each test bench, its instances under it,
 test('#8840 the list: a module that holds itself a leaf where it comes back; skipped modules (a circuit\'s parts) no rows nor units under test; an instance named as its module its name alone', () => {
   const mods = { tb: [{ name: 'part1', module: 'and2' }, { name: 'r', module: 'r' }], r: [{ name: 'again', module: 'r' }], and2: [] };
   const of = (n) => mods[n] ?? null;
-  assert.deepEqual(simBenchLines(simBenches({ benches: ['tb'], instancesOf: of, skip: (m) => m === 'and2' })), ['tb (test bench)', '  r (unit under test)', '    again : r']);
+  assert.deepEqual(simBenchLines(simBenches({ benches: ['tb'], instancesOf: of, skip: (m) => m === 'and2' })), ['tb (test bench of r)', '  r (unit under test)', '    again : r']);
 });
 
 test('#8840 a compiled library\'s list (stopwatch-fpga, a test bench added for a submodule), and as text', () => {
@@ -114,7 +73,30 @@ test('#8840 a compiled library\'s list (stopwatch-fpga, a test bench added for a
   sources.push({ path: 'sim/tb_debounce.vhd', lang: 'vhdl', role: 'sim', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nentity tb_debounce is\nend tb_debounce;\narchitecture sim of tb_debounce is\n  signal clk, i, o : std_logic := \'0\';\nbegin\n  uut: entity work.debounce port map (clk => clk, btn => i, press => o);\nend sim;\n' });
   const lib = compile(sources);
   assert.deepEqual(simBenchLines(libSimBenches(lib, { isBench: (f) => /^sim\//.test(f) })), [
-    'tb_debounce (test bench)', '  uut : debounce (unit under test)',
-    'tb_stopwatch (test bench)', '  uut : stopwatch (unit under test)', '    db0 : debounce', '    db1 : debounce', '    db2 : debounce', '    db3 : debounce', '    dec : to_decimal', '    display : sevenseg',
+    'tb_debounce (test bench of debounce)', '  uut : debounce (unit under test)',
+    'tb_stopwatch (test bench of stopwatch)', '  uut : stopwatch (unit under test)', '    db0 : debounce', '    db1 : debounce', '    db2 : debounce', '    db3 : debounce', '    dec : to_decimal', '    display : sevenseg',
   ]);
+});
+
+test('#8875 a bench of several devices\' list: each test bench its device, by the devices\' order then by name, as text under each device\'s line', () => {
+  const sources = [
+    ['fpga/src/top.v', 'module top(input a, output y);\n  assign y = a;\nendmodule\n', 'design'],
+    ['fpga/sim/tb_top.v', 'module tb_top;\n  reg a; wire y;\n  top uut(.a(a), .y(y));\nendmodule\n', 'sim'],
+    ['fpga/sim/tb_b.v', 'module tb_b;\n  initial $finish;\nendmodule\n', 'sim'],
+    ['alu/src/alu.v', 'module alu(input a, output y);\n  assign y = ~a;\nendmodule\n', 'design'],
+    ['alu/sim/tb_alu.v', 'module tb_alu;\n  reg a; wire y;\n  alu dut(.a(a), .y(y));\nendmodule\n', 'sim'],
+    ['sim/tb_loose.v', 'module tb_loose;\n  initial $finish;\nendmodule\n', 'sim'],
+  ].map(([p, text, role]) => ({ path: p, lang: 'verilog', role, text }));
+  const lib = compile(sources);
+  const ids = ['fpga', 'alu'];
+  const deviceOf = (f) => ids.find((id) => f.startsWith(`${id}/`)) ?? null;
+  const list = libSimBenches(lib, { isBench: (f) => /(^|\/)sim\//.test(f), deviceOf, devices: ids });
+  assert.deepEqual(list.map((b) => [b.device, b.name, b.uut?.module ?? null]), [['fpga', 'tb_b', null], ['fpga', 'tb_top', 'top'], ['alu', 'tb_alu', 'alu'], [null, 'tb_loose', null]]);
+  assert.deepEqual(simBenchLines(list), [
+    'fpga:', '  tb_b (test bench)', '  tb_top (test bench of top)', '    uut : top (unit under test)',
+    'alu:', '  tb_alu (test bench of alu)', '    dut : alu (unit under test)',
+    'tb_loose (test bench)',
+  ]);
+  // (no deviceOf: no device, by name alone, as a single device's)
+  assert.deepEqual(libSimBenches(lib, { isBench: (f) => /(^|\/)sim\//.test(f) }).map((b) => [b.name, 'device' in b]), [['tb_alu', false], ['tb_b', false], ['tb_loose', false], ['tb_top', false]]);
 });

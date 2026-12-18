@@ -1330,9 +1330,10 @@ texts; `max_ms`, 50 by default) in the server.
 place of the test benches:
 
 - the Bench's row: **Simulation Properties…** and **Simulate Bench**;
-- each device's row: an FPGA device's modules' hierarchy (its top and the root modules of its folder, their instances under
-  them) with its test benches (its folder's `sim/`, each simulated as a lone FPGA's) each under the module it tests, as a
-  single device's Simulation tab (#8650), then **Simulate Node**.
+- each device's row: an FPGA device's test benches (its folder's `sim/`, each simulated as a lone FPGA's), one under the
+  other, each naming the module it tests (`tb_uart (uart)`) with its unit under test under it, as a single device's
+  Simulation tab (#8875: no module's row; its modules' hierarchy with each test bench under the module it tests before,
+  #8650), then **Try it** and **Simulate Node**.
 
 Simulate Bench and Simulate Node open
 the bench's simulation view in a document of its own, `syssim:<file>`, in the document area (`web/js/bench-sim-open.js`):
