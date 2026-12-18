@@ -7,7 +7,8 @@
 //   assetBase('/vendor/micropython-wasm/', 'micropythonWasm')   // the folder's absolute URL, or null
 //   workerFrom('/js/esp32-worker.js', globalThis.SILINX_ESP32_WORKER_SRC)
 //
-// Isomorphic ES module, no DOM, no imports.
+// Isomorphic ES module, no DOM; its Workers' addresses through the pages' Trusted Types policy (core/trusted-types.js).
+import { scriptBlobUrl, trustedScriptUrl } from './trusted-types.js';
 
 const httpOf = href => /^https?:/.test(href ?? '');
 
@@ -26,7 +27,7 @@ export function assetBase(serverPath, key = null, { layout = globalThis.SILINX_A
  *  edition's: a classic Worker from a Blob, as a page opened from a file can start, #512); throws, saying so, where neither
  *  is (a Worker's Blob address resolves no path). `WorkerOf`: the Worker class (a test's). */
 export function workerFrom(path, src = null, { href = globalThis.location?.href, WorkerOf = globalThis.Worker } = {}) {
-  if (src) return new WorkerOf(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  if (src) return new WorkerOf(trustedScriptUrl(scriptBlobUrl(src)));
   if (!httpOf(href)) throw new Error(`${path} cannot be started here: its address is the local server's, and this page or Worker has none (${String(href).split(':')[0]}:)`);
-  return new WorkerOf(new URL(path, href).href, { type: 'module' });
+  return new WorkerOf(trustedScriptUrl(new URL(path, href).href, { href }), { type: 'module' });
 }

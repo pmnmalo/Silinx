@@ -3,7 +3,7 @@
 // ones marked), its bounds, and the indices of the drawn nodes and nets for the hover and the selection.
 import { esc } from './dom.js';
 import { BOXES, FONT_SMALL, leaf, r1, textW } from './schematic-view.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** { render } of mountSchematic (bounds(), content(), edgeNet(), layout(), netEls(), netInfo(), nodeEls(), prep(): its current values). */
 export function mountSchRender(ctx) {

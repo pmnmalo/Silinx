@@ -16,7 +16,7 @@ import { message } from './ui.js';
 import { mountLiveInputs } from './sch-live-inputs.js';
 import { mountLiveInstance } from './sch-live-instance.js';
 import { prefKey } from './prefs.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 // a bus's value as shown on the sheet: in a decimal reading, its bits and their value (1110 = -2, #2064)
 const shown = (v, radix) => (DEC_RADIXES.includes(radix) && v && !Array.isArray(v) && v.w > 1 && !v.x ? `${fmtValue(v, 'bin')} = ${fmtValue(v, radix)}` : fmtValue(v, radix));
 

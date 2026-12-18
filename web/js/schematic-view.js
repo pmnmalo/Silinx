@@ -14,7 +14,8 @@ import { onLayoutToggled } from './layout-fit.js';
 import { iecGate } from '/core/symbol-standard.js';
 import { getSymbolStandard, onSymbolStandard } from './symbol-standard.js';
 import { debounce } from './debounce.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
+import { trustedScriptUrl } from '/core/trusted-types.js';
 
 export const SVGNS = 'http://www.w3.org/2000/svg';
 const FONT = '11px Arial, Helvetica, sans-serif';
@@ -55,7 +56,7 @@ let elkPromise = null;
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = src; s.async = true;
+    s.src = trustedScriptUrl(src); s.async = true;
     s.onload = () => resolve(); s.onerror = () => reject(new Error(`cannot load ${src}`));
     document.head.appendChild(s);
   });
@@ -74,7 +75,7 @@ function getElk(base) {
           await loadScript(base + 'elk-api.js');
           const Api = globalThis.ELK;
           if (prev) globalThis.ELK = prev;
-          const elk = new Api({ workerUrl: base + 'elk-worker.min.js' });
+          const elk = new Api({ workerUrl: base + 'elk-worker.min.js', workerFactory: (url) => new Worker(trustedScriptUrl(url)) });
           return { elk, worker: true };
         }
       } catch { /* fall through */ }

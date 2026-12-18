@@ -4,7 +4,7 @@
 // called by mountAsmEditor where this code was.
 import { stateEncoding } from '/core/asm.js';
 import { esc } from './dom.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 import { drawnCond } from './notation.js';
 import { drawSvgBarsIn } from './overbar.js';
 import { CASE_BAR, ENCODING_NAMES, nodeSize, box, pathD, portGeom, portsOf, routeEdge } from './asm-editor.js';

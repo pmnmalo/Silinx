@@ -2,6 +2,7 @@
 // (scripts/pwa.mjs), and this registers the service worker beside it (web/js/sw.js), scoped to the
 // edition's folder (the stable edition's root, dev/). Not in the downloaded Silinx.html (no manifest
 // link; a page opened from a file has no service worker) nor in the application (its page has none).
+import { trustedScriptUrl } from '../../core/trusted-types.js';   // (a relative path: Node imports this module too)
 
 /** The service worker of the page ({ url, scope }), null where there is none. */
 export function serviceWorkerOf(doc = globalThis.document, loc = globalThis.location) {
@@ -14,7 +15,7 @@ export function serviceWorkerOf(doc = globalThis.document, loc = globalThis.loca
 export async function registerServiceWorker({ nav = globalThis.navigator, doc, loc } = {}) {
   const sw = serviceWorkerOf(doc, loc);
   if (!sw || !nav?.serviceWorker) return null;
-  try { return await nav.serviceWorker.register(sw.url, { scope: sw.scope }); } catch (e) {
+  try { return await nav.serviceWorker.register(trustedScriptUrl(sw.url), { scope: sw.scope }); } catch (e) {
     console.info(`Silinx: the page is not kept for offline use (${e.message})`);
     return null;
   }

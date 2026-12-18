@@ -764,7 +764,7 @@ let collabTab = null;
 const collabPage = () => (collabTab ??= import('./collab-tab.js')).then(m => m.renderCollabPage());
 
 import { renderFilesPage, moveFolder, dropFolder } from './files-page.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 export { renderFilesPage, moveFolder, dropFolder };   // (moved, #6281)
 
 // ------------------------------------------------------------------ menus & toolbar (web/js/menus.js)

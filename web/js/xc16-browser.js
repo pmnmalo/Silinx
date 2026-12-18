@@ -2,12 +2,13 @@
 // file, or in the single-file edition from its embedded text, as avr-gcc's) runs the steps that build a PIC24 node's C
 // (core/xc16-open-build.js openXc16Steps); this is the run core/xc16-open-build.js's buildPic24Node takes.
 import { openXc16Steps } from '/core/xc16-open-build.js';
+import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 
 let worker = null, next = 0;
 const waiting = new Map();
 function start() {
   const src = globalThis.SILINX_XC16_WORKER_SRC;
-  const w = src ? new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))) : new Worker('/js/xc16-worker.js', { type: 'module' });
+  const w = src ? new Worker(trustedScriptUrl(scriptBlobUrl(src))) : new Worker(trustedScriptUrl('/js/xc16-worker.js'), { type: 'module' });
   w.onmessage = ({ data: { id, line, result, error } }) => {
     const job = waiting.get(id);
     if (!job) return;

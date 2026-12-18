@@ -1,7 +1,7 @@
 // The client's HTML helpers, esc and the element builder h, the one copy every module imports (#489).
 // No side effects when loaded: a page that shows a drawing alone (web/schematic-demo.html) imports it
 // without ui.js's listeners.
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 

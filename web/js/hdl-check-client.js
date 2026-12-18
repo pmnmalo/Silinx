@@ -3,6 +3,7 @@
 // next. A newer check of the same file makes the older one's answer unused. Where no worker starts (a worker that
 // failed, a browser without them), the check runs in the page.
 import { hdlCheck } from '/core/hdl-check.js';
+import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 
 let worker = null, failed = false, nextId = 1;
 const waiting = new Map();   // id -> resolve
@@ -13,7 +14,7 @@ function workerOf() {
   try {
     // (the standalone edition's, from a Blob: a classic worker, which a page opened from file:// can start, #512)
     const src = globalThis.SILINX_HDL_WORKER_SRC;
-    worker = src ? new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))) : new Worker('/js/hdl-check-worker.js', { type: 'module' });
+    worker = src ? new Worker(trustedScriptUrl(scriptBlobUrl(src))) : new Worker(trustedScriptUrl('/js/hdl-check-worker.js'), { type: 'module' });
   } catch { failed = true; return null; }
   worker.onmessage = ({ data }) => { const r = waiting.get(data.id); waiting.delete(data.id); r?.(data); };
   worker.onerror = e => {

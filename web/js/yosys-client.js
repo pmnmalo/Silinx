@@ -9,6 +9,7 @@
 // The browser edition's flow worker (web/js/open-flow-worker.js) keeps a pool of its own (#279), its
 // workers started from packages/silinx-fpga/src/synth-open.js yosysWorkerSource (it has no file to start them from in the
 // single-file edition).
+import { trustedScriptUrl } from '../../core/trusted-types.js';   // (a relative path: Node imports this module too)
 const nav = globalThis.navigator || {};
 export const WORKERS = (nav.hardwareConcurrency || 1) >= 4 && (nav.deviceMemory === undefined || nav.deviceMemory >= 8) ? 2 : 1;
 
@@ -18,7 +19,7 @@ export const WORKERS = (nav.hardwareConcurrency || 1) >= 4 && (nav.deviceMemory 
  * queued one left out, a running one's worker terminated (Yosys's -timeout does nothing in WebAssembly: Verify's time
  * limit, #3261); the run rejected (aborted: true), the next runs on a new worker.
  */
-export function yosysPool({ spawn = () => new Worker('/js/yosys-worker.js', { type: 'module' }), workers = WORKERS } = {}) {
+export function yosysPool({ spawn = () => new Worker(trustedScriptUrl('/js/yosys-worker.js'), { type: 'module' }), workers = WORKERS } = {}) {
   let max = workers, seq = 0;
   const idle = [], busy = new Set(), queue = [];
 

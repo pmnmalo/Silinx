@@ -4,7 +4,7 @@
 // style, a drawing's comparison's colours, the print views' pages (written into a window that inherits the page's
 // policy) and CodeMirror's (style-mod-adopted.js) go this way.
 
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** A style sheet of `css` adopted by `doc` (after its others; its text kept as written, `text`: a print view's page
  *  read back whole) -> a function that removes it. */

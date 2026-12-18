@@ -2,7 +2,7 @@
 // chips, an RGB LED's places (the frame the Board Emulator's layouts placed the parts on: gone with #8540).
 import { esc } from './dom.js';
 import { pmodPlace } from '/core/circuit-boards.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 const SVG = (tag, attrs = {}) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);

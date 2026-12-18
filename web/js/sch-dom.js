@@ -6,7 +6,7 @@ import { SVGNS } from './sch-svg.js';
 import { h } from './dom.js';
 import { statusLine } from './status-line.js';
 import { mountTryDock, tryPanel } from './try-panel.js';
-import { trustedHtml } from './trusted-html.js';
+import { trustedHtml } from '../../core/trusted-types.js';
 
 /** { canvas, contentG, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp } of mountSchEditor
  * (status: its status line, { el, set }, #2763; simBar: Try it's panel, { panel, bar, tools, body, dock, onClose }: its ✕

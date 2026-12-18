@@ -2,11 +2,12 @@
 // (web/js/msp430-gcc-worker.js, started from its file, or in the single-file edition from its embedded text, as
 // avr-gcc's) builds an MSP430 LaunchPad's program; this is its build, as the package's (packages/silinx-msp430-gcc/src),
 // for core/msp430-device-build.js.
+import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 let worker = null, next = 0;
 const waiting = new Map();
 function start() {
   const src = globalThis.SILINX_MSP430GCC_WORKER_SRC;
-  const w = src ? new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))) : new Worker('/js/msp430-gcc-worker.js', { type: 'module' });
+  const w = src ? new Worker(trustedScriptUrl(scriptBlobUrl(src))) : new Worker(trustedScriptUrl('/js/msp430-gcc-worker.js'), { type: 'module' });
   w.onmessage = ({ data: { id, line, result, error } }) => {
     const job = waiting.get(id);
     if (!job) return;
