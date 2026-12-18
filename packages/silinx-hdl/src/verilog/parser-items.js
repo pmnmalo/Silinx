@@ -167,7 +167,11 @@ export const itemMethods = {
           if (this.isAny('input', 'output', 'inout')) cur = parseParamGroup();
           // a type without a direction: the direction of the parameter before (input first)
           else if (this.isAny('integer', 'reg', 'logic', 'signed', 'time', 'real', '[') || this.isTypeStart()) cur = { dir: cur.dir, type: parseType() };
-          params.push({ name: this.ident(), ...cur });
+          // (an unpacked array argument, int a[4], int a[3:0], as a typedef's: the DPI's C arrays, #8852)
+          const name = this.ident(), dims = this.is('[') ? this.unpackedDims() : [];
+          let type = cur.type;
+          for (let k = dims.length - 1; k >= 0; k--) type = { kind: 'array', range: dims[k], elem: type };
+          params.push({ name, ...cur, type });
         } while (this.accept(','));
       }
       this.expect(')');

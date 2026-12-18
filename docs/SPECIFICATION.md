@@ -1863,18 +1863,24 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   C function `c_name` (its name by default) of the project's C files (`.c`, not `build/`'s; its headers, `.h`, found by
   their `#include`) on Silinx's C interpreter (HLS's C simulation's): in the browser, with no compiler. Its arguments and
   result: integral values of 64 bits or fewer (`int`, `longint`, `byte`, `bit`/`logic` vectors; an x or z bit passed as
-  0), `real` (C's `double`) and `string` (C's `const char *`), or none (`void`); an `output` or `inout` argument (an
-  integral value or a real) is the C function's pointer (`int *q`), its value after the call the argument's; an imported
+  0), `real` (C's `double`) and `string` (C's `const char *`), or none (`void`); an argument of more than 64 bits is an
+  array of 32-bit words, its least significant first (`const svBitVecVal *`, the IEEE's `svdpi.h`, which Silinx gives
+  when the project has none: `svBit`, `svLogic`, `svBitVecVal`, `SV_PACKED_DATA_NELEMS`; an x or z bit 0); a
+  fixed-size unpacked array of integral values (64 bits or fewer) or reals (`int a[4]`, `real r[0:1]`) is a C array, its
+  left element C's `[0]` (`int d[3:0]`: `d[3]`); an `output` or `inout` argument is the C function's pointer (`int *q`;
+  a string's `const char **`), its value after the call the argument's; a subroutine's argument takes unpacked
+  dimensions (`int a[4]`), the test bench's functions too; an imported
   task's C function returns an `int` (not read). `export "DPI-C" [c_name =] function name;` gives the C a function of the
   test bench to call (declared in the C, `int name(int a);`, not defined there): it runs at once, in the call's time,
   with input arguments and a result of the DPI's types; the functions a file exports are those its imports' C may call,
   as the import's scope sees them. Each C file's globals are kept from call to call and start again with the run
   (Restart); its `printf` writes in the simulation's console, as `$write`. Errors when the design is checked (when an
-  import is called, for its exports): an argument or result of another type, an `output` string, an exported task, an
+  import is called, for its exports): an argument of another type (an open array: a dynamic array or a queue; an array
+  of arrays), a result of more than 64 bits or an array (an output argument instead), an exported task, an
   export of no function where the import is declared, of a task, or of a function with an `output` argument (each said
   at its line), `import "DPI-C"` not followed by `function` or `task`; when it runs (an error at the call): no C file
-  defining the function, or two, a C file with errors (its first one said), its arguments' count, an output whose C
-  argument is no pointer, its run's error (a division by zero) at its C line, or `exit()`. A C file calling an exported
+  defining the function, or two, a C file with errors (its first one said), its arguments' count, an output or an
+  array whose C argument is no pointer, its run's error (a division by zero) at its C line, or `exit()`. A C file calling an exported
   function is no HLS source (its HDL cannot be made): a simulation whose hierarchy does not need it says it is left out
   (#8865). `import "DPI-C"` in a Verilog file (`.v`) is named a SystemVerilog construct; SystemC's DPI (`"DPI-SC"`) is
   refused, its message naming `"DPI-C"`; synthesis refuses an imported function. The MCP's `simulate` and a

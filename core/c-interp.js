@@ -58,6 +58,7 @@ export function simulateC(source, { file = 'input.c', maxSteps = MAX_STEPS, entr
  * to call. dpiMachine(source, { file, headers }) -> { diagnostics, has(name), call(name, args) } (null when it has
  * errors); call's args BigInt, number (a double) or string (a const char *), its result { value, output, error }.
  */
+const TEXT = { w: 64, s: false, ap: false, text: true };
 export function dpiMachine(source, { file = 'dpi.c', headers = null, maxSteps = MAX_STEPS } = {}) {
   const checked = checkC(source, file, { headers, program: true });
   if (checked.diagnostics.some((d) => d.severity === 'error')) return { diagnostics: checked.diagnostics, has: () => false, call: null };
@@ -76,9 +77,15 @@ export function dpiMachine(source, { file = 'dpi.c', headers = null, maxSteps = 
       try {
         if (!started) { for (const it of checked.ast.items) if (it.kind === 'var') m.globals.set(it.name, m.cell(it)); started = true; }
         if (fn.params.length !== args.length) return { error: `the C function ${name} takes ${fn.params.length} argument${fn.params.length === 1 ? '' : 's'}, the import ${args.length}` };
-        const bad = args.findIndex((a, k) => a?.out && fn.params[k].type.kind !== 'ptr');
-        if (bad >= 0) return { error: `the C function ${name}'s argument '${fn.params[bad].name}' is the import's output: a pointer (int *${fn.params[bad].name})` };
-        const cells = args.map((a, k) => (a?.out ? [{ v: m.as({ v: a.value, t: typeOf(fn.params[k].type.to) }, typeOf(fn.params[k].type.to)) }] : null));
+        // (an array's, a wide value's: a pointer or an array of C's; an output's: a pointer; an output string's: char **)
+        const to = (k) => { const pt = fn.params[k].type; return pt.kind === 'ptr' ? pt.to : pt.kind === 'array' ? pt.of : null; };
+        const bad = args.findIndex((a, k) => (a?.array || a?.out) && (!to(k) || (a.str && to(k).kind !== 'ptr')));
+        if (bad >= 0) {
+          const p = fn.params[bad].name, a = args[bad];
+          return { error: `the C function ${name}'s argument '${p}' is the import's ${a.array ? `array: a pointer or an array (${a.wide ? 'svBitVecVal' : 'int'} *${p})` : a.str ? `output string: a const char **${p}` : `output: a pointer (int *${p})`}` };
+        }
+        const cells = args.map((a, k) => (a?.array ? a.array.map((v) => ({ v: m.as({ v, t: typeOf(to(k)) }, typeOf(to(k))) }))
+          : a?.str ? [{ v: m.strPtr(a.value) }] : a?.out ? [{ v: m.as({ v: a.value, t: typeOf(to(k)) }, typeOf(to(k))) }] : null));
         m.extern = (f, xs) => {
           if (!exports?.has(f.name)) return undefined;
           const r = exports.get(f.name)(xs.map((x, k) => (f.params[k].type.kind === 'ptr' ? m.cString(x) ?? '' : m.as(x, typeOf(f.params[k].type)))));
@@ -87,14 +94,17 @@ export function dpiMachine(source, { file = 'dpi.c', headers = null, maxSteps = 
         };
         // (invoke's, its result as it is: a const char *'s text)
         const scope = new Map();
-        m.bind(scope, fn, args.map((a, k) => (cells[k] ? { ptr: m.elemRef(cells[k], 0, typeOf(fn.params[k].type.to)), t: typeOf(fn.params[k].type.to) }
+        // (an output string's cell: a const char *'s, as an array of them, #2309)
+        const tOf = (k) => (args[k]?.str ? TEXT : typeOf(to(k)));
+        m.bind(scope, fn, args.map((a, k) => (a?.array ? { arr: cells[k], t: tOf(k) } : cells[k] ? { ptr: m.elemRef(cells[k], 0, tOf(k)), t: tOf(k) }
           : typeof a === 'string' ? m.strPtr(a) : { v: a, t: typeOf(fn.params[k].type) })));
         m.frames.push({ fn, scopes: [scope] });
         let r;
         try { r = m.items(fn.body.items); } finally { m.frames.pop(); m.extern = null; }
         const x = r instanceof Return && fn.ret.kind !== 'void' ? r.value : null;
         const value = !x ? null : fn.ret.kind === 'ptr' ? m.cString(x) ?? null : m.as(x, typeOf(fn.ret));
-        return { value, outs: cells.map((c) => c?.[0].v), output: m.out.splice(0).join('') };
+        const outs = cells.map((c, k) => (!args[k]?.out ? undefined : args[k].array ? c.map((x) => x.v) : args[k].str ? m.cString(c[0].v) ?? '' : c[0].v));
+        return { value, outs, output: m.out.splice(0).join('') };
       } catch (e) {
         if (!(e instanceof Halt || e instanceof Exit)) throw e;
         return { output: m.out.splice(0).join(''), error: e instanceof Exit ? `it called exit(${e.code})` : `${e.message} (${file}:${e.loc?.line ?? 1})` };
