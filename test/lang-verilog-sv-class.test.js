@@ -512,3 +512,29 @@ endmodule : tb
   assert.deepEqual(errs('  chandle h; initial h.x();'), ["2: chandle has no method 'x'"]);
   assert.deepEqual(errs('  chandle h; int i; initial i = h;'), ["2: a handle of class 'chandle' is assigned to a handle of its class, not to a value"]);
 });
+
+// #8665 (Accellera's UVM): a class's typedefs (IEEE 1800-2017 8.4: its scope's types, C::t outside), C #(…) in a
+// parameterized class C (its template, not the specialization the name means there), T::x of a class a typedef names
+test('#8665 typedefs in classes, C #(…) in C, T::x of a typedef\'s class', () => {
+  assert.deepEqual(run(`package p;
+  class pool #(type KEY = int, type T = int);
+    typedef pool #(KEY, T) this_type; typedef T tab_t[KEY];
+    tab_t tab; static this_type g;
+    static function this_type get(); if (g == null) g = new; return g; endfunction
+    function void add(KEY k, T v); tab[k] = v; endfunction
+  endclass
+  class r; typedef int q_t[$]; q_t q; endclass
+  class s extends r; q_t mine; typedef r::q_t t_t; t_t t; endclass
+endpackage
+module tb;
+  import p::*;
+  typedef pool #(string, int) sp;
+  sp a, b; pool #(int, byte) c; s x; r::q_t z;
+  initial begin
+    a = sp::get(); b = sp::get(); c = new; a.add("k", 4); c.add(1, 2);
+    $display("%0d %0d %0d %0d", b.tab["k"], a == b, c.tab[1], c.tab.num());
+    x = new; x.mine.push_back(1); x.t.push_back(2); z.push_back(3); $display("%0d %0d %0d", x.mine.size(), x.t[0], z[0]);
+  end
+endmodule
+`), ['4 1 2 1', '1 2 3']);
+});

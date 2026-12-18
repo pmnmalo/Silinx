@@ -1705,6 +1705,10 @@ including file's messages name the including file.
   from a C function is not supported yet. An end keyword's label, `endfunction : f`, `endtask`, `endclass`,
   `endpackage`, `endmodule`, `endprogram`, is the name it ends (an extern body's, `C::f`, by `f`): another name is an
   error ("the end label 'g' is not the name 'f' it ends").
+- **A class's typedefs, `++` and `--` in expressions** (#8665, IEEE 1800 8.4, 11.4.2): a class may declare types,
+  `typedef T tab_t[string];`, its own and its derived classes' (`C::t` outside it, as a static property); in a
+  parameterized class `C`, `C #(…)` names another specialization (`typedef C #(T) this_type;`), and a typedef of a
+  specialization names its static members, `sp::get()`. `++i` and `--i` are a loop's step too, as `i++` and `i--` are.
 - **Parameterized classes and classes in packages** (#8804, IEEE 1800 8.25, 26): `class C #(int N = 4, type T = int);`
   has value and type parameters, given in order by `C #(8, string)` (the others their defaults; `C` alone all of them).
   Each list of values and types makes a class of its own, named `C#(8, string)` in messages: two handles of one are

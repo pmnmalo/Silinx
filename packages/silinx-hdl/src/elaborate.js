@@ -73,7 +73,7 @@ export class Scope {
       if (!vhdlFunc(e)) break;
       found = mergeFuncs(found, e);
     }
-    return found;
+    return found ?? (name.includes('::') ? Scope.scoped?.(this, name) ?? null : null);   // (T::x of a class: sv-class.js, #8665)
   }
   local(name) { return this.get(name) || null; }
 }

@@ -127,8 +127,8 @@ export const stmtMethods = {
         const init = { kind: 'assign', target: { op: 'ref', name: iv }, value: this.expr(), nonblocking: false, delay: null };
         this.expect(';');
         const cond = this.expr(); this.expect(';');
-        const sv = this.ident();
-        const step = { kind: 'assign', target: { op: 'ref', name: sv }, value: this.stepValue(sv), nonblocking: false, delay: null };
+        const { v: sv, value } = this.loopStep();
+        const step = { kind: 'assign', target: { op: 'ref', name: sv }, value, nonblocking: false, delay: null };
         this.expect(')');
         const loop = { kind: 'for', init, cond, step, body: this.stmt() };
         if (!local) return loop;

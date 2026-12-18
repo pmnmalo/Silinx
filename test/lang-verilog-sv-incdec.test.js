@@ -95,3 +95,17 @@ endmodule
     "SystemVerilog's --m inside an expression cannot be synthesized: write m--; as a statement of its own");
   assert.deepEqual(synth('always_ff @(posedge clk) begin m++; y <= m; end'), []);
 });
+
+// #8665 (Accellera's UVM): ++i and --i as a for loop's step, a procedural one and a generate one, as i++ and i-- are
+test('++i and --i as a loop\'s step', () => {
+  assert.deepEqual(run(`module tb;
+  int pos;
+  genvar g;
+  for (g = 0; g < 2; ++g) begin : gen initial $display("g %0d", g); end
+  initial begin
+    #1 for (pos = 2; pos > 0; --pos) $display("p %0d", pos);
+    for (int i = 0; i < 2; ++i) $display("i %0d", i);
+  end
+endmodule
+`), ['g 0', 'g 1', 'p 2', 'p 1', 'i 0', 'i 1']);
+});
