@@ -20,6 +20,7 @@ const FRONT_END = new Set([
   'bound-walk.js', 'compile.js',   // (bound-walk.js: #2577)
   'elab-call.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
   'interp-format.js', 'interp-textio.js', 'interp.js', 'simulator.js',
+  'interp-locals.js',   // (a local variable waited on: #8895)
   'native.js', 'util.js', 'values.js',
   'sv-queue.js',   // (SystemVerilog's dynamic arrays and queues: #8782)
   'sv-class.js',   // (its classes, loaded with the interfaces' flattening: #8804)
@@ -117,7 +118,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 83);
+  assert.equal(FRONT_END.size, 84);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710), each one's old path in core/ re-exporting it
   for (const f of FRONT_END) assert.equal(moved(`core/${f.slice(HDL.length)}`), f);

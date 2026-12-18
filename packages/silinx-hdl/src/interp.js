@@ -10,6 +10,7 @@ import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-forma
 import { evalSvq } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
+import { dynTriggers, locWrite } from './interp-locals.js';
 export { formatDisplay, formatTime, imageOf, strToVal, toStr } from './interp-format.js';
 export { mathReal } from './interp-textio.js';
 
@@ -477,7 +478,7 @@ function evalSys(n, ctx) {
         let x = (cur.x ? 0 : Number(cur.v & 0xFFFFFFFFn)) || 0x2545F491;
         x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
         const nv = V.fromInt(x | 0, L.t.w, L.t.s);
-        for (const w of wr) { if (w.loc != null) w.fr[w.loc] = applyWrite(w.fr[w.loc], w, nv, true); else sim?.write(w, nv); }
+        for (const w of wr) { if (w.loc != null) locWrite(w, nv, sim); else sim?.write(w, nv); }
         return V.fromInt(x | 0, 32, true);
       }
       const r = sim ? sim.random() : 0;
@@ -676,7 +677,7 @@ export function doAssign(s, ctx) {
   }
   writes.forEach((wr, k) => {
     if (wr.invalid) return; // X index: no effect
-    if (wr.loc != null) { wr.fr[wr.loc] = applyWrite(wr.fr[wr.loc], wr, parts[k], true); return; }
+    if (wr.loc != null) { locWrite(wr, parts[k], ctx.sim); return; }
     if (!ctx.sim) throw new SimError(`cannot assign signal '${wr.sig.name}' in a constant expression`);
     // a queued array value must not change if the source container is updated in place later
     const v = Array.isArray(parts[k]) ? parts[k].slice() : parts[k];
@@ -693,7 +694,7 @@ function* doAssignIntra(s, ctx) {
   yield { delay };
   writes.forEach((wr, k) => {
     if (wr.invalid) return;
-    if (wr.loc != null) { wr.fr[wr.loc] = applyWrite(wr.fr[wr.loc], wr, parts[k], true); return; }
+    if (wr.loc != null) { locWrite(wr, parts[k], ctx.sim); return; }
     if (!ctx.sim) throw new SimError(`cannot assign signal '${wr.sig.name}' in a constant expression`);
     ctx.sim.write(wr, parts[k]);
   });
@@ -820,11 +821,11 @@ export function* exec(s, ctx) {
       return;
     }
     case 'event':
-      yield { triggers: s.dyn ? svClasses(SimError).resolveTriggers(s.triggers, ctx) : s.triggers };   // (a virtual interface's, #8836)
+      yield { triggers: s.dyn ? dynTriggers(s.triggers, ctx) : s.triggers };   // (a virtual interface's, #8836; a local's, #8895)
       if (s.stmt) return yield* exec(s.stmt, ctx);
       return;
     case 'wait': {
-      const triggers = s.dyn ? svClasses(SimError).resolveTriggers(s.triggers, ctx) : s.triggers;   // (a virtual interface's, #8836)
+      const triggers = s.dyn ? dynTriggers(s.triggers, ctx) : s.triggers;   // (a virtual interface's, #8836; a local's, #8895)
       if (s.level && s.until) { // Verilog wait(cond): no wait if already true
         while (V.truth(evalE(s.until, ctx)) !== 1) yield { triggers };
         return;
@@ -963,7 +964,7 @@ function* execSys(s, ctx) {
       const str = formatDisplay(s.args.slice(1), ctx);
       const v = isStr(evalE(L, ctx)) ? { str } : V.resize(strToVal(str), L.t.w);
       resolveTarget(L, ctx, wr);
-      for (const w of wr) { if (w.loc != null) w.fr[w.loc] = applyWrite(w.fr[w.loc], w, v, true); else sim?.write(w, v); }
+      for (const w of wr) { if (w.loc != null) locWrite(w, v, sim); else sim?.write(w, v); }
       return;
     }
     case '$finish': case '$stop': case 'finish': case 'stop': sim?.finish(s.name.replace('$', '')); yield { forever: true }; return;
