@@ -3,7 +3,7 @@
 An MSP430 emulator in JavaScript, for the two TI LaunchPads Silinx teaches with: the **MSP-EXP430G2ET** and its
 MSP430G2553 (the MSP430 CPU, 16-bit addresses) and the **MSP-EXP430FR2433** and its MSP430FR2433 (the MSP430X's
 CPUXv2, 20-bit addresses). No dependency, the same in Node and in the browser. Silinx's own
-([#6648](https://gh.ali360.cloudns.ch/pmnmalo/Silinx/issues/6648)), written from TI's user's guides (SLAU144 for the MSP430
+([#6648](https://github.com/pmnmalo/Silinx/issues/6648)), written from TI's user's guides (SLAU144 for the MSP430
 CPU, SLAU445 for the CPUXv2) and the two devices' data sheets (SLAS735, SLASE59).
 
 The core (phase 1 of #6648):

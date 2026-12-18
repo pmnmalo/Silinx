@@ -1,6 +1,6 @@
 # @silinx/xc16
 
-Microchip's XC16 compiler built from its GPL source to WebAssembly, for [Silinx](https://gh.ali360.cloudns.ch/pmnmalo/Silinx)
+Microchip's XC16 compiler built from its GPL source to WebAssembly, for [Silinx](https://github.com/pmnmalo/Silinx)
 (#7812, after the study of #5491): a PIC24 board's C program built to its `.hex` in the browser or in Node, with no native
 tool and no Microchip library.
 

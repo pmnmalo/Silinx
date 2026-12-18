@@ -18,7 +18,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://gh.ali360.cloudns.ch/pmnmalo/Silinx.git",
+    "url": "git+https://github.com/pmnmalo/Silinx.git",
     "directory": "packages/silinx-msp430-gcc"
   },
   "license": "AGPL-3.0-only AND GPL-3.0-or-later AND BSD-3-Clause AND LicenseRef-newlib",
