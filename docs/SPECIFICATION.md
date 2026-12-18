@@ -1675,11 +1675,16 @@ interfaces. What is taken is simulated (the simulator, Check Syntax, the MCP's `
   its class's methods, a `protected` one in those of the classes that extend it too. A `const` property is assigned by
   its declaration or, with none, by its class's constructor (its own object's), never again; a `static const` one by
   its declaration only. An `extern` method is a prototype in its class, its body `function C::f(…) … endfunction`
-  after the class (the same kind and number of arguments). `typedef class C;` names a class defined later, so that
+  after the class (the same kind and number of arguments; a constructor's `function C::new(…)`, with no return type;
+  in a package too, the body after the class, #8665). `typedef class C;` names a class defined later, so that
   classes may hold handles of each other. `new h` makes a copy of h's object: its properties' values, a handle among
   them the same object (a shallow copy). Errors: a local or protected member used outside, a const property assigned,
   a static method that uses a property, a static constructor or virtual method, an extern method with no body or not
   as its prototype, a typedef class not defined, `new` of a value; at run time a copy of null.
+- **Default argument values** (#8665, IEEE 1800 13.5.3): a function's or a task's argument, a constructor's and a
+  method's too, may have a default, `function int f(int a, int b = 10);`; a call that leaves it out, `f(1)`, or empty,
+  `f(1, , "y")`, takes it. Errors: an argument with no default left out or empty ("missing argument 'a' in call to
+  'f'"), one argument too many.
 - **Parameterized classes and classes in packages** (#8804, IEEE 1800 8.25, 26): `class C #(int N = 4, type T = int);`
   has value and type parameters, given in order by `C #(8, string)` (the others their defaults; `C` alone all of them).
   Each list of values and types makes a class of its own, named `C#(8, string)` in messages: two handles of one are

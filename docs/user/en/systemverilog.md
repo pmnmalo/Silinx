@@ -157,8 +157,11 @@ end
 
 A class's `static` properties and methods belong to the class, not to its objects (`C::count`); `local` and
 `protected` members are hidden from the rest of the test bench, a `const` property is set once, by its constructor;
-an `extern` method's body is written after the class, as `function C::f(…)`; `typedef class C;` names a class
-written later, and `new h` copies h's object.
+an `extern` method's body is written after the class, as `function C::f(…)` (a constructor's as `function C::new(…)`);
+`typedef class C;` names a class written later, and `new h` copies h's object.
+
+An argument of a function, a task, a constructor or a method may have a default value, `function int f(int a, int b =
+10);`: a call may leave it out, `f(1)`, or empty, `f(1, , 3)`.
 
 A class may take parameters, values and types, and a class may be declared in a package and used where the package
 is imported:

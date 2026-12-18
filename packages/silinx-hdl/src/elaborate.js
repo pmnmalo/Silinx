@@ -248,9 +248,8 @@ export function packageScope(ctx, name, file, loc, diagE) {
   // package-level signals (e.g. SIMPRIM's GSR / GTS) belong to the package: one per design
   const pinst = { name: pkg.name, path: pkg.name, signals: [], procs: [], children: [], params: [], ports: [] };
   const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith };
-  for (const d of pkg.decls) {
-    try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError)) throw e; diag(E, e.message, e.loc || d.loc); }
-  }
+  const ext = d => (d.kind === 'function' || d.kind === 'task') && String(d.name).includes('::');   // (extern bodies first, #8665)
+  for (const d of [...pkg.decls.filter(ext), ...pkg.decls.filter(d => !ext(d))]) try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError)) throw e; diag(E, e.message, e.loc || d.loc); }
   const classes = pkg.decls.filter(d => d.kind === 'class' || d.kind === 'classfwd'); if (classes.length) svClasses(ElabError, pkg.loc).checkClasses(E, classes);   // (#8804)
   return sc;
 }
