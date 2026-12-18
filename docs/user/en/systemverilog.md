@@ -75,6 +75,12 @@ indexed with `s[i]`, written by `$sformatf` and printed with `%s`. Its methods a
 `s.toupper()`, `s.substr(i, j)`, `s.compare(t)`, `s.atoi()`, `s.itoa(n)` and the others. A string belongs to a test
 bench: synthesis refuses it.
 
+`n++`, `n--`, `++n` and `--n` work as statements and inside an expression, `a = n++` or `q[i++] = v`. The variable
+changes at once. The expression's value is the variable's before the change (`n++`) or after it (`++n`). Where the
+standard leaves the order open, as in `n++ + n++`, Silinx evaluates from left to right, and each operator changes the
+variable when it is evaluated. Synthesis refuses `++` and `--` inside an expression and names them; as statements of
+their own they are synthesized.
+
 Queues (`int q[$]`) and dynamic arrays (`int d[]`) hold a test bench's expected values and transactions: a queue grows
 with `q.push_back(x)` and `q.push_front(x)`, gives its elements with `q.pop_front()`, and its last one is `q[$]`; a
 dynamic array is sized with `d = new[n]`. Both have `size()` and run in `foreach`.

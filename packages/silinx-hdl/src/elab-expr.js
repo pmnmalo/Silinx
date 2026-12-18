@@ -4,6 +4,7 @@
 // with their overloads and defaults, std.textio. elaborate.js imports bindExpr and the rest from here; this module
 // takes the types, scopes and binders it needs from elaborate.js (the two only call each other: they load in either
 // order).
+import { bindBlock } from './elab-stmt.js';
 import * as V from './values.js';
 import { walk } from './bound-walk.js';
 import { evalE, strToVal, bitpos, locFrame } from './interp.js';
@@ -212,6 +213,7 @@ function bindExpr0(E, e, expect, loc) {
       return fold({ k: 'un', o: e.o, a, t });
     }
     case 'binary': return fold(bindBinary(E, e, expect, loc));
+    case 'incdec': return bindIncdec(E, e, loc);   // (n++, --n inside an expression, #8809)
     case 'cond': return bindCond(E, e, expect, loc);
     case 'attr': return bindAttr(E, e, loc);
     case 'field': return fold(fieldNode(E, bindExpr(E, e.base, null, loc), e.name, loc));
@@ -930,4 +932,14 @@ function bindApply(E, e, expect, loc) {
   }
   if (e.pkg) throw notDeclared(name, loc);
   return bindBuiltin(E, name, args, expect, loc);
+}
+
+// SystemVerilog's n++, n--, ++n, --n inside an expression (#8809; IEEE 1800-2017 11.4.2), e the parser's { op: 'incdec',
+// o: '+' | '-', pre, a }: bound with the statement n++;'s own assignment (n = n ± 1, blocking), interp-locals.js's
+// evalIncdec doing it when the expression is evaluated, from left to right (the standard leaves the order open)
+function bindIncdec(E, e, loc) {
+  const read = bindExpr(E, e.a, null, loc);
+  const value = { op: 'binary', o: e.o, a: e.a, b: { op: 'int', value: '1' } };
+  const asg = bindBlock(E, [{ kind: 'assign', target: e.a, value, nonblocking: false, delay: null, loc }], loc).stmts[0];
+  return { k: 'incdec', read, asg, pre: !!e.pre, o: e.o, t: read.t };
 }
