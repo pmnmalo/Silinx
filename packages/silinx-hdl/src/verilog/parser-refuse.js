@@ -51,9 +51,19 @@ export const refuseMethods = {
   virtualType() {
     const loc = this.loc(), vt = this.tok;
     this.next(); this.next();
-    const name = this.ident(), modport = this.accept('.') ? this.ident() : null, sigs = [];
+    const name = this.ident(), modport = this.accept('.') ? this.ident() : null, sigs = [], clockings = [];
     this.expect('(');
     if (!this.is(')')) do {
+      // (its clocking blocks: clocking cb (input a, output b), part 3)
+      if (this.word('clocking')) {
+        this.next();
+        const cb = { name: this.ident(), vars: [] };
+        this.expect('(');
+        if (!this.is(')')) do cb.vars.push({ dir: this.next().v, name: this.ident(), ...(this.accept('=') ? { sig: this.ident() } : {}) }); while (this.accept(','));
+        this.expect(')');
+        clockings.push(cb);
+        continue;
+      }
       const dir = this.isAny('input', 'output', 'inout') ? this.next().v : null;
       const plain = !!(this.accept('logic') || this.accept('wire') || this.accept('reg'));
       const type = plain && this.tok.t === 'id' && [',', ')', '['].includes(this.peek().v) ? { kind: 'logic', range: null, signed: false } : this.dataType();
@@ -61,7 +71,7 @@ export const refuseMethods = {
     } while (this.accept(','));
     this.expect(')');
     this.svUse('virtual interface', vt);
-    return { kind: 'vif', name, modport, sigs, loc };
+    return { kind: 'vif', name, modport, sigs, clockings, loc };
   },
   /** At a clocking block: `clocking`, `default clocking`, `global clocking` (#8836). */
   isClocking() {
@@ -103,9 +113,9 @@ export const refuseMethods = {
       // (input #1 output #2 a: both)
       const osk = dir === 'input' && this.is('output') ? (this.next(), skew()) : undefined;
       do {
-        const n = this.tok, sname = this.ident();
-        if (this.accept('=')) { this.error(`clocking block signal '${sname}' = expression is not supported yet: name a signal of the module`, n); this.expr(); }
-        signals.push({ dir: osk !== undefined ? 'inout' : dir, name: sname, skew: sk, ...(osk !== undefined ? { oskew: osk } : {}), loc: this.loc(n) });
+        // (name = a signal: the interfaces' flattening names theirs so, part 3)
+        const n = this.tok, sname = this.ident(), expr = this.accept('=') ? this.expr() : null;
+        signals.push({ dir: osk !== undefined ? 'inout' : dir, name: sname, skew: sk, ...(osk !== undefined ? { oskew: osk } : {}), ...(expr ? { expr } : {}), loc: this.loc(n) });
       } while (this.accept(','));
       this.expect(';');
     }

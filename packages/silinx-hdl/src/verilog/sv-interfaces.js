@@ -91,7 +91,7 @@ function declName(src, toks, a, b) {
 function readInterface(file, src, toks, i, errors) {
   const start = toks[i];
   const name = toks[i + 1]?.v;
-  const iface = { name, file, params: new Map(), signals: new Map(), ports: [], modports: new Map(), start: start.at };
+  const iface = { name, file, params: new Map(), signals: new Map(), ports: [], modports: new Map(), clockings: new Map(), start: start.at };
   let k = i + 2;
   // #(parameter W = 8, …)
   if (toks[k]?.v === '#') {
@@ -127,6 +127,8 @@ function readInterface(file, src, toks, i, errors) {
   if (toks[k]?.v === ';') k++;
   // its items, each to its ';'
   while (k < toks.length && toks[k].t !== 'eof' && !iword(toks[k], 'endinterface')) {
+    // (a clocking block, #8836 part 3: its tokens, written out for each instance and interface port)
+    if (iword(toks[k], 'clocking') || (iword(toks[k], 'default') && iword(toks[k + 1], 'clocking'))) { k = clocking(k); continue; }
     let e = k, depth = 0;
     for (; e < toks.length && toks[e].t !== 'eof'; e++) {
       const t = toks[e];
@@ -141,6 +143,32 @@ function readInterface(file, src, toks, i, errors) {
     else if (['logic', 'wire', 'reg', 'bit', 'integer', 'byte', 'int', 'shortint', 'longint', 'tri'].some(w => iword(first, w))) decl(k, e);
     else errors.push(err(file, first, `interface ${name}: '${first.v}' in an interface is not supported: an interface holds its signals, parameters and modports`));
     k = e + (toks[e]?.v === ';' ? 1 : 0);
+  }
+  function clocking(a) {
+    const c = iword(toks[a], 'default') ? a + 1 : a;
+    let b = c;
+    while (b < toks.length && toks[b].t !== 'eof' && !iword(toks[b], 'endclocking') && !iword(toks[b], 'endinterface')) b++;
+    if (!iword(toks[b], 'endclocking')) { errors.push(err(file, toks[a], `interface ${name}: a clocking block with no endclocking`)); return b; }
+    const cname = toks[c + 1]?.t === 'id' ? toks[c + 1].v : null;
+    if (!cname) errors.push(err(file, toks[a], `interface ${name}: its clocking block has a name (clocking cb @(posedge clk); … endclocking)`));
+    else if (iface.clockings.has(cname)) errors.push(err(file, toks[c + 1], `interface ${name}: clocking block ${cname} is defined twice`));
+    else iface.clockings.set(cname, { name: cname, vars: [], clocks: [], parts: toks.slice(c + 2, b).map(t => ({ t: t.t, v: t.v, text: t.at != null && tokEnd(src, t) != null ? src.slice(t.at, tokEnd(src, t)) : String(t.v) })) });
+    // (its signals' directions, and the event's signals: a modport that lists it carries them)
+    const cb = iface.clockings.get(cname);
+    if (cb) {
+      let k = c + 2, ev = true, dir = null;
+      for (; k < b; k++) {
+        const t = toks[k];
+        if (ev) { if (t.v === ';') ev = false; else if (t.t === 'id') cb.clocks.push(t.v); continue; }
+        if (DIRS.has(t.v)) dir = t.v;
+        else if (t.v === ';' || iword(t, 'default')) dir = iword(t, 'default') ? 'default' : null;
+        else if (t.t === 'id' && dir && dir !== 'default' && toks[k + 1]?.v === '=' && toks[k + 2]?.t === 'id') { cb.vars.push({ name: t.v, sig: toks[k + 2].v, dir, tok: toks[k + 2] }); k += 2; }   // (now = a)
+        else if (t.t === 'id' && dir && dir !== 'default' && (toks[k + 1]?.v === ',' || toks[k + 1]?.v === ';')) cb.vars.push({ name: t.v, sig: t.v, dir, tok: t });
+      }
+    }
+    let k = b + 1;
+    if (toks[k]?.v === ':' && toks[k + 1]?.t === 'id') k += 2;
+    return k;
   }
   function decl(a, b) {
     const parts = split(toks, a, b);
@@ -160,6 +188,8 @@ function readInterface(file, src, toks, i, errors) {
       let dir = null;
       for (const [p, q] of split(toks, x + 2, closing(toks, x + 1) - 1)) {
         let s = p;
+        // (clocking cb: the block, and its signals carried, #8836 part 3)
+        if (iword(toks[s], 'clocking') && toks[s + 1]?.t === 'id' && s + 2 === q) { list.push({ clocking: toks[s + 1].v, tok: toks[s + 1] }); continue; }
         if (['import', 'export', 'clocking'].some(w => iword(toks[s], w))) { errors.push(err(file, toks[s], `interface ${name}: modport ${mp}: '${toks[s].v}' in a modport is not supported (its signals' directions are)`)); continue; }
         if (DIRS.has(toks[s].v)) { dir = toks[s].v; s++; }
         if (!dir || toks[s]?.t !== 'id' || s + 1 !== q) { errors.push(err(file, toks[p], `interface ${name}: modport ${mp}: a signal with its direction (input, output, inout)`)); continue; }
@@ -173,7 +203,19 @@ function readInterface(file, src, toks, i, errors) {
   k++;
   if (toks[k]?.v === ':' && toks[k + 1]?.t === 'id') k += 2;   // (endinterface : bus_if)
   iface.end = tokEnd(src, toks[k - 1]);
-  for (const [mp, list] of iface.modports) for (const s of list) if (!iface.signals.has(s.name)) errors.push(err(file, s.tok, `interface ${name}: modport ${mp}: '${s.name}' is not a signal of the interface`));
+  for (const cb of iface.clockings.values()) for (const v of cb.vars) if (!iface.signals.has(v.sig)) errors.push(err(file, v.tok, `interface ${name}: clocking block ${cb.name}: '${v.sig}' is not a signal of the interface`));
+  for (const [mp, list] of iface.modports) {
+    // (a modport's clocking blocks: their signals, with their directions, and their events' (inputs), carried)
+    const cbs = list.filter(x => x.clocking);
+    for (const x of cbs) {
+      const cb = iface.clockings.get(x.clocking);
+      if (!cb) { errors.push(err(file, x.tok, `interface ${name}: modport ${mp}: '${x.clocking}' is not a clocking block of the interface`)); continue; }
+      for (const v of [...cb.clocks.map(n => ({ sig: n, dir: 'input' })), ...cb.vars].filter(x => iface.signals.has(x.sig))) if (!list.some(y => y.name === v.sig)) list.push({ dir: v.dir, name: v.sig, tok: x.tok });
+    }
+    list.clockings = cbs.map(x => x.clocking).filter(n => iface.clockings.has(n));
+    list.splice(0, list.length, ...list.filter(x => !x.clocking));
+    for (const s of list) if (!iface.signals.has(s.name)) errors.push(err(file, s.tok, `interface ${name}: modport ${mp}: '${s.name}' is not a signal of the interface`));
+  }
   return { iface, next: k };
 }
 
@@ -184,6 +226,25 @@ function typeOf(iface, sig, values = new Map()) {
   for (let round = 0; round < 8 && [...all.keys()].some(p => new RegExp(`\\b${p}\\b`).test(t)); round++) t = t.replace(/\b[A-Za-z_]\w*\b/g, w => (all.has(w) ? `(${all.get(w)})` : w));
   return t;
 }
+// a clocking block of an interface written for its instance (or interface port) `inst`: its name and its signals the
+// instance's, `clocking \bus.cb @(posedge \bus.clk ); input ready = \bus.ready ; … endclocking` (#8836 part 3)
+function clockingText(iface, cb, inst, values = new Map()) {
+  const all = new Map([...iface.params, ...values]);
+  let ev = true;
+  const out = cb.parts.map((p, k) => {
+    if (ev && p.v === ';') { ev = false; return ';'; }
+    if (p.t === 'id' && iface.signals.has(p.v)) {
+      const next = cb.parts[k + 1]?.v;
+      if (ev || cb.parts[k - 1]?.v === '=') return esc(inst, p.v);
+      return next === ',' || next === ';' ? `${p.v} = ${esc(inst, p.v)}` : next === '=' ? p.v : esc(inst, p.v);
+    }
+    if (p.t === 'id' && all.has(p.v)) return `(${all.get(p.v)})`;
+    return p.text;
+  });
+  return `clocking ${esc(inst, cb.name)} ${out.join(' ')} endclocking`;
+}
+// the clocking blocks an instance (modport null) or a modport gives: their names
+const clockingsOf = (iface, modport) => (modport ? iface.modports.get(modport).clockings ?? [] : [...iface.clockings.keys()]);
 // the signals a port or a connection of an interface carries: [{ name, dir? }]
 const carried = (iface, modport) => (modport ? iface.modports.get(modport) : [...iface.signals.keys()].map(name => ({ name })));
 
@@ -293,6 +354,8 @@ export function flattenInterfaces(sources) {
         const values = toks[k + 1]?.v === '#' ? paramValues(iface, k + 1) : new Map();
         const end = toks[k + 1]?.v === '#' ? closing(toks, k + 2) - 1 : k;
         const sigs = carried(iface, modport).map(x => `${x.dir ?? ''} ${typeOf(iface, x.name, values)} ${x.name}${iface.signals.get(x.name).dims}`.trim());
+        // (its clocking blocks: their signals' directions, #8836 part 3)
+        for (const c of clockingsOf(iface, modport)) sigs.push(`clocking ${c} (${iface.clockings.get(c).vars.map(v => `${v.dir} ${v.name}${v.sig !== v.name ? ` = ${v.sig}` : ''}`).join(', ')})`);
         edit(toks[i].at, tokEnd(src, toks[end]), `virtual interface ${iface.name}${modport ? `.${modport}` : ''} (${sigs.join(', ').replace(/\s*\n\s*/g, ' ')})`);
         i = end;
       }
@@ -322,6 +385,10 @@ export function flattenInterfaces(sources) {
         const lhs = ITEM_START.has(toks[i - 1]?.v) || LHS_AFTER.has(toks[i - 1]?.v);
         if (lhs && (toks[k]?.v === '=' || toks[k]?.v === '<=')) written.add(`${t.v}.${toks[i + 2].v}`);
       }
+      // (an interface port's clocking blocks, its modport's: in the module, after its header, #8836 part 3)
+      const cbs = items.flatMap(([, , name]) => { const { iface, modport } = locals.get(name); return clockingsOf(iface, modport).map(c => clockingText(iface, iface.clockings.get(c), name)); });
+      const semi = m.header ? toks[m.header[1] + 1] : null;
+      if (cbs.length && semi?.v === ';') edit(semi.at, semi.at + 1, `; ${cbs.join(' ')}`);
       for (const [a, b, name] of items) {
         const { iface, modport } = locals.get(name);
         edit(toks[a].at, tokEnd(src, toks[b - 1]), carried(iface, modport).map(x => {
@@ -357,6 +424,7 @@ export function flattenInterfaces(sources) {
           if (toks[a + 1]?.v === '[') { errors.push(err(s.path, toks[a], `interface ${iface.name}: an array of interfaces (${name}[…]) is not supported`)); continue; }
           locals.set(name, { iface, modport: null, values });
           for (const sig of iface.signals.keys()) decls.push(`${typeOf(iface, sig, values)} ${esc(name, sig)}${iface.signals.get(sig).dims};`);
+          for (const cb of iface.clockings.values()) decls.push(clockingText(iface, cb, name, values));   // (#8836 part 3)
           // its ports: (clk) or (.clk(clk)), assigned
           if (toks[a + 1]?.v === '(') {
             split(toks, a + 2, closing(toks, a + 1) - 1).forEach(([x, y], n) => {
@@ -408,13 +476,21 @@ export function flattenInterfaces(sources) {
       // bus.data → \bus.data ; returns the index after it
       function reference(i) {
         const l = locals.get(toks[i].v);
+        // (bus.cb: its clocking block, #8836 part 3)
+        const cb = toks[i + 1]?.v === '.' && toks[i + 2]?.t === 'id' && l.iface.clockings.has(toks[i + 2].v) && !l.iface.signals.has(toks[i + 2].v) ? toks[i + 2].v : null;
+        if (cb) {
+          if (!clockingsOf(l.iface, l.modport).includes(cb)) { errors.push(err(s.path, toks[i + 2], `clocking block ${cb} is not in interface ${l.iface.name}'s modport ${l.modport}`)); return i + 3; }
+          edit(toks[i].at, tokEnd(src, toks[i + 2]), esc(toks[i].v, cb));
+          return i + 3;
+        }
         // (the instance, or a modport of it, as a value: a virtual interface's, #8836)
         const mp = toks[i + 1]?.v === '.' && toks[i + 2]?.t === 'id' && l.iface.modports.has(toks[i + 2].v) && !l.iface.signals.has(toks[i + 2].v) ? toks[i + 2].v : null;
         if (mp || toks[i + 1]?.v !== '.' || toks[i + 2]?.t !== 'id') {
           const last = mp ? i + 2 : i, a = toks[i].at, b = tokEnd(src, toks[last]);
           if (a == null || b == null) { errors.push(err(s.path, toks[i], `interface ${l.iface.name}: its instance used inside a macro: not supported`)); return last + 1; }
           const sigs = carried(l.iface, l.modport).filter(x => !mp || l.iface.modports.get(mp).some(y => y.name === x.name));
-          edit(a, b, `$__interface("${l.iface.name}${mp ? `.${mp}` : ''}", ${sigs.map(x => esc(toks[i].v, x.name)).join(', ')})`);
+          const cbs = clockingsOf(l.iface, mp ?? l.modport).map(c => esc(toks[i].v, c));
+          edit(a, b, `$__interface("${l.iface.name}${mp ? `.${mp}` : ''}", ${[...sigs.map(x => esc(toks[i].v, x.name)), ...cbs].join(', ')})`);
           return last + 1;
         }
         const sig = toks[i + 2].v;

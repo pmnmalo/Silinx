@@ -108,7 +108,7 @@ test('clocking blocks\' errors', () => {
   assert.deepEqual(errs(H + '  default clocking nope;\nendmodule\n'), ["error 4: default clocking nope: 'nope' is not a clocking block"]);
   assert.deepEqual(errs(H + '  global clocking gc @(posedge clk); endclocking\nendmodule\n'), ['error 4: a global clocking block is not supported yet: declare a clocking block (clocking cb @(posedge clk); … endclocking)']);
   assert.deepEqual(errs(H + '  clocking cb @(posedge clk);\n    input a, a;\n  endclocking\nendmodule\n'), ["error 5: clocking block cb: 'a' is declared twice"]);
-  assert.deepEqual(errs(H + '  clocking cb @(posedge clk);\n    input x = a;\n  endclocking\nendmodule\n'), ["error 5: clocking block signal 'x' = expression is not supported yet: name a signal of the module"]);
+  assert.deepEqual(errs(H + '  clocking cb @(posedge clk);\n    input x = a + b;\n  endclocking\nendmodule\n'), ["error 5: clocking block cb: 'x' = … is not a signal of the module: name one (input x = a)"]);
   assert.deepEqual(errs(H + '  clocking cb @(posedge clk);\n    wire q;\n  endclocking\nendmodule\n'), ["error 5: 'wire' in a clocking block: it holds its signals (input, output, inout) and their default skews"]);
 });
 

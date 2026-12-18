@@ -139,3 +139,40 @@ endmodule
   // (en 1 from the edge at 5 ns: counted at 15, 25 and 35; sampled at 35 before that edge's: 2)
   assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: count=2', 'note: simulation finished ($finish) at 35 ns']);
 });
+
+// an interface's clocking block (#8836 part 3): a test bench drives a counter through its modport's clocking block and
+// reads it through a virtual interface's; simulated, with no warning
+test('#8836 simulate: an interface\'s clocking block, through a modport and a virtual interface', async () => {
+  await ok('new_project', { name: 'clkif' });
+  await ok('write_file', { project: 'clkif', path: 'sim/tb.sv', text: `interface cnt_if (input logic clk);
+  logic en;
+  logic [3:0] count;
+  clocking cb @(posedge clk);
+    input count;
+    output en;
+  endclocking
+  modport tb (clocking cb);
+endinterface
+module stim (cnt_if.tb c);
+  initial @(c.cb) c.cb.en <= 1;
+endmodule
+module tb;
+  logic clk = 0;
+  always #5 clk = ~clk;
+  cnt_if c (clk);
+  initial begin c.en = 0; c.count = 0; end
+  always_ff @(posedge clk) if (c.en) c.count <= c.count + 1;
+  stim s (.c(c));
+  virtual cnt_if v = c;
+  initial begin
+    repeat (4) @(v.cb);
+    $display("count=%0d", v.cb.count);
+    $finish;
+  end
+endmodule
+` });
+  await ok('set_top', { project: 'clkif', sim_top: 'tb' });
+  const r = await ok('simulate', { project: 'clkif', time_ns: 100 });
+  // (en 1 from the edge at 5 ns: counted at 15, 25 and 35; sampled at 35 before that edge's: 2)
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: count=2', 'note: simulation finished ($finish) at 35 ns']);
+});
