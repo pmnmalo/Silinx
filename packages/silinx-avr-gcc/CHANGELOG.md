@@ -4,6 +4,27 @@ What changed in each version of @silinx/avr-gcc, Arduino's AVR toolchain in WebA
 first. Its versions are its own (semver, 0.x until its API is stable), apart from Silinx's. What changed since the last
 release is in [changes/](changes/).
 
+## 0.2.0
+
+In short:
+
+- The package carries the text of its JavaScript's licence, AGPL-3.0, in its `LICENSE`.
+
+In detail:
+
+- **A failed build leaves `process.exitCode` as it was (#7383):** in Node, Emscripten's runtime set `process.exitCode`
+  to a tool's non-zero exit (cc1plus on a sketch's error), so a process whose build failed on purpose exited 1; the
+  driver's `run` keeps it as it was around each tool's run.
+- **A sketch built with -g (#6618):** `buildSketch` compiles with `-g`, as the Arduino AVR core's recipes do (its `.hex`
+  the same), and returns its ELF (`elf`, its bytes: its DWARF line table and symbols, a debugger's); `debug: false`
+  leaves -g out.
+- **Its JavaScript's licence in the package (#6279):** `LICENSE` (the GNU AGPL-3.0's text, Silinx's) at the package's root
+  and in its `files`; before, the package declared `AGPL-3.0-only` but shipped only the GPL-3.0, the GCC Runtime Library
+  Exception's, avr-libc's and the LGPL-2.1's texts (`dist/LICENSES/`). Its README says where each licence's text is.
+  Test: silinx-avr-gcc-package (its `files`, its `LICENSE` Silinx's AGPL-3.0).
+- **A page's bundler leaves Node out (#5934):** `createAvrGcc` imports Node's `node:module` by a variable's name, so that a
+  browser bundle (Silinx's single-file edition, built by esbuild) does not try to resolve it; in Node it is imported as before.
+
 ## 0.1.0
 
 In short:
