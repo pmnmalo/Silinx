@@ -103,7 +103,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(FORMAT_TOOLS), ['format_file']);
   assert.deepEqual(names(FIND_TOOLS), ['find_in_project']);   // (Find in Project, #3546)
   assert.deepEqual(names(EDITOR_TOOLS), ['open_in_editor']);   // (Open in VS Code, #4017)
-  assert.deepEqual(names(WORKSPACE_TOOLS), ['workspace_folder']);   // (Open Project's Change Folder…, #8876)
+  assert.deepEqual(names(WORKSPACE_TOOLS), ['workspace_folder']);   // (the Start page's Change Folder…, #8876)
   assert.deepEqual(names(TRANSFER_TOOLS), ['export_project', 'import_project', 'import_source']);
   assert.deepEqual(names(MERGE_TOOLS), ['contribution']);
   assert.deepEqual(names(Object.values(MERGE_TOOLS[0].actions)), ['merge_preview', 'merge_contribution', 'undo_merge']);   // (Merge Contribution…, #4206)

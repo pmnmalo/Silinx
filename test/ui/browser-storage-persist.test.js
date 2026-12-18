@@ -38,7 +38,7 @@ const FAKE_STORAGE = `(() => {
 const boot = async (page, mode) => {
   await page.eval((m) => { localStorage.setItem('__persist', m); localStorage.removeItem('__persistCalls'); }, mode);
   await page.goto(site.url);
-  await page.waitFor(() => window.SilinxApp && window.Silinx.devices && document.querySelector('#start-page .start-box'), [], { what: 'site boot' });
+  await page.waitFor(() => window.SilinxApp && window.Silinx.devices && document.querySelector('#start-page .start-storage'), [], { what: 'site boot' });
   await page.waitConsole(/Browser edition: projects are stored/);
 };
 const answered = (page) => page.waitFor(() => /persist/.test(localStorage.getItem('__persistCalls') || '') && localStorage.getItem('__persistCalls'), [], { what: 'the storage asked' });

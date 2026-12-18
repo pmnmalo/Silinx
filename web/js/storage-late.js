@@ -1,7 +1,7 @@
 // The browser edition's workspace folder whose permission the browser answered late (#4656): the start-up did not wait for
 // it (web/js/api-local.js PERMISSION_WAIT), the app opened on the browser's storage meanwhile. Granted: the folder is the
 // storage again, and the project that was open is reopened where it was (its documents, the task in front), unless the
-// user opened one or changed the storage meanwhile. Not granted: as at a start-up without it (File ▸ Reopen <folder>, Open Project's Reopen <folder>).
+// user opened one or changed the storage meanwhile. Not granted: as at a start-up without it (File ▸ Reopen <folder>, the Start page's Reopen <folder>).
 // A start-up whose folder needs the browser's permission again (a click: Reopen <folder>, #4667) keeps this tab's project
 // waiting too: the click that reopens the folder reopens it where it was (reopenWaiting).
 // No answer in NO_ANSWER ms (#4694: Chrome stuck on the folder answered nothing about it, not even isSameEntry, until it was

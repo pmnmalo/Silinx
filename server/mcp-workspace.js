@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The MCP server's workspace_folder (#8876): the workspace folder said, or changed as Open Project's Change Folder…
+// The MCP server's workspace_folder (#8876): the workspace folder said, or changed as the Start page's Change Folder…
 // changes it, through the same function (server/workspace-folder.js setWorkspaceFolder), its checks and messages: an
 // existing folder of the user's, its real path kept in config.json, never a system folder; SILINX_WORKSPACE, when set,
 // wins and is not changed. A page of the server sees the change at its next listing. A folder in the home is said from
@@ -18,7 +18,7 @@ const FROM = { environment: 'SILINX_WORKSPACE', chosen: 'chosen in Open Project 
 export const WORKSPACE_TOOLS = [
   {
     name: 'workspace_folder', title: 'Workspace Folder',
-    description: 'The workspace folder, where the projects are kept (Open Project\'s Workspace Folder), and where it comes from; with folder, changed as Change Folder… does: an existing folder of the user\'s (its real path kept, across restarts), never a system folder, the home folder itself or a project\'s folder. Refused when SILINX_WORKSPACE sets it.',
+    description: 'The workspace folder, where the projects are kept (the Start page\'s Where Projects Are Kept), and where it comes from; with folder, changed as Change Folder… does: an existing folder of the user\'s (its real path kept, across restarts), never a system folder, the home folder itself or a project\'s folder. Refused when SILINX_WORKSPACE sets it.',
     inputSchema: { type: 'object', properties: {
       folder: { type: 'string', description: 'The new workspace folder: an absolute path (or ~/…) on this computer.' },
     }, additionalProperties: false },

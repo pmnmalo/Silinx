@@ -139,7 +139,7 @@ export const api = {
   collabRelays: async () => (await req('GET', '/api/collab/relays')).relays,
   projects: () => req('GET', '/api/projects'),
   workspace: () => req('GET', '/api/workspace'),
-  // (Open Project's Change Folder…, #8876: the folder changed, and the folder browser's folders on the server's disk)
+  // (the Start page's Change Folder…, #8876: the folder changed, and the folder browser's folders on the server's disk)
   setWorkspace: folder => req('PUT', '/api/workspace', { folder }),
   workspaceFolders: (path = '') => req('GET', `/api/workspace/folders${path ? `?path=${enc(path)}` : ''}`),
   templates: () => req('GET', '/api/templates'),

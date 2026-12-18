@@ -273,7 +273,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'list_projects', title: 'List the projects',
-    description: 'The projects of the Silinx workspace folder (the place Open Project\'s Workspace Folder lists), with their top module, device and board, the devices on their benches, and where each is kept (the workspace folder, its GitHub repository).',
+    description: 'The projects of the Silinx workspace folder (the place the Start page\'s Where Projects Are Kept shows), with their top module, device and board, the devices on their benches, and where each is kept (the workspace folder, its GitHub repository).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run() {
@@ -347,7 +347,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'new_project', title: 'New empty project',
-    description: 'Make a new empty project in the workspace folder (New Project\'s Location: workspace_folder changes it) for a board (default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. A circuit: drawings (new_source) simulated (test_bench_wizard, simulate), not implemented (set_design_properties with a board makes it a board project).',
+    description: 'Make a new empty project in the workspace folder (the Start page\'s Where Projects Are Kept: workspace_folder changes it) for a board (default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. A circuit: drawings (new_source) simulated (test_bench_wizard, simulate), not implemented (set_design_properties with a board makes it a board project).',
     inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), start: { type: 'string', enum: START_IDS, description: `Its start: ${STARTS.map(m => `${m.id} (${m.short})`).join(', ')}.` },
       language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'Its Preferred Language (vhdl: vhdl-93; systemverilog: new sources .sv); default: the FPGA\'s of Settings ▸ Device Languages (set_device_languages; vhdl-93 unless set).' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A Pico\'s or a Pico 2\'s Python.' } }, required: ['name'], additionalProperties: false },

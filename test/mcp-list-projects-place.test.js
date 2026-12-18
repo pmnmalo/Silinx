@@ -1,4 +1,4 @@
-// The MCP's list_projects (#8874): the projects of the workspace folder, the place Open Project's Workspace Folder shows
+// The MCP's list_projects (#8874): the projects of the workspace folder, the place the Start page's Where Projects Are Kept shows (#8918)
 // (the application's one place), named as the MCP names its paths (data.workspace '<workspace>'); each project kept in it;
 // none, said.
 import { test, before, after } from 'node:test';
@@ -32,7 +32,7 @@ test('#8874 list_projects: the workspace folder\'s projects, named; none, said',
   assert.match(one.text, /^p8874: .*; Kept in the workspace folder\.$/);
 });
 
-test('#8874 list_projects\' description says the place it lists (Open Project\'s Workspace Folder)', async () => {
+test('#8874 #8918 list_projects\' description says the place it lists (the Start page\'s Where Projects Are Kept)', async () => {
   const tools = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} })).result.tools;
-  assert.match(tools.find(t => t.name === 'list_projects').description, /workspace folder \(the place Open Project's Workspace Folder lists\)/);
+  assert.match(tools.find(t => t.name === 'list_projects').description, /workspace folder \(the place the Start page's Where Projects Are Kept shows\)/);
 });

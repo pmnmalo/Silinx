@@ -48,8 +48,7 @@ async function toPage(page, l, mode, type = 'fpga') {
 
 const STEPS = ['Start with', '[Create New Project]', 'Project Summary'];
 const NAME = ['Name:', 'Location:', 'Example:'];
-// (its Location: Open Project's place, #8897, the harness's folder SILINX_WORKSPACE's)
-const NAME_HINTS = ['Enter a name and location for the project.', 'Set by SILINX_WORKSPACE where Silinx is started.'];
+const NAME_HINTS = ['Enter a name and location for the project.', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).'];
 // (no Synthesis Tool, Simulator nor VHDL standard: the device's tool and SSim, Design Properties' to change; no Product
 // Category, ISE's one option All, #6173)
 const FPGA = ['Evaluation Development Board:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:'];
@@ -59,6 +58,9 @@ uiTest('#6143 New Project: a single device project\'s name and its device on one
   await toPage(page, L.en, 'board');
   assert.deepEqual(await pageNow(page), { title: 'Create New Project', steps: STEPS,
     hints: [...NAME_HINTS, 'Select the device and design flow for the project.'], labels: [...NAME, ...FPGA] });
+  // (its Location a disabled field, the place in use and the name: no choice of place, the Start page's, #8918)
+  assert.deepEqual(await page.eval(() => { const m = document.querySelector('.dlg-overlay .wiz-main'); return [!!m.querySelector('.open-project-place'), m.querySelectorAll('input[type=radio]').length, m.querySelector('.form-grid input[disabled]')?.value]; }),
+    [false, 0, '<workspace>/…']);
   assert.ok(!(await allLabels(page)).includes('Product Category:'));
   assert.equal(await allOnly(page), false);
   // (the name's check, on this page's Next: no summary)
@@ -133,7 +135,7 @@ uiTest('#6143 in Portuguese: Criar Novo Projeto for each mode, its fields and hi
   try {
     const steps = ['Começar com', '[Criar Novo Projeto]', 'Resumo do Projeto'];
     const name = ['Nome:', 'Localização:', 'Exemplo:'];
-    const hints = ['Indique um nome e uma localização para o projeto.', 'Definida por SILINX_WORKSPACE onde o Silinx é iniciado.'];
+    const hints = ['Indique um nome e uma localização para o projeto.', 'Os projetos são guardados na pasta de trabalho do Silinx (por omissão ~/Silinx-projects).'];
     const fpga = ['Placa de Desenvolvimento:', 'Família:', 'Dispositivo:', 'Encapsulamento:', 'Velocidade:', 'Linguagem Preferida:'];
     await toPage(page, L.pt, 'board');
     assert.deepEqual(await pageNow(page), { title: 'Criar Novo Projeto', steps, hints: [...hints, 'Selecione o dispositivo e o fluxo de projeto.'], labels: [...name, ...fpga] });

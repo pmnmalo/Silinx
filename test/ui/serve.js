@@ -15,7 +15,7 @@ if (process.env.SILINX_UI_GIT_REMOTES) {
 // developer's own gh, signed in to their account)
 (await import('../../server/git-repos.js')).REPOS_TESTING.gh = process.env.SILINX_UI_GH ? [process.execPath, process.env.SILINX_UI_GH] : 'silinx-ui-no-gh';
 
-// the application's workspace folder as Open Project's Change Folder… keeps it (#8876): config.json's, no SILINX_WORKSPACE
+// the application's workspace folder as the Start page's Change Folder… keeps it (#8876): config.json's, no SILINX_WORKSPACE
 // (which would fix it), when the test asks (test/ui/workspace-folder-change.test.js)
 if (process.env.SILINX_UI_CHOSEN_WORKSPACE === '1') {
   const fs = await import('node:fs');

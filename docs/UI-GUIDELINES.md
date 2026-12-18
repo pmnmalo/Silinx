@@ -162,31 +162,25 @@ whose question it answers, never under a name of its own.
   panel shows the Start tab (and Collaboration's), its page in front; once a project opens the Start tab and its page are
   not shown (the Design page in front, or the tab last chosen), and a command asking for the Start page with a project open
   gets the Design page; closing the project brings them back. Its Project Commands are New Project…, Open Project… and
-  Import Project… (no Export Project nor Close Project, the maintainer's decision, 2026-12-18; see below). The Start page has no *Where Projects Are Kept* (#1297's,
-  #2029's): where the projects are kept is Open Project's (below).
-- **Open Project chooses where it opens from** (#8874, the maintainer's decision, 2026-12-18; `web/js/open-project-place.js`):
-  above its table (Project, Device, Board, Stored In, Last Used), in the browser edition, two options: **Workspace
-  Folder**, its folder's name beside it (*No folder chosen.* with none) and *Choose Folder…* / *Change Folder…* (with
-  *Reopen <folder>* when the browser asks for its permission again; off, its reason the tip, where the browser cannot give
-  a folder, *A folder on the disk needs Chrome or Edge.* under it), *Copy Browser Projects to the Folder* under it when the
-  browser's storage has projects; and **Browser Storage**, *Clearing the browser's data loses the projects kept in its
-  storage.* under it, in red while it is the one chosen (#4957). No Git Repository option (the maintainer's decision: a
-  repository's project is opened from the Collaboration tab). Choosing one makes it the storage in use, as File ▸ Open
-  Workspace Folder… and Use Browser Storage do (the open project closed first), and the table lists that place's projects.
-  The application (a server) has one place, its workspace folder: *Workspace Folder:* and its path, and *Change Folder…*
-  (#8876, the maintainer's decision, 2026-12-18): a folder of the server's disk picked in its folder browser,
-  *Change Workspace Folder* (`web/js/server-folder-picker.js`): the folder's path in a field (a path typed and Enter goes
-  to it, Enter again chooses it), *Up* and *Home*, its folders listed (no file, no hidden folder, no link; *No folders in
-  it.* with none), *Choose This Folder* and *Cancel*. The open project is closed first, the folder checked by the server
-  (an existing folder of the user's, never a system folder, the home folder itself, Silinx's configuration folder or a
-  project's folder: a refusal said in the console), kept across restarts, and the table lists its projects. When
+  Import Project… (no Export Project nor Close Project, the maintainer's decision, 2026-12-18; see below), then *Where
+  Projects Are Kept* (below), then Recent Projects.
+- **Where the projects are kept is the Start page's** (#8918, the maintainer's decision, 2026-12-18, undoing #8874's and
+  #8897's choice in Open Project and New Project): its box **Where Projects Are Kept**, between Project Commands and Recent
+  Projects (#1297, #2029). Open Project and New Project choose no place: Open Project's table lists the projects of the
+  place in use, New Project's *Location:* is a disabled field (the place and the name) with a hint under the name's
+  fields saying where the project goes. In the browser edition the box says *In this browser's storage.* (in red: clearing
+  the browser's data loses them, #4957) or *In the folder <folder> on the disk.*, then *Reopen <folder>* (when the browser
+  asks for its permission again), *Open Workspace Folder…* (off, its reason the tip, where the browser cannot give a folder,
+  *A folder on the disk needs Chrome or Edge.* under it), *Copy Browser Projects to the Folder* (a folder in use and
+  projects in the browser's storage) and *Use Browser Storage* (a folder in use), as the File menu has them. In the
+  application (a server) it says *In the workspace folder on the disk:* and its path, then *Change Folder…* (#8876): a
+  folder of the server's disk picked in its folder browser, *Change Workspace Folder* (`web/js/server-folder-picker.js`):
+  the folder's path in a field (a path typed and Enter goes to it, Enter again chooses it), *Up* and *Home*, its folders
+  listed (no file, no hidden folder, no link; *No folders in it.* with none), *Choose This Folder* and *Cancel*. The open
+  project is closed first (a change of the storage leaves no project of the old place open), the folder checked by the
+  server (an existing folder of the user's, never a system folder, the home folder itself, Silinx's configuration folder or
+  a project's folder: a refusal said in the console), kept across restarts, and the page then shows it. When
   `SILINX_WORKSPACE` sets the folder, no *Change Folder…*: *Set by SILINX_WORKSPACE where Silinx is started.* under it.
-- **New Project's Location is Open Project's place** (#8897, the maintainer's request, 2026-12-18): the Create New Project
-  page's *Location:* is the same component (`web/js/open-project-place.js`, never a copy), the same options, labels and
-  hints: in the browser edition **Workspace Folder** (its folder, *Choose Folder…* / *Change Folder…*) or **Browser
-  Storage** (its warning in red while chosen); in the application its workspace folder and *Change Folder…* (the folder
-  browser of #8876). Choosing a place there makes it the storage in use, as in Open Project (the open project closed
-  first), and the project is created in it; no Location field of its own nor a hint of where projects are kept.
 - **The task bar: Design | Simulate | Implement | Collaborate** (#8388, #8545, the maintainer's decisions). Design is the
   only task; Simulate, Implement and Collaborate are not tasks: they bring the side panel forward on its **Simulation**,
   **Implementation** and **Collaboration** tabs, and Design brings it forward on its Design tab; each shows the side panel

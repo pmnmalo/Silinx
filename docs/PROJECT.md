@@ -2,11 +2,11 @@
 
 A project is a directory under the workspace (default `~/Silinx-projects`, override with
 `SILINX_WORKSPACE`) containing `silinx.json`. The browser edition keeps its projects in its own storage or in a workspace
-folder on the disk, chosen in Open Project (#8874: Workspace Folder or Browser Storage, its list the projects of the place
-chosen; [UI-GUIDELINES.md](UI-GUIDELINES.md)); the application's is its workspace folder, which Open Project shows and
-changes (#8876: *Change Folder…*, a folder of the server's disk), New Project's Location chooses as Open Project does
-(#8897: the project is created in the place chosen; the MCP's `new_project` makes it in the folder `workspace_folder`
-chose) and the MCP's `list_projects` lists. The application's
+folder on the disk, chosen on the Start page's *Where Projects Are Kept* (#8918, as before #8874; and the File menu's
+Open Workspace Folder… and Use Browser Storage; [UI-GUIDELINES.md](UI-GUIDELINES.md)); the application's is its workspace
+folder, which the Start page's *Where Projects Are Kept* shows and changes (#8876: *Change Folder…*, a folder of the
+server's disk), where New Project and the MCP's `new_project` make a project and which Open Project and the MCP's
+`list_projects` list. Open Project and New Project choose no place (#8918). The application's
 workspace folder is `SILINX_WORKSPACE` when it is set (a launcher's, a classroom's, a test's: then it is not changed from
 the page nor by the MCP), else the one chosen, kept across restarts in `~/.silinx/config.json`'s `workspace` (its real
 path, every link followed; Toolchain Settings never sets it), else `~/Silinx-projects`. A folder chosen (Change Folder…,
@@ -850,8 +850,8 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843) |
 | GET | /templates | the examples' names, in the interface's order (`core/examples.js`; the multi-device ones only where benches of several devices are on) |
 | GET | /templates/:name/files | `{ project, files }`: an example's silinx.json and its files' texts (#2826) |
-| GET | /workspace | `{ folder, source, changeable }`: where the projects are kept (#1297; Open Project's Workspace Folder, #8874); `source` `environment` (`SILINX_WORKSPACE`: `changeable` false), `chosen` (config.json's) or `default` (#8876) |
-| PUT | /workspace | `{ folder }` -> `{ folder, source, changeable, was }`: Open Project's Change Folder… (#8876), the folder checked and kept in config.json; from this computer only; 409 when `SILINX_WORKSPACE` sets it |
+| GET | /workspace | `{ folder, source, changeable }`: where the projects are kept (#1297; the Start page's Where Projects Are Kept); `source` `environment` (`SILINX_WORKSPACE`: `changeable` false), `chosen` (config.json's) or `default` (#8876) |
+| PUT | /workspace | `{ folder }` -> `{ folder, source, changeable, was }`: the Start page's Change Folder… (#8876), the folder checked and kept in config.json; from this computer only; 409 when `SILINX_WORKSPACE` sets it |
 | GET | /workspace/folders?path=... | `{ path, parent, home, folders }`: the folder browser's (#8876), a folder's folders (no file, hidden folder or link), its real path; default the workspace folder; from this computer only |
 | GET | /devices | the parts of every ISE 14.7 WebPACK family (Spartan-3, -3E, -3A / 3AN, -3A DSP, Spartan-6, Virtex-4, -5, -6), the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5, Gowin GW1N, GateMate, MachXO2 and MachXO3 families and Intel's MAX 10, Cyclone IV E and Cyclone V + boards database (`core/devices.js` getDeviceDb: `families`, `allParts`, `allBoards`, `parts`, `boards`, `packages`…; server/devices.js) |
 | GET | /toolchain | detected toolchains (`?project=`: also `open`, whether the Silinx toolchain implements its device): `{ platform, config, configPath, ise, silinx, iseRun, vivado, quartus, deviceBuilder, programmers, helpers, dockerImage, redact }` |

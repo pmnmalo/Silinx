@@ -835,9 +835,9 @@ uiTest('#1101 #1225 #5939 the Start page: "Project Commands" right under the pan
   assert.deepEqual([g.text, g.top, g.buttons], ['Project Commands', g.pad, 0], JSON.stringify(g));
   assert.deepEqual(g.entries, ['New Project…', 'Open Project…', 'Import Project…']);   // (no Export Project nor Close Project: the Start page with no project only, #8874)
   assert.ok(g.second > 0, 'the next heading keeps its space above');
-  // (no Where Projects Are Kept: Open Project's place, #8874; no Teaching box: the Teaching tab's, #3533)
+  // (where the projects are kept above the recent ones, #2029, back from Open Project, #8918; no Teaching box: the Teaching tab's, #3533)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#start-page .start-box h3')].filter((e) => e.getClientRects().length).map((e) => e.textContent)),
-    ['Project Commands', 'Recent Projects']);
+    ['Project Commands', 'Where Projects Are Kept', 'Recent Projects']);
 });
 
 uiTest('#1128 the document tabs: one width, every close button shown (not only on hover), at the same place: three clicks at one point close three tabs', E, async (page) => {

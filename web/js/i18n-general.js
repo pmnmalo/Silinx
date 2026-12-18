@@ -45,16 +45,13 @@ export const PT = {
   // the browser edition: where the projects are kept (in the browser storage, or in a folder on the disk)
   'Open Workspace Folder…': 'Abrir Pasta de Trabalho…', 'Open Workspace Folder': 'Abrir Pasta de Trabalho',
   'Copy Browser Projects to the Folder': 'Copiar os Projetos do Navegador para a Pasta', 'Use Browser Storage': 'Usar o Armazenamento do Navegador',
-  'Settings': 'Definições', 'Waveform': 'Forma de Onda',
-  // (Open Project's place, #8874)
-  'Workspace Folder:': 'Pasta de Trabalho:', 'No folder chosen.': 'Nenhuma pasta escolhida.', 'Choose Folder…': 'Escolher Pasta…', 'Change Folder…': 'Mudar de Pasta…',
-  'The projects are kept in the workspace folder on the disk.': 'Os projetos ficam na pasta de trabalho no disco.',
+  'Settings': 'Definições', 'Waveform': 'Forma de Onda', 'Where Projects Are Kept': 'Onde Ficam os Projetos', 'In this browser\'s storage.': 'No armazenamento deste navegador.', 'In the workspace folder on the disk:': 'Na pasta de trabalho no disco:',
+  'Change Folder…': 'Mudar de Pasta…',
   // (the application's Change Folder…, its folder browser, #8876)
   'Set by SILINX_WORKSPACE where Silinx is started.': 'Definida por SILINX_WORKSPACE onde o Silinx é iniciado.',
   'Change Workspace Folder': 'Mudar a Pasta de Trabalho', 'Choose This Folder': 'Escolher Esta Pasta', 'Up': 'Acima', 'Home': 'Início',
   'Folder': 'Pasta', 'Folders': 'Pastas', 'No folders in it.': 'Não tem pastas.',
   'The projects are kept as folders in the folder chosen.': 'Os projetos ficam como pastas na pasta escolhida.',
-  'Clearing the browser\'s data loses the projects kept in its storage.': 'Limpar os dados do navegador perde os projetos guardados no seu armazenamento.',
   'A folder on the disk needs Chrome or Edge.': 'Uma pasta no disco precisa do Chrome ou do Edge.',
   'Projects are kept in a folder on the disk (File > Use Browser Storage to go back)': 'Os projetos ficam numa pasta no disco (Ficheiro > Usar o Armazenamento do Navegador para voltar)',
   'Projects are kept in the browser\'s storage (File > Open Workspace Folder… keeps them in a folder on the disk)': 'Os projetos ficam no armazenamento do navegador (Ficheiro > Abrir Pasta de Trabalho… guarda-os numa pasta no disco)',
@@ -147,7 +144,7 @@ export const PT = {
   'New Project Wizard': 'Assistente de Novo Projeto', 'Create New Project': 'Criar Novo Projeto',
   'Project Summary': 'Resumo do Projeto', 'Enter a name and location for the project.': 'Indique um nome e uma localização para o projeto.',
   'Name:': 'Nome:', 'Location:': 'Localização:',
-  'Empty project': 'Projeto vazio',
+  'Empty project': 'Projeto vazio', "Projects are kept in this browser's storage (File ▸ Open Workspace Folder… keeps them in a folder on the disk).": 'Os projetos ficam guardados neste browser (File ▸ Open Workspace Folder… guarda-os numa pasta do disco).', "Projects are kept in this browser's storage (a folder on the disk needs Chrome or Edge).": 'Os projetos ficam guardados neste browser (uma pasta do disco precisa do Chrome ou do Edge).', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).': 'Os projetos são guardados na pasta de trabalho do Silinx (por omissão ~/Silinx-projects).',
   'Select the device and design flow for the project.': 'Selecione o dispositivo e o fluxo de projeto.',
   'Evaluation Development Board:': 'Placa de Desenvolvimento:', 'Family:': 'Família:',
   'Device:': 'Dispositivo:', 'Package:': 'Encapsulamento:', 'Speed:': 'Velocidade:',
