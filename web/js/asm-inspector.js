@@ -17,7 +17,7 @@ export function mountInspector(ctx) {
   }
   const put = (...kids) => selSection.append(...kids.filter((k) => k != null));
   function renderInspector() {
-    selSection.innerHTML = '';
+    selSection.replaceChildren();
     selSection.hidden = false;
     if (sel().edge) {
       const e = M().edges.find((x) => x.id === sel().edge);
@@ -104,7 +104,7 @@ export function mountInspector(ctx) {
   }
 
   function renderMachine() {
-    machineBody.innerHTML = '';
+    machineBody.replaceChildren();
     machineBody.append(field('Module / entity name', moduleNameInput(M().name, 'asm-input')));   // (renamed by the Design pane's Rename… only, #5718)
     // (a signal's name: an input's, an output's, a register's, the clock's, the reset's: renamed everywhere when it is
     // left, #7644: web/js/signal-field.js)

@@ -46,6 +46,7 @@ import { foldPanel, mountTryDock, tryPanel, trySides } from './try-panel.js';
 import { drawnLength } from './notation.js';
 import { mountDrawingSelect } from './drawing-select.js';
 import { graphItemsInBox, moveGraphItems } from '/core/graph-group.js';
+import { trustedHtml } from './trusted-html.js';
 export { clone };   // (core/util.js's)
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -110,7 +111,7 @@ export function mountFsmEditor(container, opts = {}) {
   let sim = null;                      // { state, inputs: {}, trace: [], timer }
   const timers = {};
 
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = h('div', { class: 'asm-editor fsm-editor', tabindex: '0' });
   container.append(root);
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
@@ -161,7 +162,7 @@ export function mountFsmEditor(container, opts = {}) {
 
   // ---------------------------------------------------------------------------- canvas
   const svg = sv('svg', { class: 'asm-canvas fsm-canvas' });
-  svg.innerHTML = `
+  svg.innerHTML = trustedHtml(`
     <defs>
       <pattern id="${uid}-grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse"><circle cx="0.5" cy="0.5" r="0.9" class="asm-griddot"/></pattern>
       <marker id="${uid}-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,1 L10,5 L0,9 z" class="fsm-arrowhead"/></marker>
@@ -169,7 +170,7 @@ export function mountFsmEditor(container, opts = {}) {
       <marker id="${uid}-arr-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,1 L10,5 L0,9 z" class="fsm-arrowhead hot"/></marker>
     </defs>
     <rect class="asm-bg fsm-bg" x="0" y="0" width="100%" height="100%" fill="url(#${uid}-grid)"/>
-    <g class="fsm-vp"><g class="fsm-edges"></g><g class="fsm-states"></g><g class="fsm-overlay"></g></g>`;
+    <g class="fsm-vp"><g class="fsm-edges"></g><g class="fsm-states"></g><g class="fsm-overlay"></g></g>`);
   const vp = svg.querySelector('.fsm-vp');
   const gEdges = svg.querySelector('.fsm-edges'), gStates = svg.querySelector('.fsm-states'), gOverlay = svg.querySelector('.fsm-overlay');
   const pattern = svg.querySelector('pattern');

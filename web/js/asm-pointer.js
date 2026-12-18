@@ -7,6 +7,7 @@ import { pasteFromKey } from './clipboard.js';
 import { viewGestures } from './view-gestures.js';
 import { GRID, pathD, portGeom, routeEdge, nodeSize } from './asm-editor.js';
 import { mountDrawingSelect } from './drawing-select.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** { ro, tryInitialFit } of mountAsmEditor (M(), drag(), fitted(), sel(), spaceDown(), view(): its current values). */
 export function mountAsmPointer(ctx) {
@@ -108,7 +109,7 @@ export function mountAsmPointer(ctx) {
       let target = null;
       if (over && validTarget(drag().from, over.dataset.node)) { over.classList.add('drop'); target = nodeById(over.dataset.node); }
       const pts = target ? routeEdge(a, drag().port, target, 0) : [p, { x: p.x + p.dx * 12, y: p.y + p.dy * 12 }, w];
-      gOverlay.innerHTML = `<path class="asm-edge-temp" d="${pathD(pts)}" marker-end="url(#${uid}-arr-sel)"/>`;
+      gOverlay.innerHTML = trustedHtml(`<path class="asm-edge-temp" d="${pathD(pts)}" marker-end="url(#${uid}-arr-sel)"/>`);
     } else if (drag().mode === 'band') pick.bandTo(toWorld(ev.clientX, ev.clientY));
   }
 
@@ -122,7 +123,7 @@ export function mountAsmPointer(ctx) {
       setSel(d.sel0);
       render(); renderInspector(); updateToolbar();
     } else if (d?.mode === 'connect') {
-      gOverlay.innerHTML = '';
+      gOverlay.replaceChildren();
       svg.querySelectorAll('.drop').forEach((el) => el.classList.remove('drop'));
     } else if (d?.mode === 'band') pick.cancel();
   }
@@ -143,7 +144,7 @@ export function mountAsmPointer(ctx) {
     try { svg.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
     if (d.mode === 'move' && d.moved) commit();
     else if (d.mode === 'connect') {
-      gOverlay.innerHTML = '';
+      gOverlay.replaceChildren();
       svg.querySelectorAll('.drop').forEach((el) => el.classList.remove('drop'));
       const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.('[data-node]');
       if (over && validTarget(d.from, over.dataset.node)) {
@@ -201,7 +202,7 @@ export function mountAsmPointer(ctx) {
     if (mod && (k === 'v' || k === 'V')) { pasteFromKey('asm', paste); return; }
     if (mod && (k === 'a' || k === 'A')) { setSel({ nodes: new Set(M().nodes.map((n) => n.id)), edge: null }); render(); renderInspector(); updateToolbar(); ev.preventDefault(); return; }
     if (k === 'Escape') {
-      if (drag()?.mode === 'connect') { setDrag(null); gOverlay.innerHTML = ''; svg.classList.remove('connecting'); }
+      if (drag()?.mode === 'connect') { setDrag(null); gOverlay.replaceChildren(); svg.classList.remove('connecting'); }
       if (tool() !== 'select') { setTool('select'); return; }   // (back to the arrow, #3971)
       setSel({ nodes: new Set(), edge: null }); render(); renderInspector(); updateToolbar(); return;
     }

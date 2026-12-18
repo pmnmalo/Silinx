@@ -5,7 +5,7 @@ import { h } from './ui.js';
 
 /** The link's element drawn again: `opts.linkInfo()` its { file, why }, `opts.onOpenFile(file)` its click. */
 export function renderTtLink(link, opts) {
-  link.innerHTML = '';
+  link.replaceChildren();
   const info = opts.linkInfo?.();
   // (only when its HDL is not in sync: the file in sync unsaid, its name in data-hdl, #2047)
   link.dataset.hdl = info?.file && !info.why ? info.file.split('/').pop() : '';

@@ -35,13 +35,13 @@ export function renderTtTable(host, { M, out, select, cycle, readOnly = false })
   t.append(body);
   host.classList.toggle('tt-table-scroll', big);
   const top = host.scrollTop;
-  host.innerHTML = '';
+  host.replaceChildren();
   host.append(t);
   const spacer = height => h('tr', { class: 'tt-spacer', style: { height: `${height}px` } }, h('td', { colspan: String(1 + n + M.outputs.length) }));
   const draw = (at = host.scrollTop) => {
     const from = big ? Math.max(0, Math.floor(at / ROW_H) - AROUND) : 0;
     const to = big ? Math.min(rows, from + Math.ceil((host.clientHeight || 600) / ROW_H) + 2 * AROUND) : rows;
-    body.innerHTML = '';
+    body.replaceChildren();
     if (from) body.append(spacer(from * ROW_H));
     for (let r = from; r < to; r++) body.append(row(r));
     if (to < rows) body.append(spacer((rows - to) * ROW_H));

@@ -67,7 +67,7 @@ function canonForms(A, out, notation, tick) {
  *  changed(), renderResults(), renderKmap(). */
 export function renderTtResults(ctx) {
   const { results } = ctx, M = ctx.M(), out = ctx.out(), A = ctx.A(), notation = ctx.notation(), n = M.inputs.length;
-  results.innerHTML = '';
+  results.replaceChildren();
   // its tick box (#2951): the form ticked, the output's HDL logic (an XOR form not simpler: its minimal SOP's; past the
   // K-map's inputs, the minimal SOP and POS are Quine-McCluskey's)
   const cur0 = formOf(M, out) === 'xor' && !A.xor ? 'sop' : formOf(M, out);

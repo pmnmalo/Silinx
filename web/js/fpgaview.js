@@ -231,7 +231,7 @@ export function mountFpgaView(el, { model, top = '', entities = new Map(), onSel
   const sec = (title, ...kids) => h('div', { class: 'fv-sec' }, h('div', { class: 'fv-sec-title' }, title), h('div', { class: 'fv-sec-body' }, ...kids));
   const legendBox = h('div', { class: 'fv-legend' });
   function legend() {
-    legendBox.innerHTML = '';
+    legendBox.replaceChildren();
     for (const [k, n] of modulesAtLevel()) {
       const row = h('div', { class: `fv-mod${hlModule !== null && moduleAt(hlModule, level) === k ? ' sel' : ''}`, title: 'Show this module on the chip and in the Design hierarchy', tabindex: '0', role: 'button' },
         h('span', { class: 'fv-swatch', style: { background: colorOf.get(k) } }), h('span', { class: 'fv-mod-name', 'data-no-i18n': '' }, moduleLabel(k)), h('span', { class: 'fv-mod-n' }, String(n)));
@@ -291,7 +291,7 @@ export function mountFpgaView(el, { model, top = '', entities = new Map(), onSel
 
   function netList() {
     const q = netSearch.value.trim().toLowerCase();
-    netsBox.innerHTML = '';
+    netsBox.replaceChildren();
     const order = { clock: 0, signal: 1, power: 2 };
     const list = model.nets.map((n, i) => [n, i]).filter(([n]) => n.kind !== 'power' || q).filter(([n]) => !q || n.name.toLowerCase().includes(q))
       .sort((a, b) => order[a[0].kind] - order[b[0].kind] || a[0].name.localeCompare(b[0].name, undefined, { numeric: true }));
@@ -325,7 +325,7 @@ export function mountFpgaView(el, { model, top = '', entities = new Map(), onSel
     gOver.append(g);
   }
   function overlay() {
-    gOver.innerHTML = '';
+    gOver.replaceChildren();
     if (showClocks) model.nets.forEach((n, i) => { if (n.kind === 'clock') drawNet(i, 'fv-clock'); });
     if (selInst >= 0 && selNet < 0) for (const ni of new Set(Object.values(model.insts[selInst].pins))) if (model.nets[ni]?.kind !== 'power' && (!showClocks || model.nets[ni].kind !== 'clock')) drawNet(ni, 'fv-conn');
     if (selNet >= 0) drawNet(selNet, model.nets[selNet].kind === 'clock' ? 'fv-clock fv-picked' : 'fv-picked');

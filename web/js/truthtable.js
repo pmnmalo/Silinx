@@ -23,7 +23,7 @@
 //   edited live (#3183, web/js/collab-drawing.js): ed.setShared({ push(model), undo(), redo(), canUndo(), canRedo() } | null)
 //   (each change pushed, Undo / Redo the shared history's), ed.applyModel(m, { mine }) (the merged table in place), ed.busy()
 // Styles: web/css/truthtable.css.
-import { h, linkModel, linkSnapshot, message } from './ui.js';
+import { esc, h, linkModel, linkSnapshot, message } from './ui.js';
 import { ttDivider } from './tt-divider.js';
 import { ICON } from './editor-icons.js';
 import { setChoice, toolbarMenu } from './toolbar-menu.js';
@@ -79,7 +79,7 @@ function ttPrintView(root, notes, name) {
 const shapeText = (m) => { const ni = m.inputs.length, no = m.outputs.length; return `${ni} input${ni === 1 ? '' : 's'} · ${no} output${no === 1 ? '' : 's'} · ${2 ** ni} rows`; };
 
 // a menu item as the schematic editor's: an icon and a label (#2505)
-const menuItem = (icon, label, title, onclick, cls = '') => h('button', { type: 'button', class: `tt-menu-item tb-menu-item ${cls}`, title, html: `${ICON[icon]}<span>${label}</span>`, onclick });
+const menuItem = (icon, label, title, onclick, cls = '') => h('button', { type: 'button', class: `tt-menu-item tb-menu-item ${cls}`, title, html: `${ICON[icon]}<span>${esc(label)}</span>`, onclick });
 
 // the Karnaugh map's order of the variables (#2924), saved with the table: MSB → LSB by columns then rows (the default),
 // or by rows then columns
@@ -127,7 +127,7 @@ export function mountTtEditor(container, opts = {}) {
   const undo = () => reshow(() => { if (shared) shared.undo(); else if (hi > 0) restore(hi - 1); });
   const redo = () => reshow(() => { if (shared) shared.redo(); else if (hi < hist.length - 1) restore(hi + 1); });
 
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = h('div', { class: 'tt-editor' });
   container.append(root);
 
@@ -233,13 +233,13 @@ export function mountTtEditor(container, opts = {}) {
   wireColumns(tableHost, { readOnly, model: () => M, refuse, set: (m, o, user) => { M = m; if (o) out = o; changed(user); } });
 
   function renderTabs() {
-    tabs.innerHTML = '';
+    tabs.replaceChildren();
     for (const o of M.outputs) tabs.append(h('button', { type: 'button', class: `tt-tab${o === out ? ' active' : ''}`, 'data-out': o, onclick: () => { out = o; render(); } }, o));
   }
 
   function renderKmap() {
-    kmapHost.innerHTML = '';
-    grpSel.innerHTML = '';
+    kmapHost.replaceChildren();
+    grpSel.replaceChildren();
     const n = M.inputs.length;
     // (none past 6 inputs: the console says so, #3939; drawn when shown, its groups its result's SOP or POS, #4057)
     if (n > MAX_KMAP_INPUTS || !mapShown) return;
@@ -385,6 +385,6 @@ export function mountTtEditor(container, opts = {}) {
     select(o) { if (M.outputs.includes(o)) { out = o; render(); } },
     sharedSelection: look.shared, setLook: look.set,   // (live sharing, #4192, #4193: tt-look.js)
     handwritten, handwrittenTable, printView: () => ttPrintView(root, notes, M.name),   // (#1510)
-    destroy() { destroyed = true; offNotation(); more.close(); container.innerHTML = ''; },
+    destroy() { destroyed = true; offNotation(); more.close(); container.replaceChildren(); },
   };
 }

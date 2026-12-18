@@ -30,7 +30,7 @@ export function mountRegmapEditor(container, opts = {}) {
   const hist = [JSON.stringify(M)];
   let hi = 0, destroyed = false;
 
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = h('div', { class: 'asm-editor regmap-editor', tabindex: '0' });
   container.append(root);
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
@@ -154,7 +154,7 @@ export function mountRegmapEditor(container, opts = {}) {
     canRedo: () => !readOnly && hi < hist.length - 1,
     check, select, readOnly: () => readOnly,
     tryIt: () => { if (!tryer.active()) tryer.toggle(); return tryer.active(); }, trying: () => tryer.active(), tryStep: tx => tryer.step(tx),
-    destroy() { destroyed = true; tryer.destroy(); container.innerHTML = ''; },
+    destroy() { destroyed = true; tryer.destroy(); container.replaceChildren(); },
     get destroyed() { return destroyed; },
   };
 }

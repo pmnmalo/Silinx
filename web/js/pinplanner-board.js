@@ -52,7 +52,7 @@ export function mountPinBoard({ host, board, assignments, pinMenu }) {
   };
 
   function render() {
-    host.innerHTML = '';
+    host.replaceChildren();
     if (!places) { loaded?.then(render); return; }
     const drawing = svgDrawing();
     // the parts as drop targets, those with a port on them marked

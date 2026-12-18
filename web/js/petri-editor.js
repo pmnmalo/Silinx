@@ -63,7 +63,7 @@ export function mountPetriEditor(container, opts = {}) {
   const hist = [JSON.stringify(M)];
   let hi = 0, shared = null;
 
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = h('div', { class: 'asm-editor petri-editor', tabindex: '0' });
   container.append(root);
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
@@ -267,6 +267,6 @@ export function mountPetriEditor(container, opts = {}) {
     showPanel: (p) => { if (panel !== p) togglePanel(p); }, get panel() { return panel; },   // ('sim': a link's view=try, #2869)
     // (a problem's item, from the console)
     select(ref) { if (!nodeOf(ref.id) && !M.arcs.some(a => a.id === ref.id)) return; pick.set({ kind: ref.kind, id: ref.id }); render(); },
-    destroy() { destroyed = true; dock.destroy(); ro?.disconnect(); offLayout(); sim?.timer?.stop(); container.innerHTML = ''; },
+    destroy() { destroyed = true; dock.destroy(); ro?.disconnect(); offLayout(); sim?.timer?.stop(); container.replaceChildren(); },
   };
 }

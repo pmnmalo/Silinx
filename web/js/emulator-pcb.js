@@ -2,6 +2,7 @@
 // chips, an RGB LED's places (the frame the Board Emulator's layouts placed the parts on: gone with #8540).
 import { esc } from './dom.js';
 import { pmodPlace } from '/core/circuit-boards.js';
+import { trustedHtml } from './trusted-html.js';
 
 const SVG = (tag, attrs = {}) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -23,7 +24,7 @@ let drawn = 0;
 /** A board's drawing, an <svg> w x hgt of its own ids: the emulators' and the circuit editor's boards' (#5366). */
 export function svgEl(w, hgt, body) {
   const s = SVG('svg', { width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}`, class: 'emu-pcb-art' });
-  s.innerHTML = scopeIds(body, `b${++drawn}`);
+  s.innerHTML = trustedHtml(scopeIds(body, `b${++drawn}`));
   return s;
 }
 

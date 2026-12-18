@@ -16,7 +16,7 @@ export function mountSiteDetails(ctx) {
   const kv = (k, v) => h('tr', {}, h('th', {}, k), h('td', {}, v));
   const mono = t => h('span', { class: 'fv-mono', 'data-no-i18n': '' }, t);
   function details() {
-    selBox.innerHTML = '';
+    selBox.replaceChildren();
     if (selInst() < 0) return;   // (nothing selected: nothing said, #4764)
     const inst = model.insts[selInst()];
     const tbl = h('table', { class: 'fv-kv' },
