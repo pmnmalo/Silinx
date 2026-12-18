@@ -148,10 +148,9 @@ uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock n
 
   // hierarchy -> chip: u1 lights up its 2 sites; the top module shows everything again (selected in Design, the chip
   // Implement's)
-  // (the Implementation tab brings the Design Summary forward, #8388: the FPGA view brought back by its tab)
+  // (the Implementation tab, #8388: the FPGA view brought back by its tab)
   const impl = async () => {
     await page.implementation();
-    await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary in front' });
     await page.eval(() => window.SilinxApp.openDoc({ id: 'fpgaview' }));
   };
   await page.treeRow('#hier', 'top', { exact: false });

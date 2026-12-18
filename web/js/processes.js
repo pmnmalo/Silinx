@@ -217,8 +217,6 @@ async function chooseTop() {
   });
   if (!r) return;
   await setTop(sel.value, false);
-  // (Implement in front: its Design Summary opened at once, as when Implement is chosen with a top, #1372)
-  if (implTop()) await openSummary();
 }
 
 /** The tree of the processes `defs` drawn in `host`: each with its state, run by a double-click, its menu. */

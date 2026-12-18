@@ -36,8 +36,7 @@ async function tapTask(page, task) {
   }
 }
 async function tapAction(page) {
-  // (the task's page; its document open (Implement's Design Summary): its design-flow button, no action button in the
-  // task's bar since #1292)
+  // (the task's page: its design-flow button, no action button in the task's bar since #1292)
   if (await page.eval(() => !!document.getElementById('task-sim-panel')?.getClientRects().length)) await page.tap('#task-sim-panel .task-sim-bench .row.sel');   // (Simulate's side panel, #1376)
   else await page.eval(() => document.querySelector(`#toolbar .m-step[data-step="${document.getElementById('left').dataset.page === 'impl' ? 'implement' : 'simulate'}"]`).click());
 }
@@ -110,7 +109,9 @@ for (const orientation of ['landscape', 'portrait']) {
       await tapAction(page);
       await page.waitFor(() => ['ok', 'warn'].includes(window.Silinx.status.bitgen), [], { what: 'Generate Programming File done', timeout: 180000 });
       await page.waitConsole(/=== SILINX DONE ===/);
-      // iMPACT, from the Design Summary's Program the board… (Implement's, no Program task: #1172)
+      // iMPACT, from the Design Summary's Program the board… (Implement's, no Program task: #1172; the summary opened, not by
+      // Implement, #8927)
+      await page.eval(() => window.SilinxApp.openSummary());
       await page.waitFor(() => document.querySelector('.doc:not([hidden]) .task-program button')?.getClientRects().length, [], { what: 'the summary\'s Program the board…' });
       await page.tap('.doc:not([hidden]) .task-program button');
       await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .btn.primary')].some((b) => b.textContent === 'Program FPGA'), [], { what: 'iMPACT' });

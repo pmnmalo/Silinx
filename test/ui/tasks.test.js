@@ -145,10 +145,11 @@ uiTest('#8545 Tasks at 1366 × 768: one task, its side panel\'s tabs (Simulate\'
   await page.waitFor(() => window.Silinx.active?.title === 'top.vhd', [], { what: 'the editor in front' });
   assert.equal((await state(page)).page, undefined, 'a design source brought to the front: the Design tab (#8840)');
   await page.click('#task-switch .task-btn[data-task="edit"]');
-  // Design's Implementation tab (#8388: the Implement task before): its processes, its Design Summary brought forward (as
-  // choosing Implement did, #1372; not opened with the project, #8388); its documents Design's, beside the editor: the
-  // Design Summary, iMPACT (#1172: no Program task)
+  // Design's Implementation tab (#8388: the Implement task before): its processes (no Design Summary opened by it, #8927);
+  // its documents Design's, beside the editor: the Design Summary, iMPACT (#1172: no Program task)
   await page.implementation();
+  assert.ok(!(await page.eval(() => !!window.SilinxApp.findDoc('summary'))), 'no Design Summary opened by the tab (#8927)');
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('Design Summary'), [], { what: 'the Design Summary' });
   s = await state(page);
   assert.deepEqual([s.task, s.page, s.current, s.empty], ['edit', 'impl', ['impl'], false]);   // (its button Implement's, #8388)
@@ -676,8 +677,8 @@ uiTest('#1020 #1399 #8051 #8388 #8503 Tasks: Try it in Design: the Watch shown a
 }, { build: DEV });
 
 // #802: the Implementation tab (Design's, #8388: Implement's side panel before) is the top's Processes (ISE's names and
-// states), the Design Summary as cards, which comes forward when the implementation ends, its Programming File linking to
-// Program, its reports in Design
+// states), the Design Summary as cards, opened from its Processes only (#8927: neither by the tab nor by an implementation
+// that ends), its Programming File linking to Program, its reports in Design
 // #1063: Synthesize ▸ View RTL Schematic opens in Design (Implement's until #8388), the Implementation tab kept in front
 uiTest('#1063 #8388 Tasks ▸ the Implementation tab: View RTL Schematic opens in Design, the tab kept in front', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
@@ -714,15 +715,16 @@ uiTest('#1483 Tasks ▸ Design: View RTL Schematic from a module\'s menu opens i
   assert.deepEqual(s.current, ['edit']);
   assert.ok(s.tabs.some((t) => /RTL/.test(t)), `among Design's documents: ${s.tabs}`);
   assert.ok(await shown(page, '#workspace > .doc:not([hidden])'), 'the RTL Schematic shown in Design');
-  // the Implementation tab: the same documents, Design's (#8388: Implement listed none of Design's before), its Design
-  // Summary brought forward beside them
+  // the Implementation tab: the same documents, Design's (#8388: Implement listed none of Design's before), the Design
+  // Summary opened beside them (#8927: not by the tab)
   await page.implementation();
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary', [], { what: 'the Design Summary' });
   assert.ok((await state(page)).tabs.some((t) => /RTL/.test(t)), 'the RTL Schematic still among them');
   await noWarnings(page);
 }, { build: DEV });
 
-uiTest('#802 #8388 Tasks ▸ the Implementation tab: the top\'s Processes, the Design Summary as cards; it comes forward, links to Program', E, async (page) => {
+uiTest('#802 #8388 #8927 Tasks ▸ the Implementation tab: the top\'s Processes; Implement opens no Design Summary, its process does: cards, links to Program', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await makeProject(env, { name: 'TasksImpl', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
@@ -738,18 +740,25 @@ uiTest('#802 #8388 Tasks ▸ the Implementation tab: the top\'s Processes, the D
   const procs = await page.eval(() => [...document.querySelectorAll('#procs .lbl')].filter((l) => l.getClientRects().length).map((l) => l.textContent));
   for (const p of ['Synthesize - Yosys', 'Implement Design', 'Translate', 'Map', 'Place & Route', 'Generate Programming File', 'I/O Pin Planning'])
     assert.ok(procs.includes(p), `${p}: ${procs.join(', ')}`);
-  // the Design Summary as cards (opened by the tab: no document in front): side by side at a laptop's width
-  await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary' && document.querySelectorAll('.doc:not([hidden]) .summary-table').length >= 3, [], { what: 'the Design Summary' });
-  const cards = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table')].map((t) => Math.round(t.getBoundingClientRect().top)));
-  assert.ok(cards.length >= 3 && new Set(cards).size < cards.length, `cards in rows: ${cards}`);
-  // Implement (the tab's action, the toolbar's step): when it ends, the Design Summary in front, its programming file and the
-  // link to Program (another document opened from the tab meanwhile: I/O Pin Planning, from its process, the tab kept)
+  // the tab chosen opens no Design Summary (#8927, the maintainer's: #1372 opened it)
+  const noSummary = () => page.eval(() => !window.SilinxApp.findDoc('summary') && ![...document.querySelectorAll('#doc-tabs .tab')].some((t) => t.textContent.includes('Design Summary')));
+  assert.ok(await noSummary(), 'no Design Summary opened by the Implementation tab');
+  // Implement (the tab's action, the toolbar's step) with another document in front (I/O Pin Planning, from its process,
+  // the tab kept): when it ends, that document stays in front and no Design Summary is opened (#8927: #802 brought it forward)
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'I/O Pin Planning in front' });
   assert.equal((await state(page)).page, 'impl', 'the tab kept in front');
   await taskAction(page);
   await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed)/, { timeout: 120000 });
-  await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary', [], { what: 'the summary come forward', timeout: 10000 });
+  await new Promise((r) => setTimeout(r, 1500));   // (the dots refreshed after the run: the summary came forward there before)
+  assert.equal(await page.eval(() => window.SilinxApp.S.active?.id), 'pins', 'I/O Pin Planning still in front');
+  assert.ok(await noSummary(), 'no Design Summary opened by the implementation');
+  // Design Summary/Reports, double-clicked in the Processes, opens it: its cards side by side at a laptop's width, its
+  // programming file and the link to Program
+  await page.treeRow('#procs', 'Design Summary/Reports', { dbl: true, exact: true });
+  await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary' && document.querySelectorAll('.doc:not([hidden]) .summary-table').length >= 3, [], { what: 'the Design Summary' });
+  const cards = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table')].map((t) => Math.round(t.getBoundingClientRect().top)));
+  assert.ok(cards.length >= 3 && new Set(cards).size < cards.length, `cards in rows: ${cards}`);
   await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table caption')].some((c) => c.textContent === 'Programming File'), [], { what: 'the summary with its programming file', timeout: 30000 });
   assert.deepEqual([(await state(page)).task, (await state(page)).page], ['edit', 'impl']);
   assert.ok(await shown(page, '.doc:not([hidden]) .task-program button'));
@@ -1011,6 +1020,7 @@ uiTest('#923 #1172 Tasks ▸ Implement: no Emulate processes, Configure Target D
   await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
   await page.implementation();
   await page.waitFor(() => document.getElementById('proc-caption')?.textContent === 'Processes: vga', [], { what: 'the top\'s processes' });
+  await page.eval(() => window.SilinxApp.openSummary());
   const procs = await procRows(page);
   // (no Generate Post-… Simulation Model: Simulate generates them, #1265)
   assert.ok(procs.includes('Generate Programming File') && !procs.includes('Generate Post-Synthesis Simulation Model'), procs.join(', '));
@@ -1520,13 +1530,13 @@ uiTest('#8388 #8545 Tasks: a layout kept with Implement or Simulate in front reo
 
 // #8388: the task bar's Implement and Collaborate: Design's side panel brought forward on its Implementation and
 // Collaboration tabs, Design's on its Design tab, each showing the panel folded before; the button pressed with its tab;
-// no Design Summary with the project, Implement's opening it
-uiTest('#8388 #8545 Tasks: the task bar\'s Simulate, Implement and Collaborate bring the Simulation, Implementation and Collaboration tabs forward, Design its Design tab; no Design Summary until Implement; Portuguese', E, async (page) => {
+// no Design Summary with the project, nor with Implement (#8927, the maintainer's: Implement opened it before)
+uiTest('#8388 #8545 #8927 Tasks: the task bar\'s Simulate, Implement and Collaborate bring the Simulation, Implementation and Collaboration tabs forward, Design its Design tab; no Design Summary, Implement\'s neither; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksBarTabs', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksBarTabs');
-  // (no Design Summary opened with the project: no tab of it, #8388 decided at night 2026-12-14; Implement opens it)
+  // (no Design Summary opened with the project: no tab of it, #8388 decided at night 2026-12-14; nor by Implement, #8927)
   await page.waitFor(() => !document.documentElement.hasAttribute('data-restoring'), [], { what: 'the project opened' });
   await new Promise((r) => setTimeout(r, 500));
   assert.deepEqual(await page.eval(() => [window.Silinx.docs.map((d) => d.id), [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.textContent)]), [[], []]);
@@ -1541,7 +1551,8 @@ uiTest('#8388 #8545 Tasks: the task bar\'s Simulate, Implement and Collaborate b
   await press('impl', 'impl');
   assert.deepEqual(await where(), ['edit', 'impl', 'open', ['impl']]);
   assert.ok(await shown(page, '#procs'), 'its processes');
-  await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary opened by Implement' });
+  await new Promise((r) => setTimeout(r, 500));
+  assert.deepEqual(await page.eval(() => [window.Silinx.docs.map((d) => d.id), [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.textContent)]), [[], []], 'no Design Summary opened by Implement (#8927)');
   await press('collab', 'collab');
   assert.deepEqual(await where(), ['edit', 'collab', 'open', ['collab']]);
   assert.ok(await shown(page, '#collab-page'), 'the Collaboration page');
@@ -1608,15 +1619,17 @@ uiTest('#1171 #1191 Tasks: a project opens in Design, its Design page; at start-
   await page.openProject('TasksOpenA');
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
   assert.deepEqual(await where(), ['edit', 'design']);
-  // the Implementation tab in front, its Design Summary (the Files page chosen before): another project opens on the Design page
+  // the Implementation tab in front, the Design Summary opened (the Files page chosen before): another project opens on the Design page
   await page.click('#left-tabs .tab[data-page=files]');
   await page.implementation();
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await page.openProject('TasksOpenB');
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
   assert.deepEqual(await where(), ['edit', 'design']);
   // the Implementation tab in front again, a reload: the app reopens the project at start-up where the user was, on that tab (#1191, #8388)
   await page.implementation();
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await page.reload();
   await page.waitFor(() => window.Silinx?.project?.name === 'TasksOpenB' && window.Silinx.active?.id === 'summary', [], { what: 'the project open again', timeout: 30000 });
@@ -1633,7 +1646,7 @@ uiTest('#1171 #1191 Tasks: a project opens in Design, its Design page; at start-
 
 // #8359: a project's reopened documents switch no task as it opens: one left with an Implement document in front (its
 // Design Summary) opens straight in Design, its Design document in front, the task bar never in Implement on the way;
-// the Design Summary stays Implement's, in front once Implement is chosen
+// choosing the Implementation tab then leaves the document in front (#8927: it brought the Design Summary forward)
 uiTest('#8359 Tasks: a project left in Implement opens in Design, never showing Implement for an instant', E, async (page) => {
   await makeProject(env, { name: 'TasksBlinkA', template: 'blinky-fpga' });
   await makeProject(env, { name: 'TasksBlinkB', template: 'gates-fpga' });
@@ -1642,7 +1655,8 @@ uiTest('#8359 Tasks: a project left in Implement opens in Design, never showing 
   await page.openProject('TasksBlinkA');
   await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/knight.vhd', [], { what: 'knight.vhd' });
-  await page.implementation();   // (its Design Summary brought forward, #8388)
+  await page.implementation();
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await page.openProject('TasksBlinkB');
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
@@ -1655,12 +1669,14 @@ uiTest('#8359 Tasks: a project left in Implement opens in Design, never showing 
   assert.deepEqual((await page.eval(() => window.__tasks)).filter((t) => t !== 'edit'), [], 'Implement never shown');
   // (the document left in front, the Design Summary: Design's since #8388, Implement's before, which left knight.vhd in front)
   assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, window.Silinx.active?.id]), ['edit', 'summary']);
-  // the Design page, then the Implementation tab chosen (#8388): its Design Summary in front, as choosing Implement did (#1372)
+  // the Design page, then the Implementation tab chosen (#8388): knight.vhd stays in front (#8927: #1372 brought the
+  // Design Summary forward)
   await page.leftTab('design');
   await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/knight.vhd', [], { what: 'knight.vhd' });
   await page.implementation();
-  await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary in front' });
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(await page.eval(() => window.Silinx.active?.id), 'file:basys2/src/knight.vhd', 'knight.vhd still in front');
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1790,6 +1806,7 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 #8545 Tasks (${theme}): the
   // (the side panel made wider by the viewer: every task's the same)
   await page.eval(() => { document.getElementById('left').style.width = '380px'; });
   await go('impl');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened by the tab, #8927)
   const impl = await look('#left', '#left-tabs', '#task-procs-tab .tab-lbl', '#task-impl-bar', '#task-impl-bar .btn', '#procs .row');
   // (the Design Summary open: the documents' tabs beside the side panel's, as high)
   await page.waitFor(() => document.querySelector('#doc-tabs .tab')?.getClientRects().length > 0, [], { what: 'the Design Summary' });
@@ -1857,8 +1874,9 @@ uiTest('#1564 Tasks: the last document of a maximized task closed shows the side
   assert.deepEqual([(await state(page)).max, (await state(page)).tabs.length], ['on', 1], 'one left: maximized');
   await closeTab();
   await restored('edit');
-  // the Implementation tab (#8388: the Implement task before): its Design Summary maximized, closed
+  // the Implementation tab (#8388: the Implement task before): the Design Summary (opened from it, #8927) maximized, closed
   await page.implementation();
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('Design Summary'), [], { what: 'the Design Summary' });
   await maximize();
   await closeTab();
@@ -1903,68 +1921,3 @@ uiTest('#2492 #8545 Tasks: a document closed brings the last one before it forwa
   assert.ok(await shown(page, '#doc-tabs > .tab.active .tclose') && await shown(page, '.doc:not([hidden]) .cm-editor'));
   await noWarnings(page);
 }, { build: DEV });
-
-// #4021: Implement brought forward opens its Design Summary once summary.js is loaded, which may take a while (a
-// loaded machine): by then the viewer may have opened a document or gone to another task, which stays in front, the
-// summary behind it (it came over the UCF just opened, or took the viewer back to Implement from a simulation just
-// started). summary.js held here (CDP's Fetch) until the viewer has moved on, then let through.
-async function holdSummaryJs(page) {
-  const held = [];
-  const off = page.cdp.on((m) => { if (m.sessionId === page.sessionId && m.method === 'Fetch.requestPaused') held.push(m.params.requestId); });
-  await page.send('Network.enable');
-  await page.send('Network.setCacheDisabled', { cacheDisabled: true });
-  await page.send('Fetch.enable', { patterns: [{ urlPattern: '*/js/summary.js*', requestStage: 'Request' }] });
-  return {
-    held: () => held.length,
-    async release() {
-      off();
-      await page.send('Fetch.disable');
-      for (const id of held) await page.send('Fetch.continueRequest', { requestId: id }).catch(() => {});
-      await tick(300);   // (summary.js loaded: the Design Summary opened if it is still wanted, #4021)   // (and the app's next round: the tasks' refresh once a second)
-    },
-  };
-}
-const front = (page) => page.eval(() => ({ task: document.documentElement.dataset.task, active: window.Silinx.active?.id,
-  shown: [...document.querySelectorAll('#workspace > .doc')].filter((d) => d.getClientRects().length).length }));
-// (the constraints opened by I/O Pin Planning, Edit Constraints (Text) gone from the tree, #5642)
-uiTest('#4021 #8085 #8388 Tasks: the Design Summary loaded late comes behind: I/O Pin Planning opened meanwhile from the Implementation tab stays in front', E, async (page) => {
-  await makeProject(env, { name: 'TasksLateSummaryUcf', template: 'blinky-fpga' });
-  await page.setViewport(1366, 768);
-  await tasksInterface(page);
-  const hold = await holdSummaryJs(page);
-  await page.openProject('TasksLateSummaryUcf');
-  await page.implementation();
-  assert.ok(hold.held() > 0, 'summary.js held');
-  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'I/O Pin Planning' && e.getClientRects().length), [], { what: 'Implement\'s Processes' });
-  await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
-  await page.waitFor(() => window.Silinx.active?.id === 'pins' && window.Silinx.active.pinPlanner, [], { what: 'I/O Pin Planning' });
-  await hold.release();
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary opened' });
-  assert.deepEqual(await front(page), { task: 'edit', active: 'pins', shown: 1 });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.querySelector('.tlabel').textContent).sort()),
-    ['Design Summary', 'I/O Pin Planning'], 'the summary behind (in Design since #8388)');
-  assert.ok(await page.eval(() => window.Silinx.docs.some((d) => d.id === 'summary')), 'the summary opened');
-  await noWarnings(page);
-}, { build: DEV, skip: chromeOnly });
-uiTest('#4021 #8388 Tasks: the Design Summary loaded late takes no one back to Design: the simulation started meanwhile stays in front', E, async (page) => {
-  await makeProject(env, { name: 'TasksLateSummarySim', template: 'blinky-fpga' });
-  await page.setViewport(1366, 768);
-  await tasksInterface(page);
-  const hold = await holdSummaryJs(page);
-  await page.openProject('TasksLateSummarySim');
-  const go = (t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
-  await go('impl');
-  assert.ok(hold.held() > 0, 'summary.js held');
-  await go('sim');
-  await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row')?.getClientRects().length > 0, [], { what: 'Simulate\'s test benches' });
-  await page.click('#task-sim-panel .task-sim-bench .row');
-  const simShown = () => [...document.querySelectorAll('#task-sim-host .isim-tree .row')].some((r) => r.getClientRects().length);
-  await page.waitFor(simShown, [], { what: 'the simulation', timeout: 30000 });
-  await hold.release();
-  assert.deepEqual({ ...await front(page), page: await page.eval(() => document.getElementById('left').dataset.page) }, { task: 'edit', active: 'isim:tb_top', shown: 1, page: 'sim' });
-  assert.ok(await page.eval(simShown), 'the simulation still shown');
-  // Design then shows the summary, behind no other of its documents
-  await go('impl');
-  await page.waitFor(() => window.Silinx.active?.id === 'summary' && window.Silinx.active.el.getClientRects().length > 0, [], { what: 'the Design Summary' });
-  await noWarnings(page);
-}, { build: DEV, skip: chromeOnly });

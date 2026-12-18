@@ -223,10 +223,10 @@ whose question it answers, never under a name of its own.
   row, and no state dot on the tab, its tip its name (the implementation's state is the task bar's Implement button's
   dot, its tip the dot's meaning); a tool with no implementation flow (an experimental family) has no Implementation tab, nor
   has a closed project. The documents it opens (the Design Summary, the reports, the RTL and Technology schematics,
-  iMPACT, the FPGA View, the capture) are Design's, in Design's document area. The Design Summary is not opened with the
-  project (#8388, decided at night 2026-12-14): it opens, brought forward, when the Implementation tab is (its tab or the
-  Implement button) and the project has a top module, as choosing the Implement task did (#1372); an implementation that ends while the tab is in front brings its Design Summary forward
-  (#802). The console's filter, when the viewer has not picked one, follows the tab: Implementation's while it is in
+  iMPACT, the FPGA View, the capture) are Design's, in Design's document area. The Design Summary is never opened on its own
+  (#8927, the maintainer's): not with the project (#8388), not when the Implementation tab is brought forward (its tab, the
+  Implement button, Set Top Module… from it), not when an implementation ends; it opens when asked for (Design
+  Summary/Reports in the Processes, the Design Summary command, a link to it), and while open it follows the runs. The console's filter, when the viewer has not picked one, follows the tab: Implementation's while it is in
   front, Design's otherwise; programming the board (iMPACT's, an open family's Program) shows its lines whatever the filter, as a
   command the viewer runs does (#2262). A layout kept or a design link's view that had the Implement task in front opens Design with
   the Implementation tab in front; the tab in front is kept as any page of the side panel (a reload, a link's view).

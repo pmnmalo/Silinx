@@ -12,9 +12,9 @@
 // - The tab has no state dot (#8444, the maintainer's: Implement's, the task bar's Implement button's alone; the tab
 //   carried it too after #8388); a tool with no implementation (an experimental family's) has no such tab, nor has a
 //   closed project.
-// - The Design Summary comes to the front when an implementation ends while the tab is in front (implementationEnded,
-//   web/js/tasks.js), and when the tab is chosen (#1372's, as choosing Implement did); not with the project (#8388).
-// implementationEnded has no DOM and is unit tested (test/tasks.test.js).
+// - The Design Summary is never opened on its own (#8927, the maintainer's): not with the project (#8388), not when the
+//   tab is chosen (#1372's before), not when an implementation ends (#802's before); Design Summary/Reports in its
+//   Processes opens it, as the Design Summary command does.
 import { h } from './ui.js';
 import { icons } from './icons.js';
 import { hasTask } from './tool-descriptors.js';
@@ -34,10 +34,6 @@ export function mountImplTab(app, tabs) {
   tab.addEventListener('click', () => {
     panes.leftChosen = IMPL_PAGE;
     app.showLeftPage(IMPL_PAGE);
-    // (its Design Summary brought forward, as choosing the Implement task did (#1372; #8388, decided at night 2026-12-14:
-    // not opened with the project any more): none with no top module, #1287; still wanted once summary.js is loaded,
-    // #4021: the tab in front, in Design)
-    if (app.S.project?.top) app.openSummary({ wanted: () => implFront() && document.documentElement.dataset.task === 'edit' });
   });
 }
 
@@ -51,6 +47,3 @@ export function refreshImplTab(app, { tool, none }) {
   // (its tooltip its name, as the other tabs': web/js/tasks.js's mount, PAGE_NAME)
   if (absent && implFront()) app.showLeftPage(none ? 'start' : 'design');
 }
-
-/** An implementation ended: Implement's state dot went from running to done (with or without warnings). */
-export const implementationEnded = (prev, now) => prev === 'running' && (now === 'ok' || now === 'warn');

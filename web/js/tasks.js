@@ -35,7 +35,7 @@ import { messagesTask, initMessages } from './messages.js';
 import { mountSimPanel, benchTree } from './tasks-sim-panel.js';
 import { placeSimToolbar, refreshBench, simChoices, simTarget, simulate } from './tasks-sim.js';
 import { SIM_PAGE, isSimDoc, mountSimTab, placeSimLeft, refreshSimTab, simFront } from './tasks-sim-tab.js';
-import { IMPL_PAGE, implFront, implementationEnded, mountImplTab, refreshImplTab } from './tasks-impl.js';
+import { IMPL_PAGE, implFront, mountImplTab, refreshImplTab } from './tasks-impl.js';
 import { arrangeProgram, initProgram } from './tasks-prog.js';
 import { initCheckMessages } from './tasks-check.js';
 import { initTreeMenus } from './tasks-menus.js';
@@ -428,16 +428,10 @@ function showPage(page) {
   app.showLeftPage(page);
 }
 
-let implDot = null;
 function refreshDots() {
   const st = app?.S.status || {};
-  // an implementation ended while Design's Implementation tab is in front (Implement's before #8388): its Design Summary
-  // comes forward (#802); not on a follower's page, whose marks are the owner's run's and whose document in front is the
-  // owner's (#4862: brought forward there, it was taken for the follower's own choice, browsing alone)
-  const now = taskDot('impl', st);
-  const front = () => on() && current() === 'edit' && implFront();
-  if (implementationEnded(implDot, now) && front() && app.S.project && !api.following) app.openSummary({ wanted: front });
-  implDot = now;
+  // (an implementation that ends opens no Design Summary, #8927, the maintainer's: it brought it forward while the
+  // Implementation tab was in front, #802; one open is brought up to date, web/js/implement.js)
   if (on()) arrangeProgram(true);   // (Program's iMPACT, also once its document has its task: #803)
   // no top module: no Design Summary, whether opened behind with the project or restored with its documents (#1295)
   const summary = on() && app?.S.project && !app.S.project.top && app.findDoc('summary');

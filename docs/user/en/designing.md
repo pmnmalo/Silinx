@@ -143,8 +143,9 @@ the project's implementation processes (Synthesize, Implement Design, Generate P
 pins, the timing, Configure Target Device…), each with its state, and nothing else: the dot on the **Implement** button
 of the task bar says how the last run went; the constraints file and the memory images are in the Files view, and Try it is in the device's menu and
 on the toolbar. Its
-documents open beside the design. Opening a project opens no Design Summary. Bringing the Implementation tab forward
-(its tab or the Implement button) opens it, and it comes forward when an implementation ends while the tab is in front. The Implementation tab
+documents open beside the design. Opening a project opens no Design Summary, nor does bringing the Implementation tab forward
+(its tab or the Implement button) or an implementation that ends: double-click **Design Summary/Reports** in the
+Processes to open it; once open, it follows each run. The Implementation tab
 starts with the same hierarchy as the Design pane, its rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
 pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then its top module with its processes under it. The Simulation
