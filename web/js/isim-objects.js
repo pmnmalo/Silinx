@@ -5,6 +5,7 @@
 import { esc, h } from './dom.js';
 import { formatValue, pathOf, typeName, ICON } from './isim.js';
 import { isSvType } from '/core/values.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** { renderObjects, updateObjectValues } of an SSim window. */
 export function mountObjects(ctx) {
@@ -15,7 +16,7 @@ export function mountObjects(ctx) {
   function renderObjects() {
     const inst = st.curInst;
     $('.isim-obj-scope').textContent = inst ? pathOf(inst) : '';
-    objBody.innerHTML = '';
+    objBody.replaceChildren();
     objRows = [];
     if (!inst) return;
     const inWave = new Set(st.rows.filter(r => r.kind === 'sig').map(r => r.sig));
@@ -24,7 +25,7 @@ export function mountObjects(ctx) {
       const tr = h('tr');
       const dir = o.port?.dir;
       const ico = !sig.wave ? ICON.sigArr : dir === 'in' ? ICON.sigIn : dir === 'out' ? ICON.sigOut : dir === 'inout' ? ICON.sigIo : (sig.t.w === 1 && sig.t.kind === 'logic' ? ICON.sigBit : ICON.sigBus);
-      tr.innerHTML = `<td class="c-chk"><input type="checkbox" ${inWave.has(sig) ? 'checked' : ''} title="Show in wave window"></td><td class="c-name"><span class="ico">${ico}</span>${esc(o.port ? o.port.name : sig.name)}</td><td class="c-val"></td><td class="c-type">${esc(typeName(sig))}</td>`;
+      tr.innerHTML = trustedHtml(`<td class="c-chk"><input type="checkbox" ${inWave.has(sig) ? 'checked' : ''} title="Show in wave window"></td><td class="c-name"><span class="ico">${ico}</span>${esc(o.port ? o.port.name : sig.name)}</td><td class="c-val"></td><td class="c-type">${esc(typeName(sig))}</td>`);
       tr.draggable = true;
       if (st.selObj.has(sig)) tr.classList.add('sel');
       tr.addEventListener('dragstart', (e) => {

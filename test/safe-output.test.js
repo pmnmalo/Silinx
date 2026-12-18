@@ -13,6 +13,7 @@
 // - a style sheet built from project text (#6934) escapes it with CSS.escape, and is reviewed below as the HTML sinks are.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,17 +27,11 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REVIEWED = {
   'web/js/dom.js': 1,                 // h()'s html: option itself (each call site is scanned on its own)
   'web/js/editor.js': 1,              // a tooltip: names through esc
-  'web/js/isim-menu.js': 1,           // the item's label through esc
-  'web/js/isim-objects.js': 1,        // signal names and values through esc
-  'web/js/isim-toolbar.js': 1,        // the time units (a fixed list) through esc
-  'web/js/isim-tree.js': 3,           // instance and process names through esc; constant icons
-  'web/js/isim.js': 1,                // the wave window's frame: constant
   'web/js/print-doc.js': 3,           // printPageHtml: the title and meta through esc, the body highlightHdl / esc / the live DOM
   'web/js/adopt-style.js': 1,         // writePage: document.write of the print views' page (printPageHtml, print.js printHtml) into their window
   'web/js/processes.js': 1,           // a constant status icon
   'web/js/tasks.js': 1,               // a constant icon
   'web/js/toolbar-menu.js': 1,        // a constant icon
-  'web/js/toolchain-dialog.js': 1,    // a constant status icon (wizards.js's, moved with Toolchain Settings, #6800)
 };
 
 const files = () => {
@@ -183,38 +178,40 @@ const TRUSTED_FILES = [
   'web/js/fsm-editor.js', 'web/js/part-editor.js', 'web/js/petri-editor.js', 'web/js/pinplanner-board.js',
   'web/js/pinplanner.js', 'web/js/regmap-editor.js', 'web/js/truthtable.js', 'web/js/tt-link.js',
   'web/js/tt-results.js', 'web/js/tt-rows.js',
+  // ISim, the wizards and the dialogs (#7168 phase 2c)
+  'web/js/isim.js', 'web/js/isim-console.js', 'web/js/isim-debug.js', 'web/js/isim-menu.js', 'web/js/isim-objects.js',
+  'web/js/isim-toolbar.js', 'web/js/isim-tree.js', 'web/js/c-source.js', 'web/js/chart-wizards.js',
+  'web/js/device-picker.js', 'web/js/modwizard.js', 'web/js/new-source.js', 'web/js/tbwizard.js',
+  'web/js/tbwizard-model.js', 'web/js/tbwizard-vectors.js', 'web/js/toolchain-dialog.js', 'web/js/wizards.js',
 ];
 
 // the arguments of trustedHtml(…) (and h()'s html: values) of TRUSTED_FILES not safe by their form: file -> { the
-// argument (its spaces collapsed, its first 80 characters): why its project text is escaped }. An argument changed is
-// reviewed again; one gone is taken out (the list only shrinks).
+// argument (argKey: its spaces collapsed; a long one, its first 80 characters and a hash of it all): why its project
+// text is escaped }. An argument changed is reviewed again; one gone is taken out (the list only shrinks).
 const REVIEWED_HTML = {
   'web/js/editor-icons.js': {
     '`${ICON[icon]}<span>${label}</span>`': "a constant icon and the editor's own label (a string of its code)",
-  },
-  'web/js/icons.js': {
-    'icons[name] || icons.file': 'a constant icon, by its name (the file icon for an unknown one)',
   },
   'web/js/sch-curve.js': {
     'handleSvg(w, i, p)': "a curve's handle: its index and coordinates, numbers",
   },
   'web/js/sch-dom.js': {
-    '`<svg class="se-svg" xmlns="${SVGNS}"> <defs> <pattern id="se-grid-${uidE}" widt': 'the canvas: constants (the SVG namespace, the grid), a counter in its ids',
+    '`<svg class="se-svg" xmlns="${SVGNS}"> <defs> <pattern id="se-grid-${uidE}" widt… #1ca5c69d': 'the canvas: constants (the SVG namespace, the grid), a counter in its ids',
   },
   'web/js/sch-live-instance.js': {
-    '`<div class="se-ptitle" data-no-i18n>${esc(selSym().name)} : ${esc(selSym().type': "the symbol's name and module through esc; its rows' pin names and values through esc",
+    '`<div class="se-ptitle" data-no-i18n>${esc(selSym().name)} : ${esc(selSym().type… #9206c240': "the symbol's name and module through esc; its rows' pin names and values through esc",
   },
   'web/js/sch-live.js': {
     'controlsSvg()': 'the ports\' controls: port names and values through esc, coordinates numbers',
   },
   'web/js/sch-palette.js': {
-    '`<g transform="translate(${r1(ox)},${r1(oy)}) scale(${r1(sc * 100) / 100})">${bo': "a symbol's preview: numbers, its body's geometry (sch-svg.js bodySvg)",
+    '`<g transform="translate(${r1(ox)},${r1(oy)}) scale(${r1(sc * 100) / 100})">${bo… #08970d90': "a symbol's preview: numbers, its body's geometry (sch-svg.js bodySvg)",
   },
   'web/js/sch-panels.js': {
     'foldChevron(folded ? away(p.toward) : p.toward)': 'a constant chevron',
   },
   'web/js/sch-render.js': {
-    '`<rect class="sheet" x="0" y="0" width="${W}" height="${H}"/>` + `<rect class="g': "the sheet: its size numbers, a counter in its ids; its name, language and description through esc",
+    '`<rect class="sheet" x="0" y="0" width="${W}" height="${H}"/>` + `<rect class="g… #2757ef14': "the sheet: its size numbers, a counter in its ids; its name, language and description through esc",
     "parts.join('')": 'the drawing: names, nets, descriptions through esc (sch-svg.js, core/schgraphics.js graphicSvg); geometry numbers (normalizeDoc)',
     's': 'the selection and the tools\' overlay: names through esc, coordinates numbers',
   },
@@ -228,7 +225,7 @@ const REVIEWED_HTML = {
     'content()': 'the view: labels through esc; kinds and gates constants (core/schematic.js); coordinates numbers',
   },
   'web/js/schematic-view.js': {
-    '` <svg class="sch-svg" xmlns="${SVGNS}"><g class="sch-vp"></g></svg> <div class=': 'the frame: the SVG namespace and constant icons',
+    '` <svg class="sch-svg" xmlns="${SVGNS}"><g class="sch-vp"></g></svg> <div class=… #64fa8c44': 'the frame: the SVG namespace and constant icons',
     'html': 'the breadcrumb: paths, labels and the title through esc',
   },
   'web/js/side-fold.js': {
@@ -242,10 +239,10 @@ const REVIEWED_HTML = {
     'opts.highlight ? opts.highlight(d.hdl[hdlLang], hdlLang) : esc(d.hdl[hdlLang])': 'HDL through highlightHdl or esc',
   },
   'web/js/asm-editor.js': {
-    '` <defs> <pattern id="${uid}-grid" width="${GRID}" height="${GRID}" patternUnits': "the canvas's definitions: constants (the grid), a counter in their ids",
+    '` <defs> <pattern id="${uid}-grid" width="${GRID}" height="${GRID}" patternUnits… #2142c8cc': "the canvas's definitions: constants (the grid), a counter in their ids",
   },
   'web/js/asm-pointer.js': {
-    '`<path class="asm-edge-temp" d="${pathD(pts)}" marker-end="url(#${uid}-arr-sel)"': "an edge being drawn: its points numbers, a counter in its marker's id",
+    '`<path class="asm-edge-temp" d="${pathD(pts)}" marker-end="url(#${uid}-arr-sel)"… #77260582': "an edge being drawn: its points numbers, a counter in its marker's id",
   },
   'web/js/asm-render.js': {
     'blocksSvg(M)': "the ASM blocks' outlines: numbers",
@@ -256,7 +253,17 @@ const REVIEWED_HTML = {
     'scopeIds(body, `b${++drawn}`)': "a board's drawing (its callers' art, the text through svgText), its ids made its own: a counter",
   },
   'web/js/fsm-editor.js': {
-    '` <defs> <pattern id="${uid}-grid" width="${GRID}" height="${GRID}" patternUnits': "the canvas's definitions: constants (the grid), a counter in their ids",
+    '` <defs> <pattern id="${uid}-grid" width="${GRID}" height="${GRID}" patternUnits… #866a0806': "the canvas's definitions: constants (the grid), a counter in their ids",
+  },
+  'web/js/isim-objects.js': {
+    '`<td class="c-chk"><input type="checkbox" ${inWave.has(sig) ? \'checked\' : \'\'} ti… #ec531b18': "a signal's row: its name and type through esc; its icon a constant one, chosen by its direction",
+  },
+  'web/js/isim-toolbar.js': {
+    "Object.keys(UNITS).map(u => `<option>${esc(u)}</option>`).join('')": 'the time units (a fixed list) through esc',
+  },
+  'web/js/isim-tree.js': {
+    "`<span class=\"twisty\">${hasKids ? (inst._isimOpen === false ? '▸' : '▾') : ''}</… #6101c7a1": "an instance's row: its name and module through esc, constant icons; badgesHtml: the module's language badges, from a fixed list",
+    '`<span class="twisty">▸</span><span class="ico">${ICON.top}</span><span class="l… #bf644f05': "a top module's row: its name through esc, a constant icon; badgesHtml: its language badges, from a fixed list",
   },
 };
 
@@ -294,12 +301,52 @@ export function exprEnd(src, i, stops = ')') {
   return i;
 }
 
+/** Where an expression's own operator `op` is ('+', '||', '?', ':'): its offsets outside brackets, strings, templates
+ *  and regular expressions; not ++ / += / a unary +, not ?. / ??. */
+function opsAt(a, op) {
+  const at = [];
+  for (let i = 0; ; ) {
+    const j = exprEnd(a, i, op[0]);
+    if (j >= a.length) return at;
+    const next = a[j + 1] ?? '', prev = a.slice(0, j).trimEnd().slice(-1);
+    const ok = op === '+' ? !'+='.includes(next) && a[j - 1] !== '+' && prev && !/[-+*/%=<>!&|?:(,[{]/.test(prev)
+      : op === '?' ? !(next === '.' && !/\d/.test(a[j + 2] ?? '')) && next !== '?' && a[j - 1] !== '?'
+      : op === '||' ? next === '|' : true;
+    if (ok) at.push(j);
+    i = j + (op === '||' ? 2 : 1);
+  }
+}
+/** The operands of an expression's `op` at its own level ([a] when it has none). */
+function operands(a, op) {
+  const at = opsAt(a, op);
+  if (!at.length) return [a];
+  return [0, ...at.map(j => j + op.length)].map((s, k) => a.slice(s, k < at.length ? at[k] : a.length));
+}
+/** A conditional expression's [condition, its value if true, if false], or null. */
+function ternary(a) {
+  const q = opsAt(a, '?')[0];
+  if (q === undefined) return null;
+  let depth = 0;
+  for (let i = q + 1; ; ) {
+    const j = exprEnd(a, i, '?:');
+    if (j >= a.length) return null;
+    if (a[j] === '?' && opsAt(a.slice(j), '?')[0] === 0) depth++;
+    else if (a[j] === ':' && !depth--) return [a.slice(0, q), a.slice(q + 1, j), a.slice(j + 1)];
+    i = j + 1;
+  }
+}
+
 const ESCAPING = /^(?:esc|xesc|escXml|escAttr|svgText|highlightHdl)\(/;
 const ICON_ONLY = /^(?:icons|ICON|ICONS|DESIGN_ICON)(?:\.\w+|\[(?:\w+|'\w+'|"\w+")\])$/;
 /** Whether an HTML argument is safe by its form: a constant string, a constant icon, an escaping helper's call, or a
  *  template whose every value is one of these. */
 export function safeHtmlArg(arg) {
   const a = arg.trim();
+  if (a[0] === '(' && exprEnd(a, 1) === a.length - 1) return safeHtmlArg(a.slice(1, -1));
+  // (a choice between safe values, its condition never in the HTML; a concatenation or an || of safe values: #7168 2c)
+  const t = ternary(a);
+  if (t) return safeHtmlArg(t[1]) && safeHtmlArg(t[2]);
+  for (const op of ['||', '+']) { const p = operands(a, op); if (p.length > 1) return p.every(safeHtmlArg); }
   if (ICON_ONLY.test(a)) return true;
   if (ESCAPING.test(a)) return exprEnd(a, a.indexOf('(') + 1) === a.length - 1;
   if (/^['"]/.test(a)) return exprEnd(a, 0, '+?:|&') === a.length && constantAt(a, 0);
@@ -331,7 +378,12 @@ export function trustedSinks(src) {
   for (const m of src.matchAll(SINK_NAME)) raw.push(lineOf(m.index));
   return { args, raw: raw.sort((a, b) => a - b) };
 }
-const argKey = arg => arg.replace(/\s+/g, ' ').trim().slice(0, 80);
+/** A reviewed argument's key: the argument, its spaces collapsed; a longer one than 80 characters, its first 80 and a
+ *  hash of the whole of it, so that a change anywhere in it is reviewed again. */
+export function argKey(arg) {
+  const a = arg.replace(/\s+/g, ' ').trim();
+  return a.length <= 80 ? a : `${a.slice(0, 80)}… #${crypto.createHash('sha256').update(a).digest('hex').slice(0, 8)}`;
+}
 
 test('the Trusted Types scanner: a sink takes trustedHtml(…), whose argument is safe by its form or a reviewed one', () => {
   const safe = safeHtmlArg;
@@ -350,6 +402,25 @@ test('the Trusted Types scanner: a sink takes trustedHtml(…), whose argument i
   assert.ok(!safe("ICON['g' + t]"));
   assert.ok(!safe("x ? '<b>' : name"));
   assert.ok(!safe('`${`${name}`}`'), 'a nested template is checked too');
+  // (a choice, a concatenation, an || of safe values: #7168 2c)
+  assert.ok(safe("v.found ? icons.ok : icons.err"));
+  assert.ok(safe("`<i>${a ? (b === false ? '▸' : '▾') : ''}</i><b>${esc(n)}</b>`"));
+  assert.ok(safe("`<b>x</b>` + `<i>${ICON.y}</i>`"));
+  assert.ok(safe("icons[name] || icons.file"));
+  assert.ok(safe("a?.b ? '<b>' : c ?? d ? '<i>' : ''"), 'optional chaining and ?? are no choice of their own');
+  assert.ok(!safe("x ? name : '<b>'") && !safe("x ? a ? '' : name : ''"), 'a branch not safe');
+  assert.ok(!safe("`<b>x</b>` + name") && !safe("name || ''"));
+  // (a safe value mixed with an unsafe one, in a concatenation or a template: not safe)
+  assert.ok(!safe('ICON.x + userText') && !safe('userText + esc(a)') && !safe("esc(a) + '<b>' + userText"));
+  assert.ok(!safe('`${ICON.x}${userText}`') && !safe("`${c ? '<b>' : userText}`"));
+  assert.ok(!safe("(c ? '' : '<b>') + userText") && !safe("ICON.x || userText"));
+  assert.ok(!safe("+name"), 'a unary + is no concatenation');
+  assert.ok(!safe("f(a ? '' : '')"), "a call's argument is no choice of the HTML's");
+  // (a reviewed argument's key: a long one changed after its first 80 characters is another key)
+  assert.equal(argKey('a(x,\n    y)'), 'a(x, y)');
+  const long = `\`<g>${'<b></b>'.repeat(12)}\${a}</g>\``;
+  assert.match(argKey(long), /^.{80}… #[0-9a-f]{8}$/);
+  assert.notEqual(argKey(long), argKey(long.replace('${a}', '${b}')));
 
   const { args, raw } = trustedSinks([
     "el.innerHTML = trustedHtml(`<b>${esc(a)}</b>`);",

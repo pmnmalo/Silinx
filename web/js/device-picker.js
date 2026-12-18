@@ -41,11 +41,11 @@ export function devicePicker(db, device) {
   const famSel = h('select'), partSel = h('select'), pkgSel = h('select'), spdSel = h('select');
   let cur = { ...device }, fitSynth = null;
   const fillFam = () => {
-    famSel.innerHTML = '';
+    famSel.replaceChildren();
     for (const f of families) famSel.append(h('option', { value: f.id, selected: f.id === famOf(cur.part) }, `${f.displayName || f.name}${f.experimental ? FAMILY_MARK : ''}`));
   };
   const fillParts = () => {
-    partSel.innerHTML = '';
+    partSel.replaceChildren();
     const parts = db.parts.filter(p => p.family === famSel.value);
     if (!parts.some(p => p.part === cur.part)) cur.part = parts[0]?.part;
     for (const p of parts) partSel.append(h('option', { value: p.part, selected: p.part === cur.part }, p.part.toUpperCase()));
@@ -53,7 +53,7 @@ export function devicePicker(db, device) {
   };
   const fillPkgs = () => {
     const part = db.parts.find(p => p.part === partSel.value);
-    pkgSel.innerHTML = ''; spdSel.innerHTML = '';
+    pkgSel.replaceChildren(); spdSel.replaceChildren();
     if (!part) return;
     const pkgs = Object.keys(part.packages);
     if (!pkgs.includes(cur.package)) cur.package = pkgs[0];

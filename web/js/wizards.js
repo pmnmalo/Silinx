@@ -88,7 +88,7 @@ export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extr
     };
     const render = () => {
       const p = now()[idx];
-      main.innerHTML = '';
+      main.replaceChildren();
       main.append(h('h3', {}, p.title), p.node ||= p.render());
       p.onShow?.();
       refresh();
@@ -274,7 +274,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     title: 'Project Summary',
     render: () => summary,
     onShow: () => {
-      summary.innerHTML = '';
+      summary.replaceChildren();
       const b = db.boards.find(x => x.id === boardSel.value);
       if (proc.chosen()) { summary.append(h('pre', { class: 'code-box' }, processorSummary(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value))); return; }
       if (kinds.system()) {

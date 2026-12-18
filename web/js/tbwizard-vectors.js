@@ -31,7 +31,7 @@ export function mountVectorsPage(ctx) {
     return inp;
   };
   const renderTable = () => {
-    tblHost.innerHTML = '';
+    tblHost.replaceChildren();
     const t = h('table', { class: 'grid' });
     t.append(h('tr', {}, h('th', {}, '#'), ...ins().map(p => h('th', { title: 'input' }, p.name)),
       ...ios().map(p => h('th', { title: 'bidirectional: the value the bench drives on the bus; Z or empty = released (the design drives it)', class: 'th-drive' }, `${p.name} (drive)`)),

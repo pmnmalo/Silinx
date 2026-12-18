@@ -113,7 +113,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const list = h('div', { class: 'src-types' });
   let refresh = () => {};   // the wizard's steps and buttons for the type now (bound by the wizard)
   const renderList = () => {
-    list.innerHTML = '';
+    list.replaceChildren();
     for (const t of shown()) {
       const row = h('div', { class: `st${t === st ? ' sel' : ''}` }, icon(t.ico), t.label);
       // the pages, the steps and the buttons follow the type (their number depends on it)
@@ -196,7 +196,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const entName = h('input', { type: 'text' });
   const portTbl = h('table', { class: 'grid' });
   const renderPorts = () => {
-    portTbl.innerHTML = '';
+    portTbl.replaceChildren();
     portTbl.append(h('tr', {}, h('th', {}, 'Port Name'), h('th', {}, 'Direction'), h('th', {}, 'Bus'), h('th', {}, 'MSB'), h('th', {}, 'LSB'), h('th', {}, '')));
     const rows = [...ports, { name: '', dir: 'in', bus: false, msb: '', lsb: '', blank: true }];
     rows.forEach((p, i) => {
@@ -247,7 +247,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   let uutName = uuts().find(m => m.name === S.project.top)?.name || uuts()[0]?.name || '';
   const uutList = h('div', { class: 'src-types' });
   const renderUut = () => {
-    uutList.innerHTML = '';
+    uutList.replaceChildren();
     for (const m of uuts()) {
       const row = h('div', { class: `st${m.name === uutName ? ' sel' : ''}` }, icon(m.lang === 'vhdl' ? 'vhdl' : 'verilog'), `${m.name} (${m.file})`);
       row.addEventListener('click', () => { uutName = m.name; renderUut(); });

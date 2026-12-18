@@ -60,16 +60,18 @@ read that user's files has the server too.
   (`style-src-attr`), so a `<style>` injected into a page is not applied (#6926). The local server's pages also carry
   a report-only policy that requires Trusted Types for every script sink, with one policy, `silinx`
   (`web/js/trusted-html.js`), through which `h()`'s HTML goes and, area by area, every HTML sink of `web/js` (#7168:
-  the schematic and its symbols, the other drawings' editors and views); the other sinks (each a constant or one
-  `test/safe-output.test.js` reviews) are reported in the console until they move onto it and the policy is enforced; a `<meta>`
-  cannot carry a report-only policy, so the static editions have none (#6926). The policy passes its HTML as it is: what keeps
-  project text out of the markup is `test/safe-output.test.js`'s gate on what reaches it (#7168). In a file moved
-  onto the policy every sink's value is a `trustedHtml(…)` call (or `h()`'s `html:`), never a string (an element is
-  emptied by `replaceChildren()`), and every argument of `trustedHtml(…)` and every `html:` value is a constant
-  string (or a template of constants only), a constant icon, a call of an escaping helper (`esc`, `xesc`, `escXml`,
-  `escAttr`, `svgText`, `highlightHdl`), a template whose every value is one of these, or one of the test's short
-  reviewed list (`REVIEWED_HTML`), each argument there with the reason its project text is escaped; an argument changed
-  is reviewed again.
+  the schematic and its symbols, the other drawings' editors and views, ISim, the wizards and the dialogs); the other
+  sinks (each a constant or one `test/safe-output.test.js` reviews) are reported in the console until they move onto
+  it and the policy is enforced; a `<meta>` cannot carry a report-only policy, so the static editions have none
+  (#6926). The policy passes its HTML as it is: what keeps project text out of the markup is
+  `test/safe-output.test.js`'s gate on what reaches it (#7168). In a file moved onto the policy every sink's value is
+  a `trustedHtml(…)` call (or `h()`'s `html:`), never a string (an element is emptied by `replaceChildren()`), and
+  every argument of `trustedHtml(…)` and every `html:` value is a constant string (or a template of constants only), a
+  constant icon, a call of an escaping helper (`esc`, `xesc`, `escXml`, `escAttr`, `svgText`, `highlightHdl`), a
+  template whose every value is one of these, a choice between such values (`c ? a : b`, its condition never in the
+  HTML), a concatenation or an `||` of them, or one of the test's short reviewed list (`REVIEWED_HTML`), each argument
+  there with the reason its project text is escaped, preferably the call of the named function that builds it; an
+  argument changed is reviewed again (a long one is known by its beginning and a hash of the whole of it).
 - What the browser edition keeps in that shared origin's storage, besides the GitHub token below: File ▸ Open
   Workspace Folder… remembers the folder's handle in IndexedDB (`web/js/api-local.js`: the database
   `silinx-standalone`, the development site's `silinx-dev-standalone`, its store `handles`), and that folder's trust

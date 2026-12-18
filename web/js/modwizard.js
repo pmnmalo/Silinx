@@ -83,7 +83,7 @@ export function portEditor(ports, { lang, onChange = () => {}, dirs = ['in', 'ou
   const has = n => ports.some(p => p.name.toLowerCase() === n.toLowerCase());
   const add = p => { ports.push({ name: p.name, dir: p.dir, width: p.width, desc: p.desc || '' }); render(); onChange(); };
   const render = () => {
-    tbl.innerHTML = '';
+    tbl.replaceChildren();
     tbl.append(h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Direction'), h('th', { title: '1 = a single bit; N = a bus of N bits (N-1 downto 0)' }, 'Width (bits)'), h('th', {}, 'Description'), h('th', {}, '')));
     ports.forEach((p, k) => {
       const nm = h('input', { type: 'text', class: 'mw-pname', value: p.name, style: { width: '110px' } });
@@ -156,7 +156,7 @@ export async function moduleWizard({ name = '', location = 'src', lang = null, c
     ...field('Clock:', clkSel), ...field('Reset:', rmodeSel), ...field('Reset input:', rstSel), ...field('Reset level:', activeSel), ...field('Enable input:', enSel));
   const kindNote = h('div', { class: 'hint', style: { marginTop: '6px' } });
   const fillBits = (sel, value, none) => {
-    sel.innerHTML = '';
+    sel.replaceChildren();
     if (none) sel.append(h('option', { value: '' }, '(none)'));
     for (const p of ports.filter(x => x.dir === 'in' && +x.width === 1)) sel.append(h('option', { value: p.name, selected: p.name === value, 'data-no-i18n': '' }, p.name));   // (a port's name: not translated, #4705)
     sel.value = [...sel.options].some(o => o.value === value) ? value : (sel.options[0]?.value ?? '');
@@ -174,7 +174,7 @@ export async function moduleWizard({ name = '', location = 'src', lang = null, c
   // generics (VHDL generic / Verilog parameter), type integer
   const genTbl = h('table', { class: 'grid mw-generics' });
   const renderGen = () => {
-    genTbl.innerHTML = '';
+    genTbl.replaceChildren();
     genTbl.append(h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Type'), h('th', {}, 'Default value'), h('th', {}, 'Description'), h('th', {}, '')));
     generics.forEach((g, k) => {
       const nm = h('input', { type: 'text', class: 'mw-gname', value: g.name, style: { width: '100px' } });
