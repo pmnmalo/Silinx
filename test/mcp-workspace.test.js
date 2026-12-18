@@ -62,3 +62,18 @@ test('#8876 workspace_folder: changed as Change Folder… changes it, its refusa
     await writeConfig({});
   }
 });
+
+test('#8897 New Project\'s Location: new_project and new_project_from_example make the project in the folder workspace_folder chose', async () => {
+  delete process.env.SILINX_WORKSPACE;
+  try {
+    const d = path.join(tmp, 'location'); fs.mkdirSync(d);
+    await ok('workspace_folder', { folder: d });
+    await ok('new_project', { name: 'located', start: 'single', board: 'basys2' });
+    await ok('new_project_from_example', { example: 'gates-fpga', name: 'locatedgates' });
+    assert.deepEqual(['located', 'locatedgates'].map((n) => fs.existsSync(path.join(d, n, 'silinx.json'))), [true, true]);
+    assert.deepEqual((await ok('list_projects')).data.projects.map((p) => p.name).sort(), ['located', 'locatedgates']);
+  } finally {
+    process.env.SILINX_WORKSPACE = envWs;
+    await writeConfig({});
+  }
+});

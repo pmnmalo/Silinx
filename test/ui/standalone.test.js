@@ -175,7 +175,8 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   // where the project goes: this browser's storage, not the full application's workspace folder (#125)
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main .form-grid + .hint').textContent), /^Projects are kept in this browser's storage \(/);
+  // (its Location: Open Project's place, Browser Storage chosen, #8897)
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main .open-project-place input:checked')?.value), 'browser');
   // the templates: the examples, embedded too, and nothing else (not the test designs, #5108); the System one last
   // (#4702)
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
@@ -1053,8 +1054,9 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
-  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main .form-grid input[disabled]').value, document.querySelector('.dlg-overlay .wiz-main .form-grid + .hint').textContent]),
-    ['Silinx-projects/…', 'Projects are kept in the folder Silinx-projects on the disk (File ▸ Open Workspace Folder… to change it).']);
+  // (its Location: Open Project's place, the folder chosen, #8897)
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main .open-project-place input:checked')?.value, document.querySelector('.dlg-overlay .wiz-main .open-project-place .opp-folder').textContent]),
+    ['folder', 'Silinx-projects']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(await fileMenu(page), [{ label: 'Open Workspace Folder…', disabled: false, title: '' },

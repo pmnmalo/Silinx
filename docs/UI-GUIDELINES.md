@@ -181,6 +181,12 @@ whose question it answers, never under a name of its own.
   (an existing folder of the user's, never a system folder, the home folder itself, Silinx's configuration folder or a
   project's folder: a refusal said in the console), kept across restarts, and the table lists its projects. When
   `SILINX_WORKSPACE` sets the folder, no *Change Folder…*: *Set by SILINX_WORKSPACE where Silinx is started.* under it.
+- **New Project's Location is Open Project's place** (#8897, the maintainer's request, 2026-12-18): the Create New Project
+  page's *Location:* is the same component (`web/js/open-project-place.js`, never a copy), the same options, labels and
+  hints: in the browser edition **Workspace Folder** (its folder, *Choose Folder…* / *Change Folder…*) or **Browser
+  Storage** (its warning in red while chosen); in the application its workspace folder and *Change Folder…* (the folder
+  browser of #8876). Choosing a place there makes it the storage in use, as in Open Project (the open project closed
+  first), and the project is created in it; no Location field of its own nor a hint of where projects are kept.
 - **The task bar: Design | Simulate | Implement | Collaborate** (#8388, #8545, the maintainer's decisions). Design is the
   only task; Simulate, Implement and Collaborate are not tasks: they bring the side panel forward on its **Simulation**,
   **Implementation** and **Collaboration** tabs, and Design brings it forward on its Design tab; each shows the side panel

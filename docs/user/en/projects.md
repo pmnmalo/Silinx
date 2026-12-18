@@ -32,7 +32,8 @@ computer to another, and how their history is kept: by Silinx's own versions, or
 folder, *Choose Folder…* or *Change Folder…*) or **Browser Storage**, chosen there, its list the projects of the place
 chosen; with Silinx running on your computer, the workspace folder, its path, and *Change Folder…*: a folder browser of
 your disk (*Up*, *Home*, a folder's name to go into it, or its path typed and Enter), *Choose This Folder* making it the
-workspace folder (the open project closed first). *File ▸ Rename Project…* renames a project and its folder (a git
+workspace folder (the open project closed first). *New Project…*'s **Location** is the same choice: the project is
+created in the place chosen there, which becomes the one in use, as in Open Project. *File ▸ Rename Project…* renames a project and its folder (a git
 repository's too, its GitHub repository kept).
 
 ## Export and import
