@@ -215,3 +215,26 @@ endmodule
   // (a C file calling a SystemVerilog function is no HLS source: its HDL not made, the simulation says it is left out)
   assert.deepEqual(r.data.warnings.map(w => `${w.file}: ${w.message}`), ["sim/model.c: not in the hierarchy of the top module 'tb': left out, its 1 error not checked (Check Syntax shows them)"]);
 });
+
+// the DPI's part 3 (#8852): a fixed-size array, a vector over 64 bits (svdpi.h's svBitVecVal), an output string
+test('#8852 simulate: a C array, a 128-bit vector as svBitVecVal words, an output string', async () => {
+  await ok('write_file', { project: 'dpi', path: 'sim/model.c', text: '#include "svdpi.h"\nint sum(const int *a) { return a[0] + a[1] + a[2]; }\nvoid hi(const svBitVecVal *x, svBitVecVal *y) { for (int i = 0; i < 4; i++) y[i] = x[3 - i]; }\nvoid nm(const char **s) { *s = "dpi"; }\n' });
+  await ok('write_file', { project: 'dpi', path: 'sim/tb.sv', text: `module tb;
+  import "DPI-C" function int sum(input int a[3]);
+  import "DPI-C" function void hi(input bit [127:0] x, output bit [127:0] y);
+  import "DPI-C" function void nm(output string s);
+  int a[3]; bit [127:0] y; string s;
+  initial begin
+    a[0] = 1; a[1] = 20; a[2] = 300;
+    hi(128'h11111111_22222222_33333333_44444444, y); nm(s);
+    $display("%0d %h %s", sum(a), y, s);
+    $finish;
+  end
+endmodule
+` });
+  const r = await ok('simulate', { project: 'dpi', time_ns: 100 });
+  // (321; the words reversed: x's most significant word y's least)
+  assert.deepEqual(r.data.log.map(l => `${l.kind}: ${l.text}`), ['print: 321 44444444333333332222222211111111 dpi', 'note: simulation finished ($finish) at 0 ns']);
+  // (svdpi.h is the DPI's, no HLS header: the file is no HLS source, left out of the hierarchy, #8865)
+  assert.deepEqual(r.data.warnings.map(w => `${w.file}: ${w.message}`), ["sim/model.c: not in the hierarchy of the top module 'tb': left out, its 4 errors not checked (Check Syntax shows them)"]);
+});

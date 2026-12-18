@@ -90,6 +90,40 @@ int twice_sv(int x) { printf("%s ", sv_name(x)); return scale(x) * 2; }
   assert.deepEqual(run(sv, files).log, ['q=3 r=502', 'h=1.500000', 'L7 t=42']);
 });
 
+test('part 3: fixed-size arrays (C arrays, the left element C\'s [0]), vectors over 64 bits (svBitVecVal *, svdpi.h), an output string', () => {
+  const sv = `module tb;
+  import "DPI-C" function int sum(input int a[4]);
+  import "DPI-C" function void fill(output int a[3:0], input real k, output real r[2]);
+  import "DPI-C" function void inc128(input bit [127:0] x, output logic [127:0] y);
+  import "DPI-C" function void name_of(input int n, output string s);
+  int a[4]; int d[3:0]; real r[2]; bit [127:0] x = 128'h1_ffffffff_ffffffff; logic [127:0] y; string s;
+  initial begin
+    for (int i = 0; i < 4; i++) a[i] = i + 1;
+    $display("sum=%0d", sum(a));
+    fill(d, 1.5, r); $display("d=%0d %0d %0d %0d r=%f %f", d[3], d[2], d[1], d[0], r[0], r[1]);
+    inc128(x, y); $display("y=%h", y);
+    name_of(7, s); $display("s=%s", s);
+  end
+endmodule`;
+  const files = new Map([['sim/m.c', `#include "svdpi.h"
+int sum(const int *a) { return a[0] * 1000 + a[1] * 100 + a[2] * 10 + a[3]; }
+void fill(int d[4], double k, double *r) { for (int i = 0; i < 4; i++) d[i] = i; r[0] = k; r[1] = k * 2; }
+void inc128(const svBitVecVal *x, svBitVecVal *y) {
+  unsigned long long c = 1;
+  for (int i = 0; i < SV_PACKED_DATA_NELEMS(128); i++) { unsigned long long s = (unsigned long long)x[i] + c; y[i] = (svBitVecVal)s; c = s >> 32; }
+}
+void name_of(int n, const char **s) { *s = n == 7 ? "seven" : "other"; }
+`]]);
+  // (1234: a's elements in order; d[3:0]'s left element, d[3], C's d[0] = 0; 0x1_ffffffff_ffffffff + 1, carried across words)
+  assert.deepEqual(run(sv, files).log, ['sum=1234', 'd=0 1 2 3 r=1.500000 3.000000', 'y=00000000000000020000000000000000', 's=seven']);
+  // (the project's own svdpi.h read instead of Silinx's; an array whose C argument is no pointer, at the call)
+  const own = new Map([...files, ['sim/svdpi.h', 'typedef unsigned int svBitVecVal;\n#define SV_PACKED_DATA_NELEMS(W) 4\n']]);
+  assert.deepEqual(run(sv, own).log.slice(2, 3), ['y=00000000000000020000000000000000']);
+  const bad = run('module tb;\n  import "DPI-C" function int one(input int a[2]);\n  int a[2];\n  initial $display(one(a));\nendmodule\n', new Map([['sim/m.c', 'int one(int a) { return a; }\n']]));
+  assert.deepEqual(bad.log.filter(l => l.startsWith('error')).map(l => l.replace(/ \(in tb\/initial_\d+\)$/, '')),
+    ["error: import \"DPI-C\" function one: the C function one's argument 'a' is the import's array: a pointer or an array (int *a)"]);
+});
+
 test('the C\'s globals start again with the run (Restart); a C file\'s run-time error, at its line', () => {
   const sv = `module tb;
   import "DPI-C" function int add(int a, int b);
@@ -110,8 +144,13 @@ test('the DPI\'s errors: when the design is checked, and when it runs', () => {
   // or of an output argument, or of a type the DPI does not take, their errors)
   assert.deepEqual(errs(M('import "DPI-C" task t(int a);', 't(1)')), []);
   assert.deepEqual(errs(M('import "DPI-C" function void f(output int a);\n  int x;', 'f(x)')), []);
-  assert.deepEqual(errs(M('import "DPI-C" function void f(output string s);\n  string x;', 'f(x)')),
-    ["error 2: import \"DPI-C\" function f: its output argument 's' is a string: an output of the DPI is an integral value or a real (a string not supported yet)"]);
+  // (part 3: an output string, a vector over 64 bits, a fixed-size array taken; an open array, a result over 64 bits or an
+  // array, their errors)
+  assert.deepEqual(errs(M('import "DPI-C" function void f(output string s, input logic [99:0] w, inout int a[4]);\n  string x; int y[4];', 'f(x, 1, y)')), []);
+  assert.deepEqual(errs(M('import "DPI-C" function void f(input int a[]);\n  int y[];', 'f(y)')),
+    [`error 2: import "DPI-C" function f: its argument 'a' is a dynamic array: ${'the DPI takes integral values (svBitVecVal * over 64 bits), real, string and fixed-size arrays of them (others, open arrays, not supported yet)'}`]);
+  assert.deepEqual(errs(M('import "DPI-C" function int f(input real a[2][2]);\n  real y[2][2];', 'f(y)')),
+    [`error 2: import "DPI-C" function f: its argument 'a' is an array of arrays: ${'the DPI takes integral values (svBitVecVal * over 64 bits), real, string and fixed-size arrays of them (others, open arrays, not supported yet)'}`]);
   assert.deepEqual(errs(M('export "DPI-C" task t;')), ['error 2: an exported task (export "DPI-C" task) is not supported: C calls SystemVerilog functions (a task may wait, a C function cannot)']);
   const X = (exp, fn) => M(`import "DPI-C" function int f(int a);\n  ${exp}\n  ${fn}`, '$display(f(1))');
   assert.deepEqual(errs(X('export "DPI-C" function g;', '')), ['error 3: export "DPI-C" function g: no function g where the import is declared (export a function of the module or the file that imports)']);
@@ -119,11 +158,9 @@ test('the DPI\'s errors: when the design is checked, and when it runs', () => {
   assert.deepEqual(errs(X('export "DPI-C" function g;', 'function int g(output int o); o = 1; return 0; endfunction')),
     ["error 3: export \"DPI-C\" function g: its output argument 'o' is not supported: C gets the function's result"]);
   assert.deepEqual(errs(X('export "DPI-C" function g;', 'function logic [99:0] g(int a); return a; endfunction')),
-    ['error 3: export "DPI-C" function g: it returns a 100-bit value: the DPI takes integral values of 64 bits or fewer, real and string (others not supported yet)']);
-  assert.deepEqual(errs(M('import "DPI-C" function int f(logic [99:0] a);', '$display(f(1))')),
-    ["error 2: import \"DPI-C\" function f: its argument 'a' is a 100-bit value: the DPI takes integral values of 64 bits or fewer, real and string (others not supported yet)"]);
+    ['error 3: export "DPI-C" function g: it returns a 100-bit value: the DPI takes integral values (svBitVecVal * over 64 bits), real, string and fixed-size arrays of them (others, open arrays, not supported yet)']);
   assert.deepEqual(errs(M('import "DPI-C" function logic [99:0] f(int a);', '$display(f(1))')),
-    ['error 2: import "DPI-C" function f: it returns a 100-bit value: the DPI returns integral values of 64 bits or fewer, real and string (others not supported yet)']);
+    ['error 2: import "DPI-C" function f: it returns a 100-bit value: the DPI returns integral values of 64 bits or fewer, real and string (a wider value or an array: an output argument)']);
   assert.deepEqual(errs(M('import "DPI-C" module m;')), ["error 2: expected 'function' or 'task' after import \"DPI-C\" but found 'module'"]);
   // (when it runs: no C, no such function, its arguments' count, two files defining it, a file with errors)
   const runErr = (imp, body, files) => run(M(imp, body), files).log.filter(l => l.startsWith('error')).map(l => l.replace(/ \(in tb\/initial_\d+\)$/, ''));
@@ -156,4 +193,15 @@ test('synthesis refuses an imported function; Check Syntax names import "DPI-C" 
   const tb = 'module tb;\n  import "DPI-C" function integer f(integer x);\n  initial $display(f(1));\nendmodule\n';
   assert.deepEqual(hdlCheck({ path: 'tb.v', sources: [{ path: 'tb.v', text: tb }] }).diags.map(d => `${d.line}: ${d.message}`),
     ['2: SystemVerilog construct \'import "DPI-C"\' in a Verilog file: rename it .sv']);
+});
+
+test('a subroutine\'s unpacked array argument (int a[4]), as a typedef\'s: a function of the test bench too, input and inout', () => {
+  const sv = `module tb;
+  function int tot(input int a[4]); int s = 0; for (int i = 0; i < 4; i++) s += a[i]; return s; endfunction
+  function void dbl(inout int a[4]); for (int i = 0; i < 4; i++) a[i] = 2 * a[i]; endfunction
+  int x[4];
+  initial begin for (int i = 0; i < 4; i++) x[i] = i; dbl(x); $display("%0d %0d", tot(x), x[3]); end
+endmodule`;
+  // (x doubled: 0, 2, 4, 6; their sum 12)
+  assert.deepEqual(run(sv, new Map()).log, ['12 6']);
 });

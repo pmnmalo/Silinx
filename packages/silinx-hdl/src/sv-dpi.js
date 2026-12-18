@@ -5,17 +5,24 @@
 // core/sv-dpi-c.js): dpi.call(name, args, exports) -> { value, outs, output, error }. An argument or a result: an
 // integral value of 64 bits or fewer (its x and z bits 0, as a 2-state C value), a real, a string; an output or inout
 // argument a pointer of the C function's (int *o), its value after the call the argument's (part 2). The functions the
-// file exports (`export "DPI-C" function f;`) are the C's to call while it runs: exports, Map(C name -> function).
+// file exports (`export "DPI-C" function f;`) are the C's to call while it runs: exports, Map(C name -> function). Part
+// 3: a vector of more than 64 bits is an array of 32-bit words (svBitVecVal *, its least significant word first; its x
+// and z bits 0), a fixed-size unpacked array a C array (its left element C's [0]), an output string a const char **.
 import { ElabError, bindLvalue, elabType } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
 import { boundFunction } from './elab-call.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import * as V from './values.js';
 
-// a type's C side: 'int', 'real' or 'string'; null when the DPI takes none of it yet
-const kindOf = t => (t.kind === 'real' ? 'real' : t.kind === 'str' ? 'string' : ['logic', 'int', 'enum'].includes(t.kind) && t.w <= 64 ? 'int' : null);
-const typeText = t => (t.w > 64 ? `a ${t.w}-bit value` : `a ${t.kind === 'str' ? 'string' : t.kind}`);
-const TAKES = 'the DPI takes integral values of 64 bits or fewer, real and string (others not supported yet)';
+// a type's C side: 'int', 'real', 'string', 'wide' (an integral value of more than 64 bits) or 'array' (a fixed-size
+// unpacked array of integral values or reals); null when the DPI takes none of it yet
+const integral = t => ['logic', 'int', 'enum'].includes(t.kind);
+const kindOf = t => (t.kind === 'real' ? 'real' : t.kind === 'str' ? 'string' : integral(t) ? (t.w <= 64 ? 'int' : 'wide')
+  : t.kind === 'array' && !t.fields && t.len > 0 && ['int', 'real'].includes(kindOf(t.elem)) ? 'array' : null);
+const scalar = t => ['int', 'real', 'string'].includes(kindOf(t));
+const typeText = t => (t.kind === 'array' ? (t.unconstrained || !t.len ? 'an open array' : t.elem.kind === 'array' ? 'an array of arrays' : `an array of ${typeText(t.elem).replace(/^an? /, '')}s`)
+  : t.kind === 'queue' ? (t.dyn ? 'a dynamic array' : 'a queue') : t.w > 64 ? `a ${t.w}-bit value` : `a ${t.kind === 'str' ? 'string' : t.kind}`);
+const TAKES = 'the DPI takes integral values (svBitVecVal * over 64 bits), real, string and fixed-size arrays of them (others, open arrays, not supported yet)';
 
 /** $__dpi("c_name", args…) of an imported function's or task's body (E its subprogram's: E.retT its result's type). */
 export function dpiCall(E, e, loc, statement = false) {
@@ -23,12 +30,10 @@ export function dpiCall(E, e, loc, statement = false) {
   const args = e.args.slice(1).map(a => bindExpr(E, a, null, loc));
   const outs = e.args.slice(1).map((a, k) => {
     if (!kindOf(args[k].t)) throw new ElabError(`${what}: its argument '${a.name}' is ${typeText(args[k].t)}: ${TAKES}`, loc);
-    if (a.dpiDir !== 'out' && a.dpiDir !== 'inout') return null;
-    if (args[k].t.kind === 'str') throw new ElabError(`${what}: its ${a.dpiDir === 'out' ? 'output' : 'inout'} argument '${a.name}' is a string: an output of the DPI is an integral value or a real (a string not supported yet)`, loc);
-    return bindLvalue(E, a, loc);
+    return a.dpiDir === 'out' || a.dpiDir === 'inout' ? bindLvalue(E, a, loc) : null;
   });
   const t = statement ? null : E.retT;
-  if (t && !kindOf(t)) throw new ElabError(`${what}: it returns ${typeText(t)}: the DPI returns integral values of 64 bits or fewer, real and string (others not supported yet)`, loc);
+  if (t && !scalar(t)) throw new ElabError(`${what}: it returns ${typeText(t)}: the DPI returns integral values of 64 bits or fewer, real and string (a wider value or an array: an output argument)`, loc);
   const n = { k: 'svc', op: 'dpi', cname, what, args, outs, exports: exportsOf(E, e.dpiExports ?? [], loc), t: t ?? { kind: 'void', w: 0 }, loc };
   return statement ? { k: 'svtask', m: 'dpi', call: n, loc } : n;
 }
@@ -43,24 +48,30 @@ function exportsOf(E, list, loc) {
     const out = d.params.find(p => p.dir === 'out' || p.dir === 'inout');
     if (out) throw new ElabError(`${what}: its ${out.dir === 'out' ? 'output' : 'inout'} argument '${out.name}' is not supported: C gets the function's result`, at);
     const fn = boundFunction(entry, d.params.map(p => ({ k: 'c', val: null, t: elabType(entry.E, p.type, true) })), at);
-    const bad = fn.params.find(p => !kindOf(p.t));
-    if (bad || (fn.retT && fn.retT.kind !== 'void' && !kindOf(fn.retT))) throw new ElabError(`${what}: ${bad ? `its argument is ${typeText(bad.t)}` : `it returns ${typeText(fn.retT)}`}: ${TAKES}`, at);
+    const bad = fn.params.find(p => !scalar(p.t));
+    if (bad || (fn.retT && fn.retT.kind !== 'void' && !scalar(fn.retT))) throw new ElabError(`${what}: ${bad ? `its argument is ${typeText(bad.t)}` : `it returns ${typeText(fn.retT)}`}: ${TAKES}`, at);
     return { cname: x.cname, fn, loc: at };
   });
 }
 
-// a value to C (its kind's: a BigInt, a number, a string) and back
+// a value to C (its kind's: a BigInt, a number, a string; a wide value's or an array's: { array: [its elements] }) and back
+const ordered = (t, xs) => (t.desc ? [...xs].reverse() : xs);   // (C's [0]: the array's left element)
 const toC = (v, t) => {
   const kind = kindOf(t);
   if (kind === 'real') return V.toReal(v);
   if (kind === 'string') return v.str ?? '';
+  if (kind === 'array') return { array: ordered(t, v).map(e => toC(e, t.elem)) };
   const bits = v.v & ~v.x;   // (x and z: 0, a 2-state value's)
+  if (kind === 'wide') return { array: Array.from({ length: Math.ceil(t.w / 32) }, (_, k) => (bits >> BigInt(32 * k)) & 0xffffffffn), wide: true };
   return t.s ? BigInt.asIntN(t.w, bits) : bits;
 };
+const word = r => BigInt.asUintN(32, typeof r === 'bigint' ? r : BigInt(Math.trunc(Number(r ?? 0))));
 const fromC = (r, t) => {
   const kind = kindOf(t);
   if (kind === 'real') return V.real(Number(r ?? 0));
   if (kind === 'string') return { str: String(r ?? '') };
+  if (kind === 'array') return ordered(t, (r ?? []).map(e => fromC(e, t.elem)));
+  if (kind === 'wide') return V.mk(t.w, BigInt.asUintN(t.w, (r ?? []).reduce((a, x, k) => a | (word(x) << BigInt(32 * k)), 0n)), 0n, t.s);
   return V.mk(t.w, BigInt.asUintN(t.w, typeof r === 'bigint' ? r : BigInt(Math.trunc(Number(r ?? 0)))), 0n, t.s);
 };
 
@@ -70,7 +81,8 @@ export function evalDpi(n, ctx) {
   if (!dpi) throw new SimError(`${n.what}: no C file of the project defines ${n.cname}() (the DPI runs the project's C files on Silinx's C interpreter)`);
   const args = n.args.map((a, k) => {
     const v = toC(evalE(a, ctx), a.t);
-    return n.outs[k] ? { out: true, value: v } : v;
+    if (!n.outs[k]) return v;
+    return v?.array ? { ...v, out: true } : { out: true, value: v, ...(typeof v === 'string' ? { str: true } : {}) };
   });
   // (an exported function C calls: run here, in the call's time, as a function of the test bench)
   const exports = new Map(n.exports.map(x => [x.cname, cargs => {

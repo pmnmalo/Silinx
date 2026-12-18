@@ -471,12 +471,16 @@ int check(int a, int *got) { *got = a + 1; return 0; }  /* a task's C function r
 int expect_of(int a) { return ref_of(a) * 10; }
 ```
 
-A C file that calls a SystemVerilog function cannot be made into HDL by Silinx HLS, so a simulation warns that it is
+Vectors wider than 64 bits go to C as arrays of 32-bit words (`svBitVecVal *` of `#include "svdpi.h"`, which Silinx
+provides), fixed-size arrays (`int a[4]`) as C arrays, and an `output string` as a `const char **`.
+
+A C file that calls a SystemVerilog function or includes `svdpi.h` cannot be made into HDL by Silinx HLS, so a simulation warns that it is
 left out of the design; the DPI still runs it.
 
 ## Not supported yet
 
-The DPI's exported tasks (a task may wait, a C function cannot), `output` strings, open arrays and vectors over 64 bits
-are not supported yet: Check Syntax reports each one at its line.
+The DPI's exported tasks (a task may wait, a C function cannot), open arrays (`int a[]`, `svOpenArrayHandle`) and
+4-state vectors (`svLogicVecVal`: a `logic` vector's x and z bits go to C as 0) are not supported yet: Check Syntax
+reports each one at its line.
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).
