@@ -26,7 +26,7 @@ export function checkCircuitFields(n, { files }, { err }) {
 /**
  * The circuit nodes whose circuits are read (`circuits`: { path: its circuit, normalized }; null: not checked): their
  * boards and pins, said; a node's pin a link drives (`wires`, analyzeSystem's) an error, #8806: one it reads from its board
- * the circuit may read too. Returns the nodes they reach
+ * the circuit may read too, and a net of meters and probes alone may read either, #8844. Returns the nodes they reach
  * (their ids, lower case, the circuit nodes' too).
  */
 export function checkCircuitNodes(sys, { circuits, modules }, wires, { err, warn }) {
@@ -39,8 +39,8 @@ export function checkCircuitNodes(sys, { circuits, modules }, wires, { err, warn
     for (const q of r.pins) {
       const mine = q.port ?? q.nodePin;
       // (a pin the link drives, two drivers; one it reads from its board, read by the circuit too: a probe on a UART's TX,
-      // #8806)
-      const w = wires.find((x) => x.to.node === q.node && up(x.to.pin) === up(mine));
+      // #8806; a net of meters and probes alone drives nothing: a probe on its RX, #8844)
+      const w = q.to !== 'read' && wires.find((x) => x.to.node === q.node && up(x.to.pin) === up(mine));
       if (w) err(`${n.id}: ${q.node}'s ${mine} is both the link ${w.link}'s and the circuit's (${q.part} ${q.pin})`, node(n.id));
     }
   }

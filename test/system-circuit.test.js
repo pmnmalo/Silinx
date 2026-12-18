@@ -112,6 +112,28 @@ test('#5215 the plan of a circuit node: a wire each way to an Arduino\'s pin, on
   assert.deepEqual(systemPlan(system(), { ports: PORTS, circuits: { bench: wrong } }).errors, ['bench: its circuit\'s A1 is an Arduino Nano, the node uno is on arduino-uno']);
 });
 
+test('#8844 a net of meters and probes alone reads its board\'s pin: an oscilloscope on the FPGA\'s RX the link drives, a logic probe on the Uno\'s D4; checked clean, each fed what drives its pin', () => {
+  // (CH1 on JA2, the FPGA's tx; CH2 on JA3, its rx, the link console's from the terminal; the logic probe P1 on the Uno's D4)
+  const probes = bench({ more: [{ id: 'OSC1', type: 'oscilloscope', x: 40, y: 60 }, { id: 'P1', type: 'probe', x: 14, y: -12 }],
+    wires: [{ id: 'p', points: [[1, 30], [40, 60]] }, { id: 'q', points: [[2, 30], [41, 60]] }, { id: 'r', points: [[14, 0], [14, -12]] }] });
+  const sys = system([{ ...FPGA, pins: { ...FPGA.pins, rx: 'J3' } }, TERM, UNO, BENCH]);
+  assert.deepEqual(circuitNodePins(sys, BENCH, probes, { ports: PORTS }).pins.filter((q) => ['tx', 'rx', 'D4'].includes(q.nodePin)).map((q) => [q.name, q.to]),
+    [['A1:D4', 'read'], ['F1:JA2', 'circuit'], ['F1:JA3', 'read']]);
+  const lines = analyzeSystem(sys, { modules: PORTS, files: ['src/bench.circ.json', 'fw/p.hex'], circuits: { 'src/bench.circ.json': probes } }).diags.map((d) => `${d.severity}: ${d.message}`);
+  assert.deepEqual(lines, [`warning: ${HOT}`]);
+  // (the RX's probe fed by the terminal's TX, the link's other end; the D4's by the Uno's pin, which nothing else drives; no wire back)
+  const plan = systemPlan(sys, { ports: PORTS, circuits: { bench: probes } });
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(plan.wires.filter((w) => /JA[23]|D4/.test(w.name)).map((w) => [w.name, w.from, w.to]), [
+    ['bench_A1_D4', 'uno.D4', 'bench.A1:D4'], ['bench_F1_JA2', 'fpga.tx', 'bench.F1:JA2'], ['bench_F1_JA3', 'term.tx', 'bench.F1:JA3']]);
+  // (a button on the RX's net too: the circuit may drive it, refused as before)
+  const pressed = bench({ more: [{ id: 'OSC1', type: 'oscilloscope', x: 40, y: 60 }, { id: 'B1', type: 'button', x: 2, y: 45 }],
+    wires: [{ id: 'q', points: [[2, 30], [41, 60]] }, { id: 's', points: [[2, 30], [2, 45]] }] });
+  assert.equal(circuitNodePins(sys, BENCH, pressed, { ports: PORTS }).pins.find((q) => q.nodePin === 'rx').to, 'node');
+  assert.deepEqual(analyzeSystem(sys, { modules: PORTS, files: ['src/bench.circ.json', 'fw/p.hex'], circuits: { 'src/bench.circ.json': pressed } }).diags.filter((d) => d.severity === 'error').map((d) => d.message),
+    ['bench: fpga\'s rx is both the link console\'s and the circuit\'s (F1 JA3)']);
+});
+
 // the Uno: D2 an output, high; D3 an input with its pull-up (a weak 1); D8 an input
 const PROG = ['ldi r16, 0x04', 'out 0x0a, r16', 'ldi r16, 0x0c', 'out 0x0b, r16', 'loop:', 'rjmp loop'];
 

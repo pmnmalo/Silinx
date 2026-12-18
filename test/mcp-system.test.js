@@ -424,3 +424,23 @@ test('#8806 regression: an oscilloscope on the FPGA\'s TX, the terminal\'s cable
   assert.equal(r.text.split('\n').at(-2), 'bench\'s circuit: lit none; OSC1 CH1 f 4.8 kHz, T 208 µs, D 50 %, Vpp 3.3 V, Vavg 3.13 V.');
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
 });
+
+test('#8844 regression: an oscilloscope on the FPGA\'s RX too, the pin the terminal\'s cable drives: Check Bench clean, CH2 shows the typed bits', async () => {
+  // (CH1 on JA2, uart's tx; CH2 on JA3, pin J3: uart's rx, the link console's to the FPGA; the net of the scope alone reads it)
+  const circ = { format: 'silinx-circuit', version: 1, name: 'osc', lang: 'vhdl',
+    parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga' }, { id: 'OSC1', type: 'oscilloscope', x: 40, y: 50, tdiv: 1e-3 }],
+    wires: [{ id: 'c', points: [[1, 0], [40, 50]], color: 'blue' }, { id: 'd', points: [[2, 0], [41, 50]], color: 'green' }] };
+  writeBench(system({ nodes: [{ id: 'bench', kind: 'circuit', circuit: 'x', interfaces: [] }] }), circ);
+  const c = await ok('check_drawing', { project: 'u', file: BENCH_PATH });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  // (30 'U's back to back, the line busy all through the screen: each line's bits 1 and 0 in turn, half the time high)
+  const r = await ok('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 20e6, type: { term: 'U'.repeat(30) } });
+  assert.match(r.data.terminals.term, /^U+$/, 'the cable\'s bytes as before');
+  assert.equal(r.text.split('\n').at(-2), 'bench\'s circuit: lit none; OSC1 CH1 f 4.8 kHz, T 208 µs, D 50 %, Vpp 3.3 V, Vavg 1.65 V; OSC1 CH2 f 4.8 kHz, T 208 µs, D 50 %, Vpp 3.3 V, Vavg 1.65 V.');
+  assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+  // (a part on the probe's net that may drive it, a button: the circuit drives the RX the cable drives, refused as before)
+  const sw = { ...circ, parts: [...circ.parts, { id: 'S1', type: 'button', x: 2, y: 20 }], wires: [...circ.wires, { id: 'e', points: [[2, 0], [2, 20]] }] };
+  writeBench(system({ nodes: [{ id: 'bench', kind: 'circuit', circuit: 'x', interfaces: [] }] }), sw);
+  const e = await call('check_drawing', { project: 'u', file: BENCH_PATH });
+  assert.deepEqual([e.data.errors.map((x) => x.message), e.data.warnings], [['bench: fpga\'s rx is both the link console\'s and the circuit\'s (F1 JA3)'], []]);
+});

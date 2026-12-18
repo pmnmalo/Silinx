@@ -158,6 +158,13 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
     const lat = circuitLatency(n, circuits[n.id]), latency = lat.latency == null ? {} : { latency: lat.latency, said: lat.said };
     for (const q of r.pins) {
       const name = `${n.id}_${q.part}_${q.pin}`;
+      // (a net of meters and probes alone reads the pin, #8844: what drives it, a link's other end, else the node's pin)
+      if (q.to === 'read') {
+        const by = wires.filter(w => w.to === `${q.node}.${q.nodePin}`);
+        const from = by.length ? by.map(w => w.from) : q.own ? [`${q.node}.${q.nodePin}`] : [];
+        if (from.length === 1) { wires.push({ name, link: n.id, kind: 'wire', from: from[0], to: `${n.id}.${q.name}`, ...latency }); if (!by.length) outs.get(q.node)?.add(q.nodePin); }
+        continue;
+      }
       if (q.to !== 'node') { wires.push({ name, link: n.id, kind: 'wire', from: `${q.node}.${q.nodePin}`, to: `${n.id}.${q.name}`, ...latency }); outs.get(q.node)?.add(q.nodePin); }
       if (q.to !== 'circuit') { wires.push({ name: q.to === 'both' ? `${name}_back` : name, link: n.id, kind: 'wire', from: `${n.id}.${q.name}`, to: `${q.node}.${q.nodePin}`, ...latency }); driven.add(`${q.node}.${q.nodePin}`); }
     }
