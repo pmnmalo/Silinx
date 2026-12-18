@@ -8,7 +8,7 @@ import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop, nodesWithTop, programFirmware, NODE_UNSET_REFUSAL } from '../core/bench-top.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { newSystem } from '../core/bench-doc.js';
-import { asSystemProject } from '../core/project-kind.js';
+import { asSystemProject } from '../core/project-start.js';
 import { resolveBoard } from '../core/devices.js';
 
 // (several devices on its bench: a multi-device project, no profile, #7925 A3)

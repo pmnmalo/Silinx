@@ -3,8 +3,7 @@
 // Single device (one device: an FPGA's flow, its emulator and its programming; a processor board's) or Multi-device
 // (several devices linked, roadmap #4695, #4702), each a card with a small drawing and a few words: what it is for. Each card creates the project kind it always did (its data-kind: design,
 // fpga, system), its data-start the start's id; nothing of it is kept, the project's bench saying what it is.
-import { DESIGN_KIND, newSystemKind } from '/core/project-kind.js';
-import { STARTS, startOn } from '/core/project-start.js';
+import { DESIGN_KIND, newSystemKind, STARTS, startOn } from '/core/project-start.js';
 import { SYSTEMS_OFF, systemsOn } from '/core/build-channel.js';
 import { BOARD_TYPES } from '/core/processor-board.js';
 import { h } from './ui.js';

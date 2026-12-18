@@ -5,7 +5,7 @@
 import { inLibrary, nodeLangs } from './bench-layout.js';
 import { benchModelOf, mcuBoard } from './bench-doc.js';
 import { partDef } from './circuit-parts.js';
-import { systemOnBench } from './project-kind.js';
+import { systemOnBench } from './project-devices.js';
 import { deviceDir } from './import-source.js';
 
 // a path's device's folder (its first part, but the root's own), or null

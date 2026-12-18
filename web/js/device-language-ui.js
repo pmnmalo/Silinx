@@ -13,7 +13,7 @@ import { syncDrawingHdl } from './drawings.js';
 import { nodeSources } from '/core/bench-node.js';
 import { settingsPart } from '/core/device-settings.js';
 import { relInNode } from '/core/bench-layout.js';
-import { systemOnBench } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-devices.js';
 import { VIEW_RE } from '/core/view-hdl.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { partDefOf } from '/core/circuit-parts.js';

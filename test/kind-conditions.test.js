@@ -28,7 +28,7 @@ const ARCH_ALLOWED = new Map([
 const KIND_ALLOWED = new Map([
   ['web/js/design-bench.js', 8], ['web/js/device-menu.js', 1], ['core/regmap-header.js', 2] /* the Header's place, drawings-regs.js's and design-bench.js's mcuFolder, #8948 */,
   ['web/js/link-open.js', 1], ['web/js/processor-shield-ui.js', 1],
-  ['web/js/project-kind-step.js', 2], ['web/js/summary.js', 1],
+  ['web/js/project-start-step.js', 2], ['web/js/summary.js', 1],
   ['web/js/bench-constraints-ui.js', 2], ['web/js/bench-emu-open.js', 1],
   ['web/js/bench-emu-view.js', 1], ['web/js/bench-emulate-ui.js', 1], ['web/js/bench-implement-tree.js', 4],
   ['web/js/bench-open.js', 3], ['web/js/bench-processes.js', 5], ['web/js/bench-program-ui.js', 1],

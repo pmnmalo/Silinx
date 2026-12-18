@@ -345,7 +345,7 @@ const NO_FLOW_QSF = { ...NO_FLOW, constraints: QSF };
  *  constraints UCF; XST implemented it alone, which Silinx no longer runs. */
 const NO_FLOW_UCF = { ...NO_FLOW, name: 'No implementation flow (Xilinx ISE\'s XST no more)', constraints: UCF };
 
-/** A design and simulation project's (#3780, core/project-kind.js: no FPGA): no flow, no constraints, no board, no programming;
+/** A design and simulation project's (#3780, core/project-devices.js: no FPGA): no flow, no constraints, no board, no programming;
  *  its tree Check Syntax alone (#7892: its HDL shown), its tasks Design and Simulate. */
 export const DESIGN_ONLY = {
   id: 'design-only', name: 'Design and simulation only (no FPGA)', open: false,

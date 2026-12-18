@@ -14,9 +14,8 @@
 // circuit (its top the bench's own `module`); one FPGA or chip, a single device (its part's, as above); one processor board,
 // its board its part's, its program its part's firmware (#7197); several, or an instrument, a multi-device project.
 import { BENCH_PATH, partNodeKind, mcuBoard } from './bench-doc.js';
-import { systemOnBench } from './project-kind.js';
+import { systemOnBench, ON_BENCH } from './project-devices.js';
 import { describedShape } from './project-migrations.js';
-import { ON_BENCH } from './project-devices.js';
 import { benchDevices, benchShape, chipDevice, withBenchDevices } from './bench-shape.js';
 import { resolveBoard } from './devices.js';
 import { partDefOf } from './circuit-parts.js';

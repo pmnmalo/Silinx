@@ -4,7 +4,7 @@
 // out of the project, its folder kept, #7570: web/js/device-remove-ui.js). Each line in the console, as the MCP's
 // edit_circuit says it.
 import { benchChange, benchChangeText, benchDevices } from '/core/bench-shape.js';
-import { systemOnBench } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-devices.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { api } from './api.js';
 import { S, app } from './app.js';

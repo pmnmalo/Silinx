@@ -1,4 +1,4 @@
-// The System example uart-avr and New Project's multi-device projects (#4702, core/project-kind.js): its FPGA module the
+// The System example uart-avr and New Project's multi-device projects (#4702, core/project-start.js): its FPGA module the
 // uart example's (the same sources), its Arduino's firmware the assembled hello.asm; made from the example with the MCP
 // server, its System checked (its one warning, a 5 V output on the FPGA's 3.3 V input: the lesson) and simulated (the
 // Arduino's "Hello from Arduino!" echoed by the FPGA, no warnings). The kinds' rules: a multi-device project empty (its
@@ -13,7 +13,8 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { ROOT } from './examples-lib.mjs';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
-import { createRefusal, boardRefusal, asSystemProject, systemOnBench, SYSTEM_EXAMPLES } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-devices.js';
+import { createRefusal, boardRefusal, asSystemProject, SYSTEM_EXAMPLES } from '../core/project-start.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { benchLinks } from '../core/circuit-cables.js';

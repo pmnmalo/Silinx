@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { regmapHeaderPath, regmapHeaderToWrite } from '../core/regmap-header.js';
-import { devicesInFoldersOf } from '../core/project-kind.js';
+import { devicesInFoldersOf } from '../core/devices-in-folders.js';
 import { readRegmap } from '../core/regmap.js';
 import { regmapHeader } from '../core/regmap-c.js';
 import { setBuildChannel, buildChannel } from '../core/build-channel.js';

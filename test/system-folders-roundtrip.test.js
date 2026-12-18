@@ -3,7 +3,7 @@
 // node folders, the same System, checked as before); git_clone of a multi-device project from a local bare repository (no
 // network), a drawing of a node's folder committed and diffed by its objects; share_project and follow_project (the
 // follower sees each node's files in its folder, and reads them: a MicroPython program too, #5551).
-import { systemOnBench } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-devices.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

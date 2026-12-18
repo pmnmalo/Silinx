@@ -21,7 +21,7 @@ import { boardOptions, devicePicker } from './device-picker.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
-import { systemOnBench } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-devices.js';
 import { partDefOf } from '/core/circuit-parts.js';
 import { elaborate } from '/core/compile.js';
 import { toolchainsFor } from '/core/family-profile.js';

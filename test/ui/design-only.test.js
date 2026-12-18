@@ -1,4 +1,4 @@
-// UI: a project with no device (#3780, core/project-kind.js, web/js/design-only.js): New Project's Circuit start (no board,
+// UI: a project with no device (#3780, core/project-devices.js, web/js/design-only.js): New Project's Circuit start (no board,
 // no device; a drawing its top); the Design pane and the Files tab with its HDL (#7892, which retired #3891's rule; a drawing
 // of the bench with no HDL file nor language badge, #8219), the menus, the toolbars, the process tree and the tasks without
 // the flow; an HDL file added as any project's; New Source's drawings and HDL, with a Language; Source Properties' Language.

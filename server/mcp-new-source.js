@@ -17,7 +17,7 @@ import { projectDeviceInfo } from '../core/project-device-info.js';
 import { benchFileOf, BENCH_PATH } from '../core/bench-doc.js';
 import { nodeOfPath, inLibrary } from '../core/bench-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
-import { systemOnBench } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-devices.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';

@@ -22,9 +22,8 @@ import { filePath, gateMessages, normalizePath, requireGated } from '../../core/
 import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
 import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js';
-import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, systemOnBench, newSystemKind } from '../../core/project-kind.js';
-import { requestKind } from '../../core/project-start.js';
-import { ON_BENCH, noDevice } from '../../core/project-devices.js';
+import { systemOnBench, ON_BENCH, noDevice } from '../../core/project-devices.js';
+import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind, requestKind } from '../../core/project-start.js';
 import { exampleName } from '../../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/bench-doc.js';
 import { describedShape } from '../../core/project-migrations.js';
@@ -728,7 +727,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (r.error) fail(r.error);
       const { kind } = r;
       // (a design and simulation project, #3780: empty, no board, no constraints; the server's rule and messages)
-      // (a multi-device project, #4702: empty with its System document, or a System example; core/project-kind.js)
+      // (a multi-device project, #4702: empty with its System document, or a System example; core/project-start.js)
       const refused = createRefusal(kind, template);
       if (refused) fail(refused);
       // (one in another case too: the same folder on a case-insensitive file system, #3538)

@@ -42,7 +42,7 @@ test('#5440 #7925 a multi-device project\'s profile its bench\'s, never written;
   // (the browser edition's reading, its description's profile kept for its migration; the predicate every reader uses: its
   // bench's, never a kind or a profile, #7925)
   const { normalizeProjectJson } = await import('../web/js/project-store.js');
-  const { systemOnBench } = await import('../core/project-kind.js');
+  const { systemOnBench } = await import('../core/project-devices.js');
   assert.deepEqual([normalizeProjectJson({ name: 'old1', profile: 'system' }, 'old1').json.profile, normalizeProjectJson({ name: 'old1', kind: 'codesign' }, 'old1').json.profile,
     systemOnBench({ kind: 'codesign' }), systemOnBench({ kind: 'system' }), systemOnBench({ profile: 'embedded' }), systemOnBench({ kind: 'design' })],
   ['system', 'fpga', false, false, false, false]);   // (an FPGA project's profile written too, #5907)

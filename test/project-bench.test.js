@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { missingBench, benchedProject, fpgaBoardPart, benchText, benchWithBoard } from '../core/project-bench.js';
-import { ownBench } from '../core/project-kind.js';
+import { ownBench } from '../core/project-devices.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { projectFromBench } from '../core/device-settings.js';

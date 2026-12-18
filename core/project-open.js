@@ -14,8 +14,7 @@
 // constraints file named after its top (#8302: format 7, in the opening that finds a project of before it). Each step keeps the project's version first ('before-migrate'). A project not trusted (imported, cloned: the
 // user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190) and one the migration
 // refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
-import { systemOnBench } from './project-kind.js';
-import { devicesOnBench } from './project-devices.js';
+import { systemOnBench, devicesOnBench } from './project-devices.js';
 import { describedShape } from './project-migrations.js';
 import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH, FOLDER_BENCH_PATH } from './bench-doc.js';
 import { missingBench } from './project-bench.js';

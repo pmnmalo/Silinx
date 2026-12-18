@@ -1,4 +1,4 @@
-// A project's kind (#3780, core/project-kind.js): what New Project makes, an FPGA project, a design and simulation project
+// A project's kind (#3780, core/project-start.js): what New Project makes, an FPGA project, a design and simulation project
 // (no board, no constraints, no HDL shown) or a multi-device one; the refusals and their messages. No change of kind (#7925
 // A3: no profile, no mode, a project is what its bench holds): its helpers gone.
 import { test } from 'node:test';
@@ -7,9 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CIRCUIT_ORDER } from '../core/examples.js';
-import { DESIGN_KIND, DESIGN_ONLY_MESSAGES as M, asDesignProject, asSystemProject } from '../core/project-kind.js';
-import { ON_BENCH, noDevice, oneFpga } from '../core/project-devices.js';
-import { startById } from '../core/project-start.js';
+import { DESIGN_ONLY_MESSAGES as M, ON_BENCH, noDevice, oneFpga } from '../core/project-devices.js';
+import { DESIGN_KIND, asDesignProject, asSystemProject, startById } from '../core/project-start.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 
@@ -38,7 +37,7 @@ test('#5133 #5754 the design project\'s start: a circuit, whose words say nothin
 });
 
 test('the HDL rule gone (#7892): no refusal of an HDL file nor its hidden message; the flow\'s kept', async () => {
-  const K = await import('../core/project-kind.js');
+  const K = { ...await import('../core/project-start.js'), ...await import('../core/project-devices.js') };
   for (const n of ['addRefusal', 'hdlFile']) assert.equal(n in K, false, n);
   for (const n of ['hdl', 'hidden', 'language', 'notation']) assert.equal(n in M, false, n);
   assert.equal(M.flow('d'), 'the project \'d\' has no device on its bench: place a board or a device on it to implement or program it');
@@ -54,7 +53,7 @@ test('#8149 the flow refusal: no "try" nor "emulate" (Try it runs a bench with n
 });
 
 test('#7925 A3 no change of kind: its helpers and its messages gone', async () => {
-  const K = await import('../core/project-kind.js');
+  const K = { ...await import('../core/project-start.js'), ...await import('../core/project-devices.js') };
   for (const n of ['asFpgaProject', 'toDesignProject', 'ownSources', 'hdlSideFile']) assert.equal(n in K, false, n);
   for (const n of ['toDesign', 'toDesignNote', 'toFpgaNote']) assert.equal(n in M, false, n);
   assert.deepEqual(Object.keys(M), ['ise', 'flow']);

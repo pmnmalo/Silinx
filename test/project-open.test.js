@@ -14,7 +14,7 @@ import { benchFromProject, projectFromBench } from '../core/device-settings.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH } from '../core/bench-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { missingBench } from '../core/project-bench.js';
-import { asSystemProject } from '../core/project-kind.js';
+import { asSystemProject } from '../core/project-start.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv } from './server-helpers.js';

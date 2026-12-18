@@ -210,7 +210,7 @@ test('#7785 a single FPGA project\'s bench as a System (its bench\'s Try it): it
 });
 
 test('#8045 regression: a multi-device project of before holding its System document (its migration refused) is what its bench holds (#7925): its stored profile not read, the document never read but by its migration', async () => {
-  const K = await import('../core/project-kind.js');
+  const K = await import('../core/project-devices.js');
   const { withBenchDevices } = await import('../core/bench-shape.js');
   assert.equal('readAsSystem' in K, false);   // (#8045's reading as its profile said gone, #7925)
   const one = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }], wires: [] });

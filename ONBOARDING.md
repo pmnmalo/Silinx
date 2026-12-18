@@ -131,8 +131,8 @@ core/          lint, quick fixes, rename;
                logic-qm.js: Quine-McCluskey; expr-notation.js, cond-notation.js: the Boolean notations), circuits
                (circuit.js and circuit-*.js: simulation, check, HDL); wire-style.js (the wires' styles);
                collab-*.js (a project shared live), grade*.js (grading), gist-link.js (short links),
-               project-folder.js (a project imported from its folder), project-kind.js (a design and simulation
-               project);
+               project-folder.js (a project imported from its folder), project-start.js (what a new project starts
+               with), project-devices.js (what a project's bench holds);
                the bench (docs/SPECIFICATION.md): bench-doc.js, bench-edit.js, system-check*.js, project-bench-model.js and
                project-device-info.js (any project's bench and devices), bench-sim.js (the scheduler) and system-sim-*.js
                (the devices' adapters: compiled, event, AVR, circuit, terminal), bench-decode.js (the cables'

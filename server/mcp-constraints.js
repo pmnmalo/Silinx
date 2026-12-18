@@ -7,7 +7,7 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, diagLine, diagJson } from './mcp-util.js';
 import { boardOfProject, ucfPort } from '../core/board-constraints.js';
 import { constraintsFileDiagnostics } from '../core/constraints-diagnostics.js';
-import { systemOnBench } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-devices.js';
 import { benchFileOf, readBenchModel } from '../core/bench-doc.js';
 import { nodeConstraintsTarget } from '../core/bench-constraints.js';
 import { CONSTRAINTS_FILE } from '../core/flow-files.js';

@@ -16,7 +16,7 @@ export const WIZARDS_PT = {
   // a design and simulation project (#3780: New Project's Project Mode, Design Properties' board list)
 
   'Design and simulation only (no FPGA)': 'Só desenho e simulação (sem FPGA)', 'Digital Logic': 'Lógica Digital',
-  // New Project's first page, Start with (#5041, #5754; #6906: web/js/project-kind-step.js, core/project-start.js)
+  // New Project's first page, Start with (#5041, #5754; #6906: web/js/project-start-step.js, core/project-start.js)
   'Start with': 'Começar com', 'Choose what the project starts with.': 'Escolha com que começa o projeto.',
   'no device': 'nenhum dispositivo',   // (Open Project's list: what a bench holds, #7925)
   'Single device': 'Dispositivo único', 'Multi-device': 'Multidispositivo', 'Device Type:': 'Tipo de Dispositivo:', 'Example:': 'Exemplo:',
@@ -198,7 +198,7 @@ export const WIZARDS_PT_PATTERNS = [
   [/^a project of a newer Silinx version \(its format (\d+); this one reads up to (\d+)\): opened read-only, nothing of it written here: update Silinx to change it$/, 'um projeto de uma versão mais recente do Silinx (o seu formato $1; este lê até ao $2): aberto só de leitura, nada dele escrito aqui: atualize o Silinx para o alterar'],
   [/^'(.+)' is a project of a newer Silinx version \(its format (\d+); this one writes (\d+)\): not written, which would lose what that Silinx added: update Silinx to change it$/, "'$1' é um projeto de uma versão mais recente do Silinx (o seu formato $2; este escreve o $3): não escrito, o que perderia o que esse Silinx acrescentou: atualize o Silinx para o alterar"],
   [/^'(.+)' was saved by a newer Silinx \(its format (\d+); this one writes (\d+)\): not written in the older format, which would lose what that Silinx added: update Silinx to change it$/, "'$1' foi guardado por um Silinx mais recente (o seu formato $2; este escreve o $3): não escrito no formato antigo, que perderia o que esse Silinx acrescentou: atualize o Silinx para o alterar"],
-  // a project with no device's refusals (core/project-kind.js, the MCP server's too, #3780)
+  // a project with no device's refusals (core/project-devices.js, core/project-start.js, the MCP server's too, #3780)
   [/^the project '(.*)' has no device on its bench: place a board or a device on it to implement or program it$/, "o projeto '$1' não tem nenhum dispositivo na bancada: coloque nela uma placa ou um dispositivo para o implementar ou programar"],
   [/^the project '(.*)' cannot become a design and simulation project: its HDL and C sources are not drawings \((.*)\)$/, "o projeto '$1' não pode passar a só desenho e simulação: as fontes HDL e C não são desenhos ($2)"],
   // a project's name (core/project-name.js: the New Project wizard's, the imports', the server's, #3538)

@@ -14,7 +14,7 @@ import { h } from './dom.js';
 import { moduleNameInput } from './module-name-field.js';
 import { reservedError } from '/core/reserved.js';
 import { naturalCompare } from '/core/hier-order.js';
-import { designKind } from './project-kind-flag.js';
+import { designKind } from './project-device-flag.js';
 import { clone, snap, KEYS } from './sch-editor.js';
 import { mountMultiProps } from './sch-multi.js';
 import { mountCompareTicks } from './sch-compare.js';

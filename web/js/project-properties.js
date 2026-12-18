@@ -7,8 +7,8 @@ import { h, dialog } from './ui.js';
 import { S } from './app.js';
 import { logInfo } from './console.js';
 import { currentProject } from './project.js';
-import { SYSTEM_NOTE } from './project-kind-ui.js';
-import { systemOnBench } from '/core/project-kind.js';
+import { SYSTEM_NOTE } from './project-start-ui.js';
+import { systemOnBench } from '/core/project-devices.js';
 import { renameProblem } from '/core/project-rename.js';
 
 const field = (label, el) => [h('label', {}, label), el];

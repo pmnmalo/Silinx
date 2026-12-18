@@ -7,7 +7,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, clip, elaborateView, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
-import { systemOnBench } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-devices.js';
 import { designSize, svInVerilogFiles } from '../core/hdl-check.js';
 import { parseTime, parseValue } from '../core/ssim-values.js';
 import { findSignalIn, injectForceIn } from '../core/ssim-forces.js';

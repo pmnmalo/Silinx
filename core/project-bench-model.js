@@ -5,9 +5,8 @@
 // variant the board's for the device), device, top module and constraints as silinx.json says them; a design project's node
 // (kind design: drawings simulated, no board) its top module. core/project-device-info.js reads its nodes from here.
 // Isomorphic module (browser + Node).
-import { systemOnBench } from './project-kind.js';
+import { systemOnBench, noDevice } from './project-devices.js';
 import { SYSTEM_FORMAT, SYSTEM_VERSION, benchFileOf, readBenchModel, BENCH_PATH } from './bench-doc.js';
-import { noDevice } from './project-devices.js';
 import { resolveBoard } from './devices.js';
 import { baseLang } from './bench-layout.js';
 import { deviceDir } from './import-source.js';

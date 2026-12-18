@@ -14,7 +14,7 @@ import { confirmDlg, runAction } from './ui.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
 import { BENCH_PATH, partNodeKind } from '/core/bench-doc.js';
-import { systemOnBench } from '/core/project-kind.js';
+import { systemOnBench } from '/core/project-devices.js';
 import { partDef } from '/core/circuit-parts.js';
 import { deleteItems } from '/core/circuit-group.js';
 import { removeDeviceSources, addDeviceSourcesBack, folderTop, removedText, addedBackText, singleFolder, placedFolder } from '/core/device-remove.js';

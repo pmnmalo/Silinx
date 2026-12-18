@@ -363,7 +363,7 @@ import { isGeneratedSource, roleIn, viewHdl } from '../core/view-hdl.js';
 import { inCpuNode } from '../core/drawing-code.js';
 import { blackboxesIn, blackboxModels } from '../core/c-blackbox.js';
 import { modulesFromLibrary } from '../core/schdoc.js';
-import { ownBench } from '../core/project-kind.js';
+import { ownBench } from '../core/project-devices.js';
 
 // whether a path is in the project's System's CPU nodes' folders (core/drawing-code.js inCpuNode), its System document
 // read from the disk

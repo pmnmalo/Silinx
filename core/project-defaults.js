@@ -3,7 +3,7 @@
 // that file's text (#4766). Isomorphic module (browser + Node).
 
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
-import { asDesignProject, asSystemProject, newSystemKind } from './project-kind.js';
+import { asDesignProject, asSystemProject, newSystemKind } from './project-start.js';
 import { migrateProject } from './project-json.js';
 import { ON_BENCH } from './project-devices.js';
 import { DOCUMENTS } from './doc-envelope.js';

@@ -9,8 +9,7 @@ import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/prefe
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { benchDrawingOf, fileDevices, shownSystem } from './design-bench.js';
-import { oneDevice, severalDevices } from '/core/project-devices.js';
-import { ownBench as isOwnBench } from '/core/project-kind.js';
+import { oneDevice, severalDevices, ownBench as isOwnBench } from '/core/project-devices.js';
 import { partRefusal, benchPlace } from '/core/mode-parts.js';
 import { subCircuitRefusal, benchDeviceCount, benchModule } from '/core/bench-flatten.js';
 import { systemsOn } from '/core/build-channel.js';

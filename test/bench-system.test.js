@@ -16,7 +16,7 @@ import { partDef } from '../core/circuit-parts.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { withCableLinks } from '../core/circuit-cables.js';
 import { benchModelOf, benchFromSystem, partNodeKind, partNodeProps, benchNodeId, isNodePart, INSTRUMENT_PARTS, NODE_PROPS } from '../core/bench-doc.js';
-import { systemOnBench } from '../core/project-kind.js';
+import { systemOnBench } from '../core/project-devices.js';
 
 const EXAMPLES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
 const boardType = (b) => BOARD_PARTS.find((d) => d.board === b)?.type ?? null;
