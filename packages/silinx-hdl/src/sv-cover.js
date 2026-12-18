@@ -18,8 +18,8 @@ import { SimError, evalE, exec, formatTime, runSync } from './interp.js';
 import * as V from './values.js';
 
 const REAL = { kind: 'real', w: 64, s: true };
-const OPTIONS = { at_least: 1, auto_bin_max: 64, weight: 1, goal: 100, per_instance: 0, detect_overlap: 0, cross_num_print_missing: 0, get_inst_coverage: 0 };
-const TYPE_OPTIONS = { weight: 1, goal: 100, merge_instances: 0, strobe: 0 };
+const OPTIONS = { __proto__: null, at_least: 1, auto_bin_max: 64, weight: 1, goal: 100, per_instance: 0, detect_overlap: 0, cross_num_print_missing: 0, get_inst_coverage: 0 };
+const TYPE_OPTIONS = { __proto__: null, weight: 1, goal: 100, merge_instances: 0, strobe: 0 };
 // (a covergroup's options its coverpoints and crosses take as their own defaults, IEEE 1800-2017 19.7: weight, goal,
 // name and comment are each one's own)
 const INHERITED = ['at_least', 'auto_bin_max', 'detect_overlap', 'cross_num_print_missing'];

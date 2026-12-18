@@ -137,6 +137,9 @@ test('the errors, each at its line', () => {
   assert.deepEqual(errs(cg('coverpoint a { bins x = {1}; bins x = {2}; }')), ["error 4: bins 'x' is declared twice in coverpoint 'a'"]);
   assert.deepEqual(errs(cg('coverpoint a; coverpoint a;')), ["error 4: coverpoint 'a' is declared twice in covergroup 'g'"]);
   assert.deepEqual(errs(cg('option.goal_x = 3; coverpoint a;')), ['error 4: option.goal_x is not supported (option.at_least, auto_bin_max, weight, goal, name, comment, per_instance, detect_overlap, cross_num_print_missing, get_inst_coverage; type_option.weight, goal, comment, merge_instances, strobe)']);
+  // (#8861: a name of Object.prototype is no option either)
+  assert.deepEqual(errs(cg('option.toString = 3; coverpoint a;')), ['error 4: option.toString is not supported (option.at_least, auto_bin_max, weight, goal, name, comment, per_instance, detect_overlap, cross_num_print_missing, get_inst_coverage; type_option.weight, goal, comment, merge_instances, strobe)']);
+  assert.deepEqual(errs(cg('type_option.constructor = 3; coverpoint a;')), ['error 4: type_option.constructor is not supported (option.at_least, auto_bin_max, weight, goal, name, comment, per_instance, detect_overlap, cross_num_print_missing, get_inst_coverage; type_option.weight, goal, comment, merge_instances, strobe)']);
   assert.deepEqual(errs(cg('coverpoint a { bins d[2] = default; }')), ['error 4: bins d = default: one bin, not an array']);
   assert.deepEqual(errs(cg('coverpoint zz;')), ["error 4: 'zz' is not declared"]);
   assert.deepEqual(errs('covergroup g @(posedge clk);\nendgroup\nmodule tb; endmodule\n'), ['error 1: a covergroup outside a module has no sampling event: call its sample()']);

@@ -21,7 +21,7 @@ const END = Object.assign(Object.create(null), {});
 const QUALIFIERS = new Set(['static', 'local', 'protected', 'virtual', 'pure', 'extern', 'const', 'rand', 'randc', 'automatic']);
 
 // (randomization outside a class: where it belongs, #8821)
-const CLASS_ONLY = { rand: "declares a class's random property", randc: "declares a class's random-cyclic property", constraint: 'is a constraint block of a class' };
+const CLASS_ONLY = { __proto__: null, rand: "declares a class's random property", randc: "declares a class's random-cyclic property", constraint: 'is a constraint block of a class' };
 /** The message of a refused construct `word` (written as `shown`: import "DPI-C"). */
 export const refusedMessage = (word, shown = word) => CLASS_ONLY[word]
   ? `'${shown}' ${CLASS_ONLY[word]}: declare it in a class, whose randomize() gives its random properties values`

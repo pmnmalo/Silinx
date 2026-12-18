@@ -19,13 +19,13 @@ const SEMAPHORE = { kind: 'class', cls: { name: 'semaphore', builtin: 'semaphore
 const mailboxes = new Map();   // the key of T ('' untyped) → its mailbox class's type
 
 // each method: its arguments (min, max), whether it is a task (a statement that may wait) and what its argument is
-const METHODS = {
-  mailbox: {
+const METHODS = { __proto__: null,
+  mailbox: { __proto__: null,
     num: { args: [0, 0] }, put: { args: [1, 1], task: true, value: true }, try_put: { args: [1, 1], value: true },
     get: { args: [1, 1], task: true, target: true }, try_get: { args: [1, 1], target: true },
     peek: { args: [1, 1], task: true, target: true }, try_peek: { args: [1, 1], target: true },
   },
-  semaphore: { get: { args: [0, 1], task: true }, put: { args: [0, 1], task: true }, try_get: { args: [0, 1] } },
+  semaphore: { __proto__: null, get: { args: [0, 1], task: true }, put: { args: [0, 1], task: true }, try_get: { args: [0, 1] } },
 };
 
 /** The type of built-in class kind ('mailbox' or 'semaphore') given args (its #(…): a mailbox's one type). */

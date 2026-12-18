@@ -88,6 +88,9 @@ test('the errors: a task in an expression, an unknown method, arguments, paramet
   const errs = body => diags({ 't.sv': `module tb;\n  ${D}\n  ${body}\nendmodule\n` }).map(d => `${d.severity} ${d.line}: ${d.message}`);
   assert.deepEqual(errs('initial x = mb.get(x);'), ["error 3: mailbox's get is a task (it may wait): call it as a statement"]);
   assert.deepEqual(errs('initial mb.send(1);'), ["error 3: mailbox has no method 'send'"]);
+  // (#8861: a name of Object.prototype is no method either, not a crash)
+  assert.deepEqual(errs('initial mb.constructor(1);'), ["error 3: mailbox has no method 'constructor'"]);
+  assert.deepEqual(errs('initial k.toString();'), ["error 3: semaphore has no method 'toString'"]);
   assert.deepEqual(errs('initial mb.put();'), ["error 3: mailbox's put takes one argument"]);
   assert.deepEqual(errs('initial k.get(1, 2);'), ["error 3: semaphore's get takes at most one argument"]);
   assert.deepEqual(errs('mailbox m2 = new(1, 2);'), ['error 3: new of a mailbox takes at most one argument: its bound']);
