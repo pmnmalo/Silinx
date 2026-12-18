@@ -28,7 +28,6 @@ const REVIEWED = {
   'web/js/asm-editor.js': 1,          // constant definitions, a counter in their ids
   'web/js/asm-pointer.js': 1,         // a path's points: numbers
   'web/js/asm-render.js': 3,          // text through esc; types and encodings from fixed lists; points numbers
-  'web/js/editor-icons.js': 1,        // a constant icon and the editor's own label
   'web/js/editor.js': 1,              // a tooltip: names through esc
   'web/js/emulator-pcb.js': 1,        // the board's own art, its text through svgText
   'web/js/fsm-editor.js': 1,          // constant definitions, a counter in their ids
@@ -40,20 +39,6 @@ const REVIEWED = {
   'web/js/print-doc.js': 3,           // printPageHtml: the title and meta through esc, the body highlightHdl / esc / the live DOM
   'web/js/adopt-style.js': 1,         // writePage: document.write of the print views' page (printPageHtml, print.js printHtml) into their window
   'web/js/processes.js': 1,           // a constant status icon
-  'web/js/sch-curve.js': 1,           // a handle: numbers
-  'web/js/sch-dom.js': 1,             // the canvas: constant
-  'web/js/sch-live-instance.js': 1,   // the symbol's name and module through esc
-  'web/js/sch-live.js': 1,            // port names and values through esc
-  'web/js/sch-palette.js': 1,         // a symbol's preview: geometry only
-  'web/js/sch-panels.js': 1,          // a constant chevron
-  'web/js/sch-render.js': 3,          // names, nets, descriptions through esc; geometry numbers (normalizeDoc)
-  'web/js/sch-toolbar.js': 5,         // constant icons and labels; the graphics tools from a fixed list
-  'web/js/schematic-hover.js': 1,     // names through esc; widths numbers
-  'web/js/schematic-render.js': 1,    // labels through esc; kinds and gates constants (core/schematic.js)
-  'web/js/schematic-view.js': 2,      // a constant frame (a counter in its ids); the breadcrumb through esc
-  'web/js/side-fold.js': 1,           // a constant chevron
-  'web/js/symbol-editor.js': 1,       // sch-svg.js's symbolSvg: pin and module names through its esc; geometry numbers (#3755)
-  'web/js/symbol-info.js': 2,         // HDL through highlightHdl; the symbol's drawing escaped as sch-svg.js
   'web/js/tasks.js': 1,               // a constant icon
   'web/js/toolbar-menu.js': 1,        // a constant icon
   'web/js/toolchain-dialog.js': 1,    // a constant status icon (wizards.js's, moved with Toolchain Settings, #6800)
@@ -176,7 +161,7 @@ test("the pages' inline scripts: each one found with its line, not an import map
 
 test('every HTML sink of web/js is a constant string or a reviewed one (the reviewed counts only shrink)', () => {
   const got = {}, where = {};
-  for (const f of files()) {
+  for (const f of files().filter(f => !TRUSTED_FILES.includes(f))) {
     const s = nonConstantSinks(fs.readFileSync(path.join(ROOT, f), 'utf8'));
     if (s.length) { got[f] = s.length; where[f] = s.map(x => `${f}:${x.line}: ${x.text}`); }
   }
@@ -184,6 +169,209 @@ test('every HTML sink of web/js is a constant string or a reviewed one (the revi
   assert.deepEqual(unreviewed, [], 'HTML built from a non-constant string: use textContent / h() children, or escape every project text (esc) and list the file in REVIEWED');
   // (a reviewed sink gone: its count lowered, so that none comes back unreviewed)
   assert.deepEqual(Object.fromEntries(Object.keys(REVIEWED).filter(f => (got[f] || 0) < REVIEWED[f]).map(f => [f, got[f] || 0])), {});
+});
+
+// Trusted Types (#7168): the files whose HTML sinks go through the pages' policy (web/js/trusted-html.js), area by area
+// until the whole of web/js does. In them every sink's value is a trustedHtml(…) call, never a string (an element emptied
+// by replaceChildren(), as innerHTML = '' throws under Trusted Types), or h()'s html:, which dom.js passes through it;
+// and every trustedHtml(…) argument and html: value is safe by its form (safeHtmlArg: a constant, a constant icon, an
+// escaping helper's call, a template of these) or one of REVIEWED_HTML's, each with its reason.
+const TRUSTED_FILES = [
+  // the schematic and its symbols (#7168 phase 2a)
+  'web/js/editor-icons.js', 'web/js/icons.js', 'web/js/palette.js', 'web/js/sch-curve.js', 'web/js/sch-dom.js',
+  'web/js/sch-editor.js', 'web/js/sch-live-instance.js', 'web/js/sch-live.js', 'web/js/sch-palette.js', 'web/js/sch-panels.js',
+  'web/js/sch-props.js', 'web/js/sch-render.js', 'web/js/sch-toolbar.js', 'web/js/sch-tools.js', 'web/js/schematic-hover.js',
+  'web/js/schematic-render.js', 'web/js/schematic-view.js', 'web/js/side-fold.js', 'web/js/symbol-editor.js',
+  'web/js/symbol-info.js',
+];
+
+// the arguments of trustedHtml(…) (and h()'s html: values) of TRUSTED_FILES not safe by their form: file -> { the
+// argument (its spaces collapsed, its first 80 characters): why its project text is escaped }. An argument changed is
+// reviewed again; one gone is taken out (the list only shrinks).
+const REVIEWED_HTML = {
+  'web/js/editor-icons.js': {
+    '`${ICON[icon]}<span>${label}</span>`': "a constant icon and the editor's own label (a string of its code)",
+  },
+  'web/js/icons.js': {
+    'icons[name] || icons.file': 'a constant icon, by its name (the file icon for an unknown one)',
+  },
+  'web/js/sch-curve.js': {
+    'handleSvg(w, i, p)': "a curve's handle: its index and coordinates, numbers",
+  },
+  'web/js/sch-dom.js': {
+    '`<svg class="se-svg" xmlns="${SVGNS}"> <defs> <pattern id="se-grid-${uidE}" widt': 'the canvas: constants (the SVG namespace, the grid), a counter in its ids',
+  },
+  'web/js/sch-live-instance.js': {
+    '`<div class="se-ptitle" data-no-i18n>${esc(selSym().name)} : ${esc(selSym().type': "the symbol's name and module through esc; its rows' pin names and values through esc",
+  },
+  'web/js/sch-live.js': {
+    'controlsSvg()': 'the ports\' controls: port names and values through esc, coordinates numbers',
+  },
+  'web/js/sch-palette.js': {
+    '`<g transform="translate(${r1(ox)},${r1(oy)}) scale(${r1(sc * 100) / 100})">${bo': "a symbol's preview: numbers, its body's geometry (sch-svg.js bodySvg)",
+  },
+  'web/js/sch-panels.js': {
+    'foldChevron(folded ? away(p.toward) : p.toward)': 'a constant chevron',
+  },
+  'web/js/sch-render.js': {
+    '`<rect class="sheet" x="0" y="0" width="${W}" height="${H}"/>` + `<rect class="g': "the sheet: its size numbers, a counter in its ids; its name, language and description through esc",
+    "parts.join('')": 'the drawing: names, nets, descriptions through esc (sch-svg.js, core/schgraphics.js graphicSvg); geometry numbers (normalizeDoc)',
+    's': 'the selection and the tools\' overlay: names through esc, coordinates numbers',
+  },
+  'web/js/sch-toolbar.js': {
+    "ICON['g' + t]": "a graphics tool's constant icon (GRAPHIC_TOOLS, a fixed list)",
+  },
+  'web/js/schematic-hover.js': {
+    'html': 'tipHtml: names through esc; widths numbers',
+  },
+  'web/js/schematic-render.js': {
+    'content()': 'the view: labels through esc; kinds and gates constants (core/schematic.js); coordinates numbers',
+  },
+  'web/js/schematic-view.js': {
+    '` <svg class="sch-svg" xmlns="${SVGNS}"><g class="sch-vp"></g></svg> <div class=': 'the frame: the SVG namespace and constant icons',
+    'html': 'the breadcrumb: paths, labels and the title through esc',
+  },
+  'web/js/side-fold.js': {
+    'foldChevron(folded ? away : toward)': 'a constant chevron',
+  },
+  'web/js/symbol-editor.js': {
+    'symbolSvg(s, def)': "sch-svg.js's symbolSvg: pin and module names through its esc; geometry numbers (#3755)",
+  },
+  'web/js/symbol-info.js': {
+    'svg': "the symbol's drawing (opts.draw: sch-svg.js's symbolSvg), escaped as it is",
+    'opts.highlight ? opts.highlight(d.hdl[hdlLang], hdlLang) : esc(d.hdl[hdlLang])': 'HDL through highlightHdl or esc',
+  },
+};
+
+// (a regular expression, not a division, after these: as REGEX_AFTER below)
+const REGEX_BEFORE = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|void|delete|throw|new|else|yield|await))\s*$/;
+/** Where the expression starting at `src[i]` ends: the first of `stops` at its own depth (outside brackets, strings,
+ *  templates, comments and regular expressions). */
+export function exprEnd(src, i, stops = ')') {
+  let depth = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (!depth && stops.includes(c)) return i;
+    if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2); i = i < 0 ? src.length : i + 2; continue; }
+    if (c === "'" || c === '"') { i++; while (i < src.length && src[i] !== c && src[i] !== '\n') i += src[i] === '\\' ? 2 : 1; i++; continue; }
+    if (c === '`') {
+      for (i++; i < src.length && src[i] !== '`';) {
+        if (src[i] === '\\') i += 2;
+        else if (src[i] === '$' && src[i + 1] === '{') i = exprEnd(src, i + 2, '}') + 1;
+        else i++;
+      }
+      i++; continue;
+    }
+    if (c === '/' && REGEX_BEFORE.test(src.slice(Math.max(0, i - 12), i))) {
+      let cls = false;
+      for (i++; i < src.length && src[i] !== '\n' && (cls || src[i] !== '/'); i++) {
+        if (src[i] === '\\') i++; else if (src[i] === '[') cls = true; else if (src[i] === ']') cls = false;
+      }
+      i++; continue;
+    }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    i++;
+  }
+  return i;
+}
+
+const ESCAPING = /^(?:esc|xesc|escXml|escAttr|svgText|highlightHdl)\(/;
+const ICON_ONLY = /^(?:icons|ICON|ICONS|DESIGN_ICON)(?:\.\w+|\[(?:\w+|'\w+'|"\w+")\])$/;
+/** Whether an HTML argument is safe by its form: a constant string, a constant icon, an escaping helper's call, or a
+ *  template whose every value is one of these. */
+export function safeHtmlArg(arg) {
+  const a = arg.trim();
+  if (ICON_ONLY.test(a)) return true;
+  if (ESCAPING.test(a)) return exprEnd(a, a.indexOf('(') + 1) === a.length - 1;
+  if (/^['"]/.test(a)) return exprEnd(a, 0, '+?:|&') === a.length && constantAt(a, 0);
+  if (a[0] !== '`' || exprEnd(a, 0, '+?:|&,.[(') !== a.length) return false;
+  const values = [];
+  for (let i = 1; i < a.length - 1;) {
+    if (a[i] === '\\') i += 2;
+    else if (a[i] === '$' && a[i + 1] === '{') { const j = exprEnd(a, i + 2, '}'); values.push(a.slice(i + 2, j)); i = j + 1; }
+    else i++;
+  }
+  return values.every(safeHtmlArg);
+}
+
+/** The HTML of a source that reaches its sinks: { line, arg, raw } for each trustedHtml(…) argument and h()'s html:
+ *  value; raw: a sink given something else than trustedHtml(…) (or h()'s html:), with its line. */
+export function trustedSinks(src) {
+  const lineOf = i => src.slice(0, i).split('\n').length;
+  const args = [], raw = [];
+  for (const m of src.matchAll(/(?<!function\s+)\btrustedHtml\(/g)) {
+    const s = m.index + m[0].length;
+    args.push({ line: lineOf(m.index), arg: src.slice(s, exprEnd(src, s)) });
+  }
+  for (const m of src.matchAll(SINKS)) {
+    const s = m.index + m[0].length;
+    if (/^[{,]\s*html\s*:/.test(m[0])) args.push({ line: lineOf(m.index), arg: src.slice(s, exprEnd(src, s, ',}')) });
+    else if (m[0] === '') args.push({ line: lineOf(m.index), arg: 'html' });
+    else if (!src.startsWith('trustedHtml(', s)) raw.push(lineOf(m.index));
+  }
+  for (const m of src.matchAll(SINK_NAME)) raw.push(lineOf(m.index));
+  return { args, raw: raw.sort((a, b) => a - b) };
+}
+const argKey = arg => arg.replace(/\s+/g, ' ').trim().slice(0, 80);
+
+test('the Trusted Types scanner: a sink takes trustedHtml(…), whose argument is safe by its form or a reviewed one', () => {
+  const safe = safeHtmlArg;
+  assert.ok(safe("'<b>x</b>'"));
+  assert.ok(safe('`<svg class="a"><rect/></svg>`'));
+  assert.ok(safe('ICON.more') && safe('ICON[icon]') && safe("icons['file']"));
+  assert.ok(safe('esc(name)') && safe('highlightHdl(src, lang)'));
+  assert.ok(safe('`${ICON.check}<span>Check</span>`'));
+  assert.ok(safe('`<td>${esc(p.name)}</td><td title="${esc(`a${b}`)}"></td>`'), 'an escaped value whatever it holds');
+  assert.ok(!safe('name'));
+  assert.ok(!safe('`<b>${name}</b>`'));
+  assert.ok(!safe('`<b>${esc(a)}</b>${b}`'));
+  assert.ok(!safe("'<b>' + name"));
+  assert.ok(!safe('esc(a) + b'), 'more than the helper alone');
+  assert.ok(!safe('`<b>`.replace(x, y)'), 'a template given to something else');
+  assert.ok(!safe("ICON['g' + t]"));
+  assert.ok(!safe("x ? '<b>' : name"));
+  assert.ok(!safe('`${`${name}`}`'), 'a nested template is checked too');
+
+  const { args, raw } = trustedSinks([
+    "el.innerHTML = trustedHtml(`<b>${esc(a)}</b>`);",
+    "el.replaceChildren();",
+    "el.innerHTML = '';",
+    "el.innerHTML = x;",
+    "root.insertAdjacentHTML('beforeend', trustedHtml(handle(w, i).split(/[)]/)[0]));",
+    "h('button', { title: 't', html: ICON.more, onclick });",
+    "h('div', { class: 'a', html });",
+    "const p = 'outerHTML';",
+    "export function trustedHtml(html) {}",
+  ].join('\n'));
+  assert.deepEqual(args, [
+    { line: 1, arg: '`<b>${esc(a)}</b>`' },
+    { line: 5, arg: 'handle(w, i).split(/[)]/)[0]' },
+    { line: 6, arg: 'ICON.more' },
+    { line: 7, arg: 'html' },
+  ]);
+  assert.deepEqual(raw, [3, 4, 8], "a string, even an empty one, a value not through the policy, a sink by its name");
+});
+
+test("Trusted Types: every HTML sink of the converted areas goes through trustedHtml(…), safe by its form or reviewed (#7168)", () => {
+  const raw = [], unreviewed = [], used = new Set();
+  for (const f of TRUSTED_FILES) {
+    const s = trustedSinks(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    raw.push(...s.raw.map(l => `${f}:${l}`));
+    for (const { line, arg } of s.args) {
+      if (safeHtmlArg(arg)) continue;
+      const k = argKey(arg);
+      if (REVIEWED_HTML[f]?.[k]) used.add(`${f}\0${k}`);
+      else unreviewed.push(`${f}:${line}: ${JSON.stringify(k)}`);
+    }
+  }
+  assert.deepEqual(raw, [], 'a sink given a string: trustedHtml(…) it, or empty the element with replaceChildren()');
+  assert.deepEqual(unreviewed, [], 'HTML built from a value: escape every project text (esc…) or list the argument in REVIEWED_HTML with its reason');
+  const stale = Object.entries(REVIEWED_HTML).flatMap(([f, r]) => Object.keys(r).filter(k => !used.has(`${f}\0${k}`)).map(k => `${f}: ${k}`));
+  assert.deepEqual(stale, [], 'a reviewed argument no longer there: take it out of REVIEWED_HTML');
+  assert.deepEqual(Object.keys(REVIEWED_HTML).filter(f => !TRUSTED_FILES.includes(f)), []);
+  assert.deepEqual(TRUSTED_FILES.filter(f => !files().includes(f)), [], 'a converted file gone');
 });
 
 // the pages' inline scripts (web/*.html), reviewed as REVIEWED above (#2986)

@@ -16,6 +16,7 @@ import { message } from './ui.js';
 import { mountLiveInputs } from './sch-live-inputs.js';
 import { mountLiveInstance } from './sch-live-instance.js';
 import { prefKey } from './prefs.js';
+import { trustedHtml } from './trusted-html.js';
 // a bus's value as shown on the sheet: in a decimal reading, its bits and their value (1110 = -2, #2064)
 const shown = (v, radix) => (DEC_RADIXES.includes(radix) && v && !Array.isArray(v) && v.w > 1 && !v.x ? `${fmtValue(v, 'bin')} = ${fmtValue(v, radix)}` : fmtValue(v, radix));
 
@@ -96,7 +97,7 @@ function liveController(ctx, live) {
   }
 
   // ------------------------------------------------------------------ Try it's panel: its bar's tools, its body
-  bar.tools.innerHTML = ''; bar.panel.hidden = false;
+  bar.tools.replaceChildren(); bar.panel.hidden = false;
   const tEl = h('span', { class: 'lv-time', 'data-no-i18n': '' });
   const errEl = h('span', { class: 'lv-err', hidden: true });
   const radixSel = h('select', { class: 'lv-radix', title: 'Number format of the bus values' },
@@ -232,7 +233,7 @@ function liveController(ctx, live) {
     }
     for (const { el, net } of junctionNet) if (full || last.get(net.id) !== snap.get(net.id)) setLv(el, lvClass(live.netValue(net)));
     last = snap;
-    layer.innerHTML = controlsSvg();
+    layer.innerHTML = trustedHtml(controlsSvg());
     tEl.textContent = `t = ${formatTime(live.now)}`;
     showPorts(live, doc, radix);
     const err = live.error;
@@ -320,10 +321,10 @@ function liveController(ctx, live) {
     running.clear();
     closeEditor();
     tip.remove();
-    layer.innerHTML = '';
+    layer.replaceChildren();
     for (const el of wireEls.values()) el.classList.remove(...LV);
     for (const { el } of junctionNet) el.classList.remove(...LV);
-    bar.tools.innerHTML = ''; bar.body.innerHTML = ''; bar.panel.hidden = true;
+    bar.tools.replaceChildren(); bar.body.replaceChildren(); bar.panel.hidden = true;
   }
 
   return {

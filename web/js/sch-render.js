@@ -11,6 +11,7 @@ import { arrayedDef } from '/core/sch-array.js';
 import { GRAPHIC_TOOLS, graphicGhost } from './sch-graphics.js';
 import { setChoice } from './toolbar-menu.js';
 import { t } from './i18n.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** { renderSheet, render, renderOverlay, updateToolbar, updateStatus } of a schematic editor (state(): its current
  *  document, netlist, selection, tool, … at the time of the call; refreshNetlist() computes the netlist again). */
@@ -20,7 +21,7 @@ export function mountRender(ctx) {
     const { doc } = state();
     const W = doc.sheet.w, H = doc.sheet.h;
     const tbw = 300, tbh = 60;
-    sheetG.innerHTML = `<rect class="sheet" x="0" y="0" width="${W}" height="${H}"/>`
+    sheetG.innerHTML = trustedHtml(`<rect class="sheet" x="0" y="0" width="${W}" height="${H}"/>`
       + `<rect class="gridfill" x="0" y="0" width="${W}" height="${H}" fill="url(#se-grid-${uidE})"/>`
       + `<rect class="gridfill2" x="0" y="0" width="${W}" height="${H}" fill="url(#se-grid2-${uidE})"/>`
       + `<rect class="frame" x="10" y="10" width="${W - 20}" height="${H - 20}"/>`
@@ -30,7 +31,7 @@ export function mountRender(ctx) {
       + `<text x="${W - tbw}" y="${H - 19}" class="tb-l">${esc(t('LANGUAGE'))}</text><text x="${W - tbw + 70}" y="${H - 19}" class="tb-v">${esc(doc.lang.toUpperCase())}</text>`
       + `<text x="${W - 20}" y="${H - 19}" class="tb-l" text-anchor="end">Silinx</text></g>`
       // the sheet description (Schematic Wizard / sheet properties), top left
-      + (String(doc.description || '').trim() ? `<text class="se-desc" x="30" y="40">${String(doc.description).trim().split(/\r?\n/).map((l, i) => `<tspan x="30" dy="${i ? 16 : 0}">${esc(l)}</tspan>`).join('')}</text>` : '');
+      + (String(doc.description || '').trim() ? `<text class="se-desc" x="30" y="40">${String(doc.description).trim().split(/\r?\n/).map((l, i) => `<tspan x="30" dy="${i ? 16 : 0}">${esc(l)}</tspan>`).join('')}</text>` : ''));
   }
   function render() {
     if (state().destroyed) return;
@@ -125,7 +126,7 @@ export function mountRender(ctx) {
     }
     // the selected wire's handles (curved, #1144)
     if (!live) parts.push(cv.handlesSvg());
-    contentG.innerHTML = parts.join('');
+    contentG.innerHTML = trustedHtml(parts.join(''));
     renderOverlay();
     updateToolbar();
     updateStatus();
@@ -156,7 +157,7 @@ export function mountRender(ctx) {
       const r = bandRect();
       s += `<rect class="band" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
     }
-    overlayG.innerHTML = s;
+    overlayG.innerHTML = trustedHtml(s);
   }
   function updateToolbar() {
     const { live, tool, sel, doc } = state();

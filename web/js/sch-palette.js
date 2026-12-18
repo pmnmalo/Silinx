@@ -11,6 +11,7 @@ import { getSymbolStandard } from './symbol-standard.js';
 import { attachSymbolTip, hideSymbolTip, TIP_W, TIP_H } from './symbol-tip.js';
 import { popupMenu } from './ui.js';
 import { designKind } from './project-kind-flag.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** A symbol's drawing, small (the Symbols panel's, the circuit editor's Parts panel's, #4062): an <svg> W × H of class
  *  cls, the symbol (sym, its def: core/schdoc.js symbolDef) scaled down to fit, centred. In IEC 60617-12 (std, Settings ▸
@@ -24,7 +25,7 @@ export function symbolPreview(sym, def, { W = 54, H = 34, cls = 'se-pv', std = g
   const pad = 4, sc = Math.min(zoom, (W - 2 * pad) / def.w, (H - 2 * pad) / def.h);
   const ox = (W - def.w * sc) / 2, oy = (H - def.h * sc) / 2;
   const s = sv('svg', { class: cls, viewBox: `0 0 ${W} ${H}`, width: W, height: H });
-  s.innerHTML = `<g transform="translate(${r1(ox)},${r1(oy)}) scale(${r1(sc * 100) / 100})">${bodySvg(sym, def, std)}</g>`;
+  s.innerHTML = trustedHtml(`<g transform="translate(${r1(ox)},${r1(oy)}) scale(${r1(sc * 100) / 100})">${bodySvg(sym, def, std)}</g>`);
   // (an MSI block's too, always, as its tip's card draws it, #4531: one too long for its box on two lines at its '/'
   // (BCD/7SEG), else smaller)
   const text = (x, y, size, label) => s.append(sv('text', { class: 'pv-q', x: r1(x), y: r1(y), 'font-size': size, 'text-anchor': 'middle', 'data-no-i18n': 'true' }, label));
@@ -97,7 +98,7 @@ export function mountSchPalette(ctx) {
     const cat = catSel.value;
     const items = paletteItems().filter(it => (cat === '<all>' || it.cat === cat) && (!q || `${it.title} ${it.type} ${it.desc}`.toLowerCase().includes(q)));
     hideSymbolTip();
-    symList.innerHTML = '';
+    symList.replaceChildren();
     const cats = [...SYMBOL_CATEGORIES];
     for (const c of cats) {
       const its = items.filter(i => i.cat === c);

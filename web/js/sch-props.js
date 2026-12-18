@@ -69,7 +69,7 @@ export function mountProps(ctx) {
     if (readOnly) propBody.querySelectorAll('input, textarea, select, button').forEach(el => { if (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type === 'text')) el.readOnly = true; else if (!el.classList.contains('ro-ok')) el.disabled = true; });
   }
   function renderPropsInner() {
-    propBody.innerHTML = '';
+    propBody.replaceChildren();
     const items = [...sel()];
     if (items.length === 0) return sheetProps();
     if (items.length > 1 && !segSel.oneWire()) {

@@ -16,6 +16,7 @@ import { WIRE_STYLES, WIRE_STYLE_TITLE, setWireStyle, wireStyleOf } from '/core/
 import { esc } from './dom.js';
 import { menuChoice, setChoice } from './toolbar-menu.js';
 import { clone, onSeg } from './sch-editor.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** { items, style, free, setStyle, setOwn, wireD, hops, hopD, previewD, wireAt, labelAt, wireText, handlesSvg, inBand, beginKnot, moveKnot, endKnot,
  *  cancelKnot, removeKnot } of a schematic editor (doc(), sel(), view(): its current ones). */
@@ -103,7 +104,7 @@ export function mountSchCurve(ctx) {
     for (const e of g ? g.querySelectorAll('.whit, .wline') : []) e.setAttribute('d', d);
     const K = curveKnots(w, style()).slice(1, -1), hs = [...root.querySelectorAll('.chandle')].filter(e => e.dataset.wire === w.id);
     K.forEach((p, i) => {
-      if (!hs[i]) { root.insertAdjacentHTML('beforeend', handleSvg(w, i, p)); return; }
+      if (!hs[i]) { root.insertAdjacentHTML('beforeend', trustedHtml(handleSvg(w, i, p))); return; }
       hs[i].dataset.knot = i;
       for (const c of hs[i].querySelectorAll('circle')) { c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); }
     });

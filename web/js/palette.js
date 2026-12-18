@@ -48,7 +48,7 @@ export function openPalette({ commands = [], files = [], placeholder = 'Search c
   const render = () => {
     shown = rankEntries(entries, input.value);
     sel = 0;
-    list.innerHTML = '';
+    list.replaceChildren();
     shown.forEach((e, i) => {
       const row = e.kind === 'command'
         ? h('div', { class: 'pal-item', role: 'option', id: `pal-${i}` },

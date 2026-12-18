@@ -3,6 +3,7 @@
 // ones marked), its bounds, and the indices of the drawn nodes and nets for the hover and the selection.
 import { esc } from './dom.js';
 import { BOXES, FONT_SMALL, leaf, r1, textW } from './schematic-view.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** { render } of mountSchematic (bounds(), content(), edgeNet(), layout(), netEls(), netInfo(), nodeEls(), prep(): its current values). */
 export function mountSchRender(ctx) {
@@ -142,7 +143,7 @@ export function mountSchRender(ctx) {
     if (!isFinite(minX)) { minX = minY = 0; maxX = maxY = 100; }
     setBounds({ x: minX - 10, y: minY - 10, w: maxX - minX + 20, h: maxY - minY + 20 });
     setContent(`<g class="edges">${eh}</g><g class="anns">${labels}</g><g class="juncs">${jh}</g><g class="nodes">${nh}</g>`);
-    vp.innerHTML = content();
+    vp.innerHTML = trustedHtml(content());
     // indices
     setNodeEls(new Map());
     for (const el of vp.querySelectorAll('.node')) nodeEls().set(el.dataset.node, el);

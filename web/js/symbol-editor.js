@@ -20,6 +20,7 @@ import { instanceParams, newSymbol, normalizeSymbol, reconcile, symbolDef, symbo
 import { mountSymbolSide } from './symbol-side.js';
 import { clone } from '/core/util.js';
 import { viewGestures } from './view-gestures.js';
+import { trustedHtml } from './trusted-html.js';
 const HOW = 'Click a pin to select it; drag it to another place or side; ◀ ▶ or the arrow keys move it along its side';
 const M = 40;   // (the margin around the symbol: its pins' names)
 
@@ -31,7 +32,7 @@ export function mountSymbolEditor(container, opts = {}) {
   const hist = [];
   let hi = -1;
 
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = h('div', { class: 'asm-editor sym-editor', tabindex: '0' });
   container.append(root);
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
@@ -93,7 +94,7 @@ export function mountSymbolEditor(container, opts = {}) {
     svg.setAttribute('width', String(Math.round(vw * zoom)));
     svg.setAttribute('height', String(Math.round(vh * zoom)));
     // (the symbol as the schematic draws it, its names through sch-svg.js's esc; the pins' handles, DOM nodes)
-    svg.innerHTML = symbolSvg(s, def);
+    svg.innerHTML = trustedHtml(symbolSvg(s, def));
     for (const p of symbolPins(s, s.modules, def)) {
       const c = document.createElementNS(SVGNS, 'circle'), t = document.createElementNS(SVGNS, 'title');
       for (const [k, v] of Object.entries({ class: `sy-pin${p.name === sel ? ' sel' : ''}`, 'data-pin': p.name, cx: p.x, cy: p.y, r: 5 })) c.setAttribute(k, String(v));
@@ -239,6 +240,6 @@ export function mountSymbolEditor(container, opts = {}) {
     setModule(m) { module = m; if (inStep()) commit(); else render(); },
     select(name) { sel = sideOf(name) ? name : null; render(); },
     undo, redo, fit,
-    destroy() { destroyed = true; offLayout(); container.innerHTML = ''; },
+    destroy() { destroyed = true; offLayout(); container.replaceChildren(); },
   };
 }

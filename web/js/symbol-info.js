@@ -16,6 +16,7 @@ import { getLanguage, onLanguageChange } from './i18n.js';
 import { esc, h } from './dom.js';
 import { dialog } from './ui.js';
 import { designKind } from './project-kind-flag.js';
+import { trustedHtml } from './trusted-html.js';
 
 
 export function openSymbolInfo(opts) {
@@ -150,7 +151,7 @@ export function openSymbolInfo(opts) {
     const tabs = h('div', { class: 'sd-tabs' });
     const order = projLang === 'verilog' ? ['verilog', 'vhdl'] : ['vhdl', 'verilog'];
     const show = () => {
-      pre.innerHTML = opts.highlight ? opts.highlight(d.hdl[hdlLang], hdlLang) : esc(d.hdl[hdlLang]);
+      pre.innerHTML = trustedHtml(opts.highlight ? opts.highlight(d.hdl[hdlLang], hdlLang) : esc(d.hdl[hdlLang]));
       tabs.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === hdlLang));
     };
     for (const l of order) {
@@ -170,7 +171,7 @@ export function openSymbolInfo(opts) {
     const focusParam = document.activeElement?.dataset?.param;
     // (a device primitive's resource on the project's part, opts.part, and the schematic's use of it, opts.used: #791)
     const d = symbolDoc(type, params, { lang, modules: opts.modules, preset, hdl: opts.hdl, part: opts.part, used: opts.used });
-    box.innerHTML = '';
+    box.replaceChildren();
     box.dataset.type = type;
     box.dataset.lang = lang;
     const titleText = d.preset && d.preset !== SYMBOLS[type]?.title ? `${d.title} (${SYMBOLS[type].title})` : d.title;
@@ -208,7 +209,7 @@ export function openSymbolInfo(opts) {
         if (closed) return;
         let tt;
         try { tt = truthTable(type, params, { modules: opts.modules }); } catch (e) { tt = { kind: 'error', error: e.message }; }
-        ttBox.innerHTML = '';
+        ttBox.replaceChildren();
         ttBox.append(truthEl(tt, lang));
         box.dataset.table = tt.kind;
       }, 0);

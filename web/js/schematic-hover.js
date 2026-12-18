@@ -4,6 +4,7 @@
 // driver).
 import { esc } from './dom.js';
 import { BOXES } from './schematic-view.js';
+import { trustedHtml } from './trusted-html.js';
 
 /** { hideTip, keyOfTarget, select, setHover, showTip } of mountSchematic (hoverKey(), netEls(), netInfo(), nodeEls(), prep(), selKey(): its current values). */
 export function mountSchHover(ctx) {
@@ -84,7 +85,7 @@ export function mountSchHover(ctx) {
   function showTip(key, target, cx, cy) {
     const html = tipHtml(key, target);
     if (!html) { hideTip(); return; }
-    if (tip.innerHTML !== html) tip.innerHTML = html;
+    if (tip.innerHTML !== html) tip.innerHTML = trustedHtml(html);
     tip.hidden = false;
     const r = container.getBoundingClientRect();
     let x = cx - r.left + 14, y = cy - r.top + 16;
