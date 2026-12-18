@@ -20,7 +20,7 @@ export const EXCEPTIONS = {
   github: 'signing in to GitHub (its token, the user\'s credentials) is the user\'s, in the interface; the MCP server uses the account signed in',
   // (#8615: the project's history is the page's, its commands recorded as they write, web/js/history.js, #5743)
   history: 'Edit ▸ Undo / Redo of a project command steps through the commands this page ran (web/js/history.js: what each wrote, kept in the page for its user, lost when another project opens); the MCP server\'s tools are not in it: an assistant goes back with versions (a version kept before each tool that replaces or removes files, versions restore)',
-  storage: 'where the browser edition keeps its projects (the browser\'s storage or a folder the user picks) is the user\'s choice; the MCP server\'s workspace is SILINX_WORKSPACE',
+  storage: 'where the browser edition keeps its projects (the browser\'s storage or a folder the user picks) is the user\'s choice; the application\'s workspace folder is workspace_folder\'s (#8876)',
 };
 
 /**

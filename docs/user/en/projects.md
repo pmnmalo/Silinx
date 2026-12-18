@@ -23,12 +23,16 @@ computer to another, and how their history is kept: by Silinx's own versions, or
   it, which can be zipped and handed in. *File ▸ Copy Browser Projects to the Folder* copies the projects you had in
   the browser; *File ▸ Use Browser Storage* goes back to the browser. Firefox and Safari cannot open a folder: there
   the projects stay in the browser.
-- **With Silinx running on your computer** (the local server), in `Silinx-projects` in your user folder, as ordinary
-  folders: copied, backed up or zipped as any other.
+- **With Silinx running on your computer** (the local server), in `Silinx-projects` in your user folder at first, as
+  ordinary folders: copied, backed up or zipped as any other. *Change Folder…* in Open Project picks another folder of
+  your disk (one of yours, not a system folder nor your home folder itself); Silinx remembers it the next time it
+  starts. When Silinx was started with `SILINX_WORKSPACE`, the folder is that one and is changed there.
 
 *File ▸ Open Project…* says where the projects are kept, above its list: in the browser, **Workspace Folder** (the
 folder, *Choose Folder…* or *Change Folder…*) or **Browser Storage**, chosen there, its list the projects of the place
-chosen; with Silinx running on your computer, the workspace folder, its path. *File ▸ Rename Project…* renames a project and its folder (a git
+chosen; with Silinx running on your computer, the workspace folder, its path, and *Change Folder…*: a folder browser of
+your disk (*Up*, *Home*, a folder's name to go into it, or its path typed and Enter), *Choose This Folder* making it the
+workspace folder (the open project closed first). *File ▸ Rename Project…* renames a project and its folder (a git
 repository's too, its GitHub repository kept).
 
 ## Export and import

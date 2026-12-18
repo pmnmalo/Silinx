@@ -61,7 +61,7 @@ test('#8645 POST /projects: start circuit, kind design its older name; both give
 test('workspace: the folder where the projects are kept (the Start page says it, #1297)', async () => {
   const r = await call('GET', '/workspace');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body, { folder: P.workspaceDir() });
+  assert.deepEqual(r.body, { folder: P.workspaceDir(), source: 'environment', changeable: false });   // (SILINX_WORKSPACE's, #8876)
   assert.equal(path.resolve(r.body.folder), path.resolve(process.env.SILINX_WORKSPACE));
 });
 

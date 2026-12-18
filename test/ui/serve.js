@@ -15,6 +15,15 @@ if (process.env.SILINX_UI_GIT_REMOTES) {
 // developer's own gh, signed in to their account)
 (await import('../../server/git-repos.js')).REPOS_TESTING.gh = process.env.SILINX_UI_GH ? [process.execPath, process.env.SILINX_UI_GH] : 'silinx-ui-no-gh';
 
+// the application's workspace folder as Open Project's Change Folder… keeps it (#8876): config.json's, no SILINX_WORKSPACE
+// (which would fix it), when the test asks (test/ui/workspace-folder-change.test.js)
+if (process.env.SILINX_UI_CHOSEN_WORKSPACE === '1') {
+  const fs = await import('node:fs');
+  const file = path.join(process.env.SILINX_CONFIG_DIR, 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+  fs.writeFileSync(file, JSON.stringify({ ...cfg, workspace: fs.realpathSync(process.env.SILINX_WORKSPACE) }));
+  delete process.env.SILINX_WORKSPACE;
+}
 const app = await createApp({ host: '127.0.0.1' });
 // a stand-in for GitHub's API (#3223, test/fake-github.mjs), on the server's own origin (its page's CSP: 'self') at
 // /fake-github: the server's gists made there (GH_TOKEN, the stand-in's), the page's read there (SILINX_GITHUB.api)

@@ -2,28 +2,34 @@
 // Projects Are Kept before it, #1297, #2029). The browser edition: Workspace Folder, the folder on the disk (its name,
 // Choose Folder… or Change Folder…; Reopen <folder> when the browser wants its permission again), or Browser Storage (in
 // red: clearing the browser's data loses them, #4957); no Git Repository (the maintainer's decision). The application
-// (a server): its workspace folder, the one place, its path shown (SILINX_WORKSPACE). A place chosen is the storage in
-// use, as File ▸ Open Workspace Folder… and Use Browser Storage make it (the open project closed first).
+// (a server): its workspace folder, the one place, its path shown and Change Folder…, a folder of the server's disk picked
+// (#8876: web/js/server-folder-picker.js; none when SILINX_WORKSPACE sets it). A place chosen is the storage in use, as
+// File ▸ Open Workspace Folder… and Use Browser Storage make it (the open project closed first).
 import { api } from './api.js';
 import { h } from './dom.js';
-import { askCopyBrowserProjects, openWorkspaceFolder, reopenWorkspaceFolder, useBrowserStorage } from './project.js';
+import { askCopyBrowserProjects, changeServerWorkspace, openWorkspaceFolder, reopenWorkspaceFolder, useBrowserStorage } from './project.js';
 
 /** The place's box: drawn again after each change, onChange() then (the table listed again). */
 export async function placeBox({ onChange = () => {} } = {}) {
   const box = h('div', { class: 'open-project-place' });
   const changed = async done => { if (await done) await onChange(); await draw(); };
   // (the parts left out, null, not given: replaceChildren would write them as the text 'null')
-  const draw = async () => box.replaceChildren(...(api.standalone ? await browserPlaces(changed) : await serverPlace()).filter(Boolean));
+  const draw = async () => box.replaceChildren(...(api.standalone ? await browserPlaces(changed) : await serverPlace(changed)).filter(Boolean));
   await draw();
   return box;
 }
 
-// the application's: its workspace folder, the server's (no other place)
-async function serverPlace() {
-  const folder = (await api.workspace?.().catch(() => null))?.folder;
+// the application's: its workspace folder, the server's (no other place), changed on the server's disk (#8876)
+async function serverPlace(changed) {
+  const ws = await api.workspace?.().catch(() => null), folder = ws?.folder;
+  const change = async () => {
+    const picked = await (await import('./server-folder-picker.js')).pickServerFolder({ start: folder });
+    if (picked) await changed(changeServerWorkspace(picked));
+  };
   return [h('div', { class: 'opp-row' }, h('span', { class: 'opp-label' }, 'Workspace Folder:'),
-    h('span', { class: 'opp-folder', 'data-no-i18n': '' }, folder || '')),
-    h('div', { class: 'hint' }, 'The projects are kept in the workspace folder on the disk.')];
+    h('span', { class: 'opp-folder', 'data-no-i18n': '' }, folder || ''),
+    ws?.changeable ? h('button', { class: 'btn opp-choose', onclick: change }, 'Change Folder…') : null),
+    h('div', { class: 'hint' }, ws && !ws.changeable ? 'Set by SILINX_WORKSPACE where Silinx is started.' : 'The projects are kept in the workspace folder on the disk.')];
 }
 
 // the browser edition's: Workspace Folder or Browser Storage

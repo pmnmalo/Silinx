@@ -4,7 +4,6 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import './build-channel.js';   // (the build's channel set, #5202: every server imports this module)
 import '../core/mcu-chips.js';   // (the microcontroller chips' pins, #7662: loaded when first used in the page, at once here)
-import os from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -41,6 +40,7 @@ import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
 import { parseDescription, olderProject, sameDescription } from '../core/project-json.js';
 import { newDeviceFolder } from '../core/import-source.js';
+import { currentWorkspace } from './workspace-folder.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const EXAMPLES_DIR = path.join(HERE, '..', 'examples');
@@ -75,9 +75,7 @@ export function exampleFiles(given) {
   return { project: parseDescription(fsSync.readFileSync(path.join(dir, PROJECT_FILE), 'utf8')), files };
 }
 
-export function workspaceDir() {
-  return process.env.SILINX_WORKSPACE || path.join(os.homedir(), 'Silinx-projects');
-}
+export function workspaceDir() { return currentWorkspace(); }   // (SILINX_WORKSPACE, else the one chosen, else the default, #8876)
 
 const projectFile = async dir => path.join(dir, PROJECT_FILE);
 
