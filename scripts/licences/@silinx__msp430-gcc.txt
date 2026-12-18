@@ -6,10 +6,10 @@ The package's WebAssembly tools (dist/tools/: cc1, as, ld, ar, objcopy) are GCC 
 Instruments distributes them (MSP430-GCC-OPENSOURCE 9.3.1.2, its msp430-gcc-9.3.1.11-source-full.tar.bz2: GCC 9.3.0 and
 binutils 2.34 with TI's (Mitto Systems') changes, which msp430-gcc-9.3.1.11-source-patches.tar.bz2 holds as patches against
 the upstream sources), under the GNU General Public License version 3 or later (LICENSES/GPL-3.0-gcc-binutils.txt). They are
-built by Silinx's script packages/silinx-msp430-gcc/build/build.sh (https://gh.ali360.cloudns.ch/pmnmalo/Silinx), which downloads each
+built by Silinx's script packages/silinx-msp430-gcc/build/build.sh (https://github.com/pmnmalo/Silinx), which downloads each
 source from the URL it names and checks its SHA-256; the same sources are kept by TI
 (https://www.ti.com/tool/MSP430-GCC-OPENSOURCE). For three years from a release of the package, the corresponding source
-code is available on request from its author through Silinx's issues (https://gh.ali360.cloudns.ch/pmnmalo/Silinx/issues).
+code is available on request from its author through Silinx's issues (https://github.com/pmnmalo/Silinx/issues).
 
 dist/sysroot/ is TI's Linux build of the same toolchain (msp430-gcc-9.3.1.11_linux64): libgcc and the hardware
 multiplier's libraries (GPL-3.0 with the GCC Runtime Library Exception 3.1: a program built with them may be under any

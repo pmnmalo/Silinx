@@ -1,6 +1,6 @@
 # @silinx/avr-gcc
 
-Arduino's AVR toolchain compiled to WebAssembly, for [Silinx](https://gh.ali360.cloudns.ch/pmnmalo/Silinx) (#5934): an Arduino Uno's
+Arduino's AVR toolchain compiled to WebAssembly, for [Silinx](https://github.com/pmnmalo/Silinx) (#5934): an Arduino Uno's
 or Nano's sketch built to its `.hex` in the browser or in Node, with no native tool.
 
 - **The compiler** is Arduino's own: avr-gcc 7.3.0 with Atmel's patches and binutils 2.26 (arduino/toolchain-avr

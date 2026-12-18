@@ -1,6 +1,6 @@
 # @silinx/msp430-gcc
 
-TI's MSP430 toolchain compiled to WebAssembly, for [Silinx](https://gh.ali360.cloudns.ch/pmnmalo/Silinx) (#6648): a TI LaunchPad's C
+TI's MSP430 toolchain compiled to WebAssembly, for [Silinx](https://github.com/pmnmalo/Silinx) (#6648): a TI LaunchPad's C
 program built to its `.hex` in the browser or in Node, with no native tool.
 
 - **The compiler** is TI's own: msp430-elf-gcc 9.3.1.11 and binutils 2.34 (MSP430-GCC-OPENSOURCE 9.3.1.2), compiled to

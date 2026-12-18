@@ -145,14 +145,14 @@ export const THIRD_PARTY = [
     "name": "@silinx/avr-gcc",
     "version": "0.1.0",
     "license": "GPL-3.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND AGPL-3.0-only",
-    "url": "https://gh.ali360.cloudns.ch/pmnmalo/Silinx/tree/main/packages/silinx-avr-gcc",
+    "url": "https://github.com/pmnmalo/Silinx/tree/main/packages/silinx-avr-gcc",
     "ported": true
   },
   {
     "name": "@silinx/msp430-gcc",
     "version": "0.1.0",
     "license": "GPL-3.0-or-later AND BSD-3-Clause AND LicenseRef-newlib AND AGPL-3.0-only",
-    "url": "https://gh.ali360.cloudns.ch/pmnmalo/Silinx/tree/main/packages/silinx-msp430-gcc",
+    "url": "https://github.com/pmnmalo/Silinx/tree/main/packages/silinx-msp430-gcc",
     "ported": true
   },
   {
@@ -190,7 +190,7 @@ export const THIRD_PARTY = [
     "name": "@silinx/xc16",
     "version": "0.1.0",
     "license": "GPL-3.0-or-later AND GPL-2.0-or-later AND MIT AND BSD-3-Clause AND BSD-2-Clause AND AGPL-3.0-only",
-    "url": "https://gh.ali360.cloudns.ch/pmnmalo/Silinx/tree/main/packages/silinx-xc16",
+    "url": "https://github.com/pmnmalo/Silinx/tree/main/packages/silinx-xc16",
     "ported": true
   },
   {
@@ -864,7 +864,7 @@ export const THIRD_PARTY = [
     "name": "uvm-core",
     "version": "2020.3.1",
     "license": "Apache-2.0",
-    "url": "https://gh.ali360.cloudns.ch/accellera-official/uvm-core",
+    "url": "https://github.com/accellera-official/uvm-core",
     "ported": true
   },
   {
