@@ -129,9 +129,27 @@ function gc() {
   }
 }
 
+// A shell's inline command (sh -c '…', cmd /c …): runCommand runs a program with its arguments, never a shell's script
+// of words, whose arguments the shell would read as code (#8802); a shell runs a script file (bash run.sh …) instead.
+const SHELLS = [
+  [/^(?:sh|bash|dash|zsh|ksh|ash|fish)$/, /^-/, /^-[a-z]*c[a-z]*$/i],          // sh -c, bash -lc
+  [/^cmd$/i, /^\//, /^\/[ck]$/i],                                              // cmd /c, /k
+  [/^(?:powershell|pwsh)$/i, /^-/, /^-(?:c|command|e|ec|encodedcommand)$/i],    // powershell -Command
+];
+export function inlineShellCommand(cmd, args = []) {
+  const name = String(cmd).split(/[\\/]/).pop().replace(/\.exe$/i, '');
+  const sh = SHELLS.find(([n]) => n.test(name));
+  if (!sh) return false;
+  for (const a of args.map(String)) {
+    if (sh[2].test(a)) return true;
+    if (!sh[1].test(a)) return false;    // the script's file: what follows is its arguments
+  }
+  return false;
+}
+
 /**
- * Spawn `cmd args...` (no shell), stream stdout/stderr line by line into the job log and
- * resolve with the exit code (or reject if the binary cannot be started / the job is cancelled).
+ * Spawn `cmd args...` (no shell, nor a shell's inline command: inlineShellCommand), stream stdout/stderr line by line
+ * into the job log and resolve with the exit code (or reject if the binary cannot be started / the job is cancelled).
  *
  * @param {object} job
  * @param {string} cmd
@@ -147,6 +165,7 @@ function gc() {
 export function runCommand(job, cmd, args = [], { cwd, env, input, prefix = '', echo = true, onLine } = {}) {
   return new Promise((resolve, reject) => {
     if (job?.cancelled) return reject(new JobCancelled());
+    if (inlineShellCommand(cmd, args)) return reject(new Error(`${cmd}: a shell's inline command is never run (a script file instead)`));
     if (echo) job?.log(`$ ${[cmd, ...args].map(displayArg).join(' ')}`);
     // (a bare name found in PATH alone, never in cwd: a project's folder, server/exe-path.js)
     const exe = commandPath(cmd);

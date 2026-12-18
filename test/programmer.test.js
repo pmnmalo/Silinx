@@ -592,7 +592,8 @@ test('program: iMPACT success / silent failure / error message; adepttool DONE c
 
 test('program: iMPACT not on PATH is run through settings64.sh in a bash wrapper (or refused)', { skip: POSIX_ONLY }, async () => {
   // an ISE install whose settings script puts impact on PATH; impact itself is not on PATH
-  const root = path.join(tmp, 'Xilinx', '14.7', 'ISE_DS');
+  // (its folder's name with spaces, quotes, `;` and `$( )`: an argument of the wrapper's file, never read as code, #8802)
+  const root = path.join(tmp, `Xilinx $(touch PWNED); it's`, '14.7', 'ISE_DS');
   const impactDir = path.join(tmp, 'impact-only');
   await fs.mkdir(impactDir, { recursive: true });
   await fs.copyFile(path.join(fakes.prog, 'impact'), path.join(impactDir, 'impact'));
@@ -603,7 +604,13 @@ test('program: iMPACT not on PATH is run through settings64.sh in a bash wrapper
   await writeConfig({ local: { settings: path.join(root, 'settings64.sh') } });
   let j = await run('/program', { project: 'Prog', tool: 'impact' });
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.ok(j.lines.some(l => l.startsWith('$ ') && /bash -c/.test(l) && l.includes('settings64.sh')));
+  // a wrapper script's file of the temp folder, never bash -c (#8802): its line the program, the wrapper, the settings
+  const line = j.lines.find(l => l.startsWith('$ ') && l.includes('settings64.sh'));
+  assert.ok(line, j.lines.join('\n'));
+  assert.match(line, /^\$ \S*bash '?\S*silinx-impact-[^ ]*impact\.sh'? '[^']*Xilinx \$\(touch PWNED\); it'\\''s\/14\.7\/ISE_DS\/settings64\.sh' /);
+  assert.doesNotMatch(line, / -c /);
+  assert.equal(prog.IMPACT_WRAPPER, '. "$1" >/dev/null 2>&1; shift; exec impact "$@"\n');
+  assert.ok(!fss.existsSync(path.join(tmp, 'PWNED')) && !fss.existsSync('PWNED'));
 
   await writeConfig({ local: { settings: '' } });
   j = await run('/program', { project: 'Prog', tool: 'impact' });

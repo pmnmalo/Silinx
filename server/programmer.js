@@ -359,6 +359,9 @@ function runAdepttool(job, c, cfg) {
   return runCommand(job, a.py, [script, ...c.args], { cwd: a.src, env });
 }
 
+// iMPACT's wrapper when impact is not on PATH: ISE's settings ($1) sourced, then impact run with the rest
+export const IMPACT_WRAPPER = '. "$1" >/dev/null 2>&1; shift; exec impact "$@"\n';
+
 async function execTool(job, c, cfg) {
   if (c.cmd === 'adepttool') return runAdepttool(job, c, cfg);
   const ise = detectIse(cfg);
@@ -373,11 +376,14 @@ async function execTool(job, c, cfg) {
     args = [...args, file];
     cleanup = () => fs.rm(dir, { recursive: true, force: true });
     if (!bin) {
-      // Not on PATH: source settings64.sh in a bash wrapper (values passed as positional args).
+      // Not on PATH: source settings64.sh in a bash wrapper, a script file of the temp folder (never bash -c, #8802),
+      // the values passed as its positional arguments.
       const settings = cfg.local?.settings || ise.settings;
       if (!settings || !which('bash')) throw new Error('iMPACT not found: install ISE 14.7 / LabTools locally (programming needs local USB access), or put impact on PATH.');
+      const wrapper = path.join(dir, 'impact.sh');
+      await fs.writeFile(wrapper, IMPACT_WRAPPER);
       cmd = which('bash');
-      args = ['-c', '. "$1" >/dev/null 2>&1; shift; exec impact "$@"', 'bash', settings, ...args];
+      args = [wrapper, settings, ...args];
       // cwd = temp dir so impact's _impact.log / cmd output stays out of the project.
       try { return await runCommand(job, cmd, args, { cwd: dir }); } finally { await cleanup(); }
     }

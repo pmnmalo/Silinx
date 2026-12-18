@@ -10,6 +10,14 @@ import { scratchEnv, waitJob, sleep, HERE, POSIX_ONLY } from './server-helpers.j
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-units-test-'); });
+
+// a shell script's file for runCommand, which never runs a shell's inline command (sh -c, #8802)
+let scripts = 0;
+async function shScript(body) {
+  const f = path.join(tmp, `script-${++scripts}.sh`);
+  await fs.writeFile(f, body);
+  return f;
+}
 after(async () => { await fs.rm(tmp, { recursive: true, force: true }); });
 
 const jobs = await import('../server/jobs.js');
@@ -64,7 +72,8 @@ test('jobs: kill errors are swallowed (process already gone, no pid)', async () 
 });
 
 test('jobs: a process that survives SIGTERM gets SIGKILL', { skip: POSIX_ONLY }, async () => {
-  const job = jobs.createJob('t', j => jobs.runCommand(j, 'sh', ['-c', 'trap "" TERM; echo ready; while :; do sleep 1; done']));
+  const stubborn = await shScript('trap "" TERM; echo ready; while :; do sleep 1; done');
+  const job = jobs.createJob('t', j => jobs.runCommand(j, 'sh', [stubborn]));
   for (let i = 0; i < 500 && !jobs.getJob(job.id).lines.includes('ready'); i++) await sleep(10);
   // run the 3 s SIGKILL timer at once
   const m = mock.method(globalThis, 'setTimeout', fn => { fn(); return { unref() {} }; });
@@ -94,7 +103,8 @@ test('jobs: finished jobs are garbage-collected after an hour and beyond 200 job
 
 test('runCommand: stdin input, \\r progress lines, prefix, no echo, spawn failures, cancelled job', { skip: POSIX_ONLY }, async () => {
   const lines = [];
-  const job = jobs.createJob('t', async j => jobs.runCommand(j, 'sh', ['-c', 'cat; printf "a\\rb\\r\\nc\\r"; echo err >&2'], { input: 'from stdin\n', prefix: 'E: ', echo: false, onLine: (l, s) => lines.push(`${s}:${l}`) }));
+  const io = await shScript('cat; printf "a\\rb\\r\\nc\\r"; echo err >&2');
+  const job = jobs.createJob('t', async j => jobs.runCommand(j, 'sh', [io], { input: 'from stdin\n', prefix: 'E: ', echo: false, onLine: (l, s) => lines.push(`${s}:${l}`) }));
   const j = await waitJob(jobs, job.id);
   assert.equal(j.result, 0);
   // stdout and stderr interleave freely: compare as sets, stdout order kept
@@ -103,10 +113,11 @@ test('runCommand: stdin input, \\r progress lines, prefix, no echo, spawn failur
   assert.ok(!j.lines.some(l => l.startsWith('$ ')));
   assert.ok(lines.includes('stderr:err'));
   // exit code / signal
-  assert.equal(await jobs.runCommand(null, 'sh', ['-c', 'exit 3']), 3);
-  assert.equal(await jobs.runCommand(null, 'sh', ['-c', 'kill -9 $$']), 128);
+  assert.equal(await jobs.runCommand(null, 'sh', [await shScript('exit 3')]), 3);
+  assert.equal(await jobs.runCommand(null, 'sh', [await shScript('kill -9 $$')]), 128);
   // argument with characters that need quoting in the echoed command line
-  const q = jobs.createJob('t', async jj => jobs.runCommand(jj, 'sh', ['-c', 'true', "it's"]));
+  const yes = await shScript('true');
+  const q = jobs.createJob('t', async jj => jobs.runCommand(jj, 'sh', [yes, "it's"]));
   assert.ok((await waitJob(jobs, q.id)).lines[0].endsWith(`'it'\\''s'`));
   await assert.rejects(jobs.runCommand(null, 'nul\0byte', []), /null bytes|ERR_INVALID_ARG/i);
   await assert.rejects(jobs.runCommand(null, path.join(tmp, 'no-such-dir', 'tool'), []), /command not found/);
@@ -116,8 +127,34 @@ test('runCommand: stdin input, \\r progress lines, prefix, no echo, spawn failur
   const c = jobs.createJob('t', async () => sleep(50));
   jobs.cancelJob(c.id);
   const fake = { cancelled: true };
-  await assert.rejects(jobs.runCommand(fake, 'sh', ['-c', 'true']), /cancelled by user/);
+  await assert.rejects(jobs.runCommand(fake, 'sh', [yes]), /cancelled by user/);
   await waitJob(jobs, c.id);
+});
+
+// #8802: runCommand runs a program with its arguments, never a shell's inline command, whose words a shell reads as code;
+// an argument with spaces, quotes, `;` or `$( )` reaches the program as it is, never run
+test('runCommand: never a shell\'s inline command; an argument with shell characters passed as it is', { skip: POSIX_ONLY }, async () => {
+  for (const [cmd, args] of [['sh', ['-c', 'true']], ['/bin/bash', ['-lc', 'true']], ['bash', ['-e', '-c', 'true']], ['zsh', ['-c', 'x']],
+    ['C:\\Windows\\System32\\cmd.exe', ['/c', 'dir']], ['cmd', ['/K', 'dir']], ['powershell', ['-NoProfile', '-Command', 'x']],
+    ['pwsh.exe', ['-EncodedCommand', 'eAA=']]]) assert.equal(jobs.inlineShellCommand(cmd, args), true, `${cmd} ${args.join(' ')}`);
+  for (const [cmd, args] of [['sh', ['run.sh', '-c', 'x']], ['bash', ['/tmp/a b/run.sh', '-c']], ['bash', []], ['python3', ['-c', 'print(1)']],
+    ['cmd', ['x.bat', '/c']], ['powershell', ['-NoProfile', '-File', 'a.ps1', '-Command']], ['git', ['-c', 'core.x=1', 'status']],
+    ['/usr/bin/shasum', ['-c', 'x']]]) assert.equal(jobs.inlineShellCommand(cmd, args), false, `${cmd} ${args.join(' ')}`);
+  const mark = path.join(tmp, 'inline-ran');
+  await assert.rejects(jobs.runCommand(null, 'sh', ['-c', `touch '${mark}'`]), /sh: a shell's inline command is never run \(a script file instead\)/);
+  const j = jobs.createJob('t', jj => jobs.runCommand(jj, '/bin/sh', ['-c', `touch '${mark}'`]));
+  assert.match((await waitJob(jobs, j.id)).error, /inline command is never run/);
+  await assert.rejects(fs.access(mark), { code: 'ENOENT' });
+  // the arguments of a script's file: each one word, as it is
+  const pwned = path.join(tmp, 'pwned');
+  const odd = [`a b`, `it's "q"`, `x; touch '${pwned}'`, `$(touch '${pwned}')`, '`touch pwned`', '$HOME', '&|<>*'];
+  const each = await shScript('for a in "$@"; do printf "[%s]\\n" "$a"; done');
+  const k = jobs.createJob('t', jj => jobs.runCommand(jj, 'sh', [each, ...odd], { echo: false, cwd: tmp }));
+  const done = await waitJob(jobs, k.id);
+  assert.equal(done.result, 0);
+  assert.deepEqual(done.lines, odd.map(a => `[${a}]`));
+  await assert.rejects(fs.access(pwned), { code: 'ENOENT' });
+  await assert.rejects(fs.access(path.join(tmp, 'pwned')), { code: 'ENOENT' });
 });
 
 test('capture: output, missing binary, timeout, spawn error', { skip: POSIX_ONLY }, async () => {

@@ -478,9 +478,18 @@ test('scan output parsing', () => {
 // Jobs
 // ------------------------------------------------------------------------------------------
 
+// a shell script's file for runCommand, which never runs a shell's inline command (sh -c, #8802)
+let scripts = 0;
+async function shScript(body) {
+  const f = path.join(tmp, `script-${++scripts}.sh`);
+  await fs.writeFile(f, body);
+  return f;
+}
+
 test('jobs: runCommand streams lines, since offsets, cancel', async () => {
+  const three = await shScript('echo one; echo two 1>&2; printf "three"'), started = await shScript('echo started; sleep 30');
   const job = jobs.createJob('t', async j => {
-    const code = await jobs.runCommand(j, 'sh', ['-c', 'echo one; echo two 1>&2; printf "three"']);
+    const code = await jobs.runCommand(j, 'sh', [three]);
     return { code };
   });
   while (jobs.getJob(job.id).status === 'running') await new Promise(r => setTimeout(r, 5));
@@ -491,7 +500,7 @@ test('jobs: runCommand streams lines, since offsets, cancel', async () => {
   assert.deepEqual(jobs.getJob(job.id, j.next).lines, []);
   assert.deepEqual(jobs.getJob(job.id, j.next - 1).lines.length, 1);
 
-  const long = jobs.createJob('t', j2 => jobs.runCommand(j2, 'sh', ['-c', 'echo started; sleep 30']));
+  const long = jobs.createJob('t', j2 => jobs.runCommand(j2, 'sh', [started]));
   while (!jobs.getJob(long.id).lines.includes('started')) await new Promise(r => setTimeout(r, 5));
   jobs.cancelJob(long.id);
   while (jobs.getJob(long.id).status === 'running') await new Promise(r => setTimeout(r, 5));
