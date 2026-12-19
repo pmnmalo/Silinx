@@ -16,8 +16,8 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
 
 ## The document
 
-- A circuit is one file, `<name>.circ.json`, a design source of any project: an FPGA project or a design and
-  simulation project (no new project kind). Add Source ▸ **Digital Electronic Circuit** (second in its list, #4061) makes one: a half breadboard and its
+- A circuit is one file, `<name>.circ.json`: the bench's (the project's own bench, or a sub-circuit of it), the
+  Library's or a Circuit project's, never an FPGA's (#8042, [A circuit and the FPGA](#a-circuit-and-the-fpga)). Add Source ▸ **Digital Electronic Circuit** (second in its list, #4061) makes one: a half breadboard and its
   power supply, on its top rails, the top rails joined to the bottom ones (+ to +, − to −, #4929), or, by its **Wizard >** (the Digital Electronic Circuit Wizard, `core/circuit-templates.js`), a typical
   setup: N breadboards (half or full) and a supply, their rails joined; a breadboard with N switches (`sw[k]`) and M
   LEDs (`led[k]`) (no empty one, #4161: Add Source itself makes a breadboard and its supply); or, on a full
@@ -25,13 +25,18 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   display (a 7447 or a 7448), a counter with display (a 7490 or a 74161, a clock of 1 to 50 Hz, a button `rst`), a
   4-bit adder (a 7483 or a 74283), a gate test bench (7400, 7402, 7404, 7408, 7432, 7486), a comparator (7485), a
   decoder or multiplexer (74138, 74151), a shift register (74164, 74194: buttons `clk` and `clr`, a switch `din`) and
-  flip-flops (7474); a circuit can be a project's top, as any module (Add Source ▸ Circuit, then Set as Top Module).
+  flip-flops (7474); on a bench with no device a circuit can be the project's top module, kept in the bench's `module`
+  (#7925: Set as Top Module).
 - **It is a module**, as every Silinx drawing: its **logic switches** and **buttons** are its inputs, its **LEDs**,
-  each **7-segment display**'s segment and each **LED bar**'s light its outputs, named by their labels; its HDL file is generated from it (below). The Design pane shows
+  each **7-segment display**'s segment and each **LED bar**'s light its outputs, named by their labels. A circuit of the
+  bench has no HDL file and no target language (#8219, `core/bench-hdl.js`): it runs by its own engine, its HDL made in
+  memory where a flow reads it (`core/drawn-sources.js`); a Library circuit has its HDL file, generated from it
+  ([The generated HDL](#the-generated-hdl)). The Design pane shows
   its row as every drawing's: `[Circuit]` first (it opens the drawing), then `[Schematic]` (#4069, as a Boolean
   algebra's: a read-only schematic generated from the circuit, its HDL in its logic form, the gate ICs' gates as gates,
   the other ICs as blocks, following the circuit; `core/circuit-sch.js`, the MCP's `related_view` schematic),
-  `[VHDL-93]` (or `[VHDL-2008]`) / `[Verilog]` last (hidden in a design project).
+  and, for a Library circuit only, its HDL's `[VHDL-93]` (or `[VHDL-2008]`) / `[Verilog]` last; a circuit of the bench
+  has no language badge (#8219).
 - **The canvas** is a grid of 0.1 inch steps (the breadboard's pitch): every pin, hole and wire end is on a grid point.
   A part is placed on a breadboard or anywhere beside it; nothing needs a breadboard.
 - **Connectivity is geometric**, as on the bench: a pin that lands on a breadboard's hole is in that hole; a wire's end
@@ -182,15 +187,17 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   over the breadboards' holes only where it must (around the board where it can), the clicks its waypoints; shown so
   while it is drawn; a pin boxed in by its neighbours and the other wires gets a straight leg, said in the console.
 - **The editor** (`web/js/circuit-editor.js` and its `circuit-*.js` modules) follows docs/UI-GUIDELINES.md, as the Petri
-  net's: the toolbar (select, wire, rotate, delete, **Templates…**, then the zoom, Keep connections and Show inside, then Check and Try it, and at its right ☰ Parts, ☰ Properties (a narrow
+  net's: the toolbar (select, wire, **Components** (a bench of several devices': its boards and instruments), rotate, Mirror
+  Horizontal and Mirror Vertical (#8554), delete, **Templates…**, then the zoom, Keep connections and Show inside, then Check and Try it, and at its right ☰ Parts, ☰ Properties (a narrow
   screen's) and the ⋮ menu; while trying it, Try it's panel below the canvas, as every editor's, its Reset and its ✕, #4067, #8138; printed
   by the main toolbar's Print), the **Parts** panel on the left (#4062, as the schematic's Symbols: a search, the parts by
   category, each folded or open, each part with its drawing, an IC's the schematic's symbol of its gate or its block; a
   click on a part, then on the drawing; foldable, over the canvas behind ☰ Parts on a narrow screen), the Properties side
   panel on the right, foldable, over the canvas behind ☰ Properties on a narrow screen: the selected part's label,
-  colour, pinout and Part info, a switch's position as saved (a DIP switch's levers), a clock's frequency; the circuit's name (its HDL
-  language in its Source Properties, as every drawing's, #4240: Project Preferred Language, VHDL-93, VHDL-2008 or Verilog); the status line (its counts: "2 IC(s) · 2 switch(es) · 2 LED(s)
-  · 15 wire(s)"; while simulating, "t = 24 ns"); every message in the console.
+  colour, pinout and Part info, a switch's position as saved (a DIP switch's levers), a clock's frequency; the circuit's name (a
+  Library circuit's HDL language in its Source Properties, as every drawing's, #4240: Project Preferred Language, VHDL-93,
+  VHDL-2008 or Verilog; a circuit of the bench has none, #8219); the status line (its counts, `core/circuit.js`
+  circuitCounts: "2 IC(s) · 3 input(s) · 2 display(s) · 15 wire(s)"; while simulating, "t = 24 ns"); every message in the console.
 
 ## The parts library
 
@@ -202,9 +209,9 @@ generated HDL and the MCP server.
 
 | Category | Parts | Phase |
 |---|---|---|
-| Breadboards | half (30 columns, 400 holes), full (63 columns, 830 holes); two power rails on each side | 1 (half), 2 (full) |
+| Breadboards | half (30 columns), full (63 columns); two power rails on each side, a rail hole in every column (`core/circuit-parts.js` breadboardHoles: 420 holes on the half, 882 on the full, where a real one has 400 and 830, its rails in groups of five) | 1 (half), 2 (full) |
 | Power | supply (+5 V and GND terminals: logic 1 and 0) | 1 |
-| Boards (#5215, a bench of several devices) | Arduino Uno, Arduino Nano (a DIP-30 across the channel), ESP32 DevKitC (its headers 1 inch apart), Explorer 16/32 (its J46 and J48, each hole a PIC24 pin), Digilent Basys2, Digilent Nexys2 (their Pmod connectors, each pin with its package pin): their real pins, their 5V, 3V3 and GND powering the breadboard (logic 1 and 0); their other pins a System's ([bench-devices.md](bench-devices.md)) | — |
+| Boards (#5215, a bench of several devices) | Every board Silinx runs (`list_devices`; 69 parts: the microcontroller boards, among them the Arduino Uno and Nano (a DIP-30 across the channel), the ESP32 DevKitC (its headers 1 inch apart) and the Explorer 16/32 (its J46 and J48, each hole a PIC24 pin), and the FPGA boards, among them the Digilent Basys2 and Nexys2 (their Pmod connectors, each pin with its package pin)): their real pins, their 5V, 3V3 and GND powering the breadboard (logic 1 and 0); their other pins a System's ([bench-devices.md](bench-devices.md)). Beside them the bench's instruments, a terminal and an MQTT broker (`terminal`, `mqtt-broker`) | — |
 | Chips (#7658, a bench of several devices) | Every FPGA the toolchains support, in each of its packages (`list_devices`'s devices: the XC3S250E CP132, an iCE40, an ECP5…), drawn as the chip seen from above; folded at first, found by a search on its part; placed on a multi-device project's bench, a device of its own named after its part (`xc3s250e`), with its row in the Design pane; on a circuit's, the project's single device. Then the microcontrollers' chips (#7662): an ATmega328P (PDIP-28), an RP2040 (QFN-56), an MSP430G2553 (PDIP-20), their pins their datasheets' (PD0, GPIO0, P1.0), each run as its board's (an Uno's, a Pico's, a G2ET LaunchPad's: its language, its firmware, its build, its emulator), each pin its board's pin (PB5 the Uno's D13); their supply, crystal and reset pins not simulated | — |
 | Shields (#6321) | Multi-function Shield: placed on an Arduino Uno (dropped near one, it goes onto it; moving the Uno moves it), its pins the Uno's header's, joined with no wire. LEDs D1–D4 on D13, D12, D11, D10 (lit at 0); buttons S1–S3 on A1, A2, A3 (pulled up, 0 while pressed); the buzzer on D3 (sounding at 0); a four-digit display on two 74HC595s (data D8, clock D7, latch D4: the segments' byte, active low, then the digits' select, bits 0–3), its digits seen with the eye's persistence and said as text in a run (`SH1 shows \|12.34\|`); a potentiometer on A0, drawn (its reading waits for the Uno's ADC) | — |
 | Inputs | logic switch (a slide switch giving 0 or 1, as a trainer kit's), push button (SPST, momentary) | 1 |
@@ -216,13 +223,13 @@ generated HDL and the MCP server.
 | | servo SG90 (PWM, #5347), in the Outputs: its 3 wires (GND, VCC, its signal), each pulse measured (0.5 ms 0°, 2.5 ms 180°, every 20 ms), its arm drawn moving to the angle at its speed (60° in 0.1 s); a pulse or a period that is no servo's said. Driven by an Arduino's PWM or an FPGA's through a circuit node. In the HDL an instance of its own entity, simulation only, saying each angle its pulses ask for (`M1 to 135`) | 5 |
 | | temperature sensor LM75 (I²C, #5342), in the Inputs: a DIP-8 (SDA, SCL, OS, GND, A2, A1, A0, VCC), its I²C peripheral at 0x48 + A2..A0 read and written (the pointer; the temperature, 9 bits, 0.5 °C; the configuration; THYST and TOS), its OS output (open drain) in comparator or interrupt mode; its temperature set while trying it (its − and +, its Properties' Temperature, the bench's Try it, the MCP's controls). In the HDL an instance of its own entity, simulation only, answering with its saved temperature and saying each byte it sends (`U1 sends 25`) | 5 |
 | | 4×4 matrix keypad (#5364), in the Inputs: a membrane keypad (1 2 3 A / 4 5 6 B / 7 8 9 C / * 0 # D), its ribbon's 8 pins (R1..R4, C1..C4); each key joins its row to its column while pressed (held while the mouse is down in Try it; two keys at once, and a real keypad's ghosting); each key an input of the HDL (KP1_1 … KP1_star, KP1_hash, KP1_D); scanned by a program through the bench's own circuit (its rows driven low one at a time, its columns pulled up and read) | Systems |
-| | Rotary encoder (#5451), in the Inputs: a KY-040 module, its pins CLK (A), DT (B), SW, + and GND; turning it joins CLK and DT to GND in quadrature (A first clockwise), 20 detents a turn, its pull-ups holding them high; its knob pushes SW to GND (no pull-up: the program's). In Try it, ↺ and ↻ turn it a detent and the knob is pushed; try_it turns it by its id (+n, −n). Its turns and its switch are inputs of the HDL |
-| | Ultrasonic range sensor HC-SR04 (#5456), in the Inputs: its pins VCC, Trig, Echo and GND; a pulse of 10 µs or more on Trig and, about 0.46 ms after it ends, Echo is at 1 for 58 µs a centimetre of the object's distance (2 to 400 cm; 38 ms out of its range); a shorter trigger is said. The distance is its Properties' Distance (cm), and while trying it the − and + between its cans (5 cm a click); in Try it the simulated time follows the real one, so a trigger made by hand lasts what it lasted. try_it sets it by its id (`US1: 120`) and lets time pass with a step's `after_us`; a bench's simulate takes it as a control (`value`, cm); the bench's Try it draws its − and +. Not a port of the HDL |
-| | Motion sensor PIR HC-SR501 (#5463), in the Inputs: its pins VCC, OUT and GND; someone moving in front of it (its input, an input of the HDL named after the part: press and hold its dome while trying it) sets OUT to 1 for its hold time (its Properties' Hold time, 3 to 300 s). Retriggering (its jumper at H, by default), OUT stays at 1 while they move and for its hold time after; single (L), it falls after its hold time from the rise. Then it is blind for 2.5 s. In Try it its times are real ones. try_it sets it by its id (`PIR1: 1`) and lets time pass with a step's `after_us`; edit_circuit sets `hold` and `retrigger`; a bench's simulate takes it as a control (`on`). Its minute of warming up at power-on is not simulated |
-| | Temperature and humidity sensors DHT11 and DHT22 (#5470), in the Inputs: their pins VCC, DATA, NC and GND, DATA open drain (put a pull-up on it); the one-wire protocol: the host holds DATA low (18 ms or more for a DHT11, 1 ms or more for a DHT22) and releases it, and 30 µs later the sensor answers 80 µs low, 80 µs high, then 40 bits (50 µs low, then high 26 µs for a 0, 70 µs for a 1): the humidity, the temperature (a DHT22 in tenths, a negative one its top bit) and their checksum. At most once a second (DHT11) or every 2 s (DHT22), also after power-on; a start too short or a read too soon is said in the console and not answered. Their temperature and humidity are set while trying them (the − and + on the case) and saved in their Properties; a button from DATA to GND makes a start by hand. try_it sets them as `DHT1.temp` and `DHT1.hum`, a bench's simulate takes them as controls; edit_circuit sets `temp` and `hum`. Not ports of the HDL |
-| | Buzzer (#5454), in the Outputs: an active buzzer, its + and −; its + at 1 (its − at 0) it sounds at its own tone (about 2.3 kHz), a square wave on its + (an Arduino's tone(), a PWM, an FPGA's divider) at that wave's frequency; at 0 silent. In Try it its waves and its tone are drawn; try_it says its tone. Not a port of the HDL |
-| | Stepper motor 28BYJ-48 on its ULN2003 board (#5476), in the Outputs: its pins IN1 to IN4 (a coil each, A to D, its LED lit while it is on) and the board's GND and VCC; in the order A, AB, B, BC, C, CD, D, DA (half steps) or A, B, C, D (full steps) the shaft turns clockwise, the other way anticlockwise, 4096 half steps a turn (its gearbox), at most one every 1 ms; a jump it cannot follow (the opposite coil) or a step too soon is said in the console and not followed. Try it draws its LEDs, its shaft's arm and its angle (the simulated time follows the real one); try_it and a bench's simulate say its steps and angle; its HDL says where it stops (`M1 at 512 half steps`). Not a port of the HDL |
-| | SD card module (#5477), in the Outputs: its pins GND, VCC, MISO, MOSI, SCK and CS, a 32 MB SDHC card in it, on SPI mode 0 (MISO released while CS is high). After 74 clocks or more with CS high it answers the SD protocol's commands a library sends: CMD0, CMD8, CMD55 + ACMD41 (idle, then ready), CMD58, CMD16, CMD13, CMD17 (a 512-byte block read, its CRC16) and CMD24 (a block written), by block number; CMD0's and CMD8's CRC7 are checked; anything else is an illegal command. Its blocks are empty at first and keep what is written while trying it; the module shows its state, the blocks written and its last access. try_it and a bench's simulate say its state and each block written with its first bytes; its HDL says what it does (`SD1 ready`, `SD1 wrote block 5`, `SD1 read block 5`) and keeps 4 blocks. Not a port of the HDL |
+| | Rotary encoder (#5451), in the Inputs: a KY-040 module, its pins CLK (A), DT (B), SW, + and GND; turning it joins CLK and DT to GND in quadrature (A first clockwise), 20 detents a turn, its pull-ups holding them high; its knob pushes SW to GND (no pull-up: the program's). In Try it, ↺ and ↻ turn it a detent and the knob is pushed; try_it turns it by its id (+n, −n). Its turns and its switch are inputs of the HDL | 5 |
+| | Ultrasonic range sensor HC-SR04 (#5456), in the Inputs: its pins VCC, Trig, Echo and GND; a pulse of 10 µs or more on Trig and, about 0.46 ms after it ends, Echo is at 1 for 58 µs a centimetre of the object's distance (2 to 400 cm; 38 ms out of its range); a shorter trigger is said. The distance is its Properties' Distance (cm), and while trying it the − and + between its cans (5 cm a click); in Try it the simulated time follows the real one, so a trigger made by hand lasts what it lasted. try_it sets it by its id (`US1: 120`) and lets time pass with a step's `after_us`; a bench's simulate takes it as a control (`value`, cm); the bench's Try it draws its − and +. Not a port of the HDL | 5 |
+| | Motion sensor PIR HC-SR501 (#5463), in the Inputs: its pins VCC, OUT and GND; someone moving in front of it (its input, an input of the HDL named after the part: press and hold its dome while trying it) sets OUT to 1 for its hold time (its Properties' Hold time, 3 to 300 s). Retriggering (its jumper at H, by default), OUT stays at 1 while they move and for its hold time after; single (L), it falls after its hold time from the rise. Then it is blind for 2.5 s. In Try it its times are real ones. try_it sets it by its id (`PIR1: 1`) and lets time pass with a step's `after_us`; edit_circuit sets `hold` and `retrigger`; a bench's simulate takes it as a control (`on`). Its minute of warming up at power-on is not simulated | 5 |
+| | Temperature and humidity sensors DHT11 and DHT22 (#5470), in the Inputs: their pins VCC, DATA, NC and GND, DATA open drain (put a pull-up on it); the one-wire protocol: the host holds DATA low (18 ms or more for a DHT11, 1 ms or more for a DHT22) and releases it, and 30 µs later the sensor answers 80 µs low, 80 µs high, then 40 bits (50 µs low, then high 26 µs for a 0, 70 µs for a 1): the humidity, the temperature (a DHT22 in tenths, a negative one its top bit) and their checksum. At most once a second (DHT11) or every 2 s (DHT22), also after power-on; a start too short or a read too soon is said in the console and not answered. Their temperature and humidity are set while trying them (the − and + on the case) and saved in their Properties; a button from DATA to GND makes a start by hand. try_it sets them as `DHT1.temp` and `DHT1.hum`, a bench's simulate takes them as controls; edit_circuit sets `temp` and `hum`. Not ports of the HDL | 5 |
+| | Buzzer (#5454), in the Outputs: an active buzzer, its + and −; its + at 1 (its − at 0) it sounds at its own tone (about 2.3 kHz), a square wave on its + (an Arduino's tone(), a PWM, an FPGA's divider) at that wave's frequency; at 0 silent. In Try it its waves and its tone are drawn; try_it says its tone. Not a port of the HDL | 5 |
+| | Stepper motor 28BYJ-48 on its ULN2003 board (#5476), in the Outputs: its pins IN1 to IN4 (a coil each, A to D, its LED lit while it is on) and the board's GND and VCC; in the order A, AB, B, BC, C, CD, D, DA (half steps) or A, B, C, D (full steps) the shaft turns clockwise, the other way anticlockwise, 4096 half steps a turn (its gearbox), at most one every 1 ms; a jump it cannot follow (the opposite coil) or a step too soon is said in the console and not followed. Try it draws its LEDs, its shaft's arm and its angle (the simulated time follows the real one); try_it and a bench's simulate say its steps and angle; its HDL says where it stops (`M1 at 512 half steps`). Not a port of the HDL | 5 |
+| | SD card module (#5477), in the Outputs: its pins GND, VCC, MISO, MOSI, SCK and CS, a 32 MB SDHC card in it, on SPI mode 0 (MISO released while CS is high). After 74 clocks or more with CS high it answers the SD protocol's commands a library sends: CMD0, CMD8, CMD55 + ACMD41 (idle, then ready), CMD58, CMD16, CMD13, CMD17 (a 512-byte block read, its CRC16) and CMD24 (a block written), by block number; CMD0's and CMD8's CRC7 are checked; anything else is an illegal command. Its blocks are empty at first and keep what is written while trying it; the module shows its state, the blocks written and its last access. try_it and a bench's simulate say its state and each block written with its first bytes; its HDL says what it does (`SD1 ready`, `SD1 wrote block 5`, `SD1 read block 5`) and keeps 4 blocks. Not a port of the HDL | 5 |
 | Gates (74xx, as the 74LS) | 7400 NAND, 7404 NOT, 7408 AND, 7432 OR, 7486 XOR | 1 |
 | | 7402 NOR, 7410 / 7411 / 7420 / 7427 / 7430 (3, 4, 8 inputs), 7414 (Schmitt NOT), 7401 / 7403 / 7405 / 7406 (open collector) | 2 |
 | Gates (4000) | 4001, 4011, 4030 / 4070, 4069, 4071, 4081 | 2 |
@@ -438,7 +445,7 @@ already is replaced only when confirmed, and each symbol is said in the console.
 request) has its own project's parts (`server/parts-scope.js`, #4294).
 
 **KiCad's libraries** (#4285): **Browse KiCad Libraries…** (the Parts panel's KiCad catalogue section, on the local server) lists KiCad's own symbol
-libraries (74xx and 4xxx of KiCad 9.0.0: 61 and 7 of their parts behave as Silinx's ICs) and the library packages of the
+libraries (74xx and 4xxx of KiCad 9.0.0: 220 and 29 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
 KiCad Plugin and Content Manager's official index, each one's version, licence and size before it is fetched. A library
 picked is fetched, and what its symbol libraries hold is said (their parts as ICs of the library, drawn only, the symbols
 that are no part). Those ticked are imported into `parts/` with the footprints their symbols name, their source, author
@@ -456,8 +463,8 @@ parts that behave as Silinx's ICs, and those drawn only, #4397), KiCad's own bas
 capacitors, a diode, a potentiometer, the 2N3904, 2N3906, BC547 and BC557, the 7805, a DIP switch, a 7-segment display,
 each with a through-hole footprint Silinx picks for it, written as its `Silinx.Footprint` when it is imported) and
 SparkFun's v10.0.0 parts on the 0.1 inch grid, and the Arduino boards that plug into a breadboard (#4394: the
-Nano, Micro, Mini, MKR and Nicla sockets of the KiCad Library for Arduino Modules v4.2.0, CC-BY-SA-4.0, drawn only, as
-Silinx does not simulate a microcontroller). A board's footprint whose pads are named by its pins (A0, 5V, D13) places
+Nano, Micro, Mini, MKR and Nicla sockets of the KiCad Library for Arduino Modules v4.2.0, CC-BY-SA-4.0, drawn only: the
+boards Silinx runs are its own, in the Boards group). A board's footprint whose pads are named by its pins (A0, 5V, D13) places
 its pins from its first named pad. A pad within 0.1 mm of the grid is on it, as a lead bends that much
 (KiCad's capacitors are 2.50 and 5.00 mm apart).
 Silinx hosts none of their files: the catalogue (`core/kicad-catalogue-data.js`, written by `scripts/kicad-catalogue.mjs`,
@@ -487,7 +494,7 @@ The MCP's `part_libraries` (with `catalogue`) and `circuit_parts` return the fun
 Import KiCad Part… also takes a PCM package's `.zip` downloaded by hand and a `.kicad_symdir` folder.
 
 **Exports** (#4282, `core/kicad-export.js`), in the editor's ⋮ menu, under KiCad:
-- **Export ICs as KiCad Symbols…** writes the library's ICs (all 48, or this circuit's) as a `.kicad_sym` at KiCad 9's file
+- **Export ICs as KiCad Symbols…** writes the library's ICs (all of them, the dialog saying how many, or this circuit's) as a `.kicad_sym` at KiCad 9's file
   version, generator `silinx`. A gate IC has a unit per gate and a unit of its supply pins; an MSI or sequential IC has
   one unit. The pins sit on the 2.54 mm grid (inputs on the left, outputs on the right, the supply above and below), an
   active low one named `~{CLR}`. The footprint is KiCad's `Package_DIP:DIP-n_W7.62mm`, with `Silinx.Model` and
@@ -498,8 +505,10 @@ Import KiCad Part… also takes a PCM package's `.zip` downloaded by hand and a 
   identifier, name, description, author, licence, version), `symbols/` and `footprints/`. It installs in KiCad, or
   imports into another Silinx project.
 
-**Silinx's library in KiCad's format** (#4290): every part of the library with pins (all but the breadboards, which are
-the board itself) as a symbol of `symbols/Silinx.kicad_sym`. The ICs are written as above. Each other part is named
+**Silinx's library in KiCad's format** (#4290): every part of the library with pins but those KiCad has its own of or that
+are no part of a schematic (`core/kicad-export.js` EXPORTED_PARTS: not the breadboards, which are the board itself, the
+boards, the bench's instruments, the shield, the character LCD, the OLED, the LM75, the servo, the keypad, the rotary
+encoder, the buzzer, the stepper, the SD card, the ultrasonic, PIR and DHT sensors, the analog parts and the meters) as a symbol of `symbols/Silinx.kicad_sym`. The ICs are written as above. Each other part is named
 `Silinx_<type>` (`Silinx_led`, `Silinx_seg7-cc`), has one unit and carries `Silinx.Model` (its type). A display, an LED
 bar or a DIP switch has KiCad's DIP footprint; every other part has a footprint of Silinx's
 (`footprints/Silinx.pretty/Silinx_<type>.kicad_mod`, KiCad 9's file version), its pads where its pins sit on the 0.1 inch
@@ -552,10 +561,12 @@ folder, with `libraries` to choose among them.
   simulated time (a ring oscillator, a latch's race) is said to oscillate, in the console, its oscillating nets marked.
 - **The logic probe** shows its tip's level while trying it (H, L, open, X); it is no port of the HDL, but the net it
   watches is a signal of it (one only a probe watches declared with its reason, no warning).
-- **The waveforms** (#4068) are those of the circuit's simulation, as every module's: Simulate of a test bench of the
-  circuit (the Test Bench Wizard's, or one written by hand) in SSim; the editor has no waveforms of its own.
-- **SSim:** the generated HDL is simulated as any module's (its test bench, the waveforms); the unit tests check that
-  the live engine and the HDL simulated by Silinx agree.
+- **The waveforms** (#4068) are those of the circuit's simulation, as every module's: a Library circuit's by Simulate of
+  a test bench of it (the Test Bench Wizard's, or one written by hand) in SSim; a circuit of the bench has no HDL test
+  bench (#8219: a test bench of it is refused, *… is a module of the bench, which has no HDL test bench: it is simulated by
+  Try it*), its simulation Try it's; the editor has no waveforms of its own.
+- **SSim:** a Library circuit's HDL is simulated as any module's (its test bench, the waveforms); the unit tests check
+  that the live engine and the HDL simulated by Silinx agree.
 
 ## Analog parts and the analog/digital boundary
 
@@ -683,7 +694,8 @@ part or wire:
 
 ## The generated HDL
 
-The circuit's HDL file (VHDL or Verilog, the circuit's language) is one module named after the circuit:
+A Library circuit's HDL file (VHDL or Verilog, the circuit's language) is one module named after the circuit; a circuit
+of the bench has none (#8219), the same HDL made in memory where a flow reads it (`core/drawn-sources.js`):
 
 - its ports: an input per logic switch, slide switch, button and clock (`'1'` while on, pressed or high), per DIP switch's
   lever (`<label>_1` …); an output per LED, per display's segment (`<label>_a` … `<label>_g`, `<label>_dp`) and per LED
@@ -700,8 +712,9 @@ The circuit's HDL file (VHDL or Verilog, the circuit's language) is one module n
 - an open collector output: a `'0'` or `'Z'`; a 4000's input reads `'Z'` as `'X'` (`to_x01`);
 - a lamp (an LED, a segment, a light): its output is `to_x01(anode) = '1' and to_x01(cathode) = '0'`.
 
-It is regenerated as every drawing's (on save, after an edit through the MCP server), with its header "generated from
-…, do not edit". The HDL does not flow back into the circuit.
+A Library circuit's file is regenerated as every drawing's (on save, after an edit through the MCP server), with its
+header "generated from …, do not edit"; a circuit of the bench writes none (`core/drawing-sync.js`). The HDL does not
+flow back into the circuit.
 
 ## A circuit and the FPGA
 
@@ -783,12 +796,16 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
   rotate (a breadboard with its parts; `by: -1` anticlockwise; `keep: false`, the editor's Keep connections off), mirror
   (`mirror { id, vertical, keep }`, #8554: horizontally, or top and bottom; a board, a shield, a breadboard refused), copy (the editor's Copy and
   Paste), wires (direct, orthogonal or curved, the editor's ⋮ Wires), delete, wire two points (holes, pins `U1.3`, `S1.out`, grid points; in the circuit's style, routed when orthogonal, #4083), set a part's label (a bus's bit,
-  `led[0]`) or colour, a wire's colour;
+  `led[0]`) or colour, a wire's colour; on a bench of several devices a communication cable between two boards (`cable`,
+  its end `reconnect`ed, its route `reshape`d) and a board's `interface` added, changed or removed; a `template` inserted
+  (Templates…);
+- `implement_in` (a virtual chip of the bench moved into one of its devices) and `related_view` (a circuit's schematic);
 - `check_drawing`: the circuit's check (its errors and warnings, as the console's);
 - `try_it`: a sequence of steps, each setting switches and buttons and running until quiet (or a given time),
   answering the LEDs, the nets asked for, the time and the warnings (a short, an oscillation); with `ngspice: true`, an
   analog circuit's run again by ngspice (#5386);
-- `read_file` / `write_file` for the JSON itself, the HDL regenerated after a write.
+- `read_file` / `write_file` for the JSON itself, a Library circuit's HDL regenerated after a write (a circuit of the
+  bench has none, #8219).
 
 ## The file format
 
@@ -806,7 +823,7 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
   "wires": [
     { "id": "w1", "points": [[-4, 18], [-4, 16], [10, 16]], "color": "yellow" }
   ],
-  "generatedFile": "src/half_adder.vhd"
+  "generatedFile": "lib/half_adder.vhd"
 }
 ```
 
@@ -814,14 +831,20 @@ Coordinates are grid steps (0.1 inch). A part's `x`, `y` is its pin 1's point (a
 quarter turns clockwise, `mirror: true` a mirrored part's (#8554: flipped along its own x axis about pin 1, then turned, as
 a schematic symbol's `mirror`; absent when not, a file without it as before; never a board's, a shield's nor a
 breadboard's); the part's other pins follow from its description. `on` is a switch's position as saved (the simulation
-starts there). The file is plain JSON. Silinx's drawing merge does not take it yet (phase 4): git merges it as any text file, line by
-line.
+starts there). `generatedFile` is a Library circuit's HDL file only (a circuit of the bench has none, #8219). The reader
+(`core/circuit.js`) keeps the fields it knows and drops the others; besides those above, the circuit's `standard` (its VHDL
+standard), `wireStyle` (when not Direct), `description`, `spiHz`, `system`, `module` (a bench with no device: its top
+module, #7925) and `cables` (a bench's communication cables, #6328), and a part's own settings: a module's chip's
+`generics`, a clock's `hz`, a sensor's values (`temp`, `hum`, `cm`, `lux`, `pos`, `duty`), an analog part's (`ohms`, `farads`, a
+generator's `hz`, `vhigh`, `vlow` and its wave), the PIR's `hold` and `retrigger`, the oscilloscope's settings and a
+board's or an instrument's node settings. The file is plain JSON. Silinx's drawing
+merge takes it (#4203, `core/drawing-merge.js`): two versions merged object by object, never as text.
 
 ## The phases
 
 1. **The first slice** (#3898): first the model, the simulation, the checks, the HDL and the MCP tools (`core/circuit*.js`,
    `server/mcp-circuit.js`), then the document and its editor (a followed shared project shows it read-only; its live
-   editing in a shared project is phase 4), the half breadboard, the supply, the logic switch and the push
+   editing in a shared project came with phase 4), the half breadboard, the supply, the logic switch and the push
    button, the LED, the 7400, 7404, 7408, 7432 and 7486; the nets, the checks, the live simulation with delays, the
    generated HDL (VHDL and Verilog), the Design pane's row, Add Source, the MCP tools; Portuguese.
 2. **More parts:** the full breadboard, the SPDT and DIP switches, pull-up and pull-down, the clock source (a
@@ -830,7 +853,7 @@ line.
 3. **MSI and sequential ICs:** decoders, multiplexers, adders, comparators, flip-flops, counters, shift registers; a
    logic probe.
 4. **The circuit in the rest of Silinx:** a circuit as an FPGA project's top (4a, #3901: the two models, the buses; no
-   longer a source of an FPGA since #8042); Convert to Schematic (the ICs as symbols); edited live in a shared project, its git merge; labs and
+   longer a source of an FPGA since #8042); Convert to Schematic (the ICs as symbols); edited live in a shared project and its git merge (#4203, done); labs and
    grading; print and export as SVG.
 5. **Sensors, actuators and displays** (digital interfaces, each with its protocol simulated): a rotary encoder, a
    keypad matrix, a buzzer, a servo (PWM), a stepper and its driver, an ultrasonic range sensor, a PIR sensor, a
