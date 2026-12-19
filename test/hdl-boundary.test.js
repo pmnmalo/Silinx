@@ -31,6 +31,7 @@ const FRONT_END = new Set([
   'sv-clocking.js',   // (clocking blocks: #8836; their parser's methods in verilog/parser-refuse.js)
   'sv-pattern.js',   // (assignment patterns '{…}, loaded with the classes: #8665)
   'sv-process.js',   // (the process class, loaded with the classes: #8665)
+  'sv-stream.js',    // (streaming concatenations, loaded with the classes: #8665)
   'sv-dpi.js',   // (the DPI: #8852; its parser's methods in verilog/parser-refuse.js, its C engine core/sv-dpi-c.js)
   'synth-module.js', 'synth-operators.js', 'synth-stmts.js', 'synth-tables.js',
   'synth-values.js', 'synth-verilog.js',
@@ -120,7 +121,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 86);
+  assert.equal(FRONT_END.size, 87);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710), each one's old path in core/ re-exporting it
   for (const f of FRONT_END) assert.equal(moved(`core/${f.slice(HDL.length)}`), f);

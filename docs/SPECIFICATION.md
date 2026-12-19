@@ -1723,6 +1723,27 @@ including file's messages name the including file.
   Errors: `new` ("a process is not made by new: process::self() gives the running one"), `suspend()` and `resume()`
   ("not supported yet"), `await()` of itself at run time ("a process awaits itself: it would wait forever"). `event e;`
   may be a block's or a function's declaration; waiting on a block's local variable is #8895's.
+- **Streaming concatenations** (#8665, IEEE 1800-2017 11.4.14): `{>> {a, b}}` and `{<< s {a, b}}`, `s` a number of
+  bits or a type's (`byte`, `int`, a typedef's), 1 if none. The parts make one stream of bits, left to right: a vector's
+  bits, a string's characters (8 bits each), a fixed or dynamic array's or a queue's elements from the first; `>>` keeps
+  it, `<<` takes it in slices of `s` bits from its right end and puts them in the opposite order (`{<< 8 {32'h11223344}}`
+  is `32'h44332211`, `{<< 4 {6'b11_0101}}` `6'b0101_11`). As a value it fills its target: a vector from its left, 0s
+  after; a queue or a dynamic array as many elements as it holds, the last one's bits after the stream 0; a string its
+  characters; with no target (an operand), a vector of its own width. As a target, `{>> {a, b}} = e` shares `e`'s
+  stream (`<<`'s reversed first) out from its left: each vector its bits, the first queue, dynamic array or string all
+  the whole elements the vectors after it leave, the bits left over ignored. A stream inside another, or cast to a queue
+  type (`bit_q_t'({<< {p}})`), is a queue of bits. Errors: a part that is a real, an associative array or a class handle
+  ("a streaming concatenation {<< …} holds vectors, strings and arrays of them, not a real"), a slice size that is not a
+  positive constant or a type of fixed width, a stream wider than its vector target ("… 16 bits do not fit its 8-bit
+  target"; at run time when its size is set as it runs), a source shorter than its targets ("… source has 8 bits: its
+  targets take 16"), `<=` to a stream, and a stream of a size set as it runs with no target.
+- **do … while** (#8665, IEEE 1800-2017 12.7.5): `do s while (c);` runs `s`, then again while `c` holds; `c` is not
+  evaluated before the first time. `do` is still a Verilog-2001 name where a statement does not start with it.
+- **Arguments by name** (#8665, IEEE 1800-2017 13.5.4): a call to a function, a task, a class's method, a static method
+  or `new` may give its arguments by name, `f(.b(5), .a(1))`, after the positional ones, `f(7, .s("q"))`; `.b()` is
+  `b`'s default. Errors: a name the subroutine has not ("'f' has no parameter 'c'"), an argument given twice ("parameter
+  'a' of 'f' is given twice"), a positional argument after a named one ("the positional ones come first"), and one with
+  no default left out ("missing argument 'a' in call to 'f'").
 - **A method of a call's result, a specialization's static members** (#8665, IEEE 1800-2017 8.13, 8.25.1): a method
   may be called on what a call returns, `f().g()` and `f().g().h()`, as a value or a statement, when it returns a class's
   object ("g() is called on a call's result, which is not a class's object" otherwise); `C #(T)::m` and `C #(T)::f(…)`
@@ -1737,7 +1758,9 @@ including file's messages name the including file.
   has value and type parameters, given in order by `C #(8, string)` (the others their defaults; `C` alone all of them).
   Each list of values and types makes a class of its own, named `C#(8, string)` in messages: two handles of one are
   assigned and compared, of two different ones not; its static properties are its own. A class may extend a
-  specialization, `extends C #(2, T)`, its own parameters among the values. When every parameter has a default, the
+  specialization, `extends C #(2, T)`, its own parameters among the values. A class's methods and members see its own
+  names, then its base classes' (their members, their parameters and typedefs), then those of the scope it is declared
+  in: a derived class's own type parameters, a module's names where it extends a package's class (#8665). When every parameter has a default, the
   class those make is checked with its module; another specialization's methods when it is first used. A class
   declared in a package is used as `p::C` (`p::C #(…)` too), or by its name where the package is imported, its static
   members as `C::x` or `p::C::x`; a package's methods are checked with the package. A handle is shown by its class's

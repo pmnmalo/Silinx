@@ -576,3 +576,33 @@ module tb;\n  function automatic int g(); return 3; endfunction\n  int a;\n${bod
   assert.deepEqual(errs('  initial a = P#(int)::f();'), ["6: 'P' is not a parameterized class: #(…) gives a parameterized class's parameters"]);
   assert.deepEqual(errs('  initial a = R::x;'), ["6: 'R::x' is not declared"]);
 });
+
+test('#8665 a derived class sees its own parameters and its declaration\'s scope, its base\'s members and parameters', () => {
+  // (a class of a package extended in a module: the derived class's type parameter, the module's localparam, the base's
+  // parameter and typedef all seen; before, a derived class looked through its base's scope only)
+  assert.deepEqual(run(`package pk;
+  class base #(type B = int);
+    B b;
+    typedef B bt;
+  endclass
+endpackage
+module tb;
+  import pk::*;
+  localparam int K = 7;
+  class g #(type T = int) extends base #(byte);
+    typedef g #(T) this_type;
+    T v;
+    bt c;
+    function int k(); return K + $bits(B); endfunction
+  endclass
+  class h extends g #(int);
+    function int m(); return v + k(); endfunction
+  endclass
+  g #(string) x; h y;
+  initial begin
+    x = new; x.v = "s"; x.b = 5; x.c = 6; $display("%s %0d %0d %0d", x.v, x.b, x.c, x.k());
+    y = new; y.v = 3; $display("%0d", y.m());
+  end
+endmodule
+`), ['s 5 6 15', '18']);
+});

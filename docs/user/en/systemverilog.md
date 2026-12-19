@@ -193,6 +193,11 @@ through a specialization, `pool #(string)::get()`.
 `process::self()` gives the running thread as an object: `p.status()`, `p.kill()` and `p.await()` see it, end it and
 wait for it to end.
 
+A streaming concatenation packs values into a stream of bits and unpacks it: `{<< 8 {w}}` reverses `w`'s bytes,
+`bytes = {>> {word}}` splits a word into a dynamic array of bytes, `{>> {a, b}} = word` shares it out, and
+`{>> {strings}}` joins a queue of strings. A loop may test its condition at its end, `do … while (c);`, and a call may
+give its arguments by name, `f(.size(4), .name("x"))`, the others their defaults.
+
 A class may take parameters, values and types, and a class may be declared in a package and used where the package
 is imported:
 

@@ -20,6 +20,7 @@ import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
 import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
 import { evalProcess, execProcess, processConst } from './sv-process.js';
+import { evalStream } from './sv-stream.js';
 import { declareConstraints, evalRand, execMode, execSrandom, modeNode, randomizeNode, stdRandomizeNode } from './sv-rand.js';
 import { dpiCall, evalDpi } from './sv-dpi.js';
 import { clockingDrive, clockingRef, clockingTriggers, clockingVar, cyclesNode, declareClocking, evalClocking, execClocking } from './sv-clocking.js';
@@ -27,6 +28,7 @@ import { checkVif, evalVif, resolveTriggers, sameVif, vifSignal, vifTarget, vifT
 import { bindCover, coverCall, coverNew, declareCover, evalCover, execCover, getCoverageNode } from './sv-cover.js';
 export { bindPattern } from './sv-pattern.js';   // ('{…}, #8665: loaded with the classes, off the start-up)
 export { processSelf } from './sv-process.js';   // (process::self(), #8665)
+export { bindStream, bindUnstream } from './sv-stream.js';   // (streaming concatenations, #8665)
 export { getCoverageNode };
 export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
 export { dpiCall };   // (the DPI, #8852)
@@ -69,6 +71,13 @@ export function specScope(E, e, loc) {
   return [{ ...E, sc }, { ...rest, name: `${c} #(…)::${e.name.slice(i + 2)}` }];
 }
 
+// a class's scope: its own names, its base classes' (their members, their parameters), then those of the scope it is
+// declared in (its own parameters', a derived class's too, #8665)
+class ClassScope extends Scope {
+  constructor(parent, base) { super(parent); this.base = base; }
+  get(name) { return this.map.get(name) ?? this.base?.get(name) ?? (this.base?.parent?.params ? this.base.parent.map.get(name) : undefined); }
+}
+
 /** Declaration d of a class (the parser's { kind: 'class', … }, or a `typedef class C;`'s { kind: 'classfwd' }) in
  *  scope E: its type, its properties and methods. */
 export function declareClass(E, d) {
@@ -97,7 +106,7 @@ export function declareClass(E, d) {
   base?.subs.push(cls);
   const t = fwd ?? { kind: 'class', cls, w: 0 };
   if (!fwd) E.sc.def(d.name, { kind: 'type', t });
-  const sc = new Scope(base ? base.CE.sc : E.sc);
+  const sc = new ClassScope(E.sc, base?.CE.sc);
   const CE = { ...E, sc, fb: null, outerFb: E.fb, inProcess: false, cls };
   cls.CE = CE;
   if (base) sc.def('super', { kind: 'super', t: { kind: 'class', cls: base, w: 0 } });
@@ -192,7 +201,7 @@ export function specialize(E, t, args, name, loc) {
   if (t?.kind !== 'classtpl') throw new ElabError(`'${name}' is not a parameterized class: #(…) gives a parameterized class's parameters`, loc);
   const { d, E: TE, specs } = t.tpl;
   if (args.length > d.params.length) throw new ElabError(`class '${d.name}' has ${d.params.length} parameter(s), given ${args.length}`, loc);
-  const sc = new Scope(TE.sc), key = [], shown = [];
+  const sc = Object.assign(new Scope(TE.sc), { params: true }), key = [], shown = [];
   d.params.forEach((p, k) => {
     const a = args[k];
     if (!a && !p.default) throw new ElabError(`class '${d.name}' needs a value for its parameter '${p.name}': it has no default`, loc);
@@ -412,6 +421,7 @@ export function evalSvc(n, ctx) {
     case 'cur': return ctx.newObj;
     case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
     case 'pself': case 'pcall': return evalProcess(n, ctx);   // (process::self(), p.status(), #8665)
+    case 'stream': case 'unstream': return evalStream(n, ctx);   // ({<< …}, #8665)
     case 'rnd': case 'srnd': case 'mode': return evalRand(n, ctx);
     case 'cgcur': case 'cgcov': case 'cgall': return evalCover(n, ctx);   // (a covergroup's, #8829)   // (h.randomize(), std::randomize(), h.x.rand_mode(), #8821)
     case 'sprop': return staticBox(n.cell, ctx)[0];

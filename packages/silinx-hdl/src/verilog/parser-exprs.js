@@ -140,6 +140,7 @@ export const exprMethods = {
     if (this.is('{')) {
       this.next();
       if (this.accept('}')) return { op: 'concat', parts: [] };   // (SystemVerilog's empty queue, #8782)
+      if (this.is('<<') || this.is('>>')) return this.stream();
       const first = this.expr();
       if (this.is('{')) { // replication
         this.next();
@@ -198,11 +199,39 @@ export const exprMethods = {
     return e;
   },
 
+  /** A streaming concatenation after its '{' (IEEE 1800-2017 11.4.14, #8665): {>> {a, b}}, {<< 8 {a}}, {<< byte {a}};
+   *  { op: 'stream', dir: '<<' | '>>', slice: an expression, a type's name (sliceType) or null, parts }. */
+  stream() {
+    this.svUse('streaming {<< …}'); const dir = this.next().v;
+    let slice = null, sliceType = null;
+    if (!this.is('{')) {
+      if ((this.tok.t === 'id' || this.tok.t === 'kw') && this.is('{', this.peek())) sliceType = this.next().v;
+      else slice = this.expr();
+    }
+    this.expect('{');
+    const parts = [];
+    do { parts.push(this.expr()); } while (this.accept(','));
+    this.expect('}'); this.expect('}');
+    return { op: 'stream', dir, slice, sliceType, parts };
+  },
+
   /** A call's arguments after its '(', to its ')' read; one left empty, f(a, , c), null (its default value's, IEEE
-   *  1800-2017 13.5.3, #8665). */
+   *  1800-2017 13.5.3, #8665); one by name, .b(e) or .b() its default, { named: 'b', value } (13.5.4, #8665). */
   callArgs() {
     const args = [];
-    if (!this.is(')')) do { args.push(this.is(',') || this.is(')') ? null : this.expr()); } while (this.accept(','));
+    const arg = () => {
+      if (!(this.is('.') && this.peek().t === 'id' && this.is('(', this.peek(2)))) return this.is(',') || this.is(')') ? null : this.expr();
+      this.svUse('.name(…) arguments'); this.next();
+      const named = this.ident(); this.expect('(');
+      const value = this.is(')') ? null : this.expr();
+      this.expect(')');
+      return { named, value };
+    };
+    if (!this.is(')')) do {
+      const t = this.tok, a = arg();
+      if (a?.named === undefined && args.some(b => b?.named !== undefined)) this.error('a positional argument after a named one: the positional ones come first', t);
+      args.push(a);
+    } while (this.accept(','));
     this.expect(')');
     return args;
   },

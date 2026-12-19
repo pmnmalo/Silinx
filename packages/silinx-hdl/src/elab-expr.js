@@ -122,6 +122,7 @@ function bindExpr0(E, e, expect, loc) {
     }
     case 'bound': return e.node;   // (an operand already bound: a method's object, #8804)
     case 'new': return svClasses(ElabError, loc).newNode(E, e, expect, loc);   // (a class's object, #8804)
+    case 'stream': return svClasses(ElabError, loc).bindStream(E, e, expect, loc);   // ({<< …}, #8665)
     case 'ref': {
       if (E.lang === 'verilog' && e.name === 'null' && !E.sc.lookup('null')) return { k: 'c', val: V.NULL_H, t: svClasses(ElabError, loc).NULL_T };
       const entry = e.pkg ? packageScope(E.ctx, e.pkg, E.file, loc, E)?.lookup(e.name) : lookupOrErr(E, e.name, loc);
