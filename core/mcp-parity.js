@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What the interface does, the MCP server does too (#2674, #4751): every action of the menu bar and the MCP tools that do
 // it, or why it has none: the view alone (zoom, layout, theme, language, tabs, a viewer), the open editor's own editing
-// (its result written by write_file or a drawing's tool), or an exception, the user's own (trusting a project, #2830; this
-// computer's toolchain settings). test/ui/mcp-parity.test.js walks the menus in both interfaces: an action not here
+// (its result written by write_file or a drawing's tool), or an exception, the user's own (trusting a project, #2830; the
+// others in EXCEPTIONS, each listed in docs/user/en/ai-mcp.md and CLAUDE.md, #8960). test/ui/mcp-parity.test.js walks the menus in both interfaces: an action not here
 // fails it, and a tool named here must be one of the server's. Pure data.
 
 /** Why a menu action has no tool: the view alone. */

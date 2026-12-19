@@ -86,8 +86,12 @@ the code and the lessons learnt.
   server (`server/mcp*.js`, `silinx mcp`), or part of one, that does it through the same functions, with the same
   checks and messages; a new feature or a changed one ships with its MCP tool and that tool's tests
   (`test/mcp*.test.js`), in the same pull request. Logic the tool needs that lives in `web/js/` moves to `core/` or
-  `server/` first (a move, as below). Only what is the view alone stays out (zoom, layout, theme, language, tabs);
-  a file the user picks in the interface is one of the MCP's exchange folder (`SILINX_MCP_FOLDER`).
+  `server/` first (a move, as below). What stays out (#8960): the view alone (zoom, layout, theme, language, tabs), the
+  open editor's own editing (its result written by `write_file` or a drawing's tool) and what is the user's only, each
+  with its reason in `core/mcp-parity.js` (`EXCEPTIONS`) and listed in `docs/user/en/ai-mcp.md`: trusting a project
+  (#2830), Toolchain Settings, who the user is, the reports sent on GitHub, the update check, signing in to GitHub, Undo /
+  Redo of a project command (#8615) and where the browser edition keeps its projects; a new exception goes in all three.
+  A file the user picks in the interface is one of the MCP's exchange folder (`SILINX_MCP_FOLDER`).
 - The Design pane shows one row per module: its drawing (schematic, ASM, FSM, truth table, Petri
   net, circuit) is the base; on a device its file in the device's target language is always generated from it, an empty
   drawing's too, from the moment it is created, in every target language (an FPGA's VHDL-93, VHDL-2008, Verilog or
