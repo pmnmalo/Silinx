@@ -58,7 +58,7 @@ export async function tryProject() {
 }
 
 // whether a bench's node (`n`: { kind }) is tried on its board: a device (an FPGA, a microcontroller); a circuit's is its
-// circuit's (web/js/device-try-ui.js)
+// circuit's (its Try it the bench's)
 const TRIED = ['fpga', 'mcu'];
 const triesDevice = (n) => !!n && TRIED.includes(n.kind);
 

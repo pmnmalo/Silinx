@@ -1251,14 +1251,15 @@ over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`be
 bench's Try it's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
 (`boardsNote`; on their device's Try it where benches of several devices are off).
 
-**Try it a device from the bench** (#6651, #6541's "On the bench", `core/device-try.js`, `web/js/device-try-ui.js`): a device's
-row in the Design pane has Try it among its processes (before Simulate Node; its board part's
-Properties no Try it button since #7594). `nodeTry` picks the file: a processor's
+**Try it a device from the bench** (#6651, #6541's "On the bench", `core/device-try.js`): a device's Try it is its row's
+menu's (`web/js/device-try.js`), the device run on its board on the bench's drawing (#7785, #8372); no process tree has a
+Try it row, neither the Design pane's Processes nor the Simulation tab's device rows (#8444, #8966, the maintainer's: they
+had one, which opened the file below; its board part's Properties no Try it button since #7594). `nodeTry` picks the file
+(a microcontroller's chip opened under Show inside, #8225, opens it): a processor's
 program (its firmware's .py, else main.py, code.py, the first .py; its assembly program as its build picks it; its
 sketch's main .ino; a PIC24's assembly, else its C), opened with the code editor's Try it panel; an FPGA or design device's
 top module's drawing (core/design-link.js tryDrawing among its folder's drawings) or a circuit device's circuit, opened with
-its live simulation (`web/js/try-drawing-open.js`, a design link's view=try's). An HDL top is refused, said: Simulate Node runs
-it. (The MCP's `try_routine` took `node` before #7785; `try_it` takes the program's `file`.)
+its live simulation (`web/js/try-drawing-open.js`, a design link's view=try's). An HDL top is refused, said. (The MCP's `try_routine` took `node` before #7785; `try_it` takes the program's `file`.)
 A design link's view=try of a design with no top module, a project of circuits only (its bench chips and breadboards, no
 device), opens its bench, `bench.circ.json`, with its live simulation (#8053, `core/design-link.js` tryBench: an
 example's at `bench/bench.circ.json` till it opens); with no bench either, the link is refused (the design has no top
@@ -1340,7 +1341,8 @@ place of the test benches:
 - each device's row: an FPGA device's test benches (its folder's `sim/`, each simulated as a lone FPGA's), one under the
   other, each naming the module it tests (`tb_uart (uart)`) with its unit under test under it, as a single device's
   Simulation tab (#8875: no module's row; its modules' hierarchy with each test bench under the module it tests before,
-  #8650), then **Try it** and **Simulate Node**.
+  #8650), then **Simulate Node**; no Try it row (#8966, the maintainer's: no process tree has one, #8444; a device's Try it
+  is its row's menu's, the bench's its toolbar's and its menu's).
 
 Simulate Bench and Simulate Node open
 the bench's simulation view in a document of its own, `syssim:<file>`, in the document area (`web/js/bench-sim-open.js`):

@@ -3,7 +3,7 @@
 // system.simulate: the nodes Simulate Bench runs, its run's time, its stimulus file: core/bench-alone.js,
 // core/bench-stimulus.js) and Simulate Bench; a row per node, its simulation's runs only (as Emulate's, #5597): an FPGA
 // node's test benches (its folder's sim/, each simulated as an FPGA project's) and each node's Simulate Node (that node
-// alone, in its Simulate document, its links' open ends as Emulate Node's). A run goes on for its time.
+// alone, in its Simulate document, its links' open ends as Emulate Node's; no Try it row, #8966). A run goes on for its time.
 import { S, app } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log, uiLog } from './console.js';
@@ -52,12 +52,11 @@ function nodeRows(n) {
     children: ids(children, `sim-tb-${n.id}-${name}`), run: async () => { await app.setTop(name, true); return app.runSimulation(name); } }));
 }
 
-// a node's processes in Simulate: its Try it and its simulation's runs
+// a node's processes in Simulate: its simulation's runs
 function nodeProcesses(file, n) {
   const kids = [
     ...(n.kind === 'fpga' ? nodeRows(n) : []),
-    // (its Try it, as its Design pane's row's, #6651: web/js/device-try-ui.js)
-    { id: `sim-try-${n.id}`, label: 'Try it', ico: 'sim', run: async () => (await import('./device-try-ui.js')).tryNode(n) },
+    // (no Try it row: no process tree has one, #8444, #8966; the device's Try it its row's menu's and the bench's)
     { id: `sim-node-${n.id}`, label: 'Simulate Node', ico: 'sim', run: () => simulateNode(file, n.id) },
   ];
   // (its device's menu, an FPGA node's test benches its own: New Test Bench… and Import Test Bench… in its folder, #5939)

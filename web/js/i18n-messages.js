@@ -80,7 +80,6 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Try it: (\S+): its board is not on its bench \(View\/Edit Bench\)$/, 'Experimentar: $1: a sua placa não está na sua bancada (Ver/Editar Bancada)'],
   [/^Try it: (\S+) uses (\d+) pin\(s\) that are not on the (.+) \(constraints made for another board\): (.+)$/, 'Experimentar: $1 usa $2 pino(s) que não existem na $3 (restrições feitas para outra placa): $4'],
   [/^Try it: not run: (\S+) is another board's; regenerate it for the (.+) \(Update Constraints\) or set its pins in I\/O Pin Planning\.$/, 'Experimentar: não corre: $1 é de outra placa; regenere-o para a $2 (Atualizar Restrições) ou defina os seus pinos no Planeamento de Pinos de E/S.'],
-  [/^Try it: node (\S+): (\S+)$/, 'Experimentar: nó $1: $2'],   // (a bench node's Try it, #6651: web/js/device-try-ui.js)
   // (a device's Try it, #7785: web/js/device-try.js)
   [/^Try it: (\S+) on its board$/, 'Experimentar: $1 na sua placa'],
   [/^Try it: (\S+) on its bench$/, 'Experimentar: $1 na sua bancada'],   // (a device with no board, its own chip, #8049)

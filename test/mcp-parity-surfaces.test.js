@@ -47,6 +47,11 @@ test('#8616 every tool the surfaces\' table names is one of the server\'s; every
   assert.deepEqual(['∑ Analysis', 'PNML ⇩', 'PNML ⇧'].map((k) => SURFACE_PARITY[`Petri net > ⋮ > ${k}`]), [['related_view'], ['pnml export'], ['pnml import']]);
 });
 
+test('#8966 Try it is no process: no Processes row of it (no process tree has one, #8444), its row\'s menu\'s try_it', () => {
+  assert.equal(SURFACE_PARITY['Processes > Try it'], undefined);
+  assert.deepEqual([SURFACE_PARITY['Processes > Row > Try it'], SURFACE_PARITY['Processes > Try it Properties…']], [['try_it'], ['set_process_properties']]);
+});
+
 test('#8616 no tool missing: the walk\'s own finds (#8642-#8644) all made', () => {
   assert.deepEqual(Object.entries(SURFACE_PARITY).filter(([, e]) => e.missing).map(([p]) => p), []);
 });
