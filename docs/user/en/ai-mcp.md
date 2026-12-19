@@ -69,13 +69,15 @@ kept as a version; in a project shared live, `follow_project`'s `version` lists 
 editor's link, asks the owner to save or restore one), `import_source` (files of the exchange
 folder copied into a project, as *Add Source*'s *Import Files* / *Add Copy to Project* / *Import Test Bench*: the device's files only,
 a device of the bench by `node`, in its folder), `find_in_project` (*Find in
-Project*: every source's lines and every drawing's texts; its Replace All), `open_in_editor` (*Open in VS Code*: a file at a
+Project*: every source's lines and every drawing's texts; its Replace All), `quick_fix` (a Check Syntax message's *Fix: …*, as the
+Errors / Warnings tabs and the editor's Ctrl+. offer it: `check_syntax` lists each message's fixes, `quick_fix` lists a line's
+and applies one, the file written and checked again; none on a drawing's generated HDL, whose drawing is edited), `open_in_editor` (*Open in VS Code*: a file at a
 line, or the project's folder, in the user's editor on this computer), `link` (by `action`: `make` and `open`, a project's
 link, the project inside it, opening Try it or the simulation, for slides; a project made from such a link
 or from an example's, one that differs never replaced; `list` and `delete`, *File ▸ Short Links…*: the
 server's GitHub account's short links listed, and deleted: some, the expired ones or all), `grade` (*silinx grade* and the
 Exercise document: an exercise's tests run on the project or on submissions, its problems, its ports and reference),
-`check_syntax` (the errors and warnings of *Check Syntax*, the design checks included; their lint warnings left out as with
+`check_syntax` (the errors and warnings of *Check Syntax*, each with its quick fixes, the design checks included; their lint warnings left out as with
 *Edit ▸ Design Checks* off; on a single processor board's project, its program, each source as its editor's *Check Syntax*),
 `check_drawing` on a bench of several devices (the bench described and checked as Check Bench checks it, its build plan and connected boards) (its boards, their interfaces and cables edited by `edit_circuit` on the bench, an FPGA changed for another (a board, or a device on its own chip, and its language; a bare chip on the bench is the part `chip:<part>-<package>`, lower case, `chip:xc3s250e-cp132`, `chip:atmega328p-pdip28`) or a processor board for another (its type's, a MicroPython program's any that runs it, its Python firmware) by `change_device` as Change… does, `edit_system` gone since #6590; a processor board's bench made by `run_process` `add_bench`: [A bench of several devices](bench-devices.md)), `simulate` (the test bench: its messages and its signals' changes; against the post-synthesis, post-translate, post-map or
 post-place & route model too, with its timing; signals forced, a value or a clock, as SSim's Force; its waves as a VCD file; stopped at the project's breakpoints on its VHDL and Verilog lines, set by `set_process_properties` `simulation.breakpoints`, or by `pause` at the run's end, then stepped by `debug`: into, over, out, continue, cursor:N, each stop with its process, time, delta, variables and calls, #6650), `hls`
