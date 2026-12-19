@@ -97,7 +97,7 @@ uiTest('#1509 any other document prints a copy of what it shows (the Design Summ
   let html = await printed(page, 1);
   assert.match(html, /<header class="pv-head"><b>Design Summary<\/b><span>Project: PrSum<\/span><\/header>/);
   assert.match(html, /<div class="pv-copy" style="width: ?\d+px;[^"]*">/);
-  assert.match(html, /PrSum Project Status/);
+  assert.match(html, /<caption class="summary-status">Project Status<\/caption>/);
   assert.match(html, /Device Utilization Summary/);
   assert.doesNotMatch(html, /<button/, 'no buttons');
   // the dark theme (the Silinx interface): the page is light, the drawings' styles read in the light theme

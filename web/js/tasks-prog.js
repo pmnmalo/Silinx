@@ -12,9 +12,9 @@ import { h } from './ui.js';
 const ADDED = ['task-prog-settings'];   // (the classes of the elements added)
 /** Arranges each open iMPACT page for the Tasks interface (`on`; its document .task-impact), or puts it back. */
 export function arrangeProgram(on) {
-  for (const page of document.querySelectorAll('#workspace .doc > .page')) {
+  for (const page of document.querySelectorAll('#workspace .doc > .page-doc > .page')) {
     if (!page.querySelector('.impact-chain')) continue;
-    page.parentNode.classList.toggle('task-impact', on);
+    page.closest('.doc').classList.toggle('task-impact', on);
     if (!on) { for (const c of ADDED) page.querySelectorAll(`.${c}`).forEach(e => e.remove()); page.classList.remove('settings-open'); continue; }
     if (!page.querySelector('.task-prog-settings')) {
       // (a disclosure: aria-expanded says whether the settings are shown, #2450)

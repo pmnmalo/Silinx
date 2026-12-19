@@ -154,7 +154,7 @@ uiTest('#1024 Program FPGA with no programming file, or an old one: implement fi
 uiTest('#1025 Program PROM: every operation shown, no More…; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ProgProm', template: 'gates-fpga' });
   const prom = () => page.eval(() => {
-    const p = document.querySelector('#workspace > .doc:not([hidden]) > .page'), vis = (e) => e.getClientRects().length > 0;
+    const p = document.querySelector('#workspace > .doc:not([hidden]) .page'), vis = (e) => e.getClientRects().length > 0;
     return { buttons: [...p.querySelectorAll('.prom-box .btn')].filter(vis).map((b) => b.textContent),
       more: [...p.querySelectorAll('.btn')].filter((b) => vis(b) && /^(More…|Mais…)$/.test(b.textContent)).length };
   });
