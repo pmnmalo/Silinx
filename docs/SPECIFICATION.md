@@ -1637,7 +1637,7 @@ including file's messages name the including file.
   the element). A bounded queue keeps its first `max + 1` elements. `foreach` runs over them, and `$size`, `$left`
   (0), `$right` (the last index), `$low`, `$high` and `$increment` (-1) answer for them as they run.
 - **Associative arrays** (IEEE 1800 7.8, 7.9): `T m[K]`, keyed by a string (`[string]`), an integral type (`[int]`,
-  `[byte]`, a typedef) or any integral value (`[*]`), empty at first. `m[k]` reads an element (the default for a key it
+  `[int unsigned]`, #8665, `[byte]`, a typedef) or any integral value (`[*]`), empty at first. `m[k]` reads an element (the default for a key it
   has not) and `m[k] = v` writes one, adding its key. The methods are `num()` and `size()`, `exists(k)`, `delete()`,
   `delete(k)`, and `first(k)`, `last(k)`, `next(k)` and `prev(k)`, which write the key found into `k` and give 1, or
   give 0 and leave `k` as it was. The keys are in order: integral ones by value (signed by the key's type, `[*]`'s as
@@ -1743,6 +1743,11 @@ including file's messages name the including file.
   positive constant or a type of fixed width, a stream wider than its vector target ("… 16 bits do not fit its 8-bit
   target"; at run time when its size is set as it runs), a source shorter than its targets ("… source has 8 bits: its
   targets take 16"), `<=` to a stream, and a stream of a size set as it runs with no target.
+- **real'(e), typed for loops** (#8665, IEEE 1800-2017 6.24.1, 12.7.1): `real'(e)` (`realtime'`, `shortreal'`) makes
+  an integral value a real (`real'(3) / 2` is 1.5), a real as it is. A for loop's variable may be of any type,
+  `for (int unsigned i = 0; …)`, `for (byte b = 250; …)` (it wraps as its type does), and its steps may be several,
+  separated by commas, `i++, n--`, run in turn. `C::m[k] = v` at a block's start writes a class's static array's element
+  (it was read as a declaration of the type `C::m`).
 - **Time literals** (#8665, IEEE 1800-2017 5.8): a number and its unit written next to it, `10ns`, `1.5us`, `2s` (`s`,
   `ms`, `us`, `ns`, `ps`, `fs`), is a `realtime` value in the module's time unit, rounded to its precision (`1fs` is 0
   under `` `timescale 1ns/1ps ``), as a value (`t = 10ns`, `$time == 6ns`) and as a delay (`#5ns`, `#(1.25ns)`).

@@ -155,8 +155,8 @@ export const exprMethods = {
       this.expect('}');
       return this.postfix({ op: 'concat', parts });
     }
-    // a cast to a type: my_t'(e), int'(e), signed'(e)
-    if ((t.t === 'id' || this.is('signed') || this.is('unsigned')) && this.peek().t === 'cast') {
+    // a cast to a type: my_t'(e), int'(e), signed'(e), real'(e) (#8665)
+    if ((t.t === 'id' || this.isAny('signed', 'unsigned', 'real', 'realtime', 'shortreal')) && this.peek().t === 'cast') {
       this.next(); this.next(); this.expect('(');
       const e = this.expr(); this.expect(')');
       return { op: 'call', name: '$__type_cast', args: [{ op: 'ref', name: t.v }, e] };

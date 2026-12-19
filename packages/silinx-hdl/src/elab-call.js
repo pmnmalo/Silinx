@@ -171,6 +171,7 @@ export function bindVlogCall(E, e, expect, loc) {
         if (qt?.kind === 'queue') return bindExpr(E, e.args[1], qt, loc);   // (a stream as a queue, bit_q_t'({<< {p}}), #8665)
         const a = strVec(E, A(1));
         if (tn === 'signed' || tn === 'unsigned') return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, tn === 'signed') });
+        if (['real', 'realtime', 'shortreal'].includes(tn)) return a.t.kind === 'real' ? a : fold({ k: 'conv', a, ext: !!a.t.s, t: REAL });   // (real'(n), #8665)
         const te = E.sc.lookup(tn);
         const t = te?.kind === 'type' ? te.t : tn === 'int' || tn === 'integer' ? INT : { byte: vecT(8, true), shortint: vecT(16, true), longint: vecT(64, true), bit: BIT }[tn];
         if (!t || t.kind === 'array' || t.kind === 'real' || t.kind === 'str') throw new ElabError(`cast to '${tn}' is not supported`, loc);

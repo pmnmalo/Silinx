@@ -122,17 +122,22 @@ export const stmtMethods = {
         // for (int k = 0; ...) / for (integer k = 0; ...): a loop variable of the loop's own
         const intVar = this.tok.t === 'id' && this.tok.v === 'int' && this.peek().t === 'id';
         if (intVar) this.svUse('int');
-        const local = !!(this.accept('integer') || (intVar && this.next()));
+        // (another type, for (int unsigned i = 0; …), for (byte b = 0; …): its own, #8665)
+        const type = !intVar && !this.is('integer') && this.isTypeStart() && !this.is('=', this.peek()) ? this.dataType() : { kind: 'integer', range: null };
+        const local = !!(this.accept('integer') || (intVar && this.next()) || type.kind !== 'integer');
         const iv = this.ident(); this.expect('=');
         const init = { kind: 'assign', target: { op: 'ref', name: iv }, value: this.expr(), nonblocking: false, delay: null };
         this.expect(';');
         const cond = this.expr(); this.expect(';');
-        const { v: sv, value } = this.loopStep();
-        const step = { kind: 'assign', target: { op: 'ref', name: sv }, value, nonblocking: false, delay: null };
+        // (steps, i++, n--: each in turn, IEEE 1800-2017 12.7.1, #8665)
+        const steps = [];
+        do { const { v: sv, value } = this.loopStep(); steps.push({ kind: 'assign', target: { op: 'ref', name: sv }, value, nonblocking: false, delay: null }); } while (this.accept(','));
+        if (steps.length > 1) this.svUse('for steps i++, j--');
+        const step = steps.length === 1 ? steps[0] : { kind: 'block', label: null, decls: [], stmts: steps };
         this.expect(')');
         const loop = { kind: 'for', init, cond, step, body: this.stmt() };
         if (!local) return loop;
-        return { kind: 'block', label: null, decls: [{ kind: 'signal', name: iv, type: { kind: 'integer', range: null }, init: null, net: 'variable' }], stmts: [loop] };
+        return { kind: 'block', label: null, decls: [{ kind: 'signal', name: iv, type, init: null, net: 'variable' }], stmts: [loop] };
       }
       if (this.isWord('foreach') && this.is('(', this.peek())) return this.foreach();
       if (this.is('while')) { this.next(); this.expect('('); const cond = this.expr(); this.expect(')'); return { kind: 'while', cond, body: this.stmt() }; }
