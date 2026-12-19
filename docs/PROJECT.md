@@ -339,7 +339,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     IC (the 74 and 4000 series, the library's other ICs) `U1 : SN74LS04`, its part's label (else its id) and its chip's
     name, a leaf with no badge nor tag, its tip what the chip is, double-clicked or its menu's Open opening its circuit in
     the Circuit editor, the part selected, in view, its Properties shown (`web/js/design-ics.js`); a virtual chip
-    `U5 : helper`, its module's row (on the bench tagged Virtual; a Circuit project's top's the top's row); the MCP's `project_info` lists them in `instances`
+    `U5 : helper`, its module's row (on the bench tagged Virtual; a Circuit project's top's the top's row), with its module's badges and its module's own instances under it to any depth, as a top's are (#6874: on any project's bench, with a device or none, `U1 : inc2` and under it `u0 : inc`, `u1 : inc`); the MCP's `project_info` lists them in `instances`
     (`{ kind: 'ic', instance, chip, type }`; a Circuit project's too, its modules no chip uses `{ kind: 'module' }`). In the Circuit editor a virtual chip
     double-clicked opens its module (its drawing, else its HDL file) and selects its row (#7621, `web/js/module-open.js`).
     A module's menu has **Duplicate…** (#5862: a module's, a drawing's or a file's copy, `name_copy`, `name_copy2`… or
