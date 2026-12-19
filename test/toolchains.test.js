@@ -19,6 +19,10 @@ test('toolchains: each family on the local server', () => {
     xc7s50: { kind: 'vivado', ids: ['vivado', 'silinx'], locked: false, only: null },
     xc7s25: { kind: 'vivado', ids: ['vivado'], locked: true, only: null },
     xc7k70t: { kind: 'vivado', ids: ['vivado'], locked: true, only: null },
+    // (#8943: the Artix-7's parts with a bit database alone the Silinx toolchain's too, the Cmod A7-15T's XC7A15T Vivado's)
+    xc7a100t: { kind: 'vivado', ids: ['vivado', 'silinx'], locked: false, only: null },
+    xc7a15t: { kind: 'vivado', ids: ['vivado'], locked: true, only: null },
+    xc7a200t: { kind: 'vivado', ids: ['vivado'], locked: true, only: null },
     '10m50da': { kind: 'quartus', ids: ['quartus'], locked: true, only: null },
     ep4ce22: { kind: 'quartus', ids: ['quartus'], locked: true, only: null },
     '5cefa2': { kind: 'quartus', ids: ['quartus', 'silinx'], locked: false, only: null },

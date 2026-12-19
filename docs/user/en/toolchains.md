@@ -85,7 +85,7 @@ no room for the four-digit display beside them: gates-fpga runs on it, the examp
 vga) do not. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
 On the 7-series, an experimental family (#3146), it takes **the Digilent Basys 3** (XC7A35T-CPG236), **the Digilent
 Nexys A7** (XC7A100T-CSG324, #3145), **the Digilent Arty A7-35 / 100** (XC7A35T / XC7A100T-CSG324, #6635) and **the Digilent Cmod A7-35** (its -35T, XC7A35T-CPG236,
-the Basys 3's part, #6636; the Cmod A7-15's XC7A15T has no Project X-Ray database: AMD Vivado's alone): in the local server when Silinx is the project's synthesis tool (AMD Vivado is the
+the Basys 3's part, #6636; the Cmod A7-15's XC7A15T has no Project X-Ray database: AMD Vivado's alone, the only toolchain its Synthesis Tool offers, #8943): in the local server when Silinx is the project's synthesis tool (AMD Vivado is the
 default there), and in the browser edition (#3143: about 6.5 MB downloaded on the first run, then kept; the Basys 3's `.bit`
 the local server's byte for byte): Yosys's `synth_xilinx`, nextpnr-himbaechel's xilinx
 micro-architecture, and the `.bit` written from nextpnr's FASM on Project X-Ray's database; its timing is nextpnr's estimate,
