@@ -17,3 +17,11 @@ export function bits(list, { raw = false } = {}) {
   for (let i = 0; i < list.length; i += 2) out.push(`#define ${list[i]} ${raw ? list[i + 1] : `(1UL << ${list[i + 1]})`}`);
   return out.join('\n');
 }
+
+/** The SPI's bits (#9039: both families' SPI_TypeDef, RM0008 25.5 and RM0368 20.5): CR1, CR2, SR. */
+export const SPI_BITS = ['SPI_CR1_CPHA', 0, 'SPI_CR1_CPOL', 1, 'SPI_CR1_MSTR', 2, 'SPI_CR1_BR_0', 3, 'SPI_CR1_BR_1', 4, 'SPI_CR1_BR_2', 5,
+  'SPI_CR1_SPE', 6, 'SPI_CR1_LSBFIRST', 7, 'SPI_CR1_SSI', 8, 'SPI_CR1_SSM', 9, 'SPI_CR1_RXONLY', 10, 'SPI_CR1_DFF', 11,
+  'SPI_CR1_CRCNEXT', 12, 'SPI_CR1_CRCEN', 13, 'SPI_CR1_BIDIOE', 14, 'SPI_CR1_BIDIMODE', 15,
+  'SPI_CR2_RXDMAEN', 0, 'SPI_CR2_TXDMAEN', 1, 'SPI_CR2_SSOE', 2, 'SPI_CR2_ERRIE', 5, 'SPI_CR2_RXNEIE', 6, 'SPI_CR2_TXEIE', 7,
+  'SPI_SR_RXNE', 0, 'SPI_SR_TXE', 1, 'SPI_SR_CHSIDE', 2, 'SPI_SR_UDR', 3, 'SPI_SR_CRCERR', 4, 'SPI_SR_MODF', 5, 'SPI_SR_OVR', 6,
+  'SPI_SR_BSY', 7];

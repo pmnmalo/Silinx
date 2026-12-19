@@ -17,14 +17,15 @@ const SIGNALS = { uart: [['tx', 'TX (a pin of the board, or an output of the mod
 // microcontroller's its board's pins and buses (core/bench-doc.js's node kinds)
 const IFACE_KINDS = { fpga: 'module', mcu: 'board' };
 // a microcontroller board's buses, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch): [kind, label, title]
+// (or of its board `b`: an STM32's pins its board's)
 const BUSES = {
   esp32: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)'],
     ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']],
   pic24: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module'],
     ['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15']],
   rp2040: [],
-  // (an STM32's SPI and I²C are not emulated yet, #6647; an MSP430's, #7360)
-  stm32: [],
+  // (an STM32's SPI1, #9039, its I²C not emulated yet; an MSP430's, #7360)
+  stm32: (b) => Object.entries(b.spis).map(([name, s]) => ['spi', '+ SPI', `Add the board's SPI bus (${name}), the master: SCK ${s.sck}, MOSI ${s.mosi}, MISO ${s.miso}, SS ${s.ss}`]),
   msp430: [],
   rp2350: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)'],
     ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)']],
@@ -39,7 +40,8 @@ export function addLabel(n, a) {
   if (a.kind === 'gpio') return ['+ GPIO', 'Add GPIO wires: the board\'s pins and their direction'];
   if (a.kind === 'mqtt') return ['+ MQTT', 'Add its MQTT interface: its link to a broker'];
   // (the board's buses, the master: an ESP32's two of each, #5495; the Explorer 16/32's mikroBUS, #6074; an Arduino's)
-  const bus = (BUSES[mcuBoard(n.board)?.arch] ?? BUSES.avr).find(([k]) => k === a.kind);
+  const b = mcuBoard(n.board), list = BUSES[b?.arch] ?? BUSES.avr;
+  const bus = (typeof list === 'function' ? list(b) : list).find(([k]) => k === a.kind);
   return bus ? [bus[1], bus[2]] : [`+ ${KIND_NAMES[a.kind] ?? a.kind}`, ''];
 }
 // an FPGA's adds: its module's ports

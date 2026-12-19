@@ -641,9 +641,21 @@ A Nucleo-F401RE (`board: 'nucleo-f401re'`) or a Blue Pill (`board: 'bluepill'`) 
 is C (#6647). Its device kind is `mcu:stm32`.
 
 - **Its engine** is silinx-cortexm (`packages/silinx-cortexm`, `core/bench-sim-stm32.js`): the Cortex-M4F or the
-  Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers and ADC. Its boards keep their SPI1
-  and I2C1 (the interfaces an SPI or I²C cable takes), which silinx-cortexm does not simulate yet (#9039). The board gives the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue
-  Pill's 8 MHz crystal.
+  Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers, ADC and SPI1. The board gives
+  the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue Pill's 8 MHz crystal.
+- **Its buses** are its boards' SPI1 and I2C1 (the interfaces an SPI or I²C cable takes; the Nucleo's on its Arduino
+  header's D13-D10 and D15-D14, the Blue Pill's on PA5-PA7 and PA4, PB6 and PB7).
+  - **SPI1** is simulated as a master (#9039, `packages/silinx-cortexm/src/stm32-spi.js`), as RM0008 and RM0368 give it:
+    a frame written to DR becomes SCK's and MOSI's levels on the pins at PCLK2 / 2^(BR+1), in the mode CR1's CPOL and
+    CPHA set, MSB or LSB first, 8 or 16 bits (DFF); MISO is read at each sampling edge, the frame given to DR at its end
+    (RXNE; OVR when the last was not read); frames written while one is shifted follow it with no gap. NSS is SSI's
+    with SSM, else its pin's, low a mode fault (MODF: SPE and MSTR cleared, said); SSOE drives the NSS pin low. The pins
+    are SPI1's as the program maps them: the F1's PA4-PA7, or PA15 and PB3-PB5 with AFIO's SPI1_REMAP; the F4's AF5.
+    SS on the board is the program's own pin (the Nucleo's PB6, the Blue Pill's PA4). The slave mode, CRC, the
+    bidirectional and receive-only modes, I²S and DMA are not modelled, each said once when the program sets it; the
+    other SPIs read 0 and ignore writes, said. Its board part's **+ SPI** adds SPI1.
+  - **I2C1** is not simulated yet (#9039's second phase): its board part has no **+ I²C**, and its registers read 0 and
+    ignore writes, said once.
 - **Its pins** are its headers' port pins, at 3.3 V:
   - the Nucleo's morpho connectors CN7 and CN10 hold every pin of its STM32F401RE (its LQFP64 has no PB11), except its
     SWD pins (PA13, PA14) and its clocks' (PC14, PC15, PH0, PH1);
@@ -1419,6 +1431,7 @@ back end, above).
     - avr8js's USART: `onByteTransmit`, `writeByte`; its SPI: `onByte`, `completeTransfer`, master only; its TWI:
       master only;
     - rp2040js's UART, SPI and I²C: master only for SPI and I²C.
+    - silinx-cortexm's (the STM32's) are not: its USARTs and SPI1 drive their pins at their times.
   - So each cable's adapter turns a byte into its pins' waveform at the exact times (start, data and stop bits at the
     baud), and decodes the FPGA's pins back into bytes at the microcontroller's own settings (`core/uart.js`
     `UartDecoder`). A wrong baud still gives garbage, as on a real board.

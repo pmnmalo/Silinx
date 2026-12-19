@@ -4,7 +4,7 @@
 // names CMSIS uses (GPIOC->ODR, RCC->APB2ENR, RCC_APB2ENR_IOPCEN, TIM2_IRQn…) so that a course's register-level code
 // reads the same. A C text, the build's silinx/stm32f1.h (and silinx/stm32.h of an F1 part).
 import { IRQ_F1 } from './stm32-parts.js';
-import { bits, enumIrqs } from './stm32-header-lib.js';
+import { bits, enumIrqs, SPI_BITS } from './stm32-header-lib.js';
 
 const GPIO_BITS = [
   ...Array.from({ length: 8 }, (_, n) => [`GPIO_CRL_MODE${n}`, `(3UL << ${4 * n})`, `GPIO_CRL_MODE${n}_0`, `(1UL << ${4 * n})`,
@@ -153,6 +153,9 @@ ${bits([
 #define TIM_CCMR2_OC3M_PWM1  (6UL << 4)
 #define TIM_CCMR2_OC4M_PWM1  (6UL << 12)
 #define AFIO_MAPR_SWJ_CFG_JTAGDISABLE (2UL << 24)
+#define AFIO_MAPR_SPI1_REMAP (1UL << 0)
+#define SPI_CR1_BR           (7UL << 3)
+${bits(SPI_BITS)}
 ${bits(GPIO_BITS, { raw: true })}
 
 #endif

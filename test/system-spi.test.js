@@ -118,3 +118,62 @@ test('#5214 an SPI link added as the Link tool does: its id spi (a UART\'s seria
   s.links = [];
   assert.deepEqual(addLink(s, { a: 'uno.SPI', b: 'fpga.bus' }).system.links, [{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }]);
 });
+
+// (#9039) an STM32's SPI1 the master: its program's SS on the board's pin (the Nucleo's PB6, its Arduino header's D10; the
+// Blue Pill's PA4), SPI1 at 125 kHz in mode 0 (the HSI's PCLK2 / 128, BR 6; the Blue Pill's 8 MHz / 64, BR 5)
+const STM32_SPI = {
+  'nucleo-f401re': { part: 'stm32f401re', ss: ['B', 6], br: 6, setup: `  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN;
+  GPIOB->ODR |= 1UL << 6;
+  GPIOB->MODER = (GPIOB->MODER & ~(3UL << 12)) | (1UL << 12);
+  GPIOA->MODER = (GPIOA->MODER & ~(0x3FUL << 10)) | (0x2AUL << 10);
+  GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFFFUL << 20)) | (0x555UL << 20);` },
+  bluepill: { part: 'stm32f103c8', ss: ['A', 4], br: 5, setup: `  RCC->APB2ENR |= RCC_APB2ENR_IOPAEN;
+  GPIOA->ODR |= 1UL << 4;
+  GPIOA->CRL = (GPIOA->CRL & ~(0xFFFFUL << 16)) | (0xB4B2UL << 16);` },
+};
+const stm32Spi = ({ ss: [port, pin], br, setup }) => `#include "stm32.h"
+volatile uint32_t got[3];
+static uint32_t xfer(uint32_t b) {
+  while (!(SPI1->SR & SPI_SR_TXE)) { }
+  SPI1->DR = b;
+  while (!(SPI1->SR & SPI_SR_RXNE)) { }
+  return SPI1->DR;
+}
+int main(void) {
+${setup}
+  RCC->APB2ENR |= RCC_APB2ENR_SPI1EN;
+  SPI1->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI | (${br}UL << 3) | SPI_CR1_SPE;
+  GPIO${port}->ODR &= ~(1UL << ${pin});
+  got[0] = xfer(0x41); got[1] = xfer(0x42); got[2] = xfer(0x43);
+  GPIO${port}->ODR |= 1UL << ${pin};
+  for (;;) { }
+}
+`;
+
+test('#9039 an STM32\'s SPI1 linked to an FPGA peripheral: the Nucleo\'s and the Blue Pill\'s 0x41 0x42 0x43 at 125 kHz, the FPGA\'s answers 00 42 43 read by the program; four wires, no warnings', async () => {
+  const { buildClang } = await import('./stm32-lib.mjs');
+  const { stm32Elf } = await import('../core/stm32-compile.js');
+  const netlist = await netlistOf(designOf([{ path: 'src/spi_echo.vhd', lang: 'vhdl', role: 'design', text: SRC }], 'spi_echo'), { run: yosysNode });
+  for (const [board, b] of Object.entries(STM32_SPI)) {
+    const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [
+      { id: 'fpga', kind: 'fpga', module: 'spi_echo', board: 'basys2', variant: '250', pins: { clk: 'B8', sck: 'B2', mosi: 'A3', miso: 'J3', ss: 'B5' }, interfaces: [{ name: 'bus', kind: 'spi', sck: 'sck', mosi: 'mosi', miso: 'miso', ss: 'ss' }] },
+      { id: 'st', kind: 'mcu', board, firmware: 'st/out/st.elf', interfaces: [{ name: 'SPI1', kind: 'spi' }] },
+    ], links: [{ id: 'spi', kind: 'spi', a: 'st.SPI1', b: 'fpga.bus' }] });
+    assert.deepEqual(checkSystem(sys, { modules: PORTS, files: ['st/out/st.elf'] }), [], board);
+    const plan = systemPlan(sys, { ports: PORTS });
+    const spis = { 'nucleo-f401re': ['PA5', 'PA7', 'PB6', 'PA6'], bluepill: ['PA5', 'PA7', 'PA4', 'PA6'] }[board];
+    assert.deepEqual(plan.wires.map((w) => [w.from, w.to]), [[`st.${spis[0]}`, 'fpga.sck'], [`st.${spis[1]}`, 'fpga.mosi'], [`st.${spis[2]}`, 'fpga.ss'], ['fpga.miso', `st.${spis[3]}`]], board);
+    const fw = await buildClang(b.part, { 'st/main.c': stm32Spi(b) }, { dir: 'st', name: 'st' });
+    assert.deepEqual([fw.errors, fw.warnings], [[], []]);
+    const r = systemFromInputs(sys, { plan, netlists: { fpga: netlist }, firmware: { st: { name: 'st/out/st.elf', data: fw.elf } } });
+    assert.equal(r.error, undefined);
+    r.sim.run(1e9);
+    const rep = systemReport(r);
+    assert.deepEqual(rep.spi.map((s) => [s.link, s.from, s.to, s.hz, s.mode, s.transfers.map((x) => [x.mosi, x.miso])]), [['spi', 'st', 'fpga', 125000, 0, [[0x41, 0x00], [0x42, 0x42], [0x43, 0x43]]]], board);
+    assert.equal(r.sim.nodes.get('fpga').value('led'), 0x43, board);
+    const soc = engineOf(r.sim.nodes.get('st')).node.soc, got = stm32Elf(fw.elf, b.part).symbols.get('got').value;
+    assert.deepEqual([0, 1, 2].map((i) => soc.bus.read(got + 4 * i, 4)), [0x00, 0x42, 0x43], `${board}: what its program read`);
+    assert.deepEqual([rep.warnings, rep.errors], [[], []], board);
+    assert.deepEqual(soc.cpu.log.map((m) => m.message), [], board);
+  }
+});

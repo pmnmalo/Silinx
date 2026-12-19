@@ -97,3 +97,15 @@ test('#6647 #7817 run_process firmware: this computer\'s arm-none-eabi-gcc build
     assert.deepEqual(lines(b.text).filter(l => /^(WARNING|ERROR)/.test(l)), []);
   }
 });
+
+test('#9039 edit_circuit gives an STM32 board its SPI1 as its Properties\' + SPI (the Nucleo\'s and the Blue Pill\'s pins); check_drawing describes it; a second SPI refused', async () => {
+  await ok('new_project', { name: 'sp', start: 'multi' });
+  const e = await ok('edit_circuit', { project: 'sp', path: 'bench.circ.json', operations: [
+    { op: 'add', type: 'nucleo-f401re', at: [0, 0], label: 'nu' }, { op: 'add', type: 'bluepill', at: [200, 0], label: 'bp' },
+    { op: 'interface', id: 'NU1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'BP1', add: { kind: 'spi' } }] });
+  assert.deepEqual(lines(e.text).filter(l => /SPI1/.test(l)), ['NU1 (node nu): nu.SPI1 added', 'BP1 (node bp): bp.SPI1 added']);
+  const c = await call('check_drawing', { project: 'sp', file: 'bench.circ.json' });
+  assert.deepEqual(lines(c.text).filter(l => /SPI/.test(l)), ['  SPI1: SPI 1000000 Hz mode 0, SCK PA5, MOSI PA7, MISO PA6, SS PB6', '  SPI1: SPI 125000 Hz mode 0, SCK PA5, MOSI PA7, MISO PA6, SS PA4']);
+  const two = await call('edit_circuit', { project: 'sp', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'NU1', add: { kind: 'spi' } }] });
+  assert.deepEqual([two.isError, two.text], [true, 'edit_circuit: operation 0 (interface): nu: an interface named \'SPI1\' is there already (nothing written)']);
+});
