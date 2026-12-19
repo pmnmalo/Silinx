@@ -20,7 +20,7 @@ const warnings = (page) => page.eval(() => [...document.querySelectorAll('#conso
 const look = (page, id) => page.eval((ed, pid) => {
   const g = document.querySelector(`${ed} [data-id=${pid}]`), vga = g.querySelector('.circ-vga'), box = vga.querySelector('.circ-vga-board').getBoundingClientRect();
   const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; };
-  const pins = [...g.querySelectorAll('.circ-pin')].map(mid);
+  const pins = [...g.querySelectorAll('.circ-pin:not(.circ-io-pin)')].map(mid);   // (its headers': its own I/O's, #8931, are not on pads)
   const pitch = pins.length ? pins[0][2] / 6 * 20 : 0;
   const pads = [...g.querySelectorAll('.circ-board-art circle, .circ-board-art rect')].map(mid).filter(([, , w, h]) => w < pitch * 0.8 && h < pitch * 0.8);
   return [vga.querySelector('text').textContent, pins.length, pins.filter(([x, y]) => x > box.left && x < box.right && y > box.top && y < box.bottom).length,

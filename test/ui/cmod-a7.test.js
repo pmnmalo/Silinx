@@ -130,7 +130,7 @@ uiTest('#6636 Circuit editor: the Cmod A7 across a breadboard\'s channel, drawn 
   // 48 pins
   assert.deepEqual(await page.eval((ed) => {
     const g = document.querySelector(`${ed} [data-id=F1]`), a = g.querySelector('.circ-board-art');
-    return [[...a.querySelectorAll('text')].map((t) => t.textContent).includes('CMOD A7'), a.querySelectorAll('rect.circ-bd-led').length, a.querySelectorAll('.circ-bd-btn').length, g.querySelectorAll('.circ-pin').length];
+    return [[...a.querySelectorAll('text')].map((t) => t.textContent).includes('CMOD A7'), a.querySelectorAll('rect.circ-bd-led').length, a.querySelectorAll('.circ-bd-btn').length, g.querySelectorAll('.circ-pin:not(.circ-io-pin)').length];
   }, ED), [true, 5, 2, 48]);
   // its pins in the breadboard's holes: Check says nothing
   await page.click(`${ED} .circ-check`);

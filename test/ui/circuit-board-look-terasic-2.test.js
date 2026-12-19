@@ -14,7 +14,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
-const CIRC = { ...newCircuit('t2'), parts: [{ id: 'F1', type: 'fpga-de1-soc', x: 60, y: 20 }, { id: 'F2', type: 'fpga-de10-nano', x: 85, y: 12 },
+const CIRC = { ...newCircuit('t2'), parts: [{ id: 'F1', type: 'fpga-de1-soc', x: 20, y: 20 }, { id: 'F2', type: 'fpga-de10-nano', x: 85, y: 12 },
   { id: 'F3', type: 'fpga-de2-115', x: 200, y: 25 }], wires: [] };
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 // each pin of a board's part with no pad of the drawing under it (a square smaller than a pitch, its middle within a
@@ -24,7 +24,7 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
   const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; };
   const pitch = g.querySelector('.circ-pin').getBoundingClientRect().width / 6 * 20;   // (a pin's circle: r 3 of a pitch's 20)
   const pads = [...g.querySelectorAll('.circ-board-art circle, .circ-board-art rect')].map(mid).filter(([, , w, h]) => w < pitch * 0.8 && h < pitch * 0.8);
-  return [...g.querySelectorAll('.circ-pin')].map((p, i) => [i + 1, mid(p)]).filter(([, [x, y]]) => !pads.some(([a, b]) => Math.abs(a - x) < 1 && Math.abs(b - y) < 1)).map(([n]) => n);
+  return [...g.querySelectorAll('.circ-pin:not(.circ-io-pin)')].map((p, i) => [i + 1, mid(p)]).filter(([, [x, y]]) => !pads.some(([a, b]) => Math.abs(a - x) < 1 && Math.abs(b - y) < 1)).map(([n]) => n);
 }, ED, id);
 
 uiTest('#6758 Circuit editor: the DE1-SoC, the DE10-Nano and the DE2-115 drawn as the Board Emulator draws them, their headers\' pins on the drawings\'; Portuguese', E, async (page) => {

@@ -92,10 +92,11 @@ export function withNodePins(sys, texts = {}) {
 // an interface's signals, by its kind (a GPIO's its pins)
 const SIGNALS = { uart: ['tx', 'rx'], spi: ['sck', 'mosi', 'miso', 'ss'], i2c: ['scl', 'sda'] };
 /** A board's pins on its connectors as its bench part names them (core/circuit-boards.js: JA1…, each with its package
- *  pin): { name: package pin }, upper case; none for a board with no bench part. */
-export function boardPinLocs(board) {
+ *  pin): { name: package pin }, upper case; none for a board with no bench part. `io`: its own I/O's pins too (#8931:
+ *  LED0, SW3). */
+export function boardPinLocs(board, { io = false } = {}) {
   const d = BOARD_PARTS.find((x) => x.type === `fpga-${board}`);
-  return new Map((d?.pins ?? []).filter((q) => q.loc).map((q) => [String(q.name).toUpperCase(), String(q.loc).toUpperCase()]));
+  return new Map((d?.pins ?? []).filter((q) => q.loc && (io || !q.onboard)).map((q) => [String(q.name).toUpperCase(), String(q.loc).toUpperCase()]));
 }
 
 /**

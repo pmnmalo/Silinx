@@ -225,7 +225,7 @@ export const mirrorable = (d) => !!d && !['board', 'shield', 'breadboard', 'node
 export function partPins(part) {
   const d = partDefOf(part);
   if (!d) return [];
-  return d.pins.map((p) => { const [dx, dy] = turn(p.dx, p.dy, part.rot || 0, part.mirror); return { n: p.n, name: p.name, dir: p.dir, ...(p.tri ? { tri: true } : {}), ...(p.io ? { io: true } : {}), ...(p.supply ? { supply: true } : {}), x: part.x + dx, y: part.y + dy }; });
+  return d.pins.map((p) => { const [dx, dy] = turn(p.dx, p.dy, part.rot || 0, part.mirror); return { n: p.n, name: p.name, dir: p.dir, ...(p.tri ? { tri: true } : {}), ...(p.io ? { io: true } : {}), ...(p.supply ? { supply: true } : {}), ...(p.onboard ? { onboard: true } : {}), x: part.x + dx, y: part.y + dy }; });
 }
 
 /** A part's body's corners on the grid, turned with it, when it is larger than its pins (a board, #5215; a character

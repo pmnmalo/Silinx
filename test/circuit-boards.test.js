@@ -6,8 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PARTS, PART_ORDER, partDef, partPins, partsList, partCorners } from '../core/circuit-parts.js';
-import { BOARD_PARTS, BOARD_ART, PMOD_W, VGA_OVER, RD_PMODS, terasicGpio40, CMOD_A7_PIO } from '../core/circuit-boards.js';
+import { PARTS as ALL_PARTS, PART_ORDER, partDef, partPins, partsList, partCorners } from '../core/circuit-parts.js';
+import { BOARD_PARTS as ALL_BOARDS, BOARD_ART, PMOD_W, VGA_OVER, RD_PMODS, terasicGpio40, CMOD_A7_PIO } from '../core/circuit-boards.js';
 import { MCU_BOARDS } from '../core/bench-doc.js';
 import { BOARDS } from '../core/boards.js';
 import { ORANGECRAB_J1, ORANGECRAB_J2, I5_HEADER_PADS, I5_PMODS } from '../core/boards-ulx3s.js';
@@ -28,6 +28,9 @@ import { PIM_PINS } from '../packages/silinx-pic24/src/index.js';
 // (the development build's channel: the boards are the Systems', #5202; a release's set where it is tested)
 setBuildChannel('dev');
 
+// (the boards' connectors: an FPGA board's own I/O's pins after them left out, #8931: test/board-io-pins.test.js's)
+const connectors = (d) => (d.kind === 'board' ? { ...d, pins: d.pins.filter((q) => !q.onboard) } : d);
+const PARTS = Object.fromEntries(Object.entries(ALL_PARTS).map(([k, d]) => [k, connectors(d)])), BOARD_PARTS = ALL_BOARDS.map(connectors);
 const pinOf = (type, name) => PARTS[type].pins.find((p) => p.name === name);
 const lines = (ds) => ds.map((d) => `${d.severity}: ${d.message}`);
 
@@ -551,7 +554,9 @@ test('#6636 a Cmod A7 on a breadboard: every DIP pin in a hole, its VU and GND d
       { id: 'p1', points: [at('VU'), [1, -4]], color: 'red' }, { id: 'p2', points: [at('GND'), [2, -3]], color: 'black' },
       { id: 'l1', points: [[28, -4], [28, 0]], color: 'red' }, { id: 'l2', points: [[29, 0], [29, -3]], color: 'black' }] });
   const nets = circuitNets(m);
-  for (const q of partPins(cmod)) assert.equal([...nets.at.get(`${q.x},${q.y}`).holes].length, 1, `${q.name} in a hole`);
+  for (const q of partPins(cmod).filter((p) => !p.onboard)) assert.equal([...nets.at.get(`${q.x},${q.y}`).holes].length, 1, `${q.name} in a hole`);
+  // (its own LEDs', buttons' and clock's pins, #8931: on the board, in no hole)
+  assert.deepEqual(partPins(cmod).filter((p) => p.onboard && nets.at.get(`${p.x},${p.y}`)?.holes.length).map((p) => p.name), []);
   const holes = new Set(nets.nets.flatMap((n) => n.holes.map((h) => h.name)));
   assert.ok(holes.has('g1') && holes.has('c1') && holes.has('g24') && holes.has('c24'));
   assert.deepEqual(lines(checkCircuit(m)), [], 'no errors, no warnings');

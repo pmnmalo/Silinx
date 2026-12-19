@@ -6,7 +6,7 @@
 // that package pin (its UCF's), the way the port goes (an output drives the circuit, an input reads it). One resolution
 // for the System's check (core/bench-check-circuit.js) and its plan (core/bench-build.js). Isomorphic module.
 import { partDefOf } from './circuit-parts.js';
-import { circuitNets } from './circuit-net.js';
+import { circuitNets, netSupply } from './circuit-net.js';
 import { mcuBoard } from './bench-doc.js';
 
 const lc = (s) => String(s).toLowerCase();
@@ -70,6 +70,17 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
       seen.add(k);
       pins.push(pin);
     }
+  }
+  // (an FPGA's output on a net a part's output, the supply or another FPGA's output drives too, #8931: Check's shorts, as
+  // core/circuit-check.js says them; once a net)
+  const said = new Set();
+  for (const f of pins.filter((x) => x.to === 'circuit')) {
+    if (said.has(f.net)) continue;
+    said.add(f.net);
+    const net = nets.nets[f.net], sup = netSupply(net);
+    const text = [...pins.filter((x) => x.net === f.net && x.to === 'circuit').map((x) => `${x.part} ${x.pin}`), ...net.pins.filter((q) => q.dir === 'out' && !q.tri).map((q) => `${q.part} ${q.name}`)];
+    if (sup.vcc || sup.gnd) err(`${n.id}: Short circuit: ${text.join(', ')} drive${text.length > 1 ? '' : 's'} the supply's ${sup.vcc ? '+' : '−'} rail`);
+    else if (text.length > 1) err(`${n.id}: Short circuit: ${text.join(' and ')} drive one net (a short whenever they differ)`);
   }
   // (a 5 V Arduino's pin and a 3.3 V FPGA's input on one net)
   for (const f of pins.filter((x) => x.to === 'node' && x.volts != null && x.volts < 5)) {

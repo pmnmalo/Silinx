@@ -8,6 +8,7 @@
 // BOARD_ART). Isomorphic module.
 import { BOARDS } from './boards.js';
 import { chipPart, partDefOf } from './circuit-parts.js';
+import { BOARD_ART } from './circuit-boards.js';
 import { boardNodeId } from './bench-circuit.js';
 import { S3_CHIPS } from './board-chip-s3.js';
 import { S6_CHIPS } from './board-chip-s6.js';
@@ -40,7 +41,7 @@ export function boardIo(d) {
   const board = BOARDS.find((b) => b.id === d?.board);
   const out = [], seen = new Set();
   for (const q of d?.pins ?? []) {
-    if (!q.loc || seen.has(up(q.loc))) continue;
+    if (!q.loc || q.onboard || seen.has(up(q.loc))) continue;
     seen.add(up(q.loc));
     out.push({ loc: up(q.loc), name: q.name, dir: 'inout', header: true });
   }
@@ -63,6 +64,31 @@ export function chipWiring(d, sig = null, device = null) {
   const [, part, pkg] = type.match(/^chip:(.+)-([^-]+)$/);
   const io = boardIo(d).map((x) => ({ ...x, port: sig?.[x.loc] ?? null }));
   return { chip: { type, device: up(part), package: up(pkg) }, io, wires: io.filter((x) => x.port) };
+}
+
+// (the Board Emulator's places a connection point is by: a part's kind and its resource)
+const PLACED = { led: 'led', sw: 'sw', btn: 'btn', digit: 'an' };
+
+/** The connection points of the board part `d`'s I/O (`io` chipWiring's) on its drawing, `places` the Board Emulator's:
+ *  { 'res k' | header's name: { x, y, exit, via, i } }. */
+export function chipPoints(d, io, places) {
+  const id = d.art ?? d.board, c = BOARD_CHIP[id], a = BOARD_ART[id], out = {};
+  for (const x of io) {
+    if (x.header) {
+      const q = d.pins.find((p) => p.name === x.name);
+      if (q) out[x.name] = { x: a.pin1[0] + q.dx * a.pitch, y: a.pin1[1] + q.dy * a.pitch, exit: 'top' };
+      continue;
+    }
+    const own = c.points[`${x.res} ${x.k}`];
+    if (own) { out[`${x.res} ${x.k}`] = own; continue; }
+    // (by its part's place: its kind's offset from the part's top middle, its lanes, its index among them)
+    // (a part placed by its resource: the Spartan-3E Starter Kit's BTN_NORTH…, or named by its pin (the iCEBreaker's
+    // LEDG_N, the UPduino's rgb_n1), else by its kind's)
+    const placed = (p) => PLACED[p.kind] && (p.part ? p.part === x.res || p.part === `${x.res}${x.k}` : (p.res ?? PLACED[p.kind]) === x.res && (p.k ?? 0) === x.k);
+    const q = places.find(placed), r = c.points[x.res];
+    if (q && r) out[`${x.res} ${x.k}`] = { x: q.x + (r.dx ?? 0), y: q.y + (r.y ?? 0), exit: r.exit ?? 'bottom', via: typeof r.via === 'function' ? r.via(x.k) : r.via, i: x.k };
+  }
+  return out;
 }
 
 // (ports in their order: led<2> before led<10>)

@@ -47,7 +47,7 @@ const offPads = (page) => page.eval((ed) => {
   const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; };
   const pitch = g.querySelector('.circ-pin').getBoundingClientRect().width / 6 * 20;
   const pads = [...g.querySelectorAll('.circ-board-art circle, .circ-board-art rect')].map(mid).filter(([, , w, h]) => w < pitch * 0.8 && h < pitch * 0.8);
-  return [...g.querySelectorAll('.circ-pin')].map((p, i) => [i + 1, mid(p)]).filter(([, [x, y]]) => !pads.some(([a, b]) => Math.abs(a - x) < 1 && Math.abs(b - y) < 1)).map(([n]) => n);
+  return [...g.querySelectorAll('.circ-pin:not(.circ-io-pin)')].map((p, i) => [i + 1, mid(p)]).filter(([, [x, y]]) => !pads.some(([a, b]) => Math.abs(a - x) < 1 && Math.abs(b - y) < 1)).map(([n]) => n);
 }, ED);
 const texts = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-board-art text`)].map((t) => t.textContent), ED);
 const noWarnings = async (page) => assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))).filter((l) => /^(ERROR|WARNING)/.test(l)), []);
@@ -60,7 +60,7 @@ const BOARDS = [
 for (const [type, title, pins, words, en, pt] of BOARDS) {
   uiTest(`#6883 Circuit editor: the ${title}, drawn as the Board Emulator draws it, every pin on a pad; Part info; Portuguese`, E, async (page) => {
     await placed(page, type, title, `Bench-${type}`);
-    assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`).length, ED), pins);
+    assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} [data-id=F1] .circ-pin:not(.circ-io-pin)`).length, ED), pins);
     const t = await texts(page);
     assert.deepEqual(words.filter((w) => !t.includes(w)), []);
     assert.deepEqual(await offPads(page), []);

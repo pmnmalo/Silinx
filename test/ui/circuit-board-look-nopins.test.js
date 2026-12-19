@@ -1,6 +1,7 @@
 // UI (#6612): the Mimas V2 and the Cmod S6 in the circuit, drawn as the Board Emulator draws them (their PCB, their headers
 // and DIP pins, their LEDs, switches, buttons and digits where it puts them; loaded when first drawn), with no pins (their
-// descriptions do not place them); Check says each joins nothing; Part info in both languages. No warnings.
+// descriptions do not place them), but their own I/O's (#8931: an LED's, a switch's…); Check says each joins nothing;
+// Part info in both languages. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -27,13 +28,13 @@ uiTest('#6612 Circuit editor: the Mimas V2 and the Cmod S6 drawn as the Board Em
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F2 \(Digilent Cmod S6\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
   assert.deepEqual(await warnings(page), said);
-  // the emulator's drawings: their names, their LEDs, switches (and the power switch), buttons and digits; no pins
+  // the emulator's drawings: their names, their LEDs, switches (and the power switch), buttons and digits; no header pins, their I/O's pins
   const look = (id) => page.eval((ed, pid) => {
     const g = document.querySelector(`${ed} [data-id=${pid}]`), a = g.querySelector('.circ-board-art');
     const n = (s) => a.querySelectorAll(s).length;
-    return [[...a.querySelectorAll('text')].map((t) => t.textContent).findLast((t) => /^(MIMAS V2|Cmod S6)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)'), g.querySelectorAll('.circ-pin').length];
+    return [[...a.querySelectorAll('text')].map((t) => t.textContent).findLast((t) => /^(MIMAS V2|Cmod S6)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)'), g.querySelectorAll('.circ-pin:not(.circ-io-pin)').length, g.querySelectorAll('.circ-io-pin').length];
   }, ED, id);
-  assert.deepEqual([await look('F1'), await look('F2')], [['MIMAS V2', 8, 9, 6, 3, 0], ['Cmod S6', 4, 1, 2, 0, 0]]);
+  assert.deepEqual([await look('F1'), await look('F2')], [['MIMAS V2', 8, 9, 6, 3, 0, 79], ['Cmod S6', 4, 1, 2, 0, 0, 7]]);
   // its Part info, in English and in Portuguese
   await page.click(await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F2] .circ-board-art`).getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 }; }, ED));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'the Part info' });

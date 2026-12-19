@@ -120,6 +120,11 @@
 .circuit-editor .circ-chip-pwr { stroke: #ff5c5c; }
 .circuit-editor .circ-chip-point { fill: none; stroke: #f2c94c; stroke-width: 1; pointer-events: all; }
 .circuit-editor .circ-chip-point.used { fill: #f2c94c; stroke: #3a2a00; }
+/* a board's own I/O pin's lead (#8931, web/js/circuit-draw-board.js): from its I/O's place to its pin, a thin gold trace */
+.circuit-editor .circ-io-lead line { stroke: #d8c67e; stroke-width: 1.2; }
+.circuit-editor .circ-io-lead circle { fill: #d8c67e; stroke: #5a4a1a; stroke-width: .5; }
+/* (trying it: a board's controls under its I/O pins and leads pressed through them, #8931) */
+.circuit-editor.circ-simulating .circ-io-lead, .circuit-editor.circ-simulating .circ-io-pin { pointer-events: none; }
 /* the design's signal at a board's connector pin (#8074, web/js/board-header-signals.js): yellow, outlined, over its connector */
 .circuit-editor .bd-pin-port { font: 9px var(--asm-mono, monospace); fill: #ffcf66; stroke: #1c1c1c; stroke-width: 2.4px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
 /* a shield (#6321): the Multi-function Shield's blue PCB, its headers, its silkscreen, its trimmer */
