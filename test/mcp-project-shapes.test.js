@@ -29,7 +29,9 @@ test('#7631 list_projects and project_info: a processor board\'s project its boa
   assert.deepEqual(l.data.projects.map((p) => [p.name, p.devices.length, p.board, p.device]),
     [['FpgaOne', 1, 'basys2', 'xc3s250ecp132-4'], ['Multi', 2, null, null], ['PicoOne', 1, 'pico-w', null]]);
   assert.deepEqual(l.text.split('\n').filter((x) => !/^\[End of untrusted/.test(x) && x).map((x) => x.replace(/; Kept in the workspace folder\.$/, '')),
-    ['FpgaOne: top (none), basys2 (xc3s250ecp132-4)', 'Multi: on its bench F1, A1', 'PicoOne: top (none), pico-w']);
+    ['FpgaOne: top (none), basys2 (xc3s250ecp132-4)', 'Multi: on its bench basys2, uno', 'PicoOne: top (none), pico-w']);
+  // (#8950: the devices by their names, their nodes' and folders', as the rest of the MCP takes them; their part ids kept in data)
+  assert.deepEqual(l.data.projects.find((p) => p.name === 'Multi').devices.map((d) => [d.id, d.name, d.kind]), [['F1', 'basys2', 'fpga'], ['A1', 'uno', 'mcu']]);
   const first = async (n) => (await ok('project_info', { project: n })).text.split('\n')[0];
   assert.equal(await first('Multi'), 'Multi: a multi-device project, test bench (none)');
   assert.equal((await ok('project_info', { project: 'Multi' })).data.device, null);
