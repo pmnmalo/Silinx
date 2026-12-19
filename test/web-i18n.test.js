@@ -119,7 +119,9 @@ const LABEL_FORMS = [/\blabel: '([^'$`]+)'/g, /\btitle: '([^'$`]+)'/g, /\bfield\
   /\btoast\(\s*'([^'$`]+)'/g, /\b(?:log(?:Error|Warning|Info)|message|appLog|uiLog|say|note|flash)\(\s*'(?:(?:ERROR|WARNING|INFO): )?([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
   /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*(?:'[^'$`]*'|[\w.]+),\s*'([^'$`]+)'/g,
   /\bh\('(?:div|p|span|option|b|small|em|strong|li|legend|td)', \{(?![^{}]*no-i18n)[^{}]*\}, '([^'$`]+)'\)/g,
-  /\btextContent = '([^'$`]+)'/g, /\breturn '([A-Z][^'$`]* [^'$`]*[.!?…])';/g];
+  /\btextContent = '([^'$`]+)'/g, /\breturn '([A-Z][^'$`]* [^'$`]*[.!?…])';/g,
+  // (#8959: an element's text: and its aria-label, but an element marked data-no-i18n)
+  /\btext: '([^'$`]+)'(?![^{}]*no-i18n)/g, /'aria-label': '([^'$`]+)'/g];
 function labelsOf(src, add) {
   for (const re of LABEL_FORMS) for (const m of src.matchAll(re)) add(m[1]);
 }
@@ -132,16 +134,18 @@ function sourceLabels() {
   return out;
 }
 
-test('#3539 #8600 the label scan reaches toasts, dialogs, plain elements, textContent and a dialog\'s returned error', () => {
+test('#3539 #8600 #8959 the label scan reaches toasts, dialogs, plain elements, textContent and a dialog\'s returned error', () => {
   const src = `toast('Use Ctrl+V to paste', 'info'); commandError('Rename Folder', 'A folder cannot be moved into itself.');
     confirmDlg('Replace Project',
       'x'); commandWarning(title, 'Select a top-level module first.'); h('option', { value: '' }, '(no board / generic JTAG)');
     h('td', { 'data-no-i18n': '' }, 'integer'); busy.textContent = 'Simulating the current design…';
-    if (!to) return 'Enter a file path inside the project.'; return 'sim'; appLog('Check the workspace.', 'info'); flash('There is already an I/O marker here');`;
+    if (!to) return 'Enter a file path inside the project.'; return 'sim'; appLog('Check the workspace.', 'info'); flash('There is already an I/O marker here');
+    h('span', { text: 'Bits' }); h('b', { text: 'p0', 'data-no-i18n': '' }); h('button', { 'aria-label': 'Close' });`;
   const found = [];
   labelsOf(src, (s) => found.push(s));
   assert.deepEqual(found.sort(), ['(no board / generic JTAG)', 'A folder cannot be moved into itself.', 'Enter a file path inside the project.', 'Rename Folder',
-    'Replace Project', 'Select a top-level module first.', 'Simulating the current design…', 'Use Ctrl+V to paste', 'x', 'Check the workspace.', 'There is already an I/O marker here'].sort());
+    'Replace Project', 'Select a top-level module first.', 'Simulating the current design…', 'Use Ctrl+V to paste', 'x', 'Check the workspace.', 'There is already an I/O marker here',
+    'Bits', 'Close'].sort());
   // the texts the audit found untranslated (#3539)
   const T = {
     'Open a project first': 'Abra primeiro um projeto', 'Simulating the current design…': 'A simular o projeto atual…',
@@ -164,7 +168,8 @@ test('every UI label in the web/js sources has a Portuguese translation', () => 
   // the same in both languages: names, codes, abbreviations
   const SAME = new Set(['work', 'iMPACT', 'OK', 'Footprint', 'Reset', 'MSB', 'LSB', 'Bitstream', 'labels', 'Slew', 'Pull', 'Case', 'Flip-Flops', 'VHDL', 'Verilog', 'ISim', 'Bidir',
     'schematic' /* default architecture name */, 'iMPACT — Boundary Scan', 'Interface' /* the same word in Portuguese */, 'Silinx' /* the Silinx interface: a proper name, #2451 */, 'AMD Vivado' /* a product's name, #1649 */,
-    'bypass' /* iMPACT's device in bypass, as ISE writes it */, 'Quine-McCluskey' /* an algorithm's name, #3939 */, 'Web Serial…' /* the browser's API's name, #5448 */]);
+    'bypass' /* iMPACT's device in bypass, as ISE writes it */, 'Quine-McCluskey' /* an algorithm's name, #3939 */, 'Web Serial…' /* the browser's API's name, #5448 */,
+    'Virtual', 'Bin', 'Hex', 'Dec' /* the same in Portuguese: a virtual device, the numbers' bases, #8959 */]);
   const labels = sourceLabels();
   assert.ok(labels.size > 200, `${labels.size} labels found`);
   const missing = [...labels].filter(([s]) => !SAME.has(s) && !/^[^a-z]*$/.test(s) && t(s) === s).map(([s, f]) => `${f}: ${s}`);
