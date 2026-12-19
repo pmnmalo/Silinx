@@ -151,8 +151,6 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   program's own pin), then SPI1 (GP10, GP11, GP8; SS GP9); **+ I²C** adds I2C0 (SCL GP5, SDA GP4), then I2C1 (GP7, GP6):
   MicroPython's default pins, so that `SPI(0, baudrate=125000)` and `I2C(0, freq=100000)` reach the cable, as
   CircuitPython's `busio.SPI(board.GP18, MOSI=board.GP19, MISO=board.GP16)` and `busio.I2C(board.GP5, board.GP4)` do.
-  On a Pico 2 an SPI transfer of 32 bytes or more, which its firmware gives the DMA, is not simulated yet (a warning
-  says so): split it into shorter ones.
 - **Parts between the boards**: the boards are drawn as Try it draws them, at the circuit's scale, with their
   real pins (D0…D13, A0…; an FPGA board's Pmod pins JA1…, each with its package pin in its tip; the Explorer 16/32's I/O
   pin access headers J46 and J48, each hole a PIC24 pin: P17 is RA0). A Nano sits across a breadboard's channel, an ESP32

@@ -61,6 +61,18 @@ test('#7209 LR as LDAEXB\'s, LDA\'s, STLEX\'s and TT\'s register (GCC\'s, Circui
   assert.match(mcu.cpu.log[0].message, /: undefined instruction 0xE8D0 0xDFCF$/);
 });
 
+test('#9126 regression: LR as MRS\'s register (CircuitPython\'s, its PRIMASK saved there); SP and PC still undefined', async () => {
+  const asm = [
+    fn('mrslr', 'push {lr}\n  cpsid i\n  mrs lr, primask\n  mov r1, lr\n  cpsie i\n  mrs lr, primask\n  mov r2, lr\n  pop {lr}'),
+    fn('mrssp', '.inst.w 0xf3ef8d10'),
+  ].join('');
+  const mcu = await load({ asm, ...M33 });
+  const c = call(mcu, 'mrslr');
+  assert.deepEqual([c.r[1], c.r[2]], [1, 0]);
+  assert.throws(() => call(mcu, 'mrssp'), /did not return/);
+  assert.match(mcu.cpu.log[0].message, /: undefined instruction 0xF3EF 0x8D10$/);
+});
+
 test('#7038 TT, TTT, TTA, TTAT: an address\'s SAU region and security; SG a NOP, BXNS and BLXNS to a Secure address', async () => {
   const SAU = 0xe000edd0;
   const asm = [

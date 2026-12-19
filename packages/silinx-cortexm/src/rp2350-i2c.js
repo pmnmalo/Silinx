@@ -14,10 +14,12 @@
 // TX_EMPTY_CTRL the last command's byte done; RX_FULL the receive FIFO's (16 deep) above IC_RX_TL; START_DET, STOP_DET,
 // ACTIVITY, TX_ABRT, RX_UNDER, RX_OVER and TX_OVER latched. IC_ENABLE cleared while the controller holds the bus keeps it
 // held (the Pico SDK disables it to set the next target between a write with no STOP and its read's repeated START).
+// Its DMA requests (IC_DMA_CR): TX while the transmit FIFO is not full, RX while the receive FIFO is not empty (the
+// DMA's DREQs, rp2350-dma.js).
 //
 // Not modelled, said once: the slave mode (IC_CON's MASTER_MODE clear or SLAVE_DISABLE clear with a slave's request),
-// 10-bit addresses, the general call and START BYTE (IC_TAR's SPECIAL); the DMA requests (IC_DMA_CR) are kept; nor arbitration (one master)
-// or clock stretching (the peripheral answers in time).
+// 10-bit addresses, the general call and START BYTE (IC_TAR's SPECIAL); nor arbitration (one master) or clock
+// stretching (the peripheral answers in time).
 import { Peripheral } from './rp2350-periph.js';
 
 const DEPTH = 16;
@@ -172,7 +174,7 @@ export class I2c extends Peripheral {
     return (this.latched | (empty ? TX_EMPTY : 0) | (this.rxq.length > this.rxTl ? RX_FULL : 0)) >>> 0;
   }
 
-  update() { this.interrupt((this.raw & this.mask) !== 0); }
+  update() { this.interrupt((this.raw & this.mask) !== 0); this.soc.dma?.service(); }
 
   // a CLR_ register's read: its bits cleared, 1 when one was set
   clear(bits, peek) {

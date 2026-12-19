@@ -4,7 +4,8 @@
 // last one plus one; i2c_leds.vhd at 0x42: a byte written on its LEDs, a read its switches), the System's decoders the
 // independent reference, the same as the Pico's (test/system-rp2040-buses.test.js): machine.SPI and machine.I2C (a
 // scan, a write, a read, a memory read with a repeated START, EIO); busio.SPI and busio.I2C (ENODEV); SPI(1)'s modes as
-// the decoder reads MOSI; a transfer of 32 bytes or more, which MicroPython gives the DMA (not modelled yet), said.
+// the decoder reads MOSI; a transfer of 32 bytes or more, which MicroPython and CircuitPython give the DMA
+// (rp2350-dma.js, phase 2b), whole.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -98,15 +99,25 @@ test('#9095 a Pico 2\'s busio.SPI and busio.I2C in CircuitPython on its emulated
   assert.deepEqual([r.rep.warnings, r.rep.errors], [scan.filter(a => a !== 0x42).map(nobody), []]);
 });
 
-test('#9095 a Pico 2\'s SPI(1) in each mode as the System\'s decoder reads MOSI; 40 bytes at once (MicroPython\'s DMA, not modelled yet) said, none on the pins', async () => {
+test('#9095 a Pico 2\'s SPI(1) in each mode as the System\'s decoder reads MOSI; 40 bytes at once, MicroPython\'s and CircuitPython\'s by DMA (phase 2b), whole', async () => {
   for (const mode of [0, 1, 2, 3]) {
     const py = ['from machine import SPI, Pin', 'ss = Pin(9, Pin.OUT, value=1)', `spi = SPI(1, baudrate=125000, polarity=${mode >> 1}, phase=${mode & 1})`, 'ss.value(0)', 'spi.write(b"\\xa5\\x3c\\x81")', 'ss.value(1)', ''].join('\n');
     const { rep } = await run(spiSys({ mode, bus: 'SPI1' }), SPI_PORTS, netOf(SPI_SRC, 'spi_echo'), py, 100);
     assert.deepEqual(rep.spi.map(s => [s.mode, s.hz, s.transfers.map(x => x.mosi)]), [[mode, 125000, [0xa5, 0x3c, 0x81]]], `mode ${mode}`);
     assert.deepEqual([rep.warnings, rep.errors], [[], []], `mode ${mode}`);
   }
-  const py = ['from machine import SPI, Pin', 'ss = Pin(17, Pin.OUT, value=0)', 'spi = SPI(0, baudrate=125000)', 'spi.write(b"\\x11")', 'spi.write(bytes(40))', ''].join('\n');
+  // (40 bytes at once: MicroPython's DMA, its TX and RX channels paced by SPI0's FIFOs; the FPGA's answers each the
+  // last byte plus one)
+  const py = ['from machine import SPI, Pin', 'ss = Pin(17, Pin.OUT, value=0)', 'spi = SPI(0, baudrate=125000)', 'spi.write(b"\\x11")', 'b = bytearray(40)', 'spi.write_readinto(bytes(range(40)), b)', 'print(list(b) == [0x12] + list(range(1, 40)))', ''].join('\n');
   const { rep } = await run(spiSys(), SPI_PORTS, netOf(SPI_SRC, 'spi_echo'), py, 100);
-  assert.deepEqual(rep.spi.map(s => s.transfers.map(x => x.mosi)), [[0x11]]);
-  assert.deepEqual([rep.warnings, rep.errors], [['pico: DMA is not modelled yet: its registers read 0 and ignore writes (at 0x50000000)'], []]);
+  assert.deepEqual(rep.spi.map(s => s.transfers.map(x => [x.mosi, x.miso])), [[[0x11, 0], ...[...Array(40).keys()].map(k => [k, k ? k : 0x12])]]);
+  assert.equal(rep.terminals['pico.repl'], 'True\r\n>>> ');
+  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  // (CircuitPython's busio.SPI: its DMA too)
+  const cp = ['import board, busio, digitalio', 'cs = digitalio.DigitalInOut(board.GP17)', 'cs.switch_to_output(value=False)', 'spi = busio.SPI(board.GP18, MOSI=board.GP19, MISO=board.GP16)', 'while not spi.try_lock():', '    pass',
+    'spi.configure(baudrate=125000)', 'spi.write(b"\\x11")', 'b = bytearray(40)', 'spi.write_readinto(bytes(range(40)), b)', 'print(list(b) == [0x12] + list(range(1, 40)))', ''].join('\n');
+  const c = await run(spiSys({ runtime: 'circuitpython' }), SPI_PORTS, netOf(SPI_SRC, 'spi_echo'), cp, 600);
+  assert.deepEqual(c.rep.terminals['pico.repl'].split('\r\n').slice(0, 2), ['code.py output:', 'True']);
+  assert.deepEqual(c.rep.spi.map(s => s.transfers.length), [41]);
+  assert.deepEqual([c.rep.warnings, c.rep.errors], [[], []]);
 });
