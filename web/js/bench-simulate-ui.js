@@ -44,11 +44,12 @@ export function simulateSystem() {
 // a node's test benches: the simulation sources of its folder (their modules)
 const benchesOf = id => (designState.modules || []).filter(m => m.role === 'sim' && relInNode(m.file, id) != null).map(m => m.name).sort();
 // an FPGA node's test benches, one under the other (#8875, as a single device's Simulation tab: web/js/tasks-sim-rows.js; its
-// modules' hierarchy with each test bench under the module it tests before, #8650): each named with the module it tests, its
+// modules' hierarchy with each test bench under the module it tests before, #8650): each named with the module it tests
+// (`tb : module`, #9131), its
 // instances under it (its unit under test's among them), its ids by its node and its path
 function nodeRows(n) {
   const ids = (rows, at) => rows.map(r => ({ ...r, id: `${at}/${r.label}`, children: ids(r.children, `${at}/${r.label}`) }));
-  return benchRows(app, benchesOf(n.id), ({ name, meta, children }) => ({ id: `sim-tb-${n.id}-${name}`, label: name, meta, ico: 'sim',
+  return benchRows(app, benchesOf(n.id), ({ name, label, children }) => ({ id: `sim-tb-${n.id}-${name}`, label, ico: 'sim',
     children: ids(children, `sim-tb-${n.id}-${name}`), run: async () => { await app.setTop(name, true); return app.runSimulation(name); } }));
 }
 

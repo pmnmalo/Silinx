@@ -2,14 +2,17 @@
 // signals in the Objects panel), dragged into the wave window or added from its menu (recursive: a divider before each
 // instance), its source. With `benches` (the project's test benches, #1161): each one a row, the one simulated here
 // opened as its instances' tree (openBench: again when shown), another one simulated (onBench, a document of its own) when clicked; the rows of
-// the others shown in the Tasks layout only (web/css/tasks.css). mountTree(ctx) is called by mountISim where this
-// code was.
+// the others shown in the Tasks layout only (web/css/tasks.css); `benchTop`: the project's row above them (#9129, the
+// Simulation tab's top row, its [Add] New Test Bench…), `benchLabels`: each test bench's row's name, the module it tests
+// after it (#9131: `tb : module`; the simulated one's row no `(module)` after it, #9130). mountTree(ctx) is called by
+// mountISim where this code was.
 import { esc, h } from './dom.js';
 import { ICON, pathOf } from './isim.js';
+import { icon } from './icons.js';
 
 /** { renderTree, addInstance } of an SSim window. */
 export function mountTree(ctx) {
-  const { st, design, treeEl, benches, onBench, badges, benchMenu, treeMenu, goToSource, current, onOpenSource, openSource, showMenu, renderObjects, instSignals, newRow, rebuildFlat, updateVScroll, invalidate } = ctx;
+  const { st, design, treeEl, benches, benchTop, benchLabels, onBench, badges, benchMenu, treeMenu, goToSource, current, onOpenSource, openSource, showMenu, renderObjects, instSignals, newRow, rebuildFlat, updateVScroll, invalidate } = ctx;
 
   // a module's types after its name, as Design's badges (#1316); a badge's click its `open` (the instance), not the row's
   const badgesHtml = mod => {
@@ -32,14 +35,17 @@ export function mountTree(ctx) {
     if (!m) return;
     e.preventDefault(); showMenu(e.clientX, e.clientY, m);
   });
+  // (the project's row folded by its twisty, #9129)
+  let topOpen = true;
   function renderTree() {
     treeEl.replaceChildren();
+    const labels = benchLabels?.() || new Map();
     const mk = (inst, isTop) => {
       const li = h('li');
       const procs = (inst.procs || []).filter(p => p.kind !== 'glue');
       const hasKids = inst.children.length || procs.length;
       const row = h('div', { class: 'row' + (inst === st.curInst ? ' sel' : ''),
-        html: `<span class="twisty">${hasKids ? (inst._isimOpen === false ? '▸' : '▾') : ''}</span><span class="ico">${isTop ? ICON.top : ICON.inst}</span><span class="lbl">${esc(inst.name)}</span>${isTop ? badgesHtml(inst.module) : ''}<span class="isim-mod">(${esc(inst.module ?? '')})</span>` });
+        html: `<span class="twisty">${hasKids ? (inst._isimOpen === false ? '▸' : '▾') : ''}</span><span class="ico">${isTop ? ICON.top : ICON.inst}</span><span class="lbl">${esc(isTop ? labels.get(inst.module) ?? inst.name : inst.name)}</span>${isTop ? badgesHtml(inst.module) : `<span class="isim-mod">(${esc(inst.module ?? '')})</span>`}` });
       row.title = pathOf(inst);
       if (isTop) badgeClicks(row, inst.module, inst);   // (the simulated module's row only, not its instances': #1365)
       row.draggable = true;
@@ -82,15 +88,32 @@ export function mountTree(ctx) {
     // (the other test benches: a row each, collapsed, simulated (its instances shown) when clicked, #1267)
     const bench = name => {
       const li = h('li', { class: 'task-bench' });
-      const row = h('div', { class: 'row', title: `Simulate ${name}`, html: `<span class="twisty">▸</span><span class="ico">${ICON.top}</span><span class="lbl">${esc(name)}</span>${badgesHtml(name)}` });
+      const row = h('div', { class: 'row', title: `Simulate ${name}`, html: `<span class="twisty">▸</span><span class="ico">${ICON.top}</span><span class="lbl">${esc(labels.get(name) ?? name)}</span>${badgesHtml(name)}` });
       row.addEventListener('mousedown', (e) => { if (!e.button) onBench?.(name); });
       row.addEventListener('contextmenu', (e) => { const m = benchMenu?.(name); if (!m?.length) return; e.preventDefault(); showMenu(e.clientX, e.clientY, m); });
       li.appendChild(row);
       return li;
     };
+    // (under the project's row, when it has one: #9129)
+    const top = benches ? benchTop?.() : null, host = top ? topRow(top) : treeEl;
     const names = benches?.() || [];
-    if (!names.includes(current) && design.top) treeEl.appendChild(mk(design.top, true));
-    for (const n of names) treeEl.appendChild(n === current && design.top ? mk(design.top, true) : bench(n));
+    if (!names.includes(current) && design.top) host.appendChild(mk(design.top, true));
+    for (const n of names) host.appendChild(n === current && design.top ? mk(design.top, true) : bench(n));
+  }
+  // the project's row ({ name, ico, title, add, menu }), its [Add] New Test Bench… (as the Design pane's [Add], #9129);
+  // returns the list under it
+  function topRow({ name, ico, title, add, menu }) {
+    const ul = h('ul', { hidden: !topOpen });
+    const tw = h('span', { class: 'twisty' }, topOpen ? '▾' : '▸');
+    const tag = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: 'New Test Bench…', 'data-tag': 'add' }, 'Add');
+    tag.addEventListener('mousedown', e => e.stopPropagation());
+    tag.addEventListener('click', e => { e.stopPropagation(); add(); });
+    const lbl = h('span', { class: 'lbl', 'data-no-i18n': '' }, name);
+    const row = h('div', { class: 'row', ...(title ? { title } : {}) }, tw, icon(ico), lbl, h('span', { class: 'row-tags' }, tag));
+    tw.addEventListener('mousedown', e => { e.stopPropagation(); topOpen = !topOpen; ul.hidden = !topOpen; tw.textContent = topOpen ? '▾' : '▸'; });
+    row.addEventListener('contextmenu', e => { const m = menu?.(); if (!m?.length) return; e.preventDefault(); showMenu(e.clientX, e.clientY, m); });
+    treeEl.appendChild(h('li', { class: 'isim-project' }, row, ul));
+    return ul;
   }
   function addInstance(inst, recursive, at) {
     const sigs = [];

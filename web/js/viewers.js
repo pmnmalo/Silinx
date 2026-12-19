@@ -13,6 +13,9 @@ import * as wiz from './wizards.js';
 import { countEvent } from './analytics.js';
 import { S, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, withPrimitives } from './app.js';
 import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
+import { benchLabel, benchUuts } from './tasks-sim-rows.js';
+import { projectDef } from './task-hierarchy.js';
+import { newBench } from './tasks-sim.js';
 import { appLog, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { generateSimModel, readBuildFile, runImpl } from './implement.js';
@@ -289,12 +292,16 @@ async function runSimulationInner(mod, model, stale) {
       };
       // (the project's test benches in its tree, another one simulated in a document of its own: #1161)
       const benches = () => designState.modules.filter(m => m.role === 'sim').map(m => m.name).sort(naturalCompare);
+      // (above them the project's row, as the Simulation tab's list, its [Add] New Test Bench…, #9129; each named with the
+      // module it tests, #9131: web/js/tasks-sim-rows.js)
+      const benchTop = () => (S.project ? { ...projectDef(S.project, [], 'isim'), name: S.project.name, add: () => newBench(app), menu: () => asSsim(treeItems(app)) } : null);
+      const benchLabels = () => { const names = benches(); const uuts = benchUuts(app, names); return new Map(names.map(n => [n, benchLabel(n, uuts.get(n))])); };
       const view = mountISim(el, { design, sim, title: mod, initialRun: 1_000_000, stimuli, wcfg: wcfgFiles(mod), onOpenSource: ref => ref?.file && openFile(ref.file, ref.line),
         // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
         // Run to Cursor's line, its editor's cursor's)
         breakpoints: () => simulateSettingsOf(S.project, { nodes: [] }).breakpoints, onStop: s => markStopLine(s),
         cursor: file => cursorAt(file), onRunEnd: () => coverage?.afterRun(mod),
-        benches, onBench: name => { const d = findDoc(`isim:${name}`); if (d) openDoc({ id: d.id }); else runSimulation(name); },
+        benches, benchTop, benchLabels, onBench: name => { const d = findDoc(`isim:${name}`); if (d) openDoc({ id: d.id }); else runSimulation(name); },
         // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
         // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)
         badges: name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id }) },
