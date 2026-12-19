@@ -6,7 +6,7 @@ import fsp from 'node:fs/promises';
 import * as P from './projects.js';
 import { toolError, projectText, elaborateView, systemFileArg, viewSourcesOf } from './mcp-util.js';
 import { readBenchModel, isSystemSource } from '../core/bench-doc.js';
-import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
+import { SYSTEMS_OFF } from '../core/build-channel.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/bench-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
 import './esp32-spawn.js';   // (an ESP32's MicroPython in a Node Worker, #5495)
@@ -20,7 +20,7 @@ import { flattenBench } from '../core/bench-flatten.js';
 import { benchTexts } from './bench-texts.js';
 
 const CIRCUIT = /\.circ\.json$/i;
-import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/bench-alone.js';
+import { benchRunsHere, runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/bench-alone.js';
 import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/bench-stimulus.js';
 import { debugRun, memoryText } from './mcp-bench-debug.js';
 import { nsText } from '../core/bench-expect.js';
@@ -132,7 +132,6 @@ async function checkFpgas(name, sys, run) {
  * the interface's), its errors the tool's.
  */
 export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null, engines = {}, timing = {}, check = false } = {}) {
-  if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
@@ -143,6 +142,8 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const texts = system || !CIRCUIT.test(at) ? null : await benchTexts(name, await P.fileTree(name), at);
   const r = system ?? readBenchModel(texts?.[at] ?? await projectText(name, at, `no bench '${file}' in the project '${name}'`), { path: at, project: name, circuits: texts });
   if (r.error) throw toolError(`${at}: ${r.error}`);
+  // (a bench of several devices not in a release yet, #5202; a single device's runs, #8937)
+  if (!benchRunsHere(r.system)) throw toolError(SYSTEMS_OFF);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
   // (its circuit nodes' own parts, #6559: its part packages and KiCad parts, as try_it reads them)
   await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);

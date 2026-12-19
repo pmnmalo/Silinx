@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv, startApp } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
+import { benchRunsHere } from '../core/bench-alone.js';
 import { buildChannel, setBuildChannel, systemsOn, channelFromEnv, SYSTEMS_IN_RELEASE, SYSTEMS_OFF, TEACHING_SHOWN, teachingOn, setTeaching } from '../core/build-channel.js';
 import { createRefusal, offeredExamples, SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER } from '../core/examples.js';
@@ -113,4 +114,28 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
   const c = await call('check_drawing', { project: 'ua', file: 'bench.circ.json' });
   assert.equal(c.isError, false, c.text);
   assert.equal(c.text.split('\n').at(-1), 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).');
+});
+
+test('#8937 benchRunsHere: every System in the development build; in a release a single device\'s alone, with its circuit', () => {
+  const fpga = { id: 'basys2', kind: 'fpga' }, uno = { id: 'uno', kind: 'mcu' }, c = { id: 'bench', kind: 'circuit' };
+  const cases = [{ nodes: [fpga] }, { nodes: [uno, c] }, { nodes: [c] }, { nodes: [fpga, uno] }, { nodes: [fpga, { id: 't', kind: 'terminal' }] }, { nodes: [uno, { id: 'm', kind: 'broker' }] }, null];
+  assert.deepEqual(cases.map(benchRunsHere), cases.map(() => true));
+  setBuildChannel('release');
+  try { assert.deepEqual(cases.map(benchRunsHere), [true, true, true, false, false, false, true]); } finally { setBuildChannel('dev'); }
+});
+
+test('#8937 try_it of a single FPGA project in a release: runs as in the development build (no "several devices" refusal); a bench of several devices still refused', async () => {
+  assert.equal((await call('new_project_from_example', { name: 'bk', example: 'blinky-fpga' })).isError, false);
+  const dev = await call('try_it', { project: 'bk', device: 'basys2', time_ns: 1e6 });
+  assert.equal(dev.isError, false, dev.text);
+  setBuildChannel('release');
+  try {
+    const r = await call('try_it', { project: 'bk', device: 'basys2', time_ns: 1e6 });
+    assert.equal(r.isError, false, r.text);
+    assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+    assert.deepEqual(r.data.boards, dev.data.boards);
+    // (uart-avr's bench, an Arduino and a terminal, made in the development build: refused in a release)
+    const two = await call('try_it', { project: 'ua', bench: 'bench.circ.json', time_ns: 1e6 });
+    assert.deepEqual([two.isError, two.text], [true, `try_it: ${OFF}`]);
+  } finally { setBuildChannel('dev'); }
 });

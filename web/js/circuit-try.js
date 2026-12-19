@@ -41,7 +41,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   let following = null;                // (a shared project's owner's bench run, put on this one once it runs, #8478)
   // (a single FPGA project's bench its own System, #7785: its board's node the project's device, core/project-bench-model.js)
   const benchHere = () => {
-    const b = opts.bench?.(), single = b && !b.system && b.path === BENCH_PATH && systemsOn() ? singleBenchSystem(b.project, M(), b.path) : null;
+    const b = opts.bench?.(), single = b && !b.system && b.path === BENCH_PATH ? singleBenchSystem(b.project, M(), b.path) : null;
     return b && benchRuns(M(), b.path, single ?? b.system) ? { ...b, system: single ?? b.system, single: !!single } : null;
   };
   // (each oscilloscope's view while trying it: its settings from its part's, changed by its keys for the run alone, #8799)

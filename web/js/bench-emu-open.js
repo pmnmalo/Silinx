@@ -16,9 +16,9 @@ import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { flattenBench } from '/core/bench-flatten.js';
-import { runningSystem } from '/core/bench-alone.js';
+import { benchRunsHere, runningSystem } from '/core/bench-alone.js';
 import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/bench-models.js';
-import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
+import { SYSTEMS_OFF } from '/core/build-channel.js';
 
 // the project's circuits as last read, { path: text }: a bench's sub-circuits, their devices its own (#7716, #7852)
 const benchCircuits = () => Object.fromEntries(Object.entries(designState.viewTexts || {}).filter(([f]) => /\.circ\.json$/i.test(f) && !/^build\//.test(f)));
@@ -70,7 +70,6 @@ async function modelNetlists(sys, models, name) {
  *  nodes that run; `run()` what it reads), prepare(system), models() }: the bench's Try it's on its own drawing (#7785,
  *  web/js/circuit-try-bench.js). */
 export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Try it', reopen = true } = {}) {
-  if (!systemsOn()) { logError(`Try it: cannot run ${path}: ${SYSTEMS_OFF}`); return null; }
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none; the bench's
   // Try it's drawing not opened again, `reopen` false: its editor is the one trying it)
   if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes, { reopen })) return null;
@@ -85,6 +84,8 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
     // (a bench-only project's, its bench not open: its cables its links, from the bench just read, #6654)
     sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(flattenBench(normalizeCircuit(JSON.parse(text)), benchCircuits()).model) }, { isBoard: t => isNodePart(partDef(t)) });
   }
+  // (a bench of several devices not in a release yet, #5202; a single device's runs, #8937)
+  if (!benchRunsHere(sys)) { logError(`Try it: cannot run ${path}: ${SYSTEMS_OFF}`); return null; }
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
   // (its messages' name: the bench's Try it's, its devices' (#7785; Emulate Bench's, Emulate Node's before #8051 phase 5)
   const said = `${as}: ${nodes?.join(', ') ?? 'bench'}`;
