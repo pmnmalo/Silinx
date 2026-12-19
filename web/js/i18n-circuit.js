@@ -1,4 +1,5 @@
 // Portuguese strings of the digital circuit editor (web/js/circuit-editor.js, #3897; merged into the dictionary of i18n.js).
+import { t } from './i18n.js';
 export const CIRCUIT_PT = {
   // (Identify, #8232, a late dictionary's: its dialogs open after the start-up: web/js/board-identify-ui.js, Program's Use Another Board, Properties' USB serial)
   'Identify the Board': 'Identificar a Placa', 'Add a Board…': 'Acrescentar uma Placa…', 'Identify…': 'Identificar…', 'Show Sign': 'Mostrar Sinal',   // (not 'Signal', the noun's elsewhere: Sinal)
@@ -645,7 +646,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one (.+) at a time$/, 'o mspdebug e o MSP430Flasher não escolhem um eZ-FET pelo seu número de série: ligue uma $1 de cada vez'],
   [/^its sign needs OpenOCD on the local server: (.+)$/, 'o seu sinal precisa do OpenOCD no servidor local: $1'],
   [/^Identify (\w+): no (.+) connected$/, 'Identificar $1: nenhuma $2 ligada'],
-  [/^Identify (\w+): (.+)$/, 'Identificar $1: $2'],
+  [/^Identify (\w+): (.+)$/, (m, n, r) => `Identificar ${n}: ${t(r)}`],
   // (the component view's status line, #6590, its singulars and plurals, #6718)
   [/^(\d+) (components?) · (\d+) (links?)$/, (m, a, c, b, l) => `${a} ${c === 'component' ? 'componente' : 'componentes'} · ${b} ${l === 'link' ? 'ligação' : 'ligações'}`],
   [/^(\d+) (other parts?): Components again shows (?:it|them)$/, (m, k, o) => (o === 'other part' ? `${k} outra peça: Componentes de novo mostra-a` : `${k} outras peças: Componentes de novo mostra-as`)],

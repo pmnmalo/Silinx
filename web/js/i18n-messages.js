@@ -143,4 +143,23 @@ export const MESSAGES_PT_PATTERNS = [
   // a page left open across an upgrade (#4754)
   [/^This page is Silinx (\S+); the server is Silinx (\S+)\. Reload the page\?$/, 'Esta página é do Silinx $1; o servidor é do Silinx $2. Recarregar a página?'],
   [/^This page is Silinx (\S+), the server Silinx (\S+): reload the page to use it \(its requests may be refused until then\)\.$/, 'Esta página é do Silinx $1, o servidor do Silinx $2: recarregue a página para o usar (até lá, os seus pedidos podem ser recusados).'],
+  // the messages written as template literals that the stricter scan found untranslated (#8959)
+  [/^Changed since:\n([\s\S]*)\n\nUndo \/ Redo anyway \(those changes are lost\)\?$/, 'Alterado desde então:\n$1\n\nAnular / Refazer mesmo assim (essas alterações perdem-se)?'],
+  [/^Erase the (.+) and write (.+)\?\n\nThe design will then load automatically at power-up when the board's mode jumper is set to ROM \(Basys2: JP3\)\.\nTip: use "Back up PROM" first if it holds something you want to keep\.$/,
+    'Apagar a $1 e escrever $2?\n\nO projeto passa a carregar automaticamente ao ligar quando o jumper de modo da placa estiver em ROM (Basys2: JP3).\nSugestão: use primeiro "Copiar PROM" se ela tiver algo que queira manter.'],
+  [/^(\S+): (\S+) uses (\d+) pin\(s\) that are not on the (.+) \(constraints made for another board\): (.+)$/, '$1: $2 usa $3 pino(s) que não existem na $4 (restrições feitas para outra placa): $5'],
+  [/^(\S+) assigns (\d+) pin\(s\) that do not exist on the (.+) \((.+)\)\.\n\nRegenerate the constraints from the (.+) pin table now\? \(ports are matched by name: clk, led, sw, btn, seg, an…\)$/,
+    '$1 atribui $2 pino(s) que não existem na $3 ($4).\n\nRegenerar agora as restrições a partir da tabela de pinos da $5? (os portos são associados pelo nome: clk, led, sw, btn, seg, an…)'],
+  [/^'(.+)' is not the top-level module of the implementation\.\nSet it as top and continue\?$/, "'$1' não é o módulo de topo da implementação.\nDefini-lo como topo e continuar?"],
+  [/^The target changed to the (.+)\.\nPin locations \(LOC\) in the constraints file are board specific\.\n\nRegenerate (.+) from the (.+) pin table\? \(ports are matched by name: clk, led, sw, btn, seg, an…\)$/,
+    (m, b, f, b2) => `O alvo mudou para a ${b}.\nAs localizações dos pinos (LOC) no ficheiro de restrições são próprias de cada placa.\n\nRegenerar ${f === 'the UCF' ? 'o UCF' : f} a partir da tabela de pinos da ${b2}? (os portos são associados pelo nome: clk, led, sw, btn, seg, an…)`],
+  [/^Placing (.+)$/, (m, w) => `A colocar ${t(w)}`],
+  [/^Started : "(.+)" of (.+)\.$/, (m, w, n) => `Iniciado : "${t(w)}" de ${n}.`],
+  [/^Process "(.+)" failed$/, (m, w) => `Processo "${t(w)}" falhou`],
+  [/^Process "(.+)" completed successfully(?: with (\d+) warning\(s\))?$/, (m, w, n) => `Processo "${t(w)}" concluído com sucesso${n ? ` com ${n} aviso(s)` : ''}`],
+  // the server's reasons the audit found English inside translated lines (#8959; the others: the issue's follow-up)
+  [/^no Identify sign for the board (\S+)$/, 'nenhum sinal de Identificar para a placa $1'],
+  [/^its upload needs arduino-cli on the local server: ([\s\S]*)$/, (m, r) => `o seu carregamento precisa do arduino-cli no servidor local: ${t(r)}`],
+  [/^project '(.+)' not found$/, "projeto '$1' não encontrado"],
+  [/^the Silinx toolchain made no bitstream of the identifying design$/, 'a Toolchain Silinx não fez nenhum bitstream do projeto de identificação'],
 ];
