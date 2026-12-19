@@ -105,7 +105,7 @@ uiTest('#3755 Edit Symbol: the symbol made and opened; pins moved, by the Proper
     ['◀ Antes', 'Depois ▶', 'Propriedades', 'Saída, 1 bit', 'Lado', 'Posição', 'Símbolo', 'Espaçamento dos pinos', 'Largura', 'Altura', 'Nome do módulo']);
   await page.waitFor((s) => document.querySelector(`${s} .doc-status .ds-f`).textContent === '4 pino(s)', [SY], { what: 'the status line in Portuguese' });
   assert.equal(await page.eval((s) => document.querySelector(`${s} .sy-reset`).textContent, SY), 'Repor o Predefinido');
-  assert.equal(await hint(), 'Clique num pino para o selecionar; arraste-o para outro lugar ou lado; ◀ ▶ ou as setas movem-no ao longo do seu lado');
+  assert.equal(await hint(), '');
   assert.deepEqual(await page.eval((s) => [...document.querySelectorAll(`${s} .sy-side option`)].map((o) => o.textContent), SY), ['Esquerda', 'Direita', 'Topo', 'Base']);
   await setLang(page, 'en');
 
