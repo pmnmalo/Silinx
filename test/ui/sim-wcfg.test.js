@@ -69,7 +69,8 @@ for (const ui of ['silinx', 'tasks']) {
     assert.deepEqual({ ...bar, titles: null }, { titles: null, last: true, more: ['Wave configuration (save, load)', 'menu', 'false'], firstLine: true, atRight: true, clear: true });
     if (ui === 'tasks') assert.ok(await page.eval(() => !!document.querySelector('.doc:not([hidden]) .isim-wavewin > .caption .tb-more-btn')));
     const status = await statusLine(page);
-    assert.deepEqual(status, { shared: true, fields: ['Sim Time: 1,000,000 ps', ''] });
+    // (no marker: no delta field, #8953, #9066)
+    assert.deepEqual(status, { shared: true, fields: ['Sim Time: 1,000,000 ps', null] });
     // the menu: closed at first; ⋮ opens it, with its two entries and their tooltips; Esc closes it
     assert.equal(await menuOpen(page), false);
     await page.click(MORE);
@@ -133,7 +134,9 @@ for (const ui of ['silinx', 'tasks']) {
     assert.deepEqual(await rows(page), saved);
     assert.match(await lastIsimLine(page), /^Wave configuration basys2\/sim\/tb_top\.wcfg loaded: \d+ signals, 2 markers$/);
     // the status line: as before, the markers' delta now shown
-    assert.deepEqual((await statusLine(page)).fields[0], status.fields[0]);
+    const loadedStatus = await statusLine(page);
+    assert.deepEqual(loadedStatus.fields[0], status.fields[0]);
+    assert.match(loadedStatus.fields[1], /^Marker: .* Δ = /);
     // in Portuguese: the ⋮, its entries, the dialogs; saved again over it: asked first
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((m) => document.querySelector(m)?.title === 'Configuração de formas de onda (guardar, carregar)', [MORE], { what: 'Portuguese' });
