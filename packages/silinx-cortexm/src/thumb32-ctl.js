@@ -36,7 +36,7 @@ export function branchControl(cpu, hw1, hw2) {
   }
   if ((hw1 & 0xffe0) === 0xf3e0 && (hw2 & 0x3000) === 0) {
     const rd = (hw2 >>> 8) & 15;
-    if (rd >= 13) throw undefined32(hw1, hw2);
+    if (rd === 13 || rd === 15) throw undefined32(hw1, hw2);   // (LR allowed, #9126)
     cpu.r[rd] = mrs(cpu, hw2 & 0xff, hw1, hw2);
     return 1;
   }

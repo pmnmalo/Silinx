@@ -11,8 +11,10 @@
 // interrupts: TXRIS while the transmit FIFO is half empty or less, RXRIS while the receive FIFO is half full or more,
 // RORRIS; RTRIS (the receive timeout) is not raised.
 //
-// Not modelled, said once: the slave mode (MS), the TI and National Microwire formats (FRF), the loopback (LBM); the DMA
-// requests (SSPDMACR, set by the Pico SDK's spi_init whatever the transfer) are kept, the DMA not modelled yet.
+// Its DMA requests (SSPDMACR): TX while the transmit FIFO is not full, RX while the receive FIFO is not empty (the DMA's
+// DREQs, rp2350-dma.js, asked again at each change).
+//
+// Not modelled, said once: the slave mode (MS), the TI and National Microwire formats (FRF), the loopback (LBM).
 import { Peripheral } from './rp2350-periph.js';
 
 const TFE = 1, TNF = 2, RNE = 4, RFF = 8, BSY = 0x10;
@@ -125,7 +127,7 @@ export class Spi extends Peripheral {
     return (this.ror ? RORIM : 0) | (this.rxq.length >= DEPTH / 2 ? RXIM : 0) | (this.txq.length <= DEPTH / 2 ? TXIM : 0);
   }
 
-  update() { this.interrupt((this.ris & this.imsc) !== 0); }
+  update() { this.interrupt((this.ris & this.imsc) !== 0); this.soc.dma?.service(); }
 
   read(off, peek) {
     switch (off) {
@@ -177,7 +179,7 @@ export class Spi extends Peripheral {
       case 0x10: this.cpsr = value & 0xfe; break;
       case 0x14: this.imsc = value & 0xf; break;
       case 0x20: if (value & RORIM) this.ror = 0; break;
-      case 0x24: this.dmacr = value & 3; break;   // (kept: a transfer by DMA is said by the DMA's block, not modelled)
+      case 0x24: this.dmacr = value & 3; break;   // (its DREQs, rp2350-dma.js)
       default: break;
     }
     this.update();
