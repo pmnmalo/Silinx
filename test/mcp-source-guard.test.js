@@ -76,7 +76,7 @@ test('#7863 write_file and add_to_project: a new file its device does not take r
 test('#7863 a micro:bit takes no drawing (no code of it is made): new_source and write_file refuse a state diagram alike; an STM32 takes one (#7842)', async () => {
   await ok('new_project', { name: 'mb', board: 'microbit-v2' });
   // (the old code made it: new_source let every drawing into a microcontroller)
-  await fails('new_source', { project: 'mb', type: 'fsm', name: 'seq' }, 'new_source: Finite State Machine (FSM): not a source of an nRF52 (micro:bit)');
+  await fails('new_source', { project: 'mb', type: 'fsm', name: 'seq' }, 'new_source: microbit/seq.fsm.json: a state diagram is not a source of an nRF52 (micro:bit): it takes .py, .txt and .csv');
   await fails('write_file', { project: 'mb', path: 'microbit/seq.fsm.json', text: '{}' }, 'write_file: microbit/seq.fsm.json: a state diagram is not a source of an nRF52 (micro:bit): it takes .py, .txt and .csv');
   assert.doesNotMatch((await ok('project_info', { project: 'mb' })).text, /WARNING/);
   await ok('new_project_from_example', { name: 'nu', example: 'blinky-nucleo' });
