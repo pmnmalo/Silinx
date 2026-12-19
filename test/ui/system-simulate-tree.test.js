@@ -34,7 +34,8 @@ const term = (page) => page.eval((d) => document.querySelector(`${d} .sys-term-o
 // names not translated)
 // (the FPGA's test benches under its row, none in this example: no longer its design's hierarchy, #8875)
 const FPGA_HIER = [];
-const EN = ['SysSim', '  Simulation Properties…', '  Simulate Bench', '  uno (Arduino Uno)', '    Try it', '    Simulate Node', '  fpga (Digilent Basys2)', ...FPGA_HIER, '    Try it', '    Simulate Node'];
+// (no Try it row of a device, #8966: no process tree has one, #8444)
+const EN = ['SysSim', '  Simulation Properties…', '  Simulate Bench', '  uno (Arduino Uno)', '    Simulate Node', '  fpga (Digilent Basys2)', ...FPGA_HIER, '    Simulate Node'];
 
 uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a document of its own, the Simulation Properties (the nodes, the time, a stimulus file); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysSim', template: 'uart-avr' });
@@ -93,7 +94,7 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'Propriedades da Simulação…'), [TREE], { what: 'Portuguese' });
-  assert.deepEqual(await rows(page), ['SysSim', '  Propriedades da Simulação…', '  Simular a Bancada', '  uno (Arduino Uno)', '    Experimentar', '    Simular o Nó', '  fpga (Digilent Basys2)', ...FPGA_HIER, '    Experimentar', '    Simular o Nó']);
+  assert.deepEqual(await rows(page), ['SysSim', '  Propriedades da Simulação…', '  Simular a Bancada', '  uno (Arduino Uno)', '    Simular o Nó', '  fpga (Digilent Basys2)', ...FPGA_HIER, '    Simular o Nó']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });

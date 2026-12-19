@@ -14,7 +14,7 @@ async function tryDevice(n, { model = null } = {}) {
   return (await tried()).tryIt({ node: n, model });
 }
 
-// (a bench's node tried on its board: an FPGA, a microcontroller; a circuit's is its circuit's, web/js/device-try-ui.js)
+// (a bench's node tried on its board: an FPGA, a microcontroller; a circuit's is its circuit's: the bench's Try it)
 const TRIED = ['fpga', 'mcu'];
 
 /** A device's Try it in its row's menu (`n` a bench's node, else the project's own device), or null: none. */

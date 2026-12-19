@@ -194,7 +194,7 @@ export const SURFACE_PARITY = {
     'Build All': ['run_process'], 'Connected Boards': ['program_board'], 'Program': ['program_board'], 'Program Node': ['program_board'],
     'Program All': ['program_board'], 'Compile PS Program': ['run_process'], 'Run PS Program': ['program_board'],
     'Simulate Bench': ['simulate'], 'Simulate Node': ['simulate'], 'Simulation Properties…': ['set_process_properties'],
-    'Try it': ['try_it'], 'Try it Properties…': ['set_process_properties'],
+    'Try it Properties…': ['set_process_properties'],   // (no Try it row: no process tree has one, #8444, #8966; its row's menu's)
     'Firmware: *': { view: VIEW, tools: ['project_info'] },   // (a firmware made outside Silinx: nothing to build, its file said)
     // (a process's menu, and a hierarchy row's run: its own process's tools)
     ...Object.fromEntries(['Menu', 'Row'].flatMap((m) => [[`${m} > Run`, ['run_process']], [`${m} > Rerun`, ['run_process']], [`${m} > Stop`, STOP],
