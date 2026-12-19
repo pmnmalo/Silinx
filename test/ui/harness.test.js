@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
-import { ROOT, BROWSER, findChrome, missingDependencies, dependenciesMessage, setupUi, uiTest, loadFailure, reportOnlyMessage } from './harness.js';
+import { ROOT, BROWSER, findChrome, missingDependencies, dependenciesMessage, setupUi, uiTest, loadFailure, reportOnlyMessage, engineWarning } from './harness.js';
 
 const skip = BROWSER === 'chrome' && !findChrome() ? 'Google Chrome / Chromium not found (set CHROME_PATH): UI tests skipped' : undefined;
 
@@ -42,6 +42,21 @@ test('reportOnlyMessage: WebKit\'s and Firefox\'s lines of a report-only policy,
     'This requires a TrustedHTML value else it violates the following Content Security Policy directive: "require-trusted-types-for \'script\'"',
     'TypeError: x is undefined',
   ]) assert.equal(reportOnlyMessage(text), false, text);
+});
+
+// (#9009) Firefox's warning of a reordered microtask (Mozilla's bug 2093538), as Firefox logs it while Import Project's check
+// inflates a zip's silinx.json: the engine's, not a page warning; any other warning, or the same words in the page's own, one
+test('engineWarning: Firefox\'s reordered microtasks, never another warning', () => {
+  for (const text of [
+    '[JavaScript Warning: "The execution of microtasks on this page was reordered to avoid unsafe execution." {file: "http://127.0.0.1:64897/" line: 0}]',
+    '[JavaScript Warning: "The execution of microtasks on this page was reordered to avoid unsafe execution."]',
+  ]) assert.equal(engineWarning(text), true, text);
+  for (const text of [
+    'The execution of microtasks on this page was reordered to avoid unsafe execution.',
+    '[JavaScript Warning: "The execution of microtasks on this page was reordered to avoid unsafe execution. And more."]',
+    '[JavaScript Warning: "unreachable code after return statement" {file: "http://127.0.0.1:41365/js/app.js" line: 3}]',
+    'WARNING: Import Project: the zip has no silinx.json',
+  ]) assert.equal(engineWarning(text), false, text);
 });
 
 // (#4428) WebKit's failed loads from the local server (as CI's log said them): run once more, as a crashed page; any other
