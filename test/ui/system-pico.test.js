@@ -1,5 +1,5 @@
 // UI (#5494): a System's RP2040 node. On a multi-device project's bench (the Circuit editor, #6590): a Raspberry Pi Pico placed
-// from the Parts panel's Boards (a node of the System, pico, in MicroPython, its UART0 and UART1; no SPI or I²C yet) and a
+// from the Parts panel's Boards (a node of the System, pico, in MicroPython, its UART0 and UART1; + SPI and + I²C its buses, #9095) and a
 // Terminal; its Properties (its program a .py of its folder), cabled to the terminal by the Cable tool, saved as the format
 // has it; Simulate Bench runs its .py on MicroPython's firmware (rp2040js): the program's bytes in the terminal, its REPL's
 // console a terminal of its own, a line typed to the terminal echoed back in upper case; no warnings. Its Python firmware
@@ -94,11 +94,12 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   const pico = await place(page, 'pico', 0, 0);
   const tm = await place(page, 'terminal', 0, 12);
   assert.deepEqual([pico.label, tm.label], ['pico', 'term']);
-  // its Properties: its program, its language, its Python firmware; its UARTs, + GPIO alone (no SPI nor I²C yet)
+  // its Properties: its program, its language, its Python firmware; its UARTs, + GPIO, + SPI and + I²C (#9095: its buses)
   await select(page, 'pico');
   assert.deepEqual(await nodeProps(page), [['Firmware', 'firmware', ''], ['Base language', 'lang', ['', ['(default)', 'MicroPython']]], ['Python firmware', 'runtime', ['', ['(default)', 'MicroPython', 'CircuitPython']]]]);
   assert.deepEqual(await page.eval((ed) => [[...document.querySelectorAll(`${ed} .circ-selection .circ-iface`)].map((t) => t.textContent), [...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].map((b) => b.textContent.trim())], ED),
-    [['UART UART0', 'UART UART1'], ['+ GPIO']]);
+    [['UART UART0', 'UART UART1'], ['+ GPIO', '+ SPI', '+ I²C']]);
+  assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].find((b) => b.textContent.trim() === '+ I²C').title, ED), 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)');
   // in Portuguese
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -107,6 +108,8 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
     assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="pico"]`).title, ED), 'Raspberry Pi Pico: clique nela e depois no desenho (Esc: terminar)');
     assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => i.closest('.asm-field').querySelector('span').textContent), ED),
       ['Firmware', 'Linguagem de base', 'Firmware Python']);
+    // (its buses' titles, #9095)
+    assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].at(-1).title, ED), 'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GP5, SDA GP4) ou I2C1 (GP7, GP6)');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

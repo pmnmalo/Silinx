@@ -354,9 +354,27 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
 - **Its pins** are GP0..GP22, GP25 (the LED) and GP26..GP28, at 3.3 V; a pin MicroPython gives a UART is that UART's frames
   (UART0 on GP0/GP1, UART1 on GP4/GP5 by default, the device's interfaces). rp2040js raises a UART's TX interrupt again as soon
   as it is cleared, which hangs MicroPython's interrupt-driven write: the adapter raises it when a byte leaves, as the PL011 does.
+- **Its SPI and I²C** (#9095, `core/bench-sim-rp2040-buses.js`) are the interfaces an SPI or I²C cable takes, the Pico the
+  master, on MicroPython's default pins (the Pico SDK's `pico.h`): `SPI0` (SCK GP18, MOSI GP19, MISO GP16, SS GP17), `SPI1`
+  (SCK GP10, MOSI GP11, MISO GP8, SS GP9), `I2C0` (SCL GP5, SDA GP4), `I2C1` (SCL GP7, SDA GP6); `SPI(0)` and `I2C(0)` with
+  no pins reach them. rp2040js's SPI and I²C masters become their
+  pins' waveforms, as an AVR's SPI and TWI do: a frame the program writes is SCK's and MOSI's at the SPI's rate
+  (clk_peri / (CPSDVSR (1 + SCR))) and mode, MSB first, its 4 to 16 bits; MISO is read at each sampling edge from the
+  levels the cable gave it, the frame given back to the program at its end (MicroPython's DMA for a long transfer too).
+  Each I²C step (a START, a repeated START, an address, a byte written or read, a STOP) is SCL's and SDA's waveforms at the
+  rate of its SCL counts (clk_sys / (HCNT + LCNT)), each line pulled low or released to the cable's pull-up; SDA is read
+  in the middle of SCL high. The chip select is the program's own pin (CSn is not driven, as MicroPython and
+  CircuitPython leave it). MicroPython's `I2C.scan()` probes with its own bit-banged I²C on the pins as GPIOs, as on
+  the board. An I²C cable's pull-ups hold the Pico's SCL and SDA at 1 while nothing drives them (CircuitPython's
+  `busio.I2C` refuses a bus with none). The adapter mends three of rp2040js's: its SPI's modes 2 and 3 swapped, its
+  master bit read in SSPCR0 (MS is SSPCR1's; a master's lines are driven while it is disabled, as the PL022's output
+  enables follow MS alone), and an I²C's abort that leaves TX_EMPTY clear (the Pico SDK waits for it: a NACKed address
+  timed out, ETIMEDOUT, where the board says EIO). The masters only, Motorola's SPI format only, one I²C master and no
+  clock stretching.
 - **Its ADC's inputs** (GP26..GP28) read their pins' levels, 0 V or 3.3 V (a bench's cables are digital); its temperature
   sensor 27 °C. A floating input reads its pull-up (rp2040js's input stays low otherwise).
-- **What it does not model yet:** the second core (`_thread`), SPI and I²C on its cables, and the file system kept between runs.
+- **What it does not model yet:** the second core (`_thread`), SPI's and I²C's peripheral modes, and the file system kept
+  between runs.
 
 #### CircuitPython (#5697)
 
@@ -381,7 +399,8 @@ written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and 
   bar's escapes taken out; then "Code done running." and, at a key, its REPL. A traceback is its error.
 - **Its modules taught** run on the device's pins and cables, each tested against the simulation
   (`test/system-sim-circuitpython.test.js`): `board`, `digitalio` (pulls too), `analogio.AnalogIn` (0 V or 3.3 V),
-  `pwmio.PWMOut`, `time`, `busio.UART`; `busio.SPI` and `busio.I2C` as MicroPython's: not on its cables yet.
+  `pwmio.PWMOut`, `time`, `busio.UART`; `busio.SPI` and `busio.I2C` on its SPI and I²C cables, as MicroPython's (#9095:
+  `test/system-rp2040-buses.test.js`; an absent I²C address is ENODEV, "No such device", as CircuitPython says it).
 - **A real Pico** (Program Node, MCP `program_board`, `server/circuitpy-copy.js`): the local server copies the program as
   `code.py` and its folder's other `.py` files to the CIRCUITPY drive mounted (macOS `/Volumes`, Linux's media folders,
   Windows' drives; told by its `boot_out.txt`); CircuitPython runs it again. None mounted, or the browser edition: the
@@ -1438,8 +1457,8 @@ back end, above).
   - The microcontrollers' GPIO pins are pins in both emulators (their ports' listeners).
   - A microcontroller is therefore the master of an SPI or I²C cable and the FPGA its peripheral (`core/bench-check.js`),
     on the buses its board lists: the AVR's, the PIC24's, the ESP32s', the micro:bit's, the STM32s', the MSP430s' and the
-    Pico 2's (`core/bench-doc.js` MCU_BOARDS `spis`, `i2cs`). The Pico and the Pico W have no SPI or I²C cable yet: their
-    boards list no bus, and rp2040js's SPI and I²C are masters whose pins are not joined to a cable (#9095). The Pico 2's
+    Picos' (`core/bench-doc.js` MCU_BOARDS `spis`, `i2cs`). The Pico's and the Pico W's are rp2040js's SPI and I²C
+    masters as their pins' waveforms (#9095, the RP2040 device above). The Pico 2's
     and the Pico 2 W's buses are its behavioural engine's (Silinx's `machine`, where MicroPython's firmware cannot be
     read); on its emulated firmware SPI and I²C are not modelled yet (a warning when the program reaches one, its Pico 2
     device above).
@@ -3873,8 +3892,8 @@ changelog fragment.
 - The ESP32 runs MicroPython in WebAssembly, with a virtual time per line through `sys.settrace`, under JSPI or in a
   Worker of its own. The Pico runs MicroPython's real firmware on rp2040js and comes first in phase 4.
 - Implement Bench builds every FPGA device of the bench (phase 3, done).
-- A microcontroller is the master of SPI and I²C cables, and the FPGA is the peripheral (the Pico and the Pico W: no
-  SPI or I²C cables yet).
+- A microcontroller is the master of SPI and I²C cables, and the FPGA is the peripheral (the Pico 2 on its emulated
+  firmware: none yet, #9095).
 - A cable's synchronisation is a property of the cable. A fixed latency is exact at every quantum and is the default,
   because grading needs determinism. An adaptive quantum is faster, but its timing-sensitive exchanges depend on the
   quantum (#4710's benchmark).

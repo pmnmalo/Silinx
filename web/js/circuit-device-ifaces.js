@@ -16,6 +16,9 @@ const SIGNALS = { uart: [['tx', 'TX (a pin of the board, or an output of the mod
 // the node kinds whose board part's Properties edit its interfaces (#6656): an FPGA's are its module's ports, a
 // microcontroller's its board's pins and buses (core/bench-doc.js's node kinds)
 const IFACE_KINDS = { fpga: 'module', mcu: 'board' };
+// the Picos' buses (the RP2040's since #9095, the RP2350's)
+const PICO_BUSES = [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)'],
+  ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)']];
 // a microcontroller board's buses, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch): [kind, label, title]
 // (or of its board `b`: an STM32's pins its board's)
 const BUSES = {
@@ -23,12 +26,11 @@ const BUSES = {
     ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']],
   pic24: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module'],
     ['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15']],
-  rp2040: [],
   // (an STM32's SPI1, #9039, its I²C not emulated yet; an MSP430's, #7360)
   stm32: (b) => Object.entries(b.spis).map(([name, s]) => ['spi', '+ SPI', `Add the board's SPI bus (${name}), the master: SCK ${s.sck}, MOSI ${s.mosi}, MISO ${s.miso}, SS ${s.ss}`]),
   msp430: [],
-  rp2350: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)'],
-    ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)']],
+  rp2040: PICO_BUSES,
+  rp2350: PICO_BUSES,
   avr: [['spi', '+ SPI', 'Add the board\'s SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10'], ['i2c', '+ I²C', 'Add the board\'s I²C bus (Wire), the master: SCL A5, SDA A4']],
 };
 
