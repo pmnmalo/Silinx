@@ -567,7 +567,8 @@ const PORTS = { esp32: '', rp2: RP2 + STDIN, microbit: microbitModules() };
  *  system (`files`, untimed, #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a
  *  time; a `while` loop's check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'); `network`: Silinx's
  *  `network` and `umqtt.simple` too, the Pico W's (#9038: core/micropython-net.js), its console's sys.stdin polled. */
-export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32', network = false) => `${chipPython(chip ?? esp32Chip())}${MODULES}${PORTS[port] ?? ''}${network && port === 'esp32' ? STDIN : ''}${WAITS[backend]}${network ? NETWORK_SETUP : ''}${nodeFilesSetup(files ?? [])}_pg = {"__name__": "__main__"}
+export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32', network = false) => [chipPython(chip ?? esp32Chip()), MODULES, PORTS[port] ?? '',
+  network && port === 'esp32' ? STDIN : '', WAITS[backend], network ? NETWORK_SETUP : '', nodeFilesSetup(files ?? [])].join('') + `_pg = {"__name__": "__main__"}
 sys.settrace(_trace)
 try:
     exec(${JSON.stringify(timeWhileLoops(program))}, _pg)
