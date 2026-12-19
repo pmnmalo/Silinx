@@ -26,6 +26,9 @@ const UNIT = { s: 1e12, ms: 1e9, us: 1e6, ns: 1e3, ps: 1, fs: 1e-3 };
 
 // opts.include(name): the text of an `include file (null: not found); opts.defines: the macro table
 // (shared with included files and macro bodies).
+// the unit of a time literal written next to its number, 10ns or 1.5us (IEEE 1800-2017 5.8, #8665), or null
+const unitOf = text => /^(s|ms|us|ns|ps|fs)(?![\w$])/.exec(text)?.[1] ?? null;
+
 export function tokenize(src, file, errors, opts = {}) {
   const toks = [];
   const attrSpecs = [];   // (the attribute instances: the index of the token they precede, their text)
@@ -55,6 +58,8 @@ export function tokenize(src, file, errors, opts = {}) {
   const ch = k => (k < src.length ? src[k] : more(k));
   const has = k => ch(k) !== undefined;
   const SW = o => (ch(i + o.length - 1), src.startsWith(o, i));
+  // (a time literal, the number v read: its unit next to it, its token; else false)
+  const timeUnit = (v, l0, c0) => { const u = (ch(i + 3), unitOf(src.slice(i, i + 3))); if (!u) return false; for (let k = u.length; k > 0; k--) adv(); toks.push({ t: 'time', v, unit: u, line: l0, col: c0 }); return true; };
   // the expansions under way: where each body ends in the expanded text (less `shift`, the length
   // the later expansions added before it), the innermost last; the macros' text, over all the files (halt: a limit reached)
   const open = [], budget = opts.budget || { text: 0, halt: false };
@@ -237,7 +242,7 @@ export function tokenize(src, file, errors, opts = {}) {
     }
     // an assignment pattern's '{ (IEEE 1800-2017 10.9, #8665)
     if (c === "'" && ch(i + 1) === '{') { adv(); adv(); toks.push({ t: 'op', v: "'{", line: l0, col: c0 }); continue; }
-    // numbers: [size]'[s]base digits | decimal | real
+    // numbers: [size]'[s]base digits | decimal | real (a time literal: timeUnit)
     if (/[0-9']/.test(c)) {
       let size = '';
       if (c !== "'") {
@@ -247,9 +252,11 @@ export function tokenize(src, file, errors, opts = {}) {
           let s = size + '.'; adv();
           while (/[0-9_]/.test(ch(i) || '')) { s += ch(i); adv(); }
           if (/[eE]/.test(ch(i) || '')) { s += 'e'; adv(); if (/[+-]/.test(ch(i))) { s += ch(i); adv(); } while (/[0-9]/.test(ch(i) || '')) { s += ch(i); adv(); } }
+          if (timeUnit(parseFloat(s.replace(/_/g, '')), l0, c0)) continue;
           toks.push({ t: 'real', v: parseFloat(s.replace(/_/g, '')), line: l0, col: c0 });
           continue;
         }
+        if (timeUnit(+size.replace(/_/g, ''), l0, c0)) continue;
         // SystemVerilog size cast: 8'(expr) -> the width and a cast mark
         if (ch(i) === "'" && ch(i + 1) === '(') {
           toks.push({ t: 'int', v: size.replace(/_/g, ''), line: l0, col: c0 });

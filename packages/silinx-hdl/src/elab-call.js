@@ -148,14 +148,10 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   if (name === 'process::self') return svClasses(ElabError, loc).processSelf(e.args, loc);   // (#8665)
-  // (a method of a call's result, f().g(), #8665: the result a class handle)
-  if (e.recv) {
-    const h = bindExpr(E, e.recv, null, loc);
-    if (h.t.kind !== 'class') throw new ElabError(`${name}() is called on a call's result, which is not a class's object`, loc);
-    return svClasses(ElabError, loc).callNode(E, h, name, e.args, loc, false);
-  }
-  // (a SystemVerilog string's method, #8782: s.len(); one that changes s, s.itoa(n), a statement)
-  const sm = name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path, e.with) : null;
+  // (a SystemVerilog string's method, #8782: s.len(); one that changes s, s.itoa(n), a statement; a method of a call's
+  // result, f().g(), or of an element's, m[a][b].exists(k), #8665)
+  const sm = e.recv ? recvMethod(E, e.recv, name, e.args, loc)
+    : name[0] !== '$' && !E.sc.lookup(name) ? svMethod(E, name, e.args, loc, e.path, e.with) : null;
   if (sm?.method) return sm.call(false);   // (a class's method, #8804)
   if (name === '$cast') return svClasses(ElabError, loc).castNode(E, e.args, loc, false);   // (a class handle's, #8804)
   if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
@@ -554,7 +550,7 @@ export function svMethod(E, name, args, loc, path, withE = null) {
     lv = x;
     if (['str', 'queue', 'assoc', 'array', 'class', 'null'].includes(base?.t.kind)) break;
   }
-  const m = name.slice(dot + 1), at = { base: pre, path: path?.slice(0, -1) };
+  const m = name.slice(dot + 1), at = { lv };
   // (a class's method through a handle, #8804: { method, args }, called by the caller)
   if (base?.t.kind === 'class' || base?.t.kind === 'null') {
     if (withE && !(withE.constraints && m === 'randomize')) throw new ElabError(`'with' follows an array's method (sum, find, sort…) or randomize(), not ${name}()`, loc);
@@ -569,6 +565,17 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
   if (base?.t.kind !== 'str') return null;
   return { ...bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), ...at };
+}
+
+/** A method m of what expression recv gives (the parser's: f().g(), m[a][b].exists(k), #8665): as svMethod's, a class's,
+ *  an array's or a string's, its target recv. */
+export function recvMethod(E, recv, m, args, loc, withE = null) {
+  const base = bindExpr(E, recv, null, loc);
+  if (base.t.kind === 'class') return { method: true, call: stmt => svClasses(ElabError, loc).callNode(E, base, m, args, loc, stmt) };
+  const qm = ['queue', 'assoc', 'array'].includes(base.t.kind) ? bindQueue(E, base, m, args, loc, recv, withE) : null;
+  if (qm) return { ...qm, lv: recv };
+  if (base.t.kind === 'str') return { ...bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), lv: recv };
+  throw new ElabError(recv.op === 'call' ? `${m}() is called on a call's result, which is not a class's object` : `${m}() is called on a value that is not a class's object, an array or a string`, loc);
 }
 
 // a.b[2].c's segments ({ name, index }), the indexes constant; null for another name

@@ -94,6 +94,7 @@ export const exprMethods = {
       return { op: 'int', value: t.v };
     }
     if (t.t === 'real') { this.next(); return { op: 'real', value: t.v }; }
+    if (t.t === 'time') { this.svUse('time literal'); this.next(); return { op: 'time', value: t.v, unit: t.unit }; }   // (10ns, #8665)
     // an assignment pattern, '{a, b}, '{}, '{default: v}, '{k: v} (IEEE 1800-2017 10.9, #8665): its type the target's
     if (this.is("'{")) {
       this.svUse("'{…}"); this.next();
@@ -160,13 +161,15 @@ export const exprMethods = {
       const e = this.expr(); this.expect(')');
       return { op: 'call', name: '$__type_cast', args: [{ op: 'ref', name: t.v }, e] };
     }
-    // a parameterized class's specialization's member, C #(T)::m or C #(T)::f(…) (IEEE 1800-2017 8.25.1, #8665)
+    // a parameterized class's specialization's member, C #(T)::m or C #(T)::f(…) (IEEE 1800-2017 8.25.1, #8665), through
+    // its typedefs too, C #(T)::type_id::create()
     if (t.t === 'id' && this.typeNames.has(t.v) && this.is('#', this.peek()) && this.is('(', this.peek(2))) {
       this.next();
       const spec = this.classParams();
       this.expect('::');
-      const name = `${t.v}::${this.ident()}`;
-      if (!this.accept('(')) return this.postfix({ op: 'ref', name, spec });
+      let name = `${t.v}::${this.ident()}`;
+      while (this.accept('::')) name += `::${this.ident()}`;
+      if (!this.accept('(')) return this.selectChain(this.postfix({ op: 'ref', name, spec }));   // (C #(T)::inst.q, #8665)
       return this.callChain({ op: 'call', name, args: this.callArgs(), spec });
     }
     if (t.t === 'id') {
@@ -181,7 +184,8 @@ export const exprMethods = {
       if (name.includes('.') && this.isWord('with') && this.is('(', this.peek())) {
         return { op: 'call', name, args: [], ...(path ? { path } : {}), with: this.withClause() };
       }
-      return this.incdec(this.postfix(path ? { op: 'ref', name, path } : { op: 'ref', name }));
+      const p = this.postfix(path ? { op: 'ref', name, path } : { op: 'ref', name });
+      return this.incdec(p.op === 'index' ? this.selectChain(p) : p);
     }
     this.error(`unexpected '${t.v || t.t}' in expression`);
     throw new Sync();
@@ -189,6 +193,15 @@ export const exprMethods = {
 
   /** A method called on a call's result, f().g(…), and on its result in turn (IEEE 1800-2017 8.13; #8665: UVM's
    *  `uvm_error, uvm_get_report_object().uvm_get_report_object()): { op: 'call', name: g, args, recv: f's call }. */
+  // after an index: its element's fields and methods, m[a][b].state, m[a][b].exists(k), each with its own indexes (#8665)
+  selectChain(e) {
+    while (this.is('.') && this.peek().t === 'id') {
+      if (this.is('(', this.peek(2))) { e = this.callChain(e); continue; }
+      this.next();
+      e = this.postfix({ op: 'field', base: e, name: this.ident() });
+    }
+    return e;
+  },
   callChain(e) {
     while (this.is('.') && this.peek().t === 'id' && this.is('(', this.peek(2))) {
       this.next();

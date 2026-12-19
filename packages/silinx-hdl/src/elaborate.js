@@ -809,6 +809,7 @@ export function isLvalueExpr(e) {
 }
 
 export function bindLvalue(E, e, loc) {
+  if (e.spec) return bindLvalue(...svClasses(ElabError, loc).specScope(E, e, loc), loc);   // (C #(T)::inst.q, #8665)
   switch (e.op) {
     case 'ref': {
       let entry = E.sc.lookup(e.name);

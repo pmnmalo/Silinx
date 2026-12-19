@@ -86,7 +86,7 @@ export function bindQueue(E, q, m, args, loc, lv, withE) {
 
 // an element's value at its type: a vector at its width, anything else as it is
 // (an element of a 2-state type, int q[$]: its x and z bits 0, #8805)
-const fit = (v, et) => (Array.isArray(v) || v.str !== undefined || et.kind === 'queue' || et.kind === 'array' || et.kind === 'str' || v.real !== undefined || V.isObj(v) ? v
+const fit = (v, et) => (Array.isArray(v) || v instanceof Map || v.str !== undefined || et.kind === 'queue' || et.kind === 'array' || et.kind === 'str' || v.real !== undefined || V.isObj(v) ? v
   : et.two ? V.twoState(V.resize(v, et.w, et.s)) : V.resize(v, et.w, et.s));
 const bounded = (t, a) => (t.max !== undefined && a.length > t.max + 1 ? a.slice(0, t.max + 1) : a);
 
@@ -149,13 +149,33 @@ const ASSOC = { __proto__: null, num: [0, 'int'], size: [0, 'int'], exists: [1, 
 const assocElem = (E, base, idxExpr, loc) =>
   ({ k: 'svq', op: 'aget', args: [base, bindExpr(E, idxExpr, base.t.key, loc)], dflt: dfltOf(base.t), t: base.t.elem });
 
-/** The assignment m[k] = v (statement s, of an associative array m by name), or null for another target. */
+// the type of target L when it is an element of an associative array by name, through its keys (m[a], m[a][b]: each
+// level an associative array's), or null for another target
+function assocTarget(E, L) {
+  const keys = [];
+  for (; L.op === 'index'; L = L.base) keys.push(L);
+  if (!keys.length || L.op !== 'ref' || L.path) return null;
+  let t = E.sc.lookup(L.name)?.t;
+  for (let k = keys.length; k-- > 0;) { if (t?.kind !== 'assoc') return null; t = t.elem; }
+  return t;
+}
+
+/** The assignment m[k] = v (statement s, of an associative array m by name; m[a][b] = v through its keys, #8665), or
+ *  null for another target. */
 export function assocWrite(E, s, loc) {
-  const L = s.target;
-  if (L.op !== 'index' || L.base.op !== 'ref' || L.base.path || E.sc.lookup(L.base.name)?.t?.kind !== 'assoc') return null;
-  const target = bindLvalue(E, L.base, loc), t = target.t;
-  const value = { k: 'svq', op: 'aset', args: [target, bindExpr(E, L.index, t.key, loc), bindExpr(E, s.value, t.elem, loc)], t };
-  return { k: 'asg', target, value, nb: !!s.nonblocking, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
+  const t = assocTarget(E, s.target);
+  return t ? assignTo(E, s.target, bindExpr(E, s.value, t, loc), !!s.nonblocking, loc) : null;
+}
+
+/** The assignment of value node v to target L (the parser's): an associative array's element by m = m with m[k] = v,
+ *  m[a][b] by m = m with m[a] = (m[a] with m[a][b] = v) (a value is never changed in place); another target as it is. */
+export function assignTo(E, L, v, nb, loc) {
+  while (assocTarget(E, L)) {
+    const m = bindExpr(E, L.base, null, loc);
+    v = { k: 'svq', op: 'aset', args: [m, bindExpr(E, L.index, m.t.key, loc), v], t: m.t };
+    L = L.base;
+  }
+  return { k: 'asg', target: bindLvalue(E, L, loc), value: v, nb, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
 }
 
 /** The method `m` of associative array node a (args unbound): as bindQueue's. */
