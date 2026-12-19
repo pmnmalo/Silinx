@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -147,11 +148,12 @@ uiTest('#6933 an editor\'s deletion where it is for good (a browser\'s storage, 
     await ep.dialogButton('Follow');
     await ep.waitFor(() => window.Silinx?.project?.name === 'Gone' && window.Silinx.startupChecked, [], { what: 'the project open', timeout: 30000 });
     await page.waitConsole(/^Rui edits your project "Gone" with you\.$/m);
-    // (the browser edition's storage at the owner's while the deletion is written: a deletion for good, as there)
-    await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
+    // (the browser edition's storage at the owner's while the deletion is written: a deletion for good, as there; its API's
+    // GitHub sign-in with it, which the Git menu reads if the Collaborate tab is drawn meanwhile, #9001)
+    await page.eval(browserEdition, true);
     await ep.eval(async (f) => (await import('/js/api.js')).api.deleteFile('Gone', f), B);
     await until(async () => !(await readWs(env, 'Gone', B).then(() => true, () => false)), 'deleted at the owner\'s');
-    await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
+    await page.eval(browserEdition, false);
     await page.waitConsole(/^Changed by an editor: xc3s250e\/src\/b\.vhd \(deleted\)\.$/m);
     assert.equal(await fs.access(path.join(env.server.workspace, '.trash')).then(async () => (await fs.readdir(path.join(env.server.workspace, '.trash'))).some((d) => d.startsWith('Gone-')), () => false), false);
     // (kept as a version before it: its file the one deleted)
