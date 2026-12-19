@@ -167,7 +167,7 @@ test('#7892 regression: a single device whose board is taken off its bench has n
   await ok('project_info', { project: 'b7892' });   // (its bench made as it opens)
   const bench = JSON.parse(await P.readFile('b7892', 'bench.circ.json'));
   const board = bench.parts.find(p => p.type === 'fpga-basys2');
-  assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices, [{ id: board.id, kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }]);
+  assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices, [{ id: board.id, name: board.label ?? board.id, kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }]);
   await ok('edit_circuit', { project: 'b7892', path: 'bench.circ.json', operations: [{ op: 'delete', id: board.id }] });
   // (no device on its bench: a circuit, what it is its bench's, format 6, #7925)
   assert.deepEqual((await P.readProject('b7892')).onBench, []);
