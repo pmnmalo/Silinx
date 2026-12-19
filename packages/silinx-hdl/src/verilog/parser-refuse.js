@@ -282,7 +282,16 @@ export const refuseMethods = {
       this.expect(';');
       return { k: 'expr', e, soft: true, loc };
     }
-    for (const w of ['foreach', 'unique', 'disable']) {
+    // (foreach (a[i]) { … }: its items for each of the array's elements, IEEE 1800-2017 18.5.8, #8665)
+    if (this.isWord('foreach')) {
+      this.next(); this.expect('(');
+      const name = this.hierName(), path = this.hierPath, vars = [];
+      this.expect('[');
+      do vars.push(this.tok.t === 'id' ? this.ident() : null); while (this.accept(','));
+      this.expect(']'); this.expect(')');
+      return { k: 'foreach', arr: path ? { op: 'ref', name, path } : { op: 'ref', name }, vars, body: this.constraintSet(), loc };
+    }
+    for (const w of ['unique', 'disable']) {
       if (!this.isWord(w) && !this.is(w)) continue;
       this.error(`'${w}' in a constraint is not supported: write each value's constraint`);
       // (the item skipped, to its ';' or past its { … }, the block's next item read: null)
@@ -291,7 +300,7 @@ export const refuseMethods = {
         if (this.is('}') && depth === 0) return null;
         const t = this.next();
         if (t.v === '{') depth++;
-        else if (t.v === '}' && --depth === 0) return null;
+        else if (t.v === '}' && --depth === 0) return (this.accept(';'), null);   // (unique { a, b };: its ';' too)
         else if (t.v === ';' && depth === 0) return null;
       }
       return null;

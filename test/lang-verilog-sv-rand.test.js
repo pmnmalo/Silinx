@@ -159,7 +159,12 @@ test('the errors, each at its line', () => {
   assert.deepEqual(errs(cls('constraint c { if (b > 2) a dist { 0 := 1, 1 := 2 }; }')), ['error 3: a dist is a constraint of its own, not inside if or -> (constraint c (line 3))']);
   assert.deepEqual(errs(cls('constraint c { solve k before a; }')), ["error 3: solve … before names random properties: 'k' is not one"]);
   assert.deepEqual(errs(cls('constraint c { a < 4; } constraint c { b < 2; }')), ["error 3: constraint 'c' is declared twice in class 'C'"]);
-  assert.deepEqual(errs(cls('constraint c { foreach (k[i]) k[i] == 0; b < 3; }')), ["error 3: 'foreach' in a constraint is not supported: write each value's constraint"]);
+  // (foreach in a constraint, #8665: over a queue or a dynamic array, one dimension, its items checked on element 0)
+  assert.deepEqual(errs(cls('constraint c { foreach (k[i]) k[i] == 0; b < 3; }')), ["error 3: foreach in a constraint runs over a queue or a dynamic array: 'k' is not one"]);
+  assert.deepEqual(errs(cls('int m[$][$]; constraint c { foreach (m[i, j]) a != m[i][j]; }')), ['error 3: foreach in a constraint runs over one dimension: foreach (a[i])']);
+  assert.deepEqual(errs(cls('int m[$]; constraint c { foreach (m[i]) a ** m[i] < 9; }')), ["error 3: a constraint on a random property: '**' is not supported (relations, arithmetic, logic, ?:, inside, a constant bit)"]);
+  assert.deepEqual(errs(cls('int m[$]; constraint c { foreach (m[i]) a dist { 0 := 1, 1 := 2 }; }')), ['error 3: a dist is a constraint of its own, not inside if or -> (constraint c (line 3))']);
+  assert.deepEqual(errs(cls('constraint c { unique { a, b }; b < 3; }')), ["error 3: 'unique' in a constraint is not supported: write each value's constraint"]);
   assert.deepEqual(errs(use('h.randomize();')), ["error 5: randomize() returns 1 or 0: use its value (if (!h.randomize()) …, assert (h.randomize())), or void'(h.randomize())"]);
   assert.deepEqual(errs(use('r = h.randomize(a);')), ['error 5: randomize(v, …) of chosen variables is not supported: randomize() randomizes the rand properties']);
   assert.deepEqual(errs(use('r = q.size() with { a < 2; };')), ["error 5: 'with { … }' follows randomize(), not q.size()"]);
@@ -304,4 +309,55 @@ test('a null handle\'s randomize(): an error when it runs; synthesis refuses ran
   assert.deepEqual(hdlCheck({ path: 'tb.v', sources: [{ path: 'tb.v', text: tb }] }).diags.map(d => d.message), [
     "SystemVerilog construct 'class' in a Verilog file: rename it .sv", "SystemVerilog construct 'bit' in a Verilog file: rename it .sv",
     "SystemVerilog construct 'constraint' in a Verilog file: rename it .sv", "SystemVerilog construct 'cast t'(e)' in a Verilog file: rename it .sv"]);
+});
+
+test('#8665 foreach in a constraint and the object\'s arrays read: each element\'s items, made at each randomize()', () => {
+  // (UVM's uvm_mem_mam: a region is chosen that overlaps none of in_use's; before: "'foreach' in a constraint is not
+  // supported", and a constraint reading lim[0] or used[0].lo "'this' is not declared")
+  const { out, warnings } = run(`class region;
+  int unsigned lo, hi;
+  function new(int unsigned a, int unsigned b); lo = a; hi = b; endfunction
+endclass
+class mam;
+  rand int unsigned start; rand int unsigned len;
+  region in_use[$];
+  int unsigned forbid[];
+  int unsigned lim[$];
+  constraint valid { start <= lim[0]; len inside {[1:4]}; start + len - 1 <= lim[0]; }
+  constraint no_overlap {
+    foreach (in_use[i]) {
+      !(start <= in_use[i].hi && start + len - 1 >= in_use[i].lo);
+    }
+  }
+  constraint not_these { foreach (forbid[k]) if (k > 0) start != forbid[k]; }
+endclass
+module tb;
+  mam m; int bad, ok; int unsigned x;
+  int unsigned avoid[$];
+  initial begin
+    m = new; m.lim = {100};
+    m.in_use.push_back(new(0, 40)); m.in_use.push_back(new(50, 99));
+    m.forbid = new[4]; m.forbid = '{44, 41, 42, 43};      // (element 0 not forbidden: k > 0)
+    repeat (50) begin
+      ok = m.randomize();
+      if (!ok || (m.start != 100 && (m.start < 44 || m.start + m.len - 1 > 49))) bad++;
+    end
+    $display("%0d", bad);
+    m.in_use.push_back(new(44, 46));                      // (the array grown: 47 to 49 and 100 are left)
+    repeat (20) begin ok = m.randomize(); if (!ok || !(m.start inside {47, 48, 49, 100}) || m.start + m.len - 1 > 49 && m.start != 100) bad++; end
+    $display("%0d", bad);
+    m.in_use.push_back(new(47, 49)); m.in_use.push_back(new(100, 100));   // (no room)
+    $display("%0d %0d", m.randomize(), m.start);
+    m.in_use.delete();                                     // (empty: no item)
+    m.lim = {3};
+    repeat (20) begin ok = m.randomize(); if (!ok || m.start > 3 || m.start inside {41, 42, 43}) bad++; end
+    $display("%0d", bad);
+    avoid = {1, 2, 3};
+    repeat (20) begin ok = std::randomize(x) with { x < 5; foreach (avoid[j]) x != avoid[j]; }; if (!ok || !(x == 0 || x == 4)) bad++; end
+    $display("%0d", bad);
+  end
+endmodule
+`);
+  assert.deepEqual(out, ['0', '0', '0 100', '0', '0']);
+  assert.deepEqual(warnings, ["randomize() of class 'mam' failed at 0 ns: no values of start, len found that meet \"constraint valid (line 10)\", \"constraint no_overlap (line 13)\", \"constraint not_these (line 16)\" (200 attempts: they may conflict)"]);
 });

@@ -268,7 +268,8 @@ Instantiate it in the test bench's module as a module (`test t (.clk(clk), .rst(
 blocks and instantiates no module.
 
 A class's **random properties** (`rand`, `randc`) take new values at each `randomize()`, within its **constraint
-blocks**: relations and arithmetic, `inside`, `dist`, `->`, `if … else`, `solve … before`. `randomize()` returns 1, or 0
+blocks**: relations and arithmetic, `inside`, `dist`, `->`, `if … else`, `solve … before`, and `foreach (used[i]) { … }`
+over an array of the object's, `!(start inside {[used[i].lo:used[i].hi]})` for each of its elements. `randomize()` returns 1, or 0
 when the constraints cannot all be met (the properties then keep their values, and a warning names the constraints that
 conflict). `randomize() with { … }` adds constraints for one call; their names are the object's first, then the
 caller's. The same run gives the same values; `srandom(seed)` starts an object's values again from a seed of its own:
