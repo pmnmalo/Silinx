@@ -261,8 +261,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     plan, `verification.json` (#8704), is at the root too: the project's, not a device's (docs/SPECIFICATION.md).
   - **A device's modules** are its folder's; **the Library's** are shared by reference, one file for every device and the
     bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses: an
-    FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/bench-fpga-project.js`
-    listedFiles, `core/listed-code.js`; a microcontroller lists drawn modules alone, a hand-written HDL module dropped
+    FPGA's build takes their HDL as it is, but a Library drawing's, made in the device's own language and VHDL standard
+    when its file is in another (#7837, `core/library-hdl.js`: a VHDL-93 device, XST's Spartan-3E, builds it in VHDL-93, a
+    VHDL-2008 one in VHDL-2008, a Verilog one in Verilog, its `.v` in place of the `.vhd`; in memory, for its build alone,
+    `lib/` never written, the console naming the device, the drawing and the language; a drawing with a language of its
+    own, Source Properties', kept in it; one with errors: its file built as it is, a warning), a microcontroller's makes a
+    drawing's code for its pins (`core/bench-fpga-project.js` listedFiles, `core/listed-code.js`; a microcontroller lists drawn modules alone, a hand-written HDL module dropped
     on it refused and said, #7413); an FPGA's top module may be a Library module it lists (#8228): Set and Unset as Top
     Module on its row under the device are that device's (`core/bench-top.js`, the MCP's `set_top` / `unset_top` with
     `node`), Set listing it when it did not; its row under each device is that device's own (#8298: the row stays

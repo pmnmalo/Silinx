@@ -9,6 +9,7 @@
 import { benchFileOf } from '../../core/bench-doc.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../../core/bench-fpga-build.js';
 import { listedFiles, nodeConstraints, nodeProject, nodeRefusal } from '../../core/bench-fpga-project.js';
+import { deviceLibraryFiles, withLibraryFiles } from '../../core/library-hdl.js';
 import { nodeConstraintsPath } from '../../core/bench-constraints.js';
 import { baseLang, relInNode } from '../../core/bench-layout.js';
 import { buildRecord, buildRecordPath, fpgaSources } from '../../core/bench-plan.js';
@@ -111,10 +112,14 @@ async function implementOne({ name, p, paths, steps, push, signal, sources, buil
   if (!c.own) files[c.path] = c.text;
   // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
   const listed = node.modules?.length ? listedFiles(node, await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name)) : { files: [], missing: [] };
+  // (a Library drawing's HDL in its language and VHDL standard, #7837: core/library-hdl.js)
+  const lib = await deviceLibraryFiles(p.json, node, listed.files, { paths, read: async (f) => p.files[f], modules: async () => (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name) });
   for (const f of listed.files) files[f] = p.files[f];
+  for (const m of lib.made) { delete files[m.replaces]; files[m.path] = m.text; }
   for (const m of listed.missing) push(`WARNING: ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
-  if (listed.files.length) push(`${node.id}: its Library modules: ${listed.files.join(', ')}`);
-  const plain = nodeProject(p.json, node, c.path, listed.files), ps = await psMapTop(node, p.files, ports);
+  if (listed.files.length) push(`${node.id}: its Library modules: ${lib.files.join(', ')}`);
+  for (const l of lib.lines) push(l);
+  const plain = withLibraryFiles(nodeProject(p.json, node, c.path, listed.files), lib.made), ps = await psMapTop(node, p.files, ports);
   if (ps) files[ps.file] = ps.text;
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
   const dir = nodeBuildDir(node.id);

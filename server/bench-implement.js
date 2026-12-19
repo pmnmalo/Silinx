@@ -24,6 +24,7 @@ import { zynqPlTop } from '../core/zynq-pl-top.js';
 import { baseLang } from '../core/bench-layout.js';
 import { readOwn } from './own-files.js';
 import { benchTexts } from './bench-texts.js';
+import { deviceLibraryFiles, withLibraryFiles } from '../core/library-hdl.js';
 
 const running = new Map();   // project -> job id
 /** The implementation of the project `name` running, its job, or null (one build of a project at a time, #5489). */
@@ -110,10 +111,18 @@ export async function implementOne(job, name, pj, node, steps) {
   if (!c.own) await fs.writeFile(P.safeJoin(dir, c.path), c.text);
   // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
   const listed = node.modules?.length ? listedFiles(node, await (await import('../core/rename-module.js')).projectModules(P, name)) : { files: [], missing: [] };
-  for (const f of listed.files) { const to = P.safeJoin(dir, f); await fs.mkdir(path.dirname(to), { recursive: true }); await fs.copyFile(P.safeJoin(src, f), to); }
+  // (a Library drawing's HDL in its language and VHDL standard, #7837: core/library-hdl.js)
+  const lib = await deviceLibraryFiles(pj, node, listed.files, { paths: await P.fileTree(name), read: f => P.readFile(name, f), modules: async () => (await import('../core/rename-module.js')).projectModules(P, name) });
+  const made = new Map(lib.made.map(x => [x.replaces, x]));
+  for (const f of listed.files) {
+    const m = made.get(f), to = P.safeJoin(dir, m ? m.path : f);
+    await fs.mkdir(path.dirname(to), { recursive: true });
+    if (m) await fs.writeFile(to, m.text); else await fs.copyFile(P.safeJoin(src, f), to);
+  }
   for (const m of listed.missing) job.log(`WARNING: ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
-  if (listed.files.length) job.log(`${node.id}: its Library modules: ${listed.files.join(', ')}`);
-  const plain = nodeProject(pj, node, c.path, listed.files), ps = await psMapTop(name, pj, node, dir);
+  if (listed.files.length) job.log(`${node.id}: its Library modules: ${lib.files.join(', ')}`);
+  for (const l of lib.lines) job.log(l);
+  const plain = withLibraryFiles(nodeProject(pj, node, c.path, listed.files), lib.made), ps = await psMapTop(name, pj, node, dir);
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
   job.log(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);
   if (ps) job.log(`${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);
