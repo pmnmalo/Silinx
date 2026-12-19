@@ -72,7 +72,7 @@ function bindIf(E, s, loc) {
 }
 
 function bindStmt0(E, s, loc) {
-  if (s.foreach && !s.foreach.arr.path && E.sc.lookup(s.foreach.arr.name)?.t?.kind === 'assoc') { const a = svClasses(ElabError, loc).assocForeach(E, s); if (a) return bindStmt0(E, a, loc); }   // (an associative array's, #8782)
+  if (s.foreach && !s.foreach.arr.path && refType(E, s.foreach.arr)?.kind === 'assoc') { const a = svClasses(ElabError, loc).assocForeach(E, s); if (a) return bindStmt0(E, a, loc); }   // (an associative array's, #8782)
   switch (s.kind) {
     case 'block': {
       const sc = new Scope(E.sc);
@@ -390,11 +390,17 @@ function locTriggers(E, n) {
 // assignment asks, its queues loaded with the classes, #9074)
 // the type of target L when it is an element of an associative array by name, through its keys (m[a], m[a][b]: each
 // level an associative array's), or null for another target
+// the type of reference L: its name's, or h.m's (an object's array, h.succ[k] = 1, #8665), null for none
+export function refType(E, L) {
+  const t = E.sc.lookup(L.name)?.t;
+  if (t || !L.name?.includes('.')) return t ?? null;
+  try { return bindExpr(E, L, null, L.loc).t; } catch (e) { if (e instanceof ElabError) return null; throw e; }
+}
 function assocTarget(E, L) {
   const keys = [];
   for (; L.op === 'index'; L = L.base) keys.push(L);
   if (!keys.length || L.op !== 'ref' || L.path) return null;
-  let t = E.sc.lookup(L.name)?.t;
+  let t = refType(E, L);
   for (let k = keys.length; k-- > 0;) { if (t?.kind !== 'assoc') return null; t = t.elem; }
   return t;
 }

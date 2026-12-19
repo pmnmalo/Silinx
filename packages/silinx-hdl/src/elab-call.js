@@ -9,17 +9,19 @@ import {
 import { SimError } from './interp.js';
 import * as V from './values.js';
 import { bindExpr, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
-import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING } from './util.js';
+import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
 // an error at that call, in its file (callNesting: passed up through the functions being bound, to the statement or
 // declaration of the design that makes the outermost call, which reports it once, rather than each body's statement
 // reporting it and binding on).
-let callDepth = 0;
+// (chainBase: the depth of the call whose body, deferred, is being bound, drainDeferred)
+let callDepth = 0, chainBase = 0;
 export function checkCallNesting(E, loc) {
-  if (callDepth < MAX_CALL_NESTING) return;
-  const e = new ElabError(CALL_NESTING_MESSAGE, { ...loc, file: E.file });
+  const chain = E.lang === 'verilog' && chainBase + callDepth >= MAX_VLOG_CALL_NESTING;
+  if (callDepth < MAX_CALL_NESTING && !chain) return;
+  const e = new ElabError(chain ? callNestingMessage(MAX_VLOG_CALL_NESTING) : CALL_NESTING_MESSAGE, { ...loc, file: E.file });
   e.callNesting = true;
   throw e;
 }
@@ -158,7 +160,7 @@ export function bindVlogCall(E, e, expect, loc) {
   if (name[0] === '$') {
     const A = i => bindExpr(E, e.args[i], null, loc);
     // the type of an argument that may be a type's name ($bits(my_t))
-    const T = i => { const a = e.args[i]; const te = a?.op === 'ref' ? E.sc.lookup(a.name) : null; return te?.kind === 'type' ? te.t : A(i).t; };
+    const T = i => { const a = e.args[i]; if (a?.op === 'type') return elabType(E, a.type); const te = a?.op === 'ref' ? E.sc.lookup(a.name) : null; return te?.kind === 'type' ? te.t : A(i).t; };
     switch (name) {
       case '$signed': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, true) }); }
       case '$unsigned': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, false) }); }
@@ -198,6 +200,7 @@ export function bindVlogCall(E, e, expect, loc) {
         return fold(sum);
       }
       case '$bits': { const t = T(0); return cI(t.kind === 'array' && !t.fields ? t.len * t.elem.w : t.w); }
+      case '$typename': return { k: 'str', value: typeName(T(0)), t: STR };   // (IEEE 1800-2017 20.6.1, #8665)
       // array queries (IEEE 1800-2017 20.7) of dimension d (1: the first unpacked one, or the
       // first packed one of a vector)
       case '$left': case '$right': case '$low': case '$high': case '$size': case '$increment': {
@@ -410,6 +413,8 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
   // them from one call to the next; one set per declaration, so per instance of its module)
   if (DE.lang === 'verilog' && !decl.automatic) fn.static = entry.static ??= Symbol(decl.name);
   if (!sigActuals) entry.cache.set(key, fn);
+  const fail = () => { if (!sigActuals && entry.cache.get(key) === fn) entry.cache.delete(key); };
+  let ok = false;
   callDepth++;
   try {
     decl.params.forEach((p, k) => {
@@ -446,30 +451,83 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
         sc.def(decl.retVar, { kind: 'loc', i: fn.retSlot, t: rt, lvl: fb.level });
       }
     }
-    for (const d of decl.decls) bindDecl(FE, d);
-    fn.body = bindBlock(FE, decl.body, decl.loc);
-    if (retOpen) {
-      // unconstrained return type (VHDL): the width of the returned values, when they agree
-      const ws = new Set();
-      walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
-      if (ws.size === 1 && !ws.has(-1)) fn.retT = vecT([...ws][0], !!fn.retT.s);
-    }
+    const body = () => {
+      for (const d of decl.decls) bindDecl(FE, d);
+      fn.body = bindBlock(FE, decl.body, decl.loc);
+      if (retOpen) {
+        // unconstrained return type (VHDL): the width of the returned values, when they agree
+        const ws = new Set();
+        walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
+        if (ws.size === 1 && !ws.has(-1)) fn.retT = vecT([...ws][0], !!fn.retT.s);
+      }
+      finishFn(fn, fb, fail);
+    };
+    if (callDepth > DEFER_DEPTH && DE.lang === 'verilog' && !sigActuals && !consts) {
+      fn.pending = fn.impure = true;   // (folded by no constant expression while it waits)
+      deferred.push({ fn, body, depth: chainBase + callDepth, fail });
+    } else body();
+    ok = true;
   } catch (e) {
-    if (!sigActuals && entry.cache.get(key) === fn) entry.cache.delete(key);
+    fail();
     throw e;
   } finally {
     callDepth--;
+    if (!callDepth && !draining && (deferred.length || dirty.length)) { if (ok) drainDeferred(); else abandon(); }
   }
+  return fn;
+}
+
+// Calls past DEFER_DEPTH (#8665: UVM's reach 51 levels, past MAX_CALL_NESTING): the Verilog subprogram's body bound
+// once the outermost call's is, from that depth, not inside its caller's (JavaScript's stack, #3612); its callers'
+// purity, outer frame and reads / writes, worked out while it waited, worked out again then.
+const DEFER_DEPTH = 16;
+// A body that fails: every subprogram bound meanwhile unbound (the callers it would have failed bound inside them), its
+// error thrown to the outermost call's statement, which says it once.
+let deferred = [], dirty = [], draining = false;
+function finishFn(fn, fb, fail) {
   fn.frameInit = fb.makeInit();
   fn.varNames = fb.names; fn.varTypes = fb.types;   // (its variables, a debugger's stop's, #6650)
+  if (deferred.length || draining) dirty.push({ fn, fail });
+  impurity(fn);
+}
+function abandon() {
+  for (const d of [...deferred, ...dirty]) d.fail();
+  deferred = []; dirty = []; draining = false; chainBase = 0;
+}
+function impurity(fn) {
   const rw = collectRW(fn.body);
-  // outer: the lowest level of an enclosing frame whose variables it (or a subprogram it calls) uses
+  // outer: the lowest level of an enclosing frame whose variables it (or a subprogram it calls) uses; waits: it calls a
+  // subprogram whose body is still to be bound, or one that does (not folded: it would run it); calls: an impure one
+  // (its effects, a class's property written, a $display, lost if it were folded, #9055)
+  fn.waits = false;
+  let calls = false;
   walk(fn.body, x => {
     const up = x.k === 'loc' ? x.up : (x.k === 'call' || x.k === 'task') && x.fn?.outer < fn.level ? x.fn.outer : null;
     if (up != null && !(fn.outer <= up)) fn.outer = up;
+    if ((x.k === 'call' || x.k === 'task') && (x.fn?.pending || x.fn?.waits)) fn.waits = true;
+    if ((x.k === 'call' || x.k === 'task') && x.fn !== fn && x.fn?.impure) calls = true;
   });
-  fn.impure = rw.reads.size > 0 || rw.writes.size > 0 || fn.outer != null || containsKind(fn.body, ['delay', 'event', 'wait', 'sys', 'fork', 'waitfork', 'svc']);
-  return fn;
+  fn.impure = fn.waits || calls || rw.reads.size > 0 || rw.writes.size > 0 || fn.outer != null || containsKind(fn.body, ['delay', 'event', 'wait', 'sys', 'fork', 'waitfork', 'svc']);
+}
+function drainDeferred() {
+  draining = true;
+  try {
+    while (deferred.length) {
+      const d = deferred.shift();
+      chainBase = d.depth - 1; callDepth++;
+      try { d.body(); delete d.fn.pending; } catch (e) { d.fail(); abandon(); throw e; } finally { callDepth--; chainBase = 0; }
+    }
+    // (what was worked out from a body still waiting: again, until no outer frame changes)
+    const fns = dirty.map(d => d.fn);
+    // (none waits now; each pure until its body or a callee says otherwise: a chain's impurity rises one caller a round)
+    for (const f of fns) { delete f._rw; delete f._part; delete f._low; f.waits = false; f.impure = false; }
+    for (let k = 0, was = null; k <= fns.length; k++) {
+      fns.forEach(impurity);
+      const now = fns.map(f => `${f.outer}${f.impure ? '!' : ''}`).join();
+      if (now === was) break;
+      was = now;
+    }
+  } finally { draining = false; dirty = []; deferred = []; }
 }
 
 // ---------------- SystemVerilog's string (#8782, #8664 phase 1; IEEE 1800-2017 6.16) ----------------
@@ -528,7 +586,7 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   for (const x of [{ op: 'ref', name: pre, ...(path ? { path: segs } : {}) }, segs && exprOf(segs)]) {
     try { base = x && bindExpr(probe, x, null, loc); } catch { base = null; }
     lv = x;
-    if (['str', 'queue', 'assoc', 'array', 'class', 'null'].includes(base?.t.kind)) break;
+    if (['str', 'queue', 'assoc', 'array', 'class', 'null'].includes(base?.t.kind) || base?.t.enum) break;
   }
   const m = name.slice(dot + 1), at = { lv };
   // (a class's method through a handle, #8804: { method, args }, called by the caller)
@@ -543,6 +601,7 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   const qm = ['queue', 'assoc', 'array'].includes(base?.t.kind) ? svClasses(ElabError, loc).bindQueue(E, base, m, args, loc, lv, withE) : null;
   if (qm) return { ...qm, ...at };
   if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
+  if (base?.t.enum) return { node: enumMethod(E, lv, base.t, m, args, loc) };
   if (base?.t.kind !== 'str') return null;
   return { ...svClasses(ElabError, loc).bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), ...at };
 }
@@ -555,7 +614,47 @@ export function recvMethod(E, recv, m, args, loc, withE = null) {
   const qm = ['queue', 'assoc', 'array'].includes(base.t.kind) ? svClasses(ElabError, loc).bindQueue(E, base, m, args, loc, recv, withE) : null;
   if (qm) return { ...qm, lv: recv };
   if (base.t.kind === 'str') return { ...svClasses(ElabError, loc).bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), lv: recv };
+  if (base.t.enum) return { node: enumMethod(E, recv, base.t, m, args, loc) };
   throw new ElabError(recv.op === 'call' ? `${m}() is called on a call's result, which is not a class's object` : `${m}() is called on a value that is not a class's object, an array or a string`, loc);
+}
+
+// a type's name as $typename gives it (IEEE 1800-2017 20.6.1): a class's (its specialization's), an atom's keyword
+// (int, integer, byte…), else its packed form (logic signed [7:0], bit [3:0], logic), string, real
+function typeName(t) {
+  if (t.kind === 'class') return t.cls.name;
+  if (t.kind === 'str') return 'string';
+  if (t.kind === 'real') return 'real';
+  if (t.kind === 'int' || t.kind === 'integer') return t.two ? 'int' : 'integer';   // (int: integer's 2-state)
+  if (t.atom) return t.atom;
+  if (t.w !== undefined && !t.elem) return `${t.two ? 'bit' : 'logic'}${t.s ? ' signed' : ''}${t.w > 1 ? ` [${t.left ?? t.w - 1}:${t.right ?? 0}]` : ''}`;
+  return t.kind;
+}
+
+/** An enumeration's method (IEEE 1800-2017 6.19.5, #8665) on e (the parser's), of enum type t: first(), last(), num(),
+ *  next(N), prev(N) (N constant, 1 by default; wrapping around; a value not among its names: the first) and name() (""
+ *  for a value not among them), worked out by comparing e with each name's value. */
+function enumMethod(E, e, t, m, args, loc) {
+  const items = t.enum, n = items.length, lit = v => ({ op: 'int', value: String(V.toBig(v)) });
+  const pick = to => items.reduceRight((rest, it, i) => ({ op: 'cond', cond: { op: 'binary', o: '==', a: e, b: lit(it.val) }, then: to(i), else: rest }), null);
+  const typed = (node) => ({ ...node, t });
+  const N = () => (args[0] ? V.toNum(constOf(E, bindExpr(E, args[0], INT, loc), loc)) : 1);
+  const want = { first: 0, last: 0, num: 0, name: 0, next: [0, 1], prev: [0, 1] }[m];
+  if (want === undefined) throw new ElabError(`'${m}' is not a method of an enumeration (first, last, next, prev, num, name)`, loc);
+  if (![want].flat().includes(args.length)) throw new ElabError(`an enumeration's ${m}() takes ${m === 'next' || m === 'prev' ? 'at most one argument' : 'no argument'}`, loc);
+  switch (m) {
+    case 'first': case 'last': return typed(bindExpr(E, lit(items[m === 'first' ? 0 : n - 1].val), t, loc));
+    case 'num': return bindExpr(E, { op: 'int', value: String(n) }, INT, loc);
+    case 'name': return bindExpr(E, withElse(pick(i => ({ op: 'str', value: items[i].name })), { op: 'str', value: '' }), STR, loc);
+    default: {
+      const k = (m === 'next' ? N() : -N()) % n;
+      return typed(bindExpr(E, withElse(pick(i => lit(items[(i + k + n) % n].val)), lit(items[0].val)), t, loc));
+    }
+  }
+}
+// cond chain c with its last else (null) given e
+function withElse(c, e) {
+  if (!c) return e;
+  return { ...c, else: withElse(c.else, e) };
 }
 
 // a.b[2].c's segments ({ name, index }), the indexes constant; null for another name

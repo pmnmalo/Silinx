@@ -246,10 +246,27 @@ export function packageScope(ctx, name, file, loc, diagE) {
   sc.parent = usesScope(ctx, pkg, lang);
   // package-level signals (e.g. SIMPRIM's GSR / GTS) belong to the package: one per design
   const pinst = { name: pkg.name, path: pkg.name, signals: [], procs: [], children: [], params: [], ports: [] };
-  const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith, library: !!pkg.library };
+  const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith, library: !!pkg.library, waits: [] };
   const ext = d => (d.kind === 'function' || d.kind === 'task') && String(d.name).includes('::');   // (extern bodies first, #8665)
-  for (const d of [...pkg.decls.filter(ext), ...pkg.decls.filter(d => !ext(d))]) try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError)) throw e; diag(E, e.message, e.loc || d.loc); }
-  const classes = pkg.decls.filter(d => d.kind === 'class' || d.kind === 'classfwd'); if (classes.length) svClasses(ElabError, pkg.loc).checkClasses(E, classes);   // (#8804)
+  // (a typedef or a class that uses a class declared later by typedef class: bound again at the end, while that binds
+  // more of them; then said, #8665)
+  const bind = d => { try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError)) throw e; if (e.waitFor && E.waits) E.waits.push(d); else diag(E, e.message, e.loc || d.loc); } };
+  const classes = pkg.decls.filter(d => d.kind === 'class' || d.kind === 'classfwd');
+  const SC = classes.length ? svClasses(ElabError, pkg.loc) : null;
+  SC?.hold();   // (its classes' static initializers and checks at its end, #8665)
+  let done = false;
+  try {
+    for (const d of [...pkg.decls.filter(ext), ...pkg.decls.filter(d => !ext(d))]) bind(d);
+    for (let n = Infinity; E.waits?.length;) {
+      const waits = E.waits.splice(0);
+      if (waits.length >= n) E.waits = null;
+      n = waits.length;
+      waits.forEach(bind);
+    }
+    done = true;
+  } finally { if (!done) SC?.release(() => true); }
+  SC?.release(e => e instanceof ElabError && (diag(E, e.message, e.loc || pkg.loc), true));
+  if (SC) SC.checkClasses(E, classes);   // (#8804)
   return sc;
 }
 
@@ -289,7 +306,10 @@ export function bindDecl(E, d) {
         E.sc.def(d.name, { kind: 'type', t: null, unconstrained: d.type, name: d.name });
         return;
       }
-      const t = { ...elabType(E, d.type), name: d.name };
+      const prev = E.lang === 'verilog' ? E.sc.local?.(d.name) : null;   // (a typedef class's class, #8665)
+      const fwd = prev?.kind === 'type' && prev.t?.kind === 'class' && prev.t.cls.pending ? prev.t : null;
+      // (C #(…) of a class declared later by typedef class: bound at the package's end, uvm_event_pool, #8665)
+      const t = { ...(fwd ? svClasses(ElabError, d.loc).typedefClass(E, fwd, d.type) : elabType(E, d.type)), name: d.name };
       E.sc.def(d.name, { kind: 'type', t });
       return;
     }
@@ -297,7 +317,7 @@ export function bindDecl(E, d) {
       const t = d.type ? elabType(E, d.type, true) : null;
       let n = bindExpr(E, d.value, t, d.loc);
       if (t?.signedOnly) n = signedOnly(n);
-      else if (E.lang === 'verilog' && t) { n = strVec(E, n); ctxSize(n, t.w); }
+      else if (E.lang === 'verilog' && t && t.kind !== 'str') { n = strVec(E, n); ctxSize(n, t.w); }   // (a string's: its text)
       let val = constOf(E, n, d.loc);
       let ft = t;
       // (an unconstrained type: the value's bounds, #2548; a bit-string literal's or an aggregate's are those of the
@@ -434,7 +454,7 @@ function typeOf(E, ts, allowUnconstrained) {
     case 'svenum': {
       // the names are constants of the base type (int by default): each one more than the one
       // before it, unless it is given a value (IEEE 1800-2017 6.19)
-      const base = ts.base ? elabType(E, ts.base) : INT;
+      const base = ts.base ? elabType(E, ts.base) : INT, items = [];
       let next = V.fromInt(0, base.w, !!base.s);
       for (const it of ts.items) {
         if (it.value) {
@@ -443,13 +463,15 @@ function typeOf(E, ts, allowUnconstrained) {
           next = fitAny(constOf(E, n, it.loc), base);
         }
         E.sc.def(it.name, { kind: 'const', val: next, t: base });
+        items.push({ name: it.name, val: next });
         next = V.withSign(V.add(next, V.fromInt(1, base.w, false), base.w, !!base.s), !!base.s);
       }
-      return base;
+      return { ...base, enum: items };   // (its names, for its methods: first(), next(), name()…, elab-call.js, #8665)
     }
     case 'logic': {
       // mark: std_logic_vector / bit_vector (not the numeric_std unsigned / signed types)
-      const mk = ts.mark ? { mark: ts.mark } : null, two = ts.two ? { two: true } : null;   // (two: SystemVerilog's 2-state types, #8805)
+      // (two: SystemVerilog's 2-state types, #8805; atom: byte, shortint, longint's keyword, $typename's, #8665)
+      const mk = ts.mark ? { mark: ts.mark } : null, two = ts.two ? { two: true, ...(ts.atom ? { atom: ts.atom } : {}) } : null;
       // a Verilog parameter declared `signed` without a range: the range of its value (signedOnly)
       if (!ts.range && ts.signedOnly) return { ...BIT, s: true, signedOnly: true };
       if (!ts.range) {

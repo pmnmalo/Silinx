@@ -12,6 +12,7 @@
 // (elab-expr.js, elab-call.js), evaluated by evalSvq (interp.js).
 import { ElabError, INT, Scope, bindLvalue, constOf, defaultValue, elabType } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
+import { refType } from './elab-stmt.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import * as V from './values.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -166,8 +167,10 @@ function bindAssoc(E, a, m, args, loc) {
 /** foreach (m[k]) s over associative array m: its keys in order (first, then next), or null for another array. */
 export function assocForeach(E, s) {
   const f = s.foreach, a = f.arr;
-  if (a.path || E.sc.lookup(a.name)?.t?.kind !== 'assoc' || f.vars.length !== 1 || !f.vars[0]) return null;
-  const k = f.vars[0], ok = `\u0000${k}_ok`, t = E.sc.lookup(a.name).t;
+  if (a.path || f.vars.length !== 1 || !f.vars[0]) return null;
+  const t = refType(E, a);   // (an object's array too, foreach (h.m_successors[p]), #8665)
+  if (t?.kind !== 'assoc') return null;
+  const k = f.vars[0], ok = `\u0000${k}_ok`;
   const call = m => ({ op: 'call', name: `${a.name}.${m}`, args: [{ op: 'ref', name: k }] });
   const set = (v, value) => ({ kind: 'assign', target: { op: 'ref', name: v }, value, nonblocking: false, delay: null });
   const decl = (name, type) => ({ kind: 'signal', name, type, init: null, net: 'variable' });
@@ -186,12 +189,13 @@ function assocLiteral(n, ev) {
   const kt = n.t.key, m = new Map();
   n.keys.forEach((k, i) => {
     const kv = ev(k), key = keyText(kv, kt);
-    if (key !== null) m.set(key, [kt && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.vals[i]), n.t.elem)]);
+    if (key !== null) m.set(key, [kt && kt.kind !== 'class' && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.vals[i]), n.t.elem)]);
   });
   if (n.ad) m[DFLT] = fit(ev(n.ad), n.t.elem);
   return m;
 }
 function keyText(v, kt) {
+  if (kt?.kind === 'class') return `h${v.cls ? v.id : 0}`;   // (a handle: its object's number, null 0, #8665)
   if (v.str !== undefined) return `s${v.str}`;
   if (v.x) return null;
   return `n${V.toBig(kt && kt.kind !== 'str' ? V.resize(v, kt.w, kt.s) : v)}`;
@@ -199,6 +203,7 @@ function keyText(v, kt) {
 function keyOrder([a], [b]) {
   if (a === b) return 0;
   if (a[0] === 'n' && b[0] === 'n') return BigInt(a.slice(1)) < BigInt(b.slice(1)) ? -1 : 1;
+  if (a[0] === 'h' && b[0] === 'h') return +a.slice(1) < +b.slice(1) ? -1 : 1;   // (handles: in the order made)
   return a < b ? -1 : 1;
 }
 
@@ -211,7 +216,7 @@ function evalAssoc(n, ctx, m, ev) {
     case 'aset': {
       if (key === null) return m;
       const kv = ev(n.args[1]);
-      return keep(new Map(m).set(key, [kt && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.args[2]), et)]), m);
+      return keep(new Map(m).set(key, [kt && kt.kind !== 'class' && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.args[2]), et)]), m);
     }
     case 'anum': case 'asize': return V.fromInt(m.size);
     case 'aexists': return V.fromInt(key !== null && m.has(key) ? 1 : 0);
