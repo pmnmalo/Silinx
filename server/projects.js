@@ -434,9 +434,10 @@ export function updateProject(name, fn) {
   });
 }
 
+// (a sub-folder moved or deleted since its parent was listed, as a device's folder renamed: left out, never a 500, #9077)
 async function walk(dir, base = '') {
-  const out = [];
-  for (const ent of await fs.readdir(path.join(dir, base), { withFileTypes: true })) {
+  const out = [], ents = await fs.readdir(path.join(dir, base), { withFileTypes: true }).catch(e => { if (base && ['ENOENT', 'ENOTDIR'].includes(e.code)) return []; throw e; });
+  for (const ent of ents) {
     if (ent.name.startsWith('.') || (base === '' && ent.name === 'build')) continue;
     const rel = base ? `${base}/${ent.name}` : ent.name;
     if (ent.isDirectory()) out.push(...await walk(dir, rel));
