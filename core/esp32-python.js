@@ -10,6 +10,7 @@
 // Isomorphic ES module, no DOM; its imports the node's files' writing (core/micropython-files.js) and its chip's description
 // (core/esp32-chips.js), neither with imports.
 import { nodeFilesSetup } from './micropython-files.js';
+import { NETWORK_SETUP } from './micropython-net.js';
 import { esp32Chip, chipPython } from './esp32-chips.js';
 import { microbitModules } from './microbit-python.js';
 
@@ -500,8 +501,15 @@ class _Rp2ADC:
 class _Rp2I2C(I2C):
     def __init__(self, id=0, scl=None, sda=None, freq=400000, **kw):
         I2C.__init__(self, id, scl, sda, freq)
-class _Rp2Stdin:
-    # (its console a character at a time, as the RP2 port's sys.stdin: a line typed, its end too when typed)
+_m = sys.modules["machine"]
+_m.Pin = _Rp2Pin
+_m.ADC = _Rp2ADC
+_m.I2C = _Rp2I2C
+`;
+// its console read a character at a time, sys.stdin and select.poll (a Pico 2's, #6644; a networked ESP32's, its
+// umqtt.simple's frames read from it, #9038)
+const STDIN = `class _SilinxStdin:
+    # (its console a character at a time, as a port's sys.stdin: a line typed, its end too when typed)
     def __init__(self):
         self._b = ""
     def _fill(self):
@@ -522,14 +530,14 @@ class _Rp2Stdin:
         while not got.endswith("\\n"):
             got += self.read(1)
         return got
-_stdin = _Rp2Stdin()
+_stdin = _SilinxStdin()
 _sys = _SilinxModule()
 for _k in dir(sys):
     if _k[0] != "_":
         setattr(_sys, _k, getattr(sys, _k))
 _sys.stdin = _stdin
 sys.modules["sys"] = _sys
-class _Rp2Poll:
+class _SilinxPoll:
     def __init__(self):
         self._r = []
     def register(self, obj, mask=1):
@@ -548,21 +556,18 @@ class _Rp2Poll:
             _sleep_us(1000)
     def ipoll(self, timeout=-1, flags=0):
         return iter(self.poll(timeout))
-_module("select", poll=_Rp2Poll, POLLIN=1, POLLOUT=4, POLLERR=8, POLLHUP=16)
-_m = sys.modules["machine"]
-_m.Pin = _Rp2Pin
-_m.ADC = _Rp2ADC
-_m.I2C = _Rp2I2C
+_module("select", poll=_SilinxPoll, POLLIN=1, POLLOUT=4, POLLERR=8, POLLHUP=16)
 `;
 // each MicroPython port's machine beyond the ESP32's (MODULES)
-const PORTS = { esp32: '', rp2: RP2, microbit: microbitModules() };
+const PORTS = { esp32: '', rp2: RP2 + STDIN, microbit: microbitModules() };
 
 /** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645),
  *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644, a micro:bit's microbit, #6646:
  *  core/microbit-python.js), the node's other files written on its file
  *  system (`files`, untimed, #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a
- *  time; a `while` loop's check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'). */
-export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32') => `${chipPython(chip ?? esp32Chip())}${MODULES}${PORTS[port] ?? ''}${WAITS[backend]}${nodeFilesSetup(files ?? [])}_pg = {"__name__": "__main__"}
+ *  time; a `while` loop's check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'); `network`: Silinx's
+ *  `network` and `umqtt.simple` too, the Pico W's (#9038: core/micropython-net.js), its console's sys.stdin polled. */
+export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32', network = false) => `${chipPython(chip ?? esp32Chip())}${MODULES}${PORTS[port] ?? ''}${network && port === 'esp32' ? STDIN : ''}${WAITS[backend]}${network ? NETWORK_SETUP : ''}${nodeFilesSetup(files ?? [])}_pg = {"__name__": "__main__"}
 sys.settrace(_trace)
 try:
     exec(${JSON.stringify(timeWhileLoops(program))}, _pg)

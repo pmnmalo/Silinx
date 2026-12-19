@@ -116,17 +116,17 @@ export const MCU_BOARDS = [
     i2cs: { I2C0: { scl: 'GP5', sda: 'GP4' }, I2C1: { scl: 'GP7', sda: 'GP6' } } },
   // (an ESP32 DevKitC, #5495: MicroPython behavioural, its program a .py; its GPIOs, 34 to 39 inputs only; MicroPython's
   // UART(2) on GPIO17 and GPIO16, SPI(1) and SPI(2) (HSPI, VSPI) and I2C(0) and I2C(1) on their default pins, SS the
-  // program's pin, CS0's)
-  { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], langs: ['micropython'], inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
+  // program's pin, CS0's; its Wi-Fi Silinx's network, the Pico W's, #9038, as the C3's and the S3's)
+  { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], langs: ['micropython'], network: true, inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } } },
   // (Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1, #6645: the same node, its chip's MicroPython (`chip`,
   // core/esp32-chips.js: its GPIOs, its buses' default pins); no input-only pins; their UART, SPI and I²C on MicroPython's
   // default pins for the chip, SS the program's pin)
   // (the C3's UART(1) on GPIO10 and GPIO9; the S3's UART(2) on GPIO17 and GPIO16, as the DevKitC's; SS FSPICS0, GPIO10, and
   // SPI(2)'s GPIO39; the S3's module a WROOM-1 of quad PSRAM or none, N8 or N8R2, its GPIO35…GPIO37 free)
-  { id: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3-MINI-1', clockHz: 160e6, vio: 3.3, pins: esp32c3Pins(), firmwares: ['py'], langs: ['micropython'], uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
+  { id: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3-MINI-1', clockHz: 160e6, vio: 3.3, pins: esp32c3Pins(), firmwares: ['py'], langs: ['micropython'], network: true, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
     spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
-  { id: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3-WROOM-1', clockHz: 160e6, vio: 3.3, pins: esp32s3Pins(), firmwares: ['py'], langs: ['micropython'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
+  { id: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3-WROOM-1', clockHz: 160e6, vio: 3.3, pins: esp32s3Pins(), firmwares: ['py'], langs: ['micropython'], network: true, uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO12', mosi: 'GPIO11', miso: 'GPIO13', ss: 'GPIO10' }, SPI2: { sck: 'GPIO36', mosi: 'GPIO35', miso: 'GPIO37', ss: 'GPIO39' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
   // (a BBC micro:bit v2, #6646: its nRF52833 in MicroPython, behavioural as the ESP32's, its program a .py; its edge
   // connector's pins P0…P20, button A on P5 and B on P11, its display's columns on P3, P4, P6, P7 and P10)

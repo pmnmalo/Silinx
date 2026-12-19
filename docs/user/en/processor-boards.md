@@ -26,7 +26,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
 
 The language a new board takes is yours, set once in **Device Languages…** (in the Settings menu): an Arduino's C or
-C++, a Pico's MicroPython or CircuitPython. A Pico W's and a Pico 2 W's program uses `network` and `umqtt.simple` as on
+C++, a Pico's MicroPython or CircuitPython. A Pico W's, a Pico 2 W's and an ESP32's program uses `network` and `umqtt.simple` as on
 the real board: on a bench of several devices its MQTT reaches the bench's MQTT broker.
 
 ## A project

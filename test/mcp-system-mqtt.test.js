@@ -75,8 +75,30 @@ test('#5500 a Pico\'s MQTT interface refused by edit_circuit (nothing written)',
   await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'add', type: 'pico', at: [0, 80], label: 'plain' }] });
   const P = await import('../server/projects.js'), at = path.join(P.projectDir('m'), BENCH), before = fs.readFileSync(at, 'utf8');
   const r = await call('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'interface', id: 'RP3', add: { kind: 'mqtt' } }] });
-  assert.deepEqual([r.isError, r.text], [true, 'edit_circuit: operation 0 (interface): plain: an MQTT interface is a network\'s: a Pico W\'s or a Pico 2 W\'s (nothing written)']);
+  assert.deepEqual([r.isError, r.text], [true, 'edit_circuit: operation 0 (interface): plain: an MQTT interface is a network\'s: a Pico W\'s, a Pico 2 W\'s or an ESP32\'s (nothing written)']);
   assert.equal(fs.readFileSync(at, 'utf8'), before);
+});
+
+test('#9038 an ESP32 DevKitC subscribes as the Pico W does: edit_circuit places it and cables its MQTT; check_drawing; simulate', async () => {
+  await ok('new_project', { name: 'e', start: 'multi' });
+  const e = await ok('edit_circuit', { project: 'e', path: BENCH, operations: [
+    { op: 'add', type: 'esp32-devkitc', at: [0, 0], label: 'sub' }, { op: 'add', type: 'pico-w', at: [0, 40], label: 'pub' }, { op: 'add', type: 'mqtt-broker', at: [60, 0] },
+  ] });
+  const esp = e.text.split('\n')[0].split(' ')[0];
+  await ok('write_file', { project: 'e', path: 'sub/main.py', text: SUB });
+  await ok('write_file', { project: 'e', path: 'pub/main.py', text: PUB });
+  const pico = e.text.split('\n').find(l => / \(pico-w\) added$/.test(l)).split(' ')[0];
+  await ok('edit_circuit', { project: 'e', path: BENCH, operations: [{ op: 'set', id: esp, firmware: 'sub/main.py' }, { op: 'set', id: pico, firmware: 'pub/main.py' }] });
+  const L = await ok('edit_circuit', { project: 'e', path: BENCH, operations: [{ op: 'cable', a: 'sub.mqtt', b: 'broker.mqtt', id: 'mqtt' }, { op: 'cable', a: 'pub.mqtt', b: 'broker.mqtt', id: 'mqtt2' }] });
+  assert.deepEqual(L.text.split('\n'), ['mqtt: an MQTT link from sub.mqtt to broker.mqtt', 'mqtt2: an MQTT link from pub.mqtt to broker.mqtt', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
+  const c = await ok('check_drawing', { project: 'e', file: BENCH });
+  assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|  mqtt)/.test(l)), ['node sub: ESP32 DevKitC, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'node pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',
+    'node broker: MQTT broker', '  mqtt: MQTT', 'node bench: the bench, circuit bench.circ.json', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  const s = await ok('simulate', { project: 'e', top: BENCH, time_ns: 1200e6 });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  assert.equal(s.data.terminals['sub.repl'], 'b\'lab/door\' b\'open\'\n');
+  assert.deepEqual(s.data.mqtt.broker.filter(m => m.topic === 'lab/door').map(m => [m.client, m.dir, m.type, m.payload]), [['pub', 'in', 'publish', 'open'], ['sub', 'out', 'message', 'open']]);
 });
 
 test('#5910 #6906 no profile limits a bench: an Embedded / SoC project\'s takes a Terminal and an MQTT broker, as a multi-device project\'s', async () => {
