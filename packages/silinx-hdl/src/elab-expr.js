@@ -25,8 +25,19 @@ const CMP = new Set(['==', '!=', '===', '!==', '<', '<=', '>', '>=']);
 const SHIFT = new Set(['<<', '>>', '<<<', '>>>', 'rol', 'ror']);
 
 function lookupOrErr(E, name, loc) {
+  return lookupScoped(E, name, loc);
+}
+
+/** name's entry in E's scope; else, written p::x or T::x (#8665): package p's x (uvm_pkg::UVM_FATAL in uvm_pkg's own
+ *  macros), or a static member of the class type T names (a type parameter, Tregistry::get(), or a typedef). */
+export function lookupScoped(E, name, loc) {
   const e = E.sc.lookup(name);
-  if (e) return e;
+  const q = !e && name.includes('::') ? name.split('::') : null;
+  if (q?.length !== 2) return e ?? null;
+  if (E.ctx?.lib?.packages?.has(q[0])) return packageScope(E.ctx, q[0], E.file, loc)?.lookup(q[1]) ?? null;
+  const t = E.sc.lookup(q[0]);
+  const cls = t?.kind === 'type' && t.t?.kind === 'class' ? t.t.cls : null;
+  for (let c = cls; c; c = c.base) { const m = c.methods.get(q[1]) ?? c.statics.get(q[1]); if (m && (m.static || m.kind === 'sprop')) return m; }
   return null;
 }
 

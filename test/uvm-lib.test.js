@@ -75,13 +75,10 @@ test('#8665 the pinned tarball: its files, the sources it adds, its includes all
   assert.deepEqual(sources[0], { path: UVM_PKG_PATH, text: '`define UVM_NO_DPI\n`include "uvm_pkg.sv"\n', role: 'library', incdir: 'uvm/src' });
   assert.equal(sources.length, 182);
   assert.ok(sources.slice(1).every(s => s.header && s.role === 'library' && s.path.startsWith('uvm/src/')));
-  // (every `include the library makes found: what is left is SystemVerilog Silinx does not read yet, #8665's next parts)
+  // (every `include the library makes found, and the whole library read: no error, since #8665 part 2k, #9053; no
+  // header compiled alone, #8884)
   const r = compile([...sources, { path: 'sim/tb.sv', text: '`include "uvm_macros.svh"\nmodule tb; endmodule\n' }]);
-  assert.deepEqual(r.errors.filter(e => /`include/.test(e.message)).map(e => e.message), []);
-  // (no header compiled alone: the errors are in the library's files, which Silinx's file includes, at their own lines
-  // (#8884); the test bench's include of uvm_macros.svh none)
-  assert.deepEqual(r.errors.filter(e => !e.file.startsWith('uvm/')).map(e => `${e.file}:${e.line}: ${e.message}`), []);
-  assert.ok(r.errors.some(e => e.file.startsWith('uvm/src/')), 'an error named at its library file');
+  assert.deepEqual(r.errors.map(e => `${e.file}:${e.line}: ${e.message}`), []);
 });
 
 test('#8665 uvmSources: a library without src/uvm_pkg.sv refused', () => {

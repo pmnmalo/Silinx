@@ -1699,7 +1699,10 @@ including file's messages name the including file.
   values, a pure virtual method in a class that is not virtual or called through `super`, a base's constructor's
   missing arguments.
 - **A class's qualifiers** (#8804, IEEE 1800 8.9–8.12, 8.18, 8.24, 8.27): a `static` property is one for its class and
-  the classes that extend it, at its initial value (a constant) when each run starts, read and written as `C::x`, by its
+  the classes that extend it, at its initial value when each run starts (a constant; or any expression, a static
+  method's call, `static bit done = register();`, worked out before time 0 with the module's and the package's other
+  variables' initializers, once the classes it reads are declared, and for a parameterized class's specialization when
+  it is first used, not for the one its defaults make to be checked, #8665), read and written as `C::x`, by its
   name in the class's methods or through any handle of the class; a `static` method has no object (`this`), called as
   `C::f(…)`, by its name or through a handle, and uses no property that is not static. A `local` member is used only in
   its class's methods, a `protected` one in those of the classes that extend it too. The qualifiers come in any order,
@@ -1707,7 +1710,8 @@ including file's messages name the including file.
   its declaration or, with none, by its class's constructor (its own object's), never again; a `static const` one by
   its declaration only. An `extern` method is a prototype in its class, its body `function C::f(…) … endfunction`
   after the class (the same kind and number of arguments; a constructor's `function C::new(…)`, with no return type;
-  in a package too, the body after the class, #8665). `typedef class C;` names a class defined later, so that
+  in a package too, the body after the class, #8665), automatic as the class's methods are (its variables'
+  initializers run at each call, #8665). `typedef class C;` names a class defined later, so that
   classes may hold handles of each other. `new h` makes a copy of h's object: its properties' values, a handle among
   them the same object (a shallow copy). Errors: a local or protected member used outside, a const property assigned,
   a static method that uses a property, a static constructor or virtual method, an extern method with no body or not
@@ -1782,7 +1786,10 @@ including file's messages name the including file.
   in: a derived class's own type parameters, a module's names where it extends a package's class (#8665). When every parameter has a default, the
   class those make is checked with its module; another specialization's methods when it is first used. A class
   declared in a package is used as `p::C` (`p::C #(…)` too), or by its name where the package is imported, its static
-  members as `C::x` or `p::C::x`; a package's methods are checked with the package. A handle is shown by its class's
+  members as `C::x` or `p::C::x`; a package's methods are checked with the package. Inside package `p` itself, `p::x`
+  names its own `x` too (a type, a variable, an enumeration's value, a function or a task: UVM's macros write
+  `uvm_pkg::UVM_FATAL`, #8665); `T::f()` calls a static method of the class a type parameter `T` (or a typedef) names,
+  `T::get()` (#8665). A handle is shown by its class's
   name without its parameters (`Stack#2`). Errors: two specializations' handles mixed, more values than parameters, a
   parameter with no default given none, a type given for a value or a value for a type, a value that is not constant,
   `#(…)` after a class with no parameters.
@@ -2007,8 +2014,11 @@ including file's messages name the including file.
   that ends in `\`; `` `__FILE__ `` and `` `__LINE__ `` are the file's name (as written where it is included) and the
   line's number where they are used; a macro's argument keeps a string literal whole (its commas and parentheses);
   `` `ifdef `` / `` `ifndef `` / `` `elsif `` name one identifier, the text after it read on, so `` `ifdef A x `else y
-  `endif `` holds on one line, in a macro's body too. Silinx's SystemVerilog does not read the whole library yet: the
-  test benches that use it come with #8665's next parts.
+  `endif `` holds on one line, in a macro's body too. A library's file (UVM's: a source of role `library`) is
+  elaborated as a design's but for two things: its parameterized classes are not checked in the class their defaults
+  make (`uvm_registry_common #(type Tregistry = int, …)`'s are placeholders; each specialization used is), and a random
+  property that is not integral (`rand int vals[4]`) is refused only where its class's `randomize()` is called (#8665).
+  Silinx's SystemVerilog does not read the whole library yet: the test benches that use it come with #8665's next parts.
 
 ## The verification plan and the regression
 

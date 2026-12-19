@@ -8,7 +8,7 @@ import {
 } from './elaborate.js';
 import { SimError } from './interp.js';
 import * as V from './values.js';
-import { bindExpr, edgeOperand, hierResolve, slvNum, strAsLogic } from './elab-expr.js';
+import { bindExpr, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING } from './util.js';
 import { bindQueue, queueQuery } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -258,7 +258,7 @@ export function bindVlogCall(E, e, expect, loc) {
     }
     throw new ElabError(`system function ${name} is not supported`, loc);
   }
-  let entry = E.sc.lookup(name);
+  let entry = lookupScoped(E, name, loc);   // (p::f(), T::f(), #8665)
   // a recursive call: inside the function its name is the return variable; find the function
   for (let sc = E.sc; entry && entry.kind !== 'func' && sc; sc = sc.parent) { const x = sc.local(name); if (x && x.kind === 'func') entry = x; }
   if (!entry && (e.path || name.includes('.'))) entry = hierResolve(E, name, e.path, loc)?.entry || null;   // top.f(x), blk.f(x)

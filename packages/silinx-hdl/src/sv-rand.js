@@ -24,13 +24,16 @@ const RANDC_BITS = 16;
 // array or a record)
 const integral = t => t?.w > 0 && !['real', 'str', 'class', 'null', 'queue', 'assoc', 'array'].includes(t.kind) && !t.fields && !t.elem;
 
-/** A class's random properties ({ name, i, width, signed, cyclic }), checked: integral, randc of 16 bits at most. */
-function randVars(cls) {
+/** A class's random properties ({ name, i, width, signed, cyclic }), checked: integral, randc of 16 bits at most; a
+ *  library's other ones refused when its randomize() is called (cls.randRefused: UVM's rand arrays, #8665). */
+function randVars(cls, library) {
   const out = [];
   cls.props.forEach((p, i) => {
     const q = p.ent.qual || {};
     if (!q.rand && !q.randc) return;
-    if (!integral(p.t)) throw new ElabError(`rand property '${p.name}' of class '${cls.name}': only an integral one (bit, logic, int…) is randomized`, p.loc);
+    const no = !integral(p.t) && new ElabError(`rand property '${p.name}' of class '${cls.name}': only an integral one (bit, logic, int…) is randomized`, p.loc);
+    if (no && library) { cls.randRefused ??= no; return; }
+    if (no) throw no;
     if (q.randc && p.t.w > RANDC_BITS) throw new ElabError(`randc property '${p.name}' of class '${cls.name}': at most ${RANDC_BITS} bits (${p.t.w})`, p.loc);
     out.push({ name: p.name, i, width: p.t.w, signed: !!p.t.s, cyclic: !!q.randc });
   });
@@ -150,7 +153,7 @@ const classResolve = (cls, vars) => (name) => {
 
 /** A class's constraint blocks compiled (cls.cons: Map name -> { tree, leaves }), its base's first, its own over them. */
 export function declareConstraints(CE, cls, decls = []) {
-  const vars = randVars(cls);
+  const vars = randVars(cls, CE.library);
   cls.randVars = vars;
   cls.cons = new Map(cls.base?.cons);
   // (the blocks' scope: the class's, this the object randomize() solves for, #8665)
@@ -197,6 +200,7 @@ export function randomizeNode(E, h, m, args, withC, loc, stmt, hooks = null) {
   }
   if (stmt) throw new ElabError("randomize() returns 1 or 0: use its value (if (!h.randomize()) …, assert (h.randomize())), or void'(h.randomize())", loc);
   if (args.length) throw new ElabError('randomize(v, …) of chosen variables is not supported: randomize() randomizes the rand properties', loc);
+  for (let c = cls; c; c = c.base) if (c.randRefused) throw new ElabError(c.randRefused.message, loc);
   // (a name of the object's class first, then the caller's, IEEE 1800-2017 18.7)
   const w = withTree(E, withC, classResolve(cls, cls.randVars), loc);
   return { k: 'svc', op: 'rnd', obj: h, with: w, hooks, site: Symbol('randomize'), where: whereOf(loc), loc, t: INT };

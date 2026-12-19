@@ -173,9 +173,11 @@ initial begin
 end
 ```
 
-A class's `static` properties and methods belong to the class, not to its objects (`C::count`); `local` and
+A class's `static` properties and methods belong to the class, not to its objects (`C::count`); a static property's
+initial value may be a call, `static bit done = register();`, made before time 0; `local` and
 `protected` members are hidden from the rest of the test bench, a `const` property is set once, by its constructor;
-an `extern` method's body is written after the class, as `function C::f(…)` (a constructor's as `function C::new(…)`);
+an `extern` method's body is written after the class, as `function C::f(…)` (a constructor's as `function C::new(…)`),
+automatic as the class's methods;
 `typedef class C;` names a class written later, and `new h` copies h's object.
 
 An argument of a function, a task, a constructor or a method may have a default value, `function int f(int a, int b =
@@ -188,7 +190,7 @@ that name.
 A class may declare types of its own, `typedef T tab_t[string];`, used outside it as `C::tab_t`.
 
 A method may be called on a call's result, `get_object().print()`, and a parameterized class's static members named
-through a specialization, `pool #(string)::get()`.
+through a specialization, `pool #(string)::get()`, or through a type parameter, `T::get()`.
 
 `process::self()` gives the running thread as an object: `p.status()`, `p.kill()` and `p.await()` see it, end it and
 wait for it to end.
