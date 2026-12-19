@@ -2077,8 +2077,13 @@ including file's messages name the including file.
   The whole library is elaborated with no error and no warning, and a test runs (`run_test("my_test")`): the
   library's release notes and its two warnings of `UVM_NO_DPI` (`NO_DPI_USED`, `NO_VISIT_CHECK`), the phases from
   `build` to `final`, a `run_phase` that raises an objection and drops it after `#10`, its `` `uvm_info ``, the report
-  server's summary, and `$finish` at 10 ns. Simulate and the MCP's `simulate` add the library to a design that uses it
-  with #8665's next part.
+  server's summary, and `$finish` at 10 ns. Check Syntax, Simulate and the MCP's `check_syntax` and `simulate` add the
+  library's sources before a design's when one of them uses it (`` `include "uvm_macros.svh" `` or `import uvm_pkg::*`;
+  `core/uvm-lib.js` `withUvm`): the page reads its tarball once, when a design first needs it, from the local server
+  or the browser edition's assets (`web/js/uvm-load.js`), and its console says "Using Accellera's UVM library (uvm-core
+  2020.3.1, IEEE 1800.2-2020)"; the local server's tools read the one it keeps. Its files are not listed among the
+  project's nor counted in a simulation's coverage; an edition that has no copy (a page opened from a file, with no
+  site) says so: "Accellera's UVM library (…) is not in this edition: open the design with the local server".
 
 ## The verification plan and the regression
 

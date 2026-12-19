@@ -16,7 +16,7 @@ import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
 import { appLog, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { generateSimModel, readBuildFile, runImpl } from './implement.js';
-import { EXTRA_STEPS, SIM_MODEL_NAMES, checkSyntax, diagsFor, openMode, saveAll, setStatus } from './processes.js';
+import { EXTRA_STEPS, SIM_MODEL_NAMES, checkSyntax, diagsFor, openMode, saveAll, setStatus, withUvmSources } from './processes.js';
 import { inView, moduleBadges, openModuleSource, saveProjectJson } from './design.js';
 import { wcfgFiles } from './sim-wcfg.js';
 import { isName } from '/core/ident.js';
@@ -240,7 +240,8 @@ async function runSimulationInner(mod, model, stale) {
   const R = startRun({ process: title, source: 'sim' });   // (its lines its own, #4749)
   R.log(`Building simulation model for top '${mod}'${model ? ` with the ${SIM_MODEL_NAMES[model].toLowerCase()} netlist of '${S.project.top}'` : ''}...`, 'hdr');
   // (no implementation-only files; the test bench's hierarchy only, #4421)
-  const srcs = [...hierarchySources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, true)), mod).sources, ...(net || [])];
+  // (Accellera's UVM library before them, when one uses it, #8665)
+  const srcs = await withUvmSources([...hierarchySources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, true)), mod).sources, ...(net || [])], R);
   const lib = compile(withPrimitives(srcs));
   if (model) lib.errors = lib.errors.filter(e => !/redefined/.test(e.message));
   const design = elaborate(lib, mod);
@@ -253,7 +254,7 @@ async function runSimulationInner(mod, model, stale) {
   const sim = new Simulator(design, { ...(seed ? { seed } : {}), files, ...(dpi ? { dpi } : {}) });
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
-  coverage?.trackCoverage(mod, sim, srcs);
+  coverage?.trackCoverage(mod, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665)
   if (!design.top) { setStatus(procId, 'err'); R.log(`ERROR: cannot elaborate '${mod}': ${design.diags.map(d => d.message).join('; ')}`, 'err'); return; }
   if (!await confirmElabErrors(title, lib, design)) { setStatus(procId, 'err'); return; }
   R.log(`Simulation model ready: ${designSize(design)}. Launching SSim view.`, 'ok');

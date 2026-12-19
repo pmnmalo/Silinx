@@ -45,6 +45,14 @@ export async function uvmFiles(bytes) {
   return out;
 }
 
+/** A design's sources with the library's before them when one of them uses it (usesUvm; once, a library's own source
+ *  not asked), as Check Syntax, Simulate and the MCP's tools compile them (#8665); load: its files, uvmFiles's (the local
+ *  server's server/uvm-lib.js uvmLibraryFiles, the page's web/js/uvm-load.js uvmLibrary), read only then. */
+export async function withUvm(srcs, load) {
+  if (srcs.some(s => s.path === UVM_PKG_PATH) || !srcs.some(s => s.role !== 'library' && usesUvm(s.text))) return srcs;
+  return [...uvmSources(await load()), ...srcs];
+}
+
 /** The sources UVM adds to a design's ([{ path, text, role: 'library', incdir, header }]): Silinx's file compiling uvm_pkg,
  *  then the library's files, each included by it (header: not compiled alone; files: uvmFiles's). */
 export function uvmSources(files) {

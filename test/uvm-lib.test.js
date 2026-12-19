@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { UVM_TARBALL, UVM_RELEASE, PINNED, usesUvm, uvmFiles, uvmSources, UVM_PKG_PATH } from '../core/uvm-lib.js';
+import { UVM_TARBALL, UVM_RELEASE, PINNED, usesUvm, uvmFiles, uvmSources, withUvm, UVM_PKG_PATH } from '../core/uvm-lib.js';
 import { compile, simulate } from '../core/compile.js';
 
 // a .tar.gz of { path: text }, under a first folder (as GitHub's), for the tests that need no download
@@ -122,6 +122,22 @@ endmodule
     'simulation finished ($finish) at 10 ns',
   ]);
   assert.equal(r.status.now, 10000);
+});
+
+test('#8665 withUvm: the library\'s sources before a design\'s that uses it, once; none, and not read, for one that does not', async () => {
+  const files = { 'src/uvm_pkg.sv': 'package uvm_pkg; endpackage\n', 'src/uvm_macros.svh': '' };
+  let reads = 0;
+  const load = async () => { reads++; return files; };
+  const plain = [{ path: 'tb.sv', text: 'module tb; endmodule\n' }];
+  assert.equal(await withUvm(plain, load), plain);
+  assert.equal(reads, 0);
+  const tb = [{ path: 'sim/tb.sv', text: 'module tb; import uvm_pkg::*; endmodule\n' }];
+  const r = await withUvm(tb, load);
+  assert.deepEqual(r.map(s => s.path), [UVM_PKG_PATH, 'uvm/src/uvm_pkg.sv', 'uvm/src/uvm_macros.svh', 'sim/tb.sv']);
+  assert.equal(await withUvm(r, load), r);   // (already there: not added again)
+  assert.equal(reads, 1);
+  // (a library's own source naming UVM asks for nothing)
+  assert.deepEqual(await withUvm([{ path: 'x.sv', text: 'import uvm_pkg::*;', role: 'library' }], load), [{ path: 'x.sv', text: 'import uvm_pkg::*;', role: 'library' }]);
 });
 
 test('#8665 uvmSources: a library without src/uvm_pkg.sv refused', () => {
