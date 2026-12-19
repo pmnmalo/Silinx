@@ -47,9 +47,9 @@ uiTest('#3755 Edit Symbol: the symbol made and opened; pins moved, by the Proper
   assert.deepEqual(await pins(page), ['d:W', 'ce:W', 'c:W', 'q:E']);
   const fields = () => page.eval((s) => [...document.querySelectorAll(`${s} .doc-status .ds-f`)].map((f) => f.textContent), SY);
   assert.deepEqual(await fields(), ['4 pin(s)', '80 × 80']);
-  // (no hint at the left of its status line: how to use it is the Help's, #8955)
+  // (how to use it at the left of its status line, #3792: the maintainer's exception to No hint line, #9040)
   const hint = () => page.eval((s) => document.querySelector(`${s} .doc-status .hint`).textContent, SY);
-  assert.equal(await hint(), '');
+  assert.equal(await hint(), 'Click a pin to select it; drag it to another place or side; ◀ ▶ or the arrow keys move it along its side');
   // its toolbar: no Undo, Redo or Print of its own; the zooms; the ☰ and ⋮ at its right end
   assert.deepEqual(await page.eval((s) => [...document.querySelectorAll(`${s} .sy-toolbar button`)].filter((x) => /^(Undo|Redo)$|Print/.test(x.title)).length, SY), 0);
   assert.deepEqual(await page.eval((s) => ['zin', 'zout', 'fit'].map((a) => !!document.querySelector(`${s} [data-act=${a}] svg`)), SY), [true, true, true]);
@@ -105,7 +105,7 @@ uiTest('#3755 Edit Symbol: the symbol made and opened; pins moved, by the Proper
     ['◀ Antes', 'Depois ▶', 'Propriedades', 'Saída, 1 bit', 'Lado', 'Posição', 'Símbolo', 'Espaçamento dos pinos', 'Largura', 'Altura', 'Nome do módulo']);
   await page.waitFor((s) => document.querySelector(`${s} .doc-status .ds-f`).textContent === '4 pino(s)', [SY], { what: 'the status line in Portuguese' });
   assert.equal(await page.eval((s) => document.querySelector(`${s} .sy-reset`).textContent, SY), 'Repor o Predefinido');
-  assert.equal(await hint(), '');
+  assert.equal(await hint(), 'Clique num pino para o selecionar; arraste-o para outro lugar ou lado; ◀ ▶ ou as setas movem-no ao longo do seu lado');
   assert.deepEqual(await page.eval((s) => [...document.querySelectorAll(`${s} .sy-side option`)].map((o) => o.textContent), SY), ['Esquerda', 'Direita', 'Topo', 'Base']);
   await setLang(page, 'en');
 
@@ -257,3 +257,30 @@ uiTest('#3943 the Symbol Editor says so: "Edit Symbol:" at its toolbar\'s start,
   assert.deepEqual(await consoleLines(page, /^(WARNING|ERROR)/), ['ERROR: cannot save xc3s250e/src/reg1.sym.json: the disk is full. Your changes are kept and saved as soon as it is possible again.']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 120000 });
+
+// #9040 (regression of #8955): the Symbol Editor's tip at the left of its status line, the maintainer's exception to No
+// hint line (as the Schematic editor's tool tip): its how-to while it edits, in Portuguese too; a read-only symbol's none
+uiTest('#9040 the Symbol Editor\'s tip at the left of its status line, editable only; in Portuguese', E, async (page) => {
+  const tips = () => page.eval(async () => {
+    const { mountSymbolEditor } = await import('/js/symbol-editor.js');
+    const module = { name: 'm', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }] };
+    const out = [];
+    for (const readOnly of [false, true]) {
+      const host = document.createElement('div');
+      host.style.cssText = 'position: fixed; left: 0; top: 0; width: 700px; height: 450px; z-index: 9999; background: white; display: flex';
+      document.body.append(host);
+      const ed = mountSymbolEditor(host, { module, readOnly });
+      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const line = host.querySelector('.doc-status');
+      out.push([line.querySelector('.hint')?.textContent ?? null, [...line.querySelectorAll('.ds-f')].map((f) => f.textContent)]);
+      ed.destroy(); host.remove();
+    }
+    return out;
+  });
+  assert.deepEqual(await tips(), [
+    ['Click a pin to select it; drag it to another place or side; ◀ ▶ or the arrow keys move it along its side', ['2 pin(s)', '80 × 40']],
+    ['', ['2 pin(s)', '80 × 40']]]);
+  await setLang(page, 'pt');
+  assert.equal((await tips())[0][0], 'Clique num pino para o selecionar; arraste-o para outro lugar ou lado; ◀ ▶ ou as setas movem-no ao longo do seu lado');
+  await setLang(page, 'en');
+});
