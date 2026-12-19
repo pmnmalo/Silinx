@@ -131,9 +131,11 @@ test('#5488 new_source in a multi-device project: the first FPGA node\'s folder,
   // (#5873: each node its device's types only, in its folder: node, else the location's node; an HDL module not an
   // Arduino's, nothing written)
   const refused = async (args, message) => { const r = await call('new_source', { project: 'ns', type: 'module', ...args }); assert.equal(r.isError, true, r.text); assert.equal(r.text, `new_source: ${message}`); };
-  await refused({ name: 'glue', location: 'uno' }, 'Module (HDL): not a source of an AVR (Arduino)');
-  await refused({ name: 'glue', node: 'uno' }, 'Module (HDL): not a source of an AVR (Arduino)');
-  await refused({ name: 'fw', type: 'python', node: 'uno' }, 'Python Program: not a source of an AVR (Arduino)');
+  // (#8952: the guard's words, the interface's: what the device takes said)
+  const AVR = 'it takes .ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables';
+  await refused({ name: 'glue', location: 'uno' }, `uno/glue.vhd: a .vhd file is not a source of an AVR (Arduino): ${AVR}`);
+  await refused({ name: 'glue', node: 'uno' }, `uno/glue.vhd: a .vhd file is not a source of an AVR (Arduino): ${AVR}`);
+  await refused({ name: 'fw', type: 'python', node: 'uno' }, `uno/fw.py: a .py file is not a source of an AVR (Arduino): ${AVR}`);
   assert.ok(!fs.existsSync(path.join(P.projectDir('ns'), 'uno/glue.vhd')));
   const sketch = await ok('new_source', { project: 'ns', type: 'sketch', name: 'morse', node: 'uno' });
   assert.deepEqual([sketch.text, sketch.data.path], ['Created Arduino Sketch \'uno/morse.ino\'.', 'uno/morse.ino']);
@@ -157,7 +159,7 @@ test('#6093 new_source on a PIC24 node: its C (main.c XC16\'s starter), its asse
   const h = await ok('new_source', { project: 'pns', type: 'c_header', name: 'io', node: 'pic' });
   assert.deepEqual([h.text, at('pic/io.h')], ['Created C Header \'pic/io.h\'.', '// io.h: a C header of the program.\n#ifndef IO_H\n#define IO_H\n\n#endif\n']);
   const no = await call('new_source', { project: 'pns', type: 'sketch', name: 'x', node: 'pic' });
-  assert.deepEqual([no.isError, no.text], [true, 'new_source: Arduino Sketch: not a source of a PIC24']);
+  assert.deepEqual([no.isError, no.text], [true, 'new_source: pic/x.ino: a .ino file is not a source of a PIC24: it takes .c, .h, .s, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables']);
   // (a header on an FPGA: not one of its sources)
   const fh = await call('new_source', { project: 'pns', type: 'c_header', name: 'x', node: 'fpga' });
   assert.deepEqual([fh.isError, fh.text], [true, 'new_source: C Header: not a source of an FPGA']);

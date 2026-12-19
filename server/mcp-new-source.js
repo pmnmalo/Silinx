@@ -96,7 +96,7 @@ const TYPES = {
   python: { label: 'Python Program', ext: '.py', dir: 'src' },
 };
 const ident = n => n.replace(/[^A-Za-z0-9_]/g, '_');
-const DRAWN = ['schematic', 'fsm', 'asm', 'petri', 'boolean', 'circuit', 'regmap'], HARDWARE = ['schematic', 'circuit', 'regmap'];
+const DRAWN = ['schematic', 'fsm', 'asm', 'petri', 'boolean', 'circuit', 'regmap'];
 
 // the source's text, as the wizard's Finish writes it: core/new-source-text.js, the interface's (#4751)
 async function sourceText(type, opts) {
@@ -144,10 +144,11 @@ export const NEW_SOURCE_TOOLS = [
       const bad = fileNameRefusal(file);
       if (bad) throw toolError(bad);
       const { place, kind, sys = null } = await sourceDevice(name, pj, { node, dir: t.dir, location });
-      // (a schematic, a circuit, a register map in a microcontroller's folder: cpuRefusal's words below, #5486; any other
-      // drawing a microcontroller has no generator of refused by the table, an STM32's state diagram, #7863)
+      // (a type a microcontroller takes no source of, a schematic, a module, an STM32's state diagram (#7863): refused below
+      // by the guard's words, the interface's (core/source-guard.js, #8952), once its file's path is known; the bench's and
+      // an FPGA's here, by the table's)
       const refused = sourceTypeRefusal(kind, type, t.label);
-      if (refused && !(HARDWARE.includes(type) && !['fpga', 'design', 'bench', 'library'].includes(kind))) throw toolError(refused);
+      if (refused && ['fpga', 'design', 'bench', 'library'].includes(kind)) throw toolError(refused);
       // (a device's folder, #7013; one typed outside it there, #7341; the bench's own at the root, #7427)
       const loc = kind === 'bench' || kind === 'library' ? sourceLocation(location ?? place.location) : inDeviceLocation(pj, sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir)));
       const why = newSourceRefusal(file, loc, { lab: type === 'lab' });   // (the interface's check, #6271)
@@ -167,8 +168,10 @@ export const NEW_SOURCE_TOOLS = [
       const rel = `${loc}/${file}${ext}`;
       const tree = await P.fileTree(name);
       if (fs.existsSync(path.join(P.projectDir(name), rel))) throw toolError(`${rel} already exists: choose another name.`);
-      // (a schematic, a circuit, a register map: hardware, refused in a CPU node, #5486)
-      const refusal = DRAWN.includes(type) ? await cpuRefusal(name, rel) : null;
+      // (a source its microcontroller does not take: the guard's words, as Import Files and the moves say it, #7863, #8952;
+      // a schematic, a circuit, a register map: hardware, refused in a CPU node, #5486)
+      if (refused) throw toolError(await (await import('../core/source-guard.js')).storeRefusal(P, name, rel) ?? refused);
+      const refusal = DRAWN.includes(type) ? (await (await import('../core/source-guard.js')).storeRefusal(P, name, rel)) ?? await cpuRefusal(name, rel) : null;
       if (refusal) throw toolError(refusal);
       // the project's modules (its HDL files')
       const { compile } = await import('../core/compile.js');

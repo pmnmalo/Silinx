@@ -146,17 +146,19 @@ test('#5487 write_file: a drawing in a MicroPython node gets its program (<modul
   setSystem(SYS);
 });
 
+// (#8952: the guard's words, the interface's, core/source-guard.js: what the device takes said)
+const AVR_TAKES = 'it takes .ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables';
 test('a schematic, a circuit, a register map refused in a CPU node (write_file, new_source), with their messages, nothing written; in an FPGA node made', async () => {
   setSystem(SYS);
   const sch = await write('uno/control.sch.json', fs.readFileSync(path.join(ROOT, 'examples/lock-fpga/src/control.sch.json'), 'utf8'));
-  assert.deepEqual([sch.isError, sch.text], [true, 'write_file: uno/control.sch.json: A schematic is hardware: it cannot run on a CPU. Draw the module as a state diagram, an ASM chart, a Petri net or a truth table, or write its code.']);
+  assert.deepEqual([sch.isError, sch.text], [true, `write_file: uno/control.sch.json: a schematic is not a source of an AVR (Arduino): ${AVR_TAKES}`]);
   assert.equal((await call('read_file', { project: 'r', path: 'uno/control.sch.json' })).isError, true);
   const ns = await call('new_source', { project: 'r', type: 'schematic', name: 'adder', location: 'uno' });
-  assert.deepEqual([ns.isError, ns.text], [true, 'new_source: uno/adder.sch.json: A schematic is hardware: it cannot run on a CPU. Draw the module as a state diagram, an ASM chart, a Petri net or a truth table, or write its code.']);
+  assert.deepEqual([ns.isError, ns.text], [true, `new_source: uno/adder.sch.json: a schematic is not a source of an AVR (Arduino): ${AVR_TAKES}`]);
   const circ = await call('new_source', { project: 'r', type: 'circuit', name: 'board', location: 'uno' });
-  assert.deepEqual([circ.isError, circ.text], [true, 'new_source: uno/board.circ.json: A circuit is hardware: it cannot run on a CPU.']);
+  assert.deepEqual([circ.isError, circ.text], [true, `new_source: uno/board.circ.json: a circuit is not a source of an AVR (Arduino): ${AVR_TAKES}`]);
   const regs = await call('new_source', { project: 'r', type: 'regmap', name: 'regs', location: 'uno' });
-  assert.deepEqual([regs.isError, regs.text], [true, 'new_source: uno/regs.regs.json: A register map is hardware: it cannot run on a CPU.']);
+  assert.deepEqual([regs.isError, regs.text], [true, `new_source: uno/regs.regs.json: a register map is not a source of an AVR (Arduino): ${AVR_TAKES}`]);
   // (a state diagram in the CPU node: made, empty, no C yet; a schematic in the FPGA node: made)
   assert.match((await ok('new_source', { project: 'r', type: 'fsm', name: 'machine', location: 'uno' })).text, /^Created /);
   assert.match((await ok('new_source', { project: 'r', type: 'schematic', name: 'adder', location: 'fpga' })).text, /^Created /);

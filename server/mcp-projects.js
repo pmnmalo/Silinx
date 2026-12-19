@@ -544,13 +544,14 @@ export const PROJECT_TOOLS = [
       // a schematic's instance with an empty name: its automatic name, inst_n, as the editor gives it (#3300)
       const named = /\.sch\.json$/i.test(rel) ? nameInstances(text) : null;
       if (named) text = named.text;
+      const existed = (await P.fileTree(name)).includes(rel);
+      // (a new file of a kind its device does not take, #7863, the guard's words first, as the interface's, #8952; one there
+      // already is written as it was)
+      const why = existed ? null : await (await import('../core/source-guard.js')).storeRefusal(P, name, rel);
+      if (why) throw toolError(why);
       // (a schematic, a circuit, a register map: hardware, refused in a CPU node, #5486)
       const refusal = await cpuRefusal(name, rel);
       if (refusal) throw toolError(refusal);
-      const existed = (await P.fileTree(name)).includes(rel);
-      // (a new file of a kind its device does not take, #7863; one there already is written as it was)
-      const why = existed ? null : await (await import('../core/source-guard.js')).storeRefusal(P, name, rel);
-      if (why) throw toolError(why);
       try { await P.writeFile(name, rel, text); } catch (e) { throw toolError(e.message); }
       const added = !existed && (await P.readProject(name)).files.some(f => f.path === rel);
       // a drawing: its HDL file made again from it (#2674), as its editor does when it is saved

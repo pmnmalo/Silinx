@@ -230,7 +230,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   device), Add to Project, Import Files (a drawing judged by its kind too, `importFileRefusal`), Implement in… (a
   circuit into an FPGA refused before anything is written), and the MCP's `new_source`, `import_source`, `move_module`,
   `move_to_library`, `make_local_copy`, `rename_file`, `write_file` (a new file), `add_to_project` and `implement_in`. A refusal changes nothing (the
-  editors open stay as they were, the one tried still in front, #7885) and says why in the console, the interface's words the MCP's: `pic/blk.sch.json: a schematic is not a source of a PIC24: it
+  editors open stay as they were, the one tried still in front, #7885) and says why in the console, the interface's words the MCP's (`new_source` and `write_file` too, a schematic, a circuit, a
+  register map or a module on a microcontroller, #8952): `pic/blk.sch.json: a schematic is not a source of a PIC24: it
   takes .c, .h, .s, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables`. A project opened with a file
   its device does not take (put there by hand, or by a Silinx of before) is said in the console, Open Project's warning
   (the MCP's `project_info` its `WARNING:` lines and `misplaced`), its files left as they are: neither moved nor removed
