@@ -31,6 +31,8 @@ import { bootSize, eagerSize, why } from '../scripts/boot-size.mjs';
 // 3,570 KiB, the budget kept as it was, for the HDL front end's SystemVerilog test benches (#8664) and PSL (#8774);
 // then main at 646 modules and 3,627 KiB, the About dialog and the components' list (web/js/about-dialog.js,
 // core/third-party.js) loaded on first use (#8890): 645 modules, 3,607 KiB, the budget kept as it was, for UVM (#8665)
+// then main at 3,631 KiB (#8931's FPGA boards' I/O points table in core/circuit-boards.js), the table loaded after
+// start-up (#8992, core/board-io-table.js): 3,619 KiB, the budget kept as it was
 const BUDGET = { modules: 646, eagerKiB: 3629 };
 
 const size = bootSize();
@@ -99,6 +101,11 @@ test('#6389 Print\'s modules load on the first print, not at start-up', async ()
   for (const heavy of ['web/js/print-doc.js', 'web/js/print-view.js', 'web/js/print.js', 'web/js/highlight.js']) {
     assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
   }
+});
+
+test('#8992 the FPGA boards\' I/O points table loads after start-up, not with the boards', async () => {
+  const r = await size;
+  assert.equal(why(r.graph, 'core/board-io-table.js'), null, `core/board-io-table.js loads at start-up: ${why(r.graph, 'core/board-io-table.js')?.join(' → ')}`);
 });
 
 test('#6117 the Explorer 16/32 drawn from its pins\' data, not the PIC24 emulator', async () => {

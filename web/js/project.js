@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import { h, confirmDlg, toast, popupMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
+import { loadBoardIo } from '/core/circuit-boards.js';
 import { OUTSIDE_SANDBOX, isTrusted, untrustedNotice } from '/core/trust.js';
 import { retiredToolchainNote } from '/core/family-profile.js';
 import { S, closeAllDocs, compileProject, renderFilesPage, showLeftPage, fixMissingTops,
@@ -89,6 +90,8 @@ async function openProjectNow(name, { startup = false } = {}) {
   resetProjectState();
   let moved = null;
   try {
+    // (the FPGA boards' own I/O pins, their table read before the project's bench is, #8992)
+    await loadBoardIo();
     S.project = await api.project(name);
     // (its files moved into its device's folder as it opened, #7013: said once, never saved with it)
     moved = S.project.moved ?? null;

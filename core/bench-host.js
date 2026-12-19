@@ -18,6 +18,7 @@ import { wireFrames } from './bench-build.js';
 import { esp32Engines, setEsp32JspiBase, setEsp32WasmBase } from './bench-sim-esp32.js';
 import { setRp2040Base } from './bench-sim-rp2040.js';
 import { engineOf } from './bench-contract.js';
+import { loadBoardIo } from './circuit-boards.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './bench-emu.js';
 import { setsControls, stimulusSteps, runSteps } from './bench-stimulus.js';
 import { sequenceInputs, setPower } from './bench-emu-fpga-io.js';
@@ -102,8 +103,9 @@ export function hostSystemRun(port) {
     try { const r = handle[m.type]?.(m); return r?.then ? r.then(null, fail) : null; } catch (err) { fail(err); return null; }
   };
   // (a System's microcontrollers' engines loaded before its init, the messages after it waiting for them: a Pico's
-  // rp2040js and firmware, #5494; a run that is awaited, an ESP32's on JSPI, #5658, holds the messages after it)
-  let gate = null;
+  // rp2040js and firmware, #5494; a run that is awaited, an ESP32's on JSPI, #5658, holds the messages after it; the FPGA
+  // boards' I/O pins first, their table read, #8992)
+  let gate = loadBoardIo().then(() => null, (err) => err.message);
   const onMessage = e => {
     const m = e.data;
     if (m.type === 'init' && m.jspi) setEsp32JspiBase(m.jspi);   // (#7784)

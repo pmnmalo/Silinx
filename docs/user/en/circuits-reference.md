@@ -178,8 +178,9 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   board's part, always drawn, Show inside on or off: on the grid point nearest its point that no other pin of the board
   takes (a display's lines are closer than the grid's step), with a short gold lead from its point on the board to it, its
   tip its name and package pin (`LED0 (M5)`), named as Show inside names it (LED0, SW3, BTN0, MCLK, SEG0, AN3, VGA_HSYNC),
-  numbered after the board's connectors' pins. The points are the drawings' own, coded into `BOARD_IO` by `node
-  scripts/board-io-points.mjs` (`test/board-io-pins.test.js` checks they are the drawings'). A wire ends on such a pin as on
+  numbered after the board's connectors' pins. The points are the drawings' own, coded into `BOARD_IO`
+  (`core/board-io-table.js`, loaded after the page's start-up, #8992) by `node scripts/board-io-points.mjs`
+  (`test/board-io-pins.test.js` checks they are the drawings'). A wire ends on such a pin as on
   a connector's: an oscilloscope, a logic probe, an LED or any part on LED0 sees the design's `led<0>`; a switch or a clock
   on BTN0 drives the design's input there; a net of instruments alone on an output reads it. Such a pin is on the board:
   never in a breadboard's hole under it (a module board on a breadboard, the Cmod A7's LEDs). Check (and Check Bench)

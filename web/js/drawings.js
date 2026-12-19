@@ -453,7 +453,7 @@ export async function openCircuit(path) {
   const pj = S.project.name;
   try { const text = await api.readFile(pj, path); tag = textTag(text); model = JSON.parse(text); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
-  const { mountCircuitEditor } = await import('./circuit-editor.js');
+  const [{ mountCircuitEditor }] = await Promise.all([import('./circuit-editor.js'), import('/core/circuit-boards.js').then((m) => m.loadBoardIo())]);   // (the boards' I/O pins, #8992)
   // (the project's KiCad parts, its parts/ folder, #4281)
   const K = await import('./circuit-kicad-import.js'), KB = await import('./circuit-kicad-browse.js'), KC = await import('./circuit-kicad-catalogue.js'), KX = await import('./circuit-kicad-export.js');
   await K.loadCircuitParts();

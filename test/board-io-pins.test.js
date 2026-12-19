@@ -8,7 +8,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BOARD_PARTS, BOARD_ART, BOARD_IO, boardIoPoints, ioCode, ioPins, nearestFree } from '../core/circuit-boards.js';
+import { BOARD_PARTS, BOARD_ART, ioPins, nearestFree } from '../core/circuit-boards.js';
+import { BOARD_IO, boardIoPoints, ioCode } from '../core/board-io-table.js';
 import { BOARDS } from '../core/boards.js';
 import { BOARD_CHIP, boardIo } from '../core/board-chip-wiring.js';
 import { circuitNets } from '../core/circuit-net.js';
@@ -25,8 +26,8 @@ import { ioPointsTable, withTable } from '../scripts/board-io-points.mjs';
 const up = (s) => String(s).toUpperCase();
 
 test('#8931 the I/O points\' table is the drawings\' (node scripts/board-io-points.mjs writes it again), a board for each drawn with its chip; its code read back', async () => {
-  const src = fs.readFileSync(new URL('../core/circuit-boards.js', import.meta.url), 'utf8'), t = await ioPointsTable();
-  assert.equal(await withTable(src, t), src, 'core/circuit-boards.js\'s BOARD_IO: node scripts/board-io-points.mjs');
+  const src = fs.readFileSync(new URL('../core/board-io-table.js', import.meta.url), 'utf8'), t = await ioPointsTable();
+  assert.equal(await withTable(src, t), src, 'core/board-io-table.js\'s BOARD_IO: node scripts/board-io-points.mjs');
   assert.deepEqual(Object.keys(BOARD_IO).sort(), Object.keys(BOARD_CHIP).sort());
   for (const [id, row] of Object.entries(t)) assert.deepEqual(boardIoPoints(id), row, id);
   assert.equal(boardIoPoints('arduino-uno'), null);
@@ -71,7 +72,7 @@ test('#8931 each FPGA board drawn with its chip: a pin for each of its I/O, each
     }
     // (Show inside's I/O as it was: its connectors' pins, then its resources')
     assert.deepEqual(boardIo(d), boardIo({ ...d, pins: own }), d.type);
-    assert.deepEqual(ioPins({ ...d, pins: own }, BOARD_ART[id]), io, d.type);
+    assert.deepEqual(ioPins({ ...d, pins: own }, BOARD_ART[id], boardIoPoints), io, d.type);
   }
   assert.ok(boards >= 42, `${boards} boards`);
   // (the Basys2's: its LEDs, switches, buttons, display, clocks, VGA and PS/2; an Arduino none)
