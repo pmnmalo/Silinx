@@ -97,10 +97,13 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
   ELF image; the SRAM (520 KB), BOOTRAM;
 - the peripherals' atomic aliases (XOR, SET, CLR), RESETS (a block held in reset reads 0, said);
 - the clocks: XOSC, ROSC, PLL_SYS, PLL_USB, CLOCKS (clk_ref, clk_sys, clk_peri…, the frequency counter), TICKS;
-- IO_BANK0 and PADS_BANK0 (SIO's and the UARTs' functions, the overrides, the pads' isolation and pulls, the GPIO
+- IO_BANK0 and PADS_BANK0 (SIO's, the UARTs', the SPIs' and the I²Cs' functions, the overrides, the pads' isolation and pulls, the GPIO
   interrupts), SIO (GPIO, the spinlocks) and the GPIO coprocessor (CP0's MCR, MCRR, MRC, MRRC, as the SDK writes the
   pins);
 - UART0 and UART1 (Arm's PL011: frames on the pins, the FIFOs, the interrupts with the receive timeout);
+- SPI0 and SPI1 (Arm's PL022 as a master: its frames on SCK, TX and CSn in each mode, RX read, the FIFOs, the
+  overrun, the interrupts) and I2C0 and I2C1 (Synopsys's DW_apb_i2c as a master: its commands as START, address, byte,
+  ACK and STOP on SCL and SDA, open drain; the NACK's abort and its source, the FIFOs, the interrupts), since #9095;
 - TIMER0 and TIMER1 (the µs count from TICKS or clk_sys, the alarms and their interrupts), the watchdog (its reboot),
   POWMAN, SYSINFO;
 - the USB controller in device mode (since phase 3 of #7038: its DPRAM's buffers, SETUP, the bus reset, the
@@ -110,7 +113,7 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
 
 MicroPython's own firmware for the Pico 2 (RPI_PICO2 v1.24.1's .uf2) runs on it to its REPL on that serial port.
 
-Core 1, PWM, ADC, SPI, I²C, DMA, PIO, the DCP's arithmetic and the redundancy coprocessor are not modelled yet (each
+Core 1, PWM, ADC, DMA, PIO, the SPI's and I²C's slave modes, the DCP's arithmetic and the redundancy coprocessor are not modelled yet (each
 said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.
 
 A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has

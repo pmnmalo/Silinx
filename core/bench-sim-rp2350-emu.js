@@ -45,9 +45,10 @@ class Rp2350EmuNode {
   /** board: the Pico 2; program: { name, data } (a .py's text); runtime: its firmware, 'micropython' or 'circuitpython'
    *  (as the Pico's, #5697); files: its folder's other files ([{ name, data }]): CircuitPython's drive's, else on a file
    *  system in its RAM before the program (core/micropython-files.js); network: its network link's pins too (net_tx,
-   *  net_rx: Silinx's network and umqtt.simple written first, as the Pico W's, #5500; a Pico 2 W's, #7038). A program in
-   *  error: the node finished at once, its message logged. */
-  constructor({ board = 'pico2', program, runtime = 'micropython', files = [], network = false } = {}) {
+   *  net_rx: Silinx's network and umqtt.simple written first, as the Pico W's, #5500; a Pico 2 W's, #7038); pullUps: its
+   *  pins an I²C cable's pull-ups hold at 1 while nothing drives them (#9095, as the Pico's). A program in error: the node
+   *  finished at once, its message logged. */
+  constructor({ board = 'pico2', program, runtime = 'micropython', files = [], network = false, pullUps = [] } = {}) {
     runtime = runtime || 'micropython';
     if (!uf2s.has(runtime)) throw new Error(`the Pico 2's firmware is not read: await loadRp2350(['${runtime}']) first`);
     const b = mcuBoard(board);
@@ -87,7 +88,9 @@ class Rp2350EmuNode {
     this.netIn = null;
     this.inputs = [...this.pins, ...(this.network ? ['net_rx'] : [])];
     this.outputs = [...this.pins, ...(this.network ? ['net_tx'] : [])];
-    this.inVals = new Map(this.pins.map((p) => [p, null]));
+    this.pullUps = new Set(pullUps.map((p) => String(p).toUpperCase()));
+    this.inVals = new Map(this.pins.map((p) => [p, this.pullUps.has(p) ? 1 : null]));
+    for (const p of this.pullUps) if (this.inVals.has(p)) soc.setInput(p, 1);
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
     soc.onPin((pin, s, t) => this.pinChanged(pin, s, t));
     // its USB serial port: MicroPython's REPL, or CircuitPython's console from "code.py output:" on (`received`: what it
@@ -147,7 +150,7 @@ class Rp2350EmuNode {
     }
     const P = String(name).toUpperCase();
     if (gpOf(P) == null || !this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
-    const v = value == null ? null : Number(value) ? 1 : 0;
+    const v = value == null ? (this.pullUps.has(P) ? 1 : null) : Number(value) ? 1 : 0;
     this.inVals.set(P, v);
     this.soc.setInput(P, v);
   }
@@ -201,16 +204,16 @@ Rp2350EmuNode.prototype.bootMs = { micropython: 27, circuitpython: 282 };
 
 /** What the emulated Pico 2 models and what it does not (the node contract's fidelity notes, #5499). */
 export const RP2350_EMU_FIDELITY = [
-  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running MicroPython\'s own firmware (v1.24.1): GPIO, timers, UARTs as their frames on the pins, the USB serial port of its REPL' },
+  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running MicroPython\'s own firmware (v1.24.1): GPIO, timers, UARTs as their frames on the pins, SPI and I²C masters as their pins\' waveforms (#9095), the USB serial port of its REPL' },
   { kind: 'approximates', text: 'its boot ROM (emulated, not run: the image\'s boot and the ROM functions MicroPython calls), its file system, with its folder\'s other files, as a LittleFS in its RAM; a debugged program with a hook on each line, each some µs more' },
-  { kind: 'omits', text: 'the second core (_thread), PWM, ADC, SPI, I²C, PIO and DMA (each said when the program reaches it), the RISC-V cores, the flash\'s file system kept between runs' },
+  { kind: 'omits', text: 'the second core (_thread), PWM, ADC, PIO and DMA (each said when the program reaches it: an SPI transfer of 32 bytes or more, MicroPython\'s by DMA, too), the SPI\'s and I²C\'s peripheral modes and clock stretching, the RISC-V cores, the flash\'s file system kept between runs' },
 ];
 
 /** The same on CircuitPython's firmware (#7038, phase 5). */
 export const RP2350_CP_FIDELITY = [
-  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running CircuitPython\'s own firmware (10.3.2): GPIO (digitalio), timers (time), UARTs (busio.UART), the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
+  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running CircuitPython\'s own firmware (10.3.2): GPIO (digitalio), timers (time), UARTs (busio.UART), SPI and I²C masters (busio.SPI, busio.I2C) as their pins\' waveforms (#9095), the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
   { kind: 'approximates', text: 'its boot ROM (emulated, not run), its drive made anew for each run, with its folder\'s other files; a debugged program with a hook on each line, each some µs more' },
-  { kind: 'omits', text: 'the second core, PWM (pwmio), ADC (analogio), SPI, I²C, PIO and DMA (each said when the program reaches it), the drive\'s USB mass storage, the RISC-V cores' },
+  { kind: 'omits', text: 'the second core, PWM (pwmio), ADC (analogio), PIO and DMA (each said when the program reaches it: an SPI transfer by DMA too), the SPI\'s and I²C\'s peripheral modes and clock stretching, the drive\'s USB mass storage, the RISC-V cores' },
 ];
 
 /** An emulated Pico 2 node as the scheduler's contract (its state saved by replaying its inputs on a new engine). */

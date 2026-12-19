@@ -496,8 +496,16 @@ at 150 MHz, instruction by instruction; its boot ROM emulated, not run; the GPIO
 and published with the browser edition's site's assets, #8581), as the
 Pico's runs on rp2040js: its REPL is its USB serial port, the program typed into its raw REPL, its console the device's
 (`pico2.repl`), its folder's other files and the debugger's hooks written first, its state saved by replay. Its times
-are its firmware's (its boot, about 30 ms to its USB, as the Pico's). PWM, ADC, SPI, I²C, PIO, DMA and the second core
-are not modelled yet: a program that reaches one is told so (a warning).
+are its firmware's (its boot, about 30 ms to its USB, as the Pico's). Its SPI and I²C cables (#9095, phase 2a) are the
+Pico's (the same buses on the same pins, `SPI0`, `SPI1`, `I2C0`, `I2C1`), the RP2350's SPI (Arm's PL022) and I²C (DW_apb_i2c)
+masters modelled by silinx-cortexm (`src/rp2350-spi.js`, `src/rp2350-i2c.js`) as their pins' waveforms: an SPI frame
+SCK's and MOSI's at clk_peri / (CPSDVSR (1 + SCR)) in the program's mode, MISO read at each sampling edge; an I²C
+command its START (or repeated START), its address, its byte and its ACK, its STOP, SCL's half period the mean of its
+high and low counts, SDA read with SCL high; an address or a byte no one acknowledged aborts the transfer (MicroPython's
+EIO, CircuitPython's ENODEV); its I²C pins pulled up by the cable (CircuitPython's `busio.I2C` looks for the pull-ups).
+PWM, ADC, PIO, DMA and the second core are not modelled yet: a program that reaches one is told so (a warning); an SPI
+transfer of 32 bytes or more, which MicroPython and CircuitPython give the DMA, is one of them (it moves nothing on the
+pins; the DMA is phase 2b of #9095).
 
 Its Python firmware is the Pico's choice (`runtime`, New Project's and its Properties' **Python Firmware**, the MCP's
 `new_project` `runtime`): MicroPython, its default, or **CircuitPython** (#7038, phase 5: Adafruit's 10.3.2 for the
@@ -1470,10 +1478,10 @@ back end, above).
   - A microcontroller is therefore the master of an SPI or I²C cable and the FPGA its peripheral (`core/bench-check.js`),
     on the buses its board lists: the AVR's, the PIC24's, the ESP32s', the micro:bit's, the STM32s', the MSP430s' and the
     Picos' (`core/bench-doc.js` MCU_BOARDS `spis`, `i2cs`). The Pico's and the Pico W's are rp2040js's SPI and I²C
-    masters as their pins' waveforms (#9095, the RP2040 device above). The Pico 2's
-    and the Pico 2 W's buses are its behavioural engine's (Silinx's `machine`, where MicroPython's firmware cannot be
-    read); on its emulated firmware SPI and I²C are not modelled yet (a warning when the program reaches one, its Pico 2
-    device above).
+    masters as their pins' waveforms (#9095, the RP2040 device above); the Pico 2's and the Pico 2 W's, on their
+    emulated firmware, silinx-cortexm's RP2350 SPI and I²C masters (#9095, phase 2a, its Pico 2 device above: a
+    transfer by DMA not yet), and its behavioural engine's (Silinx's `machine`) where MicroPython's firmware cannot be
+    read.
   - Decoders on top give the UART bytes, the SPI and I²C transactions, and the MQTT messages.
 - **Runs are deterministic**: the same bench and inputs give the same run.
 
@@ -3905,7 +3913,7 @@ changelog fragment.
   Worker of its own. The Pico runs MicroPython's real firmware on rp2040js and comes first in phase 4.
 - Implement Bench builds every FPGA device of the bench (phase 3, done).
 - A microcontroller is the master of SPI and I²C cables, and the FPGA is the peripheral (the Pico 2 on its emulated
-  firmware: none yet, #9095).
+  firmware: an SPI transfer by DMA not yet, #9095).
 - A cable's synchronisation is a property of the cable. A fixed latency is exact at every quantum and is the default,
   because grading needs determinism. An adaptive quantum is faster, but its timing-sensitive exchanges depend on the
   quantum (#4710's benchmark).
