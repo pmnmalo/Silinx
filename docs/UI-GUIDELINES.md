@@ -40,6 +40,13 @@ answer here.
   is not in the toolbar, and the add tool of the view takes its place, so the toolbar does not move. The other view's
   connections are drawn and can be selected (their Properties, read-only), but not added, deleted or dragged; Del says in
   the console where they are edited.
+- **Turned and mirrored the same way in every drawing editor** (#8554): Rotate (the schematic's Ctrl+R; the circuit's R and
+  Ctrl+R, Shift+R the other way), Mirror Horizontal (Ctrl+M) and Mirror Vertical, with the same icons in the toolbar, in the
+  item's menu on the canvas and its Properties (the circuit's Rotation and Mirrored). On the bench only what a real bench
+  allows: a board, a shield and a breadboard turn but are never mirrored (their mirror buttons disabled, their menu
+  without them, a refusal said in the console).
+- **A datasheet is a dialog over its editor** (#8289): a schematic symbol's Symbol Info, a circuit part's Part Info, each
+  opened from the item's menu on the canvas and from its row of the palette (a right-click), loaded only when opened.
 - **A ⋮ menu holds menu items, never form fields** (#2846): no `<select>`, input or check box in it. A choice is a
   section title and its options, checkable items with a ✓ on the current one (`menuChoice`); a setting on or off is one
   checkable item (`menuCheck`); an option that can't be chosen is disabled, its reason its tip. They are
@@ -233,6 +240,18 @@ whose question it answers, never under a name of its own.
   the Implementation tab in front; the tab in front is kept as any page of the side panel (a reload, a link's view).
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).
+- **The document in front chooses the hierarchy tab** (#8840, the maintainer's decision, 2026-12-17; `web/js/tasks.js`
+  `pageOfDoc` and `followPage`): a document brought to the front (its tab chosen) brings forward the side
+  panel's tab it belongs to: a test bench's source (VHDL, Verilog: a file whose role is simulation) or a simulation, its
+  coverage, the **Simulation** tab; a drawing (schematic, FSM, ASM, truth table, Petri net, circuit) or a design source
+  (VHDL, Verilog, C…) the **Design** tab; the Design Summary and iMPACT the **Implementation** tab; any other document
+  leaves the tab as it is: I/O Pin Planning (the design's, opened from the Design pane and the Implementation tab alike,
+  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches from those three tabs and from the Start tab
+  (#8871, the maintainer's decision, 2026-12-18: the Start tab in front, a document's tab chosen brings its tab forward);
+  on the Files, Collaboration or Teaching tab the tab stays (the viewer is there for it), but a simulation brought to the front
+  brings the Simulation tab forward from any tab (#8545). A tool with no such tab (no simulation, no implementation) stays,
+  a project's documents reopened as it opens bring no tab forward (below: A project opens in Design), and on a follower's page (a shared project
+  followed) only a simulation switches it (#8545): its tab is the owner's (#4002), the owner's documents in front there.
 - **Nothing is limited by how a project was started** (#8129, the maintainer's decision: a project is what its bench
   holds, #6906, #7892): the main toolbar shows every step, its menus every item, whatever the bench holds. Simulate and
   Try it are always there: with no module selected on a bench with no device, Simulate and Try it run the bench's
@@ -254,18 +273,6 @@ whose question it answers, never under a name of its own.
 Every editor and viewer has one status line, its last line, the Schematic editor's (`statusLine()` of
 `web/js/status-line.js`, `.doc-status` of `web/css/status-line.css`, the same look in every document) (#2763):
 
-- **The document in front chooses the hierarchy tab** (#8840, the maintainer's decision, 2026-12-17; `web/js/tasks.js`
-  `pageOfDoc` and `followPage`): a document brought to the front (its tab chosen) brings forward the side
-  panel's tab it belongs to: a test bench's source (VHDL, Verilog: a file whose role is simulation) or a simulation, its
-  coverage, the **Simulation** tab; a drawing (schematic, FSM, ASM, truth table, Petri net, circuit) or a design source
-  (VHDL, Verilog, C…) the **Design** tab; the Design Summary and iMPACT the **Implementation** tab; any other document
-  leaves the tab as it is: I/O Pin Planning (the design's, opened from the Design pane and the Implementation tab alike,
-  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches from those three tabs and from the Start tab
-  (#8871, the maintainer's decision, 2026-12-18: the Start tab in front, a document's tab chosen brings its tab forward);
-  on the Files, Collaboration or Teaching tab the tab stays (the viewer is there for it), but a simulation brought to the front
-  brings the Simulation tab forward from any tab (#8545). A tool with no such tab (no simulation, no implementation) stays,
-  a project's documents reopened as it opens bring no tab forward (above), and on a follower's page (a shared project
-  followed) only a simulation switches it (#8545): its tab is the owner's (#4002), the owner's documents in front there.
 - **What it says:** what the document is now, in short fields at its right: a drawing's counts ("7 state(s), 8
   transition(s)", "2 places · 2 transitions · 4 arcs", "3 states"), its kind and encoding ("Moore", "Encoding:
   Binary"), its tokens (a Petri net), a table's inputs, outputs and rows, the schematic's cursor and zoom; a text
@@ -346,10 +353,13 @@ viewer of its own:
   (a device's top, an instance, a Library module, a chip of one on the bench, a processor node's drawn module). A row a
   meta describes keeps it: a device's (its board or part), the Library's (`lib/`). A file's row and its tab have its
   kind's icon (VHD, V, UCF, C, C++, H, INO, ASM, LD, PY, HEX, MEM, DAT…), its tip its kind in Add Source's words (#6126).
-- A row's **tags** are commands, set apart from the modules' badges (#6155): in capitals and bold, the theme's text colour
-  their background (`web/css/theme.css` `.tree .row-tag`), where badges are outlined. The project's row, each device's
-  and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place). A device's top module's row has `[I/O Pins]`
-  (#8302: I/O Pin Planning for that device and module); a module that is not a top has none.
+- A row's **tags** are set apart from the modules' badges (#6155), in capitals (`web/js/design.js` treeItem,
+  `web/css/theme.css` `.tree .row-tag`). Most are commands: bold, the theme's text colour their background, where badges
+  are outlined. The project's row, each device's and the Library's have one `[Add]` (its tip Add Source…; #6417, #7593:
+  Add Source at that place). A device's top module's row has `[I/O Pins]` (#8302: I/O Pin Planning for that device and
+  module); a module that is not a top has none. Two are notes, not commands (#7429, #7516): `[Library]` on a Library
+  module's row and `[Virtual]` on a virtual chip of the bench, outlined in the text colour, not bold, and nothing happens
+  on a click (`.row-tag.row-note`), their tip saying what they mean.
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; the Start page's Project Commands: New Project…, Open Project…, Import Project…,
   Export Project (.zip)… and Close Project last, #8840, the last two off with no project open; #8874's removal undone,
@@ -391,13 +401,6 @@ viewer of its own:
   in the toolbar, its counts in its status line, a selected item's properties, a highlight on the item a message
   points to.
 - A dialog says what is wrong with its own fields beside them, as long as it is open.
-- **Turned and mirrored the same way in every drawing editor** (#8554): Rotate (the schematic's Ctrl+R; the circuit's R and
-  Ctrl+R, Shift+R the other way), Mirror Horizontal (Ctrl+M) and Mirror Vertical, with the same icons in the toolbar, in the
-  item's menu on the canvas and its Properties (the circuit's Rotation and Mirrored). On the bench only what a real bench
-  allows: a board, a shield and a breadboard turn but are never mirrored (their mirror buttons disabled, their menu
-  without them, a refusal said in the console).
-- **A datasheet is a dialog over its editor** (#8289): a schematic symbol's Symbol Info, a circuit part's Part Info, each
-  opened from the item's menu on the canvas and from its row of the palette (a right-click), loaded only when opened.
 - A toast only says an action was done, carrying its Undo when it can be undone.
 
 ## A board drawn
