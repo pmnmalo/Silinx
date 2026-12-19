@@ -74,7 +74,7 @@ uiTest('#6650 HDL breakpoints: blinky-fpga stopped at a Verilog line, its steps 
   await page.waitFor(() => !window.Silinx.active.view.state.running, [], { what: 'the run ended' });
   // (stopped: its steps, its place in the status line, its instance's signals in Objects, its line marked in its editor)
   assert.deepEqual(await shown(page), ['Step Into', 'Step Over', 'Step Out', 'Run to Cursor']);
-  assert.equal(await page.eval((d) => document.querySelector(`${d} .isim-st-msg`).textContent, D), 'Stopped at basys2/src/counter.v:25');
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .isim-st-state`).textContent, D), 'Stopped at basys2/src/counter.v:25');
   assert.equal(await page.eval((d) => document.querySelector(`#task-sim-host .isim-obj-scope`).textContent, D), '/tb_top/uut/u_pre');
   assert.ok((await page.eval((d) => [...document.querySelectorAll(`#task-sim-host .isim-objs .c-name`)].map((c) => c.textContent), D)).includes('tick'));
   assert.equal(await stopLineOf(page, 'basys2/src/counter.v'), 25);
@@ -97,7 +97,7 @@ uiTest('#6650 HDL breakpoints: blinky-fpga stopped at a Verilog line, its steps 
   assert.deepEqual(await shown(page), ['Entrar', 'Passar', 'Sair', 'Correr até ao Cursor']);
   assert.deepEqual((await ssimLines(page)).filter((l) => / parado em /.test(l)).slice(-2), ['tb_top.uut.u_pre/always_19 parado em basys2/src/counter.v:27 (Correr até ao Cursor), aos 150 ns, delta 1',
     'tb_top.uut.u_pre/always_19 parado em basys2/src/counter.v:25 (ponto de paragem), aos 170 ns, delta 1']);
-  assert.equal(await page.eval((d) => document.querySelector(`${d} .isim-st-msg`).textContent, D), 'Parado em basys2/src/counter.v:25');
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .isim-st-state`).textContent, D), 'Parado em basys2/src/counter.v:25');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // its breakpoint cleared; Run All goes on from the stop to the end, the steps hidden, Pause shown, the mark gone
   await toggle(page, 'basys2/src/counter.v', 25, 0);

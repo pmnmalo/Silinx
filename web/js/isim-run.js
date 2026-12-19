@@ -9,7 +9,7 @@ const APP = { app: true };   // (its console's lines: the application's, in the 
 
 /** { enqueue, runTo, followEnd, step, breakCommands, destroy, isDestroyed, debugUi } of an SSim window. */
 export function mountRun(ctx) {
-  const { st, sim, runAllCap, logLine, setMsg, invalidate, setCursor, tOf, width, applyFit, objectsChanged } = ctx;
+  const { st, sim, runAllCap, logLine, setRunState, invalidate, setCursor, tOf, width, applyFit, objectsChanged } = ctx;
 
   const yieldUI = () => new Promise(r => setTimeout(r, 0));
   // Commands run in turn, as in ISim's console: one typed (or a Run button pressed) while a run goes on
@@ -47,7 +47,7 @@ export function mountRun(ctx) {
     debug()?.beforeRun();
     st.running = true; st.breakReq = false; st.runStart = sim.now; st.runTarget = target;
     const follow = st.fit || (!keepView && sim.now >= st.t0 && sim.now <= tOf(width()) + 1);
-    setMsg(label || 'Running...');
+    setRunState('Running...');
     invalidate(false);
     let lastYield = performance.now();
     let chunk = 10_000; // ps
@@ -68,7 +68,6 @@ export function mountRun(ctx) {
         }
         if (performance.now() - lastYield > 30 || st.breakReq) {
           lastYield = performance.now();
-          setMsg(`${label || 'Running'}... ${fmtTime(sim.now)}`);
           if (follow) followEnd();
           if (!keepView) setCursor(sim.now);
           invalidate();
@@ -86,7 +85,7 @@ export function mountRun(ctx) {
     else if (!sim.finished && target !== Infinity && sim.now >= st.runStart + (runAllCap) && label === 'Run All') logLine(`Run All stopped at the ${fmtTime(runAllCap)} limit (time ${fmtTime(sim.now)})`, 'warning', APP);
     // (the waves' recording limit: a warning of the console's, once a simulation, never the status line's alone, #8941)
     if (sim.waveTruncated && !st.truncSaid) { st.truncSaid = true; logLine(`Waveform recording limit reached at ${fmtTime(sim.now)}: the waves after it are not recorded`, 'warning', APP); }
-    if (!sim.stopped) setMsg(sim.finished ? `Simulation ${sim.finished === 'error' ? 'stopped with an error' : 'finished'} at ${fmtTime(sim.now)}` : `Ready`);
+    if (!sim.stopped) setRunState(sim.finished ? (sim.finished === 'error' ? 'Stopped with an error' : 'Finished') : '');
     debug()?.afterRun();
     ctx.opts?.onRunEnd?.();   // (its coverage's report made again, #8661)
     if (follow) followEnd();

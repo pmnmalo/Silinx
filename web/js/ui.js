@@ -375,13 +375,41 @@ export function twoFingerView(el, { cancel, pan, zoom }) {
 // ------------------------------------------------------------------ splitters
 // Drag handle between two flex children; `target` is the element whose size changes. `size`: its size when a drag
 // starts (else its own), `max` a number or a function (the room now), `onSize(px)`: called with each new size, before
-// the window's resize (Simulate's side panel, whose width is #left's, #4627).
+// the window's resize (Simulate's side panel, whose width is #left's, #4627). `apply(px)`: the size applied by its
+// owner instead of `target`'s style (SSim's names column, a canvas's, #8953; `target` then null, `size` given);
+// `step`: ← → (↑ ↓) with the keyboard, `step` px a press, the handle focusable, a separator, its tip `title`.
 /** The side panel's splitter (#v-split, #left): its limits and its key, the tasks' all (Simulate's too, #4627). */
 export const LEFT_SPLIT = { dir: 'h', min: 180, max: 700, storageKey: 'xl.leftW' };
-export function splitter(handle, target, { dir = 'h', min = 80, max = 2000, invert = false, storageKey, size = null, onSize = null } = {}) {
+export function splitter(handle, target, { dir = 'h', min = 80, max = 2000, invert = false, storageKey, size = null, onSize = null, apply = null, step = 0, title = '' } = {}) {
   handle.classList.add('splitter', dir === 'h' ? 'split-h' : 'split-v');
+  const prop = dir === 'h' ? 'width' : 'height';
+  const setSize = apply ?? (px => { target.style[prop] = `${px}px`; });
+  const sizeNow = () => size ? size() : dir === 'h' ? target.offsetWidth : target.offsetHeight;
+  const save = () => { if (storageKey) { try { localStorage.setItem(prefKey(storageKey), apply ? `${sizeNow()}px` : target.style[prop]); } catch { /* ignore */ } } };
   if (storageKey) {
-    try { const v = localStorage.getItem(prefKey(storageKey)); if (v) target.style[dir === 'h' ? 'width' : 'height'] = v; } catch { /* storage unavailable */ }
+    try {
+      const v = localStorage.getItem(prefKey(storageKey));
+      if (v) { if (apply) { if (parseFloat(v) > 0) apply(parseFloat(v)); } else target.style[prop] = v; }
+    } catch { /* storage unavailable */ }
+  }
+  const resize = (px) => {
+    const sz = Math.max(min, Math.min(typeof max === 'function' ? max() : max, px));
+    setSize(sz);
+    onSize?.(sz);
+    dispatchEvent(new Event('resize'));
+  };
+  if (step) {
+    handle.tabIndex = 0;
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', dir === 'h' ? 'vertical' : 'horizontal');
+    if (title) handle.title = title;
+    handle.addEventListener('keydown', e => {
+      const k = dir === 'h' ? { ArrowLeft: -1, ArrowRight: 1 }[e.key] : { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!k) return;
+      e.preventDefault(); e.stopPropagation();
+      resize(sizeNow() + (invert ? -k : k) * step);
+      save();
+    });
   }
   // pointer events, so a finger drags it too (#264); the mouse's own default (a text selection, the
   // focus leaving the editor) stays prevented
@@ -390,22 +418,18 @@ export function splitter(handle, target, { dir = 'h', min = 80, max = 2000, inve
     if (!e.isPrimary) return;
     try { handle.setPointerCapture(e.pointerId); } catch { /* not an active pointer */ }
     const start = dir === 'h' ? e.clientX : e.clientY;
-    const size0 = size ? size() : dir === 'h' ? target.offsetWidth : target.offsetHeight;
-    const top = typeof max === 'function' ? max() : max;
+    const size0 = sizeNow();
     document.body.classList.add(dir === 'h' ? 'resizing-h' : 'resizing-v');
     const mv = ev => {
       if (ev.pointerId !== e.pointerId) return;
       const d = (dir === 'h' ? ev.clientX : ev.clientY) - start;
-      const sz = Math.max(min, Math.min(top, size0 + (invert ? -d : d)));
-      target.style[dir === 'h' ? 'width' : 'height'] = `${sz}px`;
-      onSize?.(sz);
-      dispatchEvent(new Event('resize'));
+      resize(size0 + (invert ? -d : d));
     };
     const up = ev => {
       if (ev.pointerId !== e.pointerId) return;
       removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       document.body.classList.remove('resizing-h', 'resizing-v');
-      if (storageKey) { try { localStorage.setItem(prefKey(storageKey), target.style[dir === 'h' ? 'width' : 'height']); } catch { /* ignore */ } }
+      save();
     };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });

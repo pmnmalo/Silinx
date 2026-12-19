@@ -28,7 +28,7 @@ const STEPS = [
 
 /** { beforeRun, afterRun, reset, pauseBtn, stepBtns } of an SSim window. */
 export function mountDebug(ctx) {
-  const { opts, sim, st, tb, brk, logLine, setMsg, enqueue, runTo, runAllCap, renderTree, renderObjects } = ctx;
+  const { opts, sim, st, tb, brk, logLine, setRunState, enqueue, runTo, runAllCap, renderTree, renderObjects } = ctx;
   // (the stopped process's instance shown in Instances and Processes, its signals and variables in Objects)
   const showInst = (inst) => { st.curInst = inst; renderTree(); renderObjects(); };
   const dbg = simDebugger(sim);
@@ -79,7 +79,7 @@ export function mountDebug(ctx) {
     logLine(stopText(s), 'info', { app: true, src: { file: s.file, line: s.line } });   // (a link to its line)
     if (s.vars.length) logLine(`Variables: ${varsText(s.vars)}.`, 'info', { app: true });
     if (s.stack.length > 1) logLine(`Call stack: ${stackText(s.stack)}.`, 'info', { app: true });
-    setMsg(`Stopped at ${s.file}:${s.line}`);
+    setRunState(`Stopped at ${s.file}:${s.line}`);
     showInst(s.rt.p.inst);
     showSteps(true);
     opts.onStop?.(s);

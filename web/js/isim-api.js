@@ -13,7 +13,7 @@ export function mountApi(ctx) {
   const {
     opts, addSignals, applyFit, applySizes, cleanups, clearBits, newRow, rebuildFlat, closeDialog, consoleH, design, draw, echo, execCommand, findInst, injectForce,
     invalidate, layout, leftW, logLine, needScroll, objDirty, rafId, readColors, renderObjects, renderTree, rfUnit,
-    rfVal, root, runAllCap, runTo, setMsg, sim, st, stepEvent, stopRuns, topSig, setObjDirty, setLeftW, setConsoleH,
+    rfVal, root, runAllCap, runTo, setRunState, sim, st, stepEvent, stopRuns, topSig, setObjDirty, setLeftW, setConsoleH,
     setRafId, setNeedScroll, debugReset
   } = ctx;
 
@@ -40,7 +40,7 @@ export function mountApi(ctx) {
       logLine('Simulator is doing circuit initialization process.');
       logLine('Finished circuit initialization process.');
       if (st.forces.length) logLine(`${st.forces.length} force(s) re-applied.`, 'info', { app: true });   // (#5223)
-      setMsg('Ready'); setObjDirty(true); invalidate();
+      setRunState(''); setObjDirty(true); invalidate();
     },
     addSignals(sigs) { addSignals(sigs); },
     destroy() {

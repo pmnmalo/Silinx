@@ -1,31 +1,33 @@
-// SSim's status bar and cursor (#405: out of mountISim in isim.js): the simulated time, the cursor and the marker's
-// delta, the run buttons enabled while no run is going on and the run's progress, a message; the cursor set, the
-// markers added and removed, the cursor moved to the previous or next transition of the selected signals.
+// SSim's status line and cursor (#405: out of mountISim in isim.js): the documents' status line (statusLine(), #8953),
+// fields only, what the simulation is now: its state (running and how far, stopped at a line, finished), the marker's
+// delta, the simulated time; the run buttons enabled while no run is going on; the cursor set, the markers added and
+// removed, the cursor moved to the previous or next transition of the selected signals. Messages are the console's.
 import { clamp, fmtTime, lowerBound } from './isim.js';
 
-/** { addMarker, jumpEdge, removeMarker, setCursor, setMsg, updateStatus } of mountISim (objDirty(): its current values). */
+/** { addMarker, jumpEdge, removeMarker, setCursor, setRunState, updateStatus } of mountISim (objDirty(): its current values). */
 export function mountStatus(ctx) {
   const {
-    $, btns, ensureVisible, invalidate, itemWave, logLine, objDirty, selectedItems, sim, st, setObjDirty
+    $, btns, ensureVisible, invalidate, itemWave, line, logLine, objDirty, selectedItems, sim, st, setObjDirty
   } = ctx;
   // (a refusal said in the console, the application's line, #8941: never in the status line alone)
   const refuse = (text) => logLine(text, 'warning', { app: true });
 
   // ---------------------------------------------------------------- status
-  const stMsg = $('.isim-st-msg'), stTime = $('.isim-st-time'), stDelta = $('.isim-st-delta'), prog = $('.isim-progress');
+  // (the state: '' idle, 'Running...', 'Stopped at <file>:<line>', 'Finished', 'Stopped with an error')
+  let state = '';
   function updateStatus() {
-    stTime.textContent = `Sim Time: ${sim.now.toLocaleString('en-US')} ps`;
     $('.isim-cursor-info').textContent = `Cursor: ${fmtTime(st.cursor)}`;
-    stDelta.textContent = st.activeMarker ? `Marker: ${fmtTime(st.activeMarker.t)}   Δ = ${fmtTime(Math.abs(st.cursor - st.activeMarker.t))}` : '';
     btns.brk.disabled = !st.running;
     for (const k of ['restart', 'runAll', 'runFor', 'step']) btns[k].disabled = st.running;
-    prog.style.display = st.running ? '' : 'none';
-    if (st.running) {
-      const f = clamp((sim.now - st.runStart) / Math.max(1, st.runTarget - st.runStart), 0, 1);
-      prog.firstElementChild.style.width = (f * 100).toFixed(1) + '%';
-    }
+    const f = st.running && Number.isFinite(st.runTarget) ? clamp((sim.now - st.runStart) / Math.max(1, st.runTarget - st.runStart), 0, 1) : null;
+    line.set([
+      { text: st.running ? 'Running...' : state, cls: 'isim-st-state' },
+      f !== null && { text: `${Math.floor(f * 100)} %`, cls: 'isim-st-progress', noI18n: true },
+      st.activeMarker && { text: `Marker: ${fmtTime(st.activeMarker.t)}   Δ = ${fmtTime(Math.abs(st.cursor - st.activeMarker.t))}`, cls: 'isim-st-delta' },
+      { text: `Sim Time: ${sim.now.toLocaleString('en-US')} ps`, cls: 'isim-st-time' }
+    ].filter(Boolean));
   }
-  function setMsg(s) { stMsg.textContent = s; }
+  function setRunState(s) { state = s; updateStatus(); }
 
   // ---------------------------------------------------------------- cursor / markers / edges
   function setCursor(t) {
@@ -57,5 +59,5 @@ export function mountStatus(ctx) {
     setCursor(best); ensureVisible(best);
   }
 
-  return { addMarker, jumpEdge, removeMarker, setCursor, setMsg, updateStatus };
+  return { addMarker, jumpEdge, removeMarker, setCursor, setRunState, updateStatus };
 }

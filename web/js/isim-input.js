@@ -2,7 +2,7 @@
 // bus's twisty, the drag that reorders the rows or puts them in a group, the columns' widths, a double click, the menu)
 // and the waves (the cursor and the markers dragged, snapped to the transitions, two fingers that scroll and zoom, the
 // wheel, the menu), and the keys of both. mountInput(ctx) is called by mountISim where this code was.
-import { longPressMenu, twoFingerView } from './ui.js';
+import { longPressMenu, splitter, twoFingerView } from './ui.js';
 import { ROW_H, RULER_H, clamp, lowerBound, isBitsType } from './isim.js';
 
 /** { rowAtY, selectRow, localXY, dragRow } of an SSim window (dragRow(): the drop line of a drag of rows, or null). */
@@ -151,14 +151,13 @@ export function mountInput(ctx) {
   longPressMenu(cn); longPressMenu(cw); longPressMenu(treeEl); longPressMenu(objBody);
   on(cn, 'wheel', (e) => { e.preventDefault(); vsc.scrollTop += e.deltaY; }, { passive: false });
 
-  // names-column splitter (DOM)
-  const splitNames = $('.isim-split-names');
-  on(splitNames, 'mousedown', (e) => e.preventDefault());   // no text selection, the focus stays
-  on(splitNames, 'pointerdown', (e) => {
-    if (!e.isPrimary) return;
-    const x0 = e.clientX, w0 = st.valW;
-    track(splitNames, e, (ev) => { st.valW = clamp(w0 + ev.clientX - x0, 40, 800); layout(); }, () => {});
-  });
+  // the names column's divider: ui.js's splitter (#8953: dragged, ← → 10 px a press, its tip, the values column's width
+  // remembered), the width st.valW's, the canvases laid out again
+  let restored = false;   // (the width remembered read on its own: laid out once the simulator is)
+  splitter($('.isim-split-names'), null, { dir: 'h', min: 40, max: 800, storageKey: 'silinx.isim.valW', step: 10,
+    title: 'Drag to resize the values column (← → with the keyboard)', size: () => st.valW,
+    apply: (w) => { st.valW = w; if (restored) layout(); } });
+  restored = true;
 
   // ---------------------------------------------------------------- wave canvas interaction
   function snapTime(t, y) {
