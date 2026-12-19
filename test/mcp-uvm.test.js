@@ -68,11 +68,11 @@ test('#9087 simulate: a UVM test bench with a sequence, a driver, a monitor, a s
   assert.equal(log.at(-1), 'note: simulation finished ($finish) at 100 ns');
 });
 
-// (part 5, #9113: test/fixtures/uvm-isqrt-tb.sv added to a project of isqrt-fpga, the C function's hardware (Silinx HLS)
+// (part 5, #9113: examples/isqrt-sim's sim/tb_isqrt_uvm.sv, #9116, added to a project of isqrt-fpga, the C function's hardware (Silinx HLS)
 // its device: simulate runs it; regression runs it with the example's directed and random benches, all passing)
 test('#9113 simulate and regression: a UVM test bench of isqrt-fpga\'s C function, with its plan\'s two other benches', { timeout: 300000 }, async () => {
   await ok('new_project_from_example', { example: 'isqrt-fpga', name: 'q' });
-  await ok('write_file', { project: 'q', path: 'sim/tb_isqrt_uvm.sv', text: fs.readFileSync(new URL('./fixtures/uvm-isqrt-tb.sv', import.meta.url), 'utf8') });
+  await ok('write_file', { project: 'q', path: 'sim/tb_isqrt_uvm.sv', text: fs.readFileSync(new URL('../examples/isqrt-sim/sim/tb_isqrt_uvm.sv', import.meta.url), 'utf8') });
   let r = await ok('simulate', { project: 'q', top: 'tb_isqrt_uvm', time_ns: 20000 });
   assert.deepEqual([r.data.failed, r.data.warnings], [false, []]);
   const log = r.data.log.map(l => `${l.kind}: ${l.text}`);

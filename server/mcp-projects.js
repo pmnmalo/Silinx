@@ -5,7 +5,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { readWithin } from './paths.js';
-import { orderExamples, exampleStarts, exampleName, exampleBoardType } from '../core/examples.js';
+import { orderExamples, exampleStarts, exampleName, exampleBoardType, simulationExample } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
 import { systemOnBench, noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
 import { offeredExamples, STARTS, START_IDS, startRefusal } from '../core/project-start.js';
@@ -268,6 +268,9 @@ export const PROJECT_TOOLS = [
         if (processorBoardOf(pj)) return { name: n, ...starts(n), boardType: exampleBoardType(n), top: null, simTop: null, board: pj.board, device: null, files: fs.readdirSync(path.join(dir, n), { recursive: true }).filter(f => !fs.statSync(path.join(dir, n, f)).isDirectory() && f !== 'silinx.json').length };
         // (a System example: its System its top, no board nor device, #4702; by its start, its description's kind not read, #7925)
         if (exampleStarts(n).includes('multi')) return { name: n, ...starts(n), boardType: null, top: null, simTop: null, board: null, device: null, files: (pj.files || []).length };
+        // (a simulation-only example, #9116: no device on its bench, its modules and test benches simulated; its files on disk,
+        // its C function none of its description's)
+        if (simulationExample(n)) return { name: n, ...starts(n), simulation: true, boardType: null, top: null, simTop: pj.simTop || null, board: null, device: null, files: fs.readdirSync(path.join(dir, n), { recursive: true }).filter(f => !fs.statSync(path.join(dir, n, f)).isDirectory() && f !== 'silinx.json').length };
         return { name: n, ...starts(n), boardType: exampleBoardType(n), top: pj.top, simTop: pj.simTop || null, board: pj.board || null, device: pj.device && !exampleStarts(n).includes('circuit') ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : null, files: (pj.files || []).length };
       };
       // (the examples only, as New Project's Start from: not the test designs, #5108; New Project's by its start and Board
@@ -275,7 +278,7 @@ export const PROJECT_TOOLS = [
       const examples = offeredExamples(orderExamples(P.templateNames(P.EXAMPLES_DIR))).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n));   // (#5202)
       const typeLabel = t => BOARD_TYPES.find(x => x.id === t).label;
       // (its modes, #5757: a Circuit example's circuit too)
-      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (FPGA and microcontroller boards on its bench), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
+      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (FPGA and microcontroller boards on its bench), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.simulation ? `${e.name}: a simulation-only example (modules and their test benches, no device), test bench ${e.simTop}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
       return { text: text.join('\n') || 'No example of that start and Board Type.', data: { examples } };
     },
   },
@@ -318,9 +321,11 @@ export const PROJECT_TOOLS = [
         if (board || variant) throw toolError('start circuit: a circuit has no board');
         if (language) throw toolError('start circuit: language is an FPGA example\'s');
         try { await P.createProject({ name, template: example, start: 'circuit', madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
-        const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: true });
+        const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: true, testBench: simulationExample(example) ? pj.simTop : '' });
         // (its bench's chip, the top module, and the parts on its ports said, #7044)
         const mb = (await import('../core/circuit-module-bench.js')).moduleBenchText(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')));
+        // (a simulation-only one, #9116: its test benches what runs, simulate and regression)
+        if (simulationExample(example)) return { text: `Project '${name}' made from the example ${example}: no device on its bench, its modules and test benches simulated (simulate, its test bench ${pj.simTop}; regression, every one of its verification plan).${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top || null, simTop: pj.simTop || null, board: null, opens, trusted: false } };
         return { text: `Project '${name}' made from the example ${example}: ${pj.top ? `top ${pj.top}` : 'its bench its top (a circuit of ICs alone)'}, no board.${mb ? ` ${mb[0].toUpperCase()}${mb.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: null, opens, trusted: false } };
       }
       // (an example, as New Project's Start from: not a test design, #5108)

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "coverage",
+      "module": "isqrt",
+      "what": "random arguments until the covergroup's bins are all hit: 0, 255, each range of n and each of the 16 roots, every answer right",
+      "method": "random",
+      "check": {
+        "bench": "tb_isqrt_cov"
+      }
+    },
+    {
+      "id": "uvm",
+      "module": "isqrt",
+      "what": "a UVM agent drives the block protocol, its scoreboard checks 32 calls: 0, 255 and 30 random arguments",
+      "method": "random",
+      "check": {
+        "bench": "tb_isqrt_uvm"
+      }
+    }
+  ]
+}

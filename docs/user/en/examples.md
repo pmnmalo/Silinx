@@ -43,6 +43,17 @@ traffic-circuit and lock-circuit have no HDL file: their modules are the bench's
 Try it is their simulation (a bench has no HDL test bench).
 gates-fpga is the same design on an FPGA board.
 
+## The simulation-only examples
+
+A simulation-only example starts with no device on its bench, as a Circuit example, and holds modules and their test
+benches: it is simulated, never built. New Project offers it under **Circuit**; it opens on its first test bench.
+
+| Example | What it holds | What it teaches |
+|---|---|---|
+| **isqrt-sim** | isqrt-fpga's C function, `src/isqrt.c` (Silinx HLS), and two SystemVerilog test benches: `sim/tb_isqrt_cov.sv` and `sim/tb_isqrt_uvm.sv` | verifying a design as a verification engineer does: a class-based test bench whose random calls go on until its covergroup's bins are all hit ([functional coverage](systemverilog.md#functional-coverage)), and a UVM test bench, an agent and a scoreboard ([UVM](systemverilog.md#a-uvm-test-bench-of-a-c-function)); its verification plan holds both, **Run Regression** runs them |
+
+isqrt-fpga is the same C function on an FPGA board, its root on the display.
+
 ## The FPGA examples
 
 Single device projects for an FPGA board, each with its constraints (the board's pins), its test bench and its bitstream

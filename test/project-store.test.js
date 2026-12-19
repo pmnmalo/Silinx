@@ -61,7 +61,7 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   assert.equal(server['silinx.json'], projectJsonText('Drawn', benchFromProject(migrateProject(pj), server[BENCH_PATH]).json));
   assert.deepEqual([pj.kind, pj.profile, pj.onBench, pj.board, pj.constraints], [undefined, undefined, [], null, null]);
   // (the same refusals, the same messages)
-  for (const [args, message] of [[{ name: 'D2', start: 'other' }, 'no start \'other\' (the starts: circuit, single, multi)'], [{ name: 'D3', start: 'circuit', template: 'blinky-fpga' }, 'a circuit starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)'],
+  for (const [args, message] of [[{ name: 'D2', start: 'other' }, 'no start \'other\' (the starts: circuit, single, multi)'], [{ name: 'D3', start: 'circuit', template: 'blinky-fpga' }, 'a circuit starts empty or from a Circuit or simulation-only example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, isqrt-sim)'],
     [{ name: 'D4', kind: 'design' }, 'kind: no longer taken: give start (circuit, single, multi)']]) {
     await assert.rejects(ops.create(args), { message });
     if (!args.kind) await assert.rejects(P.createProject(args), { message });   // (kind: POST /api/projects's refusal, server-api's test)
@@ -83,7 +83,7 @@ test('#7892 a project made by its start: circuit, as the server\'s; kind, or no 
   assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json', 'sim/', 'src/']);
   assert.deepEqual([pj.onBench, pj.board, pj.constraints], [[], null, null]);
   for (const [args, message] of [[{ name: 'S1', kind: 'design' }, 'kind: no longer taken: give start (circuit, single, multi)'], [{ name: 'S2', start: 'circuit', kind: 'design' }, 'kind: no longer taken: give start (circuit, single, multi)'], [{ name: 'S3', start: 'board' }, "no start 'board' (the starts: circuit, single, multi)"],
-    [{ name: 'S4', start: 'circuit', template: 'blinky-fpga' }, 'a circuit starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
+    [{ name: 'S4', start: 'circuit', template: 'blinky-fpga' }, 'a circuit starts empty or from a Circuit or simulation-only example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, isqrt-sim)']]) {
     await assert.rejects(ops.create(args), { message });
   }
 });
@@ -144,7 +144,13 @@ test('folder: a project from each example is the server\'s, file for file', asyn
     await P.createProject({ name, template: t });
     assert.deepEqual(under(await dump(root), name), sorted(diskTree(P.projectDir(name))), t);
   }
-  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky-fpga', 'clock-fpga', 'gates-fpga', 'i2c-avr', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'regs-avr', 'selftest-fpga', 'spi-avr', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'uart-avr', 'uart-fpga-pic24', 'vga-fpga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq', 'uart-two-fpga', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32', ...['s3', 'c3'].flatMap((c) => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map((n) => `${n}-esp32${c}`)), 'blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit', ...['nucleo', 'bluepill', 'g2et', 'fr2433'].flatMap((b) => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map((n) => `${n}-${b}`))].sort());   // (the Circuit versions, #5779)
+  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky-fpga', 'clock-fpga', 'gates-fpga', 'i2c-avr', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'regs-avr', 'selftest-fpga', 'spi-avr', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'uart-avr', 'uart-fpga-pic24', 'vga-fpga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq', 'uart-two-fpga', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'isqrt-sim', 'blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32', ...['s3', 'c3'].flatMap((c) => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map((n) => `${n}-esp32${c}`)), 'blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit', ...['nucleo', 'bluepill', 'g2et', 'fr2433'].flatMap((b) => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map((n) => `${n}-${b}`))].sort());   // (the Circuit versions, #5779)
+  // (a simulation-only example as New Project makes it, #9116: start circuit, no device on its bench; its test benches and C)
+  await ops.create({ name: 'Ex_sim', template: 'isqrt-sim', start: 'circuit' });
+  await P.createProject({ name: 'Ex_sim', template: 'isqrt-sim', start: 'circuit' });
+  const sim = diskTree(P.projectDir('Ex_sim'));
+  assert.deepEqual(under(await dump(root), 'Ex_sim'), sorted(sim));
+  assert.deepEqual(Object.keys(sim).sort(), ['bench.circ.json', 'silinx.json', 'sim/', 'sim/tb_isqrt_cov.sv', 'sim/tb_isqrt_uvm.sv', 'src/', 'src/isqrt.c', 'verification.json']);
   // (an example's old name, #5894: the browser edition's store makes the renamed one)
   await ops.create({ name: 'Ex_old', template: 'uart-pic24' });
   // (its System on its bench, #6477: the renamed example's name)

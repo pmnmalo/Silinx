@@ -1,4 +1,4 @@
-// A UVM test bench of the C function's hardware, isqrt (examples/isqrt-fpga, Silinx HLS), with Accellera's UVM library (#9113).
+// A UVM test bench of the C function's hardware, isqrt (src/isqrt.c, Silinx HLS), with Accellera's UVM library.
 // An agent drives its block protocol (n set, ap_start raised, ap_done waited for) and watches its
 // answers; a scoreboard checks each one, root * root <= n < (root + 1) * (root + 1) and n = root *
 // root + remainder; a sequence gives 0 and 255, then 30 random numbers.

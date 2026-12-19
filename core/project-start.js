@@ -6,7 +6,7 @@
 // start or an example is refused, a new project's silinx.json made with no device or for several. Isomorphic module
 // (browser + Node).
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
-import { SYSTEM_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER } from './examples.js';
+import { SYSTEM_ORDER, NO_DEVICE_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER, simulationExample } from './examples.js';
 import { ON_BENCH, systemOnBench } from './project-devices.js';
 
 /** The starts, each with its card's name (`label`), what it is for (the card's words) and `short`, the MCP server's words
@@ -58,11 +58,12 @@ export const offeredExamples = names => names.filter(n => systemsOn() || !(SYSTE
 export function createRefusal(start, template = 'empty') {
   const empty = !template || template === 'empty';
   if (start != null && !startById(start)) return `no start '${start}' (the starts: ${START_IDS.join(', ')})`;
-  // (a Circuit example, #5757: drawings only, made with no board)
-  if (start === 'circuit' && !empty && !CIRCUIT_EXAMPLES.includes(template)) return `a circuit starts empty or from a Circuit example (${CIRCUIT_EXAMPLES.join(', ')})`;
+  // (a Circuit example, #5757: drawings only, made with no board; a simulation-only one, #9116: its modules and test benches)
+  if (start === 'circuit' && !empty && !NO_DEVICE_EXAMPLES.includes(template)) return `a circuit starts empty or from a Circuit or simulation-only example (${NO_DEVICE_EXAMPLES.join(', ')})`;
   if (start === 'single' && SYSTEM_EXAMPLES.includes(template)) return `a single device starts from an FPGA or a processor board's example: ${template} is a System example (start multi)`;
-  // (a Circuit version: a circuit's alone, #5757)
+  // (a Circuit version: a circuit's alone, #5757; a simulation-only one too, no device on its bench, #9116)
   if ((start === 'single' || start === 'multi') && CIRCUIT_ORDER.includes(template)) return `${template} is a Circuit example: a circuit starts from it (start circuit)`;
+  if ((start === 'single' || start === 'multi') && simulationExample(template)) return `${template} is a simulation-only example, with no device: a circuit starts from it (start circuit)`;
   // (a processor board's example, #5874: a single device of that board, not a multi-device start)
   if (start === 'multi' && PROCESSOR_ORDER.includes(template)) return `${template} is a processor board's example: a single device starts from it (start single)`;
   // (Systems not in a release yet, #5202: core/build-channel.js; a processor board's machinery is a System's, #5874)

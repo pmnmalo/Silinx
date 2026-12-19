@@ -610,9 +610,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   removed; #7892: no kind either, its module core/project-kind.js gone): New Project's three starts are `core/project-start.js`'s
   (its cards' `data-start`: circuit, single, multi), each making its new project as it always did and keeping nothing of
   it; the server's, the browser edition's and the MCP's stores make a project by its `start` alone (`createProject({ start
-  })`, `createRefusal(start, template)`: `a circuit starts empty or from a Circuit example (…)`, `multi-device starts
+  })`, `createRefusal(start, template)`: `a circuit starts empty or from a Circuit or simulation-only example (…)`, `multi-device starts
   empty or from a System example (…)`, `a single device starts from an FPGA or a processor board's example: uart-avr is a
-  System example (start multi)`). The page says whether the open project's bench holds no device by `<html
+  System example (start multi)`). The simulation-only examples (#9116, `core/examples.js` SIM_ORDER, named with the suffix
+  `-sim`: isqrt-sim) begin as a circuit, with no device on their bench, their modules and test benches the bench's own
+  (the root's `src/` and `sim/`), simulated and never built: New Project offers them under Circuit, after the Circuit
+  examples, and opens one on its test bench (its `simTop`'s file, `core/first-document.js`); `list_examples` gives them
+  `starts: ["circuit"]` and `simulation: true` (an example's, not a type of project); another start is refused,
+  `isqrt-sim is a simulation-only example, with no device: a circuit starts from it (start circuit)`. The page says whether the open project's bench holds no device by `<html
   data-no-device>` (`web/js/project-device-flag.js`, the editors hiding a device's primitives there), never by a kind.
   New Project's Multi-device card and Project Properties of a bench of several devices with no top say `Several devices
   on its bench, each its own board: each FPGA with its pins, each microcontroller with its firmware; the project has no

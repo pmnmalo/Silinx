@@ -1,0 +1,34 @@
+{
+  "name": "isqrt-sim",
+  "version": 1,
+  "device": {
+    "family": "spartan3e",
+    "part": "xc3s250e",
+    "package": "cp132",
+    "speed": "-4"
+  },
+  "board": null,
+  "top": "",
+  "simTop": "tb_isqrt_cov",
+  "files": [
+    {
+      "path": "sim/tb_isqrt_cov.sv",
+      "lang": "verilog",
+      "role": "sim"
+    },
+    {
+      "path": "sim/tb_isqrt_uvm.sv",
+      "lang": "verilog",
+      "role": "sim"
+    }
+  ],
+  "constraints": null,
+  "stimuli": {},
+  "impl": {
+    "optMode": "Speed",
+    "optLevel": 1,
+    "startupClk": "JtagClk"
+  },
+  "kind": "design",
+  "preferredLanguage": "verilog"
+}
