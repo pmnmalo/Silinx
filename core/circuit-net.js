@@ -1,6 +1,6 @@
 // A circuit's nets (#3897, docs/CIRCUITS.md): its connectivity is geometric, as on the bench. A pin on a breadboard's
-// hole is in that hole's strip (a column's a–e, its f–j, a power rail); a wire joins its two ends, and an end joins the
-// hole, the pins and the other wires' ends on its point; two wires that cross are not joined; a part's pins joined inside
+// hole is in that hole's strip (a column's a–e, its f–j, a power rail), but a board's own I/O pin (#8931), on the board
+// above it; a wire joins its two ends, and an end joins the hole, the pins and the other wires' ends on its point; two wires that cross are not joined; a part's pins joined inside
 // it (a display's two commons) are one net. A contact (a button's, a switch's, a DIP switch's levers) joins its two nets
 // only while closed: its nets are kept apart here (core/circuit-sim.js joins them). Isomorphic module.
 import { partPins, partHoles, partDefOf } from './circuit-parts.js';
@@ -20,8 +20,10 @@ export function circuitNets(m) {
   const at = new Map();
   const spot = (x, y) => { const k = key(x, y); if (!at.has(k)) at.set(k, { pins: [], holes: [], ends: [] }); node(`p:${k}`); return at.get(k); };
 
+  // (a board's own I/O pin, #8931, is on the board: not on a breadboard's hole under it)
+  const onboard = new Set(m.parts.flatMap((p) => partPins(p).filter((q) => q.onboard).map((q) => key(q.x, q.y))));
   for (const p of m.parts) {
-    for (const h of partHoles(p)) { spot(h.x, h.y).holes.push({ part: p.id, name: h.name }); join(`p:${key(h.x, h.y)}`, `s:${p.id}:${h.strip}`); }
+    for (const h of partHoles(p)) if (!onboard.has(key(h.x, h.y))) { spot(h.x, h.y).holes.push({ part: p.id, name: h.name }); join(`p:${key(h.x, h.y)}`, `s:${p.id}:${h.strip}`); }
   }
   for (const p of m.parts) {
     for (const q of partPins(p)) { spot(q.x, q.y).pins.push({ part: p.id, n: q.n, name: q.name, dir: q.dir, ...(q.tri ? { tri: true } : {}), ...(q.io ? { io: true } : {}), ...(q.supply ? { supply: true } : {}) }); join(`p:${key(q.x, q.y)}`, `pin:${p.id}.${q.n}`); }

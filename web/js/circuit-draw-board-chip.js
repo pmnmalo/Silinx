@@ -8,37 +8,11 @@
 // (web/js/circuit-part-menu.js). A chip the drawing turns, turned as much (#8553). In the board's drawing's coordinates
 // (web/js/circuit-draw-board.js draws it).
 import { sv } from './dom.js';
-import { BOARD_ART } from '/core/circuit-boards.js';
-import { BOARD_CHIP, chipWiring } from '/core/board-chip-wiring.js';
+import { BOARD_CHIP, chipWiring, chipPoints } from '/core/board-chip-wiring.js';
 import { chipPads, routeWires, turnPoint, turnedBox } from '/core/board-chip-route.js';
-
-// (the Board Emulator's places a connection point is by: a part's kind and its resource)
-const PLACED = { led: 'led', sw: 'sw', btn: 'btn', digit: 'an' };
 
 /** Whether the board part `d` is drawn with its chip under Show inside. */
 export const hasBoardChip = (d) => !!BOARD_CHIP[d?.art ?? d?.board];
-
-/** The connection points of the board part `d`'s I/O (`io` chipWiring's) on its drawing, `places` the Board Emulator's:
- *  { 'res k' | header's name: { x, y, exit, via, i } }. */
-function chipPoints(d, io, places) {
-  const id = d.art ?? d.board, c = BOARD_CHIP[id], a = BOARD_ART[id], out = {};
-  for (const x of io) {
-    if (x.header) {
-      const q = d.pins.find((p) => p.name === x.name);
-      if (q) out[x.name] = { x: a.pin1[0] + q.dx * a.pitch, y: a.pin1[1] + q.dy * a.pitch, exit: 'top' };
-      continue;
-    }
-    const own = c.points[`${x.res} ${x.k}`];
-    if (own) { out[`${x.res} ${x.k}`] = own; continue; }
-    // (by its part's place: its kind's offset from the part's top middle, its lanes, its index among them)
-    // (a part placed by its resource: the Spartan-3E Starter Kit's BTN_NORTH…, or named by its pin (the iCEBreaker's
-    // LEDG_N, the UPduino's rgb_n1), else by its kind's)
-    const placed = (p) => PLACED[p.kind] && (p.part ? p.part === x.res || p.part === `${x.res}${x.k}` : (p.res ?? PLACED[p.kind]) === x.res && (p.k ?? 0) === x.k);
-    const q = places.find(placed), r = c.points[x.res];
-    if (q && r) out[`${x.res} ${x.k}`] = { x: q.x + (r.dx ?? 0), y: q.y + (r.y ?? 0), exit: r.exit ?? 'bottom', via: typeof r.via === 'function' ? r.via(x.k) : r.via, i: x.k };
-  }
-  return out;
-}
 
 /** The chip of the board part `d` (`board` core/boards.js's, `places` its Board Emulator's places) drawn into its drawing's
  *  group `art`: its body, its pins, its I/O's connection points and its wires; `sig` the design's signals at its package

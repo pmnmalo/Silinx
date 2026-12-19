@@ -2261,9 +2261,13 @@ between the boards. It has no interfaces: its boards are the bench's devices the
 the device uno), and each board pin the bench wires to something is joined to it. A microcontroller's pin (an Arduino's, an
 ESP32's, a Pico's, #5898) goes both ways (the AVR's pin is an input or an output as its program says; an input with its
 pull-up drives the circuit weakly); an FPGA board's pin is the port of the device's module on that package pin, its
-direction the port's (an inout port is not joined yet). The scheduler runs the circuit's own simulation as a device, a
+direction the port's (an inout port is not joined yet); an FPGA board's own I/O (its LEDs, switches, buttons, display,
+clocks: #8931, the circuits reference's "An FPGA board's own I/O are pins") are pins of it as its connectors' are, always
+drawn, a wire on one the port there. The scheduler runs the circuit's own simulation as a device, a
 wire of 1 µs each way. The check says a board that names no device or a device of another board, an FPGA pin on no port, a
-pin both a cable's and a wire's, and a 5 V Arduino pin on one net with a 3.3 V FPGA input. A run says each circuit's
+pin both a cable's and a wire's, a 5 V Arduino pin on one net with a 3.3 V FPGA input, and an FPGA's output on a net a
+part's output, the supply or another FPGA output drives (#8931: `Short circuit: F1 LED1 and S2 out drive one net (a short
+whenever they differ)`, as a single device's Check says it). A run says each circuit's
 lamps (lit at the end, the times each lit) and a short. Its clocks tick at their frequency. A bench holding boards alone
 (no wire) is left out of the run (`core/circuit-cables.js` `withoutBareBenches`), and a bench is not run on its own (no
 Simulate Node, its own Try it nor a row in the Simulation and Try it Properties' devices: `core/bench-alone.js`

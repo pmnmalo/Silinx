@@ -21,7 +21,7 @@ const cut = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
 export function headerSignals(d, portAt, keep = null) {
   const a = BOARD_ART[d?.art ?? d?.board];
   if (!a) return [];
-  const pins = d.pins.filter((q) => q.loc).map((q) => ({ q, x: a.pin1[0] + q.dx * a.pitch, y: a.pin1[1] + q.dy * a.pitch }));
+  const pins = d.pins.filter((q) => q.loc && !q.onboard).map((q) => ({ q, x: a.pin1[0] + q.dx * a.pitch, y: a.pin1[1] + q.dy * a.pitch }));
   // (what they keep off: the drawing's, every connector pin's pad, the labels written before)
   const taken = [...(keep ?? []), ...d.pins.map((q) => { const x = a.pin1[0] + q.dx * a.pitch, y = a.pin1[1] + q.dy * a.pitch; return { l: x - 3, t: y - 3, r: x + 3, b: y + 3, pin: q.name }; })];
   const r = a.pitch * 0.4, out = [];

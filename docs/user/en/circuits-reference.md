@@ -168,6 +168,24 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   the sketch, `core/device-try.js`). The MCP's `check_drawing` with `inside` says it, a line a board (`Inside uno (Arduino
   Uno): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; …`), and gives each
   board's chip, pins and wires in its data.
+- **An FPGA board's own I/O are pins** (#8931, the maintainer's rule, 2026-12-18; `core/circuit-boards.js` `ioPins`): each
+  I/O that Show inside gives a point (its LEDs, switches, buttons, its display's segment lines and anodes, its clocks, its
+  VGA's, PS/2's and serial port's pins: a resource's pin of its description that no connector's pin is) is a pin of the
+  board's part, always drawn, Show inside on or off: on the grid point nearest its point that no other pin of the board
+  takes (a display's lines are closer than the grid's step), with a short gold lead from its point on the board to it, its
+  tip its name and package pin (`LED0 (M5)`), named as Show inside names it (LED0, SW3, BTN0, MCLK, SEG0, AN3, VGA_HSYNC),
+  numbered after the board's connectors' pins. The points are the drawings' own, coded into `BOARD_IO` by `node
+  scripts/board-io-points.mjs` (`test/board-io-pins.test.js` checks they are the drawings'). A wire ends on such a pin as on
+  a connector's: an oscilloscope, a logic probe, an LED or any part on LED0 sees the design's `led<0>`; a switch or a clock
+  on BTN0 drives the design's input there; a net of instruments alone on an output reads it. Such a pin is on the board:
+  never in a breadboard's hole under it (a module board on a breadboard, the Cmod A7's LEDs). Check (and Check Bench)
+  says a design's output on a net that a part's output, the supply or another of the design's outputs drives, with the
+  nets' own messages (`Short circuit: F1 LED1 and S2 out drive one net (a short whenever they differ)`, `Short circuit: F1
+  LED1 drives the supply's − rail`), and Try it refuses to run it. An instrument alone on a design's input (a switch's, a
+  button's) reads nothing yet: the board's own switch does not reach the circuit. Show inside still draws the chip, its
+  pins and the constraints' wires to each I/O's point. A microcontroller board's pins are its headers' already: it has no
+  such pins. Trying the bench, a click on a control goes through its I/O's pin and lead to the control. The MCP's
+  `edit_circuit` wires to them by name (`F1.LED0`), `circuit_parts` lists them.
 - **How the wires are drawn** (#4064, #4080, the ⋮ menu, as the schematic's, `core/wire-style.js`): **Wires**, Direct (a
   straight line from point to point, the circuit's default), Orthogonal (horizontal and vertical segments) or Curved (a
   smooth curve through its bends, as a jumper wire), the circuit's `wireStyle` (`orthogonal`, `curved`; Direct not

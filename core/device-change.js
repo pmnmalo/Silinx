@@ -61,7 +61,8 @@ export function resolveTarget({ board = null, variant = null, part = null, devic
 // ------------------------------------------------------------------ connectors
 
 // a board's connector pins as its bench part names them (JA1…): Map name → package pin, upper case
-const pinLocs = (board) => new Map(((board && BOARD_PARTS.find((x) => x.board === board)?.pins) || []).filter((q) => q.loc).map((q) => [UP(q.name), UP(q.loc)]));
+// (its connectors' pins: its own I/O's, #8931, not)
+const pinLocs = (board) => new Map(((board && BOARD_PARTS.find((x) => x.board === board)?.pins) || []).filter((q) => q.loc && !q.onboard).map((q) => [UP(q.name), UP(q.loc)]));
 // a connector pin's name split: { conn: JA, n: 2 }, or null
 const split = (name) => { const m = /^(.*?)(\d+)$/.exec(UP(name)); return m && m[1] ? { conn: m[1], n: Number(m[2]) } : null; };
 

@@ -43,7 +43,7 @@ export function implementInPlan(m, chip, device, { source }) {
   const pins = {};
   // (a device that takes HDL, an FPGA: each pin's net, the board's pin on it, its package pin)
   if (IMPLEMENT_IN.hdl.includes(dev.kind)) {
-    const { nets, pinNet } = circuitNets(m), locs = boardPinLocs(dev.board), none = [];
+    const { nets, pinNet } = circuitNets(m), locs = boardPinLocs(dev.board, { io: true }), none = [];
     for (const q of d.pins) {
       const net = nets[pinNet.get(`${c.id}.${q.n}`)];
       const at = net?.pins.find((x) => x.part === dev.part && locs.has(String(x.name).toUpperCase()));

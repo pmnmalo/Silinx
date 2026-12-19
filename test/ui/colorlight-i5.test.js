@@ -169,7 +169,7 @@ uiTest('#6899 Circuit editor: the Colorlight i5 under a breadboard, drawn as the
     const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; };
     const pitch = g.querySelector('.circ-pin').getBoundingClientRect().width / 6 * 20;
     const pads = [...g.querySelectorAll('.circ-board-art circle, .circ-board-art rect')].map(mid).filter(([, , w, h]) => w < pitch * 0.8 && h < pitch * 0.8);
-    return [...g.querySelectorAll('.circ-pin')].map((p, i) => [i + 1, mid(p)]).filter(([, [x, y]]) => !pads.some(([a, b]) => Math.abs(a - x) < 1 && Math.abs(b - y) < 1)).map(([n]) => n);
+    return [...g.querySelectorAll('.circ-pin:not(.circ-io-pin)')].map((p, i) => [i + 1, mid(p)]).filter(([, [x, y]]) => !pads.some(([a, b]) => Math.abs(a - x) < 1 && Math.abs(b - y) < 1)).map(([n]) => n);
   }, ED);
   assert.deepEqual(unmatched, []);
   await page.screenshot(`${env.shotDir}/colorlight-i5-circuit.png`);

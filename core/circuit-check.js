@@ -64,7 +64,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     const pins = headerPins(s.pins, defOf);
     if (pins.length > 1) say.err(`${pins.map(pinText).join(' and ')} are on the same ${s.holes.length ? `hole (${s.holes[0].name})` : 'point'} (${k})`, part(pins[1].part));
   }
-  checkNets(nets, say);
+  checkNets(withDesignOutputs(m, nets, signals, modules), say);
   const driven = drivenNets(nets, m, say);
   // (the boards a cable joins, by the node each names, #6328: core/circuit-cables.js; a broker's MQTT links too, #6701)
   const cabled = new Set([...(m.cables ?? []), ...(m.parts ?? []).flatMap((p) => p.links ?? [])].flatMap((c) => [c.a, c.b]).map((e) => String(e).split('.')[0].toLowerCase()));
@@ -148,6 +148,24 @@ function checkNames(m, { err }, bench = null) {
     if (names.has(b.name.toLowerCase())) err(`The bus ${b.name} is also ${names.get(b.name.toLowerCase())}'s port`, part(first.id));
   }
   return ids;
+}
+
+// a bench's nets with the design's outputs among their outputs (#8931): a board's or a chip's pin a port of its module is
+// on (`signals` core/bench-signals.js partSignals', by part id; `modules` the project's, their ports), an output of it
+function withDesignOutputs(m, nets, signals, modules) {
+  if (!signals || !modules) return nets;
+  const mods = new Map(Object.entries(modules).map(([k, v]) => [k.toLowerCase(), v]));
+  const outs = new Set();
+  for (const p of m.parts) {
+    const sig = signals[p.id], ports = mods.get(String(p.module ?? '').toLowerCase())?.ports, d = partDefOf(p);
+    if (!sig || !ports || !d) continue;
+    for (const q of d.pins.filter((x) => x.dir === 'board' || d.kind === 'chip')) {
+      const port = sig[String((d.kind === 'chip' ? q.name : q.loc) ?? '').toUpperCase()], base = port && String(port).replace(/[<([]\d+[>)\]]$/, '').toLowerCase();
+      if (base && ports.find((x) => x.name.toLowerCase() === base)?.dir === 'out') outs.add(`${p.id}.${q.n}`);
+    }
+  }
+  if (!outs.size) return nets;
+  return { ...nets, nets: nets.nets.map((net) => (net.pins.some((q) => outs.has(`${q.part}.${q.n}`)) ? { ...net, pins: net.pins.map((q) => (outs.has(`${q.part}.${q.n}`) ? { ...q, dir: 'out' } : q)) } : net)) };
 }
 
 // the nets: shorts of the supply, outputs on a rail or on each other (open collector outputs on one net: a wired AND)
