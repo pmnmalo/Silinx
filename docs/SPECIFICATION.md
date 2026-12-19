@@ -1425,7 +1425,11 @@ back end, above).
   - The microcontrollers' GPIO pins are pins in both emulators (their ports' listeners).
   - A microcontroller is therefore the master of an SPI or I²C cable and the FPGA its peripheral (`core/bench-check.js`),
     on the buses its board lists: the AVR's, the PIC24's, the ESP32s', the micro:bit's, the STM32s', the MSP430s' and the
-    Pico 2's (the Pico and the Pico W have no SPI or I²C cable yet; `core/bench-doc.js` MCU_BOARDS `spis`, `i2cs`).
+    Pico 2's (`core/bench-doc.js` MCU_BOARDS `spis`, `i2cs`). The Pico and the Pico W have no SPI or I²C cable yet: their
+    boards list no bus, and rp2040js's SPI and I²C are masters whose pins are not joined to a cable (#9095). The Pico 2's
+    and the Pico 2 W's buses are its behavioural engine's (Silinx's `machine`, where MicroPython's firmware cannot be
+    read); on its emulated firmware SPI and I²C are not modelled yet (a warning when the program reaches one, its Pico 2
+    device above).
   - Decoders on top give the UART bytes, the SPI and I²C transactions, and the MQTT messages.
 - **Runs are deterministic**: the same bench and inputs give the same run.
 
