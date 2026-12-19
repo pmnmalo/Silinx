@@ -22,7 +22,7 @@ uiTest('#1508 Emulate and Program FPGA with no pins set: "Pins not set", I/O Pin
   // Emulate: asked, Cancel: no emulator
   await emulate(page);
   await page.waitDialog('Pins not set');
-  assert.deepEqual(await dlg(page), { title: 'Pins not set', text: "The design's pins are not set yet: no port is placed on a pin of the board. Set them before you emulate the design.", buttons: ['I/O Pin Planning', 'Cancel'] });
+  assert.deepEqual(await dlg(page), { title: 'Pins not set', text: "The design's pins are not set yet: no port is placed on a pin of the board. Set them before you try the design on its board.", buttons: ['I/O Pin Planning', 'Cancel'] });
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.simulating()), false, 'nothing emulated');
@@ -42,7 +42,7 @@ uiTest('#1508 Emulate and Program FPGA with no pins set: "Pins not set", I/O Pin
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await emulate(page);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .pins-unset'), [], { what: 'the alert' });
-  assert.deepEqual(await dlg(page), { title: 'Pinos por definir', text: 'Os pinos do projeto ainda não estão definidos: nenhum porto está ligado a um pino da placa. Defina-os antes de emular o projeto.', buttons: ['Planeamento de Pinos de E/S', 'Cancelar'] });
+  assert.deepEqual(await dlg(page), { title: 'Pinos por definir', text: 'Os pinos do projeto ainda não estão definidos: nenhum porto está ligado a um pino da placa. Defina-os antes de experimentar o projeto na sua placa.', buttons: ['Planeamento de Pinos de E/S', 'Cancelar'] });
   await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons button')].pop().click());
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

@@ -24,8 +24,8 @@ export const COLLAB_PT = {
     'Outros seguem o projeto em direto, só de leitura: os ficheiros e desenhos à medida que mudam, e o que faz. Ligam-se diretamente ao seu navegador pelo ponto de encontro público, sem configuração. Algumas redes de escolas e empresas bloqueiam estas ligações.',
   'Others follow the project live, read only: its files and drawings as they change, and what you do. They meet you at your own relay on Cloudflare, set up once in the Collaboration tab. It works on any network, schools included, on the free plan.':
     'Outros seguem o projeto em direto, só de leitura: os ficheiros e desenhos à medida que mudam, e o que faz. Encontram-no num retransmissor seu no Cloudflare, configurado uma vez no separador Colaboração. Funciona em qualquer rede, escolas incluídas, no plano gratuito.',
-  'This link follows a project someone shares: you see its files and drawings as they change, read only, and what its owner does (their documents, views, simulations, emulators and runs).':
-    'Esta ligação segue um projeto que alguém partilha: vê os ficheiros e os desenhos à medida que mudam, só de leitura, e o que o seu dono faz (os seus documentos, vistas, simulações, emuladores e processos).',
+  'This link follows a project someone shares: you see its files and drawings as they change, read only, and what its owner does (their documents, views, simulations, Try it and runs).':
+    'Esta ligação segue um projeto que alguém partilha: vê os ficheiros e os desenhos à medida que mudam, só de leitura, e o que o seu dono faz (os seus documentos, vistas, simulações, o Experimentar e processos).',
   // (editors, #3182: web/js/collab-share.js)
   'Show Sharing Link…': 'Mostrar a Ligação de Partilha…', 'Renew Editor Link': 'Renovar a Ligação de Editor', 'Sharing Link': 'Ligação de Partilha', 'editor': 'editor',   // (#4851)
   // (and every drawing: state diagrams, truth tables, ASM charts, Petri nets, schematics, #3183)
@@ -76,8 +76,8 @@ export const COLLAB_PT = {
   'The links of this share: give each user the link of their role; they open it in Silinx.': 'As ligações desta partilha: dê a cada utilizador a ligação do seu papel; abre-a no Silinx.',
   'An editor edits its text files and drawings with you, live. Give this link only to whom you trust with them.':
     'Um editor edita os ficheiros de texto e os desenhos consigo, em direto. Dê esta ligação só a quem lhos confia.',
-  'A viewer follows the project live, read only: its files and drawings, and what you do (your documents and cursor, your views, simulations, emulators and runs).':
-    'Um espectador segue o projeto em direto, só de leitura: os ficheiros e os desenhos, e o que faz (os seus documentos e o cursor, as vistas, as simulações, os emuladores e os processos).',
+  'A viewer follows the project live, read only: its files and drawings, and what you do (your documents and cursor, your views, simulations, Try it and runs).':
+    'Um espectador segue o projeto em direto, só de leitura: os ficheiros e os desenhos, e o que faz (os seus documentos e o cursor, as vistas, as simulações, o Experimentar e os processos).',
   'This page hosts it: its followers find it when they open the link.': 'Esta página aloja-o: os seguidores encontram-na ao abrir a ligação.',
   // (the live window, #3996: the name on it, Start Sharing)
   'Start Sharing': 'Começar a Partilhar', 'Your name first: the others see it.': 'O seu nome primeiro: os outros veem-no.',

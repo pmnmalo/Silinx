@@ -86,7 +86,7 @@ export async function startFollowing(hash = location.hash) {
   const name = await dialog({
     title: 'Follow a Shared Project',
     body: h('div', { class: 'collab-dlg' },
-      h('p', {}, 'This link follows a project someone shares: you see its files and drawings as they change, read only, and what its owner does (their documents, views, simulations, emulators and runs).'),
+      h('p', {}, 'This link follows a project someone shares: you see its files and drawings as they change, read only, and what its owner does (their documents, views, simulations, Try it and runs).'),
       link.relay && !unknown ? h('p', {}, `Through the relay at ${at}.`) : null,
       unknown ? h('p', { class: 'collab-unknown-relay' }, `Through an unknown relay at ${at}: it is neither yours nor this Silinx's. Whoever runs it sees your IP address and the name you give here (not the project, which is encrypted).`) : null,
       unknown ? h('label', { class: 'collab-trust-relay', style: { display: 'block', margin: '0 0 8px' } }, trust, ' ', `I know who runs the relay at ${at}: follow through it`) : null,

@@ -382,7 +382,7 @@ export async function generateSimModel(mod, step) {
   const stage = { postsynth: 'synth', posttrans: 'translate', postmap: 'map', postpar: 'par' }[step];
   if (!await runImpl(mod, [...FLOW_UP_TO[stage], step])) return false;
   const rel = (await api.reports(S.project.name).catch(() => null))?.simModels?.[step]?.path;
-  if (rel) uiLog(`${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view, or emulate it on the board).`, 'ok');
+  if (rel) uiLog(`${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view).`, 'ok');
   return true;
 }
 // (its timing in the Design Summary, which it opens no more, #8929, the maintainer's: an open one follows the run)

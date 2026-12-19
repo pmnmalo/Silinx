@@ -1,5 +1,5 @@
-// Emulate and Program with no pins set (#1508): the project has no UCF, or its UCF gives no LOC to any port; an alert says
-// so before the board is emulated or programmed, its I/O Pin Planning one click away. Used by Try it
+// Try it and Program with no pins set (#1508): the project has no UCF, or its UCF gives no LOC to any port; an alert says
+// so before the design is tried on its board or programmed, its I/O Pin Planning one click away. Used by Try it
 // (web/js/try-it.js) and iMPACT's Program FPGA (web/js/impact.js).
 
 import { dialog, h } from './ui.js';
@@ -11,10 +11,10 @@ function placesPins(text, device) {
   try { return Object.values(readPins(device, text).assignments).some((a) => a.loc); } catch { return false; }   // (a PCF with an error places none)
 }
 
-/** True when the pins are set; else the alert (`action`: 'emulate' or 'program'; `openPins()`: I/O Pin Planning) and false. */
+/** True when the pins are set; else the alert (`action`: 'try' or 'program'; `openPins()`: I/O Pin Planning) and false. */
 export async function pinsReady(ucfText, action, openPins, device) {
   if (placesPins(ucfText, device)) return true;
-  const what = action === 'program' ? 'Set them before you program the board.' : 'Set them before you emulate the design.';
+  const what = action === 'program' ? 'Set them before you program the board.' : 'Set them before you try the design on its board.';
   const go = await dialog({
     title: 'Pins not set',
     body: h('div', { class: 'pins-unset' }, h('p', {}, 'The design\'s pins are not set yet: no port is placed on a pin of the board.'), h('p', {}, what)),

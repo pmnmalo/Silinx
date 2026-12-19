@@ -97,7 +97,7 @@ async function tryOwn(quiet) {
   const ucf = await loadUcfText();
   // (no pins set: said first, I/O Pin Planning one click away; a run again on a change says nothing, as the Board
   // Emulator's, #1508)
-  if (!quiet && !await (await import('./pins-check.js')).pinsReady(ucf, 'emulate', () => app.openPinPlanner(top), S.project.device)) return false;
+  if (!quiet && !await (await import('./pins-check.js')).pinsReady(ucf, 'try', () => app.openPinPlanner(top), S.project.device)) return false;
   // (constraints made for another board: said, their regeneration offered, #3742)
   if (!await (await import('./implement.js')).boardConstraints(projectBoard(), { emulate: true, quiet, name: AS })) return false;
   const sys = await ownSystem();

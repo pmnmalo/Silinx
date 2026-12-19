@@ -70,7 +70,7 @@ async function modelNetlists(sys, models, name) {
  *  nodes that run; `run()` what it reads), prepare(system), models() }: the bench's Try it's on its own drawing (#7785,
  *  web/js/circuit-try-bench.js). */
 export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Try it', reopen = true } = {}) {
-  if (!systemsOn()) { logError(`cannot emulate ${path}: ${SYSTEMS_OFF}`); return null; }
+  if (!systemsOn()) { logError(`Try it: cannot run ${path}: ${SYSTEMS_OFF}`); return null; }
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none; the bench's
   // Try it's drawing not opened again, `reopen` false: its editor is the one trying it)
   if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes, { reopen })) return null;
@@ -79,8 +79,8 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
   if (!sys) {
     let r;
     let text;
-    try { text = await api.readFile(pj, path); r = readBenchModel(text, { path, project: pj, circuits: benchCircuits() }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return null; }
-    if (r.error) { logError(`cannot emulate ${path}: ${r.error}`); return null; }
+    try { text = await api.readFile(pj, path); r = readBenchModel(text, { path, project: pj, circuits: benchCircuits() }); } catch (e) { logError(`Try it: cannot run ${path}: ${e.message}`); return null; }
+    if (r.error) { logError(`Try it: cannot run ${path}: ${r.error}`); return null; }
     sys = r.system;
     // (a bench-only project's, its bench not open: its cables its links, from the bench just read, #6654)
     sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(flattenBench(normalizeCircuit(JSON.parse(text)), benchCircuits()).model) }, { isBoard: t => isNodePart(partDef(t)) });
