@@ -285,7 +285,7 @@ function checkMcu(n, at, { files }, { err, warn }) {
     }
     if (f.kind === 'mqtt') {
       // (an MQTT client: a board with a network, #5500; a client with no broker said)
-      if (b && !b.network) { err(`${n.id}.${f.name}: the ${b.name} has no network (an MQTT client is a Pico W's or a Pico 2 W's)`, ref); continue; }
+      if (b && !b.network) { err(`${n.id}.${f.name}: the ${b.name} has no network (an MQTT client is a Pico W's, a Pico 2 W's or an ESP32's)`, ref); continue; }
       at.ifaces.set(lc(f.name), { f, mqtt: true });
       continue;
     }

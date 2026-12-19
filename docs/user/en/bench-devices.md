@@ -58,7 +58,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
     terminal of its own, its REPL. A Pico in **CircuitPython** (its Properties' Firmware) runs the `code.py` of its
     CIRCUITPY drive, with its folder's other files, as on the board; Program Node copies them to a real Pico's CIRCUITPY
     drive (the example **uart-fpga-pico**).
-  - A **Pico W**'s **+ MQTT** gives it its MQTT interface, a network's: no cable joins it to the **MQTT Broker**, which
+  - A **Pico W**'s (a **Pico 2 W**'s, an **ESP32**'s) **+ MQTT** gives it its MQTT interface, a network's: no cable joins it to the **MQTT Broker**, which
     holds the cables of the boards it joins (drawn dashed in the component view). Its program uses `network` and
     `umqtt.simple` as on the real board. Simulate shows the broker's messages, and a line typed there, `topic message`,
     is published.

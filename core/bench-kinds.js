@@ -124,12 +124,13 @@ export const NODE_KIND_LIST = [
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {
-    // (MicroPython in a Worker of its own, #5495: its console a terminal too)
+    // (MicroPython in a Worker of its own, #5495: its console a terminal too; its MQTT, the Pico W's, #9038)
     id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL, repl: true,
     // (each made now, before the run, #5495: in a Worker, or on this thread with JSPI, #5658)
     load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
     create(n, ctx) {
-      const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: ESP32_REFUSAL });
+      const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
+      const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files, network }), refusal: ESP32_REFUSAL });
       return { node, terminal: terminalView(node) };
     },
   },

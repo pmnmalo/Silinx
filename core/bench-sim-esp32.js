@@ -27,6 +27,7 @@ import { esp32Chip } from './esp32-chips.js';
 import { pyVarValue } from './micropython-vars.js';
 import { micropythonJspiBase } from './micropython-jspi.js';
 import { assetBase, workerFrom } from './worker-assets.js';
+import { FRAME_END, FRAME_START, frameText } from './micropython-net.js';
 
 /** The boards whose MicroPython runs behaviourally on this node (core/bench-doc.js MCU_BOARDS' arch): an ESP32's, a
  *  Raspberry Pi Pico 2's RP2350 (#6644: no RP2350 emulator; its `machine` the RP2 port's, its pins GP<n>). */
@@ -136,8 +137,10 @@ export class Esp32Node {
   static prefix = 'GPIO';
 
   /** id: the node's (its Worker, made by prepareEsp32); board: the ESP32 DevKitC; program: { name, data } (a .py);
-   *  files: its folder's other files ([{ name (in the folder), data }]), on its file system before the program (#6098). */
-  constructor({ id, board = 'esp32-devkitc', program, files = [] }) {
+   *  files: its folder's other files ([{ name (in the folder), data }]), on its file system before the program (#6098);
+   *  network: its network link's pins too (net_tx, net_rx: Silinx's network and umqtt.simple in its sys.modules first,
+   *  its frames on its console, the Pico W's, #9038). */
+  constructor({ id, board = 'esp32-devkitc', program, files = [], network = false }) {
     const b = mcuBoard(board);
     if (!MICROPYTHON_ARCHS.includes(b?.arch)) throw new Error(`no ESP32 board '${board}'`);
     const w = workers.get(id);
@@ -154,8 +157,12 @@ export class Esp32Node {
     this.prefix = b.pinPrefix ?? 'GPIO';   // (its pins' names, the engine's too: GPIO<n>, a Pico 2's GP<n>, #6644)
     this.port = b.port ?? 'esp32';         // (its MicroPython port's machine: esp32, a Pico 2's rp2)
     this.pins = b.pins;
-    this.inputs = [...this.pins];
-    this.outputs = [...this.pins];
+    this.network = !!network;
+    this.inputs = [...this.pins, ...(this.network ? ['net_rx'] : [])];
+    this.outputs = [...this.pins, ...(this.network ? ['net_tx'] : [])];
+    this.netOut = null;
+    this.netIn = null;
+    this.frame = null;           // (a network frame being read off its console)
     this.now = 0;
     this.out = [];
     this.queue = [];
@@ -189,6 +196,8 @@ export class Esp32Node {
 
   /** A pin's value now: as the program drives it, else as it was set. */
   value(name) {
+    if (name === 'net_tx' && this.network) return this.netOut;
+    if (name === 'net_rx' && this.network) return this.netIn;
     const P = String(name).toUpperCase();
     if (!this.inVals.has(P)) throw new Error(`no pin '${name}'`);
     return this.levelOf(P, this.now) ?? this.inVals.get(P);
@@ -203,6 +212,12 @@ export class Esp32Node {
 
   /** An input pin's value from now on; a UART's RX sampled into bytes. */
   setPin(name, value) {
+    // (a message from its network link: typed to its console as a frame, read by its umqtt.simple, #9038)
+    if (name === 'net_rx' && this.network) {
+      if (value && typeof value === 'object' && value !== this.netIn && !this.ended) this.pending.push({ repl: frameText(value).slice(0, -1), eol: true, t: this.now });
+      this.netIn = value;
+      return;
+    }
     const P = String(name).toUpperCase();
     if (!this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
     const v = value == null ? null : Number(value) ? 1 : 0;
@@ -265,7 +280,7 @@ export class Esp32Node {
       else if (e.kind === 'var') this.onVar?.(e.name, e.t, pyVarValue(e.value, this.varBits.get(e.name) ?? 32));
       else if (['pwm', 'spi-init', 'spi', 'i2c-init', 'i2c'].includes(e.kind)) this.buses.took(e);
       else if (e.kind === 'tx') this.transmit(e);
-      else if (e.kind === 'console') for (const byte of e.bytes) this.received.push({ t: e.t, byte });
+      else if (e.kind === 'console') for (const byte of e.bytes) { if (this.network && (this.frame || byte === FRAME_START)) this.frameByte(byte, e.t); else this.received.push({ t: e.t, byte }); }
       else if (e.kind === 'error') { const text = e.text.trim().split(/\r?\n/).filter(Boolean).join(' | '); this.log.push({ kind: 'error', time: e.t, text: `its program: ${text}` }); for (const byte of new TextEncoder().encode(`${e.text.trim()}\n`)) this.received.push({ t: e.t, byte }); }
     }
   }
@@ -279,10 +294,22 @@ export class Esp32Node {
     this.pending.push(...this.buses.due(t));
     const inputs = this.pending.splice(0);
     for (const u of this.uarts.values()) { u.decoder.flush(t); for (const r of u.decoder.take()) { if (r.error) this.log.push({ kind: 'warning', time: r.t, text: `UART(${u.id}) RX: a ${r.error} error at ${u.baud} baud` }); else inputs.push({ uart: u.id, t: r.t + (1 + Number(u.frame[0]) + (u.frame[1] === 'N' ? 0 : 1)) * 1e12 / u.baud, byte: r.byte }); } }
-    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks, chip: this.chip, prefix: this.prefix, port: this.port, ...(this.onVar ? { watch: this.vars.map(v => v.name) } : {}) }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
+    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks, chip: this.chip, prefix: this.prefix, port: this.port, ...(this.network ? { network: true } : {}), ...(this.onVar ? { watch: this.vars.map(v => v.name) } : {}) }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
     this.debugIn = null;
     this.started = true;
     return cmd;
+  }
+
+  // a byte of a network frame (RS, its JSON, LF): the message on net_tx at its time, once whole (the Pico W's, #9038)
+  frameByte(byte, t) {
+    if (byte === FRAME_START) { this.frame = []; return; }
+    if (byte !== FRAME_END) { this.frame.push(byte); return; }
+    const text = new TextDecoder().decode(Uint8Array.from(this.frame));
+    this.frame = null;
+    let m;
+    try { m = JSON.parse(text); } catch { this.log.push({ kind: 'warning', time: t, text: `its network: a frame that is no message: ${text.slice(0, 80)}` }); return; }
+    this.netOut = m;
+    this.out.push({ pin: 'net_tx', t, value: m });
   }
 
   // its engine stopped answering: the node stopped, said

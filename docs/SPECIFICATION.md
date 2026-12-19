@@ -437,6 +437,13 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   Its interfaces on the bench are its board's buses (SPI1, SPI2, I2C0, I2C1: **+ SPI** and **+ I²C** add the next one). The
   device asks its engine for nothing while its program sleeps or waits for a bus step past the window, or has ended
   with nothing typed: a fine SPI or I²C window costs no round trip.
+- **Its network** (#9038, Pedro's decision on #8961): the DevKitC, the ESP32-C3 and the ESP32-S3 each have a network, as
+  the Pico W has: placed on the bench, a board has its MQTT interface, which an MQTT cable joins to the bench's MQTT
+  broker. Its MicroPython then gets Silinx's `network` and `umqtt.simple` (the Pico W's, `core/micropython-net.js`) in
+  its `sys.modules` before its program, and its console's `sys.stdin` read a character at a time with `select.poll`, as
+  the RP2 port's; its messages are frames on its console, taken off it onto its cable, the broker's typed back to it.
+  The same program runs on the real board with MicroPython's own `network` and `umqtt.simple`. With no MQTT interface
+  it has neither module.
 - **Not modelled:** interrupts (Pin.irq), analog voltages (an ADC reads a level), SPI and I²C peripheral modes, Wi-Fi but
   through the bench's network cables (#5500), the real firmware (Espressif's QEMU on the server, phase 5). The
   browser edition runs it too, its Worker and MicroPython's WebAssembly from its own assets (`web/js/esp32-worker.js`,
@@ -781,14 +788,16 @@ A bench's devices talk over a network (#5500, `core/bench-mqtt.js`, `core/microp
   runs. A message goes out as a frame on its USB serial port (RS, JSON, LF), which
   its adapter takes off its console and puts on its cable; the broker's come back as frames read from `sys.stdin`. The same
   program runs on a real Pico W or ESP32 with MicroPython's own modules. With no broker cabled, `connect` raises
-  `MQTTException: no broker answered`.
+  `MQTTException: no broker answered`. A frame that is no message is a warning (`its network: a frame that is no
+  message: …`).
 - **A Pico 2 W** (`board: 'pico2-w'`, #7038, the Pico 2's emulated device) is a client the same way: MicroPython's
   RPI_PICO2 firmware (v1.24.1, emulated) with Silinx's `network` and `umqtt.simple`, its frames on its USB serial port;
   no CYW43439 is emulated. A real Pico 2 W runs MicroPython's RPI_PICO2_W firmware (v1.25.0 or later, its own
   `network`), its file system 2.5 MiB of its 4 MiB flash.
-- **The check:** an MQTT cable joins a client and a broker; an MQTT interface is a board with a network's (a Pico W's or
-  a Pico 2 W's).
-- The ESP32 device (#5495) will use the same modules.
+- **An ESP32** (the DevKitC, the ESP32-C3, the ESP32-S3: #9038, its behavioural MicroPython) is a client the same way:
+  the same `network` and `umqtt.simple`, its frames on its console (its ESP32 device above).
+- **The check:** an MQTT cable joins a client and a broker; an MQTT interface is a board with a network's (a Pico W's,
+  a Pico 2 W's or an ESP32's).
 
 ### The page cross-origin isolated
 
@@ -2297,7 +2306,7 @@ longer there, #7594: Set as Top Module, I/O Pin Planning, its folder and the Lib
 CPU clock and FCLK0 in MHz, and its register map; a microcontroller's firmware, language and runtime; a board's USB id
 and serial number, the latter this computer's, with Identify… and Forget, #8232), checked as the MCP's `edit_circuit` `set` checks them. Its interfaces are there too: an FPGA
 board's `+ UART`, `+ GPIO`, `+ SPI`, `+ I²C` (a Zynq's `+ PS UART`), a microcontroller board's `+ GPIO`, its board's
-buses and a Pico W's `+ MQTT`; each one's fields; Remove Interface (a microcontroller's UARTs are its board's: they
+buses and a network's `+ MQTT` (a Pico W's, a Pico 2 W's, an ESP32's, #9038); each one's fields; Remove Interface (a microcontroller's UARTs are its board's: they
 stay). A renamed interface's cables follow it, a removed one's go with it; a refusal is said in the console. The MCP's
 `edit_circuit` does the same with its `interface` operation.
 
