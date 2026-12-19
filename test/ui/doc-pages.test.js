@@ -26,12 +26,12 @@ uiTest('#8954 the Design Summary: no title, a status line its last line (its sta
   await page.openProject('DocSum');
   await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => window.Silinx.active?.id === 'summary' && !!document.querySelector('#workspace > .doc:not([hidden]) .summary-table'), [], { what: 'the Design Summary' });
-  assert.deepEqual(await docShape(page), { titles: 0, fields: ['New', 'xc3s100e-4-cp132'], last: true });
+  assert.deepEqual(await docShape(page), { titles: 0, fields: ['New', 'xc3s250e-4-cp132'], last: true });
   assert.ok(await page.eval(() => [...document.querySelectorAll('#workspace > .doc:not([hidden]) div')].some((d) => /^Tip: double-click a process of the Implementation tab to run it\./.test(d.textContent))));
   await pt(page, true);
   try {
     await page.waitFor(() => document.querySelector('#workspace > .doc:not([hidden]) .doc-status .ds-f')?.textContent === 'Novo', [], { what: 'the state in Portuguese' });
-    assert.deepEqual((await docShape(page)).fields, ['Novo', 'xc3s100e-4-cp132']);
+    assert.deepEqual((await docShape(page)).fields, ['Novo', 'xc3s250e-4-cp132']);
   } finally { await pt(page, false); }
   assert.deepEqual(await problems(page), []);
 });
@@ -42,14 +42,14 @@ uiTest('#8954 iMPACT: no title, a status line its last line (the device selected
   await page.openProject('DocImp');
   await page.eval(() => window.SilinxApp.openImpact());
   await page.waitFor(() => /^Bitstream: design gates\.ncd/.test(document.querySelector('#workspace > .doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'iMPACT\'s bitstream' });
-  const warning = 'WARNING: iMPACT: bitstream was built for \'3s500efg320\' but the target device is \'xc3s100e-cp132\'.';
+  const warning = 'WARNING: iMPACT: bitstream was built for \'3s500efg320\' but the target device is \'xc3s250e-cp132\'.';
   await page.waitConsole(/WARNING: iMPACT: /);
   assert.deepEqual(await docShape(page), { titles: 0, fields: ['XC3S100E/XC3S250E', 'Digilent Basys2'], last: true });
   assert.doesNotMatch(await page.eval(() => document.querySelector('#workspace > .doc:not([hidden]) .imp-file').textContent), /⚠|built for/);
   // (the PROM selected: the line says it; the FPGA again: its bitstream read again, the same warning not said twice)
-  await page.click('#workspace > .doc:not([hidden]) .impact-dev:nth-child(2)');
+  await page.click('#workspace > .doc:not([hidden]) .impact-chain .impact-dev', { text: 'XCF02S' });
   await page.waitFor(() => document.querySelector('#workspace > .doc:not([hidden]) .doc-status .ds-f')?.textContent === 'XCF02S', [], { what: 'the PROM selected' });
-  await page.click('#workspace > .doc:not([hidden]) .impact-dev:nth-child(1)');
+  await page.click('#workspace > .doc:not([hidden]) .impact-chain .impact-dev', { text: 'XC3S100E/XC3S250E' });
   await page.waitFor(() => document.querySelector('#workspace > .doc:not([hidden]) .doc-status .ds-f')?.textContent === 'XC3S100E/XC3S250E', [], { what: 'the FPGA selected' });
   await page.waitFor(() => /^Bitstream: design gates\.ncd/.test(document.querySelector('#workspace > .doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'its bitstream read again' });
   await pt(page, true);
