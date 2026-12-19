@@ -9,6 +9,7 @@ import { placeOfPath } from './source-guard.js';
 import { VIEW_RE } from './view-hdl.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH, benchFileOf } from './bench-doc.js';
 import { cacheState } from './hdl-cache.js';
+import { loneFolderFile } from './bench-devices.js';
 
 /** Whether `path` is a drawing of the bench of the project `pj` (`files` its paths, `texts` their texts: its bench's or its
  *  System document's), which has no HDL file (#8219): not the bench's own document. */
@@ -37,6 +38,18 @@ export async function benchDrawingsOf(P, name) {
   return (path) => isBenchDrawing(pj, path, { files, texts });
 }
 
+
+/** Before a drawing is made on the bench of the project `name` (store `P`; New Source's and the MCP's new_source, #8939):
+ *  its lone FPGA's folder, still empty, made with that FPGA's empty constraints file (loneFolderFile), so the root's src/
+ *  is the bench's from then on, the drawing given no HDL file now nor when the project opens again (#8219). Returns the
+ *  line that says it, or null (nothing made). */
+export async function giveLoneFolder(P, name) {
+  const files = await P.fileTree(name);
+  const at = loneFolderFile(await P.readProject(name), { files, texts: await placeTexts(files, (f) => P.readFile(name, f)) });
+  if (!at || files.includes(at)) return null;
+  await P.writeFile(name, at, '');
+  return `${at.split('/')[0]}/: the FPGA's folder made, its constraints file ${at} empty, so the root's src/ is the bench's (#8939)`;
+}
 
 /**
  * A drawing at `at` that goes onto the bench (Move to ▸, the MCP's move_module and copy_module, #8219 phase 4): its HDL file

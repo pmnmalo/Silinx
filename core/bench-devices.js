@@ -9,6 +9,7 @@ import { relInNode, inLibrary, baseLang } from './bench-layout.js';
 import { deviceKind, deviceOf } from './source-types.js';
 import { isPsPath } from './zynq-ps.js';
 import { versionField } from './doc-envelope.js';
+import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 // the circuits among a project's texts (a bench's sub-circuits' devices, #7716), or null when there is none
 const circuitTexts = (texts) => { const c = Object.entries(texts).filter(([f]) => /\.circ\.json$/i.test(f)); return c.length ? Object.fromEntries(c) : null; };
@@ -93,6 +94,17 @@ function ofBefore(pj, d, files) {
   if ((versionField(pj) ?? 1) < 4) return true;
   const at = String(d.constraints ?? pj?.constraints ?? '');
   return !!at && files.includes(at);
+}
+
+/** The constraints file a drawing made on the bench gives the project `pj`'s lone FPGA (#8939, the maintainer's decision:
+ *  its folder made, nothing moved): its own (its `constraints`, else `<id>/constraints/top<ext>`, its family's format),
+ *  when that folder is still empty in a project of format 4 or later, the root's src/ its FPGA's until then (benchPlaceOf,
+ *  #8769); else null (a folder that holds a file, a project of before, a bench of other devices). */
+export function loneFolderFile(pj, { files = [], texts = {} } = {}) {
+  const devs = benchDevicesOf(pj, { files, texts });
+  if (!devs || devs.length !== 1 || devs[0].folder || deviceKind(devs[0]) !== 'fpga' || ofBefore(pj, devs[0], files)) return null;
+  const d = devs[0], own = String(d.constraints || pj?.constraints || ''), dev = deviceOf(d) ?? pj?.device;
+  return own.toLowerCase().startsWith(`${String(d.id).toLowerCase()}/`) ? own : `${d.id}/constraints/top${dev ? constraintsExtOf(dev) : '.ucf'}`;
 }
 
 /** The kind of device of the file `path` of the project `pj` (#6157, core/source-types.js deviceKind), by what its bench
