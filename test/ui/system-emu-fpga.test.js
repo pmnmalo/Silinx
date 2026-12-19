@@ -10,6 +10,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { tryBenchItself, boardArtOf, clickOnBoard } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { example, exampleUcf } from '../examples-lib.mjs';
+import { slowWarning } from '../../core/emulation-load.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -18,6 +19,17 @@ const E = () => env;
 // (the Try it panel: its bar's controls, its body's boxes, #8372)
 const EMU = '.doc:not([hidden]) .circuit-editor .circ-simbar';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+// the console's warnings and errors, but the run's own line of a slow runner (#9071): the emulation slowed down to keep up
+// (#7199, said once when a run stays below half its rate, as CI's and a throttled CPU's do), matched as slowWarning says it,
+// at any rate and device count, in either edition; every other warning still asserted exactly
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SLOW_BASE = slowWarning(7, 0.25), SLOW_TAIL = slowWarning(7, 0.25, { browser: true }).slice(SLOW_BASE.length);
+const SLOW_LINE = new RegExp(`^WARNING: Try it: bench: ${esc(SLOW_BASE).replace('0\\.25', '[\\d.]+').replace('7 devices', '\\d+ devices?')}(${esc(SLOW_TAIL)})?$`);
+const warnings = (said) => said.filter((l) => /^(WARNING|ERROR)/.test(l) && !SLOW_LINE.test(l));
+// (the event-driven engine's warning on its serial terminal, said once the bench runs again on it: waited for, not read
+// once with its ready line, #9071)
+const NEEDS_COMPILED = (id) => `WARNING: Try it: bench: ${id}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`;
+const waitNeedsCompiled = (page, id) => page.waitFor((t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === t), [NEEDS_COMPILED(id)], { what: 'the serial terminal\'s warning', timeout: 60000 });
 // a multi-device project whose bench holds the example's FPGA alone, on the Basys2 with its pins (its System migrated
 // onto its bench when it opens, as a project of before format 6, #7925)
 async function benchOf(name, ex, { uart = false } = {}) {
@@ -82,7 +94,7 @@ uiTest('#8051 phase 3a the System Emulator\'s FPGA board: its serial terminal (u
   assert.notEqual(await serialOut(page, id), 'Hello from Silinx!\n');
   const said = await lines(page);
   assert.ok(said.some((l) => new RegExp(`^Try it: bench: ${id}: the serial terminal: TX: tx \\(pin \\S+\\) · RX: rx \\(pin \\S+\\)\\.$`).test(l)), said.join('\n'));
-  assert.deepEqual(said.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(warnings(said), []);
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((e, n) => document.querySelector(`${e} [data-node="${n}"] .emu-serial h4`)?.textContent === 'Terminal série', [EMU, id], { what: 'Portuguese' });
@@ -104,7 +116,7 @@ uiTest('#8051 phase 3a the System Emulator\'s FPGA board: its VGA monitor (vga-f
   // (the picture: more than one colour on its canvas)
   const colours = await page.eval((b) => { const c = document.querySelector(`${b} canvas`), d = c.getContext('2d').getImageData(0, 0, 640, 480).data, s = new Set(); for (let k = 0; k < d.length; k += 4 * 97) s.add(`${d[k]},${d[k + 1]},${d[k + 2]}`); return s.size; }, box);
   assert.ok(colours > 1, `${colours} colours`);
-  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(warnings(await lines(page)), []);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((b) => document.querySelector(`${b} h4`)?.textContent === 'Monitor VGA (640×480)', [box], { what: 'Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
@@ -141,8 +153,8 @@ uiTest('#8051 phase 3b the System Emulator\'s side panel: an FPGA\'s model and e
   await page.eval((b) => { const s = document.querySelector(`${b} .sysemu-engine`); s.value = 'event'; s.dispatchEvent(new Event('change', { bubbles: true })); }, box);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: .+ ready, /.test(l.textContent)).length === 2, [], { what: 'run again on the event-driven engine', timeout: 90000 });
   assert.equal(await page.eval((b) => document.querySelector(`${b} .sysemu-engine`).value, box), 'event');
-  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)),
-    [`WARNING: Try it: bench: ${id}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`]);
+  await waitNeedsCompiled(page, id);
+  assert.deepEqual(warnings(await lines(page)), [NEEDS_COMPILED(id)]);
   assert.equal(await page.eval((e) => document.querySelector(`${e} .sysemu-speed`).value, EMU), 'max', 'its rate kept');
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
@@ -188,7 +200,7 @@ uiTest('#8051 phase 3c the System Emulator\'s FPGA board: a line typed to its RX
   await page.waitFor((b) => document.querySelector(`${b} .emu-serial .emu-serial-bar:last-child .btn`)?.textContent === 'Enviar', [B], { what: 'Portuguese' });
   assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-serial-in`).placeholder, B), 'Escreva uma linha; Enter envia-a com CR');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(warnings(await lines(page)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
@@ -217,8 +229,8 @@ uiTest('#8051 phase 3d an FPGA\'s Watch and oscilloscope in the System Emulator,
   await page.eval((b, n) => { const s = document.querySelector(`${b} .emu-scope-ch1`); s.value = [...s.options].find((o) => o.textContent === `${n}(0)`).value; s.dispatchEvent(new Event('change', { bubbles: true })); }, box, name);
   await page.waitFor((b) => (document.querySelector(`${b} .emu-scope-svg .circ-scope-trace.circ-scope-ch1`)?.getAttribute('d') ?? '').length > 0, [box], { what: 'CH1\'s trace', timeout: 60000 });
   assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-scope-ch1`).disabled, box), false);
-  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)),
-    [`WARNING: Try it: bench: ${id}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`], 'the event-driven engine\'s alone');
+  await waitNeedsCompiled(page, id);
+  assert.deepEqual(warnings(await lines(page)), [NEEDS_COMPILED(id)], 'the event-driven engine\'s alone');
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((b) => document.querySelector(`${b} .emu-watch h4`)?.textContent === 'Observar', [box], { what: 'Portuguese' });
