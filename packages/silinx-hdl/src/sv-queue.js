@@ -149,34 +149,8 @@ const ASSOC = { __proto__: null, num: [0, 'int'], size: [0, 'int'], exists: [1, 
 const assocElem = (E, base, idxExpr, loc) =>
   ({ k: 'svq', op: 'aget', args: [base, bindExpr(E, idxExpr, base.t.key, loc)], dflt: dfltOf(base.t), t: base.t.elem });
 
-// the type of target L when it is an element of an associative array by name, through its keys (m[a], m[a][b]: each
-// level an associative array's), or null for another target
-function assocTarget(E, L) {
-  const keys = [];
-  for (; L.op === 'index'; L = L.base) keys.push(L);
-  if (!keys.length || L.op !== 'ref' || L.path) return null;
-  let t = E.sc.lookup(L.name)?.t;
-  for (let k = keys.length; k-- > 0;) { if (t?.kind !== 'assoc') return null; t = t.elem; }
-  return t;
-}
-
-/** The assignment m[k] = v (statement s, of an associative array m by name; m[a][b] = v through its keys, #8665), or
- *  null for another target. */
-export function assocWrite(E, s, loc) {
-  const t = assocTarget(E, s.target);
-  return t ? assignTo(E, s.target, bindExpr(E, s.value, t, loc), !!s.nonblocking, loc) : null;
-}
-
-/** The assignment of value node v to target L (the parser's): an associative array's element by m = m with m[k] = v,
- *  m[a][b] by m = m with m[a] = (m[a] with m[a][b] = v) (a value is never changed in place); another target as it is. */
-export function assignTo(E, L, v, nb, loc) {
-  while (assocTarget(E, L)) {
-    const m = bindExpr(E, L.base, null, loc);
-    v = { k: 'svq', op: 'aset', args: [m, bindExpr(E, L.index, m.t.key, loc), v], t: m.t };
-    L = L.base;
-  }
-  return { k: 'asg', target: bindLvalue(E, L, loc), value: v, nb, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
-}
+// (an associative array's element assigned, m[k] = v: elab-stmt.js's assocWrite and assignTo, eager, #9074)
+export { assignTo, assocWrite } from './elab-stmt.js';
 
 /** The method `m` of associative array node a (args unbound): as bindQueue's. */
 function bindAssoc(E, a, m, args, loc) {

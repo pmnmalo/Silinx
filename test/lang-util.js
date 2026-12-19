@@ -2,6 +2,11 @@
 // Not a test file itself (the runner only picks up *.test.js).
 import assert from 'node:assert/strict';
 import { simulate, compile } from '../core/compile.js';
+import { loadInterfaces } from '../packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js';
+
+// (SystemVerilog's classes, queues and string methods are loaded off the start-up, as a compile of the app or the server
+// has them: awaited here, never left to the background load, #9074)
+await loadInterfaces();
 
 // Simulate a set of sources ({ path: text } or a single text) and return the log.
 //   out:    the texts of prints and reports, in order
