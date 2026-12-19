@@ -52,11 +52,16 @@ test('a lone FPGA of before (its files at the root): every file its, the Library
 // the bench's (no FPGA's source, no warning); its other files at the root its FPGA's, as before (#8769: an HDL source, a
 // drawing, a test bench, as the MCP's write_file puts them); its constraints file at the root (a single device laid out at
 // its root, of any format, #7925): a circuit there the FPGA's too
-test('a lone FPGA of format 4 or later, its folder empty: a circuit of the root\'s the bench\'s, its other files its own', () => {
+test('#8939 a lone FPGA of format 4 or later, its folder empty: a drawing of the root\'s the bench\'s (a circuit, a state diagram), its other files its own', () => {
   const NEW = { ...FPGA, version: 7, constraints: '' }, id = benchDevicesOf(NEW, lone)[0].id, files = ['src/breadboard.circ.json'];
   const place = (pj, p, f = files) => brief(benchPlaceOf(pj, p, { ...lone, files: f }));
   assert.deepEqual(['src/breadboard.circ.json', 'src/a.vhd', 'src/me.fsm.json', 'sim/tb.vhd', 'top.vhd', 'lib/x.vhd'].map((p) => place(NEW, p)), [
-    { id: 'bench', kind: 'bench' }, { id, kind: 'fpga' }, { id, kind: 'fpga' }, { id, kind: 'fpga' }, { id, kind: 'fpga' }, { id: 'lib', kind: 'library' }]);
+    { id: 'bench', kind: 'bench' }, { id, kind: 'fpga' }, { id: 'bench', kind: 'bench' }, { id, kind: 'fpga' }, { id, kind: 'fpga' }, { id: 'lib', kind: 'library' }]);
+  // (every drawing's kind, #8939: no file of its own generated, #8219; of format 3 its FPGA's, as before)
+  for (const x of ['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'regs']) {
+    assert.deepEqual(place(NEW, `src/m.${x}.json`), { id: 'bench', kind: 'bench' }, x);
+    assert.deepEqual(place({ ...NEW, version: 3 }, `src/m.${x}.json`), { id, kind: 'fpga' }, x);
+  }
   assert.equal(pathRefusal(NEW, 'src/breadboard.circ.json', { ...lone, files }), null, 'a circuit of the bench\'s: no refusal');
   // (of format 3, or with its constraints file at the root: a circuit at the root its own)
   assert.deepEqual(place({ ...NEW, version: 3 }, 'src/breadboard.circ.json'), { id, kind: 'fpga' });

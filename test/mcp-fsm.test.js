@@ -155,17 +155,17 @@ test('#3907 a state diagram written in every notation of the logic operators: ch
 
 test('#4489 set_fsm_condition: a transition\'s condition typed, its Else box ticked (else, the state\'s otherwise) and unticked; StateCAD\'s @ELSE; two otherwise transitions: Check\'s error; refused', async () => {
   await ok('new_project', { name: 'el' });
-  const F = 'src/el.fsm.json';
+  const F = 'xc3s250e/src/el.fsm.json';
   await ok('write_file', { project: 'el', path: F, text: JSON.stringify(notations('el', ['a', '!a', 'b', '!b', '1']), null, 2) });
   const set = (args) => call('set_fsm', { action: 'condition', project: 'el', path: F, ...args });
   const conds = async () => JSON.parse((await ok('read_file', { project: 'el', path: F })).text).transitions.map((t) => t.cond);
-  const hdl = async () => (await ok('read_file', { project: 'el', path: 'src/el.v' })).text;
+  const hdl = async () => (await ok('read_file', { project: 'el', path: 'xc3s250e/src/el.v' })).text;
   const v0 = await hdl();
   assert.match(v0, /if \(a\) begin\n\s+state_next = S_B;\n\s+end else if \(!a\) begin/);
   // the Else box ticked: else, the HDL's final else
   assert.deepEqual(await set({ transition: 't2', otherwise: true }), { isError: false,
-    text: 'Transition A → C: condition set: else (the otherwise of A)\nsrc/el.v updated from src/el.fsm.json',
-    data: { project: 'el', path: F, transition: 't2', condition: 'else', otherwise: true, problems: [], hdl: { file: 'src/el.v', written: true } } });
+    text: 'Transition A → C: condition set: else (the otherwise of A)\nxc3s250e/src/el.v updated from xc3s250e/src/el.fsm.json',
+    data: { project: 'el', path: F, transition: 't2', condition: 'else', otherwise: true, problems: [], hdl: { file: 'xc3s250e/src/el.v', written: true } } });
   assert.match(await hdl(), /if \(a\) begin\n\s+state_next = S_B;\n\s+end else begin\n\s+state_next = S_C;/);
   // the same again: nothing written
   assert.deepEqual(await set({ transition: 't2', otherwise: true }), { isError: false, text: 'Transition A → C: its condition is already this: else (the otherwise of A)',
@@ -189,7 +189,7 @@ test('#4489 set_fsm_condition: a transition\'s condition typed, its Else box tic
   assert.equal((await set({ transition: 't5', condition: '' })).text.split('\n')[0], 'Transition C → A: condition set: (empty: always)');
   // refused
   for (const [args, why] of [[{ transition: 't1' }, 'give either condition or otherwise'], [{ transition: 't1', condition: 'a', otherwise: true }, 'give either condition or otherwise'],
-    [{ transition: 't9', otherwise: true }, `no transition 't9' in ${F}`], [{ path: 'src/el.v', transition: 't1', otherwise: true }, 'src/el.v: not a state diagram (.fsm.json)']]) {
+    [{ transition: 't9', otherwise: true }, `no transition 't9' in ${F}`], [{ path: 'xc3s250e/src/el.v', transition: 't1', otherwise: true }, 'xc3s250e/src/el.v: not a state diagram (.fsm.json)']]) {
     const r = await set(args);
     assert.deepEqual([r.isError, r.text], [true, `set_fsm: ${why}`]);
   }
@@ -202,7 +202,7 @@ test('#4888 set_fsm_condition and set_fsm_outputs keep what was typed (oper == "
     transitions: [{ id: 't1', from: 's', to: 'u', cond: 'go' }, { id: 't2', from: 'u', to: 's', cond: '' }], initial: 's',
   });
   for (const lang of ['vhdl', 'verilog']) {
-    const pj = `typed${lang}`, F = 'src/ops.fsm.json', H = `src/ops.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+    const pj = `typed${lang}`, F = 'xc3s250e/src/ops.fsm.json', H = `xc3s250e/src/ops.${lang === 'vhdl' ? 'vhd' : 'v'}`;
     await ok('new_project', { name: pj });
     await ok('write_file', { project: pj, path: F, text: JSON.stringify(machine(lang), null, 2) });
     const saved = async () => JSON.parse((await ok('read_file', { project: pj, path: F })).text);
