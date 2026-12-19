@@ -2106,6 +2106,11 @@ including file's messages name the including file.
   2020.3.1, IEEE 1800.2-2020)"; the local server's tools read the one it keeps. Its files are not listed among the
   project's nor counted in a simulation's coverage; an edition that has no copy (a page opened from a file, with no
   site) says so: "Accellera's UVM library (…) is not in this edition: open the design with the local server".
+  A UVM test bench of a C function's hardware runs too (#9113, `test/fixtures/uvm-isqrt-tb.sv`): isqrt-fpga's `isqrt.c`
+  made into hardware by Silinx HLS, in VHDL and in Verilog, driven through its block protocol by an agent (a driver, a
+  monitor and its analysis port, a sequencer) with the corners 0 and 255 and 30 random numbers, each answer checked by a
+  scoreboard against the integer square root's definition: 32 right at 10670 ns; the C made wrong, 31 `UVM_ERROR`s. Added
+  to the example's project, the regression runs it with the example's two other benches, in the interface and the MCP.
   A test bench as a course writes one runs too (#9087, `test/fixtures/uvm-adder-tb.sv`): an
   adder behind an interface given through `uvm_config_db`, a sequence item with field macros, a sequence and its
   sequencer, a driver, a monitor and its analysis port, a scoreboard and its analysis imp, an agent, an environment and
@@ -2146,7 +2151,8 @@ a formal item, proved (bounded is not done).
 
 The **regression** (`core/regression.js`) runs every check of a project in one run: each plan item's (its test bench, a
 random one once per seed; its proof), then every other test bench of the project once (a module with no ports of a
-simulation file), on the simulation view's sources. A test bench **passes** when it ends with no error, no failed
+simulation file), on the simulation view's sources, Accellera's UVM library before them when a test bench uses it, as Simulate's (#9113: a UVM
+test bench is a test bench as any other, its `UVM_ERROR`s its failures). A test bench **passes** when it ends with no error, no failed
 assertion and no line of its own the console shows as an error (a printed `ERROR: …` or a note saying it, #8709); it **ends** when it finishes (`$finish`, `std.env.finish` or `stop`), when nothing is left to happen, or when it
 says its end message (its item's `end`, else "Simulation finished OK" or "TEST PASSED", the examples' and the Test Bench
 Wizard's, its clock left running). It **does not finish** when it is still running at its time (its item's `time_ns`, else

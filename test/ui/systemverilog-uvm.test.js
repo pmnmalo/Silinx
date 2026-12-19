@@ -1,9 +1,11 @@
 // UI: Accellera's UVM library (#8665 part 3e): Simulate Behavioral Model on a test bench that uses UVM (`include
 // "uvm_macros.svh", import uvm_pkg::*): the library read once from the local server (/vendor/uvm/) and compiled before
 // it, a console line saying so; its test run by run_test, its uvm_info and the report's summary in SSim's console, no
-// warning of Silinx's.
+// warning of Silinx's. Run Regression of isqrt-fpga with a UVM test bench
+// added (#9113, test/fixtures/uvm-isqrt-tb.sv): run with the library, as its other two.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
@@ -52,4 +54,16 @@ uiTest('#8665 Simulate Behavioral Model: a UVM test bench, the library added; it
     'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
     'UVM_WARNING :    2', 'UVM_ERROR :    0',
   ]);
+});
+
+uiTest('#9113 Run Regression of isqrt-fpga with a UVM test bench: compiled with the library and passing, as its directed and random ones', E, async (page) => {
+  const tb = fs.readFileSync(new URL('../fixtures/uvm-isqrt-tb.sv', import.meta.url), 'utf8');
+  await makeProject(env, { name: 'UvmIsqrt', template: 'isqrt-fpga', files: { 'sim/tb_isqrt_uvm.sv': tb }, roles: { 'sim/tb_isqrt_uvm.sv': 'sim' } });
+  await page.openProject('UvmIsqrt');
+  await page.eval(() => import('/js/regression-run.js').then((m) => m.regressionProcess()));
+  await page.waitConsole(/^Process "Run Regression" completed successfully$/m, { timeout: 300000 });
+  const con = (await page.consoleText()).split('\n');
+  assert.ok(con.includes('Using Accellera\'s UVM library (uvm-core 2020.3.1, IEEE 1800.2-2020)'), con.join('\n'));
+  for (const l of ['passed: tb_isqrt at ', 'passed: tb_isqrt_random at ', 'passed: tb_isqrt_uvm at 10670 ns',
+    'Regression: 3 checks, 3 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.']) assert.ok(con.some((x) => x.startsWith(l)), `${l}\n${con.join('\n')}`);
 });
