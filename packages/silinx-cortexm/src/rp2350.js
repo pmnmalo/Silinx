@@ -21,9 +21,11 @@ import { readUf2, UF2_FAMILY } from './uf2.js';
 import { Registers, Unmodelled } from './rp2350-periph.js';
 import { Clocks, Xosc, Rosc, Pll, Ticks } from './rp2350-clocks.js';
 import { Resets, Watchdog, Powman, Sysinfo, Tbman, BootramRegisters } from './rp2350-sys.js';
-import { IoBank0, PadsBank0, GPIOS, uartSignal } from './rp2350-io.js';
+import { IoBank0, PadsBank0, GPIOS, uartSignal, functionSignal } from './rp2350-io.js';
 import { Sio, gpioCoprocessor } from './rp2350-sio.js';
 import { Uart } from './rp2350-uart.js';
+import { Spi } from './rp2350-spi.js';
+import { I2c } from './rp2350-i2c.js';
 import { Timer } from './rp2350-timer.js';
 import { Usb } from './rp2350-usb.js';
 import { UsbCdcHost } from './rp2350-usb-host.js';
@@ -40,7 +42,7 @@ const KEPT = [
 ];
 // the blocks not modelled yet: name, base
 const UNMODELLED = [
-  ['SPI0', 0x40080000], ['SPI1', 0x40088000], ['I2C0', 0x40090000], ['I2C1', 0x40098000], ['ADC', 0x400a0000],
+  ['ADC', 0x400a0000],
   ['PWM', 0x400a8000], ['HSTX_CTRL', 0x400c0000], ['TRNG', 0x400f0000], ['SHA256', 0x400f8000], ['OTP', 0x40120000],
   ['OTP_DATA', 0x40130000], ['OTP_DATA_GUARDED', 0x40138000], ['GLITCH_DETECTOR', 0x40158000], ['DMA', 0x50000000],
   ['PIO0', 0x50200000], ['PIO1', 0x50300000],
@@ -87,11 +89,13 @@ export class Rp2350 {
     this.io = new IoBank0(this);
     this.pads = new PadsBank0(this);
     this.uarts = [new Uart(this, 0), new Uart(this, 1)];
+    this.spis = [new Spi(this, 0), new Spi(this, 1)];
+    this.i2cs = [new I2c(this, 0), new I2c(this, 1)];
     this.timers = [new Timer(this, 0), new Timer(this, 1)];
     this.usb = new Usb(this);
     this.usbHost = new UsbCdcHost(this.usb);
     this.blocks = [this.usb, this.resets, this.xosc, this.rosc, this.pllSys, this.pllUsb, this.clockGen, this.ticks, this.watchdog,
-      this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this)];
+      this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.spis, ...this.i2cs, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this)];
     for (const [name, base, ones] of KEPT) this.blocks.push(new Registers(this, name, base, { ones }));
     this.blocks.push(new Registers(this, 'EPPB', 0xe0080000, { atomic: false, size: 0x1000 }));
     for (const [name, base] of UNMODELLED) new Unmodelled(this, name, base);
@@ -151,7 +155,8 @@ export class Rp2350 {
 
   /** Block `name` (RESETS') entering its reset. */
   blockReset(name) {
-    const b = name === 'UART0' ? this.uarts[0] : name === 'UART1' ? this.uarts[1] : name === 'TIMER0' ? this.timers[0]
+    const b = name === 'UART0' ? this.uarts[0] : name === 'UART1' ? this.uarts[1] : name === 'SPI0' ? this.spis[0]
+      : name === 'SPI1' ? this.spis[1] : name === 'I2C0' ? this.i2cs[0] : name === 'I2C1' ? this.i2cs[1] : name === 'TIMER0' ? this.timers[0]
       : name === 'TIMER1' ? this.timers[1] : name === 'PLL_SYS' ? this.pllSys : name === 'PLL_USB' ? this.pllUsb
         : name === 'IO_BANK0' ? this.io : name === 'PADS_BANK0' ? this.pads : name === 'USBCTRL' ? this.usb : null;
     if (b === this.usb) this.usbHost.detach();
@@ -251,6 +256,15 @@ export class Rp2350 {
     for (let n = 0; n < GPIOS; n++) {
       const u = uartSignal(n, this.io.ctrl[n] & 0x1f);
       if (u && u.uart === index && u.signal === signal) return this.input(n);
+    }
+    return null;
+  }
+
+  /** The input of the first pin whose function is `kind` ('SPI', 'I2C') `index`'s `signal`, or null. */
+  functionLevel(kind, index, signal) {
+    for (let n = 0; n < GPIOS; n++) {
+      const s = functionSignal(n, this.io.ctrl[n] & 0x1f);
+      if (s && s.kind === kind && s.index === index && s.signal === signal) return this.input(n);
     }
     return null;
   }

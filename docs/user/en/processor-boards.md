@@ -19,7 +19,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 |---|---|---|---|---|
 | **Arduino** | Arduino Uno, Arduino Nano | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
-| **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2) | nothing to build | rp2040js on MicroPython's or CircuitPython's own firmware, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own) |
+| **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2) | nothing to build | rp2040js on MicroPython's or CircuitPython's own firmware, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
 | **STM32** | Nucleo-F401RE, Blue Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |

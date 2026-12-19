@@ -151,12 +151,14 @@ export const NODE_KIND_LIST = [
     create(n, ctx) {
       const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
       const opts = { board: n.board, program: program(n, ctx), files: program(n, ctx)?.files };
+      // (its I²C cables' pull-ups, as the Pico's, #9095)
+      const pullUps = n.interfaces.filter(f => f.kind === 'i2c').flatMap(f => { const s = mcuBoard(n.board)?.i2cs?.[f.name]; return s ? [s.scl, s.sda] : []; });
       if (n.runtime === 'circuitpython') {
-        const node = rp2350Contract({ ...opts, runtime: 'circuitpython' });
+        const node = rp2350Contract({ ...opts, runtime: 'circuitpython', pullUps });
         return { node, terminal: replOf({ node }) };
       }
       if (rp2350Loaded()) {
-        const node = rp2350Contract({ ...opts, network });   // (a Pico 2 W's network, as the Pico W's)
+        const node = rp2350Contract({ ...opts, network, pullUps });   // (a Pico 2 W's network, as the Pico W's)
         return { node, terminal: replOf({ node }) };
       }
       const note = `its MicroPython behavioural: MicroPython's firmware for the Pico 2 not read (${rp2350Unread ?? 'not loaded'})`;

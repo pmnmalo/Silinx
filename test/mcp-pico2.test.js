@@ -94,3 +94,22 @@ test('#6644 the Pico\'s examples on the Pico 2 (new_project_from_example\'s boar
   const x = await call('new_project_from_example', { name: 'bad', example: 'blinky-esp32', board: 'pico2' });
   assert.deepEqual([x.isError, lines(x.text)[0]], [true, 'new_project_from_example: board: \'pico2\' is not a board of its type, ESP32 (esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc)']);
 });
+
+test('#9095 edit_circuit gives a Pico 2 its buses (I2C0, SPI0: the Pico\'s, MicroPython\'s default pins) and cables its I2C0 to the i2c-avr example\'s FPGA; check_drawing describes them; simulate on its emulated firmware: machine.I2C\'s write and read on the cable', { timeout: 300000 }, async () => {
+  const BENCH = 'bench.circ.json';
+  await ok('new_project_from_example', { name: 'p2bus', example: 'i2c-avr' });
+  await ok('write_file', { project: 'p2bus', path: 'pico2/main.py', text: 'from machine import I2C\ni2c = I2C(0, freq=100000)\ni2c.writeto(0x42, b"\\x05")\nprint(i2c.readfrom(0x42, 1))\n' });
+  // (the example's Uno and its cable taken away, a Pico 2 in its place)
+  const e = await ok('edit_circuit', { project: 'p2bus', path: BENCH, operations: [{ op: 'delete', id: 'i2c' }, { op: 'delete', id: 'M1' }, { op: 'add', type: 'pico2', at: [0, 40] }, { op: 'set', id: 'RP1', firmware: 'pico2/main.py' },
+    { op: 'interface', id: 'RP1', add: { kind: 'i2c' } }, { op: 'interface', id: 'RP1', add: { kind: 'spi' } }, { op: 'cable', id: 'i2c', a: 'pico2.I2C0', b: 'fpga.bus' }] });
+  assert.deepEqual(e.text.split('\n').slice(4, 8), ['RP1 (node pico2): firmware "pico2/main.py"', 'RP1 (node pico2): pico2.I2C0 added', 'RP1 (node pico2): pico2.SPI0 added', 'i2c: a cable from pico2.I2C0 to fpga.bus']);
+  const c = await ok('check_drawing', { project: 'p2bus', file: BENCH });
+  const l = c.text.split('\n'), at = l.findIndex(x => x.startsWith('node pico2: Raspberry Pi Pico 2,'));
+  assert.deepEqual(l.slice(at + 3, at + 5), ['  I2C0: I²C 100000 Hz, SCL GP5, SDA GP4', '  SPI0: SPI 125000 Hz mode 0, SCK GP18, MOSI GP19, MISO GP16, SS GP17'], c.text);
+  assert.ok(l.includes('link i2c: I²C pico2.I2C0 ↔ fpga.bus') && l.includes('i2c SCL: pico2 GP5 → fpga scl (pin B2)') && l.includes('i2c SDA: pico2 GP4 → fpga sda (pin A3)'), c.text);
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  // simulate: 0x05 written at 0x42 (its LEDs), a byte read back (its switches, 0)
+  const s = await ok('simulate', { project: 'p2bus', top: BENCH, time_ns: 100e6 });
+  assert.ok(s.text.split('\n').includes('i2c (I²C pico2 → fpga, 100000 Hz): 2 transfer(s): W 42: 05; R 42: 00 NACK'), s.text);
+  assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'pico2.repl': "b'\\x00'\r\n>>> " }, [], []]);
+});
