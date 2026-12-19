@@ -106,10 +106,13 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: Arduino / AVR | C / C++ (an Arduino sketch) | avr8js | a `.hex` |
 | CPU board: ESP32 | MicroPython | MicroPython in WebAssembly, Silinx's `machine` | `.py` files |
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython | rp2040js with MicroPython's or CircuitPython's firmware | a `.uf2`, `.py` files |
-| Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | a PIC24 emulator (LabWired's or Silinx's own: being evaluated, #5480) | a `.hex` |
+| Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
+| Microcontroller: STM32 (the Nucleo-F401RE, the Blue Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
+| Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
+| CPU board: BBC micro:bit v2 | MicroPython | the ESP32's MicroPython in WebAssembly with Silinx's `microbit` module (no Cortex-M4 emulated) | a `.hex`: MicroPython's firmware with its `.py` files |
 | SoC: Zynq (FPGA + ARM joined by AXI, #5412) | VHDL / Verilog / SystemVerilog for the PL, C for the PS | the FPGA's engines, the PS's processor engine | a bitstream and an `.elf` |
 | Digital circuit | the breadboard's drawing | the circuit's Try it | the parts, wired by hand |
-| Analog circuit | the circuit's drawing | behavioural, later ngspice (#5387) | the parts, wired by hand |
+| Analog circuit | the circuit's drawing | behavioural, or ngspice on the local server (#5386, #5387) | the parts, wired by hand |
 | Terminal, instrument, network | — | JS models (a serial terminal, an oscilloscope, an MQTT broker) | — |
 
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
@@ -153,8 +156,9 @@ their own; its engines' `load`, #6197; the bench's Try it's board of each kind, 
 or board is an error. The PIC24's and the RP2040's devices are their factories'; the others are
 `AdapterNode`s, an adapter behind the contract that the scheduler still drives as its adapter, its inputs and controls
 (a terminal's typed bytes, a circuit's switches) kept for a replay; a device's views are read through its engine
-(`engineOf`). Every device of the bench examples is saved mid-run and restored to the same end
-(`test/system-kinds-examples.test.js`); the scheduler puts a device of the contract only behind an adapter
+(`engineOf`). Every device of the bench examples is saved mid-run and restored to the same end but those whose engine
+runs in a Worker of its own (or under JSPI), the ESP32's, the micro:bit's and a Zynq PS's, which refuse, said
+(`core/bench-kinds.js` ESP32_REFUSAL, `test/system-kinds-examples.test.js`); the scheduler puts a device of the contract only behind an adapter
 (`NodeEngine`), and a device's lookahead bounds its windows as a cable's latency does. One conformance test runs every
 engine against it (`test/system-contract-engines.test.js`). The bench's check (`core/bench-check.js`) makes each device's
 resolved pins its typed ports, each with its level (a board's I/O voltage, an FPGA bank's standard), and checks each
@@ -180,12 +184,14 @@ editor (#6590): its components and its parts and wires. The System editor, the l
 
 **Implementation together** (#5489): a build and programming plan made from the bench.
 
-- Each device has its toolchain and its programmer: JTAG for an FPGA; avrdude (STK500) or mpremote over Web Serial for the
-  Arduino, the ESP32 and the Pico; a PICkit for the PIC24.
+- Each device has its toolchain and its programmer (`core/bench-plan.js`, below): JTAG for an FPGA; avrdude (STK500) for the
+  Arduino; OpenOCD for the STM32; mspdebug or MSP430Flasher for the MSP430; a copy to its drive for CircuitPython and the
+  micro:bit. A MicroPython device (the ESP32, the Pico, the Pico 2) and a PIC24 are not programmed by Silinx yet, said
+  (`core/bench-program.js` programRefusal: their files copied with mpremote, their `.hex` loaded with MPLAB IPE).
 - The order: the FPGAs first, then the MCUs leave reset in sync.
 - Boards are told apart by their USB id (vendor, product, serial number), each matched to its device.
 - **Program All** and **Program Node**, one line a device in the console (`uno: programmed.`); the MCP's
-  `program_board` with `node`.
+  `program_board` with `device` (`node` its old name, kept one release, #7926).
 
 **Analog** is roadmap #5387: behavioural first (sensor curves, a potentiometer on an ADC, PWM through an RC filter),
 real circuits with ngspice (#5386) later.
@@ -312,9 +318,7 @@ first form: its unit). The pins of its ports are its
 device's GPIO interfaces named as the ports (their pins, bit 0 first), the others the board's next free ones; its ports are
 the device contract's typed ports (`core/bench-ports.js`, at the board's 5 V). A schematic, a circuit and a register map
 are refused in a CPU device, with their messages. In a MicroPython device (#5487) the drawing's file is its MicroPython
-program, `<node>/<module>.py`, in the same way, its ports at 3.3 V; until the ESP32's and the Pico's devices (#5495,
-#5494) such a device is on an Arduino's board, which does not run MicroPython: the program is the ESP32 DevKit's, on its
-free pins, said. A device whose language changes from C to MicroPython, or back, gets its drawings' other file, the old one
+program, `<node>/<module>.py`, in the same way, its ports at 3.3 V. A device whose language changes from C to MicroPython, or back, gets its drawings' other file, the old one
 removed.
 On the Design pane (`web/js/design-cpu.js`) such a drawing's row, under its device, is named after its module: its
 drawing's badge first (the base), its device's language's last, `[C]` (or `[C++]`, `[Py]`), its code, opened from it; marked when
@@ -434,9 +438,9 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   device asks its engine for nothing while its program sleeps or waits for a bus step past the window, or has ended
   with nothing typed: a fine SPI or I²C window costs no round trip.
 - **Not modelled:** interrupts (Pin.irq), analog voltages (an ADC reads a level), SPI and I²C peripheral modes, Wi-Fi but
-  through the bench's network cables (#5500), the real firmware (Espressif's QEMU on the server, phase 5). A `while`
-  loop whose body is one line gets no time (#5751). The browser edition (no local server, no `/core` for its Worker) comes
-  later.
+  through the bench's network cables (#5500), the real firmware (Espressif's QEMU on the server, phase 5). The
+  browser edition runs it too, its Worker and MicroPython's WebAssembly from its own assets (`web/js/esp32-worker.js`,
+  `core/worker-assets.js`, #8559).
 - **Its drawing** (`web/js/emulator-esp32.js`, #5495): Espressif's DevKitC V4 seen from above, its module and antenna,
   its micro-USB socket, its EN and BOOT buttons, its two headers with each pin's silkscreen name; the bench's Try it
   shows each GPIO's level on it, and the circuit editor draws its part (`esp32-devkitc`) with it.
@@ -493,9 +497,9 @@ Where MicroPython's firmware cannot be read (the static site: no local server), 
   with a Pico 2 starts with a `main.py` that blinks its LED, and the Pico's examples (`blinky-pico`…`uart-pico`) are made on it
   as on the Pico W (New Project's board, the MCP's `new_project_from_example` `board`), its bench's part `pico2`. Its
   firmware's file system is MicroPython's 3 MiB (of its 4 MiB flash), its RAM the RP2350's 520 KiB.
-- **Programming**: as the Pico's, its program and its folder's files copied over its REPL (Program Node; mpremote's raw
-  REPL) to a Pico 2 running MicroPython, which is put on it once by its UF2 (BOOTSEL held, the board's RP2350 drive,
-  MicroPython's `RPI_PICO2` .uf2 copied there).
+- **Programming**: not by Silinx yet, as a MicroPython Pico's (`core/bench-program.js` programRefusal, said): its program
+  and its folder's files are copied with mpremote to a Pico 2 running MicroPython, which is put on it once by its UF2
+  (BOOTSEL held, the board's RP2350 drive, MicroPython's `RPI_PICO2` .uf2 copied there).
 - **Not modelled when behavioural:** interrupts (Pin.irq), the PIO state machines, analog voltages, the second core.
 - **Its drawing** (`web/js/emulator-pico.js`): the Pico's board, its RP2350, its 4 MiB flash (W25Q32), its buck-boost
   regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2", its note "MicroPython (its firmware on
@@ -601,8 +605,8 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
     waveform and the fx. Try it says the sound playing with its tone,
     the MCP's `simulate` the sound playing and how many were played on the board's line. An `AudioFrame` is refused
     with its reason.
-  - **The emulator** has, under the board, the sound level's slider and the speaker's tone, and the radio's channel,
-    group and packets sent and received. The MCP's `try_it` says them on the board's line (`controls`: `SOUND`).
+  - **Try it's panel** has, in the micro:bit's box (#8536, `web/js/microbit-sensors.js`), the sound level's slider and
+    the speaker's tone, and the radio's channel, group and packets sent and received. The MCP's `try_it` says them on the board's line (`controls`: `SOUND`).
 - **Its `.hex` for its USB drive** (#6646's phase 4):
   - **Build** (Implement's, the MCP's `run_process firmware`; Build All too) checks its program as any MicroPython
     device's. It then makes `<id>/build/<id>.hex` (`core/microbit-build.js`, `core/microbit-hex.js`).
@@ -638,8 +642,8 @@ is C (#6647). Its device kind is `mcu:stm32`.
     SWD pins (PA13, PA14) and its clocks' (PC14, PC15, PH0, PH1);
   - the Blue Pill's two rows hold every pin of its STM32F103C8 except its SWD pins and PB2 (BOOT1).
 - **Its LED and its button**: the Nucleo's LD2 is PA5 and B1 is PC13 (pulled up by the board, 0 while pressed); the Blue
-  Pill's LED is PC13, on at 0, and it has no button. The MCP's `simulate` presses B1 with
-  `{ node, control: 'B1', on: true }`.
+  Pill's LED is PC13, on at 0, and it has no button. The MCP's `try_it` presses B1 with its `controls`
+  (`server/mcp-try-it.js`).
 - **Its build** (`core/bench-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
   `stm32.h` into its ELF, written as `<id>/build/<id>.hex` (the device's firmware) and kept for its debugger. The local server
   uses this computer's arm-none-eabi-gcc (`server/stm32-device-build.js`), else (none, or the project not trusted) clang-arm
@@ -677,7 +681,7 @@ is C (#6647). Its device kind is `mcu:stm32`.
     names, its STM32F103C8T6, its crystal, its BOOT0 and BOOT1 jumpers, its reset button, its LEDs and its SWD header.
 
   The circuit editor's parts are `nucleo-f401re` (its morpho pins) and `bluepill` (its rows).
-- **Programming** (its Program, Program All, the MCP's `program_board` with `node`):
+- **Programming** (its Program, Program All, the MCP's `program_board` with `device`):
   - on the local server: this computer's OpenOCD over the board's ST-Link (`core/stm32-openocd.js`, `program … verify
     reset exit`), found by its USB id (the Nucleo's ST-Link/V2-1, a Blue Pill's ST-Link V2 dongle) and picked by its
     serial number; a Blue Pill's part's IDCODE not checked (its clones answer another). OpenOCD's lines are the run's;
@@ -712,7 +716,7 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
   - the FR2433's LED1 red on P1.0 and LED2 green on P1.1, and S1 on P2.3 and S2 on P2.7, which the board does not pull
     up: the program sets their pull-ups (PxREN, PxOUT), and a button released floats.
 
-  The MCP's `simulate` presses one with `{ node, control: 'S1', on: true }` and says which LEDs are lit.
+  The MCP's `try_it` presses one with its `controls` (`S1`) and says which LEDs are lit.
 - **Its build** (`core/bench-plan.js` nodeMsp430): its folder's C, headers and assembly are compiled by TI's
   msp430-elf-gcc 9.3.1 in WebAssembly (@silinx/msp430-gcc, the version `core/msp430-gcc-pin.js` pins, downloaded from
   npm's registry by its first build and kept: `server/msp430-gcc.js` on the local server, `web/js/msp430-gcc-worker.js`
@@ -753,7 +757,7 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
   `paths.msp430flasher` name one, else the PATH's is used; Silinx installs neither. Both LaunchPads have the eZ-FET's
   USB id (2047:0013), and neither tool picks a board by its serial number: the first one found is programmed (a NOTE
   says so). A browser does not reach the eZ-FET: the browser edition's Program, and the local server's with neither
-  tool, offer the device's .hex to load with UniFlash. MCP: `program_board` with `node`; `toolchain_info` says which tool
+  tool, offer the device's .hex to load with UniFlash. MCP: `program_board` with `device`; `toolchain_info` says which tool
   is there.
 - **Its examples** (`blinky-g2et` … `uart-g2et`, `blinky-fr2433` … `uart-fr2433`): the STM32 boards' programs in C on
   a shield of LEDs, buttons, switches and an LCD, the LEDs and the LCD on two 74HC595s (the processor boards' examples,
@@ -774,7 +778,7 @@ A bench's devices talk over a network (#5500, `core/bench-mqtt.js`, `core/microp
   each a warning.
 - **A Pico W** (`board: 'pico-w'`, the Pico's engine) is a client. Its MicroPython gets Silinx's `network` (a WLAN that
   connects at once) and `umqtt.simple` (MicroPython's MQTT client's API), put into its `sys.modules` before its program
-  runs (rp2040js gives it no file system). A message goes out as a frame on its USB serial port (RS, JSON, LF), which
+  runs. A message goes out as a frame on its USB serial port (RS, JSON, LF), which
   its adapter takes off its console and puts on its cable; the broker's come back as frames read from `sys.stdin`. The same
   program runs on a real Pico W or ESP32 with MicroPython's own modules. With no broker cabled, `connect` raises
   `MQTTException: no broker answered`.
@@ -801,11 +805,9 @@ downloaded Silinx.html, opened from a file) says why.
 The PIC24 comes first (#5479's phase 1): a course uses the Explorer 16/32 with the PIC24FJ1024GB610 next semester, and
 it needs the emulation.
 
-- **Which emulator, an open question** (#5480): gpsim and picsim are 8-bit only and PICSimLab has no 16-bit core, but
-  [LabWired](https://github.com/w1ne/labwired-core) (MIT, Rust) has had a dsPIC33FJ32MC204 model since 2026-11-18 (boot,
-  UART, timers and interrupts, GPIO / PPS, input capture / output compare, ADC, SPI, I²C; real XC16 firmware boots).
-  Silinx either builds on it (through WebAssembly) or writes its own in JS, as avr8js is for the AVR: #5480 evaluates
-  which.
+- **The emulator: Silinx's own** (#5480, decided): `packages/silinx-pic24`, in JS, as avr8js is for the AVR
+  (`core/bench-sim-pic24.js`). gpsim and picsim are 8-bit only and PICSimLab has no 16-bit core; LabWired (MIT, Rust, a
+  dsPIC33FJ32MC204 model) was weighed and is not used.
 - **The core:** the PIC24F's 24-bit instructions, W0–W15, the addressing modes, the interrupts.
 - **The Explorer 16/32's peripherals** (#5481): GPIO (the LEDs, the buttons), the Timers, UART, SPI, I²C, the ADC (the
   potentiometer, the temperature sensor), the character LCD through the PMP, PPS.
@@ -836,14 +838,12 @@ it needs the emulation.
   (P17 RA0), drawn as the emulator draws it; a pin its board or its port pulls up a weak level in the circuit (its
   engine's `pulled()`). The **uart-fpga-pic24** example is its bench for the course
   (below, Example benches for a course).
-- **XC16 in the browser, an experiment** (#5491). XC16 is GCC 4.5.1 with Microchip's pic30 back end and binutils,
-  whose GPL source Microchip publishes ("MPLAB XC16 C-Compiler Source"); the native build from it already needs
-  patches. The experiment builds `cc1`, `as` and `ld` with Emscripten, chained by a driver of Silinx's own (as the
-  Yosys WASM is driven), measures the size, the compile time and what is missing, and checks fidelity: the same C
-  compiled by the official XC16 and by the WASM build gives the same `.hex` (ISE as the oracle, in spirit). For next
-  semester the official XC16 on the local server stays the plan; if the experiment succeeds, the compiler in the
-  browser becomes a later phase of its own.
-  Its package, `@silinx/xc16` (#7812), builds on Silinx's runtime: its helpers (#7810) give XC16's own libraries'
+- **XC16 in WebAssembly, the default** (#5491, its experiment done; #7813). XC16 is GCC 4.5.1 with Microchip's pic30
+  back end and binutils, whose GPL source Microchip publishes ("MPLAB XC16 C-Compiler Source"). Silinx builds `cc1`,
+  `as` and `ld` from it with Emscripten, chained by a driver of its own (as the Yosys WASM is driven), the same C
+  compiled by Microchip's XC16 and by this build checked to give the same `.hex`; it is the default compiler, on the
+  local server, through the MCP and in the browser edition, Microchip's XC16 only when config.json's `xc16.mode` asks
+  for it (`server/xc16-compile.js`, `core/xc16-open-build.js`). Its package, `@silinx/xc16` (#7812), builds on Silinx's runtime: its helpers (#7810) give XC16's own libraries'
   results, `x != NaN` false as XC16 says (Pedro, 2026-12-08); its C library is picolibc 1.8.12 (#7816), `stdout`,
   `stderr` and `stdin` on UART1, XC16's smart IO off; its results XC16's libraries', `%g`'s too: its style chosen by
   the exponent before rounding, XC16's (`0.0001f` prints `1e-04`, C's `0.0001`; Pedro, 2026-12-08). Its runtime has
@@ -852,13 +852,15 @@ it needs the emulation.
   that starts a program with no initialised data (#7881); the drawings' C (the reactive model's) builds to XC16's own
   `.hex`. Its devices' database is XC16's trimmed to the board's device (#7811: 19.6 KB of 12.9 MB), the same `.hex` and
   messages, a small program's build in about a tenth of the time.
-- **Where an emulator of Silinx's own lives** (decided, Pedro, 2026-11-24, if Silinx writes its own): a monorepo package
+- **Where Silinx's emulator lives** (decided, Pedro, 2026-11-24): a monorepo package
   of its own, `packages/silinx-pic24`, as `silinx-fpga` is (its own changelog and npm releases, importing nothing from
   `core/` or `web/`), under the MIT licence (the rest of Silinx stays AGPL-3.0-only).
 
 ### The general model's risks
 
-- **Licences:** XC16 and MPLAB X are proprietary, installed by the user and never shipped; a clang in WebAssembly is
+- **Licences:** Microchip's XC16 and MPLAB X are proprietary, installed by the user and never shipped; Silinx's
+  `@silinx/xc16`, built from XC16's GPL source, is not shipped either but downloaded from npm on first use
+  (`core/xc16-pin.js`); a clang in WebAssembly is
   heavy. For XC16 built from its GPL source (#5491), two questions go to Microchip: whether the device headers
   (`p24FJ1024GB610.h`), the linker scripts, `libpic30` and the peripheral libraries may be redistributed (if not, the
   browser downloads Microchip's device pack, the DFP, itself on first use), and whether parts of the optimiser are
@@ -881,7 +883,9 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
 (`uart-avr`, #4702). There is no System document and no System editor any more (#6678). What the bench is made of:
 
 - **the devices are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno or Nano, the
-  Explorer 16/32, a Raspberry Pi Pico, Pico W or Pico 2, an ESP32 DevKitC, a Zynq board, the Terminal and the MQTT broker. A
+  Explorer 16/32, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a BBC micro:bit v2,
+  a Nucleo-F401RE or a Blue Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/bench-doc.js` MCU_BOARDS), a Zynq
+  board, the Terminal and the MQTT broker. A
   part's **label names its device** (`uno`, `fpga`, `term`), and is its folder's name; its device's settings (an FPGA's top
   module, variant, speed grade (`speed`, when not its device's first, #7892), constraints file (the first and the last not in its Properties since #7594), a Zynq's PS program, a microcontroller's firmware, language and runtime, a board's
   USB id) and its interfaces are the part's properties, edited in its Properties panel (`core/bench-node.js`, the MCP's
@@ -918,7 +922,8 @@ project's devices (#5414, #5416's phase 2).
   microcontroller with none is C. Its folder is named by its id (`core/bench-layout.js`: the device's paths, the traversals
   refused, what mixes in a device: VHDL with Verilog, C with C++ and assembly).
 - **A device is a folder** (#5488): its files (an FPGA device's modules, a microcontroller's firmware) in `<id>/`, the
-  bench in `bench/`; the edits refuse a firmware outside its device's folder. A device renamed (its part's label, in its
+  bench `bench.circ.json` at the project's root (`core/bench-doc.js`; an example's `bench/bench.circ.json` moved there when
+  the project opens, `core/project-open.js`); the edits refuse a firmware outside its device's folder. A device renamed (its part's label, in its
   Properties or by the MCP's `edit_circuit`) renames its folder, its files' entries, the drawings' cables and its cables'
   ends following (#6683); a part removed keeps its folder on the disk and in the Files view, its sources out of the
   project (#7570, the maintainer's decision: a question naming them first, one Undo; Add to Project, or a device of the
@@ -952,7 +957,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its firmware: an `.hex` / `.elf` / `.uf2` given, later a C / Arduino sketch compiled on the server, or MicroPython (`.py`) | Arduino Uno / Nano (ATmega328P), the Explorer 16/32 (PIC24FJ1024GB610, a `.hex`, #5484), Raspberry Pi Pico (RP2040), ESP32 DevKit, ESP32-C3 |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P), the Explorer 16/32 (PIC24FJ1024GB610, #5484), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Peripheral | a model: a serial terminal, a potentiometer (ADC), an I²C sensor, an OLED, a servo, an MQTT broker, a VGA monitor | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7 |
@@ -1403,7 +1408,9 @@ back end, above).
     baud), and decodes the FPGA's pins back into bytes at the microcontroller's own settings (`core/uart.js`
     `UartDecoder`). A wrong baud still gives garbage, as on a real board.
   - The microcontrollers' GPIO pins are pins in both emulators (their ports' listeners).
-  - The AVR and the Pico are therefore the masters of SPI and I²C cables, and the FPGA is the peripheral.
+  - A microcontroller is therefore the master of an SPI or I²C cable and the FPGA its peripheral (`core/bench-check.js`),
+    on the buses its board lists: the AVR's, the PIC24's, the ESP32s', the micro:bit's, the STM32s', the MSP430s' and the
+    Pico 2's (the Pico and the Pico W have no SPI or I²C cable yet; `core/bench-doc.js` MCU_BOARDS `spis`, `i2cs`).
   - Decoders on top give the UART bytes, the SPI and I²C transactions, and the MQTT messages.
 - **Runs are deterministic**: the same bench and inputs give the same run.
 
@@ -1414,7 +1421,7 @@ The engines:
 | FPGA | Silinx's compiled engine (`core/compiled-sim.js`, `inout` ports too: #4709), or the event-driven simulator for full waves | Silinx's | both are already driven from outside; the compiled one runs in a Worker |
 | AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers, USART, ADC (A0..A5 at their pins' levels, #6258), EEPROM; SPI and TWI as a master only; no watchdog reset (warned) |
 | RP2040 | [rp2040js](https://github.com/wokwi/rp2040js) | MIT | runs MicroPython's own firmware (UF2, downloaded once) and the student's `.py` through its REPL over the emulated USB; it needs the RP2040's bootrom (Raspberry Pi's, BSD-3) |
-| ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. The browser build needs JSPI (Chrome and Edge 137+, Firefox 153; not Safari) |
+| ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. It runs under JSPI where the browser has it, else in a Worker with Atomics (a cross-origin isolated page): see the ESP32 device above |
 | ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, synchronised over a socket with a quantum (remote-port's way) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |
 | Circuit | the circuit's Try it (`core/circuit-sim.js`) | Silinx's | already event-driven in ns |
 | Peripherals | JS models, shared with #3902 | Silinx's | — |
@@ -1439,7 +1446,8 @@ confirmed by #4696's benchmark in a Worker:
 - **The event-driven engine is for short windows only.** It gives a design's internal signals; a UART byte at 9600
   baud takes about 0.3 s with it.
 - **The FPGA devices' UART and clock generics** are scaled as a lone board's Try it scales them (`autoTimeScale`), per
-  FPGA, in its RTL (#8051; *not yet implemented*: a bench's FPGA devices are not scaled yet, its phase 1).
+  FPGA, in its RTL (#8051): each FPGA of the bench has its own divider, Try it's panel's timing divider and the MCP's
+  `try_it` `timing` (`core/bench-engines.js`).
 
 ## Coverage of a test bench's simulation
 
@@ -1506,7 +1514,7 @@ Random values under constraints (#8689, the verification roadmap's phase 2, #865
   `dist { v := w, [a:b] :/ w }` (`:=` the weight of each value, `:/` the range's weight shared among its values), `->`,
   `if … else`, `solve … before …`, sized numbers (`8'hFF`; no x or z). A `dist` is a constraint of its own (not inside
   `if` or `->`). Arithmetic is on unbounded integers: `a + b == 300` holds for 8-bit `a = 200, b = 100` (SystemVerilog's
-  sized arithmetic, where it wraps, is #8664's).
+  sized arithmetic, where it wraps, is not modelled).
 - **Solving** (`packages/silinx-hdl/src/rand-solve.js`): the variables a constraint ties together are solved as a group. A group of 2^20
   combinations at most is solved exactly: every solution as likely as any other, or as its `dist` weights say. A larger
   group is searched, each variable drawn in turn within the bounds its relations give (solved for it, linear through `+`
@@ -1666,7 +1674,7 @@ including file's messages name the including file.
   a handle of another class, a value assigned a handle, `<` and the other comparisons of handles, `new` where no handle
   is expected, arguments to a class with no constructor, a name declared twice; every method of a class is checked when
   its module is, called or not;
-  `rand`, `randc` and `constraint` (randomization, #8664 phase 4) are refused as in a module. Synthesis refuses a class
+  its `rand` and `randc` properties and its constraints are below (randomization, #8664 phase 4, #8821). Synthesis refuses a class
   ("SystemVerilog's class 'C' cannot be synthesized: it belongs to a test bench").
 - **Inheritance** (#8804, IEEE 1800 8.13–8.21): `class D extends B;` (or `extends B(args)`, the arguments of B's
   constructor) has B's properties and methods, then its own; a property of the same name is D's own, B's read as
@@ -2405,7 +2413,7 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   undefined combinations (`ld r26, X+`) are warnings. Macros and conditional assembly are not supported yet.
 - The browser edition builds both in the page: an `.asm` by the assembler, a sketch by Silinx's avr-gcc in a Web Worker of
   its own (`web/js/avr-gcc-worker.js`).
-- Not compiled: a MicroPython device's program.
+- Not compiled to a firmware: a MicroPython device's program, which its Build checks by MicroPython's compiler (below).
 
 ### Compiling a PIC24 device's firmware
 
@@ -2512,8 +2520,9 @@ installer's `/Applications/ArmGNUToolchain/<version>/arm-none-eabi/bin`. Or, as 
 `gcc-arm-none-eabi` and `libnewlib-arm-none-eabi`, never shipped), reached over ssh: the build folder sent to
 `ssh.remoteDir`, its `build.sh` run in the image, its `out/` brought back, the remote folder removed. config.json's
 `armGcc.mode` (`local` or `ssh`) chooses one; without it, this computer's when it has one; `docker`, as XC16's, the image in
-this computer's own Docker. The MCP's `toolchain_info` says which one is used and why the other is not. The browser edition has no compiler: it needs a server (clang and lld in
-WebAssembly: #5904).
+this computer's own Docker. The MCP's `toolchain_info` says which one is used and why the other is not. The browser edition compiles it in the page by clang and lld in
+WebAssembly (#5904, `core/zynq-ps-clang.js`, `web/js/api-local-ps.js`, `web/js/clang-browser.js`: `@silinx/clang-arm`), the same sources,
+startup code, linker script and options, its messages the console's lines as gcc's.
 
 - The program: the C (`.c`, `.h`) and assembly (`.s`, `.S`) of the device's `ps/` (a lone Zynq's too, in its folder,
   #7200; a project of before not moved yet, its root's), copied into its build folder (`build/nodes/<id>/ps/`) and linked
@@ -2524,8 +2533,8 @@ WebAssembly: #5904).
   `startup.S` (or `crt0.S`) or a `.ld`.
 - The options: `-mcpu=cortex-a9 -marm -mfloat-abi=soft -O2 -g -Wall -ffreestanding -nostartfiles --specs=nosys.specs`
   (no floating-point unit: the startup does not turn the VFP on; newlib's stubs, no operating system).
-- Its ELF is checked: an ARM executable, its segments and its entry in the OCM. Loading it over JTAG (the ARM DAP, after
-  Silinx's ps7_init) and the PS's UART in the console are #4687's next parts.
+- Its ELF is checked: an ARM executable, its segments and its entry in the OCM. Loading it over JTAG and the PS's UART in
+  the console are below.
 - Its errors and warnings are the job's ERROR and WARNING lines, by the project's file and line; the OCM overflowed is said
   as such.
 
@@ -2610,7 +2619,8 @@ is the ELF Compile PS Program made, refused when there is none or it is older th
 Digilent FT2232H, OpenOCD's `target/zynq_7000.cfg`, then the engine's steps (`mww` / `mmw` for ps7_init, `load_image` and
 `verify_image` of the segments' files, `reg cpsr 0x1d3`, `resume` at the entry). Both are written to the build folder's
 `run/`. The tests run the script's writes and the engine's on two simulated chips and compare them. The board needs its
-boot-mode jumper on JTAG. The browser edition will run Silinx's own engine over WebUSB once it can compile (#5904).
+boot-mode jumper on JTAG. The browser edition compiles the program (above) but does not run it: Run PS Program needs the local server, said
+(`web/js/zynq-ps-ui.js`).
 
 ### The build and programming plan
 
@@ -2620,11 +2630,18 @@ first (in the document's order), then the microcontrollers, which leave reset on
 | Device | Built by | Its image | Programmed |
 | --- | --- | --- | --- |
 | FPGA | the Silinx toolchain, from its folder (not its `sim/`) | `build/nodes/<id>/build/<module>.bit` | over JTAG |
-| Arduino, a sketch | arduino-cli | its sketch's `.hex` (its firmware) | by avrdude (arduino-cli upload) |
+| Arduino, a sketch | Silinx's avr-gcc (#6123; arduino-cli when the local server's `config.json` names it, `paths["arduino-cli"]`) | its sketch's `.hex` (its firmware) | by avrdude (arduino-cli upload) |
+| Arduino, an assembly program (its folder's `.asm`, no sketch) | Silinx's AVR assembler (#5933) | its `.hex` | by avrdude |
 | Arduino, a `.hex` and no sketch | — (given) | its firmware | by avrdude |
-| PIC24, C or assembly | XC16 (#5482) | its `.hex` (its firmware) | by a PICkit (MPLAB IPE) |
+| PIC24, assembly | silinx-pic24's assembler | its `.hex` (its firmware) | by a PICkit (MPLAB IPE) |
+| PIC24, C | XC16 (#5482) | its `.hex` (its firmware) | by a PICkit (MPLAB IPE) |
 | PIC24, a `.hex` and no C | — (given) | its firmware | by a PICkit (MPLAB IPE) |
+| STM32, C | arm-none-eabi-gcc (in the browser, clang) | its `.hex` | by an ST-Link (SWD) |
+| MSP430, C | Silinx's msp430-elf-gcc | its `.hex` | by its eZ-FET (Spy-Bi-Wire) |
+| STM32 or MSP430, a `.hex` and no C | — (given) | its firmware | as above |
 | MicroPython | — (runs as it is) | its `.py` files | over its raw REPL (mpremote) |
+| CircuitPython | — (runs as it is) | its `.py` files | onto its CIRCUITPY drive |
+| micro:bit (MicroPython) | microbit-hex: its `.py` files in MicroPython's firmware | its `.hex` | onto its MICROBIT drive |
 
 Each device is **up to date**, **out of date** (a source changed, new or removed since its last build, or its board,
 variant, module, pins, firmware or language; its part's place on the bench does not count), **not built**, **given**,
@@ -2677,7 +2694,11 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   order (#5489's part 3, #5447, `core/bench-program.js`, `server/bench-program.js`), only on the user's action and a
   trusted project's: an FPGA device's bitstream over JTAG by its board's programmer, its board picked by its serial
   number where the tool can (djtgcfg's `-d SN:<serial>`, openFPGALoader's `--ftdi-serial`; else the first board the
-  tool finds, said); then an Arduino's `.hex` by `arduino-cli upload --verify` (avrdude) on its board's serial port.
+  tool finds, said); then an Arduino's `.hex` by `arduino-cli upload --verify` (avrdude) on its board's serial port, an
+  STM32's by the user's OpenOCD over its ST-Link (#6647, `core/stm32-openocd.js`), an MSP430 LaunchPad's by mspdebug or
+  MSP430Flasher over its eZ-FET (#6648, `server/msp430-program.js`), a CircuitPython device's program copied onto its
+  Pico's CIRCUITPY drive (#5697, `server/circuitpy-copy.js`) and a micro:bit's `.hex` onto its MICROBIT drive (#6646,
+  `server/microbit-drive.js`).
   A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
   pick an override of the match; Skip: not programmed). A device not built, a PIC24 (MPLAB IPE with its `.hex`) and a
   MicroPython device (mpremote) are not programmed, said; one out of date is programmed, warned. One line a device in the
@@ -2722,7 +2743,7 @@ shows the bench's tree where it said "No top module is set":
 - the bar: Build All and Program All.
 
 The MCP's: `check_drawing`'s `plan`
-(each device's state), `run_process` (`build`, `firmware`, a flow's steps with `node`) and `program_board` with `node`.
+(each device's state), `run_process` (`build`, `firmware`, a flow's steps with `node`) and `program_board` with `device`.
 **The boards by their USB id** (#5489's part 2, `core/bench-usb.js`). Each FPGA and microcontroller device is matched to
 a board connected to the computer by its USB id:
 
@@ -2837,7 +2858,7 @@ upload's). config.json's `paths["usb-devices"]` names a command printing them as
 **Connected Boards** says the devices and each device's board; the MCP's `check_drawing` with `boards` gives them. The
 browser edition sees only a board it was given, when it programs it.
 
-## Emulation
+## Try it
 
 **Try it is the only way to run a design on its board or its bench** (#7927, #8051, the maintainer's decisions): there
 is no Emulate. Try it on the bench runs everything on it, its boards drawn and run in real time with their programs,
@@ -3009,11 +3030,13 @@ a shared project's follower follows only Try it. The console's emulation lines a
 board: the loss is written on #8118, with the tests to bring back with it. `core/emulate-compiled.js` stays: the
 examples' unit tests run their designs on it as a reference.
 
-**Two tasks: Design and Simulate** (#8051's phase 5b, its third part: no Emulate task; #8388: no Implement task, Design's
-Implementation tab): the tasks are Design and Simulate (`core/tool-descriptors.js` `barTasks`; a tool's tasks, and
-`hasTask`, no `emu`, its `impl` a page of Design's side panel, `page: true`, its tab there only when the tool has it).
+**One task: Design** (#8051's phase 5b, its third part: no Emulate task; #8388: no Implement task, Design's
+Implementation tab; #8545: no Simulate task, Design's Simulation tab): Design is the only task (`core/tool-descriptors.js`
+`barTasks`: a tool's tasks but the side panel's pages; `hasTask`, no `emu`, its `sim` and its `impl` pages of Design's
+side panel, `page: true`, their tabs there only when the tool has them; docs/UI-GUIDELINES.md's task bar).
 The task switcher's and the narrow screen's tab bar's buttons are **Design, Simulate, Implement, Collaborate** (#8388):
-Implement and Collaborate bring Design forward on its Implementation and Collaboration tabs, Design on its Design tab,
+Simulate, Implement and Collaborate bring Design forward on its Simulation, Implementation and Collaboration tabs, Design
+on its Design tab,
 each showing the side panel if it was folded; Collaborate is off with no Collaboration tab (no git and no live sharing),
 never hidden (`web/js/tasks.js` `press`, `barButton`: the button pressed by the task and the tab in front).
 With no project every button is off and the empty document area shows Start, the Start page's icon and "Open or create a
@@ -3090,7 +3113,8 @@ The bench's Try it:
 - **Every part is interactive**, as today.
 - **A serial terminal per UART**, and per microcontroller's console.
 - **The peripherals are set while running**: a potentiometer turned, a sensor's temperature changed.
-- **A link inspector** (a foldable side panel) shows each cable's decoded traffic with its time.
+- **The cables' decoded traffic**: in Try it, the decoders' lines in the console (`web/js/bench-emu-view.js`); a Simulate run's link
+  inspector (`web/js/bench-sim-view.js`) shows each cable's decoded bytes with their time.
 - **The bench's waves**: one VCD with every device's signals and the cables' named signals, in the waveform viewer. A
   Simulate run records every pin of its processors (#6550: `core/bench-waves.js` `recordNodes`, the scheduler's
   `record` and `hold`): each pin once, its level on the board (what the device drives; an input, or one it only pulls up,
@@ -3149,7 +3173,7 @@ The bench's Try it:
   (uno/blink.asm:19) ← blink (uno/blink.asm:15) ← main (uno/blink.asm:11).`; the report's `debug` ({ device, stack, memory
   }). The MCP's `simulate`: `pause` (its processor paused at the run's end) and `debug`, the steps after each stop
   (`into`, `over`, `out`, `continue`, `cursor:N`, N a line), each stop said with its call stack (`stops`; `stopped`'s `stack`
-  and `memory`). Later parts: MicroPython (4c), Try it's Pause into the same panels (4d).
+  and `memory`).
 - **An Arduino sketch's C** (#6618, #6541's phase 4b, `core/elf-dwarf.js`, `core/c-debug.js`): Silinx's avr-gcc compiles a
   sketch with `-g`, as the Arduino AVR core's recipes do (its `.hex` the same), and Build keeps its ELF as text,
   `build/nodes/<id>/firmware.elf.b64` (base64; arduino-cli's ELF too). A Simulate run reads it when it is the firmware
@@ -3268,7 +3292,7 @@ for the MCP. The MCP's
 
 **Its commands** are the Design pane's rows' (#6537, #7660, #8051: the top row the bench's, named after the project,
 its `[Circuit]` badge; each device's row its name, its board or part as meta; no button bar, #5939: the commands in
-the rows' menus), the emulation's options and runs alone (#5597: no firmware file, no Build or Compile Firmware):
+the rows' menus), the emulation's options and runs alone (#5597: no firmware file, no Build):
 
 - the bench's row and Processes: Try it Properties… (`web/js/bench-emulate-ui.js`); the bench's Try it its row's menu's
   (no Try it row of the Processes, #8444);
@@ -3329,10 +3353,14 @@ end, through the same functions.
 |---|---|
 | FPGA | as today: the Silinx toolchain, ISE or Vivado, then WebUSB or the server |
 | AVR | over **Web Serial**, with the Arduino bootloader's STK500 protocol (#5448: `core/stk500.js`, tested against a simulated Optiboot, `core/stk500-sim.js`; the browser edition's Program Node, and the local server's when the user chooses Web Serial for a board it does not see); from the server, arduino-cli's upload (avrdude) on its serial port |
-| ESP32 | [esptool-js](https://github.com/espressif/esptool-js) (Apache-2.0, Web Serial) for the firmware; MicroPython's raw REPL for the `.py`, with no compiler |
-| Pico | its UF2 copied once, then the `.py` over the raw REPL |
+| STM32 | OpenOCD over its ST-Link from the server; WebUSB or Web Serial in the browser |
+| MSP430 | mspdebug or MSP430Flasher over its eZ-FET, from the server |
+| PIC24 | not by Silinx: its `.hex` by a PICkit with MPLAB IPE, by hand |
+| CircuitPython (the Pico) | its program copied onto the CIRCUITPY drive, from the server |
+| micro:bit | its `.hex` copied onto the MICROBIT drive, from the server |
+| ESP32, Pico (MicroPython) | not by Silinx yet (`core/bench-program.js` programRefusal): their `.py` copied with mpremote by hand; esptool-js for the ESP32's firmware and the raw REPL for its `.py` are the plan |
 
-Web Serial is in Chrome, Edge and Firefox. It is not in Safari nor on the iPad, which have no WebUSB either.
+Web Serial is in Chrome and Edge. It is not in Firefox, Safari nor on the iPad, which have no WebUSB either.
 
 **A real board's serial terminal** (#5449, `core/serial-line.js`): a bench terminal's **Real Board…** in the bench's
 Try it (`web/js/bench-serial-ui.js`; a terminal its drawing shows, a Terminal part, has a row of its own in Try it's
@@ -3344,7 +3372,7 @@ board, and the line typed goes to the board; Disconnect, or the board unplugged 
 The local server does the same for the MCP's `serial_terminal` (`server/serial-monitor.js`) through arduino-cli's monitor
 (no serial library of Silinx's): a device's board (`device`; `node` its old name, kept one release, #7926) matched by its USB id as Program Node's and Program's, or a port given.
 
-**Hardware in the loop.** Each device is either simulated or real.
+**Hardware in the loop** (planned, not built): each device either simulated or real.
 
 - **A real microcontroller and a simulated FPGA.** The board's USB serial port is joined to the simulated FPGA
   device's UART. The real firmware then talks to the student's HDL before it is synthesized.
@@ -3358,14 +3386,14 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
 
 1. **`uart-avr`** (phase 1). An Arduino sends commands over UART, the FPGA shows them on its LEDs and 7-segment
    display, and answers with its switches. It teaches serial protocols, state machines and a shared baud rate.
-2. **An SPI peripheral with a register map.** It is generated from the map: the FPGA side (a PWM, a counter) and the
+2. **`regs-avr`: an SPI peripheral with a register map.** It is generated from the map: the FPGA side (a PWM, a counter) and the
    AVR's header. It teaches the hardware/software interface, a small AXI-Lite.
-3. **A sensor, an ESP32, an FPGA and VGA.** An I²C temperature sensor is read by an ESP32 in MicroPython, sent over
+3. **A sensor, an ESP32, an FPGA and VGA** (an idea: no example yet). An I²C temperature sensor is read by an ESP32 in MicroPython, sent over
    SPI or UART to the FPGA, and drawn as a bar on VGA. It teaches what goes to software and what goes to hardware.
-4. **Two ESP32s over MQTT.** One publishes a sensor's topic; the other subscribes and passes the value on to an FPGA.
+4. **Two ESP32s over MQTT** (an idea: no example yet). One publishes a sensor's topic; the other subscribes and passes the value on to an FPGA.
    The broker is a device of Silinx's. It teaches IoT and topics.
-5. **Precise PWM.** The AVR computes the servos' positions; the FPGA generates eight exact PWMs.
-6. **Zynq.** The A9's C writes the student's module's AXI-Lite registers.
+5. **Precise PWM** (an idea: no example yet). The AVR computes the servos' positions; the FPGA generates eight exact PWMs.
+6. **`regs-zynq`: Zynq.** The A9's C writes the student's module's AXI-Lite registers.
 7. **`uart-fpga-pic24`** (#5484). The PIC24 course's board, the Explorer 16/32, with an FPGA: the PIC24 writes its title on
    its LCD, sends "Hi from PIC24!" over UART (UART2 on the USB-UART's pins through PPS, 9600 baud), and shows on the
    LCD's second row each byte the FPGA echoes back or sends (its BTN0: "Hello from Silinx!"), the last one on its LEDs;
@@ -3415,8 +3443,8 @@ The processor boards alone have examples of their own (#5874, `core/examples.js`
 examples' designs (blinky, traffic, stopwatch, clock, lock) with the same behaviour on the board's own parts, projects
 of one board (its one microcontroller device on its bench, `core/processor-board.js`), listed by New Project's Board
 Type and the MCP's `list_examples` `board_type`, and made on any board of their type (`exampleOnBoard`). The Explorer
-16/32's are PIC24 assembly, their `.hex` made by the tests' assembler as `uart-fpga-pic24`'s (Silinx's own assembler:
-#5893); each runs on a 10 ms tick of Timer1, its buttons S3..S6 standing for the FPGA boards' buttons and switches, R6 for
+16/32's (`blinky-pic24` … `lock-pic24`) are C (`pic/<name>.c` and `pic/explorer.c`), built by XC16 when they first
+run (#7787: no `.hex` ships); each runs on a 10 ms tick of Timer1, its buttons S3..S6 standing for the FPGA boards' buttons and switches, R6 for
 the lock's switches. The Raspberry Pi Pico's (`blinky-pico` … `lock-pico`, and `uart-pico` on its console) are
 MicroPython on a shield (#5898) that gives it the FPGA boards' parts: LD0..LD7 on GP6..GP13, BTN0..BTN3 on GP14..GP17
 (each to 3V3, a pull-down on its pin), SW0..SW3 on GP18..GP21 (logic switches) and an HD44780 16x2 LCD in 4-bit mode for
@@ -3424,7 +3452,7 @@ their display; the RP2040's own pulls are not used (#6072). The ESP32 DevKitC's 
 same programs on its shield (LD0..LD7 on GPIO13, 12, 14, 27, 26, 25, 33, 32, BTN0..BTN3 on GPIO34, 35, 36, 39, SW0..SW3
 on GPIO4, 5, 18, 19, the LCD on GPIO21, 22, 23, 15, 2, 0); `uart-esp32` echoes a line at a time, read by input() (its
 MicroPython reads its console by lines), a Timer watching BTN0 meanwhile (#6171). The Arduino Uno's (`blinky-arduino` … `uart-arduino`) are the same designs as Arduino sketches (`uno/<name>.ino`,
-its `.hex` arduino-cli's) on its shield: LD0..LD7 on a 74HC595's QA..QH (SER D11, SRCLK D13, RCLK D10: the Uno's
+built by Silinx's avr-gcc when it first runs, no `.hex` shipped) on its shield: LD0..LD7 on a 74HC595's QA..QH (SER D11, SRCLK D13, RCLK D10: the Uno's
 twenty pins are too few for them all), BTN0..BTN3 on D2..D5 (pull-downs on the shield), SW0..SW3 on A0..A3, the LCD on D6,
 D7, D8, D9, D12, A4; `uart-arduino` on its USB serial port's terminal, `uno.usb` (#5885, #6171). The BBC micro:bit's (`blinky-microbit` … `uart-microbit`, #6646) are the same designs in MicroPython on a
 shield of LEDs and switches on its edge connector (`scripts/microbit-examples.mjs`: LD0..LD7 on P0, P1, P2, P8, P9, P12, P13, P14,
@@ -3447,8 +3475,8 @@ ESP32-C3's shield (`scripts/msp430-examples.mjs`: the G2553 has 16 port pins, th
 D4..D7); `shield.c` counts Timer0_A's milliseconds with the CPU in LPM0 between them, and `board.c` holds each LaunchPad's
 clock (8 MHz: the G2553's DCO by its calibration constants, the FR2433's locked by its FLL to REFO), inputs and UART. On
 the G2ET: BTN0..BTN3 on P1.4..P1.7 (pulled down, as the shield), SW0..SW3 on P2.3, P2.4, P2.5 and P1.0 (P1.3 left to S1
-and its pull-up). On the FR2433: BTN0..BTN3 on P1.0..P1.3, SW0..SW3 on P1.6, P1.7, P2.4, P2.5. Their `.hex` comes with
-them, msp430-elf-gcc's build; `uart-g2et` and `uart-fr2433` run on the eZ-FET's backchannel UART (UCA0, `g2et.usb`,
+and its pull-up). On the FR2433: BTN0..BTN3 on P1.0..P1.3, SW0..SW3 on P1.6, P1.7, P2.4, P2.5. They ship no `.hex` (#7787):
+Silinx's msp430-elf-gcc builds each when it first runs; `uart-g2et` and `uart-fr2433` run on the eZ-FET's backchannel UART (UCA0, `g2et.usb`,
 `fr2433.usb`).
 `test/processor-examples.test.js` runs each one,
 `test/ui/processor-examples.test.js` makes them in New Project.
@@ -3481,14 +3509,15 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `run_process` `firmware` | compiles an Arduino device's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 device's C with XC16 |
 | `run_process` `build`, `check_drawing`'s `plan` | the bench's build plan, its devices not up to date built (#5489) |
 | `check_drawing` with `boards` | the connected boards matched to the devices by USB id, as Connected Boards (#5489) |
-| `program_board` with `node` | programs a device's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
+| `program_board` with `device` | programs a device's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
 
 Later:
 
 | Tool | What it does |
 |---|---|
-| `emulate_system` | presses, sets and reads each device |
-| `node_mode` | sets a device simulated or real |
+| `try_it` | runs the bench, pressing, setting and reading each device (its `controls`) |
+
+A tool that sets a device simulated or real waits for hardware in the loop (planned, not built).
 
 The existing `program_board` and `capture` serve the FPGA devices.
 
@@ -3502,17 +3531,17 @@ The existing `program_board` and `capture` serve the FPGA devices.
 - **`inout` ports in the compiled engine** (#4709, done): a top-level `inout` is three signals there, its input
   (`set`), its output and its enable (`get('p')`, `get('p:en')`), so an FPGA's I²C slave (an open-drain SDA) runs
   on it; the I²C cables resolve the line (a pull-up, a low from either end: #5214, done).
-- **MicroPython's WebAssembly build needs JSPI** (no Safari).
-  - One MicroPython device can call the scheduler from inside its `sleep`.
-  - Several need to be suspended and resumed, through JSPI, or each needs a Worker of its own.
-- **Web Serial** is not on Safari nor on the iPad. Windows needs drivers for the CH340 USB-serial chips.
-- **Several boards in a project** touch the build flow. Until phase 3, a bench has one FPGA device built (as most
-  course benches: one FPGA, one or more microcontrollers); several FPGA devices are simulated only. Later, the FPGA
-  devices are built one by one, each on its own board.
+- **MicroPython's WebAssembly build** runs under JSPI, or in a Worker of its own with Atomics where JSPI is missing
+  (`core/bench-sim-esp32.js`): each device is suspended and resumed by one or the other.
+- **Web Serial** is Chrome's and Edge's (`core/serial-line.js`): not on Safari, Firefox nor the iPad. Windows needs drivers for the CH340 USB-serial chips.
+- **Several boards in a project** touch the build flow: Implement Bench builds every FPGA device, one after another, each
+  on its own board (`server/bench-implement.js`, in `build/nodes/<id>/`).
 
 ## Phases
 
-1. **Two devices, UART, simulated:**
+What is done is marked so; the rest is still to do.
+
+1. **Two devices, UART, simulated** (done):
    - #4696 the scheduler, the FPGA engines' adapters and a benchmark (first);
    - #4697 the System document and its check (read from the bench since #6590);
    - #4698 an AVR device, a given `.hex`;
@@ -3528,19 +3557,20 @@ The existing `program_board` and `capture` serve the FPGA devices.
    - a circuit as a device, its Arduino simulated (#4396's AVR step); the boards as the circuit's parts;
    - the System editor's wiring view, each cable pin by pin (#5200; a cable's Properties since #6657).
 3. **Real boards:**
-   - Web Serial;
-   - programming the AVR;
-   - the real board's terminal;
-   - hardware in the loop over UART;
+   - Web Serial (done, #5448);
+   - programming the AVR (done, #5448);
+   - the real board's terminal (done, #5449);
+   - hardware in the loop over UART (not built);
    - the logic analyzer on the cables;
-   - Implement Bench and Program All: every device at once (#5200).
+   - Implement Bench and Program All: every device at once (done, #5200, #5489).
 4. **RP2040, then ESP32, in MicroPython** (the Pico first: exact and in every browser):
-   - rp2040js;
-   - MicroPython in WebAssembly with Silinx's `machine`;
-   - `.py` onto the real boards;
-   - an MQTT broker device.
+   - rp2040js (done);
+   - MicroPython in WebAssembly with Silinx's `machine` (done);
+   - `.py` onto the real boards (CircuitPython's CIRCUITPY drive and the micro:bit's done; MicroPython over mpremote not
+     yet);
+   - an MQTT broker device (done: the `mqtt-broker` part).
 5. **Compiling firmware:**
-   - an Arduino device's Compile Firmware: arduino-cli on the local server (done, #5503), then Silinx's avr-gcc in
+   - an Arduino device's Build (Compile Firmware before #6542): arduino-cli on the local server (done, #5503), then Silinx's avr-gcc in
      WebAssembly in both editions (done, #5934);
    - Espressif's QEMU as an optional engine.
 6. **Zynq and soft cores:**
@@ -3564,18 +3594,18 @@ The existing `program_board` and `capture` serve the FPGA devices.
 The general model's phases (roadmap #5479, which generalises this one, #4695):
 
 7. **The PIC24** (first: a course needs it next semester):
-   - #5480 the PIC24F core emulator in JS;
-   - #5481 the Explorer 16/32's peripherals;
-   - #5482 XC16 on the local server, a given `.hex` in the browser;
-   - #5483 MPLAB X's simulator as the oracle;
-   - #5484 the board's drawing and the PIC24 device kind;
-   - #5491 an experiment: XC16 built from its GPL source for WebAssembly.
+   - #5480 the PIC24F core emulator in JS (done: `packages/silinx-pic24`);
+   - #5481 the Explorer 16/32's peripherals (done);
+   - #5482 XC16 on the local server (done; XC16 in WebAssembly, #5491, now the default in both editions);
+   - #5483 MPLAB X's simulator as the oracle (open);
+   - #5484 the board's drawing and the PIC24 device kind (done);
+   - #5491 XC16 built from its GPL source for WebAssembly (done: `@silinx/xc16`, `core/xc16-pin.js`).
 8. **The general model:**
-   - #5485 the device contract and the cable kinds formalised;
-   - #5486 the synchronous reactive model, its C generator for the Arduino;
-   - #5487 its MicroPython generator;
-   - #5488 devices as folders, the Design pane grouped by device;
-   - #5489 the build and programming plan (Program All, Program Node).
+   - #5485 the device contract and the cable kinds formalised (done);
+   - #5486 the synchronous reactive model, its C generator for the Arduino (done);
+   - #5487 its MicroPython generator (done);
+   - #5488 devices as folders, the Design pane grouped by device (done);
+   - #5489 the build and programming plan (Program All, Program Node; done).
 
 ## In a release
 
@@ -3585,7 +3615,7 @@ reason said), the bench examples, the processor boards' Board Types, the Design 
 devices and its runs, and the MCP server refuses `new_project` `start multi`, `check_drawing` and `simulate` of a bench
 with the same message. A second device is refused counting every device of the flattened bench (#7716, `core/bench-flatten.js`
 benchDeviceCount: the bench's, its sub-circuits' at any depth, a Library circuit's at each placement), a circuit holding
-devices placed on it too (`core/mode-parts.js` partModeRefusal): the Parts panel, a paste and `edit_circuit` alike. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
+devices placed on it too (`core/mode-parts.js` partRefusal): the Parts panel, a paste and `edit_circuit` alike. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
 it, and so do the tests (`node --test`: core/build-channel.js `channelFromEnv`; `SILINX_CHANNEL=release` tests a
 release, `SILINX_CHANNEL=dev` runs a release's server with it).
 
@@ -3611,7 +3641,8 @@ changelog fragment.
   FPGA device's top module leaves that device with none, the other devices keeping theirs (#7533, `core/bench-top.js` nodeUntop);
   one Undo sets it again. The Design pane marks each FPGA device's top module as a top.
 - The AVR comes first; the ESP32 comes in MicroPython.
-- The firmware is a given `.hex` or `.elf` first; a compiler on the server comes later.
+- The firmware was a given `.hex` or `.elf` first; each device's program is now built by its compiler (Build), in both
+  editions (avr-gcc, XC16, msp430-elf-gcc in WebAssembly; the STM32's clang in the browser, arm-none-eabi-gcc on the server).
 - The bench is the model, the circuit its drawing: the boards are the circuit's parts, the bench's own circuit a device
   of the engine's, and a cable is pin by pin in its wiring (#5200). Since #6590 one document, the bench, in two views: its parts and wires,
   and its components.
@@ -3621,10 +3652,11 @@ changelog fragment.
 - The boards' drawings are Silinx's own; there is no project kind (#7925): New Project's start only chooses what a
   project begins with (#5041).
 - One scheduler serves the circuit's Arduino, the bench's devices and the Zynq's processors.
-- The ESP32 runs MicroPython in WebAssembly, with a virtual time per line through `sys.settrace`. It needs JSPI, so
-  it is not simulated in Safari. The Pico runs MicroPython's real firmware on rp2040js and comes first in phase 4.
-- A bench has one FPGA device built until phase 3.
-- The AVR and the Pico are the masters of SPI and I²C cables, and the FPGA is the peripheral.
+- The ESP32 runs MicroPython in WebAssembly, with a virtual time per line through `sys.settrace`, under JSPI or in a
+  Worker of its own. The Pico runs MicroPython's real firmware on rp2040js and comes first in phase 4.
+- Implement Bench builds every FPGA device of the bench (phase 3, done).
+- A microcontroller is the master of SPI and I²C cables, and the FPGA is the peripheral (the Pico and the Pico W: no
+  SPI or I²C cables yet).
 - A cable's synchronisation is a property of the cable. A fixed latency is exact at every quantum and is the default,
   because grading needs determinism. An adaptive quantum is faster, but its timing-sensitive exchanges depend on the
   quantum (#4710's benchmark).
@@ -3634,13 +3666,14 @@ changelog fragment.
 - Each device has its own base language; languages mix only where the toolchain joins them (C with assembly, C with C++).
 - FSM, ASM, Petri nets and truth tables generate C and MicroPython through a synchronous reactive model, with tick
   semantics; there is no schematic on a CPU, and hand-written code is never translated.
-- The PIC24 (the Explorer 16/32, PIC24FJ1024GB610) comes first, emulated (LabWired's model or Silinx's own JS emulator: being
-  evaluated, #5480), MPLAB X's simulator its oracle. Next semester's compiler is the official XC16 on the local server; XC16 in
-  WebAssembly is an experiment (#5491).
-- If Silinx writes its own PIC24 emulator, it is a monorepo package of its own, `packages/silinx-pic24`, as
-  `silinx-fpga` is, under the MIT licence (Pedro, 2026-11-24).
-- Analog is behavioural first, SPICE later (#5387).
-- Hardware in the loop in real time comes later; for now the simulation is behavioural.
+- The PIC24 (the Explorer 16/32, PIC24FJ1024GB610) comes first, emulated by Silinx's own JS emulator (#5480), MPLAB X's
+  simulator its oracle. Its compiler is Silinx's XC16 in WebAssembly by default (#5491, #7813), in both editions;
+  Microchip's XC16, installed by the user, when config.json asks for it.
+- The PIC24 emulator is a monorepo package of its own, `packages/silinx-pic24`, as `silinx-fpga` is, under the MIT
+  licence (Pedro, 2026-11-24).
+- Analog is behavioural first; SPICE by ngspice (#5386) on the local server, a drawing's Try it option (`try_it`'s
+  `ngspice: true`), Silinx's own solver the default.
+- Hardware in the loop in real time comes later (not built); for now the simulation is behavioural.
 - OS-based devices are real boards or QEMU only.
 - One Try it, no Emulate (#8051, the maintainer, 2026-12-10): every Try it of an FPGA runs on one engine, the bench's
   scheduler, its FPGA devices with a lone board's peripherals, checks and settings (above, Emulation); the event-driven
