@@ -24,3 +24,13 @@ test('#8001 every workspace package\'s lock entry as its package.json: name, ver
     assert.deepEqual(Object.fromEntries(FIELDS.filter((k) => k in want || k in lock[ws]).map((k) => [k, lock[ws][k]])), want, ws);
   }
 });
+
+// The lock's root entry as the root package.json (#8930): its engines was missing, so every npm install (and npm version -w
+// of a workspace) added it to an unrelated pull request.
+test('#8930 the lock\'s root entry as package.json: name, version, engines', () => {
+  const lock = read('package-lock.json');
+  const pkg = read('package.json');
+  for (const k of ['name', 'version']) assert.equal(lock[k], pkg[k], k);
+  for (const k of ['name', 'version', 'engines']) assert.deepEqual(lock.packages[''][k], pkg[k], k);
+  assert.ok(pkg.engines?.node, 'package.json has engines');
+});
