@@ -20,19 +20,19 @@ function windowOf(top) {
   const sim = new Simulator(design);
   const st = { running: false, breakReq: false, fit: false, t0: 0, scale: 100 };
   const said = [], msgs = [], seen = { invalidate: 0, objects: 0, cursor: null };
-  const r = mountRun({ st, sim, runAllCap: CAP, logLine: (t, k) => said.push([t, k ?? '']), setMsg: (m) => msgs.push(m),
+  const r = mountRun({ st, sim, runAllCap: CAP, logLine: (t, k) => said.push([t, k ?? '']), setRunState: (m) => msgs.push(m),
     invalidate: () => seen.invalidate++, setCursor: (t) => { seen.cursor = t; }, tOf: (x) => st.t0 + x * st.scale,
     width: () => 800, applyFit: () => {}, objectsChanged: () => seen.objects++ });
   return { design, sim, st, said, msgs, seen, ...r };
 }
 
-test('#405 ISim run: a run for a time ends there, says Ready, moves the cursor and marks the objects dirty', async () => {
+test('#405 ISim run: a run for a time ends there, its state Running... then idle (#8953: no Ready), moves the cursor and marks the objects dirty', async () => {
   const w = windowOf('tb');
   await w.runTo(95_000, 'Run');
   assert.equal(w.sim.now, 95_000);
   assert.equal(w.st.running, false);
-  assert.equal(w.msgs[0], 'Run');
-  assert.equal(w.msgs.at(-1), 'Ready');
+  assert.equal(w.msgs[0], 'Running...');
+  assert.equal(w.msgs.at(-1), '');
   assert.equal(w.seen.cursor, 95_000);
   assert.equal(w.seen.objects, 1);
   assert.deepEqual(w.said, [], 'no warnings');
@@ -98,7 +98,7 @@ test('#405 ISim run: a run that ends at $finish says so; a run after it is refus
   await w.runTo(100_000, 'Run');
   assert.equal(w.sim.finished, 'finish');
   assert.equal(w.sim.now, 50_000);
-  assert.equal(w.msgs.at(-1), 'Simulation finished at 50 ns');
+  assert.equal(w.msgs.at(-1), 'Finished');
   await w.runTo(10_000, 'Run');
   assert.deepEqual(w.said, [['Simulation has already finished (finish); use Restart to run again.', 'warning']]);
   w.step();

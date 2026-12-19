@@ -48,7 +48,7 @@ uiTest('#1017 Tasks ▸ Simulate: no "Ready … Sim Time" status line', E, async
   const gap = await page.eval(() => Math.round(document.querySelector('.doc:not([hidden]) .isim').getBoundingClientRect().bottom - document.querySelector('.doc:not([hidden]) .isim-wavewin').getBoundingClientRect().bottom));
   assert.ok(gap <= 2, `the waves to the bottom: ${gap}`);
   // the simulator's state still kept, and its console in the message centre
-  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-st-msg').textContent), 'Ready');
+  assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-st-time').textContent), /^Sim Time: /);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln[data-src="sim"]')].some((l) => /circuit initialization/.test(l.textContent)), [], { what: 'ISim\'s lines in the message centre' });
   await noWarnings(page);
 }, { build: DEV });

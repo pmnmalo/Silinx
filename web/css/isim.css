@@ -144,13 +144,9 @@
 .isim-cmdline span { font: bold 12px var(--mono, Consolas, monospace); color: #00008b; }
 .isim-cmdline input { flex: 1; border: none; outline: none; font: 12px var(--mono, Consolas, monospace); padding: 2px; background: transparent; color: var(--fg, #000); }
 
-/* status bar: the documents' status line (.doc-status, web/css/status-line.css, #2785), its fields */
-.isim-status { gap: 10px; }
-.isim-st-msg { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+/* status line: the documents' (statusLine(), web/css/status-line.css, #2785, #8953), its fields */
 .isim-st-delta { color: #005a80; }
-.isim-st-time { padding-left: 10px; border-left: 1px solid #c0c0c0; font-variant-numeric: tabular-nums; }
-.isim-progress { width: 140px; height: 12px; border: 1px solid #8c8c8c; background: #fff; display: inline-block; }
-.isim-progress > span { display: block; height: 100%; width: 0; background: linear-gradient(#7fe07f, #2aa52a); }
+.isim-st-progress, .isim-st-time { font-variant-numeric: tabular-nums; }
 
 /* context menu (attached to body) */
 .isim-menu {

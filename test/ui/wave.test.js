@@ -296,7 +296,7 @@ uiTest('ISim command line: commands given before ISim\'s first run starts or dur
   assert.equal(await typeDuringRun(page, 'run 100 ns', ['run 2 ns', 'show time', 'run 3 ns']), true, 'typed while the run goes on');
   await simTime(page, '1,107,000');
   assert.deepEqual(await commandLines(page), ['SSim> run 100 ns', 'SSim> run 2 ns', 'SSim> show time', 'SSim> run 3 ns', 'Simulation time: 1.104 us']);
-  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-st-msg').textContent), 'Ready');
+  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-st-state')), null, 'idle: no state field (#8953)');
 
   // Break during a run: that run stops, the command waiting for it is cancelled (said so)
   await page.eval(() => { document.querySelector('.doc:not([hidden]) .isim-console').replaceChildren(); });

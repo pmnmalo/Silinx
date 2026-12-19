@@ -286,7 +286,9 @@ Every editor and viewer has one status line, its last line, the Schematic editor
   Binary"), its tokens (a Petri net), a table's inputs, outputs and rows, the schematic's cursor and zoom; a text
   editor's line and column and its language; a viewer's selection or what is under the mouse (I/O Pin Planning's I/Os
   assigned, top, device and board; the FPGA view's selection and the slices used; Try it's time,
-  cycles and rate, #3920; the waveform viewer's simulated time, cursor and marker, #2785; the Design Summary's
+  cycles and rate, #3920; the waveform viewer's simulated time, cursor and marker, #2785; SSim's state while not idle,
+  `Running...` and how far a run for a time is, `Stopped at <file>:<line>`, `Finished`, `Stopped with an error`, its
+  marker's delta and its simulated time, never `Ready`, #8953; the Design Summary's
   implementation state and target device, iMPACT's device selected in the chain and its board, an open family's Program
   page's family, target and board, #8954: pages with no title, as every document).
 - **What it never says:** errors, warnings or information (the console's, #2718: the Schematic's check, I/O Pin
@@ -327,9 +329,10 @@ panel uses it rather than its own:
 
 ## A movable divider
 
-A divider between two parts of a document (a truth table and its expressions, #4099) is ui.js's `splitter`, as the main
-window's panels: dragged by the mouse or a finger, ← → from the keyboard when focused (its tip says so), its width
-remembered for the next document opened (`web/js/tt-divider.js`).
+A divider between two parts of a document (a truth table and its expressions, #4099; SSim's names and values,
+#8953) is ui.js's `splitter`, as the main window's panels: dragged by the mouse or a finger, ← → from the keyboard when
+focused (its tip says so), its width remembered for the next document opened (`web/js/tt-divider.js`; SSim's,
+`step` 10 px, its values column's width applied by the simulator, `apply`, `web/js/isim-input.js`).
 
 ## A read-only view
 

@@ -36,6 +36,7 @@ import { mountApi } from './isim-api.js';
 import { mountToolbar } from './isim-toolbar.js';
 import { mountView } from './isim-view.js';
 import { mountStatus } from './isim-status.js';
+import { statusLine } from './status-line.js';
 import { mountColors } from './isim-colors.js';
 import { wavePrintView } from './isim-print.js';
 import { trustedHtml } from '../../core/trusted-types.js';
@@ -273,8 +274,9 @@ export function mountISim(container, opts = {}) {
       <div class="isim-console" tabindex="0"></div>
       <div class="isim-cmdline"><span>SSim&gt;</span><input type="text" spellcheck="false" autocomplete="off" placeholder="Type a command (help)"></div>
     </div>
-    <div class="doc-status isim-status"><span class="isim-st-msg">Ready</span><span class="isim-progress"><span></span></span><span class="isim-st-delta"></span><span class="isim-st-time"></span></div>
   `);
+  const line = statusLine('isim-status');   // (its last line, fields only: isim-status.js, #8953)
+  root.append(line.el);
   container.appendChild(root);
   const leftEl = root.querySelector('.isim-left'), $ = (s) => root.querySelector(s) || leftEl.querySelector(s);   // (its Instances and Objects: the Simulation tab's too, #8545)
   $('.isim-title-text').textContent = opts.title || `SSim - [${design.top?.name ?? 'design'}]`;
@@ -362,8 +364,8 @@ export function mountISim(container, opts = {}) {
   const { drawNames, drawWaves, setFont } = mountDraw({ ...drawArgs, cn, cw, sizes: () => ({ dpr, NW, NH, WW, WH }), colors: () => colors });
 
   // ---------------------------------------------------------------- status (isim-status.js)
-  const { addMarker, jumpEdge, removeMarker, setCursor, setMsg, updateStatus } = mountStatus({
-    $, btns, ensureVisible, invalidate, itemWave, logLine: (...a) => logLine(...a), objDirty: () => objDirty, selectedItems, sim, st,
+  const { addMarker, jumpEdge, removeMarker, setCursor, setRunState, updateStatus } = mountStatus({
+    $, btns, ensureVisible, invalidate, itemWave, line, logLine: (...a) => logLine(...a), objDirty: () => objDirty, selectedItems, sim, st,
     setObjDirty: (v) => { objDirty = v; }
   });
 
@@ -456,14 +458,14 @@ export function mountISim(container, opts = {}) {
 
   // ---------------------------------------------------------------- simulation control (isim-run.js)
   const { enqueue, runTo, followEnd, step: stepEvent, breakCommands, destroy: stopRuns, isDestroyed, debugUi } = mountRun({ st, sim, runAllCap, opts, tb: $('.isim-toolbar'), brk: btns.brk,
-    logLine, setMsg, invalidate, setCursor, tOf, width: () => WW, applyFit, objectsChanged: () => { objDirty = true; }, renderTree, renderObjects });
+    logLine, setRunState, invalidate, setCursor, tOf, width: () => WW, applyFit, objectsChanged: () => { objDirty = true; }, renderTree, renderObjects });
 
   // ---------------------------------------------------------------- public API (isim-api.js)
   const { api } = mountApi({
     opts, addSignals, applyFit, applySizes, cleanups, clearBits, closeDialog, consoleH: () => consoleH, design, draw, echo,
     execCommand, findInst, injectForce, invalidate, layout, leftW: () => leftW, logLine, needScroll: () => needScroll,
     newRow, objDirty: () => objDirty, rafId: () => rafId, readColors, rebuildFlat, renderObjects, renderTree, rfUnit,
-    rfVal, root, runAllCap, runTo, setMsg, sim, st, stepEvent, stopRuns, topSig, setObjDirty: (v) => { objDirty = v; },
+    rfVal, root, runAllCap, runTo, setRunState, sim, st, stepEvent, stopRuns, topSig, setObjDirty: (v) => { objDirty = v; },
     setLeftW: (v) => { leftW = v; }, setConsoleH: (v) => { consoleH = v; }, setRafId: (v) => { rafId = v; },
     setNeedScroll: (v) => { needScroll = v; }, debugReset: () => debugUi?.reset()
   });

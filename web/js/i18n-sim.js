@@ -148,6 +148,10 @@ export const SIM_PT_PATTERNS = [
   [/^(\S+) stopped at (\S+) \((breakpoint|step|Run to Cursor|Pause)\), at (.+), delta (\d+)$/, (m, p, at, why, time, d) => `${p} parado em ${at} (${STOP_PT[why]}), aos ${time}, delta ${d}`],
   [/^Variables: (.+)\.$/, 'Variáveis: $1.'],
   [/^Stopped at (\S+)$/, 'Parado em $1'],
+  // SSim's status line's fields (web/js/isim-status.js, #8953)
+  [/^Finished$/, 'Terminada'],
+  [/^Stopped with an error$/, 'Parada com um erro'],
+  [/^Marker: (.+?)   Δ = (.+)$/, 'Marcador: $1   Δ = $2'],
   [/^(\S+): no statement at this line or after it, the breakpoint left out$/, '$1: nenhuma instrução nesta linha nem depois dela, o ponto de paragem ignorado'],
   [/^(\S+): the breakpoint is in no file of the simulation$/, '$1: o ponto de paragem não está em nenhum ficheiro da simulação'],
   [/^invalid run time '(.*)'$/, "tempo de execução inválido '$1'"],
