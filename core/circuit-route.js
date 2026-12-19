@@ -55,12 +55,17 @@ export function routeOrthogonal(m, pts) {
   const g = circuitGrid(m);
   const out = [];
   let straight = 0;
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const S = { x: pts[i][0] * GRID, y: pts[i][1] * GRID }, T = { x: pts[i + 1][0] * GRID, y: pts[i + 1][1] * GRID };
-    let leg = S.x === T.x && S.y === T.y ? [pts[i]] : routePath(g, S, T, { maxNodes: 60000 })?.map((p) => [p.x / GRID, p.y / GRID]);
-    if (!leg) { straight++; leg = [pts[i], pts[i + 1]]; }
+  // (an end on a board's own I/O pin, off the grid, #9079: routed from the grid point nearest it, a short leg to the pin)
+  const on = pts.map(([x, y]) => [Math.round(x), Math.round(y)]);
+  for (let i = 0; i + 1 < on.length; i++) {
+    const S = { x: on[i][0] * GRID, y: on[i][1] * GRID }, T = { x: on[i + 1][0] * GRID, y: on[i + 1][1] * GRID };
+    let leg = S.x === T.x && S.y === T.y ? [on[i]] : routePath(g, S, T, { maxNodes: 60000 })?.map((p) => [p.x / GRID, p.y / GRID]);
+    if (!leg) { straight++; leg = [on[i], on[i + 1]]; }
     out.push(...(out.length ? leg.slice(1) : leg));
   }
+  const off = (a, b) => a[0] !== b[0] || a[1] !== b[1];
+  if (off(pts[0], on[0])) out.unshift(pts[0]);
+  if (off(pts[pts.length - 1], on[on.length - 1])) out.push(pts[pts.length - 1]);
   return { points: cleanPath(out.map(([x, y]) => ({ x, y }))).map((p) => [p.x, p.y]), straight };
 }
 

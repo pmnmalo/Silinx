@@ -313,9 +313,12 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
   // the pins (their levels while simulating), an IC's numbered on hover (their names in the tip; a board's or a chip's, the
   // design's signal there, #8074: the one a pin with no room for it shows; an FPGA board's own I/O's, #8931, circ-io-pin)
   const portOf = (q) => (sig ? sig[String((d.kind === 'chip' ? q.name : d.pins.find((x) => x.n === q.n)?.loc) ?? '').toUpperCase()] ?? null : null);
+  // (a board's own I/O pin on its part's own pin, #9079: smaller where its part's pins are closer than a pin, an RGB LED's
+  // three legs, so that each is seen and reached)
+  const ioR = (q) => Math.min(3, ...pins.filter((o) => o !== q).map((o) => Math.hypot(o.x - q.x, o.y - q.y) * P * 0.45));
   for (const q of pins) {
     const lv = levels?.(p.id, q.n), port = portOf(q);
-    g.append(sv('circle', { cx: px(q.x), cy: px(q.y), r: ['ic', 'drawn', 'model'].includes(d.kind) ? 3.4 : 3, class: `circ-pin${q.onboard ? ' circ-io-pin' : ''}${lv ? ` ${LEVEL_CLS[lv]}` : ''}` },
+    g.append(sv('circle', { cx: px(q.x), cy: px(q.y), r: ['ic', 'drawn', 'model'].includes(d.kind) ? 3.4 : q.onboard ? ioR(q) : 3, class: `circ-pin${q.onboard ? ' circ-io-pin' : ''}${lv ? ` ${LEVEL_CLS[lv]}` : ''}` },
       sv('title', {}, `${p.id} pin ${q.n}${String(q.n) === q.name ? '' : ` (${q.name})`}${port ? ` = ${port}` : ''}${lv ? `: ${lv}` : ''}`)));
   }
   return turnWhole(g, turned, true);

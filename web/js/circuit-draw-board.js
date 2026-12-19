@@ -198,15 +198,7 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   }
   g.append(art, ...(VGA_OVER[d.board] ? [vgaModule(p, VGA_OVER[d.board])] : []), sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }),
-    sv('text', { x: ox, y: oy + ht + 14, class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id), ...ioLeads(p, d));
-}
-
-// (#8931) a board's own I/O pins' leads, under their pins (circuit-draw.js): from each I/O's place on the board (its LED's,
-// its switch's, its display's line's: Show inside's point) to its pin on the grid, its tip the I/O's name and package pin
-function ioLeads(p, d) {
-  return d.pins.filter((q) => q.onboard).map((q) => sv('g', { class: 'circ-io-lead', 'data-io': q.name },
-    sv('line', { x1: (p.x + q.at[0]) * P, y1: (p.y + q.at[1]) * P, x2: (p.x + q.dx) * P, y2: (p.y + q.dy) * P }),
-    sv('circle', { cx: (p.x + q.at[0]) * P, cy: (p.y + q.at[1]) * P, r: 1.6 }), sv('title', {}, `${q.name} (${q.loc})`)));
+    sv('text', { x: ox, y: oy + ht + 14, class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id));
 }
 
 // a VGA module on a board's header (#6749): its board over the header's pins it covers (`over`, the part's grid), its

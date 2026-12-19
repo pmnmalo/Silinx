@@ -177,10 +177,17 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
 - **An FPGA board's own I/O are pins** (#8931, the maintainer's rule, 2026-12-18; `core/circuit-boards.js` `ioPins`): each
   I/O that Show inside gives a point (its LEDs, switches, buttons, its display's segment lines and anodes, its clocks, its
   VGA's, PS/2's and serial port's pins: a resource's pin of its description that no connector's pin is) is a pin of the
-  board's part, always drawn, Show inside on or off: on the grid point nearest its point that no other pin of the board
-  takes (a display's lines are closer than the grid's step), with a short gold lead from its point on the board to it, its
-  tip its name and package pin (`LED0 (M5)`), named as Show inside names it (LED0, SW3, BTN0, MCLK, SEG0, AN3, VGA_HSYNC),
-  numbered after the board's connectors' pins. The points are the drawings' own, coded into `BOARD_IO`
+  board's part, always drawn, Show inside on or off: exactly on its part's own pin (#9079, the maintainer's rule,
+  2026-12-19), its point on the board (Show inside's gold point: an LED's, a switch's and a button's lead, a display's
+  segment line and anode, a connector's pin, the oscillator's socket, the clock jumper), off the grid (to a hundredth of its
+  step), with no second pin and no lead; drawn smaller where its part's pins are closer than a pin (an RGB LED's three
+  legs on the Cmod A7, the STEP-MXO2, the OrangeCrab), each still its own; its tip the part's pin's (`F1 pin 41 (LED0)`),
+  named as Show inside names it (LED0, SW3, BTN0, MCLK, SEG0, AN3, VGA_HSYNC), numbered after the board's connectors'
+  pins. A wire's end is on it, off the grid too: the editor puts a wire's end on such a pin within half a step of the
+  pointer (drawing a wire, dragging its end), `edit_circuit` by its name (`F1.LED0`) or its point; an orthogonal wire goes
+  from the grid point nearest it. A saved circuit's wire on such a pin before #9079 ends on the grid point the pin was on
+  then (the nearest one no other pin of the board took): reading the circuit moves that end onto the pin, unless another
+  pin is on that point, and its route is drawn again. The points are the drawings' own, coded into `BOARD_IO`
   (`core/board-io-table.js`, loaded after the page's start-up, #8992) by `node scripts/board-io-points.mjs`
   (`test/board-io-pins.test.js` checks they are the drawings'). A wire ends on such a pin as on
   a connector's: an oscilloscope, a logic probe, an LED or any part on LED0 sees the design's `led<0>`; a net of

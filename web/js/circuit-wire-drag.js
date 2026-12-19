@@ -5,6 +5,8 @@
 // setCableBend, edit_circuit's reshape), in the parts view (the component view's links have no route of their own).
 import { dragWireHandle, removeWireBend } from '/core/circuit-wire-edit.js';
 import { setCableBend } from '/core/circuit-cables.js';
+import { partPins } from '/core/circuit-parts.js';
+import { P } from './circuit-draw.js';
 
 /** A drag of the selected wire's handle under the pointer event e: { kind: 'wire', id, handle, base, moved }; of the
  *  selected cable's route, pressed on the grid point g: { kind: 'wire', cable, from: g, bend, base, moved }; or null. */
@@ -36,4 +38,12 @@ export function bendRemoved(g, sel, M) {
   if (k < 0) return null;
   const r = removeWireBend(M, sel.id, k);
   return r.error ? null : r;
+}
+
+/** A wire's end under the pointer at `w` (the drawing's point, its pixels): the board's own I/O pin (off the grid, #9079)
+ *  nearest it within half a step, else the grid point nearest it: [x, y] in grid steps. */
+export function wireEndAt(M, w) {
+  const x = w.x / P, y = w.y / P;
+  const q = M.parts.flatMap((p) => partPins(p).filter((o) => o.onboard)).map((o) => [o, Math.hypot(o.x - x, o.y - y)]).filter(([, d]) => d < 0.5).sort((a, b) => a[1] - b[1])[0]?.[0];
+  return q ? [q.x, q.y] : [Math.round(x), Math.round(y)];
 }

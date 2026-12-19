@@ -1,7 +1,7 @@
 // A circuit's edits (#3897, docs/CIRCUITS.md), the editor's and the MCP server's edit_circuit's: one function each, the
 // same checks and messages. A place is a grid point [x, y], a breadboard's hole ('BB1.f10'), or a part's pin ('U1.3',
 // 'S1.out', 'D1.A'). Each edit returns { model } (a new one) or { error }. Isomorphic module.
-import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf, mirrorable } from './circuit-parts.js';
+import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf, mirrorable, onboardPoints, hundredth } from './circuit-parts.js';
 import { normalizeCircuit, newId } from './circuit.js';
 import { circuitNets } from './circuit-net.js';
 import { clone } from './util.js';
@@ -13,9 +13,10 @@ import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { shieldFits, SNAP } from './circuit-shields.js';
 import { WIRE_STYLES, isWireStyle, setWireStyle as setStyleOf } from './wire-style.js';
 
-/** A place's grid point: [x, y], or { error }. */
+/** A place's grid point: [x, y] (or a board's own I/O pin's, off the grid, #9079), or { error }. */
 export function pointOf(m, at) {
   if (Array.isArray(at) && at.length === 2 && at.every(Number.isInteger)) return at;
+  if (Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) && onboardPoints(m).has(`${hundredth(at[0])},${hundredth(at[1])}`)) return at.map(hundredth);
   const s = String(at ?? '');
   const r = /^([^.\s]+)\.([^.\s]+)$/.exec(s);
   if (!r) return { error: `'${s}': a place is a grid point [x, y], a breadboard's hole (BB1.f10) or a part's pin (U1.3, S1.out)` };

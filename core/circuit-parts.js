@@ -221,11 +221,30 @@ function turn(dx, dy, rot = 0, mirror = false) {
  *  instrument, which turn but are never flipped over, as on a real bench. */
 export const mirrorable = (d) => !!d && !['board', 'shield', 'breadboard', 'node'].includes(d.kind);
 
-/** A part's pins on the grid: [{ n, name, dir, x, y }] (a breadboard's: none; its holes: partHoles). */
+// (a point to a hundredth of the grid's step: a board's own I/O pin's, off the grid, #9079, the same wherever it is computed)
+export const hundredth = (v) => Math.round(v * 100) / 100 || 0;
+
+/** A part's pins on the grid: [{ n, name, dir, x, y }] (a breadboard's: none; its holes: partHoles); a board's own I/O
+ *  pin (`onboard`, #8931) on its part's own pin, off the grid (#9079: x, y to a hundredth of its step). */
 export function partPins(part) {
   const d = partDefOf(part);
   if (!d) return [];
-  return d.pins.map((p) => { const [dx, dy] = turn(p.dx, p.dy, part.rot || 0, part.mirror); return { n: p.n, name: p.name, dir: p.dir, ...(p.tri ? { tri: true } : {}), ...(p.io ? { io: true } : {}), ...(p.supply ? { supply: true } : {}), ...(p.onboard ? { onboard: true } : {}), x: part.x + dx, y: part.y + dy }; });
+  return d.pins.map((p) => { const [dx, dy] = turn(p.dx, p.dy, part.rot || 0, part.mirror); return { n: p.n, name: p.name, dir: p.dir, ...(p.tri ? { tri: true } : {}), ...(p.io ? { io: true } : {}), ...(p.supply ? { supply: true } : {}), ...(p.onboard ? { onboard: true } : {}), x: hundredth(part.x + dx), y: hundredth(part.y + dy) }; });
+}
+
+/** The board's own I/O pins of the circuit `m`'s parts (#8931, #9079): Map('x,y' of each pin → its grid point before
+ *  #9079, turned with its part, 'x,y'): where a wire's end may be off the grid, and where a saved one to it ended. */
+export function onboardPoints(m) {
+  const out = new Map();
+  for (const part of m.parts ?? []) {
+    const d = partDefOf(part);
+    for (const p of d?.pins ?? []) {
+      if (!p.onboard) continue;
+      const [dx, dy] = turn(p.dx, p.dy, part.rot || 0, part.mirror), [gx, gy] = turn(p.grid[0], p.grid[1], part.rot || 0, part.mirror);
+      out.set(`${hundredth(part.x + dx)},${hundredth(part.y + dy)}`, `${part.x + gx},${part.y + gy}`);
+    }
+  }
+  return out;
 }
 
 /** A part's body's corners on the grid, turned with it, when it is larger than its pins (a board, #5215; a character

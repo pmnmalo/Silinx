@@ -3,7 +3,7 @@
 // core/circuit-parts.js; its nets: core/circuit-net.js; its checks: core/circuit-check.js; its simulation:
 // core/circuit-sim.js; its HDL: core/circuit-hdl.js. Isomorphic module (browser + Node).
 import { modelStandard } from './preferred-language.js';
-import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS, partDefOf, mirrorable } from './circuit-parts.js';
+import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS, partDefOf, mirrorable, partPins, onboardPoints, hundredth } from './circuit-parts.js';
 import { portName, partInputs, partLamps } from './circuit-io.js';
 import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
@@ -22,7 +22,8 @@ export const isCircuit = (path) => CIRCUIT_RE.test(String(path || ''));
 const int = (v, d = 0) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : d);
 const ident = (s, d) => (isName(String(s ?? '')) ? String(s) : d);
 
-/** The circuit normalized: every field there, its numbers whole grid steps, the unknown fields dropped. */
+/** The circuit normalized: every field there, its numbers whole grid steps (but a wire's end on a board's own I/O pin,
+ *  #9079), the unknown fields dropped. */
 export function normalizeCircuit(m = {}) {
   const parts = (Array.isArray(m.parts) ? m.parts : []).filter((p) => p && typeof p === 'object').map((p) => {
     const out = { id: String(p.id ?? ''), type: String(p.type ?? ''), x: int(p.x), y: int(p.y) };
@@ -61,9 +62,19 @@ export function normalizeCircuit(m = {}) {
     Object.assign(out, partNodeProps(p, d));
     return out;
   });
+  // (a wire's end on a board's own I/O pin, #9079, off the grid: kept there; one on the grid point that pin had before,
+  // a saved wire's, moved onto it, unless another pin is there)
+  const io = onboardPoints({ parts }), was = new Map([...io].map(([at, g]) => [g, at]));
+  const pinAt = was.size ? new Set(parts.flatMap((p) => partPins(p).filter((q) => !q.onboard).map((q) => `${q.x},${q.y}`))) : null;
+  const point = ([x, y], end) => {
+    const h = [hundredth(Number(x)), hundredth(Number(y))], k = `${h[0]},${h[1]}`;
+    if (end && io.has(k)) return h;
+    const g = [int(x), int(y)], at = end && was.get(`${g[0]},${g[1]}`);
+    return at && !io.has(`${g[0]},${g[1]}`) && !pinAt.has(`${g[0]},${g[1]}`) ? at.split(',').map(Number) : g;
+  };
   const wires = (Array.isArray(m.wires) ? m.wires : []).filter((w) => w && Array.isArray(w.points)).map((w) => ({
     id: String(w.id ?? ''),
-    points: w.points.filter((q) => Array.isArray(q) && q.length >= 2).map(([x, y]) => [int(x), int(y)]),
+    points: w.points.filter((q) => Array.isArray(q) && q.length >= 2).map((q, i, a) => point(q, i === 0 || i === a.length - 1)),
     color: WIRE_COLORS.includes(w.color) ? w.color : 'blue',
   })).filter((w) => w.points.length >= 2);
   const out = { format: CIRCUIT_FORMAT, version: 1, name: ident(m.name, 'circuit'), lang: m.lang === 'verilog' ? 'verilog' : 'vhdl', ...modelStandard(m) };
