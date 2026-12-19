@@ -109,3 +109,17 @@ test('#9039 edit_circuit gives an STM32 board its SPI1 as its Properties\' + SPI
   const two = await call('edit_circuit', { project: 'sp', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'NU1', add: { kind: 'spi' } }] });
   assert.deepEqual([two.isError, two.text], [true, 'edit_circuit: operation 0 (interface): nu: an interface named \'SPI1\' is there already (nothing written)']);
 });
+
+test('#9039 edit_circuit gives an STM32 board its I2C1 as its Properties\' + I²C (the Nucleo\'s PB8 and PB9, the Blue Pill\'s PB6 and PB7); check_drawing describes it; a second refused; its rate changed', async () => {
+  await ok('new_project', { name: 'ic', start: 'multi' });
+  const e = await ok('edit_circuit', { project: 'ic', path: 'bench.circ.json', operations: [
+    { op: 'add', type: 'nucleo-f401re', at: [0, 0], label: 'nu' }, { op: 'add', type: 'bluepill', at: [200, 0], label: 'bp' },
+    { op: 'interface', id: 'NU1', add: { kind: 'i2c', hz: 400000 } }, { op: 'interface', id: 'BP1', add: { kind: 'i2c' } }] });
+  assert.deepEqual(lines(e.text).filter(l => /I2C1/.test(l)), ['NU1 (node nu): nu.I2C1 added', 'BP1 (node bp): bp.I2C1 added']);
+  const c = await call('check_drawing', { project: 'ic', file: 'bench.circ.json' });
+  assert.deepEqual(lines(c.text).filter(l => /I²C/.test(l)), ['  I2C1: I²C 400000 Hz, SCL PB8, SDA PB9', '  I2C1: I²C 100000 Hz, SCL PB6, SDA PB7']);
+  const two = await call('edit_circuit', { project: 'ic', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'BP1', add: { kind: 'i2c' } }] });
+  assert.deepEqual([two.isError, two.text], [true, 'edit_circuit: operation 0 (interface): bp: an interface named \'I2C1\' is there already (nothing written)']);
+  const bad = await call('edit_circuit', { project: 'ic', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'BP1', add: { kind: 'i2c', name: 'I2C2' } }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): bp: a microcontroller\'s I²C bus is its board\'s (I2C1) (nothing written)']);
+});

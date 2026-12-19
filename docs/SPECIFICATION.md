@@ -660,7 +660,7 @@ A Nucleo-F401RE (`board: 'nucleo-f401re'`) or a Blue Pill (`board: 'bluepill'`) 
 is C (#6647). Its device kind is `mcu:stm32`.
 
 - **Its engine** is silinx-cortexm (`packages/silinx-cortexm`, `core/bench-sim-stm32.js`): the Cortex-M4F or the
-  Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers, ADC and SPI1. The board gives
+  Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers, ADC, SPI1 and I2C1. The board gives
   the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue Pill's 8 MHz crystal.
 - **Its buses** are its boards' SPI1 and I2C1 (the interfaces an SPI or I²C cable takes; the Nucleo's on its Arduino
   header's D13-D10 and D15-D14, the Blue Pill's on PA5-PA7 and PA4, PB6 and PB7).
@@ -673,8 +673,20 @@ is C (#6647). Its device kind is `mcu:stm32`.
     SS on the board is the program's own pin (the Nucleo's PB6, the Blue Pill's PA4). The slave mode, CRC, the
     bidirectional and receive-only modes, I²S and DMA are not modelled, each said once when the program sets it; the
     other SPIs read 0 and ignore writes, said. Its board part's **+ SPI** adds SPI1.
-  - **I2C1** is not simulated yet (#9039's second phase): its board part has no **+ I²C**, and its registers read 0 and
-    ignore writes, said once.
+  - **I2C1** is simulated as a master (#9039, `packages/silinx-cortexm/src/stm32-i2c.js`), as RM0008 and RM0368 give it:
+    its SCL and SDA open drain (the part pulls a line low or releases it, the cable's pull-up its 1, its own 0 against
+    a peripheral's released line no short circuit), SCL's low and high phases from CCR at PCLK1 (standard mode CCR
+    each; fast mode 2·CCR and CCR, or with DUTY 16·CCR and 9·CCR), the high phase counted from SCL's rise (a
+    peripheral's clock stretching heard). The master's sequence: START (SB, MSL, BUSY; a repeated one after a byte); the
+    address written to DR, ADDR when acknowledged (TRA its R/W bit's 0), AF when not, SCL held low until ADDR is
+    cleared (SR1 read, then SR2); a transmitter's bytes from DR (TXE, BTF when none waits, AF on a NACK); a receiver's
+    bytes from ADDR's clearing on, each acknowledged as CR1's ACK is at its ninth clock (with POS, as it is when the
+    byte begins), RXNE, BTF and SCL held low while DR is unread; STOP after the byte under way, or at once while SCL is
+    held; a 1 it sends read back as 0, arbitration lost (ARLO, said, its lines released); the event and error
+    interrupts. So ST's sequences (one byte, two with POS, more with BTF) read what a peripheral sends. The pins are
+    I2C1's as the program maps them: the F1's PB6 and PB7, or PB8 and PB9 with AFIO's I2C1_REMAP; the F4's AF4 (PB6-PB9).
+    The slave mode is not modelled (its own address is never answered); 10-bit addresses, SMBus, PEC and DMA are not,
+    each said once. Its board part's **+ I²C** adds I2C1.
 - **Its pins** are its headers' port pins, at 3.3 V:
   - the Nucleo's morpho connectors CN7 and CN10 hold every pin of its STM32F401RE (its LQFP64 has no PB11), except its
     SWD pins (PA13, PA14) and its clocks' (PC14, PC15, PH0, PH1);
@@ -1450,7 +1462,7 @@ back end, above).
     - avr8js's USART: `onByteTransmit`, `writeByte`; its SPI: `onByte`, `completeTransfer`, master only; its TWI:
       master only;
     - rp2040js's UART, SPI and I²C: master only for SPI and I²C.
-    - silinx-cortexm's (the STM32's) are not: its USARTs and SPI1 drive their pins at their times.
+    - silinx-cortexm's (the STM32's) are not: its USARTs, SPI1 and I2C1 drive their pins at their times.
   - So each cable's adapter turns a byte into its pins' waveform at the exact times (start, data and stop bits at the
     baud), and decodes the FPGA's pins back into bytes at the microcontroller's own settings (`core/uart.js`
     `UartDecoder`). A wrong baud still gives garbage, as on a real board.

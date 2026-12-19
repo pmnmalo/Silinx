@@ -2,7 +2,7 @@
 // the boards use, as RM0008 (the F1: the Blue Pill's STM32F103C8) and RM0368 (the F4: the Nucleo-F401RE's STM32F401RE)
 // describe them: the RCC (stm32-rcc.js), the flash's wait states and programming (stm32-flash.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
 // SYSCFG's line selection (stm32-exti.js), the USARTs (stm32-usart.js), the timers (stm32-tim.js), the ADC
-// (stm32-adc.js), SPI1 (stm32-spi.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
+// (stm32-adc.js), SPI1 (stm32-spi.js), I2C1 (stm32-i2c.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
 // HCLK as the RCC sets it; its pins: what it drives (onChange), what drives them from outside (setInput), an analog
 // pin's voltage (setAnalog).
 //
@@ -20,9 +20,10 @@ import { Usart } from './stm32-usart.js';
 import { Timer } from './stm32-tim.js';
 import { Adc } from './stm32-adc.js';
 import { Spi } from './stm32-spi.js';
+import { I2c } from './stm32-i2c.js';
 
 const FAMILY = { stm32f103c8: 'f1', stm32f401re: 'f4' };
-const KINDS = { gpio: GpioPort, usart: Usart, tim: Timer, adc: Adc, spi: Spi };
+const KINDS = { gpio: GpioPort, usart: Usart, tim: Timer, adc: Adc, spi: Spi, i2c: I2c };
 
 export class Stm32 {
   /** part: 'stm32f103c8' or 'stm32f401re'; hse: the board's external clock { hz, bypassOnly }, or null. */
@@ -138,9 +139,11 @@ export class Stm32 {
   onChange(fn) { this.changeListeners.push(fn); }
   onLevel(fn) { this.levelListeners.push(fn); }
 
-  /** A port's pin recomputed: what the part drives on it, its pull. */
-  pinChanged(name, driven, pull) {
+  /** A port's pin recomputed: what the part drives on it, its pull, whether it is open drain (its 0 and another's 1 the
+   *  line's 0, no short: a wired AND, an I²C bus's). */
+  pinChanged(name, driven, pull, openDrain = false) {
     const p = this.pin(name);
+    p.openDrain = openDrain;
     const was = p.driven;
     p.driven = driven;
     p.pull = pull;
@@ -152,7 +155,7 @@ export class Stm32 {
 
   settle(name, p) {
     const level = p.driven ?? p.input ?? p.pull ?? null;
-    if (p.driven != null && p.input != null && p.driven !== p.input && !p.echo) {
+    if (p.driven != null && p.input != null && p.driven !== p.input && !p.echo && !p.openDrain) {
       this.say(`${name} driven to ${p.driven} by the part and to ${p.input} from outside: a short circuit on the board`, `contention-${name}`);
     }
     if (level === p.level) return;

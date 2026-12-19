@@ -147,6 +147,7 @@ export const SYSTEM_PT = {
 };
 export const SYSTEM_PT_PATTERNS = [
   [/^Add the board's SPI bus \((\w+)\), the master: SCK (\w+), MOSI (\w+), MISO (\w+), SS (\w+)$/, 'Acrescentar o barramento SPI da placa ($1), o mestre: SCK $2, MOSI $3, MISO $4, SS $5'],   // (an STM32's, #9039)
+  [/^Add the board's I²C bus \((\w+)\), the master: SCL (\w+), SDA (\w+)$/, 'Acrescentar o barramento I²C da placa ($1), o mestre: SCL $2, SDA $3'],   // (an STM32's, #9039)
   // a micro:bit's radio (#6646)
   // (an FPGA's modules, #7197: core/bench-edit.js changeNode)
   [/^(\S+): modules: (.+): not a module's name$/, '$1: módulos: $2: não é nome de um módulo'],
