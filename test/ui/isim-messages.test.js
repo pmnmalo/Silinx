@@ -35,7 +35,7 @@ uiTest('#8941 SSim: Previous / Next Transition\'s refusals said in the console, 
     const { mountStatus } = await import('/js/isim-status.js');
     const { statusLine } = await import('/js/status-line.js');
     const host = document.createElement('div');
-    host.innerHTML = '<span class="isim-cursor-info"></span>';
+    host.append(Object.assign(document.createElement('span'), { className: 'isim-cursor-info' }));
     const line = statusLine('isim-status');
     host.append(line.el);
     document.body.append(host);
