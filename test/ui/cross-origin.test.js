@@ -18,7 +18,7 @@ uiTest('#5648 the page cross-origin isolated: SharedArrayBuffer and Atomics.wait
   const got = await page.eval(() => new Promise((resolve, reject) => {
     const sab = new SharedArrayBuffer(8), word = new Int32Array(sab);
     const src = 'onmessage = e => { const w = new Int32Array(e.data); const r = Atomics.wait(w, 0, 0, 5000); postMessage([r, Atomics.load(w, 1)]); };';
-    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    const w = new Worker(__tt.url(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))));
     w.onmessage = e => { w.terminate(); resolve(e.data); };
     w.onerror = e => reject(new Error(e.message));
     w.postMessage(sab);

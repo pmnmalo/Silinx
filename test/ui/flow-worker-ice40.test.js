@@ -16,7 +16,7 @@ uiTest('#2295 a design of the iCE40 from HDL to its bitstream in the flow worker
     const st = browserOpenStatus(device);
     const steps = browserSteps(['bitgen'], { family: st.family });
     const root = new URL('/', location.href).href;
-    const w = new Worker('/js/open-flow-worker.js', { type: 'module' });
+    const w = new Worker(__tt.url('/js/open-flow-worker.js'), { type: 'module' });
     const lines = [], writes = {};
     const done = await new Promise((resolve, reject) => {
       w.onerror = e => reject(new Error(e.message));

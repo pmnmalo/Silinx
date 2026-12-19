@@ -3,7 +3,7 @@
 // (web/js/adopt-style.js), CodeMirror's too (web/js/style-mod-adopted.js, by the import map's scope); style="…"
 // attributes stay allowed. An HDL editor, Try it's panel (on the bench's drawing, #8372), a drawing's comparison and a print view: each styled, no
 // <style> element in the page, no violation of the policy; a <style> injected into the page is not applied. Trusted
-// Types are reported, not enforced: h()'s HTML goes through the policy silinx (no report), a raw string sink is reported.
+// Types are enforced (#7168): h()'s HTML goes through the policy silinx (no report), a raw string sink is refused.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -65,7 +65,7 @@ uiTest('#6926 style sheets: CodeMirror, Try it, a comparison and a print view st
   page.allowErrors.push(/^console\.error: Content-Security-Policy violation: style-src-elem blocked inline$/);
   const injected = await page.eval(async () => {
     const box = document.createElement('div');
-    box.innerHTML = '<style>.csp-probe { width: 123px; }</style><p class="csp-probe" style="height: 45px">x</p>';
+    box.innerHTML = __tt.html('<style>.csp-probe { width: 123px; }</style><p class="csp-probe" style="height: 45px">x</p>');
     document.body.append(box);
     await new Promise((r) => setTimeout(r, 100));
     const p = box.querySelector('p'), out = { width: getComputedStyle(p).width, height: getComputedStyle(p).height };
@@ -77,18 +77,20 @@ uiTest('#6926 style sheets: CodeMirror, Try it, a comparison and a print view st
   assert.deepEqual((await violations(page, 'enforce')).map((v) => v.directive), ['style-src-elem']);
 });
 
-uiTest('#6926 Trusted Types reported, not enforced: h()\'s HTML through the policy silinx, a raw string sink reported and written all the same', E, async (page) => {
+uiTest('#6926 #7168 Trusted Types enforced: h()\'s HTML through the policy silinx, a raw string sink refused and reported', E, async (page) => {
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: RECORD });
   await page.reload();
+  page.allowErrors.push(/Content-Security-Policy violation: require-trusted-types-for/);
   const got = await page.eval(async () => {
     const { h } = await import('/js/dom.js');
     const a = h('div', { html: '<b>a-6926</b>' });
     const b = document.createElement('div');
-    b.innerHTML = '<i>b-6926</i>';
+    let raw = 'written';
+    try { b.innerHTML = '<i>b-6926</i>'; } catch (e) { raw = e.name; }
     await new Promise((r) => setTimeout(r, 100));
     // (each report by its sample, the sink and the start of its value: the application's other sinks report too)
     const of = (t) => window.__csp.filter((v) => (v.sample || '').includes(t)).map((v) => `${v.disposition} ${v.directive}`);
-    return { a: a.innerHTML, b: b.innerHTML, policy: of('a-6926'), raw: of('b-6926') };
+    return { a: a.innerHTML, b: b.innerHTML, thrown: raw, policy: of('a-6926'), raw: of('b-6926') };
   });
-  assert.deepEqual(got, { a: '<b>a-6926</b>', b: '<i>b-6926</i>', policy: [], raw: ['report require-trusted-types-for'] });
+  assert.deepEqual(got, { a: '<b>a-6926</b>', b: '', thrown: 'TypeError', policy: [], raw: ['enforce require-trusted-types-for'] });
 }, { skip: process.env.SILINX_UI_BROWSER && process.env.SILINX_UI_BROWSER !== 'chrome' && process.env.SILINX_UI_BROWSER !== 'chromium' ? 'Trusted Types: Chrome\'s' : undefined });

@@ -19,7 +19,7 @@ uiTest('#2431 a design of the GateMate from HDL to its .bit in the flow worker, 
     const steps = browserSteps(['bitgen'], { family: st.family });
     const root = new URL('/', location.href).href;
     const where = ownBundle(familyProfile('gatemate').openFlow, root);
-    const w = new Worker('/js/open-flow-worker.js', { type: 'module' });
+    const w = new Worker(__tt.url('/js/open-flow-worker.js'), { type: 'module' });
     const lines = [], writes = {};
     const done = await new Promise((resolve, reject) => {
       w.onerror = e => reject(new Error(e.message));

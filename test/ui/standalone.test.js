@@ -250,7 +250,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   await page.waitFor(() => window.Silinx.active?.editor && window.Silinx.active.editor.getValue().startsWith('-- kept in the browser\n'));
   // the check as one types in its embedded Web Worker (#4773): an undeclared name marked, then the text as it was
   assert.deepEqual(await page.eval(() => new Promise((resolve) => {
-    const w = new Worker(URL.createObjectURL(new Blob([window.SILINX_HDL_WORKER_SRC], { type: 'text/javascript' })));
+    const w = new Worker(__tt.url(URL.createObjectURL(new Blob([window.SILINX_HDL_WORKER_SRC], { type: 'text/javascript' }))));
     w.onmessage = ({ data }) => { w.terminate(); resolve(data.diags.map((d) => d.message)); };
     w.onerror = (e) => resolve(`failed: ${e.message}`);
     w.postMessage({ id: 1, job: { path: 'a.v', sources: [{ path: 'a.v', lang: 'verilog', role: 'design', text: 'module a(output y); assign y = z; endmodule\n' }] } });
@@ -262,7 +262,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   assert.deepEqual(Object.keys(srcs).sort(), ['SILINX_AVRGCC_WORKER_SRC', 'SILINX_FLOW_WORKER_SRC', 'SILINX_HDL_WORKER_SRC', 'SILINX_MSP430GCC_WORKER_SRC', 'SILINX_SYSTEM_WORKER_SRC', 'SILINX_XC16_WORKER_SRC']);
   for (const [k, src] of Object.entries(srcs)) assert.doesNotThrow(() => new vm.Script(src), k);
   assert.deepEqual(await page.eval((keys) => Promise.all(keys.map((k) => new Promise((resolve) => {
-    const w = new Worker(URL.createObjectURL(new Blob([window[k]], { type: 'text/javascript' })));
+    const w = new Worker(__tt.url(URL.createObjectURL(new Blob([window[k]], { type: 'text/javascript' }))));
     w.onerror = (e) => { w.terminate(); resolve(`${k}: ${e.message}`); };
     setTimeout(() => { w.terminate(); resolve(`${k}: started`); }, 1500);
   }))), ['SILINX_XC16_WORKER_SRC', 'SILINX_AVRGCC_WORKER_SRC', 'SILINX_MSP430GCC_WORKER_SRC']),
@@ -270,7 +270,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   // a System's run in its embedded Web Worker (#4701): an AVR (avr8js, bundled) sending "Hi" to a terminal (its first
   // state's text, what is new since none, #6247)
   assert.equal(await page.eval((system, inputs) => new Promise((resolve) => {
-    const w = new Worker(URL.createObjectURL(new Blob([window.SILINX_SYSTEM_WORKER_SRC], { type: 'text/javascript' })));
+    const w = new Worker(__tt.url(URL.createObjectURL(new Blob([window.SILINX_SYSTEM_WORKER_SRC], { type: 'text/javascript' }))));
     w.onerror = (e) => resolve(`failed: ${e.message}`);
     w.onmessage = ({ data }) => {
       if (data.type === 'ready') w.postMessage({ type: 'run', id: 1, until: 5e9 });
@@ -280,7 +280,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   }), SYSTEM_RUN.system, SYSTEM_RUN.inputs), 'Hi', 'the embedded System worker, from file://');
   // (a PIC24 too, #5484: silinx-pic24 in the worker's bundle, no server)
   assert.equal(await page.eval((system, inputs) => new Promise((resolve) => {
-    const w = new Worker(URL.createObjectURL(new Blob([window.SILINX_SYSTEM_WORKER_SRC], { type: 'text/javascript' })));
+    const w = new Worker(__tt.url(URL.createObjectURL(new Blob([window.SILINX_SYSTEM_WORKER_SRC], { type: 'text/javascript' }))));
     w.onerror = (e) => resolve(`failed: ${e.message}`);
     w.onmessage = ({ data }) => {
       if (data.type === 'ready') w.postMessage({ type: 'run', id: 1, until: 5e9 });
@@ -1962,6 +1962,8 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     const hashes = [...text.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
     assert.ok(hashes.length >= 4, `${hashes.length} inline scripts`);
     assert.deepEqual(d['script-src'], ["'self'", "'unsafe-eval'", "'wasm-unsafe-eval'", origin, ...hashes]);
+    // (#7168: Trusted Types enforced by the <meta>, the policy silinx alone; its Blob workers under it too)
+    assert.deepEqual([d['require-trusted-types-for'], d['trusted-types']], [["'script'"], ['silinx']]);
     assert.deepEqual(d['connect-src'], ["'self'", 'https://api.github.com', 'https://raw.githubusercontent.com', 'https://registry.npmjs.org', 'https://gitlab.com', ...TRACKER_SOURCES, origin, ...WORKERS_SOURCES]);
     // the iCE40's nextpnr from npm's registry at package-lock.json's SHA-512 (#2444)
     const ice40 = JSON.parse(await fs.readFile(path.join(ROOT, 'package-lock.json'), 'utf8')).packages['node_modules/@yowasp/nextpnr-ice40'];
@@ -2044,6 +2046,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   // in the browser: the page runs, an injected inline script is blocked (and reported)
   // (the violation as the harness reports it, and as each browser logs it itself: Firefox, WebKit)
   page.allowErrors.push(/Content-Security-Policy violation: script-src(-elem)? blocked (inline|an inline script)/,
+    /Content-Security-Policy violation: require-trusted-types-for|TrustedScript|trusted-types|Trusted Type/i,
     /Content-Security-Policy: The page’s settings blocked an inline script \(script-src-elem\)/,
     /Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive/);
   for (const url of [pathToFileURL(html).href, siteUrl]) {
@@ -2051,10 +2054,18 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     await page.booted({ devices: true, what: `boot of ${url}` });
     assert.equal(await page.eval(() => window.SILINX_ASSET_LAYOUT.site), siteUrl);
     const before = page.errors.length;
-    await page.eval(() => { const sc = document.createElement('script'); sc.textContent = 'window.__injected = 1;'; document.body.append(sc); });
+    // (#7168: Trusted Types refuse the script's text itself, a string; its element, appended, then has none to run)
+    const refused = await page.eval(() => {
+      const sc = document.createElement('script');
+      let how = 'taken';
+      try { sc.textContent = 'window.__injected = 1;'; } catch (e) { how = e.name; }
+      document.body.append(sc);
+      return how;
+    });
     await new Promise((ok) => setTimeout(ok, 300));
+    assert.equal(refused, 'TypeError', `${url}: Trusted Types refuse the injected script's text`);
     assert.equal(await page.eval(() => window.__injected ?? null), null, `${url}: the injected script did not run`);
-    assert.ok(page.errors.slice(before).some((e) => /Content-Security-Policy violation: script-src/.test(e)), `${url}: the violation reported (${page.errors.slice(before).join(' | ')})`);
+    assert.ok(page.errors.slice(before).some((e) => /Content-Security-Policy violation: (script-src|require-trusted-types-for)/.test(e)), `${url}: the violation reported (${page.errors.slice(before).join(' | ')})`);
   }
 }, { url: () => 'about:blank' });
 

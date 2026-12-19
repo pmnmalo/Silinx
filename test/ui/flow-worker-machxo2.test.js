@@ -21,7 +21,7 @@ for (const [device, pins, mhz, size, name] of [
       const steps = browserSteps(['bitgen'], { family: st.family });
       const root = new URL('/', location.href).href;
       const flow = familyProfile(dev.family).openFlow, where = ownBundle(flow, root);
-      const w = new Worker('/js/open-flow-worker.js', { type: 'module' });
+      const w = new Worker(__tt.url('/js/open-flow-worker.js'), { type: 'module' });
       const lines = [], writes = {};
       const done = await new Promise((resolve, reject) => {
         w.onerror = e => reject(new Error(e.message));

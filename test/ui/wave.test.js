@@ -292,14 +292,14 @@ uiTest('ISim command line: commands given before ISim\'s first run starts or dur
   assert.deepEqual(await commandLines(page), ['SSim> run 1 us', 'SSim> run 2 ns', 'SSim> show time', 'Simulation time: 1.002 us']);
 
   // typed during a run: a run, the time, another run; each waits for the one before it
-  await page.eval(() => { document.querySelector('.doc:not([hidden]) .isim-console').innerHTML = ''; });
+  await page.eval(() => { document.querySelector('.doc:not([hidden]) .isim-console').replaceChildren(); });
   assert.equal(await typeDuringRun(page, 'run 100 ns', ['run 2 ns', 'show time', 'run 3 ns']), true, 'typed while the run goes on');
   await simTime(page, '1,107,000');
   assert.deepEqual(await commandLines(page), ['SSim> run 100 ns', 'SSim> run 2 ns', 'SSim> show time', 'SSim> run 3 ns', 'Simulation time: 1.104 us']);
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-st-msg').textContent), 'Ready');
 
   // Break during a run: that run stops, the command waiting for it is cancelled (said so)
-  await page.eval(() => { document.querySelector('.doc:not([hidden]) .isim-console').innerHTML = ''; });
+  await page.eval(() => { document.querySelector('.doc:not([hidden]) .isim-console').replaceChildren(); });
   assert.equal(await typeDuringRun(page, 'run 1 ms', ['run 1 us']), true, 'typed while the run goes on');
   await page.click('.doc:not([hidden]) .isim-toolbar .tb-btn[title="Break"]');
   await page.waitFor(() => !window.Silinx.active.view.state.running && /cancelled/.test(Array.from(document.querySelector('.doc:not([hidden]) .isim-console')?.children || [], (e) => e.textContent).join('\n')), [], { what: 'run broken, the waiting one cancelled', timeout: 20000 });

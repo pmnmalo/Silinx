@@ -52,7 +52,7 @@ uiTest('#4299 Show inside: an IC\'s leads unfilled (no black triangles), in both
     const snap = await page.eval(async (ed) => {
       const svg = document.querySelector(`${ed} svg.circ-canvas`), world = svg.firstElementChild;
       const { svgSnapshot } = await import('/js/print.js');
-      const doc = new DOMParser().parseFromString(svgSnapshot(svg, world, { l: 0, t: 0, r: 800, b: 400 }).svg, 'image/svg+xml');
+      const doc = new DOMParser().parseFromString(__tt.html(svgSnapshot(svg, world, { l: 0, t: 0, r: 800, b: 400 }).svg), 'image/svg+xml');
       return [...doc.querySelectorAll('polyline[data-pin]')].map((l) => /(^|;)fill:\s*none(;|$)/.test(l.getAttribute('style')));
     }, ED);
     assert.deepEqual(snap, Array(24).fill(true));

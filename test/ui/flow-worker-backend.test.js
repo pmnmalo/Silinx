@@ -40,7 +40,7 @@ uiTest('#2388 a fake family\'s back end runs in the browser\'s worker: its steps
   const origin = await page.eval(() => location.origin);
   const r = await page.eval(async (src) => {
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    const w = new Worker(url, { type: 'module' });
+    const w = new Worker(__tt.url(url), { type: 'module' });
     const run = (steps, files) => new Promise((resolve, reject) => {
       const got = { lines: [], writes: [], reports: 0 };
       w.onerror = (e) => reject(new Error(e.message || 'the worker failed'));
@@ -81,7 +81,7 @@ uiTest('#3662 #3753 the flow worker: a family with no tools of its own in the br
     const root = new URL('/', location.href).href;
     const out = [];
     for (const family of families) {
-      const w = new Worker('/js/open-flow-worker.js', { type: 'module' });
+      const w = new Worker(__tt.url('/js/open-flow-worker.js'), { type: 'module' });
       const lines = [];
       const done = await new Promise((resolve, reject) => {
         w.onerror = e => reject(new Error(e.message || 'the worker failed'));

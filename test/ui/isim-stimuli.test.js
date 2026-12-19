@@ -22,7 +22,7 @@ const MOUNT = async (model = null, bits = false) => {
   const root = document.createElement('div');
   root.className = 'isim';
   const stimBar = document.createElement('div');
-  stimBar.innerHTML = '<span class="isim-stim-st"></span>';
+  stimBar.innerHTML = __tt.html('<span class="isim-stim-st"></span>');
   stimBar.hidden = true;
   const btn = document.createElement('button');
   root.append(stimBar, btn);

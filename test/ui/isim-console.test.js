@@ -14,7 +14,7 @@ const MOUNT = async () => {
   const { mountConsole } = await import('/js/isim-console.js');
   const V = await import('/core/values.js');
   const host = document.createElement('div');
-  host.innerHTML = '<div class="isim-console"></div><input class="cmd"><button class="isim-clear"></button>';
+  host.innerHTML = __tt.html('<div class="isim-console"></div><input class="cmd"><button class="isim-clear"></button>');
   document.body.append(host);
   const calls = [];
   const sig = { name: 'q', path: 'top.q', t: { kind: 'logic', w: 4, s: false }, val: V.fromInt(10, 4), wave: [] };

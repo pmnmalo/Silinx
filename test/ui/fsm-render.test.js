@@ -18,7 +18,7 @@ uiTest('#405 FSM drawing: states, transitions, codes, selection, problems, the s
     const { radiusOf } = await import('/js/fsm-editor.js');
     const { newFsm } = await import('/core/fsm.js');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.innerHTML = '<g class="e"></g><g class="s"></g>';
+    svg.innerHTML = __tt.html('<g class="e"></g><g class="s"></g>');
     document.body.append(svg);
     const M = newFsm('fsm');
     const st = { M, sel: { type: 'trans', id: 't3' }, diags: [{ state: 's2', severity: 'warning' }, { transition: 't4', severity: 'error' }, { state: 's3', severity: 'info' }],
@@ -80,7 +80,7 @@ uiTest('#3882 FSM drawing: a state\'s and a transition\'s outputs one per line, 
     const { normalizeFsm } = await import('/core/fsm.js');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', 800); svg.setAttribute('height', 600);
-    svg.innerHTML = '<g class="e"></g><g class="s"></g>';
+    svg.innerHTML = __tt.html('<g class="e"></g><g class="s"></g>');
     document.body.append(svg);
     const M = normalizeFsm({
       name: 'm', type: 'mealy', inputs: [{ name: 'x', width: 1 }], outputs: [{ name: 'y', width: 1 }, { name: 'count', width: 8 }, { name: 'z', width: 1 }],

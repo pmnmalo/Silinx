@@ -13,6 +13,7 @@ import { scratchEnv, startApp, makeFakes, sleep, HERE, POSIX_ONLY } from './serv
 import { createZip, readZip, textOf } from '../core/zip.js';
 import { spawnSync } from 'node:child_process';
 import { textTag } from '../core/text-tag.js';
+import { workerCsp } from '../server/csp.js';
 const hasOpenssl = () => spawnSync('openssl', ['version'], { stdio: 'ignore' }).status === 0;
 
 const codec = { deflate: d => zlib.deflateRawSync(d), inflate: d => zlib.inflateRawSync(d) };
@@ -765,11 +766,11 @@ test('pages carry a Content-Security-Policy: scripts only from the server and th
   assert.deepEqual(dir['frame-ancestors'], ["'none'"]);
   assert.deepEqual(dir['base-uri'], ["'none'"]);
   // no inline script but the page's own (by hash); no 'unsafe-eval' (#4741: the compiled simulator runs in Try it's
-  // worker, started from its file, which the server sends with no policy of the page's; the Board Emulator's before, #8051)
+  // worker, started from its file, which the server sends with a policy of its own, #7168; the Board Emulator's before, #8051)
   assert.ok(!dir['script-src'].includes("'unsafe-inline'"));
   assert.deepEqual(dir['script-src'].filter(x => !x.startsWith("'sha256-")), ["'self'", "'wasm-unsafe-eval'"]);
   const worker = await fetch(`${app.origin}/js/bench-worker.js`);
-  assert.deepEqual([worker.status, worker.headers.get('content-security-policy')], [200, null]);
+  assert.deepEqual([worker.status, worker.headers.get('content-security-policy')], [200, workerCsp()]);
   // every inline script of index.html is allowed by its hash, nothing else inline
   const html = await r.text();
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
@@ -778,15 +779,16 @@ test('pages carry a Content-Security-Policy: scripts only from the server and th
   assert.ok(fss.readdirSync(path.join(HERE, '..', 'web')).filter(f => f.endsWith('.html')).length > 1);
   for (const page of ['/index.html', '/asm-demo.html']) assert.match((await fetch(app.origin + page)).headers.get('content-security-policy') || '', /script-src 'self'/, page);
   // #6926: style sheets of the server and the page's own inline ones (by hash), no 'unsafe-inline' but for style="…"
-  // attributes; Trusted Types reported (the policy silinx alone), not enforced
+  // attributes; Trusted Types enforced (the policy silinx alone, #7168)
   assert.deepEqual([dir['style-src'], dir['style-src-attr']], [["'self'"], ["'unsafe-inline'"]], 'index.html has no inline <style>');
   const demo = await fetch(app.origin + '/asm-demo.html'), demoHtml = await demo.text();
   const styles = [...new Set([...demoHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`))];
   assert.ok(styles.length >= 1);
   // (its directive compared as text, not through a RegExp built of the hashes, #7295)
   assert.deepEqual(demo.headers.get('content-security-policy').split(/;\s*/).filter(d => d.startsWith('style-src ')), [`style-src 'self' ${styles.join(' ')}`]);
-  assert.equal(r.headers.get('content-security-policy-report-only'), "require-trusted-types-for 'script'; trusted-types silinx");
-  assert.equal((await fetch(app.origin + '/js/app.js')).headers.get('content-security-policy-report-only'), null);
+  assert.deepEqual([dir['require-trusted-types-for'], dir['trusted-types']], [["'script'"], ['silinx']]);
+  assert.equal(r.headers.get('content-security-policy-report-only'), null, 'no longer reported only');
+  for (const page of ['/asm-demo.html', '/schematic-demo.html']) assert.match((await fetch(app.origin + page)).headers.get('content-security-policy'), /; require-trusted-types-for 'script'; trusted-types silinx$/, page);
   // #1236: every response (a page, a script, the API, an error) typed as it says, no referrer, no X-Powered-By
   for (const u of ['/', '/js/app.js', '/api/templates', '/api/projects/Nope']) {
     const h = (await fetch(app.origin + u)).headers;
@@ -796,9 +798,9 @@ test('pages carry a Content-Security-Policy: scripts only from the server and th
     // (#5648: the page cross-origin isolated, its workers given SharedArrayBuffer)
     assert.deepEqual([h.get('cross-origin-opener-policy'), h.get('cross-origin-embedder-policy')], ['same-origin', 'require-corp'], u);
   }
-  // not on the API, the scripts, nor a path outside web/
+  // not on the API nor a path outside web/; web/'s scripts their Workers' (#7168)
   assert.equal((await fetch(app.origin + '/api/templates')).headers.get('content-security-policy'), null);
-  assert.equal((await fetch(app.origin + '/js/app.js')).headers.get('content-security-policy'), null);
+  assert.equal((await fetch(app.origin + '/js/app.js')).headers.get('content-security-policy'), workerCsp());
   const { pageCsp } = await import('../server/server.js');
   assert.equal(pageCsp(path.join(HERE, '..', 'README.md')), null);
   assert.equal(pageCsp(path.join(HERE, '..', 'web', '..', 'docs', 'x.html')), null);
@@ -845,9 +847,9 @@ test('static files outside web/: the app\'s assets only, with a CSP that runs no
     assert.equal(r.headers.get('content-security-policy'), csp, u);
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff', u);
   }
-  // web/'s pages keep theirs, its scripts none (a module's own CSP would not apply to the page anyway)
+  // web/'s pages keep theirs, its scripts their Workers' (#7168: a module's own CSP does not apply to the page)
   assert.match((await fetch(app.origin + '/')).headers.get('content-security-policy'), /script-src 'self'/);
-  assert.equal((await fetch(app.origin + '/js/app.js')).headers.get('content-security-policy'), null);
+  assert.equal((await fetch(app.origin + '/js/app.js')).headers.get('content-security-policy'), workerCsp());
 });
 
 test('#5484 the PIC24 emulator\'s code (packages/silinx-pic24/src): its .js files, as the other packages\'; nothing else, no traversal out of it', async () => {

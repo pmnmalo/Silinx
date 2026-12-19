@@ -15,7 +15,7 @@ uiTest('Boolean Algebra: its own icon in the Tools menu, New Source, the Design 
   await page.openProject('AlgIco');
   const svg = await page.eval(async () => {
     const { icons } = await import('/js/icons.js');
-    const norm = (x) => { const e = document.createElement('span'); e.innerHTML = x; return e.innerHTML; };   // as the DOM writes it
+    const norm = (x) => { const e = document.createElement('span'); e.innerHTML = __tt.html(x); return e.innerHTML; };   // as the DOM writes it
     return { algebra: norm(icons.algebra), old: norm(icons.truthtable) };
   });
   assert.ok(svg.algebra.includes('#d62728') && !svg.algebra.includes('<text'), 'Ā·B drawn (its letters no text of the rows)');

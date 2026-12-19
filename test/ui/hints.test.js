@@ -35,7 +35,7 @@ uiTest('latch warning with its explanation in the Warnings tab and the editor to
   await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.vhd' && window.Silinx.active.editor);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   const checkSyntax = async (re) => {
-    await page.eval(() => { document.getElementById('console-log').innerHTML = ''; });
+    await page.eval(() => { document.getElementById('console-log').replaceChildren(); });
     await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
     await page.waitConsole(re);
   };
@@ -145,7 +145,7 @@ uiTest('Verilog: unused bits of an input bus, names that differ only in case, Si
   await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.v'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.v' && window.Silinx.active.editor);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  await page.eval(() => { document.getElementById('console-log').innerHTML = ''; });
+  await page.eval(() => { document.getElementById('console-log').replaceChildren(); });
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" completed successfully with 4 warning\(s\)/);
   const lines = (await page.consoleText()).split('\n').filter((l) => l.startsWith('WARNING:'));
@@ -199,7 +199,7 @@ uiTest('inout port neither read nor driven: Inout <io> is never assigned., with 
     await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [`xc3s250e/src/top.${ext}`]);
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
     await page.click('#console-tabs .tab[data-page=console]');
-    await page.eval(() => { document.getElementById('console-log').innerHTML = ''; });
+    await page.eval(() => { document.getElementById('console-log').replaceChildren(); });
     await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
     await page.waitConsole(/Process "Check Syntax" completed successfully with 1 warning\(s\)/);
     assert.deepEqual((await page.consoleText()).split('\n').filter((l) => l.startsWith('WARNING:')),

@@ -200,7 +200,7 @@ uiTest('#4484 the Engineering notation\'s bars on a state diagram\'s arcs and an
       const { drawSvgBarsIn } = await import('/js/overbar.js');
       const box = document.createElement('div');
       box.style.display = 'none';
-      box.innerHTML = '<svg width="200" height="40"><text class="t" x="10" y="25" style="font: 14px monospace"></text></svg>';
+      box.innerHTML = __tt.html('<svg width="200" height="40"><text class="t" x="10" y="25" style="font: 14px monospace"></text></svg>');
       document.body.append(box);
       box.querySelector('.t').textContent = w;
       drawSvgBarsIn(box, '.t');

@@ -216,7 +216,9 @@ const examples = templates('examples');
 const plugin = {
   name: 'silinx-standalone',
   setup(b) {
-    b.onResolve({ filter: /^\/(core|packages)\// }, a => ({ path: path.join(ROOT, a.path) }));
+    // (its real path, as esbuild resolves a relative import's: a module imported both ways is one module, never two
+    // copies, whose state would split, the Trusted Types policy made twice, #7168, when the checkout's folders are links)
+    b.onResolve({ filter: /^\/(core|packages)\// }, a => ({ path: fs.realpathSync(path.join(ROOT, a.path)) }));
     // (an npm package's file by the path the server serves it at: the System's worker's avr8js, #4701)
     b.onResolve({ filter: /^\/vendor\/npm\// }, a => ({ path: path.join(ROOT, 'node_modules', a.path.slice('/vendor/npm/'.length)) }));
     // (CodeMirror's style sheets constructed, not <style> elements, #6926: web/index.html's import map's scope)

@@ -76,7 +76,7 @@ const cursorOn = (page, word, k = 0) => page.eval((w, n) => {
 }, word, k);
 const dlgText = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('.dlg-body').innerText);
 const checkSyntax = async (page, re) => {
-  await page.eval(() => { document.getElementById('console-log').innerHTML = ''; });
+  await page.eval(() => { document.getElementById('console-log').replaceChildren(); });
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(re);
 };

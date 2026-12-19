@@ -16,7 +16,7 @@ const MOUNT = async () => {
   const { mountObjects } = await import('/js/isim-objects.js');
   const V = await import('/core/values.js');
   const host = document.createElement('div');
-  host.innerHTML = '<div class="isim-obj-scope"></div><table class="isim-objs"><tbody></tbody></table>';
+  host.innerHTML = __tt.html('<div class="isim-obj-scope"></div><table class="isim-objs"><tbody></tbody></table>');
   document.body.append(host);
   const calls = [];
   const logic = (w) => ({ kind: 'logic', w, s: false, ...(w === 1 ? { scalar: true } : {}) });

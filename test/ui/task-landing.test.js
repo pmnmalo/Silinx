@@ -22,7 +22,7 @@ const landing = (page) => page.eval(async () => {
   if (e.hidden || !e.getClientRects().length) return null;
   const { icons } = await import('/js/icons.js'), { DESIGN_ICON } = await import('/js/tasks.js');
   const shapes = (svg) => [...svg.querySelectorAll('*')].map((s) => `${s.localName}:${[...s.attributes].map((a) => `${a.name}=${a.value}`).sort().join(',')}`).join(';');
-  const parse = (markup) => new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
+  const parse = (markup) => new DOMParser().parseFromString(__tt.html(markup), 'image/svg+xml').documentElement;
   const ICONS = { home: icons.mHome, pen: DESIGN_ICON, wave: icons.mWave, bolt: icons.mBolt, branch: icons.mCollab };
   const ico = Object.keys(ICONS).find((k) => shapes(parse(ICONS[k])) === shapes(e.querySelector('.ico svg')));
   return [e.querySelector('h2').textContent, e.querySelector('p').textContent, ico, [...e.querySelectorAll('button')].filter((b) => b.getClientRects().length).length];

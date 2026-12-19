@@ -19,9 +19,9 @@ const MOUNT = async () => {
   const { normalizeDoc, symbolPins, netlist } = await import('/core/schdoc.js');
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
-  svg.innerHTML = '<g class="se-sheet"></g><g class="se-content"></g><g class="se-overlay"></g>';
+  svg.innerHTML = __tt.html('<g class="se-sheet"></g><g class="se-content"></g><g class="se-overlay"></g>');
   const tb = document.createElement('div'), status = (await import('/js/status-line.js')).statusLine('se-status');
-  tb.innerHTML = ['select', 'wire', 'net', 'io', 'place', 'sim', 'delete', 'rotate', 'mirror', 'mirrorv'].map((a) => `<button data-act="${a}"></button>`).join('');
+  tb.innerHTML = __tt.html(['select', 'wire', 'net', 'io', 'place', 'sim', 'delete', 'rotate', 'mirror', 'mirrorv'].map((a) => `<button data-act="${a}"></button>`).join(''));
   document.body.append(svg, tb, status.el);
   const inv = { id: 'S1', type: 'inv', name: 'U1', x: 200, y: 100 };
   const [I, O] = symbolPins(normalizeDoc({ symbols: [inv] }).symbols[0]);
