@@ -246,7 +246,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(.+): (\S+): the local server cannot program it: (.+)$/, '$1: $2: o servidor local não a pode programar: $3'],
   [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
   [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],
-  [/^(\S+): a MicroPython node is not programmed by Silinx yet: copy its \.py files with mpremote$/, '$1: um nó MicroPython ainda não é programado pelo Silinx: copie os seus ficheiros .py com o mpremote'],
+  [/^(\S+): it has no program \(a \.py of its folder, its Program\)$/, '$1: não tem programa (um .py da sua pasta, o seu Programa)'],
   // (an FPGA node's model, #5612)
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],
   // (a model with a cell that has no model, not run, #8135)

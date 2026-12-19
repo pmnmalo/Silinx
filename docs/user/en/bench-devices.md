@@ -361,6 +361,12 @@ is read back and compared. The browser edition always does so (its FPGA devices 
 now); with the local server, **Program** of an Arduino whose board it does not see offers **Web Serial…** in its
 *Choose the Board* window.
 
+A Raspberry Pi Pico's, a Pico 2's or an ESP32's MicroPython program is written on its board over MicroPython's raw REPL,
+as mpremote does it, with nothing to install: its program (its top) as `main.py`, its folder's other `.py` files at
+their places, each read back and compared, then the board restarts its program. The local server opens the board's
+serial port through arduino-cli; the browser through Web Serial, the same way as an Arduino's. The board must already
+run MicroPython (its firmware put on it once, as its maker says).
+
 ## Step by step: the uart-avr example
 
 1. New Project ▸ **Multi-device**, Example **Example: uart-avr**, Finish. Its bench opens in its component view: `uno` (an

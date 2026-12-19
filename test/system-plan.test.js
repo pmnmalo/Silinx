@@ -108,9 +108,12 @@ test('#5489 an Arduino node with a .hex and no sketch: given; its firmware missi
   assert.equal(planLine(systemBuildPlan(sys(UNO), { files: [] }).nodes[0]), 'uno: not buildable (its firmware uno/hello.hex is missing and there is no sketch to compile); programmed by avrdude (arduino-cli upload)');
   assert.equal(planLine(systemBuildPlan(sys({ ...UNO, firmware: undefined }), { files: [] }).nodes[0]), 'uno: not buildable (no sketch in its folder uno/ (an .ino: write one, its program, calling its drawings\' <module>_init() and <module>_tick())); programmed by avrdude (arduino-cli upload)');
   const py = { ...UNO, lang: 'micropython', firmware: undefined };
-  assert.equal(planLine(systemBuildPlan(sys(py), { files: ['uno/main.py', 'uno/lib.py'] }).nodes[0]), 'uno: nothing to build (a MicroPython program runs as it is); programmed over its raw REPL (mpremote)');
+  assert.equal(planLine(systemBuildPlan(sys(py), { files: ['uno/main.py', 'uno/lib.py'] }).nodes[0]), 'uno: nothing to build (a MicroPython program runs as it is); its image uno/main.py, programmed over its raw REPL');
+  // (#8945: its program its top, else its folder's main.py, else none)
+  assert.equal(systemBuildPlan(sys({ ...py, firmware: 'uno/lib.py' }), { files: ['uno/main.py', 'uno/lib.py'] }).nodes[0].image, 'uno/lib.py');
+  assert.equal(systemBuildPlan(sys(py), { files: ['uno/lib.py'] }).nodes[0].image, null);
   assert.deepEqual(systemBuildPlan(sys(py), { files: ['uno/main.py', 'uno/lib.py'] }).nodes[0].sources, ['uno/lib.py', 'uno/main.py']);
-  assert.equal(planLine(systemBuildPlan(sys(py), { files: [] }).nodes[0]), 'uno: nothing to build (no .py in its folder uno/ yet); programmed over its raw REPL (mpremote)');
+  assert.equal(planLine(systemBuildPlan(sys(py), { files: [] }).nodes[0]), 'uno: nothing to build (no .py in its folder uno/ yet); programmed over its raw REPL');
   assert.equal(planLine(systemBuildPlan(sys({ ...UNO, board: 'nope' }), { files }).nodes[0]), 'uno: not buildable (no microcontroller board \'nope\')');
 });
 

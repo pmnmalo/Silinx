@@ -5,7 +5,8 @@
 // override of the match (Skip: not programmed); then the local server's job (POST /projects/:p/program-system,
 // server/bench-program.js), its lines in the console as a run of their own. An Arduino node is loaded over Web Serial
 // in the browser (#5448, web/js/bench-serial-program.js): in the browser edition, and in the local server's Program
-// Node when the user chooses Web Serial for its board; an STM32 board's through its ST-Link over WebUSB, or the Blue Pill's
+// Node when the user chooses Web Serial for its board, a MicroPython node's program over its raw REPL the same way (#8945,
+// web/js/bench-repl-program.js); an STM32 board's through its ST-Link over WebUSB, or the Blue Pill's
 // serial bootloader over Web Serial (#6647, web/js/bench-stm32-program.js), the way chosen in a dialog before its node
 // (its click the browser's chooser's); an FPGA device over the board's USB (WebUSB), built first when it is not (#7984, web/js/bench-fpga-program.js). An
 // MSP430 LaunchPad's eZ-FET is not reached from a browser (#6648): its .hex offered for UniFlash, in the browser edition
@@ -23,6 +24,8 @@ import { shownSystem } from './design-bench.js';
 import { hasWebSerial, programOverWebSerial } from './bench-serial-program.js';
 import { isTrusted, untrustedMessage } from '/core/trust.js';
 
+// a MicroPython step's entry for overWebSerial (its image and its sources, #8945), or none
+const replEntry = s => (s.programmer === 'repl' ? { [s.id]: s } : {});
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
 const WAY_BUTTONS = { stlink: 'ST-Link (WebUSB)…', bootloader: 'its serial bootloader (Web Serial)…' };
@@ -101,6 +104,13 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
       nodes.push(r);
       // (its error, as it said it)
       const said = (l, c) => { const m = new RegExp(`^ERROR: ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
+      // (a MicroPython node's program over its raw REPL, #8945)
+      if (entries[id]?.programmer === 'repl') {
+        const { programReplHere, REPL_WEB_PROGRAMMER } = await import('./bench-repl-program.js');
+        Object.assign(r, { programmer: REPL_WEB_PROGRAMMER, error: null });
+        if (await programReplHere({ project: S.project.name, node, e: entries[id], log: said })) { done.push(id); r.status = 'programmed'; } else failed.push(id);
+        continue;
+      }
       // (an FPGA device over its board's USB, #7984)
       if (entries[id]) {
         const { programFpgaHere, WEBUSB_PROGRAMMER } = await import('./bench-fpga-program.js');
@@ -127,8 +137,8 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
 }
 
 // the browser edition's Program All / Program Node: the FPGA devices over their boards' USB (#7984), the Arduino nodes over
-// Web Serial, the STM32 boards' over WebUSB or Web Serial (#6647), the others refused (a PIC24's and a MicroPython node's
-// not by Silinx yet; a CircuitPython node's copied by hand, #5697)
+// Web Serial, the STM32 boards' over WebUSB or Web Serial (#6647), a MicroPython node's over its raw REPL on Web Serial
+// (#8945), the others refused (a PIC24's not by Silinx yet; a CircuitPython node's copied by hand, #5697)
 async function inBrowser(name, node) {
   const sys = shownSystem()?.system;
   if (!sys) { logError(`${name}: the bench is not open`); return false; }
@@ -139,7 +149,7 @@ async function inBrowser(name, node) {
   const refused = {}, ids = [], images = {}, entries = {};
   const { fpgaRefusal } = steps.some(e => e.programmer === 'jtag') ? await import('./bench-fpga-program.js') : {};
   for (const e of steps) {
-    if (e.programmer === 'jtag') entries[e.id] = e;
+    if (['jtag', 'repl'].includes(e.programmer)) entries[e.id] = e;
     const why = e.programmer === 'jtag' ? fpgaRefusal(e, programRefusal)
       : e.programmer === 'circuitpy' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} as code.py, with its folder's other .py files, to the Pico's CIRCUITPY drive`
         : e.programmer === 'microbit' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} to the micro:bit's MICROBIT drive`
@@ -166,7 +176,8 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
   try { plan = await api.programPlan(S.project.name, node); } catch (e) { logError(`${name}: ${e.message}`); return false; }
   // (an Arduino's Program Node whose board the local server does not see: Web Serial offered, #5448)
   const lone = node !== '*' && plan.steps[0];
-  const web = !!lone && lone.kind === 'mcu' && lone.programmer === 'avrdude' && !!lone.image && (lone.choose || /has no serial port/.test(lone.refused || '')) && hasWebSerial();
+  // (#8945: a MicroPython node's too, over its raw REPL)
+  const web = !!lone && lone.kind === 'mcu' && ['avrdude', 'repl'].includes(lone.programmer) && !!lone.image && (lone.choose || /has no serial port/.test(lone.refused || '')) && hasWebSerial();
   // (an STM32's Program whose board the local server does not see, or with no OpenOCD there: from this browser, #6647)
   if (lone?.programmer === 'stlink' && lone.image && (lone.choose || lone.tool?.available === false)) {
     const why = lone.tool?.available === false ? `the local server has no OpenOCD (${lone.tool.reason})` : 'the local server does not see its board';
@@ -180,13 +191,13 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
     return false;
   }
   if (web && !lone.choose) {
-    if (await pickBoard(lone, [], true) === WEB_SERIAL) return overWebSerial(name, [lone.id], { [lone.id]: lone.image });
+    if (await pickBoard(lone, [], true) === WEB_SERIAL) return overWebSerial(name, [lone.id], { [lone.id]: lone.image }, {}, replEntry(lone));
     return false;
   }
   const chosen = {};
   for (const s of plan.steps.filter(x => x.choose)) {
     const key = await pickBoard(s, plan.devices, web);
-    if (key === WEB_SERIAL || key === BROWSER) return overWebSerial(name, [s.id], { [s.id]: s.image });
+    if (key === WEB_SERIAL || key === BROWSER) return overWebSerial(name, [s.id], { [s.id]: s.image }, {}, replEntry(s));
     if (key != null && key !== STORED) chosen[s.id] = key;
   }
   procState.busy = true;

@@ -1,7 +1,8 @@
 // A System's programming steps (#5489's part 3, #5447, core/bench-program.js): over the build plan and the boards
 // matched by their USB id, in the plan's order; a board chosen by hand in place of the match; the refusals (not built, no
-// board, two boards, a PIC24, a MicroPython node, an Arduino with no serial port) and the warnings (out of date, a board
-// chosen by hand), their exact lines; a programmer's option that picks the board by its serial number.
+// board, two boards, a PIC24, a MicroPython node with no program, an Arduino with no serial port) and the warnings (out of date, a board
+// chosen by hand), their exact lines; a programmer's option that picks the board by its serial number; a MicroPython
+// node's board by its USB id, over its raw REPL (#8945).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { programSteps, stepLine, toolBoard, deviceByKey, programRefusal, summaryLines } from '../core/bench-program.js';
@@ -42,7 +43,7 @@ test('#5489 the refusals and warnings: no board, two boards, not built, out of d
   const pic = { nodes: [entry('pic', 'mcu', { programmer: 'pickit', image: 'pic/blink.hex', state: 'given' }), entry('py', 'mcu', { programmer: 'repl', image: null, state: 'nothing to build' }), entry('t', 'mcu', { programmer: 'avrdude', state: 'not buildable', reason: 'no sketch in its folder t/' })] };
   assert.deepEqual(steps([], {}, pic).map(stepLine), [
     'pic: not programmed: a PIC24 is not programmed by Silinx yet: load its pic/blink.hex with MPLAB IPE',
-    'py: not programmed: a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote',
+    'py: not programmed: it has no program (a .py of its folder, its Program)',
     't: not programmed: it cannot be programmed: no sketch in its folder t/']);
   // (an Uno seen by the system with no serial port: arduino-cli's list did not give one)
   const [, np] = steps([ADEPT, { ...UNO_A, port: undefined }]);
@@ -52,7 +53,9 @@ test('#5489 the refusals and warnings: no board, two boards, not built, out of d
 test('#5581 programRefusal: why a plan\'s entry is not programmed (the Implement tree\'s tip of a disabled Program Node), or null', () => {
   assert.equal(programRefusal({ programmer: 'pickit', image: 'pic/blink.hex' }), 'a PIC24 is not programmed by Silinx yet: load its pic/blink.hex with MPLAB IPE');
   assert.equal(programRefusal({ programmer: 'pickit', image: null }), 'a PIC24 is not programmed by Silinx yet: load its .hex with MPLAB IPE');
-  assert.equal(programRefusal({ programmer: 'repl' }), 'a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote');
+  // (#8945: a MicroPython node programmed over its raw REPL, refused only with no program)
+  assert.equal(programRefusal({ programmer: 'repl' }), 'it has no program (a .py of its folder, its Program)');
+  assert.equal(programRefusal({ programmer: 'repl', image: 'pico/main.py', state: 'nothing to build' }), null);
   assert.equal(programRefusal({ programmer: null, state: 'nothing to build' }), 'it has nothing to program (nothing to build)');
   assert.equal(programRefusal({ programmer: 'jtag', state: 'up to date' }), null);
   assert.equal(programRefusal({ programmer: 'avrdude', state: 'out of date' }), null, 'programmed, warned');
@@ -112,4 +115,22 @@ test('#8487 a shared serial number: a board picked by its port; a JTAG or ST-Lin
   const plan = { nodes: [entry('bp', 'mcu', { programmer: 'stlink', image: 'bp/main.elf' })] };
   const [b] = steps([ST, { ...ST, port: '/dev/cu.usbmodem302' }], { chosen: { bp: '/dev/cu.usbmodem301' } }, plan, { nodes: [BP] });
   assert.equal(b.refused, 'its board\'s serial number STV2 is another connected board\'s too: its programmer cannot pick it (USB 0483:3748, serial STV2 (port /dev/cu.usbmodem301))');
+});
+
+test('#8945 a MicroPython node: its board matched by MicroPython\'s USB id, its program and its folder\'s .py, over its raw REPL; an ESP32 by its USB-UART; no serial port refused', () => {
+  const PICO = { id: 'pico', kind: 'mcu', board: 'pico', lang: 'micropython', interfaces: [] }, ESP = { id: 'esp', kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython', interfaces: [] };
+  const RP = { vendor: '2e8a', product: '0005', serial: 'E661', port: '/dev/cu.usbmodem2101' }, CP = { vendor: '10c4', product: 'ea60', serial: '0001', port: '/dev/cu.usbserial-0001' };
+  const plan = { nodes: [entry('pico', 'mcu', { programmer: 'repl', image: 'pico/main.py', sources: ['pico/lib/lcd.py', 'pico/main.py'], state: 'nothing to build' }),
+    entry('esp', 'mcu', { programmer: 'repl', image: 'esp/main.py', sources: ['esp/main.py'], state: 'nothing to build' })] };
+  const [p, e] = steps([CP, RP], {}, plan, { nodes: [PICO, ESP] });
+  assert.deepEqual([p.device, p.refused, p.sources], [RP, null, ['pico/lib/lcd.py', 'pico/main.py']]);
+  assert.equal(stepLine(p), 'pico: pico/main.py as main.py on USB 2e8a:0005, serial E661 (port /dev/cu.usbmodem2101), over its raw REPL');
+  assert.equal(stepLine(e), 'esp: esp/main.py as main.py on USB 10c4:ea60, serial 0001 (port /dev/cu.usbserial-0001), over its raw REPL');
+  // (a port picks it: two boards of one serial number, as the Arduinos')
+  const [q] = steps([RP, { ...RP, port: '/dev/cu.usbmodem2102' }], { chosen: { pico: '/dev/cu.usbmodem2102' } }, plan, { nodes: [PICO, ESP] });
+  assert.deepEqual([q.refused, q.device.port], [null, '/dev/cu.usbmodem2102']);
+  const [n] = steps([{ ...RP, port: undefined }], {}, plan, { nodes: [PICO, ESP] });
+  assert.equal(n.refused, 'its board (USB 2e8a:0005, serial E661) has no serial port: arduino-cli\'s board list does not see it');
+  const [none] = steps([], {}, plan, { nodes: [PICO, ESP] });
+  assert.deepEqual([stepLine(none), none.choose], ['pico: not programmed: no board connected for it (Raspberry Pi Pico, USB 2e8a:0005)', true]);
 });
