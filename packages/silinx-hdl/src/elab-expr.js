@@ -72,7 +72,7 @@ function refNode(E, entry, name) {
 }
 
 // a time literal's value (IEEE 1800-2017 5.8): in the scope's time unit, rounded to its precision (in ps, as theirs)
-const PS = { s: 1e12, ms: 1e9, us: 1e6, ns: 1e3, ps: 1, fs: 1e-3 };
+const PS = Object.freeze({ __proto__: null, s: 1e12, ms: 1e9, us: 1e6, ns: 1e3, ps: 1, fs: 1e-3 });   // (no prototype: read by a key of the source, #9068)
 function timeLiteral(E, e) {
   const prec = E.timePrec ?? E.timeUnit;
   return Math.round(e.value * PS[e.unit] / prec) * prec / E.timeUnit;

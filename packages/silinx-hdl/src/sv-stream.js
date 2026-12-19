@@ -15,7 +15,7 @@ import { SimError, doAssign, evalE } from './interp.js';
 import * as V from './values.js';
 
 // the slice sizes of the built-in types a slice names ({<< byte {…}})
-const SIZES = { byte: 8, shortint: 16, int: 32, longint: 64, integer: 32, bit: 1, logic: 1, reg: 1 };
+const SIZES = Object.freeze({ __proto__: null, byte: 8, shortint: 16, int: 32, longint: 64, integer: 32, bit: 1, logic: 1, reg: 1 });   // (no prototype, #9068)
 const WHAT = '{<< …}';
 
 // the kind of t a stream holds: 'vec' (a vector, its w bits), 'str', 'array' (fixed: len elements), 'queue', or null
