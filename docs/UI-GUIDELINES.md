@@ -413,7 +413,8 @@ the bench's SVG drawing, which Try it and I/O Pin Planning's Board view draw too
   the connectors on their edges, the chips, the jumpers), with the silkscreen's names;
 - the parts' own look: a slide switch, a push button, an LED's colour, a seven-segment display as the board's;
 - our own drawing, after the board's photos and its reference manual: never a photo or the maker's artwork, no maker's
-  logo;
+  logo nor its name (#8956: the board's own name stays, ARTY A7, UNO, MachXO3LF Starter Kit; a chip's markings are the
+  chip's);
 - what the board lacks and an example needs (a display, LEDs, switches) on the connectors the board's data puts them
   on, drawn beside the board (a Pmod's module, a breadboard on its header), not on it.
 - the design's signals always shown (#8070), wherever the board is drawn (I/O Pin Planning, the bench in design and

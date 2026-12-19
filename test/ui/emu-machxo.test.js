@@ -79,7 +79,8 @@ uiTest('#6184 the MachXO3LF Starter Kit drawn as the real board on the bench: it
   assert.ok(topToBottom(g, [...dips, 'btn_n0']) && g.sw_n0.y > g.led_n7.y && dips.every((n) => g[n].w > 2 * g[n].h));   // (their sliders across)
   assert.deepEqual(await silkOf(page, await boardArtOf(page, node)), range(8, (k) => `D${2 + k}`));
   const xs = await boardArtTexts(page, node);
-  for (const t of ['LATTICE', 'MachXO3LF Starter Kit', 'MachXO3', 'LCMXO3LF-6900C', 'FTDI', '12MHz', 'J1', 'J2', 'J3', 'J4', 'J6', 'J7', 'J8', 'D1', 'SW1', 'SW2', 'U5', 'X1', 'PROTOTYPE AREA']) assert.ok(t in xs, t);
+  for (const t of ['MachXO3LF Starter Kit', 'MachXO3', 'LCMXO3LF-6900C', 'FTDI', '12MHz', 'J1', 'J2', 'J3', 'J4', 'J6', 'J7', 'J8', 'D1', 'SW1', 'SW2', 'U5', 'X1', 'PROTOTYPE AREA']) assert.ok(t in xs, t);
+  assert.deepEqual(Object.keys(xs).filter((t) => /lattice/i.test(t)), [], 'no maker\'s name (#8956)');
   assert.ok(xs.J3[1] < xs.J4[1] && xs.J4[1] < xs.J6[1] && xs.J6[1] < xs.J8[1] && xs.FTDI[0] < xs.MachXO3[0] && xs.J2[0] < xs.FTDI[0]);
   noWarnings(page);
 });

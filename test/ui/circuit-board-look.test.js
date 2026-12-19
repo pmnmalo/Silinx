@@ -79,6 +79,7 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
     return svgSnapshot(svg, world, { l: -400, t: -200, r: 3000, b: 1000 }).svg;
   }, ED);
   assert.deepEqual(['BASYS 2', 'NEXYS 2', 'ZYBO Z7', 'UNO', 'NANO', 'ATmega328P'].filter((t) => !snap.includes(`>${t}<`)), []);
+  assert.ok(!/>ARDUINO</.test(snap), 'no maker\'s name on the Uno (#8956)');
   assert.equal(/foreignObject/i.test(snap), false);
   // the Explorer's Part info: its headers' holes, the PIC24's pins
   const xAt = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=X1] .circ-board-body`).getBoundingClientRect(); return { x: r.left + r.width * 0.2, y: r.top + r.height * 0.8 }; }, ED);
