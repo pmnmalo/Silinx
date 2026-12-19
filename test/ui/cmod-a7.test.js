@@ -86,7 +86,8 @@ uiTest('#6636 the bench\'s Try it: the Cmod A7 drawn as the real board, its LEDs
   // the 48 DIP pins and the Pmod's 12 pads; the silkscreen's names
   assert.equal(await page.eval((s) => document.querySelectorAll(`${s} .emu-pcb-art circle[r="9"]`).length, sel), 48);
   const texts = Object.keys(await boardArtTexts(page, node));
-  for (const t of ['CMOD A7', 'DIGILENT INC.', 'XILINX', 'ARTIX-7', 'XC7A35T', 'FTDI', 'BTN0', 'BTN1', 'LD0', 'LD1', 'LD2', 'DONE', 'JA', 'VU', 'GND', '1', '24', '25', '48']) assert.ok(texts.includes(t), t);
+  for (const t of ['CMOD A7', 'XILINX', 'ARTIX-7', 'XC7A35T', 'FTDI', 'BTN0', 'BTN1', 'LD0', 'LD1', 'LD2', 'DONE', 'JA', 'VU', 'GND', '1', '24', '25', '48']) assert.ok(texts.includes(t), t);
+  assert.deepEqual(texts.filter((t) => /digilent/i.test(t)), [], 'no maker\'s name (#8956)');
   const silk = () => page.eval((s) => [...document.querySelectorAll(`${s} .circ-bd-silk`)].map((e) => e.textContent), sel);
   assert.deepEqual(await silk(), ['(B18)', '(A18)', '(A17)', '(C16)', '(C17 B16 B17)']);
   // BTN0 held on the drawing: LD1 lit; let go: dark

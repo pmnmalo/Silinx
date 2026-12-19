@@ -46,7 +46,7 @@ export function machxo3SkArt(board) {
     <rect x="22" y="462" width="14" height="9" fill="#2a5ad8"/>${text(46, 470, 'D1', { size: 8, anchor: 'start' })}
     ${ic(150, 300, 120, 120, ['FTDI', 'FT2232H'], 9)}${text(210, 444, 'FTDI Chip', { size: 10 })}
     <rect x="290" y="440" width="44" height="22" rx="4" fill="#d8dbe0" stroke="#7b8088"/>${text(312, 455, '12MHz', { size: 7, weight: 'normal', fill: '#333' })}${text(312, 478, 'X1', { size: 8 })}
-    ${text(470, 214, 'LATTICE', { size: 14 })}${text(470, 238, /^lcmxo3l-/.test(board.device?.part || '') ? 'MachXO3L Starter Kit' : 'MachXO3LF Starter Kit', { size: 11, weight: 'normal' })}
+    ${text(470, 238, /^lcmxo3l-/.test(board.device?.part || '') ? 'MachXO3L Starter Kit' : 'MachXO3LF Starter Kit', { size: 11, weight: 'normal' })}
     ${ic(392, 262, 156, 156, ['MachXO3', (board.device?.part || 'lcmxo3lf-6900c').toUpperCase()], 9)}${text(470, 438, 'U5', { size: 9 })}
     ${proto}${text(626, 470, 'PROTOTYPE AREA', { size: 8, rotate: true, weight: 'normal' })}
     <rect x="${DIP_X - 26}" y="${DIP_Y(0) - 12}" width="52" height="84" rx="2" fill="#2b5fd0" stroke="#173a86"/>${text(DIP_X - 34, DIP_Y(0) + 4, 'SW2', { size: 9, anchor: 'end' })}

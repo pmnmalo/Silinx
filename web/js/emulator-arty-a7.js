@@ -62,7 +62,6 @@ export function artyA7Art(board) {
     ${header(822, 349, 2, 3)}${silk(843, 340, 'J6', 7)}${silk(870, 382, 'SPI', 6, { anchor: 'start' })}${jumper(862, 264, 'CK RST')}
     <g transform="rotate(45 542 376)">${ic(487, 321, 110, 110, ['ARTIX-7', part], 10)}</g>
     ${ic(711, 314, 86, 128, ['DDR3L'], 8)}${silk(754, 306, 'IC7', 6)}
-    <path d="M 676 278 l 11 -20 l 11 20 z" fill="none" stroke="${INK}" stroke-width="3"/>${silk(772, 278, 'DIGILENT', 22, { weight: 'bold' })}
     ${silk(382, 280, 'ARTY', 34, { weight: 'bold' })}<rect x="455" y="251" width="63" height="34" fill="${INK}"/>${silk(486, 280, 'A7', 28, { weight: 'bold', fill: '#fbfbf8' })}
     ${Array.from({ length: 4 }, (_, i) => `<rect x="${SW_X(i) - 25}" y="${SW_Y - 49}" width="50" height="98" rx="2" fill="#1c1c1c"/>`).join('')}
     ${Array.from({ length: 4 }, (_, i) => `<rect x="${BTN_X(i) - 22}" y="${BTN_Y - 22}" width="44" height="44" rx="2" fill="#d5d7da" stroke="${GREY}"/>`).join('')}

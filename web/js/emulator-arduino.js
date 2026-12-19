@@ -49,7 +49,7 @@ export function arduinoArt(board) {
         + `<rect x="30" y="14" width="22" height="22" rx="2" fill="${C.metal}"/><circle cx="41" cy="25" r="6" fill="${C.dark}"/>`
         + ic(120, 90, 34, 34, ['16U2'], 6) + ic(200, 250, 250, 46, [board.mcu, mhz])
         + `<rect x="444" y="160" width="30" height="44" rx="2" fill="${C.black}"/>` + svgText(459, 216, 'ICSP', { size: 7, fill: C.silk })
-        + svgText(320, 160, 'UNO', { size: 30, fill: C.silk }) + svgText(320, 184, 'ARDUINO', { size: 13, fill: C.silk })
+        + svgText(320, 160, 'UNO', { size: 30, fill: C.silk })
         + svgText(xy(7.5, 19).x, 302, 'POWER', { size: 8, fill: C.silk }) + svgText(xy(15.5, 19).x, 302, 'ANALOG IN', { size: 8, fill: C.silk }))
     + svgText(l.x - 14, l.y + 4, 'L', { size: 9, fill: C.silk }) + svgText(on.x - 18, on.y + 4, 'ON', { size: 9, fill: C.silk })
     + labels;

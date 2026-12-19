@@ -49,7 +49,6 @@ export function cmodA7Art(board) {
     ${ic(280, 146, 42, 44)}
     <rect x="343" y="152" width="28" height="32" rx="2" fill="#c9b48a" stroke="#8c7a55"/>
     ${ic(376, 49, 143, 143, ['ARTIX-7', (board.device?.part || 'XC7A35T').toUpperCase()], 11)}
-    ${text(490, 214, 'DIGILENT INC.', { size: 14, weight: 'normal' })}
     ${ic(564, 44, 49, 28)}
     ${ic(554, 86, 86, 112, ['ISSI', 'IS61WV5128'], 7)}
     ${ic(658, 44, 40, 54)}
