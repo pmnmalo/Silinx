@@ -55,6 +55,7 @@ function refNode(E, entry, name) {
     case 'prop': case 'sprop': return svClasses(ElabError).propRef(E, entry, name, E.at);   // (a class's property in its method, C::x, #8804)
     case 'super': return svClasses(ElabError).superRef(E, entry);   // (this, as its base class)
     case 'clocking': return svClasses(ElabError).clockingRef(entry);   // (a clocking block, #8836)
+    case 'node': return entry.node;   // (a value bound to its node: a constraint's object, this, #8665)
   }
   return null;
 }

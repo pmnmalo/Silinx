@@ -10,7 +10,7 @@
 // constraints and its with block's: one solver per object, per call and per leaves' values (the engine's randc and its
 // stream stay with it), seeded from the object (its number, or srandom's seed), so a run replays. When the constraints
 // cannot be met, randomize() returns 0, the properties as they were, and a warning names the conflict.
-import { ElabError, bindLvalue, constOf } from './elaborate.js';
+import { ElabError, Scope, bindLvalue, constOf } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
 import { SimError, doAssign, evalE, exec, formatTime, runSync } from './interp.js';
 import { randomizer } from './rand.js';
@@ -50,6 +50,18 @@ function convItems(items, ctx) {
         const names = ns => ns.map(n => { const r = ctx.resolve(n, it.loc); if (!r?.v) throw new ElabError(`solve … before names random properties: '${n}' is not one`, it.loc); return r.v; });
         return { k: 'before', first: names(it.first), then: names(it.then), src };
       }
+      case 'foreach': {
+        // (its items for each element, made when randomize() runs, the array's size known then: checked now on element 0)
+        const vars = it.vars.filter(Boolean);
+        if (it.vars.length !== 1 || vars.length !== 1) throw new ElabError('foreach in a constraint runs over one dimension: foreach (a[i])', it.loc);
+        const arr = bindExpr(ctx.E, it.arr, null, it.loc);
+        if (arr.t.kind !== 'queue') throw new ElabError(`foreach in a constraint runs over a queue or a dynamic array: '${it.arr.name}' is not one`, it.loc);
+        // (its items and their scope held by a function: a walk of the bound tree does not go into them)
+        const at = { E: ctx.E, resolve: ctx.resolve, what: ctx.what, self: ctx.self };
+        const node = { k: 'foreach', arr, src, each: k => eachTree(it, at, k) };
+        checkDist(node.each(0).tree, true);
+        return node;
+      }
       case 'dist': {
         const num = e => BigInt(V.toBig(constOf(ctx.E, bindExpr(ctx.E, e, null, it.loc), it.loc)));
         return { k: 'dist', e: conv(it.e, ctx), src, loc: it.loc, items: it.items.map(d => ({ lo: { k: 'num', v: num(d.lo) }, hi: { k: 'num', v: num(d.hi) }, w: num(d.w), each: d.each })) };
@@ -59,17 +71,37 @@ function convItems(items, ctx) {
   });
 }
 
-// does expression e read a random property (or one of the object's)?
-function readsObject(e, ctx) {
+// does expression e read a random property (or, but random only, one of the object's)?
+function readsObject(e, ctx, random = false) {
   if (!e || typeof e !== 'object') return false;
-  if (Array.isArray(e)) return e.some(x => readsObject(x, ctx));
-  if (e.op === 'ref' && !e.path && !e.name.includes('.')) { const r = ctx.resolve(e.name, null); if (r && (r.v || r.field != null)) return true; }
-  return Object.values(e).some(x => typeof x === 'object' && readsObject(x, ctx));
+  if (Array.isArray(e)) return e.some(x => readsObject(x, ctx, random));
+  if (e.op === 'ref' && !e.path && !e.name.includes('.')) { const r = ctx.resolve(e.name, null); if (r && (r.v || (!random && r.field != null))) return true; }
+  return Object.values(e).some(x => typeof x === 'object' && readsObject(x, ctx, random));
 }
+
+// a foreach's items (it, parsed) for element k: its variable k in them, converted in ctx with leaves of their own
+function eachTree(it, ctx, k) {
+  const v = it.vars[0], leaves = [];
+  const put = x => (Array.isArray(x) ? x.map(put) : !x || typeof x !== 'object' ? x
+    : x.op === 'ref' && x.name === v && !x.path ? { op: 'int', value: String(k) } : Object.fromEntries(Object.entries(x).map(([a, y]) => [a, put(y)])));
+  return { tree: convItems(put(it.body), { ...ctx, leaves, loc: it.loc }), leaves };
+}
+// the tree with its foreach items made for the arrays' elements now (their leaves' values put in)
+function expand(tree, o, ctx) {
+  return tree.flatMap(c => {
+    if (c.k === 'impl') return [{ ...c, body: expand(c.body, o, ctx) }];
+    if (c.k === 'if') return [{ ...c, then: expand(c.then, o, ctx), else: expand(c.else, o, ctx) }];
+    if (c.k !== 'foreach') return [c];
+    const n = evalE(c.arr, ctx).length;
+    return Array.from({ length: n }, (_, k) => { const { tree: t, leaves } = c.each(k); return expand(substIds(t, leaves.map(x => leafValue(x, o, ctx))), o, ctx); }).flat();
+  });
+}
+const hasForeach = tree => tree.some(c => c.k === 'foreach' || (c.k === 'impl' && hasForeach(c.body)) || (c.k === 'if' && hasForeach([...c.then, ...c.else])));
 
 function conv(e, ctx) {
   const loc = ctx.loc;
-  if (!readsObject(e, ctx)) return leaf(bindExpr(ctx.E, e, null, loc), ctx);
+  // (in a constraint block, what reads the object but no random property is a leaf too, this the object, #8665)
+  if (!readsObject(e, ctx, !!ctx.self)) return leaf(bindExpr(ctx.E, e, null, loc), ctx);
   // (e inside {…} as the engine's inside: its bounds and its values drawn from the set; the set's items not random)
   if (e.inside && !readsObject(e.inside.items, ctx)) {
     const one = x => leaf(bindExpr(ctx.E, x, null, loc), ctx);
@@ -121,10 +153,13 @@ export function declareConstraints(CE, cls, decls = []) {
   const vars = randVars(cls);
   cls.randVars = vars;
   cls.cons = new Map(cls.base?.cons);
+  // (the blocks' scope: the class's, this the object randomize() solves for, #8665)
+  const KE = { ...CE, sc: new Scope(CE.sc) };
+  KE.sc.def('this', { kind: 'node', node: { k: 'svc', op: 'rself', t: { kind: 'class', cls, w: 0 } } });
   for (const d of decls) {
     if (decls.filter(x => x.name === d.name).length > 1) throw new ElabError(`constraint '${d.name}' is declared twice in class '${cls.name}'`, d.loc);
     const leaves = [], resolve = classResolve(cls, vars);
-    const ctx = { E: CE, resolve: (n) => resolve(n), leaves, loc: d.loc, what: `constraint ${d.name}` };
+    const ctx = { E: KE, resolve: (n) => resolve(n), leaves, loc: d.loc, what: `constraint ${d.name}`, self: true };
     const tree = d.items.map(it => convItems([it], { ...ctx, loc: it.loc })[0]);
     checkDist(tree);
     cls.cons.set(d.name, { tree, leaves });
@@ -263,12 +298,19 @@ function evalRandomize(n, ctx) {
   const vars = (cls.randVars ?? []).filter(v => !st.randOff?.has(v.name));
   const fixed = new Map((cls.randVars ?? []).filter(v => st.randOff?.has(v.name)).map(v => [v.name, BigInt(V.toBig(o.f[v.i]))]));
   const parts = [...(cls.cons ?? new Map())].filter(([name]) => !st.consOff?.has(name)).map(([, p]) => p).concat(n.with ? [n.with] : []);
-  const vals = parts.map(p => p.leaves.map(x => leafValue(x, o, ctx)));
-  const key = [...vals.map(v => v.join(',')), [...fixed].join(','), [...(st.consOff ?? [])].join(',')].join('|');
+  const was = ctx.rndSelf;
+  ctx.rndSelf = o;
+  let vals, trees;
+  try {
+    vals = parts.map(p => p.leaves.map(x => leafValue(x, o, ctx)));
+    trees = parts.map(p => (hasForeach(p.tree) ? expand(p.tree, o, ctx) : p.tree));
+  } finally { ctx.rndSelf = was; }
+  const made = trees.map((t, k) => (t === parts[k].tree ? '' : JSON.stringify(t, (_, v) => (typeof v === 'bigint' ? `${v}` : v))));
+  const key = [...vals.map(v => v.join(',')), ...made, [...fixed].join(','), [...(st.consOff ?? [])].join(',')].join('|');
   const sk = `${cls.name}|${n.where}|${key}`;   // (each call's own seed, from where it is written)
   let r = st.solvers.get(n.site)?.get(key);
   if (!r) {
-    const tree = parts.flatMap((p, k) => substIds(p.tree, vals[k], fixed));
+    const tree = parts.flatMap((p, k) => substIds(trees[k], vals[k], fixed));
     try {
       r = solver(vars.map(v => ({ name: v.name, width: v.width, signed: v.signed, cyclic: v.cyclic })), tree, mix(st.seed, seedOf(sk)));
     } catch (e) { return failed(cls.name, e, ctx); }
@@ -289,11 +331,12 @@ function failed(what, e, ctx) {
 // std::randomize's value: the variables written, 1; else 0 and a warning
 function evalStdRandomize(n, ctx) {
   const vals = n.with ? n.with.leaves.map(x => leafValue(x, null, ctx)) : [];
+  const tree = n.with ? expand(n.with.tree, null, ctx) : [];
   const store = (ctx.sim ?? ctx).stdRnd ??= new Map();
-  const key = `${n.where}|${vals.join(',')}`;
+  const key = `${n.where}|${vals.join(',')}${n.with && hasForeach(n.with.tree) ? `|${JSON.stringify(tree, (_, v) => (typeof v === 'bigint' ? `${v}` : v))}` : ''}`;
   let r = store.get(key);
   if (!r) {
-    try { r = solver(n.vars.map(v => ({ name: v.name, width: v.width, signed: v.signed })), n.with ? substIds(n.with.tree, vals) : [], seedOf(key)); } catch (e) { return failed('std::randomize()', e, ctx); }
+    try { r = solver(n.vars.map(v => ({ name: v.name, width: v.width, signed: v.signed })), substIds(tree, vals), seedOf(key)); } catch (e) { return failed('std::randomize()', e, ctx); }
     store.set(key, r);
   }
   let got;

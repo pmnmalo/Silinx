@@ -1816,9 +1816,14 @@ including file's messages name the including file.
   above): a class's `rand` and `randc` properties (integral ones: `bit`, `logic`, `int`, `byte`… vectors; `randc` of 16
   bits at most) and its `constraint` blocks, compiled into the engine's constraints when the class is declared: a
   random property is a variable, any other name a constraint reads (a property that is not random, a parameter, a
-  constant; in a `with` block the caller's variables too) a value read when `randomize()` runs. A constraint holds
+  constant; in a `with` block the caller's variables too) a value read when `randomize()` runs; in a class's block, so is
+  any expression of the object's that reads no random property, `lim[0]`, `used[i].hi` (#8665). A constraint holds
   relations, arithmetic (on unbounded integers, as the engine's), logic, `?:`, `inside`, a constant bit of a random
-  property (`a[0]`), `->`, `if … else`, `dist` and `solve … before`. A derived class's block replaces its base's of the
+  property (`a[0]`), `->`, `if … else`, `dist`, `solve … before` and `foreach (q[i]) { … }` (#8665, 18.5.8): over a
+  queue or a dynamic array that is not random, one dimension, its items made for each element when `randomize()` runs
+  (the array's size and elements then), checked when the class is declared on element 0 (a `dist` or a `soft` inside
+  refused, as inside `if`). Errors: "foreach in a constraint runs over a queue or a dynamic array: 'k' is not one",
+  "… runs over one dimension". `unique` and `disable soft` are refused ("'unique' in a constraint is not supported"). A derived class's block replaces its base's of the
   same name; `h.randomize()` solves the object's class's blocks (virtual: through a base handle, the derived class's).
   `h.randomize()` is a function: 1 when every constraint is met and the random properties written, else 0, the
   properties as they were and a warning "randomize() of class 'C' failed at T: …" naming the constraints that conflict.

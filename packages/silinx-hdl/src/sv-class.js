@@ -419,6 +419,7 @@ export function evalSvc(n, ctx) {
       return o.f[n.i];
     }
     case 'cur': return ctx.newObj;
+    case 'rself': return ctx.rndSelf;   // (the object randomize() solves for: its constraints' this, #8665)
     case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
     case 'pself': case 'pcall': return evalProcess(n, ctx);   // (process::self(), p.status(), #8665)
     case 'stream': case 'unstream': return evalStream(n, ctx);   // ({<< …}, #8665)
