@@ -118,7 +118,7 @@ export function probeCtx(E) {
 // A variable: a slot of its frame; one of an enclosing process or subprogram (a procedure declared
 // in a process using the process's variables, #182) names that frame's level (up)
 // (loop: a for loop's variable, whose first value an elaboration probe knows, #4358)
-export const locNode = (E, entry, name) => ({ k: 'loc', i: entry.i, t: entry.t, name, ...(E.fb && entry.lvl != null && entry.lvl !== E.fb.level ? { up: entry.lvl } : {}), ...(entry.loop ? { loop: true } : {}) });
+export const locNode = (E, entry, name) => ({ k: 'loc', i: entry.i, t: entry.t, name, ...(entry.fk ? { fk: entry.fk } : E.fb && entry.lvl != null && entry.lvl !== E.fb.level ? { up: entry.lvl } : {}), ...(entry.loop ? { loop: true } : {}) });
 
 // ---------------------------------------------------------------- library
 export function buildLibrary(parsedFiles) {
@@ -246,7 +246,7 @@ export function packageScope(ctx, name, file, loc, diagE) {
   sc.parent = usesScope(ctx, pkg, lang);
   // package-level signals (e.g. SIMPRIM's GSR / GTS) belong to the package: one per design
   const pinst = { name: pkg.name, path: pkg.name, signals: [], procs: [], children: [], params: [], ports: [] };
-  const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith, library: !!pkg.library, waits: [] };
+  const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith, library: !!pkg.library, waits: [], inPackage: true };
   const ext = d => (d.kind === 'function' || d.kind === 'task') && String(d.name).includes('::');   // (extern bodies first, #8665)
   // (a typedef or a class that uses a class declared later by typedef class: bound again at the end, while that binds
   // more of them; then said, #8665)
@@ -339,13 +339,15 @@ export function bindDecl(E, d) {
         if (E.lang === 'verilog') ctxSize(n, t.w); if (t.kind === 'vif' || n.t.kind === 'vif') svClasses(ElabError, d.loc).checkHandle(t, n.t, d.loc);   // (virtual bus_if v = bus, #8836)
         // a module variable's initializer that is not constant (integer b = a + 1;, IEEE 1800-2017
         // 10.5): evaluated once at time 0, before the initial and always procedures start
-        if (E.lang === 'verilog' && !E.fb && !isConstNode(n)) lateInit = n;
+        // (a library's block's or subprogram's static one too, a variable of the design of its own: UVM's `static proxy
+        // p = new("proxy");` in a method, #8665; a design's refused, as Yosys does)
+        if (E.lang === 'verilog' && (!E.fb || E.library) && !isConstNode(n)) lateInit = n;
         else if (E.lang === 'verilog' && E.fb && !isConstNode(n)) {
           // (an automatic one's initializer is an assignment at each entry: the parser made it so)
           throw new ElabError(`'${d.name}': a static variable of a block or a subprogram is initialized once, before time 0: its initializer must be constant; declare it automatic to initialize it at each entry (IEEE 1800-2017 6.21)`, d.loc);
         } else init = fitAny(constOf(E, n, d.loc), t);
       }
-      if (E.fb && (d.net === 'variable' || E.inProcess)) {
+      if (E.fb && (d.net === 'variable' || E.inProcess) && !lateInit) {
         const i = E.fb.alloc(t, init, d.name);
         E.sc.def(d.name, { kind: 'loc', i, t, lvl: E.fb.level });
         return;
@@ -353,7 +355,7 @@ export function bindDecl(E, d) {
       if (E.sc.local(d.name) && E.sc.local(d.name).kind === 'sig') { diag(E, `'${d.name}' redeclared`, d.loc, 'warning'); return; }
       // Verilog: a net without drivers is z (tri0 / tri1: pulled to 0 / 1)
       if (E.lang === 'verilog' && d.net === 'wire' && !d.init && t.kind === 'logic') init = d.wired === 'tri0' ? V.zero(t.w) : d.wired === 'tri1' ? V.mk(t.w, V.mask(t.w)) : V.mk(t.w, V.mask(t.w), V.mask(t.w), t.s);
-      const sig = newSignal(E, E.prefix + d.name, t, init, d.net === 'variable' ? 'var' : 'signal', d.loc);
+      const sig = newSignal(E, `${E.prefix}${E.fb && E.subName ? `${E.subName}.` : ''}${d.name}`, t, init, d.net === 'variable' ? 'var' : 'signal', d.loc);
       if (d.init && !lateInit) sig.hasInit = true;
       if (lateInit) {
         const proc = addProc(E, { name: `${E.prefix}${d.name}_init`, kind: 'process', mode: 'initial', init: true, body: { k: 'asg', target: { k: 'sig', sig, t, name: d.name }, value: lateInit, nb: false, loc: d.loc },
@@ -441,6 +443,12 @@ function typeOf(E, ts, allowUnconstrained) {
     case 'struct': {
       // packed structure: the first member is the most significant
       const fields = ts.fields.map(f => ({ name: f.name, t: elabType(E, f.type) }));
+      // (an unpacked one with a string, a real, a handle, a queue… among its members: a record, its values its members'
+      // as they are, VHDL's form, #9060)
+      if (!ts.union && fields.some(f => !['logic', 'int', 'integer'].includes(f.t.kind) || f.t.event)) {
+        const n = fields.length;
+        return { kind: 'array', fields, left: 0, right: n - 1, desc: false, lo: 0, len: n, elem: fields[0].t, w: fields.reduce((a, f) => a + (f.t.w || 0), 0) };
+      }
       // (a packed union: every member from bit 0, the union as wide as its widest member)
       if (ts.union) {
         const w = Math.max(0, ...fields.map(f => f.t.w));
@@ -454,7 +462,8 @@ function typeOf(E, ts, allowUnconstrained) {
     case 'svenum': {
       // the names are constants of the base type (int by default): each one more than the one
       // before it, unless it is given a value (IEEE 1800-2017 6.19)
-      const base = ts.base ? elabType(E, ts.base) : INT, items = [];
+      // (int: 2-state, its variables 0 before any write, #9063)
+      const base = ts.base ? elabType(E, ts.base) : { ...INT, two: true }, items = [];
       let next = V.fromInt(0, base.w, !!base.s);
       for (const it of ts.items) {
         if (it.value) {

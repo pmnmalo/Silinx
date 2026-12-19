@@ -12,7 +12,7 @@ import { mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, defaultValue, diag, elabType,
-  enumChar, evalRange, fold, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT,
+  enumChar, evalRange, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT,
 } from './elaborate.js';
 import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf, svMethod } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -220,8 +220,10 @@ function bindExpr0(E, e, expect, loc) {
     }
     case 'repl': {
       const count = bindExpr(E, e.count, null, loc);
-      const n = V.toNum(constOf(E, count, loc));
       let a = bindExpr(E, e.value, null, loc);
+      // (a string's with a count set as it runs, {m{"-"}}: IEEE 1800-2017 11.4.12, #8665)
+      if (E.lang === 'verilog' && !isConstNode(fold(count)) && (svString(E, a) || e.value.op === 'str')) return { k: 'svs', op: 'rep', args: [count, a], t: STR };
+      const n = V.toNum(constOf(E, count, loc));
       // (a SystemVerilog string's: its text n times, #8782)
       if (E.lang === 'verilog' && svString(E, a)) return { k: 'strcat', parts: Array(n).fill(a), t: STR };
       a = E.lang === 'verilog' ? strVec(E, a) : a;
@@ -266,6 +268,7 @@ function bindExpr0(E, e, expect, loc) {
 export function fieldNode(E, base, name, loc) {
   // (a named event's e.triggered: triggered in this time step, #8814; its ref: the event read, so a wait wakes on it)
   if (name === 'triggered' && !base.t.event && !base.t.members && base.t.kind !== 'class') throw new ElabError(`'triggered' is a named event's: '${base.name ?? 'it'}' is not an event`, loc);
+  if (base.k === 'svc' && base.op === 'prop' && base.t.event && name === 'triggered') return { k: 'svc', op: 'evtrd', a: base, t: { kind: 'logic', w: 1, s: false } };   // (a class's event, #8665)
   if (base.k === 'sig' && base.t.event && name === 'triggered') return { k: 'sigattr', a: 'triggered', sig: base.sig, ref: base, t: { kind: 'logic', w: 1, s: false } };
   if (base.t.kind === 'vif') return svClasses(ElabError, loc).vifSignal(base, name, loc);   // (a virtual interface's signal, #8836)
   if (base.t.kind === 'clocking') return svClasses(ElabError, loc).clockingVar(base, name, loc);   // (a clocking block's signal, #8836)
@@ -575,6 +578,8 @@ function cond1(E, c, a, b) {
   const sameSign = !!a.t.s === !!b.t.s || E.lang === 'vhdl';
   let t = a.t.kind === b.t.kind && a.t.w === b.t.w && sameSign ? a.t : vecT(w, a.t.s && b.t.s);
   if (a.t.kind === 'array' || a.t.kind === 'str') t = a.t;
+  // (handles, c ? h : null: the class's handle, #8665)
+  if (['class', 'null', 'vif'].includes(a.t.kind) || ['class', 'null', 'vif'].includes(b.t.kind)) t = a.t.kind === 'null' ? b.t : a.t;
   // VHDL `x when c else y`: a condition that is not true selects the else value
   return fold({ k: 'cond', c, a, b, t, vh: E.lang === 'vhdl' });
 }
@@ -837,7 +842,11 @@ function bindAggregate(E, e, expect, loc) {
         slots[k] = bindExpr(E, it.value, F[k].t, loc);
       }
     }
-    const elems = slots.map((x, k) => x || { k: 'c', val: defaultValue(F[k].t, E.lang), t: F[k].t });
+    // (a Verilog struct's, #9060: an integral member's value at its width and sign)
+    const integ = t => t.kind === 'logic' || t.kind === 'int' || t.kind === 'integer';
+    const fitV = (x, t) => (E.lang === 'verilog' && integ(t) && integ(x.t) && (x.t.w !== t.w || !!x.t.s !== !!t.s)
+      ? (x.k === 'c' ? { k: 'c', val: V.resize(x.val, t.w, !!t.s), t } : { k: 'conv', a: x, ext: !!x.t.s, t }) : x);
+    const elems = slots.map((x, k) => (x ? fitV(x, F[k].t) : { k: 'c', val: defaultValue(F[k].t, E.lang), t: F[k].t }));
     return fold({ k: 'arr', elems, t: expect });
   }
   if (expect.kind === 'array') {

@@ -200,7 +200,11 @@ export function randomizeNode(E, h, m, args, withC, loc, stmt, hooks = null) {
   }
   if (stmt) throw new ElabError("randomize() returns 1 or 0: use its value (if (!h.randomize()) …, assert (h.randomize())), or void'(h.randomize())", loc);
   if (args.length) throw new ElabError('randomize(v, …) of chosen variables is not supported: randomize() randomizes the rand properties', loc);
-  for (let c = cls; c; c = c.base) if (c.randRefused) throw new ElabError(c.randRefused.message, loc);
+  // (in the library itself, UVM's send_request for any item: refused only if it runs, #8665)
+  for (let c = cls; c; c = c.base) {
+    if (c.randRefused && E.library) return { k: 'svc', op: 'rnd', refused: c.randRefused.message, t: INT };
+    if (c.randRefused) throw new ElabError(c.randRefused.message, loc);
+  }
   // (a name of the object's class first, then the caller's, IEEE 1800-2017 18.7)
   const w = withTree(E, withC, classResolve(cls, cls.randVars), loc);
   return { k: 'svc', op: 'rnd', obj: h, with: w, hooks, site: Symbol('randomize'), where: whereOf(loc), loc, t: INT };
@@ -351,6 +355,7 @@ function evalStdRandomize(n, ctx) {
 
 /** The randomization's values: randomize(), std::randomize(), rand_mode() / constraint_mode(). */
 export function evalRand(n, ctx) {
+  if (n.refused) throw new SimError(n.refused);
   if (n.op === 'rnd') return evalRandomize(n, ctx);
   if (n.op === 'srnd') return evalStdRandomize(n, ctx);
   return evalMode(n, ctx);

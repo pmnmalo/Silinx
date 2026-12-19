@@ -615,7 +615,7 @@ export class Simulator {
       this.stamp++;
       this.delta++;
       this.stats.deltas++;
-      for (const { wr, val, drv } of q) this.write(wr, val, drv);
+      for (const { wr, val, drv } of q) { if (wr.locw) wr.locw(val); else this.write(wr, val, drv); }   // (a variable's, #8665)
       if (this.nextDelta.length) { this.active.push(...this.nextDelta); this.nextDelta = []; }
       if (++deltas > this.maxDeltas) {
         this.emit({ kind: 'error', text: `delta cycle limit (${this.maxDeltas}) exceeded at ${formatTime(this.now)}: combinational loop?` });

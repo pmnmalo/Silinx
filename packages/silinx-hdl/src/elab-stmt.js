@@ -2,12 +2,12 @@
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
-import { THIS_CALLS, recvMethod, stringOf, svMethod, thisCall } from './elab-call.js';
+import { THIS_CALLS, paramDefault, recvMethod, stringOf, svMethod, thisCall } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
-  ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, containsKind, ctxSize, diag, evalRange, fitVal,
+  ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, containsKind, ctxSize, diag, evalRange, fitVal, isConstNode,
   lroot, packageScope, rangeCheck, readsOf, stdTypeName, triggersOfReads, walk
 } from './elaborate.js';
 
@@ -26,6 +26,7 @@ function caseStatic(E, e) {
   return true;
 }
 
+let forkIds = 0;
 export function bindBlock(E, stmts, loc) {
   return { k: 'blk', stmts: stmts.map(s => bindStmt(E, s, loc)).filter(Boolean), loc };
 }
@@ -72,7 +73,7 @@ function bindIf(E, s, loc) {
 }
 
 function bindStmt0(E, s, loc) {
-  if (s.foreach && !s.foreach.arr.path && refType(E, s.foreach.arr)?.kind === 'assoc') { const a = svClasses(ElabError, loc).assocForeach(E, s); if (a) return bindStmt0(E, a, loc); }   // (an associative array's, #8782)
+  if (s.foreach && refType(E, s.foreach.arr)?.kind === 'assoc') { const a = svClasses(ElabError, loc).assocForeach(E, s); if (a) return bindStmt0(E, a, loc); }   // (an associative array's, #8782)
   switch (s.kind) {
     case 'block': {
       const sc = new Scope(E.sc);
@@ -95,8 +96,16 @@ function bindStmt0(E, s, loc) {
       if (!E.fb) throw new ElabError('fork is only allowed in initial / always blocks and tasks', loc);
       const sc = new Scope(E.sc);
       const BE = { ...E, sc };
-      for (const d of s.decls || []) bindDecl(BE, d);
-      return { k: 'fork', branches: s.stmts.map(x => bindStmt(BE, x, loc)).filter(Boolean), join: s.join || 'all', loc };
+      // (its variables: a frame of their own each time it starts, shared by its threads, their initializers run then,
+      // in the process: fork automatic int j = k; … join_none in a loop, each run its own j, #9062)
+      const fk = ++forkIds, slots = [];
+      for (const d of s.decls || []) {
+        bindDecl(BE, d);
+        const ent = d.kind === 'signal' ? sc.local(d.name) : null;
+        if (ent?.kind === 'loc') { ent.fk = fk; slots.push(ent.i); }
+      }
+      const inits = (s.inits || []).map(x => bindStmt(BE, x, loc)).filter(Boolean);
+      return { k: 'fork', branches: s.stmts.map(x => bindStmt(BE, x, loc)).filter(Boolean), join: s.join || 'all', loc, ...(slots.length ? { fk, slots, inits, init: E.fb.makeInit() } : {}) };
     }
     case 'waitfork': return { k: 'waitfork', loc };
     case 'disablefork': return { k: 'disablefork', loc };
@@ -114,13 +123,21 @@ function bindStmt0(E, s, loc) {
       if (E.lang === 'verilog') ctxSize(value, target.t.w);
       // (an event made another, or null, IEEE 1800 15.5.5: not supported; the trigger -> e is an assignment too, #8814)
       if (target.t.event && value.k === 'sig' && value.t.event) throw new ElabError(evMsg(), loc);
+      // (a class's event, #8665: its object's event when it runs, made another by e = f, shared)
+      if (target.k === 'svc' && target.op === 'prop' && target.t.event) {
+        if (s.trigger) return { k: 'svtask', m: 'evtrig', ev: target, loc };
+        return { k: 'asg', target, value: { k: 'svc', op: 'evval', a: bindExpr(E, s.value, null, loc), t: target.t }, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
+      }
       if (s.trigger && !target.t.event) throw new ElabError(`'${target.name ?? 'it'}' is not an event: -> triggers a named event`, loc);
       checkAssignable(E, target, value, loc);
       const root = lroot(target.k === 'cat' ? target.parts[0] : target);
       if (E.lang === 'vhdl' && s.nonblocking && root.k === 'loc' && !E.inFunction) diag(E, `'${root.name}' is a variable: use ':='`, loc, 'warning');
-      if (E.inFunction && !E.inTask && root.k === 'sig' && !s.nonblocking) diag(E, `function assigns signal '${root.name}'`, loc, 'warning');
+      // (not a package's: its variables, the only ones it reaches, are SystemVerilog's static variables, UVM's, #8665)
+      if (E.inFunction && !E.inTask && root.k === 'sig' && !s.nonblocking && !E.inPackage) diag(E, `function assigns signal '${root.name}'`, loc, 'warning');
       const asg = {
         k: 'asg', target, value, nb: !!s.nonblocking && root.k !== 'loc',
+        // (a Verilog variable's v <= x: written in the NBA region, as a signal's, UVM's uvm_wait_for_nba_region, #8665)
+        ...(E.lang === 'verilog' && s.nonblocking && root.k === 'loc' ? { nbl: true } : {}),
         delay: s.delay ? bindExpr(E, s.delay, null, loc) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc,
       };
       if (E.lang === 'vhdl' && asg.nb) Object.assign(asg, vhdlMech(E, s));
@@ -180,7 +197,9 @@ function bindStmt0(E, s, loc) {
     case 'forever': {
       const body = bindStmt(E, s.body, loc);
       // (a VHDL `loop` may iterate without waiting: it ends with exit; only the iteration count is limited)
-      return { k: 'forever', body, hasWait: E.lang === 'vhdl' || containsKind(body, ['delay', 'event', 'wait', 'task', 'fork', 'waitfork']), loc, file: E.file, label: s.label };
+      // (or ends: break, return, disable, #8665; a built-in method's may wait, a mailbox's get: an iteration that does
+      // not is no error, the step budget bounds it)
+      return { k: 'forever', body, hasWait: E.lang === 'vhdl' || containsKind(body, ['delay', 'event', 'wait', 'task', 'fork', 'waitfork', 'exit', 'ret', 'disable', 'svtask']), loc, file: E.file, label: s.label };
     }
     case 'exit': case 'next': return { k: s.kind, c: s.cond ? bindExpr(E, s.cond, null, loc) : null, loc, label: s.label };
     // the return type is the expected type of aggregates and of character / enumeration literals
@@ -205,7 +224,8 @@ function bindStmt0(E, s, loc) {
       let triggers = [];
       if (s.on) triggers = s.on.flatMap(x => bindTrigger(E, x, 'any', loc));
       else if (until) triggers = [...triggersOfReads(until), ...(containsKind(until, ['svc']) ? svClasses(ElabError, loc).vifTriggers(until, 'any') ?? [] : []), ...locTriggers(E, until)];   // (a virtual interface's signals too, #8836; a local's, #8895)
-      if (until && !s.on && !triggers.length && !s.for) diag(E, 'wait until condition does not depend on any signal', loc, 'warning');
+      // (not a constant's: wait (0) waits for ever, on purpose, UVM's, #8665)
+      if (until && !s.on && !triggers.length && !s.for && !isConstNode(until)) diag(E, 'wait until condition does not depend on any signal', loc, 'warning');
       return { k: 'wait', until, triggers, forT: s.for ? bindExpr(E, s.for, null, loc) : null, level: !!s.level, loc, ...(triggers.some(t => t.dyn) ? { dyn: true } : {}) };
     }
     case 'call': return bindCallStmt(E, s, loc);
@@ -327,7 +347,7 @@ export function bindCallStmt(E, s, loc) {
     } else acts[k] = a;
   });
   decl.params.forEach((p, k) => {
-    if (!acts[k] && p.default && p.dir !== 'out') acts[k] = p.default;
+    if (!acts[k] && p.default && p.dir !== 'out') acts[k] = paramDefault(E, entry, k, acts[0], loc);
     if (!acts[k]) throw new ElabError(`missing argument '${p.name}' in call to '${name}'`, loc);
   });
   s = { ...s, args: acts };
@@ -373,6 +393,8 @@ export function bindTrigger(E, expr, edge, loc) {
   // (a block's or a task's local variable, #8895: its frame's, known when the wait starts)
   if (E.lang !== 'vhdl' && n.k === 'loc') return [{ dyn: n, edge, pos: null }];
   if (E.lang !== 'vhdl' && n.k === 'bit' && n.base.k === 'loc' && n.index.k === 'c') return [{ dyn: n.base, edge, pos: bitpos(n.base.t, V.toNum(n.index.val)) }];
+  // (a class's event, @h.e, #8665: the object's event when it waits)
+  if (n.k === 'svc' && n.op === 'prop' && n.t.event) return [{ dyn: { k: 'svc', op: 'evref', a: n }, edge: 'any', pos: null }];
   const reads = readsOf(n);
   if (edge !== 'any') diag(E, 'edge on a complex expression: treated as any change', loc, 'warning');
   return [...[...reads].map(sig => ({ sig, edge: 'any', pos: null })), ...locTriggers(E, n)];
@@ -382,8 +404,13 @@ export function bindTrigger(E, expr, edge, loc) {
 function locTriggers(E, n) {
   if (E.lang === 'vhdl') return [];
   const seen = new Map();
-  walk(n, x => { if (x.k === 'loc' && !x.loop) seen.set(`${x.up ?? ''}.${x.i}`, x); });
-  return [...seen.values()].map(x => ({ dyn: x, edge: 'any', pos: null }));
+  const evs = [];   // (a class's event's h.e.triggered, wait (h.e.triggered); a property's, wait (q.size() != 0), #8665)
+  walk(n, x => {
+    if (x.k === 'loc' && !x.loop) seen.set(`${x.up ?? ''}.${x.i}`, x);
+    if (x.k === 'svc' && x.op === 'evtrd') evs.push({ dyn: { k: 'svc', op: 'evref', a: x.a }, edge: 'any', pos: null });
+    if (x.k === 'svc' && (x.op === 'prop' || x.op === 'sprop') && !x.t.event) evs.push({ dyn: { k: 'svc', op: 'propw', a: x }, edge: 'any', pos: null });
+  });
+  return [...[...seen.values()].map(x => ({ dyn: x, edge: 'any', pos: null })), ...evs];
 }
 
 // ---------------- an associative array's element assigned (#8782, #8665; here, not in sv-queue.js: every Verilog
@@ -392,11 +419,11 @@ function locTriggers(E, n) {
 // level an associative array's), or null for another target
 // the type of reference L: its name's, or h.m's (an object's array, h.succ[k] = 1, #8665), null for none
 export function refType(E, L) {
-  const t = E.sc.lookup(L.name)?.t;
-  if (t || !L.name?.includes('.')) return t ?? null;
+  const t = L.path ? null : E.sc.lookup(L.name)?.t;
+  if (t || (!L.path && !L.name?.includes('.'))) return t ?? null;
   try { return bindExpr(E, L, null, L.loc).t; } catch (e) { if (e instanceof ElabError) return null; throw e; }
 }
-function assocTarget(E, L) {
+export function assocTarget(E, L) {
   const keys = [];
   for (; L.op === 'index'; L = L.base) keys.push(L);
   if (!keys.length || L.op !== 'ref' || L.path) return null;

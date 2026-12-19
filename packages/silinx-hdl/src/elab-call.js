@@ -170,6 +170,10 @@ export function bindVlogCall(E, e, expect, loc) {
       case '$__type_cast': {
         const tn = e.args[0].name, qt = e.args[1]?.op === 'stream' && E.sc.lookup(tn)?.t;
         if (qt?.kind === 'queue') return bindExpr(E, e.args[1], qt, loc);   // (a stream as a queue, bit_q_t'({<< {p}}), #8665)
+        // (as an integral type's value, my_enum'({<< bit {a}}): of that type's width, UVM's unpack macros, #8665)
+        if (qt && (qt.kind === 'logic' || qt.kind === 'int' || qt.kind === 'integer')) return fold({ k: 'conv', a: bindExpr(E, e.args[1], { ...qt, enum: undefined }, loc), ext: false, t: qt });
+        // (string'(x): an integral value's bytes as text, string'(s[0]) a character, #8665)
+        if (tn === 'string' || E.sc.lookup(tn)?.t?.kind === 'str') return stringOf(A(1));
         const a = strVec(E, A(1));
         if (tn === 'signed' || tn === 'unsigned') return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, tn === 'signed') });
         if (['real', 'realtime', 'shortreal'].includes(tn)) return a.t.kind === 'real' ? a : fold({ k: 'conv', a, ext: !!a.t.s, t: REAL });   // (real'(n), #8665)
@@ -200,11 +204,18 @@ export function bindVlogCall(E, e, expect, loc) {
         return fold(sum);
       }
       case '$bits': { const t = T(0); return cI(t.kind === 'array' && !t.fields ? t.len * t.elem.w : t.w); }
+      case '$sscanf': return svClasses(ElabError, loc).bindScan(E, e.args, loc);
+      // (no command-line plusargs: none given, #8665)
+      case '$test$plusargs': case '$value$plusargs': A(0); return cI(0);
       case '$typename': return { k: 'str', value: svClasses(ElabError, loc).typeName(T(0)), t: STR };   // (IEEE 1800-2017 20.6.1, #8665)
       // array queries (IEEE 1800-2017 20.7) of dimension d (1: the first unpacked one, or the
       // first packed one of a vector)
       case '$left': case '$right': case '$low': case '$high': case '$size': case '$increment': {
         if (T(0).kind === 'queue' && (!e.args[1] || V.toNum(constOf(E, A(1), loc)) === 1)) return svClasses(ElabError, loc).queueQuery(name, A(0));   // (a queue's, #8782: foreach over it)
+        if (T(0).kind === 'str') {   // (a string's characters, 0 to len() - 1: foreach (s[i]), #8665)
+          const len = { k: 'svs', op: 'len', args: [A(0)], t: INT }, last = { k: 'bin', o: '-', a: len, b: cI(1), t: INT };
+          return { $left: cI(0), $low: cI(0), $right: last, $high: last, $size: len, $increment: cI(-1) }[name];
+        }
         const dims = dimsOf(T(0));
         const d = e.args[1] ? V.toNum(constOf(E, A(1), loc)) : 1;
         if (d < 1 || d > dims.length) throw new ElabError(`${name}: no dimension ${d}`, loc);
@@ -324,6 +335,16 @@ export function aggregateParamType(entry, k, a) {
   return at && !at.unconstrained ? at : null;
 }
 
+/** Parameter k's default value of subprogram entry's call (self: its first actual): a method's bound in its class, this
+ *  the call's object (UVM's `trigger(T data = get_default_data())`, IEEE 1800-2017 13.5.3, #8665); others' as written. */
+export function paramDefault(E, entry, k, self, loc) {
+  const p = entry.decl.params[k], d = p?.default;
+  if (!d || E.lang !== 'verilog' || entry.decl.params[0]?.name !== 'this' || self?.op !== 'bound' || !entry.E) return d;
+  const sc = new Scope(entry.E.sc);
+  sc.def('this', { kind: 'node', node: self.node });
+  return { op: 'bound', node: bindExpr({ ...entry.E, sc, fb: E.fb, inProcess: E.inProcess }, d, null, p.loc ?? loc) };
+}
+
 export function bindCall(E, entry, rawArgs, name, loc) {
   if (entry.method) return svClasses(ElabError, loc).callNode(E, bindExpr(E, { op: 'ref', name: 'this' }, null, loc), entry.mname, rawArgs, loc, false);   // (a class's method in another: this's, #8804)
   entry = pickOverload(E, entry, rawArgs, loc);
@@ -340,7 +361,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
       argExprs[idx] = a.value;
     } else argExprs[k] = a;
   });
-  argExprs = argExprs.map((a, k) => a || decl.params[k].default || null);   // VHDL default parameter values
+  argExprs = argExprs.map((a, k) => a || paramDefault(E, entry, k, argExprs[0], loc) || null);   // (default values)
   const args = argExprs.map((a, k) => {
     if (!a) throw new ElabError(`missing argument '${decl.params[k].name}' in call to '${name}'`, loc);
     const n = strVec(E, bindExpr(E, a, aggregateParamType(entry, k, a), loc));
@@ -407,8 +428,9 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
   const fb = new FrameBuilder(DE.outerFb);
   const sc = new Scope(DE.sc);
   // inTask: a Verilog task or a VHDL procedure, which may assign the signals it sees (a function should not)
-  const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType };
+  const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType, subName: decl.name };
   const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file };
+  if (DE.inPackage) fn.scope = `${DE.inst.path}::${decl.name}`;   // (its %m: p::f, UVM's uvm_instance_scope, #8665)
   // a Verilog task or function that is not automatic: its variables are static (the simulator keeps
   // them from one call to the next; one set per declaration, so per instance of its module)
   if (DE.lang === 'verilog' && !decl.automatic) fn.static = entry.static ??= Symbol(decl.name);

@@ -1799,6 +1799,24 @@ including file's messages name the including file.
   bound where it is first called, up to 16 calls deep; past that, once its outermost caller's is (UVM's calls nest 51
   levels deep). Calls nest at most 64 levels deep in Verilog, 32 in VHDL: the call past the limit is an error at it ("calls nested more than 64 levels deep (a function calling another, that calls
   another…)").
+- **What UVM's run needs** (#8665, IEEE 1800-2017 21.3, 7.8, 9.3.2, 15.5, 6.19): `$sscanf(s, fmt, v, …)` reads `s` by
+  `fmt`'s conversions, `%d` (its sign too), `%b`, `%o`, `%h` / `%x` (an x or z digit kept), `%s` (a word, up to white
+  space) and `%c`, into the variables in turn, white space in `fmt` skipping any; its value the number of variables
+  assigned, -1 when `s` ends before the first. `$test$plusargs` and `$value$plusargs` are 0: a simulation is given no
+  plusargs. `foreach (m[k, i])` runs over an associative array's keys and each element's indexes, its array reached
+  through a path too (`foreach (h.f().m[k])`); `foreach (s[i])` over a string's characters. `{n{s}}` repeats a string a
+  number of times known as it runs (none when 0). A class's `event` property is triggered (`->h.e`), waited on
+  (`@(h.e)`, `wait (h.e.triggered)`) and assigned (`a.e = b.e`: one event then, both handles'). A wait on a class's
+  property, its queue's size or a static property (`wait (q.size() != 0)`, `@(h.n)`) wakes when it is written. A
+  package's class that calls its virtual methods calls the overrides of the module's classes that extend it, a pure
+  virtual one too. An associative array passed to a function or a task by value, or returned, is a copy. A struct with
+  a member that is not integral (a string) is kept member by member, its pattern's integral members fitted to theirs.
+  `e_t'({<< bit {arr}})` casts a stream to an enumeration. `v <= x` to a variable writes it in the NBA region, after
+  `#0` (UVM's `uvm_wait_for_nba_region`). `%m` in a package's subprogram is `p::f`. A fork's variables, `fork automatic
+  int j = k; … join_none`, are made each time it starts, their initializers run then, by the process that starts it,
+  before its threads, which share them (#9062). An enumeration with no base type has `int`'s, 2-state: its variables
+  are 0 before any write (#9063). No warning for a package's function that writes a package's variable (its variables
+  are static variables), nor for `wait (0)` (it waits for ever, on purpose).
 - **Arguments by name** (#8665, IEEE 1800-2017 13.5.4): a call to a function, a task, a class's method, a static method
   or `new` may give its arguments by name, `f(.b(5), .a(1))`, after the positional ones, `f(7, .s("q"))`; `.b()` is
   `b`'s default. Errors: a name the subroutine has not ("'f' has no parameter 'c'"), an argument given twice ("parameter
@@ -2056,7 +2074,11 @@ including file's messages name the including file.
   elaborated as a design's but for two things: its parameterized classes are not checked in the class their defaults
   make (`uvm_registry_common #(type Tregistry = int, …)`'s are placeholders; each specialization used is), and a random
   property that is not integral (`rand int vals[4]`) is refused only where its class's `randomize()` is called (#8665).
-  Silinx's SystemVerilog does not read the whole library yet: the test benches that use it come with #8665's next parts.
+  The whole library is elaborated with no error and no warning, and a test runs (`run_test("my_test")`): the
+  library's release notes and its two warnings of `UVM_NO_DPI` (`NO_DPI_USED`, `NO_VISIT_CHECK`), the phases from
+  `build` to `final`, a `run_phase` that raises an objection and drops it after `#10`, its `` `uvm_info ``, the report
+  server's summary, and `$finish` at 10 ns. Simulate and the MCP's `simulate` add the library to a design that uses it
+  with #8665's next part.
 
 ## The verification plan and the regression
 

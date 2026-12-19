@@ -68,6 +68,7 @@ export function vifTriggers(n, edge, pos = null) {
 
 /** Triggers with a virtual interface's signal: each its signal now. */
 export const resolveTriggers = (triggers, ctx) => triggers.flatMap(tr => (!tr.dyn ? [tr]
+  : tr.dyn.op === 'evref' ? [{ sig: evalE(tr.dyn.a, ctx), edge: 'any', pos: null }]   // (a class's event, #8665)
   : tr.dyn.op === 'vifcb' ? vifClocking(evalE(tr.dyn.obj, ctx), tr.dyn.name, 'waited on').triggers   // (@(vif.cb), part 3)
     : [{ sig: handle(evalE(tr.dyn.obj, ctx), tr.dyn.name, 'waited on').sigs.get(tr.dyn.name), edge: tr.edge, pos: tr.pos }]));
 /** The clocking block `name` of virtual interface value o. */

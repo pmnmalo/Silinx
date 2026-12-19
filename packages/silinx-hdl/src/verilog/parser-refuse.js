@@ -394,7 +394,8 @@ export const refuseMethods = {
       return;
     }
     const decls = [];
-    this.netDecl([], decls, true);
+    // (event e;: an event of each object's, #8665: UVM's uvm_event)
+    if (this.is('event')) { this.eventDecls(decls); decls.forEach(d => { d.init = null; }); } else this.netDecl([], decls, true);
     for (const d of decls) if (d.kind === 'signal') cls.props.push(Object.assign(d, { net: 'variable', qual: q }));
   },
 };

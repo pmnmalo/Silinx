@@ -151,7 +151,7 @@ const assocElem = (E, base, idxExpr, loc) =>
   ({ k: 'svq', op: 'aget', args: [base, bindExpr(E, idxExpr, base.t.key, loc)], dflt: dfltOf(base.t), t: base.t.elem });
 
 // (an associative array's element assigned, m[k] = v: elab-stmt.js's assocWrite and assignTo, eager, #9074)
-export { assignTo, assocWrite } from './elab-stmt.js';
+export { assignTo, assocTarget, assocWrite } from './elab-stmt.js';
 
 /** The method `m` of associative array node a (args unbound): as bindQueue's. */
 function bindAssoc(E, a, m, args, loc) {
@@ -167,17 +167,35 @@ function bindAssoc(E, a, m, args, loc) {
 /** foreach (m[k]) s over associative array m: its keys in order (first, then next), or null for another array. */
 export function assocForeach(E, s) {
   const f = s.foreach, a = f.arr;
-  if (a.path || f.vars.length !== 1 || !f.vars[0]) return null;
+  if (!f.vars[0]) return null;
   const t = refType(E, a);   // (an object's array too, foreach (h.m_successors[p]), #8665)
   if (t?.kind !== 'assoc') return null;
   const k = f.vars[0], ok = `\u0000${k}_ok`;
-  const call = m => ({ op: 'call', name: `${a.name}.${m}`, args: [{ op: 'ref', name: k }] });
+  // (foreach (m[k, j]): j over each element's own dimension, a queue's, UVM's all[prec][i], #8665)
+  const body = f.vars.length > 1 ? dimLoops({ op: 'index', base: structuredClone(a), index: { op: 'ref', name: k } }, f.vars.slice(1), f.body) : f.body;
+  // (through an index, foreach (succ[s].m_pred[p]): the array's methods called on it, #8665)
+  const call = m => (a.path ? { op: 'call', name: m, args: [{ op: 'ref', name: k }], recv: structuredClone(a) } : { op: 'call', name: `${a.name}.${m}`, args: [{ op: 'ref', name: k }] });
   const set = (v, value) => ({ kind: 'assign', target: { op: 'ref', name: v }, value, nonblocking: false, delay: null });
   const decl = (name, type) => ({ kind: 'signal', name, type, init: null, net: 'variable' });
   return {
     kind: 'block', label: null, loc: s.loc, decls: [decl(k, t.keySpec ?? { kind: 'integer', range: null }), decl(ok, { kind: 'integer', range: null })],
-    stmts: [set(ok, call('first')), { kind: 'while', cond: { op: 'ref', name: ok }, body: { kind: 'block', label: null, decls: [], stmts: [f.body, set(ok, call('next'))] } }],
+    stmts: [set(ok, call('first')), { kind: 'while', cond: { op: 'ref', name: ok }, body: { kind: 'block', label: null, decls: [], stmts: [body, set(ok, call('next'))] } }],
   };
+}
+// a loop per variable over arr's dimensions, from its $left to its $right (the parser's foreach's, parser-stmts.js)
+function dimLoops(arr, vars, body) {
+  const q = (f, d) => ({ op: 'call', name: f, args: [structuredClone(arr), { op: 'int', value: String(d) }] });
+  const asg = (v, value) => ({ kind: 'assign', target: { op: 'ref', name: v }, value, nonblocking: false, delay: null });
+  for (let d = vars.length; d >= 1; d--) {
+    const v = vars[d - 1];
+    if (!v) continue;
+    const ref = { op: 'ref', name: v };
+    const cond = { op: 'cond', cond: { op: 'binary', o: '>', a: q('$increment', d), b: { op: 'int', value: '0' } },
+      then: { op: 'binary', o: '>=', a: ref, b: q('$right', d) }, else: { op: 'binary', o: '<=', a: ref, b: q('$right', d) } };
+    const loop = { kind: 'for', init: asg(v, q('$left', d)), cond, step: asg(v, { op: 'binary', o: '-', a: ref, b: q('$increment', d) }), body };
+    body = { kind: 'block', label: null, decls: [{ kind: 'signal', name: v, type: { kind: 'integer', range: null }, init: null, net: 'variable' }], stmts: [loop] };
+  }
+  return body;
 }
 
 // a key's text in the Map ([*] and an integral key: its value at the key's type), null for an unknown one

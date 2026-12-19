@@ -106,7 +106,7 @@ export function strToVal(str) {
 // ---------------- SystemVerilog's string (#8782): its operations' values, { k: 'svs', op, args } (elab-call.js says what each
 // does) ----------------
 // a value's text: its bytes from the most significant, the zero bytes (and the unknown ones) dropped
-function vecText(v) {
+export function vecText(v) {
   let s = '';
   for (let i = Math.ceil(v.w / 8) - 1; i >= 0; i--) {
     const b = Number((v.v >> BigInt(i * 8)) & 255n), x = (v.x >> BigInt(i * 8)) & 255n;
@@ -134,6 +134,7 @@ export function evalSvs(n, ev) {
   const int = x => { const v = val(x); return v.str !== undefined ? v.str.charCodeAt(v.str.length - 1) || 0 : v.x ? null : Number(numOf(v)); };
   switch (n.op) {
     case 'fromvec': return { str: text(n.args[0]) };
+    case 'rep': { const k = int(n.args[0]); return { str: k > 0 ? text(n.args[1]).repeat(k) : '' }; }   // ({m{"-"}}, #8665)
     case 'cmp': {
       const a = text(n.args[0]), b = text(n.args[1]);
       const r = { '==': a === b, '!=': a !== b, '<': a < b, '<=': a <= b, '>': a > b, '>=': a >= b }[n.o];
