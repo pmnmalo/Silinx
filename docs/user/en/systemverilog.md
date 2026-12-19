@@ -66,7 +66,7 @@ synthesis a 2-state register starts at 0 too, its flip-flops' initial value, as 
 
 Interfaces and modports are simulated and synthesized. An interface instance `bus` is its signals, which the waveforms
 show as `bus.data`, `bus.valid` and so on. A module's port `bus_if.master b` takes the modport's signals. Connect it by
-name, `.b(bus)` or `.b(bus.slave)`.
+name, `.b(bus)` or `.b(bus.slave)`, or by its position, `add1 dut(bus)`.
 
 ## Test benches
 

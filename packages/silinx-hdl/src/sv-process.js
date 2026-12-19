@@ -79,7 +79,16 @@ export function* execProcess(s, ctx) {
       o.seed = Number(t) >>> 0;
       return;
     }
-    case 'kill': if (!o.rt.done) yield { kill: o.rt }; return;
+    case 'kill': {
+      if (o.rt.done) return;
+      // (from a function, another thread's: ended at once, kill() being a function, UVM's sequencer's in its functions,
+      // #9094; its own, or a thread it runs in: the simulator's, a function cannot)
+      let up = ctx.sim?.curRt;
+      while (up && up !== o.rt) up = up.parent;
+      if (ctx.inFn && !up) { ctx.sim.killProcess(o.rt); return; }
+      yield { kill: o.rt };
+      return;
+    }
     default:   // await
       if (o.rt === ctx.sim.curRt) throw new SimError('a process awaits itself: it would wait forever');
       while (!o.rt.done) yield { triggers: [{ sig: o.sig, edge: 'any' }] };

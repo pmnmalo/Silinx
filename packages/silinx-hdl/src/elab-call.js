@@ -428,7 +428,9 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
   const fb = new FrameBuilder(DE.outerFb);
   const sc = new Scope(DE.sc);
   // inTask: a Verilog task or a VHDL procedure, which may assign the signals it sees (a function should not)
-  const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType, subName: decl.name };
+  const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType, subName: decl.name,
+    // (an automatic one's static variables, static T m;: one per declaration, every binding's, #9093)
+    autoStatics: DE.lang === 'verilog' && decl.automatic ? (entry.autoStatics ??= new Map()) : null };
   const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file };
   if (DE.inPackage) fn.scope = `${DE.inst.path}::${decl.name}`;   // (its %m: p::f, UVM's uvm_instance_scope, #8665)
   // a Verilog task or function that is not automatic: its variables are static (the simulator keeps

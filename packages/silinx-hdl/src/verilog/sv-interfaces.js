@@ -274,13 +274,14 @@ export function flattenInterfaces(sources) {
     uses.set(path, l);
   }
   // every module's interface ports: name -> { iface, modport }; their places in its port list
-  const modulePorts = new Map(), positions = new Map(), mods = new Map();
+  const modulePorts = new Map(), positions = new Map(), portNames = new Map(), mods = new Map();
   for (const [s, toks] of files) {
     mods.set(s, modules(toks));
     for (const m of mods.get(s)) {
       m.hp = headerPorts(s, toks, m);
       modulePorts.set(m.name, m.hp.ports);
       positions.set(m.name, m.hp.positions);
+      portNames.set(m.name, m.hp.names);
     }
   }
   return { sources: sources.map(s => (files.has(s) ? rewrite(s, files.get(s)) : s)), errors, uses, names: new Set(ifaces.keys()) };
@@ -304,11 +305,14 @@ export function flattenInterfaces(sources) {
     return out;
   }
   // a module's header's interface ports: { ports: Map name -> { iface, modport }, items: [[a, b, name]], positions: their
-  // places in the port list }
+  // places in the port list, names: every port's name by its place (its last name outside brackets, #9090) }
   function headerPorts(s, toks, m) {
-    const ports = new Map(), items = [], positions = new Set();
-    if (!m.header) return { ports, items, positions };
+    const ports = new Map(), items = [], positions = new Set(), names = [];
+    if (!m.header) return { ports, items, positions, names };
     for (const [n, [a, b]] of split(toks, ...m.header).entries()) {
+      for (let k = a, depth = 0; k < b && toks[k].v !== '='; k++) {
+        if (toks[k].v === '[') depth++; else if (toks[k].v === ']') depth--; else if (!depth && toks[k].t === 'id') names[n] = toks[k].v;
+      }
       const iface = ifaces.get(toks[a].v);
       if (!iface || toks[a].t !== 'id') continue;
       let k = a + 1, modport = null;
@@ -320,7 +324,7 @@ export function flattenInterfaces(sources) {
       items.push([a, b, toks[k].v]);
       positions.add(n);
     }
-    return { ports, items, positions };
+    return { ports, items, positions, names };
   }
 
   function rewrite(s, toks) {
@@ -379,7 +383,7 @@ export function flattenInterfaces(sources) {
       const written = new Set();
       for (let i = body[0]; i < body[1]; i++) {
         const t = toks[i];
-        if (!locals.has(t.v) || toks[i + 1]?.v !== '.' || toks[i + 2]?.t !== 'id' || toks[i - 1]?.v === '.') continue;
+        if (t.t !== 'id' || !locals.has(t.v) || toks[i + 1]?.v !== '.' || toks[i + 2]?.t !== 'id' || toks[i - 1]?.v === '.') continue;
         let k = i + 3;
         while (toks[k]?.v === '[') k = closing(toks, k);
         const lhs = ITEM_START.has(toks[i - 1]?.v) || LHS_AFTER.has(toks[i - 1]?.v);
@@ -408,7 +412,7 @@ export function flattenInterfaces(sources) {
           i = connections(t.v, i) - 1;
           continue;
         }
-        if (locals.has(t.v) && toks[i - 1]?.v !== '.') i = reference(i) - 1;
+        if (t.t === 'id' && locals.has(t.v) && toks[i - 1]?.v !== '.') i = reference(i) - 1;   // (a name: not a string "bus", #9091)
       }
 
       function instance(t, i) {
@@ -450,19 +454,21 @@ export function flattenInterfaces(sources) {
         for (let u = k; u < semi; u++) {
           if (toks[u].v !== '(' || toks[u - 1]?.t !== 'id') continue;
           const end = closing(toks, u);
-          split(toks, u + 1, end - 1).forEach(([a, b], n) => {
-            if (toks[a].v !== '.') {
-              if (positions.get(mod).has(n)) errors.push(err(s.path, toks[a], `module ${mod}: an interface port connected by its position: connect it by name (.<port>(<interface>))`));
-              else refs(a, b);
-              return;
-            }
-            const port = toks[a + 1]?.v, p = ports.get(port);
-            if (!p) { refs(a + 2, b); return; }
-            // (.p implicit: the local interface p)
-            const x = toks[a + 2]?.v === '(' ? a + 3 : null;
+          // (by their positions, with an interface port among them: each one by its name, as .p(e), #9090)
+          const items = split(toks, u + 1, end - 1), names = portNames.get(mod);
+          const byName = items.some(([a, b], n) => a < b && toks[a].v !== '.' && positions.get(mod).has(n));
+          items.forEach(([a, b], n) => {
+            if (a >= b) return;
+            const pos = toks[a].v !== '.';
+            if (pos && !byName) { refs(a, b); return; }
+            if (pos && !names[n]) { errors.push(err(s.path, toks[a], `module ${mod}: no port ${n + 1}`)); return; }
+            const port = pos ? names[n] : toks[a + 1]?.v, p = ports.get(port);
+            if (!p) { if (pos) { refs(a, b); edit(toks[a].at, toks[a].at, `.${port}(`); edit(toks[b].at, toks[b].at, ')'); } else refs(a + 2, b); return; }   // (its ')' before the ',' or ')' after it)
+            // (.p implicit: the local interface p; by its position: its expression, toks[a..b))
+            const x = pos ? a : toks[a + 2]?.v === '(' ? a + 3 : null, last = pos ? b : b - 1;
             const local = locals.get(x == null ? port : toks[x]?.v);
-            const whole = x == null ? true : (x + 1 === b - 1 || (toks[x + 1]?.v === '.' && x + 3 === b - 1 && local?.iface.modports.has(toks[x + 2]?.v)));
-            if (!local || !whole) { errors.push(err(s.path, toks[a], `module ${mod}: its port '${port}' (interface ${p.iface.name}) connected to ${x == null ? `'${port}'` : `'${text(src, toks, x, b - 1)}'`}: connect it to an interface of ${p.iface.name}`)); return; }
+            const whole = x == null ? true : (x + 1 === last || (toks[x + 1]?.v === '.' && x + 3 === last && local?.iface.modports.has(toks[x + 2]?.v)));
+            if (!local || !whole) { errors.push(err(s.path, toks[a], `module ${mod}: its port '${port}' (interface ${p.iface.name}) connected to ${x == null ? `'${port}'` : `'${text(src, toks, x, last)}'`}: connect it to an interface of ${p.iface.name}`)); return; }
             if (local.iface !== p.iface) { errors.push(err(s.path, toks[a], `module ${mod}: its port '${port}' is interface ${p.iface.name}'s, '${x == null ? port : toks[x].v}' interface ${local.iface.name}'s`)); return; }
             const name = x == null ? port : toks[x].v;
             edit(toks[a].at, tokEnd(src, toks[b - 1]), carried(p.iface, p.modport).map(sg => `.${esc(port, sg.name)}(${esc(name, sg.name)})`).join(', '));
@@ -472,7 +478,7 @@ export function flattenInterfaces(sources) {
         return semi + 1;
       }
       // the references in toks[a..b)
-      function refs(a, b) { for (let r = a; r < b; r++) if (locals.has(toks[r].v) && toks[r - 1]?.v !== '.') r = reference(r) - 1; }
+      function refs(a, b) { for (let r = a; r < b; r++) if (toks[r].t === 'id' && locals.has(toks[r].v) && toks[r - 1]?.v !== '.') r = reference(r) - 1; }
       // bus.data → \bus.data ; returns the index after it
       function reference(i) {
         const l = locals.get(toks[i].v);

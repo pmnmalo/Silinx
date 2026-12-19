@@ -140,6 +140,57 @@ test('#8665 withUvm: the library\'s sources before a design\'s that uses it, onc
   assert.deepEqual(await withUvm([{ path: 'x.sv', text: 'import uvm_pkg::*;', role: 'library' }], load), [{ path: 'x.sv', text: 'import uvm_pkg::*;', role: 'library' }]);
 });
 
+// (part 4, #9087: a UVM test bench as a course writes it, test/fixtures/uvm-adder-tb.sv: an adder behind an interface given
+// through uvm_config_db, a sequence item with field macros, a sequence, a sequencer, a driver, a monitor and its analysis
+// port, a scoreboard and its analysis imp, an agent, an environment, a test, each made by the factory; its scoreboard's
+// count and UVM's report; then the adder made wrong: the scoreboard's errors, each sum's)
+const ADDER_TB = fs.readFileSync(new URL('./fixtures/uvm-adder-tb.sv', import.meta.url), 'utf8');
+async function runAdder(text) {
+  const { uvmLibraryFiles } = await import('../server/uvm-lib.js');
+  const r = simulate([...uvmSources(await uvmLibraryFiles()), { path: 'tb.sv', text }], 'tb');
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.design.diags.map(d => `${d.severity} ${d.file}:${d.line}: ${d.message}`), [], 'no warnings');
+  const lines = r.sim.log.map(e => e.text);
+  return { r, lines: lines.slice(lines.indexOf('UVM_INFO @ 0: reporter [RNTST] Running test add_test...')) };
+}
+const SUMMARY = (info, errors, sb) => [
+  '--- UVM Report Summary ---', '', '** Report counts by severity',
+  `UVM_INFO :    ${info}`, 'UVM_WARNING :    2', `UVM_ERROR :    ${errors}`, 'UVM_FATAL :    0',
+  '** Report counts by id',
+  '[NO_DPI_USED]     1', '[NO_VISIT_CHECK]     1', '[RNTST]     1', `[SB]     ${sb}`, '[UVM/COMP/NAMECHECK]     1', '[UVM/RELNOTES]     1', '',
+  'simulation finished ($finish) at 100 ns',
+];
+
+test('#9087 a UVM test bench: sequence, sequencer, driver, monitor, scoreboard, agent, environment, uvm_config_db, the factory', async () => {
+  const { r, lines } = await runAdder(ADDER_TB);
+  assert.deepEqual(lines, [
+    'UVM_INFO @ 0: reporter [RNTST] Running test add_test...',
+    'UVM_INFO base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled',
+    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
+    'UVM_INFO tb.sv(88) @ 100: uvm_test_top.env.sb [SB] 4 right, 0 wrong',
+    'UVM_INFO base/uvm_report_server.svh(1009) @ 100: reporter [UVM/REPORT/SERVER] ',
+    ...SUMMARY(4, 0, 1),
+  ]);
+  assert.equal(r.status.now, 100000);
+});
+
+test('#9087 the UVM test bench\'s adder made wrong: its scoreboard says each wrong sum, UVM\'s report counts them', async () => {
+  const { lines } = await runAdder(ADDER_TB.replace('vif.s <= vif.a + vif.b;', 'vif.s <= vif.a + vif.b + 1;'));
+  const sb = lines.filter(l => /^UVM_ERROR \w/.test(l));   // (its errors' lines, not the summary's count)
+  assert.deepEqual(sb, [
+    'UVM_ERROR tb.sv(85) @ 20: uvm_test_top.env.sb [SB] 161 + 48 gave 210',
+    'UVM_ERROR tb.sv(85) @ 40: uvm_test_top.env.sb [SB] 210 + 241 gave 452',
+    'UVM_ERROR tb.sv(85) @ 60: uvm_test_top.env.sb [SB] 232 + 105 gave 338',
+    'UVM_ERROR tb.sv(85) @ 80: uvm_test_top.env.sb [SB] 127 + 59 gave 187',
+  ]);
+  for (const l of sb) {   // (each the wrong adder's: a + b + 1)
+    const [, a, b, s] = /\[SB\] (\d+) \+ (\d+) gave (\d+)$/.exec(l);
+    assert.equal(+s, +a + +b + 1, l);
+  }
+  assert.ok(lines.includes('UVM_INFO tb.sv(88) @ 100: uvm_test_top.env.sb [SB] 0 right, 4 wrong'));
+  assert.deepEqual(lines.slice(-SUMMARY(4, 4, 5).length), SUMMARY(4, 4, 5));
+});
+
 test('#8665 uvmSources: a library without src/uvm_pkg.sv refused', () => {
   assert.throws(() => uvmSources({ 'src/uvm_macros.svh': '' }), { message: 'Accellera\'s UVM library (uvm-core 2020.3.1, IEEE 1800.2-2020): no src/uvm_pkg.sv' });
 });

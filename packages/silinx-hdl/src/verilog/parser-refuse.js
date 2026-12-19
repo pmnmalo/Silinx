@@ -217,6 +217,7 @@ export const refuseMethods = {
     if (this.isWord('extends')) {
       this.next();
       base = this.ident();
+      if (this.is('::') && this.peek().t === 'id') { this.next(); base += `::${this.ident()}`; }   // (p::C: a package's class, #9088)
       baseParams = this.classParams();
       if (this.accept('(')) { baseArgs = this.callArgs(); }
     }
@@ -353,7 +354,7 @@ export const refuseMethods = {
     if (!(this.is('#') && this.is('(', this.peek()))) return null;
     this.next(); this.next();
     const args = [];
-    if (!this.is(')')) do { args.push(this.isTypeWord() ? { type: this.dataType() } : { expr: this.expr() }); } while (this.accept(','));
+    if (!this.is(')')) do { args.push(this.isTypeWord() || this.isVirtualType() ? { type: this.dataType() } : { expr: this.expr() }); } while (this.accept(','));
     this.expect(')');
     return args;
   },
