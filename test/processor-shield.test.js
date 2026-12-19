@@ -62,7 +62,7 @@ test('#5898 the refusals: the Explorer 16/32 (its own buttons and display), an F
   const x = fresh('explorer-1632');
   assert.deepEqual(addShield(x.pj, x.sys), { error: 't: the Explorer 16/32 has its own buttons and display, and no bench' });
   const f = newProjectJson('f', { board: 'basys2' });
-  assert.equal(shieldRefusal(f, { nodes: [] }), 'f: a bench is a processor board\'s single device project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone)');
+  assert.equal(shieldRefusal(f, { nodes: [] }), 'f: a bench is made for a processor board alone (an Arduino, a Raspberry Pi Pico or an ESP32)');
   const { pj, sys } = fresh('pico'), once = addShield(pj, sys);
   assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has a bench already: bench.circ.json' });
   assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'pico2', 'esp32-devkitc', 'explorer-1632', 'basys2'].map(shieldable), [true, true, true, true, true, true, false, false]);
@@ -197,10 +197,10 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
   // (a project not a processor board's: an FPGA's, with no System; a multi-device project's, its bench of its own)
   await ok('new_project_from_example', { name: 'bl', example: 'blinky-fpga' });
   const fpga = await call('run_process', { project: 'bl', process: 'add_bench' });
-  assert.deepEqual([fpga.isError, lines(fpga.text)], [true, ['run_process: add_bench: the project \'bl\' is not a processor board\'s single device project']]);
+  assert.deepEqual([fpga.isError, lines(fpga.text)], [true, ['run_process: add_bench: the project \'bl\' has no processor board alone on its bench']]);
   await ok('new_project_from_example', { name: 'ua', example: 'uart-avr' });
   const sys = await call('run_process', { project: 'ua', process: 'add_bench' });
-  assert.deepEqual([sys.isError, lines(sys.text)], [true, ['run_process: add_bench: ua: a bench is a processor board\'s single device project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone) (nothing written)']]);
+  assert.deepEqual([sys.isError, lines(sys.text)], [true, ['run_process: add_bench: ua: a bench is made for a processor board alone (an Arduino, a Raspberry Pi Pico or an ESP32) (nothing written)']]);
   await ok('new_project', { name: 'xk', board: 'explorer-1632' });
   const x = await call('run_process', { project: 'xk', process: 'add_bench' });
   assert.deepEqual([x.isError, lines(x.text)], [true, ['run_process: add_bench: xk: the Explorer 16/32 has its own buttons and display, and no bench (nothing written)']]);

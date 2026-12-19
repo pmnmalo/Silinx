@@ -50,7 +50,7 @@ test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built,
   assert.deepEqual(lines(r.text), ['Single device project \'nu1\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/build/nucleo.hex.']);
   assert.deepEqual(r.data, { project: 'nu1', board: 'nucleo-f401re', node: 'nucleo', firmware: 'nucleo/build/nucleo.hex', system: 'bench.circ.json', trusted: false });
   const info = await ok('project_info', { project: 'nu1' });
-  assert.equal(lines(info.text)[0], 'nu1: a single device project on the Nucleo-F401RE (STM32F401RE)');
+  assert.equal(lines(info.text)[0], 'nu1: one device on its bench, the Nucleo-F401RE (STM32F401RE)');
   assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files, n.inFolder]), [['nucleo', 'mcu', 'nucleo-f401re', ['nucleo/build/nucleo.hex'], ['nucleo/main.c']], ['bench', 'circuit', null, ['bench.circ.json'], undefined]]);   // (its firmware, its folder's files; its bench's node, #7735)
   const c = await ok('check_drawing', { project: 'nu1', file: 'bench.circ.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['Bench nu1: 2 devices, 0 cables', [], []]);

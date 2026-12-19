@@ -52,7 +52,7 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   assert.match(fs.readFileSync(path.join(P.projectDir('x1'), 'pic/main.c'), 'utf8'), /^\/\* main\.c: the starter program of an Explorer 16\/32 project/);
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.map(b => [b.id, b.type]), [['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['explorer-1632', 'pic24'], ['pico', 'rp2040'], ['pico-w', 'rp2040'], ['pico2', 'rp2040'], ['pico2-w', 'rp2040'], ['esp32-devkitc', 'esp32'], ['esp32-c3-devkitm', 'esp32'], ['esp32-s3-devkitc', 'esp32'], ['microbit-v2', 'nrf52'], ['nucleo-f401re', 'stm32'], ['bluepill', 'stm32'], ['msp-exp430g2et', 'msp430'], ['msp-exp430fr2433', 'msp430']]);
-  assert.deepEqual(lines(d.text).slice(-16), ['Processor boards (a single device project of one: new_project board):', '  arduino-uno: Arduino Uno (ATmega328P)', '  arduino-nano: Arduino Nano (ATmega328P)',
+  assert.deepEqual(lines(d.text).slice(-16), ['Processor boards (each alone on a bench: new_project board):', '  arduino-uno: Arduino Uno (ATmega328P)', '  arduino-nano: Arduino Nano (ATmega328P)',
     '  explorer-1632: Explorer 16/32 (PIC24FJ1024GB610)', '  pico: Raspberry Pi Pico (RP2040)', '  pico-w: Raspberry Pi Pico W (RP2040)', '  pico2: Raspberry Pi Pico 2 (RP2350)', '  pico2-w: Raspberry Pi Pico 2 W (RP2350)', '  esp32-devkitc: ESP32 DevKitC (ESP32-WROOM-32)',
     '  esp32-c3-devkitm: ESP32-C3-DevKitM-1 (ESP32-C3-MINI-1)', '  esp32-s3-devkitc: ESP32-S3-DevKitC-1 (ESP32-S3-WROOM-1)', '  microbit-v2: BBC micro:bit v2 (nRF52833)', '  nucleo-f401re: Nucleo-F401RE (STM32F401RE)', '  bluepill: Blue Pill (STM32F103C8)', '  msp-exp430g2et: MSP-EXP430G2ET (MSP430G2553)', '  msp-exp430fr2433: MSP-EXP430FR2433 (MSP430FR2433)']);
   await fails('new_project', { name: 'r1', board: 'arduino-uno', runtime: 'circuitpython' }, 'the Arduino Uno has no Python firmware to choose');
@@ -77,7 +77,7 @@ test('#6110 regression: project_info on a processor board\'s single device proje
     const name = `i6110_${board.replace(/-/g, '_')}`;
     await ok('new_project', { name, board });
     const r = await ok('project_info', { project: name });
-    assert.equal(lines(r.text)[0], `${name}: a single device project on the ${said}`);
+    assert.equal(lines(r.text)[0], `${name}: one device on its bench, the ${said}`);
     assert.ok(!/xc3s|top \(none\)|constraints \(none\)/.test(r.text), r.text);
     assert.deepEqual([r.data.devices.length, r.data.board, r.data.device, r.data.constraints], [1, board, null, null]);
   }

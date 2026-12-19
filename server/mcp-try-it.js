@@ -80,7 +80,7 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   if (model != null) {
     const ok = ['rtl', ...nodeModels(n)];
     if (!ok.includes(model)) throw toolError(`model: ${device}'s models are ${ok.join(', ')}`);
-    if (s.own && model !== 'rtl') throw toolError(`model: a single device project's device is tried on its behavioral model (rtl); its ${MODEL_NAMES[model]} model by simulate's model`);
+    if (s.own && model !== 'rtl') throw toolError(`model: a device alone on its bench is tried on its behavioral model (rtl); its ${MODEL_NAMES[model]} model by simulate's model`);
   }
   const as = `Try it: ${device}`;
   // (a device with no board, its own chip on the bench, #8049: its Try it the bench's, the chip with the circuit around it)

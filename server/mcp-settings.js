@@ -160,7 +160,7 @@ export const SETTINGS_TOOLS = [
       // (the processor boards, #5756: a single device project's alone, new_project's board; listed last, no family)
       const { PROCESSOR_BOARDS } = await import('../core/processor-board.js');
       const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, mcu: b.mcu, type: mcuType(b) }));   // (its Board Type, New Project's)
-      if (processorBoards.length) text.push('Processor boards (a single device project of one: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcu})`));
+      if (processorBoards.length) text.push('Processor boards (each alone on a bench: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcu})`));
       return { text: text.join('\n'), data: { ...(family ? {} : { boards, processorBoards }), families } };
     },
   },
