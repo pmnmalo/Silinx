@@ -17,7 +17,7 @@ import { familyProfile } from '/core/family-profile.js';
 import { refusedProject, isTrusted } from '/core/trust.js';
 import { noWebUsb } from '/core/webusb-support.js';
 
-export function mountOpenProgram(page) {
+export function mountOpenProgram(page, line = null) {
   const pj = S.project;
   const board = S.devices?.boards.find(b => b.id === pj?.board) || null;
   const prog = projectTool().program, flash = prog.target === 'spi-flash';
@@ -78,8 +78,9 @@ export function mountOpenProgram(page) {
   const family = deviceFamily(pj?.device);
   const { programTitle } = familyProfile(family);
   const fam = programTitle && pj?.device?.part ? programTitle(pj.device.part) : familyName(family);
+  // (no title: the family and the target in its document's status line, with the board, #8954)
+  line?.set([{ text: fam, noI18n: true }, flash ? 'SPI flash' : { text: 'SRAM', noI18n: true }, board && { text: board.name, noI18n: true }].filter(Boolean));
   page.append(
-    h('h2', {}, `Program the ${fam} — ${flash ? 'SPI flash' : 'SRAM'}`),
     h('div', { class: 'form-grid imp-settings', style: { maxWidth: '760px' } },
       h('label', {}, 'Board:'), h('span', {}, board?.name || '(no board)'),
       // (a programmer that is not on the board: the STEP-MXO2's module on its JTAG header, #6200)

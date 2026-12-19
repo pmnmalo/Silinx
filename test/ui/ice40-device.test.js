@@ -111,8 +111,8 @@ uiTest('#2298 Configure Target Device of an iCE40: Program Flash writes its .bin
     await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
     await page.waitFor(() => /No \.bin yet/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the flash page' });
     // (the page by its button: after the implementation, the Silinx interface shows another document over it)
-    const shown = () => page.eval(() => [...document.querySelector('.open-program').closest('.page').querySelectorAll('h2, .imp-settings > *, .imp-file, .open-program, .note-box')].map((e) => e.textContent));
-    assert.deepEqual(await shown(), ['Program the iCE40 — SPI flash', 'Board:', '1BitSquared iCEBreaker', 'Programmer:', 'openFPGALoader, through the board\'s USB (FT2232H)',
+    const shown = () => page.eval(() => ((d) => [[...d.querySelectorAll('.doc-status .ds-f')].map((f) => f.textContent).join(' · '), ...[...d.querySelectorAll('.imp-settings > *, .imp-file, .open-program, .note-box')].map((e) => e.textContent)])(document.querySelector('.open-program').closest('.page-doc')));
+    assert.deepEqual(await shown(), ['iCE40 · SPI flash · 1BitSquared iCEBreaker', 'Board:', '1BitSquared iCEBreaker', 'Programmer:', 'openFPGALoader, through the board\'s USB (FT2232H)',
       'Configuration file (.bin):', 'build/blinky.bin', 'No .bin yet — run "Generate Programming File" first.', 'Program Flash',
       'The on-board FT2232H: the .bin written into the SPI flash, which the FPGA then loads (and at every power-up).\nNot yet tested on a real board.']);
     // its tab: Program Flash, not iMPACT
@@ -138,7 +138,7 @@ uiTest('#2298 Configure Target Device of an iCE40: Program Flash writes its .bin
     // in Portuguese: the page translated
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
-      assert.deepEqual(await shown(), ['Programar o iCE40 — flash SPI', 'Placa:', '1BitSquared iCEBreaker', 'Programador:', 'openFPGALoader, pela USB da placa (FT2232H)',
+      assert.deepEqual(await shown(), ['iCE40 · Flash SPI · 1BitSquared iCEBreaker', 'Placa:', '1BitSquared iCEBreaker', 'Programador:', 'openFPGALoader, pela USB da placa (FT2232H)',
         'Ficheiro de configuração (.bin):', 'build/blinky.bin', 'Ficheiro de configuração: build/blinky.bin (104090 bytes)', 'Programar Flash',
         'O FT2232H da placa: o .bin escrito na flash SPI, que a FPGA depois carrega (e sempre que é ligada).\nAinda não testado numa placa real.']);
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }

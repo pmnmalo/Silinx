@@ -12,6 +12,7 @@ import { shownSystem } from './design-bench.js';
 import { nodeProject } from '/core/bench-fpga-project.js';
 import { nodeConstraintsPath } from '/core/bench-constraints.js';
 import { bitMadeTime } from '/core/bit-time.js';
+import { statusLine } from './status-line.js';
 
 // a System's FPGA node as its build sees it (#5632): an FPGA project, its top the node's module, its board and device the
 // node's (core/bench-fpga-project.js nodeProject); null when the System shown has no such node
@@ -23,8 +24,10 @@ function nodeView(id) {
 /** The Design Summary in `el`: the project's, or a System's FPGA node's (`node`, its id: its build folder's reports,
  *  #5632). */
 export function mountSummary(el, { node = null } = {}) {
-  const page = h('div', { class: 'page' });
-  el.append(page);
+  // (a document as the others, #8954: no title, its name the tab's; its status line last, the implementation's state and
+  // the target device)
+  const page = h('div', { class: 'page' }), line = statusLine();
+  el.append(h('div', { class: 'page-doc' }, page, line.el));
   // each refresh numbered: only the latest draws, one answered after it (asked earlier: older reports) dropped, its caller
   // then waiting for the latest's drawing (#4287: the summary drawn with no reports over the run's just drawn)
   let asked = 0, latest = null;
@@ -39,11 +42,11 @@ export function mountSummary(el, { node = null } = {}) {
     const part = S.devices?.parts.find(p => p.part === pj.device.part);
     const errs = procState.diags.filter(d => d.severity === 'error').length, warns = procState.diags.length - errs;
     page.replaceChildren();
-    page.append(h('h2', {}, node ? `${node} Device Status` : `${pj.name} Project Status`));
     const row = (a, b, c, d) => h('tr', {}, h('th', {}, a), h('td', {}, b ?? ''), h('th', {}, c ?? ''), h('td', {}, d ?? ''));
     const sum = rep?.summary || {};
     const implState = sum.bitstream ? 'Programming File Generated' : sum.routed ? 'Placed and Routed' : sum.mapped ? 'Mapped' : sum.synthesized ? 'Synthesized' : 'New';
     const board = S.devices?.boards.find(b => b.id === pj.board);
+    line.set([implState, { text: deviceLabel(pj.device), noI18n: true }]);
     // made by the Silinx toolchain (no ISE): its reports are in build/open/
     const open = rep?.source === 'open';
     // made by AMD Vivado (a 7-series device, #1649): its reports are build/<top>_*.rpt
@@ -130,15 +133,15 @@ export function mountSummary(el, { node = null } = {}) {
         : open ? [['Synthesis Report (Yosys)', `open/${pj.top}_stat.txt`, rep?.synthesis], ['Placed Design (XDL)', 'open/placed.xdl', rep?.files?.placed], ['Routed Design (XDL)', 'open/routed.xdl', rep?.files?.routed], ['Static Timing Report', 'open/timing.txt', rep?.timing]]
         : [['Synthesis Report', `${pj.top}.syr`, rep?.synthesis], ['Map Report', `${pj.top}_map.mrp`, rep?.map], ['Place and Route Report', `${pj.top}.par`, rep?.par], ['Post-PAR Static Timing Report', `${pj.top}.twr`, rep?.timing], ['Bitgen Report', `${pj.top}.bgn`, rep?.bit]])
         .map(([n, f, r]) => h('tr', {}, h('td', {}, n), h('td', {}, r ? h('a', { onclick: () => app.openFile(`${base}${f}`) }, 'Current') : '')))));
-    // quick links (ISE sidebar style)
+    // quick links (ISE sidebar style): the processes the Implementation tab's (#8388, #8954)
     page.append(h('div', { style: { color: 'var(--grey-3)', marginTop: '8px' } },
       // (a 7-series device: AMD Vivado's, #1649)
-      vivado || (/^xc7/i.test(pj.device?.part || '') && !open && !app.openMode?.()) ? 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the 7-series use AMD Vivado 2025.2 (Toolchain Settings (the gear in the toolbar)).'
+      vivado || (/^xc7/i.test(pj.device?.part || '') && !open && !app.openMode?.()) ? 'Tip: double-click a process of the Implementation tab to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the 7-series use AMD Vivado 2025.2 (Toolchain Settings (the gear in the toolbar)).'
       // (the browser edition's: no Toolchain Settings there, the Silinx toolchain its only one, #8556)
-      : api.standalone ? 'Tip: double-click a process in the Processes panel to run it. Simulation and the Silinx toolchain\'s synthesis and implementation run entirely in this browser.'
-      : app.openMode?.() ? 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation use the Silinx toolchain (no ISE): Toolchain Settings (the gear in the toolbar).'
+      : api.standalone ? 'Tip: double-click a process of the Implementation tab to run it. Simulation and the Silinx toolchain\'s synthesis and implementation run entirely in this browser.'
+      : app.openMode?.() ? 'Tip: double-click a process of the Implementation tab to run it. Simulation runs entirely inside Silinx; synthesis and implementation use the Silinx toolchain (no ISE): Toolchain Settings (the gear in the toolbar).'
         // (the others, Xilinx ISE's until #6940: an Intel device's on the local server, Quartus's, #5378)
-        : 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the Intel FPGAs use Intel Quartus Prime Lite (Toolchain Settings (the gear in the toolbar)).'));
+        : 'Tip: double-click a process of the Implementation tab to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the Intel FPGAs use Intel Quartus Prime Lite (Toolchain Settings (the gear in the toolbar)).'));
   };
   return { refresh, onActivate: refresh };
 }

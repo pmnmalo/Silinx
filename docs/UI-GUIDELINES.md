@@ -286,7 +286,9 @@ Every editor and viewer has one status line, its last line, the Schematic editor
   Binary"), its tokens (a Petri net), a table's inputs, outputs and rows, the schematic's cursor and zoom; a text
   editor's line and column and its language; a viewer's selection or what is under the mouse (I/O Pin Planning's I/Os
   assigned, top, device and board; the FPGA view's selection and the slices used; Try it's time,
-  cycles and rate, #3920; the waveform viewer's simulated time, cursor and marker, #2785).
+  cycles and rate, #3920; the waveform viewer's simulated time, cursor and marker, #2785; the Design Summary's
+  implementation state and target device, iMPACT's device selected in the chain and its board, an open family's Program
+  page's family, target and board, #8954: pages with no title, as every document).
 - **What it never says:** errors, warnings or information (the console's, #2718: the Schematic's check, I/O Pin
   Planning's pins assigned more than once, #2784), that the document was saved (the tab's mark), the read-only notice
   and "Not in sync with …" (the toolbar's), a title or a path (the tab's).
@@ -400,7 +402,9 @@ viewer of its own:
   `ERROR` line, its Errors tab in front; an edit that did what it could but not all (a move that changed the
   connections) a `WARNING` line, its Warnings tab in front; a note (Rearrange's result) a line of its own; each names
   its document's file (the Schematic editor's: `web/js/sch-messages.js`, #8599: no box over its canvas; SSim's: the
-  waves' recording limit and Previous / Next Transition's refusals `WARNING` lines, never in its status line alone, #8941).
+  waves' recording limit and Previous / Next Transition's refusals `WARNING` lines, never in its status line alone, #8941). iMPACT's
+  bitstream built for another part is a `WARNING: iMPACT: …` line when its page reads the bitstream, once for a bitstream,
+  never a mark beside its file (#8954).
 - **Each message shows when it was written** (#5035): a muted `14:03:27` before each line of the console and each entry
   of its Errors and Warnings tabs (the day too, `20/11 23:58:01`, for one of another day; a shared project's owner's
   lines their owner's time), drawn from its `data-time` by the CSS, never part of its text.

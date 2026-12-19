@@ -163,8 +163,8 @@ uiTest('#5379 Configure Target Device on the DE0-CV: its .rbf loaded by openFPGA
     await page.treeRow('#hier', 'top');
     await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
     await page.waitFor(() => /Configuration file: build\/top\.rbf \(4 bytes\)/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the Program FPGA page' });
-    const shown = () => page.eval(() => [...document.querySelector('.open-program').closest('.page').querySelectorAll('h2, .imp-settings > *, .imp-file, .open-program, .note-box')].map((e) => e.textContent));
-    assert.deepEqual(await shown(), ['Program the Cyclone V — SRAM', 'Board:', 'Terasic DE0-CV', 'Programmer:', 'openFPGALoader, through the board\'s USB (USB-Blaster)',
+    const shown = () => page.eval(() => ((d) => [[...d.querySelectorAll('.doc-status .ds-f')].map((f) => f.textContent).join(' · '), ...[...d.querySelectorAll('.imp-settings > *, .imp-file, .open-program, .note-box')].map((e) => e.textContent)])(document.querySelector('.open-program').closest('.page-doc')));
+    assert.deepEqual(await shown(), ['Cyclone V · SRAM · Terasic DE0-CV', 'Board:', 'Terasic DE0-CV', 'Programmer:', 'openFPGALoader, through the board\'s USB (USB-Blaster)',
       'Configuration file (.rbf):', 'build/top.rbf', 'Configuration file: build/top.rbf (4 bytes)', 'Program FPGA',
       'The on-board USB-Blaster (JTAG): the .rbf loaded into the FPGA\'s SRAM, until the board is powered off.\nNot yet tested on a real board.']);
     await page.click('.doc:not([hidden]) .open-program');
@@ -177,7 +177,7 @@ uiTest('#5379 Configure Target Device on the DE0-CV: its .rbf loaded by openFPGA
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
       const pt = await shown();
-      assert.deepEqual([pt[0], pt[pt.length - 1].split('\n')[0]], ['Programar o Cyclone V — SRAM', 'O USB-Blaster da placa (JTAG): o .rbf carregado na SRAM da FPGA, até a placa ser desligada.']);
+      assert.deepEqual([pt[0], pt[pt.length - 1].split('\n')[0]], ['Cyclone V · SRAM · Terasic DE0-CV', 'O USB-Blaster da placa (JTAG): o .rbf carregado na SRAM da FPGA, até a placa ser desligada.']);
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   } finally { await fs.writeFile(conf, saved); }
 });

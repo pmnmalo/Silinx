@@ -174,7 +174,7 @@ uiTest('#8556 #8557 the browser edition: no Toolchain Settings in its menus, Abo
     await page.waitNoDialog();
     // the Design Summary's tip points at no gear
     await page.eval(() => window.SilinxApp.openSummary());
-    await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) div')].some((d) => d.textContent === 'Tip: double-click a process in the Processes panel to run it. Simulation and the Silinx toolchain\'s synthesis and implementation run entirely in this browser.'), [], { what: 'the browser edition\'s tip' });
+    await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) div')].some((d) => d.textContent === 'Tip: double-click a process of the Implementation tab to run it. Simulation and the Silinx toolchain\'s synthesis and implementation run entirely in this browser.'), [], { what: 'the browser edition\'s tip' });
     // the dialog itself (no menu opens it there): the device's status asked of openStatus, the one Implement reads
     await page.eval(async () => { (await import('/js/wizards.js')).toolchainDialog(); });
     await page.waitDialog('Toolchain Settings');

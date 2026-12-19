@@ -277,7 +277,7 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
   await page.waitConsole(/Process "Check Constraints" completed successfully with 1 warning\(s\)$/m);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^WARNING/.test(l)), [
     'WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 2: 7 port bit(s) of \'top\' have no LOC: sw<1>, sw<2>, sw<3>, led<0>, led<1>, led<2>, led<3>']);
-  await run('Design Summary/Reports', () => window.Silinx.active?.id === 'summary' && /ProcPj Project Status/.test(document.querySelector('.doc:not([hidden])').innerText));
+  await run('Design Summary/Reports', () => window.Silinx.active?.id === 'summary' && /ProcPj\/silinx\.json/.test(document.querySelector('.doc:not([hidden])').innerText));
   await run('Manage Configuration Project (iMPACT)', () => window.Silinx.active?.id === 'impact');
   // no Try it row (#8444: the device's row's menu and the toolbar's run it, on the bench's drawing, #8372)
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Try it'))), 'no Try it row');
