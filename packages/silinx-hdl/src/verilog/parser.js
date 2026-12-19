@@ -76,7 +76,8 @@ class Parser {
     if (t.t !== 'id') return false;
     if (t.v === 'struct' || t.v === 'enum' || t.v === 'union') return this.peek().t === 'id' || this.is('{', this.peek());
     // p::type_t name / p::type_t [7:0] name
-    if (this.is('::', this.peek()) && this.peek(2).t === 'id') { const a = this.peek(3); return a.t === 'id' || this.is('[', a) || (this.is('#', a) && this.is('(', this.peek(4))); }
+    // (not C::m[k] = v, a static array's element: after the brackets, a name, #8665)
+    if (this.is('::', this.peek()) && this.peek(2).t === 'id') { const a = this.peek(3); return a.t === 'id' || (this.is('[', a) && this.afterBrackets(this.i + 3).t === 'id') || (this.is('#', a) && this.is('(', this.peek(4))); }
     if (this.isBuiltinClass()) return true;
     if (!TYPEWORDS.has(t.v) && !this.typeNames.has(t.v)) return false;
     const p = this.peek();
@@ -91,6 +92,14 @@ class Parser {
     this.next();
     do { const loc = this.loc(); decls.push({ kind: 'signal', name: this.ident(), type: { kind: 'logic', range: null, signed: false, event: true }, init: { op: 'lit', bits: '0', signed: false, sized: true }, net: 'reg', loc }); } while (this.accept(','));
     this.expect(';');
+  }
+  // the token after the brackets that open at token k, [7:0][3:0]
+  afterBrackets(k) {
+    for (let depth = 0; k < this.toks.length - 1; k++) {
+      if (this.is('[', this.toks[k])) depth++;
+      else if (this.is(']', this.toks[k]) && --depth === 0 && !this.is('[', this.toks[k + 1])) return this.toks[k + 1];
+    }
+    return this.toks[k];
   }
   // the token after the parentheses that open at token k
   afterParens(k) {
@@ -474,7 +483,9 @@ class Parser {
       }
       // (an associative array [*], [string], [int], [my_t]: its key's type)
       if (this.is('*') && this.is(']', this.peek())) { this.svUse('[*]'); this.next(); this.next(); dims.push({ dyn: 'assoc', key: null }); continue; }
-      if (((this.tok.t === 'id' && (TYPEWORDS.has(this.tok.v) || this.typeNames.has(this.tok.v))) || this.is('integer')) && this.is(']', this.peek())) {
+      // (int unsigned too, #8665)
+      const sg = this.is('signed', this.peek()) || this.is('unsigned', this.peek()) ? 1 : 0;
+      if (((this.tok.t === 'id' && (TYPEWORDS.has(this.tok.v) || this.typeNames.has(this.tok.v))) || this.is('integer')) && this.is(']', this.peek(1 + sg))) {
         this.svUse('[type]');
         const key = this.isWord('string') ? (this.svUse('string'), this.next(), { kind: 'string' }) : this.dataType();
         this.expect(']');

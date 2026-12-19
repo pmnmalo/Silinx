@@ -198,7 +198,7 @@ A streaming concatenation packs values into a stream of bits and unpacks it: `{<
 `{>> {strings}}` joins a queue of strings. A loop may test its condition at its end, `do … while (c);`, and a call may
 give its arguments by name, `f(.size(4), .name("x"))`, the others their defaults.
 
-A time is written with its unit, `#5ns` or `timeout = 2ms`. An associative array may hold associative arrays or queues,
+A time is written with its unit, `#5ns` or `timeout = 2ms`. `real'(n)` makes a count a real, so `real'(hits) / total` divides as reals. An associative array may hold associative arrays or queues,
 `int seen[string][string];`, written `seen[a][b] = 1` and asked `seen[a].exists(b)`.
 
 A class may take parameters, values and types, and a class may be declared in a package and used where the package
