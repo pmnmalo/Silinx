@@ -646,3 +646,28 @@ test('#8665 class items for UVM: qualifiers in any order, C #(T)::type_id::creat
 endmodule
 `), ['10', '7', '1 4 1', '9 8']);
 });
+
+// #9107: a typedef of a class or of a parameterized class's specialization outside a package (in the compilation unit
+// or in a module), and a typedef of such a typedef: bound after the class it names, as in a package (IEEE 1800-2017
+// 6.18): its objects, an array of its handles, its static member (ri::n), a class that uses it
+test('#9107 a typedef of a class (typedef C #(int) t;) outside a package: in the compilation unit and in a module, a typedef of it, its static member', () => {
+  assert.deepEqual(run(`class r #(type T = int); T v; static int n = 7; endclass
+class plain; int w = 5; endclass
+typedef r#(int) ri;
+typedef ri rj;
+typedef plain pl;
+class user; rj h; function new(); h = new; h.v = 9; endfunction endclass
+module tb;
+  class inner #(int W = 4); bit [W-1:0] q; endclass
+  typedef inner#(8) in8;
+  in8 x;
+  rj arr[2];
+  initial begin
+    automatic user u = new;
+    automatic pl p = new;
+    x = new; x.q = 8'hff;
+    arr[1] = new; arr[1].v = 4;
+    $display("%0d %0d %0d %0d %0d %0d", u.h.v, p.w, x.q, arr[1].v, ri::n, $bits(x.q));
+  end
+endmodule`), ['9 5 255 4 7 8']);
+});
