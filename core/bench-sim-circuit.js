@@ -20,8 +20,9 @@ const lvl = (v) => (v == null ? 'Z' : Number(v) ? '1' : '0');
 
 export class CircuitNode {
   /** model: the circuit (normalized); pins: [{ name, part, n }], its pins of the System's nodes; runner: its chips of the
-   *  project's modules' (#7194: core/circuit-live-model.js chipRunner), none: they drive nothing. */
-  constructor({ model, pins, runner = null }) {
+   *  project's modules' (#7194: core/circuit-live-model.js chipRunner), none: they drive nothing; clocks: [{ name, half
+   *  (ps) }], its pins a board's clock ticks, from 0 (#8971). */
+  constructor({ model, pins, runner = null, clocks = [] }) {
     const nets = circuitNets(model);
     this.refs = new Map(pins.map((p) => [p.name, `${p.part}.${p.n}`]));
     this.inputs = [...this.refs.keys()];
@@ -49,6 +50,7 @@ export class CircuitNode {
     this.lit = new Map(Object.entries(this.sim.outputs()).map(([k, v]) => [k, { on: v === '1', times: v === '1' ? 1 : 0 }]));
     // (its clocks: each its half period, ps, and its next edge, #5322)
     this.clocks = model.parts.filter((p) => p.type === 'clock').map((p) => ({ id: p.id, half: Math.round(5e11 / (p.hz || 1)), next: Math.round(5e11 / (p.hz || 1)) }));
+    for (const c of clocks) { this.clocks.push({ pin: c.name, half: c.half, next: c.half }); this.setPin(c.name, 0); }
   }
 
   /** One of its parts' inputs set now (a switch on, a button pressed; `index`: a DIP switch's lever), #5322. */
@@ -112,7 +114,11 @@ export class CircuitNode {
       const e = Math.min(...this.clocks.map((c) => c.next));
       if (!(e <= t)) break;
       step(e);
-      for (const c of this.clocks.filter((x) => x.next === e)) { this.sim.set(c.id, !this.sim.inputs()[c.id]); c.next += c.half; }
+      for (const c of this.clocks.filter((x) => x.next === e)) {
+        if (c.pin) this.setPin(c.pin, this.set.get(c.pin) ? 0 : 1);
+        else this.sim.set(c.id, !this.sim.inputs()[c.id]);
+        c.next += c.half;
+      }
     }
     step(t);
     this.now = t;

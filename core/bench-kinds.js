@@ -180,7 +180,7 @@ export const NODE_KIND_LIST = [
       const c = ctx.plan.circuits.find(x => x.id === n.id);
       // (its chips of the project's modules run, #7194: their HDL compiled, their drawings by their engines)
       const runner = c.chips ? chipRunner(c.chips) : null;
-      return { node: new AdapterNode({ make: () => new CircuitNode({ model: c.model, pins: c.pins, runner }), fidelity: CIRCUIT_FIDELITY }), terminal: null };
+      return { node: new AdapterNode({ make: () => new CircuitNode({ model: c.model, pins: c.pins, runner, clocks: c.clocks }), fidelity: CIRCUIT_FIDELITY }), terminal: null };
     },
   },
   {

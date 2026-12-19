@@ -151,7 +151,8 @@ function checkNames(m, { err }, bench = null) {
 }
 
 // a bench's nets with the design's outputs among their outputs (#8931): a board's or a chip's pin a port of its module is
-// on (`signals` core/bench-signals.js partSignals', by part id; `modules` the project's, their ports), an output of it
+// on (`signals` core/bench-signals.js partSignals', by part id; `modules` the project's, their ports), an output of it, or
+// a board's own I/O on an input of it, its control's (#8971)
 function withDesignOutputs(m, nets, signals, modules) {
   if (!signals || !modules) return nets;
   const mods = new Map(Object.entries(modules).map(([k, v]) => [k.toLowerCase(), v]));
@@ -161,7 +162,9 @@ function withDesignOutputs(m, nets, signals, modules) {
     if (!sig || !ports || !d) continue;
     for (const q of d.pins.filter((x) => x.dir === 'board' || d.kind === 'chip')) {
       const port = sig[String((d.kind === 'chip' ? q.name : q.loc) ?? '').toUpperCase()], base = port && String(port).replace(/[<([]\d+[>)\]]$/, '').toLowerCase();
-      if (base && ports.find((x) => x.name.toLowerCase() === base)?.dir === 'out') outs.add(`${p.id}.${q.n}`);
+      const dir = base && ports.find((x) => x.name.toLowerCase() === base)?.dir;
+      // (a board's own I/O on an input: its control drives it, #8971)
+      if (dir === 'out' || (dir === 'in' && q.onboard)) outs.add(`${p.id}.${q.n}`);
     }
   }
   if (!outs.size) return nets;

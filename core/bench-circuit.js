@@ -21,7 +21,8 @@ export const boardNodeId = (p) => p.label || p.id;
  * A circuit node's boards and pins: { boards: [{ part, title, node }] (the nodes it reaches), pins: [{ name (its pin of
  * the node: 'A1:D2'), part, n, pin ('D2', 'JB1'), node, nodePin (the node's pin: 'D2', 'led[0]'), to ('both': an
  * Arduino's; 'circuit': an FPGA's output drives it; 'node': it drives an FPGA's input; 'read': a net of meters and probes
- * alone, which reads the node's pin and drives nothing, #8844; own: a microcontroller's, which may drive it), volts, loc, port }], problems:
+ * alone, which reads the node's pin and drives nothing, #8844; own: a microcontroller's, which may drive it; board: a board's own
+ * I/O on its design's input, its control's, #8971), volts, loc, port }], problems:
  * [{ severity, message }] }. `n` the circuit node, `m` its circuit (normalized), `ports`: { module: [{ name, dir, width }]
  * or null } (null: the modules' ports not known, an FPGA's pins not resolved).
  */
@@ -63,7 +64,10 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
         const one = (def?.width ?? 1) === 1;
         Object.assign(pin, { nodePin: bit == null || (def && one) ? base : `${base}[${bit}]`, port: key, loc: q.loc, to: def?.dir === 'out' ? 'circuit' : 'node' });
       }
-      if (pin.to !== 'circuit' && readsOnly(net, p.id, q.n)) Object.assign(pin, { to: 'read', ...(mcu ? { own: true } : {}) });
+      // (a board's own I/O an input of its design, #8971: its control drives it, as on the real board: a switch's, a button's
+      // level, its clock's ticks; the circuit reads it, a part's output on it a short)
+      if (q.onboard && pin.to === 'node') Object.assign(pin, { to: 'read', board: true });
+      else if (pin.to !== 'circuit' && readsOnly(net, p.id, q.n)) Object.assign(pin, { to: 'read', ...(mcu ? { own: true } : {}) });
       // (a node's pin once: an Uno's SDA is its A4)
       const k = `${T.id}.${pin.nodePin}`;
       if (seen.has(k)) continue;
@@ -71,14 +75,14 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
       pins.push(pin);
     }
   }
-  // (an FPGA's output on a net a part's output, the supply or another FPGA's output drives too, #8931: Check's shorts, as
-  // core/circuit-check.js says them; once a net)
-  const said = new Set();
-  for (const f of pins.filter((x) => x.to === 'circuit')) {
+  // (an FPGA's output, or a board's own control, #8971, on a net a part's output, the supply or another of them drives too,
+  // #8931: Check's shorts, as core/circuit-check.js says them; once a net)
+  const said = new Set(), drives = (x) => x.to === 'circuit' || x.board;
+  for (const f of pins.filter(drives)) {
     if (said.has(f.net)) continue;
     said.add(f.net);
     const net = nets.nets[f.net], sup = netSupply(net);
-    const text = [...pins.filter((x) => x.net === f.net && x.to === 'circuit').map((x) => `${x.part} ${x.pin}`), ...net.pins.filter((q) => q.dir === 'out' && !q.tri).map((q) => `${q.part} ${q.name}`)];
+    const text = [...pins.filter((x) => x.net === f.net && drives(x)).map((x) => `${x.part} ${x.pin}`), ...net.pins.filter((q) => q.dir === 'out' && !q.tri).map((q) => `${q.part} ${q.name}`)];
     if (sup.vcc || sup.gnd) err(`${n.id}: Short circuit: ${text.join(', ')} drive${text.length > 1 ? '' : 's'} the supply's ${sup.vcc ? '+' : '−'} rail`);
     else if (text.length > 1) err(`${n.id}: Short circuit: ${text.join(' and ')} drive one net (a short whenever they differ)`);
   }

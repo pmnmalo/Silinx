@@ -76,7 +76,9 @@ const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040
 /**
  * What to simulate: { fpga: [{ id, module, clock, pins }] (each FPGA node: its module, its clock ({ port, period, hz }),
  * the output pins its links read), circuits: [{ id, model, latency, pins }] (each circuit node: its circuit, its wires'
- * latency (circuitLatency's, #5384), its pins of the nodes, #5215), wires: [{ name, link, kind, from, to, baud, frame,
+ * latency (circuitLatency's, #5384), its pins of the nodes, #5215; clocks: [{ name, half (ps) }], its pins a board's clock
+ * ticks, #8971), mirrors: [{ node, pin, circuit, name }] (an FPGA's input a board's control sets, its circuit's pin set
+ * to it too, #8971), wires: [{ name, link, kind, from, to, baud, frame,
  * latency }], idle: [{ node, pin, value, held }] (held: a GPIO
  * input held at 0, its link cut, #5581), usb: [usbSerialOf's] (a board's USB serial port, core/bench-usb-serial.js, #5885), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
  * pl: its PS–PL registers, { regs, fclkHz }, when its map is read, `psMaps`: { id: its psMap's register map }, its
@@ -85,7 +87,7 @@ const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040
  * simulated (a node with no module, no clock, no firmware, no circuit; a circuit's board that names no node).
  */
 export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {}) {
-  const errors = [], wires = [], idle = [], outs = new Map();
+  const errors = [], wires = [], idle = [], mirrors = [], outs = new Map();
   const fpga = [], circ = [], ps = [];
   for (const n of sys.nodes) {
     if (n.kind === 'fpga') {
@@ -156,8 +158,17 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
     errors.push(...r.problems.filter(x => x.severity === 'error').map(x => x.message));
     // (its wires' latency: an SPI part's, a sixteenth of its SCK, #5384)
     const lat = circuitLatency(n, circuits[n.id]), latency = lat.latency == null ? {} : { latency: lat.latency, said: lat.said };
+    const clocks = [];
     for (const q of r.pins) {
       const name = `${n.id}_${q.part}_${q.pin}`;
+      // (a board's own control on its design's input, #8971: its clock's ticks at its period, else the level the board
+      // sets the input to, mirrored, `mirrors`)
+      if (q.board) {
+        const c = fpga.find(f => f.id === q.node)?.clock;
+        if (c?.port && c.port === q.nodePin) clocks.push({ name: q.name, half: Math.round(c.period / 2) });
+        else mirrors.push({ node: q.node, pin: q.nodePin, circuit: n.id, name: q.name });
+        continue;
+      }
       // (a net of meters and probes alone reads the pin, #8844: what drives it, a link's other end, else the node's pin)
       if (q.to === 'read') {
         const by = wires.filter(w => w.to === `${q.node}.${q.nodePin}`);
@@ -168,7 +179,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
       if (q.to !== 'node') { wires.push({ name, link: n.id, kind: 'wire', from: `${q.node}.${q.nodePin}`, to: `${n.id}.${q.name}`, ...latency }); outs.get(q.node)?.add(q.nodePin); }
       if (q.to !== 'circuit') { wires.push({ name: q.to === 'both' ? `${name}_back` : name, link: n.id, kind: 'wire', from: `${n.id}.${q.name}`, to: `${q.node}.${q.nodePin}`, ...latency }); driven.add(`${q.node}.${q.nodePin}`); }
     }
-    circ.push({ id: n.id, model: circuits[n.id], latency: lat, pins: r.pins.map(q => ({ name: q.name, part: q.part, n: q.n, ...(q.to === 'both' ? { node: q.node, nodePin: q.nodePin } : {}) })) });
+    circ.push({ id: n.id, model: circuits[n.id], latency: lat, ...(clocks.length ? { clocks } : {}), pins: r.pins.map(q => ({ name: q.name, part: q.part, n: q.n, ...(q.to === 'both' ? { node: q.node, nodePin: q.nodePin } : {}) })) });
   }
   // (a processor board's USB serial port its UART's no link takes: a terminal of its own, `<id>.usb`, #5885)
   const heldPins = (sys.held ?? []).flatMap(end => (endOf(sys, end)?.pins ?? []).map(pin => `${linkEnd(end).node}.${pin}`));
@@ -182,7 +193,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
   // (a GPIO input whose link's other node does not run: held at 0, #5581: core/bench-alone.js's `held`)
   for (const end of sys.held ?? []) for (const pin of endOf(sys, end)?.pins ?? []) idle.push({ node: linkEnd(end).node, pin, value: 0, held: true });
   for (const f of fpga) f.pins = [...outs.get(f.id)];
-  return { fpga, circuits: circ, wires, idle, ps, usb, errors };
+  return { fpga, circuits: circ, wires, idle, mirrors, ps, usb, errors };
 }
 
 /** The frames of the plan's UART wires ({ name: '8N1' }), for linkTraffic. */
@@ -222,6 +233,11 @@ export function buildSystem(sys, plan, { fpga = {}, firmware = {} } = {}) {
     // an input before Serial.begin, #5561)
     const latency = lookahead({ protocol: w.kind, baud: w.baud, hz: w.hz, latency: w.latency });   // (an MQTT wire's: the network's, 1 ms; a circuit's with an SPI part, #5384)
     sim.link({ name: w.name, from: w.from, to: w.to, kind: w.kind === 'uart' ? 'uart' : 'wire', baud: w.baud, latency, pull: w.line === 'ss' || w.kind === 'i2c' || w.kind === 'uart' ? 1 : null });
+  }
+  // (an FPGA's input its board's control sets, its circuit's pin set to it too, #8971)
+  for (const m of plan.mirrors ?? []) {
+    const a = sim.nodes.get(m.node), c = sim.nodes.get(m.circuit), set = a.setPin.bind(a);
+    a.setPin = (pin, value) => { set(pin, value); if (pin === m.pin) c.setPin(m.name, value); };
   }
   for (const { node, pin, value } of plan.idle) sim.nodes.get(node).setPin(pin, value);
   return { sim, terminals, wires: plan.wires };

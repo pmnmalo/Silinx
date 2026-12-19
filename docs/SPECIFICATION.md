@@ -2279,11 +2279,14 @@ ESP32's, a Pico's, #5898) goes both ways (the AVR's pin is an input or an output
 pull-up drives the circuit weakly); an FPGA board's pin is the port of the device's module on that package pin, its
 direction the port's (an inout port is not joined yet); an FPGA board's own I/O (its LEDs, switches, buttons, display,
 clocks: #8931, the circuits reference's "An FPGA board's own I/O are pins") are pins of it as its connectors' are, always
-drawn, a wire on one the port there. The scheduler runs the circuit's own simulation as a device, a
+drawn, a wire on one the port there: an output's the design's; an input's its board's control's (#8971, the maintainer's
+decision, 2026-12-19: the level the board sets a switch's or a button's input to, mirrored on the circuit's pin, its clock's
+ticks at its period on its clock's), which the circuit reads. The scheduler runs the circuit's own simulation as a device, a
 wire of 1 µs each way. The check says a board that names no device or a device of another board, an FPGA pin on no port, a
 pin both a cable's and a wire's, a 5 V Arduino pin on one net with a 3.3 V FPGA input, and an FPGA's output on a net a
-part's output, the supply or another FPGA output drives (#8931: `Short circuit: F1 LED1 and S2 out drive one net (a short
-whenever they differ)`, as a single device's Check says it). A run says each circuit's
+part's output, the supply or another FPGA output drives, a board's own input pin as an output, its control's (#8931,
+#8971: `Short circuit: F1 LED1 and S2 out drive one net (a short whenever they differ)`, `Short circuit: F1 BTN0 and S1 out
+drive one net (a short whenever they differ)`, as a single device's Check says it). A run says each circuit's
 lamps (lit at the end, the times each lit) and a short. Its clocks tick at their frequency. A bench holding boards alone
 (no wire) is left out of the run (`core/circuit-cables.js` `withoutBareBenches`), and a bench is not run on its own (no
 Simulate Node, its own Try it nor a row in the Simulation and Try it Properties' devices: `core/bench-alone.js`
