@@ -245,7 +245,7 @@ async function addBench(name, { toolchain, node }) {
   const { benchFileOf } = await import('../core/bench-doc.js');
   // (a Circuit or an FPGA project's bench is no System's, #6834)
   const file = devicesApart(pj) ? benchFileOf(await P.fileTree(name)) : null;
-  if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's single device project`);
+  if (!file) throw toolError(`add_bench: the project '${name}' has no processor board alone on its bench`);
   const said = await (await import('./mcp-processor.js')).addShieldTo(name, file);
   const { lines, errors, warnings } = await (await import('./mcp-bench.js')).systemCheck(name, benchFileOf(await P.fileTree(name)));
   return { text: [said, ...lines].join('\n'), data: { project: name, process: 'add_bench', ok: !errors.length, errors, warnings }, isError: false,

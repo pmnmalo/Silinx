@@ -75,12 +75,12 @@ forms, and the circuit each gives (its gates and delay). An expression can even 
 The Design pane shows the project as its bench holds it:
 
 - **the project's row**, on top, is its **bench** (`bench.circ.json`: hover the row to see its file). A double-click
-  opens it in the Circuit editor; its menu has a multi-device project's bench processes (**Implement Bench**, **Check
+  opens it in the Circuit editor; its menu has a bench of several devices' processes (**Implement Bench**, **Check
   Bench**, **Try it**: on this row alone), Add Source…, the project's properties, versions, git and Rename
   Project…;
 - **a row per device** under it (its name, its language, its board, or a bare chip's part and package; a device inside a
   circuit the bench holds says where it is, `U1_uno (Arduino Uno, in U1)`): a double-click opens the bench with that device
-  selected, in the middle of the view, its Properties shown. Its menu: **Open** (a multi-device project's), **Add
+  selected, in the middle of the view, its Properties shown. Its menu: **Open** (on a bench of several devices), **Add
   Source…**, **Properties…**, **Change…** (another board, see [A bench of several devices](bench-devices.md)), **Delete**, then
   its checks (**Check Syntax**, **View RTL Schematic**, a single device's **Design Properties…** and **Check Design**; a
   processor board's reports and **Add Bench**).
@@ -122,8 +122,9 @@ own rows follow the devices': each virtual chip on the bench, `U1 : helper`, tag
 modules (its `src/`) no chip uses; they show no device's language, as the bench builds none. Drag a
 module's row onto the project's (the bench's) row to place a chip of it on the bench (a double-click on that chip in the
 Circuit editor opens its module, its drawing or else its HDL file, its row selected in the Design pane), or a Library module's onto a
-device's row of a multi-device project to add it to that device's modules. An FPGA builds a listed module's HDL as it
-is; a microcontroller lists drawn modules, each drawing's code made for that device's pins in its build, beside its own
+device's row to add it to that device's modules. An FPGA builds a listed module's HDL as it is, a Library drawing's
+in its own language and VHDL standard (a VHDL-93 Basys2 in VHDL-93, a VHDL-2008 board in VHDL-2008, a Verilog one in
+Verilog, the console saying so; the file in `lib/` stays as it is); a microcontroller lists drawn modules, each drawing's code made for that device's pins in its build, beside its own
 sources, nothing written beside the drawing (an Arduino's and a PIC24's in C, an ESP32's and a Pico's in MicroPython; an
 STM32's, a micro:bit's and CircuitPython's are not made yet, said by the build). A device's or the bench's module cannot
 take a Library module's name. **Make Local Copy**, on a Library module's row under a device, gives that device a copy
@@ -147,11 +148,11 @@ documents open beside the design. Opening a project opens no Design Summary, nor
 (its tab or the Implement button) or an implementation that ends (Generate Post-Place & Route Static Timing's too): double-click **Design Summary/Reports** in the
 Processes to open it; once open, it follows each run. The Implementation tab
 starts with the same hierarchy as the Design pane, its rows drawn as its rows: the bench (the project's name and its
-[Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
+[Circuit] badge, which opens the bench; a bench of several devices' runs and menu on it), its devices named as in the Design
 pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then its top module with its processes under it. The Simulation
 tab lists the test benches alone, one under the other, as the simulator lists them: each names the module it tests beside
 its own name (`tb_counter (counter)`), its unit under test always under it (`uut : counter`) and the instances under that;
-in a multi-device project each FPGA device's test benches are under that device's row. Sources are
+on a bench of several devices each FPGA device's test benches are under that device's row. Sources are
 added in the Design pane: these trees have no [Add].
 
 The tab follows the document you bring to the front: a test bench's source or a simulation brings the **Simulation** tab

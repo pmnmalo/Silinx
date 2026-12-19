@@ -100,7 +100,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   kind of device takes its own source types, one table (`core/source-types.js`, #5873: an FPGA's HDL, `.sv` / `.vh`,
   drawings, wizards, Silinx HLS's C / C++, and only its own family's constraints file, `constraintsExtOf`, #6096, #6097;
   an Arduino's sketch, C, C++, `.S` and assembly, #6094; a Pico's or an ESP32's Python and its file system's data files,
-  #6095, #6112; a PIC24's `.hex`, imported only), the MCP's `new_source` and `import_source` refusing with the same
+  #6095, #6112; a PIC24's `.hex`, imported only), the MCP's `new_source` and `import_source` refusing as the interface does, with its
   words; Add Source makes no constraints file, I/O Pin Planning does (the Constraints Wizard removed, #5877; the MCP's
   `pin_planning`). A file renamed to a path outside its device's folder stays in it (#7409, #7733: Rename in the Files
   view and the Design pane, the MCP's `rename_file`; one typed into another device's folder or `lib/` goes as typed), the

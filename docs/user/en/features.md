@@ -15,9 +15,9 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   *Simulation* roles, implementation and simulation tops, UCF constraints, and ISE project
   import/export (`.zip` with the `.xise` and all files; a Silinx project from its `.zip` or its folder, the one with
   its `silinx.json`, #3965). What it starts with (New Project's first page, Start with, #5754, #6906; then what its bench holds) is
-  a **Single device** (one board: an FPGA design, or a processor board's firmware), a **Circuit** (a design and simulation project,
-  #5133: no board, no constraints; its HDL shown, #7892) or **Multi-device** (several
-  devices linked, not available yet in a release); see [Project starts](modes.md). A new project has no module: its top is added as any module, with Add Source (#5786); a Circuit project opens on its
+  a **Single device** (one board: an FPGA design, or a processor board's firmware), a **Circuit** (no device on its bench, #5133:
+  drawings and circuits simulated, no constraints; its HDL shown, #7892) or **Multi-device** (several
+  devices linked, not available yet in a release); see [Project starts](modes.md). A new project has no module: its top is added as any module, with Add Source (#5786); a project with no device opens on its
   bench, a full breadboard and its 5 V supply wired to its rails (#7745), and a processor board's starts with its starter
   program, a template that is yours (#7735).
 - **The interface**: a header with search (the command palette, Ctrl+K / Cmd+K), the task bar (*Design*, *Simulate*,
@@ -283,7 +283,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   carries the parts plugged into it, every part turns whole, its labels upright, and parts are copied and pasted (#4059,
   #4114); the ⋮ menu has *Curved wires* and the wire crossings (#4064, #4101); *Try it* has its own bar, with *Reset*
   and *Stop* (#4067). Its HDL is generated, one entity per IC; logic probes;
-  its waveforms its test bench's, simulated as any module's. A circuit is the bench's, the Library's or a Circuit project's,
+  its waveforms its test bench's, simulated as any module's. A circuit is the bench's or the Library's,
   never a source of an FPGA (#8042).
 
 ## Wizards
@@ -528,7 +528,7 @@ choose (the header's check box selects them all), or the expired ones. Some slid
 000 characters: a larger project goes as a zip hosted elsewhere (*Export Project (.zip)…* to Silinx, then
 `…/Silinx/#open=https://…/lecture3.zip&view=simulate`), and an example by its name
 (`…/Silinx/#open=example:gates&view=try`; `#open=example:traffic&top=traffic&view=try` its state diagram). `view=`
-is `try` (the Try it of a schematic, a state diagram, a Petri net, an ASM chart or a circuit; a Circuit project's bench, `#open=example:breadboard-circuit&view=try`; an HDL top module on its board, its device's Try
+is `try` (the Try it of a schematic, a state diagram, a Petri net, an ASM chart or a circuit; a Circuit example's bench, `#open=example:breadboard-circuit&view=try`; an HDL top module on its board, its device's Try
 it) or `simulate` (the test bench); a link of before with `view=emulate` is refused; `top=` names the module (with `simulate`, the test bench). Opening a link makes a project named after the design;
 clicked again, that project is opened as it is when it has the same files, and one the student changed is replaced
 only when they say so. A zip from another site is fetched only once you agree (its address shown), and only from an

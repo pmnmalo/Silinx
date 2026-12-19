@@ -297,7 +297,7 @@ export const SYSTEM_PT_PATTERNS = [
   // (a processor board's bench, #5898, #6322, #6466: core/processor-shield.js)
   [/^(.+): a bench for its (.+), (\S+): place parts and shields on it and wire them to the board's pins; its Try it runs the board with it\.$/,
     "$1: uma bancada para a sua $2, $3: coloque peças e shields nela e ligue-os aos pinos da placa; o seu Experimentar corre a placa com ela."],
-  [/^(.+): a bench is a processor board's single device project's \(an Arduino, a Raspberry Pi Pico or an ESP32 alone\)$/, "$1: uma bancada é de um projeto de dispositivo único de uma placa de processador (um Arduino, um Raspberry Pi Pico ou um ESP32 sozinho)"],
+  [/^(.+): a bench is made for a processor board alone \(an Arduino, a Raspberry Pi Pico or an ESP32\)$/, "$1: uma bancada é feita para uma placa de processador sozinha (um Arduino, um Raspberry Pi Pico ou um ESP32)"],
   [/^(.+): the (.+) has its own buttons and display, and no bench$/, '$1: a $2 tem os seus próprios botões e mostrador, e nenhuma bancada'],
   [/^(.+) has a bench already: (\S+)$/, '$1 já tem uma bancada: $2'],
   [/^(.+): its bench has no device of its board$/, '$1: a sua bancada não tem nenhum dispositivo da sua placa'],

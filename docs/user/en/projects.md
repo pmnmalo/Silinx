@@ -4,9 +4,9 @@
 
 A Silinx project is a folder. At its root: its `silinx.json` (the project's settings) and its bench, `bench.circ.json`
 (what the project holds: a breadboard and its parts, the boards, the cables between them). Each device on the bench has
-a folder of its own, named after it: a single device project's Basys2 keeps its sources in `basys2/src/`, its test
-benches in `basys2/sim/` and its constraints in `basys2/constraints/`; a multi-device project's boards keep theirs in
-`fpga/`, `pico/`… A Circuit project's drawings are in `src/`; a board placed on its bench gets its folder at once
+a folder of its own, named after it: a Basys2 alone on the bench keeps its sources in `basys2/src/`, its test
+benches in `basys2/sim/` and its constraints in `basys2/constraints/`; the boards of a bench of several devices keep theirs in
+`fpga/`, `pico/`… A project with no device on its bench keeps its drawings in `src/`, the bench's own; a board placed on it gets its folder at once
 (`basys2/`, its constraints file named there), the drawings staying in `src/`, the bench's own, until a module is moved
 into the board with its **Move to**. The modules the devices share are in the project's
 **Library**, `lib/` (its test benches in `lib/sim/`; see [the Design pane](designing.md#the-design-pane)), and `build/`
