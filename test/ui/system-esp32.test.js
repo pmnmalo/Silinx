@@ -97,7 +97,7 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
     return { fields: [...s.querySelectorAll('.circ-node-in[data-prop=firmware], .circ-node-in[data-prop=lang], .circ-node-in[data-prop=runtime]')].map((i) => [i.closest('.asm-field').querySelector('span').textContent, i.dataset.prop, i.tagName === 'SELECT' ? [...i.options].map((o) => o.textContent) : i.value]),
       ifaces: [...s.querySelectorAll('.circ-iface')].map((t) => t.textContent), adds: [...s.querySelectorAll('.circ-add-iface')].map((b) => [b.textContent.trim(), b.title]) };
   }, ED);
-  assert.deepEqual(await props(), { fields: [['Firmware', 'firmware', ''], ['Base language', 'lang', ['(default)', 'MicroPython']]], ifaces: ['UART UART2'],
+  assert.deepEqual(await props(), { fields: [['Firmware', 'firmware', ''], ['Base language', 'lang', ['(default)', 'MicroPython']]], ifaces: ['UART UART2', 'MQTT mqtt'],
     adds: [['+ GPIO', 'Add GPIO wires: the board\'s pins and their direction'],
       ['+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)'],
       ['+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']] });
@@ -118,7 +118,7 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   // the Cable tool: its UART2 to the terminal's serial (once its devices are read as its System, format 6, #7925)
   await cableTool(page, ED);   // (in the component view, #8552)
   await pressPart(page, esp.id);
-  assert.deepEqual(await menu(page), [['UART2 (UART)', false]]);
+  assert.deepEqual(await menu(page), [['UART2 (UART)', false], ['mqtt (MQTT)', false]]);
   await choose(page, 'UART2 (UART)');
   await pressPart(page, tm.id);
   assert.deepEqual(await menu(page), [['serial (UART)', false]]);
@@ -128,7 +128,7 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   const m = await untilSaved((x) => x.links.length === 1, 'the node and its cable');
   const node = m.nodes.find((n) => n.id === 'esp32');
   assert.deepEqual(node, { id: 'esp32', kind: 'mcu', board: 'esp32-devkitc', firmware: 'esp32/main.py', lang: 'micropython',
-    interfaces: [{ name: 'UART2', kind: 'uart', baud: 9600, frame: '8N1' }], x: node.x, y: node.y });
+    interfaces: [{ name: 'UART2', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'mqtt', kind: 'mqtt' }], x: node.x, y: node.y });
   assert.deepEqual(m.links, [{ id: 'c1', kind: 'uart', a: 'esp32.UART2', b: 'term.serial' }]);
   // Simulate Bench: the program's > on the terminal, its print on its console; a line typed, echoed
   await simulateBench(page);
