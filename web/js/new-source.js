@@ -288,6 +288,10 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     ...(kind === 'test_bench' ? { uut: uutInfo(designState.modules.find(x => x.name === uutName)) } : {}),
   });
   await closeBeforeReplace(path);
+  // (a drawing of the bench, its lone FPGA's folder still empty: that folder made first, so the drawing is the bench's and
+  // has no HDL file, as the MCP's new_source, #8939; a circuit there is the bench's already, #8391)
+  const folder = kindNow() === 'bench' && isView(path) && !/\.circ\.json$/i.test(path)
+    ? await (await import('/core/bench-hdl.js')).giveLoneFolder((await import('./page-store.js')).pageStore(), pj.name) : null;
   await api.writeFile(pj.name, path, text);   // registers the new file in silinx.json
   // reload first: saving the project settings from the old copy would drop that registration
   await app.reloadProject();
@@ -298,6 +302,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   if (st.id === 'ps' && !S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); await app.reloadProject(); }
   if (st.id === 'tb') app.showInSim(n);   // selected in the Simulation view, ready to simulate
   appLog(`Created ${st.label}${st.ext ? '' : ` (${languageName(resolved())})`} '${path}'.`, 'ok');
+  if (folder) appLog(folder, 'info');
   if (st.id === 'fsm') { app.openFsm(path); return; }
   if (st.id === 'petri') { app.openPetri(path); return; }
   if (st.id === 'asm') app.openAsm(path); else if (st.id === 'tt') app.openTt(path); else if (st.id === 'sch') app.openSch(path); else app.openFile(path);

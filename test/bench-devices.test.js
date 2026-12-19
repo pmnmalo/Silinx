@@ -3,7 +3,7 @@
 // bench, never from what the project was said to be.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { benchDevicesOf, benchPlaceOf, benchKindOf, benchCircuitsOf, benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
+import { benchDevicesOf, benchPlaceOf, benchKindOf, benchCircuitsOf, benchLoneOf, benchNodesOf, loneFolderFile } from '../core/bench-devices.js';
 import { missingBench } from '../core/project-bench.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
 import { pathRefusal } from '../core/source-guard.js';
@@ -64,6 +64,24 @@ test('a lone FPGA of format 4 or later, its folder empty: a circuit of the root\
   assert.deepEqual(place(ROOT, 'src/breadboard.circ.json', ['constraints/top.ucf', ...files]), { id, kind: 'fpga' });
   assert.deepEqual(place(ROOT, 'src/breadboard.circ.json'), { id: 'bench', kind: 'bench' }, 'its constraints file not written yet');
   assert.match(pathRefusal({ ...NEW, version: 3 }, 'src/breadboard.circ.json', { ...lone, files }) ?? '', /is not a source of an FPGA/);
+});
+
+// #8939 (the maintainer's decision): a drawing made on the bench, its lone FPGA's folder still empty, makes that folder
+// with its constraints file (its own, else <id>/constraints/top<ext>, its family's format); then the root's src/ is the
+// bench's. None for a folder holding a file, a project of before, a bench of no FPGA or of several devices
+test('#8939 the constraints file that makes a lone FPGA\'s empty folder: its own, else its family\'s; none otherwise', () => {
+  const NEW = { ...FPGA, version: 7, constraints: '' }, id = benchDevicesOf(NEW, lone)[0].id;
+  assert.equal(loneFolderFile(NEW, lone), `${id}/constraints/top.ucf`);
+  assert.equal(loneFolderFile({ ...NEW, constraints: `${id}/constraints/top.ucf` }, lone), `${id}/constraints/top.ucf`);
+  assert.equal(loneFolderFile({ ...NEW, constraints: 'constraints/top.ucf' }, lone), `${id}/constraints/top.ucf`, 'one at the root not its folder\'s');
+  // (made, the root's src/ the bench's: a drawing and an HDL source there)
+  const files = [loneFolderFile(NEW, lone)];
+  assert.deepEqual(brief(benchPlaceOf(NEW, 'src/m.fsm.json', { ...lone, files })), { id: 'bench', kind: 'bench' });
+  assert.equal(loneFolderFile(NEW, { ...lone, files }), null, 'its folder holds a file');
+  assert.equal(loneFolderFile({ ...NEW, version: 3 }, lone), null, 'a project of before');
+  assert.equal(loneFolderFile({ ...NEW, constraints: 'constraints/top.ucf' }, { ...lone, files: ['constraints/top.ucf'] }), null, 'its constraints file at the root');
+  assert.equal(loneFolderFile(FPGA, none), null, 'no device');
+  assert.equal(loneFolderFile({ ...FPGA, version: 7 }, two), null, 'several devices');
 });
 
 test('no device: the root\'s files and its constraints/ the bench\'s; a folder of no device\'s not judged (a device\'s to be placed)', () => {

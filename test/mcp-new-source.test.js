@@ -408,3 +408,39 @@ test('#8034 new_source in SystemVerilog: .sv files, checked and simulated; a dra
   assert.deepEqual((await ok('simulate', { project: 'psv', top: 'tb_m_sv', time_ns: 100, signals: [] })).data.warnings, []);   // (Check Syntax's alone)
 });
 const read2 = (p, f) => fs.readFileSync(path.join(P.projectDir(p), f), 'utf8');
+
+// #8939 (the maintainer's decision: the folder made): a drawing made on the bench of a new FPGA project, its FPGA's folder
+// still empty, gives that FPGA its folder (its empty constraints file, nothing moved), so the root's src/ is the bench's:
+// no HDL file now, none when the project opens again or the drawing is synced; a file written by path alone, the folder
+// still empty, its FPGA's as before (#8769), its HDL file made
+test('#8939 a bench drawing in a new FPGA project, its folder empty: the folder made, no HDL file now nor after reopening; one written by path the FPGA\'s', async () => {
+  await ok('new_project', { name: 'bd' });
+  const m = await ok('new_source', { project: 'bd', type: 'fsm', name: 'm', node: 'bench' });
+  assert.equal(m.text, 'Created Finite State Machine (FSM) \'src/m.fsm.json\'.\nxc3s250e/: the FPGA\'s folder made, its constraints file xc3s250e/constraints/top.ucf empty, so the root\'s src/ is the bench\'s (#8939)');
+  assert.equal(m.data.hdl, undefined);
+  assert.equal(read('xc3s250e/constraints/top.ucf', 'bd'), '');
+  assert.deepEqual((await P.fileTree('bd')).sort(), ['bench.circ.json', 'src/m.fsm.json', 'xc3s250e/constraints/top.ucf']);
+  // (opened again, as the interface's opening and the MCP's sync: still the bench's, no HDL file made)
+  const S = await import('../server/drawing-sync.js'), B = await import('../core/bench-hdl.js');
+  assert.equal((await B.benchDrawingsOf(P, 'bd'))('src/m.fsm.json'), true);
+  assert.equal(await S.adoptDrawing(P, 'bd', 'src/m.fsm.json', { deleted: true }), null);
+  await ok('write_file', { project: 'bd', path: 'src/m.fsm.json', text: read('src/m.fsm.json', 'bd') });
+  assert.deepEqual((await P.fileTree('bd')).filter((f) => /\.(vhd|v)$/.test(f)), []);
+  // (a second drawing of the bench: the folder there, nothing more made, nothing said)
+  assert.equal((await ok('new_source', { project: 'bd', type: 'asm', name: 'a', node: 'bench' })).text, 'Created Algorithmic State Machine (ASM) \'src/a.asm.json\'.');
+  // (another family's: its own format, an iCE40's .pcf, a Gowin's .cst)
+  for (const [board, ext] of [['icebreaker', 'pcf'], ['tangnano9k', 'cst']]) {
+    await ok('new_project', { name: `b_${ext}`, board });
+    await ok('new_source', { project: `b_${ext}`, type: 'schematic', name: 's', node: 'bench' });
+    assert.deepEqual((await P.fileTree(`b_${ext}`)).sort(), ['bench.circ.json', 'src/s.sch.json', `${board}/constraints/top.${ext}`].sort(), board);
+  }
+  // (a circuit of the bench: the bench's already, #8391, no folder made)
+  await ok('new_project', { name: 'bc' });
+  await ok('new_source', { project: 'bc', type: 'circuit', name: 'k', node: 'bench' });
+  assert.equal((await P.fileTree('bc')).some((f) => f.startsWith('xc3s250e/')), false);
+  // (a file written by path alone, the folder still empty: its FPGA's, its HDL file made, no folder, #8769)
+  await ok('new_project', { name: 'bw' });
+  const w = await ok('write_file', { project: 'bw', path: 'src/m.fsm.json', text: read('src/m.fsm.json', 'bd') });
+  assert.equal(w.data.hdl?.file, 'src/m.vhd', w.text);
+  assert.deepEqual((await P.fileTree('bw')).sort(), ['bench.circ.json', 'src/m.fsm.json', 'src/m.vhd']);
+});

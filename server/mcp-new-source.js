@@ -230,13 +230,16 @@ export const NEW_SOURCE_TOOLS = [
         opts.template = { id, params };
       }
       const text = await sourceText(type, opts);
+      // (a drawing of the bench, its lone FPGA's folder still empty: that folder made first, so the drawing is the bench's
+      // and has no HDL file, #8939; a circuit there is the bench's already, #8391)
+      const folder = kind === 'bench' && DRAWN.includes(type) && type !== 'circuit' ? await (await import('../core/bench-hdl.js')).giveLoneFolder(P, name) : null;
       try { await P.writeFile(name, rel, text); } catch (e) { throw toolError(e.message); }
       if (['module', 'test_bench', 'package', ...DRAWN].includes(type)) await (await import('./drawing-sync.js')).keepSourceLanguage(P, name, rel, choice);   // (its own, #6801)
       if (type === 'ps') { const { withBoardPs } = await import('../core/zynq-ps.js'); await P.updateProject(name, p => withBoardPs(p, rel)); }
       // a drawing: its HDL file, as the interface gives it (#3184; an empty state diagram or ASM chart has none yet)
       const adopted = DRAWN.includes(type) ? await (await import('./drawing-sync.js')).adoptDrawing(P, name, rel) : null;
       const entry = (await P.readProject(name)).files.find(f => f.path === (adopted?.target || rel));
-      return { text: [`Created ${t.label}${t.ext ? '' : ` (${languageName(resolved)})`} '${rel}'.`, ...(adopted?.stale ? [] : adopted?.messages || [])].join('\n'),   // (a new drawing's errors, empty: none said, as the interface's)
+      return { text: [`Created ${t.label}${t.ext ? '' : ` (${languageName(resolved)})`} '${rel}'.`, ...(folder ? [folder] : []), ...(adopted?.stale ? [] : adopted?.messages || [])].join('\n'),   // (a new drawing's errors, empty: none said, as the interface's)
         data: { project: name, type, path: rel, language: lang, role: entry?.role || null, ...(adopted?.written ? { hdl: adopted.target } : {}) } };
     },
   },
