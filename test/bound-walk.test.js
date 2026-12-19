@@ -1,9 +1,11 @@
 // core/bound-walk.js (#2577): the walk through a bound tree, with a stack of its own: the same nodes in the same
 // order as a recursive walk (the reference here), the keys it does not enter, a false return skipping a node's
-// nodes, and a tree 100 000 levels deep; elaborate.js re-exports it.
+// nodes, and a tree 100 000 levels deep; elaborate.js re-exports it. And the read/write analysis moved there from
+// elaborate.js (#8665): the same functions through either module, a design's processes' reads and writes, a called
+// function's reads through its call.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { walk } from '../core/bound-walk.js';
+import { collectRW, readsOf, triggersOfReads, walk, writesOfL } from '../core/bound-walk.js';
 import * as E from '../core/elaborate.js';
 import { compile, elaborate } from '../core/compile.js';
 
@@ -53,4 +55,22 @@ test('#2577 walk: a tree 100 000 levels deep (an elsif chain\'s depth), which a 
 
 test('#2577 elaborate.js exports walk as before (the same function)', () => {
   assert.equal(E.walk, walk);
+});
+
+test('#8665 the read/write analysis, moved from elaborate.js: the same functions, a design\'s reads and writes', () => {
+  assert.deepEqual([E.collectRW, E.readsOf, E.triggersOfReads, E.writesOfL], [collectRW, readsOf, triggersOfReads, writesOfL]);
+  const lib = compile([{ path: 't.v', text: `module t(input clk, input [3:0] a, b, output reg [3:0] y, z);
+  function [3:0] f(input [3:0] x); f = x + b; endfunction
+  always @(posedge clk) y <= f(a);
+  always @(*) z = a & b;
+endmodule
+` }]);
+  const d = elaborate(lib, 't');
+  const names = s => [...s].map(x => x.name).sort();
+  const [p1, p2] = d.procs.filter(p => p.kind === 'process');
+  assert.deepEqual([names(collectRW(p1.body).reads), names(collectRW(p1.body).writes)], [['a', 'b'], ['y']]);   // (b through f)
+  assert.deepEqual([names(collectRW(p2.body).reads), names(collectRW(p2.body).writes)], [['a', 'b'], ['z']]);
+  assert.deepEqual([names(p1.reads), names(p1.writes)], [['a', 'b'], ['y']]);   // (as the elaborator found them)
+  assert.deepEqual(triggersOfReads(p2.body).map(t => t.sig.name).sort(), ['a', 'b']);
+  assert.deepEqual(names(writesOfL(p2.body.k === 'asg' ? p2.body.target : p2.body.stmts?.[0]?.target ?? p2.body.body?.target)), ['z']);
 });
