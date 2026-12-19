@@ -318,3 +318,8 @@ test('#6274 a System\'s own error texts (core/system-*.js) in Portuguese, its ru
     "ERROR: Simular a Bancada: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)");
   assert.equal(t('cannot open src/top.sys.json: the project does not compile: Check Syntax says why'), 'não foi possível abrir src/top.sys.json: o projeto não compila: Verificar Sintaxe diz porquê');
 });
+
+test('#8944 a schematic\'s Check: "HDL generation failed: …" in Portuguese, its reason as the generator gave it', () => {
+  assert.match(fs.readFileSync(path.join(WEB, 'sch-check.js'), 'utf8'), /message: `HDL generation failed: \$\{err\.message\}`/);
+  assert.equal(t('HDL generation failed: x is not defined'), 'A geração do HDL falhou: x is not defined');
+});
