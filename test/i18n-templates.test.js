@@ -151,7 +151,6 @@ const EXAMPLES = {
   '${title} failed: ${e.message}': 'Programming the PROM failed: no cable',
   "${title} failed: ${r.error || 'see log'}": 'Verifying xc3s250e failed: see log',
   'Erase the whole ${name}? The board will no longer boot a design from flash.': 'Erase the whole SPI flash? The board will no longer boot a design from flash.',
-  "Sim Time: ${sim.now.toLocaleString('en-US')} ps": 'Sim Time: 1,000,000 ps',
   '${m.cycles} cycles (${timing}): ${res}': '8 cycles (clock clk, period 20 ns): 2 mismatch(es)',
   'Redo ${history.redoLabel()}': 'Redo Add Wire',
   'Undo ${history.undoLabel()}': 'Undo Add Wire',

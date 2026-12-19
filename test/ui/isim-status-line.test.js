@@ -90,7 +90,7 @@ uiTest('#8953 SSim: its status line the documents\', fields only; its names divi
   assert.deepEqual(out.drag, [160, '160px', `${180 + 160}px`]);
   assert.equal(out.min, 40);
   assert.deepEqual(out.next, [160, 340], 'the next SSim: the width remembered');
-  assert.deepEqual(out.pt, [['Tempo de Simulação: 100,000 ps'], 'Arraste para redimensionar a coluna dos valores (← → com o teclado)']);
+  assert.deepEqual(out.pt, [['Tempo de Simulação: 0 ps'], 'Arraste para redimensionar a coluna dos valores (← → com o teclado)']);
 });
 
 uiTest('#8953 SSim\'s status line alone (isim-status.js): running and how far, stopped at a line, finished, an error; Portuguese', E, async (page) => {
@@ -142,13 +142,13 @@ uiTest('#8953 SSim\'s status line alone (isim-status.js): running and how far, s
     host.remove();
     return r;
   });
-  assert.deepEqual(out.running, [['Running...', '45 %', 'Sim Time: 45,000 ps'], false, true]);
-  assert.deepEqual(out.runAll, ['Running...', 'Sim Time: 45,000 ps']);
-  assert.deepEqual(out.stopped, [['Stopped at src/counter.v:25', 'Sim Time: 45,000 ps'], true, false]);
-  assert.deepEqual(out.finished, ['Finished', 'Sim Time: 45,000 ps']);
-  assert.deepEqual(out.error, ['Stopped with an error', 'Sim Time: 45,000 ps']);
-  assert.deepEqual(out.ptError, ['Parada com um erro', 'Tempo de Simulação: 45,000 ps']);
-  assert.deepEqual(out.ptFinished, ['Terminada', 'Tempo de Simulação: 45,000 ps']);
-  assert.deepEqual(out.ptRunning, ['Em curso...', '45 %', 'Tempo de Simulação: 45,000 ps']);
-  assert.deepEqual(out.idle, ['Sim Time: 45,000 ps']);
+  assert.deepEqual(out.running, [['Running...', '45 %', 'Marker: 10 ns   Δ = 20 ns', 'Sim Time: 45,000 ps'], false, true]);
+  assert.deepEqual(out.runAll, ['Running...', 'Marker: 10 ns   Δ = 20 ns', 'Sim Time: 45,000 ps']);
+  assert.deepEqual(out.stopped, [['Stopped at src/counter.v:25', 'Marker: 10 ns   Δ = 20 ns', 'Sim Time: 45,000 ps'], true, false]);
+  assert.deepEqual(out.finished, ['Finished', 'Marker: 10 ns   Δ = 20 ns', 'Sim Time: 45,000 ps']);
+  assert.deepEqual(out.error, ['Stopped with an error', 'Marker: 10 ns   Δ = 20 ns', 'Sim Time: 45,000 ps']);
+  assert.deepEqual(out.ptError, ['Parada com um erro', 'Marcador: 10 ns   Δ = 20 ns', 'Tempo de Simulação: 45,000 ps']);
+  assert.deepEqual(out.ptFinished, ['Terminada', 'Marcador: 10 ns   Δ = 20 ns', 'Tempo de Simulação: 45,000 ps']);
+  assert.deepEqual(out.ptRunning, ['Em curso...', '45 %', 'Marcador: 10 ns   Δ = 20 ns', 'Tempo de Simulação: 45,000 ps']);
+  assert.deepEqual(out.idle, ['Marker: 10 ns   Δ = 20 ns', 'Sim Time: 45,000 ps']);
 });

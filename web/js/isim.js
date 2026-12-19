@@ -275,8 +275,7 @@ export function mountISim(container, opts = {}) {
       <div class="isim-cmdline"><span>SSim&gt;</span><input type="text" spellcheck="false" autocomplete="off" placeholder="Type a command (help)"></div>
     </div>
   `);
-  const line = statusLine('isim-status');   // (its last line, fields only: isim-status.js, #8953)
-  root.append(line.el);
+  const line = statusLine('isim-status'); root.append(line.el);   // (its last line, fields only: isim-status.js, #8953)
   container.appendChild(root);
   const leftEl = root.querySelector('.isim-left'), $ = (s) => root.querySelector(s) || leftEl.querySelector(s);   // (its Instances and Objects: the Simulation tab's too, #8545)
   $('.isim-title-text').textContent = opts.title || `SSim - [${design.top?.name ?? 'design'}]`;
