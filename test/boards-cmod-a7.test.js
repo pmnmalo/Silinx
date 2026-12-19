@@ -48,7 +48,8 @@ test('#6636 the Cmod A7: its two variants, an experimental family, Digilent\'s X
   assert.equal(openStatus(b.variants[0].device).available, true);
   const st = openStatus(b.variants[1].device);
   assert.equal(st.available, false);
-  assert.match(st.reason, /^no 7-series bit database for the xc7a15tcpg236-1 yet \(only .*xc7a35tcpg236-1.*\): use AMD Vivado for this device$/);
+  // (no back end offered for it, #8943: its Synthesis Tool Vivado's alone)
+  assert.equal(st.reason, 'the Silinx toolchain has no back end for the XC7A15T (Artix-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)');
 });
 
 test('#6636 the Cmod A7\'s resources: the master XDC\'s pins', () => {

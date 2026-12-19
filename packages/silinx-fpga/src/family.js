@@ -12,7 +12,9 @@ export const FAMILY_INFO = {
   virtex5:      { name: 'Virtex-5',           xise: 'Virtex5',                  pm: 'virtex5' },
   virtex6:      { name: 'Virtex-6',           xise: 'Virtex6',                  pm: 'virtex6' },
   // (#1648: an experimental family, its constraints XDC, its flows to come: Vivado #1649, the Silinx toolchain #3146)
-  artix7:       { name: 'Artix-7',            xise: 'Artix7',                   pm: 'artix7', experimental: true, constraints: 'xdc', backEnd: 'vivado' },
+  // (#8943: the Silinx toolchain's parts those with a bit database, openParts: the XC7A35T and the XC7A100T; the others,
+  // the Cmod A7-15T's XC7A15T among them, Vivado's alone)
+  artix7:       { name: 'Artix-7',            xise: 'Artix7',                   pm: 'artix7', experimental: true, constraints: 'xdc', backEnd: 'vivado', openParts: /^xc7a(35|100)t$/ },
   // (#3895: the 7-series of Vivado ML Standard, the free edition, besides the Artix-7: Vivado's flow, no open toolchain
   // (openFlow: false, no bit database of their parts); the Spartan-7 is not ISE 14.7's at all; the Virtex-7 is no free
   // edition's: ISE's as it was). The Spartan-7's XC7S50 the Silinx toolchain's too (#6842: the 7-series' fabric, the
