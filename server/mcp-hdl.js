@@ -225,7 +225,10 @@ export const HDL_TOOLS = [
       // (its messages, #4749: the console's lines of the interface's run, its result's too)
       const messages = [...diags.map(d => diagMessage(d, { process: proc })), messageData(makeMessage({ text: lines.at(-1), severity: ok ? 'ok' : 'error', source: 'check', process: proc }))];
       // (a failure's lines quote the design's names and files: the project's own text, #3681)
-      return { untrusted: ok ? undefined : FAILED, text: lines.join('\n'), data: { project: name, top: mod, ok, errors: errors.map(diagJson), warnings: warnings.map(diagJson), messages }, isError: false };
+      // (each message's quick fixes, their titles, as its "Fix: …" in the Errors / Warnings tabs: quick_fix, #8947)
+      const { fixesOfView, diagWithFixes } = await import('./mcp-quickfix.js');
+      const fixesOf = await fixesOfView(name, view), withFixes = d => diagWithFixes(fixesOf, d);
+      return { untrusted: ok ? undefined : FAILED, text: lines.join('\n'), data: { project: name, top: mod, ok, errors: errors.map(withFixes), warnings: warnings.map(withFixes), messages }, isError: false };
     },
   },
   {
