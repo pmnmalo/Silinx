@@ -36,7 +36,7 @@ uiTest('#5632 a System\'s FPGA node\'s Design Summary and its steps\' reports in
   await run(page, 'View Static Timing Report');
   await page.waitFor(() => window.Silinx.active?.id === 'file:build/nodes/zybo/build/open/timing.txt', [], { what: 'its timing report' });
   await run(page, 'Design Summary/Reports');
-  await page.waitFor(() => window.Silinx.active?.id === 'summary:zybo' && document.querySelector('.doc:not([hidden]) .page h2')?.textContent === 'zybo Device Status', [], { what: 'its Design Summary' });
+  await page.waitFor(() => window.Silinx.active?.id === 'summary:zybo' && /NodeReports\/bench\.circ\.json/.test(document.querySelector('.doc:not([hidden]) .page')?.textContent || ''), [], { what: 'its Design Summary' });
   const summary = await page.eval(() => {
     const p = document.querySelector('.doc:not([hidden]) .page');
     const cell = (t) => [...p.querySelectorAll('th')].find((th) => th.textContent === t)?.nextElementSibling?.textContent ?? null;

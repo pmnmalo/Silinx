@@ -2,6 +2,7 @@
 // ECP5's and the Gowin's SRAM), merged into the dictionary of i18n.js. The family's name, the board's USB chip and the file's
 // extension are kept as they are.
 export const PROGRAM_PT = {
+  'SPI flash': 'Flash SPI',   // (the target, in its page's status line, #8954)
   'Flash programmed: the FPGA loads the design.': 'Flash programada: a FPGA carrega o projeto.',
   'FPGA programmed: the design runs until the board is powered off.': 'FPGA programada: o projeto corre até a placa ser desligada.',
   'not from the browser yet: the local server\'s openFPGALoader (silinx serve)': 'ainda não a partir do browser: o openFPGALoader do servidor local (silinx serve)',
@@ -12,8 +13,6 @@ export const PROGRAM_PT = {
 };
 
 export const PROGRAM_PT_PATTERNS = [
-  [/^Program the (.+) — SPI flash$/, 'Programar o $1 — flash SPI'],
-  [/^Program the (.+) — SRAM$/, 'Programar o $1 — SRAM'],
   [/^the board's USB \((\S+)\), from the browser \(WebUSB\)$/, 'a USB da placa ($1), a partir do browser (WebUSB)'],
   [/^openFPGALoader, through the board's USB \((\S+)\)$/, 'openFPGALoader, pela USB da placa ($1)'],
   [/^its programmer \((\S+)\), from the browser \(WebUSB\)$/, 'o seu programador ($1), a partir do browser (WebUSB)'],

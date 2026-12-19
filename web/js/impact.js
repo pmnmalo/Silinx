@@ -20,6 +20,7 @@ import { noWebUsb } from '/core/webusb-support.js';
 import { browserProgramNote } from '/core/usb-program-note.js';
 import { downloadUrl } from './download.js';
 import { procState } from './state-proc.js';
+import { statusLine } from './status-line.js';
 
 // (#4683: a Zynq-7000's ARM DAP, the processing system's debug port, kept in BYPASS)
 const roleOf = name => (/^arm_dap/i.test(name) ? 'dap' : /^xcf/i.test(name) ? 'prom' : /^(xc)?(3s|6s|4v|5v|6v|7[akvz])/i.test(name) ? 'fpga' : /^(xc)?(2c|95)/i.test(name) ? 'cpld' : 'other');
@@ -33,11 +34,13 @@ const chainOf = (b, pj) => {
 };
 
 export function mountImpact(el) {
-  const page = h('div', { class: 'page' });
-  el.append(page);
+  // (a document as the others, #8954: no title, its name the tab's; its status line last: the device selected in the chain
+  // (an open family's: its target), the board)
+  const page = h('div', { class: 'page' }), line = statusLine();
+  el.append(h('div', { class: 'page-doc' }, page, line.el));
   // (an open family's: no JTAG chain, the iCE40's .bin into the board's SPI flash, the ECP5's .bit and the Gowin's .fs into
   // the FPGA's SRAM, #2298; an Intel FPGA's Quartus .rbf or .svf through its USB-Blaster, #5379)
-  if (openOnlyDevice(S.project?.device) || quartusDevice(S.project?.device)) return mountOpenProgram(page);
+  if (openOnlyDevice(S.project?.device) || quartusDevice(S.project?.device)) return mountOpenProgram(page, line);
   const pj = S.project;
   const db = S.devices;
   let board = db?.boards.find(b => b.id === pj?.board) || null;
@@ -97,6 +100,7 @@ export function mountImpact(el) {
     promBox.hidden = d.role !== 'prom';
     spiBox.hidden = d.role !== 'spi';
     fpgaBox.hidden = d.role === 'prom' || d.role === 'spi';
+    line.set([{ text: d.name.toUpperCase(), noI18n: true }, board && { text: board.name, noI18n: true }].filter(Boolean));
     renderChain(); loadBitInfo();
   };
 
@@ -204,13 +208,18 @@ export function mountImpact(el) {
     } else if (r?.status === 'ok' && op === 'read') app.reloadProject(false);
   };
 
+  let warned = null;
   const loadBitInfo = async () => {
     if (!pj) return;
     const f = bitfile.value.trim();
     if (f !== fpgaFile) { info.textContent = `Configuration file: ${f}${bitData ? ` (${bitData.length} bytes)` : ''}`; return; }
     try {
       const b = await api.bitinfo(pj.name);
-      info.textContent = b.available ? `Bitstream: design ${b.designName || ''}, part ${b.part || ''}, built ${b.date || ''} ${b.time || ''}${b.warning ? `  ⚠ ${b.warning}` : ''}` : 'No bitstream yet — run "Generate Programming File" first (or enter the path of an existing .bit file).';
+      info.textContent = b.available ? `Bitstream: design ${b.designName || ''}, part ${b.part || ''}, built ${b.date || ''} ${b.time || ''}` : 'No bitstream yet — run "Generate Programming File" first (or enter the path of an existing .bit file).';
+      // (the part mismatch a warning in the console, once a bitstream, never in the page, #8954)
+      const said = b.available && b.warning ? `${b.part} ${b.date} ${b.time} ${b.warning}` : null;
+      if (said && said !== warned) app.log(`WARNING: iMPACT: ${b.warning}.`, 'warn');
+      warned = said;
     } catch { /* ignore */ }
   };
 
@@ -247,7 +256,6 @@ export function mountImpact(el) {
       api.standalone ? 'Programmed over the board\'s USB from the browser (WebUSB).' : 'Uses adepttool + scripts/xcf_prog.py over the on-board USB.'));
 
   page.append(
-    h('h2', {}, 'iMPACT — Boundary Scan'),
     h('div', { class: 'form-grid imp-settings', style: { maxWidth: '760px' } },
       h('label', {}, 'Board:'), boardSel,
       ...(api.standalone ? [h('label', {}, 'Programmer:'), h('span', {}, 'the board\'s USB (Digilent Adept), from the browser (WebUSB)')]

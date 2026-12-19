@@ -64,7 +64,7 @@ const plug = (page, device, deviceOptions = {}) => page.eval(async (url, d, o) =
   const usb = window.__sim.usb;
   Object.defineProperty(navigator, 'usb', { value: { getDevices: async () => [usb], requestDevice: async () => usb }, configurable: true });
 }, `${site.url}__test/ftdi-jtag-sim.js`, device, deviceOptions);
-const pageTexts = (page) => page.eval(() => [...document.querySelector('.open-program').closest('.page').querySelectorAll('h2, .imp-settings > *, .open-program, .note-box')].map((e) => e.textContent));
+const pageTexts = (page) => page.eval(() => ((d) => [[...d.querySelectorAll('.doc-status .ds-f')].map((f) => f.textContent).join(' · '), ...[...d.querySelectorAll('.imp-settings > *, .open-program, .note-box')].map((e) => e.textContent)])(document.querySelector('.open-program').closest('.page-doc')));
 const problems = (text) => text.split('\n').filter((l) => /WARNING|ERROR/.test(l));
 
 uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, loaded into its SRAM through the BL702 (WebUSB); Portuguese', E, async (page) => {
@@ -81,7 +81,7 @@ uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, load
   await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
   await page.waitFor(() => /^Configuration file: build\/\w+\.fs \(2069320 bytes\)$/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the program page' });
   const texts = await pageTexts(page);
-  assert.deepEqual(texts.slice(0, 5), ['Program the Gowin GW1NR-9C — SRAM', 'Board:', 'Sipeed Tang Nano 9K', 'Programmer:', 'the board\'s USB (BL702), from the browser (WebUSB)']);
+  assert.deepEqual(texts.slice(0, 5), ['Gowin GW1NR-9C · SRAM · Sipeed Tang Nano 9K', 'Board:', 'Sipeed Tang Nano 9K', 'Programmer:', 'the board\'s USB (BL702), from the browser (WebUSB)']);
   const before = (await page.consoleText()).length;
   await page.click('.doc:not([hidden]) .open-program');
   await page.waitConsole(/FPGA programmed: the design runs until the board is powered off\.|Programming the FPGA failed/, { timeout: 120000 });
@@ -102,7 +102,7 @@ uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, load
     await page.waitFor(() => window.Silinx.project?.name === 'WebTang', [], { what: 'WebTang' });
     await page.eval(() => window.SilinxApp.openImpact());
     await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
-    assert.deepEqual((await pageTexts(page)).slice(0, 7), ['Programar o Gowin GW1NR-9C — SRAM', 'Placa:', 'Sipeed Tang Nano 9K', 'Programador:', 'a USB da placa (BL702), a partir do browser (WebUSB)',
+    assert.deepEqual((await pageTexts(page)).slice(0, 7), ['Gowin GW1NR-9C · SRAM · Sipeed Tang Nano 9K', 'Placa:', 'Sipeed Tang Nano 9K', 'Programador:', 'a USB da placa (BL702), a partir do browser (WebUSB)',
       'Ficheiro de configuração (.fs):', 'build/top.fs']);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
 }, { url: () => 'about:blank', timeout: 400000 });
@@ -121,7 +121,7 @@ uiTest('#7043 browser edition: the Tang Primer 25K\'s .fs made in the browser, l
   await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
   await page.waitFor(() => /^Configuration file: build\/\w+\.fs \(\d+ bytes\)$/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the program page' });
   const texts = await pageTexts(page);
-  assert.deepEqual(texts.slice(0, 5), ['Program the Gowin GW5A-25A — SRAM', 'Board:', 'Sipeed Tang Primer 25K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
+  assert.deepEqual(texts.slice(0, 5), ['Gowin GW5A-25A · SRAM · Sipeed Tang Primer 25K', 'Board:', 'Sipeed Tang Primer 25K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
   const before = (await page.consoleText()).length;
   await page.click('.doc:not([hidden]) .open-program');
   await page.waitConsole(/FPGA programmed: the design runs until the board is powered off\.|Programming the FPGA failed/, { timeout: 180000 });
@@ -140,7 +140,7 @@ uiTest('#7134 browser edition: the Tang Nano 20K\'s program page offers its BL61
   await newProject(page, 'WebTang20', 'blinky-fpga', 'tangnano20k');
   await page.eval(() => window.SilinxApp.openImpact());
   await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
-  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Program the Gowin GW2AR-18C — SRAM', 'Board:', 'Sipeed Tang Nano 20K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
+  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Gowin GW2AR-18C · SRAM · Sipeed Tang Nano 20K', 'Board:', 'Sipeed Tang Nano 20K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   try {
     await boot(page);
@@ -149,7 +149,7 @@ uiTest('#7134 browser edition: the Tang Nano 20K\'s program page offers its BL61
     await page.waitFor(() => window.Silinx.project?.name === 'WebTang20', [], { what: 'WebTang20' });
     await page.eval(() => window.SilinxApp.openImpact());
     await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
-    assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Programar o Gowin GW2AR-18C — SRAM', 'Placa:', 'Sipeed Tang Nano 20K', 'Programador:', 'a USB da placa (BL616), a partir do browser (WebUSB)']);
+    assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Gowin GW2AR-18C · SRAM · Sipeed Tang Nano 20K', 'Placa:', 'Sipeed Tang Nano 20K', 'Programador:', 'a USB da placa (BL616), a partir do browser (WebUSB)']);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
 }, { url: () => 'about:blank', timeout: 120000 });
 
@@ -201,7 +201,7 @@ uiTest('#2298 browser edition: the ULX3S\'s .bit made in the browser, loaded int
   }, `${site.url}__test/ft231x-sim.js`);
   await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
   await page.waitFor(() => /^Configuration file: build\/\w+\.bit \(1927725 bytes\)$/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the program page' });
-  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Program the ECP5 — SRAM', 'Board:', 'Radiona ULX3S', 'Programmer:', 'the board\'s USB (FT231X), from the browser (WebUSB)']);
+  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['ECP5 · SRAM · Radiona ULX3S', 'Board:', 'Radiona ULX3S', 'Programmer:', 'the board\'s USB (FT231X), from the browser (WebUSB)']);
   const before = (await page.consoleText()).length;
   await page.click('.doc:not([hidden]) .open-program');
   await page.waitConsole(/FPGA programmed: the design runs until the board is powered off\.|Programming the FPGA failed/, { timeout: 300000 });
@@ -231,7 +231,7 @@ uiTest('#6200 browser edition: the MachXO3LF Starter Kit\'s .bit made in the bro
   }, `${site.url}__test/ftdi-jtag-sim.js`);
   await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
   await page.waitFor(() => /^Configuration file: build\/\w+\.bit \(191836 bytes\)$/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the program page' });
-  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Program the MachXO3 — SRAM', 'Board:', 'Lattice MachXO3LF Starter Kit', 'Programmer:', 'the board\'s USB (FT2232H), from the browser (WebUSB)']);
+  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['MachXO3 · SRAM · Lattice MachXO3LF Starter Kit', 'Board:', 'Lattice MachXO3LF Starter Kit', 'Programmer:', 'the board\'s USB (FT2232H), from the browser (WebUSB)']);
   const before = (await page.consoleText()).length;
   await page.click('.doc:not([hidden]) .open-program');
   await page.waitConsole(/FPGA programmed: the design runs until the board is powered off\.|Programming the FPGA failed/, { timeout: 300000 });
