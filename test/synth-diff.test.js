@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { example } from './examples-lib.mjs';
 import { diffSynth, expectWarnings, stimulus, rng, isReset, activeLow, compareRuns, netlistClocks } from './diff-synth.js';
 import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
-import { PROCESSOR_ORDER } from '../core/examples.js';
+import { PROCESSOR_ORDER, simulationExample } from '../core/examples.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
@@ -265,6 +265,7 @@ test('example projects: RTL and Yosys netlist agree',{ timeout: 600000 }, async 
     const proj = JSON.parse(read(pj));
     if (proj.kind === 'system') continue;   // (a System example: no top module, its FPGA's the uart example's, #4702)
     if (PROCESSOR_ORDER.includes(name)) continue;   // (a processor board's: no HDL, its firmware its program, #5874)
+    if (simulationExample(name)) continue;   // (a simulation-only example: no top, nothing built; its C's hardware synthesized in isqrt-fpga's, #9116)
     if (!(proj.files ?? []).length) continue;   // (a Circuit example: no HDL, its bench's; its drawings run by their engines, #7044, #8219)
     await t.test(name, async () => {
       // (a C source's module too, its HDL made from the C, #1966)

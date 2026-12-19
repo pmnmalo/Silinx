@@ -11,7 +11,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { oldSystemProject } from './old-system.js';
-import { EXAMPLE_ORDER, CIRCUIT_ORDER } from '../../core/examples.js';
+import { EXAMPLE_ORDER, CIRCUIT_ORDER, SIM_ORDER } from '../../core/examples.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
@@ -30,7 +30,7 @@ uiTest('#5202 a release: New Project\'s System card disabled with its reason, no
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.start, c.querySelector('input').disabled])), [['circuit', false], ['single', false], ['multi', true]]);   // (the three starts, #7892: the cards' data-start alone)
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main select'), [], { what: 'Start from' });
-  assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map(o => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER]);   // (the Circuit versions, hidden for a single device project, #5779)
+  assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map(o => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...SIM_ORDER]);   // (the Circuit versions, hidden for a single device project, #5779; the simulation-only ones, #9116)
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

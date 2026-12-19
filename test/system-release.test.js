@@ -12,9 +12,9 @@ import { unlabelled } from './mcp-label.js';
 import { benchRunsHere } from '../core/bench-alone.js';
 import { buildChannel, setBuildChannel, systemsOn, channelFromEnv, SYSTEMS_IN_RELEASE, SYSTEMS_OFF, TEACHING_SHOWN, teachingOn, setTeaching } from '../core/build-channel.js';
 import { createRefusal, offeredExamples, SYSTEM_EXAMPLES } from '../core/project-start.js';
-import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER } from '../core/examples.js';
+import { EXAMPLE_ORDER, CIRCUIT_ORDER, SIM_ORDER, PROCESSOR_ORDER } from '../core/examples.js';
 // (the examples a release offers: the FPGA ones, then the Circuit versions, #5757)
-const OFFERED = [...EXAMPLE_ORDER, ...CIRCUIT_ORDER];
+const OFFERED = [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...SIM_ORDER];   // (the simulation-only ones offered in a release too, #9116)
 
 
 let tmp, app;
