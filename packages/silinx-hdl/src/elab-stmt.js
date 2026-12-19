@@ -102,6 +102,7 @@ function bindStmt0(E, s, loc) {
     case 'waitfork': return { k: 'waitfork', loc };
     case 'disablefork': return { k: 'disablefork', loc };
     case 'assign': {
+      if (s.target.op === 'stream') return svClasses(ElabError, loc).bindUnstream(E, s, loc);   // ({>> {a, b}} = e, #8665)
       const aw = E.lang === 'verilog' ? assocWrite(E, s, loc) : null;   // (m[k] = v of an associative array, #8782)
       if (aw) return aw;
       const target = bindLvalue(E, s.target, loc);
@@ -325,6 +326,7 @@ export function bindCallStmt(E, s, loc) {
     if (a && a.named !== undefined) {
       const i = decl.params.findIndex(p => p.name === a.named);
       if (i < 0) throw new ElabError(`'${name}' has no parameter '${a.named}'`, loc);
+      if (acts[i]) throw new ElabError(`parameter '${a.named}' of '${name}' is given twice`, loc);
       acts[i] = a.value;
     } else acts[k] = a;
   });

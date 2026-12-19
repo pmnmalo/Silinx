@@ -1,6 +1,6 @@
 // Silinx - the Verilog parser's statements (#405: out of core/verilog/parser.js): blocks, assignments, if / case /
 // loops, event and delay controls, task calls (hierarchical too), the lvalues and hierarchical names.
-import { ASSERTIONS, SYS_NOARG, Sync } from './parser-defs.js';
+import { ASSERTIONS, SYS_NOARG, Sync, lit1 } from './parser-defs.js';
 import { assertStmt } from './parser-assert.js';
 import { insideExpr } from './parser-exprs.js';
 
@@ -136,6 +136,7 @@ export const stmtMethods = {
       }
       if (this.isWord('foreach') && this.is('(', this.peek())) return this.foreach();
       if (this.is('while')) { this.next(); this.expect('('); const cond = this.expr(); this.expect(')'); return { kind: 'while', cond, body: this.stmt() }; }
+      if (this.isWord('do') && !['=', '<=', '[', '.', '('].some(o => this.is(o, this.peek()))) return this.doWhile();
       if (this.is('repeat')) { this.next(); this.expect('('); const count = this.expr(); this.expect(')'); return { kind: 'repeat', count, body: this.stmt() }; }
       if (this.is('forever')) { this.next(); return { kind: 'forever', body: this.stmt() }; }
       if (this.is('#') && this.is('#', this.peek())) return this.cycleDelay();   // (##n: a clocking block's cycles, #8836)
@@ -309,6 +310,22 @@ export const stmtMethods = {
     return { ...body, foreach };
   },
 
+  // do s while (c); (IEEE 1800-2017 12.7.5, #8665): s once, then again while c holds; a while loop whose condition a
+  // flag of its own answers true the first time, c not evaluated then
+  doWhile() {
+    this.svUse('do … while'); this.next();
+    const body = this.stmt();
+    this.expect('while'); this.expect('(');
+    const c = this.expr();
+    this.expect(')'); this.expect(';');
+    const first = '\u0000do', ref = { op: 'ref', name: first };
+    const asg = bit => ({ kind: 'assign', target: ref, value: lit1(bit), nonblocking: false, delay: null });
+    return {
+      kind: 'block', label: null, decls: [{ kind: 'signal', name: first, type: { kind: 'integer', range: null }, init: null, net: 'variable' }],
+      stmts: [asg('1'), { kind: 'while', cond: { op: 'cond', cond: ref, then: lit1('1'), else: c }, body: { kind: 'block', label: null, decls: [], stmts: [asg('0'), body] } }],
+    };
+  },
+
   // id '(' ... ')' ';' at statement level is a task call (not an assignment target)
   isTaskCall() {
     let depth = 0, k = this.i + 1;
@@ -370,6 +387,7 @@ export const stmtMethods = {
   lvalue() {
     if (this.is('{')) {
       this.next();
+      if (this.is('<<') || this.is('>>')) return this.stream();   // ({>> {a, b}} = e, #8665)
       const parts = [];
       do { parts.push(this.lvalue()); } while (this.accept(','));
       this.expect('}');

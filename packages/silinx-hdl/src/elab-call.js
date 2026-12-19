@@ -171,7 +171,9 @@ export function bindVlogCall(E, e, expect, loc) {
       case '$__size_cast': { const w = Number(e.args[0].value), a = A(1); return fold({ k: 'conv', a, ext: a.t.s, t: vecT(w, a.t.s) }); }
       // a cast to a type T'(expr): signed'(x), unsigned'(x), int'(x), my_t'(x) (IEEE 1800-2017 6.24.1)
       case '$__type_cast': {
-        const tn = e.args[0].name, a = strVec(E, A(1));
+        const tn = e.args[0].name, qt = e.args[1]?.op === 'stream' && E.sc.lookup(tn)?.t;
+        if (qt?.kind === 'queue') return bindExpr(E, e.args[1], qt, loc);   // (a stream as a queue, bit_q_t'({<< {p}}), #8665)
+        const a = strVec(E, A(1));
         if (tn === 'signed' || tn === 'unsigned') return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, tn === 'signed') });
         const te = E.sc.lookup(tn);
         const t = te?.kind === 'type' ? te.t : tn === 'int' || tn === 'integer' ? INT : { byte: vecT(8, true), shortint: vecT(16, true), longint: vecT(64, true), bit: BIT }[tn];
@@ -335,6 +337,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
     if (a && a.named !== undefined) {
       const idx = decl.params.findIndex(p => p.name === a.named);
       if (idx < 0) throw new ElabError(`'${name}' has no parameter '${a.named}'`, loc);
+      if (argExprs[idx]) throw new ElabError(`parameter '${a.named}' of '${name}' is given twice`, loc);
       argExprs[idx] = a.value;
     } else argExprs[k] = a;
   });
