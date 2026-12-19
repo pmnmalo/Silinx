@@ -153,7 +153,7 @@ export const itemMethods = {
       else { this.accept('reg'); this.accept('logic'); returnType = this.dataType(); }
     }
     let name = this.ident();
-    if (this.is('::') && this.peek().t === 'id') { this.next(); name += '::' + this.ident(); }   // (a class's extern method's body, #8804)
+    if (this.is('::') && this.peek().t === 'id') { this.next(); name += '::' + this.ident(); automatic = this.autoScope = true; }   // (a class's extern method's body, #8804: automatic, as its methods, #8665)
     const params = [], decls = [];
     const parseType = () => {
       this.accept('reg'); this.accept('wire'); this.accept('logic');

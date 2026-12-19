@@ -14,7 +14,7 @@ import { evalE, newBudget, runSync, exec, strToVal } from './interp.js';
 import { purityErrors } from './vhdl/purity.js';
 import { declaredNames, interfaceNames, labelErrors, declarationErrors } from './vhdl/labels.js';
 import {
-  BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, notDeclared, packedElem, positional, sliceNode,
+  BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, packedElem, positional, sliceNode,
 } from './elab-expr.js';
 import { bindBlock, cI } from './elab-stmt.js';
 import { queueType } from './sv-queue.js';
@@ -247,7 +247,7 @@ export function packageScope(ctx, name, file, loc, diagE) {
   sc.parent = usesScope(ctx, pkg, lang);
   // package-level signals (e.g. SIMPRIM's GSR / GTS) belong to the package: one per design
   const pinst = { name: pkg.name, path: pkg.name, signals: [], procs: [], children: [], params: [], ports: [] };
-  const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith };
+  const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith, library: !!pkg.library };
   const ext = d => (d.kind === 'function' || d.kind === 'task') && String(d.name).includes('::');   // (extern bodies first, #8665)
   for (const d of [...pkg.decls.filter(ext), ...pkg.decls.filter(d => !ext(d))]) try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError)) throw e; diag(E, e.message, e.loc || d.loc); }
   const classes = pkg.decls.filter(d => d.kind === 'class' || d.kind === 'classfwd'); if (classes.length) svClasses(ElabError, pkg.loc).checkClasses(E, classes);   // (#8804)
@@ -494,7 +494,9 @@ function typeOf(E, ts, allowUnconstrained) {
       return { kind: 'array', left, right, desc, lo, len, elem, w: elem.w };
     }
     case 'named': {
-      const e = ts.builtin ? { kind: 'type', t: { kind: 'classtpl', builtin: ts.builtin } } : ts.pkg ? packageScope(E.ctx, ts.pkg, E.file, ts.loc || E.inst?.loc, E)?.lookup(ts.name) : E.sc.lookup(ts.name);
+      // (p::t written as one name, in a class's method: its package's, when no scope names it so, #8665)
+      const q = !ts.pkg && ts.name.includes('::') && !E.sc.lookup(ts.name) ? ts.name.split('::') : null;
+      const e = ts.builtin ? { kind: 'type', t: { kind: 'classtpl', builtin: ts.builtin } } : ts.pkg || q?.length === 2 ? packageScope(E.ctx, ts.pkg ?? q[0], E.file, ts.loc || E.inst?.loc, E)?.lookup(q?.[1] ?? ts.name) : E.sc.lookup(ts.name);
       if (!e || e.kind !== 'type') {
         const std = stdTypeName(ts.name);
         if (std) return elabType(E, { ...std, range: ts.range || null });
@@ -812,7 +814,7 @@ export function bindLvalue(E, e, loc) {
   if (e.spec) return bindLvalue(...svClasses(ElabError, loc).specScope(E, e, loc), loc);   // (C #(T)::inst.q, #8665)
   switch (e.op) {
     case 'ref': {
-      let entry = E.sc.lookup(e.name);
+      let entry = E.lang === 'verilog' ? lookupScoped(E, e.name, loc) : E.sc.lookup(e.name);   // (p::x, T::x, #8665)
       if (!entry && E.lang === 'verilog' && (e.path || e.name.includes('.'))) {
         const r = hierResolve(E, e.name, e.path, loc);
         if (r?.node) return r.node;

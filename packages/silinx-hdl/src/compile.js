@@ -99,6 +99,7 @@ export function compile(sources, { keep = false } = {}) {
     }
   }
   for (const r of parsed) delete r.src;
+  for (const r of parsed) if (r.role === 'library') for (const u of r.units) u.library = true;   // (a library's, UVM's: sv-class.js's checkClasses, #8665)
   for (const e of flat.errors) parsed.find(r => r.file === e.file)?.errors.push(e);
   // (a port of an interface no source defines: the parser's interface port, left as it is; one of an interface defined,
   // left by its error, said once)

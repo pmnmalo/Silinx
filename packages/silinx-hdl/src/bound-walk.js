@@ -21,14 +21,29 @@ export function walk(n, f, skip = null) {
 
 // ---------------------------------------------------------------- read/write analysis (from core/elaborate.js, #8665)
 
+// a function's or a task's reads and writes, kept once known: UVM's calls reach the same functions by many paths (#8665).
+// Mutually recursive ones (as Tarjan's components: a call of one being walked is cut, low its depth) reach the same
+// functions, so share their first's result; the others' until it is known (pend), their partial ones reused meanwhile.
+let depth = 0, low = Infinity;
+const NO_RW = { reads: new Set(), writes: new Set() }, pend = [];
+function fnRW(fn) {
+  if (fn._rw) return fn._rw;
+  if (fn._visiting || fn._part) return (low = Math.min(low, fn._visiting ? fn._depth : fn._low), fn._part ?? NO_RW);
+  if (!fn.body) return NO_RW;
+  const outer = low, mark = pend.length;
+  fn._visiting = true; fn._depth = depth++; low = Infinity;
+  try { fn._part = collectRW(fn.body); } finally { fn._visiting = false; depth--; }
+  if (low < fn._depth) { fn._low = low; pend.push(fn); low = Math.min(outer, low); return fn._part; }
+  for (const f of [fn, ...pend.splice(mark)]) { f._rw = fn._part; f._part = null; }
+  low = outer;
+  return fn._rw;
+}
+
 export function readsOf(n) {
   const reads = new Set();
   walk(n, x => {
     if ((x.k === 'sig' || x.k === 'edge' || x.k === 'event') && x.sig) reads.add(x.sig);
-    if (x.k === 'call' && x.fn && !x.fn._visiting) {   // (guard: recursive functions)
-      x.fn._visiting = true;
-      try { for (const s of x.fn.reads || collectRW(x.fn.body || { k: 'null' }).reads) reads.add(s); } finally { x.fn._visiting = false; }
-    }
+    if (x.k === 'call' && x.fn) for (const s of x.fn.reads || fnRW(x.fn).reads) reads.add(s);
   });
   return reads;
 }
@@ -67,21 +82,12 @@ export function collectRW(body) {
       x.sigReads?.forEach(a => { for (const s of readsOf(a)) reads.add(s); });
       x.outTargets.forEach(L => { if (L) visitL(L); });
       // signals the procedure assigns itself (signal parameters, outer signals)
-      if (x.fn && x.fn.body && !x.fn._visiting) {
-        x.fn._visiting = true;
-        for (const s of collectRW(x.fn.body).writes) writes.add(s);
-        x.fn._visiting = false;
-      }
+      if (x.fn) for (const s of fnRW(x.fn).writes) writes.add(s);
       return false;
     }
     if (x.k === 'sys' && (x.name === '$readmemh' || x.name === '$readmemb') && x.args[1]) { visitL(x.args[1]); return false; }
     if ((x.k === 'sig' || x.k === 'edge' || x.k === 'event') && x.sig) reads.add(x.sig);
-    if (x.k === 'call' && x.fn && x.fn.body && !x.fn._visiting) {
-      x.fn._visiting = true;
-      const rw = collectRW(x.fn.body);
-      x.fn._visiting = false;
-      for (const s of rw.reads) reads.add(s);
-    }
+    if (x.k === 'call' && x.fn) for (const s of fnRW(x.fn).reads) reads.add(s);
   });
   return { reads, writes };
 }

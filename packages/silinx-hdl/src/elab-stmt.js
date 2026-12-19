@@ -1,7 +1,7 @@
 // Silinx elaboration - statements (#405: out of core/elaborate.js): sequential statements bound (assignments, if,
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
-import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, notDeclared, pickOverload } from './elab-expr.js';
+import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
 import { THIS_CALLS, recvMethod, stringOf, svMethod, thisCall } from './elab-call.js';
 import { assignTo, assocForeach, assocWrite } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -305,7 +305,7 @@ export function bindCallStmt(E, s, loc) {
     }
     return { k: 'sys', name: sysName, args, loc };
   }
-  let entry = s.pkg ? packageScope(E.ctx, s.pkg, E.file, loc, E)?.lookup(name) : E.sc.lookup(name);
+  let entry = s.pkg ? packageScope(E.ctx, s.pkg, E.file, loc, E)?.lookup(name) : lookupScoped(E, name, loc);   // (p::t(), T::t(), #8665)
   if (entry?.method) return svClasses(ElabError, loc).callNode(E, bindExpr(E, { op: 'ref', name: 'this' }, null, loc), entry.mname, s.args, loc, true);   // (a class's method in another, #8804)
   if (entry && entry.kind === 'func') entry = pickOverload(E, entry, s.args, loc);
   if (!entry || entry.kind !== 'func') {

@@ -12,7 +12,8 @@
 //   new     new(args): an object of t.cls, its properties at their initial values, then its constructor called
 //   cur     the object being constructed (the constructor's `this`)
 //   eq      a == b, a != b (neg) of two handles: the same object
-import { ElabError, Scope, bindDecl, bindLvalue, constOf, defaultValue, diag, elabType } from './elaborate.js';
+import { ElabError, Scope, bindDecl, bindLvalue, constOf, defaultValue, diag, elabType, isConstNode } from './elaborate.js';
+import { addProc } from './elab-instance.js';
 import { bindCall, boundFunction } from './elab-call.js';
 import { bindExpr } from './elab-expr.js';
 import { bindCallStmt } from './elab-stmt.js';
@@ -80,7 +81,19 @@ class ClassScope extends Scope {
 
 /** Declaration d of a class (the parser's { kind: 'class', … }, or a `typedef class C;`'s { kind: 'classfwd' }) in
  *  scope E: its type, its properties and methods. */
+// (the specializations' methods checked once no class is being declared: theirs may call one still being built, as
+// uvm_resource_db #(T)'s call uvm_resource_db_implementation_t #(T)::get_imp(), made while the latter is declared, #8665)
+// (what waits for every class being declared: a specialization's checks, static initializers, #8665)
+let declaring = 0;
+const toCheck = [];
+const drain = () => { while (!declaring && toCheck.length) toCheck.shift()(); };
+const later = f => (toCheck.push(f), drain());
 export function declareClass(E, d) {
+  declaring++;
+  try { declareClass0(E, d); } finally { declaring--; }
+  drain();
+}
+function declareClass0(E, d) {
   // (a parameterized class: its template, a class for each list of values and types it is given, #8804)
   if (d.params) { E.sc.def(d.name, { kind: 'type', t: { kind: 'classtpl', tpl: { d, E, specs: new Map() }, w: 0 } }); return; }
   const prev = E.sc.local?.(d.name) ?? E.sc.map?.get(d.name);
@@ -110,7 +123,7 @@ export function declareClass(E, d) {
   const CE = { ...E, sc, fb: null, outerFb: E.fb, inProcess: false, cls };
   cls.CE = CE;
   if (base) sc.def('super', { kind: 'super', t: { kind: 'class', cls: base, w: 0 } });
-  const own = new Set();
+  const own = new Set(), late = [];
   // (its typedefs: types of its scope, and C::t outside it, as its static properties, #8665)
   for (const td of d.typedefs ?? []) { bindDecl(CE, td); const ent = sc.local(td.name); if (ent) E.sc.def(`${d.name}::${td.name}`, ent); }
   for (const p of d.props) {
@@ -118,8 +131,11 @@ export function declareClass(E, d) {
     own.add(p.name);
     const pt = elabType(CE, p.type), q = p.qual || {};
     if (q.static) {
-      // (one value for the class, its objects' and the derived classes': kept per run, its initial value a constant)
-      const cell = { init: p.init ? constOf(CE, bindExpr(CE, p.init, pt, p.loc), p.loc) : defaultValue(pt, 'verilog') };
+      // (one value for the class, its objects' and the derived classes': kept per run, its initial value a constant, or
+      // else, its initializer calling the class's static functions, static bit m = f();, set at time 0, before the
+      // procedures start, as a module's variables are (IEEE 1800-2017 8.9, 10.5; UVM's factory registers its types so, #8665))
+      const cell = { init: defaultValue(pt, 'verilog') };
+      if (p.init) late.push({ p, pt, cell });
       const ent = { kind: 'sprop', cell, t: pt, owner: cls, qual: q, name: p.name };
       cls.statics.set(p.name, ent);
       sc.def(p.name, ent);
@@ -154,6 +170,19 @@ export function declareClass(E, d) {
     if (q.static) E.sc.def(`${d.name}::${m.name}`, ent);
     cls.methods.set(m.name, ent);
   }
+  // (bound once every class being declared is, as the classes they call may be (a registry's get(), whose class
+  // declares the specialization, #8665), and processes made of them: a specialization's once it is used, not when its
+  // methods are only checked, specialize)
+  const bindInits = () => {
+    for (const { p, pt, cell } of late) {
+      const n = bindExpr(CE, p.init, pt, p.loc);
+      if (isConstNode(n)) { cell.init = constOf(CE, n, p.loc); continue; }
+      addProc(E, { name: `${d.name}::${p.name}_init`, kind: 'process', mode: 'initial', init: true, triggers: [], lang: 'verilog', loc: p.loc, file: E.file,
+        body: { k: 'asg', target: bindLvalue(CE, { op: 'ref', name: p.name }, p.loc), value: n, nb: false, loc: p.loc } }).declInit = true;
+    }
+  };
+  cls.startInits = () => { cls.startInits = null; if (late.length) later(bindInits); };
+  if (!cls.tpl) cls.startInits();
   if (!d.virtual) {
     const pure = [...cls.methods.values()].find(m => m.pure);
     if (pure) throw new ElabError(`class '${d.name}' does not implement pure virtual method '${pure.mname}' of class '${pure.cls.name}'`, d.loc);
@@ -182,7 +211,8 @@ function externBody(E, d, m) {
   if (body?.kind !== 'func' || !body.decl.body) throw new ElabError(`extern method '${m.name}' of class '${d.name}' has no body: write ${m.kind} ${d.name}::${m.name}(…) after the class`, m.loc);
   const b = body.decl;
   if (b.params.length !== m.params.length || b.kind !== m.kind) throw new ElabError(`${d.name}::${m.name} is not as its extern prototype in class '${d.name}' declares it`, b.loc);
-  return { ...b, name: m.name, qual: m.qual, ctor: m.ctor, returnType: m.ctor ? null : b.returnType, ...(b.retVar ? { retVar: m.name } : {}) };
+  // (automatic, as a class's methods are, though written outside it, IEEE 1800-2017 8.6, #8665)
+  return { ...b, name: m.name, qual: m.qual, ctor: m.ctor, automatic: true, returnType: m.ctor ? null : b.returnType, ...(b.retVar ? { retVar: m.name } : {}) };
 }
 
 /** A member of class owner with qualifiers q, used in E: an error when local or protected keep it from E. */
@@ -195,7 +225,7 @@ function access(E, owner, q, what, loc) {
  * The class of parameterized class t (its template) given args ({ expr } or { type }, in its parameters' order; the
  * others their defaults), used as name: the same class for the same values and types (IEEE 1800-2017 8.25).
  */
-export function specialize(E, t, args, name, loc) {
+export function specialize(E, t, args, name, loc, check = false) {
   if (t?.builtin) return builtinType(E, t.builtin, args, loc);   // (mailbox, mailbox #(T), semaphore: #8814)
   if (t?.kind === 'class' && t.cls.tpl) t = t.cls.tpl;   // (C #(…) in C, whose name there is its specialization's, #8665)
   if (t?.kind !== 'classtpl') throw new ElabError(`'${name}' is not a parameterized class: #(…) gives a parameterized class's parameters`, loc);
@@ -233,8 +263,10 @@ export function specialize(E, t, args, name, loc) {
     declareClass(SE, { ...d, params: null });
     st.t.cls.name = label;
     st.t.cls.tname = d.name;
-    checkClasses(SE, [{ ...d, params: null }]);
+    // (its methods checked once, in the class its defaults give: the others' are bound when they are called, #8665)
+    if (check) later(() => checkClasses(SE, [{ ...d, params: null }]));
   }
+  if (!check) specs.get(k).cls.startInits?.();
   return specs.get(k);
 }
 const typeIds = new WeakMap();
@@ -246,8 +278,10 @@ export const typeShown = t => (t.kind === 'class' ? t.cls.name : t.name ?? (t.ki
 export function checkClasses(E, decls) {
   for (const d of decls) {
     const t = E.sc.lookup(d.name)?.t;
-    // (a parameterized class: its methods checked in the class its defaults give, when every parameter has one)
-    if (t?.kind === 'classtpl') { if (t.tpl.d === d && d.params.every(p => p.default)) specialize(E, t, [], d.name, d.loc); continue; }
+    // (a parameterized class: its methods checked in the class its defaults give, when every parameter has one; not a
+    // library's, whose defaults may be placeholders, uvm_registry_common #(type Tregistry = int): the classes used are
+    // bound as they are called, #8665)
+    if (t?.kind === 'classtpl') { if (t.tpl.d === d && d.params.every(p => p.default) && !E.library) specialize(E, t, [], d.name, d.loc, true); continue; }
     const cls = t?.cls;
     if (cls?.pending) diag(E, `class '${d.name}' is declared by typedef class but not defined`, d.loc);
     if (!cls || d.kind === 'classfwd') continue;
