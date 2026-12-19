@@ -18,9 +18,9 @@ import { memoryRows } from './bench-debug.js';
 /** What silinx-cortexm models and what it does not (the node contract's fidelity notes, #5499). */
 export const STM32_FIDELITY = [
   { kind: 'models', text: 'the Cortex-M3 or Cortex-M4F instruction by instruction at HCLK (as its RCC sets it): its exceptions, NVIC, SysTick, the M4\'s DSP instructions and FPU' },
-  { kind: 'models', text: 'the part\'s RCC, GPIO with their alternate functions, EXTI, USARTs, timers (PWM, output compare, input capture), ADC1 and SPI1 as a master (#9039)' },
+  { kind: 'models', text: 'the part\'s RCC, GPIO with their alternate functions, EXTI, USARTs, timers (PWM, output compare, input capture), ADC1, and SPI1 and I2C1 as masters (#9039)' },
   { kind: 'approximates', text: 'the instructions\' cycles as the Cortex-M3 and M4 manuals give them, a taken branch\'s pipeline refill one cycle, no flash wait states' },
-  { kind: 'omits', text: 'SPI1\'s slave mode and CRC, the other SPIs, I²C, DMA, the RTC, the watchdogs, the low-power modes\' clocks; their registers read 0, said' },
+  { kind: 'omits', text: 'SPI1\'s and I2C1\'s slave modes, their CRC and PEC, SMBus, the other SPIs and I²Cs, DMA, the RTC, the watchdogs, the low-power modes\' clocks: each said (the peripherals\' registers read 0)' },
 ];
 
 /** A firmware { name, data } as a program's image: an .elf or .bin (bytes), a .hex (text); an Error when it is none. */

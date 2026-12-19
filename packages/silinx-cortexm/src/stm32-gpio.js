@@ -66,7 +66,7 @@ export class GpioPort extends Peripheral {
 
   /** Every pin's drive and level recomputed, their changes told. */
   refresh() {
-    for (let n = 0; n < 16; n++) this.soc.pinChanged(this.pin(n), this.driven(n), this.config(n).pull ?? null);
+    for (let n = 0; n < 16; n++) { const c = this.config(n); this.soc.pinChanged(this.pin(n), this.driven(n), c.pull ?? null, !!c.openDrain && (c.mode === 'output' || c.mode === 'af')); }
   }
 
   read(off) {

@@ -147,3 +147,70 @@ test('#5214 an FPGA node\'s pad as a link\'s pin: what the design drives on it (
   node.setPin('e', 0);   // (its value 0 and its enable 0 in one cycle: one change, to null, not through 0)
   assert.deepEqual(node.advanceTo(400000).map((c) => [c.pin, c.value]), [['io', null]]);
 });
+
+// (#9039) an STM32's I2C1 the master, open drain on its board's pins (the Nucleo's PB8 and PB9, its Arduino header's D15
+// and D14; the Blue Pill's PB6 and PB7) at 100 kHz: 0x07 written to the FPGA at 0x42, then a byte read back (its switches)
+const STM32_I2C = {
+  'nucleo-f401re': { part: 'stm32f401re', pins: ['PB8', 'PB9'], ccr: 80, freq: 16, setup: `  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
+  GPIOB->MODER = (GPIOB->MODER & ~(0xFUL << 16)) | (0xAUL << 16);
+  GPIOB->OTYPER |= 3UL << 8;
+  GPIOB->AFR[1] = (GPIOB->AFR[1] & ~0xFFUL) | 0x44UL;` },
+  bluepill: { part: 'stm32f103c8', pins: ['PB6', 'PB7'], ccr: 40, freq: 8, setup: `  RCC->APB2ENR |= RCC_APB2ENR_IOPBEN;
+  GPIOB->CRL |= 0xFFUL << 24;` },
+};
+const stm32I2c = ({ setup, ccr, freq }) => `#include "stm32.h"
+volatile uint32_t got;
+int main(void) {
+${setup}
+  RCC->APB1ENR |= RCC_APB1ENR_I2C1EN;
+  I2C1->CR2 = ${freq};
+  I2C1->CCR = ${ccr};
+  I2C1->CR1 = I2C_CR1_PE;
+  I2C1->CR1 |= I2C_CR1_START;
+  while (!(I2C1->SR1 & I2C_SR1_SB)) { }
+  I2C1->DR = 0x42 << 1;
+  while (!(I2C1->SR1 & I2C_SR1_ADDR)) { }
+  (void) I2C1->SR2;
+  I2C1->DR = 0x07;
+  while (!(I2C1->SR1 & I2C_SR1_BTF)) { }
+  I2C1->CR1 |= I2C_CR1_START;
+  while (!(I2C1->SR1 & I2C_SR1_SB)) { }
+  I2C1->DR = (0x42 << 1) | 1;
+  while (!(I2C1->SR1 & I2C_SR1_ADDR)) { }
+  I2C1->CR1 &= ~I2C_CR1_ACK;
+  (void) I2C1->SR2;
+  I2C1->CR1 |= I2C_CR1_STOP;
+  while (!(I2C1->SR1 & I2C_SR1_RXNE)) { }
+  got = I2C1->DR;
+  for (;;) { }
+}
+`;
+
+test('#9039 an STM32\'s I2C1 linked to an FPGA peripheral: the Nucleo\'s and the Blue Pill\'s 0x07 written at 100 kHz, the switches (0x5A) read back by the program; three wires, no warnings', async () => {
+  const { buildClang } = await import('./stm32-lib.mjs');
+  const { stm32Elf } = await import('../core/stm32-compile.js');
+  for (const [board, b] of Object.entries(STM32_I2C)) {
+    const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [
+      { id: 'fpga', kind: 'fpga', module: 'i2c_leds', board: 'basys2', variant: '250', pins: { clk: 'B8', scl: 'B2', sda: 'A3' }, interfaces: [{ name: 'bus', kind: 'i2c', scl: 'scl', sda: 'sda' }] },
+      { id: 'st', kind: 'mcu', board, firmware: 'st/out/st.elf', interfaces: [{ name: 'I2C1', kind: 'i2c' }] },
+    ], links: [{ id: 'i2c', kind: 'i2c', a: 'st.I2C1', b: 'fpga.bus' }] });
+    assert.deepEqual(checkSystem(sys, { modules: PORTS, files: ['st/out/st.elf'] }), [], board);
+    const plan = systemPlan(sys, { ports: PORTS });
+    assert.deepEqual(plan.wires.map((w) => [w.from, w.to]), [[`st.${b.pins[0]}`, 'fpga.scl'], [`st.${b.pins[1]}`, 'fpga.sda'], ['fpga.sda', `st.${b.pins[1]}`]], board);
+    const fw = await buildClang(b.part, { 'st/main.c': stm32I2c(b) }, { dir: 'st', name: 'st' });
+    assert.deepEqual([fw.errors, fw.warnings], [[], []]);
+    const r = systemFromInputs(sys, { plan, netlists: { fpga: await fpgaNetlist() }, firmware: { st: { name: 'st/out/st.elf', data: fw.elf } } });
+    assert.equal(r.error, undefined);
+    const fpga = r.sim.nodes.get('fpga');
+    fpga.setPin('sw', 0x5a);
+    r.sim.run(2e9);
+    const rep = systemReport(r);
+    assert.deepEqual(rep.i2c.map((s) => [s.link, s.from, s.to, s.hz, s.transfers.map((x) => [x.read ? 'R' : 'W', x.addr, x.ack, x.data.map((d) => [d.byte, d.ack])])]),
+      [['i2c', 'st', 'fpga', 100000, [['W', 0x42, true, [[7, true]]], ['R', 0x42, true, [[0x5a, false]]]]]], board);
+    assert.equal(fpga.value('led'), 7, board);
+    const soc = engineOf(r.sim.nodes.get('st')).node.soc;
+    assert.equal(soc.bus.read(stm32Elf(fw.elf, b.part).symbols.get('got').value, 4), 0x5a, `${board}: what its program read`);
+    assert.deepEqual([rep.warnings, rep.errors], [[], []], board);
+    assert.deepEqual(soc.cpu.log.map((m) => m.message), [], board);
+  }
+});
