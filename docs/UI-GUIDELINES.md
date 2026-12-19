@@ -165,11 +165,16 @@ whose question it answers, never under a name of its own.
 - **One side panel** (#8545, the maintainer's decision, 2026-12-15): the window has one main side panel, its tabs, in
   this order, **Start, Design, Simulation, Implementation, Files, Collaboration** (then Teaching when it is shown). No task,
   editor or viewer has a main side panel of its own beside it (a document's own side panel, below, is the document's).
+- **The Start tab only with no project open** (#8874, #8936, the maintainer's decision, 2026-12-19, after #8918 had undone
+  it): with no project open the side panel shows the Start tab (and Collaboration's), its page in front; once a project
+  opens the Start tab and its page are not shown (the Design page in front, or the tab last chosen), and a command asking
+  for the Start page with a project open gets the Design page; closing the project (File ▸ Close Project, the toolbar's,
+  or a change of where the projects are kept, which closes it) brings them back. Its Project Commands are New Project…,
+  Open Project… and Import Project… (no Export Project nor Close Project, which need an open project: the main toolbar's
+  and the File menu's; see below), then its box **Where Projects Are Kept** (below), then Recent Projects.
 - **Where the projects are kept is the Start page's** (#8918, the maintainer's decision, 2026-12-18, undoing #8874's and
-  #8897's choice in Open Project and New Project, and #8874's Start tab hidden with a project open and its Project
-  Commands without Export Project and Close Project): the Start tab is shown with a project open or not, its Project
-  Commands New Project…, Open Project…, Import Project…, Export Project (.zip)… and Close Project (below), then its box
-  **Where Projects Are Kept**, then Recent Projects (#1297, #2029). Open Project and New Project choose no place: Open Project's table lists the projects of the
+  #8897's choice in Open Project and New Project): its box **Where Projects Are Kept**, between Project Commands and
+  Recent Projects (#1297, #2029), shown with no project open as the whole Start page (#8936). Open Project and New Project choose no place: Open Project's table lists the projects of the
   place in use, New Project's *Location:* is a disabled field (the place and the name) with a hint under the name's
   fields saying where the project goes. In the browser edition the box says *In this browser's storage.* (in red: clearing
   the browser's data loses them, #4957) or *In the folder <folder> on the disk.*, then *Reopen <folder>* (when the browser
@@ -179,8 +184,9 @@ whose question it answers, never under a name of its own.
   application (a server) it says *In the workspace folder on the disk:* and its path, then *Change Folder…* (#8876): a
   folder of the server's disk picked in its folder browser, *Change Workspace Folder* (`web/js/server-folder-picker.js`):
   the folder's path in a field (a path typed and Enter goes to it, Enter again chooses it), *Up* and *Home*, its folders
-  listed (no file, no hidden folder, no link; *No folders in it.* with none), *Choose This Folder* and *Cancel*. The open
-  project is closed first (a change of the storage leaves no project of the old place open), the folder checked by the
+  listed (no file, no hidden folder, no link; *No folders in it.* with none), *Choose This Folder* and *Cancel*. A change of
+  the storage leaves no project of the old place open (the Start page's commands are there with none open; the File
+  menu's Open Workspace Folder… and Use Browser Storage close the open project first), the folder checked by the
   server (an existing folder of the user's, never a system folder, the home folder itself, Silinx's configuration folder or
   a project's folder: a refusal said in the console), kept across restarts, and the page then shows it. When
   `SILINX_WORKSPACE` sets the folder, no *Change Folder…*: *Set by SILINX_WORKSPACE where Silinx is started.* under it.
@@ -246,8 +252,8 @@ whose question it answers, never under a name of its own.
   coverage, the **Simulation** tab; a drawing (schematic, FSM, ASM, truth table, Petri net, circuit) or a design source
   (VHDL, Verilog, C…) the **Design** tab; the Design Summary and iMPACT the **Implementation** tab; any other document
   leaves the tab as it is: I/O Pin Planning (the design's, opened from the Design pane and the Implementation tab alike,
-  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches from those three tabs and from the Start tab
-  (#8871, the maintainer's decision, 2026-12-18: the Start tab in front, a document's tab chosen brings its tab forward);
+  #8085), the RTL and Technology schematics, the FPGA View, the flow's reports, a constraints file, a merge, a diff, a lab. It switches from those three tabs (the Start
+  tab's #8871 is moot: with a project open there is no Start tab, #8874, #8936, the Start page asked for being the Design page);
   on the Files, Collaboration or Teaching tab the tab stays (the viewer is there for it), but a simulation brought to the front
   brings the Simulation tab forward from any tab (#8545). A tool with no such tab (no simulation, no implementation) stays,
   a project's documents reopened as it opens bring no tab forward (below: A project opens in Design), and on a follower's page (a shared project
@@ -361,9 +367,10 @@ viewer of its own:
   module's row and `[Virtual]` on a virtual chip of the bench, outlined in the text colour, not bold, and nothing happens
   on a click (`.row-tag.row-note`), their tip saying what they mean.
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
-  project's and the device's rows; the Start page's Project Commands: New Project…, Open Project…, Import Project…,
-  Export Project (.zip)… and Close Project last, #8840, the last two off with no project open; #8874's removal undone,
-  #8918). A device's row has one menu
+  project's and the device's rows; the Start page's Project Commands: New Project…, Open Project… and Import Project…,
+  no Export Project nor Close Project, #8874, #8936, the maintainer's decision of 2026-12-19 replacing #8840's Close
+  Project last and #8918's return of both: the Start page is shown with no project open only, both are the main
+  toolbar's and the File menu's). A device's row has one menu
   in the Design pane, the Implementation tab and a bench of several devices' Simulate tree (#5878), each one's own items
   first (a single device's Simulation tab has no device's row, #8875).
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a bench of several devices) is never

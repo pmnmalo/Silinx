@@ -1,7 +1,7 @@
 // UI: the application's Start page changes its workspace folder (#8876, web/js/server-folder-picker.js; in Open Project
 // before #8918): Where Projects Are Kept's Change Folder…, a folder of the server's disk picked in its folder browser (Up,
 // a folder's row, a path typed and gone to with Enter, Enter again choosing it), the folder kept in config.json, the box
-// showing it and Open Project listing its projects, the open project closed first; a folder the server refuses (the home folder itself) said in the
+// showing it and Open Project listing its projects; a folder the server refuses (the home folder itself) said in the
 // console (an ERROR line); Open Project with no Change Folder…; in Portuguese; no warnings. The server keeps its folder in
 // config.json here (test/ui/serve.js, SILINX_UI_CHOSEN_WORKSPACE): with SILINX_WORKSPACE there is no Change Folder…
 // (test/ui/projects.test.js).
@@ -25,10 +25,9 @@ async function noWarnings(page) {
 }
 // the Start page's Where Projects Are Kept (#8918)
 const box = (page) => page.eval(() => { const b = document.querySelector('#start-page .start-storage'); return b && { entries: [...b.querySelectorAll('.entry')].map((e) => e.textContent), links: [...b.querySelectorAll('a')].map((e) => e.textContent) }; });
-// (the Start tab, the project left open: Change Folder… closes it first)
 const toStart = async (page) => {
-  await page.leftTab('start');
-  await page.waitFor(() => !document.querySelector('.left-page[data-page=start]').hidden && !!document.querySelector('#start-page .start-change-folder a'), [], { what: 'the Start page\'s Change Folder…' });
+  await page.eval(() => window.SilinxApp.closeProject?.());
+  await page.waitFor(() => !window.Silinx.project && !document.querySelector('.left-page[data-page=start]').hidden && !!document.querySelector('#start-page .start-change-folder a'), [], { what: 'the Start page\'s Change Folder…' });
 };
 const listed = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay table.grid tr')].slice(1).map((r) => r.children[0]?.textContent));
 const picker = (page) => page.eval(() => {
@@ -73,12 +72,8 @@ uiTest('#8876 #8918 the application\'s Start page: Change Folder…, a folder of
   assert.deepEqual(await consoleLines(page, /home folder/), [`ERROR: Change Workspace Folder: '${home}' is the home folder itself: choose a folder inside it`]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(env.server.configDir, 'config.json'), 'utf8')).workspace, ws, 'unchanged');
   assert.deepEqual((await box(page)).entries[1], ws);
-  // (the open project closed first, before the server's answer, as any change of the storage closes it)
-  assert.equal(await page.eval(() => window.SilinxApp.S.project), null);
-  // a path typed: Enter goes to it, Enter again chooses it (the project opened again: closed by the change)
+  // a path typed: Enter goes to it, Enter again chooses it
   await page.waitNoDialog();
-  await page.openProject('WsFirst');
-  await toStart(page);
   await page.click('#start-page .start-change-folder a');
   await page.waitDialog('Change Workspace Folder');
   await atFolder(page, ws);
@@ -89,7 +84,6 @@ uiTest('#8876 #8918 the application\'s Start page: Change Folder…, a folder of
   await page.key('Enter');
   await page.waitConsole(/Projects are now kept in the folder '.*Other' on the disk\./);
   assert.ok((await page.consoleText()).includes(`Projects are now kept in the folder '${other}' on the disk.`));
-  assert.equal(await page.eval(() => window.SilinxApp.S.project), null, 'the open project closed');
   assert.equal(JSON.parse(fs.readFileSync(path.join(env.server.configDir, 'config.json'), 'utf8')).workspace, other, 'kept in config.json');
   // (the box shows the new folder, no recent project of the old one)
   await page.waitFor((o) => document.querySelector('#start-page .start-storage .start-folder')?.textContent === o, [other], { what: 'the new folder' });

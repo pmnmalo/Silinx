@@ -744,6 +744,7 @@ export { openFpgaView, openImpact, openPinPlanner, openSummary, refreshSummary, 
 // ------------------------------------------------------------------ left pages
 export function showLeftPage(page, { save = true } = {}) {
   if (page === 'teaching' && !teachingOn()) page = S.project ? 'design' : 'start';   // (the Teaching tab hidden, #7391)
+  if (page === 'start' && S.project) page = 'design';   // (no Start page with a project open, #8874, #8936)
   const was = panes.leftPage;
   panes.leftPage = page;
   if (save) saveViewState();   // (not while a project opens: its kept view not yet read, #5284)
@@ -808,8 +809,9 @@ async function boot() {
   initLeftTabs();
   initPhone();   // (a phone: one pane at a time, #5121)
   document.querySelectorAll('#left-tabs .tab').forEach(t => t.addEventListener('click', () => { panes.leftChosen = t.dataset.page; showLeftPage(t.dataset.page); }));
-  // (no project, the Start tab alone: its page only; a project opened brings the others back on the one last chosen, #4257, #4322)
-  addEventListener('silinx:project-opened', () => { if (panes.leftPage === 'start' && panes.leftChosen && panes.leftChosen !== 'start') showLeftPage(panes.leftChosen); });
+  // (no project, the Start tab alone: its page only; a project opened brings the others back on the one last chosen, #4257,
+  // #4322, the Design page by default: no Start tab with a project, #8874, #8936)
+  addEventListener('silinx:project-opened', () => { if (panes.leftPage === 'start') showLeftPage(panes.leftChosen && panes.leftChosen !== 'start' ? panes.leftChosen : 'design'); });
   // (the Teaching page's commands of a project enabled or disabled with it, #3533)
   for (const ev of ['silinx:project-opened', 'silinx:project-closed']) addEventListener(ev, () => renderTeachingPage());
   document.querySelectorAll('#console-tabs .tab').forEach(t => t.addEventListener('click', () => showConsolePage(t.dataset.page)));

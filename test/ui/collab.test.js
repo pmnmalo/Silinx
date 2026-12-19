@@ -241,9 +241,7 @@ uiTest('#3716 Share Project in the File menu (its main toolbar\'s button gone, #
   assert.equal(await page.eval(() => document.querySelector('#toolbar .tb-btn[data-cmd=share]')), null, 'no Share Project button (#8840)');
   await makeProject(env, { name: 'StartShared', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('StartShared');
-  // (the Start page: none, the File menu's)
-  await page.leftTab('start');
-  await page.waitFor(() => document.getElementById('start-page').hasAttribute('data-project'), [], { what: 'the Start page with the project' });
+  // (the Start page: none, the File menu's; not shown with a project, #8874)
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#start-page .entry a')].some((a) => /^Share /.test(a.textContent)))));
   await page.menu('File', 'Share Project…');
   await page.waitDialog('Share Project');

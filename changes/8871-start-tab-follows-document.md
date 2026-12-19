@@ -1,8 +1,3 @@
-In short:
-
-- **The Start tab follows the document in front:** with the Start tab selected, clicking another open document's tab
-  brings that document's own tab forward (Design, Simulation or Implementation), as it does from those tabs.
-
 In detail:
 
 - **The document in front chooses the tab from the Start tab too (#8871):** `followPage` (`web/js/tasks.js`) switches
