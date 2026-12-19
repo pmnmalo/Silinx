@@ -63,6 +63,10 @@ export const SURFACE_PARITY = {
     '⋮ > Handwritten Algebra…': { editor: EDITOR, tools: ['set_output_logic'] },   // (the pen's input: its table written by write_file)
     ...Object.fromEntries(['As in the Settings', 'Electronics / Engineering: a̅.b + c', 'Text only: /a.b + c', 'Logic / Set theory: ¬a ∧ b ∨ c',
       'VHDL: (not a and b) or c', 'Verilog: (~a & b) | c'].map((n) => [`⋮ > Notation > ${n}`, ['set_notation']])),
+    // (a column's right-click menu, #8949: a signal renamed everywhere, the columns themselves the table's own editing)
+    'Menu > Rename Input…': ['rename_signal'], 'Menu > Rename Output…': ['rename_signal'],
+    ...Object.fromEntries(['Insert Input Before', 'Insert Input After', 'Delete Input', 'Move Left', 'Move Right', 'Duplicate Output',
+      'Insert Output Before', 'Insert Output After', 'Delete Output'].map((n) => [`Menu > ${n}`, ED])),
   }),
   ...under('Schematic', {
     ...BAR, ...TRY,
@@ -74,6 +78,9 @@ export const SURFACE_PARITY = {
     'Direct': ['set_wire_style'], 'Orthogonal': ['set_wire_style'], 'Curved': ['set_wire_style'],
     'Hop-overs': V, 'Plain crossings': V,   // (how crossings are drawn: remembered by the page, the drawing untouched)
     '☰ Symbols': { view: VIEW, tools: ['symbol_info'] },
+    // (a symbol's right-click menu, #8949)
+    'Menu > Symbol Info…': ['symbol_info'],
+    'Menu > Rename…': ED, 'Menu > Duplicate': ED, 'Menu > Rotate': ED, 'Menu > Mirror': ED, 'Menu > Delete': ED,
   }),
   ...under('Text', {
     '⋮ > Indentation > Spaces: 2': V, '⋮ > Indentation > Spaces: 4': V, '⋮ > Indentation > Tabs': V,
@@ -86,6 +93,7 @@ export const SURFACE_PARITY = {
     'Cable': ['edit_circuit'], 'Wire': ['edit_circuit'], 'Turn the selection a quarter clockwise': ['edit_circuit'],
     'Mirror Horizontal': ['edit_circuit'], 'Mirror Vertical': ['edit_circuit'], 'Delete the selection': ['edit_circuit'],
     'Templates…': ['edit_circuit'],   // (its template operation)
+    'Cable > Menu > *': ['edit_circuit'],   // (the Cable's press on a board: its interfaces, each a cable's end, #8949)
     'Components': V,   // (the bench drawn as its boards and instruments)
     'Check': ['check_drawing'],
     '☰ Parts': { view: VIEW, tools: ['circuit_parts'] },
@@ -126,6 +134,29 @@ export const SURFACE_PARITY = {
     'Previous Transition': V, 'Next Transition': V, 'Add Marker at cursor': V, 'Radix of selected signals': V,
     'Edit Stimuli': ['simulate'],   // (its forces)
     '⋮ > Save Wave Configuration…': ['save_wave_config'], '⋮ > Load Wave Configuration…': ['load_wave_config'],
+    // (its objects', names' and instances' right-click menus, #8949: the waves shown and the forces are simulate's)
+    'Menu > Add to Wave Window': ['simulate'], 'Menu > Force Constant...': ['simulate'], 'Menu > Force Clock...': ['simulate'],
+    'Menu > Remove Force': ['simulate'], 'Menu > Go To Source Code': ['read_file'], 'Menu > Copy Path': V,
+    'Menu > New Test Bench…': ['new_source', 'test_bench_wizard'], 'Menu > Import Test Bench…': ['import_source'],
+    'Menu > Simulation Properties…': ['set_process_properties'], 'Menu > Verification Plan…': ['verification_plan'],
+    'Menu > Run Regression': ['regression'],
+  }),
+  // (#8949: the register map's toolbar, its Try it bar's; the Symbol Editor's; I/O Pin Planning's, its pins' menu; the FPGA View's)
+  ...under('Register map', {
+    ...TRY,
+    '+ Register': ED, 'Remove': ED, 'Check': ['check_drawing'], 'Header': ['related_view'], '☰ Properties': V,
+  }),
+  ...under('Symbol', {
+    'Zoom In': V, 'Zoom Out': V, 'Zoom to Full View': V, '☰ Properties': V, 'Exit': V,
+    '◀ Earlier': ['edit_symbol'], 'Later ▶': ['edit_symbol'], 'Reset to Default': ['edit_symbol'],   // (its pins' order, its reset)
+  }),
+  ...under('Pin Planning', {
+    'Table': V, 'Board': V, 'Text': V, '☰ Ports': V, '☰ Board Resources': V,
+    'Auto-assign from Board': ['pin_planning'], 'Clear All': ['pin_planning'], 'Check': ['check_constraints'],
+    'Menu > Remove * from its pin': ['pin_planning'],   // (a pin's menu: its port bit taken off, the pins given again)
+  }),
+  ...under('FPGA View', {
+    'Zoom In': V, 'Zoom Out': V, 'Zoom to Full View': V, 'Clock network': V, '☰ Properties': V, '⋮ > Colour by > *': V,
   }),
   // (the Processes trees: the Design page's, in its views, and the Implementation tab's)
   ...under('Processes', {
