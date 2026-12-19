@@ -21,7 +21,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const F = 'xc3s250e/src/two.fsm.json', H = 'xc3s250e/src/two.vhd';
+const F = 'src/two.fsm.json', H = 'src/two.vhd';
 
 test('#4974 edit_fsm: next state, otherwise, a transition added and removed, a state added and renamed; HDL made again; refusals', async () => {
   await ok('new_project', { name: 'ed' });
@@ -75,12 +75,12 @@ test('#4974 edit_fsm: next state, otherwise, a transition added and removed, a s
     assert.deepEqual([e.isError, e.text], [true, `edit_fsm: ${why}`], JSON.stringify(args));
   }
   assert.equal(JSON.stringify(await saved()), file);
-  const e = await call('edit_fsm', { project: 'ed', path: 'xc3s250e/src/x.vhd', action: 'add_state' });
-  assert.deepEqual([e.isError, e.text], [true, 'edit_fsm: xc3s250e/src/x.vhd: not a state diagram (.fsm.json)']);
+  const e = await call('edit_fsm', { project: 'ed', path: 'src/x.vhd', action: 'add_state' });
+  assert.deepEqual([e.isError, e.text], [true, 'edit_fsm: src/x.vhd: not a state diagram (.fsm.json)']);
 });
 
 test('#4974 the course\'s up/down counter made by edit_fsm and set_fsm_outputs: Check clean, simulated as a counter', async () => {
-  const C = 'xc3s250e/src/updown.fsm.json';
+  const C = 'src/updown.fsm.json';
   await ok('new_project', { name: 'cnt' });
   await ok('write_file', { project: 'cnt', path: C, text: JSON.stringify({
     name: 'updown', lang: 'verilog', inputs: [{ name: 'up', width: 1 }], outputs: [{ name: 'q', width: 3, default: '0' }],

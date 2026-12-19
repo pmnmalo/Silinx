@@ -38,23 +38,23 @@ const machine = {
 test('#8644 related_view c: a module\'s C model, as View C Model writes it, its console line first; nothing written', async () => {
   const pj = 'cmodel';
   await ok('new_project', { name: pj });
-  await ok('write_file', { project: pj, path: 'xc3s250e/src/andg.v', text: ANDG });
-  await ok('write_file', { project: pj, path: 'xc3s250e/src/cnt.v', text: CNT });
-  const sources = [{ path: 'xc3s250e/src/andg.v', lang: 'verilog', text: ANDG }, { path: 'xc3s250e/src/cnt.v', lang: 'verilog', text: CNT }];
+  await ok('write_file', { project: pj, path: 'src/andg.v', text: ANDG });
+  await ok('write_file', { project: pj, path: 'src/cnt.v', text: CNT });
+  const sources = [{ path: 'src/andg.v', lang: 'verilog', text: ANDG }, { path: 'src/cnt.v', lang: 'verilog', text: CNT }];
   const a = await cModelOf(sources, 'andg');
-  assert.deepEqual(await call('related_view', { project: pj, path: 'xc3s250e/src/andg.v', view: 'c' }), { isError: false, text: `The C model of 'andg': combinational.\n\n${a.text}`,
-    data: { project: pj, path: 'xc3s250e/src/andg.v', view: 'c', module: 'andg', name: 'andg_model.c', clock: null, text: a.text, ...label('xc3s250e/src/andg.v') } });
-  const c = await ok('related_view', { project: pj, path: 'xc3s250e/src/cnt.v', view: 'c' });
+  assert.deepEqual(await call('related_view', { project: pj, path: 'src/andg.v', view: 'c' }), { isError: false, text: `The C model of 'andg': combinational.\n\n${a.text}`,
+    data: { project: pj, path: 'src/andg.v', view: 'c', module: 'andg', name: 'andg_model.c', clock: null, text: a.text, ...label('src/andg.v') } });
+  const c = await ok('related_view', { project: pj, path: 'src/cnt.v', view: 'c' });
   assert.equal(c.text.split('\n')[0], 'The C model of \'cnt\': sequential, cnt_step a rising edge of clk.');
-  assert.deepEqual({ ...c.data, text: undefined }, { project: pj, path: 'xc3s250e/src/cnt.v', view: 'c', module: 'cnt', name: 'cnt_model.c', clock: 'clk', text: undefined, ...label('xc3s250e/src/cnt.v') });
+  assert.deepEqual({ ...c.data, text: undefined }, { project: pj, path: 'src/cnt.v', view: 'c', module: 'cnt', name: 'cnt_model.c', clock: 'clk', text: undefined, ...label('src/cnt.v') });
   assert.equal(c.data.text, (await cModelOf(sources, 'cnt')).text);
   assert.ok(!(await ok('project_info', { project: pj })).text.includes('_model.c'));
   // (a file of two modules: the one given)
-  await ok('write_file', { project: pj, path: 'xc3s250e/src/gates.v', text: TWO });
-  assert.equal((await ok('related_view', { project: pj, path: 'xc3s250e/src/gates.v', view: 'c', module: 'buf1' })).data.name, 'buf1_model.c');
+  await ok('write_file', { project: pj, path: 'src/gates.v', text: TWO });
+  assert.equal((await ok('related_view', { project: pj, path: 'src/gates.v', view: 'c', module: 'buf1' })).data.name, 'buf1_model.c');
   // (a drawing: its HDL file's module)
-  await ok('write_file', { project: pj, path: 'xc3s250e/src/me.fsm.json', text: JSON.stringify(machine, null, 2) });
-  const f = await ok('related_view', { project: pj, path: 'xc3s250e/src/me.fsm.json', view: 'c' });
+  await ok('write_file', { project: pj, path: 'src/me.fsm.json', text: JSON.stringify(machine, null, 2) });
+  const f = await ok('related_view', { project: pj, path: 'src/me.fsm.json', view: 'c' });
   assert.equal(f.text.split('\n')[0], 'The C model of \'me\': sequential, me_step a rising edge of clk.');
   assert.equal(f.data.module, 'me');
 });

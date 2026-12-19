@@ -408,13 +408,3 @@ test('#8034 new_source in SystemVerilog: .sv files, checked and simulated; a dra
   assert.deepEqual((await ok('simulate', { project: 'psv', top: 'tb_m_sv', time_ns: 100, signals: [] })).data.warnings, []);   // (Check Syntax's alone)
 });
 const read2 = (p, f) => fs.readFileSync(path.join(P.projectDir(p), f), 'utf8');
-
-test('#8939 a bench drawing in a new FPGA project (its folder still empty): no HDL file of its own, none listed, no test bench; a device\'s drawing its file', async () => {
-  await ok('new_project', { name: 'bd' });
-  const m = await ok('new_source', { project: 'bd', type: 'fsm', name: 'm', node: 'bench' });
-  assert.equal(m.text, 'Created Finite State Machine (FSM) \'src/m.fsm.json\'.');
-  const d = await ok('new_source', { project: 'bd', type: 'fsm', name: 'd' });
-  assert.equal(d.text, 'Created Finite State Machine (FSM) \'xc3s250e/src/d.fsm.json\'.\nxc3s250e/src/d.vhd generated from xc3s250e/src/d.fsm.json');
-  const files = await P.fileTree('bd');
-  assert.deepEqual(files.filter((f) => /^(src|xc3s250e\/src)\//.test(f)).sort(), ['src/m.fsm.json', 'xc3s250e/src/d.fsm.json', 'xc3s250e/src/d.vhd']);
-});
