@@ -69,7 +69,8 @@ for (const ui of ['silinx', 'tasks']) {
     assert.deepEqual({ ...bar, titles: null }, { titles: null, last: true, more: ['Wave configuration (save, load)', 'menu', 'false'], firstLine: true, atRight: true, clear: true });
     if (ui === 'tasks') assert.ok(await page.eval(() => !!document.querySelector('.doc:not([hidden]) .isim-wavewin > .caption .tb-more-btn')));
     const status = await statusLine(page);
-    assert.deepEqual(status, { shared: true, fields: ['Sim Time: 1,000,000 ps', ''] });
+    // (no marker: no delta field, the status line's fields only, #8953)
+    assert.deepEqual(status, { shared: true, fields: ['Sim Time: 1,000,000 ps', null] });
     // the menu: closed at first; ⋮ opens it, with its two entries and their tooltips; Esc closes it
     assert.equal(await menuOpen(page), false);
     await page.click(MORE);
