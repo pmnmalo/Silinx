@@ -211,7 +211,7 @@ and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JT
 - **Unit tests** (`test/*.test.js`, node:test) on `core/`, the server and the toolchain; **UI tests** (`test/ui/`) on a
   headless Chrome (`test/ui/harness.js`), Firefox and WebKit.
 - **The examples are the test designs** (`examples/`, `test/examples-lib.mjs`): each runs on every board of the
-  Silinx toolchain (`TARGETS`, the iCEBreaker's and the UPduino v3's `ICE40_TARGETS`, the ULX3S's and the OrangeCrab's `ECP5_TARGETS`, the Tang Nano 9K's, Tang Nano 4K's, Tang Nano 1K's, Tang Primer 20K's and Tang Primer 25K's
+  Silinx toolchain (`TARGETS`; the Spartan-3E Starter Kit's `S3E_KIT_TARGETS`, gates alone, the board having no seven-segment display, #8958; the iCEBreaker's and the UPduino v3's `ICE40_TARGETS`, the ULX3S's (its four sizes) and the OrangeCrab's `ECP5_TARGETS`, the Tang Nano 9K's, Tang Nano 4K's, Tang Nano 1K's, Tang Primer 20K's and Tang Primer 25K's
   `GOWIN_TARGETS`, the 7-series' `XC7_TARGETS`), and by Vivado on its boards (`VIVADO_TARGETS`); the Spartan-3E's also build with ISE with no warnings (but micro80's XST warnings on the light8080 core, #2544, and selftest's Xst:2677 on `mode_3`, XST's trim of its one-hot mode register, #8431).
 - **The oracles**: ISE 14.7 for the toolchain (bitstream, DRC) and XST's Spartan-3E behaviour for the language; the C
   itself for Silinx HLS, Vitis HLS for its ports and interfaces; planned, MPLAB X's simulator for the PIC24 emulator

@@ -4,7 +4,7 @@
 // ports the board has no pin for warned, by Silinx and by nextpnr (the ULX3S: isqrt's and micro80's sw<4..7>; the
 // OrangeCrab: led<2..7>, btn<2..3>, sw<4..7> and the UART), every other example with no warning. The Colorlight i5 (#6640, its
 // LFE5U-25F): every port of every example (vga's too) on its extension board's Pmods (the LEDs the module's D2, then P5's,
-// #8481), no warning.
+// #8481), no warning. The ULX3S's 12F, 25F and 45F (#8958): its 85F's pins and warnings, each size's device and bitstream.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,7 +36,13 @@ const BOARD = {
   ulx3s: { device: 'lfe5u-85f-6cabga381', mhz: 25, bit: 1927725, bitOf: { 'stopwatch-fpga': 1930043, 'micro80-fpga': 1932361 } },
   orangecrab: { device: 'lfe5u-25f-8csfbga285', mhz: '48.000768', bit: 582370, bitOf: { 'stopwatch-fpga': 584688, 'micro80-fpga': 587006 } },
   'colorlight-i5': { device: 'lfe5u-25f-6cabga381', mhz: 25, bit: 582369, bitOf: { 'stopwatch-fpga': 584687, 'micro80-fpga': 587005 } },
+  // the ULX3S's other sizes (#8958): the 12F's die the 25F's, its bitstream as long
+  'ulx3s-12f': { device: 'lfe5u-12f-6cabga381', mhz: 25, bit: 582369, bitOf: { 'stopwatch-fpga': 584687, 'micro80-fpga': 587005 } },
+  'ulx3s-25f': { device: 'lfe5u-25f-6cabga381', mhz: 25, bit: 582369, bitOf: { 'stopwatch-fpga': 584687, 'micro80-fpga': 587005 } },
+  'ulx3s-45f': { device: 'lfe5u-45f-6cabga381', mhz: 25, bit: 1032325, bitOf: { 'stopwatch-fpga': 1034643, 'micro80-fpga': 1036961 } },
 };
+// a target's entry of BOARD: its variant's, its -vga board's its own board's
+const boardOf = t => BOARD[[t.board.replace(/-vga$/, ''), t.variant].filter(Boolean).join('-')];
 
 test('the examples\' ports on the ECP5\'s boards: every one with a pin but those the board lacks', () => {
   for (const t of ECP5_TARGETS) {
@@ -44,6 +50,8 @@ test('the examples\' ports on the ECP5\'s boards: every one with a pin but those
   }
   assert.deepEqual(exampleBoard('vga-fpga', ECP5_TARGETS[0]), { board: 'ulx3s-vga' });
   assert.deepEqual(exampleBoard('vga-fpga', ECP5_TARGETS[1]), { board: 'orangecrab-vga' });
+  // (#8958) the ULX3S's sizes: vga on the ulx3s-vga of the same size
+  for (const v of ['12f', '25f', '45f']) assert.deepEqual(exampleBoard('vga-fpga', { board: 'ulx3s', variant: v }), { board: 'ulx3s-vga', variant: v });
 });
 
 const I5 = ECP5_TARGETS.find(t => t.board === 'colorlight-i5');
@@ -76,7 +84,7 @@ describe('the examples on the ECP5\'s boards', { concurrency: 2 }, () => {
         const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']);
         const log = job.lines.join('\n');
         assert.equal(job.status, 'ok', log.slice(-3000));
-        const b = BOARD[t.board.replace(/-vga$/, '')];
+        const b = boardOf(t);
         assert.ok(log.includes(`Device: ${b.device}: nextpnr-ecp5 and ecppack.`), log.slice(-3000));
         assert.ok(log.includes(`Bitstream: build/${project.top}.bit (${b.bitOf[name] || b.bit} bytes, ecppack)`), log.slice(-3000));
         // a clocked example: the board's clock met

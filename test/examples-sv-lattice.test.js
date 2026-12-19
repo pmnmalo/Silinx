@@ -12,4 +12,5 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-sv-lattice-')
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-svBoardTests('the examples in SystemVerilog on the iCE40\'s, the ECP5\'s, the MachXO\'s and the GateMate\'s boards', [...ICE40_TARGETS, ...ECP5_TARGETS, ...MACHXO_TARGETS, ...GATEMATE_TARGETS], tmp);
+// (each board's default part: the ULX3S's and the MachXO3 kit's other parts, #8958, the same front end's output)
+svBoardTests('the examples in SystemVerilog on the iCE40\'s, the ECP5\'s, the MachXO\'s and the GateMate\'s boards', [...ICE40_TARGETS, ...ECP5_TARGETS, ...MACHXO_TARGETS, ...GATEMATE_TARGETS].filter(t => !t.variant), tmp);
