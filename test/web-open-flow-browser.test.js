@@ -14,6 +14,9 @@ class FakeWorker {
   send(data) { this.onmessage({ data }); }
 }
 globalThis.Worker = FakeWorker;
+// (the page's address, which its Workers' addresses are of: core/trusted-types.js takes no other, #7168)
+const PAGE = new URL('http://localhost:8080/');
+globalThis.location = PAGE;
 globalThis.SILINX_ASSETS = 'https://example.test/assets/';
 const { runBrowserFlow, prepareBrowserFlow, browserOpenStatus } = await import('../web/js/open-flow-browser.js');
 
@@ -144,7 +147,7 @@ test('#1450 prepareBrowserFlow: nothing in a page opened from a file, though it 
     assert.deepEqual(m.prepare, { graph: 'xc3s100ecp132-4.json.gz', part: 'xc3s100ecp132-4', family: 'spartan3e', device: 'xc3s100e', pkg: 'cp132', nextpnr: true });
     w.send({ id: m.id, done: { fetched: 9, bytes: 17e6, pruned: 0 } });
     assert.deepEqual(await p, { fetched: 9, bytes: 17e6, pruned: 0 });
-  } finally { delete globalThis.caches; delete globalThis.isSecureContext; delete globalThis.location; }
+  } finally { delete globalThis.caches; delete globalThis.isSecureContext; globalThis.location = PAGE; }
 });
 
 test('#4628 prepareBrowserFlow for a run (force): asked again though prepared (the worker checks the cache), the sizes sent; a run joins a download under way, its lines so far said again; a run waits for it before it starts, Stop ends the wait', async () => {
@@ -200,7 +203,7 @@ test('#4628 prepareBrowserFlow for a run (force): asked again though prepared (t
     ac.abort();
     await assert.rejects(r2.run, e => e.cancelled === true);
     assert.equal(w4.terminated, true);
-  } finally { delete globalThis.caches; delete globalThis.isSecureContext; delete globalThis.location; }
+  } finally { delete globalThis.caches; delete globalThis.isSecureContext; globalThis.location = PAGE; }
 });
 
 test('#2103 the Spartan-6 in the browser: the Nexys3\'s and the Atlys\'s parts, with their steps; a run says its family and refuses a step the part has not; prepare asks for its databases', async () => {
@@ -298,7 +301,7 @@ test('#3143 the 7-series in the browser: the Basys 3\'s part, its bit database a
     pw.send({ id: pm.id, done: { fetched: 9, bytes: 6.5e6, pruned: 0 } });
     assert.deepEqual(await p, { fetched: 9, bytes: 6.5e6, pruned: 0 });
     assert.equal(await prepareBrowserFlow(basys3), null, 'prepared already');
-  } finally { delete globalThis.caches; delete globalThis.isSecureContext; delete globalThis.location; }
+  } finally { delete globalThis.caches; delete globalThis.isSecureContext; globalThis.location = PAGE; }
 });
 
 test('#3143 the built page: the 7-series\' parts with a bit database, the build\'s list (LAYOUT.xc7Parts); another part refused before the run', async () => {

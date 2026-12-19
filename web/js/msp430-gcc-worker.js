@@ -4,6 +4,7 @@
 // in memory, read by the package's driver (packages/silinx-msp430-gcc/src), each tool a WebAssembly instance of its own,
 // as the local server runs them (server/msp430-gcc.js), as avr-gcc's (web/js/avr-gcc-worker.js).
 import { checkIntegrity, untgz } from '/core/tgz.js';
+import { scriptFunction } from '/core/trusted-types.js';
 import { MSP430_GCC } from '/core/msp430-gcc-pin.js';
 import { createMsp430Gcc } from '/packages/silinx-msp430-gcc/src/index.js';
 
@@ -32,7 +33,7 @@ function workerMsp430Gcc({ log = () => {}, fetchFn = fetch } = {}) {
       log(`msp430-gcc: ${MSP430_GCC.package} ${MSP430_GCC.version} kept in this browser.`);
     }
     const files = await untgz(bytes);
-    return createMsp430Gcc({ read: (p) => files[`dist/${p}`] ?? null });
+    return createMsp430Gcc({ read: (p) => files[`dist/${p}`] ?? null, scriptFunction });
   })();
   shared.catch(() => { shared = null; });
   return shared;

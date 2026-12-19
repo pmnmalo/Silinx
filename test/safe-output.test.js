@@ -720,10 +720,11 @@ test('the Content Security Policy runs no injected script: no unsafe-inline scri
   }
 });
 
-// the application's dynamic code, each reviewed (#2830), run in workers (#4741: none on the local server's pages)
+// the application's dynamic code, each reviewed (#2830), run in workers (#4741: none on the local server's pages): one
+// indirect eval, core/trusted-types.js scriptFunction's (#7168), whose callers test/trusted-types.test.js lists with what
+// each runs (the simulator's generated code: v<n>, m<k>, f<k> and numbers, no design name; the toolchain's own modules)
 const DYNAMIC = {
-  'core/compiled-sim.js': 2,              // new Function of the simulator's generated code: v<n>, m<k>, f<k> and numbers, no design name
-  'web/js/nextpnr-ice40-browser.js': 1,   // AsyncFunction of the toolchain's own module, fetched from the application's URLs
+  'core/trusted-types.js': 1,
 };
 test("the application's dynamic code (new Function, eval) is the reviewed one: 'unsafe-eval' runs no project text", () => {
   const got = {};
@@ -735,7 +736,7 @@ test("the application's dynamic code (new Function, eval) is the reviewed one: '
         if (!d.name.endsWith('.js')) continue;
         const src = fs.readFileSync(path.join(ROOT, r), 'utf8');
         // (eval( as a method's definition, `eval(e) {`, is not JavaScript's eval)
-        const n = (src.match(/\bnew (?:Async)?Function\(|\bAsyncFunction\(|(?<![.\w])eval\((?![^)\n]*\)\s*\{)|\bset(?:Timeout|Interval)\(\s*['"`]/g) || []).length;
+        const n = (src.match(/\bnew (?:Async)?Function\(|\bAsyncFunction\(|(?<![.\w])eval\((?![^)\n]*\)\s*\{)|\(0,\s*eval\)|\bset(?:Timeout|Interval)\(\s*['"`]/g) || []).length;
         if (n) got[r] = n;
       }
     };

@@ -33,6 +33,7 @@
 //
 // Isomorphic ES module (browser + Node), no DOM.
 import { toVerilog } from './synth-verilog.js';
+import { scriptFunction } from './trusted-types.js';
 import { scriptTopError } from '../packages/silinx-fpga/src/parts.js';
 import { PRIMITIVE_MODELS, bramInit, simprimCell } from './compiled-prims.js';
 import { gateModel } from './compiled-tables.js';
@@ -259,7 +260,7 @@ export function compileNetlist(json, { top, clock = null, wide = false, watch = 
       const fine = blockOrder.map(b => ({ blocks: [b], keys: b.always ? null : new Set(b.keys) }));
       const keys = [...new Set(fine.flatMap(sg => (sg.keys ? [...sg.keys] : [])))];
       const P = new Float64Array(Math.ceil((keys.length + 1) / 32) * 32 + 1);
-      new Function('H', generate(fine, true))({ ...HELPERS, Error: CompileError, P }).run(profile);
+      scriptFunction(['H'], generate(fine, true))({ ...HELPERS, Error: CompileError, P }).run(profile);
       return { rate: new Map(keys.map((k, i) => [k, P[i + 1] / Math.max(1, P[P.length - 1])])) };
     };
     try {
@@ -302,7 +303,7 @@ export function compileNetlist(json, { top, clock = null, wide = false, watch = 
 export class CompiledSim {
   constructor(model) {
     this.model = model;
-    this.fn = new Function('H', model.code);
+    this.fn = scriptFunction(['H'], model.code);
     this.reset();
   }
   /** Back to the state after configuration (the inputs kept). */

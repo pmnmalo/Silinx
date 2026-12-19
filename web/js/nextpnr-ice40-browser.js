@@ -2,13 +2,14 @@
 // iCE40's chip database: too much for the site to keep per version; the ECP5's, @yowasp/nextpnr-ecp5, the same way, #2302),
 // at the version and the SHA-512 of package-lock.json,
 // downloaded by the first run from npm's registry and kept in Cache Storage. Its bundle runs from its files in memory: a function
-// of its text (the Content-Security-Policy allows eval, not Blob scripts), its import.meta.url and its fetch of its own files
+// of its text (the Content-Security-Policy allows eval, not Blob scripts; through the pages' Trusted Types policy,
+// core/trusted-types.js scriptFunction, #7168), its import.meta.url and its fetch of its own files
 // given to it, so that it needs no URL of its own.
 import { checkIntegrity, untgz } from '/core/tgz.js';
+import { scriptFunction } from '/core/trusted-types.js';
 
 export const ICE40_CACHE = 'silinx-nextpnr-ice40';
 const BASE = 'https://silinx.invalid/gen/bundle.js';
-const AsyncFunction = (async () => {}).constructor;
 
 /** The package's module from its files ({ 'gen/bundle.js': bytes, 'gen/…': bytes }). */
 export async function ice40FromFiles(files) {
@@ -27,7 +28,7 @@ export async function ice40FromFiles(files) {
     return new Response(data, { headers: { 'Content-Type': String(url).endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } });
   };
   // (and its files, by their path in the package: the Gowin's resources, which Silinx's gowin_pack reads, #2303)
-  return Object.assign(await new AsyncFunction('fetch', source)(ownFetch), { packageFile: name => files[name] ?? null });
+  return Object.assign(await scriptFunction(['fetch'], source, { async: true })(ownFetch), { packageFile: name => files[name] ?? null });
 }
 
 const openCache = async name => { try { return globalThis.caches ? await caches.open(name) : null; } catch { return null; } };   // (an opaque origin throws)

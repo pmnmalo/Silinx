@@ -22,11 +22,11 @@ export const inlineStyleHashes = html => [...new Set([...html.matchAll(INLINE_ST
 
 /** The Trusted Types policy the pages' HTML sinks and scripts' addresses go through (#6926, #7168,
  *  core/trusted-types.js): the HTML test/safe-output.test.js reviews, the addresses of the page's origin, its own blob:
- *  scripts and the assets' site. */
+ *  scripts and the assets' site, the code of the modules test/trusted-types.test.js lists (scriptFunction). */
 const TRUSTED_TYPES_POLICY = 'silinx';
 /** The local server's report-only policy (#6926): Trusted Types required for every script sink (HTML, script URLs,
- *  eval) and only the Silinx policy allowed, reported in the console rather than enforced while the dynamic code
- *  moves onto it (#7168); a <meta> cannot carry a report-only policy, so the static editions have none. */
+ *  eval) and only the Silinx policy allowed, reported in the console rather than enforced (#7168); a <meta> cannot
+ *  carry a report-only policy, so the static editions have none. */
 export const trustedTypesReportOnly = () => `require-trusted-types-for 'script'; trusted-types ${TRUSTED_TYPES_POLICY}`;
 
 /** The assets' site as a source of the single file's policy: its folder (a path source, `https://…/Silinx/`), never
