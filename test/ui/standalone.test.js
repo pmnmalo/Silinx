@@ -27,7 +27,7 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { createZip, readZip } from '../../core/zip.js';
 import { TRACKER_SOURCES, WORKERS_SOURCES } from '../../server/csp.js';
-import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER } from '../../core/examples.js';
+import { EXAMPLE_ORDER, CIRCUIT_ORDER, SIM_ORDER, PROCESSOR_ORDER } from '../../core/examples.js';
 import { SYSTEM_EXAMPLES } from '../../core/project-start.js';
 import { systemPlan } from '../../core/bench-build.js';
 import { normalizeSystem } from '../../core/bench-doc.js';
@@ -178,7 +178,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main .form-grid + .hint').textContent), /^Projects are kept in this browser's storage \(/);
   // the templates: the examples, embedded too, and nothing else (not the test designs, #5108); the System one last
   // (#4702)
-  assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
+  assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...SIM_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Solo');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)

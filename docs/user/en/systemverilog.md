@@ -408,6 +408,11 @@ endclass
 
 Not yet: a covergroup's `ref` arguments, and a class's covergroup sampled at an event (call its `sample()`).
 
+The **isqrt-sim** example's `sim/tb_isqrt_cov.sv` is such a test bench ([the examples](examples.md#the-simulation-only-examples)):
+a class for one call of a C function's hardware, its argument random within a `dist` constraint, its covergroup's bins
+the argument's ranges and each root; the test bench calls it until `get_coverage()` is 100 and checks each answer, its
+last line how many calls it took, `… calls, 0 wrong, coverage 100.00%` (how many: the simulation's random seed's).
+
 ### Virtual interfaces
 
 A class cannot have an interface's instance, but it can hold a **virtual interface**, a handle to one: a driver writes
@@ -640,10 +645,11 @@ module tb_isqrt_uvm;
 endmodule
 ```
 
-Add it to a project made from isqrt-fpga as a simulation source, `sim/tb_isqrt_uvm.sv`, and simulate it: the console
-ends with the scoreboard's `[SB] 32 right, 0 wrong` and UVM's summary, `UVM_ERROR :    0`. Break the C (in
-`isqrt.c`, `root = root + 2;`) and the scoreboard says each wrong answer, `isqrt(92) gave 2 remainder 11`. **Run
-Regression** runs it with the example's other test benches; a `UVM_ERROR` fails it ([Verifying](verifying.md)).
+The **isqrt-sim** example holds it, `sim/tb_isqrt_uvm.sv`, with the C function and no device ([the examples](examples.md#the-simulation-only-examples)):
+simulate it and the console ends with the scoreboard's `[SB] 32 right, 0 wrong` and UVM's summary, `UVM_ERROR :    0`.
+Break the C (in `isqrt.c`, `root = root + 2;`) and the scoreboard says each wrong answer, `isqrt(92) gave 2 remainder
+11`. **Run Regression** runs it with the example's other test bench; a `UVM_ERROR` fails it ([Verifying](verifying.md)).
+Added to a project made from isqrt-fpga as a simulation source, it runs there too, with that example's test benches.
 
 Things to know:
 

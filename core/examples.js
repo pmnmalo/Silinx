@@ -56,19 +56,27 @@ export function exampleBoardType(name) {
  *  schematic, state diagrams, a truth table, an ASM chart, a Petri net, a circuit), its top a chip on its bench
  *  (core/circuit-module-bench.js). */
 export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit'];
-/** The examples a Circuit project can start from (#5757, roadmap #5753; #7044: the FPGA example gates-fpga a
- *  single device project's only since): the Circuit ones. */
+/** The simulation-only examples (#9116), named with the suffix -sim: no device on their bench, their modules and test
+ *  benches the bench's own (the root's src/ and sim/), simulated, never built; isqrt's C function (Silinx HLS) with a
+ *  class-based test bench and its covergroup, and a UVM one. Made with no device, as the Circuit examples. */
+export const SIM_ORDER = ['isqrt-sim'];
+/** Whether `name` is a simulation-only example (#9116). */
+export const simulationExample = name => SIM_ORDER.includes(name);
+/** The Circuit examples a Circuit project can start from (#5757, roadmap #5753; #7044: the FPGA example gates-fpga a
+ *  single device project's only since). */
 export const CIRCUIT_EXAMPLES = [...CIRCUIT_ORDER];
+/** Every example a circuit (no device on its bench) starts from: the Circuit ones and the simulation-only ones (#9116). */
+export const NO_DEVICE_EXAMPLES = [...CIRCUIT_EXAMPLES, ...SIM_ORDER];
 
 /** What an example starts a project with (#5757; core/project-start.js): a System example multi-device; a Circuit one a
- *  circuit; every other a single device (a processor board's too, #5874). New Project's Start from by its card, the MCP's
- *  list_examples. */
-export const exampleStarts = name => (SYSTEM_ORDER.includes(name) ? ['multi'] : CIRCUIT_ORDER.includes(name) ? ['circuit'] : ['single']);
+ *  circuit, a simulation-only one too (#9116: no device); every other a single device (a processor board's too, #5874).
+ *  New Project's Start from by its card, the MCP's list_examples. */
+export const exampleStarts = name => (SYSTEM_ORDER.includes(name) ? ['multi'] : NO_DEVICE_EXAMPLES.includes(name) ? ['circuit'] : ['single']);
 
-/** Example names in the listing order: the known ones first (EXAMPLE_ORDER, the Circuit versions, the processor boards'
- *  (#5874), then the System ones'), then any other, by name. */
+/** Example names in the listing order: the known ones first (EXAMPLE_ORDER, the Circuit versions, the simulation-only
+ *  ones (#9116), the processor boards' (#5874), then the System ones'), then any other, by name. */
 export function orderExamples(names) {
-  const known = [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_ORDER];
+  const known = [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...SIM_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_ORDER];
   const rank = n => { const i = known.indexOf(n); return i < 0 ? known.length : i; };
   return [...names].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
@@ -80,4 +88,4 @@ export const EXAMPLE_ALIASES = { 'uart-pic24': 'uart-fpga-pic24', 'uart-pico': '
   ...Object.fromEntries(EXAMPLE_ORDER.filter(n => n !== 'selftest-fpga').map(n => [n.replace(/-fpga$/, ''), n])) };   // (selftest so named from the start, #7983)
 /** An example's name as given (a link's, a short link's, the MCP's, New Project's): its new name if it is an old one
  *  that no example has now (#5894, #6180), else as it is. */
-export const exampleName = name => ([...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_ORDER].includes(name) ? name : EXAMPLE_ALIASES[name] ?? name);
+export const exampleName = name => ([...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...SIM_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_ORDER].includes(name) ? name : EXAMPLE_ALIASES[name] ?? name);

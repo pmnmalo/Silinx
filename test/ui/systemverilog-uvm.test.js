@@ -2,7 +2,7 @@
 // "uvm_macros.svh", import uvm_pkg::*): the library read once from the local server (/vendor/uvm/) and compiled before
 // it, a console line saying so; its test run by run_test, its uvm_info and the report's summary in SSim's console, no
 // warning of Silinx's. Run Regression of isqrt-fpga with a UVM test bench
-// added (#9113, test/fixtures/uvm-isqrt-tb.sv): run with the library, as its other two.
+// added (#9113, examples/isqrt-sim's sim/tb_isqrt_uvm.sv, #9116): run with the library, as its other two.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -57,7 +57,7 @@ uiTest('#8665 Simulate Behavioral Model: a UVM test bench, the library added; it
 });
 
 uiTest('#9113 Run Regression of isqrt-fpga with a UVM test bench: compiled with the library and passing, as its directed and random ones', E, async (page) => {
-  const tb = fs.readFileSync(new URL('../fixtures/uvm-isqrt-tb.sv', import.meta.url), 'utf8');
+  const tb = fs.readFileSync(new URL('../../examples/isqrt-sim/sim/tb_isqrt_uvm.sv', import.meta.url), 'utf8');
   await makeProject(env, { name: 'UvmIsqrt', template: 'isqrt-fpga', files: { 'sim/tb_isqrt_uvm.sv': tb }, roles: { 'sim/tb_isqrt_uvm.sv': 'sim' } });
   await page.openProject('UvmIsqrt');
   await page.eval(() => import('/js/regression-run.js').then((m) => m.regressionProcess()));

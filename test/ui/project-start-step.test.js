@@ -123,7 +123,7 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
   await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton('Next >');
   assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Example:']);
-  assert.deepEqual(await startFrom(page), ['empty', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);   // (the Circuit examples, #5779, #7044)
+  assert.deepEqual(await startFrom(page), ['empty', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'isqrt-sim']);   // (the Circuit examples, #5779, #7044; the simulation-only one, #9116)
   await page.dialogButton('< Back');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'circuit');
   await page.dialogButton('Cancel');
@@ -180,6 +180,30 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
   // (a circuit of chips alone, #7044: its bench its top, no module)
   assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top, pj.topSourceType], [[], null, null, '', undefined]);
   assert.deepEqual(await fpgaShown(page), NOTHING);
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#9116 New Project ▸ Circuit ▸ isqrt-sim: no device, opened on its test bench, its two test benches; Simulate runs it, every bin hit, no warning', E, async (page) => {
+  await openWizard(page, L.en);
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
+  await page.dialogButton('Next >');
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SimC');
+  await page.fill('.dlg-overlay .wiz-main select', 'isqrt-sim');
+  await page.dialogButton('Next >');
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'SimC' && window.Silinx.active?.id?.endsWith('sim/tb_isqrt_cov.sv'), [], { what: 'SimC open on its test bench' });
+  const pj = await page.eval(() => window.Silinx.project);
+  assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top, pj.simTop], [[], null, null, '', 'tb_isqrt_cov']);
+  assert.deepEqual(await fpgaShown(page), NOTHING);
+  await page.eval(() => window.SilinxApp.runSimulation('tb_isqrt_cov'));
+  await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_isqrt_cov' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 120000 });
+  // (its first microsecond, then to its $finish)
+  await page.eval(() => window.SilinxApp.findDoc('isim:tb_isqrt_cov').view.runAll());
+  await page.waitFor(() => !window.SilinxApp.findDoc('isim:tb_isqrt_cov').view.state.running, [], { what: 'Run All', timeout: 120000 });
+  const lines = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].map((d) => ({ text: d.textContent, cls: d.className })));
+  assert.ok(lines.some((l) => /^\d+ calls, 0 wrong, coverage 100\.00%$/.test(l.text)), lines.map((l) => l.text).join('\n'));
+  assert.deepEqual(lines.filter((l) => /k-(warning|error|failure)/.test(l.cls)).map((l) => l.text), [], 'no warning in SSim');
   assert.deepEqual(await warnings(page), []);
 });
 

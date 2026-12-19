@@ -15,6 +15,7 @@ import { countEvent } from './analytics.js';
 import { confirmDeviceChange, folderWithBoard } from './device-change.js';
 import { boardTop } from './board-top.js';
 import { DEVICES_NOTE, startFields, openNewSystem, syncTemplates } from './project-start-ui.js';
+import { simulationExample } from '/core/examples.js';
 import { startStep } from './project-start-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
@@ -334,8 +335,8 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     }
     app.showLeftPage('design');
     // (an example's circuit first, #6786: its bench, or a circuit of its own; with none, its Design Summary; an empty
-    // System's, its System, #4702)
-    const first = tplSel.value !== 'empty' && (await import('/core/first-document.js')).firstDocument((await api.project(pj.name)).fileTree || [], { top: pj.top, circuitProject: noDevice(pj) });
+    // System's, its System, #4702; a simulation-only example's, its test bench, #9116)
+    const first = tplSel.value !== 'empty' && (await import('/core/first-document.js')).firstDocument((await api.project(pj.name)).fileTree || [], { top: pj.top, circuitProject: noDevice(pj), testBench: simulationExample(tplSel.value) ? pj.simTop : '' });
     if (first) await app.openFile(first);
     else if (asSystem) await openNewSystem(pj.name);   // (its System, its top, #4702)
     else if (design) await app.openFile('bench.circ.json');   // (an empty Circuit project's bench, its breadboard and supply ready, #7745)

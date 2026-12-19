@@ -10,7 +10,7 @@ import path from 'node:path';
 import { netlist, generateHdl, normalizeDoc } from '../core/schdoc.js';
 import { readStamp } from '../core/hdl-cache.js';
 import { EXAMPLES, TARGETS, targetName, example, exampleUcf, runTestbench } from './examples-lib.mjs';
-import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER, orderExamples } from '../core/examples.js';
+import { EXAMPLE_ORDER, CIRCUIT_ORDER, SIM_ORDER, PROCESSOR_ORDER, orderExamples } from '../core/examples.js';
 import { SYSTEM_EXAMPLES } from '../core/project-start.js';
 
 const ex = example('gates-fpga');
@@ -24,9 +24,9 @@ test('gates: the first example everywhere the examples are listed', () => {
   assert.deepEqual(orderExamples(['stopwatch-fpga', 'clock-fpga', 'zeta', 'blinky-fpga', 'traffic-fpga', 'alpha', 'pong-fpga', 'gates-fpga']), ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'alpha', 'zeta']);
   // (the example folders, as the server's templates: a folder with a silinx.json; not a Finder's .DS_Store)
   const dirs = fs.readdirSync(path.dirname(ex.dir), { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(path.dirname(ex.dir), e.name, 'silinx.json'))).map((e) => e.name);
-  // (the Circuit versions after them, a Circuit project's, #5779; the processor boards', #5874; then the System examples, by
+  // (the Circuit versions after them, a Circuit project's, #5779; the simulation-only ones, #9116; the processor boards', #5874; then the System examples, by
   // name: a multi-device project's, #4702)
-  assert.deepEqual(orderExamples(dirs), [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
+  assert.deepEqual(orderExamples(dirs), [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...SIM_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
 });
 
 test('gates: the project, the schematic linked to its HDL (top gates, test bench tb_gates)', () => {

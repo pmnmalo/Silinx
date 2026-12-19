@@ -469,7 +469,7 @@ async function copyDir(src, dst, { skipRoot = null } = {}) {
 // no board, no constraints); multi, several devices (its bench empty, or a System example's); single or none, one
 export async function createProject({ name, template: given = 'empty', device, board, start = null, fromOutside = false, madeBy = null }) {
   const template = exampleName(given);   // (an example's old name, #5894)
-  // (a circuit starts empty or from a Circuit example, multi-device empty or from a System example: core/project-start.js, #4702)
+  // (a circuit starts empty or from a Circuit or simulation-only example, multi-device empty or from a System example: core/project-start.js, #4702)
   const refused = createRefusal(start, template);
   if (refused) throw new HttpError(400, refused);
   const dir = projectDir(name);

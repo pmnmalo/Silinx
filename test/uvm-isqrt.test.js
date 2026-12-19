@@ -1,6 +1,6 @@
-// A UVM test bench of a C function's hardware (#9113, UVM's part 5, #8665): test/fixtures/uvm-isqrt-tb.sv, an agent
+// A UVM test bench of a C function's hardware (#9113, UVM's part 5, #8665): examples/isqrt-sim's sim/tb_isqrt_uvm.sv (#9116), an agent
 // (a driver of Silinx HLS's block protocol, a monitor and its analysis port, a sequencer), a scoreboard and an
-// environment, against examples/isqrt-fpga's isqrt.c made into hardware in VHDL and in Verilog. Its 32 calls (the corners
+// environment, against the example's isqrt.c made into hardware in VHDL and in Verilog. Its 32 calls (the corners
 // 0 and 255, then 30 random numbers) right, UVM's two warnings of UVM_NO_DPI only; with a wrong C, each of the
 // scoreboard's errors a wrong answer by an independent reference (the integer square root of JavaScript's Math).
 import { test } from 'node:test';
@@ -10,8 +10,8 @@ import { simulate } from '../core/compile.js';
 import { uvmSources } from '../core/uvm-lib.js';
 import { viewHdl } from '../core/view-hdl.js';
 
-const C = fs.readFileSync(new URL('../examples/isqrt-fpga/src/isqrt.c', import.meta.url), 'utf8');
-const TB = fs.readFileSync(new URL('./fixtures/uvm-isqrt-tb.sv', import.meta.url), 'utf8');
+const C = fs.readFileSync(new URL('../examples/isqrt-sim/src/isqrt.c', import.meta.url), 'utf8');
+const TB = fs.readFileSync(new URL('../examples/isqrt-sim/sim/tb_isqrt_uvm.sv', import.meta.url), 'utf8');
 
 async function run(c, lang) {
   const { uvmLibraryFiles } = await import('../server/uvm-lib.js');
