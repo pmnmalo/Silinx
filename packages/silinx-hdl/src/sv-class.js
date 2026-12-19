@@ -30,6 +30,10 @@ import { bindCover, coverCall, coverNew, declareCover, evalCover, execCover, get
 export { bindPattern } from './sv-pattern.js';   // ('{…}, #8665: loaded with the classes, off the start-up)
 export { processSelf } from './sv-process.js';   // (process::self(), #8665)
 export { bindStream, bindUnstream } from './sv-stream.js';   // (streaming concatenations, #8665)
+// (dynamic arrays, queues, associative arrays, #8782, and a string's methods: loaded with the classes, off the start-up,
+// #9074)
+export { assocForeach, bindQueue, bindQueueExpr, evalSvq, queueElem, queueQuery, queueSlice, queueType } from './sv-queue.js';
+export { bindString } from './sv-string.js';
 export { getCoverageNode };
 export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
 export { dpiCall };   // (the DPI, #8852)

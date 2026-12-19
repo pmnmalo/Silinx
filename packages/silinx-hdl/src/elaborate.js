@@ -17,7 +17,6 @@ import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, packedElem, positional, sliceNode,
 } from './elab-expr.js';
 import { bindBlock, cI } from './elab-stmt.js';
-import { queueType } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
 export { bindBlock, cI } from './elab-stmt.js';
@@ -487,7 +486,7 @@ function typeOf(E, ts, allowUnconstrained) {
     case 'vif': return svClasses(ElabError, ts.loc).vifType(E, ts);   // (a virtual interface, #8836)
     case 'array': {
       const elem = elabType(E, ts.elem);
-      if (ts.range?.dyn) return queueType(E, ts.range, elem, ts.loc || E.inst?.loc);   // (a dynamic array, a queue: #8782)
+      if (ts.range?.dyn) return svClasses(ElabError, ts.loc).queueType(E, ts.range, elem, ts.loc || E.inst?.loc);   // (a dynamic array, a queue: #8782)
       if (!ts.range) return { kind: 'array', unconstrained: true, elem, w: 0, ...indexStart(E, ts.index) };
       const r = evalRange(E, ts.range), { left, right, desc } = r;
       const lo = Math.min(left, right), len = rangeLen(r);

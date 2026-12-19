@@ -3,7 +3,6 @@
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
 import { THIS_CALLS, recvMethod, stringOf, svMethod, thisCall } from './elab-call.js';
-import { assignTo, assocForeach, assocWrite } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
@@ -73,7 +72,7 @@ function bindIf(E, s, loc) {
 }
 
 function bindStmt0(E, s, loc) {
-  if (s.foreach) { const a = assocForeach(E, s); if (a) return bindStmt0(E, a, loc); }   // (an associative array's, #8782)
+  if (s.foreach && !s.foreach.arr.path && E.sc.lookup(s.foreach.arr.name)?.t?.kind === 'assoc') { const a = svClasses(ElabError, loc).assocForeach(E, s); if (a) return bindStmt0(E, a, loc); }   // (an associative array's, #8782)
   switch (s.kind) {
     case 'block': {
       const sc = new Scope(E.sc);
@@ -103,7 +102,7 @@ function bindStmt0(E, s, loc) {
     case 'disablefork': return { k: 'disablefork', loc };
     case 'assign': {
       if (s.target.op === 'stream') return svClasses(ElabError, loc).bindUnstream(E, s, loc);   // ({>> {a, b}} = e, #8665)
-      const aw = E.lang === 'verilog' ? assocWrite(E, s, loc) : null;   // (m[k] = v of an associative array, #8782)
+      const aw = E.lang === 'verilog' && s.target.op === 'index' ? assocWrite(E, s, loc) : null;   // (m[k] = v of an associative array, #8782)
       if (aw) return aw;
       const target = bindLvalue(E, s.target, loc);
       // (others => v) into a slice of run-time bounds: v into each of its elements (#11)
@@ -386,3 +385,35 @@ function locTriggers(E, n) {
   walk(n, x => { if (x.k === 'loc' && !x.loop) seen.set(`${x.up ?? ''}.${x.i}`, x); });
   return [...seen.values()].map(x => ({ dyn: x, edge: 'any', pos: null }));
 }
+
+// ---------------- an associative array's element assigned (#8782, #8665; here, not in sv-queue.js: every Verilog
+// assignment asks, its queues loaded with the classes, #9074)
+// the type of target L when it is an element of an associative array by name, through its keys (m[a], m[a][b]: each
+// level an associative array's), or null for another target
+function assocTarget(E, L) {
+  const keys = [];
+  for (; L.op === 'index'; L = L.base) keys.push(L);
+  if (!keys.length || L.op !== 'ref' || L.path) return null;
+  let t = E.sc.lookup(L.name)?.t;
+  for (let k = keys.length; k-- > 0;) { if (t?.kind !== 'assoc') return null; t = t.elem; }
+  return t;
+}
+
+/** The assignment m[k] = v (statement s, of an associative array m by name; m[a][b] = v through its keys, #8665), or
+ *  null for another target. */
+export function assocWrite(E, s, loc) {
+  const t = assocTarget(E, s.target);
+  return t ? assignTo(E, s.target, bindExpr(E, s.value, t, loc), !!s.nonblocking, loc) : null;
+}
+
+/** The assignment of value node v to target L (the parser's): an associative array's element by m = m with m[k] = v,
+ *  m[a][b] by m = m with m[a] = (m[a] with m[a][b] = v) (a value is never changed in place); another target as it is. */
+export function assignTo(E, L, v, nb, loc) {
+  while (assocTarget(E, L)) {
+    const m = bindExpr(E, L.base, null, loc);
+    v = { k: 'svq', op: 'aset', args: [m, bindExpr(E, L.index, m.t.key, loc), v], t: m.t };
+    L = L.base;
+  }
+  return { k: 'asg', target: bindLvalue(E, L, loc), value: v, nb, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
+}
+

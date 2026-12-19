@@ -10,7 +10,6 @@ import { SimError } from './interp.js';
 import * as V from './values.js';
 import { bindExpr, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING } from './util.js';
-import { bindQueue, queueQuery } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -202,7 +201,7 @@ export function bindVlogCall(E, e, expect, loc) {
       // array queries (IEEE 1800-2017 20.7) of dimension d (1: the first unpacked one, or the
       // first packed one of a vector)
       case '$left': case '$right': case '$low': case '$high': case '$size': case '$increment': {
-        if (T(0).kind === 'queue' && (!e.args[1] || V.toNum(constOf(E, A(1), loc)) === 1)) return queueQuery(name, A(0));   // (a queue's, #8782: foreach over it)
+        if (T(0).kind === 'queue' && (!e.args[1] || V.toNum(constOf(E, A(1), loc)) === 1)) return svClasses(ElabError, loc).queueQuery(name, A(0));   // (a queue's, #8782: foreach over it)
         const dims = dimsOf(T(0));
         const d = e.args[1] ? V.toNum(constOf(E, A(1), loc)) : 1;
         if (d < 1 || d > dims.length) throw new ElabError(`${name}: no dimension ${d}`, loc);
@@ -483,14 +482,6 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
 //   putc      s.putc(i, c): s with byte i replaced (no change out of range, nor for a 0)
 //   len, toupper, tolower, compare, icompare, substr, atoi, atohex, atooct, atobin, atoreal: the methods
 //   itoa, hextoa, octtoa, bintoa, realtoa: s.itoa(n)… — s replaced by the number's text (the method a statement)
-// the methods: their result's type (null: a statement, its string replaced) and their arguments' count (a function:
-// elaborate.js's types read when it runs, an import cycle through the interpreter)
-const METHODS = () => ({
-  __proto__: null, len: [INT, 0], getc: [vecT(8), 1], toupper: [STR, 0], tolower: [STR, 0], compare: [INT, 1], icompare: [INT, 1],
-  substr: [STR, 2], atoi: [INT, 0], atohex: [INT, 0], atooct: [INT, 0], atobin: [INT, 0], atoreal: [REAL, 0],
-  putc: [null, 2], itoa: [null, 1], hextoa: [null, 1], octtoa: [null, 1], bintoa: [null, 1], realtoa: [null, 1],
-});
-
 /** Node n as a string: itself, or an integral value's text (fromvec). */
 export const stringOf = n => (n.t.kind === 'str' ? n : { k: 'svs', op: 'fromvec', args: [n], t: STR });
 
@@ -498,18 +489,6 @@ export const stringOf = n => (n.t.kind === 'str' ? n : { k: 'svs', op: 'fromvec'
 export function compareStrings(o, a, b) {
   if (!['==', '!=', '<', '<=', '>', '>=', '===', '!=='].includes(o) || (a.t.kind !== 'str' && b.t.kind !== 'str')) return null;
   return { k: 'svs', op: 'cmp', o: o.replace(/^(==|!=)=$/, '$1'), args: [stringOf(a), stringOf(b)], t: vecT(1) };
-}
-
-/**
- * The method `name` of string node s, its arguments args (bound): { node } (an expression) or { node, assign: true }
- * (a statement: s takes the node's value). Unknown, or the wrong count of arguments: an error.
- */
-function bindString(s, name, args, loc) {
-  const m = METHODS()[name];
-  if (!m) throw new ElabError(`'${name}' is not a method of a string (len, getc, putc, toupper, tolower, compare, icompare, substr, atoi, atohex, atooct, atobin, atoreal, itoa, hextoa, octtoa, bintoa, realtoa)`, loc);
-  if (args.length !== m[1]) throw new ElabError(`a string's ${name}() takes ${m[1] || 'no'} argument${m[1] === 1 ? '' : 's'}`, loc);
-  const node = { k: 'svs', op: name, args: [s, ...args.map(x => (name === 'compare' || name === 'icompare' ? stringOf(x) : x))], t: m[0] ?? STR };
-  return m[0] ? { node } : { node, assign: true };
 }
 
 /**
@@ -561,11 +540,11 @@ export function svMethod(E, name, args, loc, path, withE = null) {
   }
   if (withE?.constraints) throw new ElabError(`'with { … }' follows randomize(), not ${name}()`, loc);
   // (a dynamic array's or a queue's: sv-queue.js, #8782)
-  const qm = ['queue', 'assoc', 'array'].includes(base?.t.kind) ? bindQueue(E, base, m, args, loc, lv, withE) : null;
+  const qm = ['queue', 'assoc', 'array'].includes(base?.t.kind) ? svClasses(ElabError, loc).bindQueue(E, base, m, args, loc, lv, withE) : null;
   if (qm) return { ...qm, ...at };
   if (withE) throw new ElabError(`'with' follows an array's method (sum, find, sort…), not ${name}()`, loc);
   if (base?.t.kind !== 'str') return null;
-  return { ...bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), ...at };
+  return { ...svClasses(ElabError, loc).bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), ...at };
 }
 
 /** A method m of what expression recv gives (the parser's: f().g(), m[a][b].exists(k), #8665): as svMethod's, a class's,
@@ -573,9 +552,9 @@ export function svMethod(E, name, args, loc, path, withE = null) {
 export function recvMethod(E, recv, m, args, loc, withE = null) {
   const base = bindExpr(E, recv, null, loc);
   if (base.t.kind === 'class') return { method: true, call: stmt => svClasses(ElabError, loc).callNode(E, base, m, args, loc, stmt) };
-  const qm = ['queue', 'assoc', 'array'].includes(base.t.kind) ? bindQueue(E, base, m, args, loc, recv, withE) : null;
+  const qm = ['queue', 'assoc', 'array'].includes(base.t.kind) ? svClasses(ElabError, loc).bindQueue(E, base, m, args, loc, recv, withE) : null;
   if (qm) return { ...qm, lv: recv };
-  if (base.t.kind === 'str') return { ...bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), lv: recv };
+  if (base.t.kind === 'str') return { ...svClasses(ElabError, loc).bindString(base, m, args.map(a => bindExpr(E, a, null, loc)), loc), lv: recv };
   throw new ElabError(recv.op === 'call' ? `${m}() is called on a call's result, which is not a class's object` : `${m}() is called on a value that is not a class's object, an array or a string`, loc);
 }
 

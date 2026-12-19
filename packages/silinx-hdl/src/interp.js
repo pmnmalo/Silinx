@@ -7,7 +7,6 @@ import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
 import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-format.js';
-import { evalSvq } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
 import { dynTriggers, evalIncdec, locWrite } from './interp-locals.js';
@@ -230,7 +229,7 @@ export function evalE(n, ctx) {
     }
     case 'strcat': return { str: n.parts.map(p => toStr(evalE(p, ctx), p.t)).join('') };
     case 'svs': return evalSvs(n, x => evalE(x, ctx));   // (SystemVerilog's string, #8782)
-    case 'svq': return evalSvq(n, ctx);   // (its dynamic arrays and queues)
+    case 'svq': return svClasses(SimError).evalSvq(n, ctx);   // (its dynamic arrays and queues)
     case 'incdec': return evalIncdec(n, ctx);   // (n++, --n inside an expression, #8809)
     case 'svc': return svClasses(SimError).evalSvc(n, ctx);   // (its classes, #8804)
     case 'arr': {
