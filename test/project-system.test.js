@@ -127,7 +127,7 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
   assert.equal(systems, 76);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga; the processor boards' sixty-five, #5874, #6645, #6646, #6647, #6648; adc-pmod's bench one FPGA's, its Pmod and its potentiometer parts of its circuit, #7925)
   assert.equal(processors, 65);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3, -microbit, -nucleo, -bluepill, -g2et, -fr2433)
   assert.equal(implicit, DESCRIPTIONS.length - 76);
-  assert.equal(designs, 6);   // (the Circuit examples: gates-, breadboard-, traffic-, blinky-, stopwatch-, lock-circuit, #5779, #7044)
+  assert.equal(designs, 7);   // (the Circuit examples: gates-, breadboard-, traffic-, blinky-, stopwatch-, lock-circuit, #5779, #7044; isqrt-sim, #9116)
   assert.deepEqual(snapshot(dirs), before);
 });
 

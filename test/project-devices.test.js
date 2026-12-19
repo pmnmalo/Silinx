@@ -10,7 +10,7 @@ import { withBenchDevices } from '../core/bench-shape.js';
 import { missingBench, benchWithBoard } from '../core/project-bench.js';
 import { projectFromBench } from '../core/device-settings.js';
 import { projectJsonText } from '../core/project-defaults.js';
-import { CIRCUIT_ORDER } from '../core/examples.js';
+import { NO_DEVICE_EXAMPLES } from '../core/examples.js';
 import { mcuBoard, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,7 +28,7 @@ test('the examples: no device on a Circuit example\'s bench, one FPGA on an FPGA
     const text = fs.existsSync(benchFile) ? fs.readFileSync(benchFile, 'utf8') : null;
     if (systemOnBench(withBenchDevices(pj, text)) || mcuBoard(pj.board)) continue;   // (their benches theirs already, made otherwise)
     const read = projectFromBench(pj, text ?? missingBench(pj, []).text);
-    const circuit = CIRCUIT_ORDER.includes(ex);
+    const circuit = NO_DEVICE_EXAMPLES.includes(ex);   // (a Circuit example's, or a simulation-only one's, #9116)
     assert.deepEqual([noDevice(read), oneFpga(read), devicesOnBench(read).length], [circuit, !circuit, circuit ? 0 : 1], ex);
     n++;
   }
