@@ -38,7 +38,9 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   and, for a Library circuit only, its HDL's `[VHDL-93]` (or `[VHDL-2008]`) / `[Verilog]` last; a circuit of the bench
   has no language badge (#8219).
 - **The canvas** is a grid of 0.1 inch steps (the breadboard's pitch): every pin, hole and wire end is on a grid point.
-  A part is placed on a breadboard or anywhere beside it; nothing needs a breadboard.
+  A part is placed on a breadboard or anywhere beside it; nothing needs a breadboard. A part picked in the Parts panel is
+  drawn grey under the pointer until the click that places it, and that preview is gone once it is placed or another tool
+  is picked; a wire being drawn, or a cable's first end, goes the same way when the tool is changed (#9081).
 - **Connectivity is geometric**, as on the bench: a pin that lands on a breadboard's hole is in that hole; a wire's end
   joins the hole, the pin or the other wires' ends on its point. Two wires that cross without an end in common are not
   joined.
