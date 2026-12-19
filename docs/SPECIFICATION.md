@@ -634,8 +634,8 @@ A Nucleo-F401RE (`board: 'nucleo-f401re'`) or a Blue Pill (`board: 'bluepill'`) 
 is C (#6647). Its device kind is `mcu:stm32`.
 
 - **Its engine** is silinx-cortexm (`packages/silinx-cortexm`, `core/bench-sim-stm32.js`): the Cortex-M4F or the
-  Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers and ADC. Its SPI and I²C are not
-  emulated yet. The board gives the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue
+  Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers and ADC. Its boards keep their SPI1
+  and I2C1 (the interfaces an SPI or I²C cable takes), which silinx-cortexm does not simulate yet (#9039). The board gives the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue
   Pill's 8 MHz crystal.
 - **Its pins** are its headers' port pins, at 3.3 V:
   - the Nucleo's morpho connectors CN7 and CN10 hold every pin of its STM32F401RE (its LQFP64 has no PB11), except its
