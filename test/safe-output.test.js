@@ -162,8 +162,8 @@ const REVIEWED_HTML = {
     "Object.keys(UNITS).map(u => `<option>${esc(u)}</option>`).join('')": 'the time units (a fixed list) through esc',
   },
   'web/js/isim-tree.js': {
-    "`<span class=\"twisty\">${hasKids ? (inst._isimOpen === false ? '▸' : '▾') : ''}</… #6101c7a1": "an instance's row: its name and module through esc, constant icons; badgesHtml: the module's language badges, from a fixed list",
-    '`<span class="twisty">▸</span><span class="ico">${ICON.top}</span><span class="l… #bf644f05': "a top module's row: its name through esc, a constant icon; badgesHtml: its language badges, from a fixed list",
+    "`<span class=\"twisty\">${hasKids ? (inst._isimOpen === false ? '▸' : '▾') : ''}</… #60987dcc": "an instance's row: its name (a test bench's label, its module tested after it, #9131) and module through esc, constant icons; badgesHtml: the module's language badges, from a fixed list",
+    '`<span class="twisty">▸</span><span class="ico">${ICON.top}</span><span class="l… #2eeb7e0c': "a test bench's row: its label (its module tested after it, #9131) through esc, a constant icon; badgesHtml: its language badges, from a fixed list",
   },
   'web/js/adopt-style.js': {
     'withoutStyles(html, css)': "writePage: the print views' page (print-doc.js printPageHtml, print.js printHtml) without its <style> elements",
