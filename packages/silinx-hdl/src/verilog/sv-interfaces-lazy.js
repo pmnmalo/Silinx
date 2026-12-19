@@ -25,6 +25,10 @@ export function svClasses(Err = Error, loc) {
   return mod.classes;
 }
 
+/** The parser's covergroups' methods (#9104: parser-cover.js, re-exported by sv-interfaces.js and loaded with it); before,
+ *  null. */
+export const svCoverParser = () => globalThis[KEY]?.coverMethods ?? null;
+
 /** Is it loaded? */
 export const interfacesLoaded = () => !!globalThis[KEY];
 

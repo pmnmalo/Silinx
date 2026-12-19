@@ -26,6 +26,8 @@
 import { tokenize } from './lexer.js';
 // (SystemVerilog's classes, loaded with this module, #8804: sv-interfaces-lazy.js's svClasses)
 export * as classes from '../sv-class.js';
+// (the parser's covergroups, loaded with these, #9104: sv-interfaces-lazy.js's svCoverParser)
+export { coverMethods } from './parser-cover.js';
 
 const esc = (a, b) => `\\${a}.${b} `;
 const DIRS = new Set(['input', 'output', 'inout']);

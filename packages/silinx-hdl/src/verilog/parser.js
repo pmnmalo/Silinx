@@ -6,7 +6,7 @@ import { itemMethods } from './parser-items.js';
 import { stmtMethods } from './parser-stmts.js';
 import { exprMethods } from './parser-exprs.js';
 import { assertMethods } from './parser-assert.js';
-import { refuseMethods, coverMethods } from './parser-refuse.js';
+import { refuseMethods } from './parser-refuse.js';
 import { nestingMethods } from './parser-nesting.js';
 import { genChain } from '../util.js';
 
@@ -215,7 +215,7 @@ class Parser {
         // (a covergroup of the file: one sampled by sample() only, #8829)
         const { cls, proc, tok } = this.covergroupDecl();
         if (proc) this.error('a covergroup outside a module has no sampling event: call its sample()', tok);
-        unitDecls.push(cls);
+        if (cls) unitDecls.push(cls);   // (none before SystemVerilog's lazy modules are loaded, #9104)
       } else if (this.isDpiImport()) {
         const fn = this.dpiImport();   // (a C function imported, #8852)
         if (fn) unitDecls.push(fn);
@@ -647,7 +647,7 @@ class Parser {
       // (SystemVerilog's verification language, refused, #8034: a class, a covergroup, a mailbox…; rand / randc the
       // declaration after it read)
       // (a covergroup: a class, and its sampling event a process of the module, #8829)
-      if (this.word('covergroup')) { const { cls, proc } = this.covergroupDecl(); decls.push(cls); if (proc) items.push(proc); return; }
+      if (this.word('covergroup')) { const { cls, proc } = this.covergroupDecl(); if (cls) decls.push(cls); if (proc) items.push(proc); return; }
       if (this.isClocking()) return items.push(this.clockingDecl());   // (a clocking block, #8836)
       if (this.isDpiImport()) { const fn = this.dpiImport(); if (fn) decls.push(fn); return; }   // (a C function imported, #8852)
       const refused = this.verificationWord();
@@ -951,4 +951,4 @@ class Parser {
   }
 }
 // (its generate blocks, functions and instances, statements and expressions: parser-items.js, parser-stmts.js, parser-exprs.js)
-Object.assign(Parser.prototype, itemMethods, stmtMethods, exprMethods, assertMethods, nestingMethods, refuseMethods, coverMethods);
+Object.assign(Parser.prototype, itemMethods, stmtMethods, exprMethods, assertMethods, nestingMethods, refuseMethods);
