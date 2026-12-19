@@ -40,7 +40,8 @@ the code and the lessons learnt.
   Silinx toolchain, `MISTRAL_TARGETS`)
   and build with ISE with no warnings (but micro80-fpga: XST's warnings on the light8080 core's unused parts, the core kept as it is, #2544;
   and selftest-fpga on the Spartan-3E and Spartan-3A: XST's Xst:2677 on `mode_3`, the fourth state of the one-hot state machine it
-  makes of the mode register, trimmed whatever the register's attributes say, #8431). A new
+  makes of the mode register, trimmed whatever the register's attributes say, #8431). The simulation-only examples
+  (`-sim`, `SIM_ORDER`: isqrt-sim, #9116) are simulated only: their test benches pass in VHDL and in Verilog, no warnings. A new
   source style or
   feature should be exercised by an example where it fits.
 - **ISE is the oracle** for the open toolchain: byte-identical `.bit` and a clean DRC
