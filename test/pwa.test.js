@@ -85,8 +85,12 @@ test('#1051 serviceWorkerOf / registerServiceWorker: only a page served over HTT
   try {
     const refusing = { serviceWorker: { register: async () => { throw new Error('the operation is insecure'); } } };
     assert.equal(await registerServiceWorker({ nav: refusing, doc: doc(`${SITE}manifest.webmanifest`), loc: loc(SITE) }), null);
+    // (#9027: judged against the page's address it is given, no global one in Node: another origin's worker refused)
+    assert.equal(await registerServiceWorker({ nav, doc: doc('https://example.org/manifest.webmanifest'), loc: loc(SITE) }), null);
   } finally { console.info = orig; }
-  assert.deepEqual(info, ['Silinx: the page is not kept for offline use (the operation is insecure)']);
+  assert.equal(calls.length, 1, 'another origin\'s worker not registered');
+  assert.deepEqual(info.map((m) => m.replace(/ \(Silinx starts no script from .*/, ' (refused)')),
+    ['Silinx: the page is not kept for offline use (the operation is insecure)', 'Silinx: the page is not kept for offline use (refused)']);
 });
 
 test('#1051 the manifest: each edition an app of its own, standalone, started and scoped in its folder; icons the files the worker keeps', () => {
