@@ -77,14 +77,19 @@ export function benchPlaceOf(pj, path, { files = [], texts = {} } = {}) {
     if (rel != null) return place(d, rel);
   }
   // (a project of before: its lone FPGA's files at the root, its own; a project of format 4 or later whose FPGA's folder
-  // is still empty keeps a circuit of its root's the bench's, #7426, #8391, its other files its FPGA's, #8769)
-  const root = devs.length === 1 && !devs[0].folder && deviceKind(devs[0]) === 'fpga' && (!/\.circ\.json$/i.test(p) || ofBefore(pj, devs[0], files)) ? devs[0] : null;
+  // is still empty keeps a drawing of its root's the bench's, a circuit, #7426, #8391, as any other, no file of its own
+  // generated, #8219, #8939; its other files (an HDL source, a test bench) its FPGA's, #8769)
+  const root = devs.length === 1 && !devs[0].folder && deviceKind(devs[0]) === 'fpga' && (!BENCH_DRAWING.test(p) || ofBefore(pj, devs[0], files)) ? devs[0] : null;
   if (root) return place(root, p);
   // (the bench's own modules, at the root's src/ and sim/, #7427; a project with no device, its files at the root and in
   // its constraints/ too; a folder of no device's, a device's to be placed, not judged)
   if (/^(src|sim)\//i.test(p) || (!devs.length && (!p.includes('/') || /^constraints\//i.test(p)))) return { id: 'bench', kind: 'bench', device: null, ps: false };
   return null;
 }
+
+// a drawing (a circuit, a schematic, an ASM chart, a state diagram, a truth table, a Boolean expression, a Petri net, a
+// register map): at the root of a project of format 4 or later, the bench's, its FPGA's folder empty or not (#8939)
+const BENCH_DRAWING = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 
 // whether the project `pj`'s lone FPGA `d`, its folder empty, is a project of before's, a circuit at its root its own: a description
 // before format 4 (the root's src/ the bench's since, #7426), or its constraints file at the root, among the project's

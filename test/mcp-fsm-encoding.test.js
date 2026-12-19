@@ -29,7 +29,7 @@ const machine = {
 };
 
 test('#4908 set_fsm_encoding: an encoding chosen, the user\'s codes kept, a code typed, its HDL; Check\'s errors; refused', async () => {
-  const pj = 'enc', F = 'src/me.fsm.json', H = 'src/me.v';
+  const pj = 'enc', F = 'xc3s250e/src/me.fsm.json', H = 'xc3s250e/src/me.v';
   await ok('new_project', { name: pj });
   await ok('write_file', { project: pj, path: F, text: JSON.stringify(machine, null, 2) });
   const set = (args) => call('set_fsm', { action: 'encoding', project: pj, path: F, ...args });
