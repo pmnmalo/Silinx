@@ -64,8 +64,14 @@ read that user's files has the server too.
   worker's: `trustedScriptUrl(…)`, which takes only an address of the page's own origin, a `blob:` Silinx made of a
   Worker's embedded text, `scriptBlobUrl(…)`, or one under the browser edition's assets' site, and refuses any other,
   in a browser with no Trusted Types too; `test/trusted-types.test.js` checks that every such sink of `web/` and
-  `core/` goes through it); the dynamic code is reported in the console until it moves onto it and the policy is
-  enforced; a `<meta>` cannot carry a report-only policy, so the static editions have none (#6926).
+  `core/` goes through it), and the code Silinx runs of a string (`scriptFunction(…)`: an indirect `eval` of the
+  policy's TrustedScript, since Trusted Types lets `new Function` take only a default policy's, which would take any
+  code; the compiled simulator's JavaScript, nextpnr's iCE40 bundle and the compilers' tools' modules, from the modules
+  `test/trusted-types.test.js` lists with what each runs, the policy taking that code for its caller, never for its
+  content; no `new Function`, `eval` or string timer anywhere else in `web/` and `core/`); the policy is reported in
+  the console until it is enforced; a `<meta>` cannot carry a report-only policy, so the static editions have none
+  (#6926). Trusted Types does not replace `'unsafe-eval'`: an `eval` needs both, so a page or worker that runs that
+  code keeps it (the static editions' policy, for their Blob workers, below).
   The policy passes its HTML as it is: what keeps project text out of the markup is `test/safe-output.test.js`'s gate
   on what reaches it (#7168): every sink's value is a `trustedHtml(…)` call (or `h()`'s `html:`), never a string (an
   element is emptied by `replaceChildren()`), and every argument of `trustedHtml(…)` and every `html:` value is a
@@ -332,7 +338,8 @@ board or a PROM) without the user's say.
    (`core/compiled-sim.js`), whose generated code holds no name of the design, only its own variables and numbers, runs
    in the Board Emulator's worker, started from its file with no policy of the page's; the page only checks the
    design. The static editions keep `'unsafe-eval'`, for their workers started from Blobs, which run under the page's
-   policy (a `file:` page cannot start one from a file). Their `connect-src` keeps `*.workers.dev`: the Cloudflare
+   policy (a `file:` page cannot start one from a file); what reaches their `eval` is only the code of the modules
+   `test/trusted-types.test.js` lists, through `scriptFunction(…)` (#7168). Their `connect-src` keeps `*.workers.dev`: the Cloudflare
    relay is set by the user at run time, which a policy written at build time cannot name. The test lists the
    application's only dynamic code.
 3. **Trust for outside projects** (`core/trust.js`): an imported project (a zip, an ISE project, a design link, the

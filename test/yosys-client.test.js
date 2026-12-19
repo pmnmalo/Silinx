@@ -14,6 +14,8 @@ import { yosysWorkerSource, readableBlobs } from '../packages/silinx-fpga/src/sy
 
 // a fake Web Worker: its run ends when the test says so (done(i, reply)), in the order the runs came
 const workers = [], runs = [];
+// (the page's address, which its Workers' addresses are of: core/trusted-types.js takes no other, #7168)
+globalThis.location = new URL('http://localhost:8080/');
 globalThis.Worker = class {
   constructor(url) { this.url = url; this.terminated = false; workers.push(this); }
   postMessage({ id, args }) { runs.push({ worker: this, id, args, ended: false }); }

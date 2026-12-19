@@ -22,6 +22,8 @@ test('Yosys crash: a message for every kind of failure, and whether it is a cras
 // a fake Web Worker: each one answers its runs with the next of the replies given
 const workers = [];
 let replies = [];
+// (the page's address, which its Workers' addresses are of: core/trusted-types.js takes no other, #7168)
+globalThis.location = new URL('http://localhost:8080/');
 globalThis.Worker = class {
   constructor(url) { this.url = url; this.terminated = false; workers.push(this); }
   postMessage({ id, args }) {

@@ -4,6 +4,7 @@
 // package's driver (packages/silinx-avr-gcc/src), each tool a WebAssembly instance of its own, as the local server runs them
 // (server/avr-gcc.js). In a worker: the tools' modules are run from their text, which the page's policy does not allow.
 import { checkIntegrity, untgz } from '/core/tgz.js';
+import { scriptFunction } from '/core/trusted-types.js';
 import { AVR_GCC } from '/core/avr-gcc-pin.js';
 import { createAvrGcc } from '/packages/silinx-avr-gcc/src/index.js';
 import { buildTryProgram } from '/core/try-c-build.js';   // (Try it's program, #6592: bundled in the single-file edition's worker)
@@ -33,7 +34,7 @@ function workerAvrGcc({ log = () => {}, fetchFn = fetch } = {}) {
       log(`avr-gcc: ${AVR_GCC.package} ${AVR_GCC.version} kept in this browser.`);
     }
     const files = await untgz(bytes);
-    return createAvrGcc({ read: (p) => files[`dist/${p}`] ?? null });
+    return createAvrGcc({ read: (p) => files[`dist/${p}`] ?? null, scriptFunction });
   })();
   shared.catch(() => { shared = null; });
   return shared;

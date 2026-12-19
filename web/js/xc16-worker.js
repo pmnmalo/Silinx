@@ -5,6 +5,7 @@
 // server runs them (server/xc16-open.js), as avr-gcc's worker (web/js/avr-gcc-worker.js). In a worker: the tools' modules
 // are run from their text, which the page's policy does not allow.
 import { checkIntegrity, untgz } from '/core/tgz.js';
+import { scriptFunction } from '/core/trusted-types.js';
 import { XC16_OPEN } from '/core/xc16-pin.js';
 import { createXc16 } from '/packages/silinx-xc16/src/index.js';
 
@@ -33,7 +34,7 @@ function workerXc16({ log = () => {}, fetchFn = fetch } = {}) {
       log(`xc16: ${XC16_OPEN.package} ${XC16_OPEN.version} kept in this browser.`);
     }
     const files = await untgz(bytes);
-    return createXc16({ read: (p) => files[`dist/${p}`] ?? null });
+    return createXc16({ read: (p) => files[`dist/${p}`] ?? null, scriptFunction });
   })();
   shared.catch(() => { shared = null; });
   return shared;

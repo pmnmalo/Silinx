@@ -23,17 +23,20 @@ const NEEDS = {
 const SOURCE = /\.(c|S|s)$/;
 
 /** A tool's factory from its module's text (a classic Emscripten module, createTool): a function of its text, as Silinx's
- *  pages run the YoWASP bundles (no Blob script under its Content-Security-Policy); in Node, its require given. */
-function factoryOf(text, require) {
-  return new Function('require', '__filename', '__dirname', `${text.replace(/^#!.*/, '')}\n;return createTool;`)(require, '/tool.js', '/');
+ *  pages run the YoWASP bundles (no Blob script under its Content-Security-Policy); in Node, its require given. The
+ *  function made by `scriptFunction(params, body)`: new Function's, or a page's, through its Trusted Types policy. */
+function factoryOf(text, require, scriptFunction = (params, body) => new Function(...params, body)) {
+  return scriptFunction(['require', '__filename', '__dirname'], `${text.replace(/^#!.*/, '')}\n;return createTool;`)(require, '/tool.js', '/');
 }
 
 /**
  * The toolchain: { build, compile, run } over the package's files. read(path) gives a dist/ file's bytes (a Promise or
- * not); require: Node's (createRequire), so that the tools' module runs there; files: the dist/ files' list (else its
+ * not); require: Node's (createRequire), so that the tools' module runs there; scriptFunction(params, body): what
+ * makes the tools' functions of their modules' text (a page's: through its Trusted Types policy; new Function's by
+ * default); files: the dist/ files' list (else its
  * manifest.json's).
  */
-export async function createXc16({ read, require, files }) {
+export async function createXc16({ read, require, files, scriptFunction }) {
   // (a module name of a variable: a page's bundler leaves Node's module out)
   const nodeModule = 'node:module';
   if (!require && globalThis.process?.versions?.node) require = (await import(nodeModule)).createRequire(import.meta.url);
@@ -43,7 +46,7 @@ export async function createXc16({ read, require, files }) {
   async function tool(name) {
     if (!tools[name]) {
       const [js, wasm] = await Promise.all([bytes(`tools/${name}.js`), bytes(`tools/${name}.wasm`)]);
-      tools[name] = { factory: factoryOf(new TextDecoder().decode(js), require), module: await WebAssembly.compile(wasm), files: null };
+      tools[name] = { factory: factoryOf(new TextDecoder().decode(js), require, scriptFunction), module: await WebAssembly.compile(wasm), files: null };
     }
     const t = tools[name];
     if (!t.files) t.files = NEEDS[name] ? await Promise.all(manifest.files.filter((f) => NEEDS[name].test(f)).map(async (f) => [`/${f}`, await bytes(f)])) : [];
