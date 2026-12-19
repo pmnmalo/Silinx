@@ -504,7 +504,7 @@ uiTest('#121 open mode: Simulate Post-Translate / Post-Map Model of blinky gener
   assert.match(text, /Process "Generate Post-Map Simulation Model" completed successfully(?! with)/, text.slice(-3000));
   assert.match(text, /^Post-Translate Simulation Model: build\/netgen\/translate\/top_translate\.vhd \(VHDL, SIMPRIM primitives\) and build\/netgen\/translate\/top_translate\.v \(Verilog\), \d+ primitives$/m);
   assert.match(text, /^Post-Map Simulation Model: build\/netgen\/map\/top_map\.vhd \(VHDL, SIMPRIM primitives\) and build\/netgen\/map\/top_map\.v \(Verilog\), \d+ primitives$/m);
-  assert.match(text, /Post-Map simulation model: build\/netgen\/map\/top_map\.vhd \(simulate it in the Simulation view, or emulate it on the board\)\./);
+  assert.match(text, /Post-Map simulation model: build\/netgen\/map\/top_map\.vhd \(simulate it in the Simulation view\)\./);
   // (nextpnr's packing, #2530: the design placed and routed for it, the test bench's design and the board's)
   assert.deepEqual(text.split('\n').filter((l) => /^Placing and routing/.test(l)), ['Placing and routing the design synthesized with the test bench\'s generics (nextpnr packs at Place & Route), for its Post-Map model.',
     'Placing and routing the design with its own generics (nextpnr packs at Place & Route), for its Post-Map model.']);
@@ -616,7 +616,7 @@ uiTest('#490 open mode: Simulate Post-Synthesis Model with no model offers "Gene
   // the process ran once, ended without errors, then the simulation of the model started
   const at = (re) => { const i = lines.findIndex((l) => re.test(l)); assert.ok(i >= 0, `${re}\n${log.slice(-3000)}`); return i; };
   const order = [/^Started : "Generate Post-Synthesis Simulation Model"\.$/, /^Process "Generate Post-Synthesis Simulation Model" completed successfully$/,
-    /^Post-Synthesis simulation model: build\/netgen\/synthesis\/top_synthesis\.vhd \(simulate it in the Simulation view, or emulate it on the board\)\.$/,
+    /^Post-Synthesis simulation model: build\/netgen\/synthesis\/top_synthesis\.vhd \(simulate it in the Simulation view\)\.$/,
     /^Started : "Simulate Post-Synthesis Model"\.$/, /^Building simulation model for top 'tb_top' with the post-synthesis netlist of 'top'\.\.\.$/].map(at);
   assert.deepEqual([...order].sort((a, b) => a - b), order, log);
   assert.equal(lines.filter((l) => /^Started : "Generate Post-Synthesis Simulation Model"/.test(l)).length, 1);

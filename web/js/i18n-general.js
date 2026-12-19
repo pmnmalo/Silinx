@@ -67,7 +67,7 @@ export const PT = {
   'Simulate Behavioral Model': 'Simular Modelo Comportamental', 'ASM State Machine Editor…': 'Editor de Máquinas de Estados ASM…',
   'I/O Pin Planning': 'Planeamento de Pinos de E/S', 'Open in I/O Pin Planning': 'Abrir no Planeamento de Pinos de E/S', 'Pins not set': 'Pinos por definir',
   "The design's pins are not set yet: no port is placed on a pin of the board.": 'Os pinos do projeto ainda não estão definidos: nenhum porto está ligado a um pino da placa.',
-  'Set them before you program the board.': 'Defina-os antes de programar a placa.', 'Set them before you emulate the design.': 'Defina-os antes de emular o projeto.', 'iMPACT (Configure Target Device)': 'iMPACT (Configurar Dispositivo)',
+  'Set them before you program the board.': 'Defina-os antes de programar a placa.', 'Set them before you try the design on its board.': 'Defina-os antes de experimentar o projeto na sua placa.', 'iMPACT (Configure Target Device)': 'iMPACT (Configurar Dispositivo)',
   'RTL Schematic': 'Esquemático RTL', 'Toolchain Settings…': 'Definições da Toolchain…',
   'Close All Documents': 'Fechar Todos os Documentos',
   // About (#6329): what Silinx is, the Systems' clause a text node of its own
