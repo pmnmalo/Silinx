@@ -424,8 +424,8 @@ export const CIRCUIT_TOOLS = [
           if (c) throw toolError(`operation ${k} (add): ${want} (${c}): ${(await import('../core/circuit-modules.js')).C_ON_BENCH} (nothing written)`);
         }
         for (const type of placed) {
-          // (a board, a shield or an instrument not in this build, a release's: refused as such by apply, #5202)
-          if (!(await import('../core/build-channel.js')).systemsOn() && ['board', 'node', 'shield'].includes(partDef(type)?.kind)) continue;
+          // (an instrument not in this build, a release's: refused as such by apply, #5202; a board checked, a second one refused, #8938)
+          if (!(await import('../core/build-channel.js')).systemsOn() && partDef(type)?.kind === 'node') continue;
           // (a release's single device counted on the flattened bench, #5202, #7716: its sub-circuits' too)
           const devices = (await import('../core/build-channel.js')).systemsOn() ? null : benchDeviceCount(type, m, rel, await circuitTexts(), { defOf: partDef });
           const why = MP.partRefusal(type, m, rel, { inBench, devices });

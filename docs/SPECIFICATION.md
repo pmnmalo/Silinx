@@ -3654,7 +3654,10 @@ its System holds several devices or an instrument (a terminal, a broker): a sing
 its processor with the bench's circuit, runs in a release as in the development build (#8937,
 `core/bench-alone.js` benchRunsHere). A second device is refused counting every device of the flattened bench (#7716, `core/bench-flatten.js`
 benchDeviceCount: the bench's, its sub-circuits' at any depth, a Library circuit's at each placement), a circuit holding
-devices placed on it too (`core/mode-parts.js` partRefusal): the Parts panel, a paste and `edit_circuit` alike. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
+devices placed on it too (`core/mode-parts.js` partRefusal): the Parts panel, a paste and `edit_circuit` alike. A
+first device is not refused: the boards are listed (the Parts panel, `circuit_parts`) and placed (`core/circuit-edit.js`
+addPart) in a release as in the development build, a Circuit project's first board making it a single device (#8938); the
+instruments (a terminal, an MQTT broker) are neither, a bench's own nodes. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
 it, and so do the tests (`node --test`: core/build-channel.js `channelFromEnv`; `SILINX_CHANNEL=release` tests a
 release, `SILINX_CHANNEL=dev` runs a release's server with it).
 

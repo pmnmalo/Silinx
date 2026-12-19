@@ -279,8 +279,8 @@ export function kicadPartFunction(d) {
 }
 
 export function partsList() {
-  // (the boards, #5215: the Systems', not in a release yet, #5202)
-  return [...PART_ORDER.map((t) => PARTS[t]).filter((d) => (d.kind !== 'board' && d.kind !== 'node') || systemsOn()), ...projectParts()].map(partEntry);
+  // (the instruments, the Systems', not in a release yet, #5202; the boards are, a single device's, #8938)
+  return [...PART_ORDER.map((t) => PARTS[t]).filter((d) => d.kind !== 'node' || systemsOn()), ...projectParts()].map(partEntry);
 }
 /** A part's entry in partsList (a device's chip's, #6840, given by its type). */
 export const partEntry = (d) => ({
