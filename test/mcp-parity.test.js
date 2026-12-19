@@ -51,3 +51,12 @@ test('#8615 Edit ▸ Undo / Redo of a project command: an exception, the page\'s
   assert.deepEqual(MENU_PARITY['Edit > Undo'], { editor: EDITOR });
   assert.match(fs.readFileSync(new URL('../docs/user/en/ai-mcp.md', import.meta.url), 'utf8'), /\*Edit ▸ Undo\* \/ \*Redo\* of a project command[^]*#8615/);
 });
+
+test('#8960 the MCP documentation lists every exception of core/mcp-parity.js, and a new one must be added to it', () => {
+  const doc = fs.readFileSync(new URL('../docs/user/en/ai-mcp.md', import.meta.url), 'utf8');
+  const said = { toolchain: /Toolchain Settings/, identity: /Tell Us Who You Are/, feedback: /bug reports, feature requests, questions, feedback and security reports/,
+    updates: /Check for Updates/, github: /signing in to GitHub/, history: /\*Edit ▸ Undo\* \/ \*Redo\*/, storage: /where the browser edition keeps its projects/ };
+  assert.deepEqual(Object.keys(EXCEPTIONS).sort(), Object.keys(said).sort(), 'an exception the guide does not list yet');
+  for (const [k, re] of Object.entries(said)) assert.match(doc, re, k);
+  assert.match(doc, /Trust Project/);
+});
