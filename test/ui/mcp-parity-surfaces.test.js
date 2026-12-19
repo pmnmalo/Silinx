@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { onBench, stopBench } from './try-device.js';
+import { toolbarItems } from './parity-walk.js';
 import { SURFACE_PARITY } from '../../core/mcp-parity-surfaces.js';
 
 let env;
@@ -17,38 +18,6 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const MAJ3 = fs.readFileSync(new URL('../fixtures/parts/maj3.silinx-part.json', import.meta.url), 'utf8');
-
-// the open document's toolbars (its ⋮ menu's items too, each under its section's title) and its Try it bar,
-// '<editor> > <item>', '<editor> > ⋮ > [<section> >] <item>'; a button's label its text, else its name or tip, without
-// its shortcut's '(…)'; the Parts panel's buttons and each part package's ⋮ menu, 'Parts > <item>'
-const toolbarItems = (page, editor) => page.eval(async (ed) => {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const clean = (s) => s.replace(/\s+/g, ' ').trim().replace(/\s*\([^()]*\)$/, '');
-  const label = (b) => {
-    const t = clean(b.querySelector(':scope > span:not(.tb-menu-tick):not([aria-hidden])')?.textContent || b.textContent || ''), tip = clean(b.getAttribute('aria-label') || b.title || '');
-    return /[A-Za-z]{4}|[A-Z][a-z]|[A-Z]{2}/.test(t) || !tip ? t : tip;   // (an icon's glyph, abc, ⇆, 0x, A: its tip)
-  };
-  const doc = document.querySelector('.doc:not([hidden])'), out = new Set();
-  for (const b of doc.querySelectorAll('[class*=toolbar] button, .try-bar button')) {
-    if (!b.closest('.tb-more-menu') && !b.matches('.tb-more-btn, [aria-haspopup]')) out.add(`${ed} > ${label(b)}`);
-  }
-  for (const m of doc.querySelectorAll('.tb-more-menu')) {
-    let sec = null;
-    for (const c of m.children) {
-      if (c.matches('.tb-menu-title')) sec = clean(c.textContent);
-      else for (const b of c.matches('button') ? [c] : c.querySelectorAll('button')) out.add(`${ed} > ⋮ > ${sec ? `${sec} > ` : ''}${label(b)}`);
-    }
-  }
-  for (const b of doc.querySelectorAll('.circ-pkg-tools button')) out.add(`Parts > ${label(b)}`);
-  for (const b of doc.querySelectorAll('.circ-pkg-more')) {
-    b.click();
-    await sleep(50);
-    const m = document.querySelector('body > .menu-popup');
-    for (const x of m?.querySelectorAll('.mi .lbl') ?? []) out.add(`Parts > ${x.textContent.trim()}`);
-    m?.remove();
-  }
-  return [...out];
-}, editor);
 
 // the Processes tree shown for every row of the Design pane (the Design page's, in its Implementation and Simulation
 // views) and the Implementation tab's: 'Processes > <process>', a process's menu 'Processes > Menu > <item>', a

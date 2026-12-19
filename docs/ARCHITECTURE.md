@@ -195,7 +195,9 @@ and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JT
   Its parity with the interface (#2674) is checked: the menu bar's actions in `core/mcp-parity.js` (#4751), the context
   menus' (the Design pane's rows, the bench's parts) and a device's Properties fields in `core/mcp-parity-context.js`
   (#7729), the editors' toolbars and ⋮ menus, the Processes trees, the Parts panel and the Files page's menus in
-  `core/mcp-parity-surfaces.js` (#8616), each with its tools, or why it has none, or the issue of its tool still missing;
+  `core/mcp-parity-surfaces.js` (#8616), with the editors' right-click menus (a schematic's symbol, a truth table's
+  columns, SSim's, I/O Pin Planning's pins, the bench's Cable) and the register map's, the Symbol Editor's, I/O Pin
+  Planning's and the FPGA View's toolbars (#8949, `test/ui/mcp-parity-menus.test.js`), each with its tools, or why it has none, or the issue of its tool still missing;
   their UI tests walk the interface and fail on an item not there.
 - **A project shared live**: `core/collab-*.js`, the relay `server/collab-relay.js`, the page's `web/js/collab-*.js`.
 - **Git and GitHub**: `server/git.js` on the server, `core/git-rest.js` (GitHub's REST API) in the browser; short

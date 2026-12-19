@@ -15,7 +15,7 @@ const REASONS = ['view', 'editor', 'exception', 'missing'];
 
 test('#8616 every tool the surfaces\' table names is one of the server\'s; every entry tools or one reason', () => {
   for (const [path, e] of Object.entries(SURFACE_PARITY)) {
-    assert.match(path, /^(ASM|FSM|Petri net|Truth table|Schematic|Text|Circuit|Part|ISim|Parts|Processes|Files) > \S/, path);
+    assert.match(path, /^(ASM|FSM|Petri net|Truth table|Schematic|Text|Circuit|Part|ISim|Parts|Processes|Files|Register map|Symbol|Pin Planning|FPGA View) > \S/, path);
     if (Array.isArray(e)) assert.ok(e.length, path);
     else {
       assert.equal(REASONS.filter((k) => e[k]).length, 1, `${path}: one reason`);
@@ -26,6 +26,11 @@ test('#8616 every tool the surfaces\' table names is one of the server\'s; every
   assert.equal(SURFACE_PARITY['Processes > View RTL Schematic'].view, VIEW);
   assert.equal(SURFACE_PARITY['ASM > State'].editor, EDITOR);
   assert.deepEqual(SURFACE_PARITY['ISim > ⋮ > Save Wave Configuration…'], ['save_wave_config']);
+  // (#8949: the right-click menus and the toolbars the walk reached later)
+  assert.deepEqual(SURFACE_PARITY['Truth table > Menu > Rename Input…'], ['rename_signal']);
+  assert.deepEqual(SURFACE_PARITY['Register map > Header'], ['related_view']);
+  assert.deepEqual(SURFACE_PARITY['Pin Planning > Menu > Remove * from its pin'], ['pin_planning']);
+  assert.deepEqual(SURFACE_PARITY['ISim > Menu > Run Regression'], ['regression']);
   assert.deepEqual(SURFACE_PARITY['Processes > Menu > Process Properties…'], ['set_process_properties']);
   assert.deepEqual(SURFACE_PARITY['Files > Add Copy to Project…'], ['import_source']);
   assert.deepEqual(toolsOf(SURFACE_PARITY['No > Such']), []);
