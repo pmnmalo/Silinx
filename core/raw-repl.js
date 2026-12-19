@@ -24,7 +24,16 @@ const BANNER_MS = 3000, ANSWER_MS = 2000, RUN_MS = 10000;
 
 const ascii = s => [...s].map(c => c.charCodeAt(0));
 const text = bytes => String.fromCharCode(...bytes);
-const pyString = s => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+// a str as Python's str literal: the printable ASCII as it is (but \ and '), the others escaped, \xHH, \uHHHH or
+// \UHHHHHHHH, so a file name with a newline, a control character or a letter beyond ASCII stays one literal of ASCII (#8990)
+const pyString = s => {
+  let q = '';
+  for (const c of String(s)) {
+    const n = c.codePointAt(0), hex = w => n.toString(16).padStart(w, '0');
+    q += c === '\\' ? '\\\\' : c === "'" ? "\\'" : n >= 0x20 && n < 0x7f ? c : n < 0x100 ? `\\x${hex(2)}` : n < 0x10000 ? `\\u${hex(4)}` : `\\U${hex(8)}`;
+  }
+  return `'${q}'`;
+};
 
 /** Bytes as Python's bytes literal: `b'…'`, the printable ASCII as it is (but \ and '), the others \xHH. */
 export function pyBytes(bytes) {

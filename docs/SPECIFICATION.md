@@ -2721,7 +2721,8 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   and the C3's own USB, 303a:4001 and 303a:1001) and its serial port opened by arduino-cli's monitor at 115200 baud, as
   the serial terminal's; its program interrupted (Ctrl-C), its raw REPL entered (Ctrl-A, its banner `raw REPL; CTRL-B to
   exit` awaited), its program written as `main.py` and its folder's other `.py` files at their places (their folders
-  made), each by Python's `open()` and `write()` in chunks of 128 bytes, read back (hexlified) and compared, then the
+  made), each by Python's `open()` and `write()` in chunks of 128 bytes (its name a literal of printable ASCII, a newline,
+  a control character or a letter beyond ASCII escaped, `\x0a`, `\u03c0`, #8990), read back (hexlified) and compared, then the
   raw REPL left (Ctrl-B) and the board soft-reset (Ctrl-D): MicroPython runs its `main.py`. Its lines: `pico: writing
   pico/main.py as main.py, lib/lcd.py on /dev/cu.usbmodem2101 over its raw REPL (115200 baud).`, a line a file (`pico:
   main.py written (512 bytes, read back the same).`), `pico: the board soft-reset: MicroPython runs its main.py.`; its
