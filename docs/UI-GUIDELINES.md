@@ -90,7 +90,8 @@ answer here.
   Show Steps), never a check box: a check box in a result list says one thing, the output's HDL logic.
 - **No hint line** under the document (#2735): what the mouse does is in the tools' tips and the Help (the Schematic
   editor's tool tip at the left of its status line, as it was, the tool's alone: a read-only schematic's none, the
-  notice the toolbar's; no other editor's, the Symbol Editor's neither); the zoom is the zoom tools'; a status message is
+  notice the toolbar's; and the Symbol Editor's, at the same place, the maintainer's exception of 2026-12-19, #8964, #9040; no
+  other editor's); the zoom is the zoom tools'; a status message is
   the console's. No hint in a side panel or a box either (#8955): the sheet's Properties say nothing more when nothing is
   selected, and Try it's bus value box says what it takes in its field's tip.
 - **Try it** (#3924, #4067, #5194, #8138): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is
@@ -455,8 +456,7 @@ the bench's SVG drawing, which Try it and I/O Pin Planning's Board view draw too
   header pins and parts (its LED, its reset button, its crystal, its USB serial chip, its supply: red), out of the chip by
   the pin's side, never across it; drawn whatever the program does; a double click on the chip opens the program.
 
-Every board has its drawing (`test/registries-agree.test.js`; the old view's rows of parts for a board with none,
-`emulator-board.js`, gone with #8372 phase 6); a new board's drawing comes with a UI test of its size, its parts
+Every board has its drawing (`test/registries-agree.test.js`); a new board's drawing comes with a UI test of its size, its parts
 and their places (`test/ui/emu-boards.test.js`).
 
 ## Everywhere
