@@ -34,6 +34,7 @@ export { bindStream, bindUnstream } from './sv-stream.js';   // (streaming conca
 // #9074)
 export { assocForeach, bindQueue, bindQueueExpr, evalSvq, queueElem, queueQuery, queueSlice, queueType } from './sv-queue.js';
 export { bindString } from './sv-string.js';
+export { enumMethod, typeName } from './sv-enum.js';   // (an enumeration's methods, $typename, #8665)
 export { getCoverageNode };
 export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
 export { dpiCall };   // (the DPI, #8852)
