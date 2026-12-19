@@ -2,7 +2,6 @@ In short:
 
 - **Where the projects are kept is the Start page's again**: Open Project and New Project no longer choose between
   Workspace Folder and Browser Storage; the Start page's *Where Projects Are Kept* says where they are and changes it.
-- **The Start tab is shown with a project open again**, its Project Commands ending with Export Project and Close Project.
 
 In detail:
 

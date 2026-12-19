@@ -329,20 +329,17 @@ export async function renderStartPage() {
   // (git's presence asked with the projects: its group drawn with the answer, a failed first ask asked again, #3968)
   const [projects] = await Promise.all([api.projects().catch(() => []), gitAvailable()]);
   const recentHere = recent().filter(r => projects.some(p => p.name === r));
-  // (an export: the open project's, disabled with none; project-zip-dialogs.js loaded when used)
-  // (the page is the same whether a project is open or not, so that a late drawing keeps it, #494, #1222: an export
-  // disabled with none by the host's data-project, web/css/app.css)
+  // (project-zip-dialogs.js loaded when used)
   const zipDialog = f => () => import('./project-zip-dialogs.js').then(m => m[f]());   // (the software chosen in the window, #3703)
-  const command = ([l, ic, f, exp, cls]) => h('div', { class: `entry${exp ? ' start-export' : ''}${cls ? ` ${cls}` : ''}` }, icon(ic), h('a', { onclick: f }, l));
+  const command = ([l, ic, f]) => h('div', { class: 'entry' }, icon(ic), h('a', { onclick: f }, l));
   const page = h('div', { class: 'page' },
-    // New Project and Open Project first (buttons above it before #5939), then the import and the export, as the File menu
-    // has them (#1216; the software chosen in their window, #3703); the GitHub commands are the Collaboration tab's, shown
-    // with no project too (#4619)
+    // New Project and Open Project first (buttons above it before #5939), then the import, as the File menu has them
+    // (#1216; the software chosen in its window, #3703); no Export Project nor Close Project: the Start page is shown with
+    // no project open only (#8874, #8936, the maintainer's decision: the toolbar's and the File menu's); the GitHub
+    // commands are the Collaboration tab's, shown with no project too (#4619)
     h('div', { class: 'start-box' }, h('h3', {}, 'Project Commands'),
       ...[['New Project…', 'newProject', () => wiz.newProjectWizard()], ['Open Project…', 'open', () => wiz.openProjectDialog()],
-        ['Import Project…', 'importProject', zipDialog('importProjectDialog')], ['Export Project (.zip)…', 'exportProject', () => S.project && zipDialog('exportProjectDialog')(), true],
-        // (Close Project last, #8840: disabled with none, as the export)
-        ['Close Project', 'closeProject', () => S.project && closeProject(), true, 'start-close']].map(command)),
+        ['Import Project…', 'importProject', zipDialog('importProjectDialog')]].map(command)),
     // (where the projects are kept above the recent ones, #2029; back from Open Project and New Project, #8918)
     api.standalone ? await storageBox() : await workspaceBox(),
     h('div', { class: 'start-box' }, h('h3', {}, 'Recent Projects'),

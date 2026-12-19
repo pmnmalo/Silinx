@@ -1,7 +1,6 @@
 In short:
 
 - The main toolbar has Import Project and Export Project between Open Project and Close Project; Share Project is in the File menu.
-- The Start page's Project Commands end with Close Project.
 - The Simulation tab lists the test benches, each with its unit under test under it, as the simulator does.
 - Bringing a document to the front brings its tab of the side panel forward: a test bench's Simulation, a drawing's or a design source's Design, the Design Summary's or iMPACT's Implementation.
 
