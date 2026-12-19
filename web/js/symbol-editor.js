@@ -21,7 +21,6 @@ import { mountSymbolSide } from './symbol-side.js';
 import { clone } from '/core/util.js';
 import { viewGestures } from './view-gestures.js';
 import { trustedHtml } from '../../core/trusted-types.js';
-const HOW = 'Click a pin to select it; drag it to another place or side; ◀ ▶ or the arrow keys move it along its side';
 const M = 40;   // (the margin around the symbol: its pins' names)
 
 export function mountSymbolEditor(container, opts = {}) {
@@ -105,8 +104,8 @@ export function mountSymbolEditor(container, opts = {}) {
     zoomLbl.textContent = `${Math.round(zoom * 100)}%`;
     const has = !!sel && !readOnly;
     earlier.disabled = !has; later.disabled = !has;
-    // (how to use it at its left, as the Schematic editor's tool tip there, #3792)
-    info.set([`${S.pins.length} pin(s)`, `${def.body.w} × ${def.body.h}`], readOnly ? '' : HOW);
+    // (no hint at its left: how to use it is the Help's, #8955)
+    info.set([`${S.pins.length} pin(s)`, `${def.body.w} × ${def.body.h}`]);
     renderSide();
     return def;
   }

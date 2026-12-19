@@ -86,6 +86,8 @@ uiTest('#2697 the HDL generated from a drawing and a truth table\'s schematic: "
   await page.eval(() => window.SilinxApp.openTtSchematic('xc3s250e/src/maj.tt.json'));
   await page.waitFor(() => window.Silinx.active?.id === 'ttsch:xc3s250e/src/maj.tt.json' && document.querySelector('.doc:not([hidden]) .se-toolbar .se-banner'), [], { what: 'the schematic' });
   await check(page, 'Read-only, generated from maj.tt.json', 'the truth table\'s schematic');
+  // (its status line no hint: the read-only notice the toolbar's, #8955)
+  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .doc-status .hint')?.textContent), '');
   await inPortuguese(page, 'Só de leitura, gerado a partir de maj.tt.json', 'the truth table\'s schematic');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });

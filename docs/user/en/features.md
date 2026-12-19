@@ -119,6 +119,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   VHDL and Verilog, and the Xilinx library names it stands for. Open it with *Symbol Info* (toolbar
   or F1) on a selected or palette symbol, the palette right-click menu, *More…* in the palette info
   box, or the Properties panel; change parameters in the dialog to watch the tables update.
+- **Edit Symbol**: a module's symbol in the Symbol Editor (its toolbar's *Edit Symbol:*): click a pin to select it, drag
+  it to another place or side; *◀ Earlier* / *Later ▶* or the arrow keys move it along its side.
 - **Live schematic simulation** (Logisim style): *Simulate* in the schematic editor runs the drawing
   itself. Click the input markers: 1-bit inputs are switches, buses open a value editor (hex /
   binary / decimal, +1 / −1), clock inputs step one cycle or run at 1 Hz … 1 kHz; *Reset* power-cycles.
