@@ -5,6 +5,7 @@
 // the record of what it was built from the local server's (server/bench-plan.js takeBuildRecord, the reference), its
 // reports; a flow that fails: its ERROR line, no bitstream left, no record; a device with no constraints file: no pins,
 // refused; the refusals (no such device, no System, one already running), the local server's messages.
+// A Library drawing listed by a Verilog device (#7837): built in Verilog, its .v in place of the .vhd, as the local server does.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -119,4 +120,27 @@ test('#7984 refused, the local server\'s messages: no such device, no System, on
   await assert.rejects(w.implement('lone', { node: 'basys2' }), { message: `an implementation of 'lone' is already running (job ${first.job}); wait for it or cancel it` });
   open();
   assert.equal((await w.done(first.job)).status, 'ok');
+});
+
+test('#7837 a Library drawing listed by a Verilog device: built in Verilog, its .v in place of the .vhd, as the local server builds it; lib/ untouched', async () => {
+  const { drawingInLanguage } = await import('../core/view-hdl.js');
+  await P.createProject({ name: 'tw', template: 'uart-two-fpga' });
+  const fsm = JSON.parse(fs.readFileSync(new URL('../test-designs/det1011/src/det1011.fsm.json', import.meta.url), 'utf8'));
+  const vhd = drawingInLanguage('lib/det1011.fsm.json', JSON.stringify({ ...fsm, lang: 'verilog', generatedFile: 'lib/det1011.v' }), 'vhdl-93').hdl;
+  await P.writeFile('tw', 'lib/det1011.fsm.json', JSON.stringify({ ...fsm, generatedFile: 'lib/det1011.vhd' }, null, 2));
+  await P.writeFile('tw', 'lib/det1011.vhd', vhd);
+  const bench = JSON.parse(await P.readFile('tw', 'bench.circ.json'));
+  Object.assign(bench.parts.find((p) => p.id === 'F2'), { lang: 'verilog', modules: ['uart_rx', 'sevenseg', 'det1011'] });
+  delete bench.parts.find((p) => p.id === 'F2').vhdlStandard;
+  await P.writeFile('tw', 'bench.circ.json', JSON.stringify(bench, null, 1));
+  const s = setup();
+  const j = await s.done((await s.implement('tw', { node: 'receiver', steps: ['synth'] })).job);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.lines.slice(0, 2), ['receiver: its Library modules: lib/uart_rx.vhd, lib/sevenseg.vhd, lib/det1011.v',
+    'receiver: det1011 (lib/det1011.fsm.json) made in Verilog, its language: lib/det1011.v in place of lib/det1011.vhd']);
+  const { project, files } = s.runs[0];
+  assert.match(files['lib/det1011.v'], /^module det1011/m);
+  assert.ok(!('lib/det1011.vhd' in files));
+  assert.deepEqual(project.files.filter((f) => f.path.startsWith('lib/')).map((f) => [f.path, f.lang]), [['lib/uart_rx.vhd', 'vhdl'], ['lib/sevenseg.vhd', 'vhdl'], ['lib/det1011.v', 'verilog']]);
+  assert.equal(await P.readFile('tw', 'lib/det1011.vhd'), vhd);
 });
