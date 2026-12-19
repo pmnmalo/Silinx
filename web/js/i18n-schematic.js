@@ -1,6 +1,8 @@
 // Portuguese texts of the schematic editor (web/js/sch-editor.js) and of its read-only views, the RTL
 // and Technology Schematics (#130): the symbol palette and its tooltips (the descriptions of
 // core/schdoc.js SYMBOLS), the properties panel, the status bar; merged into web/js/i18n.js.
+import { t } from './i18n.js';
+
 export const SCH_PT = {
   // a state diagram's schematic, its badge's tip (#4910)
   'Its gate-level implementation: the state flip-flops and the logic in gates': 'A sua implementação em portas lógicas: os flip-flops do estado e a lógica em portas',
@@ -151,6 +153,8 @@ export const SCH_PT_PATTERNS = [
     'the triangle': 'o triângulo' }[k]}${b ? ', uma bolha na saída' : ''}`],
   // I/O markers added with a rectangle (#4000, core/schmarker-many.js)
   [/^(\d+) I\/O markers? added: (.+)$/, (m, n, names) => `${n} ${+n === 1 ? 'marcador de E/S adicionado' : 'marcadores de E/S adicionados'}: ${names}`],
+  // (a schematic's Check, its HDL not made: the generator's reason, #8944)
+  [/^HDL generation failed: ([\s\S]*)$/, (m, e) => `A geração do HDL falhou: ${t(e)}`],
   [/^No I\/O marker added: no open pin or wire end there$/, 'Nenhum marcador de E/S adicionado: nenhum pino ou ponta de fio livre aí'],
   [/^no I\/O marker on (.+?): (its net already has an I\/O marker|its net already gets a marker) \((.+)\)$/, (m, at, why, n) =>
     `nenhum marcador de E/S ${markerAt(at)}: ${why === 'its net already gets a marker' ? 'a sua rede já recebe um marcador' : 'a sua rede já tem um marcador de E/S'} (${n})`],
