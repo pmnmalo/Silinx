@@ -71,8 +71,11 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   // declarations: types & constants first (they may size ports), then ports, then the rest
   // Functions are only registered here (bodies bind at call time), so constants may call them.
   const funcs = mod.decls.filter(d => d.kind === 'function' || d.kind === 'task');
-  const early = mod.decls.filter(d => d.kind === 'type' || d.kind === 'const');
-  const late = mod.decls.filter(d => !['type', 'const', 'function', 'task'].includes(d.kind));
+  // (a typedef of one of its classes, typedef C #(int) t;, or of such a typedef: bound in its place among the classes,
+  // after the class it names, #9107)
+  const ofClass = classTypedefs(mod.decls);
+  const early = mod.decls.filter(d => (d.kind === 'type' && !ofClass.has(d)) || d.kind === 'const');
+  const late = mod.decls.filter(d => !['type', 'const', 'function', 'task'].includes(d.kind) || ofClass.has(d));
   for (const d of funcs) safe(E, d.loc, () => bindDecl(E, d));
   for (const d of early) safe(E, d.loc, () => bindDecl(E, d));
   for (const p of mod.ports) safe(E, p.loc, () => elabPort(E, p, portConns.get(p.name)));
@@ -115,6 +118,18 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   E.deferred.done = true;
   for (const [GE, it] of deferred) elabItems(GE, [it]);
   return inst;
+}
+
+// the typedefs of `decls` that name one of its classes, or another such typedef (its element's type for an array's)
+function classTypedefs(decls) {
+  const names = new Set(decls.filter(d => d.kind === 'class' || d.kind === 'classfwd').map(d => d.name)), out = new Set();
+  if (!names.size) return out;
+  const named = t => (t?.kind === 'named' ? t.name : t?.elem ? named(t.elem) : null);
+  for (let more = true; more;) {
+    more = false;
+    for (const d of decls) if (d.kind === 'type' && !out.has(d) && names.has(named(d.type))) { out.add(d); names.add(d.name); more = true; }
+  }
+  return out;
 }
 
 function safe(E, loc, fn) {

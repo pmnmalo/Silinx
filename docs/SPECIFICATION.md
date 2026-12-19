@@ -1732,7 +1732,9 @@ including file's messages name the including file.
   classes may hold handles of each other; in a package, its functions may call C's methods, a class may extend C, and C
   may be a typedef of a specialization, `typedef box #(int) C;`, all before C is written (UVM's globals call
   `uvm_root`'s methods): what uses C is bound again at the package's end, and its classes' static initializers run
-  then (#8665). A property's initializer is worked out as the object is made, before the constructor's body, in the
+  then (#8665). Outside a package, in the compilation unit or in a module, a typedef of a class or of a specialization
+  (`typedef box #(int) bi;`), or of such a typedef, is bound after the class it names, in its place among the classes,
+  as in a package (#9107). A property's initializer is worked out as the object is made, before the constructor's body, in the
   order the properties are declared, `this` the new object: it may read the properties before it and call a method,
   `int c = twice(b) + a;`, `helper h = new(nm);` (#8665). A class's `localparam` and `parameter`, `localparam string
   prefix = "+V=";`, are constants of its scope, `C::prefix` outside it (#8665). `new h` makes a copy of h's object: its properties' values, a handle among
