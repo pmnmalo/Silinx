@@ -567,6 +567,8 @@ function bindCond(E, e, expect, loc) {
   return b;
 }
 function cond1(E, c, a, b) {
+  // (a string's value and a literal, v == "" ? "\"\"" : v: a string, as a concatenation's, #9102)
+  if (E.lang === 'verilog' && (svString(E, a) || svString(E, b))) return fold({ k: 'cond', c, a: stringOf(a), b: stringOf(b), t: STR, vh: false });
   if (E.lang === 'verilog' && (a.t.kind === 'str' || b.t.kind === 'str')) { a = strVec(E, a); b = strVec(E, b); }
   if (E.lang === 'verilog' && (a.t.kind === 'real') !== (b.t.kind === 'real')) {
     // Verilog: an operand of type real makes the whole ?: real (IEEE 1364-2005 4.8.1)

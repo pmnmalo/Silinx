@@ -1832,7 +1832,13 @@ including file's messages name the including file.
   automatic subprogram (a class's method, a `function automatic`) keeps its value from one call to the next, one per
   declaration, its initial value a constant's (UVM's registries' `static this_type m_inst;`, #9093); `<=` to it, or to a
   class's static property, writes it in the NBA region, as to a variable. A process's
-  `kill()` of another thread ends it at once, from a function too (#9094).
+  `kill()` of another thread ends it at once, from a function too (#9094). For the factory's overrides and the field
+  macros (part 4c): `c ? a : b` between two structs with a member that is not integral (a string, a handle) is the one
+  chosen, as it is (#9100); a string literal given to an argument that is not a string (`byte sep = "."` given `"-"`)
+  is the vector of its characters in a call that is a statement too, as in one that is an expression (#9101);
+  `c ? "literal" : s` with `s` a string is a string, as a concatenation with one is (#9102); `===` and `!==` compare two
+  unpacked arrays, queues or dynamic arrays element by element, as `==` and `!=` do (#9103); a class's type parameter
+  may be one of the keywords that are types, `C #(real)`, `C #(logic [7:0])`, `C #(integer)`, `C #(time)` (#9106).
 - **Arguments by name** (#8665, IEEE 1800-2017 13.5.4): a call to a function, a task, a class's method, a static method
   or `new` may give its arguments by name, `f(.b(5), .a(1))`, after the positional ones, `f(7, .s("q"))`; `.b()` is
   `b`'s default. Errors: a name the subroutine has not ("'f' has no parameter 'c'"), an argument given twice ("parameter
@@ -2105,6 +2111,12 @@ including file's messages name the including file.
   sequencer, a driver, a monitor and its analysis port, a scoreboard and its analysis imp, an agent, an environment and
   a test, each made by the factory: its scoreboard counts 4 sums right at 100 ns, and, the adder made wrong, says each
   wrong sum as a `UVM_ERROR`, which UVM's report counts.
+  The factory's overrides (by type and by name, of a type and of an instance's path, `set_type_override_by_type`,
+  `set_inst_override_by_type`, `set_type_override_by_name`), `uvm_config_db`'s wildcards (`"e.*"`, `"*"`, the closer
+  setting winning), the field macros' `print`, `sprint`, `clone`, `compare` (its miscompares as UVM says them) and
+  `copy` of integral, enum, string, queue, dynamic, fixed and associative array, real and object fields (deep, and the
+  `UVM_NOCOMPARE` and `UVM_NOPRINT` flags), a class's own `do_print`, `do_compare`, `do_copy` and `convert2string`, and
+  the factory's `print()` give Accellera's output (#9087, `test/fixtures/uvm-factory-tb.sv`, `uvm-fields-tb.sv`).
 
 ## The verification plan and the regression
 

@@ -287,8 +287,8 @@ function evalCond(n, ctx) {
   let x = n, v;
   for (;;) {
     const c = V.truth(evalE(x.c, ctx));
-    // VHDL, and a Verilog ?: of strings (a parameter = c ? "A" : "B"): the value chosen as it is
-    const as = x.vh || x.t.kind === 'str' || HANDLE_KINDS.has(x.t.kind), real = !as && x.t.kind === 'real';
+    // VHDL, a Verilog ?: of strings (c ? "A" : "B") or of values with no width (structs, #9100): the value chosen as it is
+    const as = x.vh || x.t.kind === 'str' || HANDLE_KINDS.has(x.t.kind) || !x.t.w, real = !as && x.t.kind === 'real';
     if (real ? c !== 0 : c === 1) { v = condValue(x, evalE(x.a, ctx)); break; }
     up.push([x, !as && !real && c !== 0 ? fitOp(evalE(x.a, ctx), x.ew || x.t.w, esign(x)) : null]);
     x = x.b;
@@ -307,7 +307,7 @@ function evalCond(n, ctx) {
 const HANDLE_KINDS = new Set(['class', 'null', 'vif']);
 function condValue(x, r) {
   const w = x.ew || x.t.w;
-  if (HANDLE_KINDS.has(x.t.kind)) return r;   // (a handle's, c ? h : null, #8665)
+  if (HANDLE_KINDS.has(x.t.kind) || !w) return r;   // (a handle's, c ? h : null, #8665; a value with no width, #9100)
   if (x.vh || x.t.kind === 'str') return Array.isArray(r) || isStr(r) ? r : fit(r, w, x.t.s);
   if (x.t.kind === 'real') return r;
   return fitOp(r, w, esign(x));
@@ -361,7 +361,8 @@ function evalBin1(n, ctx, a) {
   let b = evalE(n.b, ctx);
   // (arrays, records and strings have no bits: v is undefined)
   if ((a.v === undefined || b.v === undefined) && (Array.isArray(a) || Array.isArray(b))) {   // arrays / records (VHDL): element-wise equality
-    if (o === '==' || o === '!=') return V.fromBool(sameDeep(a, b) === (o === '=='));
+    // (and SystemVerilog's case equality of two unpacked arrays, queues or dynamic arrays: each element's, #9103)
+    if (['==', '!=', '===', '!=='].includes(o)) return V.fromBool(sameDeep(a, b) === (o === '==' || o === '==='));
     throw new SimError(`operator ${o} on arrays`);
   }
   if ((a.v === undefined || b.v === undefined) && (isStr(a) || isStr(b))) { // string comparison (VHDL)

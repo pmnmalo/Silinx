@@ -582,6 +582,13 @@ run_phase`, then its report's summary when the last objection is dropped. The li
 prints two warnings of its own about it (`NO_DPI_USED`, `NO_VISIT_CHECK`). The local server downloads the library the
 first time a design uses it and keeps it.
 
+A whole UVM test bench runs: sequence items with field macros, sequences and sequencers, drivers, monitors,
+scoreboards, agents and environments, made by the factory, with a virtual interface given through `uvm_config_db`. The
+factory's type and instance overrides replace a class by another (`set_type_override_by_type(item::get_type(),
+item2::get_type())`); `uvm_config_db` settings may name their components with wildcards (`"env.*"`); an object's
+`print()`, `sprint()`, `clone()`, `compare()` and `copy()` work on the fields its macros declare, or through its own
+`do_print`, `do_compare` and `do_copy`.
+
 ## Not supported yet
 
 The DPI's exported tasks (a task may wait, a C function cannot), and open arrays of more than one dimension, of
