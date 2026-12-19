@@ -751,6 +751,8 @@ export class PwPage extends PageBase {
       // and the report-only policy's reports (the local server's Trusted Types, #6926) as console errors of their own: none
       // here either, as the page's securitypolicyviolation handler says none (#7240, #7241)
       if (m.type() === 'error' && reportOnlyMessage(text)) { this.console.push({ type: 'csp-report', text }); return; }
+      // and Firefox's note that it reordered the page's microtasks (#9009): the engine's, not a page warning
+      if (m.type() === 'warning' && engineNote(text)) { this.console.push({ type: 'engine', text }); return; }
       this.console.push({ type: m.type(), text });
       if (m.type() === 'error' || m.type() === 'assert') this.errors.push(`console.error: ${text}`);
     });
@@ -1061,6 +1063,12 @@ const LOAD_FAILURE = {
 const REPORT_ONLY = /^\[Report Only\] |^The Content Security Policy '.*' was delivered in report-only mode\b|^\[JavaScript Error: "Content-Security-Policy: (\(Report-Only policy\) |Prevented too many CSP reports from being sent within a short period of time\.")/;
 /** Whether a console error `text` is the browser's own line of a report-only policy (WebKit's, Firefox's): not a page error. */
 export const reportOnlyMessage = (text) => REPORT_ONLY.test(text);
+// Firefox's own note that it reordered a page's microtasks (#9009: Import's check of a zip, DecompressionStream in
+// core/zip.js, since #8849), as CI's log said it, on the local server's page only: the engine's, not a Silinx warning
+// (Pedro's decision: the test ignores it, the product unchanged)
+const ENGINE_NOTE = /^\[JavaScript Warning: "The execution of microtasks on this page was reordered to avoid unsafe execution\." \{file: "http:\/\/127\.0\.0\.1:\d+\/" line: 0\}\]$/;
+/** Whether a console warning `text` is the browser engine's own note (Firefox's, #9009): not a page warning. */
+export const engineNote = (text) => ENGINE_NOTE.test(text);
 /** Whether the page errors `errs` are only the browser's failed loads from the local server (WebKit's, #4428; Firefox's,
  *  #4471), run once more; never Chrome's. */
 export const loadFailure = (errs, browser = BROWSER) => !!LOAD_FAILURE[browser] && errs.length > 0 && errs.every((e) => LOAD_FAILURE[browser].test(e));

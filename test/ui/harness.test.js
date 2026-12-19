@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
-import { ROOT, BROWSER, findChrome, missingDependencies, dependenciesMessage, setupUi, uiTest, loadFailure, reportOnlyMessage } from './harness.js';
+import { ROOT, BROWSER, findChrome, missingDependencies, dependenciesMessage, setupUi, uiTest, loadFailure, reportOnlyMessage, engineNote } from './harness.js';
 
 const skip = BROWSER === 'chrome' && !findChrome() ? 'Google Chrome / Chromium not found (set CHROME_PATH): UI tests skipped' : undefined;
 
@@ -42,6 +42,20 @@ test('reportOnlyMessage: WebKit\'s and Firefox\'s lines of a report-only policy,
     'This requires a TrustedHTML value else it violates the following Content Security Policy directive: "require-trusted-types-for \'script\'"',
     'TypeError: x is undefined',
   ]) assert.equal(reportOnlyMessage(text), false, text);
+});
+
+// (#9009) Firefox's note that it reordered the page's microtasks, as CI's log said it: not a page warning; the same words
+// otherwise (another host's page, another line, a longer text) or any other warning still one
+test('engineNote: Firefox\'s reordered microtasks on the local server\'s page, by its whole text only', () => {
+  const note = (file, line = 0) => `[JavaScript Warning: "The execution of microtasks on this page was reordered to avoid unsafe execution." {file: "${file}" line: ${line}}]`;
+  assert.equal(engineNote(note('http://127.0.0.1:39717/')), true);
+  for (const text of [
+    note('https://example.com/'), note('http://127.0.0.1:39717/js/app.js'), note('http://127.0.0.1:39717/', 12),
+    'The execution of microtasks on this page was reordered to avoid unsafe execution.',
+    `${note('http://127.0.0.1:39717/')} and more`,
+    '[JavaScript Warning: "unreachable code after return statement" {file: "http://127.0.0.1:39717/js/app.js" line: 3}]',
+    'WARNING: iMPACT: the bitstream is for another part.',
+  ]) assert.equal(engineNote(text), false, text);
 });
 
 // (#4428) WebKit's failed loads from the local server (as CI's log said them): run once more, as a crashed page; any other
