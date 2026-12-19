@@ -824,14 +824,14 @@ uiTest('#803 #1172 Tasks ▸ iMPACT: the chain and Program; settings folded; eve
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'impact', [], { what: 'iMPACT' });
   await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .task-prog-settings'), [], { what: 'iMPACT arranged' });
   const P = () => page.eval(() => {
-    const p = document.querySelector('.doc:not([hidden]) > .page'), vis = (s) => !!p.querySelector(s)?.getClientRects().length;
+    const p = document.querySelector('.doc:not([hidden]) .page'), vis = (s) => !!p.querySelector(s)?.getClientRects().length;
     const top = (s) => Math.round(p.querySelector(s).getBoundingClientRect().top);
     return { added: p.querySelectorAll('.task-prog-state, .task-prog-impl, .task-prog-more').length, chainFirst: top('.impact-chain') < top('.imp-fpga'), settings: vis('.imp-settings'),
       prom: [...p.querySelectorAll('.prom-box .btn')].filter((b) => b.getClientRects().length).map((b) => b.textContent) };
   });
   // no implementation yet: no line about it (#1024); the board (Basys2) chose the tool and cable: folded
   assert.deepEqual(await P(), { added: 0, chainFirst: true, settings: false, prom: [] });
-  assert.doesNotMatch(await page.eval(() => document.querySelector('.doc:not([hidden]) > .page').innerText), /No programming file yet|Up to date with the sources/);
+  assert.doesNotMatch(await page.eval(() => document.querySelector('.doc:not([hidden]) .page').innerText), /No programming file yet|Up to date with the sources/);
   // (its text centred in it, vertically too, however tall the button: a touch screen's, #1504)
   assert.ok(await page.eval(() => {
     const b = document.querySelector('.doc:not([hidden]) .task-prog-settings');

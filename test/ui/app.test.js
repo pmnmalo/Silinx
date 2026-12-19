@@ -701,7 +701,7 @@ uiTest('Design Summary: once closed it reopens from the Processes panel whatever
   const reopenFromProcesses = async (what) => {
     await close();
     await page.treeRow('#procs', 'Design Summary/Reports', { dbl: true, exact: true });
-    await page.waitFor(() => window.Silinx.active?.id === 'summary' && /Project Status/.test(document.querySelector('.doc:not([hidden])').innerText), [], { what: `summary reopened (${what})` });
+    await page.waitFor(() => window.Silinx.active?.id === 'summary' && document.querySelector('.doc:not([hidden]) .summary-status')?.textContent === 'Project Status', [], { what: `summary reopened (${what})` });
   };
   // a module (Implementation view: the constraints' processes under it, the UCF a row of its own under the top, #4591), the Simulation view
   // (test bench and nothing selected)

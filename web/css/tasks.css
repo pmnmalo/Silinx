@@ -174,8 +174,8 @@ html[data-layout="tasks"] .task-no-top p { margin: 0 0 8px; }
 html[data-layout="tasks"] #left[data-page="impl"] #procs li:is([data-proc="sch-open"], [data-proc="wiz-open"]) { display: none; }
 /* its page: the Design Summary as cards */
 /* (a wrapping row, not a grid: a grid left a table's caption out of its height, and the cards overlapped: #923) */
-html[data-layout="tasks"] #workspace > .doc > .page:has(> .summary-table) { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding: 16px; }
-html[data-layout="tasks"] #workspace > .doc > .page:has(> .summary-table) > :not(.summary-table) { flex: 1 0 100%; margin: 0; }
+html[data-layout="tasks"] #workspace > .doc > .page-doc > .page:has(> .summary-table) { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding: 16px; }
+html[data-layout="tasks"] #workspace > .doc > .page-doc > .page:has(> .summary-table) > :not(.summary-table) { flex: 1 0 100%; margin: 0; }
 html[data-layout="tasks"] .summary-table { flex: 1 1 400px; min-width: min(100%, 400px); width: auto; margin: 0; border: 1px solid var(--m-border); border-radius: 10px; border-collapse: separate;
   border-spacing: 0; overflow: hidden; background: var(--m-surface); }
 html[data-layout="tasks"] .summary-table caption.summary-status { display: table-caption; }   /* (the first card's, its top in line with the others', #1409) */
@@ -191,17 +191,17 @@ html[data-layout="tasks"] .task-program button { font-weight: 600; }
    chooses them); every operation of the PROM shown (#1025) */
 .task-prog-settings { display: none; }
 /* (the whole width available, as in the Silinx and ISE style interfaces: #1023) */
-html[data-layout="tasks"] #workspace > .doc.task-impact > .page { display: flex; flex-direction: column; gap: 10px; }
-html[data-layout="tasks"] .doc.task-impact > .page > h2 { order: 1; margin: 0; }
-html[data-layout="tasks"] .doc.task-impact > .page > .imp-file { order: 2; margin: 0; }
-html[data-layout="tasks"] .doc.task-impact > .page > .impact-chain { order: 3; }
-html[data-layout="tasks"] .doc.task-impact > .page > .imp-scan { order: 4; margin: 0; }
-html[data-layout="tasks"] .doc.task-impact > .page > .imp-fpga { order: 5; }
-html[data-layout="tasks"] .doc.task-impact > .page > .prom-box { order: 6; }
-html[data-layout="tasks"] .doc.task-impact > .page > .task-prog-settings { display: inline-flex; align-items: center; justify-content: center; order: 7; align-self: flex-start; }   /* (its text centred, #1504) */
-html[data-layout="tasks"] .doc.task-impact > .page > .imp-settings { order: 8; }
-html[data-layout="tasks"] .doc.task-impact > .page > .note-box { order: 9; }
-html[data-layout="tasks"] .doc.task-impact > .page:not(.settings-open) > .imp-settings { display: none; }
+html[data-layout="tasks"] #workspace > .doc.task-impact > .page-doc > .page { display: flex; flex-direction: column; gap: 10px; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > h2 { order: 1; margin: 0; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > .imp-file { order: 2; margin: 0; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > .impact-chain { order: 3; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > .imp-scan { order: 4; margin: 0; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > .imp-fpga { order: 5; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > .prom-box { order: 6; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > .task-prog-settings { display: inline-flex; align-items: center; justify-content: center; order: 7; align-self: flex-start; }   /* (its text centred, #1504) */
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > .imp-settings { order: 8; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page > .note-box { order: 9; }
+html[data-layout="tasks"] .doc.task-impact > .page-doc > .page:not(.settings-open) > .imp-settings { display: none; }
 
 /* ------------------------------------------------------------------ Edit's pages: tabs at the top of its side panel (#984) */
 /* no column of their own: a row above the hierarchy (the open page's icon and name, the others' icon, their name the
