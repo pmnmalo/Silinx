@@ -10,6 +10,8 @@ import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { SYSTEM_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER } from './examples.js';
 import { ON_BENCH, systemOnBench } from './project-devices.js';
 import { BENCH_PATH } from './bench-doc.js';
+import { benchLoneOf } from './bench-devices.js';
+import { deviceKind } from './source-types.js';
 
 export const DESIGN_KIND = 'design';
 
@@ -79,3 +81,11 @@ export const circuitExample = json => ({ project: asDesignProject(json), drop: j
  *  be made holding no device (#7925 A3). */
 export const asDesignProject = ({ kind, profile, ...json }) => ({ ...json, board: null, constraints: null, [ON_BENCH]: [] });   // eslint-disable-line no-unused-vars
 // (what a description of before said it was dropped: its bench holds no device, #7925 A3)
+
+/** Whether the project `pj`'s devices are in folders of their own (a bench of several devices), by what its bench holds
+ *  (#7925): `viewed` { files, texts }, its file tree and the texts of its bench (web/js/design-bench.js's). */
+export function devicesInFoldersOf(pj, viewed) {
+  if (!systemsOn()) return false;
+  const lone = benchLoneOf(pj, viewed);
+  return lone === undefined || (lone && deviceKind(lone) === 'design') ? systemOnBench(pj) : lone === null;
+}

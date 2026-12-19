@@ -26,7 +26,7 @@ const ARCH_ALLOWED = new Map([
 ]);
 // the conditions on a node's kind of today
 const KIND_ALLOWED = new Map([
-  ['web/js/design-bench.js', 8], ['web/js/device-menu.js', 1], ['web/js/drawings-regs.js', 1],
+  ['web/js/design-bench.js', 8], ['web/js/device-menu.js', 1], ['core/regmap-header.js', 2] /* the Header's place, drawings-regs.js's and design-bench.js's mcuFolder, #8948 */,
   ['web/js/link-open.js', 1], ['web/js/processor-shield-ui.js', 1],
   ['web/js/project-kind-step.js', 2], ['web/js/summary.js', 1],
   ['web/js/bench-constraints-ui.js', 2], ['web/js/bench-emu-open.js', 1],
