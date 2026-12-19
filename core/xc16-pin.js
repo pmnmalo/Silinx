@@ -8,10 +8,10 @@
 
 /** The package pinned: its npm name and version, its tarball's URL, SHA-512 (npm's integrity) and SHA-256, its size (MB). */
 export const XC16_OPEN = {
-  package: '@silinx/xc16', version: '0.1.0', mb: 4,
-  url: 'https://registry.npmjs.org/@silinx/xc16/-/xc16-0.1.0.tgz',
-  integrity: 'sha512-t/f8Bhd1i954wY9ZtKrHODRFCQg2myEbOG0NygLBu0XKlY8nOhRc762T0A595NE5D4N8Vkd72s7NbgQ+y9/jOw==',
-  sha256: '522d903a80e1cbaebc42634e9c97719cf1c99af49e3247149cca5548483d9a42',
+  package: '@silinx/xc16', version: '0.1.2', mb: 4,
+  url: 'https://registry.npmjs.org/@silinx/xc16/-/xc16-0.1.2.tgz',
+  integrity: 'sha512-PU8RLpOf0XMzr1YSm6KYs+V8GOJt+lvEmzrYSaePPmzrooGeabJ9eLFNzkQfhV1l7wiS8T8KATvDoLQUivRgjg==',
+  sha256: '3acfa5054b344f8e45683e18d5316b3544fe38a5d0a370c47541098bc840195c',
 };
 /** What builds a PIC24's C (the console's words): XC16 and its version, through the package. */
 export const XC16_OPEN_NAME = `Silinx's XC16 v2.10 (Microchip's XC16 in WebAssembly, ${XC16_OPEN.package} ${XC16_OPEN.version})`;

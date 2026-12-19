@@ -143,14 +143,14 @@ export const THIRD_PARTY = [
   },
   {
     "name": "@silinx/avr-gcc",
-    "version": "0.1.0",
+    "version": "0.2.1",
     "license": "GPL-3.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND AGPL-3.0-only",
     "url": "https://github.com/pmnmalo/Silinx/tree/main/packages/silinx-avr-gcc",
     "ported": true
   },
   {
     "name": "@silinx/msp430-gcc",
-    "version": "0.1.0",
+    "version": "0.2.1",
     "license": "GPL-3.0-or-later AND BSD-3-Clause AND LicenseRef-newlib AND AGPL-3.0-only",
     "url": "https://github.com/pmnmalo/Silinx/tree/main/packages/silinx-msp430-gcc",
     "ported": true
@@ -188,7 +188,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "@silinx/xc16",
-    "version": "0.1.0",
+    "version": "0.1.2",
     "license": "GPL-3.0-or-later AND GPL-2.0-or-later AND MIT AND BSD-3-Clause AND BSD-2-Clause AND AGPL-3.0-only",
     "url": "https://github.com/pmnmalo/Silinx/tree/main/packages/silinx-xc16",
     "ported": true

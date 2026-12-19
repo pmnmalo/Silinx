@@ -1,4 +1,4 @@
-@silinx/msp430-gcc 0.1.0 (TI's MSP430 toolchain in WebAssembly, built by Silinx's packages/silinx-msp430-gcc): its licences, as its dist/LICENSES/ holds them.
+@silinx/msp430-gcc 0.2.1 (TI's MSP430 toolchain in WebAssembly, built by Silinx's packages/silinx-msp430-gcc): its licences, as its dist/LICENSES/ holds them.
 
 # @silinx/msp430-gcc's sources
 

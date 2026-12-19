@@ -1,4 +1,4 @@
-@silinx/xc16 0.1.0 (Microchip's XC16 v2.10 in WebAssembly, built by Silinx's packages/silinx-xc16): its licences, as its dist/LICENSES/ holds them.
+@silinx/xc16 0.1.2 (Microchip's XC16 v2.10 in WebAssembly, built by Silinx's packages/silinx-xc16): its licences, as its dist/LICENSES/ holds them.
 
 # @silinx/xc16's sources
 

@@ -1,4 +1,4 @@
-@silinx/avr-gcc 0.1.0 (Arduino's AVR toolchain in WebAssembly, built by Silinx's packages/silinx-avr-gcc): its licences, as its dist/LICENSES/ holds them.
+@silinx/avr-gcc 0.2.1 (Arduino's AVR toolchain in WebAssembly, built by Silinx's packages/silinx-avr-gcc): its licences, as its dist/LICENSES/ holds them.
 
 # @silinx/avr-gcc's sources
 

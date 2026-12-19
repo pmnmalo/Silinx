@@ -7,10 +7,10 @@
 
 /** The package pinned: its npm name and version, its tarball's URL, SHA-512 (npm's integrity) and SHA-256, its size (MB). */
 export const AVR_GCC = {
-  package: '@silinx/avr-gcc', version: '0.1.0', mb: 10,
-  url: 'https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz',
-  integrity: 'sha512-d5u0D+mWhhWkVCuiZBqQKxTst7eeRL9A6T/VkVNOY4YAKNfZnAgthtcKNLsSek+pczO3TAlpocSHGnWsAzkVIw==',
-  sha256: '9d44d756603bb8695263be9bd00145111f678635f1921842b4ca4c0a044747f2',
+  package: '@silinx/avr-gcc', version: '0.2.1', mb: 10,
+  url: 'https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.2.1.tgz',
+  integrity: 'sha512-QdnsUOLQJ74pOgPqlNXQi9117O/5EQ4mGP9yVVljwtKXqxp0I7cE/h47S1Xz/eD95RWUFMEKVnIBvahR3kfRvQ==',
+  sha256: '5c277a90e6739a3d7b2493604bbd225eb0bbfad1868af391d8b2decee0fadd4d',
 };
 /** What builds a sketch (the console's words): Arduino's avr-gcc and its version, through the package. */
 export const AVR_GCC_NAME = `Silinx's avr-gcc 7.3.0 (Arduino's toolchain in WebAssembly, ${AVR_GCC.package} ${AVR_GCC.version})`;

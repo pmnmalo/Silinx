@@ -50,7 +50,7 @@ test('#6648 new_project with an MSP-EXP430G2ET: its starter, no .hex (#7787); bu
   const c = await ok('check_drawing', { project: 'g2', file: 'bench.circ.json' });
   assert.deepEqual([c.data.errors, c.data.warnings.map(w => w.message)], [[], []]);
   const out = await build('g2', 'g2et');
-  assert.ok(out.includes('g2et: its program (1 C and assembly file(s) of g2et/) for the MSP430G2553 (MSP-EXP430G2ET), by Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.1.0).'), out.join('\n'));
+  assert.ok(out.includes('g2et: its program (1 C and assembly file(s) of g2et/) for the MSP430G2553 (MSP-EXP430G2ET), by Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.2.1).'), out.join('\n'));
   assert.ok(out.some(l => /^g2et: its firmware g2et\/build\/g2et\.hex, \d+ bytes of the flash\.$/.test(l)), out.join('\n'));
   assert.ok(!out.some(l => /^(WARNING|ERROR)/.test(l)), out.join('\n'));
   assert.ok(await P.readFile('g2', 'build/nodes/g2et/firmware.elf.b64'), 'its ELF kept for its debugger');
@@ -90,7 +90,7 @@ test('#6648 new_project with an MSP-EXP430FR2433: its starter built, LED1 blinki
   assert.match(await P.readFile('fr', 'fr2433/fast.s'), /^; fast\.s: an assembly source of the program \(msp430-elf-as\)\.[\s\S]*add1:\n {4}inc\.w {3}R12\n {4}ret\n$/);
   await ok('write_file', { project: 'fr', path: 'fr2433/main.c', text: '#include <msp430.h>\nint add1(int x);\nvolatile int y;\nint main(void) {\n    WDTCTL = WDTPW | WDTHOLD;\n    y = add1(41);\n    for (;;);\n}\n' });
   const both = await build('fr', 'fr2433');
-  assert.ok(both.includes('fr2433: its program (3 C and assembly file(s) of fr2433/) for the MSP430FR2433 (MSP-EXP430FR2433), by Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.1.0).'), both.join('\n'));
+  assert.ok(both.includes('fr2433: its program (3 C and assembly file(s) of fr2433/) for the MSP430FR2433 (MSP-EXP430FR2433), by Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.2.1).'), both.join('\n'));
   assert.ok(!both.some(l => /^(WARNING|ERROR)/.test(l)), both.join('\n'));
 });
 
