@@ -212,6 +212,12 @@ first after the last), `state.first()`, `state.last()`, `state.num()`; `$cast(st
 A time is written with its unit, `#5ns` or `timeout = 2ms`. `real'(n)` makes a count a real, so `real'(hits) / total` divides as reals. An associative array may hold associative arrays or queues,
 `int seen[string][string];`, written `seen[a][b] = 1` and asked `seen[a].exists(b)`.
 
+`$sscanf("-7,abc", "%d,%s", n, w)` reads a string into variables (`%d`, `%b`, `%o`, `%h`, `%s`, `%c`) and returns how
+many it set. A class may hold an `event`, `->h.done` and `@(h.done)`, and a thread may `wait (q.size() != 0)` on a
+class's queue: it wakes when another thread pushes to it. A fork may declare its own variables, `fork automatic int
+j = k; … join_none`: in a loop each fork gets its own `j`, set as the fork starts. An enumeration declared with no base
+type (`enum {A, B}`) is an `int`'s, 0 before it is set.
+
 A class may take parameters, values and types, and a class may be declared in a package and used where the package
 is imported:
 

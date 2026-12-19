@@ -9,7 +9,7 @@ import { mathReal, textFile, textio } from './interp-textio.js';
 import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
-import { dynTriggers, evalIncdec, locWrite } from './interp-locals.js';
+import { dynTriggers, evalIncdec, forkFrame, locAssign, locWrite, mapCopy } from './interp-locals.js';
 export { formatDisplay, formatTime, imageOf, strToVal, toStr } from './interp-format.js';
 export { mathReal } from './interp-textio.js';
 
@@ -65,7 +65,7 @@ export const isStr = v => v && v.str !== undefined;
 
 // The frame of a variable: the running process's or subprogram's own, or (up: a subprogram declared
 // in a process or in another subprogram using their variables, #182) that of the enclosing one
-export const locFrame = (n, ctx) => (n.up == null ? ctx.frame : ctx.outer[n.up]);
+export const locFrame = (n, ctx) => (n.fk ? ctx.fk[n.fk] : n.up == null ? ctx.frame : ctx.outer[n.up]);   // (a fork's variable: its run's frame, #9062)
 
 // A subprogram's frame: a new one, at its declarations' initial values, for each call; that of a
 // Verilog task or function that is not automatic is static (kept by the simulator from one call to
@@ -82,7 +82,7 @@ function calleeFrame(f, ctx) {
 
 // A subprogram's context: its frame, and the frames of the process and subprograms it is declared
 // in (outer, by level: those of the caller's chain, the caller being declared inside them)
-const calleeCtx = (f, frame, ctx) => ({ ...ctx, frame, outer: f.level ? [...(ctx.outer || []), ctx.frame].slice(0, f.level) : [] });
+const calleeCtx = (f, frame, ctx) => ({ ...ctx, frame, outer: f.level ? [...(ctx.outer || []), ctx.frame].slice(0, f.level) : [], ...(f.scope ? { scopeName: f.scope } : {}) });
 
 export function evalE(n, ctx) {
   switch (n.k) {
@@ -288,7 +288,7 @@ function evalCond(n, ctx) {
   for (;;) {
     const c = V.truth(evalE(x.c, ctx));
     // VHDL, and a Verilog ?: of strings (a parameter = c ? "A" : "B"): the value chosen as it is
-    const as = x.vh || x.t.kind === 'str', real = !as && x.t.kind === 'real';
+    const as = x.vh || x.t.kind === 'str' || HANDLE_KINDS.has(x.t.kind), real = !as && x.t.kind === 'real';
     if (real ? c !== 0 : c === 1) { v = condValue(x, evalE(x.a, ctx)); break; }
     up.push([x, !as && !real && c !== 0 ? fitOp(evalE(x.a, ctx), x.ew || x.t.w, esign(x)) : null]);
     x = x.b;
@@ -304,8 +304,10 @@ function evalCond(n, ctx) {
   return v;
 }
 // (the value an operator chose, as it returns it)
+const HANDLE_KINDS = new Set(['class', 'null', 'vif']);
 function condValue(x, r) {
   const w = x.ew || x.t.w;
+  if (HANDLE_KINDS.has(x.t.kind)) return r;   // (a handle's, c ? h : null, #8665)
   if (x.vh || x.t.kind === 'str') return Array.isArray(r) || isStr(r) ? r : fit(r, w, x.t.s);
   if (x.t.kind === 'real') return r;
   return fitOp(r, w, esign(x));
@@ -514,7 +516,7 @@ function callFunction(n, ctx) {
     const p = f.params[k];
     if (!p) return;
     const v = evalE(a, ctx);
-    frame[p.i] = Array.isArray(v) ? v.slice() : (p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
+    frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
   });
   // (the depth counts in the callee's context too: it was copied before the increment, so a function
   // calling itself without end overflowed the JavaScript stack instead of this error)
@@ -533,7 +535,7 @@ function callFunction(n, ctx) {
       const L = n.outTargets[k];
       if (L && p.i != null) doAssign({ target: L, value: { k: 'c', val: frame[p.i], t: p.t }, nb: false }, ctx);
     });
-    return Array.isArray(val) || isStr(val) || V.isObj(val) ? val : fit(val, f.retT.w, f.retT.s);
+    return Array.isArray(val) || val instanceof Map || isStr(val) || V.isObj(val) ? val : fit(val, f.retT.w, f.retT.s);
   } finally { ctx.depth--; done?.(); }
 }
 
@@ -684,7 +686,7 @@ export function doAssign(s, ctx) {
   }
   writes.forEach((wr, k) => {
     if (wr.invalid) return; // X index: no effect
-    if (wr.loc != null) { locWrite(wr, parts[k], ctx.sim); return; }
+    if (wr.loc != null) { locAssign(wr, parts[k], ctx.sim, s.nbl); return; }
     if (!ctx.sim) throw new SimError(`cannot assign signal '${wr.sig.name}' in a constant expression`);
     // a queued array value must not change if the source container is updated in place later
     const v = Array.isArray(parts[k]) ? parts[k].slice() : parts[k];
@@ -855,7 +857,7 @@ export function* exec(s, ctx) {
           const p = f.params[k];
           if (p && !p.alias && p.dir !== 'out' && a) {
             const v = evalE(a, ctx);
-            frame[p.i] = Array.isArray(v) ? v.slice() : (isStr(v) || p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
+            frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (isStr(v) || p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
           }
         });
         const sub = calleeCtx(f, frame, ctx);
@@ -880,6 +882,7 @@ export function* exec(s, ctx) {
     // A branch's `disable` of a block enclosing the fork ended its other branches: it goes on from here (#5464).
     case 'fork': {
       ctx.loc = s.loc;
+      if (s.fk) ctx = yield* forkFrame(s, ctx);   // (its variables', #9062)
       const r = s.branches.length ? yield { fork: s, ctx } : undefined;
       return r?.brk === 'disable' ? r : undefined;
     }

@@ -8,7 +8,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { UVM_TARBALL, UVM_RELEASE, PINNED, usesUvm, uvmFiles, uvmSources, UVM_PKG_PATH } from '../core/uvm-lib.js';
-import { compile } from '../core/compile.js';
+import { compile, simulate } from '../core/compile.js';
 
 // a .tar.gz of { path: text }, under a first folder (as GitHub's), for the tests that need no download
 function tgz(files) {
@@ -79,6 +79,49 @@ test('#8665 the pinned tarball: its files, the sources it adds, its includes all
   // header compiled alone, #8884)
   const r = compile([...sources, { path: 'sim/tb.sv', text: '`include "uvm_macros.svh"\nmodule tb; endmodule\n' }]);
   assert.deepEqual(r.errors.map(e => `${e.file}:${e.line}: ${e.message}`), []);
+});
+
+// (part 3: a test run by run_test, its phases, an objection raised and dropped, uvm_info and the report's summary in the
+// console, no warning of Silinx's; the library's own two warnings, of UVM_NO_DPI, as any simulator without its C prints)
+test('#8665 a UVM test runs: run_test, the phases, an objection, uvm_info, the report summary, $finish when it drops', async () => {
+  const { uvmLibraryFiles } = await import('../server/uvm-lib.js');
+  const tb = `\`include "uvm_macros.svh"
+module tb;
+  import uvm_pkg::*;
+  class my_test extends uvm_test;
+    \`uvm_component_utils(my_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task run_phase(uvm_phase phase);
+      phase.raise_objection(this);
+      \`uvm_info("TEST", "hello from run_phase", UVM_LOW)
+      #10;
+      phase.drop_objection(this);
+    endtask
+  endclass
+  initial run_test("my_test");
+endmodule
+`;
+  const r = simulate([...uvmSources(await uvmLibraryFiles()), { path: 'tb.sv', text: tb }], 'tb');
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.design.diags.map(d => `${d.severity} ${d.file}:${d.line}: ${d.message}`), [], 'no warnings');
+  const log = r.sim.log.map(e => `${e.kind}: ${e.text}`);
+  assert.equal(log.filter(l => !l.startsWith('print: ')).join('|'), 'note: simulation finished ($finish) at 10 ns');
+  const lines = log.map(l => l.replace(/^(print|note): /, ''));
+  assert.equal(lines[0], 'UVM_INFO base/uvm_root.svh(476) @ 0: reporter [UVM/RELNOTES] ');
+  assert.ok(lines.includes('Accellera:1800.2:UVM:2020.3.1'));
+  assert.deepEqual(lines.slice(lines.indexOf('UVM_INFO @ 0: reporter [RNTST] Running test my_test...')), [
+    'UVM_INFO @ 0: reporter [RNTST] Running test my_test...',
+    'UVM_INFO base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled',
+    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
+    'UVM_INFO tb.sv(9) @ 0: uvm_test_top [TEST] hello from run_phase',
+    'UVM_INFO base/uvm_report_server.svh(1009) @ 10: reporter [UVM/REPORT/SERVER] ',
+    '--- UVM Report Summary ---', '', '** Report counts by severity',
+    'UVM_INFO :    4', 'UVM_WARNING :    2', 'UVM_ERROR :    0', 'UVM_FATAL :    0',
+    '** Report counts by id',
+    '[NO_DPI_USED]     1', '[NO_VISIT_CHECK]     1', '[RNTST]     1', '[TEST]     1', '[UVM/COMP/NAMECHECK]     1', '[UVM/RELNOTES]     1', '',
+    'simulation finished ($finish) at 10 ns',
+  ]);
+  assert.equal(r.status.now, 10000);
 });
 
 test('#8665 uvmSources: a library without src/uvm_pkg.sv refused', () => {

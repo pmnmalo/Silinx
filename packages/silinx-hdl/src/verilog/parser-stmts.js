@@ -81,7 +81,8 @@ export const stmtMethods = {
         this.next();
         let label = null;
         if (this.accept(':')) label = this.ident();
-        const decls = this.blockDecls(), stmts = [...decls.inits];
+        // (its variables' initializers run when it starts, not as threads of their own, #9062)
+        const decls = this.blockDecls(), inits = decls.inits, stmts = [];
         delete decls.inits;
         const isEnd = () => this.is('join') || (this.tok.t === 'id' && (this.tok.v === 'join_any' || this.tok.v === 'join_none'));
         while (!isEnd() && !this.isAny('end', 'endmodule') && this.tok.t !== 'eof') stmts.push(this.stmt());
@@ -90,7 +91,7 @@ export const stmtMethods = {
         else if (this.tok.t === 'id' && this.tok.v === 'join_none') { this.next(); join = 'none'; }
         else this.expect('join');
         if (this.accept(':')) this.ident();
-        return { kind: 'fork', label, decls, stmts, join };
+        return { kind: 'fork', label, decls, inits, stmts, join };
       }
       // SystemVerilog's unique, unique0 and priority if and case (IEEE 1800-2017 12.4.2, 12.5.3, #8034): the qualifier
       // on the statement, its violations the simulator's warnings, its case synthesized as a full and / or parallel one
@@ -186,10 +187,9 @@ export const stmtMethods = {
         const nb = this.is('>', this.peek());   // (read as -> then >)
         if (nb) { this.svUse('->>'); this.next(); }
         this.next();
-        const name = this.hierName();
+        const ref = this.lvalue();   // (an object's event too, ->m_events[obj].raised, #8665)
         this.expect(';');
-        const ref = { op: 'ref', name };
-        return { kind: 'assign', target: ref, value: { op: 'unary', o: '~', a: ref }, nonblocking: nb, delay: null, trigger: true };
+        return { kind: 'assign', target: ref, value: { op: 'unary', o: '~', a: structuredClone(ref) }, nonblocking: nb, delay: null, trigger: true };
       }
       if (t.t === 'sys' && (SYS_NOARG.has(t.v) || !['=', '<=', '['].some(v => this.is(v, this.peek())))) {
         this.next();

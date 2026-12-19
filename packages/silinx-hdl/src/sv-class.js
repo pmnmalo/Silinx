@@ -22,6 +22,8 @@ import * as V from './values.js';
 import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
 import { evalProcess, execProcess, processConst } from './sv-process.js';
 import { evalStream } from './sv-stream.js';
+import { evalScan } from './sv-scan.js';
+import { assignTo, assocTarget } from './sv-queue.js';
 import { declareConstraints, evalRand, execMode, execSrandom, modeNode, randomizeNode, stdRandomizeNode } from './sv-rand.js';
 import { dpiCall, evalDpi } from './sv-dpi.js';
 import { clockingDrive, clockingRef, clockingTriggers, clockingVar, cyclesNode, declareClocking, evalClocking, execClocking } from './sv-clocking.js';
@@ -35,6 +37,7 @@ export { bindStream, bindUnstream } from './sv-stream.js';   // (streaming conca
 export { assocForeach, bindQueue, bindQueueExpr, evalSvq, queueElem, queueQuery, queueSlice, queueType } from './sv-queue.js';
 export { bindString } from './sv-string.js';
 export { enumMethod, typeName } from './sv-enum.js';   // (an enumeration's methods, $typename, #8665)
+export { bindScan } from './sv-scan.js';   // ($sscanf, #8665)
 export { getCoverageNode };
 export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
 export { dpiCall };   // (the DPI, #8852)
@@ -48,6 +51,16 @@ const COVER_TASKS = new Set(['cgsample', 'cgtick', 'start', 'stop']);
 export function* execBuiltin(s, ctx) {
   if (s.proc) return yield* execProcess(s, ctx);   // (a process's kill(), await()…, #8665)
   if (s.m === 'srandom') return execSrandom(s, ctx);
+  if (s.m === 'evtrig') {   // (-> h.e: its object's event, #8665)
+    const e = evalE(s.ev, ctx), nv = e.val === V.ZERO ? V.ONE : V.ZERO;
+    if (ctx.sim) ctx.sim.changed(e, e.val, nv); else e.val = nv;
+    return;
+  }
+  if (s.m === 'vlate') {   // (a virtual method's, its object's class declared after the call was bound, #8665)
+    const o = evalE(s.obj, ctx);
+    if (!o.cls) throw new SimError(`null handle: its virtual method '${s.late.name}' called`);
+    return yield* exec(s.late.get(o.cls), ctx);
+  }
   if (s.m === 'rand_mode' || s.m === 'constraint_mode') return execMode(s, ctx);
   if (COVER_TASKS.has(s.m)) return execCover(s, ctx);   // (a covergroup's, #8829)
   if (s.m === 'cbdrive' || s.m === 'cycles') return yield* execClocking(s, ctx);
@@ -410,11 +423,19 @@ export function callNode(E, h, m, args, loc, stmt, withC = null) {
     const e = c.methods.get(m);
     if (!e.pure) (groups.get(e) ?? groups.set(e, new Set()).get(e)).add(c);
   }
-  if (groups.size === 0) throw new ElabError(`pure virtual method '${m}' of class '${cls.name}': no class implements it`, loc);
+  // (a package's: implemented by a class a module or the design declares, UVM's report catchers, #8665)
+  if (groups.size === 0 && !E.inPackage) throw new ElabError(`pure virtual method '${m}' of class '${cls.name}': no class implements it`, loc);
   const alts = [...groups].map(([e, set]) => [set, one(e)]);
-  if (alts.length === 1) return alts[0][1];
-  if (!stmt) return { k: 'svc', op: 'vcall', obj: h, alts, name: m, t: alts[0][1].t };
-  return alts.reduceRight((rest, [set, call]) => (rest ? { k: 'if', c: { k: 'svc', op: 'isa', obj: h, set, t: BIT1 }, then: call, else: rest, loc } : call), null);
+  // (an object of a class declared after the call was bound, a package's base's in a module, a library's in the design:
+  // its class's implementation bound when it is first called, #8665)
+  const late = { name: m, cache: new Map(), get: c => late.cache.get(c) ?? late.cache.set(c, lateBind(c, m, one)).get(c) };
+  if (!stmt) return { k: 'svc', op: 'vcall', obj: h, alts, late, name: m, t: alts[0]?.[1].t ?? (ent.decl.returnType ? elabType(ent.E, ent.decl.returnType) : null) };
+  return alts.reduceRight((rest, [set, call]) => ({ k: 'if', c: { k: 'svc', op: 'isa', obj: h, set, t: BIT1 }, then: call, else: rest, loc }), { k: 'svtask', m: 'vlate', obj: h, late, loc });
+}
+function lateBind(c, m, one) {
+  const e = c.methods.get(m);
+  if (e.pure) throw new SimError(`pure virtual method '${m}' of class '${c.name}' called: it has no body`);
+  try { return one(e); } catch (err) { throw err instanceof ElabError ? new SimError(err.message) : err; }
 }
 const BIT1 = { kind: 'logic', w: 1, s: false };
 
@@ -472,7 +493,9 @@ export function checkHandle(t, vt, loc, target, E) {
  *  dst's class) or a function (1 and dst assigned, or 0). */
 export function castNode(E, args, loc, stmt) {
   if (args.length !== 2) throw new ElabError('$cast takes two arguments: the destination and the source', loc);
-  const target = bindLvalue(E, args[0], loc), src = bindExpr(E, args[1], null, loc);
+  // (into an associative array's element, $cast(m[k], h), #8665: m = m with m[k] = the checked handle)
+  const et = stmt && assocTarget(E, args[0]);
+  const target = et ? { t: et } : bindLvalue(E, args[0], loc), src = bindExpr(E, args[1], null, loc);
   // (to an enumeration: the value when it is one of its names', IEEE 1800-2017 6.24.2, #8665)
   if (target.t.enum && !isHandle(src.t) && src.t.kind !== 'str' && src.t.kind !== 'real') {
     const node = { k: 'svc', op: 'ecast', target, src, stmt, vals: target.t.enum.map(it => it.val), t: stmt ? target.t : BIT1 };
@@ -482,9 +505,12 @@ export function castNode(E, args, loc, stmt) {
   // (a library's: failing when it runs, as UVM's in a branch its specializations never take, #8665)
   if (src.t.kind === 'class' && !isA(src.t.cls, target.t.cls) && !isA(target.t.cls, src.t.cls) && !E.library) throw new ElabError(`$cast of a handle of class '${src.t.cls.name}' to class '${target.t.cls.name}': neither derives from the other`, loc);
   const node = { k: 'svc', op: 'cast', target, src, stmt, t: stmt ? target.t : BIT1 };   // (its class target.t.cls)
+  if (et) return assignTo(E, args[0], node, false, loc);
   return stmt ? { k: 'asg', target, value: node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc } : node;
 }
 
+// a class's event (#8665): an object's, as a signal is (its waiters, its last change: .triggered)
+const newEvent = name => ({ name, waiters: new Set(), val: V.ZERO, prev: null, evStamp: -1, lastT: undefined, t: BIT1, event: true });
 let objects = 0;
 const newId = ctx => (ctx.sim ? (ctx.sim.objects = (ctx.sim.objects ?? 0) + 1) : ++objects);   // (numbered from 1 in each run)
 export function evalSvc(n, ctx) {
@@ -500,6 +526,9 @@ export function evalSvc(n, ctx) {
     case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
     case 'pself': case 'pcall': return evalProcess(n, ctx);   // (process::self(), p.status(), #8665)
     case 'stream': case 'unstream': return evalStream(n, ctx);   // ({<< …}, #8665)
+    case 'sscanf': return evalScan(n, ctx);
+    case 'evval': { const v = evalE(n.a, ctx); return v?.waiters ? v : newEvent('event'); }   // (e = f: f's event, else a new one)
+    case 'evtrd': { const e = evalE(n.a, ctx); return e.lastT !== undefined && e.lastT === (ctx.sim ? ctx.sim.now : 0) ? V.ONE : V.ZERO; }
     case 'rnd': case 'srnd': case 'mode': return evalRand(n, ctx);
     case 'cgcur': case 'cgcov': case 'cgall': return evalCover(n, ctx);   // (a covergroup's, #8829)   // (h.randomize(), std::randomize(), h.x.rand_mode(), #8821)
     case 'sprop': return staticBox(n.cell, ctx)[0];
@@ -512,7 +541,7 @@ export function evalSvc(n, ctx) {
     case 'vcall': {
       const o = evalE(n.obj, ctx);
       if (!o.cls) throw new SimError(`null handle: its virtual method '${n.name}' called`);
-      return evalE(n.alts.find(([set]) => set.has(o.cls))[1], ctx);
+      return evalE(n.alts.find(([set]) => set.has(o.cls))?.[1] ?? n.late.get(o.cls), ctx);
     }
     case 'ecast': {
       const v = evalE(n.src, ctx), w = V.resize(v, n.target.t.w, n.target.t.s);
@@ -542,7 +571,7 @@ export function evalSvc(n, ctx) {
     case 'new': {
       const cls = n.t.cls;
       const id = newId(ctx);
-      const o = { cls, id, f: cls.props.map(p => defaultValue(p.t, 'verilog')) };
+      const o = { cls, id, f: cls.props.map(p => (p.t.event ? newEvent(p.name) : defaultValue(p.t, 'verilog'))) };
       const si = ctx.initObj;   // (its initializers' this: in order, on the object, #8665; not the constructor's arguments')
       ctx.initObj = o;
       try { n.init.forEach((e, k) => { if (e) o.f[k] = evalE(e, ctx); }); } finally { ctx.initObj = si; }
@@ -565,6 +594,14 @@ export function svcTarget(L, ctx, out) {
   const o = evalE(L.obj, ctx);
   if (!o.cls) throw new SimError(`null handle: its property '${L.name}' written`);
   out.push({ loc: L.i, fr: o.f, elem: null, lo: 0, w: L.t.w, whole: true, ...(L.t.two ? { two: true } : {}) });   // (two: a 2-state property's, #8805)
+}
+
+/** The watch of property n (a prop or sprop node) where a wait starts: its object's (or its static box's), written
+ *  through locWrite; none for a null handle's. */
+export function propWatch(n, ctx) {
+  const fr = n.op === 'sprop' ? staticBox(n.cell, ctx) : evalE(n.obj, ctx).f, i = n.op === 'sprop' ? 0 : n.i;
+  if (!fr) return [];
+  return [((fr.watch ??= [])[i] ??= { name: n.name, waiters: new Set() })];
 }
 
 // a static property's value: one box per run ([value]), at its initial value first
