@@ -84,7 +84,7 @@ uiTest('the Silinx interface: the task switcher in the header, the task\'s bar; 
   assert.deepEqual(await state(page), { task: 'edit', side: 'open', console: 'open', max: 'off', current: ['edit'], tabs: [], empty: true });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.disabled)), [true, true, true, true]);
   assert.deepEqual(await page.eval(async () => [document.querySelector('#task-empty h2').textContent, document.querySelector('#task-empty p').textContent, document.querySelector('#task-empty .m-step').getClientRects().length,
-    document.querySelector('#task-empty .ico svg path')?.getAttribute('d') === new DOMParser().parseFromString((await import('/js/icons.js')).icons.mHome, 'image/svg+xml').querySelector('path').getAttribute('d')]), ['Start', 'Open or create a project.', 0, true]);
+    document.querySelector('#task-empty .ico svg path')?.getAttribute('d') === new DOMParser().parseFromString(__tt.html((await import('/js/icons.js')).icons.mHome), 'image/svg+xml').querySelector('path').getAttribute('d')]), ['Start', 'Open or create a project.', 0, true]);
   // the theme menu
   assert.ok((await page.openMenu('View')).some((x) => x.label === 'Theme'));
   await page.closeMenus();

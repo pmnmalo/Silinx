@@ -24,10 +24,12 @@ export const inlineStyleHashes = html => [...new Set([...html.matchAll(INLINE_ST
  *  core/trusted-types.js): the HTML test/safe-output.test.js reviews, the addresses of the page's origin, its own blob:
  *  scripts and the assets' site, the code of the modules test/trusted-types.test.js lists (scriptFunction). */
 const TRUSTED_TYPES_POLICY = 'silinx';
-/** The local server's report-only policy (#6926): Trusted Types required for every script sink (HTML, script URLs,
- *  eval) and only the Silinx policy allowed, reported in the console rather than enforced (#7168); a <meta> cannot
- *  carry a report-only policy, so the static editions have none. */
-export const trustedTypesReportOnly = () => `require-trusted-types-for 'script'; trusted-types ${TRUSTED_TYPES_POLICY}`;
+/** Trusted Types enforced (#7168). The kill switch (SECURITY.md): false puts them back as the local server's report-only
+ *  policy, reported in the console and enforced nowhere, the static editions' <meta> without them. */
+export const TRUSTED_TYPES_ENFORCED = true;
+const TRUSTED_TYPES = ["require-trusted-types-for 'script'", `trusted-types ${TRUSTED_TYPES_POLICY}`];
+/** The local server's report-only policy: Trusted Types when they are not enforced (TRUSTED_TYPES_ENFORCED), else null. */
+export const trustedTypesReportOnly = () => (TRUSTED_TYPES_ENFORCED ? null : TRUSTED_TYPES.join('; '));
 
 /** The assets' site as a source of the single file's policy: its folder (a path source, `https://…/Silinx/`), never
  *  its origin, which every GitHub Pages site of the account shares (pmnmalo.github.io); the published site's folder for
@@ -56,10 +58,10 @@ export function contentSecurityPolicy({ hashes = [], styles = [], scripts = [], 
   return [
     "default-src 'self'",
     // 'wasm-unsafe-eval': Yosys in WebAssembly; a script injected into a page cannot run. The compiled simulator
-    // (core/compiled-sim.js, #384) runs the JavaScript it writes for the design (new Function) in the Board
-    // Emulator's worker, which the local server starts from its file, with no policy of the page's: the page itself
-    // evaluates no code (#4741). evalInWorkers: 'unsafe-eval' kept, for the static editions, whose workers start
-    // from Blobs (a file:// page cannot start one from a file, #512) and so run under the page's policy
+    // (core/compiled-sim.js, #384) runs the JavaScript it writes for the design (scriptFunction, #7168) in a worker,
+    // which the local server starts from its file, under that file's policy (workerCsp): the page itself evaluates no
+    // code (#4741). evalInWorkers: 'unsafe-eval' kept, for those workers and for the static editions, whose workers
+    // start from Blobs (a file:// page cannot start one from a file, #512) and so run under the page's policy
     ["script-src 'self'", ...(evalInWorkers ? ["'unsafe-eval'"] : []), "'wasm-unsafe-eval'", ...scripts, ...hashes].join(' '),
     // the Silinx toolchain, Yosys and the board emulator run in workers started from Blobs
     "worker-src 'self' blob:",
@@ -78,8 +80,18 @@ export function contentSecurityPolicy({ hashes = [], styles = [], scripts = [], 
     "base-uri 'none'",
     ...(meta ? [] : ["frame-ancestors 'none'"]),
     "form-action 'self'",
+    // Trusted Types enforced (#7168): every script sink (HTML, a script's address, eval) takes only the Silinx policy's
+    // values, and no other policy can be made; a page's <meta> carries it too, and a Worker started from a Blob runs
+    // under its page's
+    ...(TRUSTED_TYPES_ENFORCED ? TRUSTED_TYPES : []),
   ].join('; ');
 }
+
+/** The policy of a script the local server sends from web/ (#7168): it governs the Workers started from it (a module a
+ *  page imports keeps the page's): Trusted Types, as the pages', and 'unsafe-eval' for the code they run through
+ *  core/trusted-types.js scriptFunction (the compiled simulator's, the toolchain's modules), as a static edition's Blob
+ *  Workers run under their page's. */
+export const workerCsp = ({ connect = [] } = {}) => contentSecurityPolicy({ connect, evalInWorkers: true });
 
 const META = /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/;
 /** The policy of a page's <meta> (null: none). */

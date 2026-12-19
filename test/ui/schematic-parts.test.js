@@ -63,7 +63,7 @@ uiTest('#405 RTL schematic viewer parts: the rendering, the hover and its toolti
     r.left = [host.querySelectorAll('.sch-vp .hover').length, tip.hidden];
     // the export: the same nodes, a standalone SVG with its title and size
     const svg = view.exportSvg();
-    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const doc = new DOMParser().parseFromString(__tt.html(svg), 'image/svg+xml');
     r.export = [doc.documentElement.nodeName, doc.querySelector('title').textContent, doc.querySelectorAll('.node').length === nodes.length,
       +doc.documentElement.getAttribute('width') > 100, +doc.documentElement.getAttribute('height') > 50, /\.sch-svg/.test(doc.querySelector('style').textContent)];
     view.destroy(); host.remove();

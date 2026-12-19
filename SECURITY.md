@@ -57,8 +57,10 @@ read that user's files has the server too.
   sheet is applied only from the page's origin or as one of its own inline ones, by hash: the style sheets the
   application builds at run time (CodeMirror's, the emulator's, a comparison's marks, a print view's page) are
   constructed and adopted (`web/js/adopt-style.js`), and only `style="…"` attributes are allowed inline
-  (`style-src-attr`), so a `<style>` injected into a page is not applied (#6926). The local server's pages also carry
-  a report-only policy that requires Trusted Types for every script sink, with one policy, `silinx`
+  (`style-src-attr`), so a `<style>` injected into a page is not applied (#6926). The policy also enforces Trusted
+  Types for every script sink (#7168), in the local server's pages, in the Workers it starts from its scripts (each
+  script sent with a policy of its own, `workerCsp`, which governs the Worker started from it) and in the static
+  editions' `<meta>` (their Workers, started from Blobs, run under it), with one policy, `silinx`
   (`core/trusted-types.js`), through which every HTML sink of `web/js` and of the pages' inline scripts goes, `h()`'s
   `html:` included (#7168), and every address a script is started from (a Worker's, a `<script>`'s, the service
   worker's: `trustedScriptUrl(…)`, which takes only an address of the page's own origin, a `blob:` Silinx made of a
@@ -68,10 +70,15 @@ read that user's files has the server too.
   policy's TrustedScript, since Trusted Types lets `new Function` take only a default policy's, which would take any
   code; the compiled simulator's JavaScript, nextpnr's iCE40 bundle and the compilers' tools' modules, from the modules
   `test/trusted-types.test.js` lists with what each runs, the policy taking that code for its caller, never for its
-  content; no `new Function`, `eval` or string timer anywhere else in `web/` and `core/`); the policy is reported in
-  the console until it is enforced; a `<meta>` cannot carry a report-only policy, so the static editions have none
-  (#6926). Trusted Types does not replace `'unsafe-eval'`: an `eval` needs both, so a page or worker that runs that
-  code keeps it (the static editions' policy, for their Blob workers, below).
+  content; no `new Function`, `eval` or string timer anywhere else in `web/` and `core/`); a string any other script
+  hands a sink throws, and no other policy can be made (`test/ui/trusted-types.test.js`). Trusted Types does not
+  replace `'unsafe-eval'`: an `eval` needs both, so the policy of a worker that runs that code keeps it (the server's
+  scripts', and the static editions', for their Blob workers, below); the server's pages have none. Chromium, Firefox
+  and WebKit enforce Trusted Types (CI's three browsers run the UI tests under it); a browser without them runs the
+  pages as before, `trustedScriptUrl(…)` still refusing a foreign address. The vendors' Workers (ELK's, from
+  `/vendor/`) are sent with no policy of their own. The kill switch, should enforcement break a page: set
+  `TRUSTED_TYPES_ENFORCED` to `false` in `server/csp.js`, one line, which puts Trusted Types back as the local server's
+  report-only policy and out of the static editions' `<meta>`.
   The policy passes its HTML as it is: what keeps project text out of the markup is `test/safe-output.test.js`'s gate
   on what reaches it (#7168): every sink's value is a `trustedHtml(…)` call (or `h()`'s `html:`), never a string (an
   element is emptied by `replaceChildren()`), and every argument of `trustedHtml(…)` and every `html:` value is a
@@ -336,12 +343,13 @@ board or a PROM) without the user's say.
    Content Security Policy (`server/csp.js`) runs no inline script but the page's own, by hash, so an injection that
    slipped through still could not run. The local server's pages have no `'unsafe-eval'` (#4741): the compiled simulator
    (`core/compiled-sim.js`), whose generated code holds no name of the design, only its own variables and numbers, runs
-   in the Board Emulator's worker, started from its file with no policy of the page's; the page only checks the
-   design. The static editions keep `'unsafe-eval'`, for their workers started from Blobs, which run under the page's
-   policy (a `file:` page cannot start one from a file); what reaches their `eval` is only the code of the modules
-   `test/trusted-types.test.js` lists, through `scriptFunction(…)` (#7168). Their `connect-src` keeps `*.workers.dev`: the Cloudflare
-   relay is set by the user at run time, which a policy written at build time cannot name. The test lists the
-   application's only dynamic code.
+   in a worker started from its file, under that file's policy, not the page's; the page only checks the design. The
+   server's scripts are sent with `'unsafe-eval'` for the Workers started from them (`workerCsp`, #7168), which run it,
+   Trusted Types enforced there too. The static editions keep `'unsafe-eval'`, for their workers started from Blobs,
+   which run under the page's policy (a `file:` page cannot start one from a file); what reaches their `eval` is only
+   the code of the modules `test/trusted-types.test.js` lists, through `scriptFunction(…)` (#7168). Their `connect-src`
+   keeps `*.workers.dev`: the Cloudflare relay is set by the user at run time, which a policy written at build time
+   cannot name. The test lists the application's only dynamic code.
 3. **Trust for outside projects** (`core/trust.js`): an imported project (a zip, an ISE project, a design link, the
    MCP's `import_project`) is marked `trusted: false` in its `silinx.json` from the import's first write (an import that
    stops halfway leaves no trusted project), whatever the zip's own `silinx.json` says; no file route or MCP tool

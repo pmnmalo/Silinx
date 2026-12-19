@@ -17,12 +17,12 @@ uiTest('#405 ASM drawing: blocks, connections, boxes (kinds, initial, selected, 
     const { newModel } = await import('/core/asm.js');
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
-    svg.innerHTML = '<g class="b"></g><g class="e"></g><g class="n"></g>';
+    svg.innerHTML = __tt.html('<g class="b"></g><g class="e"></g><g class="n"></g>');
     const info = (await import('/js/status-line.js')).statusLine();   // (its status line, #2763)
     const mk = (tag) => document.createElement(tag);
     const delBtn = mk('button');
     const encSel = mk('select');
-    encSel.innerHTML = '<option>binary</option><option>gray</option><option>onehot</option><option>enum</option>';
+    encSel.innerHTML = __tt.html('<option>binary</option><option>gray</option><option>onehot</option><option>enum</option>');
     document.body.append(svg, info.el);
     const M = newModel('ctl', 'verilog');
     const st = { M, sel: { nodes: new Set(['s2']), edge: 'e2' }, diags: [{ nodeId: 'd2', severity: 'warning' }, { nodeId: 'd2', severity: 'error' },

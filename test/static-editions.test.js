@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, trustedTypesReportOnly, scriptHash, withMetaCsp, metaCsp, addSources, relaySources, siteSource, TRACKER_SOURCES, WORKERS_SOURCES } from '../server/csp.js';
+import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, workerCsp, trustedTypesReportOnly, TRUSTED_TYPES_ENFORCED, scriptHash, withMetaCsp, metaCsp, addSources, relaySources, siteSource, TRACKER_SOURCES, WORKERS_SOURCES } from '../server/csp.js';
 import { relayList } from '../core/collab-link.js';
 import { addAnalytics } from '../scripts/site-analytics.mjs';
 import './ui/core-hooks.js';   // (/core/… of the browser's modules)
@@ -21,14 +21,17 @@ test('#487 scriptHash / inlineScriptHashes: SHA-256 in base64 of each inline scr
   assert.deepEqual(inlineScriptHashes('<p>no script</p>'), []);
 });
 
-test('#6926 inlineStyleHashes: each inline style sheet\'s text hashed as the browser does, once each; the policy takes them, and reports Trusted Types', () => {
+test('#6926 inlineStyleHashes: each inline style sheet\'s text hashed as the browser does, once each; the policy takes them, and enforces Trusted Types', () => {
   const ref = (t) => `'sha256-${crypto.createHash('sha256').update(t, 'utf8').digest('base64')}'`;
   const page = '<style>a{}</style><link rel="stylesheet" href="x.css"><style media="print">\nb{}\n</style><style>a{}</style><p style="c:d">';
   assert.deepEqual(inlineStyleHashes(page), [ref('a{}'), ref('\nb{}\n')]);
   assert.deepEqual(inlineStyleHashes('<p>no style</p>'), []);
   const d = directives(contentSecurityPolicy({ styles: inlineStyleHashes(page), meta: true }));
   assert.deepEqual([d['style-src'], d['style-src-attr']], [["'self'", ref('a{}'), ref('\nb{}\n')], ["'unsafe-inline'"]]);
-  assert.equal(trustedTypesReportOnly(), "require-trusted-types-for 'script'; trusted-types silinx");
+  // (#7168: Trusted Types enforced, the policy silinx alone, in the header and a <meta> alike)
+  assert.deepEqual([d['require-trusted-types-for'], d['trusted-types']], [["'script'"], ['silinx']]);
+  // (the kill switch, SECURITY.md: enforced, so no report-only policy)
+  assert.deepEqual([TRUSTED_TYPES_ENFORCED, trustedTypesReportOnly()], [true, null]);
 });
 
 test('#487 contentSecurityPolicy: the server\'s header and a page\'s <meta> (no frame-ancestors), extra origins', () => {
@@ -50,6 +53,9 @@ test('#487 contentSecurityPolicy: the server\'s header and a page\'s <meta> (no 
     'base-uri': ["'none'"],
     'frame-ancestors': ["'none'"],
     'form-action': ["'self'"],
+    // (#7168: Trusted Types enforced)
+    'require-trusted-types-for': ["'script'"],
+    'trusted-types': ['silinx'],
   });
   const meta = directives(contentSecurityPolicy({ hashes: ["'sha256-y'"], scripts: ['https://a.test'], connect: ['https://a.test'], meta: true }));
   assert.equal(meta['frame-ancestors'], undefined);
@@ -57,6 +63,13 @@ test('#487 contentSecurityPolicy: the server\'s header and a page\'s <meta> (no 
   // (the static editions' workers start from Blobs, under the page's policy: 'unsafe-eval' kept there, #4741)
   assert.deepEqual(directives(contentSecurityPolicy({ hashes: ["'sha256-y'"], meta: true, evalInWorkers: true }))['script-src'], ["'self'", "'unsafe-eval'", "'wasm-unsafe-eval'", "'sha256-y'"]);
   assert.deepEqual(meta['connect-src'], ["'self'", 'https://api.github.com', 'https://raw.githubusercontent.com', 'https://registry.npmjs.org', 'https://gitlab.com', ...TRACKER_SOURCES, 'https://a.test']);
+  assert.deepEqual([meta['require-trusted-types-for'], meta['trusted-types']], [["'script'"], ['silinx']], 'a <meta> enforces Trusted Types too');
+  // (#7168: the local server's scripts' policy, which governs the Workers started from them: the page's, with
+  // 'unsafe-eval' for the code they run through scriptFunction, and Trusted Types)
+  const worker = directives(workerCsp());
+  assert.deepEqual(worker['script-src'], ["'self'", "'unsafe-eval'", "'wasm-unsafe-eval'"]);
+  assert.deepEqual([worker['require-trusted-types-for'], worker['trusted-types']], [["'script'"], ['silinx']]);
+  assert.deepEqual(worker['connect-src'], header['connect-src']);
 });
 
 test('#487 withMetaCsp / metaCsp / addSources: the <meta> first in <head>, replaced in place, quotes escaped', () => {

@@ -894,6 +894,10 @@ export const chromeOnly = BROWSER === 'chrome' ? undefined : `needs the Chrome D
 // the scripts every page starts with
 function initScripts({ updateCheck, build, ui }) {
   return [
+    // the application's own Trusted Types policy, `silinx` (core/trusted-types.js), kept when it makes it, for the
+    // tests' own HTML and Workers in the page (__tt.html, __tt.url): the pages enforce Trusted Types (#7168), and no
+    // other policy can be made there
+    "if (self.trustedTypes) { const make = trustedTypes.createPolicy.bind(trustedTypes); trustedTypes.createPolicy = (name, rules) => { const p = make(name, rules); if (name === 'silinx') window.__silinxPolicy = p; return p; }; window.__tt = { html: (s) => window.__silinxPolicy.createHTML(s), url: (s) => window.__silinxPolicy.createScriptURL(String(s)) }; }",
     // a Content-Security-Policy violation (the server's header, the static editions' <meta>, #487) is a
     // console error, which fails the test, in every browser; a report-only policy's (the local server's Trusted Types,
     // #6926: reported while the pages' sinks move onto the policy) is none
