@@ -1629,7 +1629,8 @@ including file's messages name the including file.
   `$sformatf` and printed by `%s`. Its methods: `len`, `getc`, `putc`, `toupper`, `tolower`, `compare`, `icompare`,
   `substr`, `atoi`, `atohex`, `atooct`, `atobin`, `atoreal`, and those that replace it, `itoa`, `hextoa`, `octtoa`,
   `bintoa`, `realtoa`, statements. An index or a range outside the string changes nothing (`putc`) or gives `""`
-  (`substr`), as the standard says. A Verilog-2001 design may still name a net `string`.
+  (`substr`), as the standard says. A `parameter string` or `localparam string`, `localparam string P = "+V=";`, is
+  text too (`P.len()` 3, #9052). A Verilog-2001 design may still name a net `string`.
 - **Dynamic arrays and queues** (IEEE 1800 7.5, 7.10): `T d[]` and `T q[$]`, bounded `T q[$:max]`, empty at first. An
   element is read and written by index, `$` the last one (`q[$]`, `q[$-1]`); a read outside gives the element's default,
   a write outside changes nothing. `q[a:b]` is a slice; `{}`, `{q, x}` and `{x, q}` build a queue; `new[n]` and
@@ -1639,11 +1640,13 @@ including file's messages name the including file.
   the element). A bounded queue keeps its first `max + 1` elements. `foreach` runs over them, and `$size`, `$left`
   (0), `$right` (the last index), `$low`, `$high` and `$increment` (-1) answer for them as they run.
 - **Associative arrays** (IEEE 1800 7.8, 7.9): `T m[K]`, keyed by a string (`[string]`), an integral type (`[int]`,
-  `[int unsigned]`, #8665, `[byte]`, a typedef) or any integral value (`[*]`), empty at first. `m[k]` reads an element (the default for a key it
+  `[int unsigned]`, #8665, `[byte]`, a typedef), any integral value (`[*]`), a class's handle (`bit succ[node]`) or a
+  process (`bit pend[process]`, #8665), empty at first. `m[k]` reads an element (the default for a key it
   has not) and `m[k] = v` writes one, adding its key. The methods are `num()` and `size()`, `exists(k)`, `delete()`,
   `delete(k)`, and `first(k)`, `last(k)`, `next(k)` and `prev(k)`, which write the key found into `k` and give 1, or
   give 0 and leave `k` as it was. The keys are in order: integral ones by value (signed by the key's type, `[*]`'s as
-  written), strings by their characters. `foreach (m[k])` runs over the keys in that order. An associative array's
+  written), strings by their characters, handles in the order their objects were made (null first). A class's
+  property may be one: `h.succ[k] = 1`, `foreach (h.m[k])`. `foreach (m[k])` runs over the keys in that order. An associative array's
   elements may be associative arrays, queues or structs (#9032): `m[a][b] = v` writes through its keys (adding them),
   `m[a][b]` reads (the default where a key is missing, none added), and an element's methods and fields are its own,
   `m[a][b].exists(k)`, `m[a].delete(k)`, `w[a].push_back(x)` of `int w[string][$]`, `s[k].state`. Synthesis refuses them.
@@ -1695,8 +1698,9 @@ including file's messages name the including file.
   B, its overrides too) as the object's class has it, when it runs, through any handle and in B's own methods;
   `super.m()` calls B's. A `virtual class` makes no object (`new` refused); its `pure virtual` methods are prototypes,
   which each class that extends it and is not virtual implements, else an error at that class. Errors: a base that is no
-  class, a handle of B assigned to one of D (`$cast` named), handles of unrelated classes compared or cast, `$cast` of
-  values, a pure virtual method in a class that is not virtual or called through `super`, a base's constructor's
+  class, a handle of B assigned to one of D (`$cast` named), handles of unrelated classes compared or cast (in a
+  library's file, UVM's, such a `$cast` fails when it runs instead: a branch its specializations never take, #8665),
+  `$cast` of values but to an enumeration (below), a pure virtual method in a class that is not virtual or called through `super`, a base's constructor's
   missing arguments.
 - **A class's qualifiers** (#8804, IEEE 1800 8.9–8.12, 8.18, 8.24, 8.27): a `static` property is one for its class and
   the classes that extend it, at its initial value when each run starts (a constant; or any expression, a static
@@ -1712,7 +1716,13 @@ including file's messages name the including file.
   after the class (the same kind and number of arguments; a constructor's `function C::new(…)`, with no return type;
   in a package too, the body after the class, #8665), automatic as the class's methods are (its variables'
   initializers run at each call, #8665). `typedef class C;` names a class defined later, so that
-  classes may hold handles of each other. `new h` makes a copy of h's object: its properties' values, a handle among
+  classes may hold handles of each other; in a package, its functions may call C's methods, a class may extend C, and C
+  may be a typedef of a specialization, `typedef box #(int) C;`, all before C is written (UVM's globals call
+  `uvm_root`'s methods): what uses C is bound again at the package's end, and its classes' static initializers run
+  then (#8665). A property's initializer is worked out as the object is made, before the constructor's body, in the
+  order the properties are declared, `this` the new object: it may read the properties before it and call a method,
+  `int c = twice(b) + a;`, `helper h = new(nm);` (#8665). A class's `localparam` and `parameter`, `localparam string
+  prefix = "+V=";`, are constants of its scope, `C::prefix` outside it (#8665). `new h` makes a copy of h's object: its properties' values, a handle among
   them the same object (a shallow copy). Errors: a local or protected member used outside, a const property assigned,
   a static method that uses a property, a static constructor or virtual method, an extern method with no body or not
   as its prototype, a typedef class not defined, `new` of a value; at run time a copy of null.
@@ -1761,6 +1771,25 @@ including file's messages name the including file.
   `g`'s instance, "expected 'end' but found 'return'").
 - **do … while** (#8665, IEEE 1800-2017 12.7.5): `do s while (c);` runs `s`, then again while `c` holds; `c` is not
   evaluated before the first time. `do` is still a Verilog-2001 name where a statement does not start with it.
+- **break and continue** (#8665, IEEE 1800-2017 12.8): in a `for`, `foreach`, `while`, `do … while`, `repeat` or
+  `forever` loop, `break;` leaves the innermost loop and `continue;` goes on with its next iteration (a `for`'s step
+  run). A Verilog file's warning: "SystemVerilog construct 'break' in a Verilog file: rename it .sv".
+- **Enumerations' methods** (#8665, IEEE 1800-2017 6.19.5): of a variable `e` of an enumeration (a property's too):
+  `e.first()`, `e.last()`, `e.num()`, `e.name()` (the value's name, `""` for a value that is none of them),
+  `e.next(N)` and `e.prev(N)` (the Nth name after or before, wrapping round; N 1 when left out; from a value that is
+  none of them, the type's default). `$cast(e, v)` of an integral value: as a function 1 and `e` assigned when `v` is
+  one of the enumeration's values, else 0 and `e` as it was; as a statement an error at run time ("$cast failed: the
+  value 5 is not one of the enumeration's").
+- **$bits and $typename** (#8665, IEEE 1800-2017 20.6): their argument a value or a type, `$bits(byte)` (8),
+  `$bits(logic [5:0])` (6); `$typename(x)` is the type's name: a class's (its specialization's, `c#(int)`), an integral
+  keyword's (`int`, `integer`, `byte`, `shortint`, `longint`), else its packed form, `bit [3:0]`, `logic signed [7:0]`,
+  `logic`, and `string`, `real`.
+- **Calls and constants** (#9055, #8665): a call whose function is pure (it reads and writes no signal, delays and
+  waits for nothing, and calls no system task, no class's operation and no impure function) and whose arguments are
+  constants is worked out once, at elaboration; any other runs each time it is called. A Verilog subprogram's body is
+  bound where it is first called, up to 16 calls deep; past that, once its outermost caller's is (UVM's calls nest 51
+  levels deep). Calls nest at most 64 levels deep in Verilog, 32 in VHDL: the call past the limit is an error at it ("calls nested more than 64 levels deep (a function calling another, that calls
+  another…)").
 - **Arguments by name** (#8665, IEEE 1800-2017 13.5.4): a call to a function, a task, a class's method, a static method
   or `new` may give its arguments by name, `f(.b(5), .a(1))`, after the positional ones, `f(7, .s("q"))`; `.b()` is
   `b`'s default. Errors: a name the subroutine has not ("'f' has no parameter 'c'"), an argument given twice ("parameter

@@ -5,6 +5,7 @@ import { basedToBits } from './lexer.js';
 import { MAX_NESTING, NESTING_MESSAGE } from '../util.js';
 
 const bin = (o, a, b) => ({ op: 'binary', o, a, b });
+const SYS_TYPE_WORDS = new Set(['byte', 'shortint', 'int', 'longint', 'bit', 'logic', 'reg', 'integer', 'time', 'real', 'realtime', 'shortreal', 'string']);
 const copy = e => structuredClone(e);
 /** `a` inside the set `items` (Parser's insideItem's) as an expression: its items' matches or'ed. */
 export function insideExpr(a, items) {
@@ -115,7 +116,10 @@ export const exprMethods = {
       if (!this.is('(', this.peek()) && !SYS_NOARG.has(t.v)) { this.next(); return { op: 'ref', name: t.v }; }
       this.next();
       const args = [];
-      if (this.accept('(')) { if (!this.is(')')) do { args.push(this.expr()); } while (this.accept(',')); this.expect(')'); }
+      // (a type's keyword as an argument, $bits(byte), $bits(bit [3:0]): the type, #8665)
+      // (a type: $bits(byte), $typename(logic [3:0]); logic and reg, keywords, before dataType's packed dimensions)
+      const arg = () => (SYS_TYPE_WORDS.has(this.tok.v) && this.tok.t !== 'str' && [')', ',', '[', 'signed', 'unsigned'].some(v => this.is(v, this.peek())) ? { op: 'type', type: (this.isAny('logic', 'reg') && this.next(), this.dataType()) } : this.expr());
+      if (this.accept('(')) { if (!this.is(')')) do { args.push(arg()); } while (this.accept(',')); this.expect(')'); }
       return { op: 'call', name: t.v, args };
     }
     if (this.is('(')) {

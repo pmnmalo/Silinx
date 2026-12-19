@@ -88,7 +88,8 @@ dynamic array is sized with `d = new[n]`. Both have `size()` and run in `foreach
 SSim shows them as text in the Objects panel, the waves and `show value`: a string as `"hi"`, a queue as `'{3, 4}`,
 an associative array as `'{"add":3, "sub":1}`.
 
-An associative array (`int count[string]`, `byte mem[int]`) holds values by key: `count["add"] += 1` adds the key if it
+An associative array (`int count[string]`, `byte mem[int]`, `bit seen[node]` keyed by a class's handle, `bit
+waiting[process]` by a process) holds values by key: `count["add"] += 1` adds the key if it
 is new, `count.exists("sub")` asks for one, `count.num()` counts them, and `foreach (count[op])` runs over the keys in
 order, as do `first`, `next`, `last` and `prev`.
 
@@ -178,7 +179,9 @@ initial value may be a call, `static bit done = register();`, made before time 0
 `protected` members are hidden from the rest of the test bench, a `const` property is set once, by its constructor;
 an `extern` method's body is written after the class, as `function C::f(…)` (a constructor's as `function C::new(…)`),
 automatic as the class's methods;
-`typedef class C;` names a class written later, and `new h` copies h's object.
+`typedef class C;` names a class written later (in a package, its functions may already call C's methods), and `new h`
+copies h's object. A property's initial value may use the properties before it and call the class's methods, `int c =
+twice(b);`, and a class may declare its own constants, `localparam string prefix = "+V=";`, `C::prefix` outside it.
 
 An argument of a function, a task, a constructor or a method may have a default value, `function int f(int a, int b =
 10);`: a call may leave it out, `f(1)`, or empty, `f(1, , 3)`.
@@ -197,8 +200,14 @@ wait for it to end.
 
 A streaming concatenation packs values into a stream of bits and unpacks it: `{<< 8 {w}}` reverses `w`'s bytes,
 `bytes = {>> {word}}` splits a word into a dynamic array of bytes, `{>> {a, b}} = word` shares it out, and
-`{>> {strings}}` joins a queue of strings. A loop may test its condition at its end, `do … while (c);`, and a call may
-give its arguments by name, `f(.size(4), .name("x"))`, the others their defaults.
+`{>> {strings}}` joins a queue of strings. A loop may test its condition at its end, `do … while (c);`, leave early,
+`break;`, or go on with its next turn, `continue;`, and a call may give its arguments by name, `f(.size(4),
+.name("x"))`, the others their defaults.
+
+An enumeration's variable knows its names: `state.name()` is `"IDLE"`, `state.next()` the next value (round to the
+first after the last), `state.first()`, `state.last()`, `state.num()`; `$cast(state, n)` gives it the number `n` when
+`n` is one of its values (else 0, the variable as it was). `$bits(byte)` is 8, and `$typename(x)` is the name of
+`x`'s type, `"int"`, `"logic [3:0]"`, or its class's.
 
 A time is written with its unit, `#5ns` or `timeout = 2ms`. `real'(n)` makes a count a real, so `real'(hits) / total` divides as reals. An associative array may hold associative arrays or queues,
 `int seen[string][string];`, written `seen[a][b] = 1` and asked `seen[a].exists(b)`.

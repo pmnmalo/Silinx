@@ -492,6 +492,14 @@ class Parser {
         dims.push({ dyn: 'assoc', key });
         continue;
       }
+      // (keyed by a built-in class's handles, bit pending[process], #8665)
+      if (['process', 'mailbox', 'semaphore'].includes(this.tok.v) && this.tok.t === 'id' && !this.typeNames.has(this.tok.v) && this.is(']', this.peek())) {
+        this.svUse('[type]');
+        const key = { kind: 'named', name: this.tok.v, builtin: this.next().v };
+        this.expect(']');
+        dims.push({ dyn: 'assoc', key });
+        continue;
+      }
       const left = this.expr();
       if (this.accept(':')) { const right = this.expr(); this.expect(']'); dims.push({ left, right, dir: null }); continue; }
       this.expect(']');
@@ -519,7 +527,7 @@ class Parser {
       this.accept('signed');
       // (two: a 2-state type's, its variables 0 at first and an x or z written to them 0, #8805)
       if (t.v === 'int' && !unsigned) return { kind: 'integer', range: null, two: true };
-      return { kind: 'logic', range: { left: { op: 'int', value: String(ATOMS[t.v] - 1) }, right: { op: 'int', value: '0' }, dir: null }, signed: !unsigned, two: true };
+      return { kind: 'logic', range: { left: { op: 'int', value: String(ATOMS[t.v] - 1) }, right: { op: 'int', value: '0' }, dir: null }, signed: !unsigned, two: true, atom: t.v };
     }
     if (this.isWord('struct') || this.isWord('union')) return this.structType();
     if (this.isWord('virtual')) return this.virtualType();

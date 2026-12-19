@@ -40,7 +40,12 @@ export const STMT_NESTING_MESSAGE = `statement nested more than ${MAX_NESTING} l
 // 22, in every run (#3612). 32: there they bind and simulate in every run, still with 800 KB. A call past it is an
 // error of the file at the call.
 export const MAX_CALL_NESTING = 32;
-export const CALL_NESTING_MESSAGE = `calls nested more than ${MAX_CALL_NESTING} levels deep (a function calling another, that calls another…)`;
+// A Verilog subprogram's body past 16 levels is bound from the top once its caller's is (elab-call.js's DEFER_DEPTH, #8665:
+// UVM's calls nest 51 levels deep): its calls nest at most MAX_VLOG_CALL_NESTING levels, which the walks that follow them
+// (their reads and writes, their purity) and their simulation take.
+export const MAX_VLOG_CALL_NESTING = 64;
+export const callNestingMessage = n => `calls nested more than ${n} levels deep (a function calling another, that calls another…)`;
+export const CALL_NESTING_MESSAGE = callNestingMessage(MAX_CALL_NESTING);
 // The largest object (#3555): a vector's width, an array's elements times their width (an array of arrays: every
 // level's), a record's fields, a string's characters (8 bits each), an expression's result (a concatenation, a
 // replication). The repository's widest is 40 960 bits (a memory of 4096 elements of 10 bits); the largest block RAM

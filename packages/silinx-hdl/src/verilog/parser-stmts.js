@@ -167,6 +167,13 @@ export const stmtMethods = {
         this.error('wait_order is not supported: wait for each event in turn, @(a); @(b);');
         throw new Sync();
       }
+      // (break / continue: the innermost loop left, or its next pass; VHDL's exit / next, IEEE 1800-2017 12.8, #8665)
+      if ((this.isWord('break') || this.isWord('continue')) && this.is(';', this.peek())) {
+        const kind = this.next().v === 'break' ? 'exit' : 'next';
+        this.svUse?.(`${kind === 'exit' ? 'break' : 'continue'}`);
+        this.next();
+        return { kind };
+      }
       if (this.is('disable') && this.is('fork', this.peek())) { this.next(); this.next(); this.expect(';'); return { kind: 'disablefork' }; }
       if (this.is('disable')) {   // disable <named block | task>
         this.next();

@@ -12,7 +12,7 @@ import { parse as parseVhdl } from '../core/vhdl/parser.js';
 import { parse as parseVerilog } from '../core/verilog/parser.js';
 import { synthesisInput } from '../core/synth-front.js';
 import { translateSource } from '../core/translate.js';
-import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING } from '../packages/silinx-hdl/src/util.js';
+import { MAX_VLOG_CALL_NESTING, callNestingMessage } from '../packages/silinx-hdl/src/util.js';
 
 const N = 20000;
 const val = i => (i * 3) % 1000;   // (the value of branch i)
@@ -206,14 +206,14 @@ test('#2577 Verilog: an error in an else if\'s condition makes that else if a nu
 });
 
 // (an expression of 20 000 terms no longer throws, #3375, nor one nested 4000 levels deep, the parser's error, #3395, nor a
-// constant of 20 000 functions, each calling the next: calls nested past MAX_CALL_NESTING are an error at the call past
-// the limit, #3508)
+// constant of 20 000 functions, each calling the next: calls nested past Verilog's MAX_VLOG_CALL_NESTING are an error at
+// the call past the limit, #3508, #8665)
 test('#2577 #3508 a constant of 20 000 functions, each calling the next: simulate\'s design error at the call past the limit, not thrown', () => {
   const n = 20000;
   const fns = Array.from({ length: n }, (_, i) => `function integer f${i}(input integer x); f${i} = ${i < n - 1 ? `f${i + 1}(x) + 1` : 'x'}; endfunction`);
   const text = `module t;\n${fns.join('\n')}\nlocalparam P = f0(1);\ninitial $display("%0d", P);\nendmodule\n`;
   const r = simulate([{ path: 't.v', text }], 't');
   assert.equal(r.sim, null);
-  // (the call past MAX_CALL_NESTING, f31's of f32 on line 33; the constant then not declared where it is written)
-  assert.deepEqual(r.errors.map(e => `${e.file}:${e.line} ${e.severity}: ${e.message}`), [`t.v:${MAX_CALL_NESTING + 1} error: ${CALL_NESTING_MESSAGE}`, `t.v:${n + 3} error: 'P' is not declared`]);
+  // (the call past the limit, f63's of f64 on line 65; the constant then not declared where it is written)
+  assert.deepEqual(r.errors.map(e => `${e.file}:${e.line} ${e.severity}: ${e.message}`), [`t.v:${MAX_VLOG_CALL_NESTING + 1} error: ${callNestingMessage(MAX_VLOG_CALL_NESTING)}`, `t.v:${n + 3} error: 'P' is not declared`]);
 });

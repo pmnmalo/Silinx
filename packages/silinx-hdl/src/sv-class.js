@@ -88,19 +88,32 @@ class ClassScope extends Scope {
 // (the specializations' methods checked once no class is being declared: theirs may call one still being built, as
 // uvm_resource_db #(T)'s call uvm_resource_db_implementation_t #(T)::get_imp(), made while the latter is declared, #8665)
 // (what waits for every class being declared: a specialization's checks, static initializers, #8665)
-let declaring = 0;
+// (and, in a package, until its end: a class it declares later, by typedef class, is declared by then, #8665)
+let declaring = 0, held = 0;
 const toCheck = [];
-const drain = () => { while (!declaring && toCheck.length) toCheck.shift()(); };
+const drain = () => { while (!declaring && !held && toCheck.length) toCheck.shift()(); };
+export const hold = () => { held++; };
+/** A package's end: what waited for it done, each error said by report(e) (true: said). */
+export function release(report) {
+  held = Math.max(0, held - 1);
+  while (!declaring && !held && toCheck.length) { try { toCheck.shift()(); } catch (e) { if (!report?.(e)) throw e; } }
+}
 const later = f => (toCheck.push(f), drain());
 export function declareClass(E, d) {
   declaring++;
-  try { declareClass0(E, d); } finally { declaring--; }
+  try { declareClass0(E, d); } catch (e) {
+    // (a package's class that uses one declared later by typedef class: declared again at the package's end, #8665;
+    // until then a typedef class's)
+    const t = e.waitFor && E.waits && d.kind === 'class' && !d.params ? E.sc.local?.(d.name)?.t : null;
+    if (t?.kind === 'class' && !t.cls.pending) { t.cls.pending = d.loc; const s = t.cls.base?.subs; if (s?.includes(t.cls)) s.splice(s.indexOf(t.cls), 1); }
+    throw e;
+  } finally { declaring--; }
   drain();
 }
 function declareClass0(E, d) {
   // (a parameterized class: its template, a class for each list of values and types it is given, #8804)
-  if (d.params) { E.sc.def(d.name, { kind: 'type', t: { kind: 'classtpl', tpl: { d, E, specs: new Map() }, w: 0 } }); return; }
   const prev = E.sc.local?.(d.name) ?? E.sc.map?.get(d.name);
+  if (d.params) { E.sc.def(d.name, { kind: 'type', t: { kind: 'classtpl', tpl: { d, E, specs: new Map() }, w: 0 } }); return; }
   const fwd = prev?.kind === 'type' && prev.t?.kind === 'class' && prev.t.cls.pending ? prev.t : null;
   if (d.kind === 'classfwd') {
     if (!prev) E.sc.def(d.name, { kind: 'type', t: { kind: 'class', cls: { name: d.name, pending: d.loc, props: [], statics: new Map(), methods: new Map(), subs: [] }, w: 0 } });
@@ -110,7 +123,7 @@ function declareClass0(E, d) {
   if (d.base) {
     const be = E.sc.lookup(d.base);
     const bt = be?.kind === 'type' && (be.t?.kind === 'classtpl' || d.baseParams) ? specialize(E, be.t, d.baseParams || [], d.base, d.loc) : be?.t;
-    if (be?.kind !== 'type' || bt?.kind !== 'class' || bt.cls.pending) throw new ElabError(`class '${d.name}' extends '${d.base}', which is not a class${bt?.cls?.pending ? ' declared yet' : ''}`, d.loc);
+    if (be?.kind !== 'type' || bt?.kind !== 'class' || bt.cls.pending) throw Object.assign(new ElabError(`class '${d.name}' extends '${d.base}', which is not a class${bt?.cls?.pending ? ' declared yet' : ''}`, d.loc), { waitFor: bt?.cls?.pending ? bt.cls : null });
     base = bt.cls;
   }
   // (a derived class's object: its base's properties first, at the same places, then its own; its methods its base's,
@@ -128,7 +141,7 @@ function declareClass0(E, d) {
   cls.CE = CE;
   if (base) sc.def('super', { kind: 'super', t: { kind: 'class', cls: base, w: 0 } });
   const own = new Set(), late = [];
-  // (its typedefs: types of its scope, and C::t outside it, as its static properties, #8665)
+  // (its typedefs and constants: types of its scope, and C::t outside it, as its static properties, #8665)
   for (const td of d.typedefs ?? []) { bindDecl(CE, td); const ent = sc.local(td.name); if (ent) E.sc.def(`${d.name}::${td.name}`, ent); }
   for (const p of d.props) {
     if (own.has(p.name)) throw new ElabError(`'${p.name}' is declared twice in class '${d.name}'`, p.loc);
@@ -230,9 +243,14 @@ function access(E, owner, q, what, loc) {
  * others their defaults), used as name: the same class for the same values and types (IEEE 1800-2017 8.25).
  */
 export function specialize(E, t, args, name, loc, check = false) {
+  const into = adopt; adopt = null;
   if (t?.builtin) return builtinType(E, t.builtin, args, loc);   // (mailbox, mailbox #(T), semaphore: #8814)
   if (t?.kind === 'class' && t.cls.tpl) t = t.cls.tpl;   // (C #(…) in C, whose name there is its specialization's, #8665)
-  if (t?.kind !== 'classtpl') throw new ElabError(`'${name}' is not a parameterized class: #(…) gives a parameterized class's parameters`, loc);
+  if (t?.kind !== 'classtpl') {
+    const e = new ElabError(`'${name}' is not a parameterized class: #(…) gives a parameterized class's parameters`, loc);
+    if (t?.kind === 'class' && t.cls.pending) e.waitFor = t.cls;   // (declared by typedef class: a typedef waits for it, #8665)
+    throw e;
+  }
   const { d, E: TE, specs } = t.tpl;
   if (args.length > d.params.length) throw new ElabError(`class '${d.name}' has ${d.params.length} parameter(s), given ${args.length}`, loc);
   const sc = Object.assign(new Scope(TE.sc), { params: true }), key = [], shown = [];
@@ -260,11 +278,12 @@ export function specialize(E, t, args, name, loc, check = false) {
     const label = `${d.name}#(${shown.join(', ')})`;
     const SE = { ...TE, sc };
     // (declared first, as by typedef class, and kept: its own members may name it, typedef C #(T) this_type, #8665)
-    declareClass(SE, { kind: 'classfwd', name: d.name, loc: d.loc });
+    if (into) sc.def(d.name, { kind: 'type', t: { kind: 'class', cls: into, w: 0 } });   // (typedefClass's)
+    else declareClass(SE, { kind: 'classfwd', name: d.name, loc: d.loc });
     const st = sc.local?.(d.name) ?? sc.map.get(d.name);
     specs.set(k, st.t);
     st.t.cls.tpl = t;
-    declareClass(SE, { ...d, params: null });
+    try { declareClass(SE, { ...d, params: null }); } catch (e) { specs.delete(k); throw e; }   // (not kept half made, #8665)
     st.t.cls.name = label;
     st.t.cls.tname = d.name;
     // (its methods checked once, in the class its defaults give: the others' are bound when they are called, #8665)
@@ -273,9 +292,19 @@ export function specialize(E, t, args, name, loc, check = false) {
   if (!check) specs.get(k).cls.startInits?.();
   return specs.get(k);
 }
+// typedef C #(…) name; where typedef class name; came first (uvm_event_pool, #8665): the specialization made in the
+// forward's class, which handles declared before hold; one made before, copied into it
+let adopt = null;
+export function typedefClass(E, fwd, ts) {
+  adopt = fwd.cls;
+  let t;
+  try { t = elabType(E, ts); } finally { adopt = null; }
+  if (t?.kind === 'class' && t.cls !== fwd.cls && fwd.cls.pending) { Object.assign(fwd.cls, t.cls); delete fwd.cls.pending; }
+  return t;
+}
 const typeIds = new WeakMap();
 let typeCount = 0;
-export const typeKey = t => (t.kind === 'class' ? `class:${typeIds.get(t.cls) ?? typeIds.set(t.cls, ++typeCount).get(t.cls)}` : JSON.stringify(t, (k, v) => (typeof v === 'bigint' ? String(v) : k === 'cls' ? undefined : v)));
+export const typeKey = t => (t.kind === 'class' ? `class:${typeIds.get(t.cls) ?? typeIds.set(t.cls, ++typeCount).get(t.cls)}` : JSON.stringify(t, (k, v) => (typeof v === 'bigint' ? String(v) : k === 'cls' || k === 'atom' ? undefined : v)));   // (byte: bit signed [7:0]'s)
 export const typeShown = t => (t.kind === 'class' ? t.cls.name : t.name ?? (t.kind === 'str' ? 'string' : t.kind === 'logic' ? `logic${t.s ? ' signed' : ''} [${t.w - 1}:0]` : t.kind));
 
 /** The classes declared by decls in E: each method of each bound (its errors at its line), as a call would. */
@@ -404,7 +433,9 @@ export function newNode(E, e, t, loc) {
     if (!E.cls || !isA(E.cls, cls.cover.outer)) throw new ElabError(`covergroup '${cls.name}' is made by new in a method of class '${cls.cover.outer.name}'`, loc);
     e = { ...e, args: [{ op: 'ref', name: 'this' }, ...e.args] };
   }
-  const init = cls.props.map(p => (p.init ? bindExpr(p.CE, p.init, p.t, p.loc) : null));
+  // (in its class, this the object being made: a property's initializer may read those before it, call a method, #8665)
+  const cur = { kind: 'node', node: { k: 'svc', op: 'icur', t } };
+  const init = cls.props.map(p => (p.init ? bindExpr({ ...p.CE, sc: Object.assign(new Scope(p.CE.sc), { map: new Map([['this', cur]]) }) }, p.init, p.t, p.loc) : null));
   const ent = cls.methods.get('new');
   let ctor = null;
   if (ent) {
@@ -441,8 +472,14 @@ export function checkHandle(t, vt, loc, target, E) {
 export function castNode(E, args, loc, stmt) {
   if (args.length !== 2) throw new ElabError('$cast takes two arguments: the destination and the source', loc);
   const target = bindLvalue(E, args[0], loc), src = bindExpr(E, args[1], null, loc);
+  // (to an enumeration: the value when it is one of its names', IEEE 1800-2017 6.24.2, #8665)
+  if (target.t.enum && !isHandle(src.t) && src.t.kind !== 'str' && src.t.kind !== 'real') {
+    const node = { k: 'svc', op: 'ecast', target, src, stmt, vals: target.t.enum.map(it => it.val), t: stmt ? target.t : BIT1 };
+    return stmt ? { k: 'asg', target, value: node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc } : node;
+  }
   if (target.t.kind !== 'class' || !isHandle(src.t)) throw new ElabError('$cast converts a class handle to a handle of another class here', loc);
-  if (src.t.kind === 'class' && !isA(src.t.cls, target.t.cls) && !isA(target.t.cls, src.t.cls)) throw new ElabError(`$cast of a handle of class '${src.t.cls.name}' to class '${target.t.cls.name}': neither derives from the other`, loc);
+  // (a library's: failing when it runs, as UVM's in a branch its specializations never take, #8665)
+  if (src.t.kind === 'class' && !isA(src.t.cls, target.t.cls) && !isA(target.t.cls, src.t.cls) && !E.library) throw new ElabError(`$cast of a handle of class '${src.t.cls.name}' to class '${target.t.cls.name}': neither derives from the other`, loc);
   const node = { k: 'svc', op: 'cast', target, src, stmt, t: stmt ? target.t : BIT1 };   // (its class target.t.cls)
   return stmt ? { k: 'asg', target, value: node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc } : node;
 }
@@ -457,6 +494,7 @@ export function evalSvc(n, ctx) {
       return o.f[n.i];
     }
     case 'cur': return ctx.newObj;
+    case 'icur': return ctx.initObj;
     case 'rself': return ctx.rndSelf;   // (the object randomize() solves for: its constraints' this, #8665)
     case 'bnew': case 'bcall': return evalBuiltin(n, ctx, () => newId(ctx));
     case 'pself': case 'pcall': return evalProcess(n, ctx);   // (process::self(), p.status(), #8665)
@@ -474,6 +512,16 @@ export function evalSvc(n, ctx) {
       const o = evalE(n.obj, ctx);
       if (!o.cls) throw new SimError(`null handle: its virtual method '${n.name}' called`);
       return evalE(n.alts.find(([set]) => set.has(o.cls))[1], ctx);
+    }
+    case 'ecast': {
+      const v = evalE(n.src, ctx), w = V.resize(v, n.target.t.w, n.target.t.s);
+      if (v.x || !n.vals.some(x => V.toBig(x) === V.toBig(V.resize(v, x.w, x.s)))) {
+        if (n.stmt) throw new SimError(`$cast failed: ${v.x ? 'an unknown value' : `the value ${V.toBig(v)}`} is not one of the enumeration's`);
+        return V.ZERO;
+      }
+      if (n.stmt) return w;
+      doAssign({ target: n.target, value: { k: 'c', val: w, t: n.target.t }, nb: false }, ctx);
+      return V.ONE;
     }
     case 'cast': {
       const o = evalE(n.src, ctx);
@@ -493,7 +541,10 @@ export function evalSvc(n, ctx) {
     case 'new': {
       const cls = n.t.cls;
       const id = newId(ctx);
-      const o = { cls, id, f: cls.props.map((p, k) => (n.init[k] ? evalE(n.init[k], ctx) : defaultValue(p.t, 'verilog'))) };
+      const o = { cls, id, f: cls.props.map(p => defaultValue(p.t, 'verilog')) };
+      const si = ctx.initObj;   // (its initializers' this: in order, on the object, #8665; not the constructor's arguments')
+      ctx.initObj = o;
+      try { n.init.forEach((e, k) => { if (e) o.f[k] = evalE(e, ctx); }); } finally { ctx.initObj = si; }
       if (n.ctor) {
         const saved = ctx.newObj;
         ctx.newObj = o;

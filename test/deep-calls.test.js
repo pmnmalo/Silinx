@@ -1,8 +1,8 @@
 // Calls nested in calls (#3508): a constant computed by a function that calls the next one, thousands deep, overflowed
 // the elaboration's stack (each call's subprogram bound inside its caller's binding: past about 230 functions of one
 // statement, past about 100 whose call sits in an if, a for and a case), thrown out of elaborate. The elaboration
-// binds calls nested MAX_CALL_NESTING (32, #3612) levels deep; a call past it is one error of its file at that call, never a
-// throw. A chain of functions MAX_CALL_NESTING long, each call in an if, a loop and a case and in parentheses, in VHDL
+// binds calls nested MAX_CALL_NESTING (32, #3612) levels deep, Verilog's MAX_VLOG_CALL_NESTING (64, #8665: its
+// bodies past 16 levels bound from the top); a call past it is one error of its file at that call, never a throw. A chain of functions MAX_CALL_NESTING long, each call in an if, a loop and a case and in parentheses, in VHDL
 // and Verilog: a constant and a value of the simulation computed through it (Check Syntax with no warnings, simulated,
 // the synthesis input with no warnings), its outermost call MAX_NESTING - 6 blocks deep; one function more, and
 // 20 000: the error at the call past the limit, and its place in a package of another file; procedures and tasks the
@@ -13,9 +13,11 @@ import assert from 'node:assert/strict';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
 import { synthesisInput } from '../core/synth-front.js';
-import { MAX_CALL_NESTING, CALL_NESTING_MESSAGE, MAX_NESTING } from '../packages/silinx-hdl/src/util.js';
+import { MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, CALL_NESTING_MESSAGE, MAX_NESTING, callNestingMessage } from '../packages/silinx-hdl/src/util.js';
 
 const DEEP = 20000;
+// (Verilog's: MAX_VLOG_CALL_NESTING, its bodies past 16 levels bound from the top, #8665)
+const LIMIT = { verilog: MAX_VLOG_CALL_NESTING, vhdl: MAX_CALL_NESTING };
 const PARENS = 30, BLOCKS = MAX_NESTING - 6;
 
 // the functions f0 … f(n-1), f(i) = f(i+1)(x) + 1 and the last one x (so f0(x) = x + n - 1), one per line from line
@@ -46,25 +48,26 @@ function checkSyntax(src) {
 }
 
 for (const [lang, make] of [['verilog', verilog], ['vhdl', vhdl]]) {
-  test(`#3508 ${lang}: calls nested ${MAX_CALL_NESTING} deep compute a constant and a simulation's value, check with no warnings, make their synthesis input`, () => {
-    const src = make(MAX_CALL_NESTING);
+  const MAX = LIMIT[lang], MESSAGE = callNestingMessage(MAX);
+  test(`#3508 ${lang}: calls nested ${MAX} deep compute a constant and a simulation's value, check with no warnings, make their synthesis input`, () => {
+    const src = make(MAX);
     assert.deepEqual(checkSyntax(src), []);
     const r = simulate([src], 't');
     assert.deepEqual(r.errors.map(e => e.message), []);
-    assert.deepEqual(r.sim.log.map(l => `${l.kind}: ${l.text}`), [`${lang === 'vhdl' ? 'note' : 'print'}: ${MAX_CALL_NESTING} ${MAX_CALL_NESTING + 1}`]);
+    assert.deepEqual(r.sim.log.map(l => `${l.kind}: ${l.text}`), [`${lang === 'vhdl' ? 'note' : 'print'}: ${MAX} ${MAX + 1}`]);
     // (the synthesis input of a module whose output is computed through the chain)
     const syn = lang === 'vhdl'
       ? { path: 's.vhd', text: `library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\nentity t is port (a : in unsigned(7 downto 0); y : out unsigned(7 downto 0)); end t;\narchitecture a of t is\n${src.fns.slice().reverse().join('\n')}\n  constant P : integer := f0(1);\nbegin\n  y <= a + to_unsigned(P, 8);\nend a;\n` }
       : { path: 's.v', text: `module t(input [7:0] a, output [7:0] y);\n${src.fns.join('\n')}\n  localparam P = f0(1);\n  assign y = a + P;\nendmodule\n` };
     const { text, warnings } = synthesisInput(elaborate(compile([syn]), 't'));
     assert.deepEqual(warnings, []);
-    assert.match(text, new RegExp(`y <?= .*\\ba\\b.* \\+ (8|32)'h${MAX_CALL_NESTING.toString(16)}\\b`), text);
+    assert.match(text, new RegExp(`y <?= .*\\ba\\b.* \\+ (8|32)'h${MAX.toString(16)}\\b`), text);
   });
 
-  test(`#3508 ${lang}: calls nested ${MAX_CALL_NESTING + 1} and ${DEEP} deep, one error at the call past the limit, never thrown`, () => {
-    for (const n of [MAX_CALL_NESTING + 1, DEEP]) {
+  test(`#3508 ${lang}: calls nested ${MAX + 1} and ${DEEP} deep, one error at the call past the limit, never thrown`, () => {
+    for (const n of [MAX + 1, DEEP]) {
       const src = make(n);
-      const at = `${src.path}:${src.line(MAX_CALL_NESTING - 1)}:${callCol(src.fns[MAX_CALL_NESTING - 1], MAX_CALL_NESTING - 1)}`;
+      const at = `${src.path}:${src.line(MAX - 1)}:${callCol(src.fns[MAX - 1], MAX - 1)}`;
       const lib = compile([src]);
       assert.deepEqual(lib.errors, []);
       const d = elaborate(lib, 't');
@@ -72,10 +75,10 @@ for (const [lang, make] of [['verilog', verilog], ['vhdl', vhdl]]) {
       // statement that writes it)
       const write = `${src.path}:${n + (lang === 'vhdl' ? 10 : 6) + 2 * BLOCKS}:5 error: '${lang === 'vhdl' ? 'p' : 'P'}' is not declared`;
       assert.deepEqual(d.diags.map(e => `${e.file}:${e.line}:${e.col} ${e.severity}: ${e.message}`),
-        [`${at} error: ${CALL_NESTING_MESSAGE}`, `${at} error: ${CALL_NESTING_MESSAGE}`, write]);
+        [`${at} error: ${MESSAGE}`, `${at} error: ${MESSAGE}`, write]);
       const r = simulate([src], 't');
       assert.equal(r.sim, null);
-      assert.equal(r.errors[0].message, CALL_NESTING_MESSAGE);
+      assert.equal(r.errors[0].message, MESSAGE);
     }
   });
 }
@@ -99,17 +102,17 @@ test('#3508 Verilog tasks and VHDL procedures nested too deep: the error at the 
   const tasks = Array.from({ length: n }, (_, i) => `  task t${i}(inout integer x); begin x = x + 1; ${i < n - 1 ? `t${i + 1}(x);` : ''} end endtask`);
   const v = `module t;\n${tasks.join('\n')}\n  integer k = 0;\n  initial begin t0(k); $display("%0d", k); end\nendmodule\n`;
   const dv = elaborate(compile([{ path: 't.v', text: v }]), 't');
-  const lv = MAX_CALL_NESTING + 1;   // (t(MAX - 1)'s line)
-  assert.deepEqual(dv.diags.map(e => `${e.line}:${e.col} ${e.message}`), [`${lv}:${tasks[MAX_CALL_NESTING - 1].indexOf(`t${MAX_CALL_NESTING}(x)`) + 1} ${CALL_NESTING_MESSAGE}`]);
+  const lv = MAX_VLOG_CALL_NESTING + 1;   // (t(MAX - 1)'s line)
+  assert.deepEqual(dv.diags.map(e => `${e.line}:${e.col} ${e.message}`), [`${lv}:${tasks[MAX_VLOG_CALL_NESTING - 1].indexOf(`t${MAX_VLOG_CALL_NESTING}(x)`) + 1} ${callNestingMessage(MAX_VLOG_CALL_NESTING)}`]);
   const procs = Array.from({ length: n }, (_, i) => `  procedure q${n - 1 - i}(x : inout integer) is begin x := x + 1; ${n - 1 - i < n - 1 ? `q${n - i}(x);` : ''} end procedure;`);
   const h = `entity t is end t;\narchitecture a of t is\nbegin\n  process\n${procs.map(p => `  ${p}`).join('\n')}\n    variable k : integer := 0;\n  begin\n    q0(k); report integer'image(k); wait;\n  end process;\nend a;\n`;
   const dh = elaborate(compile([{ path: 't.vhd', text: h }]), 't');
   const lh = 4 + n - MAX_CALL_NESTING + 1;
   assert.deepEqual(dh.diags.map(e => `${e.line}:${e.col} ${e.message}`), [`${lh}:${procs[n - MAX_CALL_NESTING].indexOf(`q${MAX_CALL_NESTING}(x)`) + 3} ${CALL_NESTING_MESSAGE}`]);
   // (a chain at the limit runs)
-  const ok = Array.from({ length: MAX_CALL_NESTING }, (_, i) => `  task t${i}(inout integer x); begin x = x + 1; ${i < MAX_CALL_NESTING - 1 ? `t${i + 1}(x);` : ''} end endtask`);
+  const ok = Array.from({ length: MAX_VLOG_CALL_NESTING }, (_, i) => `  task t${i}(inout integer x); begin x = x + 1; ${i < MAX_VLOG_CALL_NESTING - 1 ? `t${i + 1}(x);` : ''} end endtask`);
   const r = simulate([{ path: 't.v', text: `module t;\n${ok.join('\n')}\n  integer k = 0;\n  initial begin t0(k); $display("%0d", k); end\nendmodule\n` }], 't');
-  assert.deepEqual([r.errors, r.sim.log.map(l => l.text)], [[], [String(MAX_CALL_NESTING)]]);
+  assert.deepEqual([r.errors, r.sim.log.map(l => l.text)], [[], [String(MAX_VLOG_CALL_NESTING)]]);
 });
 
 // each call with a constant argument and a width depending on it (VHDL binds such a function again for each constant

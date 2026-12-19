@@ -370,6 +370,14 @@ export const refuseMethods = {
       (cls.covergroups ??= []).push(cg);
       return;
     }
+    // (a class's localparam / parameter: a constant of its scope, C::P outside, IEEE 1800-2017 8.25, #8665)
+    if (this.isAny('parameter', 'localparam')) {
+      const loc = this.loc(); this.next();
+      const { type } = this.paramType();
+      do { const name = this.ident(); this.expect('='); (cls.typedefs ??= []).push({ kind: 'const', name, type, value: this.expr(), loc }); } while (this.accept(','));
+      this.expect(';');
+      return;
+    }
     // (a typedef in a class, IEEE 1800-2017 8.4: its type, C::t outside, #8665)
     if (this.isWord('typedef')) { const decls = []; this.typedef(decls); (cls.typedefs ??= []).push(...decls); return; }
     const refused = this.verificationWord();
