@@ -3,7 +3,8 @@
 // Accellera's UVM library through the MCP (#8665 part 3e): a project whose test bench uses UVM (`include "uvm_macros.svh",
 // import uvm_pkg::*) simulated by `simulate` with the library added, as the interface's Simulate does (core/uvm-lib.js
 // withUvm): its test run by run_test, its phases, an objection, uvm_info and the report's summary in the log, no warning.
-// Part 4 (#9087): a test bench with a sequence, a driver, a monitor, a scoreboard, an agent and an environment.
+// Part 4 (#9087): a test bench with a sequence, a driver, a monitor, a scoreboard, an agent and an environment. Part 5
+// (#9113): isqrt-fpga's C function's hardware under a UVM test bench, simulated, and run by `regression` with its others.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -65,4 +66,20 @@ test('#9087 simulate: a UVM test bench with a sequence, a driver, a monitor, a s
   assert.ok(log.includes('print: UVM_INFO sim/tb.sv(88) @ 100: uvm_test_top.env.sb [SB] 4 right, 0 wrong'), log.join('\n'));
   assert.deepEqual(log.filter(l => /UVM_(ERROR|FATAL) :/.test(l)), ['print: UVM_ERROR :    0', 'print: UVM_FATAL :    0']);
   assert.equal(log.at(-1), 'note: simulation finished ($finish) at 100 ns');
+});
+
+// (part 5, #9113: test/fixtures/uvm-isqrt-tb.sv added to a project of isqrt-fpga, the C function's hardware (Silinx HLS)
+// its device: simulate runs it; regression runs it with the example's directed and random benches, all passing)
+test('#9113 simulate and regression: a UVM test bench of isqrt-fpga\'s C function, with its plan\'s two other benches', { timeout: 300000 }, async () => {
+  await ok('new_project_from_example', { example: 'isqrt-fpga', name: 'q' });
+  await ok('write_file', { project: 'q', path: 'sim/tb_isqrt_uvm.sv', text: fs.readFileSync(new URL('./fixtures/uvm-isqrt-tb.sv', import.meta.url), 'utf8') });
+  let r = await ok('simulate', { project: 'q', top: 'tb_isqrt_uvm', time_ns: 20000 });
+  assert.deepEqual([r.data.failed, r.data.warnings], [false, []]);
+  const log = r.data.log.map(l => `${l.kind}: ${l.text}`);
+  assert.ok(log.includes('print: UVM_INFO sim/tb_isqrt_uvm.sv(130) @ 10670: uvm_test_top.env.sb [SB] 32 right, 0 wrong'), log.join('\n'));
+  assert.deepEqual(log.filter(l => /UVM_(ERROR|FATAL) :/.test(l)), ['print: UVM_ERROR :    0', 'print: UVM_FATAL :    0']);
+  assert.equal(log.at(-1), 'note: simulation finished ($finish) at 10670 ns');
+  r = await ok('regression', { project: 'q' });
+  assert.deepEqual(r.data.checks.map(c => [c.bench, c.status, c.endedNs, c.messages]), [['tb_isqrt', 'passed', 409611, []], ['tb_isqrt_random', 'passed', 17540, []], ['tb_isqrt_uvm', 'passed', 10670, []]]);
+  assert.equal(r.text.split('\n').at(-1), 'Regression: 3 checks, 3 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.');
 });

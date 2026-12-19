@@ -6,7 +6,7 @@
 import { api } from './api.js';
 import { S } from './app.js';
 import { log, uiLog } from './console.js';
-import { saveAll } from './processes.js';
+import { saveAll, withUvmSources } from './processes.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { verifySources } from './verify.js';
@@ -62,7 +62,8 @@ export async function regressionProcess({ only = null } = {}) {
     return null;
   }
   const runPlan = only ? { ...plan, items: plan.items.filter(i => only.includes(i.id)) } : plan;
-  const srcs = verifySources();
+  // (Accellera's UVM library before them, when a test bench uses it, #9113: as Simulate's and the MCP's regression)
+  const srcs = await withUvmSources(verifySources(), { log: l => log(l) });
   const sims = new Set(designState.sources.filter(s => s.role === 'sim').map(s => s.path));
   let benches = benchesOf(compile(srcs), f => sims.has(f));
   if (only) benches = benches.filter(b => runPlan.items.some(i => String(i.check?.bench).toLowerCase() === b.module.toLowerCase()));
