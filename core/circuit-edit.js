@@ -46,7 +46,9 @@ function snapped(c, type, pt, rot = 0) {
 export function addPart(m, { type, at, rot = 0, label, id, props = null } = {}) {
   const d = partDef(type);
   if (!d) return { error: `no part '${type}' in the library` };
-  if ((d.kind === 'board' || d.kind === 'node') && !systemsOn()) return { error: `${type}: ${SYSTEMS_OFF}` };   // (a board, #5215: the Systems', #5202; a System's instrument, #6433)
+  // (a System's instrument, #6433, not in a release yet, #5202; a board is, a single device's: a second device refused by
+  // core/mode-parts.js partRefusal, #6906, #8938)
+  if (d.kind === 'node' && !systemsOn()) return { error: `${type}: ${SYSTEMS_OFF}` };
   let pid = null;
   const r = edit(m, (c) => {
     const at0 = pointOf(c, at ?? [0, 0]);

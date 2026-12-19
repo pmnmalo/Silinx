@@ -100,16 +100,17 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
     const ex = await call('list_examples');
     assert.deepEqual(ex.data.examples.map(e => e.name), OFFERED);
     assert.doesNotMatch(ex.text, /uart-avr|multi-device project/);
-    // (the boards as a circuit's parts, #5215: not listed, not placed)
+    // (the boards as a circuit's parts, #5215: listed, a single device's, #8938; the instruments not)
     const parts = await call('circuit_parts');
-    assert.equal(parts.data.parts.some((p) => p.kind === 'board'), false);
-    assert.equal((await call('circuit_parts', { type: 'arduino-uno' })).isError, true);
+    assert.deepEqual([parts.data.parts.some((p) => p.kind === 'board'), parts.data.parts.some((p) => p.kind === 'node')], [true, false]);
+    assert.equal((await call('circuit_parts', { type: 'arduino-uno' })).isError, false);
     // (the other projects as before)
     assert.equal((await call('new_project', { name: 'f1' })).isError, false);
     // (a circuit on the bench, not in the FPGA's folder, #8042)
     assert.equal((await call('new_source', { project: 'f1', type: 'circuit', name: 'c', node: 'bench' })).isError, false);
+    // (a second device, the project's Basys2-250 there: refused, #6906)
     const added = await call('edit_circuit', { project: 'f1', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
-    assert.deepEqual([added.isError, added.text.includes(`arduino-uno: ${OFF}`)], [true, true], added.text);
+    assert.deepEqual([added.isError, added.text], [true, `edit_circuit: operation 0 (add): Arduino Uno: a second device makes a multi-device project: ${OFF} (nothing written)`], added.text);
   } finally { setBuildChannel('dev'); }
   const c = await call('check_drawing', { project: 'ua', file: 'bench.circ.json' });
   assert.equal(c.isError, false, c.text);
@@ -137,5 +138,18 @@ test('#8937 try_it of a single FPGA project in a release: runs as in the develop
     // (uart-avr's bench, an Arduino and a terminal, made in the development build: refused in a release)
     const two = await call('try_it', { project: 'ua', bench: 'bench.circ.json', time_ns: 1e6 });
     assert.deepEqual([two.isError, two.text], [true, `try_it: ${OFF}`]);
+  } finally { setBuildChannel('dev'); }
+});
+
+test('#8938 a release\'s Circuit project: its first board placed (the Parts panel\'s and edit_circuit\'s), a second refused; an instrument refused', async () => {
+  setBuildChannel('release');
+  try {
+    assert.equal((await call('new_project', { name: 'cb', start: 'circuit' })).isError, false);
+    const first = await call('edit_circuit', { project: 'cb', path: 'bench.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
+    assert.equal(first.isError, false, first.text);
+    const second = await call('edit_circuit', { project: 'cb', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [120, 30] }] });
+    assert.deepEqual([second.isError, second.text], [true, `edit_circuit: operation 0 (add): Digilent Basys2: a second device makes a multi-device project: ${OFF} (nothing written)`]);
+    const term = await call('edit_circuit', { project: 'cb', path: 'bench.circ.json', operations: [{ op: 'add', type: 'terminal', at: [0, 120] }] });
+    assert.equal(term.isError, true, term.text);
   } finally { setBuildChannel('dev'); }
 });
