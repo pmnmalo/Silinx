@@ -363,7 +363,7 @@ export function mountISim(container, opts = {}) {
 
   // ---------------------------------------------------------------- status (isim-status.js)
   const { addMarker, jumpEdge, removeMarker, setCursor, setMsg, updateStatus } = mountStatus({
-    $, btns, ensureVisible, invalidate, itemWave, objDirty: () => objDirty, selectedItems, sim, st,
+    $, btns, ensureVisible, invalidate, itemWave, logLine: (...a) => logLine(...a), objDirty: () => objDirty, selectedItems, sim, st,
     setObjDirty: (v) => { objDirty = v; }
   });
 

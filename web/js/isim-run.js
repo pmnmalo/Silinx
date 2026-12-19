@@ -84,8 +84,9 @@ export function mountRun(ctx) {
     if (st.breakReq) logLine(`Simulation interrupted (Break) at ${fmtTime(sim.now)}`, 'warning', APP);
     else if (stalled) logLine(`Simulation stopped: no more events scheduled (time ${fmtTime(sim.now)})`, 'info', APP);
     else if (!sim.finished && target !== Infinity && sim.now >= st.runStart + (runAllCap) && label === 'Run All') logLine(`Run All stopped at the ${fmtTime(runAllCap)} limit (time ${fmtTime(sim.now)})`, 'warning', APP);
-    if (sim.waveTruncated) setMsg('Waveform recording limit reached');
-    else if (!sim.stopped) setMsg(sim.finished ? `Simulation ${sim.finished === 'error' ? 'stopped with an error' : 'finished'} at ${fmtTime(sim.now)}` : `Ready`);
+    // (the waves' recording limit: a warning of the console's, once a simulation, never the status line's alone, #8941)
+    if (sim.waveTruncated && !st.truncSaid) { st.truncSaid = true; logLine(`Waveform recording limit reached at ${fmtTime(sim.now)}: the waves after it are not recorded`, 'warning', APP); }
+    if (!sim.stopped) setMsg(sim.finished ? `Simulation ${sim.finished === 'error' ? 'stopped with an error' : 'finished'} at ${fmtTime(sim.now)}` : `Ready`);
     debug()?.afterRun();
     ctx.opts?.onRunEnd?.();   // (its coverage's report made again, #8661)
     if (follow) followEnd();
