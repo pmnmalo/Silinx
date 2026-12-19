@@ -33,7 +33,7 @@ async function noWarnings(page) {
 uiTest('#1023 Program: the panel uses the whole width available, in every interface', E, async (page) => {
   await makeProject(env, { name: 'ProgWide', template: 'gates-fpga' });
   const W = () => page.eval(() => {
-    const doc = document.querySelector('#workspace > .doc:not([hidden])'), p = doc.querySelector(':scope > .page');
+    const doc = document.querySelector('#workspace > .doc:not([hidden])'), p = doc.querySelector(':scope > .page-doc > .page');
     const w = (e) => Math.round(e.getBoundingClientRect().width), cs = getComputedStyle(p);
     // (its content's width: without its vertical scroll bar, where it has one)
     const inner = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), full = (s) => Math.abs(w(p.querySelector(s)) - inner) <= 1;
@@ -238,7 +238,7 @@ uiTest('#7480 Program: the EDGE Spartan 6\'s SPI flash behind the FPGA, Program 
   await makeProject(env, { name: 'ProgEdge', template: 'gates-fpga', board: 'edge-spartan6', device: { family: 'spartan6', part: 'xc6slx9', package: 'tqg144', speed: '-2' } });
   const DOC = '#workspace > .doc:not([hidden])';
   const view = () => page.eval((d) => {
-    const p = document.querySelector(`${d} > .page`), vis = (e) => e.getClientRects().length > 0;
+    const p = document.querySelector(`${d} > .page-doc > .page`), vis = (e) => e.getClientRects().length > 0;
     return { chain: [...p.querySelectorAll('.impact-chain .impact-dev')].map((e) => [...e.children].map((c) => c.textContent)),
       spi: [...p.querySelectorAll('.spi-box .btn, .spi-box label')].filter(vis).map((b) => b.textContent.trim()), prom: [...p.querySelectorAll('.prom-box .btn')].filter(vis).length,
       file: p.querySelector('.imp-settings input[type=text][style*="360"]')?.value };
