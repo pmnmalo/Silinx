@@ -2,8 +2,8 @@
 // A System's register maps (#5288, docs/SPECIFICATION.md): a map (.regs.json, core/regmap.js) opened in its editor
 // (web/js/regmap-editor.js) and kept in sync with its HDL module, the FPGA's slave (the map its base, as a drawing's:
 // core/view-hdl.js); its problems in the console's Errors and Warnings as it is edited, its Check's lines as the MCP
-// server's check_drawing says them; its Header button the Arduino's header (core/regmap-c.js), the MCP's
-// related_view header's text, written.
+// server's check_drawing says them; its Header button the Arduino's header (core/regmap-c.js) written where
+// core/regmap-header.js says, as the MCP's related_view header writes it (#8948).
 import { S, activateDoc, findDoc, openDoc, setDirty } from './app.js';
 import { h, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
 import { api } from './api.js';
@@ -15,19 +15,8 @@ import { clashItem, drawnTop, newerOnly, setViewAsTop, syncDrawingHdl } from './
 import { following, followNotice } from './collab-state.js';
 import { phoneOnly } from './phone-readonly.js';
 import { designState } from './state-design.js';
-import { readRegmap, writeRegmap, checkRegmap } from '/core/regmap.js';
-
-// where the editor's Header button writes the map's header (`path`: the map's): its System's first microcontroller's
-// folder (#5488, <id>/<name>.h), else firmware/<name>.h; an AXI4-Lite map's its Zynq node's ps/ (#4688: the node whose
-// folder holds the map, <id>/ps/<name>.h; a single device project's ps/<name>.h)
-const headerPath = async (m, path) => {
-  const D = await import('./design-bench.js');
-  if (m.bus === 'axi') {
-    const id = String(path).includes('/') ? String(path).split('/')[0] : null;
-    return `${id && D.shownSystem()?.system?.nodes.some(n => n.id === id && n.kind === 'fpga') ? `${id}/` : ''}ps/${m.name}.h`;
-  }
-  return `${D.mcuFolder() ?? 'firmware'}/${m.name}.h`;
-};
+import { filesState } from './state-files.js';
+import { readRegmap, writeRegmap } from '/core/regmap.js';
 
 export async function openRegs(path) {
   const id = `regs:${path}`;
@@ -70,14 +59,14 @@ export async function openRegs(path) {
   });
 }
 
-// the Arduino's header written (its node's folder's <name>.h, headerPath), the MCP's related_view header's text; a map in error: none, said why
+// the Arduino's header written where core/regmap-header.js says (the MCP's related_view header's too, #8948); a map in
+// error: none, said why
 async function writeHeader(path, m) {
-  const errors = checkRegmap(m).filter(x => x.severity === 'error');
-  if (errors.length) { logError(`${path.split('/').pop()}: ${errors.map(x => x.message).join('; ')}: no header written`); return; }
-  const { regmapHeader } = await import('/core/regmap-c.js');
-  const file = await headerPath(m, path);
-  await api.writeFile(S.project.name, file, regmapHeader(m).code);
-  uiLog(`Wrote ${file}, the header of ${path.split('/').pop()}.`, 'ok');
+  const { regmapHeaderToWrite } = await import('/core/regmap-header.js');
+  const h = await regmapHeaderToWrite(m, path, S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
+  if (h.error) { logError(h.error); return; }
+  await api.writeFile(S.project.name, h.file, h.code);
+  uiLog(h.message, 'ok');
 }
 
 /** A register map's row's menu in the Design pane. */
