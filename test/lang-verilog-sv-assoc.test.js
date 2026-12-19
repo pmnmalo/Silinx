@@ -103,3 +103,29 @@ test('#8782 a queue of strings written whole with other text of the same length:
   initial begin q = {"a", "b"}; q = {"c", "d"}; $display("%s%s", q[0], q[1]); end
 endmodule`), ['cd']);
 });
+
+test('#9032 an associative array of associative arrays: m[a][b] = v through its keys, an element\'s methods and fields', () => {
+  // (before: m[a][b] = v stopped the run with an internal error, m[a][b].exists(k) was a parse error, w[a].push_back(x)
+  // "'w[*]' is not declared"; UVM's uvm_copier and uvm_comparer keep m_recur_states[lhs][rhs][policy])
+  assert.deepEqual(run(`module tb;
+  typedef struct { int state; bit ret; } st_t;
+  int m[string][string][int];
+  int w[string][$];
+  st_t s[string][int];
+  initial begin
+    m["a"]["b"][3] = 1; m["a"]["b"][4] = 2; m["a"]["c"][5] = 3;
+    $display("%0d %0d %0d %0d", m.exists("a"), m["a"].exists("b"), m["a"]["b"].exists(3), m["a"]["x"].exists(1));
+    $display("%0d %0d %0d %0d %0d", m["a"]["b"].num(), m["a"].num(), m["a"]["b"][4], m["z"]["q"][1], m.num());
+    m["a"]["b"].delete(3);
+    $display("%0d %0d", m["a"]["b"].num(), m["a"]["b"].exists(3));
+    w["a"].push_back(5); w["a"].push_front(4);
+    $display("%0d %0d %0d", w["a"].size(), w["a"][0], w.num());
+    w["a"].delete(0);
+    $display("%0d %0d", w["a"].size(), w["a"][0]);
+    s["x"][1] = '{3, 1};
+    $display("%0d %0d %0d", s["x"][1].state, s["x"][1].ret, s["x"][2].state);
+    if (s["x"][1].state == 3) $display("yes");
+  end
+endmodule
+`), ['1 1 1 0', '2 2 2 0 1', '1 0', '2 4 1', '1 5', '3 1 0', 'yes']);
+});

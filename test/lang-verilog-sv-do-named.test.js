@@ -1,7 +1,7 @@
 // Silinx - SystemVerilog's do … while loop (IEEE 1800-2017 12.7.5) and a call's arguments by name (13.5.4), for
 // Accellera's UVM (#8665): the loop's body once before its condition, the condition not evaluated then; .name(e) and
-// .name() (its default) to a function, a task, a class's method, a static one and new; their errors; and Check Syntax's
-// warnings in a .v file.
+// .name() (its default) to a function, a task, a class's method, a static one and new; their errors; Check Syntax's
+// warnings in a .v file; and return f(x); in a block (#9031).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sim, diags } from './lang-util.js';
@@ -93,4 +93,23 @@ test('#8665 arguments by name: their errors, and Check Syntax\'s warning in a .v
   const tb = 'module tb; function integer f(input integer a, input integer b); f = a - b; endfunction\n  initial $display("%0d", f(.b(1), .a(3))); endmodule\n';
   assert.deepEqual(sim({ 't.v': tb }).out, ['2']);
   assert.deepEqual(vWarnings(tb), ["warning 2: SystemVerilog construct '.name(…) arguments' in a Verilog file: rename it .sv"]);
+});
+
+test('#9031 return f(x); inside a begin … end block is a statement, not a module instance', () => {
+  // (before: "expected 'end' but found 'return'", return g (x) read as a module g's instance named return's; UVM's
+  // uvm_comparer)
+  assert.deepEqual(run(`module tb;
+  function automatic int g(int a); return a + 1; endfunction
+  function automatic int f(int size);
+    int mask;
+    if (size <= 64) begin
+      return g(size);
+    end
+    mask = 3;
+    mask >>= 1;
+    return mask;
+  endfunction
+  initial $display("%0d %0d", f(3), f(100));
+endmodule
+`), ['4 1']);
 });

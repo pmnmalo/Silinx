@@ -38,7 +38,7 @@ export const refuseMethods = {
     // (rand bit [3:0] x; rand my_t y: a declaration after it; not an instance of a module named rand)
     for (const w of ['rand', 'randc']) if (this.word(w) && (this.peek().t === 'kw' || TYPE_WORDS.has(this.peek().v) || this.typeNames.has(this.peek().v))) return w;
     // (a virtual interface's type, the flattener's: virtual interface bus_if (…), #8836; else a name no interface has)
-    if (this.word('virtual') && !this.isVirtualType() && (this.word('interface', this.peek()) || (this.peek().t === 'id' && !this.word('class', this.peek())))) return 'virtual';
+    if (this.word('virtual') && !this.isVirtualType() && (this.word('interface', this.peek()) || (this.peek().t === 'id' && !this.word('class', this.peek()) && !QUALIFIERS.has(this.peek().v)))) return 'virtual';
     if ((this.word('import') || this.word('export')) && this.peek().t === 'str' && /^DPI/.test(this.peek().v)) return this.tok.v;
     return null;
   },
@@ -319,11 +319,14 @@ export const refuseMethods = {
     if (!this.accept('#')) return null;
     this.expect('(');
     const params = [];
+    // (a name alone after a type parameter is one too, #(type S = c, V = v #(S)), as it is after a value parameter a
+    // value, IEEE 1800-2017 6.20.1, #8665)
+    const bare = () => this.tok.t === 'id' && ['=', ',', ')'].some(o => this.is(o, this.peek()));
     if (!this.is(')')) do {
       this.accept('parameter') || this.accept('localparam');
       const loc = this.loc();
-      if (this.isWord('type')) {
-        this.next();
+      if (this.isWord('type') || (params.at(-1)?.isType && bare())) {
+        if (this.isWord('type')) this.next();
         const name = this.ident();
         this.typeNames.add(name);
         params.push({ name, isType: true, default: this.accept('=') ? this.dataType() : null, loc });

@@ -2,8 +2,8 @@
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, notDeclared, pickOverload } from './elab-expr.js';
-import { THIS_CALLS, stringOf, svMethod, thisCall } from './elab-call.js';
-import { assocForeach, assocWrite } from './sv-queue.js';
+import { THIS_CALLS, recvMethod, stringOf, svMethod, thisCall } from './elab-call.js';
+import { assignTo, assocForeach, assocWrite } from './sv-queue.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
@@ -256,13 +256,10 @@ function isScopeName(E, name) {
 export function bindCallStmt(E, s, loc) {
   // (C #(T)::f(…); and f().g();, #8665: a specialization's static method, a method of a call's result)
   if (s.spec) return bindCallStmt(...svClasses(ElabError, loc).specScope(E, s, loc), loc);
-  if (s.recv) {
-    const h = bindExpr(E, s.recv, null, loc);
-    if (h.t.kind !== 'class') throw new ElabError(`${s.name}() is called on a call's result, which is not a class's object`, loc);
-    return svClasses(ElabError, loc).callNode(E, h, s.name, s.args, loc, true);
-  }
-  // (a SystemVerilog string's method, #8782: s.itoa(n) assigns s; s.len() alone, a value, refused)
-  const sm = E.lang === 'verilog' && !E.sc.lookup(s.name) ? svMethod(E, s.name, s.args || [], loc, s.path, s.with) : null;
+  // (a SystemVerilog string's method, #8782: s.itoa(n) assigns s; s.len() alone, a value, refused; a method of a
+  // call's result or of an element's, f().g(); and m[a].delete(k);, #8665)
+  const sm = s.recv ? recvMethod(E, s.recv, s.name, s.args, loc)
+    : E.lang === 'verilog' && !E.sc.lookup(s.name) ? svMethod(E, s.name, s.args || [], loc, s.path, s.with) : null;
   // (a class's method through a handle, #8804: its call, the object's class's when it is virtual)
   if (sm?.method) return sm.call(true);
   if (s.name === '$cast') return svClasses(ElabError, loc).castNode(E, s.args, loc, true);   // (a class handle's, #8804)
@@ -270,7 +267,7 @@ export function bindCallStmt(E, s, loc) {
   if (s.name === 'std::randomize') return svClasses(ElabError, loc).stdRandomizeNode(E, s.args || [], s.with, loc, true);
   // (a queue's pop alone: the queue without its element, sm.stmt)
   if (sm && !sm.assign && !sm.stmt) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${s.name.slice(s.name.lastIndexOf('.') + 1)}() gives a value: use it in an expression`, loc);
-  if (sm) return { k: 'asg', target: bindLvalue(E, { op: 'ref', name: sm.base, ...(sm.path ? { path: sm.path } : {}) }, loc), value: sm.stmt ?? sm.node, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
+  if (sm) return assignTo(E, sm.lv, sm.stmt ?? sm.node, false, loc);   // (the element of an associative array through its keys, #8665)
   if (E.lang === 'verilog' && (s.path || s.name.includes('.')) && !E.sc.lookup(s.name)) {
     // a task of another scope: top.t(x), blk.t(x)
     const r = hierResolve(E, s.name, s.path, loc);

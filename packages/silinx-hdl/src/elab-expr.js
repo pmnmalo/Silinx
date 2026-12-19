@@ -59,6 +59,13 @@ function refNode(E, entry, name) {
   return null;
 }
 
+// a time literal's value (IEEE 1800-2017 5.8): in the scope's time unit, rounded to its precision (in ps, as theirs)
+const PS = { s: 1e12, ms: 1e9, us: 1e6, ns: 1e3, ps: 1, fs: 1e-3 };
+function timeLiteral(E, e) {
+  const prec = E.timePrec ?? E.timeUnit;
+  return Math.round(e.value * PS[e.unit] / prec) * prec / E.timeUnit;
+}
+
 export function bindExpr(E, e, expect = null, loc) {
   if (e.spec) return bindExpr(...svClasses(ElabError, loc).specScope(E, e, loc), expect, loc);   // (C #(…)::m, #8665)
   // (SystemVerilog's dynamic arrays and queues, #8782: $ in a queue's index, {…} and new[] where one is expected)
@@ -98,6 +105,7 @@ function bindExpr0(E, e, expect, loc) {
       return { k: 'c', val: V.mk(w, BigInt.asUintN(w, b), 0n, true), t: w === 32 ? INT : vecT(w, true) };
     }
     case 'real': return { k: 'c', val: V.real(e.value), t: REAL };
+    case 'time': return { k: 'c', val: V.real(timeLiteral(E, e)), t: REAL };   // (10ns: in the time unit, #8665)
     case 'phys': {
       const ps = Math.round(e.value * (PHYS[e.unit] ?? 1));
       return { k: 'c', val: V.fromInt(ps, 64, true), t: TIME };

@@ -197,7 +197,14 @@ export const stmtMethods = {
         return { kind: 'call', name: e.name, args: e.args, ...(e.recv ? { recv: e.recv } : {}), ...(e.spec ? { spec: e.spec } : {}) };
       }
       if (t.t === 'id' && (this.endsCall(this.i + 1) || (this.peek().v === '(' && this.isTaskCall()) || ((this.peek().v === '.' || this.peek().v === '[' || this.peek().v === '::') && this.isHierTaskCall()))) {   // (q[i].m(…): a class's method, #8804)
-        const name = this.hierName(), path = this.hierPath; const args = [];
+        const at = this.i, name = this.hierName(), path = this.hierPath; const args = [];
+        if (this.is('[')) {   // (m[a][b].f(…): a method of an element of an element, read as an expression's, #8665)
+          this.i = at;
+          const e = this.expr(), end = this.tok;
+          this.expect(';');
+          if (e.op !== 'call' || !e.recv) this.error('expected a call', end);
+          return { kind: 'call', name: e.name, args: e.args, recv: e.recv };
+        }
         if (this.accept('(')) args.push(...this.callArgs());
         const w = this.withClause();
         this.expect(';');
@@ -340,7 +347,7 @@ export const stmtMethods = {
 
   // a module instance here: `name #(…` or `name inst (` (never a statement)
   isInstanceStart() {
-    if (this.tok.t !== 'id') return false;
+    if (this.tok.t !== 'id' || this.isWord('return')) return false;   // (return f(x); in a block is a statement, #8665)
     if (this.is('#', this.peek())) return !(this.is('(', this.peek(2)) && this.is('::', this.afterParens(this.i + 2)));   // (not C #(T)::f();, #8665)
     return this.peek().t === 'id' && this.is('(', this.peek(2));
   },

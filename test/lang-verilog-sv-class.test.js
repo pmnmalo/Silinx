@@ -606,3 +606,43 @@ module tb;
 endmodule
 `), ['s 5 6 15', '18']);
 });
+
+test('#8665 class items for UVM: qualifiers in any order, C #(T)::type_id::create(), C #(T)::inst.q, type parameters', () => {
+  assert.deepEqual(run(`module tb;
+  class c;
+    virtual protected function int f(); return 1; endfunction
+    protected virtual function int g(); return 2; endfunction
+    local static function int h(); return 3; endfunction
+    static local function int k(); return 4; endfunction
+    function int all(); return f() + g() + h() + k(); endfunction
+  endclass
+  class registry #(type T = c);   // (a class by default: its create() makes one)
+    static function T create(); T x = new; return x; endfunction
+  endclass
+  class obj #(type T = int);
+    typedef registry #(obj #(T)) type_id;
+    T v;
+  endclass
+  class pool #(type T = int);
+    int q[$];
+    static pool #(T) inst;
+    static function void make(); inst = new; endfunction
+  endclass
+  class vis #(type S = int); S last; endclass
+  class adapter #(type S = int, V = vis #(S), int N = 2, M = 3);   // (V a type parameter too, M a value)
+    V v;
+    function int f(S s); v = new; v.last = s; return v.last + N + M; endfunction
+  endclass
+  c o; obj #(int) b; int r[$]; adapter #(byte) a;
+  initial begin
+    o = new; $display("%0d", o.all());
+    b = obj #(int)::type_id::create(); b.v = 7; $display("%0d", b.v);
+    pool #(byte)::make();
+    pool #(byte)::inst.q.push_back(4);
+    r = pool #(byte)::inst.q;
+    $display("%0d %0d %0d", r.size(), pool #(byte)::inst.q[0], pool #(byte)::inst.q.size());
+    a = new; $display("%0d %0d", a.f(4), $bits(a.v.last));
+  end
+endmodule
+`), ['10', '7', '1 4 1', '9 8']);
+});

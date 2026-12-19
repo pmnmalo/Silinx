@@ -1641,7 +1641,10 @@ including file's messages name the including file.
   has not) and `m[k] = v` writes one, adding its key. The methods are `num()` and `size()`, `exists(k)`, `delete()`,
   `delete(k)`, and `first(k)`, `last(k)`, `next(k)` and `prev(k)`, which write the key found into `k` and give 1, or
   give 0 and leave `k` as it was. The keys are in order: integral ones by value (signed by the key's type, `[*]`'s as
-  written), strings by their characters. `foreach (m[k])` runs over the keys in that order. Synthesis refuses them.
+  written), strings by their characters. `foreach (m[k])` runs over the keys in that order. An associative array's
+  elements may be associative arrays, queues or structs (#9032): `m[a][b] = v` writes through its keys (adding them),
+  `m[a][b]` reads (the default where a key is missing, none added), and an element's methods and fields are its own,
+  `m[a][b].exists(k)`, `m[a].delete(k)`, `w[a].push_back(x)` of `int w[string][$]`, `s[k].state`. Synthesis refuses them.
 - **Assignment patterns** (#8665, IEEE 1800 10.9, 7.9.11): `'{…}`, typed by what it is assigned to (a variable, an
   argument, a function's value): a queue's or a dynamic array's elements in order, `'{1, 2, 3}` (`'{}` empty); an
   associative array's entries, `'{k: v, …}`, and `default: v`, the value it reads for a key it has not (kept by its
@@ -1697,7 +1700,8 @@ including file's messages name the including file.
   the classes that extend it, at its initial value (a constant) when each run starts, read and written as `C::x`, by its
   name in the class's methods or through any handle of the class; a `static` method has no object (`this`), called as
   `C::f(…)`, by its name or through a handle, and uses no property that is not static. A `local` member is used only in
-  its class's methods, a `protected` one in those of the classes that extend it too. A `const` property is assigned by
+  its class's methods, a `protected` one in those of the classes that extend it too. The qualifiers come in any order,
+  `virtual protected function`, `static local function` (#8665). A `const` property is assigned by
   its declaration or, with none, by its class's constructor (its own object's), never again; a `static const` one by
   its declaration only. An `extern` method is a prototype in its class, its body `function C::f(…) … endfunction`
   after the class (the same kind and number of arguments; a constructor's `function C::new(…)`, with no return type;
@@ -1739,6 +1743,11 @@ including file's messages name the including file.
   positive constant or a type of fixed width, a stream wider than its vector target ("… 16 bits do not fit its 8-bit
   target"; at run time when its size is set as it runs), a source shorter than its targets ("… source has 8 bits: its
   targets take 16"), `<=` to a stream, and a stream of a size set as it runs with no target.
+- **Time literals** (#8665, IEEE 1800-2017 5.8): a number and its unit written next to it, `10ns`, `1.5us`, `2s` (`s`,
+  `ms`, `us`, `ns`, `ps`, `fs`), is a `realtime` value in the module's time unit, rounded to its precision (`1fs` is 0
+  under `` `timescale 1ns/1ps ``), as a value (`t = 10ns`, `$time == 6ns`) and as a delay (`#5ns`, `#(1.25ns)`).
+- **return f(x); in a block** (#9031): `return g(x);` inside a `begin … end` is a statement (it was read as a module
+  `g`'s instance, "expected 'end' but found 'return'").
 - **do … while** (#8665, IEEE 1800-2017 12.7.5): `do s while (c);` runs `s`, then again while `c` holds; `c` is not
   evaluated before the first time. `do` is still a Verilog-2001 name where a statement does not start with it.
 - **Arguments by name** (#8665, IEEE 1800-2017 13.5.4): a call to a function, a task, a class's method, a static method
@@ -1750,14 +1759,15 @@ including file's messages name the including file.
   may be called on what a call returns, `f().g()` and `f().g().h()`, as a value or a statement, when it returns a class's
   object ("g() is called on a call's result, which is not a class's object" otherwise); `C #(T)::m` and `C #(T)::f(…)`
   name a static member of a parameterized class's specialization, in an expression or as a statement (`C #(T)::f();`,
-  neither a declaration nor an instance). A `` `define ``'s parameter's default may hold parentheses and strings of its
+  neither a declaration nor an instance), through its typedefs too, `C #(T)::type_id::create()` (UVM's factory), and
+  its fields and methods, `C #(T)::inst.q.push_back(x)`. A `` `define ``'s parameter's default may hold parentheses and strings of its
   own, `` `define B(S, RO=get()) ``.
 - **A class's typedefs, `++` and `--` in expressions** (#8665, IEEE 1800 8.4, 11.4.2): a class may declare types,
   `typedef T tab_t[string];`, its own and its derived classes' (`C::t` outside it, as a static property); in a
   parameterized class `C`, `C #(…)` names another specialization (`typedef C #(T) this_type;`), and a typedef of a
   specialization names its static members, `sp::get()`. `++i` and `--i` are a loop's step too, as `i++` and `i--` are.
 - **Parameterized classes and classes in packages** (#8804, IEEE 1800 8.25, 26): `class C #(int N = 4, type T = int);`
-  has value and type parameters, given in order by `C #(8, string)` (the others their defaults; `C` alone all of them).
+  has value and type parameters (a name alone after a type parameter is one too, `#(type S = c, V = v #(S))`, #8665), given in order by `C #(8, string)` (the others their defaults; `C` alone all of them).
   Each list of values and types makes a class of its own, named `C#(8, string)` in messages: two handles of one are
   assigned and compared, of two different ones not; its static properties are its own. A class may extend a
   specialization, `extends C #(2, T)`, its own parameters among the values. A class's methods and members see its own
