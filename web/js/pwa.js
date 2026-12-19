@@ -15,7 +15,8 @@ export function serviceWorkerOf(doc = globalThis.document, loc = globalThis.loca
 export async function registerServiceWorker({ nav = globalThis.navigator, doc, loc } = {}) {
   const sw = serviceWorkerOf(doc, loc);
   if (!sw || !nav?.serviceWorker) return null;
-  try { return await nav.serviceWorker.register(trustedScriptUrl(sw.url), { scope: sw.scope }); } catch (e) {
+  // (judged against the page's address it was given, #9027: in Node the global one is none)
+  try { return await nav.serviceWorker.register(trustedScriptUrl(sw.url, { href: loc?.href }), { scope: sw.scope }); } catch (e) {
     console.info(`Silinx: the page is not kept for offline use (${e.message})`);
     return null;
   }
