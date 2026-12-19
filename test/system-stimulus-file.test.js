@@ -32,3 +32,22 @@ test('#6059 the file\'s module imports nothing (no emulator behind it)', () => {
   const text = fs.readFileSync(path.join(ROOT, 'core/bench-stimulus-file.js'), 'utf8');
   assert.deepEqual(text.match(/^\s*(import|export)\b[^;]*\bfrom\b.*$/gm) || [], []);
 });
+
+test('#8940 the specification\'s stimulus format names a step\'s device by the keys the examples\' files and the reader use (node, terminal)', () => {
+  const spec = fs.readFileSync(path.join(ROOT, 'docs/SPECIFICATION.md'), 'utf8');
+  const line = spec.slice(spec.indexOf('"format": "silinx-stimulus"'), spec.indexOf('`.', spec.indexOf('"format": "silinx-stimulus"')));
+  const keysOf = (list) => [...line.slice(line.indexOf(`"${list}": [`)).matchAll(/\{([^}]*)\}/g)][0][1].match(/"(\w+)"/g).map((k) => k.slice(1, -1));
+  assert.deepEqual(keysOf('controls'), ['node', 'control', 'on', 'value', 'at_ns']);
+  assert.deepEqual(keysOf('expect'), ['node', 'pin', 'value', 'at_ns']);
+  // (the examples' stimulus files: their steps' keys among the specification's)
+  const used = new Set();
+  for (const ex of fs.readdirSync(path.join(ROOT, 'examples'))) {
+    const dir = path.join(ROOT, 'examples', ex);
+    if (!fs.statSync(dir).isDirectory()) continue;
+    for (const f of fs.readdirSync(dir, { recursive: true }).filter((f) => file.isStimulusFile(String(f)))) {
+      const s = file.readStimulus(fs.readFileSync(path.join(dir, String(f)), 'utf8')).stimulus;
+      for (const step of [...s.controls, ...s.expect]) for (const k of Object.keys(step)) used.add(k);
+    }
+  }
+  assert.ok(used.has('node') && !used.has('device'), [...used].join(', '));
+});

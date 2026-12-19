@@ -1357,8 +1357,10 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
     run's time by default stays 100 ms;
   - its stimulus file.
 - **The stimulus file** (`<name>.stim.json`, `core/bench-stimulus.js`) makes a run repeatable:
-  `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "device", "control", "on" | "value", "at_ns" }], "type": [{
-  "terminal", "text", "at_ns" }], "expect": [{ "device", "pin", "value", "at_ns" } | { "terminal", "text", "at_ns" }] }`.
+  `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "node", "control", "on" | "value", "at_ns" }], "type": [{
+  "terminal", "text", "at_ns" }], "expect": [{ "node", "pin", "value", "at_ns" } | { "terminal", "text", "at_ns" }] }`. A step's `node` is a device's
+  id on the bench (`basys2`, `uno`): the file's key stays `node`, as the examples' files and the reader have it, where the
+  MCP's parameters say `device` (#8940).
   - Its controls are the MCP try_it's: a board's switch or button, a circuit's part, an Explorer 16/32's button or R6
     (`core/bench-controls.js`), a processor board's free header pin (0, 1 or `"z"`).
   - Its typed text goes into a terminal at its time.
