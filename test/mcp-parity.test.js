@@ -60,3 +60,14 @@ test('#8960 the MCP documentation lists every exception of core/mcp-parity.js, a
   for (const [k, re] of Object.entries(said)) assert.match(doc, re, k);
   assert.match(doc, /Trust Project/);
 });
+
+test('#8960 CLAUDE.md names every exception of core/mcp-parity.js, as the guide does', () => {
+  const rules = fs.readFileSync(new URL('../CLAUDE.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const said = { toolchain: /Toolchain Settings/, identity: /who the user is/, feedback: /the reports sent on GitHub/, updates: /the update check/,
+    github: /signing in to GitHub/, history: /Undo \/ Redo of a project command/, storage: /where the browser edition keeps its projects/ };
+  assert.deepEqual(Object.keys(EXCEPTIONS).sort(), Object.keys(said).sort(), 'an exception CLAUDE.md does not name yet');
+  for (const [k, re] of Object.entries(said)) assert.match(rules, re, k);
+  assert.match(rules, /trusting a project \(#2830\)/);
+  assert.match(rules, /`core\/mcp-parity\.js` \(`EXCEPTIONS`\) and listed in `docs\/user\/en\/ai-mcp\.md`/);
+  assert.doesNotMatch(rules, /Only what is the view alone stays out/);
+});
