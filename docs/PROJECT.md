@@ -53,9 +53,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`core/project-devices.js`: `noDevice`, `oneFpga`, `oneDevice`, `severalDevices`, `systemOnBench`); a description read
   before its bench is (one of before, one made in memory before its bench is written) is read as it says it is
   (`core/project-migrations.js` describedShape: its `profile` or its `kind`). A device placed or taken off changes what the
-  bench holds and nothing else: one taken off leaves its folder and files as they were (no file moved, every device
-  being in its folder since #7925's one layout; it replaces the rule of 2026-12-02 that a device taken off changed
-  nothing), the last one off leaves the project's language and standard silinx.json's again, its top and constraints
+  bench holds, and no file is moved or deleted (every device being in its folder since #7925's one layout): one taken off
+  leaves its folder and files on the disk as they were, its sources taken out of the project's list (asked first, one
+  Undo, #7570, #7588; `web/js/device-remove-ui.js`), the last one off leaves the project's language and standard silinx.json's again, its top and constraints
   none. A project of format 5 or before is written so when it opens (`core/project-open.js`: the server's, the browser
   edition's store's, the MCP's first tool on it; not one untrusted, nor one a newer Silinx saved), once no other step of
   its opening changed it: a version of it kept first (`before-migrate`), its bench written first (a circuit's top on it, a
@@ -90,7 +90,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   outputs, a register map's read multiplexer) are `process (all)`; a change of standard makes the drawings' HDL again (a
   drawing made before keeps its sensitivity lists until then, #6836).
 * **A device's folder** (#7013, roadmap #6906's phase 3): each device's files live in its own folder, named by the
-  device's name on the bench (its board's id by default: `basys2`, a second Basys2 `basys2_2`; a chip's part), with the
+  device's name on the bench (the first one placed on a bench that held none: its board's id, `basys2`, or `basys2_2` when the project's root
+  holds a `basys2` folder already; a chip's part; the next ones a bench's devices', `fpga`, `fpga2`: see A device is placed
+  one way below), with the
   same sub-folders as at a project's root before: `basys2/src/top.vhd`, `basys2/sim/tb_top.vhd`,
   `basys2/constraints/top.ucf`. A project's device folder is read from its constraints' path (else from its list's,
   every file in one of its sub-folders: `core/import-source.js`); Add Source (its New Source and Import Files, #6417), the
@@ -244,7 +246,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   labs), so no device's folder (its part's label) may take one of them, in any case, whether the folder is there yet or
   not: a rename to one (its Properties…' Id, a node's on the bench), a new device so named and the MCP's `edit_circuit`
   are refused with a console message
-  (`core/bench-layout.js` reservedNameError); a default name skips them (`basys2`, `basys2_2`). A project of before with a
+  (`core/bench-layout.js` reservedNameError); a default name is never one of them (`core/device-folder.js` deviceFolderName). A project of before with a
   device so named has it renamed `<name>_2` as it opens, its folder, files and bench with it, the console warning
   (`core/reserved-names.js`).
 * **The two scopes of modules** (#7189, phases #7426–#7431): a module is a device's or the project's.
@@ -551,8 +553,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (#7925, the maintainer's decision): `no device`, the board of its one device, or `N devices` (`core/project-devices.js`
   `benchHoldsText`; Portuguese `nenhum dispositivo`, `N dispositivos`), as `list_projects`' `devices` give them. Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
-  constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
-  out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile. The
+  constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default); never by the project's profile. The
   Design pane reads the same (`web/js/design-bench.js` `devicesInFolders`, #8645): its top row is the bench's; a bench holding no
   device has the bench's own modules under it, no device row, whatever the project's profile; a lone
   FPGA whose sources sit in its folder's `src/` (or at the root) as its row under the bench's; else each device its row,
@@ -580,10 +581,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   brings forward, and the main toolbar's and the Start page's project commands, are
   [UI-GUIDELINES.md](UI-GUIDELINES.md)'s.
 * **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with
-  no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `node`)
+  no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `device`, `node` its old
+  name)
   programs the device alone on the bench; with several it asks which (a dialog: each device, or every one, Program All;
-  the MCP refuses with `node: which device to program: …` and lists them), and never takes one of them on its own; with
-  none it says so. Program All (`node` `*`) stays the explicit choice of every device. A lone FPGA whose project holds its
+  the MCP refuses with `device: which device to program: …` and lists them), and never takes one of them on its own; with
+  none it says so. Program All (`device` `*`) stays the explicit choice of every device. A lone FPGA whose project holds its
   constraints file is programmed as before (iMPACT's page).
 * **There is no project type** (the maintainer's decision, #7925; #6906: no project modes; roadmap #5753): every
   project has the same model and holds whatever a project may (its bench's devices, none, one or several, read from its
@@ -591,7 +593,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   folders, the Library, the bench's own modules). Circuit, Single device and Multi-device are only a way to choose what
   a new project begins with: New Project's Start with and the MCP's `start` (`circuit`, `single`, `multi`,
   `list_examples'` `starts`) offer the examples (or a board) that are a circuit, a single device or several devices,
-  nothing more; with none chosen, the project begins with an empty bench. Nothing of the choice is kept, and no method or
+  nothing more; with none chosen, New Project's is Single device (its first card checked) and the MCP's `new_project`
+  makes one FPGA's project, the default device's chip (the Basys2-250's, `core/project-defaults.js` DEFAULT_DEVICE) with
+  no board (`start multi` alone begins with an empty bench, `start circuit` with no device). Nothing of the choice is kept, and no method or
   property of the code, nor the interface nor the MCP, names, stores or tells apart a type of project: what differs is
   what the bench holds (a device's own flow, a device's folder), asked of the bench. The MCP takes and says none
   since #7925 A2c: `start` is `new_project`'s and `new_project_from_example`'s choice alone, `list_examples` says each
