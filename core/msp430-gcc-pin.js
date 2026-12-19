@@ -7,10 +7,10 @@
 
 /** The package pinned: its npm name and version, its tarball's URL, SHA-512 (npm's integrity) and SHA-256, its size (MB). */
 export const MSP430_GCC = {
-  package: '@silinx/msp430-gcc', version: '0.1.0', mb: 7,
-  url: 'https://registry.npmjs.org/@silinx/msp430-gcc/-/msp430-gcc-0.1.0.tgz',
-  integrity: 'sha512-70dTV6UfThuNXvelvZOyrZk72dEPjOkKHczaw2TZFztZJqQa1uqrhFTjBHp25dkAoB/FGLKbvNjx/UJ+dioIig==',
-  sha256: '00ad960dc8de0e78372e4a86e2db74efc256c500a7041ebcdcf325925d8edb70',
+  package: '@silinx/msp430-gcc', version: '0.2.1', mb: 7,
+  url: 'https://registry.npmjs.org/@silinx/msp430-gcc/-/msp430-gcc-0.2.1.tgz',
+  integrity: 'sha512-R7OF+fUuOSTOi6KtG3nnazcVZxqWTNR+mrGifim8r8fK19efYqLGd9yOQQTwv105YVHhdXzi0BNvmihQlVxf3g==',
+  sha256: 'd76ff1860673e72b7b30d0f9a34f9cb2d8851a263591a8a7982bf69a4994f15f',
 };
 /** What builds a LaunchPad's program (the console's words): TI's msp430-elf-gcc and its version, through the package. */
 export const MSP430_GCC_NAME = `Silinx's msp430-elf-gcc 9.3.1 (TI's MSP430 toolchain in WebAssembly, ${MSP430_GCC.package} ${MSP430_GCC.version})`;

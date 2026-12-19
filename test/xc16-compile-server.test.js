@@ -59,7 +59,7 @@ test('#5482 #7813 XC16 found: Silinx\'s by default; Microchip\'s by config.json\
     const o = await detectXc16({ paths: { xc16: STUB }, ssh, xc16 });
     assert.deepEqual([o.available, o.via, o.version, o.bin, o.image, o.local, o.remote], [true, 'silinx', '2.10', null, null,
       { available: false, reason: 'not used (Silinx\'s XC16 builds)' }, { available: false, reason: 'not used (Silinx\'s XC16 builds)' }]);
-    assert.match(o.reason, /^Silinx's XC16 v2\.10 \(Microchip's XC16 in WebAssembly, @silinx\/xc16 0\.1\.0\)/);
+    assert.match(o.reason, /^Silinx's XC16 v2\.10 \(Microchip's XC16 in WebAssembly, @silinx\/xc16 0\.1\.2\)/);
   }
   const none = 'no XC16 installed here (MPLAB XC16: its bin folder on the PATH or in config.json\'s paths.xc16)';
   if (!(await detectXc16({ ssh: {}, ...LOCAL })).available) {

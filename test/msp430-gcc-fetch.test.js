@@ -65,10 +65,10 @@ test('#6648 the refusals: a wrong SHA-512, an offline first run, a package witho
 });
 
 test('#6648 the package pinned: its version, its tarball\'s URL, SHA-512 and SHA-256, declared for the Pins workflow', () => {
-  assert.deepEqual([MSP430_GCC.package, MSP430_GCC.version, MSP430_GCC.url], ['@silinx/msp430-gcc', '0.1.0', 'https://registry.npmjs.org/@silinx/msp430-gcc/-/msp430-gcc-0.1.0.tgz']);
+  assert.deepEqual([MSP430_GCC.package, MSP430_GCC.version, MSP430_GCC.url], ['@silinx/msp430-gcc', '0.2.1', 'https://registry.npmjs.org/@silinx/msp430-gcc/-/msp430-gcc-0.2.1.tgz']);
   assert.match(MSP430_GCC.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
   assert.match(MSP430_GCC.sha256, /^[0-9a-f]{64}$/);
-  assert.equal(MSP430_GCC_NAME, 'Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.1.0)');
+  assert.equal(MSP430_GCC_NAME, 'Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.2.1)');
   assert.deepEqual(PINNED.map((p) => p.kind), ['npm', 'sha256']);
   for (const p of PINNED) assert.equal(pinError(p), '', p.name);
 });

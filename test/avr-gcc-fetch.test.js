@@ -105,10 +105,10 @@ test('#5934 the refusals: a wrong SHA-512, an offline first run, a package witho
 });
 
 test('#5934 the package pinned: its version, its tarball\'s URL, SHA-512 and SHA-256, declared for the Pins workflow', () => {
-  assert.deepEqual([AVR_GCC.package, AVR_GCC.version, AVR_GCC.url], ['@silinx/avr-gcc', '0.1.0', 'https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz']);
+  assert.deepEqual([AVR_GCC.package, AVR_GCC.version, AVR_GCC.url], ['@silinx/avr-gcc', '0.2.1', 'https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.2.1.tgz']);
   assert.match(AVR_GCC.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
   assert.match(AVR_GCC.sha256, /^[0-9a-f]{64}$/);
-  assert.equal(AVR_GCC_NAME, 'Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0)');
+  assert.equal(AVR_GCC_NAME, 'Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.2.1)');
   assert.deepEqual(PINNED.map((p) => p.kind), ['npm', 'sha256']);
   for (const p of PINNED) assert.equal(pinError(p), '', p.name);
 });

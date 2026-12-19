@@ -225,7 +225,7 @@ test('#5934 no arduino-cli: Silinx\'s avr-gcc compiles a sketch, its .hex read a
     const g = await waitJob(jobs, (await startFirmwareCompile(d, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(g.status, 'ok', g.lines.join('\n'));
     assert.deepEqual(g.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no warning');
-    assert.equal(g.lines.find(l => /its sketch/.test(l)), 'uno: its sketch uno/uno.ino (2 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).');
+    assert.equal(g.lines.find(l => /its sketch/.test(l)), 'uno: its sketch uno/uno.ino (2 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.2.1).');
     assert.ok(!readFirmware('uno/build/hello.hex', hexOf(d, 'uno/build/hello.hex')).error);
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
 });
