@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, targetsOf, ICE40_TARGETS, targetsFor, exampleBoard, targetName, exampleProject, silinxFlow, BOARD_WARNINGS } from './examples-lib.mjs';
+import { EXAMPLES, targetsOf, S3E_KIT_TARGETS, ICE40_TARGETS, targetsFor, exampleBoard, targetName, exampleProject, silinxFlow, BOARD_WARNINGS } from './examples-lib.mjs';
 
 // known failures, with their issue: the test still runs, as a todo
 const KNOWN = {};
@@ -14,13 +14,13 @@ const KNOWN = {};
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-'));
 // the shipped device descriptions, never ones built in the user's ~/.silinx/devices
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
-/** The examples on the boards of the Spartan-3E and the Spartan-6 named (TARGETS' board: basys2, nexys2, nexys3, atlys, mimas-v2). */
+/** The examples on the boards of the Spartan-3E and the Spartan-6 named (TARGETS' board: basys2, nexys2, nexys3, atlys, mimas-v2; S3E_KIT_TARGETS', s3e-starter). */
 export function boardTests(boards) {
   // two builds at a time: each runs in its own process (server/open-flow-run.js), and one after another
   // they took most of the unit tests' time
   describe('the examples on every board', { concurrency: 2 }, () => {
     for (const name of EXAMPLES) {
-      for (const t of targetsOf(name).filter(x => boards.includes(x.board))) {
+      for (const t of [...targetsOf(name), ...targetsFor(name, S3E_KIT_TARGETS)].filter(x => boards.includes(x.board))) {
         test(`example ${name} on the ${targetName(t)}: the Silinx toolchain builds the bitstream, its board's warnings alone`, { timeout: 600000, todo: KNOWN[`${name}-${targetName(t)}`] || KNOWN[name] }, async () => {
           const { dir, project } = exampleProject(name, t, tmp);
           const job = await silinxFlow(dir, project);

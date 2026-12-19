@@ -1,7 +1,8 @@
 // The examples on the MachXO2's and MachXO3's boards (#6184): each example's LPF made from the board's pins (its LEDs, switches,
 // buttons and display on its headers; vga on the board with its VGA on a header, the -vga board), built by the Silinx toolchain
 // to its .bit through nextpnr-machxo2 and ecppack, the board's clock met; the ports the board has no pin for (the STEP-MXO2's
-// sw<4..7>, isqrt's and micro80's) warned, by Silinx alone, every other example with no warning.
+// sw<4..7>, isqrt's and micro80's) warned, by Silinx alone, every other example with no warning. The MachXO3L Starter Kit
+// (#8958): the MachXO3LF kit's pins, its LCMXO3L-6900C.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,8 +18,10 @@ test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const BOARD = {
   'step-mxo2': { device: 'LCMXO2-1200HC-4MG132C', lpf: '25', mhz: 25, bit: 45060, bram: { 'stopwatch-fpga': 47392, 'micro80-fpga': 48558 } },
   'machxo3-sk': { device: 'LCMXO3LF-6900C-5BG256C', lpf: '12.000048', mhz: 12, bit: 191836, bram: { 'stopwatch-fpga': 194168, 'micro80-fpga': 195334 } },
+  // the MachXO3L kit (#8958): its LCMXO3L-6900C, a byte shorter
+  'machxo3-sk-l': { device: 'LCMXO3L-6900C-5BG256C', lpf: '12.000048', mhz: 12, bit: 191835, bram: { 'stopwatch-fpga': 194167, 'micro80-fpga': 195333 } },
 };
-const boardOf = t => BOARD[t.board.replace(/-vga$/, '')];
+const boardOf = t => BOARD[[t.board.replace(/-vga$/, ''), t.variant].filter(Boolean).join('-')];
 // the ports a board has no pin for: the STEP-MXO2's header has 4 of the 8 switches (isqrt's and micro80's sw<4..7> warned)
 const SW = ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'];
 const NO_PIN = { 'step-mxo2': { 'isqrt-fpga': SW, 'micro80-fpga': SW, 'selftest-fpga': SW } };
@@ -26,7 +29,7 @@ const NO_PIN = { 'step-mxo2': { 'isqrt-fpga': SW, 'micro80-fpga': SW, 'selftest-
 test('the examples\' ports on the MachXO boards: every one with a pin but the STEP-MXO2\'s switches\' upper half; vga on the -vga board', () => {
   for (const t0 of MACHXO_TARGETS) {
     for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, exampleBoard(name, t0)).unmatched, NO_PIN[t0.board]?.[name] ? ['sw[4..]'] : [], `${name} on ${t0.board}`);
-    assert.deepEqual(exampleBoard('vga-fpga', t0), { board: `${t0.board}-vga` });
+    assert.deepEqual(exampleBoard('vga-fpga', t0), { ...t0, board: `${t0.board}-vga` });
   }
 });
 

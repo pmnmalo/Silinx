@@ -34,6 +34,9 @@ export const S6_EXAMPLES = EXAMPLES;
 // #8028, nor fsm_extract "no", #8326, kept it from it); the Spartan-6's XST does not. Expected by test/ise/examples.test.js
 // and test/ise/xise-interop.test.js
 export const SELFTEST_S3_ISE_WARNINGS = ['WARNING:Xst:2677 - Node <mode_3> of sequential type is unconnected in block <selftest>.'];
+// the Spartan-3E Starter Kit (#8958, its XC3S500E-FG320, the Nexys2-500's part): gates alone, the board having no seven-segment
+// display (its LCD) for the others, nor vga's 3/3/2 colours (its VGA one bit a colour), #8997; built in test/examples-nexys2.test.js
+export const S3E_KIT_TARGETS = [{ board: 's3e-starter', examples: ['gates-fpga'] }];
 export const targetsOf = name => (S6_EXAMPLES.includes(name) ? TARGETS : S3E_TARGETS);
 // the iCE40's board (#2517): the examples on the iCEBreaker, the display and the switches on its Pmods; vga on its
 // PmodVGA, a board of its own (icebreaker-vga). Its ports with no pin on the board, warned (btn<3>, led<5..7>…). The
@@ -49,7 +52,10 @@ export const targetsFor = (name, targets) => targets.filter(t => !t.examples || 
 // display, LEDs, switches and buttons on its Feather headers' 20 pins, vga on the orangecrab-vga; led<2..7>, btn<2..3>,
 // sw<4..7> and the UART warned. The Colorlight i5 (#6640, its 25F): the examples' LEDs on its extension board's Pmod P5, their
 // display, switches, buttons and VGA on its other Pmods (#3709), every port on a pin, no warning
-export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { board: 'colorlight-i5' }];
+// The ULX3S's other sizes (#8958): its 12F, 25F and 45F, the same board and pins, every example built (the 12F's die the 25F's,
+// its bitstream as long)
+export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { board: 'colorlight-i5' },
+  { board: 'ulx3s', variant: '12f' }, { board: 'ulx3s', variant: '25f' }, { board: 'ulx3s', variant: '45f' }];
 // the Gowin's board (#2303): the examples on the Tang Nano 9K, every port on a pin of its headers (nextpnr-himbaechel-gowin places
 // none without one); vga on the tangnano9k-vga; to its .fs through gowin_pack (Silinx's port)
 // The Tang Nano 20K (#6641, its GW2AR-18C): every example but vga (the board has HDMI, not VGA), the display's anodes on its
@@ -68,8 +74,8 @@ export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', e
 export const GATEMATE_TARGETS = [{ board: 'gatemate-evb' }];
 // the MachXO2's and MachXO3's boards (#6184): the examples on the STEP-MXO2 V1.1 (its LCMXO2-1200HC) and Lattice's MachXO3LF
 // Starter Kit (its LCMXO3LF-6900C), the LEDs, switches, buttons and display on their headers; vga on the -vga boards; to their
-// .bit through nextpnr-machxo2 and ecppack
-export const MACHXO_TARGETS = [{ board: 'step-mxo2' }, { board: 'machxo3-sk' }];
+// .bit through nextpnr-machxo2 and ecppack; the MachXO3L Starter Kit (#8958), the kit's variant with the LCMXO3L-6900C (NVCM)
+export const MACHXO_TARGETS = [{ board: 'step-mxo2' }, { board: 'machxo3-sk' }, { board: 'machxo3-sk', variant: 'l' }];
 // the 7-series' boards (#3142): an experimental family, its constraints XDC; every example built by the Silinx toolchain
 // (test/open-flow-xc7-server.test.js, #3147) and by Vivado (#1649); not in TARGETS (ISE's). The Arty A7's -35 and -100 (#6635):
 // the examples' display, LEDs and switches the board lacks on its Pmods (#3709); built in test/open-flow-arty-a7-server.test.js. The Cmod A7-35T (#6636): the examples'
