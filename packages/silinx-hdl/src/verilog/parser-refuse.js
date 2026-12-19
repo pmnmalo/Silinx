@@ -9,6 +9,8 @@
 import { Sync } from './parser-defs.js';
 import { svCoverParser } from './sv-interfaces-lazy.js';
 
+const KW_TYPES = new Set(['real', 'realtime', 'logic', 'reg', 'integer', 'time']);
+
 // what each construct is, in the message: "'<word>': <what>, of SystemVerilog's verification language, …"
 const WHAT = Object.assign(Object.create(null), {
   // (a DPI other than "DPI-C": SystemC's, "DPI-SC"; Silinx's C functions are imported by "DPI-C", #8852)
@@ -355,7 +357,10 @@ export const refuseMethods = {
     if (!(this.is('#') && this.is('(', this.peek()))) return null;
     this.next(); this.next();
     const args = [];
-    if (!this.is(')')) do { args.push(this.isTypeWord() || this.isVirtualType() ? { type: this.dataType() } : { expr: this.expr() }); } while (this.accept(','));
+    // (a type: a type's name or one of the keywords that are types, C #(real), C #(logic [7:0]), #9106)
+    const isType = () => this.isTypeWord() || this.isVirtualType() || (this.tok.t !== 'id' && KW_TYPES.has(this.tok.v));
+    const type = () => { if (this.isAny('logic', 'reg')) this.next(); return this.dataType(); };   // (logic [7:0]: its range, dataType's)
+    if (!this.is(')')) do { args.push(isType() ? { type: type() } : { expr: this.expr() }); } while (this.accept(','));
     this.expect(')');
     return args;
   },

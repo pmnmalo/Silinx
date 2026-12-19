@@ -191,6 +191,145 @@ test('#9087 the UVM test bench\'s adder made wrong: its scoreboard says each wro
   assert.deepEqual(lines.slice(-SUMMARY(4, 4, 5).length), SUMMARY(4, 4, 5));
 });
 
+// (part 4c, #9087: the factory's overrides, by type and by name, for a type and for an instance's path; uvm_config_db's
+// wildcards; the field macros' print, sprint, clone, compare and copy, of integral, enum, string, queue, dynamic, fixed
+// and associative array, real and object fields, their flags; a class's own do_print, do_compare, do_copy and
+// convert2string; the factory's print. The references: Accellera's output for these, its lines as the library writes them)
+async function runTb(file) {
+  const { uvmLibraryFiles } = await import('../server/uvm-lib.js');
+  const text = fs.readFileSync(new URL(`./fixtures/${file}`, import.meta.url), 'utf8');
+  const r = simulate([...uvmSources(await uvmLibraryFiles()), { path: 'tb.sv', text }], 'tb');
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.design.diags.map(d => `${d.severity} ${d.file}:${d.line}: ${d.message}`), [], 'no warnings');
+  const lines = r.sim.log.map(e => e.text);
+  return lines.slice(lines.indexOf('UVM_INFO @ 0: reporter [RNTST] Running test t...'));
+}
+
+test('#9087 the factory\'s overrides, uvm_config_db\'s wildcards, a sequence item\'s print, sprint, clone, compare and copy', async () => {
+  assert.deepEqual(await runTb('uvm-factory-tb.sv'), [
+    'UVM_INFO @ 0: reporter [RNTST] Running test t...',
+    'UVM_INFO base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled',
+    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
+    'type item2',
+    '-------------------------------------',
+    'Name     Type             Size  Value',
+    '-------------------------------------',
+    'x        item2            -     @270 ',
+    '  addr   integral         8     \'h5a ',
+    '  op     op_e             32    WR   ',
+    '  tag    string           5     hello',
+    '  q      queue(integral)  3     -    ',
+    '    [0]  integral         32    \'h1  ',
+    '    [1]  integral         32    \'h2  ',
+    '    [2]  integral         32    \'h3  ',
+    '-------------------------------------',
+    'x: (item2@270) { addr: \'h5a  op: WR  tag: hello  q: { [0]: \'h1  [1]: \'h2  [2]: \'h3  } } ',
+    '',
+    'cmp 1',
+    'UVM_INFO base/uvm_comparer.svh(576) @ 0: reporter [MISCMP] Miscompare for x.addr: lhs = \'h5a : rhs = \'h1',
+    'UVM_INFO base/uvm_comparer.svh(528) @ 0: reporter [MISCMP] 1 Miscompare(s) for object x@270 vs. x@288',
+    'cmp 0',
+    'copy 90 hello 3',
+    'comp comp2 4 7',
+    'UVM_INFO base/uvm_report_server.svh(1009) @ 0: reporter [UVM/REPORT/SERVER] ',
+    '--- UVM Report Summary ---',
+    '',
+    '** Report counts by severity',
+    'UVM_INFO :    5',
+    'UVM_WARNING :    2',
+    'UVM_ERROR :    0',
+    'UVM_FATAL :    0',
+    '** Report counts by id',
+    '[MISCMP]     2',
+    '[NO_DPI_USED]     1',
+    '[NO_VISIT_CHECK]     1',
+    '[RNTST]     1',
+    '[UVM/COMP/NAMECHECK]     1',
+    '[UVM/RELNOTES]     1',
+    '',
+    'simulation finished ($finish) at 0 ns',
+  ]);
+});
+
+test('#9087 the field macros\' arrays, real and object fields and flags, a class\'s own do_* methods, an override by name, the factory\'s print', async () => {
+  assert.deepEqual(await runTb('uvm-fields-tb.sv'), [
+    'UVM_INFO @ 0: reporter [RNTST] Running test t...',
+    'UVM_INFO base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled',
+    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
+    '---------------------------------------',
+    'Name     Type            Size  Value   ',
+    '---------------------------------------',
+    'a        pkt             -     @241    ',
+    '  d      da(integral)    2     -       ',
+    '    [0]  integral        32    \'h4     ',
+    '    [1]  integral        32    \'h5     ',
+    '  s      sa(integral)    2     -       ',
+    '    [0]  integral        4     \'h1     ',
+    '    [1]  integral        4     \'h2     ',
+    '  aa     aa(int,string)  1     -       ',
+    '    [x]  int             32    \'h7     ',
+    '  r      real            64    1.500000',
+    '  o      sub             -     @242    ',
+    '    k    integral        32    \'d9     ',
+    '---------------------------------------',
+    'deep 1 same 1 cmp 1',
+    'UVM_INFO base/uvm_comparer.svh(576) @ 0: reporter [MISCMP] Miscompare for a.o.k: lhs = 9 : rhs = 1',
+    'UVM_INFO base/uvm_comparer.svh(528) @ 0: reporter [MISCMP] 1 Miscompare(s) for object a@241 vs. a@257',
+    'cmp 0',
+    'mine2 v=12',
+    '---------------------------',
+    'Name  Type      Size  Value',
+    '---------------------------',
+    'm     mine2     -     @264 ',
+    '  v   integral  32    \'hc  ',
+    '---------------------------',
+    '12 1',
+    'mode fast',
+    'UVM_INFO base/uvm_factory.svh(2050) @ 0: reporter [UVM/FACTORY/PRINT] ',
+    '#### Factory Configuration (*)',
+    '',
+    'No instance overrides are registered with this factory',
+    '',
+    'Type Overrides:',
+    '',
+    '  Requested Type  Override Type',
+    '  --------------  -------------',
+    '  mine            mine2',
+    '',
+    'All types registered with the factory: 144 total',
+    '  Type Name',
+    '  ---------',
+    '  mine',
+    '  mine2',
+    '  pkt',
+    '  sub',
+    '  t',
+    '(*) Types with no associated type name will be printed as <unknown>',
+    '',
+    '####',
+    '',
+    '',
+    'UVM_INFO base/uvm_report_server.svh(1009) @ 0: reporter [UVM/REPORT/SERVER] ',
+    '--- UVM Report Summary ---',
+    '',
+    '** Report counts by severity',
+    'UVM_INFO :    6',
+    'UVM_WARNING :    2',
+    'UVM_ERROR :    0',
+    'UVM_FATAL :    0',
+    '** Report counts by id',
+    '[MISCMP]     2',
+    '[NO_DPI_USED]     1',
+    '[NO_VISIT_CHECK]     1',
+    '[RNTST]     1',
+    '[UVM/COMP/NAMECHECK]     1',
+    '[UVM/FACTORY/PRINT]     1',
+    '[UVM/RELNOTES]     1',
+    '',
+    'simulation finished ($finish) at 0 ns',
+  ]);
+});
+
 test('#8665 uvmSources: a library without src/uvm_pkg.sv refused', () => {
   assert.throws(() => uvmSources({ 'src/uvm_macros.svh': '' }), { message: 'Accellera\'s UVM library (uvm-core 2020.3.1, IEEE 1800.2-2020): no src/uvm_pkg.sv' });
 });

@@ -8,7 +8,7 @@ import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
   ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, containsKind, ctxSize, diag, evalRange, fitVal, isConstNode,
-  lroot, packageScope, rangeCheck, readsOf, stdTypeName, triggersOfReads, walk
+  lroot, packageScope, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, walk
 } from './elaborate.js';
 
 // ---------------------------------------------------------------- statements
@@ -378,6 +378,9 @@ export function bindCallStmt(E, s, loc) {
   const fn = boundFunction(entry, s.args.map((a, k) => args[k] || bindLvalue(E, a, loc)), loc, sigActuals);
   const outTargets = s.args.map((a, k) => (decl.params[k] && decl.params[k].dir !== 'in' && !sigActuals?.[k] ? bindLvalue(E, a, loc) : null));
   if (sigActuals) args.forEach((_, k) => { if (sigActuals[k]) args[k] = null; });
+  // (a string literal for a parameter that is not a string, byte sep = "." given "-": the vector of its characters, as in
+  // an expression's call, #9101)
+  if (E.lang === 'verilog') args.forEach((a, k) => { if (a && fn.params[k] && fn.params[k].t.kind !== 'str') args[k] = strVec(E, a); });
   const node = { k: 'task', fn, args, outTargets, loc, file: E.file };
   // signals passed to `signal` parameters of mode in / inout are read by the call
   if (sigActuals) node.sigReads = sigActuals.flatMap((a, k) => (a && decl.params[k].dir !== 'out' ? [a.rv] : []));
