@@ -134,9 +134,9 @@ for (const ui of ['silinx', 'tasks']) {
     assert.deepEqual(await rows(page), saved);
     assert.match(await lastIsimLine(page), /^Wave configuration basys2\/sim\/tb_top\.wcfg loaded: \d+ signals, 2 markers$/);
     // the status line: as before, the markers' delta now shown
-    const loadedStatus = await statusLine(page);
-    assert.deepEqual(loadedStatus.fields[0], status.fields[0]);
-    assert.match(loadedStatus.fields[1], /^Marker: .* Δ = /);
+    // (the delta field drawn with the status line's next update: waited for, #9066)
+    await page.waitFor(() => /^Marker: .* Δ = /.test(document.querySelector('.doc:not([hidden]) .isim-status .isim-st-delta')?.textContent || ''), [], { what: 'the markers\' delta in the status line' });
+    assert.deepEqual((await statusLine(page)).fields[0], status.fields[0]);
     // in Portuguese: the ⋮, its entries, the dialogs; saved again over it: asked first
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((m) => document.querySelector(m)?.title === 'Configuração de formas de onda (guardar, carregar)', [MORE], { what: 'Portuguese' });
