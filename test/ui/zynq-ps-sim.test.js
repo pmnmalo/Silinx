@@ -56,6 +56,9 @@ uiTest('#4689 the uart-zynq example: the bench\'s Try it, its PS\'s hello on the
   await page.waitFor(async () => !!(await import('/js/design-bench.js')).shownSystem()?.system, [], { what: 'the System read' });
   const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
   await tryBenchItself(page);
+  // (at Max speed, #9004: its PS's program, run by the C interpreter, goes at some 0.015× real time, and a run held below
+  // half its rate for 5 s is said in the console, rightly; at Max speed a run is unpaced, no rate to fall below)
+  await page.eval((b) => { const s = document.querySelector(`${b} .sysemu-speed`); s.value = 'max'; s.dispatchEvent(new Event('change')); }, '.doc:not([hidden]) .circ-simbar');
   // (its terminal: the bench's Terminal part's text, or the panel's terminal of one its drawing does not show)
   await page.waitFor((hello) => Object.values(window.Silinx.active.circuitEditor.sim().boards()).some((b) => b.text === hello)
     || [...document.querySelectorAll('.doc:not([hidden]) .try-panel .sys-term-out')].some((t) => t.textContent === hello), [HELLO], { what: 'the hello', timeout: 120000 });
