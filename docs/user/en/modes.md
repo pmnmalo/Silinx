@@ -172,8 +172,8 @@ A processor board's firmware is no drawing, so a circuit's first device is an FP
 
 They open as they are, what their bench holds: a design and simulation project ("Digital Logic") holds no device, an
 FPGA project its one device, an Embedded / SoC or System project of before its devices on its bench (its System
-document of before moved onto its bench as it opens). Since #6906 no profile limits what a bench holds (its Terminal
-and MQTT broker too).
+document of before moved onto its bench as it opens). Nothing of what they were is kept: nothing limits what a bench
+holds (its Terminal and MQTT broker too).
 
 ## For an AI assistant
 

@@ -35,7 +35,7 @@ test('#7631 list_projects and project_info: a processor board\'s project its boa
   const first = async (n) => (await ok('project_info', { project: n })).text.split('\n')[0];
   assert.equal(await first('Multi'), 'Multi: several devices on its bench, test bench (none)');
   assert.equal((await ok('project_info', { project: 'Multi' })).data.device, null);
-  assert.equal(await first('PicoOne'), 'PicoOne: a single device project on the Raspberry Pi Pico W (RP2040)');
+  assert.equal(await first('PicoOne'), 'PicoOne: one device on its bench, the Raspberry Pi Pico W (RP2040)');
   assert.equal(await first('FpgaOne'), 'FpgaOne: top (none), test bench (none), basys2 (xc3s250ecp132-4), constraints basys2/constraints/top.ucf');
 });
 

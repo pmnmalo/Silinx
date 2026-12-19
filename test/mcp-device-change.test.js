@@ -141,7 +141,7 @@ test('#7604 change_device: a processor board, another of its type; its name, fol
   assert.match(s.text, /^uno: its Arduino Uno the Arduino Nano now, where it was\n/);
   assert.equal((await P.readProject('Pb')).board, 'arduino-nano');
   assert.ok((await P.fileTree('Pb')).includes('nano/blinky.ino'), (await P.fileTree('Pb')).join(', '));
-  assert.match((await ok('project_info', { project: 'Pb' })).text, /a single device project on the Arduino Nano/);
+  assert.match((await ok('project_info', { project: 'Pb' })).text, /one device on its bench, the Arduino Nano/);
   // (a MicroPython program on another type: its pins said)
   await ok('new_project_from_example', { example: 'blinky-pico', name: 'Pc' });
   const e = await ok('change_device', { project: 'Pc', board: 'esp32-devkitc' });

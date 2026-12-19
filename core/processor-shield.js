@@ -40,7 +40,7 @@ export function bareBench(sys, { path, text } = {}) {
  *  System `sys` read, or null. `bare`: its bench holding its board alone (bareBench), completed rather than refused. */
 export function shieldRefusal(pj, sys, bare = null) {
   const board = processorBoardOf(pj);
-  if (!board) return `${pj?.name}: a bench is a processor board's single device project's (an Arduino, a Raspberry Pi Pico or an ESP32 alone)`;
+  if (!board) return `${pj?.name}: a bench is made for a processor board alone (an Arduino, a Raspberry Pi Pico or an ESP32)`;
   if (!shieldable(board)) return `${pj.name}: the ${mcuBoard(board).name} has its own buttons and display, and no bench`;
   if (!boardNodeOf(sys)) return `${pj.name}: its bench has no device of its board`;
   if (shieldOf(sys) && !bare) return `${pj.name} has a bench already: ${shieldOf(sys).circuit}`;

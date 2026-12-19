@@ -26,7 +26,7 @@ the gates-fpga example in Try it, `#open=example:traffic&top=traffic&view=try` t
 
 ## The Circuit examples
 
-A Circuit project starts with no board. It opens on its bench, a breadboard ready to try: flip its switches, press its
+A Circuit example starts with no device on its bench. It opens on its bench, a breadboard ready to try: flip its switches, press its
 buttons, run its clocks and watch its LEDs and displays (Try it), or simulate it. Four are circuits alone, 74xx chips and
 nothing else; two show the project's own modules as chips on the breadboard.
 

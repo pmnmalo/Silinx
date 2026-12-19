@@ -14,7 +14,7 @@ detail is in [the reference](circuits-reference.md).
 - **Add Source ▸ Digital Electronic Circuit** makes one, `<name>.circ.json`: a breadboard and its power supply. Its
   **Wizard >** makes a typical setup instead, ready to try: switches and LEDs, a 7-segment display and its decoder,
   a counter with its display and a clock, a 4-bit adder, a gate test bench, a shift register.
-- Or start from an example, in a Circuit project: **breadboard-circuit** (74LS chips counting a button's presses) or the
+- Or start from an example, a new project's Circuit start: **breadboard-circuit** (74LS chips counting a button's presses) or the
   **lock-circuit** example's 74LS175 ([the examples](examples.md)).
 - The **Parts** panel holds the library: the breadboards and the supply; switches, buttons, DIP switches, a clock, pull-ups
   and pull-downs; LEDs, 7-segment displays, LED bars; the 74xx and 4000 gates, flip-flops, counters, shift registers,
@@ -67,7 +67,7 @@ A circuit is a module like every drawing: its switches and buttons are its input
 and its VHDL or Verilog, each chip an entity of its own, is made from it. On the bench it has no HDL file and no HDL
 test bench: Try it runs it, and its HDL is made in memory where Check Syntax or another circuit's chip reads it.
 
-A circuit belongs on the bench, in the Library or in a Circuit project, never inside an FPGA's design: Add Source does not
+A circuit belongs on the bench or in the Library, never inside an FPGA's design: Add Source does not
 offer *Digital Electronic Circuit* on an FPGA, and moving or importing one into it is refused. A project made before
 with a circuit in an FPGA's folder opens with a warning: move it to the bench with its row's **Move to ▸ Bench**
 ([a circuit and the FPGA](circuits-reference.md#a-circuit-and-the-fpga)).

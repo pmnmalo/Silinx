@@ -75,7 +75,7 @@ export const SYMBOL_INFO_TOOLS = [
       if (!found) throw toolError(`no symbol '${symbol}' in the palette nor a module '${symbol}' in the project`);
       const design = noDevice(pj);
       // (a project with no device's palette: no device primitive, #3891; its HDL BLOCK the bench's, #7892)
-      if (design && Sch.SYMBOLS[found.type]?.prim) throw toolError(`${symbol}: not a symbol of a design and simulation project (no FPGA)`);
+      if (design && Sch.SYMBOLS[found.type]?.prim) throw toolError(`${symbol}: not a symbol of a bench with no device (no FPGA)`);
       const { getDeviceDb } = await import('./devices.js');
       const part = design ? null : getDeviceDb().parts.find(p => p.part === pj.device?.part) || null;
       const p = { ...found.params, ...params };

@@ -67,7 +67,7 @@ test('symbol_info in a project with no device: its HDL (#7892), no Xilinx equiva
   assert.match(r.text, /Equivalent HDL \(VHDL\):/);
   assert.equal(r.data.truthTable.compact.length, 8);
   assert.ok('hdl' in r.data && !('xilinx' in r.data), JSON.stringify(Object.keys(r.data)));
-  await fails('symbol_info', { project: 'drawn', symbol: 'bufgmux' }, 'bufgmux: not a symbol of a design and simulation project (no FPGA)');
+  await fails('symbol_info', { project: 'drawn', symbol: 'bufgmux' }, 'bufgmux: not a symbol of a bench with no device (no FPGA)');
   await ok('symbol_info', { project: 'drawn', symbol: 'hdlblock' });
 });
 

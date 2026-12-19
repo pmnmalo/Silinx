@@ -46,7 +46,7 @@ test('#6648 new_project with an MSP-EXP430G2ET: its starter, no .hex (#7787); bu
   assert.deepEqual(lines(r.text), ['Single device project \'g2\' made for the MSP-EXP430G2ET: its program g2et/main.c, which blinks its LED: Implement\'s Build makes its firmware g2et/build/g2et.hex.']);
   assert.deepEqual(r.data, { project: 'g2', board: 'msp-exp430g2et', node: 'g2et', firmware: 'g2et/build/g2et.hex', system: 'bench.circ.json', trusted: false });
   const info = await ok('project_info', { project: 'g2' });
-  assert.equal(lines(info.text)[0], 'g2: a single device project on the MSP-EXP430G2ET (MSP430G2553)');
+  assert.equal(lines(info.text)[0], 'g2: one device on its bench, the MSP-EXP430G2ET (MSP430G2553)');
   const c = await ok('check_drawing', { project: 'g2', file: 'bench.circ.json' });
   assert.deepEqual([c.data.errors, c.data.warnings.map(w => w.message)], [[], []]);
   const out = await build('g2', 'g2et');
