@@ -69,6 +69,10 @@ reference manuals give them (RM0008 for the F1, RM0368 for the F4; since 0.2.0,
 - the timers TIM1–TIM5 and TIM9–TIM11: up, down and centre-aligned counting, the preloads, the update event,
   output compare and PWM on the pins, one-pulse mode, input capture;
 - ADC1's regular conversions, with their sampling times, the sequence, the internal channels, and the interrupt;
+- SPI1 as a master ([#9039](https://github.com/pmnmalo/Silinx/issues/9039)): its frames as SCK's and MOSI's levels at
+  PCLK2 / 2^(BR+1), in each mode (CPOL, CPHA), MSB or LSB first, 8 or 16 bits, MISO read at the sampling edges, frames
+  back to back; NSS by SSM and SSI or its pin, driven by SSOE; the mode fault, the overrun, the interrupts (its slave
+  mode, CRC, the bidirectional and receive-only modes and I²S are not modelled, said once);
 - the flash interface's programming (phase 4): the keys, the F1's halfword programming and page erase, the F4's
   PSIZE widths and sector erase, their errors and interrupt; DBGMCU_IDCODE, the flash's size and the unique ID.
 
@@ -106,7 +110,7 @@ Core 1, PWM, ADC, SPI, I²C, DMA, PIO, the DCP's arithmetic and the redundancy c
 said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.
 
 A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has
-(SPI, I²C, DMA…) read 0 and ignore writes, also said once. The part's time is in ps, from HCLK. Its pins report what
+(SPI2, I²C, DMA…) read 0 and ignore writes, also said once. The part's time is in ps, from HCLK. Its pins report what
 the part drives (`onChange`); outside levels are set with `setInput`, analog voltages with `setAnalog`.
 
 ```js

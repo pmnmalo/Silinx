@@ -95,19 +95,19 @@ test('#6647 its messages at their times: a peripheral not modelled (a warning), 
   const fw = await firmware(`#include "stm32.h"
 int main(void) {
   for (volatile int i = 0; i < 1000; i++) { }
-  RCC->APB2ENR |= RCC_APB2ENR_SPI1EN;
-  SPI1->CR1 = 1;
+  RCC->APB1ENR |= RCC_APB1ENR_SPI2EN;
+  SPI2->CR1 = 1;
   __asm volatile ("udf #3");
   return 0;
 }
 void HardFault_Handler(void) { __asm volatile ("udf #4"); }
-`.replace('RCC_APB2ENR_SPI1EN', '(1UL << 12)'));
+`.replace('RCC_APB1ENR_SPI2EN', '(1UL << 14)'));
   const node = stm32Contract({ ...NUCLEO, firmware: fw });
   const r = node.run(1e9);
   assert.ok(r.t >= 1e9, 'the time goes on after the lockup');
   const m = node.messages();
   assert.deepEqual(m.map((x) => [x.kind, x.text.replace(/0x0800[0-9A-F]{4}/g, 'PC')]), [
-    ['warning', 'SPI1 is not modelled yet: its registers read 0 and ignore writes (at 0x40013000)'],
+    ['warning', 'SPI2 is not modelled yet: its registers read 0 and ignore writes (at 0x40003800)'],
     ['error', 'UsageFault at PC: undefined instruction 0xDE03'],
     ['error', 'UsageFault at PC: undefined instruction 0xDE04'],
     ['error', 'lockup: a fault where a HardFault cannot be taken (undefined instruction 0xDE04)'],

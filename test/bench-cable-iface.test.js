@@ -28,6 +28,10 @@ test('the interfaces each board takes: an FPGA\'s four (a Zynq\'s PS UART too), 
   assert.deepEqual(adds('P1'), ['gpio']);
   assert.deepEqual(adds('W1'), ['gpio']);
   assert.deepEqual([adds('T1'), adds('D1')], [[], []]);
+  // (an STM32's SPI1, #9039; its I²C not simulated yet)
+  const st = normalizeCircuit({ name: 'bench', parts: [{ id: 'NU1', type: 'nucleo-f401re', label: 'nu' }, { id: 'BP1', type: 'bluepill', label: 'bp', x: 40 }], wires: [] });
+  assert.deepEqual(['NU1', 'BP1'].map((id) => keys(interfaceAdds(part(st, id), partDefOf(part(st, id))))), [['gpio', 'spi'], ['gpio', 'spi']]);
+  assert.deepEqual(keys(cableAdds(st, 'NU1', { kind: 'spi' })), ['spi']);
   // (a Zynq's PS UART added: no second)
   const z = editInterface(m, 'Z1', { add: { kind: 'uart', ps: true } }).model;
   assert.deepEqual(keys(interfaceAdds(part(z, 'Z1'), partDefOf(part(z, 'Z1')))), ['uart', 'gpio', 'spi', 'i2c']);

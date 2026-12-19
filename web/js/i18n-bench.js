@@ -146,6 +146,7 @@ export const SYSTEM_PT = {
   "an AXI4-Lite register map of its folder: its PL built with the PS7, its M_AXI_GP0 on the map's registers": 'um mapa de registos AXI4-Lite da sua pasta: a sua PL construída com o PS7, o seu M_AXI_GP0 nos registos do mapa',
 };
 export const SYSTEM_PT_PATTERNS = [
+  [/^Add the board's SPI bus \((\w+)\), the master: SCK (\w+), MOSI (\w+), MISO (\w+), SS (\w+)$/, 'Acrescentar o barramento SPI da placa ($1), o mestre: SCK $2, MOSI $3, MISO $4, SS $5'],   // (an STM32's, #9039)
   // a micro:bit's radio (#6646)
   // (an FPGA's modules, #7197: core/bench-edit.js changeNode)
   [/^(\S+): modules: (.+): not a module's name$/, '$1: módulos: $2: não é nome de um módulo'],

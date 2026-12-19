@@ -2,7 +2,7 @@
 // the boards use, as RM0008 (the F1: the Blue Pill's STM32F103C8) and RM0368 (the F4: the Nucleo-F401RE's STM32F401RE)
 // describe them: the RCC (stm32-rcc.js), the flash's wait states and programming (stm32-flash.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
 // SYSCFG's line selection (stm32-exti.js), the USARTs (stm32-usart.js), the timers (stm32-tim.js), the ADC
-// (stm32-adc.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
+// (stm32-adc.js), SPI1 (stm32-spi.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
 // HCLK as the RCC sets it; its pins: what it drives (onChange), what drives them from outside (setInput), an analog
 // pin's voltage (setAnalog).
 //
@@ -19,9 +19,10 @@ import { Exti, LineSelect } from './stm32-exti.js';
 import { Usart } from './stm32-usart.js';
 import { Timer } from './stm32-tim.js';
 import { Adc } from './stm32-adc.js';
+import { Spi } from './stm32-spi.js';
 
 const FAMILY = { stm32f103c8: 'f1', stm32f401re: 'f4' };
-const KINDS = { gpio: GpioPort, usart: Usart, tim: Timer, adc: Adc };
+const KINDS = { gpio: GpioPort, usart: Usart, tim: Timer, adc: Adc, spi: Spi };
 
 export class Stm32 {
   /** part: 'stm32f103c8' or 'stm32f401re'; hse: the board's external clock { hz, bypassOnly }, or null. */
@@ -165,11 +166,12 @@ export class Stm32 {
     return f1DebugPins((this.byName.get('AFIO').mapr >>> 24) & 7);
   }
 
-  /** The pins of a peripheral's signal (USART2 TX, TIM3 CH1): the F1's (AFIO's remap of USART1), the F4's whose AFR
-   *  selects it. */
+  /** The pins of a peripheral's signal (USART2 TX, TIM3 CH1): the F1's (AFIO's remaps of USART1 and SPI1), the F4's
+   *  whose AFR selects it. */
   functionPins(per, signal) {
     if (this.family === 'f1') {
-      if (per === 'USART1' && (this.byName.get('AFIO').mapr & 4)) return signal === 'TX' ? ['PB6'] : signal === 'RX' ? ['PB7'] : [];
+      const remap = this.map.remaps[per];
+      if (remap && (this.byName.get('AFIO').mapr >>> remap[0]) & 1) return remap[1][signal] ?? [];
       return this.map.pins[per]?.[signal] ?? [];
     }
     const out = [];

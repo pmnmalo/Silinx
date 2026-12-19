@@ -4,7 +4,7 @@
 // with the names CMSIS uses (GPIOA->MODER, RCC->AHB1ENR, RCC_AHB1ENR_GPIOAEN, USART2_IRQn…) so that a course's
 // register-level code reads the same. A C text, the build's silinx/stm32f4.h (and silinx/stm32.h of an F4 part).
 import { IRQ_F4 } from './stm32-parts.js';
-import { bits, enumIrqs } from './stm32-header-lib.js';
+import { bits, enumIrqs, SPI_BITS } from './stm32-header-lib.js';
 
 const GPIO_BITS = Array.from({ length: 16 }, (_, n) => [
   `GPIO_MODER_MODER${n}`, `(3UL << ${2 * n})`, `GPIO_MODER_MODER${n}_0`, `(1UL << ${2 * n})`, `GPIO_MODER_MODER${n}_1`, `(2UL << ${2 * n})`,
@@ -181,6 +181,8 @@ ${bits([
 #define TIM_CCMR1_OC2M_PWM1  (6UL << 12)
 #define TIM_CCMR2_OC3M_PWM1  (6UL << 4)
 #define TIM_CCMR2_OC4M_PWM1  (6UL << 12)
+#define SPI_CR1_BR           (7UL << 3)
+${bits(SPI_BITS)}
 ${bits(GPIO_BITS, { raw: true })}
 
 #endif

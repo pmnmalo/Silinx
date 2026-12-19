@@ -2,7 +2,8 @@
 // Pill), its summary (its starter's main.c, its .hex its Build's); Finish: its Board project opened, its main.c open, the
 // console's line, in English and in Portuguese. Its Try it (its firmware built by clang here, as the browser edition
 // builds it) draws the Nucleo (its morpho pins, LD2, B1 and its note) and runs its program: LD2 blinks; a program that
-// copies B1 to LD2, B1 held lights it. The Circuit editor's parts, each pin on the drawing's. Portuguese. No warnings.
+// copies B1 to LD2, B1 held lights it. The Circuit editor's parts, each pin on the drawing's. A board part's + SPI, its
+// SPI1 (#9039). Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
@@ -135,4 +136,37 @@ uiTest('#6647 Circuit editor: the Blue Pill and the Nucleo-F401RE, each pin on t
   assert.deepEqual([await unmatched(page, 'BP1'), await unmatched(page, 'NU1')], [[], []]);
   await page.screenshot(`${env.shotDir}/stm32-circuit.png`);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
+uiTest('#9039 a board part\'s Properties: the Nucleo\'s and the Blue Pill\'s + SPI, their SPI1 and its pins; + SPI adds it, no second; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'StmSpi', top: '', files: { 'bench.circ.json': JSON.stringify({ ...newCircuit('s'), parts: [{ id: 'NU1', type: 'nucleo-f401re', label: 'nu', x: 2, y: 2 }, { id: 'BP1', type: 'bluepill', label: 'bp', x: 2, y: 40 }], wires: [] }, null, 2) } });
+  await page.openProject('StmSpi');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);
+  const select = async (id, node) => {
+    await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
+    await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Node ${n}`), [ED, node], { what: `${node}'s properties` });
+  };
+  const side = () => page.eval((ed) => { const s = document.querySelector(`${ed} .circ-selection`); return { adds: [...s.querySelectorAll('.circ-add-iface')].map((b) => b.textContent.trim()), spi: s.querySelector('.circ-add-spi')?.title ?? null }; }, ED);
+  await select('BP1', 'bp');
+  assert.deepEqual(await side(), { adds: ['+ GPIO', '+ SPI'], spi: 'Add the board\'s SPI bus (SPI1), the master: SCK PA5, MOSI PA7, MISO PA6, SS PA4' });
+  await select('NU1', 'nu');
+  assert.deepEqual(await side(), { adds: ['+ GPIO', '+ SPI'], spi: 'Add the board\'s SPI bus (SPI1), the master: SCK PA5, MOSI PA7, MISO PA6, SS PB6' });
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-add-spi`)?.title.startsWith('Acrescentar'), [ED], { what: 'Portuguese' });
+    assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-add-spi`).title, ED), 'Acrescentar o barramento SPI da placa (SPI1), o mestre: SCK PA5, MOSI PA7, MISO PA6, SS PB6');
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  await select('NU1', 'nu');
+  await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-add-spi`).scrollIntoView({ block: 'center' }), ED);
+  await page.click(`${ED} .circ-selection .circ-add-spi`);
+  await page.waitFor(() => (window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'NU1').interfaces ?? []).some((f) => f.name === 'SPI1'), [], { what: 'SPI1 added' });
+  await select('NU1', 'nu');
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-iface`)].map((x) => x.textContent), ED), ['UART USART2', 'SPI SPI1']);
+  // (its one SPI bus: + SPI again refused, the console says why)
+  await page.click(`${ED} .circ-selection .circ-add-spi`);
+  await page.waitConsole(/^WARNING: bench\.circ\.json: nu: an interface named 'SPI1' is there already$/m);
+  assert.deepEqual((await warnings(page)).length, 1);
 });
