@@ -5,11 +5,24 @@
 An AI assistant (Claude, or any client of the Model Context Protocol) can work on your Silinx projects: create one
 from an example, write a module, draw a state machine, run the simulation and the implementation, read the reports.
 Everything the interface does is a tool of Silinx's MCP server, done through the same functions, with the same
-checks and messages. But what is yours only, done in the interface: trusting a project (*Trust Project*, #2830) and
-*Toolchain Settings* (ISE's mode and paths, an SSH host, the programmers: this computer's; `toolchain_info` reads what they
-found, with no host, user or path). *Edit ▸ Undo* / *Redo* of a project command (Remove from Project, Rename, New
-Source…) steps through the commands the page ran, its history kept in the page (#8615): an assistant goes back with
-`versions` (`restore`), a version being kept before each tool that replaces or removes files.
+checks and messages, but for the view alone (zoom, layout, theme, language, tabs), the open editor's own editing (its
+result written with `write_file` or a drawing's tool) and what is yours only, done in the interface
+(`core/mcp-parity.js`):
+
+- trusting an imported project (*Trust Project*, #2830);
+- *Tools ▸ Toolchain Settings* (ISE's mode and paths, an SSH host and user, the programmers': this computer's);
+  `toolchain_info` reads what they found, with no host, user or path;
+- *Help ▸ Tell Us Who You Are* (your name for the usage counts and the classroom);
+- *Help*'s bug reports, feature requests, questions, feedback and security reports, which you write and send on
+  GitHub with your own account;
+- *Help ▸ Check for Updates* (the MCP server runs the copy installed);
+- signing in to GitHub and out of it (the MCP server uses the account signed in; `git repositories` lists its
+  repositories);
+- *Edit ▸ Undo* / *Redo* of a project command (Remove from Project, Rename, New Source…), which steps through the
+  commands the page ran, its history kept in the page (#8615): an assistant goes back with `versions` (`restore`), a
+  version being kept before each tool that replaces or removes files;
+- where the browser edition keeps its projects (the browser's storage or a folder you pick); the application's
+  workspace folder is `workspace_folder`'s (#8876, #8918).
 
 ## Connecting it
 
