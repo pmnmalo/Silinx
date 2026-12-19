@@ -43,6 +43,22 @@ test('#8945: the program written, read back, its folders made, the board soft-re
   assert.equal(board.resets, 1);
 });
 
+test('#8990: a file name with a newline, a control character, a quote, letters beyond ASCII: one ASCII literal, the file at its name', async () => {
+  const board = new MicroPythonBoard();
+  const names = ['a\nb.py', 'tab\there.py', "it's\\x.py", 'ação.py', 'π/𝄞.py'];
+  const r = await replUpload(boardTransport(board), names.map(name => ({ name, data: bytes('pass\n') })));
+  assert.deepEqual(r.files.map(f => f.name), names);
+  for (const name of names) assert.equal(board.text(name), 'pass\n', name);
+  assert.ok(board.dirs.has('π'));
+  // (each name a literal of printable ASCII: no newline ends the command inside it, no byte beyond 0x7e)
+  const opens = board.codes.filter(c => c.startsWith('f=open('));
+  assert.deepEqual(opens.map(c => c.split('\n')[0]), [
+    "f=open('a\\x0ab.py','wb')", "f=open('tab\\x09here.py','wb')", "f=open('it\\'s\\\\x.py','wb')",
+    "f=open('a\\xe7\\xe3o.py','wb')", "f=open('\\u03c0/\\U0001d11e.py','wb')",
+  ]);
+  assert.ok(board.codes.every(c => [...c].every(ch => ch === '\n' || (ch >= ' ' && ch <= '~'))));
+});
+
 test('#8945: over a Web Serial port (the browser\'s transport) on a Pico\'s USB id', async () => {
   const board = new MicroPythonBoard();
   const port = simulatedPort(board, { usbVendorId: 0x2e8a, usbProductId: 0x0005 });

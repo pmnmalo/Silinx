@@ -14,7 +14,8 @@
 import { REPL, REPL_BAUD } from './raw-repl.js';
 
 const ascii = s => [...s].map(c => c.charCodeAt(0));
-const unquote = s => s.replace(/\\(.)/g, '$1');
+// a Python str literal's body read: \\xHH, \\uHHHH, \\UHHHHHHHH, and \\ followed by another character that character
+const unquote = s => s.replace(/\\(?:x([0-9a-f]{2})|u([0-9a-f]{4})|U([0-9a-f]{8})|(.))/gs, (_, x, u, U, c) => c ?? String.fromCodePoint(parseInt(x ?? u ?? U, 16)));
 
 /** A Python bytes literal's body (b'…' without b'') as bytes: \xHH, \\ and \' read. */
 export function bytesOfLiteral(body) {
