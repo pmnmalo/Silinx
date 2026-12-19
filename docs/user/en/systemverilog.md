@@ -553,6 +553,35 @@ A C file that includes `svdpi.h` is the simulation's, not a Silinx HLS source. O
 without it cannot be made into HDL by Silinx HLS, so a simulation warns that it is left out of the design; the DPI still
 runs it.
 
+## UVM
+
+A test bench may use the Universal Verification Methodology, Accellera's UVM library (IEEE 1800.2-2020, uvm-core
+2020.3.1): include its macros and import its package, as with any simulator, and Silinx adds the library when it checks
+or simulates the design.
+
+```systemverilog
+`include "uvm_macros.svh"
+module tb;
+  import uvm_pkg::*;
+  class my_test extends uvm_test;
+    `uvm_component_utils(my_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task run_phase(uvm_phase phase);
+      phase.raise_objection(this);
+      `uvm_info("TEST", "hello from run_phase", UVM_LOW)
+      #10;
+      phase.drop_objection(this);
+    endtask
+  endclass
+  initial run_test("my_test");
+endmodule
+```
+
+Simulate runs the test: SSim's console shows UVM's lines, `UVM_INFO tb.sv(9) @ 0: uvm_test_top [TEST] hello from
+run_phase`, then its report's summary when the last objection is dropped. The library runs without its C part, so it
+prints two warnings of its own about it (`NO_DPI_USED`, `NO_VISIT_CHECK`). The local server downloads the library the
+first time a design uses it and keeps it.
+
 ## Not supported yet
 
 The DPI's exported tasks (a task may wait, a C function cannot), and open arrays of more than one dimension, of

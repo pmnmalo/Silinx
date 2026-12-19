@@ -226,7 +226,9 @@ export async function viewSourcesOf(name, project, sim, failed = null) {
   const broken = v => !v.text ? isC(v) || v.errors?.length : !isC(v) && v.errors?.length;
   if (failed) failed.push(...drawn.filter(broken));
   drawn = drawn.filter(v => v.text && !(failed && broken(v)));
-  return [...hdl, ...drawn.map(v => ({ path: v.path, lang: v.lang, text: v.text, role: 'design' }))];
+  // (Accellera's UVM library before them, when one uses it, #8665: server/uvm-lib.js keeps its tarball)
+  const { withUvm } = await import('../core/uvm-lib.js');
+  return withUvm([...hdl, ...drawn.map(v => ({ path: v.path, lang: v.lang, text: v.text, role: 'design' }))], async () => (await import('./uvm-lib.js')).uvmLibraryFiles());
 }
 
 export const diagLine = d => `${d.severity === 'error' ? 'ERROR' : d.severity === 'info' ? 'INFO' : 'WARNING'}:${d.tool || 'HDLCompiler'} - "${d.file}"${d.drawn ? '' : ` Line ${d.line}`}: ${d.message}`;   // (drawn: a design project's drawing's, #3891)
