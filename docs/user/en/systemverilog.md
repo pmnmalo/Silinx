@@ -589,6 +589,69 @@ item2::get_type())`); `uvm_config_db` settings may name their components with wi
 `print()`, `sprint()`, `clone()`, `compare()` and `copy()` work on the fields its macros declare, or through its own
 `do_print`, `do_compare` and `do_copy`.
 
+### A UVM test bench of a C function
+
+A UVM test bench checks a design through its interface, as a verification engineer writes one: an **agent** drives the
+design and watches it, a **scoreboard** checks what it saw. Here is one for the isqrt-fpga example's C function, its
+hardware made by Silinx HLS (its ports Vitis HLS's: `ap_start`, `ap_done`, `n`, `remainder`, `ap_return`). The design's
+signals are gathered in an interface:
+
+```systemverilog
+interface isqrt_if (input logic clk);
+  logic rst, start, done, idle, ready, rem_vld;
+  logic [7:0] n;
+  logic [3:0] root;
+  logic [4:0] rem;
+endinterface
+```
+
+In a package, each part is a class:
+
+- a **sequence item**, one call: `rand bit [7:0] n;` and the answers, `root` and `rem`, declared with `` `uvm_field_int ``
+  so UVM can print, copy and compare it;
+- a **sequence**, the calls to make: the corners 0 and 255, then 30 items it randomizes (`it.randomize()`);
+- a **driver**, which takes each item from its sequencer (`seq_item_port.get_next_item(req)`) and plays the block
+  protocol on the interface: `n` set, `ap_start` raised, `ap_done` waited for, `ap_start` lowered;
+- a **monitor**, which reads `n` and the answers at each clock's falling edge when `ap_done` is high and writes them to
+  its analysis port (`ap.write(it)`);
+- an **agent** holding the driver, the monitor and a sequencer, the driver connected to the sequencer;
+- a **scoreboard**, whose analysis imp receives each item: right when root² ≤ n < (root + 1)² and n = root² +
+  remainder, else a `` `uvm_error ``; in its report phase, how many were right and wrong;
+- an **environment** holding the agent and the scoreboard, the monitor connected to the scoreboard;
+- a **test**, which builds the environment and, in its run phase, starts the sequence on the agent's sequencer between
+  `raise_objection` and `drop_objection`.
+
+The top module makes the clock, the interface and the design, gives the interface to the driver and the monitor through
+`uvm_config_db`, and starts the test:
+
+```systemverilog
+module tb_isqrt_uvm;
+  import uvm_pkg::*;
+  import isqrt_pkg::*;
+  logic clk = 0;
+  always #10 clk = ~clk;   // 50 MHz
+  isqrt_if bus (clk);
+  isqrt dut (.ap_clk(clk), .ap_rst(bus.rst), .ap_start(bus.start), .ap_done(bus.done), .ap_idle(bus.idle),
+             .ap_ready(bus.ready), .n(bus.n), .remainder(bus.rem), .remainder_ap_vld(bus.rem_vld), .ap_return(bus.root));
+  initial begin
+    uvm_config_db#(virtual isqrt_if)::set(null, "uvm_test_top.env.agt.*", "vif", bus);
+    run_test("isqrt_test");
+  end
+endmodule
+```
+
+Add it to a project made from isqrt-fpga as a simulation source, `sim/tb_isqrt_uvm.sv`, and simulate it: the console
+ends with the scoreboard's `[SB] 32 right, 0 wrong` and UVM's summary, `UVM_ERROR :    0`. Break the C (in
+`isqrt.c`, `root = root + 2;`) and the scoreboard says each wrong answer, `isqrt(92) gave 2 remainder 11`. **Run
+Regression** runs it with the example's other test benches; a `UVM_ERROR` fails it ([Verifying](verifying.md)).
+
+Things to know:
+
+- UVM's command-line options (`+UVM_TESTNAME`, `+UVM_VERBOSITY`) are not read yet: name the test in `run_test("…")`.
+- The library runs without its C part (`UVM_NO_DPI`), which its two warnings say (`NO_DPI_USED`, `NO_VISIT_CHECK`):
+  its access to the design's signals by their names (`uvm_hdl_*`) is left out.
+- Xilinx ISE reads no SystemVerilog: such a test bench runs in Silinx, not in ISim.
+
 ## Not supported yet
 
 The DPI's exported tasks (a task may wait, a C function cannot), and open arrays of more than one dimension, of
