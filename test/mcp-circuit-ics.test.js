@@ -63,3 +63,24 @@ test('#8223 a project with a device: the bench\'s ICs on its row, after the devi
   assert.deepEqual(hierarchy(text), ['    bc (bench.circ.json)', '      esp32c3', '      U1 : SN74LS595', '      U2 : SN74LS595']);
   assert.ok(!/WARNING|ERROR/.test(text), text);
 });
+
+// #6874: a module placed on the bench is an instance of it on the bench's row, its own instances under it to any depth,
+// in a project with no device and in one with a board alike
+const INC = 'module inc(input [1:0] a, output [1:0] y);\n  assign y = a + 1;\nendmodule\n';
+const INC2 = 'module inc2(input [1:0] a, output [1:0] y);\n  wire [1:0] m;\n  inc u0 (.a(a), .y(m));\n  inc u1 (.a(m), .y(y));\nendmodule\n';
+test('#6874 a module placed on the bench: its row on the bench\'s, its own instances under it; with no device and with a board', async () => {
+  for (const [name, args, device] of [['m0', { start: 'circuit' }, []], ['m1', { board: 'basys2' }, ['      Basys2 (xc3s250e-4-cp132)']]]) {
+    await ok('new_project', { name, ...args });
+    await ok('write_file', { project: name, path: 'src/inc.v', text: INC });
+    await ok('write_file', { project: name, path: 'src/inc2.v', text: INC2 });
+    const bench = JSON.parse(await P.readFile(name, 'bench.circ.json'));
+    bench.parts.push({ id: 'U1', type: 'module:inc2', x: 52, y: 2 });
+    await P.writeFile(name, 'bench.circ.json', JSON.stringify(bench, null, 1));
+    const { text, data } = await ok('project_info', { project: name });
+    assert.deepEqual(hierarchy(text), [`    ${name} (bench.circ.json)`, ...device, '      U1 : inc2 [virtual]', '        u0 : inc', '        u1 : inc'], name);
+    const chip = data.instances.children.find((r) => r.kind === 'chip');
+    assert.deepEqual([chip.instance, chip.module, chip.children.map((c) => [c.kind, c.instance, c.module, c.children.length])],
+      ['U1', 'inc2', [['instance', 'u0', 'inc', 0], ['instance', 'u1', 'inc', 0]]], name);
+    assert.ok(!/WARNING|ERROR/.test(text), text);
+  }
+});
