@@ -17,7 +17,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
 ## The document
 
 - A circuit is one file, `<name>.circ.json`: the bench's (the project's own bench, or a sub-circuit of it), the
-  Library's or a Circuit project's, never an FPGA's (#8042, [A circuit and the FPGA](#a-circuit-and-the-fpga)). Add Source ▸ **Digital Electronic Circuit** (second in its list, #4061) makes one: a half breadboard and its
+  Library's, never an FPGA's (a project with no device: its circuits the bench's own modules) (#8042, [A circuit and the FPGA](#a-circuit-and-the-fpga)). Add Source ▸ **Digital Electronic Circuit** (second in its list, #4061) makes one: a half breadboard and its
   power supply, on its top rails, the top rails joined to the bottom ones (+ to +, − to −, #4929), or, by its **Wizard >** (the Digital Electronic Circuit Wizard, `core/circuit-templates.js`), a typical
   setup: N breadboards (half or full) and a supply, their rails joined; a breadboard with N switches (`sw[k]`) and M
   LEDs (`led[k]`) (no empty one, #4161: Add Source itself makes a breadboard and its supply); or, on a full
@@ -128,8 +128,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   nearest points the innermost), an input's cyan, an output's orange, a connector's pin's green, each with its tip
   (`led<0>: M5 → LED0`). The wires are read only: none is the circuit's, none is selected, moved or deleted; they change
   in I/O Pin Planning alone, and the drawing follows its constraints file when it changes (saved, or changed on disk). A
-  double click on the chip opens its device's I/O Pin Planning on the Design page (a multi-device project's FPGA node's,
-  else the project's), in a read-only editor and in Try it too. The MCP's `check_drawing` of a bench with `inside` says
+  double click on the chip opens its device's I/O Pin Planning on the Design page (that FPGA device's), in a read-only editor and in Try it too. The MCP's `check_drawing` of a bench with `inside` says
   it, a line a board after the signals' (`Inside basys2 (Digilent Basys2): XC3S250E CP132, its pins wired to the board's
   I/O: B8 → MCLK (clk), …; 35 of the board's I/O with no port`), and gives each board's chip, I/O and wires in its data
   (`inside`).
@@ -212,7 +211,7 @@ generated HDL and the MCP server.
 | Breadboards | half (30 columns), full (63 columns); two power rails on each side, a rail hole in every column (`core/circuit-parts.js` breadboardHoles: 420 holes on the half, 882 on the full, where a real one has 400 and 830, its rails in groups of five) | 1 (half), 2 (full) |
 | Power | supply (+5 V and GND terminals: logic 1 and 0) | 1 |
 | Boards (#5215, a bench of several devices) | Every board Silinx runs (`list_devices`; 69 parts: the microcontroller boards, among them the Arduino Uno and Nano (a DIP-30 across the channel), the ESP32 DevKitC (its headers 1 inch apart) and the Explorer 16/32 (its J46 and J48, each hole a PIC24 pin), and the FPGA boards, among them the Digilent Basys2 and Nexys2 (their Pmod connectors, each pin with its package pin)): their real pins, their 5V, 3V3 and GND powering the breadboard (logic 1 and 0); their other pins a System's ([bench-devices.md](bench-devices.md)). Beside them the bench's instruments, a terminal and an MQTT broker (`terminal`, `mqtt-broker`) | — |
-| Chips (#7658, a bench of several devices) | Every FPGA the toolchains support, in each of its packages (`list_devices`'s devices: the XC3S250E CP132, an iCE40, an ECP5…), drawn as the chip seen from above; folded at first, found by a search on its part; placed on a multi-device project's bench, a device of its own named after its part (`xc3s250e`), with its row in the Design pane; on a circuit's, the project's single device. Then the microcontrollers' chips (#7662): an ATmega328P (PDIP-28), an RP2040 (QFN-56), an MSP430G2553 (PDIP-20), their pins their datasheets' (PD0, GPIO0, P1.0), each run as its board's (an Uno's, a Pico's, a G2ET LaunchPad's: its language, its firmware, its build, its emulator), each pin its board's pin (PB5 the Uno's D13); their supply, crystal and reset pins not simulated | — |
+| Chips (#7658, a bench of several devices) | Every FPGA the toolchains support, in each of its packages (`list_devices`'s devices: the XC3S250E CP132, an iCE40, an ECP5…), drawn as the chip seen from above; folded at first, found by a search on its part; placed on a bench, a device of its own named after its part (`xc3s250e`), with its row in the Design pane, whether the bench holds other devices or none. Then the microcontrollers' chips (#7662): an ATmega328P (PDIP-28), an RP2040 (QFN-56), an MSP430G2553 (PDIP-20), their pins their datasheets' (PD0, GPIO0, P1.0), each run as its board's (an Uno's, a Pico's, a G2ET LaunchPad's: its language, its firmware, its build, its emulator), each pin its board's pin (PB5 the Uno's D13); their supply, crystal and reset pins not simulated | — |
 | Shields (#6321) | Multi-function Shield: placed on an Arduino Uno (dropped near one, it goes onto it; moving the Uno moves it), its pins the Uno's header's, joined with no wire. LEDs D1–D4 on D13, D12, D11, D10 (lit at 0); buttons S1–S3 on A1, A2, A3 (pulled up, 0 while pressed); the buzzer on D3 (sounding at 0); a four-digit display on two 74HC595s (data D8, clock D7, latch D4: the segments' byte, active low, then the digits' select, bits 0–3), its digits seen with the eye's persistence and said as text in a run (`SH1 shows \|12.34\|`); a potentiometer on A0, drawn (its reading waits for the Uno's ADC) | — |
 | Inputs | logic switch (a slide switch giving 0 or 1, as a trainer kit's), push button (SPST, momentary) | 1 |
 | | SPDT slide switch (break before make), DIP switch (4 / 8), pull-up and pull-down (weak 1 / weak 0), clock source (its frequency, 0.1 to 50 Hz, ticking in real time) | 2 |
@@ -361,7 +360,7 @@ and the levels its symbol is built of (INC2, HA…) are no parts (#7052 had list
 
 ## A device as its own chip
 
-A single device project with a device and no board has its device on its bench as its own chip (#6840): `chip:<part>-<package>`
+A device with no board is on its bench as its own chip (#6840): `chip:<part>-<package>`
 (`chip:xc3s250e-pq208`), drawn by its package seen from above, black, marked as the real chip's top (its maker, its part,
 its package) with its pin 1's dot. A QFP or a QFN (PQ208, TQ144, VQ100, SG48) has its pins on its four sides, pin 1 at
 its left side's top, numbered counter-clockwise (a Xilinx package's `P1`…, another's `1`…), its metal leads out of its
@@ -371,7 +370,7 @@ columns numbered, a CP132's middle 8 by 8 empty, an FG320's four middle balls (#
 Quartus names them (`PIN_A8`…) and its kind in Part info (#6876); the MCP's `set_design_properties` takes such an ordering
 code as its part. Its pins are one step of the grid apart, so that a
 wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is, on the bench and its circuits alone (#7716):
-placed on a circuit's bench it makes the project a single device of its device (#6906); taken off, the project is what its bench then holds, a circuit with no device left (its folder kept, its sources out of the project, asked first, #7588; #7925). In Try it (#8049) it runs the project's top module: each of its
+placed on a bench with no device it is that bench's device (#6906); taken off, the project is what its bench then holds, a circuit with no device left (its folder kept, its sources out of the project, asked first, #7588; #7925). In Try it (#8049) it runs the project's top module: each of its
 pins wired on the bench is the port its constraints place on it, an input read from the circuit, an output driving it,
 as a board's header pins are; which are supplies is not said (the packages' pinouts are the makers' tables), and a
 chip is not implemented on a bench of several devices yet. Its pins show the design's signals (#8070), in design and in Try it alike: at each
@@ -719,7 +718,8 @@ flow back into the circuit.
 ## A circuit and the FPGA
 
 A circuit is never a source of an FPGA (#8042, the maintainer's; it replaces #3901's circuit as an FPGA project's top): it
-is the bench's (its own, or a sub-circuit placed on it as a chip), the Library's or a Circuit project's. Add Source does
+is the bench's own modules' (its own, or a sub-circuit placed on it as a chip, a project with no device's circuits
+too) or the Library's. Add Source does
 not offer *Digital Electronic Circuit* on an FPGA, and every other way a circuit would go into an FPGA's folder is
 refused with the source guard's message, the interface's and the MCP's alike (`basys2/src/c.circ.json: a circuit is not
 a source of an FPGA: it takes …`): Move to ▸ and a row dragged, Import Files, Add to Project, Rename and Duplicate,
