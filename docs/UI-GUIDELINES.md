@@ -89,8 +89,10 @@ answer here.
 - **What a result shows more of is a Show … / Hide … button** (#4057, `showButton` of `web/js/tt-qm.js`: Show K-map,
   Show Steps), never a check box: a check box in a result list says one thing, the output's HDL logic.
 - **No hint line** under the document (#2735): what the mouse does is in the tools' tips and the Help (the Schematic
-  editor's tool tip at the left of its status line, as it was); the zoom is the zoom tools'; a status message is the
-  console's.
+  editor's tool tip at the left of its status line, as it was, the tool's alone: a read-only schematic's none, the
+  notice the toolbar's; no other editor's, the Symbol Editor's neither); the zoom is the zoom tools'; a status message is
+  the console's. No hint in a side panel or a box either (#8955): the sheet's Properties say nothing more when nothing is
+  selected, and Try it's bus value box says what it takes in its field's tip.
 - **Try it** (#3924, #4067, #5194, #8138): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is
   the project's test bench, the Design pane's), in every drawing editor; a processor's program by its editor's Try it.
   Its panel has one shape and one behaviour in every editor and viewer that has it (the schematic, the circuit and the

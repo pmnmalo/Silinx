@@ -153,7 +153,6 @@ export function mountProps(ctx) {
     sec.append(field('Declarations', ta(hd.decls || '', v => { ensure().decls = v; }, 6), 'signals, types, constants, functions emitted verbatim'));
     if (doc().lang === 'vhdl') sec.append(field('Architecture name', inp(hd.arch || '', v => { ensure().arch = String(v).trim(); }, { placeholder: 'schematic', 'data-no-i18n': '' })));
     propBody.append(sec);
-    propBody.append(h('div', { class: 'se-note', text: 'Tip: drag symbols from the Symbols panel; double-click a module symbol to open its source.' }));
   }
   // the function of a LUT: its equation and truth table (a plain section, #4764)
   function lutSection(fn) {

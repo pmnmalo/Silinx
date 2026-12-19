@@ -84,6 +84,9 @@ uiTest('live schematic simulation: toggle inputs, wire colours, outputs, clock s
   // the bus adder: click the value of p, type 5, Enter; n = 0x3 with +1 three times; r = 8
   await page.click(`${ED} .lv-ctl[data-port="${portId(doc, 'p')}"]`);
   await page.waitFor(() => document.activeElement?.matches('.lv-edit-in'), [], { what: 'bus editor focused' });
+  // (what it takes its field's tip, no note in the box, #8955)
+  assert.deepEqual(await page.eval((sel) => [document.querySelector(`${sel} .lv-edit-in`).title, document.querySelectorAll(`${sel} .lv-editor .lv-note`).length], ED),
+    ['Hex 0x1F, binary 0b101, or decimal; ↑ / ↓ add / subtract 1', 0]);
   await page.eval(() => { document.activeElement.value = ''; });
   await page.type('5');
   await page.key('Enter');

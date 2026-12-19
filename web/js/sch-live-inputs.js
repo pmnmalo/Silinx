@@ -54,7 +54,8 @@ export function mountLiveInputs(parts) {   // (parts: ctx is the editor's, as in
     if (!p || !inp) return;
     const setv = n => (bd ? live.drive(portId, n) : live.set(portId, n));
     const pos = ctx.toCanvas({ x: p.x - 30, y: p.y + 10 });
-    const field = h('input', { type: 'text', class: 'lv-edit-in', spellcheck: 'false' });
+    // (what it takes its tip, no note in the box, #8955)
+    const field = h('input', { type: 'text', class: 'lv-edit-in', spellcheck: 'false', title: 'Hex 0x1F, binary 0b101, or decimal; ↑ / ↓ add / subtract 1' });
     const rsel = h('select', { title: 'Number format' }, h('option', { value: 'bin', text: 'Bin' }), h('option', { value: 'hex', text: 'Hex' }), h('option', { value: 'dec', text: 'Dec' }),
       h('option', { value: 'sdec', text: "Dec (two's)" }), h('option', { value: 'c1dec', text: "Dec (one's)" }));   // (two's / one's complement, #2015)
     rsel.value = radix();
@@ -85,8 +86,7 @@ export function mountLiveInputs(parts) {   // (parts: ctx is the editor's, as in
         h('button', { type: 'button', class: 'btn', title: 'Add 1', text: '+1', onclick: () => step(1) }),
         h('button', { type: 'button', class: 'btn', text: '0', title: 'All bits 0', onclick: () => { act(() => setv(0n)); show(); } }),
         bd ? h('button', { type: 'button', class: 'btn lv-release', text: 'Z', title: 'Release the bus (Z): the circuit drives it', onclick: () => { act(() => live.drive(portId, null)); closeEditor(); } }) : null,
-        h('button', { type: 'button', class: 'btn primary', text: 'Set', onclick: () => { if (apply()) closeEditor(); } })),
-      h('div', { class: 'lv-note', text: 'Hex 0x1F, binary 0b101, or decimal; ↑ / ↓ add / subtract 1' }));
+        h('button', { type: 'button', class: 'btn primary', text: 'Set', onclick: () => { if (apply()) closeEditor(); } })));
     box.addEventListener('pointerdown', e => e.stopPropagation());
     canvas.append(box);
     setEditor({ box, portId });

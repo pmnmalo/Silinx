@@ -435,7 +435,6 @@
 .sch-editor .lv-edit-row .btn { padding: 1px 8px; min-width: 0; }
 .sch-editor .lv-edit-in { flex: 1; min-width: 0; height: 22px; border: 1px solid var(--field-border); padding: 0 4px; font-family: var(--se-mono); background: var(--field-bg); color: var(--field-fg); }
 .sch-editor .lv-edit-in.bad { border-color: var(--se-danger); background: var(--field-bad-bg); }
-.sch-editor .lv-note { font-size: 10px; color: var(--grey-3); }
 .sch-editor .lv-ports { border-collapse: collapse; width: 100%; font: 11px var(--se-mono); margin-top: 4px; }
 .sch-editor .lv-ports td { border-bottom: 1px solid var(--se-border-light); padding: 1px 4px; }
 .sch-editor .lv-ports td.v { text-align: right; font-weight: bold; }
