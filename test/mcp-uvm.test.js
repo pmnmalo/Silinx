@@ -3,6 +3,7 @@
 // Accellera's UVM library through the MCP (#8665 part 3e): a project whose test bench uses UVM (`include "uvm_macros.svh",
 // import uvm_pkg::*) simulated by `simulate` with the library added, as the interface's Simulate does (core/uvm-lib.js
 // withUvm): its test run by run_test, its phases, an objection, uvm_info and the report's summary in the log, no warning.
+// Part 4 (#9087): a test bench with a sequence, a driver, a monitor, a scoreboard, an agent and an environment.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -50,4 +51,18 @@ test('#8665 simulate: a UVM test bench, the library added; run_test, its phases,
   assert.ok(log.includes('print: UVM_ERROR sim/tb.sv(11) @ 10: uvm_test_top [TEST] a check failed'), log.join('\n'));
   assert.ok(log.includes('print: UVM_ERROR :    1'), log.join('\n'));
   assert.equal(log.at(-1), 'note: simulation finished ($finish) at 10 ns');
+});
+
+// (part 4, #9087: the test bench as a course writes it, test/fixtures/uvm-adder-tb.sv, its package and its adder behind an
+// interface in one file: its scoreboard's count and UVM's summary in the log, no warning)
+test('#9087 simulate: a UVM test bench with a sequence, a driver, a monitor, a scoreboard, an agent, an environment', { timeout: 300000 }, async () => {
+  await ok('new_project', { name: 'adder' });
+  await ok('write_file', { project: 'adder', path: 'sim/tb.sv', text: fs.readFileSync(new URL('./fixtures/uvm-adder-tb.sv', import.meta.url), 'utf8') });
+  await ok('set_top', { project: 'adder', sim_top: 'tb' });
+  const r = await ok('simulate', { project: 'adder', time_ns: 200 });
+  assert.deepEqual([r.data.failed, r.data.warnings], [false, []]);
+  const log = r.data.log.map(l => `${l.kind}: ${l.text}`);
+  assert.ok(log.includes('print: UVM_INFO sim/tb.sv(88) @ 100: uvm_test_top.env.sb [SB] 4 right, 0 wrong'), log.join('\n'));
+  assert.deepEqual(log.filter(l => /UVM_(ERROR|FATAL) :/.test(l)), ['print: UVM_ERROR :    0', 'print: UVM_FATAL :    0']);
+  assert.equal(log.at(-1), 'note: simulation finished ($finish) at 100 ns');
 });

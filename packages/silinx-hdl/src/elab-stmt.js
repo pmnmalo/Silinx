@@ -134,10 +134,12 @@ function bindStmt0(E, s, loc) {
       if (E.lang === 'vhdl' && s.nonblocking && root.k === 'loc' && !E.inFunction) diag(E, `'${root.name}' is a variable: use ':='`, loc, 'warning');
       // (not a package's: its variables, the only ones it reaches, are SystemVerilog's static variables, UVM's, #8665)
       if (E.inFunction && !E.inTask && root.k === 'sig' && !s.nonblocking && !E.inPackage) diag(E, `function assigns signal '${root.name}'`, loc, 'warning');
+      // (a Verilog variable's v <= x: written in the NBA region, as a signal's, UVM's uvm_wait_for_nba_region, #8665; a
+      // static variable's, a class's or an automatic subprogram's, too, #9093)
+      const vbl = root.k === 'loc' || (root.k === 'svc' && root.op === 'sprop');
       const asg = {
-        k: 'asg', target, value, nb: !!s.nonblocking && root.k !== 'loc',
-        // (a Verilog variable's v <= x: written in the NBA region, as a signal's, UVM's uvm_wait_for_nba_region, #8665)
-        ...(E.lang === 'verilog' && s.nonblocking && root.k === 'loc' ? { nbl: true } : {}),
+        k: 'asg', target, value, nb: !!s.nonblocking && !vbl,
+        ...(E.lang === 'verilog' && s.nonblocking && vbl ? { nbl: true } : {}),
         delay: s.delay ? bindExpr(E, s.delay, null, loc) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc,
       };
       if (E.lang === 'vhdl' && asg.nb) Object.assign(asg, vhdlMech(E, s));

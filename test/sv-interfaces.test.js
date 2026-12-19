@@ -144,8 +144,10 @@ test('#8034 an interface\'s errors: each at its line, the rest of the design rea
   assert.deepEqual(elaborate(lib, 'a').diags.map(d => `${d.line}: ${d.message}`), [
     "3: interface bus_if's 'bus' assigned to a value: assign it to a virtual interface (virtual bus_if v), or use one of its signals (bus.<signal>)"]);
   assert.deepEqual(at('module a (input logic clk);\n  bus_if bus[2] (clk);\nendmodule'), ['x.sv:2 error: interface bus_if: an array of interfaces (bus[…]) is not supported']);
-  assert.deepEqual(at('module s (bus_if.slave b); endmodule\nmodule a (input logic clk);\n  bus_if bus (clk);\n  s u (bus);\nendmodule'), [
-    'x.sv:4 error: module s: an interface port connected by its position: connect it by name (.<port>(<interface>))']);
+  // (by its position: connected as by its name, #9090; to a value that is not an interface, the same error)
+  assert.deepEqual(at('module s (bus_if.slave b); endmodule\nmodule a (input logic clk);\n  bus_if bus (clk);\n  s u (bus);\nendmodule'), []);
+  assert.deepEqual(at('module s (bus_if.slave b); endmodule\nmodule a (input logic clk, input logic w);\n  s u (w);\nendmodule'), [
+    "x.sv:3 error: module s: its port 'b' (interface bus_if) connected to 'w': connect it to an interface of bus_if"]);
   assert.deepEqual(at('module s (bus_if.slave b); endmodule\nmodule a (input logic clk, input logic w);\n  s u (.b(w));\nendmodule'), [
     "x.sv:3 error: module s: its port 'b' (interface bus_if) connected to 'w': connect it to an interface of bus_if"]);
   assert.deepEqual(at('interface j_if;\n  logic a;\n  assign a = 1\'b1;\n  modport m (output b);\nendinterface\nmodule a; endmodule'), [

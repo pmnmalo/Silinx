@@ -1821,6 +1821,18 @@ including file's messages name the including file.
   before its threads, which share them (#9062). An enumeration with no base type has `int`'s, 2-state: its variables
   are 0 before any write (#9063). No warning for a package's function that writes a package's variable (its variables
   are static variables), nor for `wait (0)` (it waits for ever, on purpose).
+- **What a UVM test bench needs** (#9087, #8665's part 4; IEEE 1800-2017 26.3, 8.25, 6.21, 9.7, 23.3.2): a package's
+  class extends a class its package imports from another package, or one it names, `extends p1::base`, whatever the
+  packages' order (a package makes the other packages' scopes when it first reads them; a module makes them all, so an
+  unused package's errors are still said, #9088). A virtual interface is a class's type parameter, `C #(virtual
+  bus_if)` (`uvm_config_db#(virtual bus_if)::set(…)` and `::get(…)`, #9089), the same specialization when it is given
+  through another class's type parameter (#9092). A module's interface port is connected by its position as any port,
+  `add1 u(bus)`, `add2 u(8'd3, bus.dut, o)`: the connections of such an instance are then each its port's by name
+  (#9090). A string with an interface instance's name is a string (`"vif"`, #9091). A `static` variable of an
+  automatic subprogram (a class's method, a `function automatic`) keeps its value from one call to the next, one per
+  declaration, its initial value a constant's (UVM's registries' `static this_type m_inst;`, #9093); `<=` to it, or to a
+  class's static property, writes it in the NBA region, as to a variable. A process's
+  `kill()` of another thread ends it at once, from a function too (#9094).
 - **Arguments by name** (#8665, IEEE 1800-2017 13.5.4): a call to a function, a task, a class's method, a static method
   or `new` may give its arguments by name, `f(.b(5), .a(1))`, after the positional ones, `f(7, .s("q"))`; `.b()` is
   `b`'s default. Errors: a name the subroutine has not ("'f' has no parameter 'c'"), an argument given twice ("parameter
@@ -2088,6 +2100,11 @@ including file's messages name the including file.
   2020.3.1, IEEE 1800.2-2020)"; the local server's tools read the one it keeps. Its files are not listed among the
   project's nor counted in a simulation's coverage; an edition that has no copy (a page opened from a file, with no
   site) says so: "Accellera's UVM library (…) is not in this edition: open the design with the local server".
+  A test bench as a course writes one runs too (#9087, `test/fixtures/uvm-adder-tb.sv`): an
+  adder behind an interface given through `uvm_config_db`, a sequence item with field macros, a sequence and its
+  sequencer, a driver, a monitor and its analysis port, a scoreboard and its analysis imp, an agent, an environment and
+  a test, each made by the factory: its scoreboard counts 4 sums right at 100 ns, and, the adder made wrong, says each
+  wrong sum as a `UVM_ERROR`, which UVM's report counts.
 
 ## The verification plan and the regression
 

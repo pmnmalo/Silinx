@@ -86,7 +86,7 @@ class ImportScope extends Scope {
     const own = this.map.get(name);
     if (own) return own;
     const i = name.indexOf('::');
-    if (i > 0 && this.scoped.has(name.slice(0, i))) return this.scoped.get(name.slice(0, i)).map.get(name.slice(i + 2));   // (else C::x of an imported class, #8804)
+    if (i > 0 && this.scoped.has(name.slice(0, i))) return this.scoped.get(name.slice(0, i))?.map.get(name.slice(i + 2));   // (else C::x of an imported class, #8804)
     for (const ps of this.imports) { const e = ps.map.get(name); if (e) return e; }
     return undefined;
   }
@@ -276,8 +276,12 @@ export function usesScope(ctx, mod, lang) {
   const vpkgs = lang === 'verilog' ? [...ctx.lib.packages.values()].filter(p => p.lang === 'verilog' && p !== mod) : [];
   if ((!mod.uses || !mod.uses.length) && !vpkgs.length) return base;
   if (lang === 'verilog') {
-    const scoped = new Map(), imports = [];
-    for (const p of vpkgs) { const ps = packageScope(ctx, p.name, mod.file, mod.loc, null); if (ps) scoped.set(p.name, ps); }
+    // (the other packages' p::x: each one's scope made when first read, not here, so a package that imports another
+    // never binds before that one has, as when that one's scope, being made, made it, #9088)
+    const names = new Set(vpkgs.map(p => p.name)), made = new Map(), imports = [];
+    const scoped = { has: n => names.has(n), get: n => { if (!made.has(n)) made.set(n, packageScope(ctx, n, mod.file, mod.loc, null)); return made.get(n); } };
+    // (a module's: every package made now, as before, its errors said even when none is used)
+    if (ctx.lib.packages.get(mod.name) !== mod) for (const n of names) scoped.get(n);
     for (const u of mod.uses || []) { const ps = packageScope(ctx, u, mod.file, mod.loc, { ctx, file: mod.file }); if (ps) imports.push(ps); }
     return new ImportScope(base, imports, scoped);
   }
@@ -346,6 +350,14 @@ export function bindDecl(E, d) {
           // (an automatic one's initializer is an assignment at each entry: the parser made it so)
           throw new ElabError(`'${d.name}': a static variable of a block or a subprogram is initialized once, before time 0: its initializer must be constant; declare it automatic to initialize it at each entry (IEEE 1800-2017 6.21)`, d.loc);
         } else init = fitAny(constOf(E, n, d.loc), t);
+      }
+      // (a static variable of an automatic subprogram, a class's method's static this_type m_inst;: kept from one call to
+      // the next, as a class's static property is, one per run; UVM's registries' singletons, IEEE 1800-2017 6.21, #9093)
+      if (E.autoStatics && d.lifetime === 'static' && !lateInit) {
+        const ent = E.autoStatics.get(d.name) ?? { kind: 'sprop', cell: { init }, t, owner: null, qual: {}, name: d.name };
+        E.autoStatics.set(d.name, ent);
+        E.sc.def(d.name, ent);
+        return;
       }
       if (E.fb && (d.net === 'variable' || E.inProcess) && !lateInit) {
         const i = E.fb.alloc(t, init, d.name);
@@ -541,7 +553,9 @@ function typeOf(E, ts, allowUnconstrained) {
         return { ...elabType(E, { ...e.unconstrained, range: ts.range }), name: e.name };
       }
       if (ts.range && e.t.kind === 'logic') return elabType(E, { kind: 'logic', range: ts.range, signed: e.t.s, mark: e.t.mark });
-      if (E.lang === 'verilog' && e.t?.name) { const { name, ...t } = e.t; return t; }   // (a Verilog typedef: the type itself)
+      // (a Verilog typedef: the type itself; a virtual interface's name is its interface's, kept: C #(T) with T a virtual
+      // interface the same specialization as C #(virtual bus_if), #9092)
+      if (E.lang === 'verilog' && e.t?.name && e.t.kind !== 'vif') { const { name, ...t } = e.t; return t; }
       return e.t;
     }
     case 'enum': throw new ElabError('anonymous enum types are not supported');
