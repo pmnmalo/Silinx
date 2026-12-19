@@ -128,7 +128,7 @@ test('#5495 the check (an ESP32 in C refused, a .py its program), the editor\'s 
   assert.deepEqual(said({ ...SYS(), nodes: [{ ...SYS().nodes[0], lang: 'c' }, SYS().nodes[1]] }), ['error: esp: the ESP32 DevKitC runs MicroPython, not C']);
   assert.deepEqual(said(SYS('esp/main.hex')), ['error: esp: its firmware esp/main.hex is not a .py']);
   const a = addNode(newSystem('x'), { kind: 'mcu', board: 'esp32-devkitc', id: 'esp' });
-  assert.deepEqual([a.system.nodes[0].lang, a.system.nodes[0].interfaces], ['micropython', [{ name: 'UART2', kind: 'uart', baud: 9600, frame: '8N1' }]]);
+  assert.deepEqual([a.system.nodes[0].lang, a.system.nodes[0].interfaces], ['micropython', [{ name: 'UART2', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'mqtt', kind: 'mqtt' }]]);
   assert.deepEqual(systemBuildPlan(SYS(), { files: ['esp/main.py'] }).nodes.map(e => [e.id, e.programmer, e.state]), [['esp', 'repl', 'nothing to build']]);
 });
 

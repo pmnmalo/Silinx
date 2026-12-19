@@ -59,8 +59,8 @@ test('#6644 the prelude: an ESP32\'s as it was; a Pico 2\'s its chip\'s (core/es
   const esp = esp32Prelude('print(1)'), rp2 = esp32Prelude('print(1)', 'worker', [], chip, 'rp2');
   assert.equal(esp, esp32Prelude('print(1)', 'worker', [], null, 'esp32'));
   assert.ok(!esp.includes('_Rp2Pin'));
-  assert.ok(rp2.startsWith('_CHIP = {"name": "RP2350", ') && rp2.includes('_m.Pin = _Rp2Pin') && rp2.includes('_module("select", poll=_Rp2Poll'));
-  assert.equal(rp2.replace(/def _rp2_id[\s\S]*_m\.I2C = _Rp2I2C\n/, ''), esp32Prelude('print(1)', 'worker', [], chip));
+  assert.ok(rp2.startsWith('_CHIP = {"name": "RP2350", ') && rp2.includes('_m.Pin = _Rp2Pin') && rp2.includes('_module("select", poll=_SilinxPoll'));
+  assert.equal(rp2.replace(/def _rp2_id[\s\S]*_m\.I2C = _Rp2I2C\n[\s\S]*POLLHUP=16\)\n/, ''), esp32Prelude('print(1)', 'worker', [], chip));
 });
 
 test('#6644 a Pico 2 blinks its LED: Pin("LED") its GP25, toggle(); the edges at their lines\' and sleeps\' times; the same run twice the same', async () => {

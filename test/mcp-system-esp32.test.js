@@ -35,7 +35,7 @@ test('#5495 edit_circuit places an ESP32 cabled to a terminal; check_drawing des
   assert.deepEqual(e.text.split('\n'), ['E1 (esp32-devkitc) added', 'esp: on the bench, its ESP32 DevKitC (E1, labelled esp)', 'E1 (node esp): firmware "esp/main.py"', 'T1 (terminal) added',
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from esp.UART2 to pc.serial', 'p: on its bench now: ESP32 DevKitC (esp), Terminal (pc).', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'p', file: SYS });
-  assert.deepEqual(c.text.split('\n'), ['Bench p: 3 devices, 1 cable', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
+  assert.deepEqual(c.text.split('\n'), ['Bench p: 3 devices, 1 cable', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16', '  mqtt: MQTT',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART esp.UART2 ↔ pc.serial',
     'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
@@ -60,7 +60,7 @@ test('#5495 edit_circuit gives the ESP32 its buses, each its board\'s next one (
     { op: 'interface', id: 'E1', add: { kind: 'spi' } }, { op: 'interface', id: 'E1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'E1', add: { kind: 'i2c' } }] });
   assert.deepEqual(e.text.split('\n').slice(0, 3), ['E1 (node esp): esp.SPI1 added', 'E1 (node esp): esp.SPI2 added', 'E1 (node esp): esp.I2C0 added']);
   const c = await ok('check_drawing', { project: 'p', file: SYS });
-  assert.deepEqual(c.text.split('\n').slice(1, 6), ['node esp: ESP32 DevKitC, program (none), in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
+  assert.deepEqual(c.text.split('\n').slice(1, 7), ['node esp: ESP32 DevKitC, program (none), in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16', '  mqtt: MQTT',
     '  SPI1: SPI 125000 Hz mode 0, SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15', '  SPI2: SPI 1000000 Hz mode 0, SCK GPIO18, MOSI GPIO23, MISO GPIO19, SS GPIO5', '  I2C0: I²C 100000 Hz, SCL GPIO18, SDA GPIO19']);
   const no = await call('edit_circuit', { project: 'p', path: SYS, operations: [{ op: 'interface', id: 'E1', add: { kind: 'spi' } }] });
   assert.deepEqual([no.isError, no.text], [true, 'edit_circuit: operation 0 (interface): esp: an interface named \'SPI1\' is there already (nothing written)']);
