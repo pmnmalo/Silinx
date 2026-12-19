@@ -140,6 +140,10 @@ export const SIM_PT_PATTERNS = [
   [/^Simulation stopped: no more events scheduled \(time (.+)\)$/, 'Simulação parada: não há mais eventos agendados (tempo $1)'],
   [/^Run All stopped at the (.+) limit \(time (.+)\)$/, 'Executar Tudo parado no limite de $1 (tempo $2)'],
   [/^Stepped to (.+)$/, 'Avançou para $1'],
+  // (the waves' recording limit and Previous / Next Transition's refusals, the console's, #8941)
+  [/^Waveform recording limit reached at (.+): the waves after it are not recorded$/, 'Limite de gravação das formas de onda atingido em $1: as formas de onda depois dele não são gravadas'],
+  [/^Previous \/ Next Transition: select a signal in the wave window first$/, 'Transição Anterior / Seguinte: selecione primeiro um sinal na janela de formas de onda'],
+  [/^Previous \/ Next Transition: no (later|earlier) transition of the selected signals$/, (m, w) => `Transição Anterior / Seguinte: não há transição ${w === 'later' ? 'seguinte' : 'anterior'} dos sinais selecionados`],
   // the debugger's stops and warnings (web/js/isim-debug.js, packages/silinx-hdl/src/sim-debug.js, #6650)
   [/^(\S+) stopped at (\S+) \((breakpoint|step|Run to Cursor|Pause)\), at (.+), delta (\d+)$/, (m, p, at, why, time, d) => `${p} parado em ${at} (${STOP_PT[why]}), aos ${time}, delta ${d}`],
   [/^Variables: (.+)\.$/, 'Variáveis: $1.'],

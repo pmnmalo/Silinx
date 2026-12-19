@@ -6,8 +6,10 @@ import { clamp, fmtTime, lowerBound } from './isim.js';
 /** { addMarker, jumpEdge, removeMarker, setCursor, setMsg, updateStatus } of mountISim (objDirty(): its current values). */
 export function mountStatus(ctx) {
   const {
-    $, btns, ensureVisible, invalidate, itemWave, objDirty, selectedItems, sim, st, setObjDirty
+    $, btns, ensureVisible, invalidate, itemWave, logLine, objDirty, selectedItems, sim, st, setObjDirty
   } = ctx;
+  // (a refusal said in the console, the application's line, #8941: never in the status line alone)
+  const refuse = (text) => logLine(text, 'warning', { app: true });
 
   // ---------------------------------------------------------------- status
   const stMsg = $('.isim-st-msg'), stTime = $('.isim-st-time'), stDelta = $('.isim-st-delta'), prog = $('.isim-progress');
@@ -42,7 +44,7 @@ export function mountStatus(ctx) {
   }
   function jumpEdge(dir) {
     const its = selectedItems().filter(f => f.row.kind === 'sig' && f.row.sig.wave);
-    if (!its.length) { setMsg('Select a signal in the wave window first'); return; }
+    if (!its.length) { refuse('Previous / Next Transition: select a signal in the wave window first'); return; }
     let best = null;
     for (const it of its) {
       const w = itemWave(it);
@@ -51,7 +53,7 @@ export function mountStatus(ctx) {
       else { const i = lowerBound(w.t, st.cursor) - 1; t = i >= 0 && w.t[i] > 0 ? w.t[i] : (i >= 0 && w.t[i] === 0 && st.cursor > 0 ? 0 : null); }
       if (t != null && t <= sim.now && (best === null || (dir > 0 ? t < best : t > best))) best = t;
     }
-    if (best === null) { setMsg('No more transitions'); return; }
+    if (best === null) { refuse(`Previous / Next Transition: no ${dir > 0 ? 'later' : 'earlier'} transition of the selected signals`); return; }
     setCursor(best); ensureVisible(best);
   }
 

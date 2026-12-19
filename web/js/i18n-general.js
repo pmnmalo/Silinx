@@ -273,8 +273,8 @@ export const PT = {
   'New Divider': 'Novo Divisor', 'Rename Divider...': 'Mudar Nome do Divisor...', 'Rename Divider': 'Mudar Nome do Divisor', 'Divider name:': 'Nome do divisor:',
   'New Group': 'Novo Grupo', 'Rename Group...': 'Mudar Nome do Grupo...', 'Rename Group': 'Mudar Nome do Grupo', 'Ungroup': 'Desagrupar', 'Group name:': 'Nome do grupo:', 'Delete': 'Apagar', 'Copy Path': 'Copiar Caminho',
   'Go To Source Code': 'Ir para o Código-Fonte', 'Type a command (help)': 'Escreva um comando (help)', 'Simulation run time': 'Tempo de simulação',
-  'Time unit': 'Unidade de tempo', 'Zoom level': 'Nível de zoom', 'Select a signal in the wave window first': 'Selecione primeiro um sinal na janela de formas de onda',
-  'No more transitions': 'Não há mais transições', 'No more events scheduled': 'Não há mais eventos agendados',
+  'Time unit': 'Unidade de tempo', 'Zoom level': 'Nível de zoom',
+  'No more events scheduled': 'Não há mais eventos agendados',
   'Specify the value to force the selected signal to.': 'Indique o valor a forçar no sinal selecionado.',
   'Specify the properties of the clock to be applied to the selected signal.': 'Indique as propriedades do relógio a aplicar ao sinal selecionado.',
   // the stimuli drawn on the waveforms (#336)

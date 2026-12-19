@@ -30,6 +30,7 @@ export function mountApi(ctx) {
       if (st.running) { st.breakReq = true; }
       if (!silentEcho) echo('restart');
       sim.reset();
+      st.truncSaid = false;   // (the recording limit said again, #8941)
       debugReset?.();   // (a debugger's stop forgotten, its marks taken off, #6650)
       clearBits();
       for (const f of st.forces) injectForce(f);
