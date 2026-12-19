@@ -24,9 +24,9 @@ test('the interfaces each board takes: an FPGA\'s four (a Zynq\'s PS UART too), 
   assert.deepEqual(adds('Z1'), ['uart', 'gpio', 'spi', 'i2c', 'ps_uart']);
   assert.deepEqual(adds('U1'), ['gpio', 'spi', 'i2c']);
   assert.deepEqual(adds('E1'), ['gpio', 'spi', 'i2c']);
-  // (a Pico's buses not here; a Pico W's MQTT its own already)
-  assert.deepEqual(adds('P1'), ['gpio']);
-  assert.deepEqual(adds('W1'), ['gpio']);
+  // (a Pico's buses, #9095; a Pico W's MQTT its own already)
+  assert.deepEqual(adds('P1'), ['gpio', 'spi', 'i2c']);
+  assert.deepEqual(adds('W1'), ['gpio', 'spi', 'i2c']);
   assert.deepEqual([adds('T1'), adds('D1')], [[], []]);
   // (an STM32's SPI1, #9039; its I²C not simulated yet)
   const st = normalizeCircuit({ name: 'bench', parts: [{ id: 'NU1', type: 'nucleo-f401re', label: 'nu' }, { id: 'BP1', type: 'bluepill', label: 'bp', x: 40 }], wires: [] });
@@ -43,7 +43,11 @@ test('a cable\'s kinds: those editInterface takes, of the other end\'s kind; an 
   assert.deepEqual(keys(cableAdds(m, 'f1', { kind: 'uart' })), ['uart']);
   assert.deepEqual(keys(cableAdds(m, 'Z1', { kind: 'uart' })), ['uart', 'ps_uart']);
   assert.deepEqual(keys(cableAdds(m, 'F1', { kind: 'mqtt' })), []);
-  assert.deepEqual(keys(cableAdds(m, 'P1', { kind: 'spi' })), []);
+  assert.deepEqual(keys(cableAdds(m, 'P1', { kind: 'spi' })), ['spi']);
+  // (a Pico's two SPI buses added, #9095: no third)
+  const p = editInterface(editInterface(m, 'P1', { add: { kind: 'spi' } }).model, 'P1', { add: { kind: 'spi' } }).model;
+  assert.deepEqual(part(p, 'P1').interfaces.filter((f) => f.kind === 'spi').map((f) => f.name), ['SPI0', 'SPI1']);
+  assert.deepEqual(keys(cableAdds(p, 'P1', { kind: 'spi' })), []);
   // (an Uno's one SPI bus and one I²C bus, added: no second)
   const u = editInterface(editInterface(m, 'U1', { add: { kind: 'spi' } }).model, 'U1', { add: { kind: 'i2c' } }).model;
   assert.deepEqual(keys(cableAdds(u, 'U1')), ['gpio']);
@@ -66,6 +70,7 @@ test('an interface added for the cable, as its Properties add it: on the part, i
   // (the others' lines: an SPI, an I²C, GPIO, a Zynq's PS UART)
   assert.equal(addCableInterface(m, 'F1', 'spi').line, 'fpga.spi1: an SPI interface added to fpga, for the cable');
   assert.equal(addCableInterface(m, 'F1', 'I2C').line, 'fpga.i2c1: an I²C interface added to fpga, for the cable');
+  assert.equal(addCableInterface(m, 'P1', 'i2c').line, 'pico.I2C0: an I²C interface added to pico, for the cable');
   assert.equal(addCableInterface(m, 'U1', 'gpio').line, 'uno.gpio1: a GPIO interface added to uno, for the cable');
   assert.equal(addCableInterface(m, 'Z1', 'ps_uart', { kind: 'uart' }).line, 'zybo.PS_UART1: its PS UART added to zybo, for the cable');
 });

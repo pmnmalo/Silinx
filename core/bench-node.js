@@ -102,8 +102,8 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
 }
 
 // a microcontroller board's buses that can be added, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch;
-// an STM32's SPI1, #9039, its I²C not emulated yet; an MSP430's, #7360; a Pico's none here)
-const MCU_BUSES = { esp32: ['spi', 'i2c'], pic24: ['spi', 'i2c'], rp2040: [], stm32: ['spi'], msp430: [], rp2350: ['spi', 'i2c'], avr: ['spi', 'i2c'] };
+// an STM32's SPI1, #9039, its I²C not emulated yet; an MSP430's, #7360; a Pico's since #9095)
+const MCU_BUSES = { esp32: ['spi', 'i2c'], pic24: ['spi', 'i2c'], rp2040: ['spi', 'i2c'], stm32: ['spi'], msp430: [], rp2350: ['spi', 'i2c'], avr: ['spi', 'i2c'] };
 const isZynq = (board) => /zybo|arty-z7|zynq/i.test(board ?? '');
 /** An interface's kind as edit_circuit's cable names it to add (#7790): uart, gpio, spi, i2c, mqtt, ps_uart (a Zynq's). */
 export const addKey = (a) => (a.ps ? 'ps_uart' : a.kind);

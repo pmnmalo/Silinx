@@ -9,7 +9,8 @@
 // runs it after its boot; its console its serial output from "code.py output:" on, then its REPL. Its pins are the
 // Pico's GP0..GP22, GP25 (the LED) and GP26..GP28, each an input and an output at 3.3 V: a pin's value 0 or 1 when the RP2040 drives it (its SIO, PWM or PIO), 1 or 0 with its pull-up or pull-down,
 // null floating. A UART's pins (its function) are its frames: a byte the program writes becomes its TX pin's waveform at
-// the UART's baud and format, and its RX pin's waveform is sampled back into bytes (a wrong baud gives garbage). An ADC
+// the UART's baud and format, and its RX pin's waveform is sampled back into bytes (a wrong baud gives garbage). Its
+// SPI's and I²C's pins (their functions) are their masters' frames and steps (#9095: core/bench-sim-rp2040-buses.js). An ADC
 // input (GP26..GP28) reads its pin's level: 0 V or 3.3 V (#5697).
 //
 //   await loadRp2040();   // rp2040js and the firmware, once (loadRp2040(['circuitpython']): CircuitPython's)
@@ -27,6 +28,7 @@ import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackO
 import { nodeFilesSetup } from './micropython-files.js';
 import { PyLineDebug, RECORD, FLAG, AT, CP_MODULE, cpTraceback } from './micropython-debug.js';
 import { pyVarValue } from './micropython-vars.js';
+import { Rp2040Spi, Rp2040I2c, spiPinOf, i2cPinOf, SPI_FUNC, I2C_FUNC } from './bench-sim-rp2040-buses.js';
 
 /** The RP2040's clock under MicroPython (Hz), and a cycle's time (ns). */
 const RP2040_HZ = 125e6;
@@ -98,9 +100,10 @@ export class Rp2040Node {
   /** board: the Pico; program: { name, data } (a .py's text); runtime: its firmware, 'micropython' or 'circuitpython'
    *  (#5697); files: its folder's other files ([{ name (in the node's folder), data }]): CircuitPython's drive's, else
    *  on a file system in its RAM before the program (#6098: core/micropython-files.js); network: its network
-   *  link's pins too (net_tx, net_rx: Silinx's network and umqtt.simple written into its file system first, #5500). A
-   *  program in error: the node finished at once, its message logged. */
-  constructor({ board = 'pico', program, runtime = 'micropython', files = [], network = false } = {}) {
+   *  link's pins too (net_tx, net_rx: Silinx's network and umqtt.simple written into its file system first, #5500);
+   *  pullUps: its pins an I²C cable's pull-ups hold at 1 while nothing drives them (#9095: CircuitPython's busio.I2C
+   *  looks for them). A program in error: the node finished at once, its message logged. */
+  constructor({ board = 'pico', program, runtime = 'micropython', files = [], network = false, pullUps = [] } = {}) {
     runtime = runtime || 'micropython';
     const fw = runtimeFiles(runtime).uf2;
     if (!lib || !bootrom || !uf2s.has(runtime)) throw new Error(`rp2040js is not loaded: await loadRp2040(['${runtime}']) first`);
@@ -150,7 +153,8 @@ export class Rp2040Node {
     this.netOut = null;
     this.netIn = null;
     this.frame = null;   // (a network frame being read off its console)
-    this.inVals = new Map(this.pins.map(p => [p, null]));
+    this.pullUps = new Set(pullUps.map(p => String(p).toUpperCase()));
+    this.inVals = new Map(this.pins.map(p => [p, this.pullUps.has(p) ? 1 : null]));
     this.last = new Map();
     // its USB serial port: MicroPython's REPL (`repl`: what it said and what was typed, as a terminal's)
     this.received = [];
@@ -180,7 +184,19 @@ export class Rp2040Node {
       this.edgeTxInterrupt(u);
       return s;
     });
+    // its SPI and I²C masters: their frames and steps on their pins, MISO and SDA read back (#9095)
+    this.spis = mcu.spi.map((s, k) => new Rp2040Spi(this, s, k));
+    this.i2cs = mcu.i2c.map((s, k) => new Rp2040I2c(this, s, k));
     for (const p of this.pins) { this.last.set(p, this.driven(p)); mcu.gpio[gpOf(p)].addListener(() => this.pinChanged(p)); }
+    // (a pin's function given (its GPIO's CTRL written): its level from then, an SPI's SCK at rest its CPOL, #9095;
+    // rp2040js tells its listeners only of its pad's changes)
+    for (const p of this.pins) {
+      const g = mcu.gpio[gpOf(p)];
+      let ctrl = g.ctrl;
+      Object.defineProperty(g, 'ctrl', { get: () => ctrl, set: v => { ctrl = v; this.pinChanged(p); } });
+    }
+    for (const p of this.pullUps) if (this.inVals.has(p)) mcu.gpio[gpOf(p)].setInputValue(true);
+    for (const p of this.pins) if (this.inVals.get(p) != null) this.busInput(gpOf(p), 0, this.inVals.get(p));
     this.last.set('net_tx', null);
   }
 
@@ -208,10 +224,21 @@ export class Rp2040Node {
     return { s: this.uarts[uartIndex(gp)], role: ['tx', 'rx', null, null][gp % 4] };
   }
 
-  // a pin's value from the RP2040 (a UART's TX: its frames'), or null when it does not drive it
+  // the SPI or I²C master whose function a pin has, and its role there ('sck', 'mosi', 'miso', 'csn', 'scl', 'sda'), or null
+  busOf(gp) {
+    const f = gp == null ? null : this.mcu.gpio[gp].functionSelect;
+    if (f === SPI_FUNC) { const r = spiPinOf(gp); return { bus: this.spis[r.k], role: r.role }; }
+    if (f === I2C_FUNC) { const r = i2cPinOf(gp); return { bus: this.i2cs[r.k], role: r.role }; }
+    return null;
+  }
+
+  // a pin's value from the RP2040 (a UART's TX: its frames'; an SPI's SCK and MOSI, an I²C's SCL and SDA: theirs, #9095),
+  // or null when it does not drive it
   driven(name) {
     const gp = gpOf(name), u = this.uartOf(gp);
     if (u?.role === 'tx') return u.s.u.enabled ? this.txLevel(u.s, this.time) : 1;
+    const b = this.busOf(gp);
+    if (b?.bus.drives(b.role)) return b.bus.level(b.role);
     const S = this.S, st = this.mcu.gpio[gp].value;
     return st === S.Low ? 0 : st === S.High || st === S.InputPullUp ? 1 : st === S.InputPullDown ? 0 : null;
   }
@@ -222,6 +249,8 @@ export class Rp2040Node {
   pulled(name) {
     const gp = gpOf(name);
     if (gp == null || this.uartOf(gp)?.role === 'tx') return false;
+    const b = this.busOf(gp);
+    if (b?.bus.drives(b.role)) return false;
     const st = this.mcu.gpio[gp].value;
     return st === this.S.InputPullUp || st === this.S.InputPullDown;
   }
@@ -232,7 +261,7 @@ export class Rp2040Node {
     if (name === 'net_rx' && this.network) return this.netIn;
     if (gpOf(name) == null || !this.inVals.has(String(name).toUpperCase())) throw new Error(`no pin '${name}'`);
     const P = String(name).toUpperCase(), d = this.driven(P);
-    const pulled = d != null && this.mcu.gpio[gpOf(P)].value >= this.S.Input;
+    const pulled = d != null && this.pulled(P);
     return (pulled ? this.inVals.get(P) ?? d : d) ?? this.inVals.get(P) ?? null;
   }
 
@@ -247,6 +276,14 @@ export class Rp2040Node {
     if (v === this.last.get(p)) return;
     this.last.set(p, v);
     this.out.push({ pin: p, t: Math.max(this.time, this.now), value: v });
+  }
+
+  // a pin's level got: its SPI's, if it can be its MISO, or its I²C's, if it can be its SDA, whatever its function now
+  // (the bus reads the pin whose function it is when it samples it, #9095)
+  busInput(gp, t, v) {
+    const s = spiPinOf(gp), i = i2cPinOf(gp);
+    if (s.role === 'miso') this.spis[s.k].got(gp, t, v);
+    if (i.role === 'sda') this.i2cs[i.k].got(gp, t, v);
   }
 
   txLevel(s, t) { return lineLevelAt(s.tx.bits, t, s.tx.level); }
@@ -278,13 +315,14 @@ export class Rp2040Node {
     }
     const P = String(name).toUpperCase(), gp = gpOf(P);
     if (gp == null || !this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
-    const v = value == null ? null : Number(value) ? 1 : 0;
+    const v = value == null ? (this.pullUps.has(P) ? 1 : null) : Number(value) ? 1 : 0;
     this.inVals.set(P, v);
     const pin = this.mcu.gpio[gp];
     pin.setInputValue(v == null ? pin.pullupEnabled : !!v);
     if (gp >= 26) this.mcu.adc.channelValues[gp - 26] = v ? 4095 : 0;
     const u = this.uartOf(gp);
     if (u?.role === 'rx') this.rxDecoder(u.s).feed([this.now, v ?? 1]);
+    this.busInput(gp, this.now, v);
   }
 
   // a UART's receiver at its settings now (made again when the program changes them)
@@ -474,6 +512,11 @@ export class Rp2040Node {
     this.run(t);
     // (stopped, #6649: its time the program's, behind t; its changes once it goes on, at their own times)
     this.now = this.dbg?.halted ? Math.max(this.now, this.time) : t;
+    // (its SPI's and I²C's changes up to t, on their pins, #9095)
+    for (const bus of [...this.spis, ...this.i2cs]) for (const e of bus.take(t)) {
+      const p = `GP${e.gp}`;
+      if (e.value !== this.last.get(p)) { this.last.set(p, e.value); this.out.push({ pin: p, t: e.t, value: e.value }); }
+    }
     for (const s of this.uarts) {
       // (its TX pin's frames up to t)
       const gp = this.pins.map(gpOf).find(g => { const u = this.uartOf(g); return u?.s === s && u.role === 'tx'; });
@@ -507,16 +550,16 @@ function uartIndex(gp) { return [0, 1, 1, 0, 0, 1, 1, 0][Math.floor(gp / 4)]; }
 
 /** What rp2040js and MicroPython model and what they do not (the node contract's fidelity notes, #5499). */
 export const RP2040_FIDELITY = [
-  { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running MicroPython\'s own firmware (v1.24.1) and its bootrom: GPIO, PWM, PIO, timers, UARTs, the USB serial port of its REPL' },
+  { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running MicroPython\'s own firmware (v1.24.1) and its bootrom: GPIO, PWM, PIO, timers, UARTs, SPI and I²C masters (machine.SPI, machine.I2C), the USB serial port of its REPL' },
   { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input as its pin\'s level, 0 V or 3.3 V; its file system, with its folder\'s other files (its modules, its data), as a LittleFS in its RAM; a debugged program (#6649) with a hook on each line, each some µs more' },
-  { kind: 'omits', text: 'the second core (_thread), SPI\'s and I²C\'s links (rp2040js: master only), the flash\'s file system kept between runs' },
+  { kind: 'omits', text: 'the second core (_thread), SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, the flash\'s file system kept between runs' },
 ];
 
 /** The same on CircuitPython's firmware (#5697). */
 export const CIRCUITPYTHON_FIDELITY = [
-  { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running CircuitPython\'s own firmware (10.3.2) and its bootrom: GPIO (digitalio), PWM (pwmio), timers (time), UARTs (busio.UART), the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
+  { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running CircuitPython\'s own firmware (10.3.2) and its bootrom: GPIO (digitalio), PWM (pwmio), timers (time), UARTs (busio.UART), SPI and I²C masters (busio.SPI, busio.I2C), the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
   { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input (analogio.AnalogIn) as its pin\'s level, 0 V or 3.3 V; its start as a board\'s already connected (no wait for the reset button, the console from code.py\'s first line)' },
-  { kind: 'omits', text: 'busio.SPI\'s and busio.I2C\'s links (rp2040js: master only), the drive\'s writes (its flash is read only), USB\'s drive, keyboard and MIDI' },
+  { kind: 'omits', text: 'SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, the drive\'s writes (its flash is read only), USB\'s drive, keyboard and MIDI' },
 ];
 
 /** An RP2040 node behind the node contract (core/bench-contract.js): `opts` Rp2040Node's ({ board, program, runtime,

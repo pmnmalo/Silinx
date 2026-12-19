@@ -117,7 +117,9 @@ export const NODE_KIND_LIST = [
     load: nodes => loadRp2040(nodes.map(n => n.runtime || 'micropython')),
     create(n, ctx) {
       const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
-      const node = rp2040Contract({ board: n.board, program: program(n, ctx), runtime: n.runtime, files: program(n, ctx)?.files, network });
+      // (its I²C interfaces' lines held up by their cables' pull-ups, #9095)
+      const pullUps = n.interfaces.filter(f => f.kind === 'i2c').flatMap(f => { const s = mcuBoard(n.board)?.i2cs?.[f.name]; return s ? [s.scl, s.sda] : []; });
+      const node = rp2040Contract({ board: n.board, program: program(n, ctx), runtime: n.runtime, files: program(n, ctx)?.files, network, pullUps });
       return { node, terminal: replOf({ node }) };
     },
     // (its input's pull-up or pull-down on, #6072)

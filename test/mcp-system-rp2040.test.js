@@ -4,7 +4,7 @@
 // bytes, its REPL's console as a terminal of its own; with no program, said. Its firmware CircuitPython's (#5697, as its
 // Properties' Firmware): edit_circuit's runtime, check_drawing's description, simulate running its code.py with a module of
 // its folder; another firmware refused. Its input's pull-up a weak 1 in its shield's circuit: a button to GND wins
-// (#6072). The firmware's files from the tests' shared folder (SILINX_RP2040_CACHE: downloaded once).
+// (#6072). Its buses (#9095): an I²C cable to an FPGA, machine.I2C on it. The firmware's files from the tests' shared folder (SILINX_RP2040_CACHE: downloaded once).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -118,4 +118,26 @@ test('#6072 regression: a Pico\'s input with its pull-up is a weak 1 in its shie
   // (released: the pull-up's 1, LD0 off; pressed once MicroPython runs: GND's 0 wins, LD0 on)
   assert.equal(await run([]), 'off');
   assert.equal(await run([{ node: 'bench', control: 'BTN0', on: true, at_ns: 700e6 }]), 'on');
+});
+
+test('#9095 edit_circuit gives a Pico its buses (I2C0, SPI0: its board\'s, MicroPython\'s default pins) and cables its I2C0 to the i2c-avr example\'s FPGA; check_drawing describes them; simulate: machine.I2C\'s write and read on the cable; a bus of another name refused', async () => {
+  await ok('new_project_from_example', { name: 'pbus', example: 'i2c-avr' });
+  await ok('write_file', { project: 'pbus', path: 'pico/main.py', text: 'from machine import I2C\ni2c = I2C(0, freq=100000)\ni2c.writeto(0x42, b"\\x05")\nprint(i2c.readfrom(0x42, 1))\n' });
+  // (the example's Uno and its cable taken away, a Pico in its place)
+  const e = await ok('edit_circuit', { project: 'pbus', path: BENCH, operations: [{ op: 'delete', id: 'i2c' }, { op: 'delete', id: 'M1' }, { op: 'add', type: 'pico', at: [0, 40] }, { op: 'set', id: 'RP1', firmware: 'pico/main.py' },
+    { op: 'interface', id: 'RP1', add: { kind: 'i2c' } }, { op: 'interface', id: 'RP1', add: { kind: 'spi' } }, { op: 'cable', id: 'i2c', a: 'pico.I2C0', b: 'fpga.bus' }] });
+  assert.deepEqual(e.text.split('\n').slice(4, 8), ['RP1 (node pico): firmware "pico/main.py"', 'RP1 (node pico): pico.I2C0 added', 'RP1 (node pico): pico.SPI0 added', 'i2c: a cable from pico.I2C0 to fpga.bus']);
+  const c = await ok('check_drawing', { project: 'pbus', file: BENCH });
+  const lines = c.text.split('\n');
+  assert.deepEqual(lines.slice(lines.indexOf('node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython'), lines.indexOf('node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython') + 5), ['node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython',
+    '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5', '  I2C0: I²C 100000 Hz, SCL GP5, SDA GP4', '  SPI0: SPI 125000 Hz mode 0, SCK GP18, MOSI GP19, MISO GP16, SS GP17']);
+  assert.ok(lines.includes('link i2c: I²C pico.I2C0 ↔ fpga.bus') && lines.includes('i2c SCL: pico GP5 → fpga scl (pin B2)') && lines.includes('i2c SDA: pico GP4 → fpga sda (pin A3)'), c.text);
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  // simulate: 0x05 written at 0x42 (its LEDs), a byte read back (its switches, 0)
+  const s = await ok('simulate', { project: 'pbus', top: BENCH, time_ns: 100e6 });
+  assert.deepEqual(s.data.i2c.map(b => [b.link, b.from, b.to, b.hz, b.transfers.map(x => [x.read ? 'R' : 'W', x.addr, x.ack, x.data.map(d => [d.byte, d.ack])])]), [['i2c', 'pico', 'fpga', 100000, [['W', 0x42, true, [[5, true]]], ['R', 0x42, true, [[0, false]]]]]]);
+  assert.ok(s.text.split('\n').includes('i2c (I²C pico → fpga, 100000 Hz): 2 transfer(s): W 42: 05; R 42: 00 NACK'), s.text);
+  assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'pico.repl': "b'\\x00'\r\n>>> " }, [], []]);
+  const bad = await call('edit_circuit', { project: 'pbus', path: BENCH, operations: [{ op: 'interface', id: 'RP1', add: { kind: 'i2c', name: 'Wire' } }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): pico: a microcontroller\'s I²C bus is its board\'s (I2C0, I2C1) (nothing written)']);
 });
