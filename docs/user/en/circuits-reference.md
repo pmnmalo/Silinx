@@ -181,13 +181,18 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   numbered after the board's connectors' pins. The points are the drawings' own, coded into `BOARD_IO`
   (`core/board-io-table.js`, loaded after the page's start-up, #8992) by `node scripts/board-io-points.mjs`
   (`test/board-io-pins.test.js` checks they are the drawings'). A wire ends on such a pin as on
-  a connector's: an oscilloscope, a logic probe, an LED or any part on LED0 sees the design's `led<0>`; a switch or a clock
-  on BTN0 drives the design's input there; a net of instruments alone on an output reads it. Such a pin is on the board:
+  a connector's: an oscilloscope, a logic probe, an LED or any part on LED0 sees the design's `led<0>`; a net of
+  instruments alone on an output reads it. A pin on a design's input is driven by the board's own control, as on the real
+  board (#8971, the maintainer's decision, 2026-12-19): trying the bench, a probe or a scope on BTN0 or SW0 reads the
+  level the board gives the design's input as its button or switch is clicked on its drawing (an active-low button's 1
+  released), and one on MCLK its oscillator's ticks at the board's frequency (a 50 MHz clock on the circuit slows the run
+  as a 50 MHz clock part does); an LED on it lights by it. Such a pin is on the board:
   never in a breadboard's hole under it (a module board on a breadboard, the Cmod A7's LEDs). Check (and Check Bench)
-  says a design's output on a net that a part's output, the supply or another of the design's outputs drives, with the
-  nets' own messages (`Short circuit: F1 LED1 and S2 out drive one net (a short whenever they differ)`, `Short circuit: F1
-  LED1 drives the supply's − rail`), and Try it refuses to run it. An instrument alone on a design's input (a switch's, a
-  button's) reads nothing yet: the board's own switch does not reach the circuit. Show inside still draws the chip, its
+  says a design's output, or a board's own input pin (its control drives it), on a net that a part's output, the supply or
+  another of them drives, with the nets' own messages (`Short circuit: F1 LED1 and S2 out drive one net (a short whenever
+  they differ)`, `Short circuit: F1 LED1 drives the supply's − rail`, `Short circuit: F1 BTN0 and S1 out drive one net (a
+  short whenever they differ)`), and Try it refuses to run it: a part never drives a board's own input, its control does.
+  Show inside still draws the chip, its
   pins and the constraints' wires to each I/O's point. A microcontroller board's pins are its headers' already: it has no
   such pins. Trying the bench, a click on a control goes through its I/O's pin and lead to the control. The MCP's
   `edit_circuit` wires to them by name (`F1.LED0`), `circuit_parts` lists them.

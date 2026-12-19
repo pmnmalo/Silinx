@@ -2,7 +2,8 @@
 // The MCP's circuit tools on a board's own I/O pins (#8931, core/circuit-boards.js ioPins): blinky-fpga's bench (a single
 // device's Basys2) given an oscilloscope by edit_circuit, its CH1 wired to the board's LED0 by name; check_drawing clean;
 // try_it measures the design's led<0> there; circuit_parts lists the pins; a switch's output wired to LED1 a short, said by
-// the check and refused by try_it; a pin the board has not refused with its pins.
+// the check and refused by try_it; a pin the board has not refused with its pins; #8971: a scope on the board's MCLK sees
+// its clock tick, a switch's output on BTN0, its button's, a short.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -43,4 +44,16 @@ test('#8931 a switch\'s output on the board\'s LED1, the design\'s led<1>: a sho
   const bad = await call('edit_circuit', { project: 'io2', path: 'bench.circ.json', operations: [{ op: 'wire', from: 'S2.out', to: 'F1.LED9' }] });
   assert.equal(bad.isError, true);
   assert.match(bad.text, /'F1\.LED9': F1 \(fpga-basys2\) has no pin LED9 \(its pins: 1 JA1, .*, 27 LED0, .*, 70 PS2_DATA\)/);
+});
+
+test('#8971 the board\'s clock on its own MCLK pin: an oscilloscope sees it tick at 50 MHz; a switch\'s output on BTN0, the board\'s button\'s, a short', async () => {
+  await ok('new_project_from_example', { example: 'blinky-fpga', name: 'io3' });
+  await ok('edit_circuit', { project: 'io3', path: 'bench.circ.json', operations: [{ op: 'add', type: 'oscilloscope', at: [20, 40], id: 'OSC1' }, { op: 'wire', from: 'OSC1.CH1', to: 'F1.MCLK' }] });
+  const t = await ok('try_it', { project: 'io3', bench: true, time_ns: 2000 });
+  assert.match(t.text.split('\n').find((l) => l.startsWith('bench\'s circuit:')), /^bench's circuit: lit none; OSC1 CH1 f 50 MHz, T 20 ns, D 50 %, Vpp 3\.3 V, /);
+  await ok('edit_circuit', { project: 'io3', path: 'bench.circ.json', operations: [{ op: 'add', type: 'logic-switch', at: [33, 60], id: 'S1' }, { op: 'wire', from: 'S1.out', to: 'F1.BTN0' }] });
+  const c = await ok('check_drawing', { project: 'io3', file: 'bench.circ.json' });
+  assert.deepEqual(c.text.split('\n').slice(-2), ['ERROR: Short circuit: F1 BTN0 and S1 out drive one net (a short whenever they differ)', 'Process "Check Circuit" of bench.circ.json failed (1 error(s), 0 warning(s)).']);
+  const r = await call('try_it', { project: 'io3', bench: true, time_ns: 1000 });
+  assert.deepEqual([r.isError, r.text], [true, 'try_it: bench.circ.json: bench: Short circuit: F1 BTN0 and S1 out drive one net (a short whenever they differ)']);
 });

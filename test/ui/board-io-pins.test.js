@@ -2,7 +2,8 @@
 // UI (#8931): an FPGA board's own I/O (its LEDs, switches, buttons, displays, ports) are pins of the bench, drawn always,
 // Show inside off: blinky-fpga's bench on the Basys2 and on the iCEBreaker, each I/O a pin with its gold lead from the
 // spot on the board, an oscilloscope placed and its CH1 wired with the Wire tool to the board's LED0, the wire's end on
-// the pin's net; Check: no error, no warning. In Portuguese too: the same pins.
+// the pin's net; Check: no error, no warning. In Portuguese too: the same pins. #8971: trying gates-fpga's bench, an
+// oscilloscope on the board's SW1 reads the switch as it is clicked on the board.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -85,3 +86,28 @@ uiTest('#8931 the board\'s I/O pins in Portuguese: the same pins', E, async (pag
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual((await lines(page)).filter((l) => /^(ERROR|WARNING|ERRO|AVISO)/.test(l)), []);
 }, { timeout: 120000 });
+
+uiTest('#8971 the board\'s own switch drives its pin: trying gates-fpga\'s bench, an oscilloscope on SW1 reads 0 V, the switch clicked on the board, 3.3 V', E, async (page) => {
+  await makeProject(env, { name: 'IO-sw', template: 'gates-fpga' });
+  await page.setViewport(1440, 900);
+  await page.openProject('IO-sw');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor((ed) => !!window.Silinx.active?.circuitEditor && !!document.querySelector(`${ed} .circ-io-lead`), [ED], { what: 'the bench and its board\'s I/O', timeout: 30000 });
+  // an oscilloscope below the board, its CH1 wired to SW1
+  const [x, y] = await pinAt(page, 'F1', 'SW1');
+  const f1 = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'F1'));
+  await page.eval((px, py, sx, sy) => {
+    const ed = window.Silinx.active.circuitEditor, m = ed.getModel();
+    ed.applyModel({ ...m, parts: [...m.parts, { id: 'OSC1', type: 'oscilloscope', x: px, y: py, tdiv: 1e-3 }], wires: [...m.wires, { id: 'w9', points: [[px, py], [sx, sy]] }] }, { mine: true });
+  }, x, f1.y + 40, x, y);
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
+  await page.waitFor((ed) => { const b = document.querySelector(`${ed} .circ-sim-btn`); return b && !b.disabled; }, [ED], { what: 'Try it enabled', timeout: 30000 });
+  await page.click(`${ED} .circ-sim-btn`);
+  const measured = (re) => page.waitFor((ed, src) => new RegExp(src).test(document.querySelector(`${ed} [data-id=OSC1] .circ-scope-meas.circ-scope-ch1`)?.textContent ?? ''), [ED, re.source], { what: String(re), timeout: 120000 });
+  await measured(/Vpp 0 V Vavg 0 V$/);
+  await page.eval((ed) => document.querySelector(`${ed} [data-kind="part"][data-id="F1"] [data-input="bd-sw"][data-lever="1"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })), ED);
+  await measured(/Vpp 0 V Vavg 3\.3 V$/);
+  await page.click(`${ED} .circ-sim-btn`);
+  assert.deepEqual((await lines(page)).filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { timeout: 240000 });

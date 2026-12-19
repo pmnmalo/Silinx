@@ -3,8 +3,9 @@
 // its chip has a pin for each I/O Show inside gives a point (its table, BOARD_IO, the drawings' own: written again here
 // and compared), each on a grid point of its own within two steps of its place (2.002 the most: the DE2-115's VGA_VSYNC),
 // after its connectors' pins; such a pin never joins a breadboard's hole under the board; on a bench, a wire to it is the
-// design's port there (an output drives the circuit and a scope sees it, an input is driven by a part, an instrument alone reads
-// it); Check says a design's output on a net a part's output or the supply drives; and a run carries both ways.
+// design's port there (an output drives the circuit and a scope sees it; an input its board's control drives, #8971: a
+// probe or a scope reads the button the board sets, the clock's ticks at its period); Check says a design's output, or a
+// board's control, on a net a part's output or the supply drives; and a run carries both.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -103,25 +104,26 @@ const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', varian
 const TERM = { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] };
 const BENCH = { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [] };
 const SYS = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [FPGA, TERM, BENCH], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] });
-// the bench: the Basys2 at (0, 30) (its LED0 at (19, 49), LED1 (16, 49), BTN0 (33, 52), JA's GND (4, 30)); a logic switch
-// S1 on BTN0, an oscilloscope's CH1 on LED0
-const bench = ({ on = false, more = [], wires = [], noSwitch = false } = {}) => normalizeCircuit({ name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' },
-  ...(noSwitch ? [] : [{ id: 'S1', type: 'logic-switch', x: 33, y: 60, on }]), { id: 'OSC1', type: 'oscilloscope', x: 19, y: 60 }, ...more],
-wires: [...(noSwitch ? [] : [{ id: 'w1', points: [[33, 60], [33, 52]] }]), { id: 'w2', points: [[19, 60], [19, 49]] }, ...wires] });
+// the bench: the Basys2 at (0, 30) (its LED0 at (19, 49), LED1 (16, 49), BTN0 (33, 52), MCLK (17, 34), JA's GND (4, 30)); a
+// logic probe P1 on BTN0 (or a logic switch S1, `sw`), an oscilloscope's CH1 on LED0
+const bench = ({ sw = false, on = false, more = [], wires = [] } = {}) => normalizeCircuit({ name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' },
+  sw ? { id: 'S1', type: 'logic-switch', x: 33, y: 60, on } : { id: 'P1', type: 'probe', x: 33, y: 60 }, { id: 'OSC1', type: 'oscilloscope', x: 19, y: 60 }, ...more],
+wires: [{ id: 'w1', points: [[33, 60], [33, 52]] }, { id: 'w2', points: [[19, 60], [19, 49]] }, ...wires] });
 const check = (m) => analyzeSystem(SYS, { modules: PORTS, files: ['src/bench.circ.json'], circuits: { 'src/bench.circ.json': m } }).diags.map((d) => `${d.severity}: ${d.message}`);
 
-test('#8931 a wire to a board\'s I/O pin is the design\'s port there: an output drives the circuit, an input is driven by it, an instrument alone reads it', () => {
-  assert.deepEqual(circuitNodePins(SYS, BENCH, bench(), { ports: PORTS }).pins.map((p) => [p.name, p.nodePin, p.port, p.loc, p.to]),
-    [['F1:LED0', 'led[0]', 'led<0>', 'M5', 'circuit'], ['F1:BTN0', 'btn', 'btn', 'G12', 'node']]);
-  // (a logic probe alone on BTN0: it reads the board's button)
-  const probe = bench({ noSwitch: true, more: [{ id: 'P1', type: 'probe', x: 33, y: 60 }], wires: [{ id: 'w1', points: [[33, 60], [33, 52]] }] });
-  assert.deepEqual(circuitNodePins(SYS, BENCH, probe, { ports: PORTS }).pins.map((p) => [p.name, p.to]), [['F1:LED0', 'circuit'], ['F1:BTN0', 'read']]);
+test('#8931 #8971 a wire to a board\'s I/O pin is the design\'s port there: an output drives the circuit; an input its board\'s control drives, the circuit reads it', () => {
+  assert.deepEqual(circuitNodePins(SYS, BENCH, bench(), { ports: PORTS }).pins.map((p) => [p.name, p.nodePin, p.port, p.loc, p.to, !!p.board]),
+    [['F1:LED0', 'led[0]', 'led<0>', 'M5', 'circuit', false], ['F1:BTN0', 'btn', 'btn', 'G12', 'read', true]]);
+  // (a switch on BTN0: the board's button's still, the switch's output a short)
+  const r = circuitNodePins(SYS, BENCH, bench({ sw: true }), { ports: PORTS });
+  assert.deepEqual([r.pins.map((p) => [p.name, p.to, !!p.board]), r.problems], [[['F1:LED0', 'circuit', false], ['F1:BTN0', 'read', true]],
+    [{ severity: 'error', message: 'bench: Short circuit: F1 BTN0 and S1 out drive one net (a short whenever they differ)' }]]);
   // (a pin no port is on: said, as a connector's)
-  const sw = bench({ more: [{ id: 'P1', type: 'probe', x: 20, y: 62 }], wires: [{ id: 'w3', points: [[20, 62], [20, 50]] }] });
+  const sw = bench({ more: [{ id: 'P2', type: 'probe', x: 20, y: 62 }], wires: [{ id: 'w3', points: [[20, 62], [20, 50]] }] });
   assert.deepEqual(circuitNodePins(SYS, BENCH, sw, { ports: PORTS }).problems, [{ severity: 'warning', message: 'bench: F1 SW0 (pin P11) is wired in the circuit, but no port of fpga\'s module is on that pin' }]);
 });
 
-test('#8931 Check Bench: no problem when each net has one driver; a design\'s output on a net a part\'s output, the supply or another output of it drives, an error', () => {
+test('#8931 #8971 Check Bench: no problem when each net has one driver; a design\'s output, or a board\'s control on its input, on a net a part\'s output, the supply or another of them drives, an error', () => {
   assert.deepEqual(check(bench()), []);
   // (a second switch on LED1, the design's led<1>)
   assert.deepEqual(check(bench({ more: [{ id: 'S2', type: 'logic-switch', x: 16, y: 60 }], wires: [{ id: 'w3', points: [[16, 60], [16, 49]] }] })),
@@ -130,20 +132,38 @@ test('#8931 Check Bench: no problem when each net has one driver; a design\'s ou
   assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[16, 49], [4, 30]] }] })), ['error: bench: Short circuit: F1 LED1 drives the supply\'s − rail']);
   // (LED0 and LED1 joined: said once)
   assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[16, 49], [19, 49]] }] })), ['error: bench: Short circuit: F1 LED0 and F1 LED1 drive one net (a short whenever they differ)']);
+  // (#8971: a switch on BTN0, the board's button's; BTN0 on GND; BTN0 and LED0 joined)
+  assert.deepEqual(check(bench({ sw: true })), ['error: bench: Short circuit: F1 BTN0 and S1 out drive one net (a short whenever they differ)']);
+  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[33, 52], [4, 30]] }] })), ['error: bench: Short circuit: F1 BTN0 drives the supply\'s − rail']);
+  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[33, 52], [19, 49]] }] })), ['error: bench: Short circuit: F1 LED0 and F1 BTN0 drive one net (a short whenever they differ)']);
 });
 
-test('#8931 a run through a board\'s I/O pins: a switch on BTN0 presses the design\'s button (its message), the scope on LED0 sees its led<0>', async () => {
-  const m = bench({ on: true });
+const run = async (m, ns, before = () => {}) => {
   const inputs = await systemInputs(SYS, { ports: PORTS, netlist: () => uartNetlist(), firmware: async () => '', circuit: async () => JSON.stringify(m) });
   assert.equal(inputs.error, undefined);
   const r = systemFromInputs(SYS, inputs);
   assert.equal(r.error, undefined);
-  r.terminals.get('term').send([0x41]);
-  r.sim.run(60e9);
-  const rep = systemReport(r), node = engineOf(r.sim.nodes.get('bench'));
+  before(r);
+  r.sim.run(ns * 1e3);
+  return { r, rep: systemReport(r), node: engineOf(r.sim.nodes.get('bench')) };
+};
+
+test('#8931 #8971 a run through a board\'s I/O pins: the scope on LED0 sees its led<0>; the board\'s button pressed, its BTN0 read by a probe and the scope\'s CH2, the design\'s message', async () => {
+  // (CH2, at (20, 60), on P1's tip, BTN0's net)
+  const m = bench({ wires: [{ id: 'w3', points: [[20, 60], [20, 62], [33, 62], [33, 60]] }] });
+  const { rep, node } = await run(m, 60e6, (r) => { r.sim.nodes.get('fpga').setPin('btn', 1); r.terminals.get('term').send([0x41]); });
   assert.equal(rep.terminals.term, 'HAello from Silinx!\r\n');
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
-  assert.deepEqual(rep.traffic.filter((t) => t.link === 'bench').map((t) => [t.wire, t.from, t.to]), [['bench_F1_LED0', 'fpga.led[0]', 'bench.F1:LED0'], ['bench_F1_BTN0', 'bench.F1:BTN0', 'fpga.btn']]);
-  const ch1 = node.scopeScreens({ OSC1: { tdiv: 0.005 } }).OSC1.m[0];
-  assert.deepEqual([ch1.min, ch1.max], [0, 3.3]);
+  assert.deepEqual(rep.traffic.filter((t) => t.link === 'bench').map((t) => [t.wire, t.from, t.to]), [['bench_F1_LED0', 'fpga.led[0]', 'bench.F1:LED0']]);
+  const [ch1, ch2] = node.scopeScreens({ OSC1: { tdiv: 0.005 } }).OSC1.m;
+  assert.deepEqual([ch1.min, ch1.max, ch2.min, ch2.max], [0, 3.3, 3.3, 3.3]);
+  assert.equal(node.value('F1:BTN0'), 1);
+});
+
+test('#8971 the board\'s clock on its MCLK: the scope sees it tick at its 50 MHz', async () => {
+  const m = bench({ more: [{ id: 'OSC2', type: 'oscilloscope', x: 17, y: 70 }], wires: [{ id: 'w3', points: [[17, 70], [17, 34]] }] });
+  const { rep, node } = await run(m, 2000);
+  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  const ch1 = node.scopeScreens({ OSC2: { tdiv: 2e-8 } }).OSC2.m[0];
+  assert.deepEqual([ch1.min, ch1.max, Math.round(ch1.frequency), Math.round(ch1.duty)], [0, 3.3, 50e6, 50]);
 });
