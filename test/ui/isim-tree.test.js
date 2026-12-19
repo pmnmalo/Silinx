@@ -62,10 +62,11 @@ uiTest('#405 ISim instance tree: instances and processes, the selection, the twi
     r.drag = dt.getData('text/x-isim');
     return r;
   });
-  assert.deepEqual(out.rows, ['▾top (top) *', '▾u1 (sub)', 'p1', 'u2 (sub2)']);
+  // (the simulated module's row no `(module)` after its name, #9130)
+  assert.deepEqual(out.rows, ['▾top *', '▾u1 (sub)', 'p1', 'u2 (sub2)']);
   assert.deepEqual(out.titles, ['/top', 'always (line 3)', true]);
-  assert.deepEqual(out.sel, [true, ['▾top (top)', '▾u1 (sub) *', 'p1', 'u2 (sub2)']]);
-  assert.deepEqual(out.closed, ['▸top (top)']);
+  assert.deepEqual(out.sel, [true, ['▾top', '▾u1 (sub) *', 'p1', 'u2 (sub2)']]);
+  assert.deepEqual(out.closed, ['▸top']);
   assert.deepEqual(out.calls, [['renderObjects'], ['renderObjects'], ['openSource', 'u2'], ['openSource', 'p1']]);
   assert.equal(out.drag, '{"inst":"top.u1"}');
 });

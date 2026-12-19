@@ -210,19 +210,21 @@ whose question it answers, never under a name of its own.
   panel."; Collaborate's (the branch): "Share the project, live or as a copy, or keep it in a Git repository, from the
   Collaboration panel.". A landing page has no button: the actions are its side panel's.
 - **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
-  Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the list of
-  the project's **test benches** alone, one under the other, as SSim lists them (#8875, the maintainer's decision,
-  2026-12-18: no project's nor device's row above them, a single device's and a Circuit project's; #8840 replaced the
-  design's hierarchy with each test bench under the module it tests, #8650): each test bench's row (one clicked is
-  simulated) **names the module it tests** beside its own name, as a device's row its board: its name, then the module as
-  its meta, `tb_clock (clock)` (none when it tests none), so that which module a test bench relates to is seen at once;
-  its unit under test always under it (`uut : <module tested>`, the instance named `uut` / `dut`, else the highest design
-  module it instantiates), with its other instances and their instances down the hierarchy; the module and model prompts
-  alone when there is no test bench; its commands (New Test Bench…, Import Test Bench…) the test benches' menus and the
-  empty space's. A bench of several devices' Simulate tree: the bench's row, each device's row, an FPGA device's test
-  benches under it, one level, named as a single device's (no module's row), then its runs;
-  with a simulation open, a simulation's **Instances and Objects** (SSim's, taken out of its document): the simulation in
-  front's, else, a source in front, the last one's while it is open (#1343). It has no tabs of its own (Simulate's Files
+  Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the
+  **project's row** (#9129, the maintainer's decision, 2026-12-19: its top row, as the Design pane's and the Implementation
+  tab's, named after the project, its `[Add]` tag the New Test Bench wizard, its menu the empty space's) and the project's
+  **test benches** under it, one under the other, as SSim lists them (#8875: no device's row, a single device's and a
+  Circuit project's; #8840 replaced the design's hierarchy with each test bench under the module it tests, #8650): each
+  test bench's row (one clicked is simulated) **names the module it tests** after its own name, as an instance's row its
+  module, `tb_clock : clock` (#9131; its name alone when it tests none), so that which module a test bench relates to is
+  seen at once; its unit under test always under it (`uut : <module tested>`, the instance named `uut` / `dut`, else the
+  highest design module it instantiates), with its other instances and their instances down the hierarchy; the module and
+  model prompts alone under the project's row when there is no test bench; its commands (New Test Bench…, Import Test
+  Bench…) the test benches' menus and the empty space's. A bench of several devices' Simulate tree: the bench's row, each
+  device's row, an FPGA device's test benches under it, one level, named as a single device's (no module's row), then its
+  runs; with a simulation open, a simulation's **Instances and Objects** (SSim's, taken out of its document): the
+  simulation in front's, else, a source in front, the last one's while it is open (#1343), its test benches under the
+  project's row and named the same way (the simulated one's row its badges, no `(module)` after its name, #9130). It has no tabs of its own (Simulate's Files
   page, #1395, is the side panel's Files tab). The simulations (the waves) are documents of the document area as any
   other, beside the sources, their tabs among theirs; a simulation brought to the front brings the Simulation tab forward
   from any tab, and a test bench's source from Design or Implementation (below, the document in front chooses the

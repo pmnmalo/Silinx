@@ -1,5 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The Simulation tab's list (#8875, the maintainer's decision: its test benches alone, one under the other; #8840 a single
+// The Simulation tab's list (#8875, the maintainer's decision: its test benches, one under the other, under the project's
+// row since #9129; #8840 a single
 // device's, the design's hierarchy with each test bench under the module it tests before, #8650): each test bench with the
 // module it tests (its unit under test) and its instances under it, as SSim's Instances show them; a single device's, a
 // Circuit project's and each device's of a bench of several devices (web/js/tasks-sim-rows.js), the MCP's project_info's
@@ -9,7 +10,8 @@
 //   simBenches({ benches, instancesOf, skip })  the Simulation tab's test benches, each with its unit under test and its
 //                                               instances under it (its unit under test's among them)
 //   libSimBenches(lib, { isBench, deviceOf })   the same of a compiled library (each its device, a bench of several devices')
-//   simBenchLines(list)                         as text (the MCP's), each test bench naming the module it tests (#8875)
+//   simBenchLines(list, { top })                as text (the MCP's), each test bench naming the module it tests (#8875,
+//                                               #9131: `tb : module`), under the project's line (#9129)
 
 import { instanceOrder, instancesOf as instancesOfMod, naturalCompare } from './hier-order.js';
 
@@ -73,11 +75,12 @@ export function libSimBenches(lib, { isBench, deviceOf = null, devices = [] }) {
     .sort((a, b) => at(a.device) - at(b.device) || String(a.device ?? '').localeCompare(String(b.device ?? '')) || naturalCompare(a.name, b.name));
 }
 
-/** A simBenches list as text lines, two spaces a level: a test bench `name (test bench of module)` (the module it tests;
- *  `name (test bench)`: none, #8875), each instance `inst : module` (its module's name alone when they are the same), its
- *  unit under test's `… (unit under test)`; a test bench of a device (`device`, a bench of several devices') under its
- *  device's line `device:`, as the Simulation tab lists them. */
-export function simBenchLines(list) {
+/** A simBenches list as text lines, two spaces a level: a test bench `name : module (test bench)` (the module it tests, as
+ *  the Simulation tab's row names it, #9131; `name (test bench)`: none, #8875), each instance `inst : module` (its module's
+ *  name alone when they are the same), its unit under test's `… (unit under test)`; a test bench of a device (`device`, a
+ *  bench of several devices') under its device's line `device:`; all under the project's line `top` when given (#9129),
+ *  as the Simulation tab lists them. */
+export function simBenchLines(list, { top = null } = {}) {
   const out = [];
   let device;
   const add = (n, depth) => {
@@ -87,8 +90,8 @@ export function simBenchLines(list) {
   for (const b of list) {
     if (b.device && b.device !== device) out.push(`${(device = b.device)}:`);
     const d = b.device ? 1 : 0;
-    out.push(`${'  '.repeat(d)}${b.name} (test bench${b.uut ? ` of ${b.uut.module}` : ''})`);
+    out.push(`${'  '.repeat(d)}${b.uut ? `${b.name} : ${b.uut.module}` : b.name} (test bench)`);
     for (const c of b.children) add(c, d + 1);
   }
-  return out;
+  return top == null ? out : [top, ...out.map(l => `  ${l}`)];
 }

@@ -33,22 +33,38 @@ const row = (id, label, ico, children) => ({ id, label, ico, children, raw: true
 export function hierarchyDefs(pj, rows, task) {
   const under = noDevice(pj) ? [row(`${task}-device`, 'Design', 'chip', rows)]
     : !pj.device?.part ? rows : [{ ...row(`${task}-device`, '', 'chip', rows), ...boardOrDevice(pj) }];
-  // (its bench, the Design pane's top row, #7593, #7660; a project of no bench, its own)
+  return [projectDef(pj, under, task)];
+}
+/** The project's row, `rows` under it: its bench's, the Design pane's top row (#7593, #7660: the circuit's icon, its
+ *  [Circuit] badge opening it); a project of no bench, its own. The Simulation tab's top row too (#9129). */
+export function projectDef(pj, rows, task) {
   const bench = (filesState.fileTree || []).includes(BENCH_PATH);
-  return [bench ? { ...row(`${task}-project`, pj.name, 'circuit', under), badges: [benchBadge()], title: BENCH_PATH } : row(`${task}-project`, pj.name, 'project', under)];
+  return bench ? { ...row(`${task}-project`, pj.name, 'circuit', rows), badges: [benchBadge()], title: BENCH_PATH } : row(`${task}-project`, pj.name, 'project', rows);
 }
 /** The top module `top`'s row (no source's badge), its processes `procs` under it. */
 export const topDef = (top, procs, task) => row(`${task}-top`, top, 'moduleTop', procs);
 
-/** Rows ({ label, ico, children, cls, raw, row(el) }: row decorates the row drawn) drawn as a tree's items: a group
- *  folded and unfolded by its twisty (`folded`: the set of its folded labels' paths, kept across drawings). */
+// a row's tags (#9129: the Simulation tab's top row's [Add], as the Design pane's: { id, text, title, run }), after its
+// name, its badges and its meta
+function rowTags(tags) {
+  if (!tags?.length) return null;
+  return h('span', { class: 'row-tags' }, ...tags.map(t => {
+    const b = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
+    b.addEventListener('click', e => { e.stopPropagation(); t.run(); });
+    b.addEventListener('dblclick', e => e.stopPropagation());
+    return b;
+  }));
+}
+
+/** Rows ({ label, ico, children, cls, raw, badges, meta, tags, row(el) }: row decorates the row drawn) drawn as a tree's
+ *  items: a group folded and unfolded by its twisty (`folded`: the set of its folded labels' paths, kept across drawings). */
 export function hierarchyTree(defs, folded = new Set(), path = '') {
   return defs.map(d => {
     const key = `${path}/${d.label}`, kids = d.children || [];
     const tw = h('span', { class: 'twisty' }, kids.length ? (folded.has(key) ? '▸' : '▾') : '');
     // (its badges and meta as the Design pane's, #7660)
     const r = h('div', { class: `row${d.cls ? ` ${d.cls}` : ''}`, ...(d.title ? { title: d.title } : {}) }, tw, icon(d.ico), h('span', { class: 'lbl', ...(d.raw ? { 'data-no-i18n': '' } : {}) }, d.label),
-      rowBadges(d.badges, { pick: () => r.click() }), rowMeta(d.meta));
+      rowBadges(d.badges, { pick: () => r.click() }), rowMeta(d.meta), rowTags(d.tags));
     const sub = h('ul', { hidden: folded.has(key) }, ...hierarchyTree(kids, folded, key));
     tw.addEventListener('click', e => {
       e.stopPropagation();

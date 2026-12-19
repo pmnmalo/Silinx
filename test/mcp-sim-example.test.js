@@ -40,7 +40,7 @@ test('#9116 new_project_from_example isqrt-sim: no device on its bench, its sour
   assert.deepEqual([m.data.board, m.data.top, m.data.simTop, m.data.opens], [null, null, 'tb_isqrt_cov', 'sim/tb_isqrt_cov.sv']);
   const info = await ok('project_info', { project: 'qs' });
   assert.equal(info.text.split('\n')[0], 'qs: no device on its bench, top (none), test bench tb_isqrt_cov');
-  for (const l of ['tb_isqrt_cov (test bench of isqrt)', 'tb_isqrt_uvm (test bench of isqrt)']) assert.ok(info.text.includes(l), info.text);
+  for (const l of ['tb_isqrt_cov : isqrt (test bench)', 'tb_isqrt_uvm : isqrt (test bench)']) assert.ok(info.text.includes(l), info.text);
   // its class-based test bench: every bin hit, every answer right, no warning (its calls the simulation's random seed's:
   // the project's, not test/isqrt-sim-example.test.js's simulate()'s)
   let r = await ok('simulate', { project: 'qs', time_ns: 100000 });
