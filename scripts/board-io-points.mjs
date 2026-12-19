@@ -3,17 +3,17 @@
 // The FPGA boards' I/O points (#8931): where each board's drawing has the connection point of each of its I/O (an LED's,
 // a switch's, a button's, a digit's anode, its display's segment lines, its clocks, its connectors' pins: Show inside's,
 // core/board-chip-wiring.js chipPoints, by the Board Emulator's places, web/js/emulator-*.js), written into
-// core/circuit-boards.js (its BOARD_IO, each board's points coded, ioCode), by which its board parts' I/O pins are placed
+// core/board-io-table.js (its BOARD_IO, each board's points coded, ioCode), by which its board parts' I/O pins are placed
 // in Node and in the page (ioPins) with no module more at start-up (#5093). The drawings are the page's modules: read
 // here when a drawing or a point changes; test/board-io-pins.test.js checks the table is theirs.
 //
-//   node scripts/board-io-points.mjs          (writes core/circuit-boards.js's BOARD_IO)
+//   node scripts/board-io-points.mjs          (writes core/board-io-table.js's BOARD_IO)
 import fs from 'node:fs';
 import './web-import-hooks.mjs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = new URL('../', import.meta.url);
-const FILE = new URL('core/circuit-boards.js', ROOT);
+const FILE = new URL('core/board-io-table.js', ROOT);
 
 // (each board's drawing's module and its places' export, as web/js/circuit-draw-board.js loads them)
 function artModules() {
@@ -47,17 +47,17 @@ export async function ioPointsTable() {
 
 const BEGIN = '// board-io-points: begin (written by node scripts/board-io-points.mjs, not by hand)\n', END = '// board-io-points: end\n';
 
-/** core/circuit-boards.js's text `src` with the table `t` as its BOARD_IO (each board's points coded, ioCode). */
+/** core/board-io-table.js's text `src` with the table `t` as its BOARD_IO (each board's points coded, ioCode). */
 export async function withTable(src, t) {
-  const { ioCode } = await import('../core/circuit-boards.js');
+  const { ioCode } = await import('../core/board-io-table.js');
   const lines = Object.entries(t).map(([id, row]) => `  ${/^[a-z]\w*$/.test(id) ? id : `'${id}'`}: '${ioCode(row)}',`);
   const a = src.indexOf(BEGIN), b = src.indexOf(END);
-  if (a < 0 || b < a) throw new Error('core/circuit-boards.js: no board-io-points region');
+  if (a < 0 || b < a) throw new Error('core/board-io-table.js: no board-io-points region');
   return `${src.slice(0, a)}${BEGIN}export const BOARD_IO = {\n${lines.join('\n')}\n};\n${src.slice(b)}`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const t = await ioPointsTable();
   fs.writeFileSync(FILE, await withTable(fs.readFileSync(FILE, 'utf8'), t));
-  console.log(`core/circuit-boards.js BOARD_IO: ${Object.keys(t).length} boards, ${Object.values(t).reduce((a, r) => a + Object.keys(r).length, 0)} points`);
+  console.log(`core/board-io-table.js BOARD_IO: ${Object.keys(t).length} boards, ${Object.values(t).reduce((a, r) => a + Object.keys(r).length, 0)} points`);
 }
