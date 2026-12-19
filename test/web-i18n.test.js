@@ -514,6 +514,25 @@ test('#1024 Program FPGA with no programming file, or one older than the sources
   for (const s of ['Up to date with the sources', 'No programming file yet']) assert.equal(PT[s], undefined, s);
 });
 
+// A template's parts as a test of a text it makes (each ${…} any text, as `^a[\s\S]*?b[\s\S]*?c$` would): the first
+// part a prefix, the last a suffix, the middle ones found in order between them, each at its leftmost place (which
+// leaves the most room to the next). Linear, where the regular expression backtracked exponentially on a template
+// of several ${…} side by side (#9076: 7 of them took the test 3 h 41 min).
+function templateMatcher(parts) {
+  const first = parts[0], last = parts[parts.length - 1], mid = parts.slice(1, -1).filter((p) => p !== '');
+  return (k) => {
+    if (k.length < first.length + last.length || !k.startsWith(first) || !k.endsWith(last)) return false;
+    let at = first.length;
+    const end = k.length - last.length;
+    for (const p of mid) {
+      const i = k.indexOf(p, at);
+      if (i < 0 || i + p.length > end) return false;
+      at = i + p.length;
+    }
+    return true;
+  };
+}
+
 // #1405: every key of the Portuguese dictionary is a text of the sources (a string or template literal of web/, core/,
 // server/ or the toolchain's package, #1973, or a page's), or a text a template of theirs makes (each ${…} any text: `Simulate ${name} Model`); a key the
 // interface no longer has fails here (it is removed with its label)
@@ -522,19 +541,36 @@ test('#1405 every Portuguese translation is of a text the sources still have', (
   const tracked = execSync('git ls-files web core server packages/silinx-fpga/src packages/silinx-hdl/src', { cwd: ROOT, encoding: 'utf8' }).split('\n');
   const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const texts = new Set(), made = [];
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const f of tracked.filter((x) => /\.m?js$/.test(x) && !/^web\/js\/i18n[^/]*\.js$/.test(x))) {
     const { strings, templates } = literalsOf(read(f));
     for (const s of strings) texts.add(s);
     for (const parts of templates) {
       if (parts.length === 1) texts.add(parts[0]);
-      else if (parts.join('').trim().length >= 4) made.push(new RegExp(`^${parts.map(esc).join('[\\s\\S]*?')}$`));
+      else if (parts.join('').trim().length >= 4) made.push(templateMatcher(parts));
     }
   }
   // (a text written in pieces: 'a ' + 'b', its quotes escaped in them: \' and \")
   const joined = tracked.filter((x) => /\.(m?js|html)$/.test(x) && !/^web\/js\/i18n[^/]*\.js$/.test(x)).map(read).join('\n').replace(/(['"`])\s*\+\s*(['"`])/g, '').replace(/\\(['"`])/g, '$1');
-  const unused = Object.keys(PT.strings).filter((k) => !texts.has(k) && !joined.includes(k) && !made.some((re) => re.test(k)));
+  const unused = Object.keys(PT.strings).filter((k) => !texts.has(k) && !joined.includes(k) && !made.some((m) => m(k)));
   assert.deepEqual(unused, [], 'translations of texts no source has: remove them from web/js/i18n*.js');
+});
+
+test('#9076 a template of many ${…} side by side matches a text at once, as its regular expression would', () => {
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const asRegExp = (parts) => new RegExp(`^${parts.map(esc).join('[\\s\\S]*?')}$`);
+  // the same answers as the regular expression on small templates
+  const cases = [[['Open ', ' now'], ['Open x now', 'Open  now', 'Open now', 'Open x no', 'xOpen  now']],
+    [['a', 'b', 'c'], ['abc', 'aXbYc', 'abbc', 'ac', 'acb', 'a b', 'bc']], [['ab', 'ba'], ['aba', 'abba', 'ab ba']],
+    [['', ' of ', ''], [' of ', 'x of y', 'of', 'x ofy']], [['x', '', '', 'y'], ['xy', 'x-y', 'x', 'yx']],
+    [['(', ', ', ', ', ')'], ['(a, b, c)', '(a, b)', '(, , )', '(a,b,c)']]];
+  for (const [parts, keys] of cases) for (const k of keys) assert.equal(templateMatcher(parts)(k), asRegExp(parts).test(k), `${parts} ${k}`);
+  // seven ${…} side by side, as PR 9044's: the regular expression backtracks for hours on a text it does not make
+  const parts = ['Line ', '', '', '', '', '', '', ':', ' end'];
+  const key = 'Line ' + ':'.repeat(60) + ' en';
+  const t0 = performance.now();
+  for (let i = 0; i < 1000; i++) assert.equal(templateMatcher(parts)(key), false);
+  assert.equal(templateMatcher(parts)('Line 1:2 end'), true);
+  assert.ok(performance.now() - t0 < 1000, 'linear');
 });
 
 test('#1405 literalsOf: strings, a template\'s parts, comments and regular expressions skipped', () => {
