@@ -186,8 +186,8 @@ editor (#6590): its components and its parts and wires. The System editor, the l
 
 - Each device has its toolchain and its programmer (`core/bench-plan.js`, below): JTAG for an FPGA; avrdude (STK500) for the
   Arduino; OpenOCD for the STM32; mspdebug or MSP430Flasher for the MSP430; a copy to its drive for CircuitPython and the
-  micro:bit. A MicroPython device (the ESP32, the Pico, the Pico 2) and a PIC24 are not programmed by Silinx yet, said
-  (`core/bench-program.js` programRefusal: their files copied with mpremote, their `.hex` loaded with MPLAB IPE).
+  micro:bit; the raw REPL for a MicroPython device (the ESP32, the Pico, the Pico 2, #8945). A PIC24 is not programmed by
+  Silinx yet, said (`core/bench-program.js` programRefusal: its `.hex` loaded with MPLAB IPE).
 - The order: the FPGAs first, then the MCUs leave reset in sync.
 - Boards are told apart by their USB id (vendor, product, serial number), each matched to its device.
 - **Program All** and **Program Node**, one line a device in the console (`uno: programmed.`); the MCP's
@@ -497,9 +497,9 @@ Where MicroPython's firmware cannot be read (the static site: no local server), 
   with a Pico 2 starts with a `main.py` that blinks its LED, and the Pico's examples (`blinky-pico`…`uart-pico`) are made on it
   as on the Pico W (New Project's board, the MCP's `new_project_from_example` `board`), its bench's part `pico2`. Its
   firmware's file system is MicroPython's 3 MiB (of its 4 MiB flash), its RAM the RP2350's 520 KiB.
-- **Programming**: not by Silinx yet, as a MicroPython Pico's (`core/bench-program.js` programRefusal, said): its program
-  and its folder's files are copied with mpremote to a Pico 2 running MicroPython, which is put on it once by its UF2
-  (BOOTSEL held, the board's RP2350 drive, MicroPython's `RPI_PICO2` .uf2 copied there).
+- **Programming**: as a MicroPython Pico's, over its raw REPL (#8945, below: Program All): its program and its folder's
+  files written on a Pico 2 running MicroPython, which is put on it once by its UF2 (BOOTSEL held, the board's RP2350
+  drive, MicroPython's `RPI_PICO2` .uf2 copied there).
 - **Not modelled when behavioural:** interrupts (Pin.irq), the PIO state machines, analog voltages, the second core.
 - **Its drawing** (`web/js/emulator-pico.js`): the Pico's board, its RP2350, its 4 MiB flash (W25Q32), its buck-boost
   regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2", its note "MicroPython (its firmware on
@@ -2645,7 +2645,7 @@ first (in the document's order), then the microcontrollers, which leave reset on
 | STM32, C | arm-none-eabi-gcc (in the browser, clang) | its `.hex` | by an ST-Link (SWD) |
 | MSP430, C | Silinx's msp430-elf-gcc | its `.hex` | by its eZ-FET (Spy-Bi-Wire) |
 | STM32 or MSP430, a `.hex` and no C | — (given) | its firmware | as above |
-| MicroPython | — (runs as it is) | its `.py` files | over its raw REPL (mpremote) |
+| MicroPython | — (runs as it is) | its `.py` files (its program, its top or its folder's `main.py`) | over its raw REPL (#8945) |
 | CircuitPython | — (runs as it is) | its `.py` files | onto its CIRCUITPY drive |
 | micro:bit (MicroPython) | microbit-hex: its `.py` files in MicroPython's firmware | its `.hex` | onto its MICROBIT drive |
 
@@ -2704,10 +2704,28 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   STM32's by the user's OpenOCD over its ST-Link (#6647, `core/stm32-openocd.js`), an MSP430 LaunchPad's by mspdebug or
   MSP430Flasher over its eZ-FET (#6648, `server/msp430-program.js`), a CircuitPython device's program copied onto its
   Pico's CIRCUITPY drive (#5697, `server/circuitpy-copy.js`) and a micro:bit's `.hex` onto its MICROBIT drive (#6646,
-  `server/microbit-drive.js`).
+  `server/microbit-drive.js`), and a MicroPython device's program over its board's raw REPL (#8945, `core/raw-repl.js`,
+  `server/repl-program.js`): its board matched by its USB id (MicroPython's 2e8a:0005 on the RP2040 and the RP2350; an
+  ESP32 DevKit's USB-UART bridge, Silicon Labs' CP210x 10c4:ea60, WCH's CH340 1a86:7523 or CH9102 1a86:55d4; the S3's
+  and the C3's own USB, 303a:4001 and 303a:1001) and its serial port opened by arduino-cli's monitor at 115200 baud, as
+  the serial terminal's; its program interrupted (Ctrl-C), its raw REPL entered (Ctrl-A, its banner `raw REPL; CTRL-B to
+  exit` awaited), its program written as `main.py` and its folder's other `.py` files at their places (their folders
+  made), each by Python's `open()` and `write()` in chunks of 128 bytes, read back (hexlified) and compared, then the
+  raw REPL left (Ctrl-B) and the board soft-reset (Ctrl-D): MicroPython runs its `main.py`. Its lines: `pico: writing
+  pico/main.py as main.py, lib/lcd.py on /dev/cu.usbmodem2101 over its raw REPL (115200 baud).`, a line a file (`pico:
+  main.py written (512 bytes, read back the same).`), `pico: the board soft-reset: MicroPython runs its main.py.`; its
+  programmer `its raw REPL (arduino-cli monitor)`. Another `main.py` of its folder, when its program is another file, is
+  not written, warned (`WARNING: pico: pico/main.py not written: its program pico/blink2.py is written as main.py`). Its
+  errors: `its board did not answer as MicroPython's raw REPL (no "raw REPL; CTRL-B to exit"): is MicroPython on it?`,
+  `main.py read back different from what was written (… bytes for …): its flash may be full or failing`, Python's own
+  (`main.py not written: OSError: 28`), and with no arduino-cli `its programming needs arduino-cli on the local server
+  (…); or program it from the browser, over Web Serial`. The browser writes it the same way over Web Serial
+  (`web/js/bench-repl-program.js`): in the browser edition, and from the local server's Program when it does not see
+  the board (**Choose the Board**'s **Web Serial…**, as an Arduino's); its programmer `its raw REPL (Web Serial)`. Its
+  tests run on a simulated MicroPython board (`core/raw-repl-sim.js`), never a real one.
   A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
-  pick an override of the match; Skip: not programmed). A device not built, a PIC24 (MPLAB IPE with its `.hex`) and a
-  MicroPython device (mpremote) are not programmed, said; one out of date is programmed, warned. One line a device in the
+  pick an override of the match; Skip: not programmed). A device not built and a PIC24 (MPLAB IPE with its `.hex`) are not
+  programmed, said; one out of date is programmed, warned. One line a device in the
   console, each programmer's own lines as it says them (arduino-cli's too, #6651), then the summary (#6651,
   `summaryLines`: `Program summary (each board in turn):`, a line a device: `fpga: programmed, <bit> by djtgcfg on <board>`,
   `uno: failed, …: <why>`, `pic: not programmed: <why>`) and `Program: 2 device(s) programmed (fpga, uno), 0 failed, 0 not
@@ -2744,8 +2762,8 @@ shows the bench's tree where it said "No top module is set":
 - an FPGA device's I/O Pin Planning, Synthesize, Implement Design, Generate Programming File (its build) and Program Node;
 - a processor device's Implement (#6542, `web/js/bench-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or
   a PIC24's program to its `.hex`; a Python device's program checked by MicroPython's compiler; its firmware, when it is
-  given and has no sources) with its **View Memory Report** under it, and its **Program** (a PIC24's and a MicroPython
-  device's disabled, its tip why: MPLAB IPE, mpremote);
+  given and has no sources) with its **View Memory Report** under it, and its **Program** (a PIC24's disabled, its tip why: MPLAB
+  IPE; a MicroPython device's with no program, its tip `it has no program (a .py of its folder, its Program)`);
 - the bar: Build All and Program All.
 
 The MCP's: `check_drawing`'s `plan`
@@ -3364,7 +3382,7 @@ end, through the same functions.
 | PIC24 | not by Silinx: its `.hex` by a PICkit with MPLAB IPE, by hand |
 | CircuitPython (the Pico) | its program copied onto the CIRCUITPY drive, from the server |
 | micro:bit | its `.hex` copied onto the MICROBIT drive, from the server |
-| ESP32, Pico (MicroPython) | not by Silinx yet (`core/bench-program.js` programRefusal): their `.py` copied with mpremote by hand; esptool-js for the ESP32's firmware and the raw REPL for its `.py` are the plan |
+| ESP32, Pico, Pico 2 (MicroPython) | their `.py` over the board's raw REPL (#8945), from the server (arduino-cli's monitor) or the browser (Web Serial); MicroPython itself put on the board once by hand (a Pico's UF2; an ESP32's by esptool: esptool-js from Silinx is a plan) |
 
 Web Serial is in Chrome and Edge. It is not in Firefox, Safari nor on the iPad, which have no WebUSB either.
 
@@ -3572,8 +3590,7 @@ What is done is marked so; the rest is still to do.
 4. **RP2040, then ESP32, in MicroPython** (the Pico first: exact and in every browser):
    - rp2040js (done);
    - MicroPython in WebAssembly with Silinx's `machine` (done);
-   - `.py` onto the real boards (CircuitPython's CIRCUITPY drive and the micro:bit's done; MicroPython over mpremote not
-     yet);
+   - `.py` onto the real boards (done: CircuitPython's CIRCUITPY drive, the micro:bit's, MicroPython's raw REPL, #8945);
    - an MQTT broker device (done: the `mqtt-broker` part).
 5. **Compiling firmware:**
    - an Arduino device's Build (Compile Firmware before #6542): arduino-cli on the local server (done, #5503), then Silinx's avr-gcc in

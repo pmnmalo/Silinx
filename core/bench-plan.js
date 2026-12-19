@@ -21,7 +21,7 @@ import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
 /** Each programmer's name, as the console says it. */
-const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL (mpremote)', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)', mspdebug: 'by its eZ-FET (Spy-Bi-Wire)' };
+const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)', mspdebug: 'by its eZ-FET (Spy-Bi-Wire)' };
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
 const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang'];   // (its pins: its constraints file's, a source of its folder, #5581)
@@ -161,7 +161,9 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     }
     // (CircuitPython's, #5697: its program copied as code.py, with its other files, to its CIRCUITPY drive)
     if (n.runtime === 'circuitpython') return { ...e, programmer: 'circuitpy', image: n.firmware || null, sources: py, state: 'nothing to build', reason: py.length ? 'a CircuitPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
-    return { ...e, programmer: 'repl', sources: py, state: 'nothing to build', reason: py.length ? 'a MicroPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
+    // (MicroPython's, #8945: its program, its top or its folder's main.py, written as main.py over its raw REPL with its folder's other .py files)
+    const program = n.firmware || py.find(f => relInNode(f, n.id) === 'main.py') || null;
+    return { ...e, programmer: 'repl', image: program, sources: py, state: 'nothing to build', reason: py.length ? 'a MicroPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
   }
   if (b.build === 'stm32') {
     // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang into <id>/build/<id>.hex (#7787); else an .elf or a
@@ -209,7 +211,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
 /**
  * The System `sys`'s plan: { nodes: [entry] } in the order they are built and programmed, the FPGA nodes first (in the
  * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | 'stm32' | 'msp430' | null),
- * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'repl' | 'stlink' | 'mspdebug', or null), sources (the
+ * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'repl' (#8945) | 'stlink' | 'mspdebug', or null), sources (the
  * files it is built from), state ('up to date' | 'out of date' | 'not built' | 'given' | 'nothing to build' | 'not
  * buildable'), reason (text, or null) }. `files`: the project's; `hashes`: their hashes; `records`: each node's
  * buildRecord of its last build (or none); `exists`: the files that are there (the images among them); `sketch`: what

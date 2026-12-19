@@ -5,8 +5,9 @@
 // avrdude (arduino-cli upload) on its board's serial port, an STM32's .hex by OpenOCD over its ST-Link (#6647), an MSP430
 // LaunchPad's .hex by mspdebug or MSP430Flasher over its eZ-FET (#6648), a
 // CircuitPython node's program copied to its CIRCUITPY drive
-// (#5697: the local server's, the drive mounted, no board to match), a micro:bit's .hex to its MICROBIT drive (#6646); a PIC24's and a MicroPython node's are not
-// programmed by Silinx yet, said. A node not built, or with no board, is refused with its message; one out of date is programmed, warned.
+// (#5697: the local server's, the drive mounted, no board to match), a micro:bit's .hex to its MICROBIT drive (#6646), a MicroPython node's program as main.py, with its
+// folder's .py files, over its board's raw REPL on its serial port (#8945, core/raw-repl.js); a PIC24's is not programmed
+// by Silinx yet, said. A node not built, or with no board, is refused with its message; one out of date is programmed, warned.
 //
 //   const steps = programSteps(plan, match, devices, { node, chosen });
 //   steps.map(stepLine)
@@ -17,11 +18,13 @@ import { deviceText, boardKey } from './bench-usb.js';
 /** The connected board `key` names (a serial number, or a serial port's address) among `devices`, or null. */
 export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devices) === key) || devices.find(d => d.port === key) || null;
 
+// (the programmers that reach a board by its serial port, not by its serial number: avrdude, a MicroPython board's raw REPL, #8945)
+const SERIAL_PORT = ['avrdude', 'repl'];
+
 /** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
 export function programRefusal(e) {
   if (e.programmer === 'pickit') return `a PIC24 is not programmed by Silinx yet: load its ${e.image || '.hex'} with MPLAB IPE`;
-  if (e.programmer === 'repl') return 'a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote';
-  if (e.programmer === 'circuitpy' && !e.image) return 'it has no program (a .py of its folder, its Program)';
+  if (['circuitpy', 'repl'].includes(e.programmer) && !e.image) return 'it has no program (a .py of its folder, its Program)';
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
   if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
   if (e.state === 'not buildable') return `it cannot be programmed: ${e.reason}`;
@@ -44,6 +47,8 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
     if (s.refused) continue;
     // (a CircuitPython node's: its drive found when it is copied, its files the plan's, #5697)
     if (e.programmer === 'circuitpy') { s.sources = e.sources; continue; }
+    // (a MicroPython node's: its folder's .py files written with its program, #8945)
+    if (e.programmer === 'repl') s.sources = e.sources;
     // (a micro:bit's: its .hex onto its MICROBIT drive, found when it is copied, #6646)
     if (e.programmer === 'microbit') continue;
     const m = match.nodes.find(x => x.id === e.id);
@@ -58,9 +63,9 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
     // Identify's and Use This Board's, #8232)
     else { s.refused = (m?.message || `${e.id}: no board for it`).replace(new RegExp(`^${e.id}: `), ''); s.choose = true; if (m?.candidates) s.candidates = m.candidates; if (m?.stale) s.stale = m.stale; continue; }
     // (a programmer that picks its board by its serial number, one another connected board shares: not this one, #8487)
-    const shared = e.programmer !== 'avrdude' && s.device.serial && boardKey(s.device, devices) !== s.device.serial && devices.includes(s.device);
+    const shared = !SERIAL_PORT.includes(e.programmer) && s.device.serial && boardKey(s.device, devices) !== s.device.serial && devices.includes(s.device);
     if (shared) { s.refused = `its board's serial number ${s.device.serial} is another connected board's too: its programmer cannot pick it (${deviceText(s.device)})`; continue; }
-    if (e.programmer === 'avrdude' && !s.device.port) { s.refused = `its board (${deviceText(s.device)}) has no serial port: arduino-cli's board list does not see it`; continue; }
+    if (SERIAL_PORT.includes(e.programmer) && !s.device.port) { s.refused = `its board (${deviceText(s.device)}) has no serial port: arduino-cli's board list does not see it`; continue; }
     if (e.state === 'out of date') s.warning = [s.warning, `out of date (${e.reason}): its last build is programmed`].filter(Boolean).join('; ');
   }
   return out;
@@ -71,6 +76,7 @@ export function stepLine(s) {
   if (s.refused) return `${s.id}: not programmed: ${s.refused}`;
   if (s.programmer === 'circuitpy') return `${s.id}: ${s.image} as code.py onto the Pico's CIRCUITPY drive`;
   if (s.programmer === 'microbit') return `${s.id}: ${s.image} onto the micro:bit's MICROBIT drive`;
+  if (s.programmer === 'repl') return `${s.id}: ${s.image} as main.py on ${deviceText(s.device)}, over its raw REPL`;
   return `${s.id}: ${s.image} on ${deviceText(s.device)}, ${s.programmer === 'jtag' ? 'over JTAG' : s.programmer === 'stlink' ? 'by OpenOCD over its ST-Link' : s.programmer === 'mspdebug' ? 'by mspdebug or MSP430Flasher over its eZ-FET' : 'by avrdude (arduino-cli upload)'}`;
 }
 

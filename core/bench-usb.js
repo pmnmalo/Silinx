@@ -32,6 +32,15 @@ export const MCU_USB = {
   // (#6648: the eZ-FET's MSP Debug Interface, both LaunchPads')
   'msp-exp430g2et': [{ vendor: '2047', product: '0013' }],
   'msp-exp430fr2433': [{ vendor: '2047', product: '0013' }],
+  // (#8945: MicroPython's USB serial port on the RP2040 and the RP2350; the ESP32 DevKits' USB-UART bridges, Silicon Labs'
+  // CP210x and WCH's CH340 and CH9102, and the S3's and the C3's own USB, MicroPython's and the chip's USB serial / JTAG)
+  pico: [{ vendor: '2e8a', product: '0005' }],
+  'pico-w': [{ vendor: '2e8a', product: '0005' }],
+  pico2: [{ vendor: '2e8a', product: '0005' }],
+  'pico2-w': [{ vendor: '2e8a', product: '0005' }],
+  'esp32-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '1a86', product: '7523' }, { vendor: '1a86', product: '55d4' }],
+  'esp32-c3-devkitm': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '1001' }],
+  'esp32-s3-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],
 };
 
 // (an FPGA board's on-board programmer whose USB the browser does not drive, by its tools' cable, #8485: an embedded

@@ -32,7 +32,22 @@ if (a[0] === 'upload') {
 }
 // (#5449: `monitor -p P -c CFG --quiet`: its arguments written to $SILINX_CONFIG_DIR/monitor.json; the board's greeting
 // said, then what it is sent echoed back, as a board that echoes; STUB_MONITOR_FAIL=1, the port not there)
-if (a[0] === 'monitor') {
+// (#8945: STUB_MONITOR_MICROPYTHON=<file>, a MicroPython board on the port, core/raw-repl-sim.js: its file system read from
+// and written to <file> ({ files: { path: text }, resets }), STUB_MICROPYTHON_FAULT its fault, `silent` or `corrupt`)
+if (a[0] === 'monitor' && process.env.STUB_MONITOR_MICROPYTHON) {
+  fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR || '.', 'monitor.json'), JSON.stringify(a));
+  const { MicroPythonBoard } = await import('../../../core/raw-repl-sim.js');
+  const file = process.env.STUB_MONITOR_MICROPYTHON;
+  let was = {};
+  try { was = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* a board with nothing on it */ }
+  const fault = process.env.STUB_MICROPYTHON_FAULT;
+  const board = new MicroPythonBoard({ files: was.files || {}, faults: fault ? { [fault]: true } : {} });
+  board.resets = was.resets || 0;
+  const save = () => fs.writeFileSync(file, JSON.stringify({ files: Object.fromEntries(Object.keys(board.files).map(k => [k, board.text(k)])), resets: board.resets }));
+  process.stdin.on('data', d => { const out = board.feed([...d]); save(); if (out.length) process.stdout.write(Buffer.from(out)); });
+  process.stdin.on('end', () => setTimeout(() => process.exit(0), 50));
+  setInterval(() => {}, 1000);
+} else if (a[0] === 'monitor') {
   fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR || '.', 'monitor.json'), JSON.stringify(a));
   if (process.env.STUB_MONITOR_FAIL === '1') { console.error(`Port monitor error: command 'open' failed: Serial port not found`); process.exit(1); }
   process.stdout.write('Hello from the board\r\n');

@@ -2,7 +2,7 @@
 // tree: the board's Build, its View Memory Report under it, and Program; View Memory Report before any Build said in the
 // console; Build run: its console's lines exactly (its .asm assembled, its memory: flash and RAM against the ATmega328P's),
 // no warning; View Memory Report then opens its report. A Pico's (MicroPython): its Build checks its program and measures
-// it against its file system, its Program off, said why. The Design pane's board row the same rows. Portuguese. No
+// it against its file system, its Program on (#8945). The Design pane's board row the same rows. Portuguese. No
 // warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +19,6 @@ const rows = (page, sel = '#procs') => page.eval((s) => {
   const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
   return [...document.querySelectorAll(`${s} li`)].map((li) => { const r = li.querySelector(':scope > .row'), meta = r.querySelector(':scope > .meta')?.textContent; return `${'  '.repeat(depth(li))}${r.querySelector('.lbl').textContent}${meta ? ` ${meta}` : ''}${r.classList.contains('disabled') ? ' (off)' : ''}`; });
 }, sel);
-const tip = (page, label) => page.eval((l) => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === l)?.title ?? null, label);
 const run = (page, label) => page.eval((l) => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 // the console's lines of the last run named `what`, from its header to its result
@@ -58,12 +57,11 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Build'), [], { what: 'the board row\'s processes' });
   assert.deepEqual((await rows(page)).filter((r) => /Build|Memory|Program/.test(r)), ['Build', '  View Memory Report', 'Program']);
 
-  // a Pico's: its MicroPython program checked and measured; its Program off, said why
+  // a Pico's: its MicroPython program checked and measured; its Program on (#8945: over its raw REPL, test/ui/repl-program)
   await create(page, 'PicoImpl', 'pico');
   await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'pico'), [], { what: 'the Pico\'s Implement' });
-  assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program (off)']);
-  assert.equal(await tip(page, 'Program'), 'pico: a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote');
+  assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program']);
   await run(page, 'Build');
   await page.waitConsole(/^Process "Build \(pico\)" completed successfully$/m, { timeout: 60000 });
   const main = await page.eval(async () => (await import('/js/api.js')).api.readFile('PicoImpl', 'pico/main.py'));
@@ -75,7 +73,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Construir'), [], { what: 'Portuguese' });
-  assert.deepEqual((await rows(page)).slice(4), ['    Construir', '      Ver Relatório de Memória', '    Programar (off)']);
+  assert.deepEqual((await rows(page)).slice(4), ['    Construir', '      Ver Relatório de Memória', '    Programar']);
   await page.openProject('UnoImpl');
   await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uno'), [], { what: 'the Uno again' });

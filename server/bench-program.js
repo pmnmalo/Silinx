@@ -7,7 +7,8 @@
 // serial port; an STM32's by OpenOCD over its ST-Link (core/stm32-openocd.js, #6647); an MSP430 LaunchPad's by mspdebug
 // or MSP430Flasher over its eZ-FET (server/msp430-program.js, #6648); a CircuitPython node's program
 // copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697); a
-// micro:bit's .hex to its MICROBIT drive (server/microbit-drive.js, #6646).
+// micro:bit's .hex to its MICROBIT drive (server/microbit-drive.js, #6646); a MicroPython node's program as main.py over
+// its board's raw REPL, through arduino-cli's monitor (server/repl-program.js, #8945).
 // Only on the user's action, a trusted project's; a node refused or failed is said, the next goes on; each programmer's
 // own lines in the log (arduino-cli's too, #6651), then a summary a node (its board, its programmer, its outcome).
 import fs from 'node:fs/promises';
@@ -26,7 +27,7 @@ import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/bench-usb.js';
 
 // a failed step's programmer by the plan's (its own name when the step said none, #6651)
-const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', mspdebug: 'mspdebug or MSP430Flasher (eZ-FET)', microbit: 'a copy to MICROBIT' };
+const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', mspdebug: 'mspdebug or MSP430Flasher (eZ-FET)', microbit: 'a copy to MICROBIT', repl: 'its raw REPL (arduino-cli monitor)' };
 
 const running = new Map();   // project -> job id
 
@@ -166,7 +167,8 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
         const t = teed(j, r.said);
         r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s)
           : s.programmer === 'microbit' ? await copyMicrobit(t, name, n, s) : s.programmer === 'stlink' ? await programStlink(t, name, n, s)
-            : s.programmer === 'mspdebug' ? await (await import('./msp430-program.js')).programMsp430(t, name, n, s) : await uploadMcu(t, name, n, s);
+            : s.programmer === 'mspdebug' ? await (await import('./msp430-program.js')).programMsp430(t, name, n, s)
+              : s.programmer === 'repl' ? await (await import('./repl-program.js')).programRepl(t, name, n, s) : await uploadMcu(t, name, n, s);
         programmed.push(s.id);
         r.status = 'programmed';
         j.log(`${s.id}: programmed.`);
