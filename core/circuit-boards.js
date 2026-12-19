@@ -675,10 +675,11 @@ const TERASIC_BOARDS = [
 // (#8931) each of an FPGA board's LEDs, switches, buttons, its display's segment lines and anodes, its clocks, its VGA's,
 // PS/2's and serial port's pins (a resource's pin of its description, core/boards.js, that no connector's pin is) a pin a
 // wire reaches, as a connector's: its package pin's (`loc`), the way the design's port on it goes. Its place on the board
-// is its Show inside point (core/board-chip-wiring.js chipPoints, by its drawing, web/js/emulator-*.js: BOARD_IO's); the
-// pin is the grid point nearest it no other pin of the board takes (a display's lines are closer than the grid's step),
-// and `at` that place, the pin's lead drawn to it (web/js/circuit-draw-board.js). Such a pin is `onboard`: on the board,
-// not on a breadboard's hole under it (core/circuit-net.js).
+// is its Show inside point (core/board-chip-wiring.js chipPoints, by its drawing, web/js/emulator-*.js: BOARD_IO's), and
+// the pin is there, on the part's own pin (#9079: off the grid, to a hundredth of its step; no lead, no second pin); a
+// wire's end is on it (core/circuit.js keeps such an end off the grid). `grid` is the grid point it had before #9079 (the
+// nearest one no other pin of the board took), where a saved wire to it ends: moved onto it as the circuit is read. Such
+// a pin is `onboard`: on the board, not on a breadboard's hole under it (core/circuit-net.js).
 
 const upper = (s) => String(s ?? '').toUpperCase();
 
@@ -696,8 +697,8 @@ export function nearestFree(x, y, taken) {
 
 /** The I/O pins of the board part `d` (its definition, its connectors' pins in `d.pins`; `art` its drawing's BOARD_ART
  *  entry; `points` core/board-io-table.js boardIoPoints): [{ n, name (LED0, SW3, MCLK: its resource's, as Show inside names it), dir: 'board', dx, dy, loc, volts,
- *  onboard: true, at: [dx, dy] (its place on the board, in grid steps from pin 1) }], numbered after its other pins; none
- *  for a board whose drawing places no I/O. */
+ *  onboard: true, grid: [x, y] (its grid point before #9079) }], dx, dy its place on the board (in grid steps from pin 1,
+ *  to a hundredth), numbered after its other pins; none for a board whose drawing places no I/O. */
 export function ioPins(d, art, boardIoPoints) {
   const points = boardIoPoints(d?.art ?? d?.board), board = BOARDS.find((b) => b.id === d?.board);
   if (!points || !board || !art) return [];
@@ -711,9 +712,9 @@ export function ioPins(d, art, boardIoPoints) {
       if (!loc || !p || seen.has(upper(loc)) || names.has(name)) return;
       seen.add(upper(loc));
       names.add(name);
-      const x = (p[0] - art.pin1[0]) / art.pitch, y = (p[1] - art.pin1[1]) / art.pitch, [dx, dy] = nearestFree(x, y, taken);
-      taken.add(`${dx},${dy}`);
-      out.push({ n: ++n, name, dir: 'board', dx, dy, loc, volts: d.vio ?? 3.3, onboard: true, at: [r2(x), r2(y)] });
+      const x = (p[0] - art.pin1[0]) / art.pitch, y = (p[1] - art.pin1[1]) / art.pitch, grid = nearestFree(x, y, taken);
+      taken.add(`${grid[0]},${grid[1]}`);
+      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: d.vio ?? 3.3, onboard: true, grid });
     });
   }
   return out;

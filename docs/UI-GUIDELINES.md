@@ -448,8 +448,10 @@ the bench's SVG drawing, which Try it and I/O Pin Planning's Board view draw too
   LEDs, switches, buttons, display's segments and anodes, clocks, connectors' pins), filled where a port is, hollow where
   none is; a wire from each pin a port is on to its point, by the constraints, horizontal and vertical; read only (only I/O
   Pin Planning changes them, which a double click on the chip opens); Show inside off, the board as before but its I/O's
-  pins (#8931, the maintainer's rule, 2026-12-18): each of the board's I/O a pin always drawn, on the grid point nearest
-  its place, a short gold lead from its place to it, so that any wire (an oscilloscope's, an LED's) reaches it. A
+  pins (#8931, the maintainer's rule, 2026-12-18): each of the board's I/O a pin always drawn, exactly on its part's own
+  pin (#9079, the maintainer's rule, 2026-12-19: its place, Show inside's gold point; no second pin, no lead), smaller
+  where its part's pins are closer than a pin (an RGB LED's three legs), so that any wire (an oscilloscope's, an LED's)
+  ends on the part's pin itself. A
   microcontroller board's (#8225, the maintainer's go-ahead, 2026-12-13; the Arduinos, the ESP32s, the Picos, the STM32s, the MSP430s and the
   Explorer 16/32 first, a family at a time): its
   microcontroller in its real package over the drawing's, and the board's fixed wiring, a wire from each pin to each of its

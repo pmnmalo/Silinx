@@ -32,7 +32,7 @@ import { mountCircuitClip } from './circuit-clip.js';
 import { mountCircuitKeys } from './circuit-keys.js';
 import { mountPartMenu } from './circuit-part-menu.js';
 import { mountCircuitTry } from './circuit-try.js';
-import { wireDragStart, wireDragTo, bendRemoved } from './circuit-wire-drag.js';
+import { wireDragStart, wireDragTo, bendRemoved, wireEndAt } from './circuit-wire-drag.js';
 import { checkCircuit } from '/core/circuit-check.js';
 import { clone } from '/core/util.js';
 import { drawCircuit, draftSvg, circuitBounds, P } from './circuit-draw.js';
@@ -205,7 +205,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (e.button === 2) return;   // (the right button: a part's menu, circuit-part-menu.js, #7570; the drawing not drawn again under it)
     root.focus({ preventScroll: true });
     fitted = true;
-    const w = toWorld(e.clientX, e.clientY), g = toGrid(w), t = hit(e), sim = tryIt.sim();
+    const w = toWorld(e.clientX, e.clientY), g = tool === 'wire' ? wireEndAt(M, w) : toGrid(w), t = hit(e), sim = tryIt.sim();   // (a wire's end on a board's I/O pin, #9079)
     // (an input of the part under the pointer clicked while trying it: circuit-try-input.js; a button held, its press; an oscilloscope's key on the bench, its settings, #8799)
     if (sim && t?.input) { const d = tryInput(t, e, { M, sim, tryIt }); if (d) drag = d; return; } else if (!sim && tool === 'select' && benchKey(t, { M, readOnly, edit: (r) => applyEdit(r, { kind: 'part', id: t.id }), select: () => { pick.set({ kind: t.kind, id: t.id }); render(); } })) return;
     if ((readOnly || sim) && tool !== 'select') setTool('select');
@@ -242,14 +242,14 @@ export function mountCircuitEditor(container, opts = {}) {
     try { svg.setPointerCapture(e.pointerId); } catch { /* not an active pointer */ }
   });
   svg.addEventListener('pointermove', (e) => {
-    const g = toGrid(toWorld(e.clientX, e.clientY));
+    const w = toWorld(e.clientX, e.clientY), g = toGrid(w);
     if (tool.startsWith('place:')) { ghost = { id: '?', type: tool.slice(6), x: g[0], y: g[1] }; render(); return; }
-    if (tool === 'wire' && draft) { render(); const last = draft[draft.length - 1]; if (last[0] !== g[0] || last[1] !== g[1]) world.append(draftSvg(M, [...draft, g])); return; }
+    if (tool === 'wire' && draft) { render(); const last = draft[draft.length - 1], e1 = wireEndAt(M, w); if (last[0] !== e1[0] || last[1] !== e1[1]) world.append(draftSvg(M, [...draft, e1])); return; }
     if (!drag) return;
     if (drag.kind === 'pan') { byHand = true; view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; applyView(); }
     else if (drag.kind === 'band') pick.bandTo(toWorld(e.clientX, e.clientY));
     else if (drag.kind === 'group') { const m = pick.groupTo(drag, g, keep()); if (m) { M = m; render(); } }
-    else if (drag.kind === 'wire') { const m = wireDragTo(drag, g); if (m) { M = m; render(); } }
+    else if (drag.kind === 'wire') { const m = wireDragTo(drag, drag.handle?.kind === 'end' ? wireEndAt(M, w) : g); if (m) { M = m; render(); } }
     else if (drag.kind === 'move') {
       // (shown as it will be: a breadboard with the parts on it, the wires' ends with them while Keep connections, #4059)
       const nx = g[0] - drag.dx, ny = g[1] - drag.dy, p = M.parts.find((x) => x.id === drag.id);
