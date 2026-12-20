@@ -11,6 +11,9 @@ import { t, onLanguageChange } from './i18n.js';
 // its ERROR: / WARNING: tag kept (web/js/console.js appText's); its message keeps its English
 const TAGGED = /^(\s*(?:ERROR|WARNING|INFO)\s*:\s*)(.*)$/s;
 const appText = (line) => { const m = TAGGED.exec(line); return m ? m[1] + t(m[2]) : t(line); };
+// a line's drawing, made out here: the Console's copy keeps it after SSim is closed, and a closure of mountConsole's
+// would keep SSim itself with it (its window, its simulator: #9186, its coverage summary's line)
+const drawOf = (line) => () => appText(line);
 
 /** The Console of the SSim window: { logLine(text, kind, { app }), echo(cmd), execCommand(line) } (app: an application's
  *  line, drawn in the interface's language, #5223). */
@@ -25,7 +28,7 @@ export function mountConsole(ctx) {
     const d = h('div', { class: 'isim-ln ' + (cls || '') });
     d.textContent = app ? appText(text) : text;
     // (drawn again when the language changes; the Console's copy of it too, web/js/messages.js)
-    if (app) d.draw = () => appText(text);
+    if (app) d.draw = drawOf(text);
     // (its message, #4749: the console's copy of the line is made from it, its location the assertion's)
     d.message = makeMessage({ text, severity: KIND_SEVERITY[cls] ?? 'text', source: 'sim', location: src?.file ? { file: src.file, line: src.line } : null });
     if (src && src.file && onOpenSource) {
