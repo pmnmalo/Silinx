@@ -3,6 +3,83 @@
 What changed in each version of Silinx ISE. The newest version is first. Each section is also
 the "What's new" text of its GitHub release.
 
+## 16.0.1
+
+Every feature in the release: the processor boards and the benches of several devices, which 16.0.0 announced
+but kept to the development build, are in the release too, and no feature is held back any more. The documentation
+says what Silinx is now, and a few fixes from the audit of 16.0.0 follow.
+
+In short:
+
+- **A release has every feature:** the processor boards (Arduino, ESP32, Raspberry Pi Pico and Pico 2, STM32, PIC24,
+  MSP430, micro:bit), New Project's Multi-device start and benches of several devices, with Build All and Program All,
+  are no longer kept to the development build: a release offers everything the development build does.
+- **A cable's ends in the order clicked:** a command chosen while the one before was still finishing could run ahead of
+  one already waiting (a cable's first end picked after its second, its ends reversed).
+- **Coverage:** a simulation's coverage summary comes in the console after the run's own lines, every time, not
+  anywhere among them.
+- **The wizards' fields:** the FSM Wizard's From and To lists show their states' names, and the Test Bench Wizard's
+  values are no longer clipped.
+- **Handwritten tables and schematics, and the Pen and Touch Test, in every build:** *Handwritten Boolean Algebra…* is
+  in the Boolean Algebra editor's menu ⋮, *Handwritten Schematic…* in the Schematic editor's menu, *Pen and Touch
+  Test…* in Help; the Development menu holds only the development build's changes and commit.
+- **The documentation says what Silinx is now:** the README and the user's guide present a digital and embedded systems
+  lab, FPGAs and microcontrollers alike, and benches of several devices cabled by UART, SPI, I²C and MQTT, simulated
+  together, built with Build All and programmed with Program All.
+- The emulated Pico 2 plays CircuitPython's audio (`audiopwmio`): the DMA's pacing timers move its samples.
+- A UVM test bench takes all of UVM's command-line options as plusargs (`+UVM_VERBOSITY`, `+UVM_TIMEOUT`,
+  `+uvm_set_config_int`…), and UVM no longer warns that it runs without its C.
+
+In detail:
+
+- **The project history's queued commands in the order chosen (#9184):** `web/js/history.js` `run(…, { queue: true })`
+  lines a command up behind those already waiting, even while the step before is being made (`cur` cleared, its files
+  read, its documents shown what it wrote), instead of running it at once ahead of them; with none waiting it still runs
+  at once (#5263).
+- **The coverage summary's place in the console (#9181):** the first run's summary (and, the Coverage report open,
+  its summary and warnings after each run) is written in the SSim window's console at the run's end, as the
+  application's line, which the console copies in order; it was written to the console directly, while SSim's lines
+  came in a moment later, so it landed before SSim's banner in one run, after its `run 1 us` in another. The
+  usability tests of the keyboard (gates) and of the phone (uart) expect it, after the run's lines.
+- **The FSM Wizard's From and To (#9161):** the transitions table's lists as wide as the longest state's name, not
+  squeezed to their arrows by the Condition's column.
+- **The Test Bench Wizard's values (#9163):** each field of the vectors page as wide as its port's digits beside its
+  padding and border, its last digit no longer cut off.
+- **The Development menu's features in every build (#9160):** the whole truth table drawn by hand
+  (`handwrittenTable`) is an item of the truth table editor's ⋮ menu, the hand-drawn schematic one of the schematic
+  editor's menu, after Rearrange Schematic (hidden in a read-only schematic), and the Pen and Touch Test one of Help,
+  after Keyboard Shortcuts (its module loaded on first use); `web/js/devmenu.js` keeps All Changes and This Build on
+  GitHub, what tells a development build from a release; the MCP parity lists the three items, the Portuguese
+  translations their titles; the UI tests open them from their new places, with no development build.
+- **No release channel, no development-only gate (#9159):** core/build-channel.js, server/build-channel.js and the page's
+  `/build-channel.js` removed with `SYSTEMS_IN_RELEASE`, `systemsOn()`, `SYSTEMS_OFF` and `SILINX_CHANNEL`; every check
+  that held a feature back in a release removed (New Project's Multi-device card and Device Types, the bench examples,
+  the processor boards' projects, a second device and the instruments on the bench, the bench's Check, Simulate and Try
+  it, the Register Map source, the Design pane's Bench row, About's sentence on the Systems; the MCP's `new_project`,
+  `new_project_from_example`, `list_examples`, `edit_circuit`, `check_drawing`, `simulate` and `try_it`); the Teaching
+  tab's switch, hidden in every build alike, moved to core/teaching-tab.js. The gate's tests removed, test/release-features.test.js
+  and New Project's UI test checking that a release offers what the development build does; the docs' development-build
+  notes removed and the specification's "In a release" rewritten: a release carries every feature.
+- **The README and the guide after 16.0.0 (#9156):** the README's opening, its features' table (Try it in place of the
+  emulated board; cells for FPGAs, microcontrollers and a bench of several devices; the Teach with it cell taken out for
+  now) and its Devices section (the FPGA boards, the processor boards, the bench); the guide's index (a Devices group,
+  a Projects and sharing group in place of Teaching), What Silinx is, Getting started, the questions and boards pages in
+  the same words; docs/README.md's summary of the guide.
+- **A Pico 2's DMA pacing timers (#9144):** silinx-cortexm's RP2350 DMA models its four pacing timers, so a channel
+  paced at a sample rate runs (CircuitPython's `audiopwmio`, MicroPython's `rp2.DMA`, the Pico SDK's
+  `dma_timer_set_fraction`).
+- **UVM's command line and regular expressions (#9140):** the simulator gives UVM's C functions for its command line
+  (the run's plusargs, Silinx's name and version) and its regular expressions itself, so the library is compiled with
+  only its HDL access left out (`UVM_HDL_NO_DPI` instead of `UVM_NO_DPI`). Every option of UVM's command line runs as on
+  any simulator, with UVM's own lines: `+UVM_TESTNAME`, `+UVM_VERBOSITY`, `+UVM_TIMEOUT`, `+UVM_MAX_QUIT_COUNT`,
+  `+uvm_set_verbosity`, `+uvm_set_severity`, `+uvm_set_action`, `+uvm_set_config_int`, `+uvm_set_type_override`,
+  `+UVM_DUMP_CMDLINE_ARGS`…; UVM checks its components' names. A UVM run's warnings `NO_DPI_USED` and `NO_VISIT_CHECK`
+  are gone, and its notes `NO_DPI_TSTNAME` and `UVM/COMP/NAMECHECK`. Tests: uvm-lib, mcp-uvm, sv-dpi-builtin.
+- **A case on a string (#9155):** its items are compared by their text; before, the first item ran whatever the string.
+  Tests: lang-verilog-sv-string.
+- **return '{…} (#9157):** an assignment pattern returned by a function, or a queue's `{…}`, takes the function's
+  type; before, it was refused. Tests: lang-verilog-sv-pattern.
+
 ## 16.0.0
 
 Four weeks after 15.30.0, a new major version, because a project is made differently: there are no project kinds or
