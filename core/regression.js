@@ -21,6 +21,7 @@ import { escRegExp } from './escape.js';
 import { severityOf } from './log-severity.js';
 import { mutationCheck, mutantChange } from './mutation.js';
 import { dpiEngine } from './sv-dpi-c.js';
+import { uvmForTop } from './uvm-lib.js';
 
 export const REGRESSION_PATH = 'build/regression.json';
 // a bench's run with no time of its plan's: 100 ms simulated, at most; and, whatever its time, 60 s, and 20 million time
@@ -89,6 +90,7 @@ export function regressionChecks(plan, benches) {
  *  failed | timeout (it did not end) | error (it did not compile), endedNs, messages (the errors, at most 3, or why it
  *  did not end), coverage: coverageReport's }; endedNs null when it ended with nothing left to happen. `files`: the data files it reads; `now()`: the clock of its time limit. */
 export function runBench(srcs, top, { seed = null, timeNs = null, end = null, files, limits = BENCH_LIMITS, now = () => Date.now() } = {}) {
+  srcs = uvmForTop(srcs, top);   // (UVM's library only for a test bench whose hierarchy uses it, as Simulate's, #9117)
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   let design;
   try { design = elaborate(lib, top); } catch (e) { design = { top: null, diags: [{ severity: 'error', message: `internal error elaborating '${top}': ${e.message}` }] }; }

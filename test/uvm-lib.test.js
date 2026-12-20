@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { UVM_TARBALL, UVM_RELEASE, PINNED, usesUvm, uvmFiles, uvmSources, withUvm, UVM_PKG_PATH } from '../core/uvm-lib.js';
+import { UVM_TARBALL, UVM_RELEASE, PINNED, usesUvm, uvmFiles, uvmSources, withUvm, hierarchyUsesUvm, UVM_PKG_PATH } from '../core/uvm-lib.js';
 import { compile, simulate } from '../core/compile.js';
 
 // a .tar.gz of { path: text }, under a first folder (as GitHub's), for the tests that need no download
@@ -328,6 +328,48 @@ test('#9087 the field macros\' arrays, real and object fields and flags, a class
     '',
     'simulation finished ($finish) at 0 ns',
   ]);
+});
+
+// (#9117: a project's two test benches, a UVM one and another, and their design: a Verilog module, a VHDL entity it uses)
+const BENCHES = [
+  { path: 'src/dut.v', lang: 'verilog', text: '// tb_uvm drives it\nmodule dut(input a, output y); half h(.a(a), .y(y)); endmodule\n' },
+  { path: 'src/half.vhd', lang: 'vhdl', text: 'entity half is port (a : in bit; y : out bit); end; -- tb_uvm\narchitecture r of half is begin y <= a; end;\n' },
+  { path: 'sim/tb.sv', lang: 'verilog', text: 'module tb; /* tb_uvm */ dut d(.a(1\'b0), .y()); endmodule\n', role: 'sim' },
+  { path: 'sim/tb_uvm.sv', lang: 'verilog', text: '`include "uvm_macros.svh"\nmodule tb_uvm; import uvm_pkg::*; `include "seq.svh"\n dut d(.a(1\'b0), .y()); endmodule\n', role: 'sim' },
+  { path: 'sim/seq.svh', lang: 'verilog', text: 'class seq; endclass\n', role: 'sim' },
+  { path: 'sim/top2.sv', lang: 'verilog', text: 'module top2; tb_uvm u(); endmodule\n', role: 'sim' },
+  { path: 'sim/pkg.sv', lang: 'verilog', text: 'package uvm_bits; import uvm_pkg::*; endpackage\n', role: 'sim' },
+  { path: 'sim/tb_pkg.sv', lang: 'verilog', text: 'module tb_pkg; int x = uvm_bits::N; endmodule\n', role: 'sim' },
+];
+
+test('#9117 hierarchyUsesUvm: the top\'s hierarchy, by the names its sources use and include; a name in a comment not one', () => {
+  // (the other test bench, its design's Verilog and VHDL: the UVM bench's name only in their comments)
+  assert.equal(hierarchyUsesUvm(BENCHES, 'tb'), false);
+  assert.equal(hierarchyUsesUvm(BENCHES, 'dut'), false);
+  assert.equal(hierarchyUsesUvm(BENCHES, 'HALF'), false);
+  // (the UVM bench itself; a module instantiating it; a package that imports uvm_pkg, used by its scoped name)
+  assert.equal(hierarchyUsesUvm(BENCHES, 'tb_uvm'), true);
+  assert.equal(hierarchyUsesUvm(BENCHES, 'top2'), true);
+  assert.equal(hierarchyUsesUvm(BENCHES, 'tb_pkg'), true);
+  // (a header that uses it, included by the top's file)
+  assert.equal(hierarchyUsesUvm([{ path: 'sim/t.sv', text: 'module t; `include "u.svh" endmodule' }, { path: 'sim/inc/u.svh', text: 'import uvm_pkg::*;' }], 't'), true);
+  // (a top no source declares: cannot tell)
+  assert.equal(hierarchyUsesUvm(BENCHES, 'nothing'), null);
+});
+
+test('#9117 withUvm of a run of a top: the library only when its hierarchy uses it, else the sources that use it left out', async () => {
+  let loads = 0;
+  const load = async () => { loads++; return { 'src/uvm_pkg.sv': 'package uvm_pkg; endpackage\n' }; };
+  // (the other test bench: nothing loaded, the UVM bench and the package that imports it left out, the rest as it was)
+  const other = await withUvm(BENCHES, load, { top: 'tb' });
+  assert.equal(loads, 0);
+  assert.deepEqual(other.map(s => s.path), ['src/dut.v', 'src/half.vhd', 'sim/tb.sv', 'sim/seq.svh', 'sim/top2.sv', 'sim/tb_pkg.sv']);
+  // (the UVM test bench, a top this cannot tell, no top (Check Syntax of every file): the library first)
+  for (const top of ['tb_uvm', 'nothing', null]) {
+    const r = await withUvm(BENCHES, load, { top });
+    assert.deepEqual([r[0].path, r.length], [UVM_PKG_PATH, BENCHES.length + 2], String(top));
+  }
+  assert.equal(loads, 3);
 });
 
 test('#8665 uvmSources: a library without src/uvm_pkg.sv refused', () => {

@@ -327,13 +327,13 @@ export async function saveAll({ quiet = false } = {}) {
 
 // hierarchy: the Check Syntax a run of `mod` starts with (Implement Design, its processes, the Board Emulator, a
 // simulation, #4421): only its hierarchy's errors, as ISE's; a file with errors outside it a warning, left out of the run
-/** srcs with Accellera's UVM library's sources when one of them uses it (#8665), a line of the run R saying so. */
-export async function withUvmSources(srcs, R) {
+/** srcs with Accellera's UVM library's sources when one of them uses it (#8665), a line of the run R saying so; top: a run
+ *  of that top's (#9117), the library only when its hierarchy uses it (core/uvm-lib.js withUvm). */
+export async function withUvmSources(srcs, R, top = null) {
   const { usesUvm, withUvm, UVM_TARBALL } = await import('/core/uvm-lib.js');
   if (!srcs.some(s => usesUvm(s.text))) return srcs;
   const { uvmLibrary } = await import('./uvm-load.js');
-  R?.log(`Using ${UVM_TARBALL.what}`);
-  return withUvm(srcs, uvmLibrary);
+  return withUvm(srcs, () => { R?.log(`Using ${UVM_TARBALL.what}`); return uvmLibrary(); }, { top });
 }
 export async function checkSyntax(mod, sim = false, { hierarchy = false } = {}) {
   const id = sim ? 'sim-check' : 'check';
@@ -353,8 +353,9 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
   for (const s of srcs) {
     R.log(`${s.lang === 'vhdl' ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${s.path}" into library work`);
   }
-  // (Accellera's UVM library, when a source uses it, #8665: compiled before them, one line said)
-  const uvm = await withUvmSources(srcs, R);
+  // (Accellera's UVM library, when a source uses it, #8665: compiled before them, one line said; a run of the top's, when
+  // its hierarchy uses it, #9117)
+  const uvm = await withUvmSources(srcs, R, hierarchy ? mod : null);
   const lib = compile(withPrimitives(uvm));
   // (a C source whose HDL cannot be made, #2995: its errors; its module, the top, then not elaborated)
   const cErrs = failedCDiags();

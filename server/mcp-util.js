@@ -212,8 +212,8 @@ export async function cpuRefusal(name, rel) {
 
 // the HDL of a view (the project's sources of that view and the HDL of its drawings), as the
 // application's Check Syntax and simulation take it; sim: the simulation view (failed: the C sources whose HDL cannot be
-// made, viewHdl's results, added to it, #2995)
-export async function viewSourcesOf(name, project, sim, failed = null) {
+// made, viewHdl's results, added to it, #2995); top: a run of that top's, UVM's library only when its hierarchy uses it (#9117)
+export async function viewSourcesOf(name, project, sim, failed = null, { top = null } = {}) {
   const { viewSources } = await import('./ise.js');
   const inView = role => (role === 'sim' ? sim : role === 'impl' ? !sim : true);
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role || 'design'));
@@ -226,9 +226,10 @@ export async function viewSourcesOf(name, project, sim, failed = null) {
   const broken = v => !v.text ? isC(v) || v.errors?.length : !isC(v) && v.errors?.length;
   if (failed) failed.push(...drawn.filter(broken));
   drawn = drawn.filter(v => v.text && !(failed && broken(v)));
-  // (Accellera's UVM library before them, when one uses it, #8665: server/uvm-lib.js keeps its tarball)
+  // (Accellera's UVM library before them, when one uses it, #8665: server/uvm-lib.js keeps its tarball; a run of the top's,
+  // when its hierarchy uses it, #9117)
   const { withUvm } = await import('../core/uvm-lib.js');
-  return withUvm([...hdl, ...drawn.map(v => ({ path: v.path, lang: v.lang, text: v.text, role: 'design' }))], async () => (await import('./uvm-lib.js')).uvmLibraryFiles());
+  return withUvm([...hdl, ...drawn.map(v => ({ path: v.path, lang: v.lang, text: v.text, role: 'design' }))], async () => (await import('./uvm-lib.js')).uvmLibraryFiles(), { top });
 }
 
 export const diagLine = d => `${d.severity === 'error' ? 'ERROR' : d.severity === 'info' ? 'INFO' : 'WARNING'}:${d.tool || 'HDLCompiler'} - "${d.file}"${d.drawn ? '' : ` Line ${d.line}`}: ${d.message}`;   // (drawn: a design project's drawing's, #3891)
@@ -251,7 +252,7 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   const { primitiveSources } = await import('../core/unisim.js');
   const { designChecks } = await import('../core/lint.js');
   const failed = [];
-  const srcs = await viewSourcesOf(name, project, sim, failed);
+  const srcs = await viewSourcesOf(name, project, sim, failed, { top: hierarchy ? mod : null });
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   // (a C source whose HDL cannot be made, #2995: its errors, as the Design pane's; its module, the top, then not elaborated)
   const isC = v => /\.(c|cpp|cc|cxx)$/i.test(v.path);

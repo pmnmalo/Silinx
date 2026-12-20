@@ -243,8 +243,8 @@ async function runSimulationInner(mod, model, stale) {
   const R = startRun({ process: title, source: 'sim' });   // (its lines its own, #4749)
   R.log(`Building simulation model for top '${mod}'${model ? ` with the ${SIM_MODEL_NAMES[model].toLowerCase()} netlist of '${S.project.top}'` : ''}...`, 'hdr');
   // (no implementation-only files; the test bench's hierarchy only, #4421)
-  // (Accellera's UVM library before them, when one uses it, #8665)
-  const srcs = await withUvmSources([...hierarchySources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, true)), mod).sources, ...(net || [])], R);
+  // (Accellera's UVM library before them, when the test bench's hierarchy uses it, #8665, #9117)
+  const srcs = await withUvmSources([...hierarchySources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, true)), mod).sources, ...(net || [])], R, mod);
   const lib = compile(withPrimitives(srcs));
   if (model) lib.errors = lib.errors.filter(e => !/redefined/.test(e.message));
   const design = elaborate(lib, mod);
