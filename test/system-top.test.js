@@ -4,7 +4,6 @@
 // module, the System still the project's top (#5583).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop, nodesWithTop, programFirmware, NODE_UNSET_REFUSAL } from '../core/bench-top.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { newSystem } from '../core/bench-doc.js';
@@ -15,10 +14,7 @@ import { resolveBoard } from '../core/devices.js';
 const TWO = [{ id: 'fpga', kind: 'fpga', board: 'nexys2', type: null }, { id: 'uno', kind: 'mcu', board: 'arduino-uno', type: null }];
 const fpga = () => ({ ...newProjectJson('p', { board: 'nexys2', device: resolveBoard('nexys2').device }), top: 'blinky' });
 
-test('#5402 #6714 a System as the top: refused in a release, in a design project and in an FPGA project, with the interface\'s messages', () => {
-  setBuildChannel('release');
-  assert.equal(systemTopRefusal(fpga()), SYSTEMS_OFF);
-  setBuildChannel('dev');
+test('#5402 #6714 a System as the top: refused in a design project and in an FPGA project, with the interface\'s messages', () => {
   assert.equal(systemTopRefusal({ name: 'd', kind: 'design', onBench: [] }), 'the project \'d\' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)');
   // (#7925: its kind not read; read without its bench, one FPGA's)
   assert.equal(systemTopRefusal({ name: 'd', kind: 'design' }), 'the project \'d\' has no bench of several devices: a bench of several devices is its project\'s top (bench.circ.json); place a second device on it (#6906; the MCP\'s edit_circuit)');
@@ -30,14 +26,12 @@ test('#5402 #6714 a System as the top: refused in a release, in a design project
 });
 
 test('#5402 a multi-device project\'s top its System again: nothing written, what it kept kept', () => {
-  setBuildChannel('dev');
   const sys = { ...asSystemProject(fpga()), onBench: TWO, top: 'blinky', fpga: { board: 'nexys2' } };
   const r = toSystemTop(sys, 'bench.circ.json');
   assert.deepEqual([r.pj.onBench, r.pj.board, r.pj.top, r.file, r.pj.fpga, 'write' in r], [TWO, null, '', 'bench.circ.json', { board: 'nexys2' }, false]);
 });
 
 test('#5583 a module of a multi-device project as the top: its FPGA node\'s top module, the System still the project\'s top; refused outside an FPGA node\'s folder', () => {
-  setBuildChannel('dev');
   const sys = { ...newSystem('lab'), nodes: [
     { id: 'fpga', kind: 'fpga', module: 'Uart', board: 'basys2', variant: '100', lang: 'vhdl', interfaces: [] },
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/a.hex', lang: 'c', interfaces: [] }] };
@@ -59,7 +53,6 @@ test('#5583 a module of a multi-device project as the top: its FPGA node\'s top 
 });
 
 test('#7533 a device\'s top unset: the FPGA node whose folder holds it none then, the others kept (one of the same name too); refusals', () => {
-  setBuildChannel('dev');
   const sys = { ...newSystem('lab'), nodes: [
     { id: 'f1', kind: 'fpga', module: 'Bool', board: 'basys2', variant: '100', lang: 'vhdl', interfaces: [] },
     { id: 'f2', kind: 'fpga', module: 'bool', board: 'nexys2', variant: '500', lang: 'vhdl', interfaces: [] },
@@ -82,7 +75,6 @@ test('#7533 a device\'s top unset: the FPGA node whose folder holds it none then
 });
 
 test('#7197 a microcontroller\'s program as its top: its firmware built from it (an Arduino\'s .hex, a MicroPython\'s .py itself); refused for another file', () => {
-  setBuildChannel('dev');
   const sys = { ...newSystem('lab'), nodes: [
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/blink.hex', lang: 'c', interfaces: [] },
     { id: 'pico', kind: 'mcu', board: 'pico', firmware: 'pico/main.py', lang: 'micropython', interfaces: [] },
@@ -103,7 +95,6 @@ test('#7197 a microcontroller\'s program as its top: its firmware built from it 
 });
 
 test('#8228 a Library module as a board\'s top: the board said (its row\'s) sets and unsets it, it listed then; the one board listing it when none is said; refusals', () => {
-  setBuildChannel('dev');
   const sys = { ...newSystem('lab'), nodes: [
     { id: 'basys2', kind: 'fpga', module: 'top', modules: ['top'], board: 'basys2', variant: '250', lang: 'vhdl', interfaces: [] },
     { id: 'fpga', kind: 'fpga', board: 'basys2', variant: '250', lang: 'vhdl', interfaces: [] },

@@ -113,17 +113,3 @@ export function subCircuitRefusal(type, m, path, circuits = {}, { inBench = true
   return at.length ? `${who}: it holds devices and is placed already (${at.join(', ')}): move it to the Library to place it again` : null;
 }
 
-/**
- * The devices of the project's flattened bench once a part of `type` is placed in the circuit `m` at `path` (#7716, a
- * release's single device, #5202): the bench's and its sub-circuits' at any depth, each placement's; a circuit not on the
- * bench (yet) counted with the bench's own. `circuits`: the project's ({ path: text or model }, its bench's among them).
- */
-export function benchDeviceCount(type, m, path, circuits = {}, { defOf = benchPartDef } = {}) {
-  const m2 = { name: 'circuit', ...m, parts: [...(m?.parts ?? []), { id: '\u0000new', type, x: 0, y: 0 }] }, all = { ...circuits, [path]: m2 };
-  const benchOf = (cs) => modelOf(cs[BENCH_PATH]) ?? { name: 'bench', parts: [] };
-  const devices = (x) => (x?.parts ?? []).filter((p) => isNodePart(defOf(p.type))).length;
-  const flat = (cs) => devices(flattenBench(benchOf(cs), cs, { defOf }).model);
-  // (the bench itself, or a circuit on it: the flattened bench's; one not on it, its own beside the bench's)
-  const after = flat(all), before = flat(circuits);
-  return path === BENCH_PATH || after > before ? after : before + devices(m2);
-}

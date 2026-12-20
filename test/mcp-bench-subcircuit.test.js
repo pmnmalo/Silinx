@@ -6,12 +6,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 
 let tmp;
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-subcircuit-');
-  setBuildChannel('dev');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -70,21 +68,6 @@ test('#7716 edit_circuit in the bench\'s circuits: devices named and cabled; a c
   // (its text says where each is, as the Design pane's row's meta)
   assert.match(info.text, /U1_uno \(mcu, arduino-uno, in U1; U1_uno\/: 0 file\(s\)\)/);
   assert.match(info.text, /esp32 \(mcu, esp32-devkitc, in U3; esp32\/: 0 file\(s\)\)/);
-});
-
-test('#7716 #5202 a release: a circuit holding a device placed on a bench holding one already refused, the flattened bench counted', async () => {
-  setBuildChannel('release');
-  try {
-    assert.equal((await call('new_project', { name: 'rel', start: 'circuit' })).error, false);
-    await ok('new_source', { project: 'rel', type: 'circuit', name: 'probe', location: 'src' });
-    // (its first device, in a circuit of the bench not placed yet; then the bench's own)
-    await ok('edit_circuit', { project: 'rel', path: 'src/probe.circ.json', operations: [{ op: 'add', type: 'chip:atmega328p-pdip28', at: [0, 0] }] });
-    await ok('edit_circuit', { project: 'rel', path: 'bench.circ.json', operations: [{ op: 'add', type: 'chip:xc3s250e-cp132', at: [0, 0] }] });
-    const before = fs.readFileSync(path.join(P.projectDir('rel'), 'bench.circ.json'), 'utf8');
-    const r = await call('edit_circuit', { project: 'rel', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:probe', at: [0, 60] }] });
-    assert.deepEqual([r.error, r.text], [true, "edit_circuit: operation 0 (add): probe: a second device on the bench: A bench of several devices is not in this release yet: it is in the development build (the site's dev/) until it is stable. (nothing written)"]);
-    assert.equal(fs.readFileSync(path.join(P.projectDir('rel'), 'bench.circ.json'), 'utf8'), before);
-  } finally { setBuildChannel('dev'); }
 });
 
 test('#7852 the bench\'s run runs its sub-circuits\' devices: uart-fpga-pico\'s Pico in a circuit of the project, its line to the FPGA as on the bench', async () => {

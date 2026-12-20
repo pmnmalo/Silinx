@@ -5,9 +5,9 @@
 import { icon } from './icons.js';
 import { h } from './ui.js';
 import { S } from './app.js';
-import { teachingOn } from '/core/build-channel.js';
+import { teachingOn } from '/core/teaching-tab.js';
 
-/** The side panel's Teaching tab shown or hidden as core/build-channel.js's teachingOn() says (hidden until it is mature,
+/** The side panel's Teaching tab shown or hidden as core/teaching-tab.js's teachingOn() says (hidden until it is mature,
  *  #7391). */
 export function showTeachingTab() {
   const tab = document.querySelector('#left-tabs .tab[data-page="teaching"]');

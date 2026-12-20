@@ -10,13 +10,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 
 
 let tmp;
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-project-nodes-');
-  setBuildChannel('dev');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

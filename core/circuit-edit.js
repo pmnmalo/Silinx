@@ -9,7 +9,6 @@ import { LM75_TEMP } from './circuit-lm75.js';
 import { PIR_HOLD } from './circuit-pir.js';
 import { parseSi, formatSi, sig3 } from './circuit-analog-parts.js';
 import { SCOPE_PROPS, scopeSettingError, scopeValue } from './circuit-scope.js';
-import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { shieldFits, SNAP } from './circuit-shields.js';
 import { WIRE_STYLES, isWireStyle, setWireStyle as setStyleOf } from './wire-style.js';
 
@@ -47,9 +46,6 @@ function snapped(c, type, pt, rot = 0) {
 export function addPart(m, { type, at, rot = 0, label, id, props = null } = {}) {
   const d = partDef(type);
   if (!d) return { error: `no part '${type}' in the library` };
-  // (a System's instrument, #6433, not in a release yet, #5202; a board is, a single device's: a second device refused by
-  // core/mode-parts.js partRefusal, #6906, #8938)
-  if (d.kind === 'node' && !systemsOn()) return { error: `${type}: ${SYSTEMS_OFF}` };
   let pid = null;
   const r = edit(m, (c) => {
     const at0 = pointOf(c, at ?? [0, 0]);

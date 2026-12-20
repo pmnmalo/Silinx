@@ -2,8 +2,7 @@
 // A bench's run prepared (#5212; the System Emulator's document, `sysemu:<file>`, that opened it gone with #8372 phase 6):
 // the bench's Try it on its own drawing (web/js/circuit-try-bench.js; web/js/try-it.js: a device's on its board, the whole
 // bench). The nodes chosen run (#5581: the Try it Properties' ticked ones, a device alone), the bench cut to them
-// (core/bench-alone.js runningSystem), each link's open end said in the console. Systems not in a release yet (#5202):
-// said in the console, nothing run.
+// (core/bench-alone.js runningSystem), each link's open end said in the console.
 import { api } from './api.js';
 import { confirmDlg } from './ui.js';
 import { S } from './app.js';
@@ -16,9 +15,8 @@ import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { flattenBench } from '/core/bench-flatten.js';
-import { benchRunsHere, runningSystem } from '/core/bench-alone.js';
+import { runningSystem } from '/core/bench-alone.js';
 import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/bench-models.js';
-import { SYSTEMS_OFF } from '/core/build-channel.js';
 
 // the project's circuits as last read, { path: text }: a bench's sub-circuits, their devices its own (#7716, #7852)
 const benchCircuits = () => Object.fromEntries(Object.entries(designState.viewTexts || {}).filter(([f]) => /\.circ\.json$/i.test(f) && !/^build\//.test(f)));
@@ -84,8 +82,6 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
     // (a bench-only project's, its bench not open: its cables its links, from the bench just read, #6654)
     sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(flattenBench(normalizeCircuit(JSON.parse(text)), benchCircuits()).model) }, { isBoard: t => isNodePart(partDef(t)) });
   }
-  // (a bench of several devices not in a release yet, #5202; a single device's runs, #8937)
-  if (!benchRunsHere(sys)) { logError(`Try it: cannot run ${path}: ${SYSTEMS_OFF}`); return null; }
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
   // (its messages' name: the bench's Try it's, its devices' (#7785; Emulate Bench's, Emulate Node's before #8051 phase 5)
   const said = `${as}: ${nodes?.join(', ') ?? 'bench'}`;

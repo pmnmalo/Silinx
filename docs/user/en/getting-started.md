@@ -9,7 +9,7 @@ running the same Silinx, on your own computer.
 
 | I want to… | Use |
 |---|---|
-| write VHDL/Verilog, draw schematics and state machines, wire digital circuits on a breadboard (74xx and 4000 ICs, tried live), simulate, **synthesize** and **program a Basys2 / Nexys2 board**, write and emulate a microcontroller's program (development build) | **Way 1**: in the browser, nothing to install |
+| write VHDL/Verilog, draw schematics and state machines, wire digital circuits on a breadboard (74xx and 4000 ICs, tried live), simulate, **synthesize** and **program a Basys2 / Nexys2 board**, write and emulate a microcontroller's program | **Way 1**: in the browser, nothing to install |
 | work offline, keep the projects as folders with any browser, program with the installed tools (Adept, openFPGALoader…), or use **AMD Vivado** or **Intel Quartus Prime** for other boards | **Way 2**: run Silinx locally (installs Node.js once) |
 
 ---

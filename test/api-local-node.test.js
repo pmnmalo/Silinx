@@ -10,7 +10,6 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv, writeConfig } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { localNodeImplement, localNodeReports } from '../web/js/api-local-device.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
 import { fpgaSources } from '../core/bench-plan.js';
@@ -20,7 +19,6 @@ let tmp, P;
 before(async () => {
   tmp = await scratchEnv('silinx-api-local-node-');
   await writeConfig({ mode: 'silinx' });
-  setBuildChannel('dev');
   P = await import('../server/projects.js');
   await loneBasys2System(P, 'lone');
   await P.createProject({ name: 'ua', template: 'uart-avr' });

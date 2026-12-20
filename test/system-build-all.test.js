@@ -10,13 +10,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { planLine } from '../core/bench-plan.js';
 
 const STUB = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
 const WIN = process.platform === 'win32' ? 'the stand-in for arduino-cli is a script run by its #! line, not on Windows' : false;
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-system-build-'); await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); setBuildChannel('dev'); });
+before(async () => { tmp = await scratchEnv('silinx-system-build-'); await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');

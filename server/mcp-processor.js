@@ -2,7 +2,7 @@
 // The MCP's new_project for a processor board (#5756, roadmap #5753: core/processor-board.js), as New Project's Board card
 // with one: a single device project of that board alone, its bench holding its board's part, its node (no System document,
 // #7735), and its starter firmware, a template; its language the preferences' default (#7192); its firmware built, emulated
-// (simulate) and programmed as a System's node is. Systems' machinery: off in a release (#5202).
+// (simulate) and programmed as a System's node is.
 import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
@@ -12,11 +12,9 @@ import { exampleOnBoard } from '../core/processor-example.js';
 import { addShield, shieldText, shieldable } from '../core/processor-shield.js';
 import { benchFileOf, readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { firstDocument, opensText } from '../core/first-document.js';
-import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 
 /** A new single device project `name` for the processor board `board` (`runtime`: a Pico's Python firmware): its result. */
 export async function newProcessorProject(name, board, { runtime, variant, language } = {}) {
-  if (!systemsOn()) throw toolError(SYSTEMS_OFF);
   const extra = [['variant', variant], ['language', language]].filter(([, v]) => v !== undefined).map(([k]) => k);
   if (extra.length) throw toolError(`${extra.join(', ')}: a processor board's project has none (its firmware is its program)`);
   // (checked before anything is made: the board, the runtime)
@@ -45,7 +43,6 @@ export async function addShieldTo(name, file, action = 'add_bench') {
  *  as New Project's Start from with that board's type, on `board` (one of its type's; default the example's): its
  *  result. */
 export async function newProcessorExampleProject(name, example, { board, variant } = {}) {
-  if (!systemsOn()) throw toolError(SYSTEMS_OFF);
   if (variant !== undefined) throw toolError('variant: a processor board has none');
   const dir = path.join(P.EXAMPLES_DIR, example);
   const ex = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));

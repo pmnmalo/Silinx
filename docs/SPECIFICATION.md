@@ -1315,8 +1315,7 @@ device, variant and constraints; the bench's circuit device; a board with no ben
 on its board, #8174, and so does an iCEstick bench made before the iCEstick had its part, #8365), its pins read from its constraints file (a chip's in its
 device's format, `nodeDevice` in `core/bench-fpga-project.js`); a chip's package pins wired on the bench are its device's pins,
 each its top's port its constraints place there, as a board's header pins are (`circuitNodePins`,
-`core/bench-circuit.js`; a chip is not implemented in a bench, its check's warning says so); where benches of several
-devices are on (`systemsOn`, the development build's), else its own Try it. The MCP's `try_it` with `bench` or the bench's file runs it so too.
+`core/bench-circuit.js`; a chip is not implemented in a bench, its check's warning says so). The MCP's `try_it` with `bench` or the bench's file runs it so too.
 A Terminal on the bench shows its text's last lines on its screen (`drawNodePart`'s `live`); a click on it opens a line
 over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`benchFace.type`, the view's `send`), as the
 bench's Try it's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
@@ -2618,7 +2617,7 @@ with no wire ([circuits-reference.md](user/en/circuits-reference.md)).
 2026-12-02 rule and #6590's step 2 replaced): the bench and its circuits (#7716: at the root, in `src/` or in the
 Library) hold the boards, shields and instruments, and the cables between them; a device's own circuit (an FPGA design's
 module, #6809) holds none, the Parts panel and `edit_circuit` refusing them with the same words. A second device is
-placed on a bench in the development build only (#5202: a release refuses it, saying so). A device taken off the bench
+placed on a bench in every build (#9159). A device taken off the bench
 leaves the project what its bench then holds (format 6, #7925, the maintainer's decision), its folder and files as they
 were ([PROJECT.md](PROJECT.md), its format 6).
 
@@ -3911,24 +3910,13 @@ The general model's phases (roadmap #5479, which generalises this one, #4695):
 
 ## In a release
 
-Benches of several devices are off in a release until they are stable (#5202): the site's root, the release's zip and
-its local server (a release's checkout, its tag's commit) hide New Project's Multi-device start (its card disabled, the
-reason said), the bench examples, the processor boards' Board Types, the Design pane's Bench row of a bench of several
-devices and its runs, and the MCP server refuses `new_project` `start multi`, `check_drawing` and `simulate` of a bench
-with the same message. A run of a bench (Try it, Simulate Bench; the MCP's `try_it` and `simulate`) is refused only when
-its System holds several devices or an instrument (a terminal, a broker): a single device project's Try it, its FPGA or
-its processor with the bench's circuit, runs in a release as in the development build (#8937,
-`core/bench-alone.js` benchRunsHere). A second device is refused counting every device of the flattened bench (#7716, `core/bench-flatten.js`
-benchDeviceCount: the bench's, its sub-circuits' at any depth, a Library circuit's at each placement), a circuit holding
-devices placed on it too (`core/mode-parts.js` partRefusal): the Parts panel, a paste and `edit_circuit` alike. A
-first device is not refused: the boards are listed (the Parts panel, `circuit_parts`) and placed (`core/circuit-edit.js`
-addPart) in a release as in the development build, a Circuit project's first board making it a single device (#8938); the
-instruments (a terminal, an MQTT broker) are neither, a bench's own nodes. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
-it, and so do the tests (`node --test`: core/build-channel.js `channelFromEnv`; `SILINX_CHANNEL=release` tests a
-release, `SILINX_CHANNEL=dev` runs a release's server with it).
-
-**Turning it on** in a release is one change: `SYSTEMS_IN_RELEASE = true` in `core/build-channel.js`, with its
-changelog fragment.
+A release carries every feature Silinx has (#9159, the maintainer's decision, 2026-12-20: "Silinx always supports
+everything that exists"): the site's root, the release's zip and its local server offer what the development build (the
+site's `dev/`, a checkout's local server) does, the processor boards, New Project's Multi-device start, the bench
+examples, a second device and the instruments on the bench, its runs, and the MCP server's tools alike. There is no
+build's channel and no switch holding a feature back in a release (#5202's, removed). What tells a development build from a release is its
+version label and its Development menu's list of changes (`core/version.js` `BUILD`), never what it can do. The Teaching
+tab, hidden until it is mature (#7391, `core/teaching-tab.js`), is hidden in every build alike.
 
 ## Decided
 

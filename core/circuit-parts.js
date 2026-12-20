@@ -32,7 +32,6 @@ import { ANALOG_PARTS } from './circuit-analog-parts.js';
 import { OSCILLOSCOPE, SCOPE_PROPS } from './circuit-scope.js';
 import { FUNCTION_GENERATOR, LM393 } from './circuit-analog-devices.js';
 import { PMOD_DA2, PMOD_AD1 } from './circuit-pmod.js';
-import { systemsOn } from './build-channel.js';
 import { intelPackageName } from './devices-intel.js';
 import { PACKAGE_BALLS } from './package-balls.js';
 import { PACKAGE_BALLS_GATEMATE } from './package-balls-gatemate.js';
@@ -195,11 +194,10 @@ export const setInstanceDefs = (fn) => { instanceDef = fn; };
 export const partDefOf = (p) => (p?.generics && instanceDef ? instanceDef(p) ?? partDef(p?.type) : partDef(p?.type));
 
 /** What a circuit's Try it says of its boards, which it does not run itself (#7550; #7785: Emulate Bench retired): run on
- *  the bench's Try it (`bench`: Systems on, the bench run whole on its drawing), else on their device's Try it; null when
- *  it holds none. */
-export function boardsNote(m, { bench = true } = {}) {
+ *  the bench's Try it, the bench run whole on its drawing; null when it holds none. */
+export function boardsNote(m) {
   const boards = (Array.isArray(m?.parts) ? m.parts : []).filter((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)).map((p) => p.label || p.id);
-  return boards.length ? `Try it runs the circuit's own parts; its boards (${boards.join(', ')}) run on ${bench ? 'the bench\'s Try it' : 'their device\'s Try it'}` : null;
+  return boards.length ? `Try it runs the circuit's own parts; its boards (${boards.join(', ')}) run on the bench's Try it` : null;
 }
 
 /** The pins a part drives as a supply's terminals: [{ n, value: '1' | '0', volts }] (the supply's + and −, a board's 5V, 3V3 and
@@ -298,8 +296,7 @@ export function kicadPartFunction(d) {
 }
 
 export function partsList() {
-  // (the instruments, the Systems', not in a release yet, #5202; the boards are, a single device's, #8938)
-  return [...PART_ORDER.map((t) => PARTS[t]).filter((d) => d.kind !== 'node' || systemsOn()), ...projectParts()].map(partEntry);
+  return [...PART_ORDER.map((t) => PARTS[t]), ...projectParts()].map(partEntry);
 }
 /** A part's entry in partsList (a device's chip's, #6840, given by its type). */
 export const partEntry = (d) => ({

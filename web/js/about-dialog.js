@@ -5,7 +5,6 @@ import { PRODUCT, PRODUCT_FULL, VERSION, REPOSITORY } from '/core/version.js';
 import { h, dialog } from './ui.js';
 import { S } from './app.js';
 import { THIRD_PARTY } from '/core/third-party.js';
-import { systemsOn } from '/core/build-channel.js';
 import { siteCounts } from './analytics.js';
 import { supportedFamilies } from '/core/family-profile.js';
 import { GOATCOUNTER_URL, WHO_URL, link, updateCheckEnabled } from './wizards.js';
@@ -25,13 +24,13 @@ function componentsNode() {
     h('div', { style: { maxHeight: '160px', overflow: 'auto' } }, tbl));
 }
 
-// About's paragraphs (#6329): what Silinx is, the Systems' clause only where systemsOn() (core/build-channel.js), each a
+// About's paragraphs (#6329): what Silinx is, the Systems' clause too (in every build, #9159), each a
 // text node of its own (translated one by one, web/js/i18n-general.js)
 const ABOUT_LAB = 'A digital and embedded systems lab for teaching, from logic gates on a breadboard to a design on a real board: VHDL and Verilog projects, or design and simulation projects with no FPGA; schematics, FSM and ASM charts, truth tables and Karnaugh maps, Petri nets and breadboard circuits, each tried live and making its HDL; module and test bench wizards; simulation with waveforms; a board emulator; FPGA builds with the Silinx toolchain (Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, GateMate, 7-series and Zynq) or, optionally, with Xilinx ISE 14.7, AMD Vivado and Intel Quartus; processor boards: Arduino, Raspberry Pi Pico, ESP32, PIC24 and the Zynq\'s Cortex-A9;';
 const ABOUT_SYSTEMS = ' systems of several boards linked, simulated and emulated together;';
 const ABOUT_PROGRAM = ' the board programmed from the browser over USB too.';
 const ABOUT_TOOLS = 'Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr and Silinx\'s bitstream writers; icepack, ecppack and gmpack for the iCE40, ECP5 and GateMate), or, if installed, Xilinx ISE 14.7, AMD Vivado or Intel Quartus. Xilinx, ISE, ISim, iMPACT, Spartan and Vivado are trademarks of AMD; Quartus is Intel\'s; Silinx is an independent project, not affiliated with or endorsed by AMD or Intel.';
-const aboutText = () => [ABOUT_LAB, ...(systemsOn() ? [ABOUT_SYSTEMS] : []), ABOUT_PROGRAM];
+const aboutText = () => [ABOUT_LAB, ABOUT_SYSTEMS, ABOUT_PROGRAM];
 // the browser edition's toolchain (#8556: no Toolchain Settings there): the families the Silinx toolchain implements, from the
 // device database (filled in when it answers), and where Vivado and Quartus run
 function aboutToolchainRow() {

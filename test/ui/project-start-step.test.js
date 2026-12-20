@@ -131,6 +131,21 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
   assert.deepEqual(await warnings(page), []);
 });
 
+// #9159: no build's channel, no feature held back: New Project's three cards and every Device Type (the processor boards')
+// offered in every build, the page told no channel
+uiTest('#9159 New Project in every build: the Multi-device card and every Device Type offered, no build\'s channel', E, async (page) => {
+  assert.equal(await page.eval(() => 'SILINX_CHANNEL' in globalThis), false);
+  await openWizard(page, L.en);
+  const { BOARD_TYPES } = await import('../../core/processor-board.js');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.start, c.querySelector('input').disabled, c.classList.contains('off'), !!c.querySelector('.kind-not-yet')])),
+    [['circuit', false, false, false], ['single', false, false, false], ['multi', false, false, false]]);
+  assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .board-type').options].map(o => o.value)), BOARD_TYPES.map(t => t.id));
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .board-type-row').style.display), '');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  assert.deepEqual(await warnings(page), []);
+});
+
 uiTest('#5041 a project with no FPGA made by New Project shows nothing of an FPGA: no badges, no flow, no board, no constraints', E, async (page) => {
   await makeNoFpga(page, 'NoFpga', L.en);
   assert.deepEqual(await fpgaShown(page), NOTHING);

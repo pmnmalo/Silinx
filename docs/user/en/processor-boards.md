@@ -2,10 +2,6 @@
 
 [User's guide](README.md)
 
-> **In the development build.** The processor boards are in the development version of Silinx, at
-> https://pmnmalo.github.io/Silinx/dev/ (or a local server started from `main`), not yet in a release: a release's
-> New Project offers the FPGA boards alone until they are stable.
-
 A project's device can be a processor board instead of an FPGA board: the same problem solved in software, its program
 written, built, tried on the drawn board and loaded into the real one. Its examples are the FPGA examples' designs on
 the board's own LEDs, buttons and display, so that a class compares the hardware and the software solutions of a

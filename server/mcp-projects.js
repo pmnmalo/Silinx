@@ -8,7 +8,7 @@ import { readWithin } from './paths.js';
 import { orderExamples, exampleStarts, exampleName, exampleBoardType, simulationExample } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
 import { systemOnBench, noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
-import { offeredExamples, STARTS, START_IDS, startRefusal } from '../core/project-start.js';
+import { STARTS, START_IDS, startRefusal } from '../core/project-start.js';
 import { withBenchDevices, benchDevices } from '../core/bench-shape.js';
 // (the devices on a project's bench, #7892: what it is; [] read without its bench)
 // (each with its name, #8950: its node's and its folder's, the part's label, else its id, core/bench-circuit.js boardNodeId;
@@ -23,7 +23,6 @@ async function benchNames(name) {
 }
 import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
 import { deviceLanguagesOf } from '../core/device-languages.js';
-import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { placeText } from '../core/project-place.js';
 import { withPlaces } from './project-places.js';
 import { designProjectInfo } from './mcp-design-only.js';
@@ -294,7 +293,7 @@ export const PROJECT_TOOLS = [
       };
       // (the examples only, as New Project's Start from: not the test designs, #5108; New Project's by its start and Board
       // Type, #5874)
-      const examples = offeredExamples(orderExamples(P.templateNames(P.EXAMPLES_DIR))).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n));   // (#5202)
+      const examples = orderExamples(P.templateNames(P.EXAMPLES_DIR)).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n));   // (#5202)
       const typeLabel = t => BOARD_TYPES.find(x => x.id === t).label;
       // (its modes, #5757: a Circuit example's circuit too)
       const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (FPGA and microcontroller boards on its bench), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.simulation ? `${e.name}: a simulation-only example (modules and their test benches, no device), test bench ${e.simTop}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
@@ -398,7 +397,6 @@ export const PROJECT_TOOLS = [
       if (start !== undefined && startRefusal(start)) throw toolError(startRefusal(start));
       // (multi-device, #4702: no board, its bench empty, no top document)
       if (start === 'multi') {
-        if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (#5202)
         if (board || variant || language !== undefined) throw toolError('start multi: a new project begins with an empty bench; place its devices on it (edit_circuit add), not board, variant or language');
         try { await P.createProject({ name, start, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         // (its bench alone, its System's, #6477)

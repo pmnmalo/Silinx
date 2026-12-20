@@ -3,7 +3,7 @@
 // #7735: a single device, its bench's, #7925 A3) and its starter files, its language the preferences' default (#7192); the
 // AVR starter's .hex its .asm assembled, run on the AVR node: its LED L (D13) toggled every ~4 million cycles; a System's
 // bench holding its Arduino alone a single device of that board (no Change Mode since #7925 A3).
-import { test, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,12 +15,8 @@ import { readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc
 import { migrateToBench } from '../core/bench-migrate.js';
 import { projectDeviceInfo } from '../core/project-device-info.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
-
-setBuildChannel('dev');
-after(() => setBuildChannel('dev'));
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fresh = name => newProjectJson(name);
 

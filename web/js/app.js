@@ -38,7 +38,7 @@ import { appLog, clearConsole, log, logError, logInfo, logLine, logWarning, rend
 import { watchStale } from './stale-page.js';
 import { isOwnFailure } from './own-error.js';
 import { renderTeachingPage, showTeachingTab } from './teaching-page.js';
-import { teachingOn } from '/core/build-channel.js';
+import { teachingOn } from '/core/teaching-tab.js';
 import { persistBrowserStorage } from './storage-persist.js';
 import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage, refreshBlackboxes } from './project.js';
 import { boardUcf, checkUcfFile, constraintsData, constraintsTargetOf, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';

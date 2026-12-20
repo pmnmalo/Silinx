@@ -12,10 +12,9 @@ import { scratchEnv, waitJob } from './server-helpers.js';
 import { nodeModules, normalizeSystem, partNodeProps } from '../core/bench-doc.js';
 import { listedFiles, nodeProject } from '../core/bench-fpga-project.js';
 import { partDef } from '../core/circuit-parts.js';
-import { setBuildChannel } from '../core/build-channel.js';
 
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-device-modules-'); setBuildChannel('dev'); });
+before(async () => { tmp = await scratchEnv('silinx-device-modules-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('#7197 a node\'s modules: names, once each whatever their case, a comma-separated text too; kept on its part', () => {

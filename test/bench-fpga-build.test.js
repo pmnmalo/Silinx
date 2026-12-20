@@ -8,11 +8,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv, writeConfig } from './server-helpers.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { loneBasys2System } from './bench-lone-system.mjs';
 
 let tmp, P;
-before(async () => { tmp = await scratchEnv('silinx-bench-fpga-build-'); await writeConfig({ mode: 'silinx' }); setBuildChannel('dev'); P = await import('../server/projects.js'); });
+before(async () => { tmp = await scratchEnv('silinx-bench-fpga-build-'); await writeConfig({ mode: 'silinx' }); P = await import('../server/projects.js'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 // the project `name` as a build reads it: { pj, files (its paths), texts (its bench's), constraints ({ path: text }) }

@@ -185,7 +185,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const tplSel = select([['empty', 'Empty project'], ...templates.map(t => [t, `Example: ${t}`])], template);
   syncTemplates(tplSel, 'board');   // (a single device's first: no multi-device example, #4702)
   // what the project starts with, asked first (#5041, #3780, #6906): a circuit (no device), a single device, or several
-  // (multi-device: not in a release)
+  // (multi-device)
   const starts = startStep('single', () => syncStart());
   const tplField = field('Example:', tplSel);   // (Start from before #6906: Start with is the first page's)
   const boardSel = select(boardOptions(db), '');

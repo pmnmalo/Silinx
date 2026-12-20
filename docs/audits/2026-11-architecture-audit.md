@@ -299,7 +299,7 @@ core leave re-exports, also checked (`test/layering.test.js:72-85`).
 - No `node:` import, `require`, `Buffer` or `window` in `core/`. But `core/bench-sim-esp32.js:29` sniffs its host and
   defaults to `new Worker('/js/esp32-worker.js')` (`:34`): a run-time dependency on a `web/js` file the layering test
   cannot see. `core/bench-sim-rp2040.js:36,47` bakes the server's `/vendor/` URLs into core.
-- ~20 `SILINX_*` globals carry host settings (`core/bench-sim-avr.js:22,54`, `core/build-channel.js:11,22`,
+- ~20 `SILINX_*` globals carry host settings (`core/bench-sim-avr.js:22,54`, core/build-channel.js:11,22 (removed in #9159),
   `core/esp32-engine.js:153` sets `globalThis.Module`); 12 core files hold module-level mutable state with setters
   (`core/circuit-parts.js:152-154`, bound to an `AsyncLocalStorage` on the server, `server/parts-scope.js:4-8`).
 

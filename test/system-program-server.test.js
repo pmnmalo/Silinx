@@ -12,7 +12,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, makeFakes, isolatedPath, writeConfig, makeBit, waitJob, ROOT, POSIX_ONLY } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { fpgaSources } from '../core/bench-plan.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { avrAssemble } from '../core/avr-asm.js';
@@ -38,7 +37,6 @@ before(async () => {
   // (the fakes, and node for the stand-ins' #! line)
   process.env.PATH = isolatedPath(fakes.prog, path.dirname(process.execPath));
   await writeConfig({ mode: 'silinx', paths: { adepttool: fakes.adept, 'usb-devices': USB, 'arduino-cli': CLI } });
-  setBuildChannel('dev');
   P = await import('../server/projects.js');
   jobs = await import('../server/jobs.js');
   ({ startSystemProgram } = await import('../server/bench-program.js'));

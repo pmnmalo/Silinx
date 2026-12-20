@@ -13,7 +13,6 @@ import { partDefOf } from './circuit-parts.js';
 import { ON_BENCH } from './project-devices.js';
 import { mcuBoard } from './bench-doc.js';
 import { placedFolder } from './device-remove.js';
-import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { deviceFolderName } from './device-folder.js';
 import { PARTS, familyOf, resolveBoard } from './devices.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
@@ -80,8 +79,6 @@ function shapeChange(pj, before, after, ctx) {
   const added = now.filter((d) => !was.some((w) => w.id === d.id));
   const RANK = { circuit: 0, single: 1, multi: 2 };
   if (!added.length || RANK[to] <= RANK[from]) return null;
-  // (several devices: not in a release, #5202)
-  if (to === 'multi' && !systemsOn()) return { from, to, added, plan: { error: SYSTEMS_OFF } };
   const plan = { project: pj, moves: [], write: null, done: [] };
   const d = now[0];
   // (a processor board, or several devices: placed as they are, their nodes' folders a multi-device bench's, #6477)

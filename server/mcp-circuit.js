@@ -365,7 +365,7 @@ export const CIRCUIT_TOOLS = [
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
       const D = await import('../core/bench-doc.js');
-      const [MP, { partDef }, { subCircuitRefusal, benchDeviceCount }, { inLibrary }] = await Promise.all([import('../core/mode-parts.js'),
+      const [MP, { partDef }, { subCircuitRefusal }, { inLibrary }] = await Promise.all([import('../core/mode-parts.js'),
         import('../core/circuit-parts.js'), import('../core/bench-flatten.js'), import('../core/bench-layout.js')]);
       const pj = await P.readProject(name), inBench = MP.benchPlace(rel, pj);
       // (a circuit of a multi-device project's bench, #7716: its devices the System's, named, cabled among themselves)
@@ -424,11 +424,7 @@ export const CIRCUIT_TOOLS = [
           if (c) throw toolError(`operation ${k} (add): ${want} (${c}): ${(await import('../core/circuit-modules.js')).C_ON_BENCH} (nothing written)`);
         }
         for (const type of placed) {
-          // (an instrument not in this build, a release's: refused as such by apply, #5202; a board checked, a second one refused, #8938)
-          if (!(await import('../core/build-channel.js')).systemsOn() && partDef(type)?.kind === 'node') continue;
-          // (a release's single device counted on the flattened bench, #5202, #7716: its sub-circuits' too)
-          const devices = (await import('../core/build-channel.js')).systemsOn() ? null : benchDeviceCount(type, m, rel, await circuitTexts(), { defOf: partDef });
-          const why = MP.partRefusal(type, m, rel, { inBench, devices });
+          const why = MP.partRefusal(type, m, rel, { inBench });
           if (why) throw toolError(`operation ${k} (${op.op}): ${why} (nothing written)`);
           // (a circuit holding devices, #7716: never in a device's circuit; one out of the Library placed once)
           const once = subCircuitRefusal(type, m, rel, await circuitTexts(), { inBench, defOf: partDef });

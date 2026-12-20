@@ -15,7 +15,6 @@ import { withoutSerials } from '../../core/usb-id.js';
 import { vendorFlashText } from '../../core/vendor-flash.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
 import { DESIGN_ONLY_MESSAGES, noDevice } from '../../core/project-devices.js';
-import { offeredExamples } from '../../core/project-start.js';
 import { resourcesOf, openOnlyDevice, experimentalDevice, vivadoDevice, openFlowDevice, noFlowMessage, noOpenFlowMessage, MODEL_VERSION } from '../../packages/silinx-fpga/src/parts.js';
 import { exportCSources, exportXise, importXise, importIseSchematics, iseModuleSymbols, exportIseSchematics, iseSvWarnings } from '../../core/xise.js';
 import EXAMPLES from 'silinx-examples';
@@ -417,7 +416,7 @@ export const api = {
   // ---- projects
   // (with where each is kept, as the server's: this browser's storage or the folder opened, its GitHub repository, #4314)
   projects: async () => Promise.all((await ops.list()).map(async p => ({ ...p, stored: store.kind === 'folder' ? 'folder' : 'browser', github: await git.gitRemote(p.name).catch(() => null) }))),
-  templates: async () => offeredExamples(orderExamples(Object.keys(EXAMPLES))),   // (the System one where it is on, #5202)
+  templates: async () => orderExamples(Object.keys(EXAMPLES)),
   // an example's description and files ({ project, files: { path: text } }, #2826)
   exampleFiles: async given => { const name = exampleName(given); return (Object.hasOwn(EXAMPLES, name) ? { project: structuredClone(EXAMPLES[name].json), files: { ...EXAMPLES[name].files } } : fail(`unknown example '${name}'`)); },
   createProject: p => ops.create(p),

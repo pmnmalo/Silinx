@@ -5,7 +5,7 @@
 // source archive): the version alone.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-// (the commit's test, the local server's too: server/build-commit.js, #5202)
+// (the commit's test: server/build-commit.js)
 export { buildInfo } from '../server/build-commit.js';
 
 const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();

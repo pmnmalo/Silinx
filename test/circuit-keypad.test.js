@@ -16,9 +16,6 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { setBuildChannel } from '../core/build-channel.js';
-
-setBuildChannel('dev');
 const lines = (ds) => ds.map((d) => `${d.severity}: ${d.message}`);
 
 test('#5364 the keypad: its pins, its keys (each an input of the HDL), a key joining its row to its column; the library, its info', () => {

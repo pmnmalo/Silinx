@@ -1,6 +1,6 @@
-// The commit a build is made from (#135, #5202): a release's (the commit tagged v<VERSION>, or no git: a release's
-// archive) or a development build's. The single-file edition's (scripts/build-info.mjs re-exports it) and the local
-// server's channel (server/build-channel.js).
+// The commit a build is made from (#135): a release's (the commit tagged v<VERSION>, or no git: a release's
+// archive) or a development build's: its version label (scripts/build-info.mjs re-exports it). A release and a
+// development build hold the same features (#9159).
 import { execFileSync } from 'node:child_process';
 
 const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();

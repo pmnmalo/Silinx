@@ -1,20 +1,19 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What a project's circuits may hold (core/mode-parts.js, #6590; since #6906 no mode refuses a part, the bench deciding
-// what the project is: a second device refused in a release alone). Going down refused while the project holds what the lower mode hides, each thing said. The MCP's
+// what the project is). Going down refused while the project holds what the lower mode hides, each thing said. The MCP's
 // edit_circuit refuses an add with the same words, nothing written.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { partRefusal, benchOnlyWarnings } from '../core/mode-parts.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { normalizeCircuit } from '../core/circuit.js';
 
 
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-mode-parts-'); setBuildChannel('dev'); });
+before(async () => { tmp = await scratchEnv('silinx-mode-parts-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
@@ -25,18 +24,10 @@ async function call(name, args = {}) {
 }
 
 const UNO = { id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' };
-test('#6906 no mode refuses a part on the bench: a board on a circuit\'s, a second device, an instrument; a release refuses a second device', () => {
+test('#6906 no mode refuses a part on the bench: a board on a circuit\'s, a second device, an instrument, in every build (#9159)', () => {
   {
     for (const t of ['arduino-uno', 'fpga-basys2', 'mfs', 'terminal', 'mqtt-broker', 'led', 'breadboard-half', '7400', 'logic-switch']) assert.equal(partRefusal(t, { parts: [UNO] }), null, `${t}`);
   }
-  try {
-    setBuildChannel('release');
-    const second = (title) => `${title}: a second device on the bench: A bench of several devices is not in this release yet: it is in the development build (the site's dev/) until it is stable.`;
-    assert.equal(partRefusal('fpga-basys2', { parts: [UNO] }), second('Digilent Basys2'));
-    assert.equal(partRefusal('terminal', { parts: [] }), second('Terminal'));
-    assert.equal(partRefusal('fpga-basys2', { parts: [{ id: 'L1', type: 'led' }] }), null, 'a first device');
-    assert.equal(partRefusal('mfs', { parts: [UNO] }), null, 'a shield on its board');
-  } finally { setBuildChannel('dev'); }
 });
 
 test('#6590 #6906 #7716 the MCP\'s edit_circuit in a Circuit project: a board in a device\'s circuit refused with the Parts panel\'s words, nothing written; in a circuit of the bench (src/) placed; a LED added', async () => {

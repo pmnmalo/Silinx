@@ -6,7 +6,6 @@
 import * as P from './projects.js';
 import { toolError, projectText, readProject, elaborateView, systemFileArg } from './mcp-util.js';
 import { readBenchModel, isSystemSource, isNodePart } from '../core/bench-doc.js';
-import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { describeSystem } from '../core/bench-edit.js';
 import { analyzeSystem, systemCheckLines, wiringLines } from '../core/bench-check.js';
 import { ucfPort } from '../core/board-constraints.js';
@@ -64,7 +63,6 @@ async function checkSystemFile(name, file, text) {
 
 // a System document of the project read: { text, system }, or the tool's error (not a System, unreadable)
 async function readSystemFile(name, file) {
-  if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   file = await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first, #6477)
   if (!isSystemSource(file)) throw toolError(`'${file}' is not the project's bench (bench.circ.json)`);
   const text = await projectText(name, file, `no bench '${file}' in the project '${name}'`);
