@@ -139,6 +139,20 @@ test('uartPins: only a port in the serial pin\'s direction; another board\'s clo
   assert.equal(uartBit({ res: { name: 'led', group: 'LEDs', dir: 'out' }, dir: 'out' }), false);
 });
 
+test('#9170 uartPins: a bidirectional port on the serial port\'s TX pin is no TX (i2c-avr\'s SDA on the Basys2\'s JA2)', () => {
+  // (i2c-avr's i2c_leds on the Basys2: its sda, an inout, on A3, the pin its PmodUSBUART's TX would use; its scl an input on B2)
+  const r = resolveBoard('basys2'), board = { id: 'basys2', name: r.board.name, device: r.device, resources: r.resources };
+  const port = (name, dir) => ({ name, dir, sig: { t: { w: 1, kind: 'logic', scalar: true } } });
+  const wired = (ports, ucf) => boardWiring({ ports, assignments: parseUcf(ucf, { ports: ports.map((p) => ({ name: p.name, dir: p.dir, width: 1 })) }).assignments, board });
+  const i2c = wired([port('scl', 'in'), port('sda', 'inout')], 'NET "scl" LOC = "B2";\nNET "sda" LOC = "A3";');
+  const sda = i2c.bits.find((b) => b.port === 'sda');
+  assert.deepEqual([sda.res.name, sda.res.group, uartBit(sda)], ['tx', 'UART', false]);
+  assert.equal(uartPins(i2c), null, 'no serial port: no decoder, no serial bytes');
+  // (uart-fpga's tx, an output, on the same pin: its TX, as before)
+  const uart = wired([port('tx', 'out')], 'NET "tx" LOC = "A3";');
+  assert.equal(uartPins(uart).tx.port, 'tx');
+});
+
 // the echo on a Nexys2 (50 MHz, its RS-232 port, the LEDs)
 const ECHO = fs.readFileSync(path.join(ROOT, 'test/fixtures/compiled-sim/uart_echo.vhd'), 'utf8');
 const UCF = `NET "clk" LOC = "B8"; NET "rx" LOC = "U6"; NET "tx" LOC = "P9";

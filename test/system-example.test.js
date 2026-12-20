@@ -158,6 +158,8 @@ test('#5214 i2c-avr: its firmware i2c.asm assembled; made with the MCP server, i
   const e = await ok('try_it', { bench: true, project: 'ia', time_ns: 60e6, controls: [1, 3, 6].map((k) => ({ node: 'fpga', control: `sw${k}`, on: true, at_ns: 0 })) });
   assert.deepEqual(['D2', 'D3', 'D4', 'D5', 'D6', 'D7'].map((p) => e.data.boards.uno.pins[p]), [0, 1, 0, 0, 1, 0]);
   assert.deepEqual(e.data.boards.fpga.leds, [1, 0, 0, 0, 0, 0, 0, 0]);
+  // (its sda on JA2, the pin a PmodUSBUART's TX would use, no serial port: no bytes decoded from the I²C's traffic, #9170)
+  assert.deepEqual([e.data.boards.fpga.serial, e.text.split('\n').filter((l) => /^fpga's board:/.test(l))], [undefined, ["fpga's board: LEDs LD0."]]);
   // edited as the editor: the FPGA's I²C removed and added back (its board's pins), the bench's cable i2c on it again
   // (#6328; edit_circuit, a bench-only project's, #6477)
   await ok('edit_circuit', { project: 'ia', path: 'bench.circ.json', operations: [{ op: 'set', id: 'F1', interfaces: [] },
