@@ -100,9 +100,10 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
 - IO_BANK0 and PADS_BANK0 (SIO's, the UARTs', the SPIs' and the I²Cs' functions, the overrides, the pads' isolation and pulls, the GPIO
   interrupts), SIO (GPIO, the spinlocks) and the GPIO coprocessor (CP0's MCR, MCRR, MRC, MRRC, as the SDK writes the
   pins);
-- UART0 and UART1 (Arm's PL011: frames on the pins, the FIFOs, the interrupts with the receive timeout);
+- UART0 and UART1 (Arm's PL011: frames on the pins, the FIFOs, the interrupts with the receive timeout, its DMA
+  requests by UARTDMACR since #9133);
 - the DMA (its 16 channels, their alias layouts and triggers, CHAIN_TO, rings, BSWAP, the interrupts; paced by the
-  SPIs' and I²Cs' DREQs, or none), since #9095;
+  SPIs', I²Cs' and UARTs' DREQs, or none), since #9095;
 - SPI0 and SPI1 (Arm's PL022 as a master: its frames on SCK, TX and CSn in each mode, RX read, the FIFOs, the
   overrun, the interrupts) and I2C0 and I2C1 (Synopsys's DW_apb_i2c as a master: its commands as START, address, byte,
   ACK and STOP on SCL and SDA, open drain; the NACK's abort and its source, the FIFOs, the interrupts), since #9095;

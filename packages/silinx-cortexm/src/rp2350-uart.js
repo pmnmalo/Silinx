@@ -5,9 +5,11 @@
 // levels), IMSC, RIS, MIS, ICR (the RX and receive timeout interrupts, TX as the transmit FIFO falls to its level, the
 // errors' FE, PE, BE, OE). A character leaves as its frame's bits on the TX function's pin; one arrives as its bits on
 // the RX function's pin (its start edge, each bit sampled at its middle) or from a terminal (receive: a frame's time
-// later). The receive timeout: 32 bit times with the receive FIFO not empty and nothing arriving.
+// later). The receive timeout: 32 bit times with the receive FIFO not empty and nothing arriving. Its DMA requests
+// (UARTDMACR, #9133): TX while TXDMAE is set and the transmit FIFO has room, RX while RXDMAE is set and the receive FIFO
+// holds a character, but for DMAONERR with an error interrupt raised (the DMA's DREQs, rp2350-dma.js).
 //
-// Not modelled: the modem lines (CTS, RTS, DSR…: their hardware flow control), the loopback (LBE), IrDA, DMA.
+// Not modelled: the modem lines (CTS, RTS, DSR…: their hardware flow control), the loopback (LBE), IrDA.
 import { Peripheral } from './rp2350-periph.js';
 
 const FE = 1 << 8, PE = 1 << 9, BE = 1 << 10, OE = 1 << 11;
@@ -25,7 +27,7 @@ export class Uart extends Peripheral {
   }
 
   reset() {
-    this.ibrd = 0; this.fbrd = 0; this.lcr = 0; this.cr = 0x300; this.ifls = 0x12; this.imsc = 0; this.ris = 0; this.rsr = 0;
+    this.ibrd = 0; this.fbrd = 0; this.lcr = 0; this.cr = 0x300; this.ifls = 0x12; this.imsc = 0; this.ris = 0; this.rsr = 0; this.dmacr = 0;
     this.divisor = 0;       // the latched IBRD + FBRD / 64
     this.txq = [];          // the transmit FIFO
     this.rxq = [];          // the receive FIFO: data | its error bits
@@ -178,7 +180,17 @@ export class Uart extends Peripheral {
     this.soc.cpu.due = 0;   // (its next event asked again)
   }
 
-  update() { this.interrupt((this.ris & this.imsc) !== 0); }
+  update() {
+    this.interrupt((this.ris & this.imsc) !== 0);
+    this.soc.dma?.service();
+  }
+
+  /** Its DMA requests (the DMA's DREQs): TX while the transmit FIFO has room, RX while the receive FIFO is not empty. */
+  dreq(rx) {
+    if (!rx) return (this.dmacr & 2) !== 0 && this.txq.length < this.depth;
+    if (!(this.dmacr & 1) || !this.rxq.length) return false;
+    return !(this.dmacr & 4) || !(this.ris & this.imsc & (FEIM | PEIM | BEIM | OEIM));   // (DMAONERR)
+  }
 
   read(off, peek) {
     switch (off) {
@@ -204,6 +216,7 @@ export class Uart extends Peripheral {
       case 0x038: return this.imsc;
       case 0x03c: return this.ris;
       case 0x040: return this.ris & this.imsc;
+      case 0x048: return this.dmacr;
       case 0xfe0: return 0x11;
       case 0xfe4: return 0x10;
       case 0xfe8: return 0x34;
@@ -247,6 +260,7 @@ export class Uart extends Peripheral {
       case 0x034: this.ifls = value & 0x3f; break;
       case 0x038: this.imsc = value & 0x7ff; break;
       case 0x044: this.ris &= ~value; break;
+      case 0x048: this.dmacr = value & 7; break;
       default: break;
     }
     this.update();
