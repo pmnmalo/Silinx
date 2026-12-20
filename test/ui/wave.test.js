@@ -289,7 +289,10 @@ uiTest('ISim command line: commands given before ISim\'s first run starts or dur
   await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view, [], { what: 'ISim open', timeout: 20000 });
   await simTime(page, '1,002,000');
   assert.deepEqual(await page.eval(() => window.__early), { running: false, time: '' }, 'typed before the first run started');
-  assert.deepEqual(await commandLines(page), ['SSim> run 1 us', 'SSim> run 2 ns', 'SSim> show time', 'Simulation time: 1.002 us']);
+  // (the first run's coverage summary at its end, before the commands that waited for it: an application's line of SSim's
+  // console, docs/SPECIFICATION.md, #9181, #9186)
+  assert.deepEqual(await commandLines(page), ['SSim> run 1 us', 'SSim> run 2 ns', 'SSim> show time',
+    'Coverage of tb: statements 3/3 (100%), branches 2/2 (100%), toggles 18/18 (100%)', 'Simulation time: 1.002 us']);
 
   // typed during a run: a run, the time, another run; each waits for the one before it
   await page.eval(() => { document.querySelector('.doc:not([hidden]) .isim-console').replaceChildren(); });
