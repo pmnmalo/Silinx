@@ -26,12 +26,10 @@ async function nodeOf(name, file) {
   return n;
 }
 
-// a C function of the node's sketch (its folder's files) tried: built by the local server's avr-gcc, a trusted project's
+// a C function of the node's sketch (its folder's files) tried: built by the local server's avr-gcc, Silinx's in
+// WebAssembly, in its sandbox: an untrusted project's too, as its Build and the bench's run build it (#7946, #9167)
 async function tryC(name, n, file, fn, args, maxCycles) {
   const P = await import('./projects.js');
-  const { isTrusted, untrustedMessage } = await import('../core/trust.js');
-  const pj = await P.readProject(name);
-  if (!isTrusted(pj)) throw toolError(untrustedMessage(name, 'avr-gcc', pj));
   const { nodeSketch } = await import('../core/avr-compile.js');
   const sketch = nodeSketch(n, await P.fileTree(name));
   if (sketch.error) throw toolError(sketch.error);
@@ -47,7 +45,8 @@ async function tryC(name, n, file, fn, args, maxCycles) {
   return { text: lines.join('\n'), data: { project: name, file, node: n.id, ...data } };
 }
 
-// a C function of a PIC24 node's file tried (#6652): built by XC16 where Compile Firmware finds it, a trusted project's
+// a C function of a PIC24 node's file tried (#6652): built by XC16 where Compile Firmware finds it; Microchip's of this
+// computer a trusted project's only, Silinx's in WebAssembly any project's (#7946, #9167)
 async function tryPic24C(name, file, fn, args, maxCycles) {
   const { tryPic24 } = await import('./xc16-try.js');
   let r;

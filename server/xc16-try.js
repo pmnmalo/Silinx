@@ -2,13 +2,13 @@
 // Try it a C function of a PIC24 on the local server (#6652, core/try-c-pic24.js): XC16 is not in the browser, so the
 // code editor's Try it (POST /projects/:p/try-c) and the MCP's try_it build here, with the XC16 Compile Firmware
 // uses (server/xc16-compile.js detectXc16: this computer's, or its image in Docker or on the ISE machine), a trusted
-// project's only (a compiler run on its text, #2830). The node's C and assembly (its file as the editor has it, when
+// project's only when it is Microchip's (a compiler of this computer run on its text, #2830; Silinx's in WebAssembly any
+// project's, as its Build, #7946, #9167). The node's C and assembly (its file as the editor has it, when
 // given) copied into build/nodes/<id>/try/src/ (its firmware's build folder left as it is), the caller beside them,
 // built by xc16TryCommands to out/<id>.elf and its .hex; the function called on the emulated PIC24.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { relInNode } from '../core/bench-layout.js';
 import { isPic24, nodeProgram, pic24FileOf, xc16Messages, xc16TryCommands } from '../core/xc16-compile.js';
 import { TRY_HARNESS, TRY_PIC24_CYCLES, tryPic24Function } from '../core/try-c-pic24.js';
@@ -51,7 +51,6 @@ async function build(name, node, prog, texts, harness, tool) {
  */
 export async function tryPic24(name, { file, fn, args = [], text = null, maxCycles = TRY_PIC24_CYCLES, tool = null }) {
   const pj = await P.readProject(name);
-  if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'XC16', pj));
   const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(name);
   const node = model.nodes.find(n => isPic24(n) && relInNode(file, n.id) != null);
@@ -64,6 +63,10 @@ export async function tryPic24(name, { file, fn, args = [], text = null, maxCycl
   if (!(file in texts)) throw new P.HttpError(404, `no file '${file}' in the project '${name}'`);
   const { detectXc16 } = await import('./xc16-compile.js');
   tool ??= await detectXc16();
+  // (Microchip's XC16 of this computer, over ssh or in Docker, an untrusted project's no: its Build's rule, #7946, #9167;
+  // Silinx's in WebAssembly runs in its sandbox)
+  const refusal = (await import('./avr-compile.js')).nativeRefusal(name, pj, { xc16: tool.available ? tool : null });
+  if (refusal) throw new P.HttpError(403, refusal);
   if (!tool.available) throw new P.HttpError(400, `Try it a PIC24's C needs XC16 on the local server or the ISE machine: ${tool.reason}`);
   const files = { [relInNode(file, node.id)]: texts[file] };
   const r = await tryPic24Function({ build: o => build(name, node, prog, texts, o.harness, tool), board: node.board, files, file: relInNode(file, node.id), fn, args, maxCycles });

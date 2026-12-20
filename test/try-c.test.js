@@ -74,13 +74,15 @@ test('#6592 the MCP\'s try_it with a sketch\'s C function and its arguments', { 
   await call('tool_sets', { enable: ['verify'] });
   assert.equal((await call('new_project', { name: 'tc', board: 'arduino-uno' })).isError, false);
   await P.writeFile('tc', 'uno/m.ino', INO);
-  // (a project not trusted: no compiler run on its text)
-  const no = await call('try_it', { project: 'tc', file: 'uno/m.ino', routine: 'add', arguments: [200, 100] });
-  assert.equal(no.isError, true);
-  assert.equal(no.content[0].text, 'try_it: project \'tc\' was made through the MCP server (by an assistant): avr-gcc runs only once you trust it (Trust Project, in the console when the project opens)');
+  // (a project not trusted, made by an assistant: tried all the same, its avr-gcc Silinx's in WebAssembly, in its sandbox,
+  // as its Build and the bench's run build it, #7946, #9167: refused before)
+  const said = ['add(200, 100) returned 300 after 108 cycle(s).', 'Globals changed: count 0 → 1.', 'Pins changed: D13 z → 1.'];
+  const untrusted = await call('try_it', { project: 'tc', file: 'uno/m.ino', routine: 'add', arguments: [200, 100] });
+  assert.equal(untrusted.isError, false, untrusted.content[0].text);
+  assert.deepEqual(untrusted.content[0].text.split('\n'), said);
   await P.trustProject('tc');
   const r = await call('try_it', { project: 'tc', file: 'uno/m.ino', routine: 'add', arguments: [200, 100] });
   assert.equal(r.isError, false, r.content[0].text);
-  assert.deepEqual(r.content[0].text.split('\n'), ['add(200, 100) returned 300 after 108 cycle(s).', 'Globals changed: count 0 → 1.', 'Pins changed: D13 z → 1.']);
+  assert.deepEqual(r.content[0].text.split('\n'), said);
   assert.deepEqual([r.structuredContent.result, r.structuredContent.node], [300, 'uno']);
 });

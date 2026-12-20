@@ -171,3 +171,21 @@ test('#6652 the real XC16: the same C\'s functions tried, no warning; their resu
     assert.deepEqual((await t('led', [1])).lines, ['led(1) returned after 11 cycle(s).', 'Globals changed: none.', 'Pins changed: RA2 z → 1.']);
   } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } }); }
 });
+
+// #9167: an untrusted project's PIC24 C function waits for trust only when Microchip's XC16 of this computer would build it
+// (as its Build: nativeRefusal, #7946); Silinx's XC16 in WebAssembly, in its sandbox, gets past the gate (here to its
+// own refusal, not there)
+test('#9167 Try it a PIC24\'s C on an untrusted project: refused for this computer\'s XC16 only, as its Build', { skip: WIN }, async () => {
+  const { handle } = await import('../server/mcp.js');
+  const { tryPic24 } = await import('../server/xc16-try.js');
+  let id = 0;
+  const call = async (n, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: n, arguments: args } })).result;
+  assert.equal((await call('new_project_from_example', { example: 'uart-fpga-pic24', name: 'tpu' })).isError, false);
+  await asAssembly(P, 'tpu', 'uart-fpga-pic24', 'lcd_uart');
+  await P.writeFile('tpu', 'pic/main.c', TRY_C);
+  const args = { file: 'pic/main.c', fn: 'add', args: [1, 2] };
+  await assert.rejects(tryPic24('tpu', { ...args, tool: { available: true, via: 'local', bin: STUB } }),
+    { status: 403, message: 'project \'tpu\' was made through the MCP server (by an assistant): XC16 runs only once you trust it (Trust Project, in the console when the project opens)' });
+  await assert.rejects(tryPic24('tpu', { ...args, tool: { available: false, via: 'silinx', reason: 'not kept yet' } }),
+    { status: 400, message: 'Try it a PIC24\'s C needs XC16 on the local server or the ISE machine: not kept yet' });
+});
