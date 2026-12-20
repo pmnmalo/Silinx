@@ -292,6 +292,41 @@ test('#8390 a command the user starts while another still records (queue): its o
   assert.deepEqual([files.get('src/a.vhd'), files.get('src/b.v')], ['A', 'B']);
 });
 
+// #9184: a command chosen while the one before still makes its step (its files read, its documents shown what it wrote:
+// `cur` already cleared) runs at once when none waits (#5263), but lines up behind those already waiting, in the order
+// chosen: before, it ran ahead of them (the Cable tool's second end picked before its first: the cable's ends reversed)
+test('#9184 a command chosen while the one before makes its step: behind those already waiting, in the order chosen; at once when none waits', async () => {
+  let shown;
+  const { api, h } = setup({ written: () => new Promise(r => { shown = r; }) });
+  const order = [];
+  const step = async (label, waiter) => {
+    shown = null;
+    let go;
+    const a = h.run(label, async () => { await api.writeFile('P', 'src/a.vhd', `${label}!`); await new Promise(r => { go = r; }); });
+    await new Promise(r => setTimeout(r, 0));
+    const b = waiter ? h.run('B', async () => { order.push('B'); }, { queue: true }) : null;
+    go();
+    for (let i = 0; i < 20 && !shown; i++) await new Promise(r => setTimeout(r, 0));
+    assert.ok(shown, `${label} makes its step: its documents shown what it wrote`);
+    return { a, b };
+  };
+  // B waits for A; C, chosen while A makes its step, goes after B
+  let { a, b } = await step('A', true);
+  const c = h.run('C', async () => { order.push('C'); }, { queue: true });
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(order, [], 'B and C wait for A');
+  shown();
+  await Promise.all([a, b, c]);
+  assert.deepEqual(order, ['B', 'C']);
+  // none waiting: D runs at once, A2 still making its step (#5263)
+  ({ a } = await step('A2', false));
+  const d = h.run('D', async () => { order.push('D'); }, { queue: true });
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(order, ['B', 'C', 'D']);
+  shown();
+  await Promise.all([a, d]);
+});
+
 // (#5739) a project shared live with editors: the step merged into the project as it is now, through the api as it is
 // then (a shared project's: into the shared document), the others' later changes kept; an overlap refused, said
 test('a shared project: Undo / Redo revert the command\'s own changes only, the others\' later ones kept; an overlap refused', async () => {
