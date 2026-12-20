@@ -1,8 +1,9 @@
 // silinx-cortexm - the RP2350's user GPIOs (#7038, phase 2; the RP2350 datasheet's 9.4-9.11, the Pico SDK's
 // hardware/regs/io_bank0.h and pads_bank0.h), on the RP2350A's 30 pins GP0-GP29:
 //   - IO_BANK0: each pin's CTRL (FUNCSEL: SIO 5, UART 2 and its auxiliary 0xb on the CTS and RTS pins, SPI 1, I2C 3
-//     (open drain: low or released), the others not modelled yet; OUTOVER, OEOVER, INOVER, IRQOVER) and STATUS; the GPIO interrupts of core 0 (INTR's level and
-//     edge bits, PROC0_INTE, INTF, INTS: IO_IRQ_BANK0, IRQ 21); the other cores' and the dormant wake's registers kept;
+//     (open drain: low or released), PWM 4 (#9138), the others not modelled yet; OUTOVER, OEOVER, INOVER, IRQOVER) and
+//     STATUS; the GPIO interrupts of core 0 (INTR's level and edge bits, PROC0_INTE, INTF, INTS: IO_IRQ_BANK0, IRQ 21);
+//     the other cores' and the dormant wake's registers kept;
 //   - PADS_BANK0: each pad's ISO (isolated at reset, as the RP2350 starts: no output, no input until it is cleared),
 //     OD, IE (off at reset), the pull-up and pull-down (both: the bus keeper, as no pull), DRIVE, SCHMITT, SLEWFAST
 //     (kept); VOLTAGE_SELECT.
@@ -12,9 +13,10 @@
 import { Peripheral } from './rp2350-periph.js';
 import { spiSignal } from './rp2350-spi.js';
 import { i2cSignal } from './rp2350-i2c.js';
+import { pwmSignal } from './rp2350-pwm.js';
 
 export const GPIOS = 30;
-const SIO = 5, UART = 2, UART_AUX = 0xb, SPI = 1, I2C = 3, NULL = 0x1f;
+const SIO = 5, UART = 2, UART_AUX = 0xb, SPI = 1, I2C = 3, PWM = 4, NULL = 0x1f;
 const FUNCTION_NAMES = { 0: 'JTAG or HSTX', 1: 'SPI', 2: 'UART', 3: 'I2C', 4: 'PWM', 5: 'SIO', 6: 'PIO0', 7: 'PIO1', 8: 'PIO2', 9: 'a clock or trace', 10: 'USB', 11: 'UART' };
 
 /** The UART (0 or 1) and signal (TX, RX, CTS, RTS) of GPIO n's UART function (FUNCSEL 2), or its auxiliary one's. */
@@ -108,7 +110,7 @@ export class IoBank0 extends Peripheral {
       const n = off >> 3, was = this.ctrl[n];
       this.ctrl[n] = value & 0x3003f01f;
       const f = this.ctrl[n] & 0x1f;
-      if (f !== (was & 0x1f) && f !== SIO && f !== NULL && !uartSignal(n, f) && !functionSignal(n, f)) {
+      if (f !== (was & 0x1f) && f !== SIO && f !== PWM && f !== NULL && !uartSignal(n, f) && !functionSignal(n, f)) {
         this.soc.say(`GP${n}'s function ${FUNCTION_NAMES[f] ?? f} is not modelled yet: the pin is not driven by it`, `function-${f}`);
       }
       this.soc.outputsChanged();
@@ -128,6 +130,10 @@ export class IoBank0 extends Peripheral {
     if (u && u.signal === 'TX') {
       const v = this.soc.uarts[u.uart].output('TX');
       return { out: v ?? 1, oe: v == null ? 0 : 1 };
+    }
+    if (f === PWM) {
+      const p = pwmSignal(n), v = this.soc.pwm.output(p.slice, p.channel);
+      return { out: v ?? 0, oe: v == null ? 0 : 1 };
     }
     const s = functionSignal(n, f);
     if (s) {
