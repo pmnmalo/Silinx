@@ -1,7 +1,8 @@
 // UI: a test bench's Simulation Properties (#8695, web/js/sim-properties.js): its menu in the Simulation tab offers them,
 // the random seed given and kept in silinx.json, New Seed, a bad seed refused in the console, Simulate Behavioral Model
 // run with it (the console's `Random seed: N`), the seed cleared; the dialog in Portuguese. The values the seed gives:
-// test/mcp-hdl-debug.test.js (the MCP's simulate, the same function).
+// test/mcp-hdl-debug.test.js (the MCP's simulate, the same function). Its plusargs (#9118): kept, the run with them
+// ($test$plusargs and $value$plusargs read them, the console's `Plusargs: …`), one with no + refused, cleared.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -61,6 +62,52 @@ uiTest('#8695 a test bench\'s Simulation Properties: the random seed kept, New S
     await lang('pt');
     await properties(page, 'Propriedades da Simulação…', 'Propriedades da Simulação');
     assert.ok((await page.eval(() => document.querySelector('.dlg-overlay').textContent)).includes('Semente aleatória:'));
+    await page.dialogButton('Cancelar');
+    await page.waitNoDialog();
+  } finally {
+    await lang('en');
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { timeout: 180000 });
+
+const PLUS = 'module tbr;\n  int n;\n  initial begin\n    if ($value$plusargs("N=%d", n)) $display("n=%0d", n);\n    $display("debug %0d", $test$plusargs("DEBUG"));\n    $finish;\n  end\nendmodule\n';
+const jsonOf = async (name) => JSON.parse(await readWs(env, name, 'silinx.json'));
+uiTest('#9118 a test bench\'s Simulation Properties: its plusargs kept, the run with them, one with no + refused, cleared; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'SimPlus', template: 'blinky-fpga', files: { 'basys2/sim/tbr.v': PLUS }, roles: { 'basys2/sim/tbr.v': 'sim' } });
+  await page.openProject('SimPlus');
+  await properties(page);
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .sim-plusargs').value), '');
+  await page.fill('.dlg-overlay .sim-plusargs', '+N=42   +DEBUG');
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Simulation Properties: plusargs \+N=42 \+DEBUG\.$/m);
+  assert.equal((await jsonOf('SimPlus')).system.simulate.plusargs, '+N=42 +DEBUG');
+  // (the run with them)
+  await page.click('#task-sim-panel li.task-sim-bench[data-bench=tbr] > .row');
+  await page.waitConsole(/^Plusargs: \+N=42 \+DEBUG$/m, { timeout: 60000 });
+  await page.waitConsole(/^n=42$/m);
+  await page.waitConsole(/^debug 1$/m);
+  await page.waitFor(() => !!window.SilinxApp.findDoc('isim:tbr'), [], { what: 'SSim open' });
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('isim:tbr'), { force: true }));
+  // one with no +: refused, as they were
+  await properties(page);
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .sim-plusargs').value), '+N=42 +DEBUG');
+  await page.fill('.dlg-overlay .sim-plusargs', 'N=1');
+  await page.dialogButton('OK');
+  await page.waitConsole(/Simulation Properties: plusargs: each begins with \+ and a name \(N=1\)/);
+  assert.equal((await jsonOf('SimPlus')).system.simulate.plusargs, '+N=42 +DEBUG');
+  // cleared
+  await properties(page);
+  await page.fill('.dlg-overlay .sim-plusargs', '');
+  await page.dialogButton('OK');
+  await page.waitConsole(/^Simulation Properties: no plusargs\.$/m);
+  assert.equal((await jsonOf('SimPlus')).system, undefined);
+  // Portuguese
+  const lang = (l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
+  try {
+    await lang('pt');
+    await properties(page, 'Propriedades da Simulação…', 'Propriedades da Simulação');
+    assert.ok((await page.eval(() => document.querySelector('.dlg-overlay').textContent)).includes('$test$plusargs e $value$plusargs leem-nos'));
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally {
