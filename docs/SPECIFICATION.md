@@ -3247,7 +3247,9 @@ shown, #8166). Phase 2: the MCP's `try_it`
 says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. Phase 3a: the bench's Try it's view draws an FPGA's board
 with its LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
 asked of the worker at most 30 times a second while it is drawn) and serial terminal (what its TX pin sent, at the baud
-rate chosen, 9600 at first, Clear; its pins in the console), from what the worker says the board showed
+rate chosen, 9600 at first, Clear; its pins in the console; its TX a design's output on the board's serial TX pin, never a
+bidirectional port: an I²C bus's SDA on the pin a Pmod's UART would use is no serial port, its traffic no bytes, #9170),
+from what the worker says the board showed
 (`web/js/bench-emu-fpga.js`; `core/bench-host.js`' `run` with `vga`, `baud`); the VGA monitor and the serial terminal
 with the compiled engine only, the console saying so on the event-driven one. Decided at night
 (#8051, for the maintainer to revisit): phase 3 in three parts, 3a the board's LCD, VGA monitor and serial terminal, 3b

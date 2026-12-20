@@ -11,8 +11,10 @@ export const UART_GROUPS = ['UART', 'RS-232', 'USB-UART'];
 export const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
 
 /** Whether a port bit (boardWiring's) is on the serial port in its direction: an input on its RX pin, an output on its
- *  TX pin; not an input on the TX pin (another board's clock pin, #3742), nor an output on the RX pin. */
+ *  TX pin; not an input on the TX pin (another board's clock pin, #3742), nor an output on the RX pin, nor a bidirectional
+ *  port (an I²C bus's SDA on the pin a Pmod's UART TX would use, #9170: no UART, its traffic no serial bytes). */
 export function uartBit(b) {
+  if (b.dir === 'inout') return false;
   return UART_GROUPS.includes(b.res.group) && (b.dir === 'in' ? b.res.dir !== 'out' : b.res.dir !== 'in');
 }
 
