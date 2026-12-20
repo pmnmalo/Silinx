@@ -13,7 +13,9 @@ import os from 'node:os';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, diagLine, STR, PROJECT } from './mcp-util.js';
-import { noDevice } from '../core/project-devices.js';
+import { noDevice, devicesOnBench } from '../core/project-devices.js';
+import { findBoard } from '../core/devices.js';
+import { mcuBoard } from '../core/bench-doc.js';
 import { foldName } from '../core/fold-name.js';
 import { hiddenName, nativeRealOf, realOf } from './paths.js';
 import { configDir } from './toolchain.js';
@@ -211,8 +213,12 @@ export const TRANSFER_TOOLS = [
       }
       const pj = r.project;
       const kind = found.software === 'xilinx' ? 'Xilinx ISE' : 'Silinx';
+      // (a bench of several devices said by its devices, #9169: not a single FPGA's top, board and device)
+      const devices = found.software === 'xilinx' ? null : devicesOnBench(await readProject(name).catch(() => null));
+      const what = devices?.length > 1 ? `its bench's ${devices.length} devices, ${devices.map(d => findBoard(d.board)?.name ?? mcuBoard(d.board)?.name ?? d.board ?? d.type).join(', ')}`
+        : `top ${pj.top || '(none)'}, test bench ${pj.simTop || '(none)'}, ${pj.board || 'no board'} (${pj.device ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : 'no device'})`;
       const lines = [...r.warnings.map(w => `WARNING: ${w}`), ...r.missing.map(m => `WARNING: ${m}: listed by the project, not found`),
-        `Imported the ${kind} project as '${name}': top ${pj.top || '(none)'}, test bench ${pj.simTop || '(none)'}, ${pj.board || 'no board'} (${pj.device ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : 'no device'}), ${(pj.files || []).length} source(s)${r.extra.length ? `, ${r.extra.length} other file(s)` : ''}.`];
+        `Imported the ${kind} project as '${name}': ${what}, ${(pj.files || []).length} source(s)${r.extra.length ? `, ${r.extra.length} other file(s)` : ''}.`];
       return { text: lines.join('\n'), data: { project: name, kind: found.software, found: found.found, top: pj.top || null, simTop: pj.simTop || null, board: pj.board || null, device: pj.device || null, files: (pj.files || []).map(f => f.path), extra: r.extra, missing: r.missing, warnings: r.warnings }, untrusted: r.warnings.length ? 'the import\'s warnings, which name its files' : undefined };   // (else the project's, the zip's or the folder's names: untrustedOf, #6241)
     },
   },

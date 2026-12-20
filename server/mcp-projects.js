@@ -34,7 +34,8 @@ import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-bench-top.js';
 import { firstDocument, opensText } from '../core/first-document.js';
-import { isSystemFile, isSystemSource, benchFileOf, BENCH_PATH } from '../core/bench-doc.js';
+import { isSystemFile, isSystemSource, benchFileOf, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
+import { findBoard } from '../core/devices.js';
 import { projectDeviceInfo, benchTree, treeRows, treeText } from '../core/project-device-info.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectBenchModel } from '../core/project-bench-model.js';
@@ -204,6 +205,19 @@ function heldText(pj) {
   return `its bench its top (${[of(d.filter((x) => x.kind !== 'instrument'), 'device', 'devices'), of(d.filter((x) => x.kind === 'instrument'), 'instrument', 'instruments')].filter(Boolean).join('; ')})`;
 }
 
+
+// a multi-device example's devices (#9169): its bench's, each { label, board, name } (its board's name, an FPGA's or a
+// microcontroller's), in the bench's order; none when its bench is not read
+function exampleDevices(dir) {
+  for (const f of [FOLDER_BENCH_PATH, BENCH_PATH]) {
+    let doc;
+    try { doc = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { continue; }
+    return benchDevices(doc).map(d => ({ label: d.label ?? d.id, board: d.board, name: findBoard(d.board)?.name ?? mcuBoard(d.board)?.name ?? d.board ?? d.type }));
+  }
+  return [];
+}
+// a list in words: "a", "a and b", "a, b and c"
+const listed = xs => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 export async function moduleUsesOf(name, module) {
   const pj = await P.readProject(name);
   const { nodes, tree } = await systemOf(name, pj);
@@ -285,7 +299,8 @@ export const PROJECT_TOOLS = [
         // (a processor board's, #5874: a single device project of that board alone, its firmware its program)
         if (processorBoardOf(pj)) return { name: n, ...starts(n), boardType: exampleBoardType(n), top: null, simTop: null, board: pj.board, device: null, files: fs.readdirSync(path.join(dir, n), { recursive: true }).filter(f => !fs.statSync(path.join(dir, n, f)).isDirectory() && f !== 'silinx.json').length };
         // (a System example: its System its top, no board nor device, #4702; by its start, its description's kind not read, #7925)
-        if (exampleStarts(n).includes('multi')) return { name: n, ...starts(n), boardType: null, top: null, simTop: null, board: null, device: null, files: (pj.files || []).length };
+        // (its devices its bench's, named, #9169: not every one "FPGA and microcontroller boards")
+        if (exampleStarts(n).includes('multi')) return { name: n, ...starts(n), boardType: null, top: null, simTop: null, board: null, device: null, devices: exampleDevices(path.join(dir, n)), files: (pj.files || []).length };
         // (a simulation-only example, #9116: no device on its bench, its modules and test benches simulated; its files on disk,
         // its C function none of its description's)
         if (simulationExample(n)) return { name: n, ...starts(n), simulation: true, boardType: null, top: null, simTop: pj.simTop || null, board: null, device: null, files: fs.readdirSync(path.join(dir, n), { recursive: true }).filter(f => !fs.statSync(path.join(dir, n, f)).isDirectory() && f !== 'silinx.json').length };
@@ -296,7 +311,7 @@ export const PROJECT_TOOLS = [
       const examples = orderExamples(P.templateNames(P.EXAMPLES_DIR)).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n));   // (#5202)
       const typeLabel = t => BOARD_TYPES.find(x => x.id === t).label;
       // (its modes, #5757: a Circuit example's circuit too)
-      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (FPGA and microcontroller boards on its bench), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.simulation ? `${e.name}: a simulation-only example (modules and their test benches, no device), test bench ${e.simTop}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
+      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (${e.devices.length ? `${listed(e.devices.map(d => `the ${d.name} ${d.label}`))} on its bench` : 'its devices on its bench'}), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.simulation ? `${e.name}: a simulation-only example (modules and their test benches, no device), test bench ${e.simTop}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
       return { text: text.join('\n') || 'No example of that start and Board Type.', data: { examples } };
     },
   },

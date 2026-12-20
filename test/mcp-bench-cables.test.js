@@ -273,7 +273,7 @@ test('#7834 a Circuit-start project with two Unos on its bench: a System of them
     'Process "Check Circuit" of bench.circ.json completed successfully with 2 warning(s).']);
   assert.deepEqual(await nodesOf('circ2'), [['uno', 'mcu', 'arduino-uno'], ['uno2', 'mcu', 'arduino-uno'], ['bench', 'circuit', null]]);
   const c = await ok('check_drawing', { project: 'circ2', file: BENCH });
-  assert.deepEqual(c.text.split('\n'), ['Bench circ2: 3 devices, 0 cables', 'node uno: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
+  assert.deepEqual(c.text.split('\n'), ['Bench circ2: 2 devices, 0 cables', 'node uno: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
     'node uno2: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0', 'node bench: the bench, circuit bench.circ.json',
     'No wires: no link joins two resolved interfaces.', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);

@@ -101,7 +101,7 @@ export async function checkBench(name, file, { boards = false, inside = false } 
   // (Show inside's, #8225: its boards' chips wired to their I/O by their constraints)
   const W = inside && byPath[file] ? await import('../core/board-chip-wiring.js') : null;
   // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
-  return { text: [...describeSystem(ran), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...(W ? W.insideLines(byPath[file], signals, system) : []), ...lines].join('\n'),
+  return { text: [...describeSystem(ran, { paths: new Set(files) }), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...(W ? W.insideLines(byPath[file], signals, system) : []), ...lines].join('\n'),
     data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, ...(byPath[file] ? { signals } : {}), ...(W ? { inside: W.insideData(byPath[file], signals, system) } : {}), plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
     untrusted: 'the bench\'s names and its problems, which quote them' };
 }

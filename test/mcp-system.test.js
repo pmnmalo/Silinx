@@ -46,7 +46,7 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
   assert.match(u0.content, /the bench's names/, 'the names quoted: untrusted');
   // (the bench's System: its name the project's, the bench its node)
   assert.deepEqual(sys0.nodes.map(n => n.id), ['fpga', 'term', 'bench']);
-  assert.deepEqual([v.isError, v.text], [false, ['Bench u: 3 devices, 1 cable', 'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
+  assert.deepEqual([v.isError, v.text], [false, ['Bench u: 2 devices, 1 cable', 'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
     'node term: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link console: UART term.serial ↔ fpga.uart',
     'console TX: term serial.tx → fpga rx (pin J3)', 'console TX: fpga tx (pin A3) → term serial.rx',   // (its wiring, #5216)
     'Signals at fpga (Digilent Basys2): rx at JA3 (J3), tx at JA2 (A3)',
@@ -138,7 +138,7 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
     'c1: a cable from mcu.Serial to fpga.uart', 'WARNING: M1 (Arduino Uno) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
   const warn = "c1: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
   const c = await ok('check_drawing', { project: 'eb', file: B });
-  assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|WARNING|Process)/.test(l)), ['node uno: Arduino Uno, firmware uno/build/hello.hex, in C', 'node fpga: FPGA, module uart on basys2-250, in VHDL',
+  assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|WARNING|Process)/.test(l)), ['node uno: Arduino Uno, firmware uno/build/hello.hex, in assembly', 'node fpga: FPGA, module uart on basys2-250, in VHDL',
     'node mcu: Arduino Uno, firmware (none), in C', 'node bench: the bench, circuit bench.circ.json', 'link c1: UART mcu.Serial ↔ fpga.uart', `WARNING: ${warn}`, 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).']);
   assert.deepEqual(c.data.warnings, [{ message: warn, item: 'c1' }]);
   // one refused: nothing written, and why

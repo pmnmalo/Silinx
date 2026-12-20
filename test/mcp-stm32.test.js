@@ -53,7 +53,7 @@ test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built,
   assert.equal(lines(info.text)[0], 'nu1: one device on its bench, the Nucleo-F401RE (STM32F401RE)');
   assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files, n.inFolder]), [['nucleo', 'mcu', 'nucleo-f401re', ['nucleo/build/nucleo.hex'], ['nucleo/main.c']], ['bench', 'circuit', null, ['bench.circ.json'], undefined]]);   // (its firmware, its folder's files; its bench's node, #7735)
   const c = await ok('check_drawing', { project: 'nu1', file: 'bench.circ.json' });
-  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['Bench nu1: 2 devices, 0 cables', [], []]);
+  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['Bench nu1: 1 device, 0 cables', [], []]);
   // (not built yet: built first, by clang-arm in WebAssembly, the project untrusted, #7787)
   const none = await ok('try_it', { project: 'nu1', bench: true, time_ns: 1e6, controls: [] });
   assert.equal(lines(none.text)[0], 'Building nucleo\'s firmware first (no nucleo/build/nucleo.hex yet)');

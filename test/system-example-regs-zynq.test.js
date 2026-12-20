@@ -127,11 +127,11 @@ test('#4688 regs-zynq\'s counter with Silinx\'s top, in VHDL and Verilog: compil
 
 test('#4688 regs-zynq made with the MCP server: checked (no warning), simulated (no warning, its PS\'s first line on the terminal), its PL built as counter_zynq with no warning, its PS program compiled', { timeout: 600000 }, async () => {
   const ex = await ok('list_examples', {});
-  assert.equal(ex.text.split('\n').at(-2), 'regs-zynq: a multi-device example (FPGA and microcontroller boards on its bench), 1 file(s)');
+  assert.equal(ex.text.split('\n').at(-2), 'regs-zynq: a multi-device example (the Digilent Zybo Z7 zybo and the terminal term on its bench), 1 file(s)');
   await ok('new_project_from_example', { name: 'rz', example: 'regs-zynq' });
   const c = await ok('check_drawing', { project: 'rz', file: 'bench.circ.json' });
   // (its System its bench's, #6477: the bench a node, the link its cable)
-  assert.deepEqual(c.text.split('\n'), ['Bench regs_zynq: 3 devices, 1 cable',
+  assert.deepEqual(c.text.split('\n'), ['Bench regs_zynq: 2 devices, 1 cable',
     'node zybo: FPGA, module counter on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz; its PL built as counter_zynq: the PS7, its M_AXI_GP0 on the registers of zybo/cnt_regs.regs.json, and counter',
     '  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port',
     'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link serial: UART zybo.PS_UART1 ↔ term.serial',
