@@ -153,9 +153,13 @@ export const MESSAGES_PT_PATTERNS = [
   [/^The target changed to the (.+)\.\nPin locations \(LOC\) in the constraints file are board specific\.\n\nRegenerate (.+) from the (.+) pin table\? \(ports are matched by name: clk, led, sw, btn, seg, an…\)$/,
     (m, b, f, b2) => `O alvo mudou para a ${b}.\nAs localizações dos pinos (LOC) no ficheiro de restrições são próprias de cada placa.\n\nRegenerar ${f === 'the UCF' ? 'o UCF' : f} a partir da tabela de pinos da ${b2}? (os portos são associados pelo nome: clk, led, sw, btn, seg, an…)`],
   [/^Placing (.+)$/, (m, w) => `A colocar ${t(w)}`],
-  [/^Started : "(.+)" of (.+)\.$/, (m, w, n) => `Iniciado : "${t(w)}" de ${n}.`],
-  [/^Process "(.+)" failed$/, (m, w) => `Processo "${t(w)}" falhou`],
-  [/^Process "(.+)" completed successfully(?: with (\d+) warning\(s\))?$/, (m, w, n) => `Processo "${t(w)}" concluído com sucesso${n ? ` com ${n} aviso(s)` : ''}`],
+  // (a process's header and result, every form the processes write, drawn translated by the console, #9178)
+  [/^Started : "(.+?)"(?: of (.+))?\.$/, (m, w, n) => `Iniciado : "${t(w)}"${n ? ` de ${n}` : ''}.`],
+  [/^Process "(.+?)"(?: of (.+?))? failed(?: \((\d+) error\(s\), (\d+) warning\(s\)\))?(\.?)$/,
+    (m, w, n, e, k, d) => `Processo "${t(w)}"${n ? ` de ${n}` : ''} falhou${e ? ` (${e} erro(s), ${k} aviso(s))` : ''}${d}`],
+  [/^Process "([^"]+)" failed: ([\s\S]+)$/, (m, w, r) => `Processo "${t(w)}" falhou: ${t(r)}`],
+  [/^Process "(.+?)"(?: of (.+?))? completed successfully(?: with (\d+) warning\(s\))?(\.?)$/,
+    (m, w, n, k, d) => `Processo "${t(w)}"${n ? ` de ${n}` : ''} concluído com sucesso${k ? ` com ${k} aviso(s)` : ''}${d}`],
   // the server's reasons the audit found English inside translated lines (#8959; the others: the issue's follow-up)
   [/^no Identify sign for the board (\S+)$/, 'nenhum sinal de Identificar para a placa $1'],
   [/^its upload needs arduino-cli on the local server: ([\s\S]*)$/, (m, r) => `o seu carregamento precisa do arduino-cli no servidor local: ${t(r)}`],

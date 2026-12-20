@@ -2,7 +2,7 @@
 // whose header web/js/messages.js's sourceOf took for Implementation's; Check Syntax since #7892). With Design picked
 // (Projeto in Portuguese), Check Syntax run after another process's header: every line of it shown under Design, its
 // drawing named (a module of the bench, its HDL made in memory, #8219), the filter left as it is, the other process's
-// header hidden; no warnings. English and Portuguese.
+// header hidden; no warnings. English and Portuguese (the process's header and result translated, #9178).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,16 +34,18 @@ for (const lang of ['en', 'pt']) {
     assert.deepEqual(await pressed(page), [design]);
     const before = (await consoleLines(page)).length;
     await page.eval(async () => (await import('/js/processes.js')).checkSyntax('traffic'));
-    await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
+    await page.waitConsole(lang === 'pt' ? /Processo "Verificar Sintaxe" concluído com sucesso(?! com)/ : /Process "Check Syntax" completed successfully(?! with)/);
     const run = (await consoleLines(page)).slice(before);
     assert.deepEqual(run, [
-      ['Started : "Check Syntax".', 'check', true],
+      // (the process's header and result in the interface's language, the tool's lines as written, #9178)
+      [lang === 'pt' ? 'Iniciado : "Verificar Sintaxe".' : 'Started : "Check Syntax".', 'check', true],
       ['Parsing VHDL file "src/traffic.fsm.json" into library work', 'check', true],   // (its HDL made in memory, #8219)
       ['Elaborating top module <traffic>: 8 signals, 3 processes.', 'check', true],
-      ['Process "Check Syntax" completed successfully', 'check', true],
+      [lang === 'pt' ? 'Processo "Verificar Sintaxe" concluído com sucesso' : 'Process "Check Syntax" completed successfully', 'check', true],
     ]);
     assert.deepEqual(await pressed(page), [design]);   // (the filter left on Design, not turned to Implementation)
-    assert.deepEqual((await consoleLines(page)).filter(([t]) => t === 'Started : "Synthesize - XST".'), [['Started : "Synthesize - XST".', 'impl', false]]);
+    const xst = lang === 'pt' ? 'Iniciado : "Sintetizar - XST".' : 'Started : "Synthesize - XST".';
+    assert.deepEqual((await consoleLines(page)).filter(([t]) => t === xst), [[xst, 'impl', false]]);
     assert.deepEqual((await consoleLines(page)).filter(([t]) => /^(WARNING|ERROR)/.test(t)), []);
   });
 }

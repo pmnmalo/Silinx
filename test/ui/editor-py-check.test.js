@@ -17,7 +17,8 @@ async function open(page, path) {
 }
 const bar = (page) => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .editor-bar .btn')].filter((b) => !b.hidden).map((b) => b.textContent.trim()));
 const marked = (page) => page.eval(() => window.Silinx.active.editor.diagnostics().map((d) => `${d.severity}:${d.line}: ${d.message}`));
-const lastCheck = async (page) => { const t = await page.consoleText(); return t.slice(t.lastIndexOf('Started : "Check Syntax')).split('\n').filter(Boolean).slice(1); };
+// (its header in English or, in Portuguese, translated, #9178)
+const lastCheck = async (page) => { const t = await page.consoleText(); return t.slice(Math.max(t.lastIndexOf('Started : "Check Syntax'), t.lastIndexOf('Iniciado : "Verificar Sintaxe'))).split('\n').filter(Boolean).slice(1); };
 
 uiTest('#6479 a Python program checked as typed by MicroPython\'s compiler: its error and hint marked, gone when fixed; Check Syntax; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'PyCheck', template: 'blinky-pico', files: { 'pico/bad.py': 'from machine import Pin\nwhile True\n    pass\n' } });
@@ -36,10 +37,10 @@ uiTest('#6479 a Python program checked as typed by MicroPython\'s compiler: its 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Verificar Sintaxe' });
-    await page.waitConsole(/Process "Check Syntax" failed \(1 error\(s\), 0 warning\(s\)\)$/);
+    await page.waitConsole(/Processo "Verificar Sintaxe" falhou \(1 erro\(s\), 0 aviso\(s\)\)$/);   // (the process's result in Portuguese, #9178)
     assert.deepEqual(await lastCheck(page), ['Analyzing Python file "pico/bad.py"',
       'ERROR:MicroPython - "pico/bad.py" Line 2: SyntaxError: invalid syntax (a \':\' missing at the end of the line?)',
-      'Process "Check Syntax" failed (1 error(s), 0 warning(s))']);
+      'Processo "Verificar Sintaxe" falhou (1 erro(s), 0 aviso(s))']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await page.eval(() => { const v = window.Silinx.active.editor.view, at = v.state.doc.toString().indexOf('while True') + 10; v.dispatch({ changes: { from: at, insert: ':' }, userEvent: 'input' }); });
   await page.waitFor(() => window.Silinx.active.editor.diagnostics().length === 0, [], { what: 'the error gone', timeout: 10000 });
