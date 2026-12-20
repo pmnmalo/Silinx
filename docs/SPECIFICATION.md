@@ -2685,7 +2685,9 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   A compiler of the computer (arduino-cli named in config.json, Microchip's XC16, arm-none-eabi-gcc) runs on the
   project's text once it is trusted, as ISE does: before, the Build is refused, saying so (`ERROR: uno:
   project 'x' was made through the MCP server (by an assistant): arduino-cli runs only once you trust it …`, its Trust
-  Project button). The device's Build, Build All and the MCP's `run_process` (`firmware`, `build`) alike (#7946).
+  Project button). The device's Build, Build All, the MCP's `run_process` (`firmware`, `build`) and a C function's Try it
+  (the code editor's, the MCP's `try_it` `routine`: an Arduino's by Silinx's avr-gcc, an untrusted project's too; a PIC24's
+  refused only for Microchip's XC16 of the computer) alike (#7946, #9167).
 - An **assembly program** (#5933: the device's folder has an `.asm` and no `.ino`) is assembled by Silinx's own AVR
   assembler (`core/avr-asm.js`), with no arduino-cli, on the server and in the browser edition alike. Its syntax is
   avrasm2's (avra's): the ATmega328P's names built in (`PORTB`, `UDRE0`, `INT0addr`, `RAMEND`, `XL`…`ZH`, as
