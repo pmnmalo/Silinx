@@ -87,7 +87,9 @@ export function mountRun(ctx) {
     if (sim.waveTruncated && !st.truncSaid) { st.truncSaid = true; logLine(`Waveform recording limit reached at ${fmtTime(sim.now)}: the waves after it are not recorded`, 'warning', APP); }
     if (!sim.stopped) setRunState(sim.finished ? (sim.finished === 'error' ? 'Stopped with an error' : 'Finished') : '');
     debug()?.afterRun();
-    ctx.opts?.onRunEnd?.();   // (its coverage's report made again, #8661)
+    // (its coverage's report made again, #8661; its lines said in this console, after the run's own, as the application's:
+    // the main console copies them in that order, #9181)
+    ctx.opts?.onRunEnd?.((text, warn) => logLine(text, warn ? 'warning' : 'info', APP));
     if (follow) followEnd();
     if (!keepView) setCursor(sim.now);
     objectsChanged();

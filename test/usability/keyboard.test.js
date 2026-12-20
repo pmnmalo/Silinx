@@ -159,12 +159,13 @@ uiTest('usability: keyboard: the traffic\'s state diagram: opened from the Desig
 }, { timeout: 180000 });
 
 // the gates' bench simulated: its Check Syntax, the model built, SSim's lines (the Silinx interface's Simulate: the bench
-// its top first)
+// its top first), its first run's coverage last (#8661, after the run's own lines: #9181)
 const GATES_SIM = ["Top-level simulation module set to 'tb_gates'.", 'Started : "Behavioral Check Syntax".',
   'Parsing VHDL file "basys2/src/gates.vhd" into library work', 'Parsing VHDL file "basys2/sim/tb_gates.vhd" into library work', 'Elaborating top module <tb_gates>: 22 signals, 22 processes.',
   'Process "Check Syntax" completed successfully', 'Started : "Simulate Behavioral Model".', "Building simulation model for top 'tb_gates'...",
   'Simulation model ready: 22 signals, 22 processes. Launching SSim view.', 'SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps',
-  'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us', 'at 160 ns: Note: Simulation finished OK (tb_gates.vhd:49)'];
+  'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us', 'at 160 ns: Note: Simulation finished OK (tb_gates.vhd:49)',
+  'Coverage of tb_gates: statements 21/21 (100%), toggles 11/12 (91%)'];
 
 uiTest('usability: keyboard: the gates\' bench simulated from the menus, its waves read by the keys (a row, its changes, zoom, a marker, the full view); no mouse', E, async (page) => {
   const { K, lines } = await keyProject(page, 'UsabKeyWaves', { template: 'gates-fpga' });

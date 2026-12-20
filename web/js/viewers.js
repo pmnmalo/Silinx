@@ -306,7 +306,7 @@ async function runSimulationInner(mod, model, stale) {
         // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
         // Run to Cursor's line, its editor's cursor's)
         breakpoints: () => simulateSettingsOf(S.project, { nodes: [] }).breakpoints, onStop: s => markStopLine(s),
-        cursor: file => cursorAt(file), onRunEnd: () => coverage?.afterRun(mod),
+        cursor: file => cursorAt(file), onRunEnd: say => coverage?.afterRun(mod, say),
         benches, benchTop, benchLabels, onBench: name => { const d = findDoc(`isim:${name}`); if (d) openDoc({ id: d.id }); else runSimulation(name); },
         // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
         // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)

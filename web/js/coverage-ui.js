@@ -20,12 +20,16 @@ export function trackCoverage(mod, sim, sources) {
   runs.set(mod, { sim, sources, said: false });
 }
 
-/** After a run of `mod`'s SSim: its first run's summary in the console; its report, if open, made again. */
-export function afterRun(mod) {
+// a line of the report's said in the console (`warn`: a warning)
+const uiSay = (text, warn) => uiLog(text, warn ? 'warn' : '');
+
+/** After a run of `mod`'s SSim: its first run's summary in the console; its report, if open, made again. `say(text, warn)`:
+ *  the SSim window's console, so that its lines come after the run's own (#9181). */
+export function afterRun(mod, say = uiSay) {
   const run = runs.get(mod);
   if (!run) return;
-  if (!run.said) { run.said = true; uiLog(coverageReport(run.sim, run.sources).summary, ''); }
-  findDoc(`coverage:${mod}`)?.refresh?.();
+  if (!run.said) { run.said = true; say(coverageReport(run.sim, run.sources).summary); }
+  findDoc(`coverage:${mod}`)?.refresh?.(say);
 }
 
 /** Coverage Report: `mod`'s, its simulation run first when none is open (`simulate(mod)`: runSimulation). */
@@ -43,7 +47,7 @@ export async function openCoverage(mod, simulate) {
       let last = null;
       const report = () => (last = coverageReport(run.sim, run.sources));
       const view = mountCoverage(el, { report, onOpenSource: ({ file, line }) => openFile(file, line) });
-      const refresh = () => { view.refresh(); say(last); mark(last); };
+      const refresh = (out) => { view.refresh(); say(last, out); mark(last); };
       doc.refresh = refresh;
       say(last); mark(last);
       const onDoc = () => setTimeout(() => mark(last));   // (a document is activated before its editor is made: app.js openDoc)
@@ -54,10 +58,10 @@ export async function openCoverage(mod, simulate) {
 }
 
 // the report's summary and warnings, in the console
-function say(r) {
+function say(r, out = uiSay) {
   if (!r) return;
-  uiLog(r.summary, '');
-  for (const w of r.warnings) uiLog(`WARNING: ${w}`, 'warn');
+  out(r.summary);
+  for (const w of r.warnings) out(`WARNING: ${w}`, true);
 }
 
 // the report's marks in the open editors (none: taken off): an HDL file's lines never run, a drawing's states and transitions
