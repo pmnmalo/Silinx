@@ -124,7 +124,7 @@ export function msp430Starter(board) {
   const led = Object.entries(b.leds).find(([, [p]]) => p === b.led), port = b.led.slice(1, 2), bit = b.led.slice(3), pin = b.led.replace('_', '.');
   return `/* main.c: the starter program of an ${b.name} project (its ${b.mcu}). Its LED ${led[0]} (${pin}, ${led[1][1]})
  * blinks about every half second, timed by the watchdog as an interval timer, the CPU asleep (LPM0) in between.
- * Build it (Implement's Build), then emulate it (Emulate Node) or program the board. */
+ * Build it (Implement's Build), then try it on its board (Try it) or program the board. */
 #include <msp430.h>
 
 static volatile unsigned ticks;
@@ -156,7 +156,7 @@ function pic24Starter(board) {
   const b = mcuBoard(board);
   return `/* main.c: the starter program of an ${b.name} project (its ${b.mcu}). Its LED D3 (RA0) blinks every half
  * second, timed by <libpic30.h>'s __delay_ms at the Fcy the part starts with (its FRC, 8 MHz, divided by 2: 2 MHz).
- * Build it (Implement's Build), then emulate it (Emulate Node) or program the board. */
+ * Build it (Implement's Build), then try it on its board (Try it) or program the board. */
 #define FCY 2000000UL         /* the instruction clock, for __delay_ms */
 #include <xc.h>
 #include <libpic30.h>
@@ -187,7 +187,7 @@ export function stm32Starter(board) {
     : `GPIO${port}->MODER = (GPIO${port}->MODER & ~(3UL << ${bit * 2})) | (1UL << ${bit * 2});   /* ${b.led}: an output */`;
   return `/* main.c: the starter program of a ${b.name} project (its ${b.mcu}). Its LED (${b.led}${b.ledOn === 0 ? ', on at 0' : ''}) blinks
  * every half second, timed by SysTick at the ${hz} MHz the part starts with (its internal oscillator, the HSI).
- * Build it (Implement's Build), then emulate it (Emulate Node) or program the board. */
+ * Build it (Implement's Build), then try it on its board (Try it) or program the board. */
 #include "stm32.h"
 
 static volatile uint32_t ms;
