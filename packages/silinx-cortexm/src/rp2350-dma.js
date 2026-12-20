@@ -6,11 +6,12 @@
 // to 3: IRQs 10 to 13; a write to INTR or an INTS clearing its bits), MULTI_CHAN_TRIGGER, CHAN_ABORT, N_CHANNELS; the
 // others kept. A channel triggered moves its transfers as its DREQ allows: the SPIs' (TX: the transmit FIFO not full; RX:
 // the receive FIFO not empty, each with SSPDMACR's enable), the I²Cs' (TX: the transmit FIFO not full; RX: the receive
-// FIFO not empty, with IC_DMA_CR's), or none (TREQ_SEL 0x3f: all at once); each transfer a read and a write on the bus,
+// FIFO not empty, with IC_DMA_CR's), the UARTs' (#9133; TX: the transmit FIFO not full; RX: the receive FIFO not
+// empty, each with UARTDMACR's enable, RX held by DMAONERR on an error), or none (TREQ_SEL 0x3f: all at once); each transfer a read and a write on the bus,
 // done when its DREQ is up (each peripheral's change asks again: `service`), with no time of its own. Its end: BUSY
 // clear, its INTR bit (but IRQ_QUIET), the channel it chains to triggered.
 //
-// Not modelled, said once: the other DREQs (PIO, UART, PWM, ADC, HSTX…: the channel waits), the pacing timers
+// Not modelled, said once: the other DREQs (PIO, PWM, ADC, HSTX…: the channel waits), the pacing timers
 // (TREQ_SEL 0x3b-0x3e), TRANS_COUNT's modes (trigger self, endless: a normal count), the CRC sniffer; a bus error ends
 // the channel with READ_ERROR or WRITE_ERROR, said.
 import { Peripheral } from './rp2350-periph.js';
@@ -64,6 +65,7 @@ export class Dma extends Peripheral {
       const spi = soc.spis[(treq - 24) >> 1], rx = treq & 1;
       return rx ? !!(spi.dmacr & 1) && spi.rxq.length > 0 : !!(spi.dmacr & 2) && spi.txq.length < 8;
     }
+    if (treq >= 28 && treq <= 31) return soc.uarts[(treq - 28) >> 1].dreq(treq & 1);
     if (treq >= 44 && treq <= 47) {
       const i2c = soc.i2cs[(treq - 44) >> 1], rx = treq & 1, cr = i2c.other.get(0x88) ?? 0;
       return rx ? !!(cr & 1) && i2c.rxq.length > 0 : !!(cr & 2) && i2c.txq.length < 16;

@@ -505,8 +505,9 @@ high and low counts, SDA read with SCL high; an address or a byte no one acknowl
 EIO, CircuitPython's ENODEV); its I²C pins pulled up by the cable (CircuitPython's `busio.I2C` looks for the pull-ups).
 An SPI transfer of 32 bytes or more, which MicroPython and CircuitPython give the DMA, is moved by the RP2350's DMA,
 modelled too (#9095, phase 2b, `src/rp2350-dma.js`): its 16 channels, their alias layouts and triggers, CHAIN_TO,
-the interrupts, each channel's transfers paced by its DREQ (the SPIs' and I²Cs' FIFOs, or none), each when its DREQ
-is up, with no time of its own. PWM, ADC, PIO, the DMA's other DREQs and its pacing timers, and the second core are
+the interrupts, each channel's transfers paced by its DREQ (the SPIs', I²Cs' and UARTs' FIFOs, or none), each when
+its DREQ is up, with no time of its own; a UART's (#9133) as the PL011's UARTDMACR asks, its receive request held by
+DMAONERR while an error interrupt is raised. PWM, ADC, PIO, the DMA's other DREQs and its pacing timers, and the second core are
 not modelled yet: a program that reaches one is told so (a warning).
 
 Its Python firmware is the Pico's choice (`runtime`, New Project's and its Properties' **Python Firmware**, the MCP's

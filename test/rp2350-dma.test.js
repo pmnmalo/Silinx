@@ -4,11 +4,13 @@
 // DREQ, its addresses moved on, TRANS_COUNT read down to 0, BUSY; CHAIN_TO a second channel (halfwords byte-swapped,
 // its read address wrapped in a ring of 8 bytes) triggered by AL3_READ_ADDR_TRIG's layout; INTR, INTS0 and DMA_IRQ_0's
 // handler, IRQ_QUIET; a null trigger; SPI0's frames written and read by two channels paced by its DREQs (TX, RX), as
-// MicroPython does, MOSI decoded and MISO's 0xff read; an unmodelled DREQ said and its channel aborted (CHAN_ABORT); a
+// MicroPython does, MOSI decoded and MISO's 0xff read; UART0's characters sent and received by channels paced by its
+// DREQs (#9133: UARTDMACR), decoded on its TX pin, and DMAONERR holding the receive request on a framing error; an
+// unmodelled DREQ said and its channel aborted (CHAN_ABORT); a
 // read at no memory: READ_ERROR, AHB_ERROR, said.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { build, boot, RP2350_H } from './rp2350-lib.mjs';
+import { build, boot, RP2350_H, drive, decodeUart } from './rp2350-lib.mjs';
 import { decodeSpi } from '../core/bench-decode.js';
 
 const US = 1e6;   // ps
@@ -111,7 +113,7 @@ volatile uint32_t st[6];
 int main(void) {
   clocks_init();
   unreset(B_DMA);
-  CH(0, 0x00) = (uint32_t)dst; CH(0, 0x04) = (uint32_t)&dst[1]; CH(0, 0x08) = 1; CH(0, 0x0c) = CTRL(2, 0, 0, 28, 0);   /* UART0's TX */
+  CH(0, 0x00) = (uint32_t)dst; CH(0, 0x04) = (uint32_t)&dst[1]; CH(0, 0x08) = 1; CH(0, 0x0c) = CTRL(2, 0, 0, 0, 0);    /* PIO0's TX0 */
   st[0] = CH(0, 0x0c) >> 26 & 1;
   REG(DMA + 0x464) = 1;                               /* CHAN_ABORT */
   st[1] = CH(0, 0x0c) >> 26 & 1;
@@ -125,6 +127,61 @@ int main(void) {
   soc.runTo(1000 * US);
   assert.equal(soc.cpu.halted?.pc, soc.sym('halt') & ~1);
   assert.deepEqual(words(soc, 'st', 5), [1, 0, 0, 0, 0b110]);
-  assert.deepEqual(soc.cpu.log.map((m) => m.message), ['DMA: the DREQ 28 (TREQ_SEL) is not modelled: the channel waits',
+  assert.deepEqual(soc.cpu.log.map((m) => m.message), ['DMA: the DREQ 0 (TREQ_SEL) is not modelled: the channel waits',
     'DMA: channel 1\'s read at 0x30000000 failed (no memory or device there): the channel stopped']);
+});
+
+test('#9133 UART0 by DMA: 40 characters sent by a channel paced by its TX DREQ, back to back on GP0; 4 received from GP1 by its RX DREQ; DMAONERR holding the RX request while a framing error\'s interrupt is raised', async () => {
+  const c = `${DMA_H}
+#define B_UART0 (1u << 26)
+uint8_t tx[40], rx[4];
+volatile uint32_t err, st[6];
+int main(void) {
+  clocks_init();
+  unreset(B_IO_BANK0 | B_PADS_BANK0 | B_TIMER0 | B_UART0 | B_DMA);
+  for (int i = 0; i < 40; i++) tx[i] = 0x40 + i;
+  pin_function(0, 2, 0x16);
+  pin_function(1, 2, 0x4a);
+  REG(UART0 + 0x24) = 9;                              /* 150 MHz / (16 x 9.375): 1 Mbaud */
+  REG(UART0 + 0x28) = 24;
+  REG(UART0 + 0x2c) = 0x70;                           /* 8N1, the FIFOs */
+  REG(UART0 + 0x30) = 0x301;
+  REG(UART0 + 0x48) = 3;                              /* UARTDMACR: RXDMAE, TXDMAE */
+  st[0] = REG(UART0 + 0x48);
+  CH(0, 0x00) = (uint32_t)tx; CH(0, 0x04) = UART0; CH(0, 0x08) = 40; CH(0, 0x10) = CTRL(0, 1, 0, 28, 0);
+  CH(1, 0x00) = UART0; CH(1, 0x04) = (uint32_t)rx; CH(1, 0x08) = 4; CH(1, 0x10) = CTRL(0, 0, 1, 29, 1);
+  REG(DMA + 0x450) = 3;
+  while (CH(0, 0x0c) & (1u << 26)) {}
+  while (CH(1, 0x0c) & (1u << 26)) {}
+  REG(UART0 + 0x48) = 7;                              /* and DMAONERR */
+  REG(UART0 + 0x38) = 1u << 7;                        /* FEIM (the NVIC's IRQ 33 left off) */
+  CH(2, 0x00) = UART0; CH(2, 0x04) = (uint32_t)&err; CH(2, 0x08) = 1; CH(2, 0x0c) = CTRL(2, 0, 0, 29, 2);
+  while (REG(UART0 + 0x18) & 0x10) {}                 /* a character in the receive FIFO */
+  wait_us(50);
+  st[1] = CH(2, 0x08); st[2] = REG(UART0 + 0x40);     /* held: its count, MIS's FE */
+  REG(UART0 + 0x44) = 1u << 7;                        /* ICR: FE cleared */
+  while (CH(2, 0x0c) & (1u << 26)) {}
+  st[3] = CH(2, 0x08); st[4] = REG(UART0 + 0x18) & 0x10;
+  return 0;
+}`;
+  const soc = boot(await build({ c }));
+  soc.setInput('GP1', 1);
+  const gp0 = [];
+  soc.onLevel((p, v, t) => { if (p === 'GP0' && v != null && v !== (gp0.at(-1)?.value ?? 1)) gp0.push({ t, value: v }); });
+  const bit = US;   // (16 x 9.375 cycles of 150 MHz)
+  const frame = (byte, t0, stop = 1) => [{ t: t0, value: 0 }, ...Array.from({ length: 8 }, (_, k) => ({ t: t0 + (k + 1) * bit, value: (byte >>> k) & 1 })), { t: t0 + 9 * bit, value: stop }, { t: t0 + 10 * bit, value: 1 }];
+  soc.runTo(500 * US);
+  drive(soc, 'GP1', [0x31, 0x32, 0x33, 0x34].flatMap((b, i) => frame(b, 500 * US + 12 * i * bit)));
+  soc.runTo(700 * US);
+  drive(soc, 'GP1', frame(0x55, 700 * US, 0));
+  soc.runTo(1500 * US);
+  assert.equal(soc.cpu.halted?.pc, soc.sym('halt') & ~1);
+  const decoded = decodeUart(gp0, bit);
+  assert.deepEqual(decoded.map((d) => d.byte), Array.from({ length: 40 }, (_, i) => 0x40 + i));
+  assert.ok(decoded.every((d) => d.stop === 1));
+  for (let i = 1; i < 40; i++) assert.ok(Math.abs(decoded[i].t - decoded[i - 1].t - 10 * bit) < 1e4, `back to back: ${(decoded[i].t - decoded[i - 1].t) / US} µs`);
+  assert.deepEqual(bytes(soc, 'rx', 4), [0x31, 0x32, 0x33, 0x34]);
+  assert.deepEqual(words(soc, 'st', 5), [3, 1, 1 << 7, 0, 0x10], 'UARTDMACR read back; held on the error (MIS\'s FE), then moved');
+  assert.equal(words(soc, 'err', 1)[0], 0x155, 'the character with its FE bit');
+  assert.deepEqual(soc.cpu.log.map((m) => m.message), []);
 });
