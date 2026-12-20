@@ -71,6 +71,9 @@ const updateAtStartItem = () => ({ label: 'Check for Updates at Start-up', check
 const FEEDBACK_MENU = [['bug', 'Report a Bug…'], ['feature', 'Request a Feature…'], ['question', 'Ask a Question…'], ['feedback', 'Send Feedback…'], '-', ['security', 'Report a Security Problem…']];
 const feedbackItems = () => FEEDBACK_MENU.map(e => (e === '-' ? e : { label: e[1], action: () => import('./feedback-dialog.js').then(m => m.feedbackDialog(e[0])) }));
 // Settings ▸ Device Languages… (#7192): the language each kind of device takes when added (loaded on first use, #5093)
+// Help ▸ Pen and Touch Test… (#1054): what the screen reports of its pointers, in every build since #9160 (the Development
+// menu's before; loaded on first use)
+const pointerTestItem = () => ({ label: 'Pen and Touch Test…', action: () => import('./devmenu-pointer.js').then(m => m.pointerTestDialog()) });
 const deviceLanguagesItem = () => ({ label: 'Device Languages…', action: () => import('./device-languages.js').then(m => m.deviceLanguagesDialog()) });
 /** The header's Settings menu (the Silinx interface, #1314). */
 export const settingsItems = () => [
@@ -85,6 +88,7 @@ export const settingsItems = () => [
   updateAtStartItem(),
   '-',
   { label: 'Keyboard Shortcuts', action: () => wiz.shortcutsDialog() },
+  pointerTestItem(),
   { label: 'Tell Us Who You Are…', action: () => wiz.whoAreYou() },
   { label: 'Help & Feedback', submenu: feedbackItems() },
   // a development build's Development menu (#707), the menu bar gone (#1321)
@@ -218,6 +222,7 @@ export function setupMenus() {
     { label: 'Help', items: () => [
       { label: 'About Silinx', icon: icon('help'), action: () => wiz.aboutDialog() },
       { label: 'Keyboard Shortcuts', action: () => wiz.shortcutsDialog() },
+      pointerTestItem(),
       '-',
       { label: 'Check for Updates…', action: () => wiz.checkUpdatesDialog() },
       // the start-up check (#488): off, the app asks GitHub nothing until Check for Updates… is used

@@ -140,6 +140,8 @@ export const MENU_PARITY = {
   'Window > Close All Documents': { view: VIEW },
   'Window > Design Summary': ['get_report'],
   'Help > Keyboard Shortcuts': { view: VIEW },
+  // (#1054, #9160: what the screen reports of its pointers, the device's, nothing of a project)
+  'Help > Pen and Touch Test…': { view: VIEW },
   'Help > Check for Updates…': { exception: EXCEPTIONS.updates },
   'Help > Check for Updates at Start-up': { exception: EXCEPTIONS.updates },
   'Help > Tell Us Who You Are…': { exception: EXCEPTIONS.identity },

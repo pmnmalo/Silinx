@@ -4,9 +4,13 @@ import { t } from './i18n.js';
 
 export const INK_PT = {
   'Handwritten Expression': 'Expressão Manuscrita',
-  // the Development menu's items (#1098)
+  // the truth table's and the schematic's menus' items (#1098; every build's since #9160)
   'Handwritten Boolean Algebra…': 'Álgebra Booleana Manuscrita…',
   'Handwritten Schematic…': 'Esquemático Manuscrito…',
+  'Draw the whole truth table by hand: its inputs, its outputs and their rows, with a pen, a finger or the mouse':
+    'Desenhar à mão toda a tabela de verdade: as suas entradas, as suas saídas e as suas linhas, com uma caneta, um dedo ou o rato',
+  'Handwritten Schematic: draw the circuit by hand, with a pen, a finger or the mouse; it becomes the schematic':
+    'Esquemático Manuscrito: desenhar o circuito à mão, com uma caneta, um dedo ou o rato; passa a ser o esquemático',
   "Write the expressions with a pen, a finger or the mouse, one a line, with any names, e.g. F = A·B' + C. A bar over letters is NOT; a dot or a * is AND.":
     "Escreva as expressões com uma caneta, um dedo ou o rato, uma por linha, com quaisquer nomes, p.ex. F = A·B' + C. Uma barra sobre letras é NOT; um ponto ou um * é AND.",
   // the truth table editor's button (#2010) and the equations' messages (core/ink/equations.js)

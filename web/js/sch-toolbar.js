@@ -1,6 +1,6 @@
 // The schematic editor's toolbar (#405: out of mountSchEditor in sch-editor.js): its tools and buttons (Select, Wire,
 // Net Name, I/O Marker, Rotate, Mirror Horizontal / Vertical (#2209), Delete, the zooms, Keep connections, Select whole branch (#2211), Names, Check, Try it, the panels on a narrow
-// screen; the menu at the right of the first line, #2208: Rearrange Wires / Rearrange Schematic (#1481, #1506, #1730), Wires: Direct, Orthogonal, Curved (#1144, #4081), Wire crossings: Hop-overs, Plain crossings (#4101); its HDL's
+// screen; the menu at the right of the first line, #2208: Rearrange Wires / Rearrange Schematic (#1481, #1506, #1730), Handwritten Schematic… (#1067, #9160), Wires: Direct, Orthogonal, Curved (#1144, #4081), Wire crossings: Hop-overs, Plain crossings (#4101); its HDL's
 // language in Source Properties, #4240), the editing ones hidden when read-only, and their clicks.
 import { PROPS_KEY, SYMBOLS_KEY, panelToggle } from './narrow.js';
 import { h } from './dom.js';
@@ -12,7 +12,7 @@ import { crossingsChoice } from './wire-crossings.js';
 /** { optBox } of mountSchEditor (live(): its current values). */
 export function mountSchToolbar(ctx) {
   const {
-    branchBox, rearrangeWires, rearrangeSheet, container, btn, canSim, wireItems, deleteSel, enterSim, fit, showHops, setHops, keepBox, leaveSim, live, mirrorSel, mirrorVSel, namesBox,
+    branchBox, rearrangeWires, rearrangeSheet, handwritten, container, btn, canSim, wireItems, deleteSel, enterSim, fit, showHops, setHops, keepBox, leaveSim, live, mirrorSel, mirrorVSel, namesBox,
     readOnly, rotateSel, runCheck, sep, setTool, tb, zoomAt
   } = ctx;
 
@@ -23,6 +23,9 @@ export function mountSchToolbar(ctx) {
     // (#1730: the wires only, the symbols where they are; or the whole schematic, its symbols moved where needed)
     h('button', { type: 'button', class: 'se-btn wide', 'data-act': 'rewire', title: 'Rearrange Wires: draw the wires again with few bends and crossings, the symbols, I/O markers and net names where they are; with a selection, only its wires. The connections stay the same', html: `${ICON.rewire}<span>Rearrange Wires</span>` }),
     h('button', { type: 'button', class: 'se-btn wide', 'data-act': 'relayout', title: 'Rearrange Schematic: lay the whole schematic out again, easier to read (the inputs on the left, the outputs on the right, the symbols moved in the order of the signals, the wires with few bends and crossings). The connections stay the same', html: `${ICON.beautify}<span>Rearrange Schematic</span>` }),
+    // (the schematic drawn by hand, #1067: here in every build since #9160; the Development menu's before)
+    h('span', { class: 'se-sep' }),
+    h('button', { type: 'button', class: 'se-btn wide', 'data-act': 'handwritten', title: 'Handwritten Schematic: draw the circuit by hand, with a pen, a finger or the mouse; it becomes the schematic', html: '<span>Handwritten Schematic…</span>' }),
     // (Wires, how the wires are drawn: Direct, Orthogonal, Curved, #4081; before Hop-overs, #1175)
     h('span', { class: 'se-sep' }), h('div', { class: 'se-wires', role: 'group', title: noDeviceOpen() ? 'How the wires are drawn: straight from end to end, the technical drawing\'s horizontal and vertical lines, or smooth curves of any shape (the connections and the nets the same)'
       : 'How the wires are drawn: straight from end to end, the technical drawing\'s horizontal and vertical lines, or smooth curves of any shape (the connections, the nets and the HDL the same)' },
@@ -96,6 +99,7 @@ export function mountSchToolbar(ctx) {
     if (a === 'select' || a === 'wire' || a === 'net' || a === 'io') setTool(a);
     else if (a === 'rotate') rotateSel(); else if (a === 'mirror') mirrorSel(); else if (a === 'mirrorv') mirrorVSel(); else if (a === 'delete') deleteSel();
     else if (a === 'rewire') { showMore(false); rearrangeWires(); } else if (a === 'relayout') { showMore(false); rearrangeSheet(); }
+    else if (a === 'handwritten') { showMore(false); handwritten(); return; }
     else if (a === 'zin') zoomAt(1.25); else if (a === 'zout') zoomAt(0.8); else if (a === 'fit') fit();
     else if (a === 'check') runCheck(true);
     container.focus({ preventScroll: true });

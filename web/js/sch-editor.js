@@ -145,8 +145,9 @@ export function mountSchEditor(container, opts = {}) {
   // (the toolbar's buttons and their clicks: sch-toolbar.js)
   // Rearrange Wires / Rearrange Schematic (#1481, #1730, sch-beautify.js)
   const { rearrangeWires, rearrangeSheet } = mountSchBeautify({ doc: () => doc, edit: (...a) => edit(...a), fit: (...a) => fit(...a), flash: (...a) => flash(...a), modules: () => modules, sel: () => sel, snapshot: (...a) => snapshot(...a) });
+  const handwrittenSchematic = () => import('./sch-ink.js').then(m => m.handwrittenSchematicInto({ doc: () => doc, replace: parts => edit(() => { doc = { ...doc, ...parts }; }), fit: () => fit() }));   // (#1067: the toolbar's menu's, every build's, #9160)
   const { optBox } = mountSchToolbar({
-    branchBox, rearrangeWires, rearrangeSheet, container, btn, canSim, wireItems: curve.items, deleteSel: (...a) => deleteSel(...a), enterSim: (...a) => enterSim(...a),
+    branchBox, rearrangeWires, rearrangeSheet, handwritten: handwrittenSchematic, container, btn, canSim, wireItems: curve.items, deleteSel: (...a) => deleteSel(...a), enterSim: (...a) => enterSim(...a),
     fit: (...a) => fit(...a), showHops, setHops, keepBox,
     leaveSim: (...a) => leaveSim(...a), live: () => live, mirrorSel: (...a) => mirrorSel(...a), mirrorVSel: (...a) => mirrorVSel(...a), namesBox,
     readOnly, rotateSel: (...a) => rotateSel(...a),
@@ -352,7 +353,6 @@ export function mountSchEditor(container, opts = {}) {
     // Edit ▸ Cut / Copy / Paste / Delete (#677)
     copy: () => copySel(), cut: () => copySel(true), paste: (clip, offset) => paste(clip, offset), deleteSelection: () => { if (!live) deleteSel(); },
     canCopy: () => !live && sel.size > 0, canDelete: () => !readOnly && !live && sel.size > 0, canPaste: () => !readOnly && !live && hasClip('schematic'),
-    handwritten: readOnly ? null : () => import('./sch-ink.js').then(m => m.handwrittenSchematicInto({ doc: () => doc, replace: parts => edit(() => { doc = { ...doc, ...parts }; }), fit: () => fit() })),   // (#1067, #1098)
     setDoc(d) { leaveSim(); infoDlg?.close(); doc = normalizeDoc(d || newDoc(), { modules }); undoStack.length = 0; redoStack.length = 0; sel.clear(); lastDiags = null; genLang = doc.lang; renderSheet(); renderPalette(); render(); renderProps(); fit(); },
     // its HDL file linked (generatedFile, #245): nothing else changes, Undo / Redo keep the link
     setLink(file) {
