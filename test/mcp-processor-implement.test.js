@@ -44,7 +44,7 @@ test('#6542 an Arduino\'s Build (run_process firmware) and its memory report (ge
   // (#9166: no node named, a single device project's board, as get_report memory takes it)
   const lone = await ok('run_process', { project: 'ub', process: 'firmware' });
   assert.deepEqual([lone.data.errors, lone.data.warnings, lone.data.toolchain], [[], [], 'avr-asm']);
-  assert.match(lone.text, /Process "firmware" of <node uno> completed successfully/);
+  assert.match(lone.text, /Process "firmware" of <node uno> completed successfully \(Silinx's AVR assembler\)\.$/);
 });
 
 test('#6542 a Pico\'s MicroPython program: Build checks and measures it; a syntax error by file and line', async () => {
