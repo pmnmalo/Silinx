@@ -1,6 +1,6 @@
 {
   "name": "silinx",
-  "version": "16.0.0",
+  "version": "16.0.1",
   "description": "Silinx: a digital and embedded systems lab for teaching, in the browser: circuits on a breadboard (digital and analog), schematics, state machines, VHDL, Verilog and C, simulation, an emulated board, and its own open FPGA toolchain (or AMD Vivado and Intel Quartus Prime) to build and program real boards",
   "type": "module",
   "engines": {
