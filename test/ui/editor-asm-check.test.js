@@ -19,7 +19,8 @@ const bar = (page) => page.eval(() => [...document.querySelectorAll('.doc:not([h
 const marks = (page) => page.eval(() => ['error', 'warning'].map((k) => document.querySelectorAll(`.doc:not([hidden]) .cm-lint-marker-${k}`).length));
 // the editor's marked lines and their messages (createEditor's diagnostics)
 const marked = (page) => page.eval(() => window.Silinx.active.editor.diagnostics().map((d) => `${d.severity}:${d.line}: ${d.message}`));
-const lastCheck = async (page) => { const t = await page.consoleText(); return t.slice(t.lastIndexOf('Started : "Check Syntax')).split('\n').filter(Boolean).slice(1); };
+// (its header in English or, in Portuguese, translated, #9178)
+const lastCheck = async (page) => { const t = await page.consoleText(); return t.slice(Math.max(t.lastIndexOf('Started : "Check Syntax'), t.lastIndexOf('Iniciado : "Verificar Sintaxe'))).split('\n').filter(Boolean).slice(1); };
 
 const BAD = '.include "m328Pdef.inc"\nreset:\n  ldi r16, 0x20\n  rjmp nowhere\n  .db 1, 2, 3\n';
 
@@ -46,10 +47,10 @@ uiTest('#6465 an AVR\'s assembly checked as typed, its Check Syntax; a compiler\
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Verificar Sintaxe' });
-    await page.waitConsole(/Process "Check Syntax" completed successfully with 1 warning\(s\)$/);
+    await page.waitConsole(/Processo "Verificar Sintaxe" concluído com sucesso com 1 aviso\(s\)$/);   // (the process's result in Portuguese, #9178)
     assert.deepEqual(await lastCheck(page), ['Analyzing AVR assembly file "uno/bad.asm"',
       'WARNING:SilinxAsm - "uno/bad.asm" Line 5: .db with an odd number of bytes (3): a 0 byte is added to fill its last word',
-      'Process "Check Syntax" completed successfully with 1 warning(s)']);
+      'Processo "Verificar Sintaxe" concluído com sucesso com 1 aviso(s)']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // an Arduino's .S: avr-gcc's (no check of Silinx's, no Check Syntax); a compiler's message in the console on its line
   await open(page, 'uno/isr.S');

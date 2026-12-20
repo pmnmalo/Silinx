@@ -64,7 +64,7 @@ uiTest('#1524 Silinx HLS: a .c file in the editor (C highlighting, the checks as
   // in Portuguese: the help
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Verificar Sintaxe' });
-  await page.waitConsole(/Process "Check Syntax" failed \(4 error\(s\), 0 warning\(s\)\)[\s\S]*Process "Check Syntax" failed \(4 error/);
+  await page.waitConsole(/Processo "Verificar Sintaxe" falhou \(4 erro\(s\), 0 aviso\(s\)\)[\s\S]*Processo "Verificar Sintaxe" falhou \(4 erro/);   // (the process's results in Portuguese, the earlier one drawn again, #9178)
   await page.waitFor(() => /hardware tem um número fixo de cópias/.test(document.querySelector('#console-errors .diag-hint[data-hint="c-recursion"]')?.textContent || ''), [], { what: 'the help in Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);

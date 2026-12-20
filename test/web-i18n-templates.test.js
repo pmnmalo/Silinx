@@ -140,6 +140,27 @@ test('#8959 the templates found untranslated, in Portuguese', () => {
   for (const [en, pt] of Object.entries(T)) assert.equal(t(en), pt, en);
 });
 
+// (the console draws a process's header and result in the interface's language, whoever writes them, #9178: the
+// browser's processes, the server's, ISE's own lines; their tool's lines between them as written)
+test('#9178 a process\'s header and result, every form the processes write, in Portuguese', () => {
+  const T = {
+    'Started : "Check Syntax".': 'Iniciado : "Verificar Sintaxe".',
+    'Started : "Behavioral Check Syntax".': 'Iniciado : "Verificar Sintaxe (Comportamental)".',
+    'Started : "Simulate Behavioral Model".': 'Iniciado : "Simular Modelo Comportamental".',
+    'Started : "Check Constraints" of basys2/constraints/stopwatch.ucf.': 'Iniciado : "Verificar Restrições" de basys2/constraints/stopwatch.ucf.',
+    'Started : "Mutation Check".': 'Iniciado : "Verificação por Mutação".',
+    'Process "Check Syntax" completed successfully': 'Processo "Verificar Sintaxe" concluído com sucesso',
+    'Process "Synthesize - XST" completed successfully with 3 warning(s)': 'Processo "Sintetizar - XST" concluído com sucesso com 3 aviso(s)',
+    'Process "Check Syntax" of <counter> completed successfully.': 'Processo "Verificar Sintaxe" de <counter> concluído com sucesso.',
+    'Process "Check Constraints" failed (1 error(s), 0 warning(s))': 'Processo "Verificar Restrições" falhou (1 erro(s), 0 aviso(s))',
+    'Process "Check Syntax" of <counter> failed (2 error(s), 1 warning(s)).': 'Processo "Verificar Sintaxe" de <counter> falhou (2 erro(s), 1 aviso(s)).',
+    'Process "C Simulation" failed': 'Processo "Simulação de C" falhou',
+    'Process "Identify" failed: project \'demo\' not found': 'Processo "Identify" falhou: projeto \'demo\' não encontrado',
+    'Process "Generate Programming File" stopped: the constraints have errors.': 'Processo "Gerar Ficheiro de Programação" parado: as restrições têm erros.',
+  };
+  for (const [en, pt] of Object.entries(T)) assert.equal(t(en), pt, en);
+});
+
 test('#8959 templatesOf: the message forms\' templates with words of their own, their lines', () => {
   const src = 'toast(`${f}.png saved`);\nappLog(`${a} ${B}`);\nconfirmDlg(\'Delete\', `Delete ${x}?`);\nh(\'b\', { text: `${n}` });\nconst s = `not ${a} message`;';
   assert.deepEqual(templatesOf(src, 'a.js').map(({ line, tpl }) => [line, tpl]), [[1, '${f}.png saved'], [3, 'Delete ${x}?']]);

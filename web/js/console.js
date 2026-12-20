@@ -50,7 +50,8 @@ export const trustAction = name => ({ label: 'Trust Project', trust: name, run: 
 // makes a link of its own (SSim's, web/js/messages.js mirror) or one with a goto (a drawing's Check)
 // draw: the line as it is drawn, in the interface's language (#4749, step 5: its message's text stays English, what the
 // followers and the MCP get; drawn again when the language changes); none: an application's line (src 'app') its
-// translation (appText), any other line (a tool's output) as it is.
+// translation (appText), a process's header and result too (whoever writes them, #9178: `Started : "…"`, `Process "…"
+// completed successfully`), any other line (a tool's output) as it is.
 // time: when the lines were written (#5035: ms since the epoch; a shared project's owner's, its followers' copies); none:
 // now. Shown before each line (but an empty one), muted, not part of its text (a CSS ::before of its data-time).
 // Returns the lines' elements.
@@ -77,10 +78,11 @@ export function log(text, cls = '', { diag = true, action = null, src = null, go
     if (!source) [source, lineCur] = lineSource(line, lineCur);
     // (its action: the first of the line's, #4962)
     const msg = lineMessage(line, { cls, source, location, paths, action: i === lines.length - 1 ? msgAction : null, process: lineProcess, run: lineRun, time: at });
-    const div = h('div', { class: `ln ${cls}`, 'data-src': source, ...(src ? { 'data-own-src': '' } : {}) }, drawn ? drawn(line) : line);
+    const lineDrawn = drawn || (PROCESS_LINE.test(line) ? appText : null);
+    const div = h('div', { class: `ln ${cls}`, 'data-src': source, ...(src ? { 'data-own-src': '' } : {}) }, lineDrawn ? lineDrawn(line) : line);
     if (line.trim()) stamp(div, at);
     div.message = msg;
-    if (drawn) div.draw = () => drawn(line);
+    if (lineDrawn) div.draw = () => lineDrawn(line);
     el.append(div);
     divs.push(div);
     if (diag) consoleMessage(msg, goto, div.draw);
@@ -143,6 +145,8 @@ onLanguageChange(() => { for (const ln of document.querySelectorAll('#console-lo
 // An application's line as it is drawn (#4749, step 5): its translation, its ERROR: / WARNING: / INFO: tag kept (a
 // line of the interface's where a process's lines go too, uiLog's, #6274).
 const TAGGED = /^(\s*(?:ERROR|WARNING|INFO)\s*:\s*)(.*)$/s;
+// (a process's header or result, #9178: the interface's words, whichever tool's run it is)
+const PROCESS_LINE = /^(Started : "|Process ")/;
 function appText(line) {
   const m = TAGGED.exec(line);
   return m ? m[1] + t(m[2]) : t(line);

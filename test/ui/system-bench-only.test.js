@@ -79,7 +79,7 @@ uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check
     const before = (await page.consoleText()).length;
     await runItem(page, await benchRow(page), 'Verificar a Bancada');
     // (the menu's Portuguese item runs Check Bench)
-    await page.waitFor((b) => /Process "Check Bench" completed/.test(window.__console().slice(b)), [before], { what: 'Verificar a Bancada run', timeout: 60000 });
+    await page.waitFor((b) => /Processo "Verificar a Bancada" concluído/.test(window.__console().slice(b)), [before], { what: 'Verificar a Bancada run', timeout: 60000 });   // (in Portuguese, #9178)
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

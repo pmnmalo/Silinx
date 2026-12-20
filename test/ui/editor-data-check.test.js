@@ -18,7 +18,8 @@ async function open(page, path) {
 }
 const bar = (page) => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .editor-bar .btn')].filter((b) => !b.hidden).map((b) => b.textContent.trim()));
 const marked = (page) => page.eval(() => window.Silinx.active.editor.diagnostics().map((d) => `${d.severity}:${d.line}: ${d.message}`));
-const lastCheck = async (page) => { const t = await page.consoleText(); return t.slice(t.lastIndexOf('Started : "Check Syntax')).split('\n').filter(Boolean).slice(1); };
+// (its header in English or, in Portuguese, translated, #9178)
+const lastCheck = async (page) => { const t = await page.consoleText(); return t.slice(Math.max(t.lastIndexOf('Started : "Check Syntax'), t.lastIndexOf('Iniciado : "Verificar Sintaxe'))).split('\n').filter(Boolean).slice(1); };
 const append = (page, text) => page.eval((x) => { const v = window.Silinx.active.editor.view; v.dispatch({ changes: { from: v.state.doc.length, insert: x }, userEvent: 'input' }); }, text);
 
 uiTest('#6475 a JSON and a settings.toml checked as typed, their Check Syntax; Portuguese', E, async (page) => {
@@ -33,11 +34,11 @@ uiTest('#6475 a JSON and a settings.toml checked as typed, their Check Syntax; P
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Verificar Sintaxe' });
-    await page.waitConsole(/Process "Check Syntax" failed \(1 error\(s\), 1 warning\(s\)\)$/);
+    await page.waitConsole(/Processo "Verificar Sintaxe" falhou \(1 erro\(s\), 1 aviso\(s\)\)$/);   // (the process's result in Portuguese, #9178)
     assert.deepEqual(await lastCheck(page), ['Analyzing JSON file "cfg/data.json"',
       'ERROR:SilinxData - "cfg/data.json" Line 4: a \',\' before \'}\': JSON has no trailing comma',
       'WARNING:SilinxData - "cfg/data.json" Line 3: the key \'a\' set twice (first at line 2): the last one is read',
-      'Process "Check Syntax" failed (1 error(s), 1 warning(s))']);
+      'Processo "Verificar Sintaxe" falhou (1 erro(s), 1 aviso(s))']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the settings.toml: clean; a table added, its warning marked as typed
   await open(page, 'settings.toml');

@@ -35,7 +35,8 @@ async function open(page, path) {
 const bar = (page) => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .editor-bar .btn')].filter((b) => !b.hidden).map((b) => b.textContent.trim()));
 const marks = (page) => page.eval(() => ['error', 'warning'].map((k) => document.querySelectorAll(`.doc:not([hidden]) .cm-lint-marker-${k}`).length));
 // the Console's lines of the last Check Syntax, from its "Started" line
-const lastCheck = async (page) => { const t = await page.consoleText(); return t.slice(t.lastIndexOf('Started : "Check Syntax')).split('\n').filter(Boolean).slice(1); };
+// (its header in English or, in Portuguese, translated, #9178)
+const lastCheck = async (page) => { const t = await page.consoleText(); return t.slice(Math.max(t.lastIndexOf('Started : "Check Syntax'), t.lastIndexOf('Iniciado : "Verificar Sintaxe'))).split('\n').filter(Boolean).slice(1); };
 
 uiTest('#6127 a PIC24\'s C with <xc.h>: XC16\'s C, no HLS lint, buttons or templates; Check Syntax clean; its error and warning said; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'PicC', template: 'blinky-pic24', files: { 'pic/main.c': PIC, 'pic/lcd.h': '#ifndef LCD_H\n#define LCD_H\nvoid lcd_init(void);\n#endif\n', 'pic/bad.c': BAD } });
@@ -54,11 +55,11 @@ uiTest('#6127 a PIC24\'s C with <xc.h>: XC16\'s C, no HLS lint, buttons or templ
   assert.deepEqual(await marks(page), [1, 1]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Verificar Sintaxe' });
-  await page.waitConsole(/Process "Check Syntax" failed \(1 error\(s\), 1 warning\(s\)\)$/);
+  await page.waitConsole(/Processo "Verificar Sintaxe" falhou \(1 erro\(s\), 1 aviso\(s\)\)$/);   // (the process's result in Portuguese, #9178)
   assert.deepEqual(await lastCheck(page), ['Analyzing XC16 C file "pic/bad.c"',
     'WARNING:SilinxC - "pic/bad.c" Line 1: the header \'dsp.h\' is not one of XC16\'s that Silinx knows: Build says whether XC16 has it',
     'ERROR:SilinxC - "pic/bad.c" Line 2: the \'{\' is not closed',
-    'Process "Check Syntax" failed (1 error(s), 1 warning(s))']);
+    'Processo "Verificar Sintaxe" falhou (1 erro(s), 1 aviso(s))']);
   // (no help of HLS's: its header's hint is a circuit's)
   assert.equal(await page.eval(() => document.querySelectorAll('#console-errors .diag-hint[data-hint="c-header"], #console-warnings .diag-hint[data-hint="c-header"]').length), 0);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
