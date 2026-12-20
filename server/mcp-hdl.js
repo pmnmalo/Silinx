@@ -14,6 +14,7 @@ import { findSignalIn, injectForceIn } from '../core/ssim-forces.js';
 import { deviceFamily, familyName, openFlowDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 import { simModelsOf, toolOf } from '../core/tool-descriptors.js';
 import { dpiEngine } from '../core/sv-dpi-c.js';
+import { VERSION } from '../core/version.js';
 
 const SIM_MODELS = { postsynth: 'Post-Synthesis', posttrans: 'Post-Translate', postmap: 'Post-Map', postpar: 'Post-Place & Route' };
 // the process that makes each model (run_process), and the stage it comes after
@@ -326,7 +327,7 @@ export const HDL_TOOLS = [
       if (seed) head.push(`Random seed: ${seed}`);
       if (plusargs) head.push(`Plusargs: ${plusargs}`);
       const files = await dataFiles(name, simSrcs), dpi = dpiEngine(files);   // (the DPI's C, #8852)
-      const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: plusargList(plusargs) } : {}), files, ...(dpi ? { dpi } : {}), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
+      const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: plusargList(plusargs) } : {}), files, ...(dpi ? { dpi } : {}), toolVersion: VERSION, waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
       if (forces) for (const line of applyForces(sim, design, forces)) head.push(line);
       // (its coverage, #8661: the behavioural model's, core/coverage.js)
       const covered = model === 'behavioral' && coverage !== 'off' ? await import('../core/coverage.js') : null;

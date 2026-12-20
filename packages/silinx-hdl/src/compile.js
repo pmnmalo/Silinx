@@ -112,7 +112,7 @@ export function compile(sources, { keep = false } = {}) {
 export { elaborate, implRoots, topCandidates };
 
 // Convenience: compile + elaborate + simulate (used by tests and the CLI).
-export function simulate(sources, top, { until = Infinity, files, maxDeltas } = {}) {
+export function simulate(sources, top, { until = Infinity, files, maxDeltas, plusargs } = {}) {
   const lib = compile(sources);
   // (an elaboration that throws, a bug of Silinx's such as a stack overflow: the design's error, not thrown, #2577)
   let design;
@@ -122,7 +122,7 @@ export function simulate(sources, top, { until = Infinity, files, maxDeltas } = 
   const errors = [...lib.errors, ...design.diags].filter(d => d.severity === 'error');
   if (errors.length) return { lib, design, errors, sim: null };
   const fileMap = new Map(files || sources.map(s => [s.path, s.text]));
-  const sim = new Simulator(design, { files: fileMap, maxDeltas });
+  const sim = new Simulator(design, { files: fileMap, maxDeltas, ...(plusargs ? { plusargs } : {}) });   // (the run's plusargs, #9140)
   const status = sim.run(until);
   return { lib, design, errors, sim, status };
 }

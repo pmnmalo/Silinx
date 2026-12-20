@@ -48,7 +48,8 @@ found with it replays. Empty is the simulator's own.
 
 The same dialog takes the run's **Plusargs**, as a simulator's command line gives them: `+UVM_TESTNAME=my_test +DEBUG`.
 A test bench reads them with `$test$plusargs("DEBUG")` (1 when given) and `$value$plusargs("N=%d", n)` (1 when given,
-`n` read from it). Empty is none.
+`n` read from it). Empty is none. A UVM test bench takes UVM's options there (`+UVM_VERBOSITY=UVM_HIGH`,
+[SystemVerilog](systemverilog.md)).
 
 ## SystemVerilog's checks
 

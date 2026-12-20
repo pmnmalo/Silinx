@@ -4,7 +4,8 @@
 // downloads its tarball once from its pinned address, checks its SHA-256 and keeps it (server/uvm-lib.js); the browser
 // edition's site publishes it with its assets (assets/vendor/uvm/<UVM_RELEASE>/, the build's copy of the server's).
 // Its sources are compiled with the design that uses them: uvm_pkg.sv through a file of Silinx's (UVM_PKG_PATH) that
-// defines UVM_NO_DPI first (the library's C, its regular expressions and HDL access, left out), each of its files
+// defines UVM_HDL_NO_DPI first (the library's C for HDL access left out; its command line's, the run's plusargs, and
+// its regular expressions' given by the simulator: packages/silinx-hdl/src/sv-dpi-builtin.js, #9140), each of its files
 // under the folder UVM_DIR, included by it alone (a source's `header`), its `include names read from its src/ folder (a
 // source's `incdir`: packages/silinx-hdl/src/compile.js).
 //
@@ -103,5 +104,5 @@ export function uvmSources(files) {
   if (files['src/uvm_pkg.sv'] == null) throw new Error(`${UVM_TARBALL.what}: no src/uvm_pkg.sv`);
   const lib = Object.entries(files).filter(([p]) => p.startsWith('src/'))
     .map(([p, text]) => ({ path: `${UVM_DIR}/${p}`, text, role: 'library', incdir: INCDIR, header: true }));
-  return [{ path: UVM_PKG_PATH, text: '`define UVM_NO_DPI\n`include "uvm_pkg.sv"\n', role: 'library', incdir: INCDIR }, ...lib];
+  return [{ path: UVM_PKG_PATH, text: '`define UVM_HDL_NO_DPI\n`include "uvm_pkg.sv"\n', role: 'library', incdir: INCDIR }, ...lib];
 }

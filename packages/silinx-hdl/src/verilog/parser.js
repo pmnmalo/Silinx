@@ -68,7 +68,8 @@ class Parser {
   isBuiltinClass() {
     if (!(this.isWord('mailbox') || this.isWord('semaphore') || this.isWord('chandle') || this.isWord('process'))) return false;
     const ret = ['function', 'automatic', 'static'].includes(this.toks[this.i - 1]?.v);
-    return (this.peek().t === 'id' && (ret || !this.is('(', this.peek(2)))) || this.is('#', this.peek());
+    // (a class's argument, C #(string, chandle): the word alone, #9140)
+    return (this.peek().t === 'id' && (ret || !this.is('(', this.peek(2)))) || this.is('#', this.peek()) || (this.classArg && [',', ')'].some(v => this.is(v, this.peek())));
   }
   isTypeStart() {
     const t = this.tok;
@@ -257,7 +258,7 @@ class Parser {
     this.cur = { params: [], uses: pkg.uses };
     this.portExprDecls = new Map(); this.portNames = new Map();   // (a package has no ports: none of a module before it)
     while (!this.isWord('endpackage') && this.tok.t !== 'eof') {
-      if (this.isWord('import')) { this.importDecl(pkg.uses); continue; }
+      if (this.isWord('import') && !this.isDpiImport()) { this.importDecl(pkg.uses); continue; }   // (import "DPI-C": a package's C function, #9140)
       this.moduleItem(items, pkg.decls, false);
     }
     this.expectWord('endpackage');

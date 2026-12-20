@@ -165,3 +165,21 @@ endmodule
 `), ['[e] [x] [AB] 3']);
 });
 
+
+// #9155: a case on a string compares its items' text, as == does (IEEE 1800-2017 12.5): before, the first item ran
+// whatever the string (UVM's uvm_string_to_verbosity, +UVM_VERBOSITY, #9140)
+test('#9155 a case on a string: the item of its text, the default when none; in a function, an initial, a unique case', () => {
+  assert.deepEqual(run(`module tb;
+  function automatic int f(string s);
+    case (s) "A": return 1; "B", "BB": return 2; "LONGER": return 3; default: return 0; endcase
+  endfunction
+  string s = "B";
+  initial begin
+    $display("%0d %0d %0d %0d %0d %0d", f("A"), f("B"), f("BB"), f("LONGER"), f("Z"), f(""));
+    case (s) "A": $display("A"); "B": $display("B"); default: $display("other"); endcase
+    s = "none";
+    unique case (s) "A": $display("A"); "none": $display("none"); endcase
+  end
+endmodule
+`), ['1 2 2 3 0 0', 'B', 'none']);
+});

@@ -58,3 +58,31 @@ test("'{…} in a Verilog file: Check Syntax names it SystemVerilog", () => {
   assert.deepEqual(hdlCheck({ path: 'tb.v', sources: [{ path: 'tb.v', text: tb }] }).diags.map(d => `${d.severity}: ${d.message}`),
     ["warning: SystemVerilog construct ''{…}' in a Verilog file: rename it .sv"]);
 });
+
+// #9157: return '{…} takes its function's type, as an assignment's target (IEEE 1800-2017 10.9, 13.4.1): before, it was
+// refused (UVM's uvm_lru_cache::evict, for its regular expressions, #9140)
+test("#9157 return '{…}: a queue's, a struct's, a fixed array's; a queue's {…}; a typedef of a class's, an extern method's", () => {
+  assert.deepEqual(run(`module tb;
+  typedef int q_t[$];
+  typedef struct { int a; byte b; } s_t;
+  typedef int a3_t[3];
+  function automatic q_t q(bit e); if (e) return '{}; return '{1, 2}; endfunction
+  function automatic s_t s(); return '{a: 5, b: 6}; endfunction
+  function automatic a3_t a(); return '{default: 9}; endfunction
+  function automatic q_t cat(int x, int y); return {x, y, x}; endfunction
+  class B #(type D = int); typedef D od[$]; endclass
+  class C #(type D = int) extends B #(D);
+    extern function od f(bit e);
+  endclass
+  function C::od C::f(bit e); if (e) return '{}; return '{D'(4)}; endfunction
+  initial begin
+    C #(int) c; s_t r; a3_t x; q_t y, z;
+    c = new; r = s(); x = a(); y = cat(7, 8);
+    z = q(0); $display("%0d %0d %0d", q(1).size(), z.size(), z[1]);
+    $display("%0d %0d %0d %0d", r.a, r.b, x[0], x[2]);
+    $display("%0d %0d %0d", y.size(), y[1], y[2]);
+    z = c.f(0); $display("%0d %0d %0d", c.f(1).size(), z.size(), z[0]);
+  end
+endmodule
+`), ['0 2 2', '5 6 9 9', '3 8 7', '0 1 4']);
+});

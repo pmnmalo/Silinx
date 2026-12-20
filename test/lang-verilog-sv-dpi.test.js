@@ -242,3 +242,38 @@ endmodule`;
   // (x doubled: 0, 2, 4, 6; their sum 12)
   assert.deepEqual(run(sv, new Map()).log, ['12 6']);
 });
+
+// #9140: a package's imported C functions (import "DPI-C" among its items, as UVM's dpi/ files declare them); the
+// simulator's own C functions, UVM's command line and regular expressions, run with no C file of the project; a chandle
+// declared by an import, but refused at a call to the project's C
+test('#9140 a package\'s import "DPI-C"; UVM\'s C functions the simulator\'s own; a chandle to the project\'s C refused', () => {
+  const sv = `package p;
+  import "DPI-C" function string uvm_dpi_get_next_arg_c(int init);
+  import "DPI-C" function string uvm_dpi_get_tool_name_c();
+  import "DPI-C" function bit uvm_re_compexecfree(string re, string str, bit deglob, output int exec_ret);
+  import "DPI-C" function chandle uvm_re_comp(string re, bit deglob);
+endpackage
+module tb;
+  import p::*;
+  initial begin
+    string a; int r; bit ok;
+    a = uvm_dpi_get_next_arg_c(1);
+    while (a != "") begin $display("arg %s", a); a = uvm_dpi_get_next_arg_c(0); end
+    ok = uvm_re_compexecfree("*.drv", "env.drv", 1, r);
+    $display("%s %0d %0d", uvm_dpi_get_tool_name_c(), ok, r);
+  end
+endmodule`;
+  const lib = compile([{ path: 'tb.sv', text: sv }]), d = elaborate(lib, 'tb');
+  assert.deepEqual([...lib.errors, ...d.diags].map(x => `${x.line}: ${x.message}`), [], 'no diagnostics');
+  const sim = new Simulator(d, { plusargs: ['UVM_TESTNAME=t', 'V'] });
+  sim.run(1e6);
+  assert.deepEqual(sim.log.map(e => (e.kind === 'print' ? e.text : `${e.kind}: ${e.text}`)), ['arg +UVM_TESTNAME=t', 'arg +V', 'Silinx 1 0']);
+  const C = 'int *mk(int v) { static int x; x = v; return &x; }\n';
+  const tb = `module tb;
+  import "DPI-C" function chandle mk(int v);
+  chandle h;
+  initial h = mk(3);
+endmodule`;
+  assert.deepEqual(run(tb, new Map([['m.c', C]])).log.slice(0, 1),
+    ['error: import "DPI-C" function mk: a chandle passed to the project\'s C or returned by it is not supported yet (in tb/initial_4)']);
+});

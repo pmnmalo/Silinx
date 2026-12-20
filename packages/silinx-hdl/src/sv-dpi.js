@@ -9,20 +9,23 @@
 // 3: a vector of more than 64 bits is an array of 32-bit words (svBitVecVal *, its least significant word first; its x
 // and z bits 0; or svLogicVecVal *, IEEE 1800's aval and bval words, 4-state), a fixed-size unpacked array a C array (its
 // left element C's [0]), a dynamic array's or a queue's an open array (svOpenArrayHandle, read by svSize,
-// svGetArrElemPtr1…), an output string a const char **.
+// svGetArrElemPtr1…), an output string a const char **. UVM's C functions are the simulator's own (sv-dpi-builtin.js,
+// #9140).
 import { ElabError, bindLvalue, elabType } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
 import { boundFunction } from './elab-call.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import * as V from './values.js';
+import { BUILTIN } from './sv-dpi-builtin.js';
 
-// a type's C side: 'int', 'real', 'string', 'wide' (an integral value of more than 64 bits), 'array' (a fixed-size
-// unpacked array of integral values or reals) or 'open' (a dynamic array's or a queue's); null when the DPI takes none
+// a type's C side: 'handle' (a chandle: declared, the simulator's own C's alone, #9140), 'int', 'real', 'string',
+// 'wide' (an integral value of more than 64 bits), 'array' (a fixed-size unpacked array of integral values or reals) or
+// 'open' (a dynamic array's or a queue's); null when the DPI takes none
 const integral = t => ['logic', 'int', 'enum'].includes(t.kind);
-const kindOf = t => (t.kind === 'real' ? 'real' : t.kind === 'str' ? 'string' : integral(t) ? (t.w <= 64 ? 'int' : 'wide')
+const kindOf = t => (t.cls?.builtin === 'chandle' ? 'handle' : t.kind === 'real' ? 'real' : t.kind === 'str' ? 'string' : integral(t) ? (t.w <= 64 ? 'int' : 'wide')
   : t.kind === 'array' && !t.fields && t.len > 0 && ['int', 'real'].includes(kindOf(t.elem)) ? 'array'
   : t.kind === 'queue' && ['int', 'real'].includes(kindOf(t.elem)) ? 'open' : null);
-const scalar = t => ['int', 'real', 'string'].includes(kindOf(t));
+const scalar = t => ['int', 'real', 'string', 'handle'].includes(kindOf(t));
 const typeText = t => (t.kind === 'array' ? (t.unconstrained || !t.len ? 'an open array' : t.elem.kind === 'array' ? 'an array of arrays' : `an array of ${typeText(t.elem).replace(/^an? /, '')}s`)
   : t.kind === 'queue' ? (t.dyn ? 'a dynamic array' : 'a queue') : t.w > 64 ? `a ${t.w}-bit value` : `a ${t.kind === 'str' ? 'string' : t.kind}`);
 const TAKES = 'the DPI takes integral values (svBitVecVal * or svLogicVecVal * over 64 bits), real, string and arrays of integral values of 64 bits or fewer or reals (fixed-size: a C array; dynamic: an open array)';
@@ -87,8 +90,10 @@ const fromC = (r, t) => {
 
 /** An imported function's or task's call: its C function's result (its output arguments the C's values). */
 export function evalDpi(n, ctx) {
-  const dpi = ctx.sim?.opts.dpi;
-  if (!dpi) throw new SimError(`${n.what}: no C file of the project defines ${n.cname}() (the DPI runs the project's C files on Silinx's C interpreter)`);
+  const own = BUILTIN[n.cname], dpi = ctx.sim?.opts.dpi;   // (UVM's C: the simulator's own, #9140)
+  if (!dpi && !own) throw new SimError(`${n.what}: no C file of the project defines ${n.cname}() (the DPI runs the project's C files on Silinx's C interpreter)`);
+  // (a chandle: declared, as UVM's imports declare it, but not passed to the project's C nor returned by it yet)
+  if (!own && [n.t, ...n.args.map(a => a.t)].some(t => kindOf(t) === 'handle')) throw new SimError(`${n.what}: a chandle passed to the project's C or returned by it is not supported yet`);
   const args = n.args.map((a, k) => {
     const v = toC(evalE(a, ctx), a.t);
     if (!n.outs[k]) return v;
@@ -99,7 +104,7 @@ export function evalDpi(n, ctx) {
     const ps = x.fn.params, val = evalE({ k: 'call', fn: x.fn, args: cargs.map((c, k) => ({ k: 'c', val: fromC(c, ps[k].t), t: ps[k].t })), t: x.fn.retT, loc: x.loc }, ctx);
     return x.fn.retT && x.fn.retT.kind !== 'void' && val != null ? toC(val, x.fn.retT) : null;
   }]));
-  const r = dpi.call(n.cname, args, exports);
+  const r = own ? own(ctx.sim, args.map(a => (a?.out ? a.value : a))) : dpi.call(n.cname, args, exports);
   // (its printf's: the console's, as $write's, a line ended by its '\n')
   if (r.output) ctx.sim.print(r.output.endsWith('\n') ? r.output.slice(0, -1) : r.output, r.output.endsWith('\n'));
   if (r.error) throw new SimError(`${n.what}: ${r.error}`);

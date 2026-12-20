@@ -47,12 +47,10 @@ uiTest('#8665 Simulate Behavioral Model: a UVM test bench, the library added; it
   assert.deepEqual(lines.filter((l) => /k-(warning|error|failure)/.test(l.cls)).map((l) => l.text), [], 'no warning in SSim');
   const con = (await page.consoleText()).split('\n');
   assert.ok(con.includes('Using Accellera\'s UVM library (uvm-core 2020.3.1, IEEE 1800.2-2020)'), con.join('\n'));
-  // (SSim's prints mirrored there: UVM's own reports, its two warnings of UVM_NO_DPI and its summary's counts; none of
-  // Silinx's)
+  // (SSim's prints mirrored there: UVM's own reports and its summary's counts, no warning: neither Silinx's nor UVM's,
+  // its C the simulator's, #9140)
   assert.deepEqual(con.filter((t) => /WARNING|ERROR/.test(t)), [
-    'UVM_WARNING base/uvm_root.svh(549) @ 0: reporter [NO_DPI_USED] We are thinking of removing support for UVM_NO_DPI.  Please try this test without it and evaluate the impact',
-    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
-    'UVM_WARNING :    2', 'UVM_ERROR :    0',
+    'UVM_WARNING :    0', 'UVM_ERROR :    0',
   ]);
 });
 

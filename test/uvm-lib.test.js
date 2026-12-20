@@ -72,7 +72,7 @@ test('#8665 the pinned tarball: its files, the sources it adds, its includes all
   assert.ok(files['LICENSE.txt'].includes('Apache License'));
   assert.ok(files['NOTICE.txt'].includes('Accellera'));
   const sources = uvmSources(files);
-  assert.deepEqual(sources[0], { path: UVM_PKG_PATH, text: '`define UVM_NO_DPI\n`include "uvm_pkg.sv"\n', role: 'library', incdir: 'uvm/src' });
+  assert.deepEqual(sources[0], { path: UVM_PKG_PATH, text: '`define UVM_HDL_NO_DPI\n`include "uvm_pkg.sv"\n', role: 'library', incdir: 'uvm/src' });
   assert.equal(sources.length, 182);
   assert.ok(sources.slice(1).every(s => s.header && s.role === 'library' && s.path.startsWith('uvm/src/')));
   // (every `include the library makes found, and the whole library read: no error, since #8665 part 2k, #9053; no
@@ -82,7 +82,8 @@ test('#8665 the pinned tarball: its files, the sources it adds, its includes all
 });
 
 // (part 3: a test run by run_test, its phases, an objection raised and dropped, uvm_info and the report's summary in the
-// console, no warning of Silinx's; the library's own two warnings, of UVM_NO_DPI, as any simulator without its C prints)
+// console, no warning: neither Silinx's nor the library's, its C for the command line and regular expressions the
+// simulator's, #9140)
 test('#8665 a UVM test runs: run_test, the phases, an objection, uvm_info, the report summary, $finish when it drops', async () => {
   const { uvmLibraryFiles } = await import('../server/uvm-lib.js');
   const tb = `\`include "uvm_macros.svh"
@@ -111,14 +112,12 @@ endmodule
   assert.ok(lines.includes('Accellera:1800.2:UVM:2020.3.1'));
   assert.deepEqual(lines.slice(lines.indexOf('UVM_INFO @ 0: reporter [RNTST] Running test my_test...')), [
     'UVM_INFO @ 0: reporter [RNTST] Running test my_test...',
-    'UVM_INFO base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled',
-    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
     'UVM_INFO tb.sv(9) @ 0: uvm_test_top [TEST] hello from run_phase',
     'UVM_INFO base/uvm_report_server.svh(1009) @ 10: reporter [UVM/REPORT/SERVER] ',
     '--- UVM Report Summary ---', '', '** Report counts by severity',
-    'UVM_INFO :    4', 'UVM_WARNING :    2', 'UVM_ERROR :    0', 'UVM_FATAL :    0',
+    'UVM_INFO :    3', 'UVM_WARNING :    0', 'UVM_ERROR :    0', 'UVM_FATAL :    0',
     '** Report counts by id',
-    '[NO_DPI_USED]     1', '[NO_VISIT_CHECK]     1', '[RNTST]     1', '[TEST]     1', '[UVM/COMP/NAMECHECK]     1', '[UVM/RELNOTES]     1', '',
+    '[RNTST]     1', '[TEST]     1', '[UVM/RELNOTES]     1', '',
     'simulation finished ($finish) at 10 ns',
   ]);
   assert.equal(r.status.now, 10000);
@@ -155,9 +154,9 @@ async function runAdder(text) {
 }
 const SUMMARY = (info, errors, sb) => [
   '--- UVM Report Summary ---', '', '** Report counts by severity',
-  `UVM_INFO :    ${info}`, 'UVM_WARNING :    2', `UVM_ERROR :    ${errors}`, 'UVM_FATAL :    0',
+  `UVM_INFO :    ${info}`, 'UVM_WARNING :    0', `UVM_ERROR :    ${errors}`, 'UVM_FATAL :    0',
   '** Report counts by id',
-  '[NO_DPI_USED]     1', '[NO_VISIT_CHECK]     1', '[RNTST]     1', `[SB]     ${sb}`, '[UVM/COMP/NAMECHECK]     1', '[UVM/RELNOTES]     1', '',
+  '[RNTST]     1', `[SB]     ${sb}`, '[UVM/RELNOTES]     1', '',
   'simulation finished ($finish) at 100 ns',
 ];
 
@@ -165,11 +164,9 @@ test('#9087 a UVM test bench: sequence, sequencer, driver, monitor, scoreboard, 
   const { r, lines } = await runAdder(ADDER_TB);
   assert.deepEqual(lines, [
     'UVM_INFO @ 0: reporter [RNTST] Running test add_test...',
-    'UVM_INFO base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled',
-    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
     'UVM_INFO tb.sv(88) @ 100: uvm_test_top.env.sb [SB] 4 right, 0 wrong',
     'UVM_INFO base/uvm_report_server.svh(1009) @ 100: reporter [UVM/REPORT/SERVER] ',
-    ...SUMMARY(4, 0, 1),
+    ...SUMMARY(3, 0, 1),
   ]);
   assert.equal(r.status.now, 100000);
 });
@@ -188,7 +185,7 @@ test('#9087 the UVM test bench\'s adder made wrong: its scoreboard says each wro
     assert.equal(+s, +a + +b + 1, l);
   }
   assert.ok(lines.includes('UVM_INFO tb.sv(88) @ 100: uvm_test_top.env.sb [SB] 0 right, 4 wrong'));
-  assert.deepEqual(lines.slice(-SUMMARY(4, 4, 5).length), SUMMARY(4, 4, 5));
+  assert.deepEqual(lines.slice(-SUMMARY(3, 4, 5).length), SUMMARY(3, 4, 5));
 });
 
 // (part 4c, #9087: the factory's overrides, by type and by name, for a type and for an instance's path; uvm_config_db's
@@ -208,13 +205,11 @@ async function runTb(file) {
 test('#9087 the factory\'s overrides, uvm_config_db\'s wildcards, a sequence item\'s print, sprint, clone, compare and copy', async () => {
   assert.deepEqual(await runTb('uvm-factory-tb.sv'), [
     'UVM_INFO @ 0: reporter [RNTST] Running test t...',
-    'UVM_INFO base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled',
-    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
     'type item2',
     '-------------------------------------',
     'Name     Type             Size  Value',
     '-------------------------------------',
-    'x        item2            -     @270 ',
+    'x        item2            -     @264 ',
     '  addr   integral         8     \'h5a ',
     '  op     op_e             32    WR   ',
     '  tag    string           5     hello',
@@ -223,11 +218,11 @@ test('#9087 the factory\'s overrides, uvm_config_db\'s wildcards, a sequence ite
     '    [1]  integral         32    \'h2  ',
     '    [2]  integral         32    \'h3  ',
     '-------------------------------------',
-    'x: (item2@270) { addr: \'h5a  op: WR  tag: hello  q: { [0]: \'h1  [1]: \'h2  [2]: \'h3  } } ',
+    'x: (item2@264) { addr: \'h5a  op: WR  tag: hello  q: { [0]: \'h1  [1]: \'h2  [2]: \'h3  } } ',
     '',
     'cmp 1',
     'UVM_INFO base/uvm_comparer.svh(576) @ 0: reporter [MISCMP] Miscompare for x.addr: lhs = \'h5a : rhs = \'h1',
-    'UVM_INFO base/uvm_comparer.svh(528) @ 0: reporter [MISCMP] 1 Miscompare(s) for object x@270 vs. x@288',
+    'UVM_INFO base/uvm_comparer.svh(528) @ 0: reporter [MISCMP] 1 Miscompare(s) for object x@264 vs. x@282',
     'cmp 0',
     'copy 90 hello 3',
     'comp comp2 4 7',
@@ -235,16 +230,13 @@ test('#9087 the factory\'s overrides, uvm_config_db\'s wildcards, a sequence ite
     '--- UVM Report Summary ---',
     '',
     '** Report counts by severity',
-    'UVM_INFO :    5',
-    'UVM_WARNING :    2',
+    'UVM_INFO :    4',
+    'UVM_WARNING :    0',
     'UVM_ERROR :    0',
     'UVM_FATAL :    0',
     '** Report counts by id',
     '[MISCMP]     2',
-    '[NO_DPI_USED]     1',
-    '[NO_VISIT_CHECK]     1',
     '[RNTST]     1',
-    '[UVM/COMP/NAMECHECK]     1',
     '[UVM/RELNOTES]     1',
     '',
     'simulation finished ($finish) at 0 ns',
@@ -254,12 +246,10 @@ test('#9087 the factory\'s overrides, uvm_config_db\'s wildcards, a sequence ite
 test('#9087 the field macros\' arrays, real and object fields and flags, a class\'s own do_* methods, an override by name, the factory\'s print', async () => {
   assert.deepEqual(await runTb('uvm-fields-tb.sv'), [
     'UVM_INFO @ 0: reporter [RNTST] Running test t...',
-    'UVM_INFO base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled',
-    'UVM_WARNING base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked',
     '---------------------------------------',
     'Name     Type            Size  Value   ',
     '---------------------------------------',
-    'a        pkt             -     @241    ',
+    'a        pkt             -     @235    ',
     '  d      da(integral)    2     -       ',
     '    [0]  integral        32    \'h4     ',
     '    [1]  integral        32    \'h5     ',
@@ -269,18 +259,18 @@ test('#9087 the field macros\' arrays, real and object fields and flags, a class
     '  aa     aa(int,string)  1     -       ',
     '    [x]  int             32    \'h7     ',
     '  r      real            64    1.500000',
-    '  o      sub             -     @242    ',
+    '  o      sub             -     @236    ',
     '    k    integral        32    \'d9     ',
     '---------------------------------------',
     'deep 1 same 1 cmp 1',
     'UVM_INFO base/uvm_comparer.svh(576) @ 0: reporter [MISCMP] Miscompare for a.o.k: lhs = 9 : rhs = 1',
-    'UVM_INFO base/uvm_comparer.svh(528) @ 0: reporter [MISCMP] 1 Miscompare(s) for object a@241 vs. a@257',
+    'UVM_INFO base/uvm_comparer.svh(528) @ 0: reporter [MISCMP] 1 Miscompare(s) for object a@235 vs. a@251',
     'cmp 0',
     'mine2 v=12',
     '---------------------------',
     'Name  Type      Size  Value',
     '---------------------------',
-    'm     mine2     -     @264 ',
+    'm     mine2     -     @258 ',
     '  v   integral  32    \'hc  ',
     '---------------------------',
     '12 1',
@@ -296,7 +286,7 @@ test('#9087 the field macros\' arrays, real and object fields and flags, a class
     '  --------------  -------------',
     '  mine            mine2',
     '',
-    'All types registered with the factory: 144 total',
+    'All types registered with the factory: 146 total',
     '  Type Name',
     '  ---------',
     '  mine',
@@ -313,16 +303,13 @@ test('#9087 the field macros\' arrays, real and object fields and flags, a class
     '--- UVM Report Summary ---',
     '',
     '** Report counts by severity',
-    'UVM_INFO :    6',
-    'UVM_WARNING :    2',
+    'UVM_INFO :    5',
+    'UVM_WARNING :    0',
     'UVM_ERROR :    0',
     'UVM_FATAL :    0',
     '** Report counts by id',
     '[MISCMP]     2',
-    '[NO_DPI_USED]     1',
-    '[NO_VISIT_CHECK]     1',
     '[RNTST]     1',
-    '[UVM/COMP/NAMECHECK]     1',
     '[UVM/FACTORY/PRINT]     1',
     '[UVM/RELNOTES]     1',
     '',
@@ -404,4 +391,69 @@ test('#8665 the local server: the tarball downloaded once, checked, kept; refuse
     if (old === undefined) delete process.env.SILINX_UVM_CACHE; else process.env.SILINX_UVM_CACHE = old;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// #9140: UVM's command line, uvm_cmdline_processor, reads the run's plusargs (the simulator's own C for its DPI,
+// packages/silinx-hdl/src/sv-dpi-builtin.js): +UVM_VERBOSITY (a wrong one UVM's warning), +UVM_TIMEOUT, +UVM_MAX_QUIT_COUNT,
+// +uvm_set_config_int, +uvm_set_verbosity, +uvm_set_severity, +uvm_set_action and +uvm_set_type_override applied, with
+// UVM's own lines; no warning but the wrong verbosity's
+const OPTS_TB = `\`include "uvm_macros.svh"
+module tb;
+  import uvm_pkg::*;
+  class my_test extends uvm_test;
+    \`uvm_component_utils(my_test)
+    int n = 1;
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    function void build_phase(uvm_phase phase);
+      uvm_bitstream_t v;
+      if (uvm_config_db#(uvm_bitstream_t)::get(this, "", "n", v)) n = v;
+    endfunction
+    task run_phase(uvm_phase phase);
+      phase.raise_objection(this);
+      \`uvm_info("TEST", $sformatf("n is %0d", n), UVM_LOW)
+      \`uvm_info("HIGH", "a detail", UVM_HIGH)
+      \`uvm_error("E1", "first")
+      \`uvm_error("E2", "second")
+      #100;
+      phase.drop_objection(this);
+    endtask
+  endclass
+  initial run_test("my_test");
+endmodule
+`;
+test('#9140 UVM\'s command line options from the plusargs: verbosity, timeout, quit count, a config setting, an id\'s verbosity', { timeout: 600000 }, async () => {
+  const { uvmLibraryFiles } = await import('../server/uvm-lib.js');
+  const lib = uvmSources(await uvmLibraryFiles());
+  // (each run's lines after the release notes, to the report server's, then how it finished)
+  const run = plusargs => {
+    const r = simulate([...lib, { path: 'tb.sv', text: OPTS_TB }], 'tb', { plusargs });
+    assert.deepEqual(r.errors, []);
+    const lines = r.sim.log.map(e => e.text), from = lines.indexOf('      (Specify +UVM_NO_RELNOTES to turn off this notice)') + 2;
+    return [...lines.slice(from, lines.findIndex(l => /\[UVM\/REPORT\/SERVER\]/.test(l)) + 1), lines.at(-1)];
+  };
+  const RUN = 'UVM_INFO @ 0: reporter [RNTST] Running test my_test...', N1 = 'UVM_INFO tb.sv(14) @ 0: uvm_test_top [TEST] n is 1';
+  const HIGH = 'UVM_INFO tb.sv(15) @ 0: uvm_test_top [HIGH] a detail', E1 = 'UVM_ERROR tb.sv(16) @ 0: uvm_test_top [E1] first';
+  const E2 = 'UVM_ERROR tb.sv(17) @ 0: uvm_test_top [E2] second', END = 'UVM_INFO base/uvm_report_server.svh(1009) @ 100: reporter [UVM/REPORT/SERVER] ';
+  const FIN = 'simulation finished ($finish) at 100 ns';
+  assert.deepEqual(run([]), [RUN, N1, E1, E2, END, FIN]);
+  assert.deepEqual(run(['UVM_VERBOSITY=UVM_HIGH']), [RUN, N1, HIGH, E1, E2, END, FIN]);
+  assert.deepEqual(run(['UVM_VERBOSITY=LOUD']), [
+    "UVM_WARNING base/uvm_cmdline_report.svh(114) @ 0: reporter [ILLVERB] Illegal verbosity value 'LOUD', converted to default of UVM_MEDIUM.",
+    RUN, N1, E1, E2, END, FIN]);
+  assert.deepEqual(run(['UVM_TIMEOUT=50,NO']), [RUN,
+    "UVM_INFO @ 0: reporter [TIMOUTSET] '+UVM_TIMEOUT=50,NO' provided on the command line is being applied.", N1, E1, E2,
+    'UVM_FATAL base/uvm_phase_hopper.svh(588) @ 50: reporter [PH_TIMEOUT] Explicit timeout of 50 hit, indicating a probable testbench issue',
+    'UVM_INFO base/uvm_report_server.svh(1009) @ 50: reporter [UVM/REPORT/SERVER] ', 'simulation finished ($finish) at 50 ns']);
+  assert.deepEqual(run(['UVM_MAX_QUIT_COUNT=1,NO']), [RUN,
+    "UVM_INFO @ 0: reporter [MAXQUITSET] '+UVM_MAX_QUIT_COUNT=1,NO' provided on the command line is being applied.", N1, E1,
+    'UVM_INFO base/uvm_report_server.svh(1009) @ 0: reporter [UVM/REPORT/SERVER] ', 'simulation finished ($finish) at 0 ns']);
+  assert.deepEqual(run(['uvm_set_config_int=uvm_test_top,n,7', 'uvm_set_verbosity=uvm_test_top,HIGH,UVM_HIGH,run']), [RUN,
+    'UVM_INFO @ 0: reporter [UVM_CMDLINE_PROC] Applying config setting from the command line: +uvm_set_config_int=uvm_test_top,n,7',
+    'UVM_INFO tb.sv(14) @ 0: uvm_test_top [TEST] n is 7', HIGH, E1, E2, END, FIN]);
+  assert.deepEqual(run(['uvm_set_severity=uvm_test_top,E1,UVM_ERROR,UVM_WARNING', 'uvm_set_action=uvm_test_top,E2,UVM_ERROR,UVM_NO_ACTION']),
+    [RUN, N1, 'UVM_WARNING tb.sv(16) @ 0: uvm_test_top [E1] first', END, FIN]);
+  // (a type override: applied at the root's build phase, after run_test made the test, as UVM does)
+  assert.deepEqual(run(['uvm_set_type_override=my_test,uvm_test']), [RUN,
+    'UVM_INFO @ 0: reporter [UVM_CMDLINE_PROC] Applying type override from the command line: +uvm_set_type_override=my_test,uvm_test',
+    N1, E1, E2, END, FIN]);
 });

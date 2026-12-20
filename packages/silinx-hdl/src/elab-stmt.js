@@ -206,7 +206,9 @@ function bindStmt0(E, s, loc) {
     case 'exit': case 'next': return { k: s.kind, c: s.cond ? bindExpr(E, s.cond, null, loc) : null, loc, label: s.label };
     // the return type is the expected type of aggregates and of character / enumeration literals
     case 'return': {
-      const v = s.value ? bindExpr(E, s.value, E.retT && !E.retT.unconstrained && (s.value.op === 'aggregate' || E.retT.char || E.retT.kind === 'enum') ? E.retT : null, loc) : null;
+      // (an assignment pattern, '{…}, or a queue's {…}: the function's type, as an assignment's target's, #9157)
+      const typed = v => v.op === 'aggregate' || v.op === 'pattern' || (v.op === 'concat' && E.retT.kind === 'queue') || E.retT.char || E.retT.kind === 'enum';
+      const v = s.value ? bindExpr(E, s.value, E.retT && !E.retT.unconstrained && typed(s.value) ? E.retT : null, loc) : null;
       return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
     }
     case 'null': return { k: 'null', loc };
