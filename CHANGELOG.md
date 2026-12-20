@@ -64,6 +64,9 @@ In detail:
   "Simulate Behavioral Model", a step the tasks layout does not show; in Portuguese too.
 - **The Pico examples' test follows Check Bench's count (#9204):** `test/processor-examples-pico.test.js` expects its
   benches' `1 device, 0 cables`, as the other processor examples' since #9169.
+- **The Files view's Undo / Redo test waits for each step (#9205):** `test/ui/projects.test.js` clicks the toolbar's Redo,
+  and presses Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y, once the history has settled: a slow runner's Redo came before its Undo was
+  done, and found nothing to redo (16.0.2's tag CI).
 
 ## 16.0.2
 
