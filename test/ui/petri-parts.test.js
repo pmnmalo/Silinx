@@ -101,3 +101,33 @@ uiTest('#3218 the Petri net editor\'s toolbar (petri-toolbar.js): its tools, Del
   await page.click(`${ED} .tb-more-btn`);
   assert.deepEqual(await ev((ed) => [...document.querySelectorAll(`${ed} .tb-more-menu button`)].map((b) => b.textContent)), ['∑ Analysis', 'PNML ⇩', 'PNML ⇧']);
 });
+
+// #9171: a transition's name where its arcs leave it clear (its right; t2's, an arc arriving over its right and one leaving
+// over its left, above its bar), each name with a halo of the canvas's colour
+uiTest('#9171 Petri net: a transition\'s name clear of its arcs, with a halo', E, async (page) => {
+  const net = { ...newPetri('ring', 'vhdl'),
+    places: [{ id: 'p1', name: 'p1', x: 100, y: 150, tokens: 1 }, { id: 'p2', name: 'p2', x: 300, y: 150, tokens: 0 }],
+    transitions: [{ id: 't1', name: 't1', x: 200, y: 80 }, { id: 't2', name: 't2', x: 200, y: 220 }],
+    arcs: [{ id: 'a1', from: 'p1', to: 't1' }, { id: 'a2', from: 't1', to: 'p2' }, { id: 'a3', from: 'p2', to: 't2' }, { id: 'a4', from: 't2', to: 'p1' }] };
+  await makeProject(env, { name: 'PnLabels', top: '', files: { 'xc3s250e/src/ring.pn.json': JSON.stringify(net, null, 2) } });
+  await page.openProject('PnLabels');
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/ring.pn.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:xc3s250e/src/ring.pn.json' && document.querySelectorAll(`${ed} .pn-trans`).length === 2, [ED], { what: 'the Petri net editor' });
+  // (each name's box against its bar's: t1's right of it, t2's above it, centred)
+  const where = await page.eval((ed) => [...document.querySelectorAll(`${ed} .pn-trans`)].map((g) => {
+    const bar = g.querySelector('.pn-bar').getBoundingClientRect(), n = g.querySelector('.pn-name'), r = n.getBoundingClientRect();
+    return [n.textContent, r.left >= bar.right ? 'right' : r.bottom <= bar.top ? 'above' : 'other', n.getAttribute('text-anchor') ?? 'start'];
+  }), ED);
+  assert.deepEqual(where, [['t1', 'right', 'start'], ['t2', 'above', 'middle']]);
+  // (no arc's line over t2's name: none of the arcs' lines' points inside its box)
+  const crossed = await page.eval((ed) => {
+    const r = document.querySelector(`${ed} .pn-trans[data-id=t2] .pn-name`).getBoundingClientRect();
+    return [...document.querySelectorAll(`${ed} .pn-arc-line`)].some((p) => {
+      const L = p.getTotalLength(), M = p.getScreenCTM();
+      return Array.from({ length: 41 }, (_, k) => p.getPointAtLength(L * k / 40).matrixTransform(M)).some((q) => q.x >= r.left && q.x <= r.right && q.y >= r.top && q.y <= r.bottom);
+    });
+  }, ED);
+  assert.equal(crossed, false);
+  assert.deepEqual(await page.eval((ed) => { const s = getComputedStyle(document.querySelector(`${ed} .pn-trans .pn-name`)); return [s.paintOrder, s.strokeWidth]; }, ED), ['stroke', '3px']);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});

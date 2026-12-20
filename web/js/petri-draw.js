@@ -3,7 +3,7 @@
 // their guards and pulses, the arc being drawn, the simulation's enabled and fired transitions), the view's transform
 // and the panels and toolbar it refreshes.
 import { PLACE_R, TRANS_H, TRANS_W, enabledTransitions, initialMarking } from '/core/petri.js';
-import { arcGeometry } from '/core/petri-geometry.js';
+import { arcGeometry, transitionLabelSide } from '/core/petri-geometry.js';
 import { formatOutputs } from '/core/fsm.js';
 import { sv } from './petri-editor.js';
 import { t as tr } from './i18n.js';
@@ -69,10 +69,17 @@ export function mountPetriDraw(ctx) {
       const g = sv('g', { class: `pn-trans${isSel ? ' sel' : ''}${cls}${arcFrom() === t.id ? ' from' : ''}`, 'data-kind': 'transition', 'data-id': t.id });
       // (while trying it, what a click does: its tip, not a hint line, #8138)
       if (sim()) g.append(sv('title', {}, tr('Click an enabled transition (green: its guard is true) to fire it.')));
+      // (its name and label where its arcs leave them clear, its right unless an arc crosses it there, #9171; a name's
+      // width about 7.5 units a character, the bold 12px's)
+      const side = transitionLabelSide(M(), t, String(t.name ?? '').length * 7.5);
+      const [name, guard] = side === 'left' ? [{ x: t.x - TRANS_W / 2 - 5, y: t.y - 6, 'text-anchor': 'end' }, { x: t.x - TRANS_W / 2 - 5, y: t.y + 10, 'text-anchor': 'end' }]
+        : side === 'above' ? [{ x: t.x, y: t.y - TRANS_H / 2 - 6, 'text-anchor': 'middle' }, { x: t.x, y: t.y + TRANS_H / 2 + 14, 'text-anchor': 'middle' }]
+        : side === 'below' ? [{ x: t.x, y: t.y + TRANS_H / 2 + 14, 'text-anchor': 'middle' }, { x: t.x, y: t.y + TRANS_H / 2 + 28, 'text-anchor': 'middle' }]
+        : [{ x: t.x + TRANS_W / 2 + 5, y: t.y - 6 }, { x: t.x + TRANS_W / 2 + 5, y: t.y + 10 }];
       g.append(sv('rect', { x: t.x - TRANS_W / 2, y: t.y - TRANS_H / 2, width: TRANS_W, height: TRANS_H, class: 'pn-bar' }),
-        sv('text', { x: t.x + TRANS_W / 2 + 5, y: t.y - 6, class: 'pn-name' }, t.name));
+        sv('text', { ...name, class: 'pn-name' }, t.name));
       const lbl = [t.guard ? `[${t.guard}]` : '', formatOutputs(t.outputs) ? `/ ${formatOutputs(t.outputs)}` : ''].filter(Boolean).join(' ');
-      if (lbl) g.append(sv('text', { x: t.x + TRANS_W / 2 + 5, y: t.y + 10, class: 'pn-guard' }, lbl));
+      if (lbl) g.append(sv('text', { ...guard, class: 'pn-guard' }, lbl));
       world.append(g);
     }
     renderSide();

@@ -42,3 +42,46 @@ export function arcGeometry(m, arc) {
   const path = q => (bend ? `M${p1.x},${p1.y} Q${c.x},${c.y} ${q.x},${q.y}` : `M${p1.x},${p1.y} L${q.x},${q.y}`);
   return { d: path(end), hit: path(p2), p1, c, p2, end, mid, lab };
 }
+
+// how many of the net's arcs at transition t cross the box `b` ({ x0, y0, x1, y1 }): each arc's line or curve sampled
+function arcsAcross(m, t, b) {
+  let n = 0;
+  for (const a of m.arcs) {
+    if (a.from !== t.id && a.to !== t.id) continue;
+    const G = arcGeometry(m, a);
+    if (!G) continue;
+    for (let k = 0; k <= 24; k++) {
+      const s = k / 24, u = 1 - s;
+      const p = { x: u * u * G.p1.x + 2 * u * s * G.c.x + s * s * G.p2.x, y: u * u * G.p1.y + 2 * u * s * G.c.y + s * s * G.p2.y };
+      if (p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1) { n++; break; }
+    }
+  }
+  return n;
+}
+
+/** The places a transition's name may take, in the order they are tried: its right, as always, its left, above and below. */
+export const LABEL_SIDES = ['right', 'left', 'above', 'below'];
+
+/**
+ * Where transition t's name (and its label) is drawn (#9171): the first of LABEL_SIDES that the fewest of its arcs cross
+ * (its right unless an arc crosses it there, which one arriving from the upper right does: the name was hidden under it);
+ * `width`, the name's width (drawing units). Its box: { x0, y0, x1, y1 }, about 16 units high.
+ */
+export function transitionLabelSide(m, t, width) {
+  const across = (side) => arcsAcross(m, t, labelBox(t, side, width));
+  let best = LABEL_SIDES[0], least = across(best);
+  for (const side of LABEL_SIDES.slice(1)) {
+    if (!least) break;
+    const n = across(side);
+    if (n < least) { best = side; least = n; }
+  }
+  return best;
+}
+
+/** The box transition t's name of width `width` takes at `side` (one of LABEL_SIDES): the drawing's units. */
+export function labelBox(t, side, width) {
+  if (side === 'right') return { x0: t.x + TRANS_W / 2 + 3, x1: t.x + TRANS_W / 2 + 7 + width, y0: t.y - 18, y1: t.y - 2 };
+  if (side === 'left') return { x0: t.x - TRANS_W / 2 - 7 - width, x1: t.x - TRANS_W / 2 - 3, y0: t.y - 18, y1: t.y - 2 };
+  const y = side === 'above' ? t.y - TRANS_H / 2 - 4 : t.y + TRANS_H / 2 + 16;
+  return { x0: t.x - width / 2 - 2, x1: t.x + width / 2 + 2, y0: y - 14, y1: y + 2 };
+}
