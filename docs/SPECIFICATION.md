@@ -3810,7 +3810,7 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `check_drawing` on the bench (Check Bench; `check_system`, #4700, removed with no alias, #7925) | describes the bench and runs the check, as Check Bench |
 | `simulate` (a bench) | the existing tool: `top` the bench (a bench of several devices' by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its devices a and b alone, and with `controls` the Try it Properties' devices (#5581) |
 | `set_process_properties` `try_nodes` | the devices the bench's Try it runs, the Try it Properties (#5581; `emulate_nodes` before #8051, no alias) |
-| `run_process` `firmware` | compiles an Arduino device's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 device's C with XC16 |
+| `run_process` `firmware` | compiles an Arduino device's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 device's C with XC16; its `node` a device's label, `*` every one, none a single device project's board (#9166, as `get_report` `memory` takes it) |
 | `run_process` `build`, `check_drawing`'s `plan` | the bench's build plan, its devices not up to date built (#5489) |
 | `check_drawing` with `boards` | the connected boards matched to the devices by USB id, as Connected Boards (#5489) |
 | `program_board` with `device` | programs a device's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
@@ -3819,7 +3819,7 @@ Later:
 
 | Tool | What it does |
 |---|---|
-| `try_it` | runs the bench, pressing, setting and reading each device (its `controls`) |
+| `try_it` | runs the bench, pressing, setting and reading each device (its `controls`); a device named by its label, as the bench shows it, or by its part's id on the bench (`F1`, #9166) |
 
 A tool that sets a device simulated or real waits for hardware in the loop (planned, not built).
 

@@ -51,6 +51,17 @@ async function systemOfProject(name) {
   return { file: 'silinx.json', model: r.model, own: true };
 }
 
+// the label of the bench's part `id` (its id in bench.circ.json, F1), or null: no such part, or no bench read
+async function labelOfPart(name, id) {
+  const text = await P.readFile(name, BENCH_PATH).catch(() => null);
+  if (text == null) return null;
+  const { benchDevices } = await import('../core/bench-shape.js');
+  let doc;
+  try { doc = JSON.parse(text); } catch { return null; }
+  const d = benchDevices(doc).find(x => x.id === id);
+  return d ? d.label ?? d.id : null;
+}
+
 // a device of the project run on its board (`id`), on its model `model` (an FPGA's of a bench); or the whole bench
 async function tryBoard(name, { device, bench, controls = [], type, time_ns: timeNs, pause = false, debug = [], model, vga_image: vgaImage, engines = {}, timing = {}, watch = {}, scopes = null }) {
   if (!Array.isArray(controls)) throw toolError('controls: a list of { node, control, on | value, at_ns }');
@@ -74,6 +85,8 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
     }
     return simulateSystem(name, s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as: 'Try it: bench' });
   }
+  // (a device by its label, as the bench shows it, or by its part's id there, F1, #9166: the same device)
+  if (!s.model.nodes.some(x => x.id === device)) device = await labelOfPart(name, device) ?? device;
   const n = s.model.nodes.find(x => x.id === device);
   if (!n) throw toolError(`device: no device '${device}' in the project '${name}' (${s.model.nodes.filter(x => DEVICE_KINDS.includes(x.kind)).map(x => x.id).join(', ') || 'none'})`);
   if (!DEVICE_KINDS.includes(n.kind)) throw toolError(`device: ${device} is a ${n.kind}, no device: its Try it is its file's (try_it file)`);
@@ -124,7 +137,7 @@ export const TRY_IT_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       file: STR('A drawing (.asm/.fsm/.sch/.circ/.regs.json), a part (.silinx-part.json) or a program (.asm, .s, .c, .ino, .cpp, .py).'),
-      device: STR('A device\'s id (an FPGA, a microcontroller), run on its board.'),
+      device: STR('A device (an FPGA, a microcontroller), run on its board: its label, as the bench shows it (icebreaker, uno), or its part\'s id on the bench (F1).'),
       bench: { type: ['boolean', 'string'], description: 'The whole bench (true, or its file, bench.circ.json); one with no device, its circuit stepped by cycles.' },
       cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['number', 'string', 'boolean'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us, an oscilloscope\'s view (OSC1.tdiv: 0.002, OSC1.on2: false, OSC1.key: v2-up).' },
       transactions: { type: 'array', items: { type: 'object' }, description: 'A register map\'s: { op: write|read|set, reg|addr, value|bytes, count, wstrb }' },
