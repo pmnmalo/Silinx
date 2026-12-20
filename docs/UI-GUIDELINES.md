@@ -488,6 +488,10 @@ and their places (`test/ui/emu-boards.test.js`).
   pinch's smooth zoom about the pointer (Safari's pinch too: its gesture events, #4296), a trackpad's scroll pans, two fingers on a touch screen, the middle button and
   Space drag the view; none of them starts a tool. A new editor or viewer of a drawing wires them and joins
   `test/ui/view-gestures.test.js`.
+- **A drawing's names read clear of its lines** (#9171): a name is placed where the lines that meet its item leave it clear,
+  and drawn with a halo of the canvas's colour where a line still passes; a Petri net transition's name (and its guard)
+  on its right as before, else its left, above or below its bar, the first that the fewest of its arcs cross
+  (`core/petri-geometry.js` transitionLabelSide).
 - **A tree with folder rows** (the side panel's Files page, #8383): an item under a folder row shows its own name
   (`debounce.v`), never its path (`nexys2/src/debounce.v`), the indent saying where it is; its full path is its row's
   tooltip (`title`) and its data (`data-file`), which its actions, selection and tests use. An item at the root shows its name.

@@ -15,6 +15,8 @@
 .petri-editor .pn-trans.ready .pn-bar { fill: var(--asm-ok); stroke: var(--asm-ok); cursor: pointer; }
 .petri-editor .pn-trans.fired .pn-bar { stroke: var(--pn-hot); stroke-width: 3; }
 .petri-editor .pn-name { fill: var(--asm-fg); font: 700 12px system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; }
+/* (a name over an arc still read: a halo of the canvas's colour around its letters, #9171) */
+.petri-editor .pn-name, .petri-editor .pn-guard { paint-order: stroke; stroke: var(--asm-bg); stroke-width: 3px; stroke-linejoin: round; }
 .petri-editor .pn-guard, .petri-editor .pn-outs { fill: var(--asm-muted); font: 11px var(--asm-mono); pointer-events: none; }
 .petri-editor .pn-cap { fill: var(--asm-muted); font: 10px var(--asm-mono); pointer-events: none; }
 .petri-editor .pn-arc { cursor: pointer; }
