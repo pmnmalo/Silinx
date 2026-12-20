@@ -145,6 +145,10 @@ test('#8051 try_it engines: an FPGA on the event-driven engine, its timing gener
   const co = await ok({ project: 'bl', device: 'basys2', time_ns: 1e6 });
   assert.deepEqual([co.text.split('\n')[0], co.data.boards.basys2.leds, co.data.warnings], ['Try it: basys2: 1 ms simulated.', [0], []], 'compiled, not divided: still off');
   assert.equal(await err({ project: 'bl', device: 'basys2', time_ns: 1e6, engines: { nexys2: 'event' } }), "try_it: engines: 'nexys2' is not an FPGA of the run (basys2)");
+  // (#9166: the device by its part's id on the bench, F1, as by its label: the same run; another id refused, the labels named)
+  const byId = await ok({ project: 'bl', device: 'F1', time_ns: 1e6 });
+  assert.deepEqual([byId.text.split('\n')[0], byId.data.boards.basys2.leds], ['Try it: basys2: 1 ms simulated.', [0]]);
+  assert.equal(await err({ project: 'bl', device: 'F9', time_ns: 1e6 }), "try_it: device: no device 'F9' in the project 'bl' (basys2)");
 });
 
 // (#8051 phase 3c) an FPGA board's rotary encoder, serial port's RX and power switch by try_it's controls: on the Starter
