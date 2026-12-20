@@ -161,7 +161,7 @@ export function simulateSettingsOf(pj, sys) {
  *  them: ['UVM_TESTNAME=t', 'V'] (#9118). */
 export const plusargList = text => String(text ?? '').split(/\s+/).filter(Boolean).map(a => a.slice(1));
 /** Why `text` cannot be a run's plusargs, or null: each word begins with + and names something. */
-export const plusargsRefusal = text => (typeof text !== 'string' ? 'plusargs: a text, as a simulator\'s command line takes them (+UVM_TESTNAME=my_test +UVM_VERBOSITY=UVM_HIGH)'
+const plusargsRefusal = text => (typeof text !== 'string' ? 'plusargs: a text, as a simulator\'s command line takes them (+UVM_TESTNAME=my_test +UVM_VERBOSITY=UVM_HIGH)'
   : text.split(/\s+/).filter(Boolean).every(a => /^\+[^+\s]/.test(a)) ? null : `plusargs: each begins with + and a name (${text.split(/\s+/).find(a => a && !/^\+[^+\s]/.test(a))})`);
 
 /** A simulation's seed: a whole number from 1 to 2^32 - 1 (#8695). */
