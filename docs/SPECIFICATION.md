@@ -1684,6 +1684,20 @@ default, #8695): set by a test bench's *Simulation Properties…* (the Simulatio
 empty space's, SSim's; its *Random seed*, *New Seed*; empty: none) and by the MCP's `set_process_properties` (`simulation: { seed }`, null: none); Simulate Behavioral Model and the MCP's
 `simulate` run with it, their first line `Random seed: N`. VHDL's `uniform` keeps its own seed variables.
 
+A simulation has **plusargs** too (#9118, IEEE 1800-2017 21.6), as a simulator's command line gives them:
+`$test$plusargs("s")` is 1 when one begins with `s` (without its `+`), else 0; `$value$plusargs("NAME=%d", v)` is 1 when
+one begins with the format's text before its `%`, its rest read into `v` as `$sscanf` reads it (`%d`, `%b`, `%o`, `%h`,
+`%x`, `%c`; `%s` all of it), the first that matches; else 0, `v` as it was. None by default: both 0. They are the
+project's **Simulation Properties' plusargs** (silinx.json's `system.simulate.plusargs`, a text such as
+`+UVM_TESTNAME=my_test +UVM_VERBOSITY=UVM_HIGH`, its spaces made one; each word begins with `+` and a name, else
+refused, "plusargs: each begins with + and a name (w)"; none: left out): set by the same *Simulation Properties…*
+(its *Plusargs*; empty: none) and by `set_process_properties` (`simulation: { plusargs }`, `''` or null: none);
+Simulate Behavioral Model and `simulate` run with them, their line `Plusargs: …` after the seed's. The regression does
+not take them (a plan's item is its own run). UVM reads `+UVM_TESTNAME` so (its run without its C, `UVM_NO_DPI`, reads
+it with `$value$plusargs`, saying `NO_DPI_TSTNAME`): the test it names runs, not `run_test`'s argument. UVM's other
+options (`+UVM_VERBOSITY`, `+UVM_TIMEOUT`…) its command line processor reads through its C, which Silinx's run leaves
+out: they do nothing yet (#9140).
+
 ## SystemVerilog's test benches
 
 A test bench in SystemVerilog may use the language's verification part (IEEE 1800, #8664), taken in phases: its dynamic
@@ -1869,8 +1883,8 @@ including file's messages name the including file.
 - **What UVM's run needs** (#8665, IEEE 1800-2017 21.3, 7.8, 9.3.2, 15.5, 6.19): `$sscanf(s, fmt, v, …)` reads `s` by
   `fmt`'s conversions, `%d` (its sign too), `%b`, `%o`, `%h` / `%x` (an x or z digit kept), `%s` (a word, up to white
   space) and `%c`, into the variables in turn, white space in `fmt` skipping any; its value the number of variables
-  assigned, -1 when `s` ends before the first. `$test$plusargs` and `$value$plusargs` are 0: a simulation is given no
-  plusargs. `foreach (m[k, i])` runs over an associative array's keys and each element's indexes, its array reached
+  assigned, -1 when `s` ends before the first. `$test$plusargs` and `$value$plusargs` read the
+  run's plusargs (#9118: the Simulation Properties', below). `foreach (m[k, i])` runs over an associative array's keys and each element's indexes, its array reached
   through a path too (`foreach (h.f().m[k])`); `foreach (s[i])` over a string's characters. `{n{s}}` repeats a string a
   number of times known as it runs (none when 0). A class's `event` property is triggered (`->h.e`), waited on
   (`@(h.e)`, `wait (h.e.triggered)`) and assigned (`a.e = b.e`: one event then, both handles'). A wait on a class's

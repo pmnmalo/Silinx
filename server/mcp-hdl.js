@@ -320,12 +320,13 @@ export const HDL_TOOLS = [
       // a long run in bounded memory, no recording's limit); with a VCD, every change (the recording's limit then)
       const shown = new Set(wanted.map(n => byPath.get(n) ?? byPath.get(String(n).toLowerCase())));
       const waveTail = vcd ? null : sig => (shown.has(sig) ? maxChanges : 1);
-      // (the project's Simulation Properties: its breakpoints, its run's seed, #6650, #8695)
-      const { simulateSettingsOf } = await import('../core/bench-alone.js');
-      const { breakpoints, seed } = simulateSettingsOf(await P.readProject(name), { nodes: [] });
+      // (the project's Simulation Properties: its breakpoints, its run's seed and plusargs, #6650, #8695, #9118)
+      const { simulateSettingsOf, plusargList } = await import('../core/bench-alone.js');
+      const { breakpoints, seed, plusargs } = simulateSettingsOf(await P.readProject(name), { nodes: [] });
       if (seed) head.push(`Random seed: ${seed}`);
+      if (plusargs) head.push(`Plusargs: ${plusargs}`);
       const files = await dataFiles(name, simSrcs), dpi = dpiEngine(files);   // (the DPI's C, #8852)
-      const sim = new Simulator(design, { ...(seed ? { seed } : {}), files, ...(dpi ? { dpi } : {}), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
+      const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: plusargList(plusargs) } : {}), files, ...(dpi ? { dpi } : {}), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
       if (forces) for (const line of applyForces(sim, design, forces)) head.push(line);
       // (its coverage, #8661: the behavioural model's, core/coverage.js)
       const covered = model === 'behavioral' && coverage !== 'off' ? await import('../core/coverage.js') : null;

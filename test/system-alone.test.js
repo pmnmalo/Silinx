@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX, SEED_MAX } from '../core/bench-alone.js';
+import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX, SEED_MAX, plusargList } from '../core/bench-alone.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { checkSystem } from '../core/bench-check.js';
@@ -190,6 +190,24 @@ test('#6257 a System\'s run time: one check (Simulation Properties\', its dialog
   assert.equal(SIMULATE_MS_MAX, 10000);
   assert.deepEqual([0.001, 1, 100, 10000, '30'].map(runTimeRefusal), [null, null, null, null, null]);
   assert.deepEqual([0, -1, 10000.5, 20000, 'x', '', null, undefined, NaN].map(runTimeRefusal), Array(9).fill(why));
+});
+
+test('#9118 the Simulation Properties\' plusargs: kept as a command line takes them, spaces made one, read as the simulator takes them; left out when none; a word with no + refused', () => {
+  const sys = { nodes: [] }, pj = { name: 'p' };
+  const set = withSimulateSettings(pj, sys, { plusargs: '  +UVM_TESTNAME=my_test   +UVM_VERBOSITY=UVM_HIGH\n+V ' });
+  assert.deepEqual(set, { name: 'p', system: { simulate: { plusargs: '+UVM_TESTNAME=my_test +UVM_VERBOSITY=UVM_HIGH +V' } } });
+  assert.equal(simulateSettingsOf(set, sys).plusargs, '+UVM_TESTNAME=my_test +UVM_VERBOSITY=UVM_HIGH +V');
+  assert.deepEqual(plusargList(simulateSettingsOf(set, sys).plusargs), ['UVM_TESTNAME=my_test', 'UVM_VERBOSITY=UVM_HIGH', 'V']);
+  assert.equal(simulateSettingsOf(pj, sys).plusargs, '');
+  assert.deepEqual(plusargList(''), []);
+  // (the seed kept beside them; none again: left out)
+  assert.deepEqual(withSimulateSettings(set, sys, { seed: 5 }).system, { simulate: { plusargs: '+UVM_TESTNAME=my_test +UVM_VERBOSITY=UVM_HIGH +V', seed: 5 } });
+  for (const none of ['', '  ', null]) assert.deepEqual(withSimulateSettings(set, sys, { plusargs: none }), { name: 'p' }, String(none));
+  assert.deepEqual(withSimulateSettings(pj, sys, { plusargs: '+A B' }), { error: 'plusargs: each begins with + and a name (B)' });
+  assert.deepEqual(withSimulateSettings(pj, sys, { plusargs: '+ +A' }), { error: 'plusargs: each begins with + and a name (+)' });
+  assert.deepEqual(withSimulateSettings(pj, sys, { plusargs: 7 }), { error: 'plusargs: a text, as a simulator\'s command line takes them (+UVM_TESTNAME=my_test +UVM_VERBOSITY=UVM_HIGH)' });
+  // (silinx.json's that is no plusargs: none)
+  for (const odd of ['A', 3, '+ok x']) assert.equal(simulateSettingsOf({ system: { simulate: { plusargs: odd } } }, sys).plusargs, '', String(odd));
 });
 
 test('#8695 the Simulation Properties\' seed: kept, read, left out when none; refused out of 1 to 2^32 - 1; a seed of silinx.json out of range read as none', () => {

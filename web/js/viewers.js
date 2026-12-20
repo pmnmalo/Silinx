@@ -249,12 +249,14 @@ async function runSimulationInner(mod, model, stale) {
   if (model) lib.errors = lib.errors.filter(e => !/redefined/.test(e.message));
   const design = elaborate(lib, mod);
   const files = await readDataFiles();
-  // (the run's seed, Simulate Behavioral Model's Process Properties, #8695)
-  const { seed } = (await import('/core/bench-alone.js')).simulateSettingsOf(S.project, { nodes: [] });
+  // (the run's seed and plusargs, Simulate Behavioral Model's Process Properties, #8695, #9118)
+  const BA = await import('/core/bench-alone.js');
+  const { seed, plusargs } = BA.simulateSettingsOf(S.project, { nodes: [] });
   if (seed) R.log(`Random seed: ${seed}`);
+  if (plusargs) R.log(`Plusargs: ${plusargs}`);
   // (the DPI's C, when the project has some: its engine loaded then, #8852)
   const dpi = [...files.keys()].some(p => /\.c$/i.test(p)) ? (await import('/core/sv-dpi-c.js')).dpiEngine(files) : null;
-  const sim = new Simulator(design, { ...(seed ? { seed } : {}), files, ...(dpi ? { dpi } : {}) });
+  const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: BA.plusargList(plusargs) } : {}), files, ...(dpi ? { dpi } : {}) });
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
   coverage?.trackCoverage(mod, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665)

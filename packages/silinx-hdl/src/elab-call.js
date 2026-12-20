@@ -205,8 +205,8 @@ export function bindVlogCall(E, e, expect, loc) {
       }
       case '$bits': { const t = T(0); return cI(t.kind === 'array' && !t.fields ? t.len * t.elem.w : t.w); }
       case '$sscanf': return svClasses(ElabError, loc).bindScan(E, e.args, loc);
-      // (no command-line plusargs: none given, #8665)
-      case '$test$plusargs': case '$value$plusargs': A(0); return cI(0);
+      // (the run's plusargs, Simulate's Simulation Properties, #9118)
+      case '$test$plusargs': case '$value$plusargs': return svClasses(ElabError, loc).bindPlusargs(E, name, e.args, loc);
       case '$typename': return { k: 'str', value: svClasses(ElabError, loc).typeName(T(0)), t: STR };   // (IEEE 1800-2017 20.6.1, #8665)
       // array queries (IEEE 1800-2017 20.7) of dimension d (1: the first unpacked one, or the
       // first packed one of a vector)
