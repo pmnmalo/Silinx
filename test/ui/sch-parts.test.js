@@ -41,7 +41,7 @@ uiTest('#405 schematic editor parts: the toolbar, the palette, Select All and De
   // ---- the toolbar: its buttons in order, the edits right after the drawing tools (no Undo / Redo: the main toolbar's, #2505); the
   // zooms, then Keep connections between separators (#1733); the menu last (#2208); Add Graphics after Add I/O Marker (#2593)
   assert.deepEqual(await ev((ed) => [...document.querySelectorAll(`${ed} .se-toolbar [data-act]`)].map((b) => b.dataset.act)),
-    ['select', 'wire', 'net', 'io', 'graphics', 'rotate', 'mirror', 'mirrorv', 'delete', 'zin', 'zout', 'fit', 'check', 'sim', 'more', 'rewire', 'relayout']);
+    ['select', 'wire', 'net', 'io', 'graphics', 'rotate', 'mirror', 'mirrorv', 'delete', 'zin', 'zout', 'fit', 'check', 'sim', 'more', 'rewire', 'relayout', 'handwritten']);
   assert.deepEqual(await ev((ed) => [...document.querySelector(`${ed} .se-toolbar`).children].map((e) => e.dataset.act || (e.classList.contains('se-sep') ? '|' : e.className.match(/se-(keep|curved)/)?.[1])).filter(Boolean).slice(9, 16)),
     ['|', 'zin', 'zout', 'fit', '|', 'keep', '|']);
   assert.deepEqual(await ev((ed) => [...document.querySelector(`${ed} .se-toolbar`).children].slice(3, 10).map((e) => e.dataset.act || (e.classList.contains('se-sep') ? '|' : e.className))),
