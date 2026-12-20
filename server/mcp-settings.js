@@ -359,7 +359,7 @@ export const SETTINGS_TOOLS = [
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
       try_nodes: { type: ['array', 'null'], items: { type: 'string' }, description: 'Try it Properties\': the devices the bench\'s Try it runs (id@model; null: all; [] refused, as the dialog refuses none ticked).' },
       emulator: { type: 'object', description: 'Try it\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode } }.' },
-      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all; [] refused), ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints (its VHDL and Verilog lines\'), seed ($random\'s; null: none), plusargs (\'+UVM_TESTNAME=my_test +UVM_VERBOSITY=UVM_HIGH\', $test$plusargs\'s and $value$plusargs\'s; \'\' or null: none) }.' },
+      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all), ms, stimulus, breakpoints: [{ file, line }] }; another project\'s Simulate { breakpoints, seed (null: none), plusargs (\'+UVM_TESTNAME=t +X\'; null: none) }.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, try_nodes: nodes, simulation, emulator }) {

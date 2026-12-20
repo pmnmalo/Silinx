@@ -37,7 +37,7 @@ export const SIM_PT = {
   '$random and $urandom draw from it; empty: none.': '$random e $urandom tiram dela; vazio: nenhuma.',
   'Simulation Properties: no random seed.': 'Propriedades da Simulação: sem semente aleatória.',
   // its plusargs (#9118)
-  'Plusargs:': 'Plusargs:',
+  'Plusargs:': 'Argumentos plus:',
   '$test$plusargs and $value$plusargs read them: +UVM_TESTNAME=my_test; empty: none.': '$test$plusargs e $value$plusargs leem-nos: +UVM_TESTNAME=my_test; vazio: nenhum.',
   'Simulation Properties: no plusargs.': 'Propriedades da Simulação: sem plusargs.',
   // the Test Bench Wizard's handshake (web/js/tbwizard-handshake.js, #8696)
