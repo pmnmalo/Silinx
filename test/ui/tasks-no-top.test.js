@@ -61,6 +61,25 @@ uiTest('#1224 Tasks ▸ Implement with no top module: said so, Set Top Module…
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV });
 
+// #9162: a project with no device on its bench (a Circuit project's) has no flow, whatever its top: the Implementation tab
+// says why, as the menus' items do, with no Set Top Module… (it said "No top module is set" and offered one before)
+uiTest('#9162 Implementation with no device on the bench: the reason, no Set Top Module…; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'NoDevImpl', start: 'circuit', files: {} });
+  await page.setViewport(1366, 768);
+  await tasksInterface(page);
+  await page.openProject('NoDevImpl');
+  await page.implementation();
+  await page.waitFor(() => !!document.querySelector('#procs .task-no-top')?.getClientRects().length, [], { what: 'the note' });
+  const said = () => page.eval(() => { const n = document.querySelector('#procs .task-no-top'); return [n.querySelector('p').textContent, !!n.querySelector('button')]; });
+  assert.deepEqual(await said(), ['Place an FPGA on the bench to implement or program it', false]);
+  assert.deepEqual(await rows(page), [], 'no processes');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor(() => document.querySelector('#procs .task-no-top p')?.textContent.startsWith('Coloque'), [], { what: 'Portuguese' });
+  assert.deepEqual(await said(), ['Coloque uma FPGA na bancada para a implementar ou programar', false]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { build: DEV });
+
 // #1422, #8051: with no top module nothing to try: the device's Try it off (Emulate's side panel said so before, with Set
 // Top Module…, until the Emulate task went, #8051: Implement's says it, above); Implement's Set Top Module… chooses one,
 // its Try it then on, in Implement's tree too
