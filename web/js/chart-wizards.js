@@ -97,6 +97,8 @@ function transitionsTable(states, transitions) {
     transitions.forEach((t, k) => {
       const from = select(opts, t.from), to = select(opts, t.to);
       from.classList.add('cw-tfrom'); to.classList.add('cw-tto');
+      // (their own width, the longest state's name, not the grid's 100% of a cell the Condition leaves none of, #9161)
+      from.style.width = to.style.width = 'auto';
       from.setAttribute('data-no-i18n', ''); to.setAttribute('data-no-i18n', '');
       const cond = h('input', { type: 'text', class: 'cw-tcond', value: t.cond, placeholder: 'always', spellcheck: 'false', style: { width: '100%', boxSizing: 'border-box' } });
       from.addEventListener('change', () => { t.from = from.value; });

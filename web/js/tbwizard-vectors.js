@@ -23,7 +23,8 @@ export function mountVectorsPage(ctx) {
   const isZ = t => !String(t ?? '').trim() || /^z+$/i.test(String(t).trim());
   const cell = (row, side, p) => {
     row[side] ||= {};
-    const inp = h('input', { type: 'text', class: `tbw-cell tbw-${side}`, 'data-port': p.name, value: row[side][p.name] ?? '', placeholder: side === 'exp' ? '–' : side === 'drv' ? 'Z' : '0'.repeat(Math.min(p.width, 8)), style: { width: `${Math.max(3, Math.min(p.width, 16)) + 2}ch`, fontFamily: 'var(--mono, monospace)' } });
+    // (its digits, up to 16, and one more, beside its padding and border: 20px, not two digits' width, #9163)
+    const inp = h('input', { type: 'text', class: `tbw-cell tbw-${side}`, 'data-port': p.name, value: row[side][p.name] ?? '', placeholder: side === 'exp' ? '–' : side === 'drv' ? 'Z' : '0'.repeat(Math.min(p.width, 8)), style: { width: `calc(${Math.max(3, Math.min(p.width, 16)) + 1}ch + 20px)`, fontFamily: 'var(--mono, monospace)' } });
     // a released bidirectional port (Z / empty): the design drives the bus in this vector
     const tint = () => { if (side === 'drv') inp.style.background = isZ(inp.value) ? 'var(--release-bg)' : 'var(--drive-bg)'; };
     tint();

@@ -62,6 +62,8 @@ uiTest('Test Bench Wizard, the vectors page: typed in, a bad value refused, expe
   await page.waitFor(() => /filled in from the current design/.test(document.querySelector('.dlg-overlay').textContent), [], { what: 'expected values filled in' });
   assert.deepEqual(await rowsOf(page), [['01', '10', '0', '11', '0'], ['11', '11', '1', '11', '1'], ['00', '01', '1', '10', '0']]);
   assert.equal(await note(page), '3 vector(s), 3 with expected values');
+  // each field holds its port's digits, none clipped (#9163)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tbw-table input')].filter((i) => i.scrollWidth > i.clientWidth).map((i) => i.value)), []);
   await page.click('.dlg-overlay .btn', { text: 'Clear Expected' });
   assert.deepEqual(await rowsOf(page), [['01', '10', '0', '', ''], ['11', '11', '1', '', ''], ['00', '01', '1', '', '']]);
   await page.click('.dlg-overlay .btn', { text: 'Fill Expected from Current Design' });
