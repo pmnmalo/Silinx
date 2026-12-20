@@ -21,12 +21,10 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { EXPORTED_PARTS } from '../core/kicad-export.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { addPart } from '../core/circuit-edit.js';
-import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { designChecks } from '../core/lint.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/index.js';
 
 // (the development build's channel: the boards are the Systems', #5202; a release's set where it is tested)
-setBuildChannel('dev');
 
 // (the boards' connectors: an FPGA board's own I/O's pins after them left out, #8931: test/board-io-pins.test.js's)
 const connectors = (d) => (d.kind === 'board' ? { ...d, pins: d.pins.filter((q) => !q.onboard) } : d);
@@ -615,14 +613,8 @@ test('#5215 #6834 a board alone on its bench: nothing said (it works on its own)
   assert.equal(partDef('fpga-basys2').pins.filter((p) => p.supply && p.dir === 'vcc').length, 4);
 });
 
-test('#5215 #8938 the boards in a release: listed and added, a single device\'s (the instruments not); in the development build added (A1)', () => {
+test('#5215 #8938 the boards listed and added (A1), in every build (#9159)', () => {
   const m = newCircuit('c');
-  setBuildChannel('release');
-  try {
-    assert.deepEqual([partsList().filter((x) => x.kind === 'board').length, partsList().some((x) => x.kind === 'node')], [69, false]);
-    assert.equal(addPart(m, { type: 'arduino-uno', at: [0, 30] }).id, 'A1');
-    assert.deepEqual(addPart(m, { type: 'terminal', at: [0, 90] }), { error: `terminal: ${SYSTEMS_OFF}` });
-  } finally { setBuildChannel('dev'); }
   assert.equal(partsList().filter((x) => x.kind === 'board').length, 69);   // (the iCEstick and its + VGA, #8365)   // (the MSP430 LaunchPads, #6648)   // (the Pico 2 W, #7038)   // (the Blue Pill and the Nucleo-F401RE, #6647)   // (the BBC micro:bit v2, #6646)   // (the Pico 2, #6644)   // (the ESP32-C3's and ESP32-S3's DevKits, #6645)   // (the Tang Nano 1K and its + VGA, #6984)   // (the Tang Nano 4K and its + VGA, #6961)   // (RealDigital's Boolean Board and Urbana, #6883)   // (the Tang Primer Docks and their + VGA, #6902)   // (the Colorlight i5, #6899)   // (the Tang Nano 20K, #6641)   // (the OrangeCrab and its + VGA, #6893)   // (the GateMate + VGA, #6760)   // (the Arty A7, #6635)   // (the Cmod A7, #6636)   // (the UPduino v3, #6638)   // (the Terasic boards, #6755)   // (the + VGA boards, #6753)   // (the GateMate Evaluation Board, #6748; the Arty S7 and the EDGE Spartan 6, #6750; the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
   const r = addPart(m, { type: 'arduino-uno', at: [0, 30] });
   assert.deepEqual([r.id, r.model.parts.at(-1)], ['A1', { id: 'A1', type: 'arduino-uno', x: 0, y: 30 }]);

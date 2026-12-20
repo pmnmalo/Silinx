@@ -101,8 +101,6 @@ test('#6321 off the Uno (unpowered): its display and buzzer off, its LEDs off', 
 
 test('#6321 placed or moved near an Uno, the shield goes onto it; the Uno moved carries it; off the board, its own place', async () => {
   const E = await import('../core/circuit-edit.js');
-  const { setBuildChannel } = await import('../core/build-channel.js');
-  setBuildChannel('dev');
   let m = { parts: [{ id: 'U1', type: 'arduino-uno', x: 20, y: 10 }], wires: [] };
   // (dropped 2 steps off: onto the Uno; 4 off: where it was dropped)
   const a = E.addPart(m, { type: 'mfs', at: [22, 9] });

@@ -1,13 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What a project's circuits may hold. Since #6906 (no project modes: a project is what its bench holds, core/bench-shape.js)
-// no mode refuses a part: a device placed on the bench makes the project a single device, a second one multi-device (in
-// the development build alone, #5202: a release refuses it). The boards, shields and instruments go on the project's bench
+// no mode refuses a part: a device placed on the bench makes the project a single device, a second one multi-device. The boards, shields and instruments go on the project's bench
 // and its circuits (#7716: the bench's sub-circuits, at the root, its src/, the Library), never in a device's circuit (an
 // FPGA design's module, #6809). (Before, #6590: a Circuit project's circuits
 // no board, a single device project's one board and no instrument.) Isomorphic module.
 import { partDef, partDefOf } from './circuit-parts.js';
 import { BENCH_PATH } from './bench-doc.js';
-import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { systemOnBench } from './project-devices.js';
 import { deviceDir } from './import-source.js';
 
@@ -16,8 +14,6 @@ const kindOf = (type) => partDef(type)?.kind ?? null;
 // the parts that go on a project's bench alone (#6809): a board, a shield on a board, an instrument (a System's node)
 // (a device's own chip, #6840, as a board)
 const BENCH_ONLY = ['board', 'chip', 'node', 'shield'];
-// (a device: a board, a chip, an instrument)
-const DEVICES = ['board', 'chip', 'node'];
 const benchOnlyText = (path) => `only the project's bench (${BENCH_PATH}) and its circuits hold boards, shields and instruments, not a device's circuit (${String(path).split('/').pop()})`;
 // a path's first folder, the root's own (src, sim, lib…) none
 const deviceFolder = (path) => { const s = String(path ?? '').split('/'); return s.length > 1 && !/^(src|sim|constraints|lib|labs|build)$/i.test(s[0]) ? s[0] : null; };
@@ -32,18 +28,11 @@ export function benchPlace(path, pj = null) {
 }
 
 /** Why a part of `type` cannot be placed on a circuit `m` (its model: its parts) of a project, or null (#6906: the bench
- *  deciding what the project is, core/bench-shape.js). `path`: the circuit's (#6809: its bench's alone holds a board), unknown when null. A second device, a
- *  multi-device project's, is refused in a release (#5202): `devices` the project's flattened bench's once the part is
- *  placed (#7716, core/bench-flatten.js benchDeviceCount: its sub-circuits' too), else the circuit's own counted. */
-export function partRefusal(type, m = null, path = null, { inBench = benchPlace(path), devices = null } = {}) {
+ *  deciding what the project is, core/bench-shape.js). `path`: the circuit's (#6809: its bench's alone holds a board), unknown when null. */
+export function partRefusal(type, m = null, path = null, { inBench = benchPlace(path) } = {}) {
   const k = kindOf(type), title = partDef(type)?.title ?? type;
   // (#7716: the bench's circuits too, `inBench` (benchPlace))
   if (path != null && !inBench && BENCH_ONLY.includes(k)) return `${title}: ${benchOnlyText(path)}`;
-  if (systemsOn()) return null;
-  // (a release's single device, #5202: `devices` the flattened bench's once it is placed, core/bench-flatten.js
-  // benchDeviceCount, a circuit holding devices too, #7716; else the circuit's own)
-  const more = devices != null ? devices > 1 : (m?.parts ?? []).some((p) => DEVICES.includes(kindOf(p.type)));
-  if ((DEVICES.includes(k) && (k === 'node' || more)) || (more && devices != null && /^module:/i.test(String(type)))) return `${title}: a second device on the bench: ${SYSTEMS_OFF}`;
   return null;
 }
 

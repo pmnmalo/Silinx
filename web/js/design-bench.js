@@ -9,7 +9,6 @@ import { benchBadge } from './task-hierarchy.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
-import { systemsOn } from '/core/build-channel.js';
 import { mcuBoard, BENCH_PATH } from '/core/bench-doc.js';
 import { inLibrary, LIBRARY_NODE } from '/core/bench-layout.js';
 import { boardShortName } from '/core/devices.js';
@@ -52,7 +51,7 @@ const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assemb
 // (its rows named by the tree, the bench's and the Library's, #7429: drawn again in the new language)
 onLanguageChange(() => { if (devicesInFolders() || document.querySelector('#hier .row[data-key="library"]')) import('./design.js').then(m => m.renderHierarchy()); });
 
-/** Whether the open project's bench holds its devices each in its folder (and Systems are on in this build, #5202): by
+/** Whether the open project's bench holds its devices each in its folder: by
  *  what its bench holds (#7925, core/bench-devices.js benchLoneOf: not one FPGA whose sources sit in its folder's src/); a
  *  project read without its bench, or whose bench holds no device yet, by the devices it was read with (#7956: a new multi-device project's empty bench its System's, its Cable tool and a board placed its node;
  *  its Design pane the bench's own modules all the same, renderSystem's). */
@@ -127,7 +126,7 @@ export function newSourcePlace(dir, node = null) {
   if (node === LIBRARY_NODE.id) return devicePlace({ nodes: [LIBRARY_NODE] }, { id: LIBRARY_NODE.id, dir, preferred: S.project?.preferredLanguage });
   // (by what its bench holds, #7925: a lone FPGA's sources in its folder's src/, else its devices', each in its folder)
   const lone = benchLoneOf(S.project, viewed());
-  if (lone === undefined ? !devicesInFolders() : lone || !systemsOn()) return null;
+  if (lone === undefined ? !devicesInFolders() : lone) return null;
   const sel = panes.sel;
   if (lone === null) {
     const nodes = benchNodesOf(S.project, viewed()), id = node ?? sel?.node ?? nodeOfPath(sel?.file, nodes.map(n => n.id));

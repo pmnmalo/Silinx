@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as P from './projects.js';
 import { withPlaces } from './project-places.js';
 import { orderExamples } from '../core/examples.js';
-import { offeredExamples, requestStart } from '../core/project-start.js';
+import { requestStart } from '../core/project-start.js';
 import { mountAssets } from './asset-routes.js';
 import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, relaySources, trustedTypesReportOnly, workerCsp } from './csp.js';
 import { configDir, relayConfig } from './toolchain.js';
@@ -21,7 +21,6 @@ import { tightenConfigFolder, tightenedMessage } from './config-folder.js';
 import { attachRelay } from './collab-relay.js';
 import { partsScope } from './parts-scope.js';
 import { sendError } from './http-errors.js';
-import { channelScript } from './build-channel.js';
 import { VERSION } from '../core/version.js';
 import { ISOLATION_HEADERS } from '../core/cross-origin.js';
 import { textTag } from '../core/text-tag.js';
@@ -200,8 +199,6 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
     const reportOnly = trustedTypesReportOnly();
     if (csp) res.set({ 'Content-Security-Policy': csp, ...(reportOnly ? { 'Content-Security-Policy-Report-Only': reportOnly } : {}) });
   };
-  // the build's channel for the page (#5202: web/build-channel.js, the server's own)
-  app.get('/build-channel.js', (req, res) => res.type('text/javascript').set('Cache-Control', 'no-store').send(channelScript()));
   app.use('/', express.static(path.join(ROOT, 'web'), { setHeaders }));
   mountAssets(app, ROOT);
 
@@ -305,10 +302,9 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   }));
   api.get('/projects/:p/sources', wrap(req => P.readSources(req.params.p)));
   // the examples, in the order the interface lists them (gates first: core/examples.js)
-  // (the System example only where Systems are on, #5202)
-  api.get('/templates', wrap(() => offeredExamples(orderExamples(fs.readdirSync(P.EXAMPLES_DIR, { withFileTypes: true })
+  api.get('/templates', wrap(() => orderExamples(fs.readdirSync(P.EXAMPLES_DIR, { withFileTypes: true })
     .filter(d => d.isDirectory() && fs.existsSync(path.join(P.EXAMPLES_DIR, d.name, 'silinx.json')))
-    .map(d => d.name)))));
+    .map(d => d.name))));
   // an example's files (#2826: a link to it opens the project of that name as it is when it has the same files)
   api.get('/templates/:name/files', wrap(req => P.exampleFiles(req.params.name)));
 

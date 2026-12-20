@@ -82,9 +82,6 @@ and an FPGA over UART, SPI and I²C, a Pico, an ESP32 or a micro:bit talking to 
 Zynq's processor and logic. [What a project starts with](docs/user/en/modes.md) ·
 [A bench of several devices](docs/user/en/bench-devices.md)
 
-The processor boards and benches of several devices are in the development build
-(https://pmnmalo.github.io/Silinx/dev/) until a release turns them on.
-
 | Explorer 16/32 (PIC24) | An Arduino Uno and a Basys2 on one bench |
 |---|---|
 | ![The traffic-pic24 example tried on the Explorer 16/32, its LEDs and its LCD](docs/images/pic24-board.webp) | ![The uart-avr example's bench in its component view: an Arduino Uno and a Basys2 joined by a UART cable](docs/images/bench-components.webp) |

@@ -10,7 +10,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { SYSTEM_EXAMPLES } from '../core/project-start.js';
 import { ROOT } from './examples-lib.mjs';
 import { AdapterNode, ContractNode, NodeEngine } from '../core/bench-contract.js';
@@ -19,7 +18,7 @@ import { disposeSystem } from '../core/bench-run.js';
 import { exampleSystem } from './example-system.mjs';
 
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-system-kinds-'); setBuildChannel('dev'); });
+before(async () => { tmp = await scratchEnv('silinx-system-kinds-'); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const { systemRun } = await import('../server/mcp-bench-sim.js');

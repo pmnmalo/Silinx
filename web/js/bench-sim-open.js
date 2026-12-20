@@ -2,7 +2,6 @@
 // view (web/js/bench-sim-view.js) in a document of its own, `syssim:<file>` (as the
 // System Emulator's `sysemu:<file>`), its System as saved, cut to the nodes that run (the
 // Simulation Properties', or the node's: bench-open.js mountSimulation); a second run of another choice restarts it.
-// Systems not in a release yet (#5202): said in the console, nothing opened.
 import { api } from './api.js';
 import { S, activateDoc, findDoc, openDoc } from './app.js';
 import { logError } from './console.js';
@@ -10,13 +9,11 @@ import { h } from './ui.js';
 import { statusLine } from './status-line.js';
 import { readBenchModel } from '/core/bench-doc.js';
 import { runName } from '/core/bench-alone.js';
-import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 
 const docTitle = (sys, nodes) => (nodes?.length === 1 ? `Simulate (${sys.name}: ${nodes[0]})` : `Simulate (${sys.name})`);
 
 /** The System of `path` simulated, its nodes `nodes` (undefined: the Simulation Properties'); its view, or null. */
 export async function openSystemSimulation(path, { nodes } = {}) {
-  if (!systemsOn()) { logError(`cannot simulate ${path}: ${SYSTEMS_OFF}`); return null; }
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
   if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes ?? null)) return null;
   const id = `syssim:${path}`, pj = S.project.name;

@@ -8,7 +8,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { unlabelled } from './mcp-label.js';
 import { readBenchModel } from '../core/bench-doc.js';
 
@@ -19,7 +18,6 @@ before(async () => {
   tmp = await scratchEnv('silinx-mcp-system-top-');
   fs.mkdirSync(path.join(tmp, 'exchange'));
   process.env.SILINX_MCP_FOLDER = path.join(tmp, 'exchange');
-  setBuildChannel('dev');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -99,14 +97,10 @@ test('#6477 set_top in a bench-only multi-device project: its FPGA board part\'s
   assert.deepEqual(fs.readdirSync(P.projectDir('sb')).filter(f => f.endsWith('.sys.json')), []);
 });
 
-test('#5402 #5786 new_project mode system: a multi-device project, its System its top; refused in a release', async () => {
+test('#5402 #5786 new_project mode system: a multi-device project, its System its top', async () => {
   const r = await ok('new_project', { name: 's3', start: 'multi' });
   assert.deepEqual(['kind' in r.data, r.data.system], [false, 'bench.circ.json']);   // (its System its bench's, #6477)
   assert.equal('topSourceType' in await P.readProject('s3'), false);
-  setBuildChannel('release');
-  try {
-    await fails('new_project', { name: 's6', start: 'multi' }, SYSTEMS_OFF);
-  } finally { setBuildChannel('dev'); }
 });
 
 test('#7925 run_process with no device chosen on a bench of several devices: every FPGA built (the maintainer\'s decision: Build builds every device), as node *; another process refused', async () => {

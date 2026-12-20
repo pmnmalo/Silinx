@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, isolatedPath, writeConfig, waitJob, ROOT, POSIX_ONLY } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
@@ -26,7 +25,6 @@ before(async () => {
   oldPath = process.env.PATH;
   process.env.PATH = isolatedPath(path.dirname(process.execPath));
   await writeConfig({ mode: 'silinx', paths: { 'usb-devices': USB, 'arduino-cli': CLI } });
-  setBuildChannel('dev');
   P = await import('../server/projects.js');
   jobs = await import('../server/jobs.js');
   ({ startSystemProgram } = await import('../server/bench-program.js'));

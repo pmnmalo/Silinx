@@ -1,7 +1,7 @@
 // The MCP server's bench as a project's top (#5402, core/bench-top.js), as the interface's (web/js/bench-top-ui.js):
 // set_top with its bench keeps the top of a bench of several devices its bench (a System document of before is no top: only
 // its migration reads it, #7925); set_top with a module of such a bench sets the top module of the FPGA whose folder holds it,
-// the bench staying the project's top (#5583). Off in a release, as a bench of several devices is.
+// the bench staying the project's top (#5583).
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';

@@ -17,12 +17,11 @@ import { benchRows } from './tasks-sim-rows.js';
 import { designState } from './state-design.js';
 import { hierarchyTree, projectDef } from './task-hierarchy.js';
 import { devicesApart } from '../../core/project-devices.js';   // (relative: tasks.js loads in Node too, #4843)
-import { systemsOn } from '../../core/build-channel.js';
 
 /** The panel, appended to the Simulation tab's page (`page`): `simulate` runs the test bench chosen. */
 // (a multi-device project's tree in place of the test benches, #5581: its System the top; its devices each in its folder by
 // what its bench holds, #7925: core/project-devices.js devicesApart)
-export const benchTree = pj => !!pj && devicesApart(pj) && systemsOn() && !pj.top;
+export const benchTree = pj => !!pj && devicesApart(pj) && !pj.top;
 
 export function mountSimPanel(app, { simulate, page }) {
   const row = (cls, ico, ...kids) => h('li', {}, h('div', { class: `row ${cls}` }, h('span', { class: 'twisty' }), icon(ico), ...kids));

@@ -30,7 +30,7 @@ documents** (the README, CLAUDE.md's and ONBOARDING.md's introductions, `what-is
 "a real FPGA board". Not one of them names a microcontroller: the README, `what-is-silinx.md`, `features.md` and
 `getting-started.md` have no Arduino, PIC24, MSP430, STM32, ESP32 or Pico in them at all.
 
-**Why, partly:** the microcontrollers and the multi-device projects are off in a release (`core/build-channel.js:9`,
+**Why, partly:** the microcontrollers and the multi-device projects are off in a release (core/build-channel.js:9, removed in #9159,
 `SYSTEMS_IN_RELEASE = false`; the user's guide was kept to what the release has). The statement describes the product
 with them. How the documents treat what only the development build has is the first decision this review needs
 (section 6, question 1).

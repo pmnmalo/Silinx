@@ -8,10 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-mcu-top-'); setBuildChannel('dev'); });
+before(async () => { tmp = await scratchEnv('silinx-mcu-top-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 let id = 0;

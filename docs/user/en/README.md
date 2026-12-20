@@ -28,9 +28,9 @@ board, a program on a microcontroller, and a bench of several devices cabled tog
 
 - [Try it](emulator.md): a device running on a picture of its board, the whole bench at once.
 - [FPGA boards and toolchains](boards.md): building for a real FPGA board and programming it.
-- [Processor boards](processor-boards.md) (development build): an Arduino, an ESP32, a Raspberry Pi Pico or Pico 2, an
+- [Processor boards](processor-boards.md): an Arduino, an ESP32, a Raspberry Pi Pico or Pico 2, an
   STM32, a PIC24, an MSP430 board or a micro:bit, its program built, tried on the drawn board and loaded.
-- [A bench of several devices](bench-devices.md) (development build): FPGAs and microcontrollers on one bench, cabled by
+- [A bench of several devices](bench-devices.md): FPGAs and microcontrollers on one bench, cabled by
   UART, SPI, I²C and MQTT, simulated and tried together, built with Build All and programmed with Program All.
 
 **Projects and sharing**

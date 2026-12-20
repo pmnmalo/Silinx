@@ -15,9 +15,6 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { setBuildChannel } from '../core/build-channel.js';
-
-setBuildChannel('dev');
 const lines = (ds) => ds.map((d) => `${d.severity}: ${d.message}`);
 
 test('#5451 the encoder: its pins, its inputs (each a port of the HDL), its contacts and pull-ups; the library, its info', () => {

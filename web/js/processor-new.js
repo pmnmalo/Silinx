@@ -1,22 +1,18 @@
 // Silinx - New Project's processor boards (#5756, roadmap #5753: core/processor-board.js): the Board card's Board Type (FPGA,
-// Arduino, PIC24, Raspberry Pi Pico, ESP32; the processors' where Systems are on: their machinery is a System's, #5202,
-// web/js/project-start-step.js), the settings page's board list then that type's boards; a processor board chosen, the FPGA's fields are
+// Arduino, PIC24, Raspberry Pi Pico, ESP32: web/js/project-start-step.js), the settings page's board list then that type's boards; a processor board chosen, the FPGA's fields are
 // hidden (a Pico's Python firmware shown), the summary says its firmware, and Finish makes a single device project of that board
 // alone, its starter firmware opened; or, from one of its type's examples (#5874: core/examples.js PROCESSOR_EXAMPLES), that
 // example on the board chosen, its program opened.
 import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, processorExampleText } from '/core/processor-board.js';
 import { benchFileOf, mcuBoard, mcuType, readBenchModel } from '/core/bench-doc.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
-import { systemsOn } from '/core/build-channel.js';
 import { api } from './api.js';
 import { app } from './app.js';
 import { h } from './ui.js';
 import { appLog } from './console.js';
 
-/** The board list `boardSel` given the processor boards after the FPGA ones, where Systems are on (Board Type shows one
- *  type's at a time). */
+/** The board list `boardSel` given the processor boards after the FPGA ones (Board Type shows one type's at a time). */
 export function addProcessorBoards(boardSel) {
-  if (!systemsOn()) return;
   boardSel.append(...PROCESSOR_BOARDS.map(b => h('option', { value: b.id, 'data-no-i18n': true, 'data-type': mcuType(b) }, b.name)));   // (names: data)
 }
 

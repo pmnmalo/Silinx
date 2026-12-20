@@ -29,8 +29,6 @@ export const WIZARDS_PT = {
     'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.',
   // New Project's processor boards (#5756, web/js/processor-new.js)
   'Python Firmware:': 'Firmware Python:',
-  // (Systems not in a release yet, #5202: core/build-channel.js)
-  "A bench of several devices is not in this release yet: it is in the development build (the site's dev/) until it is stable.": 'Uma bancada de vários dispositivos ainda não está nesta versão: está na versão de desenvolvimento (a dev/ do site) até estar estável.',
   'Several devices on its bench, each its own board: each FPGA with its pins, each microcontroller with its firmware; the project has no board of its own.':
     'Vários dispositivos na sua bancada, cada um com a sua placa: cada FPGA com os seus pinos, cada microcontrolador com o seu firmware; o projeto não tem placa própria.',
   // a System as the top (#5402, core/bench-top.js)

@@ -14,7 +14,6 @@ import { placeBoard, addCable, cableRefusal, withCableLinks } from '../core/circ
 import { addNode, freeId } from '../core/bench-edit.js';
 import { newSystem } from '../core/bench-doc.js';
 import { benchModelOf, isNodePart } from '../core/bench-doc.js';
-import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 
 const isBoard = (t) => isNodePart(partDef(t));
 const bench = (parts, more = {}) => normalizeCircuit({ name: 'bench', parts, wires: [], ...more });
@@ -32,13 +31,8 @@ test('a Terminal and an MQTT broker: parts of kind node, no pins, after the boar
   assert.deepEqual([partInfo('terminal').pins.map((q) => q.name), partInfo('mqtt-broker').pins], [['TX', 'RX'], []]);
 });
 
-test('the instruments are the Systems\': in a release not listed nor added; in the development build added (T1, MB1)', () => {
+test('the instruments are the Systems\': listed and added (T1, MB1), in every build (#9159)', () => {
   const m = newCircuit('c');
-  setBuildChannel('release');
-  try {
-    assert.equal(partsList().some((x) => x.kind === 'node'), false);
-    assert.deepEqual(addPart(m, { type: 'terminal', at: [0, 30] }), { error: `terminal: ${SYSTEMS_OFF}` });
-  } finally { setBuildChannel('dev'); }
   assert.deepEqual(partsList().filter((x) => x.kind === 'node').map((x) => x.type), ['terminal', 'mqtt-broker']);
   const r = addPart(m, { type: 'terminal', at: [0, 30] });
   assert.deepEqual([r.id, r.model.parts.at(-1)], ['T1', { id: 'T1', type: 'terminal', x: 0, y: 30 }]);

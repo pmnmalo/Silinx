@@ -80,9 +80,7 @@ the project holds. There is no menu to change it.
   uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga; uart-fpga-pic24 was named uart-pic24 before, a name that still
   opens it, in a link too; uart-pico and uart-esp32 are now the Pico's and the ESP32's own Board examples).
 
-Benches of several devices, and with them the processor boards, are in the development build
-(https://pmnmalo.github.io/Silinx/dev/) until they are stable: a release's New Project offers Circuit and Single device
-with the FPGA boards alone. The processor boards have [a page of their own](processor-boards.md).
+The processor boards have [a page of their own](processor-boards.md).
 
 In every project, boards, chips, shields and instruments go on the project's bench (`bench.circ.json`) and in the
 circuits it holds: a circuit at the project's root, in its `src/` or in its Library (`lib/`) offers them in its Parts
@@ -149,8 +147,7 @@ Open the project's bench (double-click the project's row in the Design pane) and
   microcontroller's runs as the board it is the microcontroller of (an Arduino Uno's, a Pico's, an MSP-EXP430G2ET's),
   each of its pins that board's pin (the ATmega328P's PB5 the Uno's D13).
 - **Place a second device** beside the first: each device's files are in its own folder (`fpga/`), nothing moved, and
-  the cables between them are drawn on the bench. (A bench of several devices is in the development build only: in a release a second device is refused, counting every device of the bench, those inside the circuits it
-  holds too, and a circuit holding devices placed on it.)
+  the cables between them are drawn on the bench.
 - **Delete a device** (**Delete** on its row in the Design pane or on its part in the Circuit editor, or the Delete
   key): when its folder holds sources, a question names them first. They leave the project (no longer compiled, its top
   module and test bench unset with them), but its folder stays on the disk and in the Files view, nothing deleted; the

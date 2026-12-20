@@ -8,13 +8,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, writeConfig, ROOT } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 
 const STUB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
 const WIN = process.platform === 'win32' ? 'the stand-ins are scripts run by their #! line, not on Windows' : false;
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-usb-devices-'); await writeConfig({ mode: 'silinx', paths: { 'usb-devices': STUB, 'arduino-cli': CLI } }); setBuildChannel('dev'); });
+before(async () => { tmp = await scratchEnv('silinx-usb-devices-'); await writeConfig({ mode: 'silinx', paths: { 'usb-devices': STUB, 'arduino-cli': CLI } }); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const { readSystemProfiler, readPnpIds, readArduinoPorts, listUsbDevices, connectedBoards } = await import('../server/usb-devices.js');

@@ -7,14 +7,12 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { benchTree } from '../core/project-device-info.js';
 
 let tmp;
 before(async () => {
   tmp = await scratchEnv('silinx-examples-bench-top-');
-  setBuildChannel('dev');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

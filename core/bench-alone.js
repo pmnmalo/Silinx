@@ -8,23 +8,9 @@ import { partDef, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { isNodePart } from './bench-doc.js';
-import { systemsOn } from './build-channel.js';
 
 /** The kinds of node that are ticked to run; a terminal runs with the nodes it is linked to. */
 export const RUN_KINDS = ['fpga', 'mcu', 'circuit', 'design'];
-
-/** The kinds of node that are a device (a bench of several of them a multi-device project's). */
-const DEVICE_KINDS = ['fpga', 'mcu'];
-
-/** Whether a run of the bench's System `system` (Try it, Simulate Bench) runs in this build: always in the development
- *  build; in a release, a System of one device alone (its FPGA or its processor, with the bench's circuit), a single
- *  device project's (#8937): only a bench of several devices, or one with an instrument (a terminal, a broker: not one of
- *  RUN_KINDS), waits for the development build (core/build-channel.js SYSTEMS_OFF). */
-export function benchRunsHere(system) {
-  if (systemsOn()) return true;
-  const nodes = Array.isArray(system?.nodes) ? system.nodes : [];
-  return nodes.filter((n) => DEVICE_KINDS.includes(n.kind)).length <= 1 && nodes.every((n) => RUN_KINDS.includes(n.kind));
-}
 
 /** The nodes that can be ticked to run, in the document's order: their ids. */
 export const runnableNodes = sys => (sys?.nodes || []).filter(n => RUN_KINDS.includes(n.kind) && !n.bench).map(n => n.id);   // (a bench runs with its boards, #6328)

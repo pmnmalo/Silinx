@@ -17,7 +17,6 @@ import { spiceNetlist, readSpiceResult, spiceReadings } from '/core/circuit-spic
 import { partDefOf } from '/core/circuit-parts.js';
 import { BENCH_PATH, isNodePart } from '/core/bench-doc.js';
 import { singleBenchSystem } from '/core/project-bench-model.js';
-import { systemsOn } from '/core/build-channel.js';
 
 /** Whether the circuit `m` at `path` is a bench whose Try it runs it whole (#7785: its devices too, web/js/circuit-try-bench.js):
  *  the bench of the project's System (`system`: a multi-device project's, a processor board's; its circuit node's), holding
@@ -180,7 +179,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   function toggleSim() { if (sim || bench) stopSim(); else { startSim(); if (sim) sayBoards(); } }
   // (a bench's boards and devices' chips are not run by Try it, #7550: their designs and programs run in Emulate Bench; said
   // once as it starts, their names)
-  function sayBoards() { const note = boardsNote(M(), { bench: systemsOn() }); if (note) status(note); }
+  function sayBoards() { const note = boardsNote(M()); if (note) status(note); }
   // an oscilloscope while trying it (#5383): each one's screen now
   function scopes() {
     if (!sim || !rec) return null;

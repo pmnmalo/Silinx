@@ -39,9 +39,6 @@ Navigator, so the course materials still fit, and it brings its own open toolcha
 - **Projects and sharing** ([projects](projects.md)): versions, GitHub, a project shared live, a design in a link,
   another person's copy merged back.
 
-The processor boards and benches of several devices are in the development build
-(https://pmnmalo.github.io/Silinx/dev/) until a release turns them on.
-
 - **An AI assistant's tools** ([Silinx for an AI assistant](ai-mcp.md)): everything the interface does, as the tools
   of an MCP server.
 

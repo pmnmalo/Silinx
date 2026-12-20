@@ -16,7 +16,6 @@ import { NAME_RE, sourceBase, newSourceRefusal } from '/core/ident.js';
 import { noDevice } from '/core/project-devices.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
-import { systemsOn } from '/core/build-channel.js';
 import { benchDrawingOf, newSourcePlace, shownDevices } from './design-bench.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
@@ -36,8 +35,8 @@ const SOURCE_TYPES = [
   { id: 'fsm', label: 'Finite State Machine (FSM)', ico: 'fsm', ext: '.fsm.json', dir: 'src', wiz: 'fsm', drawn: true },
   { id: 'asm', label: 'Algorithmic State Machine (ASM)', ico: 'asm', ext: '.asm.json', dir: 'src', wiz: 'asm', drawn: true },
   { id: 'petri', label: 'Petri Net', ico: 'petri', ext: '.pn.json', dir: 'src', wiz: 'petri', drawn: true },
-  // (a System's register map, its FPGA slave generated from it, #5288; not in a release yet, #5202)
-  { id: 'regmap', label: 'Register Map', ico: 'regmap', ext: '.regs.json', dir: 'src', drawn: true, get hidden() { return !systemsOn(); } },
+  // (a System's register map, its FPGA slave generated from it, #5288)
+  { id: 'regmap', label: 'Register Map', ico: 'regmap', ext: '.regs.json', dir: 'src', drawn: true },
   { id: 'clkwiz', label: 'Clock Manager (DCM / PLL)', ico: 'template', ext: null, dir: 'src', wiz: 'clock', only: true },
   { id: 'bramwiz', label: 'Block Memory', ico: 'template', ext: null, dir: 'src', wiz: 'memory', only: true },
   // (the 7-series' XADC, #5385: shown for a device that has one)

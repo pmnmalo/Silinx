@@ -4,9 +4,8 @@
 // project it is refused (#6714: before, it made the project a multi-device project through a document; a multi-device project is made
 // by a second device placed on its bench, #6906, core/bench-shape.js). Set as Top Module on a module of a
 // multi-device project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583:
-// before, it made the project an FPGA project again). Off in a release, as Systems are (#5202). One rule and one set of
+// before, it made the project an FPGA project again). One rule and one set of
 // messages for the interface and the MCP server. Isomorphic module (browser + Node).
-import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { systemOnBench, noDevice } from './project-devices.js';
 import { asSystemProject } from './project-start.js';
 import { changeNode, NODE_KIND_NAMES } from './bench-edit.js';
@@ -17,7 +16,6 @@ import { nodeDevice } from './bench-fpga-project.js';
 
 /** Why the project `pj` cannot have a System as its top, or null. */
 export function systemTopRefusal(pj) {
-  if (!systemsOn()) return SYSTEMS_OFF;
   if (noDevice(pj)) return `the project '${pj.name}' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)`;
   if (!systemOnBench(pj)) return `the project '${pj.name}' has no bench of several devices: a bench of several devices is its project's top (bench.circ.json); place a second device on it (#6906; the MCP's edit_circuit)`;
   return null;

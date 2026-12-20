@@ -1,11 +1,10 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What a new project starts with (#6906's phase 2; #7925 A3, #7892: no mode, profile nor kind, a project is what its bench
 // holds): New Project's Start with, its cards, and the MCP's `start`. A circuit (no device on its bench), a single device
-// (one FPGA or processor board) or multi-device (several devices linked: not in a release, #5202); nothing of it is kept:
+// (one FPGA or processor board) or multi-device (several devices linked); nothing of it is kept:
 // the project's bench says what it is. Its rules too (core/project-kind.js's before, #7892): the examples offered, why a
 // start or an example is refused, a new project's silinx.json made with no device or for several. Isomorphic module
 // (browser + Node).
-import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { SYSTEM_ORDER, NO_DEVICE_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER, simulationExample } from './examples.js';
 import { ON_BENCH, systemOnBench } from './project-devices.js';
 
@@ -26,12 +25,9 @@ export const STARTS = Object.freeze([
 export const START_IDS = STARTS.map((s) => s.id);
 /** A start by its id, or null. */
 export const startById = (id) => STARTS.find((s) => s.id === id) ?? null;
-/** Whether the start `id` is offered in this build (multi-device: not in a release, #5202). */
-export const startOn = (id) => !!startById(id) && (id !== 'multi' || systemsOn());
-/** Why the start `id` cannot be asked for (no such start, or not in this build), or null. */
+/** Why the start `id` cannot be asked for (no such start), or null. */
 export function startRefusal(id) {
-  if (!startById(id)) return `no start '${id}' (the starts: ${START_IDS.join(', ')})`;
-  return startOn(id) ? null : SYSTEMS_OFF;
+  return startById(id) ? null : `no start '${id}' (the starts: ${START_IDS.join(', ')})`;
 }
 /** The start a request to make a project asks for (the local server's POST /api/projects and the browser edition's
  *  store, one rule and one message): its `start` (circuit, single, multi; none: a single device, the default), or
@@ -49,9 +45,6 @@ export const multiStart = (s) => s === 'multi';
 
 /** The System examples (New Project's Start from for a multi-device project; the others are FPGA projects'). */
 export const SYSTEM_EXAMPLES = SYSTEM_ORDER;
-/** The examples offered in this build (New Project, the MCP's list_examples): the System ones only where Systems are
- *  on (#5202), the processor boards' too (#5874: their machinery is a System's). */
-export const offeredExamples = names => names.filter(n => systemsOn() || !(SYSTEM_EXAMPLES.includes(n) || PROCESSOR_ORDER.includes(n)));
 /** Why a project of the start `start` (null: a single device, none asked) cannot start from `template`, or why `start` is
  *  none (New Project, the server's and the browser edition's stores, the MCP's new_project: one rule, one message), or
  *  null. */
@@ -66,8 +59,6 @@ export function createRefusal(start, template = 'empty') {
   if ((start === 'single' || start === 'multi') && simulationExample(template)) return `${template} is a simulation-only example, with no device: a circuit starts from it (start circuit)`;
   // (a processor board's example, #5874: a single device of that board, not a multi-device start)
   if (start === 'multi' && PROCESSOR_ORDER.includes(template)) return `${template} is a processor board's example: a single device starts from it (start single)`;
-  // (Systems not in a release yet, #5202: core/build-channel.js; a processor board's machinery is a System's, #5874)
-  if ((start === 'multi' || SYSTEM_EXAMPLES.includes(template) || PROCESSOR_ORDER.includes(template)) && !systemsOn()) return SYSTEMS_OFF;
   if (start === 'multi' && !empty && !SYSTEM_EXAMPLES.includes(template)) return `multi-device starts empty or from a System example (${SYSTEM_EXAMPLES.join(', ')})`;
   return null;
 }

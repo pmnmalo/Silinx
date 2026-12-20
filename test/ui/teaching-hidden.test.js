@@ -1,5 +1,5 @@
-// UI (#7391): the side panel's Teaching tab hidden in every build until it is mature (core/build-channel.js's
-// TEACHING_SHOWN), the development build's too (the tests' channel, 'dev'): no Teaching tab with a project open, in English
+// UI (#7391): the side panel's Teaching tab hidden in every build until it is mature (core/teaching-tab.js's
+// TEACHING_SHOWN): no Teaching tab with a project open, in English
 // and in Portuguese; its page asked for (a saved view's) opens the Design page instead; the Project menu's labs and
 // exercises as they were. No warnings. (The tab itself, shown by setTeaching: test/ui/teaching-tab.test.js.)
 import { before, after } from 'node:test';
@@ -15,8 +15,7 @@ const side = (page) => page.eval(() => ({
   shown: [...document.querySelectorAll('#left-tabs .tab[data-page]')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page).filter((p) => p !== 'procs'),
   labels: [...document.querySelectorAll('#left-tabs .tab .tab-lbl')].filter((l) => l.getClientRects().length).map((l) => l.textContent) }));
 
-uiTest('#7391 no Teaching tab, the development build\'s too, in English and in Portuguese; its page asked for opens the Design page', E, async (page) => {
-  assert.equal(await page.eval(() => globalThis.SILINX_CHANNEL), 'dev');
+uiTest('#7391 no Teaching tab, in English and in Portuguese; its page asked for opens the Design page', E, async (page) => {
   await makeProject(env, { name: 'NoTeach', template: 'gates-fpga' });
   await page.openProject('NoTeach');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'NoTeach', [], { what: 'the project' });

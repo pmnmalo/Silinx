@@ -13,11 +13,10 @@ import { checkSystem } from '../core/bench-check.js';
 import { withNodePins } from '../core/bench-constraints.js';
 import { compile, elaborate } from '../core/compile.js';
 import { ucfPort } from '../core/board-constraints.js';
-import { setBuildChannel } from '../core/build-channel.js';
 import { exampleSystemText } from './example-system.mjs';
 
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-system-implement-'); setBuildChannel('dev'); });
+before(async () => { tmp = await scratchEnv('silinx-system-implement-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');

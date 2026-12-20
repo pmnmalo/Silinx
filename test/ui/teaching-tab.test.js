@@ -24,7 +24,7 @@ const teach = (page) => page.eval(() => {
 const commands = (off) => ['Guided Labs…', 'Exercise…'].map((c) => (off ? `${c} (disabled)` : c));
 
 uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no Links and Sharing box), no Teaching tab with no project, each command opening its dialog; Portuguese', E, async (page) => {
-  await page.eval(async () => { (await import('/core/build-channel.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
+  await page.eval(async () => { (await import('/core/teaching-tab.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
   await page.setViewport(1366, 768);
   await page.eval(() => window.SilinxApp.closeProject?.());
   // no project: the Start tab, and Collaboration's (#4257, #4322, #4619); no Teaching tab; the Start page with no Teaching box (#3333's, the tab's now)
@@ -71,7 +71,7 @@ uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no
 
 // a narrow screen: the tab and its page in the drawer (the Silinx interface's Tasks layout docks the side panel)
 uiTest('#3533 the Teaching tab on a narrow screen', E, async (page) => {
-  await page.eval(async () => { (await import('/core/build-channel.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
+  await page.eval(async () => { (await import('/core/teaching-tab.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
   await makeProject(env, { name: 'TeachNarrow', template: 'gates-fpga' });
   await page.openProject('TeachNarrow');
   await page.setViewport(820, 1180);

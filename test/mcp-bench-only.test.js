@@ -11,14 +11,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { exampleSystemText } from './example-system.mjs';
-import { setBuildChannel } from '../core/build-channel.js';
 import { readBenchModel, BENCH_PATH, benchFileOf, isSystemSource, benchPartDef, NODE_PROPS } from '../core/bench-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 
 let tmp;
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-bench-only-');
-  setBuildChannel('dev');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

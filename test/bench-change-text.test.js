@@ -9,14 +9,12 @@ import assert from 'node:assert/strict';
 import { benchChange, benchChangeText } from '../core/bench-shape.js';
 import { missingBench } from '../core/project-bench.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { setBuildChannel } from '../core/build-channel.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true });
 const { t } = await import('../web/js/i18n.js');
 const part = (id, type, label = null, x = 0) => ({ id, type, x, y: 0, ...(label ? { label } : {}) });
 
 test('#7925 a bench\'s change says what its bench holds, never a kind: one board, several devices; in Portuguese', () => {
-  setBuildChannel('dev');
   const c = { ...newProjectJson('C', { start: 'circuit' }), name: 'C' }, b0 = JSON.parse(missingBench(c).text);
   const one = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-basys2', 'fpga')] }, { files: ['bench.circ.json'] });
   assert.deepEqual(benchChangeText('C', one).split('\n'), ['C: on its bench now: Digilent Basys2 (basys2).', '  its folder basys2/, its constraints file basys2/constraints/top.ucf; no top module yet: the bench\'s own modules stay where they are (a module\'s Move to moves one into it)']);

@@ -15,7 +15,6 @@ import { ucfPort } from '/core/board-constraints.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { readBenchModel } from '/core/bench-doc.js';
 import { relInNode } from '/core/bench-layout.js';
-import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 import { checkSystem } from '/core/bench-check.js';
 import { systemInputs } from '/core/bench-run.js';
 import { simulateSettingsOf, runningSystem, runName } from '/core/bench-alone.js';
@@ -142,7 +141,6 @@ function projectCircuits(sys) {
 /** Check Bench (#6633): the project's System (a bench-only project's, its bench's, its cables its links) checked, its
  *  problems in the console's Errors and Warnings. */
 export async function checkBench(path) {
-  if (!systemsOn()) { logError(`cannot check ${path}: ${SYSTEMS_OFF}`); return; }
   const pj = S.project.name;
   let r;
   try {
