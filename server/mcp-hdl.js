@@ -240,7 +240,7 @@ export const HDL_TOOLS = [
       pause: { type: 'boolean', description: 'Pause at the run\'s end: a processor of the bench where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
       debug: { type: 'array', items: { type: 'string' }, description: 'Steps after each stop, in order: into, over, out, continue, cursor:N (N a line; a test bench\'s cursor:FILE:N too).' },
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },
-      signals: { type: 'array', items: { type: 'string' }, description: 'The signals to return (names of the top, or paths through instances: uut/count).' },
+      signals: { type: 'array', items: { type: 'string' }, description: 'The signals to return (names of the top, or paths through instances: uut/count; default: its saved waves\' (<top>.wcfg), else the top\'s).' },
       max_changes: { type: 'integer', description: `The changes of each signal returned at most (default 20, the last ones; from 1 to ${SIM_LIMITS.maxChanges}, and ${nth(SIM_LIMITS.changes)} in all).` },
       timeout_s: { type: 'integer', description: `The time limit, in wall-clock seconds (default ${SIM_LIMITS.timeoutS}; at most ${SIM_LIMITS.maxTimeoutS}; and ${nth(SIM_LIMITS.steps)} time steps).` },
       model: { type: 'string', enum: ['behavioral', ...Object.keys(SIM_MODELS)], description: 'What the test bench runs against: behavioral (the sources, default) or the flow\'s model of the top (postpar with its timing).' },
@@ -309,7 +309,9 @@ export const HDL_TOOLS = [
         for (const c of inst.children || []) walk(c, `${prefix}${c.name}/`);
       };
       walk(design.top, '');
-      const wanted = signals?.length ? signals : [...byPath.keys()].filter(k => !k.includes('/'));
+      // (by default the waves its window saved last, the behavioural model's, #9136; else the top's own signals)
+      const saved = signals?.length || model !== 'behavioral' ? null : await (await import('./mcp-wcfg.js')).savedWaveSignals(name, design, mod);
+      const wanted = signals?.length ? signals : saved ? saved.signals.slice(0, Math.max(1, Math.floor(SIM_LIMITS.changes / maxChanges))) : [...byPath.keys()].filter(k => !k.includes('/'));
       const unknown = wanted.filter(n => !byPath.has(n) && !byPath.has(String(n).toLowerCase()));
       if (unknown.length) throw toolError(`no signal ${unknown.map(n => `'${n}'`).join(', ')} in <${mod}> (names of the top, or paths as uut/count)`);
       if (wanted.length * maxChanges > SIM_LIMITS.changes)
@@ -367,7 +369,7 @@ export const HDL_TOOLS = [
       const text = [...head, ...diags.filter(d => d.severity !== 'error').map(diagLine), ...log.map(logText), ...said, stopped, ...(limitLine ? [limitLine] : []), ...covLines,
         ...Object.entries(sigs).map(([n, s]) => `${n} = ${s.final ?? '(no value)'}${s.totalChanges > 1 ? ` (${s.totalChanges} changes)` : ''}`), ...(vcdPath ? [`Waves written: ${vcdPath}.`] : [])].join('\n');
       // (the lines the design prints, report / $display: the project's own text, #3528)
-      return { untrusted: log.length ? 'the design\'s messages (report, $display, assertions)' : undefined, text: clip(text), data: { project: name, top: mod, model, started: true, stoppedAtNs: st.now / 1000, finished: st.finished || null, limit: limit ? { kind: limit, ...(limit === 'time' ? { seconds: timeoutS } : { steps: SIM_LIMITS.steps }) } : null, failed, log, signals: sigs, warnings: diags.filter(d => d.severity !== 'error').map(diagJson), notes: head, messages, ...(sim.stopped ? { stopped: stops.at(-1) } : {}), ...(stops.length > 1 ? { stops } : {}), ...(vcdPath ? { vcd: vcdPath } : {}), ...(cov ? { coverage: covered.coverageData(cov, coverage) } : {}) }, isError: false };
+      return { untrusted: log.length ? 'the design\'s messages (report, $display, assertions)' : undefined, text: clip(text), data: { project: name, top: mod, model, started: true, stoppedAtNs: st.now / 1000, finished: st.finished || null, limit: limit ? { kind: limit, ...(limit === 'time' ? { seconds: timeoutS } : { steps: SIM_LIMITS.steps }) } : null, failed, log, signals: sigs, ...(saved ? { waves: saved.file } : {}), warnings: diags.filter(d => d.severity !== 'error').map(diagJson), notes: head, messages, ...(sim.stopped ? { stopped: stops.at(-1) } : {}), ...(stops.length > 1 ? { stops } : {}), ...(vcdPath ? { vcd: vcdPath } : {}), ...(cov ? { coverage: covered.coverageData(cov, coverage) } : {}) }, isError: false };
     },
   },
 ];

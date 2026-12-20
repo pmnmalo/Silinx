@@ -1,11 +1,12 @@
 // The MCP server's tools of the simulator's wave configuration (#2839, #2674), as SSim's Save and Load Wave
 // Configuration (its toolbar's ⋮ menu: web/js/isim-wcfg.js, web/js/sim-wcfg.js): a .wcfg file of the project (ISim's,
 // core/wcfg.js) of the signals shown, their order and radix, the dividers, the groups and the markers. Saved next to the
-// simulated module's source unless another name is given, an existing file replaced only when asked; loaded onto the
-// design (a signal it has not: said and left out), its signals as simulate takes them.
+// simulated module's source unless another name is given, an existing file replaced only when asked (but the top's own,
+// <top>.wcfg, which the wave window saves at each change, #9136); loaded onto the design (a signal it has not: said and
+// left out), its signals as simulate takes them; savedWaveSignals: the top's own file's signals, simulate's default.
 import * as P from './projects.js';
 import { toolError, elaborateView, STR, PROJECT } from './mcp-util.js';
-import { placeWcfg, readWcfg, wcfgList, wcfgPath, wcfgSignal, writeWcfg } from '../core/wcfg.js';
+import { ownWcfgPath, placeWcfg, readWcfg, wcfgList, wcfgPath, wcfgSignal, writeWcfg } from '../core/wcfg.js';
 import { findSignalIn } from '../core/ssim-forces.js';
 
 const RADIXES = ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'ascii'];
@@ -48,6 +49,19 @@ function rowsOut(design, rows) {
       : { signal: simName(design, r.sig), path: `/${String(r.sig.path).replace(/\./g, '/')}`, radix: r.radix, expanded: r.expanded });
 }
 
+/**
+ * The signals of the top's own wave configuration (#9136: <top>.wcfg, the waves its window saved last) by the names
+ * simulate takes, in order, with the file; null when the project has none, or none of its signals is the design's.
+ */
+export async function savedWaveSignals(name, design, mod) {
+  const path = ownWcfgPath(design.top?.file, mod);
+  if (!path || !(await P.fileTree(name)).includes(path)) return null;
+  let cfg;
+  try { cfg = readWcfg(await P.readFile(name, path)); } catch { return null; }
+  const signals = placeWcfg(cfg.rows, design.signals).rows.flatMap(r => r.kind === 'group' ? r.rows : [r]).filter(r => r.kind === 'sig').map(r => simName(design, r.sig));
+  return signals.length ? { file: path, signals } : null;
+}
+
 export const WCFG_TOOLS = [
   {
     name: 'save_wave_config', title: 'Save Wave Configuration',
@@ -62,19 +76,19 @@ export const WCFG_TOOLS = [
           divider: STR('A divider\'s name.'), group: STR('A group\'s name.'), rows: { type: 'array', description: 'A group\'s signals and dividers.' },
         } }] } },
       markers_ns: { type: 'array', items: { type: 'number' }, description: 'The markers\' times, in ns.' },
-      overwrite: { type: 'boolean', description: 'Replace the file when it exists (the interface asks first).' },
+      overwrite: { type: 'boolean', description: 'Replace the file when it exists (the interface asks first); the top\'s own, its waves, is replaced anyway.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, top, file, rows, markers_ns: markers = [], overwrite = false }) {
       const { design, mod } = await simDesign(name, top);
-      const dir = String(design.top.file || '').includes('/') ? design.top.file.replace(/\/[^/]*$/, '/') : '';
-      const v = file ?? `${dir}${mod}.wcfg`;
+      const own = ownWcfgPath(design.top.file, mod);
+      const v = file ?? own ?? `${mod}.wcfg`;
       const path = wcfgPath(v);
       if (!path) throw toolError(`'${v}' is not a valid file name (letters, digits, _ . - and folders; .wcfg).`);
       if (!Array.isArray(markers) || markers.some(t => !(t >= 0))) throw toolError('markers_ns: times in ns, from 0');
       const list = rows ?? [...(design.top.ports || []).map(p => p.sig), ...(design.top.signals || [])].filter(Boolean).map(s => simName(design, s));
       const out = rowsOf(design, list);
-      if ((await P.fileTree(name)).includes(path) && !overwrite) throw toolError(`${path} already exists: overwrite: true to replace it`);
+      if (path !== own && (await P.fileTree(name)).includes(path) && !overwrite) throw toolError(`${path} already exists: overwrite: true to replace it`);
       await P.writeFile(name, path, writeWcfg({ tops: [design.top.name], rows: out, markers: markers.map(t => Math.round(t * 1000)) }));
       const n = out.flatMap(r => r.kind === 'group' ? r.rows : [r]).filter(r => r.kind === 'sig').length;
       return { text: `Wave configuration saved to ${path} (${plural(n, 'signal')}, ${plural(markers.length, 'marker')}).`,

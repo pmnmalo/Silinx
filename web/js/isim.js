@@ -6,7 +6,8 @@
 //   const s = isim.getState(); isim.setState(s); isim.refresh(); isim.destroy();
 //
 // Extra options: initialRun (ps, run once after mounting), runAllCap (ps, default 1 ms),
-//                wcfg { save(text) → name, load() → { name, text } }: the wave configuration as a file (#1019),
+//                wcfg { save(text) → name, load() → { name, text }, autosave(text) → name, initial: { name, text } }: the
+//                wave configuration as a file (#1019), every change of the waves saved and opened again (#9136),
 //                defaultRunTime { value, unit } (default 1 us),
 //                stimuli { model, ports: [{ name, dir, width }], inst, onChange(model), onSaveTestbench(model) }: the
 //                inputs of the simulated module drawn on its waveforms (#336, core/stimuli.js), run at once; `inst`:
@@ -342,7 +343,7 @@ export function mountISim(container, opts = {}) {
 
   // ---------------------------------------------------------------- rendering (isim-draw.js)
   // (the drawing made here, in mount order; the forces and the drawn stimuli, made below, are used when a frame is drawn)
-  let rafId = 0, needScroll = true, objDirty = false;
+  let rafId = 0, needScroll = true, objDirty = false, api = null, watchWaves = null, openWaves = null;   // (the last three: below)
   function invalidate(scroll = true) {
     if (scroll) needScroll = true;
     if (!rafId) rafId = requestAnimationFrame(draw);
@@ -355,7 +356,7 @@ export function mountISim(container, opts = {}) {
     drawNames();
     drawWaves();
     updateStatus();
-    if (objDirty) { objDirty = false; updateObjectValues(); }
+    if (objDirty) { objDirty = false; updateObjectValues(); } watchWaves?.();   // (the waves changed: saved, #9136)
   }
 
   const drawArgs = { st, sim, flat, dragRow: () => dragRow(), xOf, tOf, itemWave, valueOf, itemType, itemRadix, isForced: (...a) => isForced(...a),
@@ -460,14 +461,14 @@ export function mountISim(container, opts = {}) {
     logLine, setRunState, invalidate, setCursor, tOf, width: () => WW, applyFit, objectsChanged: () => { objDirty = true; }, renderTree, renderObjects });
 
   // ---------------------------------------------------------------- public API (isim-api.js)
-  const { api } = mountApi({
+  ({ api, watchWaves, openWaves } = mountApi({
     opts, addSignals, applyFit, applySizes, cleanups, clearBits, closeDialog, consoleH: () => consoleH, design, draw, echo,
     execCommand, findInst, injectForce, invalidate, layout, leftW: () => leftW, logLine, needScroll: () => needScroll,
     newRow, objDirty: () => objDirty, rafId: () => rafId, readColors, rebuildFlat, renderObjects, renderTree, rfUnit,
     rfVal, root, runAllCap, runTo, setRunState, sim, st, stepEvent, stopRuns, topSig, setObjDirty: (v) => { objDirty = v; },
     setLeftW: (v) => { leftW = v; }, setConsoleH: (v) => { consoleH = v; }, setRafId: (v) => { rafId = v; },
     setNeedScroll: (v) => { needScroll = v; }, debugReset: () => debugUi?.reset()
-  });
+  }));
   api.openBench = openBench;   // (Simulate's tree: the bench brought to the front shown expanded, #1267)
   api.printView = () => wavePrintView({ draw: drawArgs, colors, NW, WW });   // (#1511)
 
@@ -485,7 +486,7 @@ export function mountISim(container, opts = {}) {
   logLine('Time resolution is 1 ps');
   logLine('Simulator is doing circuit initialization process.');
   logLine('Finished circuit initialization process.');
-  requestAnimationFrame(() => layout());
+  openWaves(); requestAnimationFrame(() => layout());   // (the waves as they were left, #9136)
   // (saved stimuli: run at once, after the first layout; runStim queues its run itself)
   if (st.stim.m) setTimeout(() => { if (!isDestroyed()) runStim(); }, 0);
   else if (opts.initialRun > 0) {

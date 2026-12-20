@@ -1,7 +1,9 @@
 // The MCP server's wave configurations (#2839, #2674, server/mcp-wcfg.js), as the simulator's ⋮ ▸ Save and Load Wave
 // Configuration: blinky's test bench (VHDL) saved by default (its signals, next to its source), and with dividers, a
 // group, a radix and markers; read back as the wave window reads it (core/wcfg.js's placeWcfg), its signals given to
-// simulate; a Verilog top (the prescaler); a signal the design has not, said and left out; the errors.
+// simulate; the top's own file replaced without asking, as the wave window saves it at each change, and simulate's
+// default signals its (#9136), another file replaced only when asked; a Verilog top (the prescaler); a signal the
+// design has not, said and left out; the errors.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,8 +30,11 @@ before(async () => {
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('wcfg: none yet: said, as the interface says it', async () => {
+test('wcfg: none yet: said, as the interface says it; simulate returns the top\'s signals', async () => {
   await fails('load_wave_config', { project: 'b' }, 'The project has no wave configuration (.wcfg) yet: save one first.');
+  const sim = await ok('simulate', { project: 'b', time_ns: 100 });
+  assert.deepEqual(Object.keys(sim.data.signals), ['clk', 'sw', 'btn', 'led', 'seg', 'dp', 'an']);
+  assert.equal(sim.data.waves, undefined);
 });
 
 test('wcfg: saved by default: the test bench\'s signals, next to its source; loaded back the same', async () => {
@@ -48,11 +53,10 @@ test('wcfg: saved by default: the test bench\'s signals, next to its source; loa
   assert.deepEqual(Object.keys(sim.data.signals), l.data.signals);
 });
 
-test('wcfg: dividers, a group, a radix, a bus expanded and markers; the existing file replaced only when asked', async () => {
+test('wcfg: dividers, a group, a radix, a bus expanded and markers; the top\'s own file replaced without asking (#9136)', async () => {
   const rows = [{ divider: 'Board' }, 'clk', { signal: 'led', radix: 'hex', expanded: true },
     { group: 'Inside', expanded: false, rows: [{ signal: 'uut/u_pre/tick', radix: 'bin' }, { divider: 'Display' }, { signal: 'uut/an', radix: 'udec' }] }];
-  await fails('save_wave_config', { project: 'b', rows }, 'basys2/sim/tb_top.wcfg already exists: overwrite: true to replace it');
-  const s = await ok('save_wave_config', { project: 'b', rows, markers_ns: [100, 400.5], overwrite: true });
+  const s = await ok('save_wave_config', { project: 'b', rows, markers_ns: [100, 400.5] });
   assert.equal(s.text, 'Wave configuration saved to basys2/sim/tb_top.wcfg (4 signals, 2 markers).');
   const text = file('basys2/sim/tb_top.wcfg');
   assert.match(text, /<obj_property name="label">Board<\/obj_property>/);
@@ -69,9 +73,20 @@ test('wcfg: dividers, a group, a radix, a bus expanded and markers; the existing
   assert.deepEqual(l.data.markers_ns, [100, 400.5]);
 });
 
+test('wcfg: simulate returns the saved waves\' signals by default, as the wave window opens with them (#9136)', async () => {
+  const sim = await ok('simulate', { project: 'b', time_ns: 100 });
+  assert.deepEqual(Object.keys(sim.data.signals), ['clk', 'led', 'uut/tick', 'an']);
+  assert.equal(sim.data.waves, 'basys2/sim/tb_top.wcfg');
+  // (the signals asked for: those)
+  const asked = await ok('simulate', { project: 'b', time_ns: 100, signals: ['sw'] });
+  assert.deepEqual([Object.keys(asked.data.signals), asked.data.waves], [['sw'], undefined]);
+});
+
 test('wcfg: another name, a Verilog top (blinky\'s prescaler); the module\'s own file offered first', async () => {
   const s = await ok('save_wave_config', { project: 'b', top: 'prescaler', file: 'waves/pre' });
   assert.equal(s.text, 'Wave configuration saved to waves/pre.wcfg (7 signals, 0 markers).');
+  // (another file than the top's own: replaced only when asked)
+  await fails('save_wave_config', { project: 'b', top: 'prescaler', file: 'waves/pre' }, 'waves/pre.wcfg already exists: overwrite: true to replace it');
   const own = await ok('save_wave_config', { project: 'b', top: 'prescaler', rows: ['tick'] });
   assert.equal(own.data.file, 'basys2/src/prescaler.wcfg');
   assert.equal((await ok('load_wave_config', { project: 'b', top: 'prescaler' })).text, 'Wave configuration basys2/src/prescaler.wcfg loaded: 1 signal, 0 markers');

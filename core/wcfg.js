@@ -170,6 +170,16 @@ export function wcfgPath(name) {
   return parts.every(s => /^[A-Za-z0-9_][\w.-]*$/.test(s) && !/^\.+$/.test(s)) && !parts.includes('..') ? p : null;
 }
 
+/**
+ * A simulated module's own wave configuration (#9136): <mod>.wcfg in the folder of its file (`file`: its path in the
+ * project), where its waves are saved at each change and read again when it is simulated; Save Wave Configuration's
+ * default file. null: not a valid file name.
+ */
+export function ownWcfgPath(file, mod) {
+  const f = String(file ?? '').replace(/\\/g, '/');
+  return wcfgPath(`${f.includes('/') ? f.replace(/\/[^/]*$/, '/') : ''}${mod}`);
+}
+
 /** The project's wave configurations (files: its paths), the module's own (<mod>.wcfg) first, then by name. */
 export function wcfgList(files, mod) {
   const own = f => f.split('/').pop().toLowerCase() === `${String(mod).toLowerCase()}.wcfg`;
