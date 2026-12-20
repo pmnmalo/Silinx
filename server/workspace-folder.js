@@ -37,17 +37,20 @@ const refused = (status, message) => Object.assign(new Error(message), { status 
 const SYSTEM = ['/bin', '/boot', '/dev', '/etc', '/lib', '/lib64', '/opt', '/proc', '/root', '/run', '/sbin', '/srv', '/sys',
   '/usr', '/var', '/System', '/Library', '/Applications', '/private', '/cores'];
 const WIN_SYSTEM = /^[a-z]:\\(?:windows|program files(?: \(x86\))?|programdata)(?:\\|$)/i;
-const inside = (dir, root) => dir === root || dir.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
+// (the separator the platform's: a path of Linux's checked on Windows too, #9148)
+const inside = (dir, root, sep = path.sep) => dir === root || dir.startsWith(root.endsWith(sep) ? root : root + sep);
 
 /** Why `real` (a real path) cannot be the workspace, or null. */
 export function systemFolderError(real, { platform = process.platform, home = os.homedir(), config = configDir() } = {}) {
-  const real0 = f => { try { return fsSync.realpathSync(f); } catch { return path.resolve(f); } };
+  // (native: Windows's long names, as fs.realpath gives them, never its 8.3 short ones, RUNNER~1, #9148)
+  const real0 = f => { try { return fsSync.realpathSync.native(f); } catch { return path.resolve(f); } };
+  const sep = platform === 'win32' ? '\\' : '/';
   // (the user's own temporary folder is not the system's: macOS's is in /private/var/folders)
-  const temp = real0(os.tmpdir()), inTemp = real !== temp && inside(real, temp);
-  if (platform === 'win32' ? /^[a-z]:\\?$/i.test(real) || WIN_SYSTEM.test(real) : real === '/' || (!inTemp && SYSTEM.some(s => inside(real, s))))
+  const temp = real0(os.tmpdir()), inTemp = real !== temp && inside(real, temp, sep);
+  if (platform === 'win32' ? /^[a-z]:\\?$/i.test(real) || WIN_SYSTEM.test(real) : real === '/' || (!inTemp && SYSTEM.some(s => inside(real, s, sep))))
     return `'${real}' is a system folder`;
   if (real === real0(home)) return `'${real}' is the home folder itself: choose a folder inside it`;
-  if (inside(real, real0(config))) return `'${real}' is Silinx's configuration folder`;
+  if (inside(real, real0(config), sep)) return `'${real}' is Silinx's configuration folder`;
   return null;
 }
 
