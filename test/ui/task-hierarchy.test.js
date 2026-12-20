@@ -185,6 +185,8 @@ uiTest('#9135 the Simulation tab: a Circuit project\'s bench among the design mo
   await makeProject(env, { name: 'GatesSim', template: 'gates-circuit' });
   await tasksInterface(page);
   await page.openProject('GatesSim');
+  // (the task bar's buttons on once it has seen the project: refreshed each second)
+  await page.waitFor(() => !document.querySelector('#task-switch .task-btn[data-task="sim"]')?.disabled, [], { what: 'Simulate on' });
   await task(page, 'sim');
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-choice')?.getClientRects().length > 0, [], { what: 'the prompts' });
   const options = () => page.eval(() => [...document.getElementById('task-bench').options].map((o) => [o.value, o.textContent]));
@@ -201,7 +203,7 @@ uiTest('#9135 the Simulation tab: a Circuit project\'s bench among the design mo
   await page.waitFor(() => window.SilinxApp.S.project.simTop === 'bench', [], { what: 'the bench chosen' });
   await page.click('#task-sim-panel li.task-sim-top > .row .row-tag');
   await page.waitDialog('Test Bench Wizard');
-  assert.match(await page.eval(() => [...document.querySelectorAll('.dialog select')].find((s) => [...s.options].some((o) => o.value === 'bench'))?.selectedOptions[0]?.textContent ?? ''), /^bench\b/);
+  assert.match(await page.eval(() => [...document.querySelectorAll('select')].find((s) => s.id !== 'task-bench' && s.getClientRects().length && [...s.options].some((o) => /^bench\b/.test(o.textContent)))?.selectedOptions[0]?.textContent ?? ''), /^bench \(bench\.circ\.json\)$/);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // with the model chosen: simulated, its ports the circuit's switches and LED
