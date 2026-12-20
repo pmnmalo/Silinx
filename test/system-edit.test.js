@@ -191,6 +191,18 @@ test('#4700 a System described: its nodes, their interfaces, its links', () => {
   assert.deepEqual(describeSystem(newSystem('e')), ['Bench e: 0 devices, 0 cables']);
 });
 
+test('#9169 a System described: the bench\'s own circuit not counted as a device; a firmware built from assembly said so', () => {
+  let s = ok(changeNode(built(), 'mcu', { firmware: 'mcu/build/hello.hex' })).system;
+  // (the bench's node as a project's System has it, core/bench-doc.js: none of addNode's)
+  s = { ...s, nodes: [...s.nodes, { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true, interfaces: [] }] };
+  const said = (paths) => describeSystem(s, { paths }).filter((l) => /^(Bench|node (mcu|bench))/.test(l));
+  // (its bench's node a node of its runs, not a device: the FPGA, the Uno and the terminal counted)
+  assert.deepEqual(said(null), ['Bench uart_avr: 3 devices, 1 cable', 'node mcu: Arduino Uno, firmware mcu/build/hello.hex, in C', 'node bench: the bench, circuit bench.circ.json']);
+  // (its program's language its source's: hello.asm or hello.S assembly, hello.c C, whatever the node's base language)
+  for (const src of ['mcu/hello.asm', 'mcu/hello.S']) assert.equal(said(new Set([src]))[1], 'node mcu: Arduino Uno, firmware mcu/build/hello.hex, in assembly', src);
+  assert.equal(said(new Set(['mcu/hello.c', 'mcu/other.asm']))[1], 'node mcu: Arduino Uno, firmware mcu/build/hello.hex, in C');
+});
+
 test('#5488 a node\'s base language: its kind\'s default when added, given or changed; refused when not its kind\'s; kept through a rename', () => {
   let s = newSystem('l');
   s = addNode(s, { kind: 'fpga', module: 'top', board: 'basys2' }).system;

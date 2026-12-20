@@ -40,7 +40,7 @@ test('#5484 edit_circuit places an Explorer 16/32 cabled to a terminal; check_dr
   assert.deepEqual(e.text.split('\n'), ['X1 (explorer-1632) added', 'pic: on the bench, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): firmware "pic/echo.hex"', 'T1 (terminal) added',
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from pic.UART to pc.serial', 'pb: on its bench now: Explorer 16/32 (pic), Terminal (pc).', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'pb', file: BENCH });
-  assert.deepEqual(c.text.split('\n'), ['Bench pb: 3 devices, 1 cable', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
+  assert.deepEqual(c.text.split('\n'), ['Bench pb: 2 devices, 1 cable', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART pic.UART ↔ pc.serial',
     'usb TX: pic RF5 → pc serial.rx', 'usb TX: pc serial.tx → pic RF4', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);

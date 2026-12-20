@@ -60,7 +60,9 @@ const UA_OLD = UA.map(OLD).sort(), NODES_OLD = NODES.map(([id, folder, files]) =
 test('#5488 a multi-device project exported as a zip and imported: its files in the same node folders, its System the same, checked as before', async () => {
   await ok('new_project_from_example', { name: 'ua', example: 'uart-avr' });
   await ok('export_project', { project: 'ua', kind: 'silinx', path: path.join(tmp, 'exchange', 'ua.zip') });
-  await ok('import_project', { name: 'ub', from: path.join(tmp, 'exchange', 'ua.zip') });
+  const im = await ok('import_project', { name: 'ub', from: path.join(tmp, 'exchange', 'ua.zip') });
+  // (its summary its bench's devices, #9169: not a single FPGA's top, board and device)
+  assert.match(im.text, /^Imported the Silinx project as 'ub': its bench's 2 devices, Arduino Uno, Digilent Basys2, \d+ source\(s\)/m);
   assert.deepEqual([await tree('ua'), await tree('ub')], [UA, UA]);
   assert.equal(await P.readFile('ub', 'bench.circ.json'), await P.readFile('ua', 'bench.circ.json'));
   const ub = await P.readProject('ub');

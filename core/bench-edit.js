@@ -420,15 +420,29 @@ function ifaceText(n, f) {
   return `${f.name}: UART ${f.baud} baud ${f.frame}${pins}`;
 }
 
-/** A System described, a line for each node (its kind, board, module or firmware, then its interfaces) and each link. */
-export function describeSystem(sys) {
-  const lines = [`Bench ${sys.name}: ${sys.nodes.length} device${sys.nodes.length === 1 ? '' : 's'}, ${sys.links.length} cable${sys.links.length === 1 ? '' : 's'}`];
+/** The language a node's program is written in as said (#9169): a microcontroller's firmware built from an assembly
+ *  program (`<folder>/build/<name>.hex` of `<folder>/<name>.asm` or `.S`, among the project's `paths`) in assembly,
+ *  whatever its base language (C, which joins assembly); else its base language's name, or null. */
+function programLang(n, paths) {
+  if (!n.lang || n.runtime) return null;
+  const m = n.kind === 'mcu' && paths && /^(.*)\/build\/([^/]+)\.(?:hex|elf|bin|uf2)$/.exec(n.firmware ?? '');
+  if (m && ['asm', 'S', 's'].some(x => paths.has(`${m[1]}/${m[2]}.${x}`))) return LANG_NAMES.asm;
+  return LANG_NAMES[n.lang] ?? n.lang;
+}
+
+/** A System described, a line for each node (its kind, board, module or firmware, then its interfaces) and each link;
+ *  its devices counted without the bench's own circuit (#9169: a node of its runs, not a device on it). `paths`: the
+ *  project's files (a Set), which say a firmware's program language. */
+export function describeSystem(sys, { paths = null } = {}) {
+  const devices = sys.nodes.filter(n => !(n.kind === 'circuit' && n.bench)).length;
+  const lines = [`Bench ${sys.name}: ${devices} device${devices === 1 ? '' : 's'}, ${sys.links.length} cable${sys.links.length === 1 ? '' : 's'}`];
   for (const n of sys.nodes) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
       : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(mcuBoard(n.board)?.arch) ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
     // (a CircuitPython node's language its firmware's, said, #5697; a Zynq board's PS, #4686)
     const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n)].filter(Boolean).join('; ') || null : null;
-    lines.push(`node ${n.id}: ${what}${n.lang && !n.runtime ? `, in ${LANG_NAMES[n.lang] ?? n.lang}` : ''}${ps ? `; ${ps}` : ''}`);
+    const lang = programLang(n, paths);
+    lines.push(`node ${n.id}: ${what}${lang ? `, in ${lang}` : ''}${ps ? `; ${ps}` : ''}`);
     for (const f of n.interfaces) lines.push(`  ${ifaceText(n, f)}`);
   }
   for (const l of sys.links) lines.push(`link ${l.id}: ${l.kind === 'i2c' ? 'I²C' : String(l.kind).toUpperCase()} ${l.a} ↔ ${l.b}`);
