@@ -376,7 +376,7 @@ async function saveStimTestbench(mod, inst, m) {
   // (a simulation source, whatever its name)
   const f = S.project.files?.find(x => x.path === path);
   if (f && f.role !== 'sim') { f.role = 'sim'; await saveProjectJson(); await reloadProject(); }
-  appLog(`Save as Test Bench: created ${path} from the stimuli of '${mod}' (${m.cycles} cycle(s)); run Simulate Behavioral Model on ${name} to check the design.`, 'ok');
+  appLog(`Save as Test Bench: created ${path} from the stimuli of '${mod}' (${m.cycles} cycle(s)); click ${name} in the Simulation tab (or Simulate in its menu) to simulate it and check the design.`, 'ok');
   toast(`Test bench ${path} created`, 'ok');
 }
 

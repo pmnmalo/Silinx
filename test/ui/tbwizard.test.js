@@ -162,6 +162,10 @@ uiTest('Test Bench Wizard: "No vectors" makes a skeleton (clock, reset, the modu
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.simTop === 'tb_counter', [], { what: 'tb_counter selected in the Simulation view' });
+  // (its line names what simulates it as the user sees it, #9164: its row in the Simulation tab, not a hidden step's name)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('Test Bench Wizard: created the test bench skeleton')), [], { what: 'the wizard\'s line' });
+  assert.ok(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.endsWith("for 'counter' (selected in the Simulation tab): write the stimulus, then click tb_counter there to simulate it."))),
+    await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /Test Bench Wizard/.test(t)).join(' | ')));
   const text = await readWs(env, 'TbwNone', 'xc3s250e/sim/tb_counter.vhd');
   assert.match(text, /stimulus: set the inputs, wait, check the outputs/);
   assert.doesNotMatch(text, /VIN/);

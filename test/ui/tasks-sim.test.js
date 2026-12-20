@@ -462,8 +462,8 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   const ssimMenu = () => page.waitFor(() => { const m = [...document.querySelectorAll('.isim-menu-root > .isim-menu-item')].map((i) => `${i.querySelector('.lbl').textContent}${i.classList.contains('dis') ? ' (off)' : ''}`); return m.length ? m : null; }, [], { what: 'SSim\'s menu' });
   const below = (sel) => page.eval((s) => { const b = document.querySelector(s).getBoundingClientRect(), rows = [...document.querySelectorAll(`${s} .row`)].filter((r) => r.getClientRects().length);
     return { x: Math.round(b.left + 30), y: Math.round(((rows.at(-1)?.getBoundingClientRect().bottom ?? b.top) + b.bottom) / 2) }; }, sel);
-  const BENCH = ['Open', 'Rename…', 'Check Syntax', 'New Test Bench…', 'Import Test Bench…', 'Remove', 'Source Properties…', 'Simulation Properties…',
-    'Verification Plan…', 'Run Regression', 'Mutation Check…'];   // (Remove…, #5992; its two removals, #7399; the run's seed, #8695; the verification plan and its regression, #8704; the mutation check, #8707)
+  const BENCH = ['Simulate', 'Open', 'Rename…', 'Check Syntax', 'New Test Bench…', 'Import Test Bench…', 'Remove', 'Source Properties…', 'Simulation Properties…',
+    'Verification Plan…', 'Run Regression', 'Mutation Check…'];   // (Simulate, what a click on its row does, #9164; Remove…, #5992; its two removals, #7399; the run's seed, #8695; the verification plan and its regression, #8704; the mutation check, #8707)
   const EMPTY = ['New Test Bench…', 'Import Test Bench…', 'Simulation Properties…', 'Verification Plan…', 'Run Regression'];
   // the side panel, nothing simulated: no bar (#5939: New Test Bench… and Import Test Bench… the empty space's menu's first,
   // the project's and the device's rows' too before #8875), the bench's menu, the empty space's
@@ -480,8 +480,10 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   await page.rightClick(await below('#task-sim-panel .task-sim-trees'));
   assert.deepEqual(await appMenu(), EMPTY);
   await page.closeMenus();
-  // simulated: SSim's tree has them too; its bench's menu SSim's own commands (Go To Source), then the bench's
-  await page.click('#task-sim-panel .task-sim-bench .row');
+  // simulated by its menu's Simulate (#9164: a click on its row does the same): SSim's tree has them too; its bench's menu
+  // SSim's own commands (Go To Source), then the bench's
+  await page.rightClick('#task-sim-panel .task-sim-bench .row');
+  await page.click('body > .menu-popup .mi', { text: 'Simulate' });
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top' && !window.Silinx.active.view.state.running, [], { what: 'SSim', timeout: 60000 });
   await page.showSide();
   assert.deepEqual(await bars('#task-sim-host .isim-inst-panel'), []);

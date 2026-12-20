@@ -274,8 +274,10 @@ export async function testBenchWizard({ module, name = null, location = null, la
   await app.reloadProject();
   await (await import('./drawings-lang.js')).keepLanguage(path(), langSel.value);   // (a VHDL one's own standard, #6801)
   app.showInSim(tbName.value.trim());
-  appLog(st.mode === 'none' ? `Test Bench Wizard: created the test bench skeleton ${path()} for '${uut.name}' (selected in the Simulation view): write the stimulus, then Simulate Behavioral Model.`
-    : `Test Bench Wizard: created ${path()} (${rows.length} vector(s)) for '${uut.name}' (selected in the Simulation view). Run Simulate Behavioral Model to check the design.`, 'ok');
+  // (what simulates it named as the user sees it, #9164: a click on its row in the Simulation tab, or Simulate in its menu)
+  const tb = tbName.value.trim();
+  appLog(st.mode === 'none' ? `Test Bench Wizard: created the test bench skeleton ${path()} for '${uut.name}' (selected in the Simulation tab): write the stimulus, then click ${tb} there to simulate it.`
+    : `Test Bench Wizard: created ${path()} (${rows.length} vector(s)) for '${uut.name}' (selected in the Simulation tab). Click ${tb} there (or Simulate in its menu) to simulate it and check the design.`, 'ok');
   rnd.log();
   toast(`Test bench ${path()} created`, 'ok');
   app.openFile(path());

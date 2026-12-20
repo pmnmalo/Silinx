@@ -271,13 +271,13 @@ test('#5223 the simulation\'s application lines: the wave configuration\'s (as S
     'Estímulos: as saídas esperadas preenchidas a partir da simulação', 'Formas de onda exportadas para tb.vcd (1.2 KB)', 'a exportação VCD falhou: x']);
   // the Console's: the Test Bench Wizard's (web/js/tbwizard.js: a project's, a design and simulation project's, a skeleton) and Set as Top Module's
   assert.deepEqual([
-    "Test Bench Wizard: created sim/tb_counter.vhd (16 vector(s)) for 'counter' (selected in the Simulation view). Run Simulate Behavioral Model to check the design.",
-    "Test Bench Wizard: created the test bench tb_counter (16 vector(s)) for 'counter' (selected in the Simulation view). Run Simulate Behavioral Model to check the design.",
-    "Test Bench Wizard: created the test bench skeleton sim/tb_counter.v for 'counter' (selected in the Simulation view): write the stimulus, then Simulate Behavioral Model.",
+    "Test Bench Wizard: created sim/tb_counter.vhd (16 vector(s)) for 'counter' (selected in the Simulation tab). Click tb_counter there (or Simulate in its menu) to simulate it and check the design.",
+    "Test Bench Wizard: created the test bench tb_counter (16 vector(s)) for 'counter' (selected in the Simulation tab). Click tb_counter there (or Simulate in its menu) to simulate it and check the design.",
+    "Test Bench Wizard: created the test bench skeleton sim/tb_counter.v for 'counter' (selected in the Simulation tab): write the stimulus, then click tb_counter there to simulate it.",
     "Top-level simulation module set to 'tb_counter'.", "Top-level module set to 'counter'."].map(t), [
-    "Assistente de Bancada de Teste: criou sim/tb_counter.vhd (16 vetor(es)) para 'counter' (selecionada na vista Simulação). Execute Simular Modelo Comportamental para verificar o projeto.",
-    "Assistente de Bancada de Teste: criou a bancada de teste tb_counter (16 vetor(es)) para 'counter' (selecionada na vista Simulação). Execute Simular Modelo Comportamental para verificar o projeto.",
-    "Assistente de Bancada de Teste: criou o esqueleto da bancada de teste sim/tb_counter.v para 'counter' (selecionada na vista Simulação): escreva os estímulos e depois Simular Modelo Comportamental.",
+    "Assistente de Bancada de Teste: criou sim/tb_counter.vhd (16 vetor(es)) para 'counter' (selecionada no separador Simulação). Clique em tb_counter aí (ou em Simular no seu menu) para a simular e verificar o projeto.",
+    "Assistente de Bancada de Teste: criou a bancada de teste tb_counter (16 vetor(es)) para 'counter' (selecionada no separador Simulação). Clique em tb_counter aí (ou em Simular no seu menu) para a simular e verificar o projeto.",
+    "Assistente de Bancada de Teste: criou o esqueleto da bancada de teste sim/tb_counter.v para 'counter' (selecionada no separador Simulação): escreva os estímulos e depois clique em tb_counter aí para a simular.",
     "Módulo de topo da simulação definido como 'tb_counter'.", "Módulo de topo definido como 'counter'."]);
 });
 
@@ -309,7 +309,7 @@ test('#5254 the project\'s lines: opened, New Source, the HDL made, Remove, Undo
     'Module Wizard: created src/m.vhd (VHDL, sequential). Fill in the TODO comments with the logic.', 'Schematic Wizard: created src/s.sch.json with 3 I/O marker(s).',
     'FSM Wizard: created src/f.fsm.json with 1 input(s), 2 output(s) and 4 state(s).', 'Petri Net Wizard: created src/p.pn.json with 2 input(s) and 1 output(s).',
     'Boolean Algebra Wizard: created src/b.bool.json with 3 input(s) and 2 output(s).',
-    "Save as Test Bench: created sim/tb_m.vhd from the stimuli of 'm' (8 cycle(s)); run Simulate Behavioral Model on tb_m to check the design.",
+    "Save as Test Bench: created sim/tb_m.vhd from the stimuli of 'm' (8 cycle(s)); click tb_m in the Simulation tab (or Simulate in its menu) to simulate it and check the design.",
   ].map(t), [
     'Projeto "UsabLife" aberto (xc3s250e-4-cp132).', 'Projeto "d" aberto (nenhum dispositivo na sua bancada).',
     'Projeto "P": as definições do seu dispositivo (board, device) na sua peça da bancada, bench.circ.json, guardada antes a sua versão.',
@@ -334,7 +334,7 @@ test('#5254 the project\'s lines: opened, New Source, the HDL made, Remove, Undo
     'Assistente de Módulo: criou src/m.vhd (VHDL, sequencial). Preencha os comentários TODO com a lógica.', 'Assistente de Esquemático: criou src/s.sch.json com 3 marcador(es) de E/S.',
     'Assistente de FSM: criou src/f.fsm.json com 1 entrada(s), 2 saída(s) e 4 estado(s).', 'Assistente de Rede de Petri: criou src/p.pn.json com 2 entrada(s) e 1 saída(s).',
     'Assistente de Álgebra Booleana: criou src/b.bool.json com 3 entrada(s) e 2 saída(s).',
-    "Guardar como Bancada de Teste: criou sim/tb_m.vhd a partir dos estímulos de 'm' (8 ciclo(s)); execute Simular Modelo Comportamental em tb_m para verificar o projeto.",
+    "Guardar como Bancada de Teste: criou sim/tb_m.vhd a partir dos estímulos de 'm' (8 ciclo(s)); clique em tb_m no separador Simulação (ou em Simular no seu menu) para a simular e verificar o projeto.",
   ]);
   // (a folder's import: its missing files)
   assert.equal(t('files listed in silinx.json but not in the folder: x.vhd'), 'ficheiros listados em silinx.json mas não na pasta: x.vhd');

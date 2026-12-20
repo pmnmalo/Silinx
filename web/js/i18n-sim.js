@@ -111,10 +111,10 @@ export const SIM_PT = {
 
 export const SIM_PT_PATTERNS = [
   // the Test Bench Wizard's line (web/js/tbwizard.js)
-  [/^Test Bench Wizard: created the test bench skeleton (\S+) for '(.+)' \(selected in the Simulation view\): write the stimulus, then Simulate Behavioral Model\.$/,
-    "Assistente de Bancada de Teste: criou o esqueleto da bancada de teste $1 para '$2' (selecionada na vista Simulação): escreva os estímulos e depois Simular Modelo Comportamental."],
-  [/^Test Bench Wizard: created (?:the test bench (\S+)|(\S+)) \((\d+) vector\(s\)\) for '(.+)' \(selected in the Simulation view\)\. Run Simulate Behavioral Model to check the design\.$/,
-    (m, name, path, n, uut) => `Assistente de Bancada de Teste: criou ${name ? `a bancada de teste ${name}` : path} (${n} vetor(es)) para '${uut}' (selecionada na vista Simulação). Execute Simular Modelo Comportamental para verificar o projeto.`],
+  [/^Test Bench Wizard: created the test bench skeleton (\S+) for '(.+)' \(selected in the Simulation tab\): write the stimulus, then click (\S+) there to simulate it\.$/,
+    "Assistente de Bancada de Teste: criou o esqueleto da bancada de teste $1 para '$2' (selecionada no separador Simulação): escreva os estímulos e depois clique em $3 aí para a simular."],
+  [/^Test Bench Wizard: created (?:the test bench (\S+)|(\S+)) \((\d+) vector\(s\)\) for '(.+)' \(selected in the Simulation tab\)\. Click (\S+) there \(or Simulate in its menu\) to simulate it and check the design\.$/,
+    (m, name, path, n, uut, tb) => `Assistente de Bancada de Teste: criou ${name ? `a bancada de teste ${name}` : path} (${n} vetor(es)) para '${uut}' (selecionada no separador Simulação). Clique em ${tb} aí (ou em Simular no seu menu) para a simular e verificar o projeto.`],
   // the Test Bench Wizard's constrained-random and reference model lines (#8689)
   // the Test Bench Wizard's summary: its handshake (#8696)
   [/^Handshake: (\S+) raised, (\S+) waited for \(at most (\d+) cycle\(s\)\), the outputs read then$/, 'Handshake: $1 ativado, $2 esperado (no máximo $3 ciclo(s)), as saídas lidas então'],

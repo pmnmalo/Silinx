@@ -215,7 +215,9 @@ whose question it answers, never under a name of its own.
   tab's, named after the project, its `[Add]` tag the New Test Bench wizard, its menu the empty space's) and the project's
   **test benches** under it, one under the other, as SSim lists them (#8875: no device's row, a single device's and a
   Circuit project's; #8840 replaced the design's hierarchy with each test bench under the module it tests, #8650): each
-  test bench's row (one clicked is simulated) **names the module it tests** after its own name, as an instance's row its
+  test bench's row (one clicked is simulated, as its menu's first item, **Simulate**, does, #9164; the lines that tell the
+  user to simulate it, the Test Bench Wizard's and Save as Test Bench's, name that click and that item, never a step the
+  tasks layout does not show) **names the module it tests** after its own name, as an instance's row its
   module, `tb_clock : clock` (#9131; its name alone when it tests none), so that which module a test bench relates to is
   seen at once; its unit under test always under it (`uut : <module tested>`, the instance named `uut` / `dut`, else the
   highest design module it instantiates), with its other instances and their instances down the hierarchy; the module and
