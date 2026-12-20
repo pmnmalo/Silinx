@@ -90,10 +90,12 @@ uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Desi
   // (its Try it first, the bench's circuit run, #8129)
   assert.deepEqual(pjMenu.slice(0, 4), ['Try it', 'Add Source…', 'Check Design', 'Project Properties…']);
   assert.ok(!pjMenu.includes('I/O Pin Planning') && !pjMenu.includes('Design Properties…'), pjMenu.join(', '));
-  // (Simulate's: no project's row since #8875, its New Test Bench… and Import Test Bench… the empty space's menu's)
+  // (Simulate's: the project's row on top since #9129 (none from #8875 to #9129), its [Add] New Test Bench…; New Test
+  // Bench… and Import Test Bench… the empty space's menu's; its bench, empty, not among the modules to simulate, #9135)
   await go(page, 'sim');
   await page.waitFor(() => !!document.querySelector('#task-sim-panel .task-sim-trees')?.getClientRects().length, [], { what: 'Simulate\'s list' });
-  assert.ok(!(await page.eval(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'DevCircuit'))), 'no project\'s row');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-top > .row')].map((r) => [r.querySelector('.lbl').textContent, r.querySelector('.row-tag')?.textContent])), [['DevCircuit', 'Add']]);
+  assert.ok(!(await page.eval(() => [...document.getElementById('task-bench').options].some((o) => o.value === 'bench' || o.textContent === 'DevCircuit'))), 'no bench to simulate: it holds no circuit');
   await page.eval(() => { const t = document.querySelector('#task-sim-panel .task-sim-trees'), b = t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 20, clientY: b.bottom - 5 })); });
   const empty = await page.waitFor(() => { const x = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return x.length ? x : null; }, [], { what: 'the empty space\'s menu' });
   await page.closeMenus();
