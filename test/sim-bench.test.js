@@ -48,6 +48,9 @@ test('#9135 simChoices and simChoiceLabel: the bench after the top, before the o
   // (a module named bench of an HDL file is no bench)
   assert.equal(simChoiceLabel({ name: 'p' }, [{ name: 'bench', file: 'src/bench.v' }], 'bench'), 'bench');
   assert.deepEqual(simChoices(null, []), { benches: [], design: [] });
+  // (a bench with no circuit, a bench of several devices' boards and cables alone: left out; an HDL module named bench kept)
+  assert.deepEqual(simChoices({ name: 'p', top: 'top' }, mods, { benchCircuit: false }).design, ['top', 'a_mod']);
+  assert.deepEqual(simChoices({ name: 'p' }, [{ name: 'bench', file: 'src/bench.v' }], { benchCircuit: false }).design, ['bench']);
 });
 
 test('#9135 the gates-circuit bench\'s HDL made in memory: elaborated, its switches and LED its ports, in VHDL and in Verilog', () => {

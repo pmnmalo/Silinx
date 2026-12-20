@@ -108,10 +108,12 @@ export const simChoiceLabel = (project, modules, n) => (isBench(modules, n) && p
 
 /** The modules Simulate can run (#1378, the Simulation tab's list; the MCP's project_info's): the test benches (`role`
  *  sim), then the design's modules, its top first, then the bench (#9135: a design module of the simulation), the others
- *  in natural order (#3819); `modules` [{ name, role, file }]. */
-export function simChoices(project, modules = []) {
+ *  in natural order (#3819); `modules` [{ name, role, file }]. `benchCircuit` false: the bench holds no circuit (a bench of
+ *  several devices', a module as its drawings are, its boards and cables alone), left out. */
+export function simChoices(project, modules = [], { benchCircuit = true } = {}) {
   const benches = modules.filter(m => m.role === 'sim').map(m => m.name).sort(naturalCompare);
   const rank = n => (n === project?.top ? 0 : isBench(modules, n) ? 1 : 2);
-  const design = modules.filter(m => m.role !== 'sim').map(m => m.name).sort((a, b) => rank(a) - rank(b) || naturalCompare(a, b));
+  const design = modules.filter(m => m.role !== 'sim' && (benchCircuit || m.file !== BENCH_PATH)).map(m => m.name)
+    .sort((a, b) => rank(a) - rank(b) || naturalCompare(a, b));
   return { benches, design };
 }
