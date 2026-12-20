@@ -65,13 +65,22 @@ export function createHistory(api, hooks) {
   };
   Object.assign(api, wrapped);
 
+  // the queued commands waiting (#9184): how many, and the end of the line (the last one's turn)
+  let waiting = 0, lineTail = Promise.resolve();
   const serial = fn => { const r = chain.then(fn, fn); chain = r.catch(() => {}); return r; };
   const reset = () => { undoStack.length = 0; redoStack.length = 0; hooks.changed?.(); };
 
   /** Run a command; what it changes in the project becomes one Undo step. Nested commands join it; `queue`: one the
-   *  user started (a menu, the toolbar) while another records waits for its end, a step of its own (#8390). */
+   *  user started (a menu, the toolbar) while another records waits for its end, a step of its own (#8390); one started
+   *  while others wait lines up behind them, in the order chosen, even while the step before is being made (#9184). */
   async function run(label, fn, { queue = false } = {}) {
-    while (queue && cur) await cur.end;
+    if (queue && (cur || waiting)) {
+      waiting++;
+      const before = lineTail;
+      let mine;
+      lineTail = new Promise(r => { mine = r; });
+      try { await before; while (cur) await cur.end; } finally { waiting--; mine(); }
+    }
     if (cur) return fn();
     const name = hooks.project();
     if (!name) return fn();
