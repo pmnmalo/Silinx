@@ -507,8 +507,15 @@ An SPI transfer of 32 bytes or more, which MicroPython and CircuitPython give th
 modelled too (#9095, phase 2b, `src/rp2350-dma.js`): its 16 channels, their alias layouts and triggers, CHAIN_TO,
 the interrupts, each channel's transfers paced by its DREQ (the SPIs', I²Cs' and UARTs' FIFOs, or none), each when
 its DREQ is up, with no time of its own; a UART's (#9133) as the PL011's UARTDMACR asks, its receive request held by
-DMAONERR while an error interrupt is raised. PWM, ADC, PIO, the DMA's other DREQs and its pacing timers, and the second core are
-not modelled yet: a program that reaches one is told so (a warning).
+DMAONERR while an error interrupt is raised. Its PWM (#9138, `src/rp2350-pwm.js`: MicroPython's `machine.PWM`,
+CircuitPython's `pwmio`) drives the pins of its slices' A and B outputs, each slice's counter free-running or
+phase-correct at clk_sys / DIV, or counting B's edges or gated by its level; CC and TOP written while it runs take effect
+at its wrap, and each wrap is an interrupt and a DREQ of the DMA. Its ADC (#9139, `src/rp2350-adc.js`: MicroPython's
+`machine.ADC`, CircuitPython's `analogio` and `analogbufio`) converts GP26–GP29 and the temperature sensor in 96
+cycles of clk_adc, one at a time or by START_MANY (its sampling period DIV, round robin) into its FIFO, whose level is
+its interrupt and the DMA's DREQ; on the bench an ADC pin's voltage is its level, 0 V or 3.3 V, and the sensor reads
+27 °C. PIO, the DMA's other DREQs and its pacing timers, and the second core are not modelled yet: a program that
+reaches one is told so (a warning).
 
 Its Python firmware is the Pico's choice (`runtime`, New Project's and its Properties' **Python Firmware**, the MCP's
 `new_project` `runtime`): MicroPython, its default, or **CircuitPython** (#7038, phase 5: Adafruit's 10.3.2 for the

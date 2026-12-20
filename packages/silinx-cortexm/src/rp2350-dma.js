@@ -7,11 +7,13 @@
 // others kept. A channel triggered moves its transfers as its DREQ allows: the SPIs' (TX: the transmit FIFO not full; RX:
 // the receive FIFO not empty, each with SSPDMACR's enable), the I²Cs' (TX: the transmit FIFO not full; RX: the receive
 // FIFO not empty, with IC_DMA_CR's), the UARTs' (#9133; TX: the transmit FIFO not full; RX: the receive FIFO not
-// empty, each with UARTDMACR's enable, RX held by DMAONERR on an error), or none (TREQ_SEL 0x3f: all at once); each transfer a read and a write on the bus,
+// empty, each with UARTDMACR's enable, RX held by DMAONERR on an error), the PWM's (#9138: each slice's wrap a pulse,
+// counted by the channels it paces, a transfer each), the ADC's (#9139: its FIFO's level at FCS.THRESH, with
+// DREQ_EN), or none (TREQ_SEL 0x3f: all at once); each transfer a read and a write on the bus,
 // done when its DREQ is up (each peripheral's change asks again: `service`), with no time of its own. Its end: BUSY
 // clear, its INTR bit (but IRQ_QUIET), the channel it chains to triggered.
 //
-// Not modelled, said once: the other DREQs (PIO, PWM, ADC, HSTX…: the channel waits), the pacing timers
+// Not modelled, said once: the other DREQs (PIO, HSTX, XIP, SHA-256…: the channel waits), the pacing timers
 // (TREQ_SEL 0x3b-0x3e), TRANS_COUNT's modes (trigger self, endless: a normal count), the CRC sniffer; a bus error ends
 // the channel with READ_ERROR or WRITE_ERROR, said.
 import { Peripheral } from './rp2350-periph.js';
@@ -31,7 +33,7 @@ export class Dma extends Peripheral {
   }
 
   reset() {
-    this.ch = Array.from({ length: CHANNELS }, () => ({ read: 0, write: 0, count: 0, reload: 0, ctrl: 0, busy: false }));
+    this.ch = Array.from({ length: CHANNELS }, () => ({ read: 0, write: 0, count: 0, reload: 0, ctrl: 0, busy: false, credit: 0 }));
     this.intr = 0;
     this.inte = [0, 0, 0, 0];
     this.intf = [0, 0, 0, 0];
@@ -53,6 +55,7 @@ export class Dma extends Peripheral {
     if (c.reload >>> 28) this.soc.say(`DMA: channel ${n}'s TRANS_COUNT mode ${c.reload >>> 28} (trigger self, endless) is not modelled: a normal count`, 'dma-mode');
     c.count = c.reload & 0x0fffffff;
     c.busy = true;
+    c.credit = 0;
     if (!c.count) { this.finish(n); return; }
     this.service();
   }
@@ -66,13 +69,22 @@ export class Dma extends Peripheral {
       return rx ? !!(spi.dmacr & 1) && spi.rxq.length > 0 : !!(spi.dmacr & 2) && spi.txq.length < 8;
     }
     if (treq >= 28 && treq <= 31) return soc.uarts[(treq - 28) >> 1].dreq(treq & 1);
+    if (treq >= 32 && treq <= 43) return false;   // (PWM_WRAP: its pulses counted, pulse)
     if (treq >= 44 && treq <= 47) {
       const i2c = soc.i2cs[(treq - 44) >> 1], rx = treq & 1, cr = i2c.other.get(0x88) ?? 0;
       return rx ? !!(cr & 1) && i2c.rxq.length > 0 : !!(cr & 2) && i2c.txq.length < 16;
     }
+    if (treq === 48) return soc.adc.dreq();
     soc.say(treq >= 0x3b && treq <= 0x3e ? `DMA: its pacing timers (TREQ_SEL ${treq}) are not modelled: the channel waits`
       : `DMA: the DREQ ${treq} (TREQ_SEL) is not modelled: the channel waits`, `dma-treq-${treq}`);
     return false;
+  }
+
+  /** A DREQ's pulse (a PWM slice's wrap, PWM_WRAP0-11): each busy channel paced by it counts it (up to 63), a
+   *  transfer each. */
+  pulse(treq) {
+    for (const c of this.ch) if (c.busy && ((c.ctrl >>> 17) & 0x3f) === treq) c.credit = Math.min(63, c.credit + 1);
+    this.service();
   }
 
   /** The channels' transfers their DREQs allow now (a peripheral's FIFO changed, a channel triggered). */
@@ -84,7 +96,11 @@ export class Dma extends Peripheral {
         moved = false;
         for (let n = 0; n < CHANNELS; n++) {
           const c = this.ch[n];
-          while (c.busy && c.count > 0 && this.dreq((c.ctrl >>> 17) & 0x3f)) { this.transfer(n); moved = true; }
+          while (c.busy && c.count > 0 && (c.credit > 0 || this.dreq((c.ctrl >>> 17) & 0x3f))) {
+            if (c.credit > 0) c.credit--;
+            this.transfer(n);
+            moved = true;
+          }
         }
       }
     } finally { this.servicing = false; }

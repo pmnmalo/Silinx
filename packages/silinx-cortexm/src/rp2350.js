@@ -4,12 +4,13 @@
 // Pico 2's W25Q32: read-only to the program, written by the ROM's flash functions; again at its no-cache aliases
 // 0x14000000 and 0x1c000000), the SRAM (520 KB at 0x20000000), BOOTRAM; the peripherals: RESETS, CLOCKS and the
 // oscillators, PLLs and TICKS (rp2350-clocks.js), the watchdog, POWMAN, SYSINFO, TBMAN (rp2350-sys.js), IO_BANK0 and
-// PADS_BANK0 (rp2350-io.js), SIO and the GPIO coprocessor (rp2350-sio.js), UART0 and UART1 (rp2350-uart.js), TIMER0 and
+// PADS_BANK0 (rp2350-io.js), SIO and the GPIO coprocessor (rp2350-sio.js), UART0 and UART1 (rp2350-uart.js), SPI0 and
+// SPI1, I2C0 and I2C1, the DMA, the PWM and the ADC (rp2350-spi.js, -i2c.js, -dma.js, -pwm.js, -adc.js), TIMER0 and
 // TIMER1 (rp2350-timer.js), the USB controller with a computer's CDC serial port on its bus (rp2350-usb.js,
 // rp2350-usb-host.js: usbHost.onData, usbHost.write); the blocks the SDK only configures (SYSCFG, PSM, ACCESSCTRL, BUSCTRL, IO_QSPI, PADS_QSPI,
 // XIP_CTRL, QMI, the EPPB) keep what is written; the others read 0 and ignore writes, said once. Its time in ps, from
 // clk_sys; its pins GP0-GP29: what it drives (onChange), what drives them from outside (setInput), their levels
-// (onLevel). Core 1 is not emulated.
+// (onLevel), an ADC pin's voltage (setAnalog). Core 1 is not emulated.
 //
 //   const soc = createRp2350();
 //   soc.loadUf2(bytes);   // or soc.load(readElf(bytes))
@@ -27,6 +28,8 @@ import { Uart } from './rp2350-uart.js';
 import { Spi } from './rp2350-spi.js';
 import { I2c } from './rp2350-i2c.js';
 import { Dma } from './rp2350-dma.js';
+import { Pwm, pwmSignal } from './rp2350-pwm.js';
+import { Adc } from './rp2350-adc.js';
 import { Timer } from './rp2350-timer.js';
 import { Usb } from './rp2350-usb.js';
 import { UsbCdcHost } from './rp2350-usb-host.js';
@@ -43,8 +46,7 @@ const KEPT = [
 ];
 // the blocks not modelled yet: name, base
 const UNMODELLED = [
-  ['ADC', 0x400a0000],
-  ['PWM', 0x400a8000], ['HSTX_CTRL', 0x400c0000], ['TRNG', 0x400f0000], ['SHA256', 0x400f8000], ['OTP', 0x40120000],
+  ['HSTX_CTRL', 0x400c0000], ['TRNG', 0x400f0000], ['SHA256', 0x400f8000], ['OTP', 0x40120000],
   ['OTP_DATA', 0x40130000], ['OTP_DATA_GUARDED', 0x40138000], ['GLITCH_DETECTOR', 0x40158000],
   ['PIO0', 0x50200000], ['PIO1', 0x50300000],
   ['PIO2', 0x50400000], ['XIP_AUX', 0x50500000], ['HSTX_FIFO', 0x50600000],
@@ -93,11 +95,13 @@ export class Rp2350 {
     this.spis = [new Spi(this, 0), new Spi(this, 1)];
     this.i2cs = [new I2c(this, 0), new I2c(this, 1)];
     this.dma = new Dma(this);
+    this.pwm = new Pwm(this);
+    this.adc = new Adc(this);
     this.timers = [new Timer(this, 0), new Timer(this, 1)];
     this.usb = new Usb(this);
     this.usbHost = new UsbCdcHost(this.usb);
     this.blocks = [this.usb, this.resets, this.xosc, this.rosc, this.pllSys, this.pllUsb, this.clockGen, this.ticks, this.watchdog,
-      this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.spis, ...this.i2cs, this.dma, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this)];
+      this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.spis, ...this.i2cs, this.dma, this.pwm, this.adc, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this)];
     for (const [name, base, ones] of KEPT) this.blocks.push(new Registers(this, name, base, { ones }));
     this.blocks.push(new Registers(this, 'EPPB', 0xe0080000, { atomic: false, size: 0x1000 }));
     for (const [name, base] of UNMODELLED) new Unmodelled(this, name, base);
@@ -158,7 +162,7 @@ export class Rp2350 {
   /** Block `name` (RESETS') entering its reset. */
   blockReset(name) {
     const b = name === 'UART0' ? this.uarts[0] : name === 'UART1' ? this.uarts[1] : name === 'SPI0' ? this.spis[0]
-      : name === 'SPI1' ? this.spis[1] : name === 'I2C0' ? this.i2cs[0] : name === 'I2C1' ? this.i2cs[1] : name === 'DMA' ? this.dma : name === 'TIMER0' ? this.timers[0]
+      : name === 'SPI1' ? this.spis[1] : name === 'I2C0' ? this.i2cs[0] : name === 'I2C1' ? this.i2cs[1] : name === 'DMA' ? this.dma : name === 'PWM' ? this.pwm : name === 'ADC' ? this.adc : name === 'TIMER0' ? this.timers[0]
       : name === 'TIMER1' ? this.timers[1] : name === 'PLL_SYS' ? this.pllSys : name === 'PLL_USB' ? this.pllUsb
         : name === 'IO_BANK0' ? this.io : name === 'PADS_BANK0' ? this.pads : name === 'USBCTRL' ? this.usb : null;
     if (b === this.usb) this.usbHost.detach();
@@ -214,7 +218,7 @@ export class Rp2350 {
 
   pin(name) {
     let p = this.pins.get(name);
-    if (!p) { p = { driven: null, input: null, pull: null, level: null }; this.pins.set(name, p); }
+    if (!p) { p = { driven: null, input: null, pull: null, level: null, analog: null }; this.pins.set(name, p); }
     return p;
   }
 
@@ -228,6 +232,9 @@ export class Rp2350 {
     p.input = value == null ? null : Number(value) ? 1 : 0;
     this.settle(name, p);
   }
+
+  /** An analog pin's voltage (the ADC's input, GP26-GP29), or null: its level's. */
+  setAnalog(name, volts) { this.cpu.catchUp(); this.pin(name).analog = volts == null ? null : Number(volts); }
 
   onChange(fn) { this.changeListeners.push(fn); }
   onLevel(fn) { this.levelListeners.push(fn); }
@@ -271,6 +278,16 @@ export class Rp2350 {
     return null;
   }
 
+  /** PWM slice n's B input: the input of the first pin whose function (FUNCSEL 4) it is, or null. */
+  pwmInput(n) {
+    for (let k = 0; k < GPIOS; k++) {
+      if ((this.io.ctrl[k] & 0x1f) !== 4) continue;
+      const s = pwmSignal(k);
+      if (s.slice === n && s.channel === 'B') return this.input(k);
+    }
+    return null;
+  }
+
   /** The functions' outputs changed: every pin recomputed (at `t`, ps). */
   outputsChanged(t = null) {
     if (t != null) this.eventTime = t;
@@ -305,6 +322,7 @@ export class Rp2350 {
   inputsChanged() {
     if (!this.io) return;
     this.io.sense();
+    this.pwm?.sense(this.time);
     for (const u of this.uarts) {
       const v = this.functionInput(u.index, 'RX');
       if (v !== null && v !== u.lastRx) { u.lastRx = v; u.rxEdge(v, this.time); }

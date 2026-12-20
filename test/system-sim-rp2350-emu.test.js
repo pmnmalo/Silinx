@@ -6,7 +6,9 @@
 // terminal both ways, as its frames on the pins; its state saved and restored (replayed); the debugger's breakpoint and
 // steps (borrowed from the Pico's node); a System's run on it says nothing (no warnings). On CircuitPython's firmware
 // (phase 5: its raspberry_pi_pico2 .uf2, from the same folder): code.py on its CIRCUITPY drive with its folder's lib/,
-// its console from "code.py output:" on, GP25 by digitalio at time.sleep's times, its traceback its error. (The behavioural fallback where
+// its console from "code.py output:" on, GP25 by digitalio at time.sleep's times, its traceback its error; pwmio.PWMOut's
+// frequency and duty on its pin, analogio.AnalogIn's readings, the CPU's temperature, analogbufio.BufferedIn's samples
+// moved by the DMA (#9138, #9139), no warnings. (The behavioural fallback where
 // the firmware cannot be read: test/system-sim-rp2350.test.js.)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -109,6 +111,24 @@ test('#7038 CircuitPython on the Pico 2: code.py on its drive with lib/, its con
   for (let i = 2; i < edges.length; i++) assert.ok(Math.abs((edges[i].t - edges[i - 1].t) / MS - 100) < 1, `100 ms: ${(edges[i].t - edges[i - 1].t) / MS}`);
   assert.match(text(node), /^code\.py output:\r\ntick 0\r\ntick 2\r\ntick 4\r\nTraceback \(most recent call last\):\r\n {2}File "code\.py", line 9, in <module>\r\nZeroDivisionError: division by zero\r\n/);
   assert.deepEqual(node.messages().map((m) => [m.kind, m.text]), [['error', 'its program: Traceback (most recent call last): | File "code.py", line 9, in <module> | ZeroDivisionError: division by zero']]);
+});
+
+test('#9138 #9139 CircuitPython on the Pico 2: pwmio.PWMOut on GP15 (2 kHz asked, its TOP 65534 and DIV 1.125), three quarters high; analogio, the CPU\'s temperature, analogbufio by the DMA', { timeout: 180000 }, () => {
+  const py = ['import board, pwmio, analogio, analogbufio, array, time, microcontroller',
+    'p = pwmio.PWMOut(board.GP15, frequency=2000, duty_cycle=49152)',
+    'print("adc", analogio.AnalogIn(board.GP26).value, analogio.AnalogIn(board.GP27).value)',
+    'print("temp", round(microcontroller.cpu.temperature))',
+    'buf = array.array("H", [0] * 16)', 'b = analogbufio.BufferedIn(board.GP28, sample_rate=10000)', 't = time.monotonic_ns()', 'b.readinto(buf)',
+    'print("buf", (time.monotonic_ns() - t) // 100000, min(buf), max(buf))', 'time.sleep(0.01)', ''].join('\n');
+  const node = rp2350Contract({ runtime: 'circuitpython', program: { name: 'pico2/code.py', data: py } });
+  const r = node.run(800 * MS, [{ pin: 'GP26', t: 1 * MS, value: 1 }, { pin: 'GP28', t: 1 * MS, value: 1 }]);
+  assert.match(text(node), /^code\.py output:\r\nadc 65535 0\r\ntemp 27\r\nbuf 1[56] 65535 65535\r\n/);
+  const e = r.outputs.filter((x) => x.pin === 'GP15'), rises = e.filter((x) => x.value === 1).slice(2, 6);
+  // (65535 steps of 1.125 cycles of 150 MHz: 491.5125 µs)
+  for (let i = 1; i < rises.length; i++) assert.ok(Math.abs((rises[i].t - rises[i - 1].t) / 1e6 - 491.5125) < 0.01, `${(rises[i].t - rises[i - 1].t) / 1e6} µs`);
+  const k = e.indexOf(rises[0]);
+  assert.ok(Math.abs((e[k + 1].t - e[k].t) / 1e6 - 368.64) < 0.01, `high ${(e[k + 1].t - e[k].t) / 1e6} µs`);
+  assert.deepEqual(node.messages(), []);
 });
 
 test('#7038 two Pico 2 Ws through the broker (Silinx\'s network and umqtt.simple, as the Pico Ws\'): b publishes, a\'s callback gets it; no warnings', { timeout: 180000 }, async () => {

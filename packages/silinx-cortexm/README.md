@@ -103,7 +103,11 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
 - UART0 and UART1 (Arm's PL011: frames on the pins, the FIFOs, the interrupts with the receive timeout, its DMA
   requests by UARTDMACR since #9133);
 - the DMA (its 16 channels, their alias layouts and triggers, CHAIN_TO, rings, BSWAP, the interrupts; paced by the
-  SPIs', I²Cs' and UARTs' DREQs, or none), since #9095;
+  SPIs', I²Cs', UARTs', PWM's and ADC's DREQs, or none), since #9095;
+- the PWM's 12 slices (free-running and phase-correct, the dividers, B's edges and gate, CC and TOP latched at the
+  wrap, the wraps' interrupts and DREQs; their A and B on the pins), since #9138, and the ADC (GP26-GP29 by
+  setAnalog or their levels, the temperature sensor; one conversion or START_MANY with DIV and RROBIN, the FIFO, its
+  interrupt and DREQ), since #9139;
 - SPI0 and SPI1 (Arm's PL022 as a master: its frames on SCK, TX and CSn in each mode, RX read, the FIFOs, the
   overrun, the interrupts) and I2C0 and I2C1 (Synopsys's DW_apb_i2c as a master: its commands as START, address, byte,
   ACK and STOP on SCL and SDA, open drain; the NACK's abort and its source, the FIFOs, the interrupts), since #9095;
@@ -116,7 +120,7 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
 
 MicroPython's own firmware for the Pico 2 (RPI_PICO2 v1.24.1's .uf2) runs on it to its REPL on that serial port.
 
-Core 1, PWM, ADC, PIO, the DMA's other DREQs and its pacing timers, the SPI's and I²C's slave modes, the DCP's arithmetic and the redundancy coprocessor are not modelled yet (each
+Core 1, PIO, the DMA's other DREQs and its pacing timers, the SPI's and I²C's slave modes, the DCP's arithmetic and the redundancy coprocessor are not modelled yet (each
 said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.
 
 A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has

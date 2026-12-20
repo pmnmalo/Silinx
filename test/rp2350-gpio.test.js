@@ -31,7 +31,7 @@ int main(void) {
   __asm volatile ("mcrr p0, #4, %0, %1, c4" :: "r"(15), "r"(1));
   for (int i = 0; i < 4; i++) { __asm volatile ("mcrr p0, #4, %0, %1, c0" :: "r"(15), "r"(i & 1 ? 0 : 1)); wait_us(250); }
   __asm volatile ("mrc p0, #0, %0, c0, c0, #0\\n mrc p0, #0, %1, c0, c4, #0" : "=r"(seen[0]), "=r"(seen[1]));
-  pin_function(16, 4, 0x16);             /* PWM: not modelled */
+  pin_function(16, 6, 0x16);             /* PIO0: not modelled */
   return 0;
 }`;
   const soc = boot(await build({ c }));
@@ -45,7 +45,7 @@ int main(void) {
   for (const g of gp15.slice(2).map((e, i) => (e.t - gp15[i + 1].t) / US)) assert.ok(Math.abs(g - 250) < 0.2, `250 µs: ${g}`);
   assert.deepEqual(words(soc, 'seen', 2), [1 << 25, (1 << 25) | (1 << 15)]);
   assert.equal(soc.pinLevel('GP25'), 1, 'its last toggle');
-  assert.deepEqual(soc.cpu.log.map((m) => m.message), ['GP16\'s function PWM is not modelled yet: the pin is not driven by it']);
+  assert.deepEqual(soc.cpu.log.map((m) => m.message), ['GP16\'s function PIO0 is not modelled yet: the pin is not driven by it']);
 });
 
 test('#7038 an input: its pull-up, IE off reading 0, GPIO_IN by SIO and by the coprocessor; the GPIO interrupt on its edges', async () => {
