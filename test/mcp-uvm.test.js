@@ -97,6 +97,21 @@ const TWO = TB.replace('  initial run_test', `  class other_test extends uvm_tes
     endtask
   endclass
   initial run_test`);
+// (#9140: the plusargs reach UVM's command line, uvm_cmdline_processor: +UVM_VERBOSITY=UVM_NONE hides the reports of
+// UVM_LOW, the other test's and run_test's; +UVM_DUMP_CMDLINE_ARGS lists them as UVM read them)
+test('#9140 simulate with plusargs: +UVM_VERBOSITY through UVM\'s command line, as the interface\'s Simulate', { timeout: 300000 }, async () => {
+  await ok('new_project', { name: 'pv' });
+  await ok('write_file', { project: 'pv', path: 'sim/tb.sv', text: TWO });
+  await ok('set_top', { project: 'pv', sim_top: 'tb' });
+  await ok('set_process_properties', { project: 'pv', simulation: { plusargs: '+UVM_TESTNAME=other_test +UVM_VERBOSITY=UVM_NONE +UVM_DUMP_CMDLINE_ARGS' } });
+  const r = await ok('simulate', { project: 'pv', time_ns: 100 });
+  const log = r.data.log.map(l => `${l.kind}: ${l.text}`);
+  assert.ok(!log.some(l => /\[(OTHER|TEST|RNTST)\]/.test(l)), log.join('\n'));
+  assert.deepEqual(log.filter(l => /WARNING|ERROR|FATAL/.test(l)), ['print: UVM_WARNING :    0', 'print: UVM_ERROR :    0', 'print: UVM_FATAL :    0']);
+  assert.deepEqual(log.filter(l => /\[DUMPARGS\] idx/.test(l)), [0, 1, 2].map(k => `print: UVM_INFO @ 0: reporter [DUMPARGS] idx=${k} arg=[${['+UVM_TESTNAME=other_test', '+UVM_VERBOSITY=UVM_NONE', '+UVM_DUMP_CMDLINE_ARGS'][k]}]`));
+  assert.ok(log.includes('print: UVM_INFO :    4'), log.join('\n'));   // (the release notes and the three arguments)
+});
+
 test('#9118 simulate with plusargs: +UVM_TESTNAME runs another test; set_process_properties simulation.plusargs, its errors', { timeout: 300000 }, async () => {
   await ok('new_project', { name: 'pa' });
   await ok('write_file', { project: 'pa', path: 'sim/tb.sv', text: TWO });
@@ -108,8 +123,7 @@ test('#9118 simulate with plusargs: +UVM_TESTNAME runs another test; set_process
   r = await ok('simulate', { project: 'pa', time_ns: 100 });
   assert.ok(r.text.split('\n').includes('Plusargs: +UVM_TESTNAME=other_test +X'), r.text);
   let log = r.data.log.map(l => `${l.kind}: ${l.text}`);
-  for (const l of ['print: UVM_INFO base/uvm_root.svh(552) @ 0: reporter [NO_DPI_TSTNAME] UVM_NO_DPI defined--getting UVM_TESTNAME directly, without DPI',
-    'print: UVM_INFO @ 0: reporter [RNTST] Running test other_test...', 'print: UVM_INFO sim/tb.sv(20) @ 0: uvm_test_top [OTHER] the other test']) assert.ok(log.includes(l), log.join('\n'));
+  for (const l of ['print: UVM_INFO @ 0: reporter [RNTST] Running test other_test...', 'print: UVM_INFO sim/tb.sv(20) @ 0: uvm_test_top [OTHER] the other test']) assert.ok(log.includes(l), log.join('\n'));
   assert.ok(!log.some(l => /hello from run_phase/.test(l)), log.join('\n'));
   assert.deepEqual(log.filter(l => /UVM_(ERROR|FATAL) :/.test(l)), ['print: UVM_ERROR :    0', 'print: UVM_FATAL :    0']);
   // (none again: run_test's own)

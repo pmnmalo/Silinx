@@ -1694,10 +1694,14 @@ project's **Simulation Properties' plusargs** (silinx.json's `system.simulate.pl
 refused, "plusargs: each begins with + and a name (w)"; none: left out): set by the same *Simulation Properties…*
 (its *Plusargs*; empty: none) and by `set_process_properties` (`simulation: { plusargs }`, `''` or null: none);
 Simulate Behavioral Model and `simulate` run with them, their line `Plusargs: …` after the seed's. The regression does
-not take them (a plan's item is its own run). UVM reads `+UVM_TESTNAME` so (its run without its C, `UVM_NO_DPI`, reads
-it with `$value$plusargs`, saying `NO_DPI_TSTNAME`): the test it names runs, not `run_test`'s argument. UVM's other
-options (`+UVM_VERBOSITY`, `+UVM_TIMEOUT`…) its command line processor reads through its C, which Silinx's run leaves
-out: they do nothing yet (#9140).
+not take them (a plan's item is its own run). UVM's command line, `uvm_cmdline_processor`, reads them too (#9140:
+through its C's `uvm_dpi_get_next_arg_c`, the simulator's own, each with its `+`), so every option of UVM's runs as with
+any simulator, saying what UVM says: `+UVM_TESTNAME` (the test it names runs, not `run_test`'s argument),
+`+UVM_VERBOSITY` (a wrong one UVM's warning `ILLVERB`, its default `UVM_MEDIUM` kept), `+UVM_TIMEOUT` (`TIMOUTSET`,
+then `PH_TIMEOUT` when it is reached), `+UVM_MAX_QUIT_COUNT` (`MAXQUITSET`), `+uvm_set_verbosity`, `+uvm_set_action`,
+`+uvm_set_severity`, `+uvm_set_config_int` and `+uvm_set_config_string` (`UVM_CMDLINE_PROC`), the factory's
+`+uvm_set_type_override` and `+uvm_set_inst_override`, `+UVM_DUMP_CMDLINE_ARGS` (`DUMPARGS`: each with its index), and
+the others UVM reads.
 
 ## SystemVerilog's test benches
 
@@ -1715,7 +1719,7 @@ including file's messages name the including file.
   integral value (its bytes as characters, the zero bytes dropped: `16'h4142` is `"AB"`); compared as text (`==`, `!=`,
   `<`, `<=`, `>`, `>=`, a literal on either side); concatenated and replicated (`{s, "!"}`, `{3{s}}`); indexed (`s[i]`, the
   byte at `i` from 0, 0 out of range); held in arrays; passed to and returned by functions and tasks; written by
-  `$sformatf` and printed by `%s`. Its methods: `len`, `getc`, `putc`, `toupper`, `tolower`, `compare`, `icompare`,
+  `$sformatf` and printed by `%s`; a `case` on a string compares its items' text, as `==` (#9155). Its methods: `len`, `getc`, `putc`, `toupper`, `tolower`, `compare`, `icompare`,
   `substr`, `atoi`, `atohex`, `atooct`, `atobin`, `atoreal`, and those that replace it, `itoa`, `hextoa`, `octtoa`,
   `bintoa`, `realtoa`, statements. An index or a range outside the string changes nothing (`putc`) or gives `""`
   (`substr`), as the standard says. A `parameter string` or `localparam string`, `localparam string P = "+V=";`, is
@@ -1740,7 +1744,7 @@ including file's messages name the including file.
   `m[a][b]` reads (the default where a key is missing, none added), and an element's methods and fields are its own,
   `m[a][b].exists(k)`, `m[a].delete(k)`, `w[a].push_back(x)` of `int w[string][$]`, `s[k].state`. Synthesis refuses them.
 - **Assignment patterns** (#8665, IEEE 1800 10.9, 7.9.11): `'{…}`, typed by what it is assigned to (a variable, an
-  argument, a function's value): a queue's or a dynamic array's elements in order, `'{1, 2, 3}` (`'{}` empty); an
+  argument, a function's value: `return '{…};` its return type's, as a queue's `return {a, b};`, #9157): a queue's or a dynamic array's elements in order, `'{1, 2, 3}` (`'{}` empty); an
   associative array's entries, `'{k: v, …}`, and `default: v`, the value it reads for a key it has not (kept by its
   copies, its writes and `delete()`); a packed struct's fields, one each in order or by name, `'{hi: 5, default: 0}`;
   a fixed array's elements from the left, one each, or by index with `default:`. Errors: a count that is not the
@@ -1824,8 +1828,8 @@ including file's messages name the including file.
 - **`ref` arguments, `chandle`, end labels** (#8665, IEEE 1800 13.5.2, 6.14, 13.4): a `ref` argument is read and
   written as an `inout`'s (copied in, and back when the call ends), a `const ref` one as an `input`'s. A `chandle` is a
   handle C gives through the DPI: null until then, compared with null and with another chandle, kept in queues and
-  arrays; it has no methods and no `new` ("a chandle is made by C (a DPI function), not by new"); passing one to or
-  from a C function is not supported yet. An end keyword's label, `endfunction : f`, `endtask`, `endclass`,
+  arrays, a class's parameter (`C #(string, chandle)`, #9140); it has no methods and no `new` ("a chandle is made by C
+  (a DPI function), not by new"); passing one to or from the project's C is not supported yet (the DPI, below). An end keyword's label, `endfunction : f`, `endtask`, `endclass`,
   `endpackage`, `endmodule`, `endprogram`, is the name it ends (an extern body's, `C::f`, by `f`): another name is an
   error ("the end label 'g' is not the name 'f' it ends").
 - **The process class** (#8665, IEEE 1800-2017 9.7): `process p = process::self();` names the running thread (an
@@ -1934,7 +1938,8 @@ including file's messages name the including file.
   parameterized class `C`, `C #(…)` names another specialization (`typedef C #(T) this_type;`), and a typedef of a
   specialization names its static members, `sp::get()`. `++i` and `--i` are a loop's step too, as `i++` and `i--` are.
 - **Parameterized classes and classes in packages** (#8804, IEEE 1800 8.25, 26): `class C #(int N = 4, type T = int);`
-  has value and type parameters (a name alone after a type parameter is one too, `#(type S = c, V = v #(S))`, #8665), given in order by `C #(8, string)` (the others their defaults; `C` alone all of them).
+  has value and type parameters (a name alone after a type parameter is one too, `#(type S = c, V = v #(S))`, #8665), given in order by `C #(8, string)` (the others their defaults; `C` alone all of them); a built-in class is a type
+  there, alone or with its `#(…)` (`C #(string, chandle)`, `C #(mailbox #(int))`, #9140).
   Each list of values and types makes a class of its own, named `C#(8, string)` in messages: two handles of one are
   assigned and compared, of two different ones not; its static properties are its own. A class may extend a
   specialization, `extends C #(2, T)`, its own parameters among the values. A class's methods and members see its own
@@ -2123,7 +2128,7 @@ including file's messages name the including file.
   a virtual interface given an instance or modport without its clocking block (or its event's signal); when it runs,
   a null virtual interface's clocking block waited on, read or driven.
 - **The DPI** (#8852, IEEE 1800-2017 35): `import "DPI-C" [pure|context] [c_name =] function type name(args);` (or
-  `task name(args);`), in a module, a program, an interface or a file, declares a function (a task) whose calls run the
+  `task name(args);`), in a module, a program, an interface, a package (#9140) or a file, declares a function (a task) whose calls run the
   C function `c_name` (its name by default) of the project's C files (`.c`, not `build/`'s; its headers, `.h`, found by
   their `#include`) on Silinx's C interpreter (HLS's C simulation's): in the browser, with no compiler. Its arguments and
   result: integral values of 64 bits or fewer (`int`, `longint`, `byte`, `bit`/`logic` vectors; an x or z bit passed as
@@ -2155,7 +2160,16 @@ including file's messages name the including file.
   simulation's hierarchy; its Check Syntax (`Analyzing DPI C file "…"`) checks it as the DPI's C interpreter reads it
   (names, calls, types, `svdpi.h`'s; no HLS rule: a function it declares and never defines, an exported one, is no error). `import "DPI-C"` in a Verilog file (`.v`) is named a SystemVerilog construct; SystemC's DPI (`"DPI-SC"`) is
   refused, its message naming `"DPI-C"`; synthesis refuses an imported function. The MCP's `simulate` and a
-  regression's runs take the project's C as the interface does.
+  regression's runs take the project's C as the interface does. The simulator gives some C functions itself (#9140:
+  `packages/silinx-hdl/src/sv-dpi-builtin.js`), Accellera UVM's, run as its C runs them and before the project's C,
+  with no C file: `uvm_dpi_get_next_arg_c(init)` (the run's plusargs one by one, each with its `+`; `init` 1 from the
+  first; `""` after the last), `uvm_dpi_get_tool_name_c()` ("Silinx") and `uvm_dpi_get_tool_version_c()` (Silinx's
+  version), `uvm_re_compexecfree(re, str, deglob, output exec_ret)` (1 and `exec_ret` 0 when `str` matches POSIX's
+  extended regular expression `re`, or its glob when `deglob`, `/…/` already one; `exec_ret` 1 when not; 0 when `re` is
+  wrong, its message `uvm_re_buffer()`'s) and `uvm_re_deglobbed(glob, with_brackets)` (a glob made a regular
+  expression: `*` and `+` any characters, `?` one, within `^…$`). A `chandle` is an import's argument or result type,
+  as UVM's imports declare them; a call that passes one to the project's C or takes one from it is an error at the call,
+  "a chandle passed to the project's C or returned by it is not supported yet".
 - **Accellera's UVM library** (#8665, IEEE 1800.2-2020: the Accellera Systems Initiative's `uvm-core` 2020.3.1,
   Apache-2.0, its LICENSE and NOTICE in THIRD-PARTY-NOTICES.md): not in the repository nor the release's zip. The local
   server downloads its release's tarball once from its pinned address (`core/uvm-lib.js` `UVM_TARBALL`, its tag, commit
@@ -2163,8 +2177,10 @@ including file's messages name the including file.
   `server/uvm-lib.js`); a tarball whose SHA-256 is not the pinned one is refused, saying so, and kept nowhere. The page
   reads it at `/vendor/uvm/uvm-core-2020.3.1.tar.gz`, and the browser edition's site publishes it with its assets,
   as downloaded (`assets/vendor/uvm/uvm-core-2020.3.1/`). Its sources are compiled with the design, unchanged, under
-  the folder `uvm/`: `uvm/silinx_uvm_pkg.sv`, Silinx's, defines `UVM_NO_DPI` (the library's C left out) and includes
-  `uvm_pkg.sv`; every other file is a header (`header`: included, never compiled alone), its `` `include `` names read
+  the folder `uvm/`: `uvm/silinx_uvm_pkg.sv`, Silinx's, defines `UVM_HDL_NO_DPI` (the library's C for its access to
+  the design's signals by their names, `uvm_hdl_*`, left out) and includes `uvm_pkg.sv`; the library's other C, its
+  command line's and its regular expressions', is the simulator's own (#9140: the DPI's functions it gives itself,
+  below); every other file is a header (`header`: included, never compiled alone), its `` `include `` names read
   from `uvm/src/` first (a source's `incdir`; UVM's base names repeat), then as a project's. The preprocessor reads its
   macros as IEEE 1800-2017 22 writes them, in any project's file too: a `` `define `` continues past a `//` comment
   that ends in `\`; `` `__FILE__ `` and `` `__LINE__ `` are the file's name (as written where it is included) and the
@@ -2175,7 +2191,8 @@ including file's messages name the including file.
   make (`uvm_registry_common #(type Tregistry = int, …)`'s are placeholders; each specialization used is), and a random
   property that is not integral (`rand int vals[4]`) is refused only where its class's `randomize()` is called (#8665).
   The whole library is elaborated with no error and no warning, and a test runs (`run_test("my_test")`): the
-  library's release notes and its two warnings of `UVM_NO_DPI` (`NO_DPI_USED`, `NO_VISIT_CHECK`), the phases from
+  library's release notes and no warning (#9140: its component names checked by its regular expression, none from
+  `UVM_NO_DPI`, which is not defined), the phases from
   `build` to `final`, a `run_phase` that raises an objection and drops it after `#10`, its `` `uvm_info ``, the report
   server's summary, and `$finish` at 10 ns. Check Syntax, Simulate and the MCP's `check_syntax` and `simulate` add the
   library's sources before a design's when one of them uses it (`` `include "uvm_macros.svh" `` or `import uvm_pkg::*`;

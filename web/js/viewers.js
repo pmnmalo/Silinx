@@ -28,6 +28,7 @@ import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { schMessage } from './sch-messages.js';
+import { VERSION } from '/core/version.js';
 
 // ---- schematic
 // Netlist written by netgen for `step` (postsynth / posttrans / postmap / postpar) with the
@@ -256,7 +257,8 @@ async function runSimulationInner(mod, model, stale) {
   if (plusargs) R.log(`Plusargs: ${plusargs}`);
   // (the DPI's C, when the project has some: its engine loaded then, #8852)
   const dpi = [...files.keys()].some(p => /\.c$/i.test(p)) ? (await import('/core/sv-dpi-c.js')).dpiEngine(files) : null;
-  const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: BA.plusargList(plusargs) } : {}), files, ...(dpi ? { dpi } : {}) });
+  // (Silinx's version: the tool's, as UVM's command line reads it, #9140)
+  const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: BA.plusargList(plusargs) } : {}), files, ...(dpi ? { dpi } : {}), toolVersion: VERSION });
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
   coverage?.trackCoverage(mod, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665)

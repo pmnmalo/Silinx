@@ -583,12 +583,12 @@ endmodule
 ```
 
 Simulate runs the test: SSim's console shows UVM's lines, `UVM_INFO tb.sv(9) @ 0: uvm_test_top [TEST] hello from
-run_phase`, then its report's summary when the last objection is dropped. The library runs without its C part, so it
-prints two warnings of its own about it (`NO_DPI_USED`, `NO_VISIT_CHECK`). The local server downloads the library the
+run_phase`, then its report's summary when the last objection is dropped. The local server downloads the library the
 first time a design uses it and keeps it. A project may hold a UVM test bench beside others: only a test bench that
 uses UVM, itself or through a module or package it uses, is simulated with the library; the others run without it. To
 run another test than `run_test`'s, give `+UVM_TESTNAME=other_test` in the test bench's *Simulation Properties…* ▸
-*Plusargs* (UVM's other options, such as `+UVM_VERBOSITY`, need the library's C part and do nothing yet).
+*Plusargs*; UVM's other options go there too, as on any simulator's command line: `+UVM_VERBOSITY=UVM_HIGH`,
+`+UVM_TIMEOUT=1000,NO`, `+UVM_MAX_QUIT_COUNT=5,NO`, `+uvm_set_verbosity=…`, `+uvm_set_config_int=…`, and the rest.
 
 A whole UVM test bench runs: sequence items with field macros, sequences and sequencers, drivers, monitors,
 scoreboards, agents and environments, made by the factory, with a virtual interface given through `uvm_config_db`. The
@@ -656,16 +656,16 @@ Added to a project made from isqrt-fpga as a simulation source, it runs there to
 
 Things to know:
 
-- Of UVM's command-line options only `+UVM_TESTNAME` is read (the test bench's *Plusargs*); the others
-  (`+UVM_VERBOSITY`, `+UVM_TIMEOUT`) are not yet.
-- The library runs without its C part (`UVM_NO_DPI`), which its two warnings say (`NO_DPI_USED`, `NO_VISIT_CHECK`):
-  its access to the design's signals by their names (`uvm_hdl_*`) is left out.
+- UVM's command-line options are the test bench's *Plusargs*.
+- The library's C part is Silinx's own, for its command line and its regular expressions; its access to the design's
+  signals by their names (`uvm_hdl_*`) is left out.
 - Xilinx ISE reads no SystemVerilog: such a test bench runs in Silinx, not in ISim.
 
 ## Not supported yet
 
 The DPI's exported tasks (a task may wait, a C function cannot), and open arrays of more than one dimension, of
-strings or of vectors over 64 bits, are not supported yet: Check Syntax reports each one at its line. A `logic`
+strings or of vectors over 64 bits, are not supported yet: Check Syntax reports each one at its line. A `chandle`
+passed to the project's C or returned by it is not supported yet either: the simulation stops at the call, saying so. A `logic`
 vector of 64 bits or fewer goes to C as a 2-state value (its x and z bits 0).
 
 See also: [Designing](designing.md), [Boards and toolchains](boards.md).

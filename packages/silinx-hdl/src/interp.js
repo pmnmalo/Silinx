@@ -751,6 +751,7 @@ function caseHit(s, sel, ch, ctx) {
     return v >= (a < b ? a : b) && v <= (a < b ? b : a);
   }
   const cv = evalE(ch, ctx);
+  if (isStr(sel) || isStr(cv)) return toStr(sel) === toStr(cv);   // (a string's: its text, as == compares it, #9155)
   const w = Math.max(sel.w, cv.w, s.cw || 0);
   // Verilog: extended as signed only when the case expression and all items are
   return s.ss === undefined ? V.caseMatch(V.resize(sel, w), V.resize(cv, w), s.variant) : V.caseMatch(fitOp(sel, w, s.ss), fitOp(cv, w, s.ss), s.variant);

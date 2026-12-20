@@ -671,3 +671,19 @@ module tb;
   end
 endmodule`), ['9 5 255 4 7 8']);
 });
+
+// #9140 (Accellera's UVM, its uvm_regex_cache extends uvm_lru_cache#(string, chandle)): a built-in class's word alone is
+// a type among a class's parameters, C #(string, chandle), C #(mailbox, int); with its #(…), C #(mailbox #(int))
+test('#9140 a class\'s parameters: chandle, mailbox, semaphore and process as types, alone or with their #(…)', () => {
+  assert.deepEqual(run(`module tb;
+  class C #(type K = int, type D = int); D d[$]; K k; function int n(); return d.size(); endfunction endclass
+  class R extends C #(string, chandle); endclass
+  initial begin
+    R r; C #(mailbox, int) m; C #(int, semaphore) s; C #(process, mailbox #(int)) p;
+    r = new; m = new; s = new; p = new;
+    r.d.push_back(null); r.k = "key";
+    $display("%0d %s %0d %0d %0d %0d", r.n(), r.k, r.d[0] == null, m.n(), s.n(), p.k == null);
+  end
+endmodule
+`), ['1 key 1 0 0 1']);
+});

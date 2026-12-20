@@ -358,8 +358,14 @@ export const refuseMethods = {
     this.next(); this.next();
     const args = [];
     // (a type: a type's name or one of the keywords that are types, C #(real), C #(logic [7:0]), #9106)
-    const isType = () => this.isTypeWord() || this.isVirtualType() || (this.tok.t !== 'id' && KW_TYPES.has(this.tok.v));
-    const type = () => { if (this.isAny('logic', 'reg')) this.next(); return this.dataType(); };   // (logic [7:0]: its range, dataType's)
+    // (and a built-in class, C #(string, chandle), #9140: its word alone read as a type here, this.classArg)
+    const builtin = () => { this.classArg = true; try { return this.isBuiltinClass(); } finally { this.classArg = false; } };
+    const isType = () => this.isTypeWord() || this.isVirtualType() || (this.tok.t !== 'id' && KW_TYPES.has(this.tok.v)) || builtin();
+    const type = () => {
+      if (this.isAny('logic', 'reg')) this.next();   // (logic [7:0]: its range, dataType's)
+      this.classArg = true;
+      try { return this.dataType(); } finally { this.classArg = false; }
+    };
     if (!this.is(')')) do { args.push(isType() ? { type: type() } : { expr: this.expr() }); } while (this.accept(','));
     this.expect(')');
     return args;
