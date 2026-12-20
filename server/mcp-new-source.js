@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
-import { toolError, readProject, STR, PROJECT, cpuRefusal } from './mcp-util.js';
+import { toolError, readProject, STR, PROJECT, cpuRefusal, viewSourcesOf } from './mcp-util.js';
 import { NAME_RE, sourceBase, fileNameRefusal, newSourceRefusal, sourceLocation } from '../core/ident.js';
 import { CIRCUIT_TEMPLATES } from '../core/circuit-templates.js';
 import { FSM_TEMPLATES } from '../core/chart-templates.js';
@@ -207,7 +207,13 @@ export const NEW_SOURCE_TOOLS = [
       } else if (portList !== undefined || architecture !== undefined) throw toolError('ports and architecture: a module\'s');
       if (type === 'test_bench') {
         const uutName = module || pj.top;
-        const m = mods.find(x => x.kind !== 'package' && x.name.toLowerCase() === String(uutName || '').toLowerCase());
+        const same = x => x.kind !== 'package' && x.name.toLowerCase() === String(uutName || '').toLowerCase();
+        let m = mods.find(same);
+        // (the bench that holds a circuit, a design module of the simulation, #9135: its HDL made in memory, no file)
+        if (!m && uutName) {
+          const benchHdl = (await viewSourcesOf(name, pj, false, null, { bench: true })).filter(s => s.path === BENCH_PATH);
+          try { m = benchHdl.length ? [...compile(benchHdl).modules.values()].find(same) ?? null : null; } catch { m = null; }
+        }
         // (a bench has no HDL test bench, #8219: its drawings' modules, which have no HDL file, and its HDL files')
         const B = await import('../core/bench-hdl.js'), onBench = await B.benchDrawingsOf(P, name);
         const drawn = m ? null : (await (await import('../core/rename-module.js')).projectModules(P, name)).find(x => x.name.toLowerCase() === String(uutName || '').toLowerCase());

@@ -599,8 +599,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   instantiates `bench` and runs on that HDL. The MCP the same: `project_info`'s `simulationModules` (`[{ module, name,
   testBench? }]`, the list in order, the bench `{ module: 'bench', name: <project> }`) and its text line `modules to
   simulate (the Simulation tab's list): <project> (bench)`, `set_top` `sim_top: bench`, `simulate` (its sources the
-  simulation view's, the bench among them) and `test_bench_wizard` (its `module` by default the simulation top when it is
-  a design module, else the top). A bench's drawing still has no HDL test bench (#8219, below). Which side panel tab a document in front
+  simulation view's, the bench among them), `test_bench_wizard` (its `module` by default the simulation top when it is
+  a design module, else the top) and `new_source` `test_bench` `module: bench` (New Source's Test Bench, whose list of
+  modules has the bench, `bench (bench.circ.json)`). A bench's drawing still has no HDL test bench (#8219, below). Which side panel tab a document in front
   brings forward, and the main toolbar's and the Start page's project commands, are
   [UI-GUIDELINES.md](UI-GUIDELINES.md)'s.
 * **A test bench's waveform keeps its waves** (#9136; `core/wcfg.js` `ownWcfgPath`, `web/js/sim-wcfg.js`,
