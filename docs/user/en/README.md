@@ -1,13 +1,14 @@
 # Silinx: the user's guide
 
-Silinx is a digital and embedded systems lab for teaching, in the browser. These pages follow a course's path: from the
-first gates on a breadboard to a design on a real board, and the teacher's tools around it.
+Silinx is a digital and embedded systems lab, in the browser: FPGAs and microcontrollers designed, simulated, tried and
+built alike, alone or several on one bench. These pages go from the first gates on a breadboard to a design on a real
+board, a program on a microcontroller, and a bench of several devices cabled together.
 
 **Start**
 
 - [What Silinx is](what-is-silinx.md): what is in it, for whom, the interface, where it runs.
 - [Getting started](getting-started.md): open it in the browser or install it, step by step.
-- [Project starts](modes.md): Circuit, Single device and Multi-device, what each shows; a project is what its bench holds.
+- [What a project starts with](modes.md): a circuit, a single device or multi-device; a project is what its bench holds.
 - [The examples](examples.md): every example, what it holds and what it teaches.
 
 **Design and simulate**
@@ -23,21 +24,20 @@ first gates on a breadboard to a design on a real board, and the teacher's tools
 - [Circuits on a breadboard](circuits.md): 74xx and 4000 chips, resistors, capacitors and potentiometers wired as on
   the bench, simulated live, the oscilloscope ([the reference](circuits-reference.md)).
 
-**Boards**
+**Devices**
 
-- [Try it on the board](emulator.md): the design running on a picture of the board.
-- [Boards and toolchains](boards.md): building for a real board and programming it.
-- [Processor boards](processor-boards.md) (development build): an Arduino, a PIC24, a Raspberry Pi Pico, an ESP32, a
-  micro:bit, an STM32 or an MSP430 board, its program built, tried on the drawn board and loaded.
-- [A bench of several devices](bench-devices.md) (development build): several boards on a bench, cabled, simulated,
-  tried and programmed together.
+- [Try it](emulator.md): a device running on a picture of its board, the whole bench at once.
+- [FPGA boards and toolchains](boards.md): building for a real FPGA board and programming it.
+- [Processor boards](processor-boards.md) (development build): an Arduino, an ESP32, a Raspberry Pi Pico or Pico 2, an
+  STM32, a PIC24, an MSP430 board or a micro:bit, its program built, tried on the drawn board and loaded.
+- [A bench of several devices](bench-devices.md) (development build): FPGAs and microcontrollers on one bench, cabled by
+  UART, SPI, I²C and MQTT, simulated and tried together, built with Build All and programmed with Program All.
 
-**Teaching**
+**Projects and sharing**
 
-- [Teaching with Silinx](teaching.md): the examples, guided labs, sharing, GitHub.
-- [Automatic grading](grading.md) and [GitHub Classroom](classroom.md): exercises graded by their tests.
-- [Projects](projects.md): versions, git and GitHub, merging a student's copy, import and export, VS Code.
-- [A relay of your own](live-relay.md): live sharing for a class whose network blocks a direct path.
+- [Projects](projects.md): versions, git and GitHub, merging another person's copy, import and export, VS Code.
+- [A relay of your own](live-relay.md): live sharing for a group whose network blocks a direct path.
+- [Silinx in a course](teaching.md), [automatic grading](grading.md) and [GitHub Classroom](classroom.md).
 
 **AI and automation**
 
