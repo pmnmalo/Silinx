@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-03T19:45:39.500Z",
+  "generatedAt": "2026-12-20T13:02:49.311Z",
   "silinxVersion": "15.30.0",
-  "commit": "d8bcd3385de7f27c839560266982e83d11e0b4a2",
+  "commit": "66469f1bb21439d86cdc30bf5ec3fa77adcb59e6",
   "device": "xc3s1200efg320-4",
   "steps": [
     "synth",
@@ -31,17 +31,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 14.337,
-            "seconds": 242.6,
-            "periodNs": 14.642,
+            "estimateNs": 11.437,
+            "seconds": 189.9,
+            "periodNs": 11.602,
             "path": {
-              "levels": 63,
+              "levels": 64,
               "lut": 0,
-              "carry": 9.526,
-              "ff": 1.012,
+              "carry": 9.656,
+              "ff": 0.895,
               "other": 0,
-              "logic": 10.538,
-              "route": 4.104
+              "logic": 10.551,
+              "route": 1.051
             }
           },
           "ise": {
@@ -61,7 +61,7 @@
               "logic": 94.064,
               "route": 19.151
             },
-            "seconds": 62.1
+            "seconds": 78.2
           }
         },
         "speed": {
@@ -113,17 +113,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 14.337,
-            "seconds": 108.7,
-            "periodNs": 14.642,
+            "estimateNs": 11.437,
+            "seconds": 95.2,
+            "periodNs": 11.602,
             "path": {
-              "levels": 63,
+              "levels": 64,
               "lut": 0,
-              "carry": 9.526,
-              "ff": 1.012,
+              "carry": 9.656,
+              "ff": 0.895,
               "other": 0,
-              "logic": 10.538,
-              "route": 4.104
+              "logic": 10.551,
+              "route": 1.051
             }
           },
           "ise": {
@@ -143,7 +143,7 @@
               "logic": 6.747,
               "route": 5.324
             },
-            "seconds": 146.3
+            "seconds": 123.3
           }
         }
       }
@@ -154,23 +154,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 520,
+            "slices": 471,
             "luts": 941,
             "ffs": 264,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 9.596,
-            "seconds": 249.1,
-            "periodNs": 9.699,
+            "estimateNs": 9.271,
+            "seconds": 230.5,
+            "periodNs": 9.533,
             "path": {
               "levels": 4,
-              "lut": 4.094,
+              "lut": 4.348,
               "carry": 0,
-              "ff": 0.591,
+              "ff": 0.592,
               "other": 0,
-              "logic": 4.685,
-              "route": 5.013
+              "logic": 4.94,
+              "route": 4.587
             }
           },
           "ise": {
@@ -190,7 +190,7 @@
               "logic": 5.978,
               "route": 6.602
             },
-            "seconds": 198.4
+            "seconds": 180.8
           }
         },
         "speed": {
@@ -242,17 +242,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 11.001,
-            "seconds": 212,
-            "periodNs": 10.978,
+            "estimateNs": 10.935,
+            "seconds": 177.9,
+            "periodNs": 11.022,
             "path": {
               "levels": 6,
-              "lut": 4.522,
+              "lut": 4.632,
               "carry": 0,
               "ff": 0.592,
               "other": 0,
-              "logic": 5.114,
-              "route": 5.864
+              "logic": 5.224,
+              "route": 5.785
             }
           },
           "ise": {
@@ -272,7 +272,7 @@
               "logic": 4.873,
               "route": 4.204
             },
-            "seconds": 73.1
+            "seconds": 84.1
           }
         }
       }
@@ -282,14 +282,14 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 143,
-            "luts": 285,
+            "slices": 136,
+            "luts": 272,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 75,
+            "seconds": 75.7,
             "periodNs": null,
             "path": null
           },
@@ -302,7 +302,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 52.1
+            "seconds": 50.1
           }
         },
         "speed": {
@@ -332,14 +332,14 @@
         },
         "fast": {
           "silinx": {
-            "slices": 143,
-            "luts": 286,
+            "slices": 139,
+            "luts": 278,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 24.1,
+            "seconds": 29.6,
             "periodNs": null,
             "path": null
           },
@@ -352,7 +352,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 51.1
+            "seconds": 48.6
           }
         }
       }
@@ -362,14 +362,14 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 25,
-            "luts": 43,
+            "slices": 24,
+            "luts": 42,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 32.6,
+            "seconds": 31.6,
             "periodNs": null,
             "path": null
           },
@@ -382,7 +382,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 44.1
+            "seconds": 45.7
           }
         },
         "speed": {
@@ -412,14 +412,14 @@
         },
         "fast": {
           "silinx": {
-            "slices": 25,
-            "luts": 50,
+            "slices": 28,
+            "luts": 56,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 13.6,
+            "seconds": 20.1,
             "periodNs": null,
             "path": null
           },
@@ -432,7 +432,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 44.1
+            "seconds": 43.6
           }
         }
       }
@@ -449,17 +449,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 6.532,
-            "seconds": 49.1,
-            "periodNs": 6.484,
+            "estimateNs": 6.283,
+            "seconds": 54.6,
+            "periodNs": 6.253,
             "path": {
               "levels": 4,
-              "lut": 3.004,
+              "lut": 2.949,
               "carry": 0,
-              "ff": 0.652,
+              "ff": 0.591,
               "other": 0,
-              "logic": 3.656,
-              "route": 2.828
+              "logic": 3.54,
+              "route": 2.71
             }
           },
           "ise": {
@@ -479,7 +479,7 @@
               "logic": 4.317,
               "route": 3.07
             },
-            "seconds": 60.6
+            "seconds": 61.6
           }
         },
         "speed": {
@@ -531,17 +531,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 6.532,
-            "seconds": 34.3,
-            "periodNs": 6.484,
+            "estimateNs": 6.283,
+            "seconds": 35.6,
+            "periodNs": 6.253,
             "path": {
               "levels": 4,
-              "lut": 3.004,
+              "lut": 2.949,
               "carry": 0,
-              "ff": 0.652,
+              "ff": 0.591,
               "other": 0,
-              "logic": 3.656,
-              "route": 2.828
+              "logic": 3.54,
+              "route": 2.71
             }
           },
           "ise": {
@@ -561,7 +561,7 @@
               "logic": 3.651,
               "route": 2.434
             },
-            "seconds": 58.1
+            "seconds": 57.6
           }
         }
       }
@@ -572,23 +572,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 236,
-            "luts": 471,
+            "slices": 238,
+            "luts": 476,
             "ffs": 276,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 7.94,
-            "seconds": 172.9,
-            "periodNs": 7.619,
+            "estimateNs": 7.581,
+            "seconds": 160.8,
+            "periodNs": 7.037,
             "path": {
               "levels": 5,
-              "lut": 3.873,
+              "lut": 3.818,
               "carry": 0,
               "ff": 0.652,
               "other": 0,
-              "logic": 4.525,
-              "route": 3.094
+              "logic": 4.47,
+              "route": 2.56
             }
           },
           "ise": {
@@ -608,7 +608,7 @@
               "logic": 4.906,
               "route": 3.524
             },
-            "seconds": 73.2
+            "seconds": 87.6
           }
         },
         "speed": {
@@ -654,23 +654,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 236,
-            "luts": 471,
+            "slices": 238,
+            "luts": 476,
             "ffs": 276,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 7.94,
-            "seconds": 85.6,
-            "periodNs": 7.619,
+            "estimateNs": 7.581,
+            "seconds": 115.3,
+            "periodNs": 7.037,
             "path": {
               "levels": 5,
-              "lut": 3.873,
+              "lut": 3.818,
               "carry": 0,
               "ff": 0.652,
               "other": 0,
-              "logic": 4.525,
-              "route": 3.094
+              "logic": 4.47,
+              "route": 2.56
             }
           },
           "ise": {
@@ -690,7 +690,7 @@
               "logic": 4.483,
               "route": 2.33
             },
-            "seconds": 192.3
+            "seconds": 229.3
           }
         }
       }
@@ -700,14 +700,14 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 41,
-            "luts": 82,
+            "slices": 39,
+            "luts": 76,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 42.6,
+            "seconds": 52.6,
             "periodNs": null,
             "path": null
           },
@@ -720,7 +720,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 44.6
+            "seconds": 53.6
           }
         },
         "speed": {
@@ -750,14 +750,14 @@
         },
         "fast": {
           "silinx": {
-            "slices": 41,
-            "luts": 82,
+            "slices": 39,
+            "luts": 77,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 15,
+            "seconds": 22.6,
             "periodNs": null,
             "path": null
           },
@@ -770,7 +770,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 44.6
+            "seconds": 53.6
           }
         }
       }
@@ -780,14 +780,14 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 5385,
-            "luts": 10682,
+            "slices": 5333,
+            "luts": 10666,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 3540.5,
+            "seconds": 3205.7,
             "periodNs": null,
             "path": null
           },
@@ -800,7 +800,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 2167.6
+            "seconds": 2026.9
           }
         },
         "speed": {
@@ -830,14 +830,14 @@
         },
         "fast": {
           "silinx": {
-            "slices": 5385,
-            "luts": 10682,
+            "slices": 5333,
+            "luts": 10666,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 2911.7,
+            "seconds": 2639.7,
             "periodNs": null,
             "path": null
           },
@@ -850,7 +850,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 649.2
+            "seconds": 612.9
           }
         }
       }
@@ -861,23 +861,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 544,
-            "luts": 1088,
+            "slices": 539,
+            "luts": 1077,
             "ffs": 643,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 71.464,
-            "seconds": 751.2,
-            "periodNs": 68.656,
+            "estimateNs": 66.541,
+            "seconds": 684.3,
+            "periodNs": 63.678,
             "path": {
-              "levels": 57,
-              "lut": 43.176,
+              "levels": 56,
+              "lut": 42.417,
               "carry": 0,
-              "ff": 0.652,
+              "ff": 0.587,
               "other": 0,
-              "logic": 43.828,
-              "route": 24.805
+              "logic": 43.004,
+              "route": 20.638
             }
           },
           "ise": {
@@ -897,7 +897,7 @@
               "logic": 77.978,
               "route": 39.321
             },
-            "seconds": 88.6
+            "seconds": 95.1
           }
         },
         "speed": {
@@ -943,23 +943,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 672,
-            "luts": 1344,
+            "slices": 609,
+            "luts": 1217,
             "ffs": 643,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 24.665,
-            "seconds": 744,
-            "periodNs": 23.244,
+            "estimateNs": 24.645,
+            "seconds": 539.1,
+            "periodNs": 22.566,
             "path": {
               "levels": 14,
               "lut": 10.209,
               "carry": 0,
-              "ff": 0.592,
+              "ff": 0.652,
               "other": 0,
-              "logic": 10.801,
-              "route": 12.367
+              "logic": 10.861,
+              "route": 11.705
             }
           },
           "ise": {
@@ -979,7 +979,7 @@
               "logic": 13.787,
               "route": 11.89
             },
-            "seconds": 208.4
+            "seconds": 194.3
           }
         }
       }
@@ -990,23 +990,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 3418,
-            "luts": 6669,
+            "slices": 3782,
+            "luts": 7563,
             "ffs": 257,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 143.204,
-            "seconds": 4765.4,
-            "periodNs": 142.906,
+            "estimateNs": 114.582,
+            "seconds": 3817.7,
+            "periodNs": 111.755,
             "path": {
-              "levels": 88,
-              "lut": 24.949,
-              "carry": 15.996,
-              "ff": 0.652,
-              "other": 43.025,
-              "logic": 84.622,
-              "route": 58.284
+              "levels": 84,
+              "lut": 61.084,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 61.676,
+              "route": 50.079
             }
           },
           "ise": {
@@ -1026,7 +1026,7 @@
               "logic": 85.145,
               "route": 47.078
             },
-            "seconds": 979.9
+            "seconds": 884.1
           }
         },
         "speed": {
@@ -1072,23 +1072,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 3418,
-            "luts": 6669,
+            "slices": 4394,
+            "luts": 8787,
             "ffs": 257,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 143.204,
-            "seconds": 3903.4,
-            "periodNs": 142.906,
+            "estimateNs": 72.739,
+            "seconds": 2960.1,
+            "periodNs": 71.306,
             "path": {
-              "levels": 88,
-              "lut": 24.949,
-              "carry": 15.996,
+              "levels": 43,
+              "lut": 31.78,
+              "carry": 0,
               "ff": 0.652,
-              "other": 43.025,
-              "logic": 84.622,
-              "route": 58.284
+              "other": 0,
+              "logic": 32.432,
+              "route": 38.874
             }
           },
           "ise": {
@@ -1108,7 +1108,7 @@
               "logic": 31.326,
               "route": 35.404
             },
-            "seconds": 947.9
+            "seconds": 815
           }
         }
       }
@@ -1119,23 +1119,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 87,
-            "luts": 174,
+            "slices": 88,
+            "luts": 175,
             "ffs": 137,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 44.495,
-            "seconds": 116.1,
-            "periodNs": 43.498,
+            "estimateNs": 44.174,
+            "seconds": 71.1,
+            "periodNs": 43.281,
             "path": {
               "levels": 45,
-              "lut": 33.738,
+              "lut": 33.628,
               "carry": 0,
-              "ff": 0.652,
+              "ff": 0.591,
               "other": 0,
-              "logic": 34.39,
-              "route": 9.108
+              "logic": 34.219,
+              "route": 9.062
             }
           },
           "ise": {
@@ -1155,7 +1155,7 @@
               "logic": 18.177,
               "route": 5.474
             },
-            "seconds": 66.7
+            "seconds": 71.6
           }
         },
         "speed": {
@@ -1201,23 +1201,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 117,
-            "luts": 214,
+            "slices": 118,
+            "luts": 207,
             "ffs": 137,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 9.727,
-            "seconds": 107.8,
-            "periodNs": 9.407,
+            "estimateNs": 10.226,
+            "seconds": 193.9,
+            "periodNs": 9.863,
             "path": {
               "levels": 6,
               "lut": 5.363,
               "carry": 0,
-              "ff": 0.591,
+              "ff": 0.587,
               "other": 0,
-              "logic": 5.954,
-              "route": 3.453
+              "logic": 5.95,
+              "route": 3.913
             }
           },
           "ise": {
@@ -1237,7 +1237,7 @@
               "logic": 14.668,
               "route": 6.148
             },
-            "seconds": 67.1
+            "seconds": 57.6
           }
         }
       }
@@ -1249,22 +1249,22 @@
         "area": {
           "silinx": {
             "slices": 32,
-            "luts": 63,
+            "luts": 54,
             "ffs": 64,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 10.719,
-            "seconds": 54.6,
-            "periodNs": 10.149,
+            "estimateNs": 6.917,
+            "seconds": 47.1,
+            "periodNs": 6.825,
             "path": {
-              "levels": 9,
-              "lut": 6.909,
+              "levels": 5,
+              "lut": 3.873,
               "carry": 0,
-              "ff": 0.652,
+              "ff": 0.592,
               "other": 0,
-              "logic": 7.561,
-              "route": 2.588
+              "logic": 4.465,
+              "route": 2.36
             }
           },
           "ise": {
@@ -1284,7 +1284,7 @@
               "logic": 7.862,
               "route": 3.45
             },
-            "seconds": 51.7
+            "seconds": 47.6
           }
         },
         "speed": {
@@ -1331,22 +1331,22 @@
         "fast": {
           "silinx": {
             "slices": 32,
-            "luts": 63,
+            "luts": 64,
             "ffs": 64,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 10.719,
-            "seconds": 28.1,
-            "periodNs": 10.149,
+            "estimateNs": 9.064,
+            "seconds": 39.6,
+            "periodNs": 8.772,
             "path": {
-              "levels": 9,
-              "lut": 6.909,
+              "levels": 8,
+              "lut": 6.04,
               "carry": 0,
-              "ff": 0.652,
+              "ff": 0.592,
               "other": 0,
-              "logic": 7.561,
-              "route": 2.588
+              "logic": 6.632,
+              "route": 2.14
             }
           },
           "ise": {
@@ -1366,7 +1366,7 @@
               "logic": 6.344,
               "route": 3.01
             },
-            "seconds": 52.7
+            "seconds": 52.1
           }
         }
       }
@@ -1376,14 +1376,14 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 1001,
-            "luts": 2001,
+            "slices": 997,
+            "luts": 1993,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 373.8,
+            "seconds": 347.7,
             "periodNs": null,
             "path": null
           },
@@ -1396,7 +1396,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 129.7
+            "seconds": 118.2
           }
         },
         "speed": {
@@ -1426,14 +1426,14 @@
         },
         "fast": {
           "silinx": {
-            "slices": 1001,
-            "luts": 2001,
+            "slices": 997,
+            "luts": 1993,
             "ffs": 0,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
             "estimateNs": null,
-            "seconds": 141.8,
+            "seconds": 198.5,
             "periodNs": null,
             "path": null
           },
@@ -1446,7 +1446,7 @@
             "mult": 0,
             "periodNs": null,
             "path": null,
-            "seconds": 134.9
+            "seconds": 118.7
           }
         }
       }
@@ -1457,23 +1457,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 1162,
-            "luts": 2323,
+            "slices": 1158,
+            "luts": 2316,
             "ffs": 1003,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 27.736,
-            "seconds": 992.5,
-            "periodNs": 27.042,
+            "estimateNs": 27.705,
+            "seconds": 861.4,
+            "periodNs": 27.256,
             "path": {
               "levels": 17,
-              "lut": 12.706,
+              "lut": 12.376,
               "carry": 0,
-              "ff": 0.592,
+              "ff": 0.652,
               "other": 0,
-              "logic": 13.298,
-              "route": 13.74
+              "logic": 13.028,
+              "route": 14.204
             }
           },
           "ise": {
@@ -1493,7 +1493,7 @@
               "logic": 20.569,
               "route": 11.888
             },
-            "seconds": 566.6
+            "seconds": 515.1
           }
         },
         "speed": {
@@ -1539,23 +1539,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 1177,
-            "luts": 2353,
+            "slices": 1179,
+            "luts": 2357,
             "ffs": 1003,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 27.682,
-            "seconds": 392.1,
-            "periodNs": 26.735,
+            "estimateNs": 26.817,
+            "seconds": 504.2,
+            "periodNs": 26.446,
             "path": {
-              "levels": 18,
-              "lut": 13.52,
+              "levels": 17,
+              "lut": 12.541,
               "carry": 0,
-              "ff": 0.652,
+              "ff": 0.587,
               "other": 0,
-              "logic": 14.172,
-              "route": 12.553
+              "logic": 13.128,
+              "route": 13.318
             }
           },
           "ise": {
@@ -1575,7 +1575,7 @@
               "logic": 17.204,
               "route": 12.386
             },
-            "seconds": 455.9
+            "seconds": 408.5
           }
         }
       }
@@ -1593,7 +1593,7 @@
             "bram": 2,
             "mult": 0,
             "estimateNs": 18.212,
-            "seconds": 95.4,
+            "seconds": 415.9,
             "periodNs": 17.544,
             "path": {
               "levels": 12,
@@ -1622,7 +1622,7 @@
               "logic": 10.397,
               "route": 5.426
             },
-            "seconds": 163.5
+            "seconds": 144.7
           }
         },
         "speed": {
@@ -1675,7 +1675,7 @@
             "bram": 2,
             "mult": 0,
             "estimateNs": 17.254,
-            "seconds": 126,
+            "seconds": 449.5,
             "periodNs": 17.668,
             "path": {
               "levels": 7,
@@ -1704,7 +1704,7 @@
               "logic": 9.593,
               "route": 3.598
             },
-            "seconds": 196.2
+            "seconds": 187.3
           }
         }
       }
@@ -1721,17 +1721,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 11.142,
-            "seconds": 209,
-            "periodNs": 10.682,
+            "estimateNs": 11.272,
+            "seconds": 198.4,
+            "periodNs": 11.447,
             "path": {
-              "levels": 6,
-              "lut": 2.926,
-              "carry": 1.637,
-              "ff": 1.146,
+              "levels": 8,
+              "lut": 3.52,
+              "carry": 1.632,
+              "ff": 1.147,
               "other": 0,
-              "logic": 5.709,
-              "route": 4.973
+              "logic": 6.299,
+              "route": 5.135
             }
           },
           "ise": {
@@ -1751,7 +1751,7 @@
               "logic": 8.337,
               "route": 4.019
             },
-            "seconds": 157.7
+            "seconds": 158.2
           }
         },
         "speed": {
@@ -1797,23 +1797,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 332,
-            "luts": 483,
+            "slices": 331,
+            "luts": 481,
             "ffs": 389,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 10.711,
-            "seconds": 144.4,
-            "periodNs": 10.788,
+            "estimateNs": 11.272,
+            "seconds": 139.3,
+            "periodNs": 11.447,
             "path": {
-              "levels": 7,
-              "lut": 2.926,
-              "carry": 1.54,
-              "ff": 1.502,
+              "levels": 8,
+              "lut": 3.52,
+              "carry": 1.632,
+              "ff": 1.147,
               "other": 0,
-              "logic": 5.968,
-              "route": 4.82
+              "logic": 6.299,
+              "route": 5.135
             }
           },
           "ise": {
@@ -1833,7 +1833,7 @@
               "logic": 8.616,
               "route": 3.429
             },
-            "seconds": 103.1
+            "seconds": 102.1
           }
         }
       }
@@ -1844,23 +1844,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 227,
-            "luts": 379,
+            "slices": 229,
+            "luts": 381,
             "ffs": 404,
             "srl16": 0,
             "bram": 0,
             "mult": 4,
-            "estimateNs": 13.962,
-            "seconds": 239.9,
-            "periodNs": 14.001,
+            "estimateNs": 14.367,
+            "seconds": 309.3,
+            "periodNs": 14.119,
             "path": {
               "levels": 17,
               "lut": 0,
-              "carry": 5.752,
+              "carry": 5.543,
               "ff": 0.587,
               "other": 4.873,
-              "logic": 11.212,
-              "route": 2.789
+              "logic": 11.003,
+              "route": 3.116
             }
           },
           "ise": {
@@ -1880,7 +1880,7 @@
               "logic": 10.926,
               "route": 3.087
             },
-            "seconds": 67.6
+            "seconds": 72.1
           }
         },
         "speed": {
@@ -1926,23 +1926,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 240,
-            "luts": 406,
+            "slices": 236,
+            "luts": 398,
             "ffs": 404,
             "srl16": 0,
             "bram": 0,
             "mult": 4,
-            "estimateNs": 14.54,
-            "seconds": 201.9,
-            "periodNs": 14.015,
+            "estimateNs": 13.98,
+            "seconds": 175.9,
+            "periodNs": 13.897,
             "path": {
               "levels": 17,
               "lut": 0,
-              "carry": 5.266,
-              "ff": 0.587,
+              "carry": 5.752,
+              "ff": 0.652,
               "other": 4.873,
-              "logic": 10.726,
-              "route": 3.289
+              "logic": 11.277,
+              "route": 2.567
             }
           },
           "ise": {
@@ -1962,7 +1962,7 @@
               "logic": 11.147,
               "route": 3.46
             },
-            "seconds": 61.1
+            "seconds": 71.6
           }
         }
       }
@@ -1978,9 +1978,9 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 2.528,
-            "seconds": 31.6,
-            "periodNs": 2.619,
+            "estimateNs": 2.478,
+            "seconds": 34.1,
+            "periodNs": 2.571,
             "path": {
               "levels": 1,
               "lut": 1.285,
@@ -1988,7 +1988,7 @@
               "ff": 0.592,
               "other": 0,
               "logic": 1.877,
-              "route": 0.742
+              "route": 0.694
             }
           },
           "ise": {
@@ -2008,7 +2008,7 @@
               "logic": 3.186,
               "route": 1.584
             },
-            "seconds": 45.6
+            "seconds": 46.1
           }
         },
         "speed": {
@@ -2054,23 +2054,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 7,
-            "luts": 13,
+            "slices": 6,
+            "luts": 12,
             "ffs": 5,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 2.917,
-            "seconds": 8.5,
-            "periodNs": 2.987,
+            "estimateNs": 3.158,
+            "seconds": 11.1,
+            "periodNs": 3.128,
             "path": {
               "levels": 2,
-              "lut": 1.651,
+              "lut": 1.596,
               "carry": 0,
               "ff": 0.592,
               "other": 0,
-              "logic": 2.243,
-              "route": 0.744
+              "logic": 2.188,
+              "route": 0.94
             }
           },
           "ise": {
@@ -2090,7 +2090,7 @@
               "logic": 2.897,
               "route": 0.906
             },
-            "seconds": 45.1
+            "seconds": 44.6
           }
         }
       }
@@ -2106,9 +2106,9 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 2.043,
-            "seconds": 20.6,
-            "periodNs": 2.161,
+            "estimateNs": 2.075,
+            "seconds": 20,
+            "periodNs": 2.204,
             "path": {
               "levels": 1,
               "lut": 0.892,
@@ -2116,7 +2116,7 @@
               "ff": 0.652,
               "other": 0,
               "logic": 1.544,
-              "route": 0.617
+              "route": 0.66
             }
           },
           "ise": {
@@ -2136,7 +2136,7 @@
               "logic": 2.04,
               "route": 1.317
             },
-            "seconds": 48.6
+            "seconds": 41.6
           }
         },
         "speed": {
@@ -2188,9 +2188,9 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 2.043,
-            "seconds": 8.5,
-            "periodNs": 2.161,
+            "estimateNs": 2.075,
+            "seconds": 10.5,
+            "periodNs": 2.204,
             "path": {
               "levels": 1,
               "lut": 0.892,
@@ -2198,7 +2198,7 @@
               "ff": 0.652,
               "other": 0,
               "logic": 1.544,
-              "route": 0.617
+              "route": 0.66
             }
           },
           "ise": {
@@ -2218,7 +2218,7 @@
               "logic": 1.479,
               "route": 0.653
             },
-            "seconds": 45.1
+            "seconds": 45.6
           }
         }
       }
@@ -2228,23 +2228,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 15,
-            "luts": 29,
+            "slices": 16,
+            "luts": 28,
             "ffs": 30,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 5.38,
-            "seconds": 24.6,
-            "periodNs": 5.297,
+            "estimateNs": 5.635,
+            "seconds": 31.6,
+            "periodNs": 5.426,
             "path": {
               "levels": 3,
-              "lut": 2.222,
+              "lut": 2.277,
               "carry": 0,
-              "ff": 1.142,
+              "ff": 1.207,
               "other": 0,
-              "logic": 3.364,
-              "route": 1.933
+              "logic": 3.484,
+              "route": 1.942
             }
           },
           "ise": {
@@ -2264,7 +2264,7 @@
               "logic": 4.36,
               "route": 2.083
             },
-            "seconds": 48.6
+            "seconds": 62.1
           }
         },
         "speed": {
@@ -2316,17 +2316,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 5.815,
-            "seconds": 11.6,
-            "periodNs": 5.887,
+            "estimateNs": 5.635,
+            "seconds": 16,
+            "periodNs": 5.426,
             "path": {
               "levels": 3,
-              "lut": 2.222,
+              "lut": 2.277,
               "carry": 0,
-              "ff": 1.146,
+              "ff": 1.207,
               "other": 0,
-              "logic": 3.368,
-              "route": 2.519
+              "logic": 3.484,
+              "route": 1.942
             }
           },
           "ise": {
@@ -2346,7 +2346,7 @@
               "logic": 3.701,
               "route": 1.581
             },
-            "seconds": 52.1
+            "seconds": 63.6
           }
         }
       }
@@ -2363,7 +2363,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 13.093,
-            "seconds": 31.6,
+            "seconds": 101.6,
             "periodNs": 12.953,
             "path": {
               "levels": 10,
@@ -2392,7 +2392,7 @@
               "logic": 8.022,
               "route": 2.503
             },
-            "seconds": 59.1
+            "seconds": 62.1
           }
         },
         "speed": {
@@ -2445,7 +2445,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 13.093,
-            "seconds": 26.6,
+            "seconds": 79.1,
             "periodNs": 12.953,
             "path": {
               "levels": 10,
@@ -2474,7 +2474,7 @@
               "logic": 5.397,
               "route": 1.494
             },
-            "seconds": 58.1
+            "seconds": 60.1
           }
         }
       }
@@ -2484,23 +2484,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 194,
-            "luts": 272,
+            "slices": 196,
+            "luts": 278,
             "ffs": 34,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 12.28,
-            "seconds": 83.7,
-            "periodNs": 11.864,
+            "estimateNs": 13.914,
+            "seconds": 119.2,
+            "periodNs": 13.749,
             "path": {
-              "levels": 6,
-              "lut": 2.222,
-              "carry": 1.828,
+              "levels": 10,
+              "lut": 4.499,
+              "carry": 1.966,
               "ff": 1.147,
               "other": 1.344,
-              "logic": 6.541,
-              "route": 5.323
+              "logic": 8.956,
+              "route": 4.793
             }
           },
           "ise": {
@@ -2520,7 +2520,7 @@
               "logic": 7.292,
               "route": 4.319
             },
-            "seconds": 58.7
+            "seconds": 53.1
           }
         },
         "speed": {
@@ -2566,23 +2566,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 198,
-            "luts": 282,
+            "slices": 212,
+            "luts": 271,
             "ffs": 34,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 12.724,
-            "seconds": 92.2,
-            "periodNs": 12.286,
+            "estimateNs": 11.065,
+            "seconds": 111.1,
+            "periodNs": 10.993,
             "path": {
-              "levels": 6,
-              "lut": 2.222,
-              "carry": 1.771,
-              "ff": 1.147,
-              "other": 1.176,
-              "logic": 6.316,
-              "route": 5.97
+              "levels": 7,
+              "lut": 2.433,
+              "carry": 1.789,
+              "ff": 1.146,
+              "other": 1.344,
+              "logic": 6.712,
+              "route": 4.281
             }
           },
           "ise": {
@@ -2602,7 +2602,7 @@
               "logic": 6.822,
               "route": 2.993
             },
-            "seconds": 55.7
+            "seconds": 53.1
           }
         }
       }
@@ -2618,17 +2618,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 3.156,
-            "seconds": 23.1,
-            "periodNs": 3.373,
+            "estimateNs": 3.025,
+            "seconds": 22,
+            "periodNs": 3.119,
             "path": {
               "levels": 1,
               "lut": 0.704,
               "carry": 0,
-              "ff": 1.207,
+              "ff": 1.146,
               "other": 0,
-              "logic": 1.911,
-              "route": 1.443
+              "logic": 1.85,
+              "route": 1.269
             }
           },
           "ise": {
@@ -2648,7 +2648,7 @@
               "logic": 2.095,
               "route": 2.229
             },
-            "seconds": 46.1
+            "seconds": 43.6
           }
         },
         "speed": {
@@ -2700,17 +2700,17 @@
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 3.156,
-            "seconds": 9,
-            "periodNs": 3.373,
+            "estimateNs": 3.025,
+            "seconds": 11,
+            "periodNs": 3.119,
             "path": {
               "levels": 1,
               "lut": 0.704,
               "carry": 0,
-              "ff": 1.207,
+              "ff": 1.146,
               "other": 0,
-              "logic": 1.911,
-              "route": 1.443
+              "logic": 1.85,
+              "route": 1.269
             }
           },
           "ise": {
@@ -2730,7 +2730,7 @@
               "logic": 1.429,
               "route": 1.477
             },
-            "seconds": 46.2
+            "seconds": 43.1
           }
         }
       }
@@ -2747,7 +2747,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 6.245,
-            "seconds": 7.5,
+            "seconds": 33.6,
             "periodNs": 6.187,
             "path": {
               "levels": 3,
@@ -2776,7 +2776,7 @@
               "logic": 4.256,
               "route": 2.943
             },
-            "seconds": 57.1
+            "seconds": 50.6
           }
         },
         "speed": {
@@ -2829,7 +2829,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 6.245,
-            "seconds": 6,
+            "seconds": 21.6,
             "periodNs": 6.187,
             "path": {
               "levels": 3,
@@ -2858,7 +2858,7 @@
               "logic": 3.761,
               "route": 2.285
             },
-            "seconds": 61.1
+            "seconds": 53.6
           }
         }
       }
@@ -2868,23 +2868,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 19,
-            "luts": 29,
+            "slices": 17,
+            "luts": 34,
             "ffs": 21,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 6.624,
-            "seconds": 35.1,
-            "periodNs": 6.927,
+            "estimateNs": 6.773,
+            "seconds": 36.6,
+            "periodNs": 6.955,
             "path": {
-              "levels": 3,
-              "lut": 3.456,
+              "levels": 4,
+              "lut": 2.926,
               "carry": 0,
               "ff": 1.146,
               "other": 0,
-              "logic": 4.602,
-              "route": 2.305
+              "logic": 4.072,
+              "route": 2.853
             }
           },
           "ise": {
@@ -2904,7 +2904,7 @@
               "logic": 5.03,
               "route": 1.968
             },
-            "seconds": 49.1
+            "seconds": 46.6
           }
         },
         "speed": {
@@ -2950,23 +2950,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 18,
+            "slices": 17,
             "luts": 34,
             "ffs": 21,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 6.671,
-            "seconds": 15.1,
-            "periodNs": 6.775,
+            "estimateNs": 6.773,
+            "seconds": 16.5,
+            "periodNs": 6.955,
             "path": {
               "levels": 4,
-              "lut": 2.981,
+              "lut": 2.926,
               "carry": 0,
-              "ff": 1.147,
+              "ff": 1.146,
               "other": 0,
-              "logic": 4.128,
-              "route": 2.644
+              "logic": 4.072,
+              "route": 2.853
             }
           },
           "ise": {
@@ -2986,7 +2986,7 @@
               "logic": 4.405,
               "route": 1.467
             },
-            "seconds": 49.1
+            "seconds": 46.6
           }
         }
       }
@@ -2996,15 +2996,15 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 21,
-            "luts": 41,
+            "slices": 19,
+            "luts": 38,
             "ffs": 28,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 5.334,
-            "seconds": 31.1,
-            "periodNs": 5.284,
+            "estimateNs": 5.516,
+            "seconds": 29.1,
+            "periodNs": 5.392,
             "path": {
               "levels": 3,
               "lut": 2.112,
@@ -3012,7 +3012,7 @@
               "ff": 1.147,
               "other": 0,
               "logic": 3.259,
-              "route": 2.025
+              "route": 2.13
             }
           },
           "ise": {
@@ -3032,7 +3032,7 @@
               "logic": 4.525,
               "route": 1.524
             },
-            "seconds": 49.2
+            "seconds": 46.6
           }
         },
         "speed": {
@@ -3078,23 +3078,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 21,
-            "luts": 42,
+            "slices": 19,
+            "luts": 38,
             "ffs": 28,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 6.147,
-            "seconds": 12.5,
-            "periodNs": 6.078,
+            "estimateNs": 5.516,
+            "seconds": 14.5,
+            "periodNs": 5.392,
             "path": {
-              "levels": 4,
-              "lut": 2.816,
+              "levels": 3,
+              "lut": 2.112,
               "carry": 0,
               "ff": 1.147,
               "other": 0,
-              "logic": 3.963,
-              "route": 2.115
+              "logic": 3.259,
+              "route": 2.13
             }
           },
           "ise": {
@@ -3114,7 +3114,7 @@
               "logic": 4.465,
               "route": 1.439
             },
-            "seconds": 48.1
+            "seconds": 50.1
           }
         }
       }
@@ -3124,23 +3124,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 22,
+            "slices": 21,
             "luts": 38,
             "ffs": 24,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 5.026,
-            "seconds": 41.1,
-            "periodNs": 4.959,
+            "estimateNs": 5.255,
+            "seconds": 47.1,
+            "periodNs": 5.389,
             "path": {
               "levels": 2,
               "lut": 1.856,
               "carry": 0,
-              "ff": 1.147,
+              "ff": 1.146,
               "other": 0,
-              "logic": 3.003,
-              "route": 1.935
+              "logic": 3.002,
+              "route": 2.387
             }
           },
           "ise": {
@@ -3160,7 +3160,7 @@
               "logic": 3.711,
               "route": 1.173
             },
-            "seconds": 46.2
+            "seconds": 47.1
           }
         },
         "speed": {
@@ -3207,22 +3207,22 @@
         "fast": {
           "silinx": {
             "slices": 25,
-            "luts": 50,
+            "luts": 49,
             "ffs": 17,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 6.585,
-            "seconds": 13.5,
-            "periodNs": 6.399,
+            "estimateNs": 6.159,
+            "seconds": 16,
+            "periodNs": 6.199,
             "path": {
               "levels": 3,
-              "lut": 2.277,
+              "lut": 2.222,
               "carry": 0,
-              "ff": 1.146,
+              "ff": 1.147,
               "other": 0,
-              "logic": 3.423,
-              "route": 2.968
+              "logic": 3.369,
+              "route": 2.817
             }
           },
           "ise": {
@@ -3259,7 +3259,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 8.626,
-            "seconds": 20.5,
+            "seconds": 77.2,
             "periodNs": 8.534,
             "path": {
               "levels": 7,
@@ -3288,7 +3288,7 @@
               "logic": 5.561,
               "route": 2.208
             },
-            "seconds": 58.2
+            "seconds": 48.1
           }
         },
         "speed": {
@@ -3341,7 +3341,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 8.243,
-            "seconds": 40.1,
+            "seconds": 127.8,
             "periodNs": 7.873,
             "path": {
               "levels": 6,
@@ -3370,7 +3370,7 @@
               "logic": 5.038,
               "route": 2.187
             },
-            "seconds": 52.1
+            "seconds": 47.6
           }
         }
       }
@@ -3380,23 +3380,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 168,
-            "luts": 315,
+            "slices": 172,
+            "luts": 322,
             "ffs": 119,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 10.865,
-            "seconds": 119.8,
-            "periodNs": 10.532,
+            "estimateNs": 10.027,
+            "seconds": 106.7,
+            "periodNs": 9.773,
             "path": {
               "levels": 6,
-              "lut": 4.499,
+              "lut": 4.554,
               "carry": 0,
               "ff": 1.207,
               "other": 0,
-              "logic": 5.706,
-              "route": 4.736
+              "logic": 5.761,
+              "route": 4.012
             }
           },
           "ise": {
@@ -3416,7 +3416,7 @@
               "logic": 7.516,
               "route": 2.97
             },
-            "seconds": 56.6
+            "seconds": 55.1
           }
         },
         "speed": {
@@ -3462,23 +3462,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 168,
-            "luts": 315,
+            "slices": 183,
+            "luts": 345,
             "ffs": 119,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 10.865,
-            "seconds": 38.6,
-            "periodNs": 10.532,
+            "estimateNs": 9.216,
+            "seconds": 44.1,
+            "periodNs": 8.792,
             "path": {
               "levels": 6,
-              "lut": 4.499,
+              "lut": 4.687,
               "carry": 0,
-              "ff": 1.207,
+              "ff": 0.591,
               "other": 0,
-              "logic": 5.706,
-              "route": 4.736
+              "logic": 5.278,
+              "route": 3.513
             }
           },
           "ise": {
@@ -3498,7 +3498,7 @@
               "logic": 4.858,
               "route": 2.937
             },
-            "seconds": 67.6
+            "seconds": 68.7
           }
         }
       }
@@ -3515,7 +3515,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 8.192,
-            "seconds": 11,
+            "seconds": 47.6,
             "periodNs": 7.744,
             "path": {
               "levels": 7,
@@ -3544,7 +3544,7 @@
               "logic": 3.469,
               "route": 3.195
             },
-            "seconds": 54.7
+            "seconds": 47.6
           }
         },
         "speed": {
@@ -3597,7 +3597,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 8.318,
-            "seconds": 6,
+            "seconds": 21.6,
             "periodNs": 8.037,
             "path": {
               "levels": 5,
@@ -3626,7 +3626,7 @@
               "logic": 4.627,
               "route": 1.169
             },
-            "seconds": 53.2
+            "seconds": 47.1
           }
         }
       }
@@ -3644,7 +3644,7 @@
             "bram": 0,
             "mult": 2,
             "estimateNs": 33.37,
-            "seconds": 251.9,
+            "seconds": 1022.5,
             "periodNs": 31.913,
             "path": {
               "levels": 27,
@@ -3673,7 +3673,7 @@
               "logic": 16.92,
               "route": 8.658
             },
-            "seconds": 205.1
+            "seconds": 214.4
           }
         },
         "speed": {
@@ -3726,7 +3726,7 @@
             "bram": 0,
             "mult": 2,
             "estimateNs": 33.37,
-            "seconds": 240.5,
+            "seconds": 1054.9,
             "periodNs": 31.913,
             "path": {
               "levels": 27,
@@ -3755,7 +3755,7 @@
               "logic": 13.499,
               "route": 7.552
             },
-            "seconds": 256.4
+            "seconds": 246
           }
         }
       }
@@ -3766,23 +3766,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 1286,
-            "luts": 1998,
-            "ffs": 528,
+            "slices": 1245,
+            "luts": 1918,
+            "ffs": 546,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 22.481,
-            "seconds": 214.7,
-            "periodNs": 21.044,
+            "estimateNs": 19.975,
+            "seconds": 683.7,
+            "periodNs": 19.398,
             "path": {
-              "levels": 15,
-              "lut": 9.317,
-              "carry": 1.44,
-              "ff": 1.147,
-              "other": 0,
-              "logic": 11.904,
-              "route": 9.14
+              "levels": 26,
+              "lut": 6.721,
+              "carry": 3.683,
+              "ff": 1.146,
+              "other": 1.732,
+              "logic": 13.282,
+              "route": 6.116
             }
           },
           "ise": {
@@ -3802,7 +3802,7 @@
               "logic": 10.263,
               "route": 6.647
             },
-            "seconds": 175.1
+            "seconds": 165.2
           }
         },
         "speed": {
@@ -3855,7 +3855,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 22.481,
-            "seconds": 141.5,
+            "seconds": 523.5,
             "periodNs": 21.044,
             "path": {
               "levels": 15,
@@ -3884,7 +3884,7 @@
               "logic": 9.528,
               "route": 6.664
             },
-            "seconds": 177.3
+            "seconds": 177.7
           }
         }
       }
@@ -3902,7 +3902,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 24.27,
-            "seconds": 521.4,
+            "seconds": 2015.5,
             "periodNs": 24.126,
             "path": {
               "levels": 13,
@@ -3931,7 +3931,7 @@
               "logic": 10.5,
               "route": 7.122
             },
-            "seconds": 272.9
+            "seconds": 297.4
           }
         },
         "speed": {
@@ -3984,7 +3984,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 23.936,
-            "seconds": 2811.5,
+            "seconds": 2217,
             "periodNs": 23.262,
             "path": {
               "levels": 15,
@@ -4013,7 +4013,7 @@
               "logic": 8.959,
               "route": 8.448
             },
-            "seconds": 238.8
+            "seconds": 290.9
           }
         }
       }
@@ -4030,7 +4030,7 @@
             "bram": 0,
             "mult": 2,
             "estimateNs": 37.89,
-            "seconds": 548,
+            "seconds": 1474.9,
             "periodNs": 35.987,
             "path": {
               "levels": 39,
@@ -4059,7 +4059,7 @@
               "logic": 14.594,
               "route": 10.995
             },
-            "seconds": 143.4
+            "seconds": 131.2
           }
         },
         "speed": {
@@ -4112,7 +4112,7 @@
             "bram": 0,
             "mult": 2,
             "estimateNs": 37.89,
-            "seconds": 345.3,
+            "seconds": 1203.2,
             "periodNs": 35.987,
             "path": {
               "levels": 39,
@@ -4141,7 +4141,7 @@
               "logic": 12.3,
               "route": 9.751
             },
-            "seconds": 168
+            "seconds": 159.4
           }
         }
       }
@@ -4158,7 +4158,7 @@
             "bram": 0,
             "mult": 2,
             "estimateNs": 38.879,
-            "seconds": 372,
+            "seconds": 1603.2,
             "periodNs": 37.24,
             "path": {
               "levels": 40,
@@ -4187,7 +4187,7 @@
               "logic": 16.171,
               "route": 7.996
             },
-            "seconds": 158
+            "seconds": 137.9
           }
         },
         "speed": {
@@ -4240,7 +4240,7 @@
             "bram": 0,
             "mult": 2,
             "estimateNs": 38.879,
-            "seconds": 325.8,
+            "seconds": 1476,
             "periodNs": 37.24,
             "path": {
               "levels": 40,
@@ -4269,7 +4269,7 @@
               "logic": 13.54,
               "route": 9.365
             },
-            "seconds": 179.8
+            "seconds": 160.9
           }
         }
       }
@@ -4286,7 +4286,7 @@
             "bram": 0,
             "mult": 2,
             "estimateNs": 38.612,
-            "seconds": 421.3,
+            "seconds": 1957.1,
             "periodNs": 38.258,
             "path": {
               "levels": 36,
@@ -4315,7 +4315,7 @@
               "logic": 16.961,
               "route": 10.312
             },
-            "seconds": 221.9
+            "seconds": 174.8
           }
         },
         "speed": {
@@ -4368,7 +4368,7 @@
             "bram": 0,
             "mult": 2,
             "estimateNs": 38.612,
-            "seconds": 634.6,
+            "seconds": 1622.6,
             "periodNs": 38.258,
             "path": {
               "levels": 36,
@@ -4397,7 +4397,7 @@
               "logic": 12.612,
               "route": 15.204
             },
-            "seconds": 235.3
+            "seconds": 213.8
           }
         }
       }
@@ -4414,7 +4414,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 6.529,
-            "seconds": 17.6,
+            "seconds": 86.8,
             "periodNs": 6.188,
             "path": {
               "levels": 3,
@@ -4443,7 +4443,7 @@
               "logic": 3.442,
               "route": 3.153
             },
-            "seconds": 59.2
+            "seconds": 66.6
           }
         },
         "speed": {
@@ -4496,7 +4496,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 9.683,
-            "seconds": 10,
+            "seconds": 36.6,
             "periodNs": 9.342,
             "path": {
               "levels": 6,
@@ -4525,7 +4525,7 @@
               "logic": 4.188,
               "route": 1.721
             },
-            "seconds": 59.7
+            "seconds": 53.1
           }
         }
       }
@@ -4542,7 +4542,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.309,
-            "seconds": 14,
+            "seconds": 71.2,
             "periodNs": 5.382,
             "path": {
               "levels": 2,
@@ -4571,7 +4571,7 @@
               "logic": 4.635,
               "route": 1.066
             },
-            "seconds": 51.7
+            "seconds": 46.1
           }
         },
         "speed": {
@@ -4624,7 +4624,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.498,
-            "seconds": 15.1,
+            "seconds": 53.1,
             "periodNs": 5.478,
             "path": {
               "levels": 2,
@@ -4653,7 +4653,7 @@
               "logic": 3.091,
               "route": 1.748
             },
-            "seconds": 55.7
+            "seconds": 44.6
           }
         }
       }
@@ -4670,7 +4670,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 6.814,
-            "seconds": 23.1,
+            "seconds": 102.7,
             "periodNs": 6.729,
             "path": {
               "levels": 3,
@@ -4699,7 +4699,7 @@
               "logic": 4.892,
               "route": 2.349
             },
-            "seconds": 59.2
+            "seconds": 49.1
           }
         },
         "speed": {
@@ -4752,7 +4752,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 6.698,
-            "seconds": 15.6,
+            "seconds": 52.6,
             "periodNs": 6.732,
             "path": {
               "levels": 3,
@@ -4781,7 +4781,7 @@
               "logic": 4.579,
               "route": 1.63
             },
-            "seconds": 58.2
+            "seconds": 52.1
           }
         }
       }
@@ -4798,7 +4798,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 14.469,
-            "seconds": 63.7,
+            "seconds": 260,
             "periodNs": 13.563,
             "path": {
               "levels": 10,
@@ -4827,7 +4827,7 @@
               "logic": 7.093,
               "route": 6.125
             },
-            "seconds": 181.1
+            "seconds": 186.3
           }
         },
         "speed": {
@@ -4880,7 +4880,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 14.119,
-            "seconds": 435.4,
+            "seconds": 378.7,
             "periodNs": 13.181,
             "path": {
               "levels": 10,
@@ -4909,7 +4909,7 @@
               "logic": 7.21,
               "route": 5.829
             },
-            "seconds": 193.9
+            "seconds": 189.2
           }
         }
       }
@@ -4926,7 +4926,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 4.762,
-            "seconds": 10.5,
+            "seconds": 38.6,
             "periodNs": 4.61,
             "path": {
               "levels": 0,
@@ -4955,7 +4955,7 @@
               "logic": 1.911,
               "route": 2.927
             },
-            "seconds": 49.1
+            "seconds": 44.1
           }
         },
         "speed": {
@@ -5008,7 +5008,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 4.496,
-            "seconds": 6.5,
+            "seconds": 20.6,
             "periodNs": 4.519,
             "path": {
               "levels": 0,
@@ -5037,7 +5037,7 @@
               "logic": 1.966,
               "route": 2.863
             },
-            "seconds": 50.6
+            "seconds": 44.6
           }
         }
       }
@@ -5054,7 +5054,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.36,
-            "seconds": 16.5,
+            "seconds": 63.6,
             "periodNs": 5.363,
             "path": {
               "levels": 3,
@@ -5083,7 +5083,7 @@
               "logic": 2.852,
               "route": 2.309
             },
-            "seconds": 62.7
+            "seconds": 49.6
           }
         },
         "speed": {
@@ -5136,7 +5136,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.36,
-            "seconds": 36.1,
+            "seconds": 29.1,
             "periodNs": 5.363,
             "path": {
               "levels": 3,
@@ -5165,7 +5165,7 @@
               "logic": 3.232,
               "route": 1.742
             },
-            "seconds": 53.2
+            "seconds": 58.6
           }
         }
       }
@@ -5175,23 +5175,23 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 194,
-            "luts": 316,
-            "ffs": 206,
+            "slices": 485,
+            "luts": 899,
+            "ffs": 236,
             "srl16": 0,
-            "bram": 2,
+            "bram": 1,
             "mult": 0,
-            "estimateNs": 12.34,
-            "seconds": 150.5,
-            "periodNs": 12.436,
+            "estimateNs": 18.02,
+            "seconds": 357.7,
+            "periodNs": 16.378,
             "path": {
-              "levels": 6,
-              "lut": 4.499,
+              "levels": 11,
+              "lut": 8.372,
               "carry": 0,
-              "ff": 0,
-              "other": 3.189,
-              "logic": 7.688,
-              "route": 4.748
+              "ff": 0.592,
+              "other": 0,
+              "logic": 8.964,
+              "route": 7.414
             }
           },
           "ise": {
@@ -5211,7 +5211,7 @@
               "logic": 9.803,
               "route": 5.489
             },
-            "seconds": 243.9
+            "seconds": 260.7
           }
         },
         "speed": {
@@ -5257,23 +5257,23 @@
         },
         "fast": {
           "silinx": {
-            "slices": 194,
-            "luts": 317,
-            "ffs": 206,
+            "slices": 485,
+            "luts": 899,
+            "ffs": 236,
             "srl16": 0,
-            "bram": 2,
+            "bram": 1,
             "mult": 0,
-            "estimateNs": 12.542,
-            "seconds": 90.3,
-            "periodNs": 12.176,
+            "estimateNs": 18.02,
+            "seconds": 304.8,
+            "periodNs": 16.378,
             "path": {
-              "levels": 6,
-              "lut": 4.499,
+              "levels": 11,
+              "lut": 8.372,
               "carry": 0,
-              "ff": 0,
-              "other": 3.189,
-              "logic": 7.688,
-              "route": 4.488
+              "ff": 0.592,
+              "other": 0,
+              "logic": 8.964,
+              "route": 7.414
             }
           },
           "ise": {
@@ -5293,7 +5293,7 @@
               "logic": 8.14,
               "route": 6.991
             },
-            "seconds": 339.3
+            "seconds": 343.6
           }
         }
       }
@@ -5310,7 +5310,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.538,
-            "seconds": 5.5,
+            "seconds": 34.6,
             "periodNs": 5.515,
             "path": {
               "levels": 4,
@@ -5339,7 +5339,7 @@
               "logic": 3.347,
               "route": 2.679
             },
-            "seconds": 56.7
+            "seconds": 51.6
           }
         },
         "speed": {
@@ -5392,7 +5392,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.629,
-            "seconds": 4,
+            "seconds": 19,
             "periodNs": 5.566,
             "path": {
               "levels": 4,
@@ -5421,7 +5421,7 @@
               "logic": 2.66,
               "route": 2.111
             },
-            "seconds": 48.7
+            "seconds": 47.1
           }
         }
       }
@@ -5438,7 +5438,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.5,
-            "seconds": 5.5,
+            "seconds": 32.5,
             "periodNs": 5.313,
             "path": {
               "levels": 4,
@@ -5467,7 +5467,7 @@
               "logic": 3.304,
               "route": 3.18
             },
-            "seconds": 56.2
+            "seconds": 49.6
           }
         },
         "speed": {
@@ -5520,7 +5520,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.679,
-            "seconds": 4.5,
+            "seconds": 19.1,
             "periodNs": 5.528,
             "path": {
               "levels": 4,
@@ -5549,7 +5549,7 @@
               "logic": 2.605,
               "route": 2.272
             },
-            "seconds": 51.7
+            "seconds": 47.1
           }
         }
       }
@@ -5566,7 +5566,7 @@
             "bram": 6,
             "mult": 0,
             "estimateNs": 17.207,
-            "seconds": 197.7,
+            "seconds": 891.7,
             "periodNs": 17.627,
             "path": {
               "levels": 7,
@@ -5595,7 +5595,7 @@
               "logic": 8.036,
               "route": 7.303
             },
-            "seconds": 246.3
+            "seconds": 218.9
           }
         },
         "speed": {
@@ -5648,7 +5648,7 @@
             "bram": 6,
             "mult": 0,
             "estimateNs": 17.207,
-            "seconds": 206.7,
+            "seconds": 769,
             "periodNs": 17.627,
             "path": {
               "levels": 7,
@@ -5677,7 +5677,7 @@
               "logic": 8.472,
               "route": 4.965
             },
-            "seconds": 240.3
+            "seconds": 223.6
           }
         }
       }
@@ -5695,7 +5695,7 @@
             "bram": 2,
             "mult": 0,
             "estimateNs": 12.367,
-            "seconds": 124,
+            "seconds": 509.4,
             "periodNs": 12.548,
             "path": {
               "levels": 13,
@@ -5724,7 +5724,7 @@
               "logic": 5.402,
               "route": 5.851
             },
-            "seconds": 380.8
+            "seconds": 393.6
           }
         },
         "speed": {
@@ -5777,7 +5777,7 @@
             "bram": 2,
             "mult": 0,
             "estimateNs": 12.367,
-            "seconds": 138,
+            "seconds": 404.5,
             "periodNs": 12.548,
             "path": {
               "levels": 13,
@@ -5806,7 +5806,7 @@
               "logic": 4.643,
               "route": 5.264
             },
-            "seconds": 344.6
+            "seconds": 351.1
           }
         }
       }
@@ -5824,7 +5824,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 29.415,
-            "seconds": 519,
+            "seconds": 2080.1,
             "periodNs": 29.453,
             "path": {
               "levels": 11,
@@ -5853,7 +5853,7 @@
               "logic": 8.865,
               "route": 15.284
             },
-            "seconds": 285.5
+            "seconds": 280.1
           }
         },
         "speed": {
@@ -5906,7 +5906,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 29.415,
-            "seconds": 390,
+            "seconds": 1707.9,
             "periodNs": 29.453,
             "path": {
               "levels": 11,
@@ -5935,7 +5935,7 @@
               "logic": 6.458,
               "route": 14.396
             },
-            "seconds": 307.5
+            "seconds": 375.8
           }
         }
       }
@@ -5953,7 +5953,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 18.446,
-            "seconds": 350.2,
+            "seconds": 1400.2,
             "periodNs": 18.766,
             "path": {
               "levels": 14,
@@ -5982,7 +5982,7 @@
               "logic": 11.715,
               "route": 6.261
             },
-            "seconds": 245.8
+            "seconds": 234.9
           }
         },
         "speed": {
@@ -6035,7 +6035,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 19.979,
-            "seconds": 447.9,
+            "seconds": 1297.5,
             "periodNs": 19.538,
             "path": {
               "levels": 18,
@@ -6064,7 +6064,7 @@
               "logic": 9.218,
               "route": 6.303
             },
-            "seconds": 272.4
+            "seconds": 264.6
           }
         }
       }
@@ -6082,7 +6082,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 23.544,
-            "seconds": 522.7,
+            "seconds": 1788.4,
             "periodNs": 23.084,
             "path": {
               "levels": 17,
@@ -6111,7 +6111,7 @@
               "logic": 13.207,
               "route": 8.682
             },
-            "seconds": 216.2
+            "seconds": 258.4
           }
         },
         "speed": {
@@ -6164,7 +6164,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 25.464,
-            "seconds": 355.4,
+            "seconds": 1620.4,
             "periodNs": 24.677,
             "path": {
               "levels": 22,
@@ -6193,7 +6193,7 @@
               "logic": 13.151,
               "route": 7.652
             },
-            "seconds": 245.8
+            "seconds": 260.6
           }
         }
       }
@@ -6211,7 +6211,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 15.059,
-            "seconds": 140,
+            "seconds": 649.6,
             "periodNs": 14.366,
             "path": {
               "levels": 31,
@@ -6240,7 +6240,7 @@
               "logic": 11.624,
               "route": 3.938
             },
-            "seconds": 164.6
+            "seconds": 148.3
           }
         },
         "speed": {
@@ -6293,7 +6293,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 15.059,
-            "seconds": 128,
+            "seconds": 593.6,
             "periodNs": 14.366,
             "path": {
               "levels": 31,
@@ -6322,7 +6322,7 @@
               "logic": 9.294,
               "route": 4.662
             },
-            "seconds": 135.4
+            "seconds": 120.2
           }
         }
       }
@@ -6340,7 +6340,7 @@
             "bram": 1,
             "mult": 0,
             "estimateNs": 13.381,
-            "seconds": 43.2,
+            "seconds": 185.4,
             "periodNs": 13.014,
             "path": {
               "levels": 8,
@@ -6369,7 +6369,7 @@
               "logic": 9.815,
               "route": 3.423
             },
-            "seconds": 57.2
+            "seconds": 58.1
           }
         },
         "speed": {
@@ -6422,7 +6422,7 @@
             "bram": 1,
             "mult": 0,
             "estimateNs": 12.053,
-            "seconds": 36.1,
+            "seconds": 134.7,
             "periodNs": 11.666,
             "path": {
               "levels": 8,
@@ -6451,7 +6451,7 @@
               "logic": 8.096,
               "route": 3.058
             },
-            "seconds": 62.2
+            "seconds": 71.2
           }
         }
       }
@@ -6468,7 +6468,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 4.794,
-            "seconds": 5,
+            "seconds": 35.6,
             "periodNs": 4.561,
             "path": {
               "levels": 2,
@@ -6497,7 +6497,7 @@
               "logic": 2.738,
               "route": 2.358
             },
-            "seconds": 58.2
+            "seconds": 58.6
           }
         },
         "speed": {
@@ -6550,7 +6550,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.111,
-            "seconds": 3.5,
+            "seconds": 17.5,
             "periodNs": 5.025,
             "path": {
               "levels": 2,
@@ -6579,7 +6579,7 @@
               "logic": 2.67,
               "route": 2.322
             },
-            "seconds": 52.7
+            "seconds": 54.1
           }
         }
       }
@@ -6596,7 +6596,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.623,
-            "seconds": 4.5,
+            "seconds": 37.1,
             "periodNs": 5.499,
             "path": {
               "levels": 3,
@@ -6625,7 +6625,7 @@
               "logic": 3.558,
               "route": 2.917
             },
-            "seconds": 54.2
+            "seconds": 46.1
           }
         },
         "speed": {
@@ -6678,7 +6678,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 4.548,
-            "seconds": 3.5,
+            "seconds": 17.5,
             "periodNs": 4.457,
             "path": {
               "levels": 2,
@@ -6707,7 +6707,7 @@
               "logic": 2.61,
               "route": 2.308
             },
-            "seconds": 53.7
+            "seconds": 54.8
           }
         }
       }
@@ -6724,7 +6724,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 21.072,
-            "seconds": 191.2,
+            "seconds": 487.6,
             "periodNs": 20.443,
             "path": {
               "levels": 14,
@@ -6753,7 +6753,7 @@
               "logic": 12.712,
               "route": 7.779
             },
-            "seconds": 136.5
+            "seconds": 167.3
           }
         },
         "speed": {
@@ -6806,7 +6806,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 25.5,
-            "seconds": 226.3,
+            "seconds": 311.6,
             "periodNs": 23.671,
             "path": {
               "levels": 19,
@@ -6835,7 +6835,7 @@
               "logic": 12.001,
               "route": 6.128
             },
-            "seconds": 184.6
+            "seconds": 247.1
           }
         }
       }
@@ -6852,7 +6852,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 4.523,
-            "seconds": 8,
+            "seconds": 41.1,
             "periodNs": 4.599,
             "path": {
               "levels": 2,
@@ -6881,7 +6881,7 @@
               "logic": 3.103,
               "route": 2.489
             },
-            "seconds": 51.7
+            "seconds": 51.1
           }
         },
         "speed": {
@@ -6934,7 +6934,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 4.654,
-            "seconds": 4.5,
+            "seconds": 23.1,
             "periodNs": 4.581,
             "path": {
               "levels": 2,
@@ -6963,7 +6963,7 @@
               "logic": 3.02,
               "route": 1.669
             },
-            "seconds": 51.2
+            "seconds": 59.8
           }
         }
       }
@@ -6980,7 +6980,7 @@
             "bram": 1,
             "mult": 0,
             "estimateNs": 7.145,
-            "seconds": 6,
+            "seconds": 41.6,
             "periodNs": 7.118,
             "path": {
               "levels": 3,
@@ -7009,7 +7009,7 @@
               "logic": 4.066,
               "route": 2.561
             },
-            "seconds": 56.2
+            "seconds": 75.7
           }
         },
         "speed": {
@@ -7062,7 +7062,7 @@
             "bram": 1,
             "mult": 0,
             "estimateNs": 7.145,
-            "seconds": 4.5,
+            "seconds": 22.1,
             "periodNs": 7.118,
             "path": {
               "levels": 3,
@@ -7091,7 +7091,7 @@
               "logic": 3.952,
               "route": 1.528
             },
-            "seconds": 53.2
+            "seconds": 69.8
           }
         }
       }
@@ -7108,7 +7108,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 10.159,
-            "seconds": 19.6,
+            "seconds": 109.7,
             "periodNs": 9.904,
             "path": {
               "levels": 5,
@@ -7137,7 +7137,7 @@
               "logic": 8.249,
               "route": 2.547
             },
-            "seconds": 59.7
+            "seconds": 56.1
           }
         },
         "speed": {
@@ -7190,7 +7190,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 10.159,
-            "seconds": 11,
+            "seconds": 44.6,
             "periodNs": 9.904,
             "path": {
               "levels": 5,
@@ -7219,7 +7219,7 @@
               "logic": 6.152,
               "route": 3.731
             },
-            "seconds": 59.7
+            "seconds": 59.1
           }
         }
       }
@@ -7236,7 +7236,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 3.978,
-            "seconds": 7.5,
+            "seconds": 49.2,
             "periodNs": 4.109,
             "path": {
               "levels": 2,
@@ -7265,7 +7265,7 @@
               "logic": 3.442,
               "route": 3.764
             },
-            "seconds": 87.3
+            "seconds": 98.4
           }
         },
         "speed": {
@@ -7318,7 +7318,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 3.978,
-            "seconds": 6.5,
+            "seconds": 28.6,
             "periodNs": 4.109,
             "path": {
               "levels": 2,
@@ -7347,7 +7347,7 @@
               "logic": 2.183,
               "route": 2.783
             },
-            "seconds": 82.3
+            "seconds": 79.7
           }
         }
       }
@@ -7364,7 +7364,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 2.13,
-            "seconds": 6,
+            "seconds": 38.1,
             "periodNs": 2.174,
             "path": {
               "levels": 1,
@@ -7393,7 +7393,7 @@
               "logic": 1.479,
               "route": 0.953
             },
-            "seconds": 72.7
+            "seconds": 88.6
           }
         },
         "speed": {
@@ -7446,7 +7446,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 2.13,
-            "seconds": 5,
+            "seconds": 21.5,
             "periodNs": 2.174,
             "path": {
               "levels": 1,
@@ -7475,7 +7475,7 @@
               "logic": 1.479,
               "route": 0.953
             },
-            "seconds": 71.8
+            "seconds": 95.7
           }
         }
       }
@@ -7492,7 +7492,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 7.827,
-            "seconds": 11.5,
+            "seconds": 80.1,
             "periodNs": 7.444,
             "path": {
               "levels": 3,
@@ -7521,7 +7521,7 @@
               "logic": 6.756,
               "route": 2.942
             },
-            "seconds": 57.1
+            "seconds": 64.1
           }
         },
         "speed": {
@@ -7574,7 +7574,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 6.591,
-            "seconds": 9,
+            "seconds": 39.6,
             "periodNs": 6.342,
             "path": {
               "levels": 3,
@@ -7603,7 +7603,7 @@
               "logic": 6.696,
               "route": 2.533
             },
-            "seconds": 53.1
+            "seconds": 64
           }
         }
       }
@@ -7621,7 +7621,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 5.628,
-            "seconds": 36.1,
+            "seconds": 139.8,
             "periodNs": 5.555,
             "path": {
               "levels": 4,
@@ -7650,7 +7650,7 @@
               "logic": 4.142,
               "route": 2.631
             },
-            "seconds": 67.1
+            "seconds": 77.2
           }
         },
         "speed": {
@@ -7703,7 +7703,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 6.182,
-            "seconds": 23,
+            "seconds": 80.3,
             "periodNs": 6.058,
             "path": {
               "levels": 4,
@@ -7732,7 +7732,7 @@
               "logic": 3.591,
               "route": 1.47
             },
-            "seconds": 68.1
+            "seconds": 84.1
           }
         }
       }
@@ -7750,7 +7750,7 @@
             "bram": 0,
             "mult": 13,
             "estimateNs": 37.29,
-            "seconds": 158.3,
+            "seconds": 586.4,
             "periodNs": 36.922,
             "path": {
               "levels": 15,
@@ -7779,7 +7779,7 @@
               "logic": 27.288,
               "route": 8.977
             },
-            "seconds": 64.1
+            "seconds": 66.1
           }
         },
         "speed": {
@@ -7832,7 +7832,7 @@
             "bram": 0,
             "mult": 13,
             "estimateNs": 37.29,
-            "seconds": 150.3,
+            "seconds": 521.3,
             "periodNs": 36.922,
             "path": {
               "levels": 15,
@@ -7861,7 +7861,7 @@
               "logic": 26.951,
               "route": 8.846
             },
-            "seconds": 65.6
+            "seconds": 70.8
           }
         }
       }
@@ -7879,7 +7879,7 @@
             "bram": 0,
             "mult": 13,
             "estimateNs": 29.243,
-            "seconds": 113.2,
+            "seconds": 381.4,
             "periodNs": 28.379,
             "path": {
               "levels": 13,
@@ -7908,7 +7908,7 @@
               "logic": 19.161,
               "route": 7.182
             },
-            "seconds": 65.1
+            "seconds": 66.6
           }
         },
         "speed": {
@@ -7961,7 +7961,7 @@
             "bram": 0,
             "mult": 13,
             "estimateNs": 29.243,
-            "seconds": 110.7,
+            "seconds": 359.9,
             "periodNs": 28.379,
             "path": {
               "levels": 13,
@@ -7990,7 +7990,7 @@
               "logic": 17.795,
               "route": 8.942
             },
-            "seconds": 61.6
+            "seconds": 57.6
           }
         }
       }
@@ -8008,7 +8008,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 7.3,
-            "seconds": 986,
+            "seconds": 339.7,
             "periodNs": 7.211,
             "path": {
               "levels": 4,
@@ -8037,7 +8037,7 @@
               "logic": 4.575,
               "route": 3.674
             },
-            "seconds": 123.9
+            "seconds": 123.2
           }
         },
         "speed": {
@@ -8090,7 +8090,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 9.036,
-            "seconds": 105.4,
+            "seconds": 311.1,
             "periodNs": 8.523,
             "path": {
               "levels": 4,
@@ -8119,7 +8119,7 @@
               "logic": 3.798,
               "route": 4.134
             },
-            "seconds": 90.3
+            "seconds": 100.6
           }
         }
       }
@@ -8136,7 +8136,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 15.346,
-            "seconds": 88.2,
+            "seconds": 399.5,
             "periodNs": 14.964,
             "path": {
               "levels": 15,
@@ -8165,7 +8165,7 @@
               "logic": 12.881,
               "route": 6.602
             },
-            "seconds": 185.8
+            "seconds": 172.9
           }
         },
         "speed": {
@@ -8218,7 +8218,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 16.174,
-            "seconds": 117.2,
+            "seconds": 306.9,
             "periodNs": 15.623,
             "path": {
               "levels": 21,
@@ -8247,7 +8247,7 @@
               "logic": 12.222,
               "route": 7.697
             },
-            "seconds": 196.4
+            "seconds": 188.9
           }
         }
       }
@@ -8264,7 +8264,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 9.403,
-            "seconds": 39.6,
+            "seconds": 155.3,
             "periodNs": 6.84,
             "path": {
               "levels": 3,
@@ -8293,7 +8293,7 @@
               "logic": 2.148,
               "route": 2.822
             },
-            "seconds": 57.6
+            "seconds": 58.6
           }
         },
         "speed": {
@@ -8346,7 +8346,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 8.016,
-            "seconds": 39.6,
+            "seconds": 131.8,
             "periodNs": 4.975,
             "path": {
               "levels": 1,
@@ -8375,10 +8375,16 @@
               "logic": 2.664,
               "route": 2.252
             },
-            "seconds": 56.1
+            "seconds": 55.6
           }
         }
       }
     }
-  ]
+  ],
+  "carried": {
+    "speed": {
+      "generatedAt": "2026-12-03T19:45:39.500Z",
+      "commit": "d8bcd3385de7f27c839560266982e83d11e0b4a2"
+    }
+  }
 }
