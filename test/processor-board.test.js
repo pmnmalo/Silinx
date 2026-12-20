@@ -20,6 +20,16 @@ import { avrAssemble, intelHex } from './avr-asm.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fresh = name => newProjectJson(name);
 
+test('#9168 no processor board\'s starter names the retired Emulate Node: each C one says Try it', () => {
+  for (const b of PROCESSOR_BOARDS) {
+    const r = processorProject(fresh('p'), b.id);
+    for (const w of r.writes.filter(w => !/\.json$/.test(w.path))) {
+      assert.doesNotMatch(w.text, /Emulate Node|emulate it/, `${b.id}: ${w.path}`);
+      if (/\.c$/.test(w.path)) assert.match(w.text, /then try it on its board \(Try it\) or program the board\. \*\//, `${b.id}: ${w.path}`);
+    }
+  }
+});
+
 test('#5756 each processor board\'s project: a System of its one node (its bench\'s, #7735), its board named, a single device; its starter', () => {
   const made = PROCESSOR_BOARDS.map(b => {
     const r = processorProject(fresh('p'), b.id);
