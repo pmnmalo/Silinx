@@ -105,7 +105,7 @@ async function simTreeOf(name, pj, nodes = []) {
 
 // the modules Simulate can run, as the Simulation tab's list (#1378; core/sim-hierarchy.js simChoices): the test benches,
 // then the design's modules, the bench that holds a circuit among them by the Design pane's name, the project's (#9135):
-// [{ module, name, testBench? }]; null when the sources do not compile
+// [{ module, name, testBench? }] (none: left out of project_info); null when the sources do not compile
 async function simModulesOf(name, pj) {
   const { compile } = await import('../core/compile.js');
   const { projectModulesOf } = await import('../core/circuit-modules.js');
@@ -117,7 +117,7 @@ async function simModulesOf(name, pj) {
   const p = { ...pj, name }, { benches, design } = simChoices(p, mods);
   return [...benches.map(n => ({ module: n, name: n, testBench: true })), ...design.map(n => ({ module: n, name: simChoiceLabel(p, mods, n) }))];
 }
-const simModulesLine = list => `  modules to simulate (the Simulation tab's list): ${list.map(m => (m.testBench ? `${m.name} (test bench)` : m.name !== m.module ? `${m.name} (${m.module})` : m.name)).join(', ') || '(none)'}`;
+const simModulesLine = list => `  modules to simulate (the Simulation tab's list): ${list.map(m => (m.testBench ? `${m.name} (test bench)` : m.name !== m.module ? `${m.name} (${m.module})` : m.name)).join(', ')}`;
 
 const SIM_TREE_LINE = '  simulation tree (the Simulation tab\'s: the project, its test benches under it, each with the module it tests):';
 
@@ -492,7 +492,7 @@ export const PROJECT_TOOLS = [
         const simTree = await simTreeOf(name, pj);
         if (simTree) { r.data.simulationTree = simTree; r.text = [r.text, SIM_TREE_LINE, ...simBenchLines(simTree.benches, { top: simTree.top }).map(l => `    ${l}`)].join('\n'); }
         const simModules = await simModulesOf(name, pj);
-        if (simModules) { r.data.simulationModules = simModules; r.text = [r.text, simModulesLine(simModules)].join('\n'); }
+        if (simModules?.length) { r.data.simulationModules = simModules; r.text = [r.text, simModulesLine(simModules)].join('\n'); }
         return shared(r);
       }
       const files = (pj.files || []).map(f => ({ path: f.path, lang: f.lang, role: f.role || 'design' }));
@@ -509,14 +509,14 @@ export const PROJECT_TOOLS = [
       const retired = mcu ? null : (await import('../core/family-profile.js')).retiredToolchainNote({ ...pj, name });
       // (its modules with their uses, its instances under its bench: the Design pane's Modules and Hierarchy, #7198)
       const views = await moduleViews(name, pj, nodes, tree);
-      const data = { devices: devicesOf(pj, await benchNames(name)), ...benchKeys(nodes, system), benches, ...(tree ? { tree } : {}), modules: views.modules, instances: views.instances, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu || devicesApart(pj) ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, ...(retired ? { note: retired } : {}), files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, ...(simTree ? { simulationTree: simTree } : {}), ...(simModules ? { simulationModules: simModules } : {}), flowFiles: flow };
+      const data = { devices: devicesOf(pj, await benchNames(name)), ...benchKeys(nodes, system), benches, ...(tree ? { tree } : {}), modules: views.modules, instances: views.instances, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu || devicesApart(pj) ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, ...(retired ? { note: retired } : {}), files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, ...(simTree ? { simulationTree: simTree } : {}), ...(simModules?.length ? { simulationModules: simModules } : {}), flowFiles: flow };
       // (a multi-device one's: its devices on its bench, no board nor device of its own, #7631)
       return shared({ text: [mcu ? `${name}: one device on its bench, the ${mcu.name} (${mcu.mcu})` : devicesApart(pj) && !processorBoardOf(pj) ? `${name}: several devices on its bench, test bench ${data.simTop || '(none)'}` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
         ...(retired ? [`  note: ${retired}`] : []),
         ...files.map(f => `  ${f.path} (${f.lang}, ${f.role})`), ...(data.otherFiles.length ? [`  other files: ${data.otherFiles.join(', ')}`] : []),
         ...Object.entries(hierarchy).filter(([, r]) => r.length).map(([v, r]) => `  ${v} hierarchy: ${r.join(', ')}`),
         ...(simTree ? [SIM_TREE_LINE, ...simBenchLines(simTree.benches, { top: simTree.top }).map(l => `    ${l}`)] : []),
-        ...(simModules ? [simModulesLine(simModules)] : []),
+        ...(simModules?.length ? [simModulesLine(simModules)] : []),
         ...(flow.length ? [`  implementation and emulation files: ${flow.map(f => `${f.path} (${f.kind})`).join(', ')}`] : []),
         ...(devicesApart(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
         ...(benches.length ? [`  benches: ${benches.map(benchText).join('; ')}`] : []),
