@@ -180,7 +180,7 @@ export async function applyEdits(doc, { changes = [], project = false, descripti
  *  promise, the publishing done). `publish(fresh)` puts what it read into the document only if `fresh()` (#4480: an
  *  editor's change that arrived during the read is in the document, not yet on the disk: the read published would put
  *  the old back over it and the change, applied from the document after, would be lost); it is published again after
- *  that change. */
+ *  that change. `task(fn)`: a write of the editors' changes of another kind (a drawing's, #9189), in the same line. */
 export function editQueue(apply, publish) {
   let chain = Promise.resolve(), waiting = 0, due = false;
   const fresh = () => waiting === 0;
@@ -195,6 +195,18 @@ export function editQueue(apply, publish) {
       }).catch(() => { /* the next change */ });
     },
     again() { due = true; chain = chain.then(flush).catch(() => {}); return chain; },
+    // another write of the editors' changes (#9189: a drawing's merged model): in the same line, so that a read of the
+    // disk is never published over it (one read between two writes of a drawing put the older back); `fn()` true: the
+    // project published again after it
+    task(fn) {
+      waiting++;
+      chain = chain.then(async () => {
+        try { if (await fn()) due = true; } catch { due = true; }
+        finally { waiting--; }
+        await flush();
+      }).catch(() => { /* the next change */ });
+      return chain;
+    },
     busy: () => waiting > 0,
   };
 }
