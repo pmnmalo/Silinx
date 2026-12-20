@@ -8,7 +8,8 @@
 // (phase 5: its raspberry_pi_pico2 .uf2, from the same folder): code.py on its CIRCUITPY drive with its folder's lib/,
 // its console from "code.py output:" on, GP25 by digitalio at time.sleep's times, its traceback its error; pwmio.PWMOut's
 // frequency and duty on its pin, analogio.AnalogIn's readings, the CPU's temperature, analogbufio.BufferedIn's samples
-// moved by the DMA (#9138, #9139), no warnings. (The behavioural fallback where
+// moved by the DMA (#9138, #9139), audiopwmio's samples moved to its PWM at their rate by a DMA channel paced by a
+// pacing timer (#9144), no warnings. (The behavioural fallback where
 // the firmware cannot be read: test/system-sim-rp2350.test.js.)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -128,6 +129,29 @@ test('#9138 #9139 CircuitPython on the Pico 2: pwmio.PWMOut on GP15 (2 kHz asked
   for (let i = 1; i < rises.length; i++) assert.ok(Math.abs((rises[i].t - rises[i - 1].t) / 1e6 - 491.5125) < 0.01, `${(rises[i].t - rises[i - 1].t) / 1e6} µs`);
   const k = e.indexOf(rises[0]);
   assert.ok(Math.abs((e[k + 1].t - e[k].t) / 1e6 - 368.64) < 0.01, `high ${(e[k + 1].t - e[k].t) / 1e6} µs`);
+  assert.deepEqual(node.messages(), []);
+});
+
+test('#9144 CircuitPython\'s audiopwmio on the Pico 2: a RawSample at 8 kHz looped, its levels on GP16\'s PWM changed every 125 µs by the DMA paced by a pacing timer', { timeout: 180000 }, () => {
+  const py = ['import board, audiocore, audiopwmio, array, time', 's = array.array("H", [0, 16384, 32768, 49152] * 8)', 'a = audiopwmio.PWMAudioOut(board.GP16)',
+    'a.play(audiocore.RawSample(s, sample_rate=8000), loop=True)', 'time.sleep(0.02)', 'print("playing", a.playing)', 'a.stop()', ''].join('\n');
+  const node = rp2350Contract({ runtime: 'circuitpython', program: { name: 'pico2/code.py', data: py } });
+  const r = node.run(700 * MS, []);
+  assert.match(text(node), /^code\.py output:\r\nplaying True\r\n/);
+  // (each high time a sample's level; a level's change a sample's start: 125 µs apart, but where the 0's, with no
+  // high time, stands between)
+  const e = r.outputs.filter((x) => x.pin === 'GP16'), highs = [];
+  for (let i = 0; i + 1 < e.length; i++) if (e[i].value === 1) highs.push({ t: e[i].t, us: Math.round((e[i + 1].t - e[i].t) / 1e5) / 10 });
+  // (the play's: from its first sample's high time to its last; before it and after a.stop(), the PWM's set-up and rest)
+  const i0 = highs.findIndex((h) => h.us >= 1), i1 = highs.findLastIndex((h) => h.us >= 1), play = highs.slice(i0, i1 + 1);
+  assert.ok(play.length > 1000);
+  assert.deepEqual([...new Set(play.map((h) => h.us))].sort(), [1.7, 3.4, 5.1]);
+  // (a level's start: its first high time; 3.4 µs's starts four samples apart, 500 µs, 5.1 µs's a sample after them)
+  const starts = (us) => play.filter((h, i) => i > 0 && h.us === us && play[i - 1].us !== us).map((h) => h.t / 1e6);
+  const s34 = starts(3.4), s51 = starts(5.1);
+  assert.ok(s34.length > 20);
+  for (let i = 1; i < s34.length; i++) assert.ok(Math.abs(s34[i] - s34[i - 1] - 500) < 7, `500 µs: ${s34[i] - s34[i - 1]}`);
+  for (let i = 0; i < s34.length; i++) assert.ok(Math.abs(s51[i] - s34[i] - 125) < 7, `125 µs: ${s51[i] - s34[i]}`);
   assert.deepEqual(node.messages(), []);
 });
 
