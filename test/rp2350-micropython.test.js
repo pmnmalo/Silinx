@@ -5,7 +5,8 @@
 // enumerated by the computer's side (its configuration descriptor's CDC interfaces, SET_CONFIGURATION, DTR) and its
 // REPL on that serial port: the banner, an expression, the raw REPL running a program (single-precision floats, the
 // clock at 150 MHz, GP25 toggled every 50 ms of time.sleep_ms), a traceback; machine.PWM's frequency and duty on its pin
-// and machine.ADC's readings of a pin high, one at 1.1 V, one floating and the temperature sensor (#9138, #9139); nothing
+// and machine.ADC's readings of a pin high, one at 1.1 V, one floating and the temperature sensor (#9138, #9139); rp2.DMA
+// paced by the DMA's TIMER0 toggling a pin at 10 kHz (#9144); nothing
 // said by the part (no warnings).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -89,6 +90,21 @@ test('#9138 #9139 machine.PWM on GP15 at 1 kHz, a quarter high; machine.ADC: GP2
   for (let i = 1; i < rises.length; i++) assert.ok(Math.abs((rises[i].t - rises[i - 1].t) / 1e6 - 1000) < 0.01, `1 ms: ${(rises[i].t - rises[i - 1].t) / 1e6} µs`);
   const k = ch.indexOf(rises[0]);
   assert.ok(Math.abs((ch[k + 1].t - ch[k].t) / 1e6 - 250) < 0.01, `250 µs high: ${(ch[k + 1].t - ch[k].t) / 1e6}`);
+  assert.deepEqual(p.soc.cpu.log, []);
+});
+
+test('#9144 rp2.DMA paced by the DMA\'s TIMER0 (X 1, Y 15000: 10 kHz): GP2 toggled ten times, 100 µs apart', () => {
+  const p = pico2();
+  p.run(100);
+  const ch = [];
+  p.soc.onLevel((pin, v, t) => { if (pin === 'GP2' && v != null) ch.push(t); });
+  p.type('\x01');
+  p.type(['import rp2, machine, array', 'from machine import Pin', 'Pin(2, Pin.OUT, value=0)', 'machine.mem32[0x50000440] = (1 << 16) | 15000',
+    'src = array.array("I", [1 << 2])', 'd = rp2.DMA()', 'c = d.pack_ctrl(size=2, inc_read=False, inc_write=False, treq_sel=0x3b)',
+    'd.config(read=src, write=0xd0000028, count=10, ctrl=c, trigger=True)', 'while d.active(): pass', 'print("done", d.count)', ''].join('\n') + '\x04', 300);
+  assert.equal(p.out(), `${BANNER}\r\nraw REPL; CTRL-B to exit\r\n>OKdone 0\r\n\x04\x04>`);
+  assert.equal(ch.length, 10);
+  for (let i = 1; i < 10; i++) assert.ok(Math.abs((ch[i] - ch[i - 1]) / 1e6 - 100) < 0.001, `100 µs: ${(ch[i] - ch[i - 1]) / 1e6}`);
   assert.deepEqual(p.soc.cpu.log, []);
 });
 

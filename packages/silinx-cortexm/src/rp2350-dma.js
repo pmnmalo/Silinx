@@ -9,12 +9,12 @@
 // FIFO not empty, with IC_DMA_CR's), the UARTs' (#9133; TX: the transmit FIFO not full; RX: the receive FIFO not
 // empty, each with UARTDMACR's enable, RX held by DMAONERR on an error), the PWM's (#9138: each slice's wrap a pulse,
 // counted by the channels it paces, a transfer each), the ADC's (#9139: its FIFO's level at FCS.THRESH, with
-// DREQ_EN), or none (TREQ_SEL 0x3f: all at once); each transfer a read and a write on the bus,
-// done when its DREQ is up (each peripheral's change asks again: `service`), with no time of its own. Its end: BUSY
-// clear, its INTR bit (but IRQ_QUIET), the channel it chains to triggered.
+// DREQ_EN), its pacing timers' (#9144: TIMER0-3 at 0x440, TREQ_SEL 0x3b-0x3e, each a pulse at X / Y of clk_sys's rate, none
+// while X or Y is 0, counted as the PWM's at its time), or none (TREQ_SEL 0x3f: all at once); each transfer a read and a
+// write on the bus, done when its DREQ is up (each peripheral's change asks again: `service`), with no time of its own.
+// Its end: BUSY clear, its INTR bit (but IRQ_QUIET), the channel it chains to triggered.
 //
-// Not modelled, said once: the other DREQs (PIO, HSTX, XIP, SHA-256…: the channel waits), the pacing timers
-// (TREQ_SEL 0x3b-0x3e), TRANS_COUNT's modes (trigger self, endless: a normal count), the CRC sniffer; a bus error ends
+// Not modelled, said once: the other DREQs (PIO, HSTX, XIP, SHA-256…: the channel waits), TRANS_COUNT's modes (trigger self, endless: a normal count), the CRC sniffer; a bus error ends
 // the channel with READ_ERROR or WRITE_ERROR, said.
 import { Peripheral } from './rp2350-periph.js';
 import { BusError } from './bus.js';
@@ -38,6 +38,8 @@ export class Dma extends Peripheral {
     this.inte = [0, 0, 0, 0];
     this.intf = [0, 0, 0, 0];
     this.other = new Map();
+    this.timers = [0, 0, 0, 0];   // TIMER0-3: X << 16 | Y
+    this.phase = [0, 0, 0, 0];    // each timer's count toward its next pulse (X a cycle, a pulse at Y)
     this.update();
   }
 
@@ -75,8 +77,8 @@ export class Dma extends Peripheral {
       return rx ? !!(cr & 1) && i2c.rxq.length > 0 : !!(cr & 2) && i2c.txq.length < 16;
     }
     if (treq === 48) return soc.adc.dreq();
-    soc.say(treq >= 0x3b && treq <= 0x3e ? `DMA: its pacing timers (TREQ_SEL ${treq}) are not modelled: the channel waits`
-      : `DMA: the DREQ ${treq} (TREQ_SEL) is not modelled: the channel waits`, `dma-treq-${treq}`);
+    if (treq >= 0x3b && treq <= 0x3e) return false;   // (a pacing timer: its pulses counted, tick)
+    soc.say(`DMA: the DREQ ${treq} (TREQ_SEL) is not modelled: the channel waits`, `dma-treq-${treq}`);
     return false;
   }
 
@@ -85,6 +87,41 @@ export class Dma extends Peripheral {
   pulse(treq) {
     for (const c of this.ch) if (c.busy && ((c.ctrl >>> 17) & 0x3f) === treq) c.credit = Math.min(63, c.credit + 1);
     this.service();
+  }
+
+  // whether a busy channel is paced by pacing timer k
+  paced(k) { return this.ch.some((c) => c.busy && ((c.ctrl >>> 17) & 0x3f) === 0x3b + k); }
+
+  /** The pacing timers advanced `cycles` of clk_sys from t0 (ps): each pulse, at its cycle, to the channels it paces. */
+  tick(cycles, t0) {
+    const ps = this.soc.psPerCycle;
+    for (let k = 0; k < 4; k++) {
+      const x = this.timers[k] >>> 16, y = this.timers[k] & 0xffff;
+      if (!x || !y) continue;
+      if (!this.paced(k)) { this.phase[k] = (this.phase[k] + cycles * x) % y; continue; }
+      let left = cycles, t = t0;
+      while (left > 0) {
+        const j = Math.max(1, Math.ceil((y - this.phase[k]) / x));   // (the cycle of its next pulse)
+        if (j > left) { this.phase[k] += left * x; break; }
+        left -= j;
+        t += j * ps;
+        this.phase[k] = Math.min(this.phase[k] + j * x - y, y - 1);   // (X above Y: a pulse each cycle)
+        const was = this.soc.eventTime;
+        this.soc.eventTime = t;
+        this.pulse(0x3b + k);
+        this.soc.eventTime = was;
+        if (!this.paced(k)) { this.phase[k] = (this.phase[k] + left * x) % y; break; }
+      }
+    }
+  }
+
+  next() {
+    let n = Infinity;
+    for (let k = 0; k < 4; k++) {
+      const x = this.timers[k] >>> 16, y = this.timers[k] & 0xffff;
+      if (x && y && this.paced(k)) n = Math.min(n, Math.max(1, Math.ceil((y - this.phase[k]) / x)));
+    }
+    return n;
   }
 
   /** The channels' transfers their DREQs allow now (a peripheral's FIFO changed, a channel triggered). */
@@ -164,6 +201,7 @@ export class Dma extends Peripheral {
     }
     if (off === 0x450 || off === 0x464) return 0;   // (MULTI_CHAN_TRIGGER; CHAN_ABORT: done at once)
     if (off === 0x468) return CHANNELS;
+    if (off >= 0x440 && off < 0x450) return this.timers[(off - 0x440) >> 2];
     return this.other.get(off) ?? 0;
   }
 
@@ -191,6 +229,7 @@ export class Dma extends Peripheral {
     if (off === 0x450) { for (let n = 0; n < CHANNELS; n++) if ((value >>> n) & 1) this.trigger(n); return; }
     if (off === 0x464) { for (let n = 0; n < CHANNELS; n++) if ((value >>> n) & 1) this.ch[n].busy = false; return; }
     if (off === 0x454 && (value & 1)) this.soc.say('DMA: the CRC sniffer (SNIFF_CTRL) is not modelled', 'dma-sniff');
+    if (off >= 0x440 && off < 0x450) { this.timers[(off - 0x440) >> 2] = value >>> 0; return; }
     this.other.set(off, value >>> 0);
   }
 }

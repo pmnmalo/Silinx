@@ -6,6 +6,8 @@
 // handler, IRQ_QUIET; a null trigger; SPI0's frames written and read by two channels paced by its DREQs (TX, RX), as
 // MicroPython does, MOSI decoded and MISO's 0xff read; UART0's characters sent and received by channels paced by its
 // DREQs (#9133: UARTDMACR), decoded on its TX pin, and DMAONERR holding the receive request on a framing error; an
+// DMA's pacing timers (#9144): GPIO toggles written by channels paced by TIMER0 (X 1, Y 1500: every 10 µs) and
+// TIMER1 (2 / 3001: every 1500.5 cycles), their edges' times on the pins, a timer with X 0 pacing nothing; an
 // unmodelled DREQ said and its channel aborted (CHAN_ABORT); a
 // read at no memory: READ_ERROR, AHB_ERROR, said.
 import { test } from 'node:test';
@@ -183,5 +185,45 @@ int main(void) {
   assert.deepEqual(bytes(soc, 'rx', 4), [0x31, 0x32, 0x33, 0x34]);
   assert.deepEqual(words(soc, 'st', 5), [3, 1, 1 << 7, 0, 0x10], 'UARTDMACR read back; held on the error (MIS\'s FE), then moved');
   assert.equal(words(soc, 'err', 1)[0], 0x155, 'the character with its FE bit');
+  assert.deepEqual(soc.cpu.log.map((m) => m.message), []);
+});
+
+test('#9144 the DMA\'s pacing timers: GP2 toggled by a channel paced by TIMER0 every 10 µs, GP3 by TIMER1 every 1500.5 cycles; TIMER2 with X 0 pacing nothing', async () => {
+  const c = `${DMA_H}
+#define SIO 0xd0000000u
+uint32_t bit2 = 1u << 2, bit3 = 1u << 3, sink;
+volatile uint32_t st[4];
+int main(void) {
+  clocks_init();
+  unreset(B_IO_BANK0 | B_PADS_BANK0 | B_TIMER0 | B_DMA);
+  for (int n = 2; n < 4; n++) pin_function(n, 5, 0x56);
+  REG(SIO + 0x38) = 0xc;                              /* GPIO_OE_SET */
+  REG(DMA + 0x440) = (1u << 16) | 1500;               /* TIMER0: 150 MHz / 1500 */
+  REG(DMA + 0x444) = (2u << 16) | 3001;               /* TIMER1: 150 MHz x 2 / 3001 */
+  REG(DMA + 0x448) = 3001;                            /* TIMER2: X 0, off */
+  st[0] = REG(DMA + 0x444);
+  CH(0, 0x00) = (uint32_t)&bit2; CH(0, 0x04) = SIO + 0x28; CH(0, 0x08) = 20; CH(0, 0x10) = CTRL(2, 0, 0, 0x3b, 0);
+  CH(1, 0x00) = (uint32_t)&bit3; CH(1, 0x04) = SIO + 0x28; CH(1, 0x08) = 10; CH(1, 0x10) = CTRL(2, 0, 0, 0x3c, 1);
+  CH(2, 0x00) = (uint32_t)&bit2; CH(2, 0x04) = (uint32_t)&sink; CH(2, 0x08) = 1; CH(2, 0x10) = CTRL(2, 0, 0, 0x3d, 2);
+  REG(DMA + 0x450) = 7;
+  while (CH(0, 0x0c) & (1u << 26)) {}
+  while (CH(1, 0x0c) & (1u << 26)) {}
+  st[1] = CH(2, 0x0c) >> 26 & 1; st[2] = CH(2, 0x08);
+  REG(DMA + 0x464) = 4;
+  return 0;
+}`;
+  const soc = boot(await build({ c }));
+  const edges = { GP2: [], GP3: [] };
+  soc.onLevel((p, v, t) => { if (edges[p] && v != null) edges[p].push(t); });
+  soc.runTo(1000 * US);
+  assert.equal(soc.cpu.halted?.pc, soc.sym('halt') & ~1);
+  assert.deepEqual(words(soc, 'st', 3), [(2 << 16) | 3001, 1, 1], 'TIMER1 read back; channel 2 waiting');
+  const gp2 = edges.GP2.slice(-20), gp3 = edges.GP3.slice(-10);
+  assert.equal(edges.GP2.length >= 20 && edges.GP3.length >= 10, true);
+  for (let i = 1; i < 20; i++) assert.ok(Math.abs(gp2[i] - gp2[i - 1] - 10 * US) < 1, `10 µs: ${(gp2[i] - gp2[i - 1]) / US}`);
+  const cycles = (t) => Math.round(t / (1e12 / 150e6));
+  const d3 = gp3.slice(1).map((t, i) => cycles(t - gp3[i]));
+  assert.ok(d3.every((d) => d === 1500 || d === 1501), d3.join(' '));
+  assert.equal(cycles(gp3[9] - gp3[1]), Math.round(8 * 1500.5));
   assert.deepEqual(soc.cpu.log.map((m) => m.message), []);
 });
