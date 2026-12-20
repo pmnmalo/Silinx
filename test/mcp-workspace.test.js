@@ -7,7 +7,8 @@ import path from 'node:path';
 import { scratchEnv, writeConfig } from './server-helpers.js';
 
 let tmp, envWs;
-before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-mcp-workspace-')); envWs = process.env.SILINX_WORKSPACE; });
+// (native: Windows's long names, as the server's fs.realpath gives them, never os.tmpdir()'s 8.3 ones, RUNNER~1, #9148)
+before(async () => { tmp = fs.realpathSync.native(await scratchEnv('silinx-mcp-workspace-')); envWs = process.env.SILINX_WORKSPACE; });
 after(() => { process.env.SILINX_WORKSPACE = envWs; fs.rmSync(tmp, { recursive: true, force: true }); });
 
 const { handle } = await import('../server/mcp.js');
@@ -34,6 +35,9 @@ test('#8876 workspace_folder: SILINX_WORKSPACE\'s is not changed', async () => {
 
 test('#8876 workspace_folder: changed as Change Folder… changes it, its refusals the route\'s', async () => {
   delete process.env.SILINX_WORKSPACE;
+  // (a home of the test's own, outside its folders: Windows's temporary folder is in the user's home, #9148)
+  const homes = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  process.env.HOME = process.env.USERPROFILE = path.join(tmp, 'home'); fs.mkdirSync(process.env.HOME);
   try {
     // (a folder in the home said from it: never the user's name, #3418)
     assert.equal((await ok('workspace_folder')).text, 'The workspace folder is ~/Silinx-projects (the default).');
@@ -54,10 +58,12 @@ test('#8876 workspace_folder: changed as Change Folder… changes it, its refusa
     await fails('workspace_folder', { folder: path.join(tmp, 'none') }, `the folder '${path.join(tmp, 'none')}' does not exist`);
     await fails('workspace_folder', { folder: 'relative' }, '\'relative\' is not an absolute path');
     await fails('workspace_folder', { folder: path.join(d, 'inchosen') }, '\'<workspace>/inchosen\' is a project\'s folder: choose the folder that holds the projects');
-    await fails('workspace_folder', { folder: '/usr' }, '\'/usr\' is a system folder');
+    const sys = process.platform === 'win32' ? 'C:\\Windows' : '/usr';
+    await fails('workspace_folder', { folder: sys }, `'${sys}' is a system folder`);
     await fails('workspace_folder', { folder: '' }, 'give the folder');
     assert.equal(P.workspaceDir(), d, 'nothing changed by a refusal');
   } finally {
+    for (const [k, v] of Object.entries(homes)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     process.env.SILINX_WORKSPACE = envWs;
     await writeConfig({});
   }

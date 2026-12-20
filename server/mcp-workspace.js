@@ -10,8 +10,9 @@ import path from 'node:path';
 import { toolError } from './mcp-util.js';
 import { setWorkspaceFolder, workspaceInfo } from './workspace-folder.js';
 
-const home = () => { try { return fs.realpathSync(os.homedir()); } catch { return os.homedir(); } };
-const tilde = f => { const h = home(); return f.startsWith(h + path.sep) ? `~${f.slice(h.length)}` : f; };
+// (the path after ~ with '/', as on every system: ~/Silinx-projects, never Windows's backslashes, as <workspace>'s, #9148)
+const home = () => { try { return fs.realpathSync.native(os.homedir()); } catch { return os.homedir(); } };
+const tilde = f => { const h = home(); return f.startsWith(h + path.sep) ? `~${f.slice(h.length).replace(/\\/g, '/')}` : f; };
 const said = w => ({ ...w, folder: tilde(w.folder), ...(w.was ? { was: tilde(w.was) } : {}) });
 const FROM = { environment: 'SILINX_WORKSPACE', chosen: 'chosen in Open Project or by workspace_folder', default: 'the default' };
 

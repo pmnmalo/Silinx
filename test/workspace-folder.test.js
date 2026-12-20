@@ -10,7 +10,8 @@ import path from 'node:path';
 import { scratchEnv, writeConfig, startApp } from './server-helpers.js';
 
 let tmp, envWs;
-before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-workspace-folder-')); envWs = process.env.SILINX_WORKSPACE; });
+// (native: Windows's long names, as the server's fs.realpath gives them, never os.tmpdir()'s 8.3 ones, RUNNER~1, #9148)
+before(async () => { tmp = fs.realpathSync.native(await scratchEnv('silinx-workspace-folder-')); envWs = process.env.SILINX_WORKSPACE; });
 after(() => { process.env.SILINX_WORKSPACE = envWs; fs.rmSync(tmp, { recursive: true, force: true }); });
 
 const W = await import('../server/workspace-folder.js');
@@ -32,8 +33,8 @@ test('#8876 the folder checked: an existing folder of the user\'s, kept as its r
   await refusal(path.join(tmp, 'none'), 404, `the folder '${path.join(tmp, 'none')}' does not exist`);
   fs.writeFileSync(path.join(tmp, 'a-file'), 'x');
   await refusal(path.join(tmp, 'a-file'), 400, `'${path.join(tmp, 'a-file')}' is not a folder`);
-  // (not the user's: another user's uid)
-  await refusal(d, 403, `the folder '${d}' is not yours`, { uid: process.getuid() + 1 });
+  // (not the user's: another user's uid; Windows has none)
+  if (process.platform !== 'win32') await refusal(d, 403, `the folder '${d}' is not yours`, { uid: process.getuid() + 1 });
   // (a project's folder is not a workspace)
   const pj = dir('a-project');
   fs.writeFileSync(path.join(pj, 'silinx.json'), '{}');
@@ -42,13 +43,14 @@ test('#8876 the folder checked: an existing folder of the user\'s, kept as its r
   await refusal(tmp, 403, `'${tmp}' is the home folder itself: choose a folder inside it`, { home: tmp });
   assert.equal(await W.checkWorkspaceFolder('~/mine', { home: tmp }), d);
   // (Silinx's configuration folder)
-  await refusal(process.env.SILINX_CONFIG_DIR, 403, `'${fs.realpathSync(process.env.SILINX_CONFIG_DIR)}' is Silinx's configuration folder`);
+  await refusal(process.env.SILINX_CONFIG_DIR, 403, `'${fs.realpathSync.native(process.env.SILINX_CONFIG_DIR)}' is Silinx's configuration folder`);
 });
 
 test('#8876 a link: followed to its real folder, the real one checked and kept', async () => {
   const d = dir('real-ws');
   fs.symlinkSync(d, path.join(tmp, 'link-ws'));
   assert.equal(await W.checkWorkspaceFolder(path.join(tmp, 'link-ws')), d, 'the link\'s real folder');
+  if (process.platform === 'win32') return;   // (no /usr nor / of the Unix's)
   // (a link to a system folder: the system folder refused, whatever the link's name)
   fs.symlinkSync('/usr', path.join(tmp, 'link-usr'));
   await refusal(path.join(tmp, 'link-usr'), 403, '\'/usr\' is a system folder');

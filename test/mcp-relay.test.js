@@ -47,8 +47,14 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const config = () => { try { return JSON.parse(fs.readFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), 'utf8')); } catch { return {}; } };
-// (the user's relay.relays, written in config.json as the user does: the API cannot)
-const setRelays = relays => fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ ...config(), relay: { relays } }));
+// (the user's relay.relays, written in config.json as the user does: the API cannot; a new file put in its place, so the
+// server's reading of it, by its status, sees the change: two writes of the same size within Windows's clock tick, about
+// 15 ms, have the same times, #9148)
+const setRelays = relays => {
+  const file = path.join(process.env.SILINX_CONFIG_DIR, 'config.json');
+  fs.writeFileSync(`${file}.new`, JSON.stringify({ ...config(), relay: { relays } }));
+  fs.renameSync(`${file}.new`, file);
+};
 const NOT_CONFIGURED = at => `address: ${at} is not a relay the user's settings name (relay.relays in config.json): the MCP server sets only one of those; another relay is the user's to set, in the interface (Collaboration ▸ Cloudflare Relay) or by adding it to relay.relays`;
 // live_relay with the shim's fetch and WebSocket (its tool's run, as handle runs it)
 const relayCall = async (args) => { try { const r = await tool().run(args); return { text: r.text, data: r.data, isError: false }; } catch (e) { return { text: e.message, isError: true }; } };
