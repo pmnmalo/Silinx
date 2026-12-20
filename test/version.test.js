@@ -7,7 +7,7 @@ test('compareVersions orders releases numerically', () => {
   assert.ok(compareVersions('15.10.0', '15.9.9') > 0);
   assert.ok(compareVersions('v15.3.0', '15.3.0') === 0);
   assert.ok(compareVersions('15.3', '15.3.1') < 0);
-  assert.ok(compareVersions('16.0.0', VERSION) > 0);
+  assert.ok(compareVersions('999.0.0', VERSION) > 0); // (far above any release, #9151)
 });
 
 // #7537: the repository's Latest release may be a package's (micropython-wasm-v1.29.0-1, silinx-fpga-v…): Silinx's own is the
