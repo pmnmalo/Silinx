@@ -21,7 +21,7 @@ import { reloadProject } from './project.js';
 import { generateSimModel, readBuildFile, runImpl } from './implement.js';
 import { EXTRA_STEPS, SIM_MODEL_NAMES, checkSyntax, diagsFor, openMode, saveAll, setStatus, withUvmSources } from './processes.js';
 import { inView, moduleBadges, openModuleSource, saveProjectJson } from './design.js';
-import { wcfgFiles } from './sim-wcfg.js';
+import { openWcfgFiles, wcfgFiles } from './sim-wcfg.js';
 import { isName } from '/core/ident.js';
 import { isHdlBadge } from './design-only.js';
 import { filesState } from './state-files.js';
@@ -264,6 +264,8 @@ async function runSimulationInner(mod, model, stale) {
   setStatus(procId, 'ok');
   const { mountISim } = await import('./isim.js');
   const { simulateSettingsOf } = await import('/core/bench-alone.js');   // (its breakpoints, #6650)
+  // (the behavioural model's waves as they were left, saved at each change, #9136; a netlist's: its own, not saved)
+  const wcfg = model ? wcfgFiles(mod) : await openWcfgFiles(mod);
   if (stale?.()) return;
   // (one document per module and model: several simulations open side by side, #1161; this one's run again replaces it)
   const id = `isim:${mod}${model ? `@${model}` : ''}`;
@@ -296,7 +298,7 @@ async function runSimulationInner(mod, model, stale) {
       // module it tests, #9131: web/js/tasks-sim-rows.js)
       const benchTop = () => (S.project ? { ...projectDef(S.project, [], 'isim'), name: S.project.name, add: () => newBench(app), menu: () => asSsim(treeItems(app)) } : null);
       const benchLabels = () => { const names = benches(); const uuts = benchUuts(app, names); return new Map(names.map(n => [n, benchLabel(n, uuts.get(n))])); };
-      const view = mountISim(el, { design, sim, title: mod, initialRun: 1_000_000, stimuli, wcfg: wcfgFiles(mod), onOpenSource: ref => ref?.file && openFile(ref.file, ref.line),
+      const view = mountISim(el, { design, sim, title: mod, initialRun: 1_000_000, stimuli, wcfg, onOpenSource: ref => ref?.file && openFile(ref.file, ref.line),
         // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
         // Run to Cursor's line, its editor's cursor's)
         breakpoints: () => simulateSettingsOf(S.project, { nodes: [] }).breakpoints, onStop: s => markStopLine(s),

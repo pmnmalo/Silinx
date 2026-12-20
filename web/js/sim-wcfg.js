@@ -1,8 +1,10 @@
 // The simulator's wave configurations as files of the project (#1019): Save Wave Configuration writes the wave
 // window's (web/js/isim-wcfg.js) to a .wcfg file, next to the simulated module's source unless another name is given;
-// Load Wave Configuration offers the project's .wcfg files, the module's own first. wcfgFiles(mod) is SSim's opts.wcfg
-// (web/js/viewers.js runSimulation); the paths (wcfgPath, wcfgList) are core/wcfg.js's.
-import { wcfgList, wcfgPath } from '/core/wcfg.js';
+// Load Wave Configuration offers the project's .wcfg files, the module's own first. Every change of the waves is
+// saved at once to the module's own (#9136: <its folder>/<module>.wcfg, ownWcfgPath), as a drawing's edits are, and the
+// simulation opens with it. wcfgFiles(mod) is SSim's opts.wcfg (web/js/viewers.js runSimulation), openWcfgFiles(mod) the
+// same with the waves saved last; the paths (wcfgPath, wcfgList, ownWcfgPath) are core/wcfg.js's.
+import { ownWcfgPath, wcfgList, wcfgPath } from '/core/wcfg.js';
 import { api } from './api.js';
 import { h, confirmDlg, dialog, promptDlg } from './ui.js';
 import { commandError, commandInfo } from './console.js';
@@ -24,7 +26,8 @@ export function wcfgFiles(mod) {
       if (v == null) return null;
       const path = wcfgPath(v);
       if (!path) { await commandError(SAVE, `'${v}' is not a valid file name (letters, digits, _ . - and folders; .wcfg).`); return null; }
-      if (projectFiles().includes(path) && !await confirmDlg(SAVE, `${path} already exists. Overwrite it?`)) return null;
+      // (the module's own, its waves saved there at each change, #9136: replaced without asking)
+      if (path !== ownWcfgPath(moduleInfo(mod)?.file, mod) && projectFiles().includes(path) && !await confirmDlg(SAVE, `${path} already exists. Overwrite it?`)) return null;
       await api.writeFile(S.project.name, path, text);
       last = path;
       await reloadProject();
@@ -43,4 +46,24 @@ export function wcfgFiles(mod) {
       return { name: path, text };
     },
   };
+}
+
+/**
+ * wcfgFiles(mod) of the behavioural simulation (#9136): its waves saved at each change (autosave(text), the module's own
+ * file written, the project read again when it is a new file) and opened with the ones saved last (`initial`).
+ */
+export async function openWcfgFiles(mod) {
+  const files = wcfgFiles(mod), path = ownWcfgPath(moduleInfo(mod)?.file, mod);
+  const project = S.project?.name;   // (a write after the project closed: still its)
+  files.autosave = async (text) => {
+    if (!project || !path) return null;
+    const isNew = !projectFiles().includes(path);
+    await api.writeFile(project, path, text);
+    if (isNew && S.project?.name === project) await reloadProject();
+    return path;
+  };
+  if (path && projectFiles().includes(path)) {
+    try { files.initial = { name: path, text: await api.readFile(S.project.name, path) }; } catch { /* (unread: the default waves) */ }
+  }
+  return files;
 }

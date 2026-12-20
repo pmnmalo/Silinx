@@ -18,7 +18,7 @@ export function mountApi(ctx) {
   } = ctx;
 
   // the wave configuration (#1019)
-  const { wcfgText, applyWcfg, saveWcfg, loadWcfg } = mountWcfg({ opts, st, design, newRow, rebuildFlat, invalidate, logLine });
+  const { wcfgText, applyWcfg, saveWcfg, loadWcfg, watchWaves, openWaves } = mountWcfg({ opts, st, design, newRow, rebuildFlat, invalidate, logLine, root, cleanups });
 
   // ---------------------------------------------------------------- public API
   const api = {
@@ -117,5 +117,5 @@ export function mountApi(ctx) {
     } catch (e) { logLine(`ERROR: VCD export failed: ${e.message}`, 'error', { app: true }); }
   }
 
-  return { api, exportVCD };
+  return { api, exportVCD, watchWaves, openWaves };
 }

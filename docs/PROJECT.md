@@ -589,6 +589,17 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `tb_clock : clock (test bench)` under it, under each device's line `fpga:`), a Circuit project's too. Which side panel tab a document in front
   brings forward, and the main toolbar's and the Start page's project commands, are
   [UI-GUIDELINES.md](UI-GUIDELINES.md)'s.
+* **A test bench's waveform keeps its waves** (#9136; `core/wcfg.js` `ownWcfgPath`, `web/js/sim-wcfg.js`,
+  `web/js/isim-wcfg.js`): every change of the waves of a behavioural simulation (its row's `[Waveform]`, SSim's wave
+  window), a signal added or removed, moved, its radix, a bus expanded, a divider, a group, a marker, is saved at once,
+  as a drawing's edits are, to the simulated module's own wave configuration, `<module>.wcfg` in its file's folder (ISim's
+  `.wcfg`, Save Wave Configuration's default file, #1019), a file of the project; the simulation of that module opens with
+  it, as it was left (`Wave configuration sim/tb_clock.wcfg loaded: …` in its console), the default waves when it has none.
+  Opened and not changed, it is not written again. Save Wave Configuration replaces that file without asking (another one,
+  asked first); the netlist models' simulations neither read nor write it. The waves are not a project command: there is
+  no Undo of them. The MCP's `simulate` returns, by default, the signals of the top's own wave configuration (`waves`: its
+  file), else the top's; `save_wave_config` replaces the top's own without `overwrite`. Stimuli drawn on a test bench are
+  still not kept (#1380).
 * **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with
   no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `device`, `node` its old
   name)

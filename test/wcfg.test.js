@@ -5,7 +5,7 @@
 // VHDL and Verilog design.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeWcfg, readWcfg, wcfgPath, wcfgList, wcfgSignal, wcfgSigPath, placeWcfg } from '../core/wcfg.js';
+import { writeWcfg, readWcfg, wcfgPath, wcfgList, wcfgSignal, wcfgSigPath, placeWcfg, ownWcfgPath } from '../core/wcfg.js';
 import { compile, elaborate } from '../core/compile.js';
 
 const CFG = {
@@ -105,6 +105,16 @@ test('#1019 wcfg: a file written by ISim (its other elements and properties igno
     ],
     markers: [500000],
   });
+});
+
+test('#9136 ownWcfgPath: a simulated module\'s own wave configuration, next to its file', () => {
+  assert.equal(ownWcfgPath('sim/tb_gates.vhd', 'tb_gates'), 'sim/tb_gates.wcfg');
+  assert.equal(ownWcfgPath('basys2/src/prescaler.v', 'prescaler'), 'basys2/src/prescaler.wcfg');
+  assert.equal(ownWcfgPath('top.vhd', 'top'), 'top.wcfg');                  // (at the project's root)
+  assert.equal(ownWcfgPath('a\\b\\tb.v', 'tb'), 'a/b/tb.wcfg');            // (a Windows path)
+  assert.equal(ownWcfgPath(undefined, 'tb'), 'tb.wcfg');                    // (a module with no file known)
+  assert.equal(ownWcfgPath('sim/tb.vhd', ''), null);                      // (no module: no file)
+  assert.equal(ownWcfgPath('sim/tb.vhd', '..'), null);
 });
 
 test('#1019 wcfgPath: a name typed for the file, as a path of the project', () => {
