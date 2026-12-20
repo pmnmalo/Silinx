@@ -1,4 +1,4 @@
-// UI (#8661, the verification roadmap's phase 1, #8659; covergroups, #8829): a simulation's Coverage report. traffic-fpga's test bench: the
+// UI (#8661, the verification roadmap's phase 1, #8659; covergroups, #8829; the summary after the run's own lines, #9181): a simulation's Coverage report. traffic-fpga's test bench: the
 // Simulation tab's Coverage Report runs its simulation (SSim's first 1000 ns) and opens the report, its instances in the
 // hierarchy's order (the test bench's row muted), each part covered, the design's totals, the instance chosen's lines never
 // run (a link to its source); its summary in the console, its warning of the states never reached; the lines never run
@@ -136,4 +136,24 @@ uiTest('#8829 Coverage Report: a covergroup\'s coverpoints and bins, the status 
     await page.waitFor((d) => document.querySelector(`${d} .cov-groups h3`)?.textContent === 'Cobertura funcional (covergroups)', [D], { what: 'the covergroups in Portuguese' });
     assert.deepEqual((await cgRows(page))[0], ['Grupo / coverpoint', 'Bins atingidos', 'Cobertura', 'Bins nunca atingidos']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+});
+
+uiTest('#9181 the coverage summary in the console after the run\'s own lines: written in SSim\'s console, copied in order', E, async (page) => {
+  await makeProject(env, { name: 'CovOrder', template: 'gates-fpga' });
+  await page.openProject('CovOrder');
+  await page.setView('sim');
+  await page.treeRow('#hier', 'tb_gates');
+  await page.treeRow('#procs', 'Simulate Behavioral Model', { dbl: true, exact: true });
+  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim', timeout: 30000 });
+  const cov = 'Coverage of tb_gates: statements 21/21 (100%), toggles 11/12 (91%)';
+  // (SSim's own console: the run's lines, then the summary)
+  const ssim = await page.eval((d) => [...document.querySelectorAll(`${d} .isim-console .isim-ln`)].map((l) => l.textContent), D);
+  assert.deepEqual(ssim.slice(-3), ['SSim> run 1 us', 'at 160 ns: Note: Simulation finished OK (tb_gates.vhd:49)', cov]);
+  // (the main console, its copy: the same order, the summary once)
+  await page.waitFor((c) => window.__console().includes(c), [cov], { what: 'the summary in the console' });
+  const text = (await page.consoleText()).split('\n').map((l) => l.trim()).filter(Boolean);
+  const from = text.findLastIndex((l) => l.startsWith('SSim (Silinx behavioural simulator)'));
+  assert.deepEqual(text.slice(from).filter((l) => l.startsWith('Coverage of') || l.startsWith('SSim') || l.startsWith('at 160 ns')),
+    ['SSim (Silinx behavioural simulator)', 'SSim> run 1 us', 'at 160 ns: Note: Simulation finished OK (tb_gates.vhd:49)', cov]);
+  assert.equal(text.filter((l) => l.startsWith('Coverage of')).length, 1);
 });

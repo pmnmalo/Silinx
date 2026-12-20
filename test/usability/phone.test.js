@@ -60,10 +60,11 @@ async function openRow(page, T, label, id) {
 // the uart's sources parsed (Check Syntax's lines: the bench's last, `tb`)
 const parsed = (tb) => [...['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'].map((f) => `Parsing VHDL file "basys2/src/${f}.vhd" into library work`), ...(tb ? ['Parsing VHDL file "basys2/sim/tb_uart.vhd" into library work'] : [])];
 // the bench simulated: its Check Syntax, the model built, SSim's first lines (the Silinx interface's Simulate: the
-// bench tapped its top first)
+// bench tapped its top first), its first run's coverage last (#8661, after the run's own lines: #9181)
 const UART_SIM = ["Top-level simulation module set to 'tb_uart'.", 'Started : "Behavioral Check Syntax".', ...parsed(true), 'Elaborating top module <tb_uart>: 41 signals, 19 processes.', 'Process "Check Syntax" completed successfully',
   'Started : "Simulate Behavioral Model".', "Building simulation model for top 'tb_uart'...", 'Simulation model ready: 41 signals, 19 processes. Launching SSim view.',
-  'SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps', 'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us'];
+  'SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps', 'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us',
+  'Coverage of tb_uart: statements 51/99 (51%), branches 36/69 (52%), toggles 40/166 (24%)'];
 // Try it on a phone: Check Syntax, the event-driven engine by default (#8135), its serial terminal not on it; then its
 // FPGA box's Engine ▸ Compiled (the bench run again on it, its Check Syntax not again)
 const UART_CHECK = ['Started : "Check Syntax".', ...parsed(false), 'Elaborating top module <uart>: 38 signals, 16 processes.', 'Process "Check Syntax" completed successfully'];
