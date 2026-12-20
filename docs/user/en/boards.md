@@ -59,4 +59,4 @@ For the boards the Silinx toolchain does not build for, Silinx runs AMD Vivado o
 install yourself, usually in a Docker image. Xilinx ISE 14.7 is no toolchain of Silinx's: it still builds the description
 of a Spartan-3E or Spartan-6 device Silinx does not ship, and runs iMPACT. How: [the toolchains](toolchains.md).
 
-Next: [Teaching with Silinx](teaching.md).
+Next: [processor boards](processor-boards.md).

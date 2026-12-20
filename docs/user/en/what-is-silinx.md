@@ -2,15 +2,15 @@
 
 [User's guide](README.md)
 
-Silinx is a digital and embedded systems lab for teaching, in the browser. A student wires a circuit of real chips on a
-breadboard, draws a schematic, a state diagram, an ASM chart or a truth table, or writes VHDL, Verilog or C; simulates
-it, tries it live, runs it on an emulated board, and builds it for a real FPGA board, all in one place. The teacher's
-tools come with it: guided labs, exercises graded automatically, a design in a link for the slides, a project shared
-live with the class.
+Silinx is a digital and embedded systems lab, in the browser. It designs, simulates and builds for FPGAs and
+microcontrollers alike: wire a circuit of real chips on a breadboard, draw a schematic, a state diagram, an ASM chart or
+a truth table, or write VHDL, Verilog, SystemVerilog, C or MicroPython; simulate it, try it live on a picture of its
+board, and build it for the real one, an FPGA board or a processor board, all in one place. A project is what its bench
+holds: a circuit, a single device, or several devices, FPGAs and microcontrollers, cabled by UART, SPI, I²C and MQTT and
+simulated together.
 
-It was made because the tool many courses were built on, Xilinx ISE, was discontinued long ago. Silinx works like
-ISE's Project Navigator, so the course materials still fit, and it brings its own open toolchain, so the students
-need nothing else installed. Who started it and why: [the history of Silinx](../../HISTORY.md).
+It began in a digital systems course whose tool, Xilinx ISE, was discontinued long ago: Silinx works like ISE's Project
+Navigator, so the course materials still fit, and it brings its own open toolchain, so nothing else needs installing. Who started it and why: [the history of Silinx](../../HISTORY.md).
 
 ![Silinx: the traffic-fpga example's state diagram](../../images/hero.webp)
 
@@ -25,28 +25,33 @@ need nothing else installed. Who started it and why: [the history of Silinx](../
 - **Simulating and checking** ([simulating](simulating.md), [verifying](verifying.md)): Silinx's own simulator in the browser, test benches made
   by a wizard or drawn on the waveforms, Try it on the drawings themselves, a module proved equal to another, its
   assertions or a state machine's properties proved, the timing's slowest paths back to the source lines.
-- **FPGA boards** ([Try it on the board](emulator.md), [boards and toolchains](boards.md)): the design on a picture of
+- **FPGA boards** ([Try it](emulator.md), [boards and toolchains](boards.md)): the design on a picture of
   the board, its buttons pressed and its LEDs, displays and VGA screen live; Silinx's own open toolchain for the
   Spartan-3E, Spartan-6, iCE40, ECP5, MachXO2, MachXO3, Gowin and GateMate boards (and AMD Vivado and Intel Quartus for the
   others); the board programmed from the browser; a logic analyzer on the Spartan-3E boards.
-- **Microcontrollers and benches of several devices**, in the development build
-  (https://pmnmalo.github.io/Silinx/dev/) until they are released ([processor boards](processor-boards.md),
-  [a bench of several devices](bench-devices.md)): an Arduino, a PIC24 on the Explorer 16/32, a Raspberry Pi Pico, an
-  ESP32, a micro:bit, an STM32 or an MSP430 board, its program in C, assembly or MicroPython, tried on the drawn board
-  and its bench; FPGAs and microcontrollers cabled by UART, SPI, I²C or GPIO, and a Zynq's processor and logic,
-  simulated and tried together and programmed device by device.
-- **Teaching** ([teaching with Silinx](teaching.md)): examples from the first gates to a microprocessor, guided labs,
-  exercises graded automatically, GitHub Classroom, a project shared live, GitHub, the project's versions.
+- **Processor boards** ([processor boards](processor-boards.md)): an Arduino Uno or Nano, an ESP32, a Raspberry Pi
+  Pico or Pico 2, an STM32 Nucleo or Blue Pill, a PIC24 on the Explorer 16/32, an MSP430 LaunchPad, a micro:bit, a Zynq's
+  Cortex-A9; its program in C, C++, assembly, MicroPython or CircuitPython, built, debugged with breakpoints and its
+  variables, tried on the drawn board and loaded into the real one.
+- **Benches of several devices** ([a bench of several devices](bench-devices.md)): FPGAs, microcontrollers and the
+  circuit between them, cabled by UART, SPI, I²C, GPIO and MQTT, simulated on one time scale and tried together, then
+  built with Build All and programmed with Program All.
+- **Projects and sharing** ([projects](projects.md)): versions, GitHub, a project shared live, a design in a link,
+  another person's copy merged back.
+
+The processor boards and benches of several devices are in the development build
+(https://pmnmalo.github.io/Silinx/dev/) until a release turns them on.
+
 - **An AI assistant's tools** ([Silinx for an AI assistant](ai-mcp.md)): everything the interface does, as the tools
   of an MCP server.
 
 ## For whom
 
-- **Students**: open the site, start from an example, and get to a working board without installing anything.
-  Errors come with an explanation and how to fix them, in English and Portuguese.
-- **Teachers**: guided labs, exercises graded automatically, a design in a link for the slides, a project shared live
-  with the class. See [Teaching with Silinx](teaching.md).
-- **Anyone** who wants to learn digital design, from the first gates to an FPGA board.
+- **Students and makers**: open the site, start from an example, and get to a working board, FPGA or microcontroller,
+  without installing anything. Errors come with an explanation and how to fix them, in English and Portuguese.
+- **Courses and labs** in digital systems, embedded systems and computer architecture: the same problem solved in
+  hardware and in software, a design in a link for the slides, a project shared live.
+- **Anyone** who wants to learn digital and embedded design, from the first gates to a bench of several boards.
 
 ## The interface
 
@@ -62,7 +67,7 @@ It is in English and in Portuguese: the browser's language is chosen, and *Setti
 ## Where it runs
 
 - **In the browser**, at https://pmnmalo.github.io/Silinx/: nothing to install, the projects kept in the browser
-  (or, in Chrome and Edge, in a folder of your disk). On a tablet too, and on a phone to read, simulate and emulate.
+  (or, in Chrome and Edge, in a folder of your disk). On a tablet too, and on a phone to read, try out and simulate.
 - **As one file**, `Silinx.html`, to keep and open offline.
 - **On your computer**, with Node.js: the projects as folders, AMD Vivado and Intel Quartus Prime for the boards the
   Silinx toolchain does not build for, and the board programmed with the installed tools.
