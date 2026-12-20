@@ -64,10 +64,12 @@ uiTest('#1224 Tasks ▸ Implement with no top module: said so, Set Top Module…
 // #9162: a project with no device on its bench (a Circuit project's) has no flow, whatever its top: the Implementation tab
 // says why, as the menus' items do, with no Set Top Module… (it said "No top module is set" and offered one before)
 uiTest('#9162 Implementation with no device on the bench: the reason, no Set Top Module…; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'NoDevImpl', start: 'circuit', files: {} });
+  // (a module and no top, as a Circuit project's: its tabs every task's, #8129)
+  await makeProject(env, { name: 'NoDevImpl', start: 'circuit', top: '', files: { 'src/inv.vhd': INV } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('NoDevImpl');
+  await page.waitFor(() => window.Silinx.project.onBench?.length === 0 && !document.getElementById('task-procs-tab')?.hidden, [], { what: 'the Implementation tab' });
   await page.implementation();
   await page.waitFor(() => !!document.querySelector('#procs .task-no-top')?.getClientRects().length, [], { what: 'the note' });
   const said = () => page.eval(() => { const n = document.querySelector('#procs .task-no-top'); return [n.querySelector('p').textContent, !!n.querySelector('button')]; });
