@@ -3,6 +3,66 @@
 What changed in each version of Silinx ISE. The newest version is first. Each section is also
 the "What's new" text of its GitHub release.
 
+## 16.0.3
+
+The fixes of the usability and functionality audit of 16.0.0: the console's process lines in Portuguese, the bench's texts said right, Simulate Node's stops shown, a test bench's Simulate in its menu, and the Petri net editor's names clear of the arcs.
+
+In short:
+
+- **Portuguese:** the console's process lines are in Portuguese, every process's: `Iniciado : "Verificar Sintaxe".`
+  and `Processo "Verificar Sintaxe" concluído com sucesso` (or `falhou (1 erro(s), 0 aviso(s))`); the tools' own lines
+  between them stay as the tools write them.
+- **The Petri net editor:** a transition's name no longer hides under an arc.
+- **Try it:** an FPGA board no longer shows phantom serial bytes when its design puts an I²C bus on the serial port's pin.
+- **Check Bench and the examples, said right:** a bench's devices counted without the bench itself, an assembly
+  program said to be assembly, each multi-device example its own boards, an imported bench its devices.
+- **Simulate Node's stops, seen:** a processor stopped at a breakpoint or a step shows it in the Simulation console, marks
+  its line in the editor and keeps its registers at every stop; the run's bench lines are in Portuguese too.
+- **Simulating a test bench, said:** the Test Bench Wizard's line says to click the test bench in the Simulation tab, and
+  the test bench's menu has Simulate.
+
+In detail:
+
+- **A process's header and result drawn in the interface's language (#9178, #9180):** the console drew a line in
+  Portuguese only when it was the application's own; a process's `Started : "…"` and `Process "…" completed
+  successfully / failed` lines, which a tool's run writes (the server's Check Syntax, ISE's, the browser's checks), stayed
+  English, though #8959 had given them patterns. The console now draws every such line through the translations
+  (`web/js/console.js`), its English text kept as the message's, and the patterns cover every form the processes write: a
+  header with no `of`, the result `of <module>`, its counts of errors and warnings, a reason after `failed:`
+  (`web/js/i18n-messages.js`). `test/web-i18n-templates.test.js` checks each form; the Portuguese UI tests of Check
+  Syntax and Check Bench expect the Portuguese lines; UI-GUIDELINES says it.
+- **The Usability tests follow the interface again (#9177, #9179, #9180):** the scheduled run of 2026-12-20 failed in
+  all four jobs. SSim's Instances and Objects are read in the side panel's Simulation tab, where they are since #8545;
+  I/O Pin Planning's board is its SVG drawing (the DOM board went in #8540), its parts' tips in their `<title>`; Import
+  Project… has no Software: row since #8837; the tablet's Engine ▸ Compiled waits for the bench's ready line, which a
+  slow runner writes seconds after the engine's time is reset; the HDL simulation's run ends with its coverage summary
+  (#9181) and, run again, keeps its waves (#9136); Check Constraints also warns of dp given LED0's pin, a part of another
+  kind (#8356).
+- **A Petri net transition's name clear of its arcs (#9171):** drawn on its right as before, else on its left, above or below
+  its bar, the first place the fewest of its arcs cross (`core/petri-geometry.js` transitionLabelSide), its guard with it; the
+  names and guards drawn with a halo of the canvas's colour.
+- **A board's serial port, a UART's only (#9170):** a bidirectional port on the board's serial TX pin (i2c-avr's SDA on the
+  Basys2's JA2, the PmodUSBUART's TX) is no serial port (`core/uart.js` uartBit): Try it decodes no bytes from its I²C
+  traffic ("serial "þþþþÿ"" before), the interface's serial terminal and the MCP's `try_it` alike.
+- **The bench's texts (#9169):** the MCP's Check Bench (`check_drawing` on the bench) counts the bench's devices without
+  its own circuit ("2 devices, 1 cable" for uart-fpga-pico, 3 before) and says a microcontroller's firmware built from an
+  assembly program (`uno/i2c.asm`) "in assembly", no longer "in C"; `list_examples` names each multi-device example's boards
+  ("the Arduino Uno uno and the Digilent Basys2 fpga", "the Digilent Basys2 sender and the Digilent Nexys2 receiver"), its data
+  their `devices`, no longer "FPGA and microcontroller boards" for every one; `import_project` of a bench of several devices
+  says its devices, no longer a single FPGA's top, board and device.
+- **The MCP's devices named as the bench names them (#9166):** `try_it`'s `device` takes a device's part id on the bench
+  (`F1`) as its label (`icebreaker`), its description saying both; `run_process` `firmware` with no `node` builds a single
+  device project's processor board, as `get_report` `memory` takes it, no longer refused.
+- **A bench's stops, shown (#9165):**
+  - Simulate Node's and Simulate Bench's lines (`web/js/messages.js`) are now the console's Simulation lines, whatever ran before. The Simulate task's filter used to hide them under Design.
+  - The line a processor stopped at is marked in its source's editor until the run goes on (`web/js/bench-sim-view.js` onStop, `web/js/bench-open.js`), as SSim's test benches' are (#6650).
+  - The registers are checked at every stop.
+  - The run's circuits' lines (lamps, LCDs, OLEDs, buzzers) are now in Portuguese (`web/js/i18n-bench.js`).
+- **A test bench's Simulate (#9164):** the Simulation tab's test bench menu's first item, Simulate, does what a click on its
+  row does (the test bench made the simulation's top, then simulated); the Test Bench Wizard's and Save as Test Bench's
+  lines name that click and that item ("Click tb_counter there (or Simulate in its menu) to simulate it…"), no longer
+  "Simulate Behavioral Model", a step the tasks layout does not show; in Portuguese too.
+
 ## 16.0.2
 
 16.0.1 was tagged but never published (its CI found tests and a memory leak the change had missed): 16.0.2 brings
