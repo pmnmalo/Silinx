@@ -3,6 +3,40 @@
 What changed in each version of Silinx ISE. The newest version is first. Each section is also
 the "What's new" text of its GitHub release.
 
+## 16.0.2
+
+16.0.1 was tagged but never published (its CI found tests and a memory leak the change had missed): 16.0.2 brings
+16.0.1's changes, listed below it, every feature in the release, processor boards and benches of several devices
+included, with those fixes and a few more from the audit of 16.0.0.
+
+In short:
+
+- Live sharing: two editors changing one drawing at once no longer risk one change being lost on the owner's disk.
+- **The starter programs of the STM32, PIC24 and MSP430 boards** say to try them on their board with Try it, no
+  longer with the retired Emulate Node.
+- **A project with no device (a Circuit project):** its Implementation tab says to place an FPGA on the bench to
+  implement or program it, no longer "No top module is set" with a Set Top Module… that could not help.
+
+In detail:
+
+- The owner's writes of a shared drawing's merged model in the same line as its other writes and the reads of the disk (core/collab-files.js editQueue's `task`): the watcher's read of the project, asked after the first of two writes of a drawing, ran beside them and could publish the older model over the merged one, an editor's change lost on the disk (test/mcp-collab.test.js's truth table, once on Windows) (#9189)
+- The tests after #9159 and #9160: test/timings.json without the deleted test/system-release.test.js and its UI test; Help's Pen and Touch Test… in the header's Settings test, in English and Portuguese; the schematic toolbar's Handwritten Schematic… in the schematic editor's parts test (#9188)
+- **SSim closed, freed again (#9186):** the Console's copy of an application's line of SSim's console (its coverage
+  summary since #9181, a run's Break or stop, a warning) kept SSim's whole window and simulator after it was closed,
+  through the line's drawing in the interface's language, a closure of SSim's console; the drawing is made outside it
+  now. The ISim command line test (#215) expects the first run's coverage summary in SSim's console, before the
+  commands that waited for that run, as the specification says.
+- **Processor boards' starters (#9168):** the header comment of a new STM32, PIC24 or MSP430 project's `main.c` ends
+  "then try it on its board (Try it) or program the board", not "emulate it (Emulate Node)"
+  (`core/processor-board.js`); a regression test checks every board's starter.
+- **A C function's Try it and trust, as the Build (#9167):** an untrusted project's Arduino function is tried by Silinx's
+  avr-gcc in WebAssembly, as its Build and the bench's run build it (the MCP's `try_it` `routine` refused it before, while
+  `try_it` `bench` built the same sketch); a PIC24's waits for Trust Project only when Microchip's XC16 of this computer
+  would build it (`server/avr-compile.js` nativeRefusal, #7946), Silinx's XC16 running in its sandbox.
+- **The Implementation tab of a project with no device on its bench (#9162):** the reason the menus' flow items give
+  (`noFlowReason`, "Place an FPGA on the bench to implement or program it"), with no Set Top Module… button
+  (`web/js/processes.js`); docs/UI-GUIDELINES.md says it; a UI test, in Portuguese too.
+
 ## 16.0.1
 
 Every feature in the release: the processor boards and the benches of several devices, which 16.0.0 announced
