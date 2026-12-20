@@ -11,7 +11,8 @@
 //
 //   const v = mountSystemSim(host, { system: () => model, prepare(model) -> run (startSystemRun's) | { error }, onMessage(text, level),
 //     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate Bench, Simulate Node <id>), status (a
-//     document's status line, its time there), cursor(file) (its editor's cursor's line, #6609) });
+//     document's status line, its time there), cursor(file) (its editor's cursor's line, #6609), onStop(stopped) (a processor
+//     stopped at a line, { file, line }, or null when the run goes on, #9165: its line marked in its editor) });
 //   v.restart(); v.runFor(ps); v.step(mode); v.pause(); v.state(); v.held(); v.stats(); v.destroy();
 //
 // Its run (#6255): the worker's slices one after another, the panel redrawn once a frame at most (a wire's section only
@@ -124,7 +125,7 @@ export function mountSystemSim(host, opts) {
     if (stopped) {
       const r = await ready.resume({ mode, line });
       if (r?.error) { say(`ERROR: ${NAME()}: Run to Cursor: ${r.error}`, 'error'); return; }
-      stopped = null; showSteps(false); dbg.replaceChildren();
+      stopped = null; showSteps(false); dbg.replaceChildren(); opts.onStop?.(null);
     }
     target = report.now + ps;
     runBtn.textContent = '⏸ Pause';
@@ -170,7 +171,7 @@ export function mountSystemSim(host, opts) {
     if (report.now >= target) for (const x of report.starting ?? []) say(`${NAME()}: ${x.text}`);
     // (a processor at a breakpoint, #6565: said, its steps offered, its call stack said; #6609)
     // (its line a link of the console's, to the source: the view stays in front)
-    if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); if (report.debug?.stack) say(`${NAME()}: Call stack: ${stackText(report.debug.stack)}.`); showSteps(true); }
+    if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); if (report.debug?.stack) say(`${NAME()}: Call stack: ${stackText(report.debug.stack)}.`); showSteps(true); opts.onStop?.(stopped); }
     else say(`${NAME()}: paused at ${runTimeText(report.now)}.`);
     showRegisters(report);
     showDebug(report.debug);
@@ -179,7 +180,7 @@ export function mountSystemSim(host, opts) {
   const showDebug = d => dbg.replaceChildren(...debugSections(d));
   const showRegisters = rep => regs.replaceChildren(...registerSections(rep));
   function pause() { if (timer) timer = null; wake?.(); wake = null; }
-  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); wireEls.clear(); regs.replaceChildren(); dbg.replaceChildren(); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
+  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); wireEls.clear(); regs.replaceChildren(); dbg.replaceChildren(); if (stopped) opts.onStop?.(null); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
 
   return {
     runFor, pause, restart, refresh, step,
@@ -188,6 +189,6 @@ export function mountSystemSim(host, opts) {
     held: () => !!timer && seen.held(),
     /** The slices run and the panel's redraws since it was mounted (#6255: a redraw a frame at most). */
     stats: () => ({ slices, draws }),
-    destroy() { destroyed = true; timer = null; frame?.(); frame = null; wake?.(); wake = null; seen.destroy(); ready?.close(); host.replaceChildren(); },
+    destroy() { if (stopped) opts.onStop?.(null); destroyed = true; timer = null; frame?.(); frame = null; wake?.(); wake = null; seen.destroy(); ready?.close(); host.replaceChildren(); },
   };
 }

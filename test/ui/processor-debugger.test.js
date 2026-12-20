@@ -36,6 +36,8 @@ const frames = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .s
 // start since #6882, is there in an editor's first milliseconds, when the gutters' elements are at their height's
 // estimate until CodeMirror's first measure, and a line number measured then put the click on line 11 on line 8's)
 const gutter = async (page, n) => {
+  // (its line's number drawn first: an editor marked while hidden, its stopped line's, #9165, is drawn again once shown)
+  await page.waitFor((k) => [...document.querySelectorAll('.doc:not([hidden]) .cm-lineNumbers .cm-gutterElement')].some((e) => e.offsetHeight > 0 && e.textContent === String(k)), [n], { what: `line ${n}'s number` });
   const at = await page.eval((k) => {
     const g = document.querySelector('.doc:not([hidden]) .cm-bp-gutter').getBoundingClientRect();
     const num = [...document.querySelectorAll('.doc:not([hidden]) .cm-lineNumbers .cm-gutterElement')].find((e) => e.offsetHeight > 0 && e.textContent === String(k)).getBoundingClientRect();
@@ -156,7 +158,18 @@ uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'
   await run(page, 'Simulate Node');
   await page.waitConsole(/^Simulate Node uno: Call stack: loop \(uno\/blink\.ino:10\) ← main\.$/m, { timeout: 60000 });
   assert.deepEqual(await frames(page), ['loop uno/blink.ino:10', 'main']);
+  // (#9165: its stop under the Simulate task's filter, Simulation, shown; its line marked in its editor; its registers)
+  const seen = () => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.getClientRects().length).map((l) => l.textContent));
+  assert.ok((await seen()).some((l) => /^Simulate Node uno: uno stopped at uno\/blink\.ino:10, at /.test(l)), (await seen()).join(' | '));
+  const marked = () => page.eval(() => [...window.SilinxApp.findDoc('file:uno/blink.ino').editor.view.dom.querySelectorAll('.xl-stop-line')].map((l) => l.textContent));
+  const regs = () => page.eval((d) => [...document.querySelectorAll(`${d} .sys-regs:not(.sys-dbg) .sys-reg .sys-reg-cap`)].map((c) => c.textContent.replace(/ at .*/, '')), D);
+  assert.deepEqual([await marked(), await regs()], [['  int s = add(count, 2);'], ['Registers of uno']]);
   await stepTo(page, 'sys-step', 3, 'add (uno/blink.ino:3) ← loop (uno/blink.ino:10) ← main');
+  // (after a step: its new line marked, its registers still shown, at its new time)
+  await page.waitFor(() => [...window.SilinxApp.findDoc('file:uno/blink.ino').editor.view.dom.querySelectorAll('.xl-stop-line')].map((l) => l.textContent).join() === '  count++;', [], { what: 'line 3 marked' });
+  assert.deepEqual(await regs(), ['Registers of uno']);
+  await stepTo(page, 'sys-step-over', 5, 'add (uno/blink.ino:5) ← loop (uno/blink.ino:10) ← main');   // (its return's line compiled into its closing brace's)
+  assert.deepEqual(await regs(), ['Registers of uno']);
   // (its global in the memory: count)
   assert.match(await page.eval((d) => document.querySelector(`${d} .sys-mem`).textContent, D), /count\+0/);
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);

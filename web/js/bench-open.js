@@ -100,7 +100,14 @@ export function mountSimulation(host, o) {
   const name = () => runName('Simulate', ids());
   // (Run to Cursor's line, #6609: the cursor's of the file's editor, when it is open)
   const cursor = file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; };
-  return mountSystemSim(host, { ...o, system: () => cut(o.system()).system ?? o.system(), ms: () => settings().ms, name, cursor,
+  // (the line a processor stopped at marked in its editor while it is stopped, #9165: as SSim's test benches', #6650)
+  let marked = null;
+  const onStop = s => {
+    if (marked) findDoc(`file:${marked}`)?.editor?.markStop?.(null);
+    marked = s?.file ?? null;
+    if (marked) findDoc(`file:${marked}`)?.editor?.markStop?.(s.line);
+  };
+  return mountSystemSim(host, { ...o, system: () => cut(o.system()).system ?? o.system(), ms: () => settings().ms, name, cursor, onStop,
     async prepare(s) {
       const c = cut(o.system());
       if (c.error) return c;
