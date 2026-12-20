@@ -122,7 +122,6 @@ async function untrustShared(name) {
   if (isTrusted(await P.readProject(name))) await P.updateProject(name, markEditedByEditor);
 }
 function ownerWrites(name, doc, owner, warn, bases) {
-  const offDrawings = drawingWrites(name, doc, owner, warn, bases);
   const store = {
     read: async () => ({ json: await P.readProject(name), fileTree: await P.fileTree(name) }),
     write: (path, text) => P.writeAtomic(P.safeJoin(P.projectDir(name), path), text),   // (#3183: a reader never sees it half-written)
@@ -139,13 +138,15 @@ function ownerWrites(name, doc, owner, warn, bases) {
   };
   const queue = editQueue(apply, async fresh => { try { const all = await readAll(name); if (fresh()) publishProject(doc, { ...all, owner, bases }); } catch { /* the next change */ } });
   const offFiles = watchDoc(doc, ev => queue.push(ev));
+  const offDrawings = drawingWrites(name, doc, warn, bases, queue);
   return { off: () => { offFiles(); offDrawings(); }, queue };
 }
 // an editor's changes of the drawings edited live (#3183): each one's merged model written to the disk (the gate, the
 // project untrusted, as a text file's), its HDL made again from it (server/drawing-sync.js), one write after the other;
-// a structure an editor may not change (no drawing of the project's): published again from the disk
-function drawingWrites(name, doc, owner, warn, bases) {
-  let chain = Promise.resolve();
+// a structure an editor may not change (no drawing of the project's): published again from the disk; in the queue of
+// the editors' changes (`queue`, #9189), so that a read of the disk (the watcher's, after the first of two writes) is
+// never published over the second
+function drawingWrites(name, doc, warn, bases, queue) {
   const write = async paths => {
     let undo = false;
     for (const path of paths) {
@@ -164,12 +165,12 @@ function drawingWrites(name, doc, owner, warn, bases) {
       const s = await syncDrawing(P, name, path).catch(e => ({ messages: [`WARNING: HDL not synchronized: ${e.message}`] }));
       for (const m of s?.messages || []) if (/^WARNING: /.test(m)) warn(m.replace(/^WARNING: /, ''));
     }
-    if (undo) publishProject(doc, { ...await readAll(name), owner, bases });
+    return undo;
   };
   const fn = tr => {
     if (tr.local) return;
     const paths = drawingPathsOf(tr);
-    if (paths.length) chain = chain.then(() => write(paths)).catch(() => { /* the next change */ });
+    if (paths.length) queue.task(() => write(paths));
   };
   doc.on('afterTransaction', fn);
   return () => doc.off('afterTransaction', fn);

@@ -256,6 +256,40 @@ test('#4418 editQueue: the reads of the disk one at a time, in order (an older o
   assert.deepEqual(log, ['not published old', 'apply new', 'publish new'], 'the last published is the newest (again() while one is due: once)');
 });
 
+test('#9189 editQueue.task: a drawing\'s writes in the same line as the reads of the disk: a read asked after the first of two writes runs after the second, never publishes the older over it; a read on when a write arrives is not published; task(fn) true publishes', async () => {
+  const log = [];
+  let disk = 'disk0', doc = 'disk0';
+  const q = editQueue(async () => false, async (fresh) => {
+    const seen = disk;
+    await new Promise((r) => setTimeout(r, 10));   // a read of the disk takes its time
+    if (fresh()) { doc = seen; log.push(`publish ${seen}`); } else log.push(`not published ${seen}`);
+  });
+  // a drawing's model written each time from the document as it is then (server/mcp-collab.js drawingWrites)
+  const write = (model, wait = 0) => q.task(async () => { await new Promise((r) => setTimeout(r, wait)); disk = doc = model; log.push(`write ${model}`); return false; });
+  write('page', 10);   // the page's change written…
+  q.again();   // …the watcher's read asked after it (its file changed)…
+  write('merged', 10);   // …while the MCP client's change, merged with it, is still to be written
+  await q.again();
+  assert.deepEqual(log, ['write page', 'write merged', 'publish merged'], 'the read after both writes: the merged model published, not the page\'s alone');
+  assert.equal(doc, 'merged');
+  // a write arriving while a read is on: that read not published, the disk read again after the write
+  log.length = 0;
+  const read = q.again();
+  await new Promise((r) => setTimeout(r, 2));
+  write('later');
+  await read;
+  await q.again();
+  assert.deepEqual(log, ['not published merged', 'write later', 'publish later']);
+  // a write that asks for the project published again (a drawing an editor may not change: undone from the disk)
+  log.length = 0;
+  await q.task(async () => true);
+  assert.deepEqual(log, ['publish later']);
+  // a write that fails: the disk published again, as an apply's failure is
+  log.length = 0;
+  await q.task(async () => { throw new Error('x'); });
+  assert.deepEqual(log, ['publish later']);
+});
+
 test('#4480 editQueue: an editor\'s change arriving while the disk is read again (the watcher\'s again()) is not published over: the read not published, the change written, the disk published after it', async () => {
   const { owner, editor } = pair();
   const { d, store } = disk();
