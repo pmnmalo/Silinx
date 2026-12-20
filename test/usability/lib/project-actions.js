@@ -164,12 +164,12 @@ export function projectActions(page, env) {
       await page.waitNoDialog();
       return waitDownload(page, `${project}-silinx.zip`, 30000);
     },
-    /** File ▸ Import Project…, Silinx, the zip picked, its name typed, Import: the project open. */
+    /** File ▸ Import Project…, the zip picked (no Software: row, its format found in it, #8837), its name typed,
+     *  Import: the project open. */
     async importZip(zip, name) {
       const [fileL, itemL, dlgL, okL] = await L(['File', 'Import Project…', 'Import Project', 'Import']);
       await page.menu(fileL, itemL);
       await page.waitDialog(dlgL);
-      await page.click('.dlg-overlay input[data-field=software-silinx]');
       await page.setFiles('.dlg-overlay input[data-field=file]', [zip]);
       await page.fill('.dlg-overlay input[type=text]', name);
       await page.dialogButton(okL);

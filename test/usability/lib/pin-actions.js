@@ -40,7 +40,7 @@ export function pinActions(page) {
     async view(which) {
       const [label] = await L([which]);
       await page.click(`${PP} .pp-bar .pp-view`, { text: label });
-      if (which === 'Board') await page.waitFor((p) => !!document.querySelector(`${p} .pp-board .emu-pcb [data-part="sw0"].pp-target`), [PP], { what: 'the board' });
+      if (which === 'Board') await page.waitFor((p) => !!document.querySelector(`${p} .pp-board svg.pp-svg [data-part="sw0"].pp-target`), [PP], { what: 'the board' });
     },
     /** Clear All of its toolbar. */
     async clearAll() { const [label] = await L(['Clear All']); await page.click(`${PP} .pp-bar .asm-btn`, { text: label }); },
@@ -66,7 +66,7 @@ export function pinActions(page) {
       await page.key('Tab');
     },
     /** The Board view's parts with a bit on them, as their tips say ('led<0> (M5): led<0>'). */
-    parts: () => page.eval((p) => [...document.querySelectorAll(`${p} .pp-board [data-part].pp-on`)].map((e) => e.title).filter(Boolean), PP),
+    parts: () => page.eval((p) => [...document.querySelectorAll(`${p} .pp-board [data-part].pp-on`)].map((e) => e.querySelector('title')?.textContent ?? e.title).filter(Boolean), PP),
     /** Saved: the tab's mark gone (the planner saves itself after a change). */
     saved: () => page.waitFor(() => !window.SilinxApp.findDoc('pins')?.tab.classList.contains('dirty'), [], { what: 'I/O Pin Planning saved', timeout: 15000 }),
     async undo() { const [e, u] = await L(['Edit', 'Undo']); await page.menu(e, u); },
