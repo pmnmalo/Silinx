@@ -212,13 +212,15 @@ export async function cpuRefusal(name, rel) {
 
 // the HDL of a view (the project's sources of that view and the HDL of its drawings), as the
 // application's Check Syntax and simulation take it; sim: the simulation view (failed: the C sources whose HDL cannot be
-// made, viewHdl's results, added to it, #2995); top: a run of that top's, UVM's library only when its hierarchy uses it (#9117)
-export async function viewSourcesOf(name, project, sim, failed = null, { top = null } = {}) {
+// made, viewHdl's results, added to it, #2995); top: a run of that top's, UVM's library only when its hierarchy uses it (#9117);
+// bench: the bench that holds a circuit among them, a design module of the simulation, #9135: the simulation view's by
+// default, the Test Bench Wizard's design
+export async function viewSourcesOf(name, project, sim, failed = null, { top = null, bench = sim } = {}) {
   const { viewSources } = await import('./ise.js');
   const inView = role => (role === 'sim' ? sim : role === 'impl' ? !sim : true);
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role || 'design'));
   let drawn = [];
-  try { drawn = await viewSources(project, P.projectDir(name), hdl); } catch { /* none */ }
+  try { drawn = await viewSources(project, P.projectDir(name), hdl, { bench }); } catch { /* none */ }
   // (a C source whose HDL cannot be made, #2995, and a drawing whose module cannot be, #3934)
   // (a drawing with errors whose HDL is still made: one that makes no module too, its errors said, not its HDL compiled,
   // #5799, as the interface's Check Syntax)

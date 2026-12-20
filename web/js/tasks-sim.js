@@ -11,7 +11,7 @@
 
 import { h } from './ui.js';
 import { simModelsOf } from './tool-descriptors.js';
-import { naturalCompare } from '../../core/hier-order.js';
+import { simChoices, simChoiceLabel } from '../../core/sim-hierarchy.js';   // (relative: tasks.js loads in Node too, #4843)
 import { docsState } from './state-docs.js';
 
 /** SSim's toolbar in its wave window's line, where its name ("Default.wcfg") and the cursor's text were (`tasks`: the
@@ -110,13 +110,9 @@ export async function simulate(app) {
   return runSimulation(mod, model, { stale: () => seq !== simSeq });
 }
 
-/** The modules Simulate can run: the test benches, then the design's modules (its top first). */
-export function simChoices(project, modules = []) {
-  const benches = modules.filter(m => m.role === 'sim').map(m => m.name).sort(naturalCompare);
-  const design = modules.filter(m => m.role !== 'sim').map(m => m.name)
-    .sort((a, b) => (a === project?.top ? -1 : b === project?.top ? 1 : naturalCompare(a, b)));   // (natural order, #3819)
-  return { benches, design };
-}
+/** The modules Simulate can run: the test benches, then the design's modules (its top first, then the bench, #9135):
+ *  core/sim-hierarchy.js's, the MCP's project_info's too; a module's name there, simChoiceLabel. */
+export { simChoices, simChoiceLabel };
 
 /** The task's bar's choice of the test bench (shown in Simulate only; its options follow the project: refreshBench): a
  *  test bench or a module chosen is simulated at once (#1018). */
@@ -134,13 +130,13 @@ export function refreshBench(app) {
   const sel = document.getElementById('task-bench');
   if (!sel || !app?.S.project) return;
   const { benches, design } = simChoices(app.S.project, app.S.modules);
-  const key = JSON.stringify([benches, design]);
+  const key = JSON.stringify([benches, design, app.S.project.name]);
   if (sel.dataset.key !== key) {
     sel.dataset.key = key;
     sel.replaceChildren(
       ...(benches.length ? [] : [h('option', { value: '', disabled: true }, 'Select design module to simulate...')]),
       ...(benches.length ? [h('option', { disabled: true }, 'Test Benches'), ...benches.map(n => h('option', { value: n }, n))] : []),
-      ...(benches.length ? [h('option', { disabled: true }, 'Design modules')] : []), ...design.map(n => h('option', { value: n }, n)));   // (no heading under the prompt, #1378)   // (a new test bench: the page's button, #1312)
+      ...(benches.length ? [h('option', { disabled: true }, 'Design modules')] : []), ...design.map(n => h('option', { value: n }, simChoiceLabel(app.S.project, app.S.modules, n))));   // (no heading under the prompt, #1378)   // (a new test bench: the page's button, #1312)
     for (const o of sel.options) if (o.value && !o.disabled) o.dataset.noI18n = '';   // (the modules' names, not the prompt)
   }
   sel.value = prompt.on && !prompt.module ? '' : simTarget(app.S.project, app.S.modules) || '';
@@ -148,11 +144,14 @@ export function refreshBench(app) {
   const m = document.getElementById('task-model');
   if (m) modelOptions(m, app.projectTool?.(), m.value, [modelPrompt()]);
 }
-/** The Test Bench Wizard for the top module; the test bench it makes becomes the one Simulate runs. */
+/** The Test Bench Wizard for the design module chosen to simulate (the bench too, #9135), else the top module; the test
+ *  bench it makes becomes the one Simulate runs. */
 export async function newBench(app) {
   const before = new Set(simChoices(app.S.project, app.S.modules).benches);
   const { testBenchWizard } = await import('./tbwizard.js');   // (not at load: it loads the app)
-  await testBenchWizard({ module: app.S.project.top });   // (its file opened beside the others, #8545: in Simulate before, #1392)
+  const chosen = simTarget(app.S.project, app.S.modules);
+  const design = chosen && app.S.modules.some(m => m.name === chosen && m.role !== 'sim') ? chosen : app.S.project.top;
+  await testBenchWizard({ module: design });   // (its file opened beside the others, #8545: in Simulate before, #1392)
   const made = simChoices(app.S.project, app.S.modules).benches.find(n => !before.has(n));
   if (made) await app.setTop(made, true);
   refreshBench(app);
