@@ -626,25 +626,34 @@ uiTest('Files view: rename a file into another folder (its device\'s, lib/ as ty
   await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
+  // each step waits for the last one's files to be written: a Redo clicked while its Undo still writes finds no step to redo
+  // on a slow runner (#9205)
+  const settled = () => page.waitFor(() => window.SilinxApp.history.settled(), [], { what: 'the history settled' });
   await page.click('#toolbar .tb-btn[title=Undo]');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'toolbar undo: b.v back' });
+  await settled();
   // Redo: the toolbar button removes it again (no question), Ctrl+Z / Ctrl+Shift+Z and Ctrl+Y alternate
   const inPj = () => page.eval(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   await page.click('#toolbar .tb-btn[title=Redo]');
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'toolbar redo: b.v out' });
+  await settled();
   assert.equal(await page.dialogCount(), 0);
   await page.eval(() => document.activeElement?.blur?.());
   await page.key('z', { modifiers: 2 });
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Z: back' });
+  await settled();
   await page.key('z', { modifiers: 2 | 8 });
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Shift+Z: out' });
+  await settled();
   await page.key('z', { modifiers: 2 });
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Z: back again' });
+  await settled();
   const edit = await page.openMenu('Edit');
   assert.ok(edit.some((i) => i.label === 'Redo Remove' && !i.disabled), edit.map((i) => i.label).join(' | '));
   await page.closeMenus();
   await page.key('y', { modifiers: 2 });
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Y: out' });
+  await settled();
   await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Edit undo: back' });
   assert.ok(await inPj());
