@@ -11,5 +11,5 @@ In detail:
   the name the Design pane gives it (the project's); chosen, it is the module Simulate runs and the one the project
   row's [Add] makes a test bench for; its HDL is made in memory, as its drawings' (#8219), no file, no row of its own.
   The MCP's `project_info` lists the modules Simulate can run (`simulationModules`, the bench among them), and
-  `set_top`, `simulate` and `test_bench_wizard` take the bench (the wizard's module by default the one chosen to
-  simulate).
+  `set_top`, `simulate`, `test_bench_wizard` and `new_source` `test_bench` take the bench (the wizard's module by default
+  the one chosen to simulate).

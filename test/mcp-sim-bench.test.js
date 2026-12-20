@@ -60,3 +60,20 @@ test('#9135 a project whose bench holds no circuit: no bench among the modules t
   const r = await call('set_top', { project: 'nb', sim_top: 'bench' });
   assert.equal(r.isError, true);
 });
+
+test('#9135 new_source test_bench: the bench as its module (New Source\'s Test Bench), its skeleton compiled and simulated, no warnings', async () => {
+  await ok('new_project_from_example', { example: 'gates-circuit', name: 'gs' });
+  const r = await ok('new_source', { project: 'gs', type: 'test_bench', name: 'tb_gates', module: 'bench', location: 'sim' });
+  assert.match(r.text, /sim\/tb_gates\.vhd/);
+  const text = (await ok('read_file', { project: 'gs', path: 'sim/tb_gates.vhd' })).text;
+  assert.match(text, /entity work\.bench|component bench|\bbench\b/i);
+  const info = await ok('project_info', { project: 'gs' });
+  assert.deepEqual(info.data.simulationTree.benches.map((b) => [b.name, b.uut?.module]), [['tb_gates', 'bench']]);
+  await ok('set_top', { project: 'gs', sim_top: 'tb_gates' });
+  const run = await ok('simulate', { project: 'gs', time_ns: 100 });
+  assert.doesNotMatch(run.text, /WARNING|ERROR/);
+  // (a module neither an HDL file's nor the bench's: refused, as before)
+  const bad = await call('new_source', { project: 'gs', type: 'test_bench', name: 'tb_x', module: 'nothing', location: 'sim' });
+  assert.equal(bad.isError, true);
+  assert.match(bad.text, /no module 'nothing' in the project's HDL files$/);
+});
