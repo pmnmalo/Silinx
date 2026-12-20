@@ -1,5 +1,6 @@
 // UI: the Development menu of a development build (#707): after Help, the changes since the last release in one
-// window, by type (Features, Bug fixes, Other changes; no submenu by type, #3079); the build's commit. The build's data is given to the page (harness: build), as the single file's build defines
+// window, by type (Features, Bug fixes, Other changes; no submenu by type, #3079); the build's commit; nothing else, no
+// feature (#9160: the Pen and Touch Test is Help's, the handwritten input its editors' menus', in every build). The build's data is given to the page (harness: build), as the single file's build defines
 // it; a page without it (a release, the local server) has no such menu. The text comes from changes/*.md: shown
 // as text, its **bold** and `code` as elements, never as HTML.
 import { before, after } from 'node:test';
@@ -23,16 +24,13 @@ uiTest('Development menu (#707): after Help; no submenu by type (#3079); all the
   assert.deepEqual((await menuTitles(page)).slice(-2), ['Help', 'Development']);
   await page.openMenu('Development');
   assert.deepEqual(await rows(page, 'body > .menu-popup:not(.sub)'), [
-    { label: 'All Changes since 15.11.3…', disabled: false }, { label: 'This Build on GitHub (commit abc1234)', disabled: false },
-    { label: 'Pen and Touch Test…', disabled: false },
-    // (the handwritten input, a preview, #1098: on an open truth table or schematic, none here)
-    { label: 'Handwritten Boolean Algebra…', disabled: true }, { label: 'Handwritten Schematic…', disabled: true }]);
+    { label: 'All Changes since 15.11.3…', disabled: false }, { label: 'This Build on GitHub (commit abc1234)', disabled: false }]);
   // #3079: no Features / Bug fixes / Other submenus, no submenu at all; a separator between the groups only
   assert.deepEqual(await page.eval(() => {
     const m = document.querySelector('body > .menu-popup:not(.sub)');
     return { subs: [...m.querySelectorAll('.mi .sc')].filter((x) => x.textContent === '▸').length, first: m.firstElementChild.classList.contains('mi'), seps: m.querySelectorAll(':scope > .sep').length };
-  }), { subs: 0, first: true, seps: 2 });
-  for (let i = 0; i < 5; i++) {
+  }), { subs: 0, first: true, seps: 0 });
+  for (let i = 0; i < 2; i++) {
     await page.hover(await page.point('body > .menu-popup > .mi', { index: i }));
     assert.equal(await page.eval(() => document.querySelectorAll('.menu-popup.sub').length), 0);
   }
@@ -54,8 +52,7 @@ uiTest('Development menu (#707): after Help; no submenu by type (#3079); all the
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   assert.equal((await menuTitles(page)).at(-1), 'Desenvolvimento');
   await page.openMenu('Desenvolvimento');
-  assert.deepEqual((await rows(page, 'body > .menu-popup:not(.sub)')).map((r) => r.label), ['Todas as Alterações desde a 15.11.3…', 'Esta Versão no GitHub (commit abc1234)', 'Teste de Caneta e Toque…',
-    'Álgebra Booleana Manuscrita…', 'Esquemático Manuscrito…']);
+  assert.deepEqual((await rows(page, 'body > .menu-popup:not(.sub)')).map((r) => r.label), ['Todas as Alterações desde a 15.11.3…', 'Esta Versão no GitHub (commit abc1234)']);
   await page.click('body > .menu-popup > .mi', { index: 0 });
   await page.waitDialog('Alterações desde a 15.11.3');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dev-changes h4')].map((x) => x.textContent)), ['Funcionalidades', 'Correções']);
@@ -65,9 +62,12 @@ uiTest('Development menu (#707): after Help; no submenu by type (#3079); all the
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
 }, { build: BUILD });
 
-uiTest('no Development menu without a development build (a release, the local server) (#707)', E, async (page) => {
+uiTest('no Development menu without a development build (a release, the local server) (#707); its features in every build (#9160): Help\'s Pen and Touch Test', E, async (page) => {
   assert.equal((await menuTitles(page)).at(-1), 'Help');
   assert.ok(!(await menuTitles(page)).includes('Development'));
+  await page.openMenu('Help');
+  assert.ok((await rows(page, 'body > .menu-popup:not(.sub)')).some((r) => r.label === 'Pen and Touch Test…' && !r.disabled));
+  await page.key('Escape');
 });
 
 // #767: a submenu of a menu at the window's right edge, its long labels, a 1024 px window (an iPad's): it opens on the
@@ -98,7 +98,7 @@ uiTest('#767 a submenu stays inside the window: a menu at the right edge at 1024
   } finally { await page.setViewport(1400, 900); }
 }, { build: BUILD });
 
-// #1054: Development ▸ Pen and Touch Test…: what a screen reports of its pointers (a board's pen as 'pen' or as
+// #1054: Help ▸ Pen and Touch Test… (the Development menu's before #9160: in every build, a release's too): what a screen reports of its pointers (a board's pen as 'pen' or as
 // 'touch') and what Silinx would do with each; the screen's facts; Copy Report. The mouse and the fingers through
 // the browser's own input (CDP), the pen as the pointer events a pen fires (CDP has no pen with tilt everywhere).
 const PAD = '.dlg-overlay .ptr-pad';
@@ -109,9 +109,9 @@ const countText = (page) => page.eval(() => document.querySelector('.dlg-overlay
 const clearPad = async (page) => { await page.click('.dlg-overlay .ptr-clear'); assert.deepEqual(await pointerRows(page), []); };
 const HELD = 'Edits; held still: the context menu';
 
-uiTest('#1054 Development ▸ Pen and Touch Test: the mouse, a finger, a long press, two fingers and a pen, their readings and trails; the screen; Copy Report; in Portuguese', E, async (page) => {
-  await page.openMenu('Development');
-  assert.deepEqual((await rows(page, 'body > .menu-popup:not(.sub)')).at(-3), { label: 'Pen and Touch Test…', disabled: false });
+uiTest('#1054 #9160 Help ▸ Pen and Touch Test: the mouse, a finger, a long press, two fingers and a pen, their readings and trails; the screen; Copy Report; in Portuguese', E, async (page) => {
+  await page.openMenu('Help');
+  assert.deepEqual((await rows(page, 'body > .menu-popup:not(.sub)')).slice(0, 3).map((r) => r.label), ['About Silinx', 'Keyboard Shortcuts', 'Pen and Touch Test…']);
   await page.click('body > .menu-popup > .mi', { text: 'Pen and Touch Test…' });
   await page.waitDialog('Pen and Touch Test');
   await page.waitFor((s) => document.querySelector(s).width > 0, [PAD]);

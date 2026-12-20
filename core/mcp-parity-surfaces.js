@@ -61,6 +61,7 @@ export const SURFACE_PARITY = {
   ...under('Truth table', {
     '⋮ > Algebra from Module…': ['set_output_logic'],
     '⋮ > Handwritten Algebra…': { editor: EDITOR, tools: ['set_output_logic'] },   // (the pen's input: its table written by write_file)
+    '⋮ > Handwritten Boolean Algebra…': { editor: EDITOR, tools: ['set_output_logic'] },   // (the whole table drawn by hand, #9160: written as any table)
     ...Object.fromEntries(['As in the Settings', 'Electronics / Engineering: a̅.b + c', 'Text only: /a.b + c', 'Logic / Set theory: ¬a ∧ b ∨ c',
       'VHDL: (not a and b) or c', 'Verilog: (~a & b) | c'].map((n) => [`⋮ > Notation > ${n}`, ['set_notation']])),
     // (a column's right-click menu, #8949: a signal renamed everywhere, the columns themselves the table's own editing)
@@ -75,6 +76,7 @@ export const SURFACE_PARITY = {
     'Add I/O Marker': ['add_markers'],
     'Check': ['check_drawing'],
     'Rearrange Wires': ['rearrange_wires'], 'Rearrange Schematic': ['rearrange_schematic'],
+    'Handwritten Schematic…': ED,   // (the circuit drawn by hand, #9160: its drawing written by write_file)
     'Direct': ['set_wire_style'], 'Orthogonal': ['set_wire_style'], 'Curved': ['set_wire_style'],
     'Hop-overs': V, 'Plain crossings': V,   // (how crossings are drawn: remembered by the page, the drawing untouched)
     '☰ Symbols': { view: VIEW, tools: ['symbol_info'] },

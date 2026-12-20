@@ -1,13 +1,11 @@
 // The Development menu of a development build (#707): the changes since the last release in one window, by type
-// (its issue's label: Features, Bug fixes, Other; no submenu by type, #3079); the build's commit; the Pen and Touch Test (devmenu-pointer.js, #1054); the handwritten input, a
-// preview (#1098: on the open truth table or schematic; the expressions in the truth table editor, #2010). Its data is the build's (scripts/build-info.mjs
+// (its issue's label: Features, Bug fixes, Other; no submenu by type, #3079); the build's commit: what tells the build from
+// a release, no feature (#9160: the Pen and Touch Test is Help's, the handwritten input its editors' menus', in every
+// build). Its data is the build's (scripts/build-info.mjs
 // devChanges, in core/version.js BUILD): a release, and the local server, have none and show no menu. The changes'
 // text comes from changes/*.md: written as text (h), its **bold** and `code` as elements, never as HTML.
 import { h, dialog } from './ui.js';
 import { BUILD, REPOSITORY } from '/core/version.js';
-import { pointerTestDialog } from './devmenu-pointer.js';
-import { S } from './app.js';
-import { docsState } from './state-docs.js';
 
 const TYPES = ['feature', 'bugfix', 'other'];
 const HEADINGS = { feature: 'Features', bugfix: 'Bug fixes', other: 'Other changes' };
@@ -44,12 +42,5 @@ export function developmentMenu(build = BUILD) {
   return { label: 'Development', items: () => [
     { label: build.since ? `All Changes since ${build.since}…` : 'All Changes since the Last Release…', action: () => changesDialog(build) },
     { label: `This Build on GitHub (commit ${build.commit})`, action: () => open(`https://github.com/${REPOSITORY}/commit/${build.commit}`) },
-    '-',
-    { label: 'Pen and Touch Test…', action: () => pointerTestDialog() },
-    // the handwritten input, a preview (#1055, #1098): on the open truth table or schematic (the expressions in the
-    // truth table editor's toolbar, #2010)
-    '-',
-    { label: 'Handwritten Boolean Algebra…', disabled: !docsState.active?.ttEditor, action: () => docsState.active?.ttEditor?.handwrittenTable() },
-    { label: 'Handwritten Schematic…', disabled: !docsState.active?.schEditor?.handwritten, action: () => docsState.active?.schEditor?.handwritten() },
   ] };
 }

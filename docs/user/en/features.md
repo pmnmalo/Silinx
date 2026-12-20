@@ -255,13 +255,14 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   move the writing area, the mouse wheel zooms it, *Move* drags it with a pen or the mouse, *Erase* rubs out ink,
   *Fit* shows the whole drawing. Add Source's *Boolean Algebra* takes a typed expression, which gives the
   table's inputs, its output and its column.
-- **Handwritten tables and schematics, a preview** (development builds only, from the *Development* menu, while it
-  does not read real handwriting well enough yet); the Handwritten Schematic dialog uses the whole page.
-- **Hand-drawn truth tables** (a preview, *Development ▸ Handwritten Boolean Algebra…*, on the open Boolean Algebra): draw
+- **Handwritten tables and schematics, a preview** (it does not read real handwriting well enough yet), in every build
+  (#9160); the Handwritten Schematic dialog uses the whole page.
+- **Hand-drawn truth tables** (a preview, *Handwritten Boolean Algebra…* in the Boolean Algebra editor's menu ⋮): draw
   the whole table — the names in a header, a line under it, a line between the inputs and the outputs, a row of 0, 1
   or X for each combination — and Silinx reads it offline into its text (`A B | F`, then a row a line), which you
   correct before it fills the table.
-- **Hand-drawn schematics** (a preview, *Development ▸ Handwritten Schematic…*, on the open schematic): draw a
+- **Hand-drawn schematics** (a preview, *Handwritten Schematic…* in the Schematic editor's menu, at the right of its
+  toolbar): draw a
   circuit — AND, OR, XOR gates, a triangle for a buffer, a small circle at a gate's output for NOT / NAND / NOR /
   XNOR, flip-flops as boxes with their pins written inside them (D, T, or J and K, the clock as C, CLK or a wedge, CE,
   CLR, PRE; Q and Q̄), square wires (looping back too), the inputs' and outputs' names at the wires' ends — and Silinx
@@ -453,6 +454,9 @@ editors and the drawings, simulation, and the Silinx toolchain (synthesis, place
   on a Design-pane row or badge, a document tab, a Files view row, a symbol of the schematic
   editor's list or the SSim wave window; the keyboard's context-menu key (or Shift+F10) opens the
   Design pane's too.
+- **Help ▸ Pen and Touch Test…** (#1054, every build since #9160) shows what the screen reports of the mouse, a finger,
+  two fingers and a pen (their kinds, pressures, tilts and trails) and copies it as a report, for a pen or a screen that
+  does not draw as expected.
 - **Two fingers move a drawing, a pinch zooms it** (the schematic, circuit, ASM chart, state diagram,
   Petri net and symbol editors, the RTL schematic, the FPGA view, the SSim wave window); one finger
   selects and moves its parts.

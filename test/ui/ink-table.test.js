@@ -1,4 +1,4 @@
-// UI: hand-drawn truth tables (#1066), Development ▸ Handwritten Boolean Algebra… while a preview (#1098): a table
+// UI: hand-drawn truth tables (#1066), the editor's ⋮ ▸ Handwritten Boolean Algebra… in every build (#9160; the Development menu's before, #1098): a table
 // drawn on the pad with the mouse, a finger and a pen (CDP input) is read into its text, corrected there, and fills the editor's table
 // (inputs, outputs, columns), one step of Undo; a table with no line between the inputs and the outputs (the
 // warning), a cell left empty (the error, the dialog stays open); the dialog in Portuguese. No console warnings.
@@ -13,8 +13,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const T = '.doc:not([hidden]) .tt-editor';
-// a development build: its Development menu has the handwritten input while it is a preview (#1098)
-const DEV = { commit: 'abc1234', date: '2026-10-23 12:00', since: '15.12.0', changes: [] };
+// the table drawn by hand, from the editor's menu ⋮ (#9160: no development build needed)
+const handwrittenTable = async (page) => { await page.click(`${T} .tb-more-btn`); await page.click(`${T} .tt-ink-table`); };
 const D = '.dlg-overlay .ink-dialog';
 const warnings = (page) => page.console.filter((m) => /^warn/.test(m.type)).map((m) => m.text);
 const message = (page) => page.eval((d) => document.querySelector(`${d} .ink-msg`).innerText.trim(), D);
@@ -60,7 +60,7 @@ async function newTable(page, name) {
 
 uiTest('Handwritten Table…: a table drawn with the mouse, a finger and a pen fills the editor\'s table; corrected; Undo', E, async (page) => {
   await newTable(page, 'InkTable');
-  await page.menu('Development', 'Handwritten Boolean Algebra…');
+  await handwrittenTable(page);
   await page.waitDialog('Handwritten Boolean Algebra');
   // the pad tall, on the left; the hint, the buttons and the table read on its right (#2007)
   const [pad, side] = await page.eval((d) => ['.ink-pad-table', '.ink-side'].map((k) => { const r = document.querySelector(`${d} ${k}`).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, w: r.width, h: r.height }; }), D);
@@ -91,13 +91,15 @@ uiTest('Handwritten Table…: a table drawn with the mouse, a finger and a pen f
   await page.waitFor((t) => document.querySelector(`${t} .tt-inputs`).value === 'a, b, c', [T], { what: 'undone' });
   assert.equal(await cells(page, 'f'), '00000000');
   assert.deepEqual(warnings(page), []);
-}, { skip: chromeOnly, build: DEV });
+}, { skip: chromeOnly });
 
 uiTest('Handwritten Table…: no line between the inputs and the outputs, a cell left empty, a reserved name; in Portuguese', E, async (page) => {
   await newTable(page, 'InkTable2');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.menu('Desenvolvimento', 'Álgebra Booleana Manuscrita…');
+    await page.click(`${T} .tb-more-btn`);
+    assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-ink-table`).textContent, T), 'Álgebra Booleana Manuscrita…');
+    await page.click(`${T} .tt-ink-table`);
     await page.waitDialog('Álgebra Booleana Manuscrita');
     const labels = await page.eval((d) => [...document.querySelector(d).closest('.dlg').querySelectorAll('button:not(.dlg-x), label, .hint')].map((e) => e.textContent.trim()), D);
     assert.deepEqual(labels, [
@@ -126,4 +128,4 @@ uiTest('Handwritten Table…: no line between the inputs and the outputs, a cell
     assert.equal(await cells(page, 'f'), '00000000');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(warnings(page), []);
-}, { skip: chromeOnly, build: DEV });
+}, { skip: chromeOnly });

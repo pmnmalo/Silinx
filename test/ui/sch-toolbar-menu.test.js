@@ -1,4 +1,4 @@
-// UI (#2208, #2209): the schematic toolbar's menu (Rearrange Wires, Rearrange Schematic, Wires: Direct, Orthogonal, Curved, #4081, Wire crossings: Hop-overs, Plain crossings, #4101), its
+// UI (#2208, #2209): the schematic toolbar's menu (Rearrange Wires, Rearrange Schematic, Handwritten Schematic… (#9160), Wires: Direct, Orthogonal, Curved, #4081, Wire crossings: Hop-overs, Plain crossings, #4101), its
 // button always at the right of the first line, whatever wraps; no Symbol Info button; Mirror Vertical, the symbols and
 // the I/O markers flipped as seen on the sheet, whatever their turn.
 import { before, after } from 'node:test';
@@ -34,7 +34,7 @@ uiTest('#2208 schematic toolbar: the menu at the right of the first line holds t
   await open(page, 'MenuPj');
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .se-toolbar [data-act=info]`), ED), null);
   assert.deepEqual(await page.eval((ed) => [...document.querySelector(`${ed} .se-more-menu`).querySelectorAll('button, label, .tb-menu-title')].map((e) => e.textContent.replace('✓', '').trim()), ED),
-    ['Rearrange Wires', 'Rearrange Schematic', 'Wires', 'Direct', 'Orthogonal', 'Curved', 'Wire crossings', 'Hop-overs', 'Plain crossings']);
+    ['Rearrange Wires', 'Rearrange Schematic', 'Handwritten Schematic…', 'Wires', 'Direct', 'Orthogonal', 'Curved', 'Wire crossings', 'Hop-overs', 'Plain crossings']);
   // first line, right edge: also with the toolbar so narrow that it wraps
   const place = () => page.eval((ed) => {
     const tb = document.querySelector(`${ed} .se-toolbar`), r = tb.getBoundingClientRect(), b = document.querySelector(`${ed} .se-btn[data-act=more]`).getBoundingClientRect();
@@ -119,12 +119,12 @@ uiTest('#2208 #2209 a read-only schematic: Wires and Wire crossings in the menu,
     const ed = mountSchEditor(host, { readOnly: true });
     host.querySelector('.se-btn[data-act=more]').click();
     const vis = (s) => !!host.querySelector(s).getClientRects().length;
-    const r = ['.se-btn[data-act=more]', '.se-wires', '.se-crossings', '[data-act=rewire]', '[data-act=relayout]', '[data-act=mirrorv]'].map(vis);
+    const r = ['.se-btn[data-act=more]', '.se-wires', '.se-crossings', '[data-act=rewire]', '[data-act=relayout]', '[data-act=handwritten]', '[data-act=mirrorv]'].map(vis);
     host.querySelector('.se-btn[data-act=more]').click();
     ed.destroy(); host.remove();
     return r;
   });
-  assert.deepEqual(shown, [true, true, true, false, false, false]);
+  assert.deepEqual(shown, [true, true, true, false, false, false, false]);
 });
 
 uiTest('#2228 schematic: Select whole branch selects the whole network of wires of the signal; its properties, Delete and a segment drag', E, async (page) => {

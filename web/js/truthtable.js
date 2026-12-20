@@ -155,6 +155,7 @@ export function mountTtEditor(container, opts = {}) {
   const more = toolbarMenu([
     menuItem('module', 'Algebra from Module…', 'Fill the table with the truth table of a combinational module of the project (exhaustive simulation)', () => opts.onFromModule?.()),
     menuItem('pen', 'Handwritten Algebra…', 'Write the expressions by hand, one a line, with any names: they become the table\'s inputs, outputs and expressions', () => handwritten(), 'tt-ink'),
+    menuItem('pen', 'Handwritten Boolean Algebra…', 'Draw the whole truth table by hand: its inputs, its outputs and their rows, with a pen, a finger or the mouse', () => handwrittenTable(), 'tt-ink-table'),
     // its expressions' notation (#3939): the Settings' by default, or the table's own (saved with it)
     ...(notationItems = notationChoice(M, v => { if (v) M.notation = v; else delete M.notation; changed(); })),
   ], { title: 'Fill the table, its notation' });
@@ -183,7 +184,7 @@ export function mountTtEditor(container, opts = {}) {
   };
   exprIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyExpr(); } });
   const exprLbl = h('span', { class: 'tt-expr-lbl' });
-  // written by hand in the toolbar (#2010), drawn by hand from the Development menu while a preview (#1098): web/js/tt-ink.js
+  // written by hand in the toolbar (#2010), the whole table drawn by hand there too (#9160; the Development menu's before, #1098): web/js/tt-ink.js
   const ink = {
     model: () => M, output: () => out, alive: () => !destroyed,
     replace: m => { M = m; if (!M.outputs.includes(out)) out = M.outputs[0]; changed(true); },

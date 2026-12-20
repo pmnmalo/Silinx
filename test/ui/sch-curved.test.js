@@ -365,7 +365,7 @@ uiTest('#1163 schematic: Curved wires hop where they cross (Hop-overs chosen); P
 uiTest('#1175 Curved wires before Hop-overs; in Try it, Curved wires and Symbol Info enabled', E, async (page) => {
   await open(page, 'CurvedTry');
   const order = await page.eval((ed) => [...document.querySelector(`${ed} .se-more-menu`).children].map((e) => e.className.match(/se-(wires|crossings)/)?.[1] || e.dataset.act).filter(Boolean), ED);
-  assert.deepEqual(order, ['rewire', 'relayout', 'wires', 'crossings']);
+  assert.deepEqual(order, ['rewire', 'relayout', 'handwritten', 'wires', 'crossings']);
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('sim-mode') && window.Silinx.active.schEditor.isLive?.() !== false, [ED], { what: 'Try it' });
   // (not greyed out by Try it: it takes clicks)
