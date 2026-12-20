@@ -425,7 +425,7 @@ function ifaceText(n, f) {
  *  whatever its base language (C, which joins assembly); else its base language's name, or null. */
 function programLang(n, paths) {
   if (!n.lang || n.runtime) return null;
-  const m = n.kind === 'mcu' && paths && /^(.*)\/build\/([^/]+)\.(?:hex|elf|bin|uf2)$/.exec(n.firmware ?? '');
+  const m = paths && /^(.*)\/build\/([^/]+)\.(?:hex|elf|bin|uf2)$/.exec(n.firmware ?? '');
   if (m && ['asm', 'S', 's'].some(x => paths.has(`${m[1]}/${m[2]}.${x}`))) return LANG_NAMES.asm;
   return LANG_NAMES[n.lang] ?? n.lang;
 }
@@ -434,7 +434,7 @@ function programLang(n, paths) {
  *  its devices counted without the bench's own circuit (#9169: a node of its runs, not a device on it). `paths`: the
  *  project's files (a Set), which say a firmware's program language. */
 export function describeSystem(sys, { paths = null } = {}) {
-  const devices = sys.nodes.filter(n => !(n.kind === 'circuit' && n.bench)).length;
+  const devices = sys.nodes.filter(n => !n.bench).length;   // (`bench` the bench's own circuit's alone)
   const lines = [`Bench ${sys.name}: ${devices} device${devices === 1 ? '' : 's'}, ${sys.links.length} cable${sys.links.length === 1 ? '' : 's'}`];
   for (const n of sys.nodes) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
