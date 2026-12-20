@@ -62,6 +62,8 @@ In detail:
   row does (the test bench made the simulation's top, then simulated); the Test Bench Wizard's and Save as Test Bench's
   lines name that click and that item ("Click tb_counter there (or Simulate in its menu) to simulate it…"), no longer
   "Simulate Behavioral Model", a step the tasks layout does not show; in Portuguese too.
+- **The Pico examples' test follows Check Bench's count (#9204):** `test/processor-examples-pico.test.js` expects its
+  benches' `1 device, 0 cables`, as the other processor examples' since #9169.
 
 ## 16.0.2
 
