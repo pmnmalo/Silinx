@@ -36,6 +36,10 @@ export const SIM_PT = {
   // a test bench's Simulation Properties (web/js/sim-properties.js, #8695)
   '$random and $urandom draw from it; empty: none.': '$random e $urandom tiram dela; vazio: nenhuma.',
   'Simulation Properties: no random seed.': 'Propriedades da Simulação: sem semente aleatória.',
+  // its plusargs (#9118)
+  'Plusargs:': 'Plusargs:',
+  '$test$plusargs and $value$plusargs read them: +UVM_TESTNAME=my_test; empty: none.': '$test$plusargs e $value$plusargs leem-nos: +UVM_TESTNAME=my_test; vazio: nenhum.',
+  'Simulation Properties: no plusargs.': 'Propriedades da Simulação: sem plusargs.',
   // the Test Bench Wizard's handshake (web/js/tbwizard-handshake.js, #8696)
   'Handshake (each vector a transaction):': 'Handshake (cada vetor uma transação):',
   'Timeout (cycles):': 'Tempo limite (ciclos):',
@@ -117,6 +121,7 @@ export const SIM_PT_PATTERNS = [
   [/^Test Bench Wizard: constrained-random vectors of seed (\d+); the same seed gives the same vectors\.$/,
     'Assistente de Bancada de Teste: vetores aleatórios com restrições da semente $1; a mesma semente dá os mesmos vetores.'],
   [/^Simulation Properties: random seed (\d+)\.$/, 'Propriedades da Simulação: semente aleatória $1.'],
+  [/^Simulation Properties: plusargs (.+)\.$/, 'Propriedades da Simulação: plusargs $1.'],
   // the Verification Plan dialog (#8704)
   [/^Last regression: (\d+) passed, (\d+) failed, (\d+) did not finish, (\d+) did not run\.$/, 'Última regressão: $1 passaram, $2 falharam, $3 não terminaram, $4 não foram executadas.'],
   [/^Verification plan saved: (\d+) item\(s\) \(verification\.json\)\.$/, 'Plano de verificação guardado: $1 item(ns) (verification.json).'],

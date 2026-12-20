@@ -46,6 +46,10 @@ same (its breakpoints, `pause` and `debug`'s steps).
 tab ▸ *Simulation Properties…* and give a **Random seed** (*New Seed* draws one): the same seed gives the same run, so a failure
 found with it replays. Empty is the simulator's own.
 
+The same dialog takes the run's **Plusargs**, as a simulator's command line gives them: `+UVM_TESTNAME=my_test +DEBUG`.
+A test bench reads them with `$test$plusargs("DEBUG")` (1 when given) and `$value$plusargs("N=%d", n)` (1 when given,
+`n` read from it). Empty is none.
+
 ## SystemVerilog's checks
 
 A `.sv` source's `unique`, `unique0` and `priority` `if` and `case` are checked as the simulation runs (IEEE

@@ -5,6 +5,7 @@
 // withUvm): its test run by run_test, its phases, an objection, uvm_info and the report's summary in the log, no warning.
 // Part 4 (#9087): a test bench with a sequence, a driver, a monitor, a scoreboard, an agent and an environment. Part 5
 // (#9113): isqrt-fpga's C function's hardware under a UVM test bench, simulated, and run by `regression` with its others.
+// #9118: Simulate's plusargs, +UVM_TESTNAME.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -82,4 +83,43 @@ test('#9113 simulate and regression: a UVM test bench of isqrt-fpga\'s C functio
   r = await ok('regression', { project: 'q' });
   assert.deepEqual(r.data.checks.map(c => [c.bench, c.status, c.endedNs, c.messages]), [['tb_isqrt', 'passed', 409611, []], ['tb_isqrt_random', 'passed', 17540, []], ['tb_isqrt_uvm', 'passed', 10670, []]]);
   assert.equal(r.text.split('\n').at(-1), 'Regression: 3 checks, 3 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.');
+});
+
+// (#9118: Simulate's plusargs, set_process_properties simulation.plusargs: +UVM_TESTNAME runs another test than run_test's
+// argument, as UVM without its C reads it, $value$plusargs, its line saying so; none again, run_test's)
+const TWO = TB.replace('  initial run_test', `  class other_test extends uvm_test;
+    \`uvm_component_utils(other_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task run_phase(uvm_phase phase);
+      phase.raise_objection(this);
+      \`uvm_info("OTHER", "the other test", UVM_LOW)
+      phase.drop_objection(this);
+    endtask
+  endclass
+  initial run_test`);
+test('#9118 simulate with plusargs: +UVM_TESTNAME runs another test; set_process_properties simulation.plusargs, its errors', { timeout: 300000 }, async () => {
+  await ok('new_project', { name: 'pa' });
+  await ok('write_file', { project: 'pa', path: 'sim/tb.sv', text: TWO });
+  await ok('set_top', { project: 'pa', sim_top: 'tb' });
+  let r = await ok('set_process_properties', { project: 'pa', simulation: { plusargs: '+UVM_TESTNAME=other_test  +X' } });
+  assert.equal(r.text, 'pa: Simulate\'s plusargs are +UVM_TESTNAME=other_test +X.');
+  assert.deepEqual(r.data.simulation, { plusargs: '+UVM_TESTNAME=other_test +X' });
+  assert.equal(JSON.parse((await ok('read_file', { project: 'pa', path: 'silinx.json' })).text).system.simulate.plusargs, '+UVM_TESTNAME=other_test +X');
+  r = await ok('simulate', { project: 'pa', time_ns: 100 });
+  assert.ok(r.text.split('\n').includes('Plusargs: +UVM_TESTNAME=other_test +X'), r.text);
+  let log = r.data.log.map(l => `${l.kind}: ${l.text}`);
+  for (const l of ['print: UVM_INFO base/uvm_root.svh(552) @ 0: reporter [NO_DPI_TSTNAME] UVM_NO_DPI defined--getting UVM_TESTNAME directly, without DPI',
+    'print: UVM_INFO @ 0: reporter [RNTST] Running test other_test...', 'print: UVM_INFO sim/tb.sv(20) @ 0: uvm_test_top [OTHER] the other test']) assert.ok(log.includes(l), log.join('\n'));
+  assert.ok(!log.some(l => /hello from run_phase/.test(l)), log.join('\n'));
+  assert.deepEqual(log.filter(l => /UVM_(ERROR|FATAL) :/.test(l)), ['print: UVM_ERROR :    0', 'print: UVM_FATAL :    0']);
+  // (none again: run_test's own)
+  r = await ok('set_process_properties', { project: 'pa', simulation: { plusargs: null } });
+  assert.equal(r.text, 'pa: Simulate has no plusargs.');
+  r = await ok('simulate', { project: 'pa', time_ns: 100 });
+  assert.ok(!r.text.includes('Plusargs:'), r.text);
+  log = r.data.log.map(l => `${l.kind}: ${l.text}`);
+  assert.ok(log.includes('print: UVM_INFO sim/tb.sv(9) @ 0: uvm_test_top [TEST] hello from run_phase'), log.join('\n'));
+  assert.equal(JSON.parse((await ok('read_file', { project: 'pa', path: 'silinx.json' })).text).system, undefined);
+  r = await call('set_process_properties', { project: 'pa', simulation: { plusargs: 'UVM_TESTNAME=x' } });
+  assert.deepEqual([r.isError, r.text], [true, 'set_process_properties: simulation: plusargs: each begins with + and a name (UVM_TESTNAME=x)']);
 });

@@ -586,7 +586,9 @@ Simulate runs the test: SSim's console shows UVM's lines, `UVM_INFO tb.sv(9) @ 0
 run_phase`, then its report's summary when the last objection is dropped. The library runs without its C part, so it
 prints two warnings of its own about it (`NO_DPI_USED`, `NO_VISIT_CHECK`). The local server downloads the library the
 first time a design uses it and keeps it. A project may hold a UVM test bench beside others: only a test bench that
-uses UVM, itself or through a module or package it uses, is simulated with the library; the others run without it.
+uses UVM, itself or through a module or package it uses, is simulated with the library; the others run without it. To
+run another test than `run_test`'s, give `+UVM_TESTNAME=other_test` in the test bench's *Simulation Properties…* ▸
+*Plusargs* (UVM's other options, such as `+UVM_VERBOSITY`, need the library's C part and do nothing yet).
 
 A whole UVM test bench runs: sequence items with field macros, sequences and sequencers, drivers, monitors,
 scoreboards, agents and environments, made by the factory, with a virtual interface given through `uvm_config_db`. The
@@ -654,7 +656,8 @@ Added to a project made from isqrt-fpga as a simulation source, it runs there to
 
 Things to know:
 
-- UVM's command-line options (`+UVM_TESTNAME`, `+UVM_VERBOSITY`) are not read yet: name the test in `run_test("…")`.
+- Of UVM's command-line options only `+UVM_TESTNAME` is read (the test bench's *Plusargs*); the others
+  (`+UVM_VERBOSITY`, `+UVM_TIMEOUT`) are not yet.
 - The library runs without its C part (`UVM_NO_DPI`), which its two warnings say (`NO_DPI_USED`, `NO_VISIT_CHECK`):
   its access to the design's signals by their names (`uvm_hdl_*`) is left out.
 - Xilinx ISE reads no SystemVerilog: such a test bench runs in Silinx, not in ISim.

@@ -2,8 +2,11 @@
 // the format's conversions, %d (a decimal, its sign too), %b, %o, %h / %x, %s (a word, up to white space) and %c (a
 // character), each into the next variable; white space in the format skips any; another character must be the next
 // of the string. Its value: the number of variables assigned, or -1 when the string ends before the first conversion.
-// Loaded with the classes (svClasses: off the start-up); its node { k: 'svc', op: 'sscanf' } evaluated by evalScan
-// (evalSvc's).
+// $test$plusargs(s) and $value$plusargs(format, var) (IEEE 1800-2017 21.6, #9118) read the run's plusargs (the
+// simulator's option `plusargs`, Simulate's Simulation Properties: ['UVM_TESTNAME=t', …], each without its +): the first
+// that begins with s, or with the format's text before its %, its rest read as $sscanf reads (%s: all of it).
+// Loaded with the classes (svClasses: off the start-up); its nodes { k: 'svc', op: 'sscanf' | 'plusargs' } evaluated
+// by evalScan and evalPlusargs (evalSvc's).
 import { ElabError, bindLvalue, vecT } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
 import { doAssign, evalE } from './interp.js';
@@ -22,11 +25,34 @@ export function bindScan(E, args, loc) {
   return { k: 'svc', op: 'sscanf', str, fmt, outs, t: INT };
 }
 
+/** $test$plusargs's or $value$plusargs's call, bound: a node of type int (name: which). */
+export function bindPlusargs(E, name, args, loc) {
+  const value = name === '$value$plusargs';
+  if (args.length !== (value ? 2 : 1)) throw new ElabError(value ? '$value$plusargs takes a format and the variable it assigns' : '$test$plusargs takes a string', loc);
+  return { k: 'svc', op: 'plusargs', fmt: bindExpr(E, args[0], null, loc), outs: value ? [bindLvalue(E, args[1], loc)] : null, t: INT };
+}
+
+/** Its value when it runs: 1 when a plusarg begins with its string (its format's text before its %), the variable
+ *  assigned from its rest; else 0, the variable as it was. */
+export function evalPlusargs(n, ctx) {
+  const f = text(evalE(n.fmt, ctx)), at = n.outs ? f.indexOf('%') : -1;
+  const prefix = at < 0 ? f : f.slice(0, at);
+  const arg = (ctx.sim?.opts?.plusargs || []).find(a => a.startsWith(prefix));
+  if (arg == null) return V.fromInt(0, 32);
+  if (n.outs && at >= 0) scan(arg.slice(prefix.length), f.slice(at), n.outs, ctx, true);
+  return V.fromInt(1, 32);
+}
+
 const text = v => v.str ?? vecText(v);
 
 /** Its value when it runs: the variables assigned, their count. */
 export function evalScan(n, ctx) {
-  const s = text(evalE(n.str, ctx)), f = text(evalE(n.fmt, ctx));
+  return scan(text(evalE(n.str, ctx)), text(evalE(n.fmt, ctx)), n.outs, ctx);
+}
+
+// the string s read by the format f into the variables outs (whole: %s reads the rest, a plusarg's): their count
+function scan(s, f, outs, ctx, whole = false) {
+  const n = { outs };
   let i = 0, got = 0, k = 0;
   const put = (L, v) => doAssign({ target: L, value: { k: 'c', val: v, t: L.t }, nb: false }, ctx);
   const skip = () => { while (i < s.length && /\s/.test(s[i])) i++; };
@@ -46,7 +72,7 @@ export function evalScan(n, ctx) {
     const L = n.outs[k++];
     if (conv === 'c') { if (L) put(L, L.t.kind === 'str' ? { str: s[i] } : V.mk(L.t.w, BigInt(s.charCodeAt(i)))); i++; got++; continue; }
     if (conv === 's') {
-      const m = /^\S+/.exec(s.slice(i))[0];
+      const m = whole ? s.slice(i) : /^\S+/.exec(s.slice(i))[0];
       i += m.length;
       if (L) put(L, L.t.kind === 'str' ? { str: m } : V.resize(strToVal(m), L.t.w, false));
       got++; continue;

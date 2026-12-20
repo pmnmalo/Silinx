@@ -22,7 +22,7 @@ import * as V from './values.js';
 import { builtinCall, builtinType, evalBuiltin, execBuiltin as execMailbox, newBuiltin } from './sv-mailbox.js';
 import { evalProcess, execProcess, processConst } from './sv-process.js';
 import { evalStream } from './sv-stream.js';
-import { evalScan } from './sv-scan.js';
+import { evalScan, evalPlusargs } from './sv-scan.js';
 import { assignTo, assocTarget } from './sv-queue.js';
 import { declareConstraints, evalRand, execMode, execSrandom, modeNode, randomizeNode, stdRandomizeNode } from './sv-rand.js';
 import { dpiCall, evalDpi } from './sv-dpi.js';
@@ -37,7 +37,7 @@ export { bindStream, bindUnstream } from './sv-stream.js';   // (streaming conca
 export { assocForeach, bindQueue, bindQueueExpr, evalSvq, queueElem, queueQuery, queueSlice, queueType } from './sv-queue.js';
 export { bindString } from './sv-string.js';
 export { enumMethod, typeName } from './sv-enum.js';   // (an enumeration's methods, $typename, #8665)
-export { bindScan } from './sv-scan.js';   // ($sscanf, #8665)
+export { bindScan, bindPlusargs } from './sv-scan.js';   // ($sscanf, #8665; $test$plusargs, $value$plusargs, #9118)
 export { getCoverageNode };
 export { resolveTriggers, vifSignal, vifTriggers, vifType, vifValue };   // (virtual interfaces, #8836)
 export { dpiCall };   // (the DPI, #8852)
@@ -527,6 +527,7 @@ export function evalSvc(n, ctx) {
     case 'pself': case 'pcall': return evalProcess(n, ctx);   // (process::self(), p.status(), #8665)
     case 'stream': case 'unstream': return evalStream(n, ctx);   // ({<< …}, #8665)
     case 'sscanf': return evalScan(n, ctx);
+    case 'plusargs': return evalPlusargs(n, ctx);   // (#9118)
     case 'evval': { const v = evalE(n.a, ctx); return v?.waiters ? v : newEvent('event'); }   // (e = f: f's event, else a new one)
     case 'evtrd': { const e = evalE(n.a, ctx); return e.lastT !== undefined && e.lastT === (ctx.sim ? ctx.sim.now : 0) ? V.ONE : V.ZERO; }
     case 'rnd': case 'srnd': case 'mode': return evalRand(n, ctx);
