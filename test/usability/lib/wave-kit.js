@@ -107,12 +107,12 @@ export function waveActions(page) {
     /** The waves clicked at a time (in view) on a row: the cursor there, snapped to the row's nearest transition. */
     async clickAt(t, row) { await page.click(await waveAt(t, row)); },
     /** A signal of an instance added from the Objects panel: the instance chosen in the tree, the signal's row
-     *  right-clicked, Add to Wave Window. */
+     *  right-clicked, Add to Wave Window (SSim's Instances and Objects in the side panel's Simulation tab, #8545). */
     async addSignal(inst, name) {
       await page.showSide();
-      await page.click('.doc:not([hidden]) .isim-tree .row', { text: `▾${inst}` });
-      const i = await page.waitFor((n) => { const k = [...document.querySelectorAll('.doc:not([hidden]) .isim-objs tbody tr')].findIndex((r) => [...(r.querySelector('.c-name')?.childNodes || [])].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('') === n); return k >= 0 ? k + 1 : 0; }, [name], { what: `${name} in the Objects panel` }) - 1;
-      await page.rightClick('.doc:not([hidden]) .isim-objs tbody tr', { index: i });
+      await page.click('#task-sim-host .isim-tree .row', { text: `▾${inst}` });
+      const i = await page.waitFor((n) => { const k = [...document.querySelectorAll('#task-sim-host .isim-objs tbody tr')].findIndex((r) => [...(r.querySelector('.c-name')?.childNodes || [])].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('') === n); return k >= 0 ? k + 1 : 0; }, [name], { what: `${name} in the Objects panel` }) - 1;
+      await page.rightClick('#task-sim-host .isim-objs tbody tr', { index: i });
       await menuItem('Add to Wave Window');
     },
     /** A row's radix from its context menu (on the waves at a time in view). */

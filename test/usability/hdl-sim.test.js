@@ -26,8 +26,10 @@ const VECTORS = 16;
 // each language: the bench's file, the counter's signal added (the VHDL's register r; the Verilog's q in the counter,
 // its port: the bench's q, the row's path), the radix given to q, the simulator's lines of the bench's end
 const SIM = {
-  vhdl: { tb: 'xc3s250e/sim/tb_counter.vhd', inner: 'r', added: 'tb_counter.uut.r', radix: ['Binary', 'bin'], passed: [`at 360 ns: Note: TEST PASSED: ${VECTORS} vector(s) (tb_counter.vhd:127)`] },
-  verilog: { tb: 'xc3s250e/sim/tb_counter.v', inner: 'q', added: 'tb_counter.q', radix: ['Decimal (Unsigned)', 'udec'], passed: [`TEST PASSED: ${VECTORS} vector(s)`, 'simulation finished ($finish) at 360 ns'] },
+  vhdl: { tb: 'xc3s250e/sim/tb_counter.vhd', inner: 'r', added: 'tb_counter.uut.r', radix: ['Binary', 'bin'], passed: [`at 360 ns: Note: TEST PASSED: ${VECTORS} vector(s) (tb_counter.vhd:127)`],
+    coverage: 'Coverage of tb_counter: statements 5/5 (100%), branches 5/5 (100%), toggles 13/14 (92%)' },
+  verilog: { tb: 'xc3s250e/sim/tb_counter.v', inner: 'q', added: 'tb_counter.q', radix: ['Decimal (Unsigned)', 'udec'], passed: [`TEST PASSED: ${VECTORS} vector(s)`, 'simulation finished ($finish) at 360 ns'],
+    coverage: 'Coverage of tb_counter: statements 3/3 (100%), branches 3/3 (100%), toggles 13/14 (92%)' },
 };
 const warningsOf = (text) => text.split('\n').filter((l) => /^(WARNING|AVISO)\b/.test(l.trim())).map((l) => l.trim());
 
@@ -89,7 +91,8 @@ for (const lang of ['vhdl', 'verilog']) {
     const { a } = s;
     const first = await a.isimLines();
     assert.deepEqual(first.slice(0, 5), ['SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps', 'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us']);
-    assert.deepEqual(first.slice(5), S.passed);
+    // (the run's coverage summary its last line, in the page's language, #9181)
+    assert.deepEqual(first.slice(5), [...S.passed, ...await tr(page, [S.coverage])]);
     // the window: every signal of the bench, in their default radixes; the cursor at the end, where the bench stopped
     const ROWS = ref.rows.map((p) => [p, 'default']), Q = ROWS.findIndex(([p]) => p === 'tb_counter.q');
     assert.deepEqual(s.doc.rows, ROWS);
@@ -118,10 +121,11 @@ for (const lang of ['vhdl', 'verilog']) {
       expect: async () => assert.equal((await a.isimLines()).at(-1), (await tr(page, ['Wave configuration saved to xc3s250e/sim/tb_counter.wcfg']))[0]),
     });
     assert.match(await readWs(env, name, 'xc3s250e/sim/tb_counter.wcfg'), /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<wave_config>/);
-    // the simulation run again: the window as the bench has it
-    await s.step('simulate again', {}, () => simulate(page), { expect: (d) => assert.deepEqual([d.rows, d.markers, d.cursor], [ROWS, [], ref.now]) });
-    // the configuration loaded: the rows, their radixes and the marker as saved
+    // the simulation run again: the window as it was (a test bench's waveform keeps its waves, #9136), the cursor at the end
+    await s.step('simulate again', {}, () => simulate(page), { expect: (d) => assert.deepEqual([d.rows, d.markers, d.cursor], [saved.rows, saved.markers, ref.now]) });
+    // the configuration loaded: the rows, their radixes and the marker as saved (as the window kept them: no change)
     await s.step('load the wave configuration', {}, () => a.loadConfig(), {
+      changes: false,
       expect: async (d) => {
         assert.deepEqual([d.rows, d.markers], [saved.rows, saved.markers]);
         assert.equal((await a.isimLines()).at(-1), (await tr(page, [`Wave configuration xc3s250e/sim/tb_counter.wcfg loaded: ${saved.rows.length} signals, 1 marker`]))[0]);

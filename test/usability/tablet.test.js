@@ -159,8 +159,12 @@ uiTest('usability: tablet: the stopwatch on Try it by taps: Engine ▸ Compiled 
   // its FPGA's Engine ▸ Compiled, in its box in the Try it panel below the board (the old view's side panel behind its
   // ☰ Terminals): the bench run again on it
   await page.eval((b) => document.querySelector(`${b} .sysemu-engine`).scrollIntoView({ block: 'nearest' }), BAR);
+  const from = await consoleCount(page), [ready] = await tr(page, [SW_COMPILED[1]]);
   await page.fill(`${BAR} .sysemu-engine`, 'compiled');
-  await page.waitFor((b) => document.querySelector(`${b} .sysemu-engine`)?.value === 'compiled' && window.Silinx.active.circuitEditor.sim()?.time === 0, [BAR], { what: 'the compiled engine', timeout: 120000 });
+  // (its time reset at once, its netlist compiled by Yosys later: its ready line waited for, which a slow runner writes
+  // seconds after, #9179)
+  await page.waitFor((b, k, r) => document.querySelector(`${b} .sysemu-engine`)?.value === 'compiled' && window.Silinx.active.circuitEditor.sim()?.time === 0
+    && [...document.querySelectorAll('#console-log .ln')].slice(k).some((l) => l.textContent === r), [BAR, from, ready], { what: 'the compiled engine', timeout: 120000 });
   await sleep(1500);
   await lines(SW_COMPILED);
   const a = emuActions(page, art);
