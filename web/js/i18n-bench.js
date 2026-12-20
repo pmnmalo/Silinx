@@ -314,6 +314,15 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) was still starting when the run ended at (.+): run it for longer$/, '$1 ainda estava a arrancar quando a simulação terminou aos $2: simule durante mais tempo'],   // (a processor's registers when its run stops, #6558)
   // (a System run's own lines, its views' console, #6274: the run's name, then its line; the general one last, its line
   // translated by the patterns above, an engine's text as it is)
+  // (a run's circuits' lines, the tail of its lines, #9165: core/bench-run.js systemReport's lamps, LCDs, OLEDs, buzzers)
+  [/^circuit ([A-Za-z]\w*): (\S+ (?:on|off)(?:, lit \d+ time\(s\)|, never lit)(?:; \S+ (?:on|off)(?:, lit \d+ time\(s\)|, never lit))*)$/, (m, id, ls) =>
+    `circuito ${id}: ${ls.split('; ').map(l => l.replace(/^(\S+) (on|off)/, (x, k, o) => `${k} ${o === 'on' ? 'aceso' : 'apagado'}`).replace(/, lit (\d+) time\(s\)$/, ', aceso $1 vez(es)').replace(/, never lit$/, ', nunca aceso')).join('; ')}`],
+  [/^circuit ([A-Za-z]\w*): no lamps$/, 'circuito $1: sem lâmpadas'],
+  [/^circuit ([A-Za-z]\w*): (\S+) off$/, 'circuito $1: $2 desligado'],
+  [/^circuit ([A-Za-z]\w*): (\S+) on, (\d+) pixel\(s\) lit$/, 'circuito $1: $2 ligado, $3 píxel(eis) aceso(s)'],
+  [/^circuit ([A-Za-z]\w*): (\S+) sounds at (\S+) Hz$/, 'circuito $1: $2 soa a $3 Hz'],
+  [/^circuit ([A-Za-z]\w*): (\S+) is silent$/, 'circuito $1: $2 está silencioso'],
+  [/^circuit ([A-Za-z]\w*): (\S+) ((?:\|[^|]*\|)+)$/, 'circuito $1: $2 $3'],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (.+) ready, (\d+) (wire|board)\(s\)\.$/,
     (m, n, ids, k, w) => `${runName(n)}: ${ids} pronto(s), ${k} ${w === 'wire' ? 'fio(s)' : 'placa(s)'}.`],

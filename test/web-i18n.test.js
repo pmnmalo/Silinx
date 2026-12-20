@@ -831,6 +831,13 @@ test('#6274 regression: a System run\'s console lines in Portuguese: its name, p
   assert.equal(t('Try it: bench: paused at 1.25 ms.'), 'Experimentar: bancada: em pausa a 1.25 ms.');
   assert.equal(t('Try it: fpga, uno: paused at 1.25 ms.'), 'Experimentar: fpga, uno: em pausa a 1.25 ms.');
   assert.equal(t('Simulate Node uno: paused at 1 s.'), 'Simular o Nó uno: em pausa a 1 s.');
+  // (its circuits' lines, #9165: lamps, an LCD, an OLED, a buzzer)
+  assert.deepEqual(['Simulate Bench: circuit bench: LD0 off, never lit; LD1 on, lit 3 time(s)', 'Simulate Bench: circuit bench: LCD1 |Code?           ||                |',
+    'Simulate Bench: circuit bench: LCD1 off', 'Simulate Bench: circuit bench: no lamps', 'Simulate Bench: circuit c: OLED1 on, 120 pixel(s) lit',
+    'Simulate Bench: circuit c: BZ1 sounds at 440 Hz', 'Simulate Bench: circuit c: BZ1 is silent', 'Simulate Bench: uno stopped at uno/lock.ino:21, at 43.053 ms.'].map(t), [
+    'Simular a Bancada: circuito bench: LD0 apagado, nunca aceso; LD1 aceso, aceso 3 vez(es)', 'Simular a Bancada: circuito bench: LCD1 |Code?           ||                |',
+    'Simular a Bancada: circuito bench: LCD1 desligado', 'Simular a Bancada: circuito bench: sem lâmpadas', 'Simular a Bancada: circuito c: OLED1 ligado, 120 píxel(eis) aceso(s)',
+    'Simular a Bancada: circuito c: BZ1 soa a 440 Hz', 'Simular a Bancada: circuito c: BZ1 está silencioso', 'Simular a Bancada: uno parado em uno/lock.ino:21, aos 43.053 ms.']);
   assert.equal(t('Simulate Bench: fpga1, uno1 ready, 2 wire(s).'), 'Simular a Bancada: fpga1, uno1 pronto(s), 2 fio(s).');
   assert.equal(t('Try it: bench: fpga, term, uno ready, 2 board(s).'), 'Experimentar: bancada: fpga, term, uno pronto(s), 2 placa(s).');
   assert.equal(t('Follow a shared project: cancelled.'), 'Seguir um projeto partilhado: cancelado.');

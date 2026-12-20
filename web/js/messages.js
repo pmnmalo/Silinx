@@ -53,6 +53,8 @@ export function sourceOf(line, cur = 'app') {
   if (/^=== SILINX STEP \w+/.test(s)) return 'impl';
   // (Try it's board's lines too, its warnings with them, #8134: Design's, #8386)
   if (/^((ERROR|WARNING): )?Try it:/.test(s)) return 'check';
+  // (a bench's Simulate Bench and Simulate Node runs, their stops and steps: Simulation's, #9165)
+  if (/^((ERROR|WARNING): )?Simulate (Bench|Node \S+):/.test(s)) return 'sim';
   if (/^(Scanning JTAG chain|Programming |Verifying |Erasing |Backing up |Reloading the FPGA from the PROM)\S*.*\.\.\.$/.test(s)) return 'impl';   // (the board's: Implementation's, #1173)
   if (/^Project ".*" (opened|closed)|^Toolchain: |^Programmers found: |^Silinx \S+ (is up to date|Project Navigator)|^Browser edition: /.test(s)) return 'app';
   return cur;

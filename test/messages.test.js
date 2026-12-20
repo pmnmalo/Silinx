@@ -47,6 +47,12 @@ const SESSION = [
   ['Try it: bench: basys2 ready, 1 board(s).', 'check'],
   ['WARNING: Try it: bench: the emulation runs at 0.021× real time (1 device), slowed down to keep up', 'check'],
   ['ERROR: Try it: bench: cannot build the design', 'check'],
+  // (a bench's Simulate Node and Simulate Bench runs, their stops: Simulation's, whatever came before, #9165)
+  ['Started : "Check Syntax".', 'check'],
+  ['Simulate Node uno: compiling…', 'sim'],
+  ['Simulate Node uno: uno stopped at uno/lock.ino:21, at 43.053 ms.', 'sim'],
+  ['Simulate Bench: uno stopped at uno/lock.ino:21, at 43.053 ms.', 'sim'],
+  ['WARNING: Simulate Bench: serial: uno\'s D1 drives fpga\'s rx', 'sim'],
   ['Silinx 15.11.3 is up to date (latest release on GitHub: 15.11.3).', 'app'],   // (the update check, at any time)
 ];
 

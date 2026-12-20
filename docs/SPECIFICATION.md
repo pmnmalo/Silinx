@@ -3469,7 +3469,10 @@ The bench's Try it:
   in its routine or a caller: a call run through), **Step Out** (until its routine returns: the next line in a caller),
   **Run to Cursor** (the line of its source's editor's cursor, a breakpoint used once; a line with no instruction its
   next one's), **Run** on; a breakpoint on the way stops any of them. **Pause** while it runs stops the first processor
-  with a source before its next instruction (the run on until then, 100 ms at most, #8627), its steps then offered. The adapters run such a
+  with a source before its next instruction (the run on until then, 100 ms at most, #8627), its steps then offered. At
+  every stop (#9165) its line is marked in its source's editor (as SSim's test benches', #6650) until the run goes on, its
+  registers are shown, and the run's lines (its stop, its call stack, its circuits' lamps and displays, in the interface's
+  language) are the console's Simulation lines, shown under the Simulate task's filter. The adapters run such a
   program instruction by instruction and keep its **call stack**: a call is an instruction whose stack grew by a return
   address that is its next instruction's (an AVR's RCALL, CALL, an interrupt between two instructions: 2 bytes, the
   stack growing down; a PIC24's RCALL, CALL: 4 bytes, growing up), a return the stack back where it was before its
