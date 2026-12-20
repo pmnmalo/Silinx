@@ -71,6 +71,8 @@ uiTest('#2082 FSM Wizard: inputs and outputs, no Moore / Mealy choice, states an
   assert.deepEqual(await trans(), ['S0 S1 ', 'S1 S2 ', 'S2 S0 ', 'S0 S1 ']);
   for (const [k, c] of ['x', 'x', '', '!x'].entries()) await page.fill('.dlg-overlay .cw-tcond', c, { index: k });
   await page.fill('.dlg-overlay .cw-tto', 'S0', { index: 3 });
+  // From and To as wide as their states' names, not squeezed to their arrows by the Condition (#9161)
+  assert.ok(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .cw-tfrom, .dlg-overlay .cw-tto')].every((s) => s.getBoundingClientRect().width > 40)), 'From / To wide enough for their states');
   // a state renamed: its transitions follow; a state removed: its transitions go
   await page.fill('.dlg-overlay .cw-sname', 'IDLE', { index: 0 });
   assert.deepEqual(await trans(), ['IDLE S1 x', 'S1 S2 x', 'S2 IDLE ', 'IDLE IDLE !x']);
