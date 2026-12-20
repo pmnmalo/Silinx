@@ -110,6 +110,9 @@ uiTest('#6648 #8051 #8503 Try it: the G2ET drawn on the bench, D1 blinking; S1 h
   await tryDeviceOnBench(page, 'g2et');
   art = await boardArtOf(page, 'g2et');
   await until(art, 'P1_0', 'lv0', 'D1 off, S1 released');
+  // (the program running before S1 is held: D1 is off from reset on, so the line above says nothing of it, and a press
+  // before the bench's first steps was lost under load, #9175's run)
+  await page.waitFor(() => Number(document.querySelector('.doc:not([hidden]) .circ-time')?.textContent.match(/\d+/)?.[0] ?? 0) > 0, [], { what: 'the bench running', timeout: 120000 });
   const release = await clickOnBoard(page, art, 'S1', { hold: true });
   await until(art, 'P1_0', 'lv1', 'D1 on, S1 held');
   await release();
