@@ -41,12 +41,19 @@ test('#9116 new_project_from_example isqrt-sim: no device on its bench, its sour
   const info = await ok('project_info', { project: 'qs' });
   assert.equal(info.text.split('\n')[0], 'qs: no device on its bench, top (none), test bench tb_isqrt_cov');
   for (const l of ['tb_isqrt_cov : isqrt (test bench)', 'tb_isqrt_uvm : isqrt (test bench)']) assert.ok(info.text.includes(l), info.text);
-  // its class-based test bench: every bin hit, every answer right, no warning (its calls the simulation's random seed's:
-  // the project's, not test/isqrt-sim-example.test.js's simulate()'s)
+  // its class-based test bench: every bin hit, every answer right, no warning (its calls those of
+  // test/isqrt-sim-example.test.js's simulate(): UVM's library, which its hierarchy does not use, not compiled with it, #9117)
   let r = await ok('simulate', { project: 'qs', time_ns: 100000 });
   assert.deepEqual([r.data.failed, r.data.warnings], [false, []]);
   const log = r.data.log.map(l => `${l.kind}: ${l.text}`);
-  assert.deepEqual(log, ['print: 161 calls, 0 wrong, coverage 100.00%', 'note: simulation finished ($finish) at 51270 ns']);
+  assert.deepEqual(log, ['print: 92 calls, 0 wrong, coverage 100.00%', 'note: simulation finished ($finish) at 29230 ns']);
+  // (#9117: its run compiled without the library, the UVM test bench left out, it outside its hierarchy; the UVM test
+  // bench's with it, as Check Syntax of every file)
+  const { elaborateView } = await import('../server/mcp-util.js');
+  const paths = async opts => (await elaborateView('qs', { sim: true, ...opts })).srcs.map(s => s.path).filter(p => !p.startsWith('uvm/') || p === 'uvm/silinx_uvm_pkg.sv');
+  assert.ok(!(await paths({ hierarchy: true })).some(p => /uvm/.test(p)));
+  assert.deepEqual((await paths({ top: 'tb_isqrt_uvm', hierarchy: true })).filter(p => /uvm/.test(p)), ['uvm/silinx_uvm_pkg.sv', 'sim/tb_isqrt_uvm.sv']);
+  assert.deepEqual((await paths({})).filter(p => /uvm/.test(p)), ['uvm/silinx_uvm_pkg.sv', 'sim/tb_isqrt_uvm.sv']);
   // its UVM one, the library added
   r = await ok('simulate', { project: 'qs', top: 'tb_isqrt_uvm', time_ns: 20000 });
   assert.deepEqual([r.data.failed, r.data.warnings], [false, []]);
@@ -55,6 +62,6 @@ test('#9116 new_project_from_example isqrt-sim: no device on its bench, its sour
   assert.deepEqual(uvm.filter(l => /UVM_(ERROR|FATAL) :/.test(l)), ['print: UVM_ERROR :    0', 'print: UVM_FATAL :    0']);
   // both by the regression, its plan's items done
   r = await ok('regression', { project: 'qs' });
-  assert.deepEqual(r.data.checks.map(c => [c.bench, c.status, c.endedNs, c.messages]), [['tb_isqrt_cov', 'passed', 51270, []], ['tb_isqrt_uvm', 'passed', 10670, []]]);
+  assert.deepEqual(r.data.checks.map(c => [c.bench, c.status, c.endedNs, c.messages]), [['tb_isqrt_cov', 'passed', 29230, []], ['tb_isqrt_uvm', 'passed', 10670, []]]);
   assert.equal(r.text.split('\n').at(-1), 'Regression: 2 checks, 2 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.');
 });

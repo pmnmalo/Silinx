@@ -585,7 +585,8 @@ endmodule
 Simulate runs the test: SSim's console shows UVM's lines, `UVM_INFO tb.sv(9) @ 0: uvm_test_top [TEST] hello from
 run_phase`, then its report's summary when the last objection is dropped. The library runs without its C part, so it
 prints two warnings of its own about it (`NO_DPI_USED`, `NO_VISIT_CHECK`). The local server downloads the library the
-first time a design uses it and keeps it.
+first time a design uses it and keeps it. A project may hold a UVM test bench beside others: only a test bench that
+uses UVM, itself or through a module or package it uses, is simulated with the library; the others run without it.
 
 A whole UVM test bench runs: sequence items with field macros, sequences and sequencers, drivers, monitors,
 scoreboards, agents and environments, made by the factory, with a virtual interface given through `uvm_config_db`. The

@@ -2164,7 +2164,11 @@ including file's messages name the including file.
   `build` to `final`, a `run_phase` that raises an objection and drops it after `#10`, its `` `uvm_info ``, the report
   server's summary, and `$finish` at 10 ns. Check Syntax, Simulate and the MCP's `check_syntax` and `simulate` add the
   library's sources before a design's when one of them uses it (`` `include "uvm_macros.svh" `` or `import uvm_pkg::*`;
-  `core/uvm-lib.js` `withUvm`): the page reads its tarball once, when a design first needs it, from the local server
+  `core/uvm-lib.js` `withUvm`); a run of a top (a simulation, the Check Syntax it starts with, a regression's test
+  bench) only when that top's hierarchy uses it (#9117: a source of it, read by the names of the modules, packages and
+  classes its sources use and the files they include, `hierarchyUsesUvm`), the sources that use it left out otherwise,
+  as files outside its hierarchy, with no warning, and nothing read; Check Syntax of every file adds it whenever one
+  uses it. The page reads its tarball once, when a design first needs it, from the local server
   or the browser edition's assets (`web/js/uvm-load.js`), and its console says "Using Accellera's UVM library (uvm-core
   2020.3.1, IEEE 1800.2-2020)"; the local server's tools read the one it keeps. Its files are not listed among the
   project's nor counted in a simulation's coverage; an edition that has no copy (a page opened from a file, with no
@@ -2176,7 +2180,7 @@ including file's messages name the including file.
   to isqrt-fpga's project, the regression runs it with that example's two other benches, in the interface and the MCP; in
   isqrt-sim's, with its class-based test bench (`sim/tb_isqrt_cov.sv`, #9116: a class for one call, its argument random
   within a `dist` constraint, its covergroup's bins the argument's ranges and each of the 16 roots, called until its
-  coverage is 100%: in Silinx's simulate() 92 calls at 29230 ns, under the project's seed 161 at 51270 ns, each answer
+  coverage is 100%: 92 calls at 29230 ns, each answer
   checked; the C made wrong, each wrong answer an error), the plan's two items.
   A test bench as a course writes one runs too (#9087, `test/fixtures/uvm-adder-tb.sv`): an
   adder behind an interface given through `uvm_config_db`, a sequence item with field macros, a sequence and its
@@ -2218,7 +2222,8 @@ a formal item, proved (bounded is not done).
 
 The **regression** (`core/regression.js`) runs every check of a project in one run: each plan item's (its test bench, a
 random one once per seed; its proof), then every other test bench of the project once (a module with no ports of a
-simulation file), on the simulation view's sources, Accellera's UVM library before them when a test bench uses it, as Simulate's (#9113: a UVM
+simulation file), on the simulation view's sources, Accellera's UVM library before them when a test bench uses it, as Simulate's, each test
+bench compiled with it only when its hierarchy uses it (#9117) (#9113: a UVM
 test bench is a test bench as any other, its `UVM_ERROR`s its failures). A test bench **passes** when it ends with no error, no failed
 assertion and no line of its own the console shows as an error (a printed `ERROR: …` or a note saying it, #8709); it **ends** when it finishes (`$finish`, `std.env.finish` or `stop`), when nothing is left to happen, or when it
 says its end message (its item's `end`, else "Simulation finished OK" or "TEST PASSED", the examples' and the Test Bench
