@@ -2,7 +2,7 @@
 // Bench… (#1501) above it (nothing under it); a test bench's right-click menu, and the hierarchy's empty space's. Simulate's side
 // panel (web/js/tasks-sim-panel.js) and SSim's tree (web/js/viewers.js) have them.
 
-import { newBench } from './tasks-sim.js';
+import { newBench, simulate } from './tasks-sim.js';
 import { removeItems } from './ui.js';   // (its one Remove, #7625; ui.js's, Node loads it, #7451)
 
 const wizards = () => import('./wizards.js');
@@ -15,6 +15,8 @@ export function benchItems(app, name) {
   const info = () => app.S.modules.find(m => m.name === name);
   const file = () => info()?.file;
   return [
+    // (what a click on its row does, named, #9164: the test bench made the simulation's top, then Simulate Behavioral Model)
+    { label: 'Simulate', action: () => app.setTop(name, true).then(() => simulate(app)) },
     { label: 'Open', action: () => { const i = info(); if (i) app.openFile(i.file, i.line); } },
     { label: 'Rename…', action: () => import('./rename.js').then(r => r.renameDialog(file(), name)) },
     { label: 'Check Syntax', action: () => check(name) },

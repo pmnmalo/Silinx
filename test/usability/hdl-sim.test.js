@@ -80,7 +80,7 @@ for (const lang of ['vhdl', 'verilog']) {
     if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
     // the bench made by the wizard: its line in the console (in the interface's language)
     await testBenchWizard(page, lang);
-    const [made] = await tr(page, [`Test Bench Wizard: created ${S.tb} (${VECTORS} vector(s)) for 'counter' (selected in the Simulation view). Run Simulate Behavioral Model to check the design.`]);
+    const [made] = await tr(page, [`Test Bench Wizard: created ${S.tb} (${VECTORS} vector(s)) for 'counter' (selected in the Simulation tab). Click tb_counter there (or Simulate in its menu) to simulate it and check the design.`]);
     await page.waitConsole(new RegExp(`^${made.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
     // the simulation: the bench passes; the reference, core's simulator on the same files, as long (1 us)
     await simulate(page);

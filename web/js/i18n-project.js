@@ -206,8 +206,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^(.+ Wizard): created (\S+) with (\d+) input\(s\) and (\d+) output\(s\)\.$/, (m, w, p, i, o) => `${t(w)}: criou ${p} com ${i} entrada(s) e ${o} saída(s).`],
   [/^Digital Electronic Circuit Wizard: created (\S+) \((.+), (\d+) part\(s\), (\d+) wire\(s\)\)\.$/, (m, p, a, n, w) => `Assistente de Circuito Eletrónico Digital: criou ${p} (${t(a)}, ${n} peça(s), ${w} fio(s)).`],
   [/^(\S+ Wizard): created (\S+) for '(.+)', (\d+) net\(s\) on pins\.$/, (m, w, p, top, n) => `${t(w)}: criou ${p} para '${top}', ${n} rede(s) em pinos.`],
-  [/^Save as Test Bench: created (?:the test bench (\S+)|(\S+)) from the stimuli of '(.+)' \((\d+) cycle\(s\)\); run Simulate Behavioral Model on (\S+) to check the design\.$/,
-    (m, name, p, mod, n, tb) => `Guardar como Bancada de Teste: criou ${name ? `a bancada de teste ${name}` : p} a partir dos estímulos de '${mod}' (${n} ciclo(s)); execute Simular Modelo Comportamental em ${tb} para verificar o projeto.`],
+  [/^Save as Test Bench: created (?:the test bench (\S+)|(\S+)) from the stimuli of '(.+)' \((\d+) cycle\(s\)\); click (\S+) in the Simulation tab \(or Simulate in its menu\) to simulate it and check the design\.$/,
+    (m, name, p, mod, n, tb) => `Guardar como Bancada de Teste: criou ${name ? `a bancada de teste ${name}` : p} a partir dos estímulos de '${mod}' (${n} ciclo(s)); clique em ${tb} no separador Simulação (ou em Simular no seu menu) para a simular e verificar o projeto.`],
   // (a drawing's signal renamed everywhere, #7644: core/signal-rename.js, core/rename-signal-project.js)
   [/^(Input|Output|Register|Clock|Reset) (\w+) renamed (\w+)(?: \((\d+) uses? renamed\))?(?:; (\d+) other file\(s\) updated: (.+))?$/, (m, r, a, b, n, k, list) =>
     `${SIGNAL_ROLE[r]} ${a} renomead${r === 'Input' || r === 'Output' ? 'a' : 'o'} ${b}${n ? ` (${n} ${n === '1' ? 'uso renomeado' : 'usos renomeados'})` : ''}${k ? `; ${k} outro(s) ficheiro(s) atualizado(s): ${list}` : ''}`],
