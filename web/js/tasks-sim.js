@@ -12,6 +12,10 @@
 import { h } from './ui.js';
 import { simModelsOf } from './tool-descriptors.js';
 import { simChoices, simChoiceLabel } from '../../core/sim-hierarchy.js';   // (relative: tasks.js loads in Node too, #4843)
+import { holdsCircuit } from '../../core/circuit.js';
+import { designState } from './state-design.js';
+
+const BENCH_FILE = 'bench.circ.json';   // (the bench's document, core/bench-doc.js BENCH_PATH)
 import { docsState } from './state-docs.js';
 
 /** SSim's toolbar in its wave window's line, where its name ("Default.wcfg") and the cursor's text were (`tasks`: the
@@ -129,7 +133,8 @@ export function benchSelect(app) {
 export function refreshBench(app) {
   const sel = document.getElementById('task-bench');
   if (!sel || !app?.S.project) return;
-  const { benches, design } = simChoices(app.S.project, app.S.modules);
+  // (a bench with no circuit, a bench of several devices' boards and cables alone, not listed: #9135)
+  const { benches, design } = simChoices(app.S.project, app.S.modules, { benchCircuit: holdsCircuit(designState.viewTexts?.[BENCH_FILE]) });
   const key = JSON.stringify([benches, design, app.S.project.name]);
   if (sel.dataset.key !== key) {
     sel.dataset.key = key;

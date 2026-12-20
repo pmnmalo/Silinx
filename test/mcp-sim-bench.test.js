@@ -77,3 +77,11 @@ test('#9135 new_source test_bench: the bench as its module (New Source\'s Test B
   assert.equal(bad.isError, true);
   assert.match(bad.text, /no module 'nothing' in the project's HDL files$/);
 });
+
+test('#9135 a bench of several devices with no circuit (two FPGAs and their cable): not among the modules to simulate', async () => {
+  await ok('new_project_from_example', { example: 'uart-two-fpga', name: 'two' });
+  const info = await ok('project_info', { project: 'two' });
+  const names = info.data.simulationModules.map((m) => m.module);
+  assert.ok(names.length > 0 && !names.includes('bench'), String(names));
+  assert.doesNotMatch(listLine(info.text), /\(bench\)|\bbench\b/);
+});

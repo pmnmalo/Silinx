@@ -114,7 +114,10 @@ async function simModulesOf(name, pj) {
     const srcs = await viewSourcesOf(name, pj, true), role = f => (pj.files || []).find(x => x.path === f)?.role || 'design';
     mods = projectModulesOf(compile(srcs), srcs).filter(m => m.kind !== 'package').map(m => ({ name: m.name, file: m.file, role: role(m.file) }));
   } catch { return null; }
-  const p = { ...pj, name }, { benches, design } = simChoices(p, mods);
+  // (a bench with no circuit, a bench of several devices' boards and cables alone, not listed)
+  const { holdsCircuit } = await import('../core/circuit.js');
+  const benchCircuit = holdsCircuit(await P.readFile(name, 'bench.circ.json').catch(() => ''));
+  const p = { ...pj, name }, { benches, design } = simChoices(p, mods, { benchCircuit });
   return [...benches.map(n => ({ module: n, name: n, testBench: true })), ...design.map(n => ({ module: n, name: simChoiceLabel(p, mods, n) }))];
 }
 const simModulesLine = list => `  modules to simulate (the Simulation tab's list): ${list.map(m => (m.testBench ? `${m.name} (test bench)` : m.name !== m.module ? `${m.name} (${m.module})` : m.name)).join(', ')}`;
