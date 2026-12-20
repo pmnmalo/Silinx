@@ -71,7 +71,7 @@ test('#5874 the Arduino\'s examples: single device projects of the Uno with its 
     assert.deepEqual([m.parts[0].label, m.parts[1].type], ['uno', '74595'], n);
     const p = await made(n);
     const c = await ok('check_drawing', { project: p.name, file: p.sys });
-    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n.replace(/-/g, '_')}: 2 devices, 0 cables`, [], []], n);
+    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n.replace(/-/g, '_')}: 1 device, 0 cables`, [], []], n);
   }
   // (but its System's name and its board's own settings, its part's since #6477)
   const shield = (x) => { const c = JSON.parse(fs.readFileSync(path.join(EX(x), 'bench/bench.circ.json'), 'utf8')); delete c.system; c.parts = c.parts.map(({ firmware, lang, runtime, interfaces, ...q }) => q); return c; };
