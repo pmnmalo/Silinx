@@ -236,7 +236,8 @@ whose question it answers, never under a name of its own.
   processes: the tree of the project, its device and its top module (the top's whatever the Design page has selected),
   Synthesize, Implement Design and Generate Programming File with their reports, timing, power, the pins, Configure Target
   Device and the rest, each with its state; a bench of several devices' Implement tree (Build Plan, Build All, Program
-  All, each device's); with no top module, why and Set Top Module…. Nothing else (#8444, the maintainer's): no list of the
+  All, each device's); with no top module, why and Set Top Module…; with no device on the bench (a Circuit project's), the
+  reason alone, "Place an FPGA on the bench to implement or program it", with no Set Top Module… (#9162). Nothing else (#8444, the maintainer's): no list of the
   flow's files above them (the constraints and the memory images, under the top, #4609: the Files view's), no Try it
   row, and no state dot on the tab, its tip its name (the implementation's state is the task bar's Implement button's
   dot, its tip the dot's meaning); a tool with no implementation flow (an experimental family) has no Implementation tab, nor

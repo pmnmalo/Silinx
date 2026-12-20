@@ -29,6 +29,7 @@ import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, hl
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
 import { noDevice } from '/core/project-devices.js';
+import { noFlowReason } from './design-only.js';
 import { failedModule, withDrawingErrors } from '/core/drawing-diags.js';
 import { hierarchyDiags } from '/core/top-hierarchy.js';
 import { syncState } from './state-sync.js';
@@ -200,6 +201,10 @@ function drawProcesses() {
 }
 
 function noTopNote() {
+  // (a project with no device on its bench has no flow, whatever its top: the reason, as the menus' items say it, and no
+  // Set Top Module…, #9162)
+  const reason = noFlowReason();
+  if (reason) return h('div', { class: 'task-no-top' }, h('p', {}, reason));
   return h('div', { class: 'task-no-top' },
     h('p', {}, 'No top module is set: the design is implemented from its top module, so set one to see its processes.'),
     h('button', { class: 'btn', type: 'button', onclick: () => chooseTop() }, 'Set Top Module…'));
