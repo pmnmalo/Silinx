@@ -3,7 +3,8 @@
 // project its bench (#6834), its device under it (an FPGA project's), its Design (a Circuit project's, in the tasks' trees),
 // its board (a processor board's single device project's: no shield row), its boards (a multi-device project's, in the
 // System's order, no System row, #6633); each row its name and its meta. Each task's own rows under them. The Simulation
-// tab of an FPGA project and of a Circuit project none (#8875: its test benches alone). In Portuguese too. No warnings.
+// tab of an FPGA project and of a Circuit project the project's row alone (#8875: its test benches under it, #9129). In
+// Portuguese too. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -60,9 +61,10 @@ async function everyMode(page, pt) {
   if (pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   const p = (n) => `${n}${pt ? 'P' : ''}`;
   const own = (n) => `${p(n)}`;   // (the project its bench, #6834; its file its tip, #7593; the tasks' trees' too, #7660)
-  await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], simTree: [], tasks: ['sim', 'impl'] });
-  // (a Circuit project: its modules under the project's row, no Design row; the Simulation tab's test benches alone, #8875)
-  await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [own('VtCircuit')], tree: [], tasks: ['sim'] });
+  await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], simTree: [p('VtFpga')], tasks: ['sim', 'impl'] });
+  // (a Circuit project: its modules under the project's row, no Design row; the Simulation tab the project's row, its test
+  // benches under it, #8875, #9129)
+  await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [own('VtCircuit')], tree: [p('VtCircuit')], tasks: ['sim'] });
   // (a single device project: its shield its Bench, the board under it; no System row, no shield row)
   await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [own('VtBoard'), '  uno (Arduino Uno)'], tree: [p('VtBoard'), '  uno (Arduino Uno)'], tasks: ['sim', 'impl'] });
   // (a System: its Bench the top, no System row (#6633), its boards on it in its order, the Pico first)

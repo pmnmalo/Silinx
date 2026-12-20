@@ -2,8 +2,8 @@
 // (#7593): the project's name, the circuit's icon, its [Circuit] badge (it opens the bench); their rows drawn as the
 // Design pane's (web/js/tree-badges.js): a device's name then its meta ("Basys2" "(xc3s250e-4-cp132)", "uno" "(Arduino
 // Uno)"), no status slot before a hierarchy's row's icon; each row's height, its icon's place at each level and its
-// badge's offset from its name the Design pane's for the same project, measured (a single device's Simulation tab none since
-// #8875: its test benches alone). A single FPGA project (lock-fpga) and a
+// badge's offset from its name the Design pane's for the same project, measured (a single device's Simulation tab the
+// project's row and its test benches under it, no device's row: #8875, #9129). A single FPGA project (lock-fpga) and a
 // multi-device one (uart-avr: no "Bench (bench.circ.json)" row under the project's any more). In Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,9 +42,10 @@ uiTest('#7660 a single FPGA project: each task\'s tree\'s top row the bench, its
   const design = await rows(page, '#hier');
   const top = row(design, 'TreeLock'), dev = row(design, 'Basys2');
   assert.deepEqual(top.slice(1, 3), ['circuit', ['Circuit']]);
-  // (the Simulation tab: its test benches alone, no bench's nor device's row, #8875)
+  // (the Simulation tab: the project's row, the Design pane's, its test benches under it, no device's row, #8875, #9129)
   const sim = await view(page, 'sim');
-  assert.ok(!row(sim, 'TreeLock') && !row(sim, 'Basys2') && sim[0][1] === 'sim', String(sim.map((r) => r[0])));
+  assert.deepEqual(sim[0], top, 'sim: the top row');
+  assert.ok(!row(sim, 'Basys2') && sim[1][1] === 'sim', String(sim.map((r) => r[0])));
   for (const v of ['impl']) {
     const t = await view(page, v);
     // (the bench at the top: its name, icon, badge, row height, icon's place and badge's offset the Design pane's)
