@@ -22,6 +22,8 @@ import { createHistory } from './history.js';
 import { sharedUndo } from './history-shared.js';
 import { riskyReason } from './versions-risky.js';
 import { roleIn, viewHdl } from '/core/view-hdl.js';
+import { simBench } from '/core/circuit.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { isConstraintsFile } from '/core/file-kinds.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
@@ -203,6 +205,17 @@ export function compileProject() {
         setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods0).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: texts }).defs);
       } catch { break; }
     }
+  }
+  // (the bench holding a circuit, a design module of the simulation, #9135: its HDL made in memory as its drawings', not a
+  // part of the circuits; a bench of several devices' is one of the drawings above)
+  const benchText = designState.viewTexts?.[BENCH_PATH];
+  if (simBench(S.project, BENCH_PATH, benchText)) {
+    let r = null;
+    try { r = viewHdl(BENCH_PATH, benchText, { modules: hdlModules || {}, linked: hdlInProject, lang: S.project.preferredLanguage, role: 'design' }); } catch { /* none */ }
+    let hdlNames = Object.keys(hdlModules || {});
+    if (!hdlModules) { try { hdlNames = [...compile(srcs).modules.keys()]; } catch { /* none */ } }
+    const taken = new Set([...hdlNames, ...designState.viewSources.map(v => v.module)].map(n => String(n).toLowerCase()));
+    if (r?.text && !r.errors.length && !taken.has(String(r.module).toLowerCase())) designState.viewSources.push({ path: BENCH_PATH, lang: r.lang, text: r.text, role: 'design', view: true, module: r.module, errors: 0, bench: true });
   }
   noteFailedC(failedC, Object.fromEntries(views.filter(([f]) => isC(f))));
   // the linked drawings that cannot generate their HDL file (errors: a project opened with one, #303), each

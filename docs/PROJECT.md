@@ -586,7 +586,21 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   hierarchy finds (`uutOf`: the instance named `uut` / `dut`, else the highest design module the test bench instantiates).
   The MCP's `project_info` says it as `simulationTree: { top, benches: [{ name, uut, children, device? }] }` (`top`: the
   project's name; `device`: a bench of several devices' test bench's) and its text lines (the project's line, then
-  `tb_clock : clock (test bench)` under it, under each device's line `fpga:`), a Circuit project's too. Which side panel tab a document in front
+  `tb_clock : clock (test bench)` under it, under each device's line `fpga:`), a Circuit project's too.
+  **The bench is a design module of the simulation** (#9135, the maintainer's decision, 2026-12-20; `core/circuit.js`
+  `simBench`, `core/sim-hierarchy.js` `simChoices`): a bench that holds a circuit (an input, an output or an IC: a Circuit
+  project's, a single device's beside its board; a bench of several devices' was a module already) is listed in the
+  Simulation tab's "Select design module to simulate…" (with no test bench; with some, under Design modules), after the
+  top, by the name the Design pane gives it, the project's (its module the circuit's, `bench`); a bench with no circuit
+  is not. Chosen, it is the module to simulate (stimuli drawn in SSim) and the one the project row's `[Add]` makes a test
+  bench for, as a module chosen is (the Test Bench Wizard's Module to test, by default the module chosen to simulate,
+  else the top); its HDL is made in memory, as its drawings' (#8219): no HDL file, no row of its own in the Design pane
+  (the project's row is the bench's, #6834), not in the Implementation view. Its test bench (`tb_bench`, in `sim/`)
+  instantiates `bench` and runs on that HDL. The MCP the same: `project_info`'s `simulationModules` (`[{ module, name,
+  testBench? }]`, the list in order, the bench `{ module: 'bench', name: <project> }`) and its text line `modules to
+  simulate (the Simulation tab's list): <project> (bench)`, `set_top` `sim_top: bench`, `simulate` (its sources the
+  simulation view's, the bench among them) and `test_bench_wizard` (its `module` by default the simulation top when it is
+  a design module, else the top). A bench's drawing still has no HDL test bench (#8219, below). Which side panel tab a document in front
   brings forward, and the main toolbar's and the Start page's project commands, are
   [UI-GUIDELINES.md](UI-GUIDELINES.md)'s.
 * **A test bench's waveform keeps its waves** (#9136; `core/wcfg.js` `ownWcfgPath`, `web/js/sim-wcfg.js`,

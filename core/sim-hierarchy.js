@@ -12,8 +12,12 @@
 //   libSimBenches(lib, { isBench, deviceOf })   the same of a compiled library (each its device, a bench of several devices')
 //   simBenchLines(list, { top })                as text (the MCP's), each test bench naming the module it tests (#8875,
 //                                               #9131: `tb : module`), under the project's line (#9129)
+//   simChoices(project, modules)                the modules Simulate can run (the Simulation tab's list, the MCP's
+//                                               project_info's): the test benches, then the design's, the bench among them
+//   simChoiceLabel(project, modules, name)      a module's name in that list (the bench's the project's, #9135)
 
 import { instanceOrder, instancesOf as instancesOfMod, naturalCompare } from './hier-order.js';
+import { BENCH_PATH } from './bench-doc.js';
 
 const lc = s => String(s ?? '').toLowerCase();
 // an instance a test bench names as its unit under test
@@ -94,4 +98,20 @@ export function simBenchLines(list, { top = null } = {}) {
     for (const c of b.children) add(c, d + 1);
   }
   return top == null ? out : [top, ...out.map(l => `  ${l}`)];
+}
+
+// the bench's module (#9135: the bench that holds a circuit, its HDL made in memory, its file the bench's document)
+const isBench = (modules, n) => modules.some(m => m.name === n && m.file === BENCH_PATH);
+/** A module's name in the Simulation tab's list (#9135): the bench's the Design pane's, the project's (`project`'s name);
+ *  any other its own. `modules` [{ name, file }]. */
+export const simChoiceLabel = (project, modules, n) => (isBench(modules, n) && project?.name ? project.name : n);
+
+/** The modules Simulate can run (#1378, the Simulation tab's list; the MCP's project_info's): the test benches (`role`
+ *  sim), then the design's modules, its top first, then the bench (#9135: a design module of the simulation), the others
+ *  in natural order (#3819); `modules` [{ name, role, file }]. */
+export function simChoices(project, modules = []) {
+  const benches = modules.filter(m => m.role === 'sim').map(m => m.name).sort(naturalCompare);
+  const rank = n => (n === project?.top ? 0 : isBench(modules, n) ? 1 : 2);
+  const design = modules.filter(m => m.role !== 'sim').map(m => m.name).sort((a, b) => rank(a) - rank(b) || naturalCompare(a, b));
+  return { benches, design };
 }

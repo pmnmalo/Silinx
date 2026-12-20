@@ -10,6 +10,7 @@ import { LM75_TEMP } from './circuit-lm75.js';
 import { PIR_HOLD, PIR_RETRIGGER } from './circuit-pir.js';
 import { wireStyleOf } from './wire-style.js';
 import { linkEnd, partNodeProps } from './bench-doc.js';
+import { ownBench } from './project-devices.js';
 import { parseSi, sig3 } from './circuit-analog-parts.js';
 import { scopeSettings } from './circuit-scope.js';
 
@@ -132,6 +133,24 @@ export function circuitPorts(m) {
   }
   return { inputs: ins, outputs: outs };
 }
+
+/** Whether the circuit `m` (its text or its model) holds a circuit: an input (a switch, a button, a clock), an output (an
+ *  LED, a segment) or an IC; false when it cannot be read. A bench that holds one is a design module of the simulation
+ *  (#9135, the maintainer's decision of 2026-12-20: simBench). */
+export function holdsCircuit(m) {
+  if (typeof m === 'string') { try { m = JSON.parse(m); } catch { return false; } }
+  if (!m || typeof m !== 'object') return false;
+  try {
+    const n = normalizeCircuit(m), ports = circuitPorts(n);
+    return ports.inputs.length > 0 || ports.outputs.length > 0 || n.parts.some(p => ['ic', 'drawn', 'model'].includes(partDefOf(p)?.kind));
+  } catch { return false; }
+}
+
+/** Whether `path` (its text `text`) is the bench of the project `pj` simulated as a design module (#9135): its own bench
+ *  (ownBench: not a bench of several devices', a module as its drawings are) that holds a circuit. Its HDL is made in
+ *  memory as its drawings' are (#8219: no HDL file, no row of its own: the project's row is the bench's, #6834): the
+ *  Simulation tab's list, Simulate, the Test Bench Wizard and the MCP's simulate and test_bench_wizard read it. */
+export const simBench = (pj, path, text) => ownBench(pj, path) && holdsCircuit(text);
 
 /** The circuit's counts, as its status line says them: "2 ICs · 3 switches · 2 LEDs · 9 wires". */
 export function circuitCounts(m) {

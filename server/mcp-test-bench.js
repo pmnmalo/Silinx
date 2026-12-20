@@ -16,7 +16,7 @@ export const TEST_BENCH_TOOLS = [
     name: 'test_bench_wizard', title: 'Test Bench Wizard',
     description: 'Make a self-checking test bench of a module, as the Test Bench Wizard does: input vectors applied, the outputs compared with the expected values, each mismatch and TEST PASSED / TEST FAILED reported (run it with simulate). The clock and reset are guessed from the ports or given ("" for none: a combinational test). Given vectors: { inputs: { port: value }, drive: { inout port: value or Z }, expected: { port: value } }, values 0101, 0x1F, d12, - or x a bit not checked; none: a skeleton. expected design: a regression test.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, module: STR('The module to test (default: the project\'s top).'), name: STR('The test bench\'s name (default tb_<module>).'),
+      project: PROJECT, module: STR('The module to test, the bench (its circuit) too (default: the simulation top when a design module, else the top).'), name: STR('The test bench\'s name (default tb_<module>).'),
       language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s five (#6801, #8034): project (the Preferred Language, the default), vhdl-93, vhdl-2008, verilog or systemverilog; vhdl and verilog as before.' }, location: STR('Its folder (default sim).'),
       clock: STR('The clock port, or "" for none (default: guessed).'), period_ns: { type: 'number', description: 'The clock\'s period (default 20 ns).' },
       reset: STR('The reset port, or "" for none (default: guessed).'), reset_active: { type: 'string', enum: ['1', '0'], description: 'The reset\'s active level (default: guessed).' },
@@ -43,12 +43,15 @@ export const TEST_BENCH_TOOLS = [
       const { reservedError } = await import('../core/reserved.js');
       const { typeText } = await import('../core/type-text.js');
       // the design sources (the drawings' HDL among them), as the wizard's
-      const design = (await viewSourcesOf(name, pj, false)).filter(s => (s.role || 'design') === 'design');
+      // (the bench that holds a circuit among them, #9135)
+      const design = (await viewSourcesOf(name, pj, false, null, { bench: true })).filter(s => (s.role || 'design') === 'design');
       const lib = compile(design);
       // (a circuit's ICs' modules are the circuit's, not modules to test, #4216)
       const mods = (await import('../core/circuit-modules.js')).projectModulesOf(lib, design).filter(m => m.kind !== 'package');
       if (!mods.length) throw toolError('The project has no design modules to test.');
-      const uut = mods.find(m => m.name.toLowerCase() === String(a.module ?? pj.top ?? '').toLowerCase()) || (a.module ? null : mods[0]);
+      // (by default the design module chosen to simulate, the bench too, as the Simulation tab's [Add], #9135, else the top)
+      const same = n => m => m.name.toLowerCase() === String(n ?? '').toLowerCase();
+      const uut = mods.find(same(a.module ?? (pj.simTop && mods.some(same(pj.simTop)) ? pj.simTop : pj.top))) || (a.module ? null : mods[0]);
       if (!uut) throw toolError(`no design module '${a.module}' in the project`);
       // (a bench has no HDL test bench, #8219)
       const B = await import('../core/bench-hdl.js');

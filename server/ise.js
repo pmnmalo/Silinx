@@ -11,7 +11,7 @@
 // runImplementation() runs run.sh in the configured toolchain mode (local/docker/ssh) inside a
 // job, then parses the reports into build/reports.json.
 
-import { benchFileOf } from '../core/bench-doc.js';
+import { benchFileOf, BENCH_PATH } from '../core/bench-doc.js';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
@@ -364,6 +364,7 @@ import { inCpuNode } from '../core/drawing-code.js';
 import { blackboxesIn, blackboxModels } from '../core/c-blackbox.js';
 import { modulesFromLibrary } from '../core/schdoc.js';
 import { ownBench } from '../core/project-devices.js';
+import { simBench } from '../core/circuit.js';
 
 // whether a path is in the project's System's CPU nodes' folders (core/drawing-code.js inCpuNode), its System document
 // read from the disk
@@ -376,15 +377,18 @@ async function cpuNodeOf(project, projectDir, disk) {
 /**
  * The project's drawn sources without an HDL file (schematics, ASM charts, state diagrams, truth
  * tables, #177): their HDL made for the build, [{ path, lang, text, module, errors }]. hdl: the
- * project's HDL sources [{ path, lang, text }] (the schematics' module symbols).
+ * project's HDL sources [{ path, lang, text }] (the schematics' module symbols). bench: the bench that holds a circuit
+ * too, a design module of the simulation (#9135, core/circuit.js simBench).
  */
-export async function viewSources(project, projectDir, hdl = []) {
+export async function viewSources(project, projectDir, hdl = [], { bench = false } = {}) {
   const out = (project.excluded || []);
   const disk = await walkFiles(projectDir);
   // (.c too: #1531; not a System's CPU node's C sources and drawings: its board's program, #5486)
   const cpu = await cpuNodeOf(project, projectDir, disk);
-  // (nor a Circuit or an FPGA project's bench: a drawing alone, #6834)
-  const views = disk.filter(f => isGeneratedSource(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !ownBench(project, f));
+  // (nor a Circuit or an FPGA project's bench: a drawing alone, #6834; but in the simulation's when it holds a circuit, #9135)
+  const simBenchOf = async f => { try { return simBench(project, f, await fs.readFile(path.join(projectDir, f), 'utf8')); } catch { return false; } };
+  const ownOut = bench && disk.includes(BENCH_PATH) && await simBenchOf(BENCH_PATH) ? () => false : f => ownBench(project, f);
+  const views = disk.filter(f => isGeneratedSource(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !ownOut(f));
   if (!views.length) return [];
   // (a drawing whose HDL file is gone, deleted or removed from the project, is one without it: #231)
   const inProject = new Set((project.files || []).map(f => f.path).filter(f => disk.includes(f)));

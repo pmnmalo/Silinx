@@ -177,3 +177,36 @@ uiTest('#8875 a bench of several devices: its FPGA\'s test benches under its row
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
 });
+
+// #9135 (the maintainer's decision): the bench is a design module of the simulation: a Circuit project's (the example
+// gates-circuit) listed in the Simulation tab's "Select design module to simulate…" by the Design pane's name (the
+// project's); chosen, it is simulated (its HDL made in memory, no file), and the project row's [Add] makes its test bench
+uiTest('#9135 the Simulation tab: a Circuit project\'s bench among the design modules to simulate, by the project\'s name; simulated; the [Add] wizard\'s module; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'GatesSim', template: 'gates-circuit' });
+  await tasksInterface(page);
+  await page.openProject('GatesSim');
+  await task(page, 'sim');
+  await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-choice')?.getClientRects().length > 0, [], { what: 'the prompts' });
+  const options = () => page.eval(() => [...document.getElementById('task-bench').options].map((o) => [o.value, o.textContent]));
+  assert.deepEqual(await options(), [['', 'Select design module to simulate...'], ['bench', 'GatesSim']]);
+  // (no HDL file made of it, no Design pane row of its own: the project's row is the bench's)
+  assert.deepEqual(await page.eval(() => window.SilinxApp.S.project.files.map((f) => f.path)), []);
+  // in Portuguese: its name as it is
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor(() => document.querySelector('#task-sim-tab .tab-lbl')?.textContent === 'Simulação', [], { what: 'Portuguese' });
+  assert.deepEqual((await options())[1], ['bench', 'GatesSim']);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  // chosen: the module the project row's [Add] makes a test bench for
+  await page.eval(() => { const s = document.getElementById('task-bench'); s.value = 'bench'; s.dispatchEvent(new Event('change')); });
+  await page.waitFor(() => window.SilinxApp.S.project.simTop === 'bench', [], { what: 'the bench chosen' });
+  await page.click('#task-sim-panel li.task-sim-top > .row .row-tag');
+  await page.waitDialog('Test Bench Wizard');
+  assert.match(await page.eval(() => [...document.querySelectorAll('.dialog select')].find((s) => [...s.options].some((o) => o.value === 'bench'))?.selectedOptions[0]?.textContent ?? ''), /^bench\b/);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  // with the model chosen: simulated, its ports the circuit's switches and LED
+  await page.eval(() => { const s = document.getElementById('task-model'); s.value = ''; s.dispatchEvent(new Event('change')); });
+  await page.waitFor(() => window.Silinx.active?.title === 'SSim (bench)' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim of the bench', timeout: 120000 });
+  assert.deepEqual(await page.eval(() => window.SilinxApp.S.project.files.map((f) => f.path)), []);
+  await noWarnings(page);
+});
