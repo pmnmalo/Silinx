@@ -182,8 +182,8 @@ the code and the lessons learnt.
   on main when its code changed, and at a release; each open alert becomes an issue, #2021), Dependabot's alerts report a dependency with a known vulnerability, and CI scans the
   tagged commit's history for
   private data (`scripts/check-private-data.mjs --history`, HEAD's history only, #555; a harmless match goes to its `ALLOW` list with its reason).
-  The ISE tests (nightly) and the quality comparison against
-  XST (weekly) run on a self-hosted runner, only when main changed since their last run.
+  The ISE tests (nightly; the Vivado tests in Wednesday's run, #9222) and the quality comparison against
+  XST (weekly) run on a self-hosted runner, only when their inputs changed.
 - **The changelog**: every change adds its own fragment, `changes/<issue>-<slug>.md`, and never edits
   CHANGELOG.md (whose edits made every pull request conflict): an optional "In short:" list (what users
   notice) and the "In detail:" list (the change, with its issue number). The format is in
