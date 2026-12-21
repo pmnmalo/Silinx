@@ -2,7 +2,7 @@
 // Identify (#8232): which physical board is which, among the connected boards of a device's kind. Its dialog lists them
 // (GET /projects/:p/identify: numbered, each with the device it is matched to now and the sign it gives), each with a
 // Show Sign button (an FPGA board loaded with Silinx's identifying design: its LEDs blinking its number, its display showing
-// "b N"; an Arduino reset; an STM32 board's LED blinking its number; the job's lines in the console as a run of their own) and a choice; This One stores the one chosen as the
+// "b N"; an Arduino reset; an STM32 board's LED blinking its number; an Explorer 16/32's PIC24 reset by its PKOB4, #8492; the job's lines in the console as a run of their own) and a choice; This One stores the one chosen as the
 // device's board on this computer (PUT /projects/:p/board-serial), so Program takes it without asking. Opened from
 // Program's Choose the Board, from Properties' USB serial and from a board's context menu on the bench. A device whose
 // boards give no sign (an MSP430 LaunchPad's, a Pico's…) still lists them, said why. In the browser edition the boards
@@ -22,6 +22,8 @@ const NOTES = {
   fpga: 'Show Sign loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.',
   reset: 'Show Sign resets that board: its sketch starts again, its flash untouched.',
   openocd: 'Show Sign halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.',
+  // (an Explorer 16/32's, #8492: its PKOB4 holds its PIC24 in reset, then releases it)
+  ipecmd: 'Show Sign holds that board\'s PIC24 in reset a moment, then releases it: its program starts again (its LEDs and LCD restart), its flash untouched.',
 };
 NOTES.stlink = NOTES.openocd;   // (the browser edition's, through its ST-Link)
 

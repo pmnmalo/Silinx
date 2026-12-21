@@ -5,7 +5,8 @@
 // first, each node's bitstream over JTAG by the board's programmer (server/programmer.js programJob, its board picked by
 // its serial number where the tool can), then the Arduinos, each .hex by arduino-cli upload (avrdude) on its board's
 // serial port; an STM32's by OpenOCD over its ST-Link (core/stm32-openocd.js, #6647); an MSP430 LaunchPad's by mspdebug
-// or MSP430Flasher over its eZ-FET (server/msp430-program.js, #6648); a CircuitPython node's program
+// or MSP430Flasher over its eZ-FET (server/msp430-program.js, #6648); a PIC24's by MPLAB IPE's ipecmd over its board's
+// PKOB4 (server/pic24-program.js, #8492); a CircuitPython node's program
 // copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697); a
 // micro:bit's .hex to its MICROBIT drive (server/microbit-drive.js, #6646); a MicroPython node's program as main.py over
 // its board's raw REPL, through arduino-cli's monitor (server/repl-program.js, #8945).
@@ -27,7 +28,7 @@ import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/bench-usb.js';
 
 // a failed step's programmer by the plan's (its own name when the step said none, #6651)
-const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', mspdebug: 'mspdebug or MSP430Flasher (eZ-FET)', microbit: 'a copy to MICROBIT', repl: 'its raw REPL (arduino-cli monitor)' };
+const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', mspdebug: 'mspdebug or MSP430Flasher (eZ-FET)', pickit: 'MPLAB IPE (ipecmd)', microbit: 'a copy to MICROBIT', repl: 'its raw REPL (arduino-cli monitor)' };
 
 const running = new Map();   // project -> job id
 
@@ -54,6 +55,11 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   if (steps.some(x => x.programmer === 'mspdebug' && !x.refused)) {
     const t = await (await import('./msp430-program.js')).detectMsp430Programmer();
     for (const x of steps) if (x.programmer === 'mspdebug') x.tool = { name: t.name, available: t.available, reason: t.reason };
+  }
+  // (a PIC24's: whether this computer's MPLAB IPE (ipecmd) programs it, #8492)
+  if (steps.some(x => x.programmer === 'pickit' && !x.refused)) {
+    const t = await (await import('./pic24-program.js')).detectIpecmd();
+    for (const x of steps) if (x.programmer === 'pickit') x.tool = { name: 'ipecmd', available: t.available, reason: t.reason };
   }
   return { sys, devices, steps };
 }
@@ -168,7 +174,8 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
         r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s)
           : s.programmer === 'microbit' ? await copyMicrobit(t, name, n, s) : s.programmer === 'stlink' ? await programStlink(t, name, n, s)
             : s.programmer === 'mspdebug' ? await (await import('./msp430-program.js')).programMsp430(t, name, n, s)
-              : s.programmer === 'repl' ? await (await import('./repl-program.js')).programRepl(t, name, n, s) : await uploadMcu(t, name, n, s);
+              : s.programmer === 'pickit' ? await (await import('./pic24-program.js')).programPic24(t, name, n, s)
+                : s.programmer === 'repl' ? await (await import('./repl-program.js')).programRepl(t, name, n, s) : await uploadMcu(t, name, n, s);
         programmed.push(s.id);
         r.status = 'programmed';
         j.log(`${s.id}: programmed.`);

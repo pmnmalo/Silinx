@@ -17,7 +17,7 @@ import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
 import { localSerials, setLocalSerial } from './board-serials.js';
-import { matchBoards, nodeUsbIds, withSerials, deviceText, boardKey } from '../core/bench-usb.js';
+import { matchBoards, nodeUsbIds, withSerials, deviceText, boardKey, fitsUsbId as fits } from '../core/bench-usb.js';
 import { toolBoard } from '../core/bench-program.js';
 import { nodeBoard } from '../core/bench-fpga-project.js';
 import { mcuBoard } from '../core/bench-doc.js';
@@ -30,7 +30,6 @@ import { NODE_FIELDS } from '../core/bench-node.js';
 
 // a candidate's serial number as its lines say it
 const said = c => (c.device.serial ? ` (serial ${c.device.serial})` : '');
-const fits = (d, id) => d.vendor === id.vendor && (!id.product || d.product === id.product);
 
 // the project's System, this computer's serial numbers in it, and its node `id` (an FPGA's or a microcontroller's)
 async function systemNode(name, id) {

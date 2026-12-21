@@ -146,7 +146,7 @@ test('#8232 the browser: two Nucleos, board 2\'s LD2 blinking twice a round thro
   assert.equal((await signal('nu', 'nucleo', 1)).status, 'ok');
 });
 
-test('#8232 the browser: an Arduino\'s and an MSP430 LaunchPad\'s refused; an untrusted project, no WebUSB said', async () => {
+test('#8232 the browser: an Arduino\'s, an MSP430 LaunchPad\'s and an Explorer 16/32\'s (#8492) refused; an untrusted project, no WebUSB said', async () => {
   const { I, signal } = browser({ id: await loaded('id'), msp: await processor('msp', 'msp-exp430g2et') }, []);
   const uno = await I.identifyCandidates('id', 'uno');
   assert.deepEqual([uno.how, uno.add, uno.candidates], [null, null, []]);
@@ -155,6 +155,11 @@ test('#8232 the browser: an Arduino\'s and an MSP430 LaunchPad\'s refused; an un
   const mspNode = await I.identifyCandidates('msp', 'x').catch(e => e.message.match(/\((\w+)\)$/)[1]);
   const msp = await I.identifyCandidates('msp', mspNode);
   assert.equal(msp.refused, 'mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one MSP-EXP430G2ET at a time');
+  // (an Explorer 16/32's PKOB4: its protocol Microchip's own, no browser reaches it, #8492)
+  const ex = browser({ ex: await processor('ex', 'explorer-1632') }, []);
+  const pic = await ex.I.identifyCandidates('ex', 'pic');
+  assert.deepEqual([pic.how, pic.refused, pic.add], [null, 'the browser edition reaches no PKOB4 (its protocol is Microchip\'s own): identify its boards from the local server, with MPLAB IPE', null]);
+  assert.equal((await ex.signal('ex', 'pic', 1)).error, `pic: ${pic.refused}`);
   await assert.rejects(I.identifyCandidates('id', 'nope'), { message: 'no device \'nope\' with a board in the project \'id\' (uno, fpga)' });
   // (an untrusted project's)
   const id = await loaded('id');

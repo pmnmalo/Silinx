@@ -24,7 +24,7 @@ export const SYSTEM_PT = {
   'Every device (Program All)': 'Todos os dispositivos (Programar Tudo)',   // (Program's choice of a device, #7925: web/js/program-choose.js)
   'Program All': 'Programar Tudo', 'Program Node': 'Programar Nó', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
   // (an STM32 board programmed from the browser, #6647: web/js/bench-program-ui.js, web/js/bench-stm32-program.js)
-  'Program the FPGA': 'Programar a FPGA', 'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
+  'Program the FPGA': 'Programar a FPGA', 'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Program the PIC24 Board': 'Programar a Placa PIC24', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
   'its serial bootloader (Web Serial)…': 'o seu bootloader série (Web Serial)…',
   'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.': 'O seu bootloader série: um adaptador USB-série em PA9 e PA10, o seu jumper BOOT0 a 1 e o seu reset premido.',
   'No connected board was found by the local server.': 'O servidor local não encontrou nenhuma placa ligada.',   // (an Arduino over Web Serial, #5448)
@@ -247,7 +247,9 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): download its (\S+) to load it with UniFlash\?$/, '$1: descarregar o seu $2 para o carregar com o UniFlash?'],
   [/^(.+): (\S+): the local server cannot program it: (.+)$/, '$1: $2: o servidor local não a pode programar: $3'],
   [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
-  [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],
+  // (a PIC24's Program, #8492: its .hex offered for MPLAB IPE where Silinx cannot reach its PKOB4)
+  [/^(\S+): download its (\S+) to load it with MPLAB IPE\?$/, '$1: descarregar o seu $2 para o carregar com o MPLAB IPE?'],
+  [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): load its (\S+) with MPLAB IPE, or program it from the local server$/, 'a edição de browser não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): carregue o seu $1 com o MPLAB IPE, ou programe-o a partir do servidor local'],
   [/^(\S+): it has no program \(a \.py of its folder, its Program\)$/, '$1: não tem programa (um .py da sua pasta, o seu Programa)'],
   // (an FPGA node's model, #5612)
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],

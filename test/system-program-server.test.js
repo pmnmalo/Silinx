@@ -209,7 +209,7 @@ test('#6236 programPlan refuses an untrusted project (the plan the browser\'s We
   assert.deepEqual(plan.steps.map(s => [s.id, s.refused ?? null, s.warning ?? null]), [['uno', null, null]]);
 });
 
-test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark) by check_system; the PIC24\'s Program Node refused, its tip\'s text', { skip: POSIX_ONLY }, async () => {
+test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark) by check_system; the PIC24\'s Program Node with no board for it (#8492)', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
   // (its PIC24's .hex given: no program to build, #5932, the programming this test is about; the assembly's, #7787, #7898)
   await asAssembly(P, 'pic', 'uart-fpga-pic24', 'lcd_uart');
@@ -220,7 +220,8 @@ test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark
   boards([ADEPT], []);
   const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pic', node: 'pic' });
   assert.equal(r.isError, true);
-  assert.deepEqual(r.data.errors, ['pic: not programmed: a PIC24 is not programmed by Silinx yet: load its pic/build/lcd_uart.hex with MPLAB IPE', 'the device(s) pic not programmed']);
+  // (a PIC24 programmed by MPLAB IPE since #8492: no PKOB4 connected, said)
+  assert.deepEqual(r.data.errors, ['pic: not programmed: no board connected for it (Explorer 16/32, USB 04d8)', 'the device(s) pic not programmed']);
   assert.deepEqual(r.data.warnings, []);
 });
 

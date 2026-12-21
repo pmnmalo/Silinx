@@ -45,7 +45,8 @@ test('#5489 each node\'s USB ids: its board\'s (the FPGA board\'s programmer, th
   assert.deepEqual(nodeUsbIds({ ...FPGA, board: 'ulx3s', variant: undefined }), [{ vendor: '0403', product: '6015' }], 'the ULX3S\'s FT231X');
   assert.deepEqual(nodeUsbIds(UNO), MCU_USB['arduino-uno']);
   assert.deepEqual(nodeUsbIds(NANO).map(usbIdText), ['0403:6001', '1a86:7523']);
-  assert.deepEqual(nodeUsbIds({ ...UNO, board: 'explorer-1632' }), [{ vendor: '04d8', product: null }]);
+  // (its PKOB4: any Microchip product but the MCP2221A's, its USB-UART, #8492)
+  assert.deepEqual(nodeUsbIds({ ...UNO, board: 'explorer-1632' }), [{ vendor: '04d8', product: null, not: ['00dd'] }]);
   assert.deepEqual(nodeUsbIds({ ...NANO, usb: { vendor: '10c4', product: 'ea60' } }), [{ vendor: '10c4', product: 'ea60' }], 'its own');
   assert.deepEqual(nodeUsbIds({ ...FPGA, board: 'nope' }), []);
   // (#8485: a board whose USB the browser does not drive, its own programmer's ids, never the Adept's; an external cable's: none)

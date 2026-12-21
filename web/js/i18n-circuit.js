@@ -8,6 +8,7 @@ export const CIRCUIT_PT = {
   'Use it, and store it as its board on this computer?': 'Usá-la, e guardá-la como a sua placa neste computador?',
   'Show Sign loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.': 'Mostrar Sinal carrega o desenho de identificação do Silinx na FPGA dessa placa (não na sua flash): programe-a de novo depois.',
   'Show Sign resets that board: its sketch starts again, its flash untouched.': 'Mostrar Sinal reinicia essa placa: o seu sketch arranca de novo, a sua flash intacta.',
+  'Show Sign holds that board\'s PIC24 in reset a moment, then releases it: its program starts again (its LEDs and LCD restart), its flash untouched.': 'Mostrar Sinal mantém o PIC24 dessa placa em reset por um momento e depois liberta-o: o seu programa arranca de novo (os seus LEDs e LCD reiniciam), a sua flash intacta.',
   'Show Sign halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.': 'Mostrar Sinal para o programa dessa placa uns segundos para piscar o seu LED, e depois corre-o de novo: a sua flash intacta.',
   'its board told apart from another of the same kind, on this computer': 'a sua placa distinguida de outra do mesmo tipo, neste computador',
   'Which connected board is which: each gives a sign, the one chosen stored': 'Qual placa ligada é qual: cada uma dá um sinal, a escolhida é guardada',
@@ -645,6 +646,9 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^\(now (\w+)'s\)$/, '(agora de $1)'],
   [/^mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one (.+) at a time$/, 'o mspdebug e o MSP430Flasher não escolhem um eZ-FET pelo seu número de série: ligue uma $1 de cada vez'],
   [/^its sign needs OpenOCD on the local server: (.+)$/, 'o seu sinal precisa do OpenOCD no servidor local: $1'],
+  // (an Explorer 16/32's, #8492: its PKOB4 by MPLAB IPE's ipecmd)
+  [/^its sign needs MPLAB IPE on the local server: (.+)$/, 'o seu sinal precisa do MPLAB IPE no servidor local: $1'],
+  [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): identify its boards from the local server, with MPLAB IPE$/, 'a edição de browser não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): identifique as suas placas a partir do servidor local, com o MPLAB IPE'],
   [/^Identify (\w+): no (.+) connected$/, 'Identificar $1: nenhuma $2 ligada'],
   [/^Identify (\w+): (.+)$/, (m, n, r) => `Identificar ${n}: ${t(r)}`],
   // (the component view's status line, #6590, its singulars and plurals, #6718)

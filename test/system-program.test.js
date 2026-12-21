@@ -41,8 +41,9 @@ test('#5489 the refusals and warnings: no board, two boards, not built, out of d
   assert.equal(nb.choose, undefined, 'not a board\'s problem');
   assert.deepEqual([od.refused, od.warning], [null, 'out of date (uno/hello.ino changed since its last build): its last build is programmed']);
   const pic = { nodes: [entry('pic', 'mcu', { programmer: 'pickit', image: 'pic/blink.hex', state: 'given' }), entry('py', 'mcu', { programmer: 'repl', image: null, state: 'nothing to build' }), entry('t', 'mcu', { programmer: 'avrdude', state: 'not buildable', reason: 'no sketch in its folder t/' })] };
+  // (a PIC24's by MPLAB IPE since #8492: refused only as any node, here no board for it)
   assert.deepEqual(steps([], {}, pic).map(stepLine), [
-    'pic: not programmed: a PIC24 is not programmed by Silinx yet: load its pic/blink.hex with MPLAB IPE',
+    'pic: not programmed: no board for it',
     'py: not programmed: it has no program (a .py of its folder, its Program)',
     't: not programmed: it cannot be programmed: no sketch in its folder t/']);
   // (an Uno seen by the system with no serial port: arduino-cli's list did not give one)
@@ -51,8 +52,8 @@ test('#5489 the refusals and warnings: no board, two boards, not built, out of d
 });
 
 test('#5581 programRefusal: why a plan\'s entry is not programmed (the Implement tree\'s tip of a disabled Program Node), or null', () => {
-  assert.equal(programRefusal({ programmer: 'pickit', image: 'pic/blink.hex' }), 'a PIC24 is not programmed by Silinx yet: load its pic/blink.hex with MPLAB IPE');
-  assert.equal(programRefusal({ programmer: 'pickit', image: null }), 'a PIC24 is not programmed by Silinx yet: load its .hex with MPLAB IPE');
+  // (a PIC24's programmed by MPLAB IPE's ipecmd, #8492: its refusal lifted)
+  assert.equal(programRefusal({ programmer: 'pickit', image: 'pic/blink.hex', state: 'given' }), null);
   // (#8945: a MicroPython node programmed over its raw REPL, refused only with no program)
   assert.equal(programRefusal({ programmer: 'repl' }), 'it has no program (a .py of its folder, its Program)');
   assert.equal(programRefusal({ programmer: 'repl', image: 'pico/main.py', state: 'nothing to build' }), null);
@@ -88,12 +89,12 @@ test('#6651 Program All\'s summary: a line a node, programmed, failed or not pro
   assert.deepEqual(summaryLines([
     { id: 'fpga', status: 'programmed', image: 'build/nodes/fpga/build/uart.bit', programmer: 'djtgcfg', board: 'USB 1443:0007, serial D1', error: null },
     { id: 'uno', status: 'failed', image: 'uno/hello.hex', programmer: 'arduino-cli upload', board: null, error: 'arduino-cli upload failed (exit code 1)' },
-    { id: 'pic', status: 'refused', image: null, programmer: null, board: null, error: 'a PIC24 is not programmed by Silinx yet' },
+    { id: 'pic', status: 'refused', image: null, programmer: null, board: null, error: 'no board connected for it' },
   ]), [
     'Program summary (each board in turn):',
     '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1',
     '  uno: failed, uno/hello.hex by arduino-cli upload: arduino-cli upload failed (exit code 1)',
-    '  pic: not programmed: a PIC24 is not programmed by Silinx yet',
+    '  pic: not programmed: no board connected for it',
   ]);
   assert.deepEqual(summaryLines([]), []);
 });

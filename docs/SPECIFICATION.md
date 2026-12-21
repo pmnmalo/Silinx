@@ -186,8 +186,8 @@ editor (#6590): its components and its parts and wires. The System editor, the l
 
 - Each device has its toolchain and its programmer (`core/bench-plan.js`, below): JTAG for an FPGA; avrdude (STK500) for the
   Arduino; OpenOCD for the STM32; mspdebug or MSP430Flasher for the MSP430; a copy to its drive for CircuitPython and the
-  micro:bit; the raw REPL for a MicroPython device (the ESP32, the Pico, the Pico 2, #8945). A PIC24 is not programmed by
-  Silinx yet, said (`core/bench-program.js` programRefusal: its `.hex` loaded with MPLAB IPE).
+  micro:bit; the raw REPL for a MicroPython device (the ESP32, the Pico, the Pico 2, #8945); MPLAB IPE's `ipecmd` over the
+  board's PKOB4 for the PIC24 (#8492).
 - The order: the FPGAs first, then the MCUs leave reset in sync.
 - Boards are told apart by their USB id (vendor, product, serial number), each matched to its device.
 - **Program All** and **Program Node**, one line a device in the console (`uno: programmed.`); the MCP's
@@ -887,12 +887,27 @@ it needs the emulation.
   ISE machine (#5482: compiling a PIC24 device's firmware, below).
 - **MPLAB X's simulator is the oracle** (#5483): the same `.hex` in both, compared trace by trace, as ISE is the open
   toolchain's.
+- **Programming** (#8492, `core/pic24-program.js`, `server/pic24-program.js`): Program All and Program program the
+  device's `.hex` over the board's on-board debugger, its PKOB4 (PICkit On Board 4), by the user's MPLAB IPE, its command
+  line `ipecmd`: `-TPPKOB4 -TS<serial> -P24FJ1024GB610 -M -F<hex> -Y -OL` (its PKOB4 picked by its USB serial number;
+  the whole device programmed, verified, released from reset to run); a PKOB4 with no serial number, the first ipecmd
+  finds (a NOTE says so). `config.json`'s `paths.ipecmd` names it, else the PATH's `ipecmd.sh` / `ipecmd`, else the newest
+  of MPLAB X's install folders (`/Applications/microchip/mplabx/<version>/mplab_platform/bin/`, `/opt/microchip/mplabx/…`,
+  `C:\Program Files\Microchip\MPLABX\…`); Silinx never installs it. Its lines in the console, its errors said with
+  what to do (`… (no PKOB4 found: is the board connected, and not used by another program, MPLAB X or MPLAB IPE?)`,
+  `… (the PKOB4 found no PIC24: is the board powered and its PIM in place?)`, a verify that fails). With no ipecmd the
+  local server's Program says why and offers the `.hex` to load with MPLAB IPE (**Program the PIC24 Board**). A browser
+  does not reach the PKOB4: its protocol is Microchip's own and not published (its CMSIS-DAP mode serves AVR and SAM
+  parts, not a PIC24's ICSP), so the browser edition's Program refuses it (`the browser edition reaches no PKOB4 (its
+  protocol is Microchip's own): load its … with MPLAB IPE, or program it from the local server`) and offers its `.hex`.
+  MCP: `program_board` with `device`, its Identify (`identify`); `toolchain_info` says whether ipecmd is there.
 - **Its device** (#5484): the Explorer 16/32 is a microcontroller's board of the bench (`explorer-1632`, `core/bench-doc.js`
   MCU_BOARDS: the PIC24FJ1024GB610, its 84 port pins RA0–RG15 at 3.3 V, its UART the USB-UART's pins, TX RF5 and RX
   RF4, whichever UART module the program maps there through PPS). Its engine (`core/bench-sim-pic24.js`) is
   silinx-pic24's `Pic24Node` with the board around it (`Explorer1632`: the buttons' pull-ups, the potentiometer, the
   temperature sensor, the LCD, the EEPROM), behind the device contract (`pic24Contract`, its fidelity notes); its firmware
-  is a `.hex` (no `.elf`). The Parts panel's **Explorer 16/32** places one on the bench; the check warns of a 5 V output on its 3.3 V
+  is a `.hex` (no `.elf`). Its board is matched by its PKOB4's USB id (Microchip's vendor 04d8, any product but the
+  MCP2221A's 00dd, its USB-UART, #8492). The Parts panel's **Explorer 16/32** places one on the bench; the check warns of a 5 V output on its 3.3 V
   inputs as on an FPGA's; a bench's UART cable takes the USB-UART's place (a terminal device is the computer on its USB).
   Its SPI and I²C cables (#6074) are the PIC24 the master, as the Arduino's: an SPI interface is one of its mikroBUS
   sockets' (`mikroBUS_A`: SCK RG6, MOSI RG8, MISO RG7, SS RG9; `mikroBUS_B`: SCK RB0, MOSI RF8, MISO RD2, SS RB2),
@@ -2983,7 +2998,8 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   number where the tool can (djtgcfg's `-d SN:<serial>`, openFPGALoader's `--ftdi-serial`; else the first board the
   tool finds, said); then an Arduino's `.hex` by `arduino-cli upload --verify` (avrdude) on its board's serial port, an
   STM32's by the user's OpenOCD over its ST-Link (#6647, `core/stm32-openocd.js`), an MSP430 LaunchPad's by mspdebug or
-  MSP430Flasher over its eZ-FET (#6648, `server/msp430-program.js`), a CircuitPython device's program copied onto its
+  MSP430Flasher over its eZ-FET (#6648, `server/msp430-program.js`), a PIC24's by MPLAB IPE's `ipecmd` over its board's
+  PKOB4 (#8492, `server/pic24-program.js`), a CircuitPython device's program copied onto its
   Pico's CIRCUITPY drive (#5697, `server/circuitpy-copy.js`) and a micro:bit's `.hex` onto its MICROBIT drive (#6646,
   `server/microbit-drive.js`), and a MicroPython device's program over its board's raw REPL (#8945, `core/raw-repl.js`,
   `server/repl-program.js`): its board matched by its USB id (MicroPython's 2e8a:0005 on the RP2040 and the RP2350; an
@@ -3006,7 +3022,7 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   the board (**Choose the Board**'s **Web Serial…**, as an Arduino's); its programmer `its raw REPL (Web Serial)`. Its
   tests run on a simulated MicroPython board (`core/raw-repl-sim.js`), never a real one.
   A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
-  pick an override of the match; Skip: not programmed). A device not built and a PIC24 (MPLAB IPE with its `.hex`) are not
+  pick an override of the match; Skip: not programmed). A device not built is not
   programmed, said; one out of date is programmed, warned. One line a device in the
   console, each programmer's own lines as it says them (arduino-cli's too, #6651), then the summary (#6651,
   `summaryLines`: `Program summary (each board in turn):`, a line a device: `fpga: programmed, <bit> by djtgcfg on <board>`,
@@ -3107,10 +3123,15 @@ chosen as the device's board on this computer, so Program takes it without askin
   PC13, active low), by the user's OpenOCD over its ST-Link picked by its serial number (`adapter serial`): its program
   halted, its LED blinked N times, three rounds, by writes to its port's registers, then reset and run again; no OpenOCD
   refused (`its sign needs OpenOCD on the local server: …`). An MSP430 LaunchPad's refused: `mspdebug and MSP430Flasher
-  cannot pick an eZ-FET by its serial number: connect one MSP-EXP430G2ET at a time`; the other boards' (a Pico's, an
-  ESP32's, a micro:bit's, the Explorer 16/32's) listed, `the Raspberry Pi Pico gives no Identify sign yet: tell its boards
-  apart by their serial numbers or ports`. The dialog says what Show Sign does to each kind (`Show Sign resets that board: its
-  sketch starts again, its flash untouched.`).
+  cannot pick an eZ-FET by its serial number: connect one MSP-EXP430G2ET at a time`. An Explorer 16/32's (#8492), by the
+  user's MPLAB IPE (`ipecmd -TPPKOB4 -TS<serial> -P24FJ1024GB610 -OL`) over its PKOB4 picked by its USB serial number:
+  ipecmd reads the part's id, holding it in reset, then releases it, so its program starts again (its LEDs and LCD
+  restart), its flash untouched (`its program started again (its PIC24 held in reset by its PKOB4, then released): its
+  LEDs and LCD restart`); no ipecmd refused (`its sign needs MPLAB IPE on the local server: …`). The other boards' (a
+  Pico's, an ESP32's, a micro:bit's) listed, `the Raspberry Pi Pico gives no Identify sign yet: tell its boards apart by
+  their serial numbers or ports`. The dialog says what Show Sign does to each kind (`Show Sign resets that board: its
+  sketch starts again, its flash untouched.`; the Explorer's `Show Sign holds that board's PIC24 in reset a moment, then
+  releases it: its program starts again (its LEDs and LCD restart), its flash untouched.`).
 - An exported or shared copy of a project carries no board's serial number (#8232, the maintainer's decision):
   `core/usb-id.js` `withoutSerials` takes `usb.serial` off every part of a circuit's `.circ.json` (its USB vendor and
   product kept) in Export Project's zip (Silinx's, as a copy too, and ISE's), a design's link and a live share (Share
@@ -3122,7 +3143,9 @@ chosen as the device's board on this computer, so Program takes it without askin
   session and loaded over the board's USB (its SRAM); an STM32 board's, the same LED's blinks through its ST-Link over
   WebUSB. Refused, said: a board whose USB the browser does not drive (`this browser does not drive the …'s USB: identify its
   boards from the local server`), an Arduino's (`Web Serial gives no serial number of an Arduino Uno's port: in this browser
-  its board is chosen by its port at each Program; identify its boards from the local server`), an MSP430 LaunchPad's. The
+  its board is chosen by its port at each Program; identify its boards from the local server`), an MSP430 LaunchPad's, an
+  Explorer 16/32's (`the browser edition reaches no PKOB4 (its protocol is Microchip's own): identify its boards from the
+  local server, with MPLAB IPE`). The
   board stored is this browser's (its own storage); the browser's Program takes it among the boards it may use without
   the chooser (an FPGA device's, an STM32 board's ST-Link; `core/usb-program.js` `grantedBoard`), and with none stored the
   only board of its kind it may use. Never another board silently: the stored board not among them is said (`Its board
@@ -3667,7 +3690,7 @@ end, through the same functions.
 | AVR | over **Web Serial**, with the Arduino bootloader's STK500 protocol (#5448: `core/stk500.js`, tested against a simulated Optiboot, `core/stk500-sim.js`; the browser edition's Program Node, and the local server's when the user chooses Web Serial for a board it does not see); from the server, arduino-cli's upload (avrdude) on its serial port |
 | STM32 | OpenOCD over its ST-Link from the server; WebUSB or Web Serial in the browser |
 | MSP430 | mspdebug or MSP430Flasher over its eZ-FET, from the server |
-| PIC24 | not by Silinx: its `.hex` by a PICkit with MPLAB IPE, by hand |
+| PIC24 | MPLAB IPE's `ipecmd` over the board's PKOB4, from the server (#8492); the browser reaches no PKOB4: its `.hex` offered for MPLAB IPE |
 | CircuitPython (the Pico) | its program copied onto the CIRCUITPY drive, from the server |
 | micro:bit | its `.hex` copied onto the MICROBIT drive, from the server |
 | ESP32, Pico, Pico 2 (MicroPython) | their `.py` over the board's raw REPL (#8945), from the server (arduino-cli's monitor) or the browser (Web Serial); MicroPython itself put on the board once by hand (a Pico's UF2; an ESP32's by esptool: esptool-js from Silinx is a plan) |

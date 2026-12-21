@@ -44,7 +44,9 @@ async function chooseWay(s) {
 
 // an MSP430 LaunchPad's .hex (`s`: its step, { id, image }) offered to the user, to load it with TI's UniFlash (#6648)
 async function offerHex(s) {
-  const yes = await dialog({ title: 'Program the MSP430 LaunchPad', body: h('p', {}, `${s.id}: download its ${s.image} to load it with UniFlash?`),
+  // (a PIC24's for MPLAB IPE, #8492; an MSP430's for UniFlash, #6648)
+  const pic = s.programmer === 'pickit';
+  const yes = await dialog({ title: pic ? 'Program the PIC24 Board' : 'Program the MSP430 LaunchPad', body: h('p', {}, `${s.id}: download its ${s.image} to load it with ${pic ? 'MPLAB IPE' : 'UniFlash'}?`),
     buttons: [{ label: 'Download .hex', value: 'yes', primary: true }, { label: 'Cancel', value: null }] });
   if (yes) downloadText(s.image.split('/').pop(), await api.readFile(S.project.name, s.image));
 }
@@ -138,7 +140,8 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
 
 // the browser edition's Program All / Program Node: the FPGA devices over their boards' USB (#7984), the Arduino nodes over
 // Web Serial, the STM32 boards' over WebUSB or Web Serial (#6647), a MicroPython node's over its raw REPL on Web Serial
-// (#8945), the others refused (a PIC24's not by Silinx yet; a CircuitPython node's copied by hand, #5697)
+// (#8945), the others refused (a PIC24's PKOB4 and an MSP430's eZ-FET, their .hex offered; a CircuitPython node's copied by
+// hand, #5697)
 async function inBrowser(name, node) {
   const sys = shownSystem()?.system;
   if (!sys) { logError(`${name}: the bench is not open`); return false; }
@@ -153,11 +156,13 @@ async function inBrowser(name, node) {
     const why = e.programmer === 'jtag' ? fpgaRefusal(e, programRefusal)
       : e.programmer === 'circuitpy' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} as code.py, with its folder's other .py files, to the Pico's CIRCUITPY drive`
         : e.programmer === 'microbit' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} to the micro:bit's MICROBIT drive`
-          : e.programmer === 'mspdebug' ? programRefusal(e) || `the browser edition reaches no eZ-FET: load its ${e.image} with UniFlash, or program it from the local server` : programRefusal(e);
+          : e.programmer === 'mspdebug' ? programRefusal(e) || `the browser edition reaches no eZ-FET: load its ${e.image} with UniFlash, or program it from the local server`
+            // (a PIC24's PKOB4: its protocol is Microchip's own, not published, #8492)
+            : e.programmer === 'pickit' ? programRefusal(e) || `the browser edition reaches no PKOB4 (its protocol is Microchip's own): load its ${e.image} with MPLAB IPE, or program it from the local server` : programRefusal(e);
     if (why) refused[e.id] = why; else { ids.push(e.id); images[e.id] = e.image; }
   }
   const ok = await overWebSerial(name, ids, images, refused, entries);
-  for (const e of steps) if (e.programmer === 'mspdebug' && !programRefusal(e)) await offerHex(e);
+  for (const e of steps) if (['mspdebug', 'pickit'].includes(e.programmer) && !programRefusal(e)) await offerHex(e);
   return ok;
 }
 
@@ -185,7 +190,8 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
     return false;
   }
   // (an MSP430 LaunchPad's Program with neither mspdebug nor MSP430Flasher on the local server: its .hex for UniFlash, #6648)
-  if (lone?.programmer === 'mspdebug' && lone.image && lone.tool?.available === false) {
+  // (a PIC24's with no MPLAB IPE there: its .hex for MPLAB IPE, #8492)
+  if (['mspdebug', 'pickit'].includes(lone?.programmer) && lone.image && lone.tool?.available === false) {
     logError(`${name}: ${lone.id}: the local server cannot program it: ${lone.tool.reason}`);
     await offerHex(lone);
     return false;

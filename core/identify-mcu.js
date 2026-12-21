@@ -4,10 +4,14 @@
 // sketch untouched and started again. An STM32 board's (Nucleo-F401RE, Blue Pill): OpenOCD over its ST-Link picked by
 // its serial number, its program halted, its user LED blinked the candidate's number of times (three rounds) by writes
 // to its GPIO's registers, its program then reset and run again; its flash untouched. An MSP430 LaunchPad's eZ-FET
-// cannot be picked by its serial number (mspdebug, MSP430Flasher): refused, said; the other boards give none yet.
+// cannot be picked by its serial number (mspdebug, MSP430Flasher): refused, said. A PIC24 board's (the Explorer 16/32,
+// #8492): MPLAB IPE's ipecmd over its PKOB4 picked by its serial number, its part held in reset while ipecmd reads its id,
+// then released (core/pic24-program.js pic24IdentifyArgs): its program starts again, its LEDs and LCD with it; its flash
+// untouched. The other boards give none yet.
 // Isomorphic module.
 import { mcuBoard } from './bench-doc.js';
 import { AVR_FQBN } from './avr-compile.js';
+import { PIC24_TOOLS } from './pic24-program.js';
 
 // each STM32 board's user LED: its name, the register that clocks its port, the port's mode bits, its set / reset writes
 const STM32_LEDS = {
@@ -19,11 +23,12 @@ const STM32_LEDS = {
 const hex = (v) => `0x${v.toString(16).padStart(8, '0')}`;
 const ROUNDS = 3;
 
-/** How the board `board` (MCU_BOARDS' id) signals: 'reset' (an Arduino's DTR), 'openocd' (an STM32's LED), or null. */
+/** How the board `board` (MCU_BOARDS' id) signals: 'reset' (an Arduino's DTR), 'openocd' (an STM32's LED), 'ipecmd' (a
+ *  PIC24's reset by its PKOB4), or null. */
 export function mcuIdentifyHow(board) {
-  const b = mcuBoard(board);
   if (AVR_FQBN[board]) return 'reset';
   if (STM32_LEDS[board]) return 'openocd';
+  if (PIC24_TOOLS[board]) return 'ipecmd';
   return null;
 }
 
@@ -39,6 +44,7 @@ export function mcuIdentifyRefusal(board) {
 export function mcuIdentifySign(board, n) {
   const how = mcuIdentifyHow(board);
   if (how === 'reset') return 'L LED flashing (reset: its bootloader starts), then its sketch running again';
+  if (how === 'ipecmd') return 'its program started again (its PIC24 held in reset by its PKOB4, then released): its LEDs and LCD restart';
   if (how === 'openocd') return `LED ${STM32_LEDS[board].led} blinking ${n} time${n === 1 ? '' : 's'}, ${ROUNDS} rounds, then its program running again`;
   return null;
 }

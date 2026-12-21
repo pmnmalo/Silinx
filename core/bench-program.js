@@ -6,8 +6,8 @@
 // LaunchPad's .hex by mspdebug or MSP430Flasher over its eZ-FET (#6648), a
 // CircuitPython node's program copied to its CIRCUITPY drive
 // (#5697: the local server's, the drive mounted, no board to match), a micro:bit's .hex to its MICROBIT drive (#6646), a MicroPython node's program as main.py, with its
-// folder's .py files, over its board's raw REPL on its serial port (#8945, core/raw-repl.js); a PIC24's is not programmed
-// by Silinx yet, said. A node not built, or with no board, is refused with its message; one out of date is programmed, warned.
+// folder's .py files, over its board's raw REPL on its serial port (#8945, core/raw-repl.js); a PIC24's .hex by MPLAB IPE's
+// ipecmd over its board's PKOB4, picked by its serial number (#8492, core/pic24-program.js). A node not built, or with no board, is refused with its message; one out of date is programmed, warned.
 //
 //   const steps = programSteps(plan, match, devices, { node, chosen });
 //   steps.map(stepLine)
@@ -23,7 +23,6 @@ const SERIAL_PORT = ['avrdude', 'repl'];
 
 /** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
 export function programRefusal(e) {
-  if (e.programmer === 'pickit') return `a PIC24 is not programmed by Silinx yet: load its ${e.image || '.hex'} with MPLAB IPE`;
   if (['circuitpy', 'repl'].includes(e.programmer) && !e.image) return 'it has no program (a .py of its folder, its Program)';
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
   if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
@@ -77,7 +76,7 @@ export function stepLine(s) {
   if (s.programmer === 'circuitpy') return `${s.id}: ${s.image} as code.py onto the Pico's CIRCUITPY drive`;
   if (s.programmer === 'microbit') return `${s.id}: ${s.image} onto the micro:bit's MICROBIT drive`;
   if (s.programmer === 'repl') return `${s.id}: ${s.image} as main.py on ${deviceText(s.device)}, over its raw REPL`;
-  return `${s.id}: ${s.image} on ${deviceText(s.device)}, ${s.programmer === 'jtag' ? 'over JTAG' : s.programmer === 'stlink' ? 'by OpenOCD over its ST-Link' : s.programmer === 'mspdebug' ? 'by mspdebug or MSP430Flasher over its eZ-FET' : 'by avrdude (arduino-cli upload)'}`;
+  return `${s.id}: ${s.image} on ${deviceText(s.device)}, ${s.programmer === 'jtag' ? 'over JTAG' : s.programmer === 'stlink' ? 'by OpenOCD over its ST-Link' : s.programmer === 'mspdebug' ? 'by mspdebug or MSP430Flasher over its eZ-FET' : s.programmer === 'pickit' ? 'by MPLAB IPE (ipecmd) over its PKOB4' : 'by avrdude (arduino-cli upload)'}`;
 }
 
 /** A step's board for the FPGA programmer `tool`: the request's options that pick it (djtgcfg's device by its serial
