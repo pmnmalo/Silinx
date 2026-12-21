@@ -34,3 +34,19 @@ test('#6596 merged where it was: its labels, its patterns after the Symbol Edito
   const own = Object.keys(CIRCUIT_PT).find((k) => PT.strings[k] === CIRCUIT_PT[k]);
   assert.ok(own, 'its own labels');
 });
+
+// #9278: "RV1 (Potentiometer) não liga a nada": the warning's lookup missed the titles translated by patterns of their own
+test('#9278 every part\'s title in the "joins nothing" warning in Portuguese, the names that stay the same listed', async () => {
+  await I.lateDictionaries;
+  const { PARTS } = await import('../core/circuit-parts.js');
+  const said = (title) => I.t(`U1 (${title}) joins nothing`);
+  assert.equal(said('Resistor'), 'U1 (Resistência) não liga a nada');
+  assert.equal(said('Capacitor'), 'U1 (Condensador) não liga a nada');
+  assert.equal(said('Potentiometer'), 'U1 (Potenciómetro) não liga a nada');
+  assert.equal(said('Quad 2-input NAND'), 'U1 (Quatro portas NAND de 2 entradas) não liga a nada');
+  const parts = Object.values(PARTS);
+  for (const d of parts) assert.match(said(d.title), /^U1 \(.+\) não liga a nada$/, d.title);
+  // (a board's title is its maker's name for it; the others the same word in Portuguese)
+  const same = parts.filter((d) => d.kind !== 'board' && said(d.title) === `U1 (${d.title}) não liga a nada`).map((d) => d.title);
+  assert.deepEqual([...new Set(same)].sort(), ['LED', 'Servo (SG90, PWM)', 'Terminal']);
+});
