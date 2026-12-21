@@ -866,9 +866,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   The import itself takes the same (`server/project-zip.js` importProjectEntries, `web/js/project-store.js`
   projectFromZip: `core/project-software.js` projectFile), and an ISE import takes a `silinx.json`'s settings whatever
   chose it (the MCP's `format: 'xilinx'` on shape A too). ISE's own outputs are never imported, whichever the format: an
-  ISE import leaves out `server/impl-routes.js` ISE_OUTPUT; a Silinx project's import only ISE's own (`.ngc`, `.ncd`,
+  ISE import leaves out `core/project-software.js` ISE_OUTPUT (the browser edition's, its binary files); a Silinx project's import only ISE's own (`.ngc`, `.ncd`,
   `_xmsgs/`, `xst/`, `_ngo/`, reports…: `core/project-software.js` ISE_ONLY_OUTPUT), not ISE_OUTPUT's other files a
-  Silinx project may hold (an iCE40's `.pcf`, a `.xml`, a `.html`, a `.bin`, a `.log`); both silently. The shallowest project file is the
+  Silinx project may hold (an iCE40's `.pcf`, a `.xml`, a `.html`, a `.bin`, a `.log`); both silently. Every other file
+  keeps its bytes, a picture or a source in another encoding than UTF-8 too; in the browser's own storage, which keeps
+  text only, a binary file is left out and the console says so ("docs/logo.png: not imported: the browser's storage keeps
+  text files only", #9322). The description keeps `capture` and the fields this Silinx does not know (#9331); its paths
+  stay checked and it never makes the project trusted. The shallowest project file is the
   project's; two of one kind side by side (two `.xise` in one folder) are refused, which one not guessed: "2 Xilinx ISE
   projects side by side (a.xise, b.xise): choose one, its .xise with its sources, or a folder that holds only it." An AMD
   Vivado or Intel Quartus project is refused, not yet ("Silinx does not read or write an AMD Vivado project (.xpr)

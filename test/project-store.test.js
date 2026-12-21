@@ -604,7 +604,7 @@ test('#483 the project operations refuse a path that leaves the project, in both
     assert.deepEqual(await ops.project('Trav'), before, 'nothing else changed');
     // put: the description normalised, silinx.json among the files ignored
     const put = await ops.put('Put', { ...emptyProjectJson('Put'), top: 'a', files: 'none', constraints: 7, extra: true }, { 'silinx.json': '{}', 'src//a.v': 'module a; endmodule' });
-    assert.deepEqual(put, { ...emptyProjectJson('Put'), top: 'a', constraints: null });
+    assert.deepEqual(put, { ...emptyProjectJson('Put'), top: 'a', constraints: null, extra: true });   // (a field it does not know kept, #9331)
     // (a project of format 4: its root src/ the bench's, left there when it opens, #7426)
     assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench.circ.json'), ['src/a.v']);
   }

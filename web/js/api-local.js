@@ -712,11 +712,11 @@ export const api = {
     const bundle = bytes[0] === 0x50 ? null : bundleEntries(new TextDecoder().decode(bytes));   // (a zip starts with 'PK')
     let gated;
     try { gated = bundle ? gateEntries(bundle) : await gateZip(bytes, browserCodec()); } catch (e) { fail(e.message); }
-    const p = projectFromZip(name, gated, { xiseProject, textOf });
+    const p = projectFromZip(name, gated, { xiseProject, textOf, binary: store.kind === 'folder' });
     if (await store.exists(name)) fail(`project '${name}' already exists`);
     // (a copy: an id of its own, its origin kept, its ancestor kept apart, checked: #4205)
     const c = gated.files.some(f => /(^|\/)silinx\.json$/.test(f.path)) && !gated.files.some(f => /\.xise$/i.test(f.path)) ? await receivedCopy(p.json, p.ancestor) : null;
-    const project = await ops.put(name, c ? { ...p.json, id: c.json.id, origin: c.json.origin } : p.json, p.files);
+    const project = await ops.put(name, c ? { ...p.json, id: c.json.id, origin: c.json.origin } : p.json, p.files, { bytes: p.bytes });
     if (c?.snapshot) snapshotsOf(name).save(c.snapshot);
     return { project, missing: p.missing, warnings: [...p.warnings, ...(c?.warnings || [])] };
   },
