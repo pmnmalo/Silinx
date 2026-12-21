@@ -55,9 +55,13 @@ export { CompileError };
 /** The Yosys commands that read the design at word level (after read_verilog). */
 // (#629: a gate-level model, its LUTs a design's logic bit by bit, with its constants folded after the flatten
 // (opt_expr -full: the carry chain's constant multiplexers): faster; a behavioural design is slower with it. #9235: a
-// behavioural design's own signals keep their names (opt_clean without -purge: an alias, `tick <= cnt(2)`, a net of the
-// netlist), so that its Watch and its oscilloscope read them on the compiled engine; a gate-level model's purged)
-export const prepCommands = (top, { gates = false } = {}) => `prep -flatten -top ${top}; ${gates ? 'opt_expr -full; ' : ''}memory -nomap; opt_clean${gates ? ' -purge' : ''}`;
+// behavioural design's own signals keep their names (`names`: opt_clean without -purge; an alias, `tick <= cnt(2)`, a net
+// of the netlist), so that its Watch and its oscilloscope read them on the compiled engine; a netlist of logic primitives'
+// purged, whose word-level passes keep the bits that are named, core/compiled-words.js)
+export const prepCommands = (top, { gates = false, names = !gates } = {}) => `prep -flatten -top ${top}; ${gates ? 'opt_expr -full; ' : ''}memory -nomap; opt_clean${names ? '' : ' -purge'}`;
+/** Does a design of these primitives have logic cells (LUTs, flip-flops, latches, carry chains, wide multiplexers, shift
+ *  registers, distributed RAM; SIMPRIM's X_ ones too)? Its netlist then purged of its names (prepCommands). */
+export const logicCells = primitives => primitives.some(p => /^(X_)?(LUT\d|FD|LD|CARRY|MUXF|SRL|RAM\d+X|RAM\d+M)/.test(p));
 /** Is a design of these primitives a gate-level model (a synthesized netlist: LUTs, SIMPRIM's X_LUTs)? */
 export const gateLevel = primitives => primitives.some(p => /^(X_)?LUT\d/.test(p));
 
@@ -81,7 +85,7 @@ export async function netlistOf(design, { run, words = true }) {
   const lines = [];
   let out;
   try {
-    out = await run(['-q', '-p', `${lib ? 'read_verilog silinx_cs_prims.v; ' : ''}read_verilog -sv ${v.top}_cs.v; ${prepCommands(v.top, { gates: gateLevel(v.primitives) })}; write_json ${v.top}_cs.json`], files, l => lines.push(l));
+    out = await run(['-q', '-p', `${lib ? 'read_verilog silinx_cs_prims.v; ' : ''}read_verilog -sv ${v.top}_cs.v; ${prepCommands(v.top, { gates: gateLevel(v.primitives), names: !logicCells(v.primitives) })}; write_json ${v.top}_cs.json`], files, l => lines.push(l));
   } catch (e) { throw new CompileError(lines.find(l => /^ERROR:/.test(l))?.replace(/^ERROR:\s*/, '') || e.message); }
   const text = out[`${v.top}_cs.json`];
   if (!text) throw new CompileError('Yosys wrote no netlist');
