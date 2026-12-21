@@ -9,8 +9,8 @@ import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
 import { translateSource } from '../core/translate.js';
 
-// the inputs: s signed, u unsigned, of 8 and 12 bits; k, a shift
-const IN = { s: [8, true], t: [8, true], sw: [12, true], u: [8, false], v: [8, false], uw: [12, false], k: [3, false] };
+// the inputs: s signed, u unsigned, of 8 and 12 bits; k, a shift; b, a bit
+const IN = { s: [8, true], t: [8, true], sw: [12, true], u: [8, false], v: [8, false], uw: [12, false], k: [3, false], b: [1, false] };
 // ------------------------------------------------------------------ the reference: a Verilog expression's text read and evaluated
 const LEVELS = [['|'], ['^'], ['&'], ['==', '!='], ['<', '<=', '>', '>='], ['<<', '>>', '>>>'], ['+', '-'], ['*', '/', '%']];
 function read(text) {
@@ -120,6 +120,13 @@ for (const [what, a, b, wide] of [['signed', 's', 't', 'sw'], ['unsigned', 'u', 
 }
 test('#9334 compared: a shift, a quotient, a remainder of signed values', () => {
   assert.deepEqual(wrongOf(['s >> 2 > 5', 's >>> 2 < 0', 's % 3 == -1', '(s | t) / 3 < 5', '(s ^ t) % 3 < 0', 's / t <= sw', 'u >> 2 > 5', '(u | v) / 3 > 5', 's % 3 == t % 3', 's >> 1 == t >> 1', 's < u', '(s | t) == sw'].map(f => [f, 1, false])), []);
+});
+test('#9344 a sum, a difference, a product compared or joined: its carry and its borrow, at the width Verilog compares at', () => {
+  const list = ['u + v > 255', 'u + v == 300', 'u - v < 0', 'u - v > 1000', 'u + v > uw', 'u - v == uw', 'u + v > v', 'u * v > 300', 'u * v == v', 's + t > 127', 's - t < -128', 's + t == sw', 's * t < t', '-u > 5', '~u > 255', '~u == v', '-s > 127', 's + u > 300', '(u + v) * 2 > 600', '(u << 1) > 255', 'u + v + 1 >= 256'];
+  assert.deepEqual(wrongOf(list.map(f => [f, 1, false])), []);
+});
+test('#9344 ~ of a bit given to a vector: the bits above it set', () => {
+  assert.deepEqual(wrongOf(everywhere(['~b', '~b & u', 'u & ~b', '~b | s', '(~b) + u', 'u ^ ~b', '~b & b', '(~b & u) >> 1', 'u & b', 'b | u']).concat([['~b', 1, false], ['~b == b', 1, false], ['~b == u', 1, false], ['(~b & b) == 0', 1, false], ['(u & ~b) == u', 1, false]])), []);
 });
 test('#9334 random expressions of these operators, signed and unsigned operands mixed', () => {
   const rnd = rng(93340), of = a => a[Math.floor(rnd() * a.length)], names = ['s', 't', 'sw', 'u', 'v', 'uw'];

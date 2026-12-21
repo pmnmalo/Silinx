@@ -144,8 +144,8 @@ function leafType(cx, e) {
   return bits(null);
 }
 // The context an operand is read in, { w, s, all }: the width and the sign of the whole expression it is in, and whether all
-// its bits count (under >>, / and %, which bring the high ones down)
-const contextOf = (t, want) => ({ w: t.w == null ? null : Math.max(t.w, want ?? 0), s: t.s, all: false });
+// its bits count (under >>, / and %, which bring the high ones down; compared, joined, where no width is wanted)
+const contextOf = (t, want) => ({ w: t.w == null ? null : Math.max(t.w, want ?? 0), s: t.s, all: want == null });
 // a value of the context's sign: a signed operand of an unsigned expression is unsigned, a vector of a signed one signed
 const inContext = (r, k) => (r.t === 'sgn' && !k.s ? atom(`unsigned(${r.c})`, 'uns', { w: r.w }) : r.t === 'slv' && k.s ? { ...r, s: true } : r);
 
@@ -219,6 +219,7 @@ function unaryH(cx, e, want, k) {
   const same = e.o === '~' || e.o === '-' || e.o === '+';
   let a = same ? exprH(cx, e.a, want, k) : exprH(cx, e.a);
   // (~ and - set the bits above their operand: at the width it goes to)
+  if (e.o === '~' && a.t === 'sl' && want > 1) a = atom(`resize(${toNum(a).c}, ${want})`, 'uns', { w: want });
   if ((e.o === '~' || e.o === '-') && a.w != null && want > a.w && VEC[a.t] && !(a.t === 'sgn' && e.o === '~')) a = atom(`resize(${toNum(a).c}, ${want})`, toNum(a).t, { w: want });
   switch (e.o) {
     case '!': return { c: `not ${wrap(toBool(a), P.misc + 1)}`, p: P.misc, t: 'bool' };
@@ -249,7 +250,7 @@ function unaryH(cx, e, want, k) {
 // the width wanted of an operator's operands (the left one's only, of a shift) and their context, [want, k]
 function operandsIn(cx, { o, a, b }, want, k) {
   if (o === '&&' || o === '||') return [null, null];
-  if (REL[o]) return [null, contextOf(bothTypes(ownType(cx, a), ownType(cx, b)), null)];
+  if (REL[o]) { const c = contextOf(bothTypes(ownType(cx, a), ownType(cx, b)), null); return [c.w, c]; }
   return o === '>>' || o === '>>>' || o === '/' || o === '%' ? [k.w ?? want, { ...k, all: true }] : [want, k];
 }
 function binaryH(cx, e, want, k) {
@@ -301,6 +302,7 @@ function logicH(e, a, b, want, k) {
   // (a negative number has ones above the vector, one larger than the vector has bits there: at the width it goes to)
   const over = r => r.neg || big(toNum(r), n, k.s ? 'sgn' : 'uns');
   if (n != null && ((a.t === 'int' && over(a)) || (b.t === 'int' && over(b)))) n = Math.max(n, want ?? k.w ?? 32);
+  if (n > 1) { if (a.t === 'sl') a = toNum(a); if (b.t === 'sl') b = toNum(b); }
   const x = toSlv(a.t === 'uns' || a.t === 'sgn' ? toSlv(a, n) : a, n), y = toSlv(b.t === 'uns' || b.t === 'sgn' ? toSlv(b, n) : b, n);
   if (x.others || y.others) return cannot('a bitwise operation with a constant whose width is not known', e);
   return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'slv', w: n, op: o };
@@ -315,7 +317,6 @@ function arithH(e, a, b, want, k) {
   // (Verilog's % has the dividend's sign: rem; mod where neither is negative)
   if (o === '%') o = t === 'sgn' || (ints && (x.v < 0 || y.v < 0)) ? 'rem' : 'mod';
   let w = Math.max(x.t === 'int' ? 0 : x.w ?? 0, y.t === 'int' ? 0 : y.w ?? 0) || null;
-  const w0 = w;
   // (Verilog adds at the width it assigns to: the carry kept; a negative number's width counts: always for a quotient,
   // where no width is given for a sum or a product, whose low bits are the same)
   const neg = x.neg ? x : y.neg ? y : null, low = want ?? neg?.litW ?? 0;
@@ -342,9 +343,8 @@ function arithH(e, a, b, want, k) {
   if (y.neg && (t === 'uns' || !inRange(-y.v, w))) y = negBits(y, w, t);
   if (o === '*') w = (x.t === 'int' ? y.w : x.w) != null ? (x.t === 'int' || y.t === 'int' ? 2 * (x.t === 'int' ? y.w : x.w) : (x.w ?? 0) + (y.w ?? 0)) : null;
   const p = sum ? P.add : P.mul, c = `${wrap(x, p)} ${o} ${wrap(y, p + 1)}`;
-  // (a product by a negative number compared: at Verilog's width, not numeric_std's of both operands' bits)
-  // (or shifted or divided: at its context's)
-  const n = o !== '*' || w == null ? w : k.all && k.w != null ? k.w : neg && want == null ? Math.max(w0, neg.litW) : w;
+  // (a product compared, shifted or divided: at Verilog's width, not numeric_std's of both operands' bits)
+  const n = o === '*' && w != null && k.all && k.w != null ? k.w : w;
   if (n < w) return atom(t === 'sgn' ? `signed(resize(unsigned(${c}), ${n}))` : `resize(${c}, ${n})`, t, { w: n });
   return { c, p, t, w };
 }
