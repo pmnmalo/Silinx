@@ -51,6 +51,43 @@ export function mcuActions(page, a) {
       for (const ch of neu) await page.type(ch);
       await page.waitFor((o, n) => { const t = window.Silinx.active.editor.getValue(); return t.includes(n) && !t.includes(o); }, [old, neu], { what: 'the text typed' });
     },
+    /** `file` opened in the code editor, `text` typed after `after` (the cursor put there): brackets typed as a person
+     *  types them, the editor closing each one opened and stepping over it when it is typed. */
+    async typeAfter(file, after, text) {
+      await page.eval((p) => window.SilinxApp.openFile(p), file);
+      await page.waitFor((p) => window.Silinx.active?.id === `file:${p}` && window.Silinx.active.editor?.view, [file], { what: `${file} in its editor` });
+      const at = await page.eval((o) => {
+        const e = window.Silinx.active.editor, t = e.getValue(), k = t.indexOf(o);
+        if (k < 0 || t.indexOf(o, k + 1) >= 0) return null;
+        const before = t.slice(0, k + o.length).split('\n');
+        return { line: before.length - 1, ch: before.at(-1).length };
+      }, after);
+      if (!at) throw new Error(`'${after}' not once in ${file}`);
+      await page.eval((c) => { const e = window.Silinx.active.editor; e.focus(); e.setCursor(c); }, at);
+      for (const ch of text) await page.type(ch);
+      await page.waitFor((x) => window.Silinx.active.editor.getValue().includes(x), [after + text], { what: 'the text typed' });
+    },
+    /** The code editor's text (the document in front's). */
+    text: () => page.eval(() => window.Silinx.active?.editor?.getValue() ?? null),
+    /** Settings ▸ Device Languages…: each kind's language chosen (`kinds`: { python, c, fpga }), OK. */
+    async deviceLanguages(kinds) {
+      const [itemL, okL] = await tr(page, ['Device Languages…', 'OK']);
+      await page.click('#settings-btn');
+      await page.waitFor(() => !!document.querySelector('body > .menu-popup .mi'), [], { what: 'the Settings menu' });
+      await page.click('body > .menu-popup .mi', { text: itemL });
+      await page.waitFor(() => !!document.querySelector('.device-languages-dialog select[data-kind=c]'), [], { what: 'Device Languages' });
+      for (const [k, v] of Object.entries(kinds)) await page.fill(`.device-languages-dialog select[data-kind=${k}]`, v);
+      await page.dialogButton(okL);
+      await page.waitNoDialog();
+    },
+    /** A part's button held (the pointer down on its cap) or let go, in Try it. */
+    async hold(id, down) {
+      const b = await page.eval((ed, i) => { const r = document.querySelector(`${ed} [data-id=${i}] .circ-btn-cap`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, ED, id);
+      await page.mouse('mouseMoved', b.x, b.y);
+      await page.mouse(down ? 'mousePressed' : 'mouseReleased', b.x, b.y);
+    },
+    /** Whether the LED `id` of the bench is lit. */
+    lit: (id) => page.eval((ed, i) => !!document.querySelector(`${ed} [data-id=${i}] .circ-led.lit`), ED, id),
     /** The device's row's Build (its Processes): the console's lines it wrote, once it ended. */
     async build(device) {
       const [buildL, ok, failed] = await tr(page, ['Build', `Process "Build (${device})" completed successfully`, `Process "Build (${device})" failed`]);
