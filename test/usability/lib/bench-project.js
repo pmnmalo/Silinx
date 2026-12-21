@@ -36,9 +36,9 @@ export function benchDevices(bench) {
     cables: (bench?.cables || []).map((c) => `${c.a}-${c.b}`) };
 }
 
-// a drawing's line ("bench.circ.json: …") and a check's warning ('WARNING:Circuit - "bench.circ.json": …'): its file's
-// part, which the console does not translate
-const FILE_PART = /^(WARNING:\S+ - "[^"]+": |\S+\.json: )/;
+// a drawing's line ("bench.circ.json: …") and a check's warning or error ('WARNING:Circuit - "bench.circ.json": …'): its
+// file's part, which the console does not translate
+const FILE_PART = /^((?:WARNING|ERROR):\S+ - "[^"]+": |\S+\.json: )/;
 /** A console line's file part and its message ([null, line] when it has none). */
 export const fileSplit = (line) => { const m = FILE_PART.exec(line); return m ? [m[1], line.slice(m[1].length)] : [null, line]; };
 
@@ -62,9 +62,9 @@ function benchActions(page, env) {
     ...projectActions(page, env), circ: c,
     getDoc: () => benchDoc(page, env),
 
-    /** File ▸ New Project…: its start's card (circuit, single, multi), a single device's Device Type, its name, Next >,
-     *  Finish; the project open. */
-    async newProject({ start, name, type = null }) {
+    /** File ▸ New Project…: its start's card (circuit, single, multi), a single device's Device Type, its name (a
+     *  circuit's `template`: an example it starts from), Next >, Finish; the project open. */
+    async newProject({ start, name, type = null, template = null }) {
       const [fileL, itemL, nextL, finishL] = await L(['File', 'New Project…', 'Next >', 'Finish']);
       await page.menu(fileL, itemL);
       await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s Start with' });
@@ -73,6 +73,7 @@ function benchActions(page, env) {
       await page.dialogButton(nextL);
       await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
       await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
+      if (template) await page.fill('.dlg-overlay .wiz-main select', template, { index: 0 });
       await page.dialogButton(nextL);
       await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
       const summary = await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent);
@@ -188,10 +189,10 @@ export class BenchSession extends ProjectSession {
   }
 
   /** A step: `run()` through the interface; then its document against `want` (each of its keys exactly: rows, tree,
-   *  files, top, devices, cables, active, name), the Errors and Warnings tabs exactly `warnings` (none but those, in
-   *  English: translated as the page shows them; no error), and the console's lines it added exactly `lines` (in English,
+   *  files, top, devices, cables, active, name), the Errors and Warnings tabs exactly `errors` and `warnings` (none but
+   *  those, in English: translated as the page shows them; no error by default: a drawing half wired may have some), and the console's lines it added exactly `lines` (in English,
    *  translated as the page shows them; `ignore`: lines a known bug adds, left out: strings, or RegExps of them in any language). */
-  async act(name, args, run, { want = {}, lines = [], warnings = [], changes = true, expect, ignore = [] } = {}) {
+  async act(name, args, run, { want = {}, lines = [], errors = [], warnings = [], changes = true, expect, ignore = [] } = {}) {
     if (RECORD) {
       const n = await this.page.eval(() => document.querySelectorAll('#console-log .ln').length);
       this.steps.push({ name, args });
@@ -207,7 +208,7 @@ export class BenchSession extends ProjectSession {
       expect: async (after, before) => {
         // (a RegExp of `ignore`: a warning this computer's speed makes, left out of the Warnings tab's too)
         const res = ignore.filter((x) => x instanceof RegExp), diags = { ...after.diags, warnings: after.diags.warnings.filter((w) => !res.some((x) => x.test(w))) };
-        same(diags, { errors: [], warnings: await this.trs(warnings) }, 'the Errors and Warnings tabs');
+        same(diags, { errors: await this.trs(errors), warnings: await this.trs(warnings) }, 'the Errors and Warnings tabs');
         for (const [k, v] of Object.entries(want)) same(after[k], k === 'rows' ? await this.shown(v) : v, k);
         if (expect) await expect(after, before);
       },
@@ -233,8 +234,8 @@ export class BenchSession extends ProjectSession {
     return (await super.shown(rows)).map((r) => r.replace('Library (lib/)', `${lib} (lib/)`));
   }
 
-  /** Lines in the page's language: a drawing's line ("bench.circ.json: …") and a check's warning ('WARNING:Circuit -
-   *  "bench.circ.json": …') translated as the console does, their file apart. */
+  /** Lines in the page's language: a drawing's line ("bench.circ.json: …") and a check's warning or error
+   *  ('WARNING:Circuit - "bench.circ.json": …') translated as the console does, their file apart. */
   async trs(list) {
     // (a RegExp, a known bug's line to leave out: as it is)
     if (list.some((x) => x instanceof RegExp)) {

@@ -620,6 +620,7 @@ test('usability: the project model of today: a bench\'s devices and cables (boar
   assert.deepEqual(benchDevices(null), { devices: [], cables: [] });
   assert.deepEqual(fileSplit('bench.circ.json: uno: on the bench, its Arduino Uno (A1, labelled uno)'), ['bench.circ.json: ', 'uno: on the bench, its Arduino Uno (A1, labelled uno)']);
   assert.deepEqual(fileSplit('WARNING:Circuit - "bench.circ.json": F1 (Digilent Basys2) joins nothing'), ['WARNING:Circuit - "bench.circ.json": ', 'F1 (Digilent Basys2) joins nothing']);
+  assert.deepEqual(fileSplit('ERROR:Circuit - "bench.circ.json": U2 (7404) is not powered'), ['ERROR:Circuit - "bench.circ.json": ', 'U2 (7404) is not powered']);
   assert.deepEqual(fileSplit('Undo: Delete uno.'), [null, 'Undo: Delete uno.']);
   assert.deepEqual(fileSplit('Version 1 of UsabTwo saved: as it came.'), [null, 'Version 1 of UsabTwo saved: as it came.']);
   const d = { name: 'p', rows: ['p [Circuit*]'], tree: ['bench.circ.json'], files: [], top: '', devices: [], cables: [], active: 'x', diags: {} };
