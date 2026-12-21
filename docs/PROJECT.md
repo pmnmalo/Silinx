@@ -908,6 +908,9 @@ to, and one that Undo or Redo removes goes to the workspace's `.trash` (the brow
 the command deleted or wrote over comes back byte for byte (#9291): one whose text would not give its bytes back (a
 picture, a source in Latin-1: `core/file-bytes.js`) is kept as its bytes, and written as them; in a project shared live
 it comes back whole or, changed since, is a conflict, never merged as text. The browser's own storage keeps text only.
+`silinx.json` that another writer changed since the command (the MCP server, another tab) keeps those changes (#9325):
+Undo takes back what its command changed in it, and Redo makes it again, field by field, the files by their paths, as a
+page's save merges its own (#4726); a field that both changed is the step's.
 
 ## Files changed outside Silinx
 

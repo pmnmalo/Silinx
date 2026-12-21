@@ -15,14 +15,19 @@
 // step's texts, by their names as the project spells them, and only those that differ written or removed (to the .trash).
 // A file whose text does not give its bytes back (a picture, a source in Latin-1) is kept with its bytes too, and written
 // back as them (#9291: core/file-bytes.js).
+// The project's settings another writer changed since the command (the MCP server, another tab) stay: the step's own
+// changes alone are taken back or made again (#9325), as a page's save merges its own (core/project-desc-merge.js).
 // The documents' own saves (autosave) are not part of a command; the build folder is not either.
 //
 // The history belongs to one project and is lost when another project is opened.
 
 import { bytesBeside, sameBytes } from '../../core/file-bytes.js';
 import { foldName, movedPath, namesOfPaths, otherSpelling, spelledAs, within } from '../../core/fold-name.js';
+import { mergeDescription } from '../../core/project-desc-merge.js';
 
 const MAX = 100;
+// (settings compared whatever the order of their keys)
+const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x));
 
 /** A step's renames made again (side 'after', in their order) or undone ('before', the last first), through `ops`
  *  (renameFile), on the project's files `tree` (a Set of paths, kept up to date) (#9289). A folder goes whole when it
@@ -196,6 +201,9 @@ export function createHistory(api, hooks) {
     const changed = [], tree = await treeNow(e.project);
     for (const f of e.files) if (!same(await readIn(tree, e.project, f.path), sideOf(f, other))) changed.push(f.path);
     if (changed.length && !await hooks.before?.(changed)) return false;
+    // (the settings as the step left them: put back whole; changed since by another writer: merged, #9325)
+    const [mine, base] = e.settings ? [JSON.parse(e.settings[side]), JSON.parse(e.settings[other])] : [];
+    const theirs = e.settings && canon(JSON.parse(await settingsOf(e.project))) !== canon(base);
     quiet++;
     try {
       // the renames first, then the files that still differ (deleting the ones that did not exist on that side), then
@@ -205,7 +213,7 @@ export function createHistory(api, hooks) {
       await removeFiles(e, e.files.filter(f => f[side] === null && f[other] !== null).map(f => f.path), raw, tree, write);
       for (const [p, c] of write) if (!same(await readIn(tree, e.project, p), c)) await raw.writeFile(e.project, p, c.bytes ?? c.text);
       await removeFolders(e.project, e.folders?.[other]);
-      if (e.settings) await raw.saveProject(e.project, JSON.parse(e.settings[side]));
+      if (e.settings) await raw.saveProject(e.project, theirs ? mergeDescription(base, mine, JSON.parse(await settingsOf(e.project))) : mine);
     } finally { quiet--; }
     await hooks.restored?.(e, e.files.map(f => f.path));
     return true;

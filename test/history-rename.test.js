@@ -221,3 +221,26 @@ test('#9291 the browser\'s own storage refuses bytes, which it would keep as ano
   const s = await STORES['browser storage']();
   await assert.rejects(s.api.writeFile(s.name, 'src/a.vhd', LATIN1), /src\/a\.vhd: the browser's storage keeps text files only/);
 });
+
+for (const kind of Object.keys(STORES)) {
+  test(`#9325 ${kind}: Undo and Redo keep what another writer changed in silinx.json since: a source, a property`, async () => {
+    const s = await STORES[kind](), raw = { ...s.api }, p = page(s.name, s.api);
+    const pj = async () => { const { fileTree, ...j } = await raw.project(s.name); return j; };   // eslint-disable-line no-unused-vars
+    await raw.writeFile(s.name, 'src/a.vhd', 'a\n'); await raw.writeFile(s.name, 'src/b.vhd', 'b\n');
+    const was = await pj();
+    await p.run('Delete', async () => { await s.api.deleteFile(s.name, 'src/a.vhd'); await s.api.saveProject(s.name, { ...await pj(), top: 'mine' }); });
+    // the other writer: a source of its own, a property, not through the page's api
+    await raw.writeFile(s.name, 'src/theirs.vhd', 't\n');
+    await raw.saveProject(s.name, { ...await pj(), description: 'theirs' });
+    assert.ok(await p.undo());
+    const paths = j => j.files.map(f => f.path).sort();
+    let now = await pj();
+    assert.deepEqual(paths(now), [...paths(was), 'src/theirs.vhd'].sort());
+    assert.deepEqual([now.top, now.description], [was.top, 'theirs']);
+    assert.ok(await p.redo());
+    now = await pj();
+    assert.deepEqual(paths(now), [...paths(was).filter(f => f !== 'src/a.vhd'), 'src/theirs.vhd'].sort());
+    assert.deepEqual([now.top, now.description], ['mine', 'theirs']);
+    assert.equal(await raw.readFile(s.name, 'src/theirs.vhd'), 't\n');
+  });
+}
