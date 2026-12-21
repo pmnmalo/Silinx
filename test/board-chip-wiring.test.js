@@ -66,7 +66,7 @@ test('#8225 a board\'s chip: its project\'s device, else its own; none for a boa
   assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2', 'nexys2', 's3e-starter', 'papilio-one', 'nexys3', 'atlys', 'mimas-v2', 'cmod-s6', 'edge-spartan6', 'icebreaker', 'upduino', 'icestick', 'ulx3s', 'orangecrab', 'colorlight-i5',
     'tangnano9k', 'tangnano20k', 'tangnano4k', 'tangnano1k', 'tangprimer20k', 'tangprimer25k',
     'basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana',
-    's3-starter', 's3a-starter', 'elbert-v2', 'step-mxo2', 'machxo3-sk', 'gatemate-evb',
+    's3-starter', 's3a-starter', 'elbert-v2', 'step-mxo2', 'machxo3-sk', 'crosslink-nx-evn', 'gatemate-evb',
     'de10-lite', 'de0-cv', 'de0-nano', 'de1-soc', 'de10-nano', 'de2-115'], 'drawn so: every FPGA board');
 });
 

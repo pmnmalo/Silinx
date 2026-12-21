@@ -49,7 +49,7 @@ test('deviceKind: an FPGA, a design node, each microcontroller board by its arch
 });
 
 test('Import Source: the files of each kind of device, its accept; a constraints file still an FPGA\'s', () => {
-  assert.equal(importAcceptOf('fpga'), '.v,.sv,.vh,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.ccf,.xdc,.qsf,.mem,.hex,.c,.cpp,.h,.hpp,.json');
+  assert.equal(importAcceptOf('fpga'), '.v,.sv,.vh,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.ccf,.xdc,.qsf,.pdc,.mem,.hex,.c,.cpp,.h,.hpp,.json');
   assert.equal(importAcceptOf('design'), '.v,.sv,.vh,.vhd,.vhdl,.mem,.hex,.c,.cpp,.h,.hpp,.json');   // (its HDL the bench's, #7892; HLS's C and memory files, #8132)
   assert.equal(importAcceptOf('avr'), '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
   assert.equal(importAcceptOf('rp2040'), '.py,.toml,.txt,.csv,.json');
@@ -62,7 +62,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   assert.deepEqual(importsOf('terminal'), []);
   for (const f of ['a.v', 'A.VHD', 'a.vhdl', 'pins.ucf', 'pins.XDC', 'rom.mem', 'a.fsm.json']) assert.equal(importRefusal('fpga', f), null, f);
   for (const f of ['blink.ino', 'x.c', 'x.H', 'b.asm', 'fw.hex', 'a.fsm.json']) assert.equal(importRefusal('avr', f), null, f);
-  assert.equal(importRefusal('fpga', 'main.py'), 'main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
+  assert.equal(importRefusal('fpga', 'main.py'), 'main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .pdc, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
   assert.equal(importRefusal('rp2040', 'top.vhd'), 'top.vhd: not a file of an RP2040 (Pico) (.py, .toml, .txt, .csv, .json)');
   assert.equal(importRefusal('design', 'top.vhd'), null);   // (#7892)
   assert.equal(importRefusal('design', 'top.ucf'), 'top.ucf: not a file of the bench (.v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, .json)');

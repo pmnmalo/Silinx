@@ -105,6 +105,25 @@ export const MACHXO2_STEPS = [
   { id: 'bitgen', label: 'Generate Programming File - ecppack', needs: ['par'] },
 ];
 
+// (open-flow-nexus.js)
+/** The Lattice Nexus's parts nextpnr-nexus has a chip database for (YoWASP's package: the LIFCL dies'), by Silinx's names, with
+ *  the packages it takes for each (#9212: every part and package tried on its 0.11.825, scripts/nexus-measure.mjs --parts); its
+ *  --device is the part, the speed, the package and the grade (LIFCL-40-9BG400C). The CrossLink-NX's (LIFCL), the Certus-NX's
+ *  (LFD2NX: not its -17). */
+export const CROSSLINKNX_PARTS = { 'lifcl-17': ['mg121', 'uwg72', 'sg72', 'bg256'], 'lifcl-40': ['mg121', 'sg72', 'bg256', 'mg289', 'bg400'] };
+export const CERTUSNX_PARTS = { 'lfd2nx-40': ['mg121', 'bg196', 'bg256'] };
+/** Their speed grades, nextpnr-nexus's every part's. */
+export const NEXUS_SPEEDS = ['-7', '-8', '-9'];
+/** The Lattice Nexus's steps, as runFlow runs them (prjoxide packs the bitstream from nextpnr-nexus's FASM; no simulation models
+ *  yet: Silinx has no models of its cells, CCU2, FD1P3IX, OSCA…). */
+export const NEXUS_STEPS = [
+  { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
+  { id: 'translate', label: 'Translate', needs: ['synth'] },
+  { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
+  { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },
+  { id: 'bitgen', label: 'Generate Programming File - prjoxide', needs: ['par'] },
+];
+
 // (open-flow-mistral.js)
 /** The Cyclone V's parts whose routing data @silinx/nextpnr-mistral has (Mistral's e50f: the E A2 / A4; its sx120f: the SE /
  *  SX / ST A5 / A6), by Silinx's part names: the family's openParts (family.js). */

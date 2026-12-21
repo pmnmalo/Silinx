@@ -8,7 +8,7 @@ import * as TOOLS from '../core/tool-descriptors.js';
 
 test('#6070 the formats: the UCF and every family\'s, each once, its extension and label', () => {
   const ids = CONSTRAINTS_FORMATS.map(f => f.id);
-  assert.deepEqual(ids, ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf']);
+  assert.deepEqual(ids, ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf', 'pdc']);
   assert.deepEqual([...new Set(Object.values(FAMILY_INFO).map(f => f.constraints ?? 'ucf'))].filter(id => !ids.includes(id)), [], 'a family\'s format not in the registry');
   for (const f of CONSTRAINTS_FORMATS) assert.deepEqual([f.ext, f.label], [`.${f.id}`, f.id.toUpperCase()], f.id);
   assert.equal(constraintsFormat('xdc'), CONSTRAINTS_FORMATS[5]);
@@ -25,6 +25,7 @@ test('#6070 each format\'s pin command, its messages\' keywords and its bus name
     ccf: ['NET', { drive: 'DRIVE', slew: 'SLEW' }, 'nextpnr'],
     xdc: ['get_ports', null, 'model'],
     qsf: ['set_location_assignment', { iostandard: 'IO_STANDARD' }, 'model'],
+    pdc: ['ldc_set_location', { iostandard: 'IO_TYPE', drive: 'DRIVE', slew: 'SLEWRATE' }, 'nextpnr'],
   });
 });
 
@@ -35,6 +36,6 @@ test('#6070 the tool descriptors\' constraints: the registry\'s format, extensio
     const f = constraintsFormat(t.constraints.format);
     assert.deepEqual(t.constraints, { format: f.id, ext: f.ext, label: f.label }, t.id);
   }
-  assert.deepEqual([TOOLS.SILINX, TOOLS.SILINX_ICE40, TOOLS.SILINX_ECP5, TOOLS.SILINX_GOWIN, TOOLS.SILINX_GATEMATE, TOOLS.SILINX_XC7, TOOLS.SILINX_MISTRAL].map(t => t.constraints.format),
-    ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf']);
+  assert.deepEqual([TOOLS.SILINX, TOOLS.SILINX_ICE40, TOOLS.SILINX_ECP5, TOOLS.SILINX_GOWIN, TOOLS.SILINX_GATEMATE, TOOLS.SILINX_XC7, TOOLS.SILINX_MISTRAL, TOOLS.SILINX_NEXUS].map(t => t.constraints.format),
+    ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf', 'pdc']);
 });

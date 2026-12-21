@@ -7,7 +7,7 @@ import { uiLog } from './console.js';
 import { filesState } from './state-files.js';
 
 // the files the migration reads (server/bench-migrate.js's)
-const READ = /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
+const READ = /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf|pdc)$/i;
 
 /** Why the System document `path` of the open project is not a bench: its migration's reason, as it says it. */
 async function notBenchReason(path) {

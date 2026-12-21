@@ -32,8 +32,11 @@ import { bootSize, eagerSize, why } from '../scripts/boot-size.mjs';
 // then main at 646 modules and 3,627 KiB, the About dialog and the components' list (web/js/about-dialog.js,
 // core/third-party.js) loaded on first use (#8890): 645 modules, 3,607 KiB, the budget kept as it was, for UVM (#8665)
 // then main at 3,631 KiB (#8931's FPGA boards' I/O points table in core/circuit-boards.js), the table loaded after
-// start-up (#8992, core/board-io-table.js): 3,619 KiB, the budget kept as it was
-const BUDGET = { modules: 646, eagerKiB: 3629 };
+// start-up (#8992, core/board-io-table.js): 3,619 KiB, the budget kept as it was; on 2026-12-21 main at 3,620 KiB, the
+// Lattice Nexus's family in (#9212: its parts and its board folded into core/devices-machxo2.js and core/boards-machxo.js, its
+// PDC reader and writer, its flow's descriptors, 12 KiB): 646 modules, 3,632 KiB, the budget raised to 3,636 KiB (the
+// maintainer's choice, 2026-12-21, rather than moving another module out)
+const BUDGET = { modules: 646, eagerKiB: 3636 };
 
 const size = bootSize();
 

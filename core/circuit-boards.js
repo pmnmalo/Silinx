@@ -94,6 +94,9 @@ export const BOARD_ART = {
   icestick: { w: 1000, h: 236, pitch: 23.7, pin1: [965, 15] },
   'step-mxo2': { w: 1040, h: 360, pitch: 50.8, pin1: [38, 28] },
   'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [600, 657] },
+  // (#9212: the CrossLink-NX Evaluation Board, about 150 x 108 mm a 7 pixels; its pin 1 JP5's 1, the top of its left edge's
+  // Raspberry Pi header, its Pmods 56 pitches right of it on its right edge)
+  'crosslink-nx-evn': { w: 1050, h: 756, pitch: 17.78, pin1: [28, 300] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
   icebreaker: { w: 1010, h: 493, pitch: 31, pin1: [98, 50] },
   // (#6748: the GateMate Evaluation Board, 160 x 100 mm a 7 pixels; its pin 1 J17A's 1, the inner row of its top edge's
@@ -420,7 +423,7 @@ function papilio() {
 }
 
 // the headers of the boards whose description has none (#6617; the GateMate Evaluation Board's Pmods, #6748): the Board Emulator's drawings wire their breadboard kits
-// to them (web/js/emulator-tangnano9k.js, emulator-step-mxo2.js, emulator-machxo3-sk.js, emulator-ulx3s.js,
+// to them (web/js/emulator-tangnano9k.js, emulator-step-mxo2.js, emulator-machxo3-sk.js, emulator-crosslink-nx-evn.js, emulator-ulx3s.js,
 // emulator-icebreaker.js) and their bench parts have their pins; each header's pins in order, an FPGA pin (its ball or
 // number) or a supply's name
 /** The Tang Nano 9K's J7 (its top edge) and J6 (its bottom edge), 24 pins each, left to right (its maker's wiki). */
@@ -438,6 +441,12 @@ export const STEP_P2 = [['GND'], ['SDA', 'B8'], ['SCL', 'C8'], ['14', 'A10'], ['
  *  where they give none. */
 export const MACHXO3_J6 = ['', '', 'T12', 'T14', 'R11', 'R13', 'T11', 'M11', 'P11', 'N10', '', '', 'T10', 'P10', 'R9', 'R10', 'T9', 'N9', 'P9', 'M8', '', '', 'T8', 'L8', 'P8', 'M6', 'R7', 'R8'];
 export const MACHXO3_J8 = ['', '', 'H6', 'N3', 'M2', 'M1', 'L2', 'L1', 'L3', 'L5', '', '', 'K4', 'J1', 'K1', 'J2'];
+
+/** The CrossLink-NX Evaluation Board's Raspberry Pi header JP5, pin 1 first (FPGA-EB-02028 Table 8.3: its GPIOs in bank 6),
+ *  and its Pmods PMOD0..PMOD2 (J17..J19, Table 8.6: pins 1–4, 7–10), each its pin 1's row on the right edge (#9212). */
+const NEXUS_JP5 = ['3V3', '5V', 'L6', '5V', 'L5', 'GND', 'M3', 'M2', 'GND', 'L1', 'L2', 'R2', 'R1', 'GND', 'P2', 'P1', '3V3', 'K7', 'N4', 'GND', 'K6', 'K5', 'N7', 'P6', 'GND', 'N5',
+  'M7', 'M4', 'K8', 'GND', 'L7', 'L8', 'M5', 'GND', 'M6', 'N6', 'P5', 'R3', 'GND', 'R4'];
+const NEXUS_PMODS = [['J17', ['D10', 'D9', 'D7', 'D8', 'D6', 'D5', 'D4', 'D3'], -8], ['J18', ['E10', 'E9', 'E7', 'E8', 'E4', 'E3', 'E2', 'F1'], 0], ['J19', ['J2', 'J1', 'K2', 'K1', 'K3', 'K4', 'D17', 'E18'], 8]];
 
 /** The ULX3S's gp[n] and gn[n], n 0..27 (its constraints file, ulx3s_v20.lpf): 0..13 on J1, 14..27 on J2. */
 const ULX3S_GP = ['B11', 'A10', 'A9', 'B9', 'A7', 'C8', 'C6', 'A6', 'A4', 'A2', 'C4', 'F4', 'G3', 'H4', 'U18', 'N17', 'N16', 'L16', 'H18', 'F17', 'D18', 'C18', 'B15', 'B17', 'C16', 'D14', 'B13', 'D13'];
@@ -560,6 +569,11 @@ const KIT_BOARDS = [
   kitBoard('step-mxo2', 'STEP-MXO2 V1.1', [...STEP_P1.map(([t, b], j) => [`P1_${j + 1}`, j, 0, b ?? t]), ...STEP_P2.map(([t, b], j) => [`P2_${j + 1}`, 19 - j, 6, b ?? t])]),
   kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 2]].flatMap(([J, balls, dy]) =>
     balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean))),
+  // (#9212: JP5 upright on its left edge, its odd pins in its outer column; its Pmods upright on its right edge, pins 1–6 in
+  // their outer column)
+  kitBoard('crosslink-nx-evn', 'Lattice CrossLink-NX Evaluation Board', [...NEXUS_JP5.map((loc, i) => [`JP5_${i + 1}`, i % 2, Math.floor(i / 2), loc]),
+    ...NEXUS_PMODS.flatMap(([J, locs, dy]) => [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx: 56, dy, dir: 'v' }, row, i),
+      i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))]),
   kitBoard('tangnano9k', 'Sipeed Tang Nano 9K', [[TANG_J7, 'J7', 0], [TANG_J6, 'J6', 9]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
   // (#6641: J5 along its top edge, J6 along its bottom edge, pin 1 of each at the USB-C's end)
   kitBoard('tangnano20k', 'Sipeed Tang Nano 20K', [[TANG20K_J5, 'J5', 0], [TANG20K_J6, 'J6', 8]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
@@ -625,7 +639,8 @@ const VGA_BOARDS = [
   ['ulx3s-vga', 'ulx3s', { x0: 0, x1: 1, y0: 0, y1: 9 }, 'VGA'],   // (J1's rows of GP0..GP7, GN0..GN7)
   ['step-mxo2-vga', 'step-mxo2', { x0: 4, x1: 13, y0: 6, y1: 6 }, 'VGA'],   // (P2_7..P2_16)
   ['machxo3-sk-vga', 'machxo3-sk', { x0: -6, x1: -1, y0: 2, y1: 3 }, 'VGA'],   // (J8_3..J8_14)
-  ['tangnano9k-vga', 'tangnano9k', { x0: 0, x1: 9, y0: 0, y1: 0 }, 'VGA'],   // (J7_1..J7_10)
+  ['tangnano9k-vga', 'tangnano9k', { x0: 0, x1: 9, y0: 0, y1: 0 }, 'VGA'],
+  ['crosslink-nx-evn-vga', 'crosslink-nx-evn', { x0: 55, x1: 56, y0: -8, y1: 5 }, 'VGA'],   // (its VGA board over PMOD0 and PMOD1, #9212)   // (J7_1..J7_10)
   ['gatemate-evb-vga', 'gatemate-evb', { x0: 0, x1: 14, y0: -1, y1: 0 }, 'VGA'],   // (its VGA board over both Pmods, J17A and J17B, #6760)
   ['orangecrab-vga', 'orangecrab', { x0: 4, x1: 13, y0: 0, y1: 0 }, 'VGA'],   // (J2's A0..A5, SCK, MOSI, MISO and 0, #6893)
   // (#6902: Pmod 2's pins 7..10 and Pmod 3; J6's pins 7..10 and J3's 1..6)

@@ -21,7 +21,7 @@ import { addLabel } from './circuit-device-ifaces.js';
 const rootFolders = (pj) => [...new Set((pj?.files ?? []).map((f) => String(f.path ?? f).split('/')).filter((s) => s.length > 1).map((s) => s[0]))];
 // (a board or an instrument, a Terminal: a cable's end, #6433)
 const isBoard = (t) => isNodePart(partDef(t));
-const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf)$/i;
+const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf|pdc)$/i;
 // a board part's pins on the grid, with what its definition says of each (its name, its package pin)
 const pinsOf = (p) => { const d = partDefOf(p); return partPins(p).map((q) => ({ ...d.pins.find((x) => x.n === q.n), x: q.x, y: q.y })); };
 

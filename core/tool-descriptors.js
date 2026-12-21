@@ -169,6 +169,14 @@ const MACHXO2_STEPS = [
   step('trce', 'Generate Post-Place & Route Static Timing', ['par']),
   step('bitgen', 'Generate Programming File - ecppack', ['par']),
 ];
+// (the Lattice Nexus's, open-flow-nexus.js NEXUS_STEPS, #9212: no simulation models)
+const NEXUS_STEPS = [
+  step('synth', 'Synthesize - Yosys'),
+  step('translate', 'Translate', ['synth']),
+  step('par', 'Place & Route - nextpnr', ['translate']),
+  step('trce', 'Generate Post-Place & Route Static Timing', ['par']),
+  step('bitgen', 'Generate Programming File - prjoxide', ['par']),
+];
 // (the Cyclone V's, open-flow-mistral.js MISTRAL_STEPS, #5377: nextpnr-mistral writes the .rbf)
 const MISTRAL_STEPS = [
   step('synth', 'Synthesize - Yosys'),
@@ -181,7 +189,7 @@ const withProducts = (steps, products) => steps.map(s => ({ ...s, produces: prod
 
 // a tool's constraints format: { format, ext, label } (the formats' registry's, #6070)
 const formatOf = id => { const f = constraintsFormat(id); return { format: f.id, ext: f.ext, label: f.label }; };
-const [UCF, PCF, LPF, CST, CCF, XDC, QSF] = ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf'].map(formatOf);
+const [UCF, PCF, LPF, CST, CCF, XDC, QSF, PDC] = ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf', 'pdc'].map(formatOf);
 
 /** The Silinx toolchain on the Xilinx families: ISE's steps and names, Yosys its synthesis. */
 export const SILINX = {
@@ -327,6 +335,24 @@ export const SILINX_MACHXO2 = {
   tasks: LAB_TASKS,
 };
 
+/** The Silinx toolchain on the Lattice Nexus, the CrossLink-NX and the Certus-NX (#9212), with nextpnr-nexus and Project Oxide's
+ *  prjoxide: as the MachXO2's, its bitstream prjoxide's .bit, its constraints Lattice Radiant's PDC; not programmed from Silinx
+ *  yet (#9212's phase 3), no simulation models; Emulate on the PDC's pins (#3704). */
+export const SILINX_NEXUS = {
+  id: 'silinx-nexus', name: 'Silinx toolchain (CrossLink-NX / Certus-NX)', open: true,
+  steps: withProducts(NEXUS_STEPS, { synth: ['open/{top}.json', 'open/{top}_stat.txt'], par: ['open/routed.fasm', 'open/nextpnr-report.json'], trce: ['open/timing.txt', 'open/paths.json'], bitgen: ['{top}.bit'] }),
+  reports: [
+    { id: 'synthesis', label: 'Synthesis Report (Yosys)', step: 'synth', file: 'open/{top}_stat.txt' },
+    { id: 'routed', label: 'Routed Design (Project Oxide FASM)', step: 'par', file: 'open/routed.fasm' },
+    { id: 'timing', label: 'Static Timing Report', step: 'trce', file: 'open/timing.txt' },
+  ],
+  constraints: PDC,
+  messages: LOG_MESSAGES,
+  program: null,
+  tree: treeOf(['map', 'xpwr', 'postsynth', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'config', 'capture'], SILINX_CHANGE),
+  tasks: LAB_TASKS,
+};
+
 /** An experimental family's (#3142): its constraints (XDC) and the design's checks, no implementation, no programming yet:
  *  no step, no report, and the tasks without Implement; Try it, which needs no flow (the HDL on the board's pins, #3704),
  *  the device's menu's (no row of the tree since #8444). */
@@ -429,7 +455,7 @@ const QUARTUS_SVF = { ...QUARTUS, steps: QUARTUS.steps.map(s => (s.id === 'bitge
 
 // (the tools that implement with every task of a lab session: NO_FLOW's, VIVADO's and SILINX_XC7's are some of theirs)
 export const TOOLS = [SILINX, SILINX_ICE40];
-const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_ECP5, gowin: SILINX_GOWIN, gatemate: SILINX_GATEMATE, machxo2: SILINX_MACHXO2, machxo3: SILINX_MACHXO2 };
+const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_ECP5, gowin: SILINX_GOWIN, gatemate: SILINX_GATEMATE, machxo2: SILINX_MACHXO2, machxo3: SILINX_MACHXO2, crosslinknx: SILINX_NEXUS, certusnx: SILINX_NEXUS };
 /** The tool of a project device: a 7-series one's AMD Vivado on the local server (#1649), or the Silinx toolchain there when
  *  `open` (the project's synthesis tool Silinx, #3146), and always in the browser edition (`standalone`, #3143), the Artix-7's
  *  only: a Vivado-only family's (the Kintex-7, the Spartan-7's but the XC7S50, #3895, #6842) none there; another experimental family's

@@ -3,7 +3,7 @@
 // a new family is an entry here (test/family-conditions.test.js keeps web/js free of family names in conditions).
 // The resources' counts stay in the device resources model (packages/silinx-fpga/src/resources.js, #790): a profile
 // names the resource, the part counts it.
-import { ICE40_STEPS, ICE40_PARTS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GOWIN_PARTS, GATEMATE_STEPS, GATEMATE_PARTS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS, MISTRAL_STEPS, MISTRAL_PARTS, XC7_STEPS } from '../packages/silinx-fpga/src/parts.js';
+import { ICE40_STEPS, ICE40_PARTS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GOWIN_PARTS, GATEMATE_STEPS, GATEMATE_PARTS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS, CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_STEPS, MISTRAL_STEPS, MISTRAL_PARTS, XC7_STEPS } from '../packages/silinx-fpga/src/parts.js';
 import { deviceFamily, familyName, isIseFamily, openFamilyOf, openFlowDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 
 export const FAMILY_PROFILES = {
@@ -66,6 +66,17 @@ export const FAMILY_PROFILES = {
     openFlow: { tools: 'nextpnr-machxo2', packer: 'ecppack', package: '@yowasp/nextpnr-machxo2', mb: 38, layout: 'nextpnrMachxo2',
       parts: new RegExp(`^(${Object.keys(MACHXO3_PARTS).join('|')})$`), partOf: 'a MachXO3 part', steps: MACHXO2_STEPS },
     program: 'sram',
+  },
+  crosslinknx: {
+    // its own tools (#9212): nextpnr-nexus and prjoxide (Project Oxide), as the MachXO2's; YoWASP's package, downloaded on first
+    // use, the Certus-NX's too; not programmed from Silinx yet (#9212's phase 3)
+    openFlow: { tools: 'nextpnr-nexus', packer: 'prjoxide', package: '@yowasp/nextpnr-nexus', mb: 7, layout: 'nextpnrNexus',
+      parts: new RegExp(`^(${Object.keys(CROSSLINKNX_PARTS).join('|')})$`), partOf: 'a CrossLink-NX part', steps: NEXUS_STEPS },
+  },
+  certusnx: {
+    // the CrossLink-NX's tools (#9212), synth_lattice's lfd2nx
+    openFlow: { tools: 'nextpnr-nexus', packer: 'prjoxide', package: '@yowasp/nextpnr-nexus', mb: 7, layout: 'nextpnrNexus',
+      parts: new RegExp(`^(${Object.keys(CERTUSNX_PARTS).join('|')})$`), partOf: 'a Certus-NX part', steps: NEXUS_STEPS },
   },
   gowin: {
     // its own tools (#2303): nextpnr-himbaechel-gowin (Project Apicula) and gowin_pack, Silinx's port of Apicula's (the

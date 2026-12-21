@@ -112,9 +112,9 @@ test('toolchains: the programmers, the board\'s tools, else the family\'s', () =
 
 test('toolchains: the families each toolchain implements, from the device database', () => {
   const s = supportedFamilies({ families: FAMILIES, parts: PARTS });
-  assert.deepEqual(s.silinx, ['Spartan-3E', 'Spartan-6', 'Artix-7', 'Spartan-7', 'Zynq-7000', 'iCE40', 'ECP5', 'Gowin GW1N', 'GateMate', 'MachXO2', 'MachXO3', 'Cyclone V']);
+  assert.deepEqual(s.silinx, ['Spartan-3E', 'Spartan-6', 'Artix-7', 'Spartan-7', 'Zynq-7000', 'iCE40', 'ECP5', 'Gowin GW1N', 'GateMate', 'MachXO2', 'MachXO3', 'CrossLink-NX', 'Certus-NX', 'Cyclone V']);
   assert.deepEqual(s.vivado, ['Artix-7', 'Spartan-7', 'Kintex-7', 'Zynq-7000']);
   assert.deepEqual(s.quartus, ['MAX 10', 'Cyclone IV E', 'Cyclone V']);
   assert.deepEqual(supportedFamilies(null), { silinx: [], vivado: [], quartus: [] });
-  for (const [part, yes] of [['xc3s250e', true], ['xc3s200', false], ['xc7z020', true], ['xc7s50', true], ['xc7s25', false], ['ice40up5k', true], ['', false]]) assert.equal(silinxImplements({ part }), yes, part);
+  for (const [part, yes] of [['xc3s250e', true], ['xc3s200', false], ['xc7z020', true], ['xc7s50', true], ['xc7s25', false], ['ice40up5k', true], ['lifcl-40', true], ['lfd2nx-40', true], ['', false]]) assert.equal(silinxImplements({ part }), yes, part);
 });

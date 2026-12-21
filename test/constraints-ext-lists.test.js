@@ -16,7 +16,7 @@ const FORMATS = [...new Set(['ucf', ...Object.values(FAMILY_INFO).map(f => f.con
 // the subsets on purpose: 'file: formats' → why
 const SUBSETS = new Map([
   ['web/js/project-zip-dialogs.js: cst,lpf,pcf,ucf', 'Import Project\'s Xilinx ISE choice (#3548): its accept as written then (why PCF, LPF and CST and not the others: to review)'],
-  ['core/pin-planning.js: ccf,cst,lpf,pcf,qsf', 'the formats whose text constraintsDiagnostics checks'],
+  ['core/pin-planning.js: ccf,cst,lpf,pcf,pdc,qsf', 'the formats whose text constraintsDiagnostics checks'],
 ]);
 const IDS = FORMATS.join('|');
 // a run of three format ids or more joined by | or , (each quoted or not, with its dot or not)
@@ -40,9 +40,9 @@ function sources(dir) {
 }
 
 test('#6052 the formats: the UCF and every family\'s; the scan finds a list in its forms, not two formats nor a comment', () => {
-  assert.deepEqual(FORMATS, ['ccf', 'cst', 'lpf', 'pcf', 'qsf', 'ucf', 'xdc']);
+  assert.deepEqual(FORMATS, ['ccf', 'cst', 'lpf', 'pcf', 'pdc', 'qsf', 'ucf', 'xdc']);
   for (const line of ["const RE = /\\.(ucf|pcf|lpf)$/i;", "const L = ['ucf', 'xdc', 'qsf'];", "accept: '.ucf,.pcf,.xdc',"]) assert.equal(formatLists(line).length, 1, line);
-  assert.deepEqual(formatLists("if (/\\.(ucf|pcf|lpf|cst|ccf|xdc|qsf)$/.test(p)) {}")[0].formats, FORMATS);
+  assert.deepEqual(formatLists("if (/\\.(ucf|pcf|lpf|cst|ccf|xdc|qsf|pdc)$/.test(p)) {}")[0].formats, FORMATS);
   for (const line of ["if (['ucf', 'xdc'].includes(f)) {}", "// ucf|pcf|lpf in a comment", " * 'pcf', 'lpf', 'cst'", "const s = 'ucf pcf lpf';"]) assert.deepEqual(formatLists(line), [], line);
 });
 

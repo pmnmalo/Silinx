@@ -18,7 +18,8 @@ if installed, nextpnr-himbaechel-gowin and Project Apicula's databases (YoWASP's
 an optional dependency); for the GateMate, if installed, nextpnr-himbaechel-gatemate and the Project Peppercorn tools
 (YoWASP's @yowasp/nextpnr-himbaechel-gatemate, ISC, an optional dependency); for the MachXO2 and the MachXO3, if
 installed, nextpnr-machxo2 and the Project Trellis tools (YoWASP's @yowasp/nextpnr-machxo2, ISC, an optional dependency); for the Cyclone V, if installed,
-nextpnr-mistral and the Mistral project's database (@silinx/nextpnr-mistral, ISC and BSD-3-Clause, an optional dependency).
+nextpnr-mistral and the Mistral project's database (@silinx/nextpnr-mistral, ISC and BSD-3-Clause, an optional dependency); for the CrossLink-NX and the Certus-NX,
+if installed, nextpnr-nexus and Project Oxide's prjoxide and database (YoWASP's @yowasp/nextpnr-nexus, ISC, an optional dependency).
 Their licence texts are in THIRD-PARTY-NOTICES.md.
 
 It includes work ported from Project X-Ray, whose licence texts are in THIRD-PARTY-NOTICES.md too: the 7-series'

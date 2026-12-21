@@ -36,6 +36,11 @@ test('#4751 constraints: the device\'s format, or the one asked (New Source\'s o
   const ice = { ...pj, device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' } };
   assert.equal(await sourceText('constraints', { pj: ice }), T.pcfTemplate(ice));
   assert.equal(await sourceText('constraints', { pj, format: 'xdc' }), T.xdcTemplate(pj));
+  // (a Lattice Nexus's: its PDC, not a UCF, #9212)
+  const nx = { ...pj, name: 'blink', device: { family: 'crosslinknx', part: 'lifcl-40', package: 'bg400', speed: '-9' } };
+  assert.equal(await sourceText('constraints', { pj: nx }), T.pdcTemplate(nx));
+  assert.equal(T.pdcTemplate(nx).split('\n').slice(0, 2).join('\n'), '# Lattice Nexus physical constraints (PDC) for blink\n# Target: lifcl-40-9-bg400');
+  assert.match(T.pdcTemplate(nx), /^# ldc_set_location -site \{L13\} \[get_ports \{clk\}\]$/m);
 });
 
 test('#4751 an unknown kind refused', async () => {

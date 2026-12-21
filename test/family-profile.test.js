@@ -8,7 +8,7 @@ import { FAMILY_PROFILES, familyProfile } from '../core/family-profile.js';
 import { planClock, clockPlanner } from '../core/clocking.js';
 import { MEMORY_FAMILIES, planMemory } from '../core/blockram.js';
 import { resourceCount, resourceOfPrimitive } from '../packages/silinx-fpga/src/resources.js';
-import { FAMILY_INFO, ICE40_STEPS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GATEMATE_STEPS, MISTRAL_STEPS, XC7_STEPS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/index.js';
+import { FAMILY_INFO, ICE40_STEPS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GATEMATE_STEPS, MISTRAL_STEPS, XC7_STEPS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS, CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_STEPS } from '../packages/silinx-fpga/src/index.js';
 import { findPart } from '../server/devices.js';
 
 globalThis.SILINX_ASSETS = 'https://example.test/assets/';
@@ -16,7 +16,7 @@ const { browserOpenStatus, browserSteps, BROWSER_DEVICES } = await import('../we
 
 test('every profile is of a known family; a family with none gets an empty, frozen profile', () => {
   for (const f of Object.keys(FAMILY_PROFILES)) assert.ok(FAMILY_INFO[f], f);
-  assert.deepEqual(Object.keys(FAMILY_PROFILES).sort(), ['artix7', 'cyclone5', 'ecp5', 'gatemate', 'gowin', 'ice40', 'machxo2', 'machxo3', 'spartan3e', 'spartan6']);
+  assert.deepEqual(Object.keys(FAMILY_PROFILES).sort(), ['artix7', 'certusnx', 'crosslinknx', 'cyclone5', 'ecp5', 'gatemate', 'gowin', 'ice40', 'machxo2', 'machxo3', 'spartan3e', 'spartan6']);
   for (const f of ['spartan3a', 'kintex7', 'nonsense', null, undefined]) {
     assert.deepEqual(familyProfile(f), {});
     assert.ok(Object.isFrozen(familyProfile(f)));
@@ -25,12 +25,12 @@ test('every profile is of a known family; a family with none gets an empty, froz
   assert.equal(familyProfile('ice40').blockRam, undefined);
   // (#2302: the ECP5 offers none of the Xilinx families' wizards; the iCE40 programs its flash, the ECP5 and the Gowin their
   // SRAM, #2298)
-  for (const f of ['ecp5', 'machxo2', 'machxo3', 'gowin', 'gatemate', 'cyclone5']) for (const k of ['blockRam', 'multiplier', 'mapChoice']) assert.equal(familyProfile(f)[k], undefined, `${f} ${k}`);
+  for (const f of ['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gowin', 'gatemate', 'cyclone5']) for (const k of ['blockRam', 'multiplier', 'mapChoice']) assert.equal(familyProfile(f)[k], undefined, `${f} ${k}`);
   // (#7041: the Gowin's clock manager, the GW5A-25A's PLLA alone, clockManagerOf)
-  for (const f of ['ecp5', 'machxo2', 'machxo3', 'gatemate', 'cyclone5']) assert.equal(familyProfile(f).clock, undefined, f);
+  for (const f of ['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gatemate', 'cyclone5']) assert.equal(familyProfile(f).clock, undefined, f);
   // (#2431: the GateMate's board not programmed from Silinx, openFPGALoader's)
   // (#5377: the Cyclone V's .rbf loaded into its SRAM, openFPGALoader over the board's USB-Blaster, #5379)
-  assert.deepEqual(['ice40', 'ecp5', 'gowin', 'gatemate', 'cyclone5', 'machxo2', 'machxo3'].map(f => familyProfile(f).program), ['spi-flash', 'sram', 'sram', undefined, 'sram', 'sram', 'sram']);
+  assert.deepEqual(['ice40', 'ecp5', 'gowin', 'gatemate', 'cyclone5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx'].map(f => familyProfile(f).program), ['spi-flash', 'sram', 'sram', undefined, 'sram', 'sram', 'sram', undefined, undefined]);   // (the Nexus's: #9212's phase 3)
 });
 
 test('the clock manager: the primitive core/clocking.js plans for the family, its resource the resources model\'s', async () => {
@@ -113,13 +113,20 @@ test('the open flow: the parts each family\'s Silinx toolchain takes, its bit da
   assert.equal(familyProfile('ice40').openFlow.tools, 'nextpnr-ice40');
   assert.equal(familyProfile('ice40').openFlow.steps, ICE40_STEPS);
   // (#2302) the families of YoWASP's tools: their package, its packer, the browser's key, their parts
-  assert.deepEqual(Object.keys(FAMILY_PROFILES).filter(f => familyProfile(f).openFlow?.package), ['ice40', 'ecp5', 'machxo2', 'machxo3', 'gowin', 'gatemate', 'cyclone5']);
+  assert.deepEqual(Object.keys(FAMILY_PROFILES).filter(f => familyProfile(f).openFlow?.package), ['ice40', 'ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gowin', 'gatemate', 'cyclone5']);
   // (#6184) the MachXO2 and MachXO3: one package, nextpnr-machxo2 and ecppack, their parts its chip databases'
   for (const [f, parts] of [['machxo2', MACHXO2_PARTS], ['machxo3', MACHXO3_PARTS]]) {
     const o = familyProfile(f).openFlow;
     assert.deepEqual([o.tools, o.packer, o.package, o.layout, o.mb, o.steps], ['nextpnr-machxo2', 'ecppack', '@yowasp/nextpnr-machxo2', 'nextpnrMachxo2', 38, MACHXO2_STEPS], f);
     for (const p of Object.keys(parts)) assert.ok(o.parts.test(p), p);
   }
+  // (#9212) the CrossLink-NX and Certus-NX: one package, nextpnr-nexus and prjoxide, their parts its database's
+  for (const [f, parts] of [['crosslinknx', CROSSLINKNX_PARTS], ['certusnx', CERTUSNX_PARTS]]) {
+    const o = familyProfile(f).openFlow;
+    assert.deepEqual([o.tools, o.packer, o.package, o.layout, o.mb, o.steps], ['nextpnr-nexus', 'prjoxide', '@yowasp/nextpnr-nexus', 'nextpnrNexus', 7, NEXUS_STEPS], f);
+    for (const p of Object.keys(parts)) assert.ok(o.parts.test(p), p);
+  }
+  for (const p of ['lifcl-33', 'lfd2nx-17', 'lfcpnx-100', 'lifcl-40-9bg400c']) assert.ok(!familyProfile('crosslinknx').openFlow.parts.test(p) && !familyProfile('certusnx').openFlow.parts.test(p), p);
   for (const p of ['lcmxo2-7000he', 'lcmxo2-4000hc', 'lcmxo3d-9400hc', 'lcmxo3lf-6900c-5', 'lfe5u-25f']) assert.ok(!familyProfile('machxo2').openFlow.parts.test(p) && !familyProfile('machxo3').openFlow.parts.test(p), p);
   // (#2431) the GateMate: nextpnr and gmpack, Project Peppercorn's, in YoWASP's package
   const gm = familyProfile('gatemate').openFlow;
@@ -170,6 +177,13 @@ test('the browser\'s open flow asks the profile: the same answers per family as 
   assert.deepEqual([xo3.available, xo3.family, xo3.part], [true, 'machxo3', 'lcmxo3lf-6900c-5bg256']);
   assert.equal(browserOpenStatus({ family: 'machxo2', part: 'lcmxo2-7000he', package: 'tg144', speed: '-4' }).reason, 'lcmxo2-7000he: not a MachXO2 part of nextpnr-machxo2');
   assert.deepEqual(browserSteps(['bitgen'], { family: 'machxo3' }), ['synth', 'translate', 'par', 'bitgen']);
+  // (#9212) the CrossLink-NX and Certus-NX: their part with its speed, nextpnr-nexus and prjoxide; no simulation models
+  const nx = browserOpenStatus({ family: 'crosslinknx', part: 'lifcl-40', package: 'bg400', speed: '-9' });
+  assert.deepEqual([nx.available, nx.family, nx.part, nx.reason], [true, 'crosslinknx', 'lifcl-40-9bg400', 'lifcl-40-9bg400: nextpnr-nexus and prjoxide (in the browser)']);
+  const cnx = browserOpenStatus({ family: 'certusnx', part: 'lfd2nx-40', package: 'bg256', speed: '-8' });
+  assert.deepEqual([cnx.available, cnx.family, cnx.part], [true, 'certusnx', 'lfd2nx-40-8bg256']);
+  assert.equal(browserOpenStatus({ family: 'crosslinknx', part: 'lifcl-33', package: 'bg256', speed: '-8' }).reason, 'lifcl-33: not a CrossLink-NX part of nextpnr-nexus');
+  assert.deepEqual(browserSteps(['bitgen'], { family: 'certusnx' }), ['synth', 'translate', 'par', 'bitgen']);
   // (#3143) the 7-series: its bit database, nextpnr's chip database; its back end's steps (nextpnr maps in its Place & Route)
   const xc7 = browserOpenStatus({ family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' });
   assert.deepEqual([xc7.available, xc7.family, xc7.part, xc7.graph, xc7.bitDb], [true, 'artix7', 'xc7a35tcpg236-1', null, 'xc7/xc7a35tcpg236-1.json.gz']);

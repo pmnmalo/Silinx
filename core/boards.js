@@ -5,6 +5,7 @@ import { ULX3S_BOARDS, ORANGECRAB_BOARDS, COLORLIGHT_I5_BOARDS } from './boards-
 import { TANGNANO9K_BOARDS, TANGNANO20K_BOARDS, TANGPRIMER20K_BOARDS, TANGPRIMER25K_BOARDS, TANGNANO4K_BOARDS, TANGNANO1K_BOARDS } from './boards-tangnano9k.js';
 import { GATEMATE_BOARDS } from './boards-gatemate.js';
 import { MACHXO_BOARDS } from './boards-machxo.js';
+import { NEXUS_BOARDS } from './boards-machxo.js';
 import { VIVADO_BOARDS } from './boards-vivado.js';
 import { INTEL_BOARDS } from './boards-intel.js';
 
@@ -974,6 +975,8 @@ export const BOARDS = [
   ...COLORLIGHT_I5_BOARDS,
   // (#6184) the MachXO2's and MachXO3's boards (boards-machxo.js)
   ...MACHXO_BOARDS,
+  // (#9212) the Lattice Nexus's board: the CrossLink-NX Evaluation Board (boards-machxo.js)
+  ...NEXUS_BOARDS,
   // (#2303) the Gowin's board: the Tang Nano 9K (boards-tangnano9k.js)
   ...TANGNANO9K_BOARDS,
   // (#6641) and the Tang Nano 20K, a GW2AR-18C (boards-tangnano9k.js)

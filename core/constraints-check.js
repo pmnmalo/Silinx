@@ -1,5 +1,5 @@
 // Silinx - the checks of the constraints of the families nextpnr implements (#2296): a PCF (iCE40), an LPF (ECP5), a CST
-// (Gowin), a CCF (GateMate, #2431), an XDC (7-series, #3142) and a QSF (the Intel families, #5376), as Check Constraints, the editor's live check and I/O Pin Planning (core/pin-planning.js) make them,
+// (Gowin), a CCF (GateMate, #2431), a PDC (the Lattice Nexus, #9212), an XDC (7-series, #3142) and a QSF (the Intel families, #5376), as Check Constraints, the editor's live check and I/O Pin Planning (core/pin-planning.js) make them,
 // in the interface (web/js/constraints-format.js) and in the MCP server (server/mcp-constraints.js); a UCF's are ucf.js
 // checkUcf's. What each format writes of a pin (PIN_ATTRS: its I/O standards, drive, slew, pull) and the checks:
 //   error    the line the back end would stop at; a pin that is no pin of the device's package; a pin given to two ports;
@@ -7,9 +7,9 @@
 //   warning  a name that is no port of the top; a pin on no resource of the board; an I/O standard Silinx does not know
 //            of the family; the ports with no pin (when the top is known), as checkUcf's
 // The names are the interface's model's (x<1>), nextpnr's in the messages (x[1]).
-import { PCF, LPF, CST, CCF, XDC, QSF, CONSTRAINTS_FORMATS, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
+import { PCF, LPF, CST, CCF, PDC, XDC, QSF, CONSTRAINTS_FORMATS, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
 
-const FORMATS = { pcf: PCF, lpf: LPF, cst: CST, ccf: CCF, xdc: XDC, qsf: QSF };
+const FORMATS = { pcf: PCF, lpf: LPF, cst: CST, ccf: CCF, pdc: PDC, xdc: XDC, qsf: QSF };
 // a format's command that places a port, and the keyword of an I/O standard, a drive and a slew: the messages' (the
 // formats' registry's, #6070)
 const PIN_COMMAND = Object.fromEntries(CONSTRAINTS_FORMATS.filter(f => f.pinCommand).map(f => [f.id, f.pinCommand]));
@@ -22,6 +22,11 @@ const ECP5_IO = ['LVCMOS33', 'LVCMOS25', 'LVCMOS18', 'LVCMOS15', 'LVCMOS12', 'LV
 const GOWIN_IO = ['LVCMOS33', 'LVCMOS25', 'LVCMOS18', 'LVCMOS15', 'LVCMOS12', 'LVCMOS10', 'LVTTL33', 'PCI33', 'SSTL15', 'SSTL18_I', 'SSTL18_II', 'SSTL25_I',
   'SSTL25_II', 'SSTL33_I', 'SSTL33_II', 'HSTL15_I', 'HSTL18_I', 'HSTL18_II', 'LVDS25', 'LVDS25E', 'BLVDS25', 'BLVDS25E', 'MLVDS25', 'MLVDS25E', 'RSDS',
   'RSDS25E', 'LVPECL33', 'LVPECL33E', 'LVCMOS33D', 'LVCMOS25D', 'LVCMOS18D', 'LVCMOS15D', 'LVCMOS12D'];
+
+// (the Lattice Nexus's I/O types, nextpnr-nexus's (nexus/io.cc io_types): an unknown one warned, #9212)
+const NEXUS_IO = ['LVCMOS33', 'LVCMOS25', 'LVCMOS18', 'LVCMOS15', 'LVCMOS12', 'LVCMOS10', 'LVCMOS33D', 'LVCMOS25D', 'LVCMOS18H', 'LVCMOS15H', 'LVCMOS12H',
+  'LVCMOS10R', 'LVCMOS10H', 'HSTL15_I', 'SSTL15_I', 'SSTL15_II', 'SSTL135_I', 'SSTL135_II', 'HSUL12', 'LVDS', 'SLVS', 'MIPI_DPHY', 'HSUL12D', 'HSTL15D_I',
+  'SSTL15D_I', 'SSTL15D_II', 'SSTL135D_I', 'SSTL135D_II'];
 
 /** What a format writes of a pin, I/O Pin Planning's columns and the wizard's: null, the format has none; the pulls
  *  ('' none); the clock's frequency (clock: the format writes it). The UCF's and the XDC's are the family's (ioStandards). */
@@ -39,6 +44,8 @@ export const PIN_ATTRS = {
   // (the Intel families', #5376: Quartus's I/O standards, the family's; its weak pull-up; a QSF's clock, Silinx's create_clock in
   // a comment, written into the SDC, qsf.js)
   qsf: { iostandard: 'family', drive: null, slew: null, pull: ['up'], clock: true },
+  // (the Lattice Nexus's, #9212: nextpnr-nexus's I/O types (its IO_TYPE), DRIVE and SLEWRATE; its PULLMODE)
+  pdc: { iostandard: NEXUS_IO, drive: ['2', '4', '8', '12', '16', '24'], slew: ['slow', 'med', 'fast'], pull: ['up', 'down', 'keeper'], clock: true },
 };
 /** A device's: its format's attributes. */
 export const pinAttrsOf = device => PIN_ATTRS[constraintsFormatOf(device)];

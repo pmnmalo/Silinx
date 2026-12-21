@@ -141,6 +141,13 @@ switches, buttons and display on their headers (the STEP-MXO2's has 4 of the 8 s
 the **MachXO3LF Starter Kit + VGA-lf / l**. No simulation models yet. *Configure Target Device* loads the `.bit` into the FPGA's
 SRAM: the local server's openFPGALoader (`-b machXO3SK`, `-b step-mxo2_v1.1`) or the browser over WebUSB (#6200), through the
 kit's FT2232H or the STEP-MXO2's STEP-FT232H module on its JTAG header.
+It takes **the Lattice CrossLink-NX Evaluation Board** (CrossLink-NX, LIFCL-40-9BG400C) too, and the CrossLink-NX's and the
+Certus-NX's other parts on a bare chip (the LIFCL-17 and LIFCL-40, the LFD2NX-40): Yosys's `synth_lattice`, nextpnr-nexus and
+prjoxide (Project Oxide), YoWASP's package downloaded on first use (7 MB), to `build/<top>.bit`, the pins written as a PDC, Lattice
+Radiant's constraints (#9212). The examples run on it with their LEDs, switches and buttons on its Raspberry Pi header (in a top
+with the level generics, its own D3..D16, DIP switch and buttons PB0, PB1 and GSRN first, active low), their display and UART on
+its Pmods; vga on the **Lattice CrossLink-NX Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1). No simulation models yet. The
+board is not programmed from Silinx yet (openFPGALoader's `-b crosslinknx_evn` does it).
 It takes **the Sipeed Tang Nano 9K** too (Gowin GW1NR-9C): Yosys's `synth_gowin`, nextpnr-himbaechel-gowin (Project Apicula)
 and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` byte for byte Apicula's on the examples), to `build/<top>.fs`,
 its pins written as a CST, loaded into the FPGA by *Configure Target Device* (the local server's openFPGALoader -b tangnano9k, or the browser over WebUSB, #2298). The examples run on it with

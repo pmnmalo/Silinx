@@ -13,6 +13,7 @@ export const CONSTRAINTS_FORMATS = Object.freeze([
   { id: 'ccf', ext: '.ccf', label: 'CCF', pinCommand: 'NET', keys: { drive: 'DRIVE', slew: 'SLEW' }, names: 'nextpnr' },   // (the GateMate's, #2431)
   { id: 'xdc', ext: '.xdc', label: 'XDC', pinCommand: 'get_ports', keys: null, names: 'model' },   // (the 7-series', #3142)
   { id: 'qsf', ext: '.qsf', label: 'QSF', pinCommand: 'set_location_assignment', keys: { iostandard: 'IO_STANDARD' }, names: 'model' },   // (the Intel families', #5376)
+  { id: 'pdc', ext: '.pdc', label: 'PDC', pinCommand: 'ldc_set_location', keys: { iostandard: 'IO_TYPE', drive: 'DRIVE', slew: 'SLEWRATE' }, names: 'nextpnr' },   // (the Lattice Nexus's, #9212)
 ].map(f => Object.freeze(f)));
 
 /** The formats' extensions ('.ucf', …), and their ids as a regular expression's alternation ('ucf|pcf|…'): the lists the

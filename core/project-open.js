@@ -29,7 +29,7 @@ import { benchHdlStep } from './bench-hdl-migrate.js';
 import { constraintsMigration } from './top-constraints.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
-const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
+const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf|pdc)$/i;
 
 /**
  * The project `io.project` (its silinx.json; `io.files` its paths) migrated when it opens: { migrated: [its bench's path],

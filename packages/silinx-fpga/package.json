@@ -45,7 +45,8 @@
     "@yowasp/nextpnr-himbaechel-gatemate": "0.11.825",
     "@yowasp/nextpnr-himbaechel-gowin": "0.11.825",
     "@yowasp/nextpnr-ice40": "0.11.825",
-    "@yowasp/nextpnr-machxo2": "0.11.825"
+    "@yowasp/nextpnr-machxo2": "0.11.825",
+    "@yowasp/nextpnr-nexus": "0.11.825"
   },
   "peerDependenciesMeta": {
     "@silinx/nextpnr-mistral": {
@@ -64,6 +65,9 @@
       "optional": true
     },
     "@yowasp/nextpnr-machxo2": {
+      "optional": true
+    },
+    "@yowasp/nextpnr-nexus": {
       "optional": true
     }
   }

@@ -53,7 +53,7 @@ uiTest('Toolchain Settings with no project: a hint, this computer\'s tools, the 
   assert.doesNotMatch(await page.consoleText(), /Toolchain: ISE/);
   const supported = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-supported')].map((x) => x.textContent));
   assert.deepEqual(supported, [
-    'Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Spartan-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, Cyclone V.',
+    'Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Spartan-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, CrossLink-NX, Certus-NX, Cyclone V.',
     'AMD Vivado: Artix-7, Spartan-7, Kintex-7, Zynq-7000.',
     'Intel Quartus Prime: MAX 10, Cyclone IV E, Cyclone V.']);
   // in Portuguese
@@ -165,7 +165,7 @@ uiTest('#8556 #8557 the browser edition: no Toolchain Settings in its menus, Abo
     await page.waitDialog('About Silinx');
     await page.waitFor(() => /Spartan-3E/.test(document.querySelector('.dlg-overlay .about-toolchain')?.textContent || ''), [], { what: 'About\'s toolchain row' });
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .about-toolchain').innerText.replace(/\s+/g, ' ').trim()),
-      'Toolchain: Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Spartan-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, Cyclone V. The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).');
+      'Toolchain: Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Spartan-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, CrossLink-NX, Certus-NX, Cyclone V. The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).');
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
       await page.waitFor(() => /^Cadeia de ferramentas: Toolchain Silinx: Spartan-3E, .* A edição no navegador corre só a toolchain Silinx: /.test(document.querySelector('.dlg-overlay .about-toolchain').innerText.replace(/\s+/g, ' ').trim()), [], { what: 'About in Portuguese' });

@@ -11,8 +11,10 @@ import { CONSTRAINTS_EXTS } from '../packages/silinx-fpga/src/constraints-format
 const PORTS = [{ name: 'clk', dir: 'in', width: 1, msb: null, lsb: null }, { name: 'led_n', dir: 'out', width: 2, msb: 1, lsb: 0 }];
 
 test('the formats: every constraints file\'s language and the SDC', () => {
-  assert.deepEqual([...CONSTRAINT_FORMATS].sort(), ['ccf', 'cst', 'lpf', 'pcf', 'qsf', 'sdc', 'ucf', 'xdc']);
+  assert.deepEqual([...CONSTRAINT_FORMATS].sort(), ['ccf', 'cst', 'lpf', 'pcf', 'pdc', 'qsf', 'sdc', 'ucf', 'xdc']);
   for (const e of CONSTRAINTS_EXTS) assert.ok(CONSTRAINT_FORMATS.includes(editorLangOf(`top.${e.replace(/^\./, '')}`)), e);
+  // (the Lattice Nexus's PDC, #9212: its commands and its -iobuf's keys)
+  assert.deepEqual(constraintsWords('pdc').map((x) => x.label).slice(0, 4), ['ldc_set_location', 'ldc_set_port', 'ldc_set_sysconfig', 'create_clock']);
 });
 
 test('constraintsWords: ports, the board\'s pins and their resources, I/O standards, keywords; each label once', () => {

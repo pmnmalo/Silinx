@@ -27,6 +27,8 @@ import { packagePinsOf, apyculaPackage } from '../scripts/gen-package-io-gowin.m
 import { PACKAGE_IO_ECP5 } from '../core/package-io-ecp5.js';
 import { PACKAGE_IO_MACHXO } from '../core/package-io-machxo.js';
 import { iodbPins, pinoutIodb } from '../scripts/gen-package-io-trellis.mjs';
+import { PACKAGE_IO_NEXUS } from '../core/package-io-nexus.js';
+import { oxidePins } from '../scripts/gen-package-io-oxide.mjs';
 import { PACKAGE_IO_ICE40 } from '../core/package-io-ice40.js';
 import { chipdbPackages } from '../scripts/gen-package-io-ice40.mjs';
 import { PACKAGE_IO_INTEL } from '../core/package-io-intel.js';
@@ -507,4 +509,37 @@ test('#8057 an Intel pin-out file read: its IO pins, the configuration\'s last, 
   { deflate: (d) => zlib.deflateRawSync(d) });
   const sheets = await xlsxSheets(zip);
   assert.deepEqual(readPinout(sheets['10M50DA_F484']), { F484: { balls: ['N5', 'N4', 'H2', 'A1', 'H3'], io: ['PIN_N4', 'PIN_N5', 'PIN_H2'], input: ['PIN_H3'], clock: ['PIN_N5', 'PIN_N4'] } });
+});
+
+// #9212: every CrossLink-NX and Certus-NX package by Project Oxide's database (scripts/gen-package-io-oxide.mjs): its pads
+// with a PIO but those nextpnr-nexus refuses (its ADC's, JTAG_EN's, the SerDes's and the D-PHYs' pads none), the data
+// sheet's I/O count less its ADC's 6 inputs; its configuration's pins last, none a clock; the CrossLink-NX Evaluation
+// Board's pins all its BG400's I/O
+test('#9212 the Nexus packages by Project Oxide\'s database: their PIOs\' pads, the configuration\'s last, the clocks by bank and number', () => {
+  const want = { 'lifcl-17-mg121': 70, 'lifcl-17-uwg72': 39, 'lifcl-17-sg72': 39, 'lifcl-17-bg256': 70, 'lifcl-40-mg121': 71, 'lifcl-40-sg72': 39, 'lifcl-40-bg256': 156,
+    'lifcl-40-mg289': 173, 'lifcl-40-bg400': 185, 'lfd2nx-40-mg121': 81, 'lfd2nx-40-bg196': 150, 'lfd2nx-40-bg256': 185 };
+  assert.deepEqual(Object.fromEntries(Object.entries(PACKAGE_IO_NEXUS).map(([k, v]) => [k, v.io.split(' ').length])), want);
+  for (const [k, v] of Object.entries(PACKAGE_IO_NEXUS)) {
+    const io = v.io.split(' '), clock = v.clock.split(' ');
+    assert.equal(new Set(io).size, io.length, k);
+    assert.ok(clock.length >= 8 && clock.every((c) => io.includes(c)), k);
+    assert.equal(packagePins(dev(k.replace(/-[a-z]+\d+$/, ''), k.split('-').at(-1))).from, 'package file', k);
+  }
+  const bg400 = PACKAGE_IO_NEXUS['lifcl-40-bg400'], io = bg400.io.split(' ');
+  // (its configuration's pins last: TCK G18, TMS G19, TDI F17, TDO F19, PROGRAMN E11…; JTAG_EN E19 and the D-PHYs' A2… none)
+  for (const b of ['G18', 'G19', 'F17', 'F19']) assert.ok(io.indexOf(b) >= io.length - 14, b);
+  for (const b of ['E19', 'A2', 'B1', 'A16', 'P14']) assert.ok(!io.includes(b), b);
+  // (its clocks: PCLKT1_0 at L20, … the board's 12 MHz L13 among them; a top's clock on the board's, its LEDs and switches on others)
+  assert.deepEqual(bg400.clock.split(' ').slice(0, 3), ['L20', 'L16', 'L13']);
+  const b = BOARDS.find((x) => x.id === 'crosslink-nx-evn'), on = new Set(io);
+  for (const r of b.resources) for (const p of r.pins ?? []) assert.ok(on.has(String(p).toUpperCase()), `${b.id}: ${p}`);
+  const d = defaultPins(b.device, [{ key: 'clk', dir: 'in', clock: true }, { key: 'led<0>', dir: 'out' }]);
+  assert.deepEqual([d.locs.clk, d.missing, d.from], ['L13', [], 'package file']);
+  // (its reader on a small iodb: a pad with no PIO none, a refused pad none, a configuration pad last and no clock)
+  const iodb = { packages: ['QFN8', 'BGA4'], pads: [
+    { pio: 0, func: ['PCLKT1_0'], pins: ['3', 'B1'] }, { pio: 1, func: ['TCK'], pins: ['1', '-'] }, { pio: -1, func: ['ADC_DP0'], pins: ['2', 'A1'] },
+    { pio: 0, func: ['SCL', 'PCLKT0_0'], pins: ['4', 'A2'] }, { pio: 1, func: [], pins: ['5', '-'] }, { pio: 0, func: ['PCLKT0_1'], pins: ['6', '-'] }] };
+  assert.deepEqual(oxidePins(iodb, 'QFN8', { refused: ['5'] }), { io: ['3', '6', '1', '4'], clock: ['6', '3'], adc: 1, refused: 1 });
+  assert.deepEqual(oxidePins(iodb, 'BGA4'), { io: ['B1', 'A2'], clock: ['B1'], adc: 1, refused: 0 });
+  assert.equal(oxidePins(iodb, 'TQFP100'), null);
 });

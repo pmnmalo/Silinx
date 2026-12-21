@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The words of a constraints file the text editor completes and explains (#6512): the top's ports (their direction and
 // width), the board's pins (each with the resource it is wired to), the family's I/O standards and the format's keywords
-// (UCF, PCF, LPF, CST, CCF, XDC, QSF, SDC). Its data the constraints' check's (core/constraints-diagnostics.js: the
+// (UCF, PCF, LPF, CST, CCF, XDC, QSF, PDC, SDC). Its data the constraints' check's (core/constraints-diagnostics.js: the
 // top's ports as core/board-constraints.js ucfPort makes them, the board's resources, the family's I/O standards).
 // Isomorphic module, no imports.
 
@@ -16,6 +16,7 @@ const KEYWORDS = {
   lpf: words('LOCATE COMP SITE IOBUF PORT IO_TYPE PULLMODE DRIVE FREQUENCY'),
   cst: words('IO_LOC IO_PORT IO_TYPE PULL_MODE DRIVE'),
   ccf: words('Net Loc Pin_in Pin_out Pin_inout'),
+  pdc: words('ldc_set_location ldc_set_port ldc_set_sysconfig create_clock get_ports -site -iobuf -name -period IO_TYPE PULLMODE DRIVE SLEWRATE'),
 };
 /** The formats (core/editor-langs.js's languages of a constraints file). */
 export const CONSTRAINT_FORMATS = Object.keys(KEYWORDS);

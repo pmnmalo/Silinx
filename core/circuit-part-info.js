@@ -115,6 +115,7 @@ const ABOUT = {
   'fpga-ulx3s': "Its J1's pins (GP0…GP13 on its outer column, GN0…GN13 on its inner one, each its FPGA's ball; its supplies and J2 drawn, not pins): its other pins are its design's when the bench is tried (Try it).",
   'fpga-step-mxo2': "Its DIP-40's pins (P1_1…P1_20 along its top, P2_1…P2_20 along its bottom, each its FPGA's ball): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
   'fpga-machxo3-sk': "Its J6's and J8's pins whose balls its user guide gives (J6_3…, J8_3…; its other landings drawn, not pins): its other pins are its design's when the bench is tried (Try it).",
+  'fpga-crosslink-nx-evn': "Its Raspberry Pi header JP5's pins (JP5_1…JP5_40, each its FPGA's ball) and its Pmods' (J17_1…J19_12): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",   // (#9212)
   'fpga-tangnano9k': "Its J7's and J6's pins (J7_1…J7_24, J6_1…J6_24, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
   // (#6641)
   'fpga-tangnano20k': "Its J5's and J6's pins (J5_1…J5_20, J6_1…J6_20, each its FPGA's pin; J6_6, J6_7 and J6_15…J6_18 its LED0…LED5's): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
@@ -133,6 +134,7 @@ const ABOUT = {
   'fpga-icebreaker-vga': "Its PmodVGA over its PMOD1A and PMOD1B, its VGA screen's 3/3/2 bits of colour and its syncs: no pin of the part, its design's on the screen when the bench is tried (Try it).",
   'fpga-ulx3s-vga': "Its VGA board over J1's rows GP0…GP7 and GN0…GN7 (its 3/3/2 bits of colour and its syncs); its other J1 pins (GP8…GP13, GN8…GN13, each its FPGA's ball) are its design's when the bench is tried (Try it).",
   'fpga-step-mxo2-vga': "Its VGA board over P2_7…P2_16 (its 3/3/2 bits of colour and its syncs); its other DIP-40 pins (P1_1…P1_20, P2_1…P2_6, P2_17…P2_20) are its design's: its 3V3 and GND power the breadboard; its design drives the others when the bench is tried (Try it).",
+  'fpga-crosslink-nx-evn-vga': "Its VGA board over PMOD0 and PMOD1 (J17, J18: its 3/3/2 bits of colour and its syncs); its other JP5 and Pmod pins (each its FPGA's ball) are its design's: its 5V, 3V3 and GND power the breadboard; its design drives the others when the bench is tried (Try it).",
   'fpga-machxo3-sk-vga': "Its VGA board over J8_3…J8_14 (its 3/3/2 bits of colour and its syncs); its other J6 and J8 pins whose balls its user guide gives are its design's when the bench is tried (Try it).",
   'fpga-tangnano9k-vga': "Its VGA board over J7_1…J7_10 (its 3/3/2 bits of colour and its syncs); its other J7 and J6 pins (each its FPGA's pin) are its design's: its 5V, 3V3 and GND power the breadboard; its design drives the others when the bench is tried (Try it).",
   // (the Terasic boards, #6755)

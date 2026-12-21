@@ -266,6 +266,18 @@ export function qsfTemplate(project) {
 `;
 }
 
+export function pdcTemplate(project) {
+  return `# Lattice Nexus physical constraints (PDC) for ${project.name}
+# Target: ${project.device.part}${project.device.speed || ''}-${project.device.package}
+#
+# Example:
+# ldc_set_location -site {L13} [get_ports {clk}]
+# ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports {clk}]
+# ldc_set_location -site {E17} [get_ports {led[0]}]
+# create_clock -name {clk} -period 83.333 [get_ports clk]
+`;
+}
+
 export function xdcTemplate(project) {
   return `# Xilinx Design Constraints for ${project.name}
 # Target: ${project.device.part}${project.device.speed}-${project.device.package}

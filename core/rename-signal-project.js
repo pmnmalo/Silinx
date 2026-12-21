@@ -20,9 +20,9 @@ import { benchFileOf } from './bench-doc.js';
 import { escRegExp } from './escape.js';
 
 const KIND = [[/\.fsm\.json$/i, normalizeFsm], [/\.asm\.json$/i, normalizeModel], [/\.pn\.json$/i, normalizePetri]];
-const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf|sdc)$/i;
+const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf|pdc|sdc)$/i;
 /** The files a rename changes that are not drawings: the HDL sources and the constraints (a version kept before them). */
-export const HAND_WRITTEN = /\.(vhdl?|v|sv|vh|ucf|xdc|pcf|lpf|cst|ccf|qsf|sdc)$/i;
+export const HAND_WRITTEN = /\.(vhdl?|v|sv|vh|ucf|xdc|pcf|lpf|cst|ccf|qsf|pdc|sdc)$/i;
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 
 // a port's name in a constraints line: the name, a bus's bit after it ([0], <0>, (0)); `pre` the format's words before it
@@ -38,12 +38,12 @@ const FORMATS = {
   ccf: (from) => [net('\\b(?:NET|Pin_in|Pin_out|Pin_inout)\\s+"', from, '"')],
   qsf: (from) => [net('\\s-to\\s+"?', from, '(?:["\\s;]|$)')],
 };
-// XDC's, SDC's: the names of a get_ports' argument (a name, or a list in braces)
+// XDC's, SDC's, the Nexus's PDC's: the names of a get_ports' argument (a name, or a list in braces)
 function getPorts(line, from, to, hit) {
   return line.replace(/(\bget_ports\s+)(\{[^}]*\}|[^\s\]}]+)/g, (m, pre, arg) => pre + arg.replace(new RegExp(`(?<![\\w$])${escRegExp(from)}(?=(?:\\[\\d+\\])?(?:[\\s}]|$))`, 'g'), () => { hit(); return to; }));
 }
 
-/** A constraints file's text, of the format `ext` (ucf, xdc, sdc, pcf, lpf, cst, ccf, qsf), with the port `from` renamed `to` where
+/** A constraints file's text, of the format `ext` (ucf, xdc, sdc, pdc, pcf, lpf, cst, ccf, qsf), with the port `from` renamed `to` where
  *  its format names a port (a bus's bits too), its comment lines left alone: { text, count }. */
 export function renameNetInConstraints(text, ext, from, to) {
   let count = 0;
@@ -51,7 +51,7 @@ export function renameNetInConstraints(text, ext, from, to) {
   const f = String(ext ?? '').replace(/^\./, '').toLowerCase();
   const out = String(text ?? '').split('\n').map((l) => {
     if (/^\s*(#|\/\/)/.test(l)) return l;
-    if (f === 'xdc' || f === 'sdc') return getPorts(l, from, to, hit);
+    if (f === 'xdc' || f === 'sdc' || f === 'pdc') return getPorts(l, from, to, hit);
     return (FORMATS[f]?.(from) ?? []).reduce((s, re) => s.replace(re, (m, pre) => { hit(); return pre + to; }), l);
   }).join('\n');
   return { text: out, count };

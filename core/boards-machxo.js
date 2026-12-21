@@ -1,4 +1,4 @@
-// Silinx - the MachXO2's and MachXO3's boards (#6184).
+// Silinx - the MachXO2's and MachXO3's boards (#6184), and the Lattice Nexus's below (#9212).
 //
 // STEP's STEP-MXO2 V1.1 (its LCMXO2-1200HC-4MG132C), its pins from its schematic (fpga_board.pdf, 2016/5/31) and its wiki's
 // tables (wiki.stepfpga.com, STEP-MXO2 第一代): a board in a DIP-40's size for a breadboard. Its own resources: the 25 MHz
@@ -134,6 +134,87 @@ export const MACHXO_BOARDS = [
       { ...header('VGA blue B0..B1', 'J8 pins 9..10'), name: 'vga_blue', pins: ['L3', 'L5'], group: 'VGA' },
       { ...header('VGA HSYNC', 'J8 pin 13'), name: 'vga_hsync', pins: ['K4'], group: 'VGA' },
       { ...header('VGA VSYNC', 'J8 pin 14'), name: 'vga_vsync', pins: ['J1'], group: 'VGA' },
+    ],
+  },
+];
+
+// The Lattice Nexus's boards (#9212).
+//
+// Lattice's CrossLink-NX Evaluation Board (LIFCL-40-EVN: its LIFCL-40-9BG400C), its pins from Lattice's user guide
+// FPGA-EB-02028 (1.7: its schematic, Rev B-1, its tables of the clocks, the LEDs, the DIP switch, the push buttons and the
+// headers), litex-boards' and Project Oxide's blinky_evn's the same. The board's own resources: the 12 MHz clock on L13, 14
+// LEDs D3..D16 (LED0..LED13: 8 green in bank 1, 4 green and 2 yellow in bank 2, all active low), the 8-way DIP switch SW1
+// (bank 2, pulled up: closed reads 0) and the push buttons PB0, PB1 and GSRN (active low; PROG reconfigures the FPGA, not a
+// user input); banks 0, 1, 2, 6 and 7 at 3.3 V (0 and 6 by their jumpers' default), 3, 4 and 5 at 1.8 V (the FMC's). It has
+// no display, and its FT2232H's second channel reaches the FPGA only through two resistors not fitted (R15, R17): its
+// headers are landings, the examples' LEDs, switches and buttons on the Raspberry Pi header JP5 (its own when they are free,
+// #8481), their display on the Pmods PMOD0 and PMOD1 and their UART on PMOD2 (an adapter's), a breadboard's, as the
+// iCEBreaker's Pmods (#2517); vga's VGA on the same pins of PMOD0 and PMOD1 (crosslink-nx-evn-vga); none verified on a board. Its .bit
+// from prjoxide; not programmed from Silinx yet (#9212's phase 3: openFPGALoader -b crosslinknx_evn, the FT2232H's JTAG).
+
+const NX_SOURCE = 'Lattice FPGA-EB-02028 (CrossLink-NX Evaluation Board User Guide, 1.7): its schematic (Rev B-1) and its tables of the clocks, LEDs, switches, buttons and headers';
+const NX_SOURCE_URL = 'https://www.latticesemi.com/Products/DevelopmentBoardsAndKits/CrossLink-NXEvaluationBoard';
+const NX_IO = 'LVCMOS33';
+const NX_DEVICE = { family: 'crosslinknx', part: 'lifcl-40', package: 'bg400', speed: '-9' };
+
+const NX_OWN = [
+  { name: 'clk', label: '12 MHz clock (the FT2232H\'s, 12MHz)', pins: ['L13'], dir: 'in', iostandard: NX_IO, group: 'Clock', extra: { period: '83.333 ns' } },
+  { name: 'led_n', label: 'LEDs D3..D16 (LED0..LED13; LED12, LED13 yellow; active low)', pins: ['E17', 'F13', 'G13', 'F14', 'L16', 'L15', 'L20', 'L19', 'R17', 'R18', 'U20', 'T20', 'W20', 'V20'],
+    dir: 'out', iostandard: NX_IO, group: 'LEDs', extra: { activeLow: true } },
+  { name: 'sw_n', label: 'DIP switch SW1, positions 1..8 (SWITCH0..SWITCH7; closed reads 0)', pins: ['N14', 'M14', 'M16', 'M15', 'N15', 'N16', 'M17', 'M18'], dir: 'in', iostandard: NX_IO, group: 'Switches', extra: { activeLow: true } },
+  { name: 'btn_n', label: 'Push buttons PB0, PB1, GSRN (active low)', pins: ['G14', 'G15', 'G19'], dir: 'in', iostandard: NX_IO, group: 'Buttons', extra: { activeLow: true } },
+];
+// the Pmods' pins 1..4, 7..10 (FPGA-EB-02028's table 8.6): PMOD0 and PMOD1 bank 7, PMOD2 bank 7 but its pins 9, 10 (bank 0)
+const PMOD0 = ['D10', 'D9', 'D7', 'D8', 'D6', 'D5', 'D4', 'D3'], PMOD1 = ['E10', 'E9', 'E7', 'E8', 'E4', 'E3', 'E2', 'F1'], PMOD2 = ['J2', 'J1', 'K2', 'K1', 'K3', 'K4', 'D17', 'E18'];
+const pmod = (what, where, dir = 'out') => ({ dir, iostandard: NX_IO, verified: false, label: `${what} on ${where} (a breadboard)` });
+// the Raspberry Pi header JP5's GPIOs (bank 6, table 8.3), by the header's pin: the examples' LEDs on 3..13, switches on 15..24,
+// buttons on 29..33 (its ID EEPROM's 27, 28 left free)
+const RPI = { 3: 'L6', 5: 'L5', 7: 'M3', 8: 'M2', 10: 'L1', 11: 'L2', 12: 'R2', 13: 'R1', 15: 'P2', 16: 'P1', 18: 'K7', 19: 'N4', 21: 'K6', 22: 'K5', 23: 'N7', 24: 'P6',
+  29: 'K8', 31: 'L7', 32: 'L8', 33: 'M5' };
+const rpi = nums => nums.map(n => RPI[n]);
+const NX_BREADBOARD = [
+  // (its own LEDs, DIP switch and buttons, #8481, #8479: a top with LED_LOW, SW_LOW and BTN_LOW, led, sw and btn the board's
+  // first, then the header's, all at their level; a top without them the header's, active high)
+  { ...pmod('LEDs LD0..LD7 (active high; with LED_LOW: D3..D10, all active low)', 'the Raspberry Pi header JP5\'s pins 3..13'), name: 'led', first: 'led_n', pins: rpi([3, 5, 7, 8, 10, 11, 12, 13]), group: 'LEDs', extra: { activeHigh: true } },
+  { ...pmod('Switches SW0..SW7 (with SW_LOW: the DIP switch SW1, all active low)', 'the Raspberry Pi header JP5\'s pins 15..24', 'in'), name: 'sw', first: 'sw_n', pins: rpi([15, 16, 18, 19, 21, 22, 23, 24]), group: 'Switches' },
+  { ...pmod('Push buttons BTN0..BTN3 (active high; with BTN_LOW: BTN0..BTN2 PB0, PB1, GSRN, all active low)', 'the Raspberry Pi header JP5\'s pins 29..33', 'in'), name: 'btn', first: 'btn_n', pins: rpi([29, 31, 32, 33]), group: 'Buttons', extra: { activeHigh: true } },
+];
+const NX_UART = [
+  { ...pmod('UART RX (from a USB-NX_UART adapter)', 'PMOD2 pin 1', 'in'), name: 'rx', pins: [PMOD2[0]], group: 'UART' },
+  { ...pmod('UART TX (to a USB-NX_UART adapter)', 'PMOD2 pin 2'), name: 'tx', pins: [PMOD2[1]], group: 'UART' },
+];
+const NX_BOARD = {
+  vendor: 'Lattice', device: NX_DEVICE,
+  deviceNotes: 'The LIFCL-40-9BG400C; the first boards\' engineering samples (LIFCL-40-9BG400CES, ES2) the same part to nextpnr-nexus.',
+  flash: { type: 'spi', part: 'MX25L12833F', sizeMbit: 128, xcf: false, verified: false, note: 'Not written from Silinx.' },
+  jtagChain: [{ name: 'lifcl-40', role: 'fpga' }],
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: { openFPGALoader: { board: 'crosslinknx_evn', onboard: true, verified: false, usb: 'FT2232H', note: 'The on-board FT2232H (JTAG, its first channel): not programmed from Silinx yet (#9212).' } },
+  },
+  source: NX_SOURCE, sourceUrl: NX_SOURCE_URL,
+};
+
+export const NEXUS_BOARDS = [
+  {
+    id: 'crosslink-nx-evn', name: 'Lattice CrossLink-NX Evaluation Board', ...NX_BOARD,
+    resources: [
+      ...NX_OWN, ...NX_BREADBOARD, ...NX_UART,
+      { ...pmod('7-segment cathodes CA..CG (active low)', 'PMOD0 pins 1..4, 7..9'), name: 'seg', pins: PMOD0.slice(0, 7), group: '7-segment', extra: { activeLow: true } },
+      { ...pmod('7-segment decimal point (active low)', 'PMOD0 pin 10'), name: 'dp', pins: [PMOD0[7]], group: '7-segment', extra: { activeLow: true } },
+      { ...pmod('7-segment anodes AN0..AN3 (active low)', 'PMOD1 pins 1..4'), name: 'an', pins: PMOD1.slice(0, 4), group: '7-segment', extra: { activeLow: true } },
+    ],
+  },
+  {
+    // the board with a VGA Pmod's wiring on PMOD0 and PMOD1 (3/3/2 bits of colour through resistors): the display's pins
+    id: 'crosslink-nx-evn-vga', name: 'Lattice CrossLink-NX Evaluation Board + VGA', ...NX_BOARD,
+    resources: [
+      ...NX_OWN, ...NX_BREADBOARD, ...NX_UART,
+      { ...pmod('VGA red R0..R2', 'PMOD0 pins 1..3'), name: 'vga_red', pins: PMOD0.slice(0, 3), group: 'VGA' },
+      { ...pmod('VGA green G0..G2', 'PMOD0 pins 4, 7, 8'), name: 'vga_green', pins: PMOD0.slice(3, 6), group: 'VGA' },
+      { ...pmod('VGA blue B0..B1', 'PMOD0 pins 9, 10'), name: 'vga_blue', pins: PMOD0.slice(6, 8), group: 'VGA' },
+      { ...pmod('VGA HSYNC', 'PMOD1 pin 1'), name: 'vga_hsync', pins: [PMOD1[0]], group: 'VGA' },
+      { ...pmod('VGA VSYNC', 'PMOD1 pin 2'), name: 'vga_vsync', pins: [PMOD1[1]], group: 'VGA' },
     ],
   },
 ];

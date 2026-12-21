@@ -14,25 +14,25 @@ import { messageLocation } from '../core/message-location.js';
 import { isConstraintsFile } from '../core/import-source.js';
 import { importsOf } from '../core/source-types.js';
 
-const EXTS = ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf', 'sdc', 'vhd', 'vhdl', 'v', 'sv', 'vh', 'c', 'cc', 'cpp', 'h', 'hpp', 'mem', 'hex', 'coe',
+const EXTS = ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf', 'pdc', 'sdc', 'vhd', 'vhdl', 'v', 'sv', 'vh', 'c', 'cc', 'cpp', 'h', 'hpp', 'mem', 'hex', 'coe',
   'ino', 'asm', 's', 'py', 'txt', 'md', 'bit', 'json', 'ucf2', 'xd', 'cs', 'qs'];
 // every name: each extension, upper case too, in a folder, after a dot, with a suffix after it
 const NAMES = EXTS.flatMap(e => [`top.${e}`, `src/top.${e.toUpperCase()}`, `a.b.${e}`, `top.${e}.bak`, `${e}`, `top${e}`]);
 // the old regular expressions, as they were written by hand
 const OLD = {
-  file: /\.(ucf|pcf|lpf|cst|ccf|xdc|qsf)$/i,
-  editable: /\.(vhd|vhdl|v|vh|sv|ucf|pcf|lpf|cst|ccf|xdc|qsf|c|cc|cpp|h|hpp|txt|md)$/i,
-  source: /\.(vhd|vhdl|v|ucf|pcf|lpf|cst|ccf|xdc|qsf|mem|c|h|cpp|ino|asm|s|py|asm\.json|tt\.json|bool\.json|sch\.json|fsm\.json|pn\.json|circ\.json|regs\.json|lab\.json)$/i,
-  gate: /\.(ucf|pcf|lpf|cst|ccf|xdc|qsf|sdc)$/i,
+  file: /\.(ucf|pcf|lpf|cst|ccf|xdc|qsf|pdc)$/i,
+  editable: /\.(vhd|vhdl|v|vh|sv|ucf|pcf|lpf|cst|ccf|xdc|qsf|pdc|c|cc|cpp|h|hpp|txt|md)$/i,
+  source: /\.(vhd|vhdl|v|ucf|pcf|lpf|cst|ccf|xdc|qsf|pdc|mem|c|h|cpp|ino|asm|s|py|asm\.json|tt\.json|bool\.json|sch\.json|fsm\.json|pn\.json|circ\.json|regs\.json|lab\.json)$/i,
+  gate: /\.(ucf|pcf|lpf|cst|ccf|xdc|qsf|pdc|sdc)$/i,
   // (import-source.js's: the name's last part after a dot, or the whole name, in the list)
-  imported: n => ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf'].includes(String(n).split('.').pop().toLowerCase()),
+  imported: n => ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf', 'pdc'].includes(String(n).split('.').pop().toLowerCase()),
 };
 
 test('#6071 the registry\'s extensions and alternation: the lists as they were written', () => {
-  assert.deepEqual(CONSTRAINTS_EXTS, ['.ucf', '.pcf', '.lpf', '.cst', '.ccf', '.xdc', '.qsf']);
-  assert.equal(CONSTRAINTS_ALT, 'ucf|pcf|lpf|cst|ccf|xdc|qsf');
-  // (the MCP's message, as it was written: (.ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf))
-  assert.equal(CONSTRAINTS_EXTS.join(', '), '.ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf');
+  assert.deepEqual(CONSTRAINTS_EXTS, ['.ucf', '.pcf', '.lpf', '.cst', '.ccf', '.xdc', '.qsf', '.pdc']);
+  assert.equal(CONSTRAINTS_ALT, 'ucf|pcf|lpf|cst|ccf|xdc|qsf|pdc');
+  // (the MCP's message, as it was written: (.ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf), the Nexus's PDC since #9212)
+  assert.equal(CONSTRAINTS_EXTS.join(', '), '.ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .pdc');
 });
 
 test('#6071 every derived match the same as the old regular expression\'s, over every name', () => {
