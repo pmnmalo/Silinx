@@ -388,7 +388,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   board too); Colorlight i5 (ECP5 LFE5U-25F, in its extension board, an LPF,
   #6640); STEP-MXO2 V1.1 (MachXO2) and Lattice MachXO3LF Starter Kit
   (MachXO3), their pins written as an LPF, each with a + VGA board; Lattice CrossLink-NX Evaluation Board (CrossLink-NX
-  LIFCL-40, its pins written as a PDC, a + VGA board; the Certus-NX's LFD2NX-40 on a bare chip, #9212); Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
+  LIFCL-40, its pins written as a PDC, a + VGA board, #9212); Lattice Certus-NX Versa Evaluation Board (Certus-NX LFD2NX-40, a PDC too, each
+  pin at its bank's voltage, a + VGA board, #9212); Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
   Sipeed Tang Nano 9K + VGA for VGA); Sipeed Tang Nano 20K (Gowin GW2AR-18C, its pins written as a CST); Sipeed Tang Nano 4K (Gowin GW1NSR-4C, a CST, each pin at its bank's voltage; a Sipeed Tang Nano 4K + VGA for VGA, #6961); Sipeed Tang Nano 1K (Gowin GW1NZ-1, a CST; a Sipeed Tang Nano 1K + VGA for VGA, #6984); Sipeed Tang Primer 20K (Gowin GW2A-18C, a CST; a Sipeed Tang Primer 20K + VGA for VGA) and Sipeed Tang Primer 25K (Gowin GW5A-25A, a CST; a Sipeed Tang Primer 25K + VGA for VGA,
   #6642); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
   Chip GateMate FPGA Evaluation Board + VGA for VGA).

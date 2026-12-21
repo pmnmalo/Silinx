@@ -147,3 +147,26 @@ test('#9212 the CrossLink-NX Evaluation Board\'s constraints: a PDC, each pin it
   assert.deepEqual([m.assignments['led<0>'], m.clocks.map((c) => c.net)], [{ loc: 'E17', iostandard: 'LVCMOS33' }, ['clk']]);
   assert.match(writePins(b.device, { ...m, header: 'again', board: b }), /^# again\nldc_set_location -site \{L13\} \[get_ports \{clk\}\]\n/);
 });
+
+test('#9212 the Certus-NX Versa\'s constraints: each pin its bank\'s standard, the switches\' and buttons\' pull-ups; Check Constraints says a pin of another voltage', async () => {
+  const { boardAutoAssign } = await import('../packages/silinx-fpga/src/node.js');
+  const { constraintsDiagnostics } = await import('../core/constraints-check.js');
+  const b = BOARDS.find((x) => x.id === 'certus-nx-versa');
+  assert.deepEqual(b.device, { family: 'certusnx', part: 'lfd2nx-40', package: 'bg256', speed: '-8' });
+  const vec = (name, dir, w) => ({ name, dir, width: w, msb: w > 1 ? w - 1 : null, lsb: w > 1 ? 0 : null });
+  const { assignments, unmatched } = boardAutoAssign([vec('clk', 'in', 1), vec('sw', 'in', 8), vec('btn', 'in', 4), vec('hex0', 'out', 8), vec('tx', 'out', 1)], b);
+  assert.deepEqual(unmatched, []);
+  const text = boardConstraintsText({ device: b.device, board: b, assignments, clocks: [{ net: 'clk', period: '40 ns' }], header: 'top' });
+  const m = readPins(b.device, text);
+  const of = (n) => [m.assignments[n].loc, m.assignments[n].iostandard, m.assignments[n].pull ?? null];
+  assert.deepEqual([0, 1, 2, 3, 4, 7].map((k) => of(`sw<${k}>`)), [['L10', 'LVCMOS15H', 'up'], ['E16', 'LVCMOS18', 'up'], ['L11', 'LVCMOS15H', 'up'], ['R3', 'LVCMOS15H', 'up'], ['A4', 'LVCMOS33', 'up'], ['C5', 'LVCMOS33', 'up']]);
+  assert.deepEqual([0, 1, 2, 3].map((k) => of(`btn<${k}>`)), [['G4', 'LVCMOS18', 'up'], ['G2', 'LVCMOS18', 'up'], ['J16', 'LVCMOS33', 'up'], ['G3', 'LVCMOS18', 'up']]);
+  assert.deepEqual([of('clk'), of('hex0<7>'), of('tx')], [['F16', 'LVCMOS33', null], ['F9', 'LVCMOS33', null], ['E13', 'LVCMOS33', null]]);
+  assert.match(text, /\ncreate_clock -name \{clk\} -period 40 \[get_ports \{clk\}\]\n/);
+  // (the 1.5 V bank 3's L10 written as 3.3 V: an error; as the board has it, none)
+  const check = (t) => constraintsDiagnostics('pdc', t, { device: b.device, board: b }).map((x) => [x.severity, x.message]);
+  assert.deepEqual(check(text), []);
+  const wrong = text.replace(/(-iobuf \{IO_TYPE=)LVCMOS15H([^\n]*\{sw\[0\]\})/, '$1LVCMOS33$2');
+  assert.notEqual(wrong, text);
+  assert.deepEqual(check(wrong), [['error', 'IO_TYPE=LVCMOS33 of sw[0]: the pin L10 (sw<0>) is in a bank at 1.5 V on the Lattice Certus-NX Versa Evaluation Board (LVCMOS15H), not 3.3 V']]);
+});

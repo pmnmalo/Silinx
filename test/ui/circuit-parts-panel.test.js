@@ -39,7 +39,7 @@ uiTest('Circuit editor: the Parts panel on the left, its drawings, search, categ
   assert.deepEqual(sides, { parts: true, props: true, inProps: 0 });
   // (a circuit of a Circuit project, the bench's: its boards, chips, shields and instruments too, #7716; an FPGA takes no
   // circuit, #8042; the iCEstick and its + VGA boards, #8365)
-  assert.equal((await rows(page)).length, 293);
+  assert.equal((await rows(page)).length, 295);
   // the drawings: a gate IC's its gate's schematic symbol, an MSI's its block's, a breadboard's and an LED's their own
   assert.deepEqual(await page.eval((ed) => ['7400', '74138', 'breadboard-half', 'led'].map((t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"] svg`).classList.contains('circ-pv-sym')), ED), [true, true, false, false]);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7400"] svg .gate`) !== null, ED), true);

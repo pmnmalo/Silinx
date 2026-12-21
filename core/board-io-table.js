@@ -15,6 +15,7 @@ export const BOARD_IO = {
   basys2: 'mclk:E042 uclk:JO9S led:EwCqDDCqBWCq9pCq86Cq6QCq4jCq30Cq sw:FqDoE7DoCQDoAjDo90Do7KDo5dDo3wDo btn:NUEuLUEuJTEuHSEu seg:IQBwIQCAIQCQIQCgIQCwIQDAIQDQ dp:IQDg an:PSBuNaBuLGBuJOBu vga_red:Mi50Mi5QMi5q vga_green:Mi6EMi6eMi72 vga_blue:Mi7SMi7s vga_hsync:Mi8G vga_vsync:Mi8g ps2_clk:1i4E ps2_data:1i4c',
   basys3: 'clk:Ge3O led:PzDgOKDgMiDgL3DgJRDgHoDgG9DgEXDgCuDgBGDg9dDg7-Dg6MDg4jDg35Dg1SDg sw:R1FCPOFCNmFCM7FCKVFCIsFCHDFCFbFCDyFCCKFCAhFC92FC7QFC5nFC49FC2WFC btn:Ks9OKK6sHo9OKsBOMK8s seg:Ba9SBa9kBaA0BaAIBaAaBaAsBaB8 dp:BaBQ an:AW9Q8m9Q709Q5G9Q vga_red:BK24C424Cq24 vga_green:Da24EK24F424 vga_blue:Fq24Ga24 vga_hsync:HK24 vga_vsync:I424 uart_rx:760q uart_tx:7U0q ps2_clk:Ko1u ps2_data:LQ1u',
   boolean: 'clk:DS9O led:QEHcOpHcNOHcLyHcKXHcJ6HcHhHcGGHcEqHcDPHcB-HcAZHc98Hc7iHc6HHc4sHc sw:Q-IyPZIyO8IyMiIyLHIyJsIyIRIyH0IyFaIyE9IyCkIyBJIy9uIy8SIy71Iy5cIy btn:MYDWP8D2MYFSPgFS rgb0:QqCyR4CyRKCy rgb1:QqF0R4F0RKF0 seg:B8E0B8EGB8EWB8EmB8F0B8FGB8FW dp:B8Fm an:AIE28gE270E25OE2 seg_d1:IeE0IeEGIeEWIeEmIeF0IeFGIeFW dp_d1:IeFm an_d1:HoE2GAE2EYE2CuE2 uart_rx:HI0q uart_tx:Hk0q',
+  'certus-nx-versa': 'clk:9AFW led_n:L-3kMN3kMn3kNA3kNZ3kNz3kOM3kOl3k hex0:483K4J3K4U3K4f3K4q3K4_3K5A3K5L3K btn:U42MW42MS62MQ82M rx:6AI4 tx:6AIq sw:OA0mOA1KOA1uOA2S',
   'cmod-a7': 'clk:A45G led:La5WKO5W led0_rgb:LI46LI4MLI4c btn:RA3OOE3O uart_rx:7w3S uart_tx:7w3u ja:Uw14Uw2CUw3KUw4STo14To2CTo3KTo4S',
   'cmod-s6': 'clk:AS4g led:KW4wKW40KW36KW2C btn:NW2qQC2q',
   'colorlight-i5': 'clk:MmBv',

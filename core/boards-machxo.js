@@ -18,6 +18,14 @@
 // the same pins of J8 (machxo3-sk-vga); none verified on a board. Its .bit from ecppack, loaded into the FPGA's SRAM through
 // the on-board FT2232H (#6200: openFPGALoader -b machXO3SK on the local server, the browser over WebUSB).
 
+// the examples' display on a header of `pins` (its segments, its point, its four anodes) and vga's VGA on the same pins (3/3/2
+// bits of colour through resistors, the two syncs), as `put` (gpio, header, pmod) says of each `at` where it is
+const res = (put, name, group, what, at, pins, extra) => ({ ...put(what, at), name, pins, group, ...(extra ? { extra } : {}) });
+const segments = (put, pins, at) => [['seg', '7-segment cathodes CA..CG', 0, 7], ['dp', '7-segment decimal point', 7, 8], ['an', '7-segment anodes AN0..AN3', 8, 12]]
+  .map(([name, what, a, b], i) => res(put, name, '7-segment', `${what} (active low)`, at[i], pins.slice(a, b), { activeLow: true }));
+const vga = (put, pins, at) => [['red', 'red R0..R2', 0, 3], ['green', 'green G0..G2', 3, 6], ['blue', 'blue B0..B1', 6, 8], ['hsync', 'HSYNC', 8, 9], ['vsync', 'VSYNC', 9, 10]]
+  .map(([name, what, a, b], i) => res(put, `vga_${name}`, 'VGA', `VGA ${what}`, at[i], pins.slice(a, b)));
+
 const STEP_SOURCE = 'STEP-MXO2 V1.1\'s schematic (fpga_board.pdf, 2016/5/31) and its wiki\'s pin tables';
 const STEP_URL = 'https://wiki.stepfpga.com/step-mxo2%E7%AC%AC%E4%B8%80%E4%BB%A3';
 const STEP_DEVICE = { family: 'machxo2', part: 'lcmxo2-1200hc', package: 'mg132', speed: '-4' };
@@ -93,14 +101,15 @@ const BOARD = {
   source: SOURCE, sourceUrl: SOURCE_URL,
 };
 
+const STEP_SHOW = ['B14', 'C14', 'E14', 'F14', 'G14', 'J14', 'K14', 'L14', 'M13', 'M14', 'N13', 'N14'];
+const SHOW = ['H6', 'N3', 'M2', 'M1', 'L2', 'L1', 'L3', 'L5', 'K4', 'J1', 'K1', 'J2'];
+
 export const MACHXO_BOARDS = [
   {
     id: 'step-mxo2', name: 'STEP-MXO2 V1.1', ...STEP_BOARD,
     resources: [
       ...STEP_OWN, ...STEP_BREADBOARD,
-      { ...gpio('7-segment cathodes CA..CG (active low)', 'GPIO17..23'), name: 'seg', pins: ['B14', 'C14', 'E14', 'F14', 'G14', 'J14', 'K14'], group: '7-segment', extra: { activeLow: true } },
-      { ...gpio('7-segment decimal point (active low)', 'GPIO24'), name: 'dp', pins: ['L14'], group: '7-segment', extra: { activeLow: true } },
-      { ...gpio('7-segment anodes AN0..AN3 (active low)', 'GPIO25..28'), name: 'an', pins: ['M13', 'M14', 'N13', 'N14'], group: '7-segment', extra: { activeLow: true } },
+      ...segments(gpio, STEP_SHOW, ['GPIO17..23', 'GPIO24', 'GPIO25..28']),
     ],
   },
   {
@@ -108,20 +117,14 @@ export const MACHXO_BOARDS = [
     id: 'step-mxo2-vga', name: 'STEP-MXO2 V1.1 + VGA', ...STEP_BOARD,
     resources: [
       ...STEP_OWN, ...STEP_BREADBOARD,
-      { ...gpio('VGA red R0..R2', 'GPIO17..19'), name: 'vga_red', pins: ['B14', 'C14', 'E14'], group: 'VGA' },
-      { ...gpio('VGA green G0..G2', 'GPIO20..22'), name: 'vga_green', pins: ['F14', 'G14', 'J14'], group: 'VGA' },
-      { ...gpio('VGA blue B0..B1', 'GPIO23..24'), name: 'vga_blue', pins: ['K14', 'L14'], group: 'VGA' },
-      { ...gpio('VGA HSYNC', 'GPIO25'), name: 'vga_hsync', pins: ['M13'], group: 'VGA' },
-      { ...gpio('VGA VSYNC', 'GPIO26'), name: 'vga_vsync', pins: ['M14'], group: 'VGA' },
+      ...vga(gpio, STEP_SHOW, ['GPIO17..19', 'GPIO20..22', 'GPIO23..24', 'GPIO25', 'GPIO26']),
     ],
   },
   {
     id: 'machxo3-sk', name: 'Lattice MachXO3LF Starter Kit', ...BOARD,
     resources: [
       ...OWN, ...BREADBOARD,
-      { ...header('7-segment cathodes CA..CG (active low)', 'J8 pins 3..9'), name: 'seg', pins: ['H6', 'N3', 'M2', 'M1', 'L2', 'L1', 'L3'], group: '7-segment', extra: { activeLow: true } },
-      { ...header('7-segment decimal point (active low)', 'J8 pin 10'), name: 'dp', pins: ['L5'], group: '7-segment', extra: { activeLow: true } },
-      { ...header('7-segment anodes AN0..AN3 (active low)', 'J8 pins 13..16'), name: 'an', pins: ['K4', 'J1', 'K1', 'J2'], group: '7-segment', extra: { activeLow: true } },
+      ...segments(header, SHOW, ['J8 pins 3..9', 'J8 pin 10', 'J8 pins 13..16']),
     ],
   },
   {
@@ -129,11 +132,7 @@ export const MACHXO_BOARDS = [
     id: 'machxo3-sk-vga', name: 'Lattice MachXO3LF Starter Kit + VGA', ...BOARD,
     resources: [
       ...OWN, ...BREADBOARD,
-      { ...header('VGA red R0..R2', 'J8 pins 3..5'), name: 'vga_red', pins: ['H6', 'N3', 'M2'], group: 'VGA' },
-      { ...header('VGA green G0..G2', 'J8 pins 6..8'), name: 'vga_green', pins: ['M1', 'L2', 'L1'], group: 'VGA' },
-      { ...header('VGA blue B0..B1', 'J8 pins 9..10'), name: 'vga_blue', pins: ['L3', 'L5'], group: 'VGA' },
-      { ...header('VGA HSYNC', 'J8 pin 13'), name: 'vga_hsync', pins: ['K4'], group: 'VGA' },
-      { ...header('VGA VSYNC', 'J8 pin 14'), name: 'vga_vsync', pins: ['J1'], group: 'VGA' },
+      ...vga(header, SHOW, ['J8 pins 3..5', 'J8 pins 6..8', 'J8 pins 9..10', 'J8 pin 13', 'J8 pin 14']),
     ],
   },
 ];
@@ -151,6 +150,17 @@ export const MACHXO_BOARDS = [
 // #8481), their display on the Pmods PMOD0 and PMOD1 and their UART on PMOD2 (an adapter's), a breadboard's, as the
 // iCEBreaker's Pmods (#2517); vga's VGA on the same pins of PMOD0 and PMOD1 (crosslink-nx-evn-vga); none verified on a board. Its .bit
 // from prjoxide; not programmed from Silinx yet (#9212's phase 3: openFPGALoader -b crosslinknx_evn, the FT2232H's JTAG).
+//
+// Lattice's Certus-NX Versa Evaluation Board (LFD2NX-VERSA-EVN: its LFD2NX-40-8BG256C), its pins from Lattice's user guide
+// FPGA-EB-02032 (1.2: its schematic, Rev B, its tables of the clocks, LEDs, display, switches, buttons and Pmods), litex-boards'
+// the same. The board's own resources: the 25 MHz oscillator X2 on F16 (on with JP9 open, its default; vga's pixel clock), 8
+// green LEDs D18..D25 (LED_0..LED_7) and the 7-segment digit D36 (both active low), the 4-way DIP switch SW10 (pulled up:
+// closed reads 0), the push buttons PUSHBUTTON1..3 and CAM_RST (active low; PROGRAM reconfigures the FPGA, not a user input)
+// and the FT2232H's second channel as a UART; banks 1 and 2 at 3.3 V, 0 and 7 at 1.8 V, 3 and 4 at 1.5 V (their jumpers'
+// default): each pin its bank's standard. Its three Pmods have 24 pins and it has no other header: the examples' switches
+// SW0..SW3 are SW10's and SW4..SW7 PMOD1's lower row, all active low (as the Mimas V2's), their LEDs on PMOD2 (its own when they
+// are free, #8481), their four-digit display on PMOD0 and PMOD1, a breadboard's; vga's VGA on the same pins
+// (certus-nx-versa-vga); none verified on a board. Not programmed from Silinx yet (openFPGALoader -b certusnx_versa_evn).
 
 const NX_SOURCE = 'Lattice FPGA-EB-02028 (CrossLink-NX Evaluation Board User Guide, 1.7): its schematic (Rev B-1) and its tables of the clocks, LEDs, switches, buttons and headers';
 const NX_SOURCE_URL = 'https://www.latticesemi.com/Products/DevelopmentBoardsAndKits/CrossLink-NXEvaluationBoard';
@@ -183,38 +193,50 @@ const NX_UART = [
   { ...pmod('UART RX (from a USB-NX_UART adapter)', 'PMOD2 pin 1', 'in'), name: 'rx', pins: [PMOD2[0]], group: 'UART' },
   { ...pmod('UART TX (to a USB-NX_UART adapter)', 'PMOD2 pin 2'), name: 'tx', pins: [PMOD2[1]], group: 'UART' },
 ];
-const NX_BOARD = {
-  vendor: 'Lattice', device: NX_DEVICE,
-  deviceNotes: 'The LIFCL-40-9BG400C; the first boards\' engineering samples (LIFCL-40-9BG400CES, ES2) the same part to nextpnr-nexus.',
-  flash: { type: 'spi', part: 'MX25L12833F', sizeMbit: 128, xcf: false, verified: false, note: 'Not written from Silinx.' },
-  jtagChain: [{ name: 'lifcl-40', role: 'fpga' }],
+// a Lattice Nexus board: its FPGA, its 128 Mbit SPI flash, openFPGALoader's name of it, its document
+const nexusBoard = (device, deviceNotes, flash, board, source, sourceUrl) => ({
+  vendor: 'Lattice', device, deviceNotes,
+  flash: { type: 'spi', part: flash, sizeMbit: 128, xcf: false, verified: false, note: 'Not written from Silinx.' },
+  jtagChain: [{ name: device.part, role: 'fpga' }],
   programmer: {
     preferred: 'openFPGALoader',
-    tools: { openFPGALoader: { board: 'crosslinknx_evn', onboard: true, verified: false, usb: 'FT2232H', note: 'The on-board FT2232H (JTAG, its first channel): not programmed from Silinx yet (#9212).' } },
+    tools: { openFPGALoader: { board, onboard: true, verified: false, usb: 'FT2232H', note: 'The on-board FT2232H (JTAG, its first channel): not programmed from Silinx yet (#9212).' } },
   },
-  source: NX_SOURCE, sourceUrl: NX_SOURCE_URL,
-};
+  source, sourceUrl,
+});
+const NX_BOARD = nexusBoard(NX_DEVICE, 'The LIFCL-40-9BG400C; the first boards\' engineering samples (LIFCL-40-9BG400CES, ES2) the same part to nextpnr-nexus.',
+  'MX25L12833F', 'crosslinknx_evn', NX_SOURCE, NX_SOURCE_URL);
+// the display's pins on PMOD0 and PMOD1, and the VGA's (certus-nx-versa-vga's and crosslink-nx-evn-vga's)
+const NX_SEGMENTS = ['PMOD0 pins 1..4, 7..9', 'PMOD0 pin 10', 'PMOD1 pins 1..4'], NX_VGA = ['PMOD0 pins 1..3', 'PMOD0 pins 4, 7, 8', 'PMOD0 pins 9, 10', 'PMOD1 pin 1', 'PMOD1 pin 2'];
+
+const CV_SOURCE = 'Lattice FPGA-EB-02032 (Certus-NX Versa Evaluation Board User Guide, 1.2): its schematic (Rev B) and its tables of the clocks, LEDs, display, switches, buttons and Pmods';
+const CV_SOURCE_URL = 'https://www.latticesemi.com/products/developmentboardsandkits/certus_nx_versa_eval';
+// its Pmods' pins 1..4, 7..10 (the schematic's sheets of banks 2 and 6)
+const CV_PMOD0 = ['J11', 'J12', 'K11', 'K12', 'C8', 'C7', 'B7', 'A7'], CV_PMOD1 = ['A6', 'B6', 'B5', 'A5', 'A4', 'B4', 'C4', 'C5'], CV_PMOD2 = ['H1', 'H2', 'N1', 'K5', 'N2', 'L3', 'M3', 'L5'];
+const CV_18 = 'LVCMOS18', CV_15 = 'LVCMOS15H';
+const CV_OWN = [
+  { name: 'clk', label: '25 MHz oscillator X2 (SYSTEM_25M_CLK; JP9 open)', pins: ['F16'], dir: 'in', iostandard: NX_IO, group: 'Clock', extra: { period: '40 ns' } },
+  { name: 'led_n', label: 'LEDs D18..D25 (LED_0..LED_7; active low)', pins: ['B3', 'A2', 'H16', 'B2', 'H15', 'H14', 'H12', 'J15'], dir: 'out', iostandard: NX_IO, group: 'LEDs', extra: { activeLow: true } },
+  { name: 'hex0', label: '7-segment digit D36, segments A..G and DP (active low)', pins: ['G16', 'G14', 'G12', 'G11', 'E12', 'E10', 'E9', 'F9'], dir: 'out', iostandard: NX_IO, group: '7-segment', extra: { activeLow: true, digit0: 4 } },
+  { name: 'btn', label: 'Push buttons PUSHBUTTON1..3, CAM_RST (active low)', pins: ['G4', 'G2', 'J16', 'G3'], dir: 'in', iostandard: CV_18, pinIostandards: { J16: NX_IO }, pull: 'up', group: 'Buttons', extra: { activeLow: true } },
+  { name: 'rx', label: 'UART RX (from the FT2232H, TXD_UART; JP25)', pins: ['F10'], dir: 'in', iostandard: NX_IO, group: 'UART' },
+  { name: 'tx', label: 'UART TX (to the FT2232H, RXD_UART; JP26)', pins: ['E13'], dir: 'out', iostandard: NX_IO, group: 'UART' },
+];
+const CV_BREADBOARD = [
+  // (its own LEDs, #8481: a top with LED_LOW, led D18..D25; a top without it the breadboard's, active high)
+  { ...pmod('LEDs LD0..LD7 (active high; with LED_LOW: D18..D25, active low)', 'PMOD2'), name: 'led', first: 'led_n', pins: CV_PMOD2, group: 'LEDs', extra: { activeHigh: true } },
+  { ...pmod('Switches SW0..SW3 (the DIP switch SW10) and SW4..SW7, all active low,', 'PMOD1 pins 7..10', 'in'), name: 'sw', pins: ['L10', 'E16', 'L11', 'R3', ...CV_PMOD1.slice(4)],
+    pinIostandards: { L10: CV_15, E16: CV_18, L11: CV_15, R3: CV_15 }, pull: 'up', group: 'Switches', extra: { activeLow: true } },
+];
+const CV_BOARD = nexusBoard({ family: 'certusnx', part: 'lfd2nx-40', package: 'bg256', speed: '-8' }, 'The LFD2NX-40-8BG256C; the LFD2NX-VERSA-B-EVN is the same board without its Ethernet PHYs.',
+  'SPI flash U26', 'certusnx_versa_evn', CV_SOURCE, CV_SOURCE_URL);
+// a board and its + VGA: the examples' display on its PMOD0 and PMOD1, or a VGA's wiring in its place
+const pair = (id, name, board, own, P0, P1) => [
+  { id, name, ...board, resources: [...own, ...segments(pmod, [...P0, ...P1], NX_SEGMENTS)] },
+  { id: `${id}-vga`, name: `${name} + VGA`, ...board, resources: [...own, ...vga(pmod, [...P0, ...P1], NX_VGA)] },
+];
 
 export const NEXUS_BOARDS = [
-  {
-    id: 'crosslink-nx-evn', name: 'Lattice CrossLink-NX Evaluation Board', ...NX_BOARD,
-    resources: [
-      ...NX_OWN, ...NX_BREADBOARD, ...NX_UART,
-      { ...pmod('7-segment cathodes CA..CG (active low)', 'PMOD0 pins 1..4, 7..9'), name: 'seg', pins: PMOD0.slice(0, 7), group: '7-segment', extra: { activeLow: true } },
-      { ...pmod('7-segment decimal point (active low)', 'PMOD0 pin 10'), name: 'dp', pins: [PMOD0[7]], group: '7-segment', extra: { activeLow: true } },
-      { ...pmod('7-segment anodes AN0..AN3 (active low)', 'PMOD1 pins 1..4'), name: 'an', pins: PMOD1.slice(0, 4), group: '7-segment', extra: { activeLow: true } },
-    ],
-  },
-  {
-    // the board with a VGA Pmod's wiring on PMOD0 and PMOD1 (3/3/2 bits of colour through resistors): the display's pins
-    id: 'crosslink-nx-evn-vga', name: 'Lattice CrossLink-NX Evaluation Board + VGA', ...NX_BOARD,
-    resources: [
-      ...NX_OWN, ...NX_BREADBOARD, ...NX_UART,
-      { ...pmod('VGA red R0..R2', 'PMOD0 pins 1..3'), name: 'vga_red', pins: PMOD0.slice(0, 3), group: 'VGA' },
-      { ...pmod('VGA green G0..G2', 'PMOD0 pins 4, 7, 8'), name: 'vga_green', pins: PMOD0.slice(3, 6), group: 'VGA' },
-      { ...pmod('VGA blue B0..B1', 'PMOD0 pins 9, 10'), name: 'vga_blue', pins: PMOD0.slice(6, 8), group: 'VGA' },
-      { ...pmod('VGA HSYNC', 'PMOD1 pin 1'), name: 'vga_hsync', pins: [PMOD1[0]], group: 'VGA' },
-      { ...pmod('VGA VSYNC', 'PMOD1 pin 2'), name: 'vga_vsync', pins: [PMOD1[1]], group: 'VGA' },
-    ],
-  },
+  ...pair('crosslink-nx-evn', 'Lattice CrossLink-NX Evaluation Board', NX_BOARD, [...NX_OWN, ...NX_BREADBOARD, ...NX_UART], PMOD0, PMOD1),
+  ...pair('certus-nx-versa', 'Lattice Certus-NX Versa Evaluation Board', CV_BOARD, [...CV_OWN, ...CV_BREADBOARD], CV_PMOD0, CV_PMOD1),
 ];

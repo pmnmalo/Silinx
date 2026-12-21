@@ -116,6 +116,19 @@ export const OTHER_CHIPS = {
       'btn_n 0': { x: 516, y: 486, exit: 'bottom' }, 'btn_n 1': { x: 586, y: 486, exit: 'bottom' }, 'btn_n 2': { x: 446, y: 486, exit: 'bottom' },
     },
   },
+  // (#9212: the Certus-NX Versa's 25 MHz oscillator X2's left edge; its LEDs' bottoms, D18 (led_n 0) the left; its digit's
+  // segments along its bottom; SW10's positions' right sides, the ON's; the buttons' bottoms; its UART at the FT2232H's right)
+  'certus-nx-versa': {
+    chip: { x: 412, y: 529, w: 100, h: 100 },
+    points: {
+      'clk 0': { x: 293, y: 496, exit: 'right' },
+      ...row(pinsOf('led_n', 8), 703, 119, 12.65, 0, { exit: 'bottom' }),
+      ...row(pinsOf('hex0', 8), 132, 106, 5.5, 0, { exit: 'bottom' }),
+      ...row(pinsOf('sw', 4), 773, 24, 0, 18, { exit: 'right' }),
+      'btn 0': { x: 962, y: 75, exit: 'bottom' }, 'btn 1': { x: 1026, y: 75, exit: 'bottom' }, 'btn 2': { x: 899, y: 75, exit: 'bottom' }, 'btn 3': { x: 836, y: 75, exit: 'bottom' },
+      'rx 0': { x: 197, y: 578, exit: 'right' }, 'tx 0': { x: 197, y: 602, exit: 'right' },
+    },
+  },
   'gatemate-evb': {
     chip: { x: 578, y: 333, w: 105, h: 105 },
     points: {

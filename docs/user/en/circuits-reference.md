@@ -100,7 +100,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   Tang Primer 20K and 25K Docks, `core/board-chip-gowin.js`; the 7-series boards, the Basys 3, the Nexys A7, the Arty A7,
   the Cmod A7, the Arty S7, the Zybo Z7, the Arty Z7, the Boolean and the Urbana, `core/board-chip-xc7.js`; the others, the
   Spartan-3 Starter Board, the Spartan-3A Starter Kit, the Elbert V2, the STEP MXO2, the MachXO3LF Starter Kit, the
-  CrossLink-NX Evaluation Board and the GateMate evaluation board, `core/board-chip-other.js`; the Terasic boards, the DE10-Lite, the DE0-CV, the DE0-Nano, the
+  CrossLink-NX Evaluation Board, the Certus-NX Versa and the GateMate evaluation board, `core/board-chip-other.js`; the Terasic boards, the DE10-Lite, the DE0-CV, the DE0-Nano, the
   DE1-SoC, the DE10-Nano and the DE2-115, `core/board-chip-intel.js`; a board's -vga variant by its drawing's) shows its own chip: its FPGA (the
   project's device, a Basys2-100's XC3S100E) in its real package over the drawing's chip, at the board's scale (the
   Basys2's CP132: its 14 × 14 balls, those a port is on lit, its marking and its reference IC3 above it); a connection

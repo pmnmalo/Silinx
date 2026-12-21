@@ -533,6 +533,10 @@ test('#9212 the Nexus packages by Project Oxide\'s database: their PIOs\' pads, 
   assert.deepEqual(bg400.clock.split(' ').slice(0, 3), ['L20', 'L16', 'L13']);
   const b = BOARDS.find((x) => x.id === 'crosslink-nx-evn'), on = new Set(io);
   for (const r of b.resources) for (const p of r.pins ?? []) assert.ok(on.has(String(p).toUpperCase()), `${b.id}: ${p}`);
+  // (the Certus-NX Versa's pins all its BG256's I/O, its 25 MHz F16 a clock's)
+  const v = BOARDS.find((x) => x.id === 'certus-nx-versa'), bg256 = PACKAGE_IO_NEXUS['lfd2nx-40-bg256'];
+  for (const r of v.resources) for (const p of r.pins) assert.ok(bg256.io.split(' ').includes(p), `${v.id}: ${p}`);
+  assert.ok(bg256.clock.split(' ').includes('F16'));
   const d = defaultPins(b.device, [{ key: 'clk', dir: 'in', clock: true }, { key: 'led<0>', dir: 'out' }]);
   assert.deepEqual([d.locs.clk, d.missing, d.from], ['L13', [], 'package file']);
   // (its reader on a small iodb: a pad with no PIO none, a refused pad none, a configuration pad last and no clock)

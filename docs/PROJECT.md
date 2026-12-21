@@ -177,7 +177,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   bus, the Board Emulator's too): the Tang Nano 9K's `btn` on its S1 and S2, then BTN2 and BTN3 on J6; the Tang Primer
   20K's switches, keys and LED0..LED5, the STEP-MXO2's K1, K2 and LD1, LD2, the MachXO3LF Starter Kit's DIP switch, SW1
   and D9..D2, the CrossLink-NX Evaluation Board's DIP switch SW1, PB0, PB1, GSRN and D3..D16 (#9212, its Raspberry Pi
-  header JP5 the header), the GateMate Evaluation Board's SW3 and D1..D8, the Tang Nano 20K's LED0 and LED1, the Colorlight i5's D2
+  header JP5 the header), the Certus-NX Versa's D18..D25 (#9212: PMOD2 the header; its three Pmods all its pins, its `sw` is
+  its DIP switch SW10 then PMOD1's lower row and its `btn` its own four buttons, active low for every top), the GateMate Evaluation Board's SW3 and D1..D8, the Tang Nano 20K's LED0 and LED1, the Colorlight i5's D2
   alike; a top without it (a schematic's, gates-fpga's) keeps the header's pins, active high as the header is, so that
   what it reads and lights is what it means; not a board's own part on a global clock's pin, where nextpnr routes a button
   through the clock network and warns (the Tang Primer 25K Dock's S1: its buttons the Pmod's), nor the Tang Nano 9K's

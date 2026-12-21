@@ -76,10 +76,11 @@ export const GATEMATE_TARGETS = [{ board: 'gatemate-evb' }];
 // Starter Kit (its LCMXO3LF-6900C), the LEDs, switches, buttons and display on their headers; vga on the -vga boards; to their
 // .bit through nextpnr-machxo2 and ecppack; the MachXO3L Starter Kit (#8958), the kit's variant with the LCMXO3L-6900C (NVCM)
 export const MACHXO_TARGETS = [{ board: 'step-mxo2' }, { board: 'machxo3-sk' }, { board: 'machxo3-sk', variant: 'l' }];
-// the Lattice Nexus's board (#9212): the examples on Lattice's CrossLink-NX Evaluation Board (its LIFCL-40-9BG400C), the LEDs,
+// the Lattice Nexus's boards (#9212): the examples on Lattice's Certus-NX Versa (its LFD2NX-40-8BG256C: its own switches,
+// buttons and UART, the rest on its Pmods) and CrossLink-NX Evaluation Board (its LIFCL-40-9BG400C), the LEDs,
 // switches and buttons on its Raspberry Pi header JP5, the display and the UART on its Pmods; vga on the -vga board; to its .bit
 // through nextpnr-nexus and prjoxide
-export const NEXUS_TARGETS = [{ board: 'crosslink-nx-evn' }];
+export const NEXUS_TARGETS = [{ board: 'crosslink-nx-evn' }, { board: 'certus-nx-versa' }];
 // the 7-series' boards (#3142): an experimental family, its constraints XDC; every example built by the Silinx toolchain
 // (test/open-flow-xc7-server.test.js, #3147) and by Vivado (#1649); not in TARGETS (ISE's). The Arty A7's -35 and -100 (#6635):
 // the examples' display, LEDs and switches the board lacks on its Pmods (#3709); built in test/open-flow-arty-a7-server.test.js. The Cmod A7-35T (#6636): the examples'
@@ -109,7 +110,7 @@ export const INTEL_TARGETS = [{ board: 'de10-lite' }, { board: 'de0-cv' }, { boa
 // the ones the Silinx toolchain builds too (#5377): the Cyclone V's of Mistral's database, through nextpnr-mistral
 export const MISTRAL_TARGETS = [{ board: 'de0-cv' }, { board: 'de1-soc' }, { board: 'de10-nano' }];
 /** The board an example runs on for a target: vga on the iCEBreaker with its PmodVGA, on the ULX3S with its VGA. */
-const VGA_BOARDS = { icebreaker: 'icebreaker-vga', icestick: 'icestick-vga', ulx3s: 'ulx3s-vga', orangecrab: 'orangecrab-vga', tangnano9k: 'tangnano9k-vga', tangprimer20k: 'tangprimer20k-vga', tangprimer25k: 'tangprimer25k-vga', tangnano4k: 'tangnano4k-vga', tangnano1k: 'tangnano1k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga', 'crosslink-nx-evn': 'crosslink-nx-evn-vga' };
+const VGA_BOARDS = { 'certus-nx-versa': 'certus-nx-versa-vga', icebreaker: 'icebreaker-vga', icestick: 'icestick-vga', ulx3s: 'ulx3s-vga', orangecrab: 'orangecrab-vga', tangnano9k: 'tangnano9k-vga', tangprimer20k: 'tangprimer20k-vga', tangprimer25k: 'tangprimer25k-vga', tangnano4k: 'tangnano4k-vga', tangnano1k: 'tangnano1k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga', 'crosslink-nx-evn': 'crosslink-nx-evn-vga' };
 export const exampleBoard = (name, t) => (name === 'vga-fpga' && VGA_BOARDS[t.board] ? { ...t, board: VGA_BOARDS[t.board] } : t);
 // the simulated time an example's testbench may take (ps; 5 ms if not here): vga's looks at two whole frames
 const SIM_TIME = { 'vga-fpga': 30e9 };

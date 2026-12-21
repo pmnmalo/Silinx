@@ -71,3 +71,24 @@ test('#9212 run_process: blinky on the CrossLink-NX Evaluation Board to its .bit
   await fails('run_process', { project: 'bi', process: 'power' }, 'no step xpwr (the steps: synth, translate, par, trce, bitgen)');
   await fails('run_process', { project: 'bi', process: 'post_synthesis_model' }, 'the CrossLink-NX flow makes no post-synthesis simulation model (it makes none): simulate the behavioral model');
 });
+
+test('#9212 the Certus-NX Versa: listed with its + VGA; blinky moved to it, its own LEDs and buttons in the PDC, its .bit with no warning', { timeout: 600000 }, async () => {
+  const all = await ok('list_devices');
+  assert.deepEqual(all.data.boards.filter(b => /^certus/.test(b.id)).map(b => [b.id, b.device, b.variants]),
+    [['certus-nx-versa', 'lfd2nx-40bg256-8', []], ['certus-nx-versa-vga', 'lfd2nx-40bg256-8', []]]);
+  await ok('new_project_from_example', { name: 'cv', example: 'blinky-fpga' });
+  const r = await ok('set_design_properties', { project: 'cv', board: 'certus-nx-versa', update_constraints: true });
+  assert.equal(r.text, 'WARNING: this device\'s constraints are PDC: certus_nx_versa/constraints/top.pdc is the project\'s now, certus_nx_versa/constraints/top.ucf was not converted.\n'
+    + 'Its device\'s folder basys2/ renamed certus_nx_versa/ with its board.\n'
+    + 'its bench bench.circ.json: its Digilent Basys2 the Lattice Certus-NX Versa Evaluation Board now, where it was\n'
+    + 'certus_nx_versa/src/top.vhd: CLK_HZ = 25_000_000, BTN_LOW = true, SW_LOW = true, LED_LOW = true, the Lattice Certus-NX Versa Evaluation Board\'s clock, inputs and LEDs (the defaults of its generics).\n'
+    + 'Device set to lfd2nx-40-8-bg256 (board certus-nx-versa); synthesis tool silinx; certus_nx_versa/constraints/top.pdc written from the certus-nx-versa\'s pins.');
+  const pdc = fs.readFileSync(path.join(P.projectDir('cv'), 'certus_nx_versa/constraints/top.pdc'), 'utf8');
+  assert.match(pdc, /\nldc_set_location -site \{B3\} \[get_ports \{led\[0\]\}\]\n/);   // (its D18)
+  assert.match(pdc, /\nldc_set_location -site \{G4\} \[get_ports \{btn\[0\]\}\]\nldc_set_port -iobuf \{IO_TYPE=LVCMOS18 PULLMODE=UP\} \[get_ports \{btn\[0\]\}\]\n/);
+  const run = await ok('run_process', { project: 'cv', process: 'bitstream' });
+  assert.deepEqual(run.data.warnings, []);
+  assert.match(run.text, /\nBitstream: build\/top\.bit \(807832 bytes, prjoxide\)\n/);
+  const { par } = (await ok('get_report', { project: 'cv' })).data.summary;
+  assert.deepEqual(par.fmax.map(f => [f.clock, f.constraint, f.achieved > 25]), [['clk', 25, true]]);
+});

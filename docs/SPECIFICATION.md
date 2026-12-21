@@ -2519,7 +2519,11 @@ Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, the
 JP5_1…JP5_40, its odd pins in its outer column, and its Pmods PMOD0..PMOD2 (J17..J19) upright on its right edge, J17_1…J19_12,
 pins 1–6 in their outer column, each its FPGA's ball; its 5V, 3V3 and GND the breadboard's power; its + VGA board's VGA over
 PMOD0 and PMOD1; its own LEDs D3..D16, DIP switch SW1 and buttons PB0, PB1 and GSRN drawn where they are and tried on the
-bench, PROG drawn, not a part), the Tang Nano 20K (#6641, #6908: its J5 and J6, J5_1…J5_20 and J6_1…J6_20, each its FPGA's
+bench, PROG drawn, not a part), the Certus-NX Versa Evaluation Board (#9212: a PCI Express card, its Pmods PMOD2, PMOD0 and
+PMOD1 along its top edge, J8_1…J8_12, J5_1…J5_12, J6_1…J6_12, pins 1–6 on the inner row, each its FPGA's ball, its 3V3 and GND
+the breadboard's power; its + VGA board's VGA over PMOD0 and PMOD1's pins 1–6; its own LEDs D18..D25, digit D36, DIP switch SW10
+and buttons PUSHBUTTON1..3 and CAM_RST drawn where they are and tried on the bench, PROGRAM drawn, not a part; the digit, a
+design's `hex0`, is the board's fifth, after the four of a display on its Pmods, so that neither shows the other's), the Tang Nano 20K (#6641, #6908: its J5 and J6, J5_1…J5_20 and J6_1…J6_20, each its FPGA's
 pin, its 5V, 3V3 and GND the breadboard's power; no + VGA board, #6847), the Tang Nano 4K (#6961: its P7 and P6, P7_1…P7_22 and
 P6_1…P6_22, pin 1 of each at its HDMI's end, each its FPGA's pin at its bank's voltage, 1.8, 2.5 or 3.3 V, its 5V, 3V3 and GND the
 breadboard's power, its 1V8 and 2V5 drawn, not pins; its + VGA board's VGA over P7_1…P7_10), the Tang Nano 1K (#6984: its P5 and P4,
