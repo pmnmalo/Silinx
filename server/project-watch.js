@@ -16,6 +16,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isOwnChange } from './own-writes.js';
 import { mapLimit, filesOf } from './concurrent.js';
+import { diffScans } from '../core/scan-diff.js';
 
 /** The build's files told: the Design Summary of the last run, the processes' marks the page saved. */
 export const BUILD_WATCHED = ['build/reports.json', 'build/silinx-status.json'];
@@ -33,16 +34,7 @@ async function scan(dir) {
   return out;
 }
 
-/** What changed between two scans: [{ path, kind: 'created' | 'changed' | 'deleted' }], by path. */
-export function diffScans(before, after) {
-  const out = [];
-  for (const [rel, sig] of after) {
-    if (!before.has(rel)) out.push({ path: rel, kind: 'created' });
-    else if (before.get(rel) !== sig) out.push({ path: rel, kind: 'changed' });
-  }
-  for (const rel of before.keys()) if (!after.has(rel)) out.push({ path: rel, kind: 'deleted' });
-  return out.sort((a, b) => a.path.localeCompare(b.path));
-}
+export { diffScans };   // (core/scan-diff.js: the browser edition's too, web/js/folder-watch.js)
 
 /**
  * A watcher of the projects: dirOf(name) is a project's folder; busy(name), whether this server runs something

@@ -23,7 +23,6 @@ import { projectToolchain } from '/core/family-profile.js';
 import { systemOnBench, noDevice, oneDevice, benchHoldsText } from '/core/project-devices.js';
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
 import { placeLines, placeText } from '/core/project-place.js';
-import { byLastUsed } from './project-store.js';
 import { currentProject, opened } from './project.js';
 import { prefKey } from './prefs.js';
 import { safeReleaseUrl } from './release-url.js';
@@ -350,6 +349,8 @@ const dateText = ms => { const d = new Date(ms), z = n => String(n).padStart(2, 
 export async function openProjectDialog() {
   // the projects by when they were last changed or opened, the newest first, that date last (#1156); no Top column (its
   // top module said little, #4314)
+  // (the browser edition's store, loaded as the list is first shown, not at start-up, #5093)
+  const { byLastUsed } = await import('./project-store.js');
   const list = byLastUsed(await api.projects(), opened());
   const tbl = h('table', { class: 'grid open-project-list' }, h('tr', {}, h('th', {}, 'Project'), h('th', {}, 'Device'), h('th', {}, 'Board'), h('th', {}, 'Stored In'), h('th', {}, 'Last Used')));
   const rows = [];

@@ -23,6 +23,7 @@ import { orderExamples, exampleName } from '../../core/examples.js';
 import { createZip, browserCodec, textOf } from '../../core/zip.js';
 import { GATE_LIMITS, gateEntries, gateMessages, gateZip } from '../../core/import-gate.js';
 import { isTrusted, markUntrusted, untrustedMessage } from '../../core/trust.js';
+import { revisionedSaves } from '../../core/project-desc-merge.js';
 import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '../../core/project-rev.js';
 import { localSnapshots } from './snapshots-local.js';
 import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
@@ -71,6 +72,8 @@ async function giveCopyLocal(name, p) {
 // (a version before a document's first save in a newer format, #5906)
 // (a single device's project of before moved into its device's folder as it opens, #7013, always: one layout, #7925)
 const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })) });
+// (a project's description written over the revision the page read only, as the server edition's, #4726)
+const saves = revisionedSaves(async (name, body, etag) => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); return { saved, etag: ops.etagOf(saved) }; });
 // the projects' versions (#5740: web/js/versions-local.js, loaded when first used; a write's automatic version too)
 let versionsMod = null;
 const versionsOf = async () => (versionsMod ||= (await import('./versions-local.js')).localVersions({ store: () => store, ops, snapshots: snapshotsOf }));
@@ -124,6 +127,7 @@ const answer = (asked, wait) => Promise.race([asked, new Promise(ok => setTimeou
 const folderSupported = () => typeof globalThis.showDirectoryPicker === 'function';
 function use(next) {
   store = next;
+  saves.clear();
   builds.clear();   // the builds belong to the projects of the storage left
 }
 const storageInfo = () => ({
@@ -420,8 +424,15 @@ export const api = {
   // an example's description and files ({ project, files: { path: text } }, #2826)
   exampleFiles: async given => { const name = exampleName(given); return (Object.hasOwn(EXAMPLES, name) ? { project: structuredClone(EXAMPLES[name].json), files: { ...EXAMPLES[name].files } } : fail(`unknown example '${name}'`)); },
   createProject: p => ops.create(p),
-  project: name => ops.project(name),
-  saveProject: async (name, pj) => changedProject(name, await ops.saveProject(name, pj)),
+  project: async name => { const pj = await ops.project(name); saves.read(name, ops.etagOf(pj), pj); return pj; },
+  saveProject: async (name, pj) => changedProject(name, await saves.save(name, pj)),
+  // what another program changes in the project's folder on the disk, as the local server's events (web/js/folder-watch.js);
+  // the browser's own storage: nothing to tell
+  events: (name, onEvent, signal) => new Promise(done => {
+    const stop = signal.aborted ? null : store.watch?.(name, changes => onEvent({ project: name, changes }));
+    const end = () => { stop?.(); done(); };
+    if (signal.aborted) end(); else signal.addEventListener('abort', end, { once: true });
+  }),
   trustProject: name => ops.trustProject(name),
   renameFile: async (name, from, to) => changedProject(name, await ops.renameFile(name, from, to)),
   // (its snapshots too, #4725)

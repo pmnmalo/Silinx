@@ -57,6 +57,7 @@ import { expiredTrash } from '../../core/trash.js';
 import { downgradeRefusal, migratingWrite, newerProjectRefusal } from '../../core/doc-format.js';
 import { versionField } from '../../core/doc-envelope.js';
 import { changedMeanwhile, textTag } from '../../core/text-tag.js';
+import { folderWatch, listed, outsideChanges, revisions, sameText } from './folder-watch.js';
 import { migrateProject, olderProject, parseDescription, sameDescription } from '../../core/project-json.js';
 import { newDeviceFolder } from '../../core/import-source.js';
 
@@ -422,7 +423,7 @@ async function walk(dir, base = '', out = {}, { seen = null, stamps = new Map() 
 
 /** Projects in the folder `root` (a FileSystemDirectoryHandle): <root>/<name>/silinx.json + files. */
 export function folderStore(root) {
-  const cache = new Map();   // name -> { json, files } (read when first used, again when opened)
+  const cache = new Map();   // name -> { json, files, text } (read when first used, again when opened; text: silinx.json's)
   const stamped = new Map();   // name -> its last walk's stamps (walk's), its unchanged files not read again (#7578)
   const jsonStamps = new Map();   // name -> its silinx.json's { at, size, text }, read again only when changed (#7585)
   const forget = (...names) => { for (const n of names) { cache.delete(n); stamped.delete(n); jsonStamps.delete(n); } };
@@ -445,27 +446,29 @@ export function folderStore(root) {
     const f = await (await dir.getFileHandle(PROJECT_FILE)).getFile(), was = jsonStamps.get(name);
     const text = unchanged(was, f) ? was.text : await f.text();
     jsonStamps.set(name, unchanged(was, f) ? was : stampOf(f, text));
-    return { json: parseDescription(text, { migrate: false }), at: f.lastModified || 0 };
+    return { json: parseDescription(text, { migrate: false }), at: f.lastModified || 0, text };
   };
   // (its bench's text, for its devices in Open Project's list, #7925; null with none)
   const benchAt = async (dir) => { try { return await (await (await dir.getFileHandle(BENCH_PATH)).getFile()).text(); } catch { return null; } };
   const readJson = async (dir, name) => (await readJsonAt(dir, name)).json;
+  // (#4735: trusted only with this browser's record of it)
+  const described = (name, json) => { json.name = name; trustRecords.marked(root.name, name, json); if (!Array.isArray(json.files)) json.files = []; return json; };
   async function read(name) {
     const dir = await projectDir(name);
-    let json;
-    try { json = await readJson(dir, name); } catch { fail(`project '${name}' not found`); }
-    json.name = name;
-    // (#4735: trusted only with this browser's record of it, the folder's projects recorded once the first time)
+    let d;
+    try { d = await readJsonAt(dir, name); } catch { fail(`project '${name}' not found`); }
+    // (#4735: the folder's projects recorded once the first time)
     await trustRecords.migrateOnce(root.name, () => store.list());
-    trustRecords.marked(root.name, name, json);
-    if (!Array.isArray(json.files)) json.files = [];
-    const stamps = new Map();
-    const p = { json, files: await walk(dir, '', {}, { seen: stamped.get(name), stamps }) };
+    const stamps = new Map(), was = cache.get(name);
+    const p = { json: described(name, d.json), text: d.text, files: await walk(dir, '', {}, { seen: stamped.get(name), stamps }) };
     stamped.set(name, stamps);
     cache.set(name, p);
+    watcher.tell(name, outsideChanges(was, p));
     return p;
   }
   const get = name => cache.get(name) || read(name);
+  // (what another program changes: told, never written over, #9301, web/js/folder-watch.js)
+  const watcher = folderWatch({ look: name => locked(name, () => read(name)), get, fileAt: async (name, path) => entryAt(await projectDir(name), path) });
   const store = {
     kind: 'folder', label: root.name, handle: root,
     list: async () => {
@@ -491,13 +494,16 @@ export function folderStore(root) {
       return read(name);
     }),
     saveJson: (name, json) => locked(name, async () => {
-      const p = await get(name);
-      await writeAt(await projectDir(name), PROJECT_FILE, projectJsonText(name, trustRecords.unmarked(json)));
+      const p = await get(name), theirs = await watcher.theirJson(name, json, t => described(name, t));
+      const text = projectJsonText(name, trustRecords.unmarked(theirs ?? json));
+      await writeAt(await projectDir(name), PROJECT_FILE, text);
       jsonStamps.delete(name);
-      p.json = trustRecords.marked(root.name, name, JSON.parse(projectJsonText(name, trustRecords.unmarked(json))));
+      Object.assign(p, { json: trustRecords.marked(root.name, name, JSON.parse(text)), text });
     }),
-    writeFile: (name, path, text) => locked(name, async () => {
+    // (over: the text its writer knew, null: no file; else the one last read or written)
+    writeFile: (name, path, text, { over } = {}) => locked(name, async () => {
       const p = await get(name);
+      await watcher.check(name, path, text, over);
       await writeAt(await projectDir(name), path, text);
       p.files[path] = text;
     }),
@@ -530,6 +536,7 @@ export function folderStore(root) {
       const dir = await projectDir(name);
       const e = await entryAt(dir, from) || fail(`file '${from}' not found`);
       const isDir = e.handle.kind === 'directory';
+      if (await entryAt(dir, to)) fail(`'${to}' already exists`);   // (made by another program since the project was read)
       if (isDir) {
         const { parts, last } = split(to);
         const parent = await dirAt(dir, parts, true);
@@ -543,8 +550,9 @@ export function folderStore(root) {
         cache.delete(name);
         fail(`'${from}' was copied to '${to}', but '${from}' could not be removed entirely (${err.message}): the copy is complete, remove what is left of '${from}'`);
       }
-      for (const k of Object.keys(p.files).filter(x => under(x, from))) { const v = p.files[k]; delete p.files[k]; p.files[to + k.slice(from.length)] = v; }
+      for (const k of Object.keys(p.files).filter(x => under(x, from))) { const v = p.files[k], n = to + k.slice(from.length); delete p.files[k]; p.files[n] = v; await watcher.current(name, n); }
     }),
+    current: (name, path) => locked(name, () => watcher.current(name, path)), watch: watcher.watch,
     // as the server: the project folder goes to <folder>/.trash/<name>-<time> (recoverable)
     deleteProject: name => locked(name, async () => {
       const dir = await projectDir(name);
@@ -694,7 +702,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     }
     // (a single device's settings onto its bench part, #7191, as the local server's: the bench written first, when they changed)
     const split = (await deviceSettings()).benchFromProject(migrateProject(json), was?.files?.[BENCH_PATH] ?? null);
-    if (split?.bench) await S().writeFile(name, BENCH_PATH, split.bench);
+    if (split?.bench) await S().writeFile(name, BENCH_PATH, split.bench, { over: was?.files?.[BENCH_PATH] ?? null });
     return S().saveJson(name, split ? split.json : migrateProject(json));
   };
   // a new project written whole (New Project, an import), as the local server writes one: a single device's settings on its
@@ -711,7 +719,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     await trustRecords.migrateOnce(folder(), () => S().list());
     trustRecords.record(folder(), name);
   };
+  const revs = revisions();
   const ops = {
+    etagOf: revs.of,
     list: async () => Promise.all((await S().list()).map(async (j0) => {
       // (a single device's top on its bench part, #7191)
       const files = 'top' in j0 ? null : (await S().load(j0.name).catch(() => null))?.files ?? null;
@@ -826,10 +836,12 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         });
         if (r && !r.refused) { moved = r.moved ?? null; p = await loaded(name, { fresh: true }); }
       }
-      return { ...clone(p.json), fileTree: Object.keys(p.files).sort(), ...(moved ? { moved } : {}) };
+      return revs.mark({ ...clone(p.json), fileTree: Object.keys(p.files).sort(), ...(moved ? { moved } : {}) }, p.json);
     },
-    saveProject: async (name, pj) => {
-      const cur = await loaded(name);
+    // (ifMatch: over the revision read only, its etagOf, else a 412 with the current one, as the local server's, #4726)
+    saveProject: async (name, pj, { ifMatch = null } = {}) => {
+      const cur = await loaded(name, { fresh: true });
+      revs.require(name, cur.json, ifMatch);
       const clean = { ...clone(pj), name };
       delete clean.fileTree;
       // a project from outside stays so until the user trusts it (trustProject, #2830), as the server's writeProject
@@ -840,7 +852,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (cur.json?.id !== undefined) clean.id = cur.json.id;
       if (cur.json?.origin !== undefined) clean.origin = cur.json.origin;
       await saveJson(name, clean);
-      return clone((await import('../../core/bench-shape.js')).withBenchDevices(clean, cur.files?.[BENCH_PATH] ?? null));   // (its bench's devices, #7892)
+      return revs.mark(clone((await import('../../core/bench-shape.js')).withBenchDevices(clean, cur.files?.[BENCH_PATH] ?? null)), (await loaded(name)).json);   // (its bench's devices, #7892)
     },
     // the user trusts a project from outside (#2830): the vendor tools and programming may run for it
     trustProject: async (name) => {
@@ -851,9 +863,11 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     },
     readFile: async (name, path) => {
       const p = await loaded(name);
-      const t = p.files[await spelled(p, cleanPath(path))];
-      if (t === undefined) fail(`file '${path}' not found`);
-      return t;
+      const key = await spelled(p, cleanPath(path)), t = p.files[key];
+      // (a workspace folder's as it is on the disk now, as the local server reads it; build/'s and a hidden one as before)
+      const now = S().current && listed(key) ? await S().current(name, key) : t;
+      if (now == null) fail(`file '${path}' not found`);
+      return sameText(now, t) ? t : now;
     },
     // a file's bytes (a firmware's .elf, #5198), as the local server's readFileBytes: a workspace folder's file; the
     // browser's storage keeps text only
@@ -869,6 +883,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const p = await loaded(name);
       // written again: back in the project
       path = notDescriptor(await spelled(p, cleanPath(path)));
+      const known = p.files[path] ?? null;
       writable(name, p, path);
       // (over the text the writer read only, its tag given, as the local server's, #5915)
       const changed = changedMeanwhile(path, p.files[path] ?? null, ifMatch);
@@ -882,7 +897,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       // (a document's first save in a newer format: a version of the project as it was first, as the local server's,
       // #5906; its error never stops the save)
       if (beforeMigrate && migratingWrite(path, p.files[path] ?? null, text)) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
-      await S().writeFile(name, path, text);
+      await S().writeFile(name, path, text, { over: known });
       const json = clone(p.json);
       // (its bench: its single device's settings kept in its silinx.json if the part that held them goes, as the server's, #7191)
       const left = path === BENCH_PATH ? (await deviceSettings()).leftSettings(p.files[BENCH_PATH] ?? null, text, p.json) : null;

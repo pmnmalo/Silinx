@@ -2,7 +2,8 @@
 // `silinx mcp`, working in the same workspace) the local server tells (GET /api/projects/:p/events,
 // server/project-watch.js), and the page reloads it: the Design pane's rows, the processes' marks, the Design
 // Summary, and an open document with no changes of its own in the editor (I/O Pin Planning too, its constraints file's:
-// fileOf, fileText, #5788). A document changed in the editor and on disk asks which to keep. The page's own writes are not told back to it. The browser edition has no events.
+// fileOf, fileText, #5788). A document changed in the editor and on disk asks which to keep. The page's own writes are not told back to it. The browser edition tells
+// the same of a project in a folder on the disk, looked at by the page itself (#9301, web/js/folder-watch.js); its own storage has no events.
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { appLog as log } from './console.js';   // (the application's lines, under every filter, #4729)
@@ -27,7 +28,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 let watching = null;   // { name, ctl }
 let chain = Promise.resolve();
 
-/** Listens to the project's changes made outside the page (the local server only), until another is opened. */
+// the documents whose file a change told and not shown yet is of (#9301): not saved over it meanwhile (their autosave, a
+// dialog open for another file), each by how many (d._diskHeld, read by app.js flushDoc)
+const heldBy = ({ project, changes = [] }) => (S.project?.name === project ? docsState.docs.filter(d => changes.some(c => showsFile(d, c.path))) : []);
+let held = [];   // the event's being applied
+function letGo(d) {
+  if (!held.includes(d)) return;
+  held = held.filter(o => o !== d);
+  d._diskHeld--;
+  if (!d._diskHeld && d.dirty && !d.closed) setDirty(d, true, { user: false });   // (its autosave asked again)
+}
+function told(ev) {
+  const docs = heldBy(ev);
+  for (const d of docs) d._diskHeld = (d._diskHeld || 0) + 1;
+  chain = chain.then(() => { held = docs; return applyChanges(ev); })
+    .catch(e => log(`ERROR: cannot reload what changed on disk: ${e.message}`, 'err'))
+    .then(() => { for (const d of [...held]) letGo(d); });
+}
+
+/** Listens to the project's changes made outside the page (the local server's, a workspace folder's), until another is opened. */
 export function watchProject(name) {
   stopWatching();
   if (typeof api.events !== 'function') return;
@@ -41,7 +60,7 @@ export function stopWatching() { watching?.ctl.abort(); watching = null; }
 async function listen(name, signal) {
   let delay = 1000;
   while (!signal.aborted) {
-    try { await api.events(name, ev => { chain = chain.then(() => applyChanges(ev)).catch(e => log(`ERROR: cannot reload what changed on disk: ${e.message}`, 'err')); }, signal); delay = 1000; } catch { /* again below */ }
+    try { await api.events(name, told, signal); delay = 1000; } catch { /* again below */ }
     if (signal.aborted) return;
     await wait(delay);
     delay = Math.min(delay * 2, 30_000);
@@ -114,7 +133,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
     d.save = null;
     let keep;
     try { keep = await askKeep(path, gone, where); } finally { d.save = save; }
-    if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); await flushDoc(d); return; }
+    if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); letGo(d); await flushDoc(d); return; }
     d.dirty = false;
   }
   if (gone) { log(by ? `${path} was deleted by ${by}: closed.` : `${path} was deleted ${where || 'outside Silinx'}: closed.`, 'warn'); await closeDoc(d); return; }

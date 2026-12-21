@@ -509,6 +509,7 @@ export async function flushDoc(doc, opts) {
   if (!doc.dirty || !doc.save) return true;
   // never write a document into another project (e.g. a retry after the project was switched)
   if (doc.project && S.project?.name !== doc.project) return false;
+  if (doc._diskHeld) return false;   // (its file changed outside, told and not shown or asked yet: web/js/project-watch.js, #9301)
   const edits = doc._edits;
   let flushed;
   doc._flush = new Promise((r) => { flushed = r; });
@@ -532,7 +533,8 @@ export async function flushDoc(doc, opts) {
     }
   } catch (e) {
     // keep the changes and retry; report once until it works again
-    if (!doc._saveFailed) uiLog(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
+    // (its file changed outside, #9301: told at the same time, the question which to keep coming)
+    if (!doc._saveFailed && !doc._diskHeld) uiLog(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
     doc._saveFailed = true;
     doc.dirty = true; doc.tab.classList.add('dirty');
     clearTimeout(doc._autosave);
