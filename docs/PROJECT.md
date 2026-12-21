@@ -925,7 +925,10 @@ the commands that rewrite or copy a source (Rename Module, a signal's rename, Du
 values in the top's generics) and by the MCP's tools (`write_file` and those of these commands), so that only what was
 changed changes. A character that its encoding does not have makes the whole file UTF-8, every accent kept, and the
 console (the MCP's result) says so, with the character. A new file is UTF-8, and so is one whose text has no accent left, or whose bytes would be read as another text in UTF-8.
-What Undo, a restore, a merge or a pull puts back is written as it was, byte for byte. The browser's own storage keeps
+What Undo, a restore, a merge or a pull puts back is written as it was, byte for byte.
+A text file that comes in through the import gate (a project imported, Add Source, a clone, #9361: `core/import-gate.js`) is
+read the same way, with a warning ("…: not valid UTF-8: read as Latin-1, its accents kept"); where only its text is kept (Add
+Source, the browser's own storage) it is UTF-8 from then on. An XML that is not UTF-8 is refused still. The browser's own storage keeps
 text only, which has no encoding.
 
 **Undo and Redo of the project's commands** (`web/js/history.js`): a command that changes the project is one step. A

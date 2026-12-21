@@ -224,13 +224,13 @@ test('types by content: a text file that is binary or a web page refused, other 
     'src/b.vhd: not imported: a web page (HTML), not the file its name says',
     'src/c.v: not imported: a web page (HTML), not the file its name says',
     'n.pnml: not imported: a web page (HTML), not the file its name says',
-    'src/latin.vhd: not valid UTF-8 (the invalid bytes replaced)',
+    'src/latin.vhd: not valid UTF-8: read as Latin-1, its accents kept',
   ]);
   // (a document, a script, a program: kept as they are, never rendered as a page nor run)
   assert.deepEqual(r.files.map(f => [f.path, f.kind, f.text]), [['doc/index.html', 'opaque', undefined], ['tools/run.js', 'opaque', undefined],
-    ['tools/setup.exe', 'opaque', undefined], ['src/latin.vhd', 'hdl', '-- \uFFFD\n'], ['build.bit', 'opaque', undefined]]);
+    ['tools/setup.exe', 'opaque', undefined], ['src/latin.vhd', 'hdl', '-- \xe9\n'], ['build.bit', 'opaque', undefined]]);
   assert.equal(gateFile('src/x.vhd', '\uFEFFentity x is end;\n').text, 'entity x is end;\n', 'a BOM is dropped');
-  assert.equal(gateFile('src/latin.vhd', new Uint8Array([0xe9])).warning, 'src/latin.vhd: not valid UTF-8 (the invalid bytes replaced)');
+  assert.equal(gateFile('src/latin.vhd', new Uint8Array([0xe9])).warning, 'src/latin.vhd: not valid UTF-8: read as Latin-1, its accents kept');
   assert.throws(() => gateFile('../x.vhd', 'x'), { message: "../x.vhd: path leaves the project ('..')" });
   assert.throws(() => gateFile('x.vhd', 'x'.repeat(65), { limits: { maxFile: 64 } }), { message: 'x.vhd: file larger than 64 bytes' });
 });
@@ -254,9 +254,9 @@ test('#5535 a microcontroller\'s assembly (.asm, .s): a text file, checked as a 
     'uno/zero.asm: not imported: binary content (a NUL byte) in a text file',
     'uno/page.asm: not imported: a web page (HTML), not the file its name says',
     'uno/long.s: not imported: line longer than 100 bytes',
-    'uno/latin.asm: not valid UTF-8 (the invalid bytes replaced)',
+    'uno/latin.asm: not valid UTF-8: read as Latin-1, its accents kept',
   ]);
-  assert.deepEqual(r.files.map(f => [f.path, f.kind, f.text]), [['uno/latin.asm', 'asm', '; \uFFFD\n']]);
+  assert.deepEqual(r.files.map(f => [f.path, f.kind, f.text]), [['uno/latin.asm', 'asm', '; \xe9\n']]);
 });
 
 test('#5551 a MicroPython program (.py): a text file, checked as a source', () => {
@@ -278,9 +278,9 @@ test('#5551 a MicroPython program (.py): a text file, checked as a source', () =
     'esp/zero.py: not imported: binary content (a NUL byte) in a text file',
     'esp/page.py: not imported: a web page (HTML), not the file its name says',
     'esp/long.py: not imported: line longer than 100 bytes',
-    'esp/latin.py: not valid UTF-8 (the invalid bytes replaced)',
+    'esp/latin.py: not valid UTF-8: read as Latin-1, its accents kept',
   ]);
-  assert.deepEqual(r.files.map(f => [f.path, f.kind, f.text]), [['esp/latin.py', 'python', '# \uFFFD\n']]);
+  assert.deepEqual(r.files.map(f => [f.path, f.kind, f.text]), [['esp/latin.py', 'python', '# \xe9\n']]);
 });
 
 // every file of the repository's designs: the examples, the ISE projects and schematics of the tests

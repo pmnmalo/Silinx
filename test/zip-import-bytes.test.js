@@ -33,7 +33,7 @@ const entries = (pj = PJ) => [
   { path: 'silinx.json', data: enc.encode(JSON.stringify(pj)) }, { path: 'src/top.vhd', data: LATIN },
   { path: 'docs/logo.png', data: PNG }, { path: 'docs/notes.md', data: BOM }, { path: 'LICENSE', data: enc.encode('free\n') },
 ];
-const REPLACED = 'src/top.vhd: not valid UTF-8 (the invalid bytes replaced)';
+const REPLACED = 'src/top.vhd: not valid UTF-8: read as Latin-1, its accents kept';
 const imported = async (store, name, list) => {
   const p = projectFromZip(name, gateEntries(list), { textOf, binary: store.kind === 'folder' });
   const ops = projectOps(() => store, {});
@@ -64,7 +64,7 @@ test('#9322 the browser\'s own storage: a binary file left out, said; the texts 
   assert.deepEqual(warnings, [REPLACED, 'docs/logo.png: not imported: the browser\'s storage keeps text files only']);
   assert.deepEqual(Object.keys((await store.load('Pic')).files).filter(f => !f.endsWith('.circ.json')).sort(), ['LICENSE', 'docs/notes.md', 'src/top.vhd']);
   assert.equal(await ops.readFile('Pic', 'docs/notes.md'), '# notes\n');
-  assert.equal(await ops.readFile('Pic', 'src/top.vhd'), '-- caf\ufffd\nentity top is end;\n');
+  assert.equal(await ops.readFile('Pic', 'src/top.vhd'), '-- caf\xe9\nentity top is end;\n', 'its accents, #9361');
 });
 
 test('#9322 an ISE project\'s zip: its picture kept, ISE\'s own binary outputs left out, unsaid', () => {
@@ -73,7 +73,7 @@ test('#9322 an ISE project\'s zip: its picture kept, ISE\'s own binary outputs l
     const p = projectFromZip('Ise', gateEntries([{ path: 'p.xise', data: enc.encode('<project/>') }, { path: 'top.vhd', data: LATIN }, { path: 'top.bit', data: PNG }, { path: 'logo.png', data: PNG }]), { textOf, xiseProject, binary });
     assert.deepEqual(Object.keys(p.files), binary ? ['top.vhd', 'logo.png'] : ['top.vhd']);
     assert.deepEqual(Object.keys(p.bytes), binary ? ['top.vhd', 'logo.png'] : ['top.vhd']);
-    assert.deepEqual(p.warnings, ['top.vhd: not valid UTF-8 (the invalid bytes replaced)', ...(binary ? [] : ['logo.png: not imported: the browser\'s storage keeps text files only'])]);
+    assert.deepEqual(p.warnings, ['top.vhd: not valid UTF-8: read as Latin-1, its accents kept', ...(binary ? [] : ['logo.png: not imported: the browser\'s storage keeps text files only'])]);
   }
 });
 

@@ -28,7 +28,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0, 0xff];
 const LATIN = [...Buffer.from('-- caf\xe9\nentity top is end;\narchitecture a of top is begin end;\n', 'latin1')];
 const CAPTURE = { probes: ['a'], clock: 'a', depth: 512, pre: 0, trigger: { combine: 'and', conditions: [] } };
-const REPLACED = 'WARNING: src/top.vhd: not valid UTF-8 (the invalid bytes replaced)';
+const REPLACED = 'WARNING: src/top.vhd: not valid UTF-8: read as Latin-1, its accents kept';
 
 async function importZip(page) {
   const codec = { deflate: (d) => zlib.deflateRawSync(d), inflate: (d, l) => zlib.inflateRawSync(d, { maxOutputLength: l }) };
