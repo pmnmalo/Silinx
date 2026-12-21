@@ -1349,7 +1349,10 @@ bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from
 bench's circuit device's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
 and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run, an FPGA board's button let go held
 down, drawn pressed, until the design has run with it (as the Board Emulator's: 100 ms of the user's time at the set rate,
-a click while paused taken on Run, #8457). Its oscilloscopes are recorded by the run (#8799): the bench's circuit
+a click while paused taken on Run, #8457). What a part senses (a potentiometer's position, an LDR's light, a
+thermistor's or a sensor's temperature, a humidity, a distance, a generator's duty cycle) steps by its − and + from the
+value last set in the run, paused too, and the part shows it; a new run (Power cycle, the design changed) and Try it
+stopped have the saved one again, none of it saved (#9270, `core/bench-sensed.js`). Its oscilloscopes are recorded by the run (#8799): the bench's circuit
 device's (`core/bench-sim-circuit.js`) samples its probes' voltages and sends what is new with each state (its `scopes`,
 `onState`), the page's recorder draws their screens, and their front panels' keys change the run's view alone, at once,
 as a circuit's Try it's (the part's settings kept; `try_it`'s `scopes` does the same, its line their measurements at the

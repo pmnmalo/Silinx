@@ -18,6 +18,7 @@ import { BENCH_PATH } from '/core/bench-doc.js';
 import { MICROBIT_BUTTONS } from './emulator-microbit-art.js';
 import { singleBenchSystem, bareChipRefusal } from '/core/project-bench-model.js';
 import { knobSteps } from '/core/bench-emu-fpga-io.js';
+import { createSensed } from '/core/bench-sensed.js';
 import { fpgaNotes } from '/core/fpga-note.js';
 import { touchStrips } from './circuit-try-touch.js';
 
@@ -139,10 +140,11 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
   const own = { boards: {}, sets: {} };   // (the same, and its own parts' inputs, as a shared project's followers get them, #8478)
   const presses = {};   // (each FPGA button's presses counted: a let go's hold ended shows it up unless pressed again since, #8457)
   const knobs = {};   // (each board's knob's detents turned, its mark's angle, #8496)
+  const sensed = createSensed();   // (what its parts sense, as set in this run, #9270)
   const boards = () => v.boards();
   const bench = () => boards().find((b) => b.id === id());
   const mine = () => { const b = bench(); return b ? v.state()?.boards?.[b.id] ?? null : null; };
-  const of = (k) => () => mine()?.[k] ?? null;
+  const of = (k) => () => mine()?.[k] ?? null, sensing = (k) => () => sensed.over(of(k)());   // (a sensor's state, its value as set)
   // (a part's input's pin in the run: a DIP switch's lever, a keypad's key, `DIP1:2`; a switch's, its id)
   const pinFor = (id, index) => { const xs = bench()?.inputs.filter((x) => x.part === id) ?? []; return (xs.find((x) => x.index === index) ?? xs[0])?.pin ?? id; };
   const set = (pin, value) => { const b = bench(); if (b) v.set(b.id, pin, value); };
@@ -158,13 +160,14 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
     /** A board's header pin's level (its part `id`'s pin `n`, by its name: GPIO2, GP0, D13), '1' or '0' as its run drives
      *  it (the circuit's levels), null when nothing does, as the old Try it view's header showed it (#8514); a chip's none. */
     pin(id, n) { const p = part(id), name = partDefOf(p)?.pins?.find((q) => q.n === n)?.name, lv = v.state()?.boards?.[p?.label || id]?.pins?.[name]; return lv === 0 || lv === 1 ? String(lv) : null; },
-    leds: of('leds'), lcds: of('lcds'), oleds: of('oleds'), sensors: of('sensors'), servos: of('servos'), buzzers: of('buzzers'), shields: of('shields'),
-    steppers: of('steppers'), sds: of('sds'), sonars: of('sonars'), pirs: of('pirs'), dhts: of('dhts'), serials: of('serials'),
+    leds: of('leds'), lcds: of('lcds'), oleds: of('oleds'), sensors: sensing('sensors'), servos: of('servos'), buzzers: of('buzzers'), shields: of('shields'),
+    steppers: of('steppers'), sds: of('sds'), sonars: sensing('sonars'), pirs: of('pirs'), dhts: sensing('dhts'), serials: of('serials'),
     meters: () => ({}), lampMeans: () => ({}), pmods: () => null,
-    sensed(id, prop) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); return mine()?.sonars?.[id]?.[prop] ?? mine()?.dhts?.[id]?.[prop] ?? p?.[prop] ?? x?.default; },
+    /** What a part senses now: as its last − or + set it in this run, else as saved (#9270). */
+    sensed: (id, prop) => sensed.value(part(id), prop),
     set(id, value, index = 0) { own.sets[`${id}|${index}`] = !!value; set(pinFor(id, index), value ? 1 : 0); },
-    setTemp(id, t) { set(id, t); },
-    setSensed(id, prop, value) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); if (x) set(sensePin(p, x), value); },
+    setTemp(id, t) { if (!mine()) return; sensed.setTemp(id, t); set(id, t); },   // (no run yet, or between two: not set)
+    setSensed(id, prop, value) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); if (!x || !mine()) return; sensed.set(id, prop, value); set(sensePin(p, x), value); },
     /** A board's switch or button (`res`, its index `k`) on or off, as the Board Emulator's; a microcontroller board's
      *  button by its name (`res`: the Explorer 16/32's S3, #8362), as the System Emulator's. */
     board(id, res, k, on, { atOnce = false } = {}) {
@@ -263,8 +266,8 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
     },
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
     /** Its run started again (Power cycle, the design changed): its boards' switches, buttons and knobs drawn as the new
-     *  run has them, off and at rest (#8508), as the bench's own parts' are. */
-    reset() { for (const o of [ins, presses, knobs]) for (const k of Object.keys(o)) delete o[k]; render(); },
+     *  run has them, off and at rest (#8508), as the bench's own parts' are; what its parts sense as saved (#9270). */
+    reset() { sensed.clear(); for (const o of [ins, presses, knobs]) for (const k of Object.keys(o)) delete o[k]; render(); },
   };
 }
 

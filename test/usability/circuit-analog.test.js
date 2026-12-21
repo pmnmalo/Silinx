@@ -5,7 +5,7 @@
 // constant the RC's ((1 kΩ + the generator's 50 Ω) × 1 µF, 1.05 ms) within 3 %; its measurements; the run simulated again by ngspice (its WebAssembly
 // engine, eecircuit-engine, downloaded as the circuit-ngspice UI test downloads it): the capacitor's range ngspice's as
 // the built-in solver's, within 0.1 V. The adc-pmod example's Try it: its potentiometer at 50 % read by the Pmod AD1 as
-// 0x800 on the Basys2's displays and LEDs (⌊VIN × 4096 / VCC⌋), its + clicked: 60 %, 0x666; a second + a to-do (#9270).
+// 0x800 on the Basys2's displays and LEDs (⌊VIN × 4096 / VCC⌋), its + clicked: 60 %, 0x666; clicked twice: 70 %, 0x4CC (#9270).
 // Two potentiometers into an LM393, its output pulled up into a 7404 that lights an LED: drawn, checked, each turned past
 // the other in Try it, the LED following (the analog/digital boundary).
 // After every step the project's state, the Errors and Warnings tabs and the console's lines exactly. In Portuguese
@@ -152,7 +152,7 @@ uiTest('usability: analog circuits: adc-pmod, its potentiometer\'s + twice: 70 %
   await s.act('RV1\'s + twice', { id: 'RV1' }, async () => { await an.nudge('RV1'); await an.until('F1', shows(60)); await an.nudge('RV1'); got = await an.until('F1', shows(70), 20000); }, {
     changes: false, lines: [], ignore: [SLOW], expect: async () => same(got, shows(70), 'the AD1\'s code at 70 %'),
   });
-}, { timeout: 300000, todo: '#9270' });
+}, { timeout: 300000 });
 
 // the analog/digital boundary: two potentiometers into an LM393 (RV1's wiper on 1IN+, RV2's on 1IN−), its open-collector
 // 1OUT pulled up by R1 into a 7404's 1A, its 1Y lighting D1; under the breadboard, wired to its bottom rails (+5 V at
