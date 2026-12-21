@@ -845,7 +845,7 @@ export const CIRCUIT_PT_PATTERNS = [
   // (an LED with too much current, #5382)
   [/^(\S+?)( \(its LED (\d+)\))?: (\d+) mA through it, more than an LED takes \((\d+) mA\): a current-limiting resistor is missing in series \(about (\d+) Ω from 5 V\)$/,
     (m, p, x, k, i, max, r) => `${p}${x ? ` (o seu LED ${k})` : ''}: ${i} mA através dele, mais do que um LED aguenta (${max} mA): falta uma resistência limitadora de corrente em série (cerca de ${r} Ω a partir de 5 V)`],
-  [/^(\S+) \((.+)\) joins nothing$/, (m, p, d) => `${p} (${CIRCUIT_PT[d] ?? title(d)}) não liga a nada`],
+  [/^(\S+) \((.+)\) joins nothing$/, (m, p, d) => `${p} (${partTitle(d)}) não liga a nada`],
   // (a board, a shield or an instrument on a circuit other than the bench, #6809: the Check's warning, a placing refused)
   [/^(?:(\S+) \((.+)\)|(.+)): only the project's bench \(bench\.circ\.json\) and its circuits hold boards, shields and instruments, not a device's circuit \((.+)\)$/,
     (m, p, d, t, c) => `${p ? `${p} (${d})` : t}: só a bancada do projeto (bench.circ.json) e os seus circuitos têm placas, shields e instrumentos, não o circuito de um dispositivo (${c})`],
