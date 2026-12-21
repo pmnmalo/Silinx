@@ -322,7 +322,11 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   design drives is checked; any row can be changed by hand.
 - **Clocking Wizard** (*Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard >*): a module with the target device's clock
   manager, a DCM_SP on the Spartan-3E, a PLL_BASE on the Spartan-6, a PLLA on the Gowin GW5A-25A (the Tang Primer 25K:
-  up to seven outputs from one VCO, no phase, its outputs on the clock network, no BUFG), for the frequencies asked: the
+  up to seven outputs from one VCO, no phase, its outputs on the clock network, no BUFG), an altera_pll on the Cyclone V
+  5CSEBA6 (the DE10-Nano: up to nine outputs from one VCO, 300 to 1600 MHz, each 0.586 to 550 MHz, no phase, no IBUFG; the
+  settings Quartus Prime's IP generator would choose, integer or fractional-N, which the place and route programs as they
+  are: frequencies whose settings were not measured against Quartus are refused; the DE0-CV's and DE1-SoC's parts not yet),
+  for the frequencies asked: the
   input clock (the board's oscillator by default; from a pin through an IBUFG or not), the reset and
   LOCKED; on the Spartan-3E the DCM's outputs (CLK0 / 90 / 180 / 270, CLK2X / 2X180, CLKDV, CLKFX /
   FX180), the input divided by 2 and a fixed phase shift; on the Spartan-6 up to six outputs with a
@@ -332,7 +336,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   with the primitive and a BUFG per output, its parameters computed and commented, and its settings
   in a header line: the Design pane shows it as *[Clocking Wizard] [VHDL-93]*, and a double-click, the
   badge or *View/Edit Clocking Wizard* reopen the wizard with them. Generator: `core/clocking.js` (the GW5A's,
-  `planPlla`).
+  `planPlla`; the Cyclone V's, `core/clocking-intel.js` on `core/pll-solver-intel.js`, DeanoC's solver for Mistral ported).
 - **Block Memory** (*Add Source ▸ Block Memory ▸ Wizard >*): a RAM or a ROM of the target device's block RAMs, width ×
   depth, one port or two (each with its own clock), read-first or write-first, its initial contents from a
   `.mem` (hexadecimal words, `@address`) or `.coe` file of the project. It shows the block RAMs it takes

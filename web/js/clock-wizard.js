@@ -1,6 +1,7 @@
 // The Clocking Wizard (#793), New Source ▸ 'Clock Manager (DCM / PLL)' ▸ Wizard (#958): a module with the target device's clock manager for
 // the frequencies asked, a DCM_SP on Spartan-3E, a PLL_BASE on Spartan-6, a PLLA on the Gowin GW5A-25A (#7041: no IBUFG, no
-// phase, its outputs on the clock network; core/clocking.js). The pages: the name,
+// phase, its outputs on the clock network; core/clocking.js), an altera_pll on the Cyclone V 5CSEBA6 (#9219: no IBUFG, no phase,
+// up to nine outputs, as the place and route's solver makes them; core/clocking-intel.js). The pages: the name,
 // language and location -> the input clock (the board's oscillator by default; the input from a pin, the reset,
 // LOCKED, on Spartan-3E the input divided by 2 and a fixed phase shift) -> the outputs (each with the frequency it
 // gets, the nearest the primitive can make, and the ones near it it can) -> summary. It writes the module, its
@@ -8,7 +9,7 @@
 import { api } from './api.js';
 import { h, toast } from './ui.js';
 import { appLog, commandError } from './console.js';
-import { clockModule, clockPlanner, planClock, fxChoices, dvChoices, DCM_PINS, PLL_OUTPUTS, PLLA_OUTPUTS } from '/core/clocking.js';
+import { clockModule, clockPlanner, planClock, fxChoices, dvChoices, DCM_PINS, PLL_OUTPUTS, PLLA_OUTPUTS, ALTERA_PLL_OUTPUTS } from '/core/clocking.js';
 import { resourceCount, periodNs } from '/packages/silinx-fpga/src/parts.js';
 import { clockManagerOf } from '/core/family-profile.js';
 import { identError } from '/core/modgen.js';
@@ -33,7 +34,7 @@ function boardMHz() {
 function defaultSpec(family, manager, fin, lang) {
   const base = { wizard: 'clock', version: 1, name: 'clkgen', lang, family, speed: S.project.device.speed, inMHz: fin, input: 'clk_in', ibufg: true, reset: 'rst', locked: 'locked' };
   if (manager === 'pll') return { ...base, outputs: [{ port: 'clk_out0', mhz: fin, phase: 0 }] };
-  if (manager === 'plla') return { ...base, ibufg: false, outputs: [{ port: 'clk_out0', mhz: fin }] };
+  if (manager === 'plla' || manager === 'altera_pll') return { ...base, ibufg: false, outputs: [{ port: 'clk_out0', mhz: fin }] };
   return { ...base, div2: false, phaseShift: 0, outputs: [{ pin: 'CLK0', port: 'clk0' }] };
 }
 
@@ -46,15 +47,16 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
   const pj = S.project;
   const family = old?.family || pj.device.family;
   const clock = clockManagerOf({ ...pj.device, family });   // (the device's clock manager, #2310; a part's, #7041)
-  if (!clock) return commandError('Clocking Wizard', 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (Design Properties).');
+  if (!clock) return commandError('Clocking Wizard', 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (Design Properties).');
   if (old && old.family !== pj.device.family) {
     return commandError('Clocking Wizard', `${editPath} was made for another family of devices than the project's: create a new one with Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard.`);
   }
-  await clockPlanner({ family });   // (the GW5A's PLLA's, loaded on first use)
+  await clockPlanner({ family });   // (the GW5A's PLLA's, the Cyclone V's altera_pll's, loaded on first use)
   const part = S.devices?.parts?.find(p => p.part === pj.device.part) || null;
-  // (the GW5A's PLLA: a PLL with seven outputs, no phase, no global buffer)
-  const gw = clock.manager === 'plla', pll = clock.manager === 'pll' || gw, dcm = clock.manager === 'dcm';
-  const outputs = gw ? PLLA_OUTPUTS : PLL_OUTPUTS;
+  // (the GW5A's PLLA: a PLL with seven outputs, no phase, no global buffer; the Cyclone V's altera_pll: nine, no phase, no IBUFG)
+  const gw = clock.manager === 'plla', intel = clock.manager === 'altera_pll', pll = clock.manager === 'pll' || gw || intel, dcm = clock.manager === 'dcm';
+  const plain = gw || intel;   // (no IBUFG, no phase)
+  const outputs = gw ? PLLA_OUTPUTS : intel ? ALTERA_PLL_OUTPUTS : PLL_OUTPUTS;
   const count = part ? resourceCount(part, clock.resource) : null;
   const { mhz: oscMHz, board } = boardMHz();
   const L = lang || hdlLanguageOf(pj);
@@ -81,6 +83,8 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
     render: () => h('div', {},
       h('div', { class: 'hint' }, gw
         ? 'The wizard writes a module with a PLL of the Gowin GW5A (PLLA) for the frequencies you ask, its outputs on the clock network.'
+        : intel
+        ? 'The wizard writes a module with a PLL of the Cyclone V (altera_pll, Quartus Prime\'s generic PLL) for the frequencies you ask, its outputs on global clock buffers.'
         : pll
         ? 'The wizard writes a module with a PLL of the Spartan-6 (PLL_BASE) for the frequencies you ask, its outputs on global clock buffers (BUFG).'
         : 'The wizard writes a module with a DCM of the Spartan-3E (DCM_SP) for the frequencies you ask, its outputs on global clock buffers (BUFG).'),
@@ -134,11 +138,11 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
     render: () => h('div', {},
       h('div', { class: 'form-grid' },
         ...field('Input frequency (MHz):', finIn), ...field('Input port:', inputIn),
-        ...(gw ? [] : field('From a pin (IBUFG):', ibufgChk)),
+        ...(plain ? [] : field('From a pin (IBUFG):', ibufgChk)),
         ...(dcm ? [...field('Divide the input by 2 (CLKIN_DIVIDE_BY_2):', div2Chk), ...field('Phase shift (PHASE_SHIFT, 256ths of the period):', h('span', {}, phaseIn, ' ', phaseNote))] : []),
         ...field('Reset input (RST):', h('span', {}, rstChk, ' ', rstIn)), ...field('LOCKED output:', h('span', {}, lkChk, ' ', lkIn))),
       inNote,
-      h('div', { class: 'hint', style: { marginTop: '8px' } }, gw ? 'The timing checks each output at its own frequency.' : 'Give the input its PERIOD constraint in the UCF: the timing derives each output\'s from it.')),
+      h('div', { class: 'hint', style: { marginTop: '8px' } }, plain ? 'The timing checks each output at its own frequency.' : 'Give the input its PERIOD constraint in the UCF: the timing derives each output\'s from it.')),
     onShow: syncIn,
     validate: () => {
       syncIn();
@@ -157,7 +161,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
   const rows = pll
     ? Array.from({ length: outputs }, (_, i) => {
       const o = spec.outputs[i];
-      return { pin: `CLKOUT${i}`, on: !!o, port: o?.port || `clk_out${i}`, mhz: o?.mhz ?? spec.inMHz / (i + 1), phase: o?.phase ?? 0 };
+      return { pin: intel ? `outclk[${i}]` : `CLKOUT${i}`, on: !!o, port: o?.port || `clk_out${i}`, mhz: o?.mhz ?? spec.inMHz / (i + 1), phase: o?.phase ?? 0 };
     })
     : DCM_PINS.map(pin => {
       const o = spec.outputs.find(x => x.pin === pin);
@@ -165,7 +169,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
       return { pin, on: !!o, port: o?.port || pin.toLowerCase(), mhz: pin === 'CLKDV' ? (o?.mhz ?? spec.inMHz / 2) : pin === 'CLKFX' ? (fx?.mhz ?? spec.inMHz * 2) : undefined };
     });
   const outputsOf = () => (pll
-    ? rows.filter(r => r.on).map(r => ({ port: r.port, mhz: +r.mhz, ...(gw ? {} : { phase: +r.phase || 0 }) }))
+    ? rows.filter(r => r.on).map(r => ({ port: r.port, mhz: +r.mhz, ...(plain ? {} : { phase: +r.phase || 0 }) }))
     : rows.filter(r => r.on).map(r => ({ pin: r.pin, port: r.port, ...(/^CLKFX/.test(r.pin) ? { mhz: +rows.find(x => x.pin === 'CLKFX').mhz } : r.pin === 'CLKDV' ? { mhz: +r.mhz } : {}) })));
   let cells = [];
   const refresh = () => {
@@ -191,13 +195,13 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
   };
   const renderRows = () => {
     outTbl.replaceChildren(h('tr', {}, h('th', {}, ''), h('th', {}, 'Output'), h('th', {}, 'Port'), h('th', {}, 'Asked (MHz)'),
-      ...(pll && !gw ? [h('th', {}, 'Phase (°)')] : []), h('th', {}, 'Frequency'), h('th', {}, 'Made as'), h('th', {}, 'Reachable near it')));
+      ...(pll && !plain ? [h('th', {}, 'Phase (°)')] : []), h('th', {}, 'Frequency'), h('th', {}, 'Made as'), h('th', {}, 'Reachable near it')));
     cells = rows.map(row => {
       const on = h('input', { type: 'checkbox', class: 'cw-on', 'data-pin': row.pin, checked: row.on });
       const port = h('input', { type: 'text', class: 'cw-port', 'data-pin': row.pin, value: row.port, style: { width: '90px' } });
       const asks = row.mhz !== undefined;
       const mhz = asks ? num('cw-mhz', row.mhz, { 'data-pin': row.pin, style: { width: '80px' } }) : h('span', { class: 'cw-fixed', 'data-no-i18n': '' }, row.pin === 'CLKFX180' ? '= CLKFX' : '');
-      const phase = pll && !gw ? num('cw-ph', row.phase, { 'data-pin': row.pin, style: { width: '60px' } }) : null;
+      const phase = pll && !plain ? num('cw-ph', row.phase, { 'data-pin': row.pin, style: { width: '60px' } }) : null;
       const actual = h('span', { class: 'cw-actual', 'data-pin': row.pin, 'data-no-i18n': '' });
       const note = h('span', { class: 'cw-note', 'data-pin': row.pin, 'data-no-i18n': '' });
       const near = h('span', { class: 'cw-near', 'data-pin': row.pin, style: { display: 'flex', gap: '3px', flexWrap: 'wrap' } });
@@ -239,7 +243,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
       spec.name = nameIn.value.trim(); spec.lang = hdl();
       const plan = planClock(spec);
       summary.textContent = [
-        gw ? `The wizard will ${editPath ? 'write again' : 'create'} ${path()} (${spec.lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the module ${spec.name}, a ${plan.primitive}.`
+        plain ? `The wizard will ${editPath ? 'write again' : 'create'} ${path()} (${spec.lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the module ${spec.name}, ${/^[aeiou]/i.test(plan.primitive) ? 'an' : 'a'} ${plan.primitive}.`
           : `The wizard will ${editPath ? 'write again' : 'create'} ${path()} (${spec.lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the module ${spec.name}, a ${plan.primitive} and ${plan.outputs.length} global buffer(s).`,
         '',
         `Input: ${spec.input}, ${mhzText(spec.inMHz)}${spec.ibufg ? ', from a pin (IBUFG)' : ''}${spec.div2 ? ', divided by 2' : ''}`,

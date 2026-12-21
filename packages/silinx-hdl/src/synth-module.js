@@ -206,10 +206,14 @@ export function writeModule(ctx) {
   const simCell = inst => (simprim && inst.file === '<silinx>/simprim.vhd' ? simprim(inst.module.toUpperCase()) : null);
   // (a Gowin primitive: its name as Gowin writes it, rPLL, pROM; #3498)
   const gowinCell = inst => (inst.file === '<silinx>/gowin.vhd' ? { name: GOWIN_NAMES.get(inst.module.toUpperCase()) || inst.module, tie: {} } : null);
-  const cellOf = inst => simCell(inst) || gowinCell(inst) || yosysCell(inst.module.toUpperCase(), inst.ports.map(pt => pt.name.toUpperCase()));
+  // (an Intel primitive: its names, generics and ports lower case, as Intel's megafunctions and Yosys's synth_intel_alm name them; #9219)
+  const intel = inst => inst.file === '<silinx>/intel.vhd';
+  const intelCell = inst => (intel(inst) ? { name: inst.module.toLowerCase(), tie: {} } : null);
+  const cellOf = inst => simCell(inst) || gowinCell(inst) || intelCell(inst) || yosysCell(inst.module.toUpperCase(), inst.ports.map(pt => pt.name.toUpperCase()));
   function instance({ inst, driven }) {
     const sc = simCell(inst);
-    const given = inst.params.filter(prm => prm.given && (!sc || sc.param(prm.name.toUpperCase()))).map(prm => [prm.name.toUpperCase(), paramLit(prm, inst)]);
+    const name = n => (intel(inst) ? n.toLowerCase() : n.toUpperCase());
+    const given = inst.params.filter(prm => prm.given && (!sc || sc.param(prm.name.toUpperCase()))).map(prm => [name(prm.name), paramLit(prm, inst)]);
     const params = given.map(([n, x]) => `    .${n}(${x})`);
     const cell = sc ? { name: sc.name, tie: {} } : cellOf(inst);
     const conns = Object.entries(cell.tie).map(([pin, v]) => `    .${pin}(${v})`);
@@ -220,7 +224,7 @@ export function writeModule(ctx) {
         const v = pt.sig.init;
         x = v && !Array.isArray(v) && v.str === undefined && v.x !== (1n << BigInt(v.w)) - 1n ? lit(v) : '';
       }
-      conns.push(`    .${sc?.ports[pt.name.toUpperCase()] || pt.name.toUpperCase()}(${x})`);
+      conns.push(`    .${sc?.ports[pt.name.toUpperCase()] || name(pt.name)}(${x})`);
     }
     const rel = inst.path.startsWith(prefix) ? inst.path.slice(prefix.length) : inst.name;
     const iname = esc(uniq(rel.replace(/\./g, '_')));

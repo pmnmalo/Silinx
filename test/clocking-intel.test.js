@@ -1,0 +1,147 @@
+// The Clocking Wizard's Cyclone V PLL (#9219, core/clocking-intel.js): the altera_pll's plan for the frequencies asked (the place
+// and route's solver's, core/pll-solver-intel.js: VCO = reference / N x M, each output VCO / C, worked out here by hand), the
+// fractional-N mode when no whole M makes them, its refusals; the module in VHDL and Verilog (the parameters Quartus Prime's IP
+// generator writes for a "General" PLL, which @silinx/nextpnr-mistral parses); simulated in both languages (the outputs'
+// periods, packages/silinx-hdl/src/intel-prims.js altera_pll); synthesized in both by the Silinx toolchain to a netlist that
+// keeps the altera_pll with its parameters. clockManagerOf: the DE10-Nano's 5CSEBA6 alone among the Cyclone V's parts.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { planClock, clockModule, clockPlanner, readWizardSpec, ALTERA_PLL_OUTPUTS } from '../core/clocking.js';
+import { clockManagerOf } from '../core/family-profile.js';
+import { simulate } from '../core/compile.js';
+import { primitiveSources } from '../core/unisim.js';
+import { runOpenFlow } from '../core/flow-ide.js';
+import { yosysNode } from '../packages/silinx-fpga/src/node.js';
+
+const SPEC = { wizard: 'clock', version: 1, name: 'clkgen', family: 'cyclone5', inMHz: 50, input: 'clk_in', ibufg: false, reset: '', locked: 'locked',
+  outputs: [{ port: 'clk100', mhz: 100 }, { port: 'clk25', mhz: 25 }] };
+
+// (the Cyclone V's planner loaded on first use: before it, planClock says so)
+assert.throws(() => planClock(SPEC), /^Error: the Clocking Wizard's Cyclone V planner is not loaded: await clockPlanner\(spec\) first$/);
+await clockPlanner(SPEC);
+
+test('clockManagerOf: the altera_pll the 5CSEBA6\'s (the DE10-Nano\'s) alone among the Cyclone V\'s parts', () => {
+  assert.deepEqual(clockManagerOf({ family: 'cyclone5', part: '5cseba6' }), { manager: 'altera_pll', primitive: 'altera_pll', resource: 'pll', parts: /^5cseba6$/ });
+  // (the DE0-CV's and the DE1-SoC's: their PLL settings not checked against Quartus's yet)
+  for (const part of ['5ceba4', '5csema5']) assert.equal(clockManagerOf({ family: 'cyclone5', part }), null, part);
+  assert.equal(ALTERA_PLL_OUTPUTS, 9);
+});
+
+test('the altera_pll\'s plan: one VCO for every output, the place and route\'s choice; the parameters Quartus\'s generator writes', () => {
+  // 100 and 25 MHz from 50: VCO 300 MHz (50 / 2 x 12), by 3 and 12
+  const p = planClock(SPEC);
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual([p.primitive, p.vco, p.mult, p.div, p.fractional], ['altera_pll', 300, 12, 2, false]);
+  assert.deepEqual(p.outputs, [
+    { pin: 'outclk[0]', port: 'clk100', mhz: 100, asked: 100, period: 10, note: 'VCO / 3' },
+    { pin: 'outclk[1]', port: 'clk25', mhz: 25, asked: 25, period: 40, note: 'VCO / 12' }]);
+  assert.deepEqual(p.notes, ['VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (its range 300 to 1600 MHz).']);
+  assert.deepEqual(p.generics, [['reference_clock_frequency', '"50.0 MHz"'], ['operation_mode', '"direct"'], ['number_of_clocks', '2'],
+    ['output_clock_frequency0', '"100.0 MHz"'], ['phase_shift0', '"0 ps"'], ['duty_cycle0', '50'],
+    ['output_clock_frequency1', '"25.0 MHz"'], ['phase_shift1', '"0 ps"'], ['duty_cycle1', '50'],
+    ['fractional_vco_multiplier', '"false"'], ['pll_type', '"General"'], ['pll_subtype', '"General"']]);
+  // 12.288 MHz: the integer mode within Quartus's 500 Hz, VCO 725 MHz (50 / 2 x 29), by 59: 12.288136 MHz
+  const a = planClock({ ...SPEC, outputs: [{ port: 'audio', mhz: 12.288 }] });
+  assert.deepEqual([a.vco, a.mult, a.div, a.fractional], [725, 29, 2, false]);
+  assert.deepEqual([a.outputs[0].mhz, a.outputs[0].note], [12.288136, 'VCO / 59']);
+  assert.equal(a.generics.find(([n]) => n === 'output_clock_frequency0')[1], '"12.288 MHz"');   // (the one asked, as Quartus's)
+});
+
+test('the fractional-N mode when no whole multiplier makes the output: VGA\'s 25.175 MHz, its VCO the programmed word\'s, said', () => {
+  // no integer VCO within 500 Hz of 25.175 MHz from 50 MHz; fractional-N: 50 / 1 x 8.056 = 402.8 MHz, by 16
+  const p = planClock({ ...SPEC, outputs: [{ port: 'pixel', mhz: 25.175 }] });
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual([p.fractional, p.div, p.mult, p.vco], [true, 1, 8.056, 402.8]);
+  assert.deepEqual([p.outputs[0].mhz, p.outputs[0].note], [25.175, 'VCO / 16']);
+  assert.equal(p.generics.find(([n]) => n === 'fractional_vco_multiplier')[1], '"true"');
+  assert.deepEqual(p.notes, ['VCO: 50.000 MHz / 1 x 8.056000 = 402.800 MHz (its range 300 to 1600 MHz).',
+    'Fractional-N: no whole multiplier makes these frequencies, a fractional one does.']);
+});
+
+test('its refusals: no output, ten, above 550 MHz, a reference out of range, frequencies no VCO makes', () => {
+  const errs = outputs => planClock({ ...SPEC, outputs }).errors;
+  assert.deepEqual(planClock({ ...SPEC, inMHz: 0 }).errors, ['Enter the input clock frequency.']);
+  assert.deepEqual(errs([]), ['Choose at least one output.']);
+  assert.deepEqual(errs(Array.from({ length: 10 }, (_, i) => ({ port: `c${i}`, mhz: 25 }))), ['A PLL has 9 outputs.']);
+  assert.deepEqual(errs([{ port: 'f', mhz: 600 }]), ['f (600.000 MHz) is out of the PLL\'s output range, 0.586 to 550 MHz.']);
+  assert.deepEqual(errs([{ port: 'f', mhz: 0.1 }]), ['f (0.100 MHz) is out of the PLL\'s output range, 0.586 to 550 MHz.']);
+  assert.deepEqual(errs([{ port: 'f' }]), ['Enter the frequency of f.']);
+  assert.deepEqual(planClock({ ...SPEC, inMHz: 400 }).errors, ['The PLL\'s input (400.000 MHz) is out of its range, 5 to 320 MHz.']);
+  // (two outputs no VCO of 300 to 1600 MHz makes both of within 500 Hz)
+  assert.deepEqual(errs([{ port: 'a', mhz: 1.000001 }, { port: 'b', mhz: 549.9 }]),
+    ['No VCO frequency (300 to 1600 MHz) makes every output within Quartus Prime\'s tolerance of the one asked: choose others near them.']);
+});
+
+test('the module in VHDL and Verilog: an altera_pll with its parameters, its outputs, the wizard\'s line read back', () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const { code, plan } = clockModule({ ...SPEC, lang, reset: 'rst' });
+    assert.deepEqual(plan.errors, []);
+    assert.deepEqual(readWizardSpec(code), { ...SPEC, lang, reset: 'rst' });
+    if (lang === 'vhdl') {
+      assert.match(code, /^library altera_lnsim;\nuse altera_lnsim\.altera_lnsim_components\.all;$/m);
+      assert.match(code, /^  u_pll : altera_pll$/m);
+      assert.match(code, /^      output_clock_frequency1   => "25\.0 MHz",$/m);
+      assert.match(code, /^      rst    => rst,$/m);
+      assert.match(code, /^  clk25 <= outclk\(1\);$/m);
+    } else {
+      assert.match(code, /^  altera_pll #\($/m);
+      assert.match(code, /^    \.number_of_clocks          \(2\),$/m);
+      assert.match(code, /^    \.locked \(locked\)$/m);
+      assert.match(code, /^  assign clk100 = outclk\[0\];$/m);
+    }
+  }
+  // no reset, no locked: rst tied low, locked open
+  assert.match(clockModule({ ...SPEC, lang: 'verilog', locked: '' }).code, /\.rst    \(1'b0\),\n    \.outclk \(outclk\),\n    \.locked \(\)/);
+  assert.match(clockModule({ ...SPEC, lang: 'vhdl', locked: '' }).code, /rst    => '0',\n      outclk => outclk,\n      locked => open/);
+});
+
+// a test bench of the module (50 MHz in): its outputs' rising edges' mean period (ps) after locked
+function simPeriods(lang, reset = false) {
+  const mod = clockModule({ ...SPEC, lang, reset: reset ? 'rst' : '' }).code;
+  const tb = `\`timescale 1ps / 1ps\nmodule tb;\n  reg clk = 0, rst = ${reset ? 1 : 0}; wire a, b, lk;\n  always #10000 clk = ~clk;\n  initial #100000 rst = 0;\n`
+    + `  clkgen g (.clk_in(clk), ${reset ? '.rst(rst), ' : ''}.clk100(a), .clk25(b), .locked(lk));\nendmodule\n`;
+  const srcs = [{ path: lang === 'vhdl' ? 'clkgen.vhd' : 'clkgen.v', lang, text: mod }, { path: 'tb.v', lang: 'verilog', text: tb }];
+  const r = simulate([...primitiveSources(srcs), ...srcs], 'tb', { until: 1000000 });
+  assert.deepEqual([...r.lib.errors, ...r.design.diags].map(d => d.message), [], lang);
+  assert.deepEqual(r.sim.log.map(e => e.text), [], lang);
+  const sig = n => r.design.signals.find(s => s.name.toLowerCase() === n);
+  const rises = (n, from = 0) => sig(n).wave.t.filter((t, i) => t > from && String(sig(n).wave.v[i].v ?? sig(n).wave.v[i]) === '1');
+  const per = n => { const t = rises(n, 200000); return (t.at(-1) - t[0]) / (t.length - 1); };
+  return { a: per('a'), b: per('b'), lock: rises('lk')[0] ?? null, firstA: rises('a')[0] ?? null };
+}
+
+test('the module simulated, in VHDL and in Verilog: 100 MHz and 25 MHz, locked at the input\'s third rising edge, held by rst', () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const p = simPeriods(lang);
+    assert.equal(p.a, 10000, lang);
+    assert.equal(p.b, 40000, lang);
+    assert.equal(p.lock, 50000, lang);   // (the input's rising edges at 10, 30, 50 ns)
+    assert.equal(p.firstA, 50000, lang);   // (the outputs from there)
+    // rst high to 100 ns: locked at the third rising edge after it (110, 130, 150 ns)
+    const r = simPeriods(lang, true);
+    assert.deepEqual([r.lock, r.firstA, r.a, r.b], [150000, 150000, 10000, 40000], lang);
+  }
+});
+
+test('the module synthesized by the Silinx toolchain, in VHDL and in Verilog: the netlist keeps the altera_pll, its parameters Intel\'s names', { timeout: 120000 }, async () => {
+  const top = 'module top(input clk, output reg [1:0] led);\n  wire a, b, lk;\n  clkgen g (.clk_in(clk), .clk100(a), .clk25(b), .locked(lk));\n'
+    + '  reg [25:0] x = 0; reg [23:0] y = 0;\n  always @(posedge a) begin x <= x + 1; led[0] <= x[25] & lk; end\n  always @(posedge b) begin y <= y + 1; led[1] <= y[23]; end\nendmodule\n';
+  for (const lang of ['vhdl', 'verilog']) {
+    const srcs = [{ path: lang === 'vhdl' ? 'clkgen.vhd' : 'clkgen.v', lang, text: clockModule({ ...SPEC, lang }).code }, { path: 'top.v', lang: 'verilog', text: top }];
+    const log = [], files = {};
+    const io = { log: l => log.push(l), sources: () => srcs, ucf: 'set_location_assignment PIN_V11 -to clk\nset_location_assignment PIN_W15 -to led[0]\nset_location_assignment PIN_AA24 -to led[1]\n',
+      ucfName: 'top.qsf', yosys: yosysNode, write: (n, x) => { files[n] = x; return `build/${n}`; }, read: n => files[n] ?? null, save: () => {} };
+    const r = await runOpenFlow({ top: 'top', family: 'cyclone5', device: '5cseba6', pkg: 'u23', speed: 'i7', steps: ['synth'] }, io);
+    assert.ok(r.ok, r.error);
+    assert.deepEqual(log.filter(l => /warning/i.test(l)), [], lang);
+    const cells = Object.values(JSON.parse(files['open/top.json']).modules.top.cells);
+    const pll = cells.filter(c => c.type === 'altera_pll');
+    assert.equal(pll.length, 1, lang);
+    assert.deepEqual(Object.keys(pll[0].connections).sort(), ['locked', 'outclk', 'refclk', 'rst'], lang);
+    const P = pll[0].parameters;
+    assert.deepEqual([P.reference_clock_frequency, P.output_clock_frequency0, P.output_clock_frequency1, P.operation_mode, P.fractional_vco_multiplier, P.pll_type, parseInt(P.number_of_clocks, 2), parseInt(P.duty_cycle0, 2)],
+      ['50.0 MHz', '100.0 MHz', '25.0 MHz', 'direct', 'false', 'General', 2, 50], lang);
+    // (each output on a global clock buffer of Yosys's; the input feeds the PLL alone, no buffer)
+    assert.equal(cells.filter(c => c.type === 'MISTRAL_CLKBUF').length, 2, lang);
+  }
+});

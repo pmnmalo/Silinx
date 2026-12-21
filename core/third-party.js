@@ -658,6 +658,14 @@ export const THIRD_PARTY = [
     "standalone": false
   },
   {
+    "name": "nextpnr-mistral-pll-solver",
+    "version": "1656e47",
+    "license": "ISC",
+    "url": "https://github.com/DeanoC/nextpnr",
+    "standalone": true,
+    "ported": true
+  },
+  {
     "name": "object-inspect",
     "version": "1.13.4",
     "license": "MIT",

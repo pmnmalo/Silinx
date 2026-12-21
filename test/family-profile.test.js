@@ -27,7 +27,9 @@ test('every profile is of a known family; a family with none gets an empty, froz
   // SRAM, #2298)
   for (const f of ['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gowin', 'gatemate', 'cyclone5']) for (const k of ['blockRam', 'multiplier', 'mapChoice']) assert.equal(familyProfile(f)[k], undefined, `${f} ${k}`);
   // (#7041: the Gowin's clock manager, the GW5A-25A's PLLA alone, clockManagerOf)
-  for (const f of ['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gatemate', 'cyclone5']) assert.equal(familyProfile(f).clock, undefined, f);
+  for (const f of ['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gatemate']) assert.equal(familyProfile(f).clock, undefined, f);
+  // (#9219: the Cyclone V's altera_pll, the 5CSEBA6's alone)
+  assert.equal(familyProfile('cyclone5').clock.parts.source, '^5cseba6$');
   // (#2431: the GateMate's board not programmed from Silinx, openFPGALoader's)
   // (#5377: the Cyclone V's .rbf loaded into its SRAM, openFPGALoader over the board's USB-Blaster, #5379)
   assert.deepEqual(['ice40', 'ecp5', 'gowin', 'gatemate', 'cyclone5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx'].map(f => familyProfile(f).program), ['spi-flash', 'sram', 'sram', undefined, 'sram', 'sram', 'sram', 'sram', 'sram']);   // (#9212: the Nexus's too)
@@ -35,17 +37,22 @@ test('every profile is of a known family; a family with none gets an empty, froz
 
 test('the clock manager: the primitive core/clocking.js plans for the family, its resource the resources model\'s', async () => {
   const clocked = Object.keys(FAMILY_PROFILES).filter(f => familyProfile(f).clock);
-  assert.deepEqual(clocked, ['spartan3e', 'spartan6', 'gowin']);
+  assert.deepEqual(clocked, ['spartan3e', 'spartan6', 'gowin', 'cyclone5']);
   await clockPlanner({ family: 'gowin' });   // (the GW5A's planner, loaded on first use)
+  await clockPlanner({ family: 'cyclone5' });   // (the Cyclone V's)
   for (const f of clocked) {
     const { manager, primitive, resource } = familyProfile(f).clock;
     assert.equal(planClock({ family: f, speed: f === 'spartan6' ? '-3' : '-4', inMHz: 50, input: 'clk', outputs: [] }).primitive, primitive, f);
     // (the Gowin's resources counted by UNISIM's names: its PLLA none of them, its PLLs the part's)
     if (f === 'gowin') { assert.deepEqual([manager, resource], ['plla', 'pll']); continue; }
+    // (the Cyclone V's altera_pll: Intel's name, lower case, which resourceOfPrimitive's UNISIM-style names do not match, as
+    // the Gowin's rPLL; its PLLs the part's)
+    if (f === 'cyclone5') { assert.deepEqual([manager, resource], ['altera_pll', 'pll']); continue; }
     assert.equal(resourceOfPrimitive(f, primitive), resource, f);
     assert.equal(manager, resource);
   }
   assert.equal(resourceCount(findPart('gw5a-25a'), familyProfile('gowin').clock.resource), 6);
+  assert.equal(resourceCount(findPart('5cseba6'), familyProfile('cyclone5').clock.resource), 6);
   // DS312 Table 1: DCMs; DS160 Table 1: CMTs, one PLL each
   assert.equal(resourceCount(findPart('xc3s100e'), familyProfile('spartan3e').clock.resource), 2);
   assert.equal(resourceCount(findPart('xc3s1200e'), familyProfile('spartan3e').clock.resource), 8);

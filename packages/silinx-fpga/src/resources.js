@@ -106,6 +106,9 @@ const FAMILY_RESOURCES = {
     { id: 'ebr', label: label('Block RAMs (18 Kbit)', 'RAMs de bloco (18 Kbit)'), report: 'Number of BSRAMs', count: p => p.brams, primitives: ['SP', 'SPX9', 'DP', 'DPX9', 'SDPB', 'SDPX9B', 'pROM', 'pROMX9'] },
     { id: 'mult', label: label('Multipliers (18x18)', 'Multiplicadores (18x18)'), report: 'Number of MULT18X18s', count: p => p.multipliers, primitives: ['MULT18X18'] },
     { id: 'pll', label: label('PLLs', 'PLLs'), report: 'Number of rPLLs', count: p => p.plls, primitives: ['rPLL', 'PLLVR'] }],
+  // (the Cyclone V's fractional PLLs, #9219: the Clocking Wizard's altera_pll; Intel's Cyclone V device overview, its parts' records)
+  cyclone5: [...LUT6_COMMON,
+    { id: 'pll', label: label('PLLs', 'PLLs'), report: 'Number of PLLs', count: p => p.plls, primitives: ['altera_pll'] }],
 };
 
 /** The families whose own resources are all described (the Spartan-3, 3A, 3A DSP and Virtex-4 have their
