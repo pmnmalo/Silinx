@@ -16,6 +16,18 @@ function bitString(bits) {
   return `"${b}"`;
 }
 const fit = (bits, n) => (bits.length >= n ? bits.slice(bits.length - n) : bits.padStart(n, /^[xz]/.test(bits) ? bits[0] : '0'));
+// a negated integer: neg, the one its minus is on (x + -1 is written x - 1); litW, the literal's own width in Verilog.
+// Not a primary in VHDL: parenthesized after an operator (P.add: x * (-3), 2 + (-1))
+const negated = (n, litW) => ({ c: `-${wrap(n, P.sign + 1)}`, p: P.add, t: 'int', v: n.v != null ? -n.v : undefined, neg: n, litW });
+// a magnitude that is a VHDL integer, and whose negative fits a signed of w bits
+const inRange = (v, w) => !(v > 2147483647 || (w != null && w < 32 && v >= 2 ** (w - 1)));
+/** A negative integer as Verilog's bits of an unsigned (signed) vector of w: numeric_std's unsigned operators take a natural. */
+function negBits(r, w, t = 'uns') {
+  if (w == null) return cannot('a negative number with a vector whose width is not known');
+  const T = t === 'uns' ? 'unsigned' : 'signed';
+  if (r.v == null || inRange(-r.v, w)) return atom(t === 'uns' ? `unsigned(to_signed(${r.c}, ${w}))` : `to_signed(${r.c}, ${w})`, t, { w });
+  return atom(`${T}'(${bitString(BigInt.asUintN(w, BigInt(r.v)).toString(2).padStart(w, '0'))})`, t, { w });
+}
 const litVal = r => (r.t === 'lit' && /^[01]+$/.test(r.bits) && r.bits.length <= 31 ? parseInt(r.bits, 2) : null);
 
 // ------------------------------------------------------------------ conversions
@@ -38,7 +50,8 @@ function toSlv(r, n, wc) {
       return atom(`std_logic_vector(resize(${wrap(toNum(r), P.atom)}, ${n}))`, 'slv', { w: n });
     case 'uns': case 'sgn':
       if (n == null || r.w == null || r.w === n) return atom(`std_logic_vector(${r.c})`, 'slv', { w: r.w });
-      return atom(`std_logic_vector(resize(${r.c}, ${n}))`, 'slv', { w: n });
+      // (cut: its low bits, as Verilog does; numeric_std's resize of a signed keeps the sign bit instead)
+      return atom(`std_logic_vector(resize(${r.t === 'sgn' && n < r.w ? `unsigned(${r.c})` : r.c}, ${n}))`, 'slv', { w: n });
     case 'int': {
       if (r.v === 0 && (n != null || wc != null)) return atom("(others => '0')", 'slv', { w: n, others: true });
       if (r.v != null && r.v >= 0 && n != null && r.v < 2 ** n) return atom(bitString(r.v.toString(2).padStart(n, '0')), 'slv', { w: n });
@@ -101,7 +114,7 @@ export const bitLike = r => r.t === 'sl' || (r.t === 'lit' && r.bits.length === 
  */
 export function exprH(cx, e, want = null) {
   switch (e?.op) {
-    case 'int': return atom(e.value, 'int', { v: Number(e.value) });
+    case 'int': return String(e.value).startsWith('-') ? negated(atom(e.value.slice(1), 'int', { v: -Number(e.value) }), 32) : atom(e.value, 'int', { v: Number(e.value) });
     case 'real': return atom(String(e.value).includes('.') ? String(e.value) : `${e.value}.0`, 'real');
     case 'str': return atom(`"${String(e.value).replace(/"/g, '""')}"`, 'str');
     case 'lit': return e.sized === false && /^[01]+$/.test(e.bits) && e.bits.length <= 31 ? atom(String(parseInt(e.bits, 2)), 'int', { v: parseInt(e.bits, 2) }) : atom(bitString(e.bits), 'lit', { bits: e.bits, w: e.bits.length });
@@ -165,7 +178,7 @@ function unaryH(cx, e) {
       if (a.t === 'lit') return atom(bitString(a.bits.replace(/[01]/g, b => (b === '1' ? '0' : '1'))), 'lit', { bits: a.bits.replace(/[01]/g, b => (b === '1' ? '0' : '1')), w: a.w });
       if (a.t === 'int') return cannot('~ of an integer', e);
       return { c: `not ${wrap(a, P.misc + 1)}`, p: P.misc, t: a.t, w: a.w };
-    case '-': { const n = toNum(a); return n.t === 'int' ? { c: `-${wrap(n, P.sign + 1)}`, p: P.sign, t: 'int', v: n.v != null ? -n.v : undefined } : { c: `0 - ${wrap(n, P.add + 1)}`, p: P.add, t: n.t, w: n.w }; }
+    case '-': { const n = toNum(a); return n.t === 'int' ? negated(n, a.t === 'lit' ? a.w : 32) : { c: `0 - ${wrap(n, P.add + 1)}`, p: P.add, t: n.t, w: n.w }; }
     case '+': return a;
     case '|': case '~|': { const n = toNum(a); return { c: `${wrap(n, P.rel + 1)} ${e.o === '|' ? '/=' : '='} 0`, p: P.rel, t: 'bool' }; }
     case '&': case '~&': {
@@ -184,12 +197,14 @@ function unaryH(cx, e) {
 // A chain of binary operators (a + b + c …, its left operands nesting as deep as it is long) in a loop (#3375): each
 // operator translates its left operand first (at the width it wants: + and the logic operators pass theirs on), so the
 // deepest one's, then each operator up with the one below it
-const leftWant = (o, want) => (o === '&&' || o === '||' || REL[o] ? null : want);
+// (a right shift of an operation with a negative number brings down the ones above the vector: at 32 bits)
+const isNeg = e => e?.op === 'int' && String(e.value).startsWith('-');
+const leftWant = ({ o, a }, want) => (o === '&&' || o === '||' || REL[o] ? null : (o === '>>' || o === '>>>') && (isNeg(a?.a) || isNeg(a?.b)) ? Math.max(want ?? 0, 32) : want);
 function binaryH(cx, e, want) {
   const chain = [[e, want]];
-  for (let x = e, w = want; x.a?.op === 'binary';) { w = leftWant(x.o, w); x = x.a; chain.push([x, w]); }
+  for (let x = e, w = want; x.a?.op === 'binary';) { w = leftWant(x, w); x = x.a; chain.push([x, w]); }
   const [x0, w0] = chain[chain.length - 1];
-  let a = exprH(cx, x0.a, leftWant(x0.o, w0));
+  let a = exprH(cx, x0.a, leftWant(x0, w0));
   for (let i = chain.length - 1; i >= 0; i--) a = binary1H(cx, ...chain[i], a);
   return a;
 }
@@ -204,7 +219,7 @@ function binary1H(cx, e, want, a) {
   }
   if (REL[o]) return compareH(cx, e, a);
   const b = exprH(cx, e.b, want);
-  if (LOGIC[o] || o === '~&' || o === '~|') return logicH(e, a, b);
+  if (LOGIC[o] || o === '~&' || o === '~|') return logicH(e, a, b, want);
   if (o === '+' || o === '-' || o === '*' || o === '/' || o === '%' || o === '**') return arithH(e, a, b, want);
   if (o === '<<' || o === '>>' || o === '<<<' || o === '>>>') {
     // (a literal shifted: an unsigned of its width; an integer: a product or a quotient of a power of 2)
@@ -221,7 +236,7 @@ function binary1H(cx, e, want, a) {
 }
 // (VHDL: "a and b or c" needs its parentheses; a chain of one operator does not)
 const logicOperand = (r, op) => (r.p === P.logic && r.op !== op ? `(${r.c})` : wrap(r, P.logic));
-function logicH(e, a, b) {
+function logicH(e, a, b, want) {
   const o = e.o === '~&' ? 'nand' : e.o === '~|' ? 'nor' : LOGIC[e.o];
   if (a.t === 'bool' || b.t === 'bool') {
     if (o === 'xnor') return { c: `${wrap(toBool(a), P.rel + 1)} = ${wrap(toBool(b), P.rel + 1)}`, p: P.rel, t: 'bool' };
@@ -229,30 +244,46 @@ function logicH(e, a, b) {
     return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'bool', op: o };
   }
   if (bitLike(a) && bitLike(b)) { const x = toSl(a), y = toSl(b); return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'sl', op: o }; }
-  const n = Math.max(a.w ?? 0, b.w ?? 0) || null;
+  let n = Math.max(a.w ?? 0, b.w ?? 0) || null;
+  // (a negative number has ones above the vector: at the width it goes to)
+  if (n != null && (a.neg || b.neg)) n = Math.max(n, want ?? a.litW ?? b.litW);
   const x = toSlv(a.t === 'uns' || a.t === 'sgn' ? toSlv(a, n) : a, n), y = toSlv(b.t === 'uns' || b.t === 'sgn' ? toSlv(b, n) : b, n);
   if (x.others || y.others) return cannot('a bitwise operation with a constant whose width is not known', e);
   return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'slv', w: n, op: o };
 }
 function arithH(e, a, b, want) {
-  let x = toNum(a), y = toNum(b);
-  const o = { '%': 'mod' }[e.o] || e.o;
-  if (x.t === 'int' && y.t === 'int') {
-    const v = x.v != null && y.v != null ? intOf({ op: 'binary', o: e.o, a: { op: 'int', value: x.v }, b: { op: 'int', value: y.v } }) : undefined;
-    const p = o === '**' ? P.misc : o === '+' || o === '-' ? P.add : P.mul;
+  let x = toNum(a), y = toNum(b), o = { '%': 'mod' }[e.o] || e.o;
+  const t = x.t === 'sgn' || y.t === 'sgn' ? 'sgn' : 'uns', sum = o === '+' || o === '-', ints = x.t === 'int' && y.t === 'int';
+  let w = Math.max(x.t === 'int' ? 0 : x.w ?? 0, y.t === 'int' ? 0 : y.w ?? 0) || null;
+  const w0 = w;
+  // (Verilog adds at the width it assigns to: the carry kept; a negative number's width counts: always for a quotient,
+  // where no width is given for a sum or a product, whose low bits are the same)
+  const neg = x.neg ? x : y.neg ? y : null, low = want ?? neg?.litW ?? 0;
+  const at = w == null ? null : sum ? Math.max(w, low) : !neg || (o === '*' && t === 'sgn' && inRange(-neg.v, w)) ? w : Math.max(w, o === '*' ? low : Math.max(want ?? 0, neg.litW));
+  // x + -1: x - 1; x - -1: x + 1; -1 + x: x - 1 (VHDL has no sign after an operator, numeric_std's unsigned no negative)
+  const flips = r => r.neg && inRange(r.neg.v, at);
+  if (o === '+' && flips(x) && !y.neg) [x, y] = [y, x];
+  if (sum && flips(y)) { o = o === '+' ? '-' : '+'; y = y.neg; }
+  if (ints) {
+    const v = x.v != null && y.v != null ? intOf({ op: 'binary', o: o === 'mod' ? '%' : o, a: { op: 'int', value: x.v }, b: { op: 'int', value: y.v } }) : undefined;
+    const p = o === '**' ? P.misc : sum ? P.add : P.mul;
     return { c: `${wrap(x, p)} ${o} ${wrap(y, p + 1)}`, p, t: 'int', v: v ?? undefined };
   }
   if (o === '**') return cannot('** of a vector', e);
-  const t = x.t === 'sgn' || y.t === 'sgn' ? 'sgn' : 'uns';
-  let w = Math.max(x.t === 'int' ? 0 : x.w ?? 0, y.t === 'int' ? 0 : y.w ?? 0) || null;
-  // (Verilog adds at the width it assigns to: the carry kept)
-  if ((o === '+' || o === '-') && want != null && w != null && want > w) {
-    if (x.t !== 'int') x = atom(`resize(${x.c}, ${want})`, x.t, { w: want }); else y = atom(`resize(${y.c}, ${want})`, y.t, { w: want });
-    w = want;
+  if (w != null && at > w) {
+    const wide = r => atom(`resize(${r.c}, ${at})`, r.t, { w: at });
+    if (!sum) { if (x.t !== 'int') x = wide(x); if (y.t !== 'int') y = wide(y); }
+    else if (x.t !== 'int') x = wide(x); else y = wide(y);
+    w = at;
   }
+  if (x.neg && (t === 'uns' || !inRange(-x.v, w))) x = negBits(x, w, t);
+  if (y.neg && (t === 'uns' || !inRange(-y.v, w))) y = negBits(y, w, t);
   if (o === '*') w = (x.t === 'int' ? y.w : x.w) != null ? (x.t === 'int' || y.t === 'int' ? 2 * (x.t === 'int' ? y.w : x.w) : (x.w ?? 0) + (y.w ?? 0)) : null;
-  const p = o === '+' || o === '-' ? P.add : P.mul;
-  return { c: `${wrap(x, p)} ${o} ${wrap(y, p + 1)}`, p, t, w };
+  const p = sum ? P.add : P.mul, c = `${wrap(x, p)} ${o} ${wrap(y, p + 1)}`;
+  // (a product by a negative number compared: at Verilog's width, not numeric_std's of both operands' bits)
+  const n = neg && o === '*' && want == null && w != null ? Math.max(w0, neg.litW) : w;
+  if (n < w) return atom(t === 'sgn' ? `signed(resize(unsigned(${c}), ${n}))` : `resize(${c}, ${n})`, t, { w: n });
+  return { c, p, t, w };
 }
 function compareH(cx, e, a) {
   const op = REL[e.o];
@@ -267,6 +298,11 @@ function compareH(cx, e, a) {
   if ((op === '=' || op === '/=') && a.t === 'slv' && (b.t === 'slv' || b.t === 'lit') && a.w != null && a.w === b.w) return rel(a, b.t === 'lit' ? toSlv(b, a.w) : b);
   if ((op === '=' || op === '/=') && b.t === 'slv' && a.t === 'lit' && b.w != null && a.w === b.w) return rel(toSlv(a, b.w), b);
   let x = toNum(a), y = toNum(b);
+  // an unsigned with a negative number: compared at the widest's bits, as Verilog does (x > -3 of 8 bits: at 32)
+  const widest = (v, n) => { const w = v.w == null ? null : Math.max(v.w, n.litW); return [w === v.w ? v : atom(`resize(${v.c}, ${w})`, v.t, { w }), negBits(n, w, v.t)]; };
+  const needs = (v, n) => n.neg && (v.t === 'uns' || (v.t === 'sgn' && n.v != null && !inRange(-n.v)));
+  if (needs(x, y)) [x, y] = widest(x, y);
+  else if (needs(y, x)) [y, x] = widest(y, x);
   if (x.t === 'sgn' && y.t === 'uns' || x.t === 'uns' && y.t === 'sgn') cannot('a comparison of a signed and an unsigned value', e);
   return rel(x, y);
 }
