@@ -2573,6 +2573,7 @@
   "test/usability/hdl-sim.test.js": 11,
   "test/usability/hierarchy.test.js": 12,
   "test/usability/hls.test.js": 25,
+  "test/usability/hw-wizards.test.js": 50,
   "test/usability/keyboard.test.js": 34,
   "test/usability/labs.test.js": 42,
   "test/usability/mcu-bench.test.js": 33,
