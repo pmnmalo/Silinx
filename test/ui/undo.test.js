@@ -212,6 +212,49 @@ uiTest('#8390 Remove chosen while another command still runs: it waits for it, U
     'Removed basys2/src/other.vhd from the project (the file is kept in the project folder).', 'Undo: Remove.']);
 });
 
+// #9202 the toolbar's Redo follows the history at once. An Undo clicked while Remove from Project still ends waits for it
+// (its click's refresh of the toolbar done meanwhile); once it has moved the step to the redo stack and its file is back in
+// the project, its reload still running (held), Redo is enabled, and a click on it then redoes once the Undo ends (before:
+// still disabled until the Undo ended, the click lost: the release v16.0.2's CI)
+uiTest('#9202 the toolbar\'s Redo enabled while the Undo still reloads the project: clicked then, it redoes', E, async (page) => {
+  await makeProject(env, { name: 'UndoRedoBtn', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV, 'basys2/src/other.vhd': INV.replaceAll('inv', 'other') }, top: 'top', board: 'basys2' });
+  await page.openProject('UndoRedoBtn');
+  const n = (await page.consoleText()).split('\n').length;
+  const inPj = () => page.eval(() => window.Silinx.project.files.some((f) => f.path === 'basys2/src/other.vhd'));
+  const redo = () => page.eval(() => ({ disabled: document.querySelector('#toolbar .tb-btn[title=Redo]').disabled, can: window.SilinxApp.history.canRedo() }));
+  // the project's reloads held once they have read the project (their sources next)
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    const sources = api.sources;
+    window.__hold = true; window.__held = [];
+    api.sources = (...a) => (window.__hold ? new Promise((r) => window.__held.push(() => r(sources(...a)))) : sources(...a));
+  });
+  const release = () => page.eval(() => { for (const r of window.__held.splice(0)) r(); });
+  // Remove from Project, its reload held: still running
+  await page.treeRow('#hier', 'other', { right: true, exact: true });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.__held.length > 0 && !window.Silinx.project.files.some((f) => f.path === 'basys2/src/other.vhd'), [], { what: 'removed, its reload held' });
+  // the toolbar's Undo, which waits for the removal's end
+  await page.click('#toolbar .tb-btn[title=Undo]');
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(await redo(), { disabled: true, can: false }, 'nothing to redo yet');
+  await release();
+  // the Undo's reload held, other.vhd back in the project
+  await page.waitFor(() => window.__held.length > 0 && window.Silinx.project.files.some((f) => f.path === 'basys2/src/other.vhd'), [], { what: 'other.vhd back, the Undo\'s reload held' });
+  assert.ok(!(await page.eval(() => document.querySelector('#console-log').textContent.includes('Undo: Remove.'))), 'the Undo not over yet');
+  assert.deepEqual(await redo(), { disabled: false, can: true }, 'Redo enabled while the Undo reloads');
+  await page.click('#toolbar .tb-btn[title=Redo]');
+  await page.eval(() => { window.__hold = false; });
+  await release();
+  await page.waitFor(() => document.querySelector('#console-log')?.textContent.includes('Redo: Remove.') && window.SilinxApp.history.settled(), [], { what: 'the Redo done' });
+  assert.equal(await inPj(), false, 'removed again');
+  assert.deepEqual(await redo(), { disabled: true, can: false });
+  assert.deepEqual((await page.consoleText()).split('\n').slice(n - 1).filter((l) => /^(Removed|Undo:|Redo:|WARNING|ERROR)/.test(l)), [
+    'Removed basys2/src/other.vhd from the project (the file is kept in the project folder).', 'Undo: Remove.', 'Redo: Remove.']);
+});
+
 uiTest('Edit ▸ Undo / Redo reach every editor: text, truth table, pin planner (and a newer edit comes before a project command)', E, async (page) => {
   await makeProject(env, { name: 'UndoEd', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV, 'basys2/constraints/top.ucf': '' }, top: 'top', board: 'basys2' });   // (a file there: no pins taken at opening, #8302)
   await page.openProject('UndoEd');
