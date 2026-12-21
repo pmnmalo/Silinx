@@ -3307,7 +3307,7 @@ state, on either engine: the event-driven engine's waveforms, or the compiled en
 its code with its board's watch, `compileNetlist`'s `watch.probes`, each set on a net while it runs, `CompiledSim.probe`,
 no recompiling, sampled after each rising edge of the main clock as its pins are, so exact for its synchronous signals,
 a change from an input seen at the next edge; the channels' tips say so; a behavioural design's netlist keeps its own
-signals' names, an alias as `tick <= cnt(2)` too, `prepCommands`' opt_clean without -purge, so that the compiled
+signals' names, an alias as `tick <= cnt(2)` too, `prepCommands`' opt_clean without -purge, a netlist of logic primitives' purged as before, so that the compiled
 engine's Watch and probes read its internal signals, #9235) and, a design
 with an XADC, its analog inputs (its die temperature, VP / VN and VAUX0..15: the event-driven engine's, the compiled one
 has no model of it); the Watch and the scope kept in the project (`emulator: { <module>: … }`, its key kept

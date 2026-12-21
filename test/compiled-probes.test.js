@@ -168,3 +168,12 @@ end rtl;`;
   assert.deepEqual(tick.v.map((v) => Number(v.v)), [0, 1, 0, 1, 0]);
   assert.deepEqual(cnt.v.map((v) => Number(v.v)), Array.from({ length: 17 }, (_, k) => k));
 });
+
+test('prepCommands keeps a behavioural design\'s names, purges a netlist of logic primitives (logicCells)', async () => {
+  const { prepCommands, logicCells } = await import('../core/compiled-sim.js');
+  assert.equal(prepCommands('t'), 'prep -flatten -top t; memory -nomap; opt_clean');
+  assert.equal(prepCommands('t', { names: false }), 'prep -flatten -top t; memory -nomap; opt_clean -purge');
+  assert.equal(prepCommands('t', { gates: true }), 'prep -flatten -top t; opt_expr -full; memory -nomap; opt_clean -purge');
+  for (const p of [['LUT4'], ['FDRE'], ['CARRY4', 'FD'], ['X_LUT4'], ['X_FF', 'X_LUT2'], ['MUXF7'], ['SRL16E'], ['RAM32X1S'], ['RAM64M'], ['LDCE']]) assert.equal(logicCells(p), true, p.join());
+  for (const p of [[], ['BUFG'], ['DCM_SP', 'RAMB16_S9'], ['MMCME2_ADV', 'XADC'], ['IBUFG', 'OBUF']]) assert.equal(logicCells(p), false, p.join());
+});
