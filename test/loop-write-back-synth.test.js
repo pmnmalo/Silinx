@@ -67,7 +67,7 @@ const CASES = [
   ['two signals', 'v', verilog('input [1:0] c, d, input v, output reg [1:0] x, y', `    for (i = 0; i < 2; i = i + 1) begin
       x[i] <= c[i] ? v : x[i];
       y <= d[i] ? i : y;
-    end`), [/^ {6}if \(1'\(c >> \$signed\(i\)\)\) begin\n {8}x\[\$signed\(i\)\] <= v;$/m, /^ {6}y <= 2'\(\(1'\(d >> \$signed\(i\)\) \? 32'\(i\) : 32'\(32'\(y\)\)\)\);$/m]],
+    end`), [/^ {6}if \(1'\(c >> \$signed\(i\)\)\) begin\n {8}x\[\$signed\(i\)\] <= v;$/m, /^ {6}y <= 2'\(\(1'\(d >> \$signed\(i\)\) \? 32'\(\$unsigned\(i\)\) : 32'\(32'\(y\)\)\)\);$/m]],
   ['two signals', 'vhd', vhdl('c, d : in std_logic_vector(1 downto 0); v : in std_logic; x : buffer std_logic_vector(1 downto 0); y : buffer unsigned(1 downto 0)', '', `      for i in 0 to 1 loop
         x(i) <= v when c(i) = '1' else x(i);
         y <= to_unsigned(i, 2) when d(i) = '1' else y;

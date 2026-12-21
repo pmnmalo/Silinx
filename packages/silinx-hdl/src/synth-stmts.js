@@ -173,14 +173,14 @@ export function mountStatements(ctx) {
           return out;
         }
         // range choices: an if / else if chain (the first matching choice wins, as in the simulator)
-        const sv = s.sel.t.s ? S(sel.x) : sel.x;
+        const sv = s.sel.t.s ? S(sel.x, sel.w) : sel.x;
         let out = '', first = true;
         const long = s.items.length > CHAIN_SPLIT ? { conds: [], bodies: [] } : null;   // (a long one: halved, #3374)
         for (const it of s.items) {
           const conds = it.choices.map(ch => {
             if (ch.range) {
               const lo = e(ch.range.lo, ctx), hi = e(ch.range.hi, ctx);
-              const a = lo.s ? S(lo.x) : lo.x, b = hi.s ? S(hi.x) : hi.x;
+              const a = lo.s ? S(lo.x, lo.w) : lo.x, b = hi.s ? S(hi.x, hi.w) : hi.x;
               return `((${sv} >= ${a} && ${sv} <= ${b}) || (${sv} >= ${b} && ${sv} <= ${a}))`;
             }
             const v = e(ch, ctx); const w = Math.max(sel.w, v.w);

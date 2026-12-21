@@ -6,7 +6,7 @@ import * as V from './values.js';
 import { bitpos, psliceLo } from './interp.js';
 import { TAB_ROOT, balanced, esc, esign, lit, signedInt, synthWidth } from './synth-verilog.js';
 
-/** { S, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf } of toVerilog (shiftMems(): its current values). */
+/** { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf } of toVerilog (shiftMems(): its current values). */
 export function mountValues(ctx) {
   const {
     name, asSign, bin, call, constSig, decls, fail, lowBits, narrowIndex, place, placeText, posExpr, romRef, shiftMems,
@@ -25,8 +25,14 @@ export function mountValues(ctx) {
   // operation on size casts at the width of the casts' operands there ({a[7], (1'(a >> 1) ^ 1'(a))}
   // became 9 bits wide)
   const sized = (x, w) => (/^(\\?[\w$.\[\]]+ ?|\d+'[sbhd]+[0-9a-fxz]+)$/i.test(x) || x.startsWith(`${w}'(`) && balanced(x.slice(String(w).length + 1)) ? x : `${w}'(${x})`);
-  const fit = (x, wf, sf, wt, xs = false) => (wf === wt ? x : `${wt}'(${sf ? `$signed(${x})` : xs ? `$unsigned(${x})` : x})`);
-  const S = x => `$signed(${x})`;
+  // tight(x, w): x where its sign is read or set ($signed, $unsigned), cast to its width when it is an operator's text
+  // with no cast of its own (&, |, ^, ?:, a comparison: those in parentheses): Yosys 0.71 sizes an operation on size
+  // casts at the width of the casts' operands there too, so that $signed(16'(a >> 0) ^ k) of a 32-bit a took
+  // its bit 31, a zero, as its sign (#9280)
+  const tight = (x, w) => (x[0] === '(' ? `${w}'(${x})` : x);
+  const S = (x, w) => `$signed(${tight(x, w)})`, U = (x, w) => `$unsigned(${tight(x, w)})`;
+  // (a literal's text, 32'h9, is unsigned whatever its value's sign)
+  const fit = (x, wf, sf, wt, xs = false) => (wf === wt ? (xs && !sf && !/^\d+'[bh][0-9a-fxz]+$/.test(x) ? U(x, wf) : x) : `${wt}'(${sf ? S(x, wf) : xs ? U(x, wf) : x})`);
 
   // the widths the translator gives a node: integer signals / locals narrower than 32; a record is
   // one packed vector of its fields (#69), an array inside a packed value its elements side by side
@@ -149,34 +155,34 @@ export function mountValues(ctx) {
         const b = e(n.base, ctx);
         if (n.index.k === 'c') {
           const p = bitpos(n.base.t, V.toNum(n.index.val));
-          return { x: asSign(p === 0 && b.w === 1 ? b.x : `1'(${b.x} >> ${p})`, b.s, false), w: 1, s: false };
+          return { x: asSign(p === 0 && b.w === 1 ? b.x : `1'(${b.x} >> ${p})`, b.s, false, 1), w: 1, s: false };
         }
         // a variable bit of a shift chain (findShiftMems): name[i], which Yosys reads as a $shiftx, mapped
         // to an SRL16E (xilinx_srl -variable, #5); an index past the end reads x there
         if (n.base.k === 'sig' && shiftMems().vecs?.has(n.base.sig) && !isRec(n.base.sig.t) && !constSig.has(n.base.sig) && n.base.sig.t.w > 1 && !wiredDrv.has(n.base.sig)
           && !(n.base.sig.t.kind === 'int' && wOf(n.base.sig.t) !== n.base.sig.t.w) && b.w === wOf(n.base.sig.t))
           return { x: `${sigName.get(n.base.sig)}[${posExpr(n.base.t, n.index, ctx)}]`, w: 1, s: false };
-        return { x: asSign(`1'(${b.x} >> ${posExpr(n.base.t, n.index, ctx)})`, b.s, false), w: 1, s: false };
+        return { x: asSign(`1'(${b.x} >> ${posExpr(n.base.t, n.index, ctx)})`, b.s, false, 1), w: 1, s: false };
       }
       case 'slice': {
         const b = e(n.base, ctx);
-        return { x: asSign(n.lo === 0 && b.w === t.w ? b.x : `${t.w}'(${b.x} >> ${n.lo})`, b.s, !!t.s), w: t.w, s: !!t.s };
+        return { x: asSign(n.lo === 0 && b.w === t.w ? b.x : `${t.w}'(${b.x} >> ${n.lo})`, b.s, !!t.s, t.w), w: t.w, s: !!t.s };
       }
       case 'dslice': {
         const b = e(n.base, ctx);
         if (n.left.k === 'c' && n.right.k === 'c') {
           const p1 = bitpos(n.base.t, V.toNum(n.left.val)), p2 = bitpos(n.base.t, V.toNum(n.right.val));
-          return { x: asSign(`${t.w}'(${b.x} >> ${Math.min(p1, p2)})`, b.s, !!t.s), w: t.w, s: !!t.s };
+          return { x: asSign(`${t.w}'(${b.x} >> ${Math.min(p1, p2)})`, b.s, !!t.s, t.w), w: t.w, s: !!t.s };
         }
         const lo = n.base.t.desc ? posExpr(n.base.t, n.right, ctx, true) : posExpr(n.base.t, n.left, ctx, true);
-        return { x: asSign(lowBits(b.x, lo, t.w), b.s, !!t.s), w: t.w, s: !!t.s };
+        return { x: asSign(lowBits(b.x, lo, t.w), b.s, !!t.s, t.w), w: t.w, s: !!t.s };
       }
       case 'pslice': {
         const b = e(n.base, ctx);
-        if (n.start.k === 'c') return { x: asSign(`${t.w}'(${b.x} >> ${psliceLo(n.base.t, V.toNum(n.start.val), t.w, n.dir)})`, b.s, !!t.s), w: t.w, s: !!t.s };
+        if (n.start.k === 'c') return { x: asSign(`${t.w}'(${b.x} >> ${psliceLo(n.base.t, V.toNum(n.start.val), t.w, n.dir)})`, b.s, !!t.s, t.w), w: t.w, s: !!t.s };
         const st = posExpr(n.base.t, n.start, ctx, true);
         const up = (n.dir === '+') === !!n.base.t.desc;   // the start is the low bit
-        return { x: asSign(lowBits(b.x, up ? st : `(${st} - ${t.w - 1})`, t.w), b.s, !!t.s), w: t.w, s: !!t.s };
+        return { x: asSign(lowBits(b.x, up ? st : `(${st} - ${t.w - 1})`, t.w), b.s, !!t.s, t.w), w: t.w, s: !!t.s };
       }
       case 'elem': {
         const base = n.base;
@@ -190,7 +196,7 @@ export function mountValues(ctx) {
             tapWires.set(sg, Array.from({ length: ew }, (_, b) => `srl_tap${k}_${b}`));   // (a plain name: the array's may be escaped)
             for (let b = 0; b < ew; b++) decls.push(`  wire [${len - 1}:0] srl_tap${k}_${b} = {${Array.from({ length: len }, (_, j) => `${name}[${len - 1 - j}][${b}]`).join(', ')}};`);
           }
-          const iv = e(narrowIndex(n.index), ctx), ix = iv.s ? S(iv.x) : iv.x;
+          const iv = e(narrowIndex(n.index), ctx), ix = iv.s ? S(iv.x, iv.w) : iv.x;
           const at = lo ? `${ix} - ${lo}` : ix;
           const bits = tapWires.get(sg).map(tw => `${tw}[${at}]`).reverse();
           return { x: ew === 1 ? bits[0] : `{${bits.join(', ')}}`, w: ew, s: !!n.t.s };
@@ -228,7 +234,7 @@ export function mountValues(ctx) {
         // the sign of the conversion ($signed / $unsigned), also when the width changes: a size cast keeps
         // its operand's sign (14'($signed(i)) is signed: to_unsigned(8389, 14) was sign-extended in a wider
         // product, the stopwatch's thousands, #229)
-        return { x: !!t.s === !!a.s ? x : t.s ? `$signed(${x})` : `$unsigned(${x})`, w: t.w, s: !!t.s };
+        return { x: !!t.s === !!a.s ? x : t.s ? S(x, t.w) : U(x, t.w), w: t.w, s: !!t.s };
       }
       case 'call': return call(n, ctx);
       case 'edge': case 'event': fail('a clock edge outside the clock condition of a process', n); break;
@@ -251,5 +257,5 @@ export function mountValues(ctx) {
     return null;
   }
 
-  return { S, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf };
+  return { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf };
 }
