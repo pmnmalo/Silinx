@@ -74,7 +74,7 @@ test('workflows: the self-hosted runner only for main, read-only, without the ch
       assert.doesNotMatch(body, /git push|GITHUB_TOKEN|GH_TOKEN|github\.token/, `${f}:${name} no token used`);
     }
   }
-  assert.deepEqual(selfHosted, ['ise.yml:ise', 'quality.yml:xc7', 'quality.yml:compare']);
+  assert.deepEqual(selfHosted, ['ise.yml:ise', 'ise.yml:vivado', 'quality.yml:xc7', 'quality.yml:compare']);
 });
 
 // GitHub's own runners: the only labels a job may run on, but the ISE runner's
@@ -125,9 +125,10 @@ export function selfHostedProblems(f, yml) {
     // the ISE runner: scheduled or by hand only, on main, from this repository (not a fork)
     const other = events.filter(e => !SELF_HOSTED_EVENTS.includes(e));
     if (other.length) problems.push(`${f}:${name}: on the self-hosted runner, the workflow also runs on ${other.join(', ')}`);
-    // (or after a job of its own whatever that one's result, #3834: !cancelled() added, the rest the same)
+    // (or after a job of its own whatever that one's result, #3834: !cancelled() added, the rest the same; gated by
+    // another job of the workflow than changes, as ise.yml's vivado by vivado-changes, #9222)
     if (!lines.some(l => l === `    if: needs.changes.outputs.run == 'true' && ${SELF_HOSTED_IF}` || l === `    if: ${SELF_HOSTED_IF}`
-      || l === `    if: \${{ !cancelled() && needs.changes.outputs.run == 'true' && ${SELF_HOSTED_IF} }}`))
+      || /^ {4}if: \$\{\{ !cancelled\(\) && needs\.[\w-]+\.outputs\.run == 'true' && (.*) \}\}$/.exec(l)?.[1] === SELF_HOSTED_IF))
       problems.push(`${f}:${name}: on the self-hosted runner without the guard of its event and ref (${SELF_HOSTED_IF})`);
     if (/pull_request|github\.head_ref|\bref: /.test(body)) problems.push(`${f}:${name}: on the self-hosted runner, a pull request's ref`);
   }
@@ -155,6 +156,9 @@ test('workflows: no pull request\'s code can reach the self-hosted ISE runner (#
   // (#3834: after another job whatever its result, the same guard; a guard with an || not)
   assert.deepEqual(selfHostedProblems('nc.yml', wf(SCHED, job(SELF_HOSTED, `    if: \${{ !cancelled() && needs.changes.outputs.run == 'true' && ${SELF_HOSTED_IF} }}\n`))), []);
   assert.equal(selfHostedProblems('or.yml', wf(SCHED, job(SELF_HOSTED, `    if: \${{ !cancelled() || needs.changes.outputs.run == 'true' && ${SELF_HOSTED_IF} }}\n`))).length, 1);
+  // (#9222: gated by another job's output, the guard the same; a job's name with no more than letters, digits and -)
+  assert.deepEqual(selfHostedProblems('nc.yml', wf(SCHED, job(SELF_HOSTED, `    if: \${{ !cancelled() && needs.vivado-changes.outputs.run == 'true' && ${SELF_HOSTED_IF} }}\n`))), []);
+  assert.equal(selfHostedProblems('nc.yml', wf(SCHED, job(SELF_HOSTED, `    if: \${{ !cancelled() && needs.a || b.outputs.run == 'true' && ${SELF_HOSTED_IF} }}\n`))).length, 1);
   assert.deepEqual(selfHostedProblems('noif.yml', wf(SCHED, job(SELF_HOSTED))), [`noif.yml:j0: on the self-hosted runner without the guard of its event and ref (${SELF_HOSTED_IF})`]);
   assert.deepEqual(selfHostedProblems('ref.yml', wf(SCHED, job(SELF_HOSTED, GUARD + '    env:\n      R: ${{ github.head_ref }}\n'))), ['ref.yml:j0: on the self-hosted runner, a pull request\'s ref']);
   // other ways to name the runner: its labels in another order or alone, a matrix, an expression
@@ -396,7 +400,8 @@ test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on it
   const at = (s) => body.indexOf(s);
   assert.ok(at('- name: ISE tests') < at('- name: The compilers\' images') && at('- name: The compilers\' images') < at('- name: Compiler tests'), 'after the ISE tests');
   // (the runner's own Docker, its images as ISE's: no host, user or address in the workflow)
-  assert.deepEqual(yml.match(/SILINX_(TEST_COMPILERS|ISE_HOST): .*/g), ['SILINX_ISE_HOST: local    # the ISE Docker image on the runner itself', 'SILINX_TEST_COMPILERS: docker']);
+  // (and the Vivado tests', #9222)
+  assert.deepEqual(yml.match(/SILINX_(TEST_COMPILERS|ISE_HOST): .*/g), ['SILINX_ISE_HOST: local    # the ISE Docker image on the runner itself', 'SILINX_TEST_COMPILERS: docker', 'SILINX_ISE_HOST: local    # Vivado\'s Docker image on the runner itself']);
   assert.doesNotMatch(yml, /\b\d{1,3}(\.\d{1,3}){3}\b|[\w-]+@[\w-]+\.[\w.-]+/);
   // (each file asks for the compilers through test/compilers-lib.mjs: its tests fail, not skip, without them; and is
   // one of the workflow's inputs, as the helper is)
@@ -407,6 +412,58 @@ test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on it
     assert.ok(only.includes(f), `${f} among the workflow's inputs`);
   }
   assert.ok(only.includes('test/compilers-lib.mjs') && only.includes('test/pic24-oracle-lib.mjs'));
+});
+
+test('workflows: the Vivado tests run weekly in ise.yml, Wednesday\'s run, after the ISE tests, alone, on main only (#9222)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const yml = read('ise.yml');
+  // one run a night, as before (the runner's window waits for ise.yml's run, scripts/ise-runner/window.mjs): Wednesday's its own line
+  assert.match(yml, /\n  schedule:\n(?: {4}#.*\n)*    - cron: '47 21 \* \* 0-2,4-6'\n    - cron: '47 21 \* \* 3'\n  workflow_dispatch:\n    inputs:\n      vivado:\n(?: {8}.*\n)*? {8}type: boolean\n {8}default: false\n/);
+  const job = jobs(yml).vivado, body = job.join('\n');
+  assert.ok(job.includes('    needs: [ise, vivado-changes]'), 'after the ISE tests');
+  assert.ok(job.includes(`    if: \${{ !cancelled() && needs.vivado-changes.outputs.run == 'true' && ${SELF_HOSTED_IF} }}`), 'whatever the ISE tests did; main only');
+  assert.ok(job.includes(`    runs-on: ${SELF_HOSTED}`));
+  for (const env of ["SILINX_VIVADO_TESTS: '1'", 'SILINX_ISE_HOST: local', "NPM_CONFIG_IGNORE_SCRIPTS: 'true'"]) assert.ok(body.includes(`      ${env}`), env);
+  // every test file of test/vivado/, one at a time (Vivado alone on the 8 GB machine), the image checked first
+  assert.ok(body.includes('        run: node --test --test-concurrency=1 --test-reporter=spec test/vivado/*.test.js'));
+  assert.ok(body.indexOf("- name: Docker and Vivado's image") < body.indexOf('- name: Vivado tests'));
+  assert.ok(fs.readdirSync(path.join(ROOT, 'test/vivado')).some(f => f.endsWith('.test.js')));
+  // a failure of either is an issue
+  assert.match(yml, /\n  report:\n    needs: \[changes, ise, vivado-changes, vivado\]\n/);
+
+  // the gate, on GitHub's runner: by hand when asked; scheduled, Wednesday's run only, when an input changed in the week
+  const gate = jobs(yml)['vivado-changes'];
+  assert.ok(gate.includes('    runs-on: ubuntu-latest') && gate.join('\n').includes('fetch-depth: 0'));
+  const script = runScripts(gate.join('\n')).find(r => r.script.includes('run=$run')).script.replace(/^ {10}/gm, '');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-vivado-gate-')), out = path.join(repo, '.out');
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: repo, stdio: 'pipe' });
+  const commit = (f, days) => {
+    fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
+    fs.writeFileSync(path.join(repo, f), String(Math.random()));
+    git('add', f);
+    const date = new Date(Date.now() - days * 864e5).toISOString();
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', f], { cwd: repo, env: { ...process.env, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date } });
+  };
+  const gateRun = env => {
+    fs.writeFileSync(out, '');
+    execFileSync('bash', ['-c', script], { cwd: repo, env: { PATH: process.env.PATH, GITHUB_OUTPUT: out, ...env }, stdio: 'pipe' });
+    return fs.readFileSync(out, 'utf8').trim();
+  };
+  git('init', '-q');
+  commit('examples/gates-fpga/gates.vhd', 10);
+  commit('web/js/app.js', 1);
+  const WED = { EVENT: 'schedule', SCHEDULE: '47 21 * * 3' };
+  assert.equal(gateRun(WED), 'run=false', 'only the interface changed this week');
+  assert.equal(gateRun({ EVENT: 'workflow_dispatch', VIVADO: 'true' }), 'run=true');
+  assert.equal(gateRun({ EVENT: 'workflow_dispatch', VIVADO: 'false' }), 'run=false');
+  for (const f of ['server/vivado.js', 'core/boards-vivado.js', 'examples/blinky-fpga/blinky.v', 'test/vivado/examples.test.js', 'test/vivado-examples-config.mjs']) {
+    commit(f, 2);
+    assert.equal(gateRun(WED), 'run=true', f);
+    assert.equal(gateRun({ EVENT: 'schedule', SCHEDULE: '47 21 * * 0-2,4-6' }), 'run=false', `${f}: not on the other nights`);
+    git('reset', '-q', '--hard', 'HEAD~1');
+  }
+  fs.rmSync(repo, { recursive: true, force: true });
 });
 
 test('workflows: usability.yml\'s plan takes an interface, a language, test/usability\'s test files and whole numbers only, its matrix made by jq (#6927)', { skip: !HAS_JQ && 'no jq (GitHub\'s runners have it)' }, async () => {

@@ -424,15 +424,16 @@ test('workflows: only ise.yml and quality.yml reach the ISE runner, as the hook 
       assert.match(v, hosted, `${f}:${name}: runs-on ${v}`);
     }
   }
-  assert.deepEqual(reach, ['ise.yml:ise', 'quality.yml:xc7', 'quality.yml:compare']);
+  assert.deepEqual(reach, ['ise.yml:ise', 'ise.yml:vivado', 'quality.yml:xc7', 'quality.yml:compare']);
   assert.deepEqual(WORKFLOWS, [...new Set(reach.map(j => j.split(':')[0]))]);
   const hookText = fs.readFileSync(path.join(DIR, 'job-started.sh'), 'utf8');
   for (const f of WORKFLOWS) assert.ok(hookText.includes(`"$REPO/.github/workflows/${f}@refs/heads/main"`), f);
   // the hook and the two workflows name the repository by the same ID (#2624: its renames keep it)
   assert.match(hookText, new RegExp(`^REPO_ID=${ID}$`, 'm'));
   for (const f of WORKFLOWS) assert.ok(fs.readFileSync(path.join(WF, f), 'utf8').includes(`github.repository_id == '${ID}'`), f);
-  // the window opens before ise.yml's cron in every season (Lisbon: UTC+0 or +1)
-  assert.match(fs.readFileSync(path.join(WF, 'ise.yml'), 'utf8'), /cron: '47 21 \* \* \*'/);
+  // the window opens before ise.yml's cron in every season (Lisbon: UTC+0 or +1); one run a night, Wednesday's with the
+  // Vivado tests (#9222: its own line, the same time)
+  assert.deepEqual([...fs.readFileSync(path.join(WF, 'ise.yml'), 'utf8').matchAll(/cron: '(.*)'/g)].map(m => m[1]), ['47 21 * * 0-2,4-6', '47 21 * * 3']);
   assert.ok(OPEN.hour * 60 + OPEN.minute < 21 * 60 + 47);
   assert.match(fs.readFileSync(path.join(WF, 'quality.yml'), 'utf8'), /cron: '0 23 \* \* 6'/);
 });
