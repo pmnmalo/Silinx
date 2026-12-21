@@ -355,6 +355,14 @@ its board (the FPGA devices first); an FPGA device's **Program Node** that devic
 arduino-cli's upload. Each board is programmed in turn, what its programmer says in the console as it says it, then a
 summary, a line a board: programmed (its file, its programmer, its board), failed and why, or not programmed and why.
 
+When two boards of the same kind are connected, each device is programmed on its own board, by its serial number, if the
+programming tool can choose a board that way. Some cannot: mspdebug and MSP430Flasher (the MSP430 LaunchPads), and
+iMPACT, xc3sprog and openFPGALoader with a USB-Blaster (some FPGA boards). They write to the first board they find, so
+Silinx refuses to program while several are connected: connect only that device's board, and program them one at a time.
+
+A firmware file that is damaged (a `.hex` or a `.uf2` cut short, for example by a download that stopped) is refused, with
+what is missing: build it or download it again.
+
 An Arduino Uno's or Nano's firmware can also be loaded from the browser through **Web Serial** (Chrome and Edge; not
 Safari, nor the iPad): its `.hex` (or `.elf`) goes through the board's bootloader (STK500, as the Arduino IDE does), then
 is read back and compared. The browser edition always does so (its FPGA devices are programmed by the local server for

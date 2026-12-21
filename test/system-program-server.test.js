@@ -279,3 +279,39 @@ test('#5489 openFPGALoader\'s board by its FTDI serial number; one that is no va
   assert.equal(prog.resolveOptions({ ftdiSerial: '210183A' }, {}, 'basys3').ftdiSerial, '210183A');
   assert.throws(() => prog.resolveOptions({ ftdiSerial: '-x;rm' }, {}, 'basys3'), e => e.status === 400 && e.message === 'invalid ftdiSerial \'-x;rm\'');
 });
+
+test('#9287 two boards of an FPGA device\'s kind and a programmer that cannot pick one: refused, nothing run; one connected: programmed, noted', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'first.log');
+  await built('first');
+  const D2 = { ...ADEPT, serial: 'D2' };
+  // (adepttool, no djtgcfg here: it picks a board by its index alone, which these listed boards have none of)
+  const path0 = process.env.PATH;
+  process.env.PATH = isolatedPath(path.dirname(process.execPath));
+  try {
+    boards([ADEPT, D2], []);
+    const why = '2 boards of its kind are connected (USB 1443:0007, serial D1 (Digilent USB Device); USB 1443:0007, serial D2 (Digilent USB Device)) and adepttool cannot pick one by its serial number: connect only this device\'s board';
+    const j = await run('first', { node: 'fpga', chosen: { fpga: 'D2' } });
+    assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING|NOTE)/.test(l)), [`ERROR: fpga: not programmed: ${why}`, 'ERROR: the device(s) fpga not programmed']);
+    assert.equal(progLog(), '', 'the programmer not run');
+    const { programPlan } = await import('../server/bench-program.js');
+    assert.deepEqual((await programPlan('first', { node: 'fpga' })).steps.map(s => [s.refused, s.choose]), [[why, false]], 'none asked for');
+    boards([D2], []);
+    const one = await run('first', { node: 'fpga' });
+    assert.equal(one.status, 'ok', one.lines.join('\n'));
+    assert.deepEqual(one.lines.filter(l => /^(ERROR|WARNING|NOTE)/.test(l)), ['NOTE: fpga: adepttool cannot pick a board by its serial number: it programs the first Digilent Basys2 it finds.',
+      'NOTE: Open-source driver for the on-board Adept USB (github.com/mwkmwkmwk/adepttool); works on macOS where Digilent Adept is not available. Install with scripts/install-adepttool.sh.']);
+  } finally { process.env.PATH = path0; }
+  // (djtgcfg picks it by its serial number, as before)
+  boards([ADEPT, D2], []);
+  assert.equal((await run('first', { node: 'fpga', chosen: { fpga: 'D2' } })).status, 'ok');
+  assert.match(progLog(), /^djtgcfg prog -d SN:D2 /m);
+});
+
+test('#9288 a damaged .hex: not uploaded to the Uno, said', { skip: POSIX_ONLY }, async () => {
+  await built('cut');
+  await P.writeFile('cut', 'uno/build/hello.hex', (await P.readFile('cut', 'uno/build/hello.hex')).replace(/:00000001FF\s*$/, ''));
+  boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
+  const j = await run('cut', { node: 'uno' });
+  assert.deepEqual(j.lines.filter(l => /^(ERROR|NOTE)/.test(l)), ['ERROR: uno: uno/build/hello.hex: no end-of-file record: the file is cut short', 'ERROR: the device(s) uno not programmed']);
+  assert.deepEqual(uploads(), []);
+});

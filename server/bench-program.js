@@ -20,9 +20,9 @@ import { loadConfig } from './toolchain.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { planOf, projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
-import { matchBoards, withSerials } from '../core/bench-usb.js';
+import { fitsUsbId, matchBoards, nodeUsbIds, withSerials } from '../core/bench-usb.js';
 import { localSerials } from './board-serials.js';
-import { programSteps, stepLine, toolBoard, summaryLines } from '../core/bench-program.js';
+import { programSteps, stepLine, toolBoard, firstFoundRefusal, summaryLines } from '../core/bench-program.js';
 import { nodeBoard } from '../core/bench-fpga-project.js';
 import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/bench-usb.js';
@@ -61,14 +61,31 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
     const t = await (await import('./pic24-program.js')).detectIpecmd();
     for (const x of steps) if (x.programmer === 'pickit') x.tool = { name: 'ipecmd', available: t.available, reason: t.reason };
   }
+  // (a programmer that picks no board by its serial number, several of the node's kind connected: refused, and none asked
+  // for, never the first one found, #9287)
+  for (const x of steps) {
+    if ((!x.device && !x.choose) || !['jtag', 'mspdebug'].includes(x.programmer)) continue;
+    const n = sys.model.nodes.find(y => y.id === x.id), ids = nodeUsbIds(n), jtag = x.programmer === 'jtag';
+    const tool = jtag ? await fpgaToolOf(n) : (x.tool ?? await (await import('./msp430-program.js')).detectMsp430Programmer()).name;
+    const boards = x.device ? [x.device] : devices.filter(d => ids.some(id => fitsUsbId(d, id)));
+    if (!tool || (jtag && boards.some(d => toolBoard(tool, d)))) continue;
+    const why = firstFoundRefusal(tool, ids, devices);
+    if (why) Object.assign(x, { refused: why, choose: false });
+  }
   return { sys, devices, steps };
+}
+
+// the FPGA programmer of the node `n`'s board on this computer
+async function fpgaToolOf(n) {
+  const { resolveOptions } = await import('./programmer.js');
+  return resolveOptions({}, await loadConfig(), n.board).tool;
 }
 
 // an FPGA node's bitstream over JTAG, on its board (`r`: its outcome, its programmer's name set before it runs, #6651)
 async function programFpga(j, name, n, s, r) {
-  const { programJob, resolveOptions } = await import('./programmer.js');
+  const { programJob } = await import('./programmer.js');
   const board = nodeBoard(n);
-  const tool = resolveOptions({}, await loadConfig(), n.board).tool;
+  const tool = await fpgaToolOf(n);
   r.programmer = tool;
   const pick = toolBoard(tool, s.device);
   if (!pick) j.log(`NOTE: ${n.id}: ${tool} cannot pick a board by its serial number: it programs the first ${board.name} it finds.`);
@@ -81,6 +98,10 @@ async function uploadMcu(j, name, n, s) {
   const { detectAvrCompiler } = await import('./avr-compile.js');
   const tool = await detectAvrCompiler();
   if (!tool.available) throw new Error(`its upload needs arduino-cli on the local server: ${tool.reason}`);
+  // (a damaged .hex never written: the simulation's and Web Serial's own check, #9288)
+  const { readFirmware } = await import('../core/avr-firmware.js');
+  const fw = readFirmware(s.image, await P.readFileBytes(name, s.image));
+  if (fw.error) throw new Error(fw.error);
   const args = ['upload', '--fqbn', AVR_FQBN[n.board], '--port', s.device.port, '--input-file', P.safeJoin(P.projectDir(name), s.image), '--verify'];
   const text = [];
   const quiet = { get cancelled() { return j.cancelled; }, procs: j.procs, log: () => {} };

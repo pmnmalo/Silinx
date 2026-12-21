@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { commands } from '@silinx/clang-arm';
 import { build } from './cortexm-lib.mjs';
-import { readElf, readHex, readBinary, createMcu, Bus, BusError, PARTS } from '../packages/silinx-cortexm/src/index.js';
+import { readElf, readHex, writeHex, readBinary, createMcu, Bus, BusError, PARTS } from '../packages/silinx-cortexm/src/index.js';
 
 const C = `
 int counter = 0x1234;
@@ -91,6 +91,12 @@ test('#6647 readHex: the extended segment and linear addresses, the start addres
   assert.throws(() => readHex(`${rec(0, 0, [1])}\n:0100000001FF`), /^Error: line 2: checksum wrong$/);
   assert.throws(() => readHex('hello'), /^Error: line 1: not an Intel HEX record$/);
   assert.throws(() => readHex(':0300000001FC'), /^Error: line 1: a record shorter than its count$/);
+  // (#9288: a character that is not hexadecimal, not a 0; a record longer than its count; a file cut short)
+  assert.throws(() => readHex(':01000000ZZFF\n:00000001FF\n'), /^Error: line 1: not an Intel HEX record$/);
+  assert.throws(() => readHex(':0100000001FE00\n:00000001FF\n'), /^Error: line 1: a record longer than its count$/);
+  assert.throws(() => readHex(`${rec(4, 0, [8, 0])}\n${rec(0, 0, [1, 2])}\n`), /^Error: no end-of-file record: the file is cut short$/);
+  assert.throws(() => readHex(''), /^Error: no end-of-file record: the file is cut short$/);
+  assert.deepEqual(readHex(writeHex([{ address: 0x08000000, bytes: new Uint8Array([1, 2]) }])).segments, [{ address: 0x08000000, bytes: new Uint8Array([1, 2]) }], 'Silinx\'s own');
 });
 
 test('#6647 the part\'s memories: the flash aliased at 0, read-only to a store, erased past the program; the reset from the vector table', async () => {

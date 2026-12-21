@@ -13,7 +13,7 @@
 //   steps.map(stepLine)
 //
 // Isomorphic ES module, no DOM.
-import { deviceText, boardKey } from './bench-usb.js';
+import { deviceText, boardKey, fitsUsbId } from './bench-usb.js';
 
 /** The connected board `key` names (a serial number, or a serial port's address) among `devices`, or null. */
 export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devices) === key) || devices.find(d => d.port === key) || null;
@@ -90,6 +90,14 @@ export function toolBoard(tool, device) {
   // (openFPGALoader picks an FTDI cable by its serial number only, #8485: not a DFU bootloader nor a USB-Blaster)
   if (tool === 'openFPGALoader') return device.vendor === '0403' ? { ftdiSerial: device.serial } : null;
   return null;
+}
+
+/** Why a node's step is refused when its programmer picks no board by its serial number and programs the first one it finds
+ *  (`tool`: its name), with more than one board of the node's kind connected (`ids`: its USB ids, core/bench-usb.js
+ *  nodeUsbIds; `devices`: the connected ones), or null (#9287): any of them could be written, whatever board was picked. */
+export function firstFoundRefusal(tool, ids, devices) {
+  const mine = devices.filter(d => ids.some(id => fitsUsbId(d, id)));
+  return mine.length < 2 ? null : `${mine.length} boards of its kind are connected (${mine.map(deviceText).join('; ')}) and ${tool} cannot pick one by its serial number: connect only this device's board`;
 }
 
 /** Program All's summary (#6651: each board in turn, after their programmers' lines): its heading, then a line a node

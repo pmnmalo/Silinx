@@ -47,6 +47,12 @@ test('#5494 the firmware\'s files pinned; a UF2 file\'s blocks into the flash; t
   const flash = new Uint8Array(0x200);
   assert.equal(loadUf2(uf2, flash), 3);
   assert.deepEqual([...flash.subarray(0x100, 0x104)], [1, 2, 3, 0]);
+  // (#9288: a block missing: refused, nothing written)
+  const numbered = (n, total) => { const b = block(0x10000000 + 256 * n, [7]), v = new DataView(b.buffer); v.setUint32(20, n, true); v.setUint32(24, total, true); return b; };
+  const clean = new Uint8Array(0x200);
+  assert.throws(() => loadUf2(numbered(0, 2), clean), { message: 'a UF2 file with 1 of its 2 blocks missing (the first, block 1): the file is cut short or damaged' });
+  assert.ok(clean.every(b => b === 0));
+  assert.equal(loadUf2(numbered(0, 1), clean), 1);
   assert.throws(() => loadUf2(new Uint8Array(512), flash), { message: 'not a UF2 file: no block at 0' });
 });
 

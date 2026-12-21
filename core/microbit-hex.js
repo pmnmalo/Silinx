@@ -19,10 +19,10 @@ const MAGIC1 = 0x597f30fe, MAGIC2 = 0xc1b1d79d;
 const FILE_START = 0xfe, PERSISTENT = 0xfd, UNUSED = 0xff;
 
 /** An Intel HEX text read: { bytes (the flash's 512 KiB, 0xFF where nothing is written), used (which of them are),
- *  records (its lines, its end of file left out) }; throws at a malformed line. */
+ *  records (its lines, its end of file left out) }; throws at a malformed line, and with no end-of-file record. */
 export function readIntelHex(text) {
   const bytes = new Uint8Array(FLASH).fill(0xff), used = new Uint8Array(FLASH), records = [];
-  let base = 0;
+  let base = 0, ended = false;
   String(text).split(/\r?\n/).forEach((line, i) => {
     if (!line.trim()) return;
     const m = /^:([0-9a-f]{2})([0-9a-f]{4})([0-9a-f]{2})([0-9a-f]*)([0-9a-f]{2})$/i.exec(line.trim());
@@ -30,12 +30,13 @@ export function readIntelHex(text) {
     const type = parseInt(m[3], 16), data = m[4].match(/../g)?.map(h => parseInt(h, 16)) ?? [];
     const sum = [parseInt(m[1], 16), parseInt(m[2].slice(0, 2), 16), parseInt(m[2].slice(2), 16), type, ...data, parseInt(m[5], 16)].reduce((a, b) => a + b, 0);
     if (sum & 0xff) throw new Error(`line ${i + 1}: its checksum is wrong`);
-    if (type === 1) return;
+    if (type === 1) { ended = true; return; }
     records.push(line.trim());
     if (type === 4) base = ((data[0] << 8) | data[1]) << 16;
     else if (type === 2) base = ((data[0] << 8) | data[1]) << 4;
     else if (type === 0) data.forEach((b, k) => { const a = base + parseInt(m[2], 16) + k; if (a < FLASH) { bytes[a] = b; used[a] = 1; } });
   });
+  if (!ended) throw new Error('no end-of-file record: the file is cut short');
   return { bytes, used, records };
 }
 

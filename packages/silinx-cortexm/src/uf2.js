@@ -16,14 +16,38 @@ export const UF2_FAMILY = {
 const MAGIC0 = 0x0a324655, MAGIC1 = 0x9e5d5157, MAGIC_END = 0x0ab16f30;
 const NOT_MAIN_FLASH = 0x1, FAMILY_PRESENT = 0x2000, EXTENSIONS = 0x8000, RP2_IGNORE_BLOCK = 0x9957e304;
 
+/** The blocks a UF2 file lacks, by its blocks' own numbers and totals (`blocks`: [{ number, total }]): its message, or
+ *  null when it is whole. Each total's numbers, 0 to total - 1, are there as many times as one another: one program's
+ *  blocks, in any order; several programs' of the same total one after the other (each family counted on its own); a
+ *  total of 0 says nothing. picotool's RP2350-E10 block (0 of 2, alone) is not to be given. */
+export function uf2Missing(blocks) {
+  const totals = new Map();
+  for (const { number, total } of blocks) {
+    if (!total) continue;
+    if (!totals.has(total)) totals.set(total, new Map());
+    const seen = totals.get(total);
+    seen.set(number, (seen.get(number) ?? 0) + 1);
+  }
+  for (const [total, seen] of totals) {
+    const copies = Math.max(...new Set(seen.values()));
+    // (a block numbered past the total is none of its own)
+    const found = [...seen].reduce((n, [k, c]) => n + (k < total ? c : 0), 0);
+    if (found === total * copies) continue;
+    let first = 0;
+    while ((seen.get(first) ?? 0) >= copies) first++;
+    return `a UF2 file with ${total * copies - found} of its ${total * copies} blocks missing (the first, block ${first}): the file is cut short or damaged`;
+  }
+  return null;
+}
+
 /** A UF2 file's blocks: { segments: [{ address, bytes }], families: Set of the family IDs it has, blocks: their
  *  count, ignored: the blocks marked to be ignored }; families: the ones to take (null: all). Throws on a file that
- *  is not UF2. */
+ *  is not UF2, and on one with blocks missing (uf2Missing). */
 export function readUf2(bytes, { families = null } = {}) {
   bytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (bytes.length < 512 || bytes.length % 512) throw new Error(`not a UF2 file (${bytes.length} bytes, not 512-byte blocks)`);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const found = new Set(), parts = [];
+  const found = new Set(), parts = [], numbers = [];
   let ignored = 0;
   for (let b = 0; b < bytes.length; b += 512) {
     const u32 = (o) => view.getUint32(b + o, true);
@@ -32,12 +56,15 @@ export function readUf2(bytes, { families = null } = {}) {
     if (size > 476) throw new Error(`a UF2 block of ${size} bytes (block ${b / 512})`);
     const family = flags & FAMILY_PRESENT ? u32(28) : null;
     if (family !== null) found.add(family);
-    if (flags & NOT_MAIN_FLASH) continue;
     if ((flags & EXTENSIONS) && size <= 472 && u32(32 + ((size + 3) & ~3)) === RP2_IGNORE_BLOCK) { ignored++; continue; }
     if (family === UF2_FAMILY.absolute && address === 0x10ffff00 && size === 256 && bytes.subarray(b + 32, b + 288).every((x) => x === 0xef)) { ignored++; continue; }
+    numbers.push({ number: u32(20), total: u32(24) });
+    if (flags & NOT_MAIN_FLASH) continue;
     if (families && !families.includes(family)) continue;
     parts.push({ address, bytes: bytes.subarray(b + 32, b + 32 + size) });
   }
+  const missing = uf2Missing(numbers);
+  if (missing) throw new Error(missing);
   parts.sort((x, y) => x.address - y.address);
   const segments = [];
   for (const p of parts) {
