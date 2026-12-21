@@ -7,7 +7,7 @@ import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { S, findDoc, activateDoc, openDoc } from './app.js';
 import { createEditor } from './editor.js';
-import { logGitError } from './git.js';
+import { gitRun, logGitError } from './git.js';
 import { shortCommit, stateWord } from '/core/git-messages.js';
 import { C_RE, langOfPath } from '/core/file-kinds.js';
 
@@ -19,8 +19,9 @@ async function openFileAt(commit, path, date = '') {
   const id = `git:${commit}:${path}`;
   const old = findDoc(id);
   if (old) { activateDoc(old); return old; }
+  const run = gitRun('Open File');
   let r;
-  try { r = await api.gitShow(S.project.name, commit, path); } catch (e) { logGitError(e); return null; }
+  try { r = await api.gitShow(S.project.name, commit, path); } catch (e) { logGitError(e, run); return null; }
   const name = `${path.split('/').pop()} @ ${shortCommit(commit)}`;
   const lang = langOf(path);
   return openDoc({
@@ -40,8 +41,9 @@ async function openFileAt(commit, path, date = '') {
 /** File ▸ History…: the project's commits; a file of one opens as it was. */
 export async function historyDialog() {
   if (!S.project) return null;
+  const run = gitRun('History');
   let log;
-  try { log = await api.gitLog(S.project.name, 200); } catch (e) { logGitError(e); return null; }
+  try { log = await api.gitLog(S.project.name, 200); } catch (e) { logGitError(e, run); return null; }
   let picked = null, compare = null, close = null;
   const parentOf = c => log[log.indexOf(c) + 1]?.commit || null;
   const fileItem = (c, f) => h('li', {},
@@ -71,20 +73,22 @@ const textAt = (commit, path) => (commit ? api.gitShow(S.project.name, commit, p
 
 /** Compare a file of a commit with the commit before (none: the file is new). */
 async function compareAt({ commit, parent, path }) {
+  const run = gitRun('Compare');
   let a, b;
-  try { [a, b] = await Promise.all([textAt(parent, path), textAt(commit, path)]); } catch (e) { logGitError(e); return null; }
+  try { [a, b] = await Promise.all([textAt(parent, path), textAt(commit, path)]); } catch (e) { logGitError(e, run); return null; }
   const { openCompare } = await import('./drawing-diff-view.js');
   return openCompare(path, { text: a, label: parent ? `as it was in the commit ${shortCommit(parent)}` : 'before the first commit' }, { text: b, label: `as it was in the commit ${shortCommit(commit)}` });
 }
 
 /** Compare a file of the project as it is now with the last commit. */
 export async function compareNow(path) {
+  const run = gitRun('Compare');
   let last, a, b;
   try {
     last = (await api.gitLog(S.project.name, 1))[0]?.commit || null;
     a = await textAt(last, path);
     b = await api.readFile(S.project.name, path).catch(() => null);
-  } catch (e) { logGitError(e); return null; }
+  } catch (e) { logGitError(e, run); return null; }
   const { openCompare } = await import('./drawing-diff-view.js');
   return openCompare(path, { text: a, label: last ? `as it was in the commit ${shortCommit(last)}` : 'before the first commit' }, { text: b, label: 'as it is now' });
 }

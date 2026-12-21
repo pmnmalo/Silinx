@@ -417,10 +417,10 @@ viewer of its own:
 - **A command done again replaces its own refusal** where it is of one object: Implement in… of a chip drops that chip's
   earlier errors from the Errors tab (their console lines stay), so a chip implemented leaves none; another chip's stay
   (`commandError`'s `run`, `dropRun` of `web/js/console.js`, #9277).
-- **What is run again replaces its own messages** in the Errors and Warnings tabs, their console lines kept (#9332): a
-  process, Pull from GitHub (made again with the conflicts' choices too), a lab step's Check Step, and an exercise's
-  tests, Run Visible Tests and Run All Tests replacing each other's (a run of their own: `run`, `dropRun` of
-  `web/js/console.js`).
+- **What is run again replaces its own messages** in the Errors and Warnings tabs, their console lines kept (#9332,
+  #9342): a process, each Git command (a pull or a merge made again with its conflicts' choices too; another command's
+  stay), a lab step's Check Step, and an exercise's tests, Run Visible Tests and Run All Tests replacing each other's (a
+  run of their own: `run`, `dropRun` of `web/js/console.js`).
 - **Each message shows when it was written** (#5035): a muted `14:03:27` before each line of the console and each entry
   of its Errors and Warnings tabs (the day too, `20/11 23:58:01`, for one of another day; a shared project's owner's
   lines their owner's time), drawn from its `data-time` by the CSS, never part of its text.

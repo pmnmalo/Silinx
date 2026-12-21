@@ -46,6 +46,13 @@ export function logGitError(e, { run } = {}) {
   collabLog(`ERROR: ${e.message}`, 'err', { run });
   if (e.hint) collabLog(`Hint: ${e.hint}`, 'info');
 }
+/** The run of a Git command (`what`) about to be made: its last one's errors and warnings dropped from their tabs (#9342),
+ *  another command's kept. Its lines' options, { run }: logGitError's, collabLog's. */
+export function gitRun(what) {
+  const run = `Git: ${what}`;
+  dropRun(run);
+  return { run };
+}
 
 // ------------------------------------------------------------------ the status and the Design pane's marks
 let timer = null, seq = 0, newest = null;
@@ -189,13 +196,14 @@ async function commitDialog() {
   });
   if (compare) return import('./git-history.js').then(m => m.compareNow(compare));
   if (r === null || r === undefined) return null;
+  const run = gitRun('Commit');
   try {
     const c = await api.gitCommit(S.project.name, r);
     collabLog(commitText(c), 'ok');
     if (c.pushed) { collabLog(pushText(c), 'ok'); collabLog(CHECKS_HINT, 'info'); }   // (the browser edition's: pushed at once)
     toast('Committed', 'ok');
     return c;
-  } catch (e) { logGitError(e); return null; } finally { await refreshGitStatus(); }
+  } catch (e) { logGitError(e, run); return null; } finally { await refreshGitStatus(); }
 }
 
 // (#3194) a push starts the repository's workflows on GitHub: a Classroom assignment's runs its visible tests
@@ -206,36 +214,37 @@ const CHECKS_HINT = 'GitHub runs the repository\'s checks on the push (a Classro
 async function gitChecks() {
   if (!S.project) return null;
   collabLog(`GitHub's checks of '${S.project.name}'…`, 'info');
+  const run = gitRun('GitHub Checks');
   try {
     const c = await api.gitChecks(S.project.name);
-    for (const l of checksLines(c)) collabLog(l.level === 'error' ? `ERROR: ${l.text}` : l.level === 'warning' ? `WARNING: ${l.text}` : l.text, l.level === 'error' ? 'err' : l.level === 'warning' ? 'warn' : c.conclusion === 'success' ? 'ok' : 'info');
+    for (const l of checksLines(c)) collabLog(l.level === 'error' ? `ERROR: ${l.text}` : l.level === 'warning' ? `WARNING: ${l.text}` : l.text, l.level === 'error' ? 'err' : l.level === 'warning' ? 'warn' : c.conclusion === 'success' ? 'ok' : 'info', run);
     // (their result kept by the Collaboration tab, #4215)
     dispatchEvent(new CustomEvent('silinx:git-checks', { detail: { project: S.project.name, checks: c } }));
     return c;
-  } catch (e) { logGitError(e); return null; }
+  } catch (e) { logGitError(e, run); return null; }
 }
 
 /** File ▸ Git ▸ Push. */
 async function gitPush() {
   if (!S.project) return null;
-  try { const p = await api.gitPush(S.project.name); collabLog(pushText(p), 'ok'); if (p.pushed) collabLog(CHECKS_HINT, 'info'); return p; } catch (e) { logGitError(e); return null; } finally { await refreshGitStatus(); }
+  const run = gitRun('Push');
+  try { const p = await api.gitPush(S.project.name); collabLog(pushText(p), 'ok'); if (p.pushed) collabLog(CHECKS_HINT, 'info'); return p; } catch (e) { logGitError(e, run); return null; } finally { await refreshGitStatus(); }
 }
 
 /** File ▸ Git ▸ Pull: GitHub's commits merged in; the project read again (its open documents, by the watcher). A
  *  drawing's objects changed on both sides (#3197): Mine or Theirs asked for each (web/js/git-resolve-dialog.js); a text
  *  file's same lines (#4214): the merge view (web/js/merge-view.js), Mine, Theirs, Both or edited per hunk; then pulled
  *  again with the choices. Its errors and warnings replace its last one's in their tabs (#9332). */
-const PULL_RUN = 'Pull from GitHub';
 async function gitPull({ resolve = null } = {}) {
   if (!S.project) return null;
   if (!await saveAll()) return null;
   const name = S.project.name;
-  dropRun(PULL_RUN);
+  const run = gitRun('Pull');
   try {
     const p = await api.gitPull(name, resolve ? { resolve } : {});
     collabLog(pullText(p), 'ok');
     for (const l of pullMergeLines(p)) collabLog(l, 'info');
-    for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn', { run: PULL_RUN });
+    for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
     // (the server's watcher tells the page what changed; the browser edition has none: its open documents told here)
     if (!p.upToDate && S.project?.name === name) {
       if (api.standalone) await applyChanges({ project: name, changes: p.files.map(f => ({ path: f, kind: filesState.diskTree?.includes(f) ? 'changed' : 'added' })) });
@@ -243,7 +252,7 @@ async function gitPull({ resolve = null } = {}) {
     }
     return p;
   } catch (e) {
-    logGitError(e, { run: PULL_RUN });
+    logGitError(e, run);
     if (S.project?.name !== name) return null;
     const choices = await chooseConflicts(e, { key: `pull:${name}`, title: 'Pull from GitHub (merge)', labels: { mine: 'Mine (here)', theirs: 'Theirs (GitHub)' }, action: 'Pull from GitHub', resolve });
     return choices ? gitPull({ resolve: choices }) : null;
@@ -286,8 +295,9 @@ async function initDialog() {
     { label: 'Cancel', value: null }],
   });
   if (r === null) return null;
+  const run = gitRun('Store Project');
   try { const i = await api.gitInit(S.project.name, r || null); collabLog(initText(S.project.name, i), 'ok'); return i; }
-  catch (e) { logGitError(e); return null; } finally { await refreshGitStatus(); }
+  catch (e) { logGitError(e, run); return null; } finally { await refreshGitStatus(); }
 }
 
 /** The Git submenu (File ▸ Git ▸, the Design pane's project menu): its commands, for an open project. The browser
