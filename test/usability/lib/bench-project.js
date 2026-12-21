@@ -230,8 +230,8 @@ export class BenchSession extends ProjectSession {
 
   async shown(rows) {
     if (RUN.lang === 'en') return rows;
-    const lib = (await tr(this.page, ['Library']))[0];
-    return (await super.shown(rows)).map((r) => r.replace('Library (lib/)', `${lib} (lib/)`));
+    const [lib, missing, primitive] = await tr(this.page, ['Library', '(missing)', '(primitive)']);
+    return (await super.shown(rows)).map((r) => r.replace('Library (lib/)', `${lib} (lib/)`).replace(/ \(missing\)$/, ` ${missing}`).replace(/ \(primitive\)$/, ` ${primitive}`));
   }
 
   /** Lines in the page's language: a drawing's line ("bench.circ.json: …") and a check's warning or error
