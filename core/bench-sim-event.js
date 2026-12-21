@@ -13,6 +13,8 @@ import * as V from './values.js';
 import { parsePin } from './bench-sim.js';
 import { ContractNode } from './bench-contract.js';
 import { boardWiring, boardOutputs, lcdFeed } from './emulate.js';
+import { analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
+import { XadcHeader, xadcInputs, setXadcInput } from './emulate-xadc.js';
 
 // the changes of a board's signal kept while it is shown (#8051): those of a window, cut at its next one's start
 const BOARD_TAIL = 1 << 20;
@@ -42,7 +44,7 @@ export class EventNode {
    * the Board Emulator's event-driven engine reads it (#8051: `board`, EventBoard), only its pins' and its board's
    * signals recorded (a run with no end).
    */
-  constructor({ design, clocks = [], pins = [], sim = {}, powerUp = 'zero', board = null }) {
+  constructor({ design, clocks = [], pins = [], sim = {}, powerUp = 'zero', board = null, adc = null }) {
     this.design = design;
     this.ports = new Map(design.top.ports.map((p) => [p.name, p]));
     const clockPorts = this.clocks = new Set(clocks.map((c) => c.port));
@@ -57,6 +59,9 @@ export class EventNode {
     });
     this.inputs = design.top.ports.filter((p) => p.dir !== 'out' && !clockPorts.has(p.name))
       .flatMap((p) => (p.sig.t.w === 1 ? [p.name] : [p.name, ...Array.from({ length: p.sig.t.w }, (_, i) => `${p.name}[${i}]`)]));
+    // (its board's analog header's voltages, #9268: its XADC's VAUX inputs, core/emulate-xadc.js; its pins `~<package pin>`)
+    this.header = new XadcHeader(adc ?? {});
+    this.inputs.push(...this.header.pins.map(analogPin));
     this.pending = [];
     if (board) sim = { waveTail: () => BOARD_TAIL, ...sim };
     this.sim = new Simulator(design, { ...sim, onLog: (e) => { if (e.kind !== 'print') this.pending.push({ kind: e.kind, text: e.text, time: e.time }); } });
@@ -83,6 +88,12 @@ export class EventNode {
 
   /** An input pin from now on (null: unknown, X). */
   setPin(name, value) {
+    if (isAnalogPin(name)) {   // (a header pin's voltage, #9268: every XADC of the design's channel)
+      const r = this.header.set(pinOfAnalog(name), value);
+      if (!r) throw new Error(`'${name}' is not an input of the node`);
+      for (const x of xadcInputs(this.design)) setXadcInput(x, r.what, r.volts, (sig, val) => this.sim.force(sig, val));
+      return;
+    }
     const { port, bit } = parsePin(name);
     const p = this.ports.get(port), w = p?.sig.t.w;
     if (!p || p.dir === 'out' || this.clocks.has(port) || (bit != null && bit >= w)) throw new Error(`'${name}' is not an input of the node`);

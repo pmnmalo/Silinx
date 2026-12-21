@@ -26,6 +26,7 @@ import { readFirmware } from './avr-firmware.js';
 import { AvrSpi } from './bench-sim-avr-spi.js';
 import { AvrTwi } from './bench-sim-avr-twi.js';
 import { mcuBoard } from './bench-doc.js';
+import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { ContractNode } from './bench-contract.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
 import { uartFrameBits, lineLevelAt } from './bench-decode.js';
@@ -88,13 +89,18 @@ export class AvrNode {
     this.spi = new AvrSpi(this, { AVRSPI, spiConfig }, AVR_HZ, CYCLE_PS);
     // (its I²C master: SCL A5, SDA A4, each pulled low or released)
     this.twi = new AvrTwi(this, { AVRTWI, twiConfig }, AVR_HZ, CYCLE_PS, b.i2cs?.Wire);
-    // (its ADC, #6258: A0..A5 read at their pins' levels, 0 V or the board's VCC, as a System's links are digital; its
-    // EEPROM's 1 KB, written in its 3.4 ms; both were missing, analogRead() and a second EEPROM write waited for ever)
+    // (its ADC, #6258: A0..A5 read at their pins' levels, 0 V or the board's VCC; a pin's voltage when a circuit's cable
+    // carries it, its voltage pin's (~A0, #9268: core/bench-analog.js), a Nano's A6 and A7 its only; its EEPROM's 1 KB,
+    // written in its 3.4 ms; both were missing, analogRead() and a second EEPROM write waited for ever)
     this.adc = new AVRADC(this.cpu, adcConfig);
     this.adc.avcc = b.vio ?? 5;
     const read = this.adc.onADCRead;
+    this.volts = new Map();
     this.adc.onADCRead = (input) => {
-      for (let i = 0; i < 6; i++) this.adc.channelValues[i] = this.value(`A${i}`) === 1 ? this.adc.avcc : 0;
+      for (let i = 0; i < 8; i++) {
+        const v = this.volts.get(`A${i}`);
+        this.adc.channelValues[i] = v != null ? Math.min(Math.max(v, 0), this.adc.avcc) : i < 6 && this.value(`A${i}`) === 1 ? this.adc.avcc : 0;
+      }
       read(input);
     };
     this.eeprom = new AVREEPROM(this.cpu, new EEPROMMemoryBackend(1024));
@@ -108,7 +114,7 @@ export class AvrNode {
       return false;   // (the register written as it is)
     };
     this.pins = b.pins.filter((p) => avrPin(p));
-    this.inputs = [...this.pins];
+    this.inputs = [...this.pins, ...adcPins({ kind: 'mcu', board: b.id }).map(analogPin)];
     this.outputs = [...this.pins];
     this.inVals = new Map(this.pins.map((p) => [p, null]));
     // the USART: its TX a waveform on D1 (idle high while it is enabled), its RX D0 sampled
@@ -185,6 +191,7 @@ export class AvrNode {
 
   /** An input pin's value from now on (null: floating; as 0, or 1 with its pull-up, for the program). */
   setPin(name, value) {
+    if (isAnalogPin(name)) { this.volts.set(pinOfAnalog(name), value); return; }   // (its voltage, #9268)
     const P = String(name).toUpperCase(), p = avrPin(P);
     if (!p || !this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
     const v = value == null ? null : Number(value) ? 1 : 0;
@@ -360,7 +367,7 @@ export class AvrNode {
 /** What the AVR's engine (avr8js) models and what it does not (the node contract's fidelity notes, #5499). */
 export const AVR_FIDELITY = [
   { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2, USART, SPI, TWI, ADC and EEPROM' },
-  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs A0..A5 at 0 V or VCC, their pins\' levels (a bench\'s cables are digital), a Nano\'s A6 and A7 at 0 V' },
+  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages (#9268), else A0..A5 at 0 V or VCC, their pins\' levels, a Nano\'s A6 and A7 at 0 V' },
   { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the watchdog\'s reset (warned when the program enables it)' },
 ];
 

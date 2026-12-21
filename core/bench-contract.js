@@ -71,10 +71,11 @@ export function runEngine(engine, t1, inputEvents = []) {
 }
 
 /** An engine adapter's pins as typed ports (its inputs and outputs; a pin both an inout one), each at `volts` (null:
- *  not known), in the adapter's order (its outputs', then the inputs' that are no output). */
+ *  not known), in the adapter's order (its outputs', then the inputs' that are no output); a pin's voltage pin (`~A0`,
+ *  #9268: core/bench-analog.js) an analog port. */
 export function adapterPorts(engine, { volts = null } = {}) {
   const ins = new Set(engine.inputs), outs = new Set(engine.outputs);
-  return [...new Set([...engine.outputs, ...engine.inputs])].map(name => port({ name, dir: ins.has(name) && outs.has(name) ? 'inout' : outs.has(name) ? 'out' : 'in', volts }));
+  return [...new Set([...engine.outputs, ...engine.inputs])].map(name => port({ name, dir: ins.has(name) && outs.has(name) ? 'inout' : outs.has(name) ? 'out' : 'in', ...(name.startsWith('~') ? { kind: 'analog' } : {}), volts }));
 }
 
 /**

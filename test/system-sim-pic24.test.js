@@ -53,8 +53,10 @@ test('#5484 the PIC24 on its board: S3 pressed lights D3 (RA0); RA1 follows RD13
 test('#5484 the PIC24 behind the node contract: 84 ports at 3.3 V, its fidelity notes; saved and restored, the same run', () => {
   const node = pic24Contract({ firmware: fw(buttonLedHex()) });
   assert.deepEqual(contractProblems(node), []);
-  assert.equal(node.ports.length, 84);
-  assert.ok(node.ports.every(p => p.dir === 'inout' && p.volts === 3.3 && p.kind === 'pin'));
+  assert.equal(node.ports.length, 84 + 16);
+  assert.ok(node.ports.slice(0, 84).every(p => p.dir === 'inout' && p.volts === 3.3 && p.kind === 'pin'));
+  // (its ADC's voltage pins, AN0..AN15 on RB0..RB15, #9268: analog inputs)
+  assert.deepEqual(node.ports.slice(84).map(p => [p.name, p.dir, p.kind]), Array.from({ length: 16 }, (_, k) => [`~RB${k}`, 'in', 'analog']));
   assert.deepEqual(node.fidelity, PIC24_FIDELITY);
   assert.deepEqual(PIC24_FIDELITY.map(f => f.kind), ['models', 'models', 'approximates', 'approximates', 'omits']);
   const ev = (t, value) => ({ pin: 'RD8', t, value });
@@ -150,4 +152,13 @@ test('#5484 #5552 a drawing in a PIC24 node: its C made on the PIC24\'s register
   assert.ok(!/digitalWrite|Arduino/.test(r.text), 'no Arduino API');
   const cpp = drawingCode('pic/blink.fsm.json', fsm, { nodeLang: 'cpp', node: { ...node, lang: 'cpp' } });
   assert.deepEqual([cpp.errors, cpp.notMade, cpp.target], [["pic/blink.fsm.json: the Explorer 16/32's PIC24FJ1024GB610 runs C (XC16's): its node's language is C, not C++"], true, null]);
+});
+
+test('#9268 a voltage pin\'s events: RB5\'s voltage its AN5\'s from its time, its pin\'s level\'s again when null', () => {
+  const node = pic24Contract({ firmware: fw(buttonLedHex()) });
+  const an5 = () => node.engine.pic.device.adc.volts.get('AN5');
+  node.run(MS, [{ pin: '~RB5', t: 0.5 * MS, value: 2.2 }]);
+  assert.equal(an5(), 2.2);
+  node.run(2 * MS, [{ pin: '~RB5', t: 1.5 * MS, value: null }]);
+  assert.equal(an5(), undefined);
 });

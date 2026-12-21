@@ -187,3 +187,22 @@ test('#5495 an ESP32\'s I2C(0) and the i2c-avr example\'s FPGA at 100 kHz: a sca
   assert.deepEqual(rep.warnings, [...Array(112).keys()].map(k => k + 8).filter(a => a !== 0x42).map(nobody));
   assert.deepEqual(rep.errors, []);
 });
+
+test('#9268 an ADC\'s pin at a circuit\'s voltage (its voltage pin): its share of the attenuation\'s full scale; null, its level\'s again', async () => {
+  const py = ['from machine import Pin, ADC', 'import time', 'a = ADC(Pin(34), atten=ADC.ATTN_11DB)', 'b = ADC(Pin(35))', 'b.width(ADC.WIDTH_9BIT)', 'print(a.read_u16(), a.read(), a.read_uv(), b.read_u16(), b.read(), b.read_uv())',
+    'time.sleep_ms(2)', 'print(a.read_u16(), b.read())', ''].join('\n');
+  const r = await prepareSystem(ALONE, { firmware: async () => py });
+  runs.push(r);
+  const node = r.sim.nodes.get('esp');
+  assert.ok(node.inputs.includes('~GPIO34') && !node.inputs.includes('~GPIO5'));
+  node.setPin('~GPIO34', 1.2);
+  node.setPin('~GPIO35', 0.5);
+  r.sim.run(1e9);
+  node.setPin('GPIO34', 1);
+  node.setPin('~GPIO34', null);
+  node.setPin('~GPIO35', 3);
+  r.sim.run(5e9);
+  // (11 dB: 2.45 V full scale; 0 dB: 0.95 V, 9 bits; above it, full scale)
+  assert.equal(systemReport(r).terminals['esp.repl'], `${Math.round(1.2 / 2.45 * 65535)} ${Math.round(1.2 / 2.45 * 4095)} 1200000 ${Math.round(0.5 / 0.95 * 65535)} ${Math.round(0.5 / 0.95 * 511)} ${Math.round(0.5 / 0.95 * 950000)}\n65535 511\n`);
+  assert.deepEqual(node.messages().filter((m) => m.kind !== 'info'), []);
+});

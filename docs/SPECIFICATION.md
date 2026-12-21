@@ -132,6 +132,29 @@ drawing's code made for its own pins; Move to Library and Make Local Copy move a
 | Analog signal | a voltage, sampled at the analog/digital boundary | a potentiometer on an ADC, PWM through an RC filter |
 | Network | messages | Wi-Fi, MQTT, BLE |
 
+**The analog/digital boundary** (#9268, roadmap #5387; `core/bench-analog.js`). A bench's circuit wired to a device's
+analog input also carries that net's voltage. A device's analog inputs are its ADC's pins: an Uno's A0…A5 (a Nano's
+A0…A7), a Pico's GP26…GP28 (a Pico 2's too), an ESP32's ADC pins (its chip's), a micro:bit's P0…P4 and P10, an STM32's
+PA0…PA7, PB0, PB1 and PC0…PC5, an MSP430's P1.0…P1.7 (A0…A7), a PIC24's RB0…RB15 (AN0…AN15). On an FPGA board, they are
+its analog header's pins, the XADC's VAUXP and VAUXN: the Basys 3's JXADC (XA1 VAUX6, XA2 VAUX14, XA3 VAUX7, XA4 VAUX15).
+
+- **The voltage pin.** Each such pin has a voltage pin of its own, `~<pin>` (`~A0`): an output of the circuit's node and
+  an analog input port of the device's (its contract's ports, of kind analog). The plan wires the two (a wire of kind
+  analog, `<link>_volts`) beside the pin's digital wires, which carry its level as before.
+- **When it is sent.** The circuit's node sends the net's voltage in volts, to the millivolt (null when it floats), at
+  the start and whenever it moves by 1 mV or more. It sends it at most once a microsecond (`ANALOG_HZ`, 1 MHz); a move
+  within that microsecond goes out with a later sample, at the latest at the window's end.
+- **How each device converts it.** A microcontroller's ADC converts its pin's voltage against its reference and in its
+  resolution, clamped to its range. An AVR uses AVCC, 10 bits; an RP2040 and an RP2350 3.3 V, 12 bits; an STM32 VDDA,
+  its ADC's bits; an MSP430 its ADC's reference; a PIC24 AVDD or VREF+. An ESP32's MicroPython ADC uses its attenuation's
+  full scale, and a micro:bit's `read_analog` 3.3 V in 10 bits. With no voltage given (no circuit on the pin, or null
+  again) an ADC reads the pin's level, 0 V or its supply, as before. An MSP430's ADC is the exception: it reads 0 V, as
+  before.
+- **The XADC.** An FPGA's XADC reads each VAUX channel's VAUXP − VAUXN, with a free side at 0 V, held to its unipolar
+  range of 0 to 1 V (below 0 V it reads 000h, above 1 V FFFh). This works on either engine.
+- **The circuit's channels.** A VAUX input that a cable sets is the circuit's. The Analog inputs box and `try_it`'s
+  `xadc` control are refused on it, with "<node>: vaux6 is its circuit's: J3 wired on the bench".
+
 **The device contract** (#5485). The scheduler's `run(t1, inputEvents)` becomes the contract of every device, in the
 spirit of SystemC/TLM's loosely-timed models and FMI's co-simulation:
 
@@ -371,7 +394,8 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
   enables follow MS alone), and an I²C's abort that leaves TX_EMPTY clear (the Pico SDK waits for it: a NACKed address
   timed out, ETIMEDOUT, where the board says EIO). The masters only, Motorola's SPI format only, one I²C master and no
   clock stretching.
-- **Its ADC's inputs** (GP26..GP28) read their pins' levels, 0 V or 3.3 V (a bench's cables are digital); its temperature
+- **Its ADC's inputs** (GP26..GP28) read their circuit's voltage (#9268, the analog/digital boundary), else their pins'
+  levels, 0 V or 3.3 V; its temperature
   sensor 27 °C. A floating input reads its pull-up (rp2040js's input stays low otherwise).
 - **What it does not model yet:** the second core (`_thread`), SPI's and I²C's peripheral modes, and the file system kept
   between runs.
@@ -398,7 +422,7 @@ written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and 
 - **Its console** (`<id>.repl`, "CircuitPython REPL (USB)") is its serial output from `code.py output:` on, its status
   bar's escapes taken out; then "Code done running." and, at a key, its REPL. A traceback is its error.
 - **Its modules taught** run on the device's pins and cables, each tested against the simulation
-  (`test/system-sim-circuitpython.test.js`): `board`, `digitalio` (pulls too), `analogio.AnalogIn` (0 V or 3.3 V),
+  (`test/system-sim-circuitpython.test.js`): `board`, `digitalio` (pulls too), `analogio.AnalogIn` (its circuit's voltage, else 0 V or 3.3 V),
   `pwmio.PWMOut`, `time`, `busio.UART`; `busio.SPI` and `busio.I2C` on its SPI and I²C cables, as MicroPython's (#9095:
   `test/system-rp2040-buses.test.js`; an absent I²C address is ENODEV, "No such device", as CircuitPython says it).
 - **A real Pico** (Program Node, MCP `program_board`, `server/circuitpy-copy.js`): the local server copies the program as
@@ -447,7 +471,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
 - **Its machine** (#5495) has, besides Pin and UART: **Timer** (periodic or one-shot, `period`, `freq`, `tick_hz`): its
   callback runs between two lines of the program once its time has come, or during a sleep at its time; **PWM** (1 Hz to
   40 MHz, `duty`, `duty_u16`, `duty_ns`): its pin's edges at its period and duty, a new duty from its time; **ADC**
-  (its ADC pins, `read_u16`, `read`, `read_uv`, `atten`, `width`): its pin's logic level, 0 or full scale; **SPI** (SPI(1)
+  (its ADC pins, `read_u16`, `read`, `read_uv`, `atten`, `width`): its circuit's voltage as a share of its attenuation's full scale (#9268), else its pin's logic level, 0 or full scale; **SPI** (SPI(1)
   and SPI(2) on their default pins, or SoftSPI on any) and **I2C** (I2C(0) and I2C(1), or SoftI2C), masters: each step
   (an SPI transfer, an I²C START, byte or STOP) becomes its pins' waveforms (`core/esp32-buses.js`), as the AVR's
   (open drain on I²C, pulled up), and the program waits for its end; what it reads (MISO's bits, an ACK, a byte) is read
@@ -463,7 +487,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   the RP2 port's; its messages are frames on its console, taken off it onto its cable, the broker's typed back to it.
   The same program runs on the real board with MicroPython's own `network` and `umqtt.simple`. With no MQTT interface
   it has neither module.
-- **Not modelled:** interrupts (Pin.irq), analog voltages (an ADC reads a level), SPI and I²C peripheral modes, Wi-Fi but
+- **Not modelled:** interrupts (Pin.irq), SPI and I²C peripheral modes, Wi-Fi but
   through the bench's network cables (#5500), the real firmware (Espressif's QEMU on the server, phase 5). The
   browser edition runs it too, its Worker and MicroPython's WebAssembly from its own assets (`web/js/esp32-worker.js`,
   `core/worker-assets.js`, #8559).
@@ -513,7 +537,7 @@ phase-correct at clk_sys / DIV, or counting B's edges or gated by its level; CC 
 at its wrap, and each wrap is an interrupt and a DREQ of the DMA. Its ADC (#9139, `src/rp2350-adc.js`: MicroPython's
 `machine.ADC`, CircuitPython's `analogio` and `analogbufio`) converts GP26–GP29 and the temperature sensor in 96
 cycles of clk_adc, one at a time or by START_MANY (its sampling period DIV, round robin) into its FIFO, whose level is
-its interrupt and the DMA's DREQ; on the bench an ADC pin's voltage is its level, 0 V or 3.3 V, and the sensor reads
+its interrupt and the DMA's DREQ; on the bench an ADC pin's voltage is its circuit's (#9268), else its level, 0 V or 3.3 V, and the sensor reads
 27 °C. The DMA's four pacing timers (#9144) pace a channel at X / Y of clk_sys's rate, as CircuitPython's
 `audiopwmio` moves its samples to the PWM. PIO, the DMA's other DREQs (PIO's, HSTX's…) and the second core are not
 modelled yet: a program that reaches one is told so (a warning).
@@ -536,8 +560,8 @@ Where MicroPython's firmware cannot be read (the static site: no local server), 
 - **Its buses** on MicroPython's default pins for the Pico 2 (the Pico SDK's `pico2.h`; its chip's entry, `rp2350`, in
   `core/esp32-chips.js`, the ESP32s' table, #6645): UART(0) on GP0 / GP1, UART(1)
   on GP4 / GP5, SPI(0) on GP18 / GP19 / GP16, SPI(1) on GP10 / GP11 / GP8, I2C(0) on GP5 / GP4 (`I2C()` too), I2C(1) on
-  GP7 / GP6; its interfaces on the bench are these (**+ SPI**, **+ I²C**). Its **ADC** reads channels 0 to 3 (GP26 to GP29) as
-  their logic levels, and channel 4, its temperature sensor, as 27 °C; `machine.freq()` is 150 MHz.
+  GP7 / GP6; its interfaces on the bench are these (**+ SPI**, **+ I²C**). Its **ADC** reads channels 0 to 3 (GP26 to GP29) at
+  their circuit's voltages (#9268), else as their logic levels, and channel 4, its temperature sensor, as 27 °C; `machine.freq()` is 150 MHz.
 - **Its project**: New Project's Board Type Raspberry Pi Pico has the Pico, the Pico W and the Pico 2; a new project
   with a Pico 2 starts with a `main.py` that blinks its LED, and the Pico's examples (`blinky-pico`…`uart-pico`) are made on it
   as on the Pico W (New Project's board, the MCP's `new_project_from_example` `board`), its bench's part `pico2`. Its
@@ -545,7 +569,7 @@ Where MicroPython's firmware cannot be read (the static site: no local server), 
 - **Programming**: as a MicroPython Pico's, over its raw REPL (#8945, below: Program All): its program and its folder's
   files written on a Pico 2 running MicroPython, which is put on it once by its UF2 (BOOTSEL held, the board's RP2350
   drive, MicroPython's `RPI_PICO2` .uf2 copied there).
-- **Not modelled when behavioural:** interrupts (Pin.irq), the PIO state machines, analog voltages, the second core.
+- **Not modelled when behavioural:** interrupts (Pin.irq), the PIO state machines, the second core.
 - **Its drawing** (`web/js/emulator-pico.js`): the Pico's board, its RP2350, its 4 MiB flash (W25Q32), its buck-boost
   regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2", its note "MicroPython (its firmware on
   silinx-cortexm)"; the bench's Try it lights its LED by GP25.
@@ -573,8 +597,8 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   the board. Its board names its pins' prefix (`pinPrefix: 'P'`) and its port (`port: 'microbit'`), as the Pico 2's does. The
   console says `BBC micro:bit v2 <id>: MicroPython …`.
 - **Its pins** are its edge connector's, `P0`…`P16`, `P19`, `P20` (17 and 18 are its 3V), at 3.3 V: `pin0`…`pin20`'s
-  `write_digital`, `read_digital` (pulled down, but P0, P1, P2 and the buttons' pins), `read_analog` (P0…P4 and P10: 0 or
-  1023), `write_analog` (its pin's PWM, `set_analog_period`), `set_pull`, `get_mode`, `is_touched` (P0, P1, P2: the pin
+  `write_digital`, `read_digital` (pulled down, but P0, P1, P2 and the buttons' pins), `read_analog` (P0…P4 and P10: its
+  circuit's voltage of 3.3 V in 10 bits, #9268, else 0 or 1023), `write_analog` (its pin's PWM, `set_analog_period`), `set_pull`, `get_mode`, `is_touched` (P0, P1, P2: the pin
   to GND).
 - **Its buttons** A and B are P5 and P11, as on the board (pulled up by it, 0 while pressed): `is_pressed`,
   `was_pressed` and `get_presses` (each press counted between two reads, its falling edges).
@@ -766,8 +790,8 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
 
 - **Its engine** is silinx-msp430 (`packages/silinx-msp430`, `core/bench-sim-msp430.js`): the MSP430G2553's MSP430 CPU or
   the MSP430FR2433's CPUXv2 instruction by instruction, with TI's cycle tables, and the device's clocks, watchdog, ports,
-  Timer_A, UARTs, ADC, (the G2553's) Comparator_A+ (#7361: its inputs a pin's level in a bench, 0 or 3.3 V, against its
-  references), (the FR2433's) RTC counter and MPY32, and its SPI and I²C masters (#7360). Both boards'
+  Timer_A, UARTs, ADC, (the G2553's) Comparator_A+ (#7361: its inputs a pin's voltage on a bench, its circuit's, #9268, else 0 V, against
+  its references), (the FR2433's) RTC counter and MPY32, and its SPI and I²C masters (#7360). Both boards'
   32 kHz crystals are fitted but not connected (their resistors are moved to connect them): the G2553's ACLK from LFXT1
   then has no clock (its program uses the VLO), the FR2433 takes its REFO.
 - **Its pins** are its BoosterPack headers' port pins, J1 and J2, at 3.3 V, named as Energia names them: `P1_0` is the
@@ -1517,7 +1541,7 @@ The engines:
 | Device | Engine | Licence | Notes |
 |---|---|---|---|
 | FPGA | Silinx's compiled engine (`core/compiled-sim.js`, `inout` ports too: #4709), or the event-driven simulator for full waves | Silinx's | both are already driven from outside; the compiled one runs in a Worker |
-| AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers, USART, ADC (A0..A5 at their pins' levels, #6258), EEPROM; SPI and TWI as a master only; no watchdog reset (warned) |
+| AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers, USART, ADC (A0..A5 at their circuit's voltages, #9268, else their pins' levels, #6258), EEPROM; SPI and TWI as a master only; no watchdog reset (warned) |
 | RP2040 | [rp2040js](https://github.com/wokwi/rp2040js) | MIT | runs MicroPython's own firmware (UF2, downloaded once) and the student's `.py` through its REPL over the emulated USB; it needs the RP2040's bootrom (Raspberry Pi's, BSD-3) |
 | ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. It runs under JSPI where the browser has it, else in a Worker with Atomics (a cross-origin isolated page): see the ESP32 device above |
 | ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, synchronised over a socket with a quantum (remote-port's way) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |

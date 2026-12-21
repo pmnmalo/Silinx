@@ -47,7 +47,8 @@ thermistor, a diode and a voltmeter. A circuit with one of them is solved as vol
 as logic levels elsewhere: a chip's output drives its node through its own resistance, an input reads its node's voltage
 against its thresholds, an LED lights with its current (more than 30 mA is said: a resistor is missing). A capacitor
 charges in time, so a 7414 with a resistor and a capacitor oscillates and a button with an RC is debounced. A
-potentiometer, an LDR's light and a thermistor's temperature are turned while trying it.
+potentiometer, an LDR's light and a thermistor's temperature are turned while trying it. Wired to a board's analog
+input (an Arduino's A0, a Pico's GP26, a Basys 3's JXADC…), the net's voltage is what the board's ADC converts.
 
 ![An analog circuit tried: an RC oscillator on the oscilloscope, a potentiometer, an LED and a voltmeter](../../images/analog.webp)
 

@@ -45,9 +45,12 @@ test('#6648 the MSP430 node meets the node contract: its ports the device\'s pin
   const node = msp430Contract({ device: 'MSP430G2553', firmware: await firmware(BLINK) });
   assert.deepEqual(contractProblems(node), []);
   assert.equal(fidelityProblem(MSP430_FIDELITY), null);
-  assert.deepEqual(node.ports.map((p) => p.name), ['P1_0', 'P1_1', 'P1_2', 'P1_3', 'P1_4', 'P1_5', 'P1_6', 'P1_7', 'P2_0', 'P2_1', 'P2_2', 'P2_3', 'P2_4', 'P2_5', 'P2_6', 'P2_7']);
-  assert.ok(node.ports.every((p) => p.volts === 3.3 && p.dir === 'inout'), JSON.stringify(node.ports[0]));
-  assert.equal(new Msp430Board({ device: 'MSP430FR2433', firmware: await firmware('int main(void) { for (;;); }', 'msp430fr2433') }).inputs.length, 19);
+  const pins = node.ports.filter((p) => p.kind === 'pin');
+  assert.deepEqual(pins.map((p) => p.name), ['P1_0', 'P1_1', 'P1_2', 'P1_3', 'P1_4', 'P1_5', 'P1_6', 'P1_7', 'P2_0', 'P2_1', 'P2_2', 'P2_3', 'P2_4', 'P2_5', 'P2_6', 'P2_7']);
+  assert.ok(pins.every((p) => p.volts === 3.3 && p.dir === 'inout'), JSON.stringify(pins[0]));
+  // (its ADC's voltage pins, A0..A7 on P1.0..P1.7, #9268: analog inputs)
+  assert.deepEqual(node.ports.filter((p) => p.kind === 'analog').map((p) => [p.name, p.dir]), pins.slice(0, 8).map((p) => [`~${p.name}`, 'in']));
+  assert.equal(new Msp430Board({ device: 'MSP430FR2433', firmware: await firmware('int main(void) { for (;;); }', 'msp430fr2433') }).inputs.length, 19 + 8);
 });
 
 test('#6648 run(t1, inputEvents): P1.0 toggled every millisecond, P1.3 pressed at 5.5 ms switching it to every 4 ms; saved and restored', async () => {
@@ -131,4 +134,11 @@ test('#6648 a firmware of another kind, or of the other device, refused and said
   assert.deepEqual(outputs.filter((o) => o.pin === 'P1_0').map((o) => o.value), [1], 'driven once unlocked, at its PxOUT');
   assert.deepEqual(Object.keys(board.registers()), ['R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15', 'PC', 'SP', 'SR']);
   assert.deepEqual([...msp430Image({ name: 'p.txt', data: '@C000\n01 02\nq\n' })], [[0xc000, 1], [0xc001, 2]]);
+});
+
+test('#9268 a voltage pin\'s events: A4\'s voltage (P1.4) from its time, its LED\'s blinking the same', async () => {
+  const node = msp430Contract({ device: 'MSP430G2553', firmware: await firmware(BLINK) });
+  const a = node.run(1.5e9, [{ pin: '~P1_4', t: 0.5e9, value: 1.2 }]);
+  assert.equal(node.engine.node.cpu.adc.voltage('P1.4'), 1.2);
+  assert.deepEqual(a.outputs.filter((o) => o.pin === 'P1_0').map((o) => o.t), msp430Contract({ device: 'MSP430G2553', firmware: await firmware(BLINK) }).run(1.5e9).outputs.filter((o) => o.pin === 'P1_0').map((o) => o.t), 'its digital run the same');
 });

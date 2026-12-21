@@ -53,5 +53,8 @@ export function setXadc(sim, node, inst, what, value) {
   const xs = ev ? xadcInputs(e.design) : e?.cs ? xadcNets(e.model) : [];
   const x = inst == null && xs.length === 1 ? xs[0] : xs.find((i) => i.path === inst || (!ev && i.path && String(inst ?? '').endsWith(`.${i.path}`)));
   if (!x) throw new Error(inst == null && xs.length ? `${node}: its XADCs ${xs.map((i) => i.path).join(', ')}: name one (instance)` : `${node}: no XADC${inst == null ? '' : ` '${inst}'`}`);
+  // (a VAUX input a circuit's cable sets on the bench is the circuit's, #9268: its pins on the board's analog header)
+  const wired = e.header?.wired(what) ?? [];
+  if (wired.length) throw new Error(`${node}: ${what} is its circuit's: ${wired.join(' and ')} wired on the bench`);
   setXadcInput(x, what, value, ev ? (sig, val) => e.sim.force(sig, val) : (net, val) => e.cs.poke(net, val.v));
 }

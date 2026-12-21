@@ -625,6 +625,12 @@ A resistor's resistance and a capacitor's capacitance are set in their Propertie
   at 50 mV, smaller near an input's threshold: a crossing is found within a millivolt). A 7414 with a resistor from its
   output to its input and a capacitor to GND oscillates at the period its exponentials give; a button with an RC and a
   Schmitt trigger is debounced. Try it runs an analog circuit in real time.
+- **On a device's analog input** (#9268): a board's ADC pin wired to the circuit reads the net's voltage. This covers an
+  Uno's A0…A5, a Pico's GP26…GP28, an ESP32's ADC pins, a micro:bit's P0…P4 and P10, an STM32's PA0…PA7, PB0, PB1 and
+  PC0…PC5, an MSP430's P1.0…P1.7, a PIC24's RB0…RB15, and the Basys 3's JXADC, its XADC's VAUXP and VAUXN. Its ADC
+  converts the voltage against its own reference: `analogRead()`, `ADC.read_u16()`, `read_analog()`, the XADC's codes.
+  The circuit sends the voltage when it moves by a millivolt or more, at most once a microsecond. A pin with no circuit
+  on it reads its level, 0 V or its supply, as before.
 - **The voltmeter** shows its + lead's voltage against its COM lead's, to the millivolt; on a circuit with no analog part,
   a net's level as the volts of what drives it.
 - **In the HDL:** a resistor from a supply's rail is a pull-up or a pull-down of its other net, one between two other

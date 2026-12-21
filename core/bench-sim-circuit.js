@@ -5,7 +5,9 @@
 // says so: an AVR's input with its pull-up); its value is the pin's net's level (1, 0, null: open or unknown). Its
 // switches and buttons are as saved, or set (setInput: the System Emulator's clicks, the MCP's controls, #5322); its
 // clocks tick at their frequency from 0; its LEDs' states and the times each lit are kept (lamps()); a short is said,
-// once a net.
+// once a net. A pin on a device's analog input (`analog`: an ADC channel's, #9268) is an output of its voltage too, `~<name>`
+// (V, to the millivolt; null floating): sent when it moves by 1 mV or more, at most once a microsecond (ANALOG_HZ), the
+// analog/digital boundary the device's ADC converts.
 //
 //   const node = new CircuitNode({ model, pins: [{ name: 'A1:D2', part: 'A1', n: 5 }] });
 //
@@ -14,19 +16,25 @@ import { createCircuitSim } from './circuit-sim.js';
 import { circuitNets, netText } from './circuit-net.js';
 import { ContractNode } from './bench-contract.js';
 import { createScopeRecorder, scopeSettings } from './circuit-scope.js';
+import { ANALOG_HZ } from './bench-links.js';
 
 const num = (level) => (level === '1' ? 1 : level === '0' ? 0 : null);
 const lvl = (v) => (v == null ? 'Z' : Number(v) ? '1' : '0');
+const mv = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);   // (a voltage to the millivolt)
+const SAMPLE = Math.round(1e12 / ANALOG_HZ);   // (ps) an analog pin's samples at most once in it
 
 export class CircuitNode {
   /** model: the circuit (normalized); pins: [{ name, part, n }], its pins of the System's nodes; runner: its chips of the
    *  project's modules' (#7194: core/circuit-live-model.js chipRunner), none: they drive nothing; clocks: [{ name, half
-   *  (ps) }], its pins a board's clock ticks, from 0 (#8971). */
+   *  (ps) }], its pins a board's clock ticks, from 0 (#8971); a pin's `analog`: its voltage an output too, `~<name>`
+   *  (#9268). */
   constructor({ model, pins, runner = null, clocks = [] }) {
     const nets = circuitNets(model);
     this.refs = new Map(pins.map((p) => [p.name, `${p.part}.${p.n}`]));
     this.inputs = [...this.refs.keys()];
-    this.outputs = [...this.refs.keys()];
+    // (its analog pins: each its voltage last sent, and when, #9268)
+    this.analog = new Map(pins.filter((p) => p.analog).map((p) => [`~${p.name}`, { ref: `${p.part}.${p.n}`, v: null, t: -Infinity, i: -1 }]));
+    this.outputs = [...this.refs.keys(), ...this.analog.keys()];
     const byNet = new Map();
     for (const [name, ref] of this.refs) { const k = nets.pinNet.get(ref); byNet.set(k, [...(byNet.get(k) || []), name]); }
     this.out = [];
@@ -35,8 +43,13 @@ export class CircuitNode {
     this.rec = model.parts.some((p) => p.type === 'oscilloscope') ? createScopeRecorder(model) : null;
     this.sim = createCircuitSim(model, { nets, external: [...this.refs.values()], runner,
       onLevel: (net, level, time) => { for (const pin of byNet.get(net) || []) this.out.push({ pin, t: Math.round((time - (this.base ?? 0)) * 1000), value: num(level) }); },
-      onUpdate: this.rec ? (time) => this.sim && this.rec.sample(this.sim, Math.max(0, time - (this.base ?? time))) : null });
+      onUpdate: this.rec || this.analog.size ? (time) => {
+        if (!this.sim) return;
+        this.rec?.sample(this.sim, Math.max(0, time - (this.base ?? time)));
+        if (this.base != null) this.sampleVolts(Math.round((time - this.base) * 1000));
+      } : null });
     this.sim.run();
+    for (const a of this.analog.values()) a.v = mv(this.sim.pinVolts(a.ref));
     this.out = [];   // (settled at 0: its levels at the start, value()'s)
     this.base = this.sim.time;
     this.now = 0;
@@ -95,7 +108,26 @@ export class CircuitNode {
     this.sim.drive(ref, lvl(value), this.weak.get(name)?.() ? 'w' : 's');
   }
 
+  // (its analog pins' voltages at t (ps), #9268: one that moved by 1 mV or more from the last sent, sent; within a
+  // microsecond of that one, that one's value changed instead while it is still unsent, else held to a later sample,
+  // at the latest the window's end)
+  sampleVolts(t) {
+    for (const [pin, a] of this.analog) {
+      const v = mv(this.sim.pinVolts(a.ref));
+      if (v === a.v || (v != null && a.v != null && Math.abs(v - a.v) < 0.001)) continue;
+      if (t - a.t < SAMPLE) {
+        if (this.out[a.i]?.pin === pin) { this.out[a.i].value = v; a.v = v; }
+        continue;
+      }
+      a.v = v;
+      a.t = t;
+      a.i = this.out.push({ pin, t, value: v }) - 1;
+    }
+  }
+
   value(name) {
+    const a = this.analog.get(name);
+    if (a) return a.v;
     const ref = this.refs.get(name);
     if (!ref) throw new Error(`no pin '${name}'`);
     return num(this.sim.pin(ref));
@@ -122,6 +154,7 @@ export class CircuitNode {
     }
     step(t);
     this.now = t;
+    this.sampleVolts(t);
     // (a servo's pulses that are no servo's, #5347; a buzzer's tone no one hears, #5454: once each)
     for (const w of this.sim.servoWarnings().slice(this.saidServo ?? 0)) this.log.push({ kind: 'warning', text: w, time: t });
     this.saidServo = this.sim.servoWarnings().length;
@@ -135,6 +168,7 @@ export class CircuitNode {
       if (on && !l.on) l.times++;
       l.on = on;
     }
+    for (const a of this.analog.values()) a.i = -1;
     return this.out.splice(0).sort((a, b) => a.t - b.t);
   }
 

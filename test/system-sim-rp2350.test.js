@@ -113,3 +113,15 @@ test('#6644 a Pico 2\'s traceback is its program\'s; the System\'s check and pla
   const e = plan.nodes.find(n => n.id === 'pico2');
   assert.deepEqual([e.programmer, e.sources, e.state, e.reason], ['repl', ['pico2/main.py'], 'nothing to build', 'a MicroPython program runs as it is']);
 });
+
+test('#9268 an ADC\'s pin at a circuit\'s voltage (its voltage pin): read_u16 its share of 3.3 V; null, its level\'s again', async () => {
+  const r = await prepareSystem(SYS(false), { firmware: async () => 'from machine import ADC\nimport time\nprint(ADC(0).read_u16())\ntime.sleep_ms(2)\nprint(ADC(0).read_u16())\n' });
+  assert.ok(!r.error, r.error);
+  runs.push(r);
+  const node = r.sim.nodes.get('pico2');
+  node.setPin('~GP26', 0.825);
+  r.sim.run(1e9);
+  node.setPin('~GP26', null);
+  r.sim.run(5e9);
+  assert.equal(systemReport(r).terminals['pico2.repl'], `${Math.round(0.825 / 3.3 * 65535)}\n0\n`);
+});

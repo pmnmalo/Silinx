@@ -15,6 +15,7 @@
 import { Msp430Node, parseImage, parseElf, deviceByName } from '../packages/silinx-msp430/src/index.js';
 import { ContractNode } from './bench-contract.js';
 import { Msp430Calls, msp430Memory } from './msp430-debug.js';
+import { analogPin, runWithVolts } from './bench-analog.js';
 
 /** What silinx-msp430 models and what it does not (the node contract's fidelity notes, #5499). */
 export const MSP430_FIDELITY = [
@@ -55,7 +56,8 @@ export class Msp430Board {
       this.log.push({ kind: 'error', time: 0, text: `its firmware ${firmware?.name ?? ''}: ${e.message}` });
       this.node = new Msp430Node({ device, crystal });
     }
-    this.inputs = [...this.node.pins];
+    // (its ADC's pins' voltages too, A0..A7 on P1.0..P1.7, #9268: a circuit's, core/bench-analog.js)
+    this.inputs = [...this.node.pins, ...this.node.pins.filter(p => /^P1_[0-7]$/.test(p)).map(analogPin)];
     this.outputs = [...this.node.pins];
     // (its program's variables, its globals of up to 4 bytes in its ELF, core/msp430-debug.js; its registers' changes;
     // its debugger: its breakpoints, its steps, its call stack; each checked around each instruction while on)
@@ -156,7 +158,7 @@ export class Msp430Board {
 
   run(t1, inputEvents = []) {
     if (this.finished) return { outputs: [], t: Math.max(t1, this.now) };
-    return this.node.run(t1, inputEvents);
+    return runWithVolts((t, e) => this.node.run(t, e), t1, inputEvents, (pin, v) => this.node.cpu.adc?.setInput(pin.replace('_', '.'), v));
   }
 
   /** Its log since the last call (the firmware's refusal first), its times in ps. */

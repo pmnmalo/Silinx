@@ -177,6 +177,13 @@ class PWM:
         if d is None:
             return self._d * 1000000000 // (65535 * self._f) if self._f else 0
         self.init(duty_ns=d)
+def _adc_share(pin, full):
+    # (its pin's voltage as a share of its full scale, #9268: a circuit's, else its level's, 0 or all)
+    v = _silinx.adcv(pin)
+    if v < -1e8:
+        return 1.0 if _silinx.adc(pin) else 0.0
+    return min(max(v / full, 0.0), 1.0)
+_ADC_FULL = (0.95, 1.25, 1.75, 2.45)
 class ADC:
     ATTN_0DB = 0
     ATTN_2_5DB = 1
@@ -197,11 +204,11 @@ class ADC:
     def width(self, w):
         self._bits = w
     def read_u16(self):
-        return 65535 if _silinx.adc(self._pin) else 0
+        return round(_adc_share(self._pin, _ADC_FULL[self._atten]) * 65535)
     def read(self):
-        return (1 << self._bits) - 1 if _silinx.adc(self._pin) else 0
+        return round(_adc_share(self._pin, _ADC_FULL[self._atten]) * ((1 << self._bits) - 1))
     def read_uv(self):
-        return (950000, 1250000, 1750000, 2450000)[self._atten] if _silinx.adc(self._pin) else 0
+        return round(_adc_share(self._pin, _ADC_FULL[self._atten]) * _ADC_FULL[self._atten] * 1000000)
 def _bus(key):
     # (a bus step's end waited for, then its result, the node's)
     if _silinx.bus_wait():
@@ -497,7 +504,7 @@ class _Rp2ADC:
     def read_u16(self):
         if self._pin == 30:
             return 14020
-        return 65535 if _silinx.adc(self._pin) else 0
+        return round(_adc_share(self._pin, 3.3) * 65535)
 class _Rp2I2C(I2C):
     def __init__(self, id=0, scl=None, sda=None, freq=400000, **kw):
         I2C.__init__(self, id, scl, sda, freq)

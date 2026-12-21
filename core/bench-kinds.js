@@ -22,6 +22,7 @@
 // Isomorphic ES module, no DOM.
 import { mcuBoard, linkEnd } from './bench-doc.js';
 import { AdapterNode } from './bench-contract.js';
+import { fpgaAdc } from './bench-analog.js';
 import { chipRunner } from './circuit-live-model.js';
 import { CompiledNode, COMPILED_FIDELITY } from './bench-sim-compiled.js';
 import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
@@ -75,8 +76,8 @@ export const NODE_KIND_LIST = [
       if (!m) throw new Error(`${n.id}: its module ${n.module} not compiled`);
       // (the event-driven engine, #8051: a new design for each engine, its clock at its period, none for a combinational
       // module)
-      if (p.engine === 'event') return { node: new AdapterNode({ make: () => new EventNode({ design: m.design(), clocks: p.clock.port ? [{ port: p.clock.port, period: p.clock.period }] : [], pins: m.pins, board: m.board }), fidelity: EVENT_FIDELITY }), terminal: null };
-      return { node: new AdapterNode({ make: () => new CompiledNode({ ...m, period: p.clock.period }), fidelity: COMPILED_FIDELITY }), terminal: null };
+      if (p.engine === 'event') return { node: new AdapterNode({ make: () => new EventNode({ design: m.design(), clocks: p.clock.port ? [{ port: p.clock.port, period: p.clock.period }] : [], pins: m.pins, board: m.board, adc: fpgaAdc(n.board) }), fidelity: EVENT_FIDELITY }), terminal: null };
+      return { node: new AdapterNode({ make: () => new CompiledNode({ ...m, period: p.clock.period, adc: fpgaAdc(n.board) }), fidelity: COMPILED_FIDELITY }), terminal: null };
     },
   },
   {

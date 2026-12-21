@@ -41,8 +41,11 @@ test('#6647 the STM32 node meets the node contract: its ports the part\'s pins a
   const node = stm32Contract({ ...NUCLEO, firmware: await firmware(BLINK) });
   assert.deepEqual(contractProblems(node), []);
   assert.equal(fidelityProblem(STM32_FIDELITY), null);
-  assert.deepEqual(node.ports.map((p) => p.name).sort(), [...PART_PINS.stm32f401re].sort());
-  assert.ok(node.ports.every((p) => p.volts === 3.3 && p.dir === 'inout'), JSON.stringify(node.ports[0]));
+  const pins = node.ports.filter((p) => p.kind === 'pin');
+  assert.deepEqual(pins.map((p) => p.name).sort(), [...PART_PINS.stm32f401re].sort());
+  assert.ok(pins.every((p) => p.volts === 3.3 && p.dir === 'inout'), JSON.stringify(pins[0]));
+  // (its ADC's voltage pins, ADC1's channels 0..15, #9268: analog inputs)
+  assert.deepEqual(node.ports.filter((p) => p.kind === 'analog').map((p) => [p.name, p.dir]), ['PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1', 'PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5'].map((p) => [`~${p}`, 'in']));
   assert.equal(PART_PINS.stm32f103c8.length, 37);
   assert.equal(PART_PINS.stm32f401re.length, 51);
 });
@@ -212,4 +215,14 @@ test('#7183 a run in fine slices (1 µs, a link\'s quantum) costs no more than o
   // (told at each of the 5000 slices before, #7183: 10283 times)
   assert.deepEqual([fine.told, odd.told], [one.told, one.told]);
   assert.ok(one.told < 400, String(one.told));
+});
+
+test('#9268 a voltage pin\'s events: the ADC\'s pin at its voltage from its time, its level\'s again when null', async () => {
+  const node = stm32Contract({ ...NUCLEO, firmware: await firmware(BLINK) });
+  const pa0 = () => node.engine.node.soc.pin('PA0').analog;
+  node.run(1e9, [{ pin: '~PA0', t: 0.5e9, value: 1.65 }]);
+  assert.equal(pa0(), 1.65);
+  node.run(2e9, [{ pin: '~PA0', t: 1.5e9, value: null }]);
+  assert.equal(pa0(), null, 'its level\'s again');
+  assert.deepEqual(node.messages(), []);
 });

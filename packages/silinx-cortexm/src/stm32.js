@@ -133,8 +133,8 @@ export class Stm32 {
     this.settle(name, p);
   }
 
-  /** An analog pin's voltage (the ADC's input). */
-  setAnalog(name, volts) { this.cpu.catchUp(); this.pin(name).analog = Number(volts); }
+  /** An analog pin's voltage (the ADC's input), or null: its level's (#9268). */
+  setAnalog(name, volts) { this.cpu.catchUp(); this.pin(name).analog = volts == null ? null : Number(volts); }
 
   onChange(fn) { this.changeListeners.push(fn); }
   onLevel(fn) { this.levelListeners.push(fn); }

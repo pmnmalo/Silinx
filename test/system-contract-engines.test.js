@@ -85,7 +85,9 @@ test('the AVR behind the contract: the echo program\'s "Hi", a byte received and
   const make = () => avrContract({ board: 'arduino-uno', firmware: { name: 'fw/echo.hex', data: intelHex(echoProgram()) } });
   const n = make();
   assert.deepEqual(n.ports.find(p => p.name === 'D1'), port({ name: 'D1', dir: 'inout', volts: 5 }));
-  assert.equal(n.ports.length, 20);
+  assert.equal(n.ports.length, 26);
+  // (its ADC's voltage pins, #9268: analog inputs)
+  assert.deepEqual(n.ports.filter(p => p.kind === 'analog').map(p => [p.name, p.dir]), ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'].map(p => [`~${p}`, 'in']));
   const events = [{ pin: 'D0', t: 0, value: 1 }, ...frame(0x30, 30 * BIT, BIT, 'D0')];
   const { outputs } = conforms(make, { events, end: 60 * BIT, mid: 34 * BIT, step: 3 * BIT });
   assert.ok(outputs.some(o => o.pin === 'D1'), 'its USART on D1');
