@@ -1,0 +1,166 @@
+// #9289 The project's Undo / Redo (web/js/history.js) of a rename, on the real stores: the local server's (server/
+// projects.js), the browser's storage and a workspace folder (web/js/project-store.js). A change of case alone (rtl →
+// RTL), whose Redo deleted the files; the bytes of the files a renamed folder holds; on a disk with both spellings, two
+// folders; what an Undo removes, in the .trash. The rename is undone by renaming back, silinx.json as the disk.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { scratchEnv } from './server-helpers.js';
+import { fakeDirectory } from './fixtures/fs-access-fake.js';
+import { memStorage } from './fixtures/mem-storage.js';
+import { createHistory } from '../web/js/history.js';
+import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
+import { otherSpelling, namesOfPaths, spelledAs } from '../core/fold-name.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-history-rename-'); });
+after(async () => { await fsp.rm(tmp, { recursive: true, force: true }); });
+const P = await import('../server/projects.js');
+
+const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0, 0xff, 0xfe, 1]);
+const LATIN1 = Uint8Array.from(Buffer.from('-- l\xf3gica de sele\xe7\xe3o\n', 'latin1'));
+
+// the page's api over a store, its history, and what the project holds
+function page(name, api, extra = {}) {
+  let files = [];
+  const asked = [];
+  const h = createHistory(api, { project: () => name, files: () => files, before: async c => { asked.push(c); return true; }, ...extra });
+  const sync = async () => { files = (await api.project(name)).fileTree; };
+  const state = async () => { await sync(); return { files: files.filter(f => f !== 'bench.circ.json'), listed: (await api.project(name)).files.map(f => f.path).sort() }; };
+  return { h, api, asked, state, async run(label, fn) { await sync(); await h.run(label, fn); }, undo: async () => { await sync(); return h.undo(); }, redo: async () => { await sync(); return h.redo(); } };
+}
+let n = 0;
+const STORES = {
+  async server() {
+    const name = `S${++n}`;
+    await P.createProject({ name });
+    const api = {
+      writeFile: (p, f, t) => P.writeFile(p, f, t), deleteFile: (p, f, o) => P.deleteFile(p, f, o), renameFile: (p, a, b) => P.renameFile(p, a, b),
+      saveProject: (p, j) => P.writeProject(p, j), readFile: (p, f) => P.readFile(p, f), project: async p => ({ ...await P.readProject(p), fileTree: await P.fileTree(p) }),
+    };
+    const at = f => path.join(P.projectDir(name), f);
+    return { name, api, put: async (f, b) => { await fsp.mkdir(path.dirname(at(f)), { recursive: true }); await fsp.writeFile(at(f), b); }, bytes: async f => new Uint8Array(await fsp.readFile(at(f))) };
+  },
+  async 'browser storage'() {
+    const name = `B${++n}`, store = browserStore(memStorage()), ops = projectOps(() => store, {});
+    await ops.create({ name });
+    return { name, api: { ...ops } };
+  },
+  async 'workspace folder'() {
+    const name = `F${++n}`, root = fakeDirectory('ws'), store = folderStore(root), ops = projectOps(() => store, {});
+    await ops.create({ name });
+    return {
+      name, root, api: { ...ops },
+      async put(f, b) {
+        let d = await root.getDirectoryHandle(name);
+        const parts = f.split('/'), last = parts.pop();
+        for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
+        const w = await (await d.getFileHandle(last, { create: true })).createWritable();
+        await w.write(b); await w.close();
+        await store.load(name, { fresh: true });
+      },
+      bytes: f => ops.readFileBytes(name, f),
+    };
+  },
+};
+
+for (const [kind, make] of Object.entries(STORES)) {
+  test(`#9289 ${kind}: a folder's, then a file's rename of its case alone, Undo, Redo, again: the files kept, silinx.json as the disk`, async () => {
+    const s = await make(), p = page(s.name, s.api);
+    await s.api.writeFile(s.name, 'rtl/a.vhd', 'A');
+    await s.api.writeFile(s.name, 'rtl/sub/b.vhd', 'B');
+    await s.api.writeFile(s.name, 'keep.txt', 'k');
+    const lower = { files: ['keep.txt', 'rtl/a.vhd', 'rtl/sub/b.vhd'], listed: ['rtl/a.vhd', 'rtl/sub/b.vhd'] };
+    const upper = { files: ['RTL/a.vhd', 'RTL/sub/b.vhd', 'keep.txt'], listed: ['RTL/a.vhd', 'RTL/sub/b.vhd'] };
+    await p.run('Rename Folder', () => s.api.renameFile(s.name, 'rtl', 'RTL'));
+    assert.deepEqual(await p.state(), upper);
+    for (let i = 0; i < 2; i++) {
+      assert.equal((await p.undo())?.label, 'Rename Folder');
+      assert.deepEqual(await p.state(), lower);
+      assert.equal((await p.redo())?.label, 'Rename Folder');
+      assert.deepEqual(await p.state(), upper);
+      assert.deepEqual([await s.api.readFile(s.name, 'RTL/a.vhd'), await s.api.readFile(s.name, 'RTL/sub/b.vhd')], ['A', 'B']);
+    }
+    await p.run('Rename', async () => { await s.api.renameFile(s.name, 'RTL/a.vhd', 'RTL/A.vhd'); await s.api.writeFile(s.name, 'RTL/A.vhd', 'A2'); });
+    await p.undo();
+    assert.deepEqual([(await p.state()).files, await s.api.readFile(s.name, 'RTL/a.vhd')], [upper.files, 'A']);
+    await p.redo();
+    assert.deepEqual([(await p.state()).files, await s.api.readFile(s.name, 'RTL/A.vhd')], [['RTL/A.vhd', 'RTL/sub/b.vhd', 'keep.txt'], 'A2']);
+    assert.deepEqual(p.asked, [], 'nothing changed since: not asked');
+  });
+
+  test(`#9289 ${kind}: shared with editors, the same rename undone and redone (merged): the files kept`, async () => {
+    const { mergeStep } = await import('../core/history-merge.js');
+    const s = await make(), said = [], p = page(s.name, s.api, { shared: () => true, merge: mergeStep, conflict: (...a) => said.push(a), regenerate: async () => {} });
+    await s.api.writeFile(s.name, 'rtl/a.vhd', 'A');
+    await p.run('Rename Folder', () => s.api.renameFile(s.name, 'rtl', 'RTL'));
+    await p.undo();
+    assert.deepEqual(await p.state(), { files: ['rtl/a.vhd'], listed: ['rtl/a.vhd'] });
+    await p.redo();
+    assert.deepEqual(await p.state(), { files: ['RTL/a.vhd'], listed: ['RTL/a.vhd'] });
+    assert.deepEqual([await s.api.readFile(s.name, 'RTL/a.vhd'), said], ['A', []]);
+  });
+}
+
+for (const kind of ['server', 'workspace folder']) {
+  test(`#9289 ${kind}: a renamed folder's picture and Latin-1 source keep their bytes, Undo and Redo, a file added since left where it is`, async () => {
+    const s = await STORES[kind](), p = page(s.name, s.api);
+    await s.put('docs/logo.png', PNG);
+    await s.put('docs/uni.vhd', LATIN1);
+    const same = async dir => { assert.deepEqual(await s.bytes(`${dir}/logo.png`), PNG); assert.deepEqual(await s.bytes(`${dir}/uni.vhd`), LATIN1); };
+    for (const to of ['DOCS', 'papers']) {
+      await p.run('Rename Folder', () => s.api.renameFile(s.name, 'docs', to));
+      await p.undo();
+      await same('docs');
+      await p.redo();
+      await same(to);
+      await p.undo();
+      await same('docs');
+      assert.deepEqual((await p.state()).files, ['docs/logo.png', 'docs/uni.vhd']);
+    }
+    await p.redo();
+    await s.api.writeFile(s.name, 'papers/later.txt', 'mine');
+    await p.undo();
+    await same('docs');
+    assert.deepEqual((await p.state()).files, ['docs/logo.png', 'docs/uni.vhd', 'papers/later.txt']);
+  });
+}
+
+test('#9289 a case-sensitive disk with both spellings: an Undo removes its own file, never the other\'s', async () => {
+  const s = await STORES['workspace folder'](), p = page(s.name, s.api);
+  await s.put('src/Foo.vhd', Uint8Array.from([65]));
+  await p.run('New Source', () => s.api.writeFile(s.name, 'src/bar.vhd', 'b'));
+  await s.put('src/BAR.vhd', Uint8Array.from([66]));
+  await p.undo();
+  assert.deepEqual((await p.state()).files, ['src/BAR.vhd', 'src/Foo.vhd']);
+  await p.run('Rename', () => s.api.renameFile(s.name, 'src/Foo.vhd', 'src/foo.vhd'));
+  await s.put('src/Foo.vhd', Uint8Array.from([67]));   // (another file, made since by another program)
+  await p.redo();
+  assert.equal(await s.api.readFile(s.name, 'src/foo.vhd'), 'A');
+  assert.equal(await s.api.readFile(s.name, 'src/Foo.vhd'), 'C');
+});
+
+test('#9289 what an Undo removes goes to the .trash; a rename the command put back itself makes no step', async () => {
+  const s = await STORES.server(), p = page(s.name, s.api);
+  await p.run('New Source', () => s.api.writeFile(s.name, 'src/new.vhd', 'N'));
+  await p.undo();
+  assert.deepEqual((await p.state()).files, []);
+  const trash = path.join(P.projectDir(s.name), '..', '.trash');
+  const kept = fs.readdirSync(trash).filter(d => d.startsWith(`${s.name}-`)).map(d => fs.readFileSync(path.join(trash, d, 'src/new.vhd'), 'utf8'));
+  assert.deepEqual(kept, ['N']);
+  await s.api.writeFile(s.name, 'src/a.vhd', 'A');
+  await p.run('Rename', async () => { await s.api.renameFile(s.name, 'src/a.vhd', 'src/b.vhd'); await s.api.renameFile(s.name, 'src/b.vhd', 'src/a.vhd'); });
+  assert.equal(p.h.undoLabel(), null);
+});
+
+test('#9289 otherSpelling, namesOfPaths: a path in another case only; the path itself, or none: null', async () => {
+  const paths = ['src/a.vhd', 'src/B.vhd', 'top.v'];
+  assert.equal(otherSpelling('SRC/a.vhd', paths), 'src/a.vhd');
+  assert.equal(otherSpelling('src/b.vhd', new Set(paths)), 'src/B.vhd');
+  assert.equal(otherSpelling('src/a.vhd', [...paths, 'SRC/a.vhd']), null);
+  assert.equal(otherSpelling('src/c.vhd', paths), null);
+  assert.deepEqual([namesOfPaths(paths)(''), namesOfPaths(paths)('src'), namesOfPaths(paths)('none')], [['src', 'top.v'], ['a.vhd', 'B.vhd'], []]);
+  assert.equal(await spelledAs('SRC/b.vhd', namesOfPaths(paths)), 'src/B.vhd');
+});
