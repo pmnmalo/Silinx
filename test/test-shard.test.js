@@ -191,26 +191,26 @@ test('test shard: the command line — the dry run lists the parts, a part runs 
   assert.equal(usDry.stdout.trim().split('\n').reduce((x, l) => x + Number(/: (\d+) files/.exec(l)[1]), 0), testFiles(ROOT, 'test/usability').length);
 });
 
-// #5295: the weekly usability job's two parts a configuration (usability.yml): every file once, each part about the
-// same time and well under the step's 15 minutes (a third part when they are not)
-test('test shard: the usability tests\' two parts — every file once, measured or estimated, each part well under 15 minutes', () => {
+// #5295: the weekly usability job's three parts a configuration (usability.yml; two until #9253's benches): every file
+// once, each part about the same time and well under the step's 15 minutes (a fourth part when they are not)
+test('test shard: the usability tests\' three parts — every file once, measured or estimated, each part well under 15 minutes', () => {
   const files = testFiles(ROOT, 'test/usability'), t = readTimings();
   assert.ok(files.length >= 20 && files.every(f => /^test\/usability\/[\w.-]+\.test\.js$/.test(f)), String(files.length));
   const unmeasured = files.filter(f => !(f in t));
   assert.ok(unmeasured.length <= 3, `not in ${TIMINGS}: ${unmeasured.join(', ')} (node scripts/update-test-timings.mjs <a Usability run's id>)`);
-  assertBalanced(files, t, 2);
-  const parts = balance(files, weights(files, t), 2);
-  for (const p of parts) assert.ok(p.time < 10 * 60, `a part of ${Math.round(p.time)} s: three parts in usability.yml`);
-  // the workflow's parts are these: 2 a configuration, the files asked for by hand in one
+  assertBalanced(files, t, 3);
+  const parts = balance(files, weights(files, t), 3);
+  for (const p of parts) assert.ok(p.time < 10 * 60, `a part of ${Math.round(p.time)} s: four parts in usability.yml`);
+  // the workflow's parts are these: 3 a configuration, the files asked for by hand in one
   const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/usability.yml'), 'utf8');
-  assert.match(yml, /^ {10}n=2; \[ \$\{#files\[@\]\} -gt 0 \] && n=1$/m);
+  assert.match(yml, /^ {10}n=3; \[ \$\{#files\[@\]\} -gt 0 \] && n=1$/m);
   assert.match(yml, /scripts\/test-shard\.mjs "\$PART\/\$PARTS" --usability/);
   assert.match(yml, /name: usability-times-\$\{\{ matrix\.interface \}\}-\$\{\{ matrix\.lang \}\}-\$\{\{ matrix\.part \}\}$/m);
   // --dry-run --list: each part's files, every file once
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/test-shard.mjs'), '1/2', '--usability', '--dry-run', '--list'], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/test-shard.mjs'), '1/3', '--usability', '--dry-run', '--list'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const lines = r.stdout.trim().split('\n');
-  assert.deepEqual(lines.filter(l => !l.startsWith('  ')), parts.map((p, k) => `${k + 1}/2: ${p.files.length} files, ~${Math.round(p.time / 60)} min`));
+  assert.deepEqual(lines.filter(l => !l.startsWith('  ')), parts.map((p, k) => `${k + 1}/3: ${p.files.length} files, ~${Math.round(p.time / 60)} min`));
   assert.deepEqual(lines.filter(l => l.startsWith('  ')).map(l => l.trim().split(' ')[0]).sort(), files);
 });
 
