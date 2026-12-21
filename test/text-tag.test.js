@@ -122,6 +122,13 @@ test('#9328 saveOver: a change between the read and the write refused (412), kep
   assert.equal(f.text, 'theirs\n');
 });
 
+test('#9328 saveOver: two tabs saving the same text at once: refused (412), the text already there, nothing to ask', async () => {
+  const f = fileOf('a\n');
+  f.between = () => { f.text = 'mine\r\n'; };
+  assert.equal(await f.save('a\n', 'mine\n'), null);
+  assert.deepEqual([f.text, f.writes], ['mine\r\n', 0]);
+});
+
 test('#9328 saveOver: the user\'s choice writes over; this page\'s own write is no change; another error is the caller\'s', async () => {
   let f = fileOf('theirs\n');
   assert.equal(await f.save('a\n', 'mine\n', { keep: true }), null);

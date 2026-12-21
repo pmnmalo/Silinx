@@ -933,6 +933,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - a text editor's save is written over the text its editor had only (#9328, `core/text-tag.js` saveOver, an `If-Match`):
   a change the page was not told of yet is not written over, the same question comes, once; a page's own writes (a
   command's, a rename's, a live shared project's), CRLF line ends and a byte order mark are no such change;
+- the same project in two tabs saving one text file at once: the first save is written, the second, refused, asks the
+  same question ("in another tab") when the two texts differ (#9328; before, the later save won, unasked, #4859); none
+  when they are the same, or when the tab had already taken the other's text in;
 - `silinx.json` changed by the page and outside is merged, the page's change winning where both changed the same thing
   (#4726); in the browser edition, one left not valid JSON outside is not written over, an ERROR saying so;
 - Silinx's own writes are never told.

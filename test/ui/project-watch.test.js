@@ -160,21 +160,30 @@ uiTest('#3972 the same project in two tabs: a save in one is told to the other, 
     await other.waitConsole(/src\/a\.vhd: the editor's version kept, written over the disk's\./);
     await page.waitFor((t) => window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd')?.editor?.getValue() === t, [`${A()}-- tab B\n`], { what: 'A\'s editor reloaded' });
     assert.equal(await readWs(env, 'TwoTabs', 'xc3s250e/src/a.vhd'), `${A()}-- tab B\n`);
-    // both tabs save the file at once: whichever is written last, the other tab is told, and both show the disk's text
+    // both tabs save the file at once, each its own text (#9328): the first one's is written, the other tab asked which to
+    // keep, its own kept; then both show the disk's text
     const before = [await headlines(page), await headlines(other)];
     await Promise.all([page, other].map((p, k) => p.eval((t) => {
       const d = window.SilinxApp.S.docs.find((o) => o.path === 'xc3s250e/src/a.vhd');
       d.editor.setValue(t);
       clearTimeout(d._autosave);
-      return window.SilinxApp.saveAll();
+      window.SilinxApp.saveAll();
     }, `${A()}-- at once ${k}\n`)));
+    const asked = (p) => p.eval(() => !!document.querySelector('.disk-change-dlg'));
+    let which = [];
+    for (let k = 0; k < 100 && !which.some(Boolean); k++) { await new Promise((r) => setTimeout(r, 100)); which = [await asked(page), await asked(other)]; }
+    assert.equal(which.filter(Boolean).length, 1, 'one tab asked');
+    const second = which[0] ? 0 : 1, asker = [page, other][second];
+    assert.equal(await readWs(env, 'TwoTabs', 'xc3s250e/src/a.vhd'), `${A()}-- at once ${1 - second}\n`, 'the first save\'s text not written over');
+    assert.match(await asker.eval(() => document.querySelector('.dlg-overlay .dlg-body').textContent), /This file was changed in another tab/);
+    await asker.dialogButton('Keep the Editor\'s');
+    await asker.waitNoDialog();
     for (const p of [page, other]) await p.waitFor(() => !window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd').dirty, [], { what: 'saved at once' });
     const disk = await readWs(env, 'TwoTabs', 'xc3s250e/src/a.vhd');
-    assert.match(disk, /-- at once [01]\n$/);
+    assert.equal(disk, `${A()}-- at once ${second}\n`);
     for (const p of [page, other]) await p.waitFor((t) => window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd').editor.getValue() === t, [disk], { what: 'each editor the disk\'s text' });
-    // each told of the other's write once (the one written last already shows the disk's text, told later, #4859)
+    // each told of the other's write
     for (const [k, p] of [page, other].entries()) await p.waitFor((n) => (window.__console().match(/^Changed in another tab:/gm)?.length || 0) > n, [before[k]], { what: 'told of the other tab\'s write' });
-    assert.equal(await other.eval(() => !!document.querySelector('.dlg-overlay')), false, 'no File Changed on Disk');
     // settled: neither tab told again (the reloads are not saves), nor of its own saves
     const [a0, b0] = [await headlines(page), await headlines(other)];
     await new Promise((r) => setTimeout(r, 2000));
@@ -185,54 +194,124 @@ uiTest('#3972 the same project in two tabs: a save in one is told to the other, 
   } finally { await other.close?.(); }
 });
 
-// #4859: two tabs saving at once, the server tells the second writer the first one's write while its own save is on its
-// way. That tab waits for its save, reads the disk again and finds its own text: no File Changed on Disk, nothing
-// reloaded; the other tab is told of its write and shows it. (The second tab's write held back in the page here, so the
-// other's notice always comes first.)
-uiTest('#4859 two tabs: a save on its way when the other tab\'s write is told: waited for, no File Changed on Disk asked', E, async (page) => {
-  await makeProject(env, { name: 'TwoSaving', top: 'a', files: { 'xc3s250e/src/a.vhd': A() } });
+// #4859, #9328: two tabs saving at once, the server tells the second writer the first one's write while its own save is on
+// its way (held back in the page here, so the other's notice always comes first). That tab waits for its save: the same
+// text in both, nothing to ask nor to reload; the other's text already taken in, nothing either; two texts, its save is
+// refused, the first one's text left on the disk, and which to keep is asked, once.
+uiTest('#4859 #9328 two tabs: a save on its way when the other tab\'s write is told: nothing asked for the same text or one taken in, which to keep asked for another', E, async (page) => {
+  const F = 'xc3s250e/src/a.vhd';
+  await makeProject(env, { name: 'TwoSaving', top: 'a', files: { [F]: A() } });
   const other = await env.newPage(undefined, { sibling: page });
-  try {
-    for (const p of [page, other]) {
-      await p.openProject('TwoSaving');
-      await p.eval(() => window.SilinxApp.openFile('xc3s250e/src/a.vhd'));
-      await p.waitFor(() => !!window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd')?.editor, [], { what: 'the editor' });
-    }
-    // B's write sent once A's is told to it
+  const type = (p, t) => p.eval((f, text) => {
+    const d = window.SilinxApp.S.docs.find((o) => o.path === f);
+    d.editor.setValue(text);
+    clearTimeout(d._autosave);
+    window.SilinxApp.saveAll();
+  }, F, t);
+  const clean = (p, t, what) => p.waitFor((f, text) => { const d = window.SilinxApp.S.docs.find((o) => o.path === f); return !d.dirty && !d._saving && !d._diskHeld && d.editor.getValue() === text; }, [F, t], { what });
+  const told = (p) => p.eval(() => window.__console().match(/^Changed in another tab:/gm)?.length || 0);
+  // B's save held, A's written and told to B, then B's sent
+  const together = async (a, b) => {
+    const n = await told(other);
     await other.eval(async () => {
       const { api } = await import('/js/api.js');
       const write = api.writeFile;
-      window.__toldA = new Promise((r) => { window.__toldAResolve = r; });
-      api.writeFile = async (...a) => { await window.__toldA; api.writeFile = write; return write(...a); };
+      const go = new Promise((r) => { window.__go = r; });
+      api.writeFile = async (...args) => { await go; api.writeFile = write; return write(...args); };
     });
-    const B = `${A()}-- B, saved last\n`, Atext = `${A()}-- A, saved first\n`;
-    const saving = other.eval((t) => {
-      const d = window.SilinxApp.S.docs.find((o) => o.path === 'xc3s250e/src/a.vhd');
-      d.editor.setValue(t);
-      clearTimeout(d._autosave);
-      window.SilinxApp.saveAll();
-    }, B);
-    await saving;
-    await other.waitFor(() => !!window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd')._saving, [], { what: 'B\'s save on its way' });
-    await page.eval((t) => {
-      const d = window.SilinxApp.S.docs.find((o) => o.path === 'xc3s250e/src/a.vhd');
-      d.editor.setValue(t);
-      clearTimeout(d._autosave);
-      return window.SilinxApp.saveAll();
-    }, Atext);
-    await other.waitConsole(/^Changed in another tab: xc3s250e\/src\/a\.vhd\.$/m);
-    await other.eval(() => window.__toldAResolve());
-    await other.waitFor(() => !window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd')._saving, [], { what: 'B saved' });
-    await page.waitFor((t) => window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd').editor.getValue() === t, [B], { what: 'A\'s editor reloaded' });
-    assert.equal(await readWs(env, 'TwoSaving', 'xc3s250e/src/a.vhd'), B);
-    assert.equal(await other.eval(() => !!document.querySelector('.dlg-overlay')), false, 'no File Changed on Disk');
-    assert.equal(await editorText(other, 'xc3s250e/src/a.vhd'), B);
-    assert.equal(await other.eval(() => window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd').dirty), false);
+    await type(other, b);
+    await other.waitFor((f) => !!window.SilinxApp.S.docs.find((d) => d.path === f)._saving, [F], { what: 'B\'s save on its way' });
+    await type(page, a);
+    await other.waitFor((k) => (window.__console().match(/^Changed in another tab:/gm)?.length || 0) > k, [n], { what: 'A\'s write told to B' });
+    await other.eval(() => window.__go());
+  };
+  try {
+    for (const p of [page, other]) {
+      await p.openProject('TwoSaving');
+      await p.eval((f) => window.SilinxApp.openFile(f), F);
+      await p.waitFor((f) => !!window.SilinxApp.S.docs.find((d) => d.path === f)?.editor, [F], { what: 'the editor' });
+    }
     const lines = (p) => p.eval(() => window.__console().split('\n').filter((l) => /another tab|kept|reloaded/.test(l)));
-    assert.deepEqual(await lines(other), ['Changed in another tab: xc3s250e/src/a.vhd.']);
-    assert.deepEqual(await lines(page), ['Changed in another tab: xc3s250e/src/a.vhd.', 'xc3s250e/src/a.vhd reloaded: changed in another tab.']);
+    // the same text in both
+    const same = `${A()}-- the same\n`;
+    await together(same, same);
+    await clean(other, same, 'B clean');
+    assert.equal(await other.eval(() => !!document.querySelector('.dlg-overlay')), false, 'no File Changed on Disk');
+    assert.deepEqual(await lines(other), [`Changed in another tab: ${F}.`]);
+    // A's text taken in by B, then edited there: saved, nothing asked
+    await type(page, `${same}-- A\n`);
+    await clean(other, `${same}-- A\n`, 'B reloaded');
+    await type(other, `${same}-- A\n-- B\n`);
+    await clean(other, `${same}-- A\n-- B\n`, 'B saved');
+    await clean(page, `${same}-- A\n-- B\n`, 'A reloaded');
+    assert.equal(await other.eval(() => !!document.querySelector('.dlg-overlay')), false, 'nothing asked');
+    // two texts: A's left on the disk until the user of B chooses
+    const mine = `${A()}-- B, saved second\n`, first = `${A()}-- A, saved first\n`;
+    await together(first, mine);
+    assert.equal(await other.waitDialog('File Changed on Disk'), 'File Changed on Disk');
+    assert.equal(await readWs(env, 'TwoSaving', F), first, 'not written over');
+    assert.match(await other.eval(() => document.querySelector('.dlg-overlay .dlg-body').textContent), /This file was changed in another tab/);
+    await other.dialogButton('Keep the Editor\'s');
+    await other.waitNoDialog();
+    await clean(other, mine, 'B\'s kept');
+    await clean(page, mine, 'A reloaded');
+    assert.equal(await readWs(env, 'TwoSaving', F), mine);
+    await new Promise((r) => setTimeout(r, 2000));
+    assert.equal(await other.eval(() => !!document.querySelector('.dlg-overlay')), false, 'asked once');
     assert.deepEqual([warnings(page), warnings(other)], [[], []]);
   } finally { await other.close?.(); }
+});
+
+// #9328 regression: a text editor's save had no precondition, so a file changed by another program was written over,
+// unasked, when the save came before the page was told (here its events are not listened to, as with the stream broken).
+uiTest('#9328 a file changed outside and not told: the save asks which to keep, once, never writes over it; none for CRLF nor the page\'s own write; in Portuguese', E, async (page) => {
+  const F = 'xc3s250e/src/a.vhd';
+  await makeProject(env, { name: 'Untold', top: 'a', files: { [F]: A() } });
+  await writeWs(env, 'Untold', F, A().replace(/\n/g, '\r\n'));
+  await page.openProject('Untold');
+  await page.eval(async () => (await import('/js/project-watch.js')).stopWatching());
+  await page.eval((f) => window.SilinxApp.openFile(f), F);
+  await page.waitFor((f) => !!window.SilinxApp.S.docs.find((d) => d.path === f)?.editor, [F], { what: 'the editor' });
+  const type = (t) => page.eval((f, text) => window.SilinxApp.S.docs.find((o) => o.path === f).editor.setValue(text), F, t);   // (its autosave does the rest)
+  const clean = (t, what) => page.waitFor((f, text) => { const d = window.SilinxApp.S.docs.find((o) => o.path === f); return !d.dirty && !d._saving && !d._diskHeld && d.editor.getValue() === text; }, [F, t], { what });
+  const none = async () => assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false, 'nothing asked');
+  // a CRLF file, then the page's own write of it while the editor has changes
+  await type(`${A()}-- 1\n`);
+  await clean(`${A()}-- 1\n`, 'saved');
+  await page.eval(async (f, text) => {
+    const { api } = await import('/js/api.js'), d = window.SilinxApp.S.docs.find((o) => o.path === f);
+    d.editor.setValue(`${text}-- 2\n`);
+    clearTimeout(d._autosave);
+    await api.writeFile('Untold', f, `${text}-- a command's\n`);
+    await window.SilinxApp.saveAll();
+  }, F, A());
+  await clean(`${A()}-- 2\n`, 'saved over the page\'s own write');
+  await none();
+  // another program's: asked, the disk's left as it is; Load from Disk
+  await P.writeFile('Untold', F, `${A()}-- theirs\n`);
+  await type(`${A()}-- mine\n`);
+  assert.equal(await page.waitDialog('File Changed on Disk'), 'File Changed on Disk');
+  assert.equal(await readWs(env, 'Untold', F), `${A()}-- theirs\n`);
+  await page.dialogButton('Load from Disk');
+  await page.waitNoDialog();
+  await clean(`${A()}-- theirs\n`, 'the disk\'s text');
+  // Keep the Editor's, in Portuguese
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await P.writeFile('Untold', F, `${A()}-- theirs 2\n`);
+    await type(`${A()}-- mine 2\n`);
+    assert.equal(await page.waitDialog('Ficheiro Alterado no Disco'), 'Ficheiro Alterado no Disco');
+    assert.equal(await readWs(env, 'Untold', F), `${A()}-- theirs 2\n`);
+    await page.dialogButton('Manter a do Editor');
+    await page.waitNoDialog();
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  await clean(`${A()}-- mine 2\n`, 'the editor\'s written');
+  assert.equal(await readWs(env, 'Untold', F), `${A()}-- mine 2\n`);
+  await new Promise((r) => setTimeout(r, 2000));
+  await none();
+  assert.deepEqual(warnings(page), []);
 });
 
 // #4873: another page's save of the file runs past the server's wait (a request of another client held here, its text
