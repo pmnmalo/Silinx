@@ -76,7 +76,12 @@ export function projectActions(page, env) {
     async newSource({ type, name, lang, ports = [], uut, file, wizard, bench }) {
       const [projL, itemL, dlgL, nextL, finishL, typeL, uutL, wizL, wizardL] = await L(['Project', 'Add Source…', 'Add Source', 'Next >', 'Finish', type, 'Associate Source', 'Wizard >', wizard || 'Wizard']);
       // (the bench's source, a circuit, #8042: its row's Add Source)
-      if (bench) await page.click('#hier .row[data-key="project"] .row-tag[data-tag=add]');
+      if (bench) {
+        // (its tag drawn again as the Design pane settles: waited for)
+        await page.leftTab('design');
+        await page.waitFor(() => !!document.querySelector('#hier .row[data-key="project"] .row-tag[data-tag=add]')?.getClientRects().length, [], { what: 'the project row\'s Add' });
+        await page.click('#hier .row[data-key="project"] .row-tag[data-tag=add]');
+      }
       else await page.menu(projL, itemL);
       await page.waitDialog(dlgL);
       await pickSourceType(page, typeL);
