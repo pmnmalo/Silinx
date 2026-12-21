@@ -401,3 +401,12 @@ test('#7541 a command\'s files told once it ends (written): its open documents s
   await h.undo();
   assert.equal(told.length, 1, 'no command, no change: not told');
 });
+
+test('#9328 a write\'s precondition (If-Match) reaches the backend, recorded in a command or not', async () => {
+  const b = backend(), sent = [], write = b.api.writeFile;
+  b.api.writeFile = async (n, p, t, opts) => { sent.push(opts); return write(n, p, t); };
+  const h = createHistory(b.api, { project: () => 'P', files: () => [...b.files.keys()] });
+  await b.api.writeFile('P', 'src/a.vhd', 'A2', { ifMatch: 't-1' });
+  await h.run('Rename…', () => b.api.writeFile('P', 'src/a.vhd', 'A3', { ifMatch: 't-2' }));
+  assert.deepEqual(sent, [{ ifMatch: 't-1' }, { ifMatch: 't-2' }]);
+});

@@ -532,6 +532,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
     readOnly: ro,
     markClean: () => { cleanDoc = view.state.doc; },
     isClean: () => view.state.doc.eq(cleanDoc),
+    cleanText: () => cleanDoc.toString(),   // (its file's text as last read or saved, #9328)
     destroy() { offLang(); tip.remove(); hideLintTip(); nav.close(); view.destroy(); },
     symbols: hasSymbols(status.syntax),   // (Go to Definition and Go to Symbol… of its own, #6518)
     /** The quick fixes of a diagnostic of this file (on the editor's text), and applying one. */

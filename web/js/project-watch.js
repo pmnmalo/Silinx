@@ -41,9 +41,22 @@ function letGo(d) {
 function told(ev) {
   const docs = heldBy(ev);
   for (const d of docs) d._diskHeld = (d._diskHeld || 0) + 1;
+  for (const n of [...found]) if (n.project === ev.project && (ev.changes || []).some(c => c.path === n.path)) n.drop();
   chain = chain.then(() => { held = docs; return applyChanges(ev); })
     .catch(e => log(`ERROR: cannot reload what changed on disk: ${e.message}`, 'err'))
     .then(() => { for (const d of [...held]) letGo(d); });
+}
+
+/** A change of `path` a save found before it was told (#9328, web/js/docs-written.js): its documents held, and told
+ *  here if the watch does not tell it within `after` ms (its stream broken), once either way: the watch knows who made it. */
+const found = new Set();
+export function noticed(project, path, kind, after = 1500) {
+  const docs = heldBy({ project, changes: [{ path, kind }] });
+  if (!docs.length || docs.some(d => d._diskHeld)) return;   // (told already)
+  for (const d of docs) d._diskHeld = 1;
+  const n = { project, path, drop: () => { clearTimeout(timer); found.delete(n); for (const d of docs) d._diskHeld--; } };
+  const timer = setTimeout(() => told({ project, changes: [{ path, kind }] }), after);
+  found.add(n);
 }
 
 /** Listens to the project's changes made outside the page (the local server's, a workspace folder's), until another is opened. */
@@ -110,6 +123,12 @@ async function shownLive(path) {
   try { return d.editor.getValue() === await api.readFile(S.project.name, path); } catch { return false; }
 }
 
+// the editor's version written over the disk's, as the user chose (held still for the same change told again: written then)
+async function keepEditors(d) {
+  await flushDoc(d, { keep: true });
+  if (!d.dirty) delete d._keptOver;
+}
+
 // an open document whose file changed on disk: reloaded, or the user asked when it has changes of its own
 async function reloadDoc(d, { path, kind }, by = null, where = null) {
   const gone = kind === 'deleted';
@@ -127,13 +146,15 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
   // not opened again from it, its edits since kept, #6707)
   if (!ed && !gone && d.diskTag && d.diskTag() === textTag(text)) return;
   if (d.dirty || d._saving) {
+    // (the version on the disk the user kept the editor's over already, told again by the watch: not asked twice, #9328)
+    if (d._keptOver === text) { letGo(d); await keepEditors(d); return; }
     // (not saved over the disk's while the user chooses)
     clearTimeout(d._autosave);
     const save = d.save;
     d.save = null;
     let keep;
     try { keep = await askKeep(path, gone, where); } finally { d.save = save; }
-    if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); letGo(d); await flushDoc(d, { keep: true }); return; }
+    if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text; letGo(d); await keepEditors(d); return; }
     d.dirty = false;
   }
   if (gone) { log(by ? `${path} was deleted by ${by}: closed.` : `${path} was deleted ${where || 'outside Silinx'}: closed.`, 'warn'); await closeDoc(d); return; }

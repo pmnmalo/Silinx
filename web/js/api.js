@@ -1,6 +1,7 @@
 // Thin REST client for the Silinx server.
 
 import { prefKey } from './prefs.js';
+import { ownTexts } from '../../core/text-tag.js';
 import { revisionedSaves } from '../../core/project-desc-merge.js';
 import { VERSION } from '../../core/version.js';
 import { toBase64 } from '../../core/base64.js';
@@ -108,6 +109,7 @@ async function readProject(name) {
   return body;
 }
 
+const own = ownTexts();   // (what this page wrote last, #9328)
 const enc = encodeURIComponent;
 
 export const api = {
@@ -133,8 +135,9 @@ export const api = {
   // a file's bytes (a firmware's .elf, #5198): a Uint8Array
   readFileBytes: (name, path) => req('GET', `/api/projects/${enc(name)}/file?path=${enc(path)}&bytes=1`, undefined, { bytes: true }),
   // (ifMatch: the tag of the text read, core/text-tag.js, #5915: written over it only, else a 412 whose `tag` is the text now's)
-  // (`text`: or its bytes, a Uint8Array, written as they are, #9291)
-  writeFile: (name, path, text, { ifMatch = null } = {}) => req('PUT', `/api/projects/${enc(name)}/file?path=${enc(path)}${text instanceof Uint8Array ? '&bytes=1' : ''}`, text, ifMatch ? { headers: { 'If-Match': ifMatch } } : {}),
+  // (`text`: or its bytes, a Uint8Array, written as they are, #9291; own.note: what this page wrote last, #9328)
+  writeFile: async (name, path, text, { ifMatch = null } = {}) => own.note(name, path, await req('PUT', `/api/projects/${enc(name)}/file?path=${enc(path)}${text instanceof Uint8Array ? '&bytes=1' : ''}`, text, ifMatch ? { headers: { 'If-Match': ifMatch } } : {})),
+  ownTag: own.of,
   renameFile: (name, from, to) => req('POST', `/api/projects/${enc(name)}/rename`, { from, to }),
   // (trash: the user's Delete File / Delete Folder, into the workspace's .trash -> { trashed }, #3364)
   deleteFile: (name, path, { trash = false } = {}) => req('DELETE', `/api/projects/${enc(name)}/file?path=${enc(path)}${trash ? '&trash=1' : ''}`),
