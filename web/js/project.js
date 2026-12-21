@@ -116,7 +116,8 @@ async function openProjectNow(name, { startup = false } = {}) {
   const all = systemOnBench(S.project) ? (await import('./design-bench.js')).systemDevices() : null;
   const devices = all?.length === 1 ? null : all;
   appLog(devices ? (devices.length ? `Project "${name}" opened (on its bench: ${devices.join(', ')}).` : `Project "${name}" opened (no device on its bench).`)
-    : noDevice(S.project) ? `Project "${name}" opened (no device on its bench).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
+    // (none known either: its bench missing or not read, a description of format 5 or later has no device of its own, #9355)
+    : noDevice(S.project) || (!proc && !S.project.device) ? `Project "${name}" opened (no device on its bench).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
   // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
   // (its lines: a device of a reserved name renamed, warned, #7426)
   if (moved) for (const l of String(moved).split('\n')) appLog(l, /^WARNING: /.test(l) ? 'warn' : /^ERROR: /.test(l) ? 'err' : 'info');
