@@ -828,6 +828,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   file's have Versions… (#6529, `core/versions.js` fileVersions): the versions that changed that file, newest first,
   each with what it did to it (added, changed, removed), Open (read only), Compare (with now) and Restore (that file
   alone, the project kept as a version first); the MCP's `versions` with a file.
+  A file that is not UTF-8 text (a picture, a source in Latin-1) is kept as its bytes, in the record's `bytes` beside
+  its `files`, and restored byte for byte (#9292): the versions' dialog names it with Restore alone, no Open nor Compare.
+  One of more than 8 MB, or past 16 MB of them in a version, is not kept: the record names it (`left`), and Save
+  Version…, the list and the MCP say so. A restore neither writes nor removes a file that the version, or the one kept
+  before the restore, does not hold, and says which. A record with no `bytes` is an older Silinx's: what it left out (a
+  file that is not text, one its `silinx.json` lists and its `files` lack) is taken as not held.
 * Generated implementation output lives in `<project>/build/` (ISE work dir), bitstream `build/<top>.bit`; no source is
   made there (#6271: Add Source, Duplicate and the MCP's `new_source` share one check, `core/ident.js`
   newSourceRefusal, "build/ is written by Silinx itself.").
@@ -897,6 +903,8 @@ merge undone, a version restored and a pull through GitHub's API compare the fil
 Contribution's window and line, the MCP's `renamed`), a folder's with all it holds. With no common ancestor the project's
 name is kept. A pulled file that would be written over one of the project's own, its name in another case, is a conflict:
 nothing is pulled. A file that a merge, its undo or a restore removes goes to the `.trash`.
+A file that is not UTF-8 text, in the project or in the contribution (a source in Latin-1), is not merged (#9316): the
+project's stays as it is, byte for byte, and the merge says so.
 
 **Undo and Redo of the project's commands** (`web/js/history.js`): a command that changes the project is one step. A
 file or a folder it renamed is renamed back by Undo, and again by Redo (#9289), never written again from its text, so
@@ -992,9 +1000,9 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/undo-merge | the last merge undone |
 | GET | /projects/:p/versions | `{ versions, warning? }`: the project's versions, newest first (#5740); `?path=`: those that changed that file, each with its state (#6529); `warning`: a damaged index's repair (#5908) |
 | POST | /projects/:p/versions | `{ label?, author?, reason?, editor? }` -> `{ version, saved }`: Save Version… (`reason`: `manual`, or `before-…` before one of the page's risky commands) |
-| GET | /projects/:p/versions/:id | `{ version, json, files }`: a version's project |
+| GET | /projects/:p/versions/:id | `{ version, json, files, binary?, left? }`: a version's project (`binary`: the paths of its files that are not text; `left`: those it does not hold, #9292) |
 | GET | /projects/:p/versions/:id/diff | `{ version, files: [{ path, state }], json }`: what differs between a version and the project now (#5741) |
-| POST | /projects/:p/versions/:id/restore | `{ path?, author? }` -> `{ written, removed, json, version, before }`: the whole project or one file restored, the project before it kept as a version |
+| POST | /projects/:p/versions/:id/restore | `{ path?, author? }` -> `{ written, removed, left?, json, version, before }`: the whole project or one file restored, the project before it kept as a version |
 | GET | /git | `{ enabled }`: whether git is on (`SILINX_GIT=off`: the git routes refused, 403) |
 | GET | /git/repositories | `{ source, repositories: [{ repository, url, private, description, pushedAt }] }`: the user's GitHub repositories (#4653) |
 | POST | /git/clone | `{ url, name?, ifExists?: 'error' or 'open' or 'replace' or 'rename', discardChanges? }`: a GitHub repository cloned as a project (a project of the name: a 409 with what to ask, #4618) |

@@ -15,7 +15,7 @@ import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { applyChanges } from './project-watch.js';
 import { prefKey } from './prefs.js';
-import { REASONS } from '/core/versions.js';
+import { REASONS, leftWarning } from '/core/versions.js';
 import { riskyReason } from './versions-risky.js';
 import { following, collab } from './collab-state.js';
 
@@ -49,6 +49,8 @@ export async function saveVersionDialog() {
   if (r.warning) logWarning(r.warning);   // (a damaged index's repair, #5908)
   // (a project followed, #5742: saved by its owner, whose answer every participant's console says)
   if (following()) return r;
+  const left = leftWarning(r.version);   // (the files too large for it, #9292)
+  if (left) logWarning(`${left[0].toUpperCase()}${left.slice(1)}.`);
   changed(name);
   appLog(r.saved ? `Version ${r.version.id} of ${name} saved${r.version.label ? `: ${r.version.label}` : ''}.` : `Version ${r.version.id} of ${name} has it already: no version saved.`, 'ok');
   return r;
@@ -63,6 +65,7 @@ async function restore(id, { path = null } = {}) {
   // (a project followed, #5742: restored by its owner, its writes arriving as theirs, its answer said by everyone's console)
   if (following()) return r;
   changed(name);
+  if (r.left) logWarning(`Restore Version: ${leftWarning({ id, left: r.left }, 'restored')}.`);
   if (!r.version) { appLog(`${path || name} is as version ${id} has it already: nothing restored.`, 'ok'); return r; }
   appLog(`Restored ${path || name} as version ${id} had it: ${r.written.length} file(s) written, ${r.removed.length} removed; the project before it kept as version ${r.before.id} (restore it to undo).`, 'ok');
   if (S.project?.name === name) {
@@ -112,8 +115,8 @@ export async function versionsDialog() {
     delete files.dataset.loading;
     const item = f => h('li', { 'data-path': f.path },
       h('span', { 'data-no-i18n': '' }, f.path), ' (', h('span', { class: 'version-state' }, STATE[f.state]), ') ',   // (its word translated alone)
-      f.state !== 'added' ? link('Open', 'version-open', () => openVersion(id, f.path)) : null, ' ',
-      link('Compare', 'version-compare', () => compareVersion(id, f.path)), ' ',
+      f.binary ? null : f.state !== 'added' ? link('Open', 'version-open', () => openVersion(id, f.path)) : null, ' ',
+      f.binary ? null : link('Compare', 'version-compare', () => compareVersion(id, f.path)), ' ',   // (not a text file: restored whole, #9292)
       link('Restore', 'version-restore', () => restore(id, { path: f.path })));
     files.replaceChildren(
       h('p', {}, d.files.length || d.json ? `Version ${id} against now:` : `The project is as version ${id} has it.`),

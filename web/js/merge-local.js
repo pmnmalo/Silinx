@@ -4,6 +4,7 @@
 // what the project was before the last merge kept for Undo Merge in the browser's localStorage, one key per project of
 // each storage (the edition's own: the development site's, silinx.dev.). A merge whose backup does not fit there is not
 // made: its error says so.
+import { exactText, isBytes } from '../../core/file-bytes.js';
 import { markMerged } from '../../core/trust.js';
 import { DEV_SITE } from './prefs.js';
 
@@ -16,7 +17,16 @@ export function localMergeStorage({ store, ops, snapshots, storage = () => globa
   return {
     async read(name) {
       const p = await store().load(name, { fresh: true });
-      return { json: p.json, files: Object.fromEntries(Object.entries(p.files).filter(([k]) => !/\.xise$/i.test(k) && !/^build\//.test(k))) };
+      const files = {}, bytes = {};
+      for (const [k, t] of Object.entries(p.files)) {
+        if (/\.xise$/i.test(k) || /^build\//.test(k)) continue;
+        // (a workspace folder's file read as text with bytes replaced, or a binary one: its bytes, as the server's, #9292;
+        // the browser's own storage has none: its text is the file)
+        const data = isBytes(t) ? t : /[\ufffd\0]/.test(t) ? await ops.readFileBytes(name, k).catch(() => null) : null;
+        const text = data ? exactText(data) : t;
+        if (text !== null) files[k] = text; else bytes[k] = data;
+      }
+      return { json: p.json, files, bytes };
     },
     write: (name, path, text) => ops.writeFile(name, path, text),
     remove: (name, path) => ops.deleteFile(name, path, { trash: true }),   // (into the folder's .trash, #9290)

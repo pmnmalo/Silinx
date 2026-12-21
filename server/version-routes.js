@@ -8,6 +8,7 @@
 // A restore's writes are told to the page as another process's (server/server.js TOLD): its open documents read again.
 import express from 'express';
 import { serverVersions, saveVersion, restoreServerVersion, diffServerVersion, versionsWarning } from './versions.js';
+import { versionView } from '../core/versions.js';
 
 // (the reasons a page asks for: a version by hand, or before one of its own risky commands; the others are the server's)
 const PAGE_REASONS = /^(manual|before-(remove|delete|convert|import|merge|git|mode|change|regenerate|rename|bench))$/;
@@ -31,7 +32,7 @@ export function mountVersionRoutes({ P, api, wrap, bad }) {
   }));
   api.get('/projects/:p/versions/:id', wrap(async req => {
     await P.readProject(req.params.p);
-    try { return await serverVersions(P).read(req.params.p, req.params.id); } catch (e) { return rethrow(e); }
+    try { return versionView(await serverVersions(P).read(req.params.p, req.params.id)); } catch (e) { return rethrow(e); }
   }));
   api.get('/projects/:p/versions/:id/diff', wrap(async req => {
     await P.readProject(req.params.p);

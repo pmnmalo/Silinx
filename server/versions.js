@@ -28,6 +28,8 @@ export function folderBackend(P) {
       await writeOwn(root(name), `${DIR}/index.json`, `${JSON.stringify(ix)}\n`);   // (whole or not at all)
     },
     async getText(name, h) { try { return await readOwn(root(name), text(h), 'utf8'); } catch { return null; } },
+    // (a file that is not text, #9292)
+    async getBytes(name, h) { try { return new Uint8Array(await readOwn(root(name), text(h))); } catch { return null; } },
     async putText(name, h, t) {
       const f = await ownPath(root(name), text(h));
       if (await fsp.stat(f).then(() => true, () => false)) return;
