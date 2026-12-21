@@ -1,0 +1,20 @@
+{
+  "programs": [
+    { "name": "alu", "watch": [], "steps": 111, "sha256": "58a4a70f2f0ffbf2ee81588df773d1ef2dcb28718890f9ea90e1109606fb0aa5" },
+    { "name": "shift", "watch": [], "steps": 84, "sha256": "339976d43ed2fa4e0f2b99a54a19acec1da1cb61fb196e992daffc54dd49b73a" },
+    { "name": "bits", "watch": [], "steps": 76, "sha256": "12ce089123e49f5db242004f6138e6d43b48e901c76702ef928f9dd003771e7a" },
+    { "name": "move", "watch": ["TBLPAG", "DSRPAG", "SPLIM"], "steps": 277, "sha256": "02c0416c1c17ab541fb51fc18300ecd18ca93f0f160cd195ebb06b6d7755f0df" },
+    { "name": "muldiv", "watch": [], "steps": 284, "sha256": "568b061e96219b091278683185726acf3075a3790207fffd7a5c2606d94f9256" },
+    { "name": "flow", "watch": [], "steps": 174, "sha256": "8e1f8c2daea1c2c1d8222a9dd29bd4817f2b1327af95538ff652b2eab38b66cd" },
+    { "name": "interrupts", "watch": ["IFS0", "IEC0", "INTCON1", "INTCON2", "CORCON", "DISICNT", "TMR1"], "steps": 129, "sha256": "197a77d9b342fe37356991db63a671f9e9b11390e1be14ae89051d0a89ff376e" },
+    { "name": "gpio", "watch": ["TRISA", "LATA", "PORTA", "ANSA", "ODCA", "PORTB", "ANSB"], "steps": 37, "sha256": "701e0a8b2e143efa7be8fdee28dec5b3d0fb4ef432b83cfaf50b2665c48edcbb" },
+    { "name": "timers", "watch": ["TMR1", "T1CON", "TMR2", "TMR3", "T2CON", "IFS0"], "steps": 85, "sha256": "7048027d86f8cd4ed4d12b40e790a278099cd2f9f6ef1d8cfba8ed39e867cfac" },
+    { "name": "uart", "watch": ["U1MODE", "U1STA", "IFS0"], "steps": 81, "sha256": "d8bc5fbf8534269ff220f8493c5dc73593f7c98729b21c25f4fefc316e3358b1" },
+    { "name": "spi", "watch": ["SPI1CON1L", "SPI1STATL", "IFS0"], "steps": 37, "sha256": "ff5b4ed1fe006805b57ef420948e662580b272340f162b8872c6adddf71e1dac" },
+    { "name": "i2c", "watch": ["I2C1CONL", "I2C1STAT", "IFS1"], "steps": 77, "sha256": "da5189cfa2d84b68ffd326649e111bc9e2536f4c8a7e04c9c22fbaf55819ae71" },
+    { "name": "adc", "watch": ["AD1CON1", "ADC1BUF0", "IFS0"], "steps": 61, "sha256": "b959775245e4a42d0ea211ae714bf8111f35276cbc8e140599f63d5eaad23bae" },
+    { "name": "pmp", "watch": ["PMCON1", "PMCON2", "DSRPAG", "DSWPAG"], "steps": 37, "sha256": "7f794083b9d6da2982060f1be42b7e842b07639b8e31a4e4f76e4cfb9203af16" },
+    { "name": "pps", "watch": ["OSCCON", "RPOR8", "RPINR18"], "steps": 33, "sha256": "166ba847eedd0b36bcc2100221f470e7a65394ae53e9d119fe80704de32a25b8" },
+    { "name": "osc", "watch": ["OSCCON", "CLKDIV", "OSCTUN"], "steps": 28, "sha256": "abffffbf21af169e3531a9548d1f814aa4f689fd6b6998d6d475de6284d24c89" }
+  ]
+}
