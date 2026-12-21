@@ -728,7 +728,7 @@ part or wire:
   used twice or not a valid HDL name;
 - **warnings:** an IC input floating (and what it reads: "U1 pin 1 (1A) is floating: a 74LS input reads high", "… a
   CMOS input reads X"; or while a contact is open: "floats while S1 is off"); an open collector output with no pull-up
-  (nor a resistor, or a chain of them, to the supply's +);
+  (nor a resistor, or a chain of them, to the supply's +); an I²C part's SCL or SDA with no pull-up, the same two ways;
   an LED that can never light (its anode and cathode on the same net, or reversed between the rails), a display's
   common on the wrong rail; a shield on no board it fits; a part or a wire end
   that joins nothing; an IC whose gates are partly unused is not warned (their inputs unwired are the bench's habit),
