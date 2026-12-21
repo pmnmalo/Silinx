@@ -832,7 +832,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   its `files`, and restored byte for byte (#9292): the versions' dialog names it with Restore alone, no Open nor Compare.
   One of more than 8 MB, or past 16 MB of them in a version, is not kept: the record names it (`left`), and Save
   Version…, the list and the MCP say so. A restore neither writes nor removes a file that the version, or the one kept
-  before the restore, does not hold, and says which. A record with no `bytes` is an older Silinx's: what it left out (a
+  before the restore, does not hold, and says which. A restore reads the project, keeps it and writes under the project's lock (#9324): another
+  writer's write is in the version kept before it, or comes after it and stays; the browser, with no lock, reads it again
+  before writing, and begins again when it changed (after five times, refused). A record with no `bytes` is an older Silinx's: what it left out (a
   file that is not text, one its `silinx.json` lists and its `files` lack) is taken as not held.
 * Generated implementation output lives in `<project>/build/` (ISE work dir), bitstream `build/<top>.bit`; no source is
   made there (#6271: Add Source, Duplicate and the MCP's `new_source` share one check, `core/ident.js`
