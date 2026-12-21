@@ -12,7 +12,8 @@
 //
 //   node scripts/zynq-pl-vivado.mjs [--filter zybo] [--out results.json]
 //   --dry: the builds written in a work folder (kept, its path printed), Vivado not run
-//   SILINX_ISE_HOST=user@host (else ~/.silinx/config.json's ssh user and host, read here, never written in a file),
+//   SILINX_ISE_HOST=user@host (else ~/.silinx/config.json's ssh user and host, read here, never written in a file;
+//   its identity, port and sshArgs too, #9226),
 //   SILINX_ISE_HOST=local: the image on this machine; SILINX_VIVADO_IMAGE (default xilinx/vitis-hls:2025.2);
 //   SILINX_VIVADO_TIMEOUT (a build's, s, default 3600).
 // Vivado's own files (its checkpoints, bitstreams, logs, reports) stay in a temporary folder on the host and here,
@@ -114,21 +115,17 @@ async function main() {
   const { DOCKER_ISOLATION } = await import('../server/ise.js');
   const { VIVADO_DOCKER_ARGS, collectVivadoReports } = await import('../server/vivado.js');
   const IMAGE = process.env.SILINX_VIVADO_IMAGE || 'xilinx/vitis-hls:2025.2';
-  let HOST = process.env.SILINX_ISE_HOST, KEY = [];
-  // (its key and port, the configuration's: ~ its home)
-  if (!HOST) try {
-    const s = JSON.parse(fs.readFileSync(configPath(), 'utf8')).ssh;
-    if (s?.host) HOST = s.user ? `${s.user}@${s.host}` : s.host;
-    if (s?.identity) KEY = ['-i', s.identity.trim().replace(/^~(?=\/|$)/, os.homedir())];
-    if (s?.port) KEY.push('-p', String(s.port));
-  } catch { /* no config */ }
+  // (the config's identity, port and sshArgs too, as ISE's builds have them: #9226)
+  const { scriptHost } = await import('../server/ise-ssh.js');
+  let cfgSsh = {};
+  try { cfgSsh = JSON.parse(fs.readFileSync(configPath(), 'utf8')).ssh || {}; } catch { /* no config */ }
+  const { host: HOST, ssh: S } = scriptHost(process.env.SILINX_ISE_HOST, cfgSsh);
   if (!HOST && !flag('--dry')) { console.error('set SILINX_ISE_HOST=user@host (the machine with the Vivado image, reached by ssh with a key), or SILINX_ISE_HOST=local'); process.exit(2); }
   const designs = DESIGNS.filter((d) => !opt('--filter') || d.id.includes(opt('--filter')));
   if (!designs.length) { console.error('no build selected (--filter)'); process.exit(2); }
   const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 256 << 20 });
-  const SSH = [...KEY, '-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30'];
-  const ssh = (cmd) => run('ssh', [...SSH, '--', HOST, `export PATH="$PATH:/usr/local/bin"; ${cmd}`]);
-  const rsync = (...args) => run('rsync', ['-a', '-e', `ssh ${SSH.map((a) => `'${a}'`).join(' ')}`, ...args]);
+  const ssh = (cmd) => run('ssh', [...S.opts, '--', S.target, `export PATH="$PATH:/usr/local/bin"; ${cmd}`]);
+  const rsync = (...args) => run('rsync', ['-a', '-e', S.rsyncShell, ...args]);
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-zynqpl-'));
   const name = path.basename(work), local = HOST === 'local';
   const docker = ['run', '--rm', ...DOCKER_ISOLATION, ...VIVADO_DOCKER_ARGS, '--platform', 'linux/amd64', '-e', `SILINX_VIVADO_TIMEOUT=${Number(process.env.SILINX_VIVADO_TIMEOUT) || 3600}`];

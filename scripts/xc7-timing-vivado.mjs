@@ -29,7 +29,8 @@
 //     --update: the numbers written to packages/silinx-fpga/research/xc7/vivado-timing.json (per board and example:
 //     Vivado's and nextpnr's Fmax, the cells' delays, the routes' delays by wire class), then fitted
 //     (scripts/xc7-timing-fit.mjs: …/xc7/timing-fit.json)
-//   SILINX_ISE_HOST=user@host (else ~/.silinx/config.json's ssh user and host, read here, never written in a file),
+//   SILINX_ISE_HOST=user@host (else ~/.silinx/config.json's ssh user and host, read here, never written in a file;
+//   its identity, port and sshArgs too, #9226),
 //   SILINX_ISE_HOST=local: the image on this machine; SILINX_VIVADO_IMAGE (default xilinx/vitis-hls:2025.2: Vivado ML
 //   Standard 2025.2 with Vitis HLS); SILINX_VIVADO_TIMEOUT (a design's, s, default 3600); SILINX_ISE_REMOTE_DIR as
 //   scripts/check-open-flow.mjs.
@@ -369,15 +370,17 @@ async function main() {
   const a = process.argv.slice(2);
   const opt = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
   const IMAGE = process.env.SILINX_VIVADO_IMAGE || 'xilinx/vitis-hls:2025.2';
-  let HOST = process.env.SILINX_ISE_HOST;
-  if (!HOST) try { const s = JSON.parse(fs.readFileSync(configPath(), 'utf8')).ssh; if (s?.host) HOST = s.user ? `${s.user}@${s.host}` : s.host; } catch { /* no config */ }
+  // (the config's identity, port and sshArgs too, as ISE's builds have them: #9226)
+  const { scriptHost } = await import('../server/ise-ssh.js');
+  let cfgSsh = {};
+  try { cfgSsh = JSON.parse(fs.readFileSync(configPath(), 'utf8')).ssh || {}; } catch { /* no config */ }
+  const { host: HOST, ssh: S } = scriptHost(process.env.SILINX_ISE_HOST, cfgSsh);
   if (!HOST) { console.error('set SILINX_ISE_HOST=user@host (the machine with the Vivado image, reached by ssh with a key), or SILINX_ISE_HOST=local'); process.exit(2); }
   const collect = opt('--collect');
   if (collect && !/^silinx-xc7t-[\w]+$/.test(collect)) { console.error(`--collect: not a run's name: ${collect}`); process.exit(2); }
   const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 256 << 20 });
-  const SSH = ['-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30'];
-  const ssh = (cmd) => run('ssh', [...SSH, '--', HOST, `export PATH="$PATH:/usr/local/bin"; ${cmd}`]);
-  const rsync = (...args) => run('rsync', ['-a', '-e', `ssh ${SSH.join(' ')}`, ...args]);
+  const ssh = (cmd) => run('ssh', [...S.opts, '--', S.target, `export PATH="$PATH:/usr/local/bin"; ${cmd}`]);
+  const rsync = (...args) => run('rsync', ['-a', '-e', S.rsyncShell, ...args]);
   const remoteOf = (name) => `${iseWorkBase('silinx-xc7t')}/${name}`;
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7t-'));
   const name = collect || path.basename(work);

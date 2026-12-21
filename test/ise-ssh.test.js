@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { batchSsh, sshSettingsFor } from '../server/ise-ssh.js';
+import { batchSsh, sshSettingsFor, scriptHost } from '../server/ise-ssh.js';
 import { sshParts } from '../server/ise.js';
 
 const KEEP = ['-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30'];
@@ -32,6 +32,18 @@ test('#6689 sshSettingsFor: SILINX_ISE_HOST takes the config\'s port, identity a
   assert.equal(batchSsh(sshSettingsFor('ise.example', cfg)).target, 'ise.example');
   assert.deepEqual(batchSsh(sshSettingsFor('me@other.example', cfg)), { target: 'me@other.example', opts: ['-o', 'BatchMode=yes', ...KEEP], rsyncShell: `ssh -o BatchMode=yes ${KEEP.join(' ')}` });
   assert.deepEqual(batchSsh(sshSettingsFor('me@other.example', {})).opts, ['-o', 'BatchMode=yes', ...KEEP]);
+});
+
+test('#9226 scriptHost: the Vivado scripts\' host, SILINX_ISE_HOST or the config\'s, with the config\'s identity, port and sshArgs', () => {
+  const cfg = { host: 'ise.example', user: 'builder', port: 2222, identity: '/k', sshArgs: ['-v'] };
+  assert.deepEqual(scriptHost(undefined, cfg), { host: 'builder@ise.example', ssh: batchSsh(cfg) });
+  assert.deepEqual(scriptHost('ise.example', cfg).ssh.opts, batchSsh(cfg).opts);
+  // another machine: none of the config's settings; local and none: no ssh
+  assert.deepEqual(scriptHost('me@other.example', cfg), { host: 'me@other.example', ssh: batchSsh({ host: 'me@other.example' }) });
+  assert.deepEqual(scriptHost('local', cfg), { host: 'local', ssh: null });
+  assert.deepEqual(scriptHost(undefined, {}), { host: null, ssh: null });
+  assert.deepEqual(scriptHost(undefined, undefined), { host: null, ssh: null });
+  assert.deepEqual(scriptHost(undefined, { host: 'h' }), { host: 'h', ssh: batchSsh({ host: 'h' }) });
 });
 
 // rsync splits -e itself: the identity file's path with a space reaches ssh as one argument
