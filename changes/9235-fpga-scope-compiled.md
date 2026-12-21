@@ -13,7 +13,10 @@ In detail:
   through a reset. It is sampled after each rising edge of the main clock, as the pins are, and each change is recorded
   with its cycle. `CompiledNode.probeWaves` turns the samples into waveforms, so `core/bench-emu-watch.js` `scopeWaves`
   reads an FPGA's channels on both engines. The box's channels are no longer disabled on the compiled engine, and their
-  tips say how it samples. The screen is computed in one place, `core/scope.js` `scopeScreen`, for the page and the MCP.
+  tips say how it samples. A behavioural design's netlist keeps its own signals' names (`prepCommands`' `opt_clean` without
+  `-purge`), so the compiled engine's Watch and probes read internal signals too, an alias such as `tick <= cnt(2)` included;
+  before, only the ports and a few registers were there. The screen is computed in one place, `core/scope.js`
+  `scopeScreen`, for the page and the MCP.
 - **try_it's `scopes` on an FPGA (#9235):** `server/mcp-bench-scope.js` handles an FPGA's id in `scopes` (`{ id: { ch1,
   ch2, …settings } }`). The project's channels and settings apply under those given. Recording starts with the run, and
   at its end each channel's measurements go on a line "<id>'s oscilloscope: …" and into `data.scope`.
