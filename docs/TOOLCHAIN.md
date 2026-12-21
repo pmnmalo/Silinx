@@ -439,7 +439,9 @@ configurable), so Place & Route warns, port by port, of each `IO_STANDARD` other
 `WEAK_PULL_UP_RESISTOR ON` and each other instance assignment (`CURRENT_STRENGTH_NEW`, `SLEW_RATE`…), which change nothing
 (#9310, #9312); an assignment to a whole bus (`-to led`) or a pattern (`-to led[*]`) is one to each of its bits (#9311); any
 other line it does not read is a warning but `set_global_assignment` (Quartus's project settings); a clock on a name that is
-no port of the design is a warning and constrains nothing (#9314). Two
+no port of the design is a warning and constrains nothing (#9314). So uart-fpga, whose `rx` is on a header pin and asks for
+its weak pull-up, builds on the three boards with that one warning, the examples' only one there (#9362): with nothing
+connected to it, its `rx` floats (#9320 is to set the pull-up). Two
 limits of nextpnr-mistral's: no DSP blocks (`MISTRAL_MUL18X18` has no place: `-nodsp` puts the multipliers in the logic, the
 stopwatch's three among them) and no PLL yet. The `.rbf` is not yet checked on a board nor against Quartus's (a different
 bitstream of the same design): the examples' check is that each builds, at the board's pins, its clock met.
