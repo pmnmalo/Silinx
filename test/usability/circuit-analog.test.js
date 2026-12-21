@@ -170,7 +170,7 @@ const CMP_WIRES = [
   ['RV2\'s wiper to 1IN−', [[21, 24], [21, 28], [7, 28], [7, 24]], []],
   ['R1 to +5 V', [[0, 24], [0, 15]], ['R1']],
   ['R1 to 1OUT', [[4, 24], [6, 24]], []],
-  ['1OUT to U2\'s 1A', [[4, 24], [4, 30], [26, 30], [26, 24]], ['U2']],
+  ['1OUT to U2\'s 1A', [[4, 24], [4, 30], [26, 30], [26, 24]], []],
   ['U2\'s VCC to +5 V', [[26, 21], [26, 15]], []],
   ['U2\'s GND to GND', [[32, 24], [33, 24], [33, 17], [29, 17], [29, 14]], []],
   ['1Y to D1', [[27, 24], [27, 27]], ['D1']],
@@ -179,8 +179,6 @@ const CMP_WIRES = [
 
 // (an IC not powered: an error, its VCC and GND said until both are wired)
 const UNPOWERED = (both) => `ERROR:Circuit - "bench.circ.json": U2 (7404) is not powered: ${both ? 'its VCC (pin 14) is not on the supply\'s + and ' : ''}its GND (pin 7) is not on the supply's −`;
-// (R1 pulls 1OUT up, as Try it shows, but Check Circuit counts only a weak pull-up part: #9274)
-const NO_PULLUP = /^(WARNING|AVISO):.*U1 1OUT: /;
 
 uiTest('usability: analog circuits: a comparator (LM393) into a 7404, its threshold and its input turned', E, async (page) => {
   await page.setViewport(1440, 900);
@@ -201,46 +199,46 @@ uiTest('usability: analog circuits: a comparator (LM393) into a 7404, its thresh
       lines: [], errors, warnings: [...alone], expect: async () => same((await c.getDoc()).parts.at(-1), { ...(await c.getDoc()).parts.at(-1), id, type, x, y }, `${id} placed`),
     });
   }
-  // (R1 selected as it is placed: its Properties; then RV2's, the threshold: 45 %, its wiper at 2.75 V, no
-  // step of 10 % making the inputs equal: #9275)
+  // (R1 selected as it is placed: its Properties; then RV2's, the threshold: 30 %, its wiper at 3.5 V)
   await s.act('R1\'s Properties: 10 kΩ', { ohms: '10k' }, async () => {
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-value-in[data-prop="ohms"]`), [ED], { what: 'R1 selected' });
     await page.fill(`${ED} .circ-selection .circ-value-in[data-prop="ohms"]`, '10k');
     await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'R1').ohms === 10000, [], { what: 'R1 at 10 kΩ' });
   }, { changes: false, lines: [], errors, warnings: [...alone], expect: async () => same((await c.getDoc()).parts.find((p) => p.id === 'R1').ohms, 10000, 'R1\'s resistance') });
-  await s.act('RV2\'s Properties: 45 %', { pos: '45' }, async () => {
+  await s.act('RV2\'s Properties: 30 %', { pos: '30' }, async () => {
     await c.selectPart('RV2');
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-sense-in[data-prop="pos"]`), [ED], { what: 'RV2 selected' });
-    await page.fill(`${ED} .circ-selection .circ-sense-in[data-prop="pos"]`, '45');
-    await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'RV2').pos === 45, [], { what: 'RV2 at 45 %' });
-  }, { changes: false, lines: [], errors, warnings: [...alone], expect: async () => same((await c.getDoc()).parts.find((p) => p.id === 'RV2').pos, 45, 'RV2\'s position') });
+    await page.fill(`${ED} .circ-selection .circ-sense-in[data-prop="pos"]`, '30');
+    await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'RV2').pos === 30, [], { what: 'RV2 at 30 %' });
+  }, { changes: false, lines: [], errors, warnings: [...alone], expect: async () => same((await c.getDoc()).parts.find((p) => p.id === 'RV2').pos, 30, 'RV2\'s position') });
   for (const [name, pts, joined] of CMP_WIRES) {
-    for (const id of joined.filter((x) => x !== 'U2')) alone.splice(alone.findIndex((w) => w.includes(`: ${id} (`)), 1);
+    for (const id of joined) alone.splice(alone.findIndex((w) => w.includes(`: ${id} (`)), 1);
     if (name === 'U2\'s VCC to +5 V') errors = [UNPOWERED(false)];
     if (name === 'U2\'s GND to GND') errors = [];
     await s.act(`Wire ${name}`, { points: pts }, () => c.addWire(pts), {
-      changes: joined.length > 0 || /^U2's/.test(name), lines: [], errors, warnings: [...alone], ignore: [NO_PULLUP],
+      changes: joined.length > 0 || /^U2's/.test(name), lines: [], errors, warnings: [...alone],
       expect: async () => same((await c.getDoc()).wires.at(-1).points, pts, 'the wire drawn'),
     });
   }
-  // (its one warning #9274's, counted: "completed successfully" once it is fixed)
-  await s.act('Check Circuit', {}, () => c.check(), { changes: false, lines: ['Started : "Check Circuit" of bench.circ.json.', 'Process "Check Circuit" completed successfully with 1 warning(s)'], ignore: [NO_PULLUP] });
-  // Try it: IN+ 2.5 V (RV1 at 50 %) not above IN− 2.75 V: 1OUT low, 1Y high, D1 lit; RV1's − twice (towards its end 1,
-  // +5 V): 3.5 V, above: 1OUT let go and pulled up by R1, D1 off; RV2's − twice: IN− 3.75 V, D1 lit; RV1's − twice: 4.5 V, off
+  // (no warning: R1, to +5 V, is 1OUT's pull-up, #9274)
+  await s.act('Check Circuit', {}, () => c.check(), { changes: false, lines: ['Started : "Check Circuit" of bench.circ.json.', 'Process "Check Circuit" completed successfully'] });
+  // Try it: IN+ 2.5 V (RV1 at 50 %) not above IN− 3.5 V: 1OUT low, 1Y high, D1 lit; RV1's − twice (towards its end 1,
+  // +5 V): 3.5 V, the inputs equal: still low, D1 lit (#9275); RV1's − twice: 4.5 V, above: 1OUT let go and pulled up by
+  // R1, D1 off; RV2's − twice: IN− 4.5 V, equal again, D1 lit
   await s.act('Try it', {}, async () => {
     await page.click(`${ED} .circ-sim-btn`);
     await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
     await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=D1] .circ-led.lit`), [ED], { what: 'D1 lit', timeout: 20000 });
-  }, { changes: false, lines: [], ignore: [NO_PULLUP], expect: async () => same(await lit(), true, 'D1 with IN+ 2.5 V, IN− 2.75 V') });
-  for (const [id, on, pos] of [['RV1', false, '30 %'], ['RV2', true, '25 %'], ['RV1', false, '10 %']]) {
+  }, { changes: false, lines: [], expect: async () => same(await lit(), true, 'D1 with IN+ 2.5 V, IN− 3.5 V') });
+  for (const [id, on, pos] of [['RV1', true, '30 %'], ['RV1', false, '10 %'], ['RV2', true, '10 %']]) {
     await s.act(`${id}'s − twice`, { id }, async () => {
       for (let k = 0; k < 2; k++) await an.nudge(id, false);
       await page.waitFor((ed, i, p) => document.querySelector(`${ed} [data-id=${i}] .circ-an-val`)?.textContent === p, [ED, id, pos], { what: `${id} at ${pos}` });
       await page.waitFor((ed, o) => !!document.querySelector(`${ed} [data-id=D1] .circ-led.lit`) === o, [ED, on], { what: `D1 ${on ? 'lit' : 'off'}`, timeout: 20000 });
-    }, { changes: false, lines: [], ignore: [NO_PULLUP], expect: async () => same(await lit(), on, `D1 with ${id} at ${pos}`) });
+    }, { changes: false, lines: [], expect: async () => same(await lit(), on, `D1 with ${id} at ${pos}`) });
   }
   await s.act('Try it ✕', {}, async () => {
     await page.click(`${ED} .circ-simbar .try-close`);
     await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'stopped' });
-  }, { changes: false, lines: [], ignore: [NO_PULLUP] });
+  }, { changes: false, lines: [] });
 }, { timeout: 300000 });

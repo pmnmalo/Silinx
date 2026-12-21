@@ -577,7 +577,8 @@ folder, with `libraries` to choose among them.
   are a short circuit: the net is X.
 - **An IC reads its inputs as the real one:** a floating 74LS input reads high, a floating 4000 input reads X.
 - **Open collector outputs** drive a 0 or nothing: several on one net are a wired AND, which a pull-up makes 1 while
-  they are all off (with none, the check warns: the net floats).
+  they are all off (with none, the check warns: the net floats). A resistor to the supply's +, or a chain of them, is a
+  pull-up too.
 - **Contacts:** a button, a slide switch (its common to A while off, to B while on) and a DIP switch's levers join two
   nets while closed.
 - **The clock source** is an input like a switch, which Try it flips in real time at its frequency (0.1 to 50 Hz): the
@@ -684,7 +685,8 @@ From the Analog group too (#5384):
   triangle between its low and high levels at its frequency (0.1 Hz to 1 MHz), on OUT through 50 Ω; its COM is earthed,
   the circuit's GND. Through a resistor into a capacitor, a PWM's mean is its duty cycle times its high level: a simple
   DAC (its ripple the RC's). An LED on a PWM is drawn as bright as its mean current, as the eye sees it.
-- **An LM393:** two comparators, each output open collector (a pull-up on it): off while IN+ is above IN−, else low.
+- **An LM393:** two comparators, each output open collector (a pull-up on it, the Pull-up part or a resistor to +): off
+  while IN+ is above IN−, else low. Equal inputs (within 10 µV) give low.
 - **The Pmod DA2** (two DAC121S101) and **the Pmod AD1** (two AD7476A), their J1 a Pmod's pins on SPI and their J2 the
   analog pins, as the chips work: the DA2 takes 16 bits while SYNC is low, on SCLK's falling edges, MSB first (2 ignored,
   2 of power-down, the 12 of the code) and sets VOUT = VCC × code / 4096; the AD1 samples A0 and A1 as CS falls and puts
@@ -725,7 +727,8 @@ part or wire:
   parts on the same holes (a shield's pins on its board's header pins of the same name are its header, #6321); a label
   used twice or not a valid HDL name;
 - **warnings:** an IC input floating (and what it reads: "U1 pin 1 (1A) is floating: a 74LS input reads high", "… a
-  CMOS input reads X"; or while a contact is open: "floats while S1 is off"); an open collector output with no pull-up;
+  CMOS input reads X"; or while a contact is open: "floats while S1 is off"); an open collector output with no pull-up
+  (nor a resistor, or a chain of them, to the supply's +);
   an LED that can never light (its anode and cathode on the same net, or reversed between the rails), a display's
   common on the wrong rail; a shield on no board it fits; a part or a wire end
   that joins nothing; an IC whose gates are partly unused is not warned (their inputs unwired are the bench's habit),

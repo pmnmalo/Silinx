@@ -64,7 +64,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     const pins = headerPins(s.pins, defOf);
     if (pins.length > 1) say.err(`${pins.map(pinText).join(' and ')} are on the same ${s.holes.length ? `hole (${s.holes[0].name})` : 'point'} (${k})`, part(pins[1].part));
   }
-  checkNets(withDesignOutputs(m, nets, signals, modules), say);
+  checkNets(withDesignOutputs(m, nets, signals, modules), m, say);
   const driven = drivenNets(nets, m, say);
   // (the boards a cable joins, by the node each names, #6328: core/circuit-cables.js; a broker's MQTT links too, #6701)
   const cabled = new Set([...(m.cables ?? []), ...(m.parts ?? []).flatMap((p) => p.links ?? [])].flatMap((c) => [c.a, c.b]).map((e) => String(e).split('.')[0].toLowerCase()));
@@ -171,9 +171,26 @@ function withDesignOutputs(m, nets, signals, modules) {
   return { ...nets, nets: nets.nets.map((net) => (net.pins.some((q) => outs.has(`${q.part}.${q.n}`)) ? { ...net, pins: net.pins.map((q) => (outs.has(`${q.part}.${q.n}`) ? { ...q, dir: 'out' } : q)) } : net)) };
 }
 
+// the nets a resistor, or a chain of them, joins to the supply's + (#9274: an open collector's pull-up), or to a
+// pull-up's net: not past a net that is driven, the supply's − or an output's
+function resistorPulls(nets, m) {
+  const links = resistiveLinks(m, nets.pinNet), typeOf = new Map(m.parts.map((p) => [p.id, p.type]));
+  const stops = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || isSupply(q)));
+  const up = new Set(nets.nets.map((_, i) => i).filter((i) => {
+    const sup = netSupply(nets.nets[i]);
+    return (sup.vcc && !sup.gnd) || (!stops[i] && nets.nets[i].pins.some((q) => q.dir === 'weak' && partDef(typeOf.get(q.part))?.pulls?.[0]?.value === '1'));
+  }));
+  for (let size = -1; size !== up.size;) {
+    size = up.size;
+    for (const { a, b } of links) for (const [x, y] of [[a, b], [b, a]]) if (up.has(x) && !stops[y]) up.add(y);
+  }
+  return up;
+}
+
 // the nets: shorts of the supply, outputs on a rail or on each other (open collector outputs on one net: a wired AND)
-function checkNets(nets, { err, warn }) {
-  nets.nets.forEach((net) => {
+function checkNets(nets, m, { err, warn }) {
+  const pulledUp = resistorPulls(nets, m);
+  nets.nets.forEach((net, i) => {
     const sup = netSupply(net);
     // (three-state outputs, #4409: several on one net a bus; with a plain output or a rail, a short while one is enabled)
     const tris = net.pins.filter((q) => q.tri), outs = net.pins.filter((q) => q.dir === 'out' && !q.tri), ocs = net.pins.filter((q) => q.dir === 'oc');
@@ -182,7 +199,7 @@ function checkNets(nets, { err, warn }) {
     else if ((sup.vcc || sup.gnd) && outs.length) err(`Short circuit: ${outs.map(pinText).join(', ')} drive${outs.length > 1 ? '' : 's'} the supply's ${sup.vcc ? '+' : '−'} rail`, part(outs[0].part));
     else if (sup.vcc && ocs.length) err(`Short circuit: ${ocs.map(pinText).join(', ')} (open collector) on the supply's + rail: a short whenever ${ocs.length > 1 ? 'one is' : 'it is'} 0`, part(ocs[0].part));
     else if (outs.length > 1 || (outs.length && ocs.length)) err(`Short circuit: ${[...outs, ...ocs].map(pinText).join(' and ')} drive one net (a short whenever they differ)`, part([...outs, ...ocs][1].part));
-    else if (ocs.length && !net.pins.some((q) => q.dir === 'weak') && net.pins.some((q) => q.dir === 'in')) {
+    else if (ocs.length && !net.pins.some((q) => q.dir === 'weak') && !pulledUp.has(i) && net.pins.some((q) => q.dir === 'in')) {
       warn(`${ocs.map(pinText).join(', ')}: open collector with no pull-up: the net floats while ${ocs.length > 1 ? 'they are' : 'it is'} off (a 74LS input reads it high, an LED stays off)`, part(ocs[0].part));
     }
   });

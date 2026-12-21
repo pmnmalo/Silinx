@@ -19,6 +19,7 @@ import { createDht } from './circuit-dht.js';
 import { createUartRx } from './circuit-uart.js';
 import { onStep } from './circuit-parts.js';
 import { createDac121, createAd7476, dacOutput } from './circuit-pmod.js';
+import { COMPARATOR_TIE } from './circuit-analog-devices.js';
 
 /**
  * A device of a part, or null (another part): { ic, reads } (its state, as createCircuitSim's ics; the nets it reads).
@@ -133,9 +134,9 @@ export function evaluateDevice(ic, { powered, level, now, drive, wake, input, an
     ic.ad1.forEach((adc, k) => drive(ic.dout[k], on ? adc.step(lv(ic.cs), lv(ic.sck), analog.volts(ic.ain[k]), analog.volts(ic.vcc)).out : 'Z'));
     return true;
   }
-  if (ic.cmp) {   // (an output off while its IN+ is above its IN−, else low; unpowered: off)
+  if (ic.cmp) {   // (an output off while its IN+ is above its IN−, else low, equal inputs too, #9275; unpowered: off)
     const on = powered(ic);
-    for (const c of ic.cmp) drive(c.out, on && !(analog.volts(c.plus) > analog.volts(c.minus)) ? '0' : 'Z');
+    for (const c of ic.cmp) drive(c.out, on && !(analog.volts(c.plus) - analog.volts(c.minus) > COMPARATOR_TIE) ? '0' : 'Z');
     return true;
   }
   if (ic.lcd) {   // (its controller reset while unpowered; a write as E falls)
