@@ -12,7 +12,7 @@ In detail:
   folder's; never installed by Silinx), Program All, Program and the MCP's `program_board` with `device`; the refusal "a
   PIC24 is not programmed by Silinx yet" lifted, the Implement tree's Program enabled; `toolchain_info` says whether ipecmd
   is there. The Explorer's board is matched by its PKOB4: Microchip's vendor id, any product but its MCP2221A USB-UART's
-  (00dd). Tests: `test/pic24-program-server.test.js` (an ipecmd stand-in that logs its arguments), UI
+  (00dd). Tests: `test/program-pic24-server.test.js` (an ipecmd stand-in that logs its arguments), UI
   `test/ui/pic24-program.test.js`, in Portuguese too.
 - **The Explorer 16/32's Identify sign (#8492):** its PKOB4, picked by its serial number, holds the PIC24 in reset while
   ipecmd reads its id, then releases it (`-OL`): its program starts again, its LEDs and LCD with it; its flash untouched;
