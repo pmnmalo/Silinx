@@ -769,7 +769,7 @@ is C (#6647). Its device kind is `mcu:stm32`.
   once), at package-lock.json's version and SHA-512, and keeps its `gen/` in `~/.silinx/clang-arm/clang-arm-<version>`
   (`SILINX_CLANG_ARM_DIR` elsewhere) with the SHA-256 of its files, checked by every process that uses it (a file
   changed: downloaded again), as avr-gcc's and msp430-gcc's (`server/pinned-package.js`). Its console lines:
-  `clang-arm: downloading @silinx/clang-arm 22.1.0-5 (about 30 MB, once: clang and lld for the STM32s' C programs) from
+  `clang-arm: downloading @silinx/clang-arm 22.1.0-6 (about 30 MB, once: clang and lld for the STM32s' C programs) from
   npm's registry…`, then `… kept in <folder>.`; offline the first time, the build says so (connect to the Internet once).
 - **A new project with it** (New Project's Board Type STM32; the MCP's `new_project` with `board: nucleo-f401re` or
   `bluepill`) starts with a `main.c` that blinks the board's LED every half second, timed by SysTick.

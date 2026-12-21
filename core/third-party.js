@@ -336,7 +336,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "clang-arm",
-    "version": "22.1.0-5",
+    "version": "22.1.0-6",
     "license": "Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND ISC AND BSD-3-Clause",
     "url": "https://github.com/pmnmalo/clang-arm",
     "ported": true
