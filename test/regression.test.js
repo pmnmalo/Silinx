@@ -289,3 +289,16 @@ test('#8707 an item\'s least mutation score: its bench\'s mutation check on its 
   r = await run(10, 'tb_fail');
   assert.deepEqual(r.items.map(i => [i.done, i.why, i.mutation]), [[false, 'tb_fail FAILED', undefined]]);
 });
+
+test('#9297 an item\'s mutation check says each of its mutants (onMutant), and what it throws ends the run: Stop between two mutants', async () => {
+  const srcs = [{ path: 'src/cnt.v', lang: 'verilog', text: CNT_V }, { path: 'sim/tb.v', lang: 'verilog', text: PASS_V, role: 'sim' }];
+  const plan = { items: [{ id: 'count', module: 'cnt', what: 'x', method: 'directed', check: { bench: 'tb_cnt', mutation: 50 } }] };
+  const ctx = { srcs, benches: benchesOf(compile(srcs), f => f.startsWith('sim/')), files: new Map() };
+  let n = 0;
+  const r = await runRegression(plan, { ...ctx, onMutant: async () => { n++; } });
+  assert.equal(r.items[0].done, true);
+  assert.equal(n, 4);
+  n = 0;
+  await assert.rejects(runRegression(plan, { ...ctx, onMutant: async () => { n++; throw new Error('stopped'); } }), /^Error: stopped$/);
+  assert.equal(n, 1);
+});

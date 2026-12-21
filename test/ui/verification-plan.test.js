@@ -125,14 +125,21 @@ uiTest('#9297 Run Regression is a process: one at a time, its project not closed
   await page.openProject('RegOne');
   const kept = (name) => readWs(env, name, 'build/regression.json').catch(() => null);
   const errors = async () => (await page.consoleText()).split('\n').filter((l) => /^ERROR/.test(l));
-  // Stop: after the check going on, nothing kept
-  assert.equal(await page.eval(async () => {
-    const run = (await import('/js/regression-run.js')).regressionProcess();
-    await (await import('/js/implement.js')).stopProcesses();
-    return run;
-  }), null);
-  assert.ok((await page.consoleText()).split('\n').includes('Process stopped by the user.'));
-  assert.equal(await kept('RegOne'), null);
+  // Stop, as the run starts; then once its last (its only) check has ended, before its result is kept: nothing kept
+  // (the second one's place in the run by its check's line: two turns of the page's timers after it)
+  for (const late of [false, true]) {
+    assert.equal(await page.eval(async (l) => {
+      const { regressionProcess } = await import('/js/regression-run.js'), { stopProcesses } = await import('/js/implement.js'), { onLogLine } = await import('/js/console.js');
+      const off = onLogLine((line) => { if (l && line.startsWith('passed: tb_gates')) setTimeout(() => setTimeout(stopProcesses)); });
+      try {
+        const run = regressionProcess();
+        if (!l) stopProcesses();
+        return await run;
+      } finally { off(); }
+    }, late), null, late ? 'stopped after its last check' : 'stopped as it starts');
+    assert.equal(await kept('RegOne'), null);
+  }
+  assert.equal((await page.consoleText()).split('\n').filter((l) => l === 'Process stopped by the user.').length, 2);
   assert.deepEqual(await errors(), []);
   // another run, another project opened and the project closed during the run: refused
   const r = await page.eval(async () => {
