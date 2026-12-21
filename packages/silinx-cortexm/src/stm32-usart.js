@@ -4,8 +4,9 @@
 // set again) and leaves as its frame's bits on the TX pin (start, 8 or 9 data bits LSB first, parity in the last when PCE,
 // the stop bits), TC when the last frame ends with nothing waiting; each character sent is told (onTransmit: byte, time)
 // at its frame's end, a terminal's. One arrives as its bits on the RX pin (its falling start edge, each bit sampled at its
-// middle: FE when the stop bit is 0, PE when the parity is wrong) or from a terminal (receive: its frame's time later);
-// RXNE, and ORE when the last was not read. The interrupt: TXE·TXEIE, TC·TCIE, (RXNE or ORE)·RXNEIE.
+// middle: FE when the stop bit is 0, PE when the parity is wrong; with PCE, DR's MSB is the received parity bit) or from
+// a terminal (receive: its frame's time later); RXNE, and ORE when the last was not read. The interrupt: TXE·TXEIE,
+// TC·TCIE, (RXNE or ORE)·RXNEIE.
 //
 // Not modelled: the synchronous mode, LIN, IrDA, smartcard, the hardware flow control, DMA, the noise flag.
 import { Peripheral } from './stm32-periph.js';
@@ -136,7 +137,6 @@ export class Usart extends Peripheral {
       if (this.cr1 & PCE) {
         const ones = r.bits.reduce((a, b) => a + b, 0);
         if (((ones + ((this.cr1 & PS) ? 1 : 0)) & 1) !== 0) err |= PE;
-        byte &= (1 << (r.n - 1)) - 1;
       }
       this.received(byte, err);
       return;
@@ -153,12 +153,13 @@ export class Usart extends Peripheral {
     this.update();
   }
 
-  /** A character from a terminal: received a frame's time from now. */
+  /** A character from a terminal: received a frame's time from now (with PCE, its parity bit right in DR's MSB). */
   receive(byte) {
     const bit = this.bitCycles() || 1;
     const frame = (1 + ((this.cr1 & M) ? 9 : 8) + 1) * bit * this.soc.psPerCycle;
     const last = this.terminal.at(-1)?.at ?? this.soc.ps;
-    this.terminal.push({ byte: byte & 0xff, at: Math.max(last, this.soc.ps) + frame });
+    const data = this.frame(byte & 0xff).levels.slice(1).reduce((v, b, i) => v | (b << i), 0);
+    this.terminal.push({ byte: data, at: Math.max(last, this.soc.ps) + frame });
     this.soc.cpu.due = 0;   // (its next event asked again)
   }
 

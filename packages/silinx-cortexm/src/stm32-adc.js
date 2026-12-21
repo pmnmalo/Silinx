@@ -4,13 +4,14 @@
 // sampling time), SQR1-3 (the sequence: L + 1 channels), DR; the F4's common CCR (ADCPRE, TSVREFE). A conversion takes
 // its channel's sampling time plus 12.5 ADC clocks (the F1's: PCLK2 / ADCPRE in RCC's CFGR) or the resolution's bits
 // (the F4's: PCLK2 / ADCPRE in ADC_CCR); its value the channel's voltage against 3.3 V (an analog pin's, setAnalog;
-// else its logic level's), the temperature sensor's at 25 °C, VREFINT's; EOC after each conversion, its interrupt with
-// EOCIE; CONT starts the sequence again.
+// else its logic level's), the temperature sensor's at 25 °C, VREFINT's; EOC at the end of the sequence (the F4's after
+// each conversion with EOCS), its interrupt with EOCIE; CONT starts the sequence again.
 //
-// Not modelled: the injected channels, the analog watchdog, the external triggers, the dual modes, DMA.
+// Not modelled: the injected channels, the analog watchdog, the external triggers, the dual modes, DMA, the
+// overrun (the F4's OVR).
 import { Peripheral } from './stm32-periph.js';
 
-const EOC = 2, STRT = 0x10;
+const EOC = 2, STRT = 0x10, EOCS = 0x400;
 const VDDA = 3.3;
 const F1_SMP = [1.5, 7.5, 13.5, 28.5, 41.5, 55.5, 71.5, 239.5];
 const F4_SMP = [3, 15, 28, 56, 84, 112, 144, 480];
@@ -84,8 +85,8 @@ export class Adc extends Peripheral {
       if (this.conv.left > 1e-9) break;
       const c = this.conv;
       this.dr = this.value(c.seq[c.i]);
-      this.sr |= EOC;
       c.i++;
+      if (c.i >= c.seq.length || (this.soc.family === 'f4' && (this.cr2 & EOCS))) this.sr |= EOC;
       if (c.i >= c.seq.length) {
         if (this.cr2 & 2) { c.i = 0; c.left = this.cycles(c.seq[0]); } else this.conv = null;
       } else c.left = this.cycles(c.seq[c.i]);

@@ -705,6 +705,12 @@ is C (#6647). Its device kind is `mcu:stm32`.
 - **Its engine** is silinx-cortexm (`packages/silinx-cortexm`, `core/bench-sim-stm32.js`): the Cortex-M4F or the
   Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers, ADC, SPI1 and I2C1. The board gives
   the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue Pill's 8 MHz crystal.
+  They follow RM0008 and RM0368 (#9293), among others in:
+  - a USART receiving with parity: DR's most significant bit is the received parity bit (bit 7, or bit 8 with M);
+  - the ADC's scan mode: EOC and its interrupt at the end of the sequence, or after each conversion with the F4's EOCS
+    (the overrun, OVR, is not modelled);
+  - a timer whose ARR is lowered below its count with no preload (ARPE 0): it counts on to its maximum and wraps to 0
+    with no update event, then overflows at ARR; an ARR of 0 blocks it.
 - **Its buses** are its boards' SPI1 and I2C1 (the interfaces an SPI or I²C cable takes; the Nucleo's on its Arduino
   header's D13-D10 and D15-D14, the Blue Pill's on PA5-PA7 and PA4, PB6 and PB7).
   - **SPI1** is simulated as a master (#9039, `packages/silinx-cortexm/src/stm32-spi.js`), as RM0008 and RM0368 give it:
@@ -906,7 +912,9 @@ it needs the emulation.
   dsPIC33FJ32MC204 model) was weighed and is not used.
 - **The core:** the PIC24F's 24-bit instructions, W0–W15, the addressing modes, the interrupts.
 - **The Explorer 16/32's peripherals** (#5481): GPIO (the LEDs, the buttons), the Timers, UART, SPI, I²C, the ADC (the
-  potentiometer, the temperature sensor), the character LCD through the PMP, PPS.
+  potentiometer, the temperature sensor), the character LCD through the PMP, PPS. A UART's PERR and FERR are those of
+  the character at the top of its receive buffer, each read of UxRXREG bringing the next one's; either error raises the
+  UART's error interrupt (#9294).
 - **XC16**: Silinx's, Microchip's XC16 in WebAssembly (#7813), by default, on the local server, through the MCP and in
   the browser edition; or Microchip's, installed by the user like ISE, on the local server or in its Docker image on the
   ISE machine (#5482: compiling a PIC24 device's firmware, below).

@@ -1,6 +1,7 @@
 // silinx-pic24 - the UARTs, UART1 to UART6 (#5481, DS30010074 section 19): UxMODE (UARTEN, LPBACK, BRGH, PDSEL,
 // STSEL), UxSTA (UTXISEL, URXEN, UTXEN, UTXBF, TRMT, URXISEL, RIDLE, PERR, FERR, OERR, URXDA), the 4-deep transmit and
-// receive buffers, the baud from UxBRG (Fcy / (16 · (UxBRG + 1)), or / 4 with BRGH), each character's frame time
+// receive buffers (PERR and FERR those of the character at the top), the baud from UxBRG (Fcy / (16 · (UxBRG + 1)), or
+// / 4 with BRGH), each character's frame time
 // (start, 8 or 9 bits, parity, 1 or 2 stops), the receive, transmit and error interrupts as URXISEL and UTXISEL choose
 // them. A character leaves through onTransmit(byte, t) at its frame's end and, through PPS (pps.js), as its bits on
 // the UxTX pin; one arrives from outside by receive(byte) (a terminal's), or as its bits on the UxRX pin.
@@ -61,8 +62,9 @@ class Uart {
   }
   writeSta(v, old) {
     // OERR only cleared; UTXEN set: the transmit buffer empty, its interrupt
-    if (old & OERR && !(v & OERR)) this.rxq.length = 0;
+    const emptied = (old & OERR) !== 0 && !(v & OERR);
     this.setSta((v & ~OERR) | (old & v & OERR));
+    if (emptied) { this.rxq.length = 0; this.flags(); }
     if (v & UTXEN && !(old & UTXEN) && this.enabled) this.mcu.cpu.raise(this.irq.tx);
     if (!(v & UTXEN) && old & UTXEN) this.stopTx();
     this.line();
@@ -92,8 +94,7 @@ class Uart {
       if (!this.rxBusy) return;
       this.rxBusy = false;
       this.setSta(this.sta | RIDLE);
-      if (par && ones % 2 !== (pd === 2 ? 1 : 0)) this.setSta(this.sta | PERR);
-      this.receive(v, { framingError: !this.rxLevel() });
+      this.receive(v, { framingError: !this.rxLevel(), parityError: par && ones % 2 !== (pd === 2 ? 1 : 0) });
     });
   }
 
@@ -145,7 +146,7 @@ class Uart {
   }
 
   /** A character received (its frame ended now): to the receive buffer, or lost when it is full (OERR). */
-  receive(v, { framingError = false } = {}) {
+  receive(v, { framingError = false, parityError = false } = {}) {
     if (!this.enabled || !(this.sta & URXEN)) return false;
     if (this.sta & OERR) return false;
     if (this.rxq.length >= 4) {
@@ -153,22 +154,22 @@ class Uart {
       this.mcu.cpu.raise(this.irq.err);
       return false;
     }
-    this.rxq.push({ v: v & 0x1ff, ferr: framingError });
+    this.rxq.push({ v: v & 0x1ff, ferr: framingError, perr: parityError });
     // URXISEL 0x: a character; 10: 3 in the buffer; 11: 4
     const sel = (this.sta >> 6) & 3, n = this.rxq.length;
     if (sel < 2 || (sel === 2 && n === 3) || (sel === 3 && n === 4)) this.mcu.cpu.raise(this.irq.rx);
-    if (framingError) this.mcu.cpu.raise(this.irq.err);
+    if (framingError || parityError) this.mcu.cpu.raise(this.irq.err);
     this.flags();
     return true;
   }
 
-  // UxRXREG: the oldest character (FERR its own)
+  // UxRXREG: the oldest character (PERR and FERR the next one's then)
   read() {
     const c = this.rxq.shift();
     this.flags();
     return c ? c.v : this.mcu.get(this.base + RXREG);
   }
-  flags() { const top = this.rxq[0]; this.setSta((this.sta & ~FERR) | (top?.ferr ? FERR : 0)); }
+  flags() { const top = this.rxq[0]; this.setSta((this.sta & ~(PERR | FERR)) | (top?.perr ? PERR : 0) | (top?.ferr ? FERR : 0)); }
 
   reset() { this.stopTx(); this.rxq.length = 0; this.rxBusy = false; this.line(); }
 }

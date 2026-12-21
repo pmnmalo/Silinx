@@ -233,3 +233,102 @@ int main(void) {
   assert.deepEqual(got, [512, 256, 512, 256]);
   assert.deepEqual(soc.cpu.log, []);
 });
+
+test('#9293 regression: a scanned sequence\'s EOC and interrupt at its end only (the F4 with EOCS 0, the F1), after each conversion with EOCS 1', async () => {
+  const program = (f4, cr2) => `#include "stm32.h"
+volatile uint32_t got[8], n;
+void ${f4 ? 'ADC_IRQHandler' : 'ADC1_2_IRQHandler'}(void) { uint32_t d = ADC1->DR; if (n < 8) got[n] = d; n++; }
+int main(void) {
+  ${f4 ? 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN; GPIOA->MODER |= 0x3FUL;' : 'RCC->APB2ENR |= RCC_APB2ENR_IOPAEN; GPIOA->CRL &= ~0xFFFUL;'}   /* PA0-PA2: analog */
+  RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
+  ADC1->CR1 = (1UL << 8) | (1UL << 5);              /* SCAN, EOCIE */
+  ADC1->SQR1 = 2UL << 20;                           /* 3 conversions: IN0, IN1, IN2 */
+  ADC1->SQR3 = 0 | (1 << 5) | (2 << 10);
+  NVIC_EnableIRQ(${f4 ? 'ADC_IRQn' : 'ADC1_2_IRQn'});
+  ADC1->CR2 = ADC_CR2_ADON ${cr2};
+  ${f4 ? 'ADC1->CR2 |= ADC_CR2_SWSTART;' : 'ADC1->CR2 |= ADC_CR2_ADON;'}
+  for (;;) __WFI();
+}
+`;
+  for (const [part, cr2, want] of [['stm32f401re', '', [2048]], ['stm32f401re', '| ADC_CR2_EOCS', [1024, 512, 2048]], ['stm32f103c8', '', [2048]]]) {
+    const soc = await runC(part, program(part === 'stm32f401re', cr2));
+    soc.setAnalog('PA0', 0.8252); soc.setAnalog('PA1', 0.4126); soc.setAnalog('PA2', 1.65);
+    soc.runTo(1e9);
+    const n = soc.word('n');
+    assert.deepEqual(Array.from({ length: n }, (_, i) => soc.bus.read(soc.sym('got') + 4 * i, 4)), want, `${part} ${cr2}`);
+    assert.deepEqual(soc.cpu.log, []);
+  }
+});
+
+// a part with TIM2 (32 bits on the F4) and TIM3 (16) clocked, their registers written from here, at 1 MHz (PSC 15 of 16 MHz)
+const IDLE_TIM = `#include "stm32.h"
+int main(void) { RCC->APB1ENR |= RCC_APB1ENR_TIM2EN | RCC_APB1ENR_TIM3EN; for (;;) __WFI(); }
+`;
+const TIM2 = 0x40000000, TIM3 = 0x40000400;
+const T = { CR1: 0, SR: 0x10, EGR: 0x14, CNT: 0x24, PSC: 0x28, ARR: 0x2c };
+async function idleTimer(base, arr, cr1 = 0) {
+  const soc = await runC('stm32f401re', IDLE_TIM);
+  soc.runTo(1e8);
+  const reg = (r) => soc.bus.read(base + T[r], 4);
+  const set = (r, v) => soc.bus.write(base + T[r], 4, v);
+  const us = (n) => soc.runTo(soc.time + n * 1e6);
+  set('PSC', 15); set('ARR', arr); set('EGR', 1); set('SR', 0); set('CR1', 1 | cr1);
+  return { soc, reg, set, us };
+}
+
+test('#9293 regression: ARR lowered below the count (ARPE 0): the counter goes on to its maximum, wraps to 0 with no update event, then overflows at ARR', async () => {
+  const { soc, reg, set, us } = await idleTimer(TIM3, 50000);
+  us(1000.5);
+  assert.equal(reg('CNT'), 1000);
+  set('ARR', 500);
+  us(10);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [1010, 0], 'it counts on');
+  us(65535 - 1010);
+  assert.equal(reg('CNT'), 65535);
+  us(1);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [0, 0], 'wrapped, no update event');
+  us(500);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [500, 0]);
+  us(1);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [0, 1], 'the overflow at ARR');
+  // with ARPE the new ARR waits for the update event: no count past it
+  const p = await idleTimer(TIM3, 2000, 0x80);
+  p.us(1000.5);
+  p.set('ARR', 500);
+  p.us(1000);
+  assert.deepEqual([p.reg('CNT'), p.reg('SR') & 1], [2000, 0]);
+  p.us(1);
+  assert.deepEqual([p.reg('CNT'), p.reg('SR') & 1], [0, 1]);
+  p.us(501);
+  assert.equal(p.reg('CNT'), 0, 'the next period ARR + 1 = 501');
+  // centre-aligned (CMS 01), counting up: the same, up to the maximum
+  const c = await idleTimer(TIM3, 50000, 0x20);
+  c.us(1000.5);
+  c.set('ARR', 500);
+  c.us(10);
+  assert.deepEqual([c.reg('CNT'), c.reg('SR') & 1], [1010, 0]);
+  c.set('ARR', 1010);
+  c.us(10);
+  assert.deepEqual([c.reg('CNT'), c.reg('SR') & 1], [1000, 0], 'ARR written the count: it turns, no event');
+  assert.deepEqual([...soc.cpu.log, ...p.soc.cpu.log, ...c.soc.cpu.log], []);
+});
+
+test('#9293 regression: a 32-bit timer\'s ARR and CNT past 0x7FFFFFFF; a null ARR blocks the counter', async () => {
+  const { soc, reg, set, us } = await idleTimer(TIM2, 0xffffffff);
+  us(100.5);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [100, 0]);
+  set('CNT', 0xfffffff0);
+  us(15);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [0xffffffff, 0]);
+  us(1);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [0, 1], 'the overflow at ARR, the maximum');
+  set('SR', 0);
+  us(20);
+  set('ARR', 0);
+  us(50);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [20, 0], 'blocked');
+  set('ARR', 30);
+  us(10);
+  assert.deepEqual([reg('CNT'), reg('SR') & 1], [30, 0], 'counting again');
+  assert.deepEqual(soc.cpu.log, []);
+});

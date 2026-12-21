@@ -3,7 +3,8 @@
 //   - the counter: CR1's CEN, DIR, CMS (centre-aligned), OPM, ARPE, URS; PSC and ARR (both preloaded, ARR only with
 //     ARPE), CNT (16 bits, the F4's TIM2 and TIM5 32), counting the timer's clock (its APB's PCLK, × 2 when the APB's
 //     prescaler divides); the update event (an overflow, an underflow, EGR's UG; TIM1's after RCR + 1 of them): UIF, the
-//     preloaded registers loaded;
+//     preloaded registers loaded; the count overflows when it reaches ARR: past it (ARR lowered below CNT) it goes on to
+//     its maximum and wraps to 0 with no update event; a null ARR blocks it;
 //   - the channels: in output compare (CCMR's CCxS 00) a match of CNT and CCRx sets CCxIF and OCxREF follows OCxM
 //     (frozen, active, inactive, toggle on match, forced inactive or active, PWM mode 1 and 2; CCRx preloaded with OCxPE);
 //     its pin (CCER's CCxE, polarity CCxP; TIM1's only with BDTR's MOE) the reference; in input capture (CCxS 01, TIx) an
@@ -43,7 +44,7 @@ export class Timer extends Peripheral {
     this.update();
   }
 
-  get counting() { return (this.cr1 & CEN) !== 0; }
+  get counting() { return (this.cr1 & CEN) !== 0 && this.active.arr !== 0; }
   mode(ch) { return (this.ccmr[ch >> 1] >>> (8 * (ch & 1) + 4)) & 7; }
   isOutput(ch) { return ((this.ccmr[ch >> 1] >>> (8 * (ch & 1))) & 3) === 0; }
   preloaded(ch) { return ((this.ccmr[ch >> 1] >>> (8 * (ch & 1) + 3)) & 1) === 1; }
@@ -86,15 +87,19 @@ export class Timer extends Peripheral {
     if (this.cr1 & OPM) this.cr1 &= ~CEN;
   }
 
+  /** The count after CNT, from the maximum to 0. */
+  following() { return this.cnt === this.mask ? 0 : this.cnt + 1; }
+
   /** One count of the counter (the prescaler's output): its matches and update events handled. */
   count() {
     const arr = this.active.arr;
     let wrapped = false;
     if (this.centred()) {
-      if (this.up) { this.cnt++; if (this.cnt >= arr) { this.cnt = arr; this.up = false; wrapped = true; } } else { this.cnt--; if (this.cnt <= 0) { this.cnt = 0; this.up = true; wrapped = true; } }
+      if (this.up && this.cnt === arr) { this.up = false; this.cnt--; }   // (ARR lowered to the count, or CNT written ARR: no event)
+      else if (this.up) { this.cnt = this.following(); if (this.cnt === arr) { this.up = false; wrapped = true; } } else { this.cnt--; if (this.cnt <= 0) { this.cnt = 0; this.up = true; wrapped = true; } }
     } else if (this.down()) {
       if (this.cnt === 0) { this.cnt = arr; wrapped = true; } else this.cnt--;
-    } else if (this.cnt >= arr) { this.cnt = 0; wrapped = true; } else this.cnt = (this.cnt + 1) & this.mask;
+    } else if (this.cnt === arr) { this.cnt = 0; wrapped = true; } else this.cnt = this.following();
     if (wrapped && !(this.cr1 & UDIS)) {
       if (this.advanced && this.rep > 0) this.rep--;
       else { this.rep = this.active.rcr; this.updateEvent(false); }
@@ -114,7 +119,7 @@ export class Timer extends Peripheral {
   countsToEvent() {
     if (this.centred()) return 1;
     const arr = this.active.arr;
-    let n = this.down() ? this.cnt + 1 : arr - this.cnt + 1;
+    let n = this.down() ? this.cnt + 1 : (this.cnt > arr ? this.mask : arr) - this.cnt + 1;   // (past ARR: to the maximum)
     for (let ch = 0; ch < this.channels; ch++) {
       if (!this.isOutput(ch)) continue;
       const c = this.active.ccr[ch];
@@ -219,7 +224,7 @@ export class Timer extends Peripheral {
       case 0x14:
         if (value & UG) {
           this.pscCount = 0;
-          this.cnt = this.down() ? this.arr & this.mask : 0;
+          this.cnt = this.down() ? this.arr : 0;
           this.rep = this.rcr;
           this.updateEvent(!!(this.cr1 & URS));
         }
@@ -228,16 +233,16 @@ export class Timer extends Peripheral {
       case 0x18: this.ccmr[0] = value & 0xffff; break;
       case 0x1c: this.ccmr[1] = value & 0xffff; break;
       case 0x20: this.ccer = value & 0xffff; break;
-      case 0x24: this.cnt = value & this.mask; break;
+      case 0x24: this.cnt = (value & this.mask) >>> 0; break;
       case 0x28: this.psc = value & 0xffff; break;
       case 0x2c:
-        this.arr = value & this.mask;
+        this.arr = (value & this.mask) >>> 0;
         if (!(this.cr1 & ARPE)) this.active.arr = this.arr;
         break;
       case 0x30: this.rcr = value & 0xff; break;
       case 0x34: case 0x38: case 0x3c: case 0x40: {
         const ch = (off - 0x34) >> 2;
-        this.ccr[ch] = value & this.mask;
+        this.ccr[ch] = (value & this.mask) >>> 0;
         if (!this.preloaded(ch) || !this.isOutput(ch)) this.active.ccr[ch] = this.ccr[ch];
         break;
       }
