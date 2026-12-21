@@ -53,7 +53,8 @@ async function drawingOf(mod, project) {
 
 /** Run Regression: every check of the plan (`only`: those items' alone) and every other test bench; the result
  *  (runRegression's), or null when it did not start (the plan's problems, a save that failed) or was stopped. A process
- *  as an implementation (#9297): one at a time, its project not closed nor switched meanwhile, Stop after the check going on. */
+ *  as an implementation (#9297): one at a time, its project not closed nor switched meanwhile, Stop after the check or the
+ *  mutant going on. */
 export async function regressionProcess({ only = null } = {}) {
   if (!S.project) return null;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return null; }
@@ -87,13 +88,20 @@ async function runIt(project, only, job) {
   const files = await dataFiles(srcs, project);
   let run = null;
   const prove = async c => proveCheck(c, { srcs, run: run ??= await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone), drawingOf: mod => drawingOf(mod, project) });
-  // (each check's lines as it ends; the page breathes between two)
-  const onCheck = async c => {
-    for (const l of regressionLines({ checks: [c], items: [], counts: { passed: 0, failed: 0, timeout: 0, error: 0 } }).slice(0, -1)) log(l, kindOf(l));
+  // (the page breathes: a Stop pressed meanwhile ends the run)
+  const breathe = async () => {
     await new Promise(res => setTimeout(res, 0));
     if (job.stopped) throw STOPPED;
   };
-  const result = await runRegression(runPlan, { benches, srcs, files, prove, onCheck });
+  // (each check's lines as it ends; the page breathes between two)
+  const onCheck = async c => {
+    for (const l of regressionLines({ checks: [c], items: [], counts: { passed: 0, failed: 0, timeout: 0, error: 0 } }).slice(0, -1)) log(l, kindOf(l));
+    await breathe();
+  };
+  await breathe();
+  const result = await runRegression(runPlan, { benches, srcs, files, prove, onCheck, onMutant: breathe });
+  await breathe();   // (stopped after the last check: nothing kept either)
+  runState.currentJob = null;   // (its result being kept: nothing left to stop)
   const lines = regressionLines(result);
   // (after the checks' lines, logged as they ended: the plan's verdicts, the escapes', the counts)
   const from = ['The verification plan:', 'The escapes:'].map(t => lines.indexOf(t)).filter(i => i >= 0);

@@ -274,7 +274,7 @@ uiTest('About shows the version and the GitHub link', E, async (page) => {
   // elkjs 0.12: EPL-2.0 or GPL-3.0-or-later (#351)
   assert.ok(rows.includes(`elkjs|${THIRD_PARTY.find((c) => c.name === 'elkjs').version}|EPL-2.0 OR GPL-3.0-or-later`), rows.join('\n'));
   assert.ok(rows.some((r) => /^@codemirror\/view\|6\.[\d.]+\|MIT$/.test(r)), rows.join('\n'));
-  await page.key('Enter');
+  await page.key('Escape');   // (Enter: the components' list's, which has the focus, #9295)
   await page.waitNoDialog();
   // in Portuguese (#299)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -2345,8 +2345,8 @@ adds, edits and removes its items and its escapes (an item's fields as its metho
 plan's problem) and saves it, or saves it and runs the regression; and **Run Regression**, its report in the console
 (each check's lines as it ends, a failure an error, a check that did not finish or run a warning; the process completed,
 with warnings when an item is not done or a check did not finish, or failed). It is a process as an implementation is
-(#9297): one at a time, its project neither closed nor another one opened while it runs, Stop ending it after the check going
-on, with nothing kept. The MCP's `verification_plan` reads the plan (each item and escape with its last verdict, the plan's
+(#9297): one at a time, its project neither closed nor another one opened while it runs, Stop ending it after the check (or
+the mutant of an item's mutation check) going on, with nothing kept. The MCP's `verification_plan` reads the plan (each item and escape with its last verdict, the plan's
 problems as warnings) or writes it (`items`, `escapes`, each replacing its list, refused with the plan's problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 

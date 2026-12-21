@@ -138,10 +138,11 @@ function pointsOf(cov) {
 
 /** Every check of `plan` and of the project's test benches run, then each item's verdict. `ctx`: { benches (benchesOf),
  *  srcs (the simulation's sources), files, prove(check) (a proof's run: { status: proved | bounded | failed | timeout |
- *  error, messages }), onCheck(check, result) (after each), limits, now }. { checks: [{ ...check, status, endedNs,
+ *  error, messages }), onCheck(check, result) (after each), onMutant(m) (after each mutant of an item's mutation check: both awaited, what
+ *  they throw ends the run, #9297), limits, now }. { checks: [{ ...check, status, endedNs,
  *  messages, coverage: { summary, totals } }], items: [{ id, module, method, done, why }], escapes: [{ id, module, foundBy, date,
  *  cause, kept, why }], counts }. */
-export async function runRegression(plan, { benches, srcs, files, prove, onCheck, limits, now } = {}) {
+export async function runRegression(plan, { benches, srcs, files, prove, onCheck, onMutant, limits, now } = {}) {
   const checks = [];
   const points = new Map();
   for (const c of regressionChecks(plan, benches)) {
@@ -164,7 +165,7 @@ export async function runRegression(plan, { benches, srcs, files, prove, onCheck
   for (const it of plan.items || []) {
     const mine = checks.filter(c => c.items.includes(it.id));
     // (a least mutation score: its bench's mutation check on the item's module, once its bench passes, #8707)
-    const mutation = it.check?.mutation != null && mine.length && mine.every(c => c.status === 'passed') ? await mutationOf(it, mine[0], { srcs, files }) : null;
+    const mutation = it.check?.mutation != null && mine.length && mine.every(c => c.status === 'passed') ? await mutationOf(it, mine[0], { srcs, files, onMutant }) : null;
     items.push({ id: it.id, module: it.module, method: it.method, ...itemVerdict(it, mine, points, mutation), ...(mutation ? { mutation } : {}) });
   }
   // (each escape kept when its test passes: the bug has not come back)
@@ -180,8 +181,8 @@ export async function runRegression(plan, { benches, srcs, files, prove, onCheck
 
 // an item's mutation check (its bench, its first seed's, on its module): { min, score (%), killed, live, survived (the
 // first 5: 'file:line: change (kind)'), error }
-async function mutationOf(it, c, { srcs, files }) {
-  const r = await mutationCheck({ srcs, bench: c.bench, module: it.module, seed: c.seed, timeNs: c.timeNs, end: c.end, files });
+async function mutationOf(it, c, { srcs, files, onMutant }) {
+  const r = await mutationCheck({ srcs, bench: c.bench, module: it.module, seed: c.seed, timeNs: c.timeNs, end: c.end, files, onMutant });
   const live = r.counts.killed + r.counts.survived;
   const surv = r.mutants.filter(m => m.status === 'survived').slice(0, 5).map(m => `${r.file}:${m.line}: ${mutantChange(m)} (${m.kind})`);
   return { min: it.check.mutation, score: r.score == null ? null : Math.round(100 * r.score), killed: r.counts.killed, live, survived: surv, ...(r.error ? { error: r.error } : {}) };
