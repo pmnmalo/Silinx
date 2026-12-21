@@ -17,6 +17,10 @@ export const FUNCTION_GENERATOR = {
   size: { x0: -3.6, y0: -3.4, x1: 4.6, y1: 0.4 },
 };
 export const GENERATOR_OHMS = 50;
+/** A comparator's inputs closer than this (V) are equal (#9275): the solved voltages of two equal inputs differ by
+ *  rounding (1e-15 V) and by the solver's leakage to the ground (6 µV on a 10 MΩ potentiometer), which changes as the
+ *  output switches; an LM393's own offset is some mV. */
+export const COMPARATOR_TIE = 1e-5;
 /** An LM393 (DIP-8): 1OUT, 1IN−, 1IN+, GND, 2IN+, 2IN−, 2OUT, VCC. */
 export const LM393 = {
   type: 'lm393', title: 'Dual comparator (LM393)', kind: 'analog', prefix: 'U', marking: 'LM393', dip: 8, tpd: 300,

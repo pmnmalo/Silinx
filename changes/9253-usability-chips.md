@@ -3,8 +3,7 @@ In detail:
 - **Usability: a comparator, a module as a chip, Implement in… and an FPGA's oscilloscope (#9253, area D):**
   - `test/usability/circuit-analog.test.js` draws two potentiometers into an LM393, its output pulled up into a 7404 that
     lights an LED: the parts placed, their values set in the Properties, fifteen wires, Check Circuit, then Try it, the
-    LED followed as each potentiometer is turned past the other. Check Circuit's false "no pull-up" warning is left out
-    by name (#9274), and no step makes the comparator's inputs equal (#9275).
+    LED followed as each potentiometer is turned to the other's voltage and past it (#9274, #9275).
   - `test/usability/circuit-chips.test.js`, a new session:
     - a Circuit project made from traffic-circuit, its crossing a chip on the breadboard: in Try it the lamps are always
       the truth table's for the phase shown, with a request and at night (the phases' length is left out: #9276);
