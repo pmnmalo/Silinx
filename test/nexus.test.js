@@ -96,7 +96,7 @@ for (const [spec, pdc, size, id, [cells, seio, vcc]] of [[NX40, PINS_BG400, 8078
     assert.equal(bit.length, size);
     assert.equal(idcode(bit), id);
     // (read whole as before it programs a board: every CRC of prjoxide's, a bit changed found)
-    assert.deepEqual([checkNexusBit(bit).idcode, checkNexusBit(bit).size], [parseInt(id, 16), size]);
+    assert.deepEqual([checkNexusBit(bit).idcode, checkNexusBit(bit).size], [id, size]);
     const damaged = Buffer.from(bit);
     damaged[size >> 1] ^= 4;
     assert.throws(() => checkNexusBit(damaged), /^Error: the bitstream is damaged \(/);

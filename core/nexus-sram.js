@@ -28,7 +28,7 @@ export async function loadNexusSram(port, bit, { programmer, fail, ours, idcode 
     await port.setClock(1);
     const chain = new Chain(port);
     await ours(() => chain.init());
-    const fpga = chain.devices.find(d => d.kind === 'fpga' && /^(lifcl|lfd2nx)/.test(d.name));
+    const fpga = chain.devices.find(d => /^(lifcl|lfd2nx)/.test(d.name));
     if (!fpga) fail(`no CrossLink-NX / Certus-NX FPGA on the JTAG chain (found ${chain.devices.map(d => d.name).join(', ') || 'nothing'})`);
     log(`JTAG chain: ${[...chain.devices].reverse().map(d => d.name.toUpperCase()).join(' → ')}`);
     if (idcode != null && (fpga.idcode >>> 0) !== (idcode >>> 0)) fail(`the board's FPGA is a ${fpga.name.toUpperCase()} (IDCODE ${idHex(fpga.idcode)}), the bitstream is for ${idHex(idcode)}`);
