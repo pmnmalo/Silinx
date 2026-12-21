@@ -45,7 +45,7 @@ model and elkjs: it belongs to the IDE although it lives in `core/fpga/`), the U
 
 - `npm run check:open-flow` (`scripts/check-open-flow.mjs`): the open flow's `.bit` against ISE's, byte for
   byte, and ISE's DRC; it runs the research command line `packages/silinx-fpga/research/s3e-route/open-flow.mjs`.
-- The ISE workflow (nightly, `ise.yml`) and the quality comparison (weekly, `quality.yml`,
+- The ISE workflow (nightly, `ise.yml`; the Vivado tests, `test/vivado/`, in its Wednesday run, #9222) and the quality comparison (weekly, `quality.yml`,
   `test/designs-corpus/compare-ise.mjs`) on the self-hosted runner.
 - The Yosys update (`yosys-update.yml`, `scripts/yosys-update-report.mjs`): the open flow's size and speed with
   the new Yosys against the base's.

@@ -4,6 +4,9 @@ name: ISE
 # ISE's DRC clean, the whole ISE flow through the REST API), and the tests of the real compilers (XC16 and
 # arm-none-eabi-gcc, #6019), on a self-hosted runner: a machine with the ISE Docker image (xilinx/ise:14.7) and the
 # compilers' (silinx/xc16:2.10, silinx/arm-none-eabi:12.2), registered to this repository with the label "ise".
+# Once a week, Wednesday's run, the Vivado tests too (test/vivado/*.test.js, #9222: the examples built by AMD Vivado ML
+# Standard on the 7-series boards), after the ISE tests, with Vivado's Docker image on the same machine: a job of this
+# workflow, so the runner's guards and its window (#482) stay as they are.
 #
 # The repository is public: this workflow runs only code already on main (nightly, and by hand:
 # Actions ▸ ISE ▸ Run workflow), never a pull request's, and no other workflow may target the "ise"
@@ -12,8 +15,16 @@ name: ISE
 # name and address are not written anywhere: the runner reaches GitHub, not the other way round.
 on:
   schedule:
-    - cron: '47 21 * * *'     # after the nightly (21:17 UTC)
+    # after the nightly (21:17 UTC); Wednesday's own line, the night the Vivado tests run too (#9222: far from
+    # Saturday's Quality comparison, which takes the runner until Monday or Tuesday)
+    - cron: '47 21 * * 0-2,4-6'
+    - cron: '47 21 * * 3'
   workflow_dispatch:
+    inputs:
+      vivado:
+        description: The Vivado tests too, after the ISE tests (many hours: every example on every 7-series board)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -67,9 +78,68 @@ jobs:
           SILINX_TEST_COMPILERS: docker
         run: node --test --test-reporter=spec test/reactive-pic24.test.js test/try-c-pic24.test.js test/zynq-ps-compile.test.js test/examples-compilers.test.js test/xc16-pic24-oracle.test.js
 
+  # whether the Vivado tests run (#9222), on GitHub's runner: by hand when asked; scheduled, on Wednesday's run only,
+  # when one of their inputs (the examples, the HDL and XDC Silinx writes for them, server/vivado*.js, the tests and
+  # their helpers) changed in the week since the last Wednesday
+  vivado-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          VIVADO: ${{ github.event.inputs.vivado }}
+        run: |
+          inputs='core/ server/ examples/ test/vivado/ test/vivado-examples-config.mjs test/ise-examples-config.mjs test/examples-lib.mjs test/examples-sv-lib.mjs package.json package-lock.json .github/workflows/ise.yml'
+          if [ "$EVENT" = workflow_dispatch ]; then
+            if [ "$VIVADO" = true ]; then run=true; why='asked for by hand'; else run=false; why='not asked for by hand'; fi
+          elif [ "$SCHEDULE" != '47 21 * * 3' ]; then
+            run=false; why="the nightly run ($SCHEDULE): the Vivado tests run on Wednesdays"
+          else
+            # shellcheck disable=SC2086
+            last=$(git log --since='7 days ago' --format=%h -1 -- $inputs)
+            if [ -n "$last" ]; then run=true; why="their inputs changed this week ($last)"; else run=false; why='none of their inputs changed this week'; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Vivado tests: $run, $why" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  vivado:
+    # after the ISE tests, whatever they did: Vivado alone on the machine (8 GB), one example after another; never from a
+    # fork, scheduled or by hand, on main only (#482)
+    needs: [ise, vivado-changes]
+    if: ${{ !cancelled() && needs.vivado-changes.outputs.run == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.repository_id == '1407836659' && github.ref == 'refs/heads/main' }}
+    runs-on: [self-hosted, ise]
+    timeout-minutes: 1200
+    permissions:
+      contents: read
+    env:
+      SILINX_VIVADO_TESTS: '1'
+      SILINX_ISE_HOST: local    # Vivado's Docker image on the runner itself
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          npm-cache: false
+      - name: Docker and Vivado's image
+        run: docker image inspect --format '{{.Id}} {{.Size}}' "${SILINX_VIVADO_IMAGE:-xilinx/vitis-hls:2025.2}"
+      # one test file at a time (--test-concurrency=1): Vivado's builds never two at once
+      - name: Vivado tests
+        run: node --test --test-concurrency=1 --test-reporter=spec test/vivado/*.test.js
+
   # a failed job is an issue (#251): .github/workflows/failure-report.yml
   report:
-    needs: [changes, ise]
+    needs: [changes, ise, vivado-changes, vivado]
     if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     uses: ./.github/workflows/failure-report.yml
     permissions:
