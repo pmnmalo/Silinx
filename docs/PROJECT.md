@@ -904,6 +904,24 @@ any other, though a case-insensitive disk (macOS, Windows) and the browser editi
 case-sensitive disk that holds both they are two folders. A file is never removed by a name that another file answers
 to, and one that Undo or Redo removes goes to the workspace's `.trash` (the browser's own storage has none).
 
+## Files changed outside Silinx
+
+The open project's files changed on the disk by another program (an editor, Git, a sync client, the MCP server), in both
+editions: the local server (#2843) and the browser edition with its projects in a workspace folder (#9301; its own
+storage, which no other program writes, tells nothing). The folder is looked at twice a second, a big project's less often:
+
+- the change is said in the console ("Changed outside Silinx: …"), the Design pane read again, an open document with no
+  changes of its own reloaded, one whose file was deleted closed;
+- a document with changes not saved yet asks *File Changed on Disk*: *Keep the Editor's* or *Load from Disk*; it is not
+  saved from the moment the change is told until it is answered;
+- `silinx.json` changed by the page and outside is merged, the page's change winning where both changed the same thing
+  (#4726); in the browser edition, one left not valid JSON outside is not written over, an ERROR saying so;
+- Silinx's own writes are never told.
+
+The browser edition also compares the disk with the text the writer knew at every write of a file of the project (not of
+`build/`): another one there is told and the write refused, as with an `If-Match` below; the next one, the change known, is
+made. A rename onto a file made outside meanwhile is refused.
+
 ## HTTP API (server/)
 
 All under `/api`. JSON in/out. Errors: `{ error: "message" }` with 4xx/5xx.
@@ -925,7 +943,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/rename | `{ from, to }` a file or folder renamed, its entries in the project -> the project json |
 | DELETE | /projects/:p/file?path=... | delete file (and remove from files list) -> `{ ok, trashed? }` (`&trash=1`: Delete File / Delete Folder, into the workspace's `.trash`, #3364) |
 | GET | /projects/:p/sources | `[{ path, lang, role, text }]` all HDL sources (for the in-browser compiler) |
-| GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843) |
+| GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843); the browser edition tells its page the same of a project in a workspace folder (Files changed outside Silinx, above) |
 | GET | /templates | the examples' names, in the interface's order (`core/examples.js`; the multi-device ones only where benches of several devices are on) |
 | GET | /templates/:name/files | `{ project, files }`: an example's silinx.json and its files' texts (#2826) |
 | GET | /workspace | `{ folder, source, changeable }`: where the projects are kept (#1297; the Start page's Where Projects Are Kept); `source` `environment` (`SILINX_WORKSPACE`: `changeable` false), `chosen` (config.json's) or `default` (#8876) |

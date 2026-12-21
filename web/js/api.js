@@ -1,7 +1,7 @@
 // Thin REST client for the Silinx server.
 
 import { prefKey } from './prefs.js';
-import { mergeDescription } from '../../core/project-desc-merge.js';
+import { revisionedSaves } from '../../core/project-desc-merge.js';
 import { VERSION } from '../../core/version.js';
 import { toBase64 } from '../../core/base64.js';
 
@@ -96,37 +96,15 @@ async function req(method, url, body, { text = false, bytes = false, headers = {
   return tagged ? { body: out, etag: r.headers.get('ETag') } : out;
 }
 
-// a project's description as the page read or wrote it last, and its revision (#4726): written back over that revision
-// only (If-Match); refused (412: changed meanwhile by the MCP server or another tab), the page's change is merged into
-// the current one (core/project-desc-merge.js) and written again, and the description the caller sent becomes it
-const bases = new Map();
-const baseKey = name => String(name).toLowerCase();
-const keepBase = (name, etag, pj) => { if (etag && pj && typeof pj === 'object') bases.set(baseKey(name), { etag, pj: structuredClone(pj) }); };
-// (the caller's object made the one written: a caller that keeps its own S.project keeps the others' changes too)
-function becomes(pj, saved) {
-  for (const k of Object.keys(pj)) if (k !== 'fileTree' && !(k in saved)) delete pj[k];
-  Object.assign(pj, saved);
-}
+// (a project's description written over the revision the page read only, #4726: core/project-desc-merge.js)
+const saves = revisionedSaves(async (name, body, etag) => {
+  const r = await req('PUT', `/api/projects/${enc(name)}`, body, { tagged: true, headers: etag ? { 'If-Match': etag } : {} });
+  return { saved: r.body, etag: r.etag };
+});
 async function readProject(name) {
   const { body, etag } = await req('GET', `/api/projects/${enc(name)}`, undefined, { tagged: true });
-  keepBase(name, etag, body);
+  saves.read(name, etag, body);
   return body;
-}
-async function saveProject(name, pj) {
-  let body = pj;
-  for (let k = 0; ; k++) {
-    const base = bases.get(baseKey(name));
-    try {
-      const { body: saved, etag } = await req('PUT', `/api/projects/${enc(name)}`, body, { tagged: true, headers: base ? { 'If-Match': base.etag } : {} });
-      keepBase(name, etag, saved);
-      if (body !== pj) becomes(pj, saved);
-      return saved;
-    } catch (e) {
-      if (e.status !== 412 || !e.project || !base || k >= 4) throw e;
-      body = mergeDescription(base.pj, body, e.project);
-      keepBase(name, e.etag, e.project);
-    }
-  }
 }
 
 const enc = encodeURIComponent;
@@ -146,7 +124,7 @@ export const api = {
   exampleFiles: name => req('GET', `/api/templates/${enc(name)}/files`),
   createProject: p => req('POST', '/api/projects', p),
   project: readProject,
-  saveProject,
+  saveProject: saves.save,
   trustProject: name => req('POST', `/api/projects/${enc(name)}/trust`),
   deleteProject: name => req('DELETE', `/api/projects/${enc(name)}`),
   renameProject: (name, to) => req('POST', `/api/projects/${enc(name)}/rename-project`, { to }),   // (Rename Project…, #4641)
