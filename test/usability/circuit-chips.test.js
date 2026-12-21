@@ -2,9 +2,9 @@
 // through them (docs/user/en/circuits-reference.md's Implement in…, docs/user/en/examples.md, #7044, #7196, #5383).
 // traffic-circuit made a Circuit project through New Project: its top module, the crossing, a chip on a breadboard with
 // its clocks, switches and lamps; Check Circuit; Try it: its lamps the truth table's for the phase its LEDs show at every
-// look, the pedestrians' green never with the cars' green or yellow; its request on: every phase of the cycle; off: the
-// cars' green again; its night mode: the yellow flashing alone. A Basys2 project's bench module made by Add Source, its
-// chip placed from the Parts panel and wired to the board's Pmod pins, Implement in… refused while a pin is unwired,
+// look, the pedestrians' green never with the cars' green or yellow; its request on: every phase of the cycle in turn, 4 s
+// each (#9276); off: the cars' green kept; its night mode: the yellow flashing alone. A Basys2 project's bench module
+// made by Add Source, its chip placed from the Parts panel and wired to the board's Pmod pins, Implement in… refused while a pin is unwired,
 // then done, its refusal gone: the chip off the bench, its ports in the constraints, the module in the device. The
 // blinky-fpga example's Try it: its box's oscilloscope on the display's anode an(0), its time base turned up to 1 ms a
 // division: 250 Hz, a quarter of the time low. After every step the project's state, the Errors and Warnings tabs and the
@@ -37,20 +37,20 @@ const LEDS = { 'phase[0]': 'D1', 'phase[1]': 'D2', 'phase[2]': 'D3', car_r: 'D4'
 /** What the bench's LEDs show: { phase, car_r, … } ('1' lit). */
 const shown = (page) => page.eval((ed, leds) => Object.fromEntries(Object.entries(leds).map(([k, id]) => [k, document.querySelector(`${ed} [data-id=${id}] .circ-led.lit`) ? '1' : '0'])), ED, LEDS)
   .then((x) => ({ phase: parseInt(`${x['phase[2]']}${x['phase[1]']}${x['phase[0]']}`, 2), ...Object.fromEntries(LAMPS.map((l) => [l, x[l]])) }));
-/** Looks at the lamps every 100 ms for `ms`: the phases seen; an error at a look whose lamps are not its phase's, or show
- *  the pedestrians' green with the cars' green or yellow. */
+/** Looks at the lamps every 100 ms for `ms`: the phases seen and when each was first (ms); an error at a look
+ *  whose lamps are not its phase's, or show the pedestrians' green with the cars' green or yellow. */
 async function watch(page, ms, { until = null } = {}) {
-  const seen = [], yellow = new Set();
+  const seen = [], since = [], yellow = new Set();
   for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(100)) {
     const x = await shown(page), may = lampsOf(x.phase);
     const bad = LAMPS.filter((l) => !may[l]?.has(x[l]));
     if (x.phase > 6 || bad.length) throw new Error(`phase ${x.phase} with ${JSON.stringify(x)}: ${bad.join(', ')} not its own`);
     if (x.walk_g === '1' && (x.car_g === '1' || x.car_y === '1')) throw new Error(`the pedestrians' green with the cars' green or yellow: ${JSON.stringify(x)}`);
-    if (seen.at(-1) !== x.phase) seen.push(x.phase);
+    if (seen.at(-1) !== x.phase) { seen.push(x.phase); since.push(Date.now()); }
     if (x.phase === 6) yellow.add(x.car_y);
-    if (until?.(x)) break;
+    if (until?.(x, seen)) break;
   }
-  return { seen, yellow };
+  return { seen, since, yellow };
 }
 const flip = (page, id) => page.click(`${ED} [data-id=${id}] .circ-sw-slot`);
 
@@ -71,16 +71,21 @@ uiTest('usability: a module as a chip: traffic-circuit\'s crossing on the breadb
     await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=D6] .circ-led.lit`), [ED], { what: 'the cars\' green', timeout: 30000 });
     w = await watch(page, 2000);
   }, { changes: false, lines: [], expect: () => same(w.seen, [0], 'the cars\' green, no request') });
-  // (its request: the cycle, each phase in turn; #9276: its phases a few clock cycles each, not 4 seconds, the timer's tick a
-  // 2 Hz square wave: every phase seen, its lamps its own)
-  await s.act('req on', { id: 'S1' }, async () => { await flip(page, 'S1'); w = await watch(page, 6000); }, {
-    changes: false, lines: [], expect: () => same([...new Set(w.seen)].sort(), [0, 1, 2, 3, 4, 5], 'every phase of the cycle'),
+  // (its request: the cycle, each phase in turn, to the cars' green again; #9276: the timer's tick a pulse a second, each
+  // whole phase 4 s of real time, the first one cut by when the request came; a second either way for a busy computer)
+  await s.act('req on', { id: 'S1' }, async () => { await flip(page, 'S1'); w = await watch(page, 45000, { until: (x, seen) => seen.length > 1 && x.phase === 0 }); }, {
+    changes: false, lines: [], expect: () => {
+      same(w.seen, [0, 1, 2, 3, 4, 5, 0], 'every phase of the cycle, in turn');
+      const lasts = w.since.slice(2).map((t, k) => (t - w.since[k + 1]) / 1000);
+      if (lasts.some((t) => Math.abs(t - 4) > 1)) throw new Error(`the phases 1 to 5 last ${lasts.join(', ')} s, not 4 s each`);
+    },
   });
+  // (off in the cars' green: kept past its 4 s; on a busy computer the next cycle may have started, run to its end first)
   await s.act('req off', { id: 'S1' }, async () => {
     await flip(page, 'S1');
-    await watch(page, 5000, { until: (x) => x.phase === 0 });
-    w = await watch(page, 1500);
-  }, { changes: false, lines: [], expect: () => same(w.seen, [0], 'the cars\' green again, and kept') });
+    await watch(page, 30000, { until: (x) => x.phase === 0 });
+    w = await watch(page, 6000);
+  }, { changes: false, lines: [], expect: () => same(w.seen, [0], 'the cars\' green kept') });
   await s.act('night on', { id: 'S2' }, async () => {
     await flip(page, 'S2');
     await watch(page, 5000, { until: (x) => x.phase === 6 });

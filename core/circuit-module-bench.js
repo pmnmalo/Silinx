@@ -4,7 +4,9 @@
 // test it and emulate it): a full breadboard and its supply (core/circuit-templates.js boards), the project's top module
 // as a chip of its own (its module part, #6839: a DIP across the board's middle) and, wired to its pins with jumpers
 // (core/circuit-assemblies.js bench), on its left what drives its inputs, on its right what shows its outputs:
-//   - a clock on a clock input (clk), a slower one on a tick or a step (an enable that paces the design);
+//   - a clock on a clock input (clk), a slower one on a tick or a step (an enable that paces the design), through a 7474
+//     that makes each of its periods a pulse of one clock cycle (#9276), as an FPGA's clock divider does: the design counts
+//     it once (a design with no clock input: the slower clock itself);
 //   - a push button on a reset or a command (rst, start, enter, clear, btn…), from + and pulled down: a 1 while pressed;
 //   - a logic switch on each bit of the other inputs (sw[0]…);
 //   - a 7447 and a common anode display on a 4-bit BCD output (tenths, secs, a digit's count), its segments pulled up;
@@ -25,9 +27,23 @@ const SLOW = /^(tick|step|pace|slow|en_?tick)$/i;
 const PRESS = /^(btn|buttons?|keys?|push|rst|reset|start|stop|enter|clear|clr|go|load)$/i;
 const BCD = /^(tenths|hundredths|secs?|seconds|mins?|minutes|hours?|units|tens|digit\d*|bcd\w*|count)$/i;
 /** The clocks' frequencies (Hz): a clock input's, a tick's (core/circuit-parts.js CLOCK_HZ). */
-export const BENCH_HZ = Object.freeze({ clk: 50, tick: 2 });
+export const BENCH_HZ = Object.freeze({ clk: 50, tick: 1 });
 const COLS = 63;   // (a full breadboard's)
 
+/**
+ * A 7474 in row f from column `col` that makes the slow clock `slow` a pulse of one cycle of `clk` (#9276); the pin of its
+ * pulse. While slow is low both flip-flops are cleared (so the pulse is 0 from the start); at clk's first edge with it
+ * high 2Q takes 1Q̅, still 1, as 1Q goes to 1; at the next one 2Q takes the 0.
+ */
+function onePulse(b, col, label, slow, clk) {
+  const U = b.put('7474', `f${col}`, { label });
+  b.power(U);
+  b.link(slow, `${U}.1`, 'yellow'); b.link(`${U}.1`, `${U}.13`, 'yellow');   // (1CLR̅, 2CLR̅)
+  b.link(clk, `${U}.3`, 'yellow'); b.link(`${U}.3`, `${U}.11`, 'yellow');   // (1CLK, 2CLK)
+  for (const n of [2, 4, 10]) b.link(`${U}.${n}`, '+');   // (1D high; 1PRE̅, 2PRE̅ inactive)
+  b.link(`${U}.6`, `${U}.12`);   // (1Q̅ to 2D)
+  return `${U}.9`;
+}
 
 /**
  * The bench of a Circuit project made from an example: `mod` its top module ({ name, ports: [{ name, dir, width }] },
@@ -51,6 +67,8 @@ export function moduleBenchModel(mod, file = '', { lang = 'vhdl' } = {}) {
   }
 }
 
+const fits = (columns) => { if (columns > COLS) throw new Error(`its ports take ${columns} columns, a full breadboard has ${COLS}`); };
+
 function build(mod, def, lang) {
   // (a port's bits, its pins' names, lsb first: sw[0], sw[1]…)
   const bitsOf = (p) => def.pins.filter((q) => q.port === p.name).sort((x, y) => (x.bit ?? 0) - (y.bit ?? 0)).map((q) => q.name);
@@ -59,13 +77,14 @@ function build(mod, def, lang) {
   const kinds = { clock: 0, button: 0, switch: 0, display: 0, led: 0 };
   // the inputs, in row a from the left: their signals, by the chip's pin each drives
   let col = 2;
-  const drive = [];
+  const drive = [], slow = [];
+  const clocked = ins.some((p) => (p.width ?? 1) === 1 && CLOCK.test(p.name));
   for (const p of ins) {
     for (const bit of bitsOf(p)) {
       const one = (p.width ?? 1) === 1;
       if (one && (CLOCK.test(p.name) || SLOW.test(p.name))) {
         const id = b.put('clock', `a${col}`, { label: bit, hz: CLOCK.test(p.name) ? BENCH_HZ.clk : BENCH_HZ.tick });
-        drive.push([`${id}.out`, bit]); kinds.clock++; col += 2;
+        (clocked && !CLOCK.test(p.name) ? slow : drive).push([`${id}.out`, bit]); kinds.clock++; col += 2;
       } else if (one && PRESS.test(p.name)) {
         drive.push([button(b, col, bit, true), bit]); kinds.button++; col += 5;
       } else {
@@ -73,9 +92,12 @@ function build(mod, def, lang) {
       }
     }
   }
-  // the chip, across the board's middle, its pin 1 (its first input) in row f
-  const at = col + 1, U = b.put(def.type, `f${at}`, { label: mod.name });
+  // the chip, across the board's middle, its pin 1 (its first input) in row f (after the 7474s of its ticks, 7 columns
+  // each and a free one)
+  const pulseAt = col, at = slow.length ? col + 8 * slow.length : col + 1, U = b.put(def.type, `f${at}`, { label: mod.name });
   const pinOf = (name) => `${U}.${def.pins.find((q) => q.name === name).n}`;
+  const clk = drive.find(([, bit]) => CLOCK.test(bit))?.[0];
+  slow.forEach(([from, bit], k) => drive.push([onePulse(b, pulseAt + 8 * k, `${bit}_pulse`, from, clk), bit]));
   for (const [from, bit] of drive) b.link(from, pinOf(bit), CLOCK.test(bit) || SLOW.test(bit) ? 'yellow' : 'blue');
   // the outputs, on its right: a 4-bit BCD output's display, then the LEDs
   col = at + def.dip / 2 + 1;
@@ -87,12 +109,12 @@ function build(mod, def, lang) {
   });
   if (kinds.led % 2) col += 3;
   for (const p of bcd) {
+    fits(col + 13);
     const D = b.put('7447', `f${col}`);
     decoder(b, D, bitsOf(p).map(pinOf), b.put('seg7-ca', `i${col + 9}`, { label: p.name }), true);
     kinds.display++; col += 14;
   }
-  // (`col` the first column free after them)
-  if (col - 1 > COLS) throw new Error(`its ports take ${col - 1} columns, a full breadboard has ${COLS}`);
+  fits(col - 1);   // (`col` the first column free after them)
   const model = normalizeCircuit(b.model);
   return { model, parts: kinds, line: moduleBenchText(model) };
 }

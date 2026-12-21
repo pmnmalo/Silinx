@@ -40,7 +40,10 @@ nothing else; two show the project's own modules as chips on the breadboard.
 | **lock-circuit** | a state diagram, a truth table, an ASM chart, a Petri net, schematics, a circuit; its top a chip on the breadboard | the combination lock made of every kind of drawing, wired to its switches, buttons and LEDs |
 
 traffic-circuit and lock-circuit have no HDL file: their modules are the bench's, each drawing run by its own engine, and
-Try it is their simulation (a bench has no HDL test bench).
+Try it is their simulation (a bench has no HDL test bench). Their `tick` is a second: on the breadboard a 1 Hz clock goes
+through a 7474 (`tick_pulse`), whose two flip-flops make each second a pulse of one cycle of the 50 Hz `clk`, so the timers
+count it once: each phase of the crossing lasts 4 seconds, and a wrong digit locks the lock out for 3. In MCP `try_it`
+steps, hold `tick` at 1 for two cycles of `clk` or more: the pulse comes with the first and is counted by the second.
 gates-fpga is the same design on an FPGA board.
 
 ## The simulation-only examples

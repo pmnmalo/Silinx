@@ -719,8 +719,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a full
   breadboard and its 5 V supply wired to its rails when it is made, the Breadboards template's board, opened by New Project,
   #7745; one made from an example, New Project's Start with Circuit, or the MCP's
-  `new_project_from_example` start circuit: its top module as a chip of its own on a full breadboard, a clock on clk, a
-  slower one on a tick or a step, a button on a reset or a command, a switch on each other input bit, a 7447 and a display
+  `new_project_from_example` start circuit: its top module as a chip of its own on a full breadboard, a clock on clk (50 Hz), a
+  slower one (1 Hz) on a tick or a step, through a 7474 that makes each of its periods a pulse of one cycle of clk, so the
+  design counts each second once (a design with no clock input: the slower clock itself, #9276), a button on a reset or a command, a switch on each other input bit, a 7447 and a display
   on a 4-bit BCD output, an LED on each other output bit, each labelled with its port, #7044: `core/circuit-module-bench.js`)
   has the project's modules under it, no Design device; a lone FPGA's on
   its board holds the board's part, the board's device row under it (named by the board's short name, its maker left

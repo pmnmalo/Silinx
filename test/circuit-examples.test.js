@@ -88,9 +88,9 @@ const failed = (checks, leds) => checks.filter((c) => Object.entries(c.leds).som
 test('#8219 traffic-circuit\'s bench, tb_crossing\'s checks: the phases in order when a pedestrian asks, their lamps; night', async () => {
   await ok('new_project_from_example', { name: 'traffic_tb', example: 'traffic-circuit' });
   const r = routine();
-  // (a tick every 4 clock cycles, as the test bench's)
+  // (a tick every 4 clock cycles, as the test bench's: its clock high for 2 of them, its 7474's pulse one, #9276)
   let n = 0;
-  const tick = () => ({ tick: (++n % 4 === 0) ? 1 : 0 });
+  const tick = () => ({ tick: (++n % 4 < 2) ? 1 : 0 });
   const LAMPS = { cars: [0, 0, 1, 1, 0], yellow: [0, 1, 0, 1, 0], red: [1, 0, 0, 1, 0], walk: [1, 0, 0, 0, 1] };
   const lamps = (k) => Object.fromEntries(['car_r', 'car_y', 'car_g', 'walk_r', 'walk_g'].map((x, i) => [x, LAMPS[k][i]]));
   r.set({ rst: 1 }); r.cycles(3, tick); r.set({ rst: 0 }); r.cycles(1, tick);
@@ -124,7 +124,7 @@ test('#8219 lock-circuit\'s bench, tb_safe\'s checks: the code opens it, Clear c
   const r = routine();
   const state = (o, l, a, f, s) => ({ opened: o, locked: l, alarm: a, ...bits('fails', 2, f), ...bits('left', 4, s) });
   const digit = (d) => { r.set(bits('sw', 4, d)); r.cycles(3); r.set({ enter: 1 }); r.cycles(1); r.set({ enter: 0 }); r.cycles(2); };
-  const seconds = (n) => { for (let i = 0; i < n; i++) { r.set({ tick: 1 }); r.cycles(1); r.set({ tick: 0 }); r.cycles(3); } };
+  const seconds = (n) => { for (let i = 0; i < n; i++) { r.set({ tick: 1 }); r.cycles(3); r.set({ tick: 0 }); r.cycles(1); } };
   r.set({ rst: 1 }); r.cycles(3); r.set({ rst: 0 }); r.cycles(2);
   r.check('after reset', state(0, 0, 0, 0, 0));
   digit(2); digit(0); digit(2);
