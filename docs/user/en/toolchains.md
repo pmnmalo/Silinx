@@ -190,7 +190,8 @@ On the Cyclone V, an experimental family (#5377), it takes **the Terasic DE0-CV*
 **the Terasic DE10-Nano** (5CSEMA5F31C6 / 5CSEBA6U23I7, their FPGA side) when Silinx is the project's synthesis tool (Intel
 Quartus Prime is the default): Yosys's `synth_intel_alm`, nextpnr-mistral (Project Mistral's database, about 65 MB, downloaded on
 its first use) to `build/<top>.rbf`, loaded into the FPGA by *Configure Target Device* through the board's USB-Blaster
-(#5379). Every example builds on the three boards with no warning, its clock at the board's 50 MHz; the multipliers are made
+(#5379). Every example builds on the three boards with no warning but uart-fpga's one (its `rx`'s weak pull-up, not set:
+with nothing connected, `rx` floats), its clock at the board's 50 MHz; the multipliers are made
 of logic (nextpnr-mistral has no place for the DSP blocks yet) and no PLL is taken. Every pin is 3.3-V LVTTL with no weak
 pull-up: Place & Route warns of each QSF assignment that asks otherwise (an `IO_STANDARD`, a `WEAK_PULL_UP_RESISTOR ON`, a
 `CURRENT_STRENGTH_NEW`…, to a pin, a whole bus or a pattern), of a line it does not read and of a clock on a name the design
