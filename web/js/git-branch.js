@@ -12,7 +12,7 @@ import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { field } from './wizards.js';
 import { applyChanges } from './project-watch.js';
-import { logGitError, refreshGitStatus, chooseConflicts } from './git.js';
+import { gitRun, logGitError, refreshGitStatus, chooseConflicts } from './git.js';
 import { newBranchText, switchText, mergeBranchText, pullMergeLines } from '/core/git-messages.js';
 import { checkBranchName } from '/core/git-branch-name.js';
 import { filesState } from './state-files.js';
@@ -30,11 +30,12 @@ async function reread(name, files) {
 
 // the branches, GitHub's fetched first (its warnings in the console), or null (an error, logged)
 async function listBranches(name) {
+  const run = gitRun('Branches');
   try {
     const r = await api.gitBranches(name);
-    for (const w of r.warnings || []) collabLog(`WARNING: ${w}`, 'warn');
+    for (const w of r.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
     return r;
-  } catch (e) { logGitError(e); return null; }
+  } catch (e) { logGitError(e, run); return null; }
 }
 
 // a dialog choosing one of the branches but the project's: { branch } or null
@@ -67,8 +68,9 @@ async function newBranchDialog() {
     { label: 'Cancel', value: null }],
   });
   if (!r) return null;
+  const run = gitRun('New Branch');
   try { const b = await api.gitNewBranch(S.project.name, r); collabLog(newBranchText(b), 'ok'); return b; }
-  catch (e) { logGitError(e); return null; } finally { await refreshGitStatus(); }
+  catch (e) { logGitError(e, run); return null; } finally { await refreshGitStatus(); }
 }
 
 /** File ▸ Git ▸ Switch Branch…: the project on another branch (its changes committed first), its files read again. */
@@ -81,13 +83,14 @@ async function switchBranchDialog() {
   const r = await chooseBranch({ title: 'Switch Branch', label: 'Switch to:', button: 'Switch', list,
     hint: 'The project\'s files become the branch\'s last commit\'s. Commit your changes first.' });
   if (!r) return null;
+  const run = gitRun('Switch Branch');
   try {
     const s = await api.gitSwitch(name, r.branch);
     collabLog(switchText(s), 'ok');
-    for (const w of s.warnings || []) collabLog(`WARNING: ${w}`, 'warn');
+    for (const w of s.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
     await reread(name, s.files);
     return s;
-  } catch (e) { logGitError(e); return null; } finally { await refreshGitStatus(); }
+  } catch (e) { logGitError(e, run); return null; } finally { await refreshGitStatus(); }
 }
 
 /** File ▸ Git ▸ Merge Branch…: another branch merged into the project's; its conflicts chosen (a drawing's objects, a
@@ -103,15 +106,16 @@ async function mergeBranchDialog() {
   return r ? mergeBranch(name, r.branch, list.branch) : null;
 }
 async function mergeBranch(name, branch, mine, resolve = null) {
+  const run = gitRun('Merge Branch');
   try {
     const m = await api.gitMerge(name, branch, resolve ? { resolve } : {});
     collabLog(mergeBranchText(m), 'ok');
     for (const l of pullMergeLines(m)) collabLog(l, 'info');
-    for (const w of m.warnings || []) collabLog(`WARNING: ${w}`, 'warn');
+    for (const w of m.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
     await reread(name, m.upToDate ? [] : m.files);
     return m;
   } catch (e) {
-    logGitError(e);
+    logGitError(e, run);
     if (S.project?.name !== name) return null;
     const choices = await chooseConflicts(e, { key: `merge:${name}`, title: 'Merge Branch (merge)', labels: { mine: `Mine (${mine})`, theirs: `Theirs (${branch})` }, action: 'Merge Branch', where: 'on both branches', resolve });
     return choices ? mergeBranch(name, branch, mine, choices) : null;

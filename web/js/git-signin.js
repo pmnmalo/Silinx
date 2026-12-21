@@ -12,7 +12,7 @@
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { collabLog } from './collab-log.js';
-import { logGitError } from './git.js';
+import { gitRun, logGitError } from './git.js';
 
 const DEVICE = 'https://github.com/login/device';
 const NEW_TOKEN = 'https://github.com/settings/personal-access-tokens/new';
@@ -108,7 +108,8 @@ async function deviceDialog() {
   const r = await Promise.race([shown.then(v => (v === 'done' ? null : { cancel: true })), run]);
   if (!r || r.cancel) { ctl.abort(); await run; collabLog('The GitHub sign-in was cancelled.', 'info'); return false; }
   close?.('done');
-  if (r.error) { logGitError(r.error); return false; }
+  const git = gitRun('Sign in');
+  if (r.error) { logGitError(r.error, git); return false; }
   collabLog(signedIn(null, r.ok.remembered), 'ok');
   return true;
 }
