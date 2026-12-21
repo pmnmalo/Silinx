@@ -9,7 +9,7 @@
 import { h, dialog } from './ui.js';
 import { api } from './api.js';
 import { S, findDoc, openDoc } from './app.js';
-import { log, startRun, uiLog } from './console.js';
+import { dropRun, log, startRun, uiLog } from './console.js';
 import { saveAll } from './processes.js';
 import { inView } from './design.js';
 import { getLanguage, onLanguageChange, t } from './i18n.js';
@@ -193,17 +193,20 @@ function mountLab(el, doc, lab) {
     if (!await saveAll()) return;
     busy = true; render();
     const step = lab.steps[p.step - 1];
+    // (the step's own run: its last check's warnings replaced, as a process run again replaces its own, #9332)
+    const run = `Lab ${lab.id}, step ${step.id}`;
+    dropRun(run);
     try {
       const result = await checkStep(step, io);
       recordTry(all, lab, step, result.ok);
       const lines = checkLines(lab, step, result, lang());
       log(`\n${lines[0]}\n`, 'hdr', { diag: false });
-      for (const l of lines.slice(1, -1)) log(l, 'warn');
+      for (const l of lines.slice(1, -1)) log(l, 'warn', { run });
       if (!result.ok && step.hint) uiLog(`Hint: ${localize(step.hint, lang())}`, '', { diag: false });
       log(lines.at(-1), result.ok ? 'ok' : 'warn', { diag: false });
       if (result.ok) { const next = nextOpen(lab, p, p.step); if (next) p.step = next; else uiLog(`Every step of the lab "${localize(lab.title, lang())}" is done.`, 'ok', { diag: false }); }
       await save();
-    } catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); }
+    } catch (e) { uiLog(`ERROR: ${e.message}`, 'err', { run }); }
     busy = false;
     render();
   }

@@ -72,6 +72,30 @@ uiTest('#5590 a step chosen and the lab opened again at once: opened at that ste
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l))), []);
 });
 
+// #9332: a step checked again: its last check's warnings replaced in the Warnings tab, cleared once it is done
+uiTest('#9332 a lab\'s step checked again replaces its warnings, cleared once the step is done', E, async (page) => {
+  await makeProject(env, { name: 'gatesWarn', template: 'gates-fpga' });
+  await page.openProject('gatesWarn');
+  await openLab(page, LAB);
+  // (the first step whose check fails on the example as it is: a warning at least)
+  const n = await page.eval((d) => document.querySelectorAll(`${d} .lab-step`).length, D);
+  const listed = (want, what) => page.waitFor((w) => JSON.stringify([...document.querySelectorAll('#console-warnings .diag > span:nth-of-type(3)')].map((x) => x.textContent)) === w, [JSON.stringify(want)], { what });
+  const warned = (out) => [...out.matchAll(/^WARNING: (.*)$/gm)].map((m) => m[1]);
+  await page.click(`${D} .lab-step`, { index: 3 });
+  const first = warned(await checkStepOf(page, 4, n));
+  assert.ok(first.length > 0, 'not done yet: warnings');
+  await listed(first, 'the first check\'s');
+  const vhd = await readWs(env, 'gatesWarn', 'basys2/src/gates.vhd');
+  await writeWs(env, 'gatesWarn', 'basys2/src/gates.vhd', withEven(vhd, 'd'));
+  const second = warned(await checkStepOf(page, 4, n));
+  assert.ok(second.length > 0 && !second.some((x) => first.includes(x)), 'a wrong output: other warnings');
+  await listed(second, 'only the second check\'s');
+  await writeWs(env, 'gatesWarn', 'basys2/src/gates.vhd', withEven(vhd, 'not d'));
+  assert.deepEqual(warned(await checkStepOf(page, 4, n)), []);
+  await listed([], 'cleared: the step done');
+  assert.equal(await page.eval(() => document.querySelectorAll('#console-errors .diag').length), 0, 'no errors');
+});
+
 uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (the right action ticks a step, a wrong one does not, its hint then), resumed, restarted; its Steps panel folded and on a narrow window; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'gates', template: 'gates-fpga' });
   await page.setViewport(1366, 768);

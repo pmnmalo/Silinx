@@ -10,6 +10,7 @@
 import { api } from './api.js';
 import { h, dialog, toast } from './ui.js';
 import { collabLog } from './collab-log.js';
+import { dropRun } from './console.js';
 import { S } from './app.js';
 import { openProject, reloadProject, renderStartPage } from './project.js';
 import { renderTeachingPage } from './teaching-page.js';
@@ -39,9 +40,10 @@ export const hasGit = () => enabled === true;
 /** Whether this edition is known to have no git (SILINX_GIT=off): the Collaboration tab hidden (#4215). */
 export const gitOff = () => enabled === false;
 
-// a failure, in the console: git's line, then its hint
-export function logGitError(e) {
-  collabLog(`ERROR: ${e.message}`, 'err');
+// a failure, in the console: git's line, then its hint (`run`: the command's own run, its errors dropped when it is made
+// again, #9332)
+export function logGitError(e, { run } = {}) {
+  collabLog(`ERROR: ${e.message}`, 'err', { run });
   if (e.hint) collabLog(`Hint: ${e.hint}`, 'info');
 }
 
@@ -222,16 +224,18 @@ async function gitPush() {
 /** File ▸ Git ▸ Pull: GitHub's commits merged in; the project read again (its open documents, by the watcher). A
  *  drawing's objects changed on both sides (#3197): Mine or Theirs asked for each (web/js/git-resolve-dialog.js); a text
  *  file's same lines (#4214): the merge view (web/js/merge-view.js), Mine, Theirs, Both or edited per hunk; then pulled
- *  again with the choices. */
+ *  again with the choices. Its errors and warnings replace its last one's in their tabs (#9332). */
+const PULL_RUN = 'Pull from GitHub';
 async function gitPull({ resolve = null } = {}) {
   if (!S.project) return null;
   if (!await saveAll()) return null;
   const name = S.project.name;
+  dropRun(PULL_RUN);
   try {
     const p = await api.gitPull(name, resolve ? { resolve } : {});
     collabLog(pullText(p), 'ok');
     for (const l of pullMergeLines(p)) collabLog(l, 'info');
-    for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn');
+    for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn', { run: PULL_RUN });
     // (the server's watcher tells the page what changed; the browser edition has none: its open documents told here)
     if (!p.upToDate && S.project?.name === name) {
       if (api.standalone) await applyChanges({ project: name, changes: p.files.map(f => ({ path: f, kind: filesState.diskTree?.includes(f) ? 'changed' : 'added' })) });
@@ -239,7 +243,7 @@ async function gitPull({ resolve = null } = {}) {
     }
     return p;
   } catch (e) {
-    logGitError(e);
+    logGitError(e, { run: PULL_RUN });
     if (S.project?.name !== name) return null;
     const choices = await chooseConflicts(e, { key: `pull:${name}`, title: 'Pull from GitHub (merge)', labels: { mine: 'Mine (here)', theirs: 'Theirs (GitHub)' }, action: 'Pull from GitHub', resolve });
     return choices ? gitPull({ resolve: choices }) : null;

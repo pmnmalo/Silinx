@@ -32,6 +32,39 @@ const read = (f) => fs.readFileSync(path.join(EX, f), 'utf8');
 const RIGHT = read('ref/counter4.vhd');
 const NO_ENABLE = RIGHT.replace("elsif en = '1' then", 'else');
 
+// #9332: Run Visible Tests and Run All Tests replace each other's messages in the Warnings tab
+uiTest('#9332 an exercise\'s warnings replaced by either of its two runs, cleared once the design is right', E, async (page) => {
+  await makeProject(env, { name: 'cntw', board: 'basys2', top: 'counter4',
+    files: { 'basys2/src/counter4.vhd': NO_ENABLE, 'counter4.exercise.json': read('counter4.exercise.json'), 'tests/count.vec': read('tests/count.vec'), 'ref/counter4.vhd': RIGHT, 'tb/tb_counter4.vhd': read('tb/tb_counter4.vhd') } });
+  const pj = await env.server.api('GET', '/api/projects/cntw');
+  delete pj.fileTree;
+  pj.files = pj.files.filter((f) => f.path === 'basys2/src/counter4.vhd');
+  await env.server.api('PUT', '/api/projects/cntw', pj);
+  await page.openProject('cntw');
+  await page.menu('Project', 'Exercise…');
+  await page.waitFor((d) => document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the exercise' });
+  const run = async (visible) => {
+    const from = await page.eval(() => window.__console().length);
+    await page.eval((v) => window.Silinx.active.run(v), visible);
+    await page.waitFor((n) => /Process "Run (Visible|All) Tests" completed/.test(window.__console().slice(n)), [from], { what: 'the tests run', timeout: 60000 });
+  };
+  const listed = (want, what) => page.waitFor((w) => JSON.stringify([...document.querySelectorAll('#console-warnings .diag')].map((x) => /Input <en> is never used/.test(x.textContent))) === w, [JSON.stringify(want)], { what });
+  await run(true);
+  await listed([true], 'the wrong design\'s warning');
+  await run(false);
+  await listed([true], 'listed once by the other run');
+  await writeWs(env, 'cntw', 'basys2/src/counter4.vhd', RIGHT);
+  await run(true);
+  await listed([], 'cleared by the first');
+  await writeWs(env, 'cntw', 'basys2/src/counter4.vhd', NO_ENABLE);
+  await run(true);
+  await listed([true], 'the wrong design again');
+  await writeWs(env, 'cntw', 'basys2/src/counter4.vhd', RIGHT);
+  await run(false);
+  await listed([], 'cleared by the other');
+  assert.equal(await page.eval(() => document.querySelectorAll('#console-errors .diag').length), 0, 'no errors');
+});
+
 uiTest('#3192 an exercise: run its visible tests and all of them on a wrong design and a right one; edited by the teacher in its Properties; the panel folded and on a narrow window; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'cnt', board: 'basys2', top: 'counter4',
     files: { 'basys2/src/counter4.vhd': NO_ENABLE, 'counter4.exercise.json': read('counter4.exercise.json'), 'tests/count.vec': read('tests/count.vec'), 'ref/counter4.vhd': RIGHT, 'tb/tb_counter4.vhd': read('tb/tb_counter4.vhd') } });
