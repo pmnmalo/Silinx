@@ -896,6 +896,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`web/js/wizards.js` zipFolderSelection), its comparison's window, the conflicts, Undo Merge. The MCP's
   `contribution` takes the same: a .zip or a folder of the exchange folder.
 
+**Undo Merge after a merge that stopped halfway** (#9323, `core/merge-undo.js`; a file that cannot be written, a crash):
+a finished merge is undone whole, and refused when the project changed since. One that did not finish, or an undo that did
+not, is undone file by file: what is still as the merge left it is put back, and a file made, changed or deleted since
+stays as it is, the console naming it ("WARNING: Undo Merge: changed since the merge stopped, kept as now: …"); the same
+for `silinx.json`, field by field, a file added since still in the project. The MCP's `undo_merge` does and says the same.
+
 **A file renamed only in case by what comes from elsewhere** (#9290, `core/case-renames.js`): a contribution merged, a
 merge undone, a version restored and a pull through GitHub's API compare the files by the project's own spelling, so that
 `Counter.vhd` here and `counter.vhd` there are one file, whose content is merged, taken or kept as any other's. A name

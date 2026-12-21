@@ -195,7 +195,8 @@ export async function undoMerge() {
   if (!await saveAll()) return null;
   let r;
   try { r = await api.undoMerge(name); } catch (e) { collabLog(`ERROR: Undo Merge: ${e.message}`, 'err'); return null; }
-  collabLog(`Undid the last merge of '${name}': ${r.restored.length} file(s) put back, ${r.removed.length} removed.`, 'ok');
+  const { undoMergeLines } = await import('/core/merge-undo.js');
+  for (const l of undoMergeLines(name, r)) collabLog(l, l.startsWith('WARNING') ? 'warn' : 'ok');
   if (S.project?.name === name) {
     if (api.standalone) await applyChanges({ project: name, changes: [...r.restored.map(f => ({ path: f, kind: 'changed' })), ...r.removed.map(f => ({ path: f, kind: 'removed' }))] });
     await reloadProject();
