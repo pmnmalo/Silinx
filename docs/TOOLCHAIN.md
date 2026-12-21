@@ -431,8 +431,15 @@ the 5CEBA2 / A4 (the DE0-CV's 5CEBA4F23C7) and the 5CSxA5 / A6 (the DE1-SoC's 5C
 Cyclone V parts, the MAX 10 and the Cyclone IV E are Intel Quartus Prime's alone. On the local server Quartus is an Intel part's
 default toolchain, the Silinx toolchain the other choice (Design Properties' synthesis tool); the browser edition has the Silinx
 toolchain only, wired as the other families' (the worker's \`io.nextpnr.cyclone5\`) but not yet run in a browser: the sx120f's
-nextpnr takes about 2.9 GB, near what a browser's WebAssembly gives. Its constraints are the QSF (`set_location_assignment`, `IO_STANDARD`), a clock's period a comment of it given to
-nextpnr in an SDC and as `--freq` (nextpnr-mistral leaves the SDC's clock on the port's net, not past its clock buffer). Two
+nextpnr takes about 2.9 GB, near what a browser's WebAssembly gives. Its constraints are the QSF's pins
+(`set_location_assignment`), a clock's period a comment of it given to nextpnr in an SDC and as `--freq`, the fastest clock's
+(nextpnr-mistral leaves the SDC's clock on the port's net, not past its clock buffer), each clock reported against its own
+period (#9313). nextpnr-mistral writes every pin as 3.3-V LVTTL with no weak pull-up (its bitstream's I/O settings not yet
+configurable), so Place & Route warns, port by port, of each `IO_STANDARD` other than 3.3-V LVTTL, each
+`WEAK_PULL_UP_RESISTOR ON` and each other instance assignment (`CURRENT_STRENGTH_NEW`, `SLEW_RATE`…), which change nothing
+(#9310, #9312); an assignment to a whole bus (`-to led`) or a pattern (`-to led[*]`) is one to each of its bits (#9311); any
+other line it does not read is a warning but `set_global_assignment` (Quartus's project settings); a clock on a name that is
+no port of the design is a warning and constrains nothing (#9314). Two
 limits of nextpnr-mistral's: no DSP blocks (`MISTRAL_MUL18X18` has no place: `-nodsp` puts the multipliers in the logic, the
 stopwatch's three among them) and no PLL yet. The `.rbf` is not yet checked on a board nor against Quartus's (a different
 bitstream of the same design): the examples' check is that each builds, at the board's pins, its clock met.
