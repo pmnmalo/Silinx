@@ -405,7 +405,7 @@ test('#8799 try_it on a bench: its oscilloscopes\' measurements at the end, on t
   assert.equal(v.text.split('\n').at(-2), 'bench\'s circuit: lit none; OSC1 CH1 f 50 Hz, T 20 ms, D 50 %, Vpp 5 V, Vavg 2.5 V; OSC1 CH2 off.');
   assert.deepEqual([v.data.boards.bench.scopes.OSC1.settings.vdiv, v.data.boards.bench.scopes.OSC1.settings.on2], [2, false]);
   const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, scopes: { OSC9: { tdiv: 1e-3 } } });
-  assert.deepEqual([x.isError, x.text], [true, 'try_it: scopes: no oscilloscope \'OSC9\' on the bench (OSC1)']);
+  assert.deepEqual([x.isError, x.text], [true, 'try_it: scopes: no oscilloscope or FPGA \'OSC9\' on the bench (OSC1)']);
   const y = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, scopes: { OSC1: { pos1: 9 } } });
   assert.deepEqual([y.isError, y.text], [true, 'try_it: scopes: OSC1.pos1: CH1\'s 0 V from 0 to 8 divisions above the screen\'s bottom, by 0.5']);
 });

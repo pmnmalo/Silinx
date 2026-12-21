@@ -54,8 +54,10 @@ export { CompileError };
 
 /** The Yosys commands that read the design at word level (after read_verilog). */
 // (#629: a gate-level model, its LUTs a design's logic bit by bit, with its constants folded after the flatten
-// (opt_expr -full: the carry chain's constant multiplexers): faster; a behavioural design is slower with it)
-export const prepCommands = (top, { gates = false } = {}) => `prep -flatten -top ${top}; ${gates ? 'opt_expr -full; ' : ''}memory -nomap; opt_clean -purge`;
+// (opt_expr -full: the carry chain's constant multiplexers): faster; a behavioural design is slower with it. #9235: a
+// behavioural design's own signals keep their names (opt_clean without -purge: an alias, `tick <= cnt(2)`, a net of the
+// netlist), so that its Watch and its oscilloscope read them on the compiled engine; a gate-level model's purged)
+export const prepCommands = (top, { gates = false } = {}) => `prep -flatten -top ${top}; ${gates ? 'opt_expr -full; ' : ''}memory -nomap; opt_clean${gates ? ' -purge' : ''}`;
 /** Is a design of these primitives a gate-level model (a synthesized netlist: LUTs, SIMPRIM's X_LUTs)? */
 export const gateLevel = primitives => primitives.some(p => /^(X_)?LUT\d/.test(p));
 

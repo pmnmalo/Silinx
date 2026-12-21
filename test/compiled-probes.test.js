@@ -140,3 +140,31 @@ test('a node compiled with no probes (compiledNodeModel with no board): its chan
   const node = new CompiledNode({ model, pins, index, period: PERIOD });
   assert.deepEqual(node.probeWaves(['q', 'odd'], 0), [null, null]);
 });
+
+// (#9235) a behavioural design's own signals kept as nets of its netlist (prepCommands' opt_clean without -purge): an
+// alias (`tick <= cnt(2)`) and a register that only drives a port (`cnt`, led's), read by a probe and by the Watch
+test('a design\'s internal signals are nets of its compiled netlist: a probe on an alias, its value as the register\'s bit', async () => {
+  const { designOf } = await import('./compiled-diff.js');
+  const { netlistOf } = await import('../core/compiled-sim.js');
+  const TICK8 = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity tick8 is port (clk : in std_logic; led : out std_logic_vector(7 downto 0)); end tick8;
+architecture rtl of tick8 is
+  signal cnt : unsigned(7 downto 0) := (others => '0');
+  signal tick : std_logic;
+begin
+  process (clk) begin if rising_edge(clk) then cnt <= cnt + 1; end if; end process;
+  tick <= cnt(2);
+  led <= std_logic_vector(cnt);
+end rtl;`;
+  const n = await netlistOf(designOf([{ path: 't.vhd', lang: 'vhdl', role: 'design', text: TICK8 }], 'tick8'), { run: yosysNode });
+  const { model, pins, index } = compiledNodeModel(n.json, { top: n.top, clock: 'clk', probes: true });
+  assert.deepEqual(['cnt', 'tick'].map((x) => model.nets.has(x)), [true, true]);
+  const node = new CompiledNode({ model, pins, index, period: PERIOD });
+  node.probeWaves(['tick', 'cnt'], 0);
+  node.advanceTo(16 * PERIOD);
+  const [tick, cnt] = node.probeWaves(['tick', 'cnt'], 0);
+  // (tick: cnt's bit 2, high from the 4th edge to the 8th, from the 12th to the 16th)
+  assert.deepEqual(tick.t.slice(1), [4, 8, 12, 16].map((k) => k * PERIOD));
+  assert.deepEqual(tick.v.map((v) => Number(v.v)), [0, 1, 0, 1, 0]);
+  assert.deepEqual(cnt.v.map((v) => Number(v.v)), Array.from({ length: 17 }, (_, k) => k));
+});

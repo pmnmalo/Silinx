@@ -918,7 +918,7 @@ test('#629 a split run(): the same values as the code in one piece, every net, c
   }
 });
 test('#629 a gate-level model: its LUTs read without a helper, its constants folded (opt_expr -full); a behavioural design as before', async () => {
-  assert.equal(prepCommands('t'), 'prep -flatten -top t; memory -nomap; opt_clean -purge');
+  assert.equal(prepCommands('t'), 'prep -flatten -top t; memory -nomap; opt_clean');
   assert.equal(prepCommands('t', { gates: true }), 'prep -flatten -top t; opt_expr -full; memory -nomap; opt_clean -purge');
   assert.equal(gateLevel(['LUT4', 'FDRE']), true);
   assert.equal(gateLevel(['X_LUT4', 'X_FF']), true);
