@@ -1094,6 +1094,23 @@ and warns when the program's SCK is faster than the interface says. A board part
 FPGA device's ports found by their names), and the **spi-avr** example shows it: an Arduino's count every 47 ms, the FPGA's
 LEDs, its answer on the Arduino's D2..D7.
 
+**The ATmega328P's timers, sleep and register names** (#9299) are its datasheet's, over avr8js, whose own differ
+(`core/bench-sim-avr-timer.js`, `core/bench-sim-avr-sleep.js`):
+
+- **Timers**: a compare match acts one timer clock after the count equals OCRnx, so a fast PWM output is high OCRnx + 1
+  clocks of its period (one with OCRnx 0, always with OCRnx at TOP). In CTC, a TOP written below the count is missed: the
+  count goes on to MAX, wraps, and sets TOVn. A write to TCNTn blocks the next clock's match, and a flag written 1 is
+  cleared alone. Timer 1's input capture (ICP1, D8) copies the count to ICR1 at the edge ICES1 selects and sets ICF1,
+  its noise canceler too; with ICR1 as TOP the pin is disconnected.
+- **Sleep**: `sleep` with SMCR's SE set stops the program until an enabled interrupt wakes it, for ever with the
+  interrupts off. Idle stops the CPU only. The other modes stop the I/O clock: the timers, USART, SPI and TWI stand
+  still, and what wakes it is a low level on INT0 or INT1 (an edge does not, and a warning says so once), a pin change,
+  the ADC and the EEPROM in ADC noise reduction, and timer 2 in power-save and extended standby. A wake-up takes four
+  cycles, and the board's crystal's start-up from power-down and power-save (16K cycles, about 1 ms). The watchdog is not
+  modelled and wakes nothing: a warning says so when the program enables it.
+- **The assembler's register names** (`core/avr-m328p.js`) are the I/O address for a register of the I/O space (`in`,
+  `out`, `sbi`) and the data address for the others (`lds`, `sts`), as avrasm2's.
+
 **I²C** (#5214): an Arduino is the master on its board's `Wire` (SCL A5, SDA A4), an FPGA device the peripheral on two
 ports of its module (`{ name, kind: 'i2c', scl, sda, hz }`), its SDA an `inout` port (driven low or released, read
 back: the compiled engine's pads, #4709). The AVR device draws SCL and SDA from each step its program asks the TWI for (a
@@ -1541,7 +1558,7 @@ The engines:
 | Device | Engine | Licence | Notes |
 |---|---|---|---|
 | FPGA | Silinx's compiled engine (`core/compiled-sim.js`, `inout` ports too: #4709), or the event-driven simulator for full waves | Silinx's | both are already driven from outside; the compiled one runs in a Worker |
-| AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers, USART, ADC (A0..A5 at their circuit's voltages, #9268, else their pins' levels, #6258), EEPROM; SPI and TWI as a master only; no watchdog reset (warned) |
+| AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers and sleep modes (corrected to the datasheet, #9299), USART, ADC (A0..A5 at their circuit's voltages, #9268, else their pins' levels, #6258), EEPROM; SPI and TWI as a master only; no watchdog reset or interrupt (warned) |
 | RP2040 | [rp2040js](https://github.com/wokwi/rp2040js) | MIT | runs MicroPython's own firmware (UF2, downloaded once) and the student's `.py` through its REPL over the emulated USB; it needs the RP2040's bootrom (Raspberry Pi's, BSD-3) |
 | ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. It runs under JSPI where the browser has it, else in a Worker with Atomics (a cross-origin isolated page): see the ESP32 device above |
 | ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, synchronised over a socket with a quantum (remote-port's way) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |

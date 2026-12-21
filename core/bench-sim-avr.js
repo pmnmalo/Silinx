@@ -25,6 +25,8 @@ export async function loadAvr8js() {
 import { readFirmware } from './avr-firmware.js';
 import { AvrSpi } from './bench-sim-avr-spi.js';
 import { AvrTwi } from './bench-sim-avr-twi.js';
+import { avrTimer } from './bench-sim-avr-timer.js';
+import { AvrSleep } from './bench-sim-avr-sleep.js';
 import { mcuBoard } from './bench-doc.js';
 import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { ContractNode } from './bench-contract.js';
@@ -83,7 +85,10 @@ export class AvrNode {
     }
     this.cpu = new CPU(program, SRAM);
     this.ports = { B: new AVRIOPort(this.cpu, portBConfig), C: new AVRIOPort(this.cpu, portCConfig), D: new AVRIOPort(this.cpu, portDConfig) };
-    this.timers = [timer0Config, timer1Config, timer2Config].map((c) => new AVRTimer(this.cpu, c));
+    // (its timers as the datasheet has them, #9299; `edge`: the cycle of the pin change a timer makes now)
+    const Timer = avrTimer(AVRTimer);
+    this.edge = null;
+    this.timers = [timer0Config, timer1Config, timer2Config].map((c) => new Timer(this.cpu, c, this));
     this.usart = new AVRUSART(this.cpu, usart0Config, AVR_HZ);
     // (its SPI master: SCK D13, MOSI D11, MISO D12, #5214)
     this.spi = new AvrSpi(this, { AVRSPI, spiConfig }, AVR_HZ, CYCLE_PS);
@@ -104,12 +109,14 @@ export class AvrNode {
       read(input);
     };
     this.eeprom = new AVREEPROM(this.cpu, new EEPROMMemoryBackend(1024));
+    // (its sleep modes, #9299: each instruction through it)
+    this.sleep = new AvrSleep(this, avrInstruction);
     // (its watchdog not modelled, said when the program enables it: a WDTCSR write leaving WDE or WDIE set, not the
     // change-enable write before it)
     this.cpu.writeHooks[WDTCSR] = (v) => {
       if (!(v & 0x10) && v & 0x48 && !this.watchdogSaid) {
         this.watchdogSaid = true;
-        this.log.push({ kind: 'warning', time: this.time, text: `the program enables the watchdog (WDTCSR 0x${v.toString(16).padStart(2, '0')}): it is not modelled, the program is not reset when it expires` });
+        this.log.push({ kind: 'warning', time: this.time, text: `the program enables the watchdog (WDTCSR 0x${v.toString(16).padStart(2, '0')}): it is not modelled, the program is neither reset, interrupted nor woken from sleep when it expires` });
       }
       return false;   // (the register written as it is)
     };
@@ -121,6 +128,7 @@ export class AvrNode {
     this.tx = { level: 1, end: 0, bits: [] };   // the waveform to come: [{ t, value }]
     this.rx = { busy: false };
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
+    this.lastAt = new Map();   // (each pin's last change's time)
     this.spi.gotMiso(0, null);
     for (const [k, port] of Object.entries(this.ports)) port.addListener(() => this.portChanged(k));
     this.usart.onByteTransmit = (byte) => this.transmit(byte);
@@ -172,7 +180,10 @@ export class AvrNode {
     const v = this.driven(p);
     if (v === this.last.get(p)) return;
     this.last.set(p, v);
-    this.out.push({ pin: p, t: Math.max(this.time, this.now), value: v });
+    // (a timer's change at its own cycle, before the instruction's end: never before the pin's last one)
+    const t = Math.max(this.edge === null ? this.time : this.edge * CYCLE_PS, this.now, this.lastAt.get(p) ?? 0);
+    this.lastAt.set(p, t);
+    this.out.push({ pin: p, t, value: v });
   }
 
   // D1's level at t from the waveform sent (its bits up to t), idle high
@@ -200,7 +211,7 @@ export class AvrNode {
     const port = this.ports[p.port];
     if (v == null) this.floating(P);
     else port.setPin(p.bit, !!v);
-    if (P === 'D0' && was === 1 && v === 0 && !this.rx.busy && this.usart.rxEnable) this.receive();
+    if (P === 'D0' && was === 1 && v === 0 && !this.rx.busy && this.usart.rxEnable && !this.sleep.deep) this.receive();
     if (P === 'D12') this.spi.gotMiso(this.now, v);
     if (P === this.twi.sda) this.twi.gotSda(this.now, v);
   }
@@ -244,8 +255,12 @@ export class AvrNode {
     if (this.finished) { cpu.cycles = Math.max(cpu.cycles, Math.floor(end)); return; }
     if (this.dbg.halted) return;   // (stopped at a breakpoint, #6565: it catches up once resumed)
     if (this.onVar || this.onReg || this.dbg.active) { this.runChecked(end); return; }
-    while (cpu.cycles < end) { avrInstruction(cpu); cpu.tick(); }
+    while (cpu.cycles < end) this.sleep.step(end);
   }
+
+  /** The next instruction with its clock events and its interrupt; asleep (#9299), the time up to the next event, or to
+   *  the cycle `end`. */
+  step(end) { this.sleep.step(end); }
 
   // the program run instruction by instruction to the cycle `end`: its variables checked after each (#6558), its
   // debugger's stop before one and its calls after it (#6565, #6609)
@@ -254,10 +269,13 @@ export class AvrNode {
     // (the return address on top of the stack: pushed high byte last, so first above SP)
     const retAt = () => { const s = sp(); return (d[s + 1] << 8) | d[s + 2]; };
     while (cpu.cycles < end) {
-      const where = dbg.active ? dbg.check(cpu.pc) : null;
+      // (asleep, #9299, before no instruction: only Pause stops it; its wake-up's interrupt called from its SLEEP)
+      const asleep = this.sleep.asleep;
+      if (asleep) dbg.skip = false;
+      const where = dbg.active && (!asleep || dbg.mode?.kind === 'pause') ? dbg.check(cpu.pc) : null;
       if (where) { this.halt(where); return; }
-      const pc0 = cpu.pc, sp0 = sp();
-      avrInstruction(cpu); cpu.tick();
+      const pc0 = cpu.pc - (asleep ? 1 : 0), sp0 = sp();
+      this.step(end);
       if (dbg.active) dbg.after(pc0, sp0, cpu.pc, sp(), retAt);
       if (this.onVar) this.checkVars();
       if (this.onReg) this.checkRegs();
@@ -366,9 +384,9 @@ export class AvrNode {
 
 /** What the AVR's engine (avr8js) models and what it does not (the node contract's fidelity notes, #5499). */
 export const AVR_FIDELITY = [
-  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2, USART, SPI, TWI, ADC and EEPROM' },
-  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages (#9268), else A0..A5 at 0 V or VCC, their pins\' levels, a Nano\'s A6 and A7 at 0 V' },
-  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the watchdog\'s reset (warned when the program enables it)' },
+  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2 (timer 1\'s input capture), sleep modes, USART, SPI, TWI, ADC and EEPROM' },
+  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages (#9268), else A0..A5 at 0 V or VCC, their pins\' levels, a Nano\'s A6 and A7 at 0 V; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins' },
+  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the watchdog\'s reset and interrupt (warned when the program enables it); the analog comparator; timer 2\'s own crystal' },
 ];
 
 /** An AVR node behind the node contract (core/bench-contract.js): `opts` AvrNode's ({ board, firmware }), its pins at

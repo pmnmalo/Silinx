@@ -284,7 +284,7 @@ test('#6258 the watchdog, not modelled: said once when the program enables it (w
   assert.deepEqual(off.messages(), []);
   const on = await asmNode(' ldi r16, 0x18\n sts 0x60, r16\n ldi r16, 0x0e\n sts 0x60, r16\n sts 0x60, r16\ndone: rjmp done\n');
   on.advanceTo(1e9);
-  assert.deepEqual(on.messages().map(m => [m.kind, m.text]), [['warning', 'the program enables the watchdog (WDTCSR 0x0e): it is not modelled, the program is not reset when it expires']]);
+  assert.deepEqual(on.messages().map(m => [m.kind, m.text]), [['warning', 'the program enables the watchdog (WDTCSR 0x0e): it is not modelled, the program is neither reset, interrupted nor woken from sleep when it expires']]);
 });
 
 test('#6251 regression: D12 and SDA (A4) toggled as inputs, SPI and TWI off: their histories stay short (the last levels only)', () => {
