@@ -667,7 +667,9 @@ function bindBinary1(E, e, expect, loc, a) {
   // (VHDL boolean and / or / nand / nor are short-circuit operators: sc)
   if (BITWISE.has(o) && a.t.kind === 'bool' && b.t.kind === 'bool') return { k: 'bin', o, a, b, t: BOOL, ...(o !== '^' && o !== '~^' ? { sc: true } : {}) };
   const t = BITWISE.has(o) && w === 1 && (a.t.scalar || b.t.scalar) ? BIT : vecT(w, s);
-  return { k: 'bin', o, a, b, t };
+  // (numeric_std: a quotient has the dividend's length, rem and mod the divisor's, #9345)
+  const own = E.lang !== 'vhdl' ? w : o === '/' ? a.t.w : o === 'rem' || o === 'mod' ? b.t.w : w;
+  return own < w ? fold({ k: 'conv', a: { k: 'bin', o, a, b, t }, ext: s, t: vecT(own, s) }) : { k: 'bin', o, a, b, t };
 }
 
 // An aggregate of an unconstrained array type takes its bounds (IEEE 1076-2008 9.3.3.3, #2548): a positional one
