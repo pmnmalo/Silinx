@@ -10,7 +10,7 @@ import { actualProblem } from './vhdl/actual.js';
 import {
   ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
   defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, isConstNode, isLvalueExpr, rangeCheck,
-  readsOf, signedOnly, strVec, triggersOfReads, usesScope, vecT, writesOfL
+  readsOf, signedOnly, strVec, triggersOfReads, usesScope, vecT, vsize, writesOfL
 } from './elaborate.js';
 
 // ---------------------------------------------------------------- instances
@@ -346,7 +346,7 @@ function elabAssignItem(E, it) {
   const value = bindExpr(it.gate && E.lang === 'verilog' ? { ...E, implicitNets: true } : E, it.value, target.t, it.loc);
   if (E.lang === 'verilog') ctxSize(value, target.t.w);
   checkAssignable(E, target, value, it.loc);
-  const body = { k: 'asg', target, value, nb: E.lang === 'vhdl', delay: it.delay ? bindExpr(E, it.delay) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc: it.loc };
+  const body = { k: 'asg', target, value, nb: E.lang === 'vhdl', delay: it.delay ? vsize(E, bindExpr(E, it.delay)) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc: it.loc };
   if (E.lang === 'vhdl') { Object.assign(body, vhdlMech(E, it)); rangeCheck(body); }
   else if (body.delay) body.inertial = true;   // Verilog: a change before the delay elapses replaces the pending one
   addProc(E, {

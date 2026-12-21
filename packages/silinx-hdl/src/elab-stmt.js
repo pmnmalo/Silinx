@@ -8,7 +8,7 @@ import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
   ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, containsKind, ctxSize, diag, evalRange, fitVal, isConstNode,
-  lroot, packageScope, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, walk
+  lroot, packageScope, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vsize, walk
 } from './elaborate.js';
 
 // ---------------------------------------------------------------- statements
@@ -140,7 +140,7 @@ function bindStmt0(E, s, loc) {
       const asg = {
         k: 'asg', target, value, nb: !!s.nonblocking && !vbl,
         ...(E.lang === 'verilog' && s.nonblocking && vbl ? { nbl: true } : {}),
-        delay: s.delay ? bindExpr(E, s.delay, null, loc) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc,
+        delay: s.delay ? vsize(E, bindExpr(E, s.delay, null, loc)) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc,
       };
       if (E.lang === 'vhdl' && asg.nb) Object.assign(asg, vhdlMech(E, s));
       if (E.lang === 'vhdl') rangeCheck(asg);
@@ -216,7 +216,7 @@ function bindStmt0(E, s, loc) {
     case 'cgsample': case 'cgtick': return svClasses(ElabError, loc).bindCoverStmt(E, s, loc);   // (a covergroup's, #8829)
     // (void'(f(…)): its value computed and dropped, an if with nothing in it, #8821)
     case 'void': return { k: 'if', c: bindExpr(E, s.e, null, loc), then: { k: 'null', loc }, else: null, loc };
-    case 'delay': return { k: 'delay', amount: bindExpr(E, s.amount, null, loc), unit: E.timeUnit, prec: E.timePrec, stmt: s.stmt ? bindStmt(E, s.stmt, loc) : null, loc };
+    case 'delay': return { k: 'delay', amount: vsize(E, bindExpr(E, s.amount, null, loc)), unit: E.timeUnit, prec: E.timePrec, stmt: s.stmt ? bindStmt(E, s.stmt, loc) : null, loc };
     case 'disable': return { k: 'disable', label: s.label, loc };
     case 'event': {
       const stmt = s.stmt ? bindStmt(E, s.stmt, loc) : null;
@@ -230,12 +230,12 @@ function bindStmt0(E, s, loc) {
       else if (until) triggers = [...triggersOfReads(until), ...(containsKind(until, ['svc']) ? svClasses(ElabError, loc).vifTriggers(until, 'any') ?? [] : []), ...locTriggers(E, until)];   // (a virtual interface's signals too, #8836; a local's, #8895)
       // (not a constant's: wait (0) waits for ever, on purpose, UVM's, #8665)
       if (until && !s.on && !triggers.length && !s.for && !isConstNode(until)) diag(E, 'wait until condition does not depend on any signal', loc, 'warning');
-      return { k: 'wait', until, triggers, forT: s.for ? bindExpr(E, s.for, null, loc) : null, level: !!s.level, loc, ...(triggers.some(t => t.dyn) ? { dyn: true } : {}) };
+      return { k: 'wait', until, triggers, forT: s.for ? vsize(E, bindExpr(E, s.for, null, loc)) : null, level: !!s.level, loc, ...(triggers.some(t => t.dyn) ? { dyn: true } : {}) };
     }
     case 'call': return bindCallStmt(E, s, loc);
     case 'report': return { k: 'report', msg: bindExpr(E, s.message, null, loc), sev: s.severity || 'note', loc };
     case 'assert': return {
-      k: 'assert', c: bindExpr(E, s.cond, null, loc), msg: s.message ? bindExpr(E, s.message, null, loc) : null,
+      k: 'assert', c: vsize(E, bindExpr(E, s.cond, null, loc)), msg: s.message ? bindExpr(E, s.message, null, loc) : null,
       sev: s.severity || 'error', loc, ...(s.form === 'assume' ? { form: 'assume' } : {}), ...(s.quiet ? { quiet: true } : {}),
     };
   }
@@ -243,8 +243,6 @@ function bindStmt0(E, s, loc) {
 }
 
 export const cI = n => ({ k: 'c', val: V.fromInt(n), t: INT });
-// Verilog: a self-determined expression (condition, count) is sized with its own width
-const vsize = (E, n) => { if (E.lang === 'verilog') ctxSize(n, n.t.w); return n; };
 
 // VHDL signal assignment: driver semantics (inertial / transport / reject, waveform elements).
 export function vhdlMech(E, s) {

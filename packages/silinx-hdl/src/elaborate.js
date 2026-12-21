@@ -719,6 +719,8 @@ function budgetError(e, loc) {
 }
 
 export function constOf(E, n, loc) {
+  // (Verilog: a folded expression nothing sized yet, by its own operands: 64'd8 + -1, 8'h13 & ~4'd0)
+  if (n.src && E.lang === 'verilog' && n.val.w <= n.t.w) ctxSize(n, n.t.w);
   if (n.k === 'c') return n.val;
   if (!isConstNode(n)) throw new ElabError('expression is not constant', loc);
   try { return evalE(n, constCtx()); }
@@ -791,6 +793,13 @@ export function ctxSize(n, w, s = n?.t?.s) {
   }
 }
 
+/** n, a bound expression in a self-determined place (an index, a part-select's bounds, a condition), sized by its own
+ *  operands in Verilog: x[64'd8 + -1]'s -1 is 64 bits. */
+export function vsize(E, n) {
+  if (E.lang === 'verilog') ctxSize(n, n.t.w);
+  return n;
+}
+
 // one node sized: what it sizes in it pushed onto tasks, the last one to size first
 function ctxSize1(n, w, s, tasks) {
   if (!n || !n.t) return;
@@ -831,6 +840,9 @@ function ctxSize1(n, w, s, tasks) {
         // folded constant: size the original expression and evaluate it again
         size(n.src, w, s);
         sub.push([n]);
+      } else if (n.neg !== undefined && w > n.val.w) {
+        // a negated decimal literal: extended, then negated (IEEE 1364-2005 5.5.2), so -1 is all ones at any width
+        n.val = V.mk(w, BigInt.asUintN(w, n.neg), 0n, true);
       } else if (n.fillBit && w > n.val.w) {
         n.val = V.fromBits(n.fillBit.repeat(w));
       } else if (n.xext && w > n.val.w) {
@@ -876,7 +888,7 @@ export function bindLvalue(E, e, loc) {
     }
     case 'index': {
       const base = bindLvalue(E, e.base, loc);
-      const index = bindExpr(base.t.kind === 'queue' ? { ...E, dollar: base } : E, e.index, null, loc);   // ($: a queue's last, #8782)
+      const index = vsize(E, bindExpr(base.t.kind === 'queue' ? { ...E, dollar: base } : E, e.index, null, loc));   // ($: a queue's last, #8782)
       const chk = E.lang === 'vhdl' ? { chk: true } : {};
       if (base.t.packed) return packedElem(base, index);
       if (base.t.kind === 'array' || base.t.kind === 'queue') return { k: 'elem', base, index, t: base.t.elem, ...chk };
@@ -891,7 +903,7 @@ export function bindLvalue(E, e, loc) {
     case 'pslice': {
       const base = bindLvalue(E, e.base, loc);
       const w = V.toNum(constOf(E, bindExpr(E, e.width), loc));
-      return { k: 'pslice', base, start: bindExpr(E, e.start, null, loc), dir: e.dir, t: vecT(w) };
+      return { k: 'pslice', base, start: vsize(E, bindExpr(E, e.start, null, loc)), dir: e.dir, t: vecT(w) };
     }
     case 'field': { const b = bindLvalue(E, e.base, loc); return fieldNode(E, b.t.kind === 'class' || b.t.kind === 'vif' ? bindExpr(E, e.base, null, loc) : b, e.name, loc); }   // (a class's property: through its handle read, #8804)
     case 'apply': {
