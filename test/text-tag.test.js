@@ -52,6 +52,38 @@ test('#5915 the local server: written over the text read only; else 412, the fil
   } finally { await app.close(); }
 });
 
+test('#9328 the local server, its files read as a page reads them: a byte order mark, CRLF or another encoding is no other writer\'s change; the tag of bytes written is the one of their text as read', async () => {
+  await P.createProject({ name: 'Bom' });
+  const app = await startApp();
+  try {
+    const url = '/projects/Bom/file?path=src%2Fa.vhd', at = path.join(P.projectDir('Bom'), 'src', 'a.vhd');
+    // (a page's read: decoded as fetch's text(), its byte order mark left out)
+    const read = async () => new TextDecoder().decode(await fs.readFile(at));
+    const own = ownTexts();
+    const write = async (t, { ifMatch }) => {
+      const r = await app.call('PUT', url, t, ifMatch ? { 'If-Match': ifMatch } : {});
+      if (r.status !== 200) throw Object.assign(new Error(r.body.error), { status: r.status });
+      own.note('Bom', 'src/a.vhd', r.body);
+    };
+    for (const bytes of [Buffer.from('\ufeff-- a\n'), Buffer.from('\ufeff-- a\r\n'), Buffer.from('-- caf\xe9\n', 'latin1')]) {
+      await fs.mkdir(path.dirname(at), { recursive: true });
+      await fs.writeFile(at, bytes);
+      const had = (await read()).replace(/\r\n/g, '\n');
+      assert.equal(await saveOver({ read, write, had, text: '-- mine\n' }), null, JSON.stringify(bytes.toString('latin1')));
+      assert.equal(await read(), '-- mine\n');
+      // (the page's own write of these bytes, an Undo's: known as its own)
+      const put = await app.call('PUT', `${url}&bytes=1`, new Uint8Array(bytes), { 'content-type': 'application/octet-stream' });
+      assert.deepEqual([put.status, Buffer.compare(await fs.readFile(at), bytes)], [200, 0]);
+      own.note('Bom', 'src/a.vhd', put.body);
+      assert.equal(changedUnder(await read(), { had: 'x', text: 'y', own: own.of('Bom', 'src/a.vhd') }), false, 'its own bytes');
+      // another writer's still found
+      await fs.writeFile(at, '\ufeff-- theirs\n');
+      assert.equal(await saveOver({ read, write, had, text: '-- mine\n' }), 'changed');
+      assert.equal(await fs.readFile(at, 'utf8'), '\ufeff-- theirs\n');
+    }
+  } finally { await app.close(); }
+});
+
 test('#5915 the browser edition\'s stores: the same precondition, refusal and tag', async () => {
   for (const store of [browserStore(memStorage()), folderStore(fakeDirectory('Silinx-projects'))]) {
     const ops = projectOps(() => store, {});

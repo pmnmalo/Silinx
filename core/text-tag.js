@@ -8,6 +8,8 @@
 /** The tag of a text (a file's content as read or written): "t-" and 16 hexadecimal digits; none (null) for no text. */
 export function textTag(text) {
   if (typeof text !== 'string') return null;
+  // (a byte order mark is no part of it: a page's read of the file leaves it out, a server's has it, #9328)
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   let a = 0x811c9dc5, b = 0x050c5d1f;
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);
