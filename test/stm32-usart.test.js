@@ -151,3 +151,43 @@ int main(void) {
   assert.deepEqual(soc.cpu.log.map((l) => l.message), ['USART1: DR written with the transmitter off (CR1\'s UE and TE): the character is lost']);
   assert.equal(soc.pinLevel('PA9'), null, 'PA9 an input at the reset: released');
 });
+
+test('#9293 regression: with parity, DR\'s MSB is the received parity bit (bit 7 of 7E1 and 7O1, bit 8 of 8E1), from the pin and from a terminal; PE on a wrong one', async () => {
+  const program = (cr1) => `#include "stm32.h"
+volatile uint32_t got[8], pe[8], n;
+void USART2_IRQHandler(void) {
+  uint32_t sr = USART2->SR;
+  if (sr & USART_SR_RXNE) { uint32_t d = USART2->DR; if (n < 8) { pe[n] = sr & USART_SR_PE; got[n++] = d; } }
+}
+int main(void) {
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+  RCC->APB1ENR |= RCC_APB1ENR_USART2EN;
+  GPIOA->MODER = (GPIOA->MODER & ~GPIO_MODER_MODER3) | GPIO_MODER_MODER3_1;
+  GPIOA->AFR[0] = (GPIOA->AFR[0] & ~0xF000UL) | 0x7000UL;   /* PA3 RX: AF7 */
+  USART2->BRR = 16000000 / 115200;
+  USART2->CR1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE | USART_CR1_PCE ${cr1};
+  NVIC_EnableIRQ(USART2_IRQn);
+  for (;;) __WFI();
+}
+`;
+  const bit = (139 / 16) * 1e6;   // ps
+  // [CR1, data bits, odd]: 'C' 0x43 (three 1s) and 'A' 0x41 (two), then 'A' with its parity wrong
+  for (const [cr1, bits, odd] of [['', 7, 0], ['| USART_CR1_PS', 7, 1], ['| USART_CR1_M', 8, 0]]) {
+    const soc = await runC('stm32f401re', program(cr1));
+    soc.setInput('PA3', 1);
+    soc.runTo(1e8);
+    const parity = { 0x43: 1 ^ odd, 0x41: odd };
+    const send = (c, p) => {
+      for (const v of [0, ...Array.from({ length: bits }, (_, i) => (c >>> i) & 1), p, 1]) { soc.setInput('PA3', v); soc.runTo(soc.time + bit); }
+      soc.runTo(soc.time + 2 * bit);
+    };
+    send(0x43, parity[0x43]); send(0x41, parity[0x41]); send(0x41, 1 ^ parity[0x41]);
+    soc.byName.get('USART2').receive(0x43);
+    soc.runTo(soc.time + 20 * bit);
+    const at = (name) => [0, 1, 2, 3].map((i) => soc.bus.read(soc.sym(name) + 4 * i, 4));
+    const dr = (c, p) => c | (p << bits);
+    assert.deepEqual(at('got'), [dr(0x43, parity[0x43]), dr(0x41, parity[0x41]), dr(0x41, 1 ^ parity[0x41]), dr(0x43, parity[0x43])], cr1);
+    assert.deepEqual(at('pe'), [0, 0, 1, 0], cr1);
+    assert.deepEqual([soc.word('n'), soc.cpu.log], [4, []]);
+  }
+});

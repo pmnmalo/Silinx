@@ -130,3 +130,35 @@ test('#6260 regression: a reset during a character\'s frame drops it: not said s
     assert.deepEqual([sent, lows, dev.ports.driven('RD1')], [[], [], null]);
   }
 });
+
+test('#9294 regression: PERR and FERR are those of the character at the top of the receive buffer, each read bringing the next one\'s; the error interrupt on a parity error; both cleared with OERR', async () => {
+  for (const odd of [0, 1]) {
+    const { dev, mcu, cpu } = await dev16();
+    // UART5 on its fixed pins (U5RX RD6), 8 bits with even or odd parity
+    const U5 = { MODE: 0x03dc, STA: 0x03de, RX: 0x03e2 };
+    dev.ports.setInput('RD6', 1);
+    cpu.wr(U5.MODE, 0x8000 | (odd ? 4 : 2), 0); cpu.wr(U5.STA, 0x1000, 0);
+    const u = dev.uarts[4];
+    const send = (c, { bad = 0, stop = 1 } = {}) => {
+      const data = Array.from({ length: 8 }, (_, i) => (c >> i) & 1);
+      for (const v of [0, ...data, data.reduce((a, b) => a ^ b, 0) ^ odd ^ bad, stop, 1, 1]) { dev.ports.setInput('RD6', v); mcu.runTo(mcu.time + u.bitPs); }
+    };
+    const errors = () => cpu.rd(U5.STA, 0) & 0x0c;
+    send(0x41);
+    assert.deepEqual([errors(), flag(mcu, 113)], [0, 0]);
+    send(0x42, { bad: 1 });
+    assert.deepEqual([errors(), flag(mcu, 113)], [0, 1], 'the top\'s still right; U5EIF');
+    send(0x43);
+    send(0x44, { stop: 0 });
+    const seen = [];
+    for (let i = 0; i < 4; i++) { const e = errors(); seen.push([cpu.rd(U5.RX, 0), e]); }
+    assert.deepEqual(seen, [[0x41, 0], [0x42, 8], [0x43, 0], [0x44, 4]]);
+    assert.equal(errors(), 0, 'the buffer empty');
+    // the buffer emptied by clearing OERR
+    for (let i = 0; i < 5; i++) send(0x45, { bad: 1 });
+    assert.equal(cpu.rd(U5.STA, 0) & 0x0f, 0x0b, 'PERR, OERR, URXDA');
+    cpu.wr(U5.STA, 0x1000, 0);
+    assert.equal(cpu.rd(U5.STA, 0) & 0x0f, 0);
+    assert.deepEqual(cpu.log, []);
+  }
+});
