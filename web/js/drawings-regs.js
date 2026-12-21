@@ -22,8 +22,8 @@ export async function openRegs(path) {
   const id = `regs:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
   const pj = S.project.name;
-  let r;
-  try { r = readRegmap(await api.readFile(pj, path)); }
+  let r, had;
+  try { r = readRegmap(had = await api.readFile(pj, path)); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   if (r.error) { logError(`cannot open ${path}: ${r.error}`); return; }
   const { mountRegmapEditor } = await import('./regmap-editor.js');
@@ -44,11 +44,12 @@ export async function openRegs(path) {
         onMessage: (text, kind) => (kind === 'error' ? logError(text) : uiLog(text, kind)),   // (its Try it's, #8654)
         ...(following() ? { readOnly: true, banner: followNotice() } : { ...phoneOnly(), ...newerOnly(path, r.regmap) }),
       });
-      d.regsEditor = ed;
+      d.regsEditor = ed; d.had = had;
       return {
-        save: async () => {
+        save: async (opts) => {
           const text = writeRegmap(ed.getModel());
-          await api.writeFile(S.project.name, path, text); setDirty(d, false);
+          if (!await (await import('./docs-written.js')).saveText(d, path, text, opts)) return { refused: true };   // (#9329)
+          setDirty(d, false);
           designState.viewTexts = { ...designState.viewTexts, [path]: text };
           syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
           renderHierarchy();

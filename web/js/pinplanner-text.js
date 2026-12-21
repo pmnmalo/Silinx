@@ -10,7 +10,7 @@ import { filesState } from './state-files.js';
 /** I/O Pin Planning's Check (#5642): Check Constraints of its file (`file()`), saved first when there is none yet (`save`:
  *  the table's written; none, read only); `target`: a System's FPGA node's top, board and device. */
 export async function checkPins({ file, save, target }) {
-  if (save && !(file() && filesState.fileTree.includes(file()))) await save();
+  if (save && !(file() && filesState.fileTree.includes(file())) && (await save())?.refused) return null;
   const { checkUcfFile } = await import('./implement.js');
   return checkUcfFile(file(), target ? { target } : {});
 }

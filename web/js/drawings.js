@@ -75,13 +75,17 @@ export function newerOnly(path, model) {
   return { readOnly: true, simulate: true, banner: h('span', { class: 'gen-banner read-only', 'data-newer-notice': '' }, 'Read-only, saved by a newer Silinx') };
 }
 
+// (a drawing's save, over the text its editor had only, else which to keep asked, #9329)
+const saveDrawing = async (...a) => (await import('./docs-written.js')).saveText(...a);
+const savedClean = async (d, ...a) => { const ok = await saveDrawing(d, ...a); if (ok) setDirty(d, false); return ok; };
+
 // ---- ASM
 export async function openAsm(path) {
   const id = `asm:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
-  let model;
+  let model, text;
   const pj = S.project.name;
-  try { model = JSON.parse(await api.readFile(pj, path)); }
+  try { model = JSON.parse(text = await api.readFile(pj, path)); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { mountAsmEditor } = await import('./asm-editor.js');
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
@@ -103,11 +107,10 @@ export async function openAsm(path) {
         renameSignal: (from, to) => renameSignalOf(path, from, to),
         onVerify: (m) => import('./verify-props.js').then(v => v.propertyProcess(m)),
       });
-      d.asmEditor = ed;
+      d.asmEditor = ed; d.had = text;
       return {
-        save: async () => {
-          const m = ed.getModel();
-          await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
+        save: async (opts) => {
+          if (!await savedClean(d, path, JSON.stringify(ed.getModel(), null, 2), opts)) return { refused: true };
           syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },
@@ -226,9 +229,9 @@ export function asmContextMenu(e, file, moves = []) {
 export async function openFsm(path) {
   const id = `fsm:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
-  let model;
+  let model, text;
   const pj = S.project.name;
-  try { model = JSON.parse(await api.readFile(pj, path)); }
+  try { model = JSON.parse(text = await api.readFile(pj, path)); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { mountFsmEditor } = await import('./fsm-editor.js');
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
@@ -255,11 +258,10 @@ export async function openFsm(path) {
         onProblems: (diags) => problems.set(diags),
         onCheck: (diags) => problems.log(diags),   // (Check: in the Console too, #2803)
       });
-      d.fsmEditor = ed;
+      d.fsmEditor = ed; d.had = text;
       return {
-        save: async () => {
-          const m = ed.getModel();
-          await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
+        save: async (opts) => {
+          if (!await savedClean(d, path, JSON.stringify(ed.getModel(), null, 2), opts)) return { refused: true };
           syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },
@@ -370,9 +372,9 @@ async function fsmTruthTables(fsmPath) {
 export async function openPetri(path) {
   const id = `pn:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
-  let model;
+  let model, text;
   const pj = S.project.name;
-  try { model = JSON.parse(await api.readFile(pj, path)); }
+  try { model = JSON.parse(text = await api.readFile(pj, path)); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { mountPetriEditor } = await import('./petri-editor.js');
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
@@ -394,11 +396,10 @@ export async function openPetri(path) {
         onMessage: (text, err) => log(err ? `WARNING: ${path.split('/').pop()}: ${t(text)}` : `${path.split('/').pop()}: ${t(text)}`, err ? 'warn' : 'info'),   // (in the page's language, #5164)
         ...followOnly(path, model),
       });
-      d.petriEditor = ed;
+      d.petriEditor = ed; d.had = text;
       return {
-        save: async () => {
-          const m = ed.getModel();
-          await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
+        save: async (opts) => {
+          if (!await savedClean(d, path, JSON.stringify(ed.getModel(), null, 2), opts)) return { refused: true };
           await syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },
@@ -447,9 +448,9 @@ export async function openCircuit(path) {
   const id = `circ:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
   circuitModules();   // (its Parts panel's project modules, #6839)
-  let model, tag;
+  let model, tag, had;
   const pj = S.project.name;
-  try { const text = await api.readFile(pj, path); tag = textTag(text); model = JSON.parse(text); }
+  try { had = await api.readFile(pj, path); tag = textTag(had); model = JSON.parse(had); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const [{ mountCircuitEditor }] = await Promise.all([import('./circuit-editor.js'), import('/core/circuit-boards.js').then((m) => m.loadBoardIo())]);   // (the boards' I/O pins, #8992)
   // (the project's KiCad parts, its parts/ folder, #4281)
@@ -465,7 +466,7 @@ export async function openCircuit(path) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
       // (the text it last read or wrote: a change on disk that is that text is no change, #6707, web/js/project-watch.js)
-      d.diskTag = () => tag;
+      d.diskTag = () => tag; d.had = had;
       const problems = editorProblems({ file: path, tool: 'Circuit', what: 'Check Circuit', goto: (x) => { activateDoc(d); if (x.ref?.id) ed.select(x.ref); }, inLanguage: true });   // (#5185)
       const ed = mountCircuitEditor(host, {
         model,   // (its ⋮ menu: no HDL Language, #4168: Source Properties choose it)
@@ -530,7 +531,7 @@ export async function openCircuit(path) {
           if (e.status !== 412) throw e;
           said = e.tag ?? null; logError(e.message); return false;
         }
-        tag = textTag(text);
+        tag = textTag(d.had = text);
         // (a Zynq node's PS program named and not in the project: its starter, as the System editor's save wrote it, #6674:
         // core/zynq-ps.js, loaded when a bench is saved)
         const sys = readBenchModel(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, filesState.fileTree || []) : [];
@@ -541,7 +542,7 @@ export async function openCircuit(path) {
       // the circuit's text written (its model m): whether it was (a System's bench not, changed meanwhile; 'stale': its
       // model changed in its editor since, `stale()`: not written, or written as it was once its folders were moved)
       async function write(m, text, stale, opts) {
-        if (shownSystem()?.file !== path) { await api.writeFile(S.project.name, path, text); tag = textTag(text); return true; }
+        if (shownSystem()?.file !== path) { if (!await saveDrawing(d, path, text, opts)) return false; tag = textTag(text); return true; }
         // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
         // #6683; one that cannot be, not written)
         let written = true;
@@ -622,9 +623,9 @@ export const projectPart = () => S.devices?.parts?.find(p => p.part === S.projec
 export async function openSch(path) {
   const id = `sch:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
-  let doc;
+  let doc, text;
   const pj = S.project.name;
-  try { doc = JSON.parse(await api.readFile(pj, path)); }
+  try { doc = JSON.parse(text = await api.readFile(pj, path)); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { mountSchEditor } = await import('./sch-editor.js');
   const modules = await schModules();
@@ -634,7 +635,6 @@ export async function openSch(path) {
     create(el, d) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
-      const save = async m => { await api.writeFile(S.project.name, path, JSON.stringify(m, null, 1)); setDirty(d, false); };
       const only = followOnly(path, doc);   // (followed, or saved by a newer Silinx, #4756)
       const ed = mountSchEditor(host, {
         doc, modules, device: projectPart(), ...only,
@@ -652,13 +652,12 @@ export async function openSch(path) {
         // (its tools' messages: the markers a rectangle added, #4000)
         onMessage: schMessage(path.split('/').pop()),   // (its refusals ERROR lines, a move's changed connections a WARNING, #8599)
       });
-      d.schEditor = ed;
+      d.schEditor = ed; d.had = text;
       if (following()) ed.setBanner(followNotice(path));
       else if (only.banner) ed.setBanner(only.banner);
       return {
-        save: async () => {
-          const m = ed.getDoc();
-          await save(m);
+        save: async (opts) => {
+          if (!await savedClean(d, path, JSON.stringify(ed.getDoc(), null, 1), opts)) return { refused: true };
           syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => ed.destroy?.() };

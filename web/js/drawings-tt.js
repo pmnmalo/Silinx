@@ -26,9 +26,9 @@ import { schMessage } from './sch-messages.js';
 export async function openTt(path) {
   const id = `tt:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
-  let model;
+  let model, text;
   const pj = S.project.name;
-  try { model = JSON.parse(await api.readFile(pj, path)); }
+  try { model = JSON.parse(text = await api.readFile(pj, path)); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { mountTtEditor } = await import('./truthtable.js');
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
@@ -46,11 +46,11 @@ export async function openTt(path) {
         log: (text, cls) => log(text, cls),   // (its notes: no K-map past 6 inputs, a result not proven minimal, #3939)
         ...(following() && !editsDrawingHere(path) ? { readOnly: true, banner: followNotice() } : { ...phoneOnly(), ...newerOnly(path, model) }),   // (a project followed, #3181; but an editor's link edits it live, #3183; one a newer Silinx saved, #4756)
       });
-      d.ttEditor = ed;
+      d.ttEditor = ed; d.had = text;
       return {
-        save: async () => {
-          const m = ed.getModel();
-          await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
+        save: async (opts) => {
+          if (!await (await import('./docs-written.js')).saveText(d, path, JSON.stringify(ed.getModel(), null, 2), opts)) return { refused: true };
+          setDirty(d, false);
           syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => ed.destroy?.(),

@@ -115,7 +115,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     else if (pj.constraints && filesState.fileTree.includes(pj.constraints)) {
       let text = null;
       try { text = await api.readFile(pj.name, pj.constraints); } catch (e) { logError(`cannot open ${pj.constraints}: ${e.message}`); }
-      if (text != null) { parse(text); textView.load(text); }
+      if (text != null) { doc.had = text; parse(text); textView.load(text); }
     } else if (pj.constraints && board && !readOnly) { snap(); app.log(newFileLine(pj, top, board)); autoAssign(); return; }   // (#8302)
     snap();
     render();
@@ -309,7 +309,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   const check = () => checkPins({ file: () => pj.constraints, save: readOnly ? null : save, target: checkTarget });
 
   let lastDups = '';
-  async function save() {
+  async function save(opts) {
     if (readOnly) return;   // (nothing changed)
     // (the Text view's edits read into the table first, the text it saves; else the table's, #5642)
     const text = textView.toSave();
@@ -319,17 +319,11 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     const dups = dup.map(([k]) => k).join(', ');
     if (dups && dups !== lastDups) app.log(`I/O Pin Planning: pins assigned more than once: ${dups}.`, 'warn');
     lastDups = dups;
-    if (target) {
-      // (a System's FPGA node's file, #5581: the node told its file once it has one)
-      await api.writeFile(pj.name, pj.constraints, text);
-      await target.saved?.();
-    } else {
-      if (!S.project.constraints) S.project.constraints = `constraints/top${constraintsExt(pj.device)}`;
-      pj.constraints = S.project.constraints;
-      await api.writeFile(pj.name, pj.constraints, text);
-      await app.saveProjectJson();
-      await app.reloadProject();
-    }
+    if (!target) pj.constraints = S.project.constraints ||= `constraints/top${constraintsExt(pj.device)}`;
+    // (over the text it had only, else which to keep asked, #9329)
+    if (!await (await import('./docs-written.js')).saveText(doc, pj.constraints, text, opts)) return { refused: true };
+    if (target) await target.saved?.();   // (a System's FPGA node's file, #5581: the node told its file once it has one)
+    else { await app.saveProjectJson(); await app.reloadProject(); }
     setDirty(doc, false);
     textView.saved(text);
     const d = app.findDoc(`file:${pj.constraints}`);

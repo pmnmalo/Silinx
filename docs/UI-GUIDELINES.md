@@ -429,7 +429,8 @@ viewer of its own:
 - **A document whose save is refused is not saved** (#9296): it stays marked, closing it asks, and what saves the documents
   first (a process, a commit, an export) stops. A bench changed on disk by another writer since the editor read it is
   written over only when the user says so: *Keep the Editor's* in File Changed on Disk, or Ctrl+S once the console has said
-  the refusal; an autosave, a process's save or closing never does.
+  the refusal; an autosave, a process's save or closing never does. Any other document's save so refused (#9328, #9329)
+  asks at once, File Changed on Disk.
 - A toast only says an action was done, carrying its Undo when it can be undone.
 
 ## A board drawn

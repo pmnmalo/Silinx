@@ -941,6 +941,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - a text editor's save is written over the text its editor had only (#9328, `core/text-tag.js` saveOver, an `If-Match`):
   a change the page was not told of yet is not written over, the same question comes, once; a page's own writes (a
   command's, a rename's, a live shared project's), CRLF line ends and a byte order mark are no such change;
+- the save of a drawing (schematic, ASM chart, state diagram, truth table and Boolean algebra, Petri net, register map, a
+  circuit), a symbol, an exercise and I/O Pin Planning's constraints file the same way (#9329): its editor's version or
+  the disk's, whole, never merged; a bench of devices' save is refused and said instead (#5915, #9296);
 - the same project in two tabs saving one text file at once: the first save is written, the second, refused, asks the
   same question ("in another tab") when the two texts differ (#9328; before, the later save won, unasked, #4859); none
   when they are the same, or when the tab had already taken the other's text in;
