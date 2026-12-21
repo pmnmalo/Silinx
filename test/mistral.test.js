@@ -59,8 +59,8 @@ test('the Cyclone V\'s back end: its steps, its constraints, its synthesis\'s re
   assert.deepEqual(b.steps.map(s => [s.id, s.label, s.needs]), [['synth', 'Synthesize - Yosys', []], ['translate', 'Translate', ['synth']], ['par', 'Place & Route - nextpnr', ['translate']],
     ['trce', 'Generate Post-Place & Route Static Timing', ['par']], ['bitgen', 'Generate Programming File - nextpnr-mistral', ['par']]]);
   assert.deepEqual(mistralUtilization({ MISTRAL_ALUT6: 3, MISTRAL_ALUT2: 2, MISTRAL_ALUT_ARITH: 4, MISTRAL_NOT: 1, MISTRAL_FF: 5, MISTRAL_MLAB: 1, MISTRAL_M10K: 2, MISTRAL_MUL27X27: 1,
-    MISTRAL_IB: 2, MISTRAL_OB: 3, MISTRAL_IO: 1, MISTRAL_CLKBUF: 1, cyclonev_oscillator: 1 }),
-  { luts: 10, flipFlops: 5, ios: 6, carry: 4, distributedRam: 1, blockRam: 2, multipliers: 1, clockBuffers: 1, cells: 27 });
+    MISTRAL_IB: 2, MISTRAL_OB: 3, MISTRAL_IO: 1, MISTRAL_CLKBUF: 1, cyclonev_oscillator: 1, altera_pll: 1 }),   // (Quartus's PLL, #9219)
+  { luts: 10, flipFlops: 5, ios: 6, carry: 4, distributedRam: 1, blockRam: 2, multipliers: 1, clockBuffers: 1, dcms: 1, cells: 28 });
   assert.deepEqual(['luts', 'ffs', 'iob', 'ramb16', 'mult18x18', 'bufgmux', 'dcm', 'other'].map(id => b.synthName(id, { report: 'Number of Slice LUTs' })),
     ['Number of ALUTs', 'Number of flip-flops', 'Number of IOs', 'Number of M10K blocks', 'Number of DSP blocks', 'Number of global clock buffers', 'Number of PLLs', 'Number of Slice LUTs']);
   assert.deepEqual(mistralPlaced(REPORT).map(([n]) => n), ['MISTRAL_COMB', 'MISTRAL_FF', 'MISTRAL_IO']);

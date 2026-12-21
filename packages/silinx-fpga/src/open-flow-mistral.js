@@ -18,7 +18,7 @@ const sum = (counts, re) => Object.entries(counts).reduce((n, [t, k]) => n + (re
 export const mistralUtilization = counts => ({
   luts: sum(counts, /^MISTRAL_(ALUT\d|ALUT_ARITH|NOT)$/), flipFlops: sum(counts, /^MISTRAL_FF$/), ios: sum(counts, /^MISTRAL_(IB|OB|IO)$/),
   carry: sum(counts, /^MISTRAL_ALUT_ARITH$/), distributedRam: sum(counts, /^MISTRAL_MLAB$/), blockRam: sum(counts, /^MISTRAL_M10K$/),
-  multipliers: sum(counts, /^MISTRAL_MUL\w*$/), clockBuffers: sum(counts, /^MISTRAL_CLKBUF$/), cells: sum(counts, /./),
+  multipliers: sum(counts, /^MISTRAL_MUL\w*$/), clockBuffers: sum(counts, /^MISTRAL_CLKBUF$/), dcms: sum(counts, /^altera_pll$/), cells: sum(counts, /./),
 });
 // (the rows' names its own: the Intel parts' resources have no counts yet, their report names Xilinx's)
 const NAMES = { luts: 'Number of ALUTs', ffs: 'Number of flip-flops', iob: 'Number of IOs', ramb16: 'Number of M10K blocks', mult18x18: 'Number of DSP blocks',

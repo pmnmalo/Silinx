@@ -106,9 +106,14 @@ const FAMILY_RESOURCES = {
     { id: 'ebr', label: label('Block RAMs (18 Kbit)', 'RAMs de bloco (18 Kbit)'), report: 'Number of BSRAMs', count: p => p.brams, primitives: ['SP', 'SPX9', 'DP', 'DPX9', 'SDPB', 'SDPX9B', 'pROM', 'pROMX9'] },
     { id: 'mult', label: label('Multipliers (18x18)', 'Multiplicadores (18x18)'), report: 'Number of MULT18X18s', count: p => p.multipliers, primitives: ['MULT18X18'] },
     { id: 'pll', label: label('PLLs', 'PLLs'), report: 'Number of rPLLs', count: p => p.plls, primitives: ['rPLL', 'PLLVR'] }],
-  // (the Cyclone V's fractional PLLs, #9219: the Clocking Wizard's altera_pll; Intel's Cyclone V device overview, its parts' records)
+  // (the Cyclone V's, #9219: its M10K blocks, its DSP blocks, its global clock buffers (their number not known here), its fractional
+  // PLLs, the Clocking Wizard's altera_pll; Intel's Cyclone V device overview, its parts' records; the cells synth_intel_alm writes,
+  // the PLL by Quartus's name, upper case as resourceOfPrimitive compares them; the rows the Silinx toolchain's synthesis reported)
   cyclone5: [...LUT6_COMMON,
-    { id: 'pll', label: label('PLLs', 'PLLs'), report: 'Number of PLLs', count: p => p.plls, primitives: ['altera_pll'] }],
+    { id: 'ebr', label: label('Block RAMs (M10K)', 'RAMs de bloco (M10K)'), report: 'Number of M10K blocks', count: p => p.brams, primitives: ['MISTRAL_M10K'] },
+    { id: 'mult', label: label('DSP blocks', 'Blocos DSP'), report: 'Number of DSP blocks', count: p => p.dsp, primitives: ['MISTRAL_MUL27X27', 'MISTRAL_MUL18X18', 'MISTRAL_MUL9X9'] },
+    { id: 'bufgmux', label: label('Global clock buffers', 'Buffers globais de relógio'), report: 'Number of global clock buffers', count: () => null, primitives: ['MISTRAL_CLKBUF'] },
+    { id: 'pll', label: label('PLLs', 'PLLs'), report: 'Number of PLLs', count: p => p.plls, primitives: ['ALTERA_PLL'] }],
 };
 
 /** The families whose own resources are all described (the Spartan-3, 3A, 3A DSP and Virtex-4 have their
