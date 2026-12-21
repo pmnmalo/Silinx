@@ -41,6 +41,9 @@ test('the errors: not a program, a broken record, too big for the flash', () => 
   assert.equal(err('a.hex', ':0200000002E01C\n:0300000002E01C\n'), 'a.hex: line 2: its record\'s length is not 3 bytes');
   assert.equal(err('a.hex', ':00000001FF\n'), 'a.hex: no program in it (no data record)');
   assert.equal(err('a.hex', ''), 'a.hex: no program in it (no data record)');
+  // (#9288: cut short at a line's end, its records right)
+  assert.equal(err('a.hex', ':0200000002E01C\n'), 'a.hex: no end-of-file record: the file is cut short');
+  assert.equal(err('a.hex', intelHex(words).trimEnd().split('\n').slice(0, -1).join('\n')), 'a.hex: no end-of-file record: the file is cut short');
   assert.equal(err('a.hex', ':0200000602E016\n'), 'a.hex: line 1: no Intel HEX record of type 6');
   assert.equal(err('a.hex', ':020000040001F9\n:0200000002E01C\n'), 'a.hex: too big for the flash: it reaches 65538 bytes, the flash has 32768');
   assert.equal(err('big.hex', intelHex(new Uint16Array(16385))), 'big.hex: too big for the flash: it reaches 32770 bytes, the flash has 32768');

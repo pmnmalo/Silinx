@@ -29,6 +29,7 @@ import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackO
 import { nodeFilesSetup } from './micropython-files.js';
 import { PyLineDebug, RECORD, FLAG, AT, CP_MODULE, cpTraceback } from './micropython-debug.js';
 import { pyVarValue } from './micropython-vars.js';
+import { uf2Missing } from '../packages/silinx-cortexm/src/uf2.js';
 import { Rp2040Spi, Rp2040I2c, spiPinOf, i2cPinOf, SPI_FUNC, I2C_FUNC } from './bench-sim-rp2040-buses.js';
 
 /** The RP2040's clock under MicroPython (Hz), and a cycle's time (ns). */
@@ -76,13 +77,22 @@ export async function loadRp2040(runtimes = ['micropython']) {
   return lib;
 }
 
-/** A UF2 file's blocks written into a flash (Uint8Array from 0x10000000): the bytes written. */
+/** A UF2 file's blocks written into a flash (Uint8Array from 0x10000000): the bytes written; throws on a file
+ *  that is not UF2 and, before anything is written, on one with blocks missing. */
 export function loadUf2(uf2, flash) {
   let n = 0;
+  const blocks = [], numbers = [];
   for (let o = 0; o + 512 <= uf2.length; o += 512) {
     const v = new DataView(uf2.buffer, uf2.byteOffset + o, 512);
     if (v.getUint32(0, true) !== 0x0a324655 || v.getUint32(4, true) !== 0x9e5d5157) throw new Error(`not a UF2 file: no block at ${o}`);
     const addr = v.getUint32(12, true), size = v.getUint32(16, true);
+    // (picotool's RP2350-E10 block is numbered on its own)
+    if (addr !== 0x10ffff00) numbers.push({ number: v.getUint32(20, true), total: v.getUint32(24, true) });
+    blocks.push({ o, addr, size });
+  }
+  const missing = uf2Missing(numbers);
+  if (missing) throw new Error(missing);
+  for (const { o, addr, size } of blocks) {
     if (addr < FLASH || addr - FLASH + size > flash.length) continue;
     flash.set(uf2.subarray(o + 32, o + 32 + size), addr - FLASH);
     n += size;

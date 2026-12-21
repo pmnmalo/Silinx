@@ -34,6 +34,15 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^not JSON: ([\s\S]*)$/, 'não é JSON: $1'],
   [/^not a stimulus file \(its format is not '(.+)'\)$/, "não é um ficheiro de estímulos (o seu formato não é '$1')"],
   [/^(controls|type): a list$/, '$1: uma lista'],
+  // (a firmware file damaged, #9288: core/avr-firmware.js, core/microbit-hex.js, silinx-cortexm's image.js and uf2.js)
+  [/^(\S.*\.(?:hex|elf|uf2)): ((?:no end-of-file record|a UF2 file with|line \d+: (?:not an Intel HEX|a record)).*)$/i, (m, f, e) => `${f}: ${t(e)}`],
+  [/^no end-of-file record: the file is cut short$/, 'sem registo de fim de ficheiro: o ficheiro está cortado'],
+  [/^line (\d+): not an Intel HEX record$/, 'linha $1: não é um registo Intel HEX'],
+  [/^line (\d+): a record (shorter|longer) than its count$/, (m, n, w) => `linha ${n}: um registo mais ${w === 'shorter' ? 'curto' : 'longo'} do que o seu comprimento`],
+  [/^a UF2 file with (\d+) of its (\d+) blocks missing \(the first, block (\d+)\): the file is cut short or damaged$/, 'um ficheiro UF2 com $1 dos seus $2 blocos em falta (o primeiro, o bloco $3): o ficheiro está cortado ou danificado'],
+  // (several boards and a programmer that cannot pick one, #9287: core/bench-program.js firstFoundRefusal)
+  [/^(?:(\w+): not programmed: )?(\d+) boards of its kind are connected \((.+)\) and (\S+) cannot pick one by its serial number: connect only this device's board$/,
+    (m, id, n, l, tool) => `${id ? `${id}: não programado: ` : ''}${n} placas do seu tipo estão ligadas (${l}) e o ${tool} não consegue escolher uma pelo seu número de série: ligue só a placa deste dispositivo`],
   // its run made ready (core/bench-run.js, bench-models.js, bench-host.js, web/js/bench-open.js)
   [/^([A-Za-z]\w*): its (circuit|firmware|file|PS's program|PS–PL register map) (\S+) cannot be read: ([\s\S]*)$/,
     (m, id, w, p, e) => `${id}: ${{ circuit: 'o seu circuito', firmware: 'o seu firmware', file: 'o seu ficheiro', "PS's program": 'o programa do seu PS', 'PS–PL register map': 'o seu mapa de registos PS–PL' }[w]} ${p} não pode ser lido: ${t(e)}`],

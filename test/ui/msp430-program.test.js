@@ -1,7 +1,7 @@
 // UI: the MSP430 LaunchPads programmed (#6648, phase 4c), never a real board: mspdebug's and the USB listing's stand-ins
 // (test/fixtures/mspdebug-stub, test/fixtures/usb-devices-stub). A G2ET's Program with its eZ-FET connected: the local
 // server's mspdebug, its lines and the summary; neither mspdebug nor MSP430Flasher there: said, its .hex offered for
-// UniFlash and downloaded; the browser edition: refused (no eZ-FET from a browser), its .hex offered. Portuguese. No
+// UniFlash and downloaded; two LaunchPads connected: refused, no board asked for (#9287); the browser edition: refused (no eZ-FET from a browser), its .hex offered. Portuguese. No
 // warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,6 +95,20 @@ uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool
       await again;
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   } finally { config({ mspdebug: MSPDEBUG }); }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });
+
+uiTest('#9287 two LaunchPads connected: a G2ET\'s Program refused in the console, no board asked for', E, async (page) => {
+  if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
+  await madeG2et('LpTwo');
+  await page.openProject('LpTwo');
+  const usb = path.join(dir, 'usb-devices.json');
+  fs.writeFileSync(usb, JSON.stringify([EZFET, { ...EZFET, serial: '1C2D3E4F' }]));
+  try {
+    assert.equal(await program(page), false);   // (a Choose the Board window would hold it)
+    const why = 'g2et: not programmed: 2 boards of its kind are connected (USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver); USB 2047:0013, serial 1C2D3E4F (MSP Tools Driver)) and mspdebug cannot pick one by its serial number: connect only this device\'s board';
+    assert.deepEqual((await lines(page)).filter((l) => /^(ERROR: g2et|NOTE|WARNING|Found FET|Program:)/.test(l)), [`ERROR: ${why}`, 'Program: 0 node(s) programmed, 0 failed, 1 not programmed (g2et).']);
+  } finally { fs.writeFileSync(usb, JSON.stringify([EZFET])); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 

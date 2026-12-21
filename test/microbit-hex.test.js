@@ -90,6 +90,7 @@ test('#6646 the errors: no table (not the micro:bit v2\'s MicroPython), a name t
   assert.throws(() => microbitHex(fw, [{ name: 'big.txt', data: 'x'.repeat(21000) }]), { message: 'no room left for big.txt in the micro:bit\'s file system' });
   assert.throws(() => microbitHex(microbitHex(fw, [{ name: 'a.py', data: 'a' }]).hex, []), { message: 'its firmware has files already: a .hex of MicroPython alone is needed' });
   assert.throws(() => readIntelHex(':0400000001020304F3\n'), { message: 'line 1: its checksum is wrong' });
+  assert.throws(() => readIntelHex(':0400000001020304F2\n'), { message: 'no end-of-file record: the file is cut short' });   // (#9288)
   assert.throws(() => readIntelHex('hello\n'), { message: 'line 1 is no Intel HEX record' });
 });
 

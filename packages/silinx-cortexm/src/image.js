@@ -46,7 +46,7 @@ export function readElf(bytes) {
 }
 
 /** An Intel HEX file's text: { segments: [{ address, bytes }] (runs of consecutive bytes), entry (its start linear
- *  address record's, or null) }. */
+ *  address record's, or null) }. Throws on a malformed record, and on a file with no end-of-file record (cut short). */
 export function readHex(text) {
   const runs = [];
   let base = 0, entry = null, ended = false, run = null;
@@ -54,12 +54,12 @@ export function readHex(text) {
   for (let i = 0; i < lines.length && !ended; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    if (line[0] !== ':' || line.length < 11 || line.length % 2 === 0) throw new Error(`line ${i + 1}: not an Intel HEX record`);
+    if (!/^:([0-9A-Fa-f]{2}){5,}$/.test(line)) throw new Error(`line ${i + 1}: not an Intel HEX record`);
     const rec = new Uint8Array((line.length - 1) / 2);
     for (let k = 0; k < rec.length; k++) rec[k] = parseInt(line.substr(1 + 2 * k, 2), 16);
     if (rec.reduce((a, b) => a + b, 0) & 0xff) throw new Error(`line ${i + 1}: checksum wrong`);
     const count = rec[0], offset = (rec[1] << 8) | rec[2], type = rec[3], data = rec.subarray(4, 4 + count);
-    if (data.length !== count) throw new Error(`line ${i + 1}: a record shorter than its count`);
+    if (rec.length !== count + 5) throw new Error(`line ${i + 1}: a record ${rec.length < count + 5 ? 'shorter' : 'longer'} than its count`);
     switch (type) {
       case 0: {
         const address = (base + offset) >>> 0;
@@ -74,6 +74,7 @@ export function readHex(text) {
       default: break;   // 3, start segment address: no meaning on a Cortex-M
     }
   }
+  if (!ended) throw new Error('no end-of-file record: the file is cut short');
   return { segments: runs.map((r) => ({ address: r.address, bytes: Uint8Array.from(r.bytes) })), entry };
 }
 

@@ -5,7 +5,7 @@
 // node's board by its USB id, over its raw REPL (#8945).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { programSteps, stepLine, toolBoard, deviceByKey, programRefusal, summaryLines } from '../core/bench-program.js';
+import { programSteps, stepLine, toolBoard, firstFoundRefusal, deviceByKey, programRefusal, summaryLines } from '../core/bench-program.js';
 import { matchBoards } from '../core/bench-usb.js';
 
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { tx: 'A3' }, interfaces: [] };
@@ -85,6 +85,15 @@ test('#5489 the programmer\'s option that picks a board by its serial number', (
   assert.equal(toolBoard('djtgcfg', { vendor: '1443', product: '0007' }), null, 'no serial number: the tool\'s first board');
 });
 
+test('#9287 a programmer that cannot pick a board: refused with several of its kind connected, not with one', () => {
+  const blaster = (serial) => ({ vendor: '09fb', product: '6001', serial });
+  const ids = [{ vendor: '09fb', product: '6001' }];
+  assert.equal(firstFoundRefusal('openFPGALoader', ids, [blaster('B1'), ADEPT]), null);
+  assert.equal(firstFoundRefusal('openFPGALoader', [], [blaster('B1'), blaster('B2')]), null, 'no USB id known');
+  assert.equal(firstFoundRefusal('openFPGALoader', ids, [blaster('B1'), ADEPT, blaster('B2')]),
+    '2 boards of its kind are connected (USB 09fb:6001, serial B1; USB 09fb:6001, serial B2) and openFPGALoader cannot pick one by its serial number: connect only this device\'s board');
+});
+
 test('#6651 Program All\'s summary: a line a node, programmed, failed or not programmed, its image, programmer and board', () => {
   assert.deepEqual(summaryLines([
     { id: 'fpga', status: 'programmed', image: 'build/nodes/fpga/build/uart.bit', programmer: 'djtgcfg', board: 'USB 1443:0007, serial D1', error: null },
@@ -134,4 +143,16 @@ test('#8945 a MicroPython node: its board matched by MicroPython\'s USB id, its 
   assert.equal(n.refused, 'its board (USB 2e8a:0005, serial E661) has no serial port: arduino-cli\'s board list does not see it');
   const [none] = steps([], {}, plan, { nodes: [PICO, ESP] });
   assert.deepEqual([stepLine(none), none.choose], ['pico: not programmed: no board connected for it (Raspberry Pi Pico, USB 2e8a:0005)', true]);
+});
+
+test('#9287 #9288 the new refusals in Portuguese', async () => {
+  const { lateDictionaries, LOCALES } = await import('../web/js/i18n.js');
+  await lateDictionaries;
+  const pt = s => { for (const [re, to] of LOCALES.pt.patterns) if (re.test(s)) return s.replace(re, to); return null; };
+  assert.equal(pt("uno: not programmed: 2 boards of its kind are connected (USB 2047:0013, serial A; USB 2047:0013, serial B) and mspdebug cannot pick one by its serial number: connect only this device's board"),
+    'uno: não programado: 2 placas do seu tipo estão ligadas (USB 2047:0013, serial A; USB 2047:0013, serial B) e o mspdebug não consegue escolher uma pelo seu número de série: ligue só a placa deste dispositivo');
+  assert.equal(pt('no end-of-file record: the file is cut short'), 'sem registo de fim de ficheiro: o ficheiro está cortado');
+  assert.equal(pt('line 3: not an Intel HEX record'), 'linha 3: não é um registo Intel HEX');
+  assert.equal(pt('line 3: a record longer than its count'), 'linha 3: um registo mais longo do que o seu comprimento');
+  assert.equal(pt('a UF2 file with 3 of its 1302 blocks missing (the first, block 17): the file is cut short or damaged'), 'um ficheiro UF2 com 3 dos seus 1302 blocos em falta (o primeiro, o bloco 17): o ficheiro está cortado ou danificado');
 });

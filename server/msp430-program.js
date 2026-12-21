@@ -2,7 +2,8 @@
 // An MSP430 LaunchPad's node programmed on the local server (#6648, phase 4c; server/bench-program.js's step,
 // core/msp430-program.js's command lines): by the user's mspdebug (its tilib driver), else TI's MSP430Flasher, over the
 // board's eZ-FET; config.json's paths.mspdebug or paths.msp430flasher first, then the PATH's and the usual folders'.
-// Silinx installs neither. Their own lines in the log, their errors said; the first LaunchPad they find is programmed.
+// Silinx installs neither. Their own lines in the log, their errors said; the first LaunchPad they find is programmed, several connected
+// refused before (server/bench-program.js, #9287).
 import * as P from './projects.js';
 import { runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
@@ -32,6 +33,9 @@ export async function detectMsp430Programmer(cfg = null) {
 export async function programMsp430(j, name, n, s) {
   const tool = await detectMsp430Programmer();
   if (!tool.available) throw new Error(`its programming needs mspdebug or MSP430Flasher on the local server: ${tool.reason}; or load its ${s.image} with UniFlash`);
+  // (a damaged .hex never written, #9288)
+  const { parseHex } = await import('../packages/silinx-msp430/src/index.js');
+  try { parseHex(await P.readFile(name, s.image)); } catch (e) { throw new Error(`${s.image}: ${e.message}`); }
   j.log(`NOTE: ${n.id}: ${tool.name} cannot pick a LaunchPad by its serial number: it programs the first one it finds.`);
   const args = msp430ProgramArgs(tool.name, { board: n.board, image: P.safeJoin(P.projectDir(name), s.image) });
   const text = [];

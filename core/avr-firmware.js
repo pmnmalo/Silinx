@@ -36,6 +36,7 @@ export function readIntelHex(text, flash = FLASH_BYTES) {
     else if (type !== 3 && type !== 5) return { error: `line ${n + 1}: no Intel HEX record of type ${type}` };
   }
   if (!data) return { error: 'no program in it (no data record)' };
+  if (!ended) return { error: 'no end-of-file record: the file is cut short' };
   return { bytes, size };
 }
 

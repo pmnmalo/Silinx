@@ -849,7 +849,8 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
   mspdebug needs beside it) or else TI's MSP430Flasher, written and verified; `config.json`'s `paths.mspdebug` or
   `paths.msp430flasher` name one, else the PATH's is used; Silinx installs neither. Both LaunchPads have the eZ-FET's
   USB id (2047:0013), and neither tool picks a board by its serial number: the first one found is programmed (a NOTE
-  says so). A browser does not reach the eZ-FET: the browser edition's Program, and the local server's with neither
+  says so), so with more than one LaunchPad connected none is programmed, whatever serial numbers the devices have (#9287,
+  below). A `.hex` that is damaged is not written. A browser does not reach the eZ-FET: the browser edition's Program, and the local server's with neither
   tool, offer the device's .hex to load with UniFlash. MCP: `program_board` with `device`; `toolchain_info` says which tool
   is there.
 - **Its examples** (`blinky-g2et` … `uart-g2et`, `blinky-fr2433` … `uart-fr2433`): the STM32 boards' programs in C on
@@ -1071,6 +1072,12 @@ project's devices (#5414, #5416's phase 2).
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Peripheral | a model: a serial terminal, a potentiometer (ADC), an I²C sensor, an OLED, a servo, an MQTT broker, a VGA monitor | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7 |
+
+**A firmware file that is damaged is refused, never run in part** (#9288), with what is wrong: a `.hex` with no
+end-of-file record (`no end-of-file record: the file is cut short`), with a line that is not an Intel HEX record, or with
+a record whose length or checksum is wrong; a `.uf2` with blocks missing, by the numbers and the total its blocks carry
+(`a UF2 file with 3 of its 1302 blocks missing (the first, block 17): the file is cut short or damaged`). A UF2's blocks may
+be in any order, and a file may hold several programs, each numbered on its own.
 
 **A cable joins an interface of one device to one of another, and has a kind:**
 
@@ -3041,7 +3048,7 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   order (#5489's part 3, #5447, `core/bench-program.js`, `server/bench-program.js`), only on the user's action and a
   trusted project's: an FPGA device's bitstream over JTAG by its board's programmer, its board picked by its serial
   number where the tool can (djtgcfg's `-d SN:<serial>`, openFPGALoader's `--ftdi-serial`; else the first board the
-  tool finds, said); then an Arduino's `.hex` by `arduino-cli upload --verify` (avrdude) on its board's serial port, an
+  tool finds, said, when it is the only one of its kind connected); then an Arduino's `.hex` by `arduino-cli upload --verify` (avrdude) on its board's serial port, an
   STM32's by the user's OpenOCD over its ST-Link (#6647, `core/stm32-openocd.js`), an MSP430 LaunchPad's by mspdebug or
   MSP430Flasher over its eZ-FET (#6648, `server/msp430-program.js`), a PIC24's by MPLAB IPE's `ipecmd` over its board's
   PKOB4 (#8492, `server/pic24-program.js`), a CircuitPython device's program copied onto its
@@ -3066,6 +3073,11 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   (`web/js/bench-repl-program.js`): in the browser edition, and from the local server's Program when it does not see
   the board (**Choose the Board**'s **Web Serial…**, as an Arduino's); its programmer `its raw REPL (Web Serial)`. Its
   tests run on a simulated MicroPython board (`core/raw-repl-sim.js`), never a real one.
+  With several boards of a device's kind connected and a programmer that picks none by its serial number (mspdebug,
+  MSP430Flasher; xc3sprog, iMPACT, openFPGALoader with a cable that is not FTDI's), the device is refused and no board is
+  asked for (#9287, `firstFoundRefusal`): `2 boards of its kind are connected (…) and mspdebug cannot pick one by its serial
+  number: connect only this device's board`. An Arduino's or an MSP430's `.hex` is read before it is written, and refused
+  when it is damaged (#9288).
   A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
   pick an override of the match; Skip: not programmed). A device not built is not
   programmed, said; one out of date is programmed, warned. One line a device in the

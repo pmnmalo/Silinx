@@ -5,7 +5,7 @@
 // read back (their errors with what to do). A G2ET's node: Program Node finds its eZ-FET by its USB id, mspdebug programs
 // its .hex, the lines and the summary; MSP430Flasher when it is the one configured; no eZ-FET answering, a verify that
 // fails, neither tool here: each said, the job failed, the plan says the tool's availability; its board not seen: the
-// user may pick one; the MCP's program_board with node, its toolchain_info.
+// user may pick one; two LaunchPads connected: refused (#9287), a damaged .hex too (#9288); the MCP's program_board with node, its toolchain_info.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -172,6 +172,51 @@ test('#6648 what fails, said: no eZ-FET answering, a verify that fails, neither 
   devices([]);
   const p = await programPlan('lp3', { node: 'g2et' });
   assert.deepEqual([p.steps[0].choose, p.steps[0].refused], [true, 'no board connected for it (MSP-EXP430G2ET, USB 2047:0013)']);
+});
+
+test('#9287 two LaunchPads connected: refused, by their serial numbers too, with either tool, nothing run; the MCP\'s the same message; one connected: programmed', { skip: POSIX_ONLY }, async () => {
+  const B = { ...EZFET, serial: '1C2D3E4F' };
+  const why = (tool) => `2 boards of its kind are connected (USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver); USB 2047:0013, serial 1C2D3E4F (MSP Tools Driver)) and ${tool} cannot pick one by its serial number: connect only this device's board`;
+  // (a bench of two, each with its own LaunchPad's serial number)
+  await made('pads');
+  const bench = JSON.parse(await P.readFile('pads', 'bench.circ.json')), a = bench.parts.find(p => p.type === 'msp-exp430g2et');
+  const b = { ...structuredClone(a), id: 'M9', label: 'pad2', x: (a.x ?? 0) + 900, firmware: 'pad2/build/pad2.hex' };
+  a.usb = { vendor: '2047', product: '0013', serial: EZFET.serial };
+  b.usb = { vendor: '2047', product: '0013', serial: B.serial };
+  bench.parts.push(b);
+  await P.writeFile('pads', 'bench.circ.json', JSON.stringify(bench));
+  await P.writeFile('pads', b.firmware, await P.readFile('pads', 'g2et/build/g2et.hex'));
+  devices([EZFET, B]);
+  for (const [tool, paths] of [['mspdebug', { mspdebug: MSPDEBUG }], ['MSP430Flasher', { msp430flasher: FLASHER }]]) {
+    await config(paths);
+    const steps = (await programPlan('pads')).steps;
+    assert.deepEqual(steps.map(s => [s.id, s.device.serial, s.refused, s.choose]), [['g2et', EZFET.serial, why(tool), false], ['pad2', B.serial, why(tool), false]]);
+    const j = await run('pads');
+    assert.equal(j.status, 'error');
+    assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING|NOTE)/.test(l)), [`ERROR: g2et: not programmed: ${why(tool)}`, `ERROR: pad2: not programmed: ${why(tool)}`, 'ERROR: the device(s) g2et, pad2 not programmed']);
+    assert.ok(!fs.existsSync(path.join(P.projectDir('pads'), `${tool.toLowerCase()}-args.json`)), 'the tool not run');
+  }
+  await config({ mspdebug: MSPDEBUG });
+  const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pads', node: 'pad2' });
+  assert.equal(r.isError, true);
+  assert.ok(r.text.includes(why('mspdebug')), r.text);
+  // (a node with no serial number: not asked which board it is, the tool could not take the answer)
+  await made('lone');
+  assert.deepEqual((await programPlan('lone')).steps.map(s => [s.refused, s.choose]), [[why('mspdebug'), false]]);
+  assert.equal((await programPlan('lone', { chosen: { g2et: B.serial } })).steps[0].refused, why('mspdebug'), 'chosen by hand');
+  // (its own board alone: programmed)
+  devices([B]);
+  assert.equal((await run('pads', { node: 'pad2' })).status, 'ok');
+});
+
+test('#9288 a damaged .hex: not written to the LaunchPad, said', { skip: POSIX_ONLY }, async () => {
+  await made('cut');
+  devices([EZFET]);
+  const hex = await P.readFile('cut', 'g2et/build/g2et.hex');
+  await P.writeFile('cut', 'g2et/build/g2et.hex', hex.replace(':00000001FF\n', ''));
+  const j = await run('cut', { node: 'g2et' });
+  assert.deepEqual(j.lines.filter(l => /^(ERROR|NOTE)/.test(l)), ['ERROR: g2et: g2et/build/g2et.hex: no end of file record', 'ERROR: the device(s) g2et not programmed']);
+  assert.ok(!fs.existsSync(path.join(P.projectDir('cut'), 'mspdebug-args.json')));
 });
 
 test('#6648 MCP: program_board with an MSP430 node, by mspdebug', { skip: POSIX_ONLY }, async () => {

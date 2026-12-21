@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build, boot, toUf2, RP2350_H } from './rp2350-lib.mjs';
-import { readUf2, UF2_FAMILY } from '../packages/silinx-cortexm/src/uf2.js';
+import { readUf2, uf2Missing, UF2_FAMILY } from '../packages/silinx-cortexm/src/uf2.js';
 import { readElf } from '../packages/silinx-cortexm/src/image.js';
 import { createRp2350 } from '../packages/silinx-cortexm/src/rp2350.js';
 
@@ -27,6 +27,27 @@ test('#7038 the UF2 reader: the blocks of a family, merged; the RP2350-E10 block
   assert.throws(() => readUf2(new Uint8Array(512)), /^Error: not a UF2 file \(block 0's magic numbers\)$/);
   assert.throws(() => readUf2(new Uint8Array(100)), /^Error: not a UF2 file \(100 bytes, not 512-byte blocks\)$/);
   assert.throws(() => createRp2350().loadUf2(toUf2(segments, { family: UF2_FAMILY.rp2040, errata: false })), /no block for the RP2350's Arm cores \(its families: 0xE48BFF56\)/);
+});
+
+test('#9288 a UF2 file with blocks missing refused, the first said; the blocks in any order, two programs in one file, no total: read', () => {
+  const segments = [{ address: 0x10000000, bytes: Uint8Array.from({ length: 2048 }, (_, i) => i & 0xff) }];
+  const uf2 = toUf2(segments), block = (i) => uf2.subarray(512 * i, 512 * (i + 1));   // (block 0: the RP2350-E10's; 1 to 8: the program's)
+  const file = (...blocks) => { const f = new Uint8Array(512 * blocks.length); blocks.forEach((b, i) => f.set(b, 512 * i)); return f; };
+  const all = Array.from({ length: 9 }, (_, i) => block(i));
+  const why = (missing, first) => ({ message: `a UF2 file with ${missing} of its 8 blocks missing (the first, block ${first}): the file is cut short or damaged` });
+  assert.throws(() => readUf2(file(...all.slice(0, 6))), why(3, 5), 'cut short');
+  assert.throws(() => readUf2(file(...all.filter((_, i) => i !== 3))), why(1, 2), 'a hole');
+  assert.throws(() => readUf2(file(...all.filter((_, i) => i !== 1))), why(1, 0), 'its first block');
+  assert.throws(() => createRp2350().loadUf2(file(...all.slice(0, 6))), why(3, 5));
+  assert.deepEqual(readUf2(file(...[...all].reverse())).segments, segments, 'in any order');
+  // (an RP2040's program and an RP2350's of as many blocks, each numbered on its own)
+  const pico = toUf2(segments, { family: UF2_FAMILY.rp2040, errata: false });
+  const both = new Uint8Array(pico.length + uf2.length);
+  both.set(pico); both.set(uf2, pico.length);
+  assert.deepEqual(readUf2(both, { families: [UF2_FAMILY.rp2350ArmS] }).segments, segments);
+  assert.throws(() => readUf2(both.subarray(0, both.length - 512)), { message: 'a UF2 file with 1 of its 16 blocks missing (the first, block 7): the file is cut short or damaged' });
+  assert.equal(uf2Missing([{ number: 0, total: 0 }]), null);
+  assert.equal(uf2Missing([{ number: 5, total: 2 }]), 'a UF2 file with 2 of its 2 blocks missing (the first, block 0): the file is cut short or damaged');
 });
 
 const BOOTED = `${RP2350_H}

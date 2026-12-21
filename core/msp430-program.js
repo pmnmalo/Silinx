@@ -4,7 +4,9 @@
 // tilib driver (TI's MSP430 library, the eZ-FET's) with its `prog` and `verify` of the node's .hex; MSP430Flasher's device
 // (-n), its .hex written (-w) and verified (-v), the part left powered and running (-z [VCC]). Their lines read back as
 // the run's: their errors (no eZ-FET, no target, a write or a verify that failed) as ERROR lines, with what to do, their
-// progress as their own. The first LaunchPad either finds is programmed: neither picks one by its serial number.
+// progress as their own. Neither picks a LaunchPad by its serial number
+// (mspdebug's -s is not read by its tilib driver; its -d takes a serial port, the eZ-FET's debug port or its UART not told
+// apart): the first one found is programmed, so with several connected none is (core/bench-program.js firstFoundRefusal, #9287).
 //
 //   const args = msp430ProgramArgs('mspdebug', { board: 'msp-exp430g2et', image: '/w/p/g2et/g2et.hex' });
 //   const out = msp430ProgramLines('mspdebug', text, code);   // { lines, errors, ok }
