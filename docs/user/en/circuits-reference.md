@@ -667,7 +667,8 @@ VERTICAL scale and its POSITION.
   `OSC1.key` (`t-up`, `v2-down`, `ch1`, `p1-up`…, its keys' names) changes its view for the run, said on the step's line;
   edit_circuit's set takes `tdiv`, `vdiv`, `vdiv2`, `on1`, `on2`, `pos1`, `pos2`, `source`, `level`, `edge` and `mode`;
   try_it of a bench says each scope's measurements at the end on the circuit's line, `scopes` (`{ OSC1: { on2: false } }`)
-  its view for the run.
+  its view for the run; an FPGA's id in `scopes` (`{ basys2: { ch1: 'an(0)', tdiv: 0.001 } }`) its box's oscilloscope,
+  on a design's one-bit signals ([the Board Emulator's](emulator.md)).
 
 ## A function generator, a comparator, the Pmod DA2 and AD1
 
