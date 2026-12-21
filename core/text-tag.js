@@ -32,7 +32,7 @@ export async function saveOver({ read, write, own = () => null, had, text, keep 
   if (!keep && changedUnder(now, { had, text, own: own() })) return now === null ? 'deleted' : 'changed';
   try { await write(text, { ifMatch: textTag(now) }); } catch (e) {
     if (e.status !== 412) throw e;
-    return 'changed';   // (written by another between the two)
+    return shown(await read()) === shown(text) ? null : 'changed';   // (written by another between the two: the same text, nothing to ask)
   }
   return null;
 }
