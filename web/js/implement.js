@@ -434,5 +434,7 @@ export async function stopProcesses() {
   if (!runState.currentJob) { logInfo('No process is running'); return; }
   runState.stopRequested = true;
   uiLog('Stopping…', 'info');
+  // (a run in the page, Run Regression's: its job says how it stops, #9297)
+  if (runState.currentJob.stop) { runState.currentJob.stop(); return; }
   try { await api.cancelJob(runState.currentJob); } catch (e) { uiLog(`ERROR: cannot stop the process: ${e.message}`, 'err'); }
 }

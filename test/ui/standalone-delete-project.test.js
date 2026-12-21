@@ -1,11 +1,14 @@
 // UI: Open Project's Delete in the browser edition (#5785), the site over HTTP, its projects in the browser's storage:
 // two projects selected, Delete asks first (they are deleted from this browser's storage, it cannot be undone, Cancel
 // the default), then both gone from the list and from the storage, the console's lines (no .trash here); the page
-// loaded again, they are still gone, the third kept. No warnings, no error of the page's scripts. (The interface:
+// loaded again, they are still gone, the third kept. An import over a project whose backup fails deletes nothing (#9298). No warnings, no error of the page's scripts. (The interface:
 // SILINX_UI_INTERFACE.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { setupUi, uiTest } from './harness.js';
+import { FILE, openImport } from './zip-helpers.js';
 import { buildSite } from './site-lib.js';
 
 let env, site;
@@ -69,4 +72,37 @@ uiTest('#5785 browser edition: Open Project\'s Delete of two projects, from the 
   await page.waitNoDialog();
   assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { url: () => 'about:blank', timeout: 240000 });
+
+uiTest('#9298 browser edition: an import over a project whose backup cannot be made: nothing deleted, the reason said', E, async (page) => {
+  await page.goto(site.url);
+  await boot(page);
+  await newProject(page, 'precious');
+  const tree = await page.eval(() => window.Silinx.diskTree);
+  assert.ok(tree.length > 0);
+  // (a file that is no zip: the import fails too, nothing would come back)
+  const bad = path.join(env.tmp, 'precious.zip');
+  await fs.writeFile(bad, 'no zip');
+  const replace = async () => {
+    await openImport(page);
+    await page.setFiles(FILE, [bad]);
+    await page.fill('.dlg-overlay input[type=text]', 'precious');
+    // (the backup's zip fails, as with no memory left)
+    await page.eval(() => { window.__Blob ??= window.Blob; window.Blob = class { constructor() { throw new Error('out of memory'); } }; });
+    await page.dialogButton('Import');
+    await page.waitDialog('Replace Project');
+    await page.dialogButton('Yes');
+  };
+  await replace();
+  await page.waitConsole(/^ERROR: Import Project: the project 'precious' was not replaced: its backup could not be made \(out of memory\)$/m);
+  await page.waitNoDialog();
+  await page.eval(() => { window.Blob = window.__Blob; });
+  assert.deepEqual(await page.eval(() => [window.Silinx.project?.name, window.Silinx.diskTree]), ['precious', tree]);
+  // the page loaded again: still there
+  await page.goto(site.url);
+  await boot(page);
+  await openDialog(page);
+  assert.ok((await listed(page)).includes('precious'));
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
 }, { url: () => 'about:blank', timeout: 240000 });

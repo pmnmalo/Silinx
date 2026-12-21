@@ -22,15 +22,15 @@ const setLang = (page, l) => page.eval(async (y) => { (await import('/js/i18n.js
 uiTest('#4747 a command\'s failure and refusal in the console, its Errors tab in front, no dialog; in Portuguese too', E, async (page) => {
   await makeProject(env, { name: 'NoBoxPj', top: 'blink', files: { 'src/blink.v': BLINK } });
   await page.openProject('NoBoxPj');
-  // a refusal: Open Project while an implementation runs
+  // a refusal: Open Project while a process runs
   await clear(page);
   await page.eval(async () => { window.Silinx.busy = true; try { await window.SilinxApp.openProject('NoBoxPj'); } finally { window.Silinx.busy = false; } });
   await settled(page);
   assert.equal(await page.dialogCount(), 0);
-  assert.deepEqual(await errLines(page), ['ERROR: Open Project: An implementation is running: stop it (or wait for it to finish) first.']);
+  assert.deepEqual(await errLines(page), ['ERROR: Open Project: A process is running: stop it (or wait for it to finish) first.']);
   assert.equal(await front(page), 'errors');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((d) => d.textContent)),
-    ['ERROR:Silinx - Open Project: An implementation is running: stop it (or wait for it to finish) first.']);
+    ['ERROR:Silinx - Open Project: A process is running: stop it (or wait for it to finish) first.']);
   // a failure: a module that is no state machine converted to a state diagram, its error on the same line
   await clear(page);
   await page.eval(() => import('/js/drawings.js').then((d) => d.convertToFsm('blink')));

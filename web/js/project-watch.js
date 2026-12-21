@@ -133,7 +133,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
     d.save = null;
     let keep;
     try { keep = await askKeep(path, gone, where); } finally { d.save = save; }
-    if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); letGo(d); await flushDoc(d); return; }
+    if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); letGo(d); await flushDoc(d, { keep: true }); return; }
     d.dirty = false;
   }
   if (gone) { log(by ? `${path} was deleted by ${by}: closed.` : `${path} was deleted ${where || 'outside Silinx'}: closed.`, 'warn'); await closeDoc(d); return; }

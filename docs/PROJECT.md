@@ -866,7 +866,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Vivado or Intel Quartus project is refused, not yet ("Silinx does not read or write an AMD Vivado project (.xpr)
   yet."); no project file is refused with what is looked for ("No project found: Silinx looks for silinx.json (Silinx),
   a .xise (Xilinx ISE), a .xpr (AMD Vivado), a .qpf or .qsf (Intel Quartus)."). A refusal is said in the dialog and in
-  the console (`ERROR: Import Project: …`), and Import stays disabled until a project Silinx reads is chosen.
+  the console (`ERROR: Import Project: …`), and Import stays disabled until a project Silinx reads is chosen. An import that
+  replaces a project backs it up first, to put it back if the import fails; with no backup and no `.trash` folder (the
+  browser's storage) it stops before anything is deleted, its error saying why (#9298).
   The import itself is the same for a pick and a drop: a folder made the zip of its export (`web/js/wizards.js`
   zipFolderSelection: a Silinx project's build folder and hidden files, an ISE project's outputs left out), then the
   server's import, its lines in the console. The MCP's `import_project` takes the same (a .zip, a .xise in a folder of

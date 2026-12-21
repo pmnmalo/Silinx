@@ -53,7 +53,7 @@ function resetProjectState() {
 }
 function blockedByRun(what) {
   if (!procState.busy && !runState.currentJob) return false;
-  commandError(what, 'An implementation is running: stop it (or wait for it to finish) first.');
+  commandError(what, 'A process is running: stop it (or wait for it to finish) first.');
   return true;
 }
 

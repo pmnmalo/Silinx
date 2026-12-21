@@ -88,3 +88,42 @@ uiTest('#4762 the command palette is a dialog(): role, name, Esc, the focus back
   assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay').length), 0);
   noProblems(page);
 });
+
+uiTest('#9295 Enter on a dialog\'s focused button presses that one (Cancel, No, ✕), in a text field the primary one', E, async (page) => {
+  await makeProject(env, { name: 'OneDlgEnter', top: '', files: {} });
+  await page.openProject('OneDlgEnter');
+  const ask = (what) => page.eval(async (w) => {
+    const ui = await import('/js/ui.js');
+    window.__r = 'open';
+    (w === 'confirm' ? ui.confirmDlg('Delete Device', 'Delete it?') : ui.promptDlg('Name', 'Name:', 'abc')).then((v) => { window.__r = v; });
+  }, what);
+  const result = async () => { await page.waitNoDialog(); return page.eval(() => window.__r); };
+  const focused = () => page.eval(() => document.activeElement.textContent);
+  // Yes has the focus: Enter presses it; Tab to No, Enter: No; Tab again, the title bar's ✕: closed, no answer
+  await ask('confirm');
+  assert.equal(await focused(), 'Yes');
+  await page.key('Enter');
+  assert.equal(await result(), true);
+  await ask('confirm');
+  await page.key('Tab');
+  assert.equal(await focused(), 'No');
+  await page.key('Enter');
+  assert.equal(await result(), false);
+  await ask('confirm');
+  await page.key('Tab');
+  await page.key('Tab');
+  assert.equal(await focused(), '✕');
+  await page.key('Enter');
+  assert.equal(await result(), null);
+  // a text field: Enter is OK; its Cancel focused: Cancel
+  await ask('prompt');
+  await page.key('Enter');
+  assert.equal(await result(), 'abc');
+  await ask('prompt');
+  await page.key('Tab');
+  await page.key('Tab');
+  assert.equal(await focused(), 'Cancel');
+  await page.key('Enter');
+  assert.equal(await result(), null);
+  noProblems(page);
+});

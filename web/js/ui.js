@@ -72,7 +72,9 @@ export function dialog({ title, body, buttons = [{ label: 'OK', value: true, pri
         if (list.length && (at < 0 || (e.shiftKey ? at === 0 : at === list.length - 1))) { e.preventDefault(); list[e.shiftKey ? list.length - 1 : 0].focus(); }
       }
       if ((e.ctrlKey || e.metaKey) && String(e.key).length === 1 && !FIELD_KEYS.has(e.key.toLowerCase())) e.preventDefault();
-      if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'SELECT') {
+      // (a button or a link of the dialog with the focus: Enter presses it, Cancel too, #9295)
+      const own = e.target.closest?.('button, a[href], summary');
+      if (e.key === 'Enter' && !(own && dlg.contains(own)) && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'SELECT') {
         const p = buttons.find(b => b.primary);
         if (p && !p.el.disabled) { e.preventDefault(); p.el.click(); }
       }
