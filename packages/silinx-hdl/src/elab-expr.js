@@ -12,7 +12,7 @@ import { mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, defaultValue, diag, elabType,
-  enumChar, evalRange, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT,
+  enumChar, evalRange, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
 import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf, svMethod } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -117,7 +117,8 @@ function bindExpr0(E, e, expect, loc) {
       if (E.lang === 'vhdl') return { k: 'c', val: V.mk(32, BigInt.asUintN(32, b), 0n, true), t: INT };
       let w = 32;
       while ((b >= 0n ? b >= 1n << BigInt(w - 1) : -b > 1n << BigInt(w - 1))) w += 32;
-      return { k: 'c', val: V.mk(w, BigInt.asUintN(w, b), 0n, true), t: w === 32 ? INT : vecT(w, true) };
+      // (neg: a negated literal, its value again at a wider context's width, ctxSize)
+      return { k: 'c', val: V.mk(w, BigInt.asUintN(w, b), 0n, true), t: w === 32 ? INT : vecT(w, true), ...(e.neg ? { neg: b } : {}) };
     }
     case 'real': return { k: 'c', val: V.real(e.value), t: REAL };
     case 'time': return { k: 'c', val: V.real(timeLiteral(E, e)), t: REAL };   // (10ns: in the time unit, #8665)
@@ -197,7 +198,7 @@ function bindExpr0(E, e, expect, loc) {
     case 'pslice': {
       const base = strVec(E, bindExpr(E, e.base, null, loc));
       const w = V.toNum(constOf(E, bindExpr(E, e.width), loc));
-      const start = bindExpr(E, e.start, null, loc);
+      const start = vsize(E, bindExpr(E, e.start, null, loc));
       return fold({ k: 'pslice', base, start, dir: e.dir, t: vecT(w) });
     }
     case 'apply': return bindApply(E, e, expect, loc);
@@ -402,7 +403,7 @@ const svString = (E, n) => n.t.kind === 'str' && strVec(E, n) === n;
 
 function indexNode(E, base, idxExpr, loc) {
   if (base.t.kind === 'queue' || base.t.kind === 'assoc') return svClasses(ElabError, loc).queueElem(E, base, idxExpr, loc);   // (#8782)
-  const index = bindExpr(E, idxExpr, null, loc);
+  const index = vsize(E, bindExpr(E, idxExpr, null, loc));
   if (base.t.packed) return packedElem(base, index);
   // (chk: VHDL, an index outside the range of the array is a run-time error)
   if (base.t.kind === 'array') return { k: 'elem', base, index, t: base.t.elem, ...(E.lang === 'vhdl' ? { chk: true } : {}) };
@@ -445,7 +446,7 @@ function fixedWidth(E, left, right, dir) {
 
 export function sliceNode(E, base, leftE, rightE, loc, dir) {
   if (base.t.kind === 'queue') return svClasses(ElabError, loc).queueSlice(E, base, leftE, rightE, loc);   // (#8782)
-  const left = bindExpr(E, leftE, null, loc), right = bindExpr(E, rightE, null, loc);
+  const left = vsize(E, bindExpr(E, leftE, null, loc)), right = vsize(E, bindExpr(E, rightE, null, loc));
   // a slice of a string (s(1 to n), n known at run time too): a string
   if (base.t.kind === 'str') return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: STR };
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);

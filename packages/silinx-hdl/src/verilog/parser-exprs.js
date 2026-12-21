@@ -77,7 +77,8 @@ export const exprMethods = {
       for (let i = ops.length - 1; i >= 0; i--) {
         const o = ops[i];
         if (o === '+') continue;
-        if (o === '-' && (a.op === 'int')) a = { op: 'int', value: a.value.startsWith('-') ? a.value.slice(1) : '-' + a.value };
+        // (-1: one literal, neg: negated at the width of its context, not at its own 32 bits, IEEE 1364-2005 5.5.2)
+        if (o === '-' && (a.op === 'int')) a = a.neg ? { op: 'int', value: a.value.slice(1) } : { op: 'int', value: '-' + a.value, neg: true };
         else a = { op: 'unary', o, a };
       }
       return a;
