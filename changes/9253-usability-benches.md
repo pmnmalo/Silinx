@@ -12,3 +12,5 @@ In detail:
     before it reads the project.
   - Three known bugs have scenarios of their own, as to-dos: Check Bench's warnings in the Warnings tab (#9260), a
     board that joins nothing in Check Bench (#9258), and a Terminal's placement undone in one step (#9261).
+  - The weekly Usability workflow runs in three parts a configuration instead of two (`.github/workflows/usability.yml`),
+    each part about 7 minutes.

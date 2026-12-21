@@ -65,8 +65,8 @@ jobs:
             [[ "${v#*:}" =~ ^[0-9]*$ ]] || { echo "::error::${v%%:*}: '${v#*:}' is not a whole number"; exit 1; }
           done
           langs=(); [ "$lang" != pt ] && langs+=(en); [ "$lang" != en ] && langs+=(pt)
-          # the parts of a configuration (#5295): 2, each about 7 minutes; the files asked for by hand, one
-          n=2; [ ${#files[@]} -gt 0 ] && n=1
+          # the parts of a configuration (#5295): 3, each about 7 minutes (#9253: 2 parts of 10 minutes once the benches came); the files asked for by hand, one
+          n=3; [ ${#files[@]} -gt 0 ] && n=1
           # (the matrix made by jq from the values checked above, never by pasting them into JSON)
           echo "matrix=$(jq -cn --arg ui "$ui" --argjson n "$n" --args \
             '{include: [$ARGS.positional[] as $l | range(1; $n + 1) as $p | {interface: $ui, lang: $l, part: $p, parts: $n}]}' "${langs[@]}")" >> "$GITHUB_OUTPUT"
