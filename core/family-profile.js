@@ -69,14 +69,17 @@ export const FAMILY_PROFILES = {
   },
   crosslinknx: {
     // its own tools (#9212): nextpnr-nexus and prjoxide (Project Oxide), as the MachXO2's; YoWASP's package, downloaded on first
-    // use, the Certus-NX's too; not programmed from Silinx yet (#9212's phase 3)
+    // use, the Certus-NX's too
     openFlow: { tools: 'nextpnr-nexus', packer: 'prjoxide', package: '@yowasp/nextpnr-nexus', mb: 7, layout: 'nextpnrNexus',
       parts: new RegExp(`^(${Object.keys(CROSSLINKNX_PARTS).join('|')})$`), partOf: 'a CrossLink-NX part', steps: NEXUS_STEPS },
+    // its board programmed: the .bit loaded into the FPGA's SRAM (#9212)
+    program: 'sram',
   },
   certusnx: {
     // the CrossLink-NX's tools (#9212), synth_lattice's lfd2nx
     openFlow: { tools: 'nextpnr-nexus', packer: 'prjoxide', package: '@yowasp/nextpnr-nexus', mb: 7, layout: 'nextpnrNexus',
       parts: new RegExp(`^(${Object.keys(CERTUSNX_PARTS).join('|')})$`), partOf: 'a Certus-NX part', steps: NEXUS_STEPS },
+    program: 'sram',
   },
   gowin: {
     // its own tools (#2303): nextpnr-himbaechel-gowin (Project Apicula) and gowin_pack, Silinx's port of Apicula's (the

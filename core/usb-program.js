@@ -7,13 +7,13 @@
 //   a .fs   the Gowin's SRAM (core/ftdi-jtag.js programGowinSram), the file's IDCODE checked as the server checks it
 //   a .bit  a Lattice FPGA's SRAM, its part and IDCODE checked: an ECP5's (the ULX3S's FT231X: core/ft231x-jtag.js
 //           programEcp5Sram; the OrangeCrab's: its DFU bootloader writes it into its SPI flash, core/dfu.js), a MachXO2's or MachXO3's (an FT2232H's or FT232H's MPSSE, 'ft2232' or 'ft232': core/ftdi-jtag.js
-//           programMachxoSram, #6200); a Xilinx FPGA's SRAM: through the FT2232H's JTAG (the 7-series) or the Adept's (core/adept.js)
+//           programMachxoSram, #6200), a CrossLink-NX's or Certus-NX's (programNexusSram, #9212); a Xilinx FPGA's SRAM: through the FT2232H's JTAG (the 7-series) or the Adept's (core/adept.js)
 // getUsb(vendor, filters): the WebUSB device (web/js/api-local.js asks the browser for it).
 import { ADEPT_FILTERS, ADEPT_VENDOR, adeptSerial, scanAdept, programAdept } from './adept.js';
 import { FTDI_VENDOR, ice40Filters, programIce40Flash } from './ftdi-ice40.js';
-import { CABLES, scanFtdi, programFtdiXilinx, programGowinSram, programMachxoSram } from './ftdi-jtag.js';
+import { CABLES, scanFtdi, programFtdiXilinx, programGowinSram, programMachxoSram, programNexusSram } from './ftdi-jtag.js';
 import { FT231X_FILTERS, scanFt231x, programEcp5Sram } from './ft231x-jtag.js';
-import { gowinFsInfo, gowinFsChecksum, ecp5BitInfo, checkOpenBitstream, latticeBitFamily, idHex } from './open-bitstream.js';
+import { gowinFsInfo, gowinFsChecksum, ecp5BitInfo, checkOpenBitstream, latticeBitFamily, nexusBitFamily, idHex } from './open-bitstream.js';
 import { deviceFamily, familyName, openOnlyDevice } from '../packages/silinx-fpga/src/parts.js';
 
 const fail = msg => { throw new Error(msg); };
@@ -86,6 +86,12 @@ export async function scanUsb({ board = null, getUsb, log = () => {} }) {
   return scanAdept(await getUsb(ADEPT_VENDOR, ADEPT_FILTERS), { log });
 }
 
+// (a Nexus's .bit cut short or damaged: refused before the USB is asked for, forced or not, #9212)
+async function wholeNexusBit(file, data) {
+  const { checkNexusBit } = await import('./nexus-bitstream.js');
+  try { checkNexusBit(data); } catch (e) { fail(`${file}: ${e.message}`); }
+}
+
 /**
  * Program the board with a file's bytes. device: the project's ({ part }), what the file must be built for; force: a file for
  * another device programmed anyway, warned (as the server's /program).
@@ -112,6 +118,7 @@ export async function programUsb({ board = null, device = null, file = '', data,
   if (latticeBitFamily(family) && (cable === 'ft231x' || cable === 'dfu' || CABLES[cable])) {
     let info;
     try { info = ecp5BitInfo(data); } catch (e) { fail(`${file}: ${e.message}`); }
+    if (nexusBitFamily(family)) await wholeNexusBit(file, data);
     const name = familyName(family);
     log(`Bitstream ${file} (${data.length} bytes, ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}'s .bit${info.part ? `: part ${info.part}` : ''}${info.idcode != null ? `, IDCODE ${idHex(info.idcode)}` : ''})`);
     const mismatch = checkOpenBitstream(family, info, device);
@@ -122,6 +129,7 @@ export async function programUsb({ board = null, device = null, file = '', data,
     log('Programming (SRAM, volatile)');
     const idcode = mismatch ? null : info.idcode;
     if (cable === 'ft231x') return programEcp5Sram(await getUsb(FTDI_VENDOR, FT231X_FILTERS), data, { idcode, log });
+    if (nexusBitFamily(family)) return programNexusSram(await getUsb(FTDI_VENDOR, CABLES[cable].filters), data, { cable, idcode, log });
     return programMachxoSram(await getUsb(FTDI_VENDOR, CABLES[cable].filters), data, { cable, idcode, log });
   }
   // (an open family's board whose USB the browser does not drive)

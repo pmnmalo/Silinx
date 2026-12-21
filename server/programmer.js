@@ -4,7 +4,7 @@
 //   openFPGALoader  openFPGALoader -c <cable> --detect
 //                   openFPGALoader -c <cable> [--index-chain N] file.bit        (SRAM load only for Spartan-3E)
 //                   openFPGALoader -b <board> file.bin                         (the iCE40: the board's SPI flash, #2298)
-//                   openFPGALoader -b <board> -m file.bit|file.fs               (the ECP5's .bit, the Gowin's .fs: the FPGA's SRAM, #2298)
+//                   openFPGALoader -b <board> -m file.bit|file.fs               (the ECP5's, the MachXO's, the Nexus's .bit, the Gowin's .fs: the FPGA's SRAM, #2298)
 //                   openFPGALoader [-b <board>] -c <cable> [--probe-firmware hex] file.svf|file.rbf (an Intel FPGA's SRAM, #5379)
 //                   openFPGALoader -c <cable> --fpga-part <part> -f [--verify] file.bit (a board's SPI flash behind its FPGA, through
 //                                  openFPGALoader's SPI-over-JTAG bridge: the EDGE Spartan 6's, #7480)
@@ -30,7 +30,7 @@ import { runCommand } from './jobs.js';
 import { loadConfig, detectIse, resolveTool, which, configDir } from './toolchain.js';
 import { findBoard, resolveBoard } from './devices.js';
 import { splitBitPart, familyOfPart, familyName, deviceFamily, quartusDevice } from '../packages/silinx-fpga/src/parts.js';
-import { openBitInfo, latticeBitFamily, checkOpenBitstream, idHex } from '../core/open-bitstream.js';
+import { openBitInfo, latticeBitFamily, nexusBitFamily, checkOpenBitstream, idHex } from '../core/open-bitstream.js';
 import { bitMadeTime } from '../core/bit-time.js';
 
 import { TOOLS, VALUE } from './programmer-values.js';
@@ -429,7 +429,7 @@ export function parseScanOutput(tool, lines) {
 }
 
 // The open families' files (#2298): the iCE40's .bin (no header to read), written into the board's SPI flash, which the FPGA
-// then loads (and at every power-up); the ECP5's, the MachXO2's and MachXO3's .bit (#6200) and the Gowin's .fs, read (core/open-bitstream.js: their device checked
+// then loads (and at every power-up); the ECP5's, the MachXO2's and MachXO3's (#6200), the Nexus's (#9212) .bit and the Gowin's .fs, read (core/open-bitstream.js: their device checked
 // as a Xilinx header's) and loaded into the FPGA's SRAM; an Intel FPGA's .svf (Quartus's, #5379, the MAX 10's), played over JTAG into its
 // SRAM; its .rbf (the Cyclone IV's and V's) shifted into it. openFPGALoader's, with the board's -b, and its cable's -c.
 const OPEN_FILES = {
@@ -437,11 +437,13 @@ const OPEN_FILES = {
   ecp5: { what: "an ECP5's .bit", kind: "this .bit is an ECP5's configuration", target: 'sram', mode: 'SRAM, volatile' },
   machxo2: { what: "a MachXO2's .bit", kind: "this .bit is a MachXO2's configuration", target: 'sram', mode: 'SRAM, volatile' },
   machxo3: { what: "a MachXO3's .bit", kind: "this .bit is a MachXO3's configuration", target: 'sram', mode: 'SRAM, volatile' },
+  crosslinknx: { what: "a CrossLink-NX's .bit", kind: "this .bit is a CrossLink-NX's configuration", target: 'sram', mode: 'SRAM, volatile' },
+  certusnx: { what: "a Certus-NX's .bit", kind: "this .bit is a Certus-NX's configuration", target: 'sram', mode: 'SRAM, volatile' },
   gowin: { what: "a Gowin's .fs", kind: "a .fs is a Gowin's configuration", target: 'sram', mode: 'SRAM, volatile' },
   intel: { what: "an Intel FPGA's {ext}", kind: "a {ext} is an Intel FPGA's configuration", target: 'jtag', mode: 'SRAM, volatile' },
 };
 /** The open family a file is programmed as: by its extension (.bin, .fs, an Intel FPGA's .svf), a .bit by the project's device
- *  (a Lattice .bit's: the ECP5's, the MachXO2's and MachXO3's, #6200); null: a Xilinx .bit. */
+ *  (a Lattice .bit's: the ECP5's, the MachXO2's and MachXO3's, #6200, the Nexus's, #9212); null: a Xilinx .bit. */
 export function openFamilyOf(bitfile, device) {
   if (/\.bin$/i.test(bitfile)) return 'ice40';
   if (/\.fs$/i.test(bitfile)) return 'gowin';
@@ -458,7 +460,8 @@ async function programOpen(job, o, cfg, req, family) {
   else {
     let info;
     const text = await ifFound(bitfile, '', () => fs.readFile(bitfile, latticeBitFamily(family) ? null : 'latin1'));
-    try { info = openBitInfo(family, text); } catch (e) { throw new Error(`${bitfile}: ${e.message}`); }
+    // (a Nexus's .bit cut short or damaged: refused before the board is touched, forced or not, #9212)
+    try { info = openBitInfo(family, text); if (nexusBitFamily(family)) (await import('../core/nexus-bitstream.js')).checkNexusBit(text); } catch (e) { throw new Error(`${bitfile}: ${e.message}`); }
     job.log(`Bitstream ${bitfile} (${size} bytes, ${F.what}${info.part ? `: part ${info.part}` : ''}${info.idcode != null ? `, IDCODE ${idHex(info.idcode)}` : ''})`);
     const mismatch = checkOpenBitstream(family, info, req.expectDevice);
     if (mismatch && !req.force) throw new Error(mismatchRefusal(mismatch));
@@ -472,6 +475,12 @@ async function programOpen(job, o, cfg, req, family) {
     const { blasterFirmware } = await import('./quartus.js');
     o.probeFirmware = blasterFirmware(cfg);
     if (!o.probeFirmware) job.log('NOTE: the USB-Blaster II\'s firmware (Quartus\'s blaster_6810.hex) was not found with a local Quartus: openFPGALoader loads it only if it was built with its folder (BLASTERII_PATH), or once Quartus\'s driver has.');
+  }
+  // (no board picked, and several of its USB kind connected: any of them could be programmed, #9212, #9287)
+  if (nexusBitFamily(family) && !o.ftdiSerial) {
+    const [{ listUsbDevices }, { fpgaUsbIds }, { severalFoundRefusal }] = await Promise.all([import('./usb-devices.js'), import('../core/bench-usb.js'), import('../core/bench-program.js')]);
+    const why = severalFoundRefusal(o.tool, fpgaUsbIds(findBoard(o.board)), await listUsbDevices(cfg));
+    if (why) throw new Error(why);
   }
   if (o.note) job.log(`NOTE: ${o.note}`);
   if (!o.verified) job.log(`NOTE: the ${o.tool} defaults for this board are not verified on real hardware.`);

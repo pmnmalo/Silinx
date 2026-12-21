@@ -1,6 +1,7 @@
 // The Lattice Nexus's back end (#9212): the CrossLink-NX's and Certus-NX's families, their parts, their synthesis's resources,
 // and a design from HDL to its bitstream through runFlow with YoWASP's nextpnr-nexus and prjoxide (synth_lattice -family lifcl /
 // lfd2nx); the bitstream read back by prjoxide unpack and packed again, the same bytes, its part's IDCODE in it.
+import { checkNexusBit } from '../core/nexus-bitstream.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runFlow, backendOf, familyOfPart, familyName, deviceFamily, constraintsFormatOf, constraintsExtOf, bitstreamExtOf, openOnlyDevice, PDC, CROSSLINKNX_PARTS, CERTUSNX_PARTS,
@@ -94,6 +95,11 @@ for (const [spec, pdc, size, id, [cells, seio, vcc]] of [[NX40, PINS_BG400, 8078
     assert.equal(r.report.bit.size, size);
     assert.equal(bit.length, size);
     assert.equal(idcode(bit), id);
+    // (read whole as before it programs a board: every CRC of prjoxide's, a bit changed found)
+    assert.deepEqual([checkNexusBit(bit).idcode, checkNexusBit(bit).size], [parseInt(id, 16), size]);
+    const damaged = Buffer.from(bit);
+    damaged[size >> 1] ^= 4;
+    assert.throws(() => checkNexusBit(damaged), /^Error: the bitstream is damaged \(/);
     assert.equal(log.at(-2), `Bitstream: build/blinky.bit (${size} bytes, prjoxide)`);
     // prjoxide unpack, then pack again: the same bytes
     const { runPrjoxide } = await import('@yowasp/nextpnr-nexus');
