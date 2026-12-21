@@ -13,14 +13,15 @@
 //             choice (a drawing's per object, a text file's per hunk: Mine, Theirs, Both or its lines written, or the
 //             whole file); with no ancestor, every file that differs (a text file's every hunk that differs)
 //   renamed   a file one side renamed (and the other changed): its change merged into the renamed file (`rename`:
-//             { from, side }, the renamed file's row), the old one removed
+//             { from, side }, the renamed file's row), the old one removed; a file the contribution renamed only in case
+//             (`renamedTo`, #9290), whatever its state: compared by the project's spelling, then renamed
 // A drawing's generated HDL file (its generatedFile) is never a conflict: it is made again from the merged drawing by
 // the caller. silinx.json is merged by its fields (its files' list by path, the process properties by name); its id,
 // origin and trust are the project's, never the contribution's. Isomorphic.
 //   contributionProject(paths) -> { path, found } | { error }    the Silinx project of a contribution's files (#8841)
 //   contributionOf(gated) -> { json, files, ancestorText }       a contribution's zip or folder, as the import gate let it
 //   compareProjects({ ancestor, mine, theirs }) -> comparison    each file's state, the drawings' conflicts, silinx.json's
-//   mergeProjects(comparison, resolve) -> { json, write, remove, taken, regenerate }   or an Error (conflicts left)
+//   mergeProjects(comparison, resolve) -> { json, write, remove, taken, regenerate, renames }   or an Error (conflicts left)
 import { requireGated, normalizePath } from './import-gate.js';
 import { ANCESTOR_FILE, designOf } from './project-rev.js';
 import { DRAWING_RE, mergeDrawings } from './drawing-merge.js';
@@ -28,6 +29,7 @@ import { drawingConflicts, checkResolved } from './git-resolve.js';
 import { mergeText, resolveText, checkTextChoice, findRenames } from './text-merge.js';
 import { readStamp } from './hdl-cache.js';
 import { SOFTWARE, detectProject } from './project-software.js';
+import { respelled } from './case-renames.js';
 
 const VOLATILE = new Set(['id', 'origin', 'trusted', 'madeBy', 'name']);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -134,8 +136,11 @@ function mergeFileList(b, m = [], t = []) {
 
 /** Each file compared ({ ancestor: a snapshot or null, mine, theirs: { json, files } }): { threeWay, files: [{ path,
  *  state, generatedBy?, conflicts? (a drawing's: [{ id, label, mine, theirs }]) }] (in the paths' order), project: {
- *  conflicts } (silinx.json's), counts }. */
-export function compareProjects({ ancestor = null, mine, theirs }) {
+ *  conflicts } (silinx.json's), counts, renames ([{ from, to }]: the files the contribution renamed only in case,
+ *  each row by the project's name, #9290) }. */
+export function compareProjects(given) {
+  const { sides: { ancestor, mine, theirs }, renames: cased } = respelled(given);
+  const casedTo = new Map(cased.map(r => [r.from, r.to]));
   const A = ancestor?.files || null, M = mine.files, T = theirs.files;
   const gen = new Map([...generated(A), ...generated(M), ...generated(T)]);
   const renames = A ? renamesOf(A, M, T) : new Map();
@@ -166,12 +171,13 @@ export function compareProjects({ ancestor = null, mine, theirs }) {
         if (mt.conflicts.length) row.hunks = mt.hunks.filter(h => h.kind === 'conflict').map(({ id, base, mine: x, theirs: y, at }) => ({ id, base, mine: x, theirs: y, at }));
       }
     }
+    if (casedTo.has(path)) { row.renamedTo = casedTo.get(path); if (row.state === 'same') row.state = 'renamed'; }
     files.push(row);
   }
   const project = mergeDescription(ancestor?.json ?? null, mine.json, theirs.json);
   const counts = {};
   for (const f of files) counts[f.state] = (counts[f.state] || 0) + 1;
-  return { threeWay: !!A, files, project: { conflicts: project.conflicts }, counts, mine, theirs, ancestor };
+  return { threeWay: !!A, files, project: { conflicts: project.conflicts }, counts, renames: cased, mine, theirs, ancestor };
 }
 // the files renamed on one side and changed on the other (#4214): path -> { from, side } (the renamed file), and
 // from -> { old: true, to } (the file it was); a text file only, by its lines (core/text-merge.js findRenames)
@@ -226,12 +232,14 @@ export function openConflicts(cmp, resolve = {}) {
 
 /** The merge, every conflict resolved: { json (silinx.json's merged fields: the caller keeps the project's id, origin,
  *  trust), write ({ path: text }), remove ([path]), taken ([path]: the contribution's), regenerate ([drawing]: whose HDL
- *  the caller makes again) }; an Error (400) naming the conflicts left, or (422) a drawing whose resolution is invalid. */
+ *  the caller makes again), renames ([{ from, to }]: the files renamed only in case, #9290: the paths of the others are the
+ *  names of before them) }; an Error (400) naming the conflicts left, or (422) a drawing whose resolution is invalid. */
 export async function mergeProjects(cmp, resolve = {}) {
   const left = openConflicts(cmp, resolve);
   if (left.length) throw fail(`not every conflict is resolved: ${left.map(x => (x.id ? `${x.path} ${x.id}` : x.field ? `silinx.json ${x.field}` : x.path)).join(', ')}`, { left });
   const A = cmp.ancestor?.files || {}, M = cmp.mine.files, T = cmp.theirs.files;
   const write = {}, remove = [], taken = [], regenerate = new Set();
+  const renames = cmp.renames || [];
   for (const f of cmp.files) {
     const r = resolve[f.path];
     let side = { same: 'mine', mine: 'mine', theirs: 'theirs', added: 'theirs', removed: 'theirs', generated: 'mine' }[f.state];
@@ -273,6 +281,6 @@ export async function mergeProjects(cmp, resolve = {}) {
   const json = project.json;
   const fields = j => { const { name, ...rest } = designOf(j); return rest; };   // eslint-disable-line no-unused-vars
   if (!same(fields(json), fields(cmp.mine.json))) taken.push('silinx.json');
-  return { json, write, remove, taken, regenerate: [...regenerate].filter(p => !remove.includes(p)) };
+  return { json, write, remove, taken: [...new Set([...taken, ...renames.map(r => r.from)])], regenerate: [...regenerate].filter(p => !remove.includes(p)), renames };
 }
 

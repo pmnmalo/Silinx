@@ -16,6 +16,8 @@
 // per hunk (the merge view's); a file renamed on one side and changed on the other is found as a rename, its change
 // merged into the renamed file.
 // Isomorphic: the project's files and the meta are the caller's (adapters), GitHub's client core/github-api.js.
+import { respellFiles } from './case-renames.js';
+import { otherSpelling } from './fold-name.js';
 import { GitHubError, HINT, blobSha, fromBase64, textOf } from './github-api.js';
 import { checkUrl, nameFromRepo } from './github-url.js';
 import { isOutput, GITIGNORE } from './git-ignore.js';
@@ -48,7 +50,7 @@ async function each(items, fn, n = 8) {
 
 /** The back end: client (core/github-api.js githubClient); projects: { exists(name), files(name) -> { path: text } (with
  *  silinx.json, as committed), create(name, files) (a clone: untrusted, the caller's), write(name, path, text),
- *  remove(name, path), regenerate(name, drawing) (its HDL file made from it again) }; meta: { get(name), set(name, m) }. */
+ *  remove(name, path), rename(name, from, to), regenerate(name, drawing) (its HDL file made from it again) }; meta: { get(name), set(name, m) }. */
 export function restGit({ client, projects, meta }) {
   const { request, repo: R, pathOf } = client;
 
@@ -236,6 +238,8 @@ export function restGit({ client, projects, meta }) {
       if (changedHere) conflicts.push(p);
       else if (remote) take.push(p); else drop.push(p);
     }
+    // (a file of the project's own that GitHub's new one would be written over: the same name in another case, #9290)
+    for (const p of take) { const twin = otherSpelling(p, Object.keys(mine)); if (twin && !drop.includes(twin) && !conflicts.includes(twin)) conflicts.push(twin); }
     conflicts.sort();
     // (a file renamed on one side, changed on the other: the conflict is the renamed file's; GitHub's renamed file
     // is no longer taken as it is, and the old one GitHub removed goes)
@@ -260,8 +264,10 @@ export function restGit({ client, projects, meta }) {
       }
     }
     const { files } = await fetchOwn(m, head.blobs, take);
-    for (const p of take) if (files[p] !== undefined) await projects.write(name, p, files[p]);
-    for (const p of drop) if (mine[p] !== undefined) await projects.remove(name, p);
+    // (a file GitHub's commits renamed only in case: renamed, its new text then written, #9290)
+    const plan = await respellFiles(projects, name, { paths: Object.keys(mine), write: Object.fromEntries(take.filter(p => files[p] !== undefined).map(p => [p, files[p]])), remove: drop.filter(p => mine[p] !== undefined) });
+    for (const [p, t] of Object.entries(plan.write)) await projects.write(name, p, t);
+    for (const p of plan.remove) await projects.remove(name, p);
     for (const d of merge.drawings) await projects.write(name, d.path, d.out.text);
     for (const t of merge.texts) await projects.write(name, t.path, resolveText(t.m, resolve?.[t.path] || {}));
     for (const d of merge.drawings) await projects.regenerate?.(name, d.path);

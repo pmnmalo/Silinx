@@ -63,6 +63,8 @@ export function browserGit({ store, ops, prefix = 'silinx.' }) {
       return store().saveJson(name, json);
     },
     remove: (name, path) => (path === 'silinx.json' ? null : store().removePath(name, path)),
+    // (a rename of its case alone, silinx.json left to the pull: through another name, as Rename's, #9290)
+    rename: async (name, from, to) => { const tmp = `${to}.renaming-${Date.now()}`; await store().renamePath(name, from, tmp); await store().renamePath(name, tmp, to); },
     // a merged drawing's HDL file made from it again (#3197), as the server's (core/drawing-sync.js) on this storage
     regenerate: async (name, path) => {
       const { syncDrawing } = await import('../../core/drawing-sync.js');

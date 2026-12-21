@@ -42,6 +42,21 @@ export function otherSpelling(path, paths) {
   return null;
 }
 
+/** Whether `p` is `dir` (a file, or a folder) or in it. */
+export const within = (p, dir) => p === dir || p.startsWith(`${dir}/`);
+/** `p` once `from` (a file, or a folder and what it holds) is renamed `to`. */
+export const movedPath = (p, from, to) => (within(p, from) ? to + p.slice(from.length) : p);
+
+/** spelledAs of a list of paths, at once: speller(paths)(path) -> the path with its folders and its name as they spell them. */
+export function speller(paths) {
+  const names = new Map();
+  for (const p of paths) {
+    const parts = p.split('/');
+    parts.forEach((s, i) => { const d = parts.slice(0, i).join('/'); if (!names.has(d)) names.set(d, new Set()); names.get(d).add(s); });
+  }
+  return path => path.split('/').reduce((d, s) => { const n = sameNameIn(s, names.get(d) || []) ?? s; return d ? `${d}/${n}` : n; }, '');
+}
+
 /** spelledAs's `names` of a project's files (their paths): the names in each of its folders. */
 export const namesOfPaths = paths => folder => [...new Set([...paths].filter(p => !folder || p.startsWith(`${folder}/`))
   .map(p => p.slice(folder ? folder.length + 1 : 0).split('/')[0]))];

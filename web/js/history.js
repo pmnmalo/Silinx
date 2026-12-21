@@ -17,12 +17,9 @@
 //
 // The history belongs to one project and is lost when another project is opened.
 
-import { foldName, namesOfPaths, otherSpelling, spelledAs } from '../../core/fold-name.js';
+import { foldName, movedPath, namesOfPaths, otherSpelling, spelledAs, within } from '../../core/fold-name.js';
 
 const MAX = 100;
-const within = (p, dir) => p === dir || p.startsWith(`${dir}/`);
-// a path of `list` moved from `from` (a file, or a folder and what it holds) to `to`
-const movedPath = (p, from, to) => (within(p, from) ? to + p.slice(from.length) : p);
 
 /** A step's renames made again (side 'after', in their order) or undone ('before', the last first), through `ops`
  *  (renameFile), on the project's files `tree` (a Set of paths, kept up to date) (#9289). A folder goes whole when it

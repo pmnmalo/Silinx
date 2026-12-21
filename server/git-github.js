@@ -91,6 +91,8 @@ function backend({ madeBy = null } = {}) {
       await P.writeAtomic(full, text, P.projectDir(name));   // (whole or not at all, #4758)
     },
     remove: async (name, rel) => { if (rel !== P.PROJECT_FILE) await fsp.rm(P.safeJoin(P.projectDir(name), rel), { force: true }); },
+    // (a rename of its case alone, silinx.json left to the pull, #9290)
+    rename: (name, from, to) => fsp.rename(P.safeJoin(P.projectDir(name), from), P.safeJoin(P.projectDir(name), to)),
     // a merged drawing's HDL file made from it again (#3197)
     regenerate: async (name, rel) => (await import('./drawing-sync.js')).syncDrawing(P, name, rel),
   };
