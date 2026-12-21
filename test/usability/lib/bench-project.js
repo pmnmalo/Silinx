@@ -19,7 +19,7 @@ import { partDef } from '../../../core/circuit-parts.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // (SILINX_USABILITY_RECORD=1: each step's document and lines printed, not checked: a new scenario's expectations written
 // from what the interface does, then read and checked by hand)
-const RECORD = !!process.env.SILINX_USABILITY_RECORD;
+export const RECORD = !!process.env.SILINX_USABILITY_RECORD;
 
 /** The Design pane's every row (the project's first), as a person reads it: "label [Badge*] (meta)", indented by its depth. */
 const allRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.closest('li')).map((r) => {
@@ -170,6 +170,22 @@ const kit = (env) => ({ actions: (page) => benchActions(page, env), invariants: 
 export class BenchSession extends ProjectSession {
   constructor(page, env, opts) { super(page, env, { ...opts, kit: kit(env) }); }
 
+  /** The project once its edits are saved (each open document's autosave done: its tab no longer marked changed), and it
+   *  stops changing: the project's files are read from the disk. */
+  async settled() {
+    // (an edit marks its tab changed a moment after it, and its autosave writes it 800 ms later: the project the same, and
+    // nothing left to save, for 600 ms)
+    const saving = () => this.page.eval(() => !!document.querySelector('.tab.dirty') || !!window.Silinx.active?._flush || !!window.Silinx.active?._saving);
+    let d = await this.a.getDoc(), since = Date.now();
+    for (const t0 = Date.now(); Date.now() - since < 600;) {
+      if (Date.now() - t0 > 20000) throw new Error('the project not settled: its open documents not saved');
+      await new Promise((r) => setTimeout(r, 150));
+      const e = await this.a.getDoc();
+      if (await saving() || JSON.stringify(d) !== JSON.stringify(e)) { d = e; since = Date.now(); }
+    }
+    return d;
+  }
+
   /** A step: `run()` through the interface; then its document against `want` (each of its keys exactly: rows, tree,
    *  files, top, devices, cables, active, name), the Errors and Warnings tabs exactly `warnings` (none but those, in
    *  English: translated as the page shows them; no error), and the console's lines it added exactly `lines` (in English,
@@ -197,6 +213,8 @@ export class BenchSession extends ProjectSession {
 
   /** The console's lines from `n` on, but those a RegExp of `skip` matches (a known bug's, said in any language). */
   async lines(n, lines, skip = []) {
+    // (null: a step whose lines its `expect` checks, a long run's log)
+    if (lines === null) return;
     const res = skip.filter((x) => x instanceof RegExp);
     if (!res.length) return super.lines(n, lines, skip);
     const all = await this.page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent).filter((t) => t.trim()), n);
