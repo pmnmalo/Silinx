@@ -634,6 +634,7 @@ test('usability: the blinky examples\' program (#9253, area B): the knight to an
   assert.equal(blinkyLeds(300, { binary: true }), '00101100');
   assert.equal(blinkyLeds(0, { binary: true, inverted: true }), '11111111');
   assert.deepEqual(blinkyLcd(42, { title: 'Usability' }), ['Usability', 'Steps 0042  sp 5']);
+  assert.deepEqual(blinkyLcd(9999, { speed: 0 }), ['Knight rider', 'Steps 9999  sp 0']);   // (BTN1 pressed down to its fastest)
   assert.deepEqual(blinkyLcd(7, { binary: true }), ['Binary counter', 'Steps 0007  sp 5']);
   // (the slowed down warning: its console's line and its Warnings tab's, English and Portuguese; not another warning)
   for (const l of ['WARNING: Try it: bench: the emulation runs at 0.21× real time (1 device), slowed down to keep up',
