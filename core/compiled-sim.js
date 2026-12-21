@@ -188,7 +188,7 @@ export function portBit(json, top, name, pos = 0) {
  * watch: { levels: [{ bit, on }] (the cycles a bit is at `on`), pairs: [[{ bit, on }, { bit, on }]] (the cycles
  *   both are), edges: [{ bit, capture: [bits] }] (each falling edge of the bit: the cycle and the captured
  *   bits' value, up to 32), vga: { hs, vs, rgb: [bits] } (a VGA monitor: VGA_CODE), uart: { tx } (each change of the bit:
- *   its cycle and level, #2536), ws2812: { din } (a WS2812's data in: each change, as uart's, #8368), pins: [bits] (each change of each bit: its cycle, its index, its level, #4696) }, the bits as in the
+ *   its cycle and level, #2536), ws2812: { din } (a WS2812's data in: each change, as uart's, #8368), pins: [bits] (each change of each bit: its cycle, its index, its level, #4696), probes: true (the oscilloscope's two probes, set while running: CompiledSim.probe, #5383) }, the bits as in the
  *   netlist (portBit), sampled in every cycle before its clock edge (the values the cycle shows).
  */
 export function compileNetlist(json, { top, clock = null, wide = false, watch = null, activity = true, profile = PROFILE, split: splitAt = SPLIT, chunk = CHUNK } = {}) {
@@ -232,14 +232,14 @@ export function compileNetlist(json, { top, clock = null, wide = false, watch = 
   let blockOrder = blocksOf();
 
   // ---- the main clock's edges, the settling, what each cycle counts (compiled-watch.js)
-  const { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, settleCode, uartCode, vgaCode, watched } = mountWatch({
+  const { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, probeCode, settleCode, uartCode, vgaCode, watched } = mountWatch({
     watch, async, asyncEls, commit, derived, main, mainPort, pol, sample, sig, src
   });
 
   // ---- the loop's steps and the template of the code (compiled-steps.js)
   const { memChars, templateOf } = mountSteps({
     watch, ckSet, count, counted, dlist, edgeCode, edges, elems, fire, flush, flushFn, groups, inputs, levels, mems,
-    needFall, negMain, pairs, pinsCode, posMain, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
+    needFall, negMain, pairs, pinsCode, posMain, probeCode, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
   });
 
   // ---- the code of the segments (compiled-generate.js)
@@ -312,8 +312,30 @@ export class CompiledSim {
     this.inst = this.fn({ ...HELPERS, Error: CompileError });
     if (keep) this.model.inputs.forEach((p, i) => this.inst.set(p.v, keep[i]));
     this.cycles = 0;
+    // (the oscilloscope's probes kept, #5383)
+    (this.probing ?? []).forEach((bits, k) => { if (bits) this.probe(k, bits); });
     this.inst.run(0);
   }
+  /** The oscilloscope's probe `k` (0 or 1, #5383) on a net's bits (null: none), from the next cycle on: its changes in
+   *  `probes` (a model compiled with watch.probes). */
+  probe(k, bits) {
+    if (!this.inst.probe) throw new Error('the design was compiled with no probes');
+    (this.probing ??= [null, null])[k] = bits;
+    if (!bits) { this.inst.probe.set(k, null, 0n); return; }
+    // (its bits in runs of a variable's consecutive bits: [var, offset, length, position…]; its constant bits)
+    const runs = [];
+    let c = 0n;
+    bits.forEach((b, i) => {
+      const s = typeof b === 'number' ? this.model.src.get(b) : null;
+      const r = runs.length - 4;
+      if (!s) { if (b === '1') c |= 1n << BigInt(i); } else if (r >= 0 && runs[r] === s[0] && runs[r + 1] + runs[r + 2] === s[1] && runs[r + 3] + runs[r + 2] === i) runs[r + 2]++;
+      else runs.push(s[0], s[1], 1, i);
+    });
+    this.inst.probe.set(k, runs, c);
+  }
+  /** The probes' changes since the last take() ([cycle, probe, value (BigInt)…], the cycles from the start), or null
+   *  (compiled with no probes). */
+  get probes() { return this.inst.probe || null; }
   /** Set an input port (a number or a BigInt); the main clock is driven by cycle(). */
   set(name, value) {
     const p = this.model.inputs.find(i => i.name === name);

@@ -2,8 +2,8 @@
 // An FPGA board's design looked into in the System Emulator's worker (#8051 phase 3d, core/bench-host.js `watch`, `scope`
 // and `xadc`, core/bench-emu-watch.js), as the Board Emulator does: a counter on a Basys2, its Watch's signals' values
 // after each run on both engines (the compiled one's nets, the event-driven one's signals, the same); its oscilloscope's
-// channel the event-driven engine's waveform of what changed since the last state (its value then first), none on the
-// compiled one; an XADC's VAUX6 set on a Basys 3 (test/xadc-design.mjs: its code's top bits on the LEDs), refused on the
+// channel the waveform of what changed since the last state (its value then first), the same on both engines (the
+// compiled one's probes, #5383: each value after a clock's rising edge); an XADC's VAUX6 set on a Basys 3 (test/xadc-design.mjs: its code's top bits on the LEDs), refused on the
 // compiled engine; a node with no FPGA board refused.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,7 +51,7 @@ const stub = (d, name) => { const s = d.signals.find((x) => x.name === name); re
 const PERIOD = 20000;   // (the Basys2's 50 MHz)
 
 for (const engine of ['compiled', 'event']) {
-  test(`#8051 phase 3d: a Basys2's counter, its Watch's values after each run on the ${engine} engine; its scope's waveform ${engine === 'event' ? 'since the last state' : 'none'}`, async () => {
+  test(`#8051 phase 3d: a Basys2's counter, its Watch's values after each run on the ${engine} engine; its scope's waveform since the last state`, async () => {
     const h = await host({ sources: [{ path: 'count.vhd', lang: 'vhdl', role: 'design', text: COUNT }], top: 'count', board: 'basys2', pins: COUNT_PINS, engine });
     const cnt = stub(h.design, 'cnt'), nope = { path: 'count.nope', net: 'nope', w: 1 };
     h.send({ type: 'watch', node: 'fpga', sigs: [cnt, nope] });
@@ -65,14 +65,13 @@ for (const engine of ['compiled', 'event']) {
     const second = await h.run(50 * PERIOD);
     assert.equal(Number(second.looks.fpga.values[0].v) - c1, 50, 'fifty more');
     const w = second.looks.fpga.waves[0];
-    if (engine === 'compiled') assert.deepEqual(first.looks.fpga.waves, [null], 'the compiled engine keeps no waveform');
-    else {
-      // (the counter's value when the last state was sent, then each of its 50 changes since)
-      assert.equal(w.t[0], 100 * PERIOD);
-      assert.equal(Number(w.v[0].v), c1);
-      assert.equal(w.t.length, 51);
-      assert.deepEqual(w.v.slice(1).map((x) => Number(x.v)), Array.from({ length: 50 }, (_, k) => c1 + k + 1));
-    }
+    // (the counter's value when the last state was sent, then each of its 50 changes since, at its clock's edges)
+    assert.equal(w.t[0], 100 * PERIOD);
+    assert.equal(Number(w.v[0].v), c1);
+    assert.equal(w.t.length, 51);
+    assert.deepEqual(w.v.slice(1).map((x) => Number(x.v)), Array.from({ length: 50 }, (_, k) => c1 + k + 1));
+    assert.ok(w.t.slice(1).every((t, k) => t > 100 * PERIOD && (k === 0 || t > w.t[k])), engine);
+    if (engine === 'compiled') assert.deepEqual(w.t.slice(1), Array.from({ length: 50 }, (_, k) => (101 + k) * PERIOD));
     const refused = await h.ask({ type: 'xadc', node: 'fpga', what: 'vaux6', value: 0.5 });
     assert.equal(refused.error, engine === 'compiled' ? 'fpga: its XADC needs the event-driven engine (the compiled one has no model of it)' : "fpga: no XADC ''");
     h.close();

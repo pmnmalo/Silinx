@@ -328,7 +328,7 @@ Properties…** (the bench's row) chooses the devices the bench's Try it runs an
 - an FPGA board's rotary encoder turns with ⟲ / ⟳, its **Power** switch turns it off and on (its design starts again),
   and its serial terminal sends the line you type to its RX pin (Enter or **Send**);
 - each FPGA board's box has its **Watch** (add a signal of its design: its value after each run), its **Oscilloscope**
-  (on the event-driven engine: pick a signal for CH1 or CH2, or a Watch row's CH1 / CH2) and, when its design uses an
+  (on either engine: pick a signal for CH1 or CH2, or a Watch row's CH1 / CH2) and, when its design uses an
   XADC, its **Analog inputs (XADC)**; the project keeps its Watch and its scope;
 - click a switch or a button on an FPGA board: its module sees it as on the real board;
 - an FPGA board's LEDs and displays light as its module drives them; its LCD shows its text, its VGA monitor the picture

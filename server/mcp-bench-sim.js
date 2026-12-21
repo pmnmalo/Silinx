@@ -35,6 +35,7 @@ import { controlSteps } from '../core/bench-controls.js';
 import { applyControl } from '../core/bench-emu-fpga-io.js';
 import { fpgaNotes } from '../core/fpga-note.js';
 import { watchValues } from '../core/bench-emu-watch.js';
+import { fpgaScopes, startFpgaScopes, fpgaScopeResults } from './mcp-bench-scope.js';
 import { engineOf } from '../core/bench-contract.js';
 import { SCOPE_PROPS, scopeSettingError, scopeValue } from '../core/circuit-scope.js';
 import { measureText } from '../core/scope.js';
@@ -106,7 +107,9 @@ export async function simulateSystem(name, top, { ms, type = {}, controls = null
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
   const looks = watchedSignals(sys, r.designs, watch);   // (each FPGA's Watch, #8051 phase 3d)
-  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks, scopes }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
+  // (each FPGA's oscilloscope, #5383: try_it's `scopes` on an FPGA's id, the project's channels and settings under them)
+  const fs = fpgaScopes(sys, r.designs, scopes, await P.readProject(name));
+  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks, scopes: fs.rest, fpgaScopes: fs.fpga, fpgaIds: fs.ids }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
 }
 
 // each FPGA of the System `sys` that runs through its Check Syntax (its hierarchy's errors, as the interface's Try it,
@@ -245,7 +248,7 @@ async function engineGenerics(sys, designs, engines, run, said, timing = {}) {
 }
 
 // the System built, run and said
-async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null, looks = {}, scopes = null }) {
+async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null, looks = {}, scopes = null, fpgaScopes: fsc = {}, fpgaIds = [] }) {
   let steps = [];   // (a step after the run's end: not reached)
   try { steps = stimulus ? stimulusSteps(stimulus, { boards: emu?.boards ?? [], terminals: [...ready.terminals.keys()], nodes: ready.sim.nodes }) : []; }
   catch (e) { throw toolError(`${set.stimulus}: ${e.message}`); }
@@ -257,7 +260,8 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   // (a run that ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651)
   recordNodes(ready.sim, sys);
   // (its oscilloscopes' views, #8799: those of the circuits run)
-  const views = !emu ? {} : scopeViews(scopes, emu.boards.flatMap(b => engineOf(ready.sim.nodes.get(b.id))?.rec?.scopes.map(x => x.id) ?? []));
+  const views = !emu ? {} : scopeViews(scopes, [...emu.boards.flatMap(b => engineOf(ready.sim.nodes.get(b.id))?.rec?.scopes.map(x => x.id) ?? []), ...fpgaIds]);
+  startFpgaScopes(ready.sim, fsc);   // (each FPGA's oscilloscope recorded from the start, #5383)
   const shown = controls ? await saidShown(await runControls(ready.sim, emu.boards, controls, ms * 1e9, views), vgaImage) : null;
   let end = controls ? null : await runSteps(ready, steps, ms * 1e9);
   // (a processor stopped at a breakpoint, #6565: the run ends there, said; paused at its end, then its steps, each stop
@@ -274,14 +278,15 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
     const v = watchValues(ready.sim, id, l.map(x => x.sig));
     return [id, Object.fromEntries(l.map((x, k) => [x.name, watchText(v[k], x.w)]))];
   }));
+  const scoped = fpgaScopeResults(ready.sim, fsc, ready.sim.now);
   const rep = systemReport(ready);
   // (a Try it's run its own name: Try it: fpga, #7785)
   if (/^Try it/.test(run)) rep.lines[0] = rep.lines[0].replace(/^Simulate Bench:/, `${run}:`);
   const vcd = `build/${sys.name}.vcd`;
   await P.writeFile(name, vcd, systemVcd(ready.sim, { name: sys.name, frames: wireFrames(ready.wires) }));
   const bytes = t => t.bytes.map(b => ({ t: b.t, byte: b.byte, ...(b.error ? { error: b.error } : {}) }));
-  return { text: [...said, ...rep.lines, ...(shown ? boardLines(shown, emu.boards) : []), ...Object.entries(watched).map(([id, w]) => `${id}'s Watch: ${Object.entries(w).map(([k, v]) => `${k} = ${v}`).join('; ')}.`), `The waves: ${vcd}.`].join('\n'), isError: false,
-    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), ...(Object.keys(watched).length ? { watch: watched } : {}), ...(rep.starting.length ? { starting: rep.starting.map(({ text, ...x }) => x) } : {}), warnings: [...said.filter(l => /^WARNING/.test(l)), ...rep.warnings], errors: rep.errors, ...(stopped ? { stopped: { node: stopped.node, file: stopped.file ?? null, line: stopped.line ?? null, time: nsText(stopped.t / 1e3), pc: stopped.pc, ...(rep.debug ? { stack: rep.debug.stack, memory: memoryText(rep.debug.memory), ...(rep.debug.vars ? { vars: rep.debug.vars } : {}) } : {}) } } : {}), ...(dbg.stops.length > 1 ? { stops: dbg.stops.map(s => ({ node: s.node, file: s.file ?? null, line: s.line ?? null, time: nsText(s.t / 1e3), stack: s.stack })) } : {}), ...(Object.keys(rep.registers).length ? { registers: rep.registers } : {}), ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}), ...(emu?.fpga?.length ? { notes: emu.fpga } : {}) },
+  return { text: [...said, ...rep.lines, ...(shown ? boardLines(shown, emu.boards) : []), ...Object.entries(watched).map(([id, w]) => `${id}'s Watch: ${Object.entries(w).map(([k, v]) => `${k} = ${v}`).join('; ')}.`), ...scoped.lines, `The waves: ${vcd}.`].join('\n'), isError: false,
+    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), ...(Object.keys(watched).length ? { watch: watched } : {}), ...(scoped.lines.length ? { scope: scoped.data } : {}), ...(rep.starting.length ? { starting: rep.starting.map(({ text, ...x }) => x) } : {}), warnings: [...said.filter(l => /^WARNING/.test(l)), ...rep.warnings], errors: rep.errors, ...(stopped ? { stopped: { node: stopped.node, file: stopped.file ?? null, line: stopped.line ?? null, time: nsText(stopped.t / 1e3), pc: stopped.pc, ...(rep.debug ? { stack: rep.debug.stack, memory: memoryText(rep.debug.memory), ...(rep.debug.vars ? { vars: rep.debug.vars } : {}) } : {}) } } : {}), ...(dbg.stops.length > 1 ? { stops: dbg.stops.map(s => ({ node: s.node, file: s.file ?? null, line: s.line ?? null, time: nsText(s.t / 1e3), stack: s.stack })) } : {}), ...(Object.keys(rep.registers).length ? { registers: rep.registers } : {}), ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}), ...(emu?.fpga?.length ? { notes: emu.fpga } : {}) },
     untrusted: 'the bench\'s names and the bytes its devices sent' };
 }
 
@@ -331,9 +336,9 @@ async function runControls(sim, boards, controls, end, views = {}) {
 // trying it) checked against the bench's oscilloscopes (`ids`)
 function scopeViews(scopes, ids) {
   if (scopes == null) return {};
-  if (typeof scopes !== 'object' || Array.isArray(scopes)) throw toolError('scopes: { id: { setting: value } } (an oscilloscope\'s tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode)');
+  if (typeof scopes !== 'object' || Array.isArray(scopes)) throw toolError('scopes: { id: { setting: value } } (an oscilloscope\'s or an FPGA\'s: tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode; an FPGA\'s ch1, ch2)');
   return Object.fromEntries(Object.entries(scopes).map(([id, v]) => {
-    if (!ids.includes(id)) throw toolError(`scopes: no oscilloscope '${id}' on the bench (${ids.join(', ') || 'none'})`);
+    if (!ids.includes(id)) throw toolError(`scopes: no oscilloscope or FPGA '${id}' on the bench (${ids.join(', ') || 'none'})`);
     if (v == null || typeof v !== 'object' || Array.isArray(v)) throw toolError(`scopes: ${id}: { setting: value }`);
     for (const [k, x] of Object.entries(v)) {
       if (!SCOPE_PROPS.includes(k)) throw toolError(`scopes: ${id}.${k}: not a setting of the oscilloscope (${SCOPE_PROPS.join(', ')})`);

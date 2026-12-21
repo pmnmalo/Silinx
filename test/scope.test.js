@@ -5,7 +5,7 @@
 // frozen); its settings normalized and refused.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTrace, crossings, triggerTime, measure, measureText } from '../core/scope.js';
+import { createTrace, crossings, triggerTime, measure, measureText, scopeScreen } from '../core/scope.js';
 import { createScopeRecorder, scopeSettings, scopeSettingError } from '../core/circuit-scope.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { createCircuitSim } from '../core/circuit-sim.js';
@@ -142,4 +142,25 @@ test('#5705 a screen of a million samples measured: no stack overflow, its Vpp a
   const m = measure(tr, 0, 0.01);
   assert.ok(Math.abs(m.vpp - 2) < 1e-6, `Vpp ${m.vpp}`);
   assert.ok(Math.abs(m.frequency - 1000) < 1, `f ${m.frequency}`);
+});
+
+// (#9235) scopeScreen: two traces' screen, the page's and try_it's: the trigger a tenth in, each channel's measurements;
+// normal mode with no edge waiting; a channel off kept off, one with no trace none
+test('#9235 scopeScreen: a square wave\'s screen from its trigger, its measurements; waiting; a channel off or missing', () => {
+  const sq = createTrace({ step: true });
+  for (let k = 0; k <= 100; k++) sq.add(k * 1e-6, k % 4 === 3 ? 0 : 3.3);   // (4 µs, high 3 µs of 4)
+  const st = scopeSettings({ tdiv: 2e-6, level: 1.5, on2: false });
+  const s = scopeScreen([sq, sq], st, 100e-6);
+  assert.ok(s.trig != null && !s.waiting);
+  assert.ok(Math.abs(s.t0 - (s.trig - 2e-6)) < 1e-12, 'the trigger a tenth in');
+  assert.ok(Math.abs(s.t1 - s.t0 - 20e-6) < 1e-12);
+  assert.ok(Math.abs(s.m[0].frequency - 250e3) < 1e-3);
+  assert.ok(Math.abs(s.m[0].duty - 75) < 1e-6);
+  assert.deepEqual([s.ch[0].on, s.ch[1].on], [true, false]);
+  const none = scopeScreen([sq, null], st, 100e-6);
+  assert.deepEqual([none.ch[1], none.m[1]], [{ t: [], v: [], on: false }, null]);
+  const flat = createTrace({ step: true });
+  flat.add(0, 0); flat.add(100e-6, 0);
+  const w = scopeScreen([flat, null], scopeSettings({ tdiv: 2e-6, mode: 'normal' }), 100e-6);
+  assert.deepEqual([w.waiting, w.trig, w.m[0], w.ch[0].t], [true, null, null, []]);
 });

@@ -157,7 +157,7 @@ export const TRY_IT_TOOLS = [
       engines: { type: 'object', additionalProperties: { type: 'string', enum: ['compiled', 'event'] }, description: 'Each FPGA\'s engine: { id: engine }.' },
       timing: { type: 'object', additionalProperties: { type: 'integer', minimum: 1 }, description: 'Each FPGA\'s timing generics\' divider: { id: k }.' },
       watch: { type: 'object', additionalProperties: { type: 'array', items: { type: 'string' } }, description: 'Each FPGA\'s Watch: { id: [top\'s signal names] }, their values at the end.' },
-      scopes: { type: 'object', description: 'The bench\'s oscilloscopes\' views for the run: { OSC1: { tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode } }; their measurements at the end.' },
+      scopes: { type: 'object', description: 'The oscilloscopes\' views for the run: the bench\'s { OSC1: { tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode } }, an FPGA\'s { id: { ch1, ch2 (top\'s one-bit signals, led(0)), …settings } }; their measurements at the end.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run(args) {

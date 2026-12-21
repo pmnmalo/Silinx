@@ -3,13 +3,27 @@
 import { SETTLE_LIMIT, bigOf, lit, pbits } from './compiled-helpers.js';
 import { VGA_H, VGA_STATE, VGA_W } from './compiled-vga.js';
 
+// the oscilloscope's probes (#5383), inside run() where its variables are: PV(i) the variable i's value; PS(c) each
+// probe's net now (its runs [var, offset, length, position…] of PR[k], its constant bits PC[k]), a change pushed with its
+// cycle c, its slot and its value (a BigInt)
+const PROBE_FNS = (V) => `function PV(i) { switch (i) { ${V.map(i => `case ${i}: return v${i};`).join(' ')} } return 0; }
+  function PS(c) {
+    for (let k = 0; k < 2; k++) {
+      const r = PR[k];
+      if (r === null) continue;
+      let x = PC[k];
+      for (let j = 0; j < r.length; j += 4) x |= ((BigInt(PV(r[j])) >> BigInt(r[j + 1])) & ((1n << BigInt(r[j + 2])) - 1n)) << BigInt(r[j + 3]);
+      if (x !== PL[k]) { PB.push(c, k, x); PL[k] = x; }
+    }
+  }`;
+
 /** { memChars, templateOf } of compileNetlist. */
 export function mountSteps(ctx) {
   const {
     watch, ckSet, count, counted, dlist, edgeCode, edges, elems, fire, flush, flushFn, groups, inputs, levels, mems,
-    needFall, negMain, pairs, pinsCode, posMain, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
+    needFall, negMain, pairs, pinsCode, posMain, probeCode, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
   } = ctx;
-  const pins = watch?.pins || [];
+  const pins = watch?.pins || [], probes = !!watch?.probes, ub = watch?.uart || watch?.ws2812 || pins.length || probes;
 
   // ---- the loop's steps: the main clock's rising edge (the cycle's samples before it), its falling edge; with
   // DCMs, the cycle's steps in time order, those of the groups at the same tick and depth together (DSj: tick x 64
@@ -18,7 +32,7 @@ export function mountSteps(ctx) {
   // at the end of a time (tk: the tick of the last step), after the edges of the DCM at that time (in the
   // event-driven simulator they come a few deltas before those of RST); it sets the group's outputs to 0 and
   // drops its steps left; a cycle's rising edge with RST low starts the group's schedule again
-  const endCount = `${counted && !needFall ? `if (n) { ${count('0.5')} }` : ''}${pinsCode ? `\n${pinsCode}` : ''}`;
+  const endCount = `${counted && !needFall ? `if (n) { ${count('0.5')} }` : ''}${pinsCode ? `\n${pinsCode}` : ''}${probeCode ? `\n${probeCode}` : ''}`;
   const riseCount = `${counted ? (needFall ? count('0.5') : count('(cy ? 1 : 0.5)')) : ''}\n${edgeCode}\n${vgaCode}\n${uartCode}`;
   let dcmStep = '', dcmTables = '', dcmLocals = '', dcmSave = '';
   if (sched) {
@@ -96,7 +110,8 @@ ${edges.map((_, i) => `let E${i} = -1;`).join(' ')}
 ${watch?.uart ? 'const UT = []; let U_TX = -1;' : ''}
 ${watch?.ws2812 ? 'const WT = []; let W_D = -1;' : ''}
 ${pins.length ? `const PT = []; let ${pins.map((_, i) => `Q${i} = -1`).join(', ')};` : ''}
-${watch?.uart || watch?.ws2812 || pins.length ? 'let UB = 0;' : ''}
+${probes ? 'const PB = [], PR = [null, null], PC = [0n, 0n], PL = [-1, -1];' : ''}
+${ub ? 'let UB = 0;' : ''}
 ${dcmTables}
 ${counted ? flushFn : ''}
 function run(n) {
@@ -110,6 +125,7 @@ function run(n) {
   ${watch?.ws2812 ? 'let w_d = W_D;' : ''}
   ${pins.length ? `let ${pins.map((_, i) => `q${i} = Q${i}`).join(', ')};` : ''}
   let ph = 0, cy = 0, it = 0, ch = false@@decl@@;${dcmLocals}@@fns@@
+  ${probes ? PROBE_FNS(V) : ''}
   ${counted ? `let R = 0${watched.map(v => `, l${v} = v${v}`).join('')}; ${flush}` : ''}
   run: for (;;) {
 @@comb@@
@@ -135,13 +151,13 @@ ${fire(negMain, 'f')}
   ${edges.map((_, i) => `E${i} = e${i};`).join(' ')}
   ${watch?.vga ? VGA_STATE.map((k, i) => `VG[${i}] = g_${k};`).join(' ') : ''}
   ${watch?.uart ? 'U_TX = u_tx;' : ''} ${watch?.ws2812 ? 'W_D = w_d;' : ''} ${pins.map((_, i) => `Q${i} = q${i};`).join(' ')}
-  ${watch?.uart || watch?.ws2812 || pins.length ? 'UB += cy;' : ''}
+  ${ub ? 'UB += cy;' : ''}
 }
 // the counts and the edges since the last take (the counts back to 0)
 function take() { const counts = Array.from(K); K.fill(0); return { counts, edges: EV.splice(0) }; }
 function set(k, x) { switch (k) { ${inputs.map(p => `case ${p.v}: ${OUT ? 'v' : 'V'}${p.v} = x; break;`).join(' ')} } }
 function vals() { return [${V.map(i => `${OUT ? 'v' : 'V'}${i}`).join(', ')}]; }
-return { run, set, vals, take, mems: [${mems.map(m => `M${m.k}`).join(', ')}]${watch?.vga ? ', vga: { state: VG, fb: FB }' : ''}${watch?.uart ? ', uart: { take: () => UT.splice(0) }' : ''}${watch?.ws2812 ? ', ws2812: { take: () => WT.splice(0) }' : ''}${pins.length ? ', pins: { take: () => PT.splice(0) }' : ''} };
+return { run, set, vals, take, mems: [${mems.map(m => `M${m.k}`).join(', ')}]${watch?.vga ? ', vga: { state: VG, fb: FB }' : ''}${watch?.uart ? ', uart: { take: () => UT.splice(0) }' : ''}${watch?.ws2812 ? ', ws2812: { take: () => WT.splice(0) }' : ''}${pins.length ? ', pins: { take: () => PT.splice(0) }' : ''}${probes ? ', probe: { set(k, r, c) { PR[k] = r; PC[k] = c; PL[k] = -1; }, take: () => PB.splice(0) }' : ''} };
 `;
 
   return { memChars, templateOf };

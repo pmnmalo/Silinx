@@ -12,6 +12,10 @@ import { splitPads } from './compiled-inout.js';
 import { parsePin } from './bench-sim.js';
 import { ContractNode } from './bench-contract.js';
 import { boardWatch, BoardReader } from './emulate-board-watch.js';
+import * as V from './values.js';
+
+// (an oscilloscope probe's changes kept between two reads at most, as a trace's points, core/scope.js)
+const PROBE_KEEP = 200000;
 
 /**
  * The model of an FPGA node: the word-level netlist (netlistOf's json and top) compiled with its output pins watched.
@@ -19,9 +23,10 @@ import { boardWatch, BoardReader } from './emulate-board-watch.js';
  * port, an output driven with 'Z', #4709) is what the design drives on it: its level where it drives it, null where it
  * does not (its enable 0: an I²C peripheral's SDA released, #5214), from its value and its enable (watched both: `index`,
  * each pin's watched bits). board: { wiring, res } (boardWiring's, its board's resources): what its board shows watched
- * too, as the Board Emulator's (core/emulate-board-watch.js, #8051: its LEDs, digits, LCD, VGA and serial port), `bw`.
+ * too, as the Board Emulator's (core/emulate-board-watch.js, #8051: its LEDs, digits, LCD, VGA and serial port), `bw`,
+ * and its oscilloscope's two probes (#5383: CompiledNode.probeWaves; `probes` false: none).
  */
-export function compiledNodeModel(json, { top, clock = null, pins = [], board = null }) {
+export function compiledNodeModel(json, { top, clock = null, pins = [], board = null, probes = board != null }) {
   const mod = json.modules[top];
   const { mod: split } = mod ? splitPads(mod) : { mod };
   const net = split === mod ? json : { ...json, modules: { ...json.modules, [top]: split } };
@@ -36,7 +41,7 @@ export function compiledNodeModel(json, { top, clock = null, pins = [], board = 
     if (en) bits.push(portBit(net, top, `${port}:en`, bit ?? 0));
   }
   const bw = board ? boardWatch(net, top, board.wiring, board.res) : null;
-  return { model: compileNetlist(net, { top, clock: clock || false, watch: { ...bw?.spec, pins: bits } }), pins: [...pins], index, ...(bw ? { bw, wiring: board.wiring } : {}) };
+  return { model: compileNetlist(net, { top, clock: clock || false, watch: { ...bw?.spec, pins: bits, probes } }), pins: [...pins], index, ...(bw ? { bw, wiring: board.wiring } : {}) };
 }
 
 /** An FPGA node's pins in a Simulate run (#6651: its waves the whole top's, as a processor's pins, #6550): `pins` (its
@@ -110,10 +115,56 @@ export class CompiledNode {
    *  configuration, its inputs where they are, its time going on; what its board read before forgotten. */
   restart() {
     this.collect();
+    this.takeProbes();
     const at = this.cs.cycles;
     this.cs.reset();
     this.cs.cycles = at;
+    this.probeBase = at;
     this.board?.reset();
+  }
+
+  /** Its oscilloscope's probes (#5383, a model compiled with its board: compiledNodeModel), as the event-driven engine's
+   *  waveforms: `nets` the nets of up to two signals (their names in the netlist; null: none), each recorded from its
+   *  first call, its value after each cycle's rising edge; [{ t: [ps], v: [V] } | null] each one's value at `from` (ps)
+   *  and its changes after (null: no such net, or no probes), let go up to now once read. */
+  probeWaves(nets, from) {
+    this.probeNets ??= [null, null];
+    this.waves ??= [null, null];
+    this.takeProbes();
+    return [0, 1].slice(0, nets.length).map((k) => {
+      const name = nets[k] ?? null;
+      if (name !== this.probeNets[k]) {
+        const bits = name == null ? null : this.model.nets.get(name);
+        this.probeNets[k] = name;
+        this.waves[k] = null;
+        if (!this.cs.probes) return null;
+        this.cs.probe(k, bits && bits.length <= 64 ? bits : null);
+        if (bits && bits.length <= 64) this.waves[k] = { w: bits.length, t: [this.now], v: [V.fromInt(this.cs.bits(bits), bits.length, false)] };
+      }
+      const w = this.waves[k];
+      if (!w) return null;
+      let i = w.t.length;
+      while (i > 0 && w.t[i - 1] > from) i--;
+      const out = { t: [from, ...w.t.slice(i)], v: [w.v[Math.max(0, i - 1)], ...w.v.slice(i)] };
+      if (w.t.length > 1) { w.t.splice(0, w.t.length - 1); w.v.splice(0, w.v.length - 1); }
+      return out;
+    });
+  }
+
+  // the probes' changes the cycles recorded ([cycle, probe, value…]) into their waveforms, at their edges' times
+  takeProbes() {
+    const raw = this.cs.probes?.take();
+    if (!raw?.length || !this.waves) return;
+    const base = this.probeBase ?? 0;
+    for (let j = 0; j + 2 < raw.length; j += 3) {
+      const w = this.waves[raw[j + 1]];
+      if (!w) continue;
+      const v = V.fromInt(raw[j + 2], w.w, false), last = w.v[w.v.length - 1];
+      if (last && !last.x && last.v === v.v) continue;
+      w.t.push(Math.max((raw[j] + base) * this.period, w.t[w.t.length - 1]));
+      w.v.push(v);
+      if (w.t.length > PROBE_KEEP) { w.t.splice(0, w.t.length - PROBE_KEEP); w.v.splice(0, w.v.length - PROBE_KEEP); }
+    }
   }
 
   /** An input pin from now on (unknown, null, as 0: the compiled engine has two states). */

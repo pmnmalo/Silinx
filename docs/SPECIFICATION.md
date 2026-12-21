@@ -3302,15 +3302,22 @@ FPGA board's `rot` (`value`: detents, clockwise above 0), `rx` (`value`: a line 
 and `power` (`on`); a board switched off said "power off". Decided (#8051, for the maintainer to revisit): phase 3c in
 two parts, 3c the inputs above, 3d the XADC, Watch and the oscilloscope (the worker reading a design's own signals).
 Phase 3d: each FPGA's box has its Watch (the design's signals by their names from the top, their values after each run
-on either engine), its oscilloscope (two channels, a one-bit signal or a vector's bit each, from the event-driven engine's
-waveforms, what changed since the last state; disabled on the compiled engine, which keeps none, its tip why) and, a design
+on either engine), its oscilloscope (two channels, a one-bit signal or a vector's bit each, what changed since the last
+state, on either engine: the event-driven engine's waveforms, or the compiled engine's two probes, #5383: compiled into
+its code with its board's watch, `compileNetlist`'s `watch.probes`, each set on a net while it runs, `CompiledSim.probe`,
+no recompiling, sampled after each rising edge of the main clock as its pins are, so exact for its synchronous signals,
+a change from an input seen at the next edge; the channels' tips say so) and, a design
 with an XADC, its analog inputs (its die temperature, VP / VN and VAUX0..15: the event-driven engine's, the compiled one
 has no model of it); the Watch and the scope kept in the project (`emulator: { <module>: … }`, its key kept
 from before #8051), shown again when the bench runs again. The worker reads them
 (`core/bench-emu-watch.js`; `core/bench-host.js`' `watch`, `scope`, each state's `looks`, and `xadc`). The MCP's `try_it`
 takes `watch` (`{ id: [signal] }`: their values at the end, its text's "<id>'s Watch: …" line, `data.watch`) and an
-`xadc` control (`input`: temp, vp or vaux0..15, `value` °C or V, `instance` when the design has several); the oscilloscope's
-waveforms are the view's (simulate gives a run's waves).
+`xadc` control (`input`: temp, vp or vaux0..15, `value` °C or V, `instance` when the design has several), and its
+`scopes` an FPGA's oscilloscope (#5383, `server/mcp-bench-scope.js`: `{ id: { ch1, ch2, tdiv, vdiv, … } }`, its channels
+by their names from the top, the project's channels and settings under those given; recorded from the run's start, its
+screen at the end, each channel's measurements on a line "<id>'s oscilloscope: CH1 an(0) f 250 Hz, T 4 ms, D 75 %, Vpp
+3.3 V, Vavg …; CH2 …" and in `data.scope`; a channel off said "off"; an FPGA's id and a bench oscilloscope's in the same
+`scopes`; its waveforms are the view's, simulate gives a run's waves).
 
 **Try it's one front door** (#8051's phase 4, `web/js/try-it.js` `tryIt`): every Try it of a device or of the bench (a
 device's row, the bench's row, its toolbar's Try it, a link's) checks first: the open documents saved, the drawings' missing code made, each FPGA that runs through its Check Syntax

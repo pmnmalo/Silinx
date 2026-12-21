@@ -1,8 +1,9 @@
 // UI (#5383): Try it's oscilloscope (in its panel, on the bench's drawing since #8372) on a Basys 3, its event-driven engine (#8051 phase 6b: the Board Emulator's test moved
 // to Try it): a design whose `tick` toggles every 4 clocks of 100 MHz (12.5 MHz, half the time high); CH1 on it, its time
 // base turned down to 100 ns a division: its trace, its frequency and duty cycle measured; in Portuguese. The compiled
-// engine: the channels disabled, why in their tip and once in the console when the box is used, not at its opening
-// (#6400), no message in the box (#6256). Its keys legible, each under its legend, each with its tip (#6803).
+// engine (#5383, #9235: its probes): the same trace and measurements, its channels' tips saying it samples after each rising
+// edge of the clock, nothing said in the console, no message in the box (#6256). Its keys legible, each under its legend,
+// each with its tip (#6803).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -76,25 +77,23 @@ uiTest('#5383 Try it\'s oscilloscope: a signal\'s trace, its frequency and duty 
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 240000 });
 
-const NEEDS = 'The oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.';
-uiTest('#6256 Try it\'s compiled engine: the scope\'s channels disabled, why in their tip and once in the console when it is used (#6400), nothing in the box; Portuguese', E, async (page) => {
+const TIPS = [0, 1].map((k) => `The signal on CH${k + 1} (${k ? 'cyan' : 'yellow'}): a one-bit signal of the design or a vector's bit, by its name from the top; a Watch row's CH${k + 1} puts its signal here too. On the compiled engine, its value after each rising edge of the clock.`);
+uiTest('#5383 Try it\'s compiled engine: the oscilloscope on its probes, the same trace and measurements, its tips say so; Portuguese', E, async (page) => {
   const node = await tryTick8(page, 'EmuScopeC', 'compiled');
-  // (nothing said at its opening, #6400: the compiled engine is the default; said once the box is used)
-  await page.waitFor((d) => [...document.querySelectorAll(`${d} select`)].every((s) => s.disabled), [D], { what: 'the channels disabled', timeout: 120000 });
   await page.waitConsole(new RegExp(`^Try it: bench: ${node}: the design is compiled`, 'm'), { timeout: 120000 });
-  assert.doesNotMatch(await page.consoleText(), /the oscilloscope needs/, 'not said at its opening');
-  for (let k = 0; k < 2; k++) await page.eval((d) => document.querySelector(d).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), D);
-  await page.waitConsole(new RegExp(`^Try it: bench: ${node}: the oscilloscope needs the event-driven engine`, 'm'));
-  const lines = (await page.consoleText()).split('\n').filter((l) => /the oscilloscope needs/.test(l));
-  assert.deepEqual(lines.map((l) => l.trim()), [`Try it: bench: ${node}: ${NEEDS[0].toLowerCase()}${NEEDS.slice(1)}`], 'said once');
-  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} select`)].map((s) => [s.disabled, s.title]), D), [[true, NEEDS], [true, NEEDS]]);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} select`)].map((s) => [s.disabled, s.title]), D), TIPS.map((t) => [false, t]));
+  // CH1 on tick, 100 ns a division: 12.5 MHz, half the time high, as on the event-driven engine
+  await page.eval((d) => { const s = document.querySelector(`${d} .emu-scope-ch1`); s.value = [...s.options].find((o) => /(^|\.)tick$/.test(o.textContent)).value; s.dispatchEvent(new Event('change')); }, D);
+  for (let k = 0; k < 3; k++) await knob(page, 'scope-t-down');
+  await page.waitFor((d) => /^CH1 f 12\.5 MHz T 80 ns D 50 % Vpp 3\.3 V/.test([...document.querySelectorAll(`${d} .circ-scope-meas`)][0]?.textContent ?? ''), [D], { what: 'measured', timeout: 30000 });
+  assert.equal(await page.eval((d) => document.querySelectorAll(`${d} .circ-scope-trace`).length, D), 1);
   assert.equal(await page.eval((d) => document.querySelectorAll(`${d} .hint`).length, D), 0, 'no message in the box');
-  assert.doesNotMatch(await page.eval((d) => document.querySelector(d).textContent, D), /needs the event-driven/);
-  // in Portuguese: the tip
+  assert.doesNotMatch(await page.consoleText(), /oscilloscope/i, 'nothing said of it in the console');
+  // in Portuguese: the tips
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((d) => document.querySelector(`${d} h4`)?.textContent === 'Osciloscópio', [D], { what: 'Portuguese' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-scope-ch1`).title, D),
-    'O osciloscópio precisa do motor por eventos (Motor ▸ Por eventos (depuração)): o compilado não guarda formas de onda.');
+    'O sinal no CH1 (amarelo): um sinal de um bit do projeto ou um bit de um vetor, pelo seu nome a partir do topo; o CH1 de uma linha do Observar também põe aqui o seu sinal. No motor compilado, o seu valor depois de cada flanco ascendente do relógio.');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await setEngine(page, null);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

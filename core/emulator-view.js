@@ -47,6 +47,11 @@ export function scopeChoices(design) {
   return out;
 }
 
+/** An FPGA's oscilloscope's settings before the project's (#5383: its box's, try_it's `scopes`), and its signals' level of
+ *  a 1 (the board's I/O, V). */
+export const EMU_SCOPE = { tdiv: 1e-6, vdiv: 1, level: 1.6 };
+export const EMU_VOLTS = 3.3;
+
 /** A module's saved Watch and scope, or {} (pj: the project's description). */
 export const emulatorViewOf = (pj, module) => pj?.emulator?.[module] ?? {};
 

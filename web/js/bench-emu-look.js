@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The System Emulator's look into an FPGA's design (#8051 phase 3d), its box of the side panel as the removed Board Emulator's
 // side panel had it (#8051): its Watch (the design's signals, their values after each run, on either
-// engine), its oscilloscope (web/js/emulator-scope.js on the event-driven engine's waveforms, what changed since the last
-// state: the compiled engine keeps none) and its XADC's analog inputs (web/js/emulator-xadc.js: the event-driven
+// engine), its oscilloscope (web/js/emulator-scope.js on the event-driven engine's waveforms or the compiled engine's
+// probes, #5383: what changed since the last state) and its XADC's analog inputs (web/js/emulator-xadc.js: the event-driven
 // engine's). The run's worker reads them (core/bench-emu-watch.js: `watch`, `scope`, `xadc`); each state's `looks`
 // painted here. The Watch and the scope kept in the project (core/emulator-view.js), as the Board Emulator kept them.
 //
@@ -35,7 +35,7 @@ function fpgaLook({ id, design, compiled, remote, note, view = null }) {
     const val = h('td', { class: 'emu-watch-val' }, '?');
     const toScope = (k) => h('button', { class: `emu-watch-ch emu-watch-ch${k + 1}`, title: `Show this signal on the oscilloscope's CH${k + 1}`, onclick: () => scope?.setChannel(k, c.name) }, `CH${k + 1}`);
     const tr = h('tr', {}, h('td', { class: 'emu-watch-name', title: c.full, 'data-no-i18n': '' }, c.name), val,
-      h('td', { class: 'emu-watch-keys' }, ...(c.s.t?.w === 1 && scope && !compiled ? [toScope(0), toScope(1)] : []),
+      h('td', { class: 'emu-watch-keys' }, ...(c.s.t?.w === 1 && scope ? [toScope(0), toScope(1)] : []),
         h('a', { href: '#', title: 'Remove', onclick: (e) => { e.preventDefault(); tr.remove(); watched.splice(watched.findIndex((w) => w.c === c), 1); saveWatch(); sendWatch(); } }, '✕')));
     watched.push({ c, val });
     body.append(tr);
@@ -73,7 +73,7 @@ function fpgaLook({ id, design, compiled, remote, note, view = null }) {
   const bits = scopeChoices(design);
   const channels = () => (scope?.channels() ?? []).map((n) => bits.find((c) => c.name === n)?.s).filter(Boolean);
   function syncScope() {
-    if (!scope || compiled) return;
+    if (!scope) return;
     const sigs = [...new Set(channels())];
     if (sigs.length === sent.length && sigs.every((s, k) => s === sent[k])) return;
     sent = sigs;

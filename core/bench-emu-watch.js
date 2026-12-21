@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // An FPGA board's design looked into in a System's run (#8051 phase 3d), as the Board Emulator does: the signals its
 // Watch shows (their values after each run, on either engine: the compiled one's nets, the event-driven one's signals),
-// the oscilloscope's channels (the event-driven engine's waveforms, what changed since the last run: the compiled one
-// keeps none) and its XADC's analog inputs (core/emulate-xadc.js: the event-driven engine's, the compiled one has no
+// the oscilloscope's channels (the event-driven engine's waveforms, the compiled one's probes, #5383: what changed since
+// the last run) and its XADC's analog inputs (core/emulate-xadc.js: the event-driven engine's, the compiled one has no
 // model of it). A signal is named as the page has it: { path (its whole path from the top), net (its name in the
 // netlist: its path less the top's), w }.
 // Isomorphic ES module, no DOM.
@@ -25,10 +25,13 @@ export function watchValues(sim, node, sigs) {
 }
 
 /** The oscilloscope's channels of a node: [{ t: [ps], v: [V] } | null] each one's value at `from` (ps) and its changes
- *  after; all null on the compiled engine (no waveform). A channel's waveform recorded from its first call (the
- *  event-driven node records its board's signals only), let go up to now once read. */
+ *  after; on the compiled engine its probes' (core/bench-sim-compiled.js probeWaves: each value after a cycle's rising
+ *  edge, #5383). A channel's waveform recorded from its first call (the event-driven node records its board's signals
+ *  only), let go up to now once read. */
 export function scopeWaves(sim, node, sigs, from) {
-  const e = eventOf(engineOf(sim.nodes.get(node)));
+  const c = engineOf(sim.nodes.get(node));
+  if (!eventOf(c)) return c?.probeWaves ? c.probeWaves(sigs.map((s) => s?.net ?? null), from) : sigs.map(() => null);
+  const e = c;
   return sigs.map((s) => {
     const sig = e && s ? signalOf(e, s) : null;
     if (!sig) return null;

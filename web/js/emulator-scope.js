@@ -4,19 +4,18 @@
 // circuit editor's oscilloscope (web/js/circuit-draw-scope.js), each channel's signal named at its probe's: its time
 // base, scale and trigger (its knobs, a click), its cursors (a click on its screen), its measurements. A channel picked
 // in its list or by a Watch row's CH1 / CH2 (setChannel); its channels and settings kept in the project (the module's
-// view, #6812). From the event-driven engine's waveforms (the compiled engine keeps none: its channels disabled with the
-// reason as their tip, said once in the console when the box is used, #6256, not at every open, #6400). Refreshed ten
-// times a second while it is seen; a channel's waveform recorded from when it is chosen.
+// view, #6812). From the event-driven engine's waveforms, or the compiled engine's probes (#5383: each value after a
+// clock cycle's rising edge, said in the channels' tips). Refreshed ten times a second while it is seen; a channel's
+// waveform recorded from when it is chosen.
 import { h, sv } from './dom.js';
 import { drawScope } from './circuit-draw-scope.js';
 import { scopeSettings } from '/core/circuit-scope.js';
-import { waveTrace, triggerTime, measure, turnKnob, DIVS } from '/core/scope.js';
-import { scopeChoices, emulatorViewOf, withEmulatorView, resolveEmulatorView } from '/core/emulator-view.js';
+import { waveTrace, scopeScreen, turnKnob, DIVS } from '/core/scope.js';
+import { scopeChoices, emulatorViewOf, withEmulatorView, resolveEmulatorView, EMU_SCOPE, EMU_VOLTS } from '/core/emulator-view.js';
 import { intervalWhileSeen } from './when-hidden.js';
 import { onLanguageChange } from './i18n.js';
 
 const P = 20, X = 6, Y = 20.65;   // (the scope drawn as a part at (X, Y): its case from (0, 8) to (264, 413) pixels)
-const IO_VOLTS = 3.3;
 
 /** The box (null: a design with no one-bit signal): { draw(), stop(), setChannel(k, name), channels() } (stop(): its
  * timer and its watcher, by the emulator's destroy(): held once its box is gone, the timer never looked again and kept
@@ -27,7 +26,7 @@ export function mountEmuScope({ design, sim, side, compiled, note = () => {}, vi
   const bits = scopeChoices(design);
   if (!bits.length) return null;
   const saved = view ? emulatorViewOf(view.project(), view.module) : {};
-  const settings = scopeSettings({ tdiv: 1e-6, vdiv: 1, level: 1.6, ...saved.scope }), ch = resolveEmulatorView({ scope: saved.scope }, design).ch;
+  const settings = scopeSettings({ ...EMU_SCOPE, ...saved.scope }), ch = resolveEmulatorView({ scope: saved.scope }, design).ch;
   for (const [k, n] of ['ch1', 'ch2'].entries()) if (saved.scope?.[n] != null && !ch[k]) note(`the oscilloscope's CH${k + 1} was on '${saved.scope[n]}', not a one-bit signal of the design now: CH${k + 1} left empty.`, 'warn');
   let cursors = [], frozen = null;
   // (its channels and settings kept in the project, #6812)
@@ -38,24 +37,17 @@ export function mountEmuScope({ design, sim, side, compiled, note = () => {}, vi
     s.addEventListener('change', () => { ch[k] = s.value === '' ? null : bits[Number(s.value)]; chosen(k); save(); });
     return s;
   };
-  const tip = (k) => `The signal on CH${k + 1} (${k ? 'cyan' : 'yellow'}): a one-bit signal of the design or a vector's bit, by its name from the top; a Watch row's CH${k + 1} puts its signal here too.`;
+  const tip = (k) => `The signal on CH${k + 1} (${k ? 'cyan' : 'yellow'}): a one-bit signal of the design or a vector's bit, by its name from the top; a Watch row's CH${k + 1} puts its signal here too.${compiled() ? ' On the compiled engine, its value after each rising edge of the clock.' : ''}`;
   const svg = sv('svg', { class: 'emu-scope-svg', viewBox: '-4 4 272 413', width: '100%' });
   const box = h('div', { class: 'emu-box emu-scope circuit-editor' }, h('h4', {}, 'Oscilloscope'), pick(0), pick(1), svg);
   const picks = [...box.querySelectorAll('select')];
   // a channel chosen: its list showing it, its waveform recorded from now
   function chosen(k) {
     picks[k].value = ch[k] ? String(bits.indexOf(ch[k])) : '';
-    if (!compiled()) record(ch[k]);
+    record(ch[k]);
     frozen = null;
     draw();
   }
-  let said = false;
-  // (the compiled engine: why, once, when the user tries the scope, #6400; the compiled engine is the default)
-  box.addEventListener('pointerdown', () => {
-    if (!compiled() || said) return;
-    said = true;
-    note('the oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.');
-  });
   const watch = side.querySelector('.emu-watch');   // the Watch stays the side panel's first box (#1399, #5671)
   if (watch) watch.after(box); else side.append(box);
   svg.addEventListener('pointerdown', (e) => {
@@ -80,24 +72,13 @@ export function mountEmuScope({ design, sim, side, compiled, note = () => {}, vi
   }
   function screen() {
     ch.forEach(record);
-    const now = sim.now * 1e-12, span = settings.tdiv * DIVS, on = [settings.on1, settings.on2];   // (a channel off: no trace, #8799)
-    const tr = ch.map((c) => (c ? waveTrace(c.s.wave, now - 20 * span, IO_VOLTS, c.bit) : null));
-    const src = tr[settings.source - 1];
-    const trig = src ? triggerTime(src, settings, now, span * 0.9) : null;
-    const waiting = trig == null && settings.mode !== 'auto';
-    const t0 = trig != null && !waiting ? trig - span * 0.1 : now - span, t1 = t0 + span;
-    return { t0, t1, trig: waiting ? null : trig, waiting, ch: tr.map((x, k) => (x && !waiting ? { ...x.window(t0, t1), on: on[k] } : { t: [], v: [], on: !!x && on[k] })),
-      m: tr.map((x) => (x && !waiting && x.t.length ? measure(x, t0, t1) : null)) };
+    const now = sim.now * 1e-12, span = settings.tdiv * DIVS;   // (a channel off: no trace, #8799)
+    return scopeScreen(ch.map((c) => (c ? waveTrace(c.s.wave, now - 20 * span, EMU_VOLTS, c.bit) : null)), settings, now);
   }
   function draw() {
     if (!box.isConnected) { tick.stop(); return; }
-    // (the compiled engine: no waveform; the channels disabled, why in their tip and once in the console, #6256: no message in the box)
-    const off = !!compiled();
-    picks.forEach((s, k) => {
-      s.disabled = off;
-      s.title = off ? 'The oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.' : tip(k);
-    });
-    const s = compiled() || !ch.some(Boolean) ? null : settings.mode === 'single' && frozen ? frozen : screen();
+    picks.forEach((s, k) => { s.title = tip(k); });
+    const s = !ch.some(Boolean) ? null : settings.mode === 'single' && frozen ? frozen : screen();
     if (s && settings.mode === 'single' && s.trig != null) frozen = s;
     const g = sv('g', { 'data-id': 'scope' });
     drawScope(g, { id: 'Scope', type: 'oscilloscope', x: X, y: Y, ...settings, probes: ch.map((c) => c?.name ?? null) }, s ? { screen: s, settings, cursors } : null);

@@ -51,7 +51,8 @@ give.
 - An **oscilloscope** (#5383): two channels, each a one-bit signal of the design or a vector's bit (a port, an internal
   signal: `tick`, `led(0)`) at the board's 3.3 V, with the circuits' oscilloscope's time base (from 10 ns a division),
   scale, trigger, cursors and measurements (frequency, period, duty cycle, Vpp, mean); a channel's waveform recorded
-  from when it is chosen. It needs the event-driven engine (the compiled one keeps no waveforms, as its box says).
+  from when it is chosen. On either engine: the compiled one samples its channels after each rising edge of the clock
+  (exact for the design's clocked signals), as its channels' tips say.
 - **Analog inputs (XADC)** (#5385): a 7-series design that instantiates the XADC gets a box of its own below the Try it bar, its die
   temperature (°C) and an analog input's voltage (VP / VN or VAUX0..15, 0 to 1 V, as a potentiometer on the Basys 3's
   JXADC), set while it runs and kept through a power cycle. Such a design runs on the event-driven engine (the compiled
@@ -60,20 +61,21 @@ give.
 
 ## Watching a signal on the oscilloscope
 
-1. Choose **Engine ▸ Event-driven (debugging)**: the compiled engine keeps no waveforms.
-2. Put a signal on a channel, either way:
+1. Put a signal on a channel, either way:
    - in the oscilloscope's box, its **CH1: pick a signal…** or **CH2: pick a signal…** list: every one-bit signal of
      the design and every bit of a vector, by its name from the top (`tick`, `led(0)`);
    - in the **Watch**, add the signal (**Add a signal to watch…**), then its row's **CH1** or **CH2** (a one-bit
      signal's row).
-3. The scope names each channel's signal at the top of its case, in its probe's colour (**CH1 tick**), and measures it
+2. The scope names each channel's signal at the top of its case, in its probe's colour (**CH1 tick**), and measures it
    under its screen. Turn its time base (**HORIZONTAL** − / +) down to the signal's period: 100 ns a division for a
    12.5 MHz clock.
 
 The Watch's signals and the oscilloscope's channels and settings are kept in the project (`emulator` in its
 `silinx.json`, for each top module) and come back when Try it runs again; a signal no longer in the design
 is left out, as the console says. The MCP server's `set_process_properties` sets them too (its `emulator`: `{ watch,
-scope: { ch1, ch2, tdiv, vdiv, source, level, edge, mode } }`).
+scope: { ch1, ch2, tdiv, vdiv, source, level, edge, mode } }`), and its `try_it` measures them: `scopes: { basys2:
+{ ch1: 'an(0)', tdiv: 0.001 } }` says at the end "basys2's oscilloscope: CH1 an(0) f 250 Hz, T 4 ms, D 75 %, Vpp 3.3 V,
+Vavg …".
 
 ## Pressing the buttons
 

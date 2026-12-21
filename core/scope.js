@@ -3,7 +3,7 @@
 // its trigger (a channel's edge through a level: auto, normal or single) over its time base (seconds a division, ten
 // divisions), its cursors, and its measurements of a channel: its period and frequency, its duty cycle, its minimum,
 // maximum and peak-to-peak, its mean, its rise and fall times (10 % to 90 %). Isomorphic module: the circuit editor's
-// Try it (web/js/circuit-scope.js) and the MCP server's try_it use it.
+// Try it (web/js/circuit-scope.js), an FPGA's box on the bench (web/js/emulator-scope.js) and the MCP server's try_it use it.
 
 export const DIVS = 10;                                  // (divisions across its screen)
 /** Its time bases (s a division): 1-2-5 from 10 ns (an FPGA's signals in the Board Emulator, #5383) to 1 s. */
@@ -167,4 +167,19 @@ export function waveTrace(wave, from, volts = 3.3, bit = 0) {
     tr.add(wave.t[i] * 1e-12, v == null || Array.isArray(v) || ((v.x >> b) & 1n) ? NaN : ((v.v >> b) & 1n) ? volts : 0);
   }
   return tr;
+}
+
+/**
+ * A screen of two traces (#5383: an FPGA's box's oscilloscope, on the page and in try_it) at `now` (s), on `st` (scopeSettings'):
+ * { t0, t1 (its window), trig (the trigger's time, or null), waiting (normal and single with no trigger yet), ch: [{ t, v, on }],
+ * m: [each channel's measurements over the window, or null] }; a channel with no trace (null): none.
+ */
+export function scopeScreen(tr, st, now) {
+  const span = st.tdiv * DIVS, on = [st.on1, st.on2];
+  const src = tr[st.source - 1];
+  const trig = src ? triggerTime(src, st, now, span * 0.9) : null;
+  const waiting = trig == null && st.mode !== 'auto';
+  const t0 = trig != null && !waiting ? trig - span * 0.1 : now - span, t1 = t0 + span;
+  return { t0, t1, trig: waiting ? null : trig, waiting, ch: tr.map((x, k) => (x && !waiting ? { ...x.window(t0, t1), on: on[k] } : { t: [], v: [], on: !!x && on[k] })),
+    m: tr.map((x) => (x && !waiting && x.t.length ? measure(x, t0, t1) : null)) };
 }

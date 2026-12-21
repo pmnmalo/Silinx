@@ -1,10 +1,10 @@
 // Silinx - the compiled simulator's edges and counts (#405: out of compileNetlist in core/compiled-sim.js): the main
 // clock's edges (their samples and commits), the settling of the other clocks and the asynchronous elements, what
-// each cycle counts (watch: levels, pairs, edges, the VGA monitor, the serial port's TX, the pins).
+// each cycle counts (watch: levels, pairs, edges, the VGA monitor, the serial port's TX, the pins, the oscilloscope's probes).
 import { VGA_CODE } from './compiled-vga.js';
 import { fix32, lit } from './compiled-helpers.js';
 
-/** { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, settleCode, uartCode, vgaCode, watched } of compileNetlist. */
+/** { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, probeCode, settleCode, uartCode, vgaCode, watched } of compileNetlist. */
 export function mountWatch(ctx) {
   const {
     watch, async, asyncEls, commit, derived, main, mainPort, pol, sample, sig, src
@@ -56,12 +56,16 @@ export function mountWatch(ctx) {
   // cycle, its index in watch.pins and its level, sampled with the TX's and at the end of a run (pinsCode: the last
   // edge's changes in this run's)
   const pinsCode = (watch?.pins || []).map((b, i) => `{ const t = ${sig([b], 'n')}; if (t !== q${i}) { PT.push(UB + cy, ${i}, t); q${i} = t; } }`).join('\n');
+  // the oscilloscope's probes (#5383): PROBES slots, each a net's bits chosen while running (CompiledSim.probe), read
+  // through PV (each variable by its index) where the pins are, each change its cycle, its slot and its value (a BigInt)
+  const probeCode = watch?.probes ? 'if (PR[0] !== null || PR[1] !== null) PS(UB + cy);' : '';
   const uartCode = [
     watch?.uart ? `{ const t = ${sig([watch.uart.tx], 'n')}; if (t !== u_tx) { UT.push(UB + cy, t); u_tx = t; } }` : '',
     // (a WS2812's data in, #8368: each change too, core/ws2812.js)
     watch?.ws2812 ? `{ const t = ${sig([watch.ws2812.din], 'n')}; if (t !== w_d) { WT.push(UB + cy, t); w_d = t; } }` : '',
     pinsCode,
+    probeCode,
   ].join('\n');
 
-  return { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, settleCode, uartCode, vgaCode, watched };
+  return { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, probeCode, settleCode, uartCode, vgaCode, watched };
 }
