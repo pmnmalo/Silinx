@@ -888,6 +888,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`web/js/wizards.js` zipFolderSelection), its comparison's window, the conflicts, Undo Merge. The MCP's
   `contribution` takes the same: a .zip or a folder of the exchange folder.
 
+**Undo and Redo of the project's commands** (`web/js/history.js`): a command that changes the project is one step. A
+file or a folder it renamed is renamed back by Undo, and again by Redo (#9289), never written again from its text, so
+that its bytes stay as they are; a folder that has got other files since leaves them where they are, and its own go
+back one by one. Paths are compared as the project spells them: a change of case alone (`rtl` to `RTL`) is a rename as
+any other, though a case-insensitive disk (macOS, Windows) and the browser edition take both names for one; on a
+case-sensitive disk that holds both they are two folders. A file is never removed by a name that another file answers
+to, and one that Undo or Redo removes goes to the workspace's `.trash` (the browser's own storage has none).
+
 ## HTTP API (server/)
 
 All under `/api`. JSON in/out. Errors: `{ error: "message" }` with 4xx/5xx.

@@ -9,11 +9,42 @@
 // A folder a command renamed (Rename Folder, a device's folder renamed with its board, #7411) goes with its files: an
 // Undo removes its new folder, a Redo its old one, each when it holds no file then (not its empty sub-folders left on
 // disk). Only the folder renamed: the other folders a command makes stay (a new project's empty src/, sim/… are its own).
+// A file or a folder a command renamed is renamed back by the Undo, and again by the Redo (#9289), never made again from
+// its text: its bytes stay as they are, and a change of case alone (rtl → RTL) is one on a disk that takes both names
+// for one file, where writing one name and removing the other would remove it. The files are then compared with the
+// step's texts, by their names as the project spells them, and only those that differ written or removed (to the .trash).
 // The documents' own saves (autosave) are not part of a command; the build folder is not either.
 //
 // The history belongs to one project and is lost when another project is opened.
 
+import { foldName, namesOfPaths, otherSpelling, spelledAs } from '../../core/fold-name.js';
+
 const MAX = 100;
+const within = (p, dir) => p === dir || p.startsWith(`${dir}/`);
+// a path of `list` moved from `from` (a file, or a folder and what it holds) to `to`
+const movedPath = (p, from, to) => (within(p, from) ? to + p.slice(from.length) : p);
+
+/** A step's renames made again (side 'after', in their order) or undone ('before', the last first), through `ops`
+ *  (renameFile), on the project's files `tree` (a Set of paths, kept up to date) (#9289). A folder goes whole when it
+ *  holds the step's files only (`known`: path → whether it is the step's) and its other name is free, or when only its
+ *  case changes; else file by file, the others left where they are. What cannot be renamed is left to the texts. */
+async function applyMoves(moves, side, { ops, name, tree, known }) {
+  const go = async (a, b) => {
+    try { await ops.renameFile(name, a, b); } catch { return false; }
+    for (const p of [...tree]) if (within(p, a)) { tree.delete(p); tree.add(movedPath(p, a, b)); }
+    return true;
+  };
+  for (const m of side === 'before' ? [...moves].reverse() : moves) {
+    const [src, dst] = side === 'before' ? [m.to, m.from] : [m.from, m.to];
+    const inside = [...tree].filter(p => within(p, src));
+    if (!inside.length || src === dst) continue;
+    const free = ![...tree].some(p => within(p, dst));
+    const sameName = foldName(src) === foldName(dst);
+    if (free && (sameName || inside.every(known)) && await go(src, dst)) continue;
+    if (!m.folder) continue;
+    for (const p of inside) if (known(p) && !tree.has(movedPath(p, src, dst))) await go(p, movedPath(p, src, dst));
+  }
+}
 
 /**
  * api: the backend (patched here: its writes are recorded while a command runs).
@@ -44,22 +75,48 @@ export function createHistory(api, hooks) {
 
   const ignored = p => /^build\//.test(p);
   const read = async (name, p) => { try { const t = await raw.readFile(name, p); return typeof t === 'string' ? t : null; } catch { return null; } };
-  const under = (p) => hooks.files().filter(f => f === p || f.startsWith(`${p}/`));
+  // the file spelled so: none when the project (its files, `tree`) has it in another case only (#9289)
+  const readIn = async (tree, name, p) => (tree && otherSpelling(p, tree) ? null : read(name, p));
+  const treeOf = pj => (Array.isArray(pj?.fileTree) ? new Set(pj.fileTree) : null);
+  // (the command being recorded's files as it goes: the page's list is read again only once it ends)
+  const recorded = name => !!cur && !quiet && name === cur.project;
+  const under = (e, p) => [...e.tree].filter(f => within(f, p));
+  // (a path as the project spells its folders and its file, as the stores write it: SRC/a.vhd is src/a.vhd)
+  const spelled = (e, p, opts) => spelledAs(p, namesOfPaths(e.tree), opts);
 
   async function note(name, paths) {
-    if (!cur || quiet || name !== cur.project) return;
-    for (const p of paths) if (!ignored(p) && !cur.files.has(p)) cur.files.set(p, await read(name, p));
+    if (!recorded(name)) return;
+    for (const p of paths) if (!ignored(p) && !cur.files.has(p)) cur.files.set(p, await readIn(cur.tree, name, p));
   }
   const settingsOf = async name => { const pj = await raw.project(name); delete pj.fileTree; return JSON.stringify(pj); };
   const wrapped = {
-    writeFile: async (name, p, text) => { await note(name, [p]); return raw.writeFile(name, p, text); },
-    deleteFile: async (name, p, opts) => { await note(name, [p, ...under(p)]); return raw.deleteFile(name, p, opts); },
-    async renameFile(name, from, to) {
-      const inside = under(from);
-      await note(name, [from, to, ...inside, ...inside.map(f => to + f.slice(from.length))]);
+    async writeFile(name, p, text, ...rest) {
+      const e = recorded(name) ? cur : null, at = e ? await spelled(e, p) : p;
+      await note(name, [at]);
+      const r = await raw.writeFile(name, p, text, ...rest);
+      if (e && !ignored(at)) e.tree.add(at);
+      return r;
+    },
+    async deleteFile(name, p, opts) {
+      const e = recorded(name) ? cur : null, at = e ? await spelled(e, p) : p;
+      await note(name, e ? [at, ...under(e, at)] : [at]);
+      const r = await raw.deleteFile(name, p, opts);
+      if (e) for (const f of [...e.tree]) if (within(f, at)) e.tree.delete(f);
+      return r;
+    },
+    async renameFile(name, from, to, ...rest) {
+      const e = recorded(name) ? cur : null;
+      if (!e) return raw.renameFile(name, from, to, ...rest);
+      const a = await spelled(e, from), b = await spelled(e, to, { last: false });
+      const inside = under(e, a);
+      await note(name, [a, b, ...inside, ...inside.map(f => movedPath(f, a, b))]);
+      const r = await raw.renameFile(name, from, to, ...rest);
+      const folder = inside.length > 0 && !inside.includes(a);
+      e.moves.push({ from: a, to: b, folder });
       // (a folder: its new path made by the rename, its old one removed by it, #7411)
-      if (inside.length && cur && !quiet && name === cur.project) { cur.dirs.after.push(to); cur.dirs.before.push(from); }
-      return raw.renameFile(name, from, to);
+      if (folder) { e.dirs.after.push(b); e.dirs.before.push(a); }
+      for (const f of inside) { e.tree.delete(f); e.tree.add(movedPath(f, a, b)); }
+      return r;
     },
     saveProject: async (name, pj) => raw.saveProject(name, pj),
   };
@@ -86,7 +143,7 @@ export function createHistory(api, hooks) {
     if (!name) return fn();
     if (name !== project) { project = name; reset(); }
     // (the project settings as the command starts: renaming or deleting a file changes them too)
-    const entry = cur = { label: String(label || 'Change').replace(/…$/, ''), project: name, files: new Map(), pj: null, at: Date.now(), dirs: { before: [], after: [] } };
+    const entry = cur = { label: String(label || 'Change').replace(/…$/, ''), project: name, files: new Map(), pj: null, at: Date.now(), dirs: { before: [], after: [] }, moves: [], tree: new Set(hooks.files()) };
     let done;
     const end = pending = entry.end = new Promise(r => { done = r; });
     try {
@@ -100,20 +157,23 @@ export function createHistory(api, hooks) {
       try { await finish(entry); } finally { if (finishing === entry) finishing = null; if (pending === end) pending = null; done(); }
     }
   }
+  const treeNow = async name => { try { return treeOf(await raw.project(name)); } catch { return null; } };
   async function finish(e) {
     // what the command left: the files it touched, the settings
-    const files = [];
+    const files = [], tree = e.files.size ? await treeNow(e.project) : null;
     for (const [p, before] of e.files) {
-      const after = await read(e.project, p);
+      const after = await readIn(tree, e.project, p);
       if (after !== before) files.push({ path: p, before, after });
     }
     let pjAfter = null;
     if (e.pj) { try { pjAfter = await settingsOf(e.project); } catch { /* the project was deleted */ } }
     const settings = e.pj && pjAfter && pjAfter !== e.pj ? { before: e.pj, after: pjAfter } : null;
     if (!files.length && !settings) return;
+    // (none when they left every file where it was: a rename the command put back itself)
+    const moves = files.some(f => f.before === null || f.after === null) ? e.moves : [];
     // (the folders renamed: removed when the other side is written, #7411)
     const folders = e.dirs.after.length ? e.dirs : null;
-    undoStack.push({ label: e.label, project: e.project, files, settings, folders, at: e.at });
+    undoStack.push({ label: e.label, project: e.project, files, settings, folders, moves, at: e.at });
     if (undoStack.length > MAX) undoStack.shift();
     redoStack.length = 0;
     hooks.changed?.();
@@ -126,14 +186,17 @@ export function createHistory(api, hooks) {
     if (hooks.shared?.() && hooks.merge) return applyMerged(e, side);
     const other = side === 'before' ? 'after' : 'before';
     // changed since (by an editor, another command): ask before overwriting
-    const changed = [];
-    for (const f of e.files) if (await read(e.project, f.path) !== f[other]) changed.push(f.path);
+    const changed = [], tree = await treeNow(e.project);
+    for (const f of e.files) if (await readIn(tree, e.project, f.path) !== f[other]) changed.push(f.path);
     if (changed.length && !await hooks.before?.(changed)) return false;
     quiet++;
     try {
-      // files first (deleting the ones that did not exist on that side), then the settings
-      for (const f of e.files) if (f[side] === null && f[other] !== null) { try { await raw.deleteFile(e.project, f.path); } catch { /* gone */ } }
-      for (const f of e.files) if (f[side] !== null) await raw.writeFile(e.project, f.path, f[side]);
+      // the renames first, then the files that still differ (deleting the ones that did not exist on that side), then
+      // the settings
+      await moveFiles(e, side, raw, tree);
+      const write = new Map(e.files.filter(f => f[side] !== null).map(f => [f.path, f[side]]));
+      await removeFiles(e, e.files.filter(f => f[side] === null && f[other] !== null).map(f => f.path), raw, tree, write);
+      for (const [p, t] of write) if (await readIn(tree, e.project, p) !== t) await raw.writeFile(e.project, p, t);
       await removeFolders(e.project, e.folders?.[other]);
       if (e.settings) await raw.saveProject(e.project, JSON.parse(e.settings[side]));
     } finally { quiet--; }
@@ -141,27 +204,49 @@ export function createHistory(api, hooks) {
     return true;
   }
 
-  // the folders renamed that the side written has not (the deepest first), each one if it holds no file now (#7411)
+  // the step's renames made on that side (applyMoves); `tree`: the project's files now (null: not known, none made)
+  const moveFiles = async (e, side, ops, tree) => {
+    if (!tree || !e.moves?.length) return;
+    const other = side === 'before' ? 'after' : 'before';
+    const own = new Set(e.files.filter(f => f[other] !== null).map(f => f.path));
+    await applyMoves(e.moves, side, { ops, name: e.project, tree, known: p => own.has(p) });
+  };
+  // files removed, to the .trash; never by a name that another file answers to: one of the project's, or one the step
+  // then writes (`write`), spelled in another case (#9289)
+  async function removeFiles(e, paths, ops, tree, write) {
+    for (const p of paths) {
+      if (tree && otherSpelling(p, tree)) continue;
+      const twin = otherSpelling(p, [...write.keys()]);
+      if (twin && !tree?.has(twin)) continue;
+      try { await ops.deleteFile(e.project, p, { trash: true }); tree?.delete(p); } catch { /* gone */ }
+    }
+  }
+
+  // the folders renamed that the side written has not (the deepest first), each one if it holds no file now (#7411), its
+  // name in another case neither: on a case-insensitive disk that is the folder itself (#9289)
   async function removeFolders(name, dirs) {
     if (!dirs?.length) return;
     let tree;
     try { tree = (await raw.project(name))?.fileTree; } catch { return; }
     if (!Array.isArray(tree)) return;
     for (const d of [...new Set(dirs)].sort((a, b) => b.split('/').length - a.split('/').length)) {
-      if (!tree.some(f => f === d || f.startsWith(`${d}/`))) { try { await raw.deleteFile(name, d); } catch { /* gone */ } }
+      const n = foldName(d);
+      if (!tree.some(f => within(foldName(f), n))) { try { await raw.deleteFile(name, d, { trash: true }); } catch { /* gone */ } }
     }
   }
 
   // a step's side merged into the project as it is now (#5739): the others' changes since kept
   async function applyMerged(e, side) {
-    const now = { json: JSON.parse(await settingsOf(e.project)), files: {} };
-    for (const f of e.files) now.files[f.path] = await read(e.project, f.path);
+    const now = { json: JSON.parse(await settingsOf(e.project)), files: {} }, tree = await treeNow(e.project);
+    for (const f of e.files) now.files[f.path] = await readIn(tree, e.project, f.path);
     const m = await hooks.merge(e, side, now);
     if (m.conflicts.length) { await hooks.conflict?.(e, side, m.conflicts); return false; }
     quiet++;
     try {
-      for (const p of m.remove) { try { await api.deleteFile(e.project, p); } catch { /* gone */ } }
-      for (const [p, t] of Object.entries(m.write)) await api.writeFile(e.project, p, t);
+      const write = new Map(Object.entries(m.write));
+      await moveFiles(e, side, api, tree);
+      await removeFiles(e, m.remove, api, tree, write);
+      for (const [p, t] of write) if (await readIn(tree, e.project, p) !== t) await api.writeFile(e.project, p, t);
       if (m.json) await api.saveProject(e.project, m.json);
     } finally { quiet--; }
     await hooks.restored?.(e, e.files.map(f => f.path));

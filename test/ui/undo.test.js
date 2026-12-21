@@ -350,3 +350,34 @@ uiTest('a schematic alone in the project (#177) gets its HDL file when the proje
   await page.menu('Project', 'Set as Top Module');
   await page.waitFor(() => window.Silinx.project.top === 'gate', [], { what: 'top from the Project menu', timeout: 15000 });
 });
+
+// #9289: Rename Folder… of its case alone (src → SRC) from the Files page, then the toolbar's Undo and Redo: the Redo
+// deleted the folder and its files, not in the .trash, on a disk that takes both names for one
+uiTest('#9289 Rename Folder… changing only the case, Undo, Redo, Undo: the files stay on the disk and in the project', E, async (page) => {
+  await makeProject(env, { name: 'UndoCase', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/inv.vhd': INV }, top: 'top' });
+  await page.openProject('UndoCase');
+  await page.eval(async () => (await import('/js/app.js')).showLeftPage('files'));
+  await page.waitFor(() => !!document.querySelector('#files-page tr[data-folder="xc3s250e/src"]'), [], { what: 'the Files page' });
+  const names = async () => (await fs.readdir(path.join(env.server.workspace, 'UndoCase', 'xc3s250e'))).filter((f) => f.toLowerCase() === 'src');
+  const at = async (dir, what) => {
+    await page.waitFor((d) => window.Silinx.project.files.some((f) => f.path === `xc3s250e/${d}/inv.vhd`) && !!document.querySelector(`#files-page tr[data-file="xc3s250e/${d}/top.vhd"]`), [dir], { what });
+    assert.deepEqual(await names(), [dir], what);
+    assert.equal(readStamp(await readWs(env, 'UndoCase', `xc3s250e/${dir}/inv.vhd`)).body, INV, what);
+    assert.equal(readStamp(await readWs(env, 'UndoCase', `xc3s250e/${dir}/top.vhd`)).body, TOP, what);
+  };
+  await page.rightClick('#files-page tr[data-folder="xc3s250e/src"]');
+  await page.click('body > .menu-popup .mi', { text: 'Rename Folder…' });
+  await page.waitDialog('Rename Folder');
+  await page.fill('.dlg-overlay input[type=text]', 'xc3s250e/SRC', { index: 0 });
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await at('SRC', 'renamed');
+  await page.menu('Edit', 'Undo Rename Folder');
+  await at('src', 'undone');
+  await page.menu('Edit', 'Redo Rename Folder');
+  await at('SRC', 'redone');
+  await page.menu('Edit', 'Undo Rename Folder');
+  await at('src', 'undone again');
+  const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
+  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+});

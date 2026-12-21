@@ -30,3 +30,18 @@ export async function spelledAs(key, names, { last = true } = {}) {
   }
   return out.join('/');
 }
+
+/** The path of `paths` (a project's files) that a case-insensitive file system reads as `path` though it is spelled
+ *  otherwise (rtl/a.vhd for RTL/a.vhd), when `path` itself is not one of them; else null (#9289). Asked before a file is
+ *  removed or read by a name it had: on such a disk that name still reaches the file, on any other it is another file. */
+export function otherSpelling(path, paths) {
+  const all = paths instanceof Set ? paths : new Set(paths);
+  if (all.has(path)) return null;
+  const f = foldName(path);
+  for (const p of all) if (foldName(p) === f) return p;
+  return null;
+}
+
+/** spelledAs's `names` of a project's files (their paths): the names in each of its folders. */
+export const namesOfPaths = paths => folder => [...new Set([...paths].filter(p => !folder || p.startsWith(`${folder}/`))
+  .map(p => p.slice(folder ? folder.length + 1 : 0).split('/')[0]))];
