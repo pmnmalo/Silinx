@@ -30,6 +30,9 @@
 //   versionChanges(target, now) -> { files: [{ path, state }], json }    what differs between a version and now (#5741)
 //   fileVersions(entries, path) -> [{ id, state }]                   the versions that changed one file (#6529)
 
+import { otherSpelling } from './fold-name.js';
+import { respellFiles } from './case-renames.js';
+
 export const VERSION_LIMITS = Object.freeze({ max: 200, bytes: 64 << 20, all: 3600e3, hourly: 86400e3, daily: 30 * 86400e3, saveGap: 10 * 60e3 });
 /** What made a version, as the History says it. */
 export const REASONS = Object.freeze({
@@ -231,15 +234,18 @@ export function restorePlan(target, now, { path = null } = {}) {
     if (!had && !has) throw fail(`'${path}' is in neither the version nor the project`, 404);
     if (had && now.files[path] !== target.files[path]) write[path] = target.files[path];
     if (!had) remove.push(path);
+    // (the project has it in another case, a name the version has not: that file, renamed back, #9290)
+    const twin = had ? otherSpelling(path, Object.keys(now.files)) : null, respelt = twin && !Object.hasOwn(target.files, twin) ? twin : null;
+    if (respelt) remove.push(respelt);
     // (its entry in silinx.json's files: the version's, in its place, added, or taken out)
-    const cur = base.files || [], entry = (target.json.files || []).find(f => f?.path === path);
+    const cur = (base.files || []).filter(f => !respelt || f?.path !== respelt), entry = (target.json.files || []).find(f => f?.path === path);
     const files = !entry ? cur.filter(f => f?.path !== path) : cur.some(f => f?.path === path) ? cur.map(f => (f?.path === path ? entry : f)) : [...cur, entry];
     json = { ...base, files };
   }
   return { write, remove: remove.sort(), json: JSON.stringify(json) === JSON.stringify(base) ? null : json };
 }
 
-/** A version restored (the whole project, or one file: `path`) on a storage (core/merge-apply.js's: read, write, remove,
+/** A version restored (the whole project, or one file: `path`) on a storage (core/merge-apply.js's: read, write, remove, rename,
  *  saveJson, regenerate, locked?): the project as it was kept first (a version 'before-restore', so that a restore can
  *  be undone), then written, the drawings' HDL made again, and kept as a version of its own ('restore', `of` the
  *  version). { written, removed, json (silinx.json written), version (the new one's row), before (the one before's row)
@@ -251,15 +257,18 @@ export async function restoreVersion(storage, versions, name, id, { path = null,
   const plan = restorePlan(target, now, { path });
   if (!Object.keys(plan.write).length && !plan.remove.length && !plan.json) return { written: [], removed: [], json: false, version: null, before: null };
   const before = (await versions.save(name, now, { reason: 'before-restore', author })).version;
+  let done = null;
   await run(async () => {
-    for (const p of plan.remove) await storage.remove(name, p);
-    for (const [p, t] of Object.entries(plan.write)) await storage.write(name, p, t);
+    // (a file whose name's case alone changed since: renamed back, #9290)
+    done = await respellFiles(storage, name, { paths: Object.keys(now.files), write: plan.write, remove: plan.remove });
+    for (const p of done.remove) await storage.remove(name, p);
+    for (const [p, t] of Object.entries(done.write)) await storage.write(name, p, t);
     if (plan.json) await storage.saveJson(name, plan.json);
   });
   const { DRAWING_RE } = await import('./drawing-merge.js');
-  for (const p of Object.keys(plan.write)) if (DRAWING_RE.test(p)) await storage.regenerate?.(name, p);
+  for (const p of Object.keys(done.write)) if (DRAWING_RE.test(p)) await storage.regenerate?.(name, p);
   const after = (await versions.save(name, await storage.read(name), { reason: 'restore', author, of: id })).version;
-  return { written: Object.keys(plan.write).sort(), removed: plan.remove, json: !!plan.json, version: after, before };
+  return { written: Object.keys(done.write).sort(), removed: done.remove, json: !!plan.json, version: after, before };
 }
 
 /** A version saved once a project is quiet (`quiet` ms with no change; save(name) makes it, its `saveGap` the most

@@ -7,6 +7,9 @@
 // lines, objects or fields), nothing is undone: the conflicts are returned, the caller says them. Isomorphic.
 //   await mergeStep(step, side, now) -> { write, remove, json, regenerate, conflicts }
 import { compareProjects, mergeProjects, openConflicts } from './project-merge.js';
+import { afterMoves, caseMoves } from './case-renames.js';
+import { movedPath } from './fold-name.js';
+import { renameEntries } from './project-entries.js';
 
 const VOLATILE = ['id', 'origin', 'trusted', 'madeBy', 'name'];
 const filesOf = (files, side) => Object.fromEntries(files.filter(f => typeof f[side] === 'string').map(f => [f.path, f[side]]));
@@ -31,7 +34,10 @@ export async function mergeStep(step, side, now) {
   }
   const saved = m.taken.includes('silinx.json') ? { ...m.json } : null;
   if (saved) for (const k of VOLATILE) { if (now.json[k] !== undefined) saved[k] = now.json[k]; else delete saved[k]; }
-  return { write: m.write, remove: m.remove, json: saved, regenerate: m.regenerate, conflicts: [] };
+  // (the step's renames of the case alone, which the history makes before it writes: everything by the names after them, #9290)
+  const paths = Object.keys(mine.files), moves = caseMoves(m.renames, paths), plan = afterMoves(moves, paths, m);
+  if (saved) for (const r of moves) renameEntries(saved, r.from, r.to);
+  return { write: plan.write, remove: plan.remove, json: saved, regenerate: m.regenerate.map(p => moves.reduce((x, r) => movedPath(x, r.from, r.to), p)), conflicts: [] };
 }
 
 /** The conflicts said in a line: the files, with their objects or lines where the merge names them. */

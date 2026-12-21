@@ -181,7 +181,7 @@ async function merge(name, zip, label, resolve) {
   lines.forEach((l, i) => (l.startsWith('WARNING') ? collabLog(l, 'warn') : collabLog(l, 'ok', i === lines.length - 1 && r.taken.length ? { action: { label: 'Undo Merge', run: () => undoMerge() } } : undefined)));
   if (r.untrusted) collabLog(r.lines.at(-1), 'info', { action: trustAction(name) });
   if (S.project?.name === name) {
-    const changes = [...r.written, ...r.regenerated].map(f => ({ path: f, kind: filesState.diskTree?.includes(f) ? 'changed' : 'added' })).concat(r.removed.map(f => ({ path: f, kind: 'removed' })));
+    const changes = [...r.written, ...r.regenerated].map(f => ({ path: f, kind: filesState.diskTree?.includes(f) ? 'changed' : 'added' })).concat([...r.removed, ...(r.renamed || []).map(x => x.from)].map(f => ({ path: f, kind: 'removed' })), (r.renamed || []).map(x => ({ path: x.to, kind: 'added' })));
     if (api.standalone) await applyChanges({ project: name, changes });
     await reloadProject();
   }

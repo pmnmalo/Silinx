@@ -1,6 +1,6 @@
 // Merge Contribution… applied to a project (#4206; the merge itself: core/project-merge.js), on a storage given by the
 // caller (the server's projects, the browser's store), as core/git-rest.js takes its own:
-//   projects: { read(name) -> { json, files }, write(name, path, text), remove(name, path), saveJson(name, json),
+//   projects: { read(name) -> { json, files }, write(name, path, text), remove(name, path), rename(name, from, to), saveJson(name, json),
 //               regenerate(name, drawing), kept(name, rev) -> snapshot | null, markMerged(name),
 //               backup: { get(name), set(name, data | null) }, locked?(name, fn) (fn run holding the project: the
 //               server's lock, #4757) }
@@ -13,9 +13,12 @@
 // Undo Merge puts the project back, and that undo, file by file, is done again until it ends. Isomorphic.
 //   await findAncestor(projects, name, base, contribution) -> { ancestor, source ('carried' | 'kept' | null), warnings }
 //   await previewMerge(projects, name, contribution) -> { comparison, source, warnings, left }   previewOf(it): the page's
-//   await applyMerge(projects, name, contribution, resolve) -> { written, removed, taken, regenerated, untrusted, ... }
+//   await applyMerge(projects, name, contribution, resolve) -> { written, removed, renamed, taken, regenerated, untrusted, ... }
 //   await undoMerge(projects, name) -> { restored, removed }
 //   mergeLines(name, from, result) -> [line]                  what a merge says, in the console and the MCP's results
+import { afterMoves, caseMoves, respellFiles } from './case-renames.js';
+import { movedPath } from './fold-name.js';
+import { renameEntries } from './project-entries.js';
 import { originOf, parseSnapshot, projectRev } from './project-rev.js';
 import { compareProjects, mergeProjects, openConflicts, textsOf } from './project-merge.js';
 import { untrustedNotice } from './trust.js';
@@ -73,26 +76,31 @@ async function applyLocked(projects, name, contribution, resolve) {
   const p = await previewMerge(projects, name, contribution);
   const m = await mergeProjects(p.comparison, resolve);
   const mine = p.comparison.mine;
-  const changes = Object.keys(m.write).length + m.remove.length + (m.taken.includes('silinx.json') ? 1 : 0);
-  if (!changes) return { ...p, written: [], removed: [], taken: [], regenerated: [], untrusted: false, unchanged: true };
+  const changes = Object.keys(m.write).length + m.remove.length + m.renames.length + (m.taken.includes('silinx.json') ? 1 : 0);
+  if (!changes) return { ...p, written: [], removed: [], renamed: [], taken: [], regenerated: [], untrusted: false, unchanged: true };
   // (what the project was, for Undo Merge)
   await projects.backup.set(name, { at: new Date().toISOString(), json: mine.json, files: mine.files });
   // (untrusted before its first write, #6239: a merge that stops halfway leaves the contribution's files it wrote in an
   // untrusted project; marked again once its description, when taken, is written whole)
   const untrusted = m.taken.length > 0;
   if (untrusted) await projects.markMerged(name);
-  for (const [path, text] of Object.entries(m.write)) await projects.write(name, path, text);
-  for (const path of m.remove) await projects.remove(name, path);
+  // (the files renamed only in case renamed first, a folder's as one: written then removed, each would be lost, #9290)
+  const paths = Object.keys(mine.files), moves = caseMoves(m.renames, paths);
+  for (const r of moves) await projects.rename(name, r.from, r.to);
+  const plan = afterMoves(moves, paths, m);
+  for (const [path, text] of Object.entries(plan.write)) await projects.write(name, path, text);
+  for (const path of plan.remove) await projects.remove(name, path);
+  for (const r of moves) renameEntries(m.json, r.from, r.to);
   if (m.taken.includes('silinx.json')) {
     await projects.saveJson(name, { ...m.json, name: mine.json.name, ...(mine.json.id ? { id: mine.json.id } : {}), ...(mine.json.origin ? { origin: mine.json.origin } : {}) });
     await projects.markMerged(name);
   }
   const regenerated = [];
-  for (const d of m.regenerate) { const r = await projects.regenerate(name, d); for (const f of [r?.written, r?.removed]) if (f) regenerated.push(f); }
+  for (const d of m.regenerate.map(p => moves.reduce((x, r) => movedPath(x, r.from, r.to), p))) { const r = await projects.regenerate(name, d); for (const f of [r?.written, r?.removed]) if (f) regenerated.push(f); }
   const after = await projects.read(name);
   const b = await projects.backup.get(name);
   await projects.backup.set(name, { ...b, after: await projectRev(after.json, after.files) });
-  return { ...p, written: Object.keys(m.write), removed: m.remove, taken: m.taken, regenerated, untrusted, unchanged: false };
+  return { ...p, written: Object.keys(plan.write), removed: plan.remove, renamed: moves, taken: m.taken, regenerated, untrusted, unchanged: false };
 }
 
 /** The last merge undone: the project as it was before it (its files and its description; untrusted still, if the
@@ -108,8 +116,10 @@ async function undoLocked(projects, name) {
   if (!b.undoing && b.after && await projectRev(now.json, now.files) !== b.after) throw fail(`project '${name}' changed since the merge: Undo Merge would lose those changes (it is not undone)`, 409);
   if (!b.undoing) await projects.backup.set(name, { ...b, undoing: true });
   const restored = [], removed = [];
-  for (const [path, text] of Object.entries(b.files)) if (now.files[path] !== text) { await projects.write(name, path, text); restored.push(path); }
-  for (const path of Object.keys(now.files)) if (!(path in b.files)) { await projects.remove(name, path); removed.push(path); }
+  const write = Object.fromEntries(Object.entries(b.files).filter(([path, text]) => now.files[path] !== text));
+  const plan = await respellFiles(projects, name, { paths: Object.keys(now.files), write, remove: Object.keys(now.files).filter(path => !(path in b.files)) });
+  for (const [path, text] of Object.entries(plan.write)) { await projects.write(name, path, text); restored.push(path); }
+  for (const path of plan.remove) { await projects.remove(name, path); removed.push(path); }
   await projects.saveJson(name, b.json);   // (a project the merge made untrusted stays so: only the user trusts it)
   await projects.backup.set(name, null);
   return { restored: restored.sort(), removed: removed.sort() };
@@ -121,7 +131,7 @@ export function mergeLines(name, from, r) {
   const lines = r.warnings.map(w => `WARNING: Merge Contribution: ${w}.`);
   if (r.unchanged) return [...lines, `Merged ${from} into '${name}' (${how}): nothing to take, the project is as it was.`];
   const n = (k, what) => (r[k].length ? [`${r[k].length} ${what}`] : []);
-  const done = [...n('written', 'file(s) written'), ...n('removed', 'removed'), ...n('regenerated', 'HDL file(s) made again from their drawings')];
+  const done = [...n('written', 'file(s) written'), ...n('removed', 'removed'), ...n('renamed', 'renamed'), ...n('regenerated', 'HDL file(s) made again from their drawings')];
   lines.push(`Merged ${from} into '${name}' (${how}): ${done.join(', ') || 'its description merged'}.`);
   if (r.untrusted) lines.push(untrustedNotice(name, { madeBy: 'merge' }));
   return lines;

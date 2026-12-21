@@ -888,6 +888,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`web/js/wizards.js` zipFolderSelection), its comparison's window, the conflicts, Undo Merge. The MCP's
   `contribution` takes the same: a .zip or a folder of the exchange folder.
 
+**A file renamed only in case by what comes from elsewhere** (#9290, `core/case-renames.js`): a contribution merged, a
+merge undone, a version restored and a pull through GitHub's API compare the files by the project's own spelling, so that
+`Counter.vhd` here and `counter.vhd` there are one file, whose content is merged, taken or kept as any other's. A name
+(a file's or a folder's) that only the other side changed is then taken, as a rename: said as one ("renamed", in Merge
+Contribution's window and line, the MCP's `renamed`), a folder's with all it holds. With no common ancestor the project's
+name is kept. A pulled file that would be written over one of the project's own, its name in another case, is a conflict:
+nothing is pulled. A file that a merge, its undo or a restore removes goes to the `.trash`.
+
 **Undo and Redo of the project's commands** (`web/js/history.js`): a command that changes the project is one step. A
 file or a folder it renamed is renamed back by Undo, and again by Redo (#9289), never written again from its text, so
 that its bytes stay as they are; a folder that has got other files since leaves them where they are, and its own go

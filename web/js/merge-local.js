@@ -19,7 +19,8 @@ export function localMergeStorage({ store, ops, snapshots, storage = () => globa
       return { json: p.json, files: Object.fromEntries(Object.entries(p.files).filter(([k]) => !/\.xise$/i.test(k) && !/^build\//.test(k))) };
     },
     write: (name, path, text) => ops.writeFile(name, path, text),
-    remove: (name, path) => ops.deleteFile(name, path),
+    remove: (name, path) => ops.deleteFile(name, path, { trash: true }),   // (into the folder's .trash, #9290)
+    rename: (name, from, to) => ops.renameFile(name, from, to),
     saveJson: (name, json) => ops.saveProject(name, json),
     async regenerate(name, path) {
       const { syncDrawing } = await import('../../core/drawing-sync.js');

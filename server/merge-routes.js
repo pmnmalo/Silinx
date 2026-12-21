@@ -49,7 +49,7 @@ export function mountMergeRoutes({ P, api, wrap, bad, NODE_CODEC }) {
     await P.readProject(name);
     let r;
     try { r = await applyMerge(mergeStorage(P), name, await contribution(req), choices(req)); } catch (e) { if (e.status) throw bad(e.message, e.status); throw e; }
-    return { written: r.written, removed: r.removed, regenerated: r.regenerated, taken: r.taken, untrusted: r.untrusted, lines: mergeLines(name, label(req), r) };
+    return { written: r.written, removed: r.removed, renamed: r.renamed, regenerated: r.regenerated, taken: r.taken, untrusted: r.untrusted, lines: mergeLines(name, label(req), r) };
   }));
   api.post('/projects/:p/undo-merge', wrap(async req => {
     try { return await undoMerge(mergeStorage(P), req.params.p); } catch (e) { if (e.status) throw bad(e.message, e.status); throw e; }

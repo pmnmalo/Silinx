@@ -683,7 +683,7 @@ export const api = {
   mergeContribution: async (name, zip, resolve = {}, label = '') => {
     const m = await mergeOf();
     const r = await m.apply.applyMerge(m.storage, name, await m.contribution(zip), resolve);
-    return { written: r.written, removed: r.removed, regenerated: r.regenerated, taken: r.taken, untrusted: r.untrusted, lines: m.apply.mergeLines(name, label || 'the contribution', r) };
+    return { written: r.written, removed: r.removed, renamed: r.renamed, regenerated: r.regenerated, taken: r.taken, untrusted: r.untrusted, lines: m.apply.mergeLines(name, label || 'the contribution', r) };
   },
   undoMerge: async name => { const m = await mergeOf(); return m.apply.undoMerge(m.storage, name); },
   // the project's versions (#5740): as the server's routes, in this browser's IndexedDB
