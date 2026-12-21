@@ -84,7 +84,7 @@ export async function applyChanges({ project, changes = [], by = null, tab = fal
   const run = changes.some(c => c.path === REPORTS);
   if (files.length) {
     log(`${by ? `Changed by ${by}` : where ? `Changed ${where}` : 'Changed outside Silinx'}: ${files.map(c => `${c.path}${c.kind === 'changed' ? '' : ` (${c.kind})`}`).join(', ')}.`, 'info');
-    for (const c of files) for (const d of docsState.docs.filter(o => showsFile(o, c.path))) await reloadDoc(d, c, by, where);
+    for (const c of files) for (const d of docsState.docs.filter(o => showsFile(o, c.path))) { await reloadDoc(d, c, by, where); letGo(d); }   // (shown: its own edits from here on saved, not held while the project is read again)
     await reloadProject();
     // (a drawing, its symbol or an HDL file changed on disk: the drawings' HDL files and symbols checked once the folder
     // is quiet, the drawing winning, #5872; after the open editors were reloaded or the user chose theirs)
