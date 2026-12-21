@@ -36,6 +36,12 @@ export const VERSIONS_PT_PATTERNS = [
   [/^Restored (.+) as version (\d+) had it: (\d+) file\(s\) written, (\d+) removed; the project before it kept as version (\d+) \(restore it to undo\)\.$/,
     'Restaurado $1 como a versão $2 o tinha: $3 ficheiro(s) escrito(s), $4 removido(s); o projeto antes disso guardado como versão $5 (restaure-a para anular).'],
   [/^(.+) is as version (\d+) has it already: nothing restored\.$/, '$1 já está como a versão $2 o tem: nada restaurado.'],
+  // (the files a version does not hold, #9292: core/versions.js leftWarning, restorePlan)
+  [/^Version (\d+) does not keep (.+) \(too large\): a restore of it changes nothing there\.$/, 'A versão $1 não guarda $2 (demasiado grande): restaurá-la não altera nada aí.'],
+  [/^Restore Version: not restored, left as in the project now: (.+) \(not kept in version (\d+), or too large to keep before the restore\)\.$/, 'Restaurar Versão: não restaurado, deixado como está agora no projeto: $1 (não guardado na versão $2, ou demasiado grande para guardar antes do restauro).'],
+  [/^Restore Version: '(.+)' is not restored: the version does not hold it$/, "Restaurar Versão: '$1' não é restaurado: a versão não o tem"],
+  [/^Restore Version: '(.+)' is not restored: the file there now is too large for a version to keep, and would be lost$/, "Restaurar Versão: '$1' não é restaurado: o ficheiro que lá está agora é demasiado grande para uma versão o guardar, e perder-se-ia"],
+  [/^Versions: (.+) is not a text file: it can only be restored$/, 'Versões: $1 não é um ficheiro de texto: só pode ser restaurado'],
   // (a damaged index repaired, #5908: core/versions.js indexWarning)
   [/^the versions' index of '(.+)' was damaged \((not JSON|not a versions' index)\): (?:set aside as (.+) and )?rebuilt, (\d+) version\(s\) taken from their own records; no version that could be read is lost$/,
     (m, p, why, aside, n) => `o índice das versões de '${p}' estava danificado (${why === 'not JSON' ? 'não é JSON' : 'não é um índice de versões'}): ${aside ? `posto de parte como ${aside} e ` : ''}refeito, ${n} versão(ões) tirada(s) dos seus próprios registos; nenhuma versão que se pudesse ler se perdeu`],

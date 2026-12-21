@@ -52,7 +52,8 @@ chose, unless you typed one. An imported project came from outside: it runs AMD 
 ## The project's versions
 
 Silinx keeps versions of the project as you work, to go back to when something went wrong: each one the whole project,
-its text files and its settings, at a time.
+its files and its settings, at a time (a picture
+or another file that is not text too, up to 8 MB; one it cannot keep is said, and a restore leaves it alone).
 
 - **By hand**: **Save Version…**, in the menu of the project's row in the Design pane (right-click the project's
   name), keeps one now, with a name if you give it one ("before the lab", "handed

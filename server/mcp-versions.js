@@ -10,7 +10,8 @@ import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { serverVersions, saveVersion, restoreServerVersion, versionBefore, diffServerVersion, versionsWarning } from './versions.js';
 import { mergeStorage } from './merge-projects.js';
 import { fileDiff } from './mcp-file-diff.js';
-import { versionLine } from '../core/versions.js';
+import { leftWarning, versionLine } from '../core/versions.js';
+import { sameBytes } from '../core/file-bytes.js';
 
 const VERSION = { type: 'string', minLength: 1, maxLength: 20, description: 'The version\'s number (versions list).' };
 const AUTHOR = 'MCP';
@@ -37,14 +38,15 @@ export async function versionBeforeTool(tool, args) {
 const VERSION_ACTIONS = [
   {
     name: 'save_version', title: 'Save Version',
-    description: 'Keep a version of the whole project as it is now (its text files and silinx.json), with a name, as the Project menu\'s Save Version… does: versions restore puts it back later. Versions are also made on their own: as the project is saved (at most one every 10 minutes) and before risky commands (a merge, a removal, a conversion, an import, a git pull or merge, a restore). Kept in the project\'s hidden folder: never shared, exported or committed; the older unnamed ones thinned out.',
+    description: 'Keep a version of the whole project as it is now (its files and silinx.json; one too large is named), with a name, as the Project menu\'s Save Version… does: versions restore puts it back later. Versions are also made on their own: as the project is saved (at most one every 10 minutes) and before risky commands (a merge, a removal, a conversion, an import, a git pull or merge, a restore). Kept in the project\'s hidden folder: never shared, exported or committed; the older unnamed ones thinned out.',
     inputSchema: { type: 'object', properties: { project: PROJECT, name: { ...STR('The version\'s name (80 characters at most), e.g. "before the lab".'), maxLength: 200 } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     async run({ project: name, name: label = '' }) {
       await readProject(name);
       let r;
       try { r = await saveVersion(P, name, { reason: 'manual', label, author: AUTHOR }); } catch (e) { throw toolError(e.message); }
-      const text = `${r.warning ? `WARNING: ${r.warning}\n` : ''}${r.saved ? `Version ${r.version.id} of '${name}' saved${label ? '' : ' (no name)'}: ${versionLine(r.version)}` : `Version ${r.version.id} of '${name}' has it already: no version saved.`}`;
+      const left = leftWarning(r.version);
+      const text = `${r.warning ? `WARNING: ${r.warning}\n` : ''}${left ? `WARNING: ${left}.\n` : ''}${r.saved ? `Version ${r.version.id} of '${name}' saved${label ? '' : ' (no name)'}: ${versionLine(r.version)}` : `Version ${r.version.id} of '${name}' has it already: no version saved.`}`;
       return { text, data: { project: name, ...r }, untrusted: label ? UNTRUSTED : undefined };
     },
   },
@@ -74,8 +76,15 @@ const VERSION_ACTIONS = [
       if (path) {
         let target;
         try { target = await serverVersions(P).read(name, id); } catch (e) { throw toolError(e.message); }
-        const now = (await mergeStorage(P).read(name)).files;
-        const a = target.files[path] ?? null, b = now[path] ?? null;
+        const now = await mergeStorage(P).read(name);
+        const a = target.files[path] ?? null, b = now.files[path] ?? null;
+        // (a file that is not text, #9292: its size, no lines)
+        const x = target.bytes?.[path] ?? null, y = now.bytes[path] ?? null;
+        if (x || y) {
+          const size = (t, u) => (u ? `${u.length} bytes, not text` : t === null ? 'no such file' : `${Buffer.byteLength(t)} bytes of text`);
+          const same = sameBytes(x, y);
+          return { text: `${path}: ${same ? 'the same' : 'not a text file, compared by its bytes'} (version ${id}: ${size(a, x)}; now: ${size(b, y)}).`, data: { project: name, version: id, path, binary: true, same }, untrusted: UNTRUSTED };
+        }
         if (a === null && b === null) throw toolError(`'${path}' is in neither version ${id} nor the project`);
         return fileDiff(path, a, b, { fromL: `version ${id}`, toL: 'now', data: { project: name, version: id, path } });
       }
@@ -89,7 +98,7 @@ const VERSION_ACTIONS = [
   },
   {
     name: 'restore_version', title: 'Restore Version',
-    description: 'Put the project back as a version had it (versions list), as the Versions… dialog\'s Restore does: its text files written, those the version has not removed, its silinx.json (the project\'s own id, name and trust kept: a restore never trusts a project); with path, that file only. The project as it was is kept as a version first ("before a restore"): restore that one to undo it. The drawings\' HDL is made again.',
+    description: 'Put the project back as a version had it (versions list), as the Versions… dialog\'s Restore does: its files written, those the version has not removed, its silinx.json (the project\'s own id, name and trust kept: a restore never trusts a project); with path, that file only. The project as it was is kept as a version first ("before a restore"): restore that one to undo it. The drawings\' HDL is made again.',
     inputSchema: { type: 'object', properties: { project: PROJECT, version: VERSION, path: STR('One file of the project to restore (its path), else the whole project.') }, required: ['project', 'version'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, version: id, path = null }) {
@@ -98,7 +107,7 @@ const VERSION_ACTIONS = [
       try { r = await restoreServerVersion(P, name, id, { path, author: AUTHOR }); } catch (e) { throw toolError(e.message); }
       const what = path ? `${path} of '${name}'` : `'${name}'`;
       if (!r.version) return { text: `${what[0].toUpperCase()}${what.slice(1)} is as version ${id} has it already: nothing restored.`, data: { project: name, ...r } };
-      const lines = [`Restored ${what} as version ${id} had it: ${r.written.length} file(s) written, ${r.removed.length} removed${r.json ? ', silinx.json written' : ''}; the project before it kept as version ${r.before.id}.`,
+      const lines = [...(r.left ? [`WARNING: ${leftWarning({ id, left: r.left }, 'restored')}.`] : []), `Restored ${what} as version ${id} had it: ${r.written.length} file(s) written, ${r.removed.length} removed${r.json ? ', silinx.json written' : ''}; the project before it kept as version ${r.before.id}.`,
         ...r.written.map(p => `  written ${p}`), ...r.removed.map(p => `  removed ${p}`)];
       return { text: lines.join('\n'), data: { project: name, ...r }, untrusted: UNTRUSTED };
     },

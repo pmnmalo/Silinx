@@ -17,7 +17,7 @@
 //   await undoMerge(projects, name) -> { restored, removed }
 //   mergeLines(name, from, result) -> [line]                  what a merge says, in the console and the MCP's results
 import { afterMoves, caseMoves, respellFiles } from './case-renames.js';
-import { movedPath } from './fold-name.js';
+import { foldName, movedPath } from './fold-name.js';
 import { renameEntries } from './project-entries.js';
 import { originOf, parseSnapshot, projectRev } from './project-rev.js';
 import { compareProjects, mergeProjects, openConflicts, textsOf } from './project-merge.js';
@@ -44,12 +44,17 @@ async function findAncestor(projects, name, base, contribution) {
   return { ancestor: null, source: null, warnings };
 }
 
-/** The contribution compared with the project: { comparison, source, warnings, left (the conflicts to resolve) }. */
+/** The contribution compared with the project: { comparison, mine (the project as read, whole), source, warnings, left (the conflicts to resolve) }. */
 export async function previewMerge(projects, name, contribution) {
   const mine = await projects.read(name);
   const a = await findAncestor(projects, name, mine.json, contribution);
-  const comparison = compareProjects({ ancestor: a.ancestor, mine, theirs: { json: contribution.json, files: contribution.files } });
-  return { comparison, source: a.source, warnings: [...contribution.skipped.map(p => `${p}: not merged (not a project file)`), ...a.warnings], left: openConflicts(comparison) };
+  // (a file that is not UTF-8 text here or in the contribution, a source in Latin-1: out of the three sides, the project's
+  // kept as it is, never taken as a file added, nor as one removed, #9316)
+  const apart = new Map([...(contribution.notText ?? []), ...Object.keys(mine.bytes ?? {})].map(p => [foldName(p), p]));
+  const text = side => side && { ...side, files: Object.fromEntries(Object.entries(side.files).filter(([p]) => !apart.has(foldName(p)))) };
+  const comparison = compareProjects({ ancestor: text(a.ancestor), mine: text(mine), theirs: text({ json: contribution.json, files: contribution.files }) });
+  const both = new Set(Object.keys(contribution.files).map(foldName)), notMerged = [...apart].filter(([f]) => both.has(f)).map(([, p]) => p).sort();
+  return { comparison, mine, source: a.source, warnings: [...contribution.skipped.map(p => `${p}: not merged (not a project file)`), ...notMerged.map(p => `${p}: not merged (not UTF-8 text): the project's kept as it is`), ...a.warnings], left: openConflicts(comparison) };
 }
 
 /** A preview as the page shows it (plain JSON): { source, threeWay, warnings, left, files: [{ path, state, generatedBy?,
@@ -75,7 +80,7 @@ async function applyLocked(projects, name, contribution, resolve) {
   if (prev?.files && prev.json && !prev.after) throw fail(`project '${name}': the last merge did not finish (some of its files may be written): Undo Merge puts the project back as it was before it, then merge again`, 409);
   const p = await previewMerge(projects, name, contribution);
   const m = await mergeProjects(p.comparison, resolve);
-  const mine = p.comparison.mine;
+  const mine = p.mine;   // (whole: the files not merged too, else Undo Merge would remove them, #9316)
   const changes = Object.keys(m.write).length + m.remove.length + m.renames.length + (m.taken.includes('silinx.json') ? 1 : 0);
   if (!changes) return { ...p, written: [], removed: [], renamed: [], taken: [], regenerated: [], untrusted: false, unchanged: true };
   // (what the project was, for Undo Merge)
@@ -85,7 +90,7 @@ async function applyLocked(projects, name, contribution, resolve) {
   const untrusted = m.taken.length > 0;
   if (untrusted) await projects.markMerged(name);
   // (the files renamed only in case renamed first, a folder's as one: written then removed, each would be lost, #9290)
-  const paths = Object.keys(mine.files), moves = caseMoves(m.renames, paths);
+  const paths = [...Object.keys(mine.files), ...Object.keys(mine.bytes ?? {})], moves = caseMoves(m.renames, paths);
   for (const r of moves) await projects.rename(name, r.from, r.to);
   const plan = afterMoves(moves, paths, m);
   for (const [path, text] of Object.entries(plan.write)) await projects.write(name, path, text);

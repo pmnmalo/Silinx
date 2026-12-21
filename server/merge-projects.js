@@ -23,15 +23,15 @@ export function mergeStorage(P) {
   return {
     async read(name) {
       const json = parseDescription(await fsp.readFile(path.join(P.projectDir(name), PROJECT_FILE), 'utf8'));
-      const files = {};
-      // (a binary file, not UTF-8 text, left out, as a contribution's are: never merged, nor written back by Undo Merge
-      // decoded as text, #4757)
+      const files = {}, bytes = {};
+      // (a binary file, not UTF-8 text, apart, as its bytes: a version keeps it (#9292); never merged, nor written back by
+      // Undo Merge decoded as text, #4757)
       for (const rel of await P.fileTree(name)) {
         if (/\.xise$/i.test(rel)) continue;
-        const text = exactText(await readWithin(P.projectDir(name), P.safeJoin(P.projectDir(name), rel)));   // (the file opened checked, #6931)
-        if (text !== null) files[rel] = text;
+        const data = await readWithin(P.projectDir(name), P.safeJoin(P.projectDir(name), rel)), text = exactText(data);   // (the file opened checked, #6931)
+        if (text !== null) files[rel] = text; else bytes[rel] = new Uint8Array(data);
       }
-      return { json, files };
+      return { json, files, bytes };
     },
     // (a merge's or an undo's writes all under the project's lock: no other write in between, #4757)
     locked: (name, fn) => lockProject(name, fn),

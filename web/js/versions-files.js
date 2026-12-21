@@ -14,6 +14,7 @@ const langOf = p => (C_RE.test(p) ? 'c' : langOfPath(p));
 // a file's text in a version (null: not in it), the version read once per call
 async function textIn(id, path) {
   const v = await api.readVersion(S.project.name, id);
+  if (v.binary?.includes(path)) throw new Error(`${path} is not a text file: it can only be restored`);
   return Object.hasOwn(v.files, path) ? v.files[path] : null;
 }
 

@@ -22,6 +22,7 @@
 //   contributionOf(gated) -> { json, files, ancestorText }       a contribution's zip or folder, as the import gate let it
 //   compareProjects({ ancestor, mine, theirs }) -> comparison    each file's state, the drawings' conflicts, silinx.json's
 //   mergeProjects(comparison, resolve) -> { json, write, remove, taken, regenerate, renames }   or an Error (conflicts left)
+import { exactText, isBytes } from './file-bytes.js';
 import { requireGated, normalizePath } from './import-gate.js';
 import { ANCESTOR_FILE, designOf } from './project-rev.js';
 import { DRAWING_RE, mergeDrawings } from './drawing-merge.js';
@@ -51,7 +52,8 @@ export function contributionProject(paths) {
 
 /** A contribution as the import gate let it through (a Silinx project's zip or folder): { json (its silinx.json), files
  *  ({ path: text }: its project's files, its root folder taken off; build/ and hidden files never), ancestorText (its
- *  ANCESTOR_FILE, or null), skipped (paths left out) }; an Error when it is no Silinx project (an ISE project's: import it). */
+ *  ANCESTOR_FILE, or null), skipped (paths left out), notText ([path]: those of `files` whose text is not their bytes, a
+ *  source in Latin-1, never merged, #9316) }; an Error when it is no Silinx project (an ISE project's: import it). */
 export function contributionOf(gated) {
   const entries = requireGated(gated, 'contributionOf');
   const found = contributionProject(entries.map(e => e.path));
@@ -60,7 +62,7 @@ export function contributionOf(gated) {
   const json = parse(pj.text);
   if (!json) throw fail('the contribution\'s silinx.json is not a project\'s description');
   const root = pj.path.includes('/') ? pj.path.slice(0, pj.path.lastIndexOf('/') + 1) : '';
-  const files = {}, skipped = [];
+  const files = {}, skipped = [], notText = [];
   let ancestorText = null;
   for (const e of entries) {
     if (e === pj || !e.path.startsWith(root)) continue;
@@ -69,6 +71,7 @@ export function contributionOf(gated) {
     const n = normalizePath(rel);
     if (n.reason || /^build\//.test(n.path) || /\.xise$/i.test(n.path) || /(^|\/)silinx\.json$/i.test(n.path) || typeof e.text !== 'string') { skipped.push(rel); continue; }
     files[n.path] = e.text;
+    if (isBytes(e.data) && exactText(e.data) === null) notText.push(n.path);
   }
   // (its description's paths are a project's, by the import gate's rules, as an import keeps them: one that is none is
   // dropped, and said)
@@ -77,7 +80,7 @@ export function contributionOf(gated) {
   else if (json.files !== undefined) { skipped.push('silinx.json: its files\' list'); delete json.files; }
   if (json.constraints != null && !pathOk(json.constraints)) { skipped.push(`silinx.json: constraints ${JSON.stringify(json.constraints)}`); delete json.constraints; }
   if (Array.isArray(json.excluded)) json.excluded = json.excluded.filter(p => pathOk(p) || (skipped.push(`silinx.json: excluded ${JSON.stringify(p)}`), false));
-  return { json, files, ancestorText, skipped };
+  return { json, files, ancestorText, skipped, notText };
 }
 
 // the generated HDL files of a version's drawings
