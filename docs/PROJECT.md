@@ -904,7 +904,10 @@ that its bytes stay as they are; a folder that has got other files since leaves 
 back one by one. Paths are compared as the project spells them: a change of case alone (`rtl` to `RTL`) is a rename as
 any other, though a case-insensitive disk (macOS, Windows) and the browser edition take both names for one; on a
 case-sensitive disk that holds both they are two folders. A file is never removed by a name that another file answers
-to, and one that Undo or Redo removes goes to the workspace's `.trash` (the browser's own storage has none).
+to, and one that Undo or Redo removes goes to the workspace's `.trash` (the browser's own storage has none). A file that
+the command deleted or wrote over comes back byte for byte (#9291): one whose text would not give its bytes back (a
+picture, a source in Latin-1: `core/file-bytes.js`) is kept as its bytes, and written as them; in a project shared live
+it comes back whole or, changed since, is a conflict, never merged as text. The browser's own storage keeps text only.
 
 ## Files changed outside Silinx
 
@@ -941,7 +944,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/rename-project | `{ to }` -> `{ name, message }`: Rename Project… (#4641; refused while a process of it runs or it is shared live) |
 | POST | /projects/:p/trust | Trust Project: the project from outside trusted (#2830; no MCP tool) -> the project json |
 | GET | /projects/:p/file?path=... | raw file text (`&bytes=1`: its bytes, a firmware's .elf, #5198) |
-| PUT | /projects/:p/file?path=... | write raw text body (or JSON `{ text }`) -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655, its two writers, a board's node saved as it is placed and the editor's Save, one at a time, so neither takes the other's write for a change by another window, #7961; the System editor and `edit_system` that used it are gone, #6678, #6697) |
+| PUT | /projects/:p/file?path=... | write raw text body (or JSON `{ text }`; with `&bytes=1`, an `application/octet-stream` body's bytes as they are, #9291) -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655, its two writers, a board's node saved as it is placed and the editor's Save, one at a time, so neither takes the other's write for a change by another window, #7961; the System editor and `edit_system` that used it are gone, #6678, #6697) |
 | POST | /projects/:p/rename | `{ from, to }` a file or folder renamed, its entries in the project -> the project json |
 | DELETE | /projects/:p/file?path=... | delete file (and remove from files list) -> `{ ok, trashed? }` (`&trash=1`: Delete File / Delete Folder, into the workspace's `.trash`, #3364) |
 | GET | /projects/:p/sources | `[{ path, lang, role, text }]` all HDL sources (for the in-browser compiler) |

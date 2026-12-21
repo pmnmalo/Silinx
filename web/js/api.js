@@ -77,7 +77,8 @@ async function zipPost(url, zip, headers = {}) {
 async function req(method, url, body, { text = false, bytes = false, headers = {}, tagged = false } = {}) {
   const opts = { method, headers: await authed(headers) };
   if (body !== undefined) {
-    if (typeof body === 'string') { opts.body = body; opts.headers['Content-Type'] = 'text/plain'; }
+    if (body instanceof Uint8Array) { opts.body = body; opts.headers['Content-Type'] = 'application/octet-stream'; }
+    else if (typeof body === 'string') { opts.body = body; opts.headers['Content-Type'] = 'text/plain'; }
     else { opts.body = JSON.stringify(body); opts.headers['Content-Type'] = 'application/json'; }
   }
   let r;
@@ -132,7 +133,8 @@ export const api = {
   // a file's bytes (a firmware's .elf, #5198): a Uint8Array
   readFileBytes: (name, path) => req('GET', `/api/projects/${enc(name)}/file?path=${enc(path)}&bytes=1`, undefined, { bytes: true }),
   // (ifMatch: the tag of the text read, core/text-tag.js, #5915: written over it only, else a 412 whose `tag` is the text now's)
-  writeFile: (name, path, text, { ifMatch = null } = {}) => req('PUT', `/api/projects/${enc(name)}/file?path=${enc(path)}`, text, ifMatch ? { headers: { 'If-Match': ifMatch } } : {}),
+  // (`text`: or its bytes, a Uint8Array, written as they are, #9291)
+  writeFile: (name, path, text, { ifMatch = null } = {}) => req('PUT', `/api/projects/${enc(name)}/file?path=${enc(path)}${text instanceof Uint8Array ? '&bytes=1' : ''}`, text, ifMatch ? { headers: { 'If-Match': ifMatch } } : {}),
   renameFile: (name, from, to) => req('POST', `/api/projects/${enc(name)}/rename`, { from, to }),
   // (trash: the user's Delete File / Delete Folder, into the workspace's .trash -> { trashed }, #3364)
   deleteFile: (name, path, { trash = false } = {}) => req('DELETE', `/api/projects/${enc(name)}/file?path=${enc(path)}${trash ? '&trash=1' : ''}`),

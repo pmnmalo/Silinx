@@ -6,6 +6,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { PROJECT_FILE } from '../core/fold-name.js';
+import { exactText } from '../core/file-bytes.js';
 import { markMerged } from '../core/trust.js';
 import { readSnapshot } from './project-snapshots.js';
 import { syncDrawing } from './drawing-sync.js';
@@ -13,13 +14,6 @@ import { parseDescription } from '../core/project-json.js';
 import { lockProject } from './projects.js';
 import { readOwn, removeOwn, writeOwn } from './own-files.js';
 import { readWithin } from './paths.js';
-
-// a file's bytes as text: UTF-8 with no NUL, else null (a binary file)
-const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });   // (a byte order mark kept: written back as it was)
-function textOf(buf) {
-  if (buf.includes(0)) return null;
-  try { return utf8.decode(buf); } catch { return null; }
-}
 
 // (no symbolic link on its way, one at its place replaced when written: server/own-files.js, #6931)
 const BACKUP = '.silinx/merges/last.json';
@@ -34,7 +28,7 @@ export function mergeStorage(P) {
       // decoded as text, #4757)
       for (const rel of await P.fileTree(name)) {
         if (/\.xise$/i.test(rel)) continue;
-        const text = textOf(await readWithin(P.projectDir(name), P.safeJoin(P.projectDir(name), rel)));   // (the file opened checked, #6931)
+        const text = exactText(await readWithin(P.projectDir(name), P.safeJoin(P.projectDir(name), rel)));   // (the file opened checked, #6931)
         if (text !== null) files[rel] = text;
       }
       return { json, files };

@@ -13,10 +13,13 @@
 // its text: its bytes stay as they are, and a change of case alone (rtl → RTL) is one on a disk that takes both names
 // for one file, where writing one name and removing the other would remove it. The files are then compared with the
 // step's texts, by their names as the project spells them, and only those that differ written or removed (to the .trash).
+// A file whose text does not give its bytes back (a picture, a source in Latin-1) is kept with its bytes too, and written
+// back as them (#9291: core/file-bytes.js).
 // The documents' own saves (autosave) are not part of a command; the build folder is not either.
 //
 // The history belongs to one project and is lost when another project is opened.
 
+import { bytesBeside, sameBytes } from '../../core/file-bytes.js';
 import { foldName, movedPath, namesOfPaths, otherSpelling, spelledAs, within } from '../../core/fold-name.js';
 
 const MAX = 100;
@@ -60,7 +63,7 @@ async function applyMoves(moves, side, { ops, name, tree, known }) {
  * written and conflict() says it.
  */
 export function createHistory(api, hooks) {
-  const raw = { writeFile: api.writeFile, deleteFile: api.deleteFile, renameFile: api.renameFile, saveProject: api.saveProject, readFile: api.readFile, project: api.project };
+  const raw = { writeFile: api.writeFile, deleteFile: api.deleteFile, renameFile: api.renameFile, saveProject: api.saveProject, readFile: api.readFile, readFileBytes: api.readFileBytes, project: api.project };
   let cur = null;          // the command being recorded
   let pending = null;      // its end (an Undo clicked meanwhile waits for it)
   let finishing = null;    // the command ended, its step being made (still shown as the one to undo)
@@ -71,7 +74,14 @@ export function createHistory(api, hooks) {
   let chain = Promise.resolve();   // one command / undo / redo at a time
 
   const ignored = p => /^build\//.test(p);
-  const read = async (name, p) => { try { const t = await raw.readFile(name, p); return typeof t === 'string' ? t : null; } catch { return null; } };
+  // a file's contents: { text, bytes (null: its text is enough) }, or null (no such file)
+  const read = async (name, p) => {
+    const [text, bytes] = await Promise.all([raw.readFile, raw.readFileBytes].map(async f => { try { return await f?.(name, p); } catch { return null; } }));
+    return typeof text === 'string' ? { text, bytes: bytesBeside(text, bytes) } : null;
+  };
+  const same = (a, b) => a === b || (!!a && !!b && a.text === b.text && sameBytes(a.bytes, b.bytes));
+  // a step's file on one side, as read() gives it
+  const sideOf = (f, side) => (f[side] === null ? null : { text: f[side], bytes: f.bytes?.[side] ?? null });
   // the file spelled so: none when the project (its files, `tree`) has it in another case only (#9289)
   const readIn = async (tree, name, p) => (tree && otherSpelling(p, tree) ? null : read(name, p));
   const treeOf = pj => (Array.isArray(pj?.fileTree) ? new Set(pj.fileTree) : null);
@@ -160,7 +170,7 @@ export function createHistory(api, hooks) {
     const files = [], tree = e.files.size ? await treeNow(e.project) : null;
     for (const [p, before] of e.files) {
       const after = await readIn(tree, e.project, p);
-      if (after !== before) files.push({ path: p, before, after });
+      if (!same(after, before)) files.push({ path: p, before: before?.text ?? null, after: after?.text ?? null, ...(before?.bytes || after?.bytes ? { bytes: { before: before?.bytes ?? null, after: after?.bytes ?? null } } : {}) });
     }
     let pjAfter = null;
     if (e.pj) { try { pjAfter = await settingsOf(e.project); } catch { /* the project was deleted */ } }
@@ -184,16 +194,16 @@ export function createHistory(api, hooks) {
     const other = side === 'before' ? 'after' : 'before';
     // changed since (by an editor, another command): ask before overwriting
     const changed = [], tree = await treeNow(e.project);
-    for (const f of e.files) if (await readIn(tree, e.project, f.path) !== f[other]) changed.push(f.path);
+    for (const f of e.files) if (!same(await readIn(tree, e.project, f.path), sideOf(f, other))) changed.push(f.path);
     if (changed.length && !await hooks.before?.(changed)) return false;
     quiet++;
     try {
       // the renames first, then the files that still differ (deleting the ones that did not exist on that side), then
       // the settings
       await moveFiles(e, side, raw, tree);
-      const write = new Map(e.files.filter(f => f[side] !== null).map(f => [f.path, f[side]]));
+      const write = new Map(e.files.filter(f => f[side] !== null).map(f => [f.path, sideOf(f, side)]));
       await removeFiles(e, e.files.filter(f => f[side] === null && f[other] !== null).map(f => f.path), raw, tree, write);
-      for (const [p, t] of write) if (await readIn(tree, e.project, p) !== t) await raw.writeFile(e.project, p, t);
+      for (const [p, c] of write) if (!same(await readIn(tree, e.project, p), c)) await raw.writeFile(e.project, p, c.bytes ?? c.text);
       await removeFolders(e.project, e.folders?.[other]);
       if (e.settings) await raw.saveProject(e.project, JSON.parse(e.settings[side]));
     } finally { quiet--; }
@@ -235,15 +245,22 @@ export function createHistory(api, hooks) {
   // a step's side merged into the project as it is now (#5739): the others' changes since kept
   async function applyMerged(e, side) {
     const now = { json: JSON.parse(await settingsOf(e.project)), files: {} }, tree = await treeNow(e.project);
-    for (const f of e.files) now.files[f.path] = await readIn(tree, e.project, f.path);
+    const byPath = new Map(e.files.map(f => [f.path, f])), lossy = new Set(e.files.filter(f => f.bytes).map(f => f.path));
+    for (const f of e.files) {
+      const c = await readIn(tree, e.project, f.path);
+      now.files[f.path] = c?.text ?? null;
+      if (c?.bytes) lossy.add(f.path);
+    }
     const m = await hooks.merge(e, side, now);
-    if (m.conflicts.length) { await hooks.conflict?.(e, side, m.conflicts); return false; }
+    // (a file whose text is not its bytes put back whole only, never merged as text, #9291)
+    const write = new Map(Object.entries(m.write).map(([p, t]) => [p, byPath.has(p) && t === byPath.get(p)[side] ? sideOf(byPath.get(p), side) : { text: t, bytes: null }]));
+    const conflicts = [...m.conflicts, ...[...write].filter(([p, c]) => lossy.has(p) && c.text !== byPath.get(p)[side]).map(([path]) => ({ path }))];
+    if (conflicts.length) { await hooks.conflict?.(e, side, conflicts); return false; }
     quiet++;
     try {
-      const write = new Map(Object.entries(m.write));
       await moveFiles(e, side, api, tree);
       await removeFiles(e, m.remove, api, tree, write);
-      for (const [p, t] of write) if (await readIn(tree, e.project, p) !== t) await api.writeFile(e.project, p, t);
+      for (const [p, c] of write) if (!same(await readIn(tree, e.project, p), c)) await api.writeFile(e.project, p, c.bytes ?? c.text);
       if (m.json) await api.saveProject(e.project, m.json);
     } finally { quiet--; }
     await hooks.restored?.(e, e.files.map(f => f.path));
