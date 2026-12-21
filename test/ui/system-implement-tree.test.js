@@ -4,7 +4,7 @@
 // tip: the FPGA's I/O Pin Planning (alone, #5642), Synthesize, Implement Design, Generate Programming File and Program Node, the Uno's
 // firmware given (uno/build/hello.hex: no Build) and Program (#6542); its bar's Build All and Program All the System's
 // (each run said, the server's answer stubbed in the page); Build Plan in the console, one line a node; the uart-fpga-pic24
-// example's PIC24: its firmware given and its Program disabled, its tip why (MPLAB IPE), said on a double-click;
+// example's PIC24: its firmware given and its Program enabled, by MPLAB IPE's ipecmd since #8492 (no tip of a refusal);
 // Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +33,6 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const warnings = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
 const FPGA_TIP = 'fpga: out of date (its last build left no record of its sources); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG';
 const UNO_TIP = 'uno: given (its firmware uno/build/hello.hex, no sketch to compile); its image uno/build/hello.hex, programmed by avrdude (arduino-cli upload)';
-const PIC_TIP = 'pic: a PIC24 is not programmed by Silinx yet: load its pic/build/lcd_uart.hex with MPLAB IPE';
 // (its Design Summary and its steps' reports under them, #5632)
 const FPGA_ROWS = ['  fpga (Digilent Basys2)', '    Design Summary/Reports', '    I/O Pin Planning',
   '    Synthesize', '      View Synthesis Report', '    Implement Design', '      View Static Timing Report', '    Generate Programming File', '    Program Node'];
@@ -84,26 +83,23 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   const all = await lines(page), at = all.lastIndexOf('Build plan (the FPGA nodes first, then the microcontrollers):');
   assert.deepEqual(all.slice(at + 1, at + 3), [`  ${FPGA_TIP}`, `  ${UNO_TIP}`]);
   assert.deepEqual(await warnings(page), ['ERROR: Program All: stubbed']);
-  // the PIC24's: its firmware given, its Program Node disabled, said why on a double-click
+  // the PIC24's: its firmware given, its Program enabled (#8492: MPLAB IPE's ipecmd)
   await page.openProject('SysImplPic');
   await page.implementation();
   // (its rows drawn from the System at once, its marks once its plan is read: the PIC24's given firmware)
   await page.waitFor(() => [...document.querySelectorAll('#procs .row')].some((r) => r.querySelector('.lbl').textContent === 'pic' && r.querySelector('.status')?.dataset.status), [], { what: 'the PIC24\'s plan read' });
   const pic = await rows(page);
   // (the PIC24 first, as its System says it and the Design pane draws it, #6537)
-  assert.deepEqual(pic.slice(pic.findIndex((r) => r.startsWith('  pic ')), pic.findIndex((r) => r.startsWith('  fpga '))), ['  pic (Explorer 16/32) [ok]', '    Firmware: lcd_uart.hex (off)', '    Program (off)']);
-  assert.equal(await tip(page, 'Program'), PIC_TIP);
+  assert.deepEqual(pic.slice(pic.findIndex((r) => r.startsWith('  pic ')), pic.findIndex((r) => r.startsWith('  fpga '))), ['  pic (Explorer 16/32) [ok]', '    Firmware: lcd_uart.hex (off)', '    Program']);
+  assert.equal(await tip(page, 'Program'), '');
   assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Program Node')[0].title), '', 'the FPGA\'s Program Node enabled');
-  await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Program')[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  await page.waitConsole(/^INFO: pic: a PIC24 is not programmed by Silinx yet: load its pic\/build\/lcd_uart\.hex with MPLAB IPE$/m);
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Plano de Construção'), [], { what: 'Portuguese' });
   const pt = await rows(page);
   assert.deepEqual(pt.slice(0, 6), ['SysImplPic', '  Plano de Construção', '  Placas Ligadas', '  Construir Tudo', '  Programar Tudo', '  pic (Explorer 16/32) [ok]']);
-  assert.deepEqual(pt.slice(6, 8), ['    Firmware: lcd_uart.hex (off)', '    Programar (off)']);
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Programar')[0].title),
-    'pic: um PIC24 ainda não é programado pelo Silinx: carregue o seu pic/build/lcd_uart.hex com o MPLAB IPE');
+  assert.deepEqual(pt.slice(6, 8), ['    Firmware: lcd_uart.hex (off)', '    Programar']);
+  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Programar')[0].title), '');
   assert.deepEqual(await rowItems(page, '#procs', 'SysImplPic'), ['Construir Tudo', 'Programar Tudo']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

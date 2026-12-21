@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// A stand-in for MPLAB IPE's command line, ipecmd (#8492, test/pic24-program-server.test.js, test/board-identify-mcu.test.js):
+// its arguments, and the size of the .hex -F names, written to ipecmd-args.json in its folder (the project's, or Identify's);
+// ipecmd's lines of a PKOB4 found, the PIC24 found, its .hex (-M) programmed and verified (-Y), the part released from
+// reset (-OL). STUB_IPECMD_NO_TOOL=1: no tool with that serial number, exit 1; STUB_IPECMD_NO_TARGET=1: no target found,
+// exit 1; STUB_IPECMD_VERIFY_FAIL=1: its verify fails, exit 1. Never a real board.
+import fs from 'node:fs';
+const a = process.argv.slice(2);
+const file = a.find(x => x.startsWith('-F'))?.slice(2);
+fs.writeFileSync('ipecmd-args.json', JSON.stringify({ args: a, size: file ? fs.statSync(file).size : null }));
+const serial = a.find(x => x.startsWith('-TS'))?.slice(3);
+const part = a.find(x => x.startsWith('-P'))?.slice(2);
+console.log('*****************************************************');
+console.log('');
+if (process.env.STUB_IPECMD_NO_TOOL === '1') { console.log(`Tool with the serial number ${serial} not found.`); console.log('Operation Failed'); process.exit(1); }
+console.log('Connecting to MPLAB PKOB 4...');
+console.log('Currently loaded versions:');
+console.log('Application version...........00.07.13');
+if (process.env.STUB_IPECMD_NO_TARGET === '1') { console.log('Target device was not found (could not detect target voltage VDD).'); console.log('Operation Failed'); process.exit(1); }
+console.log('Target voltage detected');
+console.log(`Target device PIC${part} found.`);
+console.log('Device Revision Id  = 0x8');
+if (a.includes('-M')) {
+  console.log('Erasing...');
+  console.log('The following memory area(s) will be programmed:');
+  console.log('program memory: start address = 0x0, end address = 0x3ff');
+  console.log('Programming/Verify complete');
+  console.log(' Program Succeeded.');
+}
+if (a.includes('-Y')) {
+  console.log('Verifying...');
+  if (process.env.STUB_IPECMD_VERIFY_FAIL === '1') { console.log('Verify failed at address 0x200: read 0x000000, expected 0x0f8000.'); console.log('Operation Failed'); process.exit(1); }
+  console.log('Verify Succeeded.');
+}
+if (a.includes('-OL')) console.log('Release from reset');
+console.log('Operation Succeeded');

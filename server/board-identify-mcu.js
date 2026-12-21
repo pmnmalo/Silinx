@@ -3,7 +3,8 @@
 // Arduino's reset by its serial port's DTR: its port opened and closed (macOS, Linux: opening it raises DTR, closing it
 // drops it; Windows: .NET's SerialPort with DtrEnable, by PowerShell), or config.json's paths['serial-reset'] (a command
 // given the port: the tests' stand-in). An STM32 board's LED blinked by the user's OpenOCD (its script in the
-// configuration folder, ~/.silinx/identify/openocd-<board>/), its lines read back as the run's.
+// configuration folder, ~/.silinx/identify/openocd-<board>/), its lines read back as the run's. A PIC24 board's reset by
+// the user's MPLAB IPE (ipecmd) over its PKOB4, picked by its serial number (#8492, server/pic24-program.js).
 import fs from 'node:fs/promises';
 import fsc from 'node:fs';
 import path from 'node:path';
@@ -12,8 +13,12 @@ import { configDir, loadConfig } from './toolchain.js';
 import { mcuIdentifyHow, stm32IdentifyScript } from '../core/identify-mcu.js';
 import { stm32OpenocdLines } from '../core/stm32-openocd.js';
 
-/** Why the microcontroller node `n`'s boards cannot signal on this computer (no OpenOCD), or null. */
+/** Why the microcontroller node `n`'s boards cannot signal on this computer (no OpenOCD, no ipecmd), or null. */
 export async function mcuToolRefusal(n) {
+  if (mcuIdentifyHow(n.board) === 'ipecmd') {
+    const tool = await (await import('./pic24-program.js')).detectIpecmd();
+    return tool.available ? null : `its sign needs MPLAB IPE on the local server: ${tool.reason}`;
+  }
   if (mcuIdentifyHow(n.board) !== 'openocd') return null;
   const { detectOpenocd } = await import('./zynq-ps-run.js');
   const tool = await detectOpenocd();
@@ -52,6 +57,14 @@ export async function signalMcu(j, n, cand) {
     if (!cand.device.port) throw new Error(`the board ${cand.text} has no serial port found (the ports are arduino-cli's board list's: is arduino-cli installed?)`);
     await dtrReset(cand.device.port);
     j.log(`Identify ${n.id}: ${cand.device.port} reset (its DTR).`);
+    return;
+  }
+  if (how === 'ipecmd') {
+    if (!cand.device.serial) throw new Error(`the board ${cand.text} gives no serial number: ipecmd cannot pick its PKOB4`);
+    const dir = path.join(configDir(), 'identify', `ipecmd-${n.board}`);
+    await fs.mkdir(dir, { recursive: true });
+    await (await import('./pic24-program.js')).identifyPic24(j, n, cand.device.serial, dir);
+    j.log(`Identify ${n.id}: its PKOB4 (serial ${cand.device.serial}) held its PIC24 in reset, then released it.`);
     return;
   }
   if (how !== 'openocd') throw new Error(`no Identify sign for the board ${n.board}`);

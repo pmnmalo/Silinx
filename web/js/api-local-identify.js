@@ -7,7 +7,8 @@
 // over its board's USB: core/usb-program.js), an STM32 board's LED blinked through its ST-Link (core/stlink.js, the
 // part halted, core/identify-mcu.js's register writes, its program reset and run again). An Arduino's port gives no
 // serial number to Web Serial, so its boards cannot be stored: refused, said; an MSP430 LaunchPad's eZ-FET is not
-// reached from a browser. Loaded at Identify's first use (web/js/api-local.js: the start-up's budget, #5093).
+// reached from a browser, nor a PIC24 board's PKOB4, whose protocol is Microchip's own, undocumented (#8492): refused, said.
+// Loaded at Identify's first use (web/js/api-local.js: the start-up's budget, #5093).
 import { benchFileOf, mcuBoard } from '../../core/bench-doc.js';
 import { projectBenchModel } from '../../core/project-bench-model.js';
 import { nodeUsbIds, withSerials, deviceText } from '../../core/bench-usb.js';
@@ -23,6 +24,8 @@ import { haltAtReset, runAfterReset } from '../../core/stm32-program.js';
 import { noWebUsb, usbError } from '../../core/webusb-support.js';
 
 const CIRCUIT = /\.circ\.json$/i;
+// (a PIC24 board's PKOB4: its protocol is Microchip's own, not published, so no browser reaches it, #8492)
+const PKOB4_BROWSER = 'the browser edition reaches no PKOB4 (its protocol is Microchip\'s own): identify its boards from the local server, with MPLAB IPE';
 const hex4 = v => Number(v).toString(16).padStart(4, '0');
 // a WebUSB device as the USB listing gives one ({ vendor, product, serial, name }: core/bench-usb.js's)
 // (its serial number its USB descriptor's, or a Digilent Adept's own, read from its EEPROM, #8482)
@@ -69,6 +72,7 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
       return { how: 'stlink', refused: missing, filters: STLINK_FILTERS.filter(f => ids.some(i => i.vendor === hex4(f.vendorId) && (!i.product || i.product === hex4(f.productId)))) };
     }
     const b = mcuBoard(n.board);
+    if (how === 'ipecmd') return { how: null, refused: PKOB4_BROWSER, filters: [] };
     if (how === 'reset') return { how: null, refused: `Web Serial gives no serial number of an ${b.name}'s port: in this browser its board is chosen by its port at each Program; identify its boards from the local server`, filters: [] };
     return { how: null, refused: mcuIdentifyRefusal(n.board), filters: [] };
   }

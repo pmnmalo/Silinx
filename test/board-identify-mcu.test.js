@@ -3,7 +3,9 @@
 // Arduino Unos: their candidates (their ports), board 2 reset by its port's DTR (its sketch untouched), a port open in
 // another program said; two Nucleos: board 2's LED blinked twice a round by OpenOCD over its ST-Link picked by its serial
 // number, its program reset and run again (the script's every line), no ST-Link said; no OpenOCD: refused, said; the
-// Blue Pill's script (PC13, active low); an MSP430 LaunchPad's and a Pico's refusals; the MCP's program_board identify.
+// Blue Pill's script (PC13, active low); an MSP430 LaunchPad's and a Pico's refusals; the MCP's program_board identify. Two
+// Explorer 16/32s (#8492): board 2's PIC24 held in reset by MPLAB IPE's ipecmd (a stand-in) over its PKOB4 picked by its
+// serial number, then released, nothing written; the board's MCP2221A not a candidate; no ipecmd: refused, said; the MCP's.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,7 +18,8 @@ const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
 const OPENOCD = path.join(ROOT, 'test/fixtures/openocd-stub/openocd');
 const RESET = path.join(ROOT, 'test/fixtures/serial-reset-stub/serial-reset');
-const CONFIG = { mode: 'silinx', paths: { openocd: OPENOCD, 'usb-devices': USB, 'arduino-cli': CLI, 'serial-reset': RESET } };
+const IPECMD = path.join(ROOT, 'test/fixtures/ipecmd-stub/ipecmd');
+const CONFIG = { mode: 'silinx', paths: { openocd: OPENOCD, ipecmd: IPECMD, 'usb-devices': USB, 'arduino-cli': CLI, 'serial-reset': RESET } };
 let tmp, oldPath, P, jobs, I, TOOLS;
 const cfgFile = f => path.join(process.env.SILINX_CONFIG_DIR, f);
 const boards = (devices, ports = []) => { fs.writeFileSync(cfgFile('usb-devices.json'), JSON.stringify(devices)); fs.writeFileSync(cfgFile('arduino-ports.json'), JSON.stringify(ports)); };
@@ -38,7 +41,7 @@ before(async () => {
   I = await import('../server/board-identify.js');
   ({ TOOLS } = await import('../server/mcp.js'));
 });
-afterEach(() => { delete process.env.STUB_OPENOCD_NO_BOARD; delete process.env.STUB_RESET_BUSY; });
+afterEach(() => { delete process.env.STUB_OPENOCD_NO_BOARD; delete process.env.STUB_RESET_BUSY; delete process.env.STUB_IPECMD_NO_TOOL; });
 after(() => { process.env.PATH = oldPath; fs.rmSync(tmp, { recursive: true, force: true }); });
 
 // a processor board's single device project (its node's id: its board's kind, `nucleo`, `bluepill`…)
@@ -51,7 +54,9 @@ async function made(name, board) {
 const signal = async (name, node, number) => waitJob(jobs, (await I.startIdentify(name, { node, number })).id, { timeoutMs: 30000 });
 
 test('#8232 how each microcontroller board signals, what it shows, why one cannot', () => {
-  assert.deepEqual(['arduino-uno', 'arduino-nano', 'nucleo-f401re', 'bluepill', 'msp-exp430g2et', 'pico'].map(mcuIdentifyHow), ['reset', 'reset', 'openocd', 'openocd', null, null]);
+  assert.deepEqual(['arduino-uno', 'arduino-nano', 'nucleo-f401re', 'bluepill', 'msp-exp430g2et', 'pico', 'explorer-1632'].map(mcuIdentifyHow), ['reset', 'reset', 'openocd', 'openocd', null, null, 'ipecmd']);
+  assert.equal(mcuIdentifyRefusal('explorer-1632'), null);
+  assert.equal(mcuIdentifySign('explorer-1632', 2), 'its program started again (its PIC24 held in reset by its PKOB4, then released): its LEDs and LCD restart');
   assert.equal(mcuIdentifyRefusal('arduino-nano'), null);
   assert.equal(mcuIdentifyRefusal('msp-exp430fr2433'), 'mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one MSP-EXP430FR2433 at a time');
   assert.equal(mcuIdentifyRefusal('pico'), 'the Raspberry Pi Pico gives no Identify sign yet: tell its boards apart by their serial numbers or ports');
@@ -180,4 +185,51 @@ test('#8487 boards with no serial number or a shared one: keyed by their ports; 
   assert.deepEqual(st.candidates.map(x => [x.key, x.signal]), [[null, false], [null, false]]);
   await assert.rejects(I.startIdentify('stclones', { node: 'nucleo', number: 1 }),
     { message: 'nucleo: the board USB 0483:374b, serial 066DFF551 (STM32 STLink) has a serial number another connected board shares: its programmer cannot pick it among the others' });
+});
+
+// #8492: two Explorer 16/32s, each its PKOB4 (its product id here made up, any of Microchip's but the MCP2221A's 00dd) and
+// its MCP2221A USB-UART: the PKOB4s the candidates; board 2's PIC24 held in reset and released by ipecmd on its PKOB4's
+// serial number, nothing written (no -M, -E, -F); no PKOB4 answering, said; no ipecmd: refused, said; the MCP's identify
+test('#8492 two Explorer 16/32s: board 2 reset by ipecmd over its PKOB4 picked by its serial number, its flash untouched; no ipecmd said', { skip: POSIX_ONLY }, async () => {
+  const E1 = { vendor: '04d8', product: 'abcd', serial: 'BUR214500001', name: 'PKOB4' }, E2 = { ...E1, serial: 'BUR214500002' };
+  const UART = { vendor: '04d8', product: '00dd', serial: '0001234567', name: 'MCP2221 USB-I2C/UART Combo', port: '/dev/cu.usbmodem1101' };
+  await made('explorers', 'explorer-1632');
+  boards([E1, UART, E2, { ...UART, serial: '0001234568', port: '/dev/cu.usbmodem1201' }]);
+  const SIGN = 'its program started again (its PIC24 held in reset by its PKOB4, then released): its LEDs and LCD restart';
+  const c = await I.identifyCandidates('explorers', 'pic');
+  assert.deepEqual([c.board, c.how, c.refused, c.candidates.map(x => [x.number, x.key, x.signal, x.sign])], ['Explorer 16/32', 'ipecmd', null,
+    [[1, 'BUR214500001', true, SIGN], [2, 'BUR214500002', true, SIGN]]]);
+  const j = await signal('explorers', 'pic', 2);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.lines.filter(l => /^(Identify|Connecting|Target|Device|Release|Operation|WARNING|ERROR|NOTE)/.test(l)), [
+    `Identify pic: candidate 2, USB 04d8:abcd, serial BUR214500002 (PKOB4): ${SIGN}.`,
+    'Connecting to MPLAB PKOB 4...', 'Target voltage detected', 'Target device PIC24FJ1024GB610 found.', 'Device Revision Id  = 0x8', 'Release from reset', 'Operation Succeeded',
+    'Identify pic: its PKOB4 (serial BUR214500002) held its PIC24 in reset, then released it.',
+    `Identify pic: candidate 2 (serial BUR214500002) shows ${SIGN}.`]);
+  assert.deepEqual(j.result, { node: 'pic', number: 2, serial: 'BUR214500002', sign: SIGN });
+  // (nothing written: no program, erase or file among its arguments)
+  assert.deepEqual(JSON.parse(fs.readFileSync(cfgFile('identify/ipecmd-explorer-1632/ipecmd-args.json'), 'utf8')), { args: ['-TPPKOB4', '-TSBUR214500002', '-P24FJ1024GB610', '-OL'], size: null });
+  // (its PKOB4 not answering: said)
+  process.env.STUB_IPECMD_NO_TOOL = '1';
+  const f = await signal('explorers', 'pic', 1);
+  assert.equal(f.status, 'error');
+  const no = 'Tool with the serial number BUR214500001 not found. (no PKOB4 found: is the board connected, and not used by another program, MPLAB X or MPLAB IPE?)';
+  assert.deepEqual(f.lines.filter(l => /^ERROR/.test(l)), [`ERROR (ipecmd): ${no}`, `ERROR: ipecmd did not make it signal (exit code 1): ${no}`]);
+  delete process.env.STUB_IPECMD_NO_TOOL;
+  // (the MCP's identify: listed, board 1 signalled)
+  const pb = TOOLS.find(t => t.name === 'program_board');
+  assert.equal((await pb.run({ project: 'explorers', node: 'pic', identify: true })).text, [
+    'pic (Explorer 16/32): 2 connected board(s) of its kind. identify N makes board N signal; use <serial> stores the one picked.',
+    `  1: USB 04d8:abcd, serial BUR214500001 (PKOB4): ${SIGN}`,
+    `  2: USB 04d8:abcd, serial BUR214500002 (PKOB4): ${SIGN}`].join('\n'));
+  const sig = await pb.run({ project: 'explorers', node: 'pic', identify: 1 });
+  assert.equal(sig.isError, false, sig.text);
+  assert.equal(sig.text.split('\n')[0], `pic: board 1 (serial BUR214500001) signals: ${SIGN}. use 'BUR214500001' stores it as pic's board.`);
+  // (no ipecmd here: refused, said)
+  await writeConfig({ ...CONFIG, paths: { ...CONFIG.paths, ipecmd: path.join(tmp, 'no-ipecmd') } });
+  try {
+    const why = `its sign needs MPLAB IPE on the local server: config.json's paths.ipecmd (${path.join(tmp, 'no-ipecmd')}) is not MPLAB IPE's ipecmd`;
+    assert.equal((await I.identifyCandidates('explorers', 'pic')).refused, why);
+    await assert.rejects(I.startIdentify('explorers', { node: 'pic', number: 1 }), { message: `pic: ${why}` });
+  } finally { await writeConfig(CONFIG); }
 });

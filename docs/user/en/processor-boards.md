@@ -69,7 +69,9 @@ Select the board's row in the Design pane for its processes ([the four steps](de
   globals too).
 - **Build**, on the Design side panel's Implementation tab, builds its program into its `.hex` (its **View Memory Report**: its flash and RAM
   against the device's), and **Program** loads it into the real board: an Arduino by arduino-cli's upload, or from the
-  browser over Web Serial (Chrome and Edge); a PIC24 by a PICkit (Microchip's MPLAB IPE); a Pico's and an ESP32's `.py` files over
+  browser over Web Serial (Chrome and Edge); an Explorer 16/32 by its on-board PKOB4 debugger, through Microchip's MPLAB
+  IPE (its command line, `ipecmd`, which you install with MPLAB X; with the local server only, its `.hex` offered for MPLAB
+  IPE otherwise); a Pico's and an ESP32's `.py` files over
   their REPL (CircuitPython's copied to its CIRCUITPY drive), a micro:bit's onto its MICROBIT drive; an STM32 by its ST-Link; an MSP430 LaunchPad by mspdebug or
   MSP430Flasher with the local server, or its `.hex` offered for UniFlash ([on the real boards](bench-devices.md#on-the-real-boards)).
 

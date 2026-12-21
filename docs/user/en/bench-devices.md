@@ -367,6 +367,15 @@ their places, each read back and compared, then the board restarts its program. 
 serial port through arduino-cli; the browser through Web Serial, the same way as an Arduino's. The board must already
 run MicroPython (its firmware put on it once, as its maker says).
 
+An Explorer 16/32's PIC24 is programmed through the board's on-board debugger, its PKOB4, by Microchip's MPLAB IPE: the
+local server runs its command line, `ipecmd`, which comes with MPLAB X IDE (Silinx does not install it; it finds it on the
+PATH, in MPLAB X's folder, or where `config.json`'s `paths.ipecmd` says). Its PKOB4 is picked by its serial number, so
+with two Explorers connected each device is programmed on its own board; the `.hex` is written, verified, and the PIC24
+then runs it. A browser cannot reach the PKOB4 (its protocol is Microchip's own), so the browser edition, and the local
+server without MPLAB IPE, offer the `.hex` to load with MPLAB IPE yourself. **Identify** tells two Explorers apart:
+**Show Sign** has the PKOB4 hold the PIC24 in reset a moment and let it go, so its program starts again (its LEDs and LCD
+restart); nothing is written.
+
 ## Step by step: the uart-avr example
 
 1. New Project ▸ **Multi-device**, Example **Example: uart-avr**, Finish. Its bench opens in its component view: `uno` (an

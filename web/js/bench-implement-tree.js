@@ -5,7 +5,7 @@
 // plan's state its mark (✓ up to date or given, ! out of date) and its plan's line its tip; an FPGA node's User
 // Constraints, Synthesize, Implement Design and Generate Programming File (its Build Node, #5446) and Program Node; a
 // processor node's Build (#5503, #6542: an Arduino's or a PIC24's program to its .hex, a Python node's checked), its View
-// Memory Report under it, and Program (a PIC24's disabled, its tip why: MPLAB IPE).
+// Memory Report under it, and Program (a PIC24's by MPLAB IPE's ipecmd, #8492).
 // The plan is the local server's (GET /projects/:p/build-plan), asked again once the design or a build changed it.
 import { S, app } from './app.js';
 import { api } from './api.js';
@@ -66,13 +66,13 @@ export const buildRow = (n, file, { id, report }) => ({ id, label: 'Build', ico:
 export const programRow = (node, id, refused = null) => ({ id, label: 'Program', ico: 'board',
   ...(refused ? { disabled: true, title: refused } : { run: async () => (await import('./bench-program-ui.js')).runProgramNodes(node, 'Program') }) });
 
-/** Why Silinx does not program the node `n` yet (a PIC24's: core/bench-program.js), its plan's entry `e` if known, or
- *  null: its Program Node disabled, its tip this. */
+/** Why Silinx does not program the node `n` (a micro:bit's or a MicroPython node's with no program: core/bench-program.js),
+ *  its plan's entry `e` if known, or null: its Program Node disabled, its tip this. A PIC24's is programmed since #8492. */
 export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
   // (a micro:bit's, #6646, and a MicroPython node's, #8945: its plan's refusal, its .hex not built yet, no program)
   if (['microbit', 'repl'].includes(by)) return e && programRefusal(e) ? `${n.id}: ${programRefusal(e)}` : null;
-  return by === 'pickit' ? `${n.id}: ${programRefusal({ programmer: by, image: e?.image || n.firmware || null })}` : null;
+  return null;
 }
 
 // a node's processes in Implement: its build's and its programming's

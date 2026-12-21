@@ -1,6 +1,6 @@
 // UI (#5482): a System's PIC24 node's firmware compiled from the Design pane, by XC16 on the local server (a stand-in for
 // it: test/fixtures/xc16-stub, config.json's paths.xc16 and xc16.mode local): the uart-fpga-pic24 example's pic node, given a C program, has
-// Build (its Program still MPLAB IPE's, disabled); run, its lines in the console, its .hex the node's
+// Build (its Program by MPLAB IPE's ipecmd, #8492); run, its lines in the console, its .hex the node's
 // firmware, no warning; a program with a warning and an error: their exact lines in the console, by file and line, in the
 // Errors and Warnings tabs' rows; in Portuguese; the browser edition builds its C in the page by Silinx's XC16 (#7813: its
 // worker, the package's tarball the pinned one, kept by the local server and given to the page's Cache Storage), its .hex

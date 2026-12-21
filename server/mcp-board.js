@@ -129,7 +129,7 @@ function deviceOf(device, node) {
 export const BOARD_TOOLS = [
   {
     name: 'program_board', title: 'Program the board',
-    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an Arduino by arduino-cli upload, an STM32 by OpenOCD, an MSP430 by mspdebug or MSP430Flasher; each device\'s outcome, its board and what its programmer said (data.devices). A trusted project only. Returns the log.',
+    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an MCU by its tool (arduino-cli upload, OpenOCD, mspdebug or MSP430Flasher, MPLAB IPE\'s ipecmd); each device\'s outcome, its board and what its programmer said (data.devices). A trusted project only. Returns the log.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       tool: { type: 'string', enum: TOOLS, description: 'The programmer (default: the board\'s, else Toolchain Settings\').' },
@@ -139,7 +139,7 @@ export const BOARD_TOOLS = [
       node: OLD_NODE,
       connected: STR('Its board by hand: a serial number or port.'),
       ps: { type: 'boolean', description: 'A Zynq\'s PS program (run_process ps\'s ELF) loaded over JTAG and started by OpenOCD (device: a device of the bench).' },
-      identify: { type: ['boolean', 'integer'], description: 'Identify (device): true lists the connected boards of its kind, numbered; N makes board N signal (an FPGA\'s LEDs blink N in binary, its display "b N"; an Arduino reset; an STM32\'s LED blinking N times). No flash written.' },
+      identify: { type: ['boolean', 'integer'], description: 'Identify (device): true lists the connected boards of its kind, numbered; N makes board N signal (an FPGA\'s LEDs blink N in binary, its display "b N"; an Arduino or an Explorer 16/32 reset; an STM32\'s LED blinking N times). No flash written.' },
       use: STR('The board with this serial number stored as the device\'s, on this computer: Program takes it without asking (Identify\'s This One, Use This Board).'),
       forget: { type: 'boolean', description: 'The device\'s stored serial number forgotten on this computer: any board of its kind.' },
     }, required: ['project'], additionalProperties: false },
@@ -239,7 +239,7 @@ export const BOARD_TOOLS = [
   },
   {
     name: 'toolchain_info', title: 'What Toolchain Settings found',
-    description: 'Toolchain Settings\' state, read only: the Silinx toolchain\'s; how Xilinx ISE runs (local, docker, ssh: no toolchain, a device\'s description and iMPACT), whether ISE 14.7, Vivado, arduino-cli, XC16, arm-none-eabi-gcc and OpenOCD can run, and why not; the families each toolchain implements; with project, its device\'s toolchains, its own and whether it runs, its programmer (#6800: set_design_properties toolchain, set_process_properties programmer_tool). No host, user or path is shown; how ISE runs is changed only in the interface (Toolchain Settings, the gear in the toolbar): this computer\'s.',
+    description: 'Toolchain Settings\' state, read only: the Silinx toolchain\'s; how Xilinx ISE runs (local, docker, ssh: no toolchain, a device\'s description and iMPACT), whether ISE 14.7, Vivado, arduino-cli, XC16, arm-none-eabi-gcc, OpenOCD and MPLAB IPE can run, and why not; the families each toolchain implements; with project, its device\'s toolchains, its own and whether it runs, its programmer (#6800: set_design_properties toolchain, set_process_properties programmer_tool). No host, user or path is shown; how ISE runs is changed only in the interface (Toolchain Settings, the gear in the toolbar): this computer\'s.',
     inputSchema: { type: 'object', properties: { project: { ...PROJECT, description: 'A project: its device\'s toolchains and programmer.' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     async run({ project } = {}) {
@@ -269,6 +269,9 @@ export const BOARD_TOOLS = [
       // (an MSP430 LaunchPad's Program, #6648: mspdebug or MSP430Flasher)
       const m = await (await import('./msp430-program.js')).detectMsp430Programmer();
       const msp430Programmer = { available: m.available, name: m.name, reason: said(m.reason) };
+      // (a PIC24's Program and Identify, #8492: MPLAB IPE's ipecmd)
+      const ip = await (await import('./pic24-program.js')).detectIpecmd();
+      const ipecmd = { available: ip.available, reason: said(ip.reason) };
       const armGcc = { available: g.available, via: g.via, version: g.version, reason: said(g.reason), local: said(g.local.reason), remote: said(g.remote.reason) };
       // (#6800: how ISE runs, the families each toolchain implements, the project's device's toolchains and programmer)
       const iseRun = clean(t.iseRun);
@@ -286,7 +289,8 @@ export const BOARD_TOOLS = [
         `arm-none-eabi-gcc${armGcc.version ? ` ${armGcc.version}` : ''} (a Zynq's Compile PS Program): ${armGcc.available ? `available, ${WHERE[armGcc.via]}` : 'not available'}: ${armGcc.reason}.`,
         `OpenOCD${openocd.version ? ` ${openocd.version}` : ''} (a Zynq's Run PS Program): ${openocd.available ? 'available' : 'not available'}: ${openocd.reason}.`,
         `mspdebug / MSP430Flasher (an MSP430 LaunchPad's Program): ${msp430Programmer.available ? 'available' : 'not available'}: ${msp430Programmer.reason}.`,
-        ...toolchainLines(supported, own)].join('\n'), data: { silinx, ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd, msp430Programmer, iseRun, supported, ...(own ? { project: own } : {}) } };
+        `MPLAB IPE's ipecmd (a PIC24's Program and Identify): ${ipecmd.available ? 'available' : 'not available'}: ${ipecmd.reason}.`,
+        ...toolchainLines(supported, own)].join('\n'), data: { silinx, ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd, msp430Programmer, ipecmd, iseRun, supported, ...(own ? { project: own } : {}) } };
     },
   },
   {
