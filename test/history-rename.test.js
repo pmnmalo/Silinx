@@ -38,7 +38,7 @@ const STORES = {
     await P.createProject({ name });
     const api = {
       writeFile: (p, f, t) => P.writeFile(p, f, t), deleteFile: (p, f, o) => P.deleteFile(p, f, o), renameFile: (p, a, b) => P.renameFile(p, a, b),
-      saveProject: (p, j) => P.writeProject(p, j), readFile: (p, f) => P.readFile(p, f), project: async p => ({ ...await P.readProject(p), fileTree: await P.fileTree(p) }),
+      saveProject: (p, j) => P.writeProject(p, j), readFile: (p, f) => P.readFile(p, f), readFileBytes: (p, f) => P.readFileBytes(p, f), project: async p => ({ ...await P.readProject(p), fileTree: await P.fileTree(p) }),
     };
     const at = f => path.join(P.projectDir(name), f);
     return { name, api, put: async (f, b) => { await fsp.mkdir(path.dirname(at(f)), { recursive: true }); await fsp.writeFile(at(f), b); }, bytes: async f => new Uint8Array(await fsp.readFile(at(f))) };
@@ -163,4 +163,61 @@ test('#9289 otherSpelling, namesOfPaths: a path in another case only; the path i
   assert.equal(otherSpelling('src/c.vhd', paths), null);
   assert.deepEqual([namesOfPaths(paths)(''), namesOfPaths(paths)('src'), namesOfPaths(paths)('none')], [['src', 'top.v'], ['a.vhd', 'B.vhd'], []]);
   assert.equal(await spelledAs('SRC/b.vhd', namesOfPaths(paths)), 'src/B.vhd');
+});
+
+// #9291 A picture and a source in Latin-1 that a command deletes or writes over: their bytes back with the Undo, on the
+// stores that keep bytes (the browser's own storage keeps text only)
+const LATIN1_LATER = Uint8Array.from(Buffer.from('-- l\xf4gica de sele\xe7\xe3o\n', 'latin1'));   // (the same text once decoded)
+const BOM = Uint8Array.from(Buffer.from('\ufeff-- lógica\n', 'utf8'));
+for (const kind of ['server', 'workspace folder']) {
+  test(`#9291 ${kind}: a picture, a Latin-1 source and one with a byte order mark deleted, then written over: Undo gives their bytes back, Redo and Undo again`, async () => {
+    const s = await STORES[kind](), p = page(s.name, s.api);
+    const files = { 'docs/logo.png': PNG, 'src/a.vhd': LATIN1, 'src/b.vhd': BOM };
+    for (const [f, b] of Object.entries(files)) await s.put(f, b);
+    const all = async () => { for (const [f, b] of Object.entries(files)) assert.deepEqual(await s.bytes(f), b, f); };
+    await p.run('Delete', async () => { for (const f of Object.keys(files)) await s.api.deleteFile(s.name, f, { trash: true }); });
+    assert.deepEqual((await p.state()).files.filter(f => f in files), []);
+    for (let k = 0; k < 2; k++) {
+      await p.undo(); await all();
+      await p.redo(); assert.deepEqual((await p.state()).files.filter(f => f in files), []);
+    }
+    await p.undo(); await all();
+    await p.run('Convert', async () => { for (const f of Object.keys(files)) await s.api.writeFile(s.name, f, '-- new\n'); });
+    await p.undo(); await all();
+    for (const f of Object.keys(files)) assert.equal(typeof await s.api.readFile(s.name, f), 'string', `${f}: read as text, as before`);
+    assert.deepEqual(p.asked, []);
+  });
+
+  test(`#9291 ${kind}: a Latin-1 source changed since, whose text decodes the same, is asked about before an Undo writes over it`, async () => {
+    const s = await STORES[kind](), p = page(s.name, s.api);
+    await s.put('src/a.vhd', BOM);
+    await p.run('Import', () => s.api.writeFile(s.name, 'src/a.vhd', LATIN1));
+    assert.deepEqual(await s.bytes('src/a.vhd'), LATIN1);
+    await s.put('src/a.vhd', LATIN1_LATER);
+    await p.undo();
+    assert.deepEqual(p.asked, [['src/a.vhd']]);
+    assert.deepEqual(await s.bytes('src/a.vhd'), BOM);
+  });
+
+  test(`#9291 ${kind}: shared with editors, a deleted Latin-1 source comes back whole; one changed since is refused, never merged as text`, async () => {
+    const s = await STORES[kind](), refused = [];
+    const { mergeStep } = await import('../core/history-merge.js');
+    const p = page(s.name, s.api, { shared: () => true, merge: mergeStep, conflict: (e, side, c) => { refused.push(c.map(x => x.path)); } });
+    await s.put('src/a.vhd', LATIN1);
+    await p.run('Delete', () => s.api.deleteFile(s.name, 'src/a.vhd', { trash: true }));
+    await p.undo();
+    assert.deepEqual(await s.bytes('src/a.vhd'), LATIN1);
+    const long = Uint8Array.from(Buffer.from('-- \xe7\none\ntwo\nthree\nfour\nfive\n', 'latin1')), later = Uint8Array.from(Buffer.from('-- new\none\ntwo\nthree\nfour\nsix\n'));
+    await s.put('src/c.vhd', long);
+    await p.run('Convert', () => s.api.writeFile(s.name, 'src/c.vhd', '-- new\none\ntwo\nthree\nfour\nfive\n'));
+    await s.put('src/c.vhd', later);
+    await p.undo();
+    assert.deepEqual(refused, [['src/c.vhd']]);
+    assert.deepEqual(await s.bytes('src/c.vhd'), later);
+  });
+}
+
+test('#9291 the browser\'s own storage refuses bytes, which it would keep as another text', async () => {
+  const s = await STORES['browser storage']();
+  await assert.rejects(s.api.writeFile(s.name, 'src/a.vhd', LATIN1), /src\/a\.vhd: the browser's storage keeps text files only/);
 });

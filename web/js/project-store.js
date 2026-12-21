@@ -332,7 +332,7 @@ export function browserStore(storage = () => globalThis.localStorage) {
       setItem(keyOf(name), JSON.stringify(p));
     },
     saveJson: async (name, json) => change(name, p => { p.json = { ...clone(json), name }; delete p.json.fileTree; delete p.json[ON_BENCH]; }),   // (its bench's devices read from its bench, #7892)
-    writeFile: async (name, path, text) => change(name, p => { p.files[cleanPath(path)] = text; }),
+    writeFile: async (name, path, text) => (typeof text === 'string' ? change(name, p => { p.files[cleanPath(path)] = text; }) : fail(`${path}: the browser's storage keeps text files only`)),
     // a file, or a folder (everything under it)
     removePath: async (name, path) => change(name, p => {
       path = cleanPath(path);
@@ -505,7 +505,7 @@ export function folderStore(root) {
       const p = await get(name);
       await watcher.check(name, path, text, over);
       await writeAt(await projectDir(name), path, text);
-      p.files[path] = text;
+      p.files[path] = typeof text === 'string' ? text : new TextDecoder().decode(text);   // (its bytes, #9291: read as any file's)
     }),
     // (trash: copied to <folder>/.trash/<name>-<time>/<path> first, as the server does, #3364 -> that path)
     removePath: (name, path, { trash = false } = {}) => locked(name, async () => {
@@ -879,7 +879,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (!b) fail(`${key}: the browser's storage keeps text files only: an .elf needs a workspace folder (File ▸ Open Workspace Folder…), or give the firmware's .hex`);
       return b;
     },
-    writeFile: async (name, path, text, { ifMatch = null } = {}) => {
+    // (data: its text, or its bytes, as the local server's, #9291)
+    writeFile: async (name, path, data, { ifMatch = null } = {}) => {
+      const text = typeof data === 'string' ? data : new TextDecoder().decode(data);
       const p = await loaded(name);
       // written again: back in the project
       path = notDescriptor(await spelled(p, cleanPath(path)));
@@ -897,7 +899,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       // (a document's first save in a newer format: a version of the project as it was first, as the local server's,
       // #5906; its error never stops the save)
       if (beforeMigrate && migratingWrite(path, p.files[path] ?? null, text)) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
-      await S().writeFile(name, path, text, { over: known });
+      await S().writeFile(name, path, data, { over: known });
       const json = clone(p.json);
       // (its bench: its single device's settings kept in its silinx.json if the part that held them goes, as the server's, #7191)
       const left = path === BENCH_PATH ? (await deviceSettings()).leftSettings(p.files[BENCH_PATH] ?? null, text, p.json) : null;

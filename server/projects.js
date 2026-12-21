@@ -33,6 +33,7 @@ import { registerWritten, renameEntries, deleteEntries } from '../core/project-e
 import { trashTime, expiredTrash } from '../core/trash.js';
 import { formatVersion, downgradeRefusal, migratingWrite, newerProjectRefusal } from '../core/doc-format.js';
 import { changedMeanwhile, textTag } from '../core/text-tag.js';
+import { isBytes, textOfBytes } from '../core/file-bytes.js';
 import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
@@ -847,7 +848,9 @@ export async function readFileBytes(name, rel) {
   catch (e) { throw e.status === 400 ? new HttpError(400, e.message) : new HttpError(404, `file '${rel}' not found`); }
 }
 
-export async function writeFile(name, rel0, text, { ifMatch = null } = {}) {
+/** `data`: the file's text, or its bytes (a Uint8Array: a binary file, another encoding, put back as it was, #9291). */
+export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
+  const text = isBytes(data) ? textOfBytes(data) : data;
   const dir = projectDir(name);
   const full = await spelledJoin(dir, rel0);
   if (typeof text !== 'string') throw new HttpError(400, 'text: the whole text of the file');
@@ -891,7 +894,7 @@ export async function writeFile(name, rel0, text, { ifMatch = null } = {}) {
     const pjWas = rel === BENCH_PATH ? await readProject(name).catch(() => null) : null;
     try {
       await fs.mkdir(path.dirname(full), { recursive: true });
-      await writeAtomic(full, text, dir);   // (a reader, or a crash, never sees a half-written / empty file)
+      await writeAtomic(full, data, dir);   // (a reader, or a crash, never sees a half-written / empty file)
     } catch (e) { throw await fsHttpError(e, dir, full); }
     // Register HDL files automatically (not the generated ones in build/, e.g. the netlists of the open
     // synthesis); a file written again is back in the project (not excluded).
@@ -903,8 +906,6 @@ export async function writeFile(name, rel0, text, { ifMatch = null } = {}) {
   });
   if (!inBuild) changed(name);
 }
-
-
 
 /** Move/rename a project file (or folder), keeping the project's file list and constraints path. */
 // checkName: the new name by the import gate's rules for a name (the interface's Rename and MCP rename_file alike,

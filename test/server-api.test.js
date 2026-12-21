@@ -195,6 +195,18 @@ test('projects: invalid names, duplicates and unknown templates', async () => {
 // files
 // ------------------------------------------------------------------------------------------------
 
+test('files: bytes=1 writes the body\'s bytes as they are, read back the same; its name and its place checked as a text\'s (#9291)', async () => {
+  await call('POST', '/projects', { name: 'RawBytes' });
+  const octets = { 'content-type': 'application/octet-stream' }, latin = new Uint8Array(Buffer.from('-- sele\xe7\xe3o\0\n', 'latin1'));
+  const r = await call('PUT', '/projects/RawBytes/file?path=src/a.vhd&bytes=1', latin, octets);
+  assert.equal(r.status, 200);
+  assert.deepEqual(new Uint8Array(await fs.readFile(path.join(P.projectDir('RawBytes'), 'src/a.vhd'))), latin);
+  for (const [q, body, h] of [['silinx.json', latin, octets], ['.hidden/x', latin, octets], ['../x', latin, octets], ['src/a.vhd', {}, {}]]) {
+    assert.equal((await call('PUT', `/projects/RawBytes/file?path=${q}&bytes=1`, body, h)).status, 400, q);
+  }
+  assert.deepEqual(new Uint8Array(await fs.readFile(path.join(P.projectDir('RawBytes'), 'src/a.vhd'))), latin);
+});
+
 test('files: a body that is neither text nor JSON with a string text is refused, the file kept (#4727)', async () => {
   await call('POST', '/projects', { name: 'Body' });
   await call('PUT', '/projects/Body/file?path=xc3s250e/src/top.v', 'module top; endmodule\n');

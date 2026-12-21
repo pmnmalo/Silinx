@@ -31,6 +31,7 @@ const ALLOW = {
   'web/js/api.js': { why: 'the local server\'s client: it sends the zip or the .xise to the server, which gates them', via: 'server/xise-routes.js' },
   'web/js/wizards.js': { why: 'Add Copy to Project\'s and Import Test Bench\'s files go to importSources, through core/import-source.js importSourceFile, which gates each one (gateFile, #3546)' },
   'web/js/new-source.js': { why: 'Add Source\'s Import Files tab (#6417): its files picked go to wizards.js importSources, through core/import-source.js importSourceFile, which gates each one (gateFile)', via: 'core/import-source.js' },
+  'server/server.js': { why: 'a file\'s bytes put back by the page\'s Undo (PUT file?bytes=1, #9291), as a text the page saves: nothing imported; its name checked by writeFile\'s rules (normalizePath)' },
   'web/js/project-chooser.js': { why: 'Import Project…\'s Project: row (#8837) and Merge Contribution…\'s Contribution: row (#8841): it hands the folder or the files picked or dropped to project-zip-dialogs.js and merge-dialog.js, whose import or merge the server (server/xise-routes.js, server/merge-routes.js) or the browser edition gates; its own zip read (zipNames) lists the entries\' names only, to find the project, none inflated nor kept', via: 'web/js/api-local.js' },
   'web/js/impact.js': { why: 'a bitstream programmed into a board, never kept in a project' },
   'server/mcp-hdl.js': { why: 'simulate writes a VCD into the exchange folder: an output, nothing read' },
