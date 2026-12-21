@@ -147,7 +147,7 @@ while it passes, and reported *back* when it fails.
 
 In the Simulation tab, right-click a test bench (or the empty space): **Verification Plan…** shows the plan against the
 last regression and adds, edits or removes its items and its escapes; **Save and Run Regression** saves it and runs it. **Run Regression**
-runs it alone; its report is in the console.
+runs it alone; its report is in the console. Stop ends it after the check it is on; the project stays open while it runs.
 
 ## Mutation checks
 

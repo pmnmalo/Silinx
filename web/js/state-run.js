@@ -2,7 +2,8 @@
 // here; S keeps the same fields as getters and setters onto it (the page's other code, the UI tests and window.Silinx read
 // them there). Each starts undefined until the first run.
 //
-//   currentJob     the implementation's job running on the server, or null (implement.js; Stop cancels it)
+//   currentJob     the implementation's job running on the server, or null (implement.js; Stop cancels it); a run in the page:
+//                  { stop } (regression-run.js)
 //   stopRequested  Stop pressed during that job (implement.js)
 //   synthDone      the synthesis's result kept for the next steps, { fingerprint, status }, or null (implement.js,
 //                  processes.js: read again from the project's status file as it opens)

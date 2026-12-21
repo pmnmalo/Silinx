@@ -134,13 +134,17 @@ export async function askReplaceProject(name) {
 // Replace an existing project by running `fn` (an import): the old project is removed first; if
 // the import then fails, it comes back from a snapshot taken before (a Silinx zip of the whole project)
 // and is opened again if it was open. Should the restore fail
-// too, the server still has the old project in the workspace .trash folder.
+// too, the server still has the old project in the workspace .trash folder. With no .trash folder (the browser's storage)
+// and no snapshot, nothing is removed: the error says why (#9298).
 export async function replaceProjectWith(pname, fn) {
   const old = sameProject(await api.projects(), pname)?.name, exists = !!old;
   const wasOpen = !!old && S.project?.name === old;
   let backup = null;
   if (exists) {
-    try { backup = { zip: (await api.exportZip(old, 'silinx')).blob }; } catch { /* no snapshot: the server keeps the old project in .trash */ }
+    try { backup = { zip: (await api.exportZip(old, 'silinx')).blob }; } catch (e) {
+      // (no snapshot: the server keeps the old project in .trash)
+      if (deletesProjects()) throw new Error(`the project '${old}' was not replaced: its backup could not be made (${e.message})`);
+    }
   }
   await removeExistingProject(pname);
   try { return await fn(); }

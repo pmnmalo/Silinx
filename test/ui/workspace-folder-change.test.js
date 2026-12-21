@@ -63,8 +63,12 @@ uiTest('#8876 #8918 the application\'s Start page: Change Folder…, a folder of
   await page.click('.server-folder-picker .sfp-up');
   await atFolder(page, tmp);
   assert.ok((await picker(page)).rows.includes('📁 home') && (await picker(page)).rows.includes('📁 workspace'), JSON.stringify(await picker(page)));
-  await page.click('.server-folder-picker .sfp-row', { text: '📁 home' });
+  // (by the keyboard, #9295: Enter on a folder's row goes to it, the focus on its first folder; the folder is not chosen)
+  await page.eval(() => [...document.querySelectorAll('.server-folder-picker .sfp-row')].find((r) => r.textContent === '📁 home').focus());
+  await page.key('Enter');
   await atFolder(page, home);
+  await page.waitFor(() => document.activeElement?.textContent === '📁 Other', [], { what: 'the focus on the first folder' });
+  assert.equal(await page.dialogCount(), 1);
   assert.deepEqual((await picker(page)).rows, ['📁 Other']);
   // (the home folder itself: refused by the server, said in the console; the folder kept)
   await page.dialogButton('Choose This Folder');

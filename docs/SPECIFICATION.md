@@ -2344,7 +2344,9 @@ Plan…**, a dialog that shows the plan against its last regression (each item D
 adds, edits and removes its items and its escapes (an item's fields as its method and proof need them, a wrong one refused beside them with the
 plan's problem) and saves it, or saves it and runs the regression; and **Run Regression**, its report in the console
 (each check's lines as it ends, a failure an error, a check that did not finish or run a warning; the process completed,
-with warnings when an item is not done or a check did not finish, or failed). The MCP's `verification_plan` reads the plan (each item and escape with its last verdict, the plan's
+with warnings when an item is not done or a check did not finish, or failed). It is a process as an implementation is
+(#9297): one at a time, its project neither closed nor another one opened while it runs, Stop ending it after the check going
+on, with nothing kept. The MCP's `verification_plan` reads the plan (each item and escape with its last verdict, the plan's
 problems as warnings) or writes it (`items`, `escapes`, each replacing its list, refused with the plan's problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 

@@ -501,6 +501,7 @@ export function setDirty(doc, dirty, { user } = {}) {
   clearTimeout(doc._autosave);
   if (dirty && doc.save) doc._autosave = setTimeout(() => flushDoc(doc, { auto: true }), 800);
 }
+// opts: auto, the autosave's; user, Ctrl+S; keep, the editor's version chosen over the disk's (a bench's save, #9296)
 export async function flushDoc(doc, opts) {
   clearTimeout(doc._autosave);
   // one save at a time per document: two at once could reach the server in the wrong order (its whole flush awaited, its
@@ -515,8 +516,9 @@ export async function flushDoc(doc, opts) {
   doc._flush = new Promise((r) => { flushed = r; });
   try {
     doc._saving = history.unrecorded(() => doc.save(opts));
-    // (a save refused, said already: nothing written, nothing after it, #6686: a bench changed meanwhile, its If-Match)
-    if ((await doc._saving)?.refused) return true;
+    // (a save refused, said already: nothing written, nothing after it, #6686: a bench changed meanwhile, its If-Match; still
+    // to save: closing asks, a process does not start, #9296; not tried again by itself)
+    if ((await doc._saving)?.refused) return false;
     if (doc._saveFailed) { doc._saveFailed = false; uiLog(`${doc.path || doc.title} saved.`, 'ok'); }
     // edited while it was being saved (the save marked it clean): those edits are saved next
     if (doc._edits !== edits) setDirty(doc, true);
@@ -854,7 +856,7 @@ async function boot() {
     // Ctrl/Cmd+Shift+F: Find in Project (#1430)
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && (e.key === 'f' || e.key === 'F') && S.project && !document.querySelector('.dlg-overlay')) { e.preventDefault(); import('./find-project.js').then(f => f.openFindInProject()); return; }
     if (!e.defaultPrevented && (e.metaKey || e.ctrlKey) && (e.key === 'p' || e.key === 'P') && printable()) { e.preventDefault(); printActive(); return; }
-    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (docsState.active) flushDoc(docsState.active); }  // nothing to do: edits are saved automatically
+    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (docsState.active) flushDoc(docsState.active, { user: true }); }  // nothing to do: edits are saved automatically
     // Ctrl/Cmd+Z outside an editor or text field (the diagram editors handle their own keys): undo the
     // project's last command when it is newer than the active document's last edit (a lab's or an exercise's page, editors'
     // look but no keys of their own, #8348, outside)

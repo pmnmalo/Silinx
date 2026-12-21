@@ -23,7 +23,8 @@ export const MESSAGES_PT = {
   'A folder cannot be moved into itself.': 'Uma pasta não pode ser movida para dentro de si mesma.',
   'In the browser edition, choose Silinx as the synthesis tool (Project > Design Properties): Synthesize then runs Yosys in the browser, and so does Implement Design.':
     'Na edição para o navegador, escolha o Silinx como ferramenta de síntese (Projeto > Propriedades do Desenho): Sintetizar corre então o Yosys no navegador, e o mesmo faz Implementar o Projeto.',
-  'An implementation is running: stop it (or wait for it to finish) first.': 'Está uma implementação em curso: pare-a (ou espere que termine) primeiro.',
+  'Process stopped by the user.': 'Processo parado pelo utilizador.',   // (Run Regression's, #9297)
+  'A process is running: stop it (or wait for it to finish) first.': 'Está um processo em curso: pare-o (ou espere que termine) primeiro.',
   'The project has no design modules to test.': 'O projeto não tem módulos de projeto para testar.',
   'The project has no board. Choose one in Project ▸ Design Properties (e.g. Digilent Basys2).':
     'O projeto não tem placa. Escolha uma em Projeto ▸ Propriedades do Desenho (p. ex. Digilent Basys2).',

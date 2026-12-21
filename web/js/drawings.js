@@ -509,24 +509,26 @@ export async function openCircuit(path) {
       });
       d.circuitEditor = ed;
       // (a System's bench, its storage, #6655: written over the bench it read only, as the System editor's save was, #5915:
-      // changed meanwhile by the MCP or another tab, not written and said, still to save; saved again, written); whether written
+      // changed meanwhile by the MCP or another tab, not written and said, still to save; written over the newer one only when
+      // the user says so, #9296: Ctrl+S once it was said, Keep the Editor's; the autosaves say it once); whether written
       // (changed meanwhile, its If-Match's check alone, said: before its renamed nodes' folders are moved, #6683)
       // (one at a time, #7961: a node's save, saveSystem's, and the editor's own, each reading the bench then writing it with
       // its If-Match, overlapped: the one that read while the other's write was under way took it for a change by another
       // window, refused and said in an ERROR; a change by another writer still found, each reading the bench in its turn)
-      let benchTurn = Promise.resolve();
+      let benchTurn = Promise.resolve(), said = null;   // (said: the disk's text the last refusal said)
       const inTurn = (f) => (...a) => { const r = benchTurn.then(() => f(...a)); benchTurn = r.catch(() => {}); return r; };
-      const benchChanged = inTurn(async () => {
-        const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
-        if (changed) { tag = textTag(now); logError(changed); }
-        return !!changed;
-      });
-      const writeBench = inTurn(async (text) => {
-        const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
-        if (changed) { tag = textTag(now); logError(changed); return false; }
+      const isChanged = async ({ auto, user, keep } = {}) => {
+        const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag), seen = textTag(now);
+        if (!changed) return false;
+        if (keep || (user && said === seen)) { tag = seen; return false; }
+        if (!auto || said !== seen) logError(changed);
+        return !!(said = seen);
+      };
+      const benchChanged = inTurn(isChanged), writeBench = inTurn(async (text, opts) => {
+        if (await isChanged(opts)) return false;
         try { await api.writeFile(S.project.name, path, text, { ifMatch: tag }); } catch (e) {
           if (e.status !== 412) throw e;
-          tag = e.tag ?? null; logError(e.message); return false;
+          said = e.tag ?? null; logError(e.message); return false;
         }
         tag = textTag(text);
         // (a Zynq node's PS program named and not in the project: its starter, as the System editor's save wrote it, #6674:
@@ -538,38 +540,39 @@ export async function openCircuit(path) {
       });
       // the circuit's text written (its model m): whether it was (a System's bench not, changed meanwhile; 'stale': its
       // model changed in its editor since, `stale()`: not written, or written as it was once its folders were moved)
-      async function write(m, text, stale) {
+      async function write(m, text, stale, opts) {
         if (shownSystem()?.file !== path) { await api.writeFile(S.project.name, path, text); tag = textTag(text); return true; }
         // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
         // #6683; one that cannot be, not written)
         let written = true;
-        const put = async () => { written = await writeBench(text); };
+        const put = async () => { written = await writeBench(text, opts); };
         if (!ownBench()) { if (stale()) return 'stale'; await put(); }
-        else if (await benchChanged()) return false;
+        else if (await benchChanged(opts)) return false;
         else if (await (await import('./circuit-device-rename.js')).saveBench(path, m, put, stale) === 'stale') return 'stale';
         return written === true && stale() ? 'stale' : written;
       }
       // (the model changed while it was being saved, #7867: a board placed meanwhile, its own save written, not written
       // over with the older one nor its change judged on it (a device removed): saved again, three times at most, then as
       // it is, its later changes still to save, said)
-      async function save(tries = 0) {
+      async function save(opts, tries = 0) {
         const m = ed.getModel(), text = JSON.stringify(m, null, 2), stale = () => tries < 3 && JSON.stringify(ed.getModel(), null, 2) !== text;
         // (the bench decides what the project is, #6906: a device placed raises it)
         const B = path === BENCH_PATH ? await import('./bench-shape-ui.js') : null, shape = B ? await B.benchBeforeSave(m) : null;
         if (shape?.refused) return { refused: true };
-        if (stale()) return save(tries + 1);
+        if (stale()) return save(opts, tries + 1);
         const done = () => { if (JSON.stringify(ed.getModel(), null, 2) === text) setDirty(d, false); else uiLog(`${path}: changed while it was being saved: saved as it was, its later changes still to save`, 'info'); };
-        // (a device placed that changes what the project is: its write and its plan one command, #7536)
-        if (shape && !shape.placed) return B.benchChangeCommand(shape, async () => { const w = await write(m, text, stale); if (w === 'stale') setTimeout(() => save(tries + 1)); if (w === true) done(); return w === true; });
-        const w = await write(m, text, stale);
-        if (w === 'stale') return save(tries + 1);
+        // (a device placed that changes what the project is: its write and its plan one command, #7536; refused before it, #9296)
+        if (shape && !shape.placed && shownSystem()?.file === path && await benchChanged(opts)) return { refused: true };
+        if (shape && !shape.placed) return B.benchChangeCommand(shape, async () => { const w = await write(m, text, stale, opts); if (w === 'stale') setTimeout(() => save(opts, tries + 1)); if (w === true) done(); return w === true; });
+        const w = await write(m, text, stale, opts);
+        if (w === 'stale') return save(opts, tries + 1);
         if (!w) return { refused: true };
         done();
         if (shape?.placed) setTimeout(shape.placed);   // (a single device's sources back, #7570)
         await syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
       }
       return {
-        save: () => save(),
+        save: (opts) => save(opts),
         destroy: () => { problems.clear(); ed.destroy?.(); },
       };
     },

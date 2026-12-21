@@ -119,3 +119,38 @@ uiTest('#8704 the verification plan: items added, a wrong one refused, saved and
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
+
+uiTest('#9297 Run Regression is a process: one at a time, its project not closed nor switched, its result its own; Stop stops it, nothing kept', E, async (page) => {
+  for (const name of ['RegOther', 'RegOne']) await makeProject(env, { name, template: 'gates-fpga' });
+  await page.openProject('RegOne');
+  const kept = (name) => readWs(env, name, 'build/regression.json').catch(() => null);
+  const errors = async () => (await page.consoleText()).split('\n').filter((l) => /^ERROR/.test(l));
+  // Stop: after the check going on, nothing kept
+  assert.equal(await page.eval(async () => {
+    const run = (await import('/js/regression-run.js')).regressionProcess();
+    await (await import('/js/implement.js')).stopProcesses();
+    return run;
+  }), null);
+  assert.ok((await page.consoleText()).split('\n').includes('Process stopped by the user.'));
+  assert.equal(await kept('RegOne'), null);
+  assert.deepEqual(await errors(), []);
+  // another run, another project opened and the project closed during the run: refused
+  const r = await page.eval(async () => {
+    const { regressionProcess } = await import('/js/regression-run.js');
+    const run = regressionProcess(), second = await regressionProcess();
+    await window.SilinxApp.openProject('RegOther');
+    const opened = window.Silinx.project?.name;
+    await window.SilinxApp.closeProject();
+    const closed = window.Silinx.project?.name;
+    const result = await run;
+    return { second, opened, closed, passed: result.counts.passed, busy: window.Silinx.busy, job: window.Silinx.currentJob };
+  });
+  assert.deepEqual(r, { second: null, opened: 'RegOne', closed: 'RegOne', passed: 1, busy: false, job: null });
+  assert.deepEqual(await errors(), ['ERROR: A process is already running (use Stop to cancel it)', 'ERROR: Open Project: A process is running: stop it (or wait for it to finish) first.',
+    'ERROR: Close Project: A process is running: stop it (or wait for it to finish) first.']);
+  assert.equal(JSON.parse(await kept('RegOne')).counts.passed, 1);
+  assert.equal(await kept('RegOther'), null);
+  // over: the other project opens
+  await page.openProject('RegOther');
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'RegOther');
+}, { timeout: 180000 });

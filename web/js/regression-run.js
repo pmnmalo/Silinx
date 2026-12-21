@@ -5,10 +5,12 @@
 // build/regression.json, the Verification Plan dialog showing the plan against it. Loaded when chosen.
 import { api } from './api.js';
 import { S } from './app.js';
-import { log, uiLog } from './console.js';
+import { log, logError, uiLog } from './console.js';
 import { saveAll, withUvmSources } from './processes.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
+import { procState } from './state-proc.js';
+import { runState } from './state-run.js';
 import { verifySources } from './verify.js';
 import { compile } from '/core/compile.js';
 import { benchesOf, runRegression, regressionLines, REGRESSION_PATH } from '/core/regression.js';
@@ -31,28 +33,43 @@ export async function lastRegression() {
 }
 
 /** The data files the benches read ($readmemh, textio), with the sources' texts, as Simulate gives them. */
-export async function dataFiles(srcs) {
+export async function dataFiles(srcs, project = S.project.name) {
   const map = new Map(srcs.map(s => [s.path, s.text]));
   for (const f of filesState.fileTree.filter(f => /\.(mem|hex|txt|dat|coe|bin)$/i.test(f) && !/^build\//.test(f))) {
-    try { map.set(f, await api.readFile(S.project.name, f)); } catch { /* ignore */ }
+    try { map.set(f, await api.readFile(project, f)); } catch { /* ignore */ }
   }
   return map;
 }
 
 // a state diagram's or an ASM chart's model, of module `mod`, for its property's proof
-async function drawingOf(mod) {
+async function drawingOf(mod, project) {
   for (const f of filesState.fileTree.filter(f => /\.(fsm|asm)\.json$/i.test(f) && !/^build\//.test(f)).sort()) {
     let m;
-    try { m = JSON.parse(await api.readFile(S.project.name, f)); } catch { continue; }
+    try { m = JSON.parse(await api.readFile(project, f)); } catch { continue; }
     if (String(m?.name || '').toLowerCase() === String(mod).toLowerCase()) return m;
   }
   throw new Error(`'${mod}' is not the module of a state diagram or an ASM chart of the project`);
 }
 
 /** Run Regression: every check of the plan (`only`: those items' alone) and every other test bench; the result
- *  (runRegression's), or null when it did not start (the plan's problems, a save that failed). */
+ *  (runRegression's), or null when it did not start (the plan's problems, a save that failed) or was stopped. A process
+ *  as an implementation (#9297): one at a time, its project not closed nor switched meanwhile, Stop after the check going on. */
 export async function regressionProcess({ only = null } = {}) {
   if (!S.project) return null;
+  if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return null; }
+  const job = { stopped: false, stop: () => { job.stopped = true; } };
+  procState.busy = true; runState.currentJob = job; runState.stopRequested = false;
+  try { return await runIt(S.project.name, only, job); }
+  catch (e) {
+    if (e !== STOPPED) throw e;
+    uiLog('Process stopped by the user.', 'info');
+    return null;
+  } finally { procState.busy = false; runState.currentJob = null; }
+}
+const STOPPED = new Error('stopped');
+
+// the run on `project`, its result kept there; STOPPED thrown once `job` is stopped, nothing kept
+async function runIt(project, only, job) {
   if (!await saveAll()) return null;
   const { plan, problems } = await readPlan();
   uiLog('Started : "Run Regression".');
@@ -67,13 +84,14 @@ export async function regressionProcess({ only = null } = {}) {
   const sims = new Set(designState.sources.filter(s => s.role === 'sim').map(s => s.path));
   let benches = benchesOf(compile(srcs), f => sims.has(f));
   if (only) benches = benches.filter(b => runPlan.items.some(i => String(i.check?.bench).toLowerCase() === b.module.toLowerCase()));
-  const files = await dataFiles(srcs);
+  const files = await dataFiles(srcs, project);
   let run = null;
-  const prove = async c => proveCheck(c, { srcs, run: run ??= await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone), drawingOf });
+  const prove = async c => proveCheck(c, { srcs, run: run ??= await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone), drawingOf: mod => drawingOf(mod, project) });
   // (each check's lines as it ends; the page breathes between two)
   const onCheck = async c => {
     for (const l of regressionLines({ checks: [c], items: [], counts: { passed: 0, failed: 0, timeout: 0, error: 0 } }).slice(0, -1)) log(l, kindOf(l));
     await new Promise(res => setTimeout(res, 0));
+    if (job.stopped) throw STOPPED;
   };
   const result = await runRegression(runPlan, { benches, srcs, files, prove, onCheck });
   const lines = regressionLines(result);
@@ -81,7 +99,7 @@ export async function regressionProcess({ only = null } = {}) {
   const from = ['The verification plan:', 'The escapes:'].map(t => lines.indexOf(t)).filter(i => i >= 0);
   for (const l of lines.slice(from.length ? Math.min(...from) : lines.length - 1)) log(l, kindOf(l));
   const kept = { at: new Date().toISOString(), ...(only ? { only } : {}), ...result };
-  await api.writeFile(S.project.name, REGRESSION_PATH, `${JSON.stringify(kept, null, 2)}\n`).catch(e => log(`WARNING:Regression - its result is not kept: ${e.message}`, 'warn'));
+  await api.writeFile(project, REGRESSION_PATH, `${JSON.stringify(kept, null, 2)}\n`).catch(e => log(`WARNING:Regression - its result is not kept: ${e.message}`, 'warn'));
   const bad = result.counts.failed + result.counts.error, notDone = result.items.length - result.counts.done;
   log(`Process "${PROCESS}" ${bad ? 'failed' : `completed successfully${result.counts.timeout || notDone ? ' with warnings' : ''}`}`, bad ? 'err' : result.counts.timeout || notDone ? 'warn' : 'ok');
   return result;

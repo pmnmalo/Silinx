@@ -187,7 +187,7 @@ whose question it answers, never under a name of its own.
   application (a server) it says *In the workspace folder on the disk:* and its path, then *Change Folder…* (#8876): a
   folder of the server's disk picked in its folder browser, *Change Workspace Folder* (`web/js/server-folder-picker.js`):
   the folder's path in a field (a path typed and Enter goes to it, Enter again chooses it), *Up* and *Home*, its folders
-  listed (no file, no hidden folder, no link; *No folders in it.* with none), *Choose This Folder* and *Cancel*. A change of
+  listed, Enter on one going to it (#9295) (no file, no hidden folder, no link; *No folders in it.* with none), *Choose This Folder* and *Cancel*. A change of
   the storage leaves no project of the old place open (the Start page's commands are there with none open; the File
   menu's Open Workspace Folder… and Use Browser Storage close the open project first), the folder checked by the
   server (an existing folder of the user's, never a system folder, the home folder itself, Silinx's configuration folder or
@@ -424,6 +424,12 @@ viewer of its own:
   in the toolbar, its counts in its status line, a selected item's properties, a highlight on the item a message
   points to.
 - A dialog says what is wrong with its own fields beside them, as long as it is open.
+- **Enter in a dialog** (#9295) presses the button or the link that has the focus (Cancel, No, ✕ too); anywhere else but in a
+  text of several lines or a list of choices, a text field included, it presses the primary button.
+- **A document whose save is refused is not saved** (#9296): it stays marked, closing it asks, and what saves the documents
+  first (a process, a commit, an export) stops. A bench changed on disk by another writer since the editor read it is
+  written over only when the user says so: *Keep the Editor's* in File Changed on Disk, or Ctrl+S once the console has said
+  the refusal; an autosave, a process's save or closing never does.
 - A toast only says an action was done, carrying its Undo when it can be undone.
 
 ## A board drawn

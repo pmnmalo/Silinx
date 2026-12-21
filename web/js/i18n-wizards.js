@@ -151,6 +151,7 @@ export const WIZARDS_PT_PATTERNS = [
     (m, p, n, g, c) => `Cadeia de ferramentas de ${p}: ${n === 'Silinx toolchain' ? 'toolchain Silinx' : n}${g ? `; programador: ${g === 'the board\'s default' ? 'o da placa' : g}${c ? `, cabo ${c}` : ''}` : ''}.`],
   // (the console's lines of the wizards and of New Project, Design Properties, Toolchain Settings, Check for Updates…, #6274)
   [/^XADC Wizard: (wrote again|created) (\S+), the module (\S+): (.+)\.$/, (m, w, p, mod, ch) => `Assistente do XADC: ${w === 'created' ? 'criado' : 'escrito de novo'} ${p}, o módulo ${mod}: ${ch}.`],
+  [/^the project '(.+)' was not replaced: its backup could not be made \(([\s\S]+)\)$/, "o projeto '$1' não foi substituído: não foi possível fazer a sua cópia de segurança ($2)"],
   [/^The previous project '(.+)' was restored\.$/, "O projeto anterior '$1' foi reposto."],
   [/^The previous project '(.+)' is in the workspace \.trash folder\.$/, "O projeto anterior '$1' está na pasta .trash da pasta de trabalho."],
   [/^Project '(.+)' replaced( \(the old one is in the workspace \.trash folder\))?\.$/, (m, p, old) => `Projeto '${p}' substituído${old ? ' (o antigo está na pasta .trash da pasta de trabalho)' : ''}.`],
