@@ -51,6 +51,41 @@ uiTest('#7196 Implement in…: a chip of the bench into the Basys2, its ports on
   assert.deepEqual(await problems(page), []);
 });
 
+// #9277: refused while a pin is unwired, then wired and implemented: its refusal gone from the Errors tab, another chip's kept
+uiTest('#9277 Implement in… again: a chip\'s earlier refusal replaced, then cleared once it is implemented; another chip\'s kept', () => env, async (page) => {
+  await makeProject(env, { name: 'ImplAgain', board: 'basys2', files: { 'basys2/src/g.vhd': G } });
+  const file = path.join(env.server.workspace, 'ImplAgain', 'bench.circ.json');
+  setModuleParts([modulePart({ name: 'g', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }] }, 'basys2/src/g.vhd').def]);
+  let m = addPart(JSON.parse(fs.readFileSync(file, 'utf8')), { type: 'module:g', at: [10, 40], id: 'U1' }).model;
+  m = addPart(m, { type: 'module:g', at: [10, 80], id: 'U2' }).model;
+  m = addWire(m, { from: 'U1.1', to: 'F1.JA1' }).model;
+  fs.writeFileSync(file, JSON.stringify(m, null, 2));
+  await page.openProject('ImplAgain');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  const implement = async (id) => {
+    await page.waitFor((ed, i) => document.querySelector(`${ed} [data-id=${i}]`), [ED, id], { what: 'the chip drawn' });
+    // (selected and clicked at once: the bench drawn again after its file changed replaces the button under a mouse's click)
+    await page.eval((ed, i) => { window.Silinx.active.circuitEditor.select({ id: i }); document.querySelector(`${ed} .circ-implement-go`).click(); }, ED, id);
+  };
+  const errors = (want, what) => page.waitFor((w) => JSON.stringify([...document.querySelectorAll('#console-errors .diag > span:nth-of-type(3)')].map((x) => x.textContent)) === w, [JSON.stringify(want)], { what });
+  const U1 = 'Implement in: U1 (g): y reaches no pin of basys2: wire each to one of its pins first';
+  const U2 = 'Implement in: U2 (g): a, y reach no pin of basys2: wire each to one of its pins first';
+  await implement('U1');
+  await errors([U1], 'U1 refused');
+  await implement('U2');
+  await errors([U1, U2], 'U2 refused too');
+  await implement('U1');
+  await errors([U2, U1], 'U1 refused again, listed once');
+  // (its y wired, in the editor's file)
+  fs.writeFileSync(file, JSON.stringify(addWire(m, { from: 'U1.4', to: 'F1.JA2' }).model, null, 2));
+  // (the editor drawn again on it before the click)
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} [data-kind=wire]`).length === 2, [ED], { what: 'the new wire drawn' });
+  await implement('U1');
+  await page.waitConsole(/^U1 \(g\) implemented in basys2: removed from the bench with 2 wire\(s\)/m);
+  await errors([U2], 'U1\'s refusal cleared, U2\'s kept');
+  assert.equal(await page.eval(() => document.querySelectorAll('#console-warnings .diag').length), 0, 'no warnings');
+});
+
 // #7724: a bench module (the root's src/) the bench still uses (another chip of it): Move to ▸'s question; Cancel changes
 // nothing; Leave a Copy: the device a copy of its own, g_basys2 in its folder, the bench keeping g and its other chip
 uiTest('#7724 Implement in… of a module the bench still uses: Move to ▸\'s question (Cancel: nothing; Leave a Copy: the device\'s own copy); Portuguese', () => env, async (page) => {

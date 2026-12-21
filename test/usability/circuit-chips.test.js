@@ -5,10 +5,10 @@
 // look, the pedestrians' green never with the cars' green or yellow; its request on: every phase of the cycle; off: the
 // cars' green again; its night mode: the yellow flashing alone. A Basys2 project's bench module made by Add Source, its
 // chip placed from the Parts panel and wired to the board's Pmod pins, Implement in… refused while a pin is unwired,
-// then done: the chip off the bench, its ports in the constraints, the module in the device. The blinky-fpga example's
-// Try it: its box's oscilloscope on the display's anode an(0), its time base turned up to 1 ms a division: 250 Hz, a
-// quarter of the time low. After every step the project's state, the Errors and Warnings tabs and the console's lines
-// exactly. In Portuguese too (SILINX_USABILITY_LANG=pt).
+// then done, its refusal gone: the chip off the bench, its ports in the constraints, the module in the device. The
+// blinky-fpga example's Try it: its box's oscilloscope on the display's anode an(0), its time base turned up to 1 ms a
+// division: 250 Hz, a quarter of the time low. After every step the project's state, the Errors and Warnings tabs and the
+// console's lines exactly. In Portuguese too (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -124,18 +124,24 @@ uiTest('usability: a module as a chip: Implement in… of a bench module\'s chip
   const implement = async () => {
     await c.selectPart('U1');
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-implement-in`), [ED], { what: 'its Implement in' });
+    const n = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
     await page.click(`${ED} .circ-implement-go`);
+    // (what it says waited for: on a busy computer it takes longer than a step's settling)
+    await page.waitFor((k) => document.querySelectorAll('#console-log .ln').length > k, [n], { what: 'Implement in done or refused', timeout: 30000 });
   };
-  // (refused, naming the pins wired to none; the error kept in the Errors tab once it is implemented: #9277)
+  // (refused, naming the pins wired to none; the error in the Errors tab until the chip is implemented, #9277)
   // (the command's name and what it says, each translated on its own)
   const REFUSED = (await s.trs(['Implement in', 'U1 (g): clk, rst reach no pin of basys2: wire each to one of its pins first'])).join(': ');
-  const KEPT = [`ERROR:Silinx - ${REFUSED}`];
-  await s.act('Implement in Basys2 (clk, rst unwired)', {}, implement, { errors: KEPT, lines: [`ERROR: ${REFUSED}`] });
-  for (const [name, pts] of CHIP_WIRES.slice(2)) await wire(name, pts, KEPT);
+  const UNWIRED = [`ERROR:Silinx - ${REFUSED}`];
+  await s.act('Implement in Basys2 (clk, rst unwired)', {}, implement, { errors: UNWIRED, lines: [`ERROR: ${REFUSED}`] });
+  for (const [name, pts] of CHIP_WIRES.slice(2)) await wire(name, pts, UNWIRED);
   // (the chip off the bench with its 4 wires, g moved into the device's folder, its ports on the pins of the board's
-  // JA2, JA3, JA4 and JB1)
-  await s.act('Implement in Basys2', {}, implement, {
-    errors: KEPT,
+  // JA2, JA3, JA4 and JB1; its earlier refusal cleared from the Errors tab, #9277)
+  await s.act('Implement in Basys2', {}, async () => {
+    await implement();
+    await page.waitFor((ed) => document.querySelector(ed) && !document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'the chip off the bench', timeout: 30000 });
+  }, {
+    errors: [],
     want: { tree: ['basys2/constraints/top.ucf', 'basys2/src/g.vhd', 'bench.circ.json'], files: ['basys2/src/g.vhd:design'], rows: ['UsabImpl [Circuit*]', '  Basys2 [VHDL-93] (xc3s250e-4-cp132)', '    g [VHDL-93*]'] },
     lines: ["U1 (g) implemented in basys2: removed from the bench with 4 wire(s); instantiate g in basys2's top to use it", 'Move to basys2: g (src/g.vhd → basys2/src/g.vhd).', 'basys2/constraints/top.ucf: clk on A3, rst on J3, a on B5, y on C6'],
     expect: async () => {
