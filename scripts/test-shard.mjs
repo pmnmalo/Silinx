@@ -37,18 +37,19 @@ export const UNIT_TESTS = /^(?:test|packages\/silinx-fpga\/test)\/[^/]+\.test\.j
  *  test/open-flow.test.js (blinky to a bitstream, the shipped devices) and the small tests of each step as their smoke test. */
 export const HEAVY = [
   // (the Cyclone V's, the SystemVerilog examples' on the 7-series, Spartan-3E and Spartan-6, the Mimas V2's packed examples:
-  // 1000 to 1300 s each in 16.0.3's CI run, the heavy share back above 40% when the timings were refreshed, #9257)
+  // 1000 to 1300 s each in 16.0.3's CI run, the heavy share back above 40% when the timings were refreshed, #9257; each
+  // file past 15 minutes in two, #9257)
   'packages/silinx-fpga/test/nextpnr-engine.test.js', 'packages/silinx-fpga/test/nextpnr-hard.test.js',
   // (the Arty Z7's and the iCE40's routed examples, about 1400 s each in CI's run of 2026-12-02: the heavy share back
   // above 40% when the timings were refreshed, #6975; a file a part, vga's apart, #6991)
-  'test/arty-z7-10-routed.test.js', 'test/arty-z7-routed.test.js', 'test/blockram-flow.test.js',
+  'test/arty-z7-10-routed.test.js', 'test/arty-z7-routed-2.test.js', 'test/arty-z7-routed.test.js', 'test/blockram-flow.test.js',
   'test/carry-chain.test.js', 'test/carry-select.test.js', 'test/clocking-flow.test.js', 'test/examples-atlys.test.js',
-  'test/examples-cyclone5.test.js', 'test/examples-nextpnr-s3e-2.test.js', 'test/examples-nextpnr-s3e.test.js', 'test/examples-nextpnr-s6-pack-atlys-clock.test.js',
-  'test/examples-nextpnr-s6-pack-atlys.test.js', 'test/examples-nextpnr-s6-pack-mimas-v2.test.js', 'test/examples-nextpnr-s6-pack.test.js',
+  'test/examples-cyclone5-2.test.js', 'test/examples-cyclone5.test.js', 'test/examples-nextpnr-s3e-2.test.js', 'test/examples-nextpnr-s3e.test.js', 'test/examples-nextpnr-s6-pack-atlys-clock.test.js',
+  'test/examples-nextpnr-s6-pack-atlys.test.js', 'test/examples-nextpnr-s6-pack-mimas-v2-2.test.js', 'test/examples-nextpnr-s6-pack-mimas-v2.test.js', 'test/examples-nextpnr-s6-pack.test.js',
   'test/examples-nextpnr-s6.test.js', 'test/examples-nexys2.test.js', 'test/examples-nexys3.test.js',
   // (every example implemented, then its routed design simulated against its netlist: 4 to 6 minutes a board, #7583)
-  'test/examples-s6-sim-atlys.test.js', 'test/examples-s6-sim-edge-spartan6.test.js', 'test/examples-s6-sim.test.js',
-  'test/examples-sv-s3e-s6.test.js', 'test/examples-sv-xc7.test.js', 'test/examples.test.js', 'test/ice40-routed-vga.test.js', 'test/ice40-routed.test.js', 'test/lut-resynth.test.js',
+  'test/examples-s6-sim-atlys-2.test.js', 'test/examples-s6-sim-atlys.test.js', 'test/examples-s6-sim-edge-spartan6.test.js', 'test/examples-s6-sim.test.js',
+  'test/examples-sv-s3e-s6-2.test.js', 'test/examples-sv-s3e-s6.test.js', 'test/examples-sv-xc7-2.test.js', 'test/examples-sv-xc7.test.js', 'test/examples.test.js', 'test/ice40-routed-vga.test.js', 'test/ice40-routed.test.js', 'test/lut-resynth.test.js',
   'test/nextpnr-size.test.js', 'test/nextpnr-xc7-cyinit.test.js', 'test/nextpnr-xc7-micro80.test.js',
   'test/open-flow-clocks-dcm.test.js', 'test/open-flow-clocks.test.js', 'test/open-flow-core.test.js', 'test/open-flow-features.test.js',
   'test/open-flow-io.test.js',
@@ -61,7 +62,7 @@ export const HEAVY = [
   'test/sim-model-par.test.js', 'test/sim-model-s6-micro80.test.js', 'test/sim-model-s6-vga-verilog.test.js',
   'test/sim-model-s6-vga.test.js', 'test/sim-model-s6.test.js',
   'test/synth-diff-fixtures.test.js', 'test/synth-diff.test.js', 'test/synth-fsm.test.js', 'test/synth-goal.test.js',
-  'test/synth-open-memories.test.js', 'test/synth-open.test.js', 'test/synth-quality.test.js',
+  'test/synth-open-2.test.js', 'test/synth-open-memories.test.js', 'test/synth-open.test.js', 'test/synth-quality.test.js',
   // (Verify's ABC on stopwatch and micro80: 30 s and 20 s here, past its 120 s check limit on a slow Windows runner, #4548)
   'test/verify-abc.test.js',
 ];
