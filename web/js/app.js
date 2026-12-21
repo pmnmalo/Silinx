@@ -719,11 +719,12 @@ export async function openFile(path, line, col) {
         return {
           lang,
           onActivate: () => setTimeout(() => d.editor?.refresh(), 0),
-          save: async () => {
+          save: async (opts) => {
             // (the HDL generated from a drawing is written by the drawing only, #1176)
             if (generated()) { setDirty(d, false); return; }
             const text = d.editor.getValue();
-            await api.writeFile(S.project.name, path, text);
+            // (over the text the editor had only, #9328; else the question which to keep comes)
+            if (!await (await import('./docs-written.js')).saveText(d, path, text, opts)) return { refused: true };
             // (only the text written is clean: an edit made meanwhile is saved next, see flushDoc)
             if (d.editor.getValue() === text) d.editor.markClean();
             setDirty(d, false);

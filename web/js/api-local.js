@@ -23,6 +23,7 @@ import { orderExamples, exampleName } from '../../core/examples.js';
 import { createZip, browserCodec, textOf } from '../../core/zip.js';
 import { GATE_LIMITS, gateEntries, gateMessages, gateZip } from '../../core/import-gate.js';
 import { isTrusted, markUntrusted, untrustedMessage } from '../../core/trust.js';
+import { ownTexts } from '../../core/text-tag.js';
 import { revisionedSaves } from '../../core/project-desc-merge.js';
 import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '../../core/project-rev.js';
 import { localSnapshots } from './snapshots-local.js';
@@ -74,6 +75,7 @@ async function giveCopyLocal(name, p) {
 const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)
 const saves = revisionedSaves(async (name, body, etag) => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); return { saved, etag: ops.etagOf(saved) }; });
+const own = ownTexts();   // (what this page wrote last, #9328)
 // the projects' versions (#5740: web/js/versions-local.js, loaded when first used; a write's automatic version too)
 let versionsMod = null;
 const versionsOf = async () => (versionsMod ||= (await import('./versions-local.js')).localVersions({ store: () => store, ops, snapshots: snapshotsOf }));
@@ -460,7 +462,8 @@ export const api = {
     }
   },
   readFileBytes: (name, path) => ops.readFileBytes(name, path),   // (a firmware's .elf, #5198)
-  writeFile: async (name, path, text, opts = {}) => (/^build\//.test(path) ? ops.writeFile(name, path, text, opts) : changedProject(name, await ops.writeFile(name, path, text, opts))),
+  writeFile: async (name, path, text, opts = {}) => (/^build\//.test(path) ? ops.writeFile(name, path, text, opts) : changedProject(name, own.note(name, path, await ops.writeFile(name, path, text, opts)))),
+  ownTag: own.of,
   deleteFile: async (name, path, opts) => changedProject(name, await ops.deleteFile(name, path, opts)),
   sources: name => ops.sources(name),
   devices: async () => getDeviceDb(),

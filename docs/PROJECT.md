@@ -938,6 +938,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
   changes of its own reloaded, one whose file was deleted closed;
 - a document with changes not saved yet asks *File Changed on Disk*: *Keep the Editor's* or *Load from Disk*; it is not
   saved from the moment the change is told until it is answered;
+- a text editor's save is written over the text its editor had only (#9328, `core/text-tag.js` saveOver, an `If-Match`):
+  a change the page was not told of yet is not written over, the same question comes, once; a page's own writes (a
+  command's, a rename's, a live shared project's), CRLF line ends and a byte order mark are no such change;
 - `silinx.json` changed by the page and outside is merged, the page's change winning where both changed the same thing
   (#4726); in the browser edition, one left not valid JSON outside is not written over, an ERROR saying so;
 - Silinx's own writes are never told.

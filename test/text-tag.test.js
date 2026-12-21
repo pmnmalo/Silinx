@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { textTag, changedMeanwhile } from '../core/text-tag.js';
+import { textTag, changedMeanwhile, changedUnder, ownTexts, saveOver } from '../core/text-tag.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
@@ -61,4 +61,78 @@ test('#5915 the browser edition\'s stores: the same precondition, refusal and ta
     await assert.rejects(ops.writeFile('Tag', 's.sys.json', 'three', { ifMatch: textTag('one') }), e => e.status === 412 && e.message === SAID && e.tag === textTag('two'));
     assert.equal(await ops.readFile('Tag', 's.sys.json'), 'two', `${store.kind}: kept`);
   }
+});
+
+test('#9328 changedUnder: another writer\'s change under an open editor; none for its own text, line ends, a byte order mark, this page\'s own write', () => {
+  const at = (now, o = {}) => changedUnder(now, { had: 'a\nb\n', text: 'a\nb\nmine\n', ...o });
+  assert.equal(at('a\nb\n'), false, 'as it was read');
+  assert.equal(at('a\r\nb\r\n'), false, 'a CRLF file, LF in the editor');
+  assert.equal(at('\uFEFFa\nb\n'), false, 'a byte order mark');
+  assert.equal(at('a\nb\nmine\n'), false, 'the text to save already there');
+  assert.equal(at('a\nb\ntheirs\n'), true);
+  assert.equal(at(null), true, 'deleted');
+  assert.equal(at(''), true, 'emptied');
+  assert.equal(at('command\n', { own: textTag('command\n') }), false, 'written by this page itself');
+  assert.equal(at('theirs\n', { own: textTag('command\n') }), true, 'another writer after it');
+});
+
+test('#9328 ownTexts: what the page wrote last in each file of each project', () => {
+  const own = ownTexts(), r = { ok: true, tag: textTag('x') };
+  assert.equal(own.of('P', 'a.vhd'), null);
+  assert.equal(own.note('P', 'a.vhd', r), r);
+  assert.equal(own.of('p', 'a.vhd'), textTag('x'), 'the project\'s name in any case, as its folder');
+  assert.equal(own.of('Q', 'a.vhd'), null);
+  own.note('P', 'a.vhd', undefined);
+  assert.equal(own.of('P', 'a.vhd'), textTag('x'));
+});
+
+// a file on a store with If-Match, as the local server and the browser edition have
+const fileOf = (text) => {
+  const f = { text, writes: 0, tag: null };
+  f.read = async () => f.text;
+  f.write = async (t, { ifMatch } = {}) => {
+    f.between?.();
+    const no = changedMeanwhile('a.vhd', f.text, ifMatch);
+    if (no) throw Object.assign(new Error(no), { status: 412 });
+    f.text = t; f.writes++;
+  };
+  f.save = (had, t, o = {}) => saveOver({ read: f.read, write: f.write, had, text: t, ...o });
+  return f;
+};
+
+test('#9328 saveOver: written over the text the editor had; another writer\'s change found, never written over', async () => {
+  let f = fileOf('a\r\nb\r\n');
+  assert.equal(await f.save('a\nb\n', 'mine\n'), null, 'a CRLF file');
+  assert.equal(f.text, 'mine\n');
+  f = fileOf('theirs\n');
+  assert.equal(await f.save('a\n', 'mine\n'), 'changed');
+  assert.deepEqual([f.text, f.writes], ['theirs\n', 0]);
+  f = fileOf(null);
+  assert.equal(await f.save('a\n', 'mine\n'), 'deleted');
+  assert.deepEqual([f.text, f.writes], [null, 0]);
+});
+
+test('#9328 saveOver: a change between the read and the write refused (412), kept too; asked again with keep', async () => {
+  const f = fileOf('a\n');
+  f.between = () => { f.text = 'theirs\n'; };
+  assert.equal(await f.save('a\n', 'mine\n'), 'changed');
+  assert.equal(f.text, 'theirs\n');
+  f.text = 'a\n';
+  assert.equal(await f.save('a\n', 'mine\n', { keep: true }), 'changed', 'a newer one than the one the user saw');
+  assert.equal(f.text, 'theirs\n');
+});
+
+test('#9328 saveOver: the user\'s choice writes over; this page\'s own write is no change; another error is the caller\'s', async () => {
+  let f = fileOf('theirs\n');
+  assert.equal(await f.save('a\n', 'mine\n', { keep: true }), null);
+  assert.equal(f.text, 'mine\n');
+  f = fileOf(null);
+  assert.equal(await f.save('a\n', 'mine\n', { keep: true }), null, 'written again');
+  assert.equal(f.text, 'mine\n');
+  f = fileOf('command\n');
+  assert.equal(await f.save('a\n', 'mine\n', { own: () => textTag('command\n') }), null);
+  assert.equal(f.text, 'mine\n');
+  f.read = async () => { throw new Error('offline'); };
+  await assert.rejects(f.save('mine\n', 'more\n'), /offline/);
+  assert.equal(f.text, 'mine\n');
 });

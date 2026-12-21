@@ -7,10 +7,27 @@
 import { api } from './api.js';
 import { S, activateDoc, closeDoc, openFile, setDirty } from './app.js';
 import { docsState } from './state-docs.js';
-import { textTag } from '/core/text-tag.js';
+import { saveOver, textTag } from '/core/text-tag.js';
+import { noticed } from './project-watch.js';
 
 // (a document's file: its path, or a drawing's in its id, as app.js's docPath)
 const docPath = d => d.path || (/^(file|sch|asm|tt|fsm|pn|circ|regs):/.test(String(d.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
+
+/** A text editor's save (#9328): `text` written over the text its editor had only, as a bench's is (#5915). Changed on the
+ *  disk by another program and not told yet: not written, told now, which to keep asked (web/js/project-watch.js). keep: the
+ *  user chose the editor's. Whether it was written. */
+export async function saveText(d, path, text, { keep = false } = {}) {
+  const name = S.project.name;
+  const found = await saveOver({
+    // (no file: deleted; any other error: the save's, tried again)
+    read: () => api.readFile(name, path).catch(e => { if (e.status === 404 || /^file '.*' not found$/.test(e.message)) return null; throw e; }),
+    write: (t, opts) => api.writeFile(name, path, t, opts),
+    own: () => api.ownTag?.(name, path) ?? null,
+    had: d.editor.cleanText(), text, keep,
+  });
+  if (found) noticed(name, path, found);
+  return !found;
+}
 
 /** The open documents of `paths` (a command's files) shown what is on disk now, those with no changes of their own. */
 export async function followWritten(paths) {

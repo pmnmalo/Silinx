@@ -363,8 +363,8 @@ function hookApi(project, doc, s) {
   const orig = { writeFile: api.writeFile, renameFile: api.renameFile, deleteFile: api.deleteFile, saveProject: api.saveProject };
   const mine = name => name === project;
   const drawn = path => [...s.drawn.keys()].some(d => d.path === path);
-  api.writeFile = async (name, path, text) => {
-    const r = await orig.writeFile(name, path, text);
+  api.writeFile = async (name, path, text, opts) => {
+    const r = await orig.writeFile(name, path, text, opts);
     if (mine(name)) {
       // (#5739: a bound text editor's save, its text read before an editor's change arrived: the document's text, which
       // has both, kept and written, never the save's over it)
