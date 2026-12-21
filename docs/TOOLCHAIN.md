@@ -358,6 +358,56 @@ The LUTs are nextpnr's count after packing (its TRELLIS_COMB, more than Yosys's 
 configuration, 45,060 bytes on the 1200HC and 191,836 on the 6900C, a block RAM's initial values adding to it (stopwatch
 47,392 and 194,168, micro80 48,558 and 195,334). Each build takes 1–4 s.
 
+The Lattice Nexus (#9212: CrossLink-NX, LIFCL; Certus-NX, LFD2NX) is measured, not yet a family of Silinx (phase 0 of
+its plan). `scripts/nexus-measure.mjs` takes each example's flat Verilog from the Silinx toolchain's synthesis (as a ULX3S
+project: its clock, 25 MHz) through Yosys's `synth_nexus`, nextpnr-nexus and Project Oxide's `prjoxide pack`, the last two
+from YoWASP's `@yowasp/nextpnr-nexus` 0.11.825 (a development dependency, 52 MB: nextpnr-nexus, prjoxide with its bit
+database built in, and one chip database, the LIFCL dies'). No Silinx build is needed: the browser edition's path would be
+the ECP5's, that package downloaded on first use. Its parts (`--list-devices`, every speed 7, 8 and 9, C and I): the
+LIFCL-40 (BG400, MG289, SG72, MG121, BG256), the LIFCL-17 (MG121, UWG72, SG72, BG256) and the Certus-NX's LFD2NX-40 (BG256,
+BG196, MG121); not the LFD2NX-17 nor the CertusPro-NX. gates builds on every one of their packages. Three things the
+measurement handles:
+
+- nextpnr-nexus places no port itself (`Found unconstrained IO …, these are currently unsupported`): each port is given a
+  pin of the package, from Project Oxide's database (prjoxide-db's `iodb.json`), clk a primary clock pin, the 3.3 V banks'
+  pins first (LVCMOS33; a high-performance bank's LVCMOS18H), each package's 33 pins tried with nextpnr-nexus, which
+  refuses a few as not general purpose (the LIFCL-17's and LFD2NX-40's D10 is JTAG_EN). A board's PDC is phase 1.
+- Yosys 0.71's `synth_lattice` ties a carry chain's feed-in CCU2's undriven CIN to 0 (`opt_expr -undriven`, a VLO), which
+  nextpnr-nexus 0.11.825 refuses (`CCU2 … CIN net … driven by non-CCU2 cell …`); upstream nextpnr cuts that CIN (a
+  CCU2 with INIT0 0xFFFF: a don't care) since August 2026, after YoWASP's release, and the measurement does the same on
+  the netlist (blinky: 5 cut, vga: 23).
+- nextpnr-nexus keeps a PDC's `create_clock` on the port's net, not past its input buffer, and times the design at its
+  default 12 MHz: the clock is given as `--freq` too, as the Cyclone V's.
+
+Each bitstream is read back by `prjoxide unpack` and packed again: the same bytes (its FASM is not compared with
+nextpnr's line by line: unpack names the routing by other pips and lists the defaults). Every example builds on the three
+parts with no warning (Yosys's, nextpnr's, prjoxide's), seeds 1 to 5 (180 builds), the board's 25 MHz met, each bitstream
+with its part's IDCODE (0x110f1043 the LIFCL-40, 0x010f0043 the LIFCL-17, 0x310f1043 the LFD2NX-40); the oscillator (OSCA)
+and the block RAM (DP16K, in an EBR) placed and packed too (`test/nexus-measure.test.js`). Not tested on a real board, nor
+compared with Lattice Radiant.
+
+| Example | Yosys: LUT4 / FF / CCU2 / RAM | LIFCL-40-9BG400C: LUTs, IOs | MHz (seeds 1–5) | LIFCL-17-8BG256C: MHz | LFD2NX-40-8BG256C: MHz |
+|---|---|---|---|---|---|
+| gates | 1 / 0 / 0 / – | 1 of 32256, 6 | – | – | – |
+| traffic | 85 / 56 / 22 / – | 165, 24 | 218–234 | 202–217 | 199–214 |
+| blinky | 84 / 92 / 35 / – | 183, 27 | 311–343 | 323–342 | 321–349 |
+| pong | 189 / 246 / 118 / – | 526, 27 | 233–260 | 223–238 | 221–237 |
+| stopwatch | 154 / 209 / 83 / 1 EBR | 377, 26 | 203–214 | 188–199 | 185–199 |
+| clock | 93 / 152 / 90 / – | 351, 27 | 273–293 | 265–275 | 261–273 |
+| vga | 60 / 56 / 121 / – | 323, 16 | 261–286 | 230–260 | 231–251 |
+| isqrt | 51 / 85 / 18 / – | 106, 23 | 306–368 | 263–312 | 286–330 |
+| uart | 105 / 134 / 39 / – | 233, 24 | 334–374 | 309–344 | 316–334 |
+| micro80 | 142 / 183 / 37 / 2 DPR16X4, 2 EBR | 314, 29 | 162–171 | 148–161 | 150–166 |
+| lock | 100 / 153 / 50 / – | 246, 28 | 277–284 | 226–270 | 252–264 |
+| selftest | 81 / 59 / 26 / – | 195, 33 | 308–353 | 292–332 | 301–345 |
+
+The LUTs are nextpnr's count after packing (its OXIDE_COMB, the carries two each); the same on the three parts (the
+LIFCL-17's of 13,824). The bitstream is the part's whole configuration, 807,832 bytes on the LIFCL-40 and the LFD2NX-40 and
+371,996 on the LIFCL-17, a block RAM's initial values adding to it (stopwatch 810,415, micro80 812,998). Each build takes
+3–6 s, about 1.7 GB of memory at most (micro80, the whole process: Silinx's synthesis, Yosys, nextpnr-nexus and prjoxide).
+The frequencies are nextpnr-nexus's own estimate, about three times the MachXO2's on the same designs: Radiant's timing
+of them is not known.
+
 The Cyclone V (#5377, `src/open-flow-mistral.js`) is the Silinx toolchain's first Intel family: Yosys's `synth_intel_alm -family cyclonev
 -nodsp`, then nextpnr-mistral on the Mistral project's database, its bitstream nextpnr-mistral's own `.rbf` (Mistral writes it). The
 package is Silinx's, `@silinx/nextpnr-mistral` (built in WebAssembly by nextpnr-spartan's `mistral.yml`, Mistral at a pinned commit,
