@@ -339,17 +339,23 @@ test('#3516 the Vivado run: the EDIF\'s Yosys commands, measure.tcl, run.sh; the
   // #3738: Vivado's link_design -top found no 'top' in netlist.edf (Project 1-68): the EDIF is read as <top>.edf
   assert.ok(!tcl.includes('read_edif netlist.edf'));
   assert.ok(!/synth_design|opt_design|write_bitstream|write_checkpoint/.test(tcl));
-  for (const f of OUTPUTS) assert.equal(tcl.includes(f), !f.startsWith('placement.'), f);
-  for (const f of OUTPUTS) assert.ok(measureTcl({ placement: true }).includes(f), f);
+  // (the routing's files: --routed's alone, #9216)
+  const routedOnly = ['routing.rpt', 'asked.txt', 'samepaths.rpt'];
+  for (const f of OUTPUTS) assert.equal(tcl.includes(f), !f.startsWith('placement.') && !routedOnly.includes(f), f);
+  for (const f of OUTPUTS) assert.equal(measureTcl({ placement: true }).includes(f), !routedOnly.includes(f), f);
+  for (const f of OUTPUTS) assert.ok(measureTcl({ routed: true }).includes(f), f);
   const sh = runSh();
   assert.match(sh, /timeout "\$T" vivado -mode batch -nojournal -notrace -log "\$R\/vivado.log" -source "\$W\/measure.tcl" -tclargs "\$D" "\$top" "\$part"/);
-  assert.match(sh, /for f in route\.rpt summary\.rpt paths\.rpt design\.sdf routes\.txt placement\.rpt placement\.xdc; do/);
+  assert.match(sh, /for f in route\.rpt summary\.rpt paths\.rpt design\.sdf routes\.txt placement\.rpt placement\.xdc routing\.rpt asked\.txt samepaths\.rpt; do/);
   assert.match(sh, /touch "\$W\/done"\n$/);
-  assert.deepEqual(BOARDS, { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1', 'arty-s7': 'xc7s50csga324-1', boolean: 'xc7s50csga324-1', urbana: 'xc7s50csga324-2' });
+  // (#9216: the Arty A7's, the Cmod A7's, the Zybo Z7's and the Arty Z7's too, their variants in their names)
+  assert.deepEqual(BOARDS, { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1', 'arty-s7': 'xc7s50csga324-1', boolean: 'xc7s50csga324-1', urbana: 'xc7s50csga324-2',
+    'arty-a7-35': 'xc7a35tcsg324-1', 'arty-a7-100': 'xc7a100tcsg324-1', 'cmod-a7': 'xc7a35tcpg236-1',
+    'zybo-z7-10': 'xc7z010clg400-1', 'zybo-z7-20': 'xc7z020clg400-1', 'arty-z7-10': 'xc7z010clg400-1', 'arty-z7-20': 'xc7z020clg400-1' });
   // (#6842: the Spartan-7's boards by --boards, the Urbana's -2; a board with no part refused)
   assert.deepEqual(selectDesigns(['blinky'], ['arty-s7', 'boolean', 'urbana']).map((d) => [d.id, d.part]),
     [['arty-s7-blinky', 'xc7s50csga324-1'], ['boolean-blinky', 'xc7s50csga324-1'], ['urbana-blinky', 'xc7s50csga324-2']]);
-  assert.throws(() => selectDesigns(['blinky'], ['cmod-a7']), /--boards: no 7-series board cmod-a7/);
+  assert.throws(() => selectDesigns(['blinky'], ['arty-a7']), /--boards: no 7-series board arty-a7/);
   assert.deepEqual(selectDesigns(['gates', 'blinky', 'pong'], ['basys3', 'nexys-a7'], '^(blinky|pong)$').map((d) => [d.id, d.part]),
     [['basys3-blinky', 'xc7a35tcpg236-1'], ['basys3-pong', 'xc7a35tcpg236-1'], ['nexys-a7-blinky', 'xc7a100tcsg324-1'], ['nexys-a7-pong', 'xc7a100tcsg324-1']]);
   assert.equal(selectDesigns(['gates', 'blinky'], ['basys3']).length, 2);

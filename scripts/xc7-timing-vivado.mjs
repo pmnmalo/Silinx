@@ -18,6 +18,12 @@
 //     place_design before it places only what nextpnr's placement did not give: the IO buffers at their pins, a carry
 //     chain nextpnr moved, a LUTRAM's parts); with --update its numbers go to each design's nextpnrPlacement, its own
 //     measurement (Vivado's placement, the fit) kept. A run's mode is kept for --collect.
+//   node scripts/xc7-timing-vivado.mjs --routed [--detach] [--boards …] [--filter …]   nextpnr's routed design timed by
+//     Vivado (#9216): its placement fixed as --placement fixes it, then each net's routing as nextpnr routed it
+//     (FIXED_ROUTE, scripts/xc7-timing-routed.mjs), route_design only for the nets nextpnr's routing could not give;
+//     Vivado's Fmax and nextpnr's critical paths timed by Vivado, against nextpnr's estimate of the same run (not the
+//     application's best of seeds); with --update its numbers go to each design's nextpnrRouting, and the comparison's
+//     table is printed (test/xc7-timing-routed.test.js checks the file)
 //   node scripts/xc7-timing-vivado.mjs --collect <run> [--update]   its results once it is done (else its progress); the
 //     run's folder on the host deleted only once --update has saved them
 //     --update: the numbers written to packages/silinx-fpga/research/xc7/vivado-timing.json (per board and example:
@@ -37,14 +43,21 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseSdf, parseTimingPaths, parseRoutes, connections, nextpnrPathSplit } from './xc7-timing-parse.mjs';
 import { cellSamples, cellStats, wireSamples, groupWires, fitMeasurement, MEASURED, FITTED } from './xc7-timing-fit.mjs';
+import { routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedTable } from './xc7-timing-routed.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-// (the Spartan-7's XC7S50 boards too, #6842: the Arty S7-50, the Boolean, the Urbana's -2; --boards names them, the default
-// runs the Basys 3 and the Nexys A7)
-export const BOARDS = { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1', 'arty-s7': 'xc7s50csga324-1', boolean: 'xc7s50csga324-1', urbana: 'xc7s50csga324-2' };
+// (the Spartan-7's XC7S50 boards too, #6842: the Arty S7-50, the Boolean, the Urbana's -2; the Arty A7's -35 and -100, the
+// Cmod A7-35T, the Zybo Z7's and the Arty Z7's -10 and -20, #9216: a board's variant in its name; --boards names them, the
+// default runs the Basys 3)
+export const BOARDS = { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1', 'arty-s7': 'xc7s50csga324-1', boolean: 'xc7s50csga324-1', urbana: 'xc7s50csga324-2',
+  'arty-a7-35': 'xc7a35tcsg324-1', 'arty-a7-100': 'xc7a100tcsg324-1', 'cmod-a7': 'xc7a35tcpg236-1',
+  'zybo-z7-10': 'xc7z010clg400-1', 'zybo-z7-20': 'xc7z020clg400-1', 'arty-z7-10': 'xc7z010clg400-1', 'arty-z7-20': 'xc7z020clg400-1' };
+/** The example's target of a board of BOARDS ({ board, variant }, examples-lib's): its board and its variant. */
+export const TARGETS = { 'arty-a7-35': { board: 'arty-a7', variant: '35' }, 'arty-a7-100': { board: 'arty-a7', variant: '100' }, 'cmod-a7': { board: 'cmod-a7', variant: '35' },
+  'zybo-z7-10': { board: 'zybo-z7', variant: '10' }, 'zybo-z7-20': { board: 'zybo-z7', variant: '20' }, 'arty-z7-10': { board: 'arty-z7', variant: '10' }, 'arty-z7-20': { board: 'arty-z7', variant: '20' } };
 const SETTINGS = ['/tools/Xilinx/*/Vivado/settings64.sh', '/tools/Xilinx/Vivado/*/settings64.sh', '/opt/Xilinx/*/Vivado/settings64.sh', '/opt/Xilinx/Vivado/*/settings64.sh'];
 /** The files measure.tcl writes in a design's folder, moved to its results. */
-export const OUTPUTS = ['route.rpt', 'summary.rpt', 'paths.rpt', 'design.sdf', 'routes.txt', 'placement.rpt', 'placement.xdc'];
+export const OUTPUTS = ['route.rpt', 'summary.rpt', 'paths.rpt', 'design.sdf', 'routes.txt', 'placement.rpt', 'placement.xdc', 'routing.rpt', 'asked.txt', 'samepaths.rpt'];
 
 /** Yosys's commands that write Silinx's netlist (netlist.json, the open flow's) as the EDIF Vivado reads (netlist.edf):
  *  the Xilinx cells' library read first (their ports' directions), unused library cells and scope cells left out. */
@@ -131,8 +144,11 @@ export function placementCounts(text) {
 
 /** measure.tcl: a design's netlist (netlist.edf, its constraints netlist.xdc) placed and routed by Vivado, and its timing
  *  written: route.rpt, summary.rpt (the Fmax), paths.rpt (the worst paths, each element), design.sdf (slow corner), and
- *  routes.txt (each routed net's driver, sinks and PIPs by their nodes; each LUT input's bel pin: parseRoutes's). */
-export function measureTcl({ paths = 100, placement = false } = {}) {
+ *  routes.txt (each routed net's driver, sinks and PIPs by their nodes; each LUT input's bel pin: parseRoutes's). With
+ *  routed (#9216, nextpnr's placement too): nextpnr's routing fixed after place_design (routing.rpt, asked.txt), and
+ *  nextpnr's critical paths timed (samepaths.rpt). */
+export function measureTcl({ paths = 100, placement = false, routed = false } = {}) {
+  placement ||= routed;
   return `# Generated by Silinx (#3516, scripts/xc7-timing-vivado.mjs): Silinx's netlist placed and routed by Vivado, its timing written.
 #   vivado -mode batch -source measure.tcl -tclargs <design folder> <top> <part>
 lassign $argv dir top part
@@ -144,12 +160,11 @@ read_edif $top.edf
 read_xdc netlist.xdc
 link_design -top $top -part $part
 ${placement ? PLACEMENT_TCL : ''}place_design
-route_design
-report_route_status -file route.rpt
+${routed ? `${ROUTING_TCL}${ROUTE_TCL}` : 'route_design\n'}report_route_status -file route.rpt
 report_timing_summary -max_paths 1 -report_unconstrained -file summary.rpt
 report_timing -delay_type max -max_paths ${Number(paths)} -nworst 1 -unique_pins -input_pins -sort_by slack -file paths.rpt
 write_sdf -force -process_corner slow -mode timesim design.sdf
-# a cell pin's node: its site pin's (none inside a site)
+${routed ? SAME_PATHS_TCL : ''}# a cell pin's node: its site pin's (none inside a site)
 proc nodeOf {pin} {
   set sp [get_site_pins -quiet -of_objects $pin]
   if {[llength $sp] == 0} { return "" }
@@ -215,12 +230,14 @@ export function nameFilter(filter) {
 export function selectDesigns(examples, boards, filter) {
   const keep = filter ? nameFilter(filter) : () => true;
   for (const b of boards) if (!BOARDS[b]) throw new Error(`--boards: no 7-series board ${b} (${Object.keys(BOARDS).join(', ')})`);
-  return boards.flatMap((board) => examples.filter(keep).map((name) => ({ id: `${board}-${name}`, board, name, part: BOARDS[board] })));
+  return boards.flatMap((board) => examples.filter(keep).map((name) => ({ id: `${board}-${name}`, board, name, part: BOARDS[board], target: TARGETS[board] || { board } })));
 }
 
 /** A design's results (its folder: status.txt and measure.tcl's files) as numbers: { status, vivado: { fmaxMHz,
- *  minPeriodNs, wnsNs, logicNs, routeNs, levels }, cells, wires, placement? } (cells: the cells' statistics; wires: the
- *  routes' groups; placement: on nextpnr's placement, placementCounts'), or { status, error } when Vivado failed. read(file) -> its text or ''. */
+ *  minPeriodNs, wnsNs, logicNs, routeNs, levels }, cells, wires, placement?, routing?, samePaths? } (cells: the cells'
+ *  statistics; wires: the routes' groups; placement: on nextpnr's placement, placementCounts'; routing: on nextpnr's
+ *  routing, routingCounts' and routesKept's; samePaths: samePathNumbers'), or { status, error } when Vivado failed.
+ *  read(file) -> its text or ''. */
 export function designNumbers(read, parseSummary) {
   const status = /vivado (\d+)/.exec(read('status.txt'))?.[1] ?? null;
   if (status !== '0') return { status, error: `Vivado ${status === null ? 'did not run' : `exited with ${status}`}` };
@@ -230,12 +247,16 @@ export function designNumbers(read, parseSummary) {
   const routes = parseRoutes(read('routes.txt'));
   const conns = routes.nets.flatMap(connections);
   const placement = placementCounts(read('placement.rpt'));
+  const routing = routingCounts(read('routing.rpt'));
+  const samePaths = read('samepaths.rpt') ? samePathNumbers(read('samepaths.rpt'), parseTimingPaths) : null;
   return {
     status,
     vivado: { fmaxMHz: sum.maxFreqMHz, minPeriodNs: sum.minPeriodNs, wnsNs: sum.wnsNs, logicNs: worst?.logicNs ?? null, routeNs: worst?.routeNs ?? null, levels: worst?.levels ?? null },
     cells: cellStats(cellSamples(sdf, routes.lutPins)),
     wires: groupWires(wireSamples(sdf, conns)),
     ...(placement && { placement }),
+    ...(routing && { routing: { ...routing, ...routesKept(read('asked.txt'), routes) } }),
+    ...(samePaths && { samePaths }),
   };
 }
 
@@ -254,15 +275,20 @@ export const keepsRun = (args) => !args.includes('--update');
 /** The measurement file's content with a run's designs ({ id: { board, name, vivado, nextpnr, cells, wires } }) put in
  *  (each board's examples sorted; a design measured again replaced). With placement (--placement, #3803), Vivado's run on
  *  nextpnr's placement: only the design's nextpnrPlacement { vivado, nextpnr, sameNetlist, placement } replaced, its own
- *  measurement (Vivado's placement, the fit's numbers) kept; a design measured again keeps its nextpnrPlacement. */
-export function mergeMeasurement(old, designs, { image, placement = false }) {
+ *  measurement (Vivado's placement, the fit's numbers) kept; a design measured again keeps its nextpnrPlacement. With
+ *  routed (--routed, #9216), Vivado on nextpnr's routing: only its nextpnrRouting { vivado, nextpnr (the same run's),
+ *  sameNetlist, placement, routing, samePaths } replaced, the same way. */
+export function mergeMeasurement(old, designs, { image, placement = false, routed = false }) {
   const examples = structuredClone(old?.examples || {});
   for (const d of Object.values(designs)) {
     if (d.error) continue;
     const was = (examples[d.board] ||= {})[d.name] || {};
-    examples[d.board][d.name] = placement
-      ? { ...was, nextpnrPlacement: { vivado: d.vivado, nextpnr: d.nextpnr ?? null, sameNetlist: d.sameNetlist ?? null, placement: d.placement ?? null } }
-      : { vivado: d.vivado, nextpnr: d.nextpnr ?? null, sameNetlist: d.sameNetlist ?? null, cells: d.cells, wires: d.wires, ...(was.nextpnrPlacement && { nextpnrPlacement: was.nextpnrPlacement }) };
+    examples[d.board][d.name] = routed
+      ? { ...was, nextpnrRouting: { vivado: d.vivado, nextpnr: d.nextpnr ?? null, sameNetlist: d.sameNetlist ?? null, placement: d.placement ?? null, routing: d.routing ?? null, samePaths: d.samePaths ?? null } }
+      : placement
+        ? { ...was, nextpnrPlacement: { vivado: d.vivado, nextpnr: d.nextpnr ?? null, sameNetlist: d.sameNetlist ?? null, placement: d.placement ?? null } }
+        : { vivado: d.vivado, nextpnr: d.nextpnr ?? null, sameNetlist: d.sameNetlist ?? null, cells: d.cells, wires: d.wires,
+          ...(was.nextpnrPlacement && { nextpnrPlacement: was.nextpnrPlacement }), ...(was.nextpnrRouting && { nextpnrRouting: was.nextpnrRouting }) };
   }
   const sorted = Object.fromEntries(Object.keys(examples).sort().map((b) => [b, Object.fromEntries(Object.keys(examples[b]).sort().map((n) => [n, examples[b][n]]))]));
   return { issue: 3516, vivado: '2025.2', image, units: { delays: 'ps', fmax: 'MHz', paths: 'ns' }, examples: sorted };
@@ -275,7 +301,7 @@ async function openFlow(d, into, steps) {
   const { exampleProject } = await import('../test/examples-lib.mjs');
   const { runOpenImplementation } = await import('../server/open-flow.js');
   fs.mkdirSync(into, { recursive: true });
-  const { dir, project } = exampleProject(d.name, { board: d.board }, into);
+  const { dir, project } = exampleProject(d.name, d.target || { board: d.board }, into);
   const lines = [];
   const job = { log: (l) => lines.push(l), result: null, cancelled: false, procs: new Set() };
   const r = await runOpenImplementation(job, { project, projectDir: dir, steps });
@@ -287,8 +313,9 @@ async function openFlow(d, into, steps) {
 /** nextpnr's placement of a design's netlist (f: openFlow's) as placement.txt in folder D (#3803): nextpnr run as the open
  *  flow runs it (xc7ParArgs, the server's router, seed 1: the placement nextpnrNumbers times; its BSCANE2s as
  *  xc7BscanCells gives them), its design written
- *  (--write). -> { cells: placed, left: placementLines' } */
-async function writePlacement(d, f, D) {
+ *  (--write). With routed (#9216), its routing too (routing.txt), its critical paths (samepaths.txt) and this run's
+ *  numbers (run: nextpnrRun's). -> { cells: placed, left: placementLines', routes?, routesLeft?, run?, paths? } */
+async function writePlacement(d, f, D, { routed = false } = {}) {
   const { nextpnrXc7Node } = await import('../packages/silinx-fpga/src/node.js');
   const { xc7ParArgs, nextpnrXdc, portBits, xc7BscanCells } = await import('../packages/silinx-fpga/src/index.js');
   const { readXdc } = await import('../packages/silinx-fpga/src/parts.js');
@@ -299,20 +326,26 @@ async function writePlacement(d, f, D) {
   const cells = Object.keys((Object.values(JSON.parse(f.netlist).modules).find((m) => m.attributes?.top) || { cells: {} }).cells);
   const p = placementLines(new TextDecoder().decode(out['routed.json']), cells);
   fs.writeFileSync(path.join(D, 'placement.txt'), p.text);
-  return { cells: p.lines.length, left: p.left };
+  if (!routed) return { cells: p.lines.length, left: p.left };
+  const r = routingLines(new TextDecoder().decode(out['routed.json']));
+  const report = JSON.parse(new TextDecoder().decode(out['report.json']));
+  const s = samePathLines(report);
+  fs.writeFileSync(path.join(D, 'routing.txt'), r.text);
+  fs.writeFileSync(path.join(D, 'samepaths.txt'), s.text);
+  return { cells: p.lines.length, left: p.left, routes: r.nets.length, routesLeft: r.left, run: nextpnrRun(report, nextpnrPathSplit(report)), paths: s.paths };
 }
 
 /** What Vivado reads of a design ({ board, name }), written in folder D: its netlist (the open flow's synthesis, the
  *  projects made in into) as netlist.edf, its constraints as netlist.xdc; with placement, nextpnr's placement
  *  (placement.txt). -> { top, netlist: the JSON's hash, placed? } */
-async function prepareDesign(d, into, D, { placement = false } = {}) {
+async function prepareDesign(d, into, D, { placement = false, routed = false } = {}) {
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
   const f = await openFlow(d, into, ['synth', 'translate']);
   const out = await yosysNode(['-q', '-p', edifScript(f.top)], { 'netlist.json': f.netlist });
   fs.mkdirSync(D, { recursive: true });
   fs.writeFileSync(path.join(D, 'netlist.edf'), out['netlist.edf']);
   fs.copyFileSync(path.join(f.dir, f.project.constraints), path.join(D, 'netlist.xdc'));
-  const placed = placement ? await writePlacement(d, f, D) : null;
+  const placed = placement || routed ? await writePlacement(d, f, D, { routed }) : null;
   fs.rmSync(f.dir, { recursive: true, force: true });
   return { top: f.top, netlist: sha(f.netlist), ...(placed && { placed }) };
 }
@@ -372,17 +405,18 @@ async function main() {
       const busy = local ? [] : jobContainers(ssh("docker ps --format '{{.Image}}\t{{.Names}}'"), IMAGE);
       if (busy.length) { console.error(`another job is running on the host (${busy.join(', ')}): Vivado runs alone there, wait for it`); process.exit(4); }
       // each design's netlist (the open flow's synthesis) as an EDIF, its constraints, in the work folder
-      // (--placement: nextpnr's placement too, fixed in Vivado, #3803)
-      const placement = a.includes('--placement'), list = [];
+      // (--placement: nextpnr's placement too, fixed in Vivado, #3803; --routed: its routing too, #9216)
+      const routed = a.includes('--routed'), placement = routed || a.includes('--placement'), list = [];
+      const counts = (o) => Object.entries(o).map(([t, n]) => `${n} ${t}`).join(', ') || 'none';
       for (const d of designs) {
-        Object.assign(d, await prepareDesign(d, projects, path.join(work, 'designs', d.id), { placement }));
+        Object.assign(d, await prepareDesign(d, projects, path.join(work, 'designs', d.id), { placement, routed }));
         list.push(`${d.id} ${d.top} ${d.part}`);
-        console.log(`${d.id}: netlist of <${d.top}> written for Vivado${d.placed ? `, nextpnr's placement of ${d.placed.cells} cells (left to Vivado: ${Object.entries(d.placed.left).map(([t, n]) => `${n} ${t}`).join(', ') || 'none'})` : ''}`);
+        console.log(`${d.id}: netlist of <${d.top}> written for Vivado${d.placed ? `, nextpnr's placement of ${d.placed.cells} cells (left to Vivado: ${counts(d.placed.left)})` : ''}${d.placed?.run ? `, its routing of ${d.placed.routes} nets (left to Vivado: ${counts(d.placed.routesLeft)}), nextpnr ${d.placed.run.fmaxMHz ?? '-'} MHz` : ''}`);
       }
-      meta = { image: IMAGE, placement, designs: Object.fromEntries(designs.map((d) => [d.id, d])) };
+      meta = { image: IMAGE, placement, routed, designs: Object.fromEntries(designs.map((d) => [d.id, d])) };
       fs.writeFileSync(path.join(work, 'designs.txt'), `${list.join('\n')}\n`);
       fs.writeFileSync(path.join(work, 'silinx.json'), JSON.stringify(meta, null, 2));
-      fs.writeFileSync(path.join(work, 'measure.tcl'), measureTcl({ placement }));
+      fs.writeFileSync(path.join(work, 'measure.tcl'), measureTcl({ placement, routed }));
       fs.writeFileSync(path.join(work, 'run.sh'), runSh());
       fs.rmSync(projects, { recursive: true, force: true });
       if (local) run('docker', [...docker, '-v', `${work}:/w`, IMAGE, 'bash', '/w/run.sh', '/w']);
@@ -406,6 +440,8 @@ async function main() {
     const npFile = path.join(work, 'nextpnr.json');
     const nextpnr = fs.existsSync(npFile) ? JSON.parse(fs.readFileSync(npFile, 'utf8')) : {};
     for (const d of Object.values(meta.designs)) {
+      // (--routed: the numbers of the run Vivado has, not the application's best of seeds)
+      if (meta.routed && d.placed?.run) nextpnr[d.id] = { netlist: d.netlist, ...d.placed.run };
       if (nextpnr[d.id]) continue;
       nextpnr[d.id] = await nextpnrNumbers(d, projects);
       fs.writeFileSync(npFile, JSON.stringify(nextpnr, null, 2));
@@ -424,16 +460,19 @@ async function main() {
       const read = (f) => (fs.existsSync(path.join(R, f)) ? fs.readFileSync(path.join(R, f), 'utf8') : '');
       results[d.id] = { ...d, ...designNumbers(read, parseTimingSummary), nextpnr: nextpnr[d.id], sameNetlist: nextpnr[d.id]?.netlist === d.netlist };
       const r = results[d.id];
+      if (r.samePaths) r.samePaths = r.samePaths.map((p, i) => ({ ...p, ...d.placed?.paths?.[i] }));
+      if (r.routing) r.routing.left = d.placed?.routesLeft ?? null;
       const p = r.placement;
-      console.log(`${d.id.padEnd(22)} ${r.error ? r.error : `Vivado ${r.vivado.fmaxMHz ?? '-'} MHz${meta.placement ? ' on nextpnr\'s placement' : ''}, nextpnr ${r.nextpnr?.fmaxMHz ?? '-'} MHz, ${r.wires.reduce((s, g) => s + g.n, 0)} connections${p ? `; ${p.fixed} cells fixed, ${p.missing + p.nosite + p.failed} not (MISSING ${p.missing}, NOSITE ${p.nosite}, FAILED ${p.failed}: placement.rpt), ${p.unplaced} left to place_design` : ''}`}`);
+      console.log(`${d.id.padEnd(22)} ${r.error ? r.error : `Vivado ${r.vivado.fmaxMHz ?? '-'} MHz${meta.placement ? ' on nextpnr\'s placement' : ''}, nextpnr ${r.nextpnr?.fmaxMHz ?? '-'} MHz, ${r.wires.reduce((s, g) => s + g.n, 0)} connections${p ? `; ${p.fixed} cells fixed, ${p.missing + p.nosite + p.failed} not (MISSING ${p.missing}, NOSITE ${p.nosite}, FAILED ${p.failed}: placement.rpt), ${p.unplaced} left to place_design` : ''}${r.routing ? `; ${r.routing.fixed} nets' routes fixed (FAILED ${r.routing.failed}, UNMAPPED ${r.routing.unmapped}: routing.rpt), ${r.routing.kept} kept, ${r.routing.same} routed as asked${r.routing.fallback ? `, FALLBACK: ${r.routing.fallback}` : ''}` : ''}`}`);
     }
     if (a.includes('--update')) {
       const old = fs.existsSync(MEASURED) ? JSON.parse(fs.readFileSync(MEASURED, 'utf8')) : null;
-      const m = mergeMeasurement(old, results, { image: meta.image, placement: !!meta.placement });
+      const m = mergeMeasurement(old, results, { image: meta.image, placement: !!meta.placement, routed: !!meta.routed });
       fs.mkdirSync(path.dirname(MEASURED), { recursive: true });
       fs.writeFileSync(MEASURED, `${JSON.stringify(m, null, 1)}\n`);
       fs.writeFileSync(FITTED, `${JSON.stringify(fitMeasurement(m), null, 2)}\n`);
       console.log(`${path.relative(ROOT, MEASURED)} and ${path.relative(ROOT, FITTED)} updated (${Object.keys(results).length} designs)`);
+      if (meta.routed) console.log(`\n${routedTable(m)}`);
     }
     if (collect) {
       if (keepsRun(a)) console.log(`${collect}: its results kept on the host; save them with: node scripts/xc7-timing-vivado.mjs --collect ${collect} --update`);

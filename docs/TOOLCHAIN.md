@@ -298,6 +298,18 @@ not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 | Urbana | lock-fpga | 106 (+76) | 105 | 116 | 161 / 166 | 79 / 69 | 164 | 191 | 231 | RTSTAT-10 | ok |
 <!-- xc7-vivado-comparison: end -->
 
+These ratios compare nextpnr's estimate of its own placement with Vivado's timing of Vivado's placement: they mix the two
+placements' quality with the two timing models'. How far nextpnr's estimate is from Vivado's on the **same** placed and
+routed design is measured apart (#9216): `scripts/xc7-timing-vivado.mjs --routed` fixes nextpnr's placement in Vivado (as
+`--placement` does, #3803), then each net's routing as nextpnr routed it (its PIPs as Vivado's `FIXED_ROUTE`, the nodes found
+from Project X-Ray's tile wires, the net from its driver's site pin), lets `route_design` route only what nextpnr's routing
+could not give (the constants' nets, a route through a LUT or a flip-flop, a route Vivado refuses: counted), and times the
+result: its Fmax and nextpnr's critical path of each clock between the same two cells, against nextpnr's estimate of that
+very run (seed 1, not the application's best of seeds). The boards: those above, the Arty A7's -35 and -100, the Cmod A7-35T,
+the Zybo Z7's and the Arty Z7's -10 and -20. Its numbers go to `packages/silinx-fpga/research/xc7/vivado-timing.json`
+(each design's `nextpnrRouting`), checked by `test/xc7-timing-routed.test.js`, which skips until they are recorded; until
+then the 7-series' timing remains nextpnr's estimate, its error on its own designs not yet measured.
+
 The MachXO2 and the MachXO3 are families of the Silinx toolchain (#6184, `src/open-flow-machxo2.js`): Yosys's `synth_lattice
 -family xo2` (`xo3`), nextpnr-machxo2 and ecppack from YoWASP's `@yowasp/nextpnr-machxo2` (an optional dependency, downloaded on
 first use, 38 MB), their constraints LPF. Their parts are those of its two chip databases, the 1200 and the 6900 dies, with the

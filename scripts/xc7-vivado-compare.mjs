@@ -243,7 +243,7 @@ async function prepareDesign(d, into, D) {
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
   const lines = [];
   const job = { log: (l) => lines.push(l), result: null, cancelled: false, procs: new Set() };
-  const o = exampleProject(d.name, { board: d.board }, path.join(into, 'open'));
+  const o = exampleProject(d.name, d.target || { board: d.board }, path.join(into, 'open'));
   const r = await runOpenImplementation(job, { project: o.project, projectDir: o.dir, steps: ['synth', 'translate', 'par', 'trce', 'bitgen'] });
   const netlist = fs.readFileSync(path.join(o.dir, r.reports.files.netlist), 'utf8');
   const top = Object.entries(JSON.parse(netlist).modules).find(([, m]) => m.attributes?.top)?.[0] || o.project.top;
@@ -254,7 +254,7 @@ async function prepareDesign(d, into, D) {
   const ports = JSON.parse(netlist).modules[top].ports;
   fs.writeFileSync(path.join(D, 'net', 'netlist.xdc'), netlistXdc(fs.readFileSync(path.join(o.dir, o.project.constraints), 'utf8'), ports));
   fs.writeFileSync(path.join(D, 'net', 'props.tcl'), `${configProperties(board).map(([p, v]) => `set_property ${p} ${v} [current_design]`).join('\n')}\n`);
-  const v = exampleProject(d.name, { board: d.board }, path.join(into, 'vivado'));
+  const v = exampleProject(d.name, d.target || { board: d.board }, path.join(into, 'vivado'));
   const gen = await generateVivadoBuild(v.project, v.dir, { board });
   fs.cpSync(gen.buildDir, path.join(D, 'hdl'), { recursive: true });
   // (Silinx's .bit, for write_cfgmem)
