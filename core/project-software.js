@@ -80,7 +80,8 @@ export function detectProject(paths, software = null, { silinxProject = true } =
   return { software: s.id, path: pf.path, found: `${s.label} project: ${base(pf.path)}${notes.length ? ` (${notes.join('; ')})` : ''}` };
 }
 
-// ISE's own outputs, which no import takes (#8849): an ISE import leaves out server/impl-routes.js ISE_OUTPUT (and the
+// ISE's own outputs, which no import takes (#8849): an ISE import leaves out ISE_OUTPUT (and the
 // browser edition the same), a Silinx project's import only these, ISE's alone: ISE_OUTPUT also takes files a Silinx
 // project may hold (an iCE40's .pcf, a .xml, a .html, a .bin memory, a .log, a .ini)
 export const ISE_ONLY_OUTPUT = /(^|\/)(_ngo|xst|iseconfig|_xmsgs|isim|xlnx_auto_0_xdb|planAhead_run_\d+)\/|\.(ngc|ngd|ncd|ngr|ngm|bld|mrp|par|pad|twr|twx|xpi|unroutes|bgn|drc|syr|lso|xrpt|xwbt|ptwx|cmd_log|stx|gise|wdb|xmsgs|xreport)$/i;
+export const ISE_OUTPUT = /(^|\/)(build|_ngo|xst|iseconfig|_xmsgs|isim|xlnx_auto_0_xdb|planAhead_run_\d+|\.Xil)\/|\.(ngc|ngd|ncd|ngr|ngm|pcf|bld|map|mrp|par|pad|twr|twx|xpi|unroutes|bgn|drc|bit|bin|mcs|prm|syr|lso|xrpt|xwbt|ptwx|cmd_log|stx|gise|wdb|exe|log|xmsgs|prj|cmd|ini|xreport|html|xml|vhf)$|(^|\/)\./i;

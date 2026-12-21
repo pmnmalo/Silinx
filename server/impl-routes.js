@@ -32,6 +32,7 @@ import { iseOnlyDevice, iseOnlyMessage } from '../core/family-profile.js';
 import { normalizePath } from '../core/import-gate.js';
 import { foldName } from '../core/fold-name.js';
 import { defaultUcf } from '../core/import-source.js';
+import { ISE_OUTPUT } from '../core/project-software.js';
 import { familyProfile } from '../core/family-profile.js';
 import { checkBody, pathFree, IMPLEMENT_BODY, CAPTURE_BODY, FIRMWARE_BODY, TRY_C_BODY, PS_BODY, PROGRAM_SYSTEM_BODY, IDENTIFY_BODY, BOARD_SERIAL_BODY } from './http-errors.js';
 
@@ -488,7 +489,7 @@ export async function importXiseProject(P, name, xiseText, provided) {
 // (an ISE project's import leaves these out; a Silinx project's only ISE's own outputs, a narrower list, since this one
 // also takes files a Silinx project may hold, an iCE40's .pcf, a .xml, a .html, a .bin, a .log: core/project-software.js
 // ISE_ONLY_OUTPUT, #8849)
-export const ISE_OUTPUT = /(^|\/)(build|_ngo|xst|iseconfig|_xmsgs|isim|xlnx_auto_0_xdb|planAhead_run_\d+|\.Xil)\/|\.(ngc|ngd|ncd|ngr|ngm|pcf|bld|map|mrp|par|pad|twr|twx|xpi|unroutes|bgn|drc|bit|bin|mcs|prm|syr|lso|xrpt|xwbt|ptwx|cmd_log|stx|gise|wdb|exe|log|xmsgs|prj|cmd|ini|xreport|html|xml|vhf)$|(^|\/)\./i;
+export { ISE_OUTPUT };   // (core/project-software.js, the browser edition's import too, #9322)
 
 // inflate stops at the entry's declared size (core/zip.js: a zip bomb is refused, not inflated)
 export const NODE_CODEC = { deflate: d => zlib.deflateRawSync(d), inflate: (d, limit) => zlib.inflateRawSync(d, limit === undefined ? {} : { maxOutputLength: Math.max(1, limit) }) };

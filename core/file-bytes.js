@@ -34,3 +34,11 @@ export function bytesBeside(text, bytes) {
   const read = textOfBytes(bytes);
   return read === text || read === `\ufeff${text}` ? bytes : null;   // (a byte order mark, which a page's read leaves out)
 }
+
+/** A file of an import whose `text` (its `bytes` decoded) does not give the same bytes back (#9322): `bytes`, those to
+ *  write in a folder; `binary`, no text can stand for it, in a storage that keeps text only (a text kind's file in
+ *  another encoding has its text, its bytes replaced, as the import gate says). null: its text is enough. */
+export function importedBytes({ data, kind, text }) {
+  const exact = exactText(data);
+  return exact === text ? null : { bytes: data, binary: exact === null && kind === 'opaque' };
+}

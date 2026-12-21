@@ -14,7 +14,7 @@ import { constraintsExtOf } from '../../packages/silinx-fpga/src/parts.js';
 import { topForBoard } from '../../core/board-generics.js';
 import { resolveBoard } from '../../core/devices.js';
 import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText, isDefaultConstraints } from '../../core/project-defaults.js';
-import { ISE_ONLY_OUTPUT, describesFiles, projectFile, silinxJsonOf } from '../../core/project-software.js';
+import { ISE_ONLY_OUTPUT, ISE_OUTPUT, describesFiles, projectFile, silinxJsonOf } from '../../core/project-software.js';
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
@@ -58,7 +58,8 @@ import { downgradeRefusal, migratingWrite, newerProjectRefusal } from '../../cor
 import { versionField } from '../../core/doc-envelope.js';
 import { changedMeanwhile, textTag } from '../../core/text-tag.js';
 import { folderWatch, listed, outsideChanges, revisions, sameText } from './folder-watch.js';
-import { migrateProject, olderProject, parseDescription, sameDescription } from '../../core/project-json.js';
+import { captureOf, migrateProject, olderProject, parseDescription, sameDescription, unknownFields } from '../../core/project-json.js';
+import { importedBytes } from '../../core/file-bytes.js';
 import { newDeviceFolder } from '../../core/import-source.js';
 
 export const NAME_RE = PROJECT_NAME_RE;   // (core/project-name.js, #3538)
@@ -105,14 +106,14 @@ const str = (v, dflt = '') => (typeof v === 'string' ? v : dflt);
  * An imported project description (a zip's or a bundle's silinx.json) in the shape the app relies
  * on, as normalizeDoc / normalizeModel do for the drawings (#483): `files` an array of
  * { path, lang, role, vhdlStandard? } with paths inside the project, strings for `top` / `simTop` / `constraints`,
- * the known `device` fields, objects for `stimuli` / `impl`. Anything else is dropped, and what the
- * user would miss (a file, the constraints) is said in `warnings`. Returns { json, warnings }.
+ * the known `device` fields, objects for `stimuli` / `impl`. A field in another shape is dropped, and what the
+ * user would miss (a file, the constraints, the capture) is said in `warnings`; one it does not know is kept (#9331). Returns { json, warnings }.
  */
 export function normalizeProjectJson(saved, name) {
   const warnings = [];
   const base = emptyProjectJson(name);
   if (!plain(saved)) return { json: base, warnings: [`${PROJECT_FILE} is not a project description: an empty project`] };
-  const json = { ...base, name };
+  const json = { ...unknownFields(saved), ...base, name };
   const dev = plain(saved.device) ? saved.device : {};
   json.device = { family: str(dev.family, DEFAULT_DEVICE.family), part: str(dev.part, DEFAULT_DEVICE.part), package: str(dev.package, DEFAULT_DEVICE.package), speed: str(dev.speed, DEFAULT_DEVICE.speed) };
   json.board = typeof saved.board === 'string' ? saved.board : null;
@@ -152,6 +153,8 @@ export function normalizeProjectJson(saved, name) {
   if (plain(saved.sourceLanguage)) json.sourceLanguage = saved.sourceLanguage;
   if (plain(saved.system)) json.system = saved.system;   // (a System's Simulation and Emulation Properties, #5581, #5612, #6077)
   if (typeof saved.synthTool === 'string') json.synthTool = saved.synthTool;
+  if (captureOf(saved.capture)) json.capture = saved.capture;
+  else if (saved.capture != null) warnings.push(`${PROJECT_FILE}: capture dropped: not a logic analyzer's settings`);
   // (its profile, #5440, written whichever it is, #5907; a design and simulation project has no board, #3780; a System
   // project of before #5440, kind system, none; one since, none unless it has a top, or is a processor board's: #5756, #5883)
   // (format 6, #7925: what it is read from its bench; a description of before's profile or kind kept as it says it, read
@@ -177,12 +180,11 @@ export function normalizeProjectJson(saved, name) {
  * project (#483): a .xise (an ISE project, read by `xiseProject(name, text, files)`) or a silinx.json (a Silinx
  * export) at its root; every other file keeps its path, skipped with a warning when it would leave the project;
  * build/ is never imported. Returns { json, files, warnings, missing, ancestor } (missing: the files silinx.json lists
- * that the zip has not; the gate's refusals first in the warnings; ancestor: the text of a copy's ANCESTOR_FILE, or
+ * that the zip has not; bytes: those of the files text cannot hold, a binary one left out unless `binary`, #9322; the gate's refusals first in the warnings; ancestor: the text of a copy's ANCESTOR_FILE, or
  * null, #4205), not stored.
  */
-export function projectFromZip(name, gated, { xiseProject, textOf }) {
-  const entries = requireGated(gated, 'projectFromZip').map(f => ({ ...f, text: f.text ?? textOf(f) }));
-  textOf = e => e.text;
+export function projectFromZip(name, gated, { xiseProject, textOf, binary = true }) {
+  const entries = requireGated(gated, 'projectFromZip').map(f => ({ ...f, text: f.text ?? textOf(f) })); textOf = e => e.text;
   // (its silinx.json describing its own files, else its .xise, a silinx.json of settings taken with it, #8837, #8849:
   // core/project-software.js projectFile, as the server's import)
   const pjAny = entries.find(e => e.path === silinxJsonOf(entries.map(x => x.path)));
@@ -195,14 +197,16 @@ export function projectFromZip(name, gated, { xiseProject, textOf }) {
   const root = (xe || pe).path.includes('/') ? (xe || pe).path.replace(/\/[^/]*$/, '') : '';
   const rel = p => (!root ? p : p.startsWith(root + '/') ? p.slice(root.length + 1) : null);
   const warnings = gateMessages(gated);
-  const files = {};
+  const files = {}, bytes = {};
   for (const e of entries) {
     const r = rel(e.path);
     if (r === null) continue;
     const k = safePath(r);
     if (!k) { warnings.push(`zip entry outside the project skipped (${r})`); continue; }
-    if (/^build\//.test(k)) continue;
-    files[k] = textOf(e);
+    const b = importedBytes(e);
+    if (/^build\//.test(k) || (b?.binary && (xe ? ISE_OUTPUT : ISE_ONLY_OUTPUT).test(k))) continue;
+    if (b?.binary && !binary) { warnings.push(`${k}: not imported: the browser's storage keeps text files only`); continue; }
+    files[k] = textOf(e); if (b && k !== BENCH_PATH) bytes[k] = b.bytes;
   }
   const p = xe ? xiseProject(name, textOf(xe), files) : { json: emptyProjectJson(name), files: {}, warnings: [] };
   warnings.push(...p.warnings);
@@ -233,7 +237,8 @@ export function projectFromZip(name, gated, { xiseProject, textOf }) {
   }
   // a project from outside: trusted only once the user says so (#2830, core/trust.js)
   // (a copy's ancestor, #4205: kept apart by the caller, never a project file)
-  return { json: markUntrusted(p.json), files: p.files, warnings, missing, ancestor: pe && !xe ? files[ANCESTOR_FILE] ?? null : null };
+  for (const k of Object.keys(bytes)) if (p.files[k] !== files[k]) delete bytes[k];   // (left out, or written anew)
+  return { json: markUntrusted(p.json), files: p.files, bytes, warnings, missing, ancestor: pe && !xe ? files[ANCESTOR_FILE] ?? null : null };
 }
 
 /**
@@ -484,11 +489,11 @@ export function folderStore(root) {
     // fresh: read again from the disk (the folder may have been changed by another program)
     load: (name, { fresh = false } = {}) => locked(name, () => (fresh ? read(name) : get(name))),
     // dirs: empty folders to make (a new empty project: src, sim, constraints, as the server does)
-    create: (name, json, files = {}, { dirs = [] } = {}) => locked(name, async () => {
+    create: (name, json, files = {}, { dirs = [], bytes = {} } = {}) => locked(name, async () => {
       if (await store.exists(name)) fail(`project '${name}' already exists`);
       const dir = await projectDir(name, true);
       for (const d of dirs) await dirAt(dir, d.split('/'), true);
-      for (const [path, data] of Object.entries(files)) if (!isDescriptor(cleanPath(path))) await writeAt(dir, path, data);
+      for (const [path, data] of Object.entries(files)) if (!isDescriptor(cleanPath(path))) await writeAt(dir, path, bytes[path] ?? data);
       await writeAt(dir, PROJECT_FILE, projectJsonText(name, trustRecords.unmarked(json)));
       jsonStamps.delete(name);
       return read(name);
@@ -802,12 +807,12 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     },
     /** A whole project at once (imports, bundles, copies): its description normalised (what it drops
      *  is for the caller to say: normalizeProjectJson), every file's path inside the project. */
-    put: async (name, json, files = {}) => {
+    put: async (name, json, files = {}, { bytes = {} } = {}) => {
       if (projectNameError(name)) fail(projectNameError(name));
       const clean = normalizeProjectJson(json, name).json;
       const out = {};
       for (const [k, v] of Object.entries(files)) { const p = cleanPath(k); if (!isDescriptor(p)) out[p] = v; }
-      await create(name, migrateProject(clean), out);
+      await create(name, migrateProject(clean), out, { bytes });
       return clone(clean);
     },
     project: async name => {
