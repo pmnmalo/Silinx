@@ -117,7 +117,12 @@ function bindExpr0(E, e, expect, loc) {
       if (E.lang === 'vhdl') return { k: 'c', val: V.mk(32, BigInt.asUintN(32, b), 0n, true), t: INT };
       let w = 32;
       while ((b >= 0n ? b >= 1n << BigInt(w - 1) : -b > 1n << BigInt(w - 1))) w += 32;
-      return { k: 'c', val: V.mk(w, BigInt.asUintN(w, b), 0n, true), t: w === 32 ? INT : vecT(w, true) };
+      const n = { k: 'c', val: V.mk(w, BigInt.asUintN(w, b), 0n, true), t: w === 32 ? INT : vecT(w, true) };
+      // -1 is the operator - on the literal 1, which takes the width and the sign of its context before it is negated
+      // (IEEE 1364-2005 5.5.2): kept as src for ctxSize, which extended the 32 bits of -1 with zeros in x + -1 of an
+      // unsigned 64-bit x (#9281). The literal one bit wider: positive for -2147483648 too
+      if (b < 0n) n.src = { k: 'un', o: '-', a: { k: 'c', val: V.mk(w + 1, -b, 0n, true), t: vecT(w + 1, true) }, t: n.t };
+      return n;
     }
     case 'real': return { k: 'c', val: V.real(e.value), t: REAL };
     case 'time': return { k: 'c', val: V.real(timeLiteral(E, e)), t: REAL };   // (10ns: in the time unit, #8665)
