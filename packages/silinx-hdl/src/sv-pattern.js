@@ -9,7 +9,7 @@
 // { k: 'svq', op: 'alit', keys, vals, ad, t } (sv-queue.js), a queue's as its concatenation. Loaded with the classes,
 // off the start-up (sv-class.js re-exports it, sv-queue.js calls it through svClasses).
 import { ElabError, defaultValue } from './elaborate.js';
-import { bindExpr } from './elab-expr.js';
+import { bindExpr, bindTo } from './elab-expr.js';
 
 const WHAT = "an assignment pattern '{…}";
 
@@ -21,7 +21,7 @@ export function bindPattern(E, e, expect, loc) {
   const k = expect?.kind;
   if (k === 'queue') {
     if (keyed.length) throw new ElabError(`${WHAT} of ${expect.dyn ? 'a dynamic array' : 'a queue'} lists its elements: no keys`, loc);
-    const args = items.map(i => bindExpr(E, i.value, expect.elem, loc));
+    const args = items.map(i => bindTo(E, i.value, expect.elem, loc));
     return { k: 'svq', op: 'cat', args, spread: args.map(() => false), t: expect };
   }
   if (k === 'assoc') {
@@ -29,8 +29,8 @@ export function bindPattern(E, e, expect, loc) {
     const entries = keyed.filter(i => i !== dflt);
     return {
       k: 'svq', op: 'alit', args: [], t: expect,
-      keys: entries.map(i => bindExpr(E, i.key, expect.key, loc)), vals: entries.map(i => bindExpr(E, i.value, expect.elem, loc)),
-      ad: dflt ? bindExpr(E, dflt.value, expect.elem, loc) : null,
+      keys: entries.map(i => bindTo(E, i.key, expect.key, loc)), vals: entries.map(i => bindTo(E, i.value, expect.elem, loc)),
+      ad: dflt ? bindTo(E, dflt.value, expect.elem, loc) : null,
     };
   }
   if (k === 'logic' && expect.members && !expect.members.every(m => m.lo === 0)) return structPattern(E, items, keyed, dflt, expect, loc);
@@ -64,7 +64,7 @@ function structPattern(E, items, keyed, dflt, t, loc) {
   const parts = M.map((m, k) => {
     const v = keyed.length ? byName.get(m.name) ?? dflt?.value : items[k].value;
     if (!v) return { k: 'c', val: defaultValue(m.t, 'verilog'), t: m.t };
-    const b = bindExpr(E, v, m.t, loc);
+    const b = bindTo(E, v, m.t, loc);
     return b.t.w === m.t.w ? b : { k: 'conv', a: b, ext: !!b.t.s, t: m.t };
   });
   return { k: 'cat', parts, t };

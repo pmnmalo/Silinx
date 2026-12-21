@@ -13,7 +13,7 @@
 // instance keeping as many as its longest transition; a wildcard bins' x, z and ? bits match any bit. A value with x or z bits is not sampled; an illegal bin's value is an
 // error of the run, which goes on.
 import { ElabError, Scope, constOf, diag, elabType } from './elaborate.js';
-import { bindExpr } from './elab-expr.js';
+import { bindExpr, bindTo } from './elab-expr.js';
 import { SimError, evalE, exec, formatTime, runSync } from './interp.js';
 import * as V from './values.js';
 
@@ -342,10 +342,10 @@ export function bindCover(E, s, loc, callNode) {
     E = { ...E, sc, cls: outer };
   }
   const nodes = cls.cover.points.map(p => ({
-    e: p.cross ? null : bindExpr(E, p.ast.e, null, p.ast.loc),
-    iff: p.ast.iff ? bindExpr(E, p.ast.iff, null, p.ast.loc) : null,
+    e: p.cross ? null : bindTo(E, p.ast.e, null, p.ast.loc),
+    iff: p.ast.iff ? bindTo(E, p.ast.iff, null, p.ast.loc) : null,
     // (its bins' iff by their declaration: a covergroup with arguments makes its bins for each object)
-    iffs: new Map(p.ast.bins.filter(b => b.iff).map(b => [b.iff, bindExpr(E, b.iff, null, b.loc ?? loc)])),
+    iffs: new Map(p.ast.bins.filter(b => b.iff).map(b => [b.iff, bindTo(E, b.iff, null, b.loc ?? loc)])),
   }));
   return { k: 'svtask', m: 'cgsample', obj: self, nodes, loc };
 }

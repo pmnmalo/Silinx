@@ -11,7 +11,7 @@
 // A write q[i] = v is an element's (out of range: no change). Elaborated by bindExpr's and svMethod's hooks
 // (elab-expr.js, elab-call.js), evaluated by evalSvq (interp.js).
 import { ElabError, INT, Scope, bindLvalue, constOf, defaultValue, elabType } from './elaborate.js';
-import { bindExpr } from './elab-expr.js';
+import { bindExpr, bindTo } from './elab-expr.js';
 import { refType } from './elab-stmt.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import * as V from './values.js';
@@ -32,12 +32,12 @@ export function bindQueueExpr(E, e, expect, loc) {
   if (e.op === 'ref' && e.name === '$' && E.dollar) return { k: 'svq', op: 'last', args: [E.dollar], t: INT };
   if (e.op === 'new' && e.size) {
     if (expect?.kind !== 'queue' || !expect.dyn) throw new ElabError('new[] makes a dynamic array: assign it to one', loc);
-    const args = [bindExpr(E, e.size, null, loc), ...(e.init ? [bindExpr(E, e.init, expect, loc)] : [])];
+    const args = [bindTo(E, e.size, null, loc), ...(e.init ? [bindExpr(E, e.init, expect, loc)] : [])];
     return { k: 'svq', op: 'new', args, dflt: dfltOf(expect), t: expect };
   }
   if (e.op === 'pattern') return svClasses(ElabError, loc).bindPattern(E, e, expect, loc);   // ('{…}: sv-pattern.js, loaded with the classes, #8665)
   if (e.op === 'concat' && expect?.kind === 'queue') {
-    const args = e.parts.map(p => bindExpr(E, p, expect.elem, loc));
+    const args = e.parts.map(p => bindTo(E, p, expect.elem, loc));
     return { k: 'svq', op: 'cat', args, spread: args.map(a => a.t.kind === 'queue'), t: expect };
   }
   return undefined;
@@ -45,11 +45,11 @@ export function bindQueueExpr(E, e, expect, loc) {
 
 /** q[i] (read): its element node; the index bound with $ as q's last index (an associative array's: assocElem). */
 export const queueElem = (E, base, idxExpr, loc) => (base.t.kind === 'assoc' ? assocElem(E, base, idxExpr, loc) : {
-  k: 'svq', op: 'get', args: [base, bindExpr({ ...E, dollar: base }, idxExpr, null, loc)], dflt: dfltOf(base.t), t: base.t.elem });
+  k: 'svq', op: 'get', args: [base, bindTo({ ...E, dollar: base }, idxExpr, null, loc)], dflt: dfltOf(base.t), t: base.t.elem });
 
 /** q[a:b] (read): the elements a to b. */
 export const queueSlice = (E, base, l, r, loc) =>
-  ({ k: 'svq', op: 'slice', args: [base, bindExpr({ ...E, dollar: base }, l, null, loc), bindExpr({ ...E, dollar: base }, r, null, loc)], t: { ...base.t, dyn: false } });
+  ({ k: 'svq', op: 'slice', args: [base, bindTo({ ...E, dollar: base }, l, null, loc), bindTo({ ...E, dollar: base }, r, null, loc)], t: { ...base.t, dyn: false } });
 
 /** $left, $right, $low, $high, $size or $increment of queue node q (IEEE 1800-2017 20.7: 0 to its size - 1, -1). */
 export function queueQuery(name, q) {
@@ -77,7 +77,7 @@ export function bindQueue(E, q, m, args, loc, lv, withE) {
   if (!d || (q.t.dyn && !d[1])) throw new ElabError(`'${m}' is not a method of ${name(q.t)} (${Object.keys(METHODS).filter(k => !q.t.dyn || METHODS[k][1]).join(', ')}; the array methods: sum, find, sort…)`, loc);
   const counts = [d[0]].flat();
   if (!counts.includes(args.length) || (q.t.dyn && m === 'delete' && args.length)) throw new ElabError(`${name(q.t)}'s ${m}() takes ${q.t.dyn && m === 'delete' ? 'no' : counts.join(' or ').replace(/^0$/, 'no')} argument${counts.join() === '1' ? '' : 's'}`, loc);
-  const bound = args.map((a, k) => bindExpr({ ...E, dollar: q }, a, (m === 'insert' ? k === 1 : m.startsWith('push')) ? q.t.elem : null, loc));
+  const bound = args.map((a, k) => bindTo({ ...E, dollar: q }, a, (m === 'insert' ? k === 1 : m.startsWith('push')) ? q.t.elem : null, loc));
   const node = { k: 'svq', op: m, args: [q, ...bound], dflt: dfltOf(q.t), t: d[2] === 'int' ? INT : d[2] === 'elem' ? q.t.elem : q.t };
   if (d[2] === 'int') return { node };
   if (!d[2]) return { node, assign: true };
@@ -148,7 +148,7 @@ const ASSOC = { __proto__: null, num: [0, 'int'], size: [0, 'int'], exists: [1, 
 
 /** m[k] (read) of associative array node m. */
 const assocElem = (E, base, idxExpr, loc) =>
-  ({ k: 'svq', op: 'aget', args: [base, bindExpr(E, idxExpr, base.t.key, loc)], dflt: dfltOf(base.t), t: base.t.elem });
+  ({ k: 'svq', op: 'aget', args: [base, bindTo(E, idxExpr, base.t.key, loc)], dflt: dfltOf(base.t), t: base.t.elem });
 
 // (an associative array's element assigned, m[k] = v: elab-stmt.js's assocWrite and assignTo, eager, #9074)
 export { assignTo, assocTarget, assocWrite } from './elab-stmt.js';
@@ -158,7 +158,7 @@ function bindAssoc(E, a, m, args, loc) {
   const d = ASSOC[m];
   if (!d) throw new ElabError(`'${m}' is not a method of an associative array (${Object.keys(ASSOC).join(', ')})`, loc);
   if (![d[0]].flat().includes(args.length)) throw new ElabError(`an associative array's ${m}() takes ${[d[0]].flat().join(' or ').replace(/^0$/, 'no')} argument${d[0] === 1 ? '' : 's'}`, loc);
-  const bound = args.map(x => bindExpr(E, x, a.t.key, loc));
+  const bound = args.map(x => bindTo(E, x, a.t.key, loc));
   const node = { k: 'svq', op: `a${m}`, args: [a, ...bound], t: d[1] ? INT : a.t };
   if (d[1] === 'ref') node.wb = bindLvalue(E, args[0], loc);
   return d[1] ? { node } : { node, assign: true };
@@ -289,7 +289,7 @@ function bindArrayMethod(E, a, m, args, withE, loc) {
     const sc = new Scope(E.sc);
     sc.def(it, { kind: 'alias', rv: { k: 'svq', op: 'item', id, args: [], t: t.elem } });
     sc.def(`${it}.index`, { kind: 'alias', rv: { k: 'svq', op: 'item', id, idx: true, args: [], t: idxT } });
-    w = bindExpr({ ...E, sc }, withE, null, loc);
+    w = bindTo({ ...E, sc }, withE, null, loc);
   }
   const index = m.endsWith('index');
   const rt = ordering ? t : REDUCTIONS.includes(m) ? (w ? w.t : t.elem) : queueOf(index ? idxT : t.elem);

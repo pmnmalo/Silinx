@@ -11,7 +11,7 @@ import { evalE, strToVal, bitpos, locFrame } from './interp.js';
 import { mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
 import {
-  BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, defaultValue, diag, elabType,
+  BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, evalRange, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
 import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf, svMethod } from './elab-call.js';
@@ -86,6 +86,14 @@ export function bindExpr(E, e, expect = null, loc) {
   const n = bindExpr0(E, e, expect, loc);
   // (an integral value where a SystemVerilog string is expected, {3{"ab"}}, 8'h41: its text, #8782)
   if (expect?.kind === 'str' && E.lang === 'verilog' && (n.t.kind === 'logic' || n.t.kind === 'int')) return stringOf(n);
+  return n;
+}
+
+/** e bound where type t takes its value, as an assignment's (an element of an array, a property, a queue's push): sized
+ *  by t in Verilog; t null: by its own operands (#9285). */
+export function bindTo(E, e, t, loc) {
+  const n = bindExpr(E, e, t, loc);
+  if (E.lang === 'verilog') ctxSize(n, t?.w || n.t?.w);
   return n;
 }
 
@@ -837,12 +845,12 @@ function bindAggregate(E, e, expect, loc) {
     const F = expect.fields, slots = new Array(F.length).fill(null);
     let pos = 0;
     for (const it of e.items) {
-      if (!it.choices) { if (pos < F.length) { slots[pos] = bindExpr(E, it.value, F[pos].t, loc); pos++; } continue; }
+      if (!it.choices) { if (pos < F.length) { slots[pos] = bindTo(E, it.value, F[pos].t, loc); pos++; } continue; }
       for (const ch of it.choices) {
-        if (ch === 'others') { F.forEach((f, k) => { if (!slots[k]) slots[k] = bindExpr(E, it.value, f.t, loc); }); continue; }
+        if (ch === 'others') { F.forEach((f, k) => { if (!slots[k]) slots[k] = bindTo(E, it.value, f.t, loc); }); continue; }
         const k = ch.op === 'ref' ? F.findIndex(f => f.name === ch.name) : -1;
         if (k < 0) throw new ElabError(`record has no field '${ch.name ?? '?'}'`, loc);
-        slots[k] = bindExpr(E, it.value, F[k].t, loc);
+        slots[k] = bindTo(E, it.value, F[k].t, loc);
       }
     }
     // (a Verilog struct's, #9060: an integral member's value at its width and sign)
@@ -857,7 +865,7 @@ function bindAggregate(E, e, expect, loc) {
     const slots = new Array(expect.len).fill(null);
     let pos = 0;
     for (const it of e.items) {
-      const val = bindExpr(E, it.value, expect.elem, loc);
+      const val = bindTo(E, it.value, expect.elem, loc);
       if (!it.choices) {
         const idx = expect.desc ? expect.left - pos : expect.left + pos;
         pos++;

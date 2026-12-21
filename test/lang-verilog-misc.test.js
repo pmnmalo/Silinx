@@ -256,6 +256,6 @@ test('?: with a real operand is real (1 ? -1 : 1.0 assigned to a 64-bit vector i
     y = 1 ? -1 : 'd0 ? 1.5 : 0.0; $display("%h", y);
     y = 1 ? -1 : 'd0; $display("%h", y);`,
   `reg [63:0] y;`));
-  // the second: an unsigned ?: ('d0 is unsigned), -1 zero-extended from 32 bits
-  assert.deepEqual(r, ['ffffffffffffffff', '00000000ffffffff']);
+  // the second: an unsigned ?: ('d0 is unsigned), -1's 1 extended to 64 bits, then negated (5.5.2, #9285)
+  assert.deepEqual(r, ['ffffffffffffffff', 'ffffffffffffffff']);
 });

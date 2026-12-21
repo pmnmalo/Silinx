@@ -12,7 +12,7 @@
 // next clocking event (at the event itself when it runs at one) plus its skew, `@(cb)` waits on the event and `##n` on
 // n of the default clocking block's. Its state is the run's (sim.clockings: { at, sampled, pending }).
 import { ElabError, constOf } from './elaborate.js';
-import { bindExpr } from './elab-expr.js';
+import { bindExpr, bindTo } from './elab-expr.js';
 import { bindTrigger } from './elab-stmt.js';
 import { SimError, evalE, exec } from './interp.js';
 import * as V from './values.js';
@@ -119,7 +119,7 @@ export function clockingDrive(asg, root, loc) {
 export function cyclesNode(E, s, loc, bindStmt) {
   const ent = E.sc.lookup(DEFAULT);
   if (!ent) throw new ElabError('##n waits on the default clocking block: declare one (default clocking cb @(posedge clk); … endclocking)', loc);
-  return { k: 'svtask', m: 'cycles', cb: ent.cb, n: bindExpr(E, s.n, null, loc), stmt: s.stmt ? bindStmt(E, s.stmt, loc) : null, loc };
+  return { k: 'svtask', m: 'cycles', cb: ent.cb, n: bindTo(E, s.n, null, loc), stmt: s.stmt ? bindStmt(E, s.stmt, loc) : null, loc };
 }
 
 /** A clocking block's node's value: an input's sample. */

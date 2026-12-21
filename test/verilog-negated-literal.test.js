@@ -112,3 +112,40 @@ test('a constant expression with a negated literal sizes ranges, counts, delays 
   assert.deepEqual(out(src), ['8 20 4', '2', '3', 'b1', '7', 'zero', '11']);
   assert.deepEqual(warningsOf(sim(src)), []);
 });
+
+test('a negated literal where a SystemVerilog value is given: properties, arguments, patterns, queues, a mailbox', () => {
+  const F = hex(M), E = hex(neg(2n));
+  // [statements, the value shown, its text]
+  const CASES = [
+    ['', 'c.t', F], ['', 'C::ts', F], ['', 'c.arr[1]', E], ['', 'c.k', F],   // (initial values, a default argument)
+    ['c.t = -3;', 'c.t != -3', '0'], ['', 'c.g()', F], ['c.ini(r, one + -2);', 'r', F], ['c = new(one + -2);', 'c.k', F],
+    ['put(one + -2);', 'r', F], ['', 'f()', F], ['', 'p.n', F], ['', 'p.k', hex(4n)], ['', 'lu', F],
+    ['q.push_back(one + -3);', 'q[0]', E], ["q = '{-1, -2};", 'q[1]', E], ['q = {-1, -2};', 'q[0]', F],
+    ['m[-1] = -2;', 'm[64\'hffffffffffffffff]', E], ["v = '{-1, one + -3};", 'v[1]', E], ["v = '{default: -1};", 'v[0]', F],
+    ["s = '{a: -1, z: 0};", 's', F + hex(0n)], ['r = 5; r += -6;', 'r', F], ['r = 7; r &= -8;', 'r', hex(0n)],
+    ["void'(mb.try_put(-1)); void'(mb.try_get(r));", 'r', F], ["r = v.sum(i) with (i + -1);", 'r', hex(neg(4n))],
+    ['', "64'(-1)", F], ['', '$countones(one + 64\'d7 + -4)', '00000001'], ['', '$onehot(one + 64\'d7 + -4)', '1'], ['', '$clog2(one + 64\'d7 + -4)', '00000002'],
+    ['', '(one + -1) inside {[0:3]}', '1'],
+  ];
+  const src = { 't.sv': `typedef struct packed { logic [63:0] a, z; } st_t;
+typedef bit [63:0] w_t;
+class C;
+  time t = -1; static time ts = -1; w_t arr[2] = '{-1, -2}; w_t k;
+  function new(w_t v = -1); k = v; endfunction
+  function w_t g(); return -1; endfunction
+  task ini(output w_t o, input w_t i); o = i; endtask
+endclass
+class P #(w_t N = -1, w_t K = 64'd5 + -1); w_t n = N, k = K; endclass
+module tb;
+  C c; P #() p; mailbox #(w_t) mb; st_t s;
+  w_t r, one = 1, v[2], q[$], m[w_t]; longint unsigned lu = -1;
+  task put(input w_t a); r = a; endtask
+  function automatic w_t f(input w_t a = -1); w_t l = -1; return l & a; endfunction
+  initial begin
+    c = new; p = new; mb = new;
+    ${CASES.map(([st, e]) => `${st} $display("%h", ${e});`).join('\n    ')}
+  end
+endmodule` };
+  assert.deepEqual(out(src).map((l, i) => `${CASES[i][0]} ${CASES[i][1]}: ${l}`), CASES.map(([st, e, x]) => `${st} ${e}: ${x}`));
+  assert.deepEqual(warningsOf(sim(src)), ['44: $clog2 is not supported by XST (ISE 14.7); use a constant function instead']);
+});

@@ -138,6 +138,8 @@ Simulator / elaborator (Verilog, IEEE 1364-2005 5.5 and others):
   expression: `u + (s1 + s2)` extended s1 and s2 by their sign (VlogHammer);
 - `?:` of a signed and an unsigned operand of the same width was signed (VlogHammer);
 - `case` expression and items: extended together, as signed only when all are;
+- a negated decimal literal was extended after its negation, not before: `assign y3 = 1 ? -1 : 'd0;` with a 64-bit y3
+  is all ones (5.5.2, #9285);
 - `?:` with a real operand was not real (simple/realexpr.v);
 - a port connected straight to its actual read with the actual's signedness (simple/hierarchy.v);
 - defparam through generate blocks was not applied (simple/hierdefparam.v);
@@ -162,8 +164,6 @@ Synthesis front end (`core/synth-verilog.js`):
 - `assign y = u >> (1'sb1 + (s & 6'sb001110));` (u unsigned [1:0], s signed [3:0], y [15:0]):
   for u = 3, s = 1 the shift amount is -1 as a 6-bit value, 63 unsigned (the right operand of a
   shift is unsigned), so y = 0; Yosys 0.68 shifts left by one (y = 6).
-- `assign y3 = 1 ? -1 : 'd0;` with a 64-bit y3: the `?:` is unsigned ('d0 is unsigned), so -1 is
-  extended from 32 bits with zeros (0x00000000ffffffff); Yosys gives all ones.
 - `{a[7], (1'(a >> 1) ^ 1'(a >> 0))}`: the xor of two 1-bit size casts is 1 bit wide; Yosys 0.68
   and 0.70 make it 8 bits wide inside the concatenation (and drop a[7]).
 

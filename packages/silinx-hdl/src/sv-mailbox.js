@@ -7,7 +7,7 @@
 // expression's: new, num, try_put, try_get, try_peek, a semaphore's try_get) and the statement { k: 'svtask' } (put,
 // get, peek, a semaphore's get and put: they wait).
 import { ElabError, bindLvalue, checkAssignable, elabType } from './elaborate.js';
-import { bindExpr } from './elab-expr.js';
+import { bindTo } from './elab-expr.js';
 import { stringOf } from './elab-call.js';
 import { SimError, doAssign, evalE } from './interp.js';
 import { typeKey, typeShown } from './sv-class.js';
@@ -55,7 +55,7 @@ export function newBuiltin(E, e, t, loc) {
   if (t.cls.builtin === 'chandle') throw new ElabError('a chandle is made by C (a DPI function), not by new: it is null until one gives it', loc);
   if (e.copy) throw new ElabError(`a ${t.cls.builtin} is not copied by new`, loc);
   if (e.args.length > 1) throw new ElabError(`new of a ${t.cls.builtin} takes at most one argument: ${t.cls.builtin === 'mailbox' ? 'its bound' : 'its keys'}`, loc);
-  return { k: 'svc', op: 'bnew', args: e.args.map(a => bindExpr(E, a, INT, loc)), t };
+  return { k: 'svc', op: 'bnew', args: e.args.map(a => bindTo(E, a, INT, loc)), t };
 }
 
 /** h.m(args) of a built-in class's handle node h: an expression's node (stmt false) or a statement's. */
@@ -67,7 +67,7 @@ export function builtinCall(E, h, m, args, loc, stmt) {
   if (spec.task && !stmt) throw new ElabError(`${kind}'s ${m} is a task (it may wait): call it as a statement`, loc);
   const T = h.t.cls.elemT, node = { obj: h, m, loc };
   if (spec.value) {
-    const v = bindExpr(E, args[0], T, loc);
+    const v = bindTo(E, args[0], T, loc);
     if (T && T.kind !== 'str' && v.t.kind === 'str' && args[0].op !== 'str') throw new ElabError(`${h.t.cls.name}'s messages are ${typeShown(T)}: ${m} is given a string`, loc);
     if (T) checkAssignable(E, { t: T }, v, loc);
     node.value = T?.kind === 'str' ? stringOf(v) : v;
@@ -75,7 +75,7 @@ export function builtinCall(E, h, m, args, loc, stmt) {
     node.target = bindLvalue(E, args[0], loc);
     if (T && (T.kind === 'str') !== (node.target.t.kind === 'str')) throw new ElabError(`${h.t.cls.name}'s messages are ${typeShown(T)}: ${m} takes a variable of that type`, loc);
     if (T) checkAssignable(E, node.target, { t: T, k: 'c' }, loc);
-  } else if (args.length) node.count = bindExpr(E, args[0], INT, loc);
+  } else if (args.length) node.count = bindTo(E, args[0], INT, loc);
   return stmt ? { k: 'svtask', ...node } : { k: 'svc', op: 'bcall', ...node, t: m === 'num' ? INT : BIT1 };
 }
 
