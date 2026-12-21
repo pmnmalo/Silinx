@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       vivado:
-        description: The Vivado tests too, after the ISE tests (many hours: every example on every 7-series board)
+        description: 'The Vivado tests too, after the ISE tests (many hours: every example on every 7-series board)'
         type: boolean
         default: false
 permissions:

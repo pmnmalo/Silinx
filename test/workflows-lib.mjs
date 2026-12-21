@@ -45,3 +45,25 @@ export function checkoutLayout(job) {
   }
   return out;
 }
+
+/**
+ * The plain (unquoted) scalars of a workflow that YAML refuses (#9233): a mapping's value or a list's item holding ": ",
+ * or ending with ":", is read as a mapping where none may be, and GitHub then rejects the whole workflow (no job runs).
+ * [{ line, text }]; block scalars (| and >), quoted and flow values are not read.
+ */
+export function plainScalarProblems(yml) {
+  const out = [];
+  let block = -1;              // the indentation of the key a block scalar is under, -1 outside one
+  yml.split('\n').forEach((l, i) => {
+    const indent = l.search(/\S/);
+    if (block >= 0) { if (indent < 0 || indent > block) return; block = -1; }
+    if (indent < 0 || l.trimStart().startsWith('#')) return;
+    const v = /^ *(?:- +)?(?:[\w.-]+:(?: +|$))?(.*)$/.exec(l)[1];
+    if (!v) return;
+    if (/^[|>]/.test(v)) { block = indent; return; }
+    if (/^['"[{&*!%@`]/.test(v)) return;
+    const plain = v.replace(/(^|\s)#.*$/, '').trimEnd();
+    if (/: |:$/.test(plain)) out.push({ line: i + 1, text: l.trim() });
+  });
+  return out;
+}
