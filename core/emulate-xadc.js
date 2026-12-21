@@ -53,3 +53,29 @@ export function setXadcInput(x, what, value, force) {
   if (!Number.isFinite(n) || n < XADC_VOLTS.min || n > XADC_VOLTS.max) throw new Error(`${what}: from ${XADC_VOLTS.min} to ${XADC_VOLTS.max} V`);
   return force(sig, V.fromInt(BigInt(Math.round(n * 1000)), 32));
 }
+
+/**
+ * A board's analog header on its FPGA's XADC (#9268, core/bench-analog.js fpgaAdc: { <package pin>: { ch, side } }): each
+ * pin's voltage as a circuit sets it; set(pin, volts) gives the VAUX channel it moves and that channel's VAUXP − VAUXN
+ * (a free side at 0 V), held to the XADC's unipolar range (0 to 1 V: below reads 000h, above FFFh), or null (no pin of it).
+ */
+export class XadcHeader {
+  constructor(adc = {}) {
+    this.adc = adc;
+    this.volts = new Map();
+  }
+
+  /** Its package pins. */
+  get pins() { return Object.keys(this.adc); }
+
+  /** The pins of an input ('vaux6') a circuit's cable sets (its voltage given since the run's start), [] none. */
+  wired(what) { return this.pins.filter((k) => `vaux${this.adc[k].ch}` === what && this.volts.has(k)); }
+
+  set(pin, volts) {
+    const a = this.adc[pin];
+    if (!a) return null;
+    this.volts.set(pin, Number.isFinite(volts) ? volts : 0);   // (a floating pin at 0 V)
+    const side = (s) => this.volts.get(this.pins.find((k) => this.adc[k].ch === a.ch && this.adc[k].side === s)) ?? 0;
+    return { what: `vaux${a.ch}`, volts: Math.min(Math.max(side('p') - side('n'), XADC_VOLTS.min), XADC_VOLTS.max) };
+  }
+}

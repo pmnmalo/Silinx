@@ -17,6 +17,7 @@ import { mcuBoard, linkEnd } from './bench-doc.js';
 import { resolveBoard } from './devices.js';
 import { SystemSim } from './bench-sim.js';
 import { lookahead } from './bench-links.js';
+import { adcPins, analogPin } from './bench-analog.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { psPlPlan } from './bench-ps-pl.js';
 import { usbSerialPlan, usbSimNode } from './bench-usb-serial.js';
@@ -178,8 +179,12 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
       }
       if (q.to !== 'node') { wires.push({ name, link: n.id, kind: 'wire', from: `${q.node}.${q.nodePin}`, to: `${n.id}.${q.name}`, ...latency }); outs.get(q.node)?.add(q.nodePin); }
       if (q.to !== 'circuit') { wires.push({ name: q.to === 'both' ? `${name}_back` : name, link: n.id, kind: 'wire', from: `${n.id}.${q.name}`, to: `${q.node}.${q.nodePin}`, ...latency }); driven.add(`${q.node}.${q.nodePin}`); }
+      // (a pin on the node's ADC: its voltage too, on its voltage pins, #9268: core/bench-analog.js; an FPGA's its package pin's)
+      const adc = q.to !== 'circuit' ? adcPins(sys.nodes.find(x => x.id === q.node)) : [], at = q.loc == null ? q.nodePin : String(q.loc).toUpperCase();
+      if (adc.includes(at)) q.analog = at;
+      if (q.analog) wires.push({ name: `${name}_volts`, link: n.id, kind: 'analog', from: `${n.id}.${analogPin(q.name)}`, to: `${q.node}.${analogPin(q.analog)}` });
     }
-    circ.push({ id: n.id, model: circuits[n.id], latency: lat, ...(clocks.length ? { clocks } : {}), pins: r.pins.map(q => ({ name: q.name, part: q.part, n: q.n, ...(q.to === 'both' ? { node: q.node, nodePin: q.nodePin } : {}) })) });
+    circ.push({ id: n.id, model: circuits[n.id], latency: lat, ...(clocks.length ? { clocks } : {}), pins: r.pins.map(q => ({ name: q.name, part: q.part, n: q.n, ...(q.to === 'both' ? { node: q.node, nodePin: q.nodePin } : {}), ...(q.analog ? { analog: true } : {}) })) });
   }
   // (a processor board's USB serial port its UART's no link takes: a terminal of its own, `<id>.usb`, #5885)
   const heldPins = (sys.held ?? []).flatMap(end => (endOf(sys, end)?.pins ?? []).map(pin => `${linkEnd(end).node}.${pin}`));

@@ -199,3 +199,15 @@ test('#6646 a shake while the program waits: was_gesture("shake") once, the gest
   s.r.sim.run(12e9);
   assert.equal(systemReport(s.r).terminals['mb.repl'], 'shaken 4 shake\nface up\n');
 });
+
+test('#9268 read_analog at a circuit\'s voltage (its voltage pin): its share of 3.3 V in 10 bits; null, its level\'s again', async () => {
+  const { r } = await start('from microbit import *\nprint(pin2.read_analog())\nsleep(2)\nprint(pin2.read_analog())\n');
+  const node = r.sim.nodes.get('mb');
+  assert.ok(node.inputs.includes('~P2') && !node.inputs.includes('~P5'));
+  node.setPin('~P2', 1.1);
+  r.sim.run(1e9);
+  node.setPin('P2', 1);
+  node.setPin('~P2', null);
+  r.sim.run(5e9);
+  assert.equal(systemReport(r).terminals['mb.repl'], `${Math.round(1.1 / 3.3 * 1023)}\n1023\n`);
+});

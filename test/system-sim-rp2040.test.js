@@ -54,7 +54,9 @@ test('#5494 the node behind the contract: its pins at 3.3 V, its fidelity said; 
   const node = rp2040Contract({ program: { name: 'pico/main.py', data: 'from machine import Pin\nPin(25, Pin.OUT).value(1)\nprint("hello", 6 * 7)\n' } });
   assert.deepEqual(contractProblems(node), []);
   assert.equal(node.fidelity, RP2040_FIDELITY);
-  assert.deepEqual([node.ports.length, node.ports[0], node.ports.at(-1).name], [27, { name: 'GP0', dir: 'inout', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, 'GP28']);
+  // (its ADC's voltage pins too, #9268: analog inputs)
+  assert.deepEqual([node.ports.length, node.ports[0], node.ports[26].name], [30, { name: 'GP0', dir: 'inout', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, 'GP28']);
+  assert.deepEqual(node.ports.slice(27).map(p => [p.name, p.dir, p.kind]), ['~GP26', '~GP27', '~GP28'].map(n => [n, 'in', 'analog']));
   node.run(500e9);
   // (the program ended: its friendly REPL's prompt, for what is typed)
   assert.equal(String.fromCharCode(...node.engine.received.map(b => b.byte)), 'hello 42\r\n>>> ');
@@ -121,4 +123,17 @@ test('#6259 regression: a program\'s non-ASCII text typed as UTF-8: "Olá" one c
   assert.deepEqual(rep.traffic.find(x => x.wire === 'serial_pico').bytes.map(b => b.byte), [...Buffer.from('Olá\n')]);
   // (its REPL's console: the same two bytes, len's 3; the report's text shows a byte past ASCII as \xNN)
   assert.equal(rep.terminals['pico.repl'], 'Ol\\xc3\\xa1 3\r\n>>> ');
+});
+
+test('#9268 a voltage pin: GP26\'s ADC channel its 12 bits of 3.3 V; null, its pin\'s level\'s again', async () => {
+  const node = rp2040Contract({ program: { name: 'pico/main.py', data: 'x = 1\n' } });
+  const ch = () => node.engine.mcu.adc.channelValues[0];
+  node.run(1e9, [{ pin: '~GP26', t: 0, value: 1.65 }]);
+  assert.equal(ch(), 2048);
+  node.run(2e9, [{ pin: '~GP26', t: 1e9, value: 5 }]);
+  assert.equal(ch(), 4095, 'above 3.3 V: full scale');
+  node.run(3e9, [{ pin: 'GP26', t: 2e9, value: 1 }, { pin: '~GP26', t: 2e9, value: null }]);
+  assert.equal(ch(), 4095, 'its level, 1');
+  node.run(4e9, [{ pin: 'GP26', t: 3e9, value: 0 }]);
+  assert.equal(ch(), 0);
 });

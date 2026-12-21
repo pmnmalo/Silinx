@@ -33,6 +33,7 @@ class Esp32Program {
     this.out = [];
     this.pins = new Map();
     this.pulls = new Map();
+    this.volts = new Map();     // (its ADC pins' voltages, #9268: a circuit's)
     this.outs = new Map();      // (an output pin's mode and level: { drain, value }, #5881)
     this.pending = [];
     this.rx = new Map();
@@ -64,6 +65,7 @@ class Esp32Program {
         if (e.value === 0 && this.levelOf(e.pin, n) === 1) this.falls.set(n, (this.falls.get(n) ?? 0) + 1);
         this.pins.set(e.pin, e.value);
       }
+      else if (e.volts != null) this.volts.set(e.volts, e.value);   // (a pin's voltage, #9268)
       else if (e.uart != null) (this.rx.get(e.uart) ?? this.rx.set(e.uart, []).get(e.uart)).push(e.byte);
       else if (e.repl != null) this.repl.push(e.eol ? `${e.repl}\n` : e.repl);
       else if (e.sense != null || e.radio != null) this.mb.apply(e, Math.floor(this.vt / 1e6));
@@ -135,6 +137,8 @@ class Esp32Program {
       hold: () => { p.target = p.vt; },
       pwm: (n, freq, duty) => p.out.push({ kind: 'pwm', t: p.vt, pin: `${p.prefix}${n}`, freq, duty }),
       adc: n => p.level(n),
+      // (a pin's voltage, #9268: a circuit's, its voltage pin's; none, -1e9)
+      adcv: n => { p.take(); const v = p.volts.get(`${p.prefix}${n}`); return v == null ? -1e9 : v; },
       // (a micro:bit's display, #6646: its 25 LEDs' brightness, 0 to 9, row after row; a pin's falling edges so far)
       display: levels => p.out.push({ kind: 'display', t: p.vt, levels: String(levels) }),
       falls: n => { p.take(); return p.falls.get(n) ?? 0; },

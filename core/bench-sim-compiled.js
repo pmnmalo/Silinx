@@ -13,6 +13,8 @@ import { parsePin } from './bench-sim.js';
 import { ContractNode } from './bench-contract.js';
 import { boardWatch, BoardReader } from './emulate-board-watch.js';
 import * as V from './values.js';
+import { analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
+import { XadcHeader, xadcNets, setXadcInput } from './emulate-xadc.js';
 
 // (an oscilloscope probe's changes kept between two reads at most, as a trace's points, core/scope.js)
 const PROBE_KEEP = 200000;
@@ -55,7 +57,7 @@ export function recordedPins(json, top, pins = [], clock = null) {
 
 export class CompiledNode {
   /** model, pins, index (bw, wiring: its board's): compiledNodeModel's; period: the main clock's (ps). */
-  constructor({ model, pins, index = null, period, bw = null, wiring = null }) {
+  constructor({ model, pins, index = null, period, bw = null, wiring = null, adc = null }) {
     if (!(period > 0)) throw new Error('a node\'s clock period (ps) above 0');
     this.model = model;
     this.period = period;
@@ -69,6 +71,9 @@ export class CompiledNode {
     this.pad = new Map(this.outputs.map((p, i) => [p, i]).filter(([, i]) => this.index[i].length > 1));
     this.inputs = [...this.ports.values()].flatMap((p) => (p.w === 1 ? [p.name] : [p.name, ...Array.from({ length: p.w }, (_, i) => `${p.name}[${i}]`)]));
     this.inVals = new Map([...this.ports.keys()].map((n) => [n, 0n]));
+    // (its board's analog header's voltages, #9268: its XADC's VAUX inputs, core/emulate-xadc.js; its pins `~<package pin>`)
+    this.header = new XadcHeader(adc ?? {});
+    this.inputs.push(...this.header.pins.map(analogPin));
     // (each watched bit's level, a pad's value and enable)
     this.bitLv = [];
     this.outputs.forEach((p, i) => { const { port, bit } = parsePin(p); this.index[i].forEach((k, j) => { this.bitLv[k] = this.bitOf(j ? `${port}:en` : this.pad.has(p) && model.nets.has(`${port}:out`) ? `${port}:out` : port, bit); }); });
@@ -169,6 +174,13 @@ export class CompiledNode {
 
   /** An input pin from now on (unknown, null, as 0: the compiled engine has two states). */
   setPin(name, value) {
+    if (isAnalogPin(name)) {   // (a header pin's voltage, #9268: every XADC of the design's channel)
+      const r = this.header.set(pinOfAnalog(name), value);
+      if (!r) throw new Error(`'${name}' is not an input of the node`);
+      this.collect();
+      for (const x of xadcNets(this.model)) setXadcInput(x, r.what, r.volts, (net, val) => this.cs.poke(net, val.v));
+      return;
+    }
     const { port, bit } = parsePin(name);
     const p = this.ports.get(port);
     if (!p || (bit != null && bit >= p.w)) throw new Error(`'${name}' is not an input of the node`);

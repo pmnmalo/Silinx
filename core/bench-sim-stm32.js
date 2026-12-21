@@ -14,6 +14,7 @@ import { Stm32Node, readElf, readHex, readBinary, FLASH_BASE, SRAM_BASE, PARTS }
 import { ContractNode } from './bench-contract.js';
 import { ArmCalls } from './stm32-debug.js';
 import { memoryRows } from './bench-debug.js';
+import { analogPin, runWithVolts, STM32_ADC_PINS } from './bench-analog.js';
 
 /** What silinx-cortexm models and what it does not (the node contract's fidelity notes, #5499). */
 export const STM32_FIDELITY = [
@@ -51,7 +52,8 @@ export class Stm32Board {
       image = { segments: [] };
     }
     this.node = new Stm32Node({ part, hse, image });
-    this.inputs = [...this.node.pins];
+    // (its ADC's pins' voltages too, #9268: a circuit's, core/bench-analog.js; none given, their levels', 0 V or 3.3 V)
+    this.inputs = [...this.node.pins, ...STM32_ADC_PINS.filter(p => this.node.pins.includes(p)).map(analogPin)];
     this.outputs = [...this.node.pins];
     this.sram = PARTS[part].sram;
     // (its program's variables, its globals of up to 4 bytes in its ELF, #7068: core/stm32-debug.js; its registers' changes;
@@ -151,7 +153,7 @@ export class Stm32Board {
 
   run(t1, inputEvents = []) {
     if (this.finished) return { outputs: [], t: Math.max(t1, this.now) };
-    return this.node.run(t1, inputEvents);
+    return runWithVolts((t, e) => this.node.run(t, e), t1, inputEvents, (pin, v) => this.node.soc.setAnalog(pin, v));
   }
 
   /** Its log since the last call (the firmware's refusal first), its times in ps. */

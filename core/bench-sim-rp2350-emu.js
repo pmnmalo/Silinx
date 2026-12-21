@@ -18,6 +18,7 @@
 import { createRp2350 } from '../packages/silinx-cortexm/src/index.js';
 import { ContractNode } from './bench-contract.js';
 import { mcuBoard } from './bench-doc.js';
+import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { rp2350File } from './rp2040-firmware.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter } from './circuitpython-drive.js';
 import { Rp2040Node, rp2040Source } from './bench-sim-rp2040.js';
@@ -86,7 +87,7 @@ class Rp2350EmuNode {
     this.frame = null;   // (a network frame being read off its console)
     this.netOut = null;
     this.netIn = null;
-    this.inputs = [...this.pins, ...(this.network ? ['net_rx'] : [])];
+    this.inputs = [...this.pins, ...(this.network ? ['net_rx'] : []), ...adcPins({ kind: 'mcu', board: this.board.id }).map(analogPin)];   // (its ADC's pins' voltages, #9268)
     this.outputs = [...this.pins, ...(this.network ? ['net_tx'] : [])];
     this.pullUps = new Set(pullUps.map((p) => String(p).toUpperCase()));
     this.inVals = new Map(this.pins.map((p) => [p, this.pullUps.has(p) ? 1 : null]));
@@ -148,6 +149,7 @@ class Rp2350EmuNode {
       this.netIn = value;
       return;
     }
+    if (isAnalogPin(name)) { this.soc.setAnalog(pinOfAnalog(name), value); return; }   // (a pin's voltage, #9268: null its level's)
     const P = String(name).toUpperCase();
     if (gpOf(P) == null || !this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
     const v = value == null ? (this.pullUps.has(P) ? 1 : null) : Number(value) ? 1 : 0;
@@ -205,14 +207,14 @@ Rp2350EmuNode.prototype.bootMs = { micropython: 27, circuitpython: 282 };
 /** What the emulated Pico 2 models and what it does not (the node contract's fidelity notes, #5499). */
 export const RP2350_EMU_FIDELITY = [
   { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running MicroPython\'s own firmware (v1.24.1): GPIO, timers, UARTs as their frames on the pins, SPI and I²C masters as their pins\' waveforms and the DMA that moves a long transfer (#9095), PWM on its pins (#9138), the ADC and its temperature sensor (#9139), the USB serial port of its REPL' },
-  { kind: 'approximates', text: 'its boot ROM (emulated, not run: the image\'s boot and the ROM functions MicroPython calls), its file system, with its folder\'s other files, as a LittleFS in its RAM; an ADC input as its pin\'s level, 0 V or 3.3 V, the temperature sensor at 27 °C; a debugged program with a hook on each line, each some µs more' },
+  { kind: 'approximates', text: 'its boot ROM (emulated, not run: the image\'s boot and the ROM functions MicroPython calls), its file system, with its folder\'s other files, as a LittleFS in its RAM; an ADC input at its circuit\'s voltage (#9268), else its pin\'s level, 0 V or 3.3 V, the temperature sensor at 27 °C; a debugged program with a hook on each line, each some µs more' },
   { kind: 'omits', text: 'the second core (_thread) and PIO (each said when the program reaches it), the DMA\'s other requests (PIO\'s, HSTX\'s…), the SPI\'s and I²C\'s peripheral modes and clock stretching, the RISC-V cores, the flash\'s file system kept between runs' },
 ];
 
 /** The same on CircuitPython's firmware (#7038, phase 5). */
 export const RP2350_CP_FIDELITY = [
   { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running CircuitPython\'s own firmware (10.3.2): GPIO (digitalio), timers (time), UARTs (busio.UART), SPI and I²C masters (busio.SPI, busio.I2C) as their pins\' waveforms and the DMA that moves a long transfer (#9095), PWM (pwmio) on its pins (#9138) and its audio (audiopwmio, by the DMA\'s pacing timers, #9144), the ADC (analogio, analogbufio) and its temperature sensor (#9139), the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
-  { kind: 'approximates', text: 'its boot ROM (emulated, not run), its drive made anew for each run, with its folder\'s other files; an ADC input as its pin\'s level, 0 V or 3.3 V, the temperature sensor at 27 °C; a debugged program with a hook on each line, each some µs more' },
+  { kind: 'approximates', text: 'its boot ROM (emulated, not run), its drive made anew for each run, with its folder\'s other files; an ADC input at its circuit\'s voltage (#9268), else its pin\'s level, 0 V or 3.3 V, the temperature sensor at 27 °C; a debugged program with a hook on each line, each some µs more' },
   { kind: 'omits', text: 'the second core and PIO (each said when the program reaches it), the DMA\'s other requests (PIO\'s, HSTX\'s…), the SPI\'s and I²C\'s peripheral modes and clock stretching, the drive\'s USB mass storage, the RISC-V cores' },
 ];
 

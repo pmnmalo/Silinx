@@ -17,6 +17,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { mcuBoard } from './bench-doc.js';
+import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { UartLinkDecoder, parseFrame, uartFrameBits, lineLevelAt } from './bench-decode.js';
 import { esp32Buffer, hostLink } from './esp32-link.js';
 import { esp32JspiEngine } from './esp32-engine.js';
@@ -158,7 +159,7 @@ export class Esp32Node {
     this.port = b.port ?? 'esp32';         // (its MicroPython port's machine: esp32, a Pico 2's rp2)
     this.pins = b.pins;
     this.network = !!network;
-    this.inputs = [...this.pins, ...(this.network ? ['net_rx'] : [])];
+    this.inputs = [...this.pins, ...(this.network ? ['net_rx'] : []), ...adcPins({ kind: 'mcu', board: this.board.id }).map(analogPin)];   // (its ADC's pins' voltages, #9268)
     this.outputs = [...this.pins, ...(this.network ? ['net_tx'] : [])];
     this.netOut = null;
     this.netIn = null;
@@ -218,6 +219,8 @@ export class Esp32Node {
       this.netIn = value;
       return;
     }
+    // (a pin's voltage, #9268: its ADC's, read by the program's ADC; null: its level's again)
+    if (isAnalogPin(name)) { this.pending.push({ volts: pinOfAnalog(name), t: this.now, value: value == null ? null : Number(value) }); return; }
     const P = String(name).toUpperCase();
     if (!this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
     const v = value == null ? null : Number(value) ? 1 : 0;

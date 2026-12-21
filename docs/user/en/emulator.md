@@ -56,7 +56,9 @@ give.
 - **Analog inputs (XADC)** (#5385): a 7-series design that instantiates the XADC gets a box of its own below the Try it bar, its die
   temperature (°C) and an analog input's voltage (VP / VN or VAUX0..15, 0 to 1 V, as a potentiometer on the Basys 3's
   JXADC), set while it runs and kept through a power cycle, on either engine (#9252). The MCP server's `simulate` sets the same values with its forces
-  (the XADC instance's `temp_mc`, `vp_mv`, `vaux6_mv`…, in thousandths).
+  (the XADC instance's `temp_mc`, `vp_mv`, `vaux6_mv`…, in thousandths). On the bench, a circuit wired to the board's analog header sets its channel
+  itself (#9268): a potentiometer's wiper on JXADC1 is VAUX6, VAUXP − VAUXN from 0 to 1 V, and the box no longer sets
+  that channel.
 
 ## Watching a signal on the oscilloscope
 

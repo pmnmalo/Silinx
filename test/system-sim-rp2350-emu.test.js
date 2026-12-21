@@ -177,3 +177,12 @@ test('#7038 two Pico 2 Ws through the broker (Silinx\'s network and umqtt.simple
   const said = rep.mqtt.broker.map((e) => `${e.client} ${e.dir} ${e.type}${e.topic ? ` ${e.topic}` : ''}`);
   assert.deepEqual(said.filter((x) => / (publish|message|subscribe|suback)/.test(x)), ['a in subscribe room/+', 'a out suback room/+', 'b in publish room/t', 'a out message room/t']);
 });
+
+test('#9268 a voltage pin: ADC(0) on its firmware reads GP26\'s voltage (12 bits of 3.3 V, MicroPython\'s 16); null, its level\'s again', () => {
+  const py = ['from machine import ADC', 'import time', 'a = ADC(0)', 'for i in range(2):', '    print("adc", a.read_u16() >> 4)', '    time.sleep_ms(300)', ''].join('\n');
+  const node = rp2350Contract({ program: { name: 'pico2/main.py', data: py } });
+  assert.ok(node.inputs.has('~GP26'));
+  node.run(150 * MS, [{ pin: '~GP26', t: 0, value: 1.65 }]);
+  node.run(600 * MS, [{ pin: '~GP26', t: 160 * MS, value: null }]);
+  assert.deepEqual(text(node).split('\r\n').filter((l) => l.startsWith('adc')), [`adc ${Math.round(1.65 / 3.3 * 4095)}`, 'adc 0']);
+});

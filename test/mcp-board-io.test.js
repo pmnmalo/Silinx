@@ -9,7 +9,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { systemFileText } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
-import { intelHex, echoProgram } from './avr-asm.mjs';
+import { intelHex, echoProgram, avrAssemble } from './avr-asm.mjs';
 import { echoHex, buttonLedHex } from './pic24-node-lib.mjs';
 
 let tmp;
@@ -83,4 +83,37 @@ test('#5885 the Explorer 16/32 alone: its USB-UART the terminal pic.usb (UART2 t
   // (RD6 is S3's: the button, not a pin; RF4 the USB-UART's)
   await fails('try_it', { project: 'pio', bench: 'bench.circ.json', time_ns: 1e6, controls: [{ node: 'pic', control: 'RF4', on: true }] },
     'controls[0]: no button, potentiometer nor temperature sensor \'RF4\' nor a free port pin on pic\'s Explorer 16/32 (S3, S4, S5, S6, R6, TC1047A, RA0…)');
+});
+
+test('#9268 an Arduino Uno and a potentiometer on its A0: analogRead() its wiper\'s voltage (its LED L lit at 512 and over), turned by try_it', async () => {
+  await ok('new_project', { name: 'aio', board: 'arduino-uno' });
+  // (analogRead(A0) for ever, as the Arduino core does; D13 high while its code is 512 or more: its high byte 2 or 3)
+  const prog = ` sbi 0x04, 5
+loop: ldi r16, 0x40
+ sts 0x7C, r16
+ ldi r16, 0xC7
+ sts 0x7A, r16
+wait: lds r17, 0x7A
+ sbrc r17, 6
+ rjmp wait
+ lds r24, 0x78
+ lds r25, 0x79
+ cpi r25, 2
+ brsh high
+ cbi 0x05, 5
+ rjmp loop
+high: sbi 0x05, 5
+ rjmp loop
+`;
+  await ok('write_file', { project: 'aio', path: 'uno/build/blink.hex', text: intelHex(avrAssemble(prog)) });
+  const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('aio'), 'bench.circ.json'), 'utf8'));
+  const uno = bench.parts.find(p => p.type === 'arduino-uno').id;
+  const e = await ok('edit_circuit', { project: 'aio', path: 'bench.circ.json', operations: [{ op: 'add', type: 'potentiometer', at: [40, 40], id: 'RV1' },
+    { op: 'wire', from: 'RV1.1', to: `${uno}.5V` }, { op: 'wire', from: 'RV1.2', to: `${uno}.A0` }, { op: 'wire', from: 'RV1.3', to: `${uno}.GND` }, { op: 'set', id: 'RV1', pos: 30 }] });
+  assert.deepEqual([e.data.errors, e.data.warnings], [[], []]);
+  const lit = r => r.data.boards.uno.leds?.L ?? r.data.boards.uno.pins?.D13;
+  const a = await ok('try_it', { project: 'aio', bench: true, time_ns: 5e6, controls: [] });
+  assert.deepEqual([lit(a), a.data.warnings, a.data.errors], [1, [], []], '30 %: 3.5 V, 716');
+  const b = await ok('try_it', { project: 'aio', bench: true, time_ns: 5e6, controls: [{ node: 'bench', control: 'RV1', value: 80, at_ns: 1e6 }] });
+  assert.deepEqual([lit(b), b.data.warnings, b.data.errors], [0, [], []], '80 %: 1 V, 204');
 });

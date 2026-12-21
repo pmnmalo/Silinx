@@ -383,7 +383,11 @@ class _MicroBitAnalogDigitalPin(_MicroBitPin):
     def read_analog(self):
         if self._mode != "read_analog":
             self._input("read_analog")
-        return 1023 if _silinx.adc(self._n) else 0
+        # (its voltage of 3.3 V, #9268: a circuit's, else its level's)
+        v = _silinx.adcv(self._n)
+        if v < -1e8:
+            return 1023 if _silinx.adc(self._n) else 0
+        return round(min(max(v / 3.3, 0.0), 1.0) * 1023)
 class _MicroBitTouchPin(_MicroBitAnalogDigitalPin):
     def is_touched(self):
         # (resistive touch: the pin to GND through a finger; its level read with its pull-up)

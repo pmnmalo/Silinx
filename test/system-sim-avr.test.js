@@ -124,10 +124,10 @@ test('#6263 D0\'s parity checked: UPE0 set with a byte of the wrong parity, said
   assert.deepEqual(got.map((b) => [b.byte, b.error]), [[0x42, null], [0x44, null], [0x08, null]]);
 });
 
-test('the pins: the board\'s, each an input and an output; a pull-up, a floating input, an input copied', () => {
+test('the pins: the board\'s, each an input and an output (its ADC\'s voltage pins inputs too, #9268); a pull-up, a floating input, an input copied', () => {
   const n = hexNode();
   assert.deepEqual(n.outputs, ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5']);
-  assert.deepEqual(n.inputs, n.outputs);
+  assert.deepEqual(n.inputs, [...n.outputs, '~A0', '~A1', '~A2', '~A3', '~A4', '~A5']);
   assert.deepEqual(new AvrNode({ board: 'arduino-nano', firmware: { program: echoProgram() } }).outputs, n.outputs, 'the Nano\'s A6, A7: analog inputs only');
   assert.deepEqual([avrPin('D7'), avrPin('d8'), avrPin('A5'), avrPin('D14'), avrPin('A6'), avrPin('x')], [{ port: 'D', bit: 7 }, { port: 'B', bit: 0 }, { port: 'C', bit: 5 }, null, null, null]);
   assert.equal(n.value('D2'), null, 'an input floating before the program sets its pull-up');

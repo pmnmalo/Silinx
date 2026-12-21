@@ -12,6 +12,7 @@
 //
 // Isomorphic ES module, no DOM: silinx-pic24 has no dependency (node_modules nor an import map needed).
 import { Pic24Node, Explorer1632, EXPLORER_1632, Ports } from '../packages/silinx-pic24/src/index.js';
+import { adcPins, analogPin, runWithVolts } from './bench-analog.js';
 import { ContractNode } from './bench-contract.js';
 import { mcuBoard } from './bench-doc.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
@@ -61,8 +62,15 @@ export class Pic24Board {
     const plain = this.pic.runTo.bind(this.pic);
     this.pic.runTo = t => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
     this.explorer = new Explorer1632(node.device);
-    this.inputs = [...b.pins];
+    // (its ADC's pins' voltages too, AN0..AN15 on RB0..RB15, #9268: a circuit's, core/bench-analog.js; null: its pin's level's)
+    this.inputs = [...b.pins, ...adcPins({ kind: 'mcu', board: b.id }).map(analogPin)];
     this.outputs = [...b.pins];
+  }
+
+  // (a pin's voltage, #9268: RB<n>'s AN<n>)
+  setVolts(pin, v) {
+    const an = `AN${pin.slice(2)}`, adc = this.pic.device.adc;
+    if (v == null) adc.volts.delete(an); else adc.setAnalog(an, v);
   }
 
   get now() { return this.pic.time; }
@@ -158,7 +166,7 @@ export class Pic24Board {
   run(t1, inputEvents = []) {
     if (this.finished) return { outputs: [], t: Math.max(t1, this.pic.time) };
     // (stopped at a breakpoint before t1, #6565: its time the program's, behind t1, its changes at their own times)
-    return this.pic.run(t1, inputEvents);
+    return runWithVolts((t, e) => this.pic.run(t, e), t1, inputEvents, (pin, v) => this.setVolts(pin, v));
   }
 
   /** The emulator's log since the last call, its times in ps (a message's cycle at the node's Fcy now). */
