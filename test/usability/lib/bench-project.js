@@ -183,7 +183,8 @@ export class BenchSession extends ProjectSession {
       const e = await this.a.getDoc();
       if (await saving() || JSON.stringify(d) !== JSON.stringify(e)) { d = e; since = Date.now(); }
     }
-    return d;
+    // (`quiet`: warnings this computer's speed makes, RegExps, never the project's: left out of its state)
+    return this.quiet?.length && d?.diags ? { ...d, diags: { ...d.diags, warnings: d.diags.warnings.filter((w) => !this.quiet.some((x) => x.test(w))) } } : d;
   }
 
   /** A step: `run()` through the interface; then its document against `want` (each of its keys exactly: rows, tree,
@@ -204,7 +205,9 @@ export class BenchSession extends ProjectSession {
     return super.act(name, args, run, {
       model: false, lines, changes, ignore,
       expect: async (after, before) => {
-        same(after.diags, { errors: [], warnings: await this.trs(warnings) }, 'the Errors and Warnings tabs');
+        // (a RegExp of `ignore`: a warning this computer's speed makes, left out of the Warnings tab's too)
+        const res = ignore.filter((x) => x instanceof RegExp), diags = { ...after.diags, warnings: after.diags.warnings.filter((w) => !res.some((x) => x.test(w))) };
+        same(diags, { errors: [], warnings: await this.trs(warnings) }, 'the Errors and Warnings tabs');
         for (const [k, v] of Object.entries(want)) same(after[k], k === 'rows' ? await this.shown(v) : v, k);
         if (expect) await expect(after, before);
       },

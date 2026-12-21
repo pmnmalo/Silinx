@@ -8,7 +8,8 @@
 // I/O Pin Planning's kit (#5206, phase 5): the examples' displays, serial port and VGA picture simulated and read as a
 // person reads them, a UCF's pins, the planner's table checked; a narrow screen, touch and the keyboard (#5206, phase
 // 6): the fingers' paths of a pinch and a two-finger pan, a drawing's view read from its transform, a key pressed until
-// its target is reached; a bench's devices and cables, a console line's file part (#9253, area A).
+// its target is reached; a bench's devices and cables, a console line's file part (#9253, area A); the blinky examples'
+// program as the processor boards' scenarios check it, and the lines of a Try it slowed down or paused (#9253, area B).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,6 +41,7 @@ import { displayText } from './usability/lib/emu-actions.js';
 import { ucfPins, pinInvariants } from './usability/lib/pin-actions.js';
 import { uartFrames, serialText } from '../core/uart.js';
 import { instanceParams, generateHdl } from '../core/schdoc.js';
+import { knightAt, blinkyLeds, blinkyLcd, SLOW, PAUSED } from './usability/lib/mcu-actions.js';
 import { symbolPins as pinsOf } from '../core/schdoc-symbols.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -621,4 +623,26 @@ test('usability: the project model of today: a bench\'s devices and cables (boar
   const d = { name: 'p', rows: ['p [Circuit*]'], tree: ['bench.circ.json'], files: [], top: '', devices: [], cables: [], active: 'x', diags: {} };
   assert.deepEqual(BenchSession.had(d), { rows: ['p [Circuit*]'], tree: ['bench.circ.json'], files: [], top: '', devices: [], cables: [] });
   assert.deepEqual(BenchSession.had(d, ['tree']), { tree: ['bench.circ.json'] });
+});
+
+test('usability: the blinky examples\' program (#9253, area B): the knight to and fro, its LEDs, the binary counter, inverted, the LCD; Try it\'s slowed down and paused lines', () => {
+  // (the knight: LD0 at 0 steps, LD7 at 7, back to LD0 at 14, as every family's program moves it, pos += way)
+  const walk = [];
+  for (let n = 0, pos = 0, way = 1; n < 30; n++) { walk.push(pos); if (pos + way < 0 || pos + way > 7) way = -way; pos += way; }
+  assert.deepEqual(Array.from({ length: 30 }, (_, n) => knightAt(n)), walk);
+  assert.deepEqual([0, 7, 8, 14].map((n) => blinkyLeds(n)), ['00000001', '10000000', '01000000', '00000001']);
+  assert.equal(blinkyLeds(300, { binary: true }), '00101100');
+  assert.equal(blinkyLeds(0, { binary: true, inverted: true }), '11111111');
+  assert.deepEqual(blinkyLcd(42, { title: 'Usability' }), ['Usability', 'Steps 0042  sp 5']);
+  assert.deepEqual(blinkyLcd(7, { binary: true }), ['Binary counter', 'Steps 0007  sp 5']);
+  // (the slowed down warning: its console's line and its Warnings tab's, English and Portuguese; not another warning)
+  for (const l of ['WARNING: Try it: bench: the emulation runs at 0.21× real time (1 device), slowed down to keep up',
+    'WARNING:Silinx - Try it: bench: the emulation runs at 0.4× real time (2 devices), slowed down to keep up',
+    'AVISO: Experimentar: bancada: a emulação corre a 0.3× o tempo real (1 dispositivo), abrandada para acompanhar']) assert.ok(SLOW.test(l), l);
+  assert.ok(!SLOW.test('WARNING:Circuit - "bench.circ.json": T1 (Terminal) joins nothing'));
+  // (paused: its time in s or ms, where it stopped, a line or a PC, its call stack)
+  const said = ['Try it: bench: paused at 994.445 ms.', 'Try it: bench: pic stopped at PC 0x39e, at 994.446 ms.', 'Try it: bench: Call stack: lcd_chr (pic/explorer.c:36).'];
+  assert.deepEqual(said.map((l, k) => PAUSED[k].test(l)), [true, true, true]);
+  assert.ok(PAUSED[1].test('Experimentar: bancada: pic parado em pic/explorer.c:36, aos 1.5 s.'));
+  assert.ok(!PAUSED[0].test('Try it: bench: paused at soon.'));
 });
