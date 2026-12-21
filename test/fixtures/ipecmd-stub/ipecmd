@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A stand-in for MPLAB IPE's command line, ipecmd (#8492, test/pic24-program-server.test.js, test/board-identify-mcu.test.js):
+// A stand-in for MPLAB IPE's command line, ipecmd (#8492, test/program-pic24-server.test.js, test/board-identify-mcu.test.js):
 // its arguments, and the size of the .hex -F names, written to ipecmd-args.json in its folder (the project's, or Identify's);
 // ipecmd's lines of a PKOB4 found, the PIC24 found, its .hex (-M) programmed and verified (-Y), the part released from
 // reset (-OL). STUB_IPECMD_NO_TOOL=1: no tool with that serial number, exit 1; STUB_IPECMD_NO_TARGET=1: no target found,
