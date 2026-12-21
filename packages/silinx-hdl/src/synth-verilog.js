@@ -213,7 +213,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   }
 
   // ---------------- values: every expression as an unsigned, exactly-sized Verilog expression (synth-values.js)
-  const { S, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf } = mountValues({
+  const { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf } = mountValues({
     name, asSign: (...a) => asSign(...a), bin: (...a) => bin(...a), call: (...a) => call(...a), constSig, decls, fail,
     lowBits: (...a) => lowBits(...a), narrowIndex: (...a) => narrowIndex(...a), place: (...a) => place(...a),
     placeText: (...a) => placeText(...a), posExpr: (...a) => posExpr(...a), romRef: (...a) => romRef(...a),
@@ -223,7 +223,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
 
   // a VHDL / Verilog index as a bit position (the simulator's bitpos) (synth-operators.js)
   const { asSign, bin, lowBits, narrowIndex, posExpr, truth, un } = mountOperators({
-    S, constSig, e, fail, fit, frameCtx, localName, sigName, sized, wOf
+    S, U, constSig, e, fail, fit, frameCtx, localName, sigName, sized, wOf
   });
 
   // ---------------- expressions of few input bits, as tables (synth-tables.js)
@@ -254,7 +254,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
     const P = place(n.base, ctx, lv);
     if (!P) return null;
     const lo = P.t.lo ?? 0;
-    const idx = () => { const iv = e(narrowIndex(n.index), ctx); return iv.s ? S(iv.x) : iv.x; };
+    const idx = () => { const iv = e(narrowIndex(n.index), ctx); return iv.s ? S(iv.x, iv.w) : iv.x; };
     if (P.mem) {   // a word of the memory
       const ix = idx();
       return { base: `${P.base}[${lo ? `${ix} - ${lo}` : ix}]`, full: wOf(P.t.elem), t: P.t.elem, mem: false, off: 0, offX: null };

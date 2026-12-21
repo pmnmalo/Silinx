@@ -8,14 +8,14 @@ import { esign, lit, signedInt } from './synth-verilog.js';
 /** { asSign, bin, lowBits, narrowIndex, posExpr, truth, un } of toVerilog. */
 export function mountOperators(ctx) {
   const {
-    S, constSig, e, fail, fit, frameCtx, localName, sigName, sized, wOf
+    S, U, constSig, e, fail, fit, frameCtx, localName, sigName, sized, wOf
   } = ctx;
 
   // a VHDL / Verilog index as a bit position (the simulator's bitpos)
   // the w bits of x from bit position lo (a signed expression) up: a select that starts below bit 0
   // (x[n +: 2] with n = -1) keeps its bits that are in the range (Verilog shifts by an unsigned amount)
-  // x (a Verilog text signed when xs) with the sign s (a select of a signed vector is unsigned)
-  const asSign = (x, xs, s) => (!!xs === !!s ? x : s ? `$signed(${x})` : `$unsigned(${x})`);
+  // x (a Verilog text of w bits, signed when xs) with the sign s (a select of a signed vector is unsigned)
+  const asSign = (x, xs, s, w) => (!!xs === !!s ? x : s ? S(x, w) : U(x, w));
   const lowBits = (x, lo, w) => `${w}'((${lo}) < 0 ? ${x} << -(${lo}) : ${x} >> (${lo}))`;
   // an index that is an unsigned vector widened to an integer (VHDL to_integer(u)): the vector
   // itself (a 3-bit index, not a 32-bit signed one: Yosys built 32-bit index logic for it, #14)
@@ -55,7 +55,7 @@ export function mountOperators(ctx) {
     const i = e(idx, ctx);
     // (signedPos: the position as a signed number, it can be below 0; read selects only: Yosys 0.68
     // fails on a signed index in a memory word's part-select write)
-    const v = i.s ? S(i.x) : signedPos ? `$signed({1'b0, ${i.x}})` : i.x;
+    const v = i.s ? S(i.x, i.w) : signedPos ? `$signed({1'b0, ${i.x}})` : i.x;
     return t.desc ? (t.right ? `(${v} - ${t.right})` : v) : `(${t.right} - ${v})`;
   }
 
@@ -73,7 +73,7 @@ export function mountOperators(ctx) {
       // unwrapped: VlogHammer wideexpr_24040, #743. A sum keeps its width there)
       case '-': return { x: `${w}'(${w}'${es ? 's' : ''}d0 - (${fit(a.x, a.w, es, w, a.s)}))`, w, s: es };
       case '!': return { x: `!(${a.w === 1 ? a.x : `${a.x} != 0`})`, w: 1, s: false };
-      case 'abs': { const v = fit(a.x, a.w, !!t.s, w); return { x: `${w}'(${S(v)} < 0 ? -(${S(v)}) : ${S(v)})`, w, s: !!t.s }; }
+      case 'abs': { const v = fit(a.x, a.w, !!t.s, w); return { x: `${w}'(${S(v, w)} < 0 ? -(${S(v, w)}) : ${S(v, w)})`, w, s: !!t.s }; }
       case '&': case '|': case '^': case '~&': case '~|': case '~^': case '^~': return { x: `(${n.o}(${sized(a.x, a.w)}))`, w: 1, s: false };
       default: fail(`operator ${n.o} not supported by synthesis`, n);
     }
@@ -94,30 +94,34 @@ export function mountOperators(ctx) {
       const A = sized(fit(a.x, a.w, os, cw, a.s), cw), B = sized(fit(b.x, b.w, os, cw, b.s), cw);
       const op = o === '===' ? '==' : o === '!==' ? '!=' : o;
       if (n.match) fail('std_match / matching comparison not supported by synthesis', n);
-      return { x: os ? `(${S(A)} ${op} ${S(B)})` : `(${A} ${op} ${B})`, w: 1, s: false };
+      return { x: os ? `(${S(A, cw)} ${op} ${S(B, cw)})` : `(${A} ${op} ${B})`, w: 1, s: false };
     }
     const A = fit(a.x, a.w, s, w, a.s);
+    // A for a shift that brings zeros in from above: the text of a signed value read as unsigned (Yosys widens it, by
+    // its sign, to the width of its casts' operands before it shifts: 8'(x) >> 1 of a signed 32-bit x, #9280), the
+    // result with the operator's sign again
+    const Z = s ? U(A, w) : A, zeros = x => asSign(x, false, s, w);
     if (['<<', '<<<', '>>', '>>>', 'rol', 'ror'].includes(o)) {
-      const cnt = b.s ? S(b.x) : b.x;
+      const cnt = b.s ? S(b.x, b.w) : b.x;
       if (n.vs && n.fill) fail('sla / sra on bit_vector not supported by synthesis', n);
       const constCnt = n.b.k === 'c' ? V.toNum(n.b.val) : null;
       if (n.vs && constCnt !== null && constCnt < 0) fail('a negative shift count', n);
       switch (o) {
         case '<<': case '<<<': return { x: `${w}'(${A} << ${cnt})`, w, s };
-        case '>>': return { x: `${w}'(${A} >> ${cnt})`, w, s };
+        case '>>': return { x: zeros(`${w}'(${Z} >> ${cnt})`), w, s };
         // (an arithmetic shift only of a signed expression: >>> of an unsigned one is >>)
-        case '>>>': return { x: s ? `${w}'(${S(A)} >>> ${cnt})` : `${w}'(${A} >> ${cnt})`, w, s };
+        case '>>>': return { x: s ? `${w}'(${S(A, w)} >>> ${cnt})` : zeros(`${w}'(${Z} >> ${cnt})`), w, s };
         case 'rol': case 'ror': {
           if (constCnt === null) fail('a rotation by a non-constant amount', n);
           const k = ((constCnt % w) + w) % w;
           if (!k) return { x: A, w, s };
           const l = o === 'rol' ? k : w - k;
-          return { x: `${w}'((${A} << ${l}) | (${A} >> ${w - l}))`, w, s };
+          return { x: zeros(`${w}'((${Z} << ${l}) | (${Z} >> ${w - l}))`), w, s };
         }
       }
     }
     const B = fit(b.x, b.w, s, w, b.s);
-    const SA = s ? S(A) : A, SB = s ? S(B) : B;
+    const SA = s ? S(A, w) : A, SB = s ? S(B, w) : B;
     switch (o) {
       case '+': case '-': case '*': return { x: `${w}'(${SA} ${o} ${SB})`, w, s };
       case '/': return { x: `${w}'(${SA} / ${SB})`, w, s };
