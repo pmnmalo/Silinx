@@ -87,7 +87,17 @@ test('#7694 constraints: the GateMate\'s CCF (NET / Pin_in / Pin_out / Pin_inout
   };
   for (const [ext, [text, want, n]] of Object.entries(cases)) assert.deepEqual(renameNetInConstraints(text, ext, 'enter', 'press'), { text: want, count: n }, ext);
   const { HAND_WRITTEN } = await import('../core/rename-signal-project.js');
-  for (const f of ['a.ccf', 'a.qsf', 'a.ucf', 'a.cst']) assert.ok(HAND_WRITTEN.test(f), f);
+  for (const f of ['a.ccf', 'a.qsf', 'a.ucf', 'a.cst', 'a.pdc']) assert.ok(HAND_WRITTEN.test(f), f);
   // (a format with no rule: nothing)
   assert.deepEqual(renameNetInConstraints('enter', 'txt', 'enter', 'press'), { text: 'enter', count: 0 });
+});
+
+test('#9212 constraints: the Lattice Nexus\'s PDC, its get_ports (braced or not) renamed, a bus\'s bits, comments and longer names left', () => {
+  const text = 'ldc_set_location -site {L13} [get_ports {enter}]\nldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports {enter[1]}]\n'
+    + 'create_clock -name {enter} -period 83.333 [get_ports enter]\nldc_set_location -site {E17} [get_ports {enterx}]\n# ldc_set_location -site {F13} [get_ports {enter}]';
+  assert.deepEqual(renameNetInConstraints(text, 'pdc', 'enter', 'press'), {
+    text: 'ldc_set_location -site {L13} [get_ports {press}]\nldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports {press[1]}]\n'
+      + 'create_clock -name {enter} -period 83.333 [get_ports press]\nldc_set_location -site {E17} [get_ports {enterx}]\n# ldc_set_location -site {F13} [get_ports {enter}]',
+    count: 3,
+  });
 });

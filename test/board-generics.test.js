@@ -302,7 +302,7 @@ test('#3884 the stopwatch\'s display from a VHDL test bench, on the Basys2 and t
 // at their level), else the led resource's; every example with LEDs made for the Tang Nano 20K elaborated with it, and its
 // LEDs simulated at both levels: the one the complement of the other, at every sample
 test('#8481 the LEDs\' level: LED_LOW true on the boards whose own LEDs come first, active low; the led resource\'s on every board', () => {
-  const LOW = ['colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'gatemate-evb', 'gatemate-evb-vga'];
+  const LOW = ['colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'gatemate-evb', 'gatemate-evb-vga', 'crosslink-nx-evn', 'crosslink-nx-evn-vga'];
   for (const b of BOARDS) {
     const r = resolveBoard(b.id), led = r.resources.find(x => x.name === 'led');
     if (!led) continue;

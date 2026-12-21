@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The other FPGA boards' chips under Show inside (#8225, core/board-chip-wiring.js BOARD_CHIP): the Spartan-3's Starter Board,
-// the Spartan-3A's Starter Kit and the Elbert V2, the MachXO2's STEP MXO2 and the MachXO3's Starter Kit, the GateMate's
+// the Spartan-3A's Starter Kit and the Elbert V2, the MachXO2's STEP MXO2 and the MachXO3's Starter Kit, the CrossLink-NX's evaluation board, the GateMate's
 // evaluation board. Each board's chip over its drawing's and the connection points of the I/O its drawing's parts do not
 // place, written as core/board-chip-s3.js's header says (the MachXO's and the GateMate's onboard LEDs, keys and switches by
 // their own points, their drawings' parts the breadboard's). In each board's drawing's coordinates (core/circuit-boards.js
@@ -103,6 +103,17 @@ export const OTHER_CHIPS = {
       ...row(pinsOf('led_n', 8), 705, 172, 0, 27, { exit: 'right' }),
       ...row(pinsOf('sw_n', 4), 691, 548, 0, 20, { exit: 'right' }),
       'btn_n 0': { x: 701, y: 632, exit: 'right' },
+    },
+  },
+  // (#9212: the CrossLink-NX Evaluation Board's 12 MHz oscillator X1's left edge; its LEDs' tops, D3 (led_n 0) the right;
+  // SW1's positions' bottoms; PB0's, PB1's and GSRN's bottoms; its breadboard's parts on JP5's and the Pmods' pins)
+  'crosslink-nx-evn': {
+    chip: { x: 440, y: 144, w: 120, h: 120 },
+    points: {
+      'clk 0': { x: 800, y: 65, exit: 'left' },
+      ...row(pinsOf('led_n', 14), 680, 388, -26, 0, { exit: 'top' }),
+      ...row(pinsOf('sw_n', 8), 92, 262, 17, 0, { exit: 'bottom' }),
+      'btn_n 0': { x: 516, y: 486, exit: 'bottom' }, 'btn_n 1': { x: 586, y: 486, exit: 'bottom' }, 'btn_n 2': { x: 446, y: 486, exit: 'bottom' },
     },
   },
   'gatemate-evb': {

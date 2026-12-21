@@ -121,7 +121,7 @@ test('a UCF: check_constraints is checkUcf\'s; the refusals', async () => {
   const c = await ok('check_constraints', { project: 's3e' });
   assert.equal(c.data.ok, false);
   assert.match(c.text, /^ERROR:ConstraintSystem - "basys2\/constraints\/gates.ucf" Line 2: pin P11 is already assigned to NET "sw<0>" \(line 1\)$/m);
-  await fails('check_constraints', { project: 's3e', file: 'basys2/src/gates.vhd' }, 'basys2/src/gates.vhd is not a constraints file (.ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf)');
+  await fails('check_constraints', { project: 's3e', file: 'basys2/src/gates.vhd' }, 'basys2/src/gates.vhd is not a constraints file (.ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .pdc)');
   await fails('check_constraints', { project: 's3e', file: 'basys2/constraints/none.ucf' }, 'basys2/constraints/none.ucf cannot be read.');
   // pin_planning on it: refused until the pin given twice is moved; a UCF's attributes (a drive, a slew, a pull)
   await refused('s3e', 'basys2/constraints/gates.ucf', { attributes: { 'sw<0>': { pull: 'up' } } }, 'The pin P11 is given to sw<0> and sw<1>.');

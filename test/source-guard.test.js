@@ -33,7 +33,7 @@ test('#7863 what each kind of device takes, said from the one table', () => {
   const said = Object.fromEntries(Object.keys(DEVICE_SOURCES).map(k => [k, takesText(k)]));
   assert.deepEqual(said, {
     // (no circuit: a circuit is the bench's, the Library's or a Circuit project's, #8042)
-    fpga: 'it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs',
+    fpga: 'it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .pdc, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs',
     design: 'it takes .v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs',   // (the bench's, #7892)
     bench: 'it takes .v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs',   // (HLS, register maps, memory files: #8132)
     library: 'it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables and circuits',

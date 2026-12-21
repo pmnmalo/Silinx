@@ -94,7 +94,7 @@ const LOADERS = {
   arduino: async () => (await import('@codemirror/lang-cpp')).cpp(),
   python: async () => (await import('@codemirror/lang-python')).python(),
   json: async () => (await import('@codemirror/lang-json')).json(),
-  xdc: () => tcl('xdc'), sdc: () => tcl('sdc'), qsf: () => tcl('qsf'),
+  xdc: () => tcl('xdc'), sdc: () => tcl('sdc'), qsf: () => tcl('qsf'), pdc: () => tcl('pdc'),
   toml: async () => stream('toml', (await import('@codemirror/legacy-modes/mode/toml')).toml),
   makefile: async () => stream('makefile', (await import('@codemirror/legacy-modes/mode/shell')).shell),
   'asm-arm': async () => stream('asm-arm', (await import('@codemirror/legacy-modes/mode/gas')).gasArm),

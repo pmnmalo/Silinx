@@ -62,7 +62,7 @@ GitHub, its versions kept.</td>
 
 **FPGA boards.** The Silinx toolchain builds for the Spartan-3E's **Basys2** and **Nexys2**, the Spartan-6's **Nexys3**,
 **Atlys**, Mimas V2 and EDGE Spartan 6, the **iCEBreaker** and iCEstick (iCE40), the **ULX3S**, Colorlight i5 and
-OrangeCrab (ECP5), the **STEP-MXO2** and **MachXO3LF Starter Kit**, the Sipeed **Tang Nano** and Tang Primer boards
+OrangeCrab (ECP5), the **STEP-MXO2** and **MachXO3LF Starter Kit**, the **CrossLink-NX Evaluation Board** (Lattice Nexus), the Sipeed **Tang Nano** and Tang Primer boards
 (Gowin) and the **GateMate evaluation** board, with nothing else installed (and the 7-series' Basys 3, Nexys A7, Arty A7,
 Zybo Z7 and Arty Z7, an experimental family: the Zynq boards' programmable logic); AMD Vivado, which you install
 yourself, adds the other 7-series boards. Terasic's Intel boards (DE10-Lite, DE0-CV, DE1-SoC, DE10-Nano, DE0-Nano,
@@ -96,7 +96,7 @@ Zynq's processor and logic. [What a project starts with](docs/user/en/modes.md) 
   Your projects stay in your browser. Nothing to install, and it works on a tablet too (on a phone: to read,
   try out and simulate).
 - **Synthesis and bitstreams need no Xilinx tool** for the **Basys2-100 / 250, Nexys2-500 / 1200, Nexys3, Atlys,
-  iCEBreaker, ULX3S, STEP-MXO2, MachXO3LF Starter Kit, Tang Nano 9K and GateMate evaluation board** (and, each an experimental family, the 7-series' Basys 3, Nexys A7,
+  iCEBreaker, ULX3S, STEP-MXO2, MachXO3LF Starter Kit, CrossLink-NX Evaluation Board, Tang Nano 9K and GateMate evaluation board** (and, each an experimental family, the 7-series' Basys 3, Nexys A7,
   Arty A7, Zybo Z7 and Arty Z7, and the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano): the
   *Silinx toolchain*, the default mode (the project's device's toolchain: Design Properties' *Toolchain*), synthesizes (Yosys), places and routes (nextpnr) and writes the bitstream, in the
   browser or locally.

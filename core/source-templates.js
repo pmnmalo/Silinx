@@ -46,6 +46,7 @@ const CONSTRAINTS = {
   cst: [{ name: 'pin (IO_LOC)', text: 'IO_LOC "$0" ;\nIO_PORT "" IO_TYPE=LVCMOS33;\n' }],
   ccf: [{ name: 'pin (Net Loc)', text: 'Net "$0" Loc = "";\n' }],
   qsf: [{ name: 'pin (set_location_assignment)', text: 'set_location_assignment PIN_ -to $0\n' }],
+  pdc: [{ name: 'pin (ldc_set_location)', text: 'ldc_set_location -site {} [get_ports {$0}]\nldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports {}]\n' }, { name: 'clock (create_clock)', text: 'create_clock -name {clk} -period 83.333 [get_ports clk]\n$0' }],
 };
 const SETTINGS = [{ name: 'Wi-Fi (CIRCUITPY_WIFI_SSID)', text: 'CIRCUITPY_WIFI_SSID = "$0"\nCIRCUITPY_WIFI_PASSWORD = ""\n' }];
 

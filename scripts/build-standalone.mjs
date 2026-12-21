@@ -65,6 +65,8 @@ const LAYOUT = {
   nextpnrGatematePackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@yowasp/nextpnr-himbaechel-gatemate']),
   // (the MachXO2's and MachXO3's, #6184)
   nextpnrMachxo2Package: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@yowasp/nextpnr-machxo2']),
+  // (the CrossLink-NX's and Certus-NX's, #9212)
+  nextpnrNexusPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@yowasp/nextpnr-nexus']),
   nextpnrMistralPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@silinx/nextpnr-mistral']),
   // (clang and lld for a Zynq's PS program, #5904: the same way)
   clangArmPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@silinx/clang-arm']),

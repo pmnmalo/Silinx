@@ -48,12 +48,16 @@ export { MISTRAL_PARTS, MISTRAL_STEPS } from './open-flow-mistral.js';
 // the MachXO2's and MachXO3's nextpnr and ecppack, YoWASP's package as io.nextpnr.machxo2 (#6184; in Node: node.js nextpnrMachxo2Node)
 export { machxo2Io } from './nextpnr-machxo2-io.js';
 export { MACHXO2_PARTS, MACHXO3_PARTS, MACHXO2_STEPS, machxo2Device } from './open-flow-machxo2.js';
+// the Lattice Nexus's nextpnr-nexus and prjoxide, YoWASP's package as io.nextpnr.crosslinknx (#9212; in Node: node.js nextpnrNexusNode)
+export { nexusIo } from './nextpnr-nexus-io.js';
+export { CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, NEXUS_STEPS, nexusDevice, nexusCarryIn } from './open-flow-nexus.js';
 export { PCF } from './pcf.js';
 export { LPF } from './lpf.js';
 export { CST } from './cst.js';
 export { CCF } from './ccf.js';
 export { XDC, readXdc, writeXdc } from './xdc.js';
 export { QSF, readQsf, writeQsf, writeSdc } from './qsf.js';
+export { PDC } from './pdc.js';
 export { gateAssignments, rewriteCarryChains } from './carry-chain.js';
 
 // the netlist in (the constraints: ./parts.js)

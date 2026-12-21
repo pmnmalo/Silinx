@@ -74,7 +74,7 @@ test('#5933 an assembly program\'s messages: an AVR .asm\'s, a PIC24\'s .s and .
 test('#6057 a constraints file of every family\'s format at its line: a GateMate\'s CCF and an Intel family\'s QSF too', () => {
   // (every family's format, from the families' own list: a new one is covered as it comes)
   const formats = [...new Set(Object.values(FAMILY_INFO).map(f => f.constraints || 'ucf'))].sort();   // (ISE's families: UCF, constraintsFormatOf)
-  assert.deepEqual(formats, ['ccf', 'cst', 'lpf', 'pcf', 'qsf', 'ucf', 'xdc']);
+  assert.deepEqual(formats, ['ccf', 'cst', 'lpf', 'pcf', 'pdc', 'qsf', 'ucf', 'xdc']);
   for (const ext of formats) {
     assert.deepEqual(messageLocation(`ERROR: constraints/top.${ext}:12: no pin for led`), { file: `constraints/top.${ext}`, line: 12 }, ext);
     // (the project's constraints file, none of its sources, among the paths: the message's location, the MCP's too)

@@ -41,5 +41,6 @@ test('every template: its $0 once, its name once; checked clean by its language\
       assert.deepEqual(d, [], `${p} ${t.name}`);
     }
   }
-  for (const f of ['ucf', 'pcf', 'xdc', 'lpf', 'cst', 'ccf', 'qsf']) for (const t of templatesOf(`top.${f}`)) assert.equal(t.text.split('$0').length, 2, `${f} ${t.name}`);
+  for (const f of ['ucf', 'pcf', 'xdc', 'lpf', 'cst', 'ccf', 'qsf', 'pdc']) for (const t of templatesOf(`top.${f}`)) assert.equal(t.text.split('$0').length, 2, `${f} ${t.name}`);
+  assert.deepEqual(templatesOf('top.pdc').map(t => t.name), ['pin (ldc_set_location)', 'clock (create_clock)']);   // (the Lattice Nexus's, #9212)
 });

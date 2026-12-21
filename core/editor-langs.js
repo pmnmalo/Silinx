@@ -27,6 +27,7 @@ export const EDITOR_LANGS = {
   xdc: { name: 'XDC', line: '#', block: null, indent: 2 },
   sdc: { name: 'SDC', line: '#', block: null, indent: 2 },
   qsf: { name: 'QSF', line: '#', block: null, indent: 2 },
+  pdc: { name: 'PDC', line: '#', block: null, indent: 2 },
   pcf: { name: 'PCF', line: '#', block: null, indent: 2 },
   lpf: { name: 'LPF', line: '#', block: null, indent: 2 },
   cst: { name: 'CST', line: '//', block: null, indent: 2 },
@@ -43,7 +44,7 @@ const BY_END = [
   [/\.(vhd|vhdl)$/i, 'vhdl'], [/\.sv$/i, 'systemverilog'], [/\.(v|vh)$/i, 'verilog'], [/\.ucf$/i, 'ucf'],
   [/\.c$/i, 'c'], [/\.h$/i, 'c'], [/\.(cpp|cc|cxx|hpp|hh)$/i, 'cpp'], [/\.ino$/i, 'arduino'],
   [/\.asm$/i, 'asm-avr'], [/\.S$/, 'asm-avr-gnu'], [/\.s$/, 'asm-pic24'],
-  [/\.py$/i, 'python'], [/\.xdc$/i, 'xdc'], [/\.sdc$/i, 'sdc'], [/\.qsf$/i, 'qsf'], [/\.pcf$/i, 'pcf'], [/\.lpf$/i, 'lpf'],
+  [/\.py$/i, 'python'], [/\.xdc$/i, 'xdc'], [/\.sdc$/i, 'sdc'], [/\.qsf$/i, 'qsf'], [/\.pdc$/i, 'pdc'], [/\.pcf$/i, 'pcf'], [/\.lpf$/i, 'lpf'],
   [/\.cst$/i, 'cst'], [/\.ccf$/i, 'ccf'], [/\.toml$/i, 'toml'], [/\.json$/i, 'json'], [/\.csv$/i, 'csv'],
   [/(^|\/)(GNUmakefile|[Mm]akefile)$|\.mk$/, 'makefile'],
 ];

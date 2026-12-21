@@ -21,7 +21,7 @@ its engine, its Watch, oscilloscope and analog inputs), and a processor board it
 
 ## Boards
 
-The Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Cmod A7 (its RGB LED too), Spartan-3E Starter Kit, iCEBreaker, iCEstick, UPduino v3, ULX3S, OrangeCrab (its RGB LED and its button too), Colorlight i5, STEP-MXO2, MachXO3LF Starter Kit, Tang Nano 9K, Tang Nano 20K, Tang Nano 4K, Tang Nano 1K, Tang Primer 20K, Tang Primer 25K, Zybo Z7,
+The Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Cmod A7 (its RGB LED too), Spartan-3E Starter Kit, iCEBreaker, iCEstick, UPduino v3, ULX3S, OrangeCrab (its RGB LED and its button too), Colorlight i5, STEP-MXO2, MachXO3LF Starter Kit, CrossLink-NX Evaluation Board, Tang Nano 9K, Tang Nano 20K, Tang Nano 4K, Tang Nano 1K, Tang Primer 20K, Tang Primer 25K, Zybo Z7,
 Arty Z7, Arty S7, RealDigital's Boolean Board and Urbana (both their 4-digit displays, DISP2 a design's `seg_d1`, `dp_d1` and `an_d1`), EDGE Spartan 6, the GateMate evaluation board and Terasic's boards (among others) are drawn as they are, their PCB's colour included; the
 other boards get a generic panel. On the Zybo Z7 and the Arty Z7 the processing system's parts (the MIO LED and
 buttons, PS-SRST) are drawn but not emulated. On Terasic's boards the LEDs, slide switches, KEYs, 7-segment displays (one

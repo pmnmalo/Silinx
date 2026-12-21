@@ -24,7 +24,7 @@ import fss from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deviceFamily, isIseFamily, vivadoDevice, openFlowDevice, openFamilyOf, noOpenFlowMessage, backendOf, orderSteps, ICE40_PARTS, ECP5_PARTS, GOWIN_DEVICES, GATEMATE_PARTS, MISTRAL_PARTS, MACHXO2_PARTS, MACHXO3_PARTS, machxo2Device, resourcesOf, OPEN_STEPS, orderOpenSteps, synthEffort, synthGoal, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR, S3E_DEVICES, s6OpenStatus, DB_DIR, hasBitDb, dbPackages, xc7Parts, XILINX_STEPS } from '../packages/silinx-fpga/src/node.js';
+import { deviceFamily, isIseFamily, vivadoDevice, openFlowDevice, openFamilyOf, noOpenFlowMessage, backendOf, orderSteps, ICE40_PARTS, ECP5_PARTS, GOWIN_DEVICES, GATEMATE_PARTS, MISTRAL_PARTS, MACHXO2_PARTS, MACHXO3_PARTS, machxo2Device, CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, nexusDevice, resourcesOf, OPEN_STEPS, orderOpenSteps, synthEffort, synthGoal, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR, S3E_DEVICES, s6OpenStatus, DB_DIR, hasBitDb, dbPackages, xc7Parts, XILINX_STEPS } from '../packages/silinx-fpga/src/node.js';
 import { findPart, findBoard } from './devices.js';
 import { vendorFlash, vendorFlashText } from '../core/vendor-flash.js';
 import { ownPackage, ownPresent } from './nextpnr-ice40-fetch.js';
@@ -127,7 +127,12 @@ export function openStatus(device, { dbDir = BIT_DB_DIR } = {}) {
   return out;
 }
 
-// the families of YoWASP's tools (the iCE40, #2295; the ECP5, #2302; the Gowin, #2303; the GateMate, #2431; the MachXO2 and MachXO3, #6184; Silinx's nextpnr-mistral, the Cyclone V, #5377): nextpnr's part, and the package installed or to
+// the Lattice Nexus's families: a part, its package and its speed grade (nextpnr-nexus's --device, LIFCL-40-9BG400C)
+const nexusOwn = (name, parts) => ({ pkg: '@yowasp/nextpnr-nexus', tools: 'nextpnr-nexus and prjoxide', has: (dev, pkg, speed) => !!parts[dev]?.includes(pkg) && NEXUS_SPEEDS.includes(speed),
+  not: (dev, pkg, speed) => `${dev}-${pkg}${speed}: not a ${name} part, package and speed of nextpnr-nexus (${Object.entries(parts).map(([d, ps]) => `${d}: ${ps.join(' ')}`).join(', ')}; ${NEXUS_SPEEDS.join(' ')})`,
+  part: (dev, pkg, speed) => nexusDevice(dev, pkg, speed) });
+
+// the families of YoWASP's tools (the iCE40, #2295; the ECP5, #2302; the Gowin, #2303; the GateMate, #2431; the MachXO2 and MachXO3, #6184; the CrossLink-NX and Certus-NX, #9212; Silinx's nextpnr-mistral, the Cyclone V, #5377): nextpnr's part, and the package installed or to
 // download (the release zip leaves it out, #2444)
 const OWN = {
   ice40: { pkg: '@yowasp/nextpnr-ice40', tools: 'nextpnr-ice40 and icepack', has: dev => ICE40_PARTS.includes(dev.replace(/^ice40/, '')),
@@ -145,6 +150,9 @@ const OWN = {
     not: (dev, pkg) => `${dev}-${pkg}: not a MachXO2 part and package of nextpnr-machxo2 (${Object.entries(MACHXO2_PARTS).map(([d, ps]) => `${d}: ${ps.join(' ')}`).join(', ')})`, part: (dev, pkg, speed) => machxo2Device(dev, pkg, speed) },
   machxo3: { pkg: '@yowasp/nextpnr-machxo2', tools: 'nextpnr-machxo2 and ecppack', has: (dev, pkg) => !!MACHXO3_PARTS[dev]?.includes(pkg),
     not: (dev, pkg) => `${dev}-${pkg}: not a MachXO3 part and package of nextpnr-machxo2 (${Object.entries(MACHXO3_PARTS).map(([d, ps]) => `${d}: ${ps.join(' ')}`).join(', ')})`, part: (dev, pkg, speed) => machxo2Device(dev, pkg, speed) },
+  // (#9212: Project Oxide's prjoxide, in the same package, one for both families)
+  crosslinknx: nexusOwn('CrossLink-NX', CROSSLINKNX_PARTS),
+  certusnx: nexusOwn('Certus-NX', CERTUSNX_PARTS),
   // (#5377: Silinx's package of nextpnr-mistral, which writes the .rbf, with the Mistral project's routing data of the e50f and the sx120f)
   cyclone5: { pkg: '@silinx/nextpnr-mistral', tools: 'nextpnr-mistral', has: dev => MISTRAL_PARTS.test(dev),
     not: dev => `${dev}: not a Cyclone V part of nextpnr-mistral here (the 5CEBA2 / A4, the 5CSxA5 / A6: Mistral's e50f and sx120f)`, part: (dev, pkg, speed) => `${dev}${pkg}${speed}`.toUpperCase() },
