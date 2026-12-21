@@ -8,7 +8,7 @@
 // I/O Pin Planning's kit (#5206, phase 5): the examples' displays, serial port and VGA picture simulated and read as a
 // person reads them, a UCF's pins, the planner's table checked; a narrow screen, touch and the keyboard (#5206, phase
 // 6): the fingers' paths of a pinch and a two-finger pan, a drawing's view read from its transform, a key pressed until
-// its target is reached.
+// its target is reached; a bench's devices and cables, a console line's file part (#9253, area A).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,6 +23,7 @@ import { shownValue, wrongValues, waveReference } from './usability/lib/wave-kit
 import { compile, elaborate } from '../core/compile.js';
 import { mk, allX, format, toDec } from '../core/values.js';
 import { ProjectModel, KIND_NAMES } from './usability/lib/project-model.js';
+import { benchDevices, fileSplit, BenchSession } from './usability/lib/bench-project.js';
 import { ANY, modelDiff, freshName, segDist, modelRun } from './usability/lib/draw-random.js';
 import { drawDiagnostics, drawHdlErrors } from './usability/lib/draw-kit.js';
 import { FSM_VOCAB, fsmModel, fsmTolerate } from './usability/lib/fsm-random.js';
@@ -602,4 +603,22 @@ test('usability: the keyboard: a key pressed until its target is reached (none w
   await assert.rejects(pressUntil(page, 'ArrowDown', async () => false, { max: 5, what: 'the row x', where: async () => ring[page.i] }),
     { message: 'the row x not reached after 5 × ArrowDown: button "Open" → tree "Design" → textbox "a" → the page → button "Open"' });
   assert.equal(page.keys.length, 5);
+});
+
+test('usability: the project model of today: a bench\'s devices and cables (boards and chips, not a circuit\'s parts), a line\'s file part, what a step must give again', () => {
+  // uart-two-fpga's bench: its two boards cabled, a breadboard and its supply no devices
+  const bench = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'uart-two-fpga', 'bench', 'bench.circ.json'), 'utf8'));
+  assert.deepEqual(benchDevices(bench), { devices: ['sender:fpga-basys2', 'receiver:fpga-nexys2'], cables: ['sender.uart-receiver.uart'] });
+  // (a label missing: its id; a chip a device; a breadboard, an LED, a 74xx none)
+  assert.deepEqual(benchDevices({ parts: [{ id: 'A1', type: 'arduino-uno' }, { id: 'U1', type: 'chip:atmega328p-pdip28', label: 'avr' }, { id: 'B1', type: 'breadboard-half' }, { id: 'D1', type: 'led' }, { id: 'U2', type: '74LS00' }] }),
+    { devices: ['A1:arduino-uno', 'avr:chip:atmega328p-pdip28'], cables: [] });
+  assert.deepEqual(benchDevices({}), { devices: [], cables: [] });
+  assert.deepEqual(benchDevices(null), { devices: [], cables: [] });
+  assert.deepEqual(fileSplit('bench.circ.json: uno: on the bench, its Arduino Uno (A1, labelled uno)'), ['bench.circ.json: ', 'uno: on the bench, its Arduino Uno (A1, labelled uno)']);
+  assert.deepEqual(fileSplit('WARNING:Circuit - "bench.circ.json": F1 (Digilent Basys2) joins nothing'), ['WARNING:Circuit - "bench.circ.json": ', 'F1 (Digilent Basys2) joins nothing']);
+  assert.deepEqual(fileSplit('Undo: Delete uno.'), [null, 'Undo: Delete uno.']);
+  assert.deepEqual(fileSplit('Version 1 of UsabTwo saved: as it came.'), [null, 'Version 1 of UsabTwo saved: as it came.']);
+  const d = { name: 'p', rows: ['p [Circuit*]'], tree: ['bench.circ.json'], files: [], top: '', devices: [], cables: [], active: 'x', diags: {} };
+  assert.deepEqual(BenchSession.had(d), { rows: ['p [Circuit*]'], tree: ['bench.circ.json'], files: [], top: '', devices: [], cables: [] });
+  assert.deepEqual(BenchSession.had(d, ['tree']), { tree: ['bench.circ.json'] });
 });

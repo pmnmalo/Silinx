@@ -2572,6 +2572,7 @@
   "test/usability/petri.test.js": 24.6,
   "test/usability/phone.test.js": 36,
   "test/usability/project-lifecycle.test.js": 31,
+  "test/usability/project-model.test.js": 48,
   "test/usability/schematic-edit.test.js": 28.5,
   "test/usability/schematic-random.test.js": 86.4,
   "test/usability/schematic-wires.test.js": 43,
