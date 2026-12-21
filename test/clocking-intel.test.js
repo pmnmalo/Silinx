@@ -11,6 +11,8 @@ import { clockManagerOf } from '../core/family-profile.js';
 import { simulate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { runOpenFlow } from '../core/flow-ide.js';
+import { resourcesOf } from '../packages/silinx-fpga/src/parts.js';
+import { findPart } from '../server/devices.js';
 import { yosysNode } from '../packages/silinx-fpga/src/node.js';
 
 const SPEC = { wizard: 'clock', version: 1, name: 'clkgen', family: 'cyclone5', inMHz: 50, input: 'clk_in', ibufg: false, reset: '', locked: 'locked',
@@ -131,9 +133,14 @@ test('the module synthesized by the Silinx toolchain, in VHDL and in Verilog: th
     const log = [], files = {};
     const io = { log: l => log.push(l), sources: () => srcs, ucf: 'set_location_assignment PIN_V11 -to clk\nset_location_assignment PIN_W15 -to led[0]\nset_location_assignment PIN_AA24 -to led[1]\n',
       ucfName: 'top.qsf', yosys: yosysNode, write: (n, x) => { files[n] = x; return `build/${n}`; }, read: n => files[n] ?? null, save: () => {} };
-    const r = await runOpenFlow({ top: 'top', family: 'cyclone5', device: '5cseba6', pkg: 'u23', speed: 'i7', steps: ['synth'] }, io);
+    // (the part's resources, as server/open-flow.js gives them)
+    const resources = resourcesOf(findPart('5cseba6'), 'u23');
+    const r = await runOpenFlow({ top: 'top', family: 'cyclone5', device: '5cseba6', pkg: 'u23', speed: 'i7', steps: ['synth'], resources }, io);
     assert.ok(r.ok, r.error);
     assert.deepEqual(log.filter(l => /warning/i.test(l)), [], lang);
+    // its utilization: the PLL counted of the part's six, the global clock buffers kept (their number not known)
+    const util = log.slice(log.indexOf('Device utilization (open synthesis):') + 1).filter(l => /^  Number of (PLLs|global clock buffers|IOs)/.test(l));
+    assert.deepEqual(util, ['  Number of global clock buffers: 2', '  Number of PLLs: 1 out of 6 17%', '  Number of IOs: 3 out of 145 2%'], lang);
     const cells = Object.values(JSON.parse(files['open/top.json']).modules.top.cells);
     const pll = cells.filter(c => c.type === 'altera_pll');
     assert.equal(pll.length, 1, lang);

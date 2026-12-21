@@ -234,3 +234,12 @@ test('resourceCount: a resource the part lacks is 0, an unknown package or count
   const viaJson = JSON.parse(JSON.stringify(s3e));
   assert.deepEqual(resourcesOf(viaJson, 'cp132'), resourcesOf(s3e, 'cp132'));
 });
+
+test('#9219 the Cyclone V: its M10K blocks, DSP blocks, global clock buffers (their number not known) and PLLs, by synth_intel_alm\'s cells and Quartus\'s altera_pll', () => {
+  const r = resourcesOf(findPart('5cseba6'), 'u23');
+  assert.deepEqual(r.map(x => [x.id, x.report, x.count]), [['ffs', 'Number of Slice Registers', 167640], ['luts', 'Number of Slice LUTs', 83820],
+    ['slices', 'Number of occupied Slices', 41910], ['distRam', null, 635904], ['iob', 'Number of bonded IOBs', 145],
+    ['ebr', 'Number of M10K blocks', 553], ['mult', 'Number of DSP blocks', 112], ['bufgmux', 'Number of global clock buffers', null], ['pll', 'Number of PLLs', 6]]);
+  assert.deepEqual(['MISTRAL_M10K', 'MISTRAL_MUL27X27', 'MISTRAL_CLKBUF', 'altera_pll', 'MISTRAL_FF'].map(n => resourceOfPrimitive('cyclone5', n)), ['ebr', 'mult', 'bufgmux', 'pll', null]);
+  assert.equal(resourceCount(findPart('5ceba4'), 'pll'), 4);
+});
