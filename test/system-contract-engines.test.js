@@ -142,7 +142,7 @@ test('each engine\'s fidelity notes: what it models first, then what it approxim
     assert.equal(fidelityProblem(notes), null);
   }
   assert.deepEqual(AVR_FIDELITY.map(n => n.kind), ['models', 'approximates', 'omits']);
-  assert.equal(AVR_FIDELITY[2].text, 'SPI and TWI as a peripheral (master only); the watchdog\'s reset (warned when the program enables it)');
+  assert.equal(AVR_FIDELITY[2].text, 'SPI and TWI as a peripheral (master only); the watchdog\'s reset and interrupt (warned when the program enables it); the analog comparator; timer 2\'s own crystal');
   assert.equal(terminalContract().fidelity, TERMINAL_FIDELITY);
 });
 

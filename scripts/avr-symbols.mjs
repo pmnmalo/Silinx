@@ -15,10 +15,11 @@ const notice = /\/\*\s*(Copyright[\s\S]*?)\*\//.exec(text)[1].trimEnd();
 const num = (s) => (/^0x/i.test(s) ? parseInt(s, 16) : /^\d+$/.test(s) ? parseInt(s, 10) : null);
 const regs = {}, bits = {}, other = {};
 let vectors = {};
-for (const [, name, value] of text.matchAll(/^#define\s+(\w+)\s+([^\n/]*?)\s*(?:\/\*.*)?$/gm)) {
+for (const [, name, value] of text.matchAll(/^#define[ \t]+(\w+)[ \t]+([^\n/]*?)[ \t]*(?:\/\*.*)?$/gm)) {
   let m;
+  // (_SFR_IO8's argument is the I/O address, in and out's, as avrasm2 names it: its data address is 0x20 more)
   if ((m = /^_SFR_IO(?:8|16)\((0x[0-9A-F]+)\)$/i.exec(value))) regs[name] = num(m[1]);
-  else if ((m = /^_SFR_MEM(?:8|16)\((0x[0-9A-F]+)\)$/i.exec(value))) { const a = num(m[1]); regs[name] = a; }
+  else if ((m = /^_SFR_MEM(?:8|16)\((0x[0-9A-F]+)\)$/i.exec(value))) regs[name] = num(m[1]);
   else if ((m = /^_VECTOR\((\d+)\)$/.exec(value)) && name.endsWith('_vect')) vectors[name.slice(0, -5) + 'addr'] = 2 * +m[1];
   else if (num(value) != null && !name.startsWith('_') && !name.endsWith('_vect_num')) (/^(RAMSTART|RAMEND|XRAMEND|E2END|E2PAGESIZE|FLASHEND|SPM_PAGESIZE|SIGNATURE_\d)$/.test(name) ? other : bits)[name] = num(value);
   else if (num(value) == null && /^[A-Z]\w*$/.test(value) && (value in bits || value in other)) (value in bits ? bits : other)[name] = (bits[value] ?? other[value]);
@@ -28,8 +29,6 @@ Object.assign(regs, { SPL: 0x3d, SPH: 0x3e, SREG: 0x3f });
 Object.assign(bits, { SREG_C: 0, SREG_Z: 1, SREG_N: 2, SREG_V: 3, SREG_S: 4, SREG_H: 5, SREG_T: 6, SREG_I: 7 });
 // the ports' pins by their short names (avr-libc's portpins.h: PB5 is PORTB5)
 for (const [n, v] of Object.entries(bits)) { const m = /^PORT([B-D])(\d)$/.exec(n); if (m) bits[`P${m[1]}${m[2]}`] = v; }
-// an I/O register is named at its I/O address (0x00..0x3f, in and out's; its data address 0x20 more), as avrasm2's
-for (const [n, a] of Object.entries(regs)) if (a >= 0x20 && a < 0x60 && !['SPL', 'SPH', 'SREG'].includes(n)) regs[n] = a - 0x20;
 const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 const lines = (o) => Object.entries(sorted(o)).map(([k, v]) => `${k}:0x${v.toString(16)}`).join(',');
 // (the module's exports, written into its text: not this script's own)

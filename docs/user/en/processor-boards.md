@@ -75,6 +75,17 @@ Select the board's row in the Design pane for its processes ([the four steps](de
   their REPL (CircuitPython's copied to its CIRCUITPY drive), a micro:bit's onto its MICROBIT drive; an STM32 by its ST-Link; an MSP430 LaunchPad by mspdebug or
   MSP430Flasher with the local server, or its `.hex` offered for UniFlash ([on the real boards](bench-devices.md#on-the-real-boards)).
 
+### What an Arduino's emulation follows
+
+The ATmega328P's timers and sleep modes run as its datasheet describes them. Three points often surprise a program:
+
+- **Fast PWM at 0 is not off**: with OCRnx 0 the output is still high for one timer clock in 256 (`analogWrite(pin, 0)`
+  turns the pin off instead).
+- **`sleep` stops the program** until an enabled interrupt wakes it. From power-down, only a low level on D2 or D3, or a
+  pin change interrupt, does; an edge does not, and the console says so.
+- **The watchdog is not emulated**: a program that sleeps until the watchdog's interrupt never wakes. The console warns
+  when a program enables it.
+
 ## For an AI assistant
 
 The MCP server does the same ([Silinx for an AI assistant](ai-mcp.md)): `new_project` with `start single` and a

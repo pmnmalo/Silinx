@@ -115,7 +115,7 @@ const pinChanges = (before, after) => Object.keys(before).filter(p => before[p] 
 // the routine called on an AVR (avr8js, core/bench-sim-avr.js's node: its ports), its return address past the program
 async function callAvr(r, b, label, regs, maxCycles) {
   const { AvrNode, loadAvr8js } = await import('./bench-sim-avr.js');
-  const lib = await loadAvr8js();
+  await loadAvr8js();
   const halt = r.words.length, words = new Uint16Array(halt + 1);
   words.set(r.words);
   words[halt] = 0xcfff;   // (rjmp .: the harness's, where the routine returns)
@@ -131,7 +131,7 @@ async function callAvr(r, b, label, regs, maxCycles) {
   const c0 = cpu.cycles;
   let low = sp - 2;
   while (cpu.pc !== halt && cpu.cycles - c0 < maxCycles) {
-    lib.avrInstruction(cpu); cpu.tick();
+    node.step(c0 + maxCycles);
     low = Math.min(low, cpu.dataView.getUint16(0x5d, true));
   }
   const memory = [];

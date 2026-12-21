@@ -96,19 +96,18 @@ export async function tryCFunction({ build, board, files, main = null, file, fn,
 // the program `elf` run on the board's AVR to the function's entry (word address `entry`), then to its return
 async function callIn(elf, b, entry, globals, maxCycles) {
   const { AvrNode, loadAvr8js } = await import('./bench-sim-avr.js');
-  const lib = await loadAvr8js();
+  await loadAvr8js();
   const node = new AvrNode({ board: b.id, firmware: { name: 'try.elf', data: elf } });
   if (node.finished) return { error: node.log[0]?.text ?? 'its program cannot be run' };
   const cpu = node.cpu, d = cpu.data;
-  const step = () => { lib.avrInstruction(cpu); cpu.tick(); };
-  for (const c0 = cpu.cycles; cpu.pc !== entry; step()) if (cpu.cycles - c0 > maxCycles) return { error: `its program did not reach the function within ${maxCycles} cycles` };
+  for (const c0 = cpu.cycles; cpu.pc !== entry; node.step(c0 + maxCycles + 1)) if (cpu.cycles - c0 > maxCycles) return { error: `its program did not reach the function within ${maxCycles} cycles` };
   const sp = cpu.dataView.getUint16(0x5d, true), ret = (d[sp + 1] << 8) | d[sp + 2];
   const level = p => { try { return node.value(p); } catch { return undefined; } };
   const pins0 = Object.fromEntries(b.pins.map(p => [p, level(p)]));
   const val = g => { let x = 0; for (let k = g.size - 1; k >= 0; k--) x = x * 256 + d[g.value - 0x800000 + k]; return x; };
   const g0 = globals.map(val);
   const c0 = cpu.cycles;
-  while (cpu.pc !== ret && cpu.cycles - c0 < maxCycles) step();
+  while (cpu.pc !== ret && cpu.cycles - c0 < maxCycles) node.step(c0 + maxCycles);
   const pins1 = Object.fromEntries(b.pins.map(p => [p, level(p)]));
   return {
     returned: cpu.pc === ret, cycles: cpu.cycles - c0, r: [22, 23, 24, 25].map(i => d[i]),
