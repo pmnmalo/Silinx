@@ -84,8 +84,8 @@ test('#5414 the examples: every FPGA example one node on its board (no implicit 
     const r = example(name);
     assert.equal(r.error, null, name);
     if (r.system) continue;
-    // (adc-pmod's FPGA alone on its bench, #7925: a single device, its board its bench's, given by its migration at open)
-    assert.deepEqual(r.nodes.map(n => [n.kind, 'implicit' in n, n.board]), [['fpga', false, name === 'adc-pmod' ? null : 'basys2']], name);
+    // (adc-pmod's and adc-xadc's FPGA alone on its bench, #7925: a single device, its board its bench's, given by its migration at open)
+    assert.deepEqual(r.nodes.map(n => [n.kind, 'implicit' in n, n.board]), [['fpga', false, ['adc-pmod', 'adc-xadc'].includes(name) ? null : 'basys2']], name);
   }
   assert.deepEqual(short(example('uart-avr')), [['uno', 'mcu', 'arduino-uno', null, ['uno/build/hello.hex']], ['fpga', 'fpga', 'basys2', 'uart', ['fpga/uart.ucf']], ['bench', 'circuit', null, null, ['bench/bench.circ.json']]]);   // (its bench, #6328)
   assert.deepEqual(short(example('spi-avr')), [['uno', 'mcu', 'arduino-uno', null, ['uno/build/spi.hex']], ['fpga', 'fpga', 'basys2', 'spi_echo', ['fpga/spi_echo.ucf']], ['bench', 'circuit', null, null, ['bench/bench.circ.json']]]);   // (its bench, #6328)

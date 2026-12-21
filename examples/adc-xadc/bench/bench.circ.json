@@ -1,0 +1,133 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "system": "adc_xadc",
+  "parts": [
+    {
+      "id": "F1",
+      "type": "fpga-basys3",
+      "x": 0,
+      "y": 0,
+      "label": "fpga",
+      "module": "adc_xadc",
+      "constraints": "fpga/adc_xadc.xdc",
+      "lang": "vhdl",
+      "vhdlStandard": "2008",
+      "interfaces": []
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": -20,
+      "y": 20,
+      "ohms": 24000
+    },
+    {
+      "id": "RV1",
+      "type": "potentiometer",
+      "x": -10,
+      "y": 20,
+      "pos": 50,
+      "ohms": 10000
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          0,
+          16
+        ],
+        [
+          -22,
+          16
+        ],
+        [
+          -22,
+          20
+        ],
+        [
+          -20,
+          20
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          -16,
+          20
+        ],
+        [
+          -10,
+          20
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          -9,
+          20
+        ],
+        [
+          -9,
+          11
+        ],
+        [
+          0,
+          11
+        ]
+      ],
+      "color": "yellow"
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          -8,
+          20
+        ],
+        [
+          -8,
+          15
+        ],
+        [
+          0,
+          15
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          1,
+          11
+        ],
+        [
+          2,
+          11
+        ],
+        [
+          2,
+          15
+        ],
+        [
+          1,
+          15
+        ]
+      ],
+      "color": "black"
+    }
+  ],
+  "vhdlStandard": "2008"
+}

@@ -49,7 +49,7 @@ function again(c, mid, end) {
 const KINDS = {
   // (the examples on a bench, #6328: its circuit node, the run leaving out a bench of boards alone)
   'uart-avr': ['fpga', 'mcu:avr', 'circuit'], 'spi-avr': ['fpga', 'mcu:avr', 'circuit'], 'i2c-avr': ['fpga', 'mcu:avr', 'circuit'], 'regs-avr': ['fpga', 'mcu:avr', 'circuit'],
-  'uart-fpga-pic24': ['fpga', 'mcu:pic24', 'circuit'], 'adc-pmod': ['fpga', 'circuit'], 'uart-fpga-pico': ['fpga', 'mcu:rp2040', 'circuit'],
+  'uart-fpga-pic24': ['fpga', 'mcu:pic24', 'circuit'], 'adc-pmod': ['fpga', 'circuit'], 'adc-xadc': ['fpga', 'circuit'], 'uart-fpga-pico': ['fpga', 'mcu:rp2040', 'circuit'],
   'uart-fpga-esp32': ['fpga', 'mcu:esp32', 'circuit'], 'uart-fpga-microbit': ['fpga', 'mcu:nrf52', 'circuit'], 'uart-zynq': ['fpga', 'terminal', 'circuit'], 'regs-zynq': ['fpga', 'terminal', 'circuit'], 'uart-two-fpga': ['fpga', 'circuit'],   // (two FPGAs sharing Library modules, #7431)   // (migrated onto a bench of their own, #6477)
 };
 

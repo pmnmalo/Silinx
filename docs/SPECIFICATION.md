@@ -2685,7 +2685,7 @@ device of the bench, its Arduino Uno (A1, labelled uno)`); a part already labell
 `renamedInBench`, said: `bench.circ.json: its boards and cables follow uno → avr`) and its folder.
 
 **The examples on a bench** (#6328's fourth step): the bench examples (uart-avr, spi-avr, i2c-avr, regs-avr,
-uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, uart-zynq, regs-zynq, uart-two-fpga) hold their boards and instruments on
+uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, adc-xadc, uart-zynq, regs-zynq, uart-two-fpga) hold their boards and instruments on
 their bench (`bench.circ.json`), their cables its cables (the System document's old links' ids). `check_drawing`
 describes the cables among the bench's devices.
 
@@ -3870,25 +3870,32 @@ port is given.
    answer in a sixteenth of the SPI clock (3.125 MHz by default: 20 ns, said in the console), so that the FPGA reads each
    bit as the converter puts it out; a faster SCK is the circuit device's SPI clock, in its Properties (`spiHz`). It
    teaches SPI, an A/D converter's code (⌊VIN × 4096 / VCC⌋) and multiplexed displays.
-9. **`uart-fpga-pico`** (#5697). `uart-avr` with a Raspberry Pi Pico on CircuitPython: its `pico/code.py` sends "Hello from the
+9. **`adc-xadc`** (#9273). A Basys 3 reads a potentiometer with its own A/D converter, the XADC: VAUX6 converted again
+   and again, its code read on the XADC's DRP at each end of conversion, shown in hexadecimal on its four displays and as a
+   bar of its top 4 bits on LD0–LD14. On its bench the potentiometer (10 kΩ, under a 24 kΩ resistor from the JXADC header's
+   3V3, so that its wiper stays under 0.97 V) has its wiper on JXADC1 (VAUXP6), JXADC7 (VAUXN6) on GND; its voltage reaches
+   the XADC through the bench's analog/digital boundary (#9268), on either engine; turn the potentiometer while it runs.
+   The Silinx toolchain refuses the XADC (#9252): it needs Vivado to be built. It teaches an FPGA's own A/D converter, its
+   unipolar 0 to 1 V range (⌊V × 4096⌋) and a divider that keeps a 3.3 V supply inside it.
+10. **`uart-fpga-pico`** (#5697). `uart-avr` with a Raspberry Pi Pico on CircuitPython: its `pico/code.py` sends "Hello from the
    Pico!" over `busio.UART` (GP0/GP1, 9600 baud) and prints each line the FPGA echoes, its LED toggling; the FPGA's BTN0
    message is printed too. Both sides at 3.3 V. The FPGA's first byte is the one it read while the Pico booted, its TX held
    low by the RP2040's pull-down at reset: echoed before the Pico's UART is on, as on the boards. It teaches CircuitPython's
    `busio`, `board` and `digitalio` and its CIRCUITPY drive.
-10. **`uart-fpga-esp32`** (#5495). An ESP32 DevKitC in MicroPython with an FPGA: its `esp/main.py` sends "Hello from ESP32!"
+11. **`uart-fpga-esp32`** (#5495). An ESP32 DevKitC in MicroPython with an FPGA: its `esp/main.py` sends "Hello from ESP32!"
     over UART (UART(2), GPIO17 and GPIO16, 9600 baud) and prints each byte it receives, the FPGA's echo and its BTN0's
     "Hello from Silinx!", in its console; the FPGA (the uart-fpga example's module) shows them on its LEDs. Both sides at 3.3 V.
     It teaches a UART from Python, the same program on the real board.
-11. **`uart-fpga-microbit`** (#6646). A BBC micro:bit v2 in MicroPython with an FPGA: its `microbit/main.py` sends "Hello
+12. **`uart-fpga-microbit`** (#6646). A BBC micro:bit v2 in MicroPython with an FPGA: its `microbit/main.py` sends "Hello
     from the micro:bit!" over its `uart` on P1 (TX) and P2 (RX) at 9600 baud; each line the FPGA echoes (its BTN0's message
     too) turns the heart on its display over, and B scrolls their count. Its uart on its pins, its USB serial port is not its
     console any more, as on the real micro:bit, so it says what it got on its display. Both sides at 3.3 V.
-12. **`uart-zynq`** (#4687). A Zybo Z7 alone, its two sides in one device. Its PL (`zybo/leds.vhd`): LD0–LD2 follow
+13. **`uart-zynq`** (#4687). A Zybo Z7 alone, its two sides in one device. Its PL (`zybo/leds.vhd`): LD0–LD2 follow
     SW0–SW2, LD3 blinks from the 125 MHz clock. Its PS's program (`zybo/ps/main.c`, the starter) says "Hello from the
     Cortex-A9 of Digilent Zybo Z7" on the board's USB serial port at 115200 baud and blinks LD4. Its PS UART is cabled
     to a serial terminal. Simulate runs the PL and the PS's program (#4689): its hello reaches the terminal. On the
     board, Compile PS Program, Run PS Program and the terminal's Real Board show the hello. It teaches the Zynq's two sides, bare-metal C on its Cortex-A9.
-13. **`regs-zynq`** (#4688). A Zybo Z7 alone, its PS driving its PL through a register map on AXI4-Lite. Its PL
+14. **`regs-zynq`** (#4688). A Zybo Z7 alone, its PS driving its PL through a register map on AXI4-Lite. Its PL
     (`zybo/counter.vhd`) is a counter that steps every `period` clocks of FCLK0 while `enable` is set, with `count`
     shown on LD0–LD3. Its map (`zybo/cnt_regs.regs.json`, the device's `psMap`) holds `enable`, `period`, `count` and
     `clear` (a strobe). Its PS's program (`zybo/ps/main.c`) clears the count, sets the period to a quarter of a second
@@ -3896,7 +3903,7 @@ port is given.
     top, `counter_zynq` (the PS7, its M_AXI_GP0 on the map's slave, the counter); Simulate runs both sides, the counts
     on the terminal (#4689: with a shorter period and delay, as its tests do). It teaches memory-mapped
     registers between a processor and the logic, the Zynq's way.
-14. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
+15. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
     BTN0 sends "Hello from Silinx!") and a Nexys2 (`receiver/show.vhd`: each byte received on its LEDs, the count and
     the byte on its display). The modules both use, the UART receiver and the display, are the project's Library
     modules (`lib/uart_rx.vhd`, `lib/sevenseg.vhd`), each board listing them in its modules: one file built into both.
