@@ -8,7 +8,7 @@ import {
 } from './elaborate.js';
 import { SimError } from './interp.js';
 import * as V from './values.js';
-import { bindExpr, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
+import { bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -158,7 +158,7 @@ export function bindVlogCall(E, e, expect, loc) {
   if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
   if (sm) return sm.node;
   if (name[0] === '$') {
-    const A = i => bindExpr(E, e.args[i], null, loc);
+    const A = i => bindTo(E, e.args[i], null, loc);   // (each self-determined)
     // the type of an argument that may be a type's name ($bits(my_t))
     const T = i => { const a = e.args[i]; if (a?.op === 'type') return elabType(E, a.type); const te = a?.op === 'ref' ? E.sc.lookup(a.name) : null; return te?.kind === 'type' ? te.t : A(i).t; };
     switch (name) {

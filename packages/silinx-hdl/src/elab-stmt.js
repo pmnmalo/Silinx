@@ -1,7 +1,7 @@
 // Silinx elaboration - statements (#405: out of core/elaborate.js): sequential statements bound (assignments, if,
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
-import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
+import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTo, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
 import { THIS_CALLS, paramDefault, recvMethod, stringOf, svMethod, thisCall } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
@@ -119,7 +119,7 @@ function bindStmt0(E, s, loc) {
       if (target.t.event && s.value.op === 'ref' && s.value.name === 'null') throw new ElabError(evMsg(), loc);
       const fill = target.k === 'daslice' && s.value.op === 'aggregate' && s.value.items.length === 1
         && s.value.items[0].choices?.length === 1 && s.value.items[0].choices[0] === 'others';
-      const value = fill ? { k: 'afill', a: bindExpr(E, s.value.items[0].value, target.t.elem, loc), t: target.t } : bindExpr(E, s.value, target.t, loc);
+      const value = fill ? { k: 'afill', a: bindTo(E, s.value.items[0].value, target.t.elem, loc), t: target.t } : bindExpr(E, s.value, target.t, loc);
       if (E.lang === 'verilog') ctxSize(value, target.t.w);
       // (an event made another, or null, IEEE 1800 15.5.5: not supported; the trigger -> e is an assignment too, #8814)
       if (target.t.event && value.k === 'sig' && value.t.event) throw new ElabError(evMsg(), loc);
@@ -380,7 +380,10 @@ export function bindCallStmt(E, s, loc) {
   if (sigActuals) args.forEach((_, k) => { if (sigActuals[k]) args[k] = null; });
   // (a string literal for a parameter that is not a string, byte sep = "." given "-": the vector of its characters, as in
   // an expression's call, #9101)
-  if (E.lang === 'verilog') args.forEach((a, k) => { if (a && fn.params[k] && fn.params[k].t.kind !== 'str') args[k] = strVec(E, a); });
+  if (E.lang === 'verilog') args.forEach((a, k) => {
+    if (!a || !fn.params[k] || fn.params[k].t.kind === 'str') return;
+    ctxSize(args[k] = strVec(E, a), fn.params[k].t.w || a.t.w);   // (sized by its parameter, as a function's, #9285)
+  });
   const node = { k: 'task', fn, args, outTargets, loc, file: E.file };
   // signals passed to `signal` parameters of mode in / inout are read by the call
   if (sigActuals) node.sigReads = sigActuals.flatMap((a, k) => (a && decl.params[k].dir !== 'out' ? [a.rv] : []));
@@ -441,7 +444,7 @@ export function assocTarget(E, L) {
  *  null for another target. */
 export function assocWrite(E, s, loc) {
   const t = assocTarget(E, s.target);
-  return t ? assignTo(E, s.target, bindExpr(E, s.value, t, loc), !!s.nonblocking, loc) : null;
+  return t ? assignTo(E, s.target, bindTo(E, s.value, t, loc), !!s.nonblocking, loc) : null;
 }
 
 /** The assignment of value node v to target L (the parser's): an associative array's element by m = m with m[k] = v,
@@ -449,7 +452,7 @@ export function assocWrite(E, s, loc) {
 export function assignTo(E, L, v, nb, loc) {
   while (assocTarget(E, L)) {
     const m = bindExpr(E, L.base, null, loc);
-    v = { k: 'svq', op: 'aset', args: [m, bindExpr(E, L.index, m.t.key, loc), v], t: m.t };
+    v = { k: 'svq', op: 'aset', args: [m, bindTo(E, L.index, m.t.key, loc), v], t: m.t };
     L = L.base;
   }
   return { k: 'asg', target: bindLvalue(E, L, loc), value: v, nb, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };

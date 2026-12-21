@@ -15,7 +15,7 @@
 import { ElabError, Scope, bindDecl, bindLvalue, constOf, defaultValue, diag, elabType, isConstNode } from './elaborate.js';
 import { addProc } from './elab-instance.js';
 import { bindCall, boundFunction } from './elab-call.js';
-import { bindExpr } from './elab-expr.js';
+import { bindExpr, bindTo } from './elab-expr.js';
 import { bindCallStmt } from './elab-stmt.js';
 import { SimError, doAssign, evalE, exec, runSync } from './interp.js';
 import * as V from './values.js';
@@ -206,7 +206,7 @@ function declareClass0(E, d) {
   // methods are only checked, specialize)
   const bindInits = () => {
     for (const { p, pt, cell } of late) {
-      const n = bindExpr(CE, p.init, pt, p.loc);
+      const n = bindTo(CE, p.init, pt, p.loc);
       if (isConstNode(n)) { cell.init = constOf(CE, n, p.loc); continue; }
       addProc(E, { name: `${d.name}::${p.name}_init`, kind: 'process', mode: 'initial', init: true, triggers: [], lang: 'verilog', loc: p.loc, file: E.file,
         body: { k: 'asg', target: bindLvalue(CE, { op: 'ref', name: p.name }, p.loc), value: n, nb: false, loc: p.loc } }).declInit = true;
@@ -280,7 +280,7 @@ export function specialize(E, t, args, name, loc, check = false) {
     }
     if (a?.type) throw new ElabError(`parameter '${p.name}' of class '${d.name}' is a value: given a type`, loc);
     const want = p.type ? elabType({ ...TE, sc }, p.type) : null;
-    const n = a ? bindExpr(E, a.expr, want, loc) : bindExpr({ ...TE, sc }, p.default, want, p.loc);
+    const n = a ? bindTo(E, a.expr, want, loc) : bindTo({ ...TE, sc }, p.default, want, p.loc);
     let val;
     try { val = constOf(E, n, loc); } catch (e) { if (e instanceof ElabError) throw new ElabError(`parameter '${p.name}' of class '${d.name}' takes a constant`, loc); throw e; }
     sc.def(p.name, { kind: 'const', val, t: want ?? n.t });
@@ -457,7 +457,7 @@ export function newNode(E, e, t, loc) {
   }
   // (in its class, this the object being made: a property's initializer may read those before it, call a method, #8665)
   const cur = { kind: 'node', node: { k: 'svc', op: 'icur', t } };
-  const init = cls.props.map(p => (p.init ? bindExpr({ ...p.CE, sc: Object.assign(new Scope(p.CE.sc), { map: new Map([['this', cur]]) }) }, p.init, p.t, p.loc) : null));
+  const init = cls.props.map(p => (p.init ? bindTo({ ...p.CE, sc: Object.assign(new Scope(p.CE.sc), { map: new Map([['this', cur]]) }) }, p.init, p.t, p.loc) : null));
   const ent = cls.methods.get('new');
   let ctor = null;
   if (ent) {
@@ -495,7 +495,7 @@ export function castNode(E, args, loc, stmt) {
   if (args.length !== 2) throw new ElabError('$cast takes two arguments: the destination and the source', loc);
   // (into an associative array's element, $cast(m[k], h), #8665: m = m with m[k] = the checked handle)
   const et = stmt && assocTarget(E, args[0]);
-  const target = et ? { t: et } : bindLvalue(E, args[0], loc), src = bindExpr(E, args[1], null, loc);
+  const target = et ? { t: et } : bindLvalue(E, args[0], loc), src = bindTo(E, args[1], target.t, loc);
   // (to an enumeration: the value when it is one of its names', IEEE 1800-2017 6.24.2, #8665)
   if (target.t.enum && !isHandle(src.t) && src.t.kind !== 'str' && src.t.kind !== 'real') {
     const node = { k: 'svc', op: 'ecast', target, src, stmt, vals: target.t.enum.map(it => it.val), t: stmt ? target.t : BIT1 };
