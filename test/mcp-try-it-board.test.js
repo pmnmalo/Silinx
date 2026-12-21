@@ -215,7 +215,7 @@ test('#8051 phase 3c try_it: the modules on a board\'s headers (stopwatch-fpga o
 
 // (#8051 phase 3d) try_it's Watch (each FPGA's signals' values at the end, as its side panel's) and an XADC's input: a
 // Basys 3 design reading VAUX6 (test/xadc-design.mjs: its code's top 8 bits on the LEDs, `code` its register), on the
-// event-driven engine (the compiled one has no model of the XADC); the refusals
+// on either engine (#9252: the compiled one's model of the XADC, its default: no fallback); the refusals
 test('#8051 phase 3d try_it: an FPGA\'s Watch and its XADC\'s input (xadc control); refusals', async () => {
   const { XADC_TOP } = await import('./xadc-design.mjs');
   assert.equal((await call('new_project', { name: 'xw', board: 'basys3' })).isError, false);
@@ -223,20 +223,22 @@ test('#8051 phase 3d try_it: an FPGA\'s Watch and its XADC\'s input (xadc contro
   for (const [f, text] of [['basys3/src/adcled.vhd', XADC_TOP], ['basys3/constraints/top.xdc', ucf]]) assert.equal((await call('write_file', { project: 'xw', path: f, text })).isError, false, f);
   assert.equal((await call('set_top', { project: 'xw', top: 'adcled' })).isError, false);
   const d = 'basys3';
-  const r = await ok({ project: 'xw', device: d, time_ns: 2e5, engines: { [d]: 'event' }, watch: { [d]: ['code', 'eoc'] },
-    controls: [{ node: d, control: 'xadc', input: 'vaux6', value: 1, at_ns: 1000 }] });
-  assert.deepEqual(r.data.watch, { [d]: { code: '11111111 (FFh)', eoc: r.data.watch[d].eoc } });
-  assert.match(r.data.watch[d].eoc, /^[01]$/);
-  assert.equal(r.text.split('\n').find((l) => l.startsWith(`${d}'s Watch:`)), `${d}'s Watch: code = 11111111 (FFh); eoc = ${r.data.watch[d].eoc}.`);
-  assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+  for (const [engine, value, code] of [['event', 1, '11111111 (FFh)'], ['compiled', 1, '11111111 (FFh)'], ['compiled', 0.5, '10000000 (80h)']]) {
+    const r = await ok({ project: 'xw', device: d, time_ns: 2e5, engines: { [d]: engine }, watch: { [d]: ['code', 'eoc'] },
+      controls: [{ node: d, control: 'xadc', input: 'vaux6', value, at_ns: 1000 }] });
+    assert.deepEqual(r.data.watch, { [d]: { code, eoc: r.data.watch[d].eoc } }, engine);
+    assert.match(r.data.watch[d].eoc, /^[01]$/);
+    assert.equal(r.text.split('\n').find((l) => l.startsWith(`${d}'s Watch:`)), `${d}'s Watch: code = ${code}; eoc = ${r.data.watch[d].eoc}.`);
+    assert.deepEqual([r.data.warnings, r.data.errors], [[], []], engine);
+  }
   // refusals: a signal it has not, a node that is no FPGA, an XADC input it has not, a value out of range
   assert.match(await err({ project: 'xw', device: d, time_ns: 1e5, watch: { [d]: ['nope'] } }), /^try_it: watch: basys3's design has no signal 'nope' \(by its name from the top: /);
   assert.equal(await err({ project: 'xw', device: d, time_ns: 1e5, watch: { uno: ['code'] } }), "try_it: watch: 'uno' is not an FPGA of the run (basys3)");
   assert.equal(await err({ project: 'xw', device: d, time_ns: 1e5, controls: [{ node: d, control: 'xadc', input: 'vaux16', value: 0.5 }] }), 'try_it: controls[0]: xadc\'s input: temp, vp or vaux0 to vaux15');
   assert.equal(await err({ project: 'xw', device: d, time_ns: 1e5, controls: [{ node: d, control: 'xadc', input: 'vp', value: 2 }] }), 'try_it: controls[0]: xadc\'s vp: from 0 to 1 V');
-  // (with no engine chosen: Try it's fallback, the event-driven engine, said; its XADC set there too)
+  // (with no engine chosen: the compiled one, no fallback, no warning, #9252; its XADC set there too)
   const fb = await ok({ project: 'xw', device: d, time_ns: 1e5, controls: [{ node: d, control: 'xadc', input: 'temp', value: 30 }] });
-  assert.deepEqual([fb.data.warnings, fb.data.errors], [[`WARNING: Try it: ${d}: ${d}: the event-driven engine runs it: its module adcled does not compile for the compiled engine (the compiled simulator has no model of XADC)`], []]);
+  assert.deepEqual([fb.data.warnings, fb.data.errors], [[], []]);
 });
 
 test('#8051 phase 4 try_it: each FPGA that runs through its Check Syntax first, its errors the tool\'s (a single device\'s, a bench\'s)', async () => {

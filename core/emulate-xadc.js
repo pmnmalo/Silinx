@@ -2,7 +2,8 @@
 // (its 7-series model, packages/silinx-hdl/src/unisim-xc7.js) and the values of their analog inputs, set as the board's
 // would be: the die temperature (°C), VP / VN and VAUX0..15 (V, 0 to 1 V: a potentiometer on the board's analog header, a
 // Basys 3's JXADC). The model's signals forced (temp_mc, vp_mv, vaux<k>_mv), as `simulate`'s forces of the MCP server can.
-// The compiled engine has no model of the XADC: a design with one runs on the event-driven engine.
+// On the compiled engine (#9252: core/compiled-prims-xadc.js) its values are registers of the netlist a run sets
+// (CompiledSim.poke): xadcNets.
 //
 // Isomorphic ES module (browser + Node), no DOM.
 import * as V from './values.js';
@@ -20,6 +21,21 @@ export function xadcInputs(design) {
     if (!by.has(key)) by.set(key, { path: key, temp: null, vp: null, vaux: [] });
     const x = by.get(key);
     if (m[2] === 'temp_mc') x.temp = s; else if (m[2] === 'vp_mv') x.vp = s; else x.vaux[Number(m[3])] = s;
+  }
+  return [...by.values()].filter((x) => x.temp && x.vp && x.vaux.filter(Boolean).length === 16);
+}
+
+/** A compiled model's XADC instances (#9252): [{ path (its instance's path in the netlist, below the top: `adc`), temp,
+ *  vp, vaux: [16 nets] }], each a net's name of the registers a run sets (model.pokes). */
+export function xadcNets(model) {
+  const by = new Map();
+  for (const name of model.pokes?.keys() ?? []) {
+    const m = /^(?:(.*)\.)?(temp_mc|vp_mv|vaux(\d+)_mv)$/.exec(name);
+    if (!m) continue;
+    const key = m[1] ?? '';
+    if (!by.has(key)) by.set(key, { path: key, temp: null, vp: null, vaux: [] });
+    const x = by.get(key);
+    if (m[2] === 'temp_mc') x.temp = name; else if (m[2] === 'vp_mv') x.vp = name; else x.vaux[Number(m[3])] = name;
   }
   return [...by.values()].filter((x) => x.temp && x.vp && x.vaux.filter(Boolean).length === 16);
 }

@@ -214,6 +214,15 @@ export function compileNetlist(json, { top, clock = null, wide = false, watch = 
     wide, cellName, drive, mod, names, newVar, vars
   });
 
+  // (#9252: the registers a run sets, its `keep` nets each a whole variable: an XADC's analog values,
+  // core/compiled-prims-xadc.js; name -> variable)
+  const pokes = new Map();
+  for (const [name, n] of Object.entries(mod.netnames || {})) {
+    const s = src.get(n.bits[0]);
+    if (n.hide_name || !/1/.test(String(n.attributes?.keep ?? '')) || !s || vars[s[0]].w !== n.bits.length) continue;
+    if (n.bits.every((b, i) => { const t = src.get(b); return t && t[0] === s[0] && t[1] === i; })) pokes.set(name, s[0]);
+  }
+
   // ---- expressions: a list of bits as a value of a kind, the combinational cells in order (compiled-exprs.js)
   const { cellExpr, combOf, inBits, order, rdExpr, sig, warnings } = mountExpressions({
     wide, cellName, comb, elems, mod, src, vars
@@ -245,7 +254,7 @@ export function compileNetlist(json, { top, clock = null, wide = false, watch = 
   // ---- the loop's steps and the template of the code (compiled-steps.js)
   const { memChars, templateOf } = mountSteps({
     watch, ckSet, count, counted, dlist, edgeCode, edges, elems, fire, flush, flushFn, groups, inputs, levels, mems,
-    needFall, negMain, pairs, pinsCode, posMain, probeCode, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
+    needFall, negMain, pairs, pinsCode, pokes, posMain, probeCode, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
   });
 
   // ---- the code of the segments (compiled-generate.js)
@@ -296,7 +305,7 @@ export function compileNetlist(json, { top, clock = null, wide = false, watch = 
   for (const p of ports) nets.set(p.name, p.bits);
   for (const p of pads) if (p.dir === 'inout') nets.set(p.name, nets.get(`${p.name}:out`));
   return {
-    code, inputs, ports, pads, nets, src, vars, warnings,
+    code, inputs, ports, pads, nets, pokes, src, vars, warnings,
     clock: mainPort ? { port: mainPort.name } : null,
     stats: { cells: names.length, comb: order.length, flipflops: elems.filter(e => FF.has(e.type)).length, memories: mems.length, clocks: dlist.length + (main != null ? 1 : 0), bothEdges: needFall, dcms: dcms.length,
       // (#670: the combinational cells' cost, as cells (their operations), and the part of it a step evaluates, as the
@@ -317,10 +326,20 @@ export class CompiledSim {
     const keep = this.inst ? this.model.inputs.map(p => this.inst.vals()[p.v]) : null;
     this.inst = this.fn({ ...HELPERS, Error: CompileError });
     if (keep) this.model.inputs.forEach((p, i) => this.inst.set(p.v, keep[i]));
+    // (the registers a run set kept, as its inputs: an XADC's analog values through a power cycle, #9252)
+    for (const [name, v] of this.poked ?? []) this.poke(name, v);
     this.cycles = 0;
     // (the oscilloscope's probes kept, #5383)
     (this.probing ?? []).forEach((bits, k) => { if (bits) this.probe(k, bits); });
     this.inst.run(0);
+  }
+  /** Set a register a run sets (#9252: its netlist's `keep` net, a whole variable: an XADC's analog value) from now on. */
+  poke(name, value) {
+    const v = this.model.pokes?.get(name);
+    if (v == null) throw new Error(`'${name}' is not a register a run sets`);
+    const x = BigInt.asUintN(this.model.vars[v].w, BigInt(value));
+    this.inst.set(v, this.model.vars[v].kind === 'b' ? x : Number(x));
+    (this.poked ??= new Map()).set(name, value);
   }
   /** The oscilloscope's probe `k` (0 or 1, #5383) on a net's bits (null: none), from the next cycle on: its changes in
    *  `probes` (a model compiled with watch.probes). */

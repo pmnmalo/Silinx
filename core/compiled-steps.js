@@ -21,7 +21,7 @@ const PROBE_FNS = (V) => `function PV(i) { switch (i) { ${V.map(i => `case ${i}:
 export function mountSteps(ctx) {
   const {
     watch, ckSet, count, counted, dlist, edgeCode, edges, elems, fire, flush, flushFn, groups, inputs, levels, mems,
-    needFall, negMain, pairs, pinsCode, posMain, probeCode, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
+    needFall, negMain, pairs, pinsCode, pokes, posMain, probeCode, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
   } = ctx;
   const pins = watch?.pins || [], probes = !!watch?.probes, ub = watch?.uart || watch?.ws2812 || pins.length || probes;
 
@@ -155,7 +155,7 @@ ${fire(negMain, 'f')}
 }
 // the counts and the edges since the last take (the counts back to 0)
 function take() { const counts = Array.from(K); K.fill(0); return { counts, edges: EV.splice(0) }; }
-function set(k, x) { switch (k) { ${inputs.map(p => `case ${p.v}: ${OUT ? 'v' : 'V'}${p.v} = x; break;`).join(' ')} } }
+function set(k, x) { switch (k) { ${[...inputs.map(p => p.v), ...(pokes ? pokes.values() : [])].map(v => `case ${v}: ${OUT ? 'v' : 'V'}${v} = x; break;`).join(' ')} } }
 function vals() { return [${V.map(i => `${OUT ? 'v' : 'V'}${i}`).join(', ')}]; }
 return { run, set, vals, take, mems: [${mems.map(m => `M${m.k}`).join(', ')}]${watch?.vga ? ', vga: { state: VG, fb: FB }' : ''}${watch?.uart ? ', uart: { take: () => UT.splice(0) }' : ''}${watch?.ws2812 ? ', ws2812: { take: () => WT.splice(0) }' : ''}${pins.length ? ', pins: { take: () => PT.splice(0) }' : ''}${probes ? ', probe: { set(k, r, c) { PR[k] = r; PC[k] = c; PL[k] = -1; }, take: () => PB.splice(0) }' : ''} };
 `;

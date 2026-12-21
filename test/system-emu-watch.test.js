@@ -73,19 +73,28 @@ for (const engine of ['compiled', 'event']) {
     assert.ok(w.t.slice(1).every((t, k) => t > 100 * PERIOD && (k === 0 || t > w.t[k])), engine);
     if (engine === 'compiled') assert.deepEqual(w.t.slice(1), Array.from({ length: 50 }, (_, k) => (101 + k) * PERIOD));
     const refused = await h.ask({ type: 'xadc', node: 'fpga', what: 'vaux6', value: 0.5 });
-    assert.equal(refused.error, engine === 'compiled' ? 'fpga: its XADC needs the event-driven engine (the compiled one has no model of it)' : "fpga: no XADC ''");
+    assert.equal(refused.error, "fpga: no XADC ''");
     h.close();
   });
 }
 
-test('#8051 phase 3d: a Basys 3 design\'s XADC: VAUX6 set to 1 V, its code on the LEDs; its range and a board that is not refused', async () => {
-  const h = await host({ sources: [{ path: 'adcled.vhd', lang: 'vhdl', role: 'design', text: XADC_TOP }], top: 'adcled', board: 'basys3', pins: XADC_PINS, engine: 'event' });
+// (#9252: on either engine, the compiled one's model of the XADC: core/compiled-prims-xadc.js)
+for (const engine of ['event', 'compiled'])
+test(`#8051 phase 3d, #9252: a Basys 3 design's XADC (${engine}): VAUX6 set to 1 V, its code on the LEDs; its range and a board that is not refused`, async () => {
+  const h = await host({ sources: [{ path: 'adcled.vhd', lang: 'vhdl', role: 'design', text: XADC_TOP }], top: 'adcled', board: 'basys3', pins: XADC_PINS, engine });
   const leds = async () => (await h.run(400 * 10000)).boards.fpga.leds.map((x) => (x > 0.5 ? 1 : 0)).reduce((n, b, k) => n | (b << k), 0);
   await leds();
   assert.equal(await leds(), 0, '0 V at first');
   assert.equal((await h.ask({ type: 'xadc', node: 'fpga', inst: 'adcled.adc', what: 'vaux6', value: 1 })).error, null);
   await leds();
   assert.equal(await leds(), 0xff, 'full scale');
+  assert.equal((await h.ask({ type: 'xadc', node: 'fpga', inst: 'adcled.adc', what: 'vaux6', value: 0.25 })).error, null);
+  await leds();
+  assert.equal(await leds(), 0x40, 'a quarter: code 1024');
+  assert.equal((await h.ask({ type: 'xadc', node: 'fpga', inst: 'adcled.adc', what: 'vaux6', value: 0.5 })).error, null);
+  await leds();
+  assert.equal(await leds(), 0x80, 'half: code 2048');
+  assert.equal((await h.ask({ type: 'xadc', node: 'fpga', inst: 'adcled.nope', what: 'vaux6', value: 1 })).error, "fpga: no XADC 'adcled.nope'");
   assert.equal((await h.ask({ type: 'xadc', node: 'fpga', inst: 'adcled.adc', what: 'vaux6', value: 2 })).error, 'vaux6: from 0 to 1 V');
   assert.equal((await h.ask({ type: 'xadc', node: 'nope', inst: 'adcled.adc', what: 'vaux6', value: 1 })).error, "no FPGA board 'nope'");
   h.close();
