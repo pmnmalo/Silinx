@@ -82,13 +82,14 @@ test('import_source: a drawing, its HDL made; the gate\'s refusal and warning; a
   const r = await ok('import_source', { project: 'p', files: ['gates.sch.json', 'bin.vhd', 'latin.vhd', 'and.fsm.json', 'reg.vhd'] });
   assert.equal(r.text, [
     'WARNING: basys2/src/bin.vhd: not imported: binary content (a NUL byte) in a text file',
-    'WARNING: basys2/src/latin.vhd: not valid UTF-8 (the invalid bytes replaced)',
+    'WARNING: basys2/src/latin.vhd: not valid UTF-8: read as Latin-1, its accents kept',
     'ERROR: and.fsm.json: \'and\' is a reserved word of VHDL and Verilog: rename the module in the file first.',
     'basys2/src/gates.vhd generated from basys2/src/gates.sch.json',
     'Added 3 source file(s).',
     'WARNING:Silinx - "basys2/src/reg.vhd" Line 1: The module name \'reg\' is a reserved word of Verilog: rename it (Rename in the Design pane), or its HDL may not compile.'].join('\n'));
   assert.deepEqual(r.data.added.map(a => a.path), ['basys2/src/gates.sch.json', 'basys2/src/latin.vhd', 'basys2/src/reg.vhd']);
   assert.deepEqual(r.data.refused.map(a => a.path), ['basys2/src/bin.vhd', 'basys2/src/and.fsm.json']);
+  assert.equal(await P.readFile('p', 'basys2/src/latin.vhd'), '-- caf\xe9\nentity latin is end latin;\n', 'its accents, #9361');
   assert.ok((await P.fileTree('p')).includes('basys2/src/gates.vhd'));
   assert.ok(!(await P.fileTree('p')).includes('basys2/src/bin.vhd'));
 });

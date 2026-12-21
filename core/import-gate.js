@@ -10,7 +10,7 @@
 //   filePath(p) -> { path } | { reason, message }                              a path a file operation is given
 //
 // files: [{ path, data (Uint8Array), kind, text (a text kind's, decoded) }]; refusals: [{ path, reason }], the files
-// left out (the import goes on without them); warnings: what was accepted with a change (invalid UTF-8 replaced);
+// left out (the import goes on without them); warnings: what was accepted in another form (a text in Latin-1);
 // gated: true (the importers take only a gate's result: requireGated).
 // What makes the whole import fail (a bomb: an archive, a decompressed total or a file count over the caps) throws a
 // GateError, its message for the console. gateMessages(result) gives the lines the console and the MCP tools show.
@@ -27,9 +27,10 @@
 // - XML (.xise, .sch, .sym, PNML, .wcfg, .svg): valid UTF-8, declared so or not at all (#3414), and no DTD (<!DOCTYPE>,
 //   <!ENTITY>), so no external entity and no entity expansion (XXE, billion laughs), whatever the parser that reads it next;
 // - types: by the extension and the content: a text file (an HDL source, a drawing, constraints…) that holds a NUL
-//   byte or is a web page is refused; text is decoded as UTF-8 (invalid sequences replaced, with a warning); any other
-//   file (a document, an image, a script) is kept as it is, opaque: Silinx never renders it as a page nor runs it.
+//   byte or is a web page is refused; text is decoded as UTF-8, else as Latin-1 (its accents kept, with a warning,
+//   #9361: core/file-bytes.js); any other file (a document, an image, a script) is kept as it is, opaque: Silinx never renders it as a page nor runs it.
 
+import { textOfBytes } from './file-bytes.js';
 import { foldName, foldsToProjectFile, PROJECT_FILE } from './fold-name.js';
 import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
@@ -133,7 +134,6 @@ export function normalizePath(p, { limits = GATE_LIMITS, names = true, backslash
 
 const enc = new TextEncoder();
 const strict = new TextDecoder('utf-8', { fatal: true });
-const loose = new TextDecoder('utf-8');
 const toBytes = d => (typeof d === 'string' ? enc.encode(d) : d instanceof Uint8Array ? d : new Uint8Array(d));
 const mb = n => (n < 1024 ? `${n} bytes` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${Math.round(n / 1048576 * 10) / 10} MB`);
 
@@ -216,15 +216,15 @@ function textReason(kind, text, limits) {
   return null;
 }
 
-// one entry checked: { file } or { reason }, and its warning (invalid UTF-8)
+// one entry checked: { file } or { reason }, and its warning (a text in Latin-1)
 function screen(path, data, limits) {
   const bytes = toBytes(data);
   const kind = kindOf(path);
   if (bytes.length > limits.maxFile) return { reason: `file larger than ${mb(limits.maxFile)}` };
   if (!TEXT_KINDS.has(kind)) return { file: { path, data: bytes, kind } };
   let text, warning = null;
-  try { text = strict.decode(bytes); } catch { text = loose.decode(bytes); warning = `${path}: not valid UTF-8 (the invalid bytes replaced)`; }
-  // (an XML's DTD check reads UTF-8: one in another encoding is refused, not read with its bytes replaced, #3414)
+  try { text = strict.decode(bytes); } catch { text = textOfBytes(bytes); warning = `${path}: not valid UTF-8: read as Latin-1, its accents kept`; }
+  // (an XML's DTD check reads UTF-8: one in another encoding is refused, #3414)
   if (warning && kind === 'xml') return { reason: 'XML that is not valid UTF-8: not accepted' };
   text = text.replace(/^﻿/, '');
   const reason = textReason(kind, text, limits);
@@ -295,8 +295,8 @@ export async function gateZip(bytes, codec, { limits } = {}) {
   return out;
 }
 
-/** One file through the gate (Add Source, a PNML net imported, the MCP's write_file): the file (its `warning`: invalid
- *  UTF-8 replaced), or a GateError naming it (`path`, `reason`). */
+/** One file through the gate (Add Source, a PNML net imported, the MCP's write_file): the file (its `warning`: a
+ *  text in Latin-1), or a GateError naming it (`path`, `reason`). */
 export function gateFile(path, data, { limits } = {}) {
   const L = merge(limits);
   const n = normalizePath(path, { limits: L });

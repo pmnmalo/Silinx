@@ -234,6 +234,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+) was changed outside Silinx or has no silinx-sync line: removed, the bench having no HDL \(#8219\); its text is kept in version (\S+) \("(\S+) changed outside Silinx"\)\.$/, '$1 foi alterado fora do Silinx ou não tem linha silinx-sync: removido, a bancada não tendo HDL (#8219); o seu texto está guardado na versão $2 ("$3 alterado fora do Silinx").'],
   [/^(\S+) was changed outside Silinx or has no silinx-sync line: removed, the bench having no HDL \(#8219\); it could not be kept in a version: (.+)\.$/, '$1 foi alterado fora do Silinx ou não tem linha silinx-sync: removido, a bancada não tendo HDL (#8219); não pôde ser guardado numa versão: $2.'],
   [/^(\S+) left out of the project: a bench has no HDL test bench, its simulation is Try it's \(#8219\); its file is kept\.$/, '$1 deixado fora do projeto: uma bancada não tem bancada de teste HDL, a sua simulação é a de Experimentar (#8219); o seu ficheiro é mantido.'],
+  [/^(\S.*): not valid UTF-8: read as Latin-1, its accents kept$/, '$1: não é UTF-8 válido: lido como Latin-1, com os seus acentos'],
   [/^(\S.*): not imported: the browser's storage keeps text files only$/, '$1: não importado: o armazenamento do navegador guarda só ficheiros de texto'],
   [/^silinx\.json: capture dropped: not a logic analyzer's settings$/, 'silinx.json: capture retirado: não são definições de um analisador lógico'],
   // the drawings' (web/js/drawings.js, petri-fsm-doc.js, related-docs.js)
