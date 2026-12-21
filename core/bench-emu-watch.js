@@ -2,13 +2,13 @@
 // An FPGA board's design looked into in a System's run (#8051 phase 3d), as the Board Emulator does: the signals its
 // Watch shows (their values after each run, on either engine: the compiled one's nets, the event-driven one's signals),
 // the oscilloscope's channels (the event-driven engine's waveforms, the compiled one's probes, #5383: what changed since
-// the last run) and its XADC's analog inputs (core/emulate-xadc.js: the event-driven engine's, the compiled one has no
-// model of it). A signal is named as the page has it: { path (its whole path from the top), net (its name in the
+// the last run) and its XADC's analog inputs (core/emulate-xadc.js: on either engine, the compiled one's its registers a run
+// sets, #9252). A signal is named as the page has it: { path (its whole path from the top), net (its name in the
 // netlist: its path less the top's), w }.
 // Isomorphic ES module, no DOM.
 import * as V from './values.js';
 import { engineOf } from './bench-contract.js';
-import { xadcInputs, setXadcInput } from './emulate-xadc.js';
+import { xadcInputs, xadcNets, setXadcInput } from './emulate-xadc.js';
 
 const eventOf = (e) => (e?.design && e.sim ? e : null);
 const signalOf = (e, s) => e.design.signals?.find((x) => (x.path || x.name) === s.path) ?? null;
@@ -45,12 +45,13 @@ export function scopeWaves(sim, node, sigs, from) {
   });
 }
 
-/** An XADC input of a node set from now on: `inst` its instance's path (null: the only one), `what` 'temp' (°C), 'vp' or
- *  'vaux<k>' (V). Throws when the node runs on the compiled engine or has no such XADC. */
+/** An XADC input of a node set from now on, on either engine (#9252: the compiled one's registers, CompiledSim.poke): `inst`
+ *  its instance's path (null: the only one; the design's, `adcled.adc`, or the netlist's, `adc`), `what` 'temp' (°C), 'vp'
+ *  or 'vaux<k>' (V). Throws when the node has no such XADC. */
 export function setXadc(sim, node, inst, what, value) {
-  const e = engineOf(sim.nodes.get(node));
-  if (!eventOf(e)) throw new Error(`${node}: its XADC needs the event-driven engine (the compiled one has no model of it)`);
-  const xs = xadcInputs(e.design), x = inst == null && xs.length === 1 ? xs[0] : xs.find((i) => i.path === inst);
+  const e = engineOf(sim.nodes.get(node)), ev = eventOf(e);
+  const xs = ev ? xadcInputs(e.design) : e?.cs ? xadcNets(e.model) : [];
+  const x = inst == null && xs.length === 1 ? xs[0] : xs.find((i) => i.path === inst || (!ev && i.path && String(inst ?? '').endsWith(`.${i.path}`)));
   if (!x) throw new Error(inst == null && xs.length ? `${node}: its XADCs ${xs.map((i) => i.path).join(', ')}: name one (instance)` : `${node}: no XADC${inst == null ? '' : ` '${inst}'`}`);
-  setXadcInput(x, what, value, (sig, val) => e.sim.force(sig, val));
+  setXadcInput(x, what, value, ev ? (sig, val) => e.sim.force(sig, val) : (net, val) => e.cs.poke(net, val.v));
 }

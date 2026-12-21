@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { XC7, XC7_STEPS, XC7_TIMING_MODEL, nextpnrXdc, xc7BscanCells, xc7BscanFeatures, xc7FasmUtilization, xc7PlacedUtilization, xc7Timing, xc7TimingText, xc7Utilization } from '../src/open-flow-xc7.js';
+import { XC7, XC7_STEPS, XC7_TIMING_MODEL, nextpnrXdc, xc7BscanCells, xc7Unplaceable, xc7BscanFeatures, xc7FasmUtilization, xc7PlacedUtilization, xc7Timing, xc7TimingText, xc7Utilization } from '../src/open-flow-xc7.js';
 import { backendOf } from '../src/open-flow-backends.js';
 import { XDC } from '../src/xdc.js';
 import { readConstraints } from '../src/constraints.js';
@@ -203,6 +203,17 @@ test('xc7: Place & Route without nextpnr in this installation: the step\'s error
   const netlist = JSON.stringify({ modules: { top: { attributes: { top: 1 }, ports: { clk: { direction: 'input', bits: [2] } }, cells: {}, netnames: {} } } });
   const { steps } = mounted({}, { ctx: { netlistText: () => netlist, top: 'top' } });
   await assert.rejects(steps.par(), e => e instanceof StepError && /nextpnr-himbaechel-xc7 is not in this installation/.test(e.message) && /npm install @silinx\/nextpnr-himbaechel-xc7/.test(e.hint));
+});
+
+test('xc7 #9252: an XADC refused at Place & Route (no site of it in the bit database nor in nextpnr\'s chip databases), before nextpnr is looked for; its cell named', async () => {
+  const nl = cells => JSON.stringify({ modules: { top: { attributes: { top: 1 }, ports: { clk: { direction: 'input', bits: [2] } }, cells, netnames: {} } } });
+  const lut = { type: 'LUT1', parameters: {}, connections: {} };
+  assert.equal(xc7Unplaceable(nl({ a: lut })), undefined);
+  assert.equal(xc7Unplaceable(nl({ a: { ...lut, attributes: { note: 'XADC' } } })), undefined, 'the word elsewhere: no XADC cell');
+  const MSG = 'u_adc.adc (XADC): the XADC is implemented by Vivado only: the Silinx toolchain has no XADC site (the 7-series bit database has none)';
+  assert.throws(() => xc7Unplaceable(nl({ a: lut, 'u_adc.adc': { type: 'XADC', parameters: {}, connections: {} } })), { message: MSG });
+  const { steps } = mounted({}, { ctx: { netlistText: () => nl({ 'u_adc.adc': { type: 'XADC', parameters: {}, connections: {} } }), top: 'top' } });
+  await assert.rejects(steps.par(), e => e instanceof StepError && e.message === MSG);
 });
 
 test('xc7 #3767: a BSCANE2 handed to nextpnr as a BSCAN on its JTAG chain\'s site (Vivado\'s DRC PDRC-2), its JTAG chain (Yosys\'s 32 bits, a number, none: 1); its chain\'s feature on the CFG_CENTER_MID tile', () => {

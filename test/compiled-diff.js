@@ -65,7 +65,7 @@ export async function compiledOf(sources, top, { generics, clock = null, wide = 
   return new CompiledSim(compileNetlist(JSON.parse(out[`${top}_d.json`]), { top, clock, wide }));
 }
 
-export async function diffCycles(sources, top, { cycles = 200, inputs = () => ({}), clock = null, generics, wide = false, stopAt = 10, nets = false, mutate = null, direct = false, extra = '' } = {}) {
+export async function diffCycles(sources, top, { cycles = 200, inputs = () => ({}), pokes = () => ({}), clock = null, generics, wide = false, stopAt = 10, nets = false, mutate = null, direct = false, extra = '' } = {}) {
   let sim = await compiledOf(sources, top, { generics, clock, wide, direct, extra });
   // mutate(code): a wrong compiled model, to see that the comparison finds it
   if (mutate) sim = new CompiledSim({ ...sim.model, code: mutate(sim.model.code) });
@@ -95,6 +95,16 @@ export async function diffCycles(sources, top, { cycles = 200, inputs = () => ({
     }
   };
   for (const p of des.top.ports) if (p.dir === 'in' && p.name !== clk) { ev.force(p.sig, V.fromInt(0, p.sig.t.w, false)); sim.set(p.name, 0); }
+  // pokes(k): the registers a run sets (#9252: an XADC's analog values), { net: value }, forced on the event-driven side
+  const pre = `${des.top.path || des.top.name}.`;
+  const poke = vals => {
+    for (const [name, v] of Object.entries(vals)) {
+      const s = des.signals.find(x => x.path === pre + name);
+      if (!s) throw new Error(`no signal '${name}'`);
+      ev.force(s, V.fromInt(BigInt(v), 32));
+      sim.poke(name, v);
+    }
+  };
   if (clk) ev.addClock(port.get(clk).sig, { period: P });
   const mismatches = [];
   let bits = 0;
@@ -114,7 +124,7 @@ export async function diffCycles(sources, top, { cycles = 200, inputs = () => ({
   sim.reset();
   ev.run(0);
   for (let k = 0; k < cycles && mismatches.length < stopAt; k++) {
-    if (k) { ev.run(k * P + P / 2 - EARLY); apply(inputs(k)); }
+    if (k) { ev.run(k * P + P / 2 - EARLY); apply(inputs(k)); poke(pokes(k)); }
     ev.run((k + 1) * P + P / 2 - EARLY - 1);
     sim.cycle(1);
     compare(k);

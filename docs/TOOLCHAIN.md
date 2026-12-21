@@ -176,7 +176,9 @@ xc7a35t's). The browser edition publishes them as the Spartan-3E's and the Spart
 version>/gen|chipdb/` and `assets/<version>/bitdb/xc7/`, a part available where the build found its bit database (the page's
 layout `xc7Parts`), fetched into Cache Storage once the page is idle after a project opened, or by the first Implement (#4628); nextpnr routes with router2 as the local server does (about
 1.3 GB of the browser's memory for the xc7a35t, its `.bit` the server's), router1 again where router2 stops without an error of
-its own, out of memory (`web/js/nextpnr-router-fallback.js`, a warning says so).
+its own, out of memory (`web/js/nextpnr-router-fallback.js`, a warning says so). The XADC has no site in Project X-Ray's bit
+database nor in nextpnr's chip databases: a design with one is refused at Place & Route, its cell named (#9252), and is
+implemented by Vivado.
 
 Process Properties' Place & Route (7-series) can be the best of 3 seeds (#3825; `impl.xc7Seeds` `3`, the MCP tool
 `set_process_properties`'s `xc7_seeds`; off by default): nextpnr places and routes with seeds 1, 2 and 3, the run with the

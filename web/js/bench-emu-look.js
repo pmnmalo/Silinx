@@ -2,8 +2,8 @@
 // The System Emulator's look into an FPGA's design (#8051 phase 3d), its box of the side panel as the removed Board Emulator's
 // side panel had it (#8051): its Watch (the design's signals, their values after each run, on either
 // engine), its oscilloscope (web/js/emulator-scope.js on the event-driven engine's waveforms or the compiled engine's
-// probes, #5383: what changed since the last state) and its XADC's analog inputs (web/js/emulator-xadc.js: the event-driven
-// engine's). The run's worker reads them (core/bench-emu-watch.js: `watch`, `scope`, `xadc`); each state's `looks`
+// probes, #5383: what changed since the last state) and its XADC's analog inputs (web/js/emulator-xadc.js: on either
+// engine, #9252). The run's worker reads them (core/bench-emu-watch.js: `watch`, `scope`, `xadc`); each state's `looks`
 // painted here. The Watch and the scope kept in the project (core/emulator-view.js), as the Board Emulator kept them.
 //
 //   const stop = lookInto(boxesEl, ready, say)   (each FPGA's box of boxesEl, web/js/bench-emu-side.js', given its look; ready.onLooks set)
@@ -53,7 +53,7 @@ function fpgaLook({ id, design, compiled, remote, note, view = null }) {
   scope = mountEmuScope({ design, sim: clock, side, compiled: () => compiled, note, view });
   const xs = xadcInputs(design);
   const whatOf = (x, sig) => (sig === x.temp ? 'temp' : sig === x.vp ? 'vp' : `vaux${x.vaux.indexOf(sig)}`);
-  mountEmuXadc({ design, side, compiled: () => compiled, refresh: () => {}, sim: { force(sig, val) {
+  mountEmuXadc({ design, side, refresh: () => {}, sim: { force(sig, val) {
     const x = xs.find((i) => i.temp === sig || i.vp === sig || i.vaux.includes(sig));
     if (!x) return;
     const what = whatOf(x, sig), n = Number(BigInt.asIntN(32, val.v)) / 1000;

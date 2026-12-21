@@ -25,6 +25,7 @@
 // Isomorphic ES module (browser + Node), no DOM.
 
 import { PRIMITIVE_MODELS_S6, BWER_MEMORIES, PLL_OUTPUTS } from './compiled-prims-s6.js';
+import { XADC } from './compiled-prims-xadc.js';
 import { hex2 } from './util.js';
 
 const BRAM_W = { 1: [1, 0, 14], 2: [2, 0, 13], 4: [4, 0, 12], 9: [8, 1, 11], 18: [16, 2, 10], 36: [32, 4, 9] };   // data, parity, address bits (as unisim.js)
@@ -319,6 +320,8 @@ export const PRIMITIVE_MODELS = {
   ...Object.fromEntries(LATCHES.flatMap(([b, p]) => [false, true].map((i) => [`${b}${i ? '_1' : ''}`, latch(b, p, i)]))),
   ...SIMPRIM_MODELS,
   ...PRIMITIVE_MODELS_S6,
+  // (the 7-series XADC, #9252: core/compiled-prims-xadc.js)
+  XADC,
 };
 
 // ------------------------------------------------------------------ the DCM's and the PLL's clocks

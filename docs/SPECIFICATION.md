@@ -3272,8 +3272,8 @@ reading its board (its LEDs, digits and LCD; no VGA nor serial port), its timing
 engine only; a module that does not compile for the compiled engine runs on the event-driven one, with a warning in the
 console that says why (`systemInputs`' `fallback`, the page's Try it and the MCP's `try_it`): its netlist not made, or made
 and refused by the compiled engine (a combinational loop: compiled once, checked only, before the run, #8172); its module
-elaborated with its device's primitives (a DCM, a block RAM, a buffer: their cells in its netlist, the page's `prepareHere` and the MCP alike, #8167; an XADC's design so on the event-driven engine, its box
-shown, #8166). Phase 2: the MCP's `try_it`
+elaborated with its device's primitives (a DCM, a block RAM, a buffer: their cells in its netlist, the page's `prepareHere` and the MCP alike, #8167; an XADC's design on either engine, its box
+shown, #8166, #9252). Phase 2: the MCP's `try_it`
 says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. Phase 3a: the bench's Try it's view draws an FPGA's board
 with its LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
 asked of the worker at most 30 times a second while it is drawn) and serial terminal (what its TX pin sent, at the baud
@@ -3313,8 +3313,8 @@ no recompiling, sampled after each rising edge of the main clock as its pins are
 a change from an input seen at the next edge; the channels' tips say so; a behavioural design's netlist keeps its own
 signals' names, an alias as `tick <= cnt(2)` too, `prepCommands`' opt_clean without -purge, a netlist of logic primitives' purged as before, so that the compiled
 engine's Watch and probes read its internal signals, #9235) and, a design
-with an XADC, its analog inputs (its die temperature, VP / VN and VAUX0..15: the event-driven engine's, the compiled one
-has no model of it); the Watch and the scope kept in the project (`emulator: { <module>: … }`, its key kept
+with an XADC, its analog inputs (its die temperature, VP / VN and VAUX0..15, on either engine: the compiled one's model of
+the XADC, `core/compiled-prims-xadc.js`, keeps them in registers of its netlist a run sets, `CompiledSim.poke`, #9252); the Watch and the scope kept in the project (`emulator: { <module>: … }`, its key kept
 from before #8051), shown again when the bench runs again. The worker reads them
 (`core/bench-emu-watch.js`; `core/bench-host.js`' `watch`, `scope`, each state's `looks`, and `xadc`). The MCP's `try_it`
 takes `watch` (`{ id: [signal] }`: their values at the end, its text's "<id>'s Watch: …" line, `data.watch`) and an

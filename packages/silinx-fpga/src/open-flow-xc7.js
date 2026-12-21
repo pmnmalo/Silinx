@@ -39,6 +39,17 @@ const NAMES = { luts: 'Slice LUTs', ffs: 'Slice Registers', ramb16: 'Block RAM T
 const XC7_BSCAN_TILES = { xc7z010: 'X67Y72', xc7z020: 'X123Y72' };
 export const xc7BscanTile = part => XC7_BSCAN_TILES[/^xc7z0[12]0/i.exec(String(part))?.[0].toLowerCase()] || 'X46Y124';
 
+// the primitives of the 7-series the open toolchain has no site of (#9252): the XADC, which neither Project X-Ray's bit
+// database nor nextpnr's chip databases describe; a design with one is Vivado's
+const XC7_NO_SITE = { XADC: 'the XADC is implemented by Vivado only: the Silinx toolchain has no XADC site (the 7-series bit database has none)' };
+
+/** Throws when Yosys's netlist (its text) has a primitive the open toolchain cannot place (XC7_NO_SITE), naming its cell. */
+export function xc7Unplaceable(text) {
+  if (!Object.keys(XC7_NO_SITE).some((t) => text.includes(`"${t}"`))) return;
+  for (const m of Object.values(JSON.parse(text).modules))
+    for (const [n, c] of Object.entries(m.cells || {})) if (XC7_NO_SITE[c.type]) throw new Error(`${n} (${c.type}): ${XC7_NO_SITE[c.type]}`);
+}
+
 /** Yosys's netlist (its text) with each BSCANE2 as nextpnr's xilinx takes it: a BSCAN (its BELs' type) on the BEL of its
  *  JTAG chain (BSCAN_X0Y<chain - 1>) on the part's tile (an Artix-7's by default). Returns { text, chains: [the JTAG chains,
  *  1 … 4] }; the text unchanged with none. */
@@ -242,6 +253,8 @@ function mountXc7(ctx) {
     const bits = portBits(netlistText(), top);
     const xdc = nextpnrXdc(constraints(), bits);
     for (const p of xdc.free) log(`WARNING:Place - the port ${p} has no pin (PACKAGE_PIN in the XDC): nextpnr places it anywhere.`);
+    // (a primitive with no site: refused before nextpnr is looked for, #9252)
+    try { xc7Unplaceable(netlistText()); } catch (e) { throw new StepError(e.message, [], ''); }
     const nextpnr = tool();
     const chipdb = await loadChipdb(nextpnr, part, log, StepError);
     const router = nextpnr.router || 'router1';

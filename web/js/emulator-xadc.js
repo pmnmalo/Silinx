@@ -1,14 +1,14 @@
 // The Board Emulator's analog inputs (#5385, core/emulate-xadc.js): a design with an XADC gets a box of its side panel,
 // "Analog inputs (XADC)": its die temperature (°C) and an analog input's voltage (VP / VN or VAUX0..15, 0 to 1 V: a
-// potentiometer on the board's analog header), each set while it runs and kept through a power cycle. The event-driven
-// engine runs such a design (the compiled one has no model of the XADC).
+// potentiometer on the board's analog header), each set while it runs and kept through a power cycle, on either engine (the
+// compiled one's model of the XADC: core/compiled-prims-xadc.js, #9252).
 import { h } from './dom.js';
 import { xadcInputs, setXadcInput, XADC_TEMP } from '/core/emulate-xadc.js';
 
-/** { apply() (the values set again: after a power cycle) } | null (no XADC). ctx: { design, sim, side, compiled(), refresh() }. */
-export function mountEmuXadc({ design, sim, side, compiled, refresh }) {
+/** { apply() (the values set again: after a power cycle) } | null (no XADC). ctx: { design, sim, side, refresh() }. */
+export function mountEmuXadc({ design, sim, side, refresh }) {
   const xs = xadcInputs(design);
-  if (!xs.length || compiled()) return null;
+  if (!xs.length) return null;
   const values = new Map();   // '<instance>:<input>' → its value
   const set = (x, what, v) => { values.set(`${x.path}:${what}`, { x, what, v }); setXadcInput(x, what, v, (sig, val) => sim.force(sig, val)); refresh(); };
   const box = h('div', { class: 'emu-box emu-xadc' }, h('h4', {}, 'Analog inputs (XADC)'));
