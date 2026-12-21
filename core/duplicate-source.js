@@ -16,6 +16,7 @@ import { isName } from './ident.js';
 import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
 import { addToProject } from './project-entries.js';
 import { storeRefusal } from './source-guard.js';
+import { sameEncoding } from './file-bytes.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 // (not copied: what is not text)
@@ -115,17 +116,19 @@ export async function duplicateSource(P, name, path, { to = null, module = null,
   // the copies' texts
   const written = [];
   const rename = (text, lang) => { for (const [o, n] of p.ren) text = renameModuleInSource(text, lang, o, n); return text; };
+  // (the copy in its original's encoding, a source in Latin-1's, #9326)
+  const like = async (f, text) => sameEncoding(text, (await P.readFileBytes?.(name, f).catch(() => null)) ?? null).data;
   const langOf = f => (/\.s?v$/i.test(f) ? 'verilog' : 'vhdl');
   if (drawing) {
     const d = { ...structuredClone(drawing), name: p.ren.get(olds[0]) };
     if (p.hdlTo) d.generatedFile = p.hdlTo; else delete d.generatedFile;
-    if (p.hdlTo) { await P.writeFile(name, p.hdlTo, rename(await P.readFile(name, hdl), langOf(hdl))); written.push(p.hdlTo); }
+    if (p.hdlTo) { await P.writeFile(name, p.hdlTo, await like(hdl, rename(await P.readFile(name, hdl), langOf(hdl)))); written.push(p.hdlTo); }
     await P.writeFile(name, p.path, JSON.stringify(d, null, indent(p.path)));
     written.push(p.path);
   } else {
     const text = await P.readFile(name, src);
     if (typeof text !== 'string') throw fail(`${src} cannot be read: it is not duplicated.`);
-    await P.writeFile(name, p.path, declared.length ? rename(text, langOf(src)) : text);
+    await P.writeFile(name, p.path, await like(src, declared.length ? rename(text, langOf(src)) : text));
     written.push(p.path);
   }
   if (p.sym) { await P.writeFile(name, p.sym.to, p.sym.text); written.push(p.sym.to); }

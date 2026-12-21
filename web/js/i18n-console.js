@@ -196,6 +196,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Try it (\S+): (.+)$/, (m, f, l) => `Experimentar ${f}: ${t(l)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
   [/^(\S+) saved\.$/, '$1 guardado.'],
+  [/^(.+): saved in UTF-8 from now on: it was in Latin-1, which does not have '(.+)'; its accents are kept\.$/u, "$1: guardado em UTF-8 a partir de agora: estava em Latin-1, que não tem '$2'; os seus acentos mantêm-se."],
   [/^cannot save (.+?): ([\s\S]+)\. Your changes are kept and saved as soon as it is possible again\.$/,
     (m, p, e) => `não foi possível guardar ${p}: ${t(e)}. As alterações ficam guardadas logo que seja possível.`],
   [/^Folder (\S+) renamed to (\S+)\.$/, 'Pasta $1 mudada de nome para $2.'],

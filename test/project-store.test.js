@@ -998,7 +998,7 @@ test('a workspace folder\'s project read again reads only its files changed sinc
   const proto = Object.getPrototypeOf(await dir.getFileHandle('silinx.json'));
   const getFile = proto.getFile;
   let read = [];
-  proto.getFile = async function () { const f = await getFile.call(this); const name = this.name; return { ...f, text: async () => { read.push(name); return f.text(); } }; };
+  proto.getFile = async function () { const f = await getFile.call(this); const name = this.name; return { ...f, arrayBuffer: async () => { read.push(name); return f.arrayBuffer(); }, text: async () => { read.push(name); return f.text(); } }; };
   const at = async (rel) => { const parts = rel.split('/'); let d = dir; for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p); return { d, name: parts.at(-1) }; };
   const write = async (rel, text) => { const { d, name } = await at(rel); const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); };
   try {

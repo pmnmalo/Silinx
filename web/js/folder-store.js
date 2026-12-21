@@ -3,13 +3,14 @@
 // web/js/project-store.js, #405, which says what a store is and exports it still): its files read, written, renamed and
 // removed through the File System Access API. No browser global touched at import time.
 import { BENCH_PATH } from '../../core/bench-doc.js';
+import { sameEncoding } from '../../core/file-bytes.js';
 import { PROJECT_FILE } from '../../core/fold-name.js';
 import { projectJsonText } from '../../core/project-defaults.js';
 import { parseDescription } from '../../core/project-json.js';
 import { PROJECT_NAME_RE as NAME_RE, projectNameError } from '../../core/project-name.js';
 import { renamedFile } from '../../core/project-rename.js';
 import { expiredTrash } from '../../core/trash.js';
-import { folderWatch, outsideChanges } from './folder-watch.js';
+import { fileText, folderWatch, outsideChanges, textOf } from './folder-watch.js';
 import { cleanPath, fail, isDescriptor, split, under } from './store-paths.js';
 import * as trustRecords from './trust-records.js';
 
@@ -62,7 +63,7 @@ async function walk(dir, base = '', out = {}, { seen = null, stamps = new Map() 
     if (h.kind === 'directory') await walk(h, rel, out, { seen, stamps });
     else if (!isDescriptor(rel)) {
       const f = await h.getFile(), was = seen?.get(rel);
-      out[rel] = unchanged(was, f) ? was.text : await f.text();
+      out[rel] = unchanged(was, f) ? was.text : await fileText(f);
       stamps.set(rel, unchanged(was, f) ? was : stampOf(f, out[rel]));
     }
   }
@@ -152,8 +153,11 @@ export function folderStore(root) {
     writeFile: (name, path, text, { over } = {}) => locked(name, async () => {
       const p = await get(name);
       await watcher.check(name, path, text, over);
-      await writeAt(await projectDir(name), path, text);
-      p.files[path] = typeof text === 'string' ? text : new TextDecoder().decode(text);   // (its bytes, #9291: read as any file's)
+      // (a text in the encoding the file has, #9321, which only one with other characters than ASCII's may have)
+      const was = /[\x80-\uffff]/.test(p.files[path] ?? '') ? await store.readBinary(name, path) : null, { data, converted } = sameEncoding(text, was);
+      await writeAt(await projectDir(name), path, data);
+      p.files[path] = typeof text === 'string' ? text : textOf(text);   // (its bytes, #9291: read as any file's)
+      return { converted };
     }),
     // (trash: copied to <folder>/.trash/<name>-<time>/<path> first, as the server does, #3364 -> that path)
     removePath: (name, path, { trash = false } = {}) => locked(name, async () => {

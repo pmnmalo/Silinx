@@ -1,4 +1,5 @@
 // Silinx Project Navigator — main application shell (ISE-like).
+import { convertedLine } from '/core/file-bytes.js';
 import { api, followJob } from './api.js';
 import { icons, icon } from './icons.js';
 import { h, dialog, confirmDlg, popupMenu, splitter, setMessageSink, LEFT_SPLIT } from './ui.js';
@@ -310,6 +311,8 @@ export const history = createHistory(api, {
   // Undo still writes and reloads, as Ctrl+Y and Edit ▸ Redo, which queue after it, #9202)
   changed: () => refreshSteps(),
   // (a command's files: their open documents shown what it wrote, #7541)
+  // (a source in Latin-1 that a character of its text made UTF-8, #9321)
+  converted: (path, char) => uiLog(convertedLine(path, char), 'warn'),
   written: (paths) => import('./docs-written.js').then(m => m.followWritten(paths)),
 });
 // the open documents of the files `paths` a command wrote: closed (without saving), `between` run (the project read

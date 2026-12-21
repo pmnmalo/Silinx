@@ -1,18 +1,55 @@
 // A file's contents as text or, when text cannot hold them, as its bytes (#9291, #9292): a project's binary files (a
 // picture, a firmware) and the sources saved in another encoding than UTF-8 (Latin-1, as ISE and older editors write
-// them) decode to a text with their bytes replaced (U+FFFD), and that text written back would destroy them. What keeps a
+// them) are no UTF-8, and their text written back as UTF-8 is another file. What keeps a
 // file to put it back later (Undo and Redo, the versions) keeps its text when the text gives the same bytes, else its
 // bytes. Isomorphic, no imports.
 //   exactText(bytes) -> its text, or null when the text would not give the same bytes back (or it is a binary file)
 //   bytesBeside(text, bytes) -> the bytes to keep beside a file's text as it was read, null when the text is enough
-//   sameBytes(a, b), textOfBytes(bytes), isBytes(data)
+//   textOfBytes(bytes) -> its text as every store reads it: UTF-8, else one character a byte (Latin-1, as Windows writes it)
+//   sameEncoding(text, was) -> { data, converted? }   what a store writes over a file: in the encoding it has (#9321, #9326)
+//   exactly(data) -> its bytes: a merge's, an undo's or a restore's write, never in the encoding of the file it replaces
+//   convertedLine(path, char)   what is said of a file that had to become UTF-8
+//   sameBytes(a, b), isBytes(data)
 
 const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });   // (a byte order mark kept: written back as it was)
-const loose = new TextDecoder('utf-8', { ignoreBOM: true });
+// Windows-1252's characters of the bytes 80 to 9F (its five unused ones as themselves, so that every byte has a character
+// of its own); Latin-1 has none there, and the two are the same everywhere else. (A table: TextDecoder's differs by runtime)
+const HIGH = '\u20ac\x81\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\x8d\u017d\x8f\x90\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\x9d\u017e\u0178';
+const CHAR = Uint16Array.from({ length: 256 }, (_, b) => (b >= 0x80 && b < 0xa0 ? HIGH.charCodeAt(b - 0x80) : b));
+const HIGH_BYTE = new Map([...HIGH].map((c, i) => [c.charCodeAt(0), 0x80 + i]));
 
 export const isBytes = data => data instanceof Uint8Array;
-/** The bytes as the stores read them as text: what is not UTF-8 replaced. */
-export const textOfBytes = bytes => loose.decode(bytes);
+/** The bytes as the stores read them as text: UTF-8 (a byte order mark kept), else one character for each byte, so that
+ *  none is lost and sameEncoding gives the bytes back. */
+export function textOfBytes(bytes) {
+  try { return strict.decode(bytes); } catch { /* another encoding */ }
+  const codes = Uint16Array.from(bytes, b => CHAR[b]);
+  let t = '';
+  for (let i = 0; i < codes.length; i += 8192) t += String.fromCharCode(...codes.subarray(i, i + 8192));
+  return t;
+}
+
+/** What a store writes for `text` over a file whose bytes are `was` (null: a new file): { data }: the text itself (UTF-8),
+ *  or, over a file that is not UTF-8, its bytes in the encoding the file has; the text, with `converted` its first
+ *  character that encoding does not have, when it does not fit: the file becomes UTF-8. So it does when its bytes would be
+ *  read back as UTF-8, as another text (the two characters \xc3 \xa3 alone, read as \xe3). */
+export function sameEncoding(text, was) {
+  if (typeof text !== 'string' || !was) return { data: text };
+  try { strict.decode(was); return { data: text }; } catch { /* another encoding */ }
+  const windows = was.some(b => b >= 0x80 && b < 0xa0), data = new Uint8Array(text.length);   // (Latin-1 alone: no Windows character added)
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i), b = c < 0x80 || (c >= 0xa0 && c < 0x100) ? c : windows ? HIGH_BYTE.get(c) : undefined;
+    if (b === undefined) return { data: text, converted: String.fromCodePoint(text.codePointAt(i)) };
+    data[i] = b;
+  }
+  return { data: textOfBytes(data) === text ? data : text };
+}
+
+/** A text as its UTF-8 bytes, bytes as they are: written so whatever encoding the file it replaces has. */
+export const exactly = data => (typeof data === 'string' ? new TextEncoder().encode(data) : data);
+
+/** What is said of a file that had to become UTF-8. */
+export const convertedLine = (path, char) => `${path}: saved in UTF-8 from now on: it was in Latin-1, which does not have '${char}'; its accents are kept.`;
 
 /** The bytes as a text that gives them back: UTF-8 with no NUL, else null (a binary file, another encoding). */
 export function exactText(bytes) {

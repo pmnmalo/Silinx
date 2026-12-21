@@ -1,5 +1,6 @@
 // The MCP server's tools of the projects and their files (server/mcp.js, #134): the examples, the projects,
 // a new project, its top module and test bench, its settings and files, reading and writing a file.
+import { convertedLine, textOfBytes } from '../core/file-bytes.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -556,7 +557,7 @@ export const PROJECT_TOOLS = [
       const full = await projectPath(name, rel);
       let text;
       // (the file opened checked too, #4744)
-      try { text = await readWithin(P.projectDir(name), full, 'utf8'); } catch (e) { throw toolError(e.status === 400 ? `'${rel}' is outside the project '${name}'` : `no file '${rel}' in the project '${name}'`); }
+      try { text = textOfBytes(await readWithin(P.projectDir(name), full)); } catch (e) { throw toolError(e.status === 400 ? `'${rel}' is outside the project '${name}'` : `no file '${rel}' in the project '${name}'`); }
       // (a report or a log of build/ redacted as get_report's: the ISE machine's address never in a result, #3418)
       if (/^build\//i.test(P.relKey(P.projectDir(name), full))) text = (await redactor())(text);
       return { text: clip(text), data: { project: name, path: rel, length: text.length }, untrusted: `the file ${rel}` };
@@ -591,13 +592,14 @@ export const PROJECT_TOOLS = [
       // (a schematic, a circuit, a register map: hardware, refused in a CPU node, #5486)
       const refusal = await cpuRefusal(name, rel);
       if (refusal) throw toolError(refusal);
-      try { await P.writeFile(name, rel, text); } catch (e) { throw toolError(e.message); }
+      let converted;
+      try { ({ converted } = await P.writeFile(name, rel, text)); } catch (e) { throw toolError(e.message); }
       const added = !existed && (await P.readProject(name)).files.some(f => f.path === rel);
       // a drawing: its HDL file made again from it (#2674), as its editor does when it is saved
       const { adoptDrawing, syncDrawing } = await import('./drawing-sync.js');
       // (one with no HDL file yet gets it, #3184)
       const sync = await syncDrawing(P, name, rel) || await adoptDrawing(P, name, rel);
-      return { text: [...(gated.warning ? [`WARNING: ${gated.warning}`] : []), `${existed ? 'Wrote' : 'Created'} ${rel} (${text.length} characters)${added ? ', added to the project' : ''}.`,
+      return { text: [...(gated.warning ? [`WARNING: ${gated.warning}`] : []), `${existed ? 'Wrote' : 'Created'} ${rel} (${text.length} characters)${added ? ', added to the project' : ''}.`, ...(converted ? [convertedLine(rel, converted)] : []),
         ...(named?.names || []).map(n => `The instance ${n.id}, its name empty, named ${n.name} (an automatic name, not drawn).`), ...(sync?.messages || [])].join('\n'),
         data: { project: name, path: rel, created: !existed, addedToProject: added, ...(named ? { named: named.names } : {}), ...(sync ? { hdl: { file: sync.target, written: !!sync.written, removed: sync.removed, stale: sync.stale, ...(sync.clash ? { clash: { kind: sync.clash.kind, file: sync.clash.file } } : {}) } } : {}) } };
     },

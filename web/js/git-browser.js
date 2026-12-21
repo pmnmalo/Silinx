@@ -10,6 +10,7 @@
 // its last commit or pull is kept beside the storage (localStorage, one key per project of each storage). The single file
 // opened from the disk (file:, #3530) keeps the token in its tab only, never in localStorage: every page opened from the
 // disk shares that one origin's storage.
+import { exactly } from '../../core/file-bytes.js';
 import { githubClient, startDeviceFlow, pollDeviceFlow, GitHubError, SCOPE, PRIVATE_SCOPE } from '../../core/github-api.js';
 import { restGit } from '../../core/git-rest.js';
 import { cloneOrChoose } from '../../core/git-clone-exists.js';
@@ -55,7 +56,7 @@ export function browserGit({ store, ops, prefix = 'silinx.' }) {
       await ops.put(name, markUntrusted(JSON.parse(pj)), rest);
     },
     write: async (name, path, text) => {
-      if (path !== 'silinx.json') return store().writeFile(name, path, text);
+      if (path !== 'silinx.json') return store().writeFile(name, path, store().kind === 'folder' ? exactly(text) : text);   // (as GitHub has it: UTF-8, #9321)
       const cur = (await store().load(name)).json;
       const json = normalizeProjectJson(JSON.parse(text), name).json;
       if (cur.trusted === false) json.trusted = false;

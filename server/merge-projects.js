@@ -6,7 +6,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { PROJECT_FILE } from '../core/fold-name.js';
-import { exactText } from '../core/file-bytes.js';
+import { exactly, exactText } from '../core/file-bytes.js';
 import { markMerged } from '../core/trust.js';
 import { readSnapshot } from './project-snapshots.js';
 import { syncDrawing } from './drawing-sync.js';
@@ -35,7 +35,7 @@ export function mergeStorage(P) {
     },
     // (a merge's or an undo's writes all under the project's lock: no other write in between, #4757)
     locked: (name, fn) => lockProject(name, fn),
-    write: (name, rel, text) => P.writeFile(name, rel, text),
+    write: (name, rel, text) => P.writeFile(name, rel, exactly(text)),
     remove: (name, rel) => P.deleteFile(name, rel, { trash: true }),   // (into the .trash, #9290)
     rename: (name, from, to) => P.renameFile(name, from, to, { checkName: false }),   // (its case alone: a name the project or the gate had)
     saveJson: (name, json) => P.writeProject(name, json),

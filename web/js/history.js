@@ -21,7 +21,7 @@
 //
 // The history belongs to one project and is lost when another project is opened.
 
-import { bytesBeside, sameBytes } from '../../core/file-bytes.js';
+import { bytesBeside, exactly, sameBytes } from '../../core/file-bytes.js';
 import { foldName, movedPath, namesOfPaths, otherSpelling, spelledAs, within } from '../../core/fold-name.js';
 import { mergeDescription } from '../../core/project-desc-merge.js';
 
@@ -60,7 +60,7 @@ async function applyMoves(moves, side, { ops, name, tree, known }) {
  *   shared() → the project is edited by others too (shared live with editors, #5739), merge(step, side, now) → the
  *   step merged into the project as it is now (core/history-merge.js mergeStep), conflict(entry, side, conflicts) →
  *   say an Undo / Redo refused, regenerate(paths) → the drawings' HDL made again, written(paths) → the open documents of
- *   the files a command wrote shown them (#7541) }
+ *   the files a command wrote shown them (#7541), converted(path, char) → say that a file in Latin-1 is UTF-8 now (#9321) }
  *
  * In a project others edit too (#5739), an Undo / Redo reverts (or makes again) the step's own changes only, merged
  * three ways into the project as it is now, through the api as it is then (a shared project's: into the shared
@@ -107,6 +107,7 @@ export function createHistory(api, hooks) {
       await note(name, [at]);
       const r = await raw.writeFile(name, p, text, ...rest);
       if (e && !ignored(at)) e.tree.add(at);
+      if (r?.converted) hooks.converted?.(at, r.converted);
       return r;
     },
     async deleteFile(name, p, opts) {
@@ -211,7 +212,7 @@ export function createHistory(api, hooks) {
       await moveFiles(e, side, raw, tree);
       const write = new Map(e.files.filter(f => f[side] !== null).map(f => [f.path, sideOf(f, side)]));
       await removeFiles(e, e.files.filter(f => f[side] === null && f[other] !== null).map(f => f.path), raw, tree, write);
-      for (const [p, c] of write) if (!same(await readIn(tree, e.project, p), c)) await raw.writeFile(e.project, p, c.bytes ?? c.text);
+      for (const [p, c] of write) await put(raw, e, tree, p, c);
       await removeFolders(e.project, e.folders?.[other]);
       if (e.settings) await raw.saveProject(e.project, theirs ? mergeDescription(base, mine, JSON.parse(await settingsOf(e.project))) : mine);
     } finally { quiet--; }
@@ -219,6 +220,11 @@ export function createHistory(api, hooks) {
     return true;
   }
 
+  // a file written as that side had it, when it differs: its bytes, or its text, as UTF-8 even over one that is not (#9321)
+  const put = async (ops, e, tree, p, c) => {
+    const now = await readIn(tree, e.project, p);
+    if (!same(now, c)) await ops.writeFile(e.project, p, c.bytes ?? (now?.bytes ? exactly(c.text) : c.text));
+  };
   // the step's renames made on that side (applyMoves); `tree`: the project's files now (null: not known, none made)
   const moveFiles = async (e, side, ops, tree) => {
     if (!tree || !e.moves?.length) return;
@@ -268,7 +274,7 @@ export function createHistory(api, hooks) {
     try {
       await moveFiles(e, side, api, tree);
       await removeFiles(e, m.remove, api, tree, write);
-      for (const [p, c] of write) if (!same(await readIn(tree, e.project, p), c)) await api.writeFile(e.project, p, c.bytes ?? c.text);
+      for (const [p, c] of write) await put(api, e, tree, p, c);
       if (m.json) await api.saveProject(e.project, m.json);
     } finally { quiet--; }
     await hooks.restored?.(e, e.files.map(f => f.path));

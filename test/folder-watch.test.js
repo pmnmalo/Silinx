@@ -50,6 +50,18 @@ test('#9301 a file changed outside: a save refused (412, its tag now), the disk\
   assert.equal(await disk('src/a.vhd'), 'theirs 2');
 });
 
+test('#9321 a Latin-1 file changed outside by one accent: told, a save of text or of bytes refused, the disk\'s kept', async () => {
+  const lat = t => Uint8Array.from(Buffer.from(t, 'latin1'));
+  for (const mine of ['x\xe7y', lat('x\xe7y')]) {
+    const { ops, outside } = await setup();
+    await outside.write('src/a.vhd', lat('\xe1')); await ops.project('P');
+    assert.equal(await ops.readFile('P', 'src/a.vhd'), '\xe1');
+    await outside.write('src/a.vhd', lat('\xe3'));
+    await assert.rejects(ops.writeFile('P', 'src/a.vhd', mine), e => REFUSED.test(e.message) && e.status === 412);
+    assert.deepEqual(await ops.readFileBytes('P', 'src/a.vhd'), lat('\xe3'));
+  }
+});
+
 test('#9301 the very text the disk has: written with no refusal', async () => {
   const { ops, outside, disk } = await setup();
   await outside.write('src/a.vhd', 'same');

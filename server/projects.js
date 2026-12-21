@@ -33,7 +33,7 @@ import { registerWritten, renameEntries, deleteEntries } from '../core/project-e
 import { trashTime, expiredTrash } from '../core/trash.js';
 import { formatVersion, downgradeRefusal, migratingWrite, newerProjectRefusal } from '../core/doc-format.js';
 import { changedMeanwhile, textTag } from '../core/text-tag.js';
-import { isBytes, textOfBytes } from '../core/file-bytes.js';
+import { isBytes, sameEncoding, textOfBytes } from '../core/file-bytes.js';
 import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
@@ -640,10 +640,10 @@ export async function boardGenerics(dir, pj) {
   const sources = [];
   for (const f of pj.files || []) {
     if (f.role === 'sim' || !/^(vhdl|verilog)$/.test(f.lang)) continue;
-    try { sources.push({ path: f.path, lang: f.lang, text: await fs.readFile(safeJoin(dir, f.path), 'utf8') }); } catch { /* missing (or outside the project): skipped */ }
+    try { sources.push({ path: f.path, lang: f.lang, text: textOfBytes(await fs.readFile(safeJoin(dir, f.path))) }); } catch { /* missing (or outside the project): skipped */ }
   }
   const top = topForBoard(sources, pj.top, r);
-  if (top) await writeAtomic(safeJoin(dir, top.path), top.text);
+  if (top) await writeAtomic(safeJoin(dir, top.path), sameEncoding(top.text, await fs.readFile(safeJoin(dir, top.path))).data);   // (#9326)
   return top ? { ...top, board: r.board.name } : null;
 }
 
@@ -830,20 +830,15 @@ export async function spelledJoin(dir, rel, { last = true } = {}) {
   return key ? safeJoin(dir, await spelledAs(key, namesIn(dir), { last })) : dir;
 }
 
-export async function readFile(name, rel) {
-  const dir = projectDir(name);
-  const full = await spelledJoin(dir, rel);
-  refuseHidden(dir, rel, full, 'read');
-  // (the file opened checked too: its path's links may change once checked, #4744)
-  try { return await readWithin(dir, full, 'utf8'); }
-  catch (e) { throw e.status === 400 ? new HttpError(400, e.message) : new HttpError(404, `file '${rel}' not found`); }
-}
+/** A file's text: UTF-8's, or, in another encoding (Latin-1), with its accents (#9321, core/file-bytes.js). */
+export const readFile = async (name, rel) => textOfBytes(await readFileBytes(name, rel));
 
-/** A file's bytes (a firmware's .elf, #5198), by readFile's checks and messages: a Uint8Array. */
+/** A file's bytes (a firmware's .elf, #5198), a Uint8Array. */
 export async function readFileBytes(name, rel) {
   const dir = projectDir(name);
   const full = await spelledJoin(dir, rel);
   refuseHidden(dir, rel, full, 'read');
+  // (the file opened checked too: its path's links may change once checked, #4744)
   try { return new Uint8Array(await readWithin(dir, full)); }
   catch (e) { throw e.status === 400 ? new HttpError(400, e.message) : new HttpError(404, `file '${rel}' not found`); }
 }
@@ -869,13 +864,13 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
   // (onto a folder, or through a file: the project's path in the message, #3537)
   // (under the project's lock, the project still there: a write after Delete Project or Rename Project is refused,
   // never makes its folder again, #4755)
-  await withProjectLock(name, async () => {
+  const { converted } = await withProjectLock(name, async () => {
     await requireProject(name);
     await requireWritable(name, rel);
     if ((await fs.stat(full).catch(() => null))?.isDirectory()) throw new HttpError(400, `'${rel}' is a folder, not a file`);
     // (written over the text the writer read only, its tag given, #5915: else a 412 with the text now's tag)
     if (ifMatch) {
-      const now = await fs.readFile(full, 'utf8').catch(() => null);
+      const now = await fs.readFile(full).then(textOfBytes, () => null);
       const changed = changedMeanwhile(rel, now, ifMatch);
       if (changed) throw Object.assign(new HttpError(412, changed), { tag: textTag(now) });
     }
@@ -891,10 +886,11 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
     // (its bench: the project as it was read with it, its single device's settings kept in its silinx.json if the part that
     // held them goes, #7191)
     const benchWas = rel === BENCH_PATH ? await fs.readFile(full, 'utf8').catch(() => null) : null;
+    const out = sameEncoding(data, inBuild ? null : await fs.readFile(full).catch(() => null));   // (in the encoding the file has, #9321)
     const pjWas = rel === BENCH_PATH ? await readProject(name).catch(() => null) : null;
     try {
       await fs.mkdir(path.dirname(full), { recursive: true });
-      await writeAtomic(full, data, dir);   // (a reader, or a crash, never sees a half-written / empty file)
+      await writeAtomic(full, out.data, dir);   // (a reader, or a crash, never sees a half-written / empty file)
     } catch (e) { throw await fsHttpError(e, dir, full); }
     // Register HDL files automatically (not the generated ones in build/, e.g. the netlists of the open
     // synthesis); a file written again is back in the project (not excluded).
@@ -903,8 +899,10 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
     const left = rel === BENCH_PATH ? leftSettings(benchWas, text, pjWas) : null;
     if (left) Object.assign(pj, left);
     if (registerWritten(pj, rel) || left) await writeProjectUnlocked(name, pj);
+    return out;
   });
   if (!inBuild) changed(name);
+  return { converted };   // (its first character that made it UTF-8, or undefined)
 }
 
 /** Move/rename a project file (or folder), keeping the project's file list and constraints path. */

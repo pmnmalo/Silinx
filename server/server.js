@@ -276,11 +276,12 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
     const body = typeof req.body === 'string' || (req.query.bytes === '1' && isBytes(req.body)) ? req.body : req.body?.text;
     // (If-Match: the tag of the text the writer read, #5915; written over that text only, else a 412 with the tag now)
     const ifMatch = req.get('If-Match') || null;
-    try { await P.writeFile(req.params.p, req.query.path, body, { ifMatch }); } catch (e) {
+    let converted;
+    try { ({ converted } = await P.writeFile(req.params.p, req.query.path, body, { ifMatch })); } catch (e) {
       if (e.status === 412 && 'tag' in e) return res.status(412).json({ error: e.message, tag: e.tag });
       throw e;
     }
-    return { ok: true, tag: textTag(isBytes(body) ? textOfBytes(body) : body) };
+    return { ok: true, tag: textTag(isBytes(body) ? textOfBytes(body) : body), ...(converted ? { converted } : {}) };   // (converted: UTF-8 now, #9321)
   }));
   api.post('/projects/:p/rename', wrap(async req => {
     const { from, to } = req.body || {};

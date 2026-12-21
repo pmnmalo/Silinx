@@ -1,5 +1,6 @@
 // The helpers of the MCP server's tools (server/mcp.js, #134): the errors, the projects' paths, the
 // redaction of the ISE machine's address, the compilation and elaboration of a view, the boards.
+import { textOfBytes } from '../core/file-bytes.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -162,7 +163,7 @@ export async function projectPath(name, rel, verb = 'read', { last = true } = {}
 export async function projectText(name, rel, missing) {
   let full;
   try { full = await projectPath(name, rel); } catch (e) { throw e.hidden ? e : toolError(missing); }
-  try { return await readWithin(P.projectDir(name), full, 'utf8'); } catch { throw toolError(missing); }   // (checked once open, #4744)
+  try { return textOfBytes(await readWithin(P.projectDir(name), full)); } catch { throw toolError(missing); }   // (checked once open, #4744)
 }
 
 export async function readProject(name) {

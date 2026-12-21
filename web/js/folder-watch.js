@@ -8,6 +8,7 @@
 //   - never written over: a write compares the disk with the text its writer knew first, and is refused (412) when it is
 //     another.
 // Silinx's own writes are in the store's texts at once, one operation at a time, so they are never told.
+import { textOfBytes } from '../../core/file-bytes.js';
 import { diffScans } from '../../core/scan-diff.js';
 import { changedMeanwhile, textTag } from '../../core/text-tag.js';
 import { foldsToProjectFile, PROJECT_FILE } from '../../core/fold-name.js';
@@ -17,7 +18,9 @@ import { migrateProject, parseDescription } from '../../core/project-json.js';
 /** Whether a project's walk lists `path` (no hidden entry, no build/ at the top, not silinx.json: kept apart). */
 export const listed = path => !path.split('/').some(p => p.startsWith('.')) && !/^build(\/|$)/.test(path) && !foldsToProjectFile(path);
 // a text as a file gives it back (its byte order mark gone, a lone surrogate replaced)
-const asRead = t => new TextDecoder().decode(typeof t === 'string' ? new TextEncoder().encode(t) : t);
+export const textOf = bytes => textOfBytes(bytes).replace(/^\ufeff/, '');   // (one in Latin-1 with its accents, #9321)
+export const fileText = async f => textOf(new Uint8Array(await f.arrayBuffer()));
+const asRead = t => textOf(typeof t === 'string' ? new TextEncoder().encode(t) : t);
 export const sameText = (a, b) => a === b || (a != null && b != null && asRead(a) === asRead(b));
 
 // a project as the store knows it ({ files, text: silinx.json's }), for diffScans
@@ -34,7 +37,7 @@ export function folderWatch({ look, get, fileAt }) {
   const tell = (name, changes) => {
     if (changes.length) for (const fn of [...(watched.get(name)?.listeners || [])]) fn(changes);
   };
-  const textAt = async (name, path) => { const e = await fileAt(name, path); return e?.handle.kind === 'file' ? (await e.handle.getFile()).text() : null; };
+  const textAt = async (name, path) => { const e = await fileAt(name, path); return e?.handle.kind === 'file' ? fileText(await e.handle.getFile()) : null; };
   /** A file's text on the disk now (null: none), another program's change of it known from here on, and told. */
   async function current(name, path) {
     const p = await get(name), was = p.files[path] ?? null, now = await textAt(name, path);
