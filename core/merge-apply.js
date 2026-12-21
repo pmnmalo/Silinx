@@ -10,18 +10,21 @@
 // since. A merge that takes any of the contribution's files makes the project untrusted (madeBy 'merge'). A merge or an
 // undo that stops halfway (a file that cannot be written, a crash) is never lost (#4757): its backup, recorded before it
 // writes, says so (no `after`: a merge not finished; `undoing`: an undo not finished); another merge is refused until
-// Undo Merge puts the project back, and that undo, file by file, is done again until it ends. Isomorphic.
+// Undo Merge puts the project back, and that undo, file by file, is done again until it ends; what was made or changed
+// since such a merge or undo stopped is kept (#9323, core/merge-undo.js). Isomorphic.
 //   await findAncestor(projects, name, base, contribution) -> { ancestor, source ('carried' | 'kept' | null), warnings }
 //   await previewMerge(projects, name, contribution) -> { comparison, source, warnings, left }   previewOf(it): the page's
 //   await applyMerge(projects, name, contribution, resolve) -> { written, removed, renamed, taken, regenerated, untrusted, ... }
-//   await undoMerge(projects, name) -> { restored, removed }
+//   await undoMerge(projects, name) -> { restored, removed, kept? (changed since a merge that stopped: left) }
 //   mergeLines(name, from, result) -> [line]                  what a merge says, in the console and the MCP's results
 import { afterMoves, caseMoves, respellFiles } from './case-renames.js';
 import { foldName, movedPath } from './fold-name.js';
 import { renameEntries } from './project-entries.js';
 import { originOf, parseSnapshot, projectRev } from './project-rev.js';
+import { textTag } from './text-tag.js';
 import { compareProjects, mergeProjects, openConflicts, textsOf } from './project-merge.js';
 import { untrustedNotice } from './trust.js';
+import { mergeRecord, unfinishedJson, unfinishedUndo } from './merge-undo.js';
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
@@ -84,27 +87,33 @@ async function applyLocked(projects, name, contribution, resolve) {
   const changes = Object.keys(m.write).length + m.remove.length + m.renames.length + (m.taken.includes('silinx.json') ? 1 : 0);
   if (!changes) return { ...p, written: [], removed: [], renamed: [], taken: [], regenerated: [], untrusted: false, unchanged: true };
   // (what the project was, for Undo Merge)
-  await projects.backup.set(name, { at: new Date().toISOString(), json: mine.json, files: mine.files });
+  const paths = [...Object.keys(mine.files), ...Object.keys(mine.bytes ?? {})], moves = caseMoves(m.renames, paths);
+  const plan = afterMoves(moves, paths, m), at = path => moves.reduce((x, r) => movedPath(x, r.from, r.to), path);
+  const drawings = m.regenerate.map(at), described = m.taken.includes('silinx.json');
+  for (const r of moves) renameEntries(m.json, r.from, r.to);
+  const json = described ? { ...m.json, name: mine.json.name, ...(mine.json.id ? { id: mine.json.id } : {}), ...(mine.json.origin ? { origin: mine.json.origin } : {}) } : null;
+  const left = structuredClone(json ?? mine.json);
+  if (!json) for (const r of moves) renameEntries(left, r.from, r.to);
+  await projects.backup.set(name, { at: new Date().toISOString(), json: mine.json, files: mine.files, record: mergeRecord({ files: mine.files, at, plan, drawings, json: left }) });
   // (untrusted before its first write, #6239: a merge that stops halfway leaves the contribution's files it wrote in an
   // untrusted project; marked again once its description, when taken, is written whole)
   const untrusted = m.taken.length > 0;
   if (untrusted) await projects.markMerged(name);
   // (the files renamed only in case renamed first, a folder's as one: written then removed, each would be lost, #9290)
-  const paths = [...Object.keys(mine.files), ...Object.keys(mine.bytes ?? {})], moves = caseMoves(m.renames, paths);
   for (const r of moves) await projects.rename(name, r.from, r.to);
-  const plan = afterMoves(moves, paths, m);
   for (const [path, text] of Object.entries(plan.write)) await projects.write(name, path, text);
   for (const path of plan.remove) await projects.remove(name, path);
-  for (const r of moves) renameEntries(m.json, r.from, r.to);
-  if (m.taken.includes('silinx.json')) {
-    await projects.saveJson(name, { ...m.json, name: mine.json.name, ...(mine.json.id ? { id: mine.json.id } : {}), ...(mine.json.origin ? { origin: mine.json.origin } : {}) });
+  if (json) {
+    await projects.saveJson(name, json);
     await projects.markMerged(name);
   }
   const regenerated = [];
-  for (const d of m.regenerate.map(p => moves.reduce((x, r) => movedPath(x, r.from, r.to), p))) { const r = await projects.regenerate(name, d); for (const f of [r?.written, r?.removed]) if (f) regenerated.push(f); }
+  for (const d of drawings) { const r = await projects.regenerate(name, d); for (const f of [r?.written, r?.removed]) if (f) regenerated.push(f); }
   const after = await projects.read(name);
   const b = await projects.backup.get(name);
-  await projects.backup.set(name, { ...b, after: await projectRev(after.json, after.files) });
+  // (the HDL files made again too, as the merge left them: an undo that stops, then done again, knows them, #9323)
+  for (const f of regenerated) if (after.files[f] === undefined) b.record.gone.push(f); else b.record.put[f] = textTag(after.files[f]);
+  await projects.backup.set(name, { ...b, record: { ...b.record, made: {}, json: after.json }, after: await projectRev(after.json, after.files) });
   return { ...p, written: Object.keys(plan.write), removed: plan.remove, renamed: moves, taken: m.taken, regenerated, untrusted, unchanged: false };
 }
 
@@ -121,6 +130,15 @@ async function undoLocked(projects, name) {
   if (!b.undoing && b.after && await projectRev(now.json, now.files) !== b.after) throw fail(`project '${name}' changed since the merge: Undo Merge would lose those changes (it is not undone)`, 409);
   if (!b.undoing) await projects.backup.set(name, { ...b, undoing: true });
   const restored = [], removed = [];
+  // (one of the two not finished: the user may have worked since, and what they did stays, #9323)
+  if (b.undoing || !b.after) {
+    const u = unfinishedUndo(b, now), plan = await respellFiles(projects, name, { paths: Object.keys(now.files), write: u.write, remove: u.remove });
+    for (const [path, text] of Object.entries(plan.write)) { await projects.write(name, path, text); restored.push(path); }
+    for (const path of plan.remove) { await projects.remove(name, path); removed.push(path); }
+    await projects.saveJson(name, unfinishedJson(b, (await projects.read(name)).json, { restored, kept: u.kept }));
+    await projects.backup.set(name, null);
+    return { restored: restored.sort(), removed: removed.sort(), ...(u.kept.length ? { kept: u.kept } : {}) };
+  }
   const write = Object.fromEntries(Object.entries(b.files).filter(([path, text]) => now.files[path] !== text));
   const plan = await respellFiles(projects, name, { paths: Object.keys(now.files), write, remove: Object.keys(now.files).filter(path => !(path in b.files)) });
   for (const [path, text] of Object.entries(plan.write)) { await projects.write(name, path, text); restored.push(path); }

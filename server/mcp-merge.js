@@ -10,6 +10,7 @@ import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { exchangePath, folderEntries } from './mcp-transfer.js';
 import { contributionOf } from '../core/project-merge.js';
 import { applyMerge, previewMerge, undoMerge, mergeLines } from '../core/merge-apply.js';
+import { undoMergeLines } from '../core/merge-undo.js';
 import { mergeStorage } from './merge-projects.js';
 import { hunkLines } from '../core/git-messages.js';
 
@@ -88,14 +89,14 @@ const MERGE_ACTIONS = [
   },
   {
     name: 'undo_merge', title: 'Undo Merge',
-    description: 'Put the project back as it was before its last merge, as the Project menu\'s Undo Merge does; refused when there is none or the project changed since. A project the merge made untrusted stays so.',
+    description: 'Put the project back as it was before its last merge, as the Project menu\'s Undo Merge does; refused when there is none or the project changed since (after a merge that stopped halfway: what changed since is kept, and named). A project the merge made untrusted stays so.',
     inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name }) {
       await readProject(name);
       let r;
       try { r = await undoMerge(mergeStorage(P), name); } catch (e) { throw toolError(e.message); }
-      return { text: `Undid the last merge of '${name}': ${r.restored.length} file(s) put back, ${r.removed.length} removed.`, data: { project: name, ...r } };
+      return { text: undoMergeLines(name, r).join('\n'), data: { project: name, ...r } };
     },
   },
 ];

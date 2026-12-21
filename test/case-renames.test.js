@@ -217,3 +217,30 @@ test('#9290 respelled, caseMoves, restorePlan: a disk with both spellings has tw
   assert.deepEqual([plan.write, plan.remove], [{ 'A.v': '1' }, []]);
   assert.deepEqual([speller(['src/a.v'])('SRC/B.v'), movedPath('src/a.v', 'src', 'SRC'), movedPath('srcs/a.v', 'src', 'SRC')], ['src/B.v', 'SRC/a.v', 'srcs/a.v']);
 });
+
+for (const [kind, make] of Object.entries(STORES)) {
+  test(`#9323 ${kind}: Undo Merge of a merge that stopped halfway keeps the file made and the one rewritten since`, async () => {
+    const { teacher, c } = await given(async st => {
+      await P.writeFile(st, 'src/a.vhd', 'a theirs\n'); await P.writeFile(st, 'src/b.vhd', 'b theirs\n'); await P.writeFile(st, 'src/c.vhd', 'c theirs\n');
+    }, { 'src/a.vhd': 'a\n', 'src/b.vhd': 'b\n' });
+    const s = await make(teacher), { name, ops, S } = s, wrote = [];
+    const failing = { ...S, write: async (nm, p, t) => { if (wrote.length === 2) throw new Error('EIO'); wrote.push(p); return S.write(nm, p, t); } };
+    await assert.rejects(applyMerge(failing, name, c), /EIO/);
+    assert.deepEqual(wrote, ['src/a.vhd', 'src/b.vhd']);
+    await ops.writeFile(name, 'src/new_work.vhd', 'days of work\n'); await ops.writeFile(name, 'src/a.vhd', 'my rewrite\n');
+    assert.deepEqual(await undoMerge(S, name), { restored: ['src/b.vhd'], removed: [], kept: ['src/a.vhd', 'src/new_work.vhd'] });
+    const { files } = await S.read(name);
+    assert.deepEqual(['src/a.vhd', 'src/b.vhd', 'src/c.vhd', 'src/new_work.vhd'].map(p => files[p]), ['my rewrite\n', 'b\n', undefined, 'days of work\n']);
+    assert.deepEqual((await held(s)).listed.filter(p => /^src/.test(p)), ['src/a.vhd', 'src/b.vhd', 'src/new_work.vhd']);
+  });
+}
+
+test('#9323 the MCP: contribution undo after a merge that stopped halfway: the work since kept, and named', async () => {
+  const { teacher, c } = await given(async st => { await P.writeFile(st, 'src/a.vhd', 'a theirs\n'); await P.writeFile(st, 'src/b.vhd', 'b theirs\n'); }, { 'src/a.vhd': 'a\n', 'src/b.vhd': 'b\n' });
+  const S = mergeStorage(P);
+  await assert.rejects(applyMerge({ ...S, write: (nm, p, t) => (p === 'src/b.vhd' ? Promise.reject(new Error('EIO')) : S.write(nm, p, t)) }, teacher, c), /EIO/);
+  await P.writeFile(teacher, 'src/new_work.vhd', 'days of work\n');
+  const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'contribution', arguments: { action: 'undo', project: teacher } } })).result;
+  assert.equal(r.content[0].text, `Undid the last merge of '${teacher}': 1 file(s) put back, 0 removed.\nWARNING: Undo Merge: changed since the merge stopped, kept as now: src/new_work.vhd.`);
+  assert.equal(await P.readFile(teacher, 'src/a.vhd'), 'a\n');
+});

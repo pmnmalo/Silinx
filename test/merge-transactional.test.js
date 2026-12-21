@@ -16,6 +16,7 @@ const P = await import('../server/projects.js');
 const { exportProjectZip, importProjectEntries } = await import('../server/project-zip.js');
 const { mergeStorage } = await import('../server/merge-projects.js');
 const { applyMerge, undoMerge } = await import('../core/merge-apply.js');
+const { mergeRecord, unfinishedUndo, undoMergeLines } = await import('../core/merge-undo.js');
 const { contributionOf } = await import('../core/project-merge.js');
 const { gateZip } = await import('../core/import-gate.js');
 const { NODE_CODEC } = await import('../server/impl-routes.js');
@@ -122,4 +123,58 @@ test('#6239 a merge that stops halfway: the project untrusted before its first w
   assert.equal(file('Early', 'aaa.vhd'), '-- the student\'s\n', 'its first file written');
   const pj = await P.readProject('Early');
   assert.deepEqual([pj.trusted, pj.madeBy], [false, 'merge']);
+});
+
+const list = async (name) => (await P.readProject(name)).files.map((f) => f.path).sort();
+test('#9323 a merge that stops halfway, then work: Undo Merge puts back what the merge wrote, and keeps and names what was made, changed or deleted since', async () => {
+  const { back, srcs } = await setup('Worked');
+  const was = await tree('Worked'), wasList = await list('Worked');
+  await assert.rejects(applyMerge(failingAt(2), 'Worked', await contribution(back)), /EIO/);
+  const wrote = srcs.filter((f) => Buffer.from(was[f], 'base64').toString() !== file('Worked', f));
+  assert.equal(wrote.length, 1);
+  const deleted = Object.keys(was).find((f) => /\.vhd$/.test(f) && !srcs.includes(f)), other = srcs.find((f) => !wrote.includes(f));
+  await P.writeFile('Worked', 'basys2/src/new_work.vhd', 'days of work\n');
+  await P.writeFile('Worked', other, 'my rewrite\n');
+  await P.deleteFile('Worked', deleted);
+  await P.updateProject('Worked', (j) => ({ ...j, description: 'written since' }));
+  assert.ok((await list('Worked')).includes('basys2/src/new_work.vhd'));
+  const r = await undoMerge(S, 'Worked');
+  assert.deepEqual(r, { restored: wrote, removed: [], kept: ['basys2/src/new_work.vhd', other, deleted].sort() });
+  const now = await tree('Worked');
+  assert.equal(now[wrote[0]], was[wrote[0]], 'the merge\'s file as it was before it');
+  assert.equal(file('Worked', 'basys2/src/new_work.vhd'), 'days of work\n');
+  assert.equal(file('Worked', other), 'my rewrite\n');
+  assert.equal(now[deleted], undefined);
+  assert.deepEqual(await list('Worked'), [...wasList.filter((f) => f !== deleted), 'basys2/src/new_work.vhd'].sort());
+  assert.equal((await P.readProject('Worked')).description, 'written since');
+  assert.deepEqual(undoMergeLines('Worked', r), ["Undid the last merge of 'Worked': 1 file(s) put back, 0 removed.",
+    `WARNING: Undo Merge: changed since the merge stopped, kept as now: ${r.kept.join(', ')}.`]);
+  await assert.rejects(undoMerge(S, 'Worked'), (e) => e.status === 404, 'the undo ended');
+});
+
+test('#9323 an undo that stops halfway, then work: done again, it keeps the work', async () => {
+  const { back } = await setup('UndoWorked');
+  const was = await tree('UndoWorked');
+  await applyMerge(S, 'UndoWorked', await contribution(back));
+  await assert.rejects(undoMerge(failingAt(2), 'UndoWorked'), /EIO/);
+  await P.writeFile('UndoWorked', 'basys2/src/new_work.vhd', 'days of work\n');
+  const r = await undoMerge(S, 'UndoWorked');
+  assert.deepEqual([r.restored.length, r.removed, r.kept], [1, [], ['basys2/src/new_work.vhd']]);
+  const { 'basys2/src/new_work.vhd': mine, ...rest } = await tree('UndoWorked');
+  assert.equal(Buffer.from(mine, 'base64').toString(), 'days of work\n');
+  assert.deepEqual(rest, was);
+});
+
+test('#9323 unfinishedUndo: files added, renamed in case and removed by the merge, a drawing\'s HDL, a backup of before', () => {
+  const files = { 'a.vhd': 'a', 'Cnt.vhd': 'c', 'old.vhd': 'o', 'd.sch.json': '{"generatedFile":"d.vhd"}', 'd.vhd': 'hdl' };
+  const drawn = '{"generatedFile":"d.vhd","x":1}';
+  const record = mergeRecord({ files, at: (p) => (p === 'Cnt.vhd' ? 'cnt.vhd' : p), plan: { write: { 'new.vhd': 'n', 'd.sch.json': drawn }, remove: ['old.vhd'] }, drawings: ['d.sch.json'], json: {} });
+  const merged = { 'a.vhd': 'a', 'cnt.vhd': 'c', 'new.vhd': 'n', 'd.sch.json': drawn, 'd.vhd': 'hdl 2' };
+  assert.deepEqual(unfinishedUndo({ files, record }, { files: merged }),
+    { write: { 'Cnt.vhd': 'c', 'old.vhd': 'o', 'd.sch.json': files['d.sch.json'], 'd.vhd': 'hdl' }, remove: ['cnt.vhd', 'new.vhd'], kept: [] }, 'nothing changed since: all of it');
+  // the renamed file, the added one and the drawing changed since: kept, the drawing's HDL with it
+  assert.deepEqual(unfinishedUndo({ files, record }, { files: { ...merged, 'cnt.vhd': 'mine', 'new.vhd': 'mine', 'd.sch.json': '{"mine":1}' } }),
+    { write: { 'old.vhd': 'o' }, remove: [], kept: ['cnt.vhd', 'd.sch.json', 'd.vhd', 'new.vhd'] });
+  // a backup with no record (made by the version before): what it holds put back, a file added kept
+  assert.deepEqual(unfinishedUndo({ files: { 'a.vhd': 'a' } }, { files: { 'a.vhd': 'x', 'b.vhd': 'b' } }), { write: { 'a.vhd': 'a' }, remove: [], kept: ['b.vhd'] });
 });
