@@ -44,6 +44,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseSdf, parseTimingPaths, parseRoutes, connections, nextpnrPathSplit } from './xc7-timing-parse.mjs';
 import { cellSamples, cellStats, wireSamples, groupWires, fitMeasurement, MEASURED, FITTED } from './xc7-timing-fit.mjs';
+import { xc7ParArgs } from '../packages/silinx-fpga/src/index.js';
 import { routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedTable } from './xc7-timing-routed.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -297,6 +298,18 @@ export function mergeMeasurement(old, designs, { image, placement = false, route
 
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex').slice(0, 16);
 
+/** nextpnr's arguments for the placement (and routing) Vivado is given (#3803, #9216): the open flow's, xc7ParArgs (its
+ *  routed design written, --write routed.json, and its report, --report report.json), seed 1. Nothing added: nextpnr
+ *  refuses an option given twice before it prints a line (#9229). */
+export const placementArgs = ({ part, router, xdc }) => xc7ParArgs({ part, router, seed: 1, xdc });
+
+/** A nextpnr run's failure as the script says it (#9229): its message, then nextpnr's last n lines (its ERROR: and what
+ *  led to it), or, when it printed none (an option it refused), its arguments. */
+export function nextpnrFailure(e, lines, args, n = 15) {
+  const tail = lines.filter((l) => l.trim()).slice(-n);
+  return [e?.message || String(e), ...(tail.length ? ['nextpnr\'s last lines:', ...tail.map((l) => `  ${l}`)] : [`nextpnr printed nothing; its arguments: ${args.join(' ')}`])].join('\n');
+}
+
 // a design through Silinx's open flow (exampleProject, runOpenImplementation): steps; -> { dir, top, project, reports }
 async function openFlow(d, into, steps) {
   const { exampleProject } = await import('../test/examples-lib.mjs');
@@ -318,12 +331,15 @@ async function openFlow(d, into, steps) {
  *  numbers (run: nextpnrRun's). -> { cells: placed, left: placementLines', routes?, routesLeft?, run?, paths? } */
 async function writePlacement(d, f, D, { routed = false } = {}) {
   const { nextpnrXc7Node } = await import('../packages/silinx-fpga/src/node.js');
-  const { xc7ParArgs, nextpnrXdc, portBits, xc7BscanCells } = await import('../packages/silinx-fpga/src/index.js');
+  const { nextpnrXdc, portBits, xc7BscanCells } = await import('../packages/silinx-fpga/src/index.js');
   const { readXdc } = await import('../packages/silinx-fpga/src/parts.js');
   const np = nextpnrXc7Node();
   const xdc = nextpnrXdc(readXdc(fs.readFileSync(path.join(f.dir, f.project.constraints), 'utf8')), portBits(f.netlist, f.top));
-  const args = [...xc7ParArgs({ part: d.part, router: np.router, seed: 1, xdc: !!xdc.text }), '--write', 'routed.json'];
-  const out = await np.run(args, { 'chipdb.bin': await np.chipdb(d.part, () => {}), 'netlist.json': xc7BscanCells(f.netlist).text, ...(xdc.text && { 'design.xdc': xdc.text }) });
+  const args = placementArgs({ part: d.part, router: np.router, xdc: !!xdc.text });
+  const files = { 'chipdb.bin': await np.chipdb(d.part, () => {}), 'netlist.json': xc7BscanCells(f.netlist).text, ...(xdc.text && { 'design.xdc': xdc.text }) };
+  const lines = [];
+  let out;
+  try { out = await np.run(args, files, (l) => lines.push(l)); } catch (e) { throw new Error(`${d.id}: ${nextpnrFailure(e, lines, args)}`); }
   const cells = Object.keys((Object.values(JSON.parse(f.netlist).modules).find((m) => m.attributes?.top) || { cells: {} }).cells);
   const p = placementLines(new TextDecoder().decode(out['routed.json']), cells);
   fs.writeFileSync(path.join(D, 'placement.txt'), p.text);

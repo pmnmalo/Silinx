@@ -9,7 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { wireOf, pipOf, routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedRows, routedTable } from '../scripts/xc7-timing-routed.mjs';
-import { measureTcl, mergeMeasurement, designNumbers, selectDesigns, BOARDS, TARGETS, OUTPUTS } from '../scripts/xc7-timing-vivado.mjs';
+import { measureTcl, mergeMeasurement, designNumbers, selectDesigns, placementArgs, nextpnrFailure, BOARDS, TARGETS, OUTPUTS } from '../scripts/xc7-timing-vivado.mjs';
+import { xc7ParArgs } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { parseTimingPaths, parseRoutes, nextpnrPathSplit } from '../scripts/xc7-timing-parse.mjs';
 import { MEASURED } from '../scripts/xc7-timing-fit.mjs';
 import { resolveBoard } from '../core/devices.js';
@@ -216,6 +217,27 @@ test('#9216 a design\'s numbers on nextpnr\'s routing; the measurement file keep
   const fell = structuredClone(m);
   fell.examples.basys3['blinky-fpga'].nextpnrRouting.routing.fallback = 'fixed routes conflict';
   assert.match(routedTable(fell), /\| 1\.03 \| 0\.96 \| FALLBACK \(fixed routes conflict\) \|/);
+});
+
+// #9229: --placement's and --routed's nextpnr run added --write routed.json to xc7ParArgs', which writes it already; nextpnr
+// refused the option given twice before printing a line, and the script said only "nextpnr stopped on an error"
+test('#9229 nextpnr\'s arguments for Vivado\'s placement: the open flow\'s, seed 1, each option once; a failure says nextpnr\'s last lines', () => {
+  for (const xdc of [false, true]) {
+    const args = placementArgs({ part: 'xc7a35tcpg236-1', router: 'router2', xdc });
+    assert.deepEqual(args, xc7ParArgs({ part: 'xc7a35tcpg236-1', router: 'router2', seed: 1, xdc }));
+    const opts = args.filter((a) => a.startsWith('--'));
+    assert.deepEqual(opts, [...new Set(opts)], `an option given twice: ${opts.join(' ')}`);
+    for (const [o, v] of [['--write', 'routed.json'], ['--report', 'report.json'], ['--seed', '1']]) assert.equal(args[args.indexOf(o) + 1], v, o);
+  }
+  // nextpnr's last lines (the blank ones left out), or its arguments when it printed none
+  const lines = ['Info: a', '', ...Array.from({ length: 20 }, (_, i) => `Info: line ${i}`), 'ERROR: FIXME: unconstrained IO not supported (pad sw[1])'];
+  const said = nextpnrFailure(new Error('nextpnr stopped on an error: FIXME: unconstrained IO not supported (pad sw[1])'), lines, ['--device', 'x']).split('\n');
+  assert.equal(said[0], 'nextpnr stopped on an error: FIXME: unconstrained IO not supported (pad sw[1])');
+  assert.equal(said[1], 'nextpnr\'s last lines:');
+  assert.deepEqual(said.slice(2), [...Array.from({ length: 14 }, (_, i) => `  Info: line ${i + 6}`), '  ERROR: FIXME: unconstrained IO not supported (pad sw[1])']);
+  assert.equal(nextpnrFailure(new Error('nextpnr stopped on an error'), ['', ' '], ['--write', 'a', '--write', 'a']),
+    'nextpnr stopped on an error\nnextpnr printed nothing; its arguments: --write a --write a');
+  assert.equal(nextpnrFailure('boom', [], []), 'boom\nnextpnr printed nothing; its arguments: ');
 });
 
 // The recorded comparison (#9216's phase b): Vivado's numbers on nextpnr's routed designs, committed by the maintainer
