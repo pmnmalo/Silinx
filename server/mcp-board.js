@@ -1,7 +1,7 @@
 // The MCP server's board programming (#2674, #2298): Configure Target Device's Program FPGA / Program Flash, through the
 // server's own function (impl-routes.js startProgramming: the project trusted, its file, its board, its device checked, then
 // server/programmer.js programJob), so with the same checks and messages as the interface's. The project's file is the one
-// its flow makes: a Xilinx .bit and an ECP5's .bit loaded into the FPGA's SRAM (JTAG), a Gowin's .fs into its SRAM, an
+// its flow makes: a Xilinx .bit and a Lattice FPGA's .bit loaded into the FPGA's SRAM (JTAG), a Gowin's .fs into its SRAM, an
 // iCE40's .bin written into the board's SPI flash. Destructive: the client asks before each call. And the rest of Configure
 // Target Device (#4751): the Platform Flash PROM (program, verify, back up, erase, reload the FPGA from it), the JTAG chain's
 // scan, the bitstream's header; and what Toolchain Settings found, read only (the settings themselves are the user's, in the
@@ -129,7 +129,7 @@ function deviceOf(device, node) {
 export const BOARD_TOOLS = [
   {
     name: 'program_board', title: 'Program the board',
-    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an MCU by its tool (arduino-cli upload, OpenOCD, mspdebug or MSP430Flasher, MPLAB IPE\'s ipecmd); each device\'s outcome, its board and what its programmer said (data.devices). A trusted project only. Returns the log.',
+    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ECP5, MachXO, CrossLink-NX and Certus-NX boards), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an MCU by its tool (arduino-cli upload, OpenOCD, mspdebug or MSP430Flasher, MPLAB IPE\'s ipecmd); each device\'s outcome, its board and what its programmer said (data.devices). A trusted project only. Returns the log.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       tool: { type: 'string', enum: TOOLS, description: 'The programmer (default: the board\'s, else Toolchain Settings\').' },
@@ -223,7 +223,7 @@ export const BOARD_TOOLS = [
   },
   {
     name: 'bitstream_info', title: 'The bitstream\'s header',
-    description: 'The project\'s programming file, as Configure Target Device shows it: a Xilinx .bit\'s header (the design, the part and when it was built, warned when the part is not the project\'s device), an iCE40\'s .bin, an ECP5\'s .bit or a Gowin\'s .fs by its size; none when run_process bitstream has not made it.',
+    description: 'The project\'s programming file, as Configure Target Device shows it: a Xilinx .bit\'s header (the design, the part and when it was built, warned when the part is not the project\'s device), an iCE40\'s .bin, a Lattice .bit or a Gowin\'s .fs by its size; none when run_process bitstream has not made it.',
     inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     async run({ project: name }) {

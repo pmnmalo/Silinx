@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { scratchEnv, makeFakes, isolatedPath, writeConfig, makeBit, POSIX_ONLY } from './server-helpers.js';
-import { ecp5Bit, gowinFs } from './fixtures/open-bitstreams.js';
+import { ecp5Bit, gowinFs, nexusBit } from './fixtures/open-bitstreams.js';
 
 let tmp, fakes, oldPath, P, handle, TOOLS;
 let id = 0;
@@ -106,6 +106,36 @@ test('#6200 program_board: a MachXO3\'s .bit into the MachXO3LF Starter Kit\'s S
   const no = await call('program_board', { project: 'Mx2' });
   assert.equal(no.isError, true);
   assert.equal(no.text.split('\n')[0], "Programming failed: bitstream was built for 'LCMXO2-1200ZE-1MG132C' but the target device is 'LCMXO2-1200HC': not programmed");
+});
+
+test('#9212 program_board: a CrossLink-NX\'s and a Certus-NX\'s .bit into their boards\' SRAM with openFPGALoader -m; a damaged file, two boards connected: refused, nothing run', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'nexus.log');
+  const list = path.join(tmp, 'usb-list'), one = [{ vendor: '0403', product: '6010', serial: 'A1' }];
+  const usb = devices => fs.writeFile(list, `#!/bin/sh\necho '${JSON.stringify(devices)}'\n`, { mode: 0o755 });
+  await writeConfig({ paths: { adepttool: fakes.adept, 'usb-devices': list } });
+  try {
+    await usb(one);
+    for (const [name, board, device, fpgaBoard, idcode] of [['Nx', 'crosslink-nx-evn', { family: 'crosslinknx', part: 'lifcl-40', package: 'bg400', speed: '-9' }, 'crosslinknx_evn', 0x110f1043],
+      ['Cnx', 'certus-nx-versa', { family: 'certusnx', part: 'lfd2nx-40', package: 'bg256', speed: '-8' }, 'certusnx_versa_evn', 0x310f1043]]) {
+      const bit = await project(name, board, device, 'top.bit', nexusBit({ idcode }));
+      const r = await call('program_board', { project: name });
+      assert.equal(r.isError, false, r.text);
+      assert.equal(r.text.split('\n')[0], `Programmed the board (${board}) with build/top.bit.`);
+      assert.deepEqual([r.data.target, r.data.warnings, r.data.commands], ['sram', [], [{ cmd: 'openFPGALoader', args: ['-b', fpgaBoard, '-m', bit], code: 0 }]]);
+      assert.ok(r.data.log.includes('NOTE: the openFPGALoader defaults for this board are not verified on real hardware.'));
+    }
+    const ran = await progLog(), file = path.join(P.projectDir('Nx'), 'build', 'top.bit');
+    await usb([...one, { vendor: '0403', product: '6010', serial: 'A2' }]);
+    const two = await call('program_board', { project: 'Nx' });
+    assert.equal(two.isError, true);
+    assert.equal(two.text.split('\n')[0], "Programming failed: 2 devices of the board's USB kind are connected (USB 0403:6010, serial A1; USB 0403:6010, serial A2) and openFPGALoader would program the first one it finds: connect only the board to program");
+    await usb(one);
+    await fs.writeFile(file, nexusBit().subarray(0, 400));
+    const cut = await call('program_board', { project: 'Nx', force: true });
+    assert.equal(cut.isError, true);
+    assert.match(cut.text.split('\n')[0], /^Programming failed: .*top\.bit: the bitstream is cut short \(400 bytes\): generate it again$/);
+    assert.equal(await progLog(), ran, 'openFPGALoader not run again');
+  } finally { await writeConfig({ paths: { adepttool: fakes.adept } }); }
 });
 
 test('program_board: a Spartan-3E\'s .bit with the board\'s programmer, or the one asked', { skip: POSIX_ONLY }, async () => {

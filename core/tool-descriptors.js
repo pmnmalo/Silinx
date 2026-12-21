@@ -336,8 +336,8 @@ export const SILINX_MACHXO2 = {
 };
 
 /** The Silinx toolchain on the Lattice Nexus, the CrossLink-NX and the Certus-NX (#9212), with nextpnr-nexus and Project Oxide's
- *  prjoxide: as the MachXO2's, its bitstream prjoxide's .bit, its constraints Lattice Radiant's PDC; not programmed from Silinx
- *  yet (#9212's phase 3), no simulation models; Emulate on the PDC's pins (#3704). */
+ *  prjoxide: as the MachXO2's, its bitstream prjoxide's .bit, its constraints Lattice Radiant's PDC; its .bit loaded into
+ *  the FPGA's SRAM by Configure Target Device (openFPGALoader on the local server, WebUSB in the browser edition); no simulation models; Emulate on the PDC's pins (#3704). */
 export const SILINX_NEXUS = {
   id: 'silinx-nexus', name: 'Silinx toolchain (CrossLink-NX / Certus-NX)', open: true,
   steps: withProducts(NEXUS_STEPS, { synth: ['open/{top}.json', 'open/{top}_stat.txt'], par: ['open/routed.fasm', 'open/nextpnr-report.json'], trce: ['open/timing.txt', 'open/paths.json'], bitgen: ['{top}.bit'] }),
@@ -348,8 +348,8 @@ export const SILINX_NEXUS = {
   ],
   constraints: PDC,
   messages: LOG_MESSAGES,
-  program: null,
-  tree: treeOf(['map', 'xpwr', 'postsynth', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'config', 'capture'], SILINX_CHANGE),
+  program: { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.bit' },
+  tree: treeOf(['map', 'xpwr', 'postsynth', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 

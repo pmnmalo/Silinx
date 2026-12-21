@@ -12,7 +12,7 @@ In detail:
   0.11.825 downloaded on first use (the local server's and the browser's), its timing report and utilization in the
   reports. Their constraints are a PDC (Lattice Radiant's `ldc_set_location`, `ldc_set_port -iobuf`, `create_clock`): I/O
   Pin Planning, Check Constraints and the editor's check read and write it (nextpnr-nexus's I/O types, DRIVE, SLEWRATE,
-  PULLMODE). No simulation models, no power step, the board not programmed from Silinx yet.
+  PULLMODE). No simulation models, no power step.
 - **The CrossLink-NX Evaluation Board (#9212):** its description (its LIFCL-40-9BG400C, its 12 MHz on L13, its 14 LEDs, DIP
   switch and three buttons, active low, first for a top with the level generics; the examples' LEDs, switches and buttons on
   its Raspberry Pi header, their display and UART on its Pmods; a + VGA board, its VGA on PMOD0 and PMOD1); its drawing, as

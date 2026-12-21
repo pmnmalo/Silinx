@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, makeFakes, isolatedPath, startApp, waitJob, writeConfig, makeBit, POSIX_ONLY } from './server-helpers.js';
-import { ecp5Bit, gowinFs } from './fixtures/open-bitstreams.js';
+import { ecp5Bit, gowinFs, nexusBit } from './fixtures/open-bitstreams.js';
 
 let tmp, fakes, app, jobs, P, prog, tc, oldPath;
 const FAKE_ENV = ['FAKE_PROG_FAIL', 'FAKE_IMPACT_MODE', 'FAKE_PROG_LOG', 'FAKE_ADEPT_NODONE', 'FAKE_XCF_NOVERIFY', 'FAKE_ADEPT_FAIL', 'FAKE_SOJ_MISSING', 'XILINX'];
@@ -401,6 +401,68 @@ test('#6200 program: a MachXO3\'s .bit into the MachXO3LF Starter Kit\'s SRAM, a
   j = await run('/program', { project: 'Mx3' });
   assert.equal(j.error, "bitstream is for the IDCODE 0x412bd043 but the target device 'LCMXO3LF-6900C' is 0x612bd043: not programmed");
   assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -b step-mxo2_v1\.1 -m .*top\.bit$/m);
+});
+
+// #9212: a CrossLink-NX's and a Certus-NX's .bit (prjoxide's) loaded into their boards' SRAM by openFPGALoader -b … -m; a file cut
+// short or damaged, another device's, and two boards of their USB kind connected: refused, openFPGALoader never run; its failure said
+test('#9212 program: a Nexus board\'s .bit into its SRAM with openFPGALoader -m; damaged, another device\'s, two boards connected: refused, nothing run', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'prog-nexus.log');
+  const progLog = () => fs.readFile(process.env.FAKE_PROG_LOG, 'utf8').catch(() => '');
+  const list = path.join(tmp, 'usb-list'), usb = async devices => {
+    await fs.writeFile(list, `#!/bin/sh\ncat <<'EOF'\n${JSON.stringify(devices)}\nEOF\n`, { mode: 0o755 });
+    await writeConfig({ paths: { adepttool: fakes.adept, 'usb-devices': list } });
+  };
+  const ftdi = serial => ({ vendor: '0403', product: '6010', serial, name: 'Lattice FTDI' });
+  const said = j => j.lines.filter(l => /^(NOTE|WARNING|ERROR)/.test(l));
+  for (const [name, board, device, fpgaBoard, idcode, other, family, what, part, bad] of [
+    ['Nx', 'crosslink-nx-evn', { family: 'crosslinknx', part: 'lifcl-40', package: 'bg400', speed: '-9' }, 'crosslinknx_evn', 0x110f1043, 0x010f1043, 'crosslinknx', "a CrossLink-NX's .bit", 'LIFCL-40', '0x010f1043'],
+    ['Cnx', 'certus-nx-versa', { family: 'certusnx', part: 'lfd2nx-40', package: 'bg256', speed: '-8' }, 'certusnx_versa_evn', 0x310f1043, 0x110f1043, 'certusnx', "a Certus-NX's .bit", 'LFD2NX-40', '0x110f1043']]) {
+    await fs.rm(process.env.FAKE_PROG_LOG, { force: true });
+    await P.createProject({ name, board, device });
+    await P.updateProject(name, pj => { pj.top = 'top'; });
+    const bit = path.join(P.projectDir(name), 'build', 'top.bit'), good = nexusBit({ idcode });
+    await fs.mkdir(path.dirname(bit), { recursive: true });
+    await fs.writeFile(bit, good);
+    // two boards of its USB kind: any could be written; refused
+    await usb([ftdi('A1'), { vendor: '1443', product: '0007', serial: 'D1', name: 'Digilent' }, ftdi('A2')]);
+    let j = await run('/program', { project: name });
+    assert.deepEqual([j.status, j.error], ['error', "2 devices of the board's USB kind are connected (USB 0403:6010, serial A1 (Lattice FTDI); USB 0403:6010, serial A2 (Lattice FTDI)) and openFPGALoader would program the first one it finds: connect only the board to program"]);
+    // one, its file cut short, damaged (forced too), another device's
+    await usb([ftdi('A1')]);
+    await fs.writeFile(bit, good.subarray(0, 400));
+    j = await run('/program', { project: name });
+    assert.equal(j.error, `${bit}: the bitstream is cut short (400 bytes): generate it again`);
+    const damaged = Buffer.from(good);
+    damaged[200] ^= 1;
+    await fs.writeFile(bit, damaged);
+    for (const force of [false, true]) {
+      j = await run('/program', { project: name, force });
+      assert.match(j.error, /: the bitstream is damaged \(the CRC of frame 1 at byte \d+\): generate it again$/);
+    }
+    await fs.writeFile(bit, nexusBit({ idcode: other }));
+    j = await run('/program', { project: name });
+    assert.equal(j.error, `bitstream is for the IDCODE ${bad} but the target device '${part}' is 0x${idcode.toString(16)}: not programmed`);
+    assert.equal(await progLog(), '', 'openFPGALoader never run');
+    // the good one: the exact command, its lines
+    await fs.writeFile(bit, good);
+    j = await run('/program', { project: name });
+    assert.equal(j.status, 'ok', j.lines.join('\n'));
+    assert.deepEqual([j.result.options.tool, j.result.family, j.result.target, j.result.size, j.result.warnings], ['openFPGALoader', family, 'sram', good.length, []]);
+    assert.deepEqual(j.result.commands, [{ cmd: 'openFPGALoader', args: ['-b', fpgaBoard, '-m', bit], code: 0 }]);
+    assert.deepEqual(said(j), ["NOTE: The on-board FT2232H (JTAG): the .bit loaded into the FPGA's SRAM, until the board is powered off.",
+      'NOTE: the openFPGALoader defaults for this board are not verified on real hardware.']);
+    for (const l of [`Bitstream ${bit} (${good.length} bytes, ${what}, IDCODE 0x${idcode.toString(16)})`, `Programming (SRAM, volatile) with openFPGALoader board=${fpgaBoard}`, 'Programming finished.']) assert.ok(j.lines.includes(l), l);
+    assert.equal(await progLog(), `openFPGALoader -b ${fpgaBoard} -m ${bit}\n`);
+    // no board: openFPGALoader's own failure, said
+    await usb([]);
+    process.env.FAKE_PROG_FAIL = 'openFPGALoader';
+    j = await run('/program', { project: name });
+    delete process.env.FAKE_PROG_FAIL;
+    assert.equal(j.status, 'error');
+    assert.equal(j.error, 'openFPGALoader exited with code 1');
+    assert.ok(j.lines.includes('fake openFPGALoader: no cable found'));
+    assert.ok(!j.lines.includes('Programming finished.'));
+  }
 });
 
 // #2298: a Gowin project's .fs (gowin_pack's text) loaded into the Tang Nano 9K's SRAM by openFPGALoader -b tangnano9k -m (its

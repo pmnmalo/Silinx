@@ -3092,6 +3092,14 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   asked for (#9287, `firstFoundRefusal`): `2 boards of its kind are connected (…) and mspdebug cannot pick one by its serial
   number: connect only this device's board`. An Arduino's or an MSP430's `.hex` is read before it is written, and refused
   when it is damaged (#9288).
+  The CrossLink-NX's and the Certus-NX's `.bit` (#9212, `core/nexus-bitstream.js`) is read whole before anything is sent, by
+  the local server, the browser edition and the MCP alike: its commands, the CRC of every frame, its end, then its IDCODE
+  against the device's. A file cut short or damaged is refused, forced or not (`build/top.bit: the bitstream is damaged (the
+  CRC of frame 4131 at byte 363626): generate it again`; `… is cut short (400000 bytes): …`), another device's unless forced.
+  It is loaded into the FPGA's SRAM only (`openFPGALoader -b crosslinknx_evn -m`, `-b certusnx_versa_evn -m`); the boards'
+  flash is not written. Programmed alone (*Configure Target Device*, the MCP's `program_board` with no `device`), where no
+  board is picked, it is refused with several devices of the board's USB kind connected (`2 devices of the board's USB kind
+  are connected (…) and openFPGALoader would program the first one it finds: connect only the board to program`).
   A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
   pick an override of the match; Skip: not programmed). A device not built is not
   programmed, said; one out of date is programmed, warned. One line a device in the

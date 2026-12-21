@@ -100,6 +100,13 @@ export function firstFoundRefusal(tool, ids, devices) {
   return mine.length < 2 ? null : `${mine.length} boards of its kind are connected (${mine.map(deviceText).join('; ')}) and ${tool} cannot pick one by its serial number: connect only this device's board`;
 }
 
+/** Why a board programmed alone (Configure Target Device: no board picked) is refused with more than one device of its USB
+ *  ids connected, or null (#9212, the Nexus boards; #9287's rule): `tool` would program the first one it finds. */
+export function severalFoundRefusal(tool, ids, devices) {
+  const mine = devices.filter(d => ids.some(id => fitsUsbId(d, id)));
+  return mine.length < 2 ? null : `${mine.length} devices of the board's USB kind are connected (${mine.map(deviceText).join('; ')}) and ${tool} would program the first one it finds: connect only the board to program`;
+}
+
 /** Program All's summary (#6651: each board in turn, after their programmers' lines): its heading, then a line a node
  *  (`nodes`: { id, status ('programmed' | 'failed' | 'refused'), image, programmer, board, error }): programmed, its
  *  image by its programmer on its board; failed, the same and why; not programmed, why. */

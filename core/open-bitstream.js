@@ -20,6 +20,10 @@ export const MACHXO_IDCODES = {
   'lcmxo2-640uhc': 0x012ba043, 'lcmxo2-1200hc': 0x012ba043, 'lcmxo2-1200ze': 0x012b2043,
   'lcmxo3l-4300c': 0xc12bd043, 'lcmxo3lf-4300c': 0xe12bd043, 'lcmxo3l-6900c': 0x412bd043, 'lcmxo3lf-6900c': 0x612bd043, 'lcmxo3lf-6900e': 0x612b5043,
 };
+/** The Lattice Nexus's (#9212), by Silinx's names: Project Oxide's devices.json, the database prjoxide writes them from into the
+ *  .bit's VERIFY_ID: the production silicon's (the LIFCL-40's first engineering samples answer 0x010f1043: another IDCODE,
+ *  their board refused). */
+export const NEXUS_IDCODES = { 'lifcl-40': 0x110f1043, 'lifcl-17': 0x010f0043, 'lfd2nx-40': 0x310f1043 };
 /** The Gowin's (the Tang Nano 9K's GW1NR-9C, the GW1N-9C's die with its PSRAM; #6642, the Tang Primer 20K's GW2A-18C; #6864, the GW5A-25A, its
  *  .fs's as Apicula's bslib reads it). */
 export const GOWIN_IDCODES = { 'gw1nr-9c': 0x1100481b, 'gw1n-9c': 0x1100481b, 'gw2ar-18c': 0x0000081b, 'gw2a-18c': 0x0000081b, 'gw5a-25a': 0x0001281b, 'gw1nsr-4c': 0x0100981b, 'gw1nz-1': 0x0100681b };   // (#6641: the Tang Nano 20K's GW2AR-18C, the GW2A-18C's die with its SDRAM; #6961: the Tang Nano 4K's GW1NSR-4C, its .fs's)
@@ -121,15 +125,19 @@ export function gowinFsChecksum(text) {
 }
 
 /** The open families' bitstreams, by family: Lattice's .bit (ecppack's: the ECP5's, the MachXO2's and MachXO3's, #6200; its
- *  part named in it) or the Gowin's .fs, and their parts' IDCODEs. */
+ *  part named in it; prjoxide's, the Nexus's, #9212: its IDCODE alone) or the Gowin's .fs, and their parts' IDCODEs. */
 export const OPEN_BITSTREAMS = {
   ecp5: { format: 'lattice', idcodes: ECP5_IDCODES },
   machxo2: { format: 'lattice', idcodes: MACHXO_IDCODES },
   machxo3: { format: 'lattice', idcodes: MACHXO_IDCODES },
+  crosslinknx: { format: 'lattice', nexus: true, idcodes: NEXUS_IDCODES },
+  certusnx: { format: 'lattice', nexus: true, idcodes: NEXUS_IDCODES },
   gowin: { format: 'fs', idcodes: GOWIN_IDCODES },
 };
-/** Is this family's bitstream Lattice's .bit (ecppack's)? */
+/** Is this family's bitstream Lattice's .bit (ecppack's or prjoxide's)? */
 export const latticeBitFamily = family => OPEN_BITSTREAMS[family]?.format === 'lattice';
+/** Is it a Nexus's (prjoxide's), read whole before it is programmed (core/nexus-bitstream.js, #9212)? */
+export const nexusBitFamily = family => !!OPEN_BITSTREAMS[family]?.nexus;
 /** A family's bitstream read (its bytes, or a .fs's text): ecp5BitInfo's or gowinFsInfo's. */
 export const openBitInfo = (family, data) => (latticeBitFamily(family) ? ecp5BitInfo(data) : gowinFsInfo(data));
 

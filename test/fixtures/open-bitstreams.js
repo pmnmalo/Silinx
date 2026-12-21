@@ -15,6 +15,37 @@ export function ecp5Bit({ part = 'LFE5U-85F-6CABGA381', idcode = 0x41113043, siz
   return b;
 }
 
+// the CRC-16 as prjoxide's source has it, a bit at a time, 16 zero bits at its end (the check's own is by a table, #9212)
+function crc16(bytes) {
+  let c = 0;
+  const shift = bit => { const top = c & 0x8000; c = ((c << 1) | bit) & 0xffff; if (top) c ^= 0x8005; };
+  for (const b of bytes) for (let i = 7; i >= 0; i--) shift((b >> i) & 1);
+  for (let i = 0; i < 16; i++) shift(0);
+  return [c >> 8, c & 0xff];
+}
+
+/** A Nexus .bit as prjoxide writes it (#9212), with few frames: its header with no comment, the preamble, LSC_RESET_CRC,
+ *  VERIFY_ID, LSC_PROG_CNTRL0, the frames (of the LIFCL-40's and LFD2NX-40's 85 bytes, or `frameBytes`) each with its CRC and a
+ *  dummy, a block RAM's bus write (`bus`), the user code, ISC_PROGRAM_DONE. */
+export function nexusBit({ idcode = 0x110f1043, frames = 6, frameBytes = 85, bus = true } = {}) {
+  const out = [0xff, 0x00, 0x00, 0xff, 0x00, 0xff];
+  let sum = [];
+  const pad = n => { for (let i = 0; i < n; i++) out.push(0xff); };
+  const put = (...v) => { out.push(...v); sum.push(...v); };
+  const crc = () => { out.push(...crc16(sum)); sum = []; };
+  out.push(0xff, 0xff, 0xbd, 0xb3); pad(20);
+  out.push(0x3b, 0, 0, 0); pad(4);
+  put(0xe2, 0, 0, 0, ...be32(idcode)); put(0x22, 0, 0, 0, ...be32(0x00000200)); put(0x46, 0, 0, 0);
+  put(0x82, 0x91, frames >> 8, frames & 0xff);
+  for (let f = 0; f < frames; f++) { put(...Array.from({ length: frameBytes }, (_, i) => (f * 37 + i * 11) & 0xff)); crc(); put(0xff); }
+  pad(16);
+  if (bus) { put(0xf6, 0, 0, 0, ...be32(0x20000000)); pad(9); put(0x72, 0xd0, 0, 2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10); crc(); pad(4); }
+  put(0x56, 0, 0, 1); pad(16);
+  put(0xc2, 0x80, 0, 0, ...be32(0)); crc(); pad(15);
+  out.push(0x5e, 0, 0, 0); pad(4);
+  return Buffer.from(out);
+}
+
 /** A Gowin .fs of frames lines for idcode (its text). */
 export function gowinFs({ idcode = 0x1100481b, frames = 8, comment = true } = {}) {
   const bits = bytes => bytes.map(x => x.toString(2).padStart(8, '0')).join('');

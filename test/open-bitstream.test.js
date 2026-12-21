@@ -59,8 +59,8 @@ test('every ECP5 part and the Gowin\'s parts Silinx has an IDCODE, each a Lattic
 test('#6200 the MachXO2\'s and MachXO3\'s .bit, Lattice\'s: read as the ECP5\'s, checked by its part and IDCODE (Project Trellis\'s); each part of nextpnr-machxo2 has one', () => {
   assert.deepEqual(Object.keys(MACHXO_IDCODES).sort(), [...Object.keys(MACHXO2_PARTS), ...Object.keys(MACHXO3_PARTS)].sort());
   for (const [p, id] of Object.entries(MACHXO_IDCODES)) assert.equal(id & 0xfff, 0x043, p);
-  assert.deepEqual(['ecp5', 'machxo2', 'machxo3', 'gowin', 'ice40', 'spartan3e'].map(latticeBitFamily), [true, true, true, false, false, false]);
-  assert.deepEqual(Object.keys(OPEN_BITSTREAMS), ['ecp5', 'machxo2', 'machxo3', 'gowin']);
+  assert.deepEqual(['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gowin', 'ice40', 'spartan3e'].map(latticeBitFamily), [true, true, true, true, true, false, false, false]);
+  assert.deepEqual(Object.keys(OPEN_BITSTREAMS), ['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gowin']);
   const x3 = openBitInfo('machxo3', ecp5Bit({ part: 'LCMXO3LF-6900C-5BG256C', idcode: 0x612bd043 }));
   assert.deepEqual([x3.part, idHex(x3.idcode)], ['LCMXO3LF-6900C-5BG256C', '0x612bd043']);
   assert.equal(checkOpenBitstream('machxo3', x3, { part: 'lcmxo3lf-6900c' }), null);

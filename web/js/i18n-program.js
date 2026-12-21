@@ -22,4 +22,9 @@ export const PROGRAM_PT_PATTERNS = [
   [/^Writes the (\.\w+) into the board's SPI flash: the FPGA loads it, and again at every power-up\.$/, 'Escreve o $1 na flash SPI da placa: a FPGA carrega-o, e de novo sempre que é ligada.'],
   [/^Loads the (\.\w+) into the FPGA's SRAM: the design runs until the board is powered off\.$/, 'Carrega o $1 na SRAM da FPGA: o projeto corre até a placa ser desligada.'],
   [/^The on-board (.+?) \(JTAG\): the (\.\w+) loaded into the FPGA's SRAM, until the board is powered off\.$/, 'O $1 da placa (JTAG): o $2 carregado na SRAM da FPGA, até a placa ser desligada.'],
+  // (a Nexus's .bit read whole first, core/nexus-bitstream.js; several boards connected, core/bench-program.js, #9212)
+  [/^(?:(\S.*\.bit): )?the bitstream is cut short \((\d+) bytes\): generate it again$/, (m, f, n) => `${f ? `${f}: ` : ''}o bitstream está cortado (${n} bytes): gere-o de novo`],
+  [/^(?:(\S.*\.bit): )?the bitstream is damaged \((.+) at byte (\d+)\): generate it again$/, (m, f, w, n) => `${f ? `${f}: ` : ''}o bitstream está danificado (byte ${n}: ${w.replace(/^the CRC of frame (\d+)$/, 'o CRC da trama $1')}): gere-o de novo`],
+  [/^(\d+) devices of the board's USB kind are connected \((.+)\) and (\S+) would program the first one it finds: connect only the board to program$/,
+    'estão ligados $1 dispositivos USB do tipo do da placa ($2) e o $3 programaria o primeiro que encontrasse: ligue só a placa a programar'],
 ];

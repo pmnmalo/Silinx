@@ -17,6 +17,7 @@ import { readBenchModel } from '../core/bench-doc.js';
 import { avrAssemble } from '../core/avr-asm.js';
 import { assembleProgram } from '../packages/silinx-pic24/src/asm.js';
 import { asAssembly } from './xc16-example-build.mjs';
+import { nexusBit } from './fixtures/open-bitstreams.js';
 const pic24Assemble = text => assembleProgram(text).hex;
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
@@ -314,4 +315,28 @@ test('#9288 a damaged .hex: not uploaded to the Uno, said', { skip: POSIX_ONLY }
   const j = await run('cut', { node: 'uno' });
   assert.deepEqual(j.lines.filter(l => /^(ERROR|NOTE)/.test(l)), ['ERROR: uno: uno/build/hello.hex: no end-of-file record: the file is cut short', 'ERROR: the device(s) uno not programmed']);
   assert.deepEqual(uploads(), []);
+});
+
+test('#9212 a CrossLink-NX Evaluation Board on the bench: with two connected, the one picked, by its serial number, into its SRAM; a damaged .bit: refused, nothing run', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'nexus.log');
+  await P.createProject({ name: 'nexus', template: 'uart-avr' });
+  await TOOLS.find(t => t.name === 'change_device').run({ project: 'nexus', device: 'fpga', board: 'crosslink-nx-evn' });
+  const { projectSystemOf, planOf, takeBuildRecord, writeBuildRecord } = await import('../server/bench-plan.js');
+  const sys = await projectSystemOf('nexus'), node = sys.model.nodes.find(n => n.kind === 'fpga'), entry = (await planOf('nexus', sys.model, sys.files)).nodes.find(e => e.id === node.id);
+  const bit = path.join(P.projectDir('nexus'), entry.image), write = async data => {
+    fs.mkdirSync(path.dirname(bit), { recursive: true });
+    fs.writeFileSync(bit, data);
+    await writeBuildRecord('nexus', node, await takeBuildRecord('nexus', node, fpgaSources(await P.fileTree('nexus'), node.id)));
+  };
+  boards(['A1', 'A2'].map(serial => ({ vendor: '0403', product: '6010', serial, name: 'Lattice FTDI' })), []);
+  await write(nexusBit());
+  const j = await run('nexus', { node: node.id, chosen: { [node.id]: 'A2' } });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.match(progLog(), /^openFPGALoader -b crosslinknx_evn --ftdi-serial A2 -m \S+\.bit\n$/);
+  assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING)/.test(l)), ['WARNING: fpga: its board chosen by hand: USB 0403:6010, serial A2 (Lattice FTDI)']);
+  await write(nexusBit().subarray(0, 400));
+  const cut = await run('nexus', { node: node.id, chosen: { [node.id]: 'A2' } });
+  assert.equal(cut.status, 'error');
+  assert.ok(cut.lines.some(l => /^ERROR: .*the bitstream is cut short \(400 bytes\): generate it again$/.test(l)), cut.lines.join('\n'));
+  assert.equal(progLog().trim().split('\n').length, 1, 'not run again');
 });

@@ -14,6 +14,7 @@
 //     first) and 08; DONE high at first (booted from its flash) until an erase; on CONFIG_DISABLE after a write, the checksum
 //     compared with the one expected (checksum), CRC_ERROR and not DONE when it differs.
 // What breaks the protocol (an erase or a write outside the configuration mode, a write before an erase) goes to errors.
+//   - a Lattice Nexus (#9212, the CrossLink-NX's and Certus-NX's boards'): see Nexus below;
 //   - an ECP5 (the ULX3S's, for test/fixtures/ft231x-sim.js): see Ecp5 below;
 //   - a Zynq-7000's PL (#4683: the XC7Z010, the XC7Z020) as an Artix-7, and with dap: true the ARM DAP before it on the chain
 //     (TDI, the DAP, the PL, TDO, the Zynq's cascade): IR of 4 bits, its capture 0001, IDCODE (1110) at reset, BYPASS (1111);
@@ -178,6 +179,47 @@ class Ecp5 {
   }
 }
 
+// A Lattice Nexus (the instructions and the order openFPGALoader 1.2.0 sends it, src/lattice.cpp): the ECP5's sysCONFIG but a status
+// of 64 bits, LSC_CHECK_BUSY (F0), LSC_REFRESH (79), LSC_DEVICE_CONTROL (7D: 0x08 then 0x00, the configuration logic reset, before
+// the erase), ISC_ERASE's operand 0x00, the bitstream engine's error code at bits 24..27, DONE read before ISC mode is left. A
+// step out of its order is an error. code: the engine's error it answers whatever the file; stuck: busy for ever; keepsDone: not erased.
+class Nexus {
+  constructor(name, { idcode = 0x110f1043, eraseClocks = 40, code = 0, stuck = false, keepsDone = false } = {}) {
+    Object.assign(this, { name, irLen: 8, idcode, eraseClocks, engine: code, stuck, keepsDone, isc: false, reset2: 0, erased: false, busy: 0, done: true, code: 0, config: null, stream: [], errors: [], ops: [] });
+    this.reset();
+  }
+  reset() { this.ir = 0xe0; }
+  captureIr() { return 0x01; }
+  status() { return ((this.done ? 1 : 0) << 8 | (this.isc ? 1 : 0) << 9 | (this.busy ? 1 : 0) << 12 | (this.code ? 1 : 0) << 13 | this.code << 24) >>> 0; }
+  captureDr() {
+    if (this.ir === 0x3c) return [BigInt(this.status()) | (5n << 34n), 64];   // (the previous bitstream's error, in the high word: not this one's)
+    return this.ir === 0xe0 ? [this.idcode, 32] : this.ir === 0xf0 ? [this.busy || this.stuck ? 0x80 : 0, 8] : [0xc6, 0x0e, 0x7d].includes(this.ir) ? [0, 8] : this.ir === 0x1c ? [0, 362] : [0, 1];
+  }
+  update() {
+    if (![0x3c, 0xf0, 0xff].includes(this.ir)) this.ops.push(this.ir);
+    if (this.ir === 0x7a) { if (!this.isc || !this.erased) this.errors.push('LSC_BITSTREAM_BURST before ISC mode and the erase'); this.stream = []; }
+    if (this.ir === 0x26) this.isc = false;
+  }
+  updateDr(bits) {
+    if (this.ir === 0x7a && this.stream.length) { this.verify(); return; }
+    const v = bits.reduce((a, b, i) => a | (b << i), 0);
+    if (this.ir === 0xc6) { if (v !== 0) this.errors.push(`ISC_ENABLE ${v}`); this.isc = true; }
+    if (this.ir === 0x7d) { if (v !== (this.reset2 ? 0 : 8)) this.errors.push(`LSC_DEVICE_CONTROL ${v}`); this.reset2++; }
+    if (this.ir === 0x0e) {
+      if (!this.isc || this.reset2 !== 2 || v !== 0) this.errors.push(`ISC_ERASE ${v} out of order`);
+      this.busy = this.eraseClocks; if (!this.keepsDone) this.done = false; this.code = 0;
+    }
+  }
+  shiftedIn(bit) { if (this.ir === 0x7a && this.erased) this.stream.push(bit); }
+  clock(state) { if (state === 'RTI' && this.busy && --this.busy === 0) this.erased = true; }
+  verify() {
+    this.config = msbBytes(this.stream);
+    const at = this.config.findIndex((x, k) => x === 0xe2 && !this.config[k + 1] && !this.config[k + 2] && !this.config[k + 3]);
+    this.code = this.engine || (word(this.config, 0) !== 0xffffbdb3 ? 4 : at < 0 || word(this.config, at + 4) !== this.idcode ? 1 : 0);
+    this.done = !this.code;
+  }
+}
+
 // the Zynq-7000's ARM DAP (ARM's debug interface, its JTAG-DP): IDCODE and BYPASS only
 class ArmDap {
   constructor(st) { Object.assign(this, { name: 'arm_dap', irLen: 4, idcode: 0x4ba00477, st }); this.reset(); }
@@ -189,10 +231,10 @@ class ArmDap {
   clock() {}
 }
 
-/** A device of the simulated chain by its name: an Artix-7, a Gowin GW1N or GW5A, an ECP5 or a MachXO2 / MachXO3 (#6200: Lattice's
+/** A device of the simulated chain by its name: an Artix-7, a Gowin GW1N or GW5A, a Lattice Nexus, an ECP5 or a MachXO2 / MachXO3 (#6200: Lattice's
  *  sysCONFIG as the ECP5's, its IDCODE given). */
 export function simDevice(name, opts = {}) {
-  return /^gw5a/.test(name) ? new Gw5a(name, opts) : /^gw/.test(name) ? new Gw1n(name, opts) : /^(lfe5|lcmxo)/.test(name) ? new Ecp5(name, opts) : new Artix7(name, opts);
+  return /^gw5a/.test(name) ? new Gw5a(name, opts) : /^gw/.test(name) ? new Gw1n(name, opts) : /^(lifcl|lfd2nx)/.test(name) ? new Nexus(name, opts) : /^(lfe5|lcmxo)/.test(name) ? new Ecp5(name, opts) : new Artix7(name, opts);
 }
 
 /** The TAP with one device: tck(tms, tdi) its TDO sampled before the edge; tdo() what it drives now. */
@@ -229,7 +271,7 @@ export function ftdiJtagBoard({ device = 'xc7a35t', deviceOptions = {}, packet =
   function mpsseStream(d) {
     for (let i = 0; i < d.length;) {
       const op = d[i++];
-      if (op === 0x80) { st.low = [d[i], d[i + 1]]; st.tms = (d[i] >> 3) & 1; i += 2; } else if (op === 0x82) { st.high = [d[i], d[i + 1]]; i += 2; } else if (op === 0x86) i += 2;
+      if (op === 0x80) { st.low = [d[i], d[i + 1]]; st.tms = (d[i] >> 3) & 1; i += 2; } else if (op === 0x82) { st.high = [d[i], d[i + 1]]; i += 2; } else if (op === 0x86) { st.divisor = d[i] | (d[i + 1] << 8); i += 2; }
       else if ([0x8a, 0x97, 0x8d, 0x85, 0x87].includes(op)) { /* the clock's settings, send immediate */ } else if (op === 0x19 || op === 0x39) {
         const n = d[i] + (d[i + 1] << 8) + 1, bytes = d.slice(i + 2, i + 2 + n);
         i += 2 + n;

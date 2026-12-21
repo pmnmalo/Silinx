@@ -372,7 +372,7 @@ The LUTs are nextpnr's count after packing (its TRELLIS_COMB, more than Yosys's 
 configuration, 45,060 bytes on the 1200HC and 191,836 on the 6900C, a block RAM's initial values adding to it (stopwatch
 47,392 and 194,168, micro80 48,558 and 195,334). Each build takes 1–4 s.
 
-The Lattice Nexus (#9212: CrossLink-NX, LIFCL; Certus-NX, LFD2NX) is measured, not yet a family of Silinx (phase 0 of
+The Lattice Nexus (#9212: CrossLink-NX, LIFCL; Certus-NX, LFD2NX), two families of the Silinx toolchain, was measured first (phase 0 of
 its plan). `scripts/nexus-measure.mjs` takes each example's flat Verilog from the Silinx toolchain's synthesis (as a ULX3S
 project: its clock, 25 MHz) through Yosys's `synth_nexus`, nextpnr-nexus and Project Oxide's `prjoxide pack`, the last two
 from YoWASP's `@yowasp/nextpnr-nexus` 0.11.825 (a development dependency, 52 MB: nextpnr-nexus, prjoxide with its bit
@@ -421,6 +421,13 @@ LIFCL-17's of 13,824). The bitstream is the part's whole configuration, 807,832 
 3–6 s, about 1.7 GB of memory at most (micro80, the whole process: Silinx's synthesis, Yosys, nextpnr-nexus and prjoxide).
 The frequencies are nextpnr-nexus's own estimate, about three times the MachXO2's on the same designs: Radiant's timing
 of them is not known.
+
+The Nexus boards are programmed by *Configure Target Device*: the .bit loaded into the FPGA's SRAM by the local server's
+openFPGALoader (`-b crosslinknx_evn`, `-b certusnx_versa_evn`; its 1.2.0 lists both boards' memory as working) or by the browser
+over WebUSB (their FT2232H, `core/nexus-sram.js`: openFPGALoader's steps, clocks and 1 MHz, the status of 64 bits). The .bit is
+read whole first (`core/nexus-bitstream.js`: prjoxide's commands, the CRC-16 after each of its 9,172 frames, its end) and its
+IDCODE compared with the project's part: a LIFCL-40 engineering sample (0x010f1043) is refused by its IDCODE. The SPI flash is not
+written, though openFPGALoader lists it as working. Checked on simulated boards only, neither tried on a real board.
 
 The Cyclone V (#5377, `src/open-flow-mistral.js`) is the Silinx toolchain's first Intel family: Yosys's `synth_intel_alm -family cyclonev
 -nodsp`, then nextpnr-mistral on the Mistral project's database, its bitstream nextpnr-mistral's own `.rbf` (Mistral writes it). The

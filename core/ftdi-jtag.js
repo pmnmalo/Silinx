@@ -24,7 +24,7 @@ export const CABLES = {
   ft232: { low: [0x08, 0x0b], high: [0x08, 0x0b], what: 'the FT232H module on the board\'s JTAG header', filters: FT232H_FILTERS },
 };
 
-const SET_LOW = 0x80, SET_HIGH = 0x82, SEND_IMMEDIATE = 0x87;
+const SET_LOW = 0x80, SET_HIGH = 0x82, DIVISOR = 0x86, SEND_IMMEDIATE = 0x87;
 const BYTES_OUT = 0x19, BYTES_IO = 0x39, BITS_OUT = 0x1b, BITS_IO = 0x3b, TMS_OUT = 0x4b, TMS_IO = 0x6b, CLK_BITS = 0x8e, CLK_BYTES = 0x8f;
 const MAX_BYTES = 0x10000;   // a command's bytes at most
 
@@ -49,6 +49,8 @@ export class FtdiJtag {
   }
   async open() { await this.mp.open(); return this; }
   close() { return this.mp.close(); }
+  /** TCK at `mhz` (the MPSSE's 60 MHz over an even divisor), in place of open()'s 6 MHz. */
+  setClock(mhz) { const d = Math.ceil(30 / mhz) - 1; return this.mp.write([DIVISOR, d & 0xff, d >> 8]); }
   async enable() {
     const { low, high } = this.cable, o = new Out();
     o.push(SET_LOW, ...low, SET_HIGH, ...high);
@@ -147,6 +149,14 @@ export async function programFtdiXilinx(usb, bit, { cable = 'digilent', part = n
 export async function programMachxoSram(usb, bit, { cable = 'ft2232', ...opts } = {}) {
   const port = await new FtdiJtag(usb, cable).open();
   return loadLatticeSram(port, bit, { ...opts, programmer: CABLES[cable].what, family: 'MachXO2 / MachXO3', fpga: /^lcmxo/, fail, ours });
+}
+
+/** A CrossLink-NX's or Certus-NX's SRAM loaded with a .bit (prjoxide's) through the board's FT2232H, #9212: core/nexus-sram.js
+ *  loadNexusSram, imported now (start-up's budget of modules, #5093). */
+export async function programNexusSram(usb, bit, { cable = 'ft2232', ...opts } = {}) {
+  const { loadNexusSram } = await import('./nexus-sram.js');
+  const port = await new FtdiJtag(usb, cable).open();
+  return loadNexusSram(port, bit, { ...opts, programmer: CABLES[cable].what, fail, ours });
 }
 
 // The Gowin GW1N's JTAG configuration (Gowin's UG290): its instructions (8-bit IR) and its status register's bits

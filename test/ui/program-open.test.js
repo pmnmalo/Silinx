@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { ecp5Bit, gowinFs } from '../fixtures/open-bitstreams.js';
+import { ecp5Bit, gowinFs, nexusBit } from '../fixtures/open-bitstreams.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -30,6 +30,15 @@ const CASES = {
     constraints: ['constraints/top.lpf', 'LOCATE COMP "clk" SITE "C8";\nLOCATE COMP "led[0]" SITE "H11";\nLOCATE COMP "led[1]" SITE "J13";\nFREQUENCY PORT "clk" 12 MHZ;\n'],
     file: () => ecp5Bit({ part: 'LCMXO3LF-6900C-5BG256C', idcode: 0x612bd043, size: 8192 }), other: () => ecp5Bit({ part: 'LCMXO3L-6900C-5BG256C', idcode: 0x412bd043 }),
     refused: "bitstream was built for 'LCMXO3L-6900C-5BG256C' but the target device is 'LCMXO3LF-6900C': not programmed", fam: 'MachXO3' },
+  // (#9212) the Nexus's: its .bit's CRCs read, refused by its IDCODE alone
+  crosslinknx: { board: 'crosslink-nx-evn', boardName: 'Lattice CrossLink-NX Evaluation Board', device: { family: 'crosslinknx', part: 'lifcl-40', package: 'bg400', speed: '-9' }, ext: '.bit', usb: 'FT2232H', fpgaBoard: 'crosslinknx_evn',
+    constraints: ['constraints/top.pdc', 'ldc_set_location -site {L13} [get_ports {clk}]\nldc_set_location -site {E17} [get_ports {led[0]}]\nldc_set_location -site {F13} [get_ports {led[1]}]\n'],
+    file: () => nexusBit(), other: () => nexusBit({ idcode: 0x310f1043 }),
+    refused: "bitstream is for the IDCODE 0x310f1043 but the target device 'LIFCL-40' is 0x110f1043: not programmed", fam: 'CrossLink-NX' },
+  certusnx: { board: 'certus-nx-versa', boardName: 'Lattice Certus-NX Versa Evaluation Board', device: { family: 'certusnx', part: 'lfd2nx-40', package: 'bg256', speed: '-8' }, ext: '.bit', usb: 'FT2232H', fpgaBoard: 'certusnx_versa_evn',
+    constraints: ['constraints/top.pdc', 'ldc_set_location -site {F16} [get_ports {clk}]\nldc_set_location -site {B3} [get_ports {led[0]}]\nldc_set_location -site {A2} [get_ports {led[1]}]\n'],
+    file: () => nexusBit({ idcode: 0x310f1043 }), other: () => nexusBit(),
+    refused: "bitstream is for the IDCODE 0x110f1043 but the target device 'LFD2NX-40' is 0x310f1043: not programmed", fam: 'Certus-NX' },
   machxo2: { board: 'step-mxo2', boardName: 'STEP-MXO2 V1.1', device: { family: 'machxo2', part: 'lcmxo2-1200hc', package: 'mg132', speed: '-4' }, ext: '.bit', usb: 'STEP-FT232H', fpgaBoard: 'step-mxo2_v1.1',
     constraints: ['constraints/top.lpf', 'LOCATE COMP "clk" SITE "C1";\nLOCATE COMP "led[0]" SITE "N3";\nLOCATE COMP "led[1]" SITE "P2";\nFREQUENCY PORT "clk" 25 MHZ;\n'],
     file: () => ecp5Bit({ part: 'LCMXO2-1200HC-4MG132C', idcode: 0x012ba043, size: 8192 }), other: () => ecp5Bit({ part: 'LCMXO2-1200ZE-1MG132C', idcode: 0x012b2043 }),
@@ -44,7 +53,10 @@ for (const [family, c] of Object.entries(CASES)) {
     const conf = path.join(env.tmp, 'config', 'config.json'), saved = await fs.readFile(conf, 'utf8');
     const fake = path.join(env.tmp, `fake-openFPGALoader-${family}`), called = path.join(env.tmp, `openFPGALoader-${family}.args`);
     await fs.writeFile(fake, `#!/bin/sh\necho "$@" >> '${called}'\necho "Done"\n`, { mode: 0o755 });
-    await fs.writeFile(conf, JSON.stringify({ ...JSON.parse(saved), paths: { openFPGALoader: fake } }));
+    // (no USB device of this computer's read: a Nexus board's Program counts those of its kind, #9212)
+    const none = path.join(env.tmp, 'fake-usb-devices');
+    await fs.writeFile(none, "#!/bin/sh\necho '[]'\n", { mode: 0o755 });
+    await fs.writeFile(conf, JSON.stringify({ ...JSON.parse(saved), paths: { openFPGALoader: fake, 'usb-devices': none } }));
     const name = `Prog_${family}`, file = path.join(env.server.workspace, name, 'build', `blinky${c.ext}`);
     try {
       await makeProject(env, { name, board: c.board, device: c.device, files: { 'src/blinky.v': BLINKY, [c.constraints[0]]: c.constraints[1] }, top: 'blinky', constraints: c.constraints[0] });

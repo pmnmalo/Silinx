@@ -146,14 +146,17 @@ Certus-NX's other parts on a bare chip (the LIFCL-17 and LIFCL-40, the LFD2NX-40
 prjoxide (Project Oxide), YoWASP's package downloaded on first use (7 MB), to `build/<top>.bit`, the pins written as a PDC, Lattice
 Radiant's constraints (#9212). The examples run on it with their LEDs, switches and buttons on its Raspberry Pi header (in a top
 with the level generics, its own D3..D16, DIP switch and buttons PB0, PB1 and GSRN first, active low), their display and UART on
-its Pmods; vga on the **Lattice CrossLink-NX Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1). No simulation models yet. The
-board is not programmed from Silinx yet (openFPGALoader's `-b crosslinknx_evn` does it).
+its Pmods; vga on the **Lattice CrossLink-NX Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1). No simulation models yet. *Configure
+Target Device* loads the `.bit` into the FPGA's SRAM, until the board is powered off, through the board's FT2232H: the local
+server's openFPGALoader (`-b crosslinknx_evn`) or the browser over WebUSB; not verified on a board. The file is read whole first:
+one cut short or damaged, or for another device, is not sent; the first boards' engineering samples have another IDCODE, and are
+refused. Its SPI flash is not written from Silinx.
 It takes **the Lattice Certus-NX Versa Evaluation Board** (Certus-NX, LFD2NX-40-8BG256C) the same way, at its 25 MHz (#9212). The
 examples run on it with their buttons on its PUSHBUTTON1…3 and CAM_RST, their switches SW0…SW3 on its DIP switch SW10 and
 SW4…SW7 on PMOD1's pins 7…10 (all active low, pulled up), their LEDs on PMOD2 (in a top with `LED_LOW`, its own D18…D25), their
 four-digit display on PMOD0 and PMOD1 and their UART on its USB's; its own digit D36 is a design's port `hex0` (A…G, the point,
-active low); vga on the **Lattice Certus-NX Versa Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1's pins 1 and 2). Not
-programmed from Silinx yet (openFPGALoader's `-b certusnx_versa_evn` does it).
+active low); vga on the **Lattice Certus-NX Versa Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1's pins 1 and 2). Programmed
+as the CrossLink-NX's board (`-b certusnx_versa_evn`).
 It takes **the Sipeed Tang Nano 9K** too (Gowin GW1NR-9C): Yosys's `synth_gowin`, nextpnr-himbaechel-gowin (Project Apicula)
 and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` byte for byte Apicula's on the examples), to `build/<top>.fs`,
 its pins written as a CST, loaded into the FPGA by *Configure Target Device* (the local server's openFPGALoader -b tangnano9k, or the browser over WebUSB, #2298). The examples run on it with

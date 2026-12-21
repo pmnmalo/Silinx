@@ -149,7 +149,7 @@ export const MACHXO_BOARDS = [
 // headers are landings, the examples' LEDs, switches and buttons on the Raspberry Pi header JP5 (its own when they are free,
 // #8481), their display on the Pmods PMOD0 and PMOD1 and their UART on PMOD2 (an adapter's), a breadboard's, as the
 // iCEBreaker's Pmods (#2517); vga's VGA on the same pins of PMOD0 and PMOD1 (crosslink-nx-evn-vga); none verified on a board. Its .bit
-// from prjoxide; not programmed from Silinx yet (#9212's phase 3: openFPGALoader -b crosslinknx_evn, the FT2232H's JTAG).
+// from prjoxide, loaded into the SRAM by openFPGALoader -b crosslinknx_evn or the browser over WebUSB, through the FT2232H's JTAG.
 //
 // Lattice's Certus-NX Versa Evaluation Board (LFD2NX-VERSA-EVN: its LFD2NX-40-8BG256C), its pins from Lattice's user guide
 // FPGA-EB-02032 (1.2: its schematic, Rev B, its tables of the clocks, LEDs, display, switches, buttons and Pmods), litex-boards'
@@ -160,7 +160,7 @@ export const MACHXO_BOARDS = [
 // default): each pin its bank's standard. Its three Pmods have 24 pins and it has no other header: the examples' switches
 // SW0..SW3 are SW10's and SW4..SW7 PMOD1's lower row, all active low (as the Mimas V2's), their LEDs on PMOD2 (its own when they
 // are free, #8481), their four-digit display on PMOD0 and PMOD1, a breadboard's; vga's VGA on the same pins
-// (certus-nx-versa-vga); none verified on a board. Not programmed from Silinx yet (openFPGALoader -b certusnx_versa_evn).
+// (certus-nx-versa-vga); none verified on a board. Its .bit loaded as the CrossLink-NX's (openFPGALoader -b certusnx_versa_evn).
 
 const NX_SOURCE = 'Lattice FPGA-EB-02028 (CrossLink-NX Evaluation Board User Guide, 1.7): its schematic (Rev B-1) and its tables of the clocks, LEDs, switches, buttons and headers';
 const NX_SOURCE_URL = 'https://www.latticesemi.com/Products/DevelopmentBoardsAndKits/CrossLink-NXEvaluationBoard';
@@ -196,11 +196,11 @@ const NX_UART = [
 // a Lattice Nexus board: its FPGA, its 128 Mbit SPI flash, openFPGALoader's name of it, its document
 const nexusBoard = (device, deviceNotes, flash, board, source, sourceUrl) => ({
   vendor: 'Lattice', device, deviceNotes,
-  flash: { type: 'spi', part: flash, sizeMbit: 128, xcf: false, verified: false, note: 'Not written from Silinx.' },
+  flash: { type: 'spi', part: flash, sizeMbit: 128, xcf: false, verified: false, note: `Not written from Silinx: openFPGALoader -b ${board} -f <top>.bit writes it.` },
   jtagChain: [{ name: device.part, role: 'fpga' }],
   programmer: {
     preferred: 'openFPGALoader',
-    tools: { openFPGALoader: { board, onboard: true, verified: false, usb: 'FT2232H', note: 'The on-board FT2232H (JTAG, its first channel): not programmed from Silinx yet (#9212).' } },
+    tools: { openFPGALoader: { board, onboard: true, verified: false, usb: 'FT2232H', webusb: 'ft2232', note: 'The on-board FT2232H (JTAG): the .bit loaded into the FPGA\'s SRAM, until the board is powered off.' } },
   },
   source, sourceUrl,
 });
