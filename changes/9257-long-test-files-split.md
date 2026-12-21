@@ -11,4 +11,6 @@ In detail:
   examples' cells. The Cyclone V's, the SystemVerilog examples' and the Mimas V2's builds join `HEAVY`, with every heavy
   file's parts, the heavy share back above 40 %. `ecp5-netlist-micro80.test.js`, one
   test of 16 minutes (micro80's ECP5 netlist simulated), cannot be split: `test-shard.test.js` exempts it by name for now,
-  #9262 to make it shorter.
+  #9262 to make it shorter. A pull request's tests in up to 32 parts
+  (`MAX_PARTS`, 24 before): the whole suite's 879 minutes by these timings made parts of 37 minutes in 24, past half the
+  job's 60.
