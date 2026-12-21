@@ -9,7 +9,8 @@
 // person reads them, a UCF's pins, the planner's table checked; a narrow screen, touch and the keyboard (#5206, phase
 // 6): the fingers' paths of a pinch and a two-finger pan, a drawing's view read from its transform, a key pressed until
 // its target is reached; a bench's devices and cables, a console line's file part (#9253, area A); the blinky examples'
-// program as the processor boards' scenarios check it, and the lines of a Try it slowed down or paused (#9253, area B).
+// program as the processor boards' scenarios check it, and the lines of a Try it slowed down or paused (#9253, area B);
+// an oscilloscope's trace read off its path, an RC's time constant from it, seven-segment digits read (#9253, area D).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -42,6 +43,7 @@ import { ucfPins, pinInvariants } from './usability/lib/pin-actions.js';
 import { uartFrames, serialText } from '../core/uart.js';
 import { instanceParams, generateHdl } from '../core/schdoc.js';
 import { knightAt, blinkyLeds, blinkyLcd, SLOW, PAUSED } from './usability/lib/mcu-actions.js';
+import { rcTau, pathPoints, sevenSeg } from './usability/lib/analog-actions.js';
 import { symbolPins as pinsOf } from '../core/schdoc-symbols.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -646,4 +648,23 @@ test('usability: the blinky examples\' program (#9253, area B): the knight to an
   assert.deepEqual(said.map((l, k) => PAUSED[k].test(l)), [true, true, true]);
   assert.ok(PAUSED[1].test('Experimentar: bancada: pic parado em pic/explorer.c:36, aos 1.5 s.'));
   assert.ok(!PAUSED[0].test('Try it: bench: paused at soon.'));
+});
+
+test('usability: analog circuits (#9253, area D): a scope trace\'s path, an RC\'s time constant from its charge, seven-segment digits', () => {
+  // (a path as the scope draws it: M, then L and H; H keeps the last y)
+  assert.deepEqual(pathPoints('M-28.0,-73.1H-27.9L-27.9,-75.6H-27.5 -27.0'), [[-28, -73.1], [-27.9, -73.1], [-27.9, -75.6], [-27.5, -75.6], [-27, -75.6]]);
+  // (a capacitor charged from 0.04 V towards 5 V with τ = 1.05 ms from 1 ms, discharged after 6 ms: τ found from its charge)
+  const tau = 1.05e-3, t = [], v = [];
+  for (let k = 0; k <= 1000; k++) {
+    const x = k * 1e-5;
+    t.push(x);
+    v.push(x < 1e-3 ? 0.04 : x < 6e-3 ? 5 - 4.96 * Math.exp(-(x - 1e-3) / tau) : 4.96 * Math.exp(-(x - 6e-3) / tau));
+  }
+  assert.ok(Math.abs(rcTau({ t, v }, 1e-3, 5, 6e-3) - tau) < 1e-6);
+  assert.ok(Number.isNaN(rcTau({ t: [0, 1], v: [0, 1] }, 0, 5)), 'too few points');
+  assert.ok(Number.isNaN(rcTau({ t, v }, 1, 5)), 'no point after the step');
+  // (a Basys2's displays, AN0 first: 0x800, 0x666; a pattern of no digit)
+  assert.equal(sevenSeg(['1111110', '1111110', '1111111', '1111110']), '0800');
+  assert.equal(sevenSeg(['1011111', '1011111', '1011111', '1111110']), '0666');
+  assert.equal(sevenSeg(['0000001', '1110111']), 'A?');
 });

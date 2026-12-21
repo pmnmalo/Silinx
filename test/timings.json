@@ -2559,6 +2559,7 @@
   "test/usability/asm.test.js": 42.9,
   "test/usability/bench-build.test.js": 40,
   "test/usability/bench-run.test.js": 190,
+  "test/usability/circuit-analog.test.js": 65,
   "test/usability/circuit-build.test.js": 23.2,
   "test/usability/circuit-random.test.js": 74.8,
   "test/usability/constraints.test.js": 57,
