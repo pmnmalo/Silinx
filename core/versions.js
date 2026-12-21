@@ -295,26 +295,45 @@ export function restorePlan(target, now, { path = null } = {}) {
   return { write, remove: remove.sort(), json: JSON.stringify(json) === JSON.stringify(base) ? null : json, ...(left.length ? { left: [...new Set(left)].sort() } : {}) };
 }
 
+// whether two reads of a project hold the same (#9324)
+const sameProject = (a, b) => {
+  const x = allOf(a), y = allOf(b), names = Object.keys(x);
+  return names.length === Object.keys(y).length && names.every(p => Object.hasOwn(y, p) && sameContent(x[p], y[p])) && jsonText(a.json) === jsonText(b.json);
+};
+const TRIES = 5;
+
 /** A version restored (the whole project, or one file: `path`) on a storage (core/merge-apply.js's: read, write, remove, rename,
  *  saveJson, regenerate, locked?): the project as it was kept first (a version 'before-restore', so that a restore can
  *  be undone), then written, the drawings' HDL made again, and kept as a version of its own ('restore', `of` the
  *  version). { written, removed, left? (the files kept as they are: one side does not hold them, #9292), json (silinx.json written), version (the new one's row), before (the one before's row)
- *  }; nothing written when the project is the version already. */
-export async function restoreVersion(storage, versions, name, id, { path = null, author = '' } = {}) {
+ *  }; nothing written when the project is the version already. The project read, kept and written under its lock (#9324):
+ *  another writer's write comes before, and is in the version kept, or after, and stays; on a storage with no lock (the
+ *  browser's), read again before it is written, and begun again when it changed. */
+export function restoreVersion(storage, versions, name, id, opts = {}) {
+  const run = () => restoreLocked(storage, versions, name, id, opts);
+  return storage.locked ? storage.locked(name, run) : run();
+}
+async function restoreLocked(storage, versions, name, id, { path = null, author = '' }) {
   const target = await versions.read(name, id);
-  const run = fn => (storage.locked ? storage.locked(name, fn) : fn());
-  const now = versions.held(await storage.read(name));   // (what the version before it will hold: nothing else written over, #9292)
-  const plan = restorePlan(target, now, { path }), left = plan.left ? { left: plan.left } : {};
+  const read = async () => versions.held(await storage.read(name));   // (what the version before it will hold: nothing else written over, #9292)
+  let now = await read(), plan, before;
+  for (let k = 1; ; k++) {
+    plan = restorePlan(target, now, { path });
+    if (!Object.keys(plan.write).length && !plan.remove.length && !plan.json) break;
+    before = (await versions.save(name, now, { reason: 'before-restore', author })).version;
+    if (storage.locked) break;
+    const again = await read();
+    if (sameProject(now, again)) break;
+    if (k === TRIES) throw fail(`project '${name}': not restored: it is being changed by another window or tool; restore again once it is done`, 409);
+    now = again;
+  }
+  const left = plan.left ? { left: plan.left } : {};
   if (!Object.keys(plan.write).length && !plan.remove.length && !plan.json) return { written: [], removed: [], json: false, version: null, before: null, ...left };
-  const before = (await versions.save(name, now, { reason: 'before-restore', author })).version;
-  let done = null;
-  await run(async () => {
-    // (a file whose name's case alone changed since: renamed back, #9290)
-    done = await respellFiles(storage, name, { paths: Object.keys(allOf(now)), write: plan.write, remove: plan.remove });
-    for (const p of done.remove) await storage.remove(name, p);
-    for (const [p, t] of Object.entries(done.write)) await storage.write(name, p, t);
-    if (plan.json) await storage.saveJson(name, plan.json);
-  });
+  // (a file whose name's case alone changed since: renamed back, #9290)
+  const done = await respellFiles(storage, name, { paths: Object.keys(allOf(now)), write: plan.write, remove: plan.remove });
+  for (const p of done.remove) await storage.remove(name, p);
+  for (const [p, t] of Object.entries(done.write)) await storage.write(name, p, t);
+  if (plan.json) await storage.saveJson(name, plan.json);
   const { DRAWING_RE } = await import('./drawing-merge.js');
   for (const p of Object.keys(done.write)) if (DRAWING_RE.test(p)) await storage.regenerate?.(name, p);
   const after = (await versions.save(name, await storage.read(name), { reason: 'restore', author, of: id })).version;

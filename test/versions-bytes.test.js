@@ -199,3 +199,36 @@ test('#9292 the MCP and the routes: a picture restored, its diff by its size; it
   assert.match(back.text, / {2}written logo\.png/);
   assert.deepEqual(new Uint8Array(fs.readFileSync(f)), PNG);
 });
+
+test('#9324 server: a write made while a version is being restored is never lost: it waits, and stays', async () => {
+  const s = await STORES.server(), V = versionStore(s.backend, { lock: P.lockProject });
+  await s.put('src/a.vhd', 'one\n');
+  await save(s, V); await s.put('src/a.vhd', 'two\n');
+  let other = null, ended = false;
+  // (another writer, its write sent as the restore has just read the project: its own chain of calls, as a request's)
+  const read = async nm => { const r = await s.S.read(nm); other ??= send(); await new Promise(f => setTimeout(f, 60)); assert.equal(ended, false, 'the write waits for the restore'); return r; };
+  let go; const sent = new Promise(f => { go = f; });
+  const writer = sent.then(() => P.writeFile(s.name, 'src/a.vhd', 'another writer\'s\n')).then(() => { ended = true; });
+  const send = () => { go(); return writer; };
+  const r = await restoreVersion({ ...s.S, read }, V, s.name, 1);
+  assert.deepEqual(r.written, ['src/a.vhd']);
+  await other;
+  assert.equal(await s.text('src/a.vhd'), 'another writer\'s\n');
+});
+
+test('#9324 workspace folder: a write between a restore\'s read and its writes: read again, in the version kept before it', async () => {
+  const s = await STORES['workspace folder'](), V = versionStore(s.backend);
+  await s.put('src/a.vhd', 'one\n');
+  await save(s, V); await s.put('src/a.vhd', 'two\n');
+  let k = 0;
+  const read = async nm => { const r = await s.S.read(nm); if (++k === 1) await s.put('src/a.vhd', 'another writer\'s\n'); return r; };
+  const r = await restoreVersion({ ...s.S, read }, V, s.name, 1);
+  assert.equal(await s.text('src/a.vhd'), 'one\n');
+  assert.equal((await V.read(s.name, r.before.id)).files['src/a.vhd'], 'another writer\'s\n');
+  // one that never stops changing: refused, nothing written
+  await s.put('src/a.vhd', 'three\n');
+  let i = 0;
+  const busy = async nm => { await s.put('src/a.vhd', `${++i}\n`); return s.S.read(nm); };
+  await assert.rejects(restoreVersion({ ...s.S, read: busy }, V, s.name, 1), e => e.status === 409 && e.message === `project '${s.name}': not restored: it is being changed by another window or tool; restore again once it is done`);
+  assert.equal(await s.text('src/a.vhd'), `${i}\n`);
+});
