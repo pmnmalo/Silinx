@@ -128,6 +128,25 @@ uiTest('#4214 Pull from GitHub: text files merged by their lines; the same lines
   assert.deepEqual(warnings(page), []);
 }, { timeout: 150000 });
 
+// #9332: a pull stopped by a conflict, its choices made, completed: its error gone from the Errors tab (its line kept)
+uiTest('#9332 a pull completed after its conflict is resolved clears its error from the Errors tab', E, async (page) => {
+  await open(page, 'cleared');
+  theirs('cleared', TIMER, CARS(6));
+  await commitMine(page, TIMER, CARS(8), 'Mine: cars');
+  const errors = (n, what) => page.waitFor((k) => document.querySelectorAll('#console-errors .diag').length === k, [n], { what });
+  await page.menu('File', 'Pull from GitHub');
+  await page.waitFor(() => document.querySelector('.merge-view .merge-choice'), [], { what: 'the merge view' });
+  await errors(1, 'the conflict listed');
+  assert.match(await page.eval(() => document.querySelector('#console-errors .diag').textContent), /git pull: a conflict in src\/timer\.vhd: nothing was pulled/);
+  await page.click('.merge-choice[data-id=h1] .merge-pick-theirs');
+  await page.click('.merge-bar [data-cmd=apply]');
+  await page.waitConsole(/Pulled into main: \d+ file\(s\) changed\./);
+  await errors(0, 'the conflict cleared');
+  assert.match(await page.consoleText(), /ERROR: git pull: a conflict in src\/timer\.vhd/, 'its console line kept');
+  assert.equal(await page.eval(() => document.querySelectorAll('#console-warnings .diag').length), 0, 'no warnings');
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 150000 });
+
 uiTest('#4214 a pull\'s merge view in Portuguese; Cancel pulls nothing', E, async (page) => {
   await open(page, 'linhas');
   theirs('linhas', TIMER, CARS(6));

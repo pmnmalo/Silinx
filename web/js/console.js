@@ -252,10 +252,11 @@ export function logLine(line, opts) {
 /** A process's run (#4749): its header written (`Started : "<process>"<of>.`), every line it writes then its own —
  *  its source, its run (its header: a rerun drops the entries the last one listed), whatever else writes meanwhile
  *  (another run's lines, the application's). `{ log(text, cls, opts), line(toolLine, opts), end(text, cls) }`: end
- *  writes its result, the lines after it no more its. */
-export function startRun({ process, source, of = '' }) {
+ *  writes its result, the lines after it no more its. `run`: another name of its run, two processes sharing it replacing
+ *  each other's entries (an exercise's Run Visible Tests and Run All Tests, #9332). */
+export function startRun({ process, source, of = '', run: shared = null }) {
   const header = `Started : "${process}"${of}`;
-  const run = header.replace(/[.\s]+$/, '');
+  const run = shared ?? header.replace(/[.\s]+$/, '');
   const own = { src: source, run, process };
   log(`\n${header}.\n`, 'hdr', own);
   let open = true;

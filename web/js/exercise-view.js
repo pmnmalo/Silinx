@@ -212,7 +212,7 @@ function mountExercise(el, doc, path, ex) {
     busy = true; render();
     try {
       if (!await saveAll()) return;   // (as Check Syntax: the documents saved first, the exercise too)
-      const R = startRun({ process: visible ? 'Run Visible Tests' : 'Run All Tests', source: 'check', of: ` (${path})` });   // (its lines its own, #4749)
+      const R = startRun({ process: visible ? 'Run Visible Tests' : 'Run All Tests', source: 'check', of: ` (${path})`, run: `Tests of ${path}` });   // (its lines its own, #4749; the two runs' one run: either replaces the other's messages, #9332)
       // (its files beside it, as silinx grade reads them: from the project, the exercise's folder)
       const read = await withFileTexts(ex, p => api.readFile(name, p), dir);
       const problems = [...read.problems.map(m => `${path}: ${m}`), ...exerciseProblems(read.exercise, path)];
