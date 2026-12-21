@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { isWorkflowFile, workflowFiles, checkoutLayout } from './workflows-lib.mjs';
+import { isWorkflowFile, workflowFiles, checkoutLayout, plainScalarProblems } from './workflows-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, '.github/workflows');
@@ -20,6 +20,42 @@ test('workflows: the files checked are the .yml and the .yaml ones, as GitHub ru
   for (const f of ['README.md', 'ci.yml.bak', 'ci.json', 'yml', '.yml.txt']) assert.ok(!isWorkflowFile(f), f);
   assert.ok(FILES.includes('ise.yml') && FILES.includes('quality.yml'));
   assert.deepEqual(FILES, fs.readdirSync(DIR).filter(isWorkflowFile).sort());
+});
+
+// the YAML files GitHub reads: the workflows, the repository's actions, Dependabot's
+const YAML_FILES = [...FILES.map(f => path.join(DIR, f)),
+  ...fs.readdirSync(path.join(ROOT, '.github/actions')).map(d => path.join(ROOT, '.github/actions', d, 'action.yml')).filter(f => fs.existsSync(f)),
+  path.join(ROOT, '.github/dependabot.yml')];
+const HAS_RUBY = spawnSync('ruby', ['-ryaml', '-e', '1']).status === 0;
+
+test('workflows: no plain scalar YAML refuses, a value holding ": " unquoted (#9233: ise.yml rejected, no ISE run)', () => {
+  for (const f of YAML_FILES) assert.deepEqual(plainScalarProblems(fs.readFileSync(f, 'utf8')), [], path.relative(ROOT, f));
+  // the line of #9233 (ise.yml's vivado input, e0017e1d), and the other shapes of it
+  const bad = '        description: The Vivado tests too, after the ISE tests (many hours: every example on every 7-series board)';
+  const wf = l => `on:\n  workflow_dispatch:\n    inputs:\n      vivado:\n${l}\n        type: boolean\n`;
+  assert.deepEqual(plainScalarProblems(wf(bad)), [{ line: 5, text: bad.trim() }]);
+  for (const l of ['      - run: echo a: b', '      - name: a: b', '        run: echo done:', '    - a: b c: d', '      - echo a: b'])
+    assert.equal(plainScalarProblems(wf(l)).length, 1, l);
+  // what YAML accepts: quoted, ":" not followed by a space, a comment's, a block scalar's lines, a flow's, a key alone
+  for (const l of [bad.replace('description: ', "description: '") + "'", bad.replace('description: ', 'description: "') + '"',
+    '        run: echo a:b https://x.y/z', '        uses: actions/checkout@3d3c # v7: pinned', '        # a: b', '        env:',
+    '        run: |\n          echo a: b\n          x: y', '        description: >-\n          a: b', '        os: [ubuntu-latest, "a: b"]',
+    "        if: ${{ github.event_name == 'schedule' }}"])
+    assert.deepEqual(plainScalarProblems(wf(l)), [], l);
+});
+
+test('workflows: every YAML file GitHub reads parses with a real YAML parser (#9233)', { skip: !HAS_RUBY && 'no Ruby (its Psych is the parser; GitHub\'s runners have it)' }, () => {
+  const parse = f => spawnSync('ruby', ['-ryaml', '-e', 'YAML.load_file(ARGV[0])', f], { encoding: 'utf8' });
+  // (not dependabot.yml: Psych reads YAML 1.1, which refuses its flow lists' "version-update:semver-major", YAML 1.2's plain
+  // scalars, as Dependabot reads them)
+  for (const f of YAML_FILES.filter(f => !f.endsWith('dependabot.yml'))) assert.equal(parse(f).stderr, '', path.relative(ROOT, f));
+  // the parser refuses #9233's line
+  const tmp = fs.mkdtempSync(path.join(ROOT, 'test', '.yaml-'));
+  try {
+    const f = path.join(tmp, 'ise.yml');
+    fs.writeFileSync(f, 'on:\n  workflow_dispatch:\n    inputs:\n      vivado:\n        description: The Vivado tests too (many hours: every example)\n');
+    assert.match(parse(f).stderr, /mapping values are not allowed/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
 /** The jobs of a workflow: { name: [its lines] } (two-space keys under jobs:). */
