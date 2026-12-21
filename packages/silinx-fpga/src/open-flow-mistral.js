@@ -9,6 +9,7 @@ import { scriptSynthesis } from './synth-script.js';
 import { QSF } from './qsf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming } from './nextpnr-timing.js';
+import { mistralConstraints } from './mistral-constraints.js';
 import { MISTRAL_PARTS, MISTRAL_STEPS } from './open-flow-steps.js';
 export { MISTRAL_PARTS, MISTRAL_STEPS };
 
@@ -62,7 +63,10 @@ function mountMistral(ctx) {
     if (!model) throw new StepError(`${spec.device}: not a Cyclone V part of nextpnr-mistral here (the 5CEBA2 / A4, the 5CSEMA5 / A6 and their kin: Mistral's e50f and sx120f)`, [], 'Implement it with Intel Quartus Prime.');
     const t = now();
     const bits = portBits(netlistText(), top);
-    const read = constraints(), qsf = read && nextpnrNames(bitNames(read), bits);
+    // (what nextpnr-mistral does not apply said, a bus's assignments given to its bits, a clock of no port left out: #9310-#9314)
+    const read = constraints(), checked = read && mistralConstraints(nextpnrNames(bitNames(read), bits), bits, io.ucfName);
+    const qsf = checked?.model;
+    for (const w of checked?.warnings || []) log(`WARNING:Place - ${w}`);
     const pins = qsf?.assignments || {};
     for (const p of bits.map(b => b.name).filter(n => !pins[n]?.loc)) log(`WARNING:Place - the port ${p} has no pin (set_location_assignment in the QSF): nextpnr places it anywhere.`);
     const sdc = mistralSdc(qsf?.clocks || []);
@@ -90,9 +94,10 @@ function mountMistral(ctx) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-mistral):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const asked = (qsf?.clocks || []).map(c => c.net);
-    const fmax = Object.entries(r.fmax || {}).map(([clock, f]) => ({ clock: clockName(clock), achieved: +f.achieved.toFixed(2), constraint: +f.constraint.toFixed(2) }))
-      .map(f => ({ ...f, constraint: asked.includes(f.clock) ? f.constraint : null }));
+    // (each clock against its own period, not nextpnr's target, the fastest's: #9313)
+    const asked = new Map((qsf?.clocks || []).map(c => [c.net, +(1000 / c.period).toFixed(2)]));
+    const fmax = Object.entries(r.fmax || {}).map(([clock, f]) => ({ clock: clockName(clock), achieved: +f.achieved.toFixed(2) }))
+      .map(f => ({ ...f, constraint: asked.get(f.clock) ?? null }));
     for (const f of fmax) log(`Clock ${f.clock}: ${f.achieved} MHz (${f.constraint == null ? 'no constraint' : `${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked`})`);
     report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: fmax.every(f => f.constraint == null || f.achieved >= f.constraint) };
     timing.record(r, fmax);

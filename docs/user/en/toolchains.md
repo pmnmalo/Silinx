@@ -191,7 +191,10 @@ On the Cyclone V, an experimental family (#5377), it takes **the Terasic DE0-CV*
 Quartus Prime is the default): Yosys's `synth_intel_alm`, nextpnr-mistral (Project Mistral's database, about 65 MB, downloaded on
 its first use) to `build/<top>.rbf`, loaded into the FPGA by *Configure Target Device* through the board's USB-Blaster
 (#5379). Every example builds on the three boards with no warning, its clock at the board's 50 MHz; the multipliers are made
-of logic (nextpnr-mistral has no place for the DSP blocks yet) and no PLL is taken.
+of logic (nextpnr-mistral has no place for the DSP blocks yet) and no PLL is taken. Every pin is 3.3-V LVTTL with no weak
+pull-up: Place & Route warns of each QSF assignment that asks otherwise (an `IO_STANDARD`, a `WEAK_PULL_UP_RESISTOR ON`, a
+`CURRENT_STRENGTH_NEW`…, to a pin, a whole bus or a pattern), of a line it does not read and of a clock on a name the design
+does not have; each clock is judged against its own period.
 How its circuits compare with ISE's (size and speed on the open-source designs of the design corpus):
 [docs/QUALITY.md](../../QUALITY.md). How it is developed, and what may be shipped: [docs/OPEN-TOOLCHAIN.md](../../OPEN-TOOLCHAIN.md);
 what is planned: the [issues](https://github.com/pmnmalo/Silinx/issues).
