@@ -38,7 +38,7 @@ async function importZip(page) {
   await openImport(page);
   await page.setFiles(FILE, [file]);
   await page.fill('.dlg-overlay input[type=text]', 'Pic');
-  await page.eval(() => document.querySelector('.dlg-overlay .btn.primary').click());
+  await page.dialogButton('Import');
   await page.waitFor(() => window.Silinx.project?.name === 'Pic' && !document.querySelector('.dlg-overlay'), [], { timeout: 30000, what: 'the project imported' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.capture, window.Silinx.project.futureField, window.Silinx.project.trusted]), [CAPTURE, 3, false]);
 }
