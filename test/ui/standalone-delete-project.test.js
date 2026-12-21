@@ -80,9 +80,9 @@ uiTest('#9298 browser edition: an import over a project whose backup cannot be m
   await newProject(page, 'precious');
   const tree = await page.eval(() => window.Silinx.diskTree);
   assert.ok(tree.length > 0);
-  // (a file that is no zip: the import fails too, nothing would come back)
-  const bad = path.join(env.tmp, 'precious.zip');
-  await fs.writeFile(bad, 'no zip');
+  // (a .json that is no project: the import fails too, nothing would come back)
+  const bad = path.join(env.tmp, 'precious.json');
+  await fs.writeFile(bad, '{"format":"other"}');
   const replace = async () => {
     await openImport(page);
     await page.setFiles(FILE, [bad]);
