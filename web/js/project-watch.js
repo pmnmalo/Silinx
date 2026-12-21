@@ -144,7 +144,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
   if (ed && !gone && ed.getValue() === text) { if (d.dirty) { ed.markClean(); setDirty(d, false); } return; }
   // (a drawing whose file on disk is the text it last read or wrote: a change told late, its own or one it opened with;
   // not opened again from it, its edits since kept, #6707)
-  if (!ed && !gone && d.diskTag && d.diskTag() === textTag(text)) return;
+  if (!ed && !gone && (d.had === text || (d.diskTag && d.diskTag() === textTag(text)))) return;
   if (d.dirty || d._saving) {
     // (the version on the disk the user kept the editor's over already, told again by the watch: not asked twice, #9328)
     if (d._keptOver === text) { letGo(d); await keepEditors(d); return; }

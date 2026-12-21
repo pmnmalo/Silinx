@@ -91,7 +91,7 @@ export async function openExercise(path) {
   if (S.project?.name !== pj) return null;
   let ex;
   try { ex = JSON.parse(text); } catch (e) { uiLog(`ERROR: ${path} is not JSON (${e.message}): open it as a text file.`, 'err'); return null; }
-  return openDoc({ id, path, title: path.split('/').pop(), tooltip: path, icon: 'file', create: (el, doc) => mountExercise(el, doc, path, ex) });
+  return openDoc({ id, path, title: path.split('/').pop(), tooltip: path, icon: 'file', create: (el, doc) => { doc.had = text; return mountExercise(el, doc, path, ex); } });
 }
 
 const num = n => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ''));
@@ -240,7 +240,10 @@ function mountExercise(el, doc, path, ex) {
   root.dataset.ready = '1';
   return {
     exercise: () => ex, run,
-    save: async () => { await api.writeFile(name, path, `${JSON.stringify(ex, null, 2)}\n`); setDirty(doc, false); },
+    save: async (opts) => {
+      if (!await (await import('./docs-written.js')).saveText(doc, path, `${JSON.stringify(ex, null, 2)}\n`, opts)) return { refused: true };   // (#9329)
+      setDirty(doc, false);
+    },
     destroy: () => off(),
   };
 }

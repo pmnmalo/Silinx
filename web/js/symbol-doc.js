@@ -63,11 +63,11 @@ export async function openSymbol(path) {
         onMessage: (msg, warn) => uiLog(warn ? `WARNING: ${msg}` : msg, warn ? 'warn' : 'info'),
         onExit: () => closeDoc(d),   // (as the tab's ×: saved first, asked if it cannot be, #3943)
       });
-      d.symEditor = ed;
+      d.symEditor = ed; d.had = text;
       return {
-        save: async () => {
+        save: async (opts) => {
           const t = symbolText(ed.getSymbol());
-          await api.writeFile(S.project.name, path, t);
+          if (!await (await import('./docs-written.js')).saveText(d, path, t, opts)) return { refused: true };   // (#9329)
           designState.symbolFiles = { ...(designState.symbolFiles || {}), [path]: t };
           setDirty(d, false);
           await refreshSchematics();

@@ -15,13 +15,14 @@ export function followPinFile({ doc, file, text, reload }) {
   const onSaved = (e) => {
     const d = e.detail?.doc;
     if (!d || d === doc || doc.closed || !file() || d.id !== `file:${file()}` || !d.editor) return;
-    reload(d.editor.getValue());
+    doc.had = d.editor.getValue();
+    reload(doc.had);
     setDirty(doc, false);
   };
   addEventListener('silinx:doc-saved', onSaved);
   return {
-    openText: () => editorOf()?.getValue() ?? null,
-    doc: { fileOf: file, fileText: { getValue: text, setValue: reload, markClean: () => {} } },
+    openText: () => { const ed = editorOf(); if (ed) doc.had = ed.cleanText(); return ed?.getValue() ?? null; },   // (doc.had: its file's text, #9329)
+    doc: { fileOf: file, fileText: { getValue: text, setValue: t => { doc.had = t; reload(t); }, markClean: () => {} } },
     destroy: () => removeEventListener('silinx:doc-saved', onSaved),
   };
 }

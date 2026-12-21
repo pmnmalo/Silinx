@@ -13,7 +13,8 @@ import { noticed } from './project-watch.js';
 // (a document's file: its path, or a drawing's in its id, as app.js's docPath)
 const docPath = d => d.path || (/^(file|sch|asm|tt|fsm|pn|circ|regs):/.test(String(d.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
 
-/** A text editor's save (#9328): `text` written over the text its editor had only, as a bench's is (#5915). Changed on the
+/** A text editor's save (#9328), a drawing's, a symbol's, an exercise's and I/O Pin Planning's (#9329; `d.had`: its file's
+ *  text as last read or saved): `text` written over the text its editor had only, as a bench's is (#5915). Changed on the
  *  disk by another program and not told yet: not written, told now, which to keep asked (web/js/project-watch.js). keep: the
  *  user chose the editor's. Whether it was written. */
 export async function saveText(d, path, text, { keep = false } = {}) {
@@ -23,9 +24,9 @@ export async function saveText(d, path, text, { keep = false } = {}) {
     read: () => api.readFile(name, path).catch(e => { if (e.status === 404 || /^file '.*' not found$/.test(e.message)) return null; throw e; }),
     write: (t, opts) => api.writeFile(name, path, t, opts),
     own: () => api.ownTag?.(name, path) ?? null,
-    had: d.editor.cleanText(), text, keep,
+    had: d.editor ? d.editor.cleanText() : d.had ?? null, text, keep,
   });
-  if (found) noticed(name, path, found);
+  if (found) noticed(name, path, found); else if (!d.editor) d.had = text;
   return !found;
 }
 
