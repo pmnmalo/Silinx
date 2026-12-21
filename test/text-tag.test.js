@@ -57,8 +57,9 @@ test('#9328 the local server, its files read as a page reads them: a byte order 
   const app = await startApp();
   try {
     const url = '/projects/Bom/file?path=src%2Fa.vhd', at = path.join(P.projectDir('Bom'), 'src', 'a.vhd');
-    // (a page's read: decoded as fetch's text(), its byte order mark left out)
-    const read = async () => new TextDecoder().decode(await fs.readFile(at));
+    // (a page's read: what the server answers, decoded as fetch's text(), its byte order mark left out; one in Latin-1 with
+    // its accents, #9321)
+    const read = async () => new TextDecoder().decode(new TextEncoder().encode(await P.readFile('Bom', 'src/a.vhd')));
     const own = ownTexts();
     const write = async (t, { ifMatch }) => {
       const r = await app.call('PUT', url, t, ifMatch ? { 'If-Match': ifMatch } : {});
@@ -81,6 +82,13 @@ test('#9328 the local server, its files read as a page reads them: a byte order 
       assert.equal(await saveOver({ read, write, had, text: '-- mine\n' }), 'changed');
       assert.equal(await fs.readFile(at, 'utf8'), '\ufeff-- theirs\n');
     }
+    // (#9321: a Latin-1 file edited: no other writer's change, its bytes in Latin-1; one accent changed by another found)
+    await fs.writeFile(at, Buffer.from('-- caf\xe9\n', 'latin1'));
+    assert.equal(await saveOver({ read, write, had: '-- caf\xe9\n', text: '-- caf\xe9s\n' }), null);
+    assert.deepEqual(await fs.readFile(at), Buffer.from('-- caf\xe9s\n', 'latin1'));
+    await fs.writeFile(at, Buffer.from('-- caf\xe8s\n', 'latin1'));
+    assert.equal(await saveOver({ read, write, had: '-- caf\xe9s\n', text: '-- mine\n' }), 'changed');
+    assert.deepEqual(await fs.readFile(at), Buffer.from('-- caf\xe8s\n', 'latin1'));
   } finally { await app.close(); }
 });
 

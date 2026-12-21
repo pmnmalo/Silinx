@@ -56,7 +56,7 @@ import { registerWritten, renameEntries, deleteEntries } from '../../core/projec
 import { downgradeRefusal, migratingWrite, newerProjectRefusal } from '../../core/doc-format.js';
 import { versionField } from '../../core/doc-envelope.js';
 import { changedMeanwhile, textTag } from '../../core/text-tag.js';
-import { listed, revisions, sameText } from './folder-watch.js';
+import { listed, revisions, sameText, textOf } from './folder-watch.js';
 import { captureOf, migrateProject, olderProject, sameDescription, unknownFields } from '../../core/project-json.js';
 import { importedBytes } from '../../core/file-bytes.js';
 import { newDeviceFolder } from '../../core/import-source.js';
@@ -589,7 +589,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     },
     // (data: its text, or its bytes, as the local server's, #9291)
     writeFile: async (name, path, data, { ifMatch = null } = {}) => {
-      const text = typeof data === 'string' ? data : new TextDecoder().decode(data);
+      const text = typeof data === 'string' ? data : textOf(data);
       const p = await loaded(name);
       // written again: back in the project
       path = notDescriptor(await spelled(p, cleanPath(path)));
@@ -607,13 +607,13 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       // (a document's first save in a newer format: a version of the project as it was first, as the local server's,
       // #5906; its error never stops the save)
       if (beforeMigrate && migratingWrite(path, p.files[path] ?? null, text)) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
-      await S().writeFile(name, path, data, { over: known });
+      const { converted } = await S().writeFile(name, path, data, { over: known }) ?? {};
       const json = clone(p.json);
       // (its bench: its single device's settings kept in its silinx.json if the part that held them goes, as the server's, #7191)
       const left = path === BENCH_PATH ? (await deviceSettings()).leftSettings(p.files[BENCH_PATH] ?? null, text, p.json) : null;
       if (left) Object.assign(json, left);
       if (registerWritten(json, path) || left) await saveJson(name, json);   // (core/project-entries.js, as the server's, #4733)
-      return { ok: true, tag: textTag(text) };
+      return { ok: true, tag: textTag(text), ...(converted ? { converted } : {}) };
     },
     renameFile: async (name, from, to) => {
       const p = await loaded(name);

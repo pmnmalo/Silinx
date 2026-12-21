@@ -918,6 +918,15 @@ nothing is pulled. A file that a merge, its undo or a restore removes goes to th
 A file that is not UTF-8 text, in the project or in the contribution (a source in Latin-1), is not merged (#9316): the
 project's stays as it is, byte for byte, and the merge says so.
 
+**A source that is not UTF-8** (`core/file-bytes.js`; Latin-1, as ISE and older editors on Windows write it) is read with
+its accents, one character for each byte, and written back in the encoding it has (#9321, #9326): by an editor's save, by
+the commands that rewrite or copy a source (Rename Module, a signal's rename, Duplicate, Make Local Copy, another board's
+values in the top's generics) and by the MCP's tools (`write_file` and those of these commands), so that only what was
+changed changes. A character that its encoding does not have makes the whole file UTF-8, every accent kept, and the
+console (the MCP's result) says so, with the character. A new file is UTF-8, and so is one whose text has no accent left, or whose bytes would be read as another text in UTF-8.
+What Undo, a restore, a merge or a pull puts back is written as it was, byte for byte. The browser's own storage keeps
+text only, which has no encoding.
+
 **Undo and Redo of the project's commands** (`web/js/history.js`): a command that changes the project is one step. A
 file or a folder it renamed is renamed back by Undo, and again by Redo (#9289), never written again from its text, so
 that its bytes stay as they are; a folder that has got other files since leaves them where they are, and its own go
@@ -976,7 +985,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/rename-project | `{ to }` -> `{ name, message }`: Rename Project… (#4641; refused while a process of it runs or it is shared live) |
 | POST | /projects/:p/trust | Trust Project: the project from outside trusted (#2830; no MCP tool) -> the project json |
 | GET | /projects/:p/file?path=... | raw file text (`&bytes=1`: its bytes, a firmware's .elf, #5198) |
-| PUT | /projects/:p/file?path=... | write raw text body (or JSON `{ text }`; with `&bytes=1`, an `application/octet-stream` body's bytes as they are, #9291) -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655, its two writers, a board's node saved as it is placed and the editor's Save, one at a time, so neither takes the other's write for a change by another window, #7961; the System editor and `edit_system` that used it are gone, #6678, #6697) |
+| PUT | /projects/:p/file?path=... | write raw text body (or JSON `{ text }`; with `&bytes=1`, an `application/octet-stream` body's bytes as they are, #9291) -> `{ ok, tag }`, and `converted`, the character that made a file in Latin-1 UTF-8 (#9321); with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655, its two writers, a board's node saved as it is placed and the editor's Save, one at a time, so neither takes the other's write for a change by another window, #7961; the System editor and `edit_system` that used it are gone, #6678, #6697) |
 | POST | /projects/:p/rename | `{ from, to }` a file or folder renamed, its entries in the project -> the project json |
 | DELETE | /projects/:p/file?path=... | delete file (and remove from files list) -> `{ ok, trashed? }` (`&trash=1`: Delete File / Delete Folder, into the workspace's `.trash`, #3364) |
 | GET | /projects/:p/sources | `[{ path, lang, role, text }]` all HDL sources (for the in-browser compiler) |
