@@ -69,6 +69,7 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   'step-mxo2': () => import('./emulator-step-mxo2.js').then((m) => [m.stepMxo2Art, m.stepMxo2Places]),
   'machxo3-sk': () => import('./emulator-machxo3-sk.js').then((m) => [m.machxo3SkArt, m.machxo3SkPlaces]),
   'crosslink-nx-evn': () => import('./emulator-crosslink-nx-evn.js').then((m) => [m.crosslinkNxEvnArt, m.crosslinkNxEvnPlaces]),   // (#9212)
+  'certus-nx-versa': () => import('./emulator-certus-nx-versa.js').then((m) => [m.certusNxVersaArt, m.certusNxVersaPlaces]),
   tangnano9k: () => import('./emulator-tangnano9k.js').then((m) => [m.tangnano9kArt, m.tangnano9kPlaces]),
   tangnano20k: () => import('./emulator-tangnano20k.js').then((m) => [m.tangnano20kArt, m.tangnano20kPlaces]),   // (#6641)
   tangnano4k: () => import('./emulator-tangnano4k.js').then((m) => [m.tangnano4kArt, m.tangnano4kPlaces]),   // (#6961)

@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The examples on the Lattice Nexus's board (#9212): each example's PDC made from the CrossLink-NX Evaluation Board's pins (its
-// LEDs, switches and buttons on its Raspberry Pi header JP5, its display and UART on its Pmods; vga on the -vga board, its VGA
-// on PMOD0 and PMOD1), built by the Silinx toolchain to its .bit through nextpnr-nexus and prjoxide, the board's 12 MHz met,
-// every example with no warning.
+// The examples on the Lattice Nexus's boards (#9212): each example's PDC made from the board's pins (the CrossLink-NX Evaluation
+// Board's Raspberry Pi header JP5 and Pmods; the Certus-NX Versa's own switches, buttons and UART, its Pmods; vga on the -vga
+// boards, its VGA on PMOD0 and PMOD1), built by the Silinx toolchain to its .bit through nextpnr-nexus and prjoxide, the
+// board's clock (12 or 25 MHz) met, every example with no warning.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,18 +14,19 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-nexus-'));
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-// the board's device, its clock's period (12 MHz) and its bitstream's size (the LIFCL-40's, a block RAM's initial values adding
+// each board's device, its clock's period and its bitstream's size (the LIFCL-40's and the LFD2NX-40's, one die's, a block RAM's initial values adding
 // to it: stopwatch's and micro80's)
-const BOARD = { 'crosslink-nx-evn': { device: 'LIFCL-40-9BG400C', period: '83.333', mhz: 12, bit: 807832, bram: { 'stopwatch-fpga': 810415, 'micro80-fpga': 812998 } } };
+const BOARD = { 'crosslink-nx-evn': { device: 'LIFCL-40-9BG400C', period: '83.333', mhz: 12, bit: 807832, bram: { 'stopwatch-fpga': 810415, 'micro80-fpga': 812998 } },
+  'certus-nx-versa': { device: 'LFD2NX-40-8BG256C', period: '40', mhz: 25, bit: 807832, bram: { 'stopwatch-fpga': 810415, 'micro80-fpga': 812998 } } };
 
-test('the examples\' ports on the CrossLink-NX Evaluation Board: every one with a pin; vga on the -vga board', () => {
+test('the examples\' ports on the Nexus\'s boards: every one with a pin; vga on the -vga board', () => {
   for (const t0 of NEXUS_TARGETS) {
     for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, exampleBoard(name, t0)).unmatched, [], `${name} on ${t0.board}`);
     assert.deepEqual(exampleBoard('vga-fpga', t0), { ...t0, board: `${t0.board}-vga` });
   }
 });
 
-describe('the examples on the Lattice Nexus\'s board', { concurrency: 2 }, () => {
+describe('the examples on the Lattice Nexus\'s boards', { concurrency: 2 }, () => {
   for (const name of EXAMPLES) {
     for (const t of NEXUS_TARGETS.map(x => exampleBoard(name, x))) {
       test(`example ${name} on the ${targetName(t)}: a PDC from the board, the Silinx toolchain builds the .bit, no warning`, { timeout: 900000 }, async () => {

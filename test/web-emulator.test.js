@@ -17,6 +17,7 @@ const KITS = {
   icebreaker: { sw: 0, an: 0 }, ulx3s: { an: 0 }, 'step-mxo2': { led: 0, sw: 0, btn: 0, an: 0 }, 'step-mxo2-vga': { led: 0, sw: 0, btn: 0 },
   'machxo3-sk': { led: 0, sw: 0, btn: 0, an: 0 }, 'machxo3-sk-vga': { led: 0, sw: 0, btn: 0 },
   'crosslink-nx-evn': { led: 0, sw: 0, btn: 0, an: 0 }, 'crosslink-nx-evn-vga': { led: 0, sw: 0, btn: 0 },
+  'certus-nx-versa': { led: 0, sw: 4, an: 0 }, 'certus-nx-versa-vga': { led: 0, sw: 4 },   // (SW4..SW7 on PMOD1, #9212)
   tangnano9k: { led: 0, sw: 0, btn: 0, an: 0 }, 'tangnano9k-vga': { led: 0, sw: 0, btn: 0 },
   tangnano20k: { led: 0, sw: 0, btn: 2, an: 0 }, tangnano4k: { led: 0, sw: 0, btn: 2, an: 0 }, 'tangnano4k-vga': { led: 0, sw: 0, btn: 2 },
   tangnano1k: { led: 0, sw: 0, btn: 2, an: 0 }, 'tangnano1k-vga': { sw: 0, btn: 2 },

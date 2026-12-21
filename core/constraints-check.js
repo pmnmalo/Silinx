@@ -50,13 +50,13 @@ export const PIN_ATTRS = {
 /** A device's: its format's attributes. */
 export const pinAttrsOf = device => PIN_ATTRS[constraintsFormatOf(device)];
 
-/** The voltage of an I/O standard (LVCMOS18: 1.8, SSTL135_I: 1.35; Quartus's 3.3-V LVTTL, 2.5 V: 3.3, 2.5), null for one with no
+/** The voltage of an I/O standard (LVCMOS18, LVCMOS18H: 1.8, SSTL135_I: 1.35; Quartus's 3.3-V LVTTL, 2.5 V: 3.3, 2.5), null for one with no
  *  single voltage (LVDS, SB_LVCMOS). */
 export function standardVolts(std) {
   const s = String(std || '').toUpperCase();
   let m = /^(\d\.\d+)[- ]V(?: |$)/.exec(s);
   if (m) return +m[1];
-  m = /^(?:LVCMOS|LVTTL)(\d)(\d)D?$/.exec(s);
+  m = /^(?:LVCMOS|LVTTL)(\d)(\d)[DH]?$/.exec(s);
   if (m) return +`${m[1]}.${m[2]}`;
   if (s === 'LVTTL') return 3.3;
   m = /^(?:SSTL|HSTL|HSUL)(\d)(\d+)D?(?:_|$)/.exec(s);

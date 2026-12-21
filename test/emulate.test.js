@@ -411,6 +411,28 @@ end rtl;`;
   }
 });
 
+test('#9212 the Certus-NX Versa: its own digit (hex0) after the breadboard display\'s four, each shown alone by its own ports', () => {
+  const board = BOARDS.find((b) => b.id === 'certus-nx-versa'), res = (n) => board.resources.find((r) => r.name === n);
+  const run = (ports, body, names) => {
+    const d = elaborate(compile([{ path: 'top.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity top is port(clk : in std_logic; ${ports}); end top;
+architecture rtl of top is begin ${body} end rtl;` }]), 'top');
+    const assignments = { clk: { loc: 'F16' } };
+    for (const n of names) res(n).pins.forEach((p, i) => { assignments[`${n}<${i}>`] = { loc: p }; });
+    const w = boardWiring({ ports: d.top.ports, assignments, board }), sim = new Simulator(d);
+    sim.run(1000);
+    for (const s of d.signals) s.wave = { t: [sim.now], v: [s.val] };
+    sim.run(101000);
+    return boardOutputs(w, 1000, sim.now).digits;
+  };
+  // (its "1" and its point, active low: the board's fifth digit; the display's four not there)
+  const own = run('hex0 : out std_logic_vector(7 downto 0)', 'hex0 <= "01111001";', ['hex0']);
+  assert.deepEqual([own.length, Object.keys(own), own[4]], [5, ['4'], { seg: [0, 1, 1, 0, 0, 0, 0], dp: 1 }]);
+  // (a multiplexed display's AN0 lit: its own digit stays dark)
+  const mux = run('seg : out std_logic_vector(6 downto 0); an : out std_logic_vector(3 downto 0)', 'seg <= "1111001"; an <= "1110";', ['seg', 'an']);
+  assert.deepEqual([mux[0].seg, mux[4]], [[0, 1, 1, 0, 0, 0, 0], undefined]);
+});
+
 test('HD44780 on the DE2-115: lcd_d\'s 8 bits are DB0..DB7 (one transfer a byte); the S3E\'s 4 are DB4..DB7', async () => {
   const { lcdState, lcdFeed, outputWatch } = await import('../core/emulate.js');
   const src = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;

@@ -189,7 +189,8 @@ export function boardOutputs(wiring, t0, t1, prev = null) {
 
 const onLevel = (b) => (b.res.extra?.activeLow ? 0 : 1);
 // the output bits of the board's LEDs and display: { leds: [b], segs, dps, ans, ofAn, hexes } (by resource index; an LED by its
-// number among the board's LEDs, ledNumbers; hexes[n][j]: HEXn's segment j, a..g, then its decimal point, #6762); segs[d]
+// number among the board's LEDs, ledNumbers; hexes[n][j]: HEXn's segment j, a..g, then its decimal point, #6762, n
+// after its extra.digit0 where the board's display has the first digits, the Certus-NX Versa's, #9212); segs[d]
 // and dps[d] a display's, d 1 a second display's (seg_d1, dp_d1), its digits from its an_d1's extra.digit0 on, ofAn[k] the
 // display of digit k (#6643)
 const displayOf = (b) => (/_d1$/.test(b.res.name) ? 1 : 0);
@@ -201,7 +202,7 @@ function displayBits(wiring) {
     else if (b.kind === 'seg') segs[displayOf(b)][b.idx] = b;
     else if (b.kind === 'dp') dps[displayOf(b)][b.idx] = b;
     else if (b.kind === 'an') { const k = b.idx + (displayOf(b) ? b.res.extra?.digit0 ?? 0 : 0); ans[k] = b; ofAn[k] = displayOf(b); }
-    else if (b.kind === 'hex') (hexes[+b.res.name.slice(3)] ??= [])[b.idx] = b;
+    else if (b.kind === 'hex') (hexes[+b.res.name.slice(3) + (b.res.extra?.digit0 ?? 0)] ??= [])[b.idx] = b;
   }
   return { leds, segs, dps, ans, ofAn, hexes };
 }

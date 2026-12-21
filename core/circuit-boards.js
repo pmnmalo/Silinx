@@ -97,6 +97,8 @@ export const BOARD_ART = {
   // (#9212: the CrossLink-NX Evaluation Board, about 150 x 108 mm a 7 pixels; its pin 1 JP5's 1, the top of its left edge's
   // Raspberry Pi header, its Pmods 56 pitches right of it on its right edge)
   'crosslink-nx-evn': { w: 1050, h: 756, pitch: 17.78, pin1: [28, 300] },
+  // (#9212: the Certus-NX Versa, its card about 168 x 99 mm a 7 pixels; its pin 1 J8's 1, the left of its top edge's Pmods)
+  'certus-nx-versa': { w: 1200, h: 788, pitch: 17.78, pin1: [246, 91] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
   icebreaker: { w: 1010, h: 493, pitch: 31, pin1: [98, 50] },
   // (#6748: the GateMate Evaluation Board, 160 x 100 mm a 7 pixels; its pin 1 J17A's 1, the inner row of its top edge's
@@ -442,6 +444,10 @@ export const STEP_P2 = [['GND'], ['SDA', 'B8'], ['SCL', 'C8'], ['14', 'A10'], ['
 export const MACHXO3_J6 = ['', '', 'T12', 'T14', 'R11', 'R13', 'T11', 'M11', 'P11', 'N10', '', '', 'T10', 'P10', 'R9', 'R10', 'T9', 'N9', 'P9', 'M8', '', '', 'T8', 'L8', 'P8', 'M6', 'R7', 'R8'];
 export const MACHXO3_J8 = ['', '', 'H6', 'N3', 'M2', 'M1', 'L2', 'L1', 'L3', 'L5', '', '', 'K4', 'J1', 'K1', 'J2'];
 
+/** The Certus-NX Versa's Pmods PMOD2, PMOD0 and PMOD1 (J8, J5, J6, FPGA-EB-02032: pins 1–4, 7–10), left to right along its
+ *  top edge, 0.9 inch apart, each its pin 1's column (#9212). */
+const VERSA_PMODS = [['J8', ['H1', 'H2', 'N1', 'K5', 'N2', 'L3', 'M3', 'L5'], 0], ['J5', ['J11', 'J12', 'K11', 'K12', 'C8', 'C7', 'B7', 'A7'], 9], ['J6', ['A6', 'B6', 'B5', 'A5', 'A4', 'B4', 'C4', 'C5'], 18]];
+
 /** The CrossLink-NX Evaluation Board's Raspberry Pi header JP5, pin 1 first (FPGA-EB-02028 Table 8.3: its GPIOs in bank 6),
  *  and its Pmods PMOD0..PMOD2 (J17..J19, Table 8.6: pins 1–4, 7–10), each its pin 1's row on the right edge (#9212). */
 const NEXUS_JP5 = ['3V3', '5V', 'L6', '5V', 'L5', 'GND', 'M3', 'M2', 'GND', 'L1', 'L2', 'R2', 'R1', 'GND', 'P2', 'P1', '3V3', 'K7', 'N4', 'GND', 'K6', 'K5', 'N7', 'P6', 'GND', 'N5',
@@ -562,6 +568,9 @@ const icestickPmod = () => [0, 1].flatMap((c) => [0, 1, 2, 3, 4, 5].map((i) => [
 const icestick = () => kitBoard('icestick', 'Lattice iCEstick', [...icestickRow('J1', ICESTICK_J1, 0), ...icestickRow('J3', ICESTICK_J3, 9), ...icestickPmod()]);
 // (its VGA on a breadboard, wired to J2 and J3: the board's pins all its, drawn as the iCEstick's)
 const icestickVga = () => ({ ...icestick(), type: 'fpga-icestick-vga', title: 'Lattice iCEstick + VGA', board: 'icestick-vga', art: 'icestick' });
+// Pmods along a board's top edge ([name, its balls, its pin 1's column]), pins 1–6 on the inner row, 7–12 on the row over it
+const topPmods = (list) => list.flatMap(([J, locs, dx]) =>
+  [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])));
 const KIT_BOARDS = [
   kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
@@ -574,6 +583,7 @@ const KIT_BOARDS = [
   kitBoard('crosslink-nx-evn', 'Lattice CrossLink-NX Evaluation Board', [...NEXUS_JP5.map((loc, i) => [`JP5_${i + 1}`, i % 2, Math.floor(i / 2), loc]),
     ...NEXUS_PMODS.flatMap(([J, locs, dy]) => [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx: 56, dy, dir: 'v' }, row, i),
       i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))]),
+  kitBoard('certus-nx-versa', 'Lattice Certus-NX Versa Evaluation Board', topPmods(VERSA_PMODS)),   // (#9212)
   kitBoard('tangnano9k', 'Sipeed Tang Nano 9K', [[TANG_J7, 'J7', 0], [TANG_J6, 'J6', 9]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
   // (#6641: J5 along its top edge, J6 along its bottom edge, pin 1 of each at the USB-C's end)
   kitBoard('tangnano20k', 'Sipeed Tang Nano 20K', [[TANG20K_J5, 'J5', 0], [TANG20K_J6, 'J6', 8]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
@@ -585,8 +595,7 @@ const KIT_BOARDS = [
   kitBoard('tangnano1k', 'Sipeed Tang Nano 1K', [[TANG1K_P5, 'P5', 0], [TANG1K_P4, 'P4', 7]].flatMap(([row, P, dy]) => row.map((p, j) => [`${P}_${j + 1}`, -j || 0, dy, p]))),
   // (#6748: J17A and J17B along its top edge, 0.9 inch apart, pins 1–6 on the inner row, 7–12 on the row over it; their
   // VPMOD at 3.3 V, its jumper JP14's place for a Pmod)
-  kitBoard('gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board', [[GATEMATE_J17A, 'J17A', 0], [GATEMATE_J17B, 'J17B', PMOD_W]].flatMap(([locs, J, dx]) =>
-    [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
+  kitBoard('gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board', topPmods([['J17A', GATEMATE_J17A, 0], ['J17B', GATEMATE_J17B, PMOD_W]])),
   // (#6755: the DE10-Lite's JP1 along its top edge, its odd pins on the inner row, and its Arduino header; the DE0-CV's JP1
   // and JP2 upright on its right, their odd pins on the left column; the DE0-Nano's JP1 along its top edge and JP2 along its
   // bottom edge, their odd pins on the inner rows, and JP3 upright on its right edge)
@@ -641,6 +650,8 @@ const VGA_BOARDS = [
   ['machxo3-sk-vga', 'machxo3-sk', { x0: -6, x1: -1, y0: 2, y1: 3 }, 'VGA'],   // (J8_3..J8_14)
   ['tangnano9k-vga', 'tangnano9k', { x0: 0, x1: 9, y0: 0, y1: 0 }, 'VGA'],
   ['crosslink-nx-evn-vga', 'crosslink-nx-evn', { x0: 55, x1: 56, y0: -8, y1: 5 }, 'VGA'],   // (its VGA board over PMOD0 and PMOD1, #9212)   // (J7_1..J7_10)
+  // (its VGA over PMOD0 and PMOD1's pins 1–6: PMOD1's 7..10 the examples' switches SW4..SW7, #9212)
+  ['certus-nx-versa-vga', 'certus-nx-versa', [{ x0: 9, x1: 14, y0: -1, y1: 0 }, { x0: 18, x1: 23, y0: 0, y1: 0 }], 'VGA'],
   ['gatemate-evb-vga', 'gatemate-evb', { x0: 0, x1: 14, y0: -1, y1: 0 }, 'VGA'],   // (its VGA board over both Pmods, J17A and J17B, #6760)
   ['orangecrab-vga', 'orangecrab', { x0: 4, x1: 13, y0: 0, y1: 0 }, 'VGA'],   // (J2's A0..A5, SCK, MOSI, MISO and 0, #6893)
   // (#6902: Pmod 2's pins 7..10 and Pmod 3; J6's pins 7..10 and J3's 1..6)

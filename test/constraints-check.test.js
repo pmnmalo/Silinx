@@ -29,7 +29,7 @@ test('a package\'s pins: a QFN\'s numbered, a BGA\'s balls; another form not che
 });
 
 test('the voltages of the I/O standards', () => {
-  assert.deepEqual(['LVCMOS33', 'LVCMOS18', 'lvcmos25', 'LVTTL33', 'LVTTL', 'SSTL135_I', 'SSTL18_II', 'HSUL12', 'LVCMOS33D'].map(standardVolts), [3.3, 1.8, 2.5, 3.3, 3.3, 1.35, 1.8, 1.2, 3.3]);
+  assert.deepEqual(['LVCMOS33', 'LVCMOS18', 'lvcmos25', 'LVTTL33', 'LVTTL', 'SSTL135_I', 'SSTL18_II', 'HSUL12', 'LVCMOS33D', 'LVCMOS18H', 'LVCMOS15H'].map(standardVolts), [3.3, 1.8, 2.5, 3.3, 3.3, 1.35, 1.8, 1.2, 3.3, 1.8, 1.5]);
   assert.deepEqual(['LVDS', 'SB_LVCMOS', '', undefined].map(standardVolts), [null, null, null, null]);
 });
 

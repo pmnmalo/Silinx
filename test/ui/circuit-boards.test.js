@@ -45,6 +45,7 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
     ['fpga-papilio-one', 'Gadget Factory Papilio One: click it, then the drawing (Esc: done)'],
     ['fpga-icebreaker', '1BitSquared iCEBreaker: click it, then the drawing (Esc: done)'], ['fpga-ulx3s', 'Radiona ULX3S: click it, then the drawing (Esc: done)'],
     ['fpga-step-mxo2', 'STEP-MXO2 V1.1: click it, then the drawing (Esc: done)'], ['fpga-machxo3-sk', 'Lattice MachXO3LF Starter Kit: click it, then the drawing (Esc: done)'],
+    ['fpga-crosslink-nx-evn', 'Lattice CrossLink-NX Evaluation Board: click it, then the drawing (Esc: done)'], ['fpga-certus-nx-versa', 'Lattice Certus-NX Versa Evaluation Board: click it, then the drawing (Esc: done)'],   // (#9212)
     ['fpga-tangnano9k', 'Sipeed Tang Nano 9K: click it, then the drawing (Esc: done)'], ['fpga-tangnano20k', 'Sipeed Tang Nano 20K: click it, then the drawing (Esc: done)'], ['fpga-tangnano4k', 'Sipeed Tang Nano 4K: click it, then the drawing (Esc: done)'], ['fpga-tangnano1k', 'Sipeed Tang Nano 1K: click it, then the drawing (Esc: done)'],   // (the Tang Nano 20K, #6641)
     ['fpga-gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board: click it, then the drawing (Esc: done)'],
     ['fpga-de10-lite', 'Terasic DE10-Lite: click it, then the drawing (Esc: done)'], ['fpga-de0-cv', 'Terasic DE0-CV: click it, then the drawing (Esc: done)'],
@@ -58,6 +59,7 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
     ['fpga-icebreaker-vga', '1BitSquared iCEBreaker + PmodVGA: click it, then the drawing (Esc: done)'], ['fpga-ulx3s-vga', 'Radiona ULX3S + VGA: click it, then the drawing (Esc: done)'],
     ['fpga-step-mxo2-vga', 'STEP-MXO2 V1.1 + VGA: click it, then the drawing (Esc: done)'], ['fpga-machxo3-sk-vga', 'Lattice MachXO3LF Starter Kit + VGA: click it, then the drawing (Esc: done)'],
     ['fpga-tangnano9k-vga', 'Sipeed Tang Nano 9K + VGA: click it, then the drawing (Esc: done)'],
+    ['fpga-crosslink-nx-evn-vga', 'Lattice CrossLink-NX Evaluation Board + VGA: click it, then the drawing (Esc: done)'], ['fpga-certus-nx-versa-vga', 'Lattice Certus-NX Versa Evaluation Board + VGA: click it, then the drawing (Esc: done)'],
     ['fpga-gatemate-evb-vga', 'Cologne Chip GateMate FPGA Evaluation Board + VGA: click it, then the drawing (Esc: done)'],
     ['fpga-orangecrab-vga', 'GsD OrangeCrab + VGA: click it, then the drawing (Esc: done)'],
     ['fpga-tangprimer20k-vga', 'Sipeed Tang Primer 20K + VGA: click it, then the drawing (Esc: done)'], ['fpga-tangprimer25k-vga', 'Sipeed Tang Primer 25K + VGA: click it, then the drawing (Esc: done)'], ['fpga-tangnano4k-vga', 'Sipeed Tang Nano 4K + VGA: click it, then the drawing (Esc: done)'], ['fpga-tangnano1k-vga', 'Sipeed Tang Nano 1K + VGA: click it, then the drawing (Esc: done)'],
