@@ -9,4 +9,6 @@ In detail:
   LaunchPads' examples (a file a LaunchPad); their helpers in shared modules (`examples-cyclone5-lib.mjs`,
   `examples-sv-basys2-lib.mjs`, `processor-examples-msp430-lib.mjs`). The Arty Z7-20's second part checks its own
   examples' cells. The Cyclone V's, the SystemVerilog examples' and the Mimas V2's builds join `HEAVY`, with every heavy
-  file's parts, the heavy share back above 40 %.
+  file's parts, the heavy share back above 40 %. `ecp5-netlist-micro80.test.js`, one
+  test of 16 minutes (micro80's ECP5 netlist simulated), cannot be split: `test-shard.test.js` exempts it by name for now,
+  #9262 to make it shorter.
