@@ -39,17 +39,23 @@ export const CLOCKING_PT = {
   'Output': 'Saída', 'Port': 'Porto', 'Asked (MHz)': 'Pedida (MHz)', 'Phase (°)': 'Fase (°)', 'Frequency': 'Frequência', 'Made as': 'Feita como',
   'Reachable near it': 'Alcançáveis perto', 'Ask for this frequency': 'Pedir esta frequência',
   // messages
-  'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (Design Properties).':
-    'O Assistente de Relógio faz um DCM para o Spartan-3E, uma PLL para o Spartan-6 e para o Gowin GW5A-25A: escolha um deles como dispositivo alvo (Propriedades do Desenho).',
+  'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (Design Properties).':
+    'O Assistente de Relógio faz um DCM para o Spartan-3E, uma PLL para o Spartan-6, para o Gowin GW5A-25A e para o Cyclone V 5CSEBA6 (o da DE10-Nano): escolha um deles como dispositivo alvo (Propriedades do Desenho).',
   'This device has no PLL.': 'Este dispositivo não tem PLL.', 'This device has no DCM.': 'Este dispositivo não tem DCM.',
   'Enter the input clock frequency.': 'Indique a frequência do relógio de entrada.', 'Choose at least one output.': 'Escolha pelo menos uma saída.',
   'Enter the frequency of CLKFX.': 'Indique a frequência de CLKFX.', 'Enter the frequency of CLKDV.': 'Indique a frequência de CLKDV.',
   'The phase shift is from -255 to 255 (256ths of the period).': 'O desfasamento vai de -255 a 255 (256 avos do período).',
   'Two ports have the same name.': 'Dois portos têm o mesmo nome.', 'A PLL has 6 outputs.': 'Uma PLL tem 6 saídas.', 'A PLL has 7 outputs.': 'Uma PLL tem 7 saídas.',
+  'A PLL has 9 outputs.': 'Uma PLL tem 9 saídas.',
   // the Gowin GW5A's PLLA (#7041)
   'The wizard writes a module with a PLL of the Gowin GW5A (PLLA) for the frequencies you ask, its outputs on the clock network.':
     'O assistente escreve um módulo com uma PLL do Gowin GW5A (PLLA) para as frequências que pedir, as saídas na rede de relógio.',
   'The timing checks each output at its own frequency.': 'A temporização verifica cada saída à sua própria frequência.',
+  // the Cyclone V's altera_pll (#9219)
+  'The wizard writes a module with a PLL of the Cyclone V (altera_pll, Quartus Prime\'s generic PLL) for the frequencies you ask, its outputs on global clock buffers.':
+    'O assistente escreve um módulo com uma PLL do Cyclone V (altera_pll, a PLL genérica do Quartus Prime) para as frequências que pedir, as saídas em buffers globais de relógio.',
+  'Fractional-N: no whole multiplier makes these frequencies, a fractional one does.':
+    'N fracionário: nenhum multiplicador inteiro faz estas frequências, um fracionário faz.',
 };
 
 export const CLOCKING_PT_PATTERNS = [
@@ -71,4 +77,9 @@ export const CLOCKING_PT_PATTERNS = [
   [re(`(\\w+) \\(${N} MHz\\) is out of the PLL's output range, ${N} to ${N} MHz\\.`), '$1 ($2 MHz) está fora da gama de saída da PLL, $3 a $4 MHz.'],
   [re(`No VCO frequency \\(${N} to ${N} MHz\\) can be made from ${N} MHz\\.`), 'Nenhuma frequência do VCO ($1 a $2 MHz) pode ser feita a partir de $3 MHz.'],
   [/^Enter the frequency of (\w+)\.$/, 'Indique a frequência de $1.'],
+  // (the Cyclone V's altera_pll, #9219)
+  [re(`No VCO frequency \\(${N} to ${N} MHz\\) makes every output within Quartus Prime's tolerance of the one asked: choose others near them\\.`),
+    'Nenhuma frequência do VCO ($1 a $2 MHz) faz todas as saídas dentro da tolerância do Quartus Prime em relação às pedidas: escolha outras perto delas.'],
+  [re(`Quartus Prime's settings for these frequencies were not measured \\(the VCO at ${N} MHz\\): choose others near them\\.`),
+    'As definições do Quartus Prime para estas frequências não foram medidas (o VCO a $1 MHz): escolha outras perto delas.'],
 ];

@@ -1,7 +1,8 @@
 // The MCP server on the Intel (Altera) boards (#5376, #2674: what the interface does): list_devices marks the experimental
 // families and their boards (Intel Quartus Prime's flow, #5378), new_project and set_design_properties make the constraints a QSF
 // and the synthesis tool Quartus, new_source and pin_planning write QSF, check_constraints checks it, and the processes of
-// a project made through the MCP server wait for its trust as the interface's; every result's text.
+// a project made through the MCP server wait for its trust as the interface's; clock_manager makes the DE10-Nano's altera_pll
+// (#9219); every result's text.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -140,4 +141,33 @@ test('#6876 set_design_properties takes an Intel part\'s ordering code (its pack
   const c = await ok('circuit_parts', { type: 'chip:5ceba4-f23' });
   assert.match(c.text, /^chip:5ceba4-f23: 5CEBA4 F23; pins 1 PIN_A1 nc, 2 PIN_A2 nc, /);
   assert.match(c.text, /, 484 PIN_AB22 nc/);
+});
+
+test('#9219 clock_manager on the DE10-Nano: the Cyclone V\'s altera_pll, its outputs from one VCO, fractional-N when needed; made again by edit; its refusals', async () => {
+  await ok('new_project', { name: 'pll', board: 'de10-nano' });
+  const r = await ok('clock_manager', { project: 'pll', language: 'verilog', reset: '', outputs: [{ port: 'clk100', mhz: 100 }, { port: 'clk25', mhz: 25 }] });
+  assert.equal(r.text, 'Clocking Wizard: created de10_nano/src/clkgen.v, the module clkgen: clk100 100 MHz, clk25 25 MHz.\n'
+    + 'VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (its range 300 to 1600 MHz).');
+  assert.equal(r.data.primitive, 'altera_pll');
+  assert.deepEqual(r.data.outputs.map(o => [o.pin, o.port, o.mhz]), [['outclk[0]', 'clk100', 100], ['outclk[1]', 'clk25', 25]]);
+  const text = fs.readFileSync(path.join(P.projectDir('pll'), r.data.path), 'utf8');
+  const { clockModule, readWizardSpec } = await import('../core/clocking.js');
+  assert.equal(clockModule(readWizardSpec(text)).code, text);
+  assert.match(text, /^  altera_pll #\($/m);
+  assert.match(text, /^    \.rst    \(1'b0\),$/m);
+  // (made again: VGA's pixel clock, fractional-N)
+  const e = await ok('clock_manager', { project: 'pll', edit: r.data.path, outputs: [{ port: 'pixel', mhz: 25.175 }] });
+  assert.equal(e.text, 'Clocking Wizard: wrote again de10_nano/src/clkgen.v, the module clkgen: pixel 25.175 MHz.\n'
+    + 'VCO: 50.000 MHz / 1 x 8.056000 = 402.800 MHz (its range 300 to 1600 MHz).\nFractional-N: no whole multiplier makes these frequencies, a fractional one does.');
+  assert.match(fs.readFileSync(path.join(P.projectDir('pll'), r.data.path), 'utf8'), /^    \.fractional_vco_multiplier \("true"\),$/m);
+  const no = (args, msg) => fails('clock_manager', { project: 'pll', ...args }, msg);
+  await no({ name: 'k1', ibufg: true }, 'ibufg: the Xilinx devices\' (the Cyclone V\'s altera_pll takes its input as it comes)');
+  await no({ name: 'k2', outputs: [{ port: 'a', mhz: 100, phase: 90 }] }, 'outputs: the Cyclone V\'s altera_pll takes { port, mhz } (no pin, no phase)');
+  await no({ name: 'k3', outputs: [{ port: 'a', mhz: 600 }] }, 'a (600.000 MHz) is out of the PLL\'s output range, 0.586 to 550 MHz.');
+  await no({ name: 'k4', outputs: Array.from({ length: 10 }, (_, i) => ({ port: `o${i}`, mhz: 50 })) }, 'A PLL has 9 outputs.');
+  // the DE0-CV's and the DE1-SoC's parts: not yet (their PLL settings not checked against Quartus's)
+  for (const board of ['de0-cv', 'de1-soc']) {
+    await ok('new_project', { name: `p-${board}`, board });
+    await no({ project: `p-${board}` }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (set_design_properties).');
+  }
 });

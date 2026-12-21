@@ -80,6 +80,9 @@ function describe(d) {
 const PORTED = [
   { name: 'light8080', version: '57163bc', ported: true, license: 'LGPL-2.1', url: 'https://github.com/jaruiz/light8080',
     note: 'examples/micro80-fpga/src/light8080.vhdl and light8080_ucode_pkg.vhdl, the processor of the micro80 example, are its files as they are.' },
+  // the Clocking Wizard's Cyclone V PLL (#9219): DeanoC's solver of Quartus Prime's settings, in nextpnr-mistral too
+  { name: 'nextpnr-mistral-pll-solver', version: '1656e47', pin: 'commit', ported: true, license: 'ISC', url: 'https://github.com/DeanoC/nextpnr', standalone: true,
+    note: 'core/pll-solver-intel.js (the Cyclone V\'s PLL settings, as Quartus Prime 17.0.2 chooses them) is a JavaScript port of its mistral/pll_solver.h; test/fixtures/pll-intel-cases.txt is its test cases (mistral/tests/pll/cases.txt).' },
   { name: 'adepttool', version: 'ported', ported: true, license: 'MIT', url: 'https://github.com/mwkmwkmwk/adepttool', standalone: true,
     note: 'core/adept.js (the Digilent Adept USB programmer over WebUSB) is a JavaScript port of its USB and JTAG code.' },
   // the ATmega328P's names for the AVR assembler (#5933), made from avr-libc's device header

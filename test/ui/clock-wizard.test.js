@@ -3,7 +3,8 @@
 // module written (the generator's own output, compiling and elaborating with no warning), shown in the Design pane
 // with the wizard as its base, reopened by its badge, by a double-click and by its process with its settings, and
 // written again; a module changed by hand said so. On a Nexys3 project (Spartan-6): a PLL module in Verilog. On a Tang Primer
-// 25K project (#7041): a PLLA module (seven outputs, no IBUFG, no phase). Another
+// 25K project (#7041): a PLLA module (seven outputs, no IBUFG, no phase); on a DE10-Nano project (#9219): an altera_pll
+// module (nine outputs, no IBUFG, no phase, fractional-N). Another
 // family refused. Every page in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +31,7 @@ const next = async (page, title) => {
   if (title) await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [title], { what: `wizard page ${title}` });
 };
 const errText = (page) => page.eval(() => document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent);
-const cell = (page, cls, pin) => page.eval((c, p) => document.querySelector(`.dlg-overlay .${c}[data-pin=${p}]`)?.textContent ?? null, cls, pin);
+const cell = (page, cls, pin) => page.eval((c, p) => document.querySelector(`.dlg-overlay .${c}[data-pin="${p}"]`)?.textContent ?? null, cls, pin);
 const hierRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.badge'))
   .map((r) => `${r.querySelector('.lbl').textContent} ${[...r.querySelectorAll('.badge')].map((b) => `[${b.textContent}${b.classList.contains('base') ? '*' : ''}]`).join(' ')}`));
 // a module compiled and elaborated with the UNISIM models: its errors and warnings
@@ -245,6 +246,74 @@ uiTest('#7041 Clocking Wizard on the Tang Primer 25K (Gowin GW5A-25A): a PLLA mo
     await setLang('pt');
     const pt = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
     for (const x of untranslated(en, pt, [/^(CLK|clk|rst|locked|src)/])) missing.push(`${what}: ${x}`);
+    await setLang('en');
+  }
+  assert.deepEqual(missing, []);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+}, { timeout: 120000 });
+
+uiTest('#9219 Clocking Wizard on the DE10-Nano (Cyclone V 5CSEBA6): an altera_pll module, nine outputs from one VCO, no IBUFG, no phase, fractional-N; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'CwCv', board: 'de10-nano' });
+  await page.openProject('CwCv');
+  await openClockWizard(page);
+  assert.equal(await pageTitle(page), 'Input Clock');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-count').textContent), 'PLLs on this device: 6');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-fin').value), '50');
+  assert.deepEqual(await page.eval(() => ['.cw-ibufg', '.cw-div2', '.cw-phase'].map((c) => document.querySelector(`.dlg-overlay ${c}`)?.isConnected ?? false)), [false, false, false]);
+  await next(page, 'Output Clocks');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .cw-on')].map((c) => `${c.dataset.pin}${c.checked ? '*' : ''}`)),
+    ['outclk[0]*', ...Array.from({ length: 8 }, (_, i) => `outclk[${i + 1}]`)]);
+  assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .cw-ph').length), 0);
+  await page.fill('.dlg-overlay .cw-mhz[data-pin="outclk[0]"]', '100');
+  await page.fill('.dlg-overlay .cw-on[data-pin="outclk[1]"]', true);
+  await page.fill('.dlg-overlay .cw-mhz[data-pin="outclk[1]"]', '25');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .cw-note[data-pin="outclk[1]"]').textContent === 'VCO / 12');
+  assert.equal(await cell(page, 'cw-actual', 'outclk[0]'), '100 MHz (10 ns)');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-vco').textContent), 'VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (its range 300 to 1600 MHz).');
+  await page.fill('.dlg-overlay .cw-mhz[data-pin="outclk[1]"]', '600');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => /output range/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
+  assert.equal(await errText(page), 'clk_out1 (600.000 MHz) is out of the PLL\'s output range, 0.586 to 550 MHz.');
+  // (VGA's pixel clock with 100 MHz: no VCO makes both within Quartus's tolerance; with twice it, fractional-N)
+  await page.fill('.dlg-overlay .cw-mhz[data-pin="outclk[1]"]', '25.175');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => /No VCO frequency/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
+  assert.equal(await errText(page), 'No VCO frequency (300 to 1600 MHz) makes every output within Quartus Prime\'s tolerance of the one asked: choose others near them.');
+  await page.fill('.dlg-overlay .cw-mhz[data-pin="outclk[0]"]', '50.35');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .cw-note[data-pin="outclk[1]"]').textContent === 'VCO / 16');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-vco').textContent), 'VCO: 50.000 MHz / 1 x 8.056000 = 402.800 MHz (its range 300 to 1600 MHz). Fractional-N: no whole multiplier makes these frequencies, a fractional one does.');
+  await next(page, 'Summary');
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .cw-summary').textContent), /^The wizard will create de10_nano\/src\/clkgen\.vhd \(VHDL\): the module clkgen, an altera_pll\.\n/);
+  await next(page, null);
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'clkgen'), [], { what: 'clkgen in the project' });
+  const text = await readWs(env, 'CwCv', 'de10_nano/src/clkgen.vhd');
+  await clockPlanner({ family: 'cyclone5' });   // (the Cyclone V's planner, here too)
+  assert.equal(text, clockModule(readWizardSpec(text)).code);
+  assert.match(text, /^  u_pll : altera_pll$/m);
+  assert.match(text, /^      fractional_vco_multiplier => "true",$/m);
+  // (compiled and elaborated with Silinx's altera_pll model, no warning)
+  const srcs = [{ path: 'clkgen.vhd', lang: 'vhdl', text }];
+  const lib = compile([...primitiveSources(srcs), ...srcs]);
+  assert.deepEqual(lib.errors.map((e) => e.message), []);
+  const d = elaborate(lib, 'clkgen');
+  assert.deepEqual(d.diags.map((x) => x.message), []);
+  // (its new texts in Portuguese: the input's page and the outputs')
+  await page.eval(TEXTS);
+  const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
+  await page.treeRow('#hier', 'clkgen');
+  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'View/Edit Clocking Wizard'));
+  await page.treeRow('#procs', 'View/Edit Clocking Wizard', { dbl: true, exact: true });
+  await page.waitDialog('Clocking Wizard');
+  const missing = [];
+  for (const what of ['Input Clock', 'Output Clocks']) {
+    await next(page, what);
+    await setLang('en');
+    const en = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
+    await setLang('pt');
+    const pt = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
+    for (const x of untranslated(en, pt, [/^(CLK|clk|rst|locked|src|outclk|VCO)/])) missing.push(`${what}: ${x}`);
     await setLang('en');
   }
   assert.deepEqual(missing, []);

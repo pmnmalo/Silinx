@@ -14,7 +14,8 @@
 // (CLKFBOUT to CLKFBIN, COMPENSATION "INTERNAL"), each output on a BUFG, a phase in steps of 45 / divide
 // degrees (an eighth of the VCO period).
 // The Gowin GW5A-25A (#7041): a PLLA, up to seven outputs from one VCO frequency, no global buffer (core/clocking-gowin.js,
-// loaded on first use: clockPlanner).
+// loaded on first use: clockPlanner). The Cyclone V 5CSEBA6U23I7 (#9219): an altera_pll, Quartus Prime's generic PLL, up to
+// nine outputs from one VCO, as the place and route's solver makes them (core/clocking-intel.js, loaded on first use).
 //
 // Isomorphic ES module (browser + Node), no DOM.
 //
@@ -36,6 +37,8 @@ export const CLKDV_DIVIDES = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.
 export const PLL_OUTPUTS = 6;
 /** The GW5A's PLLA's outputs (core/clocking-gowin.js). */
 export const PLLA_OUTPUTS = 7;
+/** The Cyclone V's altera_pll's outputs (core/clocking-intel.js). */
+export const ALTERA_PLL_OUTPUTS = 9;
 const WIZ = 'silinx-wizard:';
 
 /** The DCM_SP's ranges (MHz, [min, max]) on a Spartan-3E speed grade: DS312 Tables 104-107, Stepping 1. */
@@ -84,25 +87,32 @@ export function dvChoices(f, { speed = '-4', div2 = false } = {}) {
 
 /**
  * The parameters of the spec's primitive and its outputs' frequencies. spec:
- *   { family: 'spartan3e' | 'spartan6' | 'gowin', speed, inMHz, input: port, ibufg: true (the input from a pin, through
+ *   { family: 'spartan3e' | 'spartan6' | 'gowin' | 'cyclone5', speed, inMHz, input: port, ibufg: true (the input from a pin, through
  *     an IBUFG), reset: port | '' (none), locked: port | '',
  *     Spartan-3E: div2, phaseShift (-255..255), outputs: [{ pin: 'CLK0'…, port, mhz (CLKDV / CLKFX: asked) }]
- *     Spartan-6: outputs: [{ port, mhz, phase (degrees) }]; the GW5A: outputs: [{ port, mhz }] }
+ *     Spartan-6: outputs: [{ port, mhz, phase (degrees) }]; the GW5A and the Cyclone V: outputs: [{ port, mhz }] }
  * -> { family, primitive, generics: [[name, value text]], outputs: [{ pin, port, mhz, asked, period, note }],
  *      errors: [message], notes: [line] }
  */
 export function planClock(spec) {
   const manager = familyProfile(spec?.family).clock?.manager;   // (#2310: the family's clock manager, its profile's)
-  return manager === 'pll' ? planPll(spec) : manager === 'plla' ? gowinPlanner().planPlla(spec) : planDcm(spec);
+  return manager === 'pll' ? planPll(spec) : manager === 'plla' ? gowinPlanner().planPlla(spec)
+    : manager === 'altera_pll' ? intelPlanner().planAlteraPll(spec) : planDcm(spec);
 }
 
 // the GW5A's PLLA's planner (core/clocking-gowin.js, #7041), loaded on first use: its weight out of the start-up (#5093); held by
 // the page, not by this module (a bundle may hold two copies of it, or run its body after the load: core/unisim-lazy.js, #7107)
 const PLLA = Symbol.for('silinx.clocking-gowin');
 const gowinPlanner = () => globalThis[PLLA] ?? (() => { throw new Error('the Clocking Wizard\'s GW5A planner is not loaded: await clockPlanner(spec) first'); })();
-/** Load the planner a spec's family needs (the GW5A's PLLA's, #7041): planClock and clockModule plan it once it is loaded. */
+// the Cyclone V's altera_pll's (core/clocking-intel.js, #9219), the same way
+const ALTERA_PLL = Symbol.for('silinx.clocking-intel');
+const intelPlanner = () => globalThis[ALTERA_PLL] ?? (() => { throw new Error('the Clocking Wizard\'s Cyclone V planner is not loaded: await clockPlanner(spec) first'); })();
+/** Load the planner a spec's family needs (the GW5A's PLLA's, #7041; the Cyclone V's altera_pll's, #9219): planClock and
+ *  clockModule plan it once it is loaded. */
 export async function clockPlanner(spec) {
-  if (familyProfile(spec?.family).clock?.manager === 'plla') globalThis[PLLA] ??= await import('./clocking-gowin.js');
+  const manager = familyProfile(spec?.family).clock?.manager;
+  if (manager === 'plla') globalThis[PLLA] ??= await import('./clocking-gowin.js');
+  if (manager === 'altera_pll') globalThis[ALTERA_PLL] ??= await import('./clocking-intel.js');
 }
 
 function planDcm(spec) {
@@ -234,6 +244,7 @@ export function clockModule(spec) {
   const plan = planClock(spec);
   if (plan.errors.length) return { code: '', plan };
   if (plan.primitive === 'PLLA') return { code: gowinPlanner().pllaModule(spec, plan, wizardLine(spec, spec.lang)), plan };
+  if (plan.primitive === 'altera_pll') return { code: intelPlanner().alteraPllModule(spec, plan, wizardLine(spec, spec.lang)), plan };
   return { code: spec.lang === 'verilog' ? verilogOf(spec, plan) : vhdlOf(spec, plan), plan };
 }
 

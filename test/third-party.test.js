@@ -31,7 +31,9 @@ test('every component has a known licence and its full text; the editor\'s modul
   const cm = importMapPackages();
   assert.ok(['@codemirror/state', '@codemirror/view', '@codemirror/lint', '@codemirror/legacy-modes', 'style-mod'].every(p => cm.includes(p)), cm.join(', '));
   assert.deepEqual(THIRD_PARTY.filter(c => c.standalone).map(c => `${c.name}:${c.license}`).sort(),
-    ['adepttool:MIT', 'avr-libc:BSD-3-Clause', 'codal-microbit-v2:MIT', 'elkjs:EPL-2.0 OR GPL-3.0-or-later', 'SparkFun-KiCad-Libraries:CC-BY-4.0', ...cm.map(p => `${p}:MIT`)].sort());
+    ['adepttool:MIT', 'avr-libc:BSD-3-Clause', 'codal-microbit-v2:MIT', 'elkjs:EPL-2.0 OR GPL-3.0-or-later', 'nextpnr-mistral-pll-solver:ISC', 'SparkFun-KiCad-Libraries:CC-BY-4.0', ...cm.map(p => `${p}:MIT`)].sort());
+  // (the Clocking Wizard's Cyclone V PLL settings, #9219: DeanoC's solver ported, its ISC notice, the commit named)
+  assert.match(md, /## nextpnr-mistral-pll-solver 1656e47 — ISC[\s\S]*Permission to use, copy, modify, and\/or distribute[\s\S]*core\/pll-solver-intel\.js \(the Cyclone V's PLL settings/);
   // (the micro:bit's built-in sounds, #7098: CODAL's, its notice kept, the commit named)
   assert.match(md, /## codal-microbit-v2 c849b86 — MIT[\s\S]*Copyright \(c\) 2016 British Broadcasting Corporation[\s\S]*core\/microbit-sounds\.js holds the ten built-in sounds[\s\S]*c849b8688144b44afe82406a21bbf5a374626249/);
   // (its synthesizer's algorithms ported, #7187: Lancaster University's notices kept, the files named)
