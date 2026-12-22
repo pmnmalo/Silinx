@@ -639,7 +639,7 @@ In the browser edition the same commands go through GitHub's API (there is no gi
 
 A computer or a server with no git can use GitHub's API the same way, for the interface and the MCP's git tools:
 start Silinx with `SILINX_GIT=github` and a token in `GH_TOKEN` (`GH_TOKEN=$(gh auth token)`), which Silinx never
-stores.
+stores. A project keeps its repository whether its workspace is reached by its real folder or by a link to it.
 
 ## Privacy and usage counts
 
