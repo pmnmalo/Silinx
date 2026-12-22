@@ -31,6 +31,15 @@ static inline uint64_t ap_shr(uint64_t x, uint64_t n, int w, int s) {
   if (n >= (uint64_t)w) return s && ((x >> (w - 1)) & 1) ? ap_m(~0ULL, w) : 0;
   return s ? ap_m((uint64_t)(ap_s(x, w) >> n), w) : ap_m(x, w) >> n;
 }
+/* t of 'of' bits with v written into its w bits from position lo: those of them inside it */
+static inline uint64_t ap_put(uint64_t t, uint64_t v, int64_t lo, int w, int of) {
+  uint64_t m = ap_m(~0ULL, w);
+  if (lo >= of || lo + w <= 0) return t;
+  v &= m;
+  if (lo < 0) { v >>= -lo; m >>= -lo; lo = 0; }
+  m = ap_m(m << lo, of);
+  return (t & ~m) | ((v << lo) & m);
+}
 /* the bits between positions p1 and p2 (either order), at w bits */
 static inline uint64_t ap_dsl(uint64_t x, int64_t p1, int64_t p2, int w) {
   int64_t lo = p1 < p2 ? p1 : p2, n = (p1 < p2 ? p2 - p1 : p1 - p2) + 1;
@@ -60,10 +69,12 @@ export function hdlToC(design, { name = design.top.name } = {}) {
   const prefix = `${top.path}.`;
   for (const s of design.signals) if (!field.has(s)) field.set(s, uniq(s.path.startsWith(prefix) ? s.path.slice(prefix.length) : s.path));
   const isArr = (s) => s.t.kind === 'array';
+  // (a VHDL record is an array of its fields, each of its own type: held at the widest's width)
+  const elems = (t) => (t.fields ? t.fields.map((f) => f.t) : [t.elem]), elemW = (t) => Math.max(...elems(t).map((e) => e?.w || 0));
   for (const s of design.signals) {
-    const w = isArr(s) ? s.t.elem?.w : s.t.w;
+    const w = isArr(s) ? elemW(s.t) : s.t.w;
     if (w > 64) fail(`'${s.name}' has ${w} bits: a C model's values have at most 64`);
-    if (isArr(s) && s.t.elem?.kind === 'array') fail(`'${s.name}': an array of arrays cannot be modelled yet`);
+    if (isArr(s) && elems(s.t).some((e) => e?.kind === 'array')) fail(`'${s.name}': an array of arrays cannot be modelled yet`);
   }
   // ---------------- the clock: the one signal whose edges the clocked processes wait for
   let clock = null;
@@ -136,7 +147,7 @@ export function hdlToC(design, { name = design.top.name } = {}) {
   for (const p of top.ports) out.push(`  ${ctype(p.sig.t.w)} ${field.get(p.sig)};   /* ${p.dir} ${p.sig.t.w} bit${p.sig.t.w > 1 ? 's' : ''} */`);
   for (const s of design.signals) {
     if (top.ports.some((p) => p.sig === s)) continue;
-    out.push(isArr(s) ? `  ${ctype(s.t.elem.w)} ${field.get(s)}[${s.t.len}];` : `  ${ctype(s.t.w)} ${field.get(s)};`);
+    out.push(isArr(s) ? `  ${ctype(elemW(s.t))} ${field.get(s)}[${s.t.len}];` : `  ${ctype(s.t.w)} ${field.get(s)};`);
   }
   for (const l of locals) out.push(`  ${ctype(l.w)} ${l.name};`);
   out.push(`} ${T};`, '');
@@ -147,7 +158,7 @@ export function hdlToC(design, { name = design.top.name } = {}) {
   const init = [];
   const val = (v, w) => hex(v?.x ? BigInt(v.v ?? 0n) & ~BigInt(v.x) : v?.v ?? 0n, w);
   for (const s of design.signals) {
-    if (isArr(s)) { (Array.isArray(s.val) ? s.val : []).forEach((e, k) => init.push(`  s->${field.get(s)}[${k}] = ${val(e, s.t.elem.w)};`)); continue; }
+    if (isArr(s)) { (Array.isArray(s.val) ? s.val : []).forEach((e, k) => init.push(`  s->${field.get(s)}[${k}] = ${val(e, (s.t.fields ? s.t.fields[k].t : s.t.elem).w)};`)); continue; }
     init.push(`  s->${field.get(s)} = ${val(s.val, s.t.w)};`);
   }
   for (const l of locals) init.push(`  s->${l.name} = ${val(l.init, l.w)};`);
