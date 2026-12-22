@@ -154,7 +154,9 @@ Certus-NX's other parts on a bare chip (the LIFCL-17 and LIFCL-40, the LFD2NX-40
 prjoxide (Project Oxide), YoWASP's package downloaded on first use (7 MB), to `build/<top>.bit`, the pins written as a PDC, Lattice
 Radiant's constraints (#9212). The examples run on it with their LEDs, switches and buttons on its Raspberry Pi header (in a top
 with the level generics, its own D3..D16, DIP switch and buttons PB0, PB1 and GSRN first, active low), their display and UART on
-its Pmods; vga on the **Lattice CrossLink-NX Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1). No simulation models yet. *Configure
+its Pmods; vga on the **Lattice CrossLink-NX Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1). *Generate Post-Synthesis
+Simulation Model* writes Yosys's netlist, simulated with Silinx's own models of the Nexus's cells, on both families (no Post-Place & Route
+model; a cell Silinx has no model of, as the PLL, is an error that names it). *Configure
 Target Device* loads the `.bit` into the FPGA's SRAM, until the board is powered off, through the board's FT2232H: the local
 server's openFPGALoader (`-b crosslinknx_evn`) or the browser over WebUSB; not verified on a board. The file is read whole first:
 one cut short or damaged, or for another device, is not sent; the first boards' engineering samples have another IDCODE, and are

@@ -9,7 +9,7 @@ const ICE40_FF = /^SB_DFF(N)?(E)?(SR|R|SS|S)?$/;
 
 /** A LUT's output (INIT iv, a BigInt) for its inputs' bits (0, 1, 2 unknown; the first the lowest of INIT's index):
  *  cells_sim.v's tree of 2:1 multiplexers, an unknown input known when every value it may take gives the same bit. */
-function lut4(iv, x) {
+export function lut4(iv, x) {
   let r = -1;
   for (let k = 0; k < 2 ** x.length; k++) {
     if (x.some((v, i) => v !== 2 && v !== ((k >> i) & 1))) continue;
@@ -115,8 +115,8 @@ function icestormLc(h) {
 }
 
 // a 2:1 multiplexer's output (s its select, a / c its inputs for 0 / 1): an unknown select known when both inputs agree
-const sel = (s, a, c) => (s === 1 ? c : s === 0 ? a : a !== 2 && a === c ? a : 2);
-const xor = (x, y) => (x === 2 || y === 2 ? 2 : x ^ y);
+export const sel = (s, a, c) => (s === 1 ? c : s === 0 ? a : a !== 2 && a === c ? a : 2);
+export const xor = (x, y) => (x === 2 || y === 2 ? 2 : x ^ y);
 
 /** The native process of ECP5 primitive N (upper case), or null; h as ice40Primitive's. */
 export function ecp5Primitive(N, h) {

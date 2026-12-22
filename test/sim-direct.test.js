@@ -3,7 +3,7 @@
 // false }), its whole event trace compared (sim-trace-lib.mjs: every process run, write, change and message, each at its
 // time, delta and stamp): on small designs of each case (X, Z and weak values, several drivers, signs, indexes out of range,
 // forced and released signals, runs in steps, a restart, the delta limit), on every example's test bench, and on the
-// netlists of the ECP5, Gowin, iCE40, GateMate and 7-series; with a debugger and with coverage; and which processes it takes.
+// netlists of the ECP5, Gowin, iCE40, GateMate, Nexus and 7-series; with a debugger and with coverage; and which processes it takes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, elaborate } from '../core/compile.js';
@@ -175,7 +175,7 @@ for (const name of EXAMPLES) {
   });
 }
 
-const FAMILIES = [['ECP5', 'ecp5', 'ECP5'], ['Gowin', 'gowin', 'GOWIN'], ['iCE40', 'ice40', 'ICE40'], ['GateMate', 'gatemate', 'GATEMATE'], ['7-series', 'xc7', 'XC7']];
+const FAMILIES = [['ECP5', 'ecp5', 'ECP5'], ['Gowin', 'gowin', 'GOWIN'], ['iCE40', 'ice40', 'ICE40'], ['GateMate', 'gatemate', 'GATEMATE'], ['Nexus', 'nexus', 'CROSSLINKNX'], ['7-series', 'xc7', 'XC7']];
 for (const [family, file, key] of FAMILIES) {
   test(`#9262 stopwatch-fpga's and uart-fpga's ${family} netlists: their test benches' trace the same`, { timeout: 300000 }, async () => {
     const backend = (await import(`../packages/silinx-fpga/src/open-flow-${file}.js`))[key];

@@ -184,7 +184,7 @@ test('the browser\'s open flow asks the profile: the same answers per family as 
   assert.deepEqual([xo3.available, xo3.family, xo3.part], [true, 'machxo3', 'lcmxo3lf-6900c-5bg256']);
   assert.equal(browserOpenStatus({ family: 'machxo2', part: 'lcmxo2-7000he', package: 'tg144', speed: '-4' }).reason, 'lcmxo2-7000he: not a MachXO2 part of nextpnr-machxo2');
   assert.deepEqual(browserSteps(['bitgen'], { family: 'machxo3' }), ['synth', 'translate', 'par', 'bitgen']);
-  // (#9212) the CrossLink-NX and Certus-NX: their part with its speed, nextpnr-nexus and prjoxide; no simulation models
+  // (#9212) the CrossLink-NX and Certus-NX: their part with its speed, nextpnr-nexus and prjoxide
   const nx = browserOpenStatus({ family: 'crosslinknx', part: 'lifcl-40', package: 'bg400', speed: '-9' });
   assert.deepEqual([nx.available, nx.family, nx.part, nx.reason], [true, 'crosslinknx', 'lifcl-40-9bg400', 'lifcl-40-9bg400: nextpnr-nexus and prjoxide (in the browser)']);
   const cnx = browserOpenStatus({ family: 'certusnx', part: 'lfd2nx-40', package: 'bg256', speed: '-8' });

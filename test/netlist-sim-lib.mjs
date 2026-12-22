@@ -1,5 +1,5 @@
 // The examples' post-synthesis netlists simulated with a family's primitives' models (#2299: the ECP5's, Gowin's,
-// GateMate's), shared by each family's files: test/<family>-netlist.test.js and, micro80's the longest,
+// GateMate's, Nexus's), shared by each family's files: test/<family>-netlist.test.js and, micro80's the longest,
 // test/<family>-netlist-micro80.test.js (#6991: each file within a test file's 15 minutes).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,8 +25,8 @@ export function run(sources, top, until = 1e11) {
 
 /** The tests of a family's netlists: name (ECP5, Gowin, GateMate), backend (its synth), id (the netlist's file and its
  *  primitives' library, <silinx>/<id>.vhd), names (the examples), cells (the cells their netlists are made of: all of
- *  them, or with some, at least those). */
-export function netlistTests({ name: family, backend, id, names, cells, some = false }) {
+ *  them, or with some, at least those), same (another family's backend, whose netlist is the same text: simulated once). */
+export function netlistTests({ name: family, backend, id, names, cells, some = false, same = null }) {
   const cellsSeen = new Set();
   for (const name of names) {
     test(`example ${name}: its test bench passes on its ${family} post-synthesis netlist as on its RTL, no warning`, { timeout: 900000 }, async () => {
@@ -42,6 +42,10 @@ export function netlistTests({ name: family, backend, id, names, cells, some = f
       assert.deepEqual(fe.errors, [], name);
       const r = await backend.synth(fe.input(), { run: yosysNode });
       for (const c of Object.keys(r.cells)) cellsSeen.add(c);
+      if (same) {
+        const o = await same.synth(fe.input(), { run: yosysNode });
+        assert.equal(o.files[`${o.top}_yosys.v`], r.files[`${r.top}_yosys.v`], `${name}: ${same.id}'s netlist`);
+      }
       const gens = Object.entries(g.generics);
       const net = r.files[`${r.top}_yosys.v`].replace(/^(module [^;]*;\n)/m, `$1${gens.map(([k, v]) => `  parameter ${k} = ${v};\n`).join('')}`);
       const netlist = { path: `${top}_${id}.v`, lang: 'verilog', text: net };

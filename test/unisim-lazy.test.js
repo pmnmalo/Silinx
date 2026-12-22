@@ -40,6 +40,6 @@ test('the UNISIM primitives\' names apart: UNISIM_VHDL\'s entities, every one, a
 test('none of the primitives\' libraries in app.js\'s static closure: the names and the loader only', async () => {
   const { graph } = await bootSize();
   const closure = [...graph.keys()];
-  assert.deepEqual(closure.filter((f) => /silinx-hdl\/src\/(unisim(-xc7|-s6|-ps7|-jtag)?|gowin-prims|ecp5-prims|ice40-prims|gatemate-prims|lattice-libs)\.js$/.test(f)), []);
+  assert.deepEqual(closure.filter((f) => /silinx-hdl\/src\/(unisim(-xc7|-s6|-ps7|-jtag)?|gowin-prims|ecp5-prims|ice40-prims|gatemate-prims|nexus-(prims|bram|dsp)|lattice-libs)\.js$/.test(f)), []);
   assert.ok(closure.includes('core/unisim-lazy.js') && closure.includes('core/unisim-names.js'));
 });
