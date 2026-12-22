@@ -119,10 +119,9 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
       window.fetch = was;
       return got;
     }, P, theirs);
+    const shown = (pg) => pg.eval(() => window.Silinx.active.editor.getValue());
+    assert.deepEqual({ ana: await shown(page), rui: await shown(ep), disk: await readWs(env, 'Undo', P) }, { ana: last, rui: last, disk: last }, 'Rui\'s header kept');
     assert.equal(read, last, 'the folder read again after the save, not during it');
-    assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), last);
-    assert.equal(await ep.eval(() => window.Silinx.active.editor.getValue()), last);
-    assert.equal(await readWs(env, 'Undo', P), last);
     // no warnings but those: the project untrusted by Rui's first change, the refusal (said twice, in English and
     // in Portuguese: the distinct lines compared)
     const untrusted = 'WARNING: Project "Undo" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project';
