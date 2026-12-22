@@ -508,13 +508,13 @@ test('workflows: usability.yml\'s plan takes an interface, a language, test/usab
   const out = path.join(fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'silinx-usability-')), 'out');
   const run = env => { fs.writeFileSync(out, ''); try { execFileSync('bash', ['-c', plan], { env: { PATH: process.env.PATH, GITHUB_OUTPUT: out, ...env }, stdio: 'pipe' }); return fs.readFileSync(out, 'utf8').trim(); } catch (e) { return String(e.stdout).trim(); } };
   assert.equal(run({ UI: 'silinx', LANG_IN: 'pt', FILES: 'test/usability/asm.test.js test/usability/circuit-build.test.js' }), 'matrix={"include":[{"interface":"silinx","lang":"pt","part":1,"parts":1}]}');
-  assert.equal(run({ UI: 'silinx', LANG_IN: 'both', FILES: '' }).split('"part"').length - 1, 6);
+  assert.equal(run({ UI: 'silinx', LANG_IN: 'both', FILES: '' }).split('"part"').length - 1, 8);
   assert.equal(run({ UI: 'silinx', LANG_IN: 'de', FILES: '' }), '::error::language \'de\': en, pt or both');
   for (const f of ['test/usability/../../x.test.js', '--test-reporter=x', 'test/usability/a.test.js;id', 'scripts/x.test.js', 'test/usability/"a.test.js'])
     assert.equal(run({ UI: 'silinx', LANG_IN: 'en', FILES: f }), `::error::files: '${f}' is not a test file of test/usability`, f);
   // the matrix as JSON, whole (each language's parts), the files' own spaces and lines splitting them
-  assert.deepEqual(JSON.parse(run({ UI: '', LANG_IN: '', FILES: '' }).slice(7)), { include: [1, 2, 3].map(part => ({ interface: 'silinx', lang: 'en', part, parts: 3 }))
-    .concat([1, 2, 3].map(part => ({ interface: 'silinx', lang: 'pt', part, parts: 3 }))) });
+  assert.deepEqual(JSON.parse(run({ UI: '', LANG_IN: '', FILES: '' }).slice(7)), { include: [1, 2, 3, 4].map(part => ({ interface: 'silinx', lang: 'en', part, parts: 4 }))
+    .concat([1, 2, 3, 4].map(part => ({ interface: 'silinx', lang: 'pt', part, parts: 4 }))) });
   assert.equal(run({ UI: 'silinx', LANG_IN: 'en', FILES: '  test/usability/asm.test.js \t test/usability/fsm.test.js ', SEED: '42', STEPS: '300' }), 'matrix={"include":[{"interface":"silinx","lang":"en","part":1,"parts":1}]}');
   // the seed and the steps: whole numbers or nothing
   for (const [k, v] of [['SEED', '1;id'], ['SEED', '-1'], ['STEPS', '1e9'], ['STEPS', '$(id)']])
