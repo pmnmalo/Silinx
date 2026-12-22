@@ -47,7 +47,7 @@ test('QSF.read: quoted and braced names, a pin in lower case, the weak pull-up, 
     '# create_clock -period 10 -waveform {0.000 2.500} [get_ports clk2]',
     '# an ordinary comment',
   ].join('\n'));
-  assert.deepEqual(m.assignments, { 'SW<1>': { loc: 'PIN_AA12', iostandard: '2.5 V' }, 'KEY<1>': { pull: 'up' }, 'KEY<2>': {} });
+  assert.deepEqual(m.assignments, { 'SW<1>': { loc: 'PIN_AA12', iostandard: '2.5 V' }, 'KEY<1>': { pull: 'up' }, 'KEY<2>': { pull: null } });   // (an OFF kept: a bit's own against its bus's ON, #9320)
   assert.deepEqual(m.clocks, [{ net: 'CLOCK_50', period: 20, duty: 50, name: 'clk' }, { net: 'clk2', period: 10, duty: 25 }]);
 });
 
