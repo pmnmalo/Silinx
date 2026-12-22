@@ -62,7 +62,7 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null, in
     const opts = choices?.(d.board) ?? null;
     if (opts && !opts.length) continue;   // (a board with no variants, no Python firmware to choose)
     if (k === 'runtime' && p.lang === 'c') continue;   // (a Pico's program in C, #9231)
-    if ((k === 'ps' || k === 'psMap' || k === 'psFn') && !p[k] && !/zybo|arty-z7|zynq/i.test(d.board)) continue;   // (a Zynq board's alone)
+    if ((k === 'ps' || k === 'psMap' || k === 'psFn') && !p[k] && !psOfBoard(d.board, p.variant)) continue;   // (a Zynq board's alone)
     const input = opts
       ? h('select', { class: 'circ-node-in', 'data-prop': k }, h('option', { value: '' }, '(default)'), ...opts.map(([v, t]) => h('option', { value: v, selected: p[k] === v, 'data-no-i18n': 'true' }, t)))
       : h('input', { type: 'text', class: 'circ-node-in', 'data-prop': k, value: p[k] ?? '', spellcheck: 'false', 'data-no-i18n': 'true' });

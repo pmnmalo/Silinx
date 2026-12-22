@@ -11,6 +11,8 @@ import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { psNodeOf } from './zynq-ps-compile.js';
+import { resolveBoard } from '../core/devices.js';
+import { usbOf } from '../core/usb-program.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { nodePs, psClocksError } from '../core/zynq-ps-clocks.js';
 import { psBuildDir, psElf, psProgram } from '../core/zynq-ps-compile.js';
@@ -63,7 +65,7 @@ export async function startPsRun(name, { node } = {}) {
   if (why) throw new P.HttpError(400, `the PS program is not loaded: ${n.id}: ${why}`);
   const plan = psLoadPlan({ elf: psElf(elf.bytes), ps: nodePs(n) });   // (its PS's clocks its own, #5896)
   if (plan.error) throw new P.HttpError(400, `the PS program is not loaded: ${plan.error}`);
-  const script = psOpenocdScript(plan);
+  const script = psOpenocdScript(plan, { cable: usbOf(resolveBoard(n.board, { variant: n.variant }).board) || 'digilent' });   // (its board's USB-JTAG, #4692)
   if (script.error) throw new P.HttpError(400, script.error);
   const tool = await detectOpenocd();
   if (!tool.available) throw new P.HttpError(400, `Run PS Program needs OpenOCD on the local server: ${tool.reason}`);

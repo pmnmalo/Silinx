@@ -11,7 +11,7 @@
 // vectors), in the Supervisor mode, its stack at the top of the 192 KB; its .data is loaded where it runs (no copy), its
 // .bss zeroed by the startup. A ps/ startup.S (or crt0.S) of the user's replaces Silinx's, a ps/ .ld its linker script.
 // Isomorphic ES module, no DOM.
-import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
+import { psOfBoard, isPsPath, psNodeRoot, zynqBoardsSaid } from './zynq-ps.js';
 import { relInNode } from './bench-layout.js';
 import { projectBenchModel } from './project-bench-model.js';
 import { isTrusted, untrustedMessage } from './trust.js';
@@ -105,7 +105,7 @@ export const PS_LINKER_SCRIPT = [
  */
 export function psProgram(node, files = []) {
   const id = node?.id;
-  if (!psOfBoard(node?.board, node?.variant)) return { error: `${id}: its board ${node?.board || '(none)'} has no processing system (a Zynq board's: the Zybo Z7, the Arty Z7)` };
+  if (!psOfBoard(node?.board, node?.variant)) return { error: `${id}: its board ${node?.board || '(none)'} has no processing system (a Zynq board's: ${zynqBoardsSaid()})` };
   // (its node's folder's ps/, a single device's its device's folder, #7013, #7309; a project of before, its files at its
   // root, not moved yet: its ps/ there)
   const own = psNodeRoot(node, files);
@@ -136,13 +136,13 @@ export function psNodeOfProject(name, pj, files, texts, node, tool) {
   const zynq = r.model.nodes.filter((n) => n.kind === 'fpga' && psOfBoard(n.board, n.variant));
   if (r.implicit) {
     if (node != null && node !== '') return no(`node: the project '${name}' has one Zynq device: its PS program is compiled with no node`);
-    if (!zynq.length) return no(`the project '${name}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board ${pj.board || '(none)'} has no processing system`);
+    if (!zynq.length) return no(`the project '${name}' is not on a Zynq board (${zynqBoardsSaid()}): its board ${pj.board || '(none)'} has no processing system`);
     return { node: zynq[0] };
   }
   if (node == null || node === '') return no(`node: the device whose PS program is compiled (its Zynq devices: ${zynq.map((n) => n.id).join(', ') || 'none'})`);
   const n = r.model.nodes.find((x) => x.id === node);
   if (!n) return no(`no device '${node}' on the bench of '${name}' (its Zynq devices: ${zynq.map((x) => x.id).join(', ') || 'none'})`);
-  if (!zynq.includes(n)) return no(`${n.id}: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7): no processing system`);
+  if (!zynq.includes(n)) return no(`${n.id}: not an FPGA node on a Zynq board (${zynqBoardsSaid()}): no processing system`);
   return { node: n };
 }
 

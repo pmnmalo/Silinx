@@ -59,6 +59,8 @@ export const BOARD_ART = {
   basys3: { w: 900, h: 600, pitch: 18, pin1: [64, 94] },
   'nexys-a7': { w: 900, h: 820, pitch: 18, pin1: [838, 371] },
   'arty-z7': { w: 900, h: 675, pitch: 18, pin1: [522, 92] },
+  // (#4692: its pin 1 JA's 1, PMODA on its silkscreen, the left of its top edge's outer row)
+  'pynq-z1': { w: 876, h: 604, pitch: 18, pin1: [530, 90] },
   // (#6635: 4.3 x 3.4 inch, a 0.1 inch 21 pixels; its pin 1 JA's 1, the left of its top edge's outer row)
   'arty-a7': { w: 903, h: 714, pitch: 21, pin1: [117, 92] },
   // (#6607: the Nexys3's pin 1 JA's 1, the left of its top edge's outer row, its Pmods 0.1 inch a 17 pixels; the Atlys's
@@ -320,6 +322,8 @@ export const BASYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'v', left: true }, jxadc:
 export const NEXYS_A7_PMODS = { jxadc: { dx: 0, dy: -10, dir: 'v' }, ja: { dx: 0, dy: 0, dir: 'v' }, jb: { dx: 0, dy: 10, dir: 'v' },
   jd: { dx: -43, dy: 0, dir: 'v', left: true }, jc: { dx: -43, dy: 10, dir: 'v', left: true } };
 export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true } };
+// (#4692: the PYNQ-Z1's PMODA and PMODB along its top edge, 0.9 inch apart)
+export const PYNQ_Z1_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true } };
 // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart)
 export const ARTY_A7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true },
   jd: { dx: 27, dy: 0, dir: 'h', top: true } };
@@ -350,6 +354,7 @@ const FPGA_BOARDS = [
   { id: 'basys3', title: 'Digilent Basys 3', pmods: ['ja', 'jb', 'jc', 'jxadc'], rows: 2, at: BASYS3_PMODS },
   { id: 'nexys-a7', title: 'Digilent Nexys A7', pmods: ['ja', 'jb', 'jc', 'jd', 'jxadc'], rows: 2, at: NEXYS_A7_PMODS },
   { id: 'arty-z7', title: 'Digilent Arty Z7', pmods: ['ja', 'jb'], rows: 2, at: ARTY_Z7_PMODS },
+  { id: 'pynq-z1', title: 'Digilent PYNQ-Z1', pmods: ['ja', 'jb'], rows: 2, at: PYNQ_Z1_PMODS },   // (#4692)
   // (#6635: the Arty A7's four along its top edge)
   { id: 'arty-a7', title: 'Digilent Arty A7', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 2, at: ARTY_A7_PMODS },
   // (#6607: the Nexys3's along its top edge (its JD the XC6SLX16 die's), the Atlys's one along its bottom edge)

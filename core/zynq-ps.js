@@ -6,12 +6,14 @@
 // node's field: `<id>/ps/main.c`; a single device project's node's too, its device's folder's, #7200), compiled and run over JTAG by #4687. Its
 // starter program, its checks and its description here; the PL's build leaves `ps/` out (core/bench-fpga-project.js,
 // core/bench-plan.js). Isomorphic module (browser + Node).
-import { resolveBoard } from './devices.js';
+import { BOARDS, resolveBoard } from './devices.js';
 import { relInNode, relPathError } from './bench-layout.js';
 import { ps7Init } from './zynq-ps7.js';
 import { nodePs, psClocksError } from './zynq-ps-clocks.js';
 
 const PS_DIR = 'ps';
+/** The boards with a processing system, as the messages name them: "the Zybo Z7, the Arty Z7, the PYNQ-Z1" (#4692). */
+export const zynqBoardsSaid = () => BOARDS.filter((b) => b.ps).map((b) => `the ${b.name.replace(`${b.vendor} `, '')}`).join(', ');
 /** The PS's program's path: the node's `<id>/ps/main.c` (a single device's node's, its device's folder's, #7200); a project of
  *  before's (no id) `ps/main.c`. */
 export const psProgramPath = (id) => `${id ? `${id}/` : ''}${PS_DIR}/main.c`;
@@ -154,7 +156,7 @@ export function boardPsStarter(pj) {
 /** Why a single device project (`pj`) cannot have a PS program `path` (New Source's PS Program): a project with no Zynq board (a
  *  System's FPGA node has its own: its Properties, edit_system's `ps`), a path out of ps/ or no .c; else null. */
 export function boardPsRefusal(pj, path = null) {
-  if (!psOfBoard(pj?.board)) return `a PS program is a Zynq board's (the Zybo Z7, the Arty Z7): this project's board is ${pj?.board || 'none'}${pj?.board ? '' : ' (a Zynq device of the bench: its PS program in its Properties)'}`;
+  if (!psOfBoard(pj?.board)) return `a PS program is a Zynq board's (${zynqBoardsSaid()}): this project's board is ${pj?.board || 'none'}${pj?.board ? '' : ' (a Zynq device of the bench: its PS program in its Properties)'}`;
   return path == null ? null : psProgramError(path, null);
 }
 

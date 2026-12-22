@@ -119,6 +119,19 @@ export const XC7_CHIPS = {
       ...pads(pinsOf('ck_io', 14), 453, 173, 26, 18),
     },
   },
+  'pynq-z1': {
+    chip: { x: 385, y: 246, w: 113, h: 115 },
+    points: {
+      led: { dx: -12, y: 5 }, sw: { dx: 19, y: 4 },
+      // (the buttons' right sides, clear of the LEDs over them)
+      btn: { dx: 15, y: 15, exit: 'bottom' },
+      // (its 125 MHz clock left of the chip; the RGB LEDs LD5 and LD4; the shield's IO0..IO13: IO0..IO7 on the right
+      // header's top row from its right end, IO8..IO13 on the left one's)
+      'clk 0': { x: 361, y: 280 },
+      ...rgb('led5_rgb', 412, 470), ...rgb('led4_rgb', 475, 470),
+      ...pads(pinsOf('ck_io', 8), 822, 151, 8, -18), ...pads(Array.from({ length: 6 }, (_, i) => `ck_io ${i + 8}`), 667, 151, 6, -18),
+    },
+  },
   boolean: {
     chip: { x: 452, y: 248, w: 104, h: 104 },
     points: {

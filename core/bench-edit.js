@@ -8,7 +8,7 @@ import { runsPython } from './device-classes.js';
 import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath, reservedNameError } from './bench-layout.js';
 import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
-import { psOfBoard, psProgramError, psSummary } from './zynq-ps.js';
+import { psOfBoard, psProgramError, psSummary, zynqBoardsSaid } from './zynq-ps.js';
 import { psClocksError } from './zynq-ps-clocks.js';
 import { psMapError, psMapSummary, psFnError, psFnSummary, editEmio, psEmioSummary } from './zynq-ps-map.js';
 
@@ -269,7 +269,7 @@ export function addInterface(sys, id, f = {}) {
   // (a Zynq's PS UART, #4687: on its board's MIO, no ports; named as its PS's, PS_UART1; 115200 baud, the starter's)
   if (f.ps) {
     const ps = n.kind === 'fpga' ? psOfBoard(n.board, n.variant) : null;
-    if (!ps) return { error: `${id}: a PS UART is a Zynq board's FPGA node's (the Zybo Z7, the Arty Z7)` };
+    if (!ps) return { error: `${id}: a PS UART is a Zynq board's FPGA node's (${zynqBoardsSaid()})` };
     if (kind !== 'uart') return { error: `${id}: a PS interface is a UART (its PS's UART${ps.uart.id})` };
     if (f.tx != null || f.rx != null) return { error: `${id}: a PS UART's pins are its board's MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), not tx and rx ports` };
     const had = n.interfaces.find((i) => i.kind === 'uart' && i.ps);
