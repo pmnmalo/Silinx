@@ -1,37 +1,14 @@
-// silinx-pic24 - XC16's Intel HEX (#5480): its records (data, end of file, extended linear and segment addresses),
-// their checksums, and the program words they hold. In it a program address is twice its byte address over two:
-// each instruction word takes four bytes, its low, middle and high bytes and a phantom 0, so the HEX's byte
-// address is the program address * 2.
+// silinx-pic24 - XC16's Intel HEX (#5480): the program words its records (ihex.js) hold. In it a program address is
+// twice its byte address over two: each instruction word takes four bytes, its low, middle and high bytes and a
+// phantom 0, so the HEX's byte address is the program address * 2.
 
 import { FLASH_WORDS, FLASH_END, ERASED } from './device.js';
+import { hexBytes } from './ihex.js';
 
 /** The HEX's program words: { program (the flash's words, erased where it has none), config (the words at or above
  *  0x800000 by address), words (how many it set), warnings }. Throws on a malformed record. */
 export function parseHex(text) {
-  const bytes = new Map();
-  let base = 0, ended = false, line = 0;
-  for (const raw of String(text).split(/\r?\n/)) {
-    line++;
-    const s = raw.trim();
-    if (!s) continue;
-    if (ended) throw new Error(`line ${line}: a record after the end of file`);
-    if (s[0] !== ':' || s.length < 11 || s.length % 2 === 0 || !/^:[0-9A-Fa-f]+$/.test(s)) throw new Error(`line ${line}: not an Intel HEX record`);
-    const rec = [];
-    for (let i = 1; i < s.length; i += 2) rec.push(parseInt(s.slice(i, i + 2), 16));
-    const [len, ah, al, type] = rec;
-    if (rec.length !== len + 5) throw new Error(`line ${line}: its length is ${len}, its data ${rec.length - 5} bytes`);
-    if (rec.reduce((a, b) => a + b, 0) & 0xff) throw new Error(`line ${line}: a wrong checksum`);
-    const data = rec.slice(4, 4 + len);
-    switch (type) {
-      case 0: for (let i = 0; i < len; i++) bytes.set(base + ((ah << 8) | al) + i, data[i]); break;
-      case 1: ended = true; break;
-      case 2: base = ((data[0] << 8) | data[1]) << 4; break;
-      case 4: base = ((data[0] << 8) | data[1]) * 0x10000; break;
-      case 3: case 5: break;   // (a start address: the PIC24 starts at 0)
-      default: throw new Error(`line ${line}: an unknown record type ${type}`);
-    }
-  }
-  if (!ended) throw new Error('no end-of-file record');
+  const bytes = hexBytes(text);
   // the bytes by word: four HEX bytes a program word (the fourth, the phantom byte, ignored)
   const program = new Uint32Array(FLASH_WORDS).fill(ERASED), config = new Map(), warnings = [];
   const seen = new Map();

@@ -880,8 +880,20 @@ test('#5484 the PIC24 emulator\'s code (packages/silinx-pic24/src): its .js file
     const code = await raw(p);
     assert.ok(code === 404 || code === 403, `${p}: ${code}`);
   }
-  // (no link out of the folder: every file a plain .js file)
-  for (const f of fss.readdirSync(path.join(HERE, '..', 'packages/silinx-pic24/src'), { withFileTypes: true })) assert.ok(f.isFile() && f.name.endsWith('.js'), f.name);
+  // (the mid-range PIC's folder, #5506: its files served, no climb out of it)
+  assert.equal(await raw('/packages/silinx-pic24/src/pic16/index.js'), 200);
+  for (const p of ['/packages/silinx-pic24/src/pic16/../../package.json', '/packages/silinx-pic24/src/pic16/%2e%2e/%2e%2e/package.json', '/packages/silinx-pic24/src/pic16/..%2f..%2f..%2f..%2fcore/zip.js', '/packages/silinx-pic24/src/pic16/', '/packages/silinx-pic24/src/pic16']) {
+    const code = await raw(p);
+    assert.ok(code === 404 || code === 403, `${p}: ${code}`);
+  }
+  // (no link out of the folder, at any depth: every entry a folder or a plain .js file, a link neither)
+  const plain = (dir) => {
+    for (const f of fss.readdirSync(dir, { withFileTypes: true })) {
+      if (f.isDirectory()) plain(path.join(dir, f.name));
+      else assert.ok(f.isFile() && f.name.endsWith('.js'), path.join(dir, f.name));
+    }
+  };
+  plain(path.join(HERE, '..', 'packages/silinx-pic24/src'));
 });
 
 // ------------------------------------------------------------------------------------------------

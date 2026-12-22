@@ -26,7 +26,7 @@ test('#5480 silinx-pic24: a workspace package, published (#5509), MIT, its own v
   assert.match(pkg.version, /^0\.\d+\.\d+$/, 'its own semver, 0.x');
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.peerDependencies, undefined);
-  assert.deepEqual(pkg.exports, { '.': './src/index.js' });
+  assert.deepEqual(pkg.exports, { '.': './src/index.js', './pic16': './src/pic16/index.js' });
   assert.deepEqual(lock.packages['node_modules/silinx-pic24'], { resolved: 'packages/silinx-pic24', link: true });
   assert.deepEqual(lock.packages['packages/silinx-pic24'], { version: pkg.version, license: 'MIT' });
 });
@@ -52,7 +52,7 @@ test('#5480 silinx-pic24\'s modules import one another only: nothing of core/, w
   for (const f of files) {
     for (const [, a, b] of read(path.join(ROOT, f)).matchAll(/^\s*(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]/gm)) {
       const spec = a || b, target = path.posix.normalize(path.posix.join(path.posix.dirname(f), spec));
-      if (!spec.startsWith('./') || !target.startsWith('packages/silinx-pic24/src/') || !fs.existsSync(path.join(ROOT, target))) bad.push(`${f}: ${spec}`);
+      if (!/^\.\.?\//.test(spec) || !target.startsWith('packages/silinx-pic24/src/') || !fs.existsSync(path.join(ROOT, target))) bad.push(`${f}: ${spec}`);
     }
   }
   assert.deepEqual(bad, []);
@@ -65,4 +65,13 @@ test('#5480 silinx-pic24\'s entry exports the core', async () => {
   const cpu = new api.CPU([0x200050]);   // MOV #5, W0
   assert.equal(cpu.step(), 1);
   assert.equal(cpu.W(0), 5);
+});
+
+test('#5506 silinx-pic24/pic16, the mid-range PIC\'s core: an entry of its own, that loads nothing of the PIC24\'s', async () => {
+  const api = await import('silinx-pic24/pic16');
+  const cpu = new api.Pic16Cpu([0x3005]);   // MOVLW 5
+  assert.deepEqual([cpu.step(), cpu.w, api.device.PIC16F877A.name], [1, 5, 'PIC16F877A']);
+  for (const f of sources('packages/silinx-pic24/src/pic16')) {
+    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || spec === '../ihex.js', `${f}: ${spec}`);
+  }
 });

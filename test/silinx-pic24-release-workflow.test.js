@@ -86,6 +86,9 @@ test('#5509 silinx-pic24 release: npm pack holds its sources, LICENSE, README.md
   assert.equal(r.status, 0, r.stderr);
   const [{ files }] = JSON.parse(r.stdout);
   const names = files.map(f => f.path).sort();
-  const src = fs.readdirSync(path.join(ROOT, 'packages/silinx-pic24/src')).map(f => `src/${f}`);
+  const dir = path.join(ROOT, 'packages/silinx-pic24');
+  const src = fs.readdirSync(path.join(dir, 'src'), { recursive: true, withFileTypes: true }).filter(e => e.isFile())
+    .map(e => path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join('/'));
+  assert.ok(src.includes('src/pic16/cpu.js'), 'its folders too (#5506)');
   assert.deepEqual(names, ['LICENSE', 'README.md', 'package.json', ...src].sort());
 });
