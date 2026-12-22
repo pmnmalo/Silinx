@@ -94,6 +94,8 @@ export class SystemSim {
     this.log = [];
     this.finished = null;
     this.stopped = null;   // (a processor stopped at a breakpoint or a step, #6565: { node, pc, t, file, line })
+    this.stops = [];       // (the stops of a window not taken yet, #5497: two processors' may fall in one; each `stopped` in turn)
+    this.behind = null;    // (the processor that stopped before its window's end, #5497: its node, to catch up first)
     this.started = false;
     this.stats = { windows: 0, changes: 0, late: 0 };
   }
@@ -309,22 +311,46 @@ export class SystemSim {
     if (typeof until !== 'number' || Number.isNaN(until)) throw new Error('run(until): a time in ps');
     if (!this.started) this.start();
     while (!this.finished && !this.stopped) {
+      // (a processor that stopped, resumed, #5497: it runs to the system's time first, its window ended as with no stop,
+      // before anything is delivered to it or any other node goes on; stopped again on the way, no time has passed)
+      if (this.behind != null) {
+        const name = this.behind, a = this.nodes.get(name);
+        this.behind = null;
+        this.route(name, yield a.advanceTo(this.now), this.now);
+        this.took(name, a);
+      }
+      if (this.nextStop()) break;
       this.due();
       if (this.now >= until || (budget && budget.clock() >= budget.deadline)) break;
       const end = this.windowEnd(until);
       for (const [name, a] of this.nodes) this.route(name, yield a.advanceTo(end), end);
       this.now = end;
       this.stats.windows++;
-      for (const [name, a] of this.nodes) {
-        for (const m of a.messages()) this.log.push({ node: name, ...m });
-        if (a.finished && !this.finished) this.finished = { node: name, why: a.finished };
-        // (a processor stopped at a breakpoint or after a step, #6565: the run ends with this window)
-        const hit = engineOf(a).takeBreak?.();
-        if (hit && !this.stopped) this.stopped = { node: name, ...hit };
-      }
+      for (const [name, a] of this.nodes) this.took(name, a);
+      this.nextStop();
     }
     return { now: this.now, finished: this.finished, ...(this.stopped ? { stopped: this.stopped } : {}) };
   }
+
+  // what a node said in the window it ran: its messages, its end, its stop (a processor's at a breakpoint or after a step,
+  // #6565: the run ends with this window)
+  took(name, a) {
+    for (const m of a.messages()) this.log.push({ node: name, ...m });
+    if (a.finished && !this.finished) this.finished = { node: name, why: a.finished };
+    const hit = engineOf(a).takeBreak?.();
+    if (hit) this.stops.push({ node: name, ...hit });
+  }
+
+  // the earliest stop not taken yet the run's (`stopped`): whether there is one
+  nextStop() {
+    if (!this.stops.length) return false;
+    this.stopped = this.stops.sort((a, b) => a.t - b.t).shift();
+    this.behind = this.stopped.node;
+    return true;
+  }
+
+  /** Whether the run has a stop to take or a stopped processor to catch up before anything else is done to it (#5497). */
+  get waiting() { return this.behind != null || this.stops.length > 0; }
 
   /** The run on again after a stop (#6565, #6609): the stopped processor on (`mode` 'continue'), or a step of it ('into',
    *  'over', 'out'; `step` true: 'into'), or to its source's `line` ('cursor'), then stopped again. Null, or { error } (no
