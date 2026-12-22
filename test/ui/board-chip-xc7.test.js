@@ -17,7 +17,7 @@ const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-lo
 const BOARDS = [['basys3', 'chip:xc7a35t-cpg236', 96, 27, ['LED0', 'led<0>: U16 → LED0']], ['nexys-a7', 'chip:xc7a100t-csg324', 101, 27, ['LED0', 'led<0>: H17 → LED0']],
   ['arty-a7', 'chip:xc7a35t-csg324', 108, 27, ['JA1', 'led<4>: G13 → JA1']], ['cmod-a7', 'chip:xc7a35t-cpg236', 62, 27, ['PIO1', 'sw<0>: M3 → PIO1']],
   ['arty-s7', 'chip:xc7s50-csga324', 52, 27, ['JA1', 'sw<3>: L17 → JA1']], ['zybo-z7', 'chip:xc7z020-clg400', 48, 27, ['JC1', 'seg<4>: V15 → JC1']],
-  ['arty-z7', 'chip:xc7z020-clg400', 47, 27, ['JA1', 'sw<2>: Y18 → JA1']], ['pynq-z1', 'chip:xc7z020-clg400', 47, 27, ['JA1', 'sw<2>: Y18 → JA1']], ['pynq-z2', 'chip:xc7z020-clg400', 67, 27, ['JA1', 'sw<2>: Y18 → JA1']], ['boolean', 'chip:xc7s50-csga324', 101, 27, ['LED0', 'led<0>: G1 → LED0']],
+  ['arty-z7', 'chip:xc7z020-clg400', 47, 27, ['JA1', 'sw<2>: Y18 → JA1']], ['pynq-z1', 'chip:xc7z020-clg400', 47, 27, ['JA1', 'sw<2>: Y18 → JA1']], ['pynq-z2', 'chip:xc7z020-clg400', 67, 27, ['JA1', 'sw<2>: Y18 → JA1']], ['cora-z7', 'chip:xc7z010-clg400', 39, 27, ['JA1', 'sw<0>: Y18 → JA1']], ['boolean', 'chip:xc7s50-csga324', 101, 27, ['LED0', 'led<0>: G1 → LED0']],
   ['urbana', 'chip:xc7s50-csga324', 91, 27, ['LED0', 'led<0>: C13 → LED0']]];
 
 const inside = (page) => page.eval((ed) => {

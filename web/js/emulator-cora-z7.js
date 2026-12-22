@@ -21,10 +21,10 @@ const header = (x, y, n, rows = 1) => `<rect x="${x - 9}" y="${y - 9}" width="${
   + Array.from({ length: n * rows }, (_, i) => `<rect x="${x - 3 + (i % n) * 18}" y="${y - 3 + Math.floor(i / n) * 18}" width="6" height="6" fill="#555"/>`).join('');
 // a header not loaded: a row of n gold holes
 const holesRow = (x, y, n, d) => Array.from({ length: n }, (_, i) => `<circle cx="${x + i * d}" cy="${y}" r="5" fill="#f0e6c8"/><circle cx="${x + i * d}" cy="${y}" r="2.5" fill="#5a1016"/>`).join('');
-const names = (x, y, list) => list.map((t, i) => (t ? text(x + i * 18 + 3, y, t, { size: 7, rotate: true }) : '')).join('');
+const pinNames = (x, y, list) => list.map((t, i) => (t ? text(x + i * 18 + 3, y, t, { size: 7, rotate: true }) : '')).join('');
 const metal = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#c3c7cd" stroke="#6b7079"/>`;
 const jumper = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#2a6fd1"/>`;
-const led = (x, y) => `<rect x="${x - 6}" y="${y - 4}" width="12" height="8" fill="#f0e6c8"/>`;
+const ledPkg = (x, y) => `<rect x="${x - 6}" y="${y - 4}" width="12" height="8" fill="#f0e6c8"/>`;
 const tactBase = (x, y) => `<rect x="${x - 17}" y="${y - 15}" width="34" height="30" rx="2" fill="#d5d7da" stroke="#8a8e94"/>`;
 // a red tact button of the board's own (drawn, not wired)
 const tact = (x, y) => tactBase(x, y) + `<circle cx="${x}" cy="${y}" r="8" fill="#e0532a"/>`;
@@ -45,23 +45,23 @@ export function coraZ7Art(board) {
     ${holes4(W, H)}
     ${jumper(53, 20, 20, 38)}${text(64, 70, 'JP3', { size: 7 })}<rect x="81" y="0" width="74" height="102" rx="4" fill="#1a1a1a"/><rect x="97" y="6" width="42" height="62" rx="16" fill="#2b2b2b"/>${text(118, 114, '5V ONLY!', { size: 8 })}
     ${metal(199, 0, 55, 36)}<rect x="211" y="0" width="31" height="14" rx="2" fill="#55595f"/>${ic(193, 65, 68, 68)}
-    ${led(26, 57)}${text(26, 50, 'LD7', { size: 7 })}${tact(26, 98)}${text(26, 126, 'RESET', { size: 7 })}
+    ${ledPkg(26, 57)}${text(26, 50, 'LD7', { size: 7 })}${tact(26, 98)}${text(26, 126, 'RESET', { size: 7 })}
     ${holesRow(66, 127, 5, 18)}${text(52, 130, 'J13', { size: 7 })}
     ${metal(0, 148, 155, 119)}<rect x="0" y="168" width="118" height="79" fill="#3c4046"/>
     ${ic(173, 187, 42, 47)}${ic(171, 279, 32, 34)}
     ${holesRow(66, 285, 5, 18)}${text(52, 288, 'J14', { size: 7 })}
-    ${tact(26, 316)}${text(26, 297, 'SRST', { size: 7 })}${led(26, 345)}${text(26, 360, 'DONE', { size: 7 })}
+    ${tact(26, 316)}${text(26, 297, 'SRST', { size: 7 })}${ledPkg(26, 345)}${text(26, 360, 'DONE', { size: 7 })}
     ${metal(50, 320, 110, 94)}<rect x="66" y="344" width="26" height="52" fill="#55595f"/><rect x="116" y="344" width="26" height="52" fill="#55595f"/>${text(172, 406, 'J11', { size: 7 })}
     ${holesRow(345, 13, 16, 18)}${text(332, 16, '1', { size: 8 })}${text(633, 16, '16', { size: 8 })}
     ${header(308, 45, 10, 2)}${header(500, 45, 8, 2)}
-    ${names(308, 88, ['SCL', 'SDA', 'A', 'G', 'IO13', 'IO12', 'IO11', 'IO10', 'IO9', 'IO8'])}${names(500, 88, ['IO7', 'IO6', 'IO5', 'IO4', 'IO3', 'IO2', 'IO1', 'IO0'])}
+    ${pinNames(308, 88, ['SCL', 'SDA', 'A', 'G', 'IO13', 'IO12', 'IO11', 'IO10', 'IO9', 'IO8'])}${pinNames(500, 88, ['IO7', 'IO6', 'IO5', 'IO4', 'IO3', 'IO2', 'IO1', 'IO0'])}
     ${text(540, 138, 'CORA Z7', { size: 34, fill: '#fff' })}
     ${ic(378, 152, 122, 122)}<rect x="404" y="182" width="70" height="62" fill="#e9ebee"/>${text(439, 200, 'ZYNQ-7000', { size: 10, weight: 'normal', fill: '#1c1c1c' })}${text(439, 217, (board.device?.part || 'XC7Z010').toUpperCase(), { size: 11, fill: '#1c1c1c' })}${text(439, 234, 'CLG400', { size: 10, weight: 'normal', fill: '#1c1c1c' })}
     ${ic(522, 162, 73, 101, ['DDR3L'], 9)}
     ${header(623, 193, 2, 3)}${text(664, 211, 'SPI', { size: 8, rotate: true })}
     ${pmodSide('ja', 'JA')}${pmodSide('jb', 'JB')}
     ${header(368, 400, 8)}${header(440, 382, 4)}${header(536, 382, 6, 2)}
-    ${names(368, 376, ['', 'IOREF', 'RST', '3V3'])}${names(536, 360, ['A6', 'A7', 'A8', 'A9', 'A10', 'A11'])}${names(440, 358, ['V_P', 'V_N', 'XGND', ''])}
+    ${pinNames(368, 376, ['', 'IOREF', 'RST', '3V3'])}${pinNames(536, 360, ['A6', 'A7', 'A8', 'A9', 'A10', 'A11'])}${pinNames(440, 358, ['V_P', 'V_N', 'XGND', ''])}
     ${jumper(652, 384, 34, 16)}${text(668, 379, 'MODE', { size: 7 })}
     ${text(500, 316, 'SD CARD ON BACK', { size: 8, weight: 'normal' })}
     ${RGB.map(([, name, x]) => rgbAt(x, RGB_Y, name)).join('')}

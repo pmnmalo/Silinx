@@ -181,8 +181,23 @@ uiTest('#4692 the PYNQ-Z2 drawn as the real board: pink, its names white on blac
   noWarnings(page);
 });
 
+uiTest('#4692 the Cora Z7 drawn as the real board: red, its names white, no LEDs but LD1 and LD0 (RGB) over BTN1 and BTN0, no switches', E, async (page) => {
+  await emulatorOn(page, 'cora-z7', 'Emu-coraz7');
+  const g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [720, 414]);   // (the board's proportions)
+  assert.deepEqual((await counts(page)).slice(0, 4), [6, 0, 2, 1]);
+  assert.ok(leftToRight(g, ['btn1', 'btn0']) && ['btn1', 'btn0'].every((b) => g[b].y > g.H * 0.85 && g[b].x < g.W * 0.5));
+  const silk = await silkOf(page);
+  for (const t of ['BTN0(D20)', 'BTN1(D19)']) assert.ok(silk.includes(t), t);
+  const xs = await artTexts(page);
+  for (const t of ['CORA Z7', 'ZYNQ-7000', 'XC7Z010', 'CLG400', 'DDR3L', 'DONE', 'RESET', 'SRST', 'JP3', '5V ONLY!', 'MODE', 'IO0', 'IO13', 'LD1', 'LD0']) assert.ok(t in xs, t);
+  assert.ok(xs.LD1[0] < xs.LD0[0] && xs.JA[0] > g.W * 0.9 && xs.JA[1] < xs.JB[1]);   // (JA over JB on the right edge)
+  assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
+  noWarnings(page);
+});
+
 // each control is what is at its centre (no label, no other part over it)
-for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2']) {
+for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2', 'cora-z7']) {
   uiTest(`#4684 the ${board}'s controls: each one is what is at its centre`, E, async (page) => {
     await emulatorOn(page, board, `Emu-aim-${board}`);
     assert.deepEqual(await unaimedControls(page, at.sel), []);
@@ -192,7 +207,7 @@ for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2']) {
 uiTest('#4684 the Zybo Z7 and the Arty Z7 in Portuguese: nothing of the drawing left in English, the silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await page.eval(TEXTS);
-  for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2']) {
+  for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2', 'cora-z7']) {
     await emulatorOn(page, board, `Emu-pt-${board}`);
     await setLang('en');
     const en = await page.eval(() => window.__uiTexts(document.querySelector(window.__art)));

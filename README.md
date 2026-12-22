@@ -64,7 +64,7 @@ GitHub, its versions kept.</td>
 **Atlys**, Mimas V2 and EDGE Spartan 6, the **iCEBreaker** and iCEstick (iCE40), the **ULX3S**, Colorlight i5 and
 OrangeCrab (ECP5), the **STEP-MXO2** and **MachXO3LF Starter Kit**, the **CrossLink-NX Evaluation Board** and **Certus-NX Versa** (Lattice Nexus), the Sipeed **Tang Nano** and Tang Primer boards
 (Gowin) and the **GateMate evaluation** board, with nothing else installed (and the 7-series' Basys 3, Nexys A7, Arty A7,
-Zybo Z7, Arty Z7, PYNQ-Z1 and PYNQ-Z2, an experimental family: the Zynq boards' programmable logic); AMD Vivado, which you install
+Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2 and Cora Z7, an experimental family: the Zynq boards' programmable logic); AMD Vivado, which you install
 yourself, adds the other 7-series boards. Terasic's Intel boards (DE10-Lite, DE0-CV, DE1-SoC, DE10-Nano, DE0-Nano,
 DE2-115) are there too, each an experimental family, built by Intel Quartus Prime Lite, which you install yourself (the
 Cyclone V's by the Silinx toolchain too, through nextpnr-mistral). Silinx no longer synthesizes with Xilinx ISE 14.7
@@ -97,7 +97,7 @@ Zynq's processor and logic. [What a project starts with](docs/user/en/modes.md) 
   try out and simulate).
 - **Synthesis and bitstreams need no Xilinx tool** for the **Basys2-100 / 250, Nexys2-500 / 1200, Nexys3, Atlys,
   iCEBreaker, ULX3S, STEP-MXO2, MachXO3LF Starter Kit, CrossLink-NX Evaluation Board, Certus-NX Versa, Tang Nano 9K and GateMate evaluation board** (and, each an experimental family, the 7-series' Basys 3, Nexys A7,
-  Arty A7, Zybo Z7, Arty Z7, PYNQ-Z1 and PYNQ-Z2, and the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano): the
+  Arty A7, Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2 and Cora Z7, and the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano): the
   *Silinx toolchain*, the default mode (the project's device's toolchain: Design Properties' *Toolchain*), synthesizes (Yosys), places and routes (nextpnr) and writes the bitstream, in the
   browser or locally.
 - **Programs need no compiler installed either:** MicroPython and CircuitPython run as they are, and the Arduino's,

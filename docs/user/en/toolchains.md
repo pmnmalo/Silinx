@@ -116,7 +116,7 @@ the Cortex-A9, runs a bare-metal C program (below). Every example builds on both
 but micro80, which reaches 106–109 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
 **the Digilent Arty Z7-20 / 10** (#4682; its programmable logic, the same parts), its examples' display and extra switches
 on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz), and
-**the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds. The Spartan-7's XC7S50 (CSGA324,
+**the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds; and **the Digilent Cora Z7-10** (#4692), its XC7Z010 with the examples' display, switches and LEDs past its two RGB ones on its Pmods and its shield header. The Spartan-7's XC7S50 (CSGA324,
 -1 and -2, #6842) goes the same way on **the Digilent Arty S7-50** (its 12 MHz oscillator, the examples' display, LEDs
 and switches on its Pmods), the **RealDigital Boolean Board** and the **RealDigital Urbana** (their 100 MHz clock, their
 own display; the Urbana's switches, buttons and display at 2.5 V), AMD Vivado still the local server's default: every
