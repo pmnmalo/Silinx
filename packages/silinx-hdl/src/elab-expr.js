@@ -213,7 +213,7 @@ function bindExpr0(E, e, expect, loc) {
     case 'call': return bindVlogCall(E, e, expect, loc);
     case 'concat': {
       let parts = e.parts.map(p => bindExpr(E, p, null, loc));
-      if (E.lang === 'vhdl' && parts.some(p => p.t.kind === 'str' || p.t.char)) {
+      if (E.lang === 'vhdl' && (expect?.kind === 'str' || parts.some(p => p.t.kind === 'str' || p.t.char))) {
         // "ab" & "-" & 'c': the string literals made of std_logic characters are strings here
         parts = parts.map((p, k) => (p.k === 'c' && p.t.kind === 'logic' && !p.src && (p.strText !== undefined || e.parts[k].ch)
           ? { k: 'str', value: p.strText ?? e.parts[k].ch, t: STR } : p));
@@ -538,6 +538,9 @@ export function strAsLogic(n, other) {
   return { k: 'c', val, t: vecT(val.w) };
 }
 
+// A literal of std_logic characters where VHDL has a string ("X1", "10" beside or for one): bound again, as its text (#9637)
+export const asText = (E, n, e, loc) => (E.lang === 'vhdl' && n.k === 'c' && n.t.kind === 'logic' ? bindExpr(E, e, STR, loc) : n);
+
 // std_logic_signed: std_logic_vector operands of arithmetic and comparisons are signed
 export function slvNum(E, n) {
   if (E.slvArith !== 'signed' || n.t.kind !== 'logic' || n.t.mark !== 'std_logic_vector' || n.t.s) return n;
@@ -621,6 +624,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (a) b = bindExpr(E, e.b, a.t.kind === 'logic' || a.t.kind === 'enum' ? a.t : null, loc);
   else if (e.a.op === 'aggregate' && e.b.op !== 'aggregate') { b = bindExpr(E, e.b, null, loc); a = bindExpr(E, e.a, b.t, loc); }
   else { a = bindExpr(E, e.a, ARITH.has(o) || BITWISE.has(o) ? expect : null, loc); b = bindExpr(E, e.b, a.t.kind === 'logic' || a.t.kind === 'enum' ? a.t : null, loc); }
+  if (CMP.has(o)) { if (a.t.kind === 'str') b = asText(E, b, e.b, loc); else if (b.t.kind === 'str') a = asText(E, a, e.a, loc); }
   if (E.lang === 'vhdl' && (BITWISE.has(o) || ARITH.has(o))) { a = strAsLogic(a, b); b = strAsLogic(b, a); }
   // (SystemVerilog's string variable compared, #8782: as text, a literal one too)
   if (E.lang === 'verilog' && (svString(E, a) || svString(E, b))) { const c = compareStrings(o, a, b); if (c) return c; }

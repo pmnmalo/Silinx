@@ -2,7 +2,7 @@
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTo, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
-import { THIS_CALLS, paramDefault, recvMethod, stringOf, svMethod, thisCall } from './elab-call.js';
+import { THIS_CALLS, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
@@ -357,7 +357,7 @@ export function bindCallStmt(E, s, loc) {
     const p = decl.params[k];
     if (!p) throw new ElabError(`too many arguments for '${name}'`, loc);
     if (p.dir === 'out') return null;
-    return bindExpr(E, a, aggregateParamType(entry, k, a), loc);   // an aggregate: its parameter's type (#4411)
+    return textActual(E, bindExpr(E, a, aggregateParamType(entry, k, a), loc), a, p.type, loc);   // an aggregate: its parameter's type (#4411)
   });
   // VHDL `signal` parameters refer to the actual signal (assignments inside the procedure drive
   // it at once, across waits), instead of being copied in and out

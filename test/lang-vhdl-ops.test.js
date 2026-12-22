@@ -3,7 +3,7 @@
 // Each test is a tiny testbench; the expected values are the ones the standard defines.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { out, vproc, vhd } from './lang-util.js';
+import { out, outW, vproc, vhd } from './lang-util.js';
 
 const img = e => `std_logic'image(${e})`;
 
@@ -263,4 +263,44 @@ initial begin s = a + b; d = a - b; p = sa * sb; q = sa / sb; $display("%0d %0d 
 endmodule`);
   assert.deepEqual(vh, ['44 100 -700 -14']);
   assert.deepEqual(vl, vh);
+});
+
+// A string beside a literal of std_logic characters ("X1", "10"): text, as beside any other (#9637). The expected values
+// are IEEE 1076's: equal when of the same length with the same characters, ordered as text. (Each in an `if`: a report
+// keeps its literals as text, so the fault is not seen there.)
+test('a string compared with a literal of std_logic characters is compared as text (#9637)', () => {
+  const T = 'TRUE', F = 'FALSE';
+  const cases = [
+    ['s = "X1"', T], ['"X1" = s', T], ['s /= "X1"', F], ['s = "X"', F], ['s = "x1"', F], ['s = "X10"', F], ['s = ""', F],
+    ['s = "X" & "1"', T], ['"X" & "1" = s', T], ['s = "X" & s(2)', T], ['s = ("X1")', T], ['s(1 to 1) = "X"', T], ['s & b = "X110"', T],
+    ['s < "X2"', T], ['s > "X0"', T], ['s >= "X2"', F],
+    ['b = "10"', T], ['b = "010"', F], ['b = "1" & "0"', T], ['"10" = b', T], ['b < "11"', T], ['z = "ZZ"', T], ['z = "Z"', F],
+    ['k = "-1"', T], ['e = ""', T], ['s = "X2"', F], ['m = "X18"', T],
+    // (a function's string argument, positional and named)
+    ['is_x1("X1")', T], ['is_x1("10")', F], ['is_x1("X" & "1")', T], ['is_x1(s)', T], ['is_x1(a => "X1")', T], ['same(s, "X1")', T], ['same("ZZ", z)', T],
+    // (a vector beside the same literals: a vector still)
+    ['v = "10"', T], ['"10" = v', T], ['v = "1X"', F], ['v = "1" & "0"', T],
+  ];
+  const src = `library ieee; use ieee.std_logic_1164.all;
+    entity leaf is generic (s, b, z, e, m : string := "none"); end;
+    architecture a of leaf is
+      constant k : string(1 to 2) := "-1";
+      signal v : std_logic_vector(1 downto 0) := "10";
+      function same(a, b : string) return boolean is begin return a = b; end function;
+      function is_x1(a : string) return boolean is begin return a = "X1"; end function;
+      procedure say(a : string; n : in string := "10") is
+        variable x, t : boolean;
+      begin x := a = "X1"; t := n = "10"; report boolean'image(x) & " " & boolean'image(t) & " " & a; end procedure;
+    begin process begin
+      wait for 1 ns;
+      ${cases.map(([x]) => `if ${x} then report "TRUE"; else report "FALSE"; end if;`).join('\n      ')}
+      say("X1"); say("X" & "1", "01"); say(n => "10", a => "ZZ");
+      wait;
+    end process; end;
+    entity tb is end; architecture t of tb is begin
+      u : entity work.leaf generic map (s => "X1", b => "10", z => "ZZ", e => "", m => "X18");
+    end;`;
+  const got = outW(src).map((x) => x.toUpperCase());
+  assert.deepEqual(cases.map(([x], i) => `${x}: ${got[i]}`), cases.map(([x, v]) => `${x}: ${v}`));
+  assert.deepEqual(got.slice(cases.length), ['TRUE TRUE X1', 'TRUE FALSE X1', 'FALSE TRUE ZZ']);
 });
