@@ -58,7 +58,7 @@ export const WIZARD_SUMMARY_PT_PATTERNS = [
   [/^The wizard will create (.+) \((VHDL|Verilog)\) and open it\.$/, 'O assistente vai criar $1 ($2) e abri-lo.'],
   [/^The wizard will (create|write again) (.+) \((VHDL|Verilog)\): the module (\w+), an XADC reading (\d+) channel\(s\)\.$/, (m, v, p, l, n, c) => `O assistente vai ${VERB(v)} ${p} (${l}): o módulo ${n}, um XADC que lê ${c} canal(is).`],
   [/^The wizard will (create|write again) (.+) \((VHDL|Verilog)\): the module (\w+), a (\w+) and (\d+) global buffer\(s\)\.$/, (m, v, p, l, n, prim, c) => `O assistente vai ${VERB(v)} ${p} (${l}): o módulo ${n}, um ${prim} e ${c} buffer(s) global(is).`],
-  [/^The wizard will (create|write again) (.+) \((VHDL|Verilog)\): the module (\w+), a (\w+)\.$/, (m, v, p, l, n, prim) => `O assistente vai ${VERB(v)} ${p} (${l}): o módulo ${n}, um ${prim}.`],
+  [/^The wizard will (create|write again) (.+) \((VHDL|Verilog)\): the module (\w+), an? (\w+)\.$/, (m, v, p, l, n, prim) => `O assistente vai ${VERB(v)} ${p} (${l}): o módulo ${n}, um ${prim}.`],
   [/^The wizard will (create|write again) (.+) \((VHDL|Verilog)\): the module (\w+)\.$/, (m, v, p, l, n) => `O assistente vai ${VERB(v)} ${p} (${l}): o módulo ${n}.`],
   [/^Module: (\w+)(.*), (Mealy|Moore) machine$/, (m, n, note, k) => `Módulo: ${n}${note}, máquina de ${k}`],
   [/^Module: (\w+) \(architecture (\w+)\)$/, 'Módulo: $1 (arquitetura $2)'],
