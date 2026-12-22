@@ -77,11 +77,12 @@ Most of the project's rules come from that way of working:
   toolchain (#3146) join the open toolchain.
 - **2026-11-14**: digital circuits, chips wired on a breadboard, and the breadboard example (#3898, #3901); Vivado's
   other 7-series boards, the Arty S7 and the Zybo Z7 (#3895).
+- **2026-12-22**: contributions from outside are issues; the project's collaborators alone open pull requests (#9651).
 
 The [CHANGELOG](../CHANGELOG.md) has every release in detail.
 
 ## What comes next
 
 Silinx is used in Pedro's courses at FCT NOVA and is open (AGPL-3.0-only) so that other teachers and students can use
-it and contribute to it. New contributors are welcome: start with [CONTRIBUTING.md](../CONTRIBUTING.md), then
-[ONBOARDING.md](../ONBOARDING.md) and [CLAUDE.md](../CLAUDE.md).
+it and contribute to it, with bug reports, ideas and proposed corrections: [CONTRIBUTING.md](../CONTRIBUTING.md) says how.
+A new collaborator then reads [ONBOARDING.md](../ONBOARDING.md) and [CLAUDE.md](../CLAUDE.md).

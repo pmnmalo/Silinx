@@ -300,6 +300,11 @@ test('workflows: explicit permissions, and no ${{ }} expression inside a run: sc
   for (const f of ['ci.yml', 'nightly.yml']) assert.match(read(f), /\npermissions:\n {2}contents: read\n/, f);
 });
 
+test('workflows: none runs on pull_request_target, a writing token for a pull request (#9651)', () => {
+  // (the comments may name it)
+  for (const f of FILES) assert.doesNotMatch(read(f).replace(/(^|\s)#.*$/gm, ''), /pull_request_target/, f);
+});
+
 test('workflows: every job has a time limit; the Playwright browsers cached by its version (#415)', () => {
   for (const f of FILES)
     for (const [name, lines] of Object.entries(jobs(read(f))))
