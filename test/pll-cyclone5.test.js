@@ -73,3 +73,18 @@ test('the DE0-CV: nextpnr-mistral refuses the PLL (its part not measured against
     `ERROR:Silinx - nextpnr-mistral failed: nextpnr stopped on an error: ${refusal}`, `  ERROR: ${refusal}`, PLL_HINT, '=== SILINX FAILED par (exit 1) ===']);
   assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
 });
+
+test('an altera_pll written by hand with a phase shift or a duty cycle: refused by nextpnr-mistral, the output said, with the hint; no .rbf', { timeout: 300000 }, async () => {
+  for (const [from, to] of [[/\.phase_shift1( *)\("0 ps"\)/, '.phase_shift1("2500 ps")'], [/\.duty_cycle1( *)\(50\)/, '.duty_cycle1(25)']]) {
+    const { dir, project } = pllProject('de10-nano'), file = path.join(dir, 'src/clkgen.v'), was = fs.readFileSync(file, 'utf8');
+    assert.match(was, from);
+    fs.writeFileSync(file, was.replace(from, to));
+    const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']);
+    assert.equal(job.status, 'error');
+    const refusal = 'PLL \'u_clk_u_pll\': output 1 asks for a phase shift or a duty cycle other than 50 %, which this build does not support.';
+    assert.deepEqual(job.lines.slice(job.lines.findIndex(l => /^ERROR/.test(l))).slice(0, 4), [
+      `ERROR:Silinx - nextpnr-mistral failed: nextpnr stopped on an error: ${refusal}`, `  ERROR: ${refusal}`, PLL_HINT, '=== SILINX FAILED par (exit 1) ===']);
+    assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
+    assert.equal(fs.existsSync(path.join(dir, 'build/top.rbf')), false);
+  }
+});
