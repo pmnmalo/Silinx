@@ -40,7 +40,7 @@ export async function startBenchTry({ path, root, render, model, single = null, 
   const { designNow } = await import('./bench-emu-open.js');
   // (the design as run, taken before the run reads it, its pins too: a change saved meanwhile runs again, #8177, #8456;
   // its constraints read first, as runAgain's `now()` is: ones Try it regenerated just before, #3742, are not a change, #8792)
-  await (await import('./processes.js')).loadUcfText();
+  await settled();
   const ran = designNow();
   // (a single FPGA project's bench: its own System, `single`, its board's node the project's device; every node runs)
   const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
@@ -104,6 +104,14 @@ function keepForReload(path, key) {
   return () => { if (d.reopen === key) { delete d.reopen; save(); } };
 }
 
+// the project as it is read, before its design is taken (designNow): a reload under way has its sources read and its
+// drawings' code not made yet, which a run taken then saw as a change later, run again with its held buttons let go
+// (#9537); then its constraints read. A reload that failed is no reason not to run.
+async function settled() {
+  await (await import('./project.js')).currentProject().catch(() => {});
+  await (await import('./processes.js')).loadUcfText();
+}
+
 // the bench's run `v` run again when the design changes (#8051 phase 4, as a device's Try it: a source saved, a drawing, its
 // pins, #8456): its devices compiled again, the bench's drawing as it is, `refresh()` first (its pins read again); `now()`
 // the design as it is (bench-emu-open.js designNow, the constraints read again first), `ran` as it runs; a `netlist`
@@ -114,7 +122,7 @@ function runAgain(v, { netlist = null, ran, now, refresh = null }) {
   const changed = () => {
     clearTimeout(soon);
     soon = setTimeout(async () => {
-      await (await import('./processes.js')).loadUcfText();
+      await settled();
       if (stopped || now() === ran) return;
       if (netlist) {
         if (!said) { said = true; uiLog(`WARNING: ${BENCH_RUN}: the design changed — the ${netlist} model tried is the one before; try it again to update it.`, 'warn'); }

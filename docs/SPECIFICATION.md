@@ -3443,7 +3443,8 @@ device's row, the bench's row, its toolbar's Try it, a link's) checks first: the
 regeneration offered); then the firmware and the models made, as before. It runs again when the design changes (a
 source saved with a change, a drawing, its pins): "Try it: the design changed: run again." (the bench's "Try it: bench:
 …", its pins read again, the constraints' as they are then, #8456), its checks first and quietly, its engines and its rate kept, the document in front kept in front (one the person brings
-forward while it runs stays there, #8175); a netlist model's
+forward while it runs stays there, #8175); the project read again is no change: Try it takes the design once it is read
+(#9537); a netlist model's
 run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
 A netlist model with a cell or an entity that has no model (it would run as an empty black box) is said, each error an
 ERROR line of the console, and asked (#8135, `core/model-errors.js`): "The design has N
