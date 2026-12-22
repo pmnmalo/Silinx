@@ -163,7 +163,6 @@ export const MESSAGES_PT_PATTERNS = [
     (m, w, n, k, d) => `Processo "${t(w)}"${n ? ` de ${n}` : ''} concluído com sucesso${k ? ` com ${k} aviso(s)` : ''}${d}`],
   // the server's reasons the audit found English inside translated lines (#8959; the others: the issue's follow-up)
   [/^no Identify sign for the board (\S+)$/, 'nenhum sinal de Identificar para a placa $1'],
-  [/^its upload needs arduino-cli on the local server: ([\s\S]*)$/, (m, r) => `o seu carregamento precisa do arduino-cli no servidor local: ${t(r)}`],
   [/^project '(.+)' not found$/, "projeto '$1' não encontrado"],
   [/^the Silinx toolchain made no bitstream of the identifying design$/, 'a Toolchain Silinx não fez nenhum bitstream do projeto de identificação'],
 ];

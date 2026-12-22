@@ -284,7 +284,7 @@ async function runImplInner(mod, steps, opts, pjName) {
       setStatus(procId, 'err');
       const R0 = startRun({ process: procName, source: 'impl', of: ' (Silinx toolchain)' });   // (its lines its own, #4749)
       for (const l of ucfWarnings) R0.log(l, 'warn', { diag: false });
-      R0.log(`ERROR: the Silinx toolchain cannot implement this design: ${st.reason}.`, 'err');
+      R0.log(`ERROR: the Silinx toolchain cannot implement this design: ${st.reason}.`, 'err', { draw: appText });
       R0.end(`\nProcess "${procName}" failed`, 'err');
       return;
     }
@@ -313,11 +313,11 @@ async function runImplInner(mod, steps, opts, pjName) {
     const vivado = vivadoMode(), quartus = quartusMode();
     const ran = openMode() || (quartus ? !!tc.quartus?.available : !!tc.vivado?.available);
     if (!ran && quartus) {
-      R.log(`Intel Quartus Prime not available (${tc.quartus?.mode} mode): ${tc.quartus?.reason}`, 'warn');
-      R.log('The build directory, the Quartus project and run.sh are still generated so they can be run on a machine with Quartus Prime Lite. Configure it in Toolchain Settings (quartus in ~/.silinx/config.json).', 'info');
+      R.log(`Intel Quartus Prime not available (${tc.quartus?.mode} mode): ${tc.quartus?.reason}`, 'warn', { draw: appText });
+      R.log('The build directory, the Quartus project and run.sh are still generated so they can be run on a machine with Quartus Prime Lite. Configure it in Toolchain Settings (quartus in ~/.silinx/config.json).', 'info', { draw: appText });
     } else if (!ran && vivado) {
-      R.log(`AMD Vivado not available (${tc.vivado?.mode} mode): ${tc.vivado?.reason}`, 'warn');
-      R.log('The build directory, run.tcl and run.sh are still generated so they can be run on a machine with Vivado 2025.2. Configure it in Toolchain Settings (the gear in the toolbar).', 'info');
+      R.log(`AMD Vivado not available (${tc.vivado?.mode} mode): ${tc.vivado?.reason}`, 'warn', { draw: appText });
+      R.log('The build directory, run.tcl and run.sh are still generated so they can be run on a machine with Vivado 2025.2. Configure it in Toolchain Settings (the gear in the toolbar).', 'info', { draw: appText });
     }
     if (synthUpToDate) { procState.status.synth = runState.synthDone.status; renderProcesses(); }
     const { job } = await api.implement(S.project.name, { steps, generateOnly: !ran, ...(synthUpToDate && { synthUpToDate }) });
@@ -366,7 +366,7 @@ async function runImplInner(mod, steps, opts, pjName) {
     refreshSummary();
   } catch (e) {
     setStatus(procId, 'err');
-    R.log(`ERROR: ${e.message}`, 'err');
+    R.log(`ERROR: ${e.message}`, 'err', { draw: appText });
   } finally {
     // processes that never got to run in this execution must not keep the "running" spinner
     for (const id of IMPL_IDS) if (procState.status[id] === 'running') procState.status[id] = null;

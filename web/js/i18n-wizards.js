@@ -157,7 +157,6 @@ export const WIZARDS_PT_PATTERNS = [
   [/^Project '(.+)' replaced( \(the old one is in the workspace \.trash folder\))?\.$/, (m, p, old) => `Projeto '${p}' substituído${old ? ' (o antigo está na pasta .trash da pasta de trabalho)' : ''}.`],
   [/^Added (\d+) source file\(s\)\.$/, '$1 ficheiro(s) de código adicionado(s).'],
   [/^check the pin locations in (\S+) — they must exist on the (\S+) package\.$/, 'verifique as localizações dos pinos em $1 — têm de existir no encapsulamento $2.'],
-  [/^Toolchain settings saved \(([^:]+): (.+)\)\.$/, 'Definições da Toolchain guardadas ($1: $2).'],
   [/^Silinx (.+) is the version this site serves\.$/, 'O Silinx $1 é a versão que este site serve.'],
   [/^Silinx (.+) is up to date \(latest release on GitHub: (.+)\)\.$/, 'O Silinx $1 está atualizado (última versão no GitHub: $2).'],
   // (a System as the top, #5402: web/js/bench-top-ui.js)

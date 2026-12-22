@@ -67,7 +67,7 @@ export const MADE_PT_PATTERNS = [
   [/^(\S+) cannot be the top yet:$/, '$1 ainda não pode ser o topo:'],
   [/^Delete the folder '(.+)' and the (\d+) file\(s\) in it from the project\?(\n\n[\s\S]+)$/, "Apagar a pasta '$1' e o(s) $2 ficheiro(s) que contém do projeto?$3"],
   [/^(\S+) · (\S+)\n(.+) \(pin (\S+)\)$/, '$1 · $2\n$3 (pino $4)'],
-  [/^(Program|Program FPGA|Program PROM|Verify PROM|Erase PROM|Back up PROM|Reload FPGA from PROM|Initialize Chain|Get Device ID) failed: (.+)$/, (m, what, why) => `${t(what)}: falhou: ${why === 'see log' ? 'veja o registo' : why}`],
+  [/^(Program|Program FPGA|Program PROM|Verify PROM|Erase PROM|Back up PROM|Reload FPGA from PROM|Initialize Chain|Get Device ID) failed: (.+)$/, (m, what, why) => `${t(what)}: falhou: ${why === 'see log' ? 'veja o registo' : t(why)}`],
   [/^([\s\S]+\n)?Board default programmer: (\S+) \(falls back to an installed tool that uses the on-board USB\)\.\n([\s\S]*)$/,
     (m, first = '', tool, rest) => `${first}Programador da placa: ${tool} (na sua falta, uma ferramenta instalada que use o USB da placa).\n${rest.replace(/on-board USB/g, 'USB da placa').replace(/: cable /g, ': cabo ').replace(/\(unverified\)/g, '(não verificado)')}`],
   [/^(PROM|FPGA|ARM DAP|\w+) · position (\d+)$/, '$1 · posição $2'],

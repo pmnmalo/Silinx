@@ -1,0 +1,177 @@
+// Portuguese of why a tool cannot be used (#9542): the reasons of the tools' statuses (server/toolchain.js, quartus.js,
+// vivado.js, avr-compile.js, xc16-compile.js, zynq-ps-*.js, pic24-program.js, msp430-program.js, image-remote.js, the Silinx
+// toolchain's of a device), and the errors and job lines that say one (what needs the tool, the reason after it, translated
+// apart). A tool's own message and a path stay as they are. test/tool-reasons.test.js reads the messages from the code: a new one with
+// no Portuguese fails. Loaded after start-up, merged into the dictionary of i18n.js (lateDictionaries).
+import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+
+const NO_INSTALL = 'o Silinx não o instala';
+// (where a tool runs, or what it is called in a sentence: with its article)
+const THE = { 'arduino-cli': 'do arduino-cli', OpenOCD: 'do OpenOCD', XC16: 'do XC16', 'MPLAB IPE': 'do MPLAB IPE', 'arm-none-eabi-gcc': 'do arm-none-eabi-gcc',
+  'mspdebug or MSP430Flasher': 'do mspdebug ou do MSP430Flasher' };
+const WHERE = { 'the local server': 'no servidor local', 'the local server or the ISE machine': 'no servidor local ou na máquina do ISE' };
+const WHO = { 'its firmware': 'o seu firmware precisa', 'its upload': 'o seu carregamento precisa', 'its programming': 'a sua programação precisa', 'its sign': 'o seu sinal precisa',
+  Build: 'Construir precisa', 'Compile PS Program': 'Compilar o Programa do PS precisa', 'Run PS Program': 'Correr o Programa do PS precisa',
+  "Try it a PIC24's C": 'Experimentar o C de um PIC24 precisa' };
+// (what else to do, after the reason)
+const OR = [[/^program it from the browser, over (WebUSB|Web Serial)$/, 'programe-a a partir do navegador, por $1'], [/^load its (\S+) with (UniFlash|MPLAB IPE)$/, 'carregue o seu $1 com o $2']];
+const orElse = s => { const o = OR.find(([re]) => re.test(s)); return o ? s.replace(...o) : s; };
+const list = o => Object.keys(o).join('|');
+const NEEDS = new RegExp(`^(${list(WHO)}) needs (${list(THE)}) on (${list(WHERE)}): ([\\s\\S]+?)(?:; or ((?:program it from the browser,|load its) .+))?$`);
+// (a reason's end, on macOS)
+const mac = s => (s ? ` O ${s} não corre no macOS; use o modo docker ou ssh.` : '');
+const FLOW = { ISE: 'O ISE', Vivado: 'O Vivado', Quartus: 'O Quartus' };
+const PART_OF = s => s.replace(/^an? (.+) part of Mistral's e50f or sx120f$/, 'um dispositivo $1 do e50f ou do sx120f do Mistral').replace(/^an? (.+) part$/, 'um dispositivo $1');
+const NAMED = s => s.replace(/^Silinx's (\S+(?: v?[\d.]+)?)/, 'o $1 do Silinx').replace("(Arduino's toolchain in WebAssembly,", '(o toolchain do Arduino em WebAssembly,')
+  .replace("(Microchip's XC16 in WebAssembly,", '(o XC16 da Microchip em WebAssembly,');
+
+export const TOOLS_PT = {
+  // a command of the system
+  'bash not found (the flow script run.sh needs bash)': 'bash não encontrado (o script do fluxo, run.sh, precisa do bash)',
+  'ssh not found': 'ssh não encontrado', 'tar not found (used to copy the build directory over ssh)': 'tar não encontrado (usado para copiar a pasta de build por ssh)',
+  'docker not found on this computer': 'docker não encontrado neste computador',
+  // how ISE, Vivado and Quartus run
+  'no docker image configured (docker.image)': 'nenhuma imagem Docker configurada (docker.image)',
+  'no Quartus docker image configured (quartus.image)': 'nenhuma imagem Docker do Quartus configurada (quartus.image)',
+  'no Vivado docker image configured (vivado.image)': 'nenhuma imagem Docker do Vivado configurada (vivado.image)',
+  'no ssh host configured (ssh.host)': 'nenhuma máquina ssh configurada (ssh.host)',
+  'ISE tools found on PATH': 'ferramentas do ISE encontradas no PATH', 'Vivado found on PATH': 'Vivado encontrado no PATH',
+  'The build directory, the Quartus project and run.sh are still generated so they can be run on a machine with Quartus Prime Lite. Configure it in Toolchain Settings (quartus in ~/.silinx/config.json).':
+    'A pasta de build, o projeto do Quartus e o run.sh são gerados na mesma, para correrem numa máquina com o Quartus Prime Lite. Configure-o nas Definições da Toolchain (quartus em ~/.silinx/config.json).',
+  'The build directory, run.tcl and run.sh are still generated so they can be run on a machine with Vivado 2025.2. Configure it in Toolchain Settings (the gear in the toolbar).':
+    'A pasta de build, o run.tcl e o run.sh são gerados na mesma, para correrem numa máquina com o Vivado 2025.2. Configure-o nas Definições da Toolchain (a roda dentada da barra de ferramentas).',
+  // the processors' tools
+  'arduino-cli not found (install it and its Arduino AVR core: arduino-cli core install arduino:avr)': 'arduino-cli não encontrado (instale-o, com o seu core Arduino AVR: arduino-cli core install arduino:avr)',
+  "OpenOCD not found (install it: on the PATH or in config.json's paths.openocd; Silinx does not install it)": `OpenOCD não encontrado (instale-o: no PATH ou em paths.openocd do config.json; ${NO_INSTALL})`,
+  "MPLAB IPE's ipecmd not found (install MPLAB X IDE with MPLAB IPE: its ipecmd on the PATH, in MPLAB X's folder, or in config.json's paths.ipecmd; Silinx does not install it)":
+    `ipecmd do MPLAB IPE não encontrado (instale o MPLAB X IDE com o MPLAB IPE: o seu ipecmd no PATH, na pasta do MPLAB X ou em paths.ipecmd do config.json; ${NO_INSTALL})`,
+  "neither mspdebug nor MSP430Flasher found (install one: on the PATH or in config.json's paths.mspdebug or paths.msp430flasher; Silinx installs neither)":
+    'nem o mspdebug nem o MSP430Flasher encontrados (instale um deles: no PATH ou em paths.mspdebug ou paths.msp430flasher do config.json; o Silinx não instala nenhum)',
+  "no XC16 installed here (MPLAB XC16: its bin folder on the PATH or in config.json's paths.xc16)": 'nenhum XC16 instalado aqui (MPLAB XC16: a sua pasta bin no PATH ou em paths.xc16 do config.json)',
+  "config.json's paths.xc16 is not a bin folder of XC16 (its xc16-gcc and xc16-bin2hex)": 'paths.xc16 do config.json não é uma pasta bin do XC16 (com o xc16-gcc e o xc16-bin2hex)',
+  "not used (Silinx's XC16 builds)": 'não usado (constrói o XC16 do Silinx)',
+  'no ISE machine (no ssh host in the toolchain settings)': 'nenhuma máquina do ISE (sem máquina ssh nas definições da toolchain)',
+  "a real board's serial port needs arduino-cli on the local server (its monitor opens the port; install it from arduino.cc)":
+    'a porta série de uma placa real precisa do arduino-cli no servidor local (é o seu monitor que abre a porta; instale-o de arduino.cc)',
+  "its programming needs arduino-cli on the local server (its monitor opens the board's serial port; install it from arduino.cc); or program it from the browser, over Web Serial":
+    'a sua programação precisa do arduino-cli no servidor local (é o seu monitor que abre a porta série da placa; instale-o de arduino.cc); ou programe-a a partir do navegador, por Web Serial',
+  // the boards' programmers
+  'The capture reads the board through adepttool, which is not installed: run scripts/install-adepttool.sh.': 'A captura lê a placa pelo adepttool, que não está instalado: corra scripts/install-adepttool.sh.',
+  'PROM programming uses adepttool, which is not installed: run scripts/install-adepttool.sh': 'A programação da PROM usa o adepttool, que não está instalado: corra scripts/install-adepttool.sh',
+  'iMPACT not found: install ISE 14.7 / LabTools locally (programming needs local USB access), or put impact on PATH.':
+    'iMPACT não encontrado: instale o ISE 14.7 / LabTools neste computador (a programação precisa de acesso à USB local), ou ponha o impact no PATH.',
+  "openFPGALoader's spiOverJtag bitstreams were not found: install openFPGALoader (make install), or set OPENFPGALOADER_SOJ_DIR to its spiOverJtag/ folder before starting Silinx.":
+    'Os bitstreams spiOverJtag do openFPGALoader não foram encontrados: instale o openFPGALoader (make install), ou defina OPENFPGALOADER_SOJ_DIR como a sua pasta spiOverJtag/ antes de iniciar o Silinx.',
+  // git, GitHub, the user's editor
+  "your repositories are not listed: GitHub's command line (gh) is not installed": 'os seus repositórios não são listados: a linha de comandos do GitHub (gh) não está instalada',
+  'Open in editor is turned off in the configuration (config.json: "editor": "off")': 'Abrir no editor está desligado na configuração (config.json: "editor": "off")',
+  'the Silinx server runs on another computer: its editor would open there': 'o servidor do Silinx corre noutro computador: o editor abrir-se-ia lá',
+  // how to set each up (Toolchain Settings, a job's "How to fix")
+  'Install Xilinx ISE 14.7 (WebPACK) on a Linux/Windows machine and either put its bin directory on PATH or set "local.settings" to .../14.7/ISE_DS/settings64.sh via PUT /api/toolchain. On macOS use mode "docker" (an x86-64 image containing ISE 14.7 at /opt/Xilinx/14.7/ISE_DS) or mode "ssh" (a Linux host with ISE). You can also choose "generate scripts only" and run build/run.sh on any machine with ISE.':
+    'Instale o Xilinx ISE 14.7 (WebPACK) numa máquina Linux/Windows e ponha a sua pasta bin no PATH ou defina "local.settings" como .../14.7/ISE_DS/settings64.sh por PUT /api/toolchain. No macOS use o modo "docker" (uma imagem x86-64 com o ISE 14.7 em /opt/Xilinx/14.7/ISE_DS) ou o modo "ssh" (uma máquina Linux com o ISE). Também pode gerar só os scripts e correr build/run.sh em qualquer máquina com o ISE.',
+  'Set {"mode":"docker","docker":{"image":"<your-ise-image>","settings":"/opt/Xilinx/14.7/ISE_DS/settings64.sh"}} via PUT /api/toolchain. The image must already exist locally (Silinx never pulls/builds images). The build directory is mounted at /work and run.sh is executed there.':
+    'Defina {"mode":"docker","docker":{"image":"<your-ise-image>","settings":"/opt/Xilinx/14.7/ISE_DS/settings64.sh"}} por PUT /api/toolchain. A imagem já tem de existir neste computador (o Silinx nunca descarrega nem constrói imagens). A pasta de build é montada em /work e o run.sh é executado lá.',
+  'Set {"mode":"ssh","ssh":{"host":"build-box","user":"me","remoteDir":"silinx-build","settings":"/opt/Xilinx/14.7/ISE_DS/settings64.sh"}} via PUT /api/toolchain. Password-less (key) authentication is required; the build directory is streamed with tar over ssh into <remoteDir>/<project> and the results are copied back the same way. With "image" (a docker image with ISE 14.7 on the host, e.g. on an Intel Mac) the flow runs in that image instead of an ISE installed on the host.':
+    'Defina {"mode":"ssh","ssh":{"host":"build-box","user":"me","remoteDir":"silinx-build","settings":"/opt/Xilinx/14.7/ISE_DS/settings64.sh"}} por PUT /api/toolchain. É necessária autenticação sem palavra-passe (por chave); a pasta de build é enviada com tar por ssh para <remoteDir>/<project> e os resultados são copiados de volta da mesma forma. Com "image" (uma imagem Docker com o ISE 14.7 na máquina, p. ex. num Mac Intel) o fluxo corre nessa imagem em vez de num ISE instalado na máquina.',
+  'Install Intel Quartus Prime Lite Edition (free; its MAX 10, Cyclone IV and Cyclone V device support) on this Linux or Windows machine and put its quartus/bin on PATH, or set {"quartus":{"mode":"local","path":"/path/to/quartus/bin"}} in ~/.silinx/config.json or via PUT /api/toolchain.':
+    'Instale o Intel Quartus Prime Lite Edition (gratuito; com o suporte dos dispositivos MAX 10, Cyclone IV e Cyclone V) nesta máquina Linux ou Windows e ponha a sua quartus/bin no PATH, ou defina {"quartus":{"mode":"local","path":"/path/to/quartus/bin"}} em ~/.silinx/config.json ou por PUT /api/toolchain.',
+  'Set {"quartus":{"mode":"docker","image":"<your-quartus-image>"}}: an x86-64 image with Quartus Prime Lite and its device support, quartus_sh on PATH (or "path" its quartus/bin). Silinx never pulls or builds images; the build directory is mounted at /work.':
+    'Defina {"quartus":{"mode":"docker","image":"<your-quartus-image>"}}: uma imagem x86-64 com o Quartus Prime Lite e o suporte dos seus dispositivos, o quartus_sh no PATH (ou "path" a sua quartus/bin). O Silinx nunca descarrega nem constrói imagens; a pasta de build é montada em /work.',
+  'Set {"quartus":{"mode":"ssh","image":"<image on the host, or empty>"}} with the ssh host of Toolchain Settings (ssh.host, ssh.user, ssh.remoteDir): the build directory is streamed with tar over ssh, Quartus runs there, and the results come back.':
+    'Defina {"quartus":{"mode":"ssh","image":"<imagem na máquina, ou vazio>"}} com a máquina ssh das Definições da Toolchain (ssh.host, ssh.user, ssh.remoteDir): a pasta de build é enviada com tar por ssh, o Quartus corre lá e os resultados voltam.',
+  'Set {"vivado":{"mode":"docker","image":"<your-vivado-image>"}} in ~/.silinx/config.json or via PUT /api/toolchain: an x86-64 image with AMD Vivado ML Standard 2025.2 (free for the small 7-series parts) under /tools/Xilinx, such as scripts/vitis-hls-image/ makes. Silinx never pulls or builds images; the build directory is mounted at /work.':
+    'Defina {"vivado":{"mode":"docker","image":"<your-vivado-image>"}} em ~/.silinx/config.json ou por PUT /api/toolchain: uma imagem x86-64 com o AMD Vivado ML Standard 2025.2 (gratuito para os dispositivos pequenos da série 7) em /tools/Xilinx, como a que scripts/vitis-hls-image/ faz. O Silinx nunca descarrega nem constrói imagens; a pasta de build é montada em /work.',
+  'Set {"vivado":{"mode":"ssh","image":"<image on the host, or empty>"}} with the ssh host of Toolchain Settings (ssh.host, ssh.user, ssh.remoteDir): the build directory is streamed with tar over ssh, Vivado runs there (in that docker image, or installed on the host), and the results come back.':
+    'Defina {"vivado":{"mode":"ssh","image":"<imagem na máquina, ou vazio>"}} com a máquina ssh das Definições da Toolchain (ssh.host, ssh.user, ssh.remoteDir): a pasta de build é enviada com tar por ssh, o Vivado corre lá (nessa imagem Docker, ou instalado na máquina) e os resultados voltam.',
+  'Install AMD Vivado ML Standard 2025.2 on this Linux or Windows machine and put it on PATH, or set "vivado.settings" to its settings64.sh, with {"vivado":{"mode":"local"}}.':
+    'Instale o AMD Vivado ML Standard 2025.2 nesta máquina Linux ou Windows e ponha-o no PATH, ou defina "vivado.settings" como o seu settings64.sh, com {"vivado":{"mode":"local"}}.',
+};
+
+export const TOOLS_PT_PATTERNS = [
+  // what needs the tool: the reason after it
+  [NEEDS, (m, who, tool, where, r, or) => `${WHO[who]} ${THE[tool]} ${WHERE[where]}: ${t(r)}${or ? `; ou ${orElse(or)}` : ''}`],
+  [/^an STM32 node's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): ([\s\S]+)$/, (m, r) => `o Construir de um STM32 precisa do arm-none-eabi-gcc neste computador (o Arm GNU Toolchain): ${t(r)}`],
+  [/^(Xilinx ISE|AMD Vivado|Intel Quartus Prime) not available \((\S+) mode\): ([\s\S]+?)(?:\. Configure it (?:in Toolchain Settings|via the Toolchain settings)(?: \((?:(\w+) in (\S+), )?(PUT \S+)\))?(?:, or run (.+) on a machine with .+?)?\.)?$/,
+    (m, w, mode, r, key, file, put, run) => `${w} não disponível (modo ${mode}): ${t(r)}${/ Configure it /.test(m) ? `${/\.$/.test(r) ? '' : '.'} Configure-o nas Definições da Toolchain${put ? ` (${key ? `${key} em ${file}, ` : ''}${put})` : ''}${run ? `, ou corra ${run} numa máquina com o ${{ 'Xilinx ISE': 'ISE 14.7', 'AMD Vivado': 'Vivado', 'Intel Quartus Prime': 'Quartus' }[w]}` : ''}.` : ''}`],
+  [/^(ISE|Vivado|Quartus) is not available in mode '(.+?)': ([\s\S]+)$/, (m, w, mode, r) => `${FLOW[w]} não está disponível no modo '${mode}': ${t(r)}`],
+  [/^Toolchain settings saved \(([^:]+): (.+)\)\.$/, (m, mode, r) => `Definições da Toolchain guardadas (${mode}: ${t(r).replace(/\.$/, '')}).`],
+  [/^How to fix: ([\s\S]+)$/, (m, h) => `Como resolver: ${t(h)}`],
+  // (a device's: in a build of several, in Program's summary)
+  [/^([A-Za-z]\w*): not programmed: (?!\d+ boards of its kind )([\s\S]+)$/, (m, id, r) => `${id}: não programado: ${t(r)}`],
+  [/^([A-Za-z]\w*): failed, (.+?): ((?:its \w+ needs|\S+ not found on PATH|iMPACT not found|adepttool is not installed|PROM programming uses) [\s\S]+)$/,
+    (m, id, how, r) => `${id}: falhou, ${how.replace(/ by /, ' por ').replace(/ on /, ' em ')}: ${t(r)}`],
+  [/^([A-Za-z]\w*): ((?:its (?:firmware|upload|programming|sign) needs|an STM32 node's Build needs|\S+ not found on PATH|iMPACT not found|adepttool is not installed|PROM programming uses|\S+ is not in this installation) [\s\S]+)$/,
+    (m, id, r) => `${id}: ${t(r)}`],
+  // two places, neither with the tool (this computer; the ISE machine or its Docker)
+  [/^((?:no XC16|XC16|config\.json's|not used|arm-none-eabi-gcc|\S+ did not run)[\s\S]*?); ((?:not used|no ISE machine|ssh not found|config\.json's|docker not|the image|this computer's)[\s\S]*)$/, (m, a, b) => `${t(a)}; ${t(b)}`],
+  [/^(XC16|arm-none-eabi-gcc) in (the image \S+ (?:in this computer's Docker|on the ISE machine, over ssh)) \(([\s\S]+)\)$/, (m, w, a, b) => `${w} n${t(a)} (${t(b)})`],
+  [/^([\s\S]+) \(the ISE machine's image not used\)$/, (m, r) => `${t(r)} (a imagem da máquina do ISE não é usada)`],
+  [/^not used \(config\.json's (\S+) is (\S+)\)$/, 'não usado ($1 do config.json é $2)'],
+  [/^config\.json's (\S+) is not an image's name$/, '$1 do config.json não é o nome de uma imagem'],
+  [/^config\.json's paths\.ipecmd \((.+)\) is not MPLAB IPE's ipecmd$/, 'paths.ipecmd do config.json ($1) não é o ipecmd do MPLAB IPE'],
+  [/^the image (\S+) in this computer's Docker$/, 'a imagem $1 no Docker deste computador'],
+  [/^the image (\S+) is not in this computer's Docker$/, 'a imagem $1 não está no Docker deste computador'],
+  [/^the image (\S+) on the ISE machine, over ssh$/, 'a imagem $1 na máquina do ISE, por ssh'],
+  [/^this computer's Docker did not answer \(docker image inspect: ([\s\S]*)\)$/, (m, e) => `o Docker deste computador não respondeu (docker image inspect: ${t(e)})`],
+  [/^exit code (-?\w+)$/, 'código de saída $1'],
+  // a tool found, or found without what it needs
+  [/^(arduino-cli(?: \S+)?) found, without its Arduino AVR core \((.+)\)$/, '$1 encontrado, sem o seu core Arduino AVR ($2)'],
+  [/^(arduino-cli(?: \S+)?) with the Arduino AVR core (\S+)$/, '$1 com o core Arduino AVR $2'],
+  [/^(Silinx's .+), kept on this computer$/, (m, n) => `${NAMED(n)}, guardado neste computador`],
+  [/^(Silinx's .+), downloaded from npm's registry on its first use$/, (m, n) => `${NAMED(n)}, descarregado do registo do npm na primeira utilização`],
+  [/^(Silinx's XC16 .+?)(, downloaded by its first build)?$/, (m, n, d) => `${NAMED(n)}${d ? ', descarregado pela sua primeira construção' : ''}`],
+  [/^(XC16(?: \S+)?) installed here, without the (\S+)'s linker script \(its (\S+) support\)$/, '$1 instalado aqui, sem o script de ligação do $2 (o seu suporte do $3)'],
+  [/^((?:XC16|arm-none-eabi-gcc)(?: \S+)?) installed here$/, '$1 instalado aqui'],
+  [/^(.+) did not run \((.+): exit code (-?\w+)\)$/, '$1 não correu ($2: código de saída $3)'],
+  [/^(OpenOCD(?: \S+)?|ipecmd|mspdebug|MSP430Flasher) found(?: \((?:config\.json's (paths\.\S+)|(MPLAB X \S+))\))?$/, (m, w, p, x) => `${w} encontrado${p ? ` (${p} do config.json)` : x ? ` (${x})` : ''}`],
+  // ISE, Vivado and Quartus: where they were looked for, how they run
+  [/^'(.+)' command not found$/, "comando '$1' não encontrado"], [/^command not found: (.+)$/, 'comando não encontrado: $1'],
+  [/^Xilinx ISE 14\.7 not found \(looked for (\S+) on PATH and settings64\.sh under (.+)\)\.( Xilinx ISE does not run natively on macOS; use the docker or ssh mode\.)?$/,
+    (m, w, dirs, x) => `Xilinx ISE 14.7 não encontrado (procurou-se ${w} no PATH e settings64.sh em ${dirs}).${mac(x && 'Xilinx ISE')}`],
+  [/^(Intel Quartus Prime|AMD Vivado) not found \(looked for (\w+) on PATH and (?:(settings64\.sh) )?under (.+)\)\.(?: (Quartus|Vivado) does not run on macOS; use the docker or ssh mode\.)?$/,
+    (m, n, w, s, dirs, x) => `${n} não encontrado (procurou-se ${w} no PATH e ${s ? `${s} ` : ''}em ${dirs}).${mac(x)}`],
+  [/^(ISE|Vivado) found via (.+)$/, '$1 encontrado por $2'], [/^Quartus found in (.+)$/, 'Quartus encontrado em $1'],
+  [/^docker image '(.+)' not present locally \(docker image inspect failed\)\. (Build it|Build or pull it) yourself; Silinx never pulls images\.$/,
+    (m, i, b) => `a imagem Docker '${i}' não está neste computador (docker image inspect falhou). ${b === 'Build it' ? 'Construa-a' : 'Construa-a ou descarregue-a'}; o Silinx nunca descarrega imagens.`],
+  [/^docker image (\S+)$/, 'imagem Docker $1'],
+  [/^(remote host \S+|the ssh host)(?: \(docker image (\S+)\))?$/, (m, w, i) => `${w === 'the ssh host' ? 'a máquina ssh' : `máquina remota ${w.slice(12)}`}${i ? ` (imagem Docker ${i})` : ''}`],
+  [/^unknown (?:(Quartus|Vivado) )?mode '(.*)'$/, (m, w, x) => `modo ${w ? `do ${w} ` : ''}desconhecido '${x}'`],
+  // (run.sh's own, on the machine it runs on)
+  [/^(Xilinx ISE tools|AMD Vivado|Intel Quartus Prime) \((\w+)\) not found\. Put (.+?) on PATH or set (\w+) to (?:(?:its )?(settings64\.sh)|it)\.$/,
+    (m, w, x, what, v, s) => `${w === 'Xilinx ISE tools' ? 'Ferramentas do Xilinx ISE' : w} (${x}) não encontrad${w === 'Xilinx ISE tools' ? 'as' : 'o'}. Ponha ${what === 'its quartus/bin' ? 'a sua quartus/bin' : `o ${what}`} no PATH ou defina ${v} como ${s ? `o ${s}` : 'essa pasta'}.`],
+  // the boards' programmers, the serial port
+  [/^(\S+) not found on PATH(?: \(configured path (.+) is not executable\))?\. Install it or set its path in the toolchain settings\.$/,
+    (m, w, p) => `${w} não encontrado no PATH${p ? ` (o caminho configurado ${p} não é executável)` : ''}. Instale-o ou defina o seu caminho nas definições da toolchain.`],
+  [/^adepttool is not installed \(expected (.+) and (.+)\)\. Run (\S+)\.$/, 'O adepttool não está instalado (esperavam-se $1 e $2). Corra $3.'],
+  [/^the board (.+) has no serial port found \(the ports are arduino-cli's board list's: is arduino-cli installed\?\)$/, 'não se encontrou nenhuma porta série da placa $1 (as portas são as que o arduino-cli lista: o arduino-cli está instalado?)'],
+  // git, the user's editor
+  [/^(\S+) is not installed \(or not on the PATH\)$/, 'o $1 não está instalado (ou não está no PATH)'],
+  [/^(.+) was not found on this computer \(its '(.+)' command\): install it, or put its command on PATH$/, "o $1 não foi encontrado neste computador (o seu comando '$2'): instale-o, ou ponha o seu comando no PATH"],
+  [/^(\S+) is not a program this server can run$/, '$1 não é um programa que este servidor possa correr'],
+  // a package of the Silinx toolchain
+  [/^(\S+) is not (?:installed|in this installation): npm install (\S+)$/, 'o $1 não está nesta instalação: npm install $2'],
+  [/^(\S+) is not in this edition: use the local server$/, 'o $1 não está nesta edição: use o servidor local'],
+  [/^(.+?) is not in this installation( \(the release zip leaves it out, #2329\))? and could not be downloaded from (\S+) \(([\s\S]+)\): connect to the Internet once(, or choose the Silinx engine \(Process Properties ▸ Place & Route Engine\))?$/,
+    (m, w, zip, url, e, or) => `${w.replace(/^nextpnr's chip database of (\S+)$/, 'a base de dados do dispositivo $1 do nextpnr')} não está nesta instalação${zip ? ' (o zip da versão não a traz, #2329)' : ''} e não foi possível descarregar de ${url} (${e}): ligue-se à Internet uma vez${or ? ', ou escolha o motor Silinx (Propriedades do Processo ▸ Motor de Place & Route)' : ''}`],
+  // the Silinx toolchain, for a device
+  [/^the Silinx toolchain cannot implement this design: ([\s\S]+?)\.?$/, (m, r) => `a Toolchain Silinx não pode implementar este projeto: ${t(r).replace(/\.$/, '')}.`],
+  [/^Silinx toolchain not available for (.+?): ([\s\S]+)$/, (m, p, r) => `Toolchain Silinx não disponível para ${p === 'this device' ? 'este dispositivo' : p}: ${t(r)}`],
+  [/^([\s\S]+) \(in the browser\)$/, (m, r) => `${t(r)} (no navegador)`],
+  [/^(\S+): device description and bit database$/, '$1: descrição do dispositivo e base de dados de bits'],
+  [/^(\S+): ((?:nextpnr|yosys)\S*)(?: and (\S+))?( \(downloaded by the first run, #2444\))?$/, (m, p, a, b, d) => `${p}: ${a}${b ? ` e ${b}` : ''}${d ? ' (descarregado pela primeira execução, #2444)' : ''}`],
+  [/^(\S+): nextpnr-himbaechel \(xilinx\) and Project X-Ray's bit database \((in the browser; )?the 7-series, an experimental family(, #\d+)?\)$/,
+    (m, p, b, n) => `${p}: nextpnr-himbaechel (xilinx) e a base de dados de bits do Project X-Ray (${b ? 'no navegador; ' : ''}a série 7, uma família experimental${n ?? ''})`],
+  [/^no 7-series bit database for the (\S+) yet \(only (.+)\): use AMD Vivado(?: for this device|(, in the full application))$/,
+    (m, p, l, full) => `ainda não há base de dados de bits da série 7 para o ${p} (só ${l === 'none' ? 'nenhuma' : l}): use o AMD Vivado${full ? ', na aplicação completa' : ' para este dispositivo'}`],
+  [/^no device description of the (\S+) in the (\S+) package yet \(only (.+)\)$/, 'ainda não há descrição do dispositivo $1 no encapsulamento $2 (só $3)'],
+  [/^the Silinx toolchain supports the Spartan-3E and the Nexys3's, Atlys's, Mimas V2's and EDGE Spartan 6's Spartan-6 \((.+)\), and the Artix-7, only$/,
+    'a toolchain Silinx suporta só a Spartan-3E, a Spartan-6 da Nexys3, da Atlys, da Mimas V2 e da EDGE Spartan 6 ($1) e a Artix-7'],
+  [/^the Silinx toolchain has no back end for the (.+): (AMD Vivado|Intel Quartus Prime) implements it \(Synthesis Tool: (\w+), on the local server\)$/,
+    'a toolchain Silinx não tem back end para o $1: implementa-o o $2 (Ferramenta de Síntese: $3, no servidor local)'],
+  [/^the Silinx toolchain for the Spartan-6 is for the (.+) only: not the (\S+)$/, 'a toolchain Silinx da Spartan-6 é só para: $1; não para o $2'],
+  [/^the Silinx toolchain for the Spartan-6 has the (\S+) in the (.+) packages? only: not the (\S+)$/, (m, d, p, x) => `a toolchain Silinx da Spartan-6 só tem o ${d} em ${p.replace(/ and /g, ' e ')}: não em ${x}`],
+  [/^(\S+): the Spartan-6: (.+)$/, (m, p, l) => `${p}: a Spartan-6: ${l.split(', ').map(x => t(x)).join(', ')}`],
+  [/^(\S+): not (an? .+? part(?: of Mistral's e50f or sx120f)?) of (\S+)$/, (m, d, p, w) => `${d}: não é ${PART_OF(p)} do ${w}`],
+  [/^(\S+): not an? (.+?) (part|device|part and package|part, package and speed) of (\S+)( here)? \((.+)\)$/,
+    (m, d, f, k, w, here, l) => `${d}: não é um ${{ part: 'dispositivo', device: 'dispositivo', 'part and package': 'dispositivo e encapsulamento', 'part, package and speed': 'dispositivo, encapsulamento e velocidade' }[k]} ${f} do ${w}${here ? ' aqui' : ''} (${l})`],
+];
