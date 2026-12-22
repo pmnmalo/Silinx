@@ -965,6 +965,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
   changes of its own reloaded, one whose file was deleted closed;
 - a document with changes not saved yet asks *File Changed on Disk*: *Keep the Editor's* or *Load from Disk*; it is not
   saved from the moment the change is told until it is answered;
+- *Keep the Editor's* writes over the version of the file it was asked about only (#9497): written again by the other
+  program since, even while that save is on its way, the file is left as it is and the question comes again, for the new
+  version;
 - a text editor's save is written over the text its editor had only (#9328, `core/text-tag.js` saveOver, an `If-Match`):
   a change the page was not told of yet is not written over, the same question comes, once; a page's own writes (a
   command's, a rename's, a live shared project's, the bench's with the project's own save, #9474), CRLF line ends and a

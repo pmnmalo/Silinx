@@ -23,7 +23,7 @@ import { loadPrimitives } from '/core/unisim-lazy.js';
 import { circuitChipsOf } from '/core/circuit-check.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
   openFile, setDirty } from './app.js';
-import { changedMeanwhile, textTag } from '/core/text-tag.js';
+import { changedMeanwhile, textTag, NO_FILE } from '/core/text-tag.js';
 import { appLog, commandError, commandWarning, dropRun, log, logError, logWarning, uiLog } from './console.js';
 import { newerDrawing, olderDrawing } from '/core/doc-format.js';
 import { getNotation } from './notation.js';
@@ -521,7 +521,7 @@ export async function openCircuit(path) {
       const isChanged = async ({ auto, user, keep } = {}) => {
         const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag), seen = textTag(now);
         if (!changed) return false;
-        if (keep || (user && said === seen)) { tag = seen; return false; }
+        if (keep ? seen === textTag(keep.over) : user && said === seen) { tag = seen ?? NO_FILE; return false; }   // (kept over what was asked about, #9497)
         if (!auto || said !== seen) logError(changed);
         return !!(said = seen);
       };

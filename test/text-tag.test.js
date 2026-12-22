@@ -175,7 +175,7 @@ test('#9328 saveOver: a change between the read and the write refused (412), kep
   assert.equal(await f.save('a\n', 'mine\n'), 'changed');
   assert.equal(f.text, 'theirs\n');
   f.text = 'a\n';
-  assert.equal(await f.save('a\n', 'mine\n', { keep: true }), 'changed', 'a newer one than the one the user saw');
+  assert.equal(await f.save('a\n', 'mine\n', { keep: { over: 'a\n' } }), 'changed', 'a newer one than the one the user saw');
   assert.equal(f.text, 'theirs\n');
 });
 
@@ -188,10 +188,10 @@ test('#9328 saveOver: two tabs saving the same text at once: refused (412), the 
 
 test('#9328 saveOver: the user\'s choice writes over; this page\'s own write is no change; another error is the caller\'s', async () => {
   let f = fileOf('theirs\n');
-  assert.equal(await f.save('a\n', 'mine\n', { keep: true }), null);
+  assert.equal(await f.save('a\n', 'mine\n', { keep: { over: 'theirs\n' } }), null);
   assert.equal(f.text, 'mine\n');
   f = fileOf(null);
-  assert.equal(await f.save('a\n', 'mine\n', { keep: true }), null, 'written again');
+  assert.equal(await f.save('a\n', 'mine\n', { keep: { over: null } }), null, 'written again');
   assert.equal(f.text, 'mine\n');
   f = fileOf('command\n');
   assert.equal(await f.save('a\n', 'mine\n', { own: () => textTag('command\n') }), null);
@@ -214,4 +214,18 @@ test('#9474 saveOver: this page\'s project save between the read and the write i
     assert.equal(await f.save('a', 'mine', { own: () => own.of('P', 'a.vhd', 'a') }), want, first);
     assert.equal(f.text, left);
   }
+});
+
+test('#9497 saveOver: the editor\'s kept over the version the user was asked about only: a newer one, a deletion since, a file made again found', async () => {
+  for (const [over, now, want] of [['theirs\n', 'newer\n', 'changed'], ['theirs\n', null, 'deleted'], [null, 'newer\n', 'changed'],
+    ['theirs\n', 'theirs\r\n', null], ['theirs\n', 'a\n', null], ['theirs\n', 'mine\n', null]]) {
+    const f = fileOf(now);
+    assert.equal(await f.save('a\n', 'mine\n', { keep: { over } }), want, JSON.stringify([over, now]));
+    assert.equal(f.text, want ? now : 'mine\n');
+  }
+  // made again between the read (no file) and the write
+  const f = fileOf(null);
+  f.between = () => { f.text = 'newer\n'; };
+  assert.equal(await f.save('a\n', 'mine\n', { keep: { over: null } }), 'changed');
+  assert.equal(f.text, 'newer\n');
 });

@@ -130,9 +130,10 @@ async function shownLive(path) {
   try { return d.editor.getValue() === await api.readFile(S.project.name, path); } catch { return false; }
 }
 
-// the editor's version written over the disk's, as the user chose (held still for the same change told again: written then)
+// the editor's version written over the disk's, as the user chose: over the text they were asked about (null: deleted) only,
+// a newer one asked about in its turn (#9497) (held still for the same change told again: written then)
 async function keepEditors(d) {
-  await flushDoc(d, { keep: true });
+  await flushDoc(d, { keep: { over: d._keptOver } });
   if (!d.dirty) delete d._keptOver;
 }
 
