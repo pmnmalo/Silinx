@@ -84,7 +84,8 @@ export const NODE_KIND_LIST = [
   {
     id: 'mcu:avr', kind: 'mcu', arch: 'avr', saves: 'replay',
     load: () => loadAvr8js(),
-    create: (n, ctx) => ({ node: new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx) }), volts: vio(n), fidelity: AVR_FIDELITY }), terminal: null }),
+    // (a chip on its own has no bootloader, #9393)
+    create: (n, ctx) => ({ node: new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx), bootloader: !n.chip }), volts: vio(n), fidelity: AVR_FIDELITY }), terminal: null }),
     pull: (node, pin) => !!node.engine.pulled?.(pin),
   },
   {

@@ -1,8 +1,9 @@
 // The ATmega328P's watchdog (#9393, core/bench-sim-avr-watchdog.js) against its datasheet (Atmel-7810, Watchdog Timer, MCUSR,
 // WDTCSR), each case a program of Silinx's assembler run on the emulator: the ten time-outs to the cycle, the timed
 // sequence, the three modes, `wdr`, the wake-up from every sleep mode, what a reset does (its length, the pins, the
-// registers, the SRAM, the EEPROM, the USART, a debugger), WDRF; a reset for ever said once; the Uno beside a terminal; a
-// sketch of avr/wdt.h built by Arduino's avr-gcc.
+// registers, the SRAM, the EEPROM, the USART, a debugger); WDRF on a chip on its own, MCUSR and the watchdog as the Uno's and
+// the Nano's bootloader leaves them on a board; a reset for ever said once; the Uno beside a terminal; a sketch of avr/wdt.h
+// built by Arduino's avr-gcc.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
@@ -10,13 +11,16 @@ import path from 'node:path';
 import { avrAssemble } from '../core/avr-asm.js';
 import { AVR_GCC } from '../core/avr-gcc-pin.js';
 import { AvrNode, CYCLE_PS, loadAvr8js } from '../core/bench-sim-avr.js';
-import { RESET_CYCLES, watchdogCycles } from '../core/bench-sim-avr-watchdog.js';
+import { BOOT_CYCLES, RESET_CYCLES, watchdogCycles } from '../core/bench-sim-avr-watchdog.js';
+import { createNode } from '../core/bench-kinds.js';
 import { SystemSim } from '../core/bench-sim.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
 
 await loadAvr8js();
 
-const said = (ms) => ['warning', `the watchdog reset the program (no wdr within ${ms} ms): it starts again, the watchdog on at 16 ms until it clears WDRF and turns it off (said once)`];
+// (what a board says, its bootloader run first; and a chip on its own)
+const said = (ms) => ['warning', `the watchdog reset the program (no wdr within ${ms} ms): it starts again, the watchdog off and MCUSR 0, as the board's bootloader leaves them (said once)`];
+const chipSaid = (ms) => ['warning', `the watchdog reset the program (no wdr within ${ms} ms): it starts again, the watchdog on at 16 ms until it clears WDRF and turns it off (said once)`];
 const messages = (n) => n.messages().map((m) => [m.kind, m.text]);
 const assemble = (src) => {
   const a = avrAssemble(src, { file: 'p.asm' });
@@ -24,6 +28,7 @@ const assemble = (src) => {
   return a;
 };
 const node = (src, o = {}) => new AvrNode({ ...o, firmware: { name: 'p.hex', data: assemble(src).hex } });
+const chip = (src) => node(src, { bootloader: false });
 const cycles = (n) => n * CYCLE_PS;
 const edges = (n, pin, until) => n.advanceTo(cycles(until)).filter((c) => c.pin === pin).map((c) => [c.t / CYCLE_PS, c.value]);
 const reg = (n, a) => n.cpu.readData(a);
@@ -76,9 +81,42 @@ test('#9393 the timed sequence: a change within four cycles of WDCE and WDE; lat
   assert.deepEqual([n.cpu.data[20], n.cpu.data[21]], [0x18, 0x08]);
 });
 
-test('#9393 reset mode: a hung program starts again; the reset at its cycle, its length, WDRF, the watchdog on at 16 ms', () => {
+test('#9393 reset mode on a board: a hung program starts again after the reset and the bootloader, MCUSR 0 and the watchdog off', () => {
+  assert.equal(BOOT_CYCLES, 26, "Optiboot 4.4's, from the reset to its jump to 0");
+  for (const board of ['arduino-uno', 'arduino-nano']) {
+    // D7 high at each start; r20 MCUSR, r21 WDTCSR, read first; the watchdog at 64 ms at the first start only (r22 counts them)
+    const n = node(`in r20, MCUSR\n lds r21, WDTCSR\n sbi DDRD, 7\n sbi PORTD, 7\n inc r22\n cpi r22, 1\n brne hung\n ${set(0x0a)}\nhung: rjmp hung`, { board });
+    n.cpu.data[22] = 0;
+    n.advanceTo(cycles(40));
+    assert.deepEqual([n.cpu.data[20], n.cpu.data[21], reg(n, WDTCSR)], [0, 0, 0x0a], 'power-on: the bootloader cleared PORF');
+    const D7 = edges(n, 'D7', 64 * MS + RESET_CYCLES + 100);
+    assert.equal(D7[0][1], null, 'the pin let go');
+    assert.equal(D7[1][0], D7[0][0] + RESET_CYCLES + BOOT_CYCLES + 1 + 2, 'then as an output again');
+    assert.deepEqual([n.cpu.data[20], n.cpu.data[21], reg(n, MCUSR), reg(n, WDTCSR)], [0, 0, 0, 0]);
+    assert.deepEqual(messages(n), [said(64)]);
+    // regression: the program does not turn it off, and is not reset again
+    assert.deepEqual(edges(n, 'D7', 20 * RESET_CYCLES), []);
+    assert.deepEqual([n.cpu.data[22], messages(n)], [2, []]);
+  }
+});
+
+test('#9393 a program that turns the watchdog on at each start and hangs: reset for ever on a board too, said once', () => {
+  const n = node(`sbi DDRD, 7\n ${set(0x08)}\nh: rjmp h`);
+  const at = edges(n, 'D7', 5 * (RESET_CYCLES + 17 * MS)).filter(([, v]) => v === null).map(([t]) => t);
+  // (sbi, two ldi: the count from the first sts, as at every start)
+  assert.ok(at.length >= 4 && at.every((t, i) => !i || t - at[i - 1] === RESET_CYCLES + BOOT_CYCLES + at[0]), String(at));
+  assert.deepEqual(messages(n), [said(16)]);
+});
+
+test('#9393 a chip on its own on the bench has no bootloader, a board has: the node each makes', () => {
+  const firmware = { x: { name: 'p.hex', data: assemble('in r20, MCUSR\nh: rjmp h').hex } };
+  const mcusr = (o) => { const { node: n } = createNode({ id: 'x', kind: 'mcu', board: 'arduino-uno', ...o }, { firmware }); n.advanceTo(cycles(10)); return [n.engine.bootloader, n.engine.cpu.data[20]]; };
+  assert.deepEqual([mcusr({}), mcusr({ board: 'arduino-nano' }), mcusr({ chip: 'atmega328p-pdip28' })], [[true, 0], [true, 0], [false, 1]]);
+});
+
+test('#9393 reset mode on a chip on its own: the reset at its cycle, its length, WDRF, the watchdog on at 16 ms', () => {
   // D7 high at each start; r20 what MCUSR says, r21 WDTCSR, read first
-  const n = node(`in r20, MCUSR\n lds r21, WDTCSR\n sbi DDRD, 7\n sbi PORTD, 7\n sbrc r20, 3\n rjmp hung\n ${set(0x0a)}\nhung: rjmp hung`);
+  const n = chip(`in r20, MCUSR\n lds r21, WDTCSR\n sbi DDRD, 7\n sbi PORTD, 7\n sbrc r20, 3\n rjmp hung\n ${set(0x0a)}\nhung: rjmp hung`);
   n.advanceTo(cycles(40));
   assert.deepEqual([n.cpu.data[20], n.cpu.data[21], reg(n, WDTCSR)], [1, 0, 0x0a], 'power-on: PORF');
   const at = 1 + 2 + 2 + 2 + 2 + 1 + 1;   // (sbrc skips the rjmp; the count from the first sts, which sets WDE)
@@ -87,7 +125,7 @@ test('#9393 reset mode: a hung program starts again; the reset at its cycle, its
   assert.deepEqual(D7[0], [at + 64 * MS, null], 'the pin let go at the time-out');
   assert.equal(D7[1][0], D7[0][0] + RESET_CYCLES + 1 + 2, 'then as an output again');
   assert.deepEqual([n.cpu.data[20], n.cpu.data[21]], [0x09, 0x08], 'WDRF, PORF kept; WDE set, WDP 0');
-  assert.deepEqual(messages(n), [said(64)]);
+  assert.deepEqual(messages(n), [chipSaid(64)]);
   // WDRF not cleared: reset again at 16 ms from the start, for ever, not said again
   const more = edges(n, 'D7', 20 * (RESET_CYCLES + 16 * MS)).filter(([, v]) => v === null).map(([t]) => t);
   assert.equal(more[0], D7[0][0] + RESET_CYCLES + 16 * MS);
@@ -98,7 +136,7 @@ test('#9393 reset mode: a hung program starts again; the reset at its cycle, its
 test('#9393 wdr keeps the program running; WDP made shorter without it expires at its next multiple; off, then on: from 0', () => {
   const fed = node(`${set(0x08)}\nl: wdr\n ldi r18, 0\nw: dec r18\n brne w\n rjmp l`);
   fed.advanceTo(cycles(200 * MS));
-  assert.deepEqual([messages(fed), reg(fed, MCUSR)], [[], 1]);
+  assert.deepEqual([messages(fed), reg(fed, MCUSR)], [[], 0]);
   // 20 ms into a 64 ms time-out, 16 ms chosen: expires at 32 ms
   const wait = (ms) => `ldi r24, ${ms * 4000 & 0xff}\n ldi r25, ${ms * 4000 >> 8}\nw${ms}: sbiw r24, 1\n brne w${ms}`;
   const run = (mid) => { const n = node(`sbi DDRD, 7\n ${set(0x0a)}\n ${wait(15)}\n ${wait(5)}\n ${mid}\nh: rjmp h`); return edges(n, 'D7', 100 * MS).filter(([, v]) => v === null)[0][0] / MS; };
@@ -136,15 +174,15 @@ test('#9393 regression: its interrupt wakes the CPU from every sleep mode, after
     const at = edges(n, 'D13', 33 * MS + start).filter(([, v]) => v === 1)[0]?.[0] - 32 * MS;
     assert.ok(at > start && at < start + 40, `mode ${sm}: awake at ${at}`);
     assert.deepEqual([n.cpu.data[23], messages(n)], [1, []]);
-    const r = node(`in r20, MCUSR\n sbi DDRB, 5\n sbrc r20, 3\nh: rjmp h\n ldi r18, ${sm << 1 | 1}\n out SMCR, r18\n sei\n ${set(0x08)}\n sleep\n sbi PORTB, 5\n rjmp h`);
+    const r = chip(`in r20, MCUSR\n sbi DDRB, 5\n sbrc r20, 3\nh: rjmp h\n ldi r18, ${sm << 1 | 1}\n out SMCR, r18\n sei\n ${set(0x08)}\n sleep\n sbi PORTB, 5\n rjmp h`);
     r.advanceTo(cycles(17 * MS + RESET_CYCLES));
-    assert.deepEqual([r.cpu.data[20], r.sleep.asleep, r.value('D13'), messages(r)], [0x09, false, 0, [said(16)]], `mode ${sm}`);
+    assert.deepEqual([r.cpu.data[20], r.sleep.asleep, r.value('D13'), messages(r)], [0x09, false, 0, [chipSaid(16)]], `mode ${sm}`);
   }
 });
 
 test('#9393 a reset: the I/O registers and the peripherals as at the start, the inputs\' levels, r0..r31, the SRAM and the EEPROM kept', () => {
   // first start: a pull-up, a PWM on D6, the USART, SRAM and EEPROM written, hung; second: what is left read
-  const n = node(`in r20, MCUSR\n sbrc r20, 3\n rjmp again
+  const n = chip(`in r20, MCUSR\n sbrc r20, 3\n rjmp again
  sbi PORTD, 4\n sbi DDRD, 6\n ldi r16, 0x83\n out TCCR0A, r16\n ldi r16, 1\n out TCCR0B, r16\n ldi r16, 100\n out OCR0A, r16
  ldi r16, 103\n sts UBRR0L, r16\n ldi r16, 0x18\n sts UCSR0B, r16
  ldi r16, 0x5a\n sts 0x200, r16\n mov r5, r16\n out EEDR, r16\n sbi EECR, 2\n sbi EECR, 1
@@ -161,20 +199,20 @@ again: lds r21, 0x200\n in r22, PIND\n in r24, SPL\n in r25, SPH\n sbi EECR, 0\n
   assert.deepEqual([5, 21, 22, 23, 24, 25].map((r) => n.cpu.data[r]), [0x5a, 0x5a, 0x05, 0x5a, 0xff, 0x08]);
   assert.deepEqual([n.cpu.data[19], reg(n, WDTCSR)], [0, 0], 'WDRF cleared, the watchdog then turned off');
   n.advanceTo(cycles(200 * MS + RESET_CYCLES));
-  assert.deepEqual([messages(n), reg(n, MCUSR)], [[said(16)], 0], 'reset once');
+  assert.deepEqual([messages(n), reg(n, MCUSR)], [[chipSaid(16)], 0], 'reset once');
 });
 
-test('#9393 WDE stays set while WDRF is: the watchdog not turned off before WDRF is cleared; MCUSR\'s flags not set by a 1', () => {
-  const n = node(`in r20, MCUSR\n sbrs r20, 3\n rjmp first\n ${set(0)}\n lds r21, WDTCSR\n ldi r16, 0xf7\n out MCUSR, r16\n in r22, MCUSR\n ${set(0)}\n lds r23, WDTCSR\nh: rjmp h
+test('#9393 on a chip on its own WDE stays set while WDRF is: the watchdog not turned off before WDRF is cleared; MCUSR\'s flags not set by a 1', () => {
+  const n = chip(`in r20, MCUSR\n sbrs r20, 3\n rjmp first\n ${set(0)}\n lds r21, WDTCSR\n ldi r16, 0xf7\n out MCUSR, r16\n in r22, MCUSR\n ${set(0)}\n lds r23, WDTCSR\nh: rjmp h
 first: ldi r16, 0xff\n out MCUSR, r16\n in r24, MCUSR\n ${set(0x08)}\n rjmp h`);
   n.advanceTo(cycles(17 * MS + RESET_CYCLES));
   assert.deepEqual([21, 22, 23, 24].map((r) => n.cpu.data[r]), [0x08, 0x01, 0, 0x01]);
-  assert.deepEqual(messages(n), [said(16)]);
+  assert.deepEqual(messages(n), [chipSaid(16)]);
 });
 
 test('#9393 in a bench: the terminal running on, the program\'s bytes before and after the reset; the Nano the same', () => {
-  const src = `ldi r16, 103\n sts UBRR0L, r16\n ldi r16, 0x08\n sts UCSR0B, r16\n in r20, MCUSR\n ldi r16, 0x41\n sbrc r20, 3\n ldi r16, 0x42\n sts UDR0, r16
- sbrc r20, 3\n rjmp off\n ${set(0x08)}\nh: rjmp h\noff: ldi r16, 0\n out MCUSR, r16\n ${set(0)}\n rjmp h`;
+  const src = `ldi r16, 103\n sts UBRR0L, r16\n ldi r16, 0x08\n sts UCSR0B, r16\n lds r20, 0x200\n ldi r16, 0x41\n add r16, r20\n sts UDR0, r16\n ldi r16, 1\n sts 0x200, r16
+ sbrc r20, 0\n rjmp h\n ${set(0x08)}\nh: rjmp h`;
   const run = (board) => {
     const uno = node(src, { board }), term = new TerminalNode({ baud: 9600 });
     const sim = bench(uno, term);
@@ -188,7 +226,7 @@ test('#9393 a byte the reset cuts: its line let go, high for the terminal; the b
   const uno = node(`ldi r16, 103\n sts UBRR0L, r16\n ldi r16, 0x08\n sts UCSR0B, r16\n ${set(0x08)}\n ldi r18, 0x30
 l: lds r16, UCSR0A\n sbrs r16, 5\n rjmp l\n sts UDR0, r18\n inc r18\n rjmp l`), term = new TerminalNode({ baud: 9600 });
   const sim = bench(uno, term);
-  sim.run(3 * cycles(16 * MS + RESET_CYCLES));
+  sim.run(3 * cycles(16 * MS + RESET_CYCLES + BOOT_CYCLES));
   // (15 whole bytes in 16 ms, the 16th's start bit seen)
   assert.equal(String.fromCharCode(...term.received.map((b) => b.byte)), '0123456789:;<=>\xff'.repeat(3));
   assert.deepEqual([sim.messages('warning'), sim.messages('error')], [[`uno: ${said(16)[1]}`], []]);
@@ -214,32 +252,36 @@ test('#9393 its message in Portuguese, as the console says it', async () => {
   try {
     const { t, lateDictionaries } = await import('../web/js/i18n.js');
     await lateDictionaries;
-    assert.equal(t(`Simulate Bench: uno: ${said(2048)[1]}`), 'Simular a Bancada: uno: o watchdog reiniciou o programa (nenhum wdr em 2048 ms): começa de novo, com o watchdog ligado a 16 ms até limpar WDRF e o desligar (dito uma vez)');
+    assert.equal(t(`Simulate Bench: uno: ${chipSaid(2048)[1]}`), 'Simular a Bancada: uno: o watchdog reiniciou o programa (nenhum wdr em 2048 ms): começa de novo, com o watchdog ligado a 16 ms até limpar WDRF e o desligar (dito uma vez)');
+    assert.equal(t(`Simulate Bench: uno: ${said(64)[1]}`), 'Simular a Bancada: uno: o watchdog reiniciou o programa (nenhum wdr em 64 ms): começa de novo, com o watchdog desligado e MCUSR a 0, como o bootloader da placa os deixa (dito uma vez)');
   } finally { Object.defineProperty(globalThis, 'localStorage', { value: was, configurable: true }); }
 });
 
-test('#9393 a sketch of avr/wdt.h built by Arduino\'s avr-gcc: wdt_enable, a hang, WDRF read, wdt_disable; the interrupt waking it from power-down', { timeout: 300000 }, async () => {
+test('#9393 a sketch of avr/wdt.h built by Arduino\'s avr-gcc: wdt_enable, a hang, MCUSR read (0 on the Uno, WDRF on the chip); the interrupt waking it from power-down', { timeout: 300000 }, async () => {
   process.env.SILINX_AVR_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-avr-gcc-tests', AVR_GCC.version);
   const { serverAvrGcc } = await import('../server/avr-gcc.js');
   const gcc = await serverAvrGcc();
   const main = `#include <avr/wdt.h>
 #include <avr/sleep.h>
 volatile byte woken = 0;
+byte again __attribute__((section(".noinit")));   // (kept by a reset)
 ISR(WDT_vect) { woken++; }
 void setup() {
   byte why = MCUSR;
   MCUSR = 0;
   wdt_disable();
   Serial.begin(9600);
-  if (!(why & _BV(WDRF))) {
-    Serial.print("on ");
+  Serial.print(why);
+  if (again != 0x5a) {
+    again = 0x5a;
+    Serial.print(" on ");
     Serial.flush();
     wdt_enable(WDTO_30MS);
     for (byte i = 0; i < 5; i++) { delay(20); wdt_reset(); }
     Serial.print("hang ");
     for (;;) {}
   }
-  Serial.print("again ");
+  Serial.print(" again ");
   Serial.flush();
   cli();
   wdt_reset();
@@ -256,9 +298,12 @@ void loop() {}
   const r = await gcc.buildSketch({ files: { 'dog.ino': main }, main: 'dog.ino', board: 'arduino-uno' });
   assert.ok(r.ok, r.log);
   assert.doesNotMatch(r.log, /warning|error/);
-  const uno = new AvrNode({ firmware: { name: 'dog.hex', data: r.hex } }), term = new TerminalNode({ baud: 9600 });
-  const sim = bench(uno, term);
-  sim.run(1e12);
-  assert.equal(String.fromCharCode(...term.received.map((b) => b.byte)), 'on hang again 3');
-  assert.deepEqual([sim.messages('warning'), sim.messages('error')], [[`uno: ${said(32)[1]}`], []]);
+  const run = (bootloader) => {
+    const uno = new AvrNode({ bootloader, firmware: { name: 'dog.hex', data: r.hex } }), term = new TerminalNode({ baud: 9600 });
+    const sim = bench(uno, term);
+    sim.run(1e12);
+    return [String.fromCharCode(...term.received.map((b) => b.byte)), sim.messages('warning'), sim.messages('error')];
+  };
+  assert.deepEqual(run(true), ['0 on hang 0 again 3', [`uno: ${said(32)[1]}`], []]);
+  assert.deepEqual(run(false), ['1 on hang 8 again 3', [`uno: ${chipSaid(32)[1]}`], []]);
 });

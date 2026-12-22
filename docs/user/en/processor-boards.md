@@ -90,9 +90,11 @@ The ATmega328P's timers, sleep modes and watchdog run as its datasheet describes
   pin change interrupt, does; an edge does not, and the console says so.
 - **The watchdog resets a program that hangs**: with `wdt_enable(WDTO_1S)`, a program that does not call `wdt_reset()` in
   time starts again: its variables initialised anew, its pins inputs meanwhile. The console says it once, however often it happens.
-- **After such a reset the watchdog is still on, at 16 ms**: start `setup()` with `MCUSR = 0; wdt_disable();`, or the
-  program is reset again and again. `MCUSR` read before that has its `WDRF` bit set. On a real Uno or Nano the bootloader
-  has already done both, so the sketch does not loop there, but reads `MCUSR` as 0.
+- **A sketch cannot read why it started**: on an Uno and a Nano the bootloader runs first, clears `MCUSR` and turns the
+  watchdog off, so `MCUSR` reads 0 after every reset, `WDRF` never set, as on the real board. To tell a restart, keep a
+  mark in a variable the reset does not clear (`__attribute__((section(".noinit")))`). An ATmega328P chip placed on its own
+  has no bootloader: there `MCUSR` has its `WDRF` bit set and the watchdog is still on, at 16 ms, so start `setup()` with
+  `MCUSR = 0; wdt_disable();`, or the program is reset again and again.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 

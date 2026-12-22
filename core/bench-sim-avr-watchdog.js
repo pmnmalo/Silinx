@@ -8,6 +8,9 @@
 //   - `wdr` alone restarts the count, not a write to WDTCSR: a shorter time-out expires at its next multiple.
 //   - WDE stays set while MCUSR's WDRF is, which a watchdog reset sets: the program starts again with the watchdog on,
 //     at 16 ms.
+//   - On a board its bootloader runs first (Optiboot 4.4, the one Arduino ships for the Uno and the Nano): it clears MCUSR
+//     and turns the watchdog off, then jumps to the program, so that is how the program finds them. Not its code: what it
+//     leaves in both, and its cycles. A chip on its own (`node.bootloader` false) has none.
 // Not avr8js's AVRWatchdog, which differs in most of these (setting WDE refused without the sequence, WDRF not holding
 // WDE, the count restarted by any write, the I/O registers kept by a reset). Isomorphic module, no DOM.
 
@@ -20,17 +23,23 @@ const OSC = 125;        // (the CPU's cycles, at 16 MHz, in one of the watchdog 
 /** A watchdog reset's length (cycles): its pulse, then the Uno's and the Nano's fuses' delay (SUT = 11, CKSEL0 = 1): 14
  *  cycles and 8K of the watchdog oscillator's, and the crystal's start-up, 16K. */
 export const RESET_CYCLES = 1 + 14 + 8192 * OSC + 16384;
+/** Optiboot's cycles from the reset to the program's start, the reset not the RESET pin's (which makes it wait for an
+ *  upload): counted on Arduino's own optiboot_atmega328.hex. */
+export const BOOT_CYCLES = 26;
 
 /** A time-out (the CPU's cycles) of WDTCSR's value; WDP3..0's reserved codes, 10 to 15, as the longest. */
 export const watchdogCycles = (wdtcsr) => (2048 << Math.min(((wdtcsr & 0x20) >> 2) | (wdtcsr & 7), 9)) * OSC;
 
 export class AvrWatchdog {
-  /** `node`: the AvrNode (its cpu, its registers just reset); `flags`: MCUSR's before a watchdog reset, none at power-on. */
+  /** `node`: the AvrNode (its cpu, its registers just reset; `bootloader`, a board's); `flags`: MCUSR's before a watchdog reset, none at power-on. */
   constructor(node, flags = null) {
     const cpu = node.cpu, d = cpu.data;
     Object.assign(this, { cpu, from: cpu.cycles, due: 0, opened: -Infinity, expired: null });
-    d[MCUSR] = flags === null ? PORF : flags | WDRF;
-    if (flags !== null) d[WDTCSR] = WDE;
+    if (node.bootloader) d[MCUSR] = d[WDTCSR] = 0;
+    else {
+      d[MCUSR] = flags === null ? PORF : flags | WDRF;
+      if (flags !== null) d[WDTCSR] = WDE;
+    }
     this.interrupt = {
       address: VECTOR, flagRegister: WDTCSR, enableRegister: WDTCSR, enableMask: WDIE,
       // (what its routine's call clears: WDIE too with WDE set)

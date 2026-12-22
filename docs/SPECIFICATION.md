@@ -1227,11 +1227,21 @@ LEDs, its answer on the Arduino's D2..D7.
 - **The watchdog's reset** puts the I/O registers and the peripherals back to their initial values at the time-out's
   cycle: the pins become inputs, and a byte being sent is cut. The registers r0 to r31, the SRAM and the EEPROM are kept.
   The program starts again 65 ms later, the delay of the Uno's and the Nano's fuses, while the other devices of the bench
-  go on. WDRF is set in MCUSR (PORF at power-on), and while it is set WDE stays set: the watchdog is on at 16 ms until the
-  program clears WDRF and turns it off. A warning says the reset once a run, however many follow.
-- **No bootloader**: the emulator starts the program itself. On the boards, Optiboot runs first: it clears MCUSR and turns
-  the watchdog off, so a sketch reads MCUSR as 0 after any reset, and one that does not turn the watchdog off is not
-  reset again 16 ms later.
+  go on. A warning says the reset once a run, however many follow, and how the program finds the watchdog.
+- **On a board, as its bootloader leaves it** (the maintainer's decision: an Uno is the real Uno). After any reset, power-on
+  included, the Uno and the Nano run their bootloader before the program: Optiboot 4.4, the one Arduino's core ships for
+  both. Unless the reset is the RESET pin's, it clears MCUSR, turns the watchdog off and jumps to the program. So a program
+  reads MCUSR as 0 and never sees WDRF, and one that does not touch the watchdog is not reset again. Modelled: MCUSR and
+  WDTCSR at 0, and after a watchdog reset its 26 cycles (counted on Arduino's `optiboot_atmega328.hex`), added to the 65 ms.
+  At power-on the run's time 0 is the program's start. Not modelled: the rest it leaves (r1, r24, r30 and r31 at 0, r25 at
+  0x18, the stack pointer at 0x08FD, four bytes at the SRAM's end written), its code in the flash, and its wait for an
+  upload after a reset by the RESET pin, which the bench does not simulate. This Optiboot leaves no copy of MCUSR; newer
+  versions, not Arduino's, leave it in r2. Nor is a Nano's old bootloader modelled (the IDE's "ATmega328P (Old
+  Bootloader)"): it leaves MCUSR and the watchdog as they are and waits for an upload, so on such a board a watchdog reset
+  is followed by others.
+- **A chip on its own** (`chip:atmega328p-pdip28`) has no bootloader: MCUSR says PORF at power-on, WDRF is set by a
+  watchdog reset, and while it is set WDE stays set: the watchdog is on at 16 ms until the program clears WDRF and turns it
+  off.
 - **The assembler's register names** (`core/avr-m328p.js`) are the I/O address for a register of the I/O space (`in`,
   `out`, `sbi`) and the data address for the others (`lds`, `sts`), as avrasm2's.
 
@@ -1720,7 +1730,7 @@ The engines:
 | Device | Engine | Licence | Notes |
 |---|---|---|---|
 | FPGA | Silinx's compiled engine (`core/compiled-sim.js`, `inout` ports too: #4709), or the event-driven simulator for full waves | Silinx's | both are already driven from outside; the compiled one runs in a Worker |
-| AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers and sleep modes (corrected to the datasheet, #9299), USART, ADC (A0..A5 at their circuit's voltages, #9268, else their pins' levels, #6258), EEPROM; SPI and TWI as a master only; the watchdog and its reset (Silinx's own, #9393), no bootloader |
+| AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers and sleep modes (corrected to the datasheet, #9299), USART, ADC (A0..A5 at their circuit's voltages, #9268, else their pins' levels, #6258), EEPROM; SPI and TWI as a master only; the watchdog and its reset (Silinx's own, #9393), a board's bootloader as it leaves MCUSR and the watchdog |
 | RP2040 | [rp2040js](https://github.com/wokwi/rp2040js) | MIT | runs MicroPython's own firmware (UF2, downloaded once) and the student's `.py` through its REPL over the emulated USB; it needs the RP2040's bootrom (Raspberry Pi's, BSD-3) |
 | ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. It runs under JSPI where the browser has it, else in a Worker with Atomics (a cross-origin isolated page): see the ESP32 device above |
 | ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, in real time, joined by its serial port only (#5501; not offered by a device yet) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |
