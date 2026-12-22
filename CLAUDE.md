@@ -138,8 +138,9 @@ the code and the lessons learnt.
   `main` moved): `gh pr checks <N> --required` green first, then `gh pr merge <N> --rebase --admin` (#1888: the
   admin's bypass of the code owner's review, which skips the check too). A pull request's own copy of the workflows and of
   the scripts that choose its tests runs its check (`.github/**`, `scripts/related-tests.mjs`, `scripts/test-shard.mjs`):
-  one that changes them is merged only after their diff is read, the check green or not (#6919). A contributor from outside (a fork) opens the pull request and leaves the merge, the labels and
-  the releases to the maintainer ([CONTRIBUTING.md](CONTRIBUTING.md#contributing-from-outside)). A break found later (by the
+  one that changes them is merged only after their diff is read, the check green or not (#6919). Only the project's collaborators, and Dependabot, open pull requests (the repository's
+  setting, #9651): a contribution from outside is an issue, a proposed correction too
+  ([CONTRIBUTING.md](CONTRIBUTING.md#contributing-from-outside)). A break found later (by the
   release's CI, the nightly or ISE runs, the CI watcher) becomes an issue, fixed in the next change.
 - **Reviewing** another session's pull request: its intent and its evidence, not every line. Does it do
   what its issue asks and nothing more; do its tests prove it (a regression test, the warnings asserted);
