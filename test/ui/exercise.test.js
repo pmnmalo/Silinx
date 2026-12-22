@@ -22,6 +22,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { setupUi, uiTest, makeProject, readWs, writeWs, waitDownload, ROOT } from './harness.js';
 import { readZip, textOf } from '../../core/zip.js';
+import { processorProject } from '../../core/processor-board.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -415,17 +416,20 @@ uiTest('#3864 the class\'s results: a grades.json from the Files and by Class Re
 }, { timeout: 120000 });
 
 uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its board shown, its run test\'s lines in the Properties, run in the page wrong and then right; a wrong line said; Portuguese', E, async (page) => {
-  await env.server.api('POST', '/api/projects', { name: 'lampui', board: 'arduino-uno' });
+  // (a processor board's project, as New Project makes it: its bench and its starter, blink.asm)
+  await env.server.api('POST', '/api/projects', { name: 'lampui', template: 'empty', start: 'multi' });
+  const pj = await env.server.api('GET', '/api/projects/lampui');
+  delete pj.fileTree;
+  const made = processorProject(pj, 'arduino-uno'), asm = 'uno/blink.asm';
+  for (const w of made.writes) await writeWs(env, 'lampui', w.path, w.text);
+  await env.server.api('PUT', '/api/projects/lampui', made.project);
   // (assembly, assembled in the page: no download in a UI test)
   const program = (high) => `ldi r16, 0x20\nout 0x04, r16\n${high ? 'out 0x05, r16\n' : ''}loop:\nrjmp loop\n`;
-  const tree = (await env.server.api('GET', '/api/projects/lampui')).fileTree;
-  const asm = tree.find((f) => /^uno\/.*\.asm$/.test(f)) || 'uno/lamp.asm';
-  for (const f of tree.filter((x) => /^uno\/.*\.ino$/.test(x))) await env.server.api('DELETE', `/api/projects/lampui/files/${f}`);
   await writeWs(env, 'lampui', asm, program(false));
   await page.setViewport(1366, 768);
   await page.openProject('lampui');
   await page.menu('Project', 'Exercise…');
-  await page.click('.dialog button', { text: 'New Exercise' });
+  await page.dialogButton('New Exercise');
   await page.waitFor((d) => document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the exercise' });
   assert.match(await page.consoleText(), /uno\.exercise\.json: a new exercise of uno's program \(arduino-uno\), a first visible test to fill in\./);
   const look = () => page.eval((d) => { const x = document.querySelector(d); return { heads: [...x.querySelectorAll('h3')].map((e) => e.textContent), board: [...x.querySelectorAll('.ex-program td')].map((e) => e.textContent), ports: !!x.querySelector('.ex-ports'),
