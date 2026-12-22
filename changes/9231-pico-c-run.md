@@ -12,3 +12,4 @@ In detail:
   port, so no console of its own. A Pico W's MQTT link is refused in C, which has no Wi-Fi yet. Its breakpoints, its
   variables in the waves and one function's Try it are a next step: the editor of its C has no Try it button, and the
   MCP's `try_it` says to run the program.
+- **A Pico whose node says no language (#9231)** is read as MicroPython, its board's first language, not as C.
