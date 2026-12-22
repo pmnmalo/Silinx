@@ -46,7 +46,7 @@ function projectPart(tc) {
   const status = h('div');
   const showStatus = () => {
     const st = statusOf(tool.value, tc, pj);
-    status.replaceChildren(msg(st.available, st.title, st.reason ? h('div', { 'data-no-i18n': '' }, st.reason) : null));
+    status.replaceChildren(msg(st.available, st.title, st.reason ? h('div', {}, st.reason) : null));
   };
   tool.addEventListener('change', showStatus);
   showStatus();
@@ -116,7 +116,7 @@ function installedPart(tc) {
   const rows = [
     // (Xilinx ISE is no toolchain since #6940: what it still does here, said first)
     h('div', { class: 'hint tc-ise-use', style: { marginBottom: '6px' } }, 'Silinx no longer synthesizes with Xilinx ISE (XST). ISE builds the description of a Spartan-3E or Spartan-6 device that Silinx does not ship, and runs iMPACT.'),
-    msg(st.available, `Xilinx ISE 14.7: ${st.available ? 'available' : 'not available'}`, h('div', { 'data-no-i18n': '' }, st.reason), h('div', { style: { color: 'var(--grey-3)', marginTop: '4px' }, 'data-no-i18n': '' }, st.help || ''),
+    msg(st.available, `Xilinx ISE 14.7: ${st.available ? 'available' : 'not available'}`, h('div', {}, st.reason), h('div', { style: { color: 'var(--grey-3)', marginTop: '4px' }, 'data-no-i18n': '' }, st.help || ''),
       st.available ? null : h('div', { style: { marginTop: '8px' } }, h('b', {}, 'Easiest setup on any OS:'), ' ', 'build the private Docker image with the Silinx kit (docker/ise/README.md):', ' ',
         h('code', {}, 'docker/ise/build-ise-image.sh --installer <Xilinx_ISE_DS_Lin_14.7_1015_1.tar> --license <Xilinx.lic>'), ' ', '(Windows: build-ise-image.ps1). It configures Silinx automatically.')),
     h('div', { class: 'form-grid' }, h('label', {}, 'Xilinx ISE runs:'), mode),

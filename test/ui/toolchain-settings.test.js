@@ -65,6 +65,11 @@ uiTest('Toolchain Settings with no project: a hint, this computer\'s tools, the 
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .tc-ise-use').textContent),
       'O Silinx já não sintetiza com o Xilinx ISE (XST). O ISE constrói a descrição de um dispositivo Spartan-3E ou Spartan-6 que o Silinx não traz, e corre o iMPACT.');
     assert.match(await page.eval(() => document.querySelector('.dlg-overlay .tc-supported').textContent), /^Toolchain Silinx: Spartan-3E, /);
+    // (why ISE is there or not, whatever this computer has: its reason translated, no more the server's English, #9542)
+    const ise = await page.eval(async () => ({ said: window.SilinxApp.S.toolchain.iseRun.reason, pt: (await import('/js/i18n.js')).t(window.SilinxApp.S.toolchain.iseRun.reason),
+      shown: [...document.querySelectorAll('.dlg-overlay .msg .msg-text > div')].map((x) => x.textContent) }));
+    assert.notEqual(ise.pt, ise.said);
+    assert.ok(ise.shown.includes(ise.pt) && !ise.shown.includes(ise.said), JSON.stringify(ise));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
