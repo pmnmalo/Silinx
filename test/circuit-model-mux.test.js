@@ -60,6 +60,12 @@ const SHEETS = {
   74352: dual(true, false),
   74353: dual(true, true),
   74298: stored(['B2', 'A2', 'A1', 'B1', 'C2', 'D2', 'D1', 'GND', 'C1', 'WS', 'CLK', 'QD', 'QC', 'QB', 'QA', 'VCC'], 10, 11, 'f', [3, 4, 9, 7], [2, 1, 5, 6], [15, 14, 13, 12]),
+  // (#9236: Motorola's LS398 / LS399 sheet; TI SDLS174 for the 399: the rising edge, S low the first word)
+  74399: stored(['S', 'Qa', 'I0a', 'I1a', 'I1b', 'I0b', 'Qb', 'GND', 'CP', 'Qc', 'I0c', 'I1c', 'I1d', 'I0d', 'Qd', 'VCC'], 1, 9, 'r', [3, 6, 11, 14], [4, 5, 12, 13], [2, 7, 10, 15]),
+  74398: (() => {
+    const s = stored(['S', 'Qa', bar('Q') + 'a', 'I0a', 'I1a', 'I1b', 'I0b', bar('Q') + 'b', 'Qb', 'GND', 'CP', 'Qc', bar('Q') + 'c', 'I0c', 'I1c', 'I1d', 'I0d', bar('Q') + 'd', 'Qd', 'VCC'], 1, 11, 'r', [4, 7, 14, 17], [5, 6, 15, 16], [2, 9, 12, 19]);
+    return { ...s, out: (c, st) => ({ ...s.out(c, st), ...Object.fromEntries([3, 8, 13, 18].map((p, k) => [p, st.r[k] == null ? null : 1 - st.r[k]])) }) };
+  })(),
   74181: alu,
   // 74182: the carries into the 2nd, 3rd and 4th ALU, one after the other; the group's P̅ and G̅
   74182: { names: [bar('G1'), bar('P1'), bar('G0'), bar('P0'), bar('G3'), bar('P3'), bar('P'), 'GND', 'Cn+z', bar('G'), 'Cn+y', 'Cn+x', 'Cn', bar('G2'), bar('P2'), 'VCC'], exhaustive: true,
@@ -90,9 +96,7 @@ test('#4397 the multiplexers, ALU, carry generator, parity and comparator writte
 
 test('#4397 KiCad\'s symbols of them behave as them', () => {
   assert.deepEqual(CATALOGUE.filter((e) => Object.keys(SHEETS).includes(e.as)).map((e) => `${e.symbol}:${e.as}`).sort(), ['74HC688:74688', '74HCT688:74688', '74LS158:74158', '74LS181:74181',
-    '74LS182:74182', '74LS251:74251', '74LS253:74253', '74LS257:74257', '74LS258:74258', '74LS280:74280', '74LS298:74298', '74LS352:74352', '74LS353:74353', '74LS688:74688']);
-  // (the 74398 and 74399 wait for their datasheets' clock edge to be checked)
-  assert.deepEqual(CATALOGUE.filter((e) => ['74LS398', '74LS399'].includes(e.symbol)).map((e) => e.as), [null, null]);
+    '74LS182:74182', '74LS251:74251', '74LS253:74253', '74LS257:74257', '74LS258:74258', '74LS280:74280', '74LS298:74298', '74LS352:74352', '74LS353:74353', '74LS398:74398', '74LS399:74399', '74LS688:74688']);
 });
 
 test('#4397 their function against their datasheets\': through the engine (each core run live), Check clean', () => {

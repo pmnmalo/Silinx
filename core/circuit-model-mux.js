@@ -4,7 +4,7 @@
 // datasheet's pinout, its typical delay and its core, a VHDL architecture written here, run live by Try it,
 // instantiated by the circuit's HDL, translated to Verilog by Silinx. Their data are active high (the 74181's table for
 // active-high data: Cn and Cn+4 active low, P̅ and G̅ its propagate and generate for the 74182). The 74298 takes its
-// selected word on its clock's falling edge, its register starting unknown (X).
+// selected word on its clock's falling edge, the 74398 and 74399 on its rising one (#9236), its register starting unknown (X).
 // Isomorphic module.
 import { ic, BAR } from './circuit-model-ics.js';
 import { dip } from './circuit-ics.js';
@@ -48,14 +48,23 @@ const c74253 = ic('74253', 'Dual 4-to-1 line multiplexer, 3-state outputs', 20, 
 const c74352 = ic('74352', 'Dual 4-to-1 line multiplexer, inverting', 20, PINS_153(true), DUAL4(true, true));
 const c74353 = ic('74353', 'Dual 4-to-1 line multiplexer, inverting, 3-state outputs', 20, PINS_153(true), DUAL4(true, false), 'ttl', TWO);
 
-// ------------------------------------------------------------------ quad 2-to-1 with storage: 74298 (falling edge)
+// ------------------------------------------------------------------ quad 2-to-1 with storage: 74298 (falling edge), 74398, 74399 (rising)
 // on CLK's falling edge WS low takes word 1 (A1–D1), high word 2 (A2–D2)
-const STORED = raw([CLOCKED, 'process (clk)', 'begin', '  if falling_edge(clk) then', "    if ws = '0' then q <= d1 & c1 & b1 & a1;", "    elsif ws = '1' then q <= d2 & c2 & b2 & a2;",
+const storedOn = (edge) => raw([CLOCKED, 'process (clk)', 'begin', `  if ${edge}_edge(clk) then`, "    if ws = '0' then q <= d1 & c1 & b1 & a1;", "    elsif ws = '1' then q <= d2 & c2 & b2 & a2;",
   "    else q <= (others => 'X');", '    end if;', '  end if;', 'end process;', ...['qa', 'qb', 'qc', 'qd'].map((p, b) => `${p} <= q(${b});`)],
 ["signal q : std_logic_vector(3 downto 0) := (others => 'X');"]);
 const c74298 = ic('74298', 'Quad 2-input multiplexer with storage (falling edge)', 20, M16([[1, 'B2', 'in', 'b2'], [2, 'A2', 'in', 'a2'], [3, 'A1', 'in', 'a1'], [4, 'B1', 'in', 'b1'], [5, 'C2', 'in', 'c2'],
   [6, 'D2', 'in', 'd2'], [7, 'D1', 'in', 'd1'], [8, 'GND', 'gnd'], [9, 'C1', 'in', 'c1'], [10, 'WS', 'in', 'ws'], [11, 'CLK', 'in', 'clk'], [12, 'QD', 'out', 'qd'], [13, 'QC', 'out', 'qc'],
-  [14, 'QB', 'out', 'qb'], [15, 'QA', 'out', 'qa'], [16, 'VCC', 'vcc']]), STORED);
+  [14, 'QB', 'out', 'qb'], [15, 'QA', 'out', 'qa'], [16, 'VCC', 'vcc']]), storedOn('falling'));
+// 74398 (Q and Q̅), 74399 (#9236): on CP's rising edge S low takes I0a–I0d, high I1a–I1d
+const c74399 = ic('74399', 'Quad 2-input multiplexer with storage (rising edge)', 20, M16([[1, 'S', 'in', 'ws'], [2, 'Qa', 'out', 'qa'], [3, 'I0a', 'in', 'a1'], [4, 'I1a', 'in', 'a2'], [5, 'I1b', 'in', 'b2'],
+  [6, 'I0b', 'in', 'b1'], [7, 'Qb', 'out', 'qb'], [8, 'GND', 'gnd'], [9, 'CP', 'in', 'clk'], [10, 'Qc', 'out', 'qc'], [11, 'I0c', 'in', 'c1'], [12, 'I1c', 'in', 'c2'], [13, 'I1d', 'in', 'd2'],
+  [14, 'I0d', 'in', 'd1'], [15, 'Qd', 'out', 'qd'], [16, 'VCC', 'vcc']]), storedOn('rising'));
+const BOTH = storedOn('rising');
+const c74398 = ic('74398', 'Quad 2-input multiplexer with storage, Q and Q̅ (rising edge)', 20, M20([[1, 'S', 'in', 'ws'], [2, 'Qa', 'out', 'qa'], [3, `Q${BAR}a`, 'out', 'qa_n'], [4, 'I0a', 'in', 'a1'],
+  [5, 'I1a', 'in', 'a2'], [6, 'I1b', 'in', 'b2'], [7, 'I0b', 'in', 'b1'], [8, `Q${BAR}b`, 'out', 'qb_n'], [9, 'Qb', 'out', 'qb'], [10, 'GND', 'gnd'], [11, 'CP', 'in', 'clk'], [12, 'Qc', 'out', 'qc'],
+  [13, `Q${BAR}c`, 'out', 'qc_n'], [14, 'I0c', 'in', 'c1'], [15, 'I1c', 'in', 'c2'], [16, 'I1d', 'in', 'd2'], [17, 'I0d', 'in', 'd1'], [18, `Q${BAR}d`, 'out', 'qd_n'], [19, 'Qd', 'out', 'qd'], [20, 'VCC', 'vcc']]),
+{ ...BOTH, body: [...BOTH.body, ...['qa', 'qb', 'qc', 'qd'].map((p, b) => `${p}_n <= not q(${b});`)] });
 
 // ------------------------------------------------------------------ 74181: 4-bit ALU (active-high data)
 // each bit's propagate p = A + B·S0 + B̅·S1 and generate g = A·B·S3 + A·B̅·S2 (g implies p): M high (logic) F = p ⊙ g;
@@ -97,4 +106,4 @@ const c74688 = ic('74688', '8-bit identity comparator', 15, M20([[1, `G${BAR}`, 
   [20, 'VCC', 'vcc']]), raw([`peq_n <= ${NOT(and([NOT('g_n'), ...Array.from({ length: 8 }, (_, k) => NOT(`(p${k} xor q${k})`))]))};`]));
 
 /** The multiplexers, arithmetic, comparators and parity ICs written once in VHDL (#4397, group F), as the library lists them. */
-export const MUX_ICS = [c74158, c74257, c74258, c74251, c74253, c74352, c74353, c74298, c74181, c74182, c74280, c74688].map((d) => ({ ...d, msi: true }));
+export const MUX_ICS = [c74158, c74257, c74258, c74251, c74253, c74352, c74353, c74298, c74398, c74399, c74181, c74182, c74280, c74688].map((d) => ({ ...d, msi: true }));

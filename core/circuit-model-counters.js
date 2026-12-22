@@ -8,6 +8,7 @@
 // states above 9 (loaded) go on as its datasheet's logic takes them (the 74160's), or count on in binary (the others').
 // Isomorphic module.
 import { ic, BAR, M14, M16, M20 } from './circuit-model-ics.js';
+import { dip } from './circuit-ics.js';
 import { SEGS, lit, TAILS } from './circuit-model-decoders.js';
 
 // ------------------------------------------------------------------ the VHDL's pieces
@@ -138,6 +139,18 @@ const c74590 = ic('74590', '8-bit binary counter, output register, 3-state outpu
   CLOCKED, 'process (rck)', 'begin', '  if rising_edge(rck) then r <= n; end if;', 'end process;', ...outs('r', ['qa', 'qb', 'qc', 'qd', 'qe', 'qf', 'qg', 'qh']),
   `rco_n <= not (${is('n', 8, 255)});`] }, 'ttl', { enable: [['g_n', '0']], outs: ['qa', 'qb', 'qc', 'qd', 'qe', 'qf', 'qg', 'qh'] });
 
+// ------------------------------------------------------------------ 74469: 8-bit up/down counter, 3-state outputs (#9236)
+// on CLK's rising edge LD̅ low loads D, else CBI̅ low counts up (UD̅ low) or down; CBO̅ low while CBI̅ is low and the
+// count is at its end (255 up, 0 down); OE̅ high: Q off. A DIP-24 0.3 inch wide
+const EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
+const c74469 = ic('74469', '8-bit synchronous up/down counter, 3-state outputs', 20, [[1, 'CLK', 'in', 'clk'], [2, `LD${BAR}`, 'in', 'ld_n'], ...EIGHT.map((k) => [3 + k, `D${k}`, 'in', `d${k}`]), [11, `UD${BAR}`, 'in', 'ud_n'],
+  [12, 'GND', 'gnd'], [13, `OE${BAR}`, 'in', 'oe_n'], [14, `CBO${BAR}`, 'out', 'cbo_n'], ...EIGHT.map((k) => [22 - k, `Q${k}`, 'out', `q${k}`]), [23, `CBI${BAR}`, 'in', 'cbi_n'], [24, 'VCC', 'vcc']]
+  .map(([n, name, dir, port]) => ({ n, name, dir, ...dip(24)(n), port: port ?? name.toLowerCase() })).sort((a, b) => a.n - b.n),
+{ decl: [Q(8)], body: [CLOCKED, 'process (clk)', 'begin', '  if rising_edge(clk) then', `    if ld_n = '0' then q <= ${EIGHT.map((k) => `d${7 - k}`).join(' & ')};`, "    elsif cbi_n = '0' then",
+  `      if ud_n = '0' then ${up('q')}`, `      else ${down('q')}`, '      end if;', '    end if;', '  end if;', 'end process;', ...outs('q', EIGHT.map((k) => `q${k}`)),
+  `cbo_n <= not ((not cbi_n) and (((not ud_n) and ${is('q', 8, 255)}) or (ud_n and ${is('q', 8, 0)})));`] },
+'ttl', { enable: [['oe_n', '0']], outs: EIGHT.map((k) => `q${k}`) });
+
 // ------------------------------------------------------------------ 74LV8154: two 16-bit counters and their register, 3-state outputs (#9236)
 // CCLR̅ low: both 0 (asynchronous); each counts on its clock's rising edge, B while CLKBEN̅ is low; RCOA̅ low while A
 // is FFFF (to CLKBEN̅: one 32-bit counter); RCLK's rising edge stores both; GAL̅, GAU̅, GBL̅, GBU̅ low: Y the register's
@@ -216,4 +229,4 @@ const c4518 = dualUp('4518', 'Dual BCD up counter', true);
 const c4520 = dualUp('4520', 'Dual 4-bit binary up counter', false);
 
 /** The counters written once in VHDL (#4397, group D), as the library lists them. */
-export const COUNTER_ICS = [c74160, c74162, c74168, c74169, c74190, c74192, c74196, c74197, c74290, c74293, c74390, c74393, c7492, c74590, c748154, c4020, c4040, c4022, c4029, c4510, c4518, c4520, c4060, c4033];
+export const COUNTER_ICS = [c74160, c74162, c74168, c74169, c74190, c74192, c74196, c74197, c74290, c74293, c74390, c74393, c7492, c74590, c74469, c748154, c4020, c4040, c4022, c4029, c4510, c4518, c4520, c4060, c4033];

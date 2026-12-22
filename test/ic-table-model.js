@@ -86,7 +86,7 @@ export function checkTable(d, t, { steps = 600, seed = 1 } = {}) {
       if (rule === '—') return;
       if (/^[01Z]+$/.test(rule)) exp = rule.split('');
       else if (['Q0', 'Q̅0', 'toggle'].includes(rule)) { if (was.some((b) => b !== '0' && b !== '1')) { known = false; return; } exp = rule === 'toggle' ? was.map((b) => (b === '1' ? '0' : '1')) : was; }
-      else if (t.cols.includes(rule) || t.cols.includes(rule.toUpperCase())) { const k = t.cols.indexOf(t.cols.includes(rule) ? rule : rule.toUpperCase()); exp = want[k].split(''); }
+      else if (t.cols.some((c) => c.toLowerCase() === rule.toLowerCase())) { const k = t.cols.includes(rule) ? t.cols.indexOf(rule) : t.cols.findIndex((c) => c.toLowerCase() === rule.toLowerCase()); exp = want[k].split(''); }
       else if (/^count (up|down)$/.test(rule)) {
         const v = num(was), m = t.mods?.[name] ?? 2 ** ps.length;
         if (v == null || v >= m) { known = false; return; }

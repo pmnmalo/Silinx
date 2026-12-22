@@ -1,5 +1,5 @@
 // Why a logic IC of KiCad's libraries is drawn only (core/kicad-drawn-why.js, #9236): KiCad's symbols whose pins are not
-// their datasheet's, said in their Part info in English and in Portuguese, the library's own IC of that number behaving;
+// their datasheet's or cannot be the chip's, said in their Part info in English and in Portuguese, the library's own IC of that number behaving;
 // the counters' symbols that behave (the 74LV8154, the CD4033B with its subscripted supply names).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,9 +44,21 @@ test('#9236 KiCad\'s 4060, 74HC4060 and 74LS293, their pins not their datasheet\
   assert.equal(drawnWhy(null), null);
 });
 
-test('#9236 the catalogue\'s: the 7454 and the 74LS293 drawn only; those that behave: the 4060 and 74HC4060 (their pins corrected), the 74LV8154, the CD4033B (V_{SS}, V_{DD})', () => {
+test('#9236 KiCad\'s 74LS385, two of its adders\' sums inputs, two outputs: drawn only, why in its Part info; the library has no 74385', () => {
+  const r = kicadPart('74LS385', 'DIP?20*', ['1:Clk:input', '2:1S:input', '3:1S/A:input', '4:1B:input', '5:1A:input', '6:2A:input', '7:2B:input', '8:2S/A:input', '9:2S:input', '10:GND:power_in', '11:Clr:input', '12:3S:output',
+    '13:3S/A:output', '14:3B:output', '15:3A:output', '16:4A:output', '17:4B:output', '18:4S/A:output', '19:4S:output', '20:VCC:power_in']);
+  assert.deepEqual([r.defs[0].kind, r.defs[0].behaves, PARTS['74385']], ['drawn', null, undefined]);
+  setProjectParts(r.defs);
+  const { note } = partInfo(r.defs[0].type);
+  assert.match(note, /two \(pins 2 and 9\) as inputs and two \(pins 12 and 19\) as outputs/);
+  assert.match(CIRCUIT_PT[note], /^O símbolo 74LS385 do KiCad não pode ser o circuito: /);
+  setProjectParts([]);
+});
+
+test('#9236 the catalogue\'s: the 7454, 74LS293 and 74LS385 drawn only; those that behave: the 4060 and 74HC4060 (their pins corrected), the 74LV8154, the CD4033B (V_{SS}, V_{DD})', () => {
   const as = (value) => CATALOGUE.find((e) => e.value === value && /^kicad-(74xx|4xxx)$/.test(e.library))?.as;
-  assert.deepEqual(['7454', '4060', '74HC4060', '74LS293', '74LV8154', 'CD4033B'].map(as), [null, '4060', '4060', null, '748154', '4033']);
+  assert.deepEqual(['7454', '4060', '74HC4060', '74LS293', '74LS385', '74LV8154', 'CD4033B', '74LS249', '74LS398', '74LS399', '74469', '4056'].map(as),
+    [null, '4060', '4060', null, null, '748154', '4033', '74249', '74398', '74399', '74469', '4056']);
   const r = kicadPart('CD4033B', 'DIP*W7.62mm*', ['1:CLOCK:input', '2:CLOCK_INHIBIT:input', '3:RIPPLE_BLANKING_IN:input', '4:RIPPLE_BLANKING_OUT:output', '5:CARRY_OUT:output', '6:f:output', '7:g:output', '8:V_{SS}:power_in',
     '9:d:output', '10:a:output', '11:e:output', '12:b:output', '13:c:output', '14:LAMP_TEST:input', '15:RESET:input', '16:V_{DD}:power_in']);
   assert.deepEqual([r.defs[0].behaves, r.notes], ['4033', []]);

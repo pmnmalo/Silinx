@@ -179,6 +179,13 @@ export const COUNTER_TABLES = {
     ['0', '↓', 'count up'],
     ['0', '↑', 'Q0'],
   ] },
+  74469: { cols: ['OE̅', 'LD̅', 'UD̅', 'CBI̅', 'CLK', 'D0–D7'], outs: ['Q0–Q7'], groups: { 'D0–D7': ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'], 'Q0–Q7': ['Q0', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7'] }, rows: [
+    ['1', 'X', 'X', 'X', 'X', 'X', 'ZZZZZZZZ'],
+    ['0', '0', 'X', 'X', '↑', 'd0–d7', 'd0–d7'],
+    ['0', '1', 'X', '1', '↑', 'X', 'Q0'],
+    ['0', '1', '0', '0', '↑', 'X', 'count up'],
+    ['0', '1', '1', '0', '↑', 'X', 'count down'],
+  ], notes: ['CBO̅ = 0 while CBI̅ = 0 at the last count (255 up, 0 down): to the next counter\'s CBI̅.'] },
   74590: { cols: ['G̅', 'CCLR̅', 'RCK'], outs: ['QA–QH'], groups: { 'QA–QH': ['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'] }, rows: [
     ['1', 'X', 'X', 'ZZZZZZZZ'],
     ['0', '0', '↑', '00000000'],
