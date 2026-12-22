@@ -138,6 +138,9 @@ A class has its base languages, the first its default: VHDL and Verilog for an F
 C++ and MicroPython for a microcontroller, of which each architecture takes some (an AVR C or C++; a PIC24, an STM32 and
 an MSP430 C; an ESP32, an RP2350 and an nRF52 MicroPython; an RP2040 MicroPython or C).
 
+The registry also has what New Source makes and Import Source takes for each kind of device and each place, and whether
+its drawings show their gate-level schematic and their HDL (`core/source-types.js` answers from it).
+
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the
 project's files by device (#5488). A module two devices share lives in the project's **Library**, `lib/` (#7428): each device
