@@ -18,7 +18,7 @@ import { readBenchModel } from '/core/bench-doc.js';
 import { relInNode } from '/core/bench-layout.js';
 import { checkSystem } from '/core/bench-check.js';
 import { systemInputs } from '/core/bench-run.js';
-import { simulateSettingsOf, runningSystem, runName } from '/core/bench-alone.js';
+import { simulateSettingsOf, withSimulateSettings, runningSystem, runName } from '/core/bench-alone.js';
 import { readStimulus } from '/core/bench-stimulus.js';
 import { circuitsOf } from './bench-emu-open.js';
 import { regmapFor, hierModules } from '/core/regmap.js';
@@ -40,7 +40,7 @@ function projectModules(sys) {
 // the System made ready to run (core/bench-run.js systemInputs): its FPGA nodes' modules compiled by Yosys (the Board
 // Emulator's: the page's workers, the browser edition's own), its firmware read (a .hex's text, an .elf's bytes, #5198:
 // as the MCP's simulate of a System); then run in its Web Worker (bench-remote.js), where the compiled engine may make its code
-export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [], engines = {}, scales = {} } = {}) {
+export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [], triggers = [], engines = {}, scales = {} } = {}) {
   sys = nodePinsHere(sys).system;   // (each FPGA node's pins its constraints file's, #5581)
   const lib = designState.lib;
   if (!lib) return { error: 'the project does not compile: Check Syntax says why' };
@@ -84,7 +84,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   for (const n of inputs.notes) uiLog(`WARNING: ${n}`, 'warn');
   sys = inputs.system;   // (its benches' cables among its links, #6328)
   // (the System Emulator's: its boards too, and the inputs it draws them from, #5212)
-  const r = await (await import('./bench-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus });   // (its stimulus file's, #5581)
+  const r = await (await import('./bench-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus, triggers });   // (its stimulus file's, #5581)
   // (each FPGA's design and its Watch and scope as the project keeps them, its side panel's, #8051 phase 3d)
   const looks = Object.fromEntries(sys.nodes.filter(n => n.module && designs[n.module]).map(n => [n.id, { design: designs[n.module],
     view: { module: String(n.module), project: () => S.project, setProject: pj => { S.project = pj; import('./design.js').then(m => m.saveProjectJson()); } } }]));
@@ -114,7 +114,17 @@ export function mountSimulation(host, o) {
       if (c.error) return c;
       for (const w of c.warnings) uiLog(`WARNING: ${name()}: ${w}`, 'warn');
       const st = await stimulusHere(settings().stimulus);
-      return st.error ? st : prepareHere(s, { stimulus: st.stimulus, breakpoints: settings().breakpoints });
+      return st.error ? st : prepareHere(s, { stimulus: st.stimulus, breakpoints: settings().breakpoints, triggers: settings().triggers });
+    },
+    // (its triggers, #5497: kept in the Simulation Properties, the MCP's set_process_properties's)
+    async setTriggers(signals, apply) {
+      const list = await (await import('./bench-triggers-ui.js')).triggersDialog(settings().triggers, signals);
+      if (!list) return;
+      const pj = withSimulateSettings(S.project, o.system(), { triggers: list });
+      if (pj.error) { uiLog(`ERROR: Simulation Properties: ${pj.error}`, 'error'); return; }
+      S.project = pj;
+      await apply(list);
+      await (await import('./design.js')).saveProjectJson();
     },
     onMessage: (text, level) => uiLog(text, level), openWaves: openSystemWaves });   // (in the interface's language, #6274)
 }

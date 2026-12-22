@@ -14,6 +14,7 @@
 import { systemFromInputs, systemReport, loadEngines, disposeSystem } from './bench-run.js';
 import { reportState } from './bench-report-delta.js';
 import { recordNodes, systemWaves } from './bench-waves.js';
+import { setTriggers, triggerSignals } from './bench-trigger.js';
 import { wireFrames } from './bench-build.js';
 import { esp32Engines, setEsp32JspiBase, setEsp32WasmBase } from './bench-sim-esp32.js';
 import { setRp2040Base } from './bench-sim-rp2040.js';
@@ -30,7 +31,7 @@ export function hostSystemRun(port) {
   const post = m => port.postMessage(m);
   const fpgaBoard = node => { const b = boards?.find(x => x.id === node && x.wiring); if (!b) throw new Error(`no FPGA board '${node}'`); return b; };
   const handle = {
-    init({ system, inputs, emulate = false, stimulus = null }) {
+    init({ system, inputs, emulate = false, stimulus = null, triggers = [] }) {
       disposeSystem(run);   // (the last run's resources: an ESP32's Worker, #5495)
       // (a stimulus that sets a board's controls: the boards emulated, #5581)
       boards = emulate || setsControls(stimulus) ? emulationBoards(system, inputs) : null;
@@ -42,11 +43,12 @@ export function hostSystemRun(port) {
       if (boards) watchBoards(r.sim, boards);
       // (a Simulate run, which ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651;
       // an Emulate run has no end)
-      if (!emulate) recordNodes(r.sim, system);
+      // (and its triggers, #5497, on the pins recorded)
+      if (!emulate) { recordNodes(r.sim, system); setTriggers(r, triggers); }
       // (an Emulate run, in real time: its processors not run instruction by instruction for a call stack it never
       // shows, #6609)
       else for (const a of r.sim.nodes.values()) { const d = engineOf(a)?.dbg; if (d) d.track = false; }
-      post({ type: 'ready', nodes: [...r.sim.nodes.keys()], wires: r.wires, terminals: [...r.terminals.keys()], engines: esp32Engines(r.sim),
+      post({ type: 'ready', nodes: [...r.sim.nodes.keys()], wires: r.wires, terminals: [...r.terminals.keys()], engines: esp32Engines(r.sim), signals: emulate ? null : triggerSignals(r),
         boards: boards && boards.map(b => (b.kind === 'circuit' ? { id: b.id, kind: b.kind, inputs: b.inputs, outputs: [] }
           : { id: b.id, kind: b.kind, board: b.kind === 'fpga' ? b.board.board.id : b.board.id, variant: b.board.variant?.id ?? null, inputs: b.inputs ?? [], outputs: b.outputs })) });
     },
@@ -84,6 +86,8 @@ export function hostSystemRun(port) {
     power({ id, node, on }) { post({ type: 'power', id, node, on: !!on, restarted: setPower(run.sim, fpgaBoard(node), !!on) }); },
     // (a processor stopped at a breakpoint on again, or one instruction of it then stopped, #6565)
     resume({ id, mode, step = false, line = null }) { const r = run?.sim.resume({ mode, step, line }); post({ type: 'resumed', id, error: r?.error ?? null }); },
+    // (its triggers changed, #5497: from now on)
+    triggers({ id, list }) { if (run) setTriggers(run, list); post({ type: 'triggered', id }); },
     // (Pause, #6609: a processor stopped before its next instruction, in the run's next window)
     pause({ id }) { post({ type: 'paused', id, node: run?.sim.pause() ?? null }); },
     // (an FPGA board's serial terminal's baud rate, #8051 phase 3a: its decoder's)

@@ -18,6 +18,14 @@
 .system-editor .sys-byte { font: 11px var(--asm-mono); padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--asm-accent) 14%, transparent); }
 .system-editor .sys-byte.err { background: color-mix(in srgb, var(--asm-warn) 35%, transparent); }
 
+/* a Simulate run's triggers (#5497, web/js/bench-triggers-ui.js): a row each */
+.sys-trigs { display: grid; gap: 6px; margin-bottom: 8px; }
+.sys-trig { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sys-trig .sys-trig-del { margin-left: auto; }
+.sys-trig-value { display: inline-flex; align-items: center; gap: 4px; }
+.sys-trig-value input { width: 64px; }
+.sys-trig-none { margin-bottom: 8px; }
+
 /* a micro:bit (#6646): its colours (web/js/emulator-microbit-art.js) on its drawing; its sensors' controls in its box of the
    Try it panel (#8536, #8539) */
 .circ-board-art { --mb-pcb: #161616; --mb-silk: #c4c8cc; --mb-gold: #c9a54a; --mb-metal: #c3c7c9; --mb-cap: #121212;

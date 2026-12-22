@@ -224,6 +224,10 @@ console, with how long to run to see it started. It shows:
   red dot; a second click clears it). The run stops before that line's instruction, the console says where and when (a
   click there opens the line), the registers show. Every device of the bench stops with it, and the run that goes on is
   the one with no stop: the other devices' signals change at the same times;
+- **triggers**: **Triggers…** in the simulation's bar stops the run on what the devices say to each other, with no
+  breakpoint in a program: a pin's or a cable's rising or falling edge, a byte on a UART cable (`0x41`, `65` or `'A'`; empty:
+  any), an SPI transfer's MOSI or MISO, an I²C address or data byte. The console says what was seen and when; **Run**
+  goes on to the next. They are kept with the project;
 - **the debugger**: while a processor is stopped (at a breakpoint, or by **Pause** while it runs), **Step Into** goes to
   the next line (into a routine it calls), **Step Over** to the next line in this routine (a call run through), **Step
   Out** until the routine returns, **Run to Cursor** to the line where the editor's cursor is, **Run** on to the next

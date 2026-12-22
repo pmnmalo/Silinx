@@ -8,6 +8,13 @@ const EDGES = ['rising', 'falling', 'any'], DIRS = ['read', 'write'];
 const FIELDS = { edge: ['edge'], uart: ['byte'], spi: ['mosi', 'miso'], i2c: ['addr', 'dir', 'byte'] };
 const inTo = (v, max) => v == null || (Number.isInteger(v) && v >= 0 && v <= max);
 
+/** A byte or an address as it is written (0x41, 65, 'A'), or NaN. */
+export function readByte(text) {
+  const t = String(text).trim(), c = /^'(.)'$/su.exec(t);
+  if (c) return c[1].codePointAt(0);
+  return /^(0x[0-9a-f]+|\d+)$/i.test(t) ? Number(t) : NaN;
+}
+
 /** Why `list` cannot be a bench's triggers, or null. */
 export function triggersRefusal(list) {
   if (!Array.isArray(list)) return 'triggers: a list of { kind, on, … }';

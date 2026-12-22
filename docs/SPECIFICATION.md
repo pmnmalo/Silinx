@@ -3844,7 +3844,8 @@ The bench's Try it:
   ninth clock). The windows are those of a run with no trigger, so the resumed run is that run; no processor is
   stopped with it, so the run goes on, with no step. A stop of a processor in the same window comes first, the
   triggers' once it has caught up. A trigger on a signal the run does not have is left out, a warning: `trigger: no SPI
-  cable 'bus' in this run: left out`. The MCP: `set_process_properties`' `simulation: { triggers }`; `simulate` stops at the
+  cable 'bus' in this run: left out`. In the interface, the simulation view's **Triggers…** (`web/js/bench-triggers-ui.js`)
+  lists them, a row each, on the signals the run has; on OK they are kept and watched from the run's time on. The MCP: `set_process_properties`' `simulation: { triggers }`; `simulate` stops at the
   first (`stopped: { trigger, saw, time }`), its `debug: ['continue']` goes on to the next (`stops`). A Try it run has none.
 - **The debugger** (#6609, #6541's phase 4a, `core/bench-debug.js`, after #6565's breakpoints): a stopped processor's
   steps in the view's bar, **Step Into** (to the next line's instruction, into a call), **Step Over** (to the next line

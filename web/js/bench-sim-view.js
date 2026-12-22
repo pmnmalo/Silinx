@@ -13,6 +13,7 @@
 //     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate Bench, Simulate Node <id>), status (a
 //     document's status line, its time there), cursor(file) (its editor's cursor's line, #6609), onStop(stopped) (a processor
 //     stopped at a line, { file, line }, or null when the run goes on, #9165: its line marked in its editor) });
+//     setTriggers(signals, apply) (its triggers changed by the user, #5497: apply(list) gives the run the new ones)
 //   v.restart(); v.runFor(ps); v.step(mode); v.pause(); v.state(); v.held(); v.stats(); v.destroy();
 //
 // Its run (#6255): the worker's slices one after another, the panel redrawn once a frame at most (a wire's section only
@@ -43,6 +44,12 @@ export function mountSystemSim(host, opts) {
   const { buttons: steps, show: showSteps } = stepButtons(btn, mode => step(mode));
   const resetBtn = btn('Restart', 'Restart the bench from time 0 (its modules compiled again)', () => restart(), 'sys-restart');
   const wavesBtn = btn('Waves', 'Show the bench\'s waves in the waveform viewer', async () => { if (!ready) return; const w = await ready.waves(); opts.openWaves?.(w.design, w.now, opts.system().name); }, 'sys-waves');
+  // (its triggers, #5497: on the signals of the run made ready, from then on)
+  const trigBtn = btn('Triggers…', 'What stops the run: a pin\'s edge, a UART byte, an SPI or an I²C transfer', async () => {
+    const run = await prepare();
+    // (given to the run before the project is saved: a Run right after OK has them)
+    if (run) await opts.setTriggers?.(run.signals, list => ready?.triggers(list));
+  }, 'sys-triggers');
   const timeEl = h('span', { class: 'sys-sim-time' }, '');
   // (its time: a document's status line, #5581's Simulate Bench, else its bar's)
   const setTime = t => { if (opts.status) opts.status.set(t ? [t] : []); else timeEl.textContent = t; };
@@ -51,7 +58,7 @@ export function mountSystemSim(host, opts) {
   const wires = h('div', { class: 'sys-wires' });
   const regs = h('div', { class: 'sys-regs' });   // (each processor's registers when the run stops, #6558)
   const dbg = h('div', { class: 'sys-regs sys-dbg' });   // (the stopped processor's call stack and memory, #6609)
-  host.replaceChildren(h('div', { class: 'sys-sim-bar' }, runBtn, stepBtn, ...steps, resetBtn, wavesBtn, timeEl), h('div', { class: 'sys-sim-body' }, terms, wires, regs, dbg));
+  host.replaceChildren(h('div', { class: 'sys-sim-bar' }, runBtn, stepBtn, ...steps, resetBtn, wavesBtn, ...(opts.setTriggers ? [trigBtn] : []), timeEl), h('div', { class: 'sys-sim-body' }, terms, wires, regs, dbg));
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (the panel's next redraw, a frame's cancel; the run waiting to be seen again, its wake; the slices run and the
   // panel's redraws, stats())
@@ -147,7 +154,7 @@ export function mountSystemSim(host, opts) {
   }
   // a step of the stopped processor ('into', 'over', 'out'; 'cursor': to its editor's cursor's line), then stopped again
   function step(mode = 'into') {
-    if (!stopped || timer) return null;
+    if (!stopped?.node || timer) return null;   // (a trigger's stop: no processor's, #5497)
     if (mode !== 'cursor') return runFor(Infinity, { mode });
     const line = stopped.file ? opts.cursor?.(stopped.file) : null;
     if (!line) { say(`ERROR: ${NAME()}: Run to Cursor: ${stopped.file ? `${stopped.file} is not open in an editor` : 'its program has no source'}`, 'error'); return null; }
@@ -171,7 +178,7 @@ export function mountSystemSim(host, opts) {
     if (report.now >= target) for (const x of report.starting ?? []) say(`${NAME()}: ${x.text}`);
     // (a processor at a breakpoint, #6565: said, its steps offered, its call stack said; #6609)
     // (its line a link of the console's, to the source: the view stays in front)
-    if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); if (report.debug?.stack) say(`${NAME()}: Call stack: ${stackText(report.debug.stack)}.`); showSteps(true); opts.onStop?.(stopped); }
+    if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); if (report.debug?.stack) say(`${NAME()}: Call stack: ${stackText(report.debug.stack)}.`); showSteps(!!stopped.node); opts.onStop?.(stopped); }
     else say(`${NAME()}: paused at ${runTimeText(report.now)}.`);
     showRegisters(report);
     showDebug(report.debug);

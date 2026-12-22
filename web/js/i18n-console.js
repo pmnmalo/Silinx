@@ -17,6 +17,13 @@ const KIND_PT = { 'a clock': 'um relógio', 'an LED': 'um LED', 'a switch or a b
 const kindPt = (k) => KIND_PT[k] ?? k;
 
 export const CONSOLE_PT = {
+  // (a Simulate run's triggers, #5497: web/js/bench-triggers-ui.js)
+  'Triggers…': 'Disparos…', 'Triggers': 'Disparos', 'Add Trigger': 'Adicionar Disparo', 'Remove the trigger': 'Remover o disparo',
+  'What stops the run: a pin\'s edge, a UART byte, an SPI or an I²C transfer': 'O que para a simulação: um flanco de um pino, um byte da UART, uma transferência SPI ou I²C',
+  'No trigger: the run stops at its time.': 'Nenhum disparo: a simulação para no seu tempo.', 'What stops the run': 'O que para a simulação', 'The signal it watches': 'O sinal que observa',
+  'Edge': 'Flanco', 'The edge': 'O flanco', 'Any edge': 'Qualquer flanco', 'UART byte': 'Byte da UART', 'SPI transfer': 'Transferência SPI', 'I²C transfer': 'Transferência I²C',
+  'Read or write': 'Leitura ou escrita', 'Byte': 'Byte', 'Data byte': 'Byte de dados', 'any value': 'qualquer valor',
+  'A value as 0x41, 65 or \'A\'; empty: any': 'Um valor como 0x41, 65 ou \'A\'; vazio: qualquer',
   // (a device deleted from the bench, #7570: its confirmation's title)
   'Delete Device': 'Apagar Dispositivo',
   // (a device changed for another board, #7604: its menus' item, its dialog's)
@@ -175,6 +182,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^stopped by the trigger (.+), at (\S+ \S+?)\.$/, (m, saw, at) => `parado pelo disparo ${saw.replace(/ rising$/, ' a subir').replace(/ falling$/, ' a descer').replace(/^(\S+) write to /, '$1 escrita em ').replace(/^(\S+) read from /, '$1 leitura de ').replace(/ \(a framing error\)$/, ' (um erro de trama)').replace(/ \(a parity error\)$/, ' (um erro de paridade)')}, aos ${at}.`],
   [/^(trigger: )?no (\S+) cable '(.+)' in this run: left out$/, (m, p, k, c) => `${p ? 'disparo: ' : ''}nenhum cabo ${k} '${c}' nesta simulação: fica de fora`],
   [/^(trigger: )?no pin or wire '(.+)' in this run: left out$/, (m, p, s) => `${p ? 'disparo: ' : ''}nenhum pino ou fio '${s}' nesta simulação: fica de fora`],
+  [/^triggers\[(\d+)\]: (byte|mosi|miso): a byte, 0 to 255$/, 'triggers[$1]: $2: um byte, 0 a 255'],
+  [/^triggers\[(\d+)\]: addr: an I²C address, 0 to 127$/, 'triggers[$1]: addr: um endereço I²C, 0 a 127'],
+  [/^triggers\[(\d+)\]: on: the signal or the cable it watches$/, 'triggers[$1]: on: o sinal ou o cabo que observa'],
   [/^the run stopped at a trigger, no processor with it: it goes on, no step$/, 'a simulação parou num disparo, nenhum processador com ele: continua, sem passo'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
   // (the debugger's panels and lines, #6609: web/js/bench-sim-view.js)
