@@ -310,6 +310,32 @@ test('folder: listing (no hidden folders, no folders without silinx.json), readi
   assert.equal(Object.keys(await dump(root)).filter((k) => k.startsWith('.trash/')).length, Object.keys(after).filter((k) => k.startsWith('.trash/')).length);
 });
 
+test('#9757 the last instrument taken off a bench: its FPGA keeps its top, constraints and PS program, in the folder, in the browser\'s storage and on the server; one erased before has them again from an earlier bench', async () => {
+  const store = browserStore(memStorage());
+  const server = { create: (x) => P.createProject(x), readFile: P.readFile, writeFile: P.writeFile, project: P.readProject };
+  for (const [name, ops] of [['folder', folder().ops], ['browser', projectOps(() => store, EXAMPLES)], ['server', server]]) {
+    for (const [template, top] of [['regs-zynq', 'counter'], ['adc-pmod', 'adc_display']]) {
+      const n = `One_${name}_${top}`, bench = async () => JSON.parse(await ops.readFile(n, BENCH_PATH));
+      await ops.create({ name: n, template });
+      const b = await bench(), { cables, ...rest } = b;
+      const several = { ...b, parts: [...b.parts.filter((p) => p.type !== 'terminal'), { id: 'T9', type: 'terminal', x: 0, y: 0, label: 'term' }], ...(cables && { cables: [] }) };
+      const one = { ...rest, parts: several.parts.filter((p) => p.type !== 'terminal') };
+      await ops.writeFile(n, BENCH_PATH, JSON.stringify(several));
+      await ops.writeFile(n, BENCH_PATH, JSON.stringify(one));
+      assert.deepEqual((await bench()).parts, one.parts, n);
+      assert.equal((await ops.project(n)).top, top, n);
+      // (as the save erased them: the bench of a version kept before, written back by its restore)
+      const erased = one.parts.map((p) => { const { constraints, ps, ...q } = p; return p.module ? { ...q, module: '' } : p; });
+      await ops.writeFile(n, BENCH_PATH, JSON.stringify({ ...one, parts: erased }));
+      assert.equal((await ops.project(n)).top, '', n);
+      await ops.writeFile(n, BENCH_PATH, JSON.stringify(several));
+      assert.deepEqual((await bench()).parts, several.parts, n);
+      await ops.writeFile(n, BENCH_PATH, JSON.stringify(one));
+      assert.deepEqual([(await bench()).parts, (await ops.project(n)).top], [one.parts, top], n);
+    }
+  }
+});
+
 test('browser storage: the same operations, each project in its own localStorage entry (#4725), the one entry of earlier versions moved out', async () => {
   const ls = memStorage();
   ls.setItem('silinx.standalone.fs', JSON.stringify({ Old: { json: { name: 'Old', version: 1, files: [], top: 'x' }, files: { 'src/x.vhd': '-- x' } } }));

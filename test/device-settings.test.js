@@ -144,6 +144,17 @@ test('#7892 format 5: a single device\'s board and device on its part (its speed
   assert.deepEqual(leftSettings(r.bench, JSON.stringify({ name: 'bench', parts: [], wires: [] }), read), { top: '', constraints: null, preferredLanguage: 'vhdl' });
 });
 
+test('#9757 a bench\'s last instrument taken off: its FPGA\'s settings its part\'s still, whatever leftSettings leaves out', () => {
+  const part = { id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo', module: 'counter', constraints: 'zybo/counter.xdc', lang: 'vhdl', vhdlStandard: '2008', ps: 'zybo/ps/main.c' };
+  const benchOf = (...parts) => JSON.stringify({ name: 'bench', parts, wires: [] });
+  const several = benchOf(part, { id: 'T1', type: 'terminal', x: 0, y: 0, label: 'term' }), one = benchOf(part);
+  const { onBench, ...pj } = projectFromBench({ version: 7, files: [] }, several), left = leftSettings(several, one, pj);
+  assert.ok('top' in left && left.top === undefined);
+  const r = benchFromProject({ ...pj, ...left }, one);
+  assert.deepEqual(JSON.parse(r.bench ?? one).parts, [part]);
+  assert.deepEqual([projectFromBench(r.json, r.bench ?? one).top, projectFromBench(r.json, r.bench ?? one).constraints], ['counter', 'zybo/counter.xdc']);
+});
+
 test('#7191 the device\'s VHDL standard: its part\'s setting (setNodeProps, edit_circuit\'s), 93 none, another refused', () => {
   const m = normalizeCircuit({ parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', vhdlStandard: '2008' }], wires: [] });
   assert.equal(m.parts[0].vhdlStandard, '2008', 'kept by the normal form');

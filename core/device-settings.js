@@ -138,9 +138,10 @@ function settingsFromBench(pj, benchText) {
  * are left as they are. Format 6 (#7925): what the project is, its profile, board, device and top, its bench's, out of
  * silinx.json whatever its bench holds: a circuit's top on its bench's own `module`.
  */
-export function benchFromProject(pj, benchText) {
-  if (!pj || typeof pj !== 'object') return null;
-  const m = read(benchText);
+export function benchFromProject(given, benchText) {
+  if (!given || typeof given !== 'object') return null;
+  // (a setting left out, leftSettings' undefined: its part's, never written empty over it, #9757)
+  const pj = Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)), m = read(benchText);
   if (!m) return null;
   const json = { ...pj }, { shape } = benchKind(m), part = shape === 'single' ? settingsPart(m) : null;
   // (its bench's devices, when the project read carries them, its circuits' among them (#7716): what it is asked of them,
