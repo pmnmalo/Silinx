@@ -10,6 +10,9 @@ import crypto from 'node:crypto';
 import { scratchEnv, startApp } from './server-helpers.js';
 import { benchSettingsKey } from '../core/device-settings.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
+import { textTag, rewriteOf } from '../core/text-tag.js';
+import { browserStore, projectOps } from '../web/js/project-store.js';
+import { memStorage } from './fixtures/mem-storage.js';
 
 let tmp, app, P;
 before(async () => { tmp = await scratchEnv('silinx-project-etag-'); P = await import('../server/projects.js'); app = await startApp(); });
@@ -82,4 +85,29 @@ test('P.etagOf: the revision of a description read or written, none for any othe
   await assert.rejects(P.writeProject('Direct', { ...pj, top: 'e' }, { ifMatch: P.etagOf(pj) }),
     e => e.status === 412 && e.etag === nowRev && e.project.top === 'd');
   assert.equal(await onDisk('Direct'), now);
+});
+
+test('#9474 a project\'s save says its bench written again with it (its tags before and now), none when it was not: the server\'s and the browser edition\'s', async () => {
+  // the server's
+  assert.equal((await app.call('POST', '/projects', { name: 'Again', board: 'basys2', start: 'single' })).status, 200);
+  const { fileTree, ...pj } = (await app.call('GET', '/projects/Again')).body;   // eslint-disable-line no-unused-vars
+  const was = await benchOf('Again');
+  assert.ok(was, 'a single device\'s bench');
+  const w = await app.call('PUT', '/projects/Again', { ...pj, top: 'blink' });
+  const now = await benchOf('Again');
+  assert.notEqual(now, was);
+  assert.equal(w.headers.get('x-silinx-bench'), `${textTag(was)} ${textTag(now)}`);
+  const same = await app.call('PUT', '/projects/Again', { ...pj, top: 'blink' });
+  assert.equal(same.status, 200);
+  assert.equal(same.headers.get('x-silinx-bench'), null);
+  // the browser edition's
+  const store = browserStore(memStorage()), ops = projectOps(() => store);
+  await ops.create({ name: 'Again', board: 'basys2', start: 'single' });
+  const { fileTree: _t, ...own } = await ops.project('Again');   // eslint-disable-line no-unused-vars
+  const before = await ops.readFile('Again', BENCH_PATH);
+  const r = rewriteOf(await ops.saveProject('Again', { ...own, top: 'blink' }));
+  const after = await ops.readFile('Again', BENCH_PATH);
+  assert.notEqual(after, before);
+  assert.deepEqual(r, { was: textTag(before), now: textTag(after) });
+  assert.equal(rewriteOf(await ops.saveProject('Again', { ...own, top: 'blink' })), null);
 });

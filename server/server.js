@@ -23,7 +23,7 @@ import { partsScope } from './parts-scope.js';
 import { sendError } from './http-errors.js';
 import { VERSION } from '../core/version.js';
 import { ISOLATION_HEADERS } from '../core/cross-origin.js';
-import { textTag } from '../core/text-tag.js';
+import { rewriteOf, textTag } from '../core/text-tag.js';
 import { isBytes, textOfBytes } from '../core/file-bytes.js';
 import { browseFolders, fromThisComputer, setWorkspaceFolder, workspaceInfo } from './workspace-folder.js';
 
@@ -251,6 +251,8 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
     try {
       const pj = await P.writeProject(req.params.p, req.body, { ifMatch: req.get('If-Match') || null });
       res.set('ETag', P.etagOf(pj));
+      const w = rewriteOf(pj);   // (its bench written again with it: its tags, #9474)
+      if (w) res.set('X-Silinx-Bench', `${w.was} ${w.now}`);
       return pj;
     } catch (e) {
       if (e.status !== 412) throw e;

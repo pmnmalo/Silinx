@@ -3,7 +3,7 @@
 // Verilog) setting its part's lang and VHDL standard together; the project opened again shows the new one; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { BENCH_PATH } from '../../core/bench-doc.js';
 
 let env;
@@ -46,3 +46,47 @@ uiTest('#7192 a device\'s language: its badge on its row, its Properties\' HDL l
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
 });
+
+// the board's language set in its Properties, and its drawings' HDL made in it; the bench's file then in it
+const setLang = async (page, value) => {
+  await page.eval((ed, v) => { const s = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, ED, value);
+};
+const settled = (page) => page.waitFor(async (f) => {
+  await (await import('/js/design.js')).projectSaved();
+  const d = window.SilinxApp.findDoc(`circ:${f}`);
+  return !!d && !d.dirty && !d._saving && !d._diskHeld;
+}, [BENCH_PATH], { what: 'the bench saved' });
+const asked = (page) => page.eval(() => [...document.querySelectorAll('.dlg')].map((d) => d.textContent));
+for (const [name, before, after] of [['DevLangNow', 0, 0], ['DevLangLate', 600, 0], ['DevLangSlow', 0, 600]]) {
+  uiTest(`#9474 the language changed twice on the open bench: its save never taken for another program's change (the project's save ${before ? 'sent late' : after ? 'answered late' : 'as it is'})`, E, async (page) => {
+    await makeProject(env, { name, template: 'blinky-fpga' });
+    await page.openProject(name);
+    await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
+    await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=F1]`), [ED], { what: 'the bench' });
+    await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'F1' }));
+    await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`), [ED], { what: 'its HDL language' });
+    await page.eval(async (b, a) => {
+      const { api } = await import('/js/api.js'), save = api.saveProject, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      api.saveProject = async (...x) => { if (b) await wait(b); const r = await save(...x); if (a) await wait(a); return r; };
+    }, before, after);
+    await setLang(page, 'systemverilog');
+    await page.waitFor(() => document.querySelector('[data-key="device"] .badge')?.textContent === 'SystemVerilog', [], { what: 'its badge SystemVerilog' });
+    await setLang(page, 'verilog');
+    await page.waitFor(() => document.querySelector('[data-key="device"] .badge')?.textContent === 'Verilog', [], { what: 'its badge Verilog' });
+    await page.eval(() => window.SilinxApp.saveAll());
+    await settled(page);
+    assert.deepEqual(await asked(page), []);
+    const part = JSON.parse(await readWs(env, name, BENCH_PATH)).parts.find((x) => x.id === 'F1');
+    assert.deepEqual([part.lang, part.verilogStandard, part.vhdlStandard], ['verilog', undefined, undefined]);
+    // another program's change, the page not told: still asked about, not written over
+    await page.eval(async () => (await import('/js/project-watch.js')).stopWatching());
+    const theirs = `${await readWs(env, name, BENCH_PATH)}\n`;
+    await writeWs(env, name, BENCH_PATH, theirs);
+    await page.eval(async (f) => (await import('/js/app.js')).setDirty(window.SilinxApp.findDoc(`circ:${f}`), true, { user: true }), BENCH_PATH);
+    assert.equal(await page.waitDialog('File Changed on Disk'), 'File Changed on Disk');
+    assert.equal(await readWs(env, name, BENCH_PATH), theirs);
+    await page.dialogButton('Load from Disk');
+    await page.waitNoDialog();
+    assert.deepEqual(page.console.filter((c) => ['warning', 'warn', 'error'].includes(c.type)).map((c) => c.text), []);
+  });
+}

@@ -6,6 +6,7 @@
 // is. The changes made outside the page: web/js/project-watch.js.
 import { api } from './api.js';
 import { S, activateDoc, closeDoc, openFile, setDirty } from './app.js';
+import { projectSaved } from './design.js';
 import { docsState } from './state-docs.js';
 import { saveOver, textTag } from '/core/text-tag.js';
 import { noticed } from './project-watch.js';
@@ -18,13 +19,14 @@ const docPath = d => d.path || (/^(file|sch|asm|tt|fsm|pn|circ|regs):/.test(Stri
  *  disk by another program and not told yet: not written, told now, which to keep asked (web/js/project-watch.js). keep: the
  *  user chose the editor's. Whether it was written. */
 export async function saveText(d, path, text, { keep = false } = {}) {
-  const name = S.project.name;
+  const name = S.project.name, had = d.editor ? d.editor.cleanText() : d.had ?? null;
   const found = await saveOver({
     // (no file: deleted; any other error: the save's, tried again)
-    read: () => api.readFile(name, path).catch(e => { if (e.status === 404 || /^file '.*' not found$/.test(e.message)) return null; throw e; }),
+    // (this page's project saves done first, failed or not: they may write the bench too, #9474)
+    read: () => projectSaved().catch(() => {}).then(() => api.readFile(name, path)).catch(e => { if (e.status === 404 || /^file '.*' not found$/.test(e.message)) return null; throw e; }),
     write: (t, opts) => api.writeFile(name, path, t, opts),
-    own: () => api.ownTag?.(name, path) ?? null,
-    had: d.editor ? d.editor.cleanText() : d.had ?? null, text, keep,
+    own: () => api.ownTag?.(name, path, had) ?? null,
+    had, text, keep,
   });
   if (found) noticed(name, path, found); else if (!d.editor) d.had = text;
   return !found;

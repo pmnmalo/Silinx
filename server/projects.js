@@ -32,7 +32,7 @@ import { langOfPath } from '../core/file-kinds.js';
 import { registerWritten, renameEntries, deleteEntries } from '../core/project-entries.js';
 import { trashTime, expiredTrash } from '../core/trash.js';
 import { formatVersion, downgradeRefusal, migratingWrite, newerProjectRefusal } from '../core/doc-format.js';
-import { changedMeanwhile, textTag } from '../core/text-tag.js';
+import { changedMeanwhile, noteRewrite, textTag } from '../core/text-tag.js';
 import { isBytes, sameEncoding, textOfBytes } from '../core/file-bytes.js';
 import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
@@ -391,6 +391,7 @@ async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}
   const out = withBenchDevices(ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) }
     : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean, split?.bench ?? bench);
   etags.set(out, descriptionEtag(text + benchSettingsKey(split?.bench ?? bench)));
+  if (split?.bench) noteRewrite(out, bench, split.bench);
   changed(name);
   return out;
 }

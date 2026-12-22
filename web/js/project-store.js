@@ -55,7 +55,7 @@ import { langOfPath } from '../../core/file-kinds.js';
 import { registerWritten, renameEntries, deleteEntries } from '../../core/project-entries.js';
 import { downgradeRefusal, migratingWrite, newerProjectRefusal } from '../../core/doc-format.js';
 import { versionField } from '../../core/doc-envelope.js';
-import { changedMeanwhile, textTag } from '../../core/text-tag.js';
+import { changedMeanwhile, noteRewrite, textTag } from '../../core/text-tag.js';
 import { listed, revisions, sameText, textOf } from './folder-watch.js';
 import { captureOf, migrateProject, olderProject, sameDescription, unknownFields } from '../../core/project-json.js';
 import { importedBytes } from '../../core/file-bytes.js';
@@ -398,7 +398,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     if (refused) throw Object.assign(new Error(refused), { status: 409 });
   };
   // (kept: its version kept already, core/project-open.js's format 6, #7925)
-  const saveJson = async (name, json0, { kept = false } = {}) => {
+  const saveJson = async (name, json0, { kept = false, rewrote = null } = {}) => {
     const { [ON_BENCH]: _devs, ...json } = json0;   // eslint-disable-line no-unused-vars (its bench's devices: read, never written, #7892)
     const was = await S().load(name).catch(() => null);
     writable(name, was);
@@ -410,7 +410,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     }
     // (a single device's settings onto its bench part, #7191, as the local server's: the bench written first, when they changed)
     const split = (await deviceSettings()).benchFromProject(migrateProject(json), was?.files?.[BENCH_PATH] ?? null);
-    if (split?.bench) await S().writeFile(name, BENCH_PATH, split.bench, { over: was?.files?.[BENCH_PATH] ?? null });
+    if (split?.bench) { await S().writeFile(name, BENCH_PATH, split.bench, { over: was?.files?.[BENCH_PATH] ?? null }); rewrote?.(was?.files?.[BENCH_PATH] ?? null, split.bench); }
     return S().saveJson(name, split ? split.json : migrateProject(json));
   };
   // a new project written whole (New Project, an import), as the local server writes one: a single device's settings on its
@@ -560,8 +560,10 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       delete clean.id; delete clean.origin;
       if (cur.json?.id !== undefined) clean.id = cur.json.id;
       if (cur.json?.origin !== undefined) clean.origin = cur.json.origin;
-      await saveJson(name, clean);
-      return revs.mark(clone((await import('../../core/bench-shape.js')).withBenchDevices(clean, cur.files?.[BENCH_PATH] ?? null)), (await loaded(name)).json);   // (its bench's devices, #7892)
+      let bench = null;   // (its bench written again with it, #9474)
+      await saveJson(name, clean, { rewrote: (...w) => { bench = w; } });
+      const out = revs.mark(clone((await import('../../core/bench-shape.js')).withBenchDevices(clean, cur.files?.[BENCH_PATH] ?? null)), (await loaded(name)).json);   // (its bench's devices, #7892)
+      return bench ? noteRewrite(out, ...bench) : out;
     },
     // the user trusts a project from outside (#2830): the vendor tools and programming may run for it
     trustProject: async (name) => {
