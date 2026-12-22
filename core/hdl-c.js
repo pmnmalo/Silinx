@@ -49,7 +49,9 @@ static inline uint64_t ap_par(uint64_t x) { x ^= x >> 32; x ^= x >> 16; x ^= x >
 
 export function hdlToC(design, { name = design.top.name } = {}) {
   const top = design.top;
-  const fail = (msg, n) => { throw new CModelError(`${msg}${n?.loc?.line ? ` (line ${n.loc.line}${n.file ? `, ${n.file}` : ''})` : ''}`); };
+  // (an expression has no line of its own: its statement's, #9694)
+  const at = { stmt: null };
+  const fail = (msg, n) => { const m = n && !n.loc?.line ? at.stmt : n; throw new CModelError(`${msg}${m?.loc?.line ? ` (line ${m.loc.line}${m.file ? `, ${m.file}` : ''})` : ''}`); };
   const id = (s) => String(s).replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1');
   // ---------------- the signals: a field each
   const field = new Map(), used = new Set();
@@ -97,7 +99,7 @@ export function hdlToC(design, { name = design.top.name } = {}) {
   function walkHas(body, sig) { let h = false; walk(body, (x) => { if (x.k === 'sig' && x.sig === sig) h = true; }); return h; }
 
   // ---------------- expressions (core/hdl-c-expr.js), statements and functions (core/hdl-c-stmt.js)
-  const G = { field, isArr, fail, hex, id, name, clock: () => clock, fnOf: (...a) => G.fnOf2(...a) };
+  const G = { field, isArr, fail, at, hex, id, name, clock: () => clock, fnOf: (...a) => G.fnOf2(...a) };
   Object.assign(G, mountExprs(G));
   const st = mountStmts(G);
   G.fnOf2 = st.fnOf;

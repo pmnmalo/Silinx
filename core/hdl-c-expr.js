@@ -2,6 +2,7 @@
 // value (core/elaborate.js's nodes), with its width and the sign it carries, at the widths and with the extensions
 // Silinx's simulator evaluates it with (core/interp.js: evalE, evalBin, evalUn). Isomorphic ES module.
 import { bitpos } from './interp.js';
+import * as V from './values.js';
 
 const CMP = new Set(['==', '!=', '===', '!==', '<', '<=', '>', '>=']);
 const REDUCE = new Set(['&', '~&', '|', '~|', '^', '~^', '^~', 'nand', 'nor', 'xnor']);
@@ -38,6 +39,49 @@ export function mountExprs(G) {
   const idx = (n, ctx) => (SG(n) ? `ap_s(${E(n, ctx)}, ${W(n)})` : `(int64_t)${E(n, ctx)}`);
   // (the values are kept at their width: to the same width, as they are)
   const ext = (n, ctx, to, s) => { const w = W(n); const x = E(n, ctx); return w === to ? x : `ap_x(${x}, ${w}, ${to}, ${s ? 1 : 0})`; };
+  // ---------------- the x and the z of the constants (#9694): the model's own values have none
+  const KNOWN = { x: 0n, z: 0n };
+  /** The bits of the value `n` that are x or z (VHDL's '-', 'X', 'Z'…) whatever the inputs, extended to `to` bits (with
+   *  its sign bit when `sign`): { x: the x and the z, z: the z }. run(a, b): told of those known at run time only, a
+   *  ?: whose branches' differ (a and b), an operator on an x or a z. */
+  function unknown(n, to, sign, run) {
+    const u = constUnknown(n, run);
+    if (!u.x) return u;
+    const { v, x } = V.resize({ w: W(n), v: u.z, x: u.x, s: sign }, to);
+    return { x, z: x & v };
+  }
+  function constUnknown(n, run) {
+    const join = (parts) => parts.reduce((a, { u, w }) => ({ x: (a.x << BigInt(w)) | u.x, z: (a.z << BigInt(w)) | u.z }), KNOWN);
+    switch (n.k) {
+      case 'c': { const x = BigInt(n.val.x || 0n); return { x, z: x && x & BigInt(n.val.v) }; }
+      case 'cat': return join(n.parts.map((p) => ({ u: unknown(p, p.t.w, SG(p), run), w: p.t.w })));
+      case 'repl': return n.count.k === 'c' ? join(Array(Number(n.count.val.v)).fill({ u: unknown(n.a, n.a.t.w, SG(n.a), run), w: n.a.t.w })) : KNOWN;
+      case 'cond': {
+        const w = W(n), sg = (b) => (n.vh ? SG(b) : SG(n));
+        const a = unknown(n.a, w, sg(n.a), run), b = unknown(n.b, w, sg(n.b), run);
+        if (a.x === b.x && a.z === b.z) return a;
+        run(a, b);
+        return KNOWN;
+      }
+      case 'conv': {
+        const u = unknown(n.a, n.t.w, !!n.ext, run);
+        if (!n.sres || n.t.w >= W(n.a)) return u;
+        const all = unknown(n.a, W(n.a), !!n.ext, run);
+        if (all.x) run(all, KNOWN);   // (numeric_std's resize to fewer bits moves the sign bit)
+        return KNOWN;
+      }
+      default:
+        if (onUnknown(n)) run({ x: 1n, z: 1n }, KNOWN);
+        return KNOWN;
+    }
+  }
+  const exact = (n) => n.k === 'bin' && (n.vh || n.o === '===' || n.o === '!==');   // (0 or 1, whatever its operands)
+  /** Whether the value `n` is computed on a constant with an x or a z. */
+  function onUnknown(n) {
+    if (!n || exact(n)) return false;
+    if (n.k === 'c') return !!n.val?.x;
+    return [n.a, n.b, n.c, n.base, n.index, n.start, n.left, n.right, ...(n.parts || []), ...(n.args || [])].some((m) => m?.k && onUnknown(m));
+  }
   const sv = (n, ctx) => (n.sig === G.clock() && ctx.clockedPhase ? '1' : `s->${field.get(n.sig)}`);
   function E(n, ctx) {
     switch (n.k) {
@@ -138,6 +182,19 @@ export function mountExprs(G) {
     if (o === '&&' || o === '||') return `(uint64_t)((${E(n.a, ctx)}) != 0 ${o} (${E(n.b, ctx)}) != 0)`;
     if (CMP.has(o)) {
       const os = !!(n.a.t.s && n.b.t.s), cw = Math.max(n.cw || 0, W(n.a), W(n.b));
+      // (the comparisons that tell an x or a z from a 0 and a 1, as the simulator's evalBin1 makes them: ===, !==, VHDL's
+      // = and /=, and ?= and ?/=, whose constant's '-' is a wildcard, #9694)
+      if (exact(n)) {
+        const run = () => fail(`a comparison with an x or a z chosen at run time cannot be modelled`, n);
+        const a = unknown(n.a, cw, os, run), b = unknown(n.b, cw, os, run);
+        if (a.x || b.x) {
+          const care = ((1n << BigInt(cw)) - 1n) & ~(n.match ? (n.a.k === 'c' ? a.x : 0n) | (n.b.k === 'c' ? b.x : 0n) : 0n);
+          const ne = o === '!=' || o === '!==';
+          if ((n.match ? a.x | b.x : a.x ^ b.x) & care) return ne ? '1' : '0';
+          if (!care) return ne ? '0' : '1';
+          return `(uint64_t)((${ext(n.a, ctx, cw, os)} & ${hex(care, cw)}) ${ne ? '!=' : '=='} (${ext(n.b, ctx, cw, os)} & ${hex(care, cw)}))`;
+        }
+      }
       const A = ext(n.a, ctx, cw, os), Bx = ext(n.b, ctx, cw, os);
       const op = { '==': '==', '!=': '!=', '===': '==', '!==': '!=', '<': '<', '<=': '<=', '>': '>', '>=': '>=' }[o];
       return os && !['==', '!='].includes(op) ? `(uint64_t)(ap_s(${A}, ${cw}) ${op} ap_s(${Bx}, ${cw}))` : `(uint64_t)(${A} ${op} ${Bx})`;
@@ -180,5 +237,5 @@ export function mountExprs(G) {
     const pos = (x) => { const i = idx(x, ctx); return t.desc ? `(${i} - (${t.right}))` : `((${t.right}) - ${i})`; };
     return { p1: pos(l), p2: pos(r) };
   }
-  return { E, W, SG, ext, idx, dynSlice, psLo, psLoRun };
+  return { E, W, SG, ext, idx, dynSlice, psLo, psLoRun, unknown };
 }
