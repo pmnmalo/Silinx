@@ -242,7 +242,7 @@ export const firmwareFirst = (plan, ids = null) => plan.nodes.filter(e => FIRMWA
 /** The console's line of a node's firmware built before it runs (#7787): `Building uno's firmware first (no uno/blinky.hex yet)`. */
 export const firmwareFirstLine = e => `Building ${e.id}'s firmware first (${e.reason})`;
 
-const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)', msp430: 'compiled by Silinx\'s msp430-elf-gcc' };
+const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)', msp430: 'compiled by Silinx\'s msp430-elf-gcc', 'microbit-hex': 'made of its program and MicroPython\'s firmware' };
 
 /** The console's line of a plan's entry: `<id>: <state> (<reason>): <built…> to <image>, programmed <how>`. */
 export function planLine(e) {
@@ -253,3 +253,19 @@ export function planLine(e) {
 
 /** The plan's lines, the console's (Build Plan's, Build All's first, check_drawing's last): none when it has no node. */
 export const planLines = plan => (plan.nodes.length ? ['Build plan (the FPGA nodes first, then the microcontrollers):', ...plan.nodes.map(e => `  ${planLine(e)}`)] : []);
+
+/** Which lines of a Build All's (or a device's Build's) are Silinx's own, said in the interface's language (#9265), the
+ *  others a tool's output, as it wrote them: a function of each line in turn. The plan's, each device's (the plan names
+ *  them), a memory report's, the count. */
+export function ownBuildLines() {
+  const ids = new Set();
+  let block = null;
+  return line => {
+    if (/^Build plan \(/.test(line)) { block = 'plan'; return true; }
+    if (/^Memory of [A-Za-z]\w* \(/.test(line)) { block = 'memory'; return true; }
+    const row = block && /^ {2}([^\s:][^:]*): /.exec(line);
+    if (row) { if (block === 'plan') ids.add(row[1]); return true; }
+    block = null;
+    return /^Build: \d/.test(line) || ids.has(/^(?:(?:ERROR|WARNING): )?([A-Za-z]\w*): /.exec(line)?.[1]);
+  };
+}

@@ -2,16 +2,17 @@
 // node's build, image, programmer and state, one line a node, the FPGA nodes first: GET /projects/:p/build-plan) and
 // Build All (the nodes not up to date built in that order: POST /projects/:p/build with { node: '*' },
 // server/bench-build-all.js), and Connected Boards (the boards matched to the nodes by their USB id, #5489's part 2),
-// their lines in the console as a run of their own. The browser edition says a System is built
+// their lines in the console as a run of their own, Silinx's own in the interface's language, the toolchains' as they
+// wrote them (#9265). The browser edition says a System is built
 // by the local server for now.
 import { S } from './app.js';
 import { api, followJob } from './api.js';
-import { logError, startRun } from './console.js';
+import { appText, logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { saveAll } from './processes.js';
 import { refreshSystem } from './bench-firmware-ui.js';
-import { planLines } from '/core/bench-plan.js';
+import { ownBuildLines, planLines } from '/core/bench-plan.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 const LOCAL = name => `${name}: a bench of several devices is built by the local server for now (the browser edition implements a lone FPGA and takes a microcontroller's .hex made elsewhere)`;
@@ -26,7 +27,7 @@ export async function runBuildPlan() {
   try {
     const plan = await api.buildPlan(S.project.name);
     const lines = planLines(plan);
-    for (const l of lines.length ? lines : ['The bench has no FPGA or microcontroller to build.']) R.log(l);
+    for (const l of lines.length ? lines : ['The bench has no FPGA or microcontroller to build.']) R.log(l, '', { draw: appText });
     R.log(`\nProcess "${name}" completed successfully`, 'ok');
     return true;
   } catch (e) {
@@ -68,11 +69,12 @@ export async function runBuildAll(file, node = '*') {
     const { job } = await api.buildSystem(S.project.name, node);
     runState.currentJob = job;
     runState.stopRequested = false;
-    const res = await followJob(job, line => R.log(line, cls(line)));
+    const own = ownBuildLines();
+    const res = await followJob(job, line => R.log(line, cls(line), own(line) ? { draw: appText } : {}));
     if (runState.stopRequested) { R.log('\nProcess stopped by the user.', 'info'); return false; }
     ok = res.status === 'ok';
     if (ok) R.log(`\nProcess "${name}" completed successfully`, 'ok');
-    else R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });
+    else R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error, draw: appText });
     return ok;
   } catch (e) {
     R.log(`Process "${name}" failed: ${e.message}`, 'err');
