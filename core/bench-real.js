@@ -46,6 +46,9 @@ export async function openReal(list, open) {
   return out;
 }
 
+/** The refusal of the stimulus file `path`, which sets a board's controls, in a run with the real boards `ids`. */
+export const controlsWithReal = (path, ids) => `${path}: it sets a board's controls, in a run with real boards (${ids.join(', ')}): not together yet`;
+
 /** A real device as the console says it, `at` its port's name: said once its port is open. */
 export const realText = (r, at) => `${r.id} is the real board on ${at} (${r.baud} baud, ${r.frame}): the bench runs in real time`;
 

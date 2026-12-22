@@ -25,10 +25,13 @@ import { setsControls, stimulusSteps, runSteps } from './bench-stimulus.js';
 import { sequenceInputs, setPower } from './bench-emu-fpga-io.js';
 import { watchValues, scopeWaves, setXadc } from './bench-emu-watch.js';
 import { matchInWorker } from './pattern-worker.js';
+import { realLagText } from './bench-real.js';
+import { RealTimeClock } from './bench-realtime.js';
 
 /** The host: a System's run driven by the messages of `port` (a worker's self, a MessagePort). */
 export function hostSystemRun(port) {
-  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState(), seqEnd = {}, looks = {};
+  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState(), seqEnd = {}, looks = {}, clock = null;
+  const real = new Map();   // (its real boards' engines, their ports the page's, #9248)
   const post = m => port.postMessage(m);
   const fpgaBoard = node => { const b = boards?.find(x => x.id === node && x.wiring); if (!b) throw new Error(`no FPGA board '${node}'`); return b; };
   const handle = {
@@ -36,7 +39,12 @@ export function hostSystemRun(port) {
       disposeSystem(run);   // (the last run's resources: an ESP32's Worker, #5495)
       // (a stimulus that sets a board's controls: the boards emulated, #5581)
       boards = emulate || setsControls(stimulus) ? emulationBoards(system, inputs) : null;
-      const r = systemFromInputs(system, boards ? withBoards(inputs, boards) : inputs, { record: !emulate });   // (a Simulate run's FPGA nodes' every output, #6651)
+      // (a real board's channel: its port the page's, its bytes messages both ways)
+      real.clear();
+      clock = inputs.plan?.real?.length ? new RealTimeClock() : null;
+      const channel = node => ({ write: bytes => post({ type: 'real', node, bytes }), close() {}, join(engine) { real.set(node, engine); } });
+      const channels = Object.fromEntries((inputs.plan?.real ?? []).map(x => [x.id, channel(x.id)]));
+      const r = systemFromInputs(system, boards ? withBoards(inputs, boards) : inputs, { record: !emulate, real: channels, clock });   // (a Simulate run's FPGA nodes' every output, #6651)
       if (r.error) { run = null; post({ type: 'failed', error: r.error }); return; }
       try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()], nodes: r.sim.nodes }) : []; }
       catch (e) { run = null; post({ type: 'failed', error: `its stimulus file: ${e.message}` }); return; }
@@ -65,7 +73,7 @@ export function hostSystemRun(port) {
       const looked = Object.entries(looks).map(([node, l]) => [node, { values: watchValues(run.sim, node, l.watch ?? []), waves: scopeWaves(run.sim, node, l.scope ?? [], shown) }]);
       shown = run.sim.now;
       // (what is new since the last state alone, #6247: web/js/bench-remote.js merges it)
-      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows, ms,
+      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows, ms, ...(clock ? { lag: realLagText(run.sim.nodes) } : {}),
         ...(looked.length ? { looks: Object.fromEntries(looked) } : {}) });
     },
     set({ node, pin, value }) {
@@ -91,6 +99,8 @@ export function hostSystemRun(port) {
     triggers({ id, list }) { if (run) setTriggers(run, list); post({ type: 'triggered', id }); },
     // (Pause, #6609: a processor stopped before its next instruction, in the run's next window)
     pause({ id }) { post({ type: 'paused', id, node: run?.sim.pause() ?? null }); },
+    // (the run paused: its real boards' wall clock held, #9248)
+    hold() { clock?.hold(); },
     // (an FPGA board's serial terminal's baud rate, #8051 phase 3a: its decoder's)
     baud({ node, baud }) { engineOf(run?.sim.nodes.get(node))?.board?.setBaud?.(baud); },
     send({ node, bytes }) {
@@ -118,6 +128,9 @@ export function hostSystemRun(port) {
   let gate = loadBoardIo().then(() => null, (err) => err.message);
   const onMessage = e => {
     const m = e.data;
+    // (a real board's bytes, its port gone: at once, not after the run they are for, #9248)
+    if (m.type === 'heard') { real.get(m.node)?.receive(m.bytes); return; }
+    if (m.type === 'gone') { real.get(m.node)?.end(m.why); return; }
     const starts = m.type === 'init' || m.type === 'grade';
     if (starts && m.jspi) setEsp32JspiBase(m.jspi);   // (#7784)
     // (the page's addresses of the ESP32's MicroPython and the Pico's firmware, #8559, #8560: a Blob's resolves no path)

@@ -8,14 +8,32 @@ import { logError } from './console.js';
 import { h } from './ui.js';
 import { statusLine } from './status-line.js';
 import { readBenchModel } from '/core/bench-doc.js';
-import { runName } from '/core/bench-alone.js';
+import { runName, runnableNodes, simulateSettingsOf } from '/core/bench-alone.js';
+import { shownSystem } from './design-bench.js';
 
 const docTitle = (sys, nodes) => (nodes?.length === 1 ? `Simulate (${sys.name}: ${nodes[0]})` : `Simulate (${sys.name})`);
 
+// the serial ports of the real boards a run of `nodes` (undefined: the Simulation Properties') has: { ports, build (the
+// devices whose program is built: not theirs; null: every one) }; null: refused, said, or none chosen
+async function realPorts(nodes) {
+  const sys = shownSystem()?.system, set = sys && simulateSettingsOf(S.project, sys);
+  if (!set?.real.length) return { ports: new Map(), build: null };
+  const ran = nodes ?? set.nodes ?? runnableNodes(sys), ids = set.real.filter(id => ran.includes(id));
+  if (!ids.length) return { ports: new Map(), build: null };
+  const r = await (await import('./bench-real-ports.js')).choosePorts(sys, ids, { project: S.project });
+  if (!r) return null;
+  if (r.error) { logError(`${runName('Simulate', nodes)}: ${r.error}`); return null; }
+  return { ports: r.ports, build: ran.filter(id => !ids.includes(id)) };
+}
+
 /** The System of `path` simulated, its nodes `nodes` (undefined: the Simulation Properties'); its view, or null. */
-export async function openSystemSimulation(path, { nodes } = {}) {
+export async function openSystemSimulation(path, { nodes, first = null } = {}) {
+  // (its real boards' serial ports first, on the click that runs it, #9248)
+  const real = await realPorts(nodes);
+  if (!real) return null;
+  await first?.();
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
-  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes ?? null)) return null;
+  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, real.build ?? nodes ?? null)) return null;
   const id = `syssim:${path}`, pj = S.project.name;
   let r;
   try { r = readBenchModel(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }
@@ -25,7 +43,7 @@ export async function openSystemSimulation(path, { nodes } = {}) {
   if (S.project?.name !== pj) return null;   // another project opened meanwhile (#1231)
   const mount = d => {
     d.sim?.destroy();
-    d.sim = mountSimulation(d.host, { system: () => sys, nodes: () => nodes, status: d.status });
+    d.sim = mountSimulation(d.host, { system: () => sys, nodes: () => nodes, status: d.status, ports: real.ports });
     d.title = docTitle(sys, nodes);
     const label = d.tab?.querySelector('.tlabel');
     if (label) label.textContent = d.title;

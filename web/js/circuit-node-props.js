@@ -73,9 +73,33 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null, in
     out.push(field(label, input));
   }
   if (NODE_FIELDS[kind]?.includes('usb')) out.push(...boardFields(p, d, kind, set, field));   // (the node kinds a USB id is a field of)
+  if (rename && inherits) out.push(realField(p, field));
   // (its interfaces, an FPGA's or a microcontroller's, #6656: added, changed, removed, as the System editor's side panel did)
   if (editIface) out.push(...interfaceFields(p, d, editIface, field));
   return out.length ? [h('div', { class: 'circ-lib-title' }, `Node ${p.label || p.id}`), ...out] : [];
+}
+
+// the device simulated, or its real board on a serial port, in the bench's Simulate runs (#9248: core/bench-real.js), kept in
+// the project's Simulation Properties (core/bench-alone.js `real`), as the MCP's set_process_properties keeps it
+function realField(p, field) {
+  const id = String(p.label || p.id);
+  const sel = h('select', { class: 'circ-node-in circ-node-real', title: 'In Simulate Bench: simulated, or its real board on a USB serial port, by its UART cable' },
+    h('option', { value: '' }, 'Simulated'), h('option', { value: 'real' }, 'Real board'));
+  const tools = async () => ({ ...(await import('./app.js')), ...(await import('./design-bench.js')), ...(await import('/core/bench-alone.js')) });
+  tools().then(({ S, shownSystem, simulateSettingsOf }) => { const sys = shownSystem()?.system; if (sys && simulateSettingsOf(S.project, sys).real.includes(id)) sel.value = 'real'; }).catch(() => {});
+  sel.addEventListener('change', async () => {
+    const { S, shownSystem, simulateSettingsOf, withSimulateSettings } = await tools(), { log, logError } = await import('./console.js');
+    const sys = shownSystem()?.system, on = sel.value === 'real';
+    if (!sys) return;
+    const now = simulateSettingsOf(S.project, sys).real.filter(x => x !== id);
+    const pj = withSimulateSettings(S.project, sys, { real: on ? [...now, id] : now });
+    if (pj.error) { sel.value = on ? '' : 'real'; logError(`${id}: ${pj.error}`); return; }
+    S.project = pj;
+    (await import('./bench-real-ports.js')).forgetPort(pj, id);   // (its port asked for again)
+    await (await import('./design.js')).saveProjectJson();
+    log(`${id}: ${on ? 'its real board in Simulate Bench, on a serial port chosen when it runs' : 'simulated in Simulate Bench'}`);
+  });
+  return field('In Simulate Bench', sel);
 }
 
 // a Zynq's PS clocks (#5896: MHz here, Hz on the part; empty, its board's) and a board's USB id and serial number (#5489: an

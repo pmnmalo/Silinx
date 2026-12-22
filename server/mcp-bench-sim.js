@@ -5,7 +5,7 @@
 import fsp from 'node:fs/promises';
 import * as P from './projects.js';
 import { toolError, projectText, elaborateView, systemFileArg, viewSourcesOf } from './mcp-util.js';
-import { readBenchModel, isSystemSource, nodeArch } from '../core/bench-doc.js';
+import { readBenchModel, isSystemSource, mcuBoard } from '../core/bench-doc.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/bench-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
 import './esp32-spawn.js';   // (an ESP32's MicroPython in a Node Worker, #5495)
@@ -37,7 +37,7 @@ import { fpgaNotes } from '../core/fpga-note.js';
 import { watchValues } from '../core/bench-emu-watch.js';
 import { fpgaScopes, startFpgaScopes, fpgaScopeResults } from './mcp-bench-scope.js';
 import { engineOf } from '../core/bench-contract.js';
-import { withRealDevices, realText, realLagText } from '../core/bench-real.js';
+import { withRealDevices, realText, realLagText, controlsWithReal } from '../core/bench-real.js';
 import { RealTimeClock } from '../core/bench-realtime.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { SCOPE_PROPS, scopeSettingError, scopeValue } from '../core/circuit-scope.js';
@@ -218,7 +218,7 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
   const stray = Object.keys(serial ?? {}).find(id => !sys.nodes.some(n => n.id === id && n.real));
   if (stray) throw toolError(`ports: '${stray}' is not a real device of the run (set_process_properties' simulation: { real })`);
-  if (setsControls(stimulus) && sys.nodes.some(n => n.real)) throw toolError(`${set.stimulus}: it sets a board's controls, in a run with real boards (${sys.nodes.filter(n => n.real).map(n => n.id).join(', ')}): not together yet`);
+  if (setsControls(stimulus) && sys.nodes.some(n => n.real)) throw toolError(controlsWithReal(set.stimulus, sys.nodes.filter(n => n.real).map(n => n.id)));
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
   // (the real boards' wall clock: a cancelled call, or a port that never opened, ends the run)
   const clock = new RealTimeClock();
@@ -233,7 +233,7 @@ async function realBoard(name, sys, b, { port, said, run, clock, signal }) {
   if (signal?.aborted) throw new Error('cancelled');
   const { serialPortOf, serialChannel } = await import('./serial-monitor.js');
   const at = await serialPortOf({ project: name, node: b.id, port, baud: b.baud, frame: b.frame });
-  const channel = await serialChannel({ port: at.port, link: at.link, boot: nodeArch(sys.nodes.find(n => n.id === b.id)) === 'avr',
+  const channel = await serialChannel({ port: at.port, link: at.link, boot: !!mcuBoard(sys.nodes.find(n => n.id === b.id).board)?.portResets,
     failed: e => clock.stop(toolError(`${run}: ${b.id}: ${e.message}`)) });
   said.push(`${run}: ${realText(b, at.port)}.`);
   return channel;

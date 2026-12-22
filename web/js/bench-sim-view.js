@@ -33,7 +33,7 @@ const SLICE = 5e9;        // a slice of the run, the worker's (ps): 5 ms
 const SHOWN = 200;        // a wire's last bytes shown
 
 export function mountSystemSim(host, opts) {
-  let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set(), stopped = null;
+  let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set(), stopped = null, lag = null;
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   const runBtn = btn('▶ Run', 'Run the bench until Pause', () => (timer ? pauseRun() : runFor(Infinity)), 'sys-run');
   // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate Bench,
@@ -80,7 +80,9 @@ export function mountSystemSim(host, opts) {
       ready = r; said = new Map(); saidDecoded = new Set();
       say(`${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).`);
       for (const [id, b] of Object.entries(r.engines ?? {})) say(`${NAME()}: ${esp32EngineText(id, b)}.`);   // (#5658)
+      for (const l of r.said ?? []) say(`${NAME()}: ${l}.`);   // (its real boards, on their ports, #9248)
       report = (await r.run(0)).report;
+      r.hold?.();   // (its clock from the run's start)
       layout();
       return r;
     })().finally(() => { preparing = null; });
@@ -140,11 +142,12 @@ export function mountSystemSim(host, opts) {
     timer = true;
     while (timer && !destroyed && ready === run) {
       // (not seen, its When hidden Pause: held, on from where it was when seen again)
-      if (seen.held()) { await new Promise(r => { wake = r; }); continue; }
+      if (seen.held()) { run.hold?.(); await new Promise(r => { wake = r; }); continue; }
       let st;
       try { st = await run.run(Math.min(target, report.now + SLICE)); } catch (e) { say(`ERROR: ${NAME()}: ${e.message}`, 'error'); break; }
       if (ready !== run) return;
       report = st.report;
+      lag = st.lag ?? null;
       slices++;
       draw();
       if (st.stopped) { stopped = st.stopped; break; }
@@ -171,6 +174,7 @@ export function mountSystemSim(host, opts) {
   const busLines = rep => rep.lines.filter(l => l.startsWith('circuit ') || [...(rep.spi || []), ...(rep.i2c || []), ...(rep.regs || [])].some(x => l.startsWith(`${x.link} (`)));
   function stop() {
     timer = null; runBtn.textContent = '▶ Run';
+    ready?.hold?.();   // (its real boards' wall clock, #9248)
     if (!report) return;
     flush();
     for (const l of busLines(report)) say(`${NAME()}: ${l}`);
@@ -180,6 +184,7 @@ export function mountSystemSim(host, opts) {
     // (its line a link of the console's, to the source: the view stays in front)
     if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); if (report.debug?.stack) say(`${NAME()}: Call stack: ${stackText(report.debug.stack)}.`); showSteps(!!stopped.node); opts.onStop?.(stopped); }
     else say(`${NAME()}: paused at ${runTimeText(report.now)}.`);
+    if (lag) say(`${NAME()}: ${lag}.`);
     showRegisters(report);
     showDebug(report.debug);
   }
