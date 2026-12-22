@@ -10,7 +10,7 @@
 import { mcuBoard } from './bench-doc.js';
 import { BOARDS, UPDUINO_J2, UPDUINO_J3, ICESTICK_J1, ICESTICK_J3, ICESTICK_PMOD } from './boards.js';
 import { ORANGECRAB_J1, ORANGECRAB_J2, I5_HEADER_PADS } from './boards-ulx3s.js';
-import { TANG20K_J5, TANG20K_J6, TANG4K_P6, TANG4K_P7, tang4kStandard, TANG1K_P4, TANG1K_P5, PRIMER20K_PMODS, PRIMER20K_PMOD_COLS, PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from './boards-tangnano9k.js';
+import { TANG20K_J5, TANG20K_J6, TANG4K_P6, TANG4K_P7, tang4kStandard, tang9kStandard, TANG1K_P4, TANG1K_P5, PRIMER20K_PMODS, PRIMER20K_PMOD_COLS, PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from './boards-tangnano9k.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
 const pin = (n, name, dir, dx, dy, more = {}) => ({ n, name, dir, dx, dy, ...more });
@@ -54,8 +54,8 @@ export const BOARD_ART = {
   nexys2: { w: 860, h: 720, pitch: 15.5, pin1: [299.5, 49.5] },
   // (122 x 83 mm, #6433: 48 pitches across; its pin 1 JE's 1, the outer row of the bottom edge's first Pmod)
   'zybo-z7': { w: 900, h: 614, pitch: 18.75, pin1: [132, 542] },
-  // (#6602: their Pmods' pins 0.1 inch apart; the Basys3's pin 1 JA's 1, the top of its left edge's outer column; the
-  // Nexys A7's JA's 1, on its right edge; the Arty Z7's JA's 1, the left of its top edge's outer row)
+  // (#6602: their Pmods' pins 0.1 inch apart; `pin1` the Basys3's JA's 12, the top of its left edge's outer column; the
+  // Nexys A7's JA's 7, the top of its right edge's, #9710; the Arty Z7's JA's 1, the left of its top edge's outer row)
   basys3: { w: 900, h: 600, pitch: 18, pin1: [64, 94] },
   'nexys-a7': { w: 900, h: 820, pitch: 18, pin1: [838, 371] },
   'arty-z7': { w: 900, h: 675, pitch: 18, pin1: [522, 92] },
@@ -319,10 +319,12 @@ export const ZYBO_PMODS = { je: { dx: 0, dy: 0, dir: 'h' }, jd: { dx: 9, dy: 0, 
   ja: { dx: 38, dy: -7, dir: 'v' }, jf: { dx: -4, dy: -13, dir: 'v', left: true } };
 /** The Digilent 7-series boards' Pmods (#6602), as ZYBO_PMODS: a 'v' one on the left edge (`left`) has its second
  *  column right of the first, an 'h' one on the top edge (`top`) its second row under the first. */
-export const BASYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'v', left: true }, jxadc: { dx: 0, dy: 11, dir: 'v', left: true },
-  jb: { dx: 43, dy: 0, dir: 'v' }, jc: { dx: 43, dy: 11, dir: 'v' } };
-export const NEXYS_A7_PMODS = { jxadc: { dx: 0, dy: -10, dir: 'v' }, ja: { dx: 0, dy: 0, dir: 'v' }, jb: { dx: 0, dy: 10, dir: 'v' },
-  jd: { dx: -43, dy: 0, dir: 'v', left: true }, jc: { dx: -43, dy: 10, dir: 'v', left: true } };
+// (the Basys 3's and the Nexys A7's as Digilent's photos of them show, #9710: pins 1–6 the column away from the edge
+// (`inner`), and on the left edge pin 1 at the bottom, 3V3 at the top (`up`))
+export const BASYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'v', left: true, inner: true, up: true }, jxadc: { dx: 0, dy: 11, dir: 'v', left: true, inner: true, up: true },
+  jb: { dx: 43, dy: 0, dir: 'v', inner: true }, jc: { dx: 43, dy: 11, dir: 'v', inner: true } };
+export const NEXYS_A7_PMODS = { jxadc: { dx: 0, dy: -10, dir: 'v', inner: true }, ja: { dx: 0, dy: 0, dir: 'v', inner: true }, jb: { dx: 0, dy: 10, dir: 'v', inner: true },
+  jd: { dx: -43, dy: 0, dir: 'v', left: true, inner: true, up: true }, jc: { dx: -43, dy: 10, dir: 'v', left: true, inner: true, up: true } };
 export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true } };
 // (#4692: the PYNQ-Z1's PMODA and PMODB along its top edge, 0.9 inch apart: seen from outside, pin 1 is at the right of the
 // upper row (Digilent's Pmod port diagram, Cora Z7 Reference Manual, figure 12.1), whose leads are the inner ones: pins 1–6
@@ -346,11 +348,15 @@ export const S3A_HEADERS = { j18_io: { dx: 0, dy: 0, dir: 'v' }, j20_io: { dx: 0
 /** The Cmod A7's Pmod JA (#6636), upright on its right end, past its pin 1: pins 1–6 top to bottom in its outer column
  *  (drawn there; not on the grid, the board's own place). */
 export const CMOD_A7_PMODS = { ja: { dx: 2.8, dy: 0.45, dir: 'v' } };
-/** Where pin i (0–5) of a Pmod's row (0 its outer one, 1 its inner one) is, on the grid from the part's pin 1. */
+/** Where pin i (0–5) of a Pmod's row (0 its pins 1–6, 1 its pins 7–12) is, on the grid from the part's place: the pins 1–6
+ *  the outer row, or the inner one (`inner`); pin 1 at the left or the top, or at the other end (`up`). */
 export function pmodPlace(at, row, i) {
-  const s = at.left || at.top ? 1 : -1;
-  return at.dir === 'h' ? [at.dx + i, at.dy + s * row] : [at.dx + s * row, at.dy + i];
+  const s = (at.left || at.top ? 1 : -1) * (at.inner ? 1 - row : row), k = at.up ? 5 - i : i;
+  return at.dir === 'h' ? [at.dx + k, at.dy + s] : [at.dx + s, at.dy + k];
 }
+// (where it was before #9710: its pins 1–6 the outer row, pin 1 at the top; a pin that moved has it as its `was`, where a
+// wire of a circuit saved before ends: core/circuit-parts.js movedPins)
+const wasPlace = (at, row, i) => pmodPlace({ ...at, inner: false, up: false }, row, i);
 const FPGA_BOARDS = [
   // (the Basys2's JA2 and JA3 are its UART's pins in its description: a PmodUSBUART's, #2537)
   { id: 'basys2', title: 'Digilent Basys2', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 1, own: { ja: ['B2', 'A3', 'J3', 'B5'] } },
@@ -389,10 +395,11 @@ function fpgaBoard(f) {
     const J = f.names?.[id] ?? id.toUpperCase(), at = f.at?.[id];
     // (pin i of a row: along the top edge's row, or where the board's own place puts it)
     const xy = (row, i) => (!at ? [k * PMOD_W + i, row] : pmodPlace(at, row, i));
+    const was = (row, i) => (at?.inner || at?.up ? { was: wasPlace(at, row, i) } : {});
     for (let row = 0; row < f.rows; row++) {
       const first = row * 6 + 1;
-      for (let i = 0; i < 4; i++) pins.push(pin(pins.length + 1, `${J}${first + i}`, 'board', ...xy(row, i), { loc: locs[row * 4 + i], volts: 3.3 }));
-      pins.push(pin(pins.length + 1, 'GND', 'gnd', ...xy(row, 4), { supply: true }), pin(pins.length + 2, '3V3', 'vcc', ...xy(row, 5), { supply: true, volts: 3.3 }));
+      for (let i = 0; i < 4; i++) pins.push(pin(pins.length + 1, `${J}${first + i}`, 'board', ...xy(row, i), { loc: locs[row * 4 + i], volts: 3.3, ...was(row, i) }));
+      pins.push(pin(pins.length + 1, 'GND', 'gnd', ...xy(row, 4), { supply: true, ...was(row, 4) }), pin(pins.length + 2, '3V3', 'vcc', ...xy(row, 5), { supply: true, volts: 3.3, ...was(row, 5) }));
     }
   }
   return { type: `fpga-${f.id}`, title: f.title, kind: 'board', board: f.id, vio: 3.3, prefix: 'F', size: artSize(f.id),
@@ -597,7 +604,8 @@ const KIT_BOARDS = [
     ...NEXUS_PMODS.flatMap(([J, locs, dy]) => [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx: 56, dy, dir: 'v' }, row, i),
       i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))]),
   kitBoard('certus-nx-versa', 'Lattice Certus-NX Versa Evaluation Board', topPmods(VERSA_PMODS)),   // (#9212)
-  kitBoard('tangnano9k', 'Sipeed Tang Nano 9K', [[TANG_J7, 'J7', 0], [TANG_J6, 'J6', 9]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
+  kitBoard('tangnano9k', 'Sipeed Tang Nano 9K', [[TANG_J7, 'J7', 0], [TANG_J6, 'J6', 9]].flatMap(([row, J, dy]) =>
+    row.map((p, j) => [`${J}_${j + 1}`, j, dy, p, +tang9kStandard(p).slice(-2) / 10]))),   // (each at its bank's voltage, #9709)
   // (#6641: J5 along its top edge, J6 along its bottom edge, pin 1 of each at the USB-C's end)
   kitBoard('tangnano20k', 'Sipeed Tang Nano 20K', [[TANG20K_J5, 'J5', 0], [TANG20K_J6, 'J6', 8]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
   // (#6961: P7 along its top edge, P6 along its bottom edge, pin 1 of each at the HDMI's end (the right), each pin at its bank's
@@ -722,6 +730,10 @@ const TERASIC_BOARDS = [
 
 const upper = (s) => String(s ?? '').toUpperCase();
 
+/** The name of pin `k` of the resource `r` of a board: its resource's and its number (LED0, MCLK); a Pmod's by its connector's
+ *  pins, 1–4 and 7–10, as its silkscreen (JA1, JA7: a Cmod A7's, #9712). */
+export const ioName = (r, k) => `${upper(r.name)}${r.pins.length < 2 ? '' : /^j[a-f]$/.test(r.name) && r.pins.length === 8 ? k + (k < 4 ? 1 : 3) : k}`;
+
 /** The grid point nearest (x, y) not in `taken` (keys 'dx,dy'): the nearest first, then the higher, then the left one. */
 export function nearestFree(x, y, taken) {
   const cx = Math.round(x), cy = Math.round(y);
@@ -747,7 +759,7 @@ export function ioPins(d, art, boardIoPoints) {
   const out = [];
   for (const r of board.resources ?? []) {
     (r.pins ?? []).forEach((loc, k) => {
-      const p = points[`${r.name} ${k}`], name = `${r.name.toUpperCase()}${r.pins.length > 1 ? k : ''}`;
+      const p = points[`${r.name} ${k}`], name = ioName(r, k);
       if (!loc || !p || seen.has(upper(loc)) || names.has(name)) return;
       seen.add(upper(loc));
       names.add(name);

@@ -93,7 +93,7 @@ test('#7604 the bench\'s part changed: in place, its settings kept, its interfac
   const p = r.model.parts.find((x) => x.id === old.id);
   const { variant, ...rest } = old;
   assert.equal(variant, '250');
-  assert.deepEqual({ ...p }, { ...rest, type: 'fpga-basys3', constraints: 'fpga/uart.xdc' });
+  assert.deepEqual({ ...p }, { ...rest, type: 'fpga-basys3', constraints: 'fpga/uart.xdc', pinout: 2 });
   assert.equal(p.module, 'uart');
   assert.deepEqual(r.model.cables, m.cables, 'its cable kept');
   assert.deepEqual(r.lines, ['fpga: its Digilent Basys2 the Digilent Basys 3 now, where it was']);

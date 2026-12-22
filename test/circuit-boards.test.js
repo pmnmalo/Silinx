@@ -181,9 +181,9 @@ test('#6617 the Lattice and Gowin boards alone: their headers\' pins from core/c
   for (const [id, kit] of Object.entries(KIT)) {
     const d = PARTS[`fpga-${id}`], io = d.pins.filter((p) => p.dir === 'board'), locs = new Set(io.map((p) => p.loc));
     assert.equal(locs.size, io.length, `${id}: each FPGA pin once`);
-    // (the Tang Nano 4K's at its banks' 1.8, 2.5 and 3.3 V, its pins' I/O standards in the board's description, #6961)
+    // (the Tang Nano 4K's and 9K's at their banks' 1.8, 2.5 and 3.3 V, their pins' I/O standards in the board's description, #6961, #9709)
     const b0 = BOARDS.find((x) => x.id === id), std = (loc) => b0.resources.map((r) => r.pinIostandards?.[loc] ?? (r.pins.includes(loc) ? r.iostandard : null)).find(Boolean);
-    if (id === 'tangnano4k') assert.ok(io.every((p) => p.volts === { LVCMOS18: 1.8, LVCMOS25: 2.5, LVCMOS33: 3.3 }[std(p.loc) ?? 'LVCMOS33']), id);
+    if (id === 'tangnano4k' || id === 'tangnano9k') assert.ok(io.every((p) => p.volts === { LVCMOS18: 1.8, LVCMOS25: 2.5, LVCMOS33: 3.3 }[std(p.loc) ?? 'LVCMOS33']), id);
     else assert.ok(io.every((p) => p.volts === 3.3), id);
     const b = BOARDS.find((x) => x.id === id);
     for (const r of kit) for (const loc of b.resources.find((x) => x.name === r).pins) assert.ok(locs.has(loc), `${id} ${r} ${loc}: on a header pin`);
@@ -317,11 +317,16 @@ test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their si
   assert.deepEqual(first('fpga-basys2'), [['JA1', 0, 0], ['JB1', 9, 0], ['JC1', 18, 0], ['JD1', 27, 0]]);
   assert.deepEqual(first('fpga-nexys2'), [['JA1', 0, 0], ['JA7', 0, 1], ['JB1', 9, 0], ['JB7', 9, 1], ['JC1', 18, 0], ['JC7', 18, 1]]);
   // (#6602: the Basys 3's Pmods on its left edge (JA, JXADC 1.1 inch under it: their second column right of the first)
-  // and its right edge (JB, JC: left of it), the Nexys A7's JA its pin 1 on its right edge, JB 1 inch under it, JC and
-  // JD on its left edge; the Arty Z7's along its top edge, 1 inch apart, their second row under the first)
+  // and its right edge (JB, JC: left of it), the Nexys A7's JA on its right edge, JB 1 inch under it, JC and JD on its
+  // left edge; as Digilent's photos show, #9710: the pins 1–6 the column away from the edge, the left edge's pin 1 at the
+  // bottom, its 3V3 at the top; the Arty Z7's along its top edge, 1 inch apart, their second row under the first)
   const pins = (t, ...names) => names.map((n) => { const p = PARTS[t].pins.find((q) => q.name === n); return [p.dx, p.dy]; });
-  assert.deepEqual(pins('fpga-basys3', 'JA1', 'JA4', 'JA7', 'JXADC1', 'JXADC7', 'JB1', 'JB7', 'JC1', 'JC4'), [[0, 0], [0, 3], [1, 0], [0, 11], [1, 11], [43, 0], [42, 0], [43, 11], [43, 14]]);
-  assert.deepEqual(pins('fpga-nexys-a7', 'JA1', 'JA7', 'JB1', 'JC1', 'JC7', 'JD1', 'JD10'), [[0, 0], [-1, 0], [0, 10], [-43, 10], [-42, 10], [-43, 0], [-42, 3]]);
+  assert.deepEqual(pins('fpga-basys3', 'JA1', 'JA4', 'JA7', 'JXADC1', 'JXADC7', 'JB1', 'JB7', 'JC1', 'JC4'), [[1, 5], [1, 2], [0, 5], [1, 16], [0, 16], [42, 0], [43, 0], [42, 11], [42, 14]]);
+  assert.deepEqual(pins('fpga-nexys-a7', 'JA1', 'JA7', 'JB1', 'JC1', 'JC7', 'JD1', 'JD10'), [[-1, 0], [0, 0], [-1, 10], [-42, 15], [-43, 15], [-42, 5], [-43, 2]]);
+  // (their supplies: 3V3 at the top of the left edge's, at the bottom of the right edge's)
+  const rows = (t, name, dx) => PARTS[t].pins.filter((p) => p.name === name && p.dx === dx).map((p) => p.dy).sort((x, y) => x - y);
+  assert.deepEqual([rows('fpga-basys3', '3V3', 1), rows('fpga-basys3', 'GND', 0), rows('fpga-basys3', '3V3', 42)], [[0, 11], [1, 12], [5, 16]]);
+  assert.deepEqual([rows('fpga-nexys-a7', '3V3', -42), rows('fpga-nexys-a7', '3V3', 0)], [[0, 10], [5, 15]]);
   assert.deepEqual(pins('fpga-arty-z7', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 0], [3, 0], [0, 1], [10, 0], [13, 1]]);
   // (#4692: the PYNQ-Z1's along its top edge, 0.9 inch apart)
   assert.deepEqual(pins('fpga-pynq-z1', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 1], [3, 1], [0, 0], [9, 1], [12, 0]]);

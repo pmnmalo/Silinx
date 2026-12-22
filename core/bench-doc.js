@@ -68,7 +68,8 @@ const esp32Pins = () => [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 2
 // USB Serial/JTAG, not its program's; an ESP32-S3-DevKitC-1's: GPIO0…GPIO21, GPIO35…GPIO48)
 const esp32c3Pins = () => [...Array(11).keys(), 20, 21].map(n => `GPIO${n}`);
 const esp32s3Pins = () => [...Array(22).keys(), ...Array.from({ length: 14 }, (_, i) => 35 + i)].map(n => `GPIO${n}`);
-const picoPins = () => [...[...Array(23).keys()], 25, 26, 27, 28].map(n => `GP${n}`);
+// (a Pico's LED on GP25; a W board's GPIO25 is its wireless chip's chip select, its LED that chip's: no pin of its, #9711)
+const picoPins = ({ w = false } = {}) => [...[...Array(23).keys()], ...(w ? [] : [25]), 26, 27, 28].map(n => `GP${n}`);
 // (the Picos' SPI and I²C buses, MicroPython's SPI(0), SPI(1), I2C(0) and I2C(1) on their default pins, the Pico SDK's
 // pico.h's and pico2.h's: the RP2040's, #9095, and the RP2350's, #6644)
 const picoBuses = () => ({ spis: { SPI0: { sck: 'GP18', mosi: 'GP19', miso: 'GP16', ss: 'GP17' }, SPI1: { sck: 'GP10', mosi: 'GP11', miso: 'GP8', ss: 'GP9' } },
@@ -112,7 +113,7 @@ const BOARD_ROWS = [
   // or CircuitPython's firmware, #5697)
   { id: 'pico', name: 'Raspberry Pi Pico', arch: 'rp2040', mcu: 'RP2040', clockHz: 125e6, vio: 3.3, pins: picoPins(), firmwares: ['py', 'hex'], build: 'rp2040', runtimes: RP2040_RUNTIMES, uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
   // (a Pico W, #5500: the same, and a network, Silinx's behavioural `network` and `umqtt.simple` over its USB)
-  { id: 'pico-w', name: 'Raspberry Pi Pico W', arch: 'rp2040', mcu: 'RP2040', clockHz: 125e6, vio: 3.3, pins: picoPins(), firmwares: ['py', 'hex'], build: 'rp2040', network: true, uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
+  { id: 'pico-w', name: 'Raspberry Pi Pico W', arch: 'rp2040', mcu: 'RP2040', clockHz: 125e6, vio: 3.3, pins: picoPins({ w: true }), firmwares: ['py', 'hex'], build: 'rp2040', network: true, uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
   // (a Raspberry Pi Pico 2, #6644: its RP2350 in MicroPython, emulated on its own firmware since #7038, behavioural as an
   // ESP32's where the firmware cannot be read: the RP2 port's machine, its pins the Pico's (GP0..GP22, the LED's GP25,
   // GP26..GP28); MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins (the Pico
@@ -121,7 +122,7 @@ const BOARD_ROWS = [
     uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
   // (a Raspberry Pi Pico 2 W, #7038: the Pico 2 and a network, as the Pico W's (#5500: Silinx's `network` and
   // `umqtt.simple` over its USB, no CYW43439); MicroPython alone; its LED its wireless chip's, none of its pins)
-  { id: 'pico2-w', name: 'Raspberry Pi Pico 2 W', arch: 'rp2350', type: 'rp2040', chip: 'rp2350', mcu: 'RP2350', clockHz: 150e6, vio: 3.3, pins: picoPins(), firmwares: ['py'], network: true, pinPrefix: 'GP', port: 'rp2',
+  { id: 'pico2-w', name: 'Raspberry Pi Pico 2 W', arch: 'rp2350', type: 'rp2040', chip: 'rp2350', mcu: 'RP2350', clockHz: 150e6, vio: 3.3, pins: picoPins({ w: true }), firmwares: ['py'], network: true, pinPrefix: 'GP', port: 'rp2',
     uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
   // (an ESP32 DevKitC, #5495: MicroPython behavioural, its program a .py; its GPIOs, 34 to 39 inputs only; MicroPython's
   // UART(2) on GPIO17 and GPIO16, SPI(1) and SPI(2) (HSPI, VSPI) and I2C(0) and I2C(1) on their default pins, SS the

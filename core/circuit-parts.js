@@ -247,6 +247,30 @@ export function onboardPoints(m) {
   return out;
 }
 
+/** The version of the places of a board's pins a part is written with (`pinout`): 2 since #9710, whose board's Pmods' pins
+ *  moved (their `was`); a part without it was saved before. */
+export const PINOUT = 2;
+const movedBoard = (d) => !!d?.pins?.some((p) => p.was);
+/** The part with its board's pins where they are now (#9710): `pinout` on one whose board's pins moved, else as it is. A
+ *  part placed by the code with wires already on its pins says so. */
+export const withPinout = (part) => (movedBoard(partDefOf(part)) ? { ...part, pinout: PINOUT } : part);
+
+/** The pins that moved (#9710) of the circuit `m`'s parts saved before: Map('x,y' where each was → [x, y] where it is),
+ *  turned with its part: where a saved wire's end goes, its connection kept. */
+export function movedPins(m) {
+  const out = new Map();
+  for (const part of m.parts ?? []) {
+    const d = partDefOf(part);
+    if (!movedBoard(d) || part.pinout === PINOUT) continue;
+    for (const p of d.pins) {
+      if (!p.was) continue;
+      const [dx, dy] = turn(p.dx, p.dy, part.rot || 0), [wx, wy] = turn(p.was[0], p.was[1], part.rot || 0);
+      out.set(`${part.x + wx},${part.y + wy}`, [part.x + dx, part.y + dy]);
+    }
+  }
+  return out;
+}
+
 /** A part's body's corners on the grid, turned with it, when it is larger than its pins (a board, #5215; a character
  *  LCD, #5330: its description's `size`): [[x, y]…], none for another part (the editor's Fit and print, #5330). */
 export function partCorners(part) {

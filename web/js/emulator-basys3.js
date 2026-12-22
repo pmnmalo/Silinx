@@ -8,7 +8,7 @@ import { BOARD_ART, BASYS3_PMODS } from '/core/circuit-boards.js';
 const A = BOARD_ART.basys3, { w: W, h: H } = A;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // a Pmod (2 x 6 right-angle header) on the left or right edge, its pins on the board beside it, on the circuit's grid
-// (pmodPads: pins 1–6 top to bottom in the outer column), its name beside them
+// (pmodPads: pins 1–6 the column away from the edge, pin 1 at the bottom on the left edge, #9710), its name beside them
 const pmodSide = (id, name) => {
   const at = BASYS3_PMODS[id], right = !at.left, [px, py] = gridXY(A, at.dx, at.dy), yc = py + 2.5 * A.pitch;
   return `<rect x="${right ? W - 56 : 0}" y="${yc - 61}" width="56" height="122" rx="2" fill="#141414"/>`

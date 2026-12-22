@@ -1,7 +1,7 @@
 // A circuit's edits (#3897, docs/CIRCUITS.md), the editor's and the MCP server's edit_circuit's: one function each, the
 // same checks and messages. A place is a grid point [x, y], a breadboard's hole ('BB1.f10'), or a part's pin ('U1.3',
 // 'S1.out', 'D1.A'). Each edit returns { model } (a new one) or { error }. Isomorphic module.
-import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf, mirrorable, onboardPoints, hundredth } from './circuit-parts.js';
+import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf, mirrorable, onboardPoints, withPinout, hundredth } from './circuit-parts.js';
 import { normalizeCircuit, newId } from './circuit.js';
 import { circuitNets } from './circuit-net.js';
 import { clone } from './util.js';
@@ -54,7 +54,7 @@ export function addPart(m, { type, at, rot = 0, label, id, props = null } = {}) 
     pid = id || newId(c, type);
     if (partIn(c, pid) || c.wires.some((w) => w.id.toLowerCase() === pid.toLowerCase())) return `${pid}: the circuit has a part or a wire named so`;
     // (`props`: a device's own settings it is added with, its language, #7192: core/device-languages.js partLanguage)
-    const p = { id: pid, type, x: pt[0], y: pt[1], ...(rot ? { rot } : {}), ...(label ? { label } : {}), ...(props && typeof props === 'object' ? props : {}) };
+    const p = withPinout({ id: pid, type, x: pt[0], y: pt[1], ...(rot ? { rot } : {}), ...(label ? { label } : {}), ...(props && typeof props === 'object' ? props : {}) });
     c.parts.push(p);
     return null;
   });

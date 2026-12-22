@@ -513,7 +513,7 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
   `.csv`, `.toml` data, not its drawings) are written on a file system before the program, at their places, as on the
   board once copied there (mpremote, Thonny): a LittleFS on a block device in its RAM (MicroPython's `vfs.VfsLfs2`), mounted
   at `/`, since its flash has none in the simulation; `import helper` and `open("data.txt")` find them.
-- **Its pins** are GP0..GP22, GP25 (the LED) and GP26..GP28, at 3.3 V; a pin MicroPython gives a UART is that UART's frames
+- **Its pins** are GP0..GP22, GP25 (the LED; not a Pico W's, whose GPIO25 is its wireless chip's, #9711) and GP26..GP28, at 3.3 V; a pin MicroPython gives a UART is that UART's frames
   (UART0 on GP0/GP1, UART1 on GP4/GP5 by default, the device's interfaces). rp2040js raises a UART's TX interrupt again as soon
   as it is cleared, which hangs MicroPython's interrupt-driven write: the adapter raises it when a byte leaves, as the PL011 does.
 - **Its times do not depend on the scheduler's windows** (#9631, in C and CircuitPython too): given the same input changes
@@ -817,7 +817,7 @@ Where MicroPython's firmware cannot be read (the static site: no local server), 
 (MicroPython's WebAssembly port, each line 1 µs, a sleep its time) with the RP2 port's `machine`
 (`core/esp32-python.js`'s `rp2` flavour), as below:
 
-- **Its pins** are the Pico's, GP0 to GP22, the LED's GP25 and GP26 to GP28, at 3.3 V; `Pin` takes a number, `"GP<n>"`
+- **Its pins** are the Pico's, GP0 to GP22, the LED's GP25 (not a Pico 2 W's, #9711) and GP26 to GP28, at 3.3 V; `Pin` takes a number, `"GP<n>"`
   or `"LED"` (GP25) and has `toggle()`; a number past GP29 is refused as on the board (`ValueError: invalid pin`).
 - **Its buses** on MicroPython's default pins for the Pico 2 (the Pico SDK's `pico2.h`; its chip's entry, `rp2350`, in
   `core/esp32-chips.js`, the ESP32s' table, #6645): UART(0) on GP0 / GP1, UART(1)
@@ -3058,14 +3058,15 @@ model).
 group, the Arduino Uno and Nano, the ESP32 DevKitC (#5495), the Raspberry Pi Pico, Pico W and Pico 2 (#5898, #6644: a DIP-40 across a
 breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it), the Basys2, the Nexys2, the Zybo Z7 (#6433: its Pmods JE, JD and JC along its
 bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`), the Basys 3 and the Nexys A7 (#6602: their Pmods on their left
-and right edges, the Basys 3's JXADC too) the Arty Z7 (its JA and JB along its top edge), the Nexys3
+and right edges, the Basys 3's JXADC too; #9710, as Digilent's photos show them: pins 1–6 the column away from the edge, 7–12
+the one by it, pin 1 at the top on the right edge and at the bottom, under 3V3 and GND, on the left one) the Arty Z7 (its JA and JB along its top edge), the Nexys3
 (#6607: its JA..JD along its top edge) the Atlys (its one Pmod along its bottom edge), the
 Spartan-3 boards (#6610: the S3A Starter's accessory headers J18, J20 and J19, the Papilio One's wings A, B and C; the S3E
 Starter, the S3 Starter and the Elbert V2 no pins, their headers drawn, not in their descriptions), the Mimas V2 and
 the Cmod S6 (#6612: no pins either), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
-pins 1–48 Digilent's pio, its Pmod JA past its end drawn), the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF Starter Kit and the
+pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF Starter Kit and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
-`core/circuit-boards.js`), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
+`core/circuit-boards.js`; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
 JP5_1…JP5_40, its odd pins in its outer column, and its Pmods PMOD0..PMOD2 (J17..J19) upright on its right edge, J17_1…J19_12,
 pins 1–6 in their outer column, each its FPGA's ball; its 5V, 3V3 and GND the breadboard's power; its + VGA board's VGA over
 PMOD0 and PMOD1; its own LEDs D3..D16, DIP switch SW1 and buttons PB0, PB1 and GSRN drawn where they are and tried on the

@@ -3,7 +3,7 @@
 // core/circuit-parts.js; its nets: core/circuit-net.js; its checks: core/circuit-check.js; its simulation:
 // core/circuit-sim.js; its HDL: core/circuit-hdl.js. Isomorphic module (browser + Node).
 import { modelStandard } from './preferred-language.js';
-import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS, partDefOf, mirrorable, partPins, onboardPoints, hundredth } from './circuit-parts.js';
+import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS, partDefOf, mirrorable, partPins, onboardPoints, movedPins, withPinout, hundredth } from './circuit-parts.js';
 import { portName, partInputs, partLamps } from './circuit-io.js';
 import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
@@ -26,7 +26,10 @@ const ident = (s, d) => (isName(String(s ?? '')) ? String(s) : d);
 /** The circuit normalized: every field there, its numbers whole grid steps (but a wire's end on a board's own I/O pin,
  *  #9079), the unknown fields dropped. */
 export function normalizeCircuit(m = {}) {
-  const parts = (Array.isArray(m.parts) ? m.parts : []).filter((p) => p && typeof p === 'object').map((p) => {
+  const given = (Array.isArray(m.parts) ? m.parts : []).filter((p) => p && typeof p === 'object');
+  // (a board's Pmods' pins moved since it was saved, #9710: its wires' ends follow them, its connections kept)
+  const moved = movedPins({ parts: given.map((p) => ({ ...p, type: String(p.type ?? ''), x: int(p.x), y: int(p.y), rot: ((int(p.rot) % 4) + 4) % 4 })) });
+  const parts = given.map((p) => {
     const out = { id: String(p.id ?? ''), type: String(p.type ?? ''), x: int(p.x), y: int(p.y) };
     const r = ((int(p.rot) % 4) + 4) % 4;
     if (r) out.rot = r;
@@ -61,7 +64,7 @@ export function normalizeCircuit(m = {}) {
     }
     // (a board's or an instrument's node settings, #6431: the System made from the bench, core/bench-doc.js)
     Object.assign(out, partNodeProps(p, d));
-    return out;
+    return withPinout(out);
   });
   // (a wire's end on a board's own I/O pin, #9079, off the grid: kept there; one on the grid point that pin had before,
   // a saved wire's, moved onto it, unless another pin is there)
@@ -70,6 +73,8 @@ export function normalizeCircuit(m = {}) {
   const point = ([x, y], end) => {
     const h = [hundredth(Number(x)), hundredth(Number(y))], k = `${h[0]},${h[1]}`;
     if (end && io.has(k)) return h;
+    const to = end && moved.get(`${int(x)},${int(y)}`);
+    if (to) return [...to];
     const g = [int(x), int(y)], at = end && was.get(`${g[0]},${g[1]}`);
     return at && !io.has(`${g[0]},${g[1]}`) && !pinAt.has(`${g[0]},${g[1]}`) ? at.split(',').map(Number) : g;
   };
