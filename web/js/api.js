@@ -95,12 +95,15 @@ async function req(method, url, body, { text = false, bytes = false, headers = {
   if (bytes) return new Uint8Array(await r.arrayBuffer());
   const ct = r.headers.get('content-type') || '';
   const out = await (ct.includes('json') ? r.json() : r.text());
-  return tagged ? { body: out, etag: r.headers.get('ETag') } : out;
+  return tagged ? { body: out, etag: r.headers.get('ETag'), bench: r.headers.get('X-Silinx-Bench') } : out;
 }
 
 // (a project's description written over the revision the page read only, #4726: core/project-desc-merge.js)
 const saves = revisionedSaves(async (name, body, etag) => {
   const r = await req('PUT', `/api/projects/${enc(name)}`, body, { tagged: true, headers: etag ? { 'If-Match': etag } : {} });
+  // (its bench written again with it, this page's own: its tags before and now, #9474)
+  const [was, now] = r.bench?.split(' ') ?? [];
+  if (now) own.rewrote(name, 'bench.circ.json', { was, now });
   return { saved: r.body, etag: r.etag };
 });
 async function readProject(name) {

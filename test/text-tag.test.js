@@ -126,6 +126,23 @@ test('#9328 ownTexts: what the page wrote last in each file of each project', ()
   assert.equal(own.of('P', 'a.vhd'), textTag('x'));
 });
 
+test('#9474 ownTexts: a file its store wrote again for this page\'s project save is its own, over the text the editor had or its own write only', () => {
+  const own = ownTexts(), w = (was, now) => ({ was: textTag(was), now: textTag(now) });
+  own.rewrote('P', 'b', null);
+  assert.equal(own.of('P', 'b', 'a'), null, 'nothing written again');
+  own.rewrote('P', 'b', w('a', 'a1'));
+  assert.equal(own.of('p', 'b', 'a'), textTag('a1'));
+  assert.equal(own.of('P', 'b', 'other'), null, 'made over a text the editor had not');
+  own.rewrote('P', 'b', w('a1', 'a2'));
+  assert.equal(own.of('P', 'b', 'a'), textTag('a2'), 'one after another');
+  own.rewrote('P', 'b', w('theirs', 'theirs2'));
+  assert.equal(own.of('P', 'b', 'a'), null, 'another program\'s change between the two');
+  own.note('P', 'b', { tag: textTag('mine') });
+  assert.equal(own.of('P', 'b', 'a'), textTag('mine'), 'its own write since');
+  own.rewrote('P', 'b', w('mine', 'mine2'));
+  assert.equal(own.of('P', 'b', 'a'), textTag('mine2'), 'over its own write');
+});
+
 // a file on a store with If-Match, as the local server and the browser edition have
 const fileOf = (text) => {
   const f = { text, writes: 0, tag: null };
@@ -182,4 +199,19 @@ test('#9328 saveOver: the user\'s choice writes over; this page\'s own write is 
   f.read = async () => { throw new Error('offline'); };
   await assert.rejects(f.save('mine\n', 'more\n'), /offline/);
   assert.equal(f.text, 'mine\n');
+});
+
+test('#9474 saveOver: this page\'s project save between the read and the write is written over; another program\'s is found', async () => {
+  for (const [first, want, left] of [['a', null, 'mine'], ['theirs', 'changed', 'theirs+top']]) {
+    const f = fileOf('a'), own = ownTexts();
+    let once = true;
+    f.between = () => {
+      if (!once) return;
+      once = false;
+      own.rewrote('P', 'a.vhd', { was: textTag(first), now: textTag(`${first}+top`) });
+      f.text = `${first}+top`;
+    };
+    assert.equal(await f.save('a', 'mine', { own: () => own.of('P', 'a.vhd', 'a') }), want, first);
+    assert.equal(f.text, left);
+  }
 });

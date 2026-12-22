@@ -23,7 +23,7 @@ import { orderExamples, exampleName } from '../../core/examples.js';
 import { createZip, browserCodec, textOf } from '../../core/zip.js';
 import { GATE_LIMITS, gateEntries, gateMessages, gateZip } from '../../core/import-gate.js';
 import { isTrusted, markUntrusted, untrustedMessage } from '../../core/trust.js';
-import { ownTexts } from '../../core/text-tag.js';
+import { ownTexts, rewriteOf } from '../../core/text-tag.js';
 import { revisionedSaves } from '../../core/project-desc-merge.js';
 import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '../../core/project-rev.js';
 import { localSnapshots } from './snapshots-local.js';
@@ -74,7 +74,7 @@ async function giveCopyLocal(name, p) {
 // (a single device's project of before moved into its device's folder as it opens, #7013, always: one layout, #7925)
 const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)
-const saves = revisionedSaves(async (name, body, etag) => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); return { saved, etag: ops.etagOf(saved) }; });
+const saves = revisionedSaves(async (name, body, etag) => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); own.rewrote(name, 'bench.circ.json', rewriteOf(saved)); return { saved, etag: ops.etagOf(saved) }; });
 const own = ownTexts();   // (what this page wrote last, #9328)
 // the projects' versions (#5740: web/js/versions-local.js, loaded when first used; a write's automatic version too)
 let versionsMod = null;

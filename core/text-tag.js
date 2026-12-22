@@ -30,20 +30,44 @@ export const changedUnder = (now, { had, text, own = null }) => shown(now) !== s
  *  `own()` the tag this page wrote last. null once written, else the change found and not written over ('changed',
  *  'deleted'); keep: the user chose the editor's, written over the text read just now. Any other error is the caller's. */
 export async function saveOver({ read, write, own = () => null, had, text, keep = false }) {
-  const now = await read();
-  if (!keep && changedUnder(now, { had, text, own: own() })) return now === null ? 'deleted' : 'changed';
-  try { await write(text, { ifMatch: textTag(now) }); } catch (e) {
-    if (e.status !== 412) throw e;
-    return shown(await read()) === shown(text) ? null : 'changed';   // (written by another between the two: the same text, nothing to ask)
+  let now = await read();
+  for (let k = 0; ; k++) {
+    if (!keep && changedUnder(now, { had, text, own: own() })) return now === null ? 'deleted' : 'changed';
+    try { await write(text, { ifMatch: textTag(now) }); return null; } catch (e) {
+      if (e.status !== 412) throw e;
+      now = await read();
+      if (shown(now) === shown(text)) return null;   // (written by another between the two: the same text, nothing to ask)
+      if (keep || k >= 3) return 'changed';   // (else looked at again: this page's own project save between the two, #9474)
+    }
   }
-  return null;
 }
 
-/** What a page wrote last in each file: its tag (api.js, api-local.js), for changedUnder. */
+/** What a page wrote last in each file: its tag (api.js, api-local.js), for changedUnder. rewrote (#9474): a file a store
+ *  wrote again by itself for this page's save of the project ({ was, now }: rewriteOf's), the bench; `of` with the text an
+ *  editor `had`: that rewrite's when it was made over that text, or over this page's own write, alone, so that another
+ *  program's change under it is still found. */
 export function ownTexts() {
-  const tags = new Map(), key = (name, path) => `${String(name).toLowerCase()}\u0000${path}`;
-  return { note: (name, path, r) => { if (r?.tag) tags.set(key(name, path), r.tag); return r; }, of: (name, path) => tags.get(key(name, path)) ?? null };
+  const tags = new Map(), over = new Map(), key = (name, path) => `${String(name).toLowerCase()}\u0000${path}`;
+  return {
+    note: (name, path, r) => { if (r?.tag) { tags.set(key(name, path), r.tag); over.delete(key(name, path)); } return r; },
+    rewrote: (name, path, w) => {
+      if (!w) return;
+      const k = key(name, path), o = over.get(k);
+      over.set(k, { now: w.now, from: [...(o?.now === w.was ? o.from : []), w.was] });   // (one after another: from the first's on)
+    },
+    of: (name, path, had = null) => {
+      const k = key(name, path), o = over.get(k), last = tags.get(k) ?? null;
+      return o && [textTag(had), last].some(t => t && o.from.includes(t)) ? o.now : last;
+    },
+  };
 }
+
+// a project saved whose store wrote its bench again (a single device's settings are its part's, #7191) -> { was, now }
+const rewrites = new WeakMap();
+/** The saved description `saved` made its store write its bench: its text before and now (#9474). */
+export function noteRewrite(saved, was, now) { rewrites.set(saved, { was: textTag(was ?? null) ?? NO_FILE, now: textTag(now) }); return saved; }
+/** That rewrite's tags ({ was, now }), or null. */
+export const rewriteOf = saved => rewrites.get(saved) ?? null;
 
 /** The tag of no file: a write of a new one only (ifMatch). */
 export const NO_FILE = 'none';
