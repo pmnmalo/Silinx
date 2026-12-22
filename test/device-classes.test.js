@@ -40,7 +40,7 @@ test('#7899 every family of Silinx\'s devices is an FPGA\'s or a co-design devic
 
 test('#7899 every board in its class: the boards with a processing system are the co-design devices, no other', () => {
   const classOfBoard = (b) => { const r = resolveBoard(b.id); return classOf(deviceFamily(r.device)); };
-  assert.deepEqual(BOARDS.filter((b) => classOfBoard(b) === 'codesign').map((b) => b.id), ['zybo-z7', 'arty-z7', 'pynq-z1']);
+  assert.deepEqual(BOARDS.filter((b) => classOfBoard(b) === 'codesign').map((b) => b.id), ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2']);
   for (const b of BOARDS) assert.equal(classOfBoard(b), resolveBoard(b.id).board.ps ? 'codesign' : 'fpga', b.id);
   for (const b of MCU_BOARDS) assert.equal(classOf(b.arch), 'mcu', b.id);
 });

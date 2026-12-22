@@ -11,7 +11,7 @@ const SHORT = {
   's3e-starter': 'Spartan-3E Starter Kit (Digilent, rev D)', basys2: 'Basys2', nexys2: 'Nexys2', nexys3: 'Nexys3', atlys: 'Atlys',
   'mimas-v2': 'Mimas V2', 'edge-spartan6': 'EDGE Spartan 6 (allaboutfpga.com)', 'cmod-s6': 'Cmod S6', 's3a-starter': 'Spartan-3A Starter Kit',
   's3-starter': 'Spartan-3 Starter Board', 'papilio-one': 'Papilio One', 'elbert-v2': 'Elbert V2', basys3: 'Basys 3', 'nexys-a7': 'Nexys A7',
-  'arty-a7': 'Arty A7', 'cmod-a7': 'Cmod A7', 'arty-s7': 'Arty S7', 'zybo-z7': 'Zybo Z7', 'arty-z7': 'Arty Z7', 'pynq-z1': 'PYNQ-Z1', boolean: 'Boolean Board',
+  'arty-a7': 'Arty A7', 'cmod-a7': 'Cmod A7', 'arty-s7': 'Arty S7', 'zybo-z7': 'Zybo Z7', 'arty-z7': 'Arty Z7', 'pynq-z1': 'PYNQ-Z1', 'pynq-z2': 'PYNQ-Z2', boolean: 'Boolean Board',
   urbana: 'Urbana', icebreaker: 'iCEBreaker', 'icebreaker-vga': 'iCEBreaker + PmodVGA', icestick: 'iCEstick', 'icestick-vga': 'iCEstick + VGA',
   upduino: 'UPduino v3', ulx3s: 'ULX3S', 'ulx3s-vga': 'ULX3S + VGA', orangecrab: 'OrangeCrab', 'orangecrab-vga': 'OrangeCrab + VGA',
   'colorlight-i5': 'i5', 'step-mxo2': 'STEP-MXO2 V1.1', 'machxo3-sk': 'MachXO3LF Starter Kit', tangnano9k: 'Tang Nano 9K', tangnano20k: 'Tang Nano 20K', tangnano4k: 'Tang Nano 4K', tangnano1k: 'Tang Nano 1K',

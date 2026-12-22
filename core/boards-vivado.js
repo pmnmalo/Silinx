@@ -12,6 +12,11 @@
 //   master XDC (PYNQ-Z1_C.xdc, as Xilinx's QNN-MO-PYNQ has it, BSD-3-Clause) and its processing system by the PYNQ base
 //   design's (Xilinx/PYNQ v3.0.1, boards/Pynq-Z1/base/base.tcl, BSD-3-Clause); its microphone, its audio output and the
 //   shield's IO26..IO41 not resources here.
+// - the TUL PYNQ-Z2 (XC7Z020-1, CLG400; #4692): the PYNQ-Z1's parts on the same pins and its processing system set up the
+//   same, by the PYNQ base design's constraints and block design (Xilinx/PYNQ v3.0.1, boards/Pynq-Z2/base, BSD-3-Clause);
+//   its clock (125 MHz on H16) and its Raspberry Pi header's pins by TUL's PYNQ-Z2 Reference Manual v1.1 (section 5, table
+//   22). Eight of that header's pins are PMODA's (named by ja); its audio codec and the shield's analog pins not
+//   resources here.
 // - RealDigital's Boolean Board (XC7S50-1, CSGA324; #6643), a Spartan-7, its pins from RealDigital's Boolean XDC: its 100 MHz
 //   oscillator, 16 LEDs, 16 switches, 4 buttons, 2 RGB LEDs, two 4-digit displays (DISP1: D0, DISP2: D1; common anode, all
 //   active low), the USB-UART; its Pmods JA..JD from its schematic (the XDC has none), each pair's P then N;
@@ -255,4 +260,24 @@ const URBANA = {
   ],
 };
 
-export const VIVADO_BOARDS = [ARTY_S7, ZYBO_Z7, ARTY_Z7, PYNQ_Z1, BOOLEAN, URBANA];
+const PYNQ_Z2 = {
+  ...PYNQ_Z1,
+  id: 'pynq-z2',
+  name: 'TUL PYNQ-Z2',
+  vendor: 'TUL',
+  deviceNotes: PYNQ_Z1.deviceNotes.replace('PYNQ-Z1 (Rev. C)', 'PYNQ-Z2'),
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: { openFPGALoader: { ...PYNQ_Z1.programmer.tools.openFPGALoader, board: 'pynq_z2' } },
+  },
+  source: 'PYNQ v3.0.1 base.xdc (Pynq-Z2); TUL PYNQ-Z2 Reference Manual v1.1 (the clock, the Raspberry Pi header)',
+  sourceUrl: 'https://github.com/Xilinx/PYNQ/blob/v3.0.1/boards/Pynq-Z2/base/vivado/constraints/base.xdc',
+  resources: [
+    ...PYNQ_Z1.resources,
+    // (base.xdc's rpi_gpio 0..19, in its order: the header's pins 24, 21, 19, 23, 32, 33, 8, 10, 36, 11, 12, 35, 38, 40, 15,
+    // 16, 18, 22, 37, 13)
+    io('rpi_gpio', 'Raspberry Pi header (its 20 pins that are not PMODA\'s)', ['F19', 'V10', 'V8', 'W10', 'B20', 'W8', 'V6', 'Y6', 'B19', 'U7', 'C20', 'Y8', 'A20', 'Y9', 'U8', 'W6', 'Y7', 'F20', 'W9', 'V7'], 'inout', 'Headers'),
+  ],
+};
+
+export const VIVADO_BOARDS = [ARTY_S7, ZYBO_Z7, ARTY_Z7, PYNQ_Z1, PYNQ_Z2, BOOLEAN, URBANA];
