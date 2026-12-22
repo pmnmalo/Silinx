@@ -158,3 +158,48 @@ test('#4213 git_branch, git_switch, git_merge through GitHub\'s API: a branch ma
   assert.equal(gh.commitOf('pmalo/lab2', gh.head('pmalo/lab2', 'ana')).parents.length, 2);
   assert.equal((await ok('git', { action: 'merge', project: 'lab2', branch: 'rui' })).text, 'Already up to date: ana has every commit of rui.');
 });
+
+test('#6982 the MCP\'s commit, new branch and merge through GitHub\'s API follow mcp.remotes, as its push does; the user\'s own unchanged', async () => {
+  const cfg = path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), before = fs.readFileSync(cfg, 'utf8');
+  const allow = (...remotes) => fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes } }));
+  const counter = fs.readFileSync(path.join(BLINKY, 'src', 'counter.v'), 'utf8');
+  const refs = (repo) => Object.fromEntries(gh.repos.get(repo).refs);
+  const writes = () => gh.requests.filter((r) => r.method && r.method !== 'GET').length;
+  const refused = (repo, name = repo.split('/')[1]) => `'${name}' was cloned by the MCP server from ${repo}: the MCP pushes such a project only to a repository of mcp.remotes in config.json; add "${repo}" to mcp.remotes to let the MCP push this clone, or push it from the interface (File ▸ Git ▸ Push)`;
+  const none = async (repo, args) => {
+    const at = refs(repo), n = writes();
+    await fails('git', { project: repo.split('/')[1], ...args }, refused(repo));
+    assert.deepEqual([refs(repo), writes()], [at, n], `${args.action}: nothing written`);
+  };
+  assert.ok(gh.requests.some((r) => r.method === 'PATCH'), 'the stand-in records the methods');
+  try {
+    allow('pmalo/*');
+    for (const n of ['lab5', 'lab6', 'lab7']) { gh.seed(`team/${n}`, filesOf(BLINKY)); await ok('git', { action: 'clone', url: `https://github.com/team/${n}` }); }
+    // a commit
+    await rewrite(ok, { project: 'lab5', path: 'src/counter.v', text: `// Ana\n${counter}` });
+    await none('team/lab5', { action: 'commit', message: 'Ana' });
+    // a new branch; the branches listed and switched to still
+    await none('team/lab6', { action: 'branch', branch: 'ana' });
+    assert.equal((await ok('git', { action: 'branch', project: 'lab6' })).text, 'lab6: on main; 1 branch(es):\n  * main');
+    // a merge: of a branch only ahead (the project's moved forward), then of one that went its own way (a merge commit)
+    gh.repos.get('team/lab7').refs.set('rui', gh.head('team/lab7'));
+    gh.commitFiles('team/lab7', { 'src/counter.v': `${counter}// Rui\n` }, { branch: 'rui', message: 'Rui' });
+    await none('team/lab7', { action: 'merge', branch: 'rui' });
+    gh.commitFiles('team/lab7', { 'src/sevenseg.v': '// main\n' }, { message: 'Main' });
+    assert.equal((await ok('git', { action: 'pull', project: 'lab7' })).text, 'Pulled into main: 1 file(s) changed.\n  src/sevenseg.v');
+    await none('team/lab7', { action: 'merge', branch: 'rui' });
+    // the interface's (the user's), and the MCP's once the repository is one of mcp.remotes
+    assert.equal((await GH.gitCommit('lab5', 'Ana')).pushed, true);
+    allow('team/lab6', 'team/lab7');
+    await ok('git', { action: 'branch', project: 'lab6', branch: 'ana' });
+    await ok('git', { action: 'merge', project: 'lab7', branch: 'rui' });
+    assert.equal(gh.commitOf('team/lab7', gh.head('team/lab7')).parents.length, 2);
+    // a project the interface cloned: not the MCP's
+    allow();
+    const { gitCloneChoosing } = await import('../server/git-clone.js');
+    gh.seed('team/lab8', filesOf(BLINKY));
+    await gitCloneChoosing({ url: 'https://github.com/team/lab8' });
+    await rewrite(ok, { project: 'lab8', path: 'src/counter.v', text: `// Ana\n${counter}` });
+    await ok('git', { action: 'commit', project: 'lab8', message: 'Ana' });
+  } finally { fs.writeFileSync(cfg, before); }
+});

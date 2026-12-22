@@ -200,7 +200,8 @@ read that user's files has the server too.
   address included; the Cloudflare relay set (`live_relay`, `config.json`'s `liveRelay`, which `share_project`'s
   `relay: true` uses) passes the same check: `live_relay` sets only a relay of `relay.relays`, and one set before that
   no longer named there is refused (#6237), so an assistant cannot pick a relay of its own; the interface keeps its
-  relay in the browser (below), and the HTTP API refuses a `liveRelay` setting as unknown (#4753). `link`'s `base`, the
+  relay in the browser (below), and the HTTP API refuses a `liveRelay` setting as unknown (#4753). With `SILINX_GIT=github`, where a commit, a new
+  branch and a merge are pushed at once, the MCP's are checked as its `git_push` is (#6982). `link`'s `base`, the
   address a project's link (or a short link and its key) opens, is Silinx's site or a page under it, or a Silinx server
   of this computer (loopback), never another site (#8721). Both lists are `FILE_ONLY` settings: the page cannot change them. A tool's result that holds a
   project's or a remote's text (`read_file`, `find_in_project`, `git_log`, `git_diff`, `git_checks`, `get_report`, `import_project`'s and `git_clone`'s

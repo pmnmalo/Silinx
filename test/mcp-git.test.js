@@ -284,6 +284,21 @@ test('#6982 a project the MCP cloned: pushed by the MCP only to a repository of 
   } finally { fs.rmSync(cfg, { force: true }); }
 });
 
+test('#6982 the system\'s git: a clone\'s commit, new branch and merge stay on this computer, whatever mcp.remotes says', async () => {
+  const own = path.join(tmp, 'lab16.git');
+  fs.mkdirSync(own);
+  sh(own, 'init', '--quiet', '--bare');
+  sh(path.join(tmp, 'seed'), 'push', '--quiet', own, 'HEAD:main');
+  const refs = () => sh(own, 'for-each-ref'), at = refs();
+  await ok('git', { action: 'clone', url: own, name: 'lab16' });
+  await ok('git', { action: 'branch', project: 'lab16', branch: 'ana' });
+  await ok('write_file', { project: 'lab16', path: 'basys2/src/x.v', text: 'module x; endmodule\n' });
+  await ok('git', { action: 'commit', project: 'lab16', message: 'x' });
+  await ok('git', { action: 'switch', project: 'lab16', branch: 'main' });
+  await ok('git', { action: 'merge', project: 'lab16', branch: 'ana' });
+  assert.equal(refs(), at, 'nothing sent');
+});
+
 test('#8714 regression: a clone of the MCP\'s whose record cannot be written is removed and the clone refused, never left to push anywhere', async () => {
   const P = await import('../server/projects.js');
   const own = path.join(tmp, 'lab14.git');

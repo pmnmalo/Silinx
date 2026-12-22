@@ -54,6 +54,9 @@ async function clonePushAllowed(project) {
   const moved = out.length !== 1 || out[0] !== cloned ? `; its push now reaches ${out.join(', ')}` : '';
   throw toolError(`'${project}' was cloned by the MCP server from ${cloned}${moved}: the MCP pushes such a project only to a repository of mcp.remotes in config.json; add ${out.map(r => `"${r}"`).join(' and ')} to mcp.remotes to let the MCP push this clone, or push it from the interface (File ▸ Git ▸ Push)`);
 }
+// (through GitHub's API a commit, a new branch and a merge are the repository's at once: checked as a push is; the
+// system git's stay on this computer until one)
+const clonePushedAllowed = async project => { if (GH.githubBackend()) await clonePushAllowed(project); };
 // the choices of a pull's or a merge's conflicts (git_pull, git_merge)
 const RESOLVE = (what) => ({ type: 'object', description: `The choices of the ${what}'s conflicts, by file: a drawing's objects { "src/ctl.fsm.json": { "transitions/t1": "theirs" } }, a text file's hunks { "src/top.vhd": { "h1": "both", "h2": { "text": "y <= a;\\n" } } }.`, additionalProperties: { type: 'object', additionalProperties: { anyOf: [{ type: 'string', enum: ['mine', 'theirs', 'both'] }, { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false }] } } });
 const choicesOf = resolve => { try { return checkChoices(resolve); } catch (e) { throw toolError(e.message); } };
@@ -128,6 +131,7 @@ const GIT_ACTIONS = [
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ project, message }) {
       await readProject(project);
+      await clonePushedAllowed(project);
       const r = await run(() => B().gitCommit(project, message));
       return { text: commitText(r), data: r };
     },
@@ -210,6 +214,7 @@ const GIT_ACTIONS = [
         const r = await run(() => B().gitBranches(project));
         return { text: [branchesText(r), ...r.warnings.map(w => `WARNING: ${w}`)].join('\n'), data: r, untrusted: 'the branches\' names, the repository\'s' };
       }
+      await clonePushedAllowed(project);
       const r = await run(() => B().gitNewBranch(project, branch));
       return { text: newBranchText(r), data: r };
     },
@@ -232,6 +237,7 @@ const GIT_ACTIONS = [
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     async run({ project, branch, resolve }) {
       await readProject(project);
+      await clonePushedAllowed(project);
       const r = await run(() => B().gitMerge(project, branch, { resolve: choicesOf(resolve) }));
       return { text: [mergeBranchText(r), ...pullMergeLines(r), ...(r.warnings || []).map(w => `WARNING: ${w}`)].join('\n'), data: r,
         untrusted: r.upToDate && !r.warnings?.length ? undefined : 'the merged files\' names and the warnings, which name them' };
