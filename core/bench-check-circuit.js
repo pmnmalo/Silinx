@@ -3,6 +3,7 @@
 // System of that board, by its label) and their pins (an FPGA's on a port of its module, not an inout one; a 5 V
 // Arduino's pin and a 3.3 V FPGA's input on one net; a node's pin both a link's and the circuit's). Isomorphic module.
 import { circuitNodePins } from './bench-circuit.js';
+import { circuitNets } from './circuit-net.js';
 import { partDef } from './circuit-parts.js';
 import { benchLinks, cableRefusal } from './circuit-cables.js';
 import { isNodePart } from './bench-doc.js';
@@ -23,19 +24,32 @@ export function checkCircuitFields(n, { files }, { err }) {
   if (n.interfaces.length) err(`${n.id}: a circuit node has no interfaces: its boards' pins it wires are its links`, ref);
 }
 
+// the parts of the circuit `m` that join something: a wire, or another part's pin, on a net of theirs (as Check Circuit's
+// "joins nothing", core/circuit-check.js, sees them)
+function joinedParts(m) {
+  const out = new Set();
+  for (const net of circuitNets(m).nets) {
+    const parts = new Set(net.pins.map((q) => q.part));
+    if (net.wires.length || parts.size > 1) for (const p of parts) out.add(p);
+  }
+  return out;
+}
+
 /**
  * The circuit nodes whose circuits are read (`circuits`: { path: its circuit, normalized }; null: not checked): their
  * boards and pins, said; a node's pin a link drives (`wires`, analyzeSystem's) an error, #8806: one it reads from its board
  * the circuit may read too, and a net of meters and probes alone may read either, #8844. Returns the nodes they reach
- * (their ids, lower case, the circuit nodes' too).
+ * (their ids, lower case, the circuit nodes' too): a board the circuit's wires or parts reach, #9258, or the System's one
+ * device, with nothing to join.
  */
 export function checkCircuitNodes(sys, { circuits, modules }, wires, { err, warn }) {
-  const used = new Set();
+  const used = new Set(), one = sys.nodes.filter((x) => !x.circuit).length < 2;
   for (const n of sys.nodes.filter((x) => x.kind === 'circuit' && x.circuit && circuits?.[x.circuit])) {
     const r = circuitNodePins(sys, n, circuits[n.circuit], { ports: modules });
     for (const p of r.problems) (p.severity === 'error' ? err : warn)(p.message, node(n.id));
     if (r.boards.length) used.add(n.id.toLowerCase());
-    for (const b of r.boards) used.add(b.node.toLowerCase());
+    const joined = joinedParts(circuits[n.circuit]);
+    for (const b of r.boards) if (one || joined.has(b.part)) used.add(b.node.toLowerCase());
     for (const q of r.pins) {
       const mine = q.port ?? q.nodePin;
       // (a pin the link drives, two drivers; one it reads from its board, read by the circuit too: a probe on a UART's TX,

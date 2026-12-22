@@ -96,6 +96,21 @@ test('#5215 the check of a circuit node: its fields; its boards and pins with it
   assert.deepEqual(lines(system(), { circuits: { 'src/bench.circ.json': probe } }), [`warning: ${HOT}`]);
 });
 
+test('#9258 the boards of a bench: one no cable, wire nor part reaches joins nothing, said; one wired, or the bench\'s only device, not', () => {
+  const said = (nodes, m, links = []) => analyzeSystem(system(nodes, links), { modules: PORTS, files: ['src/bench.circ.json', 'fw/p.hex'], circuits: { 'src/bench.circ.json': normalizeCircuit({ name: 'bench', ...m }) } }).diags.map((d) => `${d.severity}: ${d.message} [${d.ref.id}]`);
+  const A1 = { id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, F1 = { id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' }, D1 = { id: 'D1', type: 'led', x: 20, y: -5 };
+  const alone = (id) => `warning: ${id} joins nothing: no link reaches it [${id}]`;
+  assert.deepEqual(said([FPGA, UNO, BENCH], { parts: [A1, F1], wires: [] }), [alone('fpga'), alone('uno')]);
+  // (the Uno's D2 wired to an LED: the Basys2 alone)
+  assert.deepEqual(said([FPGA, UNO, BENCH], { parts: [A1, F1, D1], wires: [{ id: 'w', points: [[16, 0], [20, -5]] }] }), [alone('fpga')]);
+  // (its GND alone, wired: joined)
+  assert.deepEqual(said([FPGA, UNO, BENCH], { parts: [A1, F1, D1], wires: [{ id: 'w', points: [[3, 0], [21, -5]] }] }), [alone('fpga')]);
+  // (the FPGA linked to a terminal: the Uno alone)
+  assert.deepEqual(said([FPGA, TERM, UNO, BENCH], { parts: [A1, F1], wires: [] }, [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }]), [alone('uno')]);
+  // (one device: nothing to join it to)
+  assert.deepEqual(said([UNO, BENCH], { parts: [A1], wires: [] }), []);
+});
+
 test('#5215 the plan of a circuit node: a wire each way to an Arduino\'s pin, one to or from an FPGA\'s port; its errors', () => {
   const plan = systemPlan(system(), { ports: PORTS, circuits: { bench: bench() } });
   assert.deepEqual(plan.errors, []);

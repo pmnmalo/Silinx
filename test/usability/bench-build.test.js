@@ -2,9 +2,9 @@
 // the uart-avr example (an Arduino Uno and a Basys2 cabled by UART) opened, its bench opened in its components view, its
 // cable clicked and deleted (each device then joins nothing, the bench's check says), the cable drawn again with the
 // Cable tool from the Uno's Serial to the FPGA's uart (each device's menu its interfaces), Undo, Redo; a Terminal placed
-// from the Instruments (joining nothing; one Undo, #9261), deleted, Undo, Redo. Known bugs, their scenarios to-dos: Check Bench's warning
-// (the Uno's 5 V TX on the FPGA's 3.3 V RX) in the Warnings tab (#9260), Check
-// Bench saying each board joins nothing once the cable is deleted (#9258). After every step the Design pane's rows, the
+// from the Instruments (joining nothing; one Undo, #9261), deleted, Undo, Redo. Check Bench's warning (the Uno's 5 V TX on
+// the FPGA's 3.3 V RX) in the Warnings tab (#9260), and each board joining nothing once the cable is deleted (#9258,
+// #9259). After every step the Design pane's rows, the
 // project's files, the bench's devices and cables (lib/bench-project.js), the Errors and Warnings tabs and the console's
 // lines exactly. In Portuguese too (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
@@ -69,7 +69,7 @@ uiTest('usability: bench: Check Bench of uart-avr: the Uno\'s 5 V TX on the FPGA
     changes: false, lines: null, warnings: [LEVEL],
     expect: async () => same(said, await s.trs(['Started : "Check Bench" of bench.circ.json.', `WARNING: ${LEVEL_SAID}`, 'Process "Check Bench" completed successfully with 1 warning(s)']), 'Check Bench\'s lines'),
   });
-}, { timeout: 200000, todo: '#9260' });
+}, { timeout: 200000 });
 
 // (#9261: a Terminal's placement one Undo)
 uiTest('usability: bench: a Terminal placed on uart-avr\'s bench, one Undo: the bench as it was; Redo', E, async (page) => {
@@ -103,4 +103,4 @@ uiTest('usability: bench: Check Bench of uart-avr with its cable deleted says ea
     expect: async () => same(said, await s.trs(['Started : "Check Bench" of bench.circ.json.', 'WARNING: uno joins nothing: no link reaches it', 'WARNING: fpga joins nothing: no link reaches it',
       'Process "Check Bench" completed successfully with 2 warning(s)']), 'Check Bench\'s lines'),
   });
-}, { timeout: 200000, todo: '#9258' });
+}, { timeout: 200000 });
