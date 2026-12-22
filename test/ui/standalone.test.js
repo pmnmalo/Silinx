@@ -602,9 +602,12 @@ uiTest('#3530 regression, standalone edition (file://): Sign in with GitHub… k
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SoloGit');
   await page.fill('.dlg-overlay .wiz-main select', 'gates-fpga', { index: 0 });
   await page.dialogButton('Next >');
+  await page.eval(() => addEventListener('silinx:project-opened', () => { window.__opened = true; }, { once: true }));
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'SoloGit', [], { what: 'SoloGit open' });
+  // (its opening over, and what the app keeps of it written: its first sight for the back-up reminder, its view. The
+  // project is there as its opening starts, and a slow browser wrote these two after the keys were read, #9206)
+  await page.waitFor(() => window.__opened && window.Silinx.project?.name === 'SoloGit' && ['backups', 'view.SoloGit'].every((k) => Object.keys(localStorage).some((x) => x.replace('silinx.dev.', 'silinx.') === `silinx.${k}`)), [], { what: 'SoloGit open, its keys kept', timeout: 60000 });
   // (the keys but the tasks' arrangement, kept whenever a document comes to the front: the new project's open
   // asynchronously, before or after this, web/js/tasks.js TASKS_KEY)
   const keys = () => page.eval(() => Object.keys(localStorage).filter((k) => !/^silinx\.(dev\.)?tasks$/.test(k)).sort());
