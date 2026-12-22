@@ -54,9 +54,12 @@ export function systemFolderError(real, { platform = process.platform, home = os
   return null;
 }
 
-/** The folder given, checked: its real path, or a refusal ({ status, message }) as the route and the tool say it. */
-export async function checkWorkspaceFolder(given, { platform = process.platform, uid = process.getuid?.(), home = os.homedir() } = {}) {
+/** The folder given, checked: its real path, or a refusal ({ status, message }) as the route and the tool say it.
+ *  network: whether a Windows network folder is taken. */
+export async function checkWorkspaceFolder(given, { platform = process.platform, uid = process.getuid?.(), home = os.homedir(), network = true } = {}) {
   if (typeof given !== 'string' || !given.trim()) throw refused(400, 'give the folder');
+  // (a Windows network folder: the interface's to choose, #9058)
+  if (!network && platform === 'win32' && /^\s*[\\/]{2}/.test(given)) throw refused(403, `'${given}' is a network folder: the user chooses it in the interface (Change Folder…)`);
   if (/[\x00-\x1f]/.test(given)) throw refused(400, 'the folder\'s name has a control character');
   const expanded = given === '~' || given.startsWith('~/') ? path.join(home, given.slice(1)) : given;
   if (!path.isAbsolute(expanded)) throw refused(400, `'${given}' is not an absolute path`);
@@ -78,6 +81,8 @@ export async function setWorkspaceFolder(given, { env = process.env, ...opts } =
   if (env.SILINX_WORKSPACE) throw refused(409, `the workspace folder is set by SILINX_WORKSPACE (${env.SILINX_WORKSPACE}): it is changed where Silinx is started`);
   const real = await checkWorkspaceFolder(given, opts);
   const was = currentWorkspace(env);
+  // (the trust records settled first, #9057; imported here, as projects.js imports this module)
+  await (await import('./projects.js')).recordedTrust(real, null);
   // (not fromApi: Toolchain Settings never sets it, FILE_ONLY; its own checks above)
   await saveConfig({ workspace: real });
   return { ...workspaceInfo(env), was };
