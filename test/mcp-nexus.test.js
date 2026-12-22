@@ -2,7 +2,7 @@
 // Certus-NX, their parts and packages, and the CrossLink-NX Evaluation Board; set_design_properties makes the constraints a
 // PDC from the board's pins (its clock the examples' CLK_HZ, its own LEDs, switches and buttons first, active low), a bare
 // Certus-NX, refuses a package the part has not; run_process builds the .bit through nextpnr-nexus and prjoxide, and
-// get_report gives its reports; no simulation models, no power step, no clock wizard; every result's text.
+// get_report gives its reports; its Post-Synthesis model made and simulated, no Post-Place & Route one, no power step, no clock wizard; every result's text.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,7 +55,7 @@ test('#9212 set_design_properties: the CrossLink-NX Evaluation Board, its pins w
   await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (set_design_properties).');
 });
 
-test('#9212 run_process: blinky on the CrossLink-NX Evaluation Board to its .bit, no warnings; get_report its reports; no power, no models', { timeout: 600000 }, async () => {
+test('#9212 run_process: blinky on the CrossLink-NX Evaluation Board to its .bit, no warnings; get_report its reports; no power', { timeout: 600000 }, async () => {
   await ok('new_project_from_example', { name: 'bi', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'bi', board: 'crosslink-nx-evn', update_constraints: true });
   const run = await ok('run_process', { project: 'bi', process: 'bitstream' });
@@ -68,9 +68,26 @@ test('#9212 run_process: blinky on the CrossLink-NX Evaluation Board to its .bit
   assert.deepEqual(summary.par.fmax.map(f => [f.clock, f.constraint]), [['clk', 12]]);
   assert.ok(summary.par.fmax[0].achieved > 12);
   assert.deepEqual(summary.map.utilization.map(u => u.name), ['DCC', 'OXIDE_COMB', 'OXIDE_FF', 'SEIO33_CORE', 'VCC_DRV']);
-  await fails('run_process', { project: 'bi', process: 'power' }, 'no step xpwr (the steps: synth, translate, par, trce, bitgen)');
-  await fails('run_process', { project: 'bi', process: 'post_synthesis_model' }, 'the CrossLink-NX flow makes no post-synthesis simulation model (it makes none): simulate the behavioral model');
+  await fails('run_process', { project: 'bi', process: 'power' }, 'no step xpwr (the steps: synth, postsynth, translate, par, trce, bitgen)');
 });
+
+// the Post-Synthesis model (core/flow-models-nextpnr.js: Yosys's netlist of the Nexus's cells, nexus-prims.js), simulated against
+// blinky's test bench on each board; no Post-Place & Route one
+for (const [board, name] of [['crosslink-nx-evn', 'CrossLink-NX'], ['certus-nx-versa', 'Certus-NX']]) {
+  test(`#9212 run_process post_synthesis_model on the ${name}: blinky's model, its test bench passes on it, no warning; post_par_model refused`, { timeout: 900000 }, async () => {
+    const project = `m-${board}`;
+    await ok('new_project_from_example', { name: project, example: 'blinky-fpga' });
+    await ok('set_design_properties', { project, board, update_constraints: true });
+    const syn = await ok('run_process', { project, process: 'post_synthesis_model' });
+    assert.deepEqual([syn.data.warnings, syn.data.errors], [[], []]);
+    assert.match(syn.text, /^Post-Synthesis Simulation Model: build\/netgen\/synthesis\/top_synthesis\.v \(Verilog, the Nexus cells\), \d+ cells$/m);
+    const s = await ok('simulate', { project, model: 'postsynth', time_ns: 2000000, signals: [], timeout_s: 600 });
+    assert.deepEqual([s.data.log.map(l => l.text).slice(-1), s.data.warnings, s.data.failed], [['Simulation finished OK'], [], false]);
+    const message = `the ${name} flow makes no post-place & route simulation model (only the post-synthesis one): simulate the behavioral model or the post-synthesis one`;
+    await fails('run_process', { project, process: 'post_par_model' }, message);
+    await fails('simulate', { project, model: 'postpar', time_ns: 100 }, message);
+  });
+}
 
 test('#9212 the Certus-NX Versa: listed with its + VGA; blinky moved to it, its own LEDs and buttons in the PDC, its .bit with no warning', { timeout: 600000 }, async () => {
   const all = await ok('list_devices');

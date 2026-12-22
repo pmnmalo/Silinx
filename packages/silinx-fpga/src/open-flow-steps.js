@@ -114,10 +114,12 @@ export const CROSSLINKNX_PARTS = { 'lifcl-17': ['mg121', 'uwg72', 'sg72', 'bg256
 export const CERTUSNX_PARTS = { 'lfd2nx-40': ['mg121', 'bg196', 'bg256'] };
 /** Their speed grades, nextpnr-nexus's every part's. */
 export const NEXUS_SPEEDS = ['-7', '-8', '-9'];
-/** The Lattice Nexus's steps, as runFlow runs them (prjoxide packs the bitstream from nextpnr-nexus's FASM; no simulation models
- *  yet: Silinx has no models of its cells, CCU2, FD1P3IX, OSCA…). */
+/** The Lattice Nexus's steps, as runFlow runs them (prjoxide packs the bitstream from nextpnr-nexus's FASM). */
 export const NEXUS_STEPS = [
   { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
+  // (the post-synthesis simulation model, phase 4: Yosys's netlist of the Nexus's cells, core/flow-models-nextpnr.js; no
+  // post-place & route one: nextpnr's routed design's OXIDE_ cells are not modelled)
+  { id: 'postsynth', label: 'Generate Post-Synthesis Simulation Model', needs: [] },
   { id: 'translate', label: 'Translate', needs: ['synth'] },
   { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
   { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },

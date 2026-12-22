@@ -39,7 +39,8 @@ import { ECP5_PACKED_VHDL } from './ecp5-packed.js';
 
 const IEEE = 'library IEEE; use IEEE.STD_LOGIC_1164.ALL; use IEEE.NUMERIC_STD.ALL;';
 
-const entity = (name, ports, body, { gens = '', decls = '' } = {}) => `
+// (the Nexus's models are made with these too, nexus-prims.js: the cells of both families alike)
+export const entity = (name, ports, body, { gens = '', decls = '' } = {}) => `
 ${IEEE}
 entity ${name} is
 ${gens ? `  generic (${gens});\n` : ''}  port (${ports});
@@ -50,13 +51,13 @@ ${body}
 end silinx;`;
 
 // buffers pass 0 / 1 (and the weak H / L as 1 / 0); anything else (Z, X) gives X (core/unisim.js's)
-const BUF_X01 = (o, i) => `  ${o} <= '1' when ${i} = '1' or ${i} = 'H' else '0' when ${i} = '0' or ${i} = 'L' else 'X';`;
+export const BUF_X01 = (o, i) => `  ${o} <= '1' when ${i} = '1' or ${i} = 'H' else '0' when ${i} = '0' or ${i} = 'L' else 'X';`;
 // 2:1 multiplexer, an unknown select known only when both inputs agree (core/unisim.js's)
-const mux2 = (out, a, b, s) => `  ${out} <= ${b} when ${s} = '1' else ${a} when ${s} = '0' else ${a} when (${a} = '0' and ${b} = '0') or (${a} = '1' and ${b} = '1') else 'X';`;
+export const mux2 = (out, a, b, s) => `  ${out} <= ${b} when ${s} = '1' else ${a} when ${s} = '0' else ${a} when (${a} = '0' and ${b} = '0') or (${a} = '1' and ${b} = '1') else 'X';`;
 
 // a LUT's process (ins its inputs, the first the lowest bit of INIT's index; init its INIT; out its output): cells_sim.v's tree
 // of 2:1 multiplexers, an unknown input known when every value it may take gives the same bit
-const lutProc = (ins, init, out) => `  process (${ins.join(', ')})
+export const lutProc = (ins, init, out) => `  process (${ins.join(', ')})
     variable x : std_logic_vector(${ins.length - 1} downto 0);
     variable r : std_ulogic;
     variable fits : boolean;
@@ -142,7 +143,7 @@ ${FF_DECLS}`,
   });
 // the Diamond flip-flops (cells_ff.vh's TRELLIS_FFs): name, its set / reset pin (PD a set, CD a reset, none: …AY a set), its
 // enable SP, asynchronous or not, its clock's pin
-const diamond = (name, pin, ce, asyn, clk = 'CK') => {
+export const diamond = (name, pin, ce, asyn, clk = 'CK') => {
   const set = pin === 'PD' || /Y$/.test(name);
   const ports = `Q : out std_ulogic; D, ${clk} : in std_ulogic${pin ? `; ${pin} : in std_ulogic := '0'` : ''}${ce ? "; SP : in std_ulogic := '1'" : ''}`;
   return entity(name, ports, ffBody({ clk, lsr: pin || "'0'", di: 'D', m: "'0'" },
@@ -194,21 +195,8 @@ const ram16 = (name, w, ports, { wad, rad, di, dout, init, gens, muxes = true, f
     ${dout}
   end process;`, { gens, decls: `${ADDR}${funcs}  signal wre_i : std_ulogic;\n  signal d : std_logic_vector(${w - 1} downto 0);\n` });
 const MUX_GENS = 'WCKMUX : string := "WCK"; WREMUX : string := "WRE"';
-const RAMS = [
-  ram16('TRELLIS_DPR16X4', 4, "DO : out std_logic_vector(3 downto 0); DI, WAD, RAD : in std_logic_vector(3 downto 0); WRE, WCK : in std_ulogic := '0'",
-    { wad: 'WAD', rad: 'RAD', di: 'DI', dout: 'DO <= q;', init: 'INITVAL', gens: `${MUX_GENS}; INITVAL : bit_vector(63 downto 0) := (others => '0')` }),
-  ram16('TRELLIS_RAM16X2', 2, "DO0, DO1 : out std_ulogic; DI0, DI1, WAD0, WAD1, WAD2, WAD3, RAD0, RAD1, RAD2, RAD3, WRE, WCK : in std_ulogic := '0'",
-    { wad: 'WAD3 & WAD2 & WAD1 & WAD0', rad: 'RAD3 & RAD2 & RAD1 & RAD0', di: 'DI1 & DI0', dout: 'DO1 <= q(1); DO0 <= q(0);',
-      init: 'interleave(INITVAL_1, INITVAL_0)', gens: `${MUX_GENS}; INITVAL_0, INITVAL_1 : bit_vector(15 downto 0) := X"0000"`,
-      funcs: `  -- (word i's bits: INITVAL_1(i), INITVAL_0(i))
-  function interleave(h, l : bit_vector(15 downto 0)) return bit_vector is
-    variable r : bit_vector(31 downto 0);
-  begin
-    for i in 0 to 15 loop r(2 * i + 1) := h(i); r(2 * i) := l(i); end loop;
-    return r;
-  end function;
-` }),
-  ram16('DPR16X4C', 4, "DO : out std_logic_vector(3 downto 0); DI, WAD, RAD : in std_logic_vector(3 downto 0); WRE, WCK : in std_ulogic := '0'",
+// the DPR16X4C, and the Nexus's DPR16X4 (nexus-prims.js): INITVAL a "0x…" string
+export const dpr16x4 = (name) => ram16(name, 4, "DO : out std_logic_vector(3 downto 0); DI, WAD, RAD : in std_logic_vector(3 downto 0); WRE, WCK : in std_ulogic := '0'",
     { wad: 'WAD', rad: 'RAD', di: 'DI', dout: 'DO <= q;', init: 'hexval(INITVAL)', gens: 'INITVAL : string := "0x0000000000000000"', muxes: false,
       funcs: `  -- ("0x" and 16 hexadecimal digits, the first the highest)
   function hexval(s : string) return bit_vector is
@@ -226,11 +214,26 @@ const RAMS = [
     end loop;
     return r;
   end function;
+` });
+const RAMS = [
+  ram16('TRELLIS_DPR16X4', 4, "DO : out std_logic_vector(3 downto 0); DI, WAD, RAD : in std_logic_vector(3 downto 0); WRE, WCK : in std_ulogic := '0'",
+    { wad: 'WAD', rad: 'RAD', di: 'DI', dout: 'DO <= q;', init: 'INITVAL', gens: `${MUX_GENS}; INITVAL : bit_vector(63 downto 0) := (others => '0')` }),
+  ram16('TRELLIS_RAM16X2', 2, "DO0, DO1 : out std_ulogic; DI0, DI1, WAD0, WAD1, WAD2, WAD3, RAD0, RAD1, RAD2, RAD3, WRE, WCK : in std_ulogic := '0'",
+    { wad: 'WAD3 & WAD2 & WAD1 & WAD0', rad: 'RAD3 & RAD2 & RAD1 & RAD0', di: 'DI1 & DI0', dout: 'DO1 <= q(1); DO0 <= q(0);',
+      init: 'interleave(INITVAL_1, INITVAL_0)', gens: `${MUX_GENS}; INITVAL_0, INITVAL_1 : bit_vector(15 downto 0) := X"0000"`,
+      funcs: `  -- (word i's bits: INITVAL_1(i), INITVAL_0(i))
+  function interleave(h, l : bit_vector(15 downto 0)) return bit_vector is
+    variable r : bit_vector(31 downto 0);
+  begin
+    for i in 0 to 15 loop r(2 * i + 1) := h(i); r(2 * i) := l(i); end loop;
+    return r;
+  end function;
 ` }),
+  dpr16x4('DPR16X4C'),
 ];
 
 // ---------------------------------------------------------------- the I/O cells
-const T_OFF = (t) => `${t} = '1' or ${t} = 'H'`;
+export const T_OFF = (t) => `${t} = '1' or ${t} = 'H'`;
 const IOS = [
   // (nextpnr's routed design's DATAMUX_ODDR "IOLDO" / DATAMUX_MDDR "IOLTO": the data / the three-state of the I/O logic, its DDR
   // registers, in place of I / T)

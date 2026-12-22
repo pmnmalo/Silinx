@@ -4,13 +4,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as TD from '../core/tool-descriptors.js';
-import { processSteps, NO_FLOW, DESIGN_ONLY, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, VIVADO, TOOLS, allTasks, barTasks, buildProcesses, hasTask, simModelsOf, toolOf, MESSAGE_LINE, EXTRA_STEPS, IMPL_IDS } from '../core/tool-descriptors.js';
+import { processSteps, NO_FLOW, DESIGN_ONLY, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, SILINX_NEXUS, VIVADO, TOOLS, allTasks, barTasks, buildProcesses, hasTask, simModelsOf, toolOf, MESSAGE_LINE, EXTRA_STEPS, IMPL_IDS } from '../core/tool-descriptors.js';
 import { XILINX_STEPS, orderSteps } from '../packages/silinx-fpga/src/open-steps.js';
 import { ICE40_STEPS } from '../packages/silinx-fpga/src/open-flow-ice40.js';
 import { XC7_STEPS } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { ECP5_STEPS } from '../packages/silinx-fpga/src/open-flow-ecp5.js';
 import { GOWIN_STEPS } from '../packages/silinx-fpga/src/open-flow-gowin.js';
 import { GATEMATE_STEPS } from '../packages/silinx-fpga/src/open-flow-gatemate.js';
+import { NEXUS_STEPS } from '../packages/silinx-fpga/src/open-flow-steps.js';
 import { familyProfile } from '../core/family-profile.js';
 import { vivadoDevice, openFlowDevice, openOnlyDevice, isIseFamily, noOpenFlowMessage, openFamilyOf, deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 
@@ -105,6 +106,14 @@ test('#2431 the GateMate: the Gowin\'s tree, its post-synthesis model only, no C
   assert.deepEqual(SILINX_GATEMATE.constraints, { format: 'ccf', ext: '.ccf', label: 'CCF' });
   assert.equal(SILINX_GATEMATE.program, null);
   assert.deepEqual(SILINX_GATEMATE.tasks.map(t => t.id), ['edit', 'sim', 'impl']);
+});
+
+test('#9212 the CrossLink-NX and the Certus-NX: their post-synthesis model only, Configure Target Device their SRAM\'s; their steps are the back end\'s', () => {
+  assert.deepEqual(built(SILINX_NEXUS).map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce'] }] }, 'bitgen', { config: ['impact'] }]);
+  for (const part of ['lifcl-40', 'lfd2nx-40']) assert.equal(toolOf({ part }, true), SILINX_NEXUS, part);
+  assert.deepEqual(SILINX_NEXUS.steps.map(({ produces, ...s }) => s), NEXUS_STEPS);
+  assert.deepEqual(SILINX_NEXUS.steps.find(s => s.id === 'postsynth').produces, ['netgen/synthesis/{top}_synthesis.v']);
+  assert.deepEqual(simModelsOf(SILINX_NEXUS), ['postsynth']);
 });
 
 test('#6184 #6200 the MachXO2 and MachXO3: no simulation models, Configure Target Device its SRAM\'s; its steps (ecppack\'s .bit), reports, LPF', () => {

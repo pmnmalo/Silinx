@@ -20,7 +20,7 @@ everything on the way from a design to a programmed board is in it:
 | Pack, place, route, timing, power, bitstream | `src/fpga/` | **Yes** |
 | The device descriptions and the bit databases | `devices/`, `bitdb/` | **Yes**, its data |
 | The steps' order, the families' back ends | `src/open-steps.js`, `open-flow-core.js`, `open-flow-backends.js` | **Yes** |
-| The simulation models (post-synthesis to post-route) | `core/flow-models.js` (the iCE40's, ECP5's, Gowin's, GateMate's and 7-series': `core/flow-models-nextpnr.js`, Verilog netlists of their cells, #2299, #4362, #2431; the 7-series' routed design's sites' cells made UNISIM's again, `core/xc7-routed.js`; the GateMate's post-synthesis one only), given through `io.simModels` | No, the IDE |
+| The simulation models (post-synthesis to post-route) | `core/flow-models.js` (the iCE40's, ECP5's, Gowin's, GateMate's, Nexus's and 7-series': `core/flow-models-nextpnr.js`, Verilog netlists of their cells, #2299, #4362, #2431, #9212; the 7-series' routed design's sites' cells made UNISIM's again, `core/xc7-routed.js`; the GateMate's and the Nexus's post-synthesis one only), given through `io.simModels` | No, the IDE |
 | Running the flow: a process on disk, a Web Worker in memory | `server/open-flow*.js`, `web/js/open-flow-*.js` | No, the IDE's hosts of `runFlow` |
 | Programming the board | `core/adept.js`, `core/xcf.js`, `server/programmer*.js` | No, the IDE |
 | Xilinx ISE 14.7 | `server/ise.js` runs it; the user installs it | No: another tool, and the open flow's oracle |
@@ -439,6 +439,15 @@ over WebUSB (their FT2232H, `core/nexus-sram.js`: openFPGALoader's steps, clocks
 read whole first (`core/nexus-bitstream.js`: prjoxide's commands, the CRC-16 after each of its 9,172 frames, its end) and its
 IDCODE compared with the project's part: a LIFCL-40 engineering sample (0x010f1043) is refused by its IDCODE. The SPI flash is not
 written, though openFPGALoader lists it as working. Checked on simulated boards only, neither tried on a real board.
+
+Their Post-Synthesis model is Yosys's netlist of the Nexus's cells, simulated with Silinx's own models of them
+(`packages/silinx-hdl/src/nexus-prims.js`, `nexus-bram.js`, `nexus-dsp.js`; the LUTs, carries and flip-flops natively,
+`native-nexus.js`), written from the ports, defaults and behaviour of Yosys's cell library: LUT4, WIDEFN9, INV, CCU2, the flip-flops
+FD1P3BX, DX, IX and JX, the memories DPR16X4, DP16K, PDP16K, PDPSC16K and DPSC512K, the multipliers MULT9X9 to MULT36X36, their
+pre-adders and accumulators, the I/O cells IB, OB, OBZ and BB, the clock gate DCC and the oscillator OSCA (its frequency
+nextpnr-nexus's, 450 MHz / (HF_CLK_DIV + 1)). A cell with no model (PLL, DCS, the DDR and high-speed I/O) is an error that names it, and so
+is an option of a cell that is not modelled (a block RAM's output register, its ECC). No timing, and no Post-Place & Route model:
+nextpnr-nexus's routed design is made of its own OXIDE_ cells, which Silinx does not model.
 
 The Cyclone V (#5377, `src/open-flow-mistral.js`) is the Silinx toolchain's first Intel family: Yosys's `synth_intel_alm -family cyclonev
 -nodsp`, then nextpnr-mistral on the Mistral project's database, its bitstream nextpnr-mistral's own `.rbf` (Mistral writes it). The

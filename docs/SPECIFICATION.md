@@ -3911,7 +3911,8 @@ Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660)
   browser edition's line suggesting Silinx on the user's computer (`core/emulation-load.js`).
 
 **An FPGA device's models** (#5612, `core/bench-models.js`): an FPGA device is emulated on its RTL or on one of the models
-its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as a lone FPGA's Try it is.
+its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as a lone FPGA's Try it is. The Silinx
+toolchain makes a GateMate's, a CrossLink-NX's and a Certus-NX's (#9212) Post-Synthesis model only, and none of a MachXO2 or a MachXO3.
 
 - Its Processes list no models nor Try it (#8444: its Try it had them under it before, `Post-Synthesis Model`…); its model
   is the Try it Properties' (below), and the MCP's `try_it` takes one.

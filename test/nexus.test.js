@@ -46,7 +46,8 @@ test('#9212 the CrossLink-NX and Certus-NX families: their parts, formats, back 
     const b = backendOf(id);
     assert.equal(b.id, id);
     assert.equal(b.constraints, PDC);
-    assert.deepEqual(b.steps.map(s => [s.id, s.label]), [['synth', 'Synthesize - Yosys'], ['translate', 'Translate'], ['par', 'Place & Route - nextpnr'],
+    assert.deepEqual(b.steps.map(s => [s.id, s.label]), [['synth', 'Synthesize - Yosys'], ['postsynth', 'Generate Post-Synthesis Simulation Model'], ['translate', 'Translate'],
+      ['par', 'Place & Route - nextpnr'],
       ['trce', 'Generate Post-Place & Route Static Timing'], ['bitgen', 'Generate Programming File - prjoxide']]);
     assert.deepEqual(orderSteps(b.steps, ['bitgen']), ['synth', 'translate', 'par', 'bitgen']);
   }

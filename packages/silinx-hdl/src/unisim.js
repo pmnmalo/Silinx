@@ -879,7 +879,7 @@ function vlogUsesGowin(text, defined = new Set()) {
  * one), and SIMPRIM's for netgen's post-implementation netlists; the Gowin primitives' (#2299) for a
  * design that instantiates them (VHDL `library gw1n`, or a Verilog instance of one: Yosys's synth_gowin
  * netlist), in place of UNISIM's (some of their names are the same); the Lattice ones' (lattice-libs.js: the
- * iCE40's, the ECP5's) for a design that instantiates them, in place of UNISIM's and Gowin's. Libraries already among `sources` are not repeated.
+ * iCE40's, the ECP5's, the Nexus's) for a design that instantiates them, in place of UNISIM's and Gowin's. Libraries already among `sources` are not repeated.
  */
 export function primitiveSources(sources) {
   const list = sources || [];
