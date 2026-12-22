@@ -8,7 +8,8 @@
 // (core/mcu-memory.js, #6542), in the console and in build/nodes/<id>/memory.txt (View Memory Report's).
 import { S } from './app.js';
 import { api, followJob } from './api.js';
-import { logError, startRun } from './console.js';
+import { appText, logError, startRun } from './console.js';
+import { t } from './i18n.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { saveAll } from './processes.js';
@@ -20,13 +21,24 @@ import { buildNodeSketch } from '/core/avr-sketch-build.js';
 import { debugElfPath, elfText } from '/core/c-debug.js';
 import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24, nodeProgram } from '/core/xc16-compile.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430, systemBuildPlan } from '/core/bench-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430, ownBuildLines, systemBuildPlan } from '/core/bench-plan.js';
 import { buildPythonNode, isPythonNode } from '/core/python-build.js';
 import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '/core/mcu-memory.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';
 import { filesState } from './state-files.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
+
+// the run of the device `id`'s Build named `process` (#9463): Silinx's own lines drawn in the interface's language, a
+// compiler's as it wrote them (log); an error of the build's, its reason too (fail)
+function buildRun(process, id) {
+  const R = startRun({ process, source: 'impl' }), own = ownBuildLines([id]);
+  return {
+    log: (line, c = cls(line), opts = {}) => R.log(line, c, own(line) ? { draw: appText, ...opts } : opts),
+    fail: reason => R.log(`ERROR: ${id}: ${reason}`, 'err', { draw: line => { const said = appText(line); return said === line ? `ERROR: ${id}: ${t(reason)}` : said; } }),
+    failed: (why, opts) => R.log(`\nProcess failed: ${why}`, 'err', { diag: true, draw: appText, ...opts }),
+  };
+}
 
 /** The firmware of the node `node` (its id, its board `board`) compiled, its System document `file`; whether it ended
  *  well. One run at a time, as an implementation. `reopen` false: its open document not opened again (the bench whose Try
@@ -49,20 +61,20 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
   if (!await saveAll()) return false;
   procState.busy = true;
   const what = `${name} (${node})`;   // (Implement's Build, #6542: Compile Firmware before)
-  const R = startRun({ process: what, source: 'impl' });
+  const R = buildRun(what, node);
   let ok = false;
   try {
     const { job } = await api.firmware(S.project.name, node);
     runState.currentJob = job;
     runState.stopRequested = false;
-    const res = await followJob(job, line => R.log(line, cls(line)));
+    const res = await followJob(job, line => R.log(line));
     if (runState.stopRequested) { R.log('\nProcess stopped by the user.', 'info'); return false; }
     ok = res.status === 'ok';
     if (ok) R.log(`\nProcess "${what}" completed successfully`, 'ok');
-    else R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });
+    else R.failed(res.error || 'see log', { diag: !!res.error });
     return ok;
   } catch (e) {
-    failedRun(R, what, node, e);
+    failedRun(R, what, e);
     return false;
   } finally {
     procState.busy = false; runState.currentJob = null;
@@ -74,8 +86,8 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
 // a Build that could not run (its request refused, its tools not found): why, an ERROR line of the run and an entry of its
 // Errors tab (#7946: a run's result, "Process … failed: …", is none, and a run before Try it or Emulate said only that
 // the firmware did not build), then its result
-function failedRun(R, what, id, e) {
-  R.log(`ERROR: ${id}: ${e.message}`, 'err');
+function failedRun(R, what, e) {
+  R.fail(e.message);
   R.log(`\nProcess "${what}" failed`, 'err');
 }
 
@@ -116,7 +128,7 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
   if (!await saveAll()) return false;
   const what = `Build (${node.id})`;
   if (py) return checkHere(node, py, what);
-  const R = startRun({ process: what, source: 'impl' });
+  const R = buildRun(what, node.id);
   procState.busy = true;
   try {
     const read = f => api.readFile(S.project.name, f);
@@ -125,7 +137,7 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
       const U = await import('/core/device-units.js');
       const texts = Object.fromEntries(await Promise.all(U.unitSources((sketch || picC).sources, node.id).map(async f => [f, await read(f).catch(() => '')])));
       for (const u of U.uncalledUnits(texts)) R.log(U.uncalledLine(u, node.id));
-      for (const w of U.pinClashes(node.id, U.unitsOf(texts))) R.log(`WARNING: ${w}`, 'warn');   // (#7239)
+      for (const w of U.pinClashes(node.id, U.unitsOf(texts))) R.log(`WARNING: ${w}`);   // (#7239)
     }
     // (the drawn modules it lists from outside its folder, #7193, #7388: their code made for its pins, beside its sources,
     // as the local server's build does; an STM32's and an MSP430's C too, #7842)
@@ -133,7 +145,7 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
     if (sketch || stm32 || msp430 || picC) {
       const L = await import('/core/listed-code.js');
       const listed = await L.listedCode(node, filesState.diskTree || [], read, S.project?.preferredLanguage);
-      for (const l of [...listed.lines, ...listed.errors]) R.log(l, cls(l));
+      for (const l of [...listed.lines, ...listed.errors]) R.log(l);
       if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
       if (sketch) sketch.extra = listed.units;
       else if (picC) picListed = listed.units;
@@ -143,15 +155,15 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
     const FF = await import('./firmware-first.js');
     const entry = systemBuildPlan(sys, { files: filesState.diskTree || [] }).nodes.find(e => e.id === node.id);
     const record = entry ? await FF.takePageRecord(node, (msp430 || stm32 || pic || picC || asm || sketch).hex, entry.sources) : null;
-    const r = msp430 ? await (await import('/core/msp430-device-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l) }), node, { ...msp430, sources: own.sources }, own.read)
+    const r = msp430 ? await (await import('/core/msp430-device-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l, '') }), node, { ...msp430, sources: own.sources }, own.read)
       : stm32 ? await (await import('/core/stm32-device-build.js')).buildStm32Node(node, { ...stm32, sources: own.sources }, own.read, clangRunner(R))
       : pic ? (await import('/core/pic24-asm-device.js')).assemblePic24Node(node, pic, await read(pic.main))
-      : picC ? await (await import('/core/xc16-open-build.js')).buildPic24Node((await import('./xc16-browser.js')).browserXc16({ log: l => R.log(l) }), node, picC, read, picListed)
+      : picC ? await (await import('/core/xc16-open-build.js')).buildPic24Node((await import('./xc16-browser.js')).browserXc16({ log: l => R.log(l, '') }), node, picC, read, picListed)
       : asm ? assembledWithMemory(node, assembleNode(node, asm, await read(asm.main)))
-        : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
+        : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l, '') }), node, sketch, read);
     const hex = (msp430 || stm32 || pic || picC || asm || sketch).hex;
-    for (const l of r.lines) R.log(l, cls(l));
-    if (!r.ok) { R.log(`ERROR: ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the device(s) ${node.id} failed`, 'err', { diag: true }); return false; }
+    for (const l of r.lines) R.log(l);
+    if (!r.ok) { R.fail(r.error); R.failed(`the device(s) ${node.id} failed`); return false; }
     await api.writeFile(S.project.name, hex, r.hex);
     if (r.elf) await api.writeFile(S.project.name, debugElfPath(node.id), elfText(r.elf));   // (a sketch's ELF, its debugger's, #6618; an STM32's, an MSP430's, a PIC24's)
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
@@ -164,7 +176,7 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
     await refreshSystem(file, { reopen });
     return true;
   } catch (e) {
-    failedRun(R, what, node.id, e);
+    failedRun(R, what, e);
     return false;
   } finally { procState.busy = false; }
 }
@@ -172,20 +184,20 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
 // clang's and ld.lld's steps in the flow's worker (web/js/open-flow-browser.js runBrowserClang: @silinx/clang-arm, downloaded
 // with the first build, its lines the run's) as core/stm32-clang.js's runner
 const clangRunner = R => async (tool, args, tree) => {
-  const r = await (await import('./open-flow-browser.js')).runBrowserClang({ tool, args, tree, onLine: l => R.log(l) });
+  const r = await (await import('./open-flow-browser.js')).runBrowserClang({ tool, args, tree, onLine: l => R.log(l, '') });
   return r.ok ? { ok: r.code === 0, output: r.text, tree: r.files } : { ok: false, output: r.error };
 };
 
 // a Python node's Build in the page (core/python-build.js, as the local server's): its .py checked by MicroPython's
 // compiler (when this page has it), its files measured; a run of the console, its memory report written
 async function checkHere(node, files, what) {
-  const R = startRun({ process: what, source: 'impl' });
+  const R = buildRun(what, node.id);
   procState.busy = true;
   try {
     const { checkPython } = await import('/core/py-check.js');
     const r = await buildPythonNode(node, files, f => api.readFile(S.project.name, f), (t, f) => checkPython(t, f).catch(() => null), S.project?.preferredLanguage);
-    for (const l of r.lines) R.log(l, cls(l));
-    if (!r.ok) { R.log(`ERROR: ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the device(s) ${node.id} failed`, 'err', { diag: true }); return false; }
+    for (const l of r.lines) R.log(l);
+    if (!r.ok) { R.fail(r.error); R.failed(`the device(s) ${node.id} failed`); return false; }
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
     // (a micro:bit's .hex too, #6646: MicroPython's firmware the local server's, /vendor/microbit/)
     const { buildMicrobitHex, isMicrobitNode } = await import('/core/microbit-build.js');
@@ -193,15 +205,15 @@ async function checkHere(node, files, what) {
       const { MICROBIT_FIRMWARE } = await import('/core/microbit-firmware.js');
       const fw = async () => { const res = await fetch(`/vendor/microbit/${MICROBIT_FIRMWARE.file}`); if (!res.ok) throw new Error(`MicroPython's firmware for the micro:bit is the local server's (${(await res.json().catch(() => ({}))).error || `HTTP ${res.status}`})`); return res.text(); };
       const h = await buildMicrobitHex(node, files, f => api.readFile(S.project.name, f), fw);
-      for (const l of h.lines) R.log(l, cls(l));
-      if (!h.ok) { R.log(`\nProcess failed: the device(s) ${node.id} failed`, 'err', { diag: true }); return false; }
+      for (const l of h.lines) R.log(l);
+      if (!h.ok) { R.failed(`the device(s) ${node.id} failed`); return false; }
       await api.writeFile(S.project.name, h.path, h.hex);
       await reloadProject();
     }
     R.log(`\nProcess "${what}" completed successfully`, 'ok');
     return true;
   } catch (e) {
-    failedRun(R, what, node.id, e);
+    failedRun(R, what, e);
     return false;
   } finally { procState.busy = false; }
 }

@@ -1,5 +1,6 @@
 // Portuguese of a bench's Build Plan and Build All (#9265): the plan's lines, one a device (core/bench-plan.js planLine), and
-// why each is in its state; the build's own lines (server/bench-build-all.js, web/js/bench-build-ui.js): each device's start,
+// why each is in its state; the build's own lines (server/bench-build-all.js, web/js/bench-build-ui.js; a device's own
+// Build's, #9463: web/js/bench-firmware-ui.js): each device's start,
 // its module or its program, its firmware, its result, the count. A compiler's messages stay as it wrote them. Loaded after
 // start-up, merged into the dictionary of i18n.js (lateDictionaries).
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
@@ -28,6 +29,12 @@ function how(s) {
   if (!m) return null;
   return [m[1] && `${BUILDS[m[1]]}${m[2] ? ` para ${m[2]}` : ''}`, m[3] && `a sua imagem ${m[3]}`, m[4] && `programado ${PROGRAMMERS[m[4]]}`].filter(Boolean).join(', ');
 }
+// (the tool a device's program is built by, and where it runs)
+const by = s => s.replace(/^clang and lld /, 'clang e lld ').replace(/^Arduino's avr-gcc/, 'avr-gcc do Arduino').replace(/^Silinx's ([\w-]+)/, '$1 do Silinx')
+  .replace("(Arduino's toolchain in WebAssembly,", '(o toolchain do Arduino em WebAssembly,').replace(/ in WebAssembly/, ' em WebAssembly').replace(/ in this browser$/, ' neste navegador')
+  .replace(/ in the image (\S+)/, ' na imagem $1').replace(/ in this computer's Docker/, ' no Docker deste computador').replace(/ on this computer/, ' neste computador')
+  .replace(/ on the ISE machine/, ' na máquina do ISE').replace("(XC16's free licence: -O0 to -O2)", '(a licença gratuita do XC16: -O0 a -O2)');
+const tool = e => (e === 'no message' ? 'sem mensagem' : e);   // (a tool's own words)
 const list = l => (l ? ` (${l})` : '');
 
 export const BUILD_PT = {
@@ -36,6 +43,7 @@ export const BUILD_PT = {
   // (why a device is in its state)
   'a CircuitPython program runs as it is': 'um programa em CircuitPython corre tal como está', 'a MicroPython program runs as it is': 'um programa em MicroPython corre tal como está',
   "an assembly program's is what it uses at run time": 'a de um programa em assembly é a que ele usa ao correr', 'not reported by its build': 'a sua construção não a diz',
+  "its objects live in MicroPython's heap at run time": 'os seus objetos vivem na heap do MicroPython ao correr', "its objects live in CircuitPython's heap at run time": 'os seus objetos vivem na heap do CircuitPython ao correr',
   'its static data (its global variables)': 'os seus dados estáticos (as suas variáveis globais)',
   'an FPGA node with no module': 'um nó FPGA sem módulo', 'an FPGA node with no board': 'um nó FPGA sem placa',
   "its module's ports are on no pin of its board (its I/O Pin Planning)": 'os portos do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)',
@@ -74,11 +82,11 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its module (\S+) on (\S+)(?: \((\S+)\))?, its constraints (\S+)( from its pins)?, built in (\S+)\.$/,
     (m, id, mod, b, v, c, pins, dir) => `${id}: o seu módulo ${mod} na ${b}${list(v)}, as suas restrições ${c}${pins ? ' feitas dos seus pinos' : ''}, construído em ${dir}.`],
   [/^([A-Za-z]\w*): its program (\S+) for (?:the )?(.+), by (Silinx's AVR|silinx-pic24's) assembler\.$/,
-    (m, id, f, b, by) => `${id}: o seu programa ${f} para ${b}, pelo assembler ${by.startsWith('Silinx') ? 'AVR do Silinx' : 'do silinx-pic24'}.`],
+    (m, id, f, b, tool) => `${id}: o seu programa ${f} para ${b}, pelo assembler ${tool.startsWith('Silinx') ? 'AVR do Silinx' : 'do silinx-pic24'}.`],
   [/^([A-Za-z]\w*): its sketch (\S+) \((\d+) file\(s\) of (\S+)\/\) for (.+?), by (.+?)(?:, in (\S+))?\.$/,
-    (m, id, f, n, dir, b, by, out) => `${id}: o seu sketch ${f} (${n} ficheiro(s) de ${dir}/) para ${b}, por ${by}${out ? `, em ${out}` : ''}.`],
+    (m, id, f, n, dir, b, tool, out) => `${id}: o seu sketch ${f} (${n} ficheiro(s) de ${dir}/) para ${b}, por ${by(tool)}${out ? `, em ${out}` : ''}.`],
   [/^([A-Za-z]\w*): its program \((\d+) C and assembly file\(s\) of (\S+)\/\) for the (.+?), by (.+?)(?:, in (build\/\S+))?\.$/,
-    (m, id, n, dir, b, by, out) => `${id}: o seu programa (${n} ficheiro(s) C e assembly de ${dir}/) para o ${b}, por ${by}${out ? `, em ${out}` : ''}.`],
+    (m, id, n, dir, b, tool, out) => `${id}: o seu programa (${n} ficheiro(s) C e assembly de ${dir}/) para o ${b}, por ${by(tool)}${out ? `, em ${out}` : ''}.`],
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) bytes? of the (flash|FRAM)\.$/, '$1: o seu firmware $2, $3 bytes da $4.'],
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) byte\(s\) of flash\.$/, '$1: o seu firmware $2, $3 byte(s) da flash.'],
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) program word\(s\)\.$/, '$1: o seu firmware $2, $3 palavra(s) de programa.'],
@@ -86,6 +94,36 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its (sketch|program) did not (compile|build|assemble) \((\d+) error\(s\), (\d+) warning\(s\)\)$/,
     (m, id, w, v, e, a) => `${id}: o seu ${w === 'sketch' ? 'sketch' : 'programa'} não ${{ compile: 'compilou', build: 'foi construído', assemble: 'foi assemblado' }[v]} (${e} erro(s), ${a} aviso(s))`],
   [/^([A-Za-z]\w*): (\1: .+)$/, (m, id, e) => `${id}: ${t(e)}`],   // (the reason names its device too)
+  // (a device's own Build's, #9463: its process's name, a Python device's program, a micro:bit's .hex, the Library modules it
+  // lists, its drawings' pins, a tool that failed)
+  [/^Build \(([A-Za-z]\w*)\)$/, 'Construir ($1)'],
+  [/^([A-Za-z]\w*): its (MicroPython|CircuitPython) program \((\d+) file\(s\) of (\S+)\/\) for the (.+), checked by MicroPython's compiler \(a Python program is not compiled: the board runs it as it is\)\.$/,
+    '$1: o seu programa em $2 ($3 ficheiro(s) de $4/) para a $5, verificado pelo compilador do MicroPython (um programa em Python não é compilado: a placa corre-o tal como está).'],
+  [/^([A-Za-z]\w*): MicroPython's compiler is not here: (\S+) was not checked$/, '$1: o compilador do MicroPython não está aqui: $2 não foi verificado'],
+  [/^([A-Za-z]\w*): its program has (\d+) error\(s\)$/, '$1: o seu programa tem $2 erro(s)'],
+  [/^([A-Za-z]\w*): (no \.py in its folder \S+\/ yet)$/, (m, id, why) => `${id}: ${t(why)}`],
+  [/^([A-Za-z]\w*): a module it lists is not made \((\d+) error\(s\)\)$/, '$1: um módulo da sua lista não foi feito ($2 erro(s))'],
+  [/^([A-Za-z]\w*): its Library modules, made for its pins: (.+)$/, '$1: os seus módulos da Biblioteca, feitos para os seus pinos: $2'],
+  [/^([A-Za-z]\w*): its module (\S+) \(its Modules\) is no drawing of the Library \(lib\/\)$/, '$1: o seu módulo $2 (os seus Módulos) não é nenhum desenho da Biblioteca (lib/)'],
+  [/^([A-Za-z]\w*): (\S+): a drawing's code for CircuitPython is not made yet: only MicroPython's is$/, '$1: $2: o código de um desenho em CircuitPython ainda não se faz: só em MicroPython'],
+  [/^([A-Za-z]\w*): (\S+): a drawing's MicroPython for the (.+) is not made yet: only an ESP32's and a Pico's are$/, '$1: $2: o MicroPython de um desenho para a placa $3 ainda não se faz: só para um ESP32 e um Pico'],
+  [/^([A-Za-z]\w*): (.+) (?:is|are) (\w+)'s (\S+) and (\w+)'s (\S+): give one of them its pins \(a GPIO interface of the node named as its port\)$/,
+    (m, id, pins, a, p, b, q) => `${id}: ${pins} ${pins.includes(' ') ? 'são' : 'é'} ${p} de ${a} e ${q} de ${b}: dê a um deles os seus pinos (uma interface GPIO do dispositivo com o nome do seu porto)`],
+  [/^([A-Za-z]\w*): its program leaves the JTAG port on \(FICD's JTAGEN, erased\) and (\S+) uses port A: RA0, RA1, RA4 and RA5 \(the LEDs D3, D4, D7, D8\) are the JTAG port's TMS, TCK, TDI and TDO, not the program's \((#pragma config JTAGEN = OFF); in assembly (config __FICD, JTAGEN_OFF)\)$/,
+    '$1: o seu programa deixa o porto JTAG ligado (o JTAGEN de FICD, apagado) e $2 usa o porto A: RA0, RA1, RA4 e RA5 (os LEDs D3, D4, D7, D8) são TMS, TCK, TDI e TDO do porto JTAG, não do programa ($3; em assembly $4)'],
+  [/^([A-Za-z]\w*): its \.hex for the micro:bit's USB drive, (\S+): (.+) and (.+) in its file system \((\d+) of (\d+) bytes\)\.$/,
+    '$1: o seu .hex para a unidade USB do micro:bit, $2: $3 e $4 no seu sistema de ficheiros ($5 de $6 bytes).'],
+  [/^([A-Za-z]\w*): its \.hex needs MicroPython's firmware: ([\s\S]+)$/, (m, id, e) => `${id}: o seu .hex precisa do firmware do MicroPython: ${t(e)}`],
+  [/^([A-Za-z]\w*): two (\S+\.\w+)$/, '$1: dois $2'],
+  [/^([A-Za-z]\w*): its module (\S+) is (\S+) in its file system, and its folder has one too: rename one$/, '$1: o seu módulo $2 é $3 no seu sistema de ficheiros, e a sua pasta também tem um: mude o nome a um'],
+  [/^([A-Za-z]\w*): its program (\S+) is its main\.py, and (\S+) is one too: rename one$/, '$1: o seu programa $2 é o seu main.py, e $3 também é: mude o nome a um'],
+  [/^([A-Za-z]\w*): its files take (\d+) bytes, more than the (\d+) of (.+) on the (.+)$/, '$1: os seus ficheiros ocupam $2 bytes, mais do que os $3 de $4 na $5'],
+  [/^([A-Za-z]\w*): (\S+) has no instruction$/, '$1: $2 não tem nenhuma instrução'],
+  [/^([A-Za-z]\w*): the build failed: ([\s\S]+)$/, (m, id, e) => `${id}: a construção falhou: ${tool(e)}`],
+  [/^([A-Za-z]\w*): (arduino-cli|XC16) failed(?: \(exit code (-?\w+)\))?: ([\s\S]+)$/, (m, id, w, code, e) => `${id}: o ${w} falhou${code ? ` (código de saída ${code})` : ''}: ${tool(e)}`],
+  [/^([A-Za-z]\w*): (arduino-cli|xc16-bin2hex) made no (\S+)$/, '$1: o $2 não fez $3'],
+  [/^an STM32 node's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): ([\s\S]+)$/, (m, e) => `o Construir de um STM32 precisa do arm-none-eabi-gcc neste computador (o Arm GNU Toolchain): ${t(e)}`],
+  [/^arm-none-eabi-gcc not found \(the Arm GNU Toolchain: on the PATH or in (config\.json's paths\['arm-none-eabi-gcc'\])\)$/, "arm-none-eabi-gcc não encontrado (o Arm GNU Toolchain: no PATH ou em paths['arm-none-eabi-gcc'] do config.json)"],
   // its memory report (core/mcu-memory.js memoryLines; the RAM's after its name, a capitals' label's own pattern in i18n.js)
   [/^Memory of ([A-Za-z]\w*) \((.+)\):$/, 'Memória de $1 ($2):'],
   [/^(?:(Flash|File system): )?(\d+) of (\d+) (bytes|program words) \((\d+)%\)(?:, (.+))?$/,
