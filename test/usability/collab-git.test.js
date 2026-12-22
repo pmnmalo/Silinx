@@ -84,6 +84,9 @@ async function openFile(page, file) {
 /** The state diagram's transition `id`: its condition typed in Properties. */
 async function setCond(page, file, id, cond) {
   await openFile(page, file);
+  // (a diagram just opened is fitted to its window a moment later: its label where it stays)
+  const where = () => page.eval((i) => { const b = document.querySelector(`.doc:not([hidden]) [data-trans="${i}"] .fsm-label`)?.getBoundingClientRect(); return b ? `${b.x} ${b.y}` : null; }, id);
+  for (let last = null, n = 0, t0 = Date.now(); n < 3 && Date.now() - t0 < 10000; await new Promise((r) => setTimeout(r, 150))) { const w = await where(); n = w && w === last ? n + 1 : 0; last = w; }
   await FSM_KIT.actions(page).condition(id, cond);
   await page.key('Enter');
 }
@@ -147,11 +150,16 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
     await menu(page, 'File', 'Switch Branch…', 'Switch Branch');
     return said(page, () => button(page, 'Switch'));
   }, ['Switched to main: 2 file(s) changed.', '  src/traffic.fsm.json', '  src/traffic.vhd'], { changes: false, expect: async () => same(cond(await disk(FSM)), 'night', 'main\'s transition') });
-  await s.act('The first transition: night && !req', {}, () => setCond(page, FSM, 't1', 'night && !req'), { changes: false, lines: [] });
+  // (#9468: the state diagram still open shows ana's version: closed, to be opened from main's file)
+  await s.act('Close the state diagram', {}, async () => {
+    await page.click('.tab.active .tclose');
+    await page.waitFor((id) => window.Silinx.active?.id !== id, [`fsm:${FSM}`], { what: 'the state diagram closed' });
+  }, { want: { active: `file:${TIMER}` }, lines: [] });
+  await s.act('The first transition: night && !req', {}, () => setCond(page, FSM, 't1', 'night && !req'), { want: { active: `fsm:${FSM}` }, lines: [] });
   await step(s, 'Commit… on main', () => commit(page, 'Night only with no request'), ['Committed 0000000 on main: 2 file(s).', ...both], { changes: false });
   theirs('crossing', FSM, (t) => t.replace('"cond": "night"', '"cond": "night && done"'));
   const CONFLICT = `git pull: a conflict in ${FSM}: nothing was pulled, the project's files are as they were`;
-  await step(s, 'Pull from GitHub: the same transition', pull, [`ERROR: ${CONFLICT}`, 'Hint: The same objects of a drawing changed here and on GitHub: choose mine or theirs for each, then Pull again.', ...CHANGED(FSM)], {
+  await step(s, 'Pull from GitHub: the same transition', pull, [`ERROR: ${CONFLICT}`, 'Hint: The same objects of a drawing changed here and on GitHub: choose mine or theirs for each, then Pull again.', CHANGED(FSM)[0]], {
     errors: [`ERROR:Silinx - ${CONFLICT}`], expect: async () => same(cond(await disk(FSM)), 'night && !req', 'the transition as it was'),
   });
   // (the conflict's error gone from the Errors tab once the pull is done, #9332)
