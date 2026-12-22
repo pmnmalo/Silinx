@@ -66,7 +66,7 @@ export function translateSource(text, { path = 'input', to, sources = [] } = {})
         : moduleToVhdl(u, { modules: [...units, ...others].filter(x => x.kind === 'module') });
       parts.push(o.text);
       timescale ||= o.timescale;
-      renamed.push(...o.renamed);
+      renamed.push(...o.renamed.filter(([a, b]) => !renamed.some(([c, d]) => a === c && b === d)));
     } catch (e) {
       if (!(e instanceof Untranslatable)) throw e;
       errors.push({ line: e.line, message: `${e.message} cannot be translated to ${NAME[to]}` });

@@ -31,12 +31,16 @@ function negBits(r, w, t = 'uns') {
 const litVal = r => (r.t === 'lit' && /^[01]+$/.test(r.bits) && r.bits.length <= 31 ? parseInt(r.bits, 2) : null);
 
 // ------------------------------------------------------------------ conversions
+// A vector's text as an unsigned (signed): converted, unsigned(a & '0'), when it has a type of its own; qualified,
+// unsigned'(x & '0'), when it is made of bits and literals only (open), whose type VHDL takes from where it is, and a
+// conversion gives none (#9736)
+const numeric = (T, r) => `${T}${r.open ? "'" : ''}(${r.c})`;
 /** To a numeric operand: unsigned (signed), or an integer (a literal's value). */
 function toNum(r) {
   switch (r.t) {
     case 'uns': case 'sgn': case 'int': return r;
     // (s: a signed expression's value, x | y of signed ones)
-    case 'slv': return atom(`${r.s ? 'signed' : r.concat ? "unsigned'" : 'unsigned'}(${r.c})`, r.s ? 'sgn' : 'uns', { w: r.w });
+    case 'slv': return atom(numeric(r.s ? 'signed' : 'unsigned', r), r.s ? 'sgn' : 'uns', { w: r.w });
     case 'lit': { const v = litVal(r); return v != null ? atom(String(v), 'int', { v }) : atom(`unsigned'(${bitString(r.bits)})`, 'uns', { w: r.bits.length }); }
     case 'sl': return atom(`unsigned'(0 => ${r.c})`, 'uns', { w: 1 });
   }
@@ -55,11 +59,11 @@ function toSlv(r, n, wc) {
       return atom(`std_logic_vector(resize(${r.t === 'sgn' && n < r.w ? `unsigned(${r.c})` : r.c}, ${n}))`, 'slv', { w: n });
     case 'int': {
       if (r.v === 0 && (n != null || wc != null)) return atom("(others => '0')", 'slv', { w: n, others: true });
-      if (r.v != null && r.v >= 0 && n != null) return atom(bitString(BigInt.asUintN(n, BigInt(r.v)).toString(2).padStart(n, '0')), 'slv', { w: n });
+      if (r.v != null && r.v >= 0 && n != null) return atom(bitString(BigInt.asUintN(n, BigInt(r.v)).toString(2).padStart(n, '0')), 'slv', { w: n, open: true });
       if (n == null && wc == null) return cannot('an integer whose width is not known here');
       return atom(`std_logic_vector(${r.v != null && r.v < 0 ? 'to_signed' : 'to_unsigned'}(${r.c}, ${n ?? wc}))`, 'slv', { w: n });
     }
-    case 'lit': return atom(bitString(n == null ? r.bits : fit(r.bits, n)), 'slv', { w: n ?? r.bits.length });
+    case 'lit': return atom(bitString(n == null ? r.bits : fit(r.bits, n)), 'slv', { w: n ?? r.bits.length, open: true });
     case 'sl': return n === 1 ? atom(`(0 => ${r.c})`, 'slv', { w: 1, others: true }) : atom(`(0 => ${r.c}, others => '0')`, 'slv', { w: n, others: true });
   }
   return cannot('a condition used as a vector');
@@ -96,7 +100,7 @@ export function toType(r, T) {
   switch (T.t) {
     case 'sl': return toSl(r);
     case 'int': return toInt(r);
-    case 'sgn': { const s = toSlv(r, T.w, T.wc); return s.others ? s : atom(`signed(${s.c})`, 'sgn', { w: T.w }); }
+    case 'sgn': { const s = toSlv(r, T.w, T.wc); return s.others ? s : atom(numeric('signed', s), 'sgn', { w: T.w }); }
     case 'slv': return toSlv(r, T.w, T.wc);
     case 'str': case 'real': return r;
   }
@@ -175,7 +179,7 @@ function primaryH(cx, e, want, k) {
     case 'concat': {
       const parts = e.parts.map(x => exprH(cx, x)).map(r => (r.t === 'sl' || r.t === 'lit' && r.bits.length === 1 ? toSl(r) : toSlv(r, r.w)));
       const w = parts.reduce((a, r) => (a == null || (r.t !== 'sl' && r.w == null) ? null : a + (r.t === 'sl' ? 1 : r.w)), 0);
-      return parts.length === 1 ? parts[0] : { c: parts.map(r => wrap(r, P.add + 1)).join(' & '), p: P.add, t: 'slv', w, concat: true };
+      return parts.length === 1 ? parts[0] : { c: parts.map(r => wrap(r, P.add + 1)).join(' & '), p: P.add, t: 'slv', w, concat: true, open: parts.every(r => r.t === 'sl' || r.open) };
     }
     case 'repl': return replH(cx, e);
     case 'unary': return unaryH(cx, e, want, k);
@@ -213,7 +217,7 @@ function replH(cx, e) {
   if (bitLike(v)) return atom(`std_logic_vector'(${n - 1} downto 0 => ${toSl(v).c})`, 'slv', { w: n });
   const s = toSlv(v, v.w);
   if (n > 8) return cannot('a replication of a vector more than 8 times', e);
-  return { c: Array(n).fill(wrap(s, P.add + 1)).join(' & '), p: P.add, t: 'slv', w: s.w == null ? null : s.w * n, concat: true };
+  return { c: Array(n).fill(wrap(s, P.add + 1)).join(' & '), p: P.add, t: 'slv', w: s.w == null ? null : s.w * n, concat: true, open: s.open };
 }
 function unaryH(cx, e, want, k) {
   const same = e.o === '~' || e.o === '-' || e.o === '+';
@@ -227,7 +231,7 @@ function unaryH(cx, e, want, k) {
       if (a.t === 'bool') return { c: `not ${wrap(a, P.misc + 1)}`, p: P.misc, t: 'bool' };
       if (a.t === 'lit') return atom(bitString(a.bits.replace(/[01]/g, b => (b === '1' ? '0' : '1'))), 'lit', { bits: a.bits.replace(/[01]/g, b => (b === '1' ? '0' : '1')), w: a.w });
       if (a.t === 'int') return cannot('~ of an integer', e);
-      return { c: `not ${wrap(a, P.misc + 1)}`, p: P.misc, t: a.t, w: a.w };
+      return { c: `not ${wrap(a, P.misc + 1)}`, p: P.misc, t: a.t, w: a.w, open: a.open };
     case '-': { const n = toNum(a); return n.t === 'int' ? negated(n, a.t === 'lit' ? a.w : 32) : { c: `0 - ${wrap(n, P.add + 1)}`, p: P.add, t: n.t, w: n.w }; }
     case '+': return a;
     case '|': case '~|': { const n = toNum(a); return { c: `${wrap(n, P.rel + 1)} ${e.o === '|' ? '/=' : '='} 0`, p: P.rel, t: 'bool' }; }
@@ -305,7 +309,7 @@ function logicH(e, a, b, want, k) {
   if (n > 1) { if (a.t === 'sl') a = toNum(a); if (b.t === 'sl') b = toNum(b); }
   const x = toSlv(a.t === 'uns' || a.t === 'sgn' ? toSlv(a, n) : a, n), y = toSlv(b.t === 'uns' || b.t === 'sgn' ? toSlv(b, n) : b, n);
   if (x.others || y.others) return cannot('a bitwise operation with a constant whose width is not known', e);
-  return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'slv', w: n, op: o };
+  return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'slv', w: n, op: o, open: x.open && y.open };
 }
 // a positive integer that does not fit a vector of w bits (numeric_std cuts it)
 const big = (r, w, t) => r.t === 'int' && r.v != null && r.v >= 2 ** (t === 'sgn' ? w - 1 : w);
@@ -372,8 +376,8 @@ function callH(cx, e) {
   const args = (e.args || []).map(x => exprH(cx, x));
   switch (e.name) {
     // (an aggregate qualified, signed'(0 => a): a conversion of one is not VHDL, #5853)
-    case '$signed': { const s = toSlv(args[0], args[0].w); return atom(s.others ? `signed'${s.c}` : `signed(${s.c})`, 'sgn', { w: s.w }); }
-    case '$unsigned': { const s = toSlv(args[0], args[0].w); return atom(s.others ? `unsigned'${s.c}` : `unsigned(${s.c})`, 'uns', { w: s.w }); }
+    case '$signed': { const s = toSlv(args[0], args[0].w); return atom(s.others ? `signed'${s.c}` : numeric('signed', s), 'sgn', { w: s.w }); }
+    case '$unsigned': { const s = toSlv(args[0], args[0].w); return atom(s.others ? `unsigned'${s.c}` : numeric('unsigned', s), 'uns', { w: s.w }); }
     case '$time': case '$realtime': return atom('now', 'time');
   }
   const f = cx.func(e.name);

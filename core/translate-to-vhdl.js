@@ -99,7 +99,10 @@ function checkNames(cx, mod) {
   }
 }
 function vhdlName(cx, n) {
-  if (cx.clash.has(n)) return cx.clash.get(n);
+  return cx.clash.get(n) ?? interfaceName(cx, n);
+}
+// a name of a module's interface, its own or its ports' and generics', the same in its entity and in its instances (#9737)
+function interfaceName(cx, n) {
   if (!reservedInVhdl(n)) return n;
   if (!cx.renamed.some(([a]) => a === n)) cx.renamed.push([n, `${n}_v`]);
   return `${n}_v`;
@@ -331,11 +334,11 @@ function instanceConns(cx, it, before) {
   const m = cx.modules.find(x => x.name === it.module);
   const params = (it.params || []).map((p, i) => {
     const n = p.name ?? m?.params.filter(q => !q.local)[i]?.name ?? cannot(`the parameters of '${it.name}' given by position (the module '${it.module}' is not in the project)`, it);
-    return `${n} => ${exprH(cx, p.value).c}`;
+    return `${interfaceName(cx, n)} => ${exprH(cx, p.value).c}`;
   });
   const conns = (it.conns || []).map((c, i) => {
     const n = c.port ?? m?.ports[i]?.name ?? cannot(`the ports of '${it.name}' connected by position (the module '${it.module}' is not in the project)`, it);
-    if (!c.expr) return `${n} => open`;
+    if (!c.expr) return `${interfaceName(cx, n)} => open`;
     const port = m?.ports.find(p => p.name === n);
     let r = exprH(cx, c.expr);
     // (an expression given to an input: a signal of its own; VHDL-93 connects names only)
@@ -345,9 +348,9 @@ function instanceConns(cx, it, before) {
       const T = PT && (PT.t === 'sl' || PT.w != null) ? PT : r.t === 'sl' ? { t: 'sl', w: 1 } : r.w != null ? vecType(r.w) : cannot(`the expression connected to the port '${n}' of '${it.name}' (its width is not known)`, it);
       r = exprH(cx, { op: 'ref', name: intermediate(cx, `${it.name}_${n}`, T.t === 'sl' ? T : vecType(T.w), c.expr, before) });
     }
-    return `${n} => ${r.t === 'lit' || r.t === 'int' ? toType(r, port ? typeOf(cx, port.type) : { t: r.w === 1 ? 'sl' : 'slv', w: r.w }).c : r.c}`;
+    return `${interfaceName(cx, n)} => ${r.t === 'lit' || r.t === 'int' ? toType(r, port ? typeOf(cx, port.type) : { t: r.w === 1 ? 'sl' : 'slv', w: r.w }).c : r.c}`;
   });
-  return [`${cx.vname(it.name)}: entity work.${it.module}`, ...indent([
+  return [`${cx.vname(it.name)}: entity work.${interfaceName(cx, it.module)}`, ...indent([
     ...(params.length ? [`generic map (${params.join(', ')})`] : []),
     `port map (`, ...indent(conns.map((c, i) => c + (i < conns.length - 1 ? ',' : ''))), ');'])];
 }
