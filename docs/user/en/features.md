@@ -503,7 +503,7 @@ tablet's and a computer's (#5121).
 
 *Project ▸ Guided Labs…* opens a step-by-step tutorial on the project, beside its documents: each step says what to
 do, and *Check Step* checks it on the project (a file, a module's ports, Check Syntax with exactly the expected
-warnings, the simulation's values at given times, a drawing's check, a port's pin, a process run on the sources as
+warnings, the simulation's values at given times, a drawing's check, a circuit's too, a port's pin, a process run on the sources as
 they are), ticking it in the Steps panel, or giving its hint and the reasons in the console. Silinx ships "First steps"
 on the gates-fpga example, "A state machine" on traffic, "The clock and the board" on blinky and "Try it on the board" on stopwatch
 (in English and Portuguese); a teacher writes a lab as a `labs/<name>.lab.json` file of a project (*Add Source ▸

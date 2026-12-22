@@ -11,6 +11,7 @@ import { CHECKS, PROCESSES, exactly, expectedBits, pattern } from '../core/labs-
 import { generateFsm } from '../core/fsm-hdl.js';
 import { LABS } from '../core/labs-shipped.js';
 import { EXAMPLE_ORDER } from '../core/examples.js';
+import { halfAdder } from './circuit-helpers.mjs';
 
 const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
 
@@ -323,7 +324,30 @@ test('check drawing: a state diagram, an ASM chart, a truth table, a Petri net a
   const w = await run({ check: 'drawing', path: 'src/ctl.pn.json' }, io);
   assert.ok(w.length >= 1 && w.every(x => x.startsWith('a warning of src/ctl.pn.json: ')), JSON.stringify(w));
   assert.deepEqual(await run({ check: 'drawing', path: 'src/ctl.pn.json', warnings: w.map(x => x.replace('a warning of src/ctl.pn.json: ', '')) }, io), []);
-  assert.deepEqual(CHECKS.drawing.problems({ check: 'drawing', path: 'src/top.sch.json' }), ['"path": an ASM chart, a state diagram, a truth table or a Petri net (.asm.json, .fsm.json, .bool.json, .pn.json)']);
+  assert.deepEqual(CHECKS.drawing.problems({ check: 'drawing', path: 'src/top.sch.json' }), ['"path": an ASM chart, a state diagram, a truth table, a Petri net or a circuit (.asm.json, .fsm.json, .bool.json, .pn.json, .circ.json)']);
+});
+
+test('#3901 check drawing: a circuit as Check Circuit checks it, its errors, exactly its warnings, its chips of the project\'s modules', async () => {
+  const at = 'bench/bench.circ.json', edited = f => exampleIo('gates-circuit', { [at]: t => { const m = JSON.parse(t); f(m); return JSON.stringify(m); } });
+  assert.deepEqual(await run({ check: 'drawing', path: at }, exampleIo('gates-circuit')), []);
+  // each -circuit example that holds a circuit: no error, no warning
+  for (const [ex, f] of [['blinky-circuit', at], ['breadboard-circuit', at], ['stopwatch-circuit', at], ['lock-circuit', 'src/sync.circ.json']]) assert.deepEqual(await run({ check: 'drawing', path: f }, exampleIo(ex)), [], ex);
+  const half = f => { const m = halfAdder(); f?.(m); return exampleIo('gates-circuit', { 'src/half_adder.circ.json': JSON.stringify(m) }); };
+  const check = (warnings, io) => run({ check: 'drawing', path: 'src/half_adder.circ.json', ...(warnings ? { warnings } : {}) }, io);
+  assert.deepEqual(await check(null, half()), []);
+  // b's wire to the AND gone: its input floats, a warning; expected, passed; one expected that is not there
+  const open = half(m => { m.wires = m.wires.filter(w => w.id !== 'wb2'); }), WARN = 'U2 pin 2 (1B) is floating: a 74LS input reads high';
+  assert.deepEqual(await check(null, open), [`a warning of src/half_adder.circ.json: ${WARN}`]);
+  assert.deepEqual(await check([WARN], open), []);
+  assert.deepEqual(await check([WARN], half()), [`no warning of src/half_adder.circ.json like '${WARN}'`]);
+  // an error: the 7486 without its GND
+  assert.deepEqual(await check(null, half(m => { m.wires = m.wires.filter(w => w.id !== 'wg1'); })), ['src/half_adder.circ.json: U1 (7486) is not powered: its GND (pin 7) is not on the supply\'s −']);
+  // a chip of a module the project has not
+  assert.deepEqual(await run({ check: 'drawing', path: at }, edited(m => { m.parts.push({ id: 'X1', type: 'module:nothing', x: 100, y: 100 }); })), ['bench/bench.circ.json: X1: no part \'module:nothing\' in the library']);
+  // one of a module it has: a part as any other
+  const INV = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity inv1 is port (a : in std_logic; y : out std_logic); end entity;\narchitecture rtl of inv1 is begin\n  y <= not a;\nend architecture;\n';
+  const chip = exampleIo('gates-circuit', { 'src/inv1.vhd': INV, [at]: t => { const m = JSON.parse(t); m.parts.push({ id: 'X1', type: 'module:inv1', x: 100, y: 100 }); return JSON.stringify(m); } }, { files: [{ path: 'src/inv1.vhd', lang: 'vhdl', role: 'design' }] });
+  assert.deepEqual(await run({ check: 'drawing', path: at }, chip), []);
 });
 
 test('check pins: a port or a bus\'s bit on its pin, in the project\'s constraints (case and the bit\'s brackets as written)', async () => {

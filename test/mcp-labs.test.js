@@ -194,3 +194,20 @@ test('#3526 a lab\'s simulate check: bounded through the MCP\'s lab, at_ns past 
   assert.equal(v.text, ['ERROR: labs/fast.lab.json: step 1, check 1 (simulate): "values": "at_ns" from 0 to 1000000 ns',
     'The lab labs/fast.lab.json has 1 problem(s): Project ▸ Guided Labs… leaves it out until they are fixed.'].join('\n'));
 });
+
+test('#3901 lab: a step that checks a circuit, its reasons Check Circuit\'s (check_drawing\'s), its warning expected or not', async () => {
+  const P = await import('../server/projects.js'), { halfAdder } = await import('./circuit-helpers.mjs');
+  await ok('new_project', { name: 'ch', start: 'circuit' });
+  const file = 'src/half_adder.circ.json', step = (id, extra = {}) => ({ id, title: id, text: 'T', checks: [{ check: 'drawing', path: file, ...extra }] });
+  const WARN = 'U2 pin 2 (1B) is floating: a 74LS input reads high';
+  await P.writeFile('ch', 'labs/adder.lab.json', JSON.stringify({ silinxLab: 1, id: 'adder', title: 'Half adder', steps: [step('clean'), step('open', { warnings: [WARN] })] }));
+  const m = halfAdder(), open = { ...m, wires: m.wires.filter(w => w.id !== 'wb2') };
+  const check = async id => { const r = await ok('lab', { project: 'ch', action: 'check', lab: 'adder', step: id }); return r.data.ok ? true : r.data.results.flatMap(x => x.reasons); };
+  await P.writeFile('ch', file, JSON.stringify(m));
+  assert.equal(await check('clean'), true);
+  assert.deepEqual(await check('open'), [`no warning of ${file} like '${WARN}'`]);
+  await P.writeFile('ch', file, JSON.stringify(open));
+  assert.deepEqual((await ok('check_drawing', { project: 'ch', file })).data.warnings.map(w => w.message), [WARN]);
+  assert.deepEqual(await check('clean'), [`a warning of ${file}: ${WARN}`]);
+  assert.equal(await check('open'), true);
+});

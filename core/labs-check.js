@@ -121,13 +121,17 @@ export const PROCESSES = {
   bitstream: { label: 'Generate Programming File', marks: ['synth', 'translate', 'map', 'par', 'bitgen'], ran: s => s.bitstream, warns: ['synthesis', 'map', 'par'] },
 };
 // a drawing's check, as its editor's (the MCP server's check_drawing, server/mcp-check.js; a truth table's as its
-// editor's too): the messages of an ASM chart, a state diagram, a truth table, a Petri net ({ severity, message })
+// editor's too): the messages of an ASM chart, a state diagram, a truth table, a Petri net, a circuit ({ severity, message })
 const DRAWINGS = [
   { re: /\.asm\.json$/i, check: async m => (await import('./asm.js')).validate(m) },
   { re: /\.fsm\.json$/i, check: async m => (await import('./fsm.js')).validateFsm(m) },
   { re: /\.bool\.json$/i, check: async m => (await import('./logic.js')).validateTable(m) },
   { re: /\.pn\.json$/i, check: async m => (await import('./petri-analysis.js')).checkPetri(m) },
+  // (a circuit's with its project's parts and modules, #3901)
+  { re: /\.circ\.json$/i, check: async (m, io, at) => (await import('./circuit-check-project.js')).checkProjectCircuit(ioStore(io), '', at, m) },
 ];
+// the project read through `io` as a store of core's modules (its drawings' HDL, a view's, is made again by them)
+const ioStore = io => ({ readProject: () => io.project(), fileTree: () => io.files(), readFile: async (n, p) => io.read(p), readSources: async () => (await io.sources(true)).filter(s => !/\.json$/i.test(s.path)) });
 // a port's bit as the constraints name it: led<3> (led(3), led[3] written as VHDL or Verilog do)
 const netName = p => String(p).trim().replace(/[([](\d+)[)\]]$/, '<$1>');
 
@@ -222,17 +226,17 @@ export const CHECKS = {
       return out;
     },
   },
-  // a drawing (an ASM chart, a state diagram, a truth table, a Petri net) its editor's check passes, with exactly these
+  // a drawing (an ASM chart, a state diagram, a truth table, a Petri net, a circuit) its editor's check passes, with exactly these
   // warnings (none when not given)
   drawing: {
-    problems: c => [...(str(c.path) && DRAWINGS.some(k => k.re.test(c.path)) ? [] : ['"path": an ASM chart, a state diagram, a truth table or a Petri net (.asm.json, .fsm.json, .bool.json, .pn.json)']),
+    problems: c => [...(str(c.path) && DRAWINGS.some(k => k.re.test(c.path)) ? [] : ['"path": an ASM chart, a state diagram, a truth table, a Petri net or a circuit (.asm.json, .fsm.json, .bool.json, .pn.json, .circ.json)']),
       ...patternProblems('warnings', c.warnings)],
     async run(c, io) {
       const at = await labFile(io, c.path);
       if (!at) return [`the project has no file ${c.path}`];
       let m;
       try { m = JSON.parse(await io.read(at)); } catch { return [`${c.path} is not a drawing Silinx reads`]; }
-      const diags = await DRAWINGS.find(k => k.re.test(c.path)).check(m);
+      const diags = await DRAWINGS.find(k => k.re.test(c.path)).check(m, io, at);
       const errs = diags.filter(d => d.severity === 'error');
       if (errs.length) return errs.slice(0, 3).map(d => `${c.path}: ${d.message}`);
       return exactly(diags.filter(d => d.severity === 'warning').map(d => d.message), c.warnings || [], `warning of ${c.path}`);

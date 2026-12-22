@@ -50,18 +50,7 @@ async function isBench(name, file) {
 
 // the signals at a single device's bench's board or chip (#8070, core/bench-signals.js): { signals, lines }, or null (not its
 // bench, no device on it)
-async function benchSignals(name, file, m) {
-  const { singleBenchSystem } = await import('../core/project-bench-model.js');
-  const { normalizeCircuit } = await import('../core/circuit.js');
-  const c = normalizeCircuit(m), sys = singleBenchSystem(await readProject(name), c, file);
-  if (!sys) return null;
-  const { withNodePins } = await import('../core/bench-constraints.js');
-  const { constraintsTexts } = await import('./bench-constraints.js');
-  const { partSignals, signalLines } = await import('../core/bench-signals.js');
-  const P = await import('./projects.js');
-  const tried = withNodePins(sys, await constraintsTexts(name, sys, await P.fileTree(name))).system, signals = partSignals(tried, c);
-  return { signals, lines: signalLines(c, signals), sys: tried, circuit: c };
-}
+const benchSignals = async (name, file, m) => (await import('../core/circuit-check-project.js')).benchSignalsOf(await import('./projects.js'), name, file, m);
 
 export const CHECK_TOOLS = [
   {
