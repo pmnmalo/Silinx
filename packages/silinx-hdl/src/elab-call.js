@@ -8,7 +8,7 @@ import {
 } from './elaborate.js';
 import { SimError } from './interp.js';
 import * as V from './values.js';
-import { bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
+import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -345,6 +345,10 @@ export function paramDefault(E, entry, k, self, loc) {
   return { op: 'bound', node: bindExpr({ ...entry.E, sc, fb: E.fb, inProcess: E.inProcess }, d, null, p.loc ?? loc) };
 }
 
+// an actual (n: a bound) of a string parameter: a literal of std_logic characters is its text (#9637)
+export const textActual = (E, n, a, pt, loc) => (pt?.kind === 'string' || (pt?.kind === 'named' && stdTypeName(pt.name)?.kind === 'string')
+  ? asText(E, n, a, loc) : n);
+
 export function bindCall(E, entry, rawArgs, name, loc) {
   if (entry.method) return svClasses(ElabError, loc).callNode(E, bindExpr(E, { op: 'ref', name: 'this' }, null, loc), entry.mname, rawArgs, loc, false);   // (a class's method in another: this's, #8804)
   entry = pickOverload(E, entry, rawArgs, loc);
@@ -368,7 +372,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
     // a std_logic string literal (kept as a string in report messages) for a vector parameter
     const pt = decl.params[k].type;
     if (E.lang === 'vhdl' && n.k === 'str' && pt && (pt.kind === 'logic' || (pt.kind === 'named' && stdTypeName(pt.name)?.kind === 'logic'))) return strAsLogic(n, { t: { kind: 'logic' } });
-    return n;
+    return textActual(E, n, a, pt, loc);
   });
   checkCallNesting(E, loc);
   const fn = boundFunction(entry, args, loc);
