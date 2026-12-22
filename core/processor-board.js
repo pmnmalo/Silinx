@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A single device project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano), the Explorer
 // 16/32 (PIC24), a Raspberry Pi Pico (W), an ESP32 or a BBC micro:bit (#6646), its firmware built, emulated and programmed as a System's node is
-// (core/system-*.js), with nothing else in the project. Its System that one microcontroller node, read from its bench
+// (core/bench-*.js), with nothing else in the project. Its System that one microcontroller node, read from its bench
 // (bench.circ.json, holding the board's part alone till Add Bench, #6539; no System document since #7735: the machinery's,
 // Implement's Build and Program, Emulate Node, the MCP's simulate, read it there) with its board named in silinx.json's
 // `board`, which no other multi-device project has (theirs is null): that makes it a single device project (its bench
