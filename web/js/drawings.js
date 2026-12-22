@@ -870,11 +870,11 @@ export async function convertToSchematic(mod) {
   if (!await saveAll()) return;
   const { convertModuleToSchematic, writeConversion } = await import('/core/hdl-to-sch.js');
   try {
-    const elk = window.ELK ? new window.ELK() : null;
+    const layout = await (await import('./elk.js')).elkLayout();
     // (the drawn sources without an HDL file of their own too: modules of the project, #177)
     const sources = designState.sources.filter(s => s.lang === 'vhdl' || s.lang === 'verilog')
       .map(s => ({ ...s, role: S.project.files.find(f => f.path === s.path)?.role || s.role || 'design' }));
-    const r = await convertModuleToSchematic({ sources, module: info.name, layout: elk ? g => elk.layout(g) : undefined, exists: p => (filesState.diskTree || filesState.fileTree || []).includes(p) });
+    const r = await convertModuleToSchematic({ sources, module: info.name, layout, exists: p => (filesState.diskTree || filesState.fileTree || []).includes(p) });
     const target = r.schPath;
     if (filesState.fileTree.includes(target) && !await confirmDlg('Convert to Schematic', `${target} already exists. Overwrite it?`)) return;
     const doc = withProjectStandard(S.project, { ...r.doc });

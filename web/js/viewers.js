@@ -158,7 +158,7 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
   const sources = Object.fromEntries(srcs.map(x => [x.path, x.text]));
   // the names as written in the sources (VHDL is lower-cased by the elaborator, #131), the primitives' too (LUT4, FDRE)
   const modules = modulesFromLibrary(lib, { sources: Object.fromEntries(all.map(x => [x.path, x.text])), asWritten: true });
-  const elk = window.ELK ? new window.ELK() : null;
+  const layout = await (await import('./elk.js')).elkLayout();
   const id = `${netlist ? 'tech' : 'rtl'}:${mod}`;
   const existing = findDoc(id);
   if (existing) await closeDoc(existing);
@@ -184,7 +184,7 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
         want = inst;
         const info = moduleInfo(inst.module);
         try {
-          const doc = await schematicFromHdl(inst, { sources, modules, layout: elk ? g => elk.layout(g) : undefined, lang: info?.lang || 'vhdl' });
+          const doc = await schematicFromHdl(inst, { sources, modules, layout, lang: info?.lang || 'vhdl' });
           if (want !== inst || docRef.closed) return;
           cur = inst;
           if (!ed) {

@@ -7,7 +7,7 @@ import { api } from './api.js';
 import { logError } from './console.js';
 
 const circModel = async (path) => { const d = findDoc(`circ:${path}`); if (d?.circuitEditor) { await flushDoc(d); return d.circuitEditor.getModel(); } return JSON.parse(await api.readFile(S.project.name, path)); };
-const schematicOf = async (model) => (await import('/core/circuit-sch.js')).circuitSchematic(model, { layout: window.ELK ? (g) => new window.ELK().layout(g) : undefined });
+const schematicOf = async (model) => (await import('/core/circuit-sch.js')).circuitSchematic(model, { layout: await (await import('./elk.js')).elkLayout() });
 
 export async function openCircuitSchematic(path) {
   const id = `circsch:${path}`;

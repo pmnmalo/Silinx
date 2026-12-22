@@ -62,6 +62,17 @@ export async function eagerSize({ root = ROOT } = {}) {
   };
 }
 
+/** The scripts index.html loads by itself, besides the app's module (#9577: ELK was one, 1.6 MB of every start that the
+ *  measure of the modules did not see): [{ src, bytes }]. */
+export function pageScripts({ root = ROOT } = {}) {
+  const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  return [...html.matchAll(/<script\b[^>]*?\bsrc\s*=\s*["']?([^"'\s>]+)/gi)].map(m => m[1]).filter(src => `web${src}` !== ENTRY).map(src => {
+    const file = src.startsWith('/vendor/elk/') ? `node_modules/elkjs/lib/${src.slice('/vendor/elk/'.length)}` : src.startsWith('/vendor/npm/') ? `node_modules/${src.slice('/vendor/npm/'.length)}`
+      : /^\/(core|packages)\//.test(src) ? src.slice(1) : `web${src}`;
+    return { src, bytes: fs.statSync(path.join(root, file)).size };
+  });
+}
+
 // the measure: { modules, sourceBytes, eagerBytes, eagerGzip, totalBytes, chunks, eagerChunks, graph }; root: the
 // repository's (a test's tree of its own, #6396)
 export async function bootSize({ root = ROOT } = {}) {
@@ -92,7 +103,7 @@ export async function bootSize({ root = ROOT } = {}) {
   return {
     modules: seen.size, sourceBytes, ...eager,
     totalBytes: js.reduce((s, o) => s + outputs[o].bytes, 0),
-    chunks: js.length, eagerChunks: chunks.size, graph, metafile: res.metafile,
+    chunks: js.length, eagerChunks: chunks.size, scripts: pageScripts({ root }), graph, metafile: res.metafile,
   };
 }
 
@@ -108,6 +119,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const r = await bootSize();
   console.log(`static closure of ${ENTRY}: ${r.modules} modules, ${kib(r.sourceBytes)} of source`);
   console.log(`eager bundle: ${kib(r.eagerBytes)} minified, ${kib(r.eagerGzip)} gzip (${r.eagerChunks} of ${r.chunks} chunks); whole bundle ${kib(r.totalBytes)}`);
+  for (const s of r.scripts) console.log(`index.html's own script: ${kib(s.bytes)}  ${s.src}`);
   const w = process.argv.indexOf('--why');
   if (w > 0) {
     const target = path.relative(ROOT, path.resolve(process.argv[w + 1])).split(path.sep).join('/');
