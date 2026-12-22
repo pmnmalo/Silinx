@@ -680,6 +680,43 @@ The per-cone choice beats both whole flows on four of the eleven EPFL circuits: 
 
 Most windows are proved infeasible: the solver shows that no network with one LUT fewer exists, so `&satlut` has already left 4-LUT windows locally optimal. The gains are 0–2%, except where the mapping leaves local slack (adder 7.5%, LEKU-CB 7.4%, cavlc 5.3%, int2float 4.7%). They do not close the gap to the records: those need windows of tens of LUTs and hours of SAT [@reichl2024eslim]. LEKU-CB gains 7.4% (94 to 87 LUTs, 1.24× its bound instead of 1.34×): the collapsed mapping leaves slack there. Each flow of the first mapping runs under a 600 s limit, and a flow that passes it is skipped (#7472): without the limit, collapsing LEKO(G1296) ran for a day. LEKU-CD' (25 separate parts) was not run.
 
+**Large windows, decomposition and strategies by size (2026, this study, #8180, #9250).** Two larger moves were then tried on the same mapped netlists. The first keeps the search of #7336 but gives it windows of up to 6 LUTs, 10 inputs and 3 outputs, each root's largest only, and lowers the count as long as a smaller network is found. It also uses don't-cares: when a window's inputs depend on at most 16 primary inputs, every pattern of those is evaluated, and the window is free on the patterns that never reach it. The second (`scripts/lut-decompose.mjs`) forgets the mapped structure and rebuilds the function from its truth tables by Ashenhurst–Curtis decomposition. It chooses at most K inputs to encode, counts the distinct columns they leave, and codes them in as few LUTs as it can, over many random restarts. Truth tables limit it to a few inputs, so the strategy depends on the circuit's size: one of at most 16 inputs is decomposed whole; in a larger one only the outputs with small cones (at most 14 inputs) are, and kept only when the whole circuit shrinks. The large windows follow in both cases, with 1800 s and 5 s per search. Yosys's SAT proves every changed circuit equal to its start. For the EPFL suite in 6-LUTs:
+
+| Circuit | Record | Mapped | Small windows (#7336) | Large windows (#8180) | By size (#9250) |
+|---|---|---|---|---|---|
+| ctrl | 25 | 28 | 28 | 28 | 28 |
+| int2float | 17 | 43 | 41 | 41 | 31 |
+| cavlc | 46 | 114 | 108 | 110 | 69 |
+| dec | 264 | 287 | 287 | 287 | 287 |
+| router | 18 | 33 | 33 | 33 | 33 |
+| priority | 86 | 137 | 137 | 137 | 137 |
+| i2c | 173 | 278 | 273 | 277 | 274 |
+| adder | 129 | 200 | 185 | 185 | 185 |
+| bar | 512 | 512 | 512 | 512 | 512 |
+| arbiter | 259 | 1392 | 1385 | 1390 | 1390 |
+| mem_ctrl | 1669 | 9764 | 9764 | 9764 | 9764 |
+
+Decomposition is what works on the two circuits with few inputs and slack: int2float loses 28% of its LUTs and cavlc 39%, most of it before any window. They still sit 1.8× and 1.5× above their records. Beyond 16 inputs it finds almost nothing. Larger windows are not better by themselves: each takes longer to search, so within the same time fewer are tried, and on cavlc and i2c the small windows end lower. On LEKO and LEKU-CB in 4-LUTs, where the decomposition gains nothing and the windows do all the work, the result is mixed in the same way: 1112 LUTs instead of 1140 on G216, 122 instead of 124 on G36 and 557 instead of 558 on G125, the same 72 on G25 and 87 on LEKU-CB, but 3835 instead of 3813 on G625 and 9244 instead of 9219 on G1296, where the time runs out. The searches are limited by wall-clock time on a machine shared with other work, so another run may differ by a few LUTs. The solver also hung twice, idle, and is now stopped past its time: arbiter's run with large windows alone was lost that way, and its figure is the run by size's, where the windows alone gained.
+
+The same strategies were run on Silinx's twelve example designs, mapped by Yosys to 4-LUTs with carry chains (`scripts/lut-decompose-examples.mjs`, `synth_ice40`). The logic between registers, memories and carries is optimized, with cones of at most 10 inputs and 300 s of windows; the LUTs that read a carry are left alone:
+
+| Example | LUTs | Saved | Gain | Logic levels |
+|---|---|---|---|---|
+| gates | 1 | 0 | 0% | 1 → 1 |
+| traffic | 150 | 1 | 0.7% | 7 → 10 |
+| blinky | 158 | 1 | 0.6% | 4 → 5 |
+| lock | 241 | 2 | 0.8% | 5 → 5 |
+| uart | 198 | 4 | 2.0% | 4 → 7 |
+| isqrt | 97 | 2 | 2.1% | 4 → 5 |
+| stopwatch | 758 | 1 | 0.1% | 7 → 7 |
+| vga | 149 | 2 | 1.3% | 4 → 4 |
+| clock | 323 | 10 | 3.1% | 8 → 9 |
+| pong | 492 | 6 | 1.2% | 8 → 8 |
+| micro80 | 459 | 0 | 0% | 7 → 7 |
+| selftest | 199 | 7 | 3.5% | 6 → 7 |
+
+Together they lose 36 of 3225 LUTs, 1.1%, for about five minutes a design (31 on stopwatch), and six of the twelve end with more logic levels, which the search does not count. Decomposing the cones one by one helps little because they share logic: in traffic, one decoder serves twelve cones, and rebuilding each alone duplicates it. The mapping of real course designs is thus close to what these methods can reach, and they are not part of Silinx's synthesis.
+
 **Lower bounds on LUT count (2026, this study, #7478).** The gaps above are against best-known results, not against the optimum. `scripts/lut-bound.mjs` gives a proved lower bound instead, from three counting arguments. First, every distinct output function that is not trivial needs a LUT of its own, since one LUT computes one function. Second, an output that depends on n inputs needs ⌈(n−1)/(K−1)⌉ K-LUTs. Third, L LUTs have at most K·L input pins, and every input of the support U is read, as is every LUT except the m outputs' ones, so L ≥ ⌈(|U|−m)/(K−1)⌉. The facts they use are proved by simulation, never assumed: a dependence by two vectors one input apart, a difference by one vector. The simulation is exhaustive up to 16 inputs and uses 1024 random vectors beyond, so a fact the vectors miss is left out and the bound can only fall. All of the EPFL suite takes 8 s:
 
 | Circuit | Inputs | Outputs | Bound | Best known | Best / bound |
@@ -707,7 +744,7 @@ The bound proves two EPFL records optimal, adder's and ctrl's: each needs one LU
 
 1. **No lower bounds on realistic designs.** All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x%". Counting bounds (#7478) already prove two EPFL records optimal (adder, ctrl) and dec's within 3%, but sit 2.8–7.6× below LEKO's known optima.
 2. **LEKU's structural gap is still open.** The rerun above (2026) shows the 2007 gaps on current tools: 2–3% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound. Choosing collapsing or rewriting per group of cones (#6624) gains up to 19% on EPFL circuits where neither whole flow fits, but leaves the gap to exact resynthesis (1.0–5.4× on the EPFL suite) and LEKU-CB's (1.34×) open; exact resynthesis of windows of up to 4 LUTs (#7336) gains 0–7.5% and leaves it open too.
-3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim]. On mapped netlists, 4-LUT windows are already locally optimal after `&satlut` (#7336). The gain lies in much larger windows, where the encodings above stop scaling.
+3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim]. On mapped netlists, 4-LUT windows are already locally optimal after `&satlut` (#7336). Windows of 6 LUTs and 10 inputs with don't-cares (#8180) gain a little more on some circuits and less on others, their searches being slower. Rebuilding a function from its truth table (#9250) takes 28–39% off two small EPFL circuits, but does not reach beyond 16 inputs. The remaining gain lies in much larger windows, where the encodings above stop scaling.
 4. **Delay and routing gaps are unmeasured.** Ling et al. excluded timing (p. 427) [@ling2005optimality]. The exact-delay result covers gate delay without interconnect [@amaru2017enabling]. WireMap shows that mapping choices change wirelength by 8.5% (p. 1) [@jang2009wiremap], but no study bounds the delay gap after place and route.
 5. **No common reference for recipe search.** Learned and bandit methods report against different baselines (`resyn2`, expert scripts, default flows) on different suites [@hosny2020drills; @grosnit2022boils; @neto2023flowtune]. There is no "optimal recipe" reference for any benchmark.
 6. **FPGA primitives are missing from optimality studies.** LEKO and LEKU target plain 4-LUTs (pp. 231, 236) [@cong2007optimality]. Carry chains, fracturable LUTs and DSPs are absent from every optimality study in the corpus searched (Appendix A).
@@ -717,7 +754,7 @@ The bound proves two EPFL records optimal, adder's and ctrl's: each needs one LU
 Silinx's open flow (Yosys WASM, ABC LUT mapping, then pack, place and route) uses exactly the heuristic stack above: ABC rewriting, priority-cut mapping with area recovery, and a fixed script [@yosyshq2026yosys; @mishchenko2007priority]. Its target, the Spartan-3E LUT4, matches the K=4 of LEKO/LEKU (pp. 231, 236) [@cong2007optimality]. That makes two cheap, rigorous measurements possible:
 
 - **The mapping gap.** Measured (§3.4): Silinx's scripts are 6–23% above LEKO's optima, where `&satlut` reaches 3% on the G5 family; that is the slack a SAT area-recovery pass could take.
-- **Local slack on the course examples.** Run windowed SAT re-mapping (`&satlut`) or eSLIM-style exact resynthesis [@schmitt2018sat; @reichl2024eslim]; K=4 keeps exact windows tractable.
+- **Local slack on the course examples.** Measured (§3.4, #9250): eSLIM-style exact resynthesis [@reichl2024eslim] and decomposition in 4-LUTs take 1.1% off the twelve examples, often at the cost of logic levels.
 
 The existing comparison with XST measures a gap against a commercial flow, not against an optimum.
 
