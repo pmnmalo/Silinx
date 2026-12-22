@@ -4,13 +4,14 @@
 // (core/zynq-ps-load.js psLoadPlan) and refused by the same check before anything is written (planRefusal): its only
 // writes are ps7_init's registers of the SLCR and the plan's segments in the OCM, as binary files beside it.
 //
-// The board's USB-JTAG is a Digilent FT2232H (the Zybo Z7's, the Arty Z7's): its channel A with openFPGALoader's
-// digilent pins (core/ftdi-jtag.js CABLES.digilent: low byte 0xE8 / 0xEB, high byte 0x00 / 0x60, OpenOCD's
-// interface/ftdi/digilent-hs1.cfg). The chip is OpenOCD's own target/zynq_7000.cfg (the DAP and the PL's TAP; CPU 0
+// The board's USB-JTAG is an FT2232H, its channel A with its cable's pins as openFPGALoader sets them (core/ftdi-jtag.js
+// CABLES, the board's programmer's `webusb`): Digilent's on the Zybo Z7 and the Arty Z7 (low byte 0xE8 / 0xEB, high byte
+// 0x00 / 0x60, OpenOCD's interface/ftdi/digilent-hs1.cfg), the generic ft2232's on the PYNQ-Z1 (#4692). The chip is OpenOCD's own target/zynq_7000.cfg (the DAP and the PL's TAP; CPU 0
 // zynq.cpu0). The steps are the engine's: CPU 0 halted, its MMU and caches off and its instruction cache and branch
 // predictor invalidated, ps7_init (mww, mmw, a poll of PLL_STATUS's locks), the segments loaded and verified, the CPSR
 // the Supervisor mode with its interrupts off, CPU 0 resumed at the entry, OpenOCD shut down. Isomorphic module.
 import { planRefusal } from './zynq-ps-load.js';
+import { CABLES } from './ftdi-jtag.js';
 
 /** OpenOCD's JTAG clock (kHz): well under the Zynq DAP's and the FT2232H's limits. */
 export const OPENOCD_KHZ = 6000;
@@ -25,22 +26,25 @@ export function blockBytes(words) {
 
 /**
  * OpenOCD's script of a load: { tcl, files: [{ name, bytes }] (the segments' binary files, beside it) } or { error }
- * (planRefusal's reason, before anything is written). `pollTries`: a PLL lock's reads at most.
+ * (planRefusal's reason, before anything is written). `pollTries`: a PLL lock's reads at most; `cable`: the
+ * board's USB-JTAG, one of CABLES.
  */
-export function psOpenocdScript(plan, { pollTries = 100, khz = OPENOCD_KHZ } = {}) {
+export function psOpenocdScript(plan, { pollTries = 100, khz = OPENOCD_KHZ, cable = 'digilent' } = {}) {
   const why = planRefusal(plan);
   if (why) return { error: `the PS program is not loaded: ${why}` };
   const files = plan.blocks.map((b, i) => ({ name: `ps-${i}.bin`, addr: b.addr, bytes: blockBytes(b.words) }));
   const op = (o) => (o.op === 'write' ? `mww ${hex(o.addr)} ${hex(o.value)}`
     : o.op === 'mask' ? `mmw ${hex(o.addr)} ${hex(o.value & o.mask)} ${hex(o.mask)}`
       : `silinx_poll ${hex(o.addr)} ${hex(o.mask)} ${o.reg}`);
+  // (ftdi layout_init: the pins' levels, then their directions, the high byte first)
+  const { low, high } = CABLES[cable], pair = (i) => `0x${((high[i] << 8) | low[i]).toString(16).padStart(4, '0')}`;
   const tcl = [
     '# Silinx: a Zynq\'s PS program loaded over JTAG and started (#4687), from its checked plan',
-    '# the board\'s Digilent USB-JTAG (an FT2232H, channel A)',
+    `# the board's ${cable === 'digilent' ? 'Digilent ' : ''}USB-JTAG (an FT2232H, channel A)`,
     'adapter driver ftdi',
     'ftdi vid_pid 0x0403 0x6010',
     'ftdi channel 0',
-    'ftdi layout_init 0x00e8 0x60eb',
+    `ftdi layout_init ${pair(0)} ${pair(1)}`,
     'reset_config none',
     'transport select jtag',
     `adapter speed ${khz}`,

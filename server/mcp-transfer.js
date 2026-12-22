@@ -114,7 +114,7 @@ async function psRefusal(name, pj, at, Z) {
   const [{ projectDeviceInfo }, { benchFileOf }] = await Promise.all([import('../core/project-device-info.js'), import('../core/bench-doc.js')]);
   const tree = await P.fileTree(name), doc = benchFileOf(tree);
   const n = projectDeviceInfo(pj, { files: tree, texts: await benchTexts(name, tree, doc) }).nodes.find(x => x.id === at);
-  return Z.psOfBoard(n?.board, n?.variant) ? null : `${at} has no PS: a Zynq board's (the Zybo Z7, the Arty Z7)`;
+  return Z.psOfBoard(n?.board, n?.variant) ? null : `${at} has no PS: a Zynq board's (${Z.zynqBoardsSaid()})`;
 }
 
 export const TRANSFER_TOOLS = [

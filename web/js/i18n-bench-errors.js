@@ -4,7 +4,7 @@
 // are the tail of a console line ("cannot open src/top.sys.json: …", "ERROR: Simulate Bench: …", "top: …"), each
 // translated by its own pattern here. Merged into the dictionary of i18n.js.
 import { t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
-import { reasons } from './i18n-bench.js';
+import { reasons, theBoards } from './i18n-bench.js';
 
 // a node's kind, an interface's kind (core/bench-layout.js KIND_TEXT, core/bench-edit.js kindText)
 const KIND = { 'an FPGA node': 'um nó FPGA', 'a design node': 'um nó de projeto', 'a microcontroller node': 'um nó microcontrolador', 'a terminal node': 'um nó terminal',
@@ -142,7 +142,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): the (.+)'s firmware is (.+), not (.+)$/, "$1: o firmware da $2 é $3, não $4"],
   [/^([A-Za-z]\w*): the (.+) has no Python firmware to choose$/, '$1: a $2 não tem firmware Python para escolher'],
   [/^([A-Za-z]\w*): its SPI clock is a frequency from 1 Hz to 100 MHz, not '(.*)'$/, "$1: o seu relógio SPI é uma frequência de 1 Hz a 100 MHz, não '$2'"],
-  [/^([A-Za-z]\w*): a PS UART is a Zynq board's FPGA node's \(the Zybo Z7, the Arty Z7\)$/, '$1: uma UART do PS é de um nó FPGA de uma placa Zynq (a Zybo Z7, a Arty Z7)'],
+  [/^([A-Za-z]\w*): a PS UART is a Zynq board's FPGA node's \((the [^()]+)\)$/, (m, id, bs) => `${id}: uma UART do PS é de um nó FPGA de uma placa Zynq (${theBoards(bs)})`],
   [/^([A-Za-z]\w*): a PS interface is a UART \(its PS's UART(\d+)\)$/, '$1: uma interface do PS é uma UART (a UART$2 do seu PS)'],
   [/^([A-Za-z]\w*): a PS UART's pins are its board's MIO (\d+) \(TX\) and (\d+) \(RX\), not tx and rx ports$/,
     '$1: os pinos de uma UART do PS são os MIO $2 (TX) e $3 (RX) da sua placa, não portos tx e rx'],

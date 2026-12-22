@@ -8,6 +8,10 @@
 // - the Digilent Arty Z7 (-20: XC7Z020, -10: XC7Z010; CLG400), a Zynq-7000, its programmable logic only (#4682): its 125 MHz
 //   clock (from the Ethernet PHY), 4 LEDs, 2 RGB LEDs, 2 switches, 4 buttons, the Pmods JA and JB and the shield header's
 //   IO0..IO13 (the Z7-20's other shield pins, on its bank 13, left out); its USB-UART the PS's (MIO).
+// - the Digilent PYNQ-Z1 (Rev. C; XC7Z020-1, CLG400; #4692), the Arty Z7-20's twin: its parts on the same pins, by its own
+//   master XDC (PYNQ-Z1_C.xdc, as Xilinx's QNN-MO-PYNQ has it, BSD-3-Clause) and its processing system by the PYNQ base
+//   design's (Xilinx/PYNQ v3.0.1, boards/Pynq-Z1/base/base.tcl, BSD-3-Clause); its microphone, its audio output and the
+//   shield's IO26..IO41 not resources here.
 // - RealDigital's Boolean Board (XC7S50-1, CSGA324; #6643), a Spartan-7, its pins from RealDigital's Boolean XDC: its 100 MHz
 //   oscillator, 16 LEDs, 16 switches, 4 buttons, 2 RGB LEDs, two 4-digit displays (DISP1: D0, DISP2: D1; common anode, all
 //   active low), the USB-UART; its Pmods JA..JD from its schematic (the XDC has none), each pair's P then N;
@@ -155,6 +159,42 @@ const ARTY_Z7 = {
   ],
 };
 
+const PYNQ_Z1 = {
+  id: 'pynq-z1',
+  name: 'Digilent PYNQ-Z1',
+  vendor: 'Digilent',
+  device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' },
+  deviceNotes: 'The PYNQ-Z1 (Rev. C): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG; no DDR, no boot image, no PYNQ Linux). Its USB-UART and its QSPI flash are the PS\'s.',
+  // (the Arty Z7's chain, the ARM DAP then the PL's TAP)
+  jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z020', role: 'fpga' }],
+  // its processing system, as the PYNQ base design's: a 50 MHz PS_CLK, the CPU at 650 MHz, the USB-UART on UART0 (MIO 14
+  // RX, 15 TX, bank 500 at 3.3 V), FCLK0 at 100 MHz; the PLLs' FDIVs its ps7_init's (test/zynq-ps7.test.js)
+  ps: { clkHz: 50e6, armFdiv: 26, cpuDiv: 2, ioFdiv: 32, uart: { id: 0, rx: 14, tx: 15, io: 'LVCMOS33', refHz: 100e6 }, fclk0Hz: 100e6, gpio: [] },
+  flash: { type: 'spi', part: 'Quad-SPI flash (the processing system\'s)', xcf: false, verified: false, note: 'The PS boots from it: a boot image (an FSBL and the .bit, bootgen), not written from Silinx. The .bit is loaded over JTAG.' },
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: {
+      // (openFPGALoader's pynq_z1 is on its generic ft2232 cable, not Digilent's)
+      openFPGALoader: { board: 'pynq_z1', usb: 'FT2232H', webusb: 'ft2232', onboard: true, verified: false, note: 'The on-board USB-JTAG, the PROG UART micro-USB: the .bit into the PL.' },
+    },
+  },
+  source: 'Digilent PYNQ-Z1_C.xdc (Rev. C)',
+  sourceUrl: 'https://github.com/Xilinx/QNN-MO-PYNQ/blob/b41cf6ec2b6d7c9e68bda0d988e2eb3223d3f2a6/qnn/src/library/script/pynqZ1-Z2/PYNQ-Z1_C.xdc',
+  // (a Zynq's PL: none of an FPGA's configuration properties, server/vivado.js)
+  xdc: { config: {} },
+  resources: [
+    io('clk', '125 MHz clock (sysclk)', ['H16'], 'in', 'Clock', { period: '8 ns' }),
+    io('led', 'LEDs LD0..LD3', ['R14', 'P14', 'N16', 'M14'], 'out', 'LEDs', { activeHigh: true }),
+    io('led4_rgb', 'RGB LED LD4 (red, green, blue)', ['N15', 'G17', 'L15'], 'out', 'LEDs', { activeHigh: true }),
+    io('led5_rgb', 'RGB LED LD5 (red, green, blue)', ['M15', 'L14', 'G14'], 'out', 'LEDs', { activeHigh: true }),
+    io('sw', 'Slide switches SW0..SW1', ['M20', 'M19'], 'in', 'Switches'),
+    io('btn', 'Push buttons BTN0..BTN3', ['D19', 'D20', 'L20', 'L19'], 'in', 'Buttons', { activeHigh: true }),
+    pmod('ja', ['Y18', 'Y19', 'Y16', 'Y17', 'U18', 'U19', 'W18', 'W19']),
+    pmod('jb', ['W14', 'Y14', 'T11', 'T10', 'V16', 'W16', 'V12', 'W13']),
+    io('ck_io', 'Shield header IO0..IO13 (ck_io0-13)', ['T14', 'U12', 'U13', 'V13', 'V15', 'T15', 'R16', 'U17', 'V17', 'V18', 'T16', 'R17', 'P18', 'N17'], 'inout', 'Headers'),
+  ],
+};
+
 const BOOLEAN = {
   id: 'boolean',
   name: 'RealDigital Boolean Board',
@@ -215,4 +255,4 @@ const URBANA = {
   ],
 };
 
-export const VIVADO_BOARDS = [ARTY_S7, ZYBO_Z7, ARTY_Z7, BOOLEAN, URBANA];
+export const VIVADO_BOARDS = [ARTY_S7, ZYBO_Z7, ARTY_Z7, PYNQ_Z1, BOOLEAN, URBANA];

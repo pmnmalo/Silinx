@@ -11,6 +11,9 @@ const runName = n => { const m = /^Simulate Node (\S+)$/.exec(n), y = /^Try it: 
 // (a netlist model's name in a run's line, in small letters there, #8118: 'post-synthesis', Pós-Síntese)
 const modelPt = mo => t(mo.replace(/(^|[-\s])([a-z])/g, (m, a, c) => a + c.toUpperCase()));
 
+/** "the Zybo Z7, the Arty Z7" (core/zynq-ps.js zynqBoardsSaid) in Portuguese (#4692). */
+export const theBoards = (s) => s.replace(/\bthe (?=\S)/g, 'a ');
+
 export const SYSTEM_PT = {
   // toolbar
   'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'Terminal': 'Terminal', 'Link': 'Ligação',
@@ -305,8 +308,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(Program All|Program Node): the bench is not open$/, (m, n) => `${t(n)}: a bancada não está aberta`],
   [/^(Program All|Program Node): no device '([^']+)' to program on the bench$/, (m, n, id) => `${t(n)}: nenhum dispositivo '${id}' para programar na bancada`],
   [/^(\S+): (\S+): the PS's starter program written$/, '$1: $2: o programa inicial do PS escrito'],
-  [/^a PS program is a Zynq board's \(the Zybo Z7, the Arty Z7\): this project's board is (\S+)$/, 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7): a placa deste projeto é $1'],
-  [/^a PS program is a Zynq board's \(the Zybo Z7, the Arty Z7\): this project's board is none \(a Zynq device of the bench: its PS program in its Properties\)$/, 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7): este projeto não tem placa (um dispositivo Zynq da bancada: o seu programa do PS nas suas Propriedades)'],
+  [/^a PS program is a Zynq board's \((the [^()]+)\): this project's board is (\S+)$/, (m, bs, b) => `um programa do PS é de uma placa Zynq (${theBoards(bs)}): a placa deste projeto é ${b}`],
+  [/^a PS program is a Zynq board's \((the [^()]+)\): this project's board is none \(a Zynq device of the bench: its PS program in its Properties\)$/, (m, bs) => `um programa do PS é de uma placa Zynq (${theBoards(bs)}): este projeto não tem placa (um dispositivo Zynq da bancada: o seu programa do PS nas suas Propriedades)`],
   // (a processor board's bench, #5898, #6322, #6466: core/processor-shield.js)
   [/^(.+): a bench for its (.+), (\S+): place parts and shields on it and wire them to the board's pins; its Try it runs the board with it\.$/,
     "$1: uma bancada para a sua $2, $3: coloque peças e shields nela e ligue-os aos pinos da placa; o seu Experimentar corre a placa com ela."],
