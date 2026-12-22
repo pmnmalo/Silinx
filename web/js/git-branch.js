@@ -20,12 +20,14 @@ import { filesState } from './state-files.js';
 // a field's error, beside it (the dialog stays open)
 const fieldError = cls => h('div', { class: `hint git-error ${cls}`, style: { gridColumn: '1 / -1', minHeight: '16px' } });
 
-// the project's files a switch or a merge changed, read again (the server's watcher tells the page; the browser
-// edition's open documents told here)
+// the project's files a switch or a merge changed, read again (the server's watcher tells the page,
+// server/server.js TOLD, #9468; the browser edition's open documents told here)
 async function reread(name, files) {
   if (S.project?.name !== name || !files.length) return;
-  if (api.standalone) await applyChanges({ project: name, changes: files.map(f => ({ path: f, kind: filesState.diskTree?.includes(f) ? 'changed' : 'added' })) });
-  else await reloadProject();
+  if (!api.standalone) { await reloadProject(); return; }
+  // (a file the branch does not have: deleted, its document closed, #9468)
+  const there = await Promise.all(files.map(f => api.readFile(name, f).then(() => true, () => false)));
+  await applyChanges({ project: name, changes: files.map((f, i) => ({ path: f, kind: !there[i] ? 'deleted' : filesState.diskTree?.includes(f) ? 'changed' : 'added' })) });
 }
 
 // the branches, GitHub's fetched first (its warnings in the console), or null (an error, logged)

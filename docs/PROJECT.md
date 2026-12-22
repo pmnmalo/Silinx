@@ -977,6 +977,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - Silinx's own writes are never told as such, a version's restore among them (#9255): the page that restores says its own
   line alone, its open documents read again and those of the files it removed closed; the project's other tabs are told
   "Changed in another tab: …", and another program's change made meanwhile is told as any.
+- what a Git command brings (Pull from GitHub, Switch Branch… and Merge Branch…, #9468) is said and shown as another
+  program's change: an open document with no changes of its own shows the branch's file, with no question, and one of a
+  file the branch does not have is closed.
 
 The browser edition also compares the disk with the text the writer knew at every write of a file of the project (not of
 `build/`): another one there is told and the write refused, as with an `If-Match` below; the next one, the change known, is

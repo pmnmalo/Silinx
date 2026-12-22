@@ -7,7 +7,8 @@
 // History… and a file as it was; Sign out of GitHub; the token never in a URL nor in the console, kept in the browser's
 // storage (Remember me, the default), or in this tab's when unticked (#3356; the device flow's scope: the private
 // repositories when asked). In Portuguese; with no relay nor OAuth App set up, the sign-in with a pasted token (its steps, a refusal).
-// GitHub Checks (#3194): none yet, the hint after a push, queued, the verdicts. No warnings.
+// GitHub Checks (#3194): none yet, the hint after a push, queued, the verdicts. The open documents after Switch Branch…
+// and Merge Branch… (#9468). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ import path from 'node:path';
 import { setupUi, uiTest, ROOT } from './harness.js';
 import { buildSite } from './site-lib.js';
 import { fakeGitHub } from '../fake-github.mjs';
+import { ruisFiles, documentsFollowBranch } from './branch-docs.js';
 
 const BLINKY = path.join(ROOT, 'examples', 'blinky-fpga');
 const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(dir, base), { withFileTypes: true }).flatMap((e) => {
@@ -407,3 +409,18 @@ uiTest('#3968 #4619 the browser edition opened fresh: the Start page without Git
   await page.eval(() => localStorage.removeItem('silinx.lang'));
   assert.deepEqual(warnings(page), []);
 }, { url: () => 'about:blank', timeout: 180000 });
+
+// #9468: the open documents follow the branch here too; one of a file the branch does not have closed
+uiTest('#9468 the browser edition: Switch Branch… and Merge Branch…: an open drawing and an open text file show the branch\'s content, with no question', E, async (page) => {
+  const REPO = 'grupo/abertos';
+  gh.seed(REPO, filesOf(path.join(ROOT, 'examples', 'traffic-fpga')));
+  gh.repos.get(REPO).refs.set('rui', gh.head(REPO));
+  gh.commitFiles(REPO, await ruisFiles(), { branch: 'rui', message: 'Rui' });
+  await boot(page);
+  await page.eval((t) => localStorage.setItem('silinx.github-token', t), gh.token);
+  await openRepo(page, `https://github.com/${REPO}`);
+  await page.waitFor(() => window.Silinx.project?.name === 'abertos' && document.querySelector('#hier .row'), [], { what: 'abertos open' });
+  await documentsFollowBranch(page);
+  assert.deepEqual(warnings(page), []);
+  await page.eval(() => localStorage.removeItem('silinx.github-token'));
+}, { url: () => 'about:blank', timeout: 150000 });

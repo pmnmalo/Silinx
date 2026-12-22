@@ -3,7 +3,8 @@
 // beside the field, then the branch made and the project on it (the Collaboration tab's Branch). Merge Branch…: Rui's
 // branch, whose same lines (a VHDL constant) Ana changed too: the merge stops (its ERROR and hint), the merge view opens
 // with the two branches' names, Theirs chosen, merged by its lines and committed. Switch Branch… back to main: its files.
-// In Portuguese: the commands, the dialogs and the tab. Both interfaces; no warnings.
+// The open documents after a switch and a merge (#9468). In Portuguese: the commands, the dialogs and the tab. Both
+// interfaces; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
+import { ruisFiles, documentsFollowBranch } from './branch-docs.js';
 
 let env, tmp, remotes;
 const TIMER = 'src/timer.vhd';
@@ -53,8 +55,7 @@ after(async () => {
 });
 const E = () => env;
 const warnings = page => page.console.filter(c => c.type === 'warning' || c.type === 'warn').map(c => c.text);
-const open = async (page, name) => {
-  bare(name);
+const openRepo = async (page, name) => {
   page.project = name;
   await page.menu('File', 'Open from GitHub Repository…');
   await page.waitDialog('Open from GitHub Repository');
@@ -63,6 +64,7 @@ const open = async (page, name) => {
   await page.waitNoDialog();
   await page.waitFor(n => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
 };
+const open = (page, name) => { bare(name); return openRepo(page, name); };
 const CARS = n => t => t.replace('CARS_S   : integer := 5;', `CARS_S   : integer := ${n};`);
 // the Collaboration tab's branch, and its branch commands
 const tab = page => page.waitFor(() => document.querySelector('#collab-page .collab-branch') && {
@@ -129,6 +131,21 @@ uiTest('#4213 New Branch…, Merge Branch… through the merge view, Switch Bran
   await page.waitFor(() => document.querySelector('#collab-page .collab-branch')?.textContent === 'main', [], { what: 'the tab on main' });
   assert.match(await readWs(env, 'branches', TIMER), /CARS_S {3}: integer := 5;/);
   assert.ok(!(await page.consoleText()).includes('WARNING'));
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 150000 });
+
+// #9468 regression: the server took a switch's and a merge's writes for the page's own: its open documents kept the previous
+// branch's content, their next edit asked about as changed outside Silinx
+uiTest('#9468 Switch Branch… and Merge Branch…: an open drawing and an open text file show the branch\'s content, with no question', E, async page => {
+  bare('abertos');
+  const seed = path.join(tmp, 'seed', 'abertos');
+  sh(seed, 'switch', '--quiet', '-c', 'rui');
+  for (const [f, t] of Object.entries(await ruisFiles())) fs.writeFileSync(path.join(seed, f), t);
+  sh(seed, 'add', '-A');
+  sh(seed, 'commit', '--quiet', '-m', 'Rui');
+  sh(seed, 'push', '--quiet', path.join(remotes, 'abertos.git'), 'rui');
+  await openRepo(page, 'abertos');
+  await documentsFollowBranch(page);
   assert.deepEqual(warnings(page), []);
 }, { timeout: 150000 });
 

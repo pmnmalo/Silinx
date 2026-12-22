@@ -9,5 +9,5 @@ In detail:
     undone; a project open in two tabs.
   - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
     Portuguese. A pull, a lab's step and an exercise's tests run again leave none of their earlier messages in the tabs
-    (#9332); the state diagram is closed after Switch Branch, for a known bug (#9468).
+    (#9332); the open state diagram is main's after Switch Branch (#9468).
   - The weekly job runs in four parts a language, of about 8 minutes each (`.github/workflows/usability.yml`).

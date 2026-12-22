@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createProjectWatcher, diffScans, BUILD_WATCHED } from '../server/project-watch.js';
 import { scratchEnv, startApp, sleep } from './server-helpers.js';
 
@@ -402,6 +403,53 @@ test('#3972 the server: a page\'s write (X-Silinx-Client) told to the project\'s
     await settle();
     assert.deepEqual(a.flatMap(e => e.changes).filter(c => c.path.startsWith('src/')), [{ path: 'src/y.vhd', kind: 'created' }]);
     assert.deepEqual(b.flatMap(e => e.changes).filter(c => c.path.startsWith('src/')), [{ path: 'src/x.vhd', kind: 'created' }]);
+  } finally {
+    ctl.abort();
+    await app.close();
+    await fs.rm(scratch, { recursive: true, force: true });
+  }
+});
+
+// #9468 regression: a branch switched to and one merged in write what the branches have, not what the page sent: told to
+// the page that asked, as a pull's (its open documents kept the previous branch's text)
+test('#9468 the server: git/switch and git/merge: the files they changed told to the page that asked', async () => {
+  const scratch = await scratchEnv('silinx-watch-branch-');
+  const app = await startApp();
+  const ctl = new AbortController();
+  const sh = (...args) => execFileSync('git', args, { cwd: path.join(process.env.SILINX_WORKSPACE, 'Branches'), stdio: 'pipe', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: os.devNull } });
+  const commit = (msg) => { sh('add', '-A'); sh('-c', 'user.name=Ana', '-c', 'user.email=ana@example.com', 'commit', '--quiet', '-m', msg); };
+  try {
+    assert.equal((await app.call('POST', '/projects', { name: 'Branches' })).status, 200);
+    const src = path.join(process.env.SILINX_WORKSPACE, 'Branches', 'src');
+    await fs.mkdir(src, { recursive: true });
+    await fs.writeFile(path.join(src, 'a.vhd'), '-- main\n');
+    sh('init', '--quiet');
+    sh('symbolic-ref', 'HEAD', 'refs/heads/main');
+    commit('main');
+    sh('switch', '--quiet', '-c', 'ana');
+    await fs.writeFile(path.join(src, 'a.vhd'), '-- ana\n');
+    await fs.writeFile(path.join(src, 'b.vhd'), '-- ana\n');
+    commit('ana');
+    const told = [];
+    const r = await fetch(`${app.base}/projects/Branches/events`, { signal: ctl.signal, headers: { 'X-Silinx-Client': 'tab-a' } });
+    (async () => {
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      try { for (let c; !(c = await reader.read()).done;) told.push(dec.decode(c.value, { stream: true })); } catch { /* closed */ }
+    })();
+    await sleep(50);
+    const { watcher } = app.app.locals;
+    await watcher.check('Branches');
+    const post = async (op, branch) => {
+      told.length = 0;
+      const x = await fetch(`${app.base}/projects/Branches/git/${op}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Silinx-Client': 'tab-a' }, body: JSON.stringify({ branch }) });
+      assert.equal(x.status, 200, await x.text());
+      await watcher.check('Branches'); await watcher.check('Branches'); await sleep(50);
+      const events = told.join('').split('\n').filter(l => l.startsWith('data: ')).map(l => JSON.parse(l.slice(6)));
+      assert.ok(events.every(e => !e.tab), 'not said to be another tab\'s');
+      return events.flatMap(e => e.changes).filter(c => c.path.startsWith('src/')).map(c => `${c.kind} ${c.path}`).sort();
+    };
+    assert.deepEqual(await post('switch', 'main'), ['changed src/a.vhd', 'deleted src/b.vhd']);
+    assert.deepEqual(await post('merge', 'ana'), ['changed src/a.vhd', 'created src/b.vhd']);
   } finally {
     ctl.abort();
     await app.close();

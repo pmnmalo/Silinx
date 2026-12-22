@@ -149,13 +149,15 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
   await step(s, 'Switch Branch…: main', async () => {
     await menu(page, 'File', 'Switch Branch…', 'Switch Branch');
     return said(page, () => button(page, 'Switch'));
-  }, ['Switched to main: 2 file(s) changed.', '  src/traffic.fsm.json', '  src/traffic.vhd'], { changes: false, expect: async () => same(cond(await disk(FSM)), 'night', 'main\'s transition') });
-  // (#9468: the state diagram still open shows ana's version: closed, to be opened from main's file)
-  await s.act('Close the state diagram', {}, async () => {
-    await page.click('.tab.active .tclose');
-    await page.waitFor((id) => window.Silinx.active?.id !== id, [`fsm:${FSM}`], { what: 'the state diagram closed' });
-  }, { want: { active: `file:${TIMER}` }, lines: [] });
-  await s.act('The first transition: night && !req', {}, () => setCond(page, FSM, 't1', 'night && !req'), { want: { active: `fsm:${FSM}` }, lines: [] });
+  }, ['Switched to main: 2 file(s) changed.', '  src/traffic.fsm.json', '  src/traffic.vhd', ...CHANGED(FSM, 'src/traffic.vhd')], {
+    changes: false,
+    // (the open state diagram main's too, #9468)
+    expect: async () => same([cond(await disk(FSM)), await page.eval(() => window.Silinx.active.fsmEditor.getModel().transitions.find((t) => t.id === 't1').cond)], ['night', 'night'], 'main\'s transition, on the disk and in the open diagram'),
+  });
+  // (the diagram in front already: the project's state the same, its file changed, with no question)
+  await s.act('The first transition: night && !req', {}, () => setCond(page, FSM, 't1', 'night && !req'), {
+    changes: false, want: { active: `fsm:${FSM}` }, lines: [], expect: async () => same(cond(await disk(FSM)), 'night && !req', 'the transition typed'),
+  });
   await step(s, 'Commit… on main', () => commit(page, 'Night only with no request'), ['Committed 0000000 on main: 2 file(s).', ...both], { changes: false });
   theirs('crossing', FSM, (t) => t.replace('"cond": "night"', '"cond": "night && done"'));
   const CONFLICT = `git pull: a conflict in ${FSM}: nothing was pulled, the project's files are as they were`;
