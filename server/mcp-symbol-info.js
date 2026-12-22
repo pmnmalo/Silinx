@@ -68,9 +68,9 @@ export const SYMBOL_INFO_TOOLS = [
     async run({ project: name, symbol, params = {}, interface_language: lang = 'en' }) {
       const pj = await readProject(name);
       if (!symbol) throw toolError('symbol: a symbol\'s name (M4_1, FDCE, AND2…)');   // (its type and params\', the schema\'s checks)
-      const [D, Sch, { truthTable }, { projectModules }] = await Promise.all([import('../core/symdocs.js'), import('../core/schdoc.js'),
+      const [D, Sch, { truthTable }, { paletteModules }] = await Promise.all([import('../core/symdocs.js'), import('../core/schdoc.js'),
         import('../core/symtables.js'), import('./drawing-sync.js')]);
-      const mods = await projectModules(P, name);
+      const mods = await paletteModules(P, name);
       const found = findSymbol(symbol, { SYMBOLS: Sch.SYMBOLS, XILINX_SYMBOLS: D.XILINX_SYMBOLS, titleOf: t => D.symbolDoc(t, {}, { withHdl: false }).title }, mods);
       if (!found) throw toolError(`no symbol '${symbol}' in the palette nor a module '${symbol}' in the project`);
       const design = noDevice(pj);
