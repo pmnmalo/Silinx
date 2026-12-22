@@ -60,7 +60,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   bench holds, and no file is moved or deleted (every device being in its folder since #7925's one layout): one taken off
   leaves its folder and files on the disk as they were, its sources taken out of the project's list (asked first, one
   Undo, #7570, #7588; `web/js/device-remove-ui.js`), the last one off leaves the project's language and standard silinx.json's again, its top and constraints
-  none. A project of format 5 or before is written so when it opens (`core/project-open.js`: the server's, the browser
+  none; an instrument or a device taken off a bench that leaves one FPGA keeps that FPGA's settings, its part's (#9757). A project of format 5 or before is written so when it opens (`core/project-open.js`: the server's, the browser
   edition's store's, the MCP's first tool on it; not one untrusted, nor one a newer Silinx saved), once no other step of
   its opening changed it: a version of it kept first (`before-migrate`), its bench written first (a circuit's top on it, a
   lone device's settings on its part), then its description, the console saying it ("its description in format 6…");
