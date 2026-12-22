@@ -5,7 +5,7 @@
 // PLL), as gowin-prims.js's from Gowin's. No timing. Its VHDL library is Quartus's (`library altera_lnsim; use
 // altera_lnsim.altera_lnsim_components.all;`).
 //   - altera_pll: outclk(i), i < number_of_clocks, at output_clock_frequency<i> ("<decimal> MHz", the one asked, as Intel's
-//     model makes it), high duty_cycle<i> per cent of its period, from phase_shift<i> ("<n> ps") after the reference's rising
+//     model makes it), high duty_cycle<i> per cent of its period, from phase_shift<i> ("<n> ps", "-<n> ps" as much earlier: its period less it) after the reference's rising
 //     edge where it locks; locked after 3 of refclk's rising edges with rst low (rst high stops the outputs, low, and locked).
 //     The frequency the PLL makes (core/clocking-intel.js's plan: within Quartus's tolerance of the one asked), cascading,
 //     reconfiguration and the other ports not modelled.
@@ -46,14 +46,16 @@ ${Array.from({ length: OUTS }, (_, i) => `      when ${i} => return hz_of(output
       when others => return 0;
     end case;
   end function;
-  -- a phase: "<digits> ps" (Quartus's, whole picoseconds)
+  -- a phase: "[-]<digits> ps" (Quartus's, whole picoseconds)
   function ps_of(s : string) return time is
     variable n : integer := 0;
   begin
     for i in 1 to s'length loop
+      next when i = 1 and s(i) = '-';
       exit when s(i) < '0' or s(i) > '9';
       n := n * 10 + (character'pos(s(i)) - character'pos('0'));
     end loop;
+    if s(1) = '-' then n := -n; end if;
     return n * 1 ps;
   end function;
   function phase(i : integer) return time is
@@ -86,9 +88,11 @@ begin
     process
       constant half : time := 500 ms / freq(i);
       constant high : time := (half * duty(i)) / 50;
-      constant shift : time := phase(i);
+      variable shift : time;
     begin
       o(i) <= '0';
+      shift := phase(i);
+      while shift < 0 ps loop shift := shift + half + half; end loop;
       wait until lk;
       if shift > 0 ps then wait for shift; end if;
       while lk loop
