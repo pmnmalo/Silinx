@@ -25,7 +25,12 @@ const PART_OF = s => s.replace(/^an? (.+) part of Mistral's e50f or sx120f$/, 'u
 const NAMED = s => s.replace(/^Silinx's (\S+(?: v?[\d.]+)?)/, 'o $1 do Silinx').replace("(Arduino's toolchain in WebAssembly,", '(o toolchain do Arduino em WebAssembly,')
   .replace("(Microchip's XC16 in WebAssembly,", '(o XC16 da Microchip em WebAssembly,');
 
+// (a reason whose last full stop the line that carries it took: looked up with it too)
+const stopped = r => { const pt = t(r), s = pt === r ? t(`${r}.`) : pt; return pt === r && s !== `${r}.` ? s.replace(/\.$/, '') : pt; };
 export const TOOLS_PT = {
+  "the USB-Blaster II's firmware (Quartus's blaster_6810.hex) was not found with a local Quartus: openFPGALoader loads it only if it was built with its folder (BLASTERII_PATH), or once Quartus's driver has.":
+    'o firmware do USB-Blaster II (o blaster_6810.hex do Quartus) não foi encontrado num Quartus local: o openFPGALoader só o carrega se foi compilado com a sua pasta (BLASTERII_PATH), ou depois de o driver do Quartus o ter carregado.',
+  'Install git (https://git-scm.com) and start Silinx again.': 'Instale o git (https://git-scm.com) e inicie o Silinx de novo.',
   // a command of the system
   'bash not found (the flow script run.sh needs bash)': 'bash não encontrado (o script do fluxo, run.sh, precisa do bash)',
   'ssh not found': 'ssh não encontrado', 'tar not found (used to copy the build directory over ssh)': 'tar não encontrado (usado para copiar a pasta de build por ssh)',
@@ -92,7 +97,7 @@ export const TOOLS_PT_PATTERNS = [
   [NEEDS, (m, who, tool, where, r, or) => `${WHO[who]} ${THE[tool]} ${WHERE[where]}: ${t(r)}${or ? `; ou ${orElse(or)}` : ''}`],
   [/^an STM32 node's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): ([\s\S]+)$/, (m, r) => `o Construir de um STM32 precisa do arm-none-eabi-gcc neste computador (o Arm GNU Toolchain): ${t(r)}`],
   [/^(Xilinx ISE|AMD Vivado|Intel Quartus Prime) not available \((\S+) mode\): ([\s\S]+?)(?:\. Configure it (?:in Toolchain Settings|via the Toolchain settings)(?: \((?:(\w+) in (\S+), )?(PUT \S+)\))?(?:, or run (.+) on a machine with .+?)?\.)?$/,
-    (m, w, mode, r, key, file, put, run) => `${w} não disponível (modo ${mode}): ${t(r)}${/ Configure it /.test(m) ? `${/\.$/.test(r) ? '' : '.'} Configure-o nas Definições da Toolchain${put ? ` (${key ? `${key} em ${file}, ` : ''}${put})` : ''}${run ? `, ou corra ${run} numa máquina com o ${{ 'Xilinx ISE': 'ISE 14.7', 'AMD Vivado': 'Vivado', 'Intel Quartus Prime': 'Quartus' }[w]}` : ''}.` : ''}`],
+    (m, w, mode, r, key, file, put, run) => `${w} não disponível (modo ${mode}): ${stopped(r)}${/ Configure it /.test(m) ? `${/\.$/.test(r) ? '' : '.'} Configure-o nas Definições da Toolchain${put ? ` (${key ? `${key} em ${file}, ` : ''}${put})` : ''}${run ? `, ou corra ${run} numa máquina com o ${{ 'Xilinx ISE': 'ISE 14.7', 'AMD Vivado': 'Vivado', 'Intel Quartus Prime': 'Quartus' }[w]}` : ''}.` : ''}`],
   [/^(ISE|Vivado|Quartus) is not available in mode '(.+?)': ([\s\S]+)$/, (m, w, mode, r) => `${FLOW[w]} não está disponível no modo '${mode}': ${t(r)}`],
   [/^Toolchain settings saved \(([^:]+): (.+)\)\.$/, (m, mode, r) => `Definições da Toolchain guardadas (${mode}: ${t(r).replace(/\.$/, '')}).`],
   [/^How to fix: ([\s\S]+)$/, (m, h) => `Como resolver: ${t(h)}`],

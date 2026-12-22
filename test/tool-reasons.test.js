@@ -54,7 +54,7 @@ test('#9542 every message of the sources that says a tool cannot be used has its
   for (const m of all) {
     const r = reviewed(m);
     if (r) { seen.add(r); continue; }
-    for (const x of m.texts) try { portuguese(x.replace(/^ERROR: /, '')); } catch (e) { missing.push(`${m.file}:${m.line}: ${e.message}`); }
+    for (const x of m.texts) try { portuguese(x.replace(/^(?:ERROR|NOTE): /, '')); } catch (e) { missing.push(`${m.file}:${m.line}: ${e.message}`); }
   }
   assert.deepEqual(missing, []);
   assert.deepEqual(Object.keys(REVIEWED).filter((k) => !seen.has(k)), [], 'reviewed messages no longer in the sources');
@@ -109,6 +109,12 @@ test('#9542 what needs the tool, and its reason, in Portuguese, exactly', async 
       'a sua programação precisa do MPLAB IPE no servidor local: paths.ipecmd do config.json (/x) não é o ipecmd do MPLAB IPE; ou carregue o seu pic/x.hex com o MPLAB IPE'],
     ['AMD Vivado not available (docker mode): ssh not found. Configure it in Toolchain Settings (vivado in ~/.silinx/config.json, PUT /api/toolchain), or run /w/a b/run.sh on a machine with Vivado.',
       'AMD Vivado não disponível (modo docker): ssh não encontrado. Configure-o nas Definições da Toolchain (vivado em ~/.silinx/config.json, PUT /api/toolchain), ou corra /w/a b/run.sh numa máquina com o Vivado.'],
+    // (the reason's own last full stop, one with the line's)
+    ['Xilinx ISE not available (local mode): Xilinx ISE 14.7 not found (looked for xst on PATH and settings64.sh under /opt/x). Configure it in Toolchain Settings.',
+      'Xilinx ISE não disponível (modo local): Xilinx ISE 14.7 não encontrado (procurou-se xst no PATH e settings64.sh em /opt/x). Configure-o nas Definições da Toolchain.'],
+    ['Xilinx ISE not available (local mode): Xilinx ISE 14.7 not found (looked for xst on PATH and settings64.sh under /opt/x). Xilinx ISE does not run natively on macOS; use the docker or ssh mode. Configure it in Toolchain Settings.',
+      'Xilinx ISE não disponível (modo local): Xilinx ISE 14.7 não encontrado (procurou-se xst no PATH e settings64.sh em /opt/x). O Xilinx ISE não corre no macOS; use o modo docker ou ssh. Configure-o nas Definições da Toolchain.'],
+    ['Hint: Install git (https://git-scm.com) and start Silinx again.', 'Sugestão: Instale o git (https://git-scm.com) e inicie o Silinx de novo.'],
     ['Intel Quartus Prime not available (ssh mode): ssh not found', 'Intel Quartus Prime não disponível (modo ssh): ssh não encontrado'],
     ['Process failed: its firmware needs arduino-cli on the local server: arduino-cli 1.1 found, without its Arduino AVR core (arduino-cli core install arduino:avr)',
       'O processo falhou: o seu firmware precisa do arduino-cli no servidor local: arduino-cli 1.1 encontrado, sem o seu core Arduino AVR (arduino-cli core install arduino:avr)'],
@@ -138,7 +144,7 @@ test('#9542 a job\'s line that says one is drawn in the interface\'s language; a
   const REQUEST = /^(?:git|gh|x1) is not installed \(|your repositories are|was not found on this computer|Try it a PIC24|a real board's serial/;   // (a request's: no job's line)
   const jobs = toolMessages(sample).filter((m) => !m.reason).flatMap((m) => m.texts).filter((x) => !REQUEST.test(x) && !/ was not found on this computer/.test(x));
   assert.ok(jobs.length > 30, `${jobs.length}`);
-  assert.deepEqual(jobs.map((x) => (/^(ERROR: |\w+ is not available in mode )/.test(x) ? x : `ERROR: ${x}`)).filter((l) => !own(l)), []);
+  assert.deepEqual(jobs.map((x) => (/^(ERROR: |NOTE: |\w+ is not available in mode )/.test(x) ? x : `ERROR: ${x}`)).filter((l) => !own(l)), []);
   for (const l of ['ERROR: uno: its upload needs arduino-cli on the local server: ssh not found', '  uno: failed, uno/x.hex: its upload needs arduino-cli on the local server: ssh not found']) {
     assert.ok(own(l), l);
     portuguese(l.replace(/^ERROR: /, ''));
