@@ -19,7 +19,8 @@ before(async () => {
   fake = path.join(env.tmp, 'editor', 'VS Code');
   log = path.join(env.tmp, 'editor.log');
   await fs.mkdir(path.dirname(fake), { recursive: true });
-  await fs.writeFile(fake, `#!/bin/sh\nprintf '%s\\n' "$@" > '${log}'\n`, { mode: 0o755 });
+  // (its log written apart, then renamed: whole as soon as it is there, #9593)
+  await fs.writeFile(fake, `#!/bin/sh\nprintf '%s\\n' "$@" > '${log}.tmp' && mv '${log}.tmp' '${log}'\n`, { mode: 0o755 });
   await config({ editor: fake });
   site = await buildSite(env.tmp);
 });
