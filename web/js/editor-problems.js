@@ -8,6 +8,8 @@
 //   net's, the circuit's, #5185)
 //   (empty: () → whether the drawing is empty, a new one's: its problems, its emptiness's, listed only once it is drawn
 //   or checked, no Errors tab in front as it opens, #7540)
+//   (yields: a check of the same file by another tool, Check Bench beside the bench's editor, #9260: each keeps its own
+//   entries; what the editor's say already, a device that joins nothing, is not listed twice, the editor's kept)
 //   p.set(diags);    // the editor's validation ({ severity, message, … }), as it is now
 //   p.log(diags);    // Validate / Check: its lines in the Console, its Errors (else Warnings, else Console) tab in front
 //   p.clear();       // the editor closed
@@ -18,17 +20,21 @@ import { t, onLanguageChange } from './i18n.js';
 import { procState } from './state-proc.js';
 
 const SHOW = 'Show it in the drawing';
+// what a problem says, whichever check says it (`says`, else a part that joins nothing), or null
+const saysOf = (d) => d.says ?? (/ joins nothing$/.test(d.message) && d.ref?.id ? `alone:${d.ref.id}` : null);
 
-export function editorProblems({ file, tool, what = 'Validate', goto, inLanguage = false, empty = null }) {
-  const mine = (d) => d.source === 'editor' && d.file === file;
-  const said = (diags) => (inLanguage ? diags.map((x) => ({ ...x, message: t(x.message) })) : diags);
+export function editorProblems({ file, tool, what = 'Validate', goto, inLanguage = false, empty = null, yields = false }) {
+  const mine = (d) => d.source === 'editor' && d.file === file && d.tool === tool;
+  const said = (diags) => (inLanguage ? diags.map((x) => ({ ...x, says: saysOf(x), message: t(x.message) })) : diags);
   let last = [], checked = false;
   const offLang = inLanguage ? onLanguageChange(() => set(last)) : () => {};
   const set = (given) => {
     last = given;
     const diags = said(!checked && empty?.() ? [] : given);
-    procState.diags = [...procState.diags.filter((d) => !mine(d)), ...diags.filter((d) => d.severity === 'error' || d.severity === 'warning')
-      .map((d) => ({ severity: d.severity, tool, message: d.message, file, line: 0, source: 'editor', goto: () => goto(d) }))];
+    const others = procState.diags.filter((d) => !mine(d)), own = diags.filter((d) => d.severity === 'error' || d.severity === 'warning')
+      .map((d) => ({ severity: d.severity, tool, message: d.message, file, line: 0, source: 'editor', says: saysOf(d), yields, goto: () => goto(d) }));
+    const twin = (d, list) => d.yields && d.says && list.some((x) => x.source === 'editor' && x.file === file && !x.yields && x.says === d.says);
+    procState.diags = [...others.filter((d) => d.file !== file || !twin(d, own)), ...own.filter((d) => !twin(d, others))];
     renderDiagnostics();
   };
   return {

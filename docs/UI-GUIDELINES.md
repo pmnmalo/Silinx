@@ -422,7 +422,9 @@ viewer of its own:
   lines their owner's time), drawn from its `data-time` by the CSS, never part of its text.
 - **A check ends with its tab in front** (#2803): its Errors tab if it found errors, else its Warnings tab if it found
   warnings (`showProblems` of `web/js/console.js`), run again too; a drawing's check is a `Check` (`Validate` for the
-  ASM chart) of its toolbar, the shared check icon, after its settings, hidden in a read-only view.
+  ASM chart) of its toolbar, the shared check icon, after its settings, hidden in a read-only view. Two checks of one
+  file (the bench editor's own and Check Bench, #9260) each keep their entries in the tabs, neither emptying the other's;
+  what both say is listed once.
 - What the document shows of itself is not a message and stays in it: the read-only notice and "Not in sync with …"
   in the toolbar, its counts in its status line, a selected item's properties, a highlight on the item a message
   points to.

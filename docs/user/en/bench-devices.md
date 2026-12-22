@@ -124,7 +124,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   part's (atmega328p, xc3s250e), follows the new board or chip as a board's does (#7675). The MCP's `change_device` does
   the same (a chip: board none, its part and package).
 - **Check Bench** says its errors and warnings in the console (as it is edited too): a module's port that is no port of
-  it, TX and RX crossed, different bauds at the two ends of a cable, a board that joins nothing, and a 5 V output on a
+  it, TX and RX crossed, different bauds at the two ends of a cable, a board that joins nothing (no cable
+  nor wire reaches it), and a 5 V output on a
   3.3 V FPGA input (an Arduino's TX on an FPGA's RX: on the real boards, a level shifter or a divider).
 - **GPIO** joins pins one to one: **+ GPIO** on a board adds its interface, its pins (an FPGA's module ports, a bus's
   bit as `led<0>`; an Arduino's D2, A0…) and its direction, then a cable joins it to another board's GPIO with as many

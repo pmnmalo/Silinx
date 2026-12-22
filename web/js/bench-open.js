@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { S, findDoc, openFile, withPrimitives } from './app.js';
 import { logError, uiLog } from './console.js';
 import { editorProblems } from './editor-problems.js';
+import { saveAll } from './processes.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { compile, elaborate } from '/core/compile.js';
@@ -146,20 +147,30 @@ function projectCircuits(sys) {
 }
 
 /** Check Bench (#6633): the project's System (a bench-only project's, its bench's, its cables its links) checked, its
- *  problems in the console's Errors and Warnings. */
+ *  problems in the console's Errors and Warnings (#9260: listed until it runs again, beside the bench editor's own). The
+ *  open documents saved first, #9259: what the editors show is checked, not the older files on disk. */
 export async function checkBench(path) {
   const pj = S.project.name;
-  let r;
+  if (!await saveAll() || S.project?.name !== pj) return;
+  let r, parts = [];
   try {
     const text = await api.readFile(pj, path);
     r = readBenchModel(text, { path, project: pj });
-    if (r.system) r = { system: { ...r.system, links: [...benchLinks(r.system, JSON.parse(text)), ...r.system.links] } };
+    if (r.system) {
+      const m = JSON.parse(text);
+      parts = m.parts ?? [];
+      r = { system: { ...r.system, links: [...benchLinks(r.system, m), ...r.system.links] } };
+    }
   } catch (e) { logError(`cannot check ${path}: ${e.message}`); return; }
   if (r.error) { logError(`cannot check ${path}: ${r.error}`); return; }
   if (S.project?.name !== pj) return;
-  benchProblems(path).log(checkProjectSystem(r.system));
+  // (a device that joins nothing: said of its part by the bench's editor too, listed once)
+  const partOf = id => parts.find(p => String(p.label || p.id).toLowerCase() === String(id).toLowerCase())?.id;
+  const diags = checkProjectSystem(r.system).map(d => (/ joins nothing: /.test(d.message) && partOf(d.ref?.id) ? { ...d, says: `alone:${partOf(d.ref.id)}` } : d));
+  benchProblems(path).set(diags);
+  benchProblems(path).log(diags);
 }
 // (Check Bench's problems, one list a file: a problem goes to the bench, #6633)
 const benches = new Map();
-const benchProblems = path => benches.get(path) ?? benches.set(path, editorProblems({ file: path, tool: 'Bench', what: 'Check Bench',
+const benchProblems = path => benches.get(path) ?? benches.set(path, editorProblems({ file: path, tool: 'Bench', what: 'Check Bench', yields: true,
   goto: () => openFile(path) })).get(path);

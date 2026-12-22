@@ -91,11 +91,11 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
     { message: 'fpga.uart: its RX tx is an output of uart: TX and RX crossed?', item: 'fpga' },
     { message: 'uno: no firmware fw/none.hex in the project', item: 'uno' },
     { message: 'f2: no module \'nothing\' in the project', item: 'f2' }]);
-  // (a node with no constraints file yet: no pin, #5581; its boards on the bench, joined by its circuit, #7925)
-  assert.deepEqual(e.data.warnings, [{ message: 'f2: no constraints file f2/nothing.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)', item: 'f2' }]);
+  // (two boards on the bench no cable nor wire reaches, #9258; a node with no constraints file yet: no pin, #5581)
+  assert.deepEqual(e.data.warnings, [...['uno', 'f2'].map(item => ({ message: `${item} joins nothing: no link reaches it`, item })), { message: 'f2: no constraints file f2/nothing.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)', item: 'f2' }]);
   assert.equal(e.data.ok, false);
   assert.equal(e.text, [...desc(e.text), ...e.data.errors.map(w => `ERROR: ${w.message}`), ...e.data.warnings.map(w => `WARNING: ${w.message}`),
-    'Process "Check Bench" of bench.circ.json failed (4 error(s), 1 warning(s)).'].join('\n'));
+    'Process "Check Bench" of bench.circ.json failed (4 error(s), 3 warning(s)).'].join('\n'));
 });
 
 test('check_drawing of a System: not a drawing, a System document of before not migrated, not in the project; boards a bench\'s alone (#6590, #7925)', async () => {
@@ -139,8 +139,8 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
   const warn = "c1: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
   const c = await ok('check_drawing', { project: 'eb', file: B });
   assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|WARNING|Process)/.test(l)), ['node uno: Arduino Uno, firmware uno/build/hello.hex, in assembly', 'node fpga: FPGA, module uart on basys2-250, in VHDL',
-    'node mcu: Arduino Uno, firmware (none), in C', 'node bench: the bench, circuit bench.circ.json', 'link c1: UART mcu.Serial ↔ fpga.uart', `WARNING: ${warn}`, 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).']);
-  assert.deepEqual(c.data.warnings, [{ message: warn, item: 'c1' }]);
+    'node mcu: Arduino Uno, firmware (none), in C', 'node bench: the bench, circuit bench.circ.json', 'link c1: UART mcu.Serial ↔ fpga.uart', `WARNING: ${warn}`, 'WARNING: uno joins nothing: no link reaches it', 'Process "Check Bench" of bench.circ.json completed successfully with 2 warning(s).']);
+  assert.deepEqual(c.data.warnings, [{ message: warn, item: 'c1' }, { message: 'uno joins nothing: no link reaches it', item: 'uno' }]);
   // one refused: nothing written, and why
   const before = fs.readFileSync(at, 'utf8');
   const bad = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'delete', id: 'c1' }, { op: 'cable', a: 'mcu.Serial', b: 'nope.x' }] });
