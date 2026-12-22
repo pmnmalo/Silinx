@@ -80,6 +80,52 @@ export function mountOperators(ctx) {
     return null;
   }
 
+  // the amount of a VHDL shift: its text, its bits, and the values it can have (lo … hi), so that a negative one's
+  // logic, and a rotation's modulo, are made only when they are needed
+  function countOf(idx, ctx) {
+    const n = narrowIndex(idx);
+    if (n.k === 'c') { const v = V.toNum(n.val); return { x: `${v}`, w: 32, lo: v, hi: v, v }; }
+    const i = narrowInt(n, ctx);
+    if (i) return { ...i, x: i.s ? S(i.x, i.w) : i.x };
+    const b = e(n, ctx), top = 2 ** (b.s ? b.w - 1 : b.w);
+    // (a natural's sign bit is always 0)
+    const t = n.k === 'sig' ? n.sig.t : n.t, natural = t?.kind === 'int' && t.rlo !== undefined && Number(t.rlo) >= 0;
+    return { x: b.s ? S(b.x, b.w) : b.x, w: b.w, s: b.s, lo: b.s && !natural ? -top : 0, hi: top - 1 };
+  }
+
+  // Z (w bits, unsigned) turned by c, modulo w (a negative amount: the other way), as the low half of Z & Z shifted
+  function rotation(o, Z, c, w) {
+    const pw = Math.max(1, (w - 1).toString(2).length);
+    if (c.v !== undefined) {
+      const k = (((o === 'rol' ? w - c.v : c.v) % w) + w) % w;
+      return k ? `${w}'((${Z} >> ${k}) | (${Z} << ${w - k}))` : Z;
+    }
+    if (w === 1) return Z;
+    // the amount modulo w: its low bits when w is a power of 2, itself when it is always below w
+    const k = c.lo >= 0 && c.hi < w ? `${pw}'(${c.x})`
+      : 2 ** pw === w ? `${pw}'(${c.x})`
+        : c.lo >= 0 ? `${pw}'(${U(c.x, c.w)} % ${Math.max(c.w, pw)}'d${w})`
+          : `${pw}'((${c.x} % ${w} < 0) ? ${c.x} % ${w} + ${w} : ${c.x} % ${w})`;
+    return o === 'ror' ? `${w}'({2{${sized(Z, w)}}} >> ${k})` : `${w}'(({2{${sized(Z, w)}}} << ${k}) >> ${w})`;
+  }
+
+  // VHDL's sll / srl / sla / sra / rol / ror, as the simulator's vhShift: a negative amount shifts the other way;
+  // n.fill: a bit_vector's sla / sra, the bits left empty as its rightmost / leftmost one
+  function vhShift(n, o, A, Z, ctx, w, s) {
+    const c = countOf(n.b, ctx), zeros = x => asSign(x, false, s, w);
+    if (o === 'rol' || o === 'ror') return { x: zeros(rotation(o, Z, c, w)), w, s };
+    const shift = (op, k) => {
+      if (op === '<<<' && n.fill) return zeros(`(1'(${Z}) ? ${w}'(~(${w}'(~(${Z})) << ${k})) : ${w}'(${Z} << ${k}))`);
+      if (op === '<<' || op === '<<<') return zeros(`${w}'(${Z} << ${k})`);
+      if (op === '>>>' && (s || n.fill)) return asSign(`${w}'(${S(A, w)} >>> ${k})`, true, s, w);
+      return zeros(`${w}'(${Z} >> ${k})`);
+    };
+    const other = { '<<': '>>', '>>': '<<', '<<<': '>>>', '>>>': '<<<' }[o];
+    if (c.lo >= 0) return { x: shift(o, c.x), w, s };
+    if (c.hi < 0) return { x: shift(other, `${-c.v}`), w, s };
+    return { x: `((${c.x} < 0) ? ${shift(other, `(-(${c.x}))`)} : ${shift(o, c.x)})`, w, s };
+  }
+
   // (a: its left operand written, if it is already: e writes a chain of operators in a loop, #3375)
   function bin(n, ctx, a = null) {
     const o = n.o, t = n.t;
@@ -102,22 +148,14 @@ export function mountOperators(ctx) {
     // result with the operator's sign again
     const Z = s ? U(A, w) : A, zeros = x => asSign(x, false, s, w);
     if (['<<', '<<<', '>>', '>>>', 'rol', 'ror'].includes(o)) {
+      if (n.vs) return vhShift(n, o, A, Z, ctx, w, s);
       const cnt = b.s ? S(b.x, b.w) : b.x;
-      if (n.vs && n.fill) fail('sla / sra on bit_vector not supported by synthesis', n);
-      const constCnt = n.b.k === 'c' ? V.toNum(n.b.val) : null;
-      if (n.vs && constCnt !== null && constCnt < 0) fail('a negative shift count', n);
       switch (o) {
         case '<<': case '<<<': return { x: `${w}'(${A} << ${cnt})`, w, s };
         case '>>': return { x: zeros(`${w}'(${Z} >> ${cnt})`), w, s };
         // (an arithmetic shift only of a signed expression: >>> of an unsigned one is >>)
         case '>>>': return { x: s ? `${w}'(${S(A, w)} >>> ${cnt})` : zeros(`${w}'(${Z} >> ${cnt})`), w, s };
-        case 'rol': case 'ror': {
-          if (constCnt === null) fail('a rotation by a non-constant amount', n);
-          const k = ((constCnt % w) + w) % w;
-          if (!k) return { x: A, w, s };
-          const l = o === 'rol' ? k : w - k;
-          return { x: zeros(`${w}'((${Z} << ${l}) | (${Z} >> ${w - l}))`), w, s };
-        }
+        case 'rol': case 'ror': return { x: zeros(rotation(o, Z, countOf(n.b, ctx), w)), w, s };
       }
     }
     const B = fit(b.x, b.w, s, w, b.s);
