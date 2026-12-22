@@ -6,6 +6,8 @@ import { setEsp32Spawner } from '../core/bench-sim-esp32.js';
 import './micropython-jspi.js';   // (where Node has JSPI: the build loaded from its download, #5658)
 
 setEsp32Spawner(async (sab) => {
+  // (never an execArgv here, not even an empty one: the Worker would then lose the permissions of the process that starts
+  // it, and a graded submission's could read and run anything, #7894: processFlags, server/grade.js)
   const w = new Worker(new URL('./esp32-worker.js', import.meta.url), { workerData: { sab } });
   await new Promise((ok, fail) => { w.once('message', ok); w.once('error', fail); });
   w.unref();

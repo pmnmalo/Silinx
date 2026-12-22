@@ -107,9 +107,16 @@ test('#7894 a MicroPython program\'s errors: its syntax, an exception, no main.p
   assert.deepEqual(await graded(ex, submission('pico', { 'pico/other.py': 'print("b")\n' })), ['CE', ['pico: no main.py in its folder pico/'], [], [['CE']]]);
   assert.deepEqual(await of('print("b")\n', { runtime: 'circuitpython' }), ['IE', ['the submission\'s program is CircuitPython\'s: this exercise grades MicroPython'], [], [['IE']]]);
   assert.deepEqual(await graded(ex, submission('pico', { 'pico/main.c': 'int main(void) { for (;;) { } }\n' }, { lang: 'c' })), ['IE', ['C is not allowed in this exercise'], [], [['IE']]]);
-  const js = await graded(exercise('esp32-devkitc', [run('r', { expect: [{ text: 'b' }] })]), submission('esp32-devkitc', { 'esp32/main.py': 'import js\nprint(js.process)\n' }));
-  assert.equal(js[0], 'RE');
-  assert.match(js[3][0].at(-1), / \| AttributeError: module 'js' has no attribute 'process'$/);
+  for (const board of ['esp32-devkitc', 'microbit-v2']) {
+    const js = await graded(exercise(board, [run('r', { expect: [{ text: 'b' }] })]), submission(board, { [`${processorNodeId(board)}/main.py`]: 'import js\nprint(js.process)\n' }));
+    assert.equal(js[0], 'RE', board);
+    assert.match(js[3][0].at(-1), / \| AttributeError: module 'js' has no attribute 'process'$/, board);
+  }
+});
+
+test('#7894 the MicroPython\'s Worker is started with no execArgv: with one, an empty one too, it would have none of the grading process\'s permissions', () => {
+  const text = fs.readFileSync(new URL('../server/esp32-spawn.js', import.meta.url), 'utf8');
+  assert.deepEqual([...text.matchAll(/new Worker\((.*)\);/g)].map(m => m[1]), ["new URL('./esp32-worker.js', import.meta.url), { workerData: { sab } }"]);
 });
 
 test('#7894 a drawing\'s code is made again from it: one changed by hand does not count; a file it only names as its code is the submission\'s', { timeout: 180000 }, async () => {
