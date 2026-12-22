@@ -25,6 +25,9 @@ export const PROGRAM_PT_PATTERNS = [
   [/^Writes the (\.\w+) into the board's SPI flash: the FPGA loads it, and again at every power-up\.$/, 'Escreve o $1 na flash SPI da placa: a FPGA carrega-o, e de novo sempre que é ligada.'],
   [/^Loads the (\.\w+) into the FPGA's SRAM: the design runs until the board is powered off\.$/, 'Carrega o $1 na SRAM da FPGA: o projeto corre até a placa ser desligada.'],
   [/^The on-board (.+?) \(JTAG\): the (\.\w+) loaded into the FPGA's SRAM, until the board is powered off\.$/, 'O $1 da placa (JTAG): o $2 carregado na SRAM da FPGA, até a placa ser desligada.'],
+  // (an adepttool of before #9550, server/adepttool-usb.js)
+  [/^WARNING: the adepttool installed uses the Basys2's USB endpoints on every board, and another board may not answer: install it again with (\S+)$/,
+    'WARNING: o adepttool instalado usa os endpoints USB da Basys2 em todas as placas, e outra placa pode não responder: instale-o de novo com $1'],
   // (a Nexus's .bit read whole first, core/nexus-bitstream.js; several boards connected, core/bench-program.js, #9212, #9356)
   [/^(?:(\S.*\.bit): )?the bitstream is cut short \((\d+) bytes\): generate it again$/, (m, f, n) => `${f ? `${f}: ` : ''}o bitstream está cortado (${n} bytes): gere-o de novo`],
   [/^(?:(\S.*\.bit): )?the bitstream is damaged \((.+) at byte (\d+)\): generate it again$/, (m, f, w, n) => `${f ? `${f}: ` : ''}o bitstream está danificado (byte ${n}: ${w.replace(/^the CRC of frame (\d+)$/, 'o CRC da trama $1')}): gere-o de novo`],

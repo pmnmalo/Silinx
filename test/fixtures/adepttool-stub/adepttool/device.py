@@ -2,6 +2,10 @@
 from adepttool.stubcfg import stub_config
 
 
+class UnknownEndpointsError(Exception):
+    pass
+
+
 class Device:
     product_name = 'Digilent Basys2'
 
@@ -13,6 +17,9 @@ class Device:
         pass
 
     def start(self):
+        # (SILINX_ILA_STUB's unknown: the refusal of a board with other USB endpoints, #9550)
+        if stub_config().get('unknown'):
+            raise UnknownEndpointsError(stub_config()['unknown'])
         self.djtg_ports = [object()]
 
 
