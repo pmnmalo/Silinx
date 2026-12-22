@@ -19,6 +19,7 @@ import { projectReference } from '../core/grade-author.js';
 import { starterProject, starterText, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
 import { parseResults, classSummary, classCsv, classText } from '../core/grade-class.js';
 import { textReport, csvReport } from '../core/grade-report.js';
+import { wordsOf } from '../core/grade-text.js';
 import { markMadeByMcp } from '../core/trust.js';
 
 import { hdlLanguageOf } from '../core/preferred-language.js';
@@ -100,7 +101,7 @@ async function classResults(name, given, file, csv, lang) {
   }
   const s = classSummary(r.results, ex);
   const out = csv ? await writeNew(csv, classCsv(r.results, s), 'csv') : null;
-  return { text: `${classText(s, ex ? localize(ex.title, lang) : r.exercise || '')}${out ? `CSV: ${out}\n` : ''}`, data: { project: name, exercise: r.exercise, summary: s, ...(out && { csv: out }) },
+  return { text: `${classText(s, ex ? localize(ex.title, lang) : r.exercise || '', { lang, ex })}${out ? `CSV: ${out}\n` : ''}`, data: { project: name, exercise: r.exercise, summary: s, ...(out && { csv: out }) },
     untrusted: 'the results file\'s students\' names and tests' };
 }
 
@@ -214,7 +215,7 @@ export const GRADE_TOOLS = [
         results = [await gradeSubmission(ex, { ...sub, name }, { visible, vectors, exerciseUnits: [...exerciseUnitNames(ex)] })];
       }
       const out = csv ? await writeNew(csv, csvReport(results, ex), 'csv') : null;
-      const text = [`${localize(ex.title, lang)}${visible ? ' (the visible tests)' : ''}`, ...results.map(r => textReport(r, { teacher: true })), ...(out ? [`CSV: ${out}`] : [])].join('\n');
+      const text = [`${localize(ex.title, lang)}${visible ? ` (${wordsOf(lang).visible})` : ''}`, ...results.map(r => textReport(r, { teacher: true, lang, ex })), ...(out ? [`CSV: ${out}`] : [])].join('\n');
       return { text, data: { project: name, exercise: rel, visible, results, ...(out && { csv: out }) },
         untrusted: 'the exercise\'s tests and the submissions\' names and results' };
     },

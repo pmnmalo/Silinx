@@ -4228,7 +4228,9 @@ its serial port its console; its uncaught exception is a Runtime Error; CircuitP
 serial port, so its tests read its pins alone. The run is Simulate Bench's, at most 10 s of the bench's time. The grading process gets
 its compiler and firmware from the process that starts it; it may start a Worker only for an ESP32's or a micro:bit's
 MicroPython, and that Worker reads no more than it does. Its compiler's warnings are in
-the report and cost no points, unless the test says `"warnings": false`. The format: [grading.md](user/en/grading.md).
+the report and cost no points, unless the test says `"warnings": false`. With `language: pt` the MCP's `grade` answers its report, and the
+class's `results`, in Portuguese (#9726): the verdicts' names, the grader's messages, the tests' titles; a compiler's, a simulator's or a program's own
+line stays as printed, and the results, the CSV, the verdicts' codes, the page's console and the Classroom's issue stay in English. The format: [grading.md](user/en/grading.md).
 
 ## Where each part runs
 

@@ -54,7 +54,10 @@ test('grade: an exercise checked, its ports from the top, run on the project (it
   assert.equal(ports.data.untrusted, undefined);
   const all = await ok('grade', { project: 'c', language: 'pt' });
   assert.deepEqual(all.data.results.map(r => [r.verdict, r.points, r.max]), [['AC', 100, 100]]);
-  assert.match(all.text, /^Contador de 4 bits\n/);
+  assert.match(all.text, /^Contador de 4 bits\nc: 100 \/ 100 pontos \(Aceite\)\n  \+ count \(.*\): AC Aceite, 30 \/ 30\n  \+ random: AC Aceite, 40 \/ 40 \[escondido\]\n/);
+  // (#9726: the text alone in Portuguese, the results as in English)
+  assert.deepEqual(all.data.results[0].verdictName, 'Accepted');
+  assert.match((await ok('grade', { project: 'c', visible: true, language: 'pt' })).text, /^Contador de 4 bits \(os testes visíveis\)\nc: 30 \/ 30 pontos \(Aceite\), os testes visíveis\n/);
   // the teacher's run over the exchange folder's submissions: the CSV written there
   for (const [n, t] of [['ana', COUNTER_V], ['rui', COUNTER_V.replace("q + 4'd1", "q + 4'd2")]]) {
     fs.mkdirSync(path.join(xchg, 'subs', n, 'src'), { recursive: true });

@@ -1,31 +1,36 @@
 // Automatic grading (#3192): a submission's result (core/grade.js summarize) as a short text report for its student,
 // and many submissions' results as a CSV (one row per submission). A hidden test's report gives its verdict and
 // points only (to the teacher, its messages too), never the expected values. Isomorphic.
-import { VERDICTS } from './grade-format.js';
+import { localize } from './grade-format.js';
+import { verdictName, messageText, wordsOf } from './grade-text.js';
 
 const num = n => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ''));
 
 // a visible test's first difference: the rows around it, as a small table of the inputs, expected and obtained
-function windowLines({ window: w }) {
-  const head = `      cycle  ${[...w.inputs, ...w.outputs.map(o => `${o} (expected / obtained)`)].join('  ')}`;
-  return [head, ...w.rows.map(r => `      ${String(r.cycle).padStart(5)}  ${[...r.in, ...r.expected.map((e, j) => `${e} / ${r.obtained?.[j] ?? '?'}${r.obtained && e !== r.obtained[j] && [...e].some((c, i) => c !== '-' && c !== r.obtained[j][i]) ? ' <' : ''}`)].join('  ')}`)];
+function windowLines({ window: w }, words) {
+  const head = `      ${words.cycle}  ${[...w.inputs, ...w.outputs.map(o => `${o} (${words.compared})`)].join('  ')}`;
+  return [head, ...w.rows.map(r => `      ${String(r.cycle).padStart(words.cycle.length)}  ${[...r.in, ...r.expected.map((e, j) => `${e} / ${r.obtained?.[j] ?? '?'}${r.obtained && e !== r.obtained[j] && [...e].some((c, i) => c !== '-' && c !== r.obtained[j][i]) ? ' <' : ''}`)].join('  ')}`)];
 }
 
 /** The text report of a result: the total, the design's messages, then a line per test (with its messages and, for a
  *  visible one, its first difference). A hidden test's line is its verdict and points only, whatever its verdict: its
  *  messages (a Runtime Error's are the design's own report lines, which can print the test's inputs) are the teacher's,
- *  only when `teacher` (the teacher's own console: silinx grade, the Results document, the Exercise document's run). */
-export function textReport(r, { teacher = false } = {}) {
-  const lines = [`${r.submission}: ${num(r.points)} / ${num(r.max)} points (${r.verdictName})${r.visible ? ', the visible tests' : ''}`];
-  if (r.design.verdict) lines.push(`  ${VERDICTS[r.design.verdict]}:`, ...r.design.messages.map(m => `    ${m}`));
-  for (const w of r.design.warnings || []) lines.push(`  WARNING: ${w}`);
+ *  only when `teacher` (the teacher's own console: silinx grade, the Results document, the Exercise document's run).
+ *  `lang`: its language (#9726: the MCP's; the page's console, silinx grade and the Classroom's issue are English), the tests'
+ *  titles in it from the exercise `ex`. */
+export function textReport(r, { teacher = false, lang = 'en', ex = null } = {}) {
+  const words = wordsOf(lang), said = m => messageText(m, lang);
+  const lines = [`${r.submission}: ${num(r.points)} / ${num(r.max)} ${words.points} (${lang === 'en' ? r.verdictName : verdictName(r.verdict, lang)})${r.visible ? `, ${words.visible}` : ''}`];
+  if (r.design.verdict) lines.push(`  ${verdictName(r.design.verdict, lang)}:`, ...r.design.messages.map(m => `    ${said(m)}`));
+  for (const w of r.design.warnings || []) lines.push(`  ${words.warning}: ${said(w)}`);
   for (const t of r.tests) {
-    const v = t.verdict ? `${t.verdict} ${VERDICTS[t.verdict]}` : 'not run';
-    lines.push(`  ${t.verdict === 'AC' ? '+' : '-'} ${t.id}${t.title && t.title !== t.id ? ` (${t.title})` : ''}: ${v}, ${num(t.points)} / ${num(t.max)}${t.visible ? '' : ' [hidden]'}`);
+    const v = t.verdict ? `${t.verdict} ${verdictName(t.verdict, lang)}` : words.notRun;
+    const title = (lang !== 'en' && localize(ex?.tests?.find(x => x.id === t.id)?.title, lang)) || t.title;
+    lines.push(`  ${t.verdict === 'AC' ? '+' : '-'} ${t.id}${title && title !== t.id ? ` (${title})` : ''}: ${v}, ${num(t.points)} / ${num(t.max)}${t.visible ? '' : ` [${words.hidden}]`}`);
     if (r.design.verdict) continue;
     if (!t.visible && (!teacher || t.verdict === 'WA')) continue;   // (a hidden test: its verdict only; its expected values never)
-    for (const m of t.messages) lines.push(`      ${m}`);
-    if (t.visible && t.detail?.window) lines.push(...windowLines(t.detail));
+    for (const m of t.messages) lines.push(`      ${said(m)}`);
+    if (t.visible && t.detail?.window) lines.push(...windowLines(t.detail, words));
   }
   return `${lines.join('\n')}\n`;
 }
