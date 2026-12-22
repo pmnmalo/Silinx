@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { testFiles, unitFiles, UNIT_DIRS, UNIT_TESTS, HEAVY, weights, balance, parseShard, readTimings, TIMINGS } from '../scripts/test-shard.mjs';
-import { merge, readParts } from '../scripts/update-test-timings.mjs';
+import { merge, readParts, sameSpeed } from '../scripts/update-test-timings.mjs';
 import { addFileTime } from '../scripts/test-times-reporter.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -259,4 +259,28 @@ test('test timings: merged from the parts, the files that no longer exist left o
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/update-test-timings.mjs')], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.equal(r.stderr, 'usage: node scripts/update-test-timings.mjs <run id> | --from <folder>\n');
+});
+
+// (#9513: a runner's speed was taken for its files' weight)
+test('test timings: a part\'s times corrected for its runner\'s speed; a run slower as a whole, or one file slower, still shows', () => {
+  const names = (dir, k) => Array.from({ length: 12 }, (_, i) => `${dir}/p${k}-${i}.test.js`);
+  const ui = [0, 1, 2].map(k => names('test/ui', k)), unit = [0, 1].map(k => names('test', k));
+  const before = Object.fromEntries([...ui, ...unit].flat().map((f, i) => [f, 10 + i]));
+  const part = (files, factor, more = {}) => ({ ...Object.fromEntries(files.map(f => [f, before[f] * factor])), ...more });
+  const near = (parts, want) => parts.forEach((p, i) => { for (const [f, t] of Object.entries(p)) assert.ok(Math.abs(t - want[i][f]) <= 0.051, `${f}: ${t}, not ${want[i][f]}`); });
+  // three runners (0.8, 1 and 1.5 times): every file at its time of before; the raw times weighed the runners
+  const a = sameSpeed([part(ui[0], 0.8), part(ui[1], 1), part(ui[2], 1.5)], before);
+  near(a.parts, ui.map(l => part(l, 1)));
+  assert.deepEqual(a.speeds.map(s => [s.kind, Number(s.factor.toFixed(3)), Number(s.run.toFixed(3))]), [['ui', 0.8, 1], ['ui', 1, 1], ['ui', 1.5, 1]]);
+  // every UI file twice as long, on the same runners: twice in the totals; the unit tests' parts by their own run's factor
+  const b = sameSpeed([part(ui[0], 1.6), part(ui[1], 2), part(ui[2], 3), part(unit[0], 0.9), part(unit[1], 1.1)], before);
+  near(b.parts, [...ui.map(l => part(l, 2)), ...unit.map(l => part(l, 1))]);
+  // one file three times as long, on a runner of 0.8: its new time; a new file and a short one corrected as the others
+  const [slow] = ui[0], c = sameSpeed([part(ui[0], 0.8, { [slow]: before[slow] * 2.4, 'test/ui/new.test.js': 8, 'test/ui/short.test.js': 4 }), part(ui[1], 1), part(ui[2], 1)], { ...before, 'test/ui/short.test.js': 0.1 });
+  near(c.parts, [part(ui[0], 1, { [slow]: before[slow] * 3, 'test/ui/new.test.js': 10, 'test/ui/short.test.js': 5 }), part(ui[1], 1), part(ui[2], 1)]);
+  // nothing to compare with (few files, new ones, an empty part): as measured, and out of the run's factor
+  const few = { 'test/ui/x.test.js': 30, [ui[0][0]]: 99, 'test/ui/y.test.js': 'x' };
+  const d = sameSpeed([few, {}, part(ui[1], 0.5), part(ui[2], 0.5)], before);
+  assert.deepEqual([d.parts[0], d.parts[1], d.speeds[0].factor, d.speeds[2].run], [few, {}, null, 0.5]);
+  assert.deepEqual(sameSpeed([few]).parts, [few]);
 });
