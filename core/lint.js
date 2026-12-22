@@ -26,6 +26,7 @@ import * as V from './values.js';
 import { clocksOf } from './schematic.js';
 import { walk } from './bound-walk.js';
 import { readsOf } from './elaborate.js';
+import { synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
 
 export const LINT_CHECKS = ['latch', 'sensitivity', 'comb-loop', 'unassigned-output', 'unused-input', 'unused-inout', 'unused-signal',
@@ -294,13 +295,16 @@ export function designChecks(lib, design, { lint = true, rules = true } = {}) {
     return s;
   };
 
+  // (a process between translate_off and translate_on is the simulation's, as a test bench's: no logic, no driver, #9692)
+  const skips = new Map([...texts].map(([f, t]) => [f, synthesisSkips(t)]));
+  const simOnly = p => !!skips.get(p.file || p.inst.file)?.(p.loc?.line);
   const procs = design.procs.filter(p => p.inst);
   const pinfo = new Map();
   for (const p of procs) {
     const synth = p.kind === 'process' ? ['comb', 'sens', 'wait-first', 'loop'].includes(p.mode) : p.kind === 'assign';
     let ck = { clocks: new Set(), resets: new Set() };
     if (p.kind === 'process' || p.kind === 'assign') { try { ck = clocksOf(p); } catch { /* keep none */ } }
-    const sim = isSimInst(p.inst);
+    const sim = isSimInst(p.inst) || simOnly(p);
     const clocked = ck.clocks.size > 0;
     // a process without sensitivity list and without a clock edge is testbench code
     const logic = !sim && synth && !(p.kind === 'process' && p.mode === 'loop' && !clocked) && p.mode !== 'initial';

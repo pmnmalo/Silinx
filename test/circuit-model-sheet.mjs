@@ -1,10 +1,10 @@
 // A datasheet's function as a test's reference (#4397: the ICs written once in VHDL, core/circuit-model-*.js), written
-// by pin number in the test, evaluated vector by vector as VHDL's processes and Verilog's always blocks wake, and the
+// by pin number in the test, evaluated vector by vector as VHDL's processes wake (its Verilog translation's alike, #9692), and the
 // bench that runs an IC against it: through the engine (its core run live) and through the circuit's HDL simulated in
 // VHDL and in Verilog (the core translated by Silinx), with no warnings.
 //
 // A sheet: `names` its pins' by number; `init()` its state; `procs` its processes: `sens` what wakes them ([a function of
-// the pins' levels, its edge 'r' / 'f' (Verilog's) / 'any']), run(c, e, old, nx): c the pins' levels, e(f, edge) an edge
+// the pins' levels, its edge 'r' / 'f' / 'any': any change of it wakes the process]), run(c, e, old, nx): c the pins' levels, e(f, edge) an edge
 // between the last vector and this one, old the state before, nx the state after (written); `out(c, s)` the outputs'
 // levels by pin (null: unknown); `clocks` its clocks' pins (pulsed most often); `loads` its asynchronous loads [pin,
 // level, data pins] (the data held while one is active); `exhaustive`: every combination of its inputs (combinational);
@@ -33,15 +33,15 @@ export const num = (c, pins) => (pins.some((p) => c[p] == null) ? null : pins.re
 export const unknown = (n) => Array(n).fill(null);
 export const shiftIn = (r, bit) => [bit, ...r.slice(0, -1)];
 
-// the datasheet's function, vector by vector, as `lang`'s processes wake: the outputs by pin number (null: unknown)
-function evaluate(sheet, vectors, lang) {
+// the datasheet's function, vector by vector, as its processes wake: the outputs by pin number (null: unknown)
+function evaluate(sheet, vectors) {
   let s = sheet.init ? sheet.init() : {}, prev = null;
   return vectors.map((c) => {
     const e = (f, edge) => !!prev && (edge === 'r' ? f(prev) === 0 && f(c) === 1 : edge === 'f' ? f(prev) === 1 && f(c) === 0 : f(prev) !== f(c));
     const nx = { ...s };
     for (const p of sheet.procs || []) {
-      // (the first vector: every process run once, as VHDL's at its start and Verilog's on its inputs leaving X)
-      const wake = !prev || p.sens.some(([f, edge]) => (lang === 'verilog' ? e(f, edge) : f(prev) !== f(c)));
+      // (the first vector: every process run once, as VHDL's at its start)
+      const wake = !prev || p.sens.some(([f]) => f(prev) !== f(c));
       if (wake) p.run(c, e, s, nx);
     }
     s = nx;
@@ -55,7 +55,7 @@ const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed
 /**
  * A bench of the IC `type` and its vectors: each input raised in turn, then lowered; each clock pulsed; then at random
  * (`steps` of them), a clock most often, a load's data held while it is active (a combinational sheet: every combination
- * of its inputs); and what the datasheet gives for each, as VHDL and as Verilog: the outputs in the bench's order, x where
+ * of its inputs); and what the datasheet gives for each: the outputs in the bench's order, x where
  * unknown.
  */
 export function sheetRun(type, sheet, { steps = 160 } = {}) {
@@ -79,9 +79,9 @@ export function sheetRun(type, sheet, { steps = 160 } = {}) {
       vectors.push({ ...cur });
     }
   }
-  const want = (lang) => evaluate(sheet, vectors, lang).map((o) => outputs.map((x) => o[pinOf(x.name.replace(/^q_/, ''))] ?? 'x').join(''));
+  const want = evaluate(sheet, vectors).map((o) => outputs.map((x) => o[pinOf(x.name.replace(/^q_/, ''))] ?? 'x').join(''));
   const byPort = vectors.map((v) => Object.fromEntries(inputs.map((i) => [i.name, v[pinOf(i.name)]])));
-  return { m, inputs, outputs, vectors: byPort, vhdl: want('vhdl'), verilog: want('verilog') };
+  return { m, inputs, outputs, vectors: byPort, want };
 }
 
 // (a vector's outputs as the datasheet's, where it knows them)
@@ -105,7 +105,7 @@ export function checkCores(list, sheets) {
 
 /** The IC's bench through the engine (its core run live), Check clean: each vector's outputs the datasheet's; the vectors known. */
 export function checkEngine(type, sheet, { known = 40 } = {}) {
-  const { m, inputs, outputs, vectors, vhdl } = sheetRun(type, sheet);
+  const { m, inputs, outputs, vectors, want } = sheetRun(type, sheet);
   assert.deepEqual(checkCircuit(m), [], `${type}: a clean bench`);
   const sim = createCircuitSim(m);
   sim.run();
@@ -113,9 +113,9 @@ export function checkEngine(type, sheet, { known = 40 } = {}) {
     for (const i of inputs) sim.set(i.part, v[i.name] === 1);
     sim.run();
     const got = outputs.map((o) => sim.outputs()[o.name]).join('');
-    assert.ok(agrees(got, vhdl[k]), `${type} vector ${k}: ${got}, its datasheet ${vhdl[k]}`);
+    assert.ok(agrees(got, want[k]), `${type} vector ${k}: ${got}, its datasheet ${want[k]}`);
   });
-  const n = vhdl.filter((w) => !/x/.test(w)).length;
+  const n = want.filter((w) => !/x/.test(w)).length;
   assert.ok(n >= Math.min(known, vectors.length), `${type}: ${n} vectors known`);
 }
 
@@ -130,7 +130,7 @@ export function checkHdl(type, sheet) {
     assert.deepEqual(r.errors, [], `${type} ${lang}`);
     const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
     assert.equal(got.length, vectors.length);
-    got.forEach((x, k) => assert.ok(agrees(x, r0[lang][k]), `${type} ${lang} vector ${k}: ${x}, its datasheet ${r0[lang][k]}`));
+    got.forEach((x, k) => assert.ok(agrees(x, r0.want[k]), `${type} ${lang} vector ${k}: ${x}, its datasheet ${r0.want[k]}`));
   }
 }
 
@@ -138,9 +138,10 @@ export function checkHdl(type, sheet) {
  * An asynchronous load is transparent (#8297): the IC's bench, its `rest` inputs' levels, its load (port) made `active`
  * (0 or 1), then its data (ports) raised one by one while it is held, then the load released and the data lowered: its
  * outputs (`outs`, the data's ports in order) follow the data while the load is held, and keep the last of it after;
- * through the engine and in the circuit's VHDL, no warnings (Verilog's edges take the data as the load starts).
+ * through the engine and in the circuit's HDL, in VHDL and in Verilog, no warnings (`langs`: VHDL alone for the ICs
+ * whose Verilog is written by hand, core/circuit-seq.js, which takes the data as the load starts).
  */
-export function checkLoadFollows(type, { load, active, data, outs, rest = {} }) {
+export function checkLoadFollows(type, { load, active, data, outs, rest = {}, langs = ['vhdl', 'verilog'] }) {
   const m = msiBench(type, { name: `l${type}` }), { inputs } = circuitPorts(m);
   const cur = { ...Object.fromEntries(inputs.map((i) => [i.name, 0])), ...rest, [load]: 1 - active }, vectors = [{ ...cur }];
   const word = () => data.map((p) => cur[p]).join('');
@@ -154,11 +155,13 @@ export function checkLoadFollows(type, { load, active, data, outs, rest = {} }) 
   const sim = createCircuitSim(m);
   const engine = vectors.map((v) => { for (const i of inputs) sim.set(i.part, v[i.name] === 1); sim.run(); return names.map((o) => sim.outputs()[o]).join(''); });
   assert.deepEqual(engine.slice(1), want.slice(1), `${type}: the engine`);
-  const g = generateCircuit(m, 'vhdl');
-  const lib = compile([{ path: 'dut.vhd', text: g.code }]), d = elaborate(lib, m.name);
-  assert.deepEqual([...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: true })].map((e) => e.message), [], `${type}: no warnings`);
-  const r = simulate([{ path: 'dut.vhd', text: g.code }, { path: 'tb.v', text: circuitBench(m, vectors, { ins, outs: names, ns: 400 }) }], 'tb', { until: 1e10 });
-  assert.deepEqual(r.errors, [], type);
-  const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
-  assert.deepEqual(got.slice(1), want.slice(1), `${type}: VHDL`);
+  for (const lang of langs) {
+    const file = lang === 'vhdl' ? 'dut.vhd' : 'dut.v', g = generateCircuit(m, lang), what = `${type} ${lang}`;
+    const lib = compile([{ path: file, text: g.code }]), d = elaborate(lib, m.name);
+    assert.deepEqual([...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: true })].map((e) => e.message), [], `${what}: no warnings`);
+    const r = simulate([{ path: file, text: g.code }, { path: 'tb.v', text: circuitBench(m, vectors, { ins, outs: names, ns: 400 }) }], 'tb', { until: 1e10 });
+    assert.deepEqual(r.errors, [], what);
+    const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
+    assert.deepEqual(got.slice(1), want.slice(1), what);
+  }
 }

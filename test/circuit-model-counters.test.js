@@ -2,10 +2,8 @@
 // both written here from their datasheets by pin number: each process of the chip (what wakes it: its clock's edge, its
 // asynchronous controls), its count an integer (null: unknown), its outputs; evaluated vector by vector against the
 // engine (each core run live) and against the circuit's HDL simulated in VHDL and in Verilog (the core translated by
-// Silinx), with no warnings. VHDL's processes wake on any change of what they read, Verilog's always blocks on their
-// edges only: the datasheet's processes run both ways, each language against its own (a clear released while a load is
-// held reloads in VHDL, not in Verilog). An asynchronous load is transparent in the engine and in VHDL, its data taken
-// as it starts in Verilog: the vectors hold the data while it is active, and the last test changes it (#8297).
+// Silinx), with no warnings. A clear released while a load is held reloads, in both languages (#9692). An asynchronous load is
+// transparent: the vectors hold the data while it is active, and the last test changes it (#8297).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PARTS } from '../core/circuit-parts.js';
@@ -36,7 +34,7 @@ const pin = (n) => (c) => c[n];
 const bits = (key, pins) => (s) => Object.fromEntries(pins.map((p, b) => [p, BIT(s[key], b)]));
 
 // a sheet: `names` its pins' by number; `procs` its processes: `sens` what wakes them ([level of the pins, edge 'r' / 'f'
-// (Verilog's) / 'any']), run(c, e, old, nx): c the pins' levels, e(f, edge) an edge between the last vector and this one,
+// / 'any': any change of it wakes the process]), run(c, e, old, nx): c the pins' levels, e(f, edge) an edge between the last vector and this one,
 // old the state before, nx the state after (written); `out(c, s)` the outputs' levels by pin; `clocks` its clocks' pins;
 // `loads` its asynchronous loads [pin, level, data pins]
 const SYNC = ['CLR' + B, 'CLK', 'A', 'B', 'C', 'D', 'ENP', 'GND', 'LOAD' + B, 'ENT', 'QD', 'QC', 'QB', 'QA', 'RCO', 'VCC'];
@@ -143,15 +141,15 @@ const SHEETS = {
   4520: dualUp(false),
 };
 
-// the datasheet's function, vector by vector, as `lang`'s processes wake: the outputs by pin number (null: unknown)
-function evaluate(sheet, vectors, lang) {
+// the datasheet's function, vector by vector, as its processes wake: the outputs by pin number (null: unknown)
+function evaluate(sheet, vectors) {
   let s = {}, prev = null;
   return vectors.map((c) => {
     const e = (f, edge) => !!prev && (edge === 'r' ? f(prev) === 0 && f(c) === 1 : edge === 'f' ? f(prev) === 1 && f(c) === 0 : f(prev) !== f(c));
     const nx = { ...s };
     for (const p of sheet.procs) {
-      // (the first vector: every process run once, as VHDL's at its start and Verilog's on its inputs leaving X)
-      const wake = !prev || p.sens.some(([f, edge]) => (lang === 'verilog' ? e(f, edge === 'any' ? 'any' : edge) : f(prev) !== f(c)));
+      // (the first vector: every process run once, as VHDL's at its start)
+      const wake = !prev || p.sens.some(([f]) => f(prev) !== f(c));
       if (wake) p.run(c, e, s, nx);
     }
     s = nx;
@@ -162,7 +160,7 @@ function evaluate(sheet, vectors, lang) {
 let seed = 29;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed >> 4; };
 // a bench's vectors: each input raised in turn, then lowered; each clock pulsed; then at random, a clock most often, a
-// load's data held while it is active; and what the datasheet gives for each, as VHDL and as Verilog: the outputs in
+// load's data held while it is active; and what the datasheet gives for each: the outputs in
 // the bench's order, x where unknown
 function run(type) {
   const d = PARTS[type], sheet = SHEETS[type], m = msiBench(type, { name: `c${type}` }), { inputs, outputs } = circuitPorts(m);
@@ -177,9 +175,9 @@ function run(type) {
     cur[p] ^= 1;
     vectors.push({ ...cur });
   }
-  const want = (lang) => evaluate(sheet, vectors, lang).map((o) => outputs.map((x) => o[pinOf(x.name.replace(/^q_/, ''))] ?? 'x').join(''));
+  const want = evaluate(sheet, vectors).map((o) => outputs.map((x) => o[pinOf(x.name.replace(/^q_/, ''))] ?? 'x').join(''));
   const byPort = vectors.map((v) => Object.fromEntries(inputs.map((i) => [i.name, v[pinOf(i.name)]])));
-  return { m, inputs, outputs, vectors: byPort, vhdl: want('vhdl'), verilog: want('verilog') };
+  return { m, inputs, outputs, vectors: byPort, want };
 }
 const translateCore = (d) => translateSource(d.core.vhdl, { path: `${d.core.entity}.vhd`, to: 'verilog' });
 // (a vector's outputs as the datasheet's, where it knows them)
@@ -211,7 +209,7 @@ test('#4397 the counters\' cores: their lint and their translation\'s clean', ()
 
 test('#4397 their function against their datasheets\': through the engine (each core run live), Check clean', () => {
   for (const type of Object.keys(SHEETS)) {
-    const { m, inputs, outputs, vectors, vhdl } = run(type);
+    const { m, inputs, outputs, vectors, want } = run(type);
     assert.deepEqual(checkCircuit(m), [], `${type}: a clean bench`);
     const sim = createCircuitSim(m);
     sim.run();
@@ -219,10 +217,10 @@ test('#4397 their function against their datasheets\': through the engine (each 
       for (const i of inputs) sim.set(i.part, v[i.name] === 1);
       sim.run();
       const got = outputs.map((o) => sim.outputs()[o.name]).join('');
-      assert.ok(agrees(got, vhdl[k]), `${type} vector ${k}: ${got}, its datasheet ${vhdl[k]}`);
+      assert.ok(agrees(got, want[k]), `${type} vector ${k}: ${got}, its datasheet ${want[k]}`);
     });
     // (enough of them known: the count once a clear or a load set it)
-    assert.ok(vhdl.filter((w) => !/x/.test(w)).length >= 40, `${type}: ${vhdl.filter((w) => !/x/.test(w)).length} vectors known`);
+    assert.ok(want.filter((w) => !/x/.test(w)).length >= 40, `${type}: ${want.filter((w) => !/x/.test(w)).length} vectors known`);
   }
 });
 
@@ -237,12 +235,12 @@ test('#4397 their function in the circuit\'s HDL: VHDL and Verilog (the core tra
       assert.deepEqual(r.errors, [], `${type} ${lang}`);
       const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
       assert.equal(got.length, vectors.length);
-      got.forEach((x, k) => assert.ok(agrees(x, r0[lang][k]), `${type} ${lang} vector ${k}: ${x}, its datasheet ${r0[lang][k]}`));
+      got.forEach((x, k) => assert.ok(agrees(x, r0.want[k]), `${type} ${lang} vector ${k}: ${x}, its datasheet ${r0.want[k]}`));
     }
   }
 });
 
-test('#8297 an asynchronous load is transparent: Q follows its data while it is held, in the engine and in VHDL', () => {
+test('#8297 an asynchronous load is transparent: Q follows its data while it is held, in the engine, in VHDL and in Verilog (#9692)', () => {
   const dcba = { data: ['a', 'b', 'c', 'd'], outs: ['qa', 'qb', 'qc', 'qd'] };
   for (const type of ['74190', '74192']) checkLoadFollows(type, { load: 'load_n', active: 0, ...dcba });
   for (const type of ['74196', '74197']) checkLoadFollows(type, { load: 'load_n', active: 0, rest: { clr_n: 1 }, ...dcba });
