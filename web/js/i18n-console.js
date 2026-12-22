@@ -37,6 +37,7 @@ export const CONSOLE_PT = {
   'Build the program with a caller by clang and call the function': 'Construir o programa com uma chamada pelo clang e chamar a função',   // (an STM32's C, #7081)
   'Build the program with a caller by msp430-elf-gcc and call the function': 'Construir o programa com uma chamada pelo msp430-elf-gcc e chamar a função',   // (an MSP430's C, #7082)
   'Its arguments, as Python\'s, separated by commas': 'Os seus argumentos, como em Python, separados por vírgulas', 'Call the function on its node, as Simulate runs it': 'Chamar a função no seu nó, como Simular o corre',   // (#6603)
+  'Try it: open the RTL schematic of the module at the cursor and try it, its inputs set by hand': 'Experimentar: abrir o esquemático RTL do módulo onde está o cursor e experimentá-lo, com as entradas definidas à mão',   // (#9243)
   'Try it: call a routine or a function of this program, see what it did': 'Experimentar: chamar uma rotina ou uma função deste programa, ver o que fez',
   'No template made: the exercise has problems.': 'Nenhum modelo feito: o exercício tem problemas.',
   'Expected from the Reference fills a vectors test: select one.': 'Esperado da Referência preenche um teste de vetores: selecione um.',

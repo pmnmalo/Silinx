@@ -596,7 +596,7 @@ export async function openFile(path, line, col) {
     try { text = await api.readFile(pj, path); }
     catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
     // (the editor, CodeMirror, loaded when a text file is first opened, not at the page's start: #5093)
-    const { createEditor, viewMenu, tryButton } = await import('./editor.js');
+    const { createEditor, viewMenu, tryButton, tryHdlButton } = await import('./editor.js');
     if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
     // (an assembly program, a JSON or TOML file: checked as it is typed, by its own checker, #6465, #6475)
     const own = await ownChecker(path);
@@ -620,7 +620,7 @@ export async function openFile(path, line, col) {
           h('button', { class: 'tb-btn', title: 'Find (Ctrl+F)', html: icons.find, onclick: () => d.editor.exec('findToggle') }),   // (again: closed, #1328)
           templates ? tplBtn : null,   // (C / C++ too, #1855; HLS's: not a processor's; every language's own, #6532)
           ...(lang === 'c' && !cpu ? cRunButtons(path) : []),   // (C Simulation, C/RTL Co-simulation: #1528; HLS's)
-          cpuOfFile(path) ? tryButton(d, el, path, cpuOfFile(path)) : null,   // (a processor's assembly routine tried, #6577; a sketch's C function, #6592; an MSP430's .S, #7432)
+          cpuOfFile(path) ? tryButton(d, el, path, cpuOfFile(path)) : lang === 'vhdl' || lang === 'verilog' ? tryHdlButton(path, () => d.editor.getCursor().line + 1) : null,   // (a processor's assembly routine tried, #6577; a sketch's C function, #6592; an MSP430's .S, #7432; an HDL module, #9243)
           (lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c' || own || isLabFile(path)) ? h('button', { class: 'btn', style: { minWidth: '0' }, title: 'Check Syntax of this file',   // (a guided lab's: #3179)
             onclick: () => (lang === 'ucf' ? constraintsTargetOf(path).then(t => checkUcfFile(path, t ? { target: t } : {})) : isLabFile(path) ? import('./lab-view.js').then(m => m.checkLabFile(path)) : checkFileSyntax(path)) }, h('span', { class: 'ico-inline', html: icons.ok }), ' Check Syntax') : null,
           syncBanner(path), followNotice(path), phone);

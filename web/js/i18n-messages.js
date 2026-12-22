@@ -94,6 +94,9 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Try it: (\w+): ((?:write|read|set) [\s\S]*)$/, (m, n, s) => `Experimentar: ${n}: ${regStepPt(s)}`],
   [/^(\w+): a (write|read) at the (address|offset) (\S+), no register's(?:: (\S+) read)?$/, (m, n, op, w, a, v) => `${n}: ${op === 'write' ? 'uma escrita' : 'uma leitura'} no ${w === 'address' ? 'endereço' : 'deslocamento'} ${a}, de nenhum registo${v ? `: lido ${v}` : ''}`],
   [/^(\w+): (\w+) is read only: its (byte|word) written is not kept$/, (m, n, r, b) => `${n}: ${r} é só de leitura: o ${b === 'byte' ? 'byte' : 'valor'} escrito não fica`],
+  // (an HDL source's Try it, #9243: core/hdl-try.js, its words after `Try it: `)
+  [/^(\S+) has no module to try: a package, or a file with errors \(Check Syntax says them\)$/, '$1 não tem módulo para experimentar: é um pacote ou um ficheiro com erros (Verificar Sintaxe di-los)'],
+  [/^(\S+) is a test bench: it is run by Simulate$/, '$1 é uma bancada de teste: corre com Simular'],
   [/^Try it: (?![\w$]+(?:, [\w$]+)*: )([\s\S]*)$/, (m, e) => `${tr('Try it')}: ${tr(e)}`],   // (a run's devices' lines: i18n-bench.js)
   [/^Cannot save the stimuli: ([\s\S]*)$/, (m, e) => `Não foi possível guardar os estímulos: ${tr(e)}`],
   // (iMPACT's and Program's jobs, web/js/impact.js, program-open.js)

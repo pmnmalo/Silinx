@@ -138,7 +138,8 @@ async function openSilinxTechSchematic(mod) {
 // (task: the Tasks interface's task it opens in, the one it is asked from (Design's menus: Design; Implement's
 // Synthesize: Implement, #1063, #1483); null: its id's, Implement. The Technology Schematic's, Implement's always)
 const taskNow = () => { const d = document.documentElement.dataset; return d.layout === 'tasks' && d.task || undefined; };
-export async function openSchematic(mod, { netlist = null, task = netlist ? null : taskNow() } = {}) {
+// (tryIt: its Try it started once it is drawn, the code editor's Try it, #9243: a refusal says why in the console)
+export async function openSchematic(mod, { netlist = null, task = netlist ? null : taskNow(), tryIt = false } = {}) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) return;
   const sim = designState.view === 'sim';
@@ -204,7 +205,8 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
             host.querySelector('.se-toolbar')?.prepend(upBtn, intoBtn, h('span', { class: 'se-sep' }));
           } else ed.setDoc(doc);
           drawBar(inst);
-          setTimeout(() => ed.fit?.(), 50);
+          // (tried: the drawing fitted to the room its panel leaves it, opened with it)
+          setTimeout(async () => { if (tryIt && !docRef.closed) { tryIt = false; await ed.simulate(); } ed.fit?.(); }, 50);
         } catch (e) { uiLog(`ERROR: ${kindName} schematic of ${inst.module}: ${e.message}`, 'err'); }
       };
       show(design.top);
