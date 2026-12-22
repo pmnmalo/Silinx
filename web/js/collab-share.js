@@ -24,7 +24,7 @@ import { writeClip } from './clipboard.js';
 import { prefKey } from './prefs.js';
 import { collab } from './collab-state.js';
 import { renderPresence, setPresenceCommands, setPresenceRoles } from './collab-presence.js';
-import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit } from '/core/collab-doc.js';
+import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit, noteDisk } from '/core/collab-doc.js';
 import { applyEdits, editQueue } from '/core/collab-files.js';
 import { lateEdits } from '/core/collab-late.js';
 import { isTrusted, markEditedByEditor, untrustedNotice } from '/core/trust.js';
@@ -194,7 +194,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
   share = { name, project, session, doc, made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late };
-  Object.assign(collab, { role: 'owner', owner: name, project, session });
+  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), took: (path, text) => noteDisk(doc, path, text) });
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
   const s0 = share;
   share.queue = editQueue(ev => onEdits(s0, ev), fresh => publishDisk(s0, fresh));   // (#4110, #4418)
@@ -257,7 +257,7 @@ export async function stopSharing(why = null) {
   unbindDrawings(s.drawn);
   s.restore();
   for (const o of docsState.docs) o.editor?.setPeers?.([]);
-  Object.assign(collab, { role: null, owner: '', project: null, session: null });
+  Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, took: null });
   setPresenceRoles(null);
   await s.session.close().catch(() => {});
   s.meet?.then(m => m?.leave()).catch(() => {});   // (once the followers were told)
@@ -384,6 +384,7 @@ function hookApi(project, doc, s) {
       const now = [...s.bound.keys()].some(d => d.path === path && d._saving) ? docFile(doc, path) : null;
       if (now === null) putFile(doc, path, text);
       else if (now !== text) await orig.writeFile(name, path, now);
+      noteDisk(doc, path, now ?? text);   // (#9516)
       // (a bound drawing's save may have been made before the others' last change: the merge written after it)
       if (liveDrawing(path)) syncDrawing(doc, path, text, s.bases);
       if (liveDrawing(path) && drawn(path)) s.drawing = s.drawing.then(() => writeMerged(s, path)).catch(e => collabLog(`ERROR: ${path}: the drawing merged with the others' changes was not written: ${e.message}.`, 'err'));   // (#4759)
@@ -420,8 +421,8 @@ async function onEdits(s, ev) {
   let kept = trash;
   const store = {
     read: async () => { const { fileTree, ...json } = await api.project(s.project); return { json, fileTree }; },
-    write: async (path, text) => {
-      await quietly(() => s.orig.writeFile(s.project, path, text));
+    write: async (path, text, opts) => {
+      await quietly(() => s.orig.writeFile(s.project, path, text, opts));
       for (const d of docsState.docs) if (d.path === path && d.editor?.getValue() === text) { d.editor.markClean?.(); app.setDirty(d, false); }
     },
     remove: async path => {
@@ -433,16 +434,19 @@ async function onEdits(s, ev) {
     // (an editor's rename, as the owner's own Rename, #9377)
     rename: (from, to) => quietly(() => s.orig.renameFile(s.project, from, to)),
     text: path => api.readFile(s.project, path),
+    // (#9516: the owner asked which version to keep, or with text not saved in the same lines, to be asked: that answer's)
+    held: (path, clash) => docsState.docs.some(d => d.path === path && (d._asking || (clash && d.dirty))),
     drawing: path => writeMerged(s, path, { edited: true }),
     alone: fn => { const p = s.drawing.then(fn); s.drawing = p.catch(() => {}); return p; },
   };
   const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written });
   if (share !== s) return false;
-  if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p))]);   // (#9491: put back as the disk has them)
+  if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p) && !r.held?.includes(p))]);   // (#9491: put back as the disk has them)
   if (r.undone.length) collabLog(`WARNING: An editor's change undone (a file of the project folder that is not shared, or the text of a file an editor does not change as text): ${r.undone.join(', ')}.`, 'warn');
   // (the page's project as the disk has it now: its Design pane, its open documents; said as an owner's change is; the
   // document from the disk again: a new drawing's structure made, the description as the owner took it)
   const changed = [...ev.changes.filter(c => c.kind !== 'changed' && (r.written.includes(c.path) || r.removed.includes(c.path))),
+    ...(r.apart || []).filter(p => r.written.includes(p)).map(path => ({ path, kind: 'created' })),   // (#9516)
     ...(r.project ? [{ path: 'silinx.json', kind: 'changed' }] : [])];
   if (changed.length && S.project?.name === s.project) await (await import('./project-watch.js')).applyChanges({ project: s.project, changes: changed, by: 'an editor' });
   return !!(r.undone.length || r.gone || r.refused || changed.length);   // (published again once no change waits: editQueue)

@@ -86,6 +86,11 @@ const sharedOf = doc => { if (!shared.has(doc)) shared.set(doc, new Set()); retu
 export const isShared = (doc, path) => sharedOf(doc).has(path);
 /** A file an editor made, written to the owner's disk: shared from now on. */
 export const noteShared = (doc, path) => { sharedOf(doc).add(path); };
+// (the text of the owner's disk that each file's text here was last made from, #9516: published from it, saved, written)
+const disks = new WeakMap();
+/** The owner's disk's text of `path` that the document already has (undefined: not known). */
+export const diskText = (doc, path) => disks.get(doc)?.get(path);
+export const noteDisk = (doc, path, text) => { if (!disks.has(doc)) disks.set(doc, new Map()); disks.get(doc).set(path, text); };
 
 /** A file's text in the document (a new path added; one that may not be shared, or too large, left out: false). */
 export function putFile(doc, path, text) {
@@ -100,7 +105,7 @@ export function putFile(doc, path, text) {
   noteShared(doc, path);
   return true;
 }
-export function dropFile(doc, path) { sharedOf(doc).delete(path); const files = doc.getMap('files'); if (files.has(path)) files.delete(path); }
+export function dropFile(doc, path) { sharedOf(doc).delete(path); disks.get(doc)?.delete(path); const files = doc.getMap('files'); if (files.has(path)) files.delete(path); }
 export function moveFile(doc, from, to) {
   const t = docFile(doc, from);
   doc.transact(() => { dropFile(doc, from); if (t !== null) putFile(doc, to, t); });
@@ -124,7 +129,7 @@ export function publishProject(doc, { project, files, owner = '', bases = new Ma
     if (meta.get('version') !== LAYOUT_VERSION) meta.set('version', LAYOUT_VERSION);
     if (meta.get('owner') !== owner) meta.set('owner', owner);
     putProject(doc, project);
-    for (const [p, t] of Object.entries(files)) if (!unsaved.has(p) || docFile(doc, p) === null) putFile(doc, p, t);
+    for (const [p, t] of Object.entries(files)) if ((!unsaved.has(p) || docFile(doc, p) === null) && putFile(doc, p, t)) noteDisk(doc, p, t);
     for (const p of [...doc.getMap('files').keys()]) if (!Object.hasOwn(files, p) || !shareable(p, files[p])) dropFile(doc, p);
     syncDrawings(doc, Object.fromEntries(Object.entries(files).filter(([p, t]) => shareable(p, t))), bases);
   });

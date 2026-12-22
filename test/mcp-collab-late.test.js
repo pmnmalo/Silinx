@@ -151,10 +151,25 @@ test('#9515 only a shared file is deleted by an editor: one of the folder that i
   for (const p of ['big.txt', 'big2.txt']) assert.equal(fs.readFileSync(s.at(p), 'utf8') === BIG, true, p);
   const trash = path.join(path.dirname(s.at('.')), '.trash');
   assert.deepEqual(fs.readdirSync(trash).filter(d => d.startsWith('stays-')).flatMap(d => fs.readdirSync(path.join(trash, d), { recursive: true })).filter(f => /big|timer/.test(f)).map(f => f.split(path.sep).join('/')), [TIMER]);
-  assert.deepEqual(await s.warnings(), ['big.txt', 'big2.txt'].map(p => `${p}: an editor's deletion undone: the file is not shared`));
+  // (big2.txt, in two changes: the first may be undone before the second comes, which then deletes nothing: not told)
+  const undone = p => `${p}: an editor's deletion undone: the file is not shared`, said = await s.warnings();
+  assert.deepEqual(said, said.length > 1 ? [undone('big.txt'), undone('big2.txt')] : [undone('big.txt')]);
   // (a file an editor made is a shared one: deleted by it)
   dropFile(a.doc, 'mark.txt');
   await until(() => !fs.existsSync(s.at('mark.txt')), 'the editor\'s own file deleted');
   await a.f.close();
   await ok('share_project', { project: 'stays', action: 'stop' });
+});
+
+test('#9516 share_project: a file another program changes as an editor\'s line in it arrives: both on the disk and at the editor, whichever is read first', async () => {
+  const s = await shared('pulled'), read = p => fs.readFileSync(s.at(p), 'utf8');
+  const a = await editor(s.link, 'Rui'), t0 = read(TIMER);
+  // (the other program's write and the editor's change with no wait between them: the folder's watch told after)
+  fs.writeFileSync(s.at(TIMER), `-- pulled\n${t0}`);
+  editFile(a.doc, TIMER, `${t0}-- Rui's\n`);
+  const both = `-- pulled\n${t0}-- Rui's\n`;
+  await until(() => read(TIMER) === both && docFile(a.doc, TIMER) === both, 'both');
+  assert.deepEqual(await s.warnings(), []);
+  await a.f.close();
+  await ok('share_project', { project: 'pulled', action: 'stop' });
 });

@@ -10,7 +10,7 @@ import { appLog as log } from './console.js';   // (the application's lines, und
 import { S, activateDoc, closeDoc, openFile, refreshSummary, setDirty, flushDoc } from './app.js';
 import { reloadProject } from './project.js';
 import { restoreImplStatus, saveImplStatus } from './processes.js';
-import { editsDrawingHere } from './collab-state.js';
+import { collab, editsDrawingHere } from './collab-state.js';
 import { editorOf, modelOf } from './collab-editor.js';
 import { withView } from '/core/collab-kinds.js';
 import { textTag } from '/core/text-tag.js';
@@ -99,7 +99,7 @@ export async function applyChanges({ project, changes = [], by = null, tab = fal
   const run = changes.some(c => c.path === REPORTS);
   if (files.length) {
     if (!own) log(`${by ? `Changed by ${by}` : where ? `Changed ${where}` : 'Changed outside Silinx'}: ${files.map(c => `${c.path}${c.kind === 'changed' ? '' : ` (${c.kind})`}`).join(', ')}.`, 'info');
-    for (const c of files) for (const d of left() ? [] : docsState.docs.filter(o => showsFile(o, c.path))) { await reloadDoc(d, c, by, where, own); letGo(d); }   // (shown: its own edits from here on saved, not held while the project is read again)
+    for (const c of files) for (const d of left() ? [] : docsState.docs.filter(o => showsFile(o, c.path))) { try { await reloadDoc(d, c, by, where, own); } finally { d._asking = false; } letGo(d); }   // (shown: its own edits from here on saved, not held while the project is read again)
     await reloadProject();
     // (a drawing, its symbol or an HDL file changed on disk: the drawings' HDL files and symbols checked once the folder
     // is quiet, the drawing winning, #5872; after the open editors were reloaded or the user chose theirs)
@@ -144,7 +144,15 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   let text = null;
   const left = () => d.closed || (d.project && S.project?.name !== d.project);   // (its project left meanwhile, #9391)
   if (left()) return;
-  if (!gone) { try { text = await api.readFile(S.project.name, path); } catch { return; } }
+  // (a project shared live, #9516: a line of an editor's that comes while the file is read is in this editor, and may be
+  // on the disk already: `before` is this editor's text without it; saved meanwhile, the file read again)
+  const before = ed?.getValue();
+  if (!gone) {
+    try {
+      let seen;
+      do { seen = ed?.getValue(); text = await api.readFile(S.project.name, path); } while (ed && !d.dirty && collab.role === 'owner' && ed.getValue() !== seen && !left());
+    } catch { return; }
+  }
   // its own save on its way (two tabs saving at once, #4859: the server told this one the other's write first): waited
   // for, and the disk read again; its write the later one, nothing left to reload or ask
   if (d._saving && !gone && !(ed && ed.getValue() === text)) {
@@ -163,12 +171,26 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     clearTimeout(d._autosave);
     const save = d.save;
     d.save = null;
-    let keep;
-    const asked = ed?.getValue();
-    try { keep = await askKeep(path, gone, where); } finally { d.save = save; }
+    let keep, asked = ed?.getValue();
+    try {
+      // (a project shared live, #9516: the editors' changes received are written first, with what the other program wrote:
+      // what is left to choose, if anything, is asked; those that come from here on, after the answer: collab-share.js's held)
+      if (collab.role === 'owner' && ed && !gone && !by) {
+        await collab.settled?.();
+        d._asking = true;
+        text = await api.readFile(S.project.name, path).catch(() => text);
+        if (left()) return;
+        if (ed.getValue() === text) { ed.markClean(); setDirty(d, false); return; }
+        asked = before;
+      }
+      keep = await askKeep(path, gone, where);
+      // (those that came meanwhile looked at before the answer is carried out: held, never merged with what was not chosen)
+      if (d._asking) await collab.settled?.();
+    } finally { d.save = save; }
     if (left()) return;
     if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text; letGo(d); await keepEditors(d); return; }
     d.dirty = false;
+    if (d._asking) collab.took?.(path, text);
     // (a project shared live, #9491: what its editors wrote while the user chose is in this editor too, and written on the
     // disk: put into the version loaded, and saved with it)
     if (ed && !gone && ed.getValue() !== asked) {
@@ -177,6 +199,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
       const merged = mergeText(asked, ed.getValue(), text).text;
       if (merged === null) log(`WARNING: ${path}: what the editors of the shared project wrote meanwhile, in the same places, is not in the version loaded from the disk.`, 'warn');
       ed.setValue(merged ?? text);
+      ed.markClean(text);   // (the disk's: the save after this is over it, no other program's change, #9516)
       setDirty(d, true, { user: false });
       if (!own) log(`${path} reloaded: changed ${where || 'outside Silinx'}.`, 'info');
       return;

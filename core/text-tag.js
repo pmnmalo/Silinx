@@ -20,7 +20,7 @@ export function textTag(text) {
 }
 
 // a text as an editor shows it: a byte order mark and the line ends' form aside (a CRLF file is LF in the editor)
-const shown = t => (typeof t === 'string' ? t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n') : null);
+export const shown = t => (typeof t === 'string' ? t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n') : null);
 /** Whether an open editor's save would write over another writer's change (#9328): the file's text now (null: none) is
  *  neither the one the editor had (`had`, its text when last read or saved) nor the one it saves; `own`: the tag of what
  *  this page wrote there last (a command's write the editor did not take: no other writer's). */
