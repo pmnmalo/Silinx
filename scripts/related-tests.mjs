@@ -23,7 +23,8 @@
 // depth (core/device-change-apply.js), the same tests of their tools, at most MCP_TOOL_TESTS (#7918); a changed board or
 // device description (core/boards*.js, core/devices*.js) the MCP tests that list them all (list_devices) and its boards'
 // and parts' own (test/mcp-<id>.test.js, #6905); a changed board drawing the UI tests that draw every board, and an emulator's
-// (web/js/emulator-<id>.js) its board's UI test (#8382). And always the
+// (web/js/emulator-<id>.js) its board's UI test (#8382); a changed module of a family's flow (packages/silinx-fpga/src)
+// the examples' test files of that family's boards, one shared by several one file of each (familyExamples, #9363). And always the
 // repository's checks (REPO_WIDE, #3461): the
 // tests that scan the whole repository, which a pull request can break with a file none of them imports.
 // The hubs (HUBS, #4166: the page scripts most of the others import, web/js/i18n.js, app.js, ui.js, drawings.js…)
@@ -202,6 +203,122 @@ export function mcpToolModules(f, above, toolModule) {
   return [...found].sort();
 }
 
+const FLOW = 'packages/silinx-fpga/src';
+/** The toolchain's families (#9363): own, the modules that are a family's (its flow, its nextpnr's); targets, the lists of
+ *  the boards the examples are built on (test/examples-lib.mjs, scripts/example-project.mjs); quick, the examples' test
+ *  file a module shared with other families selects, one that builds on the family's boards. The examples' test files of
+ *  each family are read from what they build (exampleFamilies), never from their names: the iCE40's are in
+ *  test/examples-nexys3.test.js. */
+export const FAMILY_FLOWS = {
+  spartan3e: { own: /^(?:open-flow-nextpnr|fpga\/bitgen)\.js$/, targets: ['S3E_TARGETS', 'S3E_KIT_TARGETS'], quick: 'test/examples-nextpnr-s3e.test.js' },
+  spartan6: { own: /^(?:open-flow-(?:s6|nextpnr-s6)|nextpnr-s6-node|fpga\/s6\/[^/]+)\.js$/, targets: ['S6_TARGETS'], quick: 'test/examples-mimas-v2.test.js' },
+  ice40: { own: /^(?:open-flow-ice40|nextpnr-ice40-(?:io|node))\.js$/, targets: ['ICE40_TARGETS'], quick: 'test/examples-sv-lattice.test.js' },
+  ecp5: { own: /^(?:open-flow-ecp5|nextpnr-ecp5-(?:io|node))\.js$/, targets: ['ECP5_TARGETS'], quick: 'test/examples-sv-lattice.test.js' },
+  machxo: { own: /^(?:open-flow-machxo2|nextpnr-machxo2-(?:io|node))\.js$/, targets: ['MACHXO_TARGETS'], quick: 'test/examples-sv-lattice.test.js' },
+  gatemate: { own: /^(?:open-flow-gatemate|nextpnr-gatemate-(?:io|node))\.js$/, targets: ['GATEMATE_TARGETS'], quick: 'test/examples-sv-lattice.test.js' },
+  nexus: { own: /^(?:open-flow-nexus|nextpnr-nexus-(?:io|node))\.js$/, targets: ['NEXUS_TARGETS'], quick: 'test/examples-nexus.test.js' },
+  gowin: { own: /^(?:open-flow-gowin|nextpnr-gowin-(?:io|node))\.js$/, targets: ['GOWIN_TARGETS'], quick: 'test/examples-gowin-1k.test.js' },
+  xc7: { own: /^(?:open-flow-xc7|nextpnr-xc7-node(?:-worker)?)\.js$/, targets: ['XC7_TARGETS', 'ZYNQ_TARGETS'], quick: 'test/open-flow-cmod-a7-server.test.js' },
+  cyclone5: { own: /^(?:open-flow-mistral|nextpnr-mistral-(?:io|node))\.js$/, targets: ['MISTRAL_TARGETS'], quick: 'test/examples-sv-cyclone5.test.js' },
+};
+
+/** A source's code: no comment, no import. */
+const codeOf = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1').replace(/^import\s[^;]*;/gm, '');
+
+/** The arguments of each call of a function in a code, as written (its strings' parentheses not counted). */
+function callArgs(code, name) {
+  const out = [];
+  for (const m of code.matchAll(new RegExp(`(?<!function\\s+)\\b${name}\\(`, 'g'))) {
+    const from = m.index + m[0].length, token = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|[()]/g;
+    token.lastIndex = from;
+    let depth = 1, t;
+    while (depth && (t = token.exec(code))) depth += t[0] === '(' ? 1 : t[0] === ')' ? -1 : 0;
+    out.push(code.slice(from, t ? t.index : code.length));
+  }
+  return out;
+}
+
+/** The families whose boards each unit test file builds the examples on (#9363): { family: [test files] }, read from the
+ *  code. A file builds when it runs the toolchain's flow on an example's project (silinxFlow, runOpenImplementation;
+ *  exampleProject), or calls a function of a test helper that does (boardTests, svBoardTests, at any depth). Its boards:
+ *  those of the call's arguments (boardTests(['nexys3']), svBoardTests(…, GOWIN_TARGETS, …), a constant of the file
+ *  followed), else those the helper's function names (ice40BoardTests(): ICE40_TARGETS); in a file that runs the flow
+ *  itself, those it names. A board is a target list's (FAMILY_FLOWS' targets) or its identifier in one. */
+export function exampleFamilies(files, families = FAMILY_FLOWS) {
+  const tests = Object.keys(files).filter(f => (UNIT_TESTS.test(f) || /^test\/[^/]+\.mjs$/.test(f)) && /\b(?:silinxFlow|runOpenImplementation|exampleProject|\w+-lib\.mjs)\b/.test(files[f]));
+  const code = Object.fromEntries(tests.map(f => [f, codeOf(files[f])]));
+  // the target lists (X_TARGETS = [{ board: 'id' }, …]) and their boards, a list of lists (TARGETS) its lists'
+  const lists = {}, boards = {};
+  for (const [id, fam] of Object.entries(families)) for (const l of fam.targets) lists[l] = new Set([id]);
+  const defs = Object.keys(files).filter(f => /^(?:test|scripts)\/[^/]+\.mjs$/.test(f)).flatMap(f => [...files[f].matchAll(/^export const (\w*TARGETS) = \[([\s\S]*?)\];/gm)]);
+  for (const [, name, text] of defs) {
+    if (!lists[name]) {
+      const of = [...text.matchAll(/\.\.\.(\w+)/g)].flatMap(m => [...(lists[m[1]] ?? [])]);
+      if (of.length) lists[name] = new Set(of);
+    } else for (const m of text.matchAll(/\bboard: '([^']+)'/g)) for (const id of lists[name]) (boards[m[1]] ||= new Set()).add(id);
+  }
+  // the families a piece of a file's code names: its board's identifiers, its target lists, the file's constants followed
+  const named = (f, text, seen = new Set()) => {
+    const out = new Set();
+    for (const m of text.matchAll(/'([a-z0-9-]+)'/g)) for (const id of boards[m[1]] ?? []) out.add(id);
+    for (const [w] of text.matchAll(/\b[A-Z][A-Z0-9_]*\b/g)) {
+      const own = new RegExp(`^(?:export )?const ${w} = ([\\s\\S]*?);\\n`, 'm').exec(code[f])?.[1];
+      if (own != null && !seen.has(w)) { seen.add(w); for (const id of named(f, own, seen)) out.add(id); }
+      else if (own == null) for (const id of lists[w] ?? []) out.add(id);
+    }
+    return out;
+  };
+  // the helpers' functions that build: { name: { file, body } }
+  const functions = tests.filter(f => !UNIT_TESTS.test(f)).flatMap(f => [...code[f].matchAll(/^(?:export )?(?:async )?function (\w+)\([\s\S]*?^\}/gm)].map(m => ({ f, name: m[1], body: m[0] })));
+  const runs = text => /\b(?:silinxFlow|runOpenImplementation)\(/.test(text);
+  const builders = new Map(functions.filter(x => x.name !== 'silinxFlow' && runs(x.body)).map(x => [x.name, x]));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const x of functions) if (x.name !== 'silinxFlow' && !builders.has(x.name) && [...builders].some(([n, b]) => x.body.includes(`${n}(`) && (b.f === x.f || files[x.f].includes(n)))) { builders.set(x.name, x); grew = true; }
+  }
+  const out = Object.fromEntries(Object.keys(families).map(id => [id, []]));
+  for (const t of tests.filter(f => UNIT_TESTS.test(f))) {
+    const its = new Set();
+    if (runs(code[t]) && /\bexampleProject\w*\(/.test(code[t])) for (const id of named(t, code[t])) its.add(id);
+    for (const [name, b] of builders) {
+      if (!new RegExp(`^import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from`, 'm').test(files[t])) continue;
+      for (const args of callArgs(code[t], name)) { const of = named(t, args); for (const id of of.size ? of : named(b.f, b.body)) its.add(id); }
+    }
+    for (const id of its) out[id].push(t);
+  }
+  return out;
+}
+
+/** The examples' test files a changed module of the toolchain's flow selects (#9363: #9336's new warning, in a module a
+ *  unit test imports, broke uart-fpga's builds on the Cyclone V, which reach it through the server's flow only). A
+ *  family's own module, or one only that family's modules import (at any depth: qsf.js, mistral-constraints.js), selects
+ *  every examples' file of the family. One that several families import (lpf.js, open-flow-steps.js), or that the flow
+ *  imports for them all (open-flow-core.js, power.js), would select every build of every family, hours of them: it
+ *  selects one file of each family that imports it, its quick one, so each family's flow is still run once; the rest are
+ *  the nightly's. deps: each file's imports resolved; examples(): exampleFamilies. */
+export function familyExamples(changed, deps, examples, families = FAMILY_FLOWS) {
+  const inFlow = f => f.startsWith(`${FLOW}/`) && deps[f] != null;
+  const flow = changed.filter(inFlow), out = new Set();
+  if (!flow.length) return [];
+  const reach = roots => {
+    const seen = new Set(roots);
+    for (const f of seen) for (const d of deps[f]) if (inFlow(d)) seen.add(d);
+    return seen;
+  };
+  const all = Object.values(families), ids = Object.keys(families), built = examples();
+  const owns = (fam, f) => fam.own.test(f.slice(FLOW.length + 1));
+  const reached = all.map(fam => reach(Object.keys(deps).filter(f => inFlow(f) && owns(fam, f))));
+  // the flow every family runs: what open-flow-core.js imports that is no family's, and what those import themselves
+  const shared = new Set([...reach([`${FLOW}/open-flow-core.js`].filter(inFlow))].filter(f => !reached.some(r => r.has(f))));
+  for (const f of shared) for (const d of deps[f]) if (inFlow(d) && !all.some(fam => owns(fam, d))) shared.add(d);
+  for (const f of flow) {
+    const its = shared.has(f) ? all : all.filter((fam, i) => reached[i].has(f));
+    for (const fam of its)
+      for (const t of owns(fam, f) || its.length === 1 ? built[ids[all.indexOf(fam)]] : [fam.quick]) if (deps[t] != null) out.add(t);
+  }
+  return [...out].sort();
+}
+
 export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   const hub = f => hubs.includes(f);
   // (a page script's absolute import, as the server serves it: /core/… the repository's core/, /js/… web/js/, #2093)
@@ -305,6 +422,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     const own = [...files[f].matchAll(/\b(?:id|part): '([a-z0-9][a-z0-9-]*)'/g)].map(m => `test/mcp-${m[1]}.test.js`);
     for (const [t, text] of Object.entries(files)) if (/^test\/mcp[^/]*\.test\.js$/.test(t) && (quoted('list_devices').test(text) || own.includes(t))) unit.add(t);
   }
+  // the examples built on a family's boards, of a changed module of its flow (#9363)
+  for (const t of familyExamples(changed, deps, () => exampleFamilies(files))) unit.add(t);
   // the UI tests that draw the boards (#8382: a board's drawn parts changed in web/js/circuit-draw-board.js and the
   // emulators' drawings broke test/ui/circuit-board-look.test.js and test/ui/cmod-a7.test.js, which load them in the page,
   // no import of theirs): a changed board description or drawing (BOARD_LOOKS) selects those that draw every board

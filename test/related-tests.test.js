@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -762,4 +762,116 @@ test('#3544 related tests: a changed module no test imports, through its importe
     assert.ok(of(f).includes(t), `${f}: ${t}`);
   // and a change of one stays far from the whole suite
   for (const f of ['core/translate-to-verilog.js', 'core/c-fsmd.js', 'core/cpp-tb-run.js']) assert.ok(of(f).length < 30, `${f}: ${of(f).length}`);
+});
+
+test('related tests: a module of a family\'s flow selects the examples\' tests of that family\'s boards, one they share one file of each (#9363)', () => {
+  const src = 'packages/silinx-fpga/src';
+  const files = {
+    [`${src}/open-flow-core.js`]: "import './open-flow-backends.js';\nimport './power.js';",
+    [`${src}/open-flow-backends.js`]: "import './open-flow-a.js';\nimport './open-flow-b.js';\nimport './open-flow-c.js';\nimport './open-steps.js';",
+    [`${src}/open-flow-a.js`]: "import './a-pins.js';\nimport './ab.js';\nimport './steps.js';\nimport './open-steps.js';",
+    [`${src}/open-flow-b.js`]: "import './ab.js';\nimport './steps.js';",
+    [`${src}/open-flow-c.js`]: "import './open-flow-b.js';\nimport './steps.js';",
+    [`${src}/a-pins.js`]: "import './a-words.js';", [`${src}/a-words.js`]: '', [`${src}/ab.js`]: '', [`${src}/steps.js`]: '',
+    [`${src}/open-steps.js`]: '', [`${src}/power.js`]: '', [`${src}/apart.js`]: '',
+    'server/open-flow.js': "import '../packages/silinx-fpga/src/open-flow-core.js';",
+    'test/a-pins.test.js': "import '../packages/silinx-fpga/src/a-pins.js';",
+    'test/a1.test.js': '', 'test/a2.test.js': '', 'test/b1.test.js': '', 'test/b2.test.js': '', 'test/c1.test.js': '',
+  };
+  const deps = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, imports(t).map(s => path.posix.join(path.posix.dirname(f), s))]));
+  const built = { a: ['test/a1.test.js', 'test/a2.test.js'], b: ['test/b1.test.js', 'test/b2.test.js'], c: ['test/c1.test.js', 'test/gone.test.js'] };
+  const families = Object.fromEntries(Object.entries(built).map(([id, tests]) => [id, { own: new RegExp(`^open-flow-${id}\\.js$`), quick: tests[0] }]));
+  const of = (...changed) => familyExamples(changed.map(f => (f.includes('/') ? f : `${src}/${f}`)), deps, () => built, families).map(t => t.slice(5, -8));
+  // its flow, and what only its flow imports, at any depth, a unit test importing it or not
+  for (const f of ['open-flow-a.js', 'a-pins.js', 'a-words.js']) assert.deepEqual(of(f), ['a1', 'a2'], f);
+  // a family's flow another's imports: its own files, and one of the other's; a file that is not there is not selected
+  assert.deepEqual(of('open-flow-b.js'), ['b1', 'b2', 'c1']);
+  assert.deepEqual(of('open-flow-c.js'), ['c1']);
+  // shared: one file of each family that imports it (c through b); by the flow of them all, one of each
+  assert.deepEqual(of('ab.js'), ['a1', 'b1', 'c1']);
+  for (const f of ['steps.js', 'open-steps.js', 'power.js', 'open-flow-core.js', 'open-flow-backends.js']) assert.deepEqual(of(f), ['a1', 'b1', 'c1'], f);
+  assert.deepEqual(of('a-words.js', 'steps.js'), ['a1', 'a2', 'b1', 'c1'], 'two modules: both\'s');
+  // no module of the flow's, one of no family, a removed one: none
+  for (const f of ['apart.js', 'gone.js', 'server/open-flow.js', 'test/a-pins.test.js', 'README.md']) assert.deepEqual(of(f), [], f);
+});
+
+test('related tests: the families an examples\' test file builds for, read from its targets, not its name (#9363)', () => {
+  const families = { a: { targets: ['A_TARGETS', 'A_KIT_TARGETS'] }, b: { targets: ['B_TARGETS'] }, c: { targets: ['C_TARGETS'] } };
+  const files = {
+    'test/examples-lib.mjs': `export const A_TARGETS = [{ board: 'a-one' }, { board: 'a-two', variant: '2' }];   // the A's
+export const A_KIT_TARGETS = [{ board: 'a-kit' }];
+export const B_TARGETS = [{ board: 'b-one' }];
+export const C_TARGETS = [{ board: 'c-one' }];
+export const TARGETS = [...A_TARGETS, ...B_TARGETS];
+export async function silinxFlow(dir, project) {
+  return runOpenImplementation(dir, project);
+}`,
+    'test/boards-lib.mjs': `import { TARGETS, C_TARGETS, exampleProject, silinxFlow } from './examples-lib.mjs';
+async function build(t) {
+  return silinxFlow(exampleProject('gates', t));
+}
+export function boardTests(boards) {
+  for (const t of TARGETS.filter(x => boards.includes(x.board))) test('(', () => build(t));
+}
+export function cTests() {
+  for (const t of C_TARGETS) build(t);
+}
+export function names() {
+  return TARGETS;
+}`,
+    // by a board's name; by the helper's own targets; both, in a file named after one; by a list in the arguments, after a string with a parenthesis
+    'test/examples-a.test.js': "import { boardTests } from './boards-lib.mjs';\nboardTests(['a-two']);",
+    'test/examples-one.test.js': "import { boardTests, cTests } from './boards-lib.mjs';\n// boardTests(['b-one'])\nboardTests(['a-one']);\ncTests();",
+    'test/examples-every.test.js': "import { boardTests } from './boards-lib.mjs';\nboardTests('every board :)', [...B_TARGETS, ...C_TARGETS]);",
+    // a constant of the file followed, one that hides the list of its name; the flow run by the file itself
+    'test/examples-own.test.js': "import { C_TARGETS, exampleProject, silinxFlow } from './examples-lib.mjs';\nconst TARGETS = C_TARGETS.filter(Boolean);\nfor (const t of TARGETS) silinxFlow(exampleProject('gates', t));",
+    // no build: the lists read, a helper's function that builds nothing, the flow on no example
+    'test/pins.test.js': "import { A_TARGETS, exampleProject } from './examples-lib.mjs';\nexampleProject('gates', A_TARGETS[0]);",
+    'test/names.test.js': "import { names } from './boards-lib.mjs';\nnames('a-one');",
+    'test/flow.test.js': "import { silinxFlow } from './examples-lib.mjs';\nsilinxFlow('a-one');",
+  };
+  assert.deepEqual(exampleFamilies(files, families), {
+    a: ['test/examples-a.test.js', 'test/examples-one.test.js'], b: ['test/examples-every.test.js'],
+    c: ['test/examples-one.test.js', 'test/examples-every.test.js', 'test/examples-own.test.js'] });
+});
+
+test('related tests: every examples\' test file that builds on a family\'s boards is that family\'s, and #9336\'s and #9406\'s changes select theirs (#9363)', () => {
+  const repo = sources(), all = Object.values(FAMILY_FLOWS), built = exampleFamilies(repo);
+  for (const [id, fam] of Object.entries(FAMILY_FLOWS)) assert.ok(built[id].includes(fam.quick), `${id}: its quick file builds on its boards`);
+  const familiesOf = t => Object.keys(built).filter(id => built[id].includes(`test/${t}.test.js`));
+  // (the iCE40's builds in the Nexys3's file; examples.test.js the Basys2's alone, whatever lists it reads)
+  assert.deepEqual(familiesOf('examples-nexys3'), ['spartan6', 'ice40']);
+  assert.deepEqual(familiesOf('examples'), ['spartan3e']);
+  assert.deepEqual(familiesOf('examples-sv-lattice'), ['ice40', 'ecp5', 'machxo', 'gatemate']);
+  assert.deepEqual(familiesOf('examples-sv-s3e-s6'), ['spartan3e', 'spartan6']);
+  assert.deepEqual(familiesOf('open-flow-zynq-server'), ['xc7']);
+  // the examples' files of no family, each with its reason: a new one that builds is read as a family's, or is added here
+  const NONE = {
+    'examples-bare-chips': 'a chip of every family', 'examples-bench-top': 'the benches', 'examples-compilers': 'the processors\' compilers',
+    'examples-device-standard': 'the devices\' VHDL standard', 'examples-intel': 'Quartus\'s boards', 'examples-tb-levels': 'the test benches, simulated',
+    'examples-xst-registers': 'ISE\'s warnings, from the sources',
+  };
+  const names = Object.keys(repo).map(f => /^test\/(examples[^/]*)\.test\.js$/.exec(f)?.[1]).filter(Boolean);
+  assert.deepEqual(names.filter(t => !familiesOf(t).length).sort(), Object.keys(NONE).sort());
+  // every flow file is one family's, or the flow's of them all
+  const src = 'packages/silinx-fpga/src/';
+  const flows = Object.keys(repo).filter(f => f.startsWith(`${src}open-flow-`)).map(f => f.slice(src.length));
+  assert.deepEqual(flows.filter(f => all.filter(fam => fam.own.test(f)).length !== 1).sort(), ['open-flow-backends.js', 'open-flow-core.js', 'open-flow-reports.js', 'open-flow-steps.js']);
+  const deps = Object.fromEntries(Object.entries(repo).map(([f, t]) => [f, imports(t).map(s => path.posix.join(path.posix.dirname(f), s))]));
+  const of = (...changed) => familyExamples(changed.map(f => src + f), deps, () => built);
+  for (const [f, id] of [['qsf.js', 'cyclone5'], ['cst.js', 'gowin'], ['ccf.js', 'gatemate'], ['pdc.js', 'nexus'], ['fpga/xc7/fasm.js', 'xc7'], ['fpga/s6/bitgen.js', 'spartan6'], ['fpga/bitgen.js', 'spartan3e']])
+    assert.deepEqual(of(f), [...built[id]].sort(), f);
+  // shared by every family: its quick files alone, under 45 minutes of tests, no family's whole
+  const quick = [...new Set(all.map(f => f.quick))].sort();
+  for (const f of ['open-flow-core.js', 'open-flow-backends.js', 'synth-open.js', 'power.js']) assert.deepEqual(of(f), quick, f);
+  const timings = readTimings();
+  assert.ok(quick.reduce((s, t) => s + (timings[t] ?? 0), 0) < 45 * 60, 'the quick files\' time');
+  // #9336's change (180cd1c4): the examples it broke on the DE0-CV and the DE10-Nano (examples-cyclone5) and the DE1-SoC (-2)
+  const { unit } = relatedTests(repo, [`${src}mistral-constraints.js`, `${src}open-flow-mistral.js`, 'test/mistral-constraints.test.js']);
+  for (const t of ['examples-cyclone5', 'examples-cyclone5-2', 'examples-sv-cyclone5']) assert.ok(unit.includes(`test/${t}.test.js`), t);
+  for (const t of ['examples-ecp5', 'examples-gowin', 'examples-atlys']) assert.ok(!unit.includes(`test/${t}.test.js`), `not ${t}`);
+  // #9406's: seven families' flows and what they share, each family's builds, the iCE40's in the Nexys3's file
+  const its = of('nextpnr-timing.js', ...['ecp5', 'gatemate', 'gowin', 'ice40', 'machxo2', 'nexus', 'xc7'].map(f => `open-flow-${f}.js`));
+  for (const id of ['ice40', 'ecp5', 'machxo', 'gatemate', 'nexus', 'gowin', 'xc7']) for (const t of built[id]) assert.ok(its.includes(t), `${id}: ${t}`);
+  for (const t of ['examples', 'examples-atlys', 'examples-cyclone5']) assert.ok(!its.includes(`test/${t}.test.js`), `not ${t}`);
 });
