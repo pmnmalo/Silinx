@@ -482,7 +482,12 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
   breakpoint gutter on its `.c`, the steps, Pause, its call stack with the interrupts' handlers, its registers and its
   SRAM; its globals of up to 4 bytes and its registers in the waves; the MCP's `simulate` the same. A line that calls one
   of `pico.h`'s small functions (`gpio_put`, `sleep_ms`) takes a breakpoint of its own. A stop costs the program no time.
-- **SysTick wakes a WFI** here (rp2040js alone wakes the core for its other interrupts only).
+- **SysTick** is the Cortex-M0+'s (`core/rp2040-systick.js`, in place of rp2040js's; MicroPython's and CircuitPython's
+  engines have it too, #9600): it loads its reload at the clock after its current value is 0, so each interrupt, the first
+  one too, comes reload + 1 cycles after the last or after it is enabled; a write to its current value clears it and
+  COUNTFLAG with no interrupt; a new reload is taken when it is next loaded, 0 stopping it; disabled, it keeps its value.
+  It counts `clk_sys`'s cycles whatever its CLKSOURCE says, where the board's reference is the watchdog's 1 µs tick. It
+  wakes a WFI in a C program (rp2040js alone wakes the core for its other interrupts only).
 - **Not yet** (#9231's next phases): Try it of one routine of its assembly (the editor of its `.s` has no Try it button, the MCP's `try_it` says so), its `.uf2` written on the RPI-RP2 drive by Silinx, a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
 
 ### The ESP32

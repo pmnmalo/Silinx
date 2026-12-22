@@ -30,6 +30,7 @@ import { nodeFilesSetup } from './micropython-files.js';
 import { PyLineDebug, RECORD, FLAG, AT, CP_MODULE, cpTraceback } from './micropython-debug.js';
 import { pyVarValue } from './micropython-vars.js';
 import { uf2Missing } from '../packages/silinx-cortexm/src/uf2.js';
+import { systickOf } from './rp2040-systick.js';
 import { Rp2040Spi, Rp2040I2c, spiPinOf, i2cPinOf, SPI_FUNC, I2C_FUNC } from './bench-sim-rp2040-buses.js';
 
 /** The RP2040's clock under MicroPython (Hz), and a cycle's time (ns). */
@@ -133,6 +134,7 @@ export class Rp2040Node {
     const { RP2040, ConsoleLogger, LogLevel, GPIOPinState } = lib;
     this.S = GPIOPinState;
     const mcu = this.mcu = new RP2040();
+    systickOf(mcu);
     this.cycleNs = CYCLE_NS;
     mcu.logger = new ConsoleLogger(LogLevel.Error);
     mcu.loadBootrom(bootrom);
