@@ -216,6 +216,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^cannot reload what changed on disk: ([\s\S]*)$/, (m, e) => `não foi possível recarregar o que mudou no disco: ${t(e)}`],
   [/^Project "(.+)" trusted: AMD Vivado, Intel Quartus Prime and programming a board or a PROM may run for it\.$/,
     'Projeto "$1" de confiança: o AMD Vivado, o Intel Quartus Prime e a programação de uma placa ou de uma PROM podem correr para ele.'],
+  // (an implementation whose vendor's toolchain is not there: its scripts alone, #9339)
+  [/^Scripts generated in (.+)\/build \((AMD Vivado|Intel Quartus Prime) not run\)\.$/, 'Scripts gerados em $1/build (o $2 não correu).'],
   // (a project that synthesized with XST, which Silinx no longer runs, #6940)
   [/^Project (.+) synthesized with XST \(Xilinx ISE\), which Silinx no longer runs: it builds with the Silinx toolchain\.$/,
     'O projeto $1 sintetizava com o XST (Xilinx ISE), que o Silinx já não corre: passa a construir com o toolchain do Silinx.'],

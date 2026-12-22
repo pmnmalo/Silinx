@@ -73,6 +73,13 @@ uiTest('#3142 #1649 Design Properties: the Basys 3, experimental; the pins as an
   await page.waitConsole(/run\.tcl and run\.sh are still generated so they can be run on a machine with Vivado 2025\.2/);
   await page.waitFor(() => !window.Silinx.busy, [], { what: 'the run\'s end' });
   assert.match(await readWs(env, 'Xc7Pick', 'build/run.tcl'), /synth_design -top top -part \$part/);
+  // (the scripts' line names the toolchain that did not run, #9339; its warning in the Warnings tab; in Portuguese)
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /not run\)|ISE/.test(l)), ['Scripts generated in Xc7Pick/build (AMD Vivado not run).']);
+  assert.deepEqual(await page.eval(() => window.Silinx.diags.filter((d) => /Scripts generated/.test(d.message)).map((d) => [d.severity, d.message.trim()])), [['warning', 'Scripts generated in Xc7Pick/build (AMD Vivado not run).']]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    assert.ok((await page.consoleText()).split('\n').includes('Scripts gerados em Xc7Pick/build (o AMD Vivado não correu).'), await page.consoleText());
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 
   // Check Constraints of the XDC: a port the top has not, its warning; a line Vivado stops at, its error
   const ports = [{ name: 'clk', width: 1 }, { name: 'sw', width: 4, msb: 3, lsb: 0 }, { name: 'led', width: 8, msb: 7, lsb: 0 }];

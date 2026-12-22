@@ -634,8 +634,9 @@ export class Simulator {
     }
   }
 
-  // Run until absolute time `until` (ps) or $finish. Returns a status object.
-  run(until = Infinity, { maxSteps = Infinity } = {}) {
+  // Run until absolute time `until` (ps) or $finish. Returns a status object. stall: with nothing left to run the time
+  // stays the last event's, instead of going on to `until` (Run All, whose chunks' ends are no event's, #9338).
+  run(until = Infinity, { maxSteps = Infinity, stall = false } = {}) {
     this.stopped = null;   // (a run after a debugger's stop goes on from it: its debugger's step, if one was asked, #6650)
     this.start();
     let steps = 0, brokeEarly = false;
@@ -648,7 +649,7 @@ export class Simulator {
       this.emit({ kind: 'error', text: e.message, file: e.file, line: e.loc?.line });
       this.finish('error');
     }
-    if (!this.finished && !this.stopped && !brokeEarly && until !== Infinity && until > this.now) this.now = until;
+    if (!this.finished && !this.stopped && !brokeEarly && until !== Infinity && until > this.now && !(stall && !this.heap.size)) this.now = until;
     if (this.writeBuf) this.print('');
     return { now: this.now, finished: this.finished, pending: this.heap.size > 0 || !!this.stopped, stats: this.stats, ...(this.stopped ? { stopped: this.stopped } : {}) };
   }
