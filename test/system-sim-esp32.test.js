@@ -55,6 +55,25 @@ test('#5495 an ESP32 and a terminal by UART: the program\'s bytes, the terminal\
   assert.equal(rep.traffic[0].bytes[0].t, 5e6);
 });
 
+test('#9643 sys.stdin on each ESP32 board with no MQTT interface: a line, a character, polled; no error', async () => {
+  const PY = ['import sys, select', 'print("line", repr(sys.stdin.readline()))', 'print("char", sys.stdin.read(1))', 'p = select.poll()', 'p.register(sys.stdin, select.POLLIN)',
+    'print("polled", len(p.poll(5)), sys.stdin.read(1))', 'sys.stdin.readline()', 'print("none", p.poll(5))', 'print("input", input())', ''].join('\n');
+  for (const board of ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc']) {
+    let s = addNode(newSystem('n'), { kind: 'mcu', board, id: 'esp' }).system;
+    s = { ...s, nodes: s.nodes.map(n => ({ ...n, firmware: 'esp/main.py', interfaces: n.interfaces.filter(f => f.kind !== 'mqtt') })) };
+    const r = await prepareSystem(s, { firmware: async () => PY });
+    assert.ok(!r.error, r.error);
+    runs.push(r);
+    r.sim.run(5e9);
+    for (const line of ['one\n', 'xy\n']) { r.terminals.get('esp.repl').send([...Buffer.from(line)]); r.sim.run(r.sim.now + 50e9); }
+    r.terminals.get('esp.repl').send([...Buffer.from('end\n')]);
+    r.sim.run(r.sim.now + 50e9);
+    const rep = systemReport(r);
+    assert.deepEqual([rep.errors, rep.warnings], [[], []], board);
+    assert.equal(rep.terminals['esp.repl'], "line 'one\\n'\nchar x\npolled 1 y\nnone []\nend\ninput end\n", board);
+  }
+});
+
 test('#5495 deterministic: the same run twice the same; a blinking LED\'s edges at their lines\' and sleeps\' times', async () => {
   const BLINK = 'from machine import Pin\nimport time\nled = Pin(2, Pin.OUT)\nfor i in range(3):\n    led.value(1)\n    time.sleep_ms(2)\n    led.value(0)\n    time.sleep_ms(2)\n';
   const edges = async () => {

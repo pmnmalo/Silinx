@@ -543,11 +543,12 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   Its interfaces on the bench are its board's buses (SPI1, SPI2, I2C0, I2C1: **+ SPI** and **+ I²C** add the next one). The
   device asks its engine for nothing while its program sleeps or waits for a bus step past the window, or has ended
   with nothing typed: a fine SPI or I²C window costs no round trip.
+- **Its console read by its program:** `input()`, and `sys.stdin` a character or a line at a time (`read`, `readline`),
+  with `select.poll`, as the RP2 port's, on every ESP32 board, its MQTT interface there or not (#9643).
 - **Its network** (#9038, Pedro's decision on #8961): the DevKitC, the ESP32-C3 and the ESP32-S3 each have a network, as
   the Pico W has: placed on the bench, a board has its MQTT interface, which an MQTT cable joins to the bench's MQTT
   broker. Its MicroPython then gets Silinx's `network` and `umqtt.simple` (the Pico W's, `core/micropython-net.js`) in
-  its `sys.modules` before its program, and its console's `sys.stdin` read a character at a time with `select.poll`, as
-  the RP2 port's; its messages are frames on its console, taken off it onto its cable, the broker's typed back to it.
+  its `sys.modules` before its program; its messages are frames on its console, taken off it onto its cable, the broker's typed back to it.
   The same program runs on the real board with MicroPython's own `network` and `umqtt.simple`. With no MQTT interface
   it has neither module.
 - **Not modelled:** interrupts (Pin.irq), SPI and I²C peripheral modes, Wi-Fi but
