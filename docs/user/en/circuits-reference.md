@@ -835,17 +835,20 @@ all written or nothing is.
 - **An IC the palette has** is its symbol: flip-flops, decoders, multiplexers and adders, an active low input or output with
   an inverter. A flip-flop starts at 0; one whose preset and clear are both used is a module, for the chip's own answer to both.
 - **Any other IC** (a counter, a shift register, a display's decoder) is a module symbol, `sn74ls161`, its HDL written
-  beside the schematic from the IC's model, in the circuit's language, once for all of its kind: a new IC of the library needs
+  beside the schematic from the IC's model, in the project's language for new HDL, once for all of its kind: a new IC of the library needs
   nothing more. A file already there with the same text is used; another one keeps its name, and this one is `sn74ls161_2`.
-- **A module's chip** is its module's symbol; a bus joined or split by the palette's bus symbols.
+- **A module's chip**, a sub-circuit's too, is its module's symbol; a bus joined or split by the palette's bus symbols.
 - **Switches, buttons and clocks** are input markers and **LEDs and displays** output markers, with the names of the circuit's
   ports: 1 while on or pressed, 1 while lit. The supply is VCC and GND; a contact passes its driven side's level
   while closed; a pull, or a resistor from the supply, is the level of a net while nothing drives it; a series resistor is a wire.
 - **Open collector outputs** on one net are a wired AND; **three-state outputs** a multiplexer of their enables, their buffer
-  alone when it is always on.
+  alone when it is always on; the net's pull is its level while none is on.
+
+Move to ▸ takes the schematic to an FPGA (#8236): its HDL file is generated there, in the FPGA's language, and its ICs' modules
+stay where they are, compiled from there; Move to ▸ takes each of them too, if wished.
 
 Nothing is dropped in silence. The console's **warnings** (`WARNING: Convert to Schematic: …`): a floating input, or one that floats
-while its contacts are open, read high (VCC); an IC no LED or display depends on; a part with no logic (a capacitor, a
+while its contacts are open, read high (VCC, as a 74LS input does; the warning says so when a CMOS input, which reads X, is on it); an IC no LED or display depends on; a part with no logic (a capacitor, a
 probe, an instrument), the schematic being the circuit's logic without it. The conversion is **refused**, nothing written, for a
 circuit with Check Circuit's errors, with no LED or display, or whose logic reads what a schematic cannot say: an analog or a
 sensor's output, a board's pin, contacts in series, a contact on an open collector's line, a transceiver whose direction or

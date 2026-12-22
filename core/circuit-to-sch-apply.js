@@ -9,7 +9,7 @@ import { adoptDrawing, paletteModules } from './drawing-sync.js';
 import { compile } from './compile.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH } from './bench-doc.js';
 import { allOrNothing } from './take-back.js';
-import { withProjectStandard } from './preferred-language.js';
+import { hdlLanguageOf, withProjectStandard } from './preferred-language.js';
 import { giveLoneFolder } from './bench-hdl.js';
 
 /** The folder of the schematic of the circuit at `path`: its own, the bench's modules' for the bench's own document. */
@@ -35,7 +35,8 @@ export async function convertCircuit(P, name, path, { layout } = {}) {
   const text = Object.fromEntries(hdl.map((s) => [s.path, s.text]));
   // (an HDL file out of the project is not read: its name is not free)
   const textOf = (f) => text[f] ?? (files.includes(f) ? '' : null);
-  const r = await circuitToSchematic(model, { name: module, dir, modules, taken: new Set([...taken, module.toLowerCase()]), textOf, layout, path });
+  // (in the project's language for new HDL, whatever the circuit's file says)
+  const r = await circuitToSchematic({ ...model, lang: hdlLanguageOf(pj) }, { name: module, dir, modules, taken: new Set([...taken, module.toLowerCase()]), textOf, layout, path });
   if (r.errors) return { errors: r.errors };
   const target = `${dir}/${module}.sch.json`, made = r.modules.filter((x) => x.made);
   let folder = null, own = null;
