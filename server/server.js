@@ -149,7 +149,8 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   // first time, a copy's origin, #4205: its own, not told to the page as a change made outside Silinx, #5252)
   const WRITING_GET = /^\/projects\/[^/]+\/(?:fpga-view|export\.zip)$/;
   // (a pull writes what GitHub had, not what the page sent: told to the page, its open documents read again, #3195)
-  const TOLD = /^\/projects\/[^/]+\/git\/pull$/;
+  // (a branch switched to or merged in too, #9468)
+  const TOLD = /^\/projects\/[^/]+\/git\/(?:pull|switch|merge)$/;
   // (the requests whose writes are all recorded, server/own-writes.js: another process's changes meanwhile told, #4726;
   // a version's restore too, whose page reads its documents again by the answer's `changes`, #9255)
   const KNOWN = /^(PUT \/projects\/[^/]+(\/file)?|DELETE \/projects\/[^/]+\/file|POST \/projects\/[^/]+\/(rename|trust|versions\/[^/]+\/restore)|GET \/projects\/[^/]+\/export\.zip)$/;
