@@ -493,10 +493,14 @@ async function writeMerged(s, path, { edited = false } = {}) {
   let gated;
   try { gated = gateEdit(path, text); } catch (e) { collabLog(`WARNING: ${path}: an editor's change not written: ${e.reason || e.message}.`, 'warn'); return false; }
   if (edited) await untrustEdited(s);
-  await quietly(() => s.orig.writeFile(s.project, path, gated));
-  s.bases.set(path, gated);
-  s.late.written(path);
-  putFile(s.doc, path, gated);
+  // (#9489: a read of the disk that this write overlaps has the older drawing: not published, or it would take the change back)
+  const done = s.queue.own();
+  try {
+    await quietly(() => s.orig.writeFile(s.project, path, gated));
+    s.bases.set(path, gated);
+    s.late.written(path);
+    putFile(s.doc, path, gated);
+  } finally { done(); }
   const d = docsState.docs.find(x => x.path === path && editorOf(x));
   if (d && sameDrawing(drawingText(path, modelOf(editorOf(d))), gated)) app.setDirty(d, false);
   const m = await import('./drawings.js');

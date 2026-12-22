@@ -235,7 +235,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
  *  editor's change that arrived during the read is in the document, not yet on the disk: the read published would put
  *  the old back over it and the change, applied from the document after, would be lost); it is published again after
  *  that change. `task(fn)`: a write of the editors' changes of another kind (a drawing's, #9189), in the same line.
- *  `own()`: a save of the owner's own begins, outside the line (#9489); what it returns ends it, once the document has its
+ *  `own()`: a save of the owner's page begins, outside the line (#9489: its own, or a merged drawing's); what it returns ends it, once the document has its
  *  text: a read begun before that end may have an older text of the file, so it is not published, and the disk is read
  *  again after the save. */
 export function editQueue(apply, publish) {
