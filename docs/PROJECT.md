@@ -224,7 +224,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   * an STM32, an MSP430: `.c`, `.h`, `.s`, `.S`, `.hex`, and the same drawings, their C made (#7842); the drawings a
     microcontroller takes are one list, `CPU_DRAWINGS`, its row switched on when its generator is;
   * an ESP32, a Pico (RP2040, RP2350): MicroPython (`.py`) and its file system's data files (`.toml`, `.txt`, `.csv`),
-    the drawings; a micro:bit (nRF52): `.py`, `.txt`, `.csv`, no drawing (no code of one made for it).
+    the drawings; a Pico (RP2040) in C too (#9231): `.c`, `.h`, `.s`, `.S`, `.hex`; a micro:bit (nRF52): `.py`, `.txt`, `.csv`, no drawing (no code of one made for it).
 
   Every way a source enters a device goes through one guard, `core/source-guard.js` (a file judged by its kind: a
   drawing's, else its name's end; a file that is no device's source, a note or a symbol, not judged): New Source and its

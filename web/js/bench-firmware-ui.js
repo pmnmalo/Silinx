@@ -21,7 +21,7 @@ import { buildNodeSketch } from '/core/avr-sketch-build.js';
 import { debugElfPath, elfText } from '/core/c-debug.js';
 import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24, nodeProgram } from '/core/xc16-compile.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430, ownBuildLines, systemBuildPlan } from '/core/bench-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430, isRp2040C, nodeRp2040, ownBuildLines, systemBuildPlan } from '/core/bench-plan.js';
 import { buildPythonNode, isPythonNode } from '/core/python-build.js';
 import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '/core/mcu-memory.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';
@@ -96,12 +96,14 @@ function failedRun(R, what, e) {
 // { node, sys, sketch } (its sketch, #5934), { node, sys, pic } (a PIC24's assembly, #5932), { node, sys, picC } (a PIC24's
 // C, #7813: Silinx's XC16), { node, sys, py } (a Python
 // node's, #6542: the project's files), { node, sys, stm32 } (an STM32's C, #6647), { node, sys, msp430 } (an MSP430's C,
-// #6648), { error }, or null (none)
+// #6648), { node, sys, rp2040 } (a Pico's C, #9231), { error }, or null (none)
 async function browserProgram(id, file) {
   const sys = readBenchModel(await api.readFile(S.project.name, file).catch(() => ''), { path: file, project: S.project.name }).system;
   const node = sys?.nodes?.find(n => n.id === id);
   if (!node) return null;
   const files = filesState.diskTree || [];
+  // (a Raspberry Pi Pico's C built here by clang-arm in the flow's worker, #9231: core/rp2040-device-build.js)
+  if (isRp2040C(node)) { const rp2040 = nodeRp2040(node, files); return rp2040.error ? { error: rp2040.error } : { node, sys, rp2040 }; }
   if (isPythonNode(node)) return { node, sys, py: files };   // (its program checked here, #6542)
   // (an STM32's C built here by clang-arm in the flow's worker, #6647: core/stm32-device-build.js)
   if (isStm32(node)) { const stm32 = nodeStm32(node, files); return stm32.error ? { error: stm32.error } : { node, sys, stm32 }; }
@@ -124,7 +126,7 @@ const assembledWithMemory = (node, r) => (r.ok ? withMemory(r, firmwareMemory(no
 
 // the program built in the page (core/avr-compile.js assembleNode, core/avr-sketch-build.js buildNodeSketch: the local
 // server's too): a run of the console, its .hex written, the node's firmware set when it had none
-async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 }, file, { reopen = true } = {}) {
+async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430, rp2040 }, file, { reopen = true } = {}) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (!await saveAll()) return false;
   const what = `Build (${node.id})`;
@@ -143,26 +145,27 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
     // (the drawn modules it lists from outside its folder, #7193, #7388: their code made for its pins, beside its sources,
     // as the local server's build does; an STM32's and an MSP430's C too, #7842)
     let own = { read }, picListed = [];
-    if (sketch || stm32 || msp430 || picC) {
+    if (sketch || stm32 || msp430 || picC || rp2040) {
       const L = await import('/core/listed-code.js');
       const listed = await L.listedCode(node, filesState.diskTree || [], read, S.project?.preferredLanguage);
       for (const l of [...listed.lines, ...listed.errors]) R.log(l);
       if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
       if (sketch) sketch.extra = listed.units;
       else if (picC) picListed = listed.units;
-      else own = L.withListed(node.id, (stm32 || msp430).sources, read, listed.units);
+      else own = L.withListed(node.id, (stm32 || msp430 || rp2040).sources, read, listed.units);
     }
     // (the record of what it is built from, as the local server's: Emulate's build first reads it, #7787)
     const FF = await import('./firmware-first.js');
     const entry = systemBuildPlan(sys, { files: filesState.diskTree || [] }).nodes.find(e => e.id === node.id);
-    const record = entry ? await FF.takePageRecord(node, (msp430 || stm32 || pic || picC || asm || sketch).hex, entry.sources) : null;
+    const record = entry ? await FF.takePageRecord(node, (rp2040 || msp430 || stm32 || pic || picC || asm || sketch).hex, entry.sources) : null;
     const r = msp430 ? await (await import('/core/msp430-device-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l, '') }), node, { ...msp430, sources: own.sources }, own.read)
+      : rp2040 ? await (await import('/core/rp2040-device-build.js')).buildRp2040Node(node, { ...rp2040, sources: own.sources }, own.read, clangRunner(R))
       : stm32 ? await (await import('/core/stm32-device-build.js')).buildStm32Node(node, { ...stm32, sources: own.sources }, own.read, clangRunner(R))
       : pic ? (await import('/core/pic24-asm-device.js')).assemblePic24Node(node, pic, await read(pic.main))
       : picC ? await (await import('/core/xc16-open-build.js')).buildPic24Node((await import('./xc16-browser.js')).browserXc16({ log: l => R.log(l, '') }), node, picC, read, picListed)
       : asm ? assembledWithMemory(node, assembleNode(node, asm, await read(asm.main)))
         : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l, '') }), node, sketch, read);
-    const hex = (msp430 || stm32 || pic || picC || asm || sketch).hex;
+    const hex = (rp2040 || msp430 || stm32 || pic || picC || asm || sketch).hex;
     for (const l of r.lines) R.log(l);
     if (!r.ok) { R.fail(r.error); R.failed(`the device(s) ${node.id} failed`); return false; }
     await api.writeFile(S.project.name, hex, r.hex);

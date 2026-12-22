@@ -15,14 +15,16 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 |---|---|---|---|---|
 | **Arduino** | Arduino Uno, Arduino Nano | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
-| **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2) | nothing to build | rp2040js on MicroPython's or CircuitPython's own firmware, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
+| **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
 | **STM32** | Nucleo-F401RE, Blue Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
 | **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
 
 The language a new board takes is yours, set once in **Device Languages…** (in the Settings menu): an Arduino's C or
-C++, a Pico's MicroPython or CircuitPython. A Pico W's, a Pico 2 W's and an ESP32's program uses `network` and `umqtt.simple` as on
+C++, a Pico's MicroPython, CircuitPython or C. A Pico's program in C (its Properties' Base language) uses `pico.h`, with the Pico
+SDK's names (`gpio_put`, `sleep_ms`, `printf` on UART0); Implement's Build makes its firmware, a `.hex`, not yet run on the bench
+nor programmed on the board (nor given as the `.uf2` its RPI-RP2 drive takes). A Pico W's, a Pico 2 W's and an ESP32's program uses `network` and `umqtt.simple` as on
 the real board: on a bench of several devices its MQTT reaches the bench's MQTT broker.
 
 ## A project

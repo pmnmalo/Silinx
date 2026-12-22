@@ -133,6 +133,20 @@ export function nodeStm32(node, files) {
   return { part: b.chip, sources, hex: fw || builtFirmwarePath(node.id, node.id) };
 }
 
+/** Whether the node (a System's) is a Raspberry Pi Pico's C program (#9231: a board that takes C, its node's language C). */
+export const isRp2040C = node => mcuBoard(node?.board)?.build === 'rp2040' && node?.lang === 'c';
+
+/** The node's C program: { part, sources, hex (its firmware: <id>/build/<id>.hex, or the node's own .hex), led (its
+ *  board's LED's GPIO, null: the Pico W's, on its wireless chip) } or { error }. As an STM32's (its sources the same kinds). */
+export function nodeRp2040(node, files) {
+  const b = mcuBoard(node?.board);
+  if (!isRp2040C(node)) return { error: `${node?.id}: it is not a Raspberry Pi Pico's C program (its board ${node?.board}, its language ${node?.lang ?? 'none'})` };
+  const sources = stm32Sources(files, node.id);
+  if (!sources.some(f => STM32_UNIT.test(f) && /\.c$/.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };
+  const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
+  return { part: b.arch, sources, hex: fw || builtFirmwarePath(node.id, node.id), led: b.network ? null : 25 };
+}
+
 // a built entry's state from its image and its record
 function withState(e, n, { hashes, records, exists }) {
   if (!exists.has(e.image)) return { ...e, state: 'not built', reason: `no ${e.image} yet` };
@@ -152,6 +166,13 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   const b = mcuBoard(n.board);
   const e = { id: n.id, kind: 'mcu', board: n.board || null, build: null, image: null, programmer: null, sources: [] };
   if (!b) return { ...e, state: 'not buildable', reason: `no microcontroller board '${n.board ?? ''}'` };
+  if (isRp2040C(n)) {
+    // (a Raspberry Pi Pico's C, #9231: built by clang-arm in WebAssembly into <id>/build/<id>.hex, on the local server and in
+    // the browser alike; its programming its .uf2's, the next step)
+    const prog = nodeRp2040(n, files);
+    if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, sources: prog.sources }, n, { hashes, records, exists });
+    return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
+  }
   if (n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(b.arch)) {
     const py = files.filter(f => /\.py$/i.test(f) && relInNode(f, n.id) != null).sort();
     // (a micro:bit's, #6646's phase 4: its .hex built, MicroPython's with its files, copied to its MICROBIT drive)
@@ -231,7 +252,7 @@ export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, ex
 export const needsBuild = (e, force = false) => !!e.build && (force || e.state !== 'up to date');
 
 /** The builds of a microcontroller's firmware made before it runs (#7787: Emulate, Simulate Bench, the MCP's simulate). */
-const FIRMWARE_BUILDS = ['avr-gcc', 'arduino-cli', 'avr-asm', 'pic24-asm', 'xc16', 'stm32', 'msp430'];
+const FIRMWARE_BUILDS = ['avr-gcc', 'arduino-cli', 'avr-asm', 'pic24-asm', 'xc16', 'stm32', 'msp430', 'rp2040'];
 
 /** The plan's microcontroller entries whose firmware is built before they run (#7787): Silinx builds it, and it is not
  *  built, or out of date by the record of its last build (an image with no record, a .hex written by hand or made before
@@ -242,7 +263,7 @@ export const firmwareFirst = (plan, ids = null) => plan.nodes.filter(e => FIRMWA
 /** The console's line of a node's firmware built before it runs (#7787): `Building uno's firmware first (no uno/blinky.hex yet)`. */
 export const firmwareFirstLine = e => `Building ${e.id}'s firmware first (${e.reason})`;
 
-const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)', msp430: 'compiled by Silinx\'s msp430-elf-gcc', 'microbit-hex': 'made of its program and MicroPython\'s firmware' };
+const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)', msp430: 'compiled by Silinx\'s msp430-elf-gcc', rp2040: 'compiled by Silinx\'s clang', 'microbit-hex': 'made of its program and MicroPython\'s firmware' };
 
 /** The console's line of a plan's entry: `<id>: <state> (<reason>): <built…> to <image>, programmed <how>`. */
 export function planLine(e) {

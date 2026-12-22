@@ -4,7 +4,7 @@
 // CircuitPython) and a C board's (C or C++); kept in the server's config.json (`languages`), read by the interface
 // (Settings ▸ Device Languages) and the MCP's tools alike (set_device_languages), the browser edition in its own
 // settings. A device placed on the bench (its part: an FPGA board, a device's own chip, a microcontroller board) takes
-// its kind's default, stored then on its part (its `lang`, an FPGA's `vhdlStandard` or `verilogStandard`, a Python board's `runtime`), so that
+// its kind's default, stored then on its part (its `lang`, an FPGA's `vhdlStandard` or `verilogStandard`, a Python board's `runtime`, a Pico's C, #9231), so that
 // the project opens the same on any computer; New Project's language is the FPGA's default too. Isomorphic.
 import { partNodeKind, mcuBoard } from './bench-doc.js';
 import { LANGUAGES, languageFields } from './preferred-language.js';
@@ -12,7 +12,8 @@ import { LANGUAGES, languageFields } from './preferred-language.js';
 /** The kinds of device and their languages: { id, name, choices: [[id, name]] }, the first choice the default. */
 export const DEVICE_LANGUAGE_KINDS = Object.freeze([
   { id: 'fpga', name: 'FPGA', choices: LANGUAGES },
-  { id: 'python', name: 'MicroPython boards', choices: [['micropython', 'MicroPython'], ['circuitpython', 'CircuitPython']] },
+  // (C too, #9231, the maintainer's: a board that takes C as well, the Raspberry Pi Pico, its C; MicroPython elsewhere)
+  { id: 'python', name: 'MicroPython boards', choices: [['micropython', 'MicroPython'], ['circuitpython', 'CircuitPython'], ['c', 'C']] },
   { id: 'c', name: 'C boards', choices: [['c', 'C'], ['cpp', 'C++']] },
 ]);
 /** The defaults `raw` (config.json's `languages`, or the browser's) as they are kept: each kind's, its default for one
@@ -45,12 +46,13 @@ function deviceLanguageKind(p, d) {
 // each kind of device's fields for its language `v` (`d` its part's definition)
 const FIELDS_OF = {
   fpga: (v) => languageFields(v),
-  python: (v, d) => (v === 'circuitpython' && (mcuBoard(d.board)?.runtimes ?? []).includes('circuitpython') ? { runtime: 'circuitpython' } : {}),
+  python: (v, d) => (v === 'circuitpython' && (mcuBoard(d.board)?.runtimes ?? []).includes('circuitpython') ? { runtime: 'circuitpython' }
+    : v === 'c' && (mcuBoard(d.board)?.langs ?? []).includes('c') ? { lang: 'c' } : {}),
   c: (v) => (v === 'cpp' ? { lang: 'cpp' } : {}),
 };
 
 /** The fields a device's part takes when it is added (`defaults` deviceLanguagesOf's): an FPGA's language and standard, a
- *  Python board's firmware (CircuitPython where its board runs it), a C board's language; {} for a part that is no
+ *  Python board's firmware (CircuitPython where its board runs it) or C (where it takes C, #9231), a C board's language; {} for a part that is no
  *  device, or a default its board does not take. */
 export function partLanguage(defaults, p, d) {
   const kind = deviceLanguageKind(p, d);

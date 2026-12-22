@@ -15,7 +15,7 @@ import { scratchEnv } from './server-helpers.js';
 const at = (type) => [{ type }, partDef(type)];
 
 test('#7192 the kinds, their defaults, a change checked', () => {
-  assert.deepEqual(DEVICE_LANGUAGE_KINDS.map((k) => [k.id, k.choices.map(([id]) => id)]), [['fpga', ['vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog']], ['python', ['micropython', 'circuitpython']], ['c', ['c', 'cpp']]]);
+  assert.deepEqual(DEVICE_LANGUAGE_KINDS.map((k) => [k.id, k.choices.map(([id]) => id)]), [['fpga', ['vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog']], ['python', ['micropython', 'circuitpython', 'c']], ['c', ['c', 'cpp']]]);   // (a Pico's C, #9231)
   assert.deepEqual(deviceLanguagesOf(null), { fpga: 'vhdl-93', python: 'micropython', c: 'c' });
   assert.deepEqual(deviceLanguagesOf({ fpga: 'verilog', python: 'nope', other: 1 }), { fpga: 'verilog', python: 'micropython', c: 'c' });
   assert.equal(deviceLanguagesError({ fpga: 'vhdl-2008', c: 'cpp' }), null);

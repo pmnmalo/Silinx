@@ -27,6 +27,8 @@ const CPU_C = {
   stm32: { name: 'STM32 C', compiler: 'arm-none-eabi-gcc', build: 'Build', headers: ['stm32.h', 'cortex_m.h', 'stm32f1.h', 'stm32f4.h'] },
   // (an MSP430 LaunchPad's, #6648: TI's headers of @silinx/msp430-gcc's support files, its intrinsics')
   msp430: { name: 'MSP430 C', compiler: 'msp430-elf-gcc', build: 'Build', headers: ['msp430.h', 'in430.h', 'iomacros.h', 'intrinsics.h', /^msp430\w+\.h$/i] },
+  // (a Raspberry Pi Pico's, #9231: Silinx's headers of its build, core/rp2040-compile.js rp2040SilinxFiles)
+  rp2040: { name: 'Raspberry Pi Pico C', compiler: 'clang', build: 'Build', headers: ['pico.h', 'rp2040.h'] },
 };
 /** A processor's C (CPU_C's; one with none of its own, an Arduino's). */
 export const cpuC = (cpu) => CPU_C[cpu] ?? CPU_C.avr;

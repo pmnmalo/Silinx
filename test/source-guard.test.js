@@ -38,7 +38,7 @@ test('#7863 what each kind of device takes, said from the one table', () => {
     bench: 'it takes .v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs',   // (HLS, register maps, memory files: #8132)
     library: 'it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables and circuits',
     avr: 'it takes .ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables',
-    rp2040: 'it takes .py, .toml, .txt, .csv, state diagrams, ASM charts, Petri nets and truth tables',
+    rp2040: 'it takes .py, .toml, .txt, .csv, .c, .h, .s, .S, .hex, state diagrams, ASM charts, Petri nets and truth tables',
     esp32: 'it takes .py, .toml, .txt, .csv, state diagrams, ASM charts, Petri nets and truth tables',
     rp2350: 'it takes .py, .toml, .txt, .csv, state diagrams, ASM charts, Petri nets and truth tables',
     nrf52: 'it takes .py, .txt and .csv',

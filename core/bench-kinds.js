@@ -117,6 +117,8 @@ export const NODE_KIND_LIST = [
     id: 'mcu:rp2040', kind: 'mcu', arch: 'rp2040', saves: 'replay', repl: true,
     load: nodes => loadRp2040(nodes.map(n => n.runtime || 'micropython')),
     create(n, ctx) {
+      // (a C program, #9231: built, its run on rp2040js the next step)
+      if (n.lang === 'c') throw new Error(`${n.id}: a Raspberry Pi Pico's C program is not run on the bench yet (its Build makes its firmware)`);
       const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
       // (its I²C interfaces' lines held up by their cables' pull-ups, #9095)
       const pullUps = n.interfaces.filter(f => f.kind === 'i2c').flatMap(f => { const s = mcuBoard(n.board)?.i2cs?.[f.name]; return s ? [s.scl, s.sda] : []; });

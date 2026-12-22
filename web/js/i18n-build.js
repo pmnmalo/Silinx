@@ -13,6 +13,7 @@ const BUILDS = { 'built by the Silinx toolchain': 'construído pelo toolchain do
   'compiled by XC16': 'compilado pelo XC16', "assembled by silinx-pic24's assembler": 'assemblado pelo assembler do silinx-pic24',
   'compiled by arm-none-eabi-gcc (in the browser, clang)': 'compilado pelo arm-none-eabi-gcc (no navegador, clang)',
   "compiled by Silinx's msp430-elf-gcc": 'compilado pelo msp430-elf-gcc do Silinx',
+  "compiled by Silinx's clang": 'compilado pelo clang do Silinx',   // (a Raspberry Pi Pico's C, #9231)
   "made of its program and MicroPython's firmware": 'feito do seu programa e do firmware do MicroPython' };
 const PROGRAMMERS = { 'over JTAG': 'por JTAG', 'by avrdude (arduino-cli upload)': 'pelo avrdude (arduino-cli upload)', 'by a PICkit (MPLAB IPE)': 'por um PICkit (MPLAB IPE)',
   'over its raw REPL': 'pelo seu REPL em bruto', 'onto its CIRCUITPY drive': 'na sua unidade CIRCUITPY', 'onto its MICROBIT drive': 'na sua unidade MICROBIT',

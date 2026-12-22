@@ -54,7 +54,7 @@ test('#6127 which processor a source is for: a PIC24\'s, an Arduino\'s, a Zynq P
   assert.equal(cpuOfExample('isqrt-fpga')('ps/main.c'), null);   // (no Zynq: no PS)
   assert.deepEqual(['a.c', 'a.cpp', 'a.ino', 'a.h', 'a.hpp', 'a.cc', 'a.cxx', 'a.hh', 'a.v', 'a.py', 'a.s'].map(isCpuSource),
     [true, true, true, true, true, true, true, true, false, false, false]);
-  assert.deepEqual(['pic24', 'avr', 'ps', 'rp2040'].map((c) => cpuC(c).name), ['XC16 C', 'Arduino C/C++', 'Zynq PS C', 'Arduino C/C++']);
+  assert.deepEqual(['pic24', 'avr', 'ps', 'rp2040', 'esp32'].map((c) => cpuC(c).name), ['XC16 C', 'Arduino C/C++', 'Zynq PS C', 'Raspberry Pi Pico C', 'Arduino C/C++']);
 });
 
 test('#6127 a PIC24\'s XC16 program with <xc.h>, its SFRs and its interrupt: no error, no warning; Silinx HLS refused it', () => {

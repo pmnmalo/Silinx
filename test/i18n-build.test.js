@@ -45,6 +45,7 @@ test('#9265 the plan\'s every wording: each state, reason, toolchain and program
   const src = ['uno/a.ino', 'pic/main.c', 'nuc/main.c', 'msp/main.c', 'pico/main.py', 'mb/main.py', 'cp/code.py', 'fpga/uart.vhd'];
   plan([FPGA, ...boards], { files: src });
   plan(boards, { files: src, sketch: 'arduino-cli' });
+  for (const files of [['pc/main.c'], ['pc/main.py'], []]) plan([mcu('pc', 'pico', { lang: 'c' })], { files });   // (a Pico's C, #9231)
   plan([mcu('uno', 'arduino-uno'), mcu('pic', 'explorer-1632')], { files: ['uno/a.asm', 'pic/a.s'] });
   plan([FPGA, ...boards, mcu('x', 'nope')], { files: [] });   // (their folders empty: not buildable, each why)
   const hexes = boards.slice(0, 4).map((n) => ({ ...n, firmware: `${n.id}/x.hex` }));
@@ -106,6 +107,8 @@ test('#9463 a device\'s own Build: every line of its own in Portuguese, each kin
     ['nuc: its program (3 C and assembly file(s) of nuc/) for the STM32F401RE (Nucleo-F401RE), by clang and lld in this browser.', 'nuc: o seu programa (3 ficheiro(s) C e assembly de nuc/) para o STM32F401RE (Nucleo-F401RE), por clang e lld neste navegador.'],
     ['nuc: its program (3 C and assembly file(s) of nuc/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nuc/firmware/.',
       'nuc: o seu programa (3 ficheiro(s) C e assembly de nuc/) para o STM32F401RE (Nucleo-F401RE), por arm-none-eabi-gcc 13.2 neste computador, em build/nodes/nuc/firmware/.'],
+    ['pico: its program (2 C and assembly file(s) of pico/) for the RP2040 (Raspberry Pi Pico), by clang and lld in this browser.', 'pico: o seu programa (2 ficheiro(s) C e assembly de pico/) para o RP2040 (Raspberry Pi Pico), por clang e lld neste navegador.'],
+    ['pico: its firmware pico/build/pico.hex, 3652 byte(s) of flash.', 'pico: o seu firmware pico/build/pico.hex, 3652 byte(s) da flash.'],
     ['ERROR: uno: arduino-cli failed (exit code 1): no message', 'ERROR: uno: o arduino-cli falhou (código de saída 1): sem mensagem'], ['ERROR: pic: XC16 failed: ld: no memory', 'ERROR: pic: o XC16 falhou: ld: no memory'],
     ['uno: arduino-cli made no a.ino.hex', 'uno: o arduino-cli não fez a.ino.hex'], ['ERROR: msp: the build failed: ld: no memory', 'ERROR: msp: a construção falhou: ld: no memory'],
     ['uno: a module it lists is not made (1 error(s))', 'uno: um módulo da sua lista não foi feito (1 erro(s))'], ['uno: uno/a.asm has no instruction', 'uno: uno/a.asm não tem nenhuma instrução'],

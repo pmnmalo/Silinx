@@ -21,15 +21,19 @@ export function addProcessorBoards(boardSel) {
  * select), sync(fpga, type, example) (the board list the Board Type's boards, `type` the Mode page's: an FPGA's, or a
  * processor's, its first chosen; the FPGA's fields `fpga` hidden while a processor board is chosen, the runtime shown for
  * a Pico that starts from no example),
- * chosen() (the processor board, or null) }.
+ * chosen() (the processor board, or null), runtime() (its Python firmware, or 'c': made in C, #9231) }.
  */
 export function processorFields(boardSel) {
   const runtimeSel = h('select', {}, ...['micropython', 'circuitpython'].map(r => h('option', { value: r, 'data-no-i18n': true }, RUNTIME_NAMES[r])));
-  // (its default the preferences' for a MicroPython board, #7735, #7192: Settings ▸ Device Languages)
-  import('./device-languages.js').then(m => m.deviceLanguages()).then(l => { runtimeSel.value = l.python; }, () => {});
+  // (its default the preferences' for a MicroPython board, #7735, #7192: Settings ▸ Device Languages; C, #9231: a board
+  // that takes it made in C, no Python firmware to choose, as an Arduino's; MicroPython on the others)
+  let inC = false, synced = null;
+  import('./device-languages.js').then(m => m.deviceLanguages()).then(l => { inC = l.python === 'c'; runtimeSel.value = inC ? 'micropython' : l.python; if (synced) sync(...synced); }, () => {});
   const label = h('label', {}, 'Python Firmware:');
   const chosen = () => (isProcessorBoard(boardSel.value) ? boardSel.value : null);
+  const madeInC = () => inC && !!mcuBoard(chosen())?.langs?.includes('c');
   const sync = (fpga, type, example = false) => {
+    synced = [fpga, type, example];
     // (the board list the type's: FPGA its FPGA boards and None Specified, a processor's its boards)
     for (const o of boardSel.options) o.hidden = o.disabled = (o.dataset.type ?? 'fpga') !== type;
     if (boardType(boardSel.value) !== type) {
@@ -39,19 +43,19 @@ export function processorFields(boardSel) {
     const p = chosen();
     if (p) for (const el of fpga) for (const x of [el, el.previousElementSibling]) if (x && x !== boardSel && x !== boardSel.previousElementSibling) x.style.display = 'none';
     // (an example's Python is its own, #5874)
-    for (const x of [label, runtimeSel]) x.style.display = mcuBoard(p)?.runtimes && !example ? '' : 'none';
+    for (const x of [label, runtimeSel]) x.style.display = mcuBoard(p)?.runtimes && !example && !madeInC() ? '' : 'none';
   };
-  return { runtimeSel, rows: [label, runtimeSel], sync, chosen };
+  return { runtimeSel, rows: [label, runtimeSel], sync, chosen, runtime: () => (madeInC() ? 'c' : runtimeSel.value) };
 }
 
 /** New Project's summary of a processor board's project (from the example `template`, or its starter). */
 export function processorSummary(name, board, runtime, template = 'empty') {
-  const b = mcuBoard(board), start = starterFiles(board, processorNodeId(board), b.runtimes ? runtime : null);
+  const b = mcuBoard(board), inC = runtime === 'c', start = starterFiles(board, processorNodeId(board), b.runtimes && !inC ? runtime : null, inC ? 'c' : null);
   const example = template && template !== 'empty';
   return 'Project Navigator will create a new project with the following specifications.\n\n'
     + `Project:\n  Project Name: ${name}\n${example ? `  Template:     ${template}\n` : ''}  Start with:   Single device\n\n`
     + `Board:\n  Board:        ${b.name}\n  Processor:    ${b.mcu}`
-    + (example ? '' : `\n\nFirmware:\n  ${/\.c$/.test(start.files[0]?.path ?? '') ? `Starter:      ${start.files[0].path} (its Build makes ${start.firmware})` : `Starter:      ${start.firmware}`}${b.runtimes ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
+    + (example ? '' : `\n\nFirmware:\n  ${/\.c$/.test(start.files[0]?.path ?? '') ? `Starter:      ${start.files[0].path} (its Build makes ${start.firmware})` : `Starter:      ${start.firmware}`}${b.runtimes && !inC ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
 }
 
 // a node's program as the user reads it: a .hex's sketch, C (the PIC24 examples', #7898) or assembly in its node's folder (a
@@ -86,7 +90,7 @@ async function createFromExample(name, board, template) {
  *  example `template`, #5874) and opened, its firmware opened, its line in the console. */
 export async function createProcessorProject(name, board, runtime, template = 'empty') {
   if (template && template !== 'empty') return createFromExample(name, board, template);
-  const rt = mcuBoard(board).runtimes ? runtime : null;
+  const rt = mcuBoard(board).runtimes && runtime !== 'c' ? runtime : null;
   await api.createProject({ name, template: 'empty', start: 'multi' });   // (its bench its board's alone, written below, #7735)
   const pj = await api.project(name);
   delete pj.fileTree;

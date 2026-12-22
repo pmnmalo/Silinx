@@ -32,6 +32,14 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = 
   // (an FPGA's pins are its constraints file's, #5581: not a setting of its part, as its Properties have none, #6700)
   if ('pins' in fields && allowed.includes('constraints')) return { error: `${p.id} (${node}): its pins are in its constraints file${p.constraints ? `, ${p.constraints}` : ''}: write them there (write_file, Edit Constraints), not on its part` };
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${p.id} (${node}) has no node setting '${k}' (${allowed.join(', ') || 'none'})` };
+  // (a Pico's language changed, #9231, '' its default, MicroPython: a firmware of the other language taken off, the new
+  // one's found by its build: its C's .hex, its MicroPython's main.py; its Python firmware with C)
+  if (mcuBoard(partDefOf(p)?.board)?.build === 'rp2040') {
+    const inC = ('lang' in fields ? fields.lang : p.lang) === 'c';
+    if (inC && fields.runtime) return { error: `${node}: its program is in C: no Python firmware to choose (its Base language, in its Properties)` };
+    if ('lang' in fields && !('firmware' in fields) && p.firmware && /\.py$/i.test(p.firmware) === inC) fields = { ...fields, firmware: '' };
+    if (inC && p.runtime) fields = { ...fields, runtime: '' };
+  }
   const { interfaces, ...rest } = fields;
   let r = changeNode(benchModelOf(m, { path, defOf: partDef }), node, rest);
   if (r.error) return { error: r.error };

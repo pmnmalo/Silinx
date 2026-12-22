@@ -39,7 +39,7 @@ async function choose(m, p) {
     runtimes();
   };
   const runtimes = () => {
-    const rs = mcuBoard(partDef(boardSel.value)?.board)?.runtimes ?? [], own = p.runtime ?? now.runtimes?.[0];
+    const rs = (M.processorLanguage(p) === 'c' ? null : mcuBoard(partDef(boardSel.value)?.board)?.runtimes) ?? [], own = p.runtime ?? now.runtimes?.[0];
     runtimeSel.replaceChildren(...rs.map((r) => h('option', { value: r, selected: r === (rs.includes(own) ? own : rs[0]), 'data-no-i18n': 'true' }, RUNTIME_NAMES[r] ?? r)));
     for (const x of runtimeRow) x.style.display = rs.length ? '' : 'none';
     preview();

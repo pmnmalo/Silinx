@@ -178,6 +178,33 @@ int main(void) {
 // (the boards' C starters by their architecture, but the STM32's and the MSP430's, by their build, below)
 const C_STARTERS = { pic24: pic24Starter };
 
+/** A Raspberry Pi Pico's C starter (#9231): its LED (GP25) blinked every half second by Silinx's library (pico.h, the Pico
+ *  SDK's names), "Hello" on UART0 (GP0); the Pico W's LED is its wireless chip's, so an LED on GP15 there. */
+export function picoCStarter(board) {
+  const b = mcuBoard(board), led = b.network ? null : 25;
+  return `/* main.c: the starter program of a ${b.name} project in C (its ${b.mcu}).
+ * ${led == null ? 'An LED on GP15 (the board\'s own LED is its wireless chip\'s)' : 'Its LED (GP25)'} blinks every half second, and it says hello on
+ * UART0 (GP0, 115200 baud). Silinx's library, pico.h, has the Pico SDK's names. Build it (Implement's Build). */
+#include <stdio.h>
+#include "pico.h"
+
+#define LED ${led == null ? '15' : 'PICO_DEFAULT_LED_PIN'}
+
+int main(void) {
+  stdio_init_all();
+  printf("Hello from the ${b.name}\\n");
+  gpio_init(LED);
+  gpio_set_dir(LED, GPIO_OUT);
+  for (;;) {
+    gpio_put(LED, 1);
+    sleep_ms(500);
+    gpio_put(LED, 0);
+    sleep_ms(500);
+  }
+}
+`;
+}
+
 export function stm32Starter(board) {
   const b = mcuBoard(board), f1 = b.chip === 'stm32f103c8';
   const port = b.led.slice(1, 2), bit = Number(b.led.slice(2)), hz = f1 ? 8 : 16;
@@ -211,9 +238,12 @@ int main(void) {
 `;
 }
 
-/** A processor board's starter files ([{ path, text }]) and its firmware (its node's, or null), in its node's folder `id`. */
-export function starterFiles(board, id, runtime = null) {
+/** A processor board's starter files ([{ path, text }]) and its firmware (its node's, or null), in its node's folder `id`;
+ *  `runtime` a Pico's Python firmware, `lang` its node's language (a Pico's C, #9231). */
+export function starterFiles(board, id, runtime = null, lang = null) {
   const b = mcuBoard(board);
+  // (a Pico's C, #9231: its firmware the .hex its Build makes)
+  if (lang === 'c' && b.build === 'rp2040') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: picoCStarter(board) }] };
   // (an AVR's assembly, its .hex built when it runs or by its Build into the project's build/, #7787: none shipped)
   if (b.arch === 'avr') return { firmware: builtFirmwarePath(id, 'blink'), files: [{ path: `${id}/blink.asm`, text: AVR_ASM }] };
   if ((runtime ?? b.runtimes?.[0]) === 'circuitpython' && b.runtimes?.includes('circuitpython')) return { firmware: `${id}/code.py`, files: [{ path: `${id}/code.py`, text: CIRCUITPYTHON(b.name) }] };
@@ -245,13 +275,13 @@ export function processorProject(pj, board, { runtime = null, languages = null }
   if (!b) return { error: `no processor board '${board}' (the processor boards: ${MCU_BOARDS.map(x => x.id).join(', ')})` };
   const id = processorNodeId(board);
   // (its language the preferences' default for its kind, as a board placed on a bench, #7192: a C board's C or C++, a
-  // Python board's firmware; one chosen, `runtime`, wins)
+  // Python board's firmware or its C, #9231; one chosen, `runtime`, wins)
   const def = partLanguage(languages, { type: board }, partDef(board) ?? { board });
   // (a default its board does not take left out: C++ on a board of C alone, an STM32's, an MSP430's)
-  const rt = runtime ?? def.runtime ?? null, lang = def.lang && (!b.langs || b.langs.includes(def.lang)) ? def.lang : null;
+  const rt = runtime ?? def.runtime ?? null, lang = def.lang && !(runtime && b.runtimes) && (!b.langs || b.langs.includes(def.lang)) ? def.lang : null;
   const r = addNode(newSystem(pj.name), { kind: 'mcu', id, board, runtime: rt, ...(lang ? { lang } : {}) });
   if (r.error) return { error: r.error };
-  const start = starterFiles(board, id, rt);
+  const start = starterFiles(board, id, rt, lang);
   const system = { ...r.system, nodes: r.system.nodes.map(n => ({ ...n, firmware: start.firmware })) };
   // (its System written as its bench at once, #7735, as a project of before is when it opens: no .sys.json)
   const doc = `${pj.name}.sys.json`, made = migrateToBench([doc], { [doc]: writeSystem(system) });
@@ -262,13 +292,15 @@ export function processorProject(pj, board, { runtime = null, languages = null }
 }
 
 // (the starter's program, its .hex built from it: Implement's Build, or a run's first, #7787)
-const programOf = board => {
-  const start = starterFiles(board, processorNodeId(board));
+// (a Pico's by its firmware, #9231: its C's a .hex, its MicroPython's a .py)
+const programOf = (board, firmware) => {
+  const lang = mcuBoard(board).build === 'rp2040' && /\.hex$/i.test(firmware ?? '') ? 'c' : null;
+  const start = starterFiles(board, processorNodeId(board), null, lang);
   return /\.hex$/.test(start.firmware ?? '') ? start.files[0]?.path ?? null : null;
 };
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board) ? `its program ${programOf(board)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`;
+export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`;
 
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's

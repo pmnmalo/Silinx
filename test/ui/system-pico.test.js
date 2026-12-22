@@ -94,9 +94,9 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   const pico = await place(page, 'pico', 0, 0);
   const tm = await place(page, 'terminal', 0, 12);
   assert.deepEqual([pico.label, tm.label], ['pico', 'term']);
-  // its Properties: its program, its language, its Python firmware; its UARTs, + GPIO, + SPI and + I²C (#9095: its buses)
+  // its Properties: its program, its language (MicroPython or C, #9231), its Python firmware; its UARTs, + GPIO, + SPI and + I²C (#9095: its buses)
   await select(page, 'pico');
-  assert.deepEqual(await nodeProps(page), [['Firmware', 'firmware', ''], ['Base language', 'lang', ['', ['(default)', 'MicroPython']]], ['Python firmware', 'runtime', ['', ['(default)', 'MicroPython', 'CircuitPython']]]]);
+  assert.deepEqual(await nodeProps(page), [['Firmware', 'firmware', ''], ['Base language', 'lang', ['', ['(default)', 'MicroPython', 'C']]], ['Python firmware', 'runtime', ['', ['(default)', 'MicroPython', 'CircuitPython']]]]);
   assert.deepEqual(await page.eval((ed) => [[...document.querySelectorAll(`${ed} .circ-selection .circ-iface`)].map((t) => t.textContent), [...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].map((b) => b.textContent.trim())], ED),
     [['UART UART0', 'UART UART1'], ['+ GPIO', '+ SPI', '+ I²C']]);
   assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].find((b) => b.textContent.trim() === '+ I²C').title, ED), 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)');
@@ -113,6 +113,25 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
+  // (its language C, #9231: refused while its folder has a .py written by hand, #7192; with none, saved, no Python firmware
+  // to choose; back to its default, MicroPython)
+  await setProp(page, 'lang', 'c');
+  await page.waitFor(() => /pico: its sources pico\/main\.py cannot run in C: not changed/.test(document.body.textContent), [], { what: 'the refusal' });
+  const files = (py) => page.eval(async (t) => {
+    const { api } = await import('/js/api.js');
+    if (t == null) await api.deleteFile('PicoSys', 'pico/main.py'); else await api.writeFile('PicoSys', 'pico/main.py', t);
+    await (await import('/js/project.js')).reloadProject();
+  }, py);
+  await files(null);
+  await select(page, 'pico');
+  await setProp(page, 'lang', 'c');
+  await untilSavedIn('PicoSys', (x) => x.nodes.find((n) => n.id === 'pico')?.lang === 'c', 'its language C');
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`)?.value === 'c', [ED], { what: 'C chosen' });
+  assert.deepEqual((await nodeProps(page)).map((f) => f[1]), ['firmware', 'lang']);
+  await setProp(page, 'lang', '');
+  await untilSavedIn('PicoSys', (x) => x.nodes.find((n) => n.id === 'pico')?.lang === 'micropython', 'its language MicroPython');
+  await files(PY);
+  await select(page, 'pico');
   await setProp(page, 'firmware', 'pico/main.py');
   await untilSavedIn('PicoSys', (x) => x.nodes.find((n) => n.id === 'pico')?.firmware, 'its program');
   // the Cable tool: its UART0 to the terminal's serial (once its devices are read as its System, format 6, #7925)
@@ -152,7 +171,7 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   const s = await simState(page);
   assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, t.from, t.to])], [[], [], [['c1_pico', 'pico.GP0', 'term.rx'], ['c1_term', 'term.tx', 'pico.GP1']]]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
-  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: bench.circ.json: pico: its sources pico/main.py cannot run in C: not changed (rewrite them, or remove them, first)']);   // (the refusal above, #9231)
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 

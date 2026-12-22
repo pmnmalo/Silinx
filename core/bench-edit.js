@@ -128,7 +128,8 @@ export function changeNode(sys, id, fields = {}) {
     if (!r || r === runs[0]) delete n.runtime; else n.runtime = r;
   } else if (n.runtime && !runs?.includes(n.runtime)) delete n.runtime;
   // (none, '' or null: its own taken off, its default followed, #7629: an FPGA's the project's Preferred Language)
-  if (fields.lang === '' || fields.lang === null) delete n.lang;
+  // (its board's first language then, as a node added has, #9231: a Pico's MicroPython)
+  if (fields.lang === '' || fields.lang === null) { delete n.lang; const own = mcuBoard(n.board)?.langs?.[0]; if (own) n.lang = own; }
   else if (fields.lang !== undefined) {
     const why = langError(n.kind, fields.lang);
     if (why) return { error: `${id}: ${why}` };
@@ -438,7 +439,7 @@ export function describeSystem(sys, { paths = null } = {}) {
   const lines = [`Bench ${sys.name}: ${devices} device${devices === 1 ? '' : 's'}, ${sys.links.length} cable${sys.links.length === 1 ? '' : 's'}`];
   for (const n of sys.nodes) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
-      : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(mcuBoard(n.board)?.arch) ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
+      : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(mcuBoard(n.board)?.arch) && n.lang !== 'c' ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
     // (a CircuitPython node's language its firmware's, said, #5697; a Zynq board's PS, #4686)
     const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n)].filter(Boolean).join('; ') || null : null;
     const lang = programLang(n, paths);

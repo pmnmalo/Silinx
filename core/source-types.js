@@ -25,7 +25,8 @@ export const DEVICE_SOURCES = {
   // benches' sub-circuits, #7716)
   library: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package'],
   avr: ['sketch', 'c_source', 'cpp_source', 'assembly', ...CPU_DRAWINGS],
-  rp2040: ['python', ...CPU_DRAWINGS],
+  // (its C too, #9231: a node whose language is C, its Build's)
+  rp2040: ['python', 'c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
   esp32: ['python', ...CPU_DRAWINGS],
   rp2350: ['python', ...CPU_DRAWINGS],
   // (a micro:bit's, #6646: its program; a drawing's generated MicroPython is the ESP32's or the Pico's machine, not microbit's)
@@ -53,7 +54,7 @@ export const DEVICE_IMPORTS = {
   // (what arduino-cli compiles of a sketch's folder, core/avr-compile.js firmwareSources, #6094)
   avr: ['.ino', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.S', '.asm', '.hex', ...DRAWING],
   // (CircuitPython's drive's files too, core/bench-run.js: its settings.toml, #6095; MicroPython's file system's, #6098)
-  rp2040: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
+  rp2040: ['.py', '.toml', '.txt', '.csv', '.c', '.h', '.s', '.S', '.hex', ...DRAWING],
   // (its MicroPython's file system's: its modules and data files, core/micropython-files.js, #6098, #6112)
   esp32: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
   rp2350: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
@@ -65,7 +66,7 @@ export const DEVICE_IMPORTS = {
   msp430: ['.c', '.h', '.s', '.S', '.hex', ...DRAWING],
 };
 // a source type's file's end of its own on a kind of device (a PIC24's assembly xc16-as's .s, #6093)
-const DEVICE_EXT = { pic24: { assembly: '.s' }, stm32: { assembly: '.s' }, msp430: { assembly: '.s' } };
+const DEVICE_EXT = { pic24: { assembly: '.s' }, stm32: { assembly: '.s' }, msp430: { assembly: '.s' }, rp2040: { assembly: '.s' } };
 /** The end of a source of type `type` (new_source's name) for the kind of device `kind`: its own, else `ext`. */
 export const sourceExtOf = (kind, type, ext) => DEVICE_EXT[kind]?.[type] ?? ext;
 // the views a drawing of each kind of device shows beside it (#6157): its gate-level schematic (a truth table's, a
