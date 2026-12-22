@@ -27,7 +27,7 @@ export function editorProblems({ file, tool, what = 'Validate', goto, inLanguage
   const mine = (d) => d.source === 'editor' && d.file === file && d.tool === tool;
   const said = (diags) => (inLanguage ? diags.map((x) => ({ ...x, says: saysOf(x), message: t(x.message) })) : diags);
   let last = [], checked = false;
-  const offLang = inLanguage ? onLanguageChange(() => set(last)) : () => {};
+  const offLang = inLanguage ? onLanguageChange(() => { if (procState.diags.some(mine)) set(last); }) : () => {};
   const set = (given) => {
     last = given;
     const diags = said(!checked && empty?.() ? [] : given);
