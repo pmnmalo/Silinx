@@ -38,7 +38,8 @@ export function mailbox(sab) {
       times[1] = vt;
       Atomics.store(seq, 1, n);
       Atomics.notify(seq, 1);
-      Atomics.wait(seq, 0, n);
+      // (until its number changes, #9525: the last command's wake-up may come after its answer, and is no new command)
+      while (Atomics.load(seq, 0) === n) Atomics.wait(seq, 0, n);
       n = Atomics.load(seq, 0);
       return get(sab, HEAD);
     },

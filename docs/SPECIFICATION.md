@@ -444,7 +444,8 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
 - **One contract, two back ends** (Pedro's decision): the device is in lockstep with the scheduler, `advanceTo(t)` running
   the program until its time reaches t. The **Worker + Atomics** back end is built: the engine (`core/esp32-engine.js`)
   runs in a Worker of its own and blocks on a SharedArrayBuffer (`core/esp32-link.js`) between windows; the device blocks
-  until the engine reached t. A browser starts a Worker only while its creator is free, so the Workers are made before
+  until the engine reached t. Each command is taken once, by its number: a wake-up that comes late, on a loaded machine,
+  is no new command (#9525). A browser starts a Worker only while its creator is free, so the Workers are made before
   the run (`prepareEsp32`). It needs the page cross-origin isolated (#5648); a page that is not says why in the console.
   In Node (the MCP server, the tests) a `worker_threads` Worker (`server/esp32-spawn.js`). In the browser edition
   (#8559) the bench's Web Worker is a Blob's, whose address resolves no path: the ESP32's Worker is started from its
