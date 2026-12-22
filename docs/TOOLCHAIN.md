@@ -451,7 +451,9 @@ its weak pull-up, builds on the three boards with that one warning, the examples
 connected to it, its `rx` floats (#9320 is to set the pull-up). Two
 limits of nextpnr-mistral's: no DSP blocks (`MISTRAL_MUL18X18` has no place: `-nodsp` puts the multipliers in the logic, the
 stopwatch's three among them), and a PLL, Quartus's `altera_pll`, on the 5CSEBA6U23I7 alone (the DE10-Nano's, since its 0.2.0,
-#9219). Mistral is DeanoC/mistral's since 0.2.0: upstream's, with a LAB's clock select and clock inversion fields put where
+#9219): the synthesis keeps the cell (Yosys has it as a black box), nextpnr-mistral puts it on an FPLL its reference pin reaches
+and its outputs on global clock buffers; on another part, or at frequencies whose settings were not measured against Quartus,
+Place & Route stops with nextpnr-mistral's message and what to do. Mistral is DeanoC/mistral's since 0.2.0: upstream's, with a LAB's clock select and clock inversion fields put where
 they are (Ravenslofty/mistral#24, #9218). The `.rbf` is not yet checked on a board nor against Quartus's (a different
 bitstream of the same design): the examples' check is that each builds, at the board's pins, its clock met.
 

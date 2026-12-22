@@ -206,7 +206,8 @@ Quartus Prime is the default): Yosys's `synth_intel_alm`, nextpnr-mistral (Proje
 its first use) to `build/<top>.rbf`, loaded into the FPGA by *Configure Target Device* through the board's USB-Blaster
 (#5379). Every example builds on the three boards with no warning but uart-fpga's one (its `rx`'s weak pull-up, not set:
 with nothing connected, `rx` floats), its clock at the board's 50 MHz; the multipliers are made
-of logic (nextpnr-mistral has no place for the DSP blocks yet) and no PLL is taken. Every pin is 3.3-V LVTTL with no weak
+of logic (nextpnr-mistral has no place for the DSP blocks yet). A PLL, the Clocking Wizard's `altera_pll`, is made on the
+DE10-Nano's part alone; on the other two Place & Route stops, saying so. Every pin is 3.3-V LVTTL with no weak
 pull-up: Place & Route warns of each QSF assignment that asks otherwise (an `IO_STANDARD`, a `WEAK_PULL_UP_RESISTOR ON`, a
 `CURRENT_STRENGTH_NEW`…, to a pin, a whole bus or a pattern), of a line it does not read and of a clock on a name the design
 does not have; each clock is judged against its own period.
