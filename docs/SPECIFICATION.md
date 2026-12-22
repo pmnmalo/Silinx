@@ -3197,7 +3197,10 @@ model).
 **The boards as the circuit's parts** (#5215, `core/circuit-boards.js`): the Circuit editor's Parts panel has a Boards
 group, the Arduino Uno, Nano, Leonardo (#10121: `web/js/emulator-arduino-leonardo.js`, its ICSP header's six pins the part's too) and Mega 2560 (#10121: `web/js/emulator-arduino-mega.js` draws it, its headers the Uno's and more, so the
 Multi-function Shield fits it), the ESP32 DevKitC (#5495), the Raspberry Pi Pico, Pico W and Pico 2 (#5898, #6644: a DIP-40 across a
-breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it), the Basys2, the Nexys2, the Zybo Z7 (#6433: its Pmods JE, JD and JC along its
+breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it; the
+LEDs, buttons, chips and sockets of the Picos, the ESP32 DevKits, the Uno, the Nano and the Nucleo drawn where their makers'
+photos and drawings have them, #9766, #9767, #9768, #9769, `test/board-art-makers.test.js`), the Basys2, the Nexys2, the
+Zybo Z7 (#6433: its Pmods JE, JD and JC along its
 bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`), the Basys 3 and the Nexys A7 (#6602: their Pmods on their left
 and right edges, the Basys 3's JXADC too; #9710, as Digilent's photos show them: pins 1–6 the column away from the edge, 7–12
 the one by it, pin 1 at the top on the right edge and at the bottom, under 3V3 and GND, on the left one) the Arty Z7 (its JA and JB along its top edge), the Nexys3

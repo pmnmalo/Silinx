@@ -361,8 +361,9 @@ test('#5495 the ESP32 DevKitC\'s pins: its board\'s GPIOs (the System\'s), each 
   assert.deepEqual([1, 19, 20, 38].map((n) => { const p = d.pins[n - 1]; return [p.n, p.name, p.dx, p.dy]; }), [[1, '3V3', 0, 0], [19, '5V', 18, 0], [20, 'GND', 0, -10], [38, 'CLK', 18, -10]]);
   assert.deepEqual(d.pins.filter((p) => p.supply).map((p) => `${p.name} ${p.dir}`), ['3V3 vcc', 'GND gnd', '5V vcc', 'GND gnd', 'GND gnd']);
   assert.deepEqual(d.bridges, [[14, 20], [14, 26]]);
-  // (its body: the drawing's 514 × 264 pixels at 24 a pitch, its pin 1 41 pixels from its left edge, 12 from its bottom)
-  assert.deepEqual([BOARD_ART['esp32-devkitc'], d.size], [{ w: 514, h: 264, pitch: 24, pin1: [41, 252] }, { x0: -1.71, y0: -10.5, x1: 19.71, y1: 0.5 }]);
+  // (its body: the drawing's 525 × 264 pixels at 24 a pitch, its pin 1 67 pixels from its left edge, its module's antenna past its
+  // PCB's end there (#9767), 12 from its bottom)
+  assert.deepEqual([BOARD_ART['esp32-devkitc'], d.size], [{ w: 525, h: 264, pitch: 24, pin1: [67, 252] }, { x0: -2.79, y0: -10.5, x1: 19.08, y1: 0.5 }]);
   assert.equal(partInfo('esp32-devkitc').pins.find((p) => p.name === 'GPIO34').role, "the board's pin");
 });
 
