@@ -68,7 +68,11 @@ async function press(page, id, k) {
   }, [k, t0], { what: `its message (${k})`, timeout: 240000 });
   assert.equal(got, 'sent', `its message (${k})`);
   await page.eval((n) => window.Silinx.active.circuitEditor.sim().board(window.__part(n), 'btn', 0, false), id);
-  // (let go for 100 ms of the run's time, past its debouncer, before the next press)
+  // (let go for 100 ms of the run's time, past its debouncer, before the next press: from when the run lets it go, not
+  // from the call: held down until the design had a real press, it is drawn down until then, #3109, #8457. Counted from
+  // the call, the next press could come right after the run let go, on a slow runner before the debouncer saw it: one long
+  // press, no second message, #9153)
+  await page.waitFor((n) => window.__board(n)?.ins?.btn0 === false, [id], { what: 'the button let go by the run', timeout: 120000 });
   const t1 = await page.eval(() => window.__now());
   await page.waitFor((t) => window.__now() > t + 100e9, [t1], { what: 'let go', timeout: 120000 });
 }
