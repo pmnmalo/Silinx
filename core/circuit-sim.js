@@ -36,6 +36,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
   const parts = new Map(m.parts.map((p) => [p.id, p]));
   const netOfPin = (part, n) => nets.pinNet.get(`${part}.${n}`);
   const addDriver = (net, value, strength = 's', tpd = 0, elec = null) => { const d = { net, value, strength, pending: null, gen: 0, tpd, elec }; drivers.push(d); byNet[net].push(d); return d; };
+  const gates = new Map();                  // a chip's switches (#9237): each contact's gate, a driver on no net
   const state = new Map();                  // each part's inputs: [level] (a switch's, a button pressed, a clock's)
   const sources = new Map();                // a part's input → its strong driver ('S1:0')
   const ics = [];
@@ -73,8 +74,11 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
         ic.ins = d.pins.filter((q) => q.dir === 'in').map((q) => ({ port: q.port, net: netOfPin(p.id, q.n) }));
         ic.outs = d.pins.filter((q) => q.dir === 'out' || q.dir === 'oc').map((q) => ({ port: q.port, oc: q.dir === 'oc', d: addDriver(netOfPin(p.id, q.n), 'X', 's', d.tpd, elec) }));
       }
+      // (its switches, #9237: each closed, after the chip's delay, while its controls are at their levels)
+      ic.switches = d.contacts ? nets.contacts.filter((c) => c.part === p.id && c.on) : [];
+      for (const c of ic.switches) gates.set(c, { value: 'X', pending: null, gen: 0, tpd: d.tpd, gate: true });
       ics.push(ic);
-      for (const net of [ic.vcc, ic.gnd, ...ic.rails.map(([net]) => net), ...ic.gates.flatMap((x) => [...x.ins, ...x.en.map(([n]) => n)]), ...(ic.ins || []).map((x) => x.net)]) readers[net].add(ic);
+      for (const net of [...ic.switches.flatMap((c) => c.on.map(([n]) => n)), ic.vcc, ic.gnd, ...ic.rails.map(([net]) => net), ...ic.gates.flatMap((x) => [...x.ins, ...x.en.map(([n]) => n)]), ...(ic.ins || []).map((x) => x.net)]) readers[net].add(ic);
     }
   }
   // (the pins driven from outside, #5215: a driver each, nothing (Z) until drive())
@@ -89,7 +93,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
   let api = null;
   const analogIo = { setSource: (k, o) => an?.setSource(k, o), volts: (net) => (api ? api.volts(net) : NaN) };
   const comparators = ics.filter((x) => x.cmp);
-  const closed = (c) => state.get(c.part)[c.input] === c.when;
+  // (a chip's switch, #9237: its gate's value, '1' closed, '0' open, 'X' unknown)
+  const closed = (c) => (c.on ? gates.get(c).value === '1' : state.get(c.part)[c.input] === c.when);
 
   // the nodes: the nets joined by the closed contacts
   let nodeOf = [], nodeNets = [];
@@ -108,7 +113,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     const strong = new Set(), weak = new Set();
     for (const net of nodeNets[k]) for (const d of byNet[net]) if (d.value !== 'Z') (d.strength === 's' ? strong : weak).add(d.value);
     const pick = (s) => (s.size === 1 ? [...s][0] : 'X');
-    if (strong.size) return { level: pick(strong), short: strong.has('0') && strong.has('1') };
+    if (strong.size) return { level: pick(strong), short: strong.has('0') && strong.has('1'), strong: true };
     if (weak.size) return { level: pick(weak), short: false };
     return { level: 'Z', short: false };
   }
@@ -127,6 +132,10 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
       return;
     }
     const on = powered(ic);
+    for (const c of ic.switches) {
+      const at = c.on.map(([net, v]) => { const r = readInput(ic.def.family, levels[net]); return r === 'X' ? 'X' : r === v ? '1' : '0'; });
+      drive(gates.get(c), !on || at.includes('0') ? '0' : at.includes('X') ? 'X' : '1');
+    }
     for (const x of ic.gates) {
       // (a three-state buffer, #4397: its output while all its enables are at their active level, off (Z) once one is not)
       const en = x.en.map(([net, a]) => { const r = readInput(ic.def.family, levels[net]); return r === 'X' ? 'X' : r === a ? '1' : '0'; });
@@ -199,8 +208,18 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
   function update() {
     const touched = new Set();
     an?.at(time * 1e-9);
+    const node = nodeNets.map((_, k) => (an?.has(k) ? { level: an.resolve(k, levels[nodeNets[k][0]]), short: resolveNode(k).short, strong: true } : resolveNode(k)));
+    // (a switch neither open nor closed, #9237: a side nothing drives strongly is X once the other side's level differs)
+    for (let more = gates.size > 0; more;) {
+      more = false;
+      for (const [c, g] of gates) {
+        if (g.value !== 'X') continue;
+        const a = node[nodeOf[c.a]], b = node[nodeOf[c.b]];
+        if (a.level !== b.level) for (const r of [a, b]) if (!r.strong && r.level !== 'X') { r.level = 'X'; more = true; }
+      }
+    }
     for (let k = 0; k < nodeNets.length; k++) {
-      const r = an?.has(k) ? { level: an.resolve(k, levels[nodeNets[k][0]]), short: resolveNode(k).short } : resolveNode(k);
+      const r = node[k];
       for (const net of nodeNets[k]) {
         shorted[net] = r.short;
         if (levels[net] !== r.level) { levels[net] = r.level; changes[net]++; lastChange[net] = time; onLevel?.(net, r.level, time); for (const ic of readers[net]) touched.add(ic); }
@@ -227,13 +246,16 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     while (queue.length && queue[0].t <= end && (steps || !queue.every((e) => e.wake?.analog))) {
       time = queue[0].t;
       const woke = new Set();
+      let switched = false;
       while (queue.length && queue[0].t === time) {
         const ev = queue.shift();
         if (ev.wake) { woke.add(ev.wake); continue; }
         if (ev.gen !== ev.d.gen) continue;
         ev.d.value = ev.v;
         ev.d.pending = null;
+        switched ||= !!ev.d.gate;
       }
+      if (switched) { an?.at(time * 1e-9); regroup(); }
       update();
       for (const ic of woke) evaluate(ic);
     }

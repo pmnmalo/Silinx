@@ -51,7 +51,7 @@ export function circuitNets(m) {
     for (const q of s.pins) { n.pins.push(q); pinNet.set(`${q.part}.${q.n}`, index.get(find(`p:${k}`))); }
     for (const e of s.ends) if (!n.wires.includes(e.wire)) n.wires.push(e.wire);
   }
-  const contacts = m.parts.flatMap((p) => (partDefOf(p)?.contacts || []).map((c) => ({ part: p.id, a: pinNet.get(`${p.id}.${c.a}`), b: pinNet.get(`${p.id}.${c.b}`), input: c.input, when: c.when })));
+  const contacts = m.parts.flatMap((p) => (partDefOf(p)?.contacts || []).map((c) => ({ part: p.id, a: pinNet.get(`${p.id}.${c.a}`), b: pinNet.get(`${p.id}.${c.b}`), ...(c.on ? { on: c.on.map(([n, v]) => [pinNet.get(`${p.id}.${n}`), v]) } : { input: c.input, when: c.when }) })));
   return { nets, pinNet, at, contacts };
 }
 
