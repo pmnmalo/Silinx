@@ -1767,7 +1767,10 @@ empty space's, SSim's; its *Random seed*, *New Seed*; empty: none) and by the MC
 `simulate` run with it, their first line `Random seed: N`. VHDL's `uniform` keeps its own seed variables.
 
 **Run All** (SSim's) stops where nothing is left to run: at the last event's time (#9338), the same in every run and on
-every computer (the run goes in chunks whose length follows the computer's speed; their ends are no event's); its line
+every computer (the run goes in chunks whose length follows the computer's speed; their ends are no event's). What was
+scheduled and will do nothing is no event (#9492): a transaction a later assignment of its driver deleted (a clock
+stopped by its enable, a net's pending change), the timeout of a `wait … for` another event ended, the delay of a thread
+ended by `disable fork`; **Step** does not stop at its time either. Its line
 `Simulation stopped: no more events scheduled (time …)`, the cursor and the waves' end say that time. **Run for** goes on
 for the time it is given, events or not.
 

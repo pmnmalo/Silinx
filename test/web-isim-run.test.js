@@ -9,12 +9,13 @@ import { Simulator } from '../core/simulator.js';
 const { mountRun } = await import('../web/js/isim-run.js');
 
 // tb: a 10 ns clock and a counter, forever; fin: $finish at 50 ns; idle: one event at 7 ns, then nothing;
-// stops: a clock stopped by its enable, its last event at 123.456 ns
+// stops: a clock stopped by its enable, its last event at 123.456 ns; gone: a net's pending change deleted by a shorter one
 const SRC = `\`timescale 1ns/1ps
 module tb; reg clk = 0; reg [7:0] n = 0; always #5 clk = ~clk; always @(posedge clk) n <= n + 1; endmodule
 module fin; reg a = 0; initial begin #20 a = 1; #30 $finish; end endmodule
 module idle; reg a = 0; initial #7 a = 1; endmodule
 module stops; reg clk = 0, en = 1; initial begin while (en) #5 clk = ~clk; end initial begin #100 en = 0; #23.456 en = 1; end endmodule
+module gone; reg a = 0; wire y; assign #(a ? 20 : 2) y = a; initial begin #10 a = 1; #2 a = 0; end endmodule
 `;
 const CAP = 1_000_000;   // Run All's limit (ps)
 function windowOf(top) {
@@ -129,11 +130,25 @@ test('#9338 ISim run: Run All ends at the last event\'s time, the same however f
 
 test('#9338 the simulator: run\'s stall keeps the last event\'s time when nothing is left; the end asked for otherwise', () => {
   const a = windowOf('stops').sim;
-  assert.deepEqual([a.run(100_000, { stall: true }).now, a.heap.size > 0], [100_000, true], 'events left: the end asked for');
+  assert.deepEqual([a.run(100_000, { stall: true }).now, a.nextEventTime() != null], [100_000, true], 'events left: the end asked for');
   const r = a.run(500_000, { stall: true });
   assert.deepEqual([r.now, r.pending, r.finished], [123_456, false, null]);
   const b = windowOf('stops').sim;
   assert.equal(b.run(500_000).now, 500_000);
+});
+
+test('#9492 ISim run: Run All ends at the last event, Step goes to it, never to a deleted transaction\'s time', async () => {
+  // (y's rise due at 30 ns is deleted at 12 ns: its last change is at 14 ns)
+  for (const [name, ms] of Object.entries(CLOCKS)) {
+    const w = windowOf('gone');
+    await onClock(ms, () => w.runTo(CAP, 'Run All'));
+    assert.equal(w.sim.now, 14_000, name);
+    assert.equal(w.seen.cursor, 14_000);
+    assert.deepEqual(w.said, [['Simulation stopped: no more events scheduled (time 14 ns)', 'info']]);
+  }
+  const s = windowOf('gone');
+  for (let k = 0; k < 5; k++) s.step();
+  assert.deepEqual(s.said, [...[2, 10, 12, 14].map(t => [`Stepped to ${t} ns`, 'info']), ['No more events scheduled', 'info']]);
 });
 
 test('#405 ISim run: a run that ends at $finish says so; a run after it is refused', async () => {

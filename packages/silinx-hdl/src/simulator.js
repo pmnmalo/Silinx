@@ -88,6 +88,9 @@ function resolve(sig, except) {
 // a SystemVerilog program's initial procedure (its threads share it): reactive, and the simulation's end when all have ended
 const isProgram = p => p.mode === 'initial' && !p.init && !!p.inst?.mod?.program;
 const sameVal = (a, b) => (Array.isArray(a) || Array.isArray(b) ? a === b : V.same(a, b) && a.real === b.real);
+// an item left in the heap that will do nothing: a transaction its driver deleted, the timeout of a wait another event
+// ended, the delay of a thread that was ended (`disable fork`, kill()): no event, its time never the simulation's (#9492)
+const isDead = it => !!it.cancelled || (it.timeout !== undefined && it.timeout.fired) || (it.wake !== undefined && it.wake.done);
 const less = (x, y) => x.t < y.t || (x.t === y.t && x.s < y.s);
 
 function bitOf(v, pos) {
@@ -649,16 +652,16 @@ export class Simulator {
       this.emit({ kind: 'error', text: e.message, file: e.file, line: e.loc?.line });
       this.finish('error');
     }
-    if (!this.finished && !this.stopped && !brokeEarly && until !== Infinity && until > this.now && !(stall && !this.heap.size)) this.now = until;
+    if (!this.finished && !this.stopped && !brokeEarly && until !== Infinity && until > this.now && !(stall && !this.nextItem())) this.now = until;
     if (this.writeBuf) this.print('');
-    return { now: this.now, finished: this.finished, pending: this.heap.size > 0 || !!this.stopped, stats: this.stats, ...(this.stopped ? { stopped: this.stopped } : {}) };
+    return { now: this.now, finished: this.finished, pending: !!this.nextItem() || !!this.stopped, stats: this.stats, ...(this.stopped ? { stopped: this.stopped } : {}) };
   }
 
   runLoop(until, maxSteps, onBreak) {
     let steps = 0;
     if (this.active.length || this.nbaQ.length || this.nextDelta.length) this.deltaLoop();
     while (!this.finished && !this.stopped) {
-      const top = this.heap.peek();
+      const top = this.nextItem();
       if (!top || top.t > until) break;
       if (++steps > maxSteps) { onBreak(); break; }
       this.now = top.t;
@@ -689,7 +692,14 @@ export class Simulator {
 
   // Run fn(sim) at absolute time t (ps), inside that time step (before its delta cycles).
   at(t, fn) { this.heap.push(Math.max(t, this.now), { fn }); }
-  nextEventTime() { return this.heap.size ? this.heap.peek().t : null; }
+  // the heap's first item that will do something (those before it that will not are taken out, #9492); undefined: none
+  nextItem() {
+    let top = this.heap.peek();
+    while (top && isDead(top.item)) { this.heap.pop(); top = this.heap.peek(); }
+    return top;
+  }
+  /** The time (ps) of the next event scheduled; null when there is none. */
+  nextEventTime() { return this.nextItem()?.t ?? null; }
 
   forceOrSet(sig, val) {
     this.setSignal(sig, V.withSign(V.resize(val, sig.t.w), sig.t.s));
