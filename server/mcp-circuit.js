@@ -333,7 +333,7 @@ export const CIRCUIT_TOOLS = [
       // (one part: its details too, as the editor's Part info, #4126)
       const info = (await import('../core/circuit-part-info.js')).partInfo(String(type));
       const k = info.kicad, src = k && [k.source && `from ${k.source}`, k.author && `by ${k.author}`, k.licence && `licence ${k.licence}`].filter(Boolean).join(', ');
-      const lines = [info.about, k && `KiCad symbol ${k.symbol} of ${k.library}${k.datasheet ? `; datasheet ${k.datasheet}` : ''}${src ? `; ${src}` : ''}`, info.chip && `Chip ${info.chip}, ${info.family}, ${info.package}; supply ${info.power}`, ...(info.logic || []),
+      const lines = [info.about, info.note, k && `KiCad symbol ${k.symbol} of ${k.library}${k.datasheet ? `; datasheet ${k.datasheet}` : ''}${src ? `; ${src}` : ''}`, info.chip && `Chip ${info.chip}, ${info.family}, ${info.package}; supply ${info.power}`, ...(info.logic || []),
         info.delay && `Typical delay ${info.delay} ns`, info.openCollector && 'Outputs: open collector', info.openInput && `An input left open reads ${info.openInput}`,
         `Pins: ${info.pins.map((q) => `${q.n} ${q.name} (${q.role})`).join(', ')}`,
         // (a board, a shield, an instrument: on a project's bench alone, #6809, as edit_circuit and the Parts panel)

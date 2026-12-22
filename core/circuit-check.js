@@ -3,6 +3,7 @@
 import { partDef, partPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply, netText, isSupplyPin } from './circuit-net.js';
 import { portName, partInputs, partLamps, busOf } from './circuit-io.js';
+import { supplyPinsOf } from './circuit-supply.js';
 import { isName } from './ident.js';
 import { reservedError } from './reserved.js';
 import { checkModels } from './circuit-kicad-hdl.js';
@@ -238,16 +239,19 @@ function drivenNets(nets, m, { err }) {
 // nothing, is the bench's habit: not warned; one on a board's pin is driven by its node, #7027)
 function checkIc(p, d, nets, { driven, via, typeOf }, { err, warn }) {
   const netOf = (n) => nets.nets[nets.pinNet.get(`${p.id}.${n}`)];
-  const pv = d.pins.find((q) => q.dir === 'vcc'), pg = d.pins.find((q) => q.dir === 'gnd');
-  const vcc = netSupply(netOf(pv.n)), gnd = netSupply(netOf(pg.n));
-  const V = `its ${pv.name} (pin ${pv.n})`, G = `its ${pg.name} (pin ${pg.n})`;
-  if (vcc.gnd && gnd.vcc) err(`${p.id} (${d.kicad?.value ?? d.type}) is powered the wrong way round: ${V} on the supply's − and ${G} on its +`, part(p.id));
-  else if (!vcc.vcc || !gnd.gnd) err(`${p.id} (${d.kicad?.value ?? d.type}) is not powered: ${[!vcc.vcc && `${V} is not on the supply's +`, !gnd.gnd && `${G} is not on the supply's −`].filter(Boolean).join(' and ')}`, part(p.id));
+  // (every supply pin of it, #9236: a level shifter's two VCC)
+  const { vcc, gnd } = supplyPinsOf(d), at = (q) => netSupply(netOf(q.n)), its = (q) => `its ${q.name} (pin ${q.n})`, who = `${p.id} (${d.kicad?.value ?? d.type})`;
+  const off = [...vcc.filter((q) => !at(q).vcc).map((q) => `${its(q)} is not on the supply's +`), ...gnd.filter((q) => !at(q).gnd).map((q) => `${its(q)} is not on the supply's −`)];
+  if (vcc.every((q) => at(q).gnd) && gnd.every((q) => at(q).vcc)) err(`${who} is powered the wrong way round: ${vcc.map(its).join(' and ')} on the supply's − and ${gnd.map(its).join(' and ')} on its +`, part(p.id));
+  else if (off.length) err(`${who} is not powered: ${off.join(' and ')}`, part(p.id));
   const pins = partPins(p);
   const reads = d.family === 'ttl' ? 'a 74LS input reads high' : 'a CMOS input reads X';
   // (an MSI IC's inputs all, once one of its outputs is used)
   const used = (n) => netOf(n).pins.length > 1 || netOf(n).wires.length > 0;
-  const groups = d.gates || (d.pins.some((q) => (q.dir === 'out' || q.dir === 'oc') && used(q.n)) ? [{ ins: d.pins.filter((q) => q.dir === 'in').map((q) => q.n), out: null }] : []);
+  const groups = d.gates ? [...d.gates] : (d.pins.some((q) => (q.dir === 'out' || q.dir === 'oc') && used(q.n)) ? [{ ins: d.pins.filter((q) => q.dir === 'in').map((q) => q.n), out: null }] : []);
+  // (a gate IC's input that is no gate's, #9236: the 4504's SELECT, read while a gate is used)
+  const mode = d.pins.filter((q) => q.mode).map((q) => q.n);
+  if (mode.length && groups.some((g) => used(g.out))) groups.push({ ins: mode, out: null });
   for (const g of groups) {
     if (g.out != null && !used(g.out)) continue;
     for (const n of g.ins) {

@@ -29,6 +29,12 @@ test('part_info 7400: the datasheet core/part-datasheet.js makes, as text and da
   assert.match(r.text, /^ {2}14 +VCC +supply \+5 V$/m);
 });
 
+test('part_info 4504: its two supplies (#9236)', async () => {
+  const r = await ok('part_info', { type: '4504' });
+  assert.match(r.data.note, /^Two supplies: VCC \(pin 1\) for its inputs' level, VDD \(pin 16\) for its outputs'/);
+  assert.ok(r.text.split('\n').includes(r.data.note));
+});
+
 test('part_info fpga-nexys2: its chip and Show inside\'s wiring', async () => {
   const r = await ok('part_info', { type: 'fpga-nexys2' });
   assert.match(r.data.board.device, /^XC3S(500|1200)E$/);

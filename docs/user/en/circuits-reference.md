@@ -265,7 +265,8 @@ generated HDL and the MCP server.
 | Gates (74xx, as the 74LS) | 7400 NAND, 7404 NOT, 7408 AND, 7432 OR, 7486 XOR | 1 |
 | | 7402 NOR, 7410 / 7411 / 7420 / 7427 / 7430 (3, 4, 8 inputs), 7414 (Schmitt NOT), 7401 / 7403 / 7405 / 7406 (open collector) | 2 |
 | Gates (4000) | 4001, 4011, 4030 / 4070, 4069, 4071, 4081 | 2 |
-| Gates (more, #4397) | 7407 (buffer), 7409 / 7412 / 7415 / 7422 / 7426 / 7433 / 7438 / 74136 (open collector), 7413 / 74132 (Schmitt NAND), 7421 (AND4), 7428 / 7437 / 7440 (buffers), 74133 (13-input NAND, DIP-16), 74386 (XOR), 7451 / 7454 (as the 74LS54) / 7455 (AND-OR-INVERT); 4002, 4012, 4023, 4025, 4072, 4073, 4075 (3 and 4 inputs), 4049 / 4050 (inverting and non-inverting buffers, DIP-16), 4077 (XNOR) | 2 |
+| Gates (more, #4397) | 7407 (buffer), 7409 / 7412 / 7415 / 7422 / 7426 / 7433 / 7438 / 74136 (open collector), 7413 / 74132 (Schmitt NAND), 7421 (AND4), 7428 / 7437 / 7440 (buffers), 74133 (13-input NAND, DIP-16), 74386 (XOR), 7451 / 7454 (as the 74LS54) / 7455 (AND-OR-INVERT); 4002, 4012, 4023, 4025, 4072, 4073, 4075 (3 and 4 inputs), 4049 / 4050 (inverting and non-inverting buffers, DIP-16), 4077 (XNOR); 40106 (Schmitt NOT, #9236) | 2 |
+| Level shifters (#9236) | 4009 / 4010 (inverting and non-inverting, VDD for their inputs, VCC for their outputs), 4504 (VCC for its inputs, VDD for its outputs; its SELECT sets its inputs' thresholds, not its logic). Each has two supply pins beside its VSS and works while both are on the supply's +: with one open, Check Circuit says which and its outputs are released, in Try it and in the HDL | 2 |
 | Three-state buffers (#4397) | 74125 / 74126 (quad, an enable each, active low / high), 74240 / 74241 / 74244 (octal, two groups), 74365 / 74366 (hex, common enables), 74367 / 74368 (hex, 4 and 2), 74540 / 74541 (octal, flow-through): off, an output is Z, a net's other drivers or its pull then; the transceivers 74242 (inverting) / 74243 (GAB̅ A to B, GBA B to A) and 74245 (DIR, OE̅), their A and B pins inputs and outputs at once. Three-state outputs on one net are a bus; with a plain output, Check warns of a short while one is enabled (#4409) | 2 |
 | Flip-flops, latches and registers (#4397, written once in VHDL) | 7473, 74107 (J-K, clear), 74113 (J-K, preset), 7478, 74114 (J-K, preset, common clock and clear), 74109 (J-K̅, rising edge), 4013 (D) and 4027 (J-K) (set and reset active high); 7475, 7477, 74375 (D latches), 74279 (S̅-R̅ latches); 74174, 74175, 74273 (D registers, clear), 74377, 74378, 74379 (D registers, enable); 74173 (4-bit D register), 74373, 74573 (D latches), 74374, 74574 (D registers), their outputs three-state. Each is a VHDL model of the chip, run live in Try it; the circuit's HDL instantiates it, its Verilog translated by Silinx (`core/circuit-model-ics.js`, `core/circuit-hdl-core.js`) | 3 |
 | Counters (#4397, written once in VHDL) | 74160, 74162 (synchronous decade; clear asynchronous, synchronous), 74168, 74169 (synchronous up/down, decade and binary), 74190 (the 74191's decade), 74192 (the 74193's decade); 74196, 74197 (presettable ripple, decade and binary), 74290 (the 7490 on another pinout), 74390, 74393 (dual ripple, decade and binary), 7492 (divide by 12); 74590 (8-bit counter and output register, three-state outputs); 4020, 4040 (14- and 12-stage binary ripple), 4022 (octal counter, 8 decoded outputs), 4029 (presettable up/down, binary or decade), 4510 (presettable up/down decade), 4518, 4520 (dual up, decade and binary). Each a VHDL model of the chip, its count numeric_std's, run live in Try it, its Verilog translated by Silinx (`core/circuit-model-counters.js`); an asynchronous load is transparent, its outputs following its data while it is held (#8297, in Verilog too since #9692), a ripple counter's stages count together | 3 |
@@ -282,7 +283,8 @@ says its own). The 7400, 7408, 7432 and 7486 share one pinout (1A 1, 1B 2, 1Y 3,
 4Y 11, 4A 12, 4B 13); the 7404's six inverters are 1A 1, 1Y 2, …, 4Y 8, 4A 9, 5Y 10, 5A 11, 6Y 12, 6A 13. The 7402's
 outputs come first (1Y 1, 1A 2, 1B 3, …). Each part's pinout is shown in its Properties and on hover over a pin; under it,
 its **Part info** (#4126): what the part does, an IC's chip, family, package, supply pins, logic (1Y = NAND(1A, 1B)…),
-typical delay, open-collector outputs and how an input left open reads (a TTL input 1, a CMOS one X); each pin's role.
+typical delay, open-collector outputs and how an input left open reads (a TTL input 1, a CMOS one X); each pin's role;
+a level shifter's two supplies, and which of its sides each is for (#9236).
 
 **Part Info** (#8289) is a part's datasheet, as Symbol Info is a schematic symbol's: **Part Info…** in a part's menu (a
 right-click on it on the canvas, in a read-only circuit too) and in a part's row of the Parts panel (a right-click; a part
@@ -468,7 +470,8 @@ the canvas a part that behaves as an IC is drawn as one, named by its part numbe
 drawn as its footprint's drawing shows it from above, to scale (#4315): its F.Fab layer (F.SilkS when it has none), its
 body's outline and the marks on it, an LED's body in its colour (a SparkFun red LED is a round red body). A part whose
 footprint is known by its name only (a DIP, a pin header) has a dashed body round its pins. Its name goes over the body
-when it fits, else above it. Its Part info adds its KiCad symbol and file, its part number, its datasheet (a link), its footprint, its
+when it fits, else above it. Why one of KiCad's logic ICs is drawn only is in its Part info
+(#9236, `core/kicad-drawn-why.js`): the plain 7454, whose symbol has its output on pin 6 and TI's datasheet on pin 8. Its Part info adds its KiCad symbol and file, its part number, its datasheet (a link), its footprint, its
 source, author and licence. **Import KiCad Part…** (the Parts panel's KiCad catalogue section, not in a read-only editor) takes a `.kicad_sym` or a
 `.kicad_mod`. A library's symbols are listed with what each one is (*As the 7400 (by its part number)*, *Drawn only (not
 simulated)*, *Not a part* and why, in its tip), which follows as each one's Model, Family and Footprint are set; its
@@ -477,7 +480,7 @@ already is replaced only when confirmed, and each symbol is said in the console.
 request) has its own project's parts (`server/parts-scope.js`, #4294).
 
 **KiCad's libraries** (#4285): **Browse KiCad Libraries…** (the Parts panel's KiCad catalogue section, on the local server) lists KiCad's own symbol
-libraries (74xx and 4xxx of KiCad 9.0.0: 220 and 29 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
+libraries (74xx and 4xxx of KiCad 9.0.0: 223 and 33 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
 KiCad Plugin and Content Manager's official index, each one's version, licence and size before it is fetched. A library
 picked is fetched, and what its symbol libraries hold is said (their parts as ICs of the library, drawn only, the symbols
 that are no part). Those ticked are imported into `parts/` with the footprints their symbols name, their source, author
@@ -490,7 +493,7 @@ CORS header), so the local server does (`server/kicad-libraries.js`):
   after a day, and the one kept is used offline.
 
 **The KiCad catalogue** (#4305): the Parts panel's last group, *KiCad catalogue*, folded at first and opened by a
-search, lists KiCad parts by their part number, not by their library. It covers KiCad 9.0.0's 74xx and 4xxx (297 on their DIPs: their 249
+search, lists KiCad parts by their part number, not by their library. It covers KiCad 9.0.0's 74xx and 4xxx (298 on their DIPs: their 256
 parts that behave as Silinx's ICs, and those drawn only, #4397), KiCad's own basic parts (#4385: an LED, a resistor,
 capacitors, a diode, a potentiometer, the 2N3904, 2N3906, BC547 and BC557, the 7805, a DIP switch, a 7-segment display,
 each with a through-hole footprint Silinx picks for it, written as its `Silinx.Footprint` when it is imported) and

@@ -27,6 +27,7 @@ const DUAL4 = ['1A', '1B', 'NC', '1C', '1D', '1Y', 'GND', '2Y', '2A', '2B', 'NC'
 const CMOS_DUAL4 = ['1Y', '1A', '1B', '1C', '1D', 'NC', 'VSS', 'NC', '2A', '2B', '2C', '2D', '2Y', 'VDD'];
 const CMOS_TRIPLE = ['1A', '1B', '2A', '2B', '2C', '2Y', 'VSS', '1C', '1Y', '3Y', '3A', '3B', '3C', 'VDD'];
 const CMOS_HEX16 = ['VDD', '1Y', '1A', '2Y', '2A', '3Y', '3A', 'VSS', '4A', '4Y', '5A', '5Y', 'NC', '6A', '6Y', 'NC'];
+const CMOS_HEX_2VCC = ['VCC', '1Y', '1A', '2Y', '2A', '3Y', '3A', 'VSS', '4A', '4Y', '5A', '5Y', 'NC', '6A', '6Y', 'VDD'];
 const QUAD_386 = ['1A', '1B', '1Y', '2Y', '2A', '2B', 'GND', '3A', '3B', '3Y', '4Y', '4A', '4B', 'VCC'];
 const NAND13 = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'GND', 'Y', 'H', 'J', 'K', 'L', 'M', 'N', 'VCC'];
 const AOI51 = ['1A', '2A', '2B', '2C', '2D', '2Y', 'GND', '1Y', '1D', '1E', '1F', '1B', '1C', 'VCC'];
@@ -52,6 +53,8 @@ const PINOUT = {
   7407: HEX, 7409: QUAD, 7412: TRIPLE, 7413: DUAL4, 7415: TRIPLE, 7421: DUAL4, 7422: DUAL4, 7426: QUAD, 7428: QUAD_Y1, 7433: QUAD_Y1, 7437: QUAD, 7438: QUAD,
   7440: DUAL4, 74132: QUAD, 74133: NAND13, 74136: QUAD, 74386: QUAD_386,
   4002: CMOS_DUAL4, 4012: CMOS_DUAL4, 4023: CMOS_TRIPLE, 4025: CMOS_TRIPLE, 4049: CMOS_HEX16, 4050: CMOS_HEX16, 4072: CMOS_DUAL4, 4073: CMOS_TRIPLE, 4075: CMOS_TRIPLE,
+  // (#9236: the level shifters, their second supply on pin 1; the 4000's Schmitt inverter)
+  4009: CMOS_HEX_2VCC, 4010: CMOS_HEX_2VCC, 4504: CMOS_HEX_2VCC.map((n) => (n === 'NC' ? 'SELECT' : n)), 40106: HEX.map((n) => (n === 'GND' ? 'VSS' : n === 'VCC' ? 'VDD' : n)),
   4077: CMOS_QUAD, 7451: AOI51, 7454: AOI54, 7455: AOI55,
   74125: B125, 74126: B126, 74240: OCT24('1OE̅', '2OE̅'), 74241: OCT24('1OE̅', '2OE'), 74244: OCT24('1OE̅', '2OE̅'), 74365: HEX65('G1̅', 'G2̅'), 74366: HEX65('G1̅', 'G2̅'),
   74367: HEX65('1OE̅', '2OE̅'), 74368: HEX65('1OE̅', '2OE̅'), 74540: OCT54, 74541: OCT54,
@@ -66,7 +69,7 @@ const F = {
 const FN = { 7400: 'nand', 7401: 'nand', 7402: 'nor', 7403: 'nand', 7404: 'not', 7405: 'not', 7406: 'not', 7408: 'and', 7410: 'nand', 7411: 'and', 7414: 'not',
   7420: 'nand', 7427: 'nor', 7430: 'nand', 7432: 'or', 7486: 'xor', 4001: 'nor', 4011: 'nand', 4030: 'xor', 4069: 'not', 4070: 'xor', 4071: 'or', 4081: 'and',
   7407: 'buf', 7409: 'and', 7412: 'nand', 7413: 'nand', 7415: 'and', 7421: 'and', 7422: 'nand', 7426: 'nand', 7428: 'nor', 7433: 'nor', 7437: 'nand', 7438: 'nand',
-  7440: 'nand', 74132: 'nand', 74133: 'nand', 74136: 'xor', 74386: 'xor', 4002: 'nor', 4012: 'nand', 4023: 'nand', 4025: 'nor', 4049: 'not', 4050: 'buf', 4072: 'or',
+  7440: 'nand', 74132: 'nand', 74133: 'nand', 74136: 'xor', 74386: 'xor', 4002: 'nor', 4012: 'nand', 4023: 'nand', 4025: 'nor', 4049: 'not', 4050: 'buf', 4072: 'or', 4009: 'not', 4010: 'buf', 4504: 'buf', 40106: 'not',
   4073: 'and', 4075: 'or', 4077: 'xnor', 7451: 'aoi', 7454: 'aoi', 7455: 'aoi',
   74125: 'buf', 74126: 'buf', 74240: 'not', 74241: 'buf', 74244: 'buf', 74365: 'buf', 74366: 'not', 74367: 'buf', 74368: 'not', 74540: 'not', 74541: 'buf' };
 const OC = ['7401', '7403', '7405', '7406', '7407', '7409', '7412', '7415', '7422', '7426', '7433', '7438', '74136'];

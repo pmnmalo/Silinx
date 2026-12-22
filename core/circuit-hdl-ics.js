@@ -4,6 +4,7 @@
 // while unpowered. VHDL and Verilog. Isomorphic module.
 import { vhdlCoreIc, verilogCoreIc, vhdlCoreDigital } from './circuit-hdl-core.js';
 import { vhdlEntity, vlogModule } from './hdl-emit.js';
+import { poweredHdl } from './circuit-supply.js';
 
 /** A pin's port name: 1A → a1, 2Y → y2, A → a, VCC → vcc, VDD → vdd. */
 export const pinPort = (p) => p.port ?? (/^\d/.test(p.name) ? `${p.name.slice(1).toLowerCase()}${p.name[0]}` : p.name.toLowerCase());
@@ -24,7 +25,7 @@ export function vhdlIc(L, name, d) {
   if (d.core) return vhdlCoreIc(L, name, d, d.family === 'cmos' ? CMOS_RD : TTL_RD);   // (written once in VHDL, #4397)
   if (d.model || d.seq) return vhdlMsi(L, name, d);
   const pin = new Map(d.pins.map((p) => [p.n, p]));
-  const vcc = pinPort(d.pins.find((p) => p.dir === 'vcc')), gnd = pinPort(d.pins.find((p) => p.dir === 'gnd'));
+  const pw = poweredHdl(d, pinPort);
   L.push('library ieee;', 'use ieee.std_logic_1164.all;', '', `-- ${d.chip}: ${d.title.toLowerCase()} (typical delay ${d.tpd} ns)`, ...vhdlEntity(name, {
     // (a transceiver's pin, #4397: read and driven, inout)
     ports: icPorts(d).map((p) => ({ name: pinPort(p), dir: p.io ? 'inout' : isOut(p) ? 'out' : 'in', type: 'std_logic', init: p.io ? "'Z'" : isOut(p) ? "'X'" : null })) }), '');
@@ -34,7 +35,7 @@ export function vhdlIc(L, name, d) {
       "      when '1' | 'H' | 'Z' => return '1';", "      when others => return 'X';", '    end case;', '  end function rd;');
   } else L.push('  -- a CMOS input reads a floating (Z) level unknown (X)', '  function rd(s : std_logic) return std_logic is', '  begin', '    return to_x01(s);', '  end function rd;');
   if (d.oc) L.push('  -- an open collector output: a 0, or nothing', '  function oc(s : std_logic) return std_logic is', '  begin', "    if s = '0' then return '0'; elsif s = '1' then return 'Z'; else return 'X'; end if;", '  end function oc;');
-  L.push('  signal pw : boolean;', 'begin', `  pw <= ${vcc} = '1' and ${gnd} = '0';`);
+  L.push('  signal pw : boolean;', 'begin', `  pw <= ${pw.vhdl};`);
   for (const g of d.gates) {
     const e = GATE_V[g.fn](g.ins.map((n) => `rd(${pinPort(pin.get(n))})`), g.terms);
     // (a three-state buffer, #4397: off (Z) once an enable is not at its active level, X while one is unknown)
@@ -56,12 +57,12 @@ export function verilogIc(L, name, d) {
   }
   if (d.model || d.seq) return verilogMsi(L, name, d);
   const pin = new Map(d.pins.map((p) => [p.n, p]));
-  const vcc = pinPort(d.pins.find((p) => p.dir === 'vcc')), gnd = pinPort(d.pins.find((p) => p.dir === 'gnd'));
+  const pw = poweredHdl(d, pinPort);
   L.push(`// ${d.chip}: ${d.title.toLowerCase()} (typical delay ${d.tpd} ns)`, ...vlogModule(name, { inline: true, ports: icPorts(d).map((p) => ({ name: pinPort(p), dir: p.io ? 'inout' : isOut(p) ? 'out' : 'in', range: '' })) }));
   if (d.family === 'ttl') L.push('  // a 74LS input reads a floating (z) level high', '  function rd(input s);', "    rd = (s === 1'bz) ? 1'b1 : s;", '  endfunction');
   else L.push('  // a CMOS input reads a floating (z) level unknown (x)', '  function rd(input s);', "    rd = (s === 1'bz) ? 1'bx : s;", '  endfunction');
   if (d.oc) L.push('  // an open collector output: a 0, or nothing', '  function oc(input s);', "    oc = (s === 1'b0) ? 1'b0 : (s === 1'b1) ? 1'bz : 1'bx;", '  endfunction');
-  L.push(`  wire pw = (${vcc} === 1'b1) && (${gnd} === 1'b0);`);
+  L.push(`  wire pw = ${pw.verilog};`);
   for (const g of d.gates) {
     const e = GATE_VL[g.fn](g.ins.map((n) => `rd(${pinPort(pin.get(n))})`), g.terms);
     // (a three-state buffer, #4397: off (z) once an enable is not at its active level, x while one is unknown)
@@ -93,14 +94,14 @@ const slvSubtypes = (lines) => [...new Set([...lines.join('\n').matchAll(/\bslv(
   .map((w) => `  subtype slv${w} is std_logic_vector(${w - 1} downto 0);`);
 function vhdlMsi(L, name, d) {
   const ins = d.pins.filter((p) => p.dir === 'in'), outs = d.pins.filter(isOut);
-  const vcc = pinPort(d.pins.find((p) => p.dir === 'vcc')), gnd = pinPort(d.pins.find((p) => p.dir === 'gnd'));
+  const pw = poweredHdl(d, pinPort);
   L.push('library ieee;', 'use ieee.std_logic_1164.all;', 'use ieee.numeric_std.all;', '', `-- ${d.chip}: ${d.title.toLowerCase()} (typical delay ${d.tpd} ns)`, ...vhdlEntity(name, { genericClause: controlGenerics(d, true),
     ports: icPorts(d).map((p) => ({ name: pinPort(p), dir: isOut(p) ? 'out' : 'in', type: 'std_logic', init: isOut(p) ? "'X'" : null })) }), '');
   L.push(`architecture model of ${name} is`, ...(d.family === 'cmos' ? CMOS_RD : TTL_RD), '  -- whether a level is unknown', '  function anyx(v : std_logic_vector) return boolean is', '  begin', '    for k in v\'range loop',
     "      if v(k) /= '0' and v(k) /= '1' then return true; end if;", '    end loop;', '    return false;', '  end function anyx;', ...slvSubtypes(d.seq ? d.vhdl.body : d.vhdl));
   if (outs.some((p) => p.dir === 'oc')) L.push('  -- an open collector output: a 0, or nothing', '  function oc(s : std_logic) return std_logic is', '  begin', "    if s = '0' then return '0'; elsif s = '1' then return 'Z'; else return 'X'; end if;", '  end function oc;');
-  if (d.seq) return vhdlSeq(L, d, ins, outs, vcc, gnd);
-  L.push(`  signal ${outs.map((p) => `o_${pinPort(p)}`).join(', ')} : std_logic := 'X';`, '  signal pw : boolean;', 'begin', `  pw <= ${vcc} = '1' and ${gnd} = '0';`,
+  if (d.seq) return vhdlSeq(L, d, ins, outs, pw);
+  L.push(`  signal ${outs.map((p) => `o_${pinPort(p)}`).join(', ')} : std_logic := 'X';`, '  signal pw : boolean;', 'begin', `  pw <= ${pw.vhdl};`,
     `  process (${ins.map(pinPort).join(', ')})`, `    variable ${ins.map((p) => `i_${pinPort(p)}`).join(', ')} : std_logic;`, ...(d.vars?.vhdl || []).map((v) => `    ${v}`), '  begin');
   for (const p of ins) L.push(`    i_${pinPort(p)} := rd(${pinPort(p)});`);
   L.push(`    if anyx(${ins.map((p) => `i_${pinPort(p)}`).join(' & ')}) then`, `      ${outs.map((p) => `o_${pinPort(p)} <= 'X';`).join(' ')}`, '    else', ...d.vhdl.map((l) => `      ${l}`), '    end if;', '  end process;');
@@ -110,12 +111,12 @@ function vhdlMsi(L, name, d) {
 
 function verilogMsi(L, name, d) {
   const ins = d.pins.filter((p) => p.dir === 'in'), outs = d.pins.filter(isOut);
-  const vcc = pinPort(d.pins.find((p) => p.dir === 'vcc')), gnd = pinPort(d.pins.find((p) => p.dir === 'gnd'));
+  const pw = poweredHdl(d, pinPort);
   L.push(`// ${d.chip}: ${d.title.toLowerCase()} (typical delay ${d.tpd} ns)`, ...vlogModule(name, { inline: true, paramClause: controlGenerics(d, false).join(''), ports: icPorts(d).map((p) => ({ name: pinPort(p), dir: isOut(p) ? 'out' : 'in', range: '' })) }),
     ...(d.family === 'cmos' ? ['  // a CMOS input reads a floating (z) level unknown (x)', '  function rd(input s);', "    rd = (s === 1'bz) ? 1'bx : s;", '  endfunction']
       : ['  // a 74LS input reads a floating (z) level high', '  function rd(input s);', "    rd = (s === 1'bz) ? 1'b1 : s;", '  endfunction']));
   if (outs.some((p) => p.dir === 'oc')) L.push('  // an open collector output: a 0, or nothing', '  function oc(input s);', "    oc = (s === 1'b0) ? 1'b0 : (s === 1'b1) ? 1'bz : 1'bx;", '  endfunction');
-  L.push(`  wire pw = (${vcc} === 1'b1) && (${gnd} === 1'b0);`);
+  L.push(`  wire pw = ${pw.verilog};`);
   for (const p of ins) L.push(`  wire i_${pinPort(p)} = rd(${pinPort(p)});`);
   if (d.seq) {
     // (a sequential IC: its registers and always blocks, its outputs o_<port> assigned)
@@ -133,9 +134,9 @@ function verilogMsi(L, name, d) {
 // (a clocked process's clock read as the chip reads its pins, a floating 74LS input high: logic before it, on purpose)
 const CLOCK_NOTE = { vhdl: '  -- silinx: ignore data-as-clock (the IC\'s pins read as the chip reads them)', verilog: '  // silinx: ignore data-as-clock clock-as-data (the IC\'s pins read as the chip reads them; a clock its direction too)' };
 // a sequential IC in VHDL: its inputs read into signals, its registers and processes (core/circuit-seq.js), its outputs
-function vhdlSeq(L, d, ins, outs, vcc, gnd) {
+function vhdlSeq(L, d, ins, outs, pw) {
   L.push(`  signal ${ins.map((p) => `i_${pinPort(p)}`).join(', ')} : std_logic := 'X';`, `  signal ${outs.map((p) => `o_${pinPort(p)}`).join(', ')} : std_logic := 'X';`,
-    ...d.vhdl.decl.map((v) => `  ${v}`), '  signal pw : boolean;', 'begin', `  pw <= ${vcc} = '1' and ${gnd} = '0';`, ...ins.map((p) => `  i_${pinPort(p)} <= rd(${pinPort(p)});`),
+    ...d.vhdl.decl.map((v) => `  ${v}`), '  signal pw : boolean;', 'begin', `  pw <= ${pw.vhdl};`, ...ins.map((p) => `  i_${pinPort(p)} <= rd(${pinPort(p)});`),
     ...d.vhdl.body.flatMap((l) => (l.startsWith('process (') ? [CLOCK_NOTE.vhdl, `  ${l}`] : [`  ${l}`])));
   for (const p of outs) L.push(`  ${pinPort(p)} <= o_${pinPort(p)} after ${d.tpd} ns when pw else 'Z' after ${d.tpd} ns;`);
   L.push('end architecture model;', '');
@@ -159,24 +160,24 @@ const driven = (l, d, V) => {
 export function vhdlDigital(L, name, d) {
   if (d.core) return vhdlCoreDigital(L, name, d);
   const ins = d.pins.filter(isPort), outs = d.pins.filter(isOut);
-  const vcc = pinPort(d.pins.find((p) => p.dir === 'vcc')), gnd = pinPort(d.pins.find((p) => p.dir === 'gnd'));
+  const pw = poweredHdl(d, pinPort);
   L.push(`architecture digital of ${name} is`, '  function anyx(v : std_logic_vector) return boolean is', '  begin', '    return false;', '  end function anyx;',
     ...slvSubtypes(d.seq ? d.vhdl.digital ?? d.vhdl.body : d.vhdl), `  signal ${outs.map((p) => `o_${pinPort(p)}`).join(', ')} : std_logic;`);
   // (a sequential IC's body reads its ports themselves: no copy of its clock, whose net synthesis then names after it)
   if (d.seq) L.push(...d.vhdl.decl.map((v) => `  ${portsRead(v.replace(/ := (\(others => 'X'\)|'X')/, ''), ins)}`), 'begin', ...(d.vhdl.digital ?? d.vhdl.body).map((l) => `  ${portsRead(driven(l, d, true), ins)}`));
   else L.push('begin', `  process (${ins.map(pinPort).join(', ')})`, `    variable ${ins.map((p) => `i_${pinPort(p)}`).join(', ')} : std_logic;`, ...(d.vars?.vhdl || []).map((v) => `    ${v}`),
     '  begin', ...ins.map((p) => `    i_${pinPort(p)} := ${pinPort(p)};`), ...d.vhdl.map((l) => `    ${l}`), '  end process;');
-  for (const p of outs) L.push(`  ${pinPort(p)} <= o_${pinPort(p)} and ${vcc} and not ${gnd};`);
+  for (const p of outs) L.push(`  ${pinPort(p)} <= o_${pinPort(p)} and ${pw.vhdlOut};`);
   L.push('end architecture digital;', '');
 }
 
 /** The Verilog digital body of an MSI or sequential IC's module (after its `else). */
 export function verilogDigital(d) {
   const ins = d.pins.filter(isPort), outs = d.pins.filter(isOut);
-  const vcc = pinPort(d.pins.find((p) => p.dir === 'vcc')), gnd = pinPort(d.pins.find((p) => p.dir === 'gnd'));
+  const pw = poweredHdl(d, pinPort);
   const L = [];
   if (d.seq) L.push(`  wire ${outs.map((p) => `o_${pinPort(p)}`).join(', ')};`, ...d.verilog.decl.map((v) => `  ${portsRead(v.replace(/ = (\d+'[bh]x+|1'bx)/g, ''), ins)}`), ...(d.verilog.digital ?? d.verilog.body).map((l) => `  ${portsRead(driven(l, d, false), ins)}`));
   else L.push(...ins.map((p) => `  wire i_${pinPort(p)} = ${pinPort(p)};`), `  reg ${outs.map((p) => `o_${pinPort(p)}`).join(', ')};`, '  always @* begin', ...d.verilog.map((l) => `    ${l}`), '  end');
-  for (const p of outs) L.push(`  assign ${pinPort(p)} = o_${pinPort(p)} & ${vcc} & ~${gnd};`);
+  for (const p of outs) L.push(`  assign ${pinPort(p)} = o_${pinPort(p)} & ${pw.verilogOut};`);
   return L;
 }

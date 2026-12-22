@@ -27,6 +27,7 @@ function partInfoBody(type) {
   const box = h('div', { class: 'pi-body', 'data-part': s.type });
   box.append(h('div', { class: 'pi-head' }, h('b', { class: 'pi-title' }, s.title), ' ', raw(`(${s.type})`), ' — ', h('span', { class: 'pi-kind' }, s.kind)));
   if (s.about) box.append(h('p', { class: 'pi-about' }, s.about));
+  if (s.note) box.append(h('p', { class: 'pi-about' }, s.note));
   const facts = [s.chip && ['Chip', s.chip], s.family && ['Family', s.family], s.package && ['Package', s.package]].filter(Boolean);
   if (facts.length) box.append(h('dl', { class: 'pi-facts' }, ...facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, raw(v))])));
   if (s.pins.length) {

@@ -4,6 +4,7 @@
 // descriptions (core/circuit-parts.js) and their simulation's rules (readInput). Isomorphic module.
 import { PARTS, partDef, readInput } from './circuit-parts.js';
 import { mcuBoard } from './bench-doc.js';
+import { drawnWhy } from './kicad-drawn-why.js';
 
 // what a part that is not an IC does
 const ABOUT = {
@@ -182,7 +183,7 @@ const PKG_ABOUT = { table: 'Simulated by its truth table, in Try it and in the H
 /**
  * The details of the part `type`, or null: { type, title, about? (a part that is not an IC), chip?, family?, package?,
  * power? ('VCC 14, GND 7'), logic? (a gate IC's: '1Y = NAND(1A, 1B)', …), delay? (ns), openCollector?, openInput? (how an
- * input left open reads: '1', 'X'), pins: [{ n, name, role }] }.
+ * input left open reads: '1', 'X'), pins: [{ n, name, role }], note? (an IC's second supply; why a KiCad logic IC is drawn only) }.
  */
 export function partInfo(type) {
   const d = partDef(type);
@@ -198,6 +199,7 @@ export function partInfo(type) {
     // (a three-state buffer's: while its enables are at their active levels)
     const en = (g) => (g.en ? ` while ${g.en.map(([n, a]) => `${name(n)} = ${a}`).join(', ')}` : '');
     if (d.gates) info.logic = d.gates.map((g) => `${name(g.out)} = ${g.fn === 'aoi' ? aoi(g) : `${FN[g.fn] ?? g.fn.toUpperCase()}(${g.ins.map(name).join(', ')})`}${en(g)}`);
+    if (d.note) info.note = d.note;
     if (d.tpd) info.delay = d.tpd;
     if (d.oc || d.pins.some((p) => p.dir === 'oc')) info.openCollector = true;   // (a 7447's outputs, its flag not set)
     info.openInput = readInput(d.family, 'Z');
@@ -223,6 +225,9 @@ export function partInfo(type) {
     if (d.pkg) info.pkg = { ...d.pkg };
     info.about = d.pkg && PKG_ABOUT[d.pkg.behaviour] ? PKG_ABOUT[d.pkg.behaviour] : d.pkg && d.pkgBits?.length ? 'Drawn: its LEDs, displays, switches, buttons, texts and potentiometers work in Try it; it has no other logic.' : d.behaves ? `Behaves as the ${PARTS[d.behaves]?.kind === 'ic' ? d.behaves : PARTS[d.behaves]?.title ?? d.behaves} of the library (by its ${d.how}).` : d.kind === 'model' ? `Simulated by the project's module ${d.module}, in Try it and in the HDL.`
       : 'Drawn only: not simulated, its pins drive nothing.';
+    // (why, #9236: core/kicad-drawn-why.js)
+    const why = d.kind === 'drawn' && !d.pkg && drawnWhy(d.kicad);
+    if (why) info.note = why;
   }
   // (a board's pins, #5215: a 3V3 its supply's; an FPGA board's its package pin)
   const role = (p) => (p.supply && p.volts === 3.3 ? PIN_ROLES.vcc33 : PIN_ROLES[p.dir] ?? p.dir);

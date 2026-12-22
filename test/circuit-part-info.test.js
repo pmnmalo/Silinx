@@ -18,8 +18,10 @@ test('#4126 every part: its details, consistent with its description', () => {
       assert.equal(info.openInput, d.family === 'ttl' ? '1' : 'X', t);
       assert.equal(info.openInput, readInput(d.family, 'Z'), t);
       // the supply: its + pin, then its ground, by number
-      const vcc = d.pins.find((q) => q.dir === 'vcc'), gnd = d.pins.find((q) => q.dir === 'gnd');
-      assert.equal(info.power, `${vcc.name} ${vcc.n}, ${gnd.name} ${gnd.n}`, t);
+      // (a level shifter's two, #9236)
+      const rail = (dir) => d.pins.filter((q) => q.dir === dir).map((q) => `${q.name} ${q.n}`);
+      assert.equal(info.power, [...rail('vcc'), ...rail('gnd')].join(', '), t);
+      assert.equal(!!info.note, rail('vcc').length + rail('gnd').length > 2, `${t}: its supplies said`);
       assert.equal(info.delay, d.tpd, t);
       assert.equal(!!info.openCollector, !!d.oc || d.pins.some((q) => q.dir === 'oc'), t);
       if (d.gates) {

@@ -248,6 +248,7 @@ export const CATALOGUE_FUNCTIONS = {
   "kicad-74xx/74LS596": "8-bit serial in/out shift register open collector outputs",
   "kicad-74xx/74LS670": "4 x 4 register files 3-state outputs",
   "kicad-74xx/74LVC125": "Quad buffer 3-state outputs",
+  "kicad-74xx/CD74AC238": "3-to-8 line decoder/multiplexer",
   "kicad-74xx/SN74LS07": "Hex buffers and drivers with open collector high voltage outputs",
   "kicad-74xx/SN74LS07N": "Hex buffers and drivers with open collector high voltage outputs",
   "kicad-74xx/SN74LV4T125": "Logic level translator quad buffer with 3-state outputs",

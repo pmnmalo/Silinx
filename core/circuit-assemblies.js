@@ -62,7 +62,7 @@ export function bench(m) {
     /** a pull-up or a pull-down in a pin's strip */
     pull(type, a) { return b.put(type, holeOf(pointOf(c, a))); },
     /** an IC's VCC and GND to the supply */
-    power(id) { const d = partDef(c.parts.find((p) => p.id === id).type); b.link(`${id}.${d.pins.find((q) => q.dir === 'vcc').n}`, '+'); b.link(`${id}.${d.pins.find((q) => q.dir === 'gnd').n}`, '-'); },
+    power(id) { for (const q of partDef(c.parts.find((p) => p.id === id).type).pins) if (q.dir === 'vcc' || q.dir === 'gnd') b.link(`${id}.${q.n}`, q.dir === 'vcc' ? '+' : '-'); },
     /** an LED in row i (its anode in column `col`, its cathode next to it, on −), driven by a pin */
     led(col, label, from) { const id = b.put('led', `i${col}`, { label }); b.link(from, `${id}.A`); b.link(`${id}.K`, '-'); return id; },
     switch: (col, label, props) => b.put('logic-switch', `a${col}`, { label, ...props }),

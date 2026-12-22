@@ -10,6 +10,7 @@
 import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
+import { supplyPinsOf } from './circuit-supply.js';
 import { partInputs, partLamps, portRef, portDecls } from './circuit-io.js';
 import { circuitPorts } from './circuit.js';
 import { pinPort, icPorts } from './circuit-hdl-ics.js';
@@ -137,7 +138,7 @@ export function digitalTop(m, V, entityOf) {
   const high = (i) => (sources.has(i) ? sources.get(i) === lit('1') : i != null && !gatesOut.has(i) && !icOut.has(i) && !contacts.has(i) && !linked.has(i) && pullOf(i) === '1');
   for (const inst of insts) inst.unused = new Set((inst.d.controls || []).filter((c) => high(netOf(inst.p.id, inst.d.pins.find((q) => pinPort(q) === c.port).n))).map((c) => c.port));
   const instIns = insts.map((inst) => icPorts(inst.d).filter((q) => q.dir === 'in').map((q) => [q.bit == null ? pinPort(q) : pinKey(q), inst.unused.has(pinPort(q)) ? lit('1') : ref(netOf(inst.p.id, q.n))]));
-  const supply = (inst) => (inst.d.kind === 'model' ? [] : [[pinPort(inst.d.pins.find((q) => q.dir === 'vcc')), lit('1')], [pinPort(inst.d.pins.find((q) => q.dir === 'gnd')), lit('0')]]);
+  const supply = (inst) => (inst.d.kind === 'model' ? [] : [...supplyPinsOf(inst.d).vcc.map((q) => [pinPort(q), lit('1')]), ...supplyPinsOf(inst.d).gnd.map((q) => [pinPort(q), lit('0')])]);
   const assigns = [];
   while (queue.length) { const i = queue.shift(); assigns.push([name.get(i), exprOf(i)]); }
   const instOut = insts.flatMap((inst) => [...inst.outs.values()]);

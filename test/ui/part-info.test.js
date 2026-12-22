@@ -1,6 +1,7 @@
 // UI (#8289): Part Info, a circuit part's datasheet, opened from a part's menu on the canvas (a 7408 on blinky-fpga's
 // bench: its pins, its AND truth table, its TTL levels; the board: its chip and Show inside's wiring) and from a row of
-// the Parts panel (a right-click: the 7400's); in Portuguese, its labels translated. No errors.
+// the Parts panel (a right-click: the 7400's); a 4504's two supplies (#9236), there and in
+// Properties; in Portuguese, its labels translated. No errors.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -83,6 +84,25 @@ uiTest('#8289 Part Info: a part\'s menu and the Parts panel\'s row; a gate IC, a
   assert.equal((await rows(page, `${DLG} .pi-function tbody tr`))[2], '1 1 1 1 ↑ X conta para cima');
   await closeIt(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+
+  // ---- a level shifter's two supplies (#9236), in its Part Info and under its pinout in Properties; in Portuguese
+  await page.fill(`${ED} .circ-search`, '4504');
+  await page.eval((ed) => document.querySelector(`${ed} .circ-search`).dispatchEvent(new Event('input')), ED);
+  await page.rightClick(`${ED} .circ-lib-part[data-part="4504"]`);
+  await page.click('.menu-popup .mi', { text: 'Part Info…' });
+  await page.waitFor((d) => document.querySelector(d)?.dataset.part === '4504', [DLG], { what: '4504\'s Part Info' });
+  const about = () => page.eval((d) => [...document.querySelectorAll(`${d} .pi-about`)].map((x) => x.textContent).join(' '), DLG);
+  assert.match(await about(), /Two supplies: VCC \(pin 1\) for its inputs' level, VDD \(pin 16\) for its outputs'/);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((d) => [...document.querySelectorAll(`${d} .pi-about`)].some((x) => x.textContent.startsWith('Duas alimentações: ')), [DLG], { what: 'its note translated' });
+  await closeIt(page);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  await page.eval(() => {
+    const ed = window.Silinx.active.circuitEditor, m = ed.getModel();
+    ed.applyModel({ ...m, parts: [...m.parts, { id: 'U4', type: '4504', x: 100, y: 60 }] }, { mine: true });
+    ed.reveal({ id: 'U4' });
+  });
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-info .circ-note`)].some((x) => x.textContent.startsWith('Two supplies: ')), [ED], { what: 'the note in Properties' });
 
   // ---- in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
