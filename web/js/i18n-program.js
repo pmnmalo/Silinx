@@ -13,6 +13,9 @@ export const PROGRAM_PT = {
 };
 
 export const PROGRAM_PT_PATTERNS = [
+  // (a Digilent board whose USB endpoints the browser's Adept driver does not know, core/adept.js, #8000)
+  [/^((?:ERROR: )?(?:Adept USB: )?)the board's USB endpoints are not those of a Digilent Adept that Silinx knows \(found (.+)\): nothing was sent to it$/,
+    (m, p, l) => `${p}os endpoints USB da placa não são os de um Digilent Adept que o Silinx conheça (encontrados: ${l === 'none' ? 'nenhum' : l}): nada lhe foi enviado`],
   [/^the board's USB \((\S+)\), from the browser \(WebUSB\)$/, 'a USB da placa ($1), a partir do navegador (WebUSB)'],
   [/^openFPGALoader, through the board's USB \((\S+)\)$/, 'openFPGALoader, pela USB da placa ($1)'],
   [/^its programmer \((\S+)\), from the browser \(WebUSB\)$/, 'o seu programador ($1), a partir do navegador (WebUSB)'],

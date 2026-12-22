@@ -1,4 +1,4 @@
-// The Digilent Adept USB programmer of the Basys2 / Nexys2 (Cypress FX2, Adept firmware) over
+// The Digilent Adept USB programmer of the Basys2, the Nexys2, the Nexys3 and the Atlys (Adept firmware) over
 // WebUSB, for the browser edition: the JTAG chain scanned, the FPGA configured (SRAM) from a .bit.
 // A JavaScript port of adepttool (github.com/mwkmwkmwk/adepttool, MIT licence, Copyright (C) 2018
 // Marcin Kościelnicki; THIRD-PARTY-NOTICES.md), the driver the application uses (server/programmer.js).
@@ -7,10 +7,10 @@
 // open, selectConfiguration, claimInterface, releaseInterface, close, controlTransferIn(setup, len),
 // transferOut(endpoint, data), transferIn(endpoint, len).
 //
-// The protocol: a command goes out on bulk endpoint 1 ([length, app, command, port, payload…]),
-// its reply comes back on endpoint 2 ([length, status, …]); the JTAG data of a long command streams
-// out on endpoint 3 and in on endpoint 4, then the command again with bit 7 set returns how many
-// bits were sent and received.
+// The protocol: a command goes out on one endpoint ([length, app, command, port, payload…]), its
+// reply comes back on another ([length, status, …]); the JTAG data of a long command streams out on
+// a third and in on a fourth, then the command again with bit 7 set returns how many bits were sent
+// and received. The endpoints' numbers are the board's USB chip's (ENDPOINTS, #8000).
 
 import { splitBitPart } from '../packages/silinx-fpga/src/parts.js';
 import { ECP5_IDCODES, MACHXO_IDCODES, NEXUS_IDCODES } from './open-bitstream.js';
@@ -26,6 +26,10 @@ const CMD_SYS_RESET = 3;
 const CMD_APP_ENABLE = 0, CMD_APP_DISABLE = 1, CMD_APP_GET_PORTS = 2;
 const CMD_DJTG_GET_SPEED = 4;
 const CMD_DJTG_CLOCK_TCK = 7, CMD_DJTG_PUT_TDI_BITS = 8, CMD_DJTG_GET_TDO_BITS = 9, CMD_DJTG_PUT_TMS_TDI_BITS = 10;
+// The endpoints { command, reply, dataOut, dataIn } of the Adept boards' two USB chips (#8000), as prjcombine's and Adapt's
+// notes of the protocol list them (prjunnamed.github.io/prjcombine/digilent, diamondman.github.io/Adapt): an AT90USB's (the
+// Basys2), a Cypress FX2's (the Nexys3, the Atlys; the Nexys2 by the same notes). The board's own descriptor says which it has.
+const ENDPOINTS = [{ command: 1, reply: 2, dataOut: 3, dataIn: 4 }, { command: 1, reply: 1, dataOut: 2, dataIn: 6 }];
 const ERRORS = { 3: 'the JTAG port is in use (another program: Adept, iMPACT?)', 4: 'the port is disabled', 49: 'unknown application', 50: 'unknown command' };
 
 const le32 = n => [n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff];
@@ -52,6 +56,16 @@ export async function adeptSerial(usb) {
   }
 }
 
+/** The Adept's endpoints by the claimed interface's descriptor: one of ENDPOINTS, or an error naming what it has. */
+function adeptEndpoints(usb) {
+  const eps = usb.configuration?.interfaces?.find(i => i.interfaceNumber === 0)?.alternate?.endpoints ?? [];
+  const has = (direction, n) => eps.some(e => e.direction === direction && e.endpointNumber === n);
+  const known = ENDPOINTS.find(l => has('out', l.command) && has('in', l.reply) && has('out', l.dataOut) && has('in', l.dataIn));
+  if (known) return known;
+  const found = eps.map(e => `${e.endpointNumber} ${e.direction.toUpperCase()} (${e.type}, ${e.packetSize} bytes)`).join(', ');
+  return fail(`the board's USB endpoints are not those of a Digilent Adept that Silinx knows (found ${found || 'none'}): nothing was sent to it`);
+}
+
 /** The Adept firmware's commands (adepttool/device.py). */
 export class Adept {
   constructor(usb) { this.usb = usb; }
@@ -73,6 +87,7 @@ export class Adept {
 
   async identify() {
     const u = this.usb;
+    this.endpoints = adeptEndpoints(u);
     const ctrl = async ([req, len]) => {
       const r = await u.controlTransferIn({ requestType: 'vendor', recipient: 'device', request: req, value: 0, index: 0 }, len);
       if (r.status !== 'ok' || r.data.byteLength !== len) fail(`control request 0x${req.toString(16)} failed`);
@@ -98,10 +113,10 @@ export class Adept {
 
   async cmd(app, cmd, port, payload = [], replyLen = 0, stats = false) {
     const out = new Uint8Array([payload.length + 3, app, cmd, port, ...payload]);
-    await this.usb.transferOut(1, out);
+    await this.usb.transferOut(this.endpoints.command, out);
     let reply;
     for (;;) {
-      const r = await this.usb.transferIn(2, (replyLen ?? 0) + 10);
+      const r = await this.usb.transferIn(this.endpoints.reply, (replyLen ?? 0) + 10);
       reply = bytesOf(r.data);
       if (reply.length) break;
     }
@@ -120,12 +135,12 @@ export class Adept {
     return { rest, sent, recvd };
   }
 
-  // a command with a data stream: out on endpoint 3, in on endpoint 4 (both at once), then its counts
+  // a command with a data stream: out and in on their endpoints (both at once), then its counts
   async cmdLong(app, cmd, port, payload, send, recvLen) {
     await this.cmd(app, cmd, port, payload, 0);
     const [, got] = await Promise.all([
-      send?.length ? this.usb.transferOut(3, send) : null,
-      recvLen ? this.usb.transferIn(4, recvLen) : null,
+      send?.length ? this.usb.transferOut(this.endpoints.dataOut, send) : null,
+      recvLen ? this.usb.transferIn(this.endpoints.dataIn, recvLen) : null,
     ]);
     const data = got ? bytesOf(got.data) : new Uint8Array(0);
     if (recvLen && data.length !== recvLen) fail('short JTAG read');
@@ -181,6 +196,8 @@ export const byterev = data => { const out = new Uint8Array(data.length); for (l
 const JTAG_DEVICES = [
   [0x01c10093, 'xc3s100e', 6, 'fpga'], [0x01c1a093, 'xc3s250e', 6, 'fpga'], [0x01c22093, 'xc3s500e', 6, 'fpga'],
   [0x01c2e093, 'xc3s1200e', 6, 'fpga'], [0x01c3a093, 'xc3s1600e', 6, 'fpga'],
+  // (#8000: the Nexys3's and the Atlys's Spartan-6, configured with the Spartan-3E's instructions and status bits, UG380)
+  [0x04002093, 'xc6slx16', 6, 'fpga'], [0x04008093, 'xc6slx45', 6, 'fpga'],
   [0x05044093, 'xcf01s', 8, 'prom'], [0x05045093, 'xcf02s', 8, 'prom'], [0x05046093, 'xcf04s', 8, 'prom'],
   [0x0362e093, 'xc7a15t', 6, 'fpga'], [0x0362d093, 'xc7a35t', 6, 'fpga'], [0x0362c093, 'xc7a50t', 6, 'fpga'],
   [0x03632093, 'xc7a75t', 6, 'fpga'], [0x03631093, 'xc7a100t', 6, 'fpga'], [0x03636093, 'xc7a200t', 6, 'fpga'],

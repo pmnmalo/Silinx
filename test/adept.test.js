@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adeptSerial, scanAdept, programAdept, byterev, bitHeader, Adept, Djtg, Chain, JtagSeq, RTI_PAIRS, DR_TDI_BITS } from '../core/adept.js';
-import { SimAdeptBoard } from './fixtures/adept-sim.js';
+import { createHash } from 'node:crypto';
+import { SimAdeptBoard, ATLYS_USB } from './fixtures/adept-sim.js';
 import { WINUSB_HINT } from '../core/webusb-support.js';   // (its own text asserted in webusb-support.test.js, #5472)
 
 // a .bit: a header, dummy words, the sync word, then the configuration
@@ -203,4 +204,68 @@ test('#8482 adeptSerial: the board\'s own serial number (its EEPROM\'s, request 
   const held = new SimAdeptBoard();
   held.open = async () => { throw new Error('Access denied.'); };
   assert.equal(await adeptSerial(held), null);
+});
+
+// #8000: every USB call of a run, in the order it is made: 'out 1 04020202…', 'in 2 14'
+function traced(board) {
+  const calls = [], hex = d => Buffer.from(d.buffer ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : d).toString('hex');
+  const on = (m, say) => { const f = board[m].bind(board); board[m] = (...a) => { calls.push(say(...a)); return f(...a); }; };
+  on('controlTransferIn', (s, len) => `control ${s.request.toString(16)} ${len}`);
+  on('transferOut', (ep, d) => `out ${ep} ${hex(d)}`);
+  on('transferIn', (ep, len) => `in ${ep} ${len}`);
+  return calls;
+}
+const sha = calls => createHash('sha256').update(calls.join('\n')).digest('hex');
+
+// (the traffic of the driver before #8000, recorded on it: nothing more, nothing else, in the same order)
+test('#8000 the Basys2\'s USB traffic, byte for byte as before its endpoints came from the descriptor', async () => {
+  const scanned = new SimAdeptBoard(), calls = traced(scanned);
+  await scanAdept(scanned);
+  assert.deepEqual(calls.slice(0, 13), ['control e1 28', 'control e2 16', 'control e4 12', 'control e7 8', 'control e9 4', 'out 1 0700030000000000', 'in 2 14',
+    'out 1 0402020001', 'in 2 11', 'out 1 03020000', 'in 2 10', 'out 1 08020a000009000000', 'in 2 10']);
+  assert.deepEqual([calls.length, sha(calls)], [38, '3dd56963b642f776c6bee9dab937a0ee3853ead846740ffefd1bf4084855127f']);
+  const board = new SimAdeptBoard(), prog = traced(board);
+  await programAdept(board, fakeBit().bit, { part: 'xc3s250e' });
+  assert.deepEqual([prog.length, sha(prog)], [71, '9d9f6f0962689734ea3d9109854fce3c24ac2a6379cd19978e45451d0cd7b583']);
+});
+
+test('#8000 the Atlys\'s endpoints (its user\'s lsusb: 1 OUT, 1 IN, 2 OUT, 6 IN): its chain scanned, its Spartan-6 configured', async () => {
+  const atlys = () => new SimAdeptBoard({ fpga: 'xc6slx45', prom: null, product: 'Atlys', layout: ATLYS_USB });
+  const lines = [], scanned = atlys(), calls = traced(scanned);
+  const r = await scanAdept(scanned, { log: l => lines.push(l) });
+  assert.deepEqual(r.devices, [{ name: 'xc6slx45', idcode: 0x44008093, kind: 'fpga' }]);
+  assert.deepEqual(lines, ['Programmer: Digilent Atlys (serial 10146A2B3C4D)', 'Position 1: XC6SLX45 (IDCODE 0x44008093)']);
+  assert.deepEqual([...new Set(calls.map(c => c.split(' ').slice(0, 2).join(' ')).filter(c => !c.startsWith('control')))], ['out 1', 'in 1', 'out 2', 'in 6']);
+  const board = atlys(), { bit, sync } = fakeBit(5000, '6slx45csg324'), log = [];
+  assert.deepEqual(await programAdept(board, bit, { part: 'xc6slx45', log: l => log.push(l) }), { fpga: 'xc6slx45' });
+  assert.deepEqual([...board.config], [...bit.subarray(sync)]);
+  assert.ok(board.done);
+  assert.deepEqual(log.filter(l => /WARNING|ERROR/.test(l)), []);
+  assert.equal(board.opened, false);
+  // (the Nexys3's, the same USB chip; a .bit of another FPGA refused)
+  const nexys3 = new SimAdeptBoard({ fpga: 'xc6slx16', prom: null, product: 'Nexys3', layout: ATLYS_USB });
+  await assert.rejects(programAdept(nexys3, bit), { message: 'Adept USB: the board\'s FPGA is a XC6SLX16, the bitstream is for a XC6SLX45' });
+});
+
+test('#8000 endpoints of no known Adept: said with what was found, in English and in Portuguese; nothing sent, the board released', async () => {
+  const run = async endpoints => {
+    const board = new SimAdeptBoard({ layout: { endpoints, roles: [] } }), calls = traced(board);
+    const e = await scanAdept(board).then(() => assert.fail('scanned'), x => x);
+    assert.deepEqual(calls, []);
+    assert.deepEqual([board.claimed, board.opened], [false, false]);
+    return e.message;
+  };
+  const m = await run([['out', 1, 64], ['in', 1, 64], ['out', 5, 512]]);
+  assert.equal(m, 'Adept USB: the board\'s USB endpoints are not those of a Digilent Adept that Silinx knows (found 1 OUT (bulk, 64 bytes), 1 IN (bulk, 64 bytes), 5 OUT (bulk, 512 bytes)): nothing was sent to it');
+  // the interface in Portuguese (i18n.js reads its language as it loads)
+  globalThis.localStorage = { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} };
+  const { t, lateDictionaries } = await import('../web/js/i18n.js');
+  await lateDictionaries;
+  // (the console's: usbJob's line and the command's failure, web/js/api-local.js, impact.js)
+  const own = m.replace('Adept USB: ', ''), pt = 'os endpoints USB da placa não são os de um Digilent Adept que o Silinx conheça (encontrados: 1 OUT (bulk, 64 bytes), 1 IN (bulk, 64 bytes), 5 OUT (bulk, 512 bytes)): nada lhe foi enviado';
+  assert.equal(t(own), pt);
+  assert.equal(t(`ERROR: ${own}`), `ERROR: ${pt}`);
+  assert.equal(t(`Scanning JTAG chain failed: ${own}`), `O varrimento da cadeia JTAG falhou: ${pt}`);
+  assert.match(await run([]), /\(found none\): nothing was sent to it$/);
+  assert.match(t((await run([])).replace('Adept USB: ', '')), /\(encontrados: nenhum\): nada lhe foi enviado$/);
 });

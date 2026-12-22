@@ -6,8 +6,13 @@
 //   const board = new SimAdeptBoard({ fpga: 'xc3s250e' });  board.config: the bytes the FPGA took
 //   (from its sync word), board.done: DONE; board.promDev: the PROM (mem, ops, errors).
 
-const IDS = { xc3s100e: 0x11c10093, xc3s250e: 0x11c1a093, xc3s500e: 0x11c22093, xc3s1200e: 0x11c2e093, xcf01s: 0xd5044093, xcf02s: 0xd5045093, xcf04s: 0xd5046093 };
+const IDS = { xc3s100e: 0x11c10093, xc3s250e: 0x11c1a093, xc3s500e: 0x11c22093, xc3s1200e: 0x11c2e093, xc6slx16: 0x44002093, xc6slx45: 0x44008093, xcf01s: 0xd5044093, xcf02s: 0xd5045093, xcf04s: 0xd5046093 };
 const SYNC = 0xaa995566;
+
+/** The endpoints of the Adept boards' interface 0 (#8000), [direction, number, packet size]: the Basys2's (an AT90USB) and the
+ *  Atlys's (an FX2), the Atlys's as its user's lsusb gives them; then what each is for: [command, reply, data out, data in]. */
+export const BASYS2_USB = { endpoints: [['out', 1, 16], ['in', 2, 16], ['out', 3, 64], ['in', 4, 64]], roles: [1, 2, 3, 4] };
+export const ATLYS_USB = { endpoints: [['out', 1, 64], ['in', 1, 64], ['out', 2, 512], ['in', 6, 512]], roles: [1, 1, 2, 6] };
 
 // a data register: its bits (LSB, the next out on TDO, first); captureDr gives [value, length] or { bits }
 const reg = c => {
@@ -185,14 +190,15 @@ export class SimAdeptBoard {
   /** promOptions: the Platform Flash's (writeProtected, eraseClocks, programClocks: the TCK clocks in Run-Test/Idle a block takes,
       or a function of the block, failBlock); mode: the jumper ('rom' / 'jtag'). */
   /** tckHz: the JTAG port's TCK rate, as GET_SPEED says it (null: a firmware without the command). */
+  /** layout: the USB endpoints of its interface (BASYS2_USB, ATLYS_USB, #8000). */
   /** user1: the FPGA's USER1 data register (a design's BSCAN_SPARTAN3), { bits, capture(), update(bits) }, #3176. */
-  constructor({ fpga = 'xc3s250e', prom = 'xcf02s', product = 'Basys2', serial = '10146A2B3C4D', inUse = false, promOptions = {}, mode = 'rom', tckHz = 4_000_000, user1 = null } = {}) {
+  constructor({ fpga = 'xc3s250e', prom = 'xcf02s', product = 'Basys2', serial = '10146A2B3C4D', inUse = false, promOptions = {}, mode = 'rom', tckHz = 4_000_000, user1 = null, layout = BASYS2_USB } = {}) {
     this.fpgaDev = new Fpga(fpga);
     this.fpgaDev.user1 = user1;
     this.promDev = prom ? Object.assign(new Prom(prom, promOptions), { fpga: this.fpgaDev, mode }) : null;
     this.fpgaDev.prom = this.promDev;
     this.chain = [this.fpgaDev, ...(prom ? [this.promDev] : [])];
-    Object.assign(this, { product, serial, inUse, tckHz, vendorId: 0x1443, productId: 0x0007, productName: `Digilent ${product}` });
+    Object.assign(this, { product, serial, inUse, tckHz, layout, vendorId: 0x1443, productId: 0x0007, productName: `Digilent ${product}` });
     this.state = 'TLR';
     this.irs = this.chain.map(() => 0);
     this.drs = this.chain.map(() => reg([0, 1]));
@@ -245,7 +251,16 @@ export class SimAdeptBoard {
   // ---- WebUSB's USBDevice
   async open() { this.opened = true; }
   async close() { this.opened = false; }
-  async selectConfiguration(n) { this.configuration = { configurationValue: n }; }
+  async selectConfiguration(n) {
+    const endpoints = this.layout.endpoints.map(([direction, endpointNumber, packetSize]) => ({ direction, endpointNumber, packetSize, type: 'bulk' }));
+    const alternate = { alternateSetting: 0, interfaceClass: 255, endpoints };
+    this.configuration = { configurationValue: n, interfaces: [{ interfaceNumber: 0, alternate, alternates: [alternate] }] };
+  }
+  // (an endpoint the interface has not: refused as Chromium does, #8000)
+  endpoint(method, direction, ep) {
+    if (this.layout.endpoints.some(([d, n]) => d === direction && n === ep)) return;
+    throw new DOMException(`Failed to execute '${method}' on 'USBDevice': The specified endpoint is not part of a claimed and selected alternate interface.`, 'NotFoundError');
+  }
   async claimInterface(n) { if (this.inUse) throw new DOMException('Unable to claim interface.', 'NetworkError'); this.claimed = n === 0; }
   async releaseInterface() { this.claimed = false; }
   async controlTransferIn(setup, len) {
@@ -260,18 +275,22 @@ export class SimAdeptBoard {
   async transferOut(ep, data) {
     const b = new Uint8Array(data.buffer ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) : data);
     if (!this.claimed) throw new DOMException('The interface is not claimed.', 'InvalidStateError');
-    if (ep === 1) this.command(b);
-    else if (ep === 3) this.stream(b);
+    this.endpoint('transferOut', 'out', ep);
+    const [command, , dataOut] = this.layout.roles;
+    if (ep === command) this.command(b);
+    else if (ep === dataOut) this.stream(b);
     else throw new Error(`OUT endpoint ${ep}`);
     return { status: 'ok', bytesWritten: b.length };
   }
   async transferIn(ep, len) {
-    if (ep === 2) {
+    this.endpoint('transferIn', 'in', ep);
+    const [, reply, , dataIn] = this.layout.roles;
+    if (ep === reply) {
       const r = this.replies.shift() || new Uint8Array(0);
       if (r.length > len) throw new Error('babble');
       return { status: 'ok', data: new DataView(r.buffer) };
     }
-    if (ep === 4) {
+    if (ep === dataIn) {
       const p = this.pending;
       await p.ready;
       const out = p.tdo.subarray(0, len);
