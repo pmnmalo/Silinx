@@ -23,7 +23,7 @@ function spawn() {
 const esp32Forced = () => { const b = new URLSearchParams(globalThis.location?.search ?? '').get('esp32'); return b === 'worker' || b === 'jspi' ? b : null; };
 
 /** The run of `system` from its inputs (core/bench-run.js systemInputs'), started in its worker. */
-export function startSystemRun(system, inputs, { emulate = false, stimulus = null } = {}) {
+export function startSystemRun(system, inputs, { emulate = false, stimulus = null, triggers = [] } = {}) {
   let w;
   try { w = spawn(); } catch (e) { return Promise.resolve({ error: `no Web Worker to run it in: ${e.message}` }); }
   let n = 0, report = null;
@@ -36,7 +36,7 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       const m = e.data;
       if (m.type === 'failed') { w.terminate(); resolve({ error: m.error }); return; }
       if (m.type === 'ready') {
-        ready = { nodes: m.nodes, wires: m.wires, terminals: m.terminals, boards: m.boards, engines: m.engines ?? {},
+        ready = { nodes: m.nodes, wires: m.wires, terminals: m.terminals, boards: m.boards, engines: m.engines ?? {}, signals: m.signals ?? null,
           // (each state's report what is new since the last, merged into the run's, #6247)
           run: (until, { vga = false, budget = null } = {}) => ask({ type: 'run', until, vga, budget }).then((m) => { report = mergeReport(report, m.report); if (m.looks) ready.onLooks?.(m.looks, report.now); return { ...m, report }; }), waves: () => ask({ type: 'waves' }),
           send: (node, bytes) => w.postMessage({ type: 'send', node, bytes }), baud: (node, baud) => w.postMessage({ type: 'baud', node, baud }), set: (node, pin, value) => w.postMessage({ type: 'set', node, pin, value }),
@@ -49,6 +49,7 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
           // (a processor stopped at a breakpoint on again, or one instruction of it, #6565)
           // (a step, Run to Cursor, #6609: { mode, line } -> { error }; Pause: a processor stopped -> { node })
           resume: (o = {}) => ask({ type: 'resume', ...(typeof o === 'boolean' ? { step: o } : o) }), pause: () => ask({ type: 'pause' }),
+          triggers: list => ask({ type: 'triggers', list }),   // (its triggers from now on, #5497)
           close: () => w.terminate() };
         resolve(ready);
         return;
@@ -60,7 +61,7 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
     };
     // (where an ESP32's JSPI build is, the page's address of it: the worker's, a Blob's in the browser edition, resolves no
     // path, #7784; its Worker's MicroPython and a Pico's firmware the same way, #8559, #8560, #8581)
-    w.postMessage({ type: 'init', system, inputs, emulate, stimulus, esp32: esp32Forced(), jspi: micropythonJspiBase(),
+    w.postMessage({ type: 'init', system, inputs, emulate, stimulus, triggers, esp32: esp32Forced(), jspi: micropythonJspiBase(),
       wasm: assetBase('/vendor/micropython-wasm/', 'micropythonWasm'), rp2040: assetBase('/vendor/rp2040/', 'rp2040') });
   });
 }
