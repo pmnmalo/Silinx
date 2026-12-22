@@ -2,7 +2,7 @@
 // (mcause's, 1 or more) of the interrupt to take when interrupts are enabled, 0 for none; a WFI ends when it is not 0,
 // enabled or not. The standard's is here: mie and mip, the software, timer and external lines (a CLINT's, a PLIC's: the
 // Privileged Architecture's machine interrupts). A chip with its own (the ESP32-C3's interrupt matrix) gives an object
-// with its own `next`.
+// with its own `next`, and claim(code), called when the core takes an interrupt.
 import { MSI, MTI, MEI } from './traps.js';
 
 const LINES = (1 << MSI) | (1 << MTI) | (1 << MEI);

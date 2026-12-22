@@ -4,7 +4,7 @@ A RISC-V emulator in JavaScript, with no dependency, the same in Node and in the
 and C extensions, and A where a chip has it. It is written for Silinx, the IDE that will run it for the programs in C of
 its ESP32-C3 board ([#9232](https://github.com/pmnmalo/Silinx/issues/9232)); no board of Silinx uses it yet. It is
 written from the RISC-V Instruction Set Manual (volume I, Unprivileged, and II, Privileged) and from Espressif's ESP32-C3
-Technical Reference Manual (version 1.4), chapter 1.
+Technical Reference Manual (version 1.4): the core's chapter 1, and those of the peripherals below.
 
 What it has:
 
@@ -48,7 +48,46 @@ cpu.x[10];     // 6
 cpu.halted;    // { reason: 'breakpoint', pc: 0x80000004 }
 ```
 
-Its tests are in the Silinx repository (`test/riscv-*.test.js`): the RISC-V project's own test programs (riscv-tests) on
-both cores, and the encodings of LLVM's assembler tests (`test/fixtures/riscv/`).
+## The ESP32-C3
+
+`Esp32c3` (`src/esp32c3.js`) is the chip around that core: what a first program uses of it.
+
+- **Memories:** the 384 KB of SRAM by its data and its instruction addresses (aligned words only by the latter), the 16
+  KB before them, the RTC memory.
+- **Clocks:** the CPU at 20 MHz after a reset, then as the program sets it: the crystal's 40 MHz divided, the PLL's 80 or
+  160 MHz, the fast RC oscillator's 17.5 MHz divided; the APB's from it.
+- **Interrupt matrix:** the peripherals' sources to the CPU's 31 interrupts, their priorities, threshold, level or edge.
+- **System timer:** its two counters at 16 MHz and its three alarms, once or periodic.
+- **Pins:** GPIO0 to GPIO21, with the GPIO matrix, the pulls, the open drain and the interrupts on an edge or a level.
+- **UART0 and UART1:** their FIFOs, their baud rate, 5 to 8 bits, parity, stop bits, the errors, the interrupts.
+- **Watchdogs:** the timer groups', the RTC's and the super watchdog, on after a reset as the ROM leaves them: a program
+  that does not turn them off is reset, and told so.
+
+What it does not do, or assumes:
+
+- the ROM (its boot and its functions) and the flash are not there: `load` puts an image's segments in the memories and
+  starts it at its entry;
+- the other peripherals (the timer groups' timers, the LED PWM, SPI, I²C, the ADC, RMT, the DMA, the USB serial port, the
+  radio…): those with a name here read 0 and ignore writes, said once; an address of no peripheral is an access fault;
+- a clock changes at once; the RC oscillators run at their nominal frequencies; a peripheral whose clock is stopped runs
+  on, said once;
+- the CPU's, the core's and the system's resets are one, the whole chip's, with its own cause.
+
+`Esp32c3Node` (`src/esp32c3-node.js`) is the chip as a node of a Silinx bench: `run(t1, inputEvents)`, the time in
+picoseconds, returns the changes of its pins.
+
+```js
+import { Esp32c3Node } from 'silinx-riscv';
+
+const node = new Esp32c3Node({ image: { entry: 0x40380000, segments: [{ address: 0x40380000, data: bytes }] } });
+const { outputs } = node.run(1e9, [{ t: 5e8, pin: 'GPIO9', value: 0 }]);   // 1 ms, GPIO9 low at its half
+node.messages();   // [{ kind: 'error' or 'warning', time, text }]
+```
+
+## Its tests
+
+They are in the Silinx repository (`test/riscv-*.test.js`): the RISC-V project's own test programs (riscv-tests) on
+both cores, and the encodings of LLVM's assembler tests (`test/fixtures/riscv/`); the ESP32-C3's peripherals
+(`test/esp32c3-*.test.js`), by assembled programs, against the values its manual gives.
 
 Licence: MIT ([LICENSE](LICENSE)).

@@ -222,6 +222,7 @@ export class Cpu {
       this.sleeping = false;
       if (this.mie || this.mode !== 3) {   // (user mode: machine interrupts always enabled)
         this.enter(code, 0, true);
+        this.interrupts.claim?.(code);
         this.advance(this.timing.interrupt);
         return this.timing.interrupt;
       }
