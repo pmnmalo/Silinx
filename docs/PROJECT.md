@@ -424,6 +424,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     simulation top runs its bench by Try it for `time_ns` (its inputs as they are), as the interface's Simulate runs it
     (#8129): `The bench has no HDL test bench: its circuit run by Try it for <n> ns, its inputs as they are (#8219).`;
     what only an HDL test bench takes (signals, model, pause, forces…) refused.
+* **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a
+  source, a part's logic) computes what the source computes, by each language's own rules, or is refused with its reason
+  and line. **VHDL to Verilog** (#9688, `core/translate-verilog-width.js`): each expression has the width and the sign
+  VHDL gives it (numeric_std: a sum its longest operand's, an integer beside a vector the vector's, a product both
+  operands'), where Verilog would take its context's; a cast (`8'(a + 1) == 0`, `$signed({1'b0, i})`; a generic's width, a
+  concatenation or a mask) is written where the value would change, none elsewhere (`y = a + 1`); `mod` has the divisor's
+  sign. An `integer` generic that gives a vector its width is taken as a positive one.
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
   choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),
   stored as Verilog with its standard, as VHDL's is: silinx.json's `preferredLanguage: 'verilog'` and `verilogStandard:

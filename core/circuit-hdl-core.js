@@ -5,7 +5,8 @@
 // powered (else Z; an open collector's 1: Z, the 74596's); its digital model, what synthesis builds, the core on its
 // ports themselves, its outputs while powered.
 // Isomorphic module.
-import { translateSource } from './translate.js';
+import { translateWith } from './translate-source.js';
+import { moduleToVerilog } from './translate-to-verilog.js';
 import { vhdlEntity, vlogModule } from './hdl-emit.js';
 import { poweredHdl } from './circuit-supply.js';
 
@@ -28,7 +29,7 @@ const translated = new Map();
 function coreVerilog(d) {
   if (d.core.verilog) return d.core.verilog;   // (a part package's, #6394: its own, or translated as it was read)
   if (!translated.has(d.type)) {
-    const r = translateSource(d.core.vhdl, { path: `${d.core.entity}.vhd`, to: 'verilog' });
+    const r = translateWith({ verilog: moduleToVerilog }, d.core.vhdl, { path: `${d.core.entity}.vhd`, to: 'verilog' });
     if (!r.ok) throw new Error(`${d.type}'s core cannot be translated to Verilog: ${r.errors.map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
     // (its lint's suppressions, the VHDL's `silinx: ignore` comments, carried by the translator: #4414)
     translated.set(d.type, r.text.split('\n').filter((l) => !/^\/\//.test(l)).join('\n').trim());

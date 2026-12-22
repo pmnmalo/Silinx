@@ -249,7 +249,7 @@ test('#3501 VHDL to Verilog: an elsif chain an else if chain, a case generate\'s
         assign y1 = a;
     end endgenerate
 
-    generate if (N % 2 == 1) begin : parity
+    generate if ((N % 2 + 2) % 2 == 1) begin : parity
         wire [7:0] t;
         assign t = a ^ 8'hFF;
         assign y2 = t;

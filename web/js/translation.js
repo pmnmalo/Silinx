@@ -5,7 +5,7 @@
 // other language whichever the preferred one (#2834).
 import { h } from './dom.js';
 import { S, findDoc, closeDoc, openDoc, openFile, activateDoc } from './app.js';
-import { translateSource, translatedPath, translationLang } from '/core/translate.js';
+import { translatedPath, translationLang } from '/core/translate-source.js';
 import { designState } from './state-design.js';
 import { hdlBadge } from './design-only.js';
 import { hdlLanguageOf } from '/core/preferred-language.js';
@@ -28,7 +28,8 @@ async function sourceText(path) {
   if (s?.text != null) return s.text;
   return (await import('./api.js')).api.readFile(S.project.name, path);
 }
-const translate = (path, text, to) => translateSource(text, { path, to, sources: designState.sources.filter(s => !s.view) });
+// (the translator loaded with the first one opened, #5093)
+const translate = async (path, text, to) => (await import('/core/translate.js')).translateSource(text, { path, to, sources: designState.sources.filter(s => !s.view) });
 
 /** The source translated to `to` (the preferred language when not given), read-only, in a document of its own. */
 export async function openTranslation(path, to = null) {
@@ -39,7 +40,7 @@ export async function openTranslation(path, to = null) {
   // (open already, in this language: made again, where it is)
   if (old?.translation?.lang === lang) { await old.refresh(); activateDoc(old); return old; }
   if (old) await closeDoc(old);
-  const r = translate(path, await sourceText(path), lang);
+  const r = await translate(path, await sourceText(path), lang);
   const { createEditor } = await import('./editor.js');   // (the editor loaded when first used, #5093)
   const name = translatedPath(path.split('/').pop(), lang);
   return openDoc({
@@ -57,7 +58,7 @@ export async function openTranslation(path, to = null) {
       el.append(d.editor.status);   // (its status line, #2763)
       // (the source saved: translated again)
       const follow = async () => {
-        const t = translate(path, await sourceText(path), lang);
+        const t = await translate(path, await sourceText(path), lang);
         d.translation = t;
         show(t);
         if (t.text !== d.editor.getValue()) d.editor.setValue(t.text);

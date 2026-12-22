@@ -7,12 +7,9 @@
 // packages' names, procedures, a wait in a process with a sensitivity list…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { walkItems } from './util.js';
+import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, convertOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
 
-// Verilog's operators: their precedence (higher binds tighter)
-const PREC = { '**': 11, '*': 10, '/': 10, '%': 10, '+': 9, '-': 9, '<<': 8, '>>': 8, '<<<': 8, '>>>': 8, '<': 7, '<=': 7, '>': 7, '>=': 7,
-  '==': 6, '!=': 6, '&': 5, '^': 4, '~^': 4, '|': 3, '&&': 2, '||': 1 };
-const ATOM = 13, UNARY = 12;
-const BUILTIN_TYPES = { natural: { k: 'int', bits: null }, positive: { k: 'int', bits: null }, integer: { k: 'int', bits: null },
+const BUILTIN_TYPES = { natural: { k: 'int', bits: null, nn: true }, positive: { k: 'int', bits: null, nn: true, min: 1 }, integer: { k: 'int', bits: null },
   std_logic: { k: 'bit' }, std_ulogic: { k: 'bit' }, bit: { k: 'bit' }, boolean: { k: 'bool' }, real: { k: 'real' }, time: { k: 'time' },
   string: { k: 'str' } };
 // a node's lint suppression (#4414: on its line, or alone on the line above it) as a comment ending its Verilog's line
@@ -31,7 +28,13 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   walk(mod.items, n => { if (n.kind === 'generate_for') genvars.add(n.var); });
   const cx = { mod, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], inits: [], pragmas };
   const pkg = packageDecls(cx, mod, packages);
-  for (const g of mod.params || []) declare(cx, g.name, 'generic', resolveType(cx, g.type || { kind: 'integer' }));
+  const sizes = new Set();
+  walk([mod.ports, mod.decls], n => { if (n.dir && n.left && n.right) walk([n.left, n.right], x => { if (x.op === 'ref') sizes.add(x.name); }); });
+  for (const g of mod.params || []) {
+    const R = resolveType(cx, g.type || { kind: 'integer' });
+    // (an integer that gives a vector its width is a positive one)
+    declare(cx, g.name, 'generic', R.k === 'int' && !R.bits && sizes.has(g.name) ? BUILTIN_TYPES.positive : R);
+  }
   for (const p of mod.ports || []) { declare(cx, p.name, 'port', resolveType(cx, p.type), { dir: p.dir }); cx.declared.add(outName(cx, p.name)); }
   const regs = assignedInProcesses(mod);
   // (the functions after the other declarations: an unconstrained parameter's width is its arguments', any signal's)
@@ -151,8 +154,8 @@ function packageDecls(cx, mod, packages) {
 }
 function paramV(cx, g) {
   const R = resolveType(cx, g.type || { kind: 'integer' });
-  const pre = R.k === 'vec' && R.range ? `${rangeV(cx, R.range)} ` : '';
-  return `${pre}${outName(cx, g.name)} = ${g.default ? exprV(cx, g.default, R).c : '0'}`;
+  const pre = R.k === 'vec' && R.range ? `${R.signed ? 'signed ' : ''}${rangeV(cx, R.range)} ` : '';
+  return `${pre}${outName(cx, g.name)} = ${g.default ? givenV(cx, g.default, R) : '0'}`;
 }
 function portV(cx, p, regs) {
   const R = cx.names.get(p.name).type;
@@ -178,7 +181,7 @@ function declV(cx, d, regs) {
       cx.declared.add(outName(cx, d.name));
       const reg = regs.has(d.name) || d.net === 'variable';
       if (R.k === 'array' && d.init) fillArray(cx, outName(cx, d.name), R, d.init, d);
-      const init = reg && d.init && R.k !== 'array' ? ` = ${exprV(cx, d.init, R).c}` : '';
+      const init = reg && d.init && R.k !== 'array' ? ` = ${givenV(cx, d.init, R)}` : '';
       return [`${declText(typeDecl(cx, R, reg), outName(cx, d.name))}${init};`];
     }
     case 'const': {
@@ -187,7 +190,7 @@ function declV(cx, d, regs) {
       if (R.k === 'array') return tableV(cx, d, R);
       if (R.k === 'time') return [`localparam ${outName(cx, d.name)} = ${timeV(cx, d.value)};`];
       const pre = R.k === 'vec' && R.range ? `${R.signed ? 'signed ' : ''}${rangeV(cx, R.range)} ` : '';
-      return [`localparam ${pre}${outName(cx, d.name)} = ${exprV(cx, d.value, R).c};`];
+      return [`localparam ${pre}${outName(cx, d.name)} = ${givenV(cx, d.value, R)};`];
     }
     case 'function': return functionV(cx, d);
     case 'component': case 'attribute': case 'attrspec': case 'use': return [];
@@ -213,11 +216,11 @@ function fillArray(cx, name, R, v, d) {
   if (v?.op !== 'aggregate') cannot(`the initial value of '${name}' (an array not written as an aggregate)`, d);
   const step = R.range.dir === 'downto' ? -1 : 1;
   const others = v.items.find(it => it.choices?.[0] === 'others');
-  if (others) loop(exprV(cx, others.value, R.elem).c);
+  if (others) loop(givenV(cx, others.value, R.elem));
   v.items.forEach((it, i) => {
     if (it === others) return;
     if (it.choices && !it.choices.every(c => intOf(c) != null)) cannot(`the initial value of '${name}' (an aggregate with choices that are not constant)`, d);
-    for (const at of it.choices ? it.choices.map(intOf) : [lo + i * step]) cx.inits.push(`${name}[${at}] = ${exprV(cx, it.value, R.elem).c};`);
+    for (const at of it.choices ? it.choices.map(intOf) : [lo + i * step]) cx.inits.push(`${name}[${at}] = ${givenV(cx, it.value, R.elem)};`);
   });
 }
 function functionV(cx, f) {
@@ -227,10 +230,12 @@ function functionV(cx, f) {
   const name = outName(cx, f.name);
   cx.funcs.set(f.name, R);
   const saved = new Map(cx.names);
+  const types = [];
   const args = (f.params || []).map(p => {
     let T = resolveType(cx, p.type);
     if (T.k === 'vec' && !T.range) T = { ...T, range: argRange(cx, f, p) };
     declare(cx, p.name, 'var', T);
+    types.push(T);
     const d = typeDecl(cx, T, false);
     return `input ${d.kw === 'integer' || T.k === 'int' && !T.bits ? 'integer' : d.pre || ''} ${outName(cx, p.name)}`.replace(/ {2,}/g, ' ');
   });
@@ -248,6 +253,8 @@ function functionV(cx, f) {
     R = { ...R, range: { left: { op: 'int', value: String(w - 1) }, right: { op: 'int', value: '0' }, dir: 'downto' } };
     cx.funcs.set(f.name, R);
   }
+  R = { ...R, args: types };
+  cx.funcs.set(f.name, R);
   const body = stmtsV(cx, f.body, { mode: 'func', func: name, ret: R });
   cx.names = saved;
   const rd = R.k === 'int' && !R.bits ? 'integer' : typeDecl(cx, R, false).pre;
@@ -286,7 +293,7 @@ function itemV(cx, it, regs) {
   switch (it.kind) {
     case 'assign': {
       // (its lint suppression ending its first line, as a process's, #4436)
-      const out = it.delay ? delayedV(cx, it) : [`assign ${exprV(cx, it.target).c} = ${exprV(cx, it.value, typeOfTarget(cx, it.target)).c};`];
+      const out = it.delay ? delayedV(cx, it) : [`assign ${exprV(cx, it.target).c} = ${givenV(cx, it.value, typeOfTarget(cx, it.target))};`];
       if (out.length) out[0] += pragmaOf(cx, it);
       return out;
     }
@@ -303,18 +310,18 @@ function delayedV(cx, it) {
   const reads = new Set();
   walk([it.value, it.target.op === 'ref' ? null : it.target], n => { if (n.op === 'ref' && /^(signal|port)$/.test(cx.names.get(n.name)?.kind)) reads.add(outName(cx, n.name)); });
   if (it.target.op === 'ref') reads.add(outName(cx, it.target.name));
-  return [`always @(${[...reads].join(' or ')})`, `    ${exprV(cx, it.target).c} <= #${timeV(cx, it.delay)} ${exprV(cx, it.value, typeOfTarget(cx, it.target)).c};`];
+  return [`always @(${[...reads].join(' or ')})`, `    ${exprV(cx, it.target).c} <= #${timeV(cx, it.delay)} ${givenV(cx, it.value, typeOfTarget(cx, it.target))};`];
 }
 function instanceV(cx, it) {
-  const params = (it.params || []).map(p => `.${p.name ? cx.spell(p.name) : cannot('a positional generic map', it)}(${exprV(cx, p.value).c})`);
-  const conns = (it.conns || []).map(c => `.${c.port ? cx.spell(c.port) : cannot('a positional port map', it)}(${c.expr ? exprV(cx, c.expr).c : ''})`);
+  const params = (it.params || []).map(p => `.${p.name ? cx.spell(p.name) : cannot('a positional generic map', it)}(${selfV(cx, p.value)})`);
+  const conns = (it.conns || []).map(c => `.${c.port ? cx.spell(c.port) : cannot('a positional port map', it)}(${c.expr ? selfV(cx, c.expr) : ''})`);
   return [`${cx.spell(it.module)} ${params.length ? `#(${params.join(', ')}) ` : ''}${outName(cx, it.name)} (`, ...indent(conns.map((c, i) => c + (i < conns.length - 1 ? ',' : ''))), ');'];
 }
 function generateForV(cx, g, regs) {
   const v = outName(cx, g.var);
-  declare(cx, g.var, 'loop', { k: 'int', bits: null });
+  declare(cx, g.var, 'loop', { k: 'int', bits: null, nn: notNegative(cx, g.init, g.cond.b) });
   const up = g.cond?.o === '<=';
-  const end = exprV(cx, g.cond.b).c;
+  const end = boundV(cx, g.cond.b);
   const inner = generateRegion(cx, () => [...(g.decls || []).flatMap(d => declV(cx, d, regs)), ...(g.items || []).flatMap(i => itemV(cx, i, regs))]);
   cx.names.delete(g.var);
   return [`genvar ${v};`, ...region(cx, [`for (${v} = ${exprV(cx, g.init).c}; ${v} ${up ? '<=' : '>='} ${end}; ${v} = ${v} ${up ? '+' : '-'} 1) begin : ${outName(cx, g.label || `gen_${g.var}`)}`,
@@ -357,7 +364,7 @@ function processV(cx, p) {
     cx.declared.add(as);
     const R = resolveType(cx, d.type);
     declare(cx, d.name, 'var', R, { as });
-    cx.extraDecls.push(`${declText(typeDecl(cx, R, true), as)}${d.init && R.k !== 'array' ? ` = ${exprV(cx, d.init, R).c}` : ''};`);
+    cx.extraDecls.push(`${declText(typeDecl(cx, R, true), as)}${d.init && R.k !== 'array' ? ` = ${givenV(cx, d.init, R)}` : ''};`);
   }
   const out = processBody(cx, p);
   for (const [n, e] of hidden) cx.names.set(n, e);
@@ -441,13 +448,13 @@ function stmtV(cx, s, o) {
     case 'assign': {
       if (s.delay && o.mode !== 'tb') cannot('an assignment with a delay (after)', s);
       const op = s.delay ? `<= #${timeV(cx, s.delay)}` : s.nonblocking && o.mode === 'clocked' ? '<=' : '=';
-      return [`${exprV(cx, s.target).c} ${op} ${exprV(cx, s.value, typeOfTarget(cx, s.target)).c};`];
+      return [`${exprV(cx, s.target).c} ${op} ${givenV(cx, s.value, typeOfTarget(cx, s.target))};`];
     }
     case 'if': return ifV(cx, s, o);
     case 'case': {
       if (s.variant && s.variant !== 'case') cannot(`a ${s.variant} statement`, s);
       const sel = typeOfExpr(cx, s.expr);
-      const out = [`case (${exprV(cx, s.expr).c})`];
+      const out = [`case (${selfV(cx, s.expr)})`];
       for (const it of s.items) {
         const ch = it.choices.map(c => (c === 'others' ? 'default' : c.range ? cannot('a range of choices in a case', s) : exprV(cx, c, sel).c));
         const b = blockV(cx, it.body, o);
@@ -461,12 +468,12 @@ function stmtV(cx, s, o) {
       const [from, to, up] = s.range.reverse ? [r.right, r.left, r.dir !== 'to'] : [r.left, r.right, r.dir === 'to'];
       // (its integer declared in the module, of another name than a generate's genvar)
       const v = cx.genvars.has(s.var) ? `${outName(cx, s.var)}_loop` : outName(cx, s.var);
-      if (!cx.names.has(s.var)) { declare(cx, s.var, 'loop', { k: 'int', bits: null }, { as: v }); cx.extraDecls.push(`integer ${v};`); }
+      if (!cx.names.has(s.var)) { declare(cx, s.var, 'loop', { k: 'int', bits: null, nn: notNegative(cx, from, to) }, { as: v }); cx.extraDecls.push(`integer ${v};`); }
       const b = blockV(cx, s.body, o);
-      return [`for (${v} = ${exprV(cx, from).c}; ${v} ${up ? '<=' : '>='} ${exprV(cx, to).c}; ${v} = ${v} ${up ? '+' : '-'} 1)${b.open}`, ...b.lines, ...b.close];
+      return [`for (${v} = ${exprV(cx, from).c}; ${v} ${up ? '<=' : '>='} ${boundV(cx, to)}; ${v} = ${v} ${up ? '+' : '-'} 1)${b.open}`, ...b.lines, ...b.close];
     }
     case 'while': { const b = blockV(cx, s.body, o); return [`while (${exprV(cx, s.cond).c})${b.open}`, ...b.lines, ...b.close]; }
-    case 'return': return o.mode === 'func' && s.value ? [`${o.func} = ${exprV(cx, s.value, o.ret).c};`] : cannot('a return outside a function', s);
+    case 'return': return o.mode === 'func' && s.value ? [`${o.func} = ${givenV(cx, s.value, o.ret)};`] : cannot('a return outside a function', s);
     case 'report': return reportV(cx, s.message, s.severity, s);
     case 'assert': return [`if (!(${exprV(cx, s.cond).c})) begin`, ...indent(reportV(cx, s.message || { op: 'str', value: 'Assertion violation.' }, s.severity || 'error', s)), 'end'];
     case 'wait': {
@@ -511,7 +518,7 @@ function reportV(cx, msg, severity, s) {
     if (m?.op === 'str') return fmt.push(m.value.replace(/["\\%]/g, c => (c === '%' ? '%%' : `\\${c}`)));
     if (m?.op === 'attr' && m.attr === 'image' && m.args?.length === 1) {
       fmt.push(/^std_u?logic$|^bit$/.test(String(m.prefix?.name).toLowerCase()) ? '%b' : '%0d');
-      return args.push(exprV(cx, m.args[0]).c);
+      { const r = selfOf(exprV(cx, m.args[0])); return args.push((r.w && r.s ? signed(r) : r).c); }
     }
     cannot('a report of a message other than strings and \'image', s);
   };
@@ -587,7 +594,6 @@ function rangeOfExpr(cx, e, s) {
   if (R?.k === 'array') return R.range;
   return cannot("a 'range of something other than a vector or an array", s);
 }
-const wrap = (r, p) => (r.p < p ? `(${r.c})` : r.c);
 const bitsLit = bits => {
   if (/^[01]+$/.test(bits) && bits.length >= 8 && bits.length % 4 === 0) return `${bits.length}'h${BigInt(`0b${bits}`).toString(16).toUpperCase().padStart(bits.length / 4, '0')}`;
   return `${bits.length}'b${bits}`;
@@ -598,37 +604,46 @@ const CONV_SAME = new Set(['std_logic_vector', 'unsigned', 'std_ulogic_vector', 
  *  want: the type it is assigned to (an aggregate's width, a sized literal's). */
 function exprV(cx, e, want = null) {
   switch (e?.op) {
-    case 'int': return { c: e.value, p: ATOM, t: 'int' };
+    case 'int': return intLeaf({ c: e.value, p: ATOM, t: 'int' }, { nn: true });
     case 'real': return { c: String(e.value), p: ATOM, t: 'real' };
     case 'str': return { c: JSON.stringify(e.value), p: ATOM, t: 'str' };
     case 'phys': return { c: timeV(cx, e), p: ATOM, t: 'time' };
-    case 'lit': return e.scalar ? { c: `1'b${e.bits}`, p: ATOM, t: 'bit' } : { c: bitsLit(e.bits), p: ATOM, t: 'vec' };
+    case 'lit': return e.scalar ? leaf({ c: `1'b${e.bits}`, p: ATOM, t: 'bit' }, bits(1), false) : leaf({ c: bitsLit(e.bits), p: ATOM, t: 'vec' }, bits(e.bits.length), null);
     case 'ref': {
       const n = cx.names.get(e.name);
       if (!n) {
         if (e.name === 'true' || e.name === 'false') return { c: e.name === 'true' ? "1'b1" : "1'b0", p: ATOM, t: 'bool' };
         return cannot(`the name '${cx.spell(e.name)}' (not declared in this unit: a package's?)`, e);
       }
-      return { c: n.as || outName(cx, e.name), p: ATOM, t: n.type?.k || 'int' };
+      return typed(cx, { c: n.as || outName(cx, e.name), p: ATOM, t: n.type?.k || 'int' }, n.type);
     }
     case 'apply': return applyV(cx, e, want);
-    case 'index': { const b = exprV(cx, e.base); return { c: `${wrap(b, ATOM)}[${exprV(cx, e.index).c}]`, p: ATOM, t: 'bit' }; }
+    case 'index': { const b = exprV(cx, e.base); return typed(cx, { c: `${wrap(b, ATOM)}[${selfV(cx, e.index)}]`, p: ATOM, t: 'bit' }, { k: 'bit' }); }
     case 'slice': {
       const b = exprV(cx, e.base);
       // (bounds that move, of a constant width: an indexed part-select, x[lo +: w])
       const w = intOf(e.left) == null && intOf(e.right) == null ? widthOfExpr(cx, e) : null;
-      if (w != null) return { c: `${wrap(b, ATOM)}[${exprV(cx, e.dir === 'to' ? e.left : e.right).c} +: ${w}]`, p: ATOM, t: 'vec' };
-      return { c: `${wrap(b, ATOM)}[${exprV(cx, e.left).c}:${exprV(cx, e.right).c}]`, p: ATOM, t: 'vec' };
+      // (a slice is unsigned in Verilog, a signed vector's too)
+      const s = b.w ? b.s : false;
+      if (w != null) return leaf({ c: `${wrap(b, ATOM)}[${selfV(cx, e.dir === 'to' ? e.left : e.right)} +: ${w}]`, p: ATOM, t: 'vec' }, bits(w), s, { S: false });
+      return leaf({ c: `${wrap(b, ATOM)}[${exprV(cx, e.left).c}:${exprV(cx, e.right).c}]`, p: ATOM, t: 'vec' }, widthOf(cx, { k: 'vec', range: e }), s, { S: false });
     }
-    case 'concat': return { c: `{${e.parts.map(x => sized(cx, x)).join(', ')}}`, p: ATOM, t: 'vec' };
-    case 'aggregate': return aggregateV(cx, e, want);
+    case 'concat': {
+      const parts = e.parts.map(x => sized(cx, x)), n = parts.reduce((a, r) => (a == null || r.w?.n == null ? null : a + r.w.n), 0);
+      const w = n != null ? bits(n) : parts.every(r => r.w?.c) ? { n: null, c: parts.map(r => r.w.c).join('+') } : null;
+      return leaf({ c: `{${parts.map(r => r.c).join(', ')}}`, p: ATOM, t: 'vec' }, w, null);
+    }
+    case 'aggregate': {
+      const r = aggregateV(cx, e, want), n = widthOfExpr(cx, e);
+      return leaf(r, want && want.k === 'vec' ? widthOf(cx, want) : n == null ? null : bits(n), null, r.c === '0' ? { V: bits(32), S: true } : {});
+    }
     case 'cond': {
       // (a chain x when c0 else y when c1 else …, each else another, as deep as it is long: in a loop, #3375)
       const chain = [];
       let x = e;
       for (; x.op === 'cond'; x = x.else) chain.push([exprV(cx, x.cond), exprV(cx, x.then, want)]);
       let b = exprV(cx, x, want);
-      for (let i = chain.length - 1; i >= 0; i--) { const [c, a] = chain[i]; b = { c: `${wrap(c, 1)} ? ${wrap(a, 1)} : ${wrap(b, 0)}`, p: 0, t: a.t }; }
+      for (let i = chain.length - 1; i >= 0; i--) { const [c, a] = chain[i]; b = condOf(c, a, b); }
       return b;
     }
     case 'unary': return unaryV(cx, e);
@@ -637,57 +652,80 @@ function exprV(cx, e, want = null) {
     case 'qualified': {
       // (signed'(0 => x): its bits signed, a 1-bit one -1 or 0, #5853)
       const r = exprV(cx, e.expr, want);
-      return String(e.type).toLowerCase() === 'signed' && e.expr.op === 'aggregate' ? { c: `$signed(${r.c})`, p: ATOM, t: 'vec' } : r;
+      const s = String(e.type).toLowerCase() === 'signed';
+      return s && e.expr.op === 'aggregate' ? leaf({ c: `$signed(${r.c})`, p: ATOM, t: 'vec' }, r.w, true) : r.int ? r : readAs(r, s);
     }
     case 'field': return cannot('a record field', e);
   }
   return cannot(`an expression of kind '${e?.op}'`, e);
 }
-// a part of a concatenation: an operation's result (32 bits with an integer in it) cast to its VHDL width
+// a name's, an element's or a function's result: the width and the sign of its type
+function typed(cx, r, R) {
+  if (R?.k === 'int') return intLeaf(r, R.bits ? { w: bits(R.bits.w), V: bits(R.bits.w), s: R.bits.signed, S: !!R.bits.signed, nn: !R.bits.signed } : { nn: !!R.nn, min: R.min ?? null });
+  return leaf(r, R && /^(bit|bool|vec|enum)$/.test(R.k) ? widthOf(cx, R) : null, R?.k === 'vec' && !!R.signed);
+}
+// an expression's Verilog given to a target of the type R (#9688); where it is evaluated on its own (an index)
+const givenV = (cx, e, R) => givenTo(exprV(cx, e, R), R && /^(bit|bool|vec|enum|int)$/.test(R.k) ? widthOf(cx, R) : null, R?.k === 'int').c;
+const selfV = (cx, e) => selfOf(exprV(cx, e)).c;
+// a loop's last value, compared with its integer: signed, as it is
+const boundV = (cx, e) => { const r = selfOf(exprV(cx, e)); return (r.w && !r.nn ? signed(r) : r).c; };
+const notNegative = (cx, ...es) => es.every(e => exprV(cx, e).nn);
+// a part of a concatenation, at its VHDL width
 function sized(cx, x) {
   const r = exprV(cx, x);
-  if (x.op !== 'binary' || !/^[-+*/]|mod|rem|sll|srl$/.test(x.o)) return r.c;
-  const w = widthOfExpr(cx, x);
-  return w == null ? cannot('an operation in a concatenation, of a width not known', x) : `${w}'(${r.c})`;
+  if (r.w && (r.w.n != null || x.op === 'binary')) return sizedOf(r);
+  return !r.w && x.op === 'binary' && /^([-+*/]|mod|rem|sll|srl)$/.test(x.o) ? cannot('an operation in a concatenation, of a width not known', x) : r;
 }
 function applyV(cx, e, want) {
   const n = cx.names.get(e.name);
   const args = e.args || [];
   if (n && n.kind !== 'enumlit') {
     if (args.length !== 1) cannot(`'${cx.spell(e.name)}' with ${args.length} indices`, e);
-    return { c: `${n.as || outName(cx, e.name)}[${exprV(cx, args[0].named !== undefined ? args[0].value : args[0]).c}]`, p: ATOM, t: n.type.k === 'array' ? n.type.elem.k : 'bit' };
+    const R = n.type.k === 'array' ? n.type.elem : { k: 'bit' };
+    return typed(cx, { c: `${n.as || outName(cx, e.name)}[${selfV(cx, args[0].named !== undefined ? args[0].value : args[0])}]`, p: ATOM, t: R.k }, R);
   }
-  if (cx.funcs.has(e.name)) return { c: `${outName(cx, e.name)}(${args.map(a => exprV(cx, a).c).join(', ')})`, p: ATOM, t: cx.funcs.get(e.name).k };
+  if (cx.funcs.has(e.name)) {
+    const F = cx.funcs.get(e.name);
+    return typed(cx, { c: `${outName(cx, e.name)}(${args.map((a, i) => givenV(cx, a, F.args?.[i])).join(', ')})`, p: ATOM, t: F.k }, F);
+  }
   const a = args.map(x => (x.named !== undefined ? x.value : x));
   switch (e.name) {
-    case 'signed': return { c: `$signed(${exprV(cx, a[0]).c})`, p: ATOM, t: 'vec' };
+    case 'signed': { const r = selfOf(readAs(exprV(cx, a[0], want), true)); return leaf({ c: `$signed(${r.c})`, p: ATOM, t: 'vec' }, r.w, true, r.w ? { V: r.V } : {}); }
     case 'to_unsigned': case 'to_signed': case 'conv_std_logic_vector': {
-      const v = intOf(a[0]), w = intOf(a[1]);
-      if (v != null && w != null) return { c: v < 0 ? `-${w}'sd${-v}` : `${w}'d${v}`, p: v < 0 ? UNARY : ATOM, t: 'vec' };
+      const v = intOf(a[0]), w = intOf(a[1]), s = e.name === 'to_signed';
+      if (v != null && w != null) {
+        const c = v < 0 ? (v === -(2 ** (w - 1)) ? `${w}'sb1${'0'.repeat(w - 1)}` : `-${w}'sd${-v}`) : `${w}'${s ? 's' : ''}d${v}`;
+        return leaf({ c, p: c[0] === '-' ? UNARY : ATOM, t: 'vec' }, bits(w), s, { S: s || v < 0 });
+      }
       // (its width: a size cast when it is known and not the value's own)
       const x = exprV(cx, a[0]);
-      const c = w != null && widthOfExpr(cx, a[0]) !== w ? `${w}'(${x.c})` : null;
-      if (e.name === 'to_signed') return { c: `$signed(${c || x.c})`, p: ATOM, t: 'vec' };
-      return c ? { c, p: ATOM, t: 'vec' } : { ...x, t: 'vec' };
+      if (!x.w) return cannot(`${e.name}() of a value of a width not known`, e);
+      if (w == null) {
+        const W = widthTextV(cx, a[1]);
+        const r = { ...x, t: 'vec', int: false, w: W, s, low: true, short: false };
+        return s ? leaf({ c: `$signed(${x.c})`, p: ATOM, t: 'vec' }, W, true, { V: x.V, low: true }) : r;
+      }
+      return convertOf(x, bits(w), s);
     }
     case 'resize': {
-      const x = exprV(cx, a[0]), from = widthOfExpr(cx, a[0]), to = intOf(a[1]);
-      if (from == null || to == null || to === from) return x;
-      // narrower: its low bits (a name's slice, else a size cast); wider: zeros (a signed one's sign) on the left
-      if (to < from) return a[0].op === 'ref' ? { c: `${x.c}[${to - 1}:0]`, p: ATOM, t: 'vec' } : { c: `${to}'(${x.c})`, p: ATOM, t: 'vec' };
-      const fill = typeOfExpr(cx, a[0])?.signed ? (a[0].op === 'ref' ? `${x.c}[${from - 1}]` : cannot('a resize of a signed expression', e)) : "1'b0";
-      return { c: `{${to - from === 1 ? fill : `{${to - from}{${fill}}}`}, ${x.c}}`, p: ATOM, t: 'vec' };
+      const x = exprV(cx, a[0]);
+      return x.w ? resizeOf(x, widthTextV(cx, a[1]), a[0].op === 'ref') : cannot('a resize of a value of a width not known', e);
     }
     case 'shift_left': case 'shift_right': {
-      const x = exprV(cx, a[0]), k = exprV(cx, a[1]);
-      const o = e.name === 'shift_left' ? '<<' : typeOfExpr(cx, a[0])?.signed ? '>>>' : '>>';
-      return { c: `${wrap(x, PREC[o])} ${o} ${wrap(k, PREC[o] + 1)}`, p: PREC[o], t: 'vec' };
+      const x = exprV(cx, a[0]);
+      return binaryOf(e.name === 'shift_left' ? '<<' : x.s ? '>>>' : '>>', x, exprV(cx, a[1]), 'vec');
     }
     case 'rising_edge': case 'falling_edge': return cannot(`${e.name}() in this place`, e);
   }
-  if (CONV_SAME.has(e.name) && a.length === 1) return exprV(cx, a[0], want);
+  if (CONV_SAME.has(e.name) && a.length === 1) {
+    const r = exprV(cx, a[0], want);
+    if (!r.w) return r;
+    return /integer$/.test(e.name) ? { ...r, int: true, nn: r.s !== true, s: r.s === true } : readAs(r, false);
+  }
   return cannot(`the function '${cx.spell(e.name)}' (not declared in this unit)`, e);
 }
+// a width given to resize or to_unsigned: a number, or its text
+const widthTextV = (cx, e) => ({ n: intOf(e), c: intOf(e) != null ? String(intOf(e)) : exprV(cx, e).c });
 function aggregateV(cx, e, want) {
   const [first] = e.items;
   const rc = first?.choices?.[0]?.range;
@@ -734,17 +772,18 @@ function aggregateV(cx, e, want) {
     if (v.lit && parts.length && parts[parts.length - 1].lit) parts[parts.length - 1].lit += v.lit;
     else parts.push(v.lit ? { lit: v.lit } : v);
   }
-  const code = parts.map(v => (v.lit ? bitsLit(v.lit) : v.c));
+  // (a lone bit in no braces: ~x kept to its bit)
+  const code = parts.map(v => (v.lit ? bitsLit(v.lit) : parts.length === 1 && v.w ? wrap(alone(v), ATOM) : v.c));
   return { c: code.length === 1 ? code[0] : `{${code.join(', ')}}`, p: ATOM, t: 'vec' };
 }
 function unaryV(cx, e) {
   const a = exprV(cx, e.a);
   switch (e.o) {
-    case '~': return a.t === 'bool' ? { c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' } : { c: `~${wrap(a, UNARY)}`, p: UNARY, t: a.t };
-    case '-': return { c: `-${wrap(a, UNARY)}`, p: UNARY, t: a.t };
+    case '~': return a.t === 'bool' ? leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false) : unaryOf('~', a);
+    case '-': return unaryOf('-', a);
     case '+': return a;
-    case 'abs': return { c: `(${a.c} < 0 ? -${wrap(a, UNARY)} : ${a.c})`, p: ATOM, t: a.t };
-    case '&': case '|': case '^': return { c: `${e.o}${wrap(a, UNARY)}`, p: UNARY, t: 'bit' };
+    case 'abs': return absOf(a);
+    case '&': case '|': case '^': return leaf({ c: `${e.o}${wrap(selfOf(a), UNARY)}`, p: UNARY, t: 'bit' }, bits(1), false);
   }
   return cannot(`the operator '${e.o}'`, e);
 }
@@ -762,11 +801,11 @@ function binary1V(cx, e, a) {
   let b = exprV(cx, e.b);
   // x = '1' is x, x = '0' is !x (a std_logic in a condition)
   if ((e.o === '==' || e.o === '!=') && a.t === 'bit' && e.b.op === 'lit' && e.b.scalar && /^[01]$/.test(e.b.bits)) {
-    return (e.b.bits === '1') === (e.o === '==') ? { ...a, t: 'bool' } : { c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' };
+    return (e.b.bits === '1') === (e.o === '==') ? { ...a, t: 'bool' } : leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false);
   }
   if (e.o === 'nand' || e.o === 'nor' || e.o === '~^' && a.t !== 'bool') {
     const o = { nand: '&', nor: '|', '~^': '^' }[e.o];
-    return { c: `~(${wrap(a, PREC[o])} ${o} ${wrap(b, PREC[o] + 1)})`, p: UNARY, t: a.t };
+    return unaryOf('~', binaryOf(o, a, b, a.t));
   }
   if (e.o === 'rol' || e.o === 'ror') return cannot(`the operator ${e.o}`, e);
   const bool = a.t === 'bool' || b.t === 'bool';
@@ -774,13 +813,13 @@ function binary1V(cx, e, a) {
   const p = PREC[o];
   if (p == null) return cannot(`the operator '${e.o}'`, e);
   const t = ['==', '!=', '<', '<=', '>', '>=', '&&', '||'].includes(o) ? 'bool' : a.t === 'int' ? b.t : a.t;
-  return { c: `${wrap(a, p)} ${o} ${wrap(b, p + 1)}`, p, t };
+  return e.o === 'mod' ? modOf(a, b, t, intOf(e.b)) : binaryOf(o, a, b, t);
 }
 function attrV(cx, e) {
   const R = e.prefix?.op === 'ref' ? typeOfExpr(cx, e.prefix) : null;
   const range = R?.k === 'vec' || R?.k === 'array' ? R.range : null;
   switch (e.attr) {
-    case 'length': { const w = R?.k === 'array' ? widthOf(cx, { k: 'vec', range }) : widthOf(cx, R); if (w) return { c: w.c, p: ATOM, t: 'int' }; break; }
+    case 'length': { const w = R?.k === 'array' ? widthOf(cx, { k: 'vec', range }) : widthOf(cx, R); if (w) return intLeaf({ c: w.c, p: ATOM, t: 'int' }, { nn: true }); break; }
     case 'left': if (range) return exprV(cx, range.left); break;
     case 'right': if (range) return exprV(cx, range.right); break;
     case 'high': if (range) return exprV(cx, range.dir === 'to' ? range.right : range.left); break;
