@@ -92,6 +92,37 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
     await until(async () => await readWs(env, 'Undo', P) === last, 'the shared text written over the stale save');
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [last], { what: 'the shared text at Ana\'s' });
     await ep.waitFor((t) => window.Silinx.active.editor.getValue() === t, [last], { what: 'the shared text at Rui\'s' });
+    // (#9489) the same with the folder read again meanwhile (told that it changed): the read, which has the stale text, ends
+    // after the save: the shared text kept at both, and on the disk
+    const read = await page.eval(async (p, stale) => {
+      const { api } = await import('/js/api.js');
+      const d = window.Silinx.active, name = window.Silinx.project.name, was = window.fetch;
+      const isFile = (u, m) => String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`) && (m || 'GET') === 'GET';
+      let ended, begun, got = null;
+      const end = new Promise(r => { ended = r; }), begin = new Promise(r => { begun = r; });
+      // the first write (the stale text's) answered only once a read of the file was made, or 1.5 s passed; that read
+      // answered once the save ended
+      let held = false;
+      window.fetch = async (u, o) => {
+        const r = await was(u, o);
+        if (isFile(u, o?.method) && got === null) { got = await r.clone().text(); begun(); await end; }
+        else if (!held && o?.method === 'PUT' && String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`)) {
+          held = true;
+          dispatchEvent(new CustomEvent('silinx:disk-changes', { detail: { project: name, changes: [{ path: p, kind: 'changed' }] } }));
+          await Promise.race([begin, new Promise(x => setTimeout(x, 1500))]);
+        }
+        return r;
+      };
+      d._saving = Promise.resolve();
+      try { await api.writeFile(name, p, stale); } finally { d._saving = null; ended(); }
+      await new Promise(r => setTimeout(r, 1500));   // (the read's end, and what it would publish and save)
+      window.fetch = was;
+      return got;
+    }, P, theirs);
+    assert.equal(read, last, 'the folder read again after the save, not during it');
+    assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), last);
+    assert.equal(await ep.eval(() => window.Silinx.active.editor.getValue()), last);
+    assert.equal(await readWs(env, 'Undo', P), last);
     // no warnings but those: the project untrusted by Rui's first change, the refusal (said twice, in English and
     // in Portuguese: the distinct lines compared)
     const untrusted = 'WARNING: Project "Undo" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project';

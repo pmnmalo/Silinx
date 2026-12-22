@@ -369,8 +369,12 @@ function hookApi(project, doc, s) {
   const mine = name => name === project;
   const drawn = path => [...s.drawn.keys()].some(d => d.path === path);
   api.writeFile = async (name, path, text, opts) => {
-    const r = await orig.writeFile(name, path, text, opts);
-    if (mine(name)) {
+    if (!mine(name)) return orig.writeFile(name, path, text, opts);
+    // (#9489: a read of the disk meanwhile may have this save's text, or the one before it: never published over the
+    // document's)
+    const done = s.queue.own();
+    try {
+      const r = await orig.writeFile(name, path, text, opts);
       // (#5739: a bound text editor's save, its text read before an editor's change arrived: the document's text, which
       // has both, kept and written, never the save's over it)
       const now = [...s.bound.keys()].some(d => d.path === path && d._saving) ? docFile(doc, path) : null;
@@ -380,8 +384,8 @@ function hookApi(project, doc, s) {
       if (liveDrawing(path)) syncDrawing(doc, path, text, s.bases);
       if (liveDrawing(path) && drawn(path)) s.drawing = s.drawing.then(() => writeMerged(s, path)).catch(e => collabLog(`ERROR: ${path}: the drawing merged with the others' changes was not written: ${e.message}.`, 'err'));   // (#4759)
       if (!doc.getMap('files').has(path)) resync();
-    }
-    return r;
+      return r;
+    } finally { done(); }
   };
   api.saveProject = async (name, pj) => { const r = await orig.saveProject(name, pj); if (mine(name)) { putProject(doc, pj); resync(); } return r; };
   api.renameFile = async (name, from, to) => { const r = await orig.renameFile(name, from, to); if (mine(name)) resync(); return r; };

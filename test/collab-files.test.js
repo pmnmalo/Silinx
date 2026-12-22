@@ -290,6 +290,51 @@ test('#9189 editQueue.task: a drawing\'s writes in the same line as the reads of
   assert.deepEqual(log, ['publish later']);
 });
 
+test('#9489 editQueue.own: a read of the disk that a save of the owner\'s overlaps, begun before it or during it, never published over the document\'s text; read again after it; a save alone reads nothing', async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let disk = 'both', doc = 'both', reads = 0;
+  const q = editQueue(async () => false, async (fresh) => { reads++; const seen = disk; await wait(20); if (fresh()) doc = seen; });
+  // the read finds the save's older text, the shared one written over it before the read ends: the save begun and ended in it
+  let done = q.own();
+  disk = 'stale';
+  const during = q.again();
+  await wait(5);
+  assert.equal(reads, 0, 'not read while the save is on its way');
+  disk = 'both'; done();
+  await during; await q.again();
+  assert.deepEqual([disk, doc], ['both', 'both']);
+  // begun before the save, ended after it
+  disk = 'before';
+  const before = q.again();
+  await wait(5);
+  done = q.own(); disk = doc = 'saved'; done();
+  await before;
+  assert.equal(doc, 'saved', 'the read of before not published over the save');
+  await q.again();
+  assert.deepEqual([disk, doc], ['saved', 'saved']);
+  // begun before a save still on its way as it ends
+  disk = 'other';
+  const across = q.again();
+  await wait(5);
+  done = q.own(); disk = 'stale';
+  await across;
+  assert.equal(doc, 'saved');
+  disk = 'both'; doc = 'both'; done(); done();   // (ended once)
+  await wait(40);
+  assert.deepEqual([disk, doc], ['both', 'both']);
+  // a save alone: nothing to read
+  const n = reads;
+  q.own()();
+  await wait(5);
+  assert.equal(reads, n);
+  // two saves at once: read after the last
+  const a = q.own(), b = q.own();
+  q.again(); a(); await wait(5);
+  assert.equal(reads, n);
+  b(); await wait(30);
+  assert.equal(reads, n + 1);
+});
+
 test('#4480 editQueue: an editor\'s change arriving while the disk is read again (the watcher\'s again()) is not published over: the read not published, the change written, the disk published after it', async () => {
   const { owner, editor } = pair();
   const { d, store } = disk();
