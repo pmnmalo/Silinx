@@ -27,6 +27,7 @@ export const BROWSER_DEVICES = {
   'xc3s250e/cp132': 'xc3s250ecp132-4.json.gz',
   'xc3s500e/fg320': 'xc3s500efg320-4.json.gz',
   'xc3s1200e/fg320': 'xc3s1200efg320-4.json.gz',
+  'xc3s1600e/fg320': 'xc3s1600efg320-4.json.gz',
   // the Spartan-6's (the Nexys3's, the Atlys's, the Mimas V2's, the EDGE Spartan 6's: their bit databases in bitdb/s6, #2103, #7066)
   'xc6slx16/csg324': 'xc6slx16csg324-3.json.gz',
   'xc6slx45/csg324': 'xc6slx45csg324-3.json.gz',

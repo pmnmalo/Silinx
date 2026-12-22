@@ -20,6 +20,7 @@ export const S3E_DEVICES = {
   xc3s250e: { device: 'xc3s250e', part: '3s250ecp132', idcode: 0x01c1a093, frameWords: 73, frames: 578 },
   xc3s500e: { device: 'xc3s500e', part: '3s500efg320', idcode: 0x01c22093, frameWords: 97, frames: 730 },
   xc3s1200e: { device: 'xc3s1200e', part: '3s1200efg320', idcode: 0x01c2e093, frameWords: 125, frames: 959 },
+  xc3s1600e: { device: 'xc3s1600e', part: '3s1600efg320', idcode: 0x01c3a093, frameWords: 157, frames: 1187 },
 };
 /** The XC3S250E: frames of 73 words (FLR = 72), 578 frames written to FDRI. */
 export const XC3S250E = S3E_DEVICES.xc3s250e;
