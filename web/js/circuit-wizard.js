@@ -26,7 +26,7 @@ export async function circuitWizard({ name = '', location = 'src', lang = null, 
   });
   const tpl = templatePage('circuit', CIRCUIT_TEMPLATES, () => {});
   const made = () => circuitTemplate(tpl.id(), tpl.params(), { name: p1.name(), lang: p1.lang() });
-  const summary = h('pre', { class: 'mw-summary code-box' });
+  const summary = h('pre', { class: 'mw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,

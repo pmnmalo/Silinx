@@ -100,7 +100,7 @@ const PT_PATTERNS = [
   [/^Multiplexer of 2, 4, 8 or 16 data inputs, its select bits \(1 to 4\), select bus and enable in its properties \(bitwise when Width > 1\)$/,
     'Multiplexador de 2, 4, 8 ou 16 entradas de dados, os bits de seleção (1 a 4), o barramento de seleção e a habilitação nas suas propriedades (bit a bit quando Largura > 1)'],
   // the stimuli drawn on the waveforms (#336): the timing dialog's hint, the bar's status, the errors
-  [/^The inputs of (\S+) as a grid of cycles: with a clock, the inputs change at its falling edge and the outputs are checked before the next one; without one, they change at every cycle, one for each combination of the inputs\.$/,
+  [/^The inputs of (.+) as a grid of cycles: with a clock, the inputs change at its falling edge and the outputs are checked before the next one; without one, they change at every cycle, one for each combination of the inputs\.$/,
     'As entradas de $1 como uma grelha de ciclos: com relógio, as entradas mudam no seu flanco descendente e as saídas são verificadas antes do seguinte; sem relógio, mudam a cada ciclo, um por cada combinação das entradas.'],
   [/^(\d+) cycles \((?:clock (\S+), period (\d+) ns|combinational, step (\d+) ns)\): (no expected outputs|expected outputs OK|(\d+) mismatch\(es\))$/,
     (m, n, clk, per, step, res, bad) => `${n} ciclos (${clk ? `relógio ${clk}, período ${per} ns` : `combinatório, passo ${step} ns`}): ${bad ? `${bad} diferença(s)` : res === 'expected outputs OK' ? 'saídas esperadas certas' : 'sem saídas esperadas'}`],
@@ -127,7 +127,7 @@ const PT_PATTERNS = [
   [/^Language: (.*)$/, 'Idioma: $1'],
   [/^(\d+)\/(\d+) I\/Os assigned$/, '$1/$2 E/S atribuídas'],
   // I/O Pin Planning's status line (#2763)
-  [/^Top: (.*)$/, 'Topo: $1'], [/^Device (\S+)$/, 'Dispositivo $1'], [/^Board: (.*)$/, 'Placa: $1'], [/^no board selected$/, 'sem placa selecionada'],
+  [/^Top: (.*)$/, 'Topo: $1'], [/^Device (\S+)$/, 'Dispositivo $1'], [/^Board: (\S.*)$/, 'Placa: $1'], [/^no board selected$/, 'sem placa selecionada'],
   [/^(.*) Project Status$/, 'Estado do Projeto $1'],
   [/^Configuration file: (.*)$/, 'Ficheiro de configuração: $1'],
   [/^Bitstream: design (.*)$/, 'Bitstream: projeto $1'],
@@ -149,7 +149,7 @@ const PT_PATTERNS = [
   // the Silinx toolchain: the status of the project's device
   // I/O Pin Planning without its top (#253)
   [/^The top-level module '(.+)' is not in the project\.$/, "O módulo de topo '$1' não está no projeto."],
-  [/^The ports of the top-level module '(.+)' cannot be read: (.+)\.$/, "Os portos do módulo de topo '$1' não podem ser lidos: $2."],
+  [/^The ports of the top-level module '(.+)' cannot be read: (.+)\.$/, (m, top, why) => `Os portos do módulo de topo '${top}' não podem ser lidos: ${t(why)}.`],
   [/^Silinx toolchain for (\S+): (available|not available)$/, (m, p, a) => `Toolchain Silinx para ${p}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
   [/^(\S+): device description \((shipped with Silinx|built from your ISE)\) and bit database$/, (m, p, w) => `${p}: descrição do dispositivo (${w === 'built from your ISE' ? 'construída a partir do seu ISE' : 'fornecida com o Silinx'}) e base de dados de bits`],
   [/^no bit database for (\S+) yet \(only the (.+)\)$/, 'ainda não há base de dados de bits para o $1 (só para o $2)'],
@@ -457,7 +457,7 @@ PT_PATTERNS.push(
   [/^(\S+) has errors: correct them first\.$/, '$1 tem erros: corrija-os primeiro.'],
   [/^(\S+) already exists: the HDL generated from the new source would be written there\. Choose another name\.$/, '$1 já existe: o HDL gerado a partir da nova fonte seria escrito aí. Escolha outro nome.'],
   // Back-annotate Pin Locations: the pins to add to the UCF
-  [/^Add the (\d+) pin location\(s\) chosen by the tools to (.+?)\?\n\n([\s\S]*)$/, 'Adicionar a $2 as $1 localizações de pinos escolhidas pelas ferramentas?\n\n$3'],
+  [/^Add the (\d+) pin location\(s\) chosen by the tools to (.+?)\?\n\n([\s\S]*)$/, (m, n, f, list) => `Adicionar ${f === 'the UCF' ? 'ao UCF' : `a ${f}`} as ${n} localizações de pinos escolhidas pelas ferramentas?\n\n${list}`],
 );
 // a development build's version (core/version.js VERSION_LABEL, #135): in the title bar, the Design
 // Summary, the start-up message; the last pattern tried (a text no other pattern translates)
@@ -560,10 +560,14 @@ export function t(text) {
 }
 
 // ---------------------------------------------------------------- DOM translation
-const SKIP = '.cm-editor, .console-page, pre, code, textarea, [data-no-i18n], #hier .lbl, svg text, .sch-svg, .xl-hover-tip';
+// (a wizard's summary, a <pre> marked data-i18n-lines, is the interface's: translated line by line, #9399)
+const SKIP = '.cm-editor, .console-page, pre:not([data-i18n-lines]), code, textarea, [data-no-i18n], #hier .lbl, svg text, .sch-svg, .xl-hover-tip';
 const ATTRS = ['title', 'placeholder', 'aria-label'];
 const textState = new WeakMap();   // text node -> { orig, last }
 const attrState = new WeakMap();   // element -> { [attr]: { orig, last } }
+
+/** A text of several lines, each translated by itself (its indentation kept). */
+export const tLines = text => String(text).split('\n').map(t).join('\n');
 
 function skipEl(el) { return !el || (el.closest && el.closest(SKIP)); }
 // a text box: its text (the user's) left as it is, its own attributes (placeholder, tip) translated as an input's (#3931)
@@ -578,7 +582,7 @@ function translateText(node) {
   const cur = node.nodeValue;
   let st = textState.get(node);
   if (!st || cur !== st.last) { st = { orig: cur, last: cur }; textState.set(node, st); }
-  const next = asTask(parent, st.orig) ?? t(st.orig);
+  const next = asTask(parent, st.orig) ?? (parent.closest('[data-i18n-lines]') ? tLines : t)(st.orig);
   if (next !== cur) { st.last = next; node.nodeValue = next; } else st.last = cur;
 }
 
@@ -649,7 +653,8 @@ export function onLanguageChange(fn) { langListeners.add(fn); return () => langL
  *  start, #5093; the circuit editor's, #6596, where it was), merged when they come, after every other module's patterns (the console's catch-alls, "Board
  *  Emulator: …", "… saved.", last); the page's texts and the console's lines drawn again then. Resolves once merged (the
  *  tests wait for it). */
-export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js'), import('./i18n-build.js')]).then(([e, c, circ, git, merge, build]) => {
+export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js'),
+  import('./i18n-wizard-summary.js'), import('./i18n-made.js'), import('./i18n-build.js')]).then(([e, c, circ, git, merge, sum, made, build]) => {
   // (git's and Merge Contribution's, #7555: the later one first, each at its place counted from the front, the patterns
   // unshifted after it ahead of it; then the circuit's, counted from the end)
   const late = { git: [git.GIT_PT, git.GIT_PT_PATTERNS], merge: [merge.MERGE_PT, merge.MERGE_PT_PATTERNS] };
@@ -662,7 +667,7 @@ export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), i
   }
   for (const [k, v] of Object.entries(circ.CIRCUIT_PT)) if (!circuitBefore.has(k)) PT[k] = v;
   PT_PATTERNS.splice(PT_PATTERNS.length - circuitTail, 0, ...circ.CIRCUIT_PT_PATTERNS);
-  for (const [strings, patterns] of [[build.BUILD_PT, build.BUILD_PT_PATTERNS], [e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
+  for (const [strings, patterns] of [[build.BUILD_PT, build.BUILD_PT_PATTERNS], [sum.WIZARD_SUMMARY_PT, sum.WIZARD_SUMMARY_PT_PATTERNS], [made.MADE_PT, made.MADE_PT_PATTERNS], [e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
     for (const [k, v] of Object.entries(strings)) if (!(k in PT)) PT[k] = v;
     PT_PATTERNS.push(...patterns);
   }

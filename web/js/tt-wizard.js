@@ -78,7 +78,7 @@ export async function booleanWizard({ path, name, lang, choice = null, back = nu
     onShow: () => { sync(); setTimeout(() => exprIn.focus(), 0); },
     validate: make,
   };
-  const summary = h('pre', { class: 'tw-summary code-box' });
+  const summary = h('pre', { class: 'tw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,
