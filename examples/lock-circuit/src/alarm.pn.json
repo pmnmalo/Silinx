@@ -3,7 +3,7 @@
   "version": 1,
   "name": "alarm",
   "lang": "vhdl",
-  "description": "The failures counted by a token: it moves one place on at each failure (fail) and goes back to none when the lock\nopens (opened). Its place is the number of failures (fails, for the penalty); the third one takes it to alarm, where it\nstays until reset.",
+  "description": "The failures counted by a token: it moves one place on at each failure (fail) and goes back to none when the lock\nopens (opened). Its place is the number of failures (the output fails); the third one takes it to alarm, where it\nstays until reset.",
   "clock": "clk",
   "reset": {
     "name": "rst",
