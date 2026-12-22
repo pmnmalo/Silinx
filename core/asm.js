@@ -33,7 +33,7 @@
 //   Widths follow the Verilog rules (the VHDL is generated to match them): + - & | ^ ~ and the
 //   left operand of << >> are evaluated at the width of their context (the assignment target,
 //   or the wider side of a comparison); unsized literals and generics are 32 bits wide; the
-//   shift amount is self-determined.
+//   shift amount is self-determined. No value has a sign: N - 5 below 0 wraps around (#9575).
 // Actions:  `target = expr` (also `<=` / `:=`), or just `target` meaning `target = 1`.
 //
 // Case (multi-way decision) boxes: `expr` is an input, register or registered output (or a bit
@@ -705,7 +705,7 @@ export function analyze(model) {
       continue;
     }
     claim(g.name, 'Generic');
-    syms.set(g.name, { name: g.name, width: 32, kind: 'generic', sig: g.name });
+    syms.set(g.name, { name: g.name, width: 32, kind: 'generic', sig: g.name, value: g.default });
     gvals.set(g.name, g.default);
   }
   const ports = [...m.inputs.map((p) => ({ ...p, dir: 'in' })), ...m.outputs.map((p) => ({ ...p, dir: 'out' }))];

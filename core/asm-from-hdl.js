@@ -241,6 +241,15 @@ function convSel(n, left, right, A, X) {
   return { ast: { k: 'sel', name: sig.name, hi, lo }, ty: w === 1 ? 'bit' : 'vec', w };
 }
 
+/** The one shift of the generated VHDL's two by an amount that can be 2^31 or more (core/asm-emit.js vhShiftBy, #9575:
+ *  by its low 31 bits, then by the whole width where it is above them), or null. */
+function wholeShift(name, [x, n]) {
+  const over = n.op === 'binary' && n.o === '*' && n.b.op === 'attr' && n.b.attr === 'pos' && n.b.args?.[0];
+  const by = over && over.op === 'binary' && over.o === '>' && over.b.op === 'int' && over.b.value === '2147483647' && over.a;
+  if (!by || x.op !== 'apply' || x.name !== name) return null;
+  return { ...x, args: [x.args[0], by] };
+}
+
 /** Convert an IR expression. Returns { ast, ty: 'bool'|'bit'|'vec'|'num', w }. */
 export function conv(e, A, X) {
   const where = `expression${atLine(X.loc)}`;
@@ -278,6 +287,8 @@ export function conv(e, A, X) {
     case 'apply': {
       const name = e.name;
       const args = e.args.map((x) => (x && x.op ? x : x?.value));
+      // (the generated HDL's constants that can be below 0, core/asm-emit.js intUns, #9575: a chart's have no sign)
+      if (name === 'unsigned' && args.length === 1 && args[0]?.op === 'apply' && args[0].name === 'to_signed') return conv(args[0].args[0]?.value ?? args[0].args[0], A, X);
       if (['unsigned', 'std_logic_vector', 'to_integer', 'std_logic', 'to_stdlogicvector', 'conv_integer'].includes(name) && args.length === 1) return conv(args[0], A, X);
       if (name === 'resize' && args.length === 2) {
         const r = conv(args[0], A, X);
@@ -288,6 +299,8 @@ export function conv(e, A, X) {
         return { ...r, ty: r.ty === 'bool' ? r.ty : 'vec', w: Number(n) };
       }
       if ((name === 'shift_left' || name === 'shift_right') && args.length === 2) {
+        const all = wholeShift(name, args);
+        if (all) return conv(all, A, X);
         const a = conv(args[0], A, X), b = conv(args[1], A, X);
         const ast = { k: 'bin', op: name === 'shift_left' ? '<<' : '>>', a: a.ast, b: b.ast };
         A.vw.set(ast, a.w || 32);
@@ -362,7 +375,9 @@ export function conv(e, A, X) {
       const lo = e.dir === '-' ? start - width + 1n : start;
       return convSel(e.base.name, lit(lo + width - 1n), lit(lo), A, X);
     }
-    case 'call': fail(`${where} calls '${e.name}', which a chart cannot express`);
+    case 'call':
+      if (e.name === '$unsigned' && e.args.length === 1) return conv(e.args[0], A, X);   // (core/asm-emit.js vlExpr, #9575)
+      fail(`${where} calls '${e.name}', which a chart cannot express`);
   }
   fail(`${where} cannot be expressed in a chart (${e.op})`);
 }

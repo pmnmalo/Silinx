@@ -157,7 +157,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   an HDL state machine (1/2/3-process, VHDL or Verilog) can be converted to a chart (*Convert to
   State Machine*).
   A chart can also hold the data path of a small controller: integer generics, internal
-  registers, 2-flip-flop input synchronisers, `<<`/`>>`, and *every cycle* blocks (decision and
+  registers, 2-flip-flop input synchronisers, `<<`/`>>` (its expressions sized as Verilog's, and no value has a
+  sign: `N - 5` below 0 wraps around), and *every cycle* blocks (decision and
   output boxes evaluated on every clock cycle, in parallel with the states), e.g. the blinky
   example's `speed_ctrl.asm.json` (button synchronisers + debouncers + speed FSM + step divider).
 - **State diagrams (FSM)** (*Tools ▸ FSM State Diagram Editor…*, Add Source ▸ *Finite State Machine (FSM)*,
