@@ -1035,6 +1035,19 @@ it needs the emulation.
   of its own, `packages/silinx-pic24`, as `silinx-fpga` is (its own changelog and npm releases, importing nothing from
   `core/` or `web/`), under the MIT licence (the rest of Silinx stays AGPL-3.0-only).
 
+### The 8-bit PICs
+
+Other Microchip families follow the PIC24 (#5506), on cores of Silinx's own in the same package (MIT): the mid-range first,
+the PIC16F877A its first chip, then the enhanced mid-range, the PIC18, the dsPIC33 (the PIC24's core with the DSP engine)
+and the PIC32. picsim and gpsim were weighed and are not used: their GPL and LGPL code cannot be in an MIT package. None is
+a device of the bench yet.
+
+- **The mid-range core** (`silinx-pic24/pic16`): the 35 instructions with their cycles, the four banks, the 8-level stack,
+  the interrupts, Sleep, the resets, the configuration word, a `.hex` read. A program that overflows the stack, returns
+  with it empty, runs into erased memory or holds an opcode the family has not is warned of, each once, and goes on as
+  the device would (the opcode as a NOP). A `.hex` with no configuration word takes the erased one, said.
+- Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's.
+
 ### The general model's risks
 
 - **Licences:** Microchip's XC16 and MPLAB X are proprietary, installed by the user and never shipped; Silinx's

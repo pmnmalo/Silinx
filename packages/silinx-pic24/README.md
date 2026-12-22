@@ -97,8 +97,33 @@ const { hex, errors } = assembleProgram(source, { file: 'blink.s' });
 const node = new Pic24Node({ hex });
 ```
 
+## The mid-range PIC
+
+`silinx-pic24/pic16` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the core of Microchip's 8-bit mid-range
+family, 14-bit instruction words, as the PIC16F877A has it: an entry of its own, that loads nothing of the PIC24's.
+
+```js
+import { Pic16Cpu, parseHex } from 'silinx-pic24/pic16';
+
+const { program, config, warnings } = parseHex(hex);
+const cpu = new Pic16Cpu(program, { config });
+cpu.run(1000);                       // 1000 instruction cycles (Fosc / 4)
+```
+
+- the 35 instructions, their flags and cycles; the four banks and INDF; PCL and PCLATH; the 8-level circular stack
+  (a ninth address and a return from an empty one are said, which the device does not tell);
+- the special function registers' reset values and read-only bits, the power-on, brown-out, MCLR and watchdog resets;
+- the interrupts' logic and latency (3 cycles from the flag), Sleep and the wake-up from it;
+- the `.hex`: the program, the ID locations, the configuration word, the data EEPROM's bytes.
+
+Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's
+simulator nor a device. Two things the data sheet does not settle, as they are here: after an instruction (RETFIE too) that
+lets a waiting interrupt in, one more instruction runs before it; and the unknown values after a power-on (the RAM's, W's,
+the ports' latches') are 0. There are no peripherals yet: their registers only keep what is written to them, and the
+watchdog's time-out is the caller's (`watchdog()`).
+
 It imports nothing of Silinx and no npm package (`test/silinx-pic24-package.test.js`). Its tests are Silinx's,
-`test/pic24-*.test.js`.
+`test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`).
 
 It is published on npm (`npm install silinx-pic24`), with npm's provenance, from its own tags
 ([#5509](https://github.com/pmnmalo/Silinx/issues/5509)). A release: `node scripts/changelog-release.mjs X --package
