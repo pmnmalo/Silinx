@@ -31,6 +31,7 @@ import { pic24Contract } from './bench-sim-pic24.js';
 import { stm32Contract } from './bench-sim-stm32.js';
 import { msp430Contract } from './bench-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040 } from './bench-sim-rp2040.js';
+import { rp2040CContract } from './bench-sim-rp2040-c.js';
 import { Esp32Node, prepareEsp32 } from './bench-sim-esp32.js';
 import { Rp2350Node } from './bench-sim-rp2350.js';
 import { loadRp2350, rp2350Loaded, rp2350Contract } from './bench-sim-rp2350-emu.js';
@@ -113,15 +114,14 @@ export const NODE_KIND_LIST = [
   },
   {
     // (rp2040js on MicroPython or CircuitPython, its REPL a terminal of its own, `<id>.repl`, #5494, #5697; a Pico W's
-    // MQTT, #5500)
+    // MQTT, #5500; its C program its own firmware, no Python nor console, #9231)
     id: 'mcu:rp2040', kind: 'mcu', arch: 'rp2040', saves: 'replay', repl: true,
-    load: nodes => loadRp2040(nodes.map(n => n.runtime || 'micropython')),
+    load: nodes => loadRp2040(nodes.filter(n => n.lang !== 'c').map(n => n.runtime || 'micropython')),
     create(n, ctx) {
-      // (a C program, #9231: built, its run on rp2040js the next step)
-      if (n.lang === 'c') throw new Error(`${n.id}: a Raspberry Pi Pico's C program is not run on the bench yet (its Build makes its firmware)`);
       const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
       // (its I²C interfaces' lines held up by their cables' pull-ups, #9095)
       const pullUps = n.interfaces.filter(f => f.kind === 'i2c').flatMap(f => { const s = mcuBoard(n.board)?.i2cs?.[f.name]; return s ? [s.scl, s.sda] : []; });
+      if (n.lang === 'c') return { node: rp2040CContract({ board: n.board, program: program(n, ctx), pullUps }), terminal: null };
       const node = rp2040Contract({ board: n.board, program: program(n, ctx), runtime: n.runtime, files: program(n, ctx)?.files, network, pullUps });
       return { node, terminal: replOf({ node }) };
     },

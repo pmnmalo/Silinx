@@ -1,14 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A Raspberry Pi Pico's C program on the bench (#9231, phase 2): its language C chosen (its Properties, the devices'
-// default languages), its node's firmware the .hex its Build makes, its plan, check, memory, starter, and what is not
-// done yet (its run on the bench) refused; its Program its .uf2 with its reason. Its build itself: test/rp2040-compile.test.js.
+// default languages), its node's firmware the .hex its Build makes, its plan, check, memory, starter (its run:
+// test/system-sim-rp2040-c.test.js); its Program its .uf2 with its reason. Its build itself: test/rp2040-compile.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeSystem, mcuBoard } from '../core/bench-doc.js';
 import { processorProject, starterFiles, picoCStarter } from '../core/processor-board.js';
 import { nodeRp2040, isRp2040C, systemBuildPlan, planLines } from '../core/bench-plan.js';
 import { programRefusal, programSteps, stepLine, summaryLines, uf2Path, givenCount } from '../core/bench-program.js';
-import { createNode } from '../core/bench-kinds.js';
 import { isPythonNode } from '../core/python-build.js';
 import { memorySizes } from '../core/mcu-memory.js';
 import { setNodeProps } from '../core/bench-node.js';
@@ -84,8 +83,7 @@ test('#9231 the build plan: built by clang-arm to its .hex (not built, up to dat
   assert.deepEqual(summaryLines([{ id: 'p', status: 'given', image: 'p/build/p.uf2' }]).slice(1), ['  p: p/build/p.uf2 made, not written on its board: copy it to its RPI-RP2 drive']);
 });
 
-test('#9231 not run on the bench yet: its node refused with its reason; its memory the flash\'s 2 MB, no file system', () => {
-  assert.throws(() => createNode(node('pico', 'p'), {}), { message: 'p: a Raspberry Pi Pico\'s C program is not run on the bench yet (its Build makes its firmware)' });
+test('#9231 its memory the flash\'s 2 MB, no file system', () => {
   const m = memorySizes(node('pico', 'p'));
   assert.deepEqual([m.flash, m.fs], [{ size: 2 * 1024 * 1024, unit: 'bytes' }, null]);
   assert.deepEqual(m.ram, memorySizes({ id: 'p', kind: 'mcu', board: 'pico' }).ram);

@@ -19,6 +19,7 @@ import { SystemSim } from './bench-sim.js';
 import { lookahead } from './bench-links.js';
 import { adcPins, analogPin } from './bench-analog.js';
 import { nodePs } from './zynq-ps-clocks.js';
+import { mqttRefusal, isRp2040C } from './bench-plan.js';
 import { psPlPlan } from './bench-ps-pl.js';
 import { usbSerialPlan, usbSimNode } from './bench-usb-serial.js';
 import { nodeKind, nodeKindOf, createNode, psNodeId } from './bench-kinds.js';
@@ -109,7 +110,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
         if (r.fclk && r.fclk === clock.port) clock = { port: clock.port, period: Math.round(1e12 / r.fclkHz), hz: r.fclkHz };
       }
       fpga.push({ id: n.id, module: n.module, clock, pins: [] });
-    } else if (n.kind === 'mcu' && !n.firmware) errors.push(`${n.id}: no ${FIRMWARE_OF[mcuBoard(n.board)?.arch] ?? 'firmware: a .hex or an .elf of the project'}`);
+    } else if (n.kind === 'mcu' && !n.firmware) errors.push(`${n.id}: no ${(isRp2040C(n) ? 'firmware: a .hex of the project (its Build\'s)' : FIRMWARE_OF[mcuBoard(n.board)?.arch]) ?? 'firmware: a .hex or an .elf of the project'}`);
     else if (n.kind === 'circuit' && !n.circuit) errors.push(`${n.id}: no circuit: a .circ.json of the project`);
     else if (n.kind === 'circuit' && !circuits[n.id]) errors.push(`${n.id}: its circuit ${n.circuit} not read`);
   }
@@ -125,7 +126,8 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
     if (l.kind === 'mqtt') {
       // (an MQTT link, #5500: its messages up to the broker and down to the client, each a wire of its own, `<link>_up`
       // and `<link>_down`, at the network's latency)
-      const [c, k] = a.n.kind === 'broker' ? [b, a] : [a, b];
+      const [c, k] = a.n.kind === 'broker' ? [b, a] : [a, b], why = mqttRefusal(c.n);
+      if (why) { errors.push(why); continue; }
       wires.push({ name: `${l.id}_up`, link: l.id, kind: 'mqtt', from: `${c.n.id}.net_tx`, to: `${k.n.id}.rx_${c.n.id}` });
       wires.push({ name: `${l.id}_down`, link: l.id, kind: 'mqtt', from: `${k.n.id}.tx_${c.n.id}`, to: `${c.n.id}.net_rx` });
     } else if (l.kind === 'uart') {

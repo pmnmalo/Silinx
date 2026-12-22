@@ -57,7 +57,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
   // its run's warnings and refusals (core/bench-build.js, bench-alone.js, bench-check.js, bench-circuit.js: the tail of
   // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
-  [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?$/, (m, id, w, ext, x) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace(' or ', ' ou ')})` : ''}`],
+  [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?$/, (m, id, w, ext, x) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace("its Build's", 'o do seu Construir').replace(' or ', ' ou ')})` : ''}`],
   [/^([A-Za-z]\w*): no circuit: a \.circ\.json of the project$/, '$1: sem circuito: um .circ.json do projeto'],
   [/^([A-Za-z]\w*): its circuit (\S+) not read$/, '$1: o seu circuito $2 não lido'],
   [/^(\S+): an end unknown$/, '$1: um extremo desconhecido'],
@@ -95,8 +95,9 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^(\S+): its program is in C: no Python firmware to choose \(its Base language, in its Properties\)$/, '$1: o seu programa é em C: não há firmware Python para escolher (a sua Linguagem de base, nas suas Propriedades)'],
   [/^([A-Za-z]\w*): it is not a Raspberry Pi Pico's C program \(its board (.+), its language (.+)\)$/, '$1: não é um programa em C de um Raspberry Pi Pico (a sua placa $2, a sua linguagem $3)'],
   [/^([A-Za-z]\w*): its program is in C, but its firmware (.+) is a Python program: clear its Firmware \(Implement's Build makes its \.hex from its C\), or set its Base language to MicroPython, in its Properties$/, '$1: o seu programa é em C, mas o seu firmware $2 é um programa Python: apague o seu Firmware (o Construir de Implementar faz o seu .hex a partir do C), ou mude a sua Linguagem de base para MicroPython, nas suas Propriedades'],
-  // (a Raspberry Pi Pico's C program, #9231: built, not run on the bench yet)
-  [/^([A-Za-z]\w*): a Raspberry Pi Pico's C program is not run on the bench yet \(its Build makes its firmware\)$/, '$1: um programa em C de um Raspberry Pi Pico ainda não corre na bancada (o seu Construir faz o seu firmware)'],
+  // (a Raspberry Pi Pico's C program on the bench, #9231: core/bench-plan.js mqttRefusal, core/bench-sim-rp2040-c.js)
+  [/^([A-Za-z]\w*): its program is in C, which has no Wi-Fi in Silinx yet: its MQTT link needs its Base language to be MicroPython, in its Properties$/, '$1: o seu programa é em C, que ainda não tem Wi-Fi no Silinx: a sua ligação MQTT precisa que a sua Linguagem de base seja MicroPython, nas suas Propriedades'],
+  [/^([A-Za-z]\w*): (UART\d) TX: a byte written with its FIFO full, lost \(wait while UART_FR_TXFF is set\)$/, '$1: $2 TX: um byte escrito com o seu FIFO cheio, perdido (espere enquanto UART_FR_TXFF está a 1)'],
   // (its .uf2, Program's: core/bench-program.js uf2Lines, core/rp2040-compile.js rp2040HexUf2)
   [/^([A-Za-z]\w*): (\S+\.uf2) made \((\d+) blocks of 256 bytes\): Silinx does not write it on the board, you copy it there\.$/, '$1: $2 feito ($3 blocos de 256 bytes): o Silinx não o escreve na placa, é você que o copia para lá.'],
   [/^([A-Za-z]\w*): hold the board's BOOTSEL button while you plug in its USB cable, then copy (\S+) to the RPI-RP2 drive that appears: the board starts the program\.$/, '$1: mantenha premido o botão BOOTSEL da placa enquanto liga o seu cabo USB, depois copie $2 para a unidade RPI-RP2 que aparece: a placa começa o programa.'],

@@ -66,7 +66,7 @@ export function setRp2040Source(fn) { source = fn; bootrom = null; uf2s.clear();
 export const rp2040Source = (file) => source(file);
 
 /** rp2040js and the firmware (the bootrom, the .uf2 of each of `runtimes`: MicroPython's, CircuitPython's) loaded, once,
- *  before an Rp2040Node is made. */
+ *  before an Rp2040Node is made; `runtimes` []: no Python's (C programs alone, #9231: core/bench-sim-rp2040-c.js). */
 export async function loadRp2040(runtimes = ['micropython']) {
   // (a Web Worker has no import map: rp2040js where the server serves it)
   if (!lib) lib = globalThis.SILINX_RP2040JS ?? await import('rp2040js').catch(() => import('/vendor/npm/rp2040js/dist/esm/index.js'));
@@ -116,8 +116,8 @@ export class Rp2040Node {
    *  looks for them). A program in error: the node finished at once, its message logged. */
   constructor({ board = 'pico', program, runtime = 'micropython', files = [], network = false, pullUps = [] } = {}) {
     runtime = runtime || 'micropython';
-    const fw = runtimeFiles(runtime).uf2;
-    if (!lib || !bootrom || !uf2s.has(runtime)) throw new Error(`rp2040js is not loaded: await loadRp2040(['${runtime}']) first`);
+    const c = runtime === 'c', fw = c ? null : runtimeFiles(runtime).uf2;   // (a C program, #9231: no firmware but its own)
+    if (!lib || !bootrom || !(c || uf2s.has(runtime))) throw new Error(`rp2040js is not loaded: await loadRp2040([${c ? '' : `'${runtime}'`}]) first`);
     this.runtime = runtime;
     const b = mcuBoard(board);
     if (b?.arch !== 'rp2040') throw new Error(`no RP2040 board '${board}'`);
@@ -129,24 +129,14 @@ export class Rp2040Node {
     this.out = [];
     this.queue = [];
     this.program = String(program?.data ?? '');
-    if (!/\.py$/i.test(String(program?.name ?? ''))) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a .py` }); }
-    const { RP2040, USBCDC, ConsoleLogger, LogLevel, GPIOPinState } = lib;
+    if (!(c ? /\.hex$/i : /\.py$/i).test(String(program?.name ?? ''))) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a ${c ? '.hex' : '.py'}` }); }
+    const { RP2040, ConsoleLogger, LogLevel, GPIOPinState } = lib;
     this.S = GPIOPinState;
     const mcu = this.mcu = new RP2040();
+    this.cycleNs = CYCLE_NS;
     mcu.logger = new ConsoleLogger(LogLevel.Error);
     mcu.loadBootrom(bootrom);
-    loadUf2(uf2s.get(runtime), mcu.flash);
-    // (its debugger, #6649: a program debugged (its breakpoints, a run that may pause it) run with its line hooks, their
-    // Python in its setup, or CircuitPython's in a module of its drive, #6722: core/micropython-debug.js)
-    const cp = runtime === 'circuitpython';
-    // (its variables watched in a Simulate run's waves, #7070: its program hooked too, its hooks writing their changes)
-    this.vars = program?.watch ? program.vars ?? [] : [];
-    this.onVar = null;
-    const watch = this.vars.map(v => v.name);
-    this.dbg = !this.finished && (program?.debug || program?.breaks?.length || watch.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], circuitpython: cp, watch, read: (a, n) => mcu.sram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => mcu.sram.set(bytes, a - SRAM) }) : null;
-    if (this.dbg) this.program = this.dbg.code;
-    // (its CIRCUITPY drive, #5697: the program as code.py)
-    if (cp && !this.finished) mcu.flash.set(driveImage({ program: { ...program, data: this.program }, files: [...(files ?? []), ...(this.dbg ? [{ name: CP_MODULE, data: this.dbg.setup }] : [])], bootOut: fw.bootOut }), DRIVE_OFFSET);
+    this.flashProgram(mcu, { program, files, fw });
     mcu.core.PC = FLASH;
     // (its BOOTSEL button released: the flash's chip select pulled high, as CircuitPython reads it at its start, #5697)
     Object.defineProperty(mcu.qspi[1], 'inputValue', { get: () => true });
@@ -154,11 +144,8 @@ export class Rp2040Node {
     mcu.adc.channelValues[4] = 876;
     this.pins = b.pins;
     this.network = !!network;
-    // (MicroPython's other files and its network's modules, written in an exec of their own before the program: its setup)
-    this.setup = runtime === 'circuitpython' ? '' : `${network ? NETWORK_SETUP : ''}${nodeFilesSetup(files ?? [], { ram: true })}`;
     this.record = null;   // (a record of its hooks' being read off its console)
-    if (this.dbg && !cp) this.setup += this.dbg.setup;
-    this.setupWhat = [network && 'its network\'s modules', files?.length && 'its files', this.dbg && 'its debugger'].filter(Boolean).join(' and ');
+    this.prepareSetup({ files });
     // (its ADC's pins' voltages, #9268: a circuit's, core/bench-analog.js; none given, its pins' levels, 0 V or 3.3 V)
     this.volts = new Map();
     this.inputs = [...this.pins, ...(network ? ['net_rx'] : []), ...adcPins({ kind: 'mcu', board: this.board.id }).map(analogPin)];
@@ -174,22 +161,7 @@ export class Rp2040Node {
     this.typing = [];   // (the bytes to type, waiting for the USB FIFO)
     this.stage = 'boot';   // boot → setup (its network's modules, #5500) → run (the program typed into its raw REPL) → banner → repl
     this.said = '';
-    const cdc = this.cdc = new USBCDC(mcu.usbCtrl);
-    if (runtime === 'circuitpython') {
-      // (its port's DTR set as a host does, to its interface: TinyUSB takes no class request to the device, which
-      // MicroPython does not wait for and CircuitPython does)
-      const { createSetupPacket, DataDirection, SetupType, SetupRecipient } = lib;
-      cdc.cdcSetControlLineState = function (value = 3, interfaceNumber = 0) {
-        this.usb.sendSetupPacket(createSetupPacket({ dataDirection: DataDirection.HostToDevice, type: SetupType.Class, recipient: SetupRecipient.Interface, bRequest: 0x22, wValue: value, wIndex: interfaceNumber, wLength: 0 }));
-        this.initialized = true;
-      };
-      this.filter = new ConsoleFilter();
-      this.output = '';
-      cdc.onSerialData = data => this.heardCp(data);
-    } else {
-      cdc.onDeviceConnected = () => { if (this.stage === 'boot' && !this.finished) this.type('\r\x03\x03\x01'); };
-      cdc.onSerialData = data => this.heard(data);
-    }
+    this.openConsole(mcu);
     // the UARTs: their TX's frames on their pins, their RX pins sampled
     this.uarts = mcu.uart.map((u, k) => {
       const s = { u, k, tx: { level: 1, end: 0, bits: [] }, decoder: null, baud: 0, frame: '' };
@@ -211,6 +183,52 @@ export class Rp2040Node {
     for (const p of this.pullUps) if (this.inVals.has(p)) mcu.gpio[gpOf(p)].setInputValue(true);
     for (const p of this.pins) if (this.inVals.get(p) != null) this.busInput(gpOf(p), 0, this.inVals.get(p));
     this.last.set('net_tx', null);
+  }
+
+  // the firmware in the flash, its program with it (a C program's its .hex: core/bench-sim-rp2040-c.js)
+  flashProgram(mcu, { program, files, fw }) {
+    const { runtime } = this;
+    loadUf2(uf2s.get(runtime), mcu.flash);
+    // (its debugger, #6649: a program debugged (its breakpoints, a run that may pause it) run with its line hooks, their
+    // Python in its setup, or CircuitPython's in a module of its drive, #6722: core/micropython-debug.js)
+    const cp = runtime === 'circuitpython';
+    // (its variables watched in a Simulate run's waves, #7070: its program hooked too, its hooks writing their changes)
+    this.vars = program?.watch ? program.vars ?? [] : [];
+    this.onVar = null;
+    const watch = this.vars.map(v => v.name);
+    this.dbg = !this.finished && (program?.debug || program?.breaks?.length || watch.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], circuitpython: cp, watch, read: (a, n) => mcu.sram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => mcu.sram.set(bytes, a - SRAM) }) : null;
+    if (this.dbg) this.program = this.dbg.code;
+    // (its CIRCUITPY drive, #5697: the program as code.py)
+    if (cp && !this.finished) mcu.flash.set(driveImage({ program: { ...program, data: this.program }, files: [...(files ?? []), ...(this.dbg ? [{ name: CP_MODULE, data: this.dbg.setup }] : [])], bootOut: fw.bootOut }), DRIVE_OFFSET);
+  }
+
+  prepareSetup({ files }) {
+    const { runtime, network } = this, cp = runtime === 'circuitpython';
+    // (MicroPython's other files and its network's modules, written in an exec of their own before the program: its setup)
+    this.setup = runtime === 'circuitpython' ? '' : `${network ? NETWORK_SETUP : ''}${nodeFilesSetup(files ?? [], { ram: true })}`;
+    if (this.dbg && !cp) this.setup += this.dbg.setup;
+    this.setupWhat = [network && 'its network\'s modules', files?.length && 'its files', this.dbg && 'its debugger'].filter(Boolean).join(' and ');
+  }
+
+  // its console: its USB serial port, its firmware's REPL
+  openConsole(mcu) {
+    const { runtime } = this, { USBCDC } = lib;
+    const cdc = this.cdc = new USBCDC(mcu.usbCtrl);
+    if (runtime === 'circuitpython') {
+      // (its port's DTR set as a host does, to its interface: TinyUSB takes no class request to the device, which
+      // MicroPython does not wait for and CircuitPython does)
+      const { createSetupPacket, DataDirection, SetupType, SetupRecipient } = lib;
+      cdc.cdcSetControlLineState = function (value = 3, interfaceNumber = 0) {
+        this.usb.sendSetupPacket(createSetupPacket({ dataDirection: DataDirection.HostToDevice, type: SetupType.Class, recipient: SetupRecipient.Interface, bRequest: 0x22, wValue: value, wIndex: interfaceNumber, wLength: 0 }));
+        this.initialized = true;
+      };
+      this.filter = new ConsoleFilter();
+      this.output = '';
+      cdc.onSerialData = data => this.heardCp(data);
+    } else {
+      cdc.onDeviceConnected = () => { if (this.stage === 'boot' && !this.finished) this.type('\r\x03\x03\x01'); };
+      cdc.onSerialData = data => this.heard(data);
+    }
   }
 
   // rp2040js raises a UART's TX interrupt again as soon as it is cleared (its TX FIFO not modelled): MicroPython's
@@ -512,9 +530,9 @@ export class Rp2040Node {
     while (clock.nanos < end) {
       if (this.typing.length) this.pump();
       const hooked = at >= 0 && ram[at + AT.hook];
-      if (mcu.core.waiting) clock.tick(Math.max(CYCLE_NS, Math.min(clock.nanosToNextAlarm, end - clock.nanos)));
+      if (mcu.core.waiting) clock.tick(Math.max(this.cycleNs, Math.min(clock.nextAlarm ? clock.nanosToNextAlarm : Infinity, end - clock.nanos)));
       else if (hooked) mcu.core.executeInstruction();
-      else clock.tick(mcu.core.executeInstruction() * CYCLE_NS);
+      else clock.tick(mcu.core.executeInstruction() * this.cycleNs);
       if (at < 0) continue;
       // (its hook begun: its depth its stack's use, for CircuitPython's, which cannot say it, #6722)
       if (!hooked && ram[at + AT.hook]) this.dbg.begun(STACK_TOP - mcu.core.SP);

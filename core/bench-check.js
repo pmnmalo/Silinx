@@ -23,7 +23,7 @@ import { endsProblem } from './bench-links.js';
 import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { withNodePins } from './bench-constraints.js';
-import { nodeStm32, nodeMsp430 } from './bench-plan.js';
+import { nodeStm32, nodeMsp430, mqttRefusal } from './bench-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
 import { psMapProblems } from './zynq-ps-map.js';
 import { chipNotRun } from './bench-fpga-project.js';
@@ -358,7 +358,12 @@ function checkLinks(sys, nodes, { err, warn }, wiresOut) {
       continue;
     }
     // (an MQTT link: a client and its broker, #5500; messages, no wires)
-    if (l.kind === 'mqtt') { if ((a.at.n.kind === 'broker') === (b.at.n.kind === 'broker')) err(`${l.id}: an MQTT link joins a client and a broker`, ref); continue; }
+    if (l.kind === 'mqtt') {
+      const why = [a, b].map(x => mqttRefusal(x.at.n)).find(Boolean);
+      if ((a.at.n.kind === 'broker') === (b.at.n.kind === 'broker')) err(`${l.id}: an MQTT link joins a client and a broker`, ref);
+      else if (why) err(why, ref);
+      continue;
+    }
     const wires = l.kind === 'uart' ? uartWires(l, a, b, { err }) : l.kind === 'spi' ? spiWires(l, a, b, { err }) : l.kind === 'i2c' ? i2cWires(l, a, b, { err }) : gpioWires(l, a, b, { err });
     for (const [x, y, signal] of wires) {
       const said = [], level = { err, warn: (m, r) => { said.push(m); warn(m, r); } };

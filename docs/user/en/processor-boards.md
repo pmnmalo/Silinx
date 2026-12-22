@@ -15,7 +15,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 |---|---|---|---|---|
 | **Arduino** | Arduino Uno, Arduino Nano | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
-| **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
+| **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
 | **STM32** | Nucleo-F401RE, Blue Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
@@ -24,7 +24,9 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 The language a new board takes is yours, set once in **Device Languages…** (in the Settings menu): an Arduino's C or
 C++, a Pico's MicroPython, CircuitPython or C. A Pico's program in C (its Properties' Base language) uses `pico.h`, with the Pico
 SDK's names (`gpio_put`, `sleep_ms`, `printf` on UART0); Implement's Build makes its firmware, a `.hex`, and **Program** gives it to you
-as a `.uf2` to copy to the board ([Bench devices](bench-devices.md)); it is not yet run on the bench. A Pico W's, a Pico 2 W's and an ESP32's program uses `network` and `umqtt.simple` as on
+as a `.uf2` to copy to the board ([Bench devices](bench-devices.md)). **Try it** and
+Simulate run it on the bench, its firmware built first. Its `printf` is on UART0 at 115200 baud, not on the USB cable: to read it,
+cable the Pico's UART0 to a **Terminal** and set the baud rate of both to 115200. It has no breakpoints yet, and no Wi-Fi on the Pico W. A Pico W's, a Pico 2 W's and an ESP32's MicroPython program uses `network` and `umqtt.simple` as on
 the real board: on a bench of several devices its MQTT reaches the bench's MQTT broker.
 
 ## A project
