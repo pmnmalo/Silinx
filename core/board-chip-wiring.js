@@ -8,7 +8,7 @@
 // BOARD_ART). Isomorphic module.
 import { BOARDS } from './boards.js';
 import { chipPart, partDefOf } from './circuit-parts.js';
-import { BOARD_ART } from './circuit-boards.js';
+import { BOARD_ART, ioName } from './circuit-boards.js';
 import { boardNodeId } from './bench-circuit.js';
 import { S3_CHIPS } from './board-chip-s3.js';
 import { S6_CHIPS } from './board-chip-s6.js';
@@ -49,7 +49,7 @@ export function boardIo(d) {
     (r.pins ?? []).forEach((loc, k) => {
       if (!loc || seen.has(up(loc))) return;
       seen.add(up(loc));
-      out.push({ loc: up(loc), name: `${r.name.toUpperCase()}${r.pins.length > 1 ? k : ''}`, dir: r.dir ?? 'inout', res: r.name, k });
+      out.push({ loc: up(loc), name: ioName(r, k), dir: r.dir ?? 'inout', res: r.name, k });
     });
   }
   return out;

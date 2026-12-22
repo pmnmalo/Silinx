@@ -17,16 +17,22 @@ const OWN = [
   { name: 'rx', label: 'UART RX (from the BL702)', pins: ['18'], dir: 'in', iostandard: 'LVCMOS33', group: 'UART' },
   { name: 'tx', label: 'UART TX (to the BL702)', pins: ['17'], dir: 'out', iostandard: 'LVCMOS33', group: 'UART' },
 ];
-const header = (what, pins, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verified: false, label: `${what} on the header ${pins} (a breadboard)` });
+/** A pin's I/O standard, its bank's voltage (Sipeed's pinout diagram, its wiki's Tang-Nano-9K): bank 3 at 1.8 V, its
+ *  buttons, its LEDs and J7's 79 to 86 (#9709); the others at 3.3 V. */
+export const tang9kStandard = pin => (['3', '4', '10', '11', '13', '14', '15', '16', '79', '80', '81', '82', '83', '84', '85', '86'].includes(pin) ? 'LVCMOS18' : 'LVCMOS33');
+// a resource on the header `where`: its first pin's standard, the others' where they differ (as the Tang Nano 4K's)
+const header = (what, where, pins, dir = 'out') => {
+  const iostandard = tang9kStandard(pins[0]), other = Object.fromEntries(pins.filter(p => tang9kStandard(p) !== iostandard).map(p => [p, tang9kStandard(p)]));
+  return { dir, iostandard, ...(Object.keys(other).length ? { pinIostandards: other } : {}), verified: false, pins, label: `${what} on the header ${where} (a breadboard)` };
+};
 // the examples' inputs and LEDs on J6 (its pins 36..39 are the SD card's: left out)
 const BREADBOARD = [
-  // (not after its own LED1..LED6, #8481: they are bank 3's, at 1.8 V, where the display's pins on J7 drive at 3.3 V, and
-  // gowin_pack takes one output standard per bank)
-  { ...header('LEDs LD0..LD7 (active high)', 'J6', 'out'), name: 'led', place: 'J6', pins: ['25', '26', '27', '28', '29', '30', '33', '34'], group: 'LEDs', extra: { activeHigh: true } },
-  { ...header('Switches SW0..SW7', 'J6', 'in'), name: 'sw', pins: ['40', '35', '41', '42', '51', '53', '54', '55'], group: 'Switches' },
+  // (not after its own LED1..LED6, #8481: active low, on the board, where these are active high on the header)
+  { ...header('LEDs LD0..LD7 (active high)', 'J6', ['25', '26', '27', '28', '29', '30', '33', '34']), name: 'led', place: 'J6', group: 'LEDs', extra: { activeHigh: true } },
+  { ...header('Switches SW0..SW7', 'J6', ['40', '35', '41', '42', '51', '53', '54', '55'], 'in'), name: 'sw', group: 'Switches' },
   // (its own S1 and S2 BTN0 and BTN1, #8479: a top with BTN_LOW, btn the board's buttons first, in the header's first
   // pins' place, then the header's, all at their level; a top without it the header's, active high)
-  { ...header('Push buttons BTN0..BTN3 (active high; with BTN_LOW: BTN0, BTN1 S1, S2, all active low)', 'J6', 'in'), name: 'btn', first: 'btn_n', pins: ['56', '57', '68', '69'], group: 'Buttons', extra: { activeHigh: true } },
+  { ...header('Push buttons BTN0..BTN3 (active high; with BTN_LOW: BTN0, BTN1 S1, S2, all active low)', 'J6', ['56', '57', '68', '69'], 'in'), name: 'btn', first: 'btn_n', group: 'Buttons', extra: { activeHigh: true } },
 ];
 const BOARD = {
   vendor: 'Sipeed', device,
@@ -44,9 +50,9 @@ export const TANGNANO9K_BOARDS = [
     id: 'tangnano9k', name: 'Sipeed Tang Nano 9K', ...BOARD,
     resources: [
       ...OWN, ...BREADBOARD,
-      { ...header('7-segment cathodes CA..CG (active low)', 'J7'), name: 'seg', pins: ['63', '86', '85', '84', '83', '82', '81'], group: '7-segment', extra: { activeLow: true } },
-      { ...header('7-segment decimal point (active low)', 'J7'), name: 'dp', pins: ['80'], group: '7-segment', extra: { activeLow: true } },
-      { ...header('7-segment anodes AN0..AN3 (active low)', 'J7'), name: 'an', pins: ['79', '77', '76', '75'], group: '7-segment', extra: { activeLow: true } },
+      { ...header('7-segment cathodes CA..CG (active low)', 'J7', ['63', '86', '85', '84', '83', '82', '81']), name: 'seg', group: '7-segment', extra: { activeLow: true } },
+      { ...header('7-segment decimal point (active low)', 'J7', ['80']), name: 'dp', group: '7-segment', extra: { activeLow: true } },
+      { ...header('7-segment anodes AN0..AN3 (active low)', 'J7', ['79', '77', '76', '75']), name: 'an', group: '7-segment', extra: { activeLow: true } },
     ],
   },
   {
@@ -54,11 +60,11 @@ export const TANGNANO9K_BOARDS = [
     id: 'tangnano9k-vga', name: 'Sipeed Tang Nano 9K + VGA', ...BOARD,
     resources: [
       ...OWN, ...BREADBOARD,
-      { ...header('VGA red R0..R2', 'J7'), name: 'vga_red', pins: ['63', '86', '85'], group: 'VGA' },
-      { ...header('VGA green G0..G2', 'J7'), name: 'vga_green', pins: ['84', '83', '82'], group: 'VGA' },
-      { ...header('VGA blue B0..B1', 'J7'), name: 'vga_blue', pins: ['81', '80'], group: 'VGA' },
-      { ...header('VGA HSYNC', 'J7'), name: 'vga_hsync', pins: ['79'], group: 'VGA' },
-      { ...header('VGA VSYNC', 'J7'), name: 'vga_vsync', pins: ['77'], group: 'VGA' },
+      { ...header('VGA red R0..R2', 'J7', ['63', '86', '85']), name: 'vga_red', group: 'VGA' },
+      { ...header('VGA green G0..G2', 'J7', ['84', '83', '82']), name: 'vga_green', group: 'VGA' },
+      { ...header('VGA blue B0..B1', 'J7', ['81', '80']), name: 'vga_blue', group: 'VGA' },
+      { ...header('VGA HSYNC', 'J7', ['79']), name: 'vga_hsync', group: 'VGA' },
+      { ...header('VGA VSYNC', 'J7', ['77']), name: 'vga_vsync', group: 'VGA' },
     ],
   },
 ];

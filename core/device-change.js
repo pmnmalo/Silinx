@@ -11,7 +11,7 @@
 // board (nexys2), as Design Properties renames a single device's folder (#7410). The interface's (web/js/device-change-ui.js)
 // and the MCP server's change_device (server/mcp-device-change.js); one set of messages. Isomorphic module.
 import { BOARD_PARTS } from './circuit-boards.js';
-import { partDef, partDefOf, partPins, chipType } from './circuit-parts.js';
+import { partDef, partDefOf, partPins, chipType, withPinout } from './circuit-parts.js';
 import { LANGUAGE_FIELDS, fieldsLanguage, languageFields, languageName } from './preferred-language.js';
 import { mcuBoard } from './bench-doc.js';
 import { resolveBoard } from './devices.js';
@@ -183,8 +183,8 @@ export function changedBenchPart(m, id, target, { lang = null, wasLang = null } 
   if (same && to === was) return { error: `${name} is a ${t.part.title}${t.variant ? ` (${t.variant})` : ''} in ${languageName(was)} already` };
   const f = same ? { interfaces: old.interfaces ?? [], moved: [], removed: [], connectors: new Map() } : remapInterfaces(old.interfaces ?? [], from, t.board?.id);
   const keep = Object.fromEntries(Object.entries(old).filter(([k]) => !['type', 'variant', 'interfaces', 'constraints', ...(to !== was ? LANGUAGE_FIELDS : [])].includes(k)));
-  const part = { ...keep, type: t.part.type, ...(t.variant ? { variant: t.variant } : {}), ...(to !== was ? langFields(to) : {}),
-    ...(old.constraints ? { constraints: constraintsFor(old.constraints, t.device) } : {}), ...(f.interfaces.length || old.interfaces ? { interfaces: f.interfaces } : {}) };
+  const part = withPinout({ ...keep, type: t.part.type, ...(t.variant ? { variant: t.variant } : {}), ...(to !== was ? langFields(to) : {}),
+    ...(old.constraints ? { constraints: constraintsFor(old.constraints, t.device) } : {}), ...(f.interfaces.length || old.interfaces ? { interfaces: f.interfaces } : {}) });
   // (the cables that reach a removed interface, removed with it)
   const ends = new Set(f.removed.map((x) => lc(`${name}.${x}`)));
   const cables = (m.cables ?? []).filter((c) => ends.has(lc(c.a)) || ends.has(lc(c.b)));

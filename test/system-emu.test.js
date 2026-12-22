@@ -108,7 +108,8 @@ test('#5909 regression: a Pico\'s and a Pico W\'s boards to emulate (none before
   const boards = emulationBoards(sys, { plan: systemPlan(sys), netlists: {} });
   const GP = [...[...Array(23).keys()], 25, 26, 27, 28].map((n) => `GP${n}`);
   assert.deepEqual(boards.map((b) => [b.id, b.kind, b.board.id, b.led]), [['pico', 'mcu', 'pico', 'GP25'], ['picow', 'mcu', 'pico-w', null], ['esp', 'mcu', 'esp32-devkitc', null]]);
-  assert.deepEqual([boards[0].outputs, boards[1].outputs], [GP, GP]);
+  // (a Pico W's GPIO25 its wireless chip's: none of its pins, #9711)
+  assert.deepEqual([boards[0].outputs, boards[1].outputs], [GP, GP.filter((p) => p !== 'GP25')]);
 });
 
 // an FPGA board's serial terminal's baud rate set through the worker (core/bench-host.js baud, #8051 phase 3a): at its
