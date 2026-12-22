@@ -4,7 +4,7 @@
 // line's fields left as they were (#8953: fields only, its state idle after a run). Each module mounted alone in the page, its window's actions recorded.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest } from './harness.js';
+import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -59,4 +59,24 @@ uiTest('#8941 SSim: Previous / Next Transition\'s refusals said in the console, 
     ['warning', 'Previous / Next Transition: select a signal in the wave window first', true],
     ['warning', 'Previous / Next Transition: no later transition of the selected signals', true]]);
   assert.deepEqual(out.msg, ['Sim Time: 2,000 ps']);
+});
+
+uiTest('#9338 SSim: Run All ends at the test bench\'s last event, its line, cursor and time the same in every run', E, async (page) => {
+  // (a clock stopped by its enable: its last event at 12.345 us, past the first run of 1 us)
+  await makeProject(env, { name: 'RunAllEnd', top: 'inv', simTop: 'tb', files: { 'xc3s250e/src/inv.v': 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n',
+    'xc3s250e/sim/tb.v': '`timescale 1ns/1ns\nmodule tb;\n  reg clk = 0, en = 1;\n  wire y;\n  inv uut(.a(clk), .y(y));\n  initial while (en) #10 clk = ~clk;\n  initial begin #12000 en = 0; #345 en = 1; end\nendmodule\n' },
+    roles: { 'xc3s250e/sim/tb.v': 'sim' } });
+  await page.openProject('RunAllEnd');
+  await page.eval(() => window.SilinxApp.runSimulation('tb'));
+  await page.waitFor(() => window.Silinx.active?.id === 'isim:tb' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 60000 });
+  for (let k = 0; k < 3; k++) {
+    const r = await page.eval(async () => {
+      const v = window.Silinx.active.view;
+      v.restart();
+      document.querySelector('.doc:not([hidden]) .isim-clear').click();
+      await v.runAll();
+      return { lines: [...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].map((d) => d.textContent).filter((t) => /stopped|WARNING|ERROR/i.test(t)), now: v.now, cursor: v.state.cursor };
+    });
+    assert.deepEqual(r, { lines: ['Simulation stopped: no more events scheduled (time 12.345 us)'], now: 12_345_000, cursor: 12_345_000 }, `run ${k + 1}`);
+  }
 });

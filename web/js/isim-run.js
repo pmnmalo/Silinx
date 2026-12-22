@@ -1,5 +1,6 @@
 // SSim's simulation control (#405: out of mountISim): the queue of commands (one given while a run goes on waits
-// for it, Break cancels the ones still waiting, #215), a run for some time in chunks that keep the page responsive,
+// for it, Break cancels the ones still waiting, #215), a run for some time in chunks that keep the page responsive
+// (their length the computer's speed, never the time a run ends at, #9338),
 // and Step; a debugger's stop ends a run (#6650: web/js/isim-debug.js, `debug()`: its breakpoints read again before a
 // run, a stopped run going on from its stop, the stop said after it). mountRun(ctx) is called by mountISim where this code was.
 import { fmtTime } from './isim.js';
@@ -57,7 +58,7 @@ export function mountRun(ctx) {
         if (stall && sim.started && !sim.heap.size && !sim.active.length && !sim.nbaQ.length) { stalled = true; break; }
         const tgt = Math.min(target, sim.now + chunk);
         const a = performance.now();
-        const r = sim.run(tgt);
+        const r = sim.run(tgt, { stall });   // (nothing left: at the last event's time, not the chunk's end, #9338)
         if (r.stopped) break;   // (a breakpoint, a step's end, Pause: #6650)
         const dt = performance.now() - a;
         if (dt < 8) chunk = Math.min(chunk * 2, 1e12); else if (dt > 25) chunk = Math.max(1, Math.floor(chunk / 3));

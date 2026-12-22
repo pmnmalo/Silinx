@@ -147,7 +147,7 @@ onLanguageChange(() => { for (const ln of document.querySelectorAll('#console-lo
 const TAGGED = /^(\s*(?:ERROR|WARNING|INFO)\s*:\s*)(.*)$/s;
 // (a process's header or result, #9178: the interface's words, whichever tool's run it is)
 const PROCESS_LINE = /^(Started : "|Process ")/;
-function appText(line) {
+export function appText(line) {
   const m = TAGGED.exec(line);
   return m ? m[1] + t(m[2]) : t(line);
 }

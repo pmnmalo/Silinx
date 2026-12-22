@@ -11,7 +11,7 @@ import { elaborate } from '/core/compile.js';
 import { severityOf } from '/core/log-severity.js';
 import { countEvent } from './analytics.js';
 import { S, closeDoc, findDoc, moduleInfo, openDoc, projectBoard, refreshSummary, setDirty } from './app.js';
-import { log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
+import { appText, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
 import { showCommandLines } from './messages.js';
 import { reloadProject } from './project.js';
 import { refreshOpenEditor, topUcfPorts, ucfPort } from './drawings.js';
@@ -356,7 +356,8 @@ async function runImplInner(mod, steps, opts, pjName) {
       countEvent(steps.includes('bitgen') ? 'bitstream' : 'implement');
     } else if (res.status === 'ok') {
       setStatus(procId, 'warn');
-      R.log(`\nScripts generated in ${S.project.name}/build (ISE not run).`, 'warn');
+      // (the vendor's toolchain that did not run, #9339: Vivado's or Quartus's, the ones with scripts to run elsewhere)
+      R.log(`\nScripts generated in ${S.project.name}/build (${quartus ? 'Intel Quartus Prime' : 'AMD Vivado'} not run).`, 'warn', { draw: appText });
     } else {
       if (!track.failed) setStatus(procId, 'err');
       R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });   // (see log: its errors are listed)

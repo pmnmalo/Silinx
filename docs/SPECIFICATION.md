@@ -1766,6 +1766,11 @@ default, #8695): set by a test bench's *Simulation Properties…* (the Simulatio
 empty space's, SSim's; its *Random seed*, *New Seed*; empty: none) and by the MCP's `set_process_properties` (`simulation: { seed }`, null: none); Simulate Behavioral Model and the MCP's
 `simulate` run with it, their first line `Random seed: N`. VHDL's `uniform` keeps its own seed variables.
 
+**Run All** (SSim's) stops where nothing is left to run: at the last event's time (#9338), the same in every run and on
+every computer (the run goes in chunks whose length follows the computer's speed; their ends are no event's); its line
+`Simulation stopped: no more events scheduled (time …)`, the cursor and the waves' end say that time. **Run for** goes on
+for the time it is given, events or not.
+
 A simulation has **plusargs** too (#9118, IEEE 1800-2017 21.6), as a simulator's command line gives them:
 `$test$plusargs("s")` is 1 when one begins with `s` (without its `+`), else 0; `$value$plusargs("NAME=%d", v)` is 1 when
 one begins with the format's text before its `%`, its rest read into `v` as `$sscanf` reads it (`%d`, `%b`, `%o`, `%h`,
