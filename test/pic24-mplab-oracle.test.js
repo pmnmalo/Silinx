@@ -8,7 +8,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 import { MNEMONICS } from '../packages/silinx-pic24/src/asm.js';
@@ -135,6 +137,19 @@ test('#5483 MDB\'s command file: the device, the simulator, the .hex, then each 
   assert.deepEqual(c.slice(-4), ['x /r1xh 0x0190', 'echo @end', 'quit', '']);
   assert.equal(c.filter((l) => l === 'stepi').length, 2);
   assert.deepEqual(mdbCommands({ hexPath: 'a.hex', steps: 0, prelude: ['Set system.disableerrormsg true'] }).split('\n').slice(0, 3), ['device PIC24FJ1024GB610', 'Set system.disableerrormsg true', 'hwtool SIM']);
+});
+
+test('#5506 the script\'s --commands: each program\'s command file and .hex written, MDB not run', (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-mplab-test-'));
+  t.after(() => fs.rmSync(work, { recursive: true, force: true }));
+  const r = spawnSync(process.execPath, [path.join(DIR, '../../../scripts/pic24-mplab-traces.mjs'), '--commands', '--work', work], { encoding: 'utf8', env: { ...process.env, CI: '' } });
+  assert.deepEqual([r.status, r.stderr], [0, '']);
+  assert.deepEqual(fs.readdirSync(work).sort(), PROGRAMS.flatMap((p) => [`${p.name}.hex`, `${p.name}.mdb.txt`]).sort());
+  for (const p of PROGRAMS) {
+    const hex = path.join(work, `${p.name}.hex`);
+    assert.equal(fs.readFileSync(hex, 'utf8'), hexOf(p.name));
+    assert.equal(fs.readFileSync(path.join(work, `${p.name}.mdb.txt`), 'utf8'), mdbCommands({ hexPath: hex.replace(/\\/g, '/'), steps: p.steps, watch: p.watch }), p.name);
+  }
 });
 
 // MDB's output of a trace's rows, as it may print an examine: an address then the words, or the words alone
