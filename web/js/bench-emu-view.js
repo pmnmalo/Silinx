@@ -25,7 +25,7 @@ import { injectStyle } from './emulator-style.js';
 import { microbitPanelViews } from './microbit-sensors.js';
 
 import { emulationBoards, pinOf } from '/core/bench-emu.js';
-import { pressHolds, pressEnd, PRESS_MS } from '/core/emulate-press.js';
+import { pressHolds, pressEnd, PRESS_MS, HOLD_MAX_MS } from '/core/emulate-press.js';
 import { runTimeText, esp32EngineText, readyText } from '/core/bench-run.js';
 import { unsaid } from '/core/bench-said.js';
 import { nextFrame, watchSeen, hiddenPref, setHiddenPref } from './when-hidden.js';
@@ -48,10 +48,8 @@ const BEHIND = 200e9;      // behind real time by more (ps): the backlog dropped
 
 // an FPGA board's button let go: when the run lets it go (from its press's board time), as the Board Emulator's
 // (core/emulate-press.js pressEnd, #8457): PRESS_MS of the user's time at a set rate (`factor` of real time, in cycles a
-// second of its clock, `period` ps), of the board's own at Max speed or real time; at most HOLD_MAX_MS at the run's
-// measured `rate` (of real time); at least a clock cycle
-const fpgaPressEnd = (period = 20000, { max, factor, rate }) => from => pressEnd({ from, period,
-  speed: max || factor === 1 ? 'real' : factor * 1e12 / period, rate: rate ? rate * 1e12 / period : 0 });
+// second of its clock, `period` ps), of the board's own at Max speed or real time; at least a clock cycle
+const fpgaPressEnd = (period, { max, factor }) => from => pressEnd({ from, period, speed: max || factor === 1 ? 'real' : factor * 1e12 / period });
 
 export function mountSystemEmulator(opts) {
   injectStyle();   // (its panels' boxes' style: an FPGA's VGA monitor, serial terminal, Watch, XADC)
@@ -67,6 +65,7 @@ export function mountSystemEmulator(opts) {
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
   const holds = pressHolds(), clock = { now: 0, busy: false };
+  let ranAt = 0;   // (since when the user's time of its run is not told to `holds` yet, #9207)
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   // (its toolbar, the Board Emulator's controls that a System has, #5613: Run / Pause, Step, Power cycle, its rate against
   // real time; its menu: what it does while hidden)
@@ -90,7 +89,7 @@ export function mountSystemEmulator(opts) {
   let next = null;
   const seen = watchSeen(opts.seen, () => {
     if (seen.held()) { next?.(); next = null; return; }
-    if (running && report) { wall0 = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; }
+    if (running && report) { wall0 = ranAt = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; }
     schedule();
   });
   function schedule() { if (!next && running && !destroyed && !seen.held()) next = nextFrame(() => { next = null; frame(); }); }
@@ -162,7 +161,8 @@ export function mountSystemEmulator(opts) {
     busy = false; clock.busy = false;
     if (destroyed) return;
     report = st.report; shown = st.boards || shown; opts.onState?.(st); clock.now = report.now; pace.done(report.now, st.ms);   // (paced by its engine's time, #8502)
-    holds.tick(clock.now, { settled: true });
+    const t = performance.now(), ms = t - ranAt; ranAt = t;
+    holds.tick(clock.now, { settled: true, ms });
     // (its processor stopped, a step's end, #6627: paused there, its panels shown)
     if (st.stopped) { pause(); D.showStop(st.stopped); return; }
     // (paused while it ran, #6254: its time and boards shown, the next Step from there, the pause said at it)
@@ -182,7 +182,7 @@ export function mountSystemEmulator(opts) {
     // (on from a stopped processor, #6627)
     if (D.stopped()) { await ready.resume({ mode: 'continue' }); D.hideStop(); }
     running = true; runBtn.textContent = '⏸ Pause';
-    wall0 = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; rate = null; slow.reset();
+    wall0 = ranAt = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; rate = null; slow.reset();
     schedule();
   }
   function pause() {
@@ -241,9 +241,10 @@ export function mountSystemEmulator(opts) {
     /** A processor board's button (its pin: the Explorer 16/32's S3, #8362), an FPGA's (`fpga`: fpgaPressEnd, #8457) pressed
      *  (on) or let go as its click does: let go, held down for PRESS_MS (#5618), then `released()`. */
     hold(node, pin, on, { released = null, fpga = false, atOnce = false } = {}) {   // (atOnce: let go now, a Shift+click's hold, #8512)
-      const key = `${node}.${pin}`, until = atOnce ? from => from : fpga ? fpgaPressEnd(ready?.inputs.plan.fpga.find(f => f.id === node)?.clock.period, { max, factor, rate }) : from => from + PRESS_MS * 1e9;
+      const key = `${node}.${pin}`, period = ready?.inputs.plan.fpga.find(f => f.id === node)?.clock.period ?? 20000;
+      const until = atOnce ? from => from : fpga ? fpgaPressEnd(period, { max, factor }) : from => from + PRESS_MS * 1e9;
       if (on) { holds.press(key, { now: clock.now, busy: !!clock.busy }); ready?.set(node, pin, 1); return; }
-      holds.release(key, { until, now: clock.now, go: () => { ready?.set(node, pin, 0); released?.(); } });
+      holds.release(key, { until, now: clock.now, ...(fpga ? { max: HOLD_MAX_MS, least: period } : {}), go: () => { ready?.set(node, pin, 0); released?.(); } });
     },
     power: (node, on) => views?.get(node)?.setPower?.(on), powered: (node) => views?.get(node)?.powered?.() ?? null, send(node, bytes) { const rb = reals.get(node); if (rb?.connected()) rb.send(bytes); else ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785; a real board's while joined, #8475)
     terminals: () => ready?.terminals ?? [], more: () => more.el, sequence: (node, steps) => ready?.sequence?.(node, steps),   // (its ⋮, When hidden: the bench's Try it bar's too, #8476; an FPGA board's levels in time: a knob's turn, #8496)

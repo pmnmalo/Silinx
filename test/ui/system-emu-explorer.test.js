@@ -114,8 +114,11 @@ uiTest('#5484 #8503 the uart-fpga-pic24 example on the bench\'s Try it: the PIC2
   await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.waitFor((a, t) => [...document.querySelectorAll(`${a} .circ-exp-lcd`)].map((r) => r.textContent).join('|') === t, [art, 'PIC24 + FPGA    |Hi from PIC24!  '], { what: 'the echo on the LCD', timeout: 60000 });
   // BTN0 on the FPGA's board: its message on the LCD's second row (its first 16 characters), LF on the LEDs (D4, D6)
-  await clickOnBoard(page, fpga, 'btn0');
+  // (held down until it is there, as the guide says of a run far slower than real time: a click is held a second of the
+  // user's time at most, #5849, which on a slow runner is less than its debouncer's 20 ms of the board's time, #9207)
+  const letGo = await clickOnBoard(page, fpga, 'btn0', { hold: true });
   await page.waitFor((a, t) => [...document.querySelectorAll(`${a} .circ-exp-lcd`)].map((r) => r.textContent).join('|') === t, [art, 'PIC24 + FPGA    |Hello from Silin'], { what: 'BTN0\'s message on the LCD', timeout: 60000 });
+  await letGo();
   await page.waitFor((i) => { const b = window.Silinx.active.circuitEditor.sim().boards()[i]; return b?.leds && Object.entries(b.leds).filter(([, v]) => v > 0.5).map(([d]) => d).join() === 'D4,D6'; }, [ids.pic], { what: 'LF on the LEDs', timeout: 30000 });
   await page.click(`${BAR} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
