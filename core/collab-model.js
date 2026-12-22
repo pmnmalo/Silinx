@@ -16,6 +16,7 @@
 //   drawingKind(path)                                   the kind of a drawing edited live (null: not one)
 //   putDrawing(doc, path, model, { base, client })      -> { renamed: Map(old id -> new id) }
 //   drawingModel(doc, path)                             -> { model, dropped: [{ coll, id }] } | null
+//   drawingClashes(path, base, mine, theirs)            what two models made from one both changed ([words])
 //   pruneDrawing(doc, path)                             the connections whose ends are gone, deleted
 //   syncDrawings(doc, files, bases)                     the project's drawings from their files (the owner's)
 //   syncDrawing(doc, path, text, bases)                 one of them
@@ -80,7 +81,7 @@ const schModel = sh => normalizeDoc(ordered(sh, SCH_KEYS));
 export { viewFields, withoutView, withView };
 const DRAWING_KINDS = Object.freeze({
   fsm: { collections: ['states', 'transitions'], refs: { transitions: { from: 'states', to: 'states' } }, setRefs: { initial: 'states' }, shape: normalizeFsm, model: normalizeFsm, ownIds: true },
-  tt: { collections: ['outputs'], refs: {}, setRefs: {}, shape: ttShape, model: ttModel, ownIds: false },
+  tt: { collections: ['outputs'], refs: {}, setRefs: {}, shape: ttShape, model: ttModel, ownIds: false, rows: 'inputs' },
   asm: { collections: ['nodes', 'edges'], refs: { edges: { from: 'nodes', to: 'nodes' } }, setRefs: { initial: 'nodes' }, shape: normalizeAsm, model: normalizeAsm, ownIds: true },
   pn: { collections: ['places', 'transitions', 'arcs'], refs: { arcs: { from: ['places', 'transitions'], to: ['places', 'transitions'] } }, setRefs: {}, shape: normalizePetri, model: normalizePetri, ownIds: true },
   sch: { collections: SCH_COLLS, refs: {}, setRefs: {}, shape: schShape, model: schModel, ownIds: true, view: VIEW_FIELDS.sch },
@@ -257,6 +258,37 @@ export function putDrawing(doc, path, model, { base = null, client = null, origi
     }
   }, origin);
   return { renamed };
+}
+
+/** What `mine` and `theirs`, two models of the drawing made from `base`, both changed, so that putDrawing would keep one
+ *  of the two only (#9374): a field (of an object, of the settings) each set to a value of its own, an object one deleted
+ *  and the other changed or connected; a truth table's rows, which its inputs make. Its words ([]: none, they merge). */
+export function drawingClashes(path, base, mine, theirs) {
+  const K = DRAWING_KINDS[drawingKind(path)];
+  const [b, m, t] = [base, mine, theirs].map(x => { const s = K.shape(x); for (const k of K.view || []) delete s[k]; return s; });
+  const out = new Set();
+  const both = (B, M, T, say) => { for (const k of new Set([...Object.keys(M), ...Object.keys(T), ...Object.keys(B)])) if (k !== 'id' && !same(M[k], T[k]) && !same(M[k], B[k]) && !same(T[k], B[k])) say(k); };
+  const settings = x => Object.fromEntries(Object.entries(x).filter(([k]) => !K.collections.includes(k)));
+  both(settings(b), settings(m), settings(t), k => out.add(k));
+  const byId = x => Object.fromEntries(K.collections.map(c => [c, new Map(arr(x[c]).map(o => [String(o.id), o]))]));
+  const B = byId(b), M = byId(m), T = byId(t);
+  for (const c of K.collections) {
+    for (const [id, o] of B[c]) {
+      const x = M[c].get(id), y = T[c].get(id);
+      if (x && y) both(o, x, y, k => out.add(`${c} ${id}: ${k}`));
+      else if ((x && !same(x, o)) || (y && !same(y, o))) out.add(`${c} ${id}`);
+    }
+    // (added by both under a name that is its id, a truth table's output: one object; another id is made its own)
+    if (!K.ownIds && !K.seqIds) for (const [id, x] of M[c]) if (!B[c].has(id) && T[c].has(id)) both({}, x, T[c].get(id), k => out.add(`${c} ${id}: ${k}`));
+  }
+  // (what one deleted named by what the other added or changed)
+  for (const [X, x, Y] of [[M, m, T], [T, t, M]]) {
+    const gone = (colls, id) => [colls].flat().some(c => B[c].has(String(id))) && ![colls].flat().some(c => Y[c].has(String(id)));
+    for (const [c, refs] of Object.entries(K.refs)) for (const [id, o] of X[c]) if (!same(o, B[c].get(id))) for (const [f, to] of Object.entries(refs)) if (gone(to, o[f])) out.add(`${c} ${id}: ${f}`);
+    for (const [f, to] of Object.entries(K.setRefs)) if (!same(x[f], b[f]) && gone(to, x[f])) out.add(f);
+  }
+  if (K.rows && !same(m[K.rows], t[K.rows]) && !same(m.outputs, b.outputs) && !same(t.outputs, b.outputs)) out.add(K.rows);
+  return [...out];
 }
 
 // the objects' order (_o: an object's place): the new ones between their neighbours; all of them numbered again

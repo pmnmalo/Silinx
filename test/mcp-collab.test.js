@@ -220,6 +220,7 @@ test('#3997 share_project promote / demote: a viewer an editor, an editor a view
   await until(async () => (await ok('follow_project', { link })).data.editor, 'Bot an editor');
   await until(async () => /Bot \(editor, through the relay\)/.test((await ok('share_project', { project: 'trafficRole', action: 'status' })).text), 'Bot an editor at the owner\'s');
   await fails('share_project', { project: 'trafficRole', action: 'promote', user: 'Bot' }, 'user: \'Bot\' is an editor already');
+  await ok('follow_project', { link, path: 'basys2/src/timer.vhd' });   // (read before it is written, #9374)
   await ok('follow_project', { link, write: { path: 'basys2/src/timer.vhd', text: `-- by Bot\n${timer}` } });
   await until(async () => (await P.readFile('trafficRole', 'basys2/src/timer.vhd')) === `-- by Bot\n${timer}`, 'Bot\'s edit on the disk', 8000);
   // demoted: the editors' link renewed, Bot's write refused
@@ -237,6 +238,7 @@ test('#3997 share_project promote / demote: a viewer an editor, an editor a view
   await until(async () => !(await ok('follow_project', { link: old })).data.editor, 'the old link read only');
   await fails('follow_project', { link: old, write: { path: 'basys2/src/timer.vhd', text: `-- by the old link\n${timer}` } }, 'write: this link follows only (an editor\'s link, …#edit=…, writes)');
   assert.equal(await P.readFile('trafficRole', 'basys2/src/timer.vhd'), `-- by Bot\n${timer}`);
+  await ok('follow_project', { link: renewed, name: 'New', path: 'basys2/src/timer.vhd' });   // (read before it is written, #9374)
   await ok('follow_project', { link: renewed, name: 'New', write: { path: 'basys2/src/timer.vhd', text: `-- by the new link\n${timer}` } });
   await until(async () => (await P.readFile('trafficRole', 'basys2/src/timer.vhd')) === `-- by the new link\n${timer}`, 'the new link\'s edit on the disk', 8000);
   for (const l of [link, old, renewed]) await ok('follow_project', { link: l, stop: true });
@@ -260,6 +262,7 @@ test('#4745 share_project renew: the editors\' link renewed; an editor in the sh
   assert.equal(r.text, `The editors' link of 'trafficRenew' was renewed: the old one no longer lets anyone edit; the editors in it now keep editing:\n${renewed}`);
   assert.equal((await ok('share_project', { project: 'trafficRenew' })).data.editLink, renewed);
   // Bot, in the share: still writes
+  await ok('follow_project', { link: old, path: 'basys2/src/timer.vhd' });   // (read before it is written, #9374)
   await ok('follow_project', { link: old, write: { path: 'basys2/src/timer.vhd', text: `-- by Bot\n${timer}` } });
   await until(async () => (await P.readFile('trafficRenew', 'basys2/src/timer.vhd')) === `-- by Bot\n${timer}`, 'Bot\'s edit on the disk', 8000);
   // (refused: a user with it, renew not shared, a share with no editors)
@@ -322,6 +325,7 @@ test('#3182 editors: share_project gives an editor\'s link; follow_project write
   assert.equal(f.data.editor, true);
   assert.ok(f.text.startsWith('Following Ana\'s project \'trafficEd\' (an editor: its text files and drawings).'), f.text);
   const timer = await P.readFile('trafficEd', 'basys2/src/timer.vhd');
+  await ok('follow_project', { link: editLink, path: 'basys2/src/timer.vhd' });   // (read before it is written, #9374)
   const w = await ok('follow_project', { link: editLink, write: { path: 'basys2/src/timer.vhd', text: `-- by Bot\n${timer}` } });
   assert.ok(w.text.includes('Wrote basys2/src/timer.vhd (merged as this participant\'s edit).'), w.text);
   await until(async () => (await P.readFile('trafficEd', 'basys2/src/timer.vhd')) === `-- by Bot\n${timer}`, 'the edit on the disk', 8000);
@@ -335,6 +339,7 @@ test('#3182 editors: share_project gives an editor\'s link; follow_project write
   const big = `-- ${'x'.repeat(FILE_MAX)}\n`;
   fs.writeFileSync(path.join(P.projectDir('trafficEd'), 'notes.txt'), big);
   const lamps = await P.readFile('trafficEd', 'basys2/src/traffic.vhd');
+  await ok('follow_project', { link: editLink, path: 'basys2/src/traffic.vhd' });   // (read before it is written, #9374)
   await ok('follow_project', { link: editLink, write: { path: 'basys2/src/traffic.vhd', text: `-- mine\n${lamps}` } });
   const ed = await followRoom({ url: relayUrl(l.base, 'follow'), room: l.room, key: l.key, owner: l.owner ?? null, sign: parseFollowLink(editLink).sign, user: { name: 'Rui' } });
   await ed.ready;
@@ -421,6 +426,7 @@ test('#3355 an editor\'s change of a trusted project: through the import gate, t
   // a change the gate refuses (a NUL byte in a text file): not written, undone, the project still trusted
   const nul = 'binary content (a NUL byte) in a text file';
   // (#4330: at the MCP client's, its own change until the owner's undo reaches it: read back with it, not shown)
+  await ok('follow_project', { link: editLink, name: 'Bot', path: 'basys2/src/timer.vhd' });   // (read before it is written, #9374)
   await fails('follow_project', { link: editLink, name: 'Bot', write: { path: 'basys2/src/timer.vhd', text: `-- \0\n${timer}` }, path: 'basys2/src/timer.vhd' }, `basys2/src/timer.vhd: not shown: ${nul}`);
   const page = await followRoom({ url: relayUrl(parseFollowLink(link).base, 'follow'), room: parseFollowLink(link).room, key: parseFollowLink(link).key, owner: parseFollowLink(link).owner ?? null, user: { name: 'Eva' } });
   await page.ready;
@@ -437,6 +443,7 @@ test('#3355 an editor\'s change of a trusted project: through the import gate, t
   assert.equal(await P.readFile('trustedEd', 'basys2/src/timer.vhd'), timer);
   assert.equal((await P.readProject('trustedEd')).trusted, undefined, 'nothing written: still trusted');
   // a change it lets through: written, the project untrusted, changed by an editor; programming the board refused
+  await ok('follow_project', { link: editLink, path: 'basys2/src/timer.vhd' });   // (read before it is written, #9374)
   await ok('follow_project', { link: editLink, write: { path: 'basys2/src/timer.vhd', text: `-- by Bot\n${timer}` } });
   await until(async () => (await P.readFile('trustedEd', 'basys2/src/timer.vhd')) === `-- by Bot\n${timer}`, 'the edit on the disk', 8000);
   const pj = await P.readProject('trustedEd');
@@ -547,8 +554,10 @@ test('#3183 the owner writes an editor\'s change atomically (a temp file renamed
   let reading = true;
   const seen = [];
   const reader = (async () => { while (reading) { for (const rel of ['basys2/src/timer.vhd', 'basys2/src/traffic.fsm.json']) seen.push([rel, fs.readFileSync(path.join(dir, rel), 'utf8')]); await new Promise((r) => setImmediate(r)); } })();
+  await ok('follow_project', { link: editLink, name: 'Bot', path: 'basys2/src/timer.vhd' });   // (read before it is written, #9374)
   await ok('follow_project', { link: editLink, name: 'Bot', write: { path: 'basys2/src/timer.vhd', text: `-- atomic\n${timer}` } });
   fsm.states[0].x += 20;
+  await ok('follow_project', { link: editLink, path: 'basys2/src/traffic.fsm.json' });   // (read before it is written, #9374)
   await ok('follow_project', { link: editLink, write: { path: 'basys2/src/traffic.fsm.json', text: JSON.stringify(fsm) } });
   await until(async () => (await P.readFile('atomicEd', 'basys2/src/timer.vhd')).startsWith('-- atomic\n'), 'the text file written', 8000);
   await until(async () => JSON.parse(await P.readFile('atomicEd', 'basys2/src/traffic.fsm.json')).states[0].x === fsm.states[0].x, 'the drawing written', 8000);
@@ -650,6 +659,7 @@ test('#3183 a schematic edited live: a page moves a symbol while the MCP client 
   assert.match(await P.readFile('gatesSch', 'basys2/src/gates.vhd'), /^-- merged live$/m);
   // (#4239) a write of another wires' style: left out, said, the owner's file keeping its own; the write's other changes merged
   const curved = { ...JSON.parse(text), wireStyle: 'curved', description: 'curved here' };
+  await ok('follow_project', { link: editLink, path: F });   // (read before it is written, #9374)
   const w = await ok('follow_project', { link: editLink, write: { path: F, text: JSON.stringify(curved) } });
   assert.ok(w.text.endsWith(`\nWrote ${F} (merged as this participant's edit).\n${F}: its wires' style (curved) left out: how each participant sees the drawing, not shared (the owner's file keeps orthogonal).`), w.text);
   await until(async () => JSON.parse(await P.readFile('gatesSch', F)).description === 'curved here', 'the description on the disk', 8000);
@@ -978,6 +988,7 @@ test('#3835 follow_project: its connection lost is made again; meanwhile connect
     assert.equal(off.data.following, true);
     assert.ok(off.text.includes('\nThe connection to the relay was lost: reconnecting (what this shows is as it was then).'), off.text);
     const timer = await P.readFile('trafficRc', 'basys2/src/timer.vhd');
+    await ok('follow_project', { link: editLink, path: 'basys2/src/timer.vhd' });   // (read before it is written, #9374)
     const w = await ok('follow_project', { link: editLink, write: { path: 'basys2/src/timer.vhd', text: `-- offline\n${timer}` } });
     assert.ok(w.text.includes('Wrote basys2/src/timer.vhd (merged as this participant\'s edit, sent once the connection is back).'), w.text);
     down = false;

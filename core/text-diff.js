@@ -4,13 +4,15 @@
 
 const lines = t => { const l = String(t ?? '').split('\n'); if (l.at(-1) === '') l.pop(); return l; };
 
-/** The edit script from a to b: [{ op: '=' | '-' | '+', text, a (its line in a, 1-based) , b (in b) }]. */
-export function diffLines(aText, bText) {
+/** The edit script from a to b: [{ op: '=' | '-' | '+', text, a (its line in a, 1-based) , b (in b) }]. `cells`: null once
+ *  the search has kept more numbers than that (two large texts with little in common, #9374). */
+export function diffLines(aText, bText, { cells = Infinity } = {}) {
   const a = lines(aText), b = lines(bText);
   const n = a.length, m = b.length, max = n + m;
   const v = new Int32Array(2 * max + 2), trace = [];
   let found = n === 0 && m === 0;
   for (let d = 0; d <= max && !found; d++) {
+    if (trace.length * v.length > cells) return null;
     trace.push(v.slice());
     for (let k = -d; k <= d; k += 2) {
       let x = k === -d || (k !== d && v[max + k - 1] < v[max + k + 1]) ? v[max + k + 1] : v[max + k - 1] + 1;

@@ -62,6 +62,7 @@ test('#5742 follow_project version: the owner\'s versions listed; an editor\'s s
   const ls = await ok('follow_project', { link: editLink, name: 'Rui', version: { action: 'list' } });
   assert.equal(plain(ls.text), "1 version(s) of the owner's, newest first:\n  1  TIME  MCP  saved by hand: as made  (+10)");   // (its bench too, #6834)
   // the editor's change, then a version of it kept, its name the author
+  await ok('follow_project', { link: editLink, path: T });   // (read before it is written, #9374)
   const w = await ok('follow_project', { link: editLink, write: { path: T, text: `-- by Rui\n${orig}` } });
   assert.ok(w.text.includes('Wrote basys2/src/timer.vhd'), w.text);
   await until(async () => (await P.readFile('vlive', T)) === `-- by Rui\n${orig}`, 'the edit on the disk');

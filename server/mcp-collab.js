@@ -20,13 +20,15 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
-import { projectDoc, publishProject, sharedPath, docProject, docFile, gatedDocFile, watchDoc, editFile, gateEdit } from '../core/collab-doc.js';
+import { projectDoc, publishProject, sharedPath, docProject, docFile, gatedDocFile, watchDoc, gateEdit } from '../core/collab-doc.js';
 import { isTrusted, markEditedByEditor } from '../core/trust.js';
 import { applyEdits, sourceChange, setDescription, editQueue } from '../core/collab-files.js';
 import { relayConfig } from './toolchain.js';
 import { liveRelay } from './mcp-relay.js';
 import { SITE_URL } from '../core/design-link.js';
-import { liveDrawing, drawingText, sameDrawing, drawingModel, drawingPathsOf, putDrawing, pruneDrawing, revertDrawing, withView, viewFields, drawingKind } from '../core/collab-model.js';
+import { writeFrom } from '../core/collab-write.js';
+import { convertedLine, sameEncoding } from '../core/file-bytes.js';
+import { liveDrawing, drawingText, sameDrawing, drawingModel, drawingPathsOf, pruneDrawing, revertDrawing, withView, viewFields, drawingKind } from '../core/collab-model.js';
 import { wireStyleOf } from '../core/wire-style.js';
 import { checkDrawing } from './mcp-check.js';
 import { shareRoom, followRoom } from '../core/collab-client.js';
@@ -58,7 +60,7 @@ const ARRIVE_MS = 15_000;
 const shares = new Map();    // project -> { session, link, server, mode, off }
 /** Whether this MCP server shares the project `name` live (#4641: rename_project refuses it then). */
 export const sharedHere = name => [...shares].some(([n, c]) => n.toLowerCase() === String(name).toLowerCase() && !c.session.closed());
-const follows = new Map();   // room:role (an editor's: its key too) -> { session, link }
+const follows = new Map();   // room:role (an editor's: its key too) -> { session, link, name, read: Map path -> its text as last given (#9374) }
 
 const WebSocketImpl = async () => globalThis.WebSocket || (await import('ws')).WebSocket;
 const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -97,7 +99,7 @@ async function readAll(name) {
   const files = {};
   for (const rel of await P.fileTree(name)) {
     if (!sharedPath(rel)) continue;
-    try { files[rel] = await fsp.readFile(P.safeJoin(P.projectDir(name), rel), 'utf8'); } catch { /* unreadable: left out */ }
+    try { files[rel] = await P.readFile(name, rel); } catch { /* unreadable: left out */ }
   }
   return { project, files };
 }
@@ -121,10 +123,18 @@ function generated(doc) {
 async function untrustShared(name) {
   if (isTrusted(await P.readProject(name))) await P.updateProject(name, markEditedByEditor);
 }
+// an editor's text written over a file of the shared project, in the encoding the file has (#9375, as the store's writes);
+// one that had to become UTF-8, said
+async function writeText(name, path, text, warn) {
+  const file = P.safeJoin(P.projectDir(name), path);
+  const { data, converted } = sameEncoding(text, await fsp.readFile(file).catch(() => null));
+  await P.writeAtomic(file, data);   // (#3183: a reader never sees it half-written)
+  if (converted) warn(convertedLine(path, converted));
+}
 function ownerWrites(name, doc, owner, warn, bases) {
   const store = {
     read: async () => ({ json: await P.readProject(name), fileTree: await P.fileTree(name) }),
-    write: (path, text) => P.writeAtomic(P.safeJoin(P.projectDir(name), path), text),   // (#3183: a reader never sees it half-written)
+    write: (path, text) => writeText(name, path, text, warn),
     remove: path => P.deleteFile(name, path, { trash: true }),
     saveJson: json => P.writeProject(name, json),
     untrust: () => untrustShared(name),
@@ -159,7 +169,7 @@ function drawingWrites(name, doc, warn, bases, queue) {
       let gated;
       try { gated = gateEdit(path, text); } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); revertDrawing(doc, path, bases); continue; }
       await untrustShared(name);
-      await P.writeAtomic(file, gated);
+      await writeText(name, path, gated, warn);
       bases.set(path, gated);
       const { syncDrawing } = await import('./drawing-sync.js');
       const s = await syncDrawing(P, name, path).catch(e => ({ messages: [`WARNING: HDL not synchronized: ${e.message}`] }));
@@ -318,7 +328,7 @@ export const COLLAB_TOOLS = [
       link: STR('The link to follow (the whole address).'),
       path: STR('A file of the project: its text as it is now.'),
       name: STR('The name the owner sees (default: "MCP agent").'),
-      write: { type: 'object', description: 'Editor\'s link only: a file\'s new text, merged as this participant\'s edit: a text file (HDL, constraints, C / C++, notes) or a .fsm, .bool, .asm, .pn or .sch .json drawing, merged per object and field (with its Check, but a table\'s and a schematic\'s).', properties: { path: STR('The file.'), text: STR('Its new text.') }, required: ['path', 'text'], additionalProperties: false },
+      write: { type: 'object', description: 'Editor\'s link only: a file\'s new text (HDL, constraints, C / C++, notes, or a .fsm, .bool, .asm, .pn or .sch .json drawing), made from your last reading of it (path): merged; refused when the others changed the same part since, or it was not read.', properties: { path: STR('The file.'), text: STR('Its new text.') }, required: ['path', 'text'], additionalProperties: false },
       source: { type: 'object', description: 'Editor\'s link only: as New Source…, Remove from Project, Delete File…, Rename…: add (path, text; no text: a file of the folder), remove (file kept), delete (into the owner\'s .trash), rename (to). Through the import gate, the project untrusted.', properties: { action: { type: 'string', enum: ['add', 'remove', 'delete', 'rename'] }, path: STR('The file\'s path in the project.'), to: STR('rename: its new path.'), text: STR('add: the new file\'s text.') }, required: ['action', 'path'], additionalProperties: false },
       settings: { type: 'object', description: 'Editor\'s link only: fields of silinx.json set, as Set as Top Module, Design Properties…, Process Properties… (top, simTop, device, board, impl, …); its id, name, origin and trust stay the owner\'s.' },
       version: { type: 'object', description: 'The owner\'s versions (list); an editor\'s link asks the owner to keep one (save, name) or restore one (restore: id, path for one file), this participant its author.', properties: { action: { type: 'string', enum: ['list', 'save', 'restore'] }, id: STR('restore: the version\'s number.'), path: STR('restore: one file only.'), name: STR('save: the version\'s name.') }, required: ['action'], additionalProperties: false },
@@ -370,12 +380,12 @@ export const COLLAB_TOOLS = [
         } catch (e) { session?.close(); throw toolError(`cannot follow: ${e.message}`); }
         // (who is in it comes right after the project: the owner awaited a little)
         for (let t = 0; t < 40 && !session.owner(); t++) await new Promise(r => setTimeout(r, 25));
-        follows.set(slot, cur = { session, link, name: cleanName(who) || 'MCP agent' });
+        follows.set(slot, cur = { session, link, name: cleanName(who) || 'MCP agent', read: new Map() });
       }
-      let wrote = null;
+      let wrote = [];
       if (write !== undefined) {
         if (!cur.session.editor) throw toolError('write: this link follows only (an editor\'s link, …#edit=…, writes)');
-        try { wrote = writeShared(cur.session.doc, String(write.path), String(write.text)); } catch (e) { throw toolError(`write: ${e.message}`); }
+        try { wrote = writeShared(cur, String(write.path), String(write.text)); } catch (e) { throw toolError(`write: ${e.message}`); }
         await cur.session.flush();
       }
       // (#4418: a source added, removed, deleted or renamed; the description's settings)
@@ -411,6 +421,7 @@ export const COLLAB_TOOLS = [
         if (g.reason) throw toolError(`${path}: not shown: ${g.reason}`);
         text = g.text;
         if (text === null) throw toolError(`'${path}' is not a file of the shared project (${fileTree.join(', ')})`);
+        cur.read.set(String(path), text);   // (what a write of it is a change of, #9374)
         if (live) check = await checkDrawing(String(path), live.model);
       }
       const lines = [
@@ -427,7 +438,7 @@ export const COLLAB_TOOLS = [
         ...simLines(cur.session.activity('sim')),
         ...tryLines(cur.session.activity('try')),
         ...changed.map(t => `${t.replace(/\.$/, '')} (merged as this participant's edit${cur.session.connected() ? '' : ', sent once the connection is back'}).`),
-        ...(write !== undefined ? [`Wrote ${write.path} (merged as this participant's edit${cur.session.connected() ? '' : ', sent once the connection is back'}).`, ...(wrote ? [wrote] : [])] : []),
+        ...(write !== undefined ? [`Wrote ${write.path} (merged as this participant's edit${cur.session.connected() ? '' : ', sent once the connection is back'}).`, ...wrote] : []),
         ...(text !== null ? [`${path}:`, text] : []),
         ...(check ? check.lines : []),
       ];
@@ -501,23 +512,22 @@ export async function sharedRun(name, { steps, ok, warnings = [], lines = [] }) 
   return s.session.publish('runs', runsActivity({ id: s.runs, status, lines: lines.map(l => [redact(l, secrets), { error: 'err', warning: 'warn' }[severityOf(l)] || '', 'impl']), summary }));
 }
 
-// an editor's write (#3182, #3183): a text file's text (core/collab-doc.js editFile), or a drawing's JSON merged
-// into its structure as this participant's edit (its new objects' ids its own), what it leaves dangling pruned; a note
-// of what it left out (its view settings, #4239), or null
-function writeShared(doc, path, text) {
-  if (!liveDrawing(path)) { editFile(doc, path, text); return null; }
-  if (!drawingModel(doc, path)) throw new Error(`${path}: not a drawing of the project that an editor can change`);
-  let m;
-  try { m = JSON.parse(text); } catch { throw new Error(`${path}: not a drawing's JSON`); }
-  if (!m || typeof m !== 'object' || Array.isArray(m)) throw new Error(`${path}: not a drawing's JSON`);
-  gateEdit(path, text);
-  putDrawing(doc, path, m, { client: doc.clientID });
-  pruneDrawing(doc, path);
+// an editor's write (#3182, #3183): a text file's text, or a drawing's JSON (its new objects' ids this participant's
+// own), what changed in it since this client last read the file (#9374: core/collab-write.js; `cur.read`), so that the
+// others' changes meanwhile are kept; its lines: those kept, the ids changed, what it left out (its view settings, #4239)
+function writeShared({ session: { doc }, read }, path, text) {
+  const { others, renamed } = writeFrom(doc, path, text, read.get(path), { client: doc.clientID });
+  const out = [];
+  if (others) out.push(`${path}: what the others changed in it since you read it is kept.`);
+  if (renamed.length) out.push(`${path}: its new objects' ids: ${renamed.map(([a, b]) => `${a} is ${b}`).join(', ')}.`);
+  if (!liveDrawing(path)) { read.set(path, text); return out; }
+  // (a drawing merged, or with ids of its own, is not the one written: read again before the next write)
+  if (others || renamed.length) { read.delete(path); out.push(`${path}: read it again (path) before you write it again.`); } else read.set(path, drawingText(path, drawingModel(doc, path).model));
   // (how it is seen, the wires' style, #4239: each participant's own, never sent; said when it differs from the file's)
-  const dflt = drawingKind(path) === 'circ' ? 'direct' : undefined;
+  const m = JSON.parse(text), dflt = drawingKind(path) === 'circ' ? 'direct' : undefined;
   const file = wireStyleOf(withView(path, {}, docFile(doc, path)), dflt);
-  if (!viewFields(path).includes('wireStyle') || !('wireStyle' in m) || wireStyleOf(m, dflt) === file) return null;
-  return `${path}: its wires' style (${m.wireStyle}) left out: how each participant sees the drawing, not shared (the owner's file keeps ${file}).`;
+  if (viewFields(path).includes('wireStyle') && 'wireStyle' in m && wireStyleOf(m, dflt) !== file) out.push(`${path}: its wires' style (${m.wireStyle}) left out: how each participant sees the drawing, not shared (the owner's file keeps ${file}).`);
+  return out;
 }
 // a text through the import gate, as gatedDocFile gives it
 function gatedText(path, text) {

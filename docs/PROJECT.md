@@ -975,6 +975,24 @@ The browser edition also compares the disk with the text the writer knew at ever
 `build/`): another one there is told and the write refused, as with an `If-Match` below; the next one, the change known, is
 made. A rename onto a file made outside meanwhile is refused.
 
+## A project edited live
+
+In a project shared live (Share Project…'s Live), the owner's files are the project; the editors' changes are merged into
+the shared document as they are made, and the owner's side writes them on its disk. Nothing of the owner's or an
+editor's goes unsaid: what cannot be merged is refused, or both are kept, and it is said.
+
+- **An assistant's write** (`follow_project`'s `write`, #9374, `core/collab-write.js`): the file's whole text, made from
+  the last reading of it (`path`). What the assistant changed since that reading is its change; what the others changed
+  meanwhile is kept, and the answer says so: a text merged by its lines, a drawing by its objects' fields. Both changed
+  the same line or field, an object that one deleted and the other changed or connected, or a file it did not read:
+  refused, with what clashes, and nothing is written. A drawing merged with the others' changes is read again before
+  its next write.
+- **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
+  typing between two of them stays.
+- **A file's encoding** (#9375): a source in Latin-1 is shared with its accents, and an editor's change is written in the
+  encoding the file has, as every write of a file is; a character Latin-1 does not have makes it UTF-8, its accents kept,
+  said in the console or `share_project`'s status.
+
 ## HTTP API (server/)
 
 All under `/api`. JSON in/out. Errors: `{ error: "message" }` with 4xx/5xx.
