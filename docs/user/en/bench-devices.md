@@ -18,8 +18,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Arduino and the `uart-fpga` example's FPGA cabled by UART), **spi-avr**, **i2c-avr** and **regs-avr** (an Arduino and
   an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the Explorer 16/32 and an FPGA),
   **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer on its bench), **adc-xadc** (a Basys 3 reading a potentiometer with its XADC, on its JXADC header), **uart-fpga-pico** (a Pico in
-  CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-fpga-microbit** (a BBC micro:bit in MicroPython), **uart-zynq** and **regs-zynq** (a Zybo Z7 alone: its
-  Cortex-A9's C program and its programmable logic, the second through a register map on AXI4-Lite), **uart-two-fpga**
+  CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-fpga-microbit** (a BBC micro:bit in MicroPython), **uart-zynq**, **gpio-zynq** and **regs-zynq** (a Zybo Z7 alone: its
+  Cortex-A9's C program and its programmable logic, the second reading a switch and driving an LED over EMIO, the third through
+  a register map on AXI4-Lite), **uart-two-fpga**
   (a Basys2 sending to a Nexys2 over a UART cable, the UART receiver and the display the project's Library modules,
   `lib/`, one file both boards list in their Modules).
 - **The bench** opens in the **Circuit editor** (`bench.circ.json`). Each board and instrument on it is a **device**,
@@ -104,6 +105,15 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Arm GNU Toolchain's `arm-none-eabi-gcc`, installed by you. **Run PS Program** loads it over JTAG (the local server's,
   through OpenOCD, installed by you), and Simulate Bench simulates both sides together, the PS's UART on a
   serial terminal.
+
+  The program reaches the board's LEDs, switches, buttons and headers, which are on the programmable logic's pins, by the PS's
+  **EMIO lines**: 64 more lines of its GPIO, 0 to 31 its bank 2 and 32 to 63 its bank 3. In the device's Properties, **+ EMIO
+  Line** puts one on a pin; the pin gives its direction (an LED's an output, a switch's an input, a header's both ways). Silinx
+  writes the logic's top that joins them to the PS, so your module needs no port for them, and a pin takes a line or
+  a port of your module, not both. In the program, a line is a bit of `DATA_2` (`0xE000A048`) or `DATA_3` (`0xE000A04C`), an
+  output once its bit is set in `DIRM_2` and `OEN_2` (`0xE000A284`, `0xE000A288`; bank 3's at `0xE000A2C4`, `0xE000A2C8`); an input
+  is read in `DATA_2_RO` (`0xE000A068`) or `DATA_3_RO` (`0xE000A06C`). The **gpio-zynq** example has LD0 follow SW0.
+  For values wider than a few bits, and registers your module sees, use a **register map** instead.
 
   ![Simulate Bench on the uart-zynq example: the Zybo Z7's PS says hello on the terminal, the UART's bytes listed](../../images/zynq.webp)
 - **Moving a module** (right-click its row ▸ **Move to ▸** another device or the bench, or **Move to Library**; or drag its

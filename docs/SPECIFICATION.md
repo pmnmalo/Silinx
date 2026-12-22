@@ -1707,6 +1707,11 @@ built by the Silinx toolchain, its Toolchain list locked, and Vivado asked for b
 (Post-Synthesis…) stays the module's own, which its test bench tests. With no map, function nor line, its module is its top, built as
 any other device alone.
 
+Silinx has no **AXI GPIO** (#9245, the maintainer's decision). Xilinx's AXI GPIO is a peripheral of the PL that gives a program
+registers whose bits are pins; the PS–PL register map already gives it registers of its own on the same bus, with the
+names, widths and accesses the design needs, joined to the module, and the EMIO lines give it single pins with no logic. A third way would add
+a block to learn and nothing a design could not do.
+
 The map is a drawing of the project (#5288, step 2): New Source ▸ Register Map; its HDL file always
 generated from it (`core/view-hdl.js`), its row in the Design pane (its **Registers** badge first); its editor a table
 (`web/js/regmap-editor.js`), its bus (its protocol, an I²C address, an AXI4-Lite base address) in its Properties panel,
@@ -3196,7 +3201,7 @@ device of the bench, its Arduino Uno (A1, labelled uno)`); a part already labell
 `renamedInBench`, said: `bench.circ.json: its boards and cables follow uno → avr`) and its folder.
 
 **The examples on a bench** (#6328's fourth step): the bench examples (uart-avr, spi-avr, i2c-avr, regs-avr,
-uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, adc-xadc, uart-zynq, regs-zynq, uart-two-fpga) hold their boards and instruments on
+uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, adc-xadc, uart-zynq, gpio-zynq, regs-zynq, uart-two-fpga) hold their boards and instruments on
 their bench (`bench.circ.json`), their cables its cables (the System document's old links' ids). `check_drawing`
 describes the cables among the bench's devices.
 
@@ -4566,7 +4571,12 @@ What it is for, and what is planned:
     Cortex-A9 of Digilent Zybo Z7" on the board's USB serial port at 115200 baud and blinks LD4. Its PS UART is cabled
     to a serial terminal. Simulate runs the PL and the PS's program (#4689): its hello reaches the terminal. On the
     board, Compile PS Program, Run PS Program and the terminal's Real Board show the hello. It teaches the Zynq's two sides, bare-metal C on its Cortex-A9.
-14. **`regs-zynq`** (#4688). A Zybo Z7 alone, its PS driving its PL through a register map on AXI4-Lite. Its PL
+14. **`gpio-zynq`** (#9245). A Zybo Z7 alone, its PS's program on its PL's pins. The program (`zybo/ps/main.c`) reads SW0
+    and drives LD0 over the PS's EMIO lines 1 and 0 (the device's `psEmio`), bits of its GPIO's bank 2; it reads the
+    switch in `DATA_2_RO`, as UG585 and Xilinx's driver do (not checked on a board, #5985). Its bench holds the board alone (#9683). Its PL (`zybo/blink.vhd`) only
+    blinks LD3. The device's Implement builds Silinx's top, `blink_zynq`; Try it has LD0 follow SW0. It teaches a
+    processor's GPIO and that a pin of the logic can be the processor's.
+15. **`regs-zynq`** (#4688). A Zybo Z7 alone, its PS driving its PL through a register map on AXI4-Lite. Its PL
     (`zybo/counter.vhd`) is a counter that steps every `period` clocks of FCLK0 while `enable` is set, with `count`
     shown on LD0–LD3. Its map (`zybo/cnt_regs.regs.json`, the device's `psMap`) holds `enable`, `period`, `count` and
     `clear` (a strobe). Its PS's program (`zybo/ps/main.c`) clears the count, sets the period to a quarter of a second
@@ -4574,7 +4584,7 @@ What it is for, and what is planned:
     top, `counter_zynq` (the PS7, its M_AXI_GP0 on the map's slave, the counter); Simulate runs both sides, the counts
     on the terminal (#4689: with a shorter period and delay, as its tests do). It teaches memory-mapped
     registers between a processor and the logic, the Zynq's way.
-15. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
+16. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
     BTN0 sends "Hello from Silinx!") and a Nexys2 (`receiver/show.vhd`: each byte received on its LEDs, the count and
     the byte on its display). The modules both use, the UART receiver and the display, are the project's Library
     modules (`lib/uart_rx.vhd`, `lib/sevenseg.vhd`), each board listing them in its modules: one file built into both.

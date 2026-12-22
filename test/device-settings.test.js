@@ -76,7 +76,7 @@ test('#7191 #7925 every project of the repository: its settings moved onto its s
   assert.ok(others >= 60, `${others} others`);
   assert.equal(kept, 0, 'every one has a bench, or gets one as it opens');
   // (a System example whose bench holds one FPGA: a single device, its bench's)
-  assert.deepEqual(differ, ['adc-pmod multi→single', 'adc-xadc multi→single']);
+  assert.deepEqual(differ, ['adc-pmod multi→single', 'adc-xadc multi→single', 'gpio-zynq multi→single']);
 });
 
 test('#7191 benchFromProject: a description with no top leaves its part\'s; the same settings, no bench written; a change, its part\'s only', () => {
