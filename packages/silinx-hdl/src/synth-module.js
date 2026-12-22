@@ -85,6 +85,9 @@ export function writeModule(ctx) {
       let head, body;
       if (p.mode === 'wait-first' && p.triggers?.length) {
         // Verilog always @(…): the event list as written
+        // (a named event's trigger is no value the logic can follow: always @* would run it at any change, #9609)
+        const named = p.triggers.find(t => t.sig?.t?.event);
+        if (named) fail(`an always block that waits for the named event '${named.sig.name}' cannot be synthesized: it belongs to a test bench`, p);
         const edges = p.triggers.filter(t => t.edge === 'pos' || t.edge === 'neg');
         if (edges.length && edges.length !== p.triggers.length) fail('an event list mixing edges and levels', p);
         head = edges.length ? `always @(${edges.map(t => `${t.edge === 'pos' ? 'posedge' : 'negedge'} ${edgeName({ sig: t.sig, bit: t.pos ?? null })}`).join(' or ')})` : 'always @*';

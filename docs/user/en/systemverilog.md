@@ -253,6 +253,9 @@ initial begin
 end
 ```
 
+An `always @(done)` runs at each trigger of the event, and not at the start of the simulation; it belongs to a test bench:
+synthesis refuses it.
+
 A producer and a consumer can pass values through a mailbox; a bounded mailbox makes the producer wait while it is
 full, and a semaphore lets one process at a time use a shared resource:
 

@@ -368,7 +368,10 @@ function elabProcess(E, it) {
   else {
     triggers = it.sens.flatMap(s => bindTrigger(PE, s.expr, s.edge, it.loc));
     const edged = triggers.some(t => t.edge !== 'any');
-    mode = E.lang === 'vhdl' ? 'sens' : (edged ? 'wait-first' : 'comb');
+    // (signals alone run once at the start, for their change from X; a named event has none, so a list with one waits,
+    // its signals too, as an event control does: IEEE 1800-2017 9.4.2, 15.5.2, #9609)
+    const named = triggers.some(t => t.sig?.t?.event);
+    mode = E.lang === 'vhdl' ? 'sens' : (edged || named ? 'wait-first' : 'comb');
   }
   // (an event control on a virtual interface's signal, #8836: a loop that waits on the one it has each time)
   if (triggers.some(t => t.dyn)) { body = { k: 'event', triggers, dyn: true, stmt: body, loc: it.loc }; triggers = []; mode = 'loop'; }

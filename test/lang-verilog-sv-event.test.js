@@ -4,7 +4,10 @@
 // assigned another or null, and wait_order, refused by name. The reference: the order and times the standard gives.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sim, diags } from './lang-util.js';
+import { sim, diags, outW } from './lang-util.js';
+import { frontEnd } from './diff-synth.js';
+import { toVerilog } from '../packages/silinx-hdl/src/synth-verilog.js';
+import { compileDesign } from '../core/compiled-sim.js';
 import { hdlCheck } from '../core/hdl-check.js';
 
 // a SystemVerilog test bench's printed lines, its warnings (none expected) checked
@@ -77,4 +80,44 @@ test('->> in a Verilog file: Check Syntax names it SystemVerilog; -> is Verilog\
   assert.deepEqual(hdlCheck({ path: 'tb.v', sources: [{ path: 'tb.v', text: tb }] }).diags.map(d => `${d.severity}: ${d.message}`),
     ["warning: SystemVerilog construct '->>' in a Verilog file: rename it .sv"]);
   assert.deepEqual(hdlCheck({ path: 'tb.v', sources: [{ path: 'tb.v', text: tb.replace(' ->> e;', '') }] }).diags, []);
+});
+
+test('always @(e): not run at the start, once for each trigger, at time 0 too (#9609)', () => {
+  assert.deepEqual(outW({ 't.v': `module tb; event a; integer n = 0;
+  always @(a) n = n + 1;
+  initial begin #5 -> a; #5 $display("%0d", n); end
+endmodule
+` }), ['1']);
+  assert.deepEqual(outW({ 't.v': `module sub; event e; initial begin #3 -> e; #4 -> e; end endmodule
+module tb; event z, never; sub u();
+  always @(z) $display("z %0t", $time);
+  always @(never) $display("never %0t", $time);
+  always @(u.e) $display("u.e %0t", $time);
+  initial -> z;
+endmodule
+` }), ['z 0', 'u.e 3', 'u.e 7']);
+});
+
+test('always @(e or s), an event and signals or edges: waits first, then each trigger and change; signals alone run at the start (#9609)', () => {
+  assert.deepEqual(outW({ 't.v': `module tb; event e; reg s = 0, c = 0;
+  always @(e or s) $display("e or s %0t", $time);
+  always @(s, e) $display("s, e %0t", $time);
+  always @(e or posedge c) $display("e or posedge c %0t", $time);
+  always @(s) $display("s %0t", $time);
+  initial begin #5 -> e; #5 s = 1; #5 c = 1; #5 c = 0; end
+endmodule
+` }), ['s 0', 'e or s 5', 's, e 5', 'e or posedge c 5', 's 10', 'e or s 10', 's, e 10', 'e or posedge c 15']);
+});
+
+test('synthesis and the compiled simulator refuse an always block that waits for a named event (#9609)', async () => {
+  const of = list => frontEnd([{ path: 't.v', lang: 'verilog', text: `module top(input clk, input d, output reg q); event e;
+  always @(posedge clk) -> e;
+  always @(${list}) q = d;
+endmodule
+` }], 'top').design;
+  const why = /an always block that waits for the named event 'e' cannot be synthesized: it belongs to a test bench/;
+  for (const list of ['e', 'd or e', 'e or posedge clk']) {
+    assert.throws(() => toVerilog(of(list)), why, list);
+    await assert.rejects(compileDesign(of(list), { run: () => assert.fail('Yosys not reached') }), why, list);
+  }
 });
