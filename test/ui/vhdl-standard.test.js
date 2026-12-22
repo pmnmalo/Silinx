@@ -43,7 +43,8 @@ async function newProject(page, l, name) {
   await setLang(page, l.lang, 'vhdl-2008');
   await page.dialogButton(l.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /\n {2}Preferred Language: VHDL-2008$/);
+  const summary = await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent);
+  assert.ok(summary.endsWith(`\n  ${l.lang} VHDL-2008`), summary);   // (in the interface's language, #9399)
   await page.dialogButton(l.finish);
   await page.waitNoDialog();
   await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelectorAll('#hier .badge').length > 3, [name], { what: 'the project' });
