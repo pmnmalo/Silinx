@@ -513,8 +513,8 @@ _m.Pin = _Rp2Pin
 _m.ADC = _Rp2ADC
 _m.I2C = _Rp2I2C
 `;
-// its console read a character at a time, sys.stdin and select.poll (a Pico 2's, #6644; a networked ESP32's, its
-// umqtt.simple's frames read from it, #9038)
+// its console read a character at a time, sys.stdin and select.poll (a Pico 2's, #6644; every ESP32's, #9643, a networked
+// one's umqtt.simple's frames read from it, #9038)
 const STDIN = `class _SilinxStdin:
     # (its console a character at a time, as a port's sys.stdin: a line typed, its end too when typed)
     def __init__(self):
@@ -566,16 +566,16 @@ class _SilinxPoll:
 _module("select", poll=_SilinxPoll, POLLIN=1, POLLOUT=4, POLLERR=8, POLLHUP=16)
 `;
 // each MicroPython port's machine beyond the ESP32's (MODULES)
-const PORTS = { esp32: '', rp2: RP2 + STDIN, microbit: microbitModules() };
+const PORTS = { esp32: STDIN, rp2: RP2 + STDIN, microbit: microbitModules() };
 
 /** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645),
  *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644, a micro:bit's microbit, #6646:
  *  core/microbit-python.js), the node's other files written on its file
  *  system (`files`, untimed, #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a
  *  time; a `while` loop's check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'); `network`: Silinx's
- *  `network` and `umqtt.simple` too, the Pico W's (#9038: core/micropython-net.js), its console's sys.stdin polled. */
+ *  `network` and `umqtt.simple` too, the Pico W's (#9038: core/micropython-net.js). */
 export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32', network = false) => [chipPython(chip ?? esp32Chip()), MODULES, PORTS[port] ?? '',
-  network && port === 'esp32' ? STDIN : '', WAITS[backend], network ? NETWORK_SETUP : '', nodeFilesSetup(files ?? [])].join('') + `_pg = {"__name__": "__main__"}
+  WAITS[backend], network ? NETWORK_SETUP : '', nodeFilesSetup(files ?? [])].join('') + `_pg = {"__name__": "__main__"}
 sys.settrace(_trace)
 try:
     exec(${JSON.stringify(timeWhileLoops(program))}, _pg)

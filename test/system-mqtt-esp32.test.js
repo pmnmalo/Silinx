@@ -41,13 +41,14 @@ async function run(sys, files, ms) {
 }
 const said = rep => rep.mqtt.broker.map(e => `${e.client} ${e.dir} ${e.type}${e.topic ? ` ${e.topic}` : ''}${e.payload != null ? ` ${e.payload}` : ''}`);
 
-test('#9038 the prelude: a networked ESP32\'s network modules and its polled sys.stdin; none without a network', () => {
+test('#9038 the prelude: a networked ESP32\'s network modules, none without a network; its polled sys.stdin once, networked or not (#9643)', () => {
   const p = esp32Prelude('print(1)', 'worker', [], null, 'esp32', true);
   assert.ok(p.includes(NETWORK_SETUP), 'network and umqtt.simple put into its sys.modules');
   assert.match(p, /class _SilinxStdin:[\s\S]*_module\("select", poll=_SilinxPoll/);
   assert.ok(p.indexOf(NETWORK_SETUP) < p.indexOf('_pg = {'), 'before the program');
   const q = esp32Prelude('print(1)');
-  assert.ok(!q.includes('_silinx_module("network"') && !q.includes('_SilinxStdin'), 'an ESP32 with no MQTT interface: no network');
+  assert.ok(!q.includes('_silinx_module("network"'), 'an ESP32 with no MQTT interface: no network');
+  assert.deepEqual([p, q].map(x => x.split('class _SilinxStdin:').length), [2, 2]);
   // (a Pico 2's behavioural port keeps its sys.stdin, once)
   assert.equal(esp32Prelude('print(1)', 'worker', [], null, 'rp2', false).split('class _SilinxStdin:').length, 2);
 });
