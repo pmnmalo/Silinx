@@ -29,21 +29,20 @@ const runs = (event_name, event) => evaluate(IF, { event_name, event, repository
 const owner = { login: OWNER, type: 'User' }, outside = { login: 'somebody', type: 'User' };
 const bots = [{ login: 'github-actions[bot]', type: 'Bot' }, { login: 'dependabot[bot]', type: 'Bot' }];
 
-test('external-reports: an issue or a pull request of somebody outside, a contributor too; not the owner\'s nor a bot\'s', () => {
-  for (const [name, key] of [['issues', 'issue'], ['pull_request_target', 'pull_request']]) {
-    const by = (user, more) => runs(name, { [key]: { number: 7, user, assignees: [], ...more } });
-    for (const author_association of ['NONE', 'FIRST_TIME_CONTRIBUTOR', 'CONTRIBUTOR', 'COLLABORATOR'])
-      assert.equal(by(outside, { author_association }), true, `${name} ${author_association}`);
-    assert.equal(by(owner), false, `${name}: the owner`);
-    assert.equal(by({ login: 'The-Owner', type: 'User' }), false, `${name}: the owner, in another case`);
-    for (const b of bots) assert.equal(by(b), false, `${name}: ${b.login}`);
-  }
+test('external-reports: an issue of somebody outside, a contributor too; not the owner\'s nor a bot\'s', () => {
+  const by = (user, more) => runs('issues', { issue: { number: 7, user, assignees: [], ...more } });
+  for (const author_association of ['NONE', 'FIRST_TIME_CONTRIBUTOR', 'CONTRIBUTOR', 'COLLABORATOR'])
+    assert.equal(by(outside, { author_association }), true, author_association);
+  assert.equal(by(owner), false, 'the owner');
+  assert.equal(by({ login: 'The-Owner', type: 'User' }), false, 'the owner, in another case');
+  for (const b of bots) assert.equal(by(b), false, b.login);
 });
 
 test('external-reports: a comment of somebody outside, only while the owner is not assigned', () => {
-  const by = (user, assignees = [], author = owner) => runs('issue_comment', { comment: { user }, issue: { number: 7, user: author, assignees } });
+  const by = (user, assignees = [], author = owner, more) => runs('issue_comment', { comment: { user }, issue: { number: 7, user: author, assignees, ...more } });
   assert.equal(by(outside), true, 'on the owner\'s issue (a session\'s)');
   assert.equal(by(outside, [], bots[0]), true, 'on a workflow\'s issue');
+  assert.equal(by(outside, [], owner, { pull_request: { url: 'x' } }), true, 'on a pull request');
   assert.equal(by(outside, [{ login: 'another' }]), true, 'assigned to another');
   assert.equal(by(outside, [{ login: 'another' }, { login: OWNER }]), false, 'assigned already');
   // the comment's author counts, not the issue's
@@ -54,7 +53,7 @@ test('external-reports: a comment of somebody outside, only while the owner is n
 test('external-reports: its events, and by hand', () => {
   const on = /\non:\n((?: {2}.*\n)+)/.exec(CODE)[1];
   assert.deepEqual([...on.matchAll(/^ {2}(\w+):\n(?: {4}types: (.*)\n)?/gm)].map(m => [m[1], m[2]]),
-    [['issues', '[opened, reopened]'], ['pull_request_target', '[opened, reopened]'], ['issue_comment', '[created]'], ['workflow_dispatch', undefined]]);
+    [['issues', '[opened, reopened]'], ['issue_comment', '[created]'], ['workflow_dispatch', undefined]]);
   assert.equal(runs('workflow_dispatch', {}), true);
 });
 
@@ -67,7 +66,7 @@ test('external-reports: the least permissions, no action, no checkout, no text o
   assert.doesNotMatch(steps[0].slice(0, steps[0].indexOf('\n        env:')), /\$\{\{/, 'no expression in the script');
   // every expression of the workflow (the condition is not one: it has no ${{ }})
   assert.deepEqual([...CODE.matchAll(/^ *(\w+): \$\{\{ (.*?) \}\}$/gm)].map(m => [m[1], m[2]]),
-    [['GH_TOKEN', 'github.token'], ['NUMBER', 'inputs.number || github.event.issue.number || github.event.pull_request.number']]);
+    [['GH_TOKEN', 'github.token'], ['NUMBER', 'inputs.number || github.event.issue.number']]);
   assert.equal(CODE.match(/\$\{\{/g).length, 2);
   // the condition reads who wrote it, never what
   assert.doesNotMatch(IF, /title|body|head|ref/);
@@ -91,7 +90,7 @@ const ASSIGN = `api repos/${OWNER}/repo/issues/12/assignees -f assignees[]=${OWN
 const LABEL = `api repos/${OWNER}/repo/issues/12/labels -f labels[]=external --silent`;
 
 test('external-reports: the script assigns, then labels; by hand it unassigns first', POSIX, () => {
-  for (const GITHUB_EVENT_NAME of ['issues', 'pull_request_target', 'issue_comment'])
+  for (const GITHUB_EVENT_NAME of ['issues', 'issue_comment'])
     assert.deepEqual(script({ GITHUB_EVENT_NAME, NUMBER: '12' }), { status: 0, out: '', calls: [ASSIGN, LABEL] });
   assert.deepEqual(script({ GITHUB_EVENT_NAME: 'workflow_dispatch', NUMBER: '12' }), { status: 0, out: '',
     calls: [`api -X DELETE repos/${OWNER}/repo/issues/12/assignees -f assignees[]=${OWNER} --silent`, ASSIGN, LABEL] });

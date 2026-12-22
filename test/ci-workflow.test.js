@@ -209,17 +209,18 @@ test('CI: WebKit and its system packages installed in a step of their own, its t
   assert.ok(job >= 25 + 15, `the job's ${job} minutes hold both steps`);
 });
 
-test('contributors from outside (#1872): the maintainer owns every file, merges and releases; a pull request template', () => {
+test('contributions from outside are issues, the collaborators alone open pull requests (#1872, #9651): the maintainer owns every file, merges and releases; a pull request template', () => {
   assert.match(read('.github/CODEOWNERS'), /^\* @pmnmalo$/m);
   const c = read('CONTRIBUTING.md');
   assert.match(c, /^## Contributing from outside$/m);
-  assert.match(c, /\*\*Fork the repository\*\*/);
+  assert.match(c, /\*\*Pull requests are opened by the project's collaborators only\*\*/);
+  assert.doesNotMatch(c, /Fork the repository|your fork/);
   assert.match(c, /\*\*The maintainer reviews, merges and releases\*\*/);
-  assert.match(c, /\*\*A pull request that changes `\.github\/`\*\*[^]*reviewed before any of its runs/);
+  assert.match(c, /\*\*A pull request that changes `\.github\/`\*\*/);
   // the rules the agents read say whose the merge is
   assert.match(read('CLAUDE.md'), /\*\*Merging is the maintainer's\*\*/);
   assert.doesNotMatch(read('CLAUDE.md'), /- \*\*Merging\*\*: when `related-tests` is green, merge it/);
-  assert.match(read('ONBOARDING.md'), /\*\*Contributing from outside\*\*[^]*leave the merge, the labels and the releases/);
+  assert.match(read('ONBOARDING.md'), /\*\*Contributions from outside\*\* are issues[^]*collaborators only/);
   // a code owner's review on main, the admin's bypass (#1888): the check green first, then --admin
   for (const f of ['CLAUDE.md', 'ONBOARDING.md']) {
     assert.match(read(f), /`gh pr checks <N> --required`[^]*`gh pr merge <N> --rebase --admin`/, f);

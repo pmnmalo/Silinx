@@ -22,4 +22,4 @@ body:
     id: more
     attributes:
       label: Anything else
-      description: Another tool that does it, a board, a picture of the idea.
+      description: Another tool that does it, a board, a picture of the idea, a change you propose (described, or a link to it).

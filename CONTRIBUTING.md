@@ -1,6 +1,8 @@
 # Contributing to Silinx
 
-Contributions are welcome: bug reports, ideas and pull requests.
+Contributions are welcome: bug reports, ideas and proposed corrections, each in an issue.
+
+## Contributing from outside
 
 - **Report a bug or propose a feature** by opening an issue on
   [GitHub](https://github.com/pmnmalo/Silinx/issues) (in the app: Settings ▸ Help & Feedback, which fills in the
@@ -8,6 +10,14 @@ Contributions are welcome: bug reports, ideas and pull requests.
   what happened (the version, from Help ▸ About, and the console's messages help). Issues are
   public: leave out personal data and code you may not share. A vulnerability is reported privately
   instead, as [SECURITY.md](SECURITY.md) says.
+- **Propose a correction** in the issue too: describe it, paste the lines, or link to where it is (a branch of
+  your copy, a gist). Say what you tested, and what you could not (ISE, a real board). A collaborator takes it from
+  there: the change, its tests and its pull request, which names your issue.
+- **Pull requests are opened by the project's collaborators only**, as the repository is set. Every
+  change goes through the project's tests, its specification and its boards, and an issue is where that work starts.
+
+## For the collaborators
+
 - **Change the code** following the project's development principles, in [CLAUDE.md](CLAUDE.md):
   - how to work: an issue for every change;
   - tests for every change, warnings included;
@@ -28,25 +38,13 @@ Contributions are welcome: bug reports, ideas and pull requests.
 
   The tests against ISE run on the project's own runner after the merge; a pull request's code never
   runs there.
-
-## Contributing from outside
-
-- **Fork the repository** and open a pull request from a branch of your fork, rebased on `main`. Contributors
-  do not get write access to the repository.
-- **The maintainer reviews, merges and releases** (#1872). GitHub asks the maintainer to approve the test
-  runs of each of your pull requests; `related-tests` must then be green. The maintainer merges it
-  (rebased, no merge commit) and makes the releases.
-- **Issues and labels:** open an issue first and say in it what you plan to do. The maintainer adds the labels.
-- **A pull request that changes `.github/`** (the workflows, the actions) is reviewed before any of its runs
-  is approved. Keep such a change in a pull request of its own, with its reason in the issue.
-- **Xilinx ISE is not needed.** The ISE checks (byte-identical bitstreams, ISE's warnings) run on the
-  project's runner after the merge, and a break becomes an issue. Say in the pull request what you could
-  not test (ISE, a real board).
-- **With Claude Code or another agent:** it reads [CLAUDE.md](CLAUDE.md); the parts of
-  [ONBOARDING.md](ONBOARDING.md) about the maintainer's own sessions, the ISE machine and talking with the maintainer do
-  not apply to you.
+- **The maintainer reviews, merges and releases** (#1872), when `related-tests` is green (rebased, no merge commit).
+- **A pull request that changes `.github/`** (the workflows, the actions) is one of its own, with its reason in the
+  issue: its diff is read before it is merged.
+- **Xilinx ISE is not needed.** The ISE checks (byte-identical bitstreams, ISE's warnings) run after the merge, and a
+  break becomes an issue. Say in the pull request what you could not test (ISE, a real board).
 
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) explains how to install and run Silinx from source, and
 [docs/README.md](docs/README.md) lists the developers' documents. By
-contributing you agree that your contribution is licensed under the project's licence (AGPL-3.0-only,
-see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
+contributing, code given in an issue included, you agree that your contribution is licensed under the
+project's licence (AGPL-3.0-only, see [LICENSE](LICENSE) and [NOTICE](NOTICE)).

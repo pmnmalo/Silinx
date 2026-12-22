@@ -45,9 +45,9 @@ npm start          # prints the address to open: http://127.0.0.1:8642/#token=�
    runners stay free for the pull requests that are ready (#4166). Pedro (or a
    session of Pedro's) merges when its check `related-tests` is green (`gh pr checks <N> --required`), with
    `gh pr merge <N> --rebase --admin` (fast-forward, no merge commits; `--admin` bypasses the code owner's
-   review `main` requires, and the check too, #1888). **Contributing from outside** (a fork, not Pedro's sessions): open the pull request and
-   leave the merge, the labels and the releases to Pedro; sections 3 and 7 are about the maintainer's own sessions
-   ([CONTRIBUTING.md](CONTRIBUTING.md#contributing-from-outside)). Run the
+   review `main` requires, and the check too, #1888). **Contributions from outside** are issues, a proposed correction
+   too: pull requests are the project's collaborators only ([CONTRIBUTING.md](CONTRIBUTING.md#contributing-from-outside), #9651),
+   and Dependabot's. Run the
    same files locally first: `node scripts/related-tests.mjs origin/main HEAD`. The release's CI, the nightly and ISE runs and the CI watcher find what slipped through.
 3. **Tests with every change**: unit tests (`test/*.test.js`) and UI tests (`test/ui/*.test.js`), in
    **every interface** (the Silinx one since the ISE style one was retired, #6331; another one by
@@ -233,8 +233,8 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
   checkout), `scheduled-changes.yml` (whether main changed since a scheduled workflow's last successful
   run) and `failure-report.yml` (a scheduled job's failure as an issue), called by the nightly, ISE and
   Quality workflows (scheduled-changes by CodeQL too).
-- **Reports from outside** (#9616): `external-reports.yml` gives an issue or a pull request opened by somebody outside
-  (neither the owner nor a bot) the label `external` and assigns it to Pedro; so does a comment from outside on one not
+- **Reports from outside** (#9616): `external-reports.yml` gives an issue opened by somebody outside (neither the owner nor a
+  bot) the label `external` and assigns it to Pedro; so does a comment from outside on an issue or a pull request not
   assigned to Pedro yet. GitHub Mobile pushes the assignment: Profile ▸ the gear ▸ Notifications (Android: Configure
   Notifications), the toggle for assignments on, and Working Hours not in the way. Later replies are not among the events
   it pushes: they reach the inbox, and the email with **email** on under "Participating" in GitHub's notification
