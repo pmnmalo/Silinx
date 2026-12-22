@@ -4,7 +4,8 @@
 // RP2040's Pico, an ESP32, a PIC24's Explorer 16/32), the Design pane's [New] and [Import] of its row, the MCP server's
 // new_source and import_source. A type is named as new_source names it. No constraints file: user constraints are made by
 // I/O Pin Planning (#5642), and Import Source takes an existing one. Isomorphic module (browser + Node).
-import { mcuBoard } from './bench-doc.js';
+import { nodeArch } from './bench-doc.js';
+import { PLACES, classOf } from './device-classes.js';
 import { sourcePlace } from './bench-layout.js';
 import { nodeBoard } from './bench-fpga-project.js';
 import { CONSTRAINTS_EXTS, constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
@@ -86,14 +87,13 @@ const DEVICE_TEXT = { bench: 'the bench', library: 'the Library', fpga: 'an FPGA
  *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24, stm32, msp430); null for a node with no sources of its own (a terminal, a
  *  circuit, a broker). */
 export function deviceKind(node) {
-  // (the bench's own modules: HDL and drawings, #7427)
-  if (node?.bench === true) return 'bench';
-  // (the Library's modules, #7428)
-  if (node?.library === true) return 'library';
+  // (a place's own modules: the bench's, #7427; the Library's, #7428)
+  const place = PLACES.find((p) => node?.[p] === true);
+  if (place) return place;
   if (node?.kind === 'fpga' || node?.kind === 'design') return node.kind;
   if (node?.kind !== 'mcu') return null;
-  const arch = mcuBoard(node.board)?.arch;
-  return Object.hasOwn(DEVICE_SOURCES, arch) ? arch : null;
+  const arch = nodeArch(node);
+  return classOf(arch) === 'mcu' ? arch : null;
 }
 
 /** The source types of the kind of device `kind` ([] for none). */

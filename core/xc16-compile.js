@@ -8,7 +8,7 @@
 // ELF object format (its default, said all the same), -T the device's linker script, which the command line always needs
 // (`<install>/support/<family>/gld/p<device>.gld`), and a heap (-Wl,--heap=<size>), which the standard C library's input
 // and output (printf) need. The free licence optimises at -O0, -O1 and -O2 (-O3, -Os and -mpa are PRO's): -O1.
-import { mcuBoard } from './bench-doc.js';
+import { nodeArch } from './bench-doc.js';
 import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { compilerMessages } from './avr-compile.js';
 
@@ -45,7 +45,7 @@ export function nodeProgram(node, files) {
 }
 
 /** Whether the node (a System's) is a PIC24's: its firmware XC16's. */
-export const isPic24 = node => mcuBoard(node?.board)?.arch === 'pic24';
+export const isPic24 = node => nodeArch(node) === 'pic24';
 
 /**
  * The commands that make the node's .hex in its build folder, from its sources copied into src/ (`units`: their paths

@@ -114,6 +114,20 @@ it is what its bench holds, any device kind on any bench.
 | Analog circuit | the circuit's drawing | behavioural, or ngspice on the local server (#5386, #5387) | the parts, wired by hand |
 | Terminal, instrument, network | — | JS models (a serial terminal, an oscilloscope, an MQTT broker) | — |
 
+**The device classes** (#7899; `core/device-classes.js`, the one registry of them). A device is of one class:
+
+| Class | Its sub-classes | Its devices |
+|---|---|---|
+| FPGA | its families: the Spartan-3E, the iCE40, the ECP5, the Artix-7… | the FPGA boards, an FPGA's own chip |
+| Microcontroller | its architectures: AVR, PIC24, RP2040, RP2350, ESP32, nRF52, STM32, MSP430 | the processor boards, their chips |
+| Co-design device | the Zynq-7000 | the Zybo Z7, the Arty Z7, a Zynq's own chip |
+
+A board or a chip names its sub-class, and so its class; a new family or architecture is a row of the registry. A
+co-design device is on the bench an FPGA node, its fabric, with its processing system beside it (#4686); what its board
+gives of it (the PS's UART) is asked of the board's description, never of its name. The DE1-SoC and the DE10-Nano are
+FPGAs: Silinx offers nothing for their processor. The bench and the Library hold sources too, but are places, not
+classes.
+
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the
 project's files by device (#5488). A module two devices share lives in the project's **Library**, `lib/` (#7428): each device

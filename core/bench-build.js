@@ -13,7 +13,7 @@
 //   sim.run(10e9); linkTraffic(sim, { frames: wireFrames(wires) });
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard, linkEnd } from './bench-doc.js';
+import { mcuBoard, nodeArch, linkEnd } from './bench-doc.js';
 import { resolveBoard } from './devices.js';
 import { SystemSim } from './bench-sim.js';
 import { lookahead } from './bench-links.js';
@@ -111,7 +111,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
       }
       fpga.push({ id: n.id, module: n.module, clock, pins: [] });
     } else if (isRp2040C(n) && !n.firmware) errors.push(`${n.id}: no firmware: a .hex of the project (its Build's)`);
-    else if (n.kind === 'mcu' && !n.firmware) errors.push(`${n.id}: no ${FIRMWARE_OF[mcuBoard(n.board)?.arch] ?? 'firmware: a .hex or an .elf of the project'}`);
+    else if (n.kind === 'mcu' && !n.firmware) errors.push(`${n.id}: no ${FIRMWARE_OF[nodeArch(n)] ?? 'firmware: a .hex or an .elf of the project'}`);
     else if (n.kind === 'circuit' && !n.circuit) errors.push(`${n.id}: no circuit: a .circ.json of the project`);
     else if (n.kind === 'circuit' && !circuits[n.id]) errors.push(`${n.id}: its circuit ${n.circuit} not read`);
   }
