@@ -19,15 +19,14 @@ import { readElf, readHex } from '../packages/silinx-cortexm/src/image.js';
 /** The stack's room the linker keeps at the SRAM's top (the program's .data and .bss below it): 2 KB. */
 const RP2040_STACK = 0x800;
 const FLASH = 0x10000000, SRAM = 0x20000000, VECTORS = FLASH + 0x100;
-/** The options of a C file and of an assembly file (clang's and gcc's): the core's, then as an STM32's. */
-const RP2040_CFLAGS = ['-O2', '-g', '-Wall', '-ffreestanding', '-ffunction-sections', '-fdata-sections', '-Isilinx', '-Isrc'];
 
-/** The chips: { id, name, core, target (clang's), cflags, libdir (clang-arm's multilib), hz (clk_sys as SystemInit sets
+/** The chips: { id, name, core, target (clang's), cflags (the core's, before an STM32's options; every line of
+ *  the C a statement of its line table's, pico.h's inline functions the line that calls them: a debugger's breakpoints), libdir (clang-arm's multilib), hz (clk_sys as SystemInit sets
  *  it), flash (the board's: the Pico's 2 MB), sram (its 264 KB, the striped banks and SCRATCH_X/Y), irqs, family (its
  *  UF2's) }. */
 export const RP2040_PARTS = {
   rp2040: {
-    id: 'rp2040', name: 'RP2040', core: 'cortex-m0plus', target: 'thumbv6m-none-eabi', cflags: ['-mcpu=cortex-m0plus', '-mthumb', '-mfloat-abi=soft'],
+    id: 'rp2040', name: 'RP2040', core: 'cortex-m0plus', target: 'thumbv6m-none-eabi', cflags: ['-mcpu=cortex-m0plus', '-mthumb', '-mfloat-abi=soft', '-gno-key-instructions'],
     libdir: '/usr/arm-none-eabi/lib/thumb/v6-m/nofp', hz: 125000000, flash: 2 * 1024 * 1024, sram: 264 * 1024, family: UF2_FAMILIES.rp2040,
     irqs: ['TIMER_IRQ_0', 'TIMER_IRQ_1', 'TIMER_IRQ_2', 'TIMER_IRQ_3', 'PWM_IRQ_WRAP', 'USBCTRL_IRQ', 'XIP_IRQ', 'PIO0_IRQ_0', 'PIO0_IRQ_1',
       'PIO1_IRQ_0', 'PIO1_IRQ_1', 'DMA_IRQ_0', 'DMA_IRQ_1', 'IO_IRQ_BANK0', 'IO_IRQ_QSPI', 'SIO_IRQ_PROC0', 'SIO_IRQ_PROC1', 'CLOCKS_IRQ',

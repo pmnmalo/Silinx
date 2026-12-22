@@ -26,7 +26,8 @@ C++, a Pico's MicroPython, CircuitPython or C. A Pico's program in C (its Proper
 SDK's names (`gpio_put`, `sleep_ms`, `printf` on UART0); Implement's Build makes its firmware, a `.hex`, and **Program** gives it to you
 as a `.uf2` to copy to the board ([Bench devices](bench-devices.md)). **Try it** and
 Simulate run it on the bench, its firmware built first. Its `printf` is on UART0 at 115200 baud, not on the USB cable: to read it,
-cable the Pico's UART0 to a **Terminal** and set the baud rate of both to 115200. It has no breakpoints yet, and no Wi-Fi on the Pico W. A Pico W's, a Pico 2 W's and an ESP32's MicroPython program uses `network` and `umqtt.simple` as on
+cable the Pico's UART0 to a **Terminal** and set the baud rate of both to 115200. Breakpoints on its lines, the steps, its registers and its global variables in the
+waves work as an STM32's ([Bench devices](bench-devices.md)). It has no Wi-Fi on the Pico W. A Pico W's, a Pico 2 W's and an ESP32's MicroPython program uses `network` and `umqtt.simple` as on
 the real board: on a bench of several devices its MQTT reaches the bench's MQTT broker.
 
 ## A project

@@ -6,7 +6,8 @@
 // buffer, left out). The adapters record their changes (core/bench-sim-avr.js, core/bench-sim-pic24.js watchVars). An
 // Arduino sketch's are its globals, from its Build's ELF (#6618: core/c-debug.js); a PIC24's C program's, from XC16's
 // (#7069: core/pic24-c-debug.js); an STM32's C program's, from its Build's ELF (#7068: core/stm32-debug.js); an MSP430's
-// C or assembly program's, from its Build's ELF (#7071: core/msp430-debug.js). Isomorphic module.
+// C or assembly program's, from its Build's ELF (#7071: core/msp430-debug.js); a Raspberry Pi Pico's C program's, from
+// its Build's ELF (#9231: core/stm32-debug.js, an ARM's as an STM32's). Isomorphic module.
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { sketchDebug, debugElfPath, elfFromText } from './c-debug.js';
 import { relInNode } from './bench-layout.js';
@@ -15,7 +16,7 @@ import { nodePic24Assembly } from './pic24-asm-program.js';
 import { isPic24, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
 import { mcuBoard } from './bench-doc.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430 } from './bench-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430, isRp2040C, nodeRp2040 } from './bench-plan.js';
 import { stm32HexDebug } from './stm32-debug.js';
 import { msp430HexDebug } from './msp430-debug.js';
 
@@ -40,9 +41,9 @@ export async function programDebug(node, files, read, hex) {
   if (!mcuBoard(node?.board) || !/\.hex$/i.test(String(node.firmware ?? '')) || typeof hex !== 'string') return null;
   let r, file;
   try {
-    // (an STM32's C, #7068: its Build's ELF, the .hex's)
-    if (isStm32(node)) {
-      const prog = nodeStm32(node, files);
+    // (an STM32's C, #7068, a Raspberry Pi Pico's, #9231: its Build's ELF, the .hex's)
+    if (isStm32(node) || isRp2040C(node)) {
+      const prog = (isStm32(node) ? nodeStm32 : nodeRp2040)(node, files);
       if (prog.error || prog.hex !== node.firmware) return null;
       const d = await stm32HexDebug(node, files, read, hex);
       return d && { ...d, vars: d.data.filter(v => v.size <= VAR_MAX) };
