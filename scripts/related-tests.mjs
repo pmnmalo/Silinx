@@ -540,6 +540,7 @@ export const REPO_WIDE = [
   'test/old-name.test.js',              // 0.5 s: the tracked files, the old name (#2624)
   'test/private-data.test.js',          // 17 s: the tracked files, no private data, secrets or Xilinx files
   'test/proto-names.test.js',           // 0.6 s: no built-ins' table with Object.prototype's names (#3560)
+  'test/release-switches.test.js',      // 0.2 s: core/, web/, server/, scripts/, bin/: no build's channel nor release switch (#9159, #9527)
   'test/repo-files.test.js',            // 0.2 s: no copy of a file, no symbolic link tracked (#1645, #1792)
   'test/safe-output.test.js',           // 0.4 s: web/js, the pages, core/ and server/: markup from a value
   'test/silinx-hdl-package.test.js',    // 0.3 s: core/'s old paths of the HDL package's modules (#1710)
