@@ -147,6 +147,49 @@ test('the module simulated, in VHDL and in Verilog: 100 MHz and 25 MHz, locked a
   }
 });
 
+// an altera_pll's outputs simulated, their rising edges and the first one's falling edge, in ps (the design's own module, in a language)
+function simOutputs(lang, code, ports, until = 1000000) {
+  const tb = `\`timescale 1ps / 1ps\nmodule tb;\n  reg clk = 0; wire lk; wire ${ports.join(', ')};\n  always #10000 clk = ~clk;\n  clkgen g (.clk_in(clk), ${ports.map(p => `.${p}(${p})`).join(', ')}, .locked(lk));\nendmodule\n`;
+  const srcs = [{ path: lang === 'vhdl' ? 'clkgen.vhd' : 'clkgen.v', lang, text: code }, { path: 'tb.v', lang: 'verilog', text: tb }];
+  const r = simulate([...primitiveSources(srcs), ...srcs], 'tb', { until });
+  assert.deepEqual([...r.lib.errors, ...r.design.diags].map(d => d.message), [], lang);
+  assert.deepEqual(r.sim.log.map(e => e.text), [], lang);
+  return ports.map(p => {
+    const { t, v } = r.design.signals.find(s => s.name.toLowerCase() === p).wave, at = x => t.filter((_, i) => String(v[i].v ?? v[i]) === x);
+    const up = at('1'), down = at('0').filter(x => x > up[0]);
+    return { first: up[0], high: down[0] - up[0], period: (up.at(-1) - up[0]) / (up.length - 1) };
+  });
+}
+
+test('#9219 25, 40 and 100 MHz from one VCO, and fractional-N\'s audio clocks, planned and simulated in VHDL and in Verilog', () => {
+  // (the lowest VCO of 300 MHz or more that is a whole multiple of the three: 400 MHz = 50 / 2 x 16)
+  const outs = f => f.map((mhz, i) => ({ port: `o${i}`, mhz }));
+  const p = planClock({ ...SPEC, outputs: outs([25, 40, 100]) });
+  assert.deepEqual([p.errors, p.vco, p.mult, p.div, p.fractional, p.outputs.map(o => [o.mhz, o.note])], [[], 400, 16, 2, false, [[25, 'VCO / 16'], [40, 'VCO / 10'], [100, 'VCO / 4']]]);
+  // (44.1 kHz's clocks, 512 and 256 times it: Quartus's VCO of 406.4256 MHz, by 18 and 36)
+  const a = planClock({ ...SPEC, outputs: outs([22.5792, 11.2896]) });
+  assert.deepEqual([a.errors, a.fractional, a.outputs.map(o => [o.mhz, o.note])], [[], true, [[22.5792, 'VCO / 18'], [11.2896, 'VCO / 36']]]);
+  for (const lang of ['vhdl', 'verilog']) for (const mhz of [[25, 40, 100], [22.5792, 11.2896]]) {
+    const got = simOutputs(lang, clockModule({ ...SPEC, lang, outputs: outs(mhz) }).code, mhz.map((_, i) => `o${i}`));
+    got.forEach((o, i) => {
+      assert.equal(o.first, 50000, `${lang} ${mhz[i]}`);   // (every output rises with the lock)
+      assert.ok(Math.abs(o.period - 1e6 / mhz[i]) < 2, `${lang} ${mhz[i]} MHz: a period of ${o.period} ps`);   // (each half cut to whole picoseconds)
+    });
+  }
+});
+
+test('#9219 an altera_pll written by hand: its phase shifts and duty cycles simulated, in VHDL and in Verilog', () => {
+  const gen = [['reference_clock_frequency', '"50.0 MHz"'], ['number_of_clocks', '3'], ['output_clock_frequency0', '"100.0 MHz"'], ['output_clock_frequency1', '"100.0 MHz"'], ['phase_shift1', '"2500 ps"'],
+    ['output_clock_frequency2', '"50.0 MHz"'], ['phase_shift2', '"5000 ps"'], ['duty_cycle2', '25']];
+  const code = {
+    verilog: `module clkgen(input clk_in, output o0, o1, o2, locked);\n  altera_pll #(${gen.map(([n, v]) => `.${n}(${v})`).join(', ')}) p (.refclk(clk_in), .rst(1'b0), .outclk({o2, o1, o0}), .locked(locked));\nendmodule\n`,
+    vhdl: `library ieee; use ieee.std_logic_1164.all;\nlibrary altera_lnsim; use altera_lnsim.altera_lnsim_components.all;\nentity clkgen is port (clk_in : in std_logic; o0, o1, o2, locked : out std_logic); end;\narchitecture a of clkgen is\n  signal c : std_logic_vector(2 downto 0);\nbegin\n`
+      + `  p : altera_pll generic map (${gen.map(([n, v]) => `${n} => ${v}`).join(', ')}) port map (refclk => clk_in, rst => '0', outclk => c, locked => locked);\n  o0 <= c(0); o1 <= c(1); o2 <= c(2);\nend;\n`,
+  };
+  for (const lang of ['vhdl', 'verilog']) assert.deepEqual(simOutputs(lang, code[lang], ['o0', 'o1', 'o2']),
+    [{ first: 50000, high: 5000, period: 10000 }, { first: 52500, high: 5000, period: 10000 }, { first: 55000, high: 5000, period: 20000 }], lang);
+});
+
 test('the module synthesized by the Silinx toolchain, in VHDL and in Verilog: the netlist keeps the altera_pll, its parameters Intel\'s names', { timeout: 120000 }, async () => {
   const top = 'module top(input clk, output reg [1:0] led);\n  wire a, b, lk;\n  clkgen g (.clk_in(clk), .clk100(a), .clk25(b), .locked(lk));\n'
     + '  reg [25:0] x = 0; reg [23:0] y = 0;\n  always @(posedge a) begin x <= x + 1; led[0] <= x[25] & lk; end\n  always @(posedge b) begin y <= y + 1; led[1] <= y[23]; end\nendmodule\n';

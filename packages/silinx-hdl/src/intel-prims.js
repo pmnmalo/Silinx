@@ -5,9 +5,9 @@
 // PLL), as gowin-prims.js's from Gowin's. No timing. Its VHDL library is Quartus's (`library altera_lnsim; use
 // altera_lnsim.altera_lnsim_components.all;`).
 //   - altera_pll: outclk(i), i < number_of_clocks, at output_clock_frequency<i> ("<decimal> MHz", the one asked, as Intel's
-//     model makes it), high half its period, from the reference's rising edge where it locks; locked after 3 of refclk's
-//     rising edges with rst low (rst high stops the outputs, low, and locked). Its phase shifts, duty cycles other than 50 %,
-//     the frequency the PLL makes (core/clocking-intel.js's plan: within Quartus's tolerance of the one asked), cascading,
+//     model makes it), high duty_cycle<i> per cent of its period, from phase_shift<i> ("<n> ps") after the reference's rising
+//     edge where it locks; locked after 3 of refclk's rising edges with rst low (rst high stops the outputs, low, and locked).
+//     The frequency the PLL makes (core/clocking-intel.js's plan: within Quartus's tolerance of the one asked), cascading,
 //     reconfiguration and the other ports not modelled.
 
 const IEEE = 'library IEEE; use IEEE.STD_LOGIC_1164.ALL;';
@@ -46,6 +46,30 @@ ${Array.from({ length: OUTS }, (_, i) => `      when ${i} => return hz_of(output
       when others => return 0;
     end case;
   end function;
+  -- a phase: "<digits> ps" (Quartus's, whole picoseconds)
+  function ps_of(s : string) return time is
+    variable n : integer := 0;
+  begin
+    for i in 1 to s'length loop
+      exit when s(i) < '0' or s(i) > '9';
+      n := n * 10 + (character'pos(s(i)) - character'pos('0'));
+    end loop;
+    return n * 1 ps;
+  end function;
+  function phase(i : integer) return time is
+  begin
+    case i is
+${Array.from({ length: OUTS }, (_, i) => `      when ${i} => return ps_of(phase_shift${i});`).join('\n')}
+      when others => return 0 ps;
+    end case;
+  end function;
+  function duty(i : integer) return integer is
+  begin
+    case i is
+${Array.from({ length: OUTS }, (_, i) => `      when ${i} => return duty_cycle${i};`).join('\n')}
+      when others => return 50;
+    end case;
+  end function;
   signal lk : boolean := false;
   signal o : std_logic_vector(number_of_clocks - 1 downto 0) := (others => '0');
 begin
@@ -61,14 +85,17 @@ begin
   outs : for i in 0 to number_of_clocks - 1 generate
     process
       constant half : time := 500 ms / freq(i);
+      constant high : time := (half * duty(i)) / 50;
+      constant shift : time := phase(i);
     begin
       o(i) <= '0';
       wait until lk;
+      if shift > 0 ps then wait for shift; end if;
       while lk loop
         o(i) <= '1';
-        wait for half;
+        wait for high;
         o(i) <= '0';
-        wait for half;
+        wait for half + half - high;
       end loop;
     end process;
   end generate;

@@ -39,16 +39,17 @@ const fields = p => ({ m: { high: half((p.m + 1) >> 1), low: half(p.m >> 1), odd
   counters: p.counters.map(c => ({ ...c, high: half(c.high), low: half(c.low), source: 0, on: 1 })) });
 
 // the wizard's PLL on the DE10-Nano, a counter on each output: the .rbf's bits, and each output's counter of the PLL
-async function build(mhz) {
-  const spec = { wizard: 'clock', version: 1, name: 'clkgen', lang: 'verilog', family: 'cyclone5', inMHz: 50, input: 'clk_in', ibufg: false, reset: '', locked: 'locked', outputs: mhz.map((f, i) => ({ port: `c${i}`, mhz: f })) };
+async function build(mhz, lang = 'verilog') {
+  const spec = { wizard: 'clock', version: 1, name: 'clkgen', lang, family: 'cyclone5', inMHz: 50, input: 'clk_in', ibufg: false, reset: '', locked: 'locked', outputs: mhz.map((f, i) => ({ port: `c${i}`, mhz: f })) };
   await clockPlanner(spec);
+  const clkgen = lang === 'vhdl' ? 'clkgen.vhd' : 'clkgen.v';
   const { dir, project } = exampleProject('blinky-fpga', MISTRAL_TARGETS.find(t => t.board === 'de10-nano'), tmp);
   fs.rmSync(path.join(dir, 'src'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'src'));
-  fs.writeFileSync(path.join(dir, 'src/clkgen.v'), clockModule(spec).code);
+  fs.writeFileSync(path.join(dir, `src/${clkgen}`), clockModule(spec).code);
   fs.writeFileSync(path.join(dir, 'src/top.v'), `module top(input clk, output [7:0] led);\n  wire locked;\n${mhz.map((_, i) => `  wire c${i}; reg [4:0] r${i} = 0; always @(posedge c${i}) r${i} <= r${i} + 1;\n`).join('')}`
     + `  clkgen u (.clk_in(clk), .locked(locked)${mhz.map((_, i) => `, .c${i}(c${i})`).join('')});\n  assign led = {${Array.from({ length: 8 }, (_, i) => (7 - i < mhz.length ? `r${7 - i}[4]` : 'locked')).join(', ')}};\nendmodule\n`);
-  project.files = ['clkgen.v', 'top.v'].map(f => ({ path: 'src/' + f, lang: 'verilog', role: 'design' }));
+  project.files = [clkgen, 'top.v'].map(f => ({ path: 'src/' + f, lang: /vhd$/.test(f) ? 'vhdl' : 'verilog', role: 'design' }));
   project.top = 'top';
   const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']);
   assert.equal(job.status, 'ok', job.lines.slice(-20).join('\n'));
@@ -89,3 +90,11 @@ test('four outputs, a division by 512 among them: each on the counter of its own
   assert.equal(new Set(built.counters).size, 4);
   check(built, plan);
 });
+
+// (phase e: the wizard's module in VHDL through the whole flow, the integer mode's three outputs and the fractional's audio clocks)
+for (const [mhz, divs] of [[[25, 40, 100], [16, 10, 4]], [[22.5792, 11.2896], [18, 36]]])
+  test(`the module in VHDL, ${mhz.join(', ')} MHz: the .rbf's PLL has the wizard's settings, each output its division`, { timeout: 300000 }, async () => {
+    const plan = solverPlan(mhz);
+    assert.deepEqual(plan.counters.map(c => c.high + c.low), divs);
+    check(await build(mhz, 'vhdl'), plan);
+  });
