@@ -163,10 +163,23 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     const save = d.save;
     d.save = null;
     let keep;
+    const asked = ed?.getValue();
     try { keep = await askKeep(path, gone, where); } finally { d.save = save; }
     if (left()) return;
     if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text; letGo(d); await keepEditors(d); return; }
     d.dirty = false;
+    // (a project shared live, #9491: what its editors wrote while the user chose is in this editor too, and written on the
+    // disk: put into the version loaded, and saved with it)
+    if (ed && !gone && ed.getValue() !== asked) {
+      const { mergeText } = await import('/core/text-merge.js');
+      if (left()) return;
+      const merged = mergeText(asked, ed.getValue(), text).text;
+      if (merged === null) log(`WARNING: ${path}: what the editors of the shared project wrote meanwhile, in the same places, is not in the version loaded from the disk.`, 'warn');
+      ed.setValue(merged ?? text);
+      setDirty(d, true, { user: false });
+      if (!own) log(`${path} reloaded: changed ${where || 'outside Silinx'}.`, 'info');
+      return;
+    }
   }
   if (gone) { if (!own) log(by ? `${path} was deleted by ${by}: closed.` : `${path} was deleted ${where || 'outside Silinx'}: closed.`, 'warn'); await closeDoc(d); return; }
   if (ed) {

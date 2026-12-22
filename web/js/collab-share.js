@@ -357,7 +357,11 @@ async function resync() {
   return publishDisk(s);
 }
 async function publishDisk(s, fresh = () => true) {
-  try { const all = await readAll(s.project); if (share === s && fresh()) { publishProject(s.doc, { ...all, owner: s.name, bases: s.bases }); s.late.synced(); } } catch { /* the next change reads it */ }
+  // (#9491: a file whose bound editor has text not saved yet: the document's, which has it, kept; what another program
+  // wrote in that file is asked about, project-watch.js reloadDoc, as in a project not shared; but one with an editor's
+  // change refused, s.refused, always the disk's: it leaves that text not saved in the owner's editor too, whose save has no gate)
+  const unsaved = () => new Set([...s.bound.keys()].filter(d => (d.dirty || d._saving) && !s.refused?.has(d.path)).map(d => d.path));
+  try { const all = await readAll(s.project); if (share === s && fresh()) { publishProject(s.doc, { ...all, owner: s.name, bases: s.bases, unsaved: unsaved() }); s.refused = null; s.late.synced(); } } catch { /* the next change reads it */ }
 }
 
 // the page's own changes of the project, into the document as they are made (the functions of api.js wrapped while
@@ -434,6 +438,7 @@ async function onEdits(s, ev) {
   };
   const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written });
   if (share !== s) return false;
+  if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p))]);   // (#9491: put back as the disk has them)
   if (r.undone.length) collabLog(`WARNING: An editor's change undone (a file of the project folder that is not shared, or the text of a file an editor does not change as text): ${r.undone.join(', ')}.`, 'warn');
   // (the page's project as the disk has it now: its Design pane, its open documents; said as an owner's change is; the
   // document from the disk again: a new drawing's structure made, the description as the owner took it)

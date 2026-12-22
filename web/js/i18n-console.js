@@ -336,6 +336,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(.+) reloaded: changed (outside Silinx|in another tab|by .+)\.$/, (m, p, w) => `${p} recarregado: alterado ${w === 'outside Silinx' ? 'fora do Silinx' : w === 'in another tab' ? 'noutro separador' : `por ${w.slice(3)}`}.`],
   [/^(.+) was deleted (outside Silinx|in another tab|by .+): closed\.$/, (m, p, w) => `${p} foi apagado ${w === 'outside Silinx' ? 'fora do Silinx' : w === 'in another tab' ? 'noutro separador' : `por ${w.slice(3)}`}: fechado.`],
   [/^(\S+): the editor's version kept, (written again|written over the disk's)\.$/, (m, p, w) => `${p}: a versão do editor mantida, ${w === 'written again' ? 'escrita de novo' : 'escrita por cima da do disco'}.`],
+  [/^(\S.*): what the editors of the shared project wrote meanwhile, in the same places, is not in the version loaded from the disk\.$/, '$1: o que os editores do projeto partilhado escreveram entretanto, nos mesmos sítios, não está na versão carregada do disco.'],
   [/^(.+) could not be saved: stopped, so as not to use the older (files?) on disk$/, (m, l, f) => `${l} não ${f === 'files' ? 'puderam' : 'pôde'} ser guardado${f === 'files' ? 's' : ''}: parado, para não usar ${f === 'files' ? 'os ficheiros mais antigos' : 'o ficheiro mais antigo'} no disco`],
   [/^the lab's progress is not saved \((\S+): ([\s\S]*)\)$/, (m, f, e) => `o progresso do laboratório não é guardado (${f}: ${t(e)})`],
   // the drawings' (web/js/drawings.js, drawings-tt.js, drawings-regs.js, symbol-doc.js, c-model.js)
