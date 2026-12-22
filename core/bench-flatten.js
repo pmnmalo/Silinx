@@ -39,22 +39,32 @@ export function circuitsByName(circuits = {}) {
   return out;
 }
 
-// whether a circuit holds a device, itself or through its sub-circuits (`seen` the circuits being looked into)
-function holdsDevices(m, byName, defOf, seen = new Set()) {
-  if (seen.has(lc(m.name))) return false;
-  const next = new Set([...seen, lc(m.name)]);
-  return (m.parts ?? []).some((p) => {
-    if (isNodePart(defOf(p.type))) return true;
-    const c = MODULE.test(String(p.type ?? '')) && byName[lc(String(p.type).slice(7))];
-    return !!c && holdsDevices(c.model, byName, defOf, next);
-  });
+// whether a circuit holds a device, itself or through its sub-circuits, each looked into once (`holding`: the circuits it is
+// inside, not looked into)
+function holdsDevices(m, byName, defOf, holding = []) {
+  const seen = new Set(holding);
+  const look = (x) => {
+    if (seen.has(lc(x.name))) return false;
+    seen.add(lc(x.name));
+    return (x.parts ?? []).some((p) => {
+      if (isNodePart(defOf(p.type))) return true;
+      const c = MODULE.test(String(p.type ?? '')) && byName[lc(String(p.type).slice(7))];
+      return !!c && look(c.model);
+    });
+  };
+  return look(m);
 }
 
-/** Whether the circuit whose module is `name` holds a device, itself or through its sub-circuits at any depth (#7772), by the
- *  project's circuits as they are now (`circuits`: { path: text or model }); null: none of them is that module's. */
-export function circuitHoldsDevices(name, circuits = {}, { defOf = benchPartDef } = {}) {
-  const byName = circuitsByName(circuits), c = byName[lc(name)];
-  return c ? holdsDevices(c.model, byName, defOf) : null;
+/** Which of the project's circuits as they are now (`circuits`: { path: text or model }) hold a device, themselves or through
+ *  their sub-circuits at any depth (#7772): a function of a module's name, true or false, null when none of them is that
+ *  module's. The circuits are read once, when it is first asked (#9695). */
+export function deviceHolders(circuits = {}, { defOf = benchPartDef } = {}) {
+  let byName = null;
+  return (name) => {
+    byName ??= circuitsByName(circuits ?? {});
+    const c = byName[lc(name)];
+    return c ? holdsDevices(c.model, byName, defOf) : null;
+  };
 }
 
 /**

@@ -116,3 +116,16 @@ test('#7772 a circuit whose devices are all in its sub-circuits: placed by edit_
   const was = read('bench.circ.json'), none = await call('edit_circuit', { project: 'rk', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:hollow', at: [0, 200] }] });
   assert.deepEqual([none.error, none.text, read('bench.circ.json') === was], [true, "edit_circuit: operation 0 (add): no part 'module:hollow' in the library (nothing written)", true]);
 });
+
+test('#9695 a chain of six circuits with no HDL file, a Pico in the first: each a part, the sixth placed on the bench; two holding each other none', async () => {
+  await P.createProject({ name: 'dp', template: 'uart-fpga-pico' });
+  write('dp', 'src/c1.circ.json', circ('c1', [{ id: 'A1', type: 'pico', x: 0, y: 0, label: 'deep' }]));
+  for (const [n, of] of [['c2', 'c1'], ['c3', 'c2'], ['c4', 'c3'], ['c5', 'c4'], ['c6', 'c5'], ['p', 'q'], ['q', 'p']]) write('dp', `src/${n}.circ.json`, circ(n, [{ id: 'U1', type: `module:${of}`, x: 0, y: 0 }]));
+  const listed = [];
+  for (const n of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'p', 'q']) if (!(await call('circuit_parts', { project: 'dp', type: `module:${n}` })).error) listed.push(n);
+  assert.deepEqual(listed, ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
+  const placed = await ok('edit_circuit', { project: 'dp', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:c6', at: [0, 100] }] });
+  assert.equal(placed.text, 'U1 (module:c6) added\nProcess "Check Circuit" of bench.circ.json completed successfully.');
+  const deep = (await ok('project_info', { project: 'dp' })).data.nodes.find((n) => n.id === 'deep');
+  assert.deepEqual([deep?.kind, deep?.within], ['mcu', 'U1/U1/U1/U1/U1/U1']);
+});

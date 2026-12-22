@@ -108,3 +108,24 @@ test('#8219 drawnSources: a circuit of circuits, each made in memory with its ch
   assert.deepEqual([inst('leaf', 'g'), inst('mid', 'leaf')], [true, true]);
   compile([{ path: 'src/g.vhd', lang: 'vhdl', text: G }, ...got]);   // (compiled together, no error)
 });
+
+test('#9695 drawnSources: a chain of six circuits, whatever their files\' order, each made; a cycle, a failing one and those on them left out', async () => {
+  const { moduleBenchModel } = await import('../core/circuit-module-bench.js');
+  const { normalizeCircuit } = await import('../core/circuit.js');
+  const port = (name, dir) => ({ name, dir, width: 1 });
+  const PORTS = [port('a', 'in'), port('b', 'in'), port('y', 'out'), port('z', 'out')];
+  const G = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a, b : in std_logic; y, z : out std_logic); end g;\narchitecture r of g is begin y <= not a; z <= a and b; end r;\n';
+  const holder = (name, inner) => JSON.stringify(normalizeCircuit({ ...moduleBenchModel({ name: inner, ports: PORTS }).model, name }));
+  const make = async (pairs) => {
+    const files = { 'src/g.vhd': G, ...Object.fromEntries(pairs.map(([n, of]) => [`src/${n}.circ.json`, holder(n, of)])) };
+    const got = await drawnSources(memStore({ name: 'n', files: [{ path: 'src/g.vhd', lang: 'vhdl', role: 'design' }] }, files), 'n');
+    const lib = compile([{ path: 'src/g.vhd', lang: 'vhdl', text: G }, ...got]);
+    for (const s of got) assert.ok(lib.modules.has(s.module), s.module);
+    return got.map((s) => s.module);
+  };
+  const chain = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map((n, i, all) => [n, i ? all[i - 1] : 'g']);
+  assert.deepEqual(await make(chain), ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
+  assert.deepEqual(await make([...chain].reverse()), ['c6', 'c5', 'c4', 'c3', 'c2', 'c1']);
+  // (p and q hold each other, r holds p; m holds a module the project has not, n holds m)
+  assert.deepEqual(await make([...chain, ['p', 'q'], ['q', 'p'], ['r', 'p'], ['m', 'gone'], ['n', 'm']]), ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
+});

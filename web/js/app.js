@@ -31,6 +31,7 @@ import { isConstraintsFile } from '/core/file-kinds.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { circuitPartModules, moduleParts } from '/core/circuit-modules.js';
 import { setModuleParts } from '/core/circuit-parts.js';
+import { drawingRounds } from '/core/drawing-rounds.js';
 import { isLabFile } from '/core/labs.js';
 import { primitiveTemplates } from '/core/prim-templates.js';
 import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
@@ -185,10 +186,10 @@ export function compileProject() {
     const hdlMods = new Set(Object.keys(mods).map(n => n.toLowerCase()));
     // (a drawing whose HDL file is gone, deleted or removed from the project, is one without it: #231)
     // (a circuit or a schematic holding a drawing of the bench, which has no HDL file, #8219: made again with the drawings'
-    // modules as parts, a round each, till none changes, as core/drawn-sources.js does)
+    // modules as parts, a round each, till nothing new appears, as core/drawn-sources.js does: core/drawing-rounds.js, #9695)
     let mods0 = mods;
-    for (let round = 0; round < 4; round++) {
-      const was = designState.viewSources.map(v => v.text).join('\n');
+    const more = drawingRounds(views.length);
+    for (;;) {
       designState.viewSources = []; designState.viewElsewhere = {}; designState.failedDrawings = []; failedC.length = 0;
       for (const [f, t] of views) {
         const r = viewHdl(f, t, { modules: mods0, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults(), role: roleIn(S.project, f) });
@@ -199,7 +200,7 @@ export function compileProject() {
         const m = !r.errors.length && [...(lib0?.modules.values() || [])].find(x => x.name.toLowerCase() === String(r.module).toLowerCase());
         if (m) designState.viewElsewhere[f] = { module: r.module, lang: r.language || r.lang, file: m.archFile || m.file, lost: r.lost || null };
       }
-      if (!lib0 || designState.viewSources.map(v => v.text).join('\n') === was || !views.some(([f]) => /\.(circ|sch)\.json$/i.test(f))) break;
+      if (!lib0 || !more(designState.viewSources.map(v => v.text)) || !views.some(([f]) => /\.(circ|sch)\.json$/i.test(f))) break;
       try {
         const all = [...srcs, ...designState.viewSources], lib1 = compile(all), texts = Object.fromEntries(all.map(s => [s.path, s.text]));
         mods0 = { ...modulesFromLibrary(lib1, { sources: texts }), ...mods };

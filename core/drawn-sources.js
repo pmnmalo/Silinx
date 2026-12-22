@@ -11,6 +11,7 @@ import { ownBench } from './project-devices.js';
 import { benchFileOf } from './bench-doc.js';
 import { circuitPartModules, moduleParts } from './circuit-modules.js';
 import { setModuleParts } from './circuit-parts.js';
+import { drawingRounds } from './drawing-rounds.js';
 
 const isHdl = (s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog');
 
@@ -51,12 +52,13 @@ export async function drawnSources(P, name, hdl = null) {
   const files0 = modulesOf([]);
   const hdlMods = new Set(Object.keys(files0).map((n) => n.toLowerCase()));
   // (a schematic's module symbols and a circuit's chips the drawings' modules too: made again with them, a schematic of
-  // schematics (a circuit of circuits) a round each, till none changes)
+  // schematics (a circuit of circuits) a round each, till nothing new appears: core/drawing-rounds.js, #9695)
   // (a drawing's part kept once made, its last good HDL's: a circuit holding its own module fails the next round, and its
   // Check says so of the part, as of the HDL file it had before)
   let res = [], modules = files0;
   const made = new Map();
-  for (let round = 0; round < 4; round++) {
+  const more = drawingRounds(views.length);
+  for (;;) {
     const next = [];
     let grew = false;
     for (const f of views.filter((v) => v in texts)) {
@@ -68,11 +70,10 @@ export async function drawnSources(P, name, hdl = null) {
         if (o?.text && !o.errors.length) grew = !!made.set(f, { path: f, lang: o.lang, text: o.text, module: o.module, role: 'design', drawn: true });
       }
     }
-    const same = next.length === res.length && next.every((x, i) => x.text === res[i].text);
     res = next;
     for (const x of next) { grew ||= made.get(x.path)?.text !== x.text; made.set(x.path, x); }
     if (circ && grew) parts([...made.values()]);
-    if (same || !views.some((v) => /\.(sch|circ)\.json$/i.test(v))) break;
+    if (!more(res.map((x) => x.text)) || !views.some((v) => /\.(sch|circ)\.json$/i.test(v))) break;
     modules = modulesOf(res);
   }
   return res;

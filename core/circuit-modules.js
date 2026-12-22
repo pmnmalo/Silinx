@@ -8,7 +8,7 @@
 import { dip } from './circuit-ics.js';
 import { blockMarkOf } from './schdoc-hdl.js';
 import { composition } from './symlib.js';
-import { BENCH_NOT_MODULE, circuitHoldsDevices } from './bench-flatten.js';
+import { BENCH_NOT_MODULE, deviceHolders } from './bench-flatten.js';
 
 // the project's bench's circuit (#7780: core/bench-doc.js BENCH_PATH's)
 const BENCH_FILE = 'bench.circ.json';
@@ -18,12 +18,12 @@ const HEADER = /^(?:--|\/\/)=+\r?\n(?:--|\/\/) (?:Entity|Module) +: ([A-Za-z][A-
 
 // (its devices' line, #7716: core/circuit-hdl.js's)
 const DEVICES = /^(?:--|\/\/) Devices +: \S/m;
-// whether a generated HDL text is a circuit's holding devices: by the project's circuits (`circuits`), its own devices' and its
-// sub-circuits' (#7772: a sub-circuit changed leaves its parents' HDL as it was); by its header's Devices line, its own
+// whether a generated HDL text is a circuit's holding devices: by the project's circuits (`holders`, core/bench-flatten.js
+// deviceHolders), its own devices' and its sub-circuits' (#7772: a sub-circuit changed leaves its parents' HDL as it was); by its header's Devices line, its own
 // devices' alone, when its circuit is not among them
-const holdsDevices = (text, circuits) => {
+const holdsDevices = (text, holders) => {
   const name = circuitModuleOf(text);
-  return name != null && (circuitHoldsDevices(name, circuits ?? {}) ?? DEVICES.test(String(text).split(/\r?\n(?:--|\/\/)=+\r?\n/)[0] ?? ''));
+  return name != null && (holders(name) ?? DEVICES.test(String(text).split(/\r?\n(?:--|\/\/)=+\r?\n/)[0] ?? ''));
 };
 
 /** The circuit's module a generated HDL text is of (its header's), or null for any other text. */
@@ -125,14 +125,14 @@ const C_SOURCE = /\.(c|cpp|cc|cxx)$/i;
 const PALETTE_BLOCK = 'a palette block of a schematic: its HDL is Silinx\'s, made for its symbol';
 
 export function moduleParts(modules = {}, { exclude = [], sources = null, circuits = null } = {}) {
-  const out = new Set(exclude.map((x) => String(x).toLowerCase())), defs = [], skipped = [];
+  const out = new Set(exclude.map((x) => String(x).toLowerCase())), defs = [], skipped = [], holders = deviceHolders(circuits);
   for (const [name, mod] of Object.entries(modules).sort(([a], [b]) => a.localeCompare(b))) {
     if (out.has(name.toLowerCase())) continue;
     // (a C / C++ source's: not a chip of the bench, #7194)
     if (C_SOURCE.test(String(mod.file ?? ''))) { skipped.push({ module: name, reason: C_ON_BENCH }); continue; }
     // (the bench's own: the project's root, no part, #7780)
     if (benchSource(mod.file, sources?.[mod.file])) { skipped.push({ module: name, reason: BENCH_NOT_MODULE }); continue; }
-    const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '', { circuit: !!sources && holdsDevices(sources[mod.file], circuits) });
+    const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '', { circuit: !!sources && holdsDevices(sources[mod.file], holders) });
     if (r.error) { skipped.push({ module: name, reason: r.error }); continue; }
     // (a palette block of a schematic, its HDL Silinx's: no part of the project's, nor its composition's levels, #7488: the
     // Modules' rule, #7397)
