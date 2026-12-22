@@ -78,6 +78,20 @@ const hasContinue = (n) => {
   w(n);
   return hit;
 };
+/** A break or a continue of the loop whose body this is (not an inner loop's, nor a switch's own break). */
+const hasJump = (body) => {
+  let hit = false;
+  const w = (x, inSwitch) => {
+    if (!x || typeof x !== 'object' || hit) return;
+    if (Array.isArray(x)) { x.forEach((y) => w(y, inSwitch)); return; }
+    if (x.kind === 'continue' || (x.kind === 'break' && !inSwitch)) { hit = true; return; }
+    if (x.kind === 'for' || x.kind === 'while' || x.kind === 'do') return;
+    for (const [k, v] of Object.entries(x)) if (k !== 'loc' && k !== 'type') w(v, inSwitch || x.kind === 'switch');
+  };
+  w(body, false);
+  return hit;
+};
+const FLAT_JUMP = "a loop that accesses a memory, with a 'break' or a 'continue', is in it";
 const hasSub = (n) => {
   let hit = false;
   const w = (x) => {
@@ -522,9 +536,13 @@ class SeqFlow extends Flow {
     for (const [k, v] of Object.entries(x)) if (k !== 'loc' && k !== 'type') y[k] = this.unrollInner(v);
     return y;
   }
+  /** An inner loop that accesses a memory with a break or a continue of its own: its iterations made statements of the
+   *  pipeline's body (flatBody), the jump would be the pipelined loop's. */
+  flatJump(x) { return innerLoops(x).some((l) => this.hasMem(l) && (hasJump(l.body) || this.flatJump(l.body))); }
   /** Why a loop's body, with no stream in it, cannot be a pipeline's: a branch around an access it cannot make in one stage. */
   pipeBodyWhy(s) {
     const ok = (x) => !this.hasMem(x) || ['expr', 'decl'].includes(x.kind) || (x.kind === 'block' && x.items.every(ok)) || (x.kind === 'if' && this.flatOk(x)) || (x.kind === 'for' && this.tripOf(x) !== null && ok(x.body));
+    if (this.flatJump(s.body)) return FLAT_JUMP;
     return !ok(s.body) ? 'it accesses a memory in a branch, an access a state' : this.accesses(s.cond) || this.accesses(s.step) ? 'its condition or step accesses a memory' : null;
   }
   /** Why a function cannot be made a pipeline. */
@@ -533,6 +551,7 @@ class SeqFlow extends Flow {
     const ok = (x) => !this.hasMem(x) || ['expr', 'decl', 'return'].includes(x.kind) || (x.kind === 'block' && x.items.every(ok)) || (x.kind === 'if' && this.flatOk(x)) || (x.kind === 'for' && ok(x.body));
     if (this.hasBlackbox(body)) return 'it calls an RTL blackbox, a state that waits for the module';
     if (this.ctrl === 'ap_ctrl_chain') return 'its block protocol ap_ctrl_chain, its ap_continue not made in a pipeline yet';
+    if (this.flatJump(body)) return FLAT_JUMP;
     return this.pipeFullWhy(body) || (!unrollable(body) ? 'a loop is in it whose count is not a constant: it cannot be unrolled' : !ok(body) ? 'it accesses a memory in a branch, an access a state' : null);
   }
   tripOf(s) { return this.loopCount(s).trip; }

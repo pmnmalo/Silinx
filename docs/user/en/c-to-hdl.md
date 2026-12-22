@@ -572,7 +572,8 @@ A loop's pragma is its body's first statements; one elsewhere is ignored with a 
 or holds a `continue` or a `break` overlap, a new one every II cycles, and its cycles are Vitis's count, (N - 1) x II + the
 stages of an iteration (the report's `depth`). Each memory's port takes one access a cycle (a read's value the cycle
 after), the operations are chained while they fit the clock, its inner loops of constant count are unrolled, those
-with accesses too, and an element read twice is one read. The II is the one the ports and the dependences allow; the operations are then
+with accesses too (but one that accesses a memory and has a `break` or a `continue` of its own: the loop around it is
+then not pipelined, with a warning, #9382), and an element read twice is one read. The II is the one the ports and the dependences allow; the operations are then
 cut into stages by the clock, an iteration over several cycles at that II (#2182: the report's `depth`, and View C
 Synthesis Report's "an iteration N cycles"), a sum's variable that the next iteration reads added last (`s += a + b + c`:
 one addition in the recurrence). When the clock's stages need a larger II (a recurrence through a long operation, as a

@@ -44,7 +44,7 @@ export const divMethods = {
    *  unsigned). */
   magnitude(x, neg, t) {
     const u = { w: t.w, s: false };
-    if (!neg) return this.g.add('ext', [x], u);
+    if (neg === null) return this.g.add('ext', [x], u);   // (not !neg: a node's id may be 0, a constant's sign)
     return this.g.add('ext', [this.mux(neg, this.g.add('neg', [x], t), x, t)], u);
   },
   /** x / d and x % d, x unsigned of w bits, d > 0 a constant: q = x · ⌈2^N / d⌉ >> N with N = w + ⌈log2 d⌉, exact
