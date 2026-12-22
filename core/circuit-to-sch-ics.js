@@ -25,7 +25,7 @@ const ADDER = [{ kind: 'add', a: range(4, (i) => `a${i + 1}`), b: range(4, (i) =
 const G138 = [high('g1'), low('g2a_n'), low('g2b_n')];
 
 /** The ICs a palette symbol does the same as, by unit: { type: [unit] }. (Three-state outputs: the unit before them.) */
-export const PALETTE_ICS = {
+const PALETTE_ICS = {
   7474: dual((k) => D(k, { clk: high(`clk${k}`), pre: low(`pre${k}_n`), clr: low(`clr${k}_n`) })),
   4013: dual((k) => D(k, { clk: high(`clk${k}`), pre: high(`s${k}`), clr: high(`r${k}`) })),
   7473: dual((k) => JK(k, { clk: low(`clk${k}`), clr: low(`clr${k}_n`) })),
