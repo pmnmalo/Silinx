@@ -53,7 +53,8 @@ uiTest('#9591 Build All and a processor\'s Build keep the Implementation tab in 
   assert.equal(await page.eval(() => window.Silinx.active.id), 'file:uno/hello.asm');
   await page.waitFor(() => ['fpga', 'uno'].every((id) => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === id)?.querySelector('.status')?.dataset.status === 'ok'), [], { what: 'both marked up to date' });
   // the bench's document chosen by the user: Design, as before
-  await page.eval(() => window.SilinxApp.findDoc('circ:bench.circ.json').tab.click());
+  const at = await page.eval(() => [...document.querySelectorAll('#doc-tabs .tab')].indexOf(window.SilinxApp.findDoc('circ:bench.circ.json').tab));
+  await page.click('#doc-tabs .tab', { index: at });
   await page.waitFor(() => document.getElementById('left').dataset.page === 'design', [], { what: 'the Design tab for the bench chosen' });
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), []);
 }, { timeout: 300000 });
