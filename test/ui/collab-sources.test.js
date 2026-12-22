@@ -24,15 +24,19 @@ const listed = async (f) => JSON.parse(await readWs(env, 'Srcs', 'silinx.json'))
 const until = async (fn, what, ms = 15000) => { for (const t = Date.now(); !(await fn());) { if (Date.now() - t > ms) throw new Error(`timed out: ${what}`); await new Promise((r) => setTimeout(r, 100)); } };
 // a file's menu in the Files pane, once the page has the file in its project (the editor's page catches up with the
 // owner's changes asynchronously: its menu is the one of a file outside the project until then); retried while the
-// rows are redrawn
+// rows are redrawn, and when the right-click fell on another row (the owner's changes, a rename's old file gone, move the
+// rows up between the row found and the click: the menu was then the next file's, top.vhd removed instead, #9376)
 async function fileMenu(page, file, item) {
   await page.waitFor((f) => window.Silinx.fileTree.includes(f) && window.Silinx.project.files.some((x) => x.path === f), [file], { what: `${file} in the project`, timeout: 15000 });
   for (const t = Date.now(); ;) {
-    const i = await page.waitFor((f) => { const k = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === f); return k >= 0 ? k + 1 : 0; }, [file], { what: file }).then((k) => k - 1);
-    await page.rightClick('#files-page tr', { index: i });
+    const row = `#files-page tr[data-file="${file}"]`;
+    await page.waitForSelector(row);
+    await page.eval(() => addEventListener('contextmenu', (e) => { window.__menuOf = e.target.closest?.('tr')?.dataset.file ?? null; }, { capture: true, once: true }));
+    await page.rightClick(row);
     await page.waitForSelector('body > .menu-popup');
-    if (await page.eval((it) => [...document.querySelectorAll('body > .menu-popup .mi')].some((m) => m.textContent.includes(it)), item)) break;
-    if (Date.now() - t > 15000) throw new Error(`no ${item} in ${file}'s menu`);
+    const of = await page.eval(() => window.__menuOf);
+    if (of === file && await page.eval((it) => [...document.querySelectorAll('body > .menu-popup .mi')].some((m) => m.textContent.includes(it)), item)) break;
+    if (Date.now() - t > 15000) throw new Error(`no ${item} in ${file}'s menu (the last one ${of}'s)`);
     await page.key('Escape');
     await new Promise((r) => setTimeout(r, 200));
   }
@@ -78,6 +82,8 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     // Remove from Project at the editor's: out of the owner's project, the file kept
     await ep.leftTab('files');
     await fileMenu(ep, 'xc3s250e/src/pass2.vhd', 'Remove');
+    await ep.waitDialog('Remove Source');
+    assert.match(await ep.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /pass2\.vhd/);
     await ep.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
     await until(async () => !(await listed('xc3s250e/src/pass2.vhd')), 'removed from the owner\'s project');
     assert.ok(await onDisk('xc3s250e/src/pass2.vhd'), 'the file kept');
@@ -87,6 +93,7 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     // Remove, Remove and Delete File at the editor's: off the owner's disk (into the .trash) and its project
     await fileMenu(ep, 'xc3s250e/src/blink.vhd', 'Remove');
     await ep.waitDialog('Remove Source');
+    assert.match(await ep.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /blink\.vhd/);
     await ep.dialogButton('Remove and Delete File');
     await until(async () => !(await onDisk('xc3s250e/src/blink.vhd')) && !(await listed('xc3s250e/src/blink.vhd')), 'deleted at the owner\'s');
     await page.waitFor(() => !window.Silinx.fileTree.includes('xc3s250e/src/blink.vhd'), [], { what: 'deleted in the owner\'s page' });
