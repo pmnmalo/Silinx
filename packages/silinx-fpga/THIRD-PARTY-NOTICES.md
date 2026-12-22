@@ -9,7 +9,7 @@ which npm installs with it, and includes the ported ones (their code or data in 
 | @silinx/nextpnr-himbaechel-spartan3e | 1.5.2 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
 | @silinx/nextpnr-himbaechel-spartan6 | 0.7.2 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
 | @silinx/nextpnr-himbaechel-xc7 | 0.7.0 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
-| @silinx/nextpnr-mistral | 0.1.0 | ISC AND BSD-3-Clause | https://github.com/pmnmalo/nextpnr-spartan |
+| @silinx/nextpnr-mistral | 0.2.0 | ISC AND BSD-3-Clause | https://github.com/pmnmalo/nextpnr-spartan |
 | @yowasp/nextpnr-ecp5 | 0.11.825 | ISC | https://yowasp.org/ |
 | @yowasp/nextpnr-himbaechel-gatemate | 0.11.825 | ISC | https://yowasp.org/ |
 | @yowasp/nextpnr-himbaechel-gowin | 0.11.825 | ISC | https://yowasp.org/ |
@@ -1439,7 +1439,7 @@ nextpnr-xilinx-meta (https://github.com/gatecat/nextpnr-xilinx-meta), both dedic
 
 Not in silinx-<version>.zip: Silinx downloads it from npm's registry on its first use.
 
-## @silinx/nextpnr-mistral 0.1.0 — ISC AND BSD-3-Clause
+## @silinx/nextpnr-mistral 0.2.0 — ISC AND BSD-3-Clause
 
 https://github.com/pmnmalo/nextpnr-spartan
 

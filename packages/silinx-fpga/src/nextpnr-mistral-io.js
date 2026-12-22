@@ -25,7 +25,8 @@ export function mistralIo(load, file = null) {
 
 // The Mistral commit @silinx/nextpnr-mistral is built from (MISTRAL_REF of nextpnr-spartan's mistral.yml, its branch silinx),
 // followed by the monthly Pins workflow (scripts/check-pins.mjs, #5649) against Mistral's head; the WASI SDK and xz the build
-// takes are pinned in the fork's mistral/ci/build-wasm.sh
-export const PINNED = [{ kind: 'commit', name: 'Mistral, the Cyclone V\'s database of @silinx/nextpnr-mistral (nextpnr-spartan\'s MISTRAL_REF)', repo: 'Ravenslofty/mistral',
+// takes are pinned in the fork's mistral/ci/build-wasm.sh. DeanoC/mistral's since 0.2.0: upstream's (Ravenslofty/mistral) with
+// the LAB and MLAB clock fields put right (Ravenslofty/mistral#24, #9218), back to upstream's once that is merged there
+export const PINNED = [{ kind: 'commit', name: 'Mistral, the Cyclone V\'s database of @silinx/nextpnr-mistral (nextpnr-spartan\'s MISTRAL_REF)', repo: 'DeanoC/mistral',
   remote: { url: 'https://raw.githubusercontent.com/pmnmalo/nextpnr-spartan/silinx/.github/workflows/mistral.yml', match: '^  MISTRAL_REF: ([0-9a-f]{40})' },
   update: 'MISTRAL_REF in the fork\'s .github/workflows/mistral.yml, a new release of its package (mistral-vX.Y.Z), then a "nextpnr update" pull request here' }];
