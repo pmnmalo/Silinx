@@ -475,7 +475,12 @@ function watchDrawings(s) {
   s.doc.on('afterTransaction', fn);
   return () => s.doc.off('afterTransaction', fn);
 }
-const drawingWrite = (s, fn) => { s.drawing = s.drawing.then(fn).catch(e => collabLog(`WARNING: an editor's change of a drawing not written: ${e.message}.`, 'warn')); };
+// (a read of the disk not published from now on, not only once the write begins: it would put what another program changed
+// over this change, unsaid, #9532)
+const drawingWrite = (s, fn) => {
+  const done = s.queue.own();
+  s.drawing = s.drawing.then(fn).catch(e => collabLog(`WARNING: an editor's change of a drawing not written: ${e.message}.`, 'warn')).finally(done);
+};
 async function onDrawingEdits(s, paths) {
   let undo = false, gone = false;
   for (const path of paths) {
@@ -493,7 +498,19 @@ async function onDrawingEdits(s, paths) {
 // a drawing's merged model written to the disk when it is not what the disk has (its last text put, bases), through
 // the import gate (an editor's change: the project untrusted first), its open editor clean, its HDL generated again;
 // false: the gate refused it (said)
-async function writeMerged(s, path, { edited = false } = {}) {
+async function writeMerged(s, path, opts) {
+  if (!drawingModel(s.doc, path) || share !== s) return true;
+  const { drawingFromDisk, overRead } = await import('/core/collab-disk.js');
+  // (what another program changed in it meanwhile first, #9532; a read of the disk meanwhile not published, #9489)
+  const done = s.queue.own();
+  try {
+    const r = await overRead(() => drawingFromDisk(s.doc, path, { text: p => api.readFile(s.project, p) }, s.bases, { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) }), ifMatch => writeDrawing(s, path, { ...opts, ifMatch }));
+    if (r.apart) { s.late.written(path); s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false }); }
+    if (r.gone) s.queue.again();   // (core/collab-late.js puts the change where the file is, #9376)
+    return r !== false;
+  } finally { done(); }
+}
+async function writeDrawing(s, path, { edited = false, ifMatch = null } = {}) {
   const r = drawingModel(s.doc, path);
   if (!r || share !== s) return true;
   if (r.dropped.length) pruneDrawing(s.doc, path);
@@ -505,7 +522,7 @@ async function writeMerged(s, path, { edited = false } = {}) {
   // (#9489: a read of the disk that this write overlaps has the older drawing: not published, or it would take the change back)
   const done = s.queue.own();
   try {
-    await quietly(() => s.orig.writeFile(s.project, path, gated));
+    await quietly(() => s.orig.writeFile(s.project, path, gated, { ifMatch }));
     s.bases.set(path, gated);
     s.late.written(path);
     putFile(s.doc, path, gated);

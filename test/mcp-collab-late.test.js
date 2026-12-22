@@ -173,3 +173,20 @@ test('#9516 share_project: a file another program changes as an editor\'s line i
   await a.f.close();
   await ok('share_project', { project: 'pulled', action: 'stop' });
 });
+
+test('#9532 share_project: a state diagram and the bench that another program changes as an editor\'s change of each arrives: both changes on the disk and at the editor, nothing said', async () => {
+  const s = await shared('drawnpull'), read = p => JSON.parse(fs.readFileSync(s.at(p), 'utf8')), BENCH = 'bench.circ.json';
+  const a = await editor(s.link, 'Rui');
+  const go = async (p, theirs, mine, want) => {
+    const d = read(p), m = drawingModel(a.doc, p).model, x = structuredClone(m);
+    theirs(d); mine(x);
+    fs.writeFileSync(s.at(p), JSON.stringify(d, null, 2));
+    putDrawing(a.doc, p, x, { base: m, client: a.doc.clientID });
+    await until(() => want(read(p)) && want(drawingModel(a.doc, p).model), p);
+  };
+  await go(FSM, d => { d.states[0].name = 'PULLED'; }, m => { m.states[1].name = 'EDITED'; }, m => m.states[0].name === 'PULLED' && m.states[1].name === 'EDITED');
+  await go(BENCH, d => { d.parts[0].x += 100; }, m => { m.parts.push({ id: 'S88', type: 'switch', x: 50, y: 900 }); }, m => m.parts[0].x === 100 && m.parts.some(q => q.type === 'switch' && q.y === 900));
+  assert.deepEqual(await s.warnings(), []);
+  await a.f.close();
+  await ok('share_project', { project: 'drawnpull', action: 'stop' });
+});

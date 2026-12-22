@@ -29,6 +29,7 @@ import { liveRelay } from './mcp-relay.js';
 import { SITE_URL } from '../core/design-link.js';
 import { writeFrom } from '../core/collab-write.js';
 import { convertedLine, sameEncoding } from '../core/file-bytes.js';
+import { drawingFromDisk, overRead } from '../core/collab-disk.js';
 import { changedMeanwhile } from '../core/text-tag.js';
 import { liveDrawing, drawingText, sameDrawing, drawingModel, drawingPathsOf, pruneDrawing, revertDrawing, withView, viewFields, drawingKind } from '../core/collab-model.js';
 import { wireStyleOf } from '../core/wire-style.js';
@@ -165,22 +166,28 @@ function drawingWrites(name, doc, warn, bases, queue, late) {
     let undo = false;
     for (const path of paths) {
       const file = P.safeJoin(P.projectDir(name), path);
-      const r = liveDrawing(path) && fs.existsSync(file) ? drawingModel(doc, path) : null;
-      if (!r) { undo = true; continue; }
-      if (r.dropped.length) pruneDrawing(doc, path);
-      const text = drawingText(path, withView(path, r.model, bases.get(path)));   // (the owner's own wires' style kept, #4239)
-      if (sameDrawing(text, bases.get(path))) continue;
-      let gated;
-      try { gated = gateEdit(path, text); } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); revertDrawing(doc, path, bases); late.written(path); continue; }
-      await untrustShared(name);
-      await writeText(name, path, gated, warn);
-      bases.set(path, gated);
-      late.written(path);
-      const { syncDrawing } = await import('./drawing-sync.js');
-      const s = await syncDrawing(P, name, path).catch(e => ({ messages: [`WARNING: HDL not synchronized: ${e.message}`] }));
-      for (const m of s?.messages || []) if (/^WARNING: /.test(m)) warn(m.replace(/^WARNING: /, ''));
+      if (!liveDrawing(path) || !fs.existsSync(file) || !drawingModel(doc, path)) { undo = true; continue; }
+      // (what another program changed in it meanwhile first, #9532)
+      const r = await overRead(() => drawingFromDisk(doc, path, { text: p => P.readFile(name, p) }, bases, { warn, has: p => docFile(doc, p) !== null || fs.existsSync(P.safeJoin(P.projectDir(name), p)) }), ifMatch => writeOne(path, ifMatch));
+      if (r?.gone) undo = true;
+      if (r?.apart) { late.written(path); queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false }); undo = true; }
     }
     return undo;
+  };
+  const writeOne = async (path, ifMatch) => {
+    const r = drawingModel(doc, path);
+    if (r.dropped.length) pruneDrawing(doc, path);
+    const text = drawingText(path, withView(path, r.model, bases.get(path)));   // (the owner's own wires' style kept, #4239)
+    if (sameDrawing(text, bases.get(path))) { late.written(path); return; }
+    let gated;
+    try { gated = gateEdit(path, text); } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); revertDrawing(doc, path, bases); late.written(path); return; }
+    await untrustShared(name);
+    await writeText(name, path, gated, warn, { ifMatch });
+    bases.set(path, gated);
+    late.written(path);
+    const { syncDrawing } = await import('./drawing-sync.js');
+    const s = await syncDrawing(P, name, path).catch(e => ({ messages: [`WARNING: HDL not synchronized: ${e.message}`] }));
+    for (const m of s?.messages || []) if (/^WARNING: /.test(m)) warn(m.replace(/^WARNING: /, ''));
   };
   const fn = tr => {
     if (tr.local) return;
