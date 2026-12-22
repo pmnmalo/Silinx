@@ -12,8 +12,9 @@
 // follower's document (or awareness, or activity) having it; `stages()` times what each one costs on its own (the Yjs
 // update, sealing and opening it, signing and checking an editor's, splitting it in parts, applying it).
 // The delay's holds are timers, which a platform's clock (Windows' 15.6 ms) or a loaded machine fires late: each case
-// also says how late they fired (`late`, their 95th percentile), so the latency can be told from the delay (#6460).
-//   measure({ path, rtt, cases, n, pace, timer }) -> { [case]: { n, median, p95, max, late } }   stages() -> { [case]: {…} }
+// also says how late they fired (`late`, their 95th percentile), so the latency can be told from the delay (#6460), and
+// how many held a sample one after the other (`hops`, their median: the hops it took, counted, not timed, #9479).
+//   measure({ path, rtt, cases, n, pace, timer }) -> { [case]: { n, median, p95, max, late, hops } }   stages() -> { [case]: {…} }
 import http from 'node:http';
 import { WebSocket } from 'ws';
 import * as Y from 'yjs';
@@ -51,9 +52,18 @@ export function summary(xs, digits = 1) {
   return { n: s.length, median: r(at(0.5)), p95: r(at(0.95)), max: r(s[s.length - 1]) };
 }
 
-// ---- the delay: `f` held `ms`, by `timer` (setTimeout's; another for the tests), how late it fired told to `held`
+// ---- the delay: `f` held `ms`, by `timer` (setTimeout's; another for the tests); `held` told how late it fired, and from
+// when to when it held
 function holder(ms, { timer = setTimeout, held = () => {} } = {}) {
-  return f => { const due = now() + ms; timer(() => { held(Math.max(0, now() - due)); f(); }, ms); };
+  return f => { const from = now(); timer(() => { const to = now(); held(Math.max(0, to - from - ms), from, to); f(); }, ms); };
+}
+
+/** How many of `holds` ({ from, to }) followed one another between `from` and `to`: the hops a change took, however long
+ *  each held it (holds at the same time, a message's parts, are one hop; one begun before or ended after is not its). */
+export function hopsOf(holds, from, to) {
+  let n = 0, end = from;
+  for (const h of [...holds].sort((a, b) => a.to - b.to)) if (h.from >= end && h.to <= to) { n++; end = h.to; }
+  return n;
 }
 
 // a WebSocket whose messages go and come `ms` later (their order kept), the open and the end too; `hold`: holder's
@@ -225,11 +235,12 @@ const PACED = {
 };
 
 /** The latency of each case on `path` with `rtt` ms added: { [case]: summary and `late` }. `pace`: PACES' (the page's);
- *  `late`: how late the delay's holds fired meanwhile (ms, their 95th percentile; 0 with no delay). `timer`: the holds'
+ *  `late`: how late the delay's holds fired meanwhile (ms, their 95th percentile; 0 with no delay); `hops`: how many held a
+ *  sample one after the other (their median, hopsOf; not of the paced cases, whose samples overlap). `timer`: the holds'
  *  (setTimeout's; a late one for the tests). */
 export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, pace = PACES.now, timer = setTimeout } = {}) {
-  let lates = [];
-  const p = await pathOf(path, rtt, { timer, held: x => lates.push(x) });
+  let lates = [], holds = [];
+  const p = await pathOf(path, rtt, { timer, held: (x, from, to) => { lates.push(x); holds.push({ from, to }); } });
   const events = new Set();
   const owner = await shareRoom({ ...p.owner, doc: ownedDoc(), user: { name: 'Ana' }, editors: true, viewMs: pace.owner });
   const fol = await followRoom({ ...p.follower, room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Rui' }, viewMs: pace.view, onEvent: e => { if (e.type === 'activity') for (const f of events) f(); } });
@@ -244,9 +255,15 @@ export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, p
       late();
       if (PACED[c]) { out[c] = { ...summary(await PACED[c](ctx, n, pace, events)), late: late() }; continue; }
       const k = ['paste', 'file'].includes(c) ? Math.max(3, Math.round(n / 5)) : n;
-      const xs = [];
-      for (let i = 0; i < k; i++) { xs.push(await CASE[c](ctx, i)); await sleep(5); }
-      out[c] = { ...summary(xs), late: late() };
+      const xs = [], hops = [];
+      for (let i = 0; i < k; i++) {
+        holds = [];
+        const from = now();
+        xs.push(await CASE[c](ctx, i));
+        hops.push(hopsOf(holds, from, now()));
+        await sleep(5);
+      }
+      out[c] = { ...summary(xs), late: late(), hops: summary(hops).median };
     }
   } finally {
     await ed?.close();
