@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, changedFiles, nearestUiTests, NEAR_UI_TESTS } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -911,4 +911,17 @@ test('related tests: a page script with no UI test of its name selects the neare
   const repo = sources(), of = f => relatedTests(repo, [`web/js/${f}.js`]).ui;
   for (const [f, t] of [['petri-pointer', 'petri'], ['try-routine-ui', 'try-routine'], ['coverage-ui', 'coverage-report']]) assert.deepEqual(of(f), [`test/ui/${t}.test.js`], f);
   assert.deepEqual(of('petri-no-such-script'), []);
+});
+
+test('related tests: a core change selects the unit tests that reach it through a page module\'s wrapper (#9472)', () => {
+  const page = "import { check, other as o } from '/core/check.js';\nimport { size } from '/core/size.js';\nexport const pcf = (text, ports = [], opts) => check('pcf', text, { ports, ...opts });\nexport function f() { return size(1); }\n";
+  assert.deepEqual(wrapped(page), ['/core/check.js']);
+  assert.deepEqual(wrapped("import { a as b } from './a.js';\nexport const c = async x => b(x);\n"), ['./a.js']);
+  assert.deepEqual(wrapped("import { a } from './a.js';\nexport const c = a(1);\nconst d = x => a(x);\n"), []);
+  const files = { 'core/check.js': '', 'core/size.js': '', 'web/js/page.js': page, 'web/js/ui.js': page, 'test/page.test.js': "await import('../web/js/page.js');", 'test/ui-x.test.js': "import '../web/js/ui.js';" };
+  assert.deepEqual(relatedTests(files, ['core/check.js']).unit, ['test/page.test.js']);
+  // (a module it only uses inside a function: its importers' tests, not selected, as before)
+  assert.deepEqual(relatedTests(files, ['core/size.js']).unit, []);
+  // on the repository: the test 9414 broke
+  assert.ok(relatedTests(sources(), ['core/constraints-check.js']).unit.includes('test/constraints-format.test.js'));
 });
