@@ -301,11 +301,15 @@ export function mergeMeasurement(old, designs, { image, placement = false, route
 }
 
 /** --out's content (#9216): the measurement (old: --out's own, else the recorded one) with a --routed run's designs put in
- *  (mergeMeasurement's), and routedWires: each board's connections on nextpnr's routes by route shape (groupWires'). */
+ *  (mergeMeasurement's), routedWires: each board's connections on nextpnr's routes by route shape (groupWires'), and failed: { board: { example:
+ *  Vivado's failure } } of the designs with no numbers (designNumbers' error). */
 export function routedOut(old, designs, { image }) {
-  const wires = { ...old?.routedWires };
-  for (const d of Object.values(designs)) if (!d.error) wires[d.board] = mergeGroups(wires[d.board], d.wires);
-  return { ...mergeMeasurement(old, designs, { image, routed: true }), routedWires: wires };
+  const wires = { ...old?.routedWires }, failed = structuredClone(old?.failed || {});
+  for (const d of Object.values(designs)) {
+    if (d.error) (failed[d.board] ||= {})[d.name] = d.error;
+    else { wires[d.board] = mergeGroups(wires[d.board], d.wires); delete failed[d.board]?.[d.name]; }
+  }
+  return { ...mergeMeasurement(old, designs, { image, routed: true }), routedWires: wires, failed };
 }
 
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex').slice(0, 16);
