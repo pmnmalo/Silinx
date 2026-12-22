@@ -7,7 +7,7 @@
 import { BOOL, INT, typeOf } from './c-types.js';
 import { F32, F64, MATH } from './c-float.js';
 import { parse } from './c-parse.js';
-import { SOFTFLOAT32, SOFTFLOAT64 } from './c-softfloat.js';
+import { SOFTFLOAT32, SOFTFLOAT64, toWide } from './c-softfloat.js';
 import { MATHLIB } from './c-mathlib.js';
 
 const U32 = { w: 32, s: false, ap: false };
@@ -27,6 +27,18 @@ function lib() {
   walk(ast.items);
   LIB = new Map(ast.items.filter((it) => it.kind === 'func' && it.body).map((f) => [f.name, f]));
   return LIB;
+}
+/** The library's conversion of a float (32) or a double (64) to an integer of w bits, w over 32, made once a width: its name. */
+function wideConversion(fl, w) {
+  const name = `ap_f${fl}_to_u${w}`;
+  if (!lib().has(name)) {
+    const fn = parse(toWide(`f${fl}`, w), 'silinx-softfloat.c').items.find((it) => it.kind === 'func');
+    // (its ap_uint<w>'s width, as core/c-check.js gives a program's)
+    const widths = (n) => { if (!n || typeof n !== 'object') return; if (n.widthExpr) n.bits = w; for (const [k, v] of Object.entries(n)) if (k !== 'loc' && k !== 'widthExpr') widths(v); };
+    widths(fn);
+    lib().set(name, fn);
+  }
+  return name;
 }
 /** A function of the library (its names ap_f32_…, ap_f64_…), else null. */
 export const softfloatFn = (name) => (/^ap_f(32|64)_/.test(name) ? lib().get(name) ?? null : null);
@@ -95,6 +107,8 @@ export const floatMethods = {
     }
     if (t.bool) return this.v(this.flBool(x), t);
     if (t.fx) this.error(x.loc, `a ${x.t.fl === 32 ? 'float' : 'double'} converted to an ap_fixed: not made yet`);
+    // (wider than 32 bits: at its own width, its sign in the bits, #9672)
+    if (t.w > 32) { const v = this.softfloat(wideConversion(x.t.fl, t.w), [x], { w: t.w, s: false, ap: false }, g, x.loc); return this.v(this.g.add('ext', [v.id], t), t); }
     const u = this.softfloat(t.s ? `${p}_to_i32` : `${p}_to_u32`, [x], t.s ? INT : U32, g, x.loc);
     return this.v(this.g.add('ext', [u.id], t), t);
   },

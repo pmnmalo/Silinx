@@ -11,10 +11,12 @@
 //     ap_p_from_i32(int x)  ap_p_from_u32(unsigned x)         the nearest value's bits
 //     ap_p_to_i32(a)  ap_p_to_u32(a)                          truncated toward zero, its bits modulo 2^32 (out of
 //                                                               range: the C simulation's; a NaN or an infinity 0)
+//     ap_p_to_u<W>(a)                                      toWide's, W over 32: its bits modulo 2^W (#9672)
 //     ap_f64_from_f32(a)  ap_f32_from_f64(a)                  a float as a double (exact), a double rounded to a float
 //     ap_p_trunc(a)  ap_p_floor(a)  ap_p_ceil(a)  ap_p_round(a)   math.h's: an integral value (round: half away from
 //                                                               zero), its sign kept (#1843)
 //     ap_p_fmin(a, b)  ap_p_fmax(a, b)  ap_p_copysign(a, b)   (fmin, fmax: a NaN and a number the number)
+//   toWide(p, W): the C source of ap_p_to_u<W>, made for the widths a design converts to
 //   F32_NAN, F64_NAN: the quiet NaNs' bits
 
 export const F32_NAN = 0x7fc00000;
@@ -299,6 +301,23 @@ static ${T} ap_${p}_fmax(${T} a, ${T} b) {
 static ${T} ap_${p}_copysign(${T} a, ${T} b) {
   if (ap_${p}_unord(a, a)) return ${QNAN};
   return (a & ${ABS}) | (b & ${SIGN});
+}
+`;
+}
+
+/** The conversion of the format p to an integer of W bits, W over 32 (signed or not: the same bits), truncated toward zero. */
+export function toWide(p, W) {
+  const { T, u, W: B, M, bias, emax } = FMT[p];
+  return `
+static ap_uint<${W}> ap_${p}_to_u${W}(${T} a) {
+  int e = (int)((a >> ${M}) & ${emax}${u}) - ${bias};
+  if (e < 0 || e == ${emax - bias}) return 0;
+  unsigned long long m = (unsigned long long)((a & ${(1n << BigInt(M)) - 1n}${u}) | ${1n << BigInt(M)}${u});
+  ap_uint<${W}> v;
+  if (e >= ${M}) { v = m; v = e - ${M} >= ${W} ? (ap_uint<${W}>)0 : (ap_uint<${W}>)(v << (e - ${M})); }
+  else v = m >> (${M} - e);
+  if (a >> ${B - 1}) v = 0 - v;
+  return v;
 }
 `;
 }

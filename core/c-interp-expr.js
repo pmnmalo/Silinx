@@ -10,9 +10,17 @@ import { MAX_ARRAY_ELEMENTS, arrayMessage } from './c-limits.js';
 
 const CMP = { '==': (a, b) => a === b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b };
 
+/** An integer (a BigInt) as the nearest float, rounded once: past a double's 53 bits its low bits first made one, the
+ *  sticky bit, a double then holding it exactly (#9674). */
+function intToFloat(v) {
+  const a = v < 0n ? -v : v, n = BigInt(Math.max(0, a.toString(2).length - 40));
+  const x = n ? Number(((a >> n) | (a & ((1n << n) - 1n) ? 1n : 0n)) << n) : Number(a);
+  return Math.fround(v < 0n ? -x : x);
+}
 /** v (a BigInt, or a number: a float's) as a value of type t: C's conversion (to bool: 0 or 1; to an integer: the
  *  bits of the width, read signed or not, a float's value truncated toward zero; to a float: the nearest). */
 export function convert(v, t) {
+  if (t.fl === 32 && typeof v === 'bigint') return intToFloat(v);
   if (t.fl) { const x = typeof v === 'number' ? v : Number(v); return t.fl === 32 ? Math.fround(x) : x; }
   if (t.bool) return v ? 1n : 0n;
   if (typeof v === 'number') v = Number.isFinite(v) ? BigInt(Math.trunc(v)) : 0n;
@@ -199,6 +207,9 @@ export const exprMethods = {
   },
   /** x's value as a number (a double's, a fixed's, an integer's). */
   numOf(x, e) { return typeof x.v === 'number' ? x.v : x.t?.fx ? fixedToDouble(x) : Number(this.intOf(x, e)); },
+  /** x's value as an operand of an operation in the type t, float or double: an integer beside a float rounded to float
+   *  first (C's usual conversions, #9674). */
+  flOperand(x, t, e) { return t.fl === 32 && typeof x.v !== 'number' && !x.t?.fx ? convert(this.intOf(x, e), t) : this.numOf(x, e); },
   unary(e) {
     switch (e.op) {
       case '!': return num(this.truth(this.eval(e.e)) ? 0n : 1n, INT);
@@ -232,7 +243,7 @@ export const exprMethods = {
     if (e.op === '||') return num(this.truth(this.eval(e.l)) || this.truth(this.eval(e.r)) ? 1n : 0n, INT);
     const l = this.eval(e.l), r = this.eval(e.r);
     if (CMP[e.op] && (l.ptr || r.ptr || l.arr || r.arr)) return num(this.comparePointers(e.op, l, r, e) ? 1n : 0n, INT);
-    if (CMP[e.op] && (l.t?.fl || r.t?.fl)) return num(CMP[e.op](this.numOf(l, e), this.numOf(r, e)) ? 1n : 0n, INT);
+    if (CMP[e.op] && (l.t?.fl || r.t?.fl)) { const t = floatOf(l.t || {}, r.t || {}); return num(CMP[e.op](this.flOperand(l, t, e), this.flOperand(r, t, e)) ? 1n : 0n, INT); }
     if (CMP[e.op] && (l.t?.fx || r.t?.fx)) return num(fixedCompare(e.op, l, r) ? 1n : 0n, INT);
     if (CMP[e.op]) {
       const t = compareType(l.t, r.t);
@@ -246,7 +257,7 @@ export const exprMethods = {
     if (l.t?.fl || r.t?.fl) {
       // (floating point: in double, or float when neither is a double)
       const t = floatOf(l.t.fl ? l.t : {}, r.t.fl ? r.t : {});
-      const a = this.numOf(l, e), b = this.numOf(r, e);
+      const a = this.flOperand(l, t, e), b = this.flOperand(r, t, e);
       const F = { '+': a + b, '-': a - b, '*': a * b, '/': a / b };
       if (!(op in F)) this.fail(e, `the operator '${op}' of a floating-point value`);
       return num(F[op], t);
