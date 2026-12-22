@@ -81,14 +81,14 @@ export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { boar
 // the Gowin's board (#2303): the examples on the Tang Nano 9K, every port on a pin of its headers (nextpnr-himbaechel-gowin places
 // none without one); vga on the tangnano9k-vga; to its .fs through gowin_pack (Silinx's port)
 // The Tang Nano 20K (#6641, its GW2AR-18C): every example but vga (the board has HDMI, not VGA), the display's anodes on its
-// J5 (#8770), its LEDs its own six then J5's, its switches and buttons on its headers J5 and J6 and its S1, S2; not micro80 (nextpnr's hold violations, #6847).
+// J5 (#8770), its LEDs its own six then J5's, its switches and buttons on its headers J5 and J6 and its S1, S2 (micro80 since #6847).
 // The Tang Primer 20K (#6642, its GW2A-18C): every port on its Dock's Pmods; vga on the tangprimer20k-vga. The Tang Primer 25K
-// (#6642, its GW5A-25A): every port on its Dock's headers, vga on the tangprimer25k-vga; not micro80 (nextpnr's hold violations, #6847).
+// (#6642, its GW5A-25A): every port on its Dock's headers, vga on the tangprimer25k-vga (micro80 since #6847).
 // The Tang Nano 4K (#6961, its GW1NSR-4C): every port on its headers P6 and P7 and its keys, vga on the tangnano4k-vga; not isqrt
 // nor micro80 nor selftest (8 switches: 4 on its headers), nor uart (no UART on the board). The Tang Nano 1K (#6984, its GW1NZ-1): the same
 // ones (stopwatch since #9541), on its headers P4 and P5 and its keys, the display's AN0..AN2 its RGB LED's lines; vga on the tangnano1k-vga
-export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', examples: EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga') }, { board: 'tangprimer20k' },
-  { board: 'tangprimer25k', examples: EXAMPLES.filter(n => n !== 'micro80-fpga') },
+export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', examples: EXAMPLES.filter(n => n !== 'vga-fpga') }, { board: 'tangprimer20k' },
+  { board: 'tangprimer25k' },
   { board: 'tangnano4k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)) },
   { board: 'tangnano1k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)) }];
 // the GateMate's board (#2431): the examples on Cologne Chip's evaluation board (its CCGM1A1), the LEDs, switches and buttons on

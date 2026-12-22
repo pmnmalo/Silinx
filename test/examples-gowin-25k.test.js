@@ -4,7 +4,7 @@
 // byte Apicula 0.32's (test/fixtures/gowin-pack/apicula-0.32-gw5a-25a.json: its SHA-256, and the routed design's it was made
 // from; Apicula's gowin_pack given the board's --ready_as_gpio and --done_as_gpio, its LEDs on the READY and DONE pins). Their
 // warnings: nextpnr's nets routed through the general routing where its dedicated routing did not reach, as many as listed
-// here; nothing else. Not micro80 (nextpnr's hold violations on its ROM's block SRAM, as on the Tang Nano 20K, #6847).
+// here; nothing else (micro80's ROM, a 36-bit block SRAM, with no hold violation since #6847).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,8 +25,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-gowin-25k-'))
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('the examples on the Tang Primer 25K: all but micro80, every port with a pin; a reference for each', () => {
-  assert.deepEqual(BUILT, EXAMPLES.filter(n => n !== 'micro80-fpga'));
+test('the examples on the Tang Primer 25K: all of them, every port with a pin; a reference for each', () => {
+  assert.deepEqual(BUILT, EXAMPLES);
   assert.deepEqual(Object.keys(REF), BUILT);
   assert.deepEqual(Object.keys(DEDICATED), BUILT);
   for (const name of BUILT) assert.deepEqual(exampleUcf(name, exampleBoard(name, T25K)).unmatched, [], name);

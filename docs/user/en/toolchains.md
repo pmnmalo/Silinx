@@ -187,10 +187,11 @@ Its header J7's pins 79 to 86 are at 1.8 V, as its own LEDs and buttons (the FPG
 needs a level shifter there.
 On every Gowin, wide functions are made of LUT4s, not of its MUX2_LUT5 to LUT8 multiplexers: smaller circuits, and on most of the
 examples faster ones; a design whose slowest path is a very wide multiplexer (64 inputs) is slower so.
+nextpnr's timing of the block RAMs' port B address is corrected as Silinx runs it (#6847): a dual-port block RAM's is checked, and
+a 32 or 36-bit single-port one has no false hold violation.
 It takes **the Sipeed Tang Nano 20K** too (Gowin GW2AR-18C, #6641), the same way (its `.fs` byte for byte Apicula's on the examples):
 the examples' LEDs and switches on its header J5, their display on J6 (its anodes on the lines of its LED2…LED5, which light with
-their digits), BTN0 and BTN1 its S1 and S2; not vga (its HDMI is not a VGA) nor micro80 (nextpnr's hold violations on its block
-RAM). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
+their digits), BTN0 and BTN1 its S1 and S2; not vga (its HDMI is not a VGA). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
 
 It takes **the Sipeed Tang Primer 20K** too (Gowin GW2A-18C, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte
 for byte on the examples), loaded by openFPGALoader -b tangprimer20k or the browser over WebUSB (the Dock's BL702). The examples run
@@ -199,7 +200,7 @@ on it with their LEDs, switches, buttons and display on the Dock's four Pmods; v
 And **the Sipeed Tang Primer 25K** (Gowin GW5A-25A, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte for byte
 on the examples, gowin_pack's port of the GW5A, #6864), loaded by openFPGALoader -b tangprimer25k (the Dock's BL616; not from the
 browser). The examples run on it with their LEDs on the Dock's Pmod J4, their switches on J5, their buttons and display on J6 and
-its header J3; vga on the **Sipeed Tang Primer 25K + VGA**; not micro80 (nextpnr's hold violations on its block RAM). The Dock's
+its header J3; vga on the **Sipeed Tang Primer 25K + VGA**. The Dock's
 two LEDs are on the FPGA's READY and DONE pins, which its `.fs` makes I/O pins.
 
 And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded

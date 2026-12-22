@@ -73,8 +73,8 @@ export async function zipEntry(zip, name) {
   return null;
 }
 
-/** Apicula's database of a device ('GW1N-9C') from the package's resource parts: its .msgpack.xz bytes. */
-export async function apyculaDatabase(readPart, device) {
+// the package's resource parts, every one
+async function resources(readPart) {
   const parts = [];
   for (let i = 0; ; i++) {
     const p = await readPart(i);
@@ -82,6 +82,19 @@ export async function apyculaDatabase(readPart, device) {
     parts.push(p instanceof Uint8Array ? p : new Uint8Array(p));
   }
   if (!parts.length) throw new Error('no resources in nextpnr-himbaechel-gowin\'s package');
+  return parts;
+}
+
+/** nextpnr's chip database of a family ('GW2A-18C') from the package's resource parts: its chipdb-<family>.bin's bytes (#6847). */
+export async function nextpnrChipdb(readPart, family) {
+  const db = tarFind(await resources(readPart), new RegExp(`(^|/)himbaechel/gowin/chipdb-${family}\\.bin$`));
+  if (!db) throw new Error(`no chip database of the ${family} in nextpnr-himbaechel-gowin's package`);
+  return db.bytes;
+}
+
+/** Apicula's database of a device ('GW1N-9C') from the package's resource parts: its .msgpack.xz bytes. */
+export async function apyculaDatabase(readPart, device) {
+  const parts = await resources(readPart);
   const wheel = tarFind(parts, /(^|\/)python\/apycula-[^/]*\.whl$/);
   if (!wheel) throw new Error('no Apicula wheel in nextpnr-himbaechel-gowin\'s package');
   const db = await zipEntry(wheel.bytes, `apycula/${device}.msgpack.xz`);

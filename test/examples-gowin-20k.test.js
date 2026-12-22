@@ -2,7 +2,8 @@
 // its anodes on J5, #8770; its LEDs LED0..LED5 then J5's, its switches on J5; BTN0 and BTN1 its S1 and S2), built by the Silinx toolchain
 // through nextpnr-himbaechel-gowin and gowin_pack (Silinx's port) to its .fs, the board's 27 MHz met, no warning; the .fs byte for
 // byte Apicula 0.32's (test/fixtures/gowin-pack/apicula-0.32-gw2ar-18c.json: its SHA-256, and the routed design's it was made
-// from). Not vga (the board has HDMI, not VGA) nor micro80 (nextpnr's hold violations on its ROM's block SRAM addresses, #6847).
+// from). Not vga (the board has HDMI, not VGA). micro80's ROM, a 36-bit block SRAM, with no hold violation (#6847: nextpnr's chip
+// database corrected, test/gowin-chipdb-timing.test.js).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,8 +21,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-gowin-20k-'))
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('the examples on the Tang Nano 20K: all but vga and micro80, every port with a pin; a reference for each', () => {
-  assert.deepEqual(BUILT, EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga'));
+test('the examples on the Tang Nano 20K: all but vga, every port with a pin; a reference for each', () => {
+  assert.deepEqual(BUILT, EXAMPLES.filter(n => n !== 'vga-fpga'));
   assert.deepEqual(Object.keys(REF), BUILT);
   for (const name of BUILT) assert.deepEqual(exampleUcf(name, T20K).unmatched, [], name);
 });

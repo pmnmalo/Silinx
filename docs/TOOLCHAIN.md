@@ -169,7 +169,10 @@ resources: Silinx ships none of Apicula's data; the rPLL and the oscillator port
 CLKDIV2 not a CLKDIV's only driver, TLVDS_IOBUF; a differential tristate's enable, which it drops, a warning), a
 clock's period a comment of the CST given to nextpnr in an SDC (`src/gowin-clocks.js`) and, the fastest one's, as `--freq`: nextpnr
 keeps a port's clock on its pad's net, so the SDC names each buffer's output it passes through too (`IBUF`, `BUFG`, `DHCEN`, `DQCE`,
-#9929), and each clock is judged at its own period.
+#9929), and each clock is judged at its own period. nextpnr's own chip database is given to it corrected, in memory
+(`--chipdb`; `src/fpga/gowin/chipdb-timing.js`, #6847): the generator of YoWASP's 0.11.825 gave the dual-port block RAMs' port B address
+checks to the SPX9, four times over (nextpnr's 538fd34, after that package); the dual-port ones have them back and the SPX9 has none.
+Another version of the package, or a database without that fault, is refused: the module goes when the package has 538fd34.
 The GateMate is the fourth (#2431, `src/open-flow-gatemate.js`, `src/ccf.js`): `@yowasp/nextpnr-himbaechel-gatemate` the same way
 (4 MB packed), `io.nextpnr.gatemate` with gmpack (`pack(config)`), the routed design Project Peppercorn's text configuration
 (`open/routed.cfg`), the bitstream `<top>.bit`; its constraints Cologne Chip's CCF (`NET` / `Pin_in` / `Pin_out` / `Pin_inout`,
