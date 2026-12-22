@@ -8,9 +8,8 @@
 import { api } from './api.js';
 import { S } from './app.js';
 import { collabLog } from './collab-log.js';
-import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
-import { applyChanges } from './project-watch.js';
+import { showRestored } from './project-watch.js';
 import { publishVersions, watchRequests, handleRequest, putDone, watchDone } from '/core/collab-versions.js';
 
 const PUBLISH_MS = 30e3;
@@ -24,10 +23,7 @@ export function shareVersions(s, { untrust = async () => {} } = {}) {
     await untrust();
     await saveAll();
     const r = await api.restoreVersion(s.project, id, { path, author });
-    if (r.version && S.project?.name === s.project) {
-      if (api.standalone) await applyChanges({ project: s.project, changes: [...r.written.map(f => ({ path: f, kind: 'changed' })), ...r.removed.map(f => ({ path: f, kind: 'deleted' }))] });
-      await reloadProject();
-    }
+    if (r.version) await showRestored(s.project, r);
     return r;
   };
   const save = (label, author) => api.saveVersion(s.project, { label, author, reason: 'manual', editor: true });   // (#6933: an editor's, dropped first)

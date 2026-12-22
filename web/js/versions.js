@@ -11,9 +11,8 @@ import { api } from './api.js';
 import { h, dialog, promptDlg } from './ui.js';
 import { appLog, logError, logWarning } from './console.js';
 import { S } from './app.js';
-import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
-import { applyChanges } from './project-watch.js';
+import { showRestored } from './project-watch.js';
 import { prefKey } from './prefs.js';
 import { REASONS, leftWarning } from '/core/versions.js';
 import { riskyReason } from './versions-risky.js';
@@ -68,11 +67,7 @@ async function restore(id, { path = null } = {}) {
   if (r.left) logWarning(`Restore Version: ${leftWarning({ id, left: r.left }, 'restored')}.`);
   if (!r.version) { appLog(`${path || name} is as version ${id} has it already: nothing restored.`, 'ok'); return r; }
   appLog(`Restored ${path || name} as version ${id} had it: ${r.written.length} file(s) written, ${r.removed.length} removed; the project before it kept as version ${r.before.id} (restore it to undo).`, 'ok');
-  if (S.project?.name === name) {
-    // (the server tells the page its writes, as another process's: server/server.js TOLD; the browser's, here)
-    if (api.standalone) await applyChanges({ project: name, changes: [...r.written.map(f => ({ path: f, kind: 'changed' })), ...r.removed.map(f => ({ path: f, kind: 'deleted' }))] });
-    await reloadProject();
-  }
+  await showRestored(name, r);
   return r;
 }
 

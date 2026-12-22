@@ -30,7 +30,8 @@
 //   versionStore(backend) -> { save, list, read, forget }
 //   restorePlan(target, now, { path }) -> { write, remove, json }     what a restore writes (the project's own id, name,
 //                                                                     origin and trust kept)
-//   await restoreVersion(storage, versions, name, id, { path, author }) -> { written, removed, json, version, before }
+//   await restoreVersion(storage, versions, name, id, { path, author }) -> { written, removed, changes, json, version,
+//                                                                     before }
 //   autoVersions(save, { quiet }) -> changed(name)                    a save once the project is quiet
 //   versionChanges(target, now) -> { files: [{ path, state }], json }    what differs between a version and now (#5741)
 //   fileVersions(entries, path) -> [{ id, state }]                   the versions that changed one file (#6529)
@@ -328,16 +329,23 @@ async function restoreLocked(storage, versions, name, id, { path = null, author 
     now = again;
   }
   const left = plan.left ? { left: plan.left } : {};
-  if (!Object.keys(plan.write).length && !plan.remove.length && !plan.json) return { written: [], removed: [], json: false, version: null, before: null, ...left };
+  if (!Object.keys(plan.write).length && !plan.remove.length && !plan.json) return { written: [], removed: [], changes: [], json: false, version: null, before: null, ...left };
   // (a file whose name's case alone changed since: renamed back, #9290)
   const done = await respellFiles(storage, name, { paths: Object.keys(allOf(now)), write: plan.write, remove: plan.remove });
   for (const p of done.remove) await storage.remove(name, p);
   for (const [p, t] of Object.entries(done.write)) await storage.write(name, p, t);
   if (plan.json) await storage.saveJson(name, plan.json);
   const { DRAWING_RE } = await import('./drawing-merge.js');
-  for (const p of Object.keys(done.write)) if (DRAWING_RE.test(p)) await storage.regenerate?.(name, p);
+  // (every file the restore touched, as a page reads them again, #9255: a file renamed, silinx.json, a drawing's HDL made
+  // again among them, which `written` and `removed` do not say)
+  const touched = new Map([...done.moves.map(m => [m.from, 'deleted']), ...done.remove.map(p => [p, 'deleted']), ...done.moves.map(m => [m.to, 'changed']), ...Object.keys(done.write).map(p => [p, 'changed']), ...(plan.json ? [['silinx.json', 'changed']] : [])]);
+  for (const p of Object.keys(done.write)) {
+    const made = DRAWING_RE.test(p) ? await storage.regenerate?.(name, p) : null;
+    if (made?.removed) touched.set(made.removed, 'deleted');
+    if (made?.written) touched.set(made.written, 'changed');
+  }
   const after = (await versions.save(name, await storage.read(name), { reason: 'restore', author, of: id })).version;
-  return { written: Object.keys(done.write).sort(), removed: done.remove, json: !!plan.json, version: after, before, ...left };
+  return { written: Object.keys(done.write).sort(), removed: done.remove, changes: [...touched].map(([path, kind]) => ({ path, kind })), json: !!plan.json, version: after, before, ...left };
 }
 
 /** A version saved once a project is quiet (`quiet` ms with no change; save(name) makes it, its `saveGap` the most

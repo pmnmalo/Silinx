@@ -2,7 +2,7 @@
 // (never among its files, nor in its export); the MCP's save_version, list_versions and restore_version (the whole
 // project, one file, a restore undone by restoring the version before it; a file's versions, #6529); a version kept before a tool that replaces
 // or removes files (delete_file, remove_from_project…), none before the others; the routes the page uses (a version by
-// hand, the reasons it may give, a restore); the automatic versions, a save once the project is quiet. On the traffic
+// hand, the reasons it may give, a restore, its writes the asking page's own, #9255); the automatic versions, a save once the project is quiet. On the traffic
 // example, in a scratch workspace; the exact texts of the tools.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -212,4 +212,49 @@ test('#7690 the routes: every reason the page keeps a version for (web/js/versio
       assert.deepEqual([r.status, r.body.version?.reason], [200, riskyReason(l)], l);
     }
   } finally { await app.close(); }
+});
+
+test('#9255 a page\'s restore: its writes not told to it as another program\'s, told to the project\'s other tab; another program\'s meanwhile told to both', async () => {
+  const app = await startApp(), ctl = new AbortController();
+  try {
+    await P.createProject({ name: 'own', template: 'traffic-fpga' });
+    assert.equal((await app.call('POST', '/projects/own/versions', {})).status, 200);
+    await P.writeFile('own', T, '-- broken\n');
+    await P.writeFile('own', 'basys2/src/extra.vhd', '-- extra\n');
+    const listen = async client => {
+      const r = await fetch(`${app.base}/projects/own/events`, { signal: ctl.signal, headers: { 'X-Silinx-Client': client } });
+      const events = [];
+      (async () => {
+        let buf = '';
+        const dec = new TextDecoder();
+        try {
+          for await (const chunk of r.body) {
+            buf += dec.decode(chunk, { stream: true });
+            for (let k; (k = buf.indexOf('\n\n')) >= 0; buf = buf.slice(k + 2)) { const d = /^data: (.*)$/m.exec(buf.slice(0, k)); if (d) events.push(JSON.parse(d[1])); }
+          }
+        } catch { /* closed */ }
+      })();
+      return events;
+    };
+    const w = app.app.locals.watcher, a = await listen('tab-a'), b = await listen('tab-b');
+    const settle = async () => { await w.check('own'); await w.check('own'); await sleep(50); };
+    await sleep(50); await settle();
+    a.length = 0; b.length = 0;
+    // (each once: silinx.json is written several times by a restore, a look between two of them tells it twice)
+    const said = l => [...new Set(l.flatMap(e => e.changes.map(c => `${c.kind} ${c.path}${e.tab ? ' (tab)' : ''}`)))].sort();
+    const restore = id => app.call('POST', `/projects/own/versions/${id}/restore`, {}, { 'X-Silinx-Client': 'tab-a' });
+    const r = await restore('1');
+    assert.deepEqual([r.status, r.body.written, r.body.removed], [200, [T], ['basys2/src/extra.vhd']]);
+    assert.deepEqual(r.body.changes, [{ path: 'basys2/src/extra.vhd', kind: 'deleted' }, { path: T, kind: 'changed' }, { path: 'silinx.json', kind: 'changed' }]);
+    await settle();
+    assert.deepEqual(said(a), [], 'not told to the page that restored');
+    assert.deepEqual(said(b), [`changed ${T} (tab)`, 'changed silinx.json (tab)', 'deleted basys2/src/extra.vhd (tab)'].sort());
+    // (undone, another program writing a source before the folder is looked at again)
+    a.length = 0; b.length = 0;
+    assert.equal((await restore(r.body.before.id)).status, 200);
+    fs.writeFileSync(path.join(P.projectDir('own'), 'basys2/src/other.vhd'), '-- another program\n');
+    await settle();
+    assert.deepEqual(said(a), ['created basys2/src/other.vhd'], 'only what the other program did');
+    assert.ok(said(b).includes('created basys2/src/other.vhd') && said(b).includes(`changed ${T} (tab)`));
+  } finally { ctl.abort(); await app.close(); }
 });
