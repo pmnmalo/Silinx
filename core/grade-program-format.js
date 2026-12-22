@@ -21,8 +21,8 @@ export const GRADE_BOARDS = MCU_BOARDS.map(b => b.id);
 export const PROGRAM_LANGUAGES = ['cpp', 'c', 'asm', 'micropython'];
 // (the processors whose assembly Silinx assembles: an Arduino's and a PIC24's)
 const ASSEMBLED = ['avr', 'pic24'];
-/** The languages of a board's programs: its own (MCU_BOARDS' langs; an Arduino's C++ and C), then its assembly. */
-export const boardLanguages = (board) => { const b = mcuBoard(board); return b ? [...(b.langs ?? ['cpp', 'c']), ...(ASSEMBLED.includes(b.arch) ? ['asm'] : [])] : []; };
+/** The languages of a board's programs: its own (MCU_BOARDS' langs), then its assembly. */
+export const boardLanguages = (board) => { const b = mcuBoard(board); return b ? [...b.langs, ...(ASSEMBLED.includes(b.arch) ? ['asm'] : [])] : []; };
 /** The drawings whose code a processor takes (allow.drawings; core/drawing-code.js cpuDrawingRefusal). */
 export const PROGRAM_DRAWINGS = ['asm', 'fsm', 'tt', 'pn'];
 /** A program's kinds of test, and the guided labs' checks its check tests may have (the others read HDL). */

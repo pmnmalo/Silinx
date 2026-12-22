@@ -37,7 +37,7 @@ test('#7894 a program\'s exercise: its problems, each said once with its place; 
   assert.deepEqual(p(exercise([run()], { program: null })), ['x: "program": { "board" }']);
   assert.deepEqual(p(exercise([run()], { top: 'a', reference: { files: [] } })), ['x: "top": a module\'s; an exercise of a program ("program") has none',
     'x: "reference": a module\'s; an exercise of a program ("program") has none', 'x: "reference": { "files": [{ "path", "text" }] }']);
-  assert.deepEqual(p(exercise([run()], { allow: { languages: ['vhdl'], drawings: ['sch'], primitives: true } })), ['x: "allow.languages": a list of cpp, c, asm', 'x: "allow.drawings": a list of asm, fsm, tt, pn',
+  assert.deepEqual(p(exercise([run()], { allow: { languages: ['vhdl'], drawings: ['sch'], primitives: true } })), ['x: "allow.languages": a list of c, cpp, asm', 'x: "allow.drawings": a list of asm, fsm, tt, pn',
     'x: "allow.primitives": a module\'s; an exercise of a program ("program") has none']);
   assert.deepEqual(p(exercise([{ id: 'v', kind: 'vectors', vectors: '' }])), ['x: test 1: "kind": one of run, check']);
   assert.deepEqual(p(exercise([{ id: 'c', kind: 'check', checks: [{ check: 'syntax' }] }])), ['x: test 1: check 1: "check": one of project, file']);

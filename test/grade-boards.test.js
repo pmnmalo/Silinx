@@ -85,7 +85,7 @@ test('#7894 each board\'s starter project, in each of its languages: built with 
 test('#7894 what a board\'s exercise may ask: its languages; a baud and a text where its serial port has them', () => {
   assert.deepEqual(GRADE_BOARDS, MCU_BOARDS.map(b => b.id));
   assert.deepEqual(GRADE_BOARDS.filter(b => !hasBaud(b)), MCU_BOARDS.filter(b => b.langs?.includes('micropython')).map(b => b.id));
-  assert.deepEqual(['arduino-uno', 'explorer-1632', 'pico', 'pico2', 'bluepill', 'none'].map(boardLanguages), [['cpp', 'c', 'asm'], ['c', 'asm'], ['micropython', 'c'], ['micropython'], ['c'], []]);
+  assert.deepEqual(['arduino-uno', 'explorer-1632', 'pico', 'pico2', 'bluepill', 'none'].map(boardLanguages), [['c', 'cpp', 'asm'], ['c', 'asm'], ['micropython', 'c'], ['micropython'], ['c'], []]);
   const p = ex => exerciseProblems(ex, 'x'), pin = [{ pin: 'GP5', value: 1 }], text = [{ text: 'a' }];
   const NO_TEXT = 'x: test 1: a "text" needs "allow": { "languages": ["micropython"] }: the Raspberry Pi Pico\'s program in C has no USB serial port';
   assert.deepEqual(p(exercise('pico', [run('r', { expect: pin })])), []);
