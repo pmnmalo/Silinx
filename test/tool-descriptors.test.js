@@ -315,7 +315,8 @@ test('#2311 the marks kept: every process of a run in IMPL_IDS, for every tool',
 
 test('#2311 #1678 the descriptors import the toolchain\'s light entry only', () => {
   const imports = [...read('core/tool-descriptors.js').matchAll(/^import .* from '([^']+)'/gm)].map(m => m[1]);
-  assert.deepEqual(imports, ['../packages/silinx-fpga/src/parts.js']);   // (#1649's vivadoDevice too: the light entry's)
+  assert.deepEqual(imports, ['./device-classes.js', '../packages/silinx-fpga/src/parts.js']);   // (#1649's vivadoDevice too: the light entry's)
+  assert.doesNotMatch(read('core/device-classes.js'), /^\s*import\b|\bimport\(/m, 'the classes\' registry, data alone, imports nothing (#7899)');
 });
 
 test('#2311 the mechanism of the disabled process is gone: absent, not disabled', () => {

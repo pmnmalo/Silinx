@@ -2,9 +2,11 @@
 // architecture and every board in one class, no sub-class of two; the membership tests that read it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, DEVICE_CLASSES, PLACES, PROGRAMMERS, archLangs, archProgrammer, classOf, runsPython } from '../core/device-classes.js';
-import { FAMILIES, BOARDS, resolveBoard } from '../core/devices.js';
+import { BUILDS, DEVICE_CLASSES, PLACES, PROGRAMMERS, archLangs, archProgrammer, classOf, familyTool, runsPython } from '../core/device-classes.js';
+import { FAMILIES, BOARDS, PARTS, resolveBoard } from '../core/devices.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
+import { silinxImplements } from '../core/family-profile.js';
+import { toolOf } from '../core/tool-descriptors.js';
 import { NODE_LANGS } from '../core/bench-layout.js';
 import { MCU_BOARDS, NODE_KINDS, nodeArch } from '../core/bench-doc.js';
 import { DEVICE_SOURCES, deviceKind } from '../core/source-types.js';
@@ -123,6 +125,19 @@ test('#7899 a build plan gives each board only a build and a programmer of its a
   // (and each programmer of a row is one a plan gives)
   for (const [a, row] of Object.entries(DEVICE_CLASSES.mcu.subs)) assert.deepEqual([...programmed[a]].sort(), [...row.programmers].sort(), a);
   assert.deepEqual([...seen].sort(), Object.keys(BUILDS).filter((x) => !['silinx', 'arduino-cli'].includes(x)).sort());
+});
+
+test('#7899 the toolchain: a family\'s back end in its row, for the families with a part the Silinx toolchain implements and no other', () => {
+  const families = Object.keys({ ...DEVICE_CLASSES.fpga.subs, ...DEVICE_CLASSES.codesign.subs });
+  assert.deepEqual(Object.fromEntries(families.map((f) => [f, familyTool(f)]).filter(([, t]) => t)), { spartan3e: 'silinx', spartan6: 'silinx', artix7: 'silinx-xc7',
+    spartan7: 'silinx-xc7', ice40: 'silinx-ice40', ecp5: 'silinx-ecp5', gowin: 'silinx-gowin', gatemate: 'silinx-gatemate', machxo2: 'silinx-machxo2',
+    machxo3: 'silinx-machxo2', crosslinknx: 'silinx-nexus', certusnx: 'silinx-nexus', cyclone5: 'silinx-mistral', zynq: 'silinx-xc7' });
+  const devices = [...PARTS.map((p) => ({ part: p.part })), ...BOARDS.map((b) => resolveBoard(b.id).device)];
+  const implemented = new Set(devices.filter(silinxImplements).map((d) => deviceFamily(d)));
+  for (const f of families) assert.equal(!!familyTool(f), implemented.has(f), f);
+  // (each part it implements is run with its family's back end, in both editions)
+  for (const d of devices.filter(silinxImplements)) for (const standalone of [false, true]) assert.equal(toolOf(d, true, { standalone }).id, familyTool(deviceFamily(d)), d.part);
+  for (const none of ['avr', 'fpga', 'nope', '__proto__', null, undefined]) assert.equal(familyTool(none), null);
 });
 
 test('#7899 a PS UART is given to the boards with a processing system, asked of the board, not of its name', () => {
