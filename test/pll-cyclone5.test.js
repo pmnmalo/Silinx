@@ -3,6 +3,7 @@
 // keeps it (the PLL counted of the part's six), placed and routed by nextpnr-mistral (0.2.0: the FPLL its reference pin
 // reaches, its counters on global clock lanes), its .rbf written; every line of utilization and no warning. On the DE0-CV
 // (the 5CEBA4: its PLL settings not checked against Quartus's) nextpnr-mistral refuses it, the step's error with its hint.
+// The PLL's outputs' timing (phase d): each reported against the frequency the PLL makes, a path between the two among them.
 // The examples have no PLL: one must build on every board of MISTRAL_TARGETS, and only the DE10-Nano's part takes one.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { MISTRAL_TARGETS, exampleProject, silinxFlow } from './examples-lib.mjs';
 import { clockModule, clockPlanner } from '../core/clocking.js';
-import { PLL_HINT } from '../packages/silinx-fpga/src/open-flow-mistral.js';
+import { PLL_HINT, pllClocks } from '../packages/silinx-fpga/src/open-flow-mistral.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-pll-cyclone5-'));
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
@@ -28,8 +29,8 @@ function pllProject(board) {
   fs.mkdirSync(path.join(dir, 'src'));
   fs.writeFileSync(path.join(dir, 'src/clkgen.v'), clockModule(SPEC).code);
   fs.writeFileSync(path.join(dir, 'src/top.v'), 'module top(input clk, output [7:0] led);\n  wire clk100, clk25, locked;\n'
-    + '  clkgen u_clk (.clk_in(clk), .clk100(clk100), .clk25(clk25), .locked(locked));\n  reg [27:0] a = 0; reg [25:0] b = 0;\n'
-    + '  always @(posedge clk100) a <= a + 1;\n  always @(posedge clk25) b <= b + 1;\n  assign led = {locked, a[27:25], b[25:22]};\nendmodule\n');
+    + '  clkgen u_clk (.clk_in(clk), .clk100(clk100), .clk25(clk25), .locked(locked));\n  reg [27:0] a = 0; reg [25:0] b = 0; reg [2:0] c = 0;\n'
+    + '  always @(posedge clk100) a <= a + 1;\n  always @(posedge clk25) begin b <= b + 1; c <= a[27:25]; end\n  assign led = {locked, c, b[25:22]};\nendmodule\n');
   project.files = [{ path: 'src/clkgen.v', lang: 'verilog', role: 'design' }, { path: 'src/top.v', lang: 'verilog', role: 'design' }];
   project.top = 'top';
   return { dir, project };
@@ -42,10 +43,25 @@ test('the DE10-Nano: the PLL kept by the synthesis, placed on an FPLL by nextpnr
   const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'trce', 'bitgen']);
   assert.equal(job.status, 'ok', job.lines.slice(-20).join('\n'));
   assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
-  assert.deepEqual(section(job.lines, 'Device utilization (open synthesis):'), ['  Number of ALUTs: 56 out of 83820 0%', '  Number of flip-flops: 54 out of 167640 0%',
+  assert.deepEqual(section(job.lines, 'Device utilization (open synthesis):'), ['  Number of ALUTs: 56 out of 83820 0%', '  Number of flip-flops: 57 out of 167640 0%',
     '  Number of carry cells: 54', '  Number of global clock buffers: 2', '  Number of PLLs: 1 out of 6 17%', '  Number of IOs: 9 out of 145 6%']);
   assert.deepEqual(section(job.lines, 'Device utilization (nextpnr-mistral):').filter(l => /altera_pll|CLKENA/.test(l)), ['  MISTRAL_CLKENA: 2 out of 2 100%', '  altera_pll: 1 out of 6 17%']);
   assert.ok(job.lines.includes('Bitstream: build/top.rbf (7007204 bytes, nextpnr-mistral\'s)'));
+  // each output's clock against its own frequency, in the log, in the Design Summary's timing and in the report
+  const clocks = job.lines.filter(l => /^Clock /.test(l)).map(l => l.replace(/: [\d.]+ MHz/, ': N MHz')).sort();
+  assert.deepEqual(clocks, ['Clock u_clk.outclk[0]: N MHz (met, 100 MHz asked)', 'Clock u_clk.outclk[1]: N MHz (met, 25 MHz asked)']);
+  const report = JSON.parse(fs.readFileSync(path.join(dir, 'build/open/report.json'), 'utf8'));
+  assert.equal(report.par.constraintsMet, true);
+  assert.deepEqual(report.timing.constraints.map(c => [c.name, c.constraintMHz, c.required, c.timingErrors]).sort(), [['clock u_clk.outclk[0]', 100, 10, 0], ['clock u_clk.outclk[1]', 25, 40, 0]]);
+  assert.match(fs.readFileSync(path.join(dir, 'build/open/timing.txt'), 'utf8'), /^Clock u_clk\.outclk\[1\]: [\d.]+ MHz \([\d.]+ ns\), .*25 MHz/m);
+});
+
+test('pllClocks: the nets of the PLLs\' outputs by every name they have, past their clock buffers too, a constant or an unused bit none; none without a PLL', () => {
+  const netlist = cells => JSON.stringify({ modules: { top: { cells, netnames: { 'u.outclk': { bits: [5, 6] }, clk100: { bits: [5] }, clk: { bits: [2] }, led: { bits: [6, 9] }, buf: { bits: [7] }, other: { bits: [8] } } }, altera_pll: { cells: {}, netnames: {} } } });
+  assert.deepEqual([...pllClocks(netlist({ u: { type: 'altera_pll', connections: { refclk: [2], outclk: [5, 6, '0'] } }, g: { type: 'MISTRAL_CLKBUF', connections: { A: [5], Q: [7] } }, h: { type: 'MISTRAL_CLKBUF', connections: { A: [2], Q: [8] } } }), 'top')],
+    ['u.outclk[0]', 'u.outclk[1]', 'clk100', 'led[0]', 'buf']);
+  assert.deepEqual([...pllClocks(netlist({ u: { type: 'MISTRAL_FF', connections: { CLK: [2], Q: [5] } } }), 'top')], []);
+  assert.deepEqual([...pllClocks(netlist({}), 'other')], []);
 });
 
 test('the DE0-CV: nextpnr-mistral refuses the PLL (its part not measured against Quartus), the step\'s error with its hint', { timeout: 300000 }, async () => {

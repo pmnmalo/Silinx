@@ -31,6 +31,17 @@ export const PLL_HINT = 'The Silinx toolchain makes a Cyclone V PLL on the DE10-
 // of the port's input buffer and its clock buffer (clk_MISTRAL_IB_PAD_O_MISTRAL_CLKBUF_A_Q) -> clk
 export const clockName = n => n.replace(/^\$(iopadmap|glbnet|clkbuf)\$/, '').replace(/_MISTRAL_IB_PAD_O(_MISTRAL_CLKBUF_A_Q)?$/, '');
 
+/** The nets of a netlist's PLLs' outputs as nextpnr names them (#9219): each altera_pll's outclk bits' netnames, and
+ *  those past the clock buffer Yosys puts on each, a bus's bit by its index (u_clk.outclk[0]). nextpnr-mistral's packer asks of each the frequency the PLL makes. */
+export function pllClocks(netlist, top) {
+  const m = JSON.parse(netlist).modules?.[top];
+  const outs = new Set(Object.values(m?.cells || {}).filter(c => c.type === 'altera_pll').flatMap(c => c.connections?.outclk || []).filter(b => typeof b === 'number'));
+  for (const c of Object.values(m?.cells || {})) if (c.type === 'MISTRAL_CLKBUF' && outs.has(c.connections?.A?.[0])) outs.add(c.connections.Q[0]);
+  const names = new Set();
+  if (outs.size) for (const [n, { bits }] of Object.entries(m.netnames || {})) bits.forEach((b, i) => { if (outs.has(b)) names.add(bits.length > 1 ? `${n}[${i}]` : n); });
+  return names;
+}
+
 /** The resources a design takes, of nextpnr's report's utilization: [[bel, { used, available }]]. */
 export const mistralPlaced = r => Object.entries(r.utilization || {}).filter(([, u]) => u.used && u.available);
 
@@ -97,10 +108,12 @@ function mountMistral(ctx) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-mistral):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    // (each clock against its own period, not nextpnr's target, the fastest's: #9313)
+    // (each clock against its own period, not nextpnr's target, the fastest's: #9313; a PLL's output against the frequency the PLL
+    // makes, which nextpnr-mistral asks of it: #9219)
+    const pll = pllClocks(netlistText(), top);
     const asked = new Map((qsf?.clocks || []).map(c => [c.net, +(1000 / c.period).toFixed(2)]));
-    const fmax = Object.entries(r.fmax || {}).map(([clock, f]) => ({ clock: clockName(clock), achieved: +f.achieved.toFixed(2) }))
-      .map(f => ({ ...f, constraint: asked.get(f.clock) ?? null }));
+    const fmax = Object.entries(r.fmax || {}).map(([clock, f]) => ({ clock: clockName(clock), achieved: +f.achieved.toFixed(2),
+      constraint: asked.get(clockName(clock)) ?? (pll.has(clock) ? +f.constraint.toFixed(2) : null) }));
     for (const f of fmax) log(`Clock ${f.clock}: ${f.achieved} MHz (${f.constraint == null ? 'no constraint' : `${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked`})`);
     report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: fmax.every(f => f.constraint == null || f.achieved >= f.constraint) };
     timing.record(r, fmax);
