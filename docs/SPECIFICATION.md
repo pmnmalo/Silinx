@@ -189,7 +189,21 @@ wire's ends against its cable's kind (`endsProblem`); the MCP's `check_drawing` 
 
 **Alone or together.** A device alone is one device on its bench: a lone FPGA is one already (#5437). A device can be
 replaced by a stimulus, its test bench, through the same contract. Hardware in the loop (a real board in a simulated
-bench) comes later and needs real time; for now the simulation is behavioural.
+bench) comes later (#9248), on the real-time boundary below; for now the simulation is behavioural.
+
+**The real-time boundary** (#5501, `core/bench-realtime.js`; no device of the bench uses it yet). A device whose engine is
+outside the simulation, a real board on a serial port or a QEMU on the local server, is joined by its UART:
+
+- **The bench is paced to the wall clock** while one is on it (`RealTimeClock`, one for the bench): it waits when it is
+  ahead. A stop at a breakpoint and a pause are not counted.
+- **A bench slower than real time falls behind.** It catches up on 0.1 s at most; what is over it is lost, never run at
+  full speed later. The console warns once 0.1 s is lost, then each time the loss has doubled ("the bench is slower than
+  real time: 0.4 s behind the device outside it so far"). The lag is read by a program too (`lag`: now, lost in all, the
+  most).
+- **Its bytes** (`ExternalNode`) cross as its pins' waveforms at its baud and frame. An outside that sends faster than its
+  baud is asked to stop where it can; else its bytes over 256 KiB are lost, with a warning.
+- **The outside gone** (unplugged, ended) is an error in the console, with its reason; the bench goes on without it.
+- **Such a run is not deterministic**: its state is neither saved nor restored, and it is not for grading.
 
 **The neutral model for CPU code: a synchronous reactive model** (in the style of Lustre, Esterel and SCADE, #5486):
 
