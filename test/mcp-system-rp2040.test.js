@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let tmp;
@@ -108,8 +109,8 @@ const BUTTON_TO_GND = { format: 'silinx-circuit', version: 1, name: 'shield', sy
 test('#6072 regression: a Pico\'s input with its pull-up is a weak 1 in its shield\'s circuit: a button to GND pressed reads 0, no short', async () => {
   const p = 'pull6072';
   await ok('new_project_from_example', { name: p, example: 'blinky-pico' });
-  await ok('write_file', { project: p, path: 'bench.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
-  await ok('write_file', { project: p, path: 'pico/main.py', text: 'from machine import Pin\nimport time\nb = Pin(14, Pin.IN, Pin.PULL_UP)\nled = Pin(0, Pin.OUT)\nwhile True:\n    led.value(1 - b.value())\n    time.sleep_ms(1)\n' });
+  await rewrite(ok, { project: p, path: 'bench.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
+  await rewrite(ok, { project: p, path: 'pico/main.py', text: 'from machine import Pin\nimport time\nb = Pin(14, Pin.IN, Pin.PULL_UP)\nled = Pin(0, Pin.OUT)\nwhile True:\n    led.value(1 - b.value())\n    time.sleep_ms(1)\n' });
   const run = async (controls) => {
     const s = await ok('try_it', { project: p, bench: true, time_ns: 900e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], 'a short circuit on the old code');

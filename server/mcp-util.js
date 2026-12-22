@@ -10,6 +10,8 @@ import { diagLocation, makeMessage, messageData } from '../core/message.js';
 import { escRegExp } from '../core/escape.js';
 import { hiddenName, nativeRealOf, readWithin, realOf, within } from './paths.js';
 import { benchTexts } from './bench-texts.js';
+import { textTag, NO_FILE } from '../core/text-tag.js';
+import { readBy, unreadRefusal, changedSince } from './mcp-known.js';
 
 // ------------------------------------------------------------------ helpers
 export const toolError = (message) => Object.assign(new Error(message), { toolError: true });
@@ -137,6 +139,20 @@ export async function pathNamer() {
   const name = v => (typeof v === 'string' ? slashes(res.reduce((t, [re, label]) => t.replace(re, label), v))
     : Array.isArray(v) ? v.map(name) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, name(x)])) : v);
   return name;
+}
+
+/** A whole file's text the assistant gives, written over what it last read or wrote only (#9426, server/mcp-known.js):
+ *  P.writeFile's result, else { refusal }, nothing written: it was changed since (as it is written, too), or never read. */
+export async function writeWhole(name, rel, text) {
+  const dir = P.projectDir(name), full = await projectPath(name, rel, 'written'), key = P.relKey(dir, full);
+  const now = await readWithin(dir, full).then(textOfBytes, () => null);
+  const refusal = unreadRefusal(full, key, now, text);
+  if (refusal) return { refusal };
+  try {
+    const r = await P.writeFile(name, rel, text, { ifMatch: textTag(now) ?? NO_FILE });
+    readBy(full, text);
+    return r;
+  } catch (e) { if (e.status === 412) return { refusal: changedSince(key) }; throw toolError(e.message); }
 }
 
 // a file of a project: inside its folder, also once its symbolic links are followed, and not hidden (.git, .env, an

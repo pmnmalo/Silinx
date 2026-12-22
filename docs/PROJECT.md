@@ -979,6 +979,19 @@ The browser edition also compares the disk with the text the writer knew at ever
 `build/`): another one there is told and the write refused, as with an `If-Match` below; the next one, the change known, is
 made. A rename onto a file made outside meanwhile is refused.
 
+## A file an assistant writes whole
+
+A tool of the MCP that writes a whole file the assistant gives (`write_file`, `import_source`'s `replace`, a PNML net
+imported in place of a net) writes it only over the text this MCP session last read (`read_file`) or wrote (#9426,
+`server/mcp-known.js`). Of a file changed since, by the user or another program, or one there already that it never read,
+nothing is written: the answer names the file and says to read it again. A new file, and a text that is already the
+file's, pass. A file longer than `read_file` gives at once (20,000 characters) is known once all its parts were read (`start`),
+in any order, of the same text: until then the answer says from which character to read on, and a file that changes between two
+parts is read from its start again. A report of `build/`, its text redacted, is never known. What the assistant's own other tools write (a diagram edited, its HDL made again, a file or the project
+renamed) stays known, unless someone else had changed the file before; what git, a merged contribution, a version put back
+or a live share brings in is not known until it is read. The tools that change a part of a file read it as they change it:
+they have no such check.
+
 ## A project edited live
 
 In a project shared live (Share Project…'s Live), the owner's files are the project; the editors' changes are merged into

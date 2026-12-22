@@ -21,6 +21,7 @@ import { benchLinks } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { exampleSystemText } from './example-system.mjs';
 import { exampleBuild } from './xc16-example-build.mjs';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 const EX = path.join(ROOT, 'examples/uart-avr');
 // a System example's links: its document's and its bench's cables (#6328: its links cables of its bench); `dir` a project's
@@ -314,7 +315,7 @@ test('#5581 an FPGA node\'s constraints file with the MCP server: check_constrai
   const c = await ok('check_constraints', { project: 'uk', file: 'fpga/uart.ucf' });
   assert.deepEqual([c.text.split('\n'), c.data.ok, c.data.errors, c.data.warnings], [['Started : "Check Constraints" of fpga/uart.ucf.', 'Process "Check Constraints" completed successfully'], true, [], []]);
   const ucf = fs.readFileSync(path.join(tmp, 'ws', 'uk', 'fpga/uart.ucf'), 'utf8');
-  await ok('write_file', { project: 'uk', path: 'fpga/uart.ucf', text: `${ucf}NET "nope" LOC = "B2" ;\n` });
+  await rewrite(ok, { project: 'uk', path: 'fpga/uart.ucf', text: `${ucf}NET "nope" LOC = "B2" ;\n` });
   const w = await call('check_constraints', { project: 'uk', file: 'fpga/uart.ucf' });
   assert.deepEqual(w.text.split('\n'), ['Started : "Check Constraints" of fpga/uart.ucf.', 'ERROR:ConstraintSystem - "fpga/uart.ucf" Line 32: NET "nope" does not exist in the top module \'uart\' (no port named \'nope\')',
     'Process "Check Constraints" failed (1 error(s), 0 warning(s))']);

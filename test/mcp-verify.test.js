@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 
 let tmp;
@@ -153,7 +154,7 @@ test('#3261 verify\'s time_limit: blinky\'s ASM chart stopped after 3 s (timeout
   const asm = JSON.parse(fs.readFileSync(new URL('../examples/blinky-fpga/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
   asm.generics.find(g => g.name === 'DEBOUNCE').default = 1000000;
   for (const x of asm.registers) if (/^cnt_/.test(x.name)) x.width = 22;
-  await ok('write_file', { project: 'bt', path: 'basys2/src/speed_ctrl.asm.json', text: JSON.stringify(asm, null, 2) + '\n' });
+  await rewrite(ok, { project: 'bt', path: 'basys2/src/speed_ctrl.asm.json', text: JSON.stringify(asm, null, 2) + '\n' });
   const t0 = Date.now();
   const r = await ok('verify', { project: 'bt', module: 'speed_ctrl', property: 'reach', state: 'WAIT_RELEASE', depth: 200, time_limit: 3 });
   assert.ok(Date.now() - t0 < 8000, 'stopped at its limit');

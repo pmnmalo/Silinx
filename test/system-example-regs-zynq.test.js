@@ -21,6 +21,7 @@ import { compile, elaborate, simulate } from '../core/compile.js';
 import { otherPs7Ports } from './ps7-standin.mjs';
 import { withNodePins } from '../core/bench-constraints.js';
 import { exampleFiles, exampleSystem } from './example-system.mjs';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 const EX = path.join(ROOT, 'examples/regs-zynq');
 const GCC = path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc');
@@ -155,7 +156,7 @@ test('#4689 regs-zynq simulated with its PS driving its PL (part 5c): the counte
   await ok('new_project_from_example', { name: 'rs', example: 'regs-zynq' });
   // (its period 10 clocks of FCLK0, 200 ns a step; its delay between prints 200 iterations: seconds of the A9 else)
   const src = fs.readFileSync(path.join(EX, 'zybo/ps/main.c'), 'utf8').replace('CNT_PERIOD = 12500000u;', 'CNT_PERIOD = 10u;').replace('i < 20000000u', 'i < 200u');
-  await ok('write_file', { project: 'rs', path: 'zybo/ps/main.c', text: src });
+  await rewrite(ok, { project: 'rs', path: 'zybo/ps/main.c', text: src });
   const s = await ok('simulate', { project: 'rs', time_ns: 15e6 });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   const lines = s.data.terminals.term.split('\r\n');

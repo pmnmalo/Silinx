@@ -7,6 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 let tmp;
 const { handle } = await import('../server/mcp.js');
@@ -117,7 +118,7 @@ test('Gowin: I/O Pin Planning on the Tang Nano 9K, each pin\'s bank\'s I/O stand
 
 test('a UCF: check_constraints is checkUcf\'s; the refusals', async () => {
   assert.equal((await ok('check_constraints', { project: 's3e' })).text, CHECKED('basys2/constraints/gates.ucf'));
-  await ok('write_file', { project: 's3e', path: 'basys2/constraints/gates.ucf', text: 'NET "sw<0>" LOC = "P11" ;\nNET "sw<1>" LOC = "P11" ;\n' });
+  await rewrite(ok, { project: 's3e', path: 'basys2/constraints/gates.ucf', text: 'NET "sw<0>" LOC = "P11" ;\nNET "sw<1>" LOC = "P11" ;\n' });
   const c = await ok('check_constraints', { project: 's3e' });
   assert.equal(c.data.ok, false);
   assert.match(c.text, /^ERROR:ConstraintSystem - "basys2\/constraints\/gates.ucf" Line 2: pin P11 is already assigned to NET "sw<0>" \(line 1\)$/m);

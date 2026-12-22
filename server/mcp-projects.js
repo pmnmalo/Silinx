@@ -6,6 +6,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { readWithin } from './paths.js';
+import { readBy } from './mcp-known.js';
 import { orderExamples, exampleStarts, exampleName, exampleBoardType, simulationExample } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
 import { systemOnBench, noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
@@ -40,7 +41,7 @@ import { findBoard } from '../core/devices.js';
 import { projectDeviceInfo, benchTree, treeRows, treeText } from '../core/project-device-info.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectBenchModel } from '../core/project-bench-model.js';
-import { toolError, clip, projectPath, readProject, cpuRefusal, viewSourcesOf, STR, PROJECT, deviceName, boardDevice, redactor } from './mcp-util.js';
+import { toolError, MAX_TEXT, projectPath, writeWhole, readProject, cpuRefusal, viewSourcesOf, STR, PROJECT, deviceName, boardDevice, redactor } from './mcp-util.js';
 import { backupOfDir } from './backup-store.js';
 import { lastBackup, BACKUP_HOW } from '../core/backup.js';
 import { documentNotices, formatVersion, newerProject } from '../core/doc-format.js';
@@ -549,23 +550,31 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'read_file', title: 'Read a file of a project',
-    description: 'The text of a file of a project (a source, the constraints, a drawing\'s JSON, a report of build/…).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project, e.g. src/top.vhd.') }, required: ['project', 'path'], additionalProperties: false },
+    description: 'The text of a file of a project (a source, the constraints, a drawing\'s JSON, a report of build/…), 20,000 characters at a time: a longer one says where its next part starts (start).',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project, e.g. src/top.vhd.'), start: { type: 'integer', minimum: 0, description: 'A long file\'s next part: its first character\'s position (default 0).' } }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, path: rel }) {
+    async run({ project: name, path: rel, start = 0 }) {
       await readProject(name);
       const full = await projectPath(name, rel);
       let text;
       // (the file opened checked too, #4744)
       try { text = textOfBytes(await readWithin(P.projectDir(name), full)); } catch (e) { throw toolError(e.status === 400 ? `'${rel}' is outside the project '${name}'` : `no file '${rel}' in the project '${name}'`); }
       // (a report or a log of build/ redacted as get_report's: the ISE machine's address never in a result, #3418)
-      if (/^build\//i.test(P.relKey(P.projectDir(name), full))) text = (await redactor())(text);
-      return { text: clip(text), data: { project: name, path: rel, length: text.length }, untrusted: `the file ${rel}` };
+      const inBuild = /^build\//i.test(P.relKey(P.projectDir(name), full));
+      if (inBuild) text = (await redactor())(text);
+      if (start > text.length) throw toolError(`start: ${start} is past the end of '${rel}' (${text.length} characters)`);
+      // (a part of it, never ended in the middle of a character of two units)
+      let end = Math.min(text.length, start + MAX_TEXT);
+      if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1])) end--;
+      if (!inBuild) readBy(full, text, start, end);   // (what a later write_file may replace, #9426: never a text redacted)
+      const next = end < text.length ? end : null;
+      return { text: next === null ? text.slice(start) : `${text.slice(start, end)}\n… (${text.length - end} more characters: the next part with start: ${next})`,
+        data: { project: name, path: rel, length: text.length, ...(start ? { start } : {}), ...(next === null ? {} : { next }) }, untrusted: `the file ${rel}` };
     },
   },
   {
     name: 'write_file', title: 'Write a file of a project',
-    description: 'Write (create or replace) a project file. A new HDL file is added (in sim/ or named tb_…: a simulation source). A drawing (.sch, .asm, .fsm, .tt, .bool, .pn .json) makes its HDL (a C node\'s: its C) again, as on save; with errors it leaves it as it was; with its HDL file taken it gets none (said). A truth table\'s "kmapOrder": "rows" lays its Karnaugh maps\' variables out MSB → LSB by rows, then columns (default: columns, then rows). A state diagram\'s transition "bend" (px, signed) and self-loop "angle" (degrees) change no HDL. A schematic instance with an empty "name" gets the next free inst_n. An open editor keeps its text until reopened.',
+    description: 'Write (create or replace) a project file. One already there: read_file it first; refused when it changed since. A new HDL file is added (in sim/ or named tb_…: a simulation source). A drawing (.sch, .asm, .fsm, .tt, .bool, .pn .json) makes its HDL (a C node\'s: its C) again; with errors it leaves it as it was; its HDL file taken, none (said). A truth table\'s "kmapOrder": "rows" lays its Karnaugh maps\' variables out MSB → LSB by rows, then columns (default: columns, then rows). A state diagram\'s transition "bend" (px, signed) and self-loop "angle" (degrees) change no HDL. A schematic instance with an empty "name" gets the next free inst_n. An open editor keeps its text until reopened.',
     inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project, e.g. src/counter.vhd.'), text: STR('The whole text of the file.') }, required: ['project', 'path', 'text'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run({ project: name, path: rel, text }) {
@@ -592,8 +601,9 @@ export const PROJECT_TOOLS = [
       // (a schematic, a circuit, a register map: hardware, refused in a CPU node, #5486)
       const refusal = await cpuRefusal(name, rel);
       if (refusal) throw toolError(refusal);
-      let converted;
-      try { ({ converted } = await P.writeFile(name, rel, text)); } catch (e) { throw toolError(e.message); }
+      // (one changed since the assistant last read or wrote it, or never read, not replaced, #9426; nor one changed as it is written)
+      const { converted, refusal: unread } = await writeWhole(name, rel, text);
+      if (unread) throw toolError(unread);
       const added = !existed && (await P.readProject(name)).files.some(f => f.path === rel);
       // a drawing: its HDL file made again from it (#2674), as its editor does when it is saved
       const { adoptDrawing, syncDrawing } = await import('./drawing-sync.js');

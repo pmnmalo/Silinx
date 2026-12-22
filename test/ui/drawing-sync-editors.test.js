@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, readWs } from './harness.js';
+import { rewrite } from '../mcp-rewrite-helper.js';
 
 let env, handle;
 before(async () => {
@@ -69,7 +70,7 @@ for (const k of KINDS) {
     await saveAs(page, k.kind, k.path, bad);
     await page.waitFor((h) => !!window.Silinx.outOfSync?.[h], [k.hdl], { what: 'out of sync' });
     // the MCP's write_file on the twin: the same warning
-    const said = (await mcp('write_file', { project: twin, path: k.path, text: JSON.stringify(bad, null, 2) })).content[0].text
+    const said = (await rewrite(mcp, { project: twin, path: k.path, text: JSON.stringify(bad, null, 2) })).content[0].text
       .split('\n').filter((l) => /^WARNING/.test(l));
     assert.equal(said.length, 1, said.join('\n'));
     assert.ok(said[0].startsWith(`WARNING: ${k.hdl} not updated: ${k.path} has errors: `), said[0]);
