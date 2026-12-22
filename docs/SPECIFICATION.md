@@ -1620,8 +1620,8 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
     (`core/bench-controls.js`), a processor board's free header pin (0, 1 or `"z"`).
   - Its typed text goes into a terminal at its time.
   - **Its assertions** (`expect`, #6555, `core/bench-expect.js`) are checked at their times, after the controls and the
-    text of the same time: a pin's level on the board (0, 1 or `"z"`: what its device drives, else what reaches it, as its
-    wave shows it), or the text a terminal has received by then. One that holds is a line of the console
+    text of the same time: a pin's level on the board (0, 1 or `"z"`: what its device drives, a UART's RX its program takes as an output
+    too (#9642), else what reaches it, as its wave shows it), or the text a terminal has received by then. One that holds is a line of the console
     (`Simulate Node uno: stimulus: expect[0]: uno.D13 is 1 at 500 µs, as expected`); one that does not, an ERROR with
     what it was (`… uno.D13 is 1 at 600 µs, not 0`). The MCP's simulate says the same lines and gives `assertions: {
     passed, failed }`. One naming no device, pin or terminal is refused; one after the run's end is not checked (the MCP's

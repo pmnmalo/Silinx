@@ -224,10 +224,13 @@ export class NodeEngine {
 
   get finished() { return this.node.finished ?? null; }
 
-  /** A pin's value now: an output's as the node drives it, an input's as set (null: not known). */
+  /** A pin's value now: an output's as the node drives it, an input's as set (null: not known). A pin that is both, set
+   *  from outside (a UART's RX idle at 1): as the node says, what its program drives first (#9642); as set where the node
+   *  only pulls it, or before the run that gives it the value. */
   value(pin) {
     if (this.levels.has(pin) && !this.set.has(pin)) return this.levels.get(pin);
-    return this.set.get(pin) ?? this.levels.get(pin) ?? null;
+    const asked = this.levels.has(pin) && !this.pending.some(e => e.pin === pin) && !engineOf(this).pulled?.(pin);
+    return (asked ? this.node.value?.(pin) : null) ?? this.set.get(pin) ?? this.levels.get(pin) ?? null;
   }
 
   setPin(pin, value) {

@@ -158,6 +158,7 @@ export class Rp2040Node {
     this.pullUps = new Set(pullUps.map(p => String(p).toUpperCase()));
     this.inVals = new Map(this.pins.map(p => [p, this.pullUps.has(p) ? 1 : null]));
     this.last = new Map();
+    this.weak = new Map();   // (each pin's: whether it was only pulled, at its last change)
     // its USB serial port: MicroPython's REPL (`repl`: what it said and what was typed, as a terminal's)
     this.received = [];
     this.typing = [];   // (the bytes to type, waiting for the USB FIFO)
@@ -305,8 +306,10 @@ export class Rp2040Node {
     const g = this.mcu.gpio[gpOf(p)], S = this.S, st = g.value;
     const reads = st === S.High ? true : st === S.Low ? false : this.inVals.get(p) == null ? g.pullupEnabled : !!this.inVals.get(p);
     if (g.rawInputValue !== reads) g.setInputValue(reads);
-    const v = this.driven(p);
-    if (v === this.last.get(p)) return;
+    // (held from outside, its pull's level driven from now on: said too, the pin no longer what reaches it, #9642)
+    const v = this.driven(p), weak = this.pulled(p), was = this.weak.get(p) ?? true;
+    this.weak.set(p, weak);
+    if (v === this.last.get(p) && !(was && !weak && v != null && this.inVals.get(p) != null)) return;
     this.last.set(p, v);
     this.out.push({ pin: p, t: Math.max(this.time, this.now), value: v });
   }
