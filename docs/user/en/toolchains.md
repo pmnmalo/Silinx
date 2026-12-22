@@ -222,7 +222,8 @@ Place & Route stops before it starts, naming the PLL, the pin and the number (Qu
 cycle other than 50 %, in an `altera_pll` written by hand, is simulated but stops Place & Route too. Every pin is 3.3-V LVTTL with no weak
 pull-up: Place & Route warns of each QSF assignment that asks otherwise (an `IO_STANDARD`, a `WEAK_PULL_UP_RESISTOR ON`, a
 `CURRENT_STRENGTH_NEW`…, to a pin, a whole bus or a pattern), of a line it does not read and of a clock on a name the design
-does not have; each clock is judged against its own period.
+does not have; each clock is judged against its own period. Every port of the top needs a pin, one the design does not use too:
+Place & Route stops before it starts, naming those that have none.
 How its circuits compare with ISE's (size and speed on the open-source designs of the design corpus):
 [docs/QUALITY.md](../../QUALITY.md). How it is developed, and what may be shipped: [docs/OPEN-TOOLCHAIN.md](../../OPEN-TOOLCHAIN.md);
 what is planned: the [issues](https://github.com/pmnmalo/Silinx/issues).

@@ -84,7 +84,12 @@ function mountMistral(ctx) {
     const qsf = checked?.model;
     for (const w of checked?.warnings || []) log(`WARNING:Place - ${w}`);
     const pins = qsf?.assignments || {};
-    for (const p of bits.map(b => b.name).filter(n => !pins[n]?.loc)) log(`WARNING:Place - the port ${p} has no pin (set_location_assignment in the QSF): nextpnr places it anywhere.`);
+    // (#9652: nextpnr-mistral stops on any port with no pin, one the design does not use too, naming its buffer and only the first)
+    const free = bits.map(b => b.name).filter(n => !pins[n]?.loc);
+    if (free.length) {
+      throw new StepError(`nextpnr-mistral places no port itself: ${free.length === 1 ? 'the port' : 'the ports'} ${free.join(', ')} ${free.length === 1 ? 'has' : 'have'} no pin`,
+        [], 'Give each port its pin in the QSF (set_location_assignment PIN_<pin> -to <port>, or I/O Pin Planning), a port the design does not use too, or remove it from the top.');
+    }
     const tooMany = pllOutputErrors(netlistText(), top, model, pins);
     if (tooMany.length) throw new StepError(tooMany[0], tooMany.slice(1), PLL_OUTPUTS_HINT);
     const sdc = mistralSdc(qsf?.clocks || []);
