@@ -7,6 +7,7 @@ import { PCF } from './pcf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
+import { bestOfSeeds, netlistCells, speedSeeds } from './nextpnr-seeds.js';
 import { ICE40_PARTS, ICE40_STEPS } from './open-flow-steps.js';
 export { ICE40_PARTS, ICE40_STEPS };
 
@@ -46,15 +47,23 @@ function mountIce40(ctx) {
     const pins = pcf?.assignments || {};
     const free = bits.map(b => b.name).filter(p => !pins[p]?.loc);
     for (const p of free) log(`WARNING:Place - the port ${p} has no pin (set_io in the PCF): nextpnr places it anywhere.`);
-    const args = [`--${part}`, ...(spec.pkg ? ['--package', spec.pkg] : []), '--json', 'netlist.json', '--asc', 'routed.asc', '--write', 'routed.json', '--report', 'report.json',
-      '--seed', String(spec.seed || 1), '--timing-allow-fail', ...(pcf ? ['--pcf', 'design.pcf'] : []), ...(free.length ? ['--pcf-allow-unconstrained'] : [])];
-    const nextpnr = tool(), lines = [];
-    let out;
-    try {
-      out = await nextpnr.run(args, { 'netlist.json': netlistText(), ...(pcf && { 'design.pcf': PCF.write(pcf) }) }, l => lines.push(l));
-    } catch (e) {
-      throw new StepError(`nextpnr-ice40 failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
-    }
+    const args = seed => [`--${part}`, ...(spec.pkg ? ['--package', spec.pkg] : []), '--json', 'netlist.json', '--asc', 'routed.asc', '--write', 'routed.json', '--report', 'report.json',
+      '--seed', String(seed), '--timing-allow-fail', ...(pcf ? ['--pcf', 'design.pcf'] : []), ...(free.length ? ['--pcf-allow-unconstrained'] : [])];
+    const nextpnr = tool(), files = { 'netlist.json': netlistText(), ...(pcf && { 'design.pcf': PCF.write(pcf) }) };
+    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; else one)
+    const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({
+      first: spec.seed || 1, tries: speedSeeds(spec.synthGoal, netlistCells(netlistText(), top)), tool: 'nextpnr-ice40', top, log,
+      async attempt(n) {
+        const lines = [];
+        let out;
+        try {
+          out = await nextpnr.run(args(n), files, l => lines.push(l));
+        } catch (e) {
+          throw new StepError(`nextpnr-ice40 failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
+        }
+        return { out, lines, clocks: nextpnrClocks(JSON.parse(text(out['report.json'])), lines, clockName) };
+      },
+    });
     for (const l of lines.filter(l => /^Warning:/.test(l))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
     const r = JSON.parse(text(out['report.json']));
     asc = text(out['routed.asc']);
@@ -66,10 +75,9 @@ function mountIce40(ctx) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-ice40):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const fmax = nextpnrClocks(r, lines, clockName);
     for (const f of fmax) log(clockLine(f));
-    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: clocksMet(fmax) };
-    timing.record(r, fmax);
+    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', ...(seeds && { seed, seeds }), fmax, constraintsMet: clocksMet(fmax) };
+    timing.record(r, fmax, seeds);
     log(`Placed and routed by nextpnr-ice40 in ${ms(t)}: ${report.files.routed}`);
   }
 

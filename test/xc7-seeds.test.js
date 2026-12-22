@@ -5,34 +5,35 @@
 // alone on a fake nextpnr.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { XC7, xc7BestRun, xc7SeedsOfRuns, xc7SeedsLine, xc7TimingText } from '../packages/silinx-fpga/src/open-flow-xc7.js';
+import { XC7, xc7TimingText } from '../packages/silinx-fpga/src/open-flow-xc7.js';
+import { bestRun, seedsLine, seedsOfRuns } from '../packages/silinx-fpga/src/nextpnr-seeds.js';
 import { xc7SeedsOf } from '../packages/silinx-fpga/src/parts.js';
 import { xc7Parallel } from '../packages/silinx-fpga/src/nextpnr-xc7-node.js';
 import { nextpnrIo } from '../packages/silinx-fpga/src/nextpnr-io.js';
 import { StepError } from '../packages/silinx-fpga/src/open-flow-core.js';
 import { familyProfile } from '../core/family-profile.js';
 
-test('xc7BestRun: the best Fmax; a tie to the lowest seed; a failed run left out; none when all failed', () => {
+test('bestRun: the best Fmax; a tie to the lowest seed; a failed run left out; none when all failed', () => {
   const r = (seed, fmax) => ({ seed, fmax });
-  assert.equal(xc7BestRun([r(1, 240.1), r(2, 251.3), r(3, 230)]).seed, 2);
-  assert.equal(xc7BestRun([r(1, 240), r(2, 250), r(3, 250)]).seed, 2);
-  assert.equal(xc7BestRun([r(3, 250), r(2, 250), r(1, 250)]).seed, 1);   // (whatever the order)
-  assert.equal(xc7BestRun([r(1, null), r(2, null), r(3, null)]).seed, 1);   // (no clock: all equal)
-  assert.equal(xc7BestRun([{ seed: 1, error: new Error('x') }, r(2, 200), r(3, 210)]).seed, 3);
-  assert.equal(xc7BestRun([{ seed: 1, error: new Error('x') }, { seed: 2, error: new Error('y') }, r(3, 90)]).seed, 3);
-  assert.equal(xc7BestRun([{ seed: 1, error: new Error('x') }, { seed: 2, error: new Error('y') }]), null);
-  assert.equal(xc7BestRun([r(1, 100)]).seed, 1);
+  assert.equal(bestRun([r(1, 240.1), r(2, 251.3), r(3, 230)]).seed, 2);
+  assert.equal(bestRun([r(1, 240), r(2, 250), r(3, 250)]).seed, 2);
+  assert.equal(bestRun([r(3, 250), r(2, 250), r(1, 250)]).seed, 1);   // (whatever the order)
+  assert.equal(bestRun([r(1, null), r(2, null), r(3, null)]).seed, 1);   // (no clock: all equal)
+  assert.equal(bestRun([{ seed: 1, error: new Error('x') }, r(2, 200), r(3, 210)]).seed, 3);
+  assert.equal(bestRun([{ seed: 1, error: new Error('x') }, { seed: 2, error: new Error('y') }, r(3, 90)]).seed, 3);
+  assert.equal(bestRun([{ seed: 1, error: new Error('x') }, { seed: 2, error: new Error('y') }]), null);
+  assert.equal(bestRun([r(1, 100)]).seed, 1);
 });
 
 test('the seeds\' reports and the timing report\'s sentence: the seed kept, the others\' Fmax, a failed one said', () => {
   const runs = [{ seed: 1, fmax: 240.1 }, { seed: 2, fmax: 251.3 }, { seed: 3, error: new Error('x') }];
-  const seeds = xc7SeedsOfRuns(runs, runs[1]);
+  const seeds = seedsOfRuns(runs, runs[1]);
   assert.deepEqual(seeds, [{ seed: 1, fmaxMHz: 240.1 }, { seed: 2, fmaxMHz: 251.3, kept: true }, { seed: 3, fmaxMHz: null, failed: true }]);
-  assert.equal(xc7SeedsLine(seeds), 'Best of 3 seeds (nextpnr\'s estimate of the slowest clock): seed 2 kept (251.3 MHz); seed 1: 240.1 MHz, seed 3: nextpnr failed.');
-  assert.equal(xc7SeedsLine([{ seed: 1, fmaxMHz: null, kept: true }, { seed: 2, fmaxMHz: null }, { seed: 3, fmaxMHz: null }]),
+  assert.equal(seedsLine(seeds), 'Best of 3 seeds (nextpnr\'s estimate of the slowest clock): seed 2 kept (251.3 MHz); seed 1: 240.1 MHz, seed 3: nextpnr failed.');
+  assert.equal(seedsLine([{ seed: 1, fmaxMHz: null, kept: true }, { seed: 2, fmaxMHz: null }, { seed: 3, fmaxMHz: null }]),
     'Best of 3 seeds (nextpnr\'s estimate of the slowest clock): seed 1 kept (no clock timed); seed 2: no clock timed, seed 3: no clock timed.');
   const text = xc7TimingText(null, 'xc7a35tcpg236-1', seeds).split('\n');
-  assert.equal(text[3], xc7SeedsLine(seeds));
+  assert.equal(text[3], seedsLine(seeds));
   assert.ok(!xc7TimingText(null, 'xc7a35tcpg236-1').includes('seeds'));
 });
 
