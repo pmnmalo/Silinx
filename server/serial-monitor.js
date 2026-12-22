@@ -22,10 +22,11 @@ const MAX_LISTEN_MS = 30000;
 /**
  * A session on the serial port `port` (an address: /dev/cu.usbmodem101, COM3) at `link`'s baud and frame: `send` (bytes)
  * written after `sendAfterMs` (an Arduino restarts when its port opens: its bootloader's half second), then the port read
- * until `listenMs` from its opening. { text (the terminal's), bytes: [{ t (ms), byte }], sent, cli }. Throws when there is
- * no arduino-cli, or when the monitor ends with an error before the time (the port not there, busy).
+ * until `listenMs` from its opening, or `settleMs` after `until(bytes)` says it has what it waits for (#1830). { text (the
+ * terminal's), bytes: [{ t (ms), byte }], sent, cli }. Throws when there is no arduino-cli, or when the monitor ends with
+ * an error before the time (the port not there, busy).
  */
-export async function serialSession({ port, link = {}, send = [], sendAfterMs = 0, listenMs = 2000 } = {}) {
+export async function serialSession({ port, link = {}, send = [], sendAfterMs = 0, listenMs = 2000, until = null, settleMs = 300 } = {}) {
   if (!port) throw new Error('no serial port: give the board\'s (its address: /dev/cu.usbmodem101, COM3) or its node');
   const config = monitorConfig(link);
   const cli = arduinoCliPath(await loadConfig());
@@ -39,9 +40,13 @@ export async function serialSession({ port, link = {}, send = [], sendAfterMs = 
   const ended = new Promise(r => { child.on('exit', code => r({ code })); child.on('error', e => r({ code: -1, error: e })); });
   let sent = 0;
   const writer = setTimeout(() => { if (send.length) { child.stdin.write(Buffer.from(send)); sent = send.length; } }, Math.min(sendAfterMs, wait));
-  const timer = new Promise(r => setTimeout(() => r(null), wait));
+  let limit, settle;
+  const timer = new Promise(r => {
+    limit = setTimeout(() => r(null), wait);
+    child.stdout.on('data', () => { if (!settle && until?.(bytes)) settle = setTimeout(() => r(null), settleMs); });
+  });
   const early = await Promise.race([ended, timer]);
-  clearTimeout(writer);
+  for (const t of [writer, limit, settle]) clearTimeout(t);
   if (early) {
     const why = early.error?.message || err.join('').trim().split('\n').filter(Boolean).slice(-2).join(' ') || `exit code ${early.code}`;
     if (early.code !== 0) throw new Error(`arduino-cli monitor on ${port}: ${why.slice(0, 300)}`);

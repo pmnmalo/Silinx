@@ -47,6 +47,17 @@ test('#5449 a session: the port at the link\'s baud and frame, the board\'s gree
   } finally { await writeConfig({ mode: 'silinx', paths: { 'usb-devices': USB, 'arduino-cli': CLI } }); }
 });
 
+test('#1830 a session ends once it has what it waits for, a little after; what it waits for never coming, at its time', { skip: POSIX_ONLY }, async () => {
+  const got = () => { let seen = 0; return { seen: () => seen, until: (bytes) => { seen++; return bytes.map((b) => String.fromCharCode(b.byte)).join('').endsWith('ping\n'); } }; };
+  const a = got(), t0 = Date.now();
+  const r = await serialSession({ port: '/dev/cu.usbmodem101', send: [...Buffer.from('ping\n')], sendAfterMs: 50, listenMs: 25000, settleMs: 100, until: a.until });
+  assert.equal(r.text, 'Hello from the board\r\nping\n');
+  assert.ok(Date.now() - t0 < 20000, 'ended before its time');
+  assert.ok(a.seen() >= 1);
+  const n = await serialSession({ port: '/dev/cu.usbmodem101', listenMs: 1500, until: () => false });
+  assert.equal(n.text, 'Hello from the board\r\n');
+});
+
 test('#5449 a System node\'s port: its board by its USB id, its UART\'s baud and frame; a terminal\'s board; the refusals', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'ser', template: 'uart-avr' });
   boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
