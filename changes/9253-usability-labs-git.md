@@ -8,4 +8,5 @@ In detail:
     branch, a conflict in its state diagram resolved; a student's copy merged into the teacher's project and the merge
     undone; a project open in two tabs.
   - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
-    Portuguese. The messages that stay in their tabs after a success are asserted as they are, by name (#9332).
+    Portuguese. A pull, a lab's step and an exercise's tests run
+    again leave none of their earlier messages in the tabs (#9332).
