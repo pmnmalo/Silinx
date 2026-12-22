@@ -51,5 +51,5 @@ test('nextpnrNetlist: the port bits with no LOC (free), each with its I/O standa
       o1: { type: 'OBUF', connections: { I: [6], O: [4] }, port_directions: { I: 'input', O: 'output' } } },
     netnames: { a: { bits: [2] }, y: { bits: [3, 4] } } } } };
   const r = nextpnrNetlist(JSON.stringify(json), 'top', `NET "a" LOC = "${byBank[0][0]}" | IOSTANDARD = LVCMOS33;\nNET "y<1>" IOSTANDARD = LVCMOS18;\n`, device);
-  assert.deepEqual([r.ios, r.free], [[{ name: 'a', loc: byBank[0][0], iostandard: 'LVCMOS33' }], [{ name: 'y<0>', iostandard: undefined }, { name: 'y<1>', iostandard: 'LVCMOS18' }]]);
+  assert.deepEqual([r.ios, r.free], [[{ name: 'a', loc: byBank[0][0], iostandard: 'LVCMOS33', mode: 'I' }], [{ name: 'y<0>', iostandard: undefined, mode: 'O' }, { name: 'y<1>', iostandard: 'LVCMOS18', mode: 'O' }]]);
 });

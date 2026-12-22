@@ -182,7 +182,8 @@ unsigned uart_set_baudrate(uart_inst_t *uart, unsigned baudrate);
 SILINX_INLINE bool uart_is_writable(uart_inst_t *uart) { return !(uart->fr & UART_FR_TXFF); }
 SILINX_INLINE bool uart_is_readable(uart_inst_t *uart) { return !(uart->fr & UART_FR_RXFE); }
 SILINX_INLINE void uart_putc_raw(uart_inst_t *uart, char c) { while (!uart_is_writable(uart)) { } uart->dr = (uint8_t) c; }
-SILINX_INLINE void uart_putc(uart_inst_t *uart, char c) { if (c == '\n') uart_putc_raw(uart, '\r'); uart_putc_raw(uart, c); }
+/* (#9716: as the Pico SDK's by default, PICO_UART_DEFAULT_CRLF 0: a line feed sent as it is; printf's is translated, below) */
+SILINX_INLINE void uart_putc(uart_inst_t *uart, char c) { uart_putc_raw(uart, c); }
 void uart_puts(uart_inst_t *uart, const char *s);
 char uart_getc(uart_inst_t *uart);
 void uart_tx_wait_blocking(uart_inst_t *uart);
@@ -282,15 +283,24 @@ bool stdio_init_all(void) {
   return true;
 }
 
+/* a line feed sent as CR LF, as the Pico SDK's stdio (PICO_STDIO_DEFAULT_CRLF 1): one the program writes after its own CR as it is */
+static void stdio_put(char c) {
+  static bool after_cr;
+  if (!stdio_uart) return;
+  if (c == '\n' && !after_cr) uart_putc_raw(stdio_uart, '\r');
+  uart_putc_raw(stdio_uart, c);
+  after_cr = c == '\r';
+}
+
 #ifdef __PICOLIBC__
-static int silinx_put(char c, FILE *f) { (void) f; if (stdio_uart) uart_putc(stdio_uart, c); return (unsigned char) c; }
+static int silinx_put(char c, FILE *f) { (void) f; stdio_put(c); return (unsigned char) c; }
 static int silinx_get(FILE *f) { (void) f; return stdio_uart ? (unsigned char) uart_getc(stdio_uart) : EOF; }
 static FILE silinx_stdio = FDEV_SETUP_STREAM(silinx_put, silinx_get, NULL, _FDEV_SETUP_RW);
 __attribute__((weak)) FILE *const stdin = &silinx_stdio;
 __attribute__((weak)) FILE *const stdout = &silinx_stdio;
 __attribute__((weak)) FILE *const stderr = &silinx_stdio;
 #else
-int _write(int fd, const char *s, int n) { (void) fd; for (int i = 0; i < n; i++) if (stdio_uart) uart_putc(stdio_uart, s[i]); return n; }
+int _write(int fd, const char *s, int n) { (void) fd; for (int i = 0; i < n; i++) stdio_put(s[i]); return n; }
 int _read(int fd, char *s, int n) { (void) fd; if (!stdio_uart || n <= 0) return 0; s[0] = uart_getc(stdio_uart); return 1; }
 #endif
 `;

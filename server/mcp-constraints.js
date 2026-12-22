@@ -50,7 +50,11 @@ export const CONSTRAINTS_TOOLS = [
       if (!path) throw toolError(`the project '${name}' has no constraints file: give file`);
       if (!CONSTRAINTS_FILE.test(path)) throw toolError(`${path} is not a constraints file (${CONSTRAINTS_EXTS.join(', ')})`);
       let text;
-      try { text = await P.readFile(name, path); } catch { throw toolError(`${path} cannot be read.`); }
+      try { text = await P.readFile(name, path); } catch (e) {
+        if (e.status !== 404) throw toolError(`${path} cannot be read.`);
+        // (#9717: a new project's own file: named from the start, written by its first I/O Pin Planning, core/project-defaults.js)
+        throw toolError(path === project.constraints || pj !== project ? `there is no constraints file yet: ${path} is made by I/O Pin Planning (pin_planning).` : `there is no file ${path} in the project '${name}'.`);
+      }
       const { ports, lang } = await topPorts(name, pj);
       const { findPart, findFamily } = await import('./devices.js');
       const iostandards = findFamily(findPart(pj.device?.part)?.family || pj.device?.family)?.ioStandards || null;

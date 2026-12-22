@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { XC7, XC7_STEPS, XC7_TIMING_MODEL, nextpnrXdc, xc7BscanCells, xc7Unplaceable, xc7BscanFeatures, xc7FasmUtilization, xc7PlacedUtilization, xc7Timing, xc7TimingText, xc7Utilization } from '../src/open-flow-xc7.js';
+import { XC7, XC7_STEPS, XC7_TIMING_MODEL, nextpnrXdc, xc7BscanCells, xc7Unplaceable, xc7BscanFeatures, xc7FasmUtilization, xc7PlacedUtilization, xc7Timing, xc7TimingText, xc7Utilization, xc7UtilizationLine } from '../src/open-flow-xc7.js';
 import { backendOf } from '../src/open-flow-backends.js';
 import { XDC } from '../src/xdc.js';
 import { readConstraints } from '../src/constraints.js';
@@ -255,4 +255,11 @@ test('xc7 #3767: the BSCAN sites\' 44 PIPs to and from the fabric pseudo-PIPs of
   const set = fr => [...fr].flatMap(([a, w]) => [...w].flatMap((x, i) => Array.from({ length: 32 }, (_, b) => ((x >>> b) & 1 ? `${a}:${i * 32 + b}` : null)))).filter(Boolean);
   const extra = set(frames).filter(k => !set(base).includes(k));
   assert.deepEqual(extra.length, 1);
+});
+
+test('#9719 the utilization of a flow run without the part\'s resources: the LUTs and slices with their use alone, never "out of undefined"', () => {
+  const fasm = 'CLBLL_L_X2Y37.SLICEL_X0.ALUT.INIT[63:0] = 64\'b0110\n', util = (name, used, total) => ({ name, used, total, percent: Math.floor((100 * used) / total) });
+  const lines = r => xc7PlacedUtilization({ utilization: { SLICE_FFX: { available: 100, used: 3 } } }, r, util, fasm).map(xc7UtilizationLine);
+  assert.deepEqual(lines(undefined), ['  Slice LUTs: 1', '  Slices: 1', '  Slice Registers: 3 out of 100 3%']);
+  assert.deepEqual(lines([{ id: 'luts', count: 200 }, { id: 'slices', count: 50 }]), ['  Slice LUTs: 1 out of 200 0%', '  Slices: 1 out of 50 2%', '  Slice Registers: 3 out of 100 3%']);
 });
