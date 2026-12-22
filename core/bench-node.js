@@ -9,6 +9,7 @@ import { benchModelOf, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd, mcuBoard }
 import { renamedInBench } from './circuit-cables.js';
 import { changeNode, addInterface, changeInterface, removeInterface } from './bench-edit.js';
 import { partDef, partDefOf } from './circuit-parts.js';
+import { psOfBoard } from './zynq-ps.js';
 import { langChangeRefusal, relInNode, sourceLang } from './bench-layout.js';
 import { LANGUAGE_FIELDS } from './preferred-language.js';
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -112,7 +113,6 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
 // a microcontroller board's buses that can be added, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch;
 // an STM32's SPI1 and I2C1, #9039; an MSP430's, #7360; a Pico's since #9095)
 const MCU_BUSES = { esp32: ['spi', 'i2c'], pic24: ['spi', 'i2c'], rp2040: ['spi', 'i2c'], stm32: ['spi', 'i2c'], msp430: [], rp2350: ['spi', 'i2c'], avr: ['spi', 'i2c'] };
-const isZynq = (board) => /zybo|arty-z7|zynq/i.test(board ?? '');
 /** An interface's kind as edit_circuit's cable names it to add (#7790): uart, gpio, spi, i2c, mqtt, ps_uart (a Zynq's). */
 export const addKey = (a) => (a.ps ? 'ps_uart' : a.kind);
 const KIND_NAME = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: 'MQTT', ps_uart: 'PS UART' };
@@ -129,7 +129,7 @@ export function interfaceAdds(p, d) {
 }
 // (each board's node kind's, by its node `n`: an FPGA's, a microcontroller's; #7846: by kind, not tested by its name)
 const ADDS = {
-  fpga: (n) => [{ kind: 'uart' }, { kind: 'gpio' }, { kind: 'spi' }, { kind: 'i2c' }, ...(isZynq(n.board) && !n.interfaces.some((f) => f.ps) ? [{ kind: 'uart', ps: true }] : [])],
+  fpga: (n) => [{ kind: 'uart' }, { kind: 'gpio' }, { kind: 'spi' }, { kind: 'i2c' }, ...(psOfBoard(n.board, n.variant) && !n.interfaces.some((f) => f.ps) ? [{ kind: 'uart', ps: true }] : [])],
   mcu: (n) => { const b = mcuBoard(n.board); return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_BUSES[b?.arch] ?? MCU_BUSES.avr).map((k) => ({ kind: k }))]; },
 };
 

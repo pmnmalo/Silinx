@@ -10,7 +10,7 @@
 //   plan.nodes.map(planLine);   // the console's lines, one a node
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard } from './bench-doc.js';
+import { mcuBoard, nodeArch } from './bench-doc.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
@@ -110,7 +110,7 @@ const STM32_UNIT = /\.(c|s|S)$/;
 const MSP430_SOURCE = /\.(c|h|s|S)$/;
 
 /** Whether the node (a System's) is on an MSP430 LaunchPad. */
-export const isMsp430 = node => mcuBoard(node?.board)?.build === 'msp430';
+export const isMsp430 = node => nodeArch(node) === 'msp430';
 
 /** The node's program: { device (the build's -mmcu), sources, hex (its firmware: <id>/build/<id>.hex, #7787, or the node's own .hex) }
  *  or { error }. */
@@ -124,7 +124,7 @@ export function nodeMsp430(node, files) {
 }
 
 /** Whether the node (a System's) is on an STM32 board. */
-export const isStm32 = node => mcuBoard(node?.board)?.build === 'stm32';
+export const isStm32 = node => nodeArch(node) === 'stm32';
 
 /** The node's sources: its folder's C, headers, assembly and linker script, its build/ left out. */
 const stm32Sources = (files, id) => files.filter(f => f.startsWith(`${id}/`) && STM32_SOURCE.test(f) && !f.startsWith(`${id}/build/`)).sort();
@@ -140,7 +140,7 @@ export function nodeStm32(node, files) {
 }
 
 /** Whether the node (a System's) is a Raspberry Pi Pico's C program (#9231: a board that takes C, its node's language C). */
-export const isRp2040C = node => mcuBoard(node?.board)?.build === 'rp2040' && node?.lang === 'c';
+export const isRp2040C = node => nodeArch(node) === 'rp2040' && node?.lang === 'c';
 /** Why the node's MQTT link cannot run, or null: a Pico W's program in C (its Wi-Fi is its MicroPython's here, #9231). */
 export const mqttRefusal = node => (isRp2040C(node) ? `${node.id}: its program is in C, which has no Wi-Fi in Silinx yet: its MQTT link needs its Base language to be MicroPython, in its Properties` : null);
 

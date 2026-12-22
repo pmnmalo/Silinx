@@ -176,6 +176,8 @@ export const MCU_BOARDS = [
 ];
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;
+/** The architecture of a node's board (its sub-class, core/device-classes.js: 'avr', 'stm32'…), or null: no microcontroller's. */
+export const nodeArch = node => mcuBoard(node?.board)?.arch ?? null;
 /** A microcontroller's board's Board Type (core/processor-board.js BOARD_TYPES' id): its `type`, else its `arch` (a Pico 2's
  *  the Pico's, #6644). */
 export const mcuType = b => b?.type ?? b?.arch ?? null;

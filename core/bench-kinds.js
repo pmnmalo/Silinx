@@ -20,7 +20,7 @@
 //
 // nodeKindOf(n) finds a document node's kind: an unknown kind or architecture is an error, never an idle terminal.
 // Isomorphic ES module, no DOM.
-import { mcuBoard, linkEnd } from './bench-doc.js';
+import { mcuBoard, nodeArch, linkEnd } from './bench-doc.js';
 import { AdapterNode } from './bench-contract.js';
 import { fpgaAdc } from './bench-analog.js';
 import { chipRunner } from './circuit-live-model.js';
@@ -237,7 +237,7 @@ export function nodeKindOf(n) {
   const docKinds = NODE_KIND_LIST.filter(k => !k.run && k.kind === n?.kind);
   if (!docKinds.length) throw new Error(`${n?.id}: a node of no kind Silinx knows ('${n?.kind}')`);
   if (!docKinds.some(k => k.arch)) return docKinds[0];
-  const arch = mcuBoard(n.board)?.arch, k = docKinds.find(x => x.arch === arch);
+  const arch = nodeArch(n), k = docKinds.find(x => x.arch === arch);
   if (!k) throw new Error(`${n.id}: no simulation of the board '${n.board}'${arch ? ` (its architecture ${arch})` : ''}`);
   return k;
 }

@@ -21,7 +21,7 @@ const ARCH_ALLOWED = new Map([
   ['web/js/bench-implement-tree.js', 1], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 1], ['core/processor-board.js', 3],
 ['core/bench-check.js', 1], ['core/bench-controls.js', 1], ['core/bench-emu.js', 2],
-  ['core/bench-plan.js', 2],
+  ['core/bench-plan.js', 5] /* isMsp430, isStm32 and isRp2040C among them, #7899: tests of the board's `build` before, not counted */, ['core/bench-edit.js', 1],
   ['core/bench-sim-pic24.js', 1], ['core/bench-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
 ]);
 // the conditions on a node's kind of today
@@ -52,10 +52,11 @@ const KIND_ALLOWED = new Map([
 
 // `field` (arch, kind) compared with one of `ids` on either side, or a list of ids tested with includes(field)
 function condition(ids, field) {
-  const lit = `['"\`](?:${ids.join('|')})['"\`]`, f = `[\\w.?\\]\\)]*\\b${field}\\b`;
+  const lit = `['"\`](?:${ids.join('|')})['"\`]`, f = `[\\w.?\\]\\)]*\\b${field}(?!\\w)`;
   return new RegExp(`(?:\\b${field}\\s*[=!]==?\\s*${lit})|(?:${lit}\\s*[=!]==?\\s*${f})|(?:\\[\\s*${lit}(?:\\s*,\\s*${lit})*\\s*\\]\\s*\\.includes\\(\\s*${f}\\s*\\))`);
 }
-const ARCH = condition(ARCHS, 'arch'), KIND = condition(NODE_KINDS, 'kind');
+// (nodeArch(node), core/bench-doc.js, is an architecture too, #7899)
+const ARCH = condition(ARCHS, '(?:arch|nodeArch\\([^()]*\\))'), KIND = condition(NODE_KINDS, 'kind');
 
 // the lines of a source that `re` matches: [line numbers]. Comments do not count.
 function linesMatching(text, re) {
@@ -92,7 +93,7 @@ function ratchet(find, allowed, what) {
 
 test('#6051 the scan finds the conditions it is for, and not their ids elsewhere', () => {
   assert.deepEqual([ARCHS, NODE_KINDS], [['avr', 'pic24', 'rp2040', 'rp2350', 'esp32', 'nrf52', 'stm32', 'msp430'], ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker']]);
-  for (const line of ["if (b?.arch === 'avr') x();", "const pic = 'pic24' === board.arch;", "if (['rp2040', 'esp32'].includes(b.arch)) {}", 'x = arch !== `esp32`;']) {
+  for (const line of ["if (b?.arch === 'avr') x();", "const pic = 'pic24' === board.arch;", "if (['rp2040', 'esp32'].includes(b.arch)) {}", 'x = arch !== `esp32`;', "nodeArch(n) === 'stm32'", "['rp2040', 'esp32'].includes(nodeArch(n))"]) {
     assert.deepEqual(archConditions(line), [1], line);
   }
   for (const line of ["if (n.kind === 'mcu') x();", "nodes.filter(n => n.kind !== 'terminal')", "if (['fpga', 'design'].includes(node.kind)) {}", "'broker' === x.kind"]) {
