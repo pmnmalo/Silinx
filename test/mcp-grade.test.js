@@ -232,3 +232,27 @@ test('grade template, student_copy and csv: the template\'s project untrusted, i
     await err({ project: 'tq', action: 'template', folder: 'pwn' }, 'grade: folder: \'pwn\' is in the workspace, not in the exchange folder: set SILINX_MCP_FOLDER to a folder outside it');
   } finally { process.env.SILINX_MCP_FOLDER = was; fs.rmSync(path.join(tmp, 'ws', 'inbox'), { recursive: true, force: true }); }
 });
+
+test('#7894 grade: a program\'s exercise made of the project, checked, run (right, then wrong); what a module\'s exercise alone has refused; a board not graded', { timeout: 200000 }, async () => {
+  await ok('new_project', { name: 'lamp', board: 'arduino-uno' });
+  const made = await ok('grade', { project: 'lamp', action: 'new' });
+  assert.equal(made.text, 'uno.exercise.json: a new exercise of uno\'s program (arduino-uno), a first visible test to fill in.');
+  assert.deepEqual(made.data.program, { board: 'arduino-uno' });
+  assert.equal((await ok('grade', { project: 'lamp', action: 'check' })).text, 'uno.exercise.json: test 1: "expect": what the run must show, a list of { "pin", "value", "at_ms" } or { "text", "at_ms" }');
+  const ex = JSON.parse((await ok('read_file', { project: 'lamp', path: 'uno.exercise.json' })).text);
+  const program = level => `void setup() { pinMode(13, OUTPUT); digitalWrite(13, ${level}); }\nvoid loop() { }\n`;
+  ex.tests[0] = { ...ex.tests[0], ms: 50, expect: [{ pin: 'D13', value: 1 }] };
+  await ok('write_file', { project: 'lamp', path: 'uno.exercise.json', text: JSON.stringify(ex) });
+  assert.equal((await ok('grade', { project: 'lamp', action: 'check' })).text, 'uno.exercise.json: no problem (1 test(s), 1 visible)');
+  await ok('write_file', { project: 'lamp', path: 'uno/lamp.ino', text: program('HIGH') });
+  assert.equal((await ok('grade', { project: 'lamp' })).text, 'uno\nlamp: 10 / 10 points (Accepted)\n  + run (Run): AC Accepted, 10 / 10\n');
+  await ok('write_file', { project: 'lamp', path: 'uno/lamp.ino', text: program('LOW') });
+  assert.equal((await ok('grade', { project: 'lamp' })).text, 'uno\nlamp: 0 / 10 points (Wrong Answer)\n  - run (Run): WA Wrong Answer, 0 / 10\n      at 50 ms: D13 is 0, expected 1\n');
+  const err = async (args, text) => { const x = await call('grade', args); assert.deepEqual([x.isError, x.text], [true, text]); };
+  for (const action of ['ports', 'reference', 'expected']) await err({ project: 'lamp', action }, 'grade: the exercise grades a program: it has no ports, no vectors and no reference design');
+  const tpl = await ok('grade', { project: 'lamp', action: 'template', folder: 'lamp-template' });
+  assert.match(tpl.text, /: the template of uno\.exercise\.json \(7 files: the starter project for the Arduino Uno, the visible tests, README\.md, the workflow\)$/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(xchg, 'lamp-template/silinx.json'), 'utf8')).trusted, false);
+  await ok('new_project', { name: 'pic', board: 'explorer-1632' });
+  assert.match((await call('grade', { project: 'pic', action: 'new' })).text, /^grade: no exercise made: the programs graded are those of one Arduino Uno or Arduino Nano, and the project's bench has pic \(/);
+});

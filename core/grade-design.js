@@ -14,7 +14,8 @@ import { DRAWINGS, LANGUAGES } from './grade-format.js';
 import { hdlLanguageOf } from './preferred-language.js';
 import { ownBench } from './project-devices.js';
 const langOf = p => (/\.(vhd|vhdl)$/i.test(p) ? 'vhdl' : /\.(v|sv)$/i.test(p) ? 'verilog' : null);
-const kindOf = p => { const k = VIEW_RE.exec(p)?.[1].toLowerCase(); return k === 'bool' ? 'tt' : k; };
+/** A drawing file's kind, as allow.drawings names it (a Boolean notation's is a truth table's). */
+export const drawingKind = p => { const k = VIEW_RE.exec(p)?.[1].toLowerCase(); return k === 'bool' ? 'tt' : k; };
 const get = (files, p) => (files instanceof Map ? files.get(p) : files[p]);
 const paths = files => (files instanceof Map ? [...files.keys()] : Object.keys(files));
 const where = d => `${d.file ? `"${d.file}" Line ${d.line}: ` : ''}${d.message}`;
@@ -48,7 +49,7 @@ export function submissionSources({ project, files }) {
     try { r = viewHdl(p, JSON.stringify(m), { modules, linked: () => false, lang }); } catch (e) { errors.push(`${p}: ${e.message}`); continue; }
     if (!r) continue;
     if (r.errors.length) { errors.push(...r.errors.map(e => (e.startsWith(`${p}:`) ? e : `${p}: ${e}`))); continue; }
-    used.drawings.add(kindOf(p));
+    used.drawings.add(drawingKind(p));
     drawn.push({ path: m.generatedFile || r.path, lang: r.lang, text: r.text, drawing: p });
   }
   for (const s of base) used.languages.add(s.lang);

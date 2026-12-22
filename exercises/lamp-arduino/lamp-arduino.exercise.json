@@ -1,0 +1,25 @@
+{
+  "silinxExercise": 1,
+  "id": "lamp-arduino",
+  "title": { "en": "A lamp and its button", "pt": "Um candeeiro e o seu botão" },
+  "statement": {
+    "en": "Program an Arduino Uno: each press of the button on D2 (1 while it is pressed) switches the lamp, the board's LED on D13, on or off, once however long it is held. Each time, send ON or OFF, and a line's end, on the serial port (9600 baud). When a ? is received, answer the lamp is on, or the lamp is off, and a line's end. The lamp starts off.",
+    "pt": "Programe um Arduino Uno: cada pressão do botão em D2 (1 enquanto está premido) acende ou apaga o candeeiro, o LED da placa em D13, uma só vez por mais tempo que esteja premido. De cada vez, envie ON ou OFF, e um fim de linha, pela porta série (9600 baud). Quando recebe um ?, responda the lamp is on, ou the lamp is off, e um fim de linha. O candeeiro começa apagado."
+  },
+  "program": { "board": "arduino-uno", "baud": 9600 },
+  "allow": { "languages": ["cpp", "c"] },
+  "tests": [
+    { "id": "press", "title": { "en": "A press switches it on", "pt": "Uma pressão acende-o" }, "visible": true, "points": 40,
+      "kind": "run", "ms": 400,
+      "controls": [{ "control": "D2", "value": 0 }, { "control": "D2", "value": 1, "at_ms": 100 }, { "control": "D2", "value": 0, "at_ms": 200 }],
+      "expect": [{ "pin": "D13", "value": 0, "at_ms": 90 }, { "pin": "D13", "value": 1, "at_ms": 150 }, { "text": "ON", "at_ms": 200 }, { "pin": "D13", "value": 1 }] },
+    { "id": "toggle", "title": { "en": "Held, then pressed again", "pt": "Mantido, depois premido outra vez" }, "points": 40,
+      "kind": "run", "ms": 900,
+      "controls": [{ "control": "D2", "value": 0 }, { "control": "D2", "value": 1, "at_ms": 100 }, { "control": "D2", "value": 0, "at_ms": 500 }, { "control": "D2", "value": 1, "at_ms": 600 }, { "control": "D2", "value": 0, "at_ms": 700 }],
+      "expect": [{ "pin": "D13", "value": 1, "at_ms": 450 }, { "pin": "D13", "value": 0, "at_ms": 650 }, { "text": "/^ON\\r?\\nOFF\\r?\\n$/" }] },
+    { "id": "ask", "title": { "en": "Asked on the serial port", "pt": "Perguntado pela porta série" }, "visible": true, "points": 20,
+      "kind": "run", "ms": 300, "controls": [{ "control": "D2", "value": 0 }],
+      "type": [{ "text": "?", "at_ms": 100 }],
+      "expect": [{ "text": "the lamp is off", "at_ms": 200 }] }
+  ]
+}

@@ -13,9 +13,10 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, projectPath, elaborateView } from './mcp-util.js';
 import { exchangePath, writeExchange } from './mcp-transfer.js';
-import { isExerciseFile, exerciseProblems, visibleCopy, localize, newExercise, exerciseFileOf, withFileTexts } from '../core/grade-format.js';
+import { isExerciseFile, exerciseProblems, visibleCopy, localize, isProgram, newExercise, newProgramExercise, exerciseFileOf, withFileTexts } from '../core/grade-format.js';
+import { NO_MODULE, projectProgram } from '../core/grade-program-format.js';
 import { projectReference } from '../core/grade-author.js';
-import { starterProject, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
+import { starterProject, starterText, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
 import { parseResults, classSummary, classCsv, classText } from '../core/grade-class.js';
 import { textReport, csvReport } from '../core/grade-report.js';
 import { markMadeByMcp } from '../core/trust.js';
@@ -45,6 +46,7 @@ const writeJson = (name, rel, ex) => P.writeFile(name, rel, `${JSON.stringify(ex
 // reference in a grading process, written where its text is (its file beside the exercise, or the exercise)
 async function fillExpected(name, rel, id) {
   const raw = await rawExercise(name, rel);
+  if (isProgram(raw)) throw toolError(NO_MODULE);
   const vectors = (Array.isArray(raw.tests) ? raw.tests : []).filter(t => t?.kind === 'vectors');
   const test = id ? vectors.find(t => t.id === id) : vectors.length === 1 ? vectors[0] : null;
   if (!test) throw toolError(id ? `test: '${id}' is not a vectors test of ${rel} (${vectors.map(t => t.id).join(', ') || 'none'})` : `test: ${rel} has ${vectors.length} vectors tests${vectors.length ? ` (${vectors.map(t => t.id).join(', ')})` : ''}: give one`);
@@ -78,7 +80,7 @@ async function writeTemplate(name, rel, ex, folder, lang) {
   let files;
   try { files = templateFiles(ex, raw, { starter, beside: f => besides.get(f) }); } catch (e) { throw toolError(e.message); }
   for (const [p, text] of files) { const f = path.join(dir, p); await fsp.mkdir(path.dirname(f), { recursive: true }); await writeExchange(f, text, { taken: `'${f}' exists: the template's files are new ones` }); }
-  return { text: `${dir}: the template of ${ex.id}.exercise.json (${files.size} files: the starter project in ${language === 'vhdl' ? 'VHDL' : 'Verilog'}, the visible tests, README.md, the workflow)`,
+  return { text: `${dir}: the template of ${ex.id}.exercise.json (${files.size} files: the starter project ${starterText(ex, language)}, the visible tests, README.md, the workflow)`,
     data: { project: name, exercise: rel, folder: dir, files: [...files.keys()] } };
 }
 
@@ -102,6 +104,12 @@ async function classResults(name, given, file, csv, lang) {
     untrusted: 'the results file\'s students\' names and tests' };
 }
 
+// the project's drawings of circuits by path, its bench among them (projectProgram's)
+async function benchTexts(name) {
+  const files = (await P.fileTree(name)).filter(p => /\.circ\.json$/i.test(p) && !/^build\//.test(p));
+  return new Map(await Promise.all(files.map(async p => [p, await projectText(name, p, `no file ${p}`)])));
+}
+
 /** The ports of the project's top as an exercise states them: [{ name, dir, width }] (the reference's top). */
 async function topPorts(name) {
   const v = await elaborateView(name, {});
@@ -123,7 +131,7 @@ async function writeNew(p, text, what) {
 export const GRADE_TOOLS = [
   {
     name: 'grade', title: 'Grade an exercise',
-    description: 'Automatic grading, as `silinx grade` and the Exercise document (Project ▸ Exercise…): run (the exercise\'s tests on the project, or on submissions of the exchange folder; each test\'s verdict, Accepted, Wrong Answer, Compile Error, Time Limit Exceeded…, and points), check (its problems), ports ("Ports from the Top"), reference ("Reference from the Project"), expected ("Expected from the Reference"), student_copy (no hidden tests nor reference), template (a GitHub Classroom template repository), results (a class\'s results file, as the Results document), new (New Exercise of the top).',
+    description: 'Automatic grading, as `silinx grade` and the Exercise document (Project ▸ Exercise…): run (the exercise\'s tests on the project, or on submissions of the exchange folder; each test\'s verdict, Accepted, Wrong Answer, Compile Error, Time Limit Exceeded…, and points), check (its problems), ports ("Ports from the Top"), reference ("Reference from the Project"), expected ("Expected from the Reference"), student_copy (no hidden tests nor reference), template (a GitHub Classroom template repository), results (a class\'s results file, as the Results document), new (New Exercise of the top, or of an Arduino\'s program: "program", its run tests drive and read its pins and serial port).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, action: { type: 'string', enum: ACTIONS, description: 'run (default), check, ports, reference, expected, student_copy, template, results or new.' },
       exercise: STR('The exercise: a .exercise.json of the project (default: its only one).'),
@@ -141,6 +149,13 @@ export const GRADE_TOOLS = [
       await readProject(name);
       if (!ACTIONS.includes(action)) throw toolError(`action: one of ${ACTIONS.join(', ')}`);
       if (action === 'new') {
+        const pg = projectProgram(await benchTexts(name));
+        if (pg?.error) throw toolError(`no exercise made: ${pg.error}`);
+        if (pg) {
+          const out = exerciseFileOf(pg.node, await P.fileTree(name));
+          await P.writeFile(name, out, `${JSON.stringify(newProgramExercise(pg), null, 2)}\n`);
+          return { text: `${out}: a new exercise of ${pg.node}'s program (${pg.board}), a first visible test to fill in.`, data: { project: name, exercise: out, program: { board: pg.board } } };
+        }
         const tp = await topPorts(name);
         const out = exerciseFileOf(tp.top, await P.fileTree(name));
         await P.writeFile(name, out, `${JSON.stringify(newExercise(tp), null, 2)}\n`);
@@ -152,12 +167,14 @@ export const GRADE_TOOLS = [
       const { loadExercise, gradeAll, gradeSubmission, readSubmission, referenceVectorsOf } = await import('./grade.js');
       if (action === 'ports') {
         const ex = await rawExercise(name, rel);
+        if (isProgram(ex)) throw toolError(NO_MODULE);
         const { top, ports } = await topPorts(name);
         await writeJson(name, rel, { ...ex, top, ports });
         return { text: `${rel}: the top ${top}, ${ports.map(p => `${p.name} (${p.dir}, ${p.width})`).join(', ')}`, data: { project: name, exercise: rel, top, ports } };
       }
       if (action === 'reference') {
         const ex = await rawExercise(name, rel);
+        if (isProgram(ex)) throw toolError(NO_MODULE);
         const sub = await readSubmission(P.projectDir(name));
         if (sub.error) throw toolError(sub.error);
         const { reference, problems } = projectReference(sub, dirOf(rel));

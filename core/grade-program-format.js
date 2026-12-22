@@ -1,0 +1,151 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Automatic grading (#7894): the part of an exercise (core/grade-format.js) that grades a microcontroller's program in
+// place of a module. `program` stands for `top` and `ports`:
+//   program: { board: 'arduino-uno', baud: 9600 }    the board it runs on; the baud of its serial port (9600 by default)
+// and its tests are of two kinds: `check` (its files) and `run`, the program run on its board for `ms`, its pins and its
+// serial port driven and read by the grader, in the bench's stimulus file's words (core/bench-stimulus.js):
+//   controls: [{ control: 'D2', value: 0 | 1 | 'z' (or on: true), at_ms }]   a header pin held at a level, or floating
+//   type:     [{ text, at_ms }]                                              a text sent to its serial port
+//   expect:   [{ pin: 'D13', value: 0 | 1 | 'z', at_ms }                     a pin's level then
+//            | { text, at_ms }]                                              what its serial port has sent by then
+// A time is `at_ms`, or the stimulus file's `at_ns`: 0 when a control or a text has none, the run's end when an
+// expectation has none. An expected text is found among what was received, its case kept, or a "/regex/flags" matches
+// it. The Exercise document writes a list's entries a line each (entryLines, readEntries). Isomorphic.
+import { mcuBoard, benchFileOf, readBenchModel } from './bench-doc.js';
+
+/** The boards whose programs are graded. */
+export const GRADE_BOARDS = ['arduino-uno', 'arduino-nano'];
+/** The languages of a program (allow.languages): a sketch's .ino is C or C++, whichever is allowed. */
+export const PROGRAM_LANGUAGES = ['cpp', 'c', 'asm'];
+/** The drawings whose code a processor takes (allow.drawings; core/drawing-code.js cpuDrawingRefusal). */
+export const PROGRAM_DRAWINGS = ['asm', 'fsm', 'tt', 'pn'];
+/** A program's kinds of test, and the guided labs' checks its check tests may have (the others read HDL). */
+export const PROGRAM_KINDS = ['run', 'check'];
+export const PROGRAM_CHECKS = ['project', 'file'];
+/** The longest run (ms): Simulate Bench's (core/bench-alone.js SIMULATE_MS_MAX). */
+export const RUN_MS_MAX = 10000;
+/** A program's exercise's own limits when it gives none: its build takes seconds. */
+export const PROGRAM_LIMITS = Object.freeze({ seconds: 60, memoryMb: 1024 });
+const BAUD = 9600;
+
+/** The baud of a program's serial port. */
+export const baudOf = program => program?.baud ?? BAUD;
+/** An entry's time in ns, or null when it has none. */
+export const entryNs = e => (e.at_ms !== undefined ? e.at_ms * 1e6 : e.at_ns ?? null);
+
+/** What a program's exercise has not, said where a module's is asked of it (its ports, its reference, its vectors' outputs). */
+export const NO_MODULE = 'the exercise grades a program: it has no ports, no vectors and no reference design';
+
+/** The processor boards of a project's bench (`files`: its texts by path): { mcus: [node], bench } or { error }. */
+export function benchMcus(files) {
+  const paths = [...files.keys()], bench = benchFileOf(paths);
+  if (!bench) return { mcus: [], bench: null };
+  const r = readBenchModel(files.get(bench), { path: bench, circuits: Object.fromEntries(paths.filter(p => /\.circ\.json$/i.test(p)).map(p => [p, files.get(p)])) });
+  return r.error ? { error: `${bench}: ${r.error}` } : { mcus: r.system.nodes.filter(n => mcuBoard(n.board)), bench };
+}
+
+/** The program a new exercise of a project grades: { node, board }, { error } (its microcontrollers are not one on a board
+ *  graded), or null (it has none: its top module is graded). */
+export function projectProgram(files) {
+  const r = benchMcus(files);
+  if (r.error) return r;
+  if (!r.mcus.length) return null;
+  const [n] = r.mcus;
+  if (r.mcus.length === 1 && GRADE_BOARDS.includes(n.board)) return { node: n.id, board: n.board };
+  return { error: `the programs graded are those of one ${GRADE_BOARDS.map(b => mcuBoard(b).name).join(' or ')}, and the project's bench has ${r.mcus.map(m => `${m.id} (${mcuBoard(m.board).name})`).join(', ')}` };
+}
+
+/** Why `program` is none ([] when it can be graded). */
+export function programProblems(program) {
+  if (!program || typeof program !== 'object' || Array.isArray(program)) return ['"program": { "board" }'];
+  const out = [];
+  if (!GRADE_BOARDS.includes(program.board)) out.push(`"program.board": one of ${GRADE_BOARDS.join(', ')}`);
+  if (program.baud !== undefined && !(Number.isInteger(program.baud) && program.baud >= 300 && program.baud <= 2000000)) out.push('"program.baud": a whole number from 300 to 2000000');
+  return out;
+}
+
+/** A serial text's test: { test(received) }, or null for a "/regex/flags" that is none. */
+export function textPattern(text) {
+  const m = /^\/(.+)\/([a-z]*)$/s.exec(text);
+  if (!m) return { test: s => s.includes(text) };
+  try { const re = new RegExp(m[1], m[2].replace(/[gy]/g, '')); return { test: s => re.test(s) }; } catch { return null; }
+}
+
+/** A board's pin named as the board names it ('d13': 'D13'), or null. */
+export const boardPin = (board, name) => mcuBoard(board)?.pins.find(p => p.toLowerCase() === String(name ?? '').toLowerCase()) ?? null;
+// the pins of the board's USB serial port, the grader's terminal's
+const serialPins = board => { const u = mcuBoard(board)?.uarts?.Serial; return u ? [u.tx, u.rx] : []; };
+const isLevel = v => v === 0 || v === 1 || v === 'z';
+
+const LISTS = {
+  controls: { keys: ['control', 'value', 'on'], check(e, board) {
+    const pin = boardPin(board, e.control);
+    if (!pin) return `"control": no pin '${e.control ?? ''}' of the ${mcuBoard(board).name}`;
+    if (serialPins(board).includes(pin)) return `"control": ${pin} is its serial port's (type a text)`;
+    if ((e.on === undefined) === (e.value === undefined)) return '"value": 0, 1 or "z" (or "on": true or false)';
+    return e.on !== undefined ? (typeof e.on === 'boolean' ? null : '"on": true or false') : isLevel(e.value) ? null : '"value": 0, 1 or "z"';
+  } },
+  type: { keys: ['text'], check: e => (typeof e.text === 'string' && e.text ? null : '"text": the text sent') },
+  expect: { keys: ['pin', 'value', 'text'], check(e, board) {
+    if ((e.pin === undefined) === (e.text === undefined)) return 'a "pin" and its "value", or a "text"';
+    if (e.text !== undefined) {
+      if (typeof e.text !== 'string' || !e.text || e.value !== undefined) return '"text": the text received';
+      return textPattern(e.text) ? null : `"text": '${e.text}' is not a regular expression`;
+    }
+    if (!boardPin(board, e.pin)) return `"pin": no pin '${e.pin}' of the ${mcuBoard(board).name}`;
+    return isLevel(e.value) ? null : '"value": 0, 1 or "z"';
+  } },
+};
+
+/** The problems of a run test `t` of the exercise's `program` (its board one of GRADE_BOARDS). */
+export function runProblems(t, program) {
+  const out = [];
+  const msOk = typeof t.ms === 'number' && t.ms > 0 && t.ms <= RUN_MS_MAX;
+  if (!msOk) out.push(`"ms": the run's time, more than 0 and at most ${RUN_MS_MAX} ms`);
+  if (t.warnings !== undefined && typeof t.warnings !== 'boolean') out.push('"warnings": true or false');
+  for (const [name, { keys, check }] of Object.entries(LISTS)) {
+    if (t[name] === undefined) continue;
+    if (!Array.isArray(t[name])) { out.push(`"${name}": a list`); continue; }
+    t[name].forEach((e, i) => {
+      const bad = m => out.push(`${name} ${i + 1}: ${m}`);
+      if (!e || typeof e !== 'object' || Array.isArray(e)) { bad('an object'); return; }
+      const other = Object.keys(e).find(k => ![...keys, 'at_ms', 'at_ns'].includes(k));
+      if (other) { bad(`no "${other}" (${[...keys, 'at_ms', 'at_ns'].join(', ')})`); return; }
+      const why = check(e, program.board);
+      if (why) bad(why);
+      const at = e.at_ms ?? e.at_ns;
+      if (e.at_ms !== undefined && e.at_ns !== undefined) bad('"at_ms" or "at_ns", not both');
+      else if (at !== undefined && !(typeof at === 'number' && at >= 0 && (!msOk || entryNs(e) <= t.ms * 1e6))) bad('its time: from 0 to the run\'s time');
+    });
+  }
+  if (!Array.isArray(t.expect) || !t.expect.length) out.push('"expect": what the run must show, a list of { "pin", "value", "at_ms" } or { "text", "at_ms" }');
+  return out;
+}
+
+// ---------------------------------------------------------------- the Exercise document's lines
+/** A list of a run test as lines, one entry each: its time (ms; none: '-'), then `D2 1` or a text as JSON writes it. */
+export const entryLines = list => (Array.isArray(list) ? list : []).map((e) => {
+  const ns = entryNs(e), at = ns == null ? '-' : String(ns / 1e6);
+  return `${at} ${e.text !== undefined ? JSON.stringify(e.text) : `${e.control ?? e.pin} ${e.value ?? (e.on ? 1 : 0)}`}`;
+}).join('\n');
+
+/** The entries of the lines `text` of the list `name` (controls, type, expect): { entries, problems }. */
+export function readEntries(name, text) {
+  const entries = [], problems = [];
+  String(text).split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) return;
+    const bad = () => problems.push(`${name} line ${i + 1}: '${line}' is not ${name === 'type' ? '<ms> "<text>"' : name === 'controls' ? '<ms> <pin> <0, 1 or z>' : '<ms> <pin> <0, 1 or z>, nor <ms> "<text>"'}`);
+    const m = /^(-|\d+(?:\.\d+)?)\s+(.+)$/.exec(line);
+    if (!m) { bad(); return; }
+    const at = m[1] === '-' ? {} : { at_ms: Number(m[1]) };
+    if (m[2].startsWith('"') && name !== 'controls') {
+      try { entries.push({ text: JSON.parse(m[2]), ...at }); } catch { bad(); }
+      return;
+    }
+    const p = /^(\w+)\s+([01zZ])$/.exec(m[2]);
+    if (!p || name === 'type') { bad(); return; }
+    entries.push({ [name === 'controls' ? 'control' : 'pin']: p[1], value: /z/i.test(p[2]) ? 'z' : Number(p[2]), ...at });
+  });
+  return { entries, problems };
+}

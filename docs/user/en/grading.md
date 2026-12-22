@@ -98,14 +98,61 @@ A test is hidden unless it has `"visible": true`. Each test is worth `points` (1
   { "id": "clean", "points": 5, "kind": "check", "checks": [{ "check": "syntax" }, { "check": "file", "path": "src/counter4.vhd", "contains": ["rising_edge"] }] }
   ```
 
+## A microcontroller's program
+
+An exercise can grade an Arduino's program in place of a module (#7894). It has a `program` where a module's has `top` and
+`ports`, and its tests run the program on its board:
+
+```json
+{
+  "silinxExercise": 1,
+  "id": "lamp",
+  "title": { "en": "A lamp and its button", "pt": "…" },
+  "statement": { "en": "Each press of the button on D2 switches the lamp on D13, and sends ON or OFF.", "pt": "…" },
+  "program": { "board": "arduino-uno", "baud": 9600 },
+  "allow": { "languages": ["cpp", "c"], "drawings": ["fsm"] },
+  "tests": [
+    { "id": "press", "visible": true, "points": 40, "kind": "run", "ms": 400,
+      "controls": [{ "control": "D2", "value": 0 }, { "control": "D2", "value": 1, "at_ms": 100 }],
+      "type": [{ "text": "?", "at_ms": 300 }],
+      "expect": [{ "pin": "D13", "value": 1, "at_ms": 150 }, { "text": "ON", "at_ms": 200 }] }
+  ]
+}
+```
+
+- `program.board`: `arduino-uno` or `arduino-nano`. `program.baud`: its serial port's baud (9600 when not given).
+- `allow.languages`: `cpp`, `c`, `asm` (every one when not given). A sketch's `.ino` is C or C++, whichever is allowed.
+- `allow.drawings`: `asm`, `fsm`, `tt`, `pn`, the drawings whose code a processor takes.
+- It has no `top`, `ports`, `reference` or `device`. Its kinds of test are `run` and `check` (the `project` and `file`
+  checks).
+
+A **run** test runs the program for `ms` (at most 10000) of the board's time. Its three lists are written as in a bench's
+stimulus file:
+
+- `controls`: a header pin (`control`) held at a `value`, 0 or 1, or left floating, `"z"`. The serial port's pins, D0 and D1,
+  are not driven: a text is sent instead.
+- `type`: a `text` sent to the serial port.
+- `expect`: a `pin`'s level (`value`: 0, 1 or `"z"`), or a `text` that the serial port must have sent by then, its case
+  kept. A `"/regex/flags"` is a regular expression, matched on all it has sent.
+- A time is `at_ms` (or `at_ns`). A control or a text with none is at the start, an expectation with none at the run's end.
+- `"warnings": false`: no warning of the compiler. Otherwise the warnings are in the report and cost no points.
+
+The submission is a project with one device on that board. Its program is built from its sources, as its Build does: a
+`.hex` in the submission is never run. The grader runs it on the board alone, driving and reading the pins itself, so what
+the student wired around the board does not count. The run is the simulation's, so the same program always gives the same
+verdict. The first expectation that is not met is the Wrong Answer: `at 150 ms: D13 is 0, expected 1`.
+
+A program's test has 60 s and 1024 MB when the exercise gives no limits. A sketch needs Arduino's compiler, which Silinx
+downloads once, checks and keeps; the grader gets it before a submission runs, and gives a Grading Error when it cannot.
+
 ## The verdicts
 
 | Code | Verdict | When |
 |------|---------|------|
 | AC | Accepted | the test passes |
-| WA | Wrong Answer | an output differs: the test, the cycle, the signal, expected and obtained, and the cycles around it (a visible test's report only); a test bench's assertion; a difference from the reference that the equivalence check finds |
-| CE | Compile Error | the submission does not compile, a drawing has errors, a listed file is missing |
-| IE | Interface Error | the top's ports are not the statement's, no module of that name, a language, a drawing or the primitives the exercise does not allow, a module named like the exercise's test bench |
+| WA | Wrong Answer | an output differs: the test, the cycle, the signal, expected and obtained, and the cycles around it (a visible test's report only); a test bench's assertion; a difference from the reference that the equivalence check finds; a program's pin or serial port: the time, expected and obtained |
+| CE | Compile Error | the submission does not compile, a drawing has errors, a listed file is missing; a program with no source, or with a warning where none is allowed |
+| IE | Interface Error | the top's ports are not the statement's, no module of that name, a language, a drawing or the primitives the exercise does not allow, a module named like the exercise's test bench; a program on another board, or on several |
 | NS | Not Synthesizable | the open synthesis rejects the design; a warning where none is allowed |
 | LI | Latch Inferred | a latch where none is allowed |
 | TLE | Time Limit Exceeded | the test's time, its simulation steps, the delta cycle limit (a combinational loop), the loop iteration limit |
@@ -136,7 +183,7 @@ silinx grade counter4.exercise.json --student-copy student/counter4.exercise.jso
 ## In the interface
 
 **Project ▸ Exercise…** opens the project's exercise, or makes one with **New Exercise**: its top's ports, and a first
-visible test to fill in. A `.exercise.json` opened from the Files opens the same way. The document shows the statement in
+visible test to fill in. On an Arduino's project, the new exercise grades its program. A `.exercise.json` opened from the Files opens the same way. The document shows the statement in
 the interface's language, the ports, and the tests with their verdicts and points once run.
 
 - **For a student**:
@@ -158,13 +205,15 @@ the interface's language, the ports, and the tests with their verdicts and point
     - Each output is written in its column's style: decimal when the column has no value yet, binary, or `0x…`.
     - An X or Z of the reference is `-`, not compared.
   - **Add Test** and **Delete Test**, and the **Properties** panel, edit the title, the statement, the top and the
-    selected test's settings.
+    selected test's settings. A program's exercise has its board and baud there, and a run test's lists are written a line
+    each: the time in ms (`-` for none), then a pin and its value, or a text in quotes (`150 D13 1`, `200 "ON"`).
 
   - **Export Student Copy** (in the ⋮ menu) saves the student's copy of the exercise: no hidden test, no reference,
     and the visible tests' files written in.
   - **Classroom Template…** (in the ⋮ menu) saves the GitHub Classroom assignment's template repository as a zip
     ([classroom.md](classroom.md)). Its starter project is made from the statement, in VHDL or Verilog: the top module
-    with the statement's ports and an empty body, on the project's board and device.
+    with the statement's ports and an empty body, on the project's board and device. A program's
+    exercise starts from its board's project with an empty sketch.
 
   - **Class Results…** (in the ⋮ menu) opens the class's results of a teacher's run: the JSON that `silinx grade --json`
     or `silinx classroom grade --json` writes, picked from the computer. A `grades.json` or `<name>.grades.json` of the
@@ -178,7 +227,7 @@ the interface's language, the ports, and the tests with their verdicts and point
 
 The MCP server's `grade` tool does each of these (run, ports, reference, expected, student_copy, template, results, new).
 
-## The example
+## The examples
 
 `exercises/counter4/` is a 4-bit counter with a synchronous reset and an enable. It has:
 
@@ -190,6 +239,10 @@ The MCP server's `grade` tool does each of these (run, ports, reference, expecte
 
 Its students' copy is `silinx grade exercises/counter4/counter4.exercise.json --student-copy …`.
 
+`exercises/lamp-arduino/` is an Arduino Uno's program: a lamp that a button switches and that answers on the serial port. It
+has visible and hidden run tests, and `ref/`, the solution's sketch. Its starter project is made from its board (`silinx
+classroom template`).
+
 ## Security
 
 A submission is untrusted.
@@ -199,7 +252,7 @@ A submission is untrusted.
   - Node's permission model limits it to reading Silinx's own files, and it writes none;
   - its heap is limited by `memoryMb`;
   - it is killed when a test runs past `seconds`, and the next test continues in a new process.
-- Silinx's simulator interprets the HDL, so nothing native runs.
+- Silinx's simulator interprets the HDL, so nothing native runs. A program runs in the board's emulator, and its compiler is WebAssembly.
 - `$readmem` and textio see only the submission's own files.
 - The reference's expected rows are computed apart, and a run with `--visible` never gets the hidden tests.
 - Hidden tests must not be given to the students: give them the `--student-copy`.

@@ -1,7 +1,8 @@
 // The text of a GitHub Classroom assignment's template repository (#3193, #3841: moved from server/classroom.js as it
 // was): its workflow, which installs a release of Silinx and runs `silinx grade --visible` on each push, and the
 // students' README. Isomorphic: server/classroom.js makeTemplate writes them.
-import { localize } from './grade-format.js';
+import { localize, isProgram } from './grade-format.js';
+import { mcuBoard } from './bench-doc.js';
 import { VERSION } from './version.js';
 
 const RELEASES = 'https://github.com/pmnmalo/Silinx/releases/download';
@@ -60,13 +61,17 @@ jobs:
 
 /** The students' README of the template (English and Portuguese): the statement, what runs on each push. */
 export function readmeText(ex, exerciseFile) {
-  const ports = ex.ports.map(p => `\`${p.name}\``).join(', ');
+  // (what is made: the top module and its ports, or a board's program, #7894)
+  const ports = isProgram(ex) ? '' : ex.ports.map(p => `\`${p.name}\``).join(', ');
+  const board = isProgram(ex) ? mcuBoard(ex.program.board).name : '';
+  const made = { pt: board ? `O programa é o de um ${board}, no projeto` : `O módulo de topo é \`${ex.top}\`, com os portos ${ports}`,
+    en: board ? `The program is an ${board}'s, in the project` : `The top module is \`${ex.top}\`, with the ports ${ports}` };
   const part = lang => [
     `## ${localize(ex.title, lang)}`, '', localize(ex.statement, lang), '',
     ...(lang === 'pt'
-      ? [`O módulo de topo é \`${ex.top}\`, com os portos ${ports}. Abra este projeto no Silinx: Project ▸ Exercise… executa os testes visíveis de \`${exerciseFile}\` (ou \`silinx grade ${exerciseFile} . --visible\`).`,
+      ? [`${made.pt}. Abra este projeto no Silinx: Project ▸ Exercise… executa os testes visíveis de \`${exerciseFile}\` (ou \`silinx grade ${exerciseFile} . --visible\`).`,
         '', 'Em cada push, o GitHub executa os testes visíveis: os vereditos estão no resumo da execução (Actions) e, no Silinx, em Git ▸ Verificações do GitHub (Checks). Os testes escondidos são executados pelo professor no fim do prazo.']
-      : [`The top module is \`${ex.top}\`, with the ports ${ports}. Open this project in Silinx: Project ▸ Exercise… runs the visible tests of \`${exerciseFile}\` (or \`silinx grade ${exerciseFile} . --visible\`).`,
+      : [`${made.en}. Open this project in Silinx: Project ▸ Exercise… runs the visible tests of \`${exerciseFile}\` (or \`silinx grade ${exerciseFile} . --visible\`).`,
         '', 'On each push, GitHub runs the visible tests: their verdicts are in the run\'s summary (Actions) and, in Silinx, in Git ▸ GitHub Checks. The hidden tests are run by the teacher at the deadline.']),
   ].join('\n');
   return `# ${localize(ex.title, 'en')}\n\n${part('en')}\n\n${part('pt')}\n`;

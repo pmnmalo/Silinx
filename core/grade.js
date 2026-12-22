@@ -1,10 +1,11 @@
 // Automatic grading (#3191, #3192), as Mooshak does for programming: a submission's design is checked (it compiles, its
 // top is the statement's: core/grade-design.js), then each test of the exercise (core/grade-format.js) gives its
 // verdict and its points (core/grade-sim.js; the synthesis's through `synthesize`, the open synthesis where there is
-// one; the equivalence's through `yosys`, Yosys's run, core/verify.js). A Compile Error or an Interface Error is every
+// one; the equivalence's through `yosys`, Yosys's run, core/verify.js; a microcontroller's program, built and run on its
+// board: core/grade-program.js, #7894). A Compile Error or an Interface Error is every
 // test's. gradeTests runs in one place, synchronously but for the synthesis and the equivalence: server/grade-worker.js
 // runs it in a worker with its limits, the interface on the student's own design. Isomorphic.
-import { VERDICTS, parseVectors, valueBits, limitsOf, testsOf, pointsOf, localize, GRADE_CHECKS, NOT_GRADED } from './grade-format.js';
+import { VERDICTS, parseVectors, valueBits, limitsOf, testsOf, pointsOf, localize, isProgram, GRADE_CHECKS, NOT_GRADED } from './grade-format.js';
 import { prepareDesign } from './grade-design.js';
 import { runVectors, runTestbench, randomRows, referenceRows } from './grade-sim.js';
 import { CHECKS } from './labs-check.js';
@@ -99,6 +100,7 @@ async function runChecks(test, io) {
  *  silinx.json (the check tests'). */
 async function runTest(ex, test, design, { files = new Map(), vectors = null, synthesize = null, yosys = null, project = {} } = {}) {
   const limits = limitsOf(ex, test);
+  if (test.kind === 'run') return (await import('./grade-program.js')).runProgram(ex, test, design, limits);
   if (test.kind === 'testbench') return runTestbench(design.sources, test, { files, limits });
   if (test.kind === 'check') return runChecks(test, submissionIo(project, files, design));
   if (test.kind === 'synthesis') return runSynthesis(ex, test, design, synthesize);
@@ -108,17 +110,22 @@ async function runTest(ex, test, design, { files = new Map(), vectors = null, sy
   return runVectors(design.design, vec, { clock: test.clock, periodNs: test.periodNs ?? 20, files, limits });
 }
 
+/** A submission made ready for its tests: its design compiled (prepareDesign), or its program built (#7894). */
+export const prepareSubmission = async (ex, submission, { exerciseUnits, avrGcc } = {}) => (isProgram(ex)
+  ? (await import('./grade-program.js')).prepareProgram(ex, submission, { avrGcc }) : prepareDesign(ex, submission, { exerciseUnits }));
+
 const resultOf = (test, r) => ({ id: test.id, title: localize(test.title) || test.id, kind: test.kind, visible: !!test.visible, max: pointsOf(test),
   points: r.verdict === 'AC' ? pointsOf(test) : 0, verdict: r.verdict, messages: r.messages || [], ...(r.detail && { detail: r.detail }), ...(r.used && { used: r.used }) });
 
 /**
  * A submission's tests from the `from`-th on (of those `visible` selects): onTest(k, result) after each (the worker
  * reports them one by one, so that a test past its time limit is that test's). `vectors`: a test's by its id (the
- * reference tests' expected rows, a vectors test's file); `prepared`: the design's prepareDesign, made already. Returns { design: { verdict, messages, warnings }, tests }.
+ * reference tests' expected rows, a vectors test's file); `prepared`: the design's prepareDesign, made already (prepareSubmission); `avrGcc()`:
+ * a sketch's compiler (a program's exercise, #7894). Returns { design: { verdict, messages, warnings }, tests }.
  */
-export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
+export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, avrGcc = null, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
   const tests = testsOf(ex, { visible });
-  const prep = prepared || prepareDesign(ex, submission, { exerciseUnits });
+  const prep = prepared || await prepareSubmission(ex, submission, { exerciseUnits, avrGcc });
   const design = { verdict: prep.verdict, messages: prep.messages, warnings: prep.warnings };
   const files = submission.files instanceof Map ? submission.files : new Map(Object.entries(submission.files || {}));
   const out = [];
@@ -133,7 +140,8 @@ export async function gradeTests(ex, submission, { visible = false, from = 0, ve
       catch (e) {
         // (the grader's own failure, not the submission's: a Grading Error, with what failed: a refused read names its path)
         const why = `${e.message}${e.resource ? ` (${e.permission || 'access'} ${e.resource})` : ''}`;
-        r = t.kind === 'synthesis' || t.kind === 'equivalence' ? { verdict: 'GE', messages: [`the ${t.kind === 'synthesis' ? 'synthesis' : 'equivalence check'} could not run: ${why}`] } : { verdict: 'RE', messages: [`the simulation failed: ${why}`] };
+        r = t.kind === 'run' ? { verdict: 'GE', messages: [`the program could not be run: ${why}`] }
+          : t.kind === 'synthesis' || t.kind === 'equivalence' ? { verdict: 'GE', messages: [`the ${t.kind === 'synthesis' ? 'synthesis' : 'equivalence check'} could not run: ${why}`] } : { verdict: 'RE', messages: [`the simulation failed: ${why}`] };
       }
     }
     const res = resultOf(t, r);

@@ -13,7 +13,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseExercise, limitsOf, testsOf, localize, pointsOf } from '../core/grade-format.js';
+import { parseExercise, isProgram, limitsOf, testsOf, localize, pointsOf } from '../core/grade-format.js';
 import { summarize } from '../core/grade.js';
 import { gateEntries, gateZip } from '../core/import-gate.js';
 import { hiddenIn, within } from './paths.js';
@@ -166,11 +166,19 @@ export async function synthesisStatus(ex, { nextpnr } = {}) {
   return out;
 }
 
+/** A sketch's compiler for the grading processes of a program's exercise (#7894): { dir } (Arduino's avr-gcc, kept on this
+ *  machine or got now, server/avr-gcc.js), { reason } when it cannot be had, or null when no program is graded or none
+ *  of its languages is a sketch's. */
+export async function sketchCompiler(ex) {
+  if (!isProgram(ex) || (ex.allow?.languages && !ex.allow.languages.some(l => l !== 'asm'))) return null;
+  try { return { dir: await (await import('./avr-gcc.js')).avrGccFolder() }; } catch (e) { return { reason: e.message }; }
+}
+
 // one run of server/grade-run.js on a job: its messages one by one (onMessage, which returns the seconds the process
 // has from then on, null for no limit, undefined to keep the clock as it is), then { code, timedOut, outOfMemory }
 function runProcess(job, { memoryMb, seconds, onMessage }) {
   return new Promise(resolve => {
-    const read = [job.synthesis?.graph && path.dirname(job.synthesis.graph), job.synthesis?.chipdbDir].filter(Boolean);
+    const read = [job.synthesis?.graph && path.dirname(job.synthesis.graph), job.synthesis?.chipdbDir, job.avrGcc?.dir].filter(Boolean);
     const child = spawn(process.execPath, [...processFlags(memoryMb, { read }), path.join(HERE, 'grade-run.js')], { stdio: ['pipe', 'pipe', 'pipe'], cwd: ROOT, env: { PATH: process.env.PATH || '', ...(process.env.SILINX_CONFIG_DIR && { SILINX_CONFIG_DIR: process.env.SILINX_CONFIG_DIR }) } });
     let buf = '', errText = '', timer = null, timedOut = false;
     const arm = s => { clearTimeout(timer); timer = s ? setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, s * 1000) : null; };
@@ -218,7 +226,7 @@ export async function expectedOf(ex, test) {
 }
 
 /** One submission graded: core/grade.js summarize's result. `vectors`: the reference tests' (referenceVectorsOf). */
-export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, exerciseUnits = [], synthesis } = {}) {
+export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, exerciseUnits = [], synthesis, avrGcc } = {}) {
   const tests = testsOf(ex, { visible });
   if (sub.error) return summarize(ex, sub.name, { design: { verdict: 'CE', messages: [sub.error], warnings: [] }, tests: [] }, { visible });
   const results = [];
@@ -229,10 +237,11 @@ export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, 
   const need = Object.fromEntries(Object.entries(vectors).filter(([id]) => tests.some(t => t.id === id)));
   const submission = { project: sub.project, files: [...sub.files] };
   if (synthesis === undefined) synthesis = await synthesisStatus(exercise);
+  if (avrGcc === undefined) avrGcc = await sketchCompiler(exercise);
   while (from < tests.length) {
     let current = null;
     const limitOf = k => limitsOf(ex, tests[k]);
-    const r = await runProcess({ type: 'grade', exercise, submission, from, vectors: need, exerciseUnits, synthesis }, {
+    const r = await runProcess({ type: 'grade', exercise, submission, from, vectors: need, exerciseUnits, synthesis, avrGcc }, {
       memoryMb: limitOf(from).memoryMb, seconds: limitOf(from).seconds,
       onMessage: m => {
         if (m.type === 'design') { design = m.design; return undefined; }
@@ -247,10 +256,10 @@ export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, 
     const l = limitOf(k);
     const t = tests[k];
     const verdict = r.outOfMemory ? 'MLE' : r.timedOut ? 'TLE' : 'RE';
-    const why = r.outOfMemory ? `the simulation needed more than ${l.memoryMb} MB` : r.timedOut ? `the test took more than ${l.seconds} s` : `the grading stopped: ${r.stderr.split('\n').find(Boolean) || `exit ${r.code}`}`;
+    const why = r.outOfMemory ? `the ${isProgram(ex) ? 'program\'s run' : 'simulation'} needed more than ${l.memoryMb} MB` : r.timedOut ? `the test took more than ${l.seconds} s` : `the grading stopped: ${r.stderr.split('\n').find(Boolean) || `exit ${r.code}`}`;
     if (current === null && !design) {
       // (before the first test: the design itself, compiling or elaborating)
-      design = { verdict, messages: [r.outOfMemory ? `compiling the design needed more than ${l.memoryMb} MB` : r.timedOut ? `compiling the design took more than ${l.seconds} s` : why], warnings: [] };
+      design = { verdict, messages: [r.outOfMemory ? `compiling the ${isProgram(ex) ? 'program' : 'design'} needed more than ${l.memoryMb} MB` : r.timedOut ? `compiling the ${isProgram(ex) ? 'program' : 'design'} took more than ${l.seconds} s` : why], warnings: [] };
       break;
     }
     results[k] = { id: t.id, title: localize(t.title) || t.id, kind: t.kind, visible: !!t.visible, max: pointsOf(t), points: 0, verdict, messages: [why] };
@@ -272,9 +281,9 @@ export async function gradeAll(exerciseFile, paths, { visible = false, expand = 
   const { exerciseUnitNames } = await import('../core/grade-design.js');
   const exerciseUnits = [...exerciseUnitNames(ex)];
   const results = [];
-  const synthesis = await synthesisStatus({ ...ex, tests: run });
+  const synthesis = await synthesisStatus({ ...ex, tests: run }), avrGcc = await sketchCompiler(ex);
   for (const p of expand ? expandSubmissions(paths) : paths) {
-    const r = await gradeSubmission(ex, await readSubmission(p), { visible, vectors, exerciseUnits, synthesis });
+    const r = await gradeSubmission(ex, await readSubmission(p), { visible, vectors, exerciseUnits, synthesis, avrGcc });
     results.push(r);
     onResult(r);
   }

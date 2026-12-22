@@ -291,6 +291,11 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(.+): the exercise has problems\.$/, (m, w) => `${t(w)}: o exercício tem problemas.`],
   [/^no exercise made: ([\s\S]+)\.$/, (m, e) => `nenhum exercício feito: ${t(e)}.`],
   [/^(\S+): a new exercise of (\S+), its ports from the top and a first visible test\.$/, '$1: um novo exercício de $2, os seus portos os do topo e um primeiro teste visível.'],
+  // (a program's exercise, #7894)
+  [/^(\S+): a new exercise of (\S+)'s program \((\S+)\), a first visible test to fill in\.$/, '$1: um novo exercício do programa de $2 ($3), um primeiro teste visível por preencher.'],
+  [/^(.+): the exercise grades a program: it has no ports, no vectors and no reference design\.$/, (m, w) => `${t(w)}: o exercício avalia um programa: não tem portos, nem vetores, nem desenho de referência.`],
+  [/^the programs graded are those of one (.+) or (.+), and the project's bench has (.+)$/, 'os programas avaliados são os de um $1 ou $2, e a bancada do projeto tem $3'],
+  [/^(controls|type|expect) line (\d+): '([\s\S]*)' is not (.+?)(?:, nor (.+))?$/, (m, l, n, x, a, b) => `${l}, linha ${n}: '${x}' não é ${a}${b ? `, nem ${b}` : ''}`],
   [/^(\S+) cannot be read: ([\s\S]*)$/, (m, p, e) => `${p} não pode ser lido: ${t(e)}`],
   [/^(\S+) is not JSON \(([\s\S]*)\): open it as a text file\.$/, '$1 não é JSON ($2): abra-o como ficheiro de texto.'],
   [/^the ports are not taken from the top: ([\s\S]+)\.$/, (m, e) => `os portos não são tirados do topo: ${t(e)}.`],
@@ -375,8 +380,8 @@ export const CONSOLE_PT_PATTERNS = [
   // the exercises' (web/js/exercise-package.js, exercise-view.js)
   [/^(\S+)\.exercise\.json: the student's copy of (\S+), its (\d+) visible test\(s\), no hidden test and no reference\.$/,
     '$1.exercise.json: a cópia do estudante de $2, os seus $3 teste(s) visível(eis), nenhum teste escondido e nenhuma referência.'],
-  [/^(\S+): the Classroom template of (\S+) \((\d+) files: the starter project in (VHDL|Verilog), the visible tests, README\.md, the workflow\)\.$/,
-    '$1: o modelo do Classroom de $2 ($3 ficheiros: o projeto inicial em $4, os testes visíveis, o README.md, o workflow).'],
+  [/^(\S+): the Classroom template of (\S+) \((\d+) files: the starter project (in VHDL|in Verilog|for the .+?), the visible tests, README\.md, the workflow\)\.$/,
+    (m, f, p, n, w) => `${f}: o modelo do Classroom de ${p} (${n} ficheiros: o projeto inicial ${w.replace(/^in /, 'em ').replace(/^for the /, 'para o ')}, os testes visíveis, o README.md, o workflow).`],
   [/^(\S+): the reference, the project's design: (.+)$/, '$1: a referência, o projeto atual: $2'],
   // a System's constraints (bench-constraints-ui.js)
   [/^(\S+): ([\s\S]+) \(a bench's pins are in its FPGAs' constraints files now\)\.$/, (m, f, l) => `${f}: ${t(l)} (os pinos de uma bancada estão agora nos ficheiros de restrições das suas FPGAs).`],

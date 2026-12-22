@@ -5,9 +5,9 @@ export const GRADE_PT = {
   'Exercise…': 'Exercício…',
   'Exercise': 'Exercício',
   'New Exercise': 'Novo Exercício',
-  'This project has no exercise. A new one is made from its top module.': 'Este projeto não tem exercícios. É criado um novo a partir do seu módulo de topo.',
+  'This project has no exercise. A new one is made from its top module, or its Arduino\'s program.': 'Este projeto não tem exercícios. É criado um novo a partir do seu módulo de topo, ou do programa do seu Arduino.',
   'Add Test': 'Adicionar Teste',
-  'Add a visible vectors test': 'Adicionar um teste de vetores visível',
+  'Add a visible test': 'Adicionar um teste visível',
   'Delete Test': 'Apagar Teste',
   'Delete the selected test': 'Apagar o teste selecionado',
   'Run Visible Tests': 'Executar os Testes Visíveis',
@@ -73,6 +73,13 @@ export const GRADE_PT = {
   'LUTs at most': 'LUTs no máximo',
   'Flip-flops at most': 'Flip-flops no máximo',
   'Slices at most': 'Slices no máximo',
+  'Graded program': 'Programa avaliado',
+  'Serial port (baud)': 'Porta série (baud)',
+  'Run time (ms)': 'Tempo de execução (ms)',
+  'Pins driven': 'Pinos atuados',
+  'Serial text sent': 'Texto enviado pela porta série',
+  'Expected': 'Esperado',
+  'No warnings': 'Sem avisos',
 };
 
 export const GRADE_PT_PATTERNS = [
