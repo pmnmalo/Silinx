@@ -388,11 +388,23 @@ function processBody(cx, p) {
       const head = ctls.map((r) => `${r.high ? 'pos' : 'neg'}edge ${outName(cx, r.name)}`);
       const chain = ctls.flatMap((r, k) => [`${k ? 'end else ' : ''}if (${r.high ? '' : '!'}${outName(cx, r.name)}) begin`, ...indent(stmtsV(cx, stmtsOf(r.then), { mode: 'clocked' }))]);
       return [`always @(${[`${e2.edge}edge ${outName(cx, e2.clk)}`, ...head].join(' or ')}) begin`,
-        ...indent([...chain, 'end else begin', ...indent(stmtsV(cx, stmtsOf(at.then), { mode: 'clocked' })), 'end']), 'end'];
+        ...indent([...chain, 'end else begin', ...indent(stmtsV(cx, stmtsOf(at.then), { mode: 'clocked' })), 'end']), 'end', ...heldV(cx, p, ctls, chain, e2.clk)];
     }
   }
   walk(p.body, n => { if (n.op === 'apply' && /^(rising|falling)_edge$/.test(n.name) || n.op === 'attr' && n.attr === 'event') cannot('a clock edge in a process of another form (one if rising_edge(clk), or an asynchronous reset first)', p); });
   return ['always @* begin', ...indent(stmtsV(cx, p.body, { mode: 'comb' })), 'end'];
+}
+// The asynchronous controls while they are held (#9692): the always block above runs at their edges only, so it misses the
+// data of a load that changes, and a control released while another is still held. An always block on the process's
+// other signals gives them, in simulation; the synthesis, whose flip-flops follow their controls' levels, skips it. None
+// for one control that gives a constant.
+function heldV(cx, p, ctls, chain, clk) {
+  const names = new Set(ctls.map(c => c.name)), read = new Set();
+  walk(ctls.map(c => c.then), n => { if (n.op === 'ref' && !names.has(n.name)) read.add(n.name); });
+  const sens = p.sens === 'all' || !Array.isArray(p.sens) ? null : p.sens.map(x => x.expr ?? x).filter(x => x.op === 'ref' && x.name !== clk);
+  const loads = sens ? sens.some(x => read.has(x.name)) : [...read].some(n => /^(signal|port)$/.test(cx.names.get(n)?.kind));
+  if (names.size < 2 && !loads) return [];
+  return ['// synthesis translate_off', `always @${sens ? `(${sens.map(x => outName(cx, x.name)).join(' or ')})` : '*'} begin`, ...indent([...chain, 'end']), 'end', '// synthesis translate_on'];
 }
 // rising_edge(clk), falling_edge(clk), clk'event and clk = '1'
 function edgeOf(c) {

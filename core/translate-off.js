@@ -19,3 +19,10 @@ export function synthesisText(text) {
 
 /** The HDL sources ([{ path, lang, text, … }]) as synthesis reads them: those with a translate_off, blanked so. */
 export const synthesisSources = (srcs) => srcs.map((s) => (PRAGMA.test(String(s.text ?? '')) ? { ...s, text: synthesisText(s.text) } : s));
+
+/** Whether a line (1-based) of the text is one that synthesis does not read (#9692: its processes, no design check's). */
+export function synthesisSkips(text) {
+  if (!PRAGMA.test(String(text ?? ''))) return () => false;
+  const lines = String(text).split('\n'), kept = synthesisText(text).split('\n');
+  return (line) => !!lines[line - 1]?.trim() && !kept[line - 1];
+}

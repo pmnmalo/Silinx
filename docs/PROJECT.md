@@ -462,6 +462,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   lines. A module's interface port takes the interface's parameters' defaults. A file read alone (the editor's lint)
   skips an interface's definition and reads an interface port as a port. AMD Vivado reads the sources as they are
   (`read_verilog -sv`).
+* **A flip-flop's asynchronous controls translated to Verilog** (#9692: a preset, a clear, a load) act on their level, as in
+  the VHDL: the always block on their edges, which the synthesis reads, and, for several controls or a load, a second one
+  between `// synthesis translate_off` and `translate_on` that follows, in simulation, the data of a load held and a
+  control still held as another is released. A clear alone needs none. The design checks leave a process between the two
+  pragmas out (its latch, its second driver), as a test bench's.
 * **SystemVerilog's verification language is simulated** in test benches (docs/SPECIFICATION.md): classes (#8804),
   mailboxes, semaphores and program blocks (#8814), a class's `rand` / `randc` properties and `constraint` blocks (#8821),
   covergroups (#8829), virtual interfaces (#8836) and the DPI's C functions, `import "DPI-C"` / `export "DPI-C"` (#8852).

@@ -244,7 +244,7 @@ test('#8296 the 74193 counts down on a rising edge of DOWN while UP is high, whi
 
 test('#8297 the 74191\'s, the 74193\'s and the 74165\'s asynchronous loads are transparent: Q follows the data while it is held, in the engine and in VHDL', () => {
   const dcba = { data: ['a', 'b', 'c', 'd'], outs: ['qa', 'qb', 'qc', 'qd'] };
-  checkLoadFollows('74191', { load: 'load_n', active: 0, rest: { cten_n: 1 }, ...dcba });
-  checkLoadFollows('74193', { load: 'load_n', active: 0, rest: { up: 1, down: 1 }, ...dcba });
-  checkLoadFollows('74165', { load: 'shld_n', active: 0, data: ['h'], outs: ['qh'] });
+  checkLoadFollows('74191', { load: 'load_n', active: 0, rest: { cten_n: 1 }, langs: ['vhdl'], ...dcba });
+  checkLoadFollows('74193', { load: 'load_n', active: 0, rest: { up: 1, down: 1 }, langs: ['vhdl'], ...dcba });
+  checkLoadFollows('74165', { load: 'shld_n', active: 0, data: ['h'], outs: ['qh'], langs: ['vhdl'] });
 });
