@@ -319,6 +319,29 @@ export function familyExamples(changed, deps, examples, families = FAMILY_FLOWS)
   return [...out].sort();
 }
 
+/** The most UI tests that only begin as a page script's name does (web/js/merge-dialog.js: merge-contribution, merge-view)
+ *  it selects: more (sch-…: 52) are too many for one script, and the nightly's. */
+export const NEAR_UI_TESTS = 4;
+
+/** The UI tests of a page script that has none of its own name (#9446: petri-pointer.js, split out of petri-editor.js,
+ *  selected no test at all, its behaviour tested in test/ui/petri.test.js): its name's last words dropped one at a time,
+ *  the first UI test of such a name (petri-pointer: petri; try-routine-ui: try-routine), else those that begin so,
+ *  at most NEAR_UI_TESTS (coverage-ui: coverage-report). None for the labels (i18n-…), which test/web-i18n.test.js
+ *  checks. A script whose name says nothing of its tests, or too much, selects none here. */
+export function nearestUiTests(f, files) {
+  const name = /^web\/js\/([^/]+)\.m?js$/.exec(f)?.[1];
+  const test = n => `test/ui/${n}.test.js`;
+  if (!name || name.startsWith('i18n-') || files[test(name)] != null) return [];
+  const words = name.split('-'), shorter = words.map((w, k) => words.slice(0, words.length - k).join('-')).slice(1);
+  const exact = shorter.find(n => files[test(n)] != null);
+  if (exact) return [test(exact)];
+  for (const n of shorter) {
+    const begin = Object.keys(files).filter(t => t.startsWith(`test/ui/${n}-`) && t.endsWith('.test.js')).sort();
+    if (begin.length) return begin.length <= NEAR_UI_TESTS ? begin : [];
+  }
+  return [];
+}
+
 export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   const hub = f => hubs.includes(f);
   // (a page script's absolute import, as the server serves it: /core/… the repository's core/, /js/… web/js/, #2093)
@@ -456,6 +479,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     const t = `test/ui/${path.posix.basename(f).replace(/\.m?js$/, '')}.test.js`;
     if (files[t] != null) ui.add(t);
   }
+  // a changed page script with no UI test of its name: the nearest by name (#9446; a board's drawing has its tests above)
+  for (const f of changed) if (files[f] != null && !hub(f) && !BOARD_LOOKS.test(f)) for (const t of nearestUiTests(f, files)) ui.add(t);
   return { unit: [...unit].sort(), ui: [...ui].sort() };
 }
 
@@ -520,9 +545,10 @@ export function sources(root = ROOT) {
   return out;
 }
 
-/** The files changed from the merge base of base and head to head; null when base is unknown. */
-function changedFiles(base, head, cwd = ROOT) {
-  try { return execFileSync('git', ['diff', '--name-only', `${base}...${head}`], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
+/** The files changed from the merge base of base and head to head, a renamed file's old name too (--no-renames: a test may
+ *  still import or name it, #9445); null when base is unknown. */
+export function changedFiles(base, head, cwd = ROOT) {
+  try { return execFileSync('git', ['diff', '--name-only', '--no-renames', `${base}...${head}`], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
   catch { return null; }
 }
 

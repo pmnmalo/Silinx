@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, changedFiles, nearestUiTests, NEAR_UI_TESTS } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -874,4 +874,41 @@ test('related tests: every examples\' test file that builds on a family\'s board
   const its = of('nextpnr-timing.js', ...['ecp5', 'gatemate', 'gowin', 'ice40', 'machxo2', 'nexus', 'xc7'].map(f => `open-flow-${f}.js`));
   for (const id of ['ice40', 'ecp5', 'machxo', 'gatemate', 'nexus', 'gowin', 'xc7']) for (const t of built[id]) assert.ok(its.includes(t), `${id}: ${t}`);
   for (const t of ['examples', 'examples-atlys', 'examples-cyclone5']) assert.ok(!its.includes(`test/${t}.test.js`), `not ${t}`);
+});
+
+test('related tests: a renamed file is changed under both its names, so a test that still names the old one is selected (#9445)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-related-'));
+  try {
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@localhost', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, stdio: 'pipe' });
+    const text = Array.from({ length: 30 }, (_, i) => `export const n${i} = ${i};`).join('\n');
+    git('init', '-q');
+    fs.mkdirSync(path.join(dir, 'core'));
+    fs.writeFileSync(path.join(dir, 'core/old.js'), text);
+    fs.writeFileSync(path.join(dir, 'core/gone.js'), 'x\n');
+    git('add', '.'); git('commit', '-qm', 'a');
+    git('mv', 'core/old.js', 'core/new.js'); git('rm', '-q', 'core/gone.js'); git('commit', '-qm', 'b');
+    const changed = changedFiles('HEAD~1', 'HEAD', dir);
+    assert.deepEqual(changed, ['core/gone.js', 'core/new.js', 'core/old.js']);
+    const files = { 'core/new.js': text, 'test/a.test.js': "import '../core/old.js';", 'test/b.test.js': "read('core/old.js');", 'test/c.test.js': "import '../core/other.js';" };
+    assert.deepEqual(relatedTests(files, changed).unit, ['test/a.test.js', 'test/b.test.js']);
+    assert.equal(changedFiles('no-such-base', 'HEAD', dir), null);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('related tests: a page script with no UI test of its name selects the nearest by name (#9446)', () => {
+  const ui = (...names) => Object.fromEntries(names.map(n => [`test/ui/${n}.test.js`, '']));
+  const near = (name, tests) => nearestUiTests(`web/js/${name}.js`, tests).map(t => t.slice(8, -8));
+  const tests = ui('petri', 'petri-fsm', 'try-routine', 'try-it', 'coverage-report', 'merge-view', 'merge-contribution', 'fsm', 'i18n-messages', 'sch-a', 'sch-b', 'sch-c', 'sch-d', 'sch-e');
+  assert.deepEqual(near('petri-pointer', tests), ['petri']);
+  assert.deepEqual(near('try-routine-ui', tests), ['try-routine']);
+  assert.deepEqual(near('coverage-ui', tests), ['coverage-report']);
+  assert.deepEqual(near('merge-dialog', tests), ['merge-contribution', 'merge-view']);
+  // its own test's name, the labels, too many of a beginning, none of it, no page script: none
+  for (const n of ['fsm', 'i18n-fsm', 'sch-view', 'about-dialog', 'petrify']) assert.deepEqual(near(n, tests), [], n);
+  assert.deepEqual(nearestUiTests('core/petri-pointer.js', tests), []);
+  assert.equal(NEAR_UI_TESTS, 4);
+  // on the repository: the audit's three, a removed script none
+  const repo = sources(), of = f => relatedTests(repo, [`web/js/${f}.js`]).ui;
+  for (const [f, t] of [['petri-pointer', 'petri'], ['try-routine-ui', 'try-routine'], ['coverage-ui', 'coverage-report']]) assert.deepEqual(of(f), [`test/ui/${t}.test.js`], f);
+  assert.deepEqual(of('petri-no-such-script'), []);
 });
