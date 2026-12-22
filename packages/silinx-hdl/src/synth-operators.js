@@ -122,7 +122,7 @@ export function mountOperators(ctx) {
     };
     const other = { '<<': '>>', '>>': '<<', '<<<': '>>>', '>>>': '<<<' }[o];
     if (c.lo >= 0) return { x: shift(o, c.x), w, s };
-    if (c.hi < 0) return { x: shift(other, `${-c.v}`), w, s };
+    if (c.hi < 0) return { x: shift(other, c.v !== undefined ? `${-c.v}` : `(-(${c.x}))`), w, s };
     return { x: `((${c.x} < 0) ? ${shift(other, `(-(${c.x}))`)} : ${shift(o, c.x)})`, w, s };
   }
 

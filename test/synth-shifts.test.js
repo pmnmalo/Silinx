@@ -27,6 +27,8 @@ const up = v => Number(v), either = v => Number(BigInt.asIntN(5, v));
 const AMOUNTS = [
   ['to_integer(unsigned(n))', up], ['to_integer(signed(n))', either], ['kn', up], ['ks', either], ['kl', v => Number(v & 3n)],
   ['to_integer(unsigned(n)) + 1', v => up(v) + 1], ['to_integer(signed(n)) - 2', v => either(v) - 2],
+  // (a range always below 0: a signal's, a variable's, down to the most negative value of its bits)
+  ['kb', v => Number(v & 3n) - 4], ['kf', v => Number(v & 7n) - 16], ['vb(n)', v => Number(v & 3n) - 4],
   ['3', () => 3], ['0', () => 0], ['20', () => 20], ['(-3)', () => -3], ['(-20)', () => -20],
 ];
 const FORMS = [];
@@ -45,7 +47,12 @@ entity t is port (a : in std_logic_vector(${w - 1} downto 0); n : in std_logic_v
 ${forms.map((_, j) => `  y${j} : out std_logic_vector(${w - 1} downto 0)`).join(';\n')}); end t;
 architecture r of t is
   signal kn : natural; signal ks : integer range -16 to 15; signal kl : integer range 0 to 3;
+  signal kb : integer range -4 to -1; signal kf : integer range -16 to -9;
+  function vb(n : std_logic_vector(4 downto 0)) return integer is
+    variable v : integer range -4 to -1;
+  begin v := to_integer(unsigned(n(1 downto 0))) - 4; return v; end vb;
 begin
+  kb <= to_integer(unsigned(n(1 downto 0))) - 4; kf <= to_integer(unsigned(n(2 downto 0))) - 16;
   kn <= to_integer(unsigned(n)); ks <= to_integer(signed(n)); kl <= to_integer(unsigned(n(1 downto 0)));
 ${forms.map((f, j) => `  y${j} <= ${f[0]};`).join('\n')}
 end r;
@@ -82,6 +89,33 @@ test('shifts and rotations through the Spartan-3E\'s synthesis, no warnings', { 
   const d = designOf(sourcesOf(12, forms), 't'), s = await synthesizeOpen(d, { run: yosysNode });
   assert.deepEqual(s.warnings, []);
   const c = compareNetlist(d, s, { name: 'shifts', sim: { cycles: 300 } });
+  assert.equal(c.status, 'pass', c.report || c.reason);
+});
+
+// (its amounts in registers and in a process's variable; NaN was written as the amount of a range always below 0)
+test('an amount always below 0, a register\'s and a variable\'s, through the Spartan-3E\'s synthesis, no warnings', { timeout: 300000 }, async () => {
+  const OPS = Object.keys(OTHER), sources = [{ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is port (clk : in std_logic; a : in std_logic_vector(7 downto 0); n : in std_logic_vector(1 downto 0);
+${OPS.flatMap(o => [`  r_${o}`, `  v_${o}`]).map(x => `${x} : out std_logic_vector(7 downto 0)`).join(';\n')}); end t;
+architecture r of t is signal kn : integer range -4 to -1 := -4; begin
+  process (clk) begin if rising_edge(clk) then kn <= to_integer(unsigned(n)) - 4; end if; end process;
+  process (a, n) variable k : integer range -4 to -1; begin
+    k := to_integer(unsigned(n)) - 4;
+${OPS.map(o => `    v_${o} <= to_stdlogicvector(to_bitvector(a) ${o} k);`).join('\n')}
+  end process;
+${OPS.map(o => `  r_${o} <= to_stdlogicvector(to_bitvector(a) ${o} kn);`).join('\n')}
+end r;` }];
+  const net = await compiledOf(sources, 't', { clock: 'clk' }), r = rng(4);
+  for (let i = 0; i < 200; i++) {
+    const a = BigInt(Math.floor(r() * 256)), n = BigInt(i % 4);
+    net.set('a', a); net.set('n', n); net.cycle(1);
+    for (const o of OPS) for (const x of ['r', 'v']) assert.equal(net.get(`${x}_${o}`), moved(o, a, 8, Number(n) - 4, true), `${x}_${o}, a ${a}, n ${n}`);
+  }
+  const d = designOf(sources, 't');
+  assert.deepEqual([...d.lib.errors, ...d.diags].map(x => x.message), []);
+  const s = await synthesizeOpen(d, { run: yosysNode });
+  assert.deepEqual(s.warnings, []);
+  const c = compareNetlist(d, s, { name: 'below-0', sim: { cycles: 300 } });
   assert.equal(c.status, 'pass', c.report || c.reason);
 });
 
