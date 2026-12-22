@@ -253,6 +253,16 @@ endmodule
   assert.deepEqual(loop.design.warnings, ['"src/counter4.v" Line 3: Found 4-bit latch for signal <q>. Latches may be generated from incomplete case or if statements.',
     '"src/counter4.v" Line 1: Input <clk> is never used.', '"src/counter4.v" Line 1: Input <rst> is never used.',
     '"src/counter4.v" Line 3: Non-blocking assignment (<=) to <q> in a combinational always block; use a blocking assignment (=).']);
+  // (a loop of blocking assignments, in one delta cycle: it hung until the time's limit, #9586)
+  const blocking = await grade(counterExercise(), hdl(`module counter4(input clk, input rst, input en, output reg [3:0] q);
+  reg [3:0] n;
+  initial begin q = 4'd0; n = 4'd0; end
+  always @(n) q = n;
+  always @(q or en) if (en) n = ~q;
+endmodule
+`));
+  assert.deepEqual(verdicts(blocking), { count: 'TLE', random: 'TLE', bench: 'TLE' });
+  assert.deepEqual(blocking.tests[0].messages, ['delta cycle limit (1000000) exceeded at 20 ns: combinational loop? (the delta cycle limit)']);
   const ex = counterExercise();
   ex.tests = ex.tests.map(t => (t.kind === 'reference' ? t : { ...t, limits: { steps: 20 } }));
   const slow = await grade(ex, hdl(COUNTER_V));

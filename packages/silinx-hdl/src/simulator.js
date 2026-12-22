@@ -111,6 +111,9 @@ export class Simulator {
     // signals however long it runs, #3503)
     this.waveTail = opts.waveTail || null;
     this.maxDeltas = opts.maxDeltas ?? 10_000;
+    // (the rounds of processes woken in one delta: a Verilog loop's blocking writes take effect at once and start no other
+    // delta. Far more than a chain of gates or the messages between a test bench's processes at one time need, #9586)
+    this.maxRounds = opts.maxRounds ?? 100 * this.maxDeltas;
     this.onLog = opts.onLog || null;
     this.reset();
   }
@@ -611,9 +614,14 @@ export class Simulator {
 
   // Process one simulation time step (all deltas at this.now).
   deltaLoop() {
-    let deltas = 0;
+    let deltas = 0, rounds = 0;
+    const loops = (limit) => {
+      this.emit({ kind: 'error', text: `delta cycle limit (${limit}) exceeded at ${formatTime(this.now)}: combinational loop?` });
+      this.finish('error');
+    };
     for (;;) {
       while (this.active.length) {
+        if (++rounds > this.maxRounds) { loops(this.maxRounds); return; }
         const q = this.active;
         this.active = [];
         for (let i = 0; i < q.length; i++) {
@@ -638,11 +646,8 @@ export class Simulator {
       this.stats.deltas++;
       for (const { wr, val, drv } of q) { if (wr.locw) wr.locw(val); else this.write(wr, val, drv); }   // (a variable's, #8665)
       if (this.nextDelta.length) { this.active.push(...this.nextDelta); this.nextDelta = []; }
-      if (++deltas > this.maxDeltas) {
-        this.emit({ kind: 'error', text: `delta cycle limit (${this.maxDeltas}) exceeded at ${formatTime(this.now)}: combinational loop?` });
-        this.finish('error');
-        return;
-      }
+      if (++deltas > this.maxDeltas) { loops(this.maxDeltas); return; }
+      rounds = 0;
     }
     // end of time step: strobes / monitors
     this.flushDeferred();

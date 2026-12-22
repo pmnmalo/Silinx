@@ -136,6 +136,9 @@ toolchain receives that, and reads no VHDL itself.
   same events, in the same delta cycles and the same order; while a debugger has a breakpoint or a step, the interpreter
   runs them too. `SILINX_SIM_INTERPRET=1` (in the browser's console, `globalThis.SILINX_SIM_INTERPRET = true` before the
   simulation starts) runs everything by the interpreter, to tell whether a problem is theirs.
+  A zero-delay loop stops the simulation with *delta cycle limit (…) exceeded … combinational loop?*: after 10,000 delta
+  cycles at one time, or, for Verilog's blocking and continuous assignments, which take effect within a delta cycle, after
+  1,000,000 rounds of processes woken in one (#9586).
 - **The simulation models** after each step, post-synthesis to post-route, from either flow (`core/flow-models.js`):
   netgen-style netlists of the device's primitives (`core/unisim.js`, evaluated natively by `core/native.js`) and, after
   routing, their delays (`core/sdf.js`).
