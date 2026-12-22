@@ -45,7 +45,7 @@ test('test shard: the heaviest first into the lightest part; every file in one p
 
 // the unit test files past fifteen minutes that hold one test (none to move to another file): their reasons, for now
 const LONG_ONE_TEST = {
-  'test/ecp5-netlist-micro80.test.js': 'one test, the netlist simulation, can\'t be split (#9262: sped up or split by stimulus, then removed)',
+  'test/ecp5-netlist-micro80.test.js': 'one test, the netlist simulation, can\'t be split (#9262: sped up since; removed when timings.json, refreshed from a run with it, says under 900 s)',
 };
 
 // #3124: the toolchain's heaviest unit tests, on Linux only in CI (macOS and Windows: --light): test files that exist, sorted;
