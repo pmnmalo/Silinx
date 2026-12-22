@@ -705,6 +705,7 @@ export async function adoptDrawnHdl() {
   const deviceOf = fileDevices(), onBench = await benchDrawingOf();
   for (const v of designState.viewSources || []) {
     if (v.errors || !v.module || !S.project) continue;
+    if (v.lost && following()) continue;   // (its HDL renamed or deleted: the owner's side links it again or makes it, #9377)
     if (!deviceViews(deviceOf(v.path)).gates || isOwnBench(S.project, v.path) || onBench(v.path)) continue;   // (a project's bench: no HDL file, #6834)
     const target = drawnHdlPath(v.path, v.module, v.language || v.lang);   // (SystemVerilog's .sv, #8034)
     if ((filesState.diskTree || filesState.fileTree || []).includes(target)) continue;
