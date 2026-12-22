@@ -4,6 +4,7 @@
 // is never changed. Isomorphic module (browser + Node).
 import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, boardLangError, mcuBoard, nodeArch, linkEnd, normalizeSystem, nodeModules, BENCH_PATH } from './bench-doc.js';
 import { isName } from './ident.js';
+import { runsPython } from './device-classes.js';
 import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath, reservedNameError } from './bench-layout.js';
 import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
@@ -446,7 +447,7 @@ export function describeSystem(sys, { paths = null } = {}) {
   const lines = [`Bench ${sys.name}: ${devices} device${devices === 1 ? '' : 's'}, ${sys.links.length} cable${sys.links.length === 1 ? '' : 's'}`];
   for (const n of sys.nodes) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
-      : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(nodeArch(n)) && n.lang !== 'c' ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
+      : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${runsPython(nodeArch(n)) && n.lang !== 'c' ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
     // (a CircuitPython node's language its firmware's, said, #5697; a Zynq board's PS, #4686)
     const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n), psEmioSummary(n)].filter(Boolean).join('; ') || null : null;
     const lang = programLang(n, paths);

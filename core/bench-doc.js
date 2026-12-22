@@ -31,6 +31,7 @@
 
 import { isName } from './ident.js';
 import { LANG_NAMES, nodeLangs, baseLang, langError } from './bench-layout.js';
+import { archLangs } from './device-classes.js';
 import { normalUsb } from './usb-id.js';
 import { RP2040_RUNTIMES } from './rp2040-firmware.js';
 import { MCU_CHIP_BOARDS } from './mcu-chip-index.js';
@@ -91,52 +92,52 @@ const FR2433_J2 = ['P1_1', 'P2_2', 'P3_2', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
 /** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32 and nrf52 (the micro:bit), MicroPython in WebAssembly; stm32, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
- *  takes (`langs`, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
+ *  takes (`langs`, its architecture's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
  *  RX RF4), any UART module its program maps there through PPS; its clock the 8 MHz crystal (Fcy its configuration
  *  words'); its SPI buses its mikroBUS sockets' (silinx-pic24's EXPLORER_1632.mikrobus: any SPI module its program maps
  *  there through PPS, SS the program's pin, #6074), its I²C bus I2C1's pins (RA14, RA15: both sockets'). */
-export const MCU_BOARDS = [
-  { id: 'arduino-uno', name: 'Arduino Uno', arch: 'avr', mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['hex', 'elf'], langs: ['c', 'cpp'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
-  { id: 'arduino-nano', name: 'Arduino Nano', arch: 'avr', mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], langs: ['c', 'cpp'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
-  { id: 'explorer-1632', name: 'Explorer 16/32', arch: 'pic24', mcu: 'PIC24FJ1024GB610', clockHz: 8e6, vio: 3.3, pins: pic24Pins(), firmwares: ['hex'], langs: ['c'], uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
+const BOARD_ROWS = [
+  { id: 'arduino-uno', name: 'Arduino Uno', arch: 'avr', mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['hex', 'elf'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
+  { id: 'arduino-nano', name: 'Arduino Nano', arch: 'avr', mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
+  { id: 'explorer-1632', name: 'Explorer 16/32', arch: 'pic24', mcu: 'PIC24FJ1024GB610', clockHz: 8e6, vio: 3.3, pins: pic24Pins(), firmwares: ['hex'], uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
     spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' }, mikroBUS_B: { sck: 'RB0', mosi: 'RF8', miso: 'RD2', ss: 'RB2' } }, i2cs: { I2C1: { scl: 'RA14', sda: 'RA15' } } },
   // (a Raspberry Pi Pico, #5494: its RP2040 under MicroPython's own firmware, its program a .py; its pins GP0..GP22, the LED's
   // GP25, GP26..GP28; MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins, #9095;
   // or CircuitPython's firmware, #5697)
-  { id: 'pico', name: 'Raspberry Pi Pico', arch: 'rp2040', mcu: 'RP2040', clockHz: 125e6, vio: 3.3, pins: picoPins(), firmwares: ['py', 'hex'], langs: ['micropython', 'c'], build: 'rp2040', runtimes: RP2040_RUNTIMES, uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
+  { id: 'pico', name: 'Raspberry Pi Pico', arch: 'rp2040', mcu: 'RP2040', clockHz: 125e6, vio: 3.3, pins: picoPins(), firmwares: ['py', 'hex'], build: 'rp2040', runtimes: RP2040_RUNTIMES, uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
   // (a Pico W, #5500: the same, and a network, Silinx's behavioural `network` and `umqtt.simple` over its USB)
-  { id: 'pico-w', name: 'Raspberry Pi Pico W', arch: 'rp2040', mcu: 'RP2040', clockHz: 125e6, vio: 3.3, pins: picoPins(), firmwares: ['py', 'hex'], langs: ['micropython', 'c'], build: 'rp2040', network: true, uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
+  { id: 'pico-w', name: 'Raspberry Pi Pico W', arch: 'rp2040', mcu: 'RP2040', clockHz: 125e6, vio: 3.3, pins: picoPins(), firmwares: ['py', 'hex'], build: 'rp2040', network: true, uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
   // (a Raspberry Pi Pico 2, #6644: its RP2350 in MicroPython, emulated on its own firmware since #7038, behavioural as an
   // ESP32's where the firmware cannot be read: the RP2 port's machine, its pins the Pico's (GP0..GP22, the LED's GP25,
   // GP26..GP28); MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins (the Pico
   // SDK's pico2.h); `type` its Board Type's, the Pico's; its Python firmwares the Pico's, MicroPython and CircuitPython, #7038)
-  { id: 'pico2', name: 'Raspberry Pi Pico 2', arch: 'rp2350', type: 'rp2040', chip: 'rp2350', mcu: 'RP2350', clockHz: 150e6, vio: 3.3, pins: picoPins(), firmwares: ['py'], langs: ['micropython'], runtimes: RP2040_RUNTIMES, pinPrefix: 'GP', port: 'rp2', led: 'GP25',
+  { id: 'pico2', name: 'Raspberry Pi Pico 2', arch: 'rp2350', type: 'rp2040', chip: 'rp2350', mcu: 'RP2350', clockHz: 150e6, vio: 3.3, pins: picoPins(), firmwares: ['py'], runtimes: RP2040_RUNTIMES, pinPrefix: 'GP', port: 'rp2', led: 'GP25',
     uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
   // (a Raspberry Pi Pico 2 W, #7038: the Pico 2 and a network, as the Pico W's (#5500: Silinx's `network` and
   // `umqtt.simple` over its USB, no CYW43439); MicroPython alone; its LED its wireless chip's, none of its pins)
-  { id: 'pico2-w', name: 'Raspberry Pi Pico 2 W', arch: 'rp2350', type: 'rp2040', chip: 'rp2350', mcu: 'RP2350', clockHz: 150e6, vio: 3.3, pins: picoPins(), firmwares: ['py'], langs: ['micropython'], network: true, pinPrefix: 'GP', port: 'rp2',
+  { id: 'pico2-w', name: 'Raspberry Pi Pico 2 W', arch: 'rp2350', type: 'rp2040', chip: 'rp2350', mcu: 'RP2350', clockHz: 150e6, vio: 3.3, pins: picoPins(), firmwares: ['py'], network: true, pinPrefix: 'GP', port: 'rp2',
     uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, ...picoBuses() },
   // (an ESP32 DevKitC, #5495: MicroPython behavioural, its program a .py; its GPIOs, 34 to 39 inputs only; MicroPython's
   // UART(2) on GPIO17 and GPIO16, SPI(1) and SPI(2) (HSPI, VSPI) and I2C(0) and I2C(1) on their default pins, SS the
   // program's pin, CS0's; its Wi-Fi Silinx's network, the Pico W's, #9038, as the C3's and the S3's)
-  { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], langs: ['micropython'], network: true, inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
+  { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], network: true, inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } } },
   // (Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1, #6645: the same node, its chip's MicroPython (`chip`,
   // core/esp32-chips.js: its GPIOs, its buses' default pins); no input-only pins; their UART, SPI and I²C on MicroPython's
   // default pins for the chip, SS the program's pin)
   // (the C3's UART(1) on GPIO10 and GPIO9; the S3's UART(2) on GPIO17 and GPIO16, as the DevKitC's; SS FSPICS0, GPIO10, and
   // SPI(2)'s GPIO39; the S3's module a WROOM-1 of quad PSRAM or none, N8 or N8R2, its GPIO35…GPIO37 free)
-  { id: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3-MINI-1', clockHz: 160e6, vio: 3.3, pins: esp32c3Pins(), firmwares: ['py'], langs: ['micropython'], network: true, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
+  { id: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3-MINI-1', clockHz: 160e6, vio: 3.3, pins: esp32c3Pins(), firmwares: ['py'], network: true, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
     spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
-  { id: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3-WROOM-1', clockHz: 160e6, vio: 3.3, pins: esp32s3Pins(), firmwares: ['py'], langs: ['micropython'], network: true, uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
+  { id: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3-WROOM-1', clockHz: 160e6, vio: 3.3, pins: esp32s3Pins(), firmwares: ['py'], network: true, uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO12', mosi: 'GPIO11', miso: 'GPIO13', ss: 'GPIO10' }, SPI2: { sck: 'GPIO36', mosi: 'GPIO35', miso: 'GPIO37', ss: 'GPIO39' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
   // (a BBC micro:bit v2, #6646: its nRF52833 in MicroPython, behavioural as the ESP32's, its program a .py; its edge
   // connector's pins P0…P20, button A on P5 and B on P11, its display's columns on P3, P4, P6, P7 and P10)
   // (its UART, SPI and I²C on the pins its program gives them, #6646's phase 3: these the System's interfaces' — its UART on
   // P1 and P2, P0 its music's, its RX floating when no link drives it (`rxFloats`: nothing on the board drives P2, a ring a
   // program reads); SPI on its default P13, P15, P14, SS the program's pin, P16; I²C on its default P19, P20)
-  { id: 'microbit-v2', name: 'BBC micro:bit v2', arch: 'nrf52', mcu: 'nRF52833', clockHz: 64e6, vio: 3.3, pins: microbitPins(), firmwares: ['py'], langs: ['micropython'], pinPrefix: 'P', port: 'microbit', uarts: { UART: { tx: 'P1', rx: 'P2' } }, rxFloats: true,
+  { id: 'microbit-v2', name: 'BBC micro:bit v2', arch: 'nrf52', mcu: 'nRF52833', clockHz: 64e6, vio: 3.3, pins: microbitPins(), firmwares: ['py'], pinPrefix: 'P', port: 'microbit', uarts: { UART: { tx: 'P1', rx: 'P2' } }, rxFloats: true,
     spis: { SPI: { sck: 'P13', mosi: 'P15', miso: 'P14', ss: 'P16' } }, i2cs: { I2C: { scl: 'P19', sda: 'P20' } } },
   // (the STM32 boards, #6647: silinx-cortexm's parts, their programs in C (the project's main.c and Silinx's stm32.h),
   // built by arm-none-eabi-gcc or, in the browser, clang (`build`: core/bench-plan.js nodeStm32), programmed by an ST-Link
@@ -148,10 +149,10 @@ export const MCU_BOARDS = [
   // Nucleo-F401RE: its LD2 on PA5 (Arduino's D13), B1 on PC13 (0 pressed), USART2 on PA2 and PA3 its ST-Link's virtual
   // COM port, SPI1 and I2C1 on its Arduino header's D13-D10 and D15-D14. The Blue Pill: its LED on PC13 (on at 0), no
   // button but its reset, USART1 on PA9 and PA10 (its bootloader's), SPI1 on PA5-PA7 and PA4, I2C1 on PB6 and PB7)
-  { id: 'nucleo-f401re', name: 'Nucleo-F401RE', arch: 'stm32', chip: 'stm32f401re', mcu: 'STM32F401RE', clockHz: 84e6, vio: 3.3, pins: nucleoPins(), firmwares: ['elf', 'hex'], langs: ['c'], build: 'stm32', programmer: 'stlink',
+  { id: 'nucleo-f401re', name: 'Nucleo-F401RE', arch: 'stm32', chip: 'stm32f401re', mcu: 'STM32F401RE', clockHz: 84e6, vio: 3.3, pins: nucleoPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, usbUart: 'USART2', uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } } },
-  { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], langs: ['c'], build: 'stm32', programmer: 'stlink',
+  { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } } },
   // (the MSP430 LaunchPads, #6648: silinx-msp430's devices, their programs in C (the project's main.c and TI's msp430.h),
@@ -167,13 +168,15 @@ export const MCU_BOARDS = [
   // UCB0SIMO P1.7, UCB0SOMI P1.6, its chip select J2.13's P2.5, the program's; I²C's SCL P1.6, SDA P1.7), the FR2433's
   // eUSCI_A1 for SPI (UCA1CLK P2.4, UCA1SIMO P2.6, UCA1SOMI P2.5, its chip select J2.13's P3.1) and eUSCI_B0 for I²C (SCL
   // P1.3, SDA P1.2))
-  { id: 'msp-exp430g2et', name: 'MSP-EXP430G2ET', arch: 'msp430', chip: 'msp430g2553', mcu: 'MSP430G2553', clockHz: 16e6, vio: 3.3, pins: [...G2ET_J1, ...G2ET_J2], firmwares: ['elf', 'hex'], langs: ['c'], build: 'msp430', programmer: 'mspdebug',
+  { id: 'msp-exp430g2et', name: 'MSP-EXP430G2ET', arch: 'msp430', chip: 'msp430g2553', mcu: 'MSP430G2553', clockHz: 16e6, vio: 3.3, pins: [...G2ET_J1, ...G2ET_J2], firmwares: ['elf', 'hex'], build: 'msp430', programmer: 'mspdebug',
     leds: { D1: ['P1_0', 'green'], D2: ['P1_6', 'red'], 'D3 red': ['P2_1', 'red'], 'D3 green': ['P2_3', 'green'], 'D3 blue': ['P2_5', 'blue'] }, led: 'P1_0', buttons: { S1: 'P1_3' }, pullups: ['S1'], crystal: false,
     usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_2', rx: 'P1_1' } }, spis: { UCB0: { sck: 'P1_5', mosi: 'P1_7', miso: 'P1_6', ss: 'P2_5' } }, i2cs: { UCB0: { scl: 'P1_6', sda: 'P1_7' } } },
-  { id: 'msp-exp430fr2433', name: 'MSP-EXP430FR2433', arch: 'msp430', chip: 'msp430fr2433', mcu: 'MSP430FR2433', clockHz: 16e6, vio: 3.3, pins: [...FR2433_J1, ...FR2433_J2], firmwares: ['elf', 'hex'], langs: ['c'], build: 'msp430', programmer: 'mspdebug',
+  { id: 'msp-exp430fr2433', name: 'MSP-EXP430FR2433', arch: 'msp430', chip: 'msp430fr2433', mcu: 'MSP430FR2433', clockHz: 16e6, vio: 3.3, pins: [...FR2433_J1, ...FR2433_J2], firmwares: ['elf', 'hex'], build: 'msp430', programmer: 'mspdebug',
     leds: { LED1: ['P1_0', 'red'], LED2: ['P1_1', 'green'] }, led: 'P1_0', buttons: { S1: 'P2_3', S2: 'P2_7' }, pullups: [], crystal: false,
     usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_4', rx: 'P1_5' }, UCA1: { tx: 'P2_6', rx: 'P2_5' } }, spis: { UCA1: { sck: 'P2_4', mosi: 'P2_6', miso: 'P2_5', ss: 'P3_1' } }, i2cs: { UCB0: { scl: 'P1_3', sda: 'P1_2' } } },
 ];
+/** The microcontrollers' boards (BOARD_ROWS), each with the languages its architecture takes (`langs`: core/device-classes.js). */
+export const MCU_BOARDS = BOARD_ROWS.map(b => ({ ...b, langs: archLangs(b.arch) }));
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;
 /** Why the microcontroller's board `b` (mcuBoard's) runs no program in `lang`, or null: `the Arduino Uno runs C or C++, not MicroPython`. */

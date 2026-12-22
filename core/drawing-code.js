@@ -22,12 +22,13 @@ import { generateMicroPython } from './reactive-py.js';
 import { PY_BOARDS } from './reactive-py-pins.js';
 import { mcuBoard } from './bench-doc.js';
 import { baseLang, nodeOfPath, relInNode } from './bench-layout.js';
+import { DEVICE_CLASSES } from './device-classes.js';
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
 import { projectBenchModel } from './project-bench-model.js';
 import { port } from './bench-ports.js';
 
-/** A CPU node's base languages (core/bench-layout.js NODE_LANGS' mcu). */
-export const CPU_LANGS = ['c', 'cpp', 'micropython'];
+/** A CPU node's base languages: the microcontrollers' (core/device-classes.js). */
+export const CPU_LANGS = DEVICE_CLASSES.mcu.langs;
 export const isCpuLang = (lang) => CPU_LANGS.includes(lang);
 /** The extension of a drawing's code in a node of base language `lang`: py for MicroPython, cpp for C++, else c. */
 export const codeExt = (lang) => (lang === 'micropython' ? 'py' : lang === 'cpp' ? 'cpp' : 'c');

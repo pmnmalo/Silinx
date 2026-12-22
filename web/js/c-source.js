@@ -14,6 +14,7 @@ import { designState } from './state-design.js';
 import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '/core/cpu-c.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
+import { archLangs, runsPython } from '/core/device-classes.js';
 export const isC = (p) => /\.(c|cpp|cc|cxx)$/i.test(p || '');
 /** The processor a source of the open project is for (core/cpu-c.js: pic24, avr, ps…), or null: an FPGA's, Silinx HLS's
  *  (#6127, #6128, #6129). */
@@ -23,11 +24,12 @@ export const cpuOfFile = (p) => (S.project ? cpuOfSources(S.project, { files: fi
 // the processors whose C a Simulate run debugs by its lines (an Arduino's sketch: its Build's ELF, #6618; a PIC24's,
 // XC16's ELF, #7069; an STM32's and a Raspberry Pi Pico's, their Build's ELF, #7068, #9231), and whose MicroPython (an ESP32's, traced line by line, #6619; a Pico's, its lines hooked, #6649; a
 // micro:bit's traced, #6646)
-const C_LINES = new Set(['avr', 'pic24', 'stm32', 'msp430', 'rp2040']), PY_LINES = new Set(['esp32', 'rp2040', 'rp2350', 'nrf52']);
+// (every architecture's that takes C, that takes MicroPython: its languages, core/device-classes.js)
+const cLines = (c) => !!archLangs(c)?.includes('c');
 /** Whether the editor of `p` has a breakpoint gutter (#6565, #6618, #6619, #6649): a processor's assembly program, an
  *  Arduino's sketch, a PIC24's, an STM32's or a Pico's C (#7069, #7068, #9231), an ESP32's or a Pico's MicroPython; a VHDL or a Verilog file, its test bench's
  *  Simulate's (#6650). */
-export const debuggable = (p) => { const c = cpuOfFile(p); return /\.(vhdl?|v|sv)$/i.test(p) || !!c && (/\.(asm|s)$/i.test(p) || (C_LINES.has(c) && /\.(ino|c|cpp)$/i.test(p)) || (PY_LINES.has(c) && /\.py$/i.test(p))); };
+export const debuggable = (p) => { const c = cpuOfFile(p); return /\.(vhdl?|v|sv)$/i.test(p) || !!c && (/\.(asm|s)$/i.test(p) || (cLines(c) && /\.(ino|c|cpp)$/i.test(p)) || (runsPython(c) && /\.py$/i.test(p))); };
 /** A processor's source's checks, the editor's (its text) and Check Syntax's: its diagnostics. */
 export const cpuDiagnostics = (path, text, cpu) => checkCpuC(text, path, cpu, { files: filesState.fileTree || [] }).diagnostics;
 /** A processor's C's name (Check Syntax's "Analyzing XC16 C file"). */

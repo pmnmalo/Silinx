@@ -11,6 +11,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { mcuBoard, nodeArch } from './bench-doc.js';
+import { runsPython } from './device-classes.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
@@ -188,7 +189,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
-  const python = b.langs.includes('micropython');
+  const python = runsPython(b.arch);
   // (MicroPython on a board that does not run it, an Arduino's: said, #9619)
   if (n.lang === 'micropython' && !python) return { ...e, state: 'not buildable', reason: firmwareRefusal(n).replace(new RegExp(`^${n.id}: `), '') };
   if (python) {

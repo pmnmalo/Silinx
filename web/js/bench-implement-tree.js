@@ -12,7 +12,8 @@ import { S, app } from './app.js';
 import { api } from './api.js';
 import { nodeNamed, shownSystem, systemTaskTree } from './design-bench.js';
 import { nodeConstraintsProcs } from './bench-constraints-ui.js';
-import { mcuBoard } from '/core/bench-doc.js';
+import { mcuBoard, nodeArch } from '/core/bench-doc.js';
+import { runsPython } from '/core/device-classes.js';
 import { PLAN_KINDS, planLine } from '/core/bench-plan.js';
 import { programRefusal } from '/core/bench-program.js';
 import { firmwareRefusal } from '/core/avr-compile.js';
@@ -59,7 +60,7 @@ export const planEntry = id => entries()[id];
 const MARK = { 'up to date': 'ok', given: 'ok', 'out of date': 'stale' };
 
 // what a microcontroller node is programmed by: its plan's entry's programmer, else its board's and language's
-const programmerOf = (n, e) => e?.programmer || (mcuBoard(n.board)?.port === 'microbit' ? 'microbit' : n.runtime === 'circuitpython' ? 'circuitpy' : mcuBoard(n.board)?.langs.includes('micropython') ? 'repl' : mcuBoard(n.board)?.programmer || (mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude'));
+const programmerOf = (n, e) => e?.programmer || (mcuBoard(n.board)?.port === 'microbit' ? 'microbit' : n.runtime === 'circuitpython' ? 'circuitpy' : runsPython(nodeArch(n)) ? 'repl' : mcuBoard(n.board)?.programmer || (mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude'));
 
 /** Whether the node `n` has a processor's Build (#6542: on a processor board): an Arduino's or a PIC24's program
  *  compiled, a Python node's checked. */
