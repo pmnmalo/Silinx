@@ -12,8 +12,7 @@
 import { scriptSynthesis } from './synth-script.js';
 import { PDC } from './pdc.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
-import { mountNextpnrTiming } from './nextpnr-timing.js';
-import { askedClocks } from './open-flow-ice40.js';
+import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, NEXUS_STEPS } from './open-flow-steps.js';
 export { CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, NEXUS_STEPS };
 
@@ -78,10 +77,11 @@ function mountNexus(ctx, id, parts) {
         [], 'Give each port its pin in the PDC (ldc_set_location -site {<pin>} [get_ports {<port>}]), or remove it from the top.');
     }
     const asked = (pdc?.clocks || []);
+    // (nextpnr-nexus keeps the PDC's clock on the port's net: the fastest clock asked is its target)
+    const target = asked.length ? +Math.max(...asked.map(c => 1000 / c.period)).toFixed(6) : undefined;
     const args = ['--device', nexusDevice(device, pkg, spec.speed), '--json', 'netlist.json', '--pdc', 'design.pdc', '--fasm', 'routed.fasm',
       '--report', 'report.json', '--seed', String(spec.seed || 1), '--router', 'router1', '--timing-allow-fail',
-      // (nextpnr-nexus keeps the PDC's clock on the port's net: the fastest clock asked is its target)
-      ...(asked.length ? ['--freq', String(+Math.max(...asked.map(c => 1000 / c.period)).toFixed(6))] : [])];
+      ...(target ? ['--freq', String(target)] : [])];
     const nextpnr = tool(), lines = [];
     let out;
     try {
@@ -97,11 +97,10 @@ function mountNexus(ctx, id, parts) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-nexus):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const fmax = Object.entries(r.fmax || {}).map(([clock, f]) => ({ clock: clockName(clock), achieved: +f.achieved.toFixed(2), constraint: +f.constraint.toFixed(2) }));
-    const timed = askedClocks(fmax, asked.map(c => c.net));
-    for (const f of timed) log(`Clock ${f.clock}: ${f.achieved} MHz (${f.constraint == null ? 'no constraint' : `${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked`})`);
-    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax: timed, constraintsMet: timed.every(f => f.constraint == null || f.achieved >= f.constraint) };
-    timing.record(r, timed);
+    const fmax = nextpnrClocks(r, lines, clockName, target);
+    for (const f of fmax) log(clockLine(f));
+    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: clocksMet(fmax) };
+    timing.record(r, fmax);
     log(`Placed and routed by nextpnr-nexus in ${ms(t)}: ${report.files.routed}`);
   }
 

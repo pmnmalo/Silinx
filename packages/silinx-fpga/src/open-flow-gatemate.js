@@ -11,7 +11,7 @@
 import { scriptSynthesis } from './synth-script.js';
 import { CCF } from './ccf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
-import { mountNextpnrTiming } from './nextpnr-timing.js';
+import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { GATEMATE_PARTS, GATEMATE_STEPS } from './open-flow-steps.js';
 export { GATEMATE_PARTS, GATEMATE_STEPS };
 
@@ -101,11 +101,9 @@ function mountGatemate(ctx) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-himbaechel-gatemate):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const asked = (ccf?.clocks || []).map(c => c.net);
-    const fmax = Object.entries(r.fmax || {}).map(([clock, f]) => ({ clock: clockName(clock), achieved: +f.achieved.toFixed(2), constraint: +f.constraint.toFixed(2) }))
-      .map(f => ({ ...f, constraint: asked.includes(f.clock) ? f.constraint : null }));
-    for (const f of fmax) log(`Clock ${f.clock}: ${f.achieved} MHz (${f.constraint == null ? 'no constraint' : `${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked`})`);
-    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: fmax.every(f => f.constraint == null || f.achieved >= f.constraint) };
+    const fmax = nextpnrClocks(r, lines, clockName);
+    for (const f of fmax) log(clockLine(f));
+    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: clocksMet(fmax) };
     timing.record(r, fmax);
     log(`Placed and routed by nextpnr-himbaechel-gatemate in ${ms(t)}: ${report.files.routed}`);
   }

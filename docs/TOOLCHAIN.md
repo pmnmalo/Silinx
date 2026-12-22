@@ -541,6 +541,13 @@ himbaechel's gowin and gatemate) and none is installed here. That build is the n
 WebAssembly as the Spartan-3E's, Spartan-6's and 7-series' are (`@silinx/nextpnr-…`), Mistral's database of the 5CEBA4,
 5CSEMA5 and 5CSEBA6 in it; then the family's back end, as the GateMate's.
 
+**The timing verdict of nextpnr's families** (#9372, #9373): a clock is judged against the constraint nextpnr gives its net, the
+constraints file's or the one it derives (a PLL's, an oscillator's or a divider's output at its own frequency), the same in
+Place & Route's log, the timing step, `open/timing.txt` and the Design Summary. nextpnr's own target of a clock nothing
+constrains (12 MHz, or its `--freq`) is never taken as asked: such a clock has "no constraint", its frequency alone, and with no
+constrained clock the verdict is "no clock constraint", not "all constraints met". On the 7-series a `create_clock` on a name that
+is no port of the design is a warning of Place & Route.
+
 And around the flow, one issue each: the boards and examples (#2297), the primitives' simulation models
 (#2299), the reports (#2300). In the interface: the device profile (#2310), the tool descriptor (#2311), personalities (#2312).
 
