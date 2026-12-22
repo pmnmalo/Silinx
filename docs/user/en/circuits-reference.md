@@ -98,7 +98,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   the iCE40 boards, the iCEBreaker, the UPduino and the iCEstick (#8365), `core/board-chip-ice40.js`; the ECP5 boards, the ULX3S, the
   OrangeCrab and the Colorlight i5, `core/board-chip-ecp5.js`; the Gowin boards, the Tang Nano 9K, 20K, 4K and 1K and the
   Tang Primer 20K and 25K Docks, `core/board-chip-gowin.js`; the 7-series boards, the Basys 3, the Nexys A7, the Arty A7,
-  the Cmod A7, the Arty S7, the Zybo Z7, the Arty Z7, the Boolean and the Urbana, `core/board-chip-xc7.js`; the others, the
+  the Cmod A7, the Arty S7, the Zybo Z7, the Arty Z7, the PYNQ-Z1, the Boolean and the Urbana, `core/board-chip-xc7.js`; the others, the
   Spartan-3 Starter Board, the Spartan-3A Starter Kit, the Elbert V2, the STEP MXO2, the MachXO3LF Starter Kit, the
   CrossLink-NX Evaluation Board, the Certus-NX Versa and the GateMate evaluation board, `core/board-chip-other.js`; the Terasic boards, the DE10-Lite, the DE0-CV, the DE0-Nano, the
   DE1-SoC, the DE10-Nano and the DE2-115, `core/board-chip-intel.js`; a board's -vga variant by its drawing's) shows its own chip: its FPGA (the
@@ -117,7 +117,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   displays reached down a channel between them, each on a lane of its own, those right of it and those left of it the
   farthest first (the Basys 3's, the Nexys A7's, the Boolean's, the Urbana's); a board with no oscillator drawn its clock's
   point by its chip (the Arty's, the Zybo's, the Boolean's, the Urbana's); the Arduino shield's pins on their header's pads
-  (the Arty A7's, the Arty Z7's), the Cmod A7's Pmod on its pads; the Spartan-3A Starter Kit's knob on its top, its LCD's
+  (the Arty A7's, the Arty Z7's, the PYNQ-Z1's), the Cmod A7's Pmod on its pads; the Spartan-3A Starter Kit's knob on its top, its LCD's
   pins on its header's pads, its FX2 connector's on its pads; the MachXO boards' and the GateMate's onboard LEDs, keys and
   switches by their own points, the GateMate's banks' pins on their connectors' pads; the Terasic boards' HEX displays' segments, wired one by one, on each
   digit's top edge, from lanes of their own over the displays, their VGA connectors' pins on their bodies' edges, the

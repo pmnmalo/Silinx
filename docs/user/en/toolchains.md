@@ -109,7 +109,8 @@ Zybo Z7-20 / 10** (XC7Z020 / XC7Z010-CLG400, #4680), AMD Vivado still the local 
 the Cortex-A9, runs a bare-metal C program (below). Every example builds on both with no warning, its clock at the board's 125 MHz,
 but micro80, which reaches 106–109 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
 **the Digilent Arty Z7-20 / 10** (#4682; its programmable logic, the same parts), its examples' display and extra switches
-on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz). The Spartan-7's XC7S50 (CSGA324,
+on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz), and
+**the Digilent PYNQ-Z1** (#4692), its XC7Z020 and the examples' pins the Arty Z7-20's: the same builds. The Spartan-7's XC7S50 (CSGA324,
 -1 and -2, #6842) goes the same way on **the Digilent Arty S7-50** (its 12 MHz oscillator, the examples' display, LEDs
 and switches on its Pmods), the **RealDigital Boolean Board** and the **RealDigital Urbana** (their 100 MHz clock, their
 own display; the Urbana's switches, buttons and display at 2.5 V), AMD Vivado still the local server's default: every
@@ -120,7 +121,7 @@ On these **Zynq-7000 boards** (#4679):
 - **The programmable logic** (the PL), as an Artix-7's: the examples, the Silinx toolchain in the
   local server and the browser (the XC7Z010's and XC7Z020's bit and chip databases, #4680), AMD Vivado on the local
   server. *Configure Target Device* loads the `.bit` over JTAG: the chain is the processing system's ARM DAP (IDCODE
-  0x4BA00477, IR 4) then the PL's TAP, which iMPACT's view and openFPGALoader find (#4683). Try it draws both boards as they are, the examples' display, LEDs and switches on a breadboard on their Pmods (#4684, #5641).
+  0x4BA00477, IR 4) then the PL's TAP, which iMPACT's view and openFPGALoader find (#4683). Try it draws the boards as they are, the examples' display, LEDs and switches on a breadboard on their Pmods (#4684, #5641).
 - **The processing system** (the PS, the Cortex-A9): a bare-metal C program in the device's `ps/` folder, set up by
   Silinx's own `ps7_init` (the clocks, the pins). **Compile PS Program** builds it, in the browser too; **Run PS Program**
   loads it over JTAG, on the local server, through OpenOCD, which you install. A register map on AXI4-Lite joins it to the
@@ -128,7 +129,7 @@ On these **Zynq-7000 boards** (#4679):
   `uart-zynq` and `regs-zynq`; [a bench of several devices](bench-devices.md)).
 - **What is not there yet:** the DDR memory (the program runs in the on-chip memory), a boot image (BOOT.bin) for the SD
   card or the QSPI flash, interrupts from the programmable logic (#4692), and debugging the program on the board (#4691).
-- **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7
+- **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7 and the PYNQ-Z1
   are below it by nextpnr's estimate and say so (#4877, #3803); Vivado meets it.
 It takes **the Radiona ULX3S-12f / 25f / 45f / 85f** too (Lattice ECP5, LFE5U in CABGA381): Yosys's `synth_ecp5`, nextpnr-ecp5
 and ecppack (Project Trellis), to `build/<top>.bit`, its pins written as an LPF, loaded into the FPGA by *Configure Target Device* (the

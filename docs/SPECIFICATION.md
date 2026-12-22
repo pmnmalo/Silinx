@@ -126,7 +126,7 @@ it is what its bench holds, any device kind on any bench.
 |---|---|---|
 | FPGA | its families: the Spartan-3E, the iCE40, the ECP5, the Artix-7… | the FPGA boards, an FPGA's own chip |
 | Microcontroller | its architectures: AVR, PIC24, RP2040, RP2350, ESP32, nRF52, STM32, MSP430 | the processor boards, their chips |
-| Co-design device | the Zynq-7000 | the Zybo Z7, the Arty Z7, a Zynq's own chip |
+| Co-design device | the Zynq-7000 | the Zybo Z7, the Arty Z7, the PYNQ-Z1, a Zynq's own chip |
 
 A board or a chip names its sub-class, and so its class; a new family or architecture is a row of the registry. A
 microcontroller's chip whose programs are not all its architecture's others' has a row of its own inside its
@@ -1363,7 +1363,7 @@ project's devices (#5414, #5416's phase 2).
 | Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P), the Explorer 16/32 (PIC24FJ1024GB610, #5484), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Peripheral | a model: a serial terminal, a potentiometer (ADC), an I²C sensor, an OLED, a servo, an MQTT broker, a VGA monitor | — |
-| Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7 |
+| Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1 |
 
 **A firmware file that is damaged is refused, never run in part** (#9288), with what is wrong: a `.hex` with no
 end-of-file record (`no end-of-file record: the file is cut short`), with a line that is not an Intel HEX record, or with
@@ -2991,9 +2991,10 @@ by pad as its pinout gives them, numbered as a ribbon cable's, its 5V, 3V3 and G
 Ethernet's, drawn, not pins), the Tang Primer 20K and 25K (#6902: their Docks' Pmods, pins 1–12 each, and the 25K's
 40-pin header J3; their 3V3 and GND the breadboard's power; a + VGA board's VGA board over its two headers' pins), RealDigital's
 Boolean Board and Urbana (#6883: their Pmod+ headers upright on their edges, the Boolean's JA..JD, the Urbana's JA, JB
-and JAB's 6 pins; their 3V3 and GND the breadboard's power), each
+and JAB's 6 pins; their 3V3 and GND the breadboard's power),
+the PYNQ-Z1 (#4692: its PMODA and PMODB, JA and JB in its constraints file, along its top edge, 0.9 inch apart), each
 as large as the board and with its real pins, drawn as
-Try it draws it (#5366: the Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's, the Tang Primer Docks' and RealDigital's, their LEDs, switches, buttons and digits where it
+Try it draws it (#5366: the Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, PYNQ-Z1, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's, the Tang Primer Docks' and RealDigital's, their LEDs, switches, buttons and digits where it
 puts them, each of them named by its part as the board's layout names it, `led3`, `sw0`, `btn_n0`, `an2`, `power`
 (`data-part`, `partName` of `web/js/circuit-draw-board.js`, #8372); a board of several variants drawn as its part's variant
 makes it, its device's marking and its resources' pins (the Arty A7-100's FPGA XC7A100T, #8451); a lying power switch drawn lying (the EDGE Spartan 6's SW3, the Urbana's SW16, ON to its
@@ -3330,7 +3331,7 @@ they run everywhere.
 
 ### Compiling a Zynq board's PS program
 
-A Zynq board's processing system (#4686: an FPGA device of the bench on the Zybo Z7 or the Arty Z7, alone or with others)
+A Zynq board's processing system (#4686: an FPGA device of the bench on the Zybo Z7, the Arty Z7 or the PYNQ-Z1, alone or with others)
 has its program compiled by **Compile PS Program** (#4687: the MCP's `run_process` `ps`, with the device's id on a
 bench of several devices and none for a lone Zynq; `server/zynq-ps-compile.js`, `core/zynq-ps-compile.js`). In the interface it is a
 process of the Design pane's PS row, of a Zynq device's row and of its `ps/` files (`web/js/zynq-ps-ui.js`),
@@ -3390,7 +3391,7 @@ Z7's): the same frequencies, the same divisors' product. Vivado's pair differs b
 preset 5 x 4, Silinx's rule). A PL design that takes FCLK0 as its clock is for later.
 
 **The PS's UART** is the device's interface `{ name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' }`
-(the Zybo Z7's UART1; the Arty Z7's `PS_UART0`): no ports of the module, its pins its board's MIO (48 and 49 on the Zybo
+(the Zybo Z7's UART1; the Arty Z7's and the PYNQ-Z1's `PS_UART0`): no ports of the module, its pins its board's MIO (48 and 49 on the Zybo
 Z7), which reach the board's USB serial port only. It is added by **+ PS UART** in the board part's
 Properties, or by the MCP's `edit_circuit` (`interface` `add` with `ps`); one a device. It cables to a serial terminal
 only (to another device's UART: refused), with no wires. Simulate and Try it run the PS's program (#4689, below), its
@@ -4659,11 +4660,11 @@ What is done is marked so; the rest is still to do.
    - Espressif's QEMU as an optional engine.
 6. **Zynq and soft cores:**
    - the PS set up by Silinx's own ps7_init (#4686, part 1): `core/zynq-ps7.js` makes the SLCR's register writes from
-     a board's `ps` description (`core/boards-vivado.js`: the Zybo Z7's and the Arty Z7's PS_CLK, PLLs, CPU, UART on the
+     a board's `ps` description (`core/boards-vivado.js`: the Zybo Z7's, the Arty Z7's and the PYNQ-Z1's PS_CLK, PLLs, CPU, UART on the
      MIO, FCLK0), with no DDR (a program in the OCM): the MIO, the ARM and IO PLLs, the clocks, then after the PL is
      configured the level shifters and the PL's resets; data the JTAG loader runs through the ARM DAP (#4687);
    - a Zynq board as a co-design device (roadmap #5412; #4686, part 2): no device kind of its own (Pedro's model) but an
-     FPGA device on a board with a `ps` (the Zybo Z7, the Arty Z7), its PL built as any FPGA board's, its processing
+     FPGA device on a board with a `ps` (the Zybo Z7, the Arty Z7, the PYNQ-Z1), its PL built as any FPGA board's, its processing
      system's program its `ps`, a C file of its folder's `ps/` (`core/zynq-ps.js`: its place, its checks, its starter
      program, its description; the PL's build leaves `ps/` out), set by edit_circuit's `set` of its part's `ps` (its starter written when the
      project has none); a lone Zynq the same, its `ps` (its bench part's) in its device's folder
