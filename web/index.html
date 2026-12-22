@@ -182,13 +182,13 @@
       <button class="tb-btn" id="console-clear" title="Clear">⌫</button></div>
     <div class="body" id="console-body">
       <div class="console-page" data-page="console" id="console-log" role="log" aria-live="polite" aria-label="Console"></div>
-      <div class="console-page" data-page="errors" id="console-errors" hidden></div>
-      <div class="console-page" data-page="warnings" id="console-warnings" hidden></div>
+      <div class="console-page" data-page="errors" id="console-errors" role="list" aria-label="Errors" hidden></div>
+      <div class="console-page" data-page="warnings" id="console-warnings" role="list" aria-label="Warnings" hidden></div>
     </div>
-    <div id="console-tabs" class="bottom-tabs">
-      <div class="tab active" data-page="console"><span class="ico-inline" data-icon="console"></span>Console</div>
-      <div class="tab" data-page="errors"><span class="ico-inline" data-icon="err"></span>Errors <span class="count" id="err-count"></span></div>
-      <div class="tab" data-page="warnings"><span class="ico-inline" data-icon="warn"></span>Warnings <span class="count" id="warn-count"></span></div>
+    <div id="console-tabs" class="bottom-tabs" role="tablist" aria-label="Messages">
+      <div class="tab active" data-page="console" role="tab" tabindex="0" aria-selected="true"><span class="ico-inline" data-icon="console"></span>Console</div>
+      <div class="tab" data-page="errors" role="tab" tabindex="0" aria-selected="false"><span class="ico-inline" data-icon="err"></span>Errors <span class="count" id="err-count"></span></div>
+      <div class="tab" data-page="warnings" role="tab" tabindex="0" aria-selected="false"><span class="ico-inline" data-icon="warn"></span>Warnings <span class="count" id="warn-count"></span></div>
     </div>
   </div>
 </div>

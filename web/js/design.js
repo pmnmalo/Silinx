@@ -26,6 +26,7 @@ import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { openFocused } from './doc-focus.js';
+import { treeMove } from './tree-keys.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
 import { removal } from './design-removal.js';
 import { devicesInFolders, topRow, psBranch, fileDevices, isDeviceTop } from './design-bench.js';
@@ -483,22 +484,8 @@ function treeKeys(e) {
   const tree = e.currentTarget;
   // (Esc: the selection back to one row; Delete: Remove from Project of the selection, #5720)
   if (selectionKeys(e, tree, tree.querySelector('.row.sel'))) { e.preventDefault(); return; }
-  const rows = [...tree.querySelectorAll('.row')].filter(r => r.getClientRects().length);
-  const cur = tree.querySelector('.row.sel');
-  const i = rows.indexOf(cur);
-  const go = r => { if (!r) return; r.click(); r.scrollIntoView({ block: 'nearest' }); };
-  const tw = cur?.querySelector('.twisty');
-  const sub = cur?.nextElementSibling;
-  if (e.key === 'ArrowDown') go(rows[Math.min(i + 1, rows.length - 1)] || rows[0]);
-  else if (e.key === 'ArrowUp') go(rows[Math.max(i - 1, 0)]);
-  else if (e.key === 'ArrowRight' && cur) { if (sub?.childElementCount && sub.hidden) tw.click(); else if (sub?.childElementCount) go(sub.querySelector('.row')); }
-  else if (e.key === 'ArrowLeft' && cur) { if (sub?.childElementCount && !sub.hidden) tw.click(); else go(cur.parentElement.parentElement.closest('li')?.querySelector(':scope > .row')); }
-  else if (e.key === 'Enter' && cur) openFocused(() => { cur.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); return cur.opening; }, tree);   // (its document takes the keyboard, #5300)
-  else if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && cur) {
-    const b = cur.getBoundingClientRect();
-    cur.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 24, clientY: b.bottom }));
-  } else return;
-  e.preventDefault();
+  // (Enter: its document takes the keyboard, #5300)
+  treeMove(e, tree, cur => openFocused(() => { cur.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); return cur.opening; }, tree));
 }
 
 export function select(sel) {

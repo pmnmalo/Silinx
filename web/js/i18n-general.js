@@ -133,6 +133,7 @@ export const PT = {
   'Project Commands': 'Comandos do Projeto', 'No projects yet.': 'Ainda não há projetos.',
   'File Name': 'Nome do Ficheiro', 'Association': 'Associação', 'Behavioral': 'Comportamental',
   // processes
+  'Done, with warnings': 'Feito, com avisos', 'Failed': 'Falhou', 'Out of date': 'Desatualizado',   // (a process's state, #9398)
   'Design Summary/Reports': 'Resumo do Projeto/Relatórios', 
   'Edit Constraints (Text)': 'Editar Restrições (Texto)', 'Synthesize - XST': 'Sintetizar - XST', 'Implement Design': 'Implementar Projeto',
   'Translate': 'Traduzir', 'Map': 'Mapear', 'Place & Route': 'Posicionar e Encaminhar', 'Generate Programming File': 'Gerar Ficheiro de Programação',

@@ -1,6 +1,8 @@
 // The Processes panel (#405: out of app.js): the processes of the selected source and what runs them, Check Syntax
 // and the elaboration's diagnostics, and the processes' status kept in the project's build folder.
 import { rowBadges, rowMeta } from './tree-badges.js';
+import { treeMove } from './tree-keys.js';
+import { openFocused } from './doc-focus.js';
 import { openFlowDevice, openOnlyDevice, quartusDevice, vivadoDevice } from '/packages/silinx-fpga/src/parts.js';
 import { api } from './api.js';
 import { icons, icon } from './icons.js';
@@ -53,6 +55,8 @@ export { EXTRA_STEPS, IMPL_IDS } from './tool-descriptors.js';
 
 const $ = id => document.getElementById(id);
 
+// (each state's name, for a screen reader, #9398)
+const STATUS_NAME = { ok: 'Done', warn: 'Done, with warnings', err: 'Failed', running: 'Running', stale: 'Out of date' };
 const STATUS_ICON = { ok: 'ok', warn: 'warn', err: 'err', running: 'running', stale: 'stale' };
 
 // The Design Summary can always be (re)opened from the Processes panel: whatever is selected, in both views
@@ -235,32 +239,52 @@ function rowTags(tags) {
     return b;
   }));
 }
+// (from the keyboard, #9398, as the Design tree: web/js/tree-keys.js; Enter runs the process, as a double-click, the
+// document it opens taking the keyboard (#5300) but at the end of a flow's run, minutes later; Tab reaches the selected
+// row's badges and tags. Drawn again at each change of state, the tree keeps the focus.)
+let procIds = 0;
+function processKeys(e, host) {
+  if (e.target.closest('button') || e.altKey || e.ctrlKey || e.metaKey) return;
+  treeMove(e, e.currentTarget, row => (FLOW_PROCS.includes(row.proc.id) ? row.runIt() : openFocused(row.runIt, host)));
+}
+function markProcess(tree, row) {
+  for (const r of tree.querySelectorAll('.row')) {
+    const on = r === row;
+    r.classList.toggle('sel', on);
+    r.parentElement.setAttribute('aria-selected', String(on));
+    for (const b of r.querySelectorAll('button')) b.tabIndex = on ? 0 : -1;
+  }
+  tree.setAttribute('aria-activedescendant', row.parentElement.id);
+}
 function renderProcessTree(host, defs) {
+  const had = host.contains(document.activeElement);
   host.replaceChildren();
-  const tree = h('ul', { class: 'tree' });
+  const tree = h('ul', { class: 'tree', role: 'tree', tabindex: '0', 'aria-label': 'Processes', onkeydown: e => processKeys(e, host) });
   const add = (ul, p) => {
-    const li = h('li', { 'data-proc': p.id || null });   // (the Tasks interface leaves other tasks' groups out of Implement: #923)
+    const li = h('li', { role: 'treeitem', id: `proc-item-${++procIds}`, 'aria-selected': 'false', ...(p.disabled ? { 'aria-disabled': 'true' } : {}), 'data-proc': p.id || null });   // (the Tasks interface leaves other tasks' groups out of Implement: #923)
     const st = p.status !== undefined ? p.status : procState.status[p.id];   // (a System node's: its build plan's state, #5581)
     // collapsed groups are remembered: the panel is redrawn on every status change
     const key = p.id || p.label;
     const collapsed = panes.procCollapsed.has(key);
     const group = !!p.children?.length;
-    const tw = h('span', { class: 'twisty' }, group ? (collapsed ? '▸' : '▾') : '');
+    const tw = h('span', { class: 'twisty', 'aria-hidden': 'true' }, group ? (collapsed ? '▸' : '▾') : '');
     const isSel = panes.selProc?.id === p.id && panes.selProc?.label === p.label;
     // (a hierarchy's row, the project's bench, a device, a top module, #7660: as the Design pane's, no status before its
     // icon, its state, if it has one, after its name; its badges and meta as the Design pane's, web/js/tree-badges.js)
     const hier = !!(p.raw || p.hier);
-    const status = h('span', { class: 'status', 'data-status': st || null, html: st ? icons[STATUS_ICON[st]] : '' });
-    const row = h('div', { class: `row${p.disabled ? ' disabled' : ''}${isSel ? ' sel' : ''}${hier ? ' proc-hier' : ''}`, ...(p.title ? { title: p.title } : {}) }, tw, hier ? null : status, icon(p.ico || 'process'),
+    const status = h('span', { class: 'status', 'data-status': st || null, ...(st ? { role: 'img', 'aria-label': STATUS_NAME[st] } : {}), html: st ? icons[STATUS_ICON[st]] : '' });
+    const row = h('div', { class: `row${p.disabled ? ' disabled' : ''}${hier ? ' proc-hier' : ''}`, ...(p.title ? { title: p.title } : {}) }, tw, hier ? null : status, icon(p.ico || 'process'),
       h('span', { class: 'lbl', ...(p.raw ? { 'data-no-i18n': '' } : {}) }, p.label), rowBadges(p.badges, { pick: () => row.click() }), rowMeta(p.meta), hier && st ? status : null, rowTags(p.tags));   // (raw: a name, not translated)
-    const sub = h('ul');
-    if (collapsed) sub.style.display = 'none';
+    const sub = h('ul', { role: 'group' });
+    if (collapsed) sub.hidden = true;
+    if (group) li.setAttribute('aria-expanded', String(!collapsed));
     li.append(row, sub);
     const toggle = () => {
       if (!p.children?.length) return;
       if (panes.procCollapsed.has(key)) panes.procCollapsed.delete(key); else panes.procCollapsed.add(key);
       const c = panes.procCollapsed.has(key);
-      sub.style.display = c ? 'none' : '';
+      sub.hidden = c;
+      li.setAttribute('aria-expanded', String(!c));
       tw.textContent = c ? '▸' : '▾';
     };
     tw.addEventListener('click', e => { e.stopPropagation(); toggle(); });
@@ -268,8 +292,11 @@ function renderProcessTree(host, defs) {
     // the icon of a group also expands / collapses it (single click; double-click on the name runs it)
     const ico = row.querySelector('.ico');
     if (group && ico) { ico.style.cursor = 'pointer'; ico.addEventListener('click', e => { e.stopPropagation(); toggle(); }); ico.addEventListener('dblclick', e => e.stopPropagation()); }
-    row.addEventListener('click', () => { host.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel')); row.classList.add('sel'); panes.selProc = p; });
-    row.addEventListener('dblclick', () => { if (p.disabled && p.title) logInfo(p.title); else if (p.run && !p.disabled) runProcess(p); });
+    row.addEventListener('click', () => { markProcess(tree, row); panes.selProc = p; });
+    row.proc = p;
+    row.runIt = () => { if (p.disabled && p.title) logInfo(p.title); else if (p.run && !p.disabled) return runProcess(p); };
+    row.addEventListener('dblclick', () => row.runIt());
+    if (isSel) selected = row;
     // (the hierarchy's rows, #5789: names, no process's menu; the project's and the device's their own, #5878: p.menu)
     if (p.menu) { row.addEventListener('contextmenu', e => { e.preventDefault(); row.click(); p.menu(e); }); longPressMenu(row); } else if (!p.raw) row.addEventListener('contextmenu', e => {
       e.preventDefault(); row.click();
@@ -285,8 +312,11 @@ function renderProcessTree(host, defs) {
     ul.append(li);
     for (const c of p.children || []) add(sub, c);
   };
+  let selected = null;
   for (const p of defs) add(tree, p);
+  if (selected) markProcess(tree, selected);
   host.append(tree);
+  if (had) tree.focus({ preventScroll: true });
 }
 
 // Only the ISE implementation runs are exclusive (one build directory); simulation, check syntax,
