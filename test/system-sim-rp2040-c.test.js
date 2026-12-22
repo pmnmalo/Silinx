@@ -208,6 +208,26 @@ int main(void) {
   assert.ok(Math.abs(ratio - 125 / 12) < 0.05, `${ratio}`);
 });
 
+test('#9231 a clk_sys its program stops (a PLL with no feedback, a GPIN source rp2040js does not model): the last clock kept, the run ends at its time, no hang', { timeout: 60000 }, async () => {
+  for (const [what, stop] of [['the PLL', 'MMIO(0x40028008) = 0;'], ['GPIN0', 'CLOCKS_CLK_SYS_CTRL = (4u << 5) | 1u;']]) {
+    const node = await nodeOf(`#include "pico.h"
+#define MMIO(a) (*(volatile uint32_t *) (a))
+int main(void) {
+  gpio_init(2); gpio_set_dir(2, GPIO_OUT);
+  gpio_put(2, 1);
+  ${stop}
+  for (uint32_t i = 0; i < 20000; i++) __asm volatile ("nop");
+  gpio_put(2, 0);
+  for (;;) { }
+}
+`);
+    const o = node.run(60 * MS, []).outputs.filter(x => x.pin === 'GP2'), up = o.find(x => x.value === 1), down = o.findLast(x => x.value === 0);
+    assert.ok(up && down && down.t > up.t && down.t - up.t < 5 * MS, `${what}: ${JSON.stringify(o)}`);
+    const { mcu, cycleNs } = node.engine;
+    assert.deepEqual([mcu.clocks.sysFreq, mcu.clkSys, cycleNs], [0, 125e6, 8], what);
+  }
+});
+
 test('#9231 two devices: a Pico in C and one in MicroPython on a UART, each with its own engine; the MicroPython\'s console kept', async () => {
   const sys = SYS([C('pico', { interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }] }),
     { id: 'py', kind: 'mcu', board: 'pico', lang: 'micropython', firmware: 'py/main.py', interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }] }],

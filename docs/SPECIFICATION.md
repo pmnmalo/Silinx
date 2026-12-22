@@ -473,7 +473,8 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
   `try_it` and `simulate`) is rp2040js with its `.hex` in the flash, from boot2, as the bootrom enters it; its firmware is
   built first when it is not, or out of date. Only the bootrom is read, no Python firmware. The `.hex` is checked as
   Program checks it. Its pins, UARTs, SPI and I²C masters and ADC are the MicroPython Pico's; an instruction's cycles are
-  `clk_sys`'s as the program sets it (125 MHz by Silinx's `SystemInit`). A UART's TX FIFO fills (32 bytes, 1 without
+  `clk_sys`'s as the program sets it (125 MHz by Silinx's `SystemInit`); a
+  program that stops `clk_sys` keeps its last frequency here, where the board stops. A UART's TX FIFO fills (32 bytes, 1 without
   FIFOs): a program that waits for room or for the last bit waits as on the board, its TX interrupt is raised at half the
   FIFO, and a byte written with it full is lost, a warning once a UART. It has **no USB serial port**, so no console of its
   own: its `printf` is on UART0 (GP0, GP1, 115200 baud), read by a terminal or a device a cable joins there. A Pico W's

@@ -23,7 +23,8 @@ const TXFE = 1 << 7, TXFF = 1 << 5, BUSY = 1 << 3, TXIC = 1 << 5;
 class Rp2040CNode extends Rp2040Node {
   constructor(opts = {}) {
     super({ ...opts, runtime: 'c', files: [], network: false, pullUps: opts.pullUps ?? [] });
-    // (its cycles at clk_sys, the program's own: its PLL's, the crystal's while SystemInit sets it up)
+    // (its cycles at clk_sys, the program's own: its PLL's, the crystal's while SystemInit sets it up; never 0:
+    // rp2040js's updateClkSys tells no listener of a stopped clock and keeps the last, where the board stops)
     this.mcu.addClockListener(hz => { this.cycleNs = 1e9 / hz; });
   }
 
@@ -90,7 +91,7 @@ class Rp2040CNode extends Rp2040Node {
 export const RP2040_C_FIDELITY = [
   { kind: 'models', text: 'the RP2040\'s core 0, instruction by instruction from boot2 at the clocks the program sets (125 MHz by Silinx\'s SystemInit), with its bootrom: GPIO, PWM, PIO, DMA, timers, UARTs with their TX FIFOs, SPI and I²C masters, ADC' },
   { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; the flash with no wait states; an ADC input at its circuit\'s voltage (#9268), else its pin\'s level, 0 V or 3.3 V' },
-  { kind: 'omits', text: 'the USB port, the Pico W\'s wireless chip (its Wi-Fi and its LED), the second core, SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, a bus fault\'s HardFault' },
+  { kind: 'omits', text: 'the USB port, the Pico W\'s wireless chip (its Wi-Fi and its LED), the second core, SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, a bus fault\'s HardFault, a clk_sys the program stops (its last frequency is kept; the board stops)' },
 ];
 
 /** A Pico's C program behind the node contract (core/bench-contract.js): `opts` { board, program: { name, data } (its
