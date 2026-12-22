@@ -42,7 +42,7 @@ jobs:
       contents: read
     with:
       workflow: ise.yml
-      only: core/,packages/,server/,scripts/,bin/,docker/,examples/,test/ise/,test/examples-lib.mjs,test/compilers-lib.mjs,test/reactive-pic24.test.js,test/reactive-lib.mjs,test/try-c-pic24.test.js,test/zynq-ps-compile.test.js,test/examples-compilers.test.js,test/xc16-pic24-oracle.test.js,test/pic24-oracle-lib.mjs,test/fixtures/,package.json,package-lock.json,.github/workflows/ise.yml
+      only: core/,packages/,server/,scripts/,bin/,docker/,examples/,test/ise/,test/examples-lib.mjs,test/compilers-lib.mjs,test/reactive-pic24.test.js,test/reactive-lib.mjs,test/try-c-pic24.test.js,test/zynq-ps-compile.test.js,test/examples-compilers.test.js,test/xc16-pic24-oracle.test.js,test/pic24-oracle-lib.mjs,test/fixtures/,package.json,package-lock.json,.github/workflows/ise.yml,test/xc16-starters.test.js,test/xc16-compile-server.test.js,test/stm32-compile-server.test.js
   ise:
     # never from a fork: scheduled or by hand, on main only (#482; test/workflows.test.js)
     needs: changes
@@ -76,7 +76,13 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           SILINX_TEST_COMPILERS: docker
-        run: node --test --test-reporter=spec test/reactive-pic24.test.js test/try-c-pic24.test.js test/zynq-ps-compile.test.js test/examples-compilers.test.js test/xc16-pic24-oracle.test.js
+        run: node --test --test-reporter=spec test/reactive-pic24.test.js test/try-c-pic24.test.js test/zynq-ps-compile.test.js test/examples-compilers.test.js test/xc16-pic24-oracle.test.js test/xc16-starters.test.js
+      # (the servers' builds, #9451: the tests of the real compilers alone; the others, on a stand-in, are CI's)
+      - name: The servers' builds by the real compilers
+        if: ${{ !cancelled() }}
+        env:
+          SILINX_TEST_COMPILERS: docker
+        run: node --test --test-reporter=spec --test-name-pattern='the real ' test/xc16-compile-server.test.js test/stm32-compile-server.test.js
 
   # whether the Vivado tests run (#9222), on GitHub's runner: by hand when asked; scheduled, on Wednesday's run only,
   # when one of their inputs (the examples, the HDL and XDC Silinx writes for them, server/vivado*.js, the tests and
