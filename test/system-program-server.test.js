@@ -91,7 +91,7 @@ test('#5489 Program All: the FPGA node by djtgcfg on its board by its serial num
   assert.deepEqual(uploads(), [['upload', '--fqbn', 'arduino:avr:uno', '--port', '/dev/cu.usbmodem101', '--input-file', path.join(P.projectDir('ua'), 'uno/build/hello.hex'), '--verify']]);
   // (each node's outcome, its board and what its programmer said, #6651)
   const { nodes, ...r } = j.result;
-  assert.deepEqual(r, { programmed: ['fpga', 'uno'], failed: [], refused: [] });
+  assert.deepEqual(r, { programmed: ['fpga', 'uno'], failed: [], refused: [], given: [] });
   assert.deepEqual(nodes.map(({ said, ...x }) => x), [
     { id: 'fpga', status: 'programmed', image: 'build/nodes/fpga/build/uart.bit', programmer: 'djtgcfg', board: 'USB 1443:0007, serial D1 (Digilent USB Device)', error: null },
     { id: 'uno', status: 'programmed', image: 'uno/build/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', error: null },

@@ -90,7 +90,7 @@ MCP server made or imported runs ISE, or programs a board or a PROM, only once y
 `get_report` (the Design Summary and the reports of the last run: with the Silinx toolchain, Yosys's
 statistics for the synthesis and the pack and route summaries for map and par), `program_board` (the board programmed with the
 project's file, as *Configure Target Device*: a .bit into the FPGA, an ECP5's, a MachXO2's, a MachXO3's, a CrossLink-NX's or a Certus-NX's .bit or a Gowin's .fs into its SRAM, an iCE40's .bin
-into its SPI flash; a GateMate's board refused, openFPGALoader's; refused, as `program_prom`, with several boards its programmer cannot tell apart connected, #9356; a trusted project only, the client asking first), `program_prom` (the board's
+into its SPI flash; a GateMate's board refused, openFPGALoader's; refused, as `program_prom`, with several boards its programmer cannot tell apart connected, #9356; a Raspberry Pi Pico's C program is made a `.uf2` in the project, `data.given`, for you to copy to the board's RPI-RP2 drive; a trusted project only, the client asking first), `program_prom` (the board's
 Platform Flash PROM, as iMPACT's window: programmed with the project's PROM file and verified, verified, backed up into
 `build/prom-backup/`, erased, the FPGA reloaded from it; the EDGE Spartan 6's SPI flash programmed by openFPGALoader, verified unless
 told not to, #7480; a trusted project only), `jtag_scan` (the JTAG chain's devices),

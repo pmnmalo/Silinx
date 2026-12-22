@@ -1,6 +1,7 @@
 // Build Plan's and Build All's lines in Portuguese (#9265, web/js/i18n-build.js): every line core/bench-plan.js's plan gives,
 // each state, reason, build and programmer; Build All's own lines and each compiler's program and firmware lines; the uart-avr
 // example's as its console shows them, exactly. No English word of theirs is left.
+import { uf2Lines } from '../core/bench-program.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
@@ -159,4 +160,13 @@ test('#9493 why a process failed: Silinx\'s own words in Portuguese, a tool\'s a
     ['the Silinx toolchain made no bitstream of the identifying design', 'a Toolchain Silinx não fez nenhum bitstream do projeto de identificação'],
     ['djtgcfg: device not found', 'djtgcfg: device not found'],
   ]) assert.equal(t(`Process failed: ${en}`), `O processo falhou: ${pt}`);
+});
+
+test('#9231 a Pico\'s .uf2: Program\'s lines and refusals in Portuguese, whole', () => {
+  for (const l of uf2Lines('pico', 'pico/build/pico.uf2', 21)) assert.notEqual(t(l), l, l);
+  assert.equal(t('pico: pico.uf2 downloaded.'), 'pico: pico.uf2 descarregado.');
+  assert.equal(t('pico: out of date (pico/main.c changed since its last build): its .uf2 is its last build\'s'), `pico: desatualizado (${t('pico/main.c changed since its last build')}): o seu .uf2 é o da sua última construção`);
+  assert.equal(t('pico: its firmware p.hex: no end-of-file record: the file is cut short'), 'pico: o seu firmware p.hex: sem registo de fim de ficheiro: o ficheiro está cortado');
+  for (const e of ['its boot2\'s CRC-32 is wrong (0x00000001): the bootrom would not run it', 'no boot2 at the flash\'s start 0x10000000 and vector table at 0x10000100 (its linker script)',
+    'a segment at 0x00000000–0x00000003, outside the RP2040\'s flash 0x10000000–0x101FFFFF (its linker script)', 'nothing to load']) assert.match(t(`pico: its firmware p.hex: ${e}`), /^pico: o seu firmware p\.hex: (o CRC|não tem|um segmento|nada)/);
 });

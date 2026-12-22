@@ -105,7 +105,7 @@ it is what its bench holds, any device kind on any bench.
 | FPGA | VHDL, Verilog or SystemVerilog (its drawings generate it) | the compiled engine, the event-driven simulator | a bitstream |
 | CPU board: Arduino / AVR | C / C++ (an Arduino sketch) | avr8js | a `.hex` |
 | CPU board: ESP32 | MicroPython | MicroPython in WebAssembly, Silinx's `machine` | `.py` files |
-| CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware (its C built, not run yet) | a `.uf2`, `.py` files; its C's `.hex` |
+| CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware (its C built, not run yet) | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Blue Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
@@ -209,7 +209,7 @@ editor (#6590): its components and its parts and wires. The System editor, the l
 
 - Each device has its toolchain and its programmer (`core/bench-plan.js`, below): JTAG for an FPGA; avrdude (STK500) for the
   Arduino; OpenOCD for the STM32; mspdebug or MSP430Flasher for the MSP430; a copy to its drive for CircuitPython and the
-  micro:bit; the raw REPL for a MicroPython device (the ESP32, the Pico, the Pico 2, #8945); MPLAB IPE's `ipecmd` over the
+  micro:bit; a `.uf2` the user copies for a Pico's C program (#9231); the raw REPL for a MicroPython device (the ESP32, the Pico, the Pico 2, #8945); MPLAB IPE's `ipecmd` over the
   board's PKOB4 for the PIC24 (#8492).
 - The order: the FPGAs first, then the MCUs leave reset in sync.
 - Boards are told apart by their USB id (vendor, product, serial number), each matched to its device.
@@ -456,12 +456,22 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
   registers) and `pico.h` (`core/rp2040-header.js`: the Pico SDK's names for the GPIOs, `sleep_ms`, `time_us_64`, the
   UARTs, `stdio_init_all`, `printf` on UART0 at 115200 baud). A `startup.c` or `startup.s` of the program replaces Silinx's,
   a `.ld` its linker script. Its ELF is checked (its segments in the flash, boot2 first with its CRC) and its image made
-  a `.uf2` (`core/rp2040-uf2.js`: 256-byte pages, the RP2040's family 0xE48BFF56) as its RPI-RP2 drive takes it, in memory for
-  its programming: the project gets the `.hex` alone. Its
+  a `.uf2` (`core/rp2040-uf2.js`: 256-byte pages, the RP2040's family 0xE48BFF56, no page missing in a 4 KB sector
+  before the image's last one, as elf2uf2 writes it) as its RPI-RP2 drive takes it: the Build writes the `.hex`
+  alone, and takes away the `.uf2` Program made of the build before. Its
   memory report is the flash's 2 MB and the SRAM, no file system.
+- **Its Program** (Program Node, Program All, the MCP's `program_board`) gives its `.uf2`; Silinx does not write it on the board.
+  The firmware is built first when it is not, or out of date, then its `.hex` is checked as its ELF is (the flash, boot2 and
+  its CRC: `rp2040HexUf2`, `core/rp2040-compile.js`) and made a `.uf2`. No board needs to be connected. The local server writes
+  it beside the `.hex` (`<id>/build/<id>.uf2`) and the page downloads it; the browser edition makes it in the page and
+  downloads it, the project getting no file. The console says how to put it on the board (`uf2Lines`,
+  `core/bench-program.js`: BOOTSEL held while the USB cable is plugged in, the file copied to the RPI-RP2 drive) and that it
+  takes the place of the board's MicroPython or CircuitPython. Its outcome is `given`, neither programmed nor failed: the
+  summary says it is not written on its board, the count line ends with `1 given as a .uf2 (pico)`, and `program_board`
+  has it in `data.given` (`device`, `file`).
 - **Not yet** (#9231's next phases): its run on the bench (its node refused with its reason: "a Raspberry Pi Pico's C
-  program is not run on the bench yet"), its programming (Program Node refuses it: its firmware is built, not written on
-  its board, its `.uf2` no file the user gets), a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
+  program is not run on the bench yet"), its `.uf2` written on the
+  RPI-RP2 drive by Silinx, a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
 
 ### The ESP32
 

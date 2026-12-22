@@ -7,7 +7,8 @@
 // CircuitPython node's program copied to its CIRCUITPY drive
 // (#5697: the local server's, the drive mounted, no board to match), a micro:bit's .hex to its MICROBIT drive (#6646), a MicroPython node's program as main.py, with its
 // folder's .py files, over its board's raw REPL on its serial port (#8945, core/raw-repl.js); a PIC24's .hex by MPLAB IPE's
-// ipecmd over its board's PKOB4, picked by its serial number (#8492, core/pic24-program.js). A node not built, or with no board, is refused with its message; one out of date is programmed, warned.
+// ipecmd over its board's PKOB4, picked by its serial number (#8492, core/pic24-program.js); a Raspberry Pi Pico's C program
+// given as its .uf2, which the user copies to its RPI-RP2 drive (#9231: `given`, neither programmed nor failed). A node not built, or with no board, is refused with its message; one out of date is programmed, warned.
 //
 //   const steps = programSteps(plan, match, devices, { node, chosen });
 //   steps.map(stepLine)
@@ -24,8 +25,6 @@ const SERIAL_PORT = ['avrdude', 'repl'];
 /** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
 export function programRefusal(e) {
   if (['circuitpy', 'repl'].includes(e.programmer) && !e.image) return 'it has no program (a .py of its folder, its Program)';
-  // (a Raspberry Pi Pico's C program, #9231: built, not programmed by Silinx yet)
-  if (e.build === 'rp2040' && !e.programmer) return 'Silinx does not program a Raspberry Pi Pico\'s C program yet: its firmware is built, not written on its board';
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
   if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
   if (e.state === 'not buildable') return `it cannot be programmed: ${e.reason}`;
@@ -52,6 +51,8 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
     if (e.programmer === 'repl') s.sources = e.sources;
     // (a micro:bit's: its .hex onto its MICROBIT drive, found when it is copied, #6646)
     if (e.programmer === 'microbit') continue;
+    // (a Pico's C program, #9231: its .uf2 made, no board needed)
+    if (e.programmer === 'uf2') { s.uf2 = uf2Path(e.image); if (e.state === 'out of date') s.warning = `out of date (${e.reason}): its .uf2 is its last build's`; continue; }
     const m = match.nodes.find(x => x.id === e.id);
     const pick = Object.hasOwn(chosen, e.id) ? chosen[e.id] : null;
     if (pick != null) {
@@ -72,11 +73,26 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
   return out;
 }
 
+/** The .uf2 made of a Raspberry Pi Pico's firmware `hex` (#9231), beside it: p/build/p.hex's p/build/p.uf2. */
+export const uf2Path = hex => hex.replace(/\.hex$/i, '') + '.uf2';
+
+/** The console's lines of the node `id`'s .uf2 (`file`; `blocks`: its 256-byte pages), #9231: made, not written on the board, and
+ *  how the user puts it there. */
+export const uf2Lines = (id, file, blocks) => [
+  `${id}: ${file} made (${blocks} blocks of 256 bytes): Silinx does not write it on the board, you copy it there.`,
+  `${id}: hold the board's BOOTSEL button while you plug in its USB cable, then copy ${file.split('/').pop()} to the RPI-RP2 drive that appears: the board starts the program.`,
+  `${id}: the program takes the place of the board's MicroPython or CircuitPython, if it has one: copying that one's own .uf2 the same way puts it back.`,
+];
+
+/** The end of Program's count line for the nodes given as a .uf2 (#9231; `ids`), nothing when there is none. */
+export const givenCount = ids => (ids.length ? `, ${ids.length} given as a .uf2 (${ids.join(', ')})` : '');
+
 /** The console's line of a step before it runs: `<id>: <image> on <device> (<how>)`, or its refusal. */
 export function stepLine(s) {
   if (s.refused) return `${s.id}: not programmed: ${s.refused}`;
   if (s.programmer === 'circuitpy') return `${s.id}: ${s.image} as code.py onto the Pico's CIRCUITPY drive`;
   if (s.programmer === 'microbit') return `${s.id}: ${s.image} onto the micro:bit's MICROBIT drive`;
+  if (s.programmer === 'uf2') return `${s.id}: ${s.uf2} made from ${s.image}, for you to copy to its RPI-RP2 drive`;
   if (s.programmer === 'repl') return `${s.id}: ${s.image} as main.py on ${deviceText(s.device)}, over its raw REPL`;
   return `${s.id}: ${s.image} on ${deviceText(s.device)}, ${s.programmer === 'jtag' ? 'over JTAG' : s.programmer === 'stlink' ? 'by OpenOCD over its ST-Link' : s.programmer === 'mspdebug' ? 'by mspdebug or MSP430Flasher over its eZ-FET' : s.programmer === 'pickit' ? 'by MPLAB IPE (ipecmd) over its PKOB4' : 'by avrdude (arduino-cli upload)'}`;
 }
@@ -112,11 +128,12 @@ export function severalFoundRefusal(tool, ids, devices, act = 'program') {
 }
 
 /** Program All's summary (#6651: each board in turn, after their programmers' lines): its heading, then a line a node
- *  (`nodes`: { id, status ('programmed' | 'failed' | 'refused'), image, programmer, board, error }): programmed, its
- *  image by its programmer on its board; failed, the same and why; not programmed, why. */
+ *  (`nodes`: { id, status ('programmed' | 'failed' | 'refused' | 'given'), image, programmer, board, error }): programmed, its
+ *  image by its programmer on its board; failed, the same and why; not programmed, why; a Pico's .uf2 given (#9231), to copy. */
 export function summaryLines(nodes) {
   const line = r => {
     if (r.status === 'refused') return `  ${r.id}: not programmed: ${r.error}`;
+    if (r.status === 'given') return `  ${r.id}: ${r.image} made, not written on its board: copy it to its RPI-RP2 drive`;
     const how = [r.image, r.programmer && `by ${r.programmer}`, r.board && `on ${r.board}`].filter(Boolean).join(' ');
     return r.status === 'programmed' ? `  ${r.id}: programmed, ${how}` : `  ${r.id}: failed, ${how}: ${r.error}`;
   };

@@ -377,6 +377,15 @@ their places, each read back and compared, then the board restarts its program. 
 serial port through arduino-cli; the browser through Web Serial, the same way as an Arduino's. The board must already
 run MicroPython (its firmware put on it once, as its maker says).
 
+A Raspberry Pi Pico's or Pico W's program in **C** is not written on the board by Silinx: **Program** builds it if needed and
+downloads its `.uf2` (`pico.uf2`), and you copy it, with no tool to install and no board connected until then:
+
+1. Hold the board's **BOOTSEL** button while you plug in its USB cable. A drive named **RPI-RP2** appears.
+2. Copy the `.uf2` to it. The drive goes away and the board starts the program.
+
+The program takes the place of the board's MicroPython or CircuitPython, if it has one: to have it back, copy its own `.uf2`
+the same way. With the local server the `.uf2` is also in the project, beside its `.hex` (`pico/build/pico.uf2`).
+
 An Explorer 16/32's PIC24 is programmed through the board's on-board debugger, its PKOB4, by Microchip's MPLAB IPE: the
 local server runs its command line, `ipecmd`, which comes with MPLAB X IDE (Silinx does not install it; it finds it on the
 PATH, in MPLAB X's folder, or where `config.json`'s `paths.ipecmd` says). Its PKOB4 is picked by its serial number, so

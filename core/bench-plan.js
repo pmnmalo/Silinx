@@ -21,7 +21,7 @@ import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
 /** Each programmer's name, as the console says it. */
-const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)', mspdebug: 'by its eZ-FET (Spy-Bi-Wire)' };
+const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)', mspdebug: 'by its eZ-FET (Spy-Bi-Wire)', uf2: 'by its .uf2, copied by hand to its RPI-RP2 drive' };
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
 const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang'];   // (its pins: its constraints file's, a source of its folder, #5581)
@@ -168,9 +168,9 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   if (!b) return { ...e, state: 'not buildable', reason: `no microcontroller board '${n.board ?? ''}'` };
   if (isRp2040C(n)) {
     // (a Raspberry Pi Pico's C, #9231: built by clang-arm in WebAssembly into <id>/build/<id>.hex, on the local server and in
-    // the browser alike; its programming its .uf2's, the next step)
+    // the browser alike; its Program its .uf2, which the user copies to its RPI-RP2 drive)
     const prog = nodeRp2040(n, files);
-    if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, sources: prog.sources }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: prog.sources }, n, { hashes, records, exists });
     return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(b.arch)) {

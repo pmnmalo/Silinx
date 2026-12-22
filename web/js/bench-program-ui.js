@@ -10,16 +10,18 @@
 // serial bootloader over Web Serial (#6647, web/js/bench-stm32-program.js), the way chosen in a dialog before its node
 // (its click the browser's chooser's); an FPGA device over the board's USB (WebUSB), built first when it is not (#7984, web/js/bench-fpga-program.js). An
 // MSP430 LaunchPad's eZ-FET is not reached from a browser (#6648): its .hex offered for UniFlash, in the browser edition
-// and when the local server has neither mspdebug nor MSP430Flasher.
+// and when the local server has neither mspdebug nor MSP430Flasher. A Raspberry Pi Pico's C program is
+// downloaded as its .uf2, in both, for the user to copy to its RPI-RP2 drive (#9231).
 import { S } from './app.js';
+import { downloadBlob } from './download.js';
 import { api, followJob } from './api.js';
-import { logError, startRun } from './console.js';
+import { appText, logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { dialog, h, downloadText } from './ui.js';
 import { deviceText, boardKey } from '/core/bench-usb.js';
 import { mcuBoard } from '/core/bench-doc.js';
-import { programRefusal, summaryLines } from '/core/bench-program.js';
+import { programRefusal, summaryLines, uf2Path, uf2Lines, givenCount } from '/core/bench-program.js';
 import { shownSystem } from './design-bench.js';
 import { hasWebSerial, programOverWebSerial } from './bench-serial-program.js';
 import { isTrusted, untrustedMessage } from '/core/trust.js';
@@ -49,6 +51,22 @@ async function offerHex(s) {
   const yes = await dialog({ title: pic ? 'Program the PIC24 Board' : 'Program the MSP430 LaunchPad', body: h('p', {}, `${s.id}: download its ${s.image} to load it with ${pic ? 'MPLAB IPE' : 'UniFlash'}?`),
     buttons: [{ label: 'Download .hex', value: 'yes', primary: true }, { label: 'Cancel', value: null }] });
   if (yes) downloadText(s.image.split('/').pop(), await api.readFile(S.project.name, s.image));
+}
+
+// a Raspberry Pi Pico's .uf2 (`bytes`) of the node `id` downloaded as `name` (#9231), said by `log`
+function giveUf2(id, name, bytes, log) {
+  downloadBlob(name, new Blob([bytes], { type: 'application/octet-stream' }));
+  log(`${id}: ${name} downloaded.`);
+}
+
+// the .uf2 of the node `id` made in the page from its .hex `image` (the browser edition's, #9231) and downloaded; throws why not
+async function makeUf2Here(id, image, log) {
+  const { rp2040HexUf2 } = await import('/core/rp2040-compile.js');
+  const r = rp2040HexUf2(image, await api.readFile(S.project.name, image)), name = uf2Path(image).split('/').pop();
+  if (r.error) throw new Error(r.error);
+  for (const l of uf2Lines(id, name, r.blocks)) log(l);
+  giveUf2(id, name, r.uf2, log);
+  return name;
 }
 
 // the board of the step `s` picked by the user among `devices`: its serial number or port, WEB_SERIAL (an Arduino's, over
@@ -94,7 +112,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
   procState.busy = true;
   const R = startRun({ process: name, source: 'impl' });
   try {
-    const done = [], failed = [], log = (l, c) => R.log(l, c ?? cls(l));
+    const done = [], failed = [], given = [], log = (l, c) => R.log(l, c ?? cls(l));
     // (each node's outcome, the summary's, #6651: core/bench-program.js summaryLines)
     const nodes = Object.entries(refused).map(([id, error]) => ({ id, status: 'refused', error }));
     // (each device's board stored by Identify, #8232: this browser's, else the project's own)
@@ -106,6 +124,14 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
       nodes.push(r);
       // (its error, as it said it)
       const said = (l, c) => { const m = new RegExp(`^ERROR: ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
+      // (a Raspberry Pi Pico's C program: its .uf2, #9231)
+      if (entries[id]?.programmer === 'uf2') {
+        try {
+          Object.assign(r, { status: 'given', image: await makeUf2Here(id, images[id], l => R.log(l, '', { draw: appText })), programmer: null });
+          given.push(id);
+        } catch (e) { r.error = e.message; r.programmer = 'its .uf2'; log(`ERROR: ${id}: ${e.message}`); failed.push(id); }
+        continue;
+      }
       // (a MicroPython node's program over its raw REPL, #8945)
       if (entries[id]?.programmer === 'repl') {
         const { programReplHere, REPL_WEB_PROGRAMMER } = await import('./bench-repl-program.js');
@@ -131,7 +157,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
     }
     for (const l of summaryLines(nodes)) log(l);
     const no = [...failed, ...Object.keys(refused)];
-    log(`Program: ${done.length} node(s) programmed${done.length ? ` (${done.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${Object.keys(refused).length} not programmed${Object.keys(refused).length ? ` (${Object.keys(refused).join(', ')})` : ''}.`);
+    log(`Program: ${done.length} node(s) programmed${done.length ? ` (${done.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${Object.keys(refused).length} not programmed${Object.keys(refused).length ? ` (${Object.keys(refused).join(', ')})` : ''}${givenCount(given)}.`);
     if (!no.length) { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
     R.failed(`the device(s) ${no.join(', ')} not programmed`);
     return false;
@@ -152,7 +178,7 @@ async function inBrowser(name, node) {
   const refused = {}, ids = [], images = {}, entries = {};
   const { fpgaRefusal } = steps.some(e => e.programmer === 'jtag') ? await import('./bench-fpga-program.js') : {};
   for (const e of steps) {
-    if (['jtag', 'repl'].includes(e.programmer)) entries[e.id] = e;
+    if (['jtag', 'repl', 'uf2'].includes(e.programmer)) entries[e.id] = e;
     const why = e.programmer === 'jtag' ? fpgaRefusal(e, programRefusal)
       : e.programmer === 'circuitpy' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} as code.py, with its folder's other .py files, to the Pico's CIRCUITPY drive`
         : e.programmer === 'microbit' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} to the micro:bit's MICROBIT drive`
@@ -212,8 +238,11 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
     const { job } = await api.programSystem(S.project.name, node, chosen);
     runState.currentJob = job;
     runState.stopRequested = false;
-    const res = await followJob(job, line => R.log(line, cls(line)));
+    // (a Pico's .uf2: Silinx's own words, in the interface's language, #9231)
+    const uf2Of = new Set(plan.steps.filter(s => s.programmer === 'uf2').map(s => s.id));
+    const res = await followJob(job, line => R.log(line, cls(line), uf2Of.has(/^(?:(?:ERROR|WARNING): )?([A-Za-z]\w*): /.exec(line)?.[1]) ? { draw: appText } : {}));
     if (runState.stopRequested) { R.stopped(); return false; }
+    for (const n of (res.result?.nodes ?? []).filter(x => x.status === 'given')) giveUf2(n.id, n.image.split('/').pop(), await api.readFileBytes(S.project.name, n.image), l => R.log(l, '', { draw: appText }));
     if (res.status === 'ok') { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
     R.failed(res.error);
     return false;

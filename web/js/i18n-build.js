@@ -17,7 +17,8 @@ const BUILDS = { 'built by the Silinx toolchain': 'construído pelo toolchain do
   "made of its program and MicroPython's firmware": 'feito do seu programa e do firmware do MicroPython' };
 const PROGRAMMERS = { 'over JTAG': 'por JTAG', 'by avrdude (arduino-cli upload)': 'pelo avrdude (arduino-cli upload)', 'by a PICkit (MPLAB IPE)': 'por um PICkit (MPLAB IPE)',
   'over its raw REPL': 'pelo seu REPL em bruto', 'onto its CIRCUITPY drive': 'na sua unidade CIRCUITPY', 'onto its MICROBIT drive': 'na sua unidade MICROBIT',
-  'by an ST-Link (SWD)': 'por um ST-Link (SWD)', 'by its eZ-FET (Spy-Bi-Wire)': 'pelo seu eZ-FET (Spy-Bi-Wire)' };
+  'by an ST-Link (SWD)': 'por um ST-Link (SWD)', 'by its eZ-FET (Spy-Bi-Wire)': 'pelo seu eZ-FET (Spy-Bi-Wire)',
+  'by its .uf2, copied by hand to its RPI-RP2 drive': 'pelo seu .uf2, copiado à mão para a sua unidade RPI-RP2' };
 // (a field of the device's description, as `its board changed since its last build` names it)
 const FIELD = { kind: 'o seu tipo', board: 'a sua placa', variant: 'a sua variante', module: 'o seu módulo', constraints: 'o seu ficheiro de restrições',
   firmware: 'o seu firmware', runtime: 'o seu Python', lang: 'a sua linguagem' };
