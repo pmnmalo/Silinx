@@ -19,6 +19,8 @@
 //   text   the kind of device in a sentence
 //   builds  what makes its devices' image (BUILDS' ids), a microcontroller's in its architecture's row, as the next
 //   programmers  what programs them (PROGRAMMERS' ids), the first its default
+//   tool   a family's: the Silinx toolchain's back end that implements its parts, or some of them (core/tool-descriptors.js, by
+//          its id); none: the Silinx toolchain implements none of them
 //   subs   its sub-classes, by their ids
 // (the co-design devices a class of their own, not an FPGA with a field, the maintainer's, 2026-12-08: on the bench an FPGA
 // node, its fabric, with its processing system beside it, core/zynq-ps.js; the DE1-SoC's and the DE10-Nano's Cyclone V an
@@ -49,8 +51,10 @@ const FPGA = {
 export const DEVICE_CLASSES = {
   fpga: {
     name: 'FPGA', node: 'fpga', langs: ['vhdl', 'verilog'], ...FPGA,
-    subs: { spartan3: {}, spartan3e: {}, spartan3a: {}, spartan3adsp: {}, spartan6: {}, virtex4: {}, virtex5: {}, virtex6: {}, artix7: {}, spartan7: {}, kintex7: {},
-      ice40: {}, ecp5: {}, gowin: {}, gatemate: {}, machxo2: {}, machxo3: {}, crosslinknx: {}, certusnx: {}, max10: {}, cyclone4e: {}, cyclone5: {} },
+    subs: { spartan3: {}, spartan3e: { tool: 'silinx' }, spartan3a: {}, spartan3adsp: {}, spartan6: { tool: 'silinx' }, virtex4: {}, virtex5: {}, virtex6: {}, artix7: { tool: 'silinx-xc7' }, spartan7: { tool: 'silinx-xc7' }, kintex7: {},
+      ice40: { tool: 'silinx-ice40' }, ecp5: { tool: 'silinx-ecp5' }, gowin: { tool: 'silinx-gowin' }, gatemate: { tool: 'silinx-gatemate' },
+      machxo2: { tool: 'silinx-machxo2' }, machxo3: { tool: 'silinx-machxo2' }, crosslinknx: { tool: 'silinx-nexus' }, certusnx: { tool: 'silinx-nexus' },
+      max10: {}, cyclone4e: {}, cyclone5: { tool: 'silinx-mistral' } },
   },
   mcu: {
     name: 'Microcontroller', node: 'mcu', langs: ['c', 'cpp', 'micropython'],
@@ -75,11 +79,14 @@ export const DEVICE_CLASSES = {
     },
   },
   // (its processing system's program is C, its fabric's sources the base language: core/zynq-ps.js)
-  codesign: { name: 'Co-design device', node: 'fpga', langs: ['vhdl', 'verilog'], ...FPGA, subs: { zynq: {} } },
+  codesign: { name: 'Co-design device', node: 'fpga', langs: ['vhdl', 'verilog'], ...FPGA, subs: { zynq: { tool: 'silinx-xc7' } } },
 };
 
 /** The class of the sub-class `sub` (a family's id, an architecture's): 'fpga', 'mcu', 'codesign', or null for none. */
 export const classOf = (sub) => Object.keys(DEVICE_CLASSES).find((c) => Object.hasOwn(DEVICE_CLASSES[c].subs, sub ?? '')) ?? null;
+
+/** The id of the Silinx toolchain's back end of the family `family` (core/tool-descriptors.js), or null. */
+export const familyTool = (family) => { const c = DEVICE_CLASSES[classOf(family)]; return c?.subs[family].tool ?? null; };
 
 /** The base languages the boards of the architecture `arch` take, the first their default; undefined: no
  *  microcontroller's. */

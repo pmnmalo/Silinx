@@ -144,7 +144,8 @@ its drawings show their gate-level schematic and their HDL (`core/source-types.j
 What makes a device's image and what programs it are the registry's too, by name (a build plan's build and programmer,
 `core/bench-plan.js`): an FPGA's bitstream by the Silinx toolchain, over JTAG; each architecture's firmware by its own
 compilers and assemblers, onto its board by its own programmer (an RP2040's by its program's kind: MicroPython's REPL,
-CircuitPython's drive, a C program's .uf2).
+CircuitPython's drive, a C program's .uf2). An FPGA family's row names the Silinx toolchain's back end for it
+(`core/tool-descriptors.js`), or none.
 
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the

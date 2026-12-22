@@ -10,6 +10,7 @@
 // - tasks: the tasks of the Tasks interface, each with its main action and its state dot's processes.
 // What a tool does not have is not in its descriptor, and so not in the interface. No DOM here: unit tested
 // (test/tool-descriptors.test.js).
+import { familyTool } from './device-classes.js';
 import { bitstreamExtOf, constraintsFormat, constraintsFormatOf, deviceFamily, experimentalDevice, openFlowDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 
 export const OPEN_SYNTH = 'Synthesize - Yosys';
@@ -456,7 +457,9 @@ const QUARTUS_SVF = { ...QUARTUS, steps: QUARTUS.steps.map(s => (s.id === 'bitge
 
 // (the tools that implement with every task of a lab session: NO_FLOW's, VIVADO's and SILINX_XC7's are some of theirs)
 export const TOOLS = [SILINX, SILINX_ICE40];
-const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_ECP5, gowin: SILINX_GOWIN, gatemate: SILINX_GATEMATE, machxo2: SILINX_MACHXO2, machxo3: SILINX_MACHXO2, crosslinknx: SILINX_NEXUS, certusnx: SILINX_NEXUS };
+// the Silinx toolchain's back ends, by their ids: a family's is its row's `tool` (core/device-classes.js, #7899)
+const OPEN_TOOLS = Object.fromEntries([SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, SILINX_NEXUS, SILINX_MISTRAL].map(t => [t.id, t]));
+const openTool = device => OPEN_TOOLS[familyTool(deviceFamily(device))] || SILINX;
 /** The tool of a project device: a 7-series one's AMD Vivado on the local server (#1649), or the Silinx toolchain there when
  *  `open` (the project's synthesis tool Silinx, #3146), and always in the browser edition (`standalone`, #3143), the Artix-7's
  *  only: a Vivado-only family's (the Kintex-7, the Spartan-7's but the XC7S50, #3895, #6842) none there; another experimental family's
@@ -465,10 +468,10 @@ const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_E
  *  bench (`noDevice`, #3780, #7892) DESIGN_ONLY whatever its device; an Intel device's Intel Quartus Prime on the local server (#5378), a
  *  Cyclone V part of nextpnr-mistral's the Silinx toolchain when `open` and in the browser edition (#5377). */
 export const toolOf = (device, open, { standalone = false, noDevice = false, iseOnly = false } = {}) => (noDevice ? DESIGN_ONLY
-  : vivadoDevice(device) ? (!openFlowDevice(device) ? (standalone ? NO_FLOW : VIVADO) : open || standalone ? SILINX_XC7 : VIVADO)
-  : quartusDevice(device) ? (openFlowDevice(device) && (open || standalone) ? SILINX_MISTRAL : standalone ? NO_FLOW_QSF : bitstreamExtOf(device) === '.svf' ? QUARTUS_SVF : QUARTUS)
+  : vivadoDevice(device) ? (!openFlowDevice(device) ? (standalone ? NO_FLOW : VIVADO) : open || standalone ? openTool(device) : VIVADO)
+  : quartusDevice(device) ? (openFlowDevice(device) && (open || standalone) ? openTool(device) : standalone ? NO_FLOW_QSF : bitstreamExtOf(device) === '.svf' ? QUARTUS_SVF : QUARTUS)
   : experimentalDevice(device) ? (constraintsFormatOf(device) === 'qsf' ? NO_FLOW_QSF : NO_FLOW)
-  : iseOnly ? NO_FLOW_UCF : OPEN_BY_FAMILY[deviceFamily(device)] || SILINX);
+  : iseOnly ? NO_FLOW_UCF : openTool(device));
 
 /** Every tool's tasks, in their order: the kept state's and the switchers'. */
 export const allTasks = (tools = TOOLS) => [...new Map(tools.flatMap(t => t.tasks).map(t => [t.id, t])).values()];
