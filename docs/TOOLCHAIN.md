@@ -588,9 +588,9 @@ WebAssembly as the Spartan-3E's, Spartan-6's and 7-series' are (`@silinx/nextpnr
 **The I/O attributes of nextpnr's families** (#9383, #9384): an attribute (I/O standard, pull, drive, slew) given to a whole bus (`led`)
 or to a pattern (`led[*]`) is each of its bits', the last statement on a port winning, on the 7-series, ECP5, MachXO2 / MachXO3, Nexus,
 Gowin and GateMate. A pin given to several ports is not applied, and a pattern that matches no port changes nothing: each is a warning
-of Place & Route. On the 7-series a port's PULLTYPE, DRIVE and SLEW reach the bitstream; a drive nextpnr does not write (24 mA) is a
-warning and the pin keeps its default. nextpnr's fork writes LVCMOS33 at 12 mA with the bits of 8 mA, and at 16 with those of 12
-(#9385): a port that asks for either is a warning; one that asks for no drive has the default, 12 mA, written the same way.
+of Place & Route. On the 7-series a port's PULLTYPE, DRIVE and SLEW reach the bitstream; a drive nextpnr does not write (24 mA on
+LVCMOS33) is a warning and the pin keeps its default. An LVCMOS33 output at 12 mA, the default, has the drive bits Vivado gives it, since
+nextpnr's fork 0.8.0 (#9385; those of 8 mA before).
 
 **The Spartan-3E's I/O standards and drives** (#9718): its bit database has outputs and inouts at LVCMOS33, LVTTL and LVCMOS25, inputs at
 LVCMOS18, LVCMOS15 and LVCMOS12 too, and drives of 2, 4, 6, 8, 12 and 16 mA (LVCMOS25: up to 12). Another is said by its port, with those
