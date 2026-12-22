@@ -296,10 +296,10 @@ uiTest('usability: the hardware wizards: the XADC on a Basys 3, a register map o
   const f = flowActions(page, s.a);
   await s.act('Simulate Behavioral Model', {}, () => simulate(page, f, 'tb_mon'), {
     want: { active: 'isim:tb_mon' },
-    // (2423: 25 °C, UG480's 503.975 K for 4096; the time of the last line depends on the computer's speed, #9338)
+    // (2423: 25 °C, UG480's 503.975 K for 4096; the clock's edge of 12.005 us, cancelled at 12 us, still ends the run: #9492, then 12 us)
     lines: [...SIMULATED('tb_mon', '102 signals, 44 processes', ['src/mon', 'sim/tb_mon', 'src/adc', 'src/pwm_regs'].map((x) => `basys3/${x}.vhd`)),
       'Coverage of tb_mon: statements 75/191 (39%), branches 25/105 (23%), toggles 20/362 (5%), states 2/7 (28%), transitions 0/14 (0%)', 'SSim> run all', 'at 11.8 us: Note: the temperature\'s code: 2423 (tb_mon.vhd:30)',
-      'at 11.9 us: Note: pot\'s code: 0 (tb_mon.vhd:32)', 'at 12 us: Note: TEST PASSED (tb_mon.vhd:36)', /\d (us|ns)\)$/],
+      'at 11.9 us: Note: pot\'s code: 0 (tb_mon.vhd:32)', 'at 12 us: Note: TEST PASSED (tb_mon.vhd:36)', 'Simulation stopped: no more events scheduled (time 12.005 us)'],
   });
   await s.act('Design Properties…: the Silinx toolchain', {}, async () => {
     const [proj, item, dlg, tool, ok] = await tr(page, ['Project', 'Design Properties…', 'Design Properties', 'Toolchain:', 'OK']);
@@ -314,7 +314,9 @@ uiTest('usability: the hardware wizards: the XADC on a Basys 3, a register map o
     lines: null, errors: [`ERROR:Silinx - ${XADC}`, `ERROR:Silinx - ${FAILED}`],
     expect: async () => {
       same(r.states, ['ok', 'ok', null, 'err', 'err', null], 'the processes');
-      await holds(s, r.lines, ['BUFGCTRL: 1', 'Number of bonded IOBs: 24 out of 106 23%', 'Netlist of <mon> read; constraints: mon.xdc, 24 pin location(s), 1 PERIOD constraint(s).', `ERROR:Silinx - ${XADC}`, FAILED]);
+      // (its last line in English in Portuguese too, or translated: #9493)
+      const [failed] = await s.trs([FAILED]);
+      await holds(s, r.lines.map((l) => (l === FAILED ? failed : l)), ['BUFGCTRL: 1', 'Number of bonded IOBs: 24 out of 106 23%', 'Netlist of <mon> read; constraints: mon.xdc, 24 pin location(s), 1 PERIOD constraint(s).', `ERROR:Silinx - ${XADC}`, FAILED]);
     },
   });
 }, { timeout: 300000 });
