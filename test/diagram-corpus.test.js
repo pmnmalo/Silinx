@@ -5,8 +5,8 @@
 //   - the generated HDL, VHDL and Verilog, every encoding and style, simulated against the model with
 //     random inputs; the same machine as an ASM chart (fsmToAsm), its HDL simulated too;
 // SILINX_UPDATE_CORPUS=1 records the warnings found as the expectations.
-// npm run test:diagrams (test/diagram-corpus/*.test.js, not in npm test: minutes, and the network):
-// the same machines synthesized by Yosys, and the Petri nets of the Model Checking Contest.
+// The same machines synthesized by Yosys: test/diagram-corpus-synth.test.js. npm run test:diagrams
+// (test/diagram-corpus/petri.test.js, not in npm test: the network): the Petri nets of the Model Checking Contest.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

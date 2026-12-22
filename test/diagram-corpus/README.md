@@ -4,8 +4,9 @@ Like the design corpus (`test/designs-corpus/`) does for HDL designs, this corpu
 **state machines** and **Petri nets** of some size through the editors' models, their analyses and
 the hardware generated from them.
 
-    npm test                       # test/diagram-corpus.test.js: the machines' models, HDL and ASM charts
-    npm run test:diagrams          # test/diagram-corpus/*.test.js: Yosys synthesis, the MCC Petri nets (network, minutes)
+    npm test                       # test/diagram-corpus.test.js: the machines' models, HDL and ASM charts;
+                                   # test/diagram-corpus-synth.test.js: their synthesis by Yosys
+    npm run test:diagrams          # test/diagram-corpus/petri.test.js: the MCC Petri nets (the network, once)
     SILINX_UPDATE_CORPUS=1 …       # record what is found as the expectations (expected.json, sizes.json)
 
 ## State machines: `fsm/*.kiss2`
@@ -30,7 +31,7 @@ they are not used (the author's decision, 2026-10-14).
 Each one (`test/diagram-corpus.test.js`): read, written back the same; its exact warnings
 (`expected.json`); its HDL in VHDL and Verilog, every encoding (binary, gray, one-hot, enum) and
 style, simulated against the model with random inputs; the same machine as an ASM chart, its HDL
-simulated too. `test/diagram-corpus/synth.test.js`: synthesized by Yosys for the Spartan-3E, the
+simulated too. `test/diagram-corpus-synth.test.js`: synthesized by Yosys for the Spartan-3E, the
 netlist simulated against the HDL, its cells recorded (`sizes.json`).
 
 ## Petri nets: `mcc.json`
