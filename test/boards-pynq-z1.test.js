@@ -103,7 +103,7 @@ test('#4692 regs-zynq on the PYNQ-Z1: checked, simulated (its program driving th
   await moved('rz', 'regs-zynq');
   // (its constraints the LEDs' alone, as the example's: its other ports are the registers')
   await rewrite(ok, { project: 'rz', path: 'zybo/counter.xdc', text: ['R14', 'P14', 'N16', 'M14'].map((p, i) => `set_property -dict { PACKAGE_PIN ${p} IOSTANDARD LVCMOS33 } [get_ports {led[${i}]}]\n`).join('') });
-  const { text } = (await ok('read_file', { project: 'rz', path: 'zybo/ps/main.c' })).data;
+  const text = fs.readFileSync(new URL('../examples/regs-zynq/zybo/ps/main.c', import.meta.url), 'utf8');
   const c = text.replace(/0xE0001/g, '0xE0000').replaceAll('Zybo Z7', 'PYNQ-Z1').replace('CNT_PERIOD = 12500000u;', 'CNT_PERIOD = 10u;').replace('i < 20000000u', 'i < 200u');
   await rewrite(ok, { project: 'rz', path: 'zybo/ps/main.c', text: c });
   const d = (await ok('check_drawing', { project: 'rz', file: 'bench.circ.json' })).text.split('\n');
