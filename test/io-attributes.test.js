@@ -23,6 +23,21 @@ test('#9384 bitConstraints: a bus and a pattern are their bits, the last stateme
     { 'led[0]': { lpf: { OPENDRAIN: 'ON' } }, 'led[1]': { lpf: { OPENDRAIN: 'ON', HYSTERESIS: 'ON' } } });
 });
 
+test('#9481 the formats whose model keeps attributes of its own, joined key by key: the LPF, the PDC, the CST and the CCF, no other', () => {
+  // (a port with attributes Silinx knows and some it does not, in every format)
+  const texts = { lpf: 'IOBUF PORT "a" IO_TYPE=LVCMOS33 HYSTERESIS=ON;\n', pdc: 'ldc_set_port -iobuf {IO_TYPE=LVCMOS33 OPENDRAIN=ON} [get_ports a]\n',
+    cst: 'IO_PORT "a" IO_TYPE=LVCMOS33 HYSTERESIS=ON;\n', ccf: 'Net "a" Loc = "IO_SB_A8" | SCHMITT_TRIGGER=true;\n', pcf: 'set_io -pullup yes -pullup_resistor 10K a 3\n',
+    xdc: 'set_property PACKAGE_PIN W5 [get_ports a]\nset_property OFFCHIP_TERM NONE [get_ports a]\n',
+    qsf: 'set_location_assignment PIN_A1 -to a\nset_instance_assignment -name SLEW_RATE 1 -to a\n', ucf: 'NET "a" LOC = "B8" | IBUF_DELAY_VALUE = 3;\n' };
+  assert.deepEqual(Object.keys(texts).sort(), F.CONSTRAINTS_FORMATS.map(f => f.id).sort());
+  const own = Object.entries(texts).filter(([id, t]) => {
+    const { a } = (id === 'ucf' ? F.parseUcf(t) : F[id.toUpperCase()].read(t)).assignments;
+    assert.ok(a, id);
+    return Object.values(a).some(v => v && typeof v === 'object');
+  }).map(([id]) => id);
+  assert.deepEqual(own, ['lpf', 'pdc', 'cst', 'ccf']);
+});
+
 test('#9384 bitConstraints: one pin on several ports, and a pattern of no port, are said and not applied', () => {
   const r = bitConstraints({ assignments: { 'led[*]': { loc: 'A1', pull: 'up' }, 'sw[*]': { pull: 'up' } } }, BITS, 'top.lpf');
   assert.deepEqual(r.model.assignments, { 'led[0]': { pull: 'up' }, 'led[1]': { pull: 'up' } });
