@@ -11,5 +11,4 @@ In detail:
   GPIOs, the timer, the UARTs and `printf`. Its ELF is checked and written as the
   project's `.hex`. New Project's C starter blinks the LED
   and prints a hello. `test/rp2040-compile.test.js` builds it and runs it on rp2040js (its UART's text, its LED's
-  timing); `test/pico-c-bench.test.js` covers its plan, check, memory and language switch. Its run on the bench is
-  a next phase, refused for now with its reason.
+  timing); `test/pico-c-bench.test.js` covers its plan, check, memory and language switch.

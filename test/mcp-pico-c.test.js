@@ -2,7 +2,8 @@
 // A Raspberry Pi Pico's C program through the MCP server (#9231, phase 2): C the MicroPython boards' default language
 // (set_device_languages), a new project of the Pico its main.c, run_process build its .hex by clang-arm in WebAssembly
 // (server/rp2040-device-build.js: the project not trusted), its debug ELF and build record; an error in its C said by its
-// file and line, the .hex of before kept; its run on the bench refused with its reason; program_board its .uf2.
+// file and line, the .hex of before kept; its run on the bench (try_it, simulate: built first, its LED, its printf on a
+// terminal); program_board its .uf2.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,7 +29,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 
 const said = (r) => r.data.log;
 
-test('#9231 a Pico in C: its project made, built to its .hex with no warning; its error said, its .hex of before kept; not run on the bench yet', async () => {
+test('#9231 a Pico in C: its project made, built to its .hex with no warning; its error said, its .hex of before kept', async () => {
   await ok('set_device_languages', { languages: { python: 'c' } });
   const made = await ok('new_project', { name: 'blink', board: 'pico' });
   assert.ok(made.text.includes('Single device project \'blink\' made for the Raspberry Pi Pico: its program pico/main.c, which blinks its LED: Implement\'s Build makes its firmware pico/build/pico.hex.'), made.text);
@@ -49,15 +50,32 @@ test('#9231 a Pico in C: its project made, built to its .hex with no warning; it
   assert.equal(await P.readFile('blink', 'pico/build/pico.hex'), hex);
   // built again: up to date by its record
   assert.ok(said(await ok('run_process', { project: 'blink', process: 'build' })).some((l) => /^ {2}pico: up to date/.test(l)));
-  const run = await call('try_it', { project: 'blink', bench: true, time_ns: 1e6, controls: [] });
-  assert.equal(run.isError, true);
-  assert.match(run.text, /pico: a Raspberry Pi Pico's C program is not run on the bench yet \(its Build makes its firmware\)/);
   // an error: said by its file and line, the firmware of before kept
   await rewrite(ok, { project: 'blink', path: 'pico/main.c', text: '#include "pico.h"\nint main(void) { return nothing; }\n' });
   const bad = await call('run_process', { project: 'blink', process: 'build' });
   assert.equal(bad.data.ok, false);
   assert.deepEqual(bad.data.errors, ['ERROR: pico/main.c:2:25: use of undeclared identifier \'nothing\'', 'ERROR: pico: its program did not build (1 error(s), 0 warning(s))', 'ERROR: the device(s) pico failed']);
   assert.equal(await P.readFile('blink', 'pico/build/pico.hex'), hex);
+});
+
+test('#9231 try_it and simulate run its C on the bench: its firmware built first, its LED blinking; its printf on a terminal cabled to UART0; one function not tried alone, said', async () => {
+  await ok('new_project', { name: 'run', board: 'pico' });
+  const led = async (ms) => { const r = await ok('try_it', { project: 'run', device: 'pico', time_ns: ms * 1e6 }); assert.deepEqual([r.data.warnings, r.data.errors, r.data.terminals], [[], [], {}]); return [r.data.boards.pico.led, r.text]; };
+  const [on, text] = await led(300);
+  assert.equal(on, 1);
+  assert.match(text, /^Building pico's firmware first \(no pico\/build\/pico\.hex yet\)\n/);
+  assert.match(text, /\npico's board: LED \(GP25\) on; /);
+  const [off, again] = await led(700);
+  assert.deepEqual([off, /Building/.test(again)], [0, false]);
+  const fn = await call('try_it', { project: 'run', file: 'pico/main.c', routine: 'main' });
+  assert.deepEqual([fn.isError, fn.text], [true, "try_it: pico: one function of a Raspberry Pi Pico's C program is not tried alone yet: run the program (try_it with device pico)"]);
+  // its C changed: built again; its UART0 to a terminal at its 115200 baud
+  await rewrite(ok, { project: 'run', path: 'pico/main.c', text: '#include <stdio.h>\n#include "pico.h"\nint main(void) {\n  stdio_init_all();\n  printf("hi %d\\n", 42);\n  for (;;) { }\n}\n' });
+  await ok('edit_circuit', { project: 'run', path: 'bench.circ.json', operations: [{ op: 'add', type: 'terminal', at: [60, 0], label: 'pc' }, { op: 'cable', id: 'usb', a: 'pico.UART0', b: 'pc.serial' },
+    { op: 'interface', id: 'RP1', change: 'UART0', fields: { baud: 115200 } }, { op: 'interface', id: 'T1', change: 'serial', fields: { baud: 115200 } }] });
+  const s = await ok('simulate', { project: 'run', top: 'bench.circ.json', time_ns: 100e6 });
+  assert.match(s.text, /^Building pico's firmware first \(/);
+  assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals.pc], [[], [], 'hi 42\r\n']);
 });
 
 test('#9231 program_board: its firmware built first, its .uf2 made beside its .hex, not said programmed; a build takes the old one away; a damaged .hex refused', async () => {

@@ -135,6 +135,8 @@ export function nodeStm32(node, files) {
 
 /** Whether the node (a System's) is a Raspberry Pi Pico's C program (#9231: a board that takes C, its node's language C). */
 export const isRp2040C = node => mcuBoard(node?.board)?.build === 'rp2040' && node?.lang === 'c';
+/** Why the node's MQTT link cannot run, or null: a Pico W's program in C (its Wi-Fi is its MicroPython's here, #9231). */
+export const mqttRefusal = node => (isRp2040C(node) ? `${node.id}: its program is in C, which has no Wi-Fi in Silinx yet: its MQTT link needs its Base language to be MicroPython, in its Properties` : null);
 
 /** The node's C program: { part, sources, hex (its firmware: <id>/build/<id>.hex, or the node's own .hex), led (its
  *  board's LED's GPIO, null: the Pico W's, on its wireless chip) } or { error }. As an STM32's (its sources the same kinds). */

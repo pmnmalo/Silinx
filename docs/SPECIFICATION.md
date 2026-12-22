@@ -105,7 +105,7 @@ it is what its bench holds, any device kind on any bench.
 | FPGA | VHDL, Verilog or SystemVerilog (its drawings generate it) | the compiled engine, the event-driven simulator | a bitstream |
 | CPU board: Arduino / AVR | C / C++ (an Arduino sketch) | avr8js | a `.hex` |
 | CPU board: ESP32 | MicroPython | MicroPython in WebAssembly, Silinx's `machine` | `.py` files |
-| CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware (its C built, not run yet) | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
+| CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Blue Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
@@ -469,9 +469,17 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
   takes the place of the board's MicroPython or CircuitPython. Its outcome is `given`, neither programmed nor failed: the
   summary says it is not written on its board, the count line ends with `1 given as a .uf2 (pico)`, and `program_board`
   has it in `data.given` (`device`, `file`).
-- **Not yet** (#9231's next phases): its run on the bench (its node refused with its reason: "a Raspberry Pi Pico's C
-  program is not run on the bench yet"), its `.uf2` written on the
-  RPI-RP2 drive by Silinx, a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
+- **Its run on the bench** (`core/bench-sim-rp2040-c.js`: Try it, Simulate Bench, a bench of several devices, the MCP's
+  `try_it` and `simulate`) is rp2040js with its `.hex` in the flash, from boot2, as the bootrom enters it; its firmware is
+  built first when it is not, or out of date. Only the bootrom is read, no Python firmware. The `.hex` is checked as
+  Program checks it. Its pins, UARTs, SPI and I²C masters and ADC are the MicroPython Pico's; an instruction's cycles are
+  `clk_sys`'s as the program sets it (125 MHz by Silinx's `SystemInit`). A UART's TX FIFO fills (32 bytes, 1 without
+  FIFOs): a program that waits for room or for the last bit waits as on the board, its TX interrupt is raised at half the
+  FIFO, and a byte written with it full is lost, a warning once a UART. It has **no USB serial port**, so no console of its
+  own: its `printf` is on UART0 (GP0, GP1, 115200 baud), read by a terminal or a device a cable joins there. A Pico W's
+  C has no Wi-Fi: Check Bench and the run refuse its MQTT link, with the reason.
+- **Not yet** (#9231's next phases): breakpoints, its variables in the waves and one function's Try it (the editor of its C has no
+  Try it button, the MCP's `try_it` says so), its `.uf2` written on the RPI-RP2 drive by Silinx, a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
 
 ### The ESP32
 
