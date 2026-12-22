@@ -16,6 +16,7 @@
 // Each jumper goes from a free hole of a pin's strip to one of the other pin's (a rail: the one on that pin's side of
 // the board, near its column). Isomorphic module.
 import { partDef, partPins, BB_ROWS, BB_RAILS } from './circuit-parts.js';
+import { supplyPinsOf } from './circuit-supply.js';
 import { addPart, addWire, pointOf, setPartProps } from './circuit-edit.js';
 
 const TOP = ['a', 'b', 'c', 'd', 'e'], BOT = ['f', 'g', 'h', 'i', 'j'], COLS = 63;
@@ -62,7 +63,7 @@ export function bench(m) {
     /** a pull-up or a pull-down in a pin's strip */
     pull(type, a) { return b.put(type, holeOf(pointOf(c, a))); },
     /** an IC's VCC and GND to the supply */
-    power(id) { for (const q of partDef(c.parts.find((p) => p.id === id).type).pins) if (q.dir === 'vcc' || q.dir === 'gnd') b.link(`${id}.${q.n}`, q.dir === 'vcc' ? '+' : '-'); },
+    power(id) { const { vcc, gnd } = supplyPinsOf(partDef(c.parts.find((p) => p.id === id).type)); for (const q of vcc) b.link(`${id}.${q.n}`, '+'); for (const q of gnd) b.link(`${id}.${q.n}`, '-'); },
     /** an LED in row i (its anode in column `col`, its cathode next to it, on −), driven by a pin */
     led(col, label, from) { const id = b.put('led', `i${col}`, { label }); b.link(from, `${id}.A`); b.link(`${id}.K`, '-'); return id; },
     switch: (col, label, props) => b.put('logic-switch', `a${col}`, { label, ...props }),
