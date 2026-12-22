@@ -1366,6 +1366,14 @@ keeps its row, disabled, its tip why. One device alone on its bench keeps under 
 Build Plan and Connected Boards: its board's own Try it, Simulate Node, Build and Program run the whole project with its
 bench.
 
+**Try it an HDL module** (#9243, #7785, `core/hdl-try.js`, `web/js/try-hdl.js`): the code editor of a VHDL or Verilog
+source has **Try it**, which saves the sources and opens a module's RTL schematic with Try it on, as **View RTL
+Schematic** then its Try it. The module is the one the cursor is in, else the one named as the file, else the file's last.
+One that cannot be tried says why in the console, and nothing opens for a file with no module (`Try it: <file> has no
+module to try: a package, or a file with errors (Check Syntax says them)`) or for a test bench (`Try it: <module> is a test
+bench: it is run by Simulate`); a module whose schematic is drawn but cannot be simulated stays open, its errors in the
+console.
+
 **Try it a processor's routine** (#6577, #6541's phase 3a, `core/try-routine.js`, `web/js/try-routine-ui.js`): the code
 editor of an Arduino's `.asm` or a PIC24's `.s` / `.asm` has **Try it**, the green Try it panel under the code: a routine
 (the program's code labels), its input registers (an AVR's r0..r31, a PIC24's W0..W14), **Call**. The program is

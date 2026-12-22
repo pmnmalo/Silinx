@@ -9,3 +9,8 @@ import { h } from './ui.js';
  *  #7288; an Arduino's is avr-gcc's, which Silinx's assemblers do not read, #6769). */
 export const tryButton = (d, el, path, cpu) => (!/\.(asm|s|ino|c|cpp|py)$/i.test(path) || (/\.S$/.test(path) && cpu !== 'msp430' && cpu !== 'stm32') ? null : h('button', { class: 'btn try-routine-btn', style: { minWidth: '0' }, title: 'Try it: call a routine or a function of this program, see what it did',
   onclick: e => { const b = e.currentTarget; import('./try-routine-ui.js').then(m => m.toggleTryRoutine(d, el, path, b)); } }, 'Try it'));
+
+/** The Try it button of an HDL source's editor (#9243; `line()`: its cursor's line): its module's RTL schematic opened with
+ *  Try it on (web/js/try-hdl.js, loaded on its first click). */
+export const tryHdlButton = (path, line) => h('button', { class: 'btn try-hdl-btn', style: { minWidth: '0' }, title: 'Try it: open the RTL schematic of the module at the cursor and try it, its inputs set by hand',
+  onclick: () => import('./try-hdl.js').then(m => m.tryHdl(path, line())) }, 'Try it');

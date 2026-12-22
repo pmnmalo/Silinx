@@ -83,7 +83,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 ## Drawings
 
 - **RTL schematics**: the design drawn in the schematic editor, read-only, with sub-instances you
-  push into with a double-click.
+  push into with a double-click. **Try it**, in the code editor of a VHDL or Verilog source, opens the RTL schematic of the
+  module at the cursor with Try it on: its inputs set by hand, its values on the wires (#9243).
 - **Schematic editor** (ISE Schematic Editor style): gates, muxes, adders/comparators, counters,
   flip-flops and registers, bus slices/joins, constants, I/O markers and any project module as a
   symbol (symbols and I/O markers rotated and mirrored: Ctrl+R / Ctrl+M); wires, buses and net

@@ -95,7 +95,8 @@ answer here.
   the console's. No hint in a side panel or a box either (#8955): the sheet's Properties say nothing more when nothing is
   selected, and Try it's bus value box says what it takes in its field's tip.
 - **Try it** (#3924, #4067, #5194, #8138): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is
-  the project's test bench, the Design pane's), in every drawing editor; a processor's program by its editor's Try it.
+  the project's test bench, the Design pane's), in every drawing editor; a processor's program by its editor's Try it; an HDL module by the code editor's too, which
+  opens its RTL schematic with Try it on (#9243), the panel that schematic's, none under the code.
   Its panel has one shape and one behaviour in every editor and viewer that has it (the schematic, the circuit and the
   bench, the state diagram, the ASM chart, the Petri net, the part, a register map (#8654), a processor's program: `web/js/try-panel.js`,
   `web/css/try-panel.css`; `test/ui/try-panel.test.js`), the maintainer's rules (2026-12-12):
