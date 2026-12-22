@@ -11,8 +11,7 @@ import { cToHdl } from '../core/c-hdl.js';
 import { noCC, rng, values, against, COMB } from './c-helpers.js';
 
 /** A flow of only the division's methods over a graph of its own. */
-function flow() {
-  const g = new Graph();
+function flow(g = new Graph()) {
   return Object.assign({
     g,
     v: (id, t) => ({ id, t }),
@@ -122,4 +121,20 @@ test('#1656 the generated VHDL and Verilog of divisions by constants and by vari
     assert.equal(gen.sequential, false, `${lang}: combinational`);
     assert.doesNotMatch(gen.hdl, lang === 'vhdl' ? /\s\/\s|\bmod\b|\brem\b/ : /\s[/%]\s/, `${lang}: no division operator`);
   }
+});
+
+test('#9380 a negative constant divided by a variable, / and %: the sign the graph\'s first node (a constant\'s, its id 0), 32 and 64 bits, signed and unsigned divisors, beside a variable dividend: the compiled C\'s results; no warnings', { skip: noCC }, () => {
+  const src = (e) => `int f(int a, int b) {\n  int d = (b == 0 || b == -1) ? 7 : b;\n  return ${e};\n}`;
+  for (const e of ['-100 / d', '-100 % d', '-100 / -d + -7 % (d | 1)', '(-2147483647 - 1) / d', '(short)-300 / (short)(d | 1)', '(int)(-100000000000LL / d) + (int)(-100000000000LL % d)',
+    '(int)(-100 / (unsigned)d)', '(int)(-100LL % (unsigned)d)', '100 / d', 'a / d + a % d - 100 / d']) {
+    against(src(e), 'f', { ins: [{ name: 'a', w: 32, s: true }, { name: 'b', w: 32, s: true }], ret: { w: 32, s: true }, n: 24, seed: 9380 });
+    for (const lang of ['vhdl', 'verilog']) assert.deepEqual(cToHdl(src(e), { file: 'f.c', lang, clock: COMB }).diagnostics, [], `${lang}, ${e}: no errors and no warnings`);
+  }
+  // (-100 / 7 is -14, -100 % 7 is -2: by hand)
+  const g = new Graph();
+  g.const(1, { w: 1, s: false });   // (the flow's constant true, its node 0)
+  const f = flow(g);
+  const t = { w: 32, s: true }, k = f.v(f.g.const(-100n, t), t), b = input(f, 'b', t);
+  assert.equal(evaluate(f.g, f.divVar('/', k, b, t).id, { b: 7n }), -14n);
+  assert.equal(evaluate(f.g, f.divVar('%', k, b, t).id, { b: 7n }), -2n);
 });

@@ -124,12 +124,11 @@ export class Flow {
     return this.v(i.id, t);
   }
 
-  /** The condition under which a statement reached when `base` holds runs: not after a return, a break or a
-   *  continue of its loop. */
+  /** The condition under which a statement reached when `base` holds runs: not after a return, nor a break or a
+   *  continue of any loop or switch it is in (a switch or a loop after a continue too, not the innermost alone). */
   guard(base) {
     let g = this.and(base, this.not(this.frame.returned));
-    const l = this.frame.loops.at(-1);
-    if (l) g = this.and(g, this.not(this.or(l.brk, l.cont)));
+    for (const l of this.frame.loops) g = this.and(g, this.not(this.or(l.brk, l.cont)));
     return g;
   }
   lookup(name, loc) {
@@ -210,8 +209,8 @@ export class Flow {
         const l = this.frame.loops.at(-1);
         if (!l) this.error(s.loc, `'${s.kind}' outside a loop or a switch`);
         if (s.kind === 'continue' && l.isSwitch) {
-          // (a continue in a switch is its loop's)
-          const outer = this.frame.loops.at(-2);
+          // (a continue in a switch is its loop's, whatever the switches it is in)
+          const outer = this.frame.loops.findLast((x) => !x.isSwitch);
           if (!outer) this.error(s.loc, "'continue' outside a loop");
           outer.cont = this.or(outer.cont, g);
           l.brk = this.or(l.brk, g);
