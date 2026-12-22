@@ -17,6 +17,8 @@
 //   exts   a source type's file's end of its own ({ assembly: '.s' })
 //   views  the views a drawing shows beside it: { gates (its gate-level schematic), hdl }; none: its program only
 //   text   the kind of device in a sentence
+//   builds  what makes its devices' image (BUILDS' ids), a microcontroller's in its architecture's row, as the next
+//   programmers  what programs them (PROGRAMMERS' ids), the first its default
 //   subs   its sub-classes, by their ids
 // (the co-design devices a class of their own, not an FPGA with a field, the maintainer's, 2026-12-08: on the bench an FPGA
 // node, its fabric, with its processing system beside it, core/zynq-ps.js; the DE1-SoC's and the DE10-Nano's Cyclone V an
@@ -40,7 +42,7 @@ const FPGA = {
   // inside an FPGA's design; ps: a Zynq board's PS program, #4686)
   sources: ['boolean', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'clock_manager', 'block_memory', 'xadc', 'test_bench', 'mem', 'lab', 'c', 'cpp', 'ps', 'package'],
   imports: [...HDL, 'constraints', ...HLS, DRAWING],
-  views: HARDWARE, text: 'an FPGA',
+  views: HARDWARE, text: 'an FPGA', builds: ['silinx'], programmers: ['jtag'],
 };
 
 /** The device classes, by their ids. */
@@ -54,22 +56,22 @@ export const DEVICE_CLASSES = {
     name: 'Microcontroller', node: 'mcu', langs: ['c', 'cpp', 'micropython'],
     subs: {
       // (imports: what arduino-cli compiles of a sketch's folder, core/avr-compile.js firmwareSources, #6094)
-      avr: { text: 'an AVR (Arduino)', langs: ['c', 'cpp'], sources: ['sketch', 'c_source', 'cpp_source', 'assembly', ...CPU_DRAWINGS],
+      avr: { text: 'an AVR (Arduino)', langs: ['c', 'cpp'], builds: ['avr-gcc', 'arduino-cli', 'avr-asm'], programmers: ['avrdude'], sources: ['sketch', 'c_source', 'cpp_source', 'assembly', ...CPU_DRAWINGS],
         imports: ['.ino', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.S', '.asm', '.hex', DRAWING] },
       // (its C too, #9231: a node whose language is C, its Build's; CircuitPython's drive's files too, core/bench-run.js: its
       // settings.toml, #6095)
-      rp2040: { text: 'an RP2040 (Pico)', langs: ['micropython', 'c'], sources: ['python', 'c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
+      rp2040: { text: 'an RP2040 (Pico)', builds: ['rp2040'], programmers: ['repl', 'circuitpy', 'uf2'], langs: ['micropython', 'c'], sources: ['python', 'c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
         imports: [...PY, ...GCC, DRAWING], exts: GNU_ASM },
-      esp32: { text: 'an ESP32', langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
-      rp2350: { text: 'an RP2350 (Pico 2)', langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
+      esp32: { text: 'an ESP32', builds: [], programmers: ['repl'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
+      rp2350: { text: 'an RP2350 (Pico 2)', builds: [], programmers: ['repl', 'circuitpy'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
       // (its program alone, #6646: a drawing's generated MicroPython is the ESP32's or the Pico's machine, not microbit's)
-      nrf52: { text: 'an nRF52 (micro:bit)', langs: ['micropython'], sources: ['python'], imports: ['.py', '.txt', '.csv'] },
+      nrf52: { text: 'an nRF52 (micro:bit)', builds: ['microbit-hex'], programmers: ['microbit'], langs: ['micropython'], sources: ['python'], imports: ['.py', '.txt', '.csv'] },
       // (XC16's C and headers, xc16-as's assembly, .s: Compile Firmware builds them, #5482; its drawings' C, #5552; #6093)
-      pic24: { text: 'a PIC24', langs: ['c'], sources: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
+      pic24: { text: 'a PIC24', builds: ['pic24-asm', 'xc16'], programmers: ['pickit'], langs: ['c'], sources: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
         imports: ['.c', '.h', '.s', '.asm', '.hex', DRAWING], exts: GNU_ASM },
       // (an STM32 board's C, its headers and its GNU assembly, #6647, an MSP430 LaunchPad's, #6648: their Build's; their drawings' C, #7842)
-      stm32: { text: 'an STM32', langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
-      msp430: { text: 'an MSP430 (LaunchPad)', langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
+      stm32: { text: 'an STM32', builds: ['stm32'], programmers: ['stlink'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
+      msp430: { text: 'an MSP430 (LaunchPad)', builds: ['msp430'], programmers: ['mspdebug'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
     },
   },
   // (its processing system's program is C, its fabric's sources the base language: core/zynq-ps.js)
@@ -98,3 +100,36 @@ export const PLACES = {
   library: { text: 'the Library', sources: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package'],
     imports: [...HDL, DRAWING], views: HARDWARE },
 };
+
+/** What makes a device's image, by its id (a build plan's `build`, core/bench-plan.js): `said`, as the console says it;
+ *  `firmware`: a microcontroller's firmware, made before it runs when it is out of date (#7787). */
+export const BUILDS = {
+  silinx: { said: 'built by the Silinx toolchain' },
+  'avr-gcc': { said: 'compiled by Silinx\'s avr-gcc', firmware: true },
+  'arduino-cli': { said: 'compiled by arduino-cli', firmware: true },
+  'avr-asm': { said: 'assembled by Silinx\'s AVR assembler', firmware: true },
+  xc16: { said: 'compiled by XC16', firmware: true },
+  'pic24-asm': { said: 'assembled by silinx-pic24\'s assembler', firmware: true },
+  stm32: { said: 'compiled by arm-none-eabi-gcc (in the browser, clang)', firmware: true },
+  msp430: { said: 'compiled by Silinx\'s msp430-elf-gcc', firmware: true },
+  rp2040: { said: 'compiled by Silinx\'s clang', firmware: true },
+  'microbit-hex': { said: 'made of its program and MicroPython\'s firmware' },
+};
+
+/** What programs a device, by its id (a build plan's `programmer`): `said`, as the console says it;
+ *  `tool`, what does it, as a failed step names it; `port`: it reaches its board by its serial port, not by its serial
+ *  number (avrdude, a MicroPython board's raw REPL, #8945). */
+export const PROGRAMMERS = {
+  jtag: { said: 'over JTAG', tool: 'the board\'s JTAG programmer' },
+  avrdude: { said: 'by avrdude (arduino-cli upload)', tool: 'arduino-cli upload', port: true },
+  pickit: { said: 'by a PICkit (MPLAB IPE)', tool: 'MPLAB IPE (ipecmd)' },
+  repl: { said: 'over its raw REPL', tool: 'its raw REPL (arduino-cli monitor)', port: true },
+  circuitpy: { said: 'onto its CIRCUITPY drive', tool: 'a copy to CIRCUITPY' },
+  microbit: { said: 'onto its MICROBIT drive', tool: 'a copy to MICROBIT' },
+  stlink: { said: 'by an ST-Link (SWD)', tool: 'OpenOCD (ST-Link)' },
+  mspdebug: { said: 'by its eZ-FET (Spy-Bi-Wire)', tool: 'mspdebug or MSP430Flasher (eZ-FET)' },
+  uf2: { said: 'by its .uf2, copied by hand to its RPI-RP2 drive', tool: 'its .uf2' },
+};
+
+/** The programmer of the boards of the architecture `arch`, its default; null: none. */
+export const archProgrammer = (arch) => (classOf(arch) === 'mcu' ? DEVICE_CLASSES.mcu.subs[arch].programmers[0] : null);
