@@ -1,8 +1,8 @@
 // A push button of the Board Emulator held down as long as a real press (#3109, core/emulate-press.js): pressEnd's
 // board time at every speed, pressHolds' releases held back, let go and flushed; and the clock example on the
 // compiled engine, run as the emulator runs it slower than real time: a short click is taken by its 20 ms debouncer
-// once held, missed when let go at once (the old emulator); at most a second of the user's time at the rate the board
-// runs (#5849): the event-driven engine's button let go within a second, not after 5,000,000 cycles.
+// once held, missed when let go at once (the old emulator); at most a second of the user's time (#5849), counted as the
+// board runs (#9207): the event-driven engine's button let go within a second, not after 5,000,000 cycles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRESS_MS, HOLD_MAX_MS, pressEnd, pressHolds } from '../core/emulate-press.js';
@@ -31,22 +31,62 @@ test('pressEnd: 100 ms of the board\'s time at real speed and Max speed, of the 
   assert.equal(pressEnd({ from: 0, speed: 'real', period: 83333 }), 1200005 * 83333);   // 12 MHz (iCEBreaker): 1,200,005 cycles
 });
 
-test('#5849 pressEnd: at most a second of the user\'s time at the rate the board runs, the board\'s 100 ms when it runs faster, unknown rate as before', () => {
+// a button clicked at board time 0 on a board run 16 ms of the user's time a frame, `rate(ms)` cycles a second at the
+// user's time ms: when it is let go, { ms (the user's time), cycles (the board's) }
+function clicked(rate, speed = 'real') {
+  const holds = pressHolds();
+  let now = 0, ms = 0, gone = null;
+  holds.press('btn', { now });
+  holds.release('btn', { until: (from) => pressEnd({ from, speed, period: P }), now, max: HOLD_MAX_MS, least: P, go: () => { gone = { ms, cycles: now / P }; } });
+  while (!gone && ms < 60000) { now += Math.round(rate(ms) * 0.016) * P; ms += 16; holds.tick(now, { ms: 16 }); }
+  return gone;
+}
+
+test('#5849 pressHolds: at most a second of the user\'s time as the board runs, the board\'s 100 ms when it runs faster; at least a clock cycle', () => {
   assert.equal(HOLD_MAX_MS, 1000);
-  // the event-driven engine at Max speed, 70,000 cycles a second: 70,000 cycles, not 5,000,000
-  assert.equal(pressEnd({ from: 0, speed: 'max', period: P, rate: 70000 }), 70000 * P);
-  assert.equal(pressEnd({ from: 5 * P, speed: 'real', period: P, rate: 160000 }), 160005 * P);
-  // the compiled engine at half of real time (#3109's case): 25,000,000 cycles a second, the board's 100 ms kept
-  assert.equal(pressEnd({ from: 0, speed: 'real', period: P, rate: 25e6 }), 100e9);
-  // faster than real time (Max speed): the board's 100 ms
-  assert.equal(pressEnd({ from: 0, speed: 'max', period: P, rate: 200e6 }), 100e9);
+  // the event-driven engine at Max speed, 70,000 cycles a second: about 70,000 cycles, not 5,000,000
+  assert.deepEqual(clicked(() => 70000, 'max'), { ms: 1008, cycles: 63 * 1120 });
+  // the compiled engine at half of real time (#3109's case), 25,000,000 cycles a second: the board's 100 ms kept
+  assert.deepEqual(clicked(() => 25e6), { ms: 208, cycles: 13 * 400000 });
   // a set speed the engine keeps up with: its 100 ms; one it cannot: a second of what it runs
-  assert.equal(pressEnd({ from: 0, speed: 1e4, period: P, rate: 1e4 }), 1000 * P);
-  assert.equal(pressEnd({ from: 0, speed: 1e5, period: P, rate: 3000 }), 3000 * P);
-  // the rate not known (0, none): as before; a crawl: one cycle at least
-  assert.equal(pressEnd({ from: 0, speed: 'max', period: P, rate: 0 }), 100e9);
-  assert.equal(pressEnd({ from: 0, speed: 'max', period: P }), 100e9);
-  assert.equal(pressEnd({ from: 0, speed: 'max', period: P, rate: 0.2 }), P);
+  assert.equal(clicked(() => 1e4, 1e4).cycles, 7 * 160);
+  assert.deepEqual(clicked(() => 3000, 1e5), { ms: 1008, cycles: 63 * 48 });
+  // a crawl: not before the design had a clock cycle with it, however long that takes
+  assert.deepEqual(clicked((ms) => (ms < 3000 ? 0 : 1000)), { ms: 3024, cycles: 16 });
+});
+
+test('#9207 regression pressHolds: a click made as a run starts, its rate measured many times too low then, held the second it may be, not a second\'s cycles at that rate', () => {
+  // (the uart-fpga-pic24 example on an engine ten times slower: 0.003 of real time in its first half second, 0.06 once
+  // warm; at the first rate, a second's cycles are 3 ms of the board's time, its debouncer needs 20)
+  const r = clicked((ms) => (ms < 400 ? 0.003 : 0.06) * 50e6);
+  assert.equal(r.ms, 1008);
+  assert.ok(r.cycles >= 20e-3 * 50e6, `taken by a 20 ms debouncer (${r.cycles} cycles)`);
+});
+
+test('#9207 pressHolds: the user\'s time counts only while the board runs (a click while paused is kept until it did), from the press, let go or not', () => {
+  const holds = pressHolds(), gone = [];
+  const until = (from) => from + 5e6 * P, opts = { until, max: 1000, least: P };
+  // paused: no time told, nor a board's: kept
+  holds.press('a', { now: 100 * P });
+  holds.release('a', { ...opts, now: 100 * P, go: () => gone.push('a') });
+  holds.tick(100 * P); holds.tick(100 * P);
+  assert.deepEqual([gone, holds.size], [[], 1]);
+  holds.tick(200 * P, { ms: 999 });
+  assert.deepEqual(gone, []);
+  holds.tick(300 * P, { ms: 1 });
+  assert.deepEqual([gone, holds.size], [['a'], 0]);
+  // held down a second by the user: let go at once
+  holds.press('b', { now: 300 * P });
+  holds.tick(400 * P, { ms: 1000 });
+  holds.release('b', { ...opts, now: 400 * P, go: () => gone.push('b') });
+  assert.deepEqual([gone, holds.size], [['a', 'b'], 0]);
+  // pressed with a run in flight: counted once it is over
+  holds.press('c', { now: 400 * P, busy: true });
+  holds.release('c', { ...opts, now: 400 * P, go: () => gone.push('c') });
+  holds.tick(500 * P, { ms: 5000 });
+  assert.equal(holds.size, 1);
+  holds.tick(600 * P, { ms: 1000 });
+  assert.deepEqual([gone, holds.size], [['a', 'b', 'c'], 0]);
 });
 
 test('#5849 the event-driven engine at Max speed: BTN0 clicked and let go is back at 0 within a second of the user\'s time, the design seeing it', () => {
@@ -57,29 +97,29 @@ architecture rtl of b is begin
 end rtl;`;
   const d = elaborate(compile([{ path: 'b.vhd', lang: 'vhdl', text: SRC }]), 'b');
   const port = (n) => d.top.ports.find((p) => p.name === n).sig;
-  // the emulator's frames: 60 a second, the engine at 60,000 cycles a second (1,000 a frame)
-  const RATE = 60000, FRAME = RATE / 60;
+  // the emulator's frames: 50 a second, the engine at 60,000 cycles a second (1,200 a frame)
+  const RATE = 60000, FRAME = RATE / 50;
   const run = (old) => {
     const sim = new Simulator(d), holds = pressHolds();
     sim.addClock(port('clk'), { period: P });
     let btn = '0000';
     const set = (on) => { btn = on ? '0001' : '0000'; sim.force(port('btn'), V.fromInt(on ? 1 : 0, 4)); };
-    const frame = () => { sim.run(sim.now + FRAME * P); holds.tick(sim.now); };
+    const frame = () => { sim.run(sim.now + FRAME * P); holds.tick(sim.now, { ms: 20 }); };
     set(false); frame();
-    // a click of a frame (16 ms), let go
+    // a click of a frame (20 ms), let go
     holds.press('btn0', { now: sim.now });
     set(true); frame();
     assert.equal(V.toBin(port('led').val), '0001', 'the press seen');
-    holds.release('btn0', { until: (from) => pressEnd({ from, speed: 'max', period: P, rate: old ? 0 : RATE }), now: sim.now, go: () => set(false) });
+    holds.release('btn0', { until: (from) => pressEnd({ from, speed: 'max', period: P }), ...(old ? {} : { max: HOLD_MAX_MS, least: P }), now: sim.now, go: () => set(false) });
     let frames = 0;
-    while (btn !== '0000' && frames < 600) { frame(); frames++; }   // (up to 10 s of the user's time)
+    while (btn !== '0000' && frames < 500) { frame(); frames++; }   // (up to 10 s of the user's time)
     frame();
     return { frames, btn, led: V.toBin(port('led').val) };
   };
-  // let go after a second of the user's time (60 frames, the press's own frame counted), the design's LED0 off
-  assert.deepEqual(run(false), { frames: 59, btn: '0000', led: '0000' });
+  // let go after a second of the user's time (50 frames, the press's own frame counted), the design's LED0 off
+  assert.deepEqual(run(false), { frames: 49, btn: '0000', led: '0000' });
   // the old hold: 5,000,000 cycles, more than 80 s at this rate: still down after 10 s
-  assert.deepEqual(run(true), { frames: 600, btn: '0001', led: '0001' });
+  assert.deepEqual(run(true), { frames: 500, btn: '0001', led: '0001' });
 });
 
 test('pressHolds: a release held back until the board\'s time is at it, at once when it is, or goes back (a power cycle); a new press drops it; flush lets all go', () => {

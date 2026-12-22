@@ -3,8 +3,10 @@
 // a million cycles at 50 MHz), and the emulator, slower than real time (the event-driven engine much slower),
 // let a short click go after far fewer cycles. A button let go is released once the design has seen it for
 // PRESS_MS of the board's time (at the chosen speed, at least one clock cycle); a longer press at once. Never longer
-// than HOLD_MAX_MS of the user's time at the rate the board runs (#5849): the event-driven engine, at some 50,000
-// to 160,000 cycles a second, took 30 to 100 seconds for a press's 5,000,000 cycles, the button seen stuck.
+// than HOLD_MAX_MS of the user's time while the board runs (#5849): the event-driven engine, at some 50,000
+// to 160,000 cycles a second, took 30 to 100 seconds for a press's 5,000,000 cycles, the button seen stuck. That time is
+// counted as it passes (#9207), not foreseen from the rate measured at the click: just after a run starts it is measured
+// many times too low, and a click then was let go too soon for a debouncer.
 //
 // Isomorphic ES module (browser + Node), no DOM.
 
@@ -17,12 +19,10 @@ export const HOLD_MAX_MS = 1000;
 /**
  * The board's time (ps) at which a button pressed at `from` (ps) may be released: PRESS_MS later at the
  * board's real speed (speed 'real' or 'max': the board's own time), PRESS_MS of the user's time at a set
- * speed (`speed` cycles a second); at most HOLD_MAX_MS of the user's time at the rate the board runs (`rate`,
- * cycles a second, measured; unknown: 0 or none), never less than one clock cycle (`period`, ps).
+ * speed (`speed` cycles a second), never less than one clock cycle (`period`, ps).
  */
-export function pressEnd({ from, speed, period, rate = 0 }) {
-  let cycles = typeof speed === 'number' ? speed * PRESS_MS / 1000 : PRESS_MS * 1e9 / period;
-  if (rate > 0) cycles = Math.min(cycles, rate * HOLD_MAX_MS / 1000);
+export function pressEnd({ from, speed, period }) {
+  const cycles = typeof speed === 'number' ? speed * PRESS_MS / 1000 : PRESS_MS * 1e9 / period;
   return from + Math.max(1, Math.ceil(cycles)) * period;
 }
 
@@ -37,34 +37,42 @@ export function pressEnd({ from, speed, period, rate = 0 }) {
  * know yet. press(key, { now, busy }) says when the press reaches the design: `now`, or (busy) the board's time when
  * the run in flight is over, the first tick(now, { settled: true }) after it; release(key, { until: from => …, … })
  * then counts from there.
+ *
+ * release(key, { …, max, least }): let go also once the board ran `max` ms of the user's time with the button down
+ * (HOLD_MAX_MS; none by default) and `least` ps of its own (a clock cycle). tick(now, { ms }): the user's time since the
+ * last tick, the board running (paused, none).
  */
 export function pressHolds() {
-  const held = new Map(), starts = new Map();
+  const held = new Map(), starts = new Map();   // (starts: key -> { from: the board's time, null not known yet; ran: ms })
+  const over = (r, now) => now >= r.until || (r.ran >= r.max && now > r.start && now >= r.start + r.least);
   return {
     press(key, { now, busy = false } = {}) {
       held.delete(key);
       if (now === undefined) starts.delete(key);
-      else starts.set(key, busy ? null : now);
+      else starts.set(key, { from: busy ? null : now, ran: 0 });
     },
-    release(key, { until, now, go }) {
+    release(key, { until, now, go, max = Infinity, least = 0 }) {
       held.delete(key);
+      let start = now, ran = 0;
       if (typeof until === 'function') {
-        const from = starts.has(key) ? starts.get(key) : now;
+        const s = starts.get(key) ?? { from: now, ran: 0 };
         starts.delete(key);
         // (pressed during a run in flight, not settled since: the press's start, and so its end, not known yet)
-        if (from === null) { held.set(key, { from: now, end: until, go }); return; }
-        until = until(from);
+        if (s.from === null) { held.set(key, { from: now, end: until, go, max, least, ran: 0 }); return; }
+        ({ from: start, ran } = s);
+        until = until(start);
       }
-      if (now >= until) go();
-      else held.set(key, { from: now, until, go });
+      const r = { from: now, start, until, go, max, least, ran };
+      if (over(r, now)) go();
+      else held.set(key, r);
     },
-    tick(now, { settled = true } = {}) {
-      if (settled) for (const [key, at] of starts) if (at === null) starts.set(key, now);
+    tick(now, { settled = true, ms = 0 } = {}) {
+      for (const s of starts.values()) { if (s.from !== null) s.ran += ms; else if (settled) s.from = now; }
       for (const [key, r] of [...held]) {
         // (the board's time gone back, a power cycle: let go at once, even with the run in flight not in yet, #4437)
         if (now < r.from) { held.delete(key); r.go(); continue; }
-        if (r.end) { if (!settled) continue; r.until = r.end(now); delete r.end; }
-        if (now >= r.until) { held.delete(key); r.go(); }
+        if (r.end) { if (!settled) continue; r.start = now; r.until = r.end(now); delete r.end; } else r.ran += ms;
+        if (over(r, now)) { held.delete(key); r.go(); }
       }
     },
     flush() {

@@ -3764,8 +3764,9 @@ its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Plac
 **Its run** (#5212, `web/js/bench-emu-view.js`): the bench's Try it's, on the bench's own drawing (#7785, #8372; a
 document of its own, `sysemu:<file>`, before #8372 phase 6, its boards mounted apart from the bench, the Board Emulator's
 parts, `mountBoardParts`). An FPGA board's button is held down until the design saw a real press (`pressHolds`), at most a
-second of the user's time at the rate the board runs, measured (#5849, #8134: on the event-driven engine 100 ms of the
-board's time is a minute or more). The terminals are in the Try it panel. The run follows real time, a run going
+second of the user's time while the board runs, counted as it passes (#5849, #8134, #9207: on the event-driven engine
+100 ms of the board's time is a minute or more; not foreseen from the rate measured at the click, many times too low just
+after a run starts). The terminals are in the Try it panel. The run follows real time, a run going
 as far as the last one's pace allows in about 50 ms of its engine's own time, as its worker measures it (at least 10 µs,
 at most 50 ms of the board's: a press seen at once on the event-driven engine too, #8134; a run's round trip, its
 messages, its boards' state and VGA frame and the page's thread, the same at any length, left out, #8502), and stopped

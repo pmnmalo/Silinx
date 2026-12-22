@@ -1,7 +1,7 @@
 // UI: Try it's push buttons on the event-driven engine by a finger on a phone (#5849; #8051 phase 6b: the Board Emulator's
 // test moved to Try it; the bench's Try it since #8372: a finger on the board's drawing, the old view's strip of buttons
 // gone with it): a button tapped and let go, or its touch cancelled, is held down, drawn pressed, as a real press (#3109)
-// but never longer than a second of the user's time at the rate the board runs (core/emulate-press.js pressEnd's rate).
+// but never longer than a second of the user's time while the board runs (core/emulate-press.js pressHolds' max).
 // (By the mouse, on the boards of every family: test/ui/try-buttons-event.test.js.) No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
