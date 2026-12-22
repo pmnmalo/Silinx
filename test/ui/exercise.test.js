@@ -196,7 +196,7 @@ uiTest('#3192 New Exercise: a project with no exercise gets one of its top, its 
   await page.openProject('fresh');
   await page.menu('Project', 'Exercise…');
   await page.waitDialog('Exercise');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .ex-list').textContent), /This project has no exercise\. A new one is made from its top module\./);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .ex-list').textContent), /This project has no exercise\. A new one is made from its top module, or its Arduino's program\./);
   await page.dialogButton('New Exercise');
   await page.waitFor((d) => window.Silinx.active?.id === 'exercise:counter4.exercise.json' && document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the new exercise' });
   const ex = JSON.parse(await readWs(env, 'fresh', 'counter4.exercise.json'));
