@@ -20,6 +20,8 @@ const HDL_BADGES = new Set(['VHDL-93', 'VHDL-2008', 'Verilog', 'SystemVerilog'])
  *  SystemVerilog for a .sv file (#8034). */
 export const hdlBadge = (lang, file = null) => (lang === 'verilog' ? (/\.sv$/i.test(file ?? '') ? 'SystemVerilog' : 'Verilog')
   : `VHDL-${fileStandard(S.project, file, designState.hdlToSch?.[file] ?? null, file ? pathDeviceLanguage(S.project, shownDevices(), file) : null)}`);
+/** `sources` with the VHDL-2008 ones marked (#9742), as their badges say: what the design checks take. */
+export const withBadgeStandards = sources => sources.map(s => (s.lang === 'vhdl' && hdlBadge('vhdl', s.path) === 'VHDL-2008' ? { ...s, vhdl2008: true } : s));
 /** Whether a badge's text is an HDL language's (VHDL-93, VHDL-2008, Verilog, SystemVerilog). */
 export const isHdlBadge = text => HDL_BADGES.has(text);
 /** A module's language after its name (" (VHDL)"). */

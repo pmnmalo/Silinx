@@ -21,6 +21,7 @@ import { PROCESSES } from '/core/labs-check.js';
 import { PROGRESS_FILE, checkLines, checkStep, labFileLines, labProgress, listLabs, localize, nextOpen, parseLab, parseProgress, progressText, recordTry } from '/core/labs.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
+import { withBadgeStandards } from './design-only.js';
 import { procState } from './state-proc.js';
 
 export const STEPS_KEY = 'silinx.narrow.labsteps';   // (the Steps panel shown on a narrow screen)
@@ -34,8 +35,8 @@ function projectIo(name) {
     project: pj,
     files: async () => (await pj()).fileTree || [],
     read: rel => api.readFile(name, rel),
-    sources: async sim => [...(await api.sources(name)).filter(s => !s.missing && !s.view), ...(designState.viewSources || [])]
-      .filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role || 'design', sim)),
+    sources: async sim => withBadgeStandards([...(await api.sources(name)).filter(s => !s.missing && !s.view), ...(designState.viewSources || [])]
+      .filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role || 'design', sim))),
     // the last run's reports, current while the Processes pane marks none of its steps out of date or failed
     reports: async process => {
       const r = await api.reports(name).catch(() => null);

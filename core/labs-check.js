@@ -65,7 +65,7 @@ async function elaborateView(io, { top, sim }) {
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   let design = null, extra = [];
   try { design = elaborate(lib, mod); } catch (e) { extra = [{ severity: 'error', file: srcs[0]?.path || '', line: 1, message: e.message }]; }
-  if (design?.top) { try { extra = designChecks(lib, design, { lint: true }); } catch { /* no checks */ } }
+  if (design?.top) { try { extra = designChecks(lib, design, { lint: true, sources: srcs }); } catch { /* no checks */ } }
   const seen = new Set();
   const diags = [...lib.errors, ...(design?.diags || []), ...extra].filter(d => { const k = `${d.file}:${d.line}:${d.message}`; if (seen.has(k)) return false; seen.add(k); return true; });
   return { lib, design: design?.top ? design : null, top: mod, diags, srcs };

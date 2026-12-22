@@ -227,6 +227,16 @@ export async function cpuRefusal(name, rel) {
   return at ? cpuDrawingRefusal(rel, at.lang) : null;
 }
 
+// the sources with their VHDL standards (#9742: core/preferred-language.js withStandards), a generated file's its drawing's
+async function standardsIn(name, project, sources) {
+  const [{ withStandards }, { devicesOf }] = await Promise.all([import('../core/preferred-language.js'), import('./drawing-sync.js')]);
+  const drawingOf = {};
+  for (const d of Object.keys(project.sourceLanguage || {})) {
+    try { const g = JSON.parse(await P.readFile(name, d)).generatedFile; if (typeof g === 'string') drawingOf[g] = d; } catch { /* not a drawing */ }
+  }
+  return withStandards(project, sources, { devices: await devicesOf(P, name, project).catch(() => null), drawingOf });
+}
+
 // the HDL of a view (the project's sources of that view and the HDL of its drawings), as the
 // application's Check Syntax and simulation take it; sim: the simulation view (failed: the C sources whose HDL cannot be
 // made, viewHdl's results, added to it, #2995); top: a run of that top's, UVM's library only when its hierarchy uses it (#9117);
@@ -248,7 +258,7 @@ export async function viewSourcesOf(name, project, sim, failed = null, { top = n
   drawn = drawn.filter(v => v.text && !(failed && broken(v)));
   // (Accellera's UVM library before them, when one uses it, #8665: server/uvm-lib.js keeps its tarball; a run of the top's,
   // when its hierarchy uses it, #9117)
-  const all = [...hdl, ...drawn.map(v => ({ path: v.path, lang: v.lang, text: v.text, role: 'design' }))];
+  const all = await standardsIn(name, project, [...hdl, ...drawn.map(v => ({ path: v.path, lang: v.lang, text: v.text, role: 'design' }))]);
   if (list) return all;
   const { withUvm } = await import('../core/uvm-lib.js');
   return withUvm(all, async () => (await import('./uvm-lib.js')).uvmLibraryFiles(), { top });
@@ -293,7 +303,7 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   const bbWarn = undeclaredBlackboxes(hls, cTexts).map(d => ({ ...d, tool: 'SilinxC' }));
   let design = null, extra = [];
   if (!cTop) { try { design = elaborate(lib, mod); } catch (e) { extra = [{ severity: 'error', file: srcs[0]?.path || '', line: 1, col: 1, message: e.message }]; } }
-  if (design) { try { extra = designChecks(lib, design, { lint }); } catch { /* no checks */ } }
+  if (design) { try { extra = designChecks(lib, design, { lint, sources: srcs }); } catch { /* no checks */ } }
   // (an HDL file its drawing cannot make again, #303: an error of the file, the drawing's errors in it, as Check Syntax's)
   const { staleDrawings } = await import('./drawing-sync.js');
   const inView = new Set(srcs.map(s => s.path));

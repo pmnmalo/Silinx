@@ -21,9 +21,10 @@ export function setLintEnabled(on) {
   try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* storage unavailable */ }
 }
 
-/** Design-check diagnostics of an elaborated design (nothing when it has errors). */
-export function designDiags(lib, design) {
-  try { return designChecks(lib, design, { lint: lintEnabled() }); } catch { return []; }
+/** Design-check diagnostics of an elaborated design (nothing when it has errors); sources: its sources, those in VHDL-2008
+ *  marked (#9742). */
+export function designDiags(lib, design, sources = []) {
+  try { return designChecks(lib, design, { lint: lintEnabled(), sources }); } catch { return []; }
 }
 
 const lang = () => (getLanguage() === 'pt' ? 'pt' : 'en');

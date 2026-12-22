@@ -119,6 +119,17 @@ uiTest('latch warning with its explanation in the Warnings tab and the editor to
   await checkSyntax(/Process "Check Syntax" failed \(1 error\(s\)/);
   await page.waitFor(() => document.querySelector('#console-tabs .tab[data-page=errors]').classList.contains('active'));
   assert.match(await page.eval(() => document.querySelector('#console-errors .diag').textContent), /^ERROR:HDLCompiler - "xc3s250e\/src\/top\.vhd" Line 13: Object <q> of mode OUT can not be read\./);
+  // (VHDL-2008 lets it be read, #9742: the file put in it, no error; back in the project's VHDL-93, the error again)
+  const setStandard = (id) => page.eval(async (x) => {
+    const { withFileChoice } = await import('/core/preferred-language.js'), { S } = await import('/js/app.js');
+    S.project = withFileChoice(S.project, 'xc3s250e/src/top.vhd', x);
+  }, id);
+  await setStandard('vhdl-2008');
+  await checkSyntax(/Process "Check Syntax" completed successfully with 2 warning\(s\)/);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag, #console-warnings .diag')].map((d) => /Line \d+: ([^▸]*)/.exec(d.textContent)[1].trim())),
+    ['q should be on the sensitivity list of the process', 'Unit <top> : the following signal(s) form a combinatorial loop: <q>.']);
+  await setStandard('');
+  await checkSyntax(/Process "Check Syntax" failed \(1 error\(s\)/);
   await page.click('#console-errors .diag .diag-more');
   assert.match(await page.eval(() => document.querySelector('#console-errors .diag-hint').textContent), /Explanation: 'q' is an output port \(mode out\)\. In VHDL-93[\s\S]*How to fix: Use an internal signal: declare 'signal q_reg/);
 });
