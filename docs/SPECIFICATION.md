@@ -2127,7 +2127,10 @@ including file's messages name the including file.
 - **Events** (#8814, IEEE 1800 15.5): a named event (`event e;`) is triggered by `-> e` and waited for by `@(e)`, as in
   Verilog; `e.triggered` is 1 from its trigger to the end of that time step, so `wait (e.triggered)` goes on whether it
   starts before or after the trigger in the same time step (the race `@(e)` has); `->> e` triggers it in the
-  nonblocking region, after the time step's blocking assignments. `->>` in a Verilog file (`.v`) is named a
+  nonblocking region, after the time step's blocking assignments. An `always` whose sensitivity list has a named event
+  waits for its first trigger, or for a change of one of the list's signals (`always @(e or s)`): it does not run at the
+  start of the simulation, as one of signals alone does (#9609); synthesis and the compiled simulator refuse it, by the
+  event's name. `->>` in a Verilog file (`.v`) is named a
   SystemVerilog construct. Errors: an event assigned another event or `null` (event variables are not supported),
   `->` or `.triggered` of what is not an event, and `wait_order`, refused by name.
 - **Mailboxes and semaphores** (#8814, IEEE 1800 15.3, 15.4): SystemVerilog's built-in classes, with handles as a
