@@ -2283,6 +2283,11 @@ including file's messages name the including file.
   2020.3.1, IEEE 1800.2-2020)"; the local server's tools read the one it keeps. Its files are not listed among the
   project's nor counted in a simulation's coverage; an edition that has no copy (a page opened from a file, with no
   site) says so: "Accellera's UVM library (…) is not in this edition: open the design with the local server".
+  The lists of a project's modules need no library (#9327, `core/uvm-outline.js` `compileForList`): the Design pane, the
+  Simulation tab, Rename, Duplicate and the MCP's `project_info` and `set_top` read a UVM test bench's modules, ports and
+  instances with UVM's macros blanked and its classes' names declared empty, so it is a test bench as any other (its row
+  `tb_isqrt_uvm : isqrt`, its menu; no "(no units)" row), and opening a project or asking for its information neither
+  downloads the library nor reads it. A check or a run adds it, Mutation Check too when its test bench's hierarchy uses it.
   A UVM test bench of a C function's hardware runs too (#9113, the isqrt-sim example's `sim/tb_isqrt_uvm.sv`, #9116): isqrt's `isqrt.c`
   made into hardware by Silinx HLS, in VHDL and in Verilog, driven through its block protocol by an agent (a driver, a
   monitor and its analysis port, a sequencer) with the corners 0 and 255 and 30 random numbers, each answer checked by a

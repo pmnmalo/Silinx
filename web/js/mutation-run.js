@@ -6,11 +6,12 @@ import { h, dialog } from './ui.js';
 import { field, select } from './wizards.js';
 import { S } from './app.js';
 import { log, uiLog } from './console.js';
-import { saveAll } from './processes.js';
+import { saveAll, withUvmSources } from './processes.js';
 import { designState } from './state-design.js';
 import { verifySources } from './verify.js';
 import { dataFiles } from './regression-run.js';
 import { mutationCheck, mutationLines, benchUut } from '/core/mutation.js';
+import { compileForList } from '/core/uvm-outline.js';
 
 const PROCESS = 'Mutation Check';
 // a report line's console kind: a survivor or a warning a warning, a refusal an error
@@ -23,7 +24,7 @@ export async function mutationDialog(bench) {
   const sims = new Set(designState.sources.filter(s => s.role === 'sim').map(s => s.path));
   const names = designState.modules.filter(m => !sims.has(m.file)).map(m => m.name).sort();
   if (!names.length) { uiLog('Mutation Check: the design has no module to mutate', 'err'); return null; }
-  const uut = benchUut(verifySources(), bench);
+  const listed = verifySources(), uut = benchUut(listed, bench, compileForList(listed));
   const mod = select(names, uut && names.includes(uut) ? uut : names[0]); mod.classList.add('mu-module');
   const max = h('input', { type: 'number', class: 'mu-max', min: 1, max: 500, value: 100, style: { width: '80px' } });
   const r = await dialog({
@@ -40,7 +41,8 @@ export async function mutationDialog(bench) {
 async function mutationProcess(bench, module, max = 100) {
   if (!await saveAll()) return null;
   uiLog('Started : "Mutation Check".');
-  const srcs = verifySources();
+  // (Accellera's UVM library with them, when this one's hierarchy uses it, as Simulate's, #9327)
+  const srcs = await withUvmSources(verifySources(), { log: l => log(l) }, bench);
   const files = await dataFiles(srcs);
   // (the page breathes between two mutants)
   const result = await mutationCheck({ srcs, bench, module, max, files, onMutant: () => new Promise(res => setTimeout(res, 0)) });

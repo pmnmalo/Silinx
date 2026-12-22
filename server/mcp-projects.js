@@ -85,9 +85,9 @@ function nameInstances(text) {
 // the roots of a view's hierarchy as the Design pane lists them (#3819): the Implementation view's top first, then in
 // natural order (x_2 before x_10); none when the sources do not compile
 async function hierarchyOf(name, pj, sim) {
-  const { compile } = await import('../core/compile.js');
+  const { compileForList } = await import('../core/uvm-outline.js');
   const { hierarchyRoots } = await import('../core/hier-order.js');
-  try { return hierarchyRoots(compile(await viewSourcesOf(name, pj, sim)), { sim, top: pj.top || '' }); } catch { return []; }
+  try { return hierarchyRoots(compileForList(await viewSourcesOf(name, pj, sim, null, { list: true })), { sim, top: pj.top || '' }); } catch { return []; }
 }
 
 // the Simulation tab's list (#8840, #8875, core/sim-hierarchy.js; the design's hierarchy with each test bench under the module
@@ -97,9 +97,9 @@ async function hierarchyOf(name, pj, sim) {
 async function simTreeOf(name, pj, nodes = []) {
   const benches = new Set((pj.files || []).filter(f => f.role === 'sim').map(f => f.path));
   if (!benches.size) return null;
-  const { compile } = await import('../core/compile.js');
+  const { compileForList } = await import('../core/uvm-outline.js');
   let lib;
-  try { lib = compile(await viewSourcesOf(name, pj, true)); } catch { return null; }
+  try { lib = compileForList(await viewSourcesOf(name, pj, true, null, { list: true })); } catch { return null; }
   const ids = devicesApart(pj) ? nodes.map(n => n.id) : null;
   const deviceOf = ids && (f => ids.find(id => relInNode(f, id) != null) ?? null);
   return { top: name, benches: libSimBenches(lib, { isBench: f => benches.has(f), ...(deviceOf ? { deviceOf, devices: ids } : {}) }) };
@@ -109,12 +109,12 @@ async function simTreeOf(name, pj, nodes = []) {
 // then the design's modules, the bench that holds a circuit among them by the Design pane's name, the project's (#9135):
 // [{ module, name, testBench? }] (none: left out of project_info); null when the sources do not compile
 async function simModulesOf(name, pj) {
-  const { compile } = await import('../core/compile.js');
+  const { compileForList } = await import('../core/uvm-outline.js');
   const { projectModulesOf } = await import('../core/circuit-modules.js');
   let mods;
   try {
-    const srcs = await viewSourcesOf(name, pj, true), role = f => (pj.files || []).find(x => x.path === f)?.role || 'design';
-    mods = projectModulesOf(compile(srcs), srcs).filter(m => m.kind !== 'package').map(m => ({ name: m.name, file: m.file, role: role(m.file) }));
+    const srcs = await viewSourcesOf(name, pj, true, null, { list: true }), role = f => (pj.files || []).find(x => x.path === f)?.role || 'design';
+    mods = projectModulesOf(compileForList(srcs), srcs).filter(m => m.kind !== 'package').map(m => ({ name: m.name, file: m.file, role: role(m.file) }));
   } catch { return null; }
   // (a bench with no circuit, a bench of several devices' boards and cables alone, not listed)
   const { holdsCircuit } = await import('../core/circuit.js');
@@ -158,10 +158,10 @@ const benchKeys = (nodes, system) => ({ deviceDetails: nodes, benchModel: system
 // file, uses }], instances (the tree with them, or null) }; none when its sources do not compile
 // (`roots`: a Circuit project's modules, its Design pane's roots: on its bench's row after its chips, those no chip uses, #8223)
 async function moduleViews(name, pj, nodes, tree, roots = null) {
-  const { compile } = await import('../core/compile.js');
+  const { compileForList } = await import('../core/uvm-outline.js');
   const U = await import('../core/module-uses.js');
   let lib;
-  try { lib = compile(await viewSourcesOf(name, pj, false)); } catch { return { modules: [], instances: null }; }
+  try { lib = compileForList(await viewSourcesOf(name, pj, false, null, { list: true })); } catch { return { modules: [], instances: null }; }
   const circuits = {};
   for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x) && !/^build\//.test(x))) { try { circuits[f] = JSON.parse(await P.readFile(name, f)); } catch { /* not read */ } }
   const own = devicesApart(pj) ? null : pj.top || null;
@@ -453,11 +453,11 @@ export const PROJECT_TOOLS = [
       let topFile = null, topMods = [];   // (the top's file: a multi-device project's node is the one whose folder holds it, #5583)
       for (const [mod, sim] of [[top, false], [simTop, true]]) {
         if (!mod) continue;
-        const { compile } = await import('../core/compile.js');
+        const { compileForList } = await import('../core/uvm-outline.js');
         const failed = [];
-        const srcs = await viewSourcesOf(name, before, sim, failed);
+        const srcs = await viewSourcesOf(name, before, sim, failed, { list: true });
         let mods = [];
-        try { mods = [...compile(srcs).modules.values()].filter(m => m.kind !== 'package'); } catch { /* none */ }
+        try { mods = [...compileForList(srcs).modules.values()].filter(m => m.kind !== 'package'); } catch { /* none */ }
         const same = a => String(a || '').toLowerCase() === String(mod).toLowerCase();
         const refusal = topRefusal(mod, sim, () => mods.some(m => same(m.name)) || failed.some(v => same(v.module)));
         if (refusal) throw toolError(refusal);
@@ -500,9 +500,9 @@ export const PROJECT_TOOLS = [
         if (tree) r.text = [r.text, '  tree (the rows of the Design pane: its bench its top, #6834):', ...treeLines(tree, name)].join('\n');
         // (its instances as the Design pane's rows, #8223: its bench's chips, then its modules no chip uses, the Library's none)
         const { inBench, inLibrary } = await import('../core/bench-layout.js');
-        const { compile } = await import('../core/compile.js');
+        const { compileForList } = await import('../core/uvm-outline.js');
         let lib = null;
-        try { lib = compile(await viewSourcesOf(name, pj, false)); } catch { lib = null; }
+        try { lib = compileForList(await viewSourcesOf(name, pj, false, null, { list: true })); } catch { lib = null; }
         const roots = (await hierarchyOf(name, pj, false)).filter((m) => !inLibrary(lib?.modules.get(String(m).toLowerCase())?.file ?? '') && !/(^|\/)bench\.circ\.json$/.test(lib?.modules.get(String(m).toLowerCase())?.file ?? ''));
         const { instances, libNames } = tree ? await moduleViews(name, pj, nodes, tree, roots) : {};
         if (instances) { r.data.instances = instances; r.text = [r.text, '  instances (the Design pane\'s Hierarchy):', ...instanceLines(instances, name, libNames)].join('\n'); }

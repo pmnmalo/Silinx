@@ -3,6 +3,8 @@
 // it, a console line saying so; its test run by run_test, its uvm_info and the report's summary in SSim's console, no
 // warning of Silinx's. Run Regression of isqrt-fpga with a UVM test bench
 // added (#9113, examples/isqrt-sim's sim/tb_isqrt_uvm.sv, #9116): run with the library, as its other two.
+// A UVM test bench listed as any other (#9327): isqrt-sim's in the Simulation tab, the library not read to list it,
+// simulated from its menu, its Mutation Check run with the library.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -65,3 +67,35 @@ uiTest('#9113 Run Regression of isqrt-fpga with a UVM test bench: compiled with 
   for (const l of ['passed: tb_isqrt at ', 'passed: tb_isqrt_random at ', 'passed: tb_isqrt_uvm at 10670 ns',
     'Regression: 3 checks, 3 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.']) assert.ok(con.some((x) => x.startsWith(l)), `${l}\n${con.join('\n')}`);
 });
+
+uiTest('#9327 isqrt-sim\'s UVM test bench listed in the Simulation tab with no library read, no "(no units)" row; its menu\'s Simulate and Mutation Check…', E, async (page) => {
+  await makeProject(env, { name: 'UvmList', template: 'isqrt-sim' });
+  await page.openProject('UvmList');
+  const read = () => page.eval(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/vendor/uvm/')).length);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left .row')].map((r) => r.textContent).filter((t) => /no units/.test(t))), []);
+  await page.simulation();
+  await page.waitFor(() => document.querySelectorAll('#task-sim-panel li.task-sim-bench').length === 2, [], { what: 'the two test benches' });
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-bench')].map((l) => [l.dataset.bench, l.dataset.uut])), [['tb_isqrt_cov', 'isqrt'], ['tb_isqrt_uvm', 'isqrt']]);
+  assert.equal(await read(), 0, 'the library not read to list it');
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), [], 'no warnings');
+  const menu = async (label) => {
+    await page.rightClick('#task-sim-panel li.task-sim-bench[data-bench=tb_isqrt_uvm] > .row');
+    await page.waitForSelector('body > .menu-popup');
+    await page.click('body > .menu-popup .mi', { text: label });
+  };
+  await menu('Mutation Check…');
+  await page.waitDialog('Mutation Check');
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].at(-1).querySelector('.mu-module').value), 'isqrt', 'the module it tests');
+  await page.eval(() => { const m = [...document.querySelectorAll('.dlg-overlay')].at(-1).querySelector('.mu-max'); m.value = '1'; m.dispatchEvent(new Event('change')); });
+  await page.dialogButton('Run');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Process "Mutation Check" (completed|failed)/m, { timeout: 200000 });
+  let con = (await page.consoleText()).split('\n');
+  assert.ok(con.some((l) => /^Mutation check of isqrt by tb_isqrt_uvm: [01] of 1 mutant killed/.test(l)), con.join('\n'));
+  await menu('Simulate');
+  await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_isqrt_uvm' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 120000 });
+  con = (await page.consoleText()).split('\n');
+  assert.ok(con.includes('Using Accellera\'s UVM library (uvm-core 2020.3.1, IEEE 1800.2-2020)'), con.join('\n'));
+  assert.equal(await page.eval(() => window.SilinxApp.S.project.simTop), 'tb_isqrt_uvm');
+  assert.ok(await read() >= 1);
+}, { timeout: 400000 });

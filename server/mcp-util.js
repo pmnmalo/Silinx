@@ -231,8 +231,9 @@ export async function cpuRefusal(name, rel) {
 // application's Check Syntax and simulation take it; sim: the simulation view (failed: the C sources whose HDL cannot be
 // made, viewHdl's results, added to it, #2995); top: a run of that top's, UVM's library only when its hierarchy uses it (#9117);
 // bench: the bench that holds a circuit among them, a design module of the simulation, #9135: the simulation view's by
-// default, the Test Bench Wizard's design
-export async function viewSourcesOf(name, project, sim, failed = null, { top = null, bench = sim } = {}) {
+// default, the Test Bench Wizard's design; list: for a list of their modules (core/uvm-outline.js compileForList), UVM's
+// library neither added nor downloaded, #9327
+export async function viewSourcesOf(name, project, sim, failed = null, { top = null, bench = sim, list = false } = {}) {
   const { viewSources } = await import('./ise.js');
   const inView = role => (role === 'sim' ? sim : role === 'impl' ? !sim : true);
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role || 'design'));
@@ -247,8 +248,10 @@ export async function viewSourcesOf(name, project, sim, failed = null, { top = n
   drawn = drawn.filter(v => v.text && !(failed && broken(v)));
   // (Accellera's UVM library before them, when one uses it, #8665: server/uvm-lib.js keeps its tarball; a run of the top's,
   // when its hierarchy uses it, #9117)
+  const all = [...hdl, ...drawn.map(v => ({ path: v.path, lang: v.lang, text: v.text, role: 'design' }))];
+  if (list) return all;
   const { withUvm } = await import('../core/uvm-lib.js');
-  return withUvm([...hdl, ...drawn.map(v => ({ path: v.path, lang: v.lang, text: v.text, role: 'design' }))], async () => (await import('./uvm-lib.js')).uvmLibraryFiles(), { top });
+  return withUvm(all, async () => (await import('./uvm-lib.js')).uvmLibraryFiles(), { top });
 }
 
 export const diagLine = d => `${d.severity === 'error' ? 'ERROR' : d.severity === 'info' ? 'INFO' : 'WARNING'}:${d.tool || 'HDLCompiler'} - "${d.file}"${d.drawn ? '' : ` Line ${d.line}`}: ${d.message}`;   // (drawn: a design project's drawing's, #3891)

@@ -7,7 +7,7 @@
 // device's <folder>/constraints/<module>.<ext>, #8302), the project's top and test bench, its stimuli; optionally its file (the drawings' links follow), and the
 // drawings changed make their HDL again (core/drawing-sync.js). All or nothing: a rename that fails
 // halfway is taken back (core/take-back.js, #9367). Isomorphic module (browser + Node).
-import { compile } from './compile.js';
+import { compileForList } from './uvm-outline.js';
 import { projectModulesOf } from './circuit-modules.js';
 import { renameModuleInSource, renameModuleInSchematic, renameModuleInCircuit } from './rename.js';
 import { reservedError } from './reserved.js';
@@ -32,7 +32,7 @@ export async function projectModules(P, name, { parts = false } = {}) {
   const srcs = P.fileTree ? await sourcesWithDrawn(P, name) : await P.readSources(name);
   const hdl = srcs.filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   let lib;
-  try { lib = compile(hdl); } catch { return []; }
+  try { lib = compileForList(hdl); } catch { return []; }
   // (a circuit's ICs' modules are the circuit's, #4216)
   return (parts ? [...lib.modules.values()] : projectModulesOf(lib, hdl)).map(m => ({ name: m.name, file: m.file, lang: m.lang, kind: m.kind }));
 }
