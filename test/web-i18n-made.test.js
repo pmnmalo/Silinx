@@ -119,3 +119,30 @@ test('#9399 every wizard\'s summary is marked for its lines to be translated', (
   }
   assert.ok(marked.length >= 10, `${marked.length} summaries`);
 });
+
+test('#9540 the Clocking Wizard\'s summary: its outputs and its plan\'s notes, as each clock manager\'s plan writes them', async () => {
+  const { clockPlanner, planClock } = await import('../core/clocking.js');
+  const base = { wizard: 'clock', version: 1, name: 'clkgen', lang: 'vhdl', input: 'clk_in', inMHz: 50, reset: 'rst', locked: 'locked', ibufg: false };
+  // (the lines as web/js/clock-wizard.js writes them)
+  const lines = async (spec) => {
+    await clockPlanner(spec);
+    const plan = planClock({ ...base, ...spec });
+    assert.deepEqual(plan.errors, [], spec.family);
+    return [...plan.outputs.map(o => `Output ${o.port}: ${o.mhz} MHz (${o.pin}: ${o.note})${o.asked !== null && Math.abs(o.asked - o.mhz) > 1e-6 ? `, asked ${o.asked} MHz` : ''}`), ...plan.notes].map(t);
+  };
+  assert.deepEqual(await lines({ family: 'spartan3e', speed: '-5', div2: true, phaseShift: 32, outputs: [{ pin: 'CLK90', port: 'clk90' }, { pin: 'CLKDV', port: 'clkdv', mhz: 7 }] }), [
+    'Saída clk90: 25 MHz (CLK90: CLKIN (CLKIN dividido por 2), 90°)', 'Saída clkdv: 7.142857 MHz (CLKDV: CLKIN / 3.5 (CLKIN dividido por 2)), pedida 7 MHz',
+    'Desfasamento: 32 / 256 do período de CLKIN (45.0°, 5.000 ns), em todas as saídas.']);
+  assert.deepEqual(await lines({ family: 'spartan6', speed: '-3', inMHz: 100, outputs: [{ port: 'a', mhz: 33.3, phase: 0 }, { port: 'b', mhz: 50, phase: 90 }] }), [
+    'Saída a: 33.333333 MHz (CLKOUT0: VCO / 30), pedida 33.3 MHz', 'Saída b: 50 MHz (CLKOUT1: VCO / 20, 90.0°)', 'VCO: 100.000 MHz x 10 / 1 = 1000.000 MHz (a sua gama é de 400 a 1080 MHz).']);
+  for (const spec of [{ family: 'gowin', outputs: [{ port: 'a', mhz: 25 }] }, { family: 'cyclone5', outputs: [{ port: 'a', mhz: 25 }] }]) {
+    const [out, vco, ...rest] = await lines(spec);
+    assert.match(out, /^Saída a: 25 MHz \((CLKOUT0|outclk\[0\]): VCO \/ \d+\)$/);
+    assert.match(vco, /^VCO: 50\.000 MHz \/ \d+ x \d+ = [\d.]+ MHz \(a sua gama é de \d+ a \d+ MHz\)\.$/);
+    assert.deepEqual(rest, []);
+  }
+  // (the outputs' page: an output's note alone, the plan's in one line)
+  assert.equal(t('CLKIN / 3.5 (CLKIN divided by 2), 90°'), 'CLKIN / 3.5 (CLKIN dividido por 2), 90°');
+  assert.equal(t('VCO: 50.000 MHz / 1 x 8.056000 = 402.800 MHz (its range 300 to 1600 MHz). Fractional-N: no whole multiplier makes these frequencies, a fractional one does.'),
+    'VCO: 50.000 MHz / 1 x 8.056000 = 402.800 MHz (a sua gama é de 300 a 1600 MHz). N fracionário: nenhum multiplicador inteiro faz estas frequências, um fracionário faz.');
+});

@@ -155,7 +155,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
   };
   // ------------------------------------------------------------ page 3: the outputs
   const outTbl = h('table', { class: 'grid cw-outputs' });
-  const vcoNote = h('div', { class: 'hint cw-vco', 'data-no-i18n': '' });
+  const vcoNote = h('div', { class: 'hint cw-vco' });
   const errBox = h('div', { class: 'cw-errors', style: { color: 'var(--danger)', minHeight: '16px', marginTop: '6px' } });
   // the rows: Spartan-3E, one per DCM output (CLKFX180 at CLKFX's frequency); Spartan-6, the PLL's six
   const rows = pll
@@ -203,7 +203,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
       const mhz = asks ? num('cw-mhz', row.mhz, { 'data-pin': row.pin, style: { width: '80px' } }) : h('span', { class: 'cw-fixed', 'data-no-i18n': '' }, row.pin === 'CLKFX180' ? '= CLKFX' : '');
       const phase = pll && !plain ? num('cw-ph', row.phase, { 'data-pin': row.pin, style: { width: '60px' } }) : null;
       const actual = h('span', { class: 'cw-actual', 'data-pin': row.pin, 'data-no-i18n': '' });
-      const note = h('span', { class: 'cw-note', 'data-pin': row.pin, 'data-no-i18n': '' });
+      const note = h('span', { class: 'cw-note', 'data-pin': row.pin });
       const near = h('span', { class: 'cw-near', 'data-pin': row.pin, style: { display: 'flex', gap: '3px', flexWrap: 'wrap' } });
       on.addEventListener('change', () => { row.on = on.checked; refresh(); });
       port.addEventListener('input', () => { row.port = port.value.trim(); });
