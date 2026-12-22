@@ -27,6 +27,9 @@ end rtl;
 ` });
 
 const AB = { a: 16, b: 16 };
+// an output register of w bits reset to `value`, of a product or of `next`
+const resetP = (ins, w, value, enable = '', reset = 'rst', next = 'a*b') => verilog({ ...ins, q: w },
+  `reg [${w - 1}:0] r; always @(posedge clk) if (${reset}) r <= ${value}; else ${enable}r <= ${next}; assign q = r;`);
 // [the design, its DSPs' registers on the 7-series, on the Spartan-6 ('' a DSP with none)]
 const KINDS = {
   'the issue\'s: P of a 32-bit product, its low bits starting at 1': [verilog({ a: 32, q: 32 },
@@ -59,6 +62,27 @@ const KINDS = {
     'reg [39:0] s; always @(posedge clk) if (rst) s <= 9; else s <= s+a*b; assign q = s;'), [''], ['']],
   'P of a 32-bit product reset to 5: its high part, reset to 0, still in a DSP': [verilog({ a: 32, b: 32, q: 32 },
     'reg [31:0] r; always @(posedge clk) if (rst) r <= 5; else r <= a*b; assign q = r;'), ['', '', 'P1'], ['', '', 'P1']],
+  'M, reset to all ones': [resetP(AB, 32, "32'hffffffff"), [''], ['']],
+  'M, reset to all ones, with a clock enable': [resetP(AB, 32, "32'hffffffff", 'if (ce) '), [''], ['']],
+  'M, reset to all ones by an active-low reset': [resetP(AB, 32, "32'hffffffff", '', '!rst'), [''], ['']],
+  'M, reset to 5 by an active-low reset': [resetP(AB, 32, '5', '', '!rst'), [''], ['']],
+  'M, reset to 0 by an active-low reset: in the DSP': [resetP(AB, 32, '0', '', '!rst'), ['M1'], ['M1']],
+  'P of a multiply-accumulate, reset to all ones': [resetP(AB, 40, "40'hffffffffff", '', 'rst', 'r+a*b'), [''], ['']],
+  'P of a multiply-accumulate, reset to all ones, with a clock enable': [resetP(AB, 40, "40'hffffffffff", 'if (ce) ', 'rst', 'r+a*b'), [''], ['']],
+  'P of a 32-bit product reset to all ones': [resetP({ a: 32, b: 32 }, 32, "32'hffffffff"), ['', '', ''], ['', '', '']],
+  'P of a 32-bit product, its low slice reset to ones': [resetP({ a: 32, b: 32 }, 32, "32'h0001ffff"), ['', '', 'P1'], ['', '', 'P1']],
+  'P of a 32-bit product, its high slice reset to ones': [resetP({ a: 32, b: 32 }, 32, "32'hfffe0000"), ['', '', ''], ['', '', '']],
+  // (the input registers: their reset value checked by Yosys)
+  'A, reset to 9': [verilog({ ...AB, q: 32 },
+    'reg [15:0] r; always @(posedge clk) if (rst) r <= 9; else r <= a; assign q = r*b;'), [''], ['']],
+  'B, reset to all ones': [verilog({ ...AB, q: 32 },
+    'reg [15:0] r; always @(posedge clk) if (rst) r <= 16\'hffff; else r <= b; assign q = a*r;'), [''], ['']],
+  'C, reset to 9': [verilog({ ...AB, c: 32, q: 32 },
+    'reg [31:0] r; always @(posedge clk) if (rst) r <= 9; else r <= c; assign q = a*b+r;'), [''], ['']],
+  'D, reset to 9': [verilog({ ...AB, d: 16, q: 33 },
+    'reg [15:0] dr; reg [16:0] ad; wire [32:0] p = ad*b; always @(posedge clk) begin if (rst) dr <= 9; else dr <= d; ad <= a+dr; end assign q = p;'), ['AD1'], ['A11']],
+  'AD, reset to 9': [verilog({ ...AB, d: 16, q: 33 },
+    'reg [16:0] ad; wire [32:0] p = ad*b; always @(posedge clk) if (rst) ad <= 9; else ad <= a+d; assign q = p;'), [''], ['']],
   'M, starting at and reset to 0: in the DSP': [verilog({ ...AB, q: 32 },
     'reg [31:0] r = 0; always @(posedge clk) if (rst) r <= 0; else r <= a*b; assign q = r;'), ['M1'], ['M1']],
   'VHDL: P of a 32-bit product, starting at 3': [vhdl({ a: 32, b: 32, q: 32 }, 'signal r : unsigned(31 downto 0) := x"00000003";',
