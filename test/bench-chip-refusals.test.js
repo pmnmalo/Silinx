@@ -61,8 +61,9 @@ test('#8219 Check Circuit of a bench with a chip of a state diagram with generic
   await ok('new_project_from_example', { name: 'gen', example: 'traffic-circuit' });
   await ok('write_file', { project: 'gen', path: 'src/seqn.fsm.json', text: JSON.stringify({ ...GENERIC, name: 'seqn' }, null, 2) });
   const e = await ok('edit_circuit', { project: 'gen', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:seqn', at: [400, 400] }] });
-  const W = 'U2 (seqn): its module seqn cannot run in Try it: its generics: a drawing of the bench runs by its own engine, which takes none, and has no HDL (#8219)';
-  assert.deepEqual(e.content[0].text.split('\n'), ['U2 (module:seqn) added', `WARNING: ${W}`, 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
+  // (U1 the crossing, U2 the 7474 of its tick, #9276)
+  const W = 'U3 (seqn): its module seqn cannot run in Try it: its generics: a drawing of the bench runs by its own engine, which takes none, and has no HDL (#8219)';
+  assert.deepEqual(e.content[0].text.split('\n'), ['U3 (module:seqn) added', `WARNING: ${W}`, 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
   const c = await ok('check_drawing', { project: 'gen', file: 'bench.circ.json' });
   assert.deepEqual([c.structuredContent.errors, c.structuredContent.warnings.map((w) => w.message)], [[], [W]]);
   // (no HDL file made for it: the bench has none)
@@ -80,8 +81,9 @@ test('#8219 simulate of a bench with no device and no test bench: its circuit ru
   assert.deepEqual(r.content[0].text.split('\n'), [
     'The bench has no HDL test bench: its circuit run by Try it for 2000000 ns, its inputs as they are (#8219).',
     'bench.circ.json from time 0, 1 step(s):',
-    'start: t = 10 ns; LEDs phase[0]=0 phase[1]=0 phase[2]=0 car_r=0 car_y=0 car_g=1 walk_r=1 walk_g=0',
-    'step 0: inputs clk=0 rst=0 tick=0 req=0 night=0; t = 2000010 ns; LEDs phase[0]=0 phase[1]=0 phase[2]=0 car_r=0 car_y=0 car_g=1 walk_r=1 walk_g=0',
+    // (10 ns more to settle with the 7474, #9276)
+    'start: t = 20 ns; LEDs phase[0]=0 phase[1]=0 phase[2]=0 car_r=0 car_y=0 car_g=1 walk_r=1 walk_g=0',
+    'step 0: inputs clk=0 rst=0 tick=0 req=0 night=0; t = 2000020 ns; LEDs phase[0]=0 phase[1]=0 phase[2]=0 car_r=0 car_y=0 car_g=1 walk_r=1 walk_g=0',
   ]);
   const bad = await call('simulate', { project: 'tc', signals: ['car_g'] });
   assert.deepEqual([bad.isError, bad.content[0].text], [true, 'simulate: signals: an HDL test bench\'s; the project\'s bench has none, it is simulated by Try it (#8219): time_ns alone']);
