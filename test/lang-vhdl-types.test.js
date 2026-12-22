@@ -457,3 +457,22 @@ test('time values over 2^32 ps: multiplied, compared, divided, a wait (#5467)', 
   assert.deepEqual(res.out, ['3000000 us true 3000000000', '3000000 us true']);
   assert.deepEqual(warningsOf(res), []);
 });
+
+test('#9693 a qualified vector aggregate of ranges: its choices\' span is its width, as an operand and as an argument', () => {
+  const r = outW(vproc(`
+    report to_string(std_logic_vector'(7 downto 0 => a(0)));
+    report to_string(std_logic_vector(unsigned'(3 downto 0 => a(0)) + 1));
+    report integer'image(to_integer(unsigned(std_logic_vector'(7 downto 0 => a(0))) * unsigned(a)));
+    report integer'image(to_integer(signed'(3 downto 0 => a(0))));
+    report to_string(std_logic_vector'(5 downto 4 => a(0), 3 downto 0 => a(1)));
+    report to_string(std_logic_vector'(5 => a(0), 4 downto 3 => a(1)));
+    report to_string(std_logic_vector'(N - 1 downto 0 => a(0)) & a(1));
+    report integer'image(unsigned'(0 downto 1 => a(0))'length);
+    report integer'image(unsigned'(4 => a(0))'length) & " " & integer'image(to_integer(unsigned'(0 => a(0))));`,
+  `variable a : std_logic_vector(7 downto 0) := x"FD";`, `constant N : integer := 3;`));
+  assert.deepEqual(r, ['11111111', '0000', '64515', '-1', '110000', '100', '1110', '0', '1 1']);
+});
+
+test('#9693 a qualified aggregate with others has no width of its own: still an error', () => {
+  assert.deepEqual(diags(vproc(`    report to_string(std_logic_vector'(0 => a, others => '0'));`, `variable a : std_logic := '1';`)).map(d => `${d.severity}: ${d.message}`), ['error: cannot determine the type of the aggregate']);
+});

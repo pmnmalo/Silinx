@@ -3,7 +3,7 @@
 // subprogram it calls (constant ones evaluated).
 import {
   BIT, BOOL, ElabError, FrameBuilder, INT, REAL, STR, Scope, TIME, bindBlock, bindDecl, bindLvalue, cI, collectRW, constOf,
-  containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec,
+  containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, evalRange, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec,
   vecT, walk,
 } from './elaborate.js';
 import { SimError } from './interp.js';
@@ -665,4 +665,18 @@ function exprOf(segs) {
     if (g.index) e = { op: 'index', base: e, index: g.index };
   }
   return e;
+}
+
+// an aggregate's own type, of an unconstrained vector (no context's): its elements' number, or its choices' least to
+// greatest (#9693: ranges too, 7 downto 0 => x); null with others
+export function ownVector(E, items, signed, loc) {
+  const ch = items.flatMap(i => i.choices ?? [null]);
+  if (!ch.length || ch.includes('others')) return null;
+  const at = ch.flatMap((c, k) => {
+    if (!c) return [k];
+    const r = c.range ? evalRange(E, c.range) : null;
+    return r ? (r.isNull ? [] : [r.left, r.right]) : [V.toNum(constOf(E, bindExpr(E, c, null, loc), loc))];
+  });
+  const left = Math.max(...at), right = Math.min(...at);
+  return at.length ? { ...vecT(left - right + 1, signed), left, right } : vecT(0, signed);
 }
