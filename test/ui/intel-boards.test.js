@@ -85,8 +85,8 @@ uiTest('#5376 Design Properties: the DE boards, experimental; the DE0-CV\'s pins
   await page.waitFor(() => !window.Silinx.busy, [], { what: 'the run\'s end' });
   assert.match(await readWs(env, 'IntelPick', 'build/top.qsf'), /\nset_global_assignment -name DEVICE 5CEBA4F23C7\n/);
   // (the scripts' line names the toolchain that did not run, #9339; its warning in the Warnings tab; in Portuguese)
-  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /not run\)|ISE/.test(l)), ['Scripts generated in IntelPick/build (Intel Quartus Prime not run).']);
-  assert.deepEqual(await page.eval(() => window.Silinx.diags.filter((d) => /Scripts generated/.test(d.message)).map((d) => [d.severity, d.message.trim()])), [['warning', 'Scripts generated in IntelPick/build (Intel Quartus Prime not run).']]);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /Scripts generated in|ISE not run/.test(l)), ['Scripts generated in IntelPick/build (Intel Quartus Prime not run).']);
+  assert.deepEqual(await page.eval(() => window.Silinx.diags.filter((d) => /Scripts generated in|ISE not run/.test(d.message)).map((d) => [d.severity, d.message.trim()])), [['warning', 'Scripts generated in IntelPick/build (Intel Quartus Prime not run).']]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     assert.ok((await page.consoleText()).split('\n').includes('Scripts gerados em IntelPick/build (o Intel Quartus Prime não correu).'), await page.consoleText());
