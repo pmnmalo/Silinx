@@ -179,15 +179,15 @@ test('#9219 25, 40 and 100 MHz from one VCO, and fractional-N\'s audio clocks, p
 });
 
 test('#9219 an altera_pll written by hand: its phase shifts and duty cycles simulated, in VHDL and in Verilog', () => {
-  const gen = [['reference_clock_frequency', '"50.0 MHz"'], ['number_of_clocks', '3'], ['output_clock_frequency0', '"100.0 MHz"'], ['output_clock_frequency1', '"100.0 MHz"'], ['phase_shift1', '"2500 ps"'],
-    ['output_clock_frequency2', '"50.0 MHz"'], ['phase_shift2', '"5000 ps"'], ['duty_cycle2', '25']];
+  const gen = [['reference_clock_frequency', '"50.0 MHz"'], ['number_of_clocks', '4'], ['output_clock_frequency0', '"100.0 MHz"'], ['output_clock_frequency1', '"100.0 MHz"'], ['phase_shift1', '"2500 ps"'],
+    ['output_clock_frequency2', '"50.0 MHz"'], ['phase_shift2', '"5000 ps"'], ['duty_cycle2', '25'], ['output_clock_frequency3', '"50.0 MHz"'], ['phase_shift3', '"-3000 ps"']];   // (-3 ns: an SDRAM's clock, as Quartus's generator writes it)
   const code = {
-    verilog: `module clkgen(input clk_in, output o0, o1, o2, locked);\n  altera_pll #(${gen.map(([n, v]) => `.${n}(${v})`).join(', ')}) p (.refclk(clk_in), .rst(1'b0), .outclk({o2, o1, o0}), .locked(locked));\nendmodule\n`,
-    vhdl: `library ieee; use ieee.std_logic_1164.all;\nlibrary altera_lnsim; use altera_lnsim.altera_lnsim_components.all;\nentity clkgen is port (clk_in : in std_logic; o0, o1, o2, locked : out std_logic); end;\narchitecture a of clkgen is\n  signal c : std_logic_vector(2 downto 0);\nbegin\n`
-      + `  p : altera_pll generic map (${gen.map(([n, v]) => `${n} => ${v}`).join(', ')}) port map (refclk => clk_in, rst => '0', outclk => c, locked => locked);\n  o0 <= c(0); o1 <= c(1); o2 <= c(2);\nend;\n`,
+    verilog: `module clkgen(input clk_in, output o0, o1, o2, o3, locked);\n  altera_pll #(${gen.map(([n, v]) => `.${n}(${v})`).join(', ')}) p (.refclk(clk_in), .rst(1'b0), .outclk({o3, o2, o1, o0}), .locked(locked));\nendmodule\n`,
+    vhdl: `library ieee; use ieee.std_logic_1164.all;\nlibrary altera_lnsim; use altera_lnsim.altera_lnsim_components.all;\nentity clkgen is port (clk_in : in std_logic; o0, o1, o2, o3, locked : out std_logic); end;\narchitecture a of clkgen is\n  signal c : std_logic_vector(3 downto 0);\nbegin\n`
+      + `  p : altera_pll generic map (${gen.map(([n, v]) => `${n} => ${v}`).join(', ')}) port map (refclk => clk_in, rst => '0', outclk => c, locked => locked);\n  o0 <= c(0); o1 <= c(1); o2 <= c(2); o3 <= c(3);\nend;\n`,
   };
-  for (const lang of ['vhdl', 'verilog']) assert.deepEqual(simOutputs(lang, code[lang], ['o0', 'o1', 'o2']),
-    [{ first: 50000, high: 5000, period: 10000 }, { first: 52500, high: 5000, period: 10000 }, { first: 55000, high: 5000, period: 20000 }], lang);
+  for (const lang of ['vhdl', 'verilog']) assert.deepEqual(simOutputs(lang, code[lang], ['o0', 'o1', 'o2', 'o3']),
+    [{ first: 50000, high: 5000, period: 10000 }, { first: 52500, high: 5000, period: 10000 }, { first: 55000, high: 5000, period: 20000 }, { first: 67000, high: 10000, period: 20000 }], lang);
 });
 
 test('the module synthesized by the Silinx toolchain, in VHDL and in Verilog: the netlist keeps the altera_pll, its parameters Intel\'s names', { timeout: 120000 }, async () => {
