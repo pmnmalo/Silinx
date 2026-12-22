@@ -273,3 +273,92 @@ entity rot is port (g: in unsigned(15 downto 0); k: in unsigned(3 downto 0); y, 
 architecture rtl of rot is begin y <= rotate_left(g, to_integer(k)); z <= rotate_right(g, to_integer(k)); end;
 ` }], 'rot', { n: 80, seed: 3, pick: big });
 });
+
+// ---------------- #9721: part of an array's element written, and a part of a variable position
+const first = (nm, j, r) => (nm === 'rst' ? BigInt(j === 0 || r() % 40 === 0 ? 1 : 0) : null);   // (a reset first: no x in the simulator's memory)
+const mem = (writes, { ports = '', decl = '' } = {}) => ({ path: 'd.v', text: `module d(input clk, rst, input [2:0] i, j, input [2:0] k, input [3:0] v, w, input [1:0] we${ports}, output [15:0] y, z);
+  reg [15:0] m [0:5]; integer n; ${decl}
+  always @(posedge clk)
+    if (rst) for (n = 0; n < 6; n = n + 1) m[n] <= 16'h1234 + n;
+    else begin
+      ${writes}
+    end
+  assign y = m[j < 6 ? j : 0], z = m[i < 6 ? i : 0];
+endmodule
+` });
+
+test('#9721 Verilog: part of an array\'s element written, constant and variable, as the simulator writes it', { skip: noCC }, () => {
+  const run = (...a) => same([mem(...a)], 'd', { n: 250, seed: 11, pick: first });
+  run('m[i][3:0] <= v;');   // (i of 6 and 7: out of the array, nothing written)
+  run('m[i][5] <= v[0];');
+  run('m[2][11:8] <= v; m[i][k] <= w[0];');
+  run('if (we[0]) m[i][7:0] <= {v, w}; if (we[1]) m[i][15:8] <= {w, v};');   // (byte enables: two parts of an element at one edge)
+  run('m[i][7:4] <= v; m[i][5:2] <= w;');   // (the later one wins where they overlap)
+  run('m[i][7:4] <= v; m[j][3:0] <= w;');
+  run('m[i][k*2 +: 4] <= v;');
+  run('m[i][k*3 -: 4] <= v;');   // (partly below bit 0)
+  run('m[i][k*3 +: 4] <= v;');   // (partly over bit 15, or wholly)
+  run('for (n = 0; n < 2; n = n + 1) if (we[n]) m[i][n*8 +: 8] <= {v, w};');
+  run('{m[i][3:0], m[j][15:12]} <= {v, w};');
+  run('m[i][3:0] = v; m[i][7:4] = m[i][3:0] + w;');   // (blocking: read back at once)
+});
+
+test('#9721 Verilog: a part of a variable position of a signal, at every position; a rising and a falling range', { skip: noCC }, () => {
+  const v = (decl, st) => ({ path: 'd.v', text: `module d(input [3:0] k, input [2:0] v, output reg ${decl} y);\n  always @* begin\n    y = 8'ha5;\n    ${st}\n  end\nendmodule\n` });
+  for (const decl of ['[7:0]', '[0:7]', '[9:2]']) for (const st of ['y[k +: 3] = v;', 'y[k -: 3] = v;', 'y[k] = v[0];', 'y[4 +: 3] = v;', 'y[4 -: 3] = v;']) {
+    const src = [v(decl, st)], vecs = Array.from({ length: 128 }, (_, n) => ({ k: BigInt(n >> 3), v: BigInt(n & 7) }));
+    const r = runModel(src, 'd', vecs);
+    assert.deepEqual(r.lines, runSim(src, 'd', r.model, vecs), `${decl} ${st}`);
+  }
+});
+
+test('#9721 VHDL: part of an array\'s element, a part of a part, a null slice; an index out of the array writes nothing', { skip: noCC }, () => {
+  const v = (writes, to = '15 downto 0') => ({ path: 'd.vhd', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity d is port (clk: in std_logic; i, j: in unsigned(1 downto 0); k: in unsigned(2 downto 0); v, w: in std_logic_vector(3 downto 0); we: in std_logic_vector(1 downto 0); y, z: out std_logic_vector(15 downto 0)); end;
+architecture rtl of d is
+  type mem_t is array (0 to 3) of std_logic_vector(${to});
+  signal m: mem_t := (others => x"1234");
+begin
+  process (clk) variable n: integer; begin
+    if rising_edge(clk) then
+      ${writes}
+    end if;
+  end process;
+  y <= m(to_integer(j)); z <= m(to_integer(i));
+end;
+` });
+  const run = (...a) => same([v(...a)], 'd', { n: 200, seed: 12 });
+  run('m(to_integer(i))(3 downto 0) <= v;');
+  run('m(to_integer(i))(to_integer(k)) <= v(0);');
+  run('m(2)(11 downto 8) <= v; m(to_integer(i))(5) <= w(1);');
+  run("if we(0) = '1' then m(to_integer(i))(7 downto 0) <= v & w; end if; if we(1) = '1' then m(to_integer(i))(15 downto 8) <= w & v; end if;");
+  run('m(to_integer(i))(to_integer(k) + 3 downto to_integer(k)) <= v;');
+  run('m(to_integer(i))(4 to 7) <= v;', '0 to 15');
+  run('m(to_integer(i))(11 downto 0)(7 downto 4) <= v; m(to_integer(j))(11 downto 0)(5) <= w(0);');
+  // (n = 0: a null slice, nothing written)
+  run("n := to_integer(k); if we = \"11\" then m(to_integer(i))(7 downto 0) <= v & w; else m(to_integer(i))(n - 1 downto 0) <= m(to_integer(j))(n - 1 downto 0); end if;");
+  run('m(to_integer(i))(to_integer(k) + 7 downto to_integer(k) + 4) <= v;', '19 downto 4');   // (the signals' first values give no width)
+  // (out of the array: the simulator stops, the model writes nothing, as for a whole element)
+  const m = runModel([v('m(to_integer(k))(3 downto 0) <= v;')], 'd', [{ k: 7n, v: 15n }, { k: 1n, i: 1n, v: 15n }, { k: 4n, i: 1n, j: 3n, v: 0n }]);
+  assert.deepEqual(m.lines, ['1234 1234', '1234 123f', '1234 123f']);
+});
+
+test('#9721 VHDL: a record\'s fields, each at its own width, whole and in part', { skip: noCC }, () => {
+  const src = [{ path: 'd.vhd', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity d is port (clk, en: in std_logic; k: in unsigned(1 downto 0); a: in std_logic_vector(15 downto 0); y: out std_logic_vector(39 downto 0); z: out std_logic_vector(4 downto 0)); end;
+architecture rtl of d is
+  type bus_t is record ok: std_logic; tag: std_logic_vector(4 downto 0); data: std_logic_vector(39 downto 0); end record;
+  signal r: bus_t := (ok => '0', tag => "10101", data => x"123456789a");
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      r.ok <= en;
+      if en = '1' then r.tag <= a(4 downto 0); else r.tag(3 downto 2) <= a(1 downto 0); r.tag(to_integer(k)) <= a(5); end if;
+      if r.ok = '1' then r.data(39 downto 24) <= a; else r.data(7 downto 0) <= a(15 downto 8); end if;
+    end if;
+  end process;
+  y <= r.data; z <= r.tag;
+end;
+` }];
+  same(src, 'd', { n: 200, seed: 13 });
+});

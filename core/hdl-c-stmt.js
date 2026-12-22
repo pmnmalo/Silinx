@@ -6,7 +6,7 @@ import * as V from './values.js';
 
 /** { S, fnOf, fnTexts, take } of hdlToC (G: its fields by signal, isArr, fail, hex, id, name and the expressions). */
 export function mountStmts(G) {
-  const { field, isArr, fail, at, hex, id, name, E, W, SG, ext, idx, dynSlice, unknown, known, undriven } = G;
+  const { field, isArr, fail, at, hex, id, name, E, W, SG, ext, idx, dynSlice, psLo, psLoRun, unknown, known, undriven } = G;
 
   // ---------------- statements: the C of a process's body; a signal written into nx (the next values), a variable now
   let lines = [];
@@ -43,44 +43,48 @@ export function mountStmts(G) {
       case 'sig': {
         if (isArr(L.sig)) fail(`the whole array '${L.sig.name}' assigned: only its elements can be modelled`, L);
         const f = field.get(L.sig), w = L.sig.t.w;
-        return { w, set: (v, nb) => (nb ? `nx->${f} = ${v};` : `s->${f} = nx->${f} = ${v};`), base: (nb) => (nb ? `nx->${f}` : `s->${f}`), whole: true };
+        return { w, set: (v, nb) => (nb ? `nx->${f} = ${v};` : `s->${f} = nx->${f} = ${v};`), base: (nb) => (nb ? `nx->${f}` : `s->${f}`), within: (st) => st };
       }
-      case 'loc': return { w: L.t.w, set: (v) => `${ctx.local(L)} = ${v};`, base: () => ctx.local(L), whole: true, local: true };
-      case 'bit': case 'slice': case 'dslice': {
-        const b = lv(L.base, ctx);
-        let lo, w;
-        for (const x of [L.index, L.left, L.right]) if (x?.k) known(x, 'as an index');
+      case 'loc': return { w: L.t.w, set: (v) => `${ctx.local(L)} = ${v};`, base: () => ctx.local(L), within: (st) => st, local: true };
+      case 'bit': case 'slice': case 'dslice': case 'pslice': {
+        // (a part of a part: their positions added, in the signal, variable or array element that holds them, #9721)
+        const b = lv(L.base, ctx), of = b.part || { at: b, lo: 0 };
+        for (const x of [L.index, L.left, L.right, L.start]) if (x?.k) known(x, 'as an index');
+        let lo, w = L.t.w, run = null, unless = '';
         if (L.k === 'bit') {
+          w = 1;
           if (L.index.k !== 'c') {
             const i = idx(L.index, ctx);
             lo = L.base.t.desc ? `(${i} - (${L.base.t.right}))` : `((${L.base.t.right}) - ${i})`;
           } else lo = bitpos(L.base.t, Number(L.index.val.v));
-          w = 1;
-        } else if (L.k === 'slice') { lo = L.lo; w = L.t.w; } else if (L.left.k === 'c' && L.right.k === 'c') {
-          lo = Math.min(bitpos(L.base.t, Number(L.left.val.v)), bitpos(L.base.t, Number(L.right.val.v))); w = L.t.w;
-        } else {
+        } else if (L.k === 'slice') lo = L.lo;
+        else if (L.k === 'pslice') lo = L.start.k === 'c' ? psLo(L.base.t, Number(V.toBig(L.start.val)), w, L.dir) : psLoRun(L.base.t, L.start, w, L.dir, ctx);
+        else if (L.left.k === 'c' && L.right.k === 'c') lo = Math.min(bitpos(L.base.t, Number(L.left.val.v)), bitpos(L.base.t, Number(L.right.val.v)));
+        else {   // (bounds known at run time: as many bits as they say; VHDL's null slice writes none)
           const d = dynSlice(L.base.t, L.left, L.right, ctx);
-          lo = `(${d.p1} < ${d.p2} ? ${d.p1} : ${d.p2})`; w = L.t.w;
+          lo = `(${d.p1} < ${d.p2} ? ${d.p1} : ${d.p2})`;
+          run = `(int)((${d.p1} < ${d.p2} ? ${d.p2} - ${d.p1} : ${d.p1} - ${d.p2}) + 1)`;
+          w = of.at.w;   // (its type's width is a guess, made with the signals' initial values: the value is cut by `run`)
+          if (L.dir) unless = `if (${idx(L.left, ctx)} ${L.dir === 'to' ? '<=' : '>='} ${idx(L.right, ctx)}) `;
         }
-        const m = `ap_m(~0ULL, ${w})`;
-        // (a position known at run time: written only inside the value, as the simulator does, #1530)
-        const dyn = typeof lo !== 'number';
-        const at = dyn ? 'ap_b' : lo;
-        return { w, set: (v, nb) => {
-          const t = b.base(nb);
-          const upd = `(${t} & ~(${m} << ${at})) | (ap_m(${v}, ${w}) << ${at})`;
-          const st = b.local ? b.set(`ap_m(${upd}, ${b.w})`) : nb ? `${t} = ap_m(${upd}, ${b.w});` : `s->${t.slice(3)} = nx->${t.slice(3)} = ap_m(${upd}, ${b.w});`;
-          return dyn ? `{ int64_t ap_b = ${lo}; if (ap_b >= 0 && ap_b + ${w} <= ${b.w}) ${st} }` : st;
+        const { at } = of, still = typeof lo === 'number' && typeof of.lo === 'number';
+        const pos = still ? of.lo + lo : of.lo === 0 ? lo : `(${of.lo} + ${lo})`;
+        return { w, part: { at, lo: pos, run }, set: (v, nb) => {
+          const t = at.base(nb);
+          const upd = still && pos >= 0 && pos + w <= at.w ? `ap_m((${t} & ~(ap_m(~0ULL, ${w}) << ${pos})) | (ap_m(${v}, ${w}) << ${pos}), ${at.w})` : `ap_put(${t}, ${v}, ${pos}, ${run || w}, ${at.w})`;
+          return at.within(`${unless}${at.local ? `${t} = ${upd};` : nb ? `${t} = ${upd};` : `s->${t.slice(3)} = nx->${t.slice(3)} = ${upd};`}`);
         } };
       }
       case 'elem': {
         const a = L.base;
         if (a.k !== 'sig' || !isArr(a.sig)) fail('an element of an array that is not a signal', L);
         const f = field.get(a.sig), i = `(${idx(L.index, ctx)} - (${a.sig.t.lo ?? 0}))`;
-        return { w: a.sig.t.elem.w, set: (v, nb) => `{ int64_t ap_i = ${i}; if ((uint64_t)ap_i < ${a.sig.t.len}) ${nb ? `nx->${f}[ap_i]` : `s->${f}[ap_i] = nx->${f}[ap_i]`} = ${v}; }`, whole: true };
+        const base = (nb) => `${nb ? 'nx' : 's'}->${f}[ap_i]`, within = (st) => `{ int64_t ap_i = ${i}; if ((uint64_t)ap_i < ${a.sig.t.len}) { ${st} } }`;
+        return { w: L.t.w, base, within, set: (v, nb) => within(`${nb ? base(true) : `${base(false)} = nx->${f}[ap_i]`} = ${v};`) };
       }
       case 'cat': {
         const parts = L.parts.map((p) => lv(p, ctx));
+        if (parts.some((p) => p.part?.run)) fail('a slice of a width known at run time only, in a group of targets, cannot be modelled', L);
         const total = parts.reduce((a, p) => a + p.w, 0);
         return { w: total, cat: parts };
       }
