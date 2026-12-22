@@ -889,6 +889,23 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^([\s\S]+): simulated by its model, in Try it and in the circuit's HDL\.$/, "$1: simulada pelo seu modelo, no Experimentar e no HDL do circuito."],
   // (a part's tip in the parts panel whose title TITLE has not, #8507: the sensors, the passive parts, the instruments…;
   // its name translated as the part's own, the last of the tips' patterns)
+  // (Convert to Schematic of a circuit, #3901: core/circuit-to-sch.js, core/circuit-to-sch-apply.js)
+  [/^Circuit '(.+)' -> schematic (\S+) \(module '(.+)', (\d+) palette symbols? and (\d+) module symbols?; not linked to the circuit\)\.$/,
+    "Circuito '$1' -> esquemático $2 (módulo '$3', $4 símbolo(s) da paleta e $5 símbolo(s) de módulo; não ligado ao circuito)."],
+  [/^(\S+)\/: the FPGA's folder made, its constraints file (\S+) empty, so the root's src\/ is the bench's \(#8939\)$/,
+    '$1/: a pasta da FPGA criada, o seu ficheiro de restrições $2 vazio, para que a src/ da raiz seja a da bancada (#8939)'],
+  [/^(\S+) written: the (\S+)'s logic, the module of its symbol\.$/, '$1 escrito: a lógica do $2, o módulo do seu símbolo.'],
+  [/^the circuit '(.+)' has no LED nor display: a schematic of it would have no output$/, "o circuito '$1' não tem LED nem mostrador: um esquemático dele não teria saídas"],
+  [/^(\S+) joins two nets (both driven|that no output nor supply drives itself) \((.+); (.+)\): (a contact on an open collector's line|contacts in series) cannot be converted$/,
+    (m, p, w, a, b, c) => `${p} liga duas redes ${w === 'both driven' ? 'ambas comandadas' : 'que nenhuma saída nem a fonte comanda diretamente'} (${pins(a)}; ${pins(b)}): ${c === 'contacts in series' ? 'contactos em série não podem ser convertidos' : 'um contacto na linha de um coletor aberto não pode ser convertido'}`],
+  [/^(\S+) \((.+)\) drives its pins both ways: only one with its direction and enable fixed \(on the supply\) is converted$/,
+    '$1 ($2) comanda os seus pinos nos dois sentidos: só um com a direção e a ativação fixas (na fonte) é convertido'],
+  [/^(\S+) \((.+)\): its module '(.+)' is not in the project$/, "$1 ($2): o seu módulo '$3' não está no projeto"],
+  [/^(\S+) \((.+)\) cannot be converted, and the circuit's logic reads its pin (.+)$/, (m, p, v, q) => `${p} (${partTitle(v)}) não pode ser convertido, e a lógica do circuito lê o seu pino ${q}`],
+  [/^(\S+) \((.+)\) is not converted: the schematic is the circuit's logic without it$/, (m, p, v) => `${p} (${partTitle(v)}) não é convertido: o esquemático é a lógica do circuito sem ele`],
+  [/^(\S+) \((.+)\) is not converted: no LED nor display depends on its outputs$/, '$1 ($2) não é convertido: nenhum LED nem mostrador depende das suas saídas'],
+  [/^the net of (.+) (is floating|floats while its contacts are open): the schematic reads it high \(VCC\)$/,
+    (m, q, w) => `a rede de ${pins(q)} ${w === 'is floating' ? 'está a flutuar' : 'flutua enquanto os seus contactos estão abertos'}: o esquemático lê-a a 1 (VCC)`],
   [/^(.+): click it, then the drawing \(Esc: done\)$/, (m, t) => `${partTitle(t)}: clique nela e depois no desenho (Esc: terminar)`],
 ];
 // a part's title in Portuguese: the dictionary's, else a pattern's whole match's (Resistor), else its name as it is

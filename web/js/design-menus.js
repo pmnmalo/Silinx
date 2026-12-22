@@ -206,6 +206,8 @@ export function projectContextMenu(e, extra = []) {
     ...extra, ...(extra.length ? ['-'] : []),
     // (a bench with no device's Try it: its circuit run, #8129; a bench of devices' its own processes', `extra`)
     noDevice(S.project) && !extra.some(x => x?.label === 'Try it') ? { label: 'Try it', action: () => import('./circuit-try-bench.js').then(m => m.runCircuitBench()) } : null,
+    // (the bench of a project with no device: its circuit's own command, its row being the project's, #3901)
+    noDevice(S.project) && filesState.fileTree?.includes(BENCH_PATH) ? drawingCommands(BENCH_PATH)[0] : null,
     { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
     projectEditorItem(),   // (its folder in the user's editor, #4017)
     // (Check Design: the top's Check Syntax; a multi-device project's Check Bench; under the tree before, #5939)

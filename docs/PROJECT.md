@@ -394,7 +394,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     bench**: its simulation is Try it's; the Test Bench Wizard and New Source's Test Bench refuse a drawing's module of
     the bench, saying why (`<module> is a module of the
     bench, which has no HDL test bench: it is simulated by Try it (#8219).`, the MCP's `test_bench_wizard` and
-    `new_source` the same). A project of before opened (`core/bench-hdl-migrate.js`, the last step of
+    `new_source` the same). **A circuit's Convert to Schematic** (#3901,
+    `core/circuit-to-sch-apply.js`; the menu of its row, or of the project's row for the bench of a project with no device; the MCP's `convert_drawing`)
+    makes a module of its own beside it, `<circuit>_sch`, a drawing of the bench with its ICs' modules' HDL files in `src/`
+    (a Library circuit's in `lib/`), the circuit kept and not linked ([its rules](user/en/circuits-reference.md#convert-to-schematic)). A project of before opened (`core/bench-hdl-migrate.js`, the last step of
     `core/project-open.js`, once no step before it changed the project; its version kept first): each bench drawing's HDL
     file Silinx made is removed, its drawing unlinked (`generatedFile`), `Project "<name>": <file> removed: <drawing> is a
     module of the bench, which has no HDL (#8219).`; one changed outside Silinx or with no silinx-sync line removed too,

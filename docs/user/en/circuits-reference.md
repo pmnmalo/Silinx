@@ -824,6 +824,36 @@ What differs on the FPGA, for a project made before #8042 whose FPGA still holds
   (`core/board-generics.js`) to turn them;
 - the power and the shorts are the simulation's only: a circuit with errors has no HDL.
 
+## Convert to Schematic
+
+*Convert to Schematic* makes a new schematic that does what a circuit's logic does (#3901, `core/circuit-to-sch.js`): in the
+menu of the circuit's row of the Design pane (the project's row, for the bench of a project with no device), and the MCP's
+`convert_drawing` to `schematic`, with the same messages. The circuit stays as it is, and is still no source of an FPGA (#8042):
+the schematic is a module of its own, `<circuit>_sch` (`_sch2`… when that name is taken), not linked to it, written beside it:
+in the bench's `src/`, never in an FPGA's folder, or in the Library for a Library circuit, its HDL file generated there. It is
+all written or nothing is.
+
+- **An IC with gates** is its gates, one palette symbol each (a 7400's NAND2, named `U1_1`…); only those an LED or a display
+  depends on are drawn. An AND-OR-INVERT is its AND and NOR gates, more than four inputs a tree of gates.
+- **An IC the palette has** is its symbol: flip-flops, decoders, multiplexers and adders, an active low input or output with
+  an inverter. A flip-flop starts at 0; one whose preset and clear are both used is a module, for the chip's own answer to both.
+- **Any other IC** (a counter, a shift register, a display's decoder) is a module symbol, `sn74ls161`, its HDL written
+  beside the schematic from the IC's model, in the circuit's language, once for all of its kind: a new IC of the library needs
+  nothing more. A file already there with the same text is used; another one keeps its name, and this one is `sn74ls161_2`.
+- **A module's chip** is its module's symbol; a bus joined or split by the palette's bus symbols.
+- **Switches, buttons and clocks** are input markers and **LEDs and displays** output markers, with the names of the circuit's
+  ports: 1 while on or pressed, 1 while lit. The supply is VCC and GND; a contact passes its driven side's level
+  while closed; a pull, or a resistor from the supply, is the level of a net while nothing drives it; a series resistor is a wire.
+- **Open collector outputs** on one net are a wired AND; **three-state outputs** a multiplexer of their enables, their buffer
+  alone when it is always on.
+
+Nothing is dropped in silence. The console's **warnings** (`WARNING: Convert to Schematic: …`): a floating input, or one that floats
+while its contacts are open, read high (VCC); an IC no LED or display depends on; a part with no logic (a capacitor, a
+probe, an instrument), the schematic being the circuit's logic without it. The conversion is **refused**, nothing written, for a
+circuit with Check Circuit's errors, with no LED or display, or whose logic reads what a schematic cannot say: an analog or a
+sensor's output, a board's pin, contacts in series, a contact on an open collector's line, a transceiver whose direction or
+enable is not fixed, a chip whose module is not in the project.
+
 ## The MCP server
 
 What the interface does, the MCP server does (CLAUDE.md, #2674):
@@ -851,6 +881,7 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
   its end `reconnect`ed, its route `reshape`d) and a board's `interface` added, changed or removed; a `template` inserted
   (Templates…);
 - `implement_in` (a virtual chip of the bench moved into one of its devices) and `related_view` (a circuit's schematic);
+- `convert_drawing` to `schematic`: Convert to Schematic, its warnings in the answer;
 - `check_drawing`: the circuit's check (its errors and warnings, as the console's);
 - `try_it`: a sequence of steps, each setting switches and buttons and running until quiet (or a given time),
   answering the LEDs, the nets asked for, the time and the warnings (a short, an oscillation); with `ngspice: true`, an
@@ -904,7 +935,7 @@ merge takes it (#4203, `core/drawing-merge.js`): two versions merged object by o
 3. **MSI and sequential ICs:** decoders, multiplexers, adders, comparators, flip-flops, counters, shift registers; a
    logic probe.
 4. **The circuit in the rest of Silinx:** a circuit as an FPGA project's top (4a, #3901: the two models, the buses; no
-   longer a source of an FPGA since #8042); Convert to Schematic (the ICs as symbols); edited live in a shared project and its git merge (#4203, done); guided
+   longer a source of an FPGA since #8042); Convert to Schematic (#3901, done); edited live in a shared project and its git merge (#4203, done); guided
    labs (a step that checks a circuit, #3901, done); grading; print and export as SVG.
 5. **Sensors, actuators and displays** (digital interfaces, each with its protocol simulated): a rotary encoder, a
    keypad matrix, a buzzer, a servo (PWM), a stepper and its driver, an ultrasonic range sensor, a PIR sensor, a

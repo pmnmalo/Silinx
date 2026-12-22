@@ -292,7 +292,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   carries the parts plugged into it, every part turns whole, its labels upright, and parts are copied and pasted (#4059,
   #4114); the ⋮ menu has *Curved wires* and the wire crossings (#4064, #4101); *Try it* has its own bar, with *Reset*
   and *Stop* (#4067). Its HDL is generated, one entity per IC; logic probes;
-  its waveforms its test bench's, simulated as any module's. A circuit is the bench's or the Library's,
+  its waveforms its test bench's, simulated as any module's. *Convert to Schematic* makes a schematic of its logic,
+  its ICs as symbols. A circuit is the bench's or the Library's,
   never a source of an FPGA (#8042).
 
 ## Wizards

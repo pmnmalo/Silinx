@@ -88,3 +88,13 @@ export function msiBench(type, { name = 'bench' } = {}) {
   });
   return normalizeCircuit(m);
 }
+
+/** A circuit of the parts `parts` ({ id, type, label… }), each apart from the others, wired by `nets`, each its pins: 'U1.1 S1.1 P1.2'. */
+export function wiredCircuit(parts, nets, { name = 'bench', lang = 'vhdl' } = {}) {
+  const m = newCircuit(name, lang, { breadboard: false });
+  parts.forEach((p, k) => m.parts.push({ x: 50 * k, y: 37 * k, ...p }));
+  const at = new Map(m.parts.flatMap((p) => partPins(p).map((q) => [`${p.id}.${q.n}`, [q.x, q.y]])));
+  let w = 0;
+  for (const net of nets) { const [from, ...to] = net.trim().split(/\s+/); for (const p of to) m.wires.push({ id: `w${++w}`, points: [at.get(from), at.get(p)], color: 'blue' }); }
+  return normalizeCircuit(m);
+}

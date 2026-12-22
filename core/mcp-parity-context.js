@@ -60,6 +60,7 @@ export const CONTEXT_PARITY = {
     'Add Source…': ['new_source', 'import_source'],
     'Open Folder in VS Code': ['open_in_editor'],
     'Check Design': ['check_syntax', 'check_drawing'],
+    'Convert to Schematic': ['convert_drawing'],   // (the bench of a project with no device, #3901)
     'Project Properties…': ['set_project_properties'],
     'Try it Properties…': ['set_process_properties'],   // (the devices the bench's Try it runs, each FPGA's model: its try_nodes, #8051)
     'Share Project…': ['share_project', 'follow_project', 'link make'],
@@ -104,6 +105,7 @@ export const CONTEXT_PARITY = {
     'Convert to State Machine (ASM)…': ['convert_module'],
     'Convert to State Diagram (FSM)…': ['convert_module', 'convert_drawing'],
     'Convert to ASM chart': ['convert_drawing'],
+    'Convert to Schematic': ['convert_drawing'],   // (a circuit's, #3901)
     'Simulate Behavioral Model': ['simulate'],
     'Add Source…': ['new_source', 'import_source'],
   }).map(([k, v]) => [`Row > Module > ${k}`, v])),
