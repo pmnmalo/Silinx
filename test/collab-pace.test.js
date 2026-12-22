@@ -4,7 +4,7 @@
 // relay's rate of a follower's awareness (a follower moving its cursor without a pause, on a room whose bucket holds 2:
 // nothing dropped, no warning, its last view at the owner's), the owner's faster (its views at most every
 // OWNER_VIEW_MS, the last one always sent).
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { soon, trackOnEvents, TRACK_MS, SOON_MS, VIEW_MS, OWNER_VIEW_MS, TRACK_EVENTS } from '../core/collab-pace.js';
 import { ROOM_LIMITS, AWARENESS_DROPPED } from '../core/collab-room.js';
@@ -115,24 +115,33 @@ test('a follower moving its cursor without a pause, on a room whose bucket holds
   } finally { await fol.close(); await owner.close(); }
 });
 
+// (on node's mock timers, #9209: each view's time the pacer's own. By the machine's clock the test read it a little
+// after the pacer had, later for one view than for the next on a loaded runner: two 150 ms apart measured 147)
 test('the owner\'s views: at most every OWNER_VIEW_MS (its own viewMs too), the last one always sent', async () => {
+  const turn = () => new Promise(r => setImmediate(r));
   for (const viewMs of [undefined, 150]) {
     const ms = viewMs ?? OWNER_VIEW_MS;
-    const h = hostedRooms();
-    const owner = await shareRoom({ url: 'silinx-host:', WebSocket: h.owner, doc: owned(), user: { name: 'Ana' }, ...(viewMs ? { viewMs } : {}) });
-    // (closed whatever the test's end: an owner left open keeps the file's process, and its CI job, running, #7122)
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });
+    // (the room opened, closed: its messages on their way by the mocked timers)
+    const run = async p => { let over = false; const end = () => { over = true; }; p.then(end, end); while (!over) { mock.timers.tick(1); await turn(); } return p; };
+    let owner = null;
     try {
+      const h = hostedRooms();
+      owner = await run(shareRoom({ url: 'silinx-host:', WebSocket: h.owner, doc: owned(), user: { name: 'Ana' }, ...(viewMs ? { viewMs } : {}) }));
       const sent = [];
       owner.awareness.on('update', (_c, origin) => { if (origin === 'local') sent.push([Date.now(), owner.awareness.getLocalState()?.view?.line]); });
+      // (a view every 3 ms for 600 ms)
       const t0 = Date.now();
       let line = 0;
-      while (Date.now() - t0 < 600) { owner.setView({ path: 'src/top.vhd', line: ++line, ch: 0 }); await sleep(3); }
-      const took = Date.now() - t0;
-      await until(() => sent.at(-1)?.[1] === line, 'the last view');
-      for (let i = 1; i < sent.length; i++) assert.ok(sent[i][0] - sent[i - 1][0] >= ms - 2, `never two within ${ms} ms (${sent[i][0] - sent[i - 1][0]} ms)`);
-      // (at most one every ms, the last one after; how many at the least is the pacer's own test's, on its clock: a
-      // loaded machine's loop sets fewer views, #6286, test/collab-select.test.js)
-      assert.ok(sent.length >= 2 && sent.length <= Math.ceil(took / ms) + 2, `about one every ${ms} ms (${sent.length} in ${took} ms)`);
-    } finally { await owner.close(); }
+      while (Date.now() - t0 < 600) { owner.setView({ path: 'src/top.vhd', line: ++line, ch: 0 }); mock.timers.tick(3); await turn(); }
+      mock.timers.tick(ms);
+      assert.deepEqual(sent[0], [t0, 1], 'the first at once');
+      assert.equal(sent.at(-1)[1], line, 'the last view');
+      for (let i = 1; i < sent.length; i++) assert.ok(sent[i][0] - sent[i - 1][0] >= ms, `never two within ${ms} ms (${sent[i][0] - sent[i - 1][0]} ms)`);
+      assert.equal(sent.length, 600 / ms + 1, `one every ${ms} ms, and the last`);
+    } finally {
+      // (closed whatever the test's end: an owner left open keeps the file's process, and its CI job, running, #7122)
+      try { if (owner) await run(owner.close()); } finally { mock.timers.reset(); }
+    }
   }
 });
