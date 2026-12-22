@@ -3806,11 +3806,14 @@ Web Serial is in Chrome and Edge. It is not in Firefox, Safari nor on the iPad, 
 Try it (`web/js/bench-serial-ui.js`; a terminal its drawing shows, a Terminal part, has a row of its own in Try it's
 panel with it, its text and its line the drawn Terminal's, #8475) opens a board's USB serial port through Web Serial, at the terminal's cable's baud
 and frame (7 or 8 data bits: a serial port's). The port chooser offers the ports of the board at the cable's other end (an
-Arduino's USB ids, `MCU_USB`; every port for an FPGA board, whose USB-UART is an adapter). While joined, the terminal
+Arduino's USB ids, `MCU_USB`; the Explorer 16/32's USB-UART, its MCP2221A, 04d8:00dd, never its PKOB4, the programmer's,
+#9395; every port for an FPGA board or a Blue Pill, whose USB-UART is an adapter). While joined, the terminal
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the
 board, and the line typed goes to the board; Disconnect, or the board unplugged (said), gives it back to the emulation.
 The local server does the same for the MCP's `serial_terminal` (`server/serial-monitor.js`) through arduino-cli's monitor
-(no serial library of Silinx's): a device's board (`device`; `node` its old name, kept one release, #7926) matched by its USB id as Program Node's and Program's, or a port given.
+(no serial library of Silinx's): a device's board (`device`; `node` its old name, kept one release, #7926) matched by its USB id as Program Node's and Program's, or a port given. An Explorer 16/32's port is its USB-UART's, its PKOB4
+connected or not; with none connected, several, or two Explorers on the bench and one USB-UART, it is refused, said: the
+port is given.
 
 **Hardware in the loop** (planned, not built): each device either simulated or real.
 

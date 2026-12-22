@@ -12,7 +12,7 @@
 import { isUsbTerminal } from './bench-usb-serial.js';
 import { parseFrame } from './bench-decode.js';
 import { bytesText } from './bench-run.js';
-import { nodeUsbIds } from './bench-usb.js';
+import { nodeSerialIds, nodeUsbIds } from './bench-usb.js';
 
 const PARITY = { N: 'none', E: 'even', O: 'odd' };
 const MAX_BYTES = 20000;   // (the bytes a terminal keeps)
@@ -39,10 +39,11 @@ export function monitorConfig(link) {
 }
 
 /** The USB filters of Web Serial's port chooser for the node `node` (an Arduino's boards' USB ids; [] for a board whose
- *  serial port Silinx cannot tell: an FPGA board's, through a USB-UART adapter). */
+ *  serial port Silinx cannot tell: an FPGA board's, a Blue Pill's, through a USB-UART adapter; the Explorer 16/32's
+ *  USB-UART, not its programmer's, #9395). */
 export function portFilters(node) {
   if (node?.kind !== 'mcu' && !node?.usb?.vendor) return [];
-  return nodeUsbIds(node).map(id => ({ usbVendorId: parseInt(id.vendor, 16), ...(id.product && { usbProductId: parseInt(id.product, 16) }) }));
+  return (nodeSerialIds(node) ?? nodeUsbIds(node)).map(id => ({ usbVendorId: parseInt(id.vendor, 16), ...(id.product && { usbProductId: parseInt(id.product, 16) }) }));
 }
 
 /** A port's USB id as the console says it (`USB 2341:0043`), from its getInfo(); 'a serial port' when it has none. */

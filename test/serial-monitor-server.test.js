@@ -72,6 +72,38 @@ test('#5449 a System node\'s port: its board by its USB id, its UART\'s baud and
   await assert.rejects(serialPortOf({ project: 'ser', node: 'uno' }), { message: 'uno: no board connected for it (Arduino Uno, USB 2341:0043 or 2341:0001 or 2341:0243 or 2a03:0043 or 1a86:7523); or give its port' });
 });
 
+// (#9395: the Explorer 16/32 is two USB devices, its PKOB4, the programmer's, and its MCP2221A, its USB-UART; the PKOB4's product
+// id here made up, any of Microchip's but the MCP2221A's; its port here to be left alone)
+test('#9395 an Explorer 16/32\'s port: its USB-UART\'s, never its PKOB4\'s; several, one for two boards, none, no port: refused, said', { skip: POSIX_ONLY }, async () => {
+  const PKOB4 = { vendor: '04d8', product: 'abcd', serial: 'BUR214500001', name: 'PKOB4', port: '/dev/cu.usbmodemPKOB4' };
+  const UART = { vendor: '04d8', product: '00dd', serial: '0001234567', name: 'MCP2221 USB-I2C/UART Combo', port: '/dev/cu.usbmodem1101' };
+  const link = { baud: 9600, frame: '8N1' };
+  await P.createProject({ name: 'pic', template: 'blinky-pic24' });
+  const BENCH = 'bench.circ.json', file = path.join(P.projectDir('pic'), BENCH), text = fs.readFileSync(file, 'utf8');
+  const sys = readBenchModel(text, { path: BENCH }).system, id = sys.nodes.find(n => n.board === 'explorer-1632').id;
+  const at = () => serialPortOf({ project: 'pic', node: id });
+  // (both connected, in any order; the USB-UART's cable alone; its port arduino-cli's list's)
+  for (const ds of [[PKOB4, UART], [UART, PKOB4], [UART]]) { boards(ds, []); assert.deepEqual(await at(), { port: '/dev/cu.usbmodem1101', link, node: id }); }
+  boards([PKOB4, { ...UART, port: undefined }], [{ port: { address: 'COM7', properties: { vid: '0x04D8', pid: '0x00DD', serialNumber: '0001234567' } } }]);
+  assert.deepEqual(await at(), { port: 'COM7', link, node: id });
+  boards([PKOB4], []);
+  await assert.rejects(at(), { message: `${id}: its board's USB-UART (USB 04d8:00dd) is not connected; or give its port` });
+  boards([PKOB4, { ...UART, port: undefined }], []);
+  await assert.rejects(at(), { message: `${id}: its board's USB-UART (USB 04d8:00dd, serial 0001234567 (MCP2221 USB-I2C/UART Combo)) has no serial port Silinx sees: give its port` });
+  boards([PKOB4, UART, { ...UART, serial: '2', port: '/dev/cu.usbmodem2' }], []);
+  await assert.rejects(at(), { message: `${id}: 2 connected USB-UARTs could be its board's (USB 04d8:00dd, serial 0001234567 (MCP2221 USB-I2C/UART Combo, port /dev/cu.usbmodem1101); USB 04d8:00dd, serial 2 (MCP2221 USB-I2C/UART Combo, port /dev/cu.usbmodem2)): give its port` });
+  assert.equal((await serialPortOf({ project: 'pic', node: id, port: '/dev/cu.usbmodem2' })).port, '/dev/cu.usbmodem2');
+  // (the programmer's board still the PKOB4)
+  const { matchBoards } = await import('../core/bench-usb.js');
+  assert.equal(matchBoards(sys, [UART, PKOB4]).nodes[0].device, PKOB4);
+  // (two Explorers on the bench, one USB-UART)
+  const two = JSON.parse(text), part = two.parts.find(p => p.label === id || p.id === id) ?? two.parts.find(p => p.type === 'explorer-1632');
+  two.parts.push({ ...part, id: 'X9', label: 'pic2', y: (part.y ?? 0) + 600 });
+  fs.writeFileSync(file, JSON.stringify(two));
+  boards([PKOB4, UART], []);
+  await assert.rejects(at(), { message: `${id}, pic2: one connected USB-UART could be any of theirs (USB 04d8:00dd, serial 0001234567 (MCP2221 USB-I2C/UART Combo, port /dev/cu.usbmodem1101)): give the port` });
+});
+
 test('#5449 MCP: serial_terminal on a node\'s board, its text and data; on a port; a refusal the tool\'s error', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'mser', template: 'uart-avr' });
   boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
