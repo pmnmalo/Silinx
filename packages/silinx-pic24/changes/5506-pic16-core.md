@@ -1,7 +1,6 @@
 In short:
 
-- **The mid-range PIC's core:** `silinx-pic24/pic16` runs a PIC16F877A's instructions from its `.hex`, with no peripherals
-  yet.
+- **The mid-range PIC's core:** `silinx-pic24/pic16` runs a PIC16F877A's instructions from its `.hex`.
 
 In detail:
 

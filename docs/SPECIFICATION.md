@@ -1100,6 +1100,13 @@ a device of the bench yet.
   the interrupts, Sleep, the resets, the configuration word, a `.hex` read. A program that overflows the stack, returns
   with it empty, runs into erased memory or holds an opcode the family has not is warned of, each once, and goes on as
   the device would (the opcode as a NOP). A `.hex` with no configuration word takes the erased one, said.
+- **The PIC16F877A's ports, timers and watchdog** (`Pic16f877a`, the same entry): a port read is its pins' levels and a
+  write its latch, so a read-modify-write can lose a bit as on the device; an analog pin reads as 0; an input that nothing
+  drives reads as 0, or 1 with PORTB's pull-ups. Timer0, Timer1 and Timer2 count the instruction clock, Timer0 and Timer1
+  a pin's edges too. The watchdog's time-out is the typical 18 ms. Warned of, each once: a pin the program drives that
+  low-voltage programming (RB3) or the in-circuit debugger (RB6, RB7) takes, the Parallel Slave Port turned on (not
+  emulated), a reset by the watchdog. Not emulated yet: the CCP modules, the ADC, the USART, the MSSP, the data EEPROM's
+  writes, the comparators.
 - Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's.
 
 ### The general model's risks

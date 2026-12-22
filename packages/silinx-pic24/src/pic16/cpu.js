@@ -46,6 +46,7 @@ export class Pic16Cpu {
     this.cycles = 0;
     this.clockEvents = [];
     this.eventAt = null;
+    this.executing = false;
     this.log = log ?? [];
     this.said = new Set();
     this.sleeping = false;
@@ -139,7 +140,7 @@ export class Pic16Cpu {
   /** A peripheral's flag bits set in INTCON, PIR1 or PIR2 (or cleared), at its clock event's time. */
   setFlag(a, bits, on = true) {
     this.mem[a] = on ? this.mem[a] | bits : this.mem[a] & ~bits;
-    this.updateInterrupt(this.eventAt ?? this.cycles);
+    this.updateInterrupt(this.now);
   }
 
   // since when the CPU has had an interrupt to serve (its latency counts from there), null: none
@@ -175,6 +176,7 @@ export class Pic16Cpu {
   wake() {
     this.sleeping = false;
     if (this.config.oscillator !== 'RC') this.cycles += START_UP;
+    if (this.eventAt !== null) this.eventAt = this.cycles;   // (woken by the watchdog's: what follows is after it)
     if (this.irqSince !== null) this.irqSince = this.cycles;
     this.onWake?.();
   }
@@ -187,6 +189,10 @@ export class Pic16Cpu {
   }
 
   // ---- time
+  /** When what happens now does, in cycles: a clock event at its own time, a register's write at its instruction's
+   *  (first) cycle's end. */
+  get now() { return this.eventAt ?? this.cycles + (this.executing ? 1 : 0); }
+
   addClockEvent(fn, cycles) {
     const at = (this.eventAt ?? this.cycles) + Math.max(0, Math.round(cycles));
     let i = this.clockEvents.length;
@@ -222,7 +228,8 @@ export class Pic16Cpu {
       if (op === ERASED) this.say('warning', `PC 0x${hex(this.pc)}: the program runs into erased program memory`, 'erased');
       this.npc = (this.pc + 1) & PC_MASK;
       this.cyc = 1;
-      execute(this, op);
+      this.executing = true;
+      try { execute(this, op); } finally { this.executing = false; }
       this.pc = this.npc;
       this.cycles += this.cyc;
       if (this.irqDirty) this.updateInterrupt(this.cycles);
