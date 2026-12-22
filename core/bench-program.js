@@ -15,12 +15,10 @@
 //
 // Isomorphic ES module, no DOM.
 import { deviceText, boardKey, fitsUsbId } from './bench-usb.js';
+import { PROGRAMMERS } from './device-classes.js';
 
 /** The connected board `key` names (a serial number, or a serial port's address) among `devices`, or null. */
 export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devices) === key) || devices.find(d => d.port === key) || null;
-
-// (the programmers that reach a board by its serial port, not by its serial number: avrdude, a MicroPython board's raw REPL, #8945)
-const SERIAL_PORT = ['avrdude', 'repl'];
 
 /** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
 export function programRefusal(e) {
@@ -65,9 +63,9 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
     // Identify's and Use This Board's, #8232)
     else { s.refused = (m?.message || `${e.id}: no board for it`).replace(new RegExp(`^${e.id}: `), ''); s.choose = true; if (m?.candidates) s.candidates = m.candidates; if (m?.stale) s.stale = m.stale; continue; }
     // (a programmer that picks its board by its serial number, one another connected board shares: not this one, #8487)
-    const shared = !SERIAL_PORT.includes(e.programmer) && s.device.serial && boardKey(s.device, devices) !== s.device.serial && devices.includes(s.device);
+    const shared = !PROGRAMMERS[e.programmer]?.port && s.device.serial && boardKey(s.device, devices) !== s.device.serial && devices.includes(s.device);
     if (shared) { s.refused = `its board's serial number ${s.device.serial} is another connected board's too: its programmer cannot pick it (${deviceText(s.device)})`; continue; }
-    if (SERIAL_PORT.includes(e.programmer) && !s.device.port) { s.refused = `its board (${deviceText(s.device)}) has no serial port: arduino-cli's board list does not see it`; continue; }
+    if (PROGRAMMERS[e.programmer]?.port && !s.device.port) { s.refused = `its board (${deviceText(s.device)}) has no serial port: arduino-cli's board list does not see it`; continue; }
     if (e.state === 'out of date') s.warning = [s.warning, `out of date (${e.reason}): its last build is programmed`].filter(Boolean).join('; ');
   }
   return out;

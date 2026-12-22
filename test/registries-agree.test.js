@@ -19,6 +19,7 @@ import { GATEMATE_PARTS } from '../packages/silinx-fpga/src/open-flow-gatemate.j
 import { MISTRAL_PARTS } from '../packages/silinx-fpga/src/open-flow-mistral.js';
 import { MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/open-flow-machxo2.js';
 import { MCU_BOARDS, newSystem } from '../core/bench-doc.js';
+import { PROGRAMMERS } from '../core/device-classes.js';
 import { DRAWINGS as FPGA_DRAWINGS, ART_OF } from './bench-board-drawings.js';
 import { addNode } from '../core/bench-edit.js';
 import { systemBuildPlan } from '../core/bench-plan.js';
@@ -71,7 +72,6 @@ test('#6053 every FPGA board has its drawing on the bench, but those drawn as ro
 // each microcontroller architecture's drawing on the bench (web/js/emulator-<x>.js's art, web/js/circuit-draw-board.js's;
 // the System Emulator's layouts gone with #8372 phase 6)
 const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoArt'], pic24: ['emulator-explorer.js', 'explorerArt'], rp2040: ['emulator-pico.js', 'picoArt'], esp32: ['emulator-esp32.js', 'esp32BoardArt'], rp2350: ['emulator-pico.js', 'picoArt'], nrf52: ['emulator-microbit-art.js', 'microbitArt'], stm32: ['emulator-stm32.js', 'stm32Art'], msp430: ['emulator-msp430.js', 'msp430Art'] };
-const PROGRAMMERS = Object.keys(Object.fromEntries([...read('core/bench-plan.js').match(/const PROGRAMMERS = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => [m[1], 1])));
 
 test('#6053 every microcontroller board has its engine, its bench run\'s board and drawing, and its build plan\'s programmer', () => {
   assert.deepEqual([...new Set(MCU_BOARDS.map(b => b.arch))].sort(), Object.keys(DRAWINGS).sort(), 'an architecture with no drawing listed here: draw it and list it');
@@ -86,7 +86,7 @@ test('#6053 every microcontroller board has its engine, its bench run\'s board a
     const emu = emulationBoards(sys, { plan: { wires: [] }, netlists: {} });
     assert.deepEqual(emu.map(e => [e.id, e.kind]), [['m', 'mcu']], `${b.id}: its board in the bench's run`);
     const plan = systemBuildPlan(sys, { files: ['m/main.py', 'm/m.ino', 'm/main.c'], exists: new Set() }).nodes[0];
-    assert.ok(PROGRAMMERS.includes(plan.programmer), `${b.id}: its programmer (${plan.programmer}) one of ${PROGRAMMERS.join(', ')}`);
+    assert.ok(Object.hasOwn(PROGRAMMERS, plan.programmer), `${b.id}: its programmer (${plan.programmer}) one of ${Object.keys(PROGRAMMERS).join(', ')}`);
   }
 });
 

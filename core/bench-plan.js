@@ -11,7 +11,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { mcuBoard, nodeArch } from './bench-doc.js';
-import { runsPython } from './device-classes.js';
+import { BUILDS, PROGRAMMERS, archProgrammer, runsPython } from './device-classes.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
@@ -23,8 +23,6 @@ import { builtTopName } from './zynq-ps-map.js';
 
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
-/** Each programmer's name, as the console says it. */
-const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)', mspdebug: 'by its eZ-FET (Spy-Bi-Wire)', uf2: 'by its .uf2, copied by hand to its RPI-RP2 drive' };
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
 const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang', 'psMap', 'psEmio'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
@@ -163,7 +161,7 @@ export function nodeRp2040(node, files) {
 function withState(e, n, { hashes, records, exists }) {
   if (!exists.has(e.image)) return { ...e, state: 'not built', reason: `no ${e.image} yet` };
   // (its firmware the image its build makes when it names none, as its record says it, #7787)
-  const stale = staleness(!n.firmware && FIRMWARE_BUILDS.includes(e.build) ? { ...n, firmware: e.image } : n, records[n.id], e.sources, hashes);
+  const stale = staleness(!n.firmware && BUILDS[e.build]?.firmware ? { ...n, firmware: e.image } : n, records[n.id], e.sources, hashes);
   return stale ? { ...e, state: 'out of date', reason: stale } : { ...e, state: 'up to date', reason: null };
 }
 
@@ -176,6 +174,9 @@ export const microbitSources = (n, files) => files.filter(f => { const r = relIn
 // a program's sources with the Library's drawings its node lists, whose code its build makes (core/listed-code.js, #9572: its
 // record has them; an assembly program's build makes none)
 const withDrawings = (sources, n, files) => [...new Set([...sources, ...listedDrawings(n, files).drawings])];
+
+// the programs of C and assembly alone, by their boards' build
+const GCC_PROGRAMS = { stm32: nodeStm32, msp430: nodeMsp430 };
 
 // a microcontroller node's entry
 function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
@@ -205,23 +206,15 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     const program = n.firmware || py.find(f => relInNode(f, n.id) === 'main.py') || null;
     return { ...e, programmer: 'repl', image: program, sources: py, state: 'nothing to build', reason: py.length ? 'a MicroPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
   }
-  if (b.build === 'stm32') {
-    // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang into <id>/build/<id>.hex (#7787); else an .elf or a
-    // .hex made elsewhere)
-    const prog = nodeStm32(n, files);
-    if (!prog.error) return withState({ ...e, build: 'stm32', image: prog.hex, programmer: 'stlink', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
+  if (GCC_PROGRAMS[b.build]) {
+    // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang; an MSP430 LaunchPad's C and assembly,
+    // #6648: by TI's msp430-elf-gcc in WebAssembly, on the local server and in the browser alike; into <id>/build/<id>.hex
+    // (#7787); else an .elf or a .hex made elsewhere)
+    const prog = GCC_PROGRAMS[b.build](n, files), programmer = archProgrammer(b.arch);
+    if (!prog.error) return withState({ ...e, build: b.build, image: prog.hex, programmer, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     const fw = n.firmware;
-    if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'stlink', state: 'given', reason: `its firmware ${fw}, no C to build` };
-    return { ...e, programmer: 'stlink', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
-  }
-  if (b.build === 'msp430') {
-    // (an MSP430 LaunchPad's C and assembly, #6648: built by TI's msp430-elf-gcc in WebAssembly into <id>/build/<id>.hex (#7787), on the
-    // local server and in the browser alike; else a .hex or an .elf made elsewhere)
-    const prog = nodeMsp430(n, files);
-    if (!prog.error) return withState({ ...e, build: 'msp430', image: prog.hex, programmer: 'mspdebug', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
-    const fw = n.firmware;
-    if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'mspdebug', state: 'given', reason: `its firmware ${fw}, no C to build` };
-    return { ...e, programmer: 'mspdebug', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
+    if (fw && exists.has(fw)) return { ...e, image: fw, programmer, state: 'given', reason: `its firmware ${fw}, no C to build` };
+    return { ...e, programmer, state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (b.arch === 'pic24') {
     // (its assembly alone by silinx-pic24's assembler, #5932; its C and assembly compiled by XC16, #5482; else a .hex given,
@@ -277,24 +270,19 @@ export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, ex
 /** Whether Build builds the entry: it has a build and is not up to date (`force`: up to date too, a node's own Build). */
 export const needsBuild = (e, force = false) => !!e.build && (force || e.state !== 'up to date');
 
-/** The builds of a microcontroller's firmware made before it runs (#7787: Emulate, Simulate Bench, the MCP's simulate). */
-const FIRMWARE_BUILDS = ['avr-gcc', 'arduino-cli', 'avr-asm', 'pic24-asm', 'xc16', 'stm32', 'msp430', 'rp2040'];
-
 /** The plan's microcontroller entries whose firmware is built before they run (#7787): Silinx builds it, and it is not
  *  built, or out of date by the record of its last build (an image with no record, a .hex written by hand or made before
  *  the records, runs as it is: never overwritten unasked); `ids`: the nodes that run, or null: every one. */
-export const firmwareFirst = (plan, ids = null) => plan.nodes.filter(e => FIRMWARE_BUILDS.includes(e.build)
+export const firmwareFirst = (plan, ids = null) => plan.nodes.filter(e => BUILDS[e.build]?.firmware
   && (!ids || ids.includes(e.id)) && needsBuild(e) && e.reason !== NO_RECORD);
 
 /** The console's line of a node's firmware built before it runs (#7787): `Building uno's firmware first (no uno/blinky.hex yet)`. */
 export const firmwareFirstLine = e => `Building ${e.id}'s firmware first (${e.reason})`;
 
-const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)', msp430: 'compiled by Silinx\'s msp430-elf-gcc', rp2040: 'compiled by Silinx\'s clang', 'microbit-hex': 'made of its program and MicroPython\'s firmware' };
-
 /** The console's line of a plan's entry: `<id>: <state> (<reason>): <built…> to <image>, programmed <how>`. */
 export function planLine(e) {
-  const how = [e.build && `${BUILDS[e.build]}${e.image ? ` to ${e.image}` : ''}`, !e.build && e.image && `its image ${e.image}`,
-    e.programmer && `programmed ${PROGRAMMERS[e.programmer]}`].filter(Boolean).join(', ');
+  const how = [e.build && `${BUILDS[e.build].said}${e.image ? ` to ${e.image}` : ''}`, !e.build && e.image && `its image ${e.image}`,
+    e.programmer && `programmed ${PROGRAMMERS[e.programmer].said}`].filter(Boolean).join(', ');
   return `${e.id}: ${e.state}${e.reason ? ` (${e.reason})` : ''}${how ? `; ${how}` : ''}`;
 }
 

@@ -25,11 +25,9 @@ import { fitsUsbId, matchBoards, nodeUsbIds, withSerials } from '../core/bench-u
 import { localSerials } from './board-serials.js';
 import { programSteps, stepLine, toolBoard, firstFoundRefusal, summaryLines, uf2Lines, givenCount } from '../core/bench-program.js';
 import { nodeBoard } from '../core/bench-fpga-project.js';
+import { PROGRAMMERS } from '../core/device-classes.js';
 import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/bench-usb.js';
-
-// a failed step's programmer by the plan's (its own name when the step said none, #6651)
-const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', mspdebug: 'mspdebug or MSP430Flasher (eZ-FET)', uf2: 'its .uf2', pickit: 'MPLAB IPE (ipecmd)', microbit: 'a copy to MICROBIT', repl: 'its raw REPL (arduino-cli monitor)' };
 
 const running = new Map();   // project -> job id
 
@@ -214,7 +212,7 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       } catch (e) {
         if (e?.name === 'JobCancelled') throw e;
         failed.push(s.id);
-        Object.assign(r, { status: 'failed', error: e.message, programmer: r.programmer ?? PROGRAMMERS[s.programmer] ?? s.programmer });
+        Object.assign(r, { status: 'failed', error: e.message, programmer: r.programmer ?? PROGRAMMERS[s.programmer]?.tool ?? s.programmer });
         j.log(`ERROR: ${s.id}: ${e.message}`);
       }
     }
