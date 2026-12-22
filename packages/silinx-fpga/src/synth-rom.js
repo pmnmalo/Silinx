@@ -1,4 +1,5 @@
-// Silinx toolchain - a ROM in LUTs mapped apart from the logic around it, on the 7-series (#7179). A ROM asked for in LUTs
+// Silinx toolchain - a ROM in LUTs mapped apart from the logic around it, on the 7-series and the
+// Spartan-6 (#7179). A ROM asked for in LUTs
 // (rom_style "distributed", which the front end writes as Yosys's "logic", or "logic": synth-mem-style.js) stays a memory up
 // to synth_xilinx's memory step, then becomes multiplexers of its contents on its address's bits. ABC mapped them with the
 // logic around them: its restructuring (fraig, dc2) broke the multiplexers' tree, and an address that arrives late had parts
@@ -17,10 +18,13 @@ const LUTS6 = '2:2,3,6:5,10,20';
 /** Does the flat Verilog ask for a ROM in LUTs? */
 export const romInLuts = text => /\(\* rom_style = "logic" \*\)/.test(text || '');
 
-/** synth_xilinx (`synth`, its command, without -run) for the 7-series, past its map_dsp step (dspSteps), a ROM asked for in
- *  LUTs in the flat Verilog `text` mapped apart. */
-export function xc7Steps(synth, text) {
-  if (!romInLuts(text)) return dspSteps(synth, 'xc7');
-  return `${dspSteps(synth, 'xc7', 'map_ffram')}; select t:$mem_v2 a:rom_style=logic %i; submod -name ${ROM_MODULE}; select -clear; `
-    + `${synth} -run map_ffram:map_luts; select A:top %n; abc -luts ${LUTS6} -script ${ROM_ABC}; select -clear; opt_clean; flatten; opt_clean; ${synth} -run map_luts:`;
-}
+/** synth_xilinx (`synth`, its command, without -run) from its map_ffram step (after its memory step) to its end; rom: the
+ *  ROMs asked for in LUTs mapped apart. */
+export const afterMemories = (synth, rom) => (rom
+  ? `select t:$mem_v2 a:rom_style=logic %i; submod -name ${ROM_MODULE}; select -clear; ${synth} -run map_ffram:map_luts; `
+    + `select A:top %n; abc -luts ${LUTS6} -script ${ROM_ABC}; select -clear; opt_clean; flatten; opt_clean; ${synth} -run map_luts:`
+  : `${synth} -run map_ffram:`);
+
+/** synth_xilinx (`synth`) for the 7-series, past its map_dsp step (dspSteps), the ROMs asked for in LUTs in the flat
+ *  Verilog `text` mapped apart. */
+export const xc7Steps = (synth, text) => (romInLuts(text) ? `${dspSteps(synth, 'xc7', 'map_ffram')}; ${afterMemories(synth, true)}` : dspSteps(synth, 'xc7'));
