@@ -17,7 +17,7 @@
 //   shareUnits(checked)         each asked operation in its scope a call of its unit; -> { used: Set(op), warnings }
 //   unitSource(ops, have)       the C of the units of ops not in have (a Map of the functions)
 
-import { floatType } from './c-float.js';
+import { BITCASTS, MATH, floatType } from './c-float.js';
 
 const OPS = { add: '+', sub: '-', mul: '*', div: '/' };
 export const FLOAT_OPS = new Set(['fadd', 'fsub', 'fmul', 'fdiv', 'fsqrt', 'dadd', 'dsub', 'dmul', 'ddiv', 'dsqrt']);
@@ -32,8 +32,18 @@ const walk = (x, f) => {
   for (const [k, v] of Object.entries(x)) if (k !== 'loc' && k !== 'type' && k !== 'pragma') walk(v, f);
 };
 
-/** The C type's precision: 32 a float, 64 a double, 0 neither (core/c-float.js's floatType's). */
-const flOf = (t) => (t?.kind === 'float' ? floatType(t).fl : 0);
+/** The C type's precision: 32 a float, 64 a double, 0 an integer (core/c-float.js's floatType's); null another or not known (#9673). */
+const flOf = (t) => (t?.kind === 'float' ? floatType(t).fl : t?.kind === 'int' && !t.fixed ? 0 : null);
+const FL = { 32: { kind: 'float', name: 'float' }, 64: { kind: 'float', name: 'double' } }, INTEGER = { kind: 'int' };
+/** The type of an operation of two operands, C's usual conversions: a double whatever the other; else null when the type
+ *  of one is not known (it may be a double, #9673). */
+const common = (a, b) => {
+  const [x, y] = [flOf(a), flOf(b)];
+  if (x === 64 || y === 64) return FL[64];
+  return x === null || y === null ? null : x || y ? FL[32] : INTEGER;
+};
+// (the member functions of ap_int and ap_fixed that give a number: core/c-interp-expr.js's typeOfCall)
+const MEMBER = { __proto__: null, to_double: FL[64], to_float: FL[32], to_int: INTEGER, to_uint: INTEGER, to_long: INTEGER, to_ulong: INTEGER, to_int64: INTEGER, to_uint64: INTEGER, length: INTEGER };
 
 function asked(checked) {
   const out = [];
@@ -56,12 +66,15 @@ function asked(checked) {
   return out.filter((x) => { const k = `${x.op} ${x.loc.line} ${x.loc.col}`; if (seen.has(k)) return false; seen.add(k); return true; }).reverse();
 }
 
-/** The types of a function's names: its parameters, its locals (every declaration of its body), the globals. */
+/** The types of a function's names: its parameters, its locals (every declaration of its body), the globals; a name
+ *  declared again of another precision, null (which one a use names is not known here, #9673). */
 function namesOf(fn, checked) {
   const env = new Map();
-  for (const it of checked.ast.items) if (it.kind === 'var') env.set(it.name, it.type);
-  for (const pa of fn.params) env.set(pa.name, pa.type);
-  walk(fn.body, (n) => { if (n.kind === 'decl') for (const v of n.vars) env.set(v.name, v.type); });
+  const shape = (t) => (t?.kind === 'array' || t?.kind === 'stream' ? `${t.kind} ${shape(t.of)}` : t?.kind === 'ptr' ? `ptr ${shape(t.to)}` : `${flOf(t)}`);
+  const put = (name, t) => env.set(name, env.has(name) && shape(env.get(name)) !== shape(t) ? null : t);
+  for (const it of checked.ast.items) if (it.kind === 'var') put(it.name, it.type);
+  for (const pa of fn.params) put(pa.name, pa.type);
+  walk(fn.body, (n) => { if (n.kind === 'decl') for (const v of n.vars) put(v.name, v.type); });
   return env;
 }
 
@@ -71,27 +84,35 @@ function typeIn(e, env, funcs) {
   if (!e) return null;
   switch (e.kind) {
     case 'float': return { kind: 'float', name: /f$/i.test(e.text) ? 'float' : 'double' };
-    case 'num': return { kind: 'int' };
-    case 'id': return env.get(e.name) ?? null;
+    case 'num': case 'chr': case 'sizeof': return INTEGER;
+    case 'id': { const t = env.get(e.name) ?? null; return t?.kind === 'ptr' && t.ref ? t.to : t; }
+    case 'postfix': return typeIn(e.e, env, funcs);
+    case 'comma': return typeIn(e.r, env, funcs);
     case 'cast': return e.type;
     case 'index': { const t = typeIn(e.e, env, funcs); return t?.kind === 'array' ? t.of : t?.kind === 'ptr' ? t.to : null; }
     case 'unary': {
       if (e.op === '*') { const t = typeIn(e.e, env, funcs); return t?.kind === 'ptr' ? t.to : t?.kind === 'array' ? t.of : null; }
-      return e.op === '-' || e.op === '+' ? typeIn(e.e, env, funcs) : null;
+      if (e.op === '!' || e.op === '~') return INTEGER;
+      return ['-', '+', '++', '--'].includes(e.op) ? typeIn(e.e, env, funcs) : null;
     }
     case 'call': {
-      const name = e.callee?.kind === 'id' ? e.callee.name : null;
+      if (e.callee?.kind !== 'id') {
+        const t = e.callee?.name === 'read' ? typeIn(e.callee.e, env, funcs) : null;
+        return t?.kind === 'stream' ? t.of : MEMBER[e.callee?.name] ?? null;
+      }
+      const { name } = e.callee;
       if (funcs.get(name)?.ret) return funcs.get(name).ret;
-      return name === 'sqrt' ? { kind: 'float', name: 'double' } : name === 'sqrtf' ? { kind: 'float', name: 'float' } : null;
+      if (isUnit(name)) return FL[name.startsWith('ap_unit_f') ? 32 : 64];
+      // (math.h's: a double's, its …f a float's, lround an integer's)
+      if (MATH[name]) return MATH[name].int ? INTEGER : FL[name.endsWith('f') ? 32 : 64];
+      return BITCASTS[name] ? (BITCASTS[name].bits ? INTEGER : FL[BITCASTS[name].fl]) : null;
     }
     case 'binary': {
-      if (!Object.values(OPS).includes(e.op)) return null;
-      const a = typeIn(e.l, env, funcs), b = typeIn(e.r, env, funcs);
-      const fl = Math.max(flOf(a), flOf(b));
-      return fl ? { kind: 'float', name: fl === 32 ? 'float' : 'double' } : null;
+      if (!Object.values(OPS).includes(e.op)) return INTEGER;   // (a comparison, a shift, a % b: of integers or giving one)
+      return common(typeIn(e.l, env, funcs), typeIn(e.r, env, funcs));
     }
     case 'assign': return typeIn(e.l, env, funcs);
-    case 'cond': { const a = typeIn(e.a, env, funcs), b = typeIn(e.b, env, funcs); const fl = Math.max(flOf(a), flOf(b)); return fl ? { kind: 'float', name: fl === 32 ? 'float' : 'double' } : a; }
+    case 'cond': return common(typeIn(e.a, env, funcs), typeIn(e.b, env, funcs));
     default: return null;
   }
 }
@@ -129,7 +150,7 @@ export function shareUnits(checked) {
       if (out.kind === 'binary' && out.op === OPS[kind] && flOf(typeIn(x, env, checked.funcs)) === prec && hasName([out.l, out.r])) { hits++; return call(op, [out.l, out.r], out.loc); }
       if (out.kind === 'assign' && out.op === `${OPS[kind]}=` && flOf(typeIn(x.l, env, checked.funcs)) === prec && plain(out.l)) {
         // (x op= y: x = unit(x, y), x of a precision of its own: its operation's that precision's)
-        if (flOf(typeIn(x.r, env, checked.funcs)) <= prec) { hits++; return { ...out, op: '=', r: call(op, [out.l, out.r], out.loc) }; }
+        if (prec === 64 || (flOf(typeIn(x.r, env, checked.funcs)) ?? 64) <= prec) { hits++; return { ...out, op: '=', r: call(op, [out.l, out.r], out.loc) }; }
       }
       return out;
     };

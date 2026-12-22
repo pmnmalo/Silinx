@@ -65,7 +65,9 @@ arrays and results are their IEEE-754 bits (32- and 64-bit ports, as Vitis HLS's
 comparisons, `?:`, `-x`, `!x`, the conversions to and from the integers and between float and double) is a circuit of
 the soft-float library (core/c-softfloat.js: round to nearest even, subnormals, infinities, a quiet NaN), inlined where it
 is: the hardware gives the C simulation's bits. C's usual conversions: a double operand, a double constant (`0.5`)
-too, makes an operation a double's; write `0.5f` to keep it a float's. **A table computed at synthesis** (#1779): a call
+too, makes an operation a double's; write `0.5f` to keep it a float's; an integer beside a float is rounded to float first
+(#9674). A float or a double converts to an integer of any width, at that width (#9672); an integer of more than
+32 bits to a `float` or a `double`, and one of those to an `ap_fixed`, are not made yet: an error says so. **A table computed at synthesis** (#1779): a call
 of a function that only writes its arrays from constants (no argument read, no global but a constant, no call but
 `math.h`'s), as `for (i…) t[i] = sin(…)`, is run by the C simulation at synthesis, its values the arrays' (a ROM), as
 Vitis HLS computes one; so is such a loop in the function's own body, its writes depending only on constants and its own
