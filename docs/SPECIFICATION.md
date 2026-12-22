@@ -675,6 +675,20 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   - **Not modelled:** the ROM and the flash (a program is in the SRAM), the timer groups' timers, the LED PWM, SPI, I²C, the
     ADC, RMT, the DMA, the USB serial port, Wi-Fi and Bluetooth: their registers read 0. Nothing was compared with a real
     board.
+  - **The program's files** (`core/esp32c3-compile.js`, `core/esp32c3-header.js`), written by Silinx for the build to come (no
+    compiler of Silinx makes RISC-V code yet, so nothing offers them): `esp32c3.h` (the registers, by the manual's names),
+    `silinx.h` (or `pico.h`, the same) and `silinx.c` (the Pico's names where they fit, with its arguments and behaviour: the GPIOs, `sleep_ms`, `time_us_64`, the UARTs,
+    `stdio_init_all`, `printf` on UART0, GPIO21 and GPIO20, at 115200 baud; `gpio_set_function` for a plain pin and for
+    UART0's own two, an error at the build for another; `uart_set_pins` gives a UART any two pins, UART1 having none of its own), `system.c` (`SystemInit`: the CPU at 160 MHz), the startup and the
+    linker script. The startup turns the watchdogs off before anything else but the stack; a program's own handler takes a trap by its
+    name (`Exception_Handler`, `Interrupt1_Handler` to `Interrupt31_Handler`). A `startup.s` or `startup.c` of the program
+    replaces Silinx's, a `.ld` its linker script.
+  - **The program is all in the SRAM:** 320 KB for its code and data (what they leave is `malloc`'s), the last 64 KB its stack's (the chip's ROM uses
+    some of them while it loads). The ROM loads it itself from the flash's start, with no second-stage bootloader: its ELF is checked (its
+    segments in that SRAM, none over another by the SRAM's two addresses, its entry in its code) and made an image in
+    Espressif's documented format (`core/esp32c3-image.js`: the header, the segments, the checksum, no SHA-256). Not tried
+    on a real board, where two things are to be seen first: the ROM's start of an image all in the SRAM, and the PLL used
+    without ESP-IDF's calibration of it.
 
 ### The Raspberry Pi Pico 2
 
