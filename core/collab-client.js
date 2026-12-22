@@ -185,14 +185,13 @@ function participant({ conn, room, key, doc, awareness, owner, onEvent, viewMs =
 
 // an editor's edit, at its arrival: applied when `checked(frame)` gives it back (its signature the room's; null: not)
 // and `admit(bytes)` (#3527: what it changes, its size)
-async function applyEdit(doc, key, room, checked, frame, admit = () => true, both = null) {
+async function applyEdit(doc, key, room, checked, frame, admit = () => true, take = (_bytes, apply) => apply()) {
   // (checked: the frame, or { frame, id } with the editor key's id that signed it, #4745)
   const r = await checked(frame), f = r?.frame ?? r;
   if (!f) return false;
   const { bytes } = await unseal(key, room, f);
   if (!admit(bytes, r?.id ?? '')) return false;
-  const apply = () => Y.applyUpdate(doc, bytes, 'remote');
-  if (both) both.take(bytes, apply); else apply();   // (#9379: made as another's of the same value)
+  take(bytes, () => Y.applyUpdate(doc, bytes, 'remote'));
   return true;
 }
 
@@ -217,8 +216,9 @@ const byList = (room, keys) => async frame => (await verifyEdit(await keys(), ro
  *  resumed (#4850: its page loaded again, `doc` its document as it was, its client id the same): { key, sign (the
  *  editors' key), room, resume (the relay's secret: the room resumed, its links the same; null: a room the page hosts,
  *  opened again, the host naming it), clock (its awareness's) }, as snapshot() gave them; a room the relay no longer
- *  keeps: NOT_SHARED thrown. joins: its answers to joins paced (core/collab-joins.js, #6933). */
-export async function shareRoom({ url, token = null, doc, user, editors = false, WebSocket: WS = globalThis.WebSocket, onEvent = () => {}, limits = FOLLOW_LIMITS, reconnect = RECONNECT, viewMs = OWNER_VIEW_MS, resumed = null, joins = JOIN_LIMITS, proofWait = PROOF_WAIT }) {
+ *  keeps: NOT_SHARED thrown. joins: its answers to joins paced (core/collab-joins.js, #6933). late: the editors' changes
+ *  of a file no longer there, taken by it (core/collab-late.js, #9376). */
+export async function shareRoom({ url, token = null, doc, user, editors = false, WebSocket: WS = globalThis.WebSocket, onEvent = () => {}, limits = FOLLOW_LIMITS, reconnect = RECONNECT, viewMs = OWNER_VIEW_MS, resumed = null, joins = JOIN_LIMITS, proofWait = PROOF_WAIT, late = null }) {
   const { key, text } = resumed ? { key: await keyOf(resumed.key), text: resumed.key } : await newKey();
   let signer = !editors ? null : resumed?.sign ? { key: await signerOf(resumed.sign), text: resumed.sign, pub: pubOf(resumed.sign) } : await newSigner();
   // (#4745: the owner's own key, which signs its lists of the editors' keys; a page resumed from a record of before,
@@ -249,6 +249,9 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   // the document past what a follower takes)
   const meter = docMeter(doc);
   const both = editors ? keepBoth(doc) : null;
+  // (an editor's change made as another's of the same value, #9379, or in a file that is no longer there, #9376: what the
+  // latter puts back is the owner's change, so it is the outer one)
+  const kept = (bytes, apply) => (both ? both.take(bytes, apply) : apply()), take = (bytes, apply) => (late ? late.take(bytes, () => kept(bytes, apply)) : kept(bytes, apply));
   // (an edit that writes as the owner, or as another editor, refused: core/collab-authors.js)
   const authors = editAuthors(() => doc.clientID);
   const admit = (bytes, editor) => {
@@ -304,7 +307,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     else if (msg.type === 'error') onEvent({ type: 'error', message: String(msg.message || '') });
   };
   const frameIn = async frame => {
-    if (frame[0] === KIND.edit) { await applyEdit(doc, key, room, ownerKey ? byList(room, () => keys) : byKey(room, () => verifier), frame, admit, both).catch(() => false); return; }
+    if (frame[0] === KIND.edit) { await applyEdit(doc, key, room, ownerKey ? byList(room, () => keys) : byKey(room, () => verifier), frame, admit, take).catch(() => false); return; }
     // (a follower's awareness, marked by the room with who sent it: that follower's own state only, #3360; a follower's
     // update: never applied)
     const from = senderOf(frame);

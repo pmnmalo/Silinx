@@ -221,3 +221,16 @@ test('#4850 restoredDoc: the document as it was, its client id the same, its nex
   assert.equal(docFile(doc, 'src/top.vhd'), 'entity top is end; -- 2\n');
   assert.deepEqual(fromB64(toB64(new Uint8Array(70_000).fill(200))), new Uint8Array(70_000).fill(200));
 });
+
+test('#9376 the owner\'s record keeps the files removed, whose editors\' late changes are still taken; one broken, left out; too large, the record without them', () => {
+  const owner = { client: 7, doc: new Uint8Array([0, 0]), key: 'k'.repeat(43), sign: null, room: 'r'.repeat(22), resume: null, clock: 1 };
+  const base = { project: 'p', name: 'Ana', via: 'relay', session: owner };
+  const late = [{ at: Date.now(), state: [new Uint8Array([1, 2, 3])], entries: [['src/a.vhd', { text: 'a', file: 'a', to: 'src/b.vhd', apart: null, said: false }]] }];
+  const back = readRecord(ownerRecord({ ...base, late }));
+  assert.deepEqual([[...back.late[0].state[0]], back.late[0].entries], [[1, 2, 3], late[0].entries]);
+  assert.deepEqual(readRecord(ownerRecord(base)).late, []);
+  const broken = JSON.parse(ownerRecord({ ...base, late }));
+  broken.late[0].entries[0][1].to = 5;
+  assert.deepEqual(readRecord(JSON.stringify(broken)).late, []);
+  assert.deepEqual(readRecord(ownerRecord({ ...base, late: [{ ...late[0], state: [new Uint8Array(1_600_000)] }] })).late, []);
+});

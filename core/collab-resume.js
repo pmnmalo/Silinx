@@ -35,14 +35,17 @@ const text = rec => { const t = JSON.stringify(rec); return t.length <= RECORD_M
 
 /** The owner's record: { project, name, via, relay ({ address, key } | null), host ({ key (the meeting key's text),
  *  pub } | null), session (shareRoom's snapshot()), bases (Map), known ([[client, name]]), made ({ view, edit }) }. */
-export function ownerRecord({ project, name, via, relay = null, host = null, session, bases = new Map(), known = [], made = {}, seen = null, at = Date.now() }) {
-  return text({
+export function ownerRecord({ project, name, via, relay = null, host = null, session, bases = new Map(), known = [], made = {}, seen = null, late = [], at = Date.now() }) {
+  const rec = {
     v: RECORD_VERSION, role: 'owner', at, project, name, via, relay, host,
     session: { ...session, doc: toB64(session.doc) },
     bases: [...bases], known: [...known], made: { view: !!made.view, edit: !!made.edit },
     // (a room this page hosts: its editors' last counters, core/collab-loop.js hostedRooms)
     ...(seen ? { seen } : {}),
-  });
+  };
+  // (the files removed, whose editors' late changes are still taken, core/collab-late.js, #9376: left out when too large)
+  const removed = late.map(g => ({ ...g, state: g.state.map(toB64) }));
+  return (removed.length ? text({ ...rec, late: removed }) : null) ?? text(rec);
 }
 
 /** A follower's record: { hash (the link's fragment), name, session (followRoom's snapshot()), following (its owner
@@ -53,6 +56,10 @@ export function followerRecord({ hash, name, session, following = true, at = Dat
     session: { ...session, doc: toB64(session.doc), mine: session.mine ? toB64(session.mine) : null },
   });
 }
+
+// (a removal kept: core/collab-late.js snapshot()'s)
+const lateOk = g => g && Number.isFinite(g.at) && Array.isArray(g.state) && g.state.every(b => b64(b)) && Array.isArray(g.entries)
+  && g.entries.every(e => Array.isArray(e) && str(e[0], 1000) && e[1] && typeof e[1].text === 'string' && [e[1].file, e[1].to, e[1].apart].every(v => v === null || typeof v === 'string'));
 
 /** A record read back, checked (null: none, not one, of another version, or older than RECORD_MAX_AGE); its
  *  session's bytes decoded. */
@@ -76,7 +83,8 @@ export function readRecord(raw, now = Date.now()) {
       if (!Array.isArray(r.bases) || !r.bases.every(([p, t]) => str(p, 1000) && typeof t === 'string')) return null;
       if (!Array.isArray(r.known) || !r.known.every(([c, n]) => client(c) && str(n, 64))) return null;
       if (r.seen !== undefined && !(Array.isArray(r.seen) && r.seen.length <= SEEN_MAX && r.seen.every(e => Array.isArray(e) && str(e[0], 16) && Number.isSafeInteger(e[1]) && e[1] >= 0))) return null;
-      return { ...r, session: { ...s, doc: fromB64(s.doc) }, bases: new Map(r.bases), known: new Map(r.known), made: { view: !!r.made?.view, edit: !!r.made?.edit } };
+      const late = Array.isArray(r.late) && r.late.every(lateOk) ? r.late.map(g => ({ ...g, state: g.state.map(fromB64) })) : [];
+      return { ...r, late, session: { ...s, doc: fromB64(s.doc) }, bases: new Map(r.bases), known: new Map(r.known), made: { view: !!r.made?.view, edit: !!r.made?.edit } };
     }
     if (r.role === 'follower') {
       if (!str(r.hash, 4000) || !b64(s.mine, true)) return null;
