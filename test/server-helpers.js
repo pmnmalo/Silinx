@@ -266,9 +266,10 @@ esac
 exit 0
 `;
 
-// browser openers (openBrowser): record the URL.
+// browser openers (openBrowser): record the URL, added to the log in a file apart then renamed over it, so that the log is
+// whole as soon as it is there (the tests wait for it to exist, #9593).
 const FAKE_OPEN = `#!/bin/sh
-[ -n "$FAKE_OPEN_LOG" ] && echo "$(basename "$0") $*" >> "$FAKE_OPEN_LOG"
+[ -n "$FAKE_OPEN_LOG" ] && { cat "$FAKE_OPEN_LOG" 2>/dev/null; echo "$(basename "$0") $*"; } > "$FAKE_OPEN_LOG.tmp" && mv "$FAKE_OPEN_LOG.tmp" "$FAKE_OPEN_LOG"
 exit 0
 `;
 

@@ -21,7 +21,8 @@ before(async () => {
   fake = path.join(tmp, 'fake-editor');
   log = path.join(tmp, 'editor.log');
   process.env.FAKE_EDITOR_LOG = log;
-  await fs.writeFile(fake, '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$FAKE_EDITOR_LOG"\n', { mode: 0o755 });
+  // (its log written apart, then renamed: whole as soon as it is there, #9593)
+  await fs.writeFile(fake, '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$FAKE_EDITOR_LOG.tmp" && mv "$FAKE_EDITOR_LOG.tmp" "$FAKE_EDITOR_LOG"\n', { mode: 0o755 });
   await writeConfig({ editor: fake });
   await P.createProject({ name: 'ed' });
   const dir = P.projectDir('ed');
