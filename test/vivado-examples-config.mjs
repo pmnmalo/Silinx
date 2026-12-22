@@ -51,6 +51,8 @@ export const VIVADO_WARNINGS = {
   'zybo-z7': warnings,
   // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same; not yet run on a Vivado)
   'arty-z7': warnings,
+  // (#4692: the PYNQ-Z1's too, the same clock and part; not yet run on a Vivado)
+  'pynq-z1': warnings,
   // (#6643: the Boolean's and the Urbana's, run on Vivado: stopwatch's equal value registers x2 and x3 merged into x1)
   boolean: realdigital, urbana: realdigital,
 };
@@ -58,7 +60,7 @@ export const VIVADO_WARNINGS = {
 // not pipelined, Vivado's performance advice: [rule, severity, description, checks]
 export const VIVADO_DRC = { 'stopwatch-fpga': [['DPIP-1', 'Warning', 'Input pipelining', 3], ['DPOP-2', 'Warning', 'MREG Output pipelining', 3]] };
 // (#3895) on the Arty S7's 12 MHz clock stopwatch's multipliers' output registers are fine (no DPOP-2); a Zynq-7000's PL alone
-// (the Zybo Z7's, the Arty Z7's: no processing system set up) has Vivado's advice ZPS7-1 on every design
+// (the Zybo Z7's, the Arty Z7's, the PYNQ-Z1's: no processing system set up) has Vivado's advice ZPS7-1 on every design
 const ZPS7 = ['ZPS7-1', 'Warning', 'PS7 block required', 1];
 /** A board's example's DRC findings: VIVADO_DRC's, the board's. */
 export const vivadoDrc = (board, name) => {
@@ -67,6 +69,6 @@ export const vivadoDrc = (board, name) => {
   if (board === 'arty-s7' || board === 'cmod-a7') return own.filter(r => r[0] !== 'DPOP-2');
   // (#6643) on RealDigital's boards Vivado merges stopwatch's x2 and x3 into x1: its multipliers draw no advice
   if (board === 'boolean' || board === 'urbana') return own.filter(r => !/^DP/.test(r[0]));
-  if (board === 'zybo-z7' || board === 'arty-z7') return [...own, ZPS7];
+  if (board === 'zybo-z7' || board === 'arty-z7' || board === 'pynq-z1') return [...own, ZPS7];
   return own;
 };
