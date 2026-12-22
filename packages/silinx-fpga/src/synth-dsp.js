@@ -7,13 +7,14 @@
 //   - an output register's synchronous reset value (M, P) is not checked: one reset to 5 was packed, and reset to 0 (#9551).
 // So synth_xilinx's map_dsp step runs with xilinx_dsp off (its own scratchpad variable), and xilinx_dsp after it, as
 // synth_xilinx runs it, but:
-//   - on every cell but the registers with a bit that starts at 1, which stay flip-flops with their initial value. Yosys could
-//     pack none of them before (rejected or asserted), so no design that was synthesized changes. They are found on a copy of the design
-//     (DSP_INIT_MAP marks them, techmap being what reads an initial value), the design itself untouched;
-//   - an output register reset to another value than 0 split first in two, its bits reset to 1 and the others (DSP_RESET_MAP): a
-//     DSP's slice of it with none of the former is still packed.
+//   - an output register reset to a value other than 0 is split first in two, its bits reset to 1 and the others
+//     (DSP_RESET_MAP): a DSP's slice of it with none of the former is still packed. Not one with a bit that starts at 1, kept whole;
+//   - on every cell but the registers with a bit that starts at 1 or, after the split, is reset to 1: they stay flip-flops. Of
+//     the first Yosys could pack none (rejected or asserted), nor an input register of the second (it checks those: in_dffe), so
+//     only what stopped or was wrong changes. They are found on a copy of the design (DSP_LEFT_MAP marks them, techmap being
+//     what reads an initial value), the design itself untouched.
 
-const DSP_MAP_FILE = 'silinx_dsp_init.v';
+const DSP_MAP_FILE = 'silinx_dsp_left.v';
 const DSP_RESET_FILE = 'silinx_dsp_reset.v';
 const DSP_REGS_FILE = 'silinx_dsp_regs.txt';
 const PARAMS = `  parameter WIDTH = 1;
@@ -23,21 +24,21 @@ const PARAMS = `  parameter WIDTH = 1;
   parameter [WIDTH-1:0] SRST_VALUE = 0;
   input CLK, EN, SRST;
   input [WIDTH-1:0] D;
-  output [WIDTH-1:0] Q;`;
-const DSP_INIT_MAP = `// Silinx: marks a register with a bit that starts at 1 (#9416)
-(* techmap_celltype = "$dff $dffe $sdff $sdffe" *)
-module _silinx_dsp_init (CLK, EN, SRST, D, Q);
-${PARAMS}
+  output [WIDTH-1:0] Q;
   parameter [WIDTH-1:0] _TECHMAP_WIREINIT_Q_ = {WIDTH{1'bx}};
-  function starts_at_1(input [WIDTH-1:0] v);
+  function has_1(input [WIDTH-1:0] v);
     integer i;
     begin
-      starts_at_1 = 0;
-      for (i = 0; i < WIDTH; i = i + 1) if (v[i] === 1'b1) starts_at_1 = 1;
+      has_1 = 0;
+      for (i = 0; i < WIDTH; i = i + 1) if (v[i] === 1'b1) has_1 = 1;
     end
-  endfunction
-  wire _TECHMAP_FAIL_ = !starts_at_1(_TECHMAP_WIREINIT_Q_);
-  silinx_dsp_init _TECHMAP_REPLACE_ (.D(D), .Q(Q));
+  endfunction`;
+const DSP_LEFT_MAP = `// Silinx: marks a register with a bit that starts at 1 or is reset to 1 (#9416, #9551)
+(* techmap_celltype = "$dff $dffe $sdff $sdffe" *)
+module _silinx_dsp_left (CLK, EN, SRST, D, Q);
+${PARAMS}
+  wire _TECHMAP_FAIL_ = !has_1(_TECHMAP_WIREINIT_Q_) && !has_1(SRST_VALUE);
+  silinx_dsp_left _TECHMAP_REPLACE_ (.D(D), .Q(Q));
 endmodule
 `;
 // (the bits put side by side, those reset to 1 first: one register each part)
@@ -52,7 +53,7 @@ ${PARAMS}
     end
   endfunction
   localparam N = ones(WIDTH);
-  wire _TECHMAP_FAIL_ = N == 0 || N == WIDTH;
+  wire _TECHMAP_FAIL_ = N == 0 || N == WIDTH || has_1(_TECHMAP_WIREINIT_Q_);
   wire [WIDTH-1:0] d, q;
   genvar g;
   generate
@@ -72,7 +73,7 @@ const DSP_RESET_MAP = `// Silinx: a register reset to a value other than 0 as tw
 ${splitModule('$sdff', { params: '.CLK_POLARITY(CLK_POLARITY), .SRST_POLARITY(SRST_POLARITY)', pins: '.SRST(SRST)' })}${
   splitModule('$sdffe', { params: '.CLK_POLARITY(CLK_POLARITY), .EN_POLARITY(EN_POLARITY), .SRST_POLARITY(SRST_POLARITY)', pins: '.EN(EN), .SRST(SRST)' })}`;
 /** The files dspSteps' commands read. */
-export const DSP_FILES = { [DSP_MAP_FILE]: DSP_INIT_MAP, [DSP_RESET_FILE]: DSP_RESET_MAP };
+export const DSP_FILES = { [DSP_MAP_FILE]: DSP_LEFT_MAP, [DSP_RESET_FILE]: DSP_RESET_MAP };
 
 // the selection of the registers left out, named as a cell of the library: a new name, which Yosys keeps for the rest of the
 // run, changes the order in which it settles ties after it (the uart and pong examples' LUTs, as many, of other functions)
@@ -82,9 +83,8 @@ const DSPS = 't:DSP48E1 t:DSP48A1 %u';
 /** synth_xilinx (`synth`, its command, without -run) from its start to its step `to` (none: its end), past its map_dsp step:
  *  xilinx_dsp, for its family (`family`), without the registers it cannot take. */
 export const dspSteps = (synth, family, to = '') => `scratchpad -set xilinx_dsp.multonly 1; ${synth} -run :coarse; scratchpad -unset xilinx_dsp.multonly; `
-  // (the registers of a module with a DSP)
-  + `design -save silinx_dsp; techmap -map ${DSP_MAP_FILE} ${DSPS} %m; select -write ${DSP_REGS_FILE} t:silinx_dsp_init; design -load silinx_dsp; `
-  + `select -set ${LEFT_OUT} -read ${DSP_REGS_FILE}; `
   // (the output registers: at most the post-adder and a multiplexer away from the DSP)
-  + `techmap -map ${DSP_RESET_FILE} ${DSPS} %co8 t:$sdff t:$sdffe %u %i @${LEFT_OUT} %d; `
-  + `xilinx_dsp -family ${family} * @${LEFT_OUT} %d; ${synth} -run coarse:${to}`;
+  + `techmap -map ${DSP_RESET_FILE} ${DSPS} %co8 t:$sdff t:$sdffe %u %i; `
+  // (the registers of a module with a DSP)
+  + `design -save silinx_dsp; techmap -map ${DSP_MAP_FILE} ${DSPS} %m; select -write ${DSP_REGS_FILE} t:silinx_dsp_left; design -load silinx_dsp; `
+  + `select -set ${LEFT_OUT} -read ${DSP_REGS_FILE}; xilinx_dsp -family ${family} * @${LEFT_OUT} %d; ${synth} -run coarse:${to}`;
