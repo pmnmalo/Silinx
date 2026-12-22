@@ -30,10 +30,11 @@ export class Bus {
     this.onDevice = null;   // () before a device's register is read or written: the core's tickers caught up (cpu.js)
   }
 
-  /** A memory of `size` bytes at `base` (its bytes: region.bytes); a read-only one (flash, a ROM) refuses a store. */
-  memory(name, base, size, { readOnly = false } = {}) {
+  /** A memory of `size` bytes at `base` (its bytes: region.bytes); a read-only one (flash, a ROM) refuses a store, one of
+   *  `words` a load or a store that is no aligned word (its fetches are any). */
+  memory(name, base, size, { readOnly = false, words = false } = {}) {
     const bytes = new Uint8Array(size);
-    return this.add({ name, base: base >>> 0, size, bytes, view: new DataView(bytes.buffer), readOnly });
+    return this.add({ name, base: base >>> 0, size, bytes, view: new DataView(bytes.buffer), readOnly, words });
   }
 
   /** A device's registers at `base`: read(offset, size) -> value, write(offset, size, value). */
@@ -41,11 +42,11 @@ export class Bus {
     return this.add({ name, base: base >>> 0, size, read, write });
   }
 
-  /** Region `name` again at `base`. */
-  alias(base, name) {
+  /** Region `name` again at `base` (`words`: for aligned words only there). */
+  alias(base, name, { words = false } = {}) {
     const r = this.byName.get(name);
     if (!r) throw new Error(`no region ${name}`);
-    return this.add({ ...r, name: `${name}@${hex(base)}`, base: base >>> 0 }, true);
+    return this.add({ ...r, name: `${name}@${hex(base)}`, base: base >>> 0, words }, true);
   }
 
   add(region, alias = false) {
@@ -75,6 +76,7 @@ export class Bus {
     if (!r) throw new BusError(address, false, 'no memory or device there');
     const off = address - r.base;
     if (off + size > r.size) throw new BusError(address, false, `past the end of ${r.name}`);
+    if (r.words && (size !== 4 || address & 3)) throw new BusError(address, false, `${r.name} gives aligned words only`);
     if (r.read) { this.onDevice?.(); return r.read(off, size) >>> 0; }
     if (size === 4) return r.view.getUint32(off, true);
     if (size === 2) return r.view.getUint16(off, true);
@@ -88,6 +90,7 @@ export class Bus {
     if (!r) throw new BusError(address, true, 'no memory or device there');
     const off = address - r.base;
     if (off + size > r.size) throw new BusError(address, true, `past the end of ${r.name}`);
+    if (r.words && (size !== 4 || address & 3)) throw new BusError(address, true, `${r.name} gives aligned words only`);
     if (r.write) { this.onDevice?.(); r.write(off, size, value >>> 0); return; }
     if (r.readOnly) throw new BusError(address, true, `${r.name} is read-only`);
     if (size === 4) r.view.setUint32(off, value >>> 0, true);

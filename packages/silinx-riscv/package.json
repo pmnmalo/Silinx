@@ -2,7 +2,7 @@
   "name": "silinx-riscv",
   "version": "0.1.0",
   "private": true,
-  "description": "A RISC-V emulator in JavaScript: RV32IMC and RV32IMAC with the machine and user modes, their traps and interrupts, and the ESP32-C3's core as its manual gives it, with no dependency",
+  "description": "A RISC-V emulator in JavaScript: RV32IMC and RV32IMAC with the machine and user modes, their traps and interrupts, and the ESP32-C3 as its manual gives it (its core, pins, UARTs, system timer, interrupt matrix, clocks and watchdogs), with no dependency",
   "type": "module",
   "exports": {
     ".": "./src/index.js"

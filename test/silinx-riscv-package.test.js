@@ -54,7 +54,7 @@ test('#9232 silinx-riscv\'s modules import one another only: nothing of core/, w
 
 test('#9232 silinx-riscv\'s entry: what it exports, and its README\'s example run', async () => {
   const api = await import('../packages/silinx-riscv/src/index.js');
-  assert.deepEqual(Object.keys(api).sort(), ['Bus', 'BusError', 'CORES', 'Cpu', 'MEI', 'MSI', 'MTI', 'StandardInterrupts', 'exceptionName']);
+  assert.deepEqual(Object.keys(api).sort(), ['Bus', 'BusError', 'CORES', 'Cpu', 'DRAM', 'Esp32c3', 'Esp32c3Node', 'IRAM', 'MEI', 'MSI', 'MTI', 'SRAM_SIZE', 'StandardInterrupts', 'exceptionName']);
   const [, code] = read(path.join(DIR, 'README.md')).match(/```js\nimport [^\n]*\n([\s\S]*?)```/);
   const cpu = new Function('Cpu', 'Bus', `${code}\nreturn cpu;`)(api.Cpu, api.Bus);
   assert.deepEqual([cpu.x[10], cpu.halted, cpu.log], [6, { reason: 'breakpoint', pc: 0x80000004 }, []]);

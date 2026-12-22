@@ -625,12 +625,24 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   S3's on the DevKitC's shield wired to 22 of its GPIOs (blinky-esp32s3 …), the C3's on a smaller shield (blinky-esp32c3
   …): its header has 11 GPIOs free of its UART0's REPL, so its LEDs and its LCD are on two 74HC595s in a chain (SER,
   SRCLK, RCLK), its buttons and switches on the other eight. Each board offers its own examples (`examplesFit`).
-- **The ESP32-C3's programs in C** (#9232) are not offered yet: its device runs MicroPython only. Their emulator's core
-  is `packages/silinx-riscv` (MIT), which no board uses yet: RV32IMC as Espressif's Technical Reference Manual gives the
+- **The ESP32-C3's programs in C** (#9232) are not offered yet: its device runs MicroPython only. Their emulator is
+  `packages/silinx-riscv` (MIT), which no board uses yet. Its core: RV32IMC as Espressif's Technical Reference Manual gives the
   ESP32-C3's core (its CSRs, its traps, its vectored interrupts), and the standard's RV32IMAC. The cycles of its jumps
   and divisions are assumed (the manual gives none), a misaligned access is done, and the memory protection and the
-  triggers are registers with no effect, said in the run's messages. It has none of the chip's peripherals yet. The ESP32
-  and the ESP32-S3 (Xtensa) stay in MicroPython.
+  triggers are registers with no effect, said in the run's messages. The ESP32 and the ESP32-S3
+  (Xtensa) stay in MicroPython.
+  - **The chip** (`Esp32c3`), from the same manual: its SRAM and RTC memory; the CPU's and the APB's clocks as the program
+    sets them, 20 MHz after a reset; the interrupt matrix; the system timer; GPIO0 to GPIO21 with the GPIO matrix, the
+    pulls and the interrupts; UART0 and UART1; the software resets and the watchdogs. A pin's name is the board's
+    (`GPIO0`…), its level 0, 1 or floating.
+  - **Its watchdogs are on after a reset**, as the chip's ROM leaves them: a program that does not turn them off is reset
+    (after about a second, by the super watchdog first), said in the run's messages as an error with the watchdog's name.
+  - **Behind the node contract** (`core/bench-sim-esp32c3.js`, `esp32c3Contract`): its pins inputs and outputs at 3.3 V, its
+    state its inputs replayed, its fidelity notes `ESP32C3_FIDELITY`. A crash (an illegal instruction, an access fault)
+    is an error in the run's messages; what is not modelled, a warning, said once.
+  - **Not modelled:** the ROM and the flash (a program is in the SRAM), the timer groups' timers, the LED PWM, SPI, I²C, the
+    ADC, RMT, the DMA, the USB serial port, Wi-Fi and Bluetooth: their registers read 0. Nothing was compared with a real
+    board.
 
 ### The Raspberry Pi Pico 2
 
