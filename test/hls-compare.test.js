@@ -1,0 +1,112 @@
+// Silinx HLS of two checkouts compared (#1862, scripts/hls-compare.mjs): this checkout against itself, no difference and
+// every result a real one; against a checkout whose HLS differs in one thing, each kind of result in turn, that thing
+// found. The other checkout is a folder whose core/ paths re-export this one's, as they will the package's.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { sources, hlsOf, resultsOf, exportsOf, firstDifference, compareRecords, compareCheckouts } from '../scripts/hls-compare.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SCRIPT = path.join(ROOT, 'scripts', 'hls-compare.mjs');
+const PATHS = fs.readdirSync(path.join(ROOT, 'core')).filter((f) => /^(c|cpp|hls)-.*\.js$/.test(f));
+
+/** A checkout whose HLS paths re-export this one's; changed: { path: its text instead, null for no such path }. */
+function checkout(t, changed = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-hls-other-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, 'core'));
+  fs.writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n');
+  for (const f of PATHS) if (changed[f] !== null) fs.writeFileSync(path.join(dir, 'core', f), changed[f] ?? `export * from '${real(f)}';\n`);
+  return dir;
+}
+const real = (f) => pathToFileURL(path.join(ROOT, 'core', f)).href;
+/** The path's module with one function's result changed: js, an expression of the result r and its arguments a. */
+const altered = (f, name, js) => `import { ${name} as made } from '${real(f)}';\nexport * from '${real(f)}';\nexport const ${name} = (...a) => { const r = made(...a); return ${js}; };\n`;
+
+test('#1862 the sources: the kernels, the examples\' and test designs\' C; a filter', async () => {
+  const names = (await sources()).map((d) => d.name);
+  for (const n of ['kernel:fir8', 'examples:isqrt-fpga/isqrt.c', 'examples:lock-fpga/typed.cpp', 'test-designs:gcd/gcd.c']) assert.ok(names.includes(n), n);
+  assert.deepEqual((await sources({ filter: 'gcd' })).map((d) => d.name), ['test-designs:gcd/gcd.c']);
+});
+
+test('#1862 a source\'s results are all there, none an exception', async () => {
+  const hls = await hlsOf(ROOT);
+  const [gcd] = await sources({ filter: 'gcd' });
+  const r = resultsOf(hls, gcd);
+  assert.deepEqual(Object.keys(r), ['vhdl', 'verilog', 'verilog at 5 ns', 'C simulation', 'co-simulation']);
+  assert.match(r.vhdl.hdl, /\bentity gcd is\b/i);
+  for (const k of ['verilog', 'verilog at 5 ns']) assert.match(r[k].hdl, /\bmodule gcd\b/);
+  for (const k of ['vhdl', 'verilog', 'verilog at 5 ns']) {
+    assert.equal(r[k].ok, true, k);
+    assert.deepEqual(r[k].diagnostics, [], `${k}: no warnings`);
+    assert.match(r[k].report.lines[0], /^C Synthesis Report of 'gcd'/);
+  }
+  assert.equal(r['C simulation'].exitCode, 0);
+  assert.equal(r['co-simulation'].pass, true);
+  assert.ok(r['co-simulation'].latency.max > 0);
+  // (every other source too: a comparison of two exceptions would say nothing)
+  for (const d of await sources()) for (const [k, x] of Object.entries(resultsOf(hls, d))) assert.equal(x.exception, undefined, `${d.name}, ${k}`);
+});
+
+test('#1862 where two results first differ', () => {
+  assert.equal(firstDifference({ a: [1, { b: 'x' }] }, { a: [1, { b: 'x' }] }), null);
+  assert.deepEqual(firstDifference({ hdl: 'a\nb\nc' }, { hdl: 'a\nB\nc' }), { at: 'hdl line 2', base: 'b', now: 'B' });
+  assert.deepEqual(firstDifference('a\n', 'a\nb\n'), { at: 'line 2', base: '', now: 'b' });
+  assert.deepEqual(firstDifference({ diagnostics: [] }, { diagnostics: [{ line: 3 }] }), { at: 'diagnostics.0', base: undefined, now: { line: 3 } });
+  assert.deepEqual(firstDifference({ ok: true }, { ok: false }), { at: 'ok', base: true, now: false });
+  assert.deepEqual(firstDifference(null, { a: 1 }), { at: '', base: null, now: { a: 1 } });
+});
+
+test('#1862 a lost path, a lost name and a source of one checkout only are differences; a new path or name is not', () => {
+  const rec = (exports, results = {}) => ({ exports, results });
+  assert.deepEqual(compareRecords(rec({ 'c-a.js': ['f', 'g'] }), rec({ 'c-a.js': ['f', 'g', 'h'], 'c-b.js': ['k'] })), []);
+  assert.deepEqual(compareRecords(rec({ 'c-a.js': ['f', 'g'], 'c-b.js': ['k'] }), rec({ 'c-a.js': ['f'] })), [
+    { name: 'c-a.js', what: 'exports', at: '', base: 'g', now: 'missing' }, { name: 'c-b.js', what: 'exports', at: '', base: 'there', now: 'missing' }]);
+  assert.deepEqual(compareRecords(rec({}, { x: {} }), rec({}, {})), [{ name: 'x', what: 'results', at: '', base: 'there', now: 'missing' }]);
+});
+
+test('#1862 two checkouts with the same HLS: no difference, every path of core/ read', async (t) => {
+  const r = await compareCheckouts(ROOT, checkout(t), { filter: 'gcd' });
+  assert.deepEqual(r, { designs: 1, paths: PATHS.length, differences: [] });
+});
+
+test('#1862 one thing changed in the other checkout\'s HLS is found, whatever it is', async (t) => {
+  const [gcd] = await sources({ filter: 'gcd' });
+  const base = { exports: {}, results: { gcd: resultsOf(await hlsOf(ROOT), gcd) } };
+  const found = async (changed) => {
+    const dir = checkout(t, changed);
+    return compareRecords(base, { exports: {}, results: { gcd: resultsOf(await hlsOf(dir), gcd) } }).map((d) => `${d.what}: ${d.at}`);
+  };
+  const warning = "{ severity: 'warning', line: 1, message: 'planted' }";
+  assert.deepEqual(await found({ 'c-hdl.js': altered('c-hdl.js', 'cToHdl', "a[1].lang === 'vhdl' ? { ...r, hdl: r.hdl.replace('\\n', ' \\n') } : r") }), ['vhdl: hdl line 1']);
+  assert.deepEqual(await found({ 'c-hdl.js': altered('c-hdl.js', 'cToHdl', `a[1].clock ? { ...r, diagnostics: [${warning}] } : r`) }), ['verilog at 5 ns: diagnostics.0']);
+  assert.deepEqual(await found({ 'c-interp.js': altered('c-interp.js', 'simulateC', "({ ...r, output: r.output + 'x' })") }), ['C simulation: output' + (base.results.gcd['C simulation'].output.includes('\n') ? ` line ${base.results.gcd['C simulation'].output.split('\n').length}` : '')]);
+  assert.deepEqual(await found({ 'c-cosim.js': altered('c-cosim.js', 'cosimulate', '({ ...r, latency: { ...r.latency, max: r.latency.max + 1 } })') }), ['co-simulation: latency.max']);
+  assert.deepEqual(await found({ 'c-report.js': altered('c-report.js', 'cReportLines', "({ ...r, lines: [...r.lines, 'planted'] })") }), ['vhdl', 'verilog', 'verilog at 5 ns'].map((k) => `${k}: report.lines.${base.results.gcd[k].report.lines.length}`));
+  assert.deepEqual(await found({ 'c-hdl.js': altered('c-hdl.js', 'cToHdl', "(() => { throw new Error('planted'); })()") }).then((x) => x.length), 3);
+});
+
+test('#1862 the exports of a checkout\'s paths: a path left out, a name no longer exported', async (t) => {
+  const base = await exportsOf(ROOT);
+  assert.deepEqual(Object.keys(base), [...PATHS].sort());
+  assert.ok(base['c-hdl.js'].includes('cToHdl'));
+  const dir = checkout(t, { 'c-lex.js': null, 'c-parse.js': `export { parse } from '${real('c-parse.js')}';\n` });
+  assert.deepEqual(compareRecords({ exports: base, results: {} }, { exports: await exportsOf(dir), results: {} }).map((d) => [d.name, d.base]), [['c-lex.js', 'there'], ['c-parse.js', base['c-parse.js'].filter((n) => n !== 'parse').join(', ')]]);
+});
+
+test('#1862 the command: 0 and "no difference", 1 and each difference, 2 on a wrong use', (t) => {
+  const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+  const same = run(ROOT, '--filter', 'gcd', '--jobs', '1');
+  assert.deepEqual([same.status, same.stdout, same.stderr], [0, `1 sources and ${PATHS.length} paths of core/ compared: no difference\n`, '']);
+  const other = run(ROOT, checkout(t, { 'c-hdl.js': altered('c-hdl.js', 'cToHdl', "({ ...r, top: 'planted' })") }), '--filter', 'gcd', '--jobs', '1');
+  assert.equal(other.status, 1);
+  assert.match(other.stdout, /^DIFFERENT: test-designs:gcd\/gcd\.c, vhdl, top\n {2}base: gcd\n {2}now: {2}planted$/m);
+  assert.match(other.stdout, /: 3 differences\n$/);
+  assert.equal(run().status, 2);
+  const none = run(ROOT, '--filter', 'no such source', '--jobs', '1');
+  assert.deepEqual([none.status, none.stderr], [2, "no source has 'no such source' in its name\n"]);
+});

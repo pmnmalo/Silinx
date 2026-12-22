@@ -26,7 +26,7 @@ export function optionsOf(design, texts) {
 }
 
 // (a test bench's run longer than the C simulation's limit of steps: 2 frames of 30000 pixels, 225 taps each, twice, #2234)
-const STEPS = { 'modeling-using-array-stencil-2d': 2_000_000_000 };
+export const STEPS = { 'modeling-using-array-stencil-2d': 2_000_000_000 };
 const first = (diags) => diags.find((d) => d.severity === 'error');
 const why = (d) => (d ? `${d.file && !/^unit\.c(pp)?$/.test(d.file) ? `${d.file.split('/').pop()}:` : ''}${d.line}: ${d.message}` : null);
 
