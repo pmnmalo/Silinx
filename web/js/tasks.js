@@ -365,7 +365,8 @@ function followActive() {
   if (d.background && !d._taskSeen) { d._taskSeen = true; tagDocs(); return; }
   // (a project's documents reopened as it opens: each stays its task's, none brings its task forward, #8359; the project
   // opens in Design, #1171, or at start-up in the task that was in front, #1337)
-  if (document.documentElement.hasAttribute('data-restoring')) { d._taskSeen = true; tagDocs(); return; }
+  // (nor a bench opened again by a command that wrote it, a build's: web/js/bench-doc-open.js, #9591)
+  if (['data-restoring', 'data-reopening'].some(a => document.documentElement.hasAttribute(a))) { d._taskSeen = true; tagDocs(); return; }
   d._taskSeen = true;
   const t = taskOf(d);
   state.tasks[t].doc = d.id;

@@ -269,7 +269,8 @@ whose question it answers, never under a name of its own.
   tab's #8871 is moot: with a project open there is no Start tab, #8874, #8936, the Start page asked for being the Design page);
   on the Files, Collaboration or Teaching tab the tab stays (the viewer is there for it), but a simulation brought to the front
   brings the Simulation tab forward from any tab (#8545). A tool with no such tab (no simulation, no implementation) stays,
-  a project's documents reopened as it opens bring no tab forward (below: A project opens in Design), and on a follower's page (a shared project
+  a project's documents reopened as it opens bring no tab forward (below: A project opens in Design), nor does the bench
+  opened again by a command that wrote it (Build All, a processor's Build, Set as Top Module…: the tab in front stays, #9591), and on a follower's page (a shared project
   followed) only a simulation switches it (#8545): its tab is the owner's (#4002), the owner's documents in front there.
 - **Nothing is limited by how a project was started** (#8129, the maintainer's decision: a project is what its bench
   holds, #6906, #7892): the main toolbar shows every step, its menus every item, whatever the bench holds. Simulate and
