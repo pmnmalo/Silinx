@@ -22,12 +22,12 @@ its engine, its Watch, oscilloscope and analog inputs), and a processor board it
 ## Boards
 
 The Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Cmod A7 (its RGB LED too), Spartan-3E Starter Kit, iCEBreaker, iCEstick, UPduino v3, ULX3S, OrangeCrab (its RGB LED and its button too), Colorlight i5, STEP-MXO2, MachXO3LF Starter Kit, CrossLink-NX Evaluation Board, Certus-NX Versa, Tang Nano 9K, Tang Nano 20K, Tang Nano 4K, Tang Nano 1K, Tang Primer 20K, Tang Primer 25K, Zybo Z7,
-Arty Z7, PYNQ-Z1, Arty S7, RealDigital's Boolean Board and Urbana (both their 4-digit displays, DISP2 a design's `seg_d1`, `dp_d1` and `an_d1`), EDGE Spartan 6, the GateMate evaluation board and Terasic's boards (among others) are drawn as they are, their PCB's colour included; the
-other boards get a generic panel. On the Zybo Z7, the Arty Z7 and the PYNQ-Z1 the processing system's parts (the MIO LED and
+Arty Z7, PYNQ-Z1, PYNQ-Z2, Arty S7, RealDigital's Boolean Board and Urbana (both their 4-digit displays, DISP2 a design's `seg_d1`, `dp_d1` and `an_d1`), EDGE Spartan 6, the GateMate evaluation board and Terasic's boards (among others) are drawn as they are, their PCB's colour included; the
+other boards get a generic panel. On the Zybo Z7, the Arty Z7, the PYNQ-Z1 and the PYNQ-Z2 the processing system's parts (the MIO LED and
 buttons, PS-SRST) are drawn but not emulated. On Terasic's boards the LEDs, slide switches, KEYs, 7-segment displays (one
 port each, not multiplexed, #6762) and the DE2-115's character LCD (its 8-bit bus) are emulated, not the processor
 systems' parts. What an example needs and such a board lacks (the Zybo Z7's, the Arty Z7's,
-the PYNQ-Z1's and the Arty S7's 4-digit display, LEDs and switches past their own), which the constraints put on its Pmods, is not
+the PYNQ boards' and the Arty S7's 4-digit display, LEDs and switches past their own), which the constraints put on its Pmods, is not
 drawn for you: place the bench's own parts (LEDs, switches, a display) and wire them to the Pmod pins the constraints
 give.
 

@@ -36,7 +36,7 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
     ['msp-exp430g2et', 'MSP-EXP430G2ET: click it, then the drawing (Esc: done)'], ['msp-exp430fr2433', 'MSP-EXP430FR2433: click it, then the drawing (Esc: done)'],
     ['explorer-1632', 'Explorer 16/32: click it, then the drawing (Esc: done)'], ['fpga-basys2', 'Digilent Basys2: click it, then the drawing (Esc: done)'], ['fpga-nexys2', 'Digilent Nexys2: click it, then the drawing (Esc: done)'],
     ['fpga-zybo-z7', 'Digilent Zybo Z7: click it, then the drawing (Esc: done)'], ['fpga-basys3', 'Digilent Basys 3: click it, then the drawing (Esc: done)'],
-    ['fpga-nexys-a7', 'Digilent Nexys A7: click it, then the drawing (Esc: done)'], ['fpga-arty-z7', 'Digilent Arty Z7: click it, then the drawing (Esc: done)'], ['fpga-pynq-z1', 'Digilent PYNQ-Z1: click it, then the drawing (Esc: done)'],
+    ['fpga-nexys-a7', 'Digilent Nexys A7: click it, then the drawing (Esc: done)'], ['fpga-arty-z7', 'Digilent Arty Z7: click it, then the drawing (Esc: done)'], ['fpga-pynq-z1', 'Digilent PYNQ-Z1: click it, then the drawing (Esc: done)'], ['fpga-pynq-z2', 'TUL PYNQ-Z2: click it, then the drawing (Esc: done)'],
     ['fpga-arty-a7', 'Digilent Arty A7: click it, then the drawing (Esc: done)'],
     ['fpga-nexys3', 'Digilent Nexys3: click it, then the drawing (Esc: done)'], ['fpga-atlys', 'Digilent Atlys: click it, then the drawing (Esc: done)'],
     ['fpga-s3a-starter', 'Xilinx Spartan-3A Starter Kit: click it, then the drawing (Esc: done)'], ['fpga-s3e-starter', 'Xilinx Spartan-3E Starter Kit: click it, then the drawing (Esc: done)'],

@@ -111,7 +111,7 @@ the Cortex-A9, runs a bare-metal C program (below). Every example builds on both
 but micro80, which reaches 106–109 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
 **the Digilent Arty Z7-20 / 10** (#4682; its programmable logic, the same parts), its examples' display and extra switches
 on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz), and
-**the Digilent PYNQ-Z1** (#4692), its XC7Z020 and the examples' pins the Arty Z7-20's: the same builds. The Spartan-7's XC7S50 (CSGA324,
+**the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds. The Spartan-7's XC7S50 (CSGA324,
 -1 and -2, #6842) goes the same way on **the Digilent Arty S7-50** (its 12 MHz oscillator, the examples' display, LEDs
 and switches on its Pmods), the **RealDigital Boolean Board** and the **RealDigital Urbana** (their 100 MHz clock, their
 own display; the Urbana's switches, buttons and display at 2.5 V), AMD Vivado still the local server's default: every
@@ -130,7 +130,7 @@ On these **Zynq-7000 boards** (#4679):
   `uart-zynq` and `regs-zynq`; [a bench of several devices](bench-devices.md)).
 - **What is not there yet:** the DDR memory (the program runs in the on-chip memory), a boot image (BOOT.bin) for the SD
   card or the QSPI flash, interrupts from the programmable logic (#4692), and debugging the program on the board (#4691).
-- **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7 and the PYNQ-Z1
+- **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7 and the PYNQ boards
   are below it by nextpnr's estimate and say so (#4877, #3803); Vivado meets it.
 It takes **the Radiona ULX3S-12f / 25f / 45f / 85f** too (Lattice ECP5, LFE5U in CABGA381): Yosys's `synth_ecp5`, nextpnr-ecp5
 and ecppack (Project Trellis), to `build/<top>.bit`, its pins written as an LPF, loaded into the FPGA by *Configure Target Device* (the
