@@ -134,6 +134,14 @@ stimulus file:
 - `type`: a `text` sent to the serial port.
 - `expect`: a `pin`'s level (`value`: 0, 1 or `"z"`), or a `text` that the serial port must have sent by then, its case
   kept. A `"/regex/flags"` is a regular expression, matched on all it has sent.
+  - A plain text is met by anything that contains it, so a program that sends every likely answer meets it too. To ask for
+    all that was sent and nothing else, anchor the pattern at both ends: `^` is the start of all it has sent, `$` its end.
+    `Serial.println` ends a line with `\r\n`. For a program that must have sent `ON`, then `OFF`:
+
+    ```json
+    { "text": "/^ON\\r\\nOFF\\r\\n$/", "at_ms": 700 }
+    ```
+
 - A time is `at_ms` (or `at_ns`). A control or a text with none is at the start, an expectation with none at the run's end.
 - `"warnings": false`: no warning of the compiler. Otherwise the warnings are in the report and cost no points.
 
