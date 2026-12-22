@@ -15,7 +15,8 @@ import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
-import { nodeRefusal } from './bench-fpga-project.js';
+import { nodeDevice, nodeRefusal } from './bench-fpga-project.js';
+import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
@@ -84,7 +85,8 @@ function staleness(node, record, sources, hashes) {
 // an FPGA node's entry
 function fpgaEntry(n, { files, hashes, records, exists }) {
   const why = nodeRefusal(n);
-  const image = n.module ? `build/nodes/${n.id}/build/${n.module}.bit` : null;
+  // (its family's bitstream: a .bit, the iCE40's .bin, the Gowin's .fs, the Cyclone V's .rbf, #9571)
+  const image = n.module ? `build/nodes/${n.id}/build/${n.module}${why ? '.bit' : bitstreamExtOf(nodeDevice(n))}` : null;
   const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', sources: why ? [] : fpgaSources(files, n.id) };
   if (why) return { ...e, build: null, image: null, state: 'not buildable', reason: why.replace(new RegExp(`^${n.id}: `), '') };
   return withState(e, n, { hashes, records, exists });

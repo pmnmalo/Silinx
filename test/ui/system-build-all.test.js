@@ -1,7 +1,7 @@
 // UI (#5489): a System built by its plan from the Design pane: the uart-avr example with a sketch in its Arduino's
 // folder (arduino-cli's stand-in, test/fixtures/arduino-cli-stub, config.json's path); the System's row's Build Plan (one
 // line a node, the FPGA node first: both not built) and Build All (both built in that order, their lines),
-// Build Plan again (both up to date); in Portuguese; the browser edition says the local server builds it. With no
+// Build Plan again (both up to date); in Portuguese (the browser edition's: test/ui/bench-build-browser, #7988). With no
 // arduino-cli in config.json, Build Plan names Silinx's avr-gcc, the sketch's compiler then (#6123). No warnings. Both
 // interfaces.
 import { before, after } from 'node:test';
@@ -25,7 +25,7 @@ const UNO = 'compiled by arduino-cli to uno/build/hello.hex, programmed by avrdu
 const CONFIG = cli => JSON.stringify({ mode: 'silinx', editor: 'off', ...(cli ? { paths: { 'arduino-cli': STUB } } : {}) });
 const FPGA = 'built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG';
 
-uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node first, then the Arduino; Portuguese; the browser edition', E, async (page) => {
+uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node first, then the Arduino; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-in for arduino-cli is a script run by its #! line)
   await makeProject(env, { name: 'SysBuild', template: 'uart-avr' });
   fs.writeFileSync(path.join(env.server.workspace, 'SysBuild/uno/hello.ino'), 'void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {}\n');
@@ -70,11 +70,6 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
     '  uno: atualizado; compilado pelo arduino-cli para uno/build/hello.hex, programado pelo avrdude (arduino-cli upload)']) assert.ok(all.includes(l), `${l}\n${all.join('\n')}`);
   assert.deepEqual(all.filter((l) => /Build plan|node\(s\) built|: building \(/.test(l)), [], 'none left in English');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  // the browser edition: the local server's, said
-  await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
-  await page.treeRow('#procs', 'Build All', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Build All: a bench of several devices is built by the local server for now \(the browser edition implements a lone FPGA and takes a microcontroller's \.hex made elsewhere\)$/m);
-  await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
 

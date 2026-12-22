@@ -4,10 +4,11 @@
 // to its bitstream by the Silinx toolchain (server/bench-implement.js implementOne), an Arduino node's sketch to its
 // .hex by arduino-cli (server/avr-compile.js compileOne), a PIC24's C by XC16 (server/xc16-compile.js, #5482), a
 // micro:bit's program into its .hex with MicroPython (server/avr-compile.js pythonOne, #9397). Build All builds the nodes that are not up to date; a node's
-// own Build builds it whatever its state. A node that fails is said and the next goes on; the job fails when one did.
+// own Build builds it whatever its state. A node that fails is said and the next goes on; the job fails when one did
+// (core/bench-build-all.js, the browser edition's too, #7988).
 import * as P from './projects.js';
 import { createJob, getJob } from './jobs.js';
-import { needsBuild, planLine, planLines } from '../core/bench-plan.js';
+import { buildByPlan, buildRunning, chosenBuilds } from '../core/bench-build-all.js';
 import { isTrusted } from '../core/trust.js';
 import { planOf, projectSystemOf } from './bench-plan.js';
 
@@ -20,7 +21,7 @@ async function busy(name) {
   const { runningFirmware } = await import('./avr-compile.js');
   const was = getJob(running.get(name.toLowerCase()));
   const j = was?.status === 'running' ? was : runningImplementation(name) || runningFirmware(name);
-  return j ? `a build of '${name}' is already running (job ${j.id}); wait for it or cancel it` : null;
+  return j ? buildRunning(name, j.id) : null;
 }
 
 /**
@@ -31,34 +32,17 @@ async function busy(name) {
 export async function startSystemBuild(name, { node } = {}) {
   const sys = await projectSystemOf(name);
   const plan = await planOf(name, sys.model, sys.files);
-  if (!plan.nodes.length) throw new P.HttpError(400, `the bench of '${name}' has no FPGA or microcontroller to build`);
-  const one = node === '*' ? null : plan.nodes.find(e => e.id === node);
-  if (node !== '*' && !one) throw new P.HttpError(400, `no device '${node}' to build on the bench of '${name}' (${plan.nodes.map(e => e.id).join(', ')})`);
-  if (one && !one.build) throw new P.HttpError(400, `${one.id}: nothing to build: ${planLine(one).slice(one.id.length + 2)}`);
-  const chosen = plan.nodes.filter(e => (one ? e === one && needsBuild(e, true) : needsBuild(e)));
+  const { chosen, error } = chosenBuilds(plan, name, node);
+  if (error) throw new P.HttpError(400, error);
   const why = await busy(name);
   if (why) throw new P.HttpError(409, why);
   const job = createJob('build', async j => {
-    for (const l of planLines(plan)) j.log(l);
-    const built = [], failed = [];
-    for (const e of chosen) {
+    const build = async e => {
       const n = sys.model.nodes.find(x => x.id === e.id);
-      j.log(`${e.id}: building (${e.state}).`);
-      try {
-        if (e.build === 'silinx') await (await import('./bench-implement.js')).implementOne(j, name, sys.pj, n, BITGEN);
-        else await compileFirmware(j, name, sys, n);
-        built.push(e.id);
-        j.log(`${e.id}: built, ${e.image}.`);
-      } catch (err) {
-        if (err?.name === 'JobCancelled') throw err;
-        failed.push(e.id);
-        j.log(`ERROR: ${e.id}: ${err.message}`);
-      }
-    }
-    const skipped = plan.nodes.filter(e => !chosen.includes(e)).map(e => e.id);
-    j.log(`Build: ${built.length} node(s) built${built.length ? ` (${built.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${skipped.length} left as they were${skipped.length ? ` (${skipped.join(', ')})` : ''}.`);
-    if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);
-    return { built, failed, skipped };
+      if (e.build === 'silinx') await (await import('./bench-implement.js')).implementOne(j, name, sys.pj, n, BITGEN);
+      else await compileFirmware(j, name, sys, n);
+    };
+    return buildByPlan(plan, chosen, { log: l => j.log(l), build, isStop: e => e?.name === 'JobCancelled' });
   }, { meta: { project: name, node } });
   running.set(name.toLowerCase(), job.id);
   return job;

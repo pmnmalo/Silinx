@@ -188,6 +188,7 @@ async function inBrowser(name, node) {
     if (why) refused[e.id] = why; else { ids.push(e.id); images[e.id] = e.image; }
   }
   const ok = await overWebSerial(name, ids, images, refused, entries);
+  if (Object.values(entries).some(e => e.programmer === 'jtag')) (await import('./bench-implement-tree.js')).planChanged({ draw: true });   // (a bitstream built first: its mark, #7988)
   for (const e of steps) if (['mspdebug', 'pickit'].includes(e.programmer) && !programRefusal(e)) await offerHex(e);
   return ok;
 }

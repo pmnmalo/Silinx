@@ -861,7 +861,7 @@ test('#8654 a register map\'s Try it: its console lines in Portuguese (started, 
 // Portuguese (#6274). The interface's lines go through uiLog (where a process's lines go) or appLog, which the label
 // scans read and the console draws in the interface's language.
 const LOG_CALLBACK = new Set([   // (their `log` a callback their caller gives: a job's lines, the caller's console)
-  'api-local.js', 'avr-gcc-worker.js', 'bench-fpga-program.js', 'msp430-gcc-worker.js', 'xc16-worker.js', 'constraints-format.js', 'nextpnr-ice40-browser.js', 'bench-program-ui.js', 'bench-serial-program.js', 'bench-repl-program.js', 'bench-stm32-program.js', 'regmap-try.js', 'tt-try.js']);
+  'api-local.js', 'avr-gcc-worker.js', 'bench-firmware-build.js', 'bench-fpga-program.js', 'msp430-gcc-worker.js', 'xc16-worker.js', 'constraints-format.js', 'nextpnr-ice40-browser.js', 'bench-program-ui.js', 'bench-serial-program.js', 'bench-repl-program.js', 'bench-stm32-program.js', 'regmap-try.js', 'tt-try.js']);
 const SUBST = /\$\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g;
 function plainLogLines(src) {
   const out = [];

@@ -6,7 +6,8 @@
 // Constraints, Synthesize, Implement Design and Generate Programming File (its Build Node, #5446) and Program Node; a
 // processor node's Build (#5503, #6542: an Arduino's or a PIC24's program to its .hex, a Python node's checked), its View
 // Memory Report under it, and Program (a PIC24's by MPLAB IPE's ipecmd, #8492).
-// The plan is the local server's (GET /projects/:p/build-plan), asked again once the design or a build changed it.
+// The plan is the local server's (GET /projects/:p/build-plan) or, in the browser edition, the page's (#7988:
+// web/js/api-local-build.js), asked again once the design or a build changed it.
 import { S, app } from './app.js';
 import { api } from './api.js';
 import { nodeNamed, shownSystem, systemTaskTree } from './design-bench.js';
@@ -23,23 +24,30 @@ const impl = (node, steps, label) => async () => (await import('./bench-implemen
 const program = node => async () => (await import('./bench-program-ui.js')).runProgramNodes(node);
 const build = async () => (await import('./bench-build-ui.js'));
 
-// the plan of the open project, as the server last said it: { project, nodes } (nodes null: not asked yet, or failed)
+// the plan of the open project, as it was last said: { project, nodes } (nodes null: not asked yet, or failed); the
+// question asked now, { project }, or null
 let plan = { project: null, nodes: null }, asking = null;
 
-/** The plan to be asked again (the design or a build changed it; `draw`: the tree drawn again now, then once it is). */
-export function planChanged({ draw = false } = {}) { plan = { project: null, nodes: null }; if (draw) app.renderProcesses(); }
-addEventListener('silinx:design-changed', () => planChanged());
+/** The plan to be asked again (the design or a build changed it: an answer still to come is of before, dropped, #7988;
+ *  `draw`: the tree drawn again now, then once it is). */
+export function planChanged({ draw = false } = {}) { plan = { project: null, nodes: null }; asking = null; if (draw) app.renderProcesses(); }
+// (drawn again when it was drawn with its plan: the page draws the tree before it says the change, #7988)
+addEventListener('silinx:design-changed', () => planChanged({ draw: !!(plan.project || asking) }));
 addEventListener('silinx:project-opened', () => planChanged());
 
 // the plan's entries of the open project ({ id: entry }), asked for once (the tree drawn again then), or {} meanwhile
 function entries() {
   const name = S.project?.name;
-  if (!name || api.standalone) return {};
+  if (!name) return {};
   if (plan.project === name) return Object.fromEntries((plan.nodes || []).map(e => [e.id, e]));
-  if (asking !== name) {
-    asking = name;
-    api.buildPlan(name).then(p => { plan = { project: name, nodes: p.nodes }; }, () => { plan = { project: name, nodes: null }; })
-      .finally(() => { asking = null; if (S.project?.name === name) app.renderProcesses(); });
+  if (asking?.project !== name) {
+    const mine = asking = { project: name };
+    api.buildPlan(name).then(p => p.nodes, () => null).then(nodes => {
+      if (asking !== mine) return;
+      asking = null;
+      plan = { project: name, nodes };
+      if (S.project?.name === name) app.renderProcesses();
+    });
   }
   return {};
 }
