@@ -9,6 +9,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { generateFsm } from '../../core/fsm-hdl.js';
+import { halfAdder } from '../circuit-helpers.mjs';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
@@ -448,3 +449,16 @@ uiTest('#3330 an open Lab document reads its lab file again when it is saved: th
   await page.waitFor(() => window.Silinx.active?.id === 'lab:relab', [], { what: 'the lab document' });
   assert.deepEqual(await shown(), ['Find the entity.', '✓ ✓<']);
 }, { timeout: 120000 });
+
+uiTest('#3901 a step that checks a circuit: Check Circuit\'s warning its reason, the step done once the wire is there', E, async (page) => {
+  const m = halfAdder(), open = { ...m, wires: m.wires.filter((w) => w.id !== 'wb2') }, file = 'src/half_adder.circ.json';
+  await makeProject(env, { name: 'labCirc', start: 'circuit', top: '', files: { [file]: JSON.stringify(open),
+    'labs/adder.lab.json': JSON.stringify({ silinxLab: 1, id: 'adder', title: 'Half adder', steps: [{ id: 'c', title: 'The circuit', text: 'Wire it', checks: [{ check: 'drawing', path: file }] }] }) } });
+  await page.openProject('labCirc');
+  await openLab(page, 'adder');
+  assert.ok((await checkStepOf(page, 1, 1)).includes(`a warning of ${file}: U2 pin 2 (1B) is floating: a 74LS input reads high`));
+  assert.equal(await ticks(page), '·<');
+  await writeWs(env, 'labCirc', file, JSON.stringify(m));
+  assert.match(await checkStepOf(page, 1, 1), /Step done\./);
+  assert.match(await ticks(page), /^✓/);
+});

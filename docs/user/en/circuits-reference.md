@@ -734,6 +734,10 @@ part or wire:
   that joins nothing; an IC whose gates are partly unused is not warned (their inputs unwired are the bench's habit),
   but their outputs are left out of the HDL.
 
+A guided lab's step checks a circuit the same way (#3901, `core/circuit-check-project.js`): its check `{ "check": "drawing",
+"path": "src/half_adder.circ.json" }` passes when the circuit has no error and exactly the warnings the step lists
+(`"warnings"`, each a text or a `/regex/`; none when not given), the project's KiCad parts and modules among its parts.
+
 ## The generated HDL
 
 A Library circuit's HDL file (VHDL or Verilog, the circuit's language) is one module named after the circuit; a circuit
@@ -897,8 +901,8 @@ merge takes it (#4203, `core/drawing-merge.js`): two versions merged object by o
 3. **MSI and sequential ICs:** decoders, multiplexers, adders, comparators, flip-flops, counters, shift registers; a
    logic probe.
 4. **The circuit in the rest of Silinx:** a circuit as an FPGA project's top (4a, #3901: the two models, the buses; no
-   longer a source of an FPGA since #8042); Convert to Schematic (the ICs as symbols); edited live in a shared project and its git merge (#4203, done); labs and
-   grading; print and export as SVG.
+   longer a source of an FPGA since #8042); Convert to Schematic (the ICs as symbols); edited live in a shared project and its git merge (#4203, done); guided
+   labs (a step that checks a circuit, #3901, done); grading; print and export as SVG.
 5. **Sensors, actuators and displays** (digital interfaces, each with its protocol simulated): a rotary encoder, a
    keypad matrix, a buzzer, a servo (PWM), a stepper and its driver, an ultrasonic range sensor, a PIR sensor, a
    temperature and humidity sensor, a character LCD (HD44780, parallel), a graphic OLED (I²C / SPI), an SD card (SPI).
