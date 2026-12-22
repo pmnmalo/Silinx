@@ -139,3 +139,28 @@ begin
 end;`;
   for (const [lang, src] of three(g)) assert.deepEqual(run(src, tb), ['wrong 0'], lang);
 });
+
+test('#9691 $unsigned of one bit in VHDL, a qualified aggregate, its values the Verilog\'s, no warnings', () => {
+  const text = 'module m(input e, input [7:0] a, output [7:0] y, z);\n  assign y = $unsigned(e);\n  assign z = a + $unsigned(a[7]);\nendmodule\n';
+  const r = translateSource(text, { path: 'm.v', to: 'vhdl' });
+  assert.deepEqual(r.errors, []);
+  assert.match(r.text, /y <= std_logic_vector\(resize\(unsigned'\(0 => e\), 8\)\);/);
+  const tb = `library ieee; use ieee.std_logic_1164.all;
+entity tb is end;
+architecture s of tb is
+  signal e : std_logic := '1';
+  signal a, y, z : std_logic_vector(7 downto 0) := x"F0";
+begin
+  u : entity work.m port map (e => e, a => a, y => y, z => z);
+  process begin
+    wait for 1 ns;
+    assert y = x"01" and z = x"F1" report "wrong at 1" severity error;
+    e <= '0'; a <= x"70";
+    wait for 1 ns;
+    assert y = x"00" and z = x"70" report "wrong at 2" severity error;
+    report "done";
+    wait;
+  end process;
+end;`;
+  for (const src of [{ path: 'm.v', text }, { path: 'm.vhd', text: r.text }]) assert.deepEqual(run(src, tb), ['done'], src.path);
+});
