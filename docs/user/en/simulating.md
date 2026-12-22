@@ -32,6 +32,12 @@ While a run goes on, **Pause** stops it at the next statement. A line with no st
 one; a function's lines are not stops (a function runs inside its expression). The AI assistant's `simulate` does the
 same (its breakpoints, `pause` and `debug`'s steps).
 
+## A design that never settles
+
+A loop with no delay (`assign a = en & ~b; assign b = a;`) changes for ever at one instant. The simulation stops with
+*delta cycle limit (…) exceeded at 5 ns: combinational loop?*: look for signals that depend on each other with no
+flip-flop between them.
+
 ## Making a test bench
 
 - **The Test Bench Wizard** (*New Test Bench…*, or a module's right-click menu) writes a self-checking test bench:
