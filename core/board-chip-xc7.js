@@ -143,6 +143,16 @@ export const XC7_CHIPS = {
       ...Object.fromEntries([24, 21, 19, 23, 32, 33, 8, 10, 36, 11, 12, 35, 38, 40, 15, 16, 18, 22, 37, 13].map((p, i) => [`rpi_gpio ${i}`, { x: 893 - 18 * (Math.ceil(p / 2) - 1), y: p % 2 ? 22 : 40 }])),
     },
   },
+  'cora-z7': {
+    chip: { x: 378, y: 152, w: 122, h: 122 },
+    points: {
+      btn: { dx: 15, y: 15, exit: 'bottom' },
+      'clk 0': { x: 354, y: 186 },
+      ...rgb('led1_rgb', 219, 331), ...rgb('led0_rgb', 306, 331),
+      // (the shield's IO0..IO13: the headers' outer row, from its right end)
+      ...pads(pinsOf('ck_io', 8), 626, 45, 8, -18), ...pads(Array.from({ length: 6 }, (_, i) => `ck_io ${i + 8}`), 470, 45, 6, -18),
+    },
+  },
   boolean: {
     chip: { x: 452, y: 248, w: 104, h: 104 },
     points: {

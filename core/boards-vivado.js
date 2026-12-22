@@ -280,4 +280,41 @@ const PYNQ_Z2 = {
   ],
 };
 
-export const VIVADO_BOARDS = [ARTY_S7, ZYBO_Z7, ARTY_Z7, PYNQ_Z1, PYNQ_Z2, BOOLEAN, URBANA];
+// - the Digilent Cora Z7-10 (Rev. B; XC7Z010-1, CLG400; #4692): its pins by its master XDC, its parts by its reference
+//   manual (July 2019). It has no LEDs but its two RGB ones, no switches and no flash: a design's others go on its Pmods and
+//   its shield header. Its unloaded header J1 is not a resource here: the XDC names its pins user_dio 1..12 and the
+//   manual IO2..IO13, neither saying which is which.
+const CORA_Z7 = {
+  id: 'cora-z7',
+  name: 'Digilent Cora Z7',
+  vendor: 'Digilent',
+  device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' },
+  variants: [{ id: '10', label: 'Cora Z7-10 (XC7Z010)', device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' }, default: true }],
+  deviceNotes: 'The Cora Z7-10 (Rev. B; not the Z7-07S): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG; no DDR, no boot image). Its USB-UART is the PS\'s.',
+  jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z010', role: 'fpga' }],
+  // its processing system, by Digilent's board files (cora-z7-10, B.0) and its manual: the Arty Z7's clocks, the USB-UART on
+  // UART0 (MIO 14 RX, 15 TX, bank 500 at 3.3 V); no PS LEDs or buttons
+  ps: ARTY_Z7.ps,
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: {
+      // (openFPGALoader has no board of its name: Digilent's cable, on the board's FT2232HQ)
+      openFPGALoader: { cable: 'digilent', usb: 'FT2232H', webusb: 'digilent', onboard: true, verified: false, note: 'The on-board USB-JTAG (FTDI FT2232HQ): the .bit into the PL.' },
+    },
+  },
+  source: 'Digilent Cora-Z7-10-Master.xdc (Rev. B); its reference manual',
+  sourceUrl: `${DIGILENT_XDC}Cora-Z7-10-Master.xdc`,
+  // (a Zynq's PL: none of an FPGA's configuration properties, server/vivado.js)
+  xdc: { config: {} },
+  resources: [
+    io('clk', '125 MHz clock (sysclk, from the Ethernet PHY)', ['H16'], 'in', 'Clock', { period: '8 ns' }),
+    io('led0_rgb', 'RGB LED LD0 (red, green, blue)', ['N15', 'G17', 'L15'], 'out', 'LEDs', { activeHigh: true }),
+    io('led1_rgb', 'RGB LED LD1 (red, green, blue)', ['M15', 'L14', 'G14'], 'out', 'LEDs', { activeHigh: true }),
+    io('btn', 'Push buttons BTN0..BTN1', ['D20', 'D19'], 'in', 'Buttons', { activeHigh: true }),
+    pmod('ja', ['Y18', 'Y19', 'Y16', 'Y17', 'U18', 'U19', 'W18', 'W19']),
+    pmod('jb', ['W14', 'Y14', 'T11', 'T10', 'V16', 'W16', 'V12', 'W13']),
+    io('ck_io', 'Shield header IO0..IO13 (ck_io0-13)', ['U14', 'V13', 'T14', 'T15', 'V17', 'V18', 'R17', 'R14', 'N18', 'M18', 'U15', 'K18', 'J18', 'G15'], 'inout', 'Headers'),
+  ],
+};
+
+export const VIVADO_BOARDS = [ARTY_S7, ZYBO_Z7, ARTY_Z7, PYNQ_Z1, PYNQ_Z2, CORA_Z7, BOOLEAN, URBANA];

@@ -97,6 +97,8 @@ export const BOARD_ART = {
   'pynq-z1': { w: 876, h: 604, pitch: 18, pin1: [530, 90] },
   // (#4692: its pin 1 PMODA's 1, the top of its right edge's outer column)
   'pynq-z2': { w: 980, h: 622, pitch: 18, pin1: [904, 281] },
+  // (#4692: its pin 1 JA's 1, the top of its right edge's outer column)
+  'cora-z7': { w: 720, h: 414, pitch: 18, pin1: [656, 87] },
   // (#6635: 4.3 x 3.4 inch, a 0.1 inch 21 pixels; its pin 1 JA's 1, the left of its top edge's outer row)
   'arty-a7': { w: 903, h: 714, pitch: 21, pin1: [117, 92] },
   // (#6607: the Nexys3's pin 1 JA's 1, the left of its top edge's outer row, its Pmods 0.1 inch a 17 pixels; the Atlys's
@@ -481,6 +483,9 @@ export const PYNQ_Z1_PMODS = { ja: { dx: 0, dy: 1, dir: 'h' }, jb: { dx: 9, dy: 
 // (#4692: the PYNQ-Z2's on its right edge, PMODB 0.9 inch under PMODA: pins 1–6 the column away from the
 // edge, pin 1 at the top, pins 7–12 right of it (`left`: the side their second column is on), by TUL's Pmod diagram (PYNQ-Z2 Reference Manual v1.1, section 16))
 export const PYNQ_Z2_PMODS = { ja: { dx: -1, dy: 0, dir: 'v', left: true }, jb: { dx: -1, dy: 9, dir: 'v', left: true } };
+// (#4692: the Cora Z7's on its right edge, JB 0.9 inch under JA: pins 1–6 the column away from the
+// edge, pin 1 at the top, pins 7–12 right of it (`left`: the side their second column is on), by Digilent's Pmod diagram (Cora Z7 Reference Manual, figure 12.1))
+export const CORA_Z7_PMODS = { ja: { dx: -1, dy: 0, dir: 'v', left: true }, jb: { dx: -1, dy: 9, dir: 'v', left: true } };
 // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart)
 export const ARTY_A7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true, inner: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true, inner: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true, inner: true },
   jd: { dx: 27, dy: 0, dir: 'h', top: true, inner: true } };
@@ -517,6 +522,7 @@ const FPGA_BOARDS = [
   { id: 'arty-z7', title: 'Digilent Arty Z7', pmods: ['ja', 'jb'], rows: 2, at: ARTY_Z7_PMODS },
   { id: 'pynq-z1', title: 'Digilent PYNQ-Z1', pmods: ['ja', 'jb'], rows: 2, at: PYNQ_Z1_PMODS },   // (#4692)
   { id: 'pynq-z2', title: 'TUL PYNQ-Z2', pmods: ['ja', 'jb'], rows: 2, at: PYNQ_Z2_PMODS },   // (#4692)
+  { id: 'cora-z7', title: 'Digilent Cora Z7', pmods: ['ja', 'jb'], rows: 2, at: CORA_Z7_PMODS },   // (#4692)
   // (#6635: the Arty A7's four along its top edge)
   { id: 'arty-a7', title: 'Digilent Arty A7', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 2, at: ARTY_A7_PMODS },
   // (#6607: the Nexys3's along its top edge (its JD the XC6SLX16 die's), the Atlys's one along its bottom edge)
