@@ -260,6 +260,33 @@ export function routedRows(measurement) {
   return rows;
 }
 
+/** The boards (BOARDS: { board: part }) in the scheduled run's order: first's, then one of each part not measured by them,
+ *  then the others. */
+export function boardOrder(boards, first) {
+  const seen = new Set(first.map((b) => boards[b])), rest = Object.keys(boards).filter((b) => !first.includes(b));
+  const parts = rest.filter((b) => !seen.has(boards[b]) && seen.add(boards[b]));
+  return [...first, ...parts, ...rest.filter((b) => !parts.includes(b))];
+}
+
+/** What a scheduled measurement of a design says (m: --out's content) -> { result } (measured as asked: null; else what
+ *  Vivado did with nextpnr's routes: refused, not kept, or no answer in its time: a result, said) or { broken } (the script's
+ *  or Vivado's failure, which measured nothing); usable: its timing is of nextpnr's routes, most of them at least. */
+export function routedVerdict(m, board, name) {
+  const error = m.failed?.[board]?.[name], r = m.examples?.[board]?.[name]?.nextpnrRouting;
+  // (124: timeout's own exit code, run.sh)
+  if (error) return /exited with 124$/.test(error) ? { result: 'Vivado did not finish in its time' } : { broken: error };
+  if (!r) return { broken: 'not measured' };
+  if (r.sameNetlist !== true) return { broken: 'not nextpnr\'s netlist' };
+  const n = r.routing;
+  if (!n) return { broken: 'no count of its routes' };
+  if (n.fallback) return { result: `Vivado refused nextpnr's routes: ${n.fallback}` };
+  // (no route found in Vivado's device at all, or most of them: the script's names, not Vivado's answer)
+  if (n.unmapped > n.fixed + n.failed || n.fixed + n.failed === 0) return { broken: `${n.unmapped} of ${n.fixed + n.failed + n.unmapped} routes not found in Vivado's device` };
+  const usable = 2 * n.kept > n.fixed + n.failed + n.unmapped;
+  if (n.failed) return { result: `Vivado refused ${n.failed} of ${n.fixed + n.failed} routes`, usable };
+  return { result: n.kept === n.fixed ? null : `${n.kept} of ${n.fixed} fixed routes kept`, usable };
+}
+
 /** routedRows as a Markdown table (the issue's, #9216's phase b). */
 export function routedTable(measurement) {
   const left = (o) => Object.values(o || {}).reduce((s, n) => s + n, 0);

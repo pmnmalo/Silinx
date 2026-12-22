@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { wireOf, pipOf, routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routingProblems, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedRows, routedTable } from '../scripts/xc7-timing-routed.mjs';
+import { wireOf, pipOf, routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routingProblems, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedRows, routedTable, boardOrder, routedVerdict } from '../scripts/xc7-timing-routed.mjs';
 import { measureTcl, mergeMeasurement, routedOut, designNumbers, selectDesigns, placementArgs, nextpnrFailure, BOARDS, TARGETS, OUTPUTS } from '../scripts/xc7-timing-vivado.mjs';
 import { xc7ParArgs } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { parseTimingPaths, parseRoutes, nextpnrPathSplit } from '../scripts/xc7-timing-parse.mjs';
@@ -228,6 +228,8 @@ test('#9216 --out: the scheduled run\'s numbers, the recorded ones kept, each bo
   assert.deepEqual(Object.keys(first.examples.basys3), ['blinky-fpga', 'pong-fpga']);
   assert.equal(first.examples.basys3['blinky-fpga'].nextpnrRouting.vivado.fmaxMHz, 100);
   assert.deepEqual(first.routedWires, { basys3: wires(1, 100) });
+  assert.deepEqual(first.failed, { basys3: { 'vga-fpga': 'Vivado exited with 1' } });
+  assert.deepEqual(routedOut(first, { b: d('basys3', 'vga-fpga', wires(5, 5)) }, { image: 'i' }).failed, { basys3: {} });
   const second = routedOut(first, { a: d('basys3', 'pong-fpga', wires(3, 200)), b: d('cmod-a7', 'pong-fpga', wires(2, 50)) }, { image: 'i' });
   assert.deepEqual(second.routedWires, { basys3: [{ counts: { single: 1 }, n: 4, min: 100, mean: 175, max: 200 }], 'cmod-a7': wires(2, 50) });
   assert.equal(second.examples.basys3['pong-fpga'].vivado.fmaxMHz, 132);
@@ -238,6 +240,30 @@ test('#9216 --out: the scheduled run\'s numbers, the recorded ones kept, each bo
   assert.deepEqual(routingProblems(rpt), ['UNMAPPED a no node X1Y1/FOO', `FAILED b net_b ${'x'.repeat(285)}`]);
   assert.deepEqual(routingProblems(rpt, 1), ['UNMAPPED a no node X1Y1/FOO']);
   assert.deepEqual(routingProblems(''), []);
+});
+
+test('#9216 the scheduled run: a board of each part first; what Vivado did with the routes a result, a broken script or Vivado a failure', () => {
+  const order = boardOrder(BOARDS, ['basys3', 'zybo-z7-10']);
+  assert.deepEqual(order, ['basys3', 'zybo-z7-10', 'nexys-a7', 'arty-s7', 'urbana', 'arty-a7-35', 'zybo-z7-20', 'boolean', 'arty-a7-100', 'cmod-a7', 'arty-z7-10', 'arty-z7-20']);
+  assert.deepEqual([...order].sort(), Object.keys(BOARDS).sort());
+  assert.equal(new Set(order.slice(0, 7).map((b) => BOARDS[b])).size, new Set(Object.values(BOARDS)).size);
+  const OK = { fixed: 10, failed: 0, unmapped: 0, kept: 10, fallback: null };
+  const of = (routing, sameNetlist = true) => routedVerdict({ examples: { b: { x: { nextpnrRouting: { sameNetlist, routing } } } } }, 'b', 'x');
+  const failed = (error) => routedVerdict({ examples: {}, failed: { b: { x: error } } }, 'b', 'x');
+  assert.deepEqual(of(OK), { result: null, usable: true });
+  // Vivado's answer on nextpnr's routes
+  assert.deepEqual(of({ ...OK, fallback: 'conflict' }), { result: 'Vivado refused nextpnr\'s routes: conflict' });
+  assert.deepEqual(of({ ...OK, fixed: 9, failed: 1, kept: 9 }), { result: 'Vivado refused 1 of 10 routes', usable: true });
+  assert.deepEqual(of({ ...OK, fixed: 0, failed: 10, kept: 0 }), { result: 'Vivado refused 10 of 10 routes', usable: false });
+  assert.deepEqual(of({ ...OK, kept: 3 }), { result: '3 of 10 fixed routes kept', usable: false });
+  assert.deepEqual(failed('Vivado exited with 124'), { result: 'Vivado did not finish in its time' });
+  // broken: Vivado's or the script's error, nothing measured
+  assert.deepEqual(failed('Vivado exited with 1'), { broken: 'Vivado exited with 1' });
+  assert.deepEqual(failed('Vivado did not run'), { broken: 'Vivado did not run' });
+  assert.deepEqual(routedVerdict({ examples: {} }, 'b', 'x'), { broken: 'not measured' });
+  assert.deepEqual(of(OK, false), { broken: 'not nextpnr\'s netlist' });
+  assert.deepEqual(of(null), { broken: 'no count of its routes' });
+  assert.deepEqual(of({ ...OK, fixed: 2, unmapped: 8, kept: 2 }), { broken: '8 of 10 routes not found in Vivado\'s device' });
 });
 
 // #9229: --placement's and --routed's nextpnr run added --write routed.json to xc7ParArgs', which writes it already; nextpnr
