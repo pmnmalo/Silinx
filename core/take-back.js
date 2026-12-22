@@ -4,8 +4,10 @@
 // command can be tried again. Its writes go through the store it is given, `P` (server/projects.js's, or the page's,
 // web/js/page-store.js) with each file as it was kept in memory; a file moved is moved back, never written again, and one
 // that is not UTF-8 is put back byte for byte (core/file-bytes.js). A command inside another's is part of it. The moves of
-// modules (core/library-moves.js, core/module-moves.js) and Rename Module (core/rename-module.js) run so. Isomorphic.
+// modules (core/library-moves.js, core/module-moves.js), Rename Module (core/rename-module.js), Implement in…
+// (core/implement-in-apply.js) and Convert to Schematic (core/hdl-to-sch.js) run so. Isomorphic.
 import { bytesBeside } from './file-bytes.js';
+import { BENCH_PATH } from './bench-doc.js';
 
 const COMMAND = Symbol('command');   // (on the store of a command: what runs inside it is the command's)
 const NOTHING = 'Nothing was changed: what was done before the error was taken back.';
@@ -18,14 +20,14 @@ const same = (a, b) => a === b || (typeof a === 'object' && typeof b === 'object
 export async function allOrNothing(P, name, fn) {
   if (P[COMMAND]) return fn(P);
   const steps = [];   // { path, was (its text or its bytes, null: no file) } | { from, to }
-  let settings = null;
+  let settings = null, bench = null;
   // (a file that is there and cannot be read: an error before anything is written over it)
   const now = async path => {
     if (!(await P.fileTree(name)).includes(path)) return null;
     const text = await P.readFile(name, path);
     return bytesBeside(text, await P.readFileBytes?.(name, path).catch(() => null)) ?? text;
   };
-  const begin = async () => { settings ??= await settingsOf(P, name); };
+  const begin = async () => { if (!settings) { bench = await now(BENCH_PATH); settings = await settingsOf(P, name); } };
   const writes = op => async (n, path, ...rest) => {
     await begin();
     steps.push({ path, was: await now(path) });
@@ -65,6 +67,14 @@ export async function allOrNothing(P, name, fn) {
       await P.updateProject(name, () => structuredClone(settings));
       return true;
     }) || did;
+    // (a single device's settings are its part's, on the bench: its text as it was, not written again another way)
+    if (bench !== null) {
+      did = await undo(BENCH_PATH, async () => {
+        if (same(await now(BENCH_PATH), bench)) return false;
+        await P.writeFile(name, BENCH_PATH, bench);
+        return true;
+      }) || did;
+    }
     if (left.length) e.message += `\nWhat was done before the error could not all be taken back: ${left.join(', ')}.`;
     else if (did) e.message += `\n${NOTHING}`;
     throw e;

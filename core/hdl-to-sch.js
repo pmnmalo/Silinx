@@ -21,6 +21,7 @@
 import { compile, elaborate, langOfPath } from './compile.js';
 import { schematicFromHdl, generateHdl, normalizeDoc, modulesFromLibrary, tokenize } from './schdoc.js';
 import { designChecks } from './lint.js';
+import { allOrNothing } from './take-back.js';
 
 const lineStart = (text, off) => text.lastIndexOf('\n', off - 1) + 1;
 // the offset after the end of the line of `off` when the rest of that line is blank or a comment
@@ -244,3 +245,15 @@ export async function convertModuleToSchematic({ sources, module, layout, exists
   const kept = Object.keys(where).filter(p => where[p].others);
   return { doc, schPath, hdlPath, writes, newFiles, kept, moved: kept.length > 0, warnings, counts: { blocks, drawn: doc.symbols.length - blocks } };
 }
+
+/** The conversion `r` (convertModuleToSchematic's), its drawing `doc`, written in the project `name` of the store `P`: all
+ *  its files or none (core/take-back.js: a module taken out of a file of several is in no file between two of its writes). A new file (a
+ *  file of several design units split) keeps the role of the file it comes from. */
+export const writeConversion = (P, name, r, doc) => allOrNothing(P, name, async (p) => {
+  for (const [f, text] of Object.entries(r.writes)) {
+    if (text == null) await p.deleteFile(name, f); else await p.writeFile(name, f, text);
+  }
+  await p.writeFile(name, r.schPath, JSON.stringify(doc, null, 1));
+  const files = (await p.readProject(name)).files ?? [], roles = Object.entries(r.newFiles).filter(([f, role]) => files.some((x) => x.path === f && x.role !== role));
+  if (roles.length) await p.updateProject(name, (pj) => { for (const [f, role] of roles) { const nf = pj.files.find((x) => x.path === f); if (nf) nf.role = role; } return pj; });
+});

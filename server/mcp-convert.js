@@ -65,7 +65,7 @@ export const CONVERT_TOOLS = [
       if (refused) throw toolError(refused);
       const tree = await P.fileTree(name);
       if (to === 'schematic') {
-        const { convertModuleToSchematic } = await import('../core/hdl-to-sch.js');
+        const { convertModuleToSchematic, writeConversion } = await import('../core/hdl-to-sch.js');
         const ELK = (await import('elkjs/lib/elk.bundled.js')).default;
         const elk = new ELK();
         let r;
@@ -73,12 +73,7 @@ export const CONVERT_TOOLS = [
         if (tree.includes(r.schPath)) throw toolError(`${r.schPath} already exists: an earlier drawing of it (delete_file it first)`);
         const doc = withProjectStandard(pj, { ...r.doc });
         delete doc.importDiagnostics;
-        for (const [p, text] of Object.entries(r.writes)) {
-          if (text == null) await P.deleteFile(name, p); else await P.writeFile(name, p, text);
-        }
-        await P.writeFile(name, r.schPath, JSON.stringify(doc, null, 1));
-        // a new file (a file of several design units split) keeps the role of the file it comes from
-        await P.updateProject(name, x => { for (const [p, role] of Object.entries(r.newFiles)) { const nf = x.files.find(f => f.path === p); if (nf) nf.role = role; } return x; });
+        try { await writeConversion(P, name, r, doc); } catch (e) { throw toolError(e.message); }
         const { blocks, drawn } = r.counts;
         const lines = [`'${info.name}' converted to the schematic ${r.schPath} (${drawn} symbol${drawn === 1 ? '' : 's'} drawn, ${blocks} HDL block${blocks === 1 ? '' : 's'} keeping the HDL that is not drawn): it is now the module's base, ${r.hdlPath} generated from it.`,
           ...Object.keys(r.newFiles).map(p => (p === r.hdlPath ? `'${info.name}' taken out of ${r.kept.join(', ')} into ${p}: the other design units of ${r.kept.length === 1 ? 'that file' : 'those files'} stay there.` : `The other design units of ${r.hdlPath} moved to ${p}.`)),

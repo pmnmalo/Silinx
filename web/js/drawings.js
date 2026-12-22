@@ -862,7 +862,7 @@ export async function convertToSchematic(mod) {
   const info = moduleInfo(mod);
   if (!info) return;
   if (!await saveAll()) return;
-  const { convertModuleToSchematic } = await import('/core/hdl-to-sch.js');
+  const { convertModuleToSchematic, writeConversion } = await import('/core/hdl-to-sch.js');
   try {
     const elk = window.ELK ? new window.ELK() : null;
     // (the drawn sources without an HDL file of their own too: modules of the project, #177)
@@ -873,19 +873,9 @@ export async function convertToSchematic(mod) {
     if (filesState.fileTree.includes(target) && !await confirmDlg('Convert to Schematic', `${target} already exists. Overwrite it?`)) return;
     const doc = withProjectStandard(S.project, { ...r.doc });
     delete doc.importDiagnostics;
-    await serialDrawings(async () => {
-      for (const [p, text] of Object.entries(r.writes)) {
-        if (text == null) { closeDocByPath(p); await api.deleteFile(S.project.name, p); continue; }
-        await api.writeFile(S.project.name, p, text);
-        refreshOpenEditor(p, text);
-      }
-      await api.writeFile(S.project.name, target, JSON.stringify(doc, null, 1));
-    });
-    // a new file (a file of several design units split) keeps the role of the file it comes from
-    const pj = await api.project(S.project.name);
-    let roles = false;
-    for (const [p, role] of Object.entries(r.newFiles)) { const nf = pj.files?.find(f => f.path === p); if (nf && nf.role !== role) { nf.role = role; roles = true; } }
-    if (roles) { delete pj.fileTree; S.project = pj; await saveProjectJson(); }
+    // (all its files or none; the open editors on what was written once it is)
+    await serialDrawings(() => writeConversion(pageStore(), S.project.name, r, doc));
+    for (const [p, text] of Object.entries(r.writes)) if (text == null) closeDocByPath(p); else refreshOpenEditor(p, text);
     const { blocks, drawn } = r.counts;
     uiLog(`'${mod}' converted to the schematic ${target} (${drawn} symbol${drawn === 1 ? '' : 's'} drawn, ${blocks} HDL block${blocks === 1 ? '' : 's'} keeping the HDL that is not drawn): it is now the module's base, ${r.hdlPath} generated from it.`, 'ok');
     for (const p of Object.keys(r.newFiles)) {

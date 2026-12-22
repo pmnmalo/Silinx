@@ -1,7 +1,7 @@
 // #9367 A module's move, copy or rename that fails halfway is taken back (core/take-back.js): each of its writes made to fail
 // in turn, on the server's store, a workspace folder and the browser's own storage: the project as it was (every file's
 // bytes, its description), the error saying so, and the command tried again done whole. What cannot be taken back is named;
-// a refusal before any write is left as it is.
+// a refusal before any write is left as it is. #9369: Implement in… and Convert to Schematic too, and their MCP tools.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,6 +14,11 @@ import { renameModule } from '../core/rename-module.js';
 import { syncDrawing } from '../core/drawing-sync.js';
 import { makeLocalCopy, moveToLibrary } from '../core/library-moves.js';
 import { copyModule, moveModule } from '../core/module-moves.js';
+import { implementIn } from '../core/implement-in-apply.js';
+import { convertModuleToSchematic, writeConversion } from '../core/hdl-to-sch.js';
+import { useProjectParts } from '../core/circuit-kicad.js';
+import { addPart, addWire } from '../core/circuit-edit.js';
+import { normalizeCircuit } from '../core/circuit.js';
 import '../web/js/i18n.js';   // (before its dictionary, which reads it)
 import { PROJECT_PT_PATTERNS } from '../web/js/i18n-project.js';
 
@@ -66,6 +71,22 @@ async function shot(P, name) {
   return { files, pj: { ...pj, files: [...(pj.files ?? [])].sort((a, b) => (a.path < b.path ? -1 : 1)) } };
 }
 
+// a chip of the module inv on the bench, its pins wired to two of the board's: the module the bench's, or the device's own
+const chipOn = (dir) => async (P, p) => {
+  await P.writeFile(p, `${dir}/inv.v`, 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n');
+  await useProjectParts(P, p);
+  const m = normalizeCircuit(JSON.parse(await P.readFile(p, 'bench.circ.json'))), board = m.parts[0].id;
+  let r = addPart(m, { type: 'module:inv', at: [10, 40], id: 'U1' });
+  for (const [from, to] of [['U1.a', `${board}.JA1`], ['U1.y', `${board}.JA2`]]) { r = addWire(r.model, { from, to }); assert.ok(!r.error, r.error); }
+  await P.writeFile(p, 'bench.circ.json', `${JSON.stringify(r.model, null, 2)}\n`);   // (its own layout of the text kept too)
+};
+// two modules in one file
+const UNITS = (file) => async (P, p) => { await P.writeFile(p, file, `// both\nmodule g1(input a, input b, output y);\n  assign y = a & b;\nendmodule\n\n// the other\nmodule g2(input a, input b, output y);\n  assign y = a | b;\nendmodule\n`); };
+const convert = (module) => async (P, p) => {
+  const tree = await P.fileTree(p), r = await convertModuleToSchematic({ sources: (await P.readSources(p)).filter((s) => /\.v$/.test(s.path)), module, exists: (f) => tree.includes(f) });
+  await writeConversion(P, p, r, r.doc);
+};
+
 const COMMANDS = {
   'Rename Module': [null, (P, p) => renameModule(P, p, 'debounce', 'filtro')],
   'Move to Library, a drawing with its test bench': [null, (P, p) => moveToLibrary(P, p, 'traffic')],
@@ -73,10 +94,14 @@ const COMMANDS = {
   'Move to ▸ the device, from the Library': [(P, p) => moveToLibrary(P, p, 'traffic'), (P, p) => moveModule(P, p, 'traffic', 'basys2')],
   'Move to ▸ the bench, a drawing (its HDL removed)': [null, (P, p) => moveModule(P, p, 'traffic', 'bench')],
   'a copy to the bench': [null, (P, p) => copyModule(P, p, 'traffic', 'bench', { as: 'duplicate' })],
+  'Implement in…, the bench\'s module': [chipOn('src'), (P, p) => implementIn(P, p, 'U1', 'basys2'), 9369],
+  'Implement in…, the device\'s own module': [chipOn('basys2/src'), (P, p) => implementIn(P, p, 'U1', 'basys2'), 9369],
+  'Convert to Schematic, a module of a file of two': [UNITS('basys2/src/both.v'), convert('g1'), 9369],
+  'Convert to Schematic, the file\'s own module, the other one given a file (its role the simulation\'s)': [UNITS('basys2/sim/g1.v'), convert('g1'), 9369],
 };
 for (const [kind, make] of Object.entries(STORES)) {
-  for (const [what, [first, run]] of Object.entries(COMMANDS)) {
-    test(`#9367 ${kind}: ${what}: whichever of its writes fails, the project as it was; tried again, done whole`, async () => {
+  for (const [what, [first, run, issue = 9367]] of Object.entries(COMMANDS)) {
+    test(`#${issue} ${kind}: ${what}: whichever of its writes fails, the project as it was; tried again, done whole`, async () => {
       const start = async () => { const p = await project(make); if (first) await first(p.P, p.name); return p; };
       const whole = await start(), counted = failing(whole.P, 0);
       await run(counted, whole.name);
@@ -130,6 +155,29 @@ test('#9367 what cannot be taken back is named; a file that cannot be read is no
   assert.equal(await P.readFile(name, 'basys2/src/user.v'), USER);
   await assert.rejects(allOrNothing(P, name, async (p) => { await allOrNothing(p, name, (q) => q.writeFile(name, 'x.txt', 'x')); throw new Error('later'); }), { message: `later\n${TAKEN}` });
   assert.equal((await P.fileTree(name)).includes('x.txt'), false);
+});
+
+// (the write that fails: a folder where the file goes)
+test('#9369 the MCP\'s implement_in and convert_module: a write that fails leaves the project as it was, said; tried again, done', async () => {
+  const { handle } = await import('../server/mcp.js');
+  const call = async (tool, args) => { const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } })).result; return { text: r.content[0].text, isError: r.isError }; };
+  for (const [tool, args, first, blocked] of [
+    ['implement_in', { chip: 'U1', device: 'basys2' }, chipOn('src'), 'constraints/top.ucf'],
+    ['convert_module', { module: 'g1', to: 'schematic' }, UNITS('basys2/src/both.v'), 'src/g1.v'],
+  ]) {
+    const { P, name } = await project(STORES.server);
+    await first(P, name);
+    const at = `${tmp}/ws/${name}/basys2/${blocked}`;
+    fs.mkdirSync(at, { recursive: true });
+    const was = await shot(P, name), no = await call(tool, { project: name, ...args });
+    assert.deepEqual([no.isError, no.text], [true, `${tool}: 'basys2/${blocked}' is a folder, not a file\n${TAKEN}`]);
+    assert.deepEqual(await shot(P, name), was, tool);
+    fs.rmdirSync(at);
+    const yes = await call(tool, { project: name, ...args });
+    assert.equal(yes.isError, false, yes.text);
+    assert.doesNotMatch(yes.text, /WARNING/);
+    assert.ok((await P.fileTree(name)).includes(`basys2/${blocked}`), tool);
+  }
 });
 
 test('#9367 its two lines in Portuguese', () => {
