@@ -123,7 +123,7 @@ test('a UCF: check_constraints is checkUcf\'s; the refusals', async () => {
   assert.equal(c.data.ok, false);
   assert.match(c.text, /^ERROR:ConstraintSystem - "basys2\/constraints\/gates.ucf" Line 2: pin P11 is already assigned to NET "sw<0>" \(line 1\)$/m);
   await fails('check_constraints', { project: 's3e', file: 'basys2/src/gates.vhd' }, 'basys2/src/gates.vhd is not a constraints file (.ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .pdc)');
-  await fails('check_constraints', { project: 's3e', file: 'basys2/constraints/none.ucf' }, 'basys2/constraints/none.ucf cannot be read.');
+  await fails('check_constraints', { project: 's3e', file: 'basys2/constraints/none.ucf' }, 'there is no file basys2/constraints/none.ucf in the project \'s3e\'.');
   // pin_planning on it: refused until the pin given twice is moved; a UCF's attributes (a drive, a slew, a pull)
   await refused('s3e', 'basys2/constraints/gates.ucf', { attributes: { 'sw<0>': { pull: 'up' } } }, 'The pin P11 is given to sw<0> and sw<1>.');
   await ok('pin_planning', { project: 's3e', auto: true, pins: { 'sw<1>': 'L3' }, attributes: { 'led<0>': { drive: '8', slew: 'fast' }, 'sw<0>': { pull: 'up' } } });
@@ -157,4 +157,15 @@ test('pin_planning: attributes for a net named __proto__ or constructor refused 
   assert.equal({}.pull, undefined);
   assert.equal(Object.pull, undefined);
   assert.equal(Object.prototype.toString.pull, undefined);
+});
+
+test('#9717 a new project, its constraints file not written yet: said, with how it is made; made by pin_planning, checked', async () => {
+  await ok('new_project', { name: 'fresh', board: 'basys2' });
+  await ok('write_file', { project: 'fresh', path: 'basys2/src/c.v', text: 'module c(input a, output y);\n  assign y = a;\nendmodule\n' });
+  await ok('set_top', { project: 'fresh', top: 'c' });
+  const F = 'basys2/constraints/c.ucf', NONE = `there is no constraints file yet: ${F} is made by I/O Pin Planning (pin_planning).`;
+  await fails('check_constraints', { project: 'fresh' }, NONE);
+  await fails('check_constraints', { project: 'fresh', file: F }, NONE);
+  await ok('pin_planning', { project: 'fresh', auto: true });
+  assert.equal((await ok('check_constraints', { project: 'fresh' })).text, CHECKED(F));
 });

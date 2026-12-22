@@ -123,6 +123,26 @@ function bytesOf(outputs, pin, baud) {
   return out;
 }
 
+test('#9716 uart_putc and uart_puts send what they are given, as the Pico SDK\'s; printf a line feed as CR LF, one after the program\'s own CR as it is', async () => {
+  const node = await nodeOf(`#include <stdio.h>
+#include "pico.h"
+int main(void) {
+  stdio_init_all();
+  uart_puts(uart0, "a\\n");
+  uart_putc(uart0, '\\n');
+  uart_puts(uart0, "\\r\\n");
+  printf("b\\n\\n");
+  printf("c\\r\\n");
+  printf("d\\r");
+  printf("\\ne\\n");
+  for (;;) { }
+}
+`);
+  const { outputs } = node.run(5 * MS, []);
+  assert.equal(String.fromCharCode(...bytesOf(outputs, 'GP0', 115200)), 'a\n\n\r\nb\r\n\r\nc\r\nd\r\ne\r\n');
+  assert.deepEqual(node.messages(), []);
+});
+
 test('#9231 its UART\'s TX FIFO: uart_putc waits for room, uart_tx_wait_blocking for the last bit; a byte written with it full is lost, said once', async () => {
   // (100 bytes at 115200 baud, 86.8 us each: 32 in the FIFO and 1 leaving, so the 100th is taken after about 67 have left)
   const node = await nodeOf(`#include "pico.h"

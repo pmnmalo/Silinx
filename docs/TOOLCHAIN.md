@@ -577,6 +577,10 @@ of Place & Route. On the 7-series a port's PULLTYPE, DRIVE and SLEW reach the bi
 warning and the pin keeps its default. nextpnr's fork writes LVCMOS33 at 12 mA with the bits of 8 mA, and at 16 with those of 12
 (#9385): a port that asks for either is a warning; one that asks for no drive has the default, 12 mA, written the same way.
 
+**The Spartan-3E's I/O standards and drives** (#9718): its bit database has outputs and inouts at LVCMOS33, LVTTL and LVCMOS25, inputs at
+LVCMOS18, LVCMOS15 and LVCMOS12 too, and drives of 2, 4, 6, 8, 12 and 16 mA (LVCMOS25: up to 12). Another is said by its port, with those
+there are, before the placement: an error when the run makes the bitstream, a warning when it stops at Place & Route.
+
 **Constraints that change nothing are said** (#9400 to #9405), each a warning naming the port, the clock or the command: an XDC command
 Silinx does not read (a `set_property -dict` keeps the properties it knows; a line ending in a backslash goes on in the next); on the
 Nexus, `DRIVE`, `OPENDRAIN` and the other keys of `ldc_set_port` nextpnr-nexus does not write; a clock on a name that is no port of the

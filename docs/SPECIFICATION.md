@@ -517,7 +517,8 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
   after it at 0x10000100, the startup and `SystemInit` (`clk_sys` and `clk_peri` 125 MHz from the 12 MHz crystal by
   PLL_SYS, the timer counting microseconds), the linker script (2 MB of flash, 264 KB of SRAM), `rp2040.h` (the
   registers) and `pico.h` (`core/rp2040-header.js`: the Pico SDK's names for the GPIOs, `sleep_ms`, `time_us_64`, the
-  UARTs, `stdio_init_all`, `printf` on UART0 at 115200 baud). A `startup.c` or `startup.s` of the program replaces Silinx's,
+  UARTs, `stdio_init_all`, `printf` on UART0 at 115200 baud; `uart_putc` and `uart_puts` send what they are given, `printf`
+  a line feed as CR LF, as the SDK's defaults). A `startup.c` or `startup.s` of the program replaces Silinx's,
   a `.ld` its linker script. Its ELF is checked (its segments in the flash, boot2 first with its CRC) and its image made
   a `.uf2` (`core/rp2040-uf2.js`: 256-byte pages, the RP2040's family 0xE48BFF56, no page missing in a 4 KB sector
   before the image's last one, as elf2uf2 writes it) as its RPI-RP2 drive takes it: the Build writes the `.hex`

@@ -35,7 +35,7 @@ export const NEXTPNR_CELL = /^(LUT[1-4]|INV|FD[RSCP]?E?(_1)?|LD(CE|PE|E)?(_1)?|M
  * I/O buffer at its LOC). The UCF's IOB = TRUE / FALSE as the attribute IOB, the micro-architecture's question: NET on the
  * port bit's buffer, INST on the cell; INST LOC on a DCM as its BEL (device: the device's graph, for the site's place). Returns { json, problems }: the cells the micro-architecture does not have, ports without
  * a pad; and sdc, the PERIODs as nextpnr's clock constraints. An input nothing reads is left out, as Silinx's packer does.
- * ios: the port bits with a LOC, { name, loc, iostandard } (their banks' VCCO: bankVccoConflicts); free: those with none,
+ * ios: the port bits with a LOC, { name, loc, iostandard, mode, drive } (their banks' VCCO: bankVccoConflicts); free: those with none,
  * { name, iostandard } (nextpnr's pads for them: padVccoError). (The constants: the micro-architecture's, #2135.)
  */
 export function nextpnrNetlist(text, top, ucf, device = null) {
@@ -103,8 +103,9 @@ export function nextpnrNetlist(text, top, ucf, device = null) {
       if (!buffer) problems.push(`port ${bit}: no I/O buffer (IBUF / OBUF) on it`);
       else {
         const iob = asked('NET', bit);
-        if (a.loc) ios.push({ name: bit, loc: a.loc, iostandard: a.iostandard });
-        else free.push({ name: bit, iostandard: a.iostandard });
+        const mode = buffer.type === 'IOBUF' ? 'IO' : /^IBUF/.test(buffer.type) ? 'I' : 'O';
+        const x = { name: bit, ...(a.loc ? { loc: a.loc } : {}), iostandard: a.iostandard, mode, ...(a.drive ? { drive: String(a.drive) } : {}) };
+        (a.loc ? ios : free).push(x);
         // (the converter to XDL writes the IOB's settings from them: they stay on the cell in the routed design; a port
         // with no LOC gets its pad from nextpnr, #2625)
         buffer.attributes = { ...buffer.attributes, ...(a.loc ? { LOC: a.loc } : {}), ...(iob ? { IOB: iob } : {}), ...(a.iostandard ? { IOSTANDARD: a.iostandard } : {}),
@@ -318,6 +319,31 @@ export function bankVccoConflicts(ios, device) {
 }
 
 /**
+ * The I/Os whose standard or drive the bit database has no bits of (#9718), as fpga/bitgen.js would refuse them once
+ * placed and routed: ios, free, nextpnrNetlist's ({ name, loc?, iostandard, mode: 'I' | 'O' | 'IO', drive? }); padFeats, the
+ * database's features of each pad (bitgen.js makeDb). One with no LOC: what no pad has. Returns the messages, each with
+ * what its pad has. A pad that is none, or has no I/O of its direction (an input-only pad's output), is nextpnr's to say.
+ */
+export function iosWithoutBits(ios, free, padFeats) {
+  const every = {};
+  for (const f of Object.values(padFeats)) Object.assign(every, f);
+  const WHAT = { I: 'an input', O: 'an output', IO: 'an inout' }, list = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} or ${a.at(-1)}` : a[0]);
+  const out = [];
+  for (const { name, loc, iostandard, mode, drive } of [...ios, ...free]) {
+    const feats = loc ? padFeats[String(loc).toUpperCase()] : every, std = String(iostandard || 'LVCMOS25').toUpperCase();
+    const stds = Object.keys(feats || {}).map(f => /^(IO|I|O):((?:LV|PCI|SSTL|HSTL|DIFF_|BLVDS|MINI_|RSDS)\w*)$/.exec(f)).filter(m => m?.[1] === mode).map(m => m[2]).sort();
+    if (!stds.length) continue;
+    if (!stds.includes(std)) { out.push(`${name}: ${WHAT[mode]} at ${std}: ${list(stds)} only`); continue; }
+    if (mode === 'I' || !drive || drive === '12') continue;   // (12 mA: the standard's own bits)
+    const of = `${std === 'LVCMOS33' ? 'O' : `O:${std}`}:DRIVE:`;
+    if (feats[of + drive]) continue;
+    const drives = [12, ...Object.keys(feats).filter(f => f.startsWith(of)).map(f => +f.slice(of.length))].sort((a, b) => a - b);
+    out.push(`${name}: DRIVE = ${drive} at ${std}: ${list(drives)} mA only`);
+  }
+  return out;
+}
+
+/**
  * nextpnr's "no free pad in a bank of VCCO …" (its ERROR line, of the first I/O with no LOC it could not place, by its
  * cell's name) as Silinx's placer said it (#128, #2816): { message, hint }, or null when nextpnr's lines have no such
  * error. The I/Os by their port bits: every one with no LOC of that VCCO (free: nextpnrNetlist's, { name, iostandard };
@@ -426,6 +452,15 @@ export function mountNextpnrSteps(ctx) {
     // two LOC'd I/Os of one bank at different VCCO: refused, as ISE's DRC refuses them (#2813)
     const vcco = bankVccoConflicts(ios, io.device());
     if (vcco.length) throw new StepError(`${vcco.length} I/O(s) in a bank of another VCCO (PhysDesignRules:755)`, vcco, 'Give the I/Os of each bank I/O standards of one VCCO, or LOC them on pads of another bank (the constraints, UCF).');
+    // (#9718) an I/O the bitstream cannot be made of: refused before the placement when this run makes it, else a warning
+    // (a placed and routed design's timing and simulation need no bitstream)
+    const noBits = iosWithoutBits(ios, free, io.bitDb?.()?.padFeats || {});
+    if (noBits.length) {
+      const said = `${noBits.length} I/O(s) of an I/O standard or a drive that is not in the bit database: no bitstream`;
+      const hint = 'Give them an I/O standard and a drive of the list in the constraints (UCF), with the VCCO of their bank.';
+      if (spec.steps?.includes('bitgen')) throw new StepError(said, noBits.slice(0, 50), hint);
+      for (const p of noBits) log(`WARNING:Place - ${p} in the Silinx toolchain's bit database: the bitstream cannot be made`);
+    }
     await load();
     // each clock's PERIOD as its target (the SDC), the tightest for the clocks with none (each met or not: the timing step's)
     let mhz = null;

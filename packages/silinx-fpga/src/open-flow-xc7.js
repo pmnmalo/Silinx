@@ -169,7 +169,8 @@ export function nextpnrXdc(model, bits, file = 'the XDC') {
 
 /** The resources nextpnr used (its --report's utilization; fasm: its FASM, for the LUTs and the slices) as rows { name, used,
  *  total, percent } (util: runFlow's), each total the part's own (resources: resources.js resourcesOf's) where the chip
- *  database is a larger part's. */
+ *  database is a larger part's; null, with no percentage, where neither says it (the LUTs and the slices of a flow run
+ *  with no resources). */
 export function xc7PlacedUtilization(report, resources = [], util, fasm = null) {
   const counts = Object.fromEntries(resources.filter(x => x.count).map(x => [x.id, x.count]));
   const nameOf = (id, name) => resources.find(x => x.id === id)?.report || name;
@@ -186,8 +187,14 @@ export function xc7PlacedUtilization(report, resources = [], util, fasm = null) 
     const [, { id, name }, own] = row, key = nameOf(id, name), r = rows.get(key) || { used: 0, available: 0, own };
     rows.set(key, { ...r, used: r.used + u.used, available: r.available + u.available });
   }
-  return [...rows].map(([name, u]) => util(name, u.used, (u.own && u.own(counts)) || u.available));
+  return [...rows].map(([name, u]) => {
+    const total = (u.own && u.own(counts)) || u.available;
+    return total ? util(name, u.used, total) : { name, used: u.used, total: null, percent: null };
+  });
 }
+
+/** A row of the utilization in the log: "Slices: 77 out of 5200 1%", its use alone where its total is not known (#9719). */
+export const xc7UtilizationLine = i => `  ${i.name}: ${i.used}${i.total != null ? ` out of ${i.total} ${i.percent}%` : ''}`;
 
 // a clock net nextpnr names as synthesis left it ($abc$…$aiger$o292, the global buffer's output): the port of the only
 // create_clock with its frequency (ports: [{ net, mhz }]), else its own name
@@ -317,7 +324,7 @@ function mountXc7(ctx) {
     const over = items.filter(i => i.total && i.used > i.total);
     report.map = { utilization: items, warnings: warnings.length, errors: over.length };
     log(`Device utilization (nextpnr, ${part}):`);
-    for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
+    for (const i of items) log(xc7UtilizationLine(i));
     if (over.length) throw new StepError(`the design takes more than the ${spec.device} has: ${over.map(i => `${i.used} ${i.name} of ${i.total}`).join(', ')}`, [], 'Choose a larger device (Design Properties).');
     const timing = timingOf(nreport);
     for (const c of timing?.clocks || []) log(clockLine(c, '; nextpnr\'s estimate'));
