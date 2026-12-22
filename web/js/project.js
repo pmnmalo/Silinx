@@ -35,6 +35,7 @@ import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
+import { loadInterfaces } from '/packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js';
 
 // (the background download of the last project opened, cancelled when another opens: #4628)
 let cancelPrefetch = () => {};
@@ -212,6 +213,8 @@ async function reloadProjectNow(render = true, depth = 0) {
   delete pj.fileTree;
   delete pj.moved;   // (the open's line, #7013: never part of the project)
   S.project = pj;
+  // (SystemVerilog's classes and interfaces, loaded in the background from the start: a test bench that needs them listed, #9327)
+  if ((pj.files || []).some(f => /\.svh?$/i.test(f.path))) await loadInterfaces();
   designState.sources = await api.sources(pj.name);
   // schematics (.sch.json) and ASM charts (.asm.json) linked to an HDL file ("views" kept in sync); the maps made first
   // and set together, never empty while the drawings are read (#1543)

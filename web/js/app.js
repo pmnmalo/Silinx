@@ -7,6 +7,7 @@ import { instTemplate, snippetsFor } from './editor-templates.js';
 import { typeText } from '/core/type-text.js';
 import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
+import { compileForList } from '/core/uvm-outline.js';
 import { addToProject as addEntry, declares, drawnHdlOf, missingTops } from '/core/project-entries.js';
 import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import * as wiz from './wizards.js';
@@ -236,7 +237,8 @@ export function compileProject() {
   }
   // (in designState.sources too, so that every compile of the project (simulation, checks, RTL views) has them)
   designState.sources = [...designState.sources.filter(s => !s.view), ...designState.viewSources];
-  designState.lib = compile([...srcs, ...designState.viewSources]);
+  // (a UVM test bench listed without Accellera's library, not read for it, #9327)
+  designState.lib = compileForList([...srcs, ...designState.viewSources]);
   // (a project with no drawing, its HDL and its bench alone, #6834: its modules' parts from its HDL, #6839)
   if (!views.length) { try { const ics = circuitPartModules(designState.lib, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(designState.lib, { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) }).defs); } catch { setModuleParts([]); } }
   // open schematics: their palette (Project modules) and module symbols follow the sources

@@ -20,15 +20,15 @@ const IN_USE = { type: 'string', enum: ['remove', 'copy'], description: 'A Libra
 // interface's console (core/project-entries.js missingTops, the interface's, #4733: a C source's or a drawing's module
 // not made for now is still the top, #2995; a device taken off its bench, #6264)
 async function fixMissingTops(name) {
-  const { compile } = await import('../core/compile.js');
+  const { compileForList } = await import('../core/uvm-outline.js');
   const { topCandidates } = await import('../core/elaborate.js');
   const pj = await P.readProject(name);
   const views = {};
   for (const sim of [false, true]) {
     const failed = [];
-    const srcs = await viewSourcesOf(name, pj, sim, failed);
+    const srcs = await viewSourcesOf(name, pj, sim, failed, { list: true });
     let roots = [];
-    try { roots = topCandidates(compile(srcs)); } catch { /* none */ }
+    try { roots = topCandidates(compileForList(srcs)); } catch { /* none */ }
     views[sim] = { srcs, failed, roots };
   }
   const same = (a, b) => String(a || '').toLowerCase() === String(b).toLowerCase();

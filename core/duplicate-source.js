@@ -7,7 +7,7 @@
 // a drawing, its HDL made again for the new name, core/drawing-sync.js), its symbol file (<module>.sym.json) with it. A
 // test bench's copy is its own module renamed: its unit under test stays the one it instantiates. A plain file
 // (constraints, C, data) is copied as it is. Isomorphic module (browser + Node).
-import { compile } from './compile.js';
+import { compileForList } from './uvm-outline.js';
 import { projectModulesOf } from './circuit-modules.js';
 import { renameModuleInSource } from './rename.js';
 import { reservedError } from './reserved.js';
@@ -36,7 +36,7 @@ export const copySuffix = n => (n > 1 ? `_copy${n}` : '_copy');
 async function hdlOf(P, name) {
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   try {
-    const lib = compile(hdl);
+    const lib = compileForList(hdl);
     return { mods: projectModulesOf(lib, hdl), packages: [...(lib.packages?.values() || [])], taken: [...lib.modules.values()].map(m => m.name) };
   } catch { return { mods: [], packages: [], taken: [] }; }
 }
