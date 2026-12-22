@@ -42,6 +42,10 @@ export async function projectModules(P, name, hdl = null) {
   return attachSymbols(mods, await symbolFiles(P, name));
 }
 
+/** projectModules, and the drawings' with no HDL file, theirs made in memory (a bench's, #8219, #9217: core/drawn-sources.js),
+ *  as the page's palette has them: a schematic tool's, not the drawings' check's (run after every change). */
+export const paletteModules = async (P, name) => projectModules(P, name, await sourcesWithDrawn(P, name));
+
 /** The project's HDL as a circuit's KiCad parts modelled by its modules read it (#4283, #4284): { modules (their ports,
  *  projectModules'), runner (their live models, core/circuit-live-model.js modelRunners) }; {} with no HDL compiled. Its
  *  drawings with no HDL file theirs made in memory (#8219: core/drawn-sources.js), as its flows make it. */

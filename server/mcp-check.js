@@ -84,7 +84,7 @@ export const CHECK_TOOLS = [
       try { m = JSON.parse(text); } catch { throw toolError(`no drawing '${file}' in the project '${name}'`); }
       // (a circuit's parts: the project's KiCad parts too, #4280)
       let ctx = {};
-      if (/\.sch\.json$/i.test(file)) ctx = { modules: await (await import('./drawing-sync.js')).projectModules(await import('./projects.js'), name) };
+      if (/\.sch\.json$/i.test(file)) ctx = { modules: await (await import('./drawing-sync.js')).paletteModules(await import('./projects.js'), name) };
       if (/\.circ\.json$/i.test(file)) {
         const P = await import('./projects.js');
         await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);

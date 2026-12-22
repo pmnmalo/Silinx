@@ -21,8 +21,8 @@ const sideName = { W: 'left', E: 'right', N: 'top', S: 'bottom' };
 async function moduleOf(name, module) {
   await readProject(name);
   if (typeof module !== 'string' || !module) throw toolError('module: the name of a module of the project');
-  const [{ projectModules }, L] = await Promise.all([import('./drawing-sync.js'), import('../core/symbol-layout.js')]);
-  const mods = await projectModules(P, name);
+  const [{ paletteModules }, L] = await Promise.all([import('./drawing-sync.js'), import('../core/symbol-layout.js')]);
+  const mods = await paletteModules(P, name);
   const m = Object.values(mods).find(x => x.name.toLowerCase() === module.toLowerCase());
   if (!m) throw toolError(`no module '${module}' in the project's sources`);
   return { m, L, path: m.symbolFile || L.symbolFileOf(m.file, m.name) };
