@@ -71,10 +71,10 @@ export async function runBuildAll(file, node = '*') {
     runState.stopRequested = false;
     const own = ownBuildLines();
     const res = await followJob(job, line => R.log(line, cls(line), own(line) ? { draw: appText } : {}));
-    if (runState.stopRequested) { R.log('\nProcess stopped by the user.', 'info'); return false; }
+    if (runState.stopRequested) { R.stopped(); return false; }
     ok = res.status === 'ok';
     if (ok) R.log(`\nProcess "${name}" completed successfully`, 'ok');
-    else R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error, draw: appText });
+    else R.failed(res.error);
     return ok;
   } catch (e) {
     R.log(`Process "${name}" failed: ${e.message}`, 'err');

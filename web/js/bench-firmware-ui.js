@@ -36,7 +36,7 @@ function buildRun(process, id) {
   return {
     log: (line, c = cls(line), opts = {}) => R.log(line, c, own(line) ? { draw: appText, ...opts } : opts),
     fail: reason => R.log(`ERROR: ${id}: ${reason}`, 'err', { draw: line => { const said = appText(line); return said === line ? `ERROR: ${id}: ${t(reason)}` : said; } }),
-    failed: (why, opts) => R.log(`\nProcess failed: ${why}`, 'err', { diag: true, draw: appText, ...opts }),
+    failed: R.failed, stopped: R.stopped,
   };
 }
 
@@ -68,10 +68,10 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
     runState.currentJob = job;
     runState.stopRequested = false;
     const res = await followJob(job, line => R.log(line));
-    if (runState.stopRequested) { R.log('\nProcess stopped by the user.', 'info'); return false; }
+    if (runState.stopRequested) { R.stopped(); return false; }
     ok = res.status === 'ok';
     if (ok) R.log(`\nProcess "${what}" completed successfully`, 'ok');
-    else R.failed(res.error || 'see log', { diag: !!res.error });
+    else R.failed(res.error);
     return ok;
   } catch (e) {
     failedRun(R, what, e);

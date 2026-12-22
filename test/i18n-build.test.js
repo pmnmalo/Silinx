@@ -141,3 +141,19 @@ test('#9463 a device\'s own Build, with no plan: its lines told from the compile
   const none = ownBuildLines();
   assert.equal(none(said[0]), false);
 });
+
+test('#9493 why a process failed: Silinx\'s own words in Portuguese, a tool\'s as it wrote them', () => {
+  for (const [en, pt] of [
+    ['see log', 'ver o registo'],
+    ['the device(s) uno, fpga not programmed', 'o(s) dispositivo(s) uno, fpga não programado(s)'], ['the device(s) fpga failed', 'o(s) dispositivo(s) fpga falhou(aram)'],
+    ['Silinx toolchain failed in step \'par\': see the messages above.', 'a Toolchain Silinx falhou no passo \'par\': veja as mensagens acima.'],
+    ['Silinx toolchain failed: see the messages above.', 'a Toolchain Silinx falhou: veja as mensagens acima.'], ['Silinx toolchain failed', 'a Toolchain Silinx falhou'],
+    ['Silinx toolchain failed: ld: no memory', 'a Toolchain Silinx falhou: ld: no memory'],
+    ['ISE flow failed in step \'map\' (exit code 1)', 'o fluxo do ISE falhou no passo \'map\' (código de saída 1)'], ['Vivado flow failed (exit code 1)', 'o fluxo do Vivado falhou (código de saída 1)'],
+    ['Quartus flow failed in step \'synth\' (exit code 3)', 'o fluxo do Quartus falhou no passo \'synth\' (código de saída 3)'],
+    ['its PS program did not compile (2 error(s), 1 warning(s))', 'o seu programa do PS não compilou (2 erro(s), 1 aviso(s))'],
+    ['its PS program was not started (is the board connected and on, its boot jumper on JTAG?)', 'o seu programa do PS não arrancou (a placa está ligada ao computador e à corrente, com o jumper de arranque em JTAG?)'],
+    ['the Silinx toolchain made no bitstream of the identifying design', 'a Toolchain Silinx não fez nenhum bitstream do projeto de identificação'],
+    ['djtgcfg: device not found', 'djtgcfg: device not found'],
+  ]) assert.equal(t(`Process failed: ${en}`), `O processo falhou: ${pt}`);
+});

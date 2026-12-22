@@ -252,8 +252,10 @@ export function logLine(line, opts) {
 /** A process's run (#4749): its header written (`Started : "<process>"<of>.`), every line it writes then its own —
  *  its source, its run (its header: a rerun drops the entries the last one listed), whatever else writes meanwhile
  *  (another run's lines, the application's). `{ log(text, cls, opts), line(toolLine, opts), end(text, cls) }`: end
- *  writes its result, the lines after it no more its. `run`: another name of its run, two processes sharing it replacing
- *  each other's entries (an exercise's Run Visible Tests and Run All Tests, #9332). */
+ *  writes its result, the lines after it no more its. failed(error): the result of a run whose job failed, `error` why
+ *  (none: its errors are listed above, no entry of its own), in the interface's language, a tool's own words as they are
+ *  (#9493); stopped(): of one the user stopped (information, #4728). `run`: another name of its run, two processes sharing
+ *  it replacing each other's entries (an exercise's Run Visible Tests and Run All Tests, #9332). */
 export function startRun({ process, source, of = '', run: shared = null }) {
   const header = `Started : "${process}"${of}`;
   const run = shared ?? header.replace(/[.\s]+$/, '');
@@ -263,6 +265,8 @@ export function startRun({ process, source, of = '', run: shared = null }) {
   return {
     log: (text, cls = '', opts = {}) => log(text, cls, { ...opts, ...own }),
     line: (line, opts = {}) => logLine(line, { ...opts, ...own }),
+    stopped: () => log('\nProcess stopped by the user.', 'info', { draw: appText, ...own }),
+    failed: error => log(`\nProcess failed: ${error || 'see log'}`, 'err', { diag: !!error, draw: appText, ...own }),
     end(text, cls = '') { if (!open) return; open = false; log(text, cls, own); },
   };
 }
