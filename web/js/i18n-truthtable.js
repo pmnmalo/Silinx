@@ -71,6 +71,10 @@ export const TT_PT = {
   'Prime implicant chart': 'Tabela de implicantes primos', 'Essential prime implicants': 'Implicantes primos essenciais', None: 'Nenhum',
   'Cover: each minterm left grown into a prime implicant, the redundant ones dropped': 'Cobertura: cada mintermo em falta alargado a um implicante primo, retirados os redundantes',
   "Cover: the essential prime implicants, then the fewest others that cover the rest (Petrick's method)": 'Cobertura: os implicantes primos essenciais, depois o menor número de outros que cobre o resto (método de Petrick)',
+  // its Try it (#9243: web/js/tt-try.js)
+  'Try the table out: set its inputs, see its outputs and the row they come from': 'Experimentar a tabela: definir as entradas, ver as saídas e a linha de onde vêm',
+  'Row:': 'Linha:', "Don't cares:": 'Indiferentes:',
+  "Outputs the table leaves free in this row (X): the value shown is the one their expression gives": 'Saídas que a tabela deixa livres nesta linha (X): o valor mostrado é o que a sua expressão dá',
   'Fill the table, its notation': 'Preencher a tabela, a sua notação', Notation: 'Notação', 'As in the Settings': 'Como nas Definições',
   'The notation of Settings ▸ Boolean Notation': 'A notação de Definições ▸ Notação Booleana', "The notation of this table's expressions": 'A notação das expressões desta tabela',
 };

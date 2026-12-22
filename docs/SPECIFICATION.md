@@ -1339,6 +1339,17 @@ MCP's `try_it` with the map's `file` and `transactions` (`{ op: 'write', reg | a
 outputs after it (`server/mcp-try-regmap.js`). The **regs-avr** example (step 3) shows it: the Arduino writes `clear`, then `duty`, and reads
 `count`, the FPGA's `pwm_top` the map's slave, a PWM and a millisecond counter.
 
+## A Boolean algebra tried in its editor
+
+A truth table's or a Boolean algebra's editor has its own **Try it** (#9243, `web/js/tt-try.js`, `core/table-try.js`; its
+Schematic badge's read-only drawing keeps its own): the inputs, 0 at first, set by their buttons, the outputs those of the
+table's own model, the one its virtual chip runs (`core/logic.js` `madeColumns`: each output as its HDL and its schematic
+make it, so a don't care is the 0 or 1 its form gives it, the output named as a don't care), and the number of the row
+they come from, that row marked in the table. It is combinational: no clock, no step; Reset puts every input back to 0.
+The table is edited while it is tried, its outputs following, an input that keeps its name keeping its value; a table with
+errors is not tried (`Try it: <table>: it cannot be tried: correct its errors first (…)`), and one whose change leaves it
+with errors ends it. A follower of a shared project sees the owner's (docs/UI-GUIDELINES.md "Try it").
+
 ## Simulating everything together
 
 **Simulate Bench** (#4701) runs the bench in a document of its own (`syssim:`, #5581; a panel of the System editor

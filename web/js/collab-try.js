@@ -1,5 +1,5 @@
 // The Try it a shared project's owner has open, in the page (#4244; core/collab-try.js): the owner's page sends each
-// open document's Try it, its editor's tryState() (a state diagram's, an ASM chart's, a Petri net's, a schematic's, a
+// open document's Try it, its editor's tryState() (a state diagram's, an ASM chart's, a Petri net's, a Boolean algebra's, a schematic's, a
 // Boolean algebra's or a circuit's generated schematic's, a circuit's; null: closed), at its sharing's tick when it
 // changed (a run's clock edges sent together); a follower's page, while it follows the owner, puts each one on its own
 // document of it (opened by the owner's view: web/js/collab-activity.js) with its editor's setTryState(value, applied):
@@ -12,7 +12,7 @@ import { collabLog } from './collab-log.js';
 import { docsState } from './state-docs.js';
 
 // (a schematic view's read-only editor too: an RTL schematic's, viewers.js)
-const editorOf = d => d?.fsmEditor || d?.asmEditor || d?.petriEditor || d?.schEditor || d?.circuitEditor || d?.viewer || null;
+const editorOf = d => d?.fsmEditor || d?.asmEditor || d?.petriEditor || d?.ttEditor || d?.schEditor || d?.circuitEditor || d?.viewer || null;
 const tryEditors = () => docsState.docs.map(d => [d, editorOf(d)]).filter(([, ed]) => ed?.tryState && ed.setTryState);
 
 /** The owner's `try` value: its open documents' Try it. */

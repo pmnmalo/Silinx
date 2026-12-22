@@ -1,5 +1,5 @@
 // UI (#8138): Try it's panel the same in every editor that has one: the schematic, the circuit, the state diagram (FSM),
-// the ASM chart, the Petri net, the part and a processor's program. Started: the panel at the bottom of the editor, its
+// the ASM chart, the Petri net, the part, the Boolean algebra and a processor's program. Started: the panel at the bottom of the editor, its
 // bar a green dot and "Try it", its buttons, ⇆ and ✕ last; every side panel collapsed, one of no use disabled (inert,
 // dimmed), one of use expanded again by a click; the view (its pan and its zoom, the code's scroll) as it was.
 // Ended: each side panel as it was before, expanded or collapsed. ⇆ moves the panel to the left for that Try it; the next
@@ -14,6 +14,7 @@ import { newModel } from '../../core/asm.js';
 import { newPetri } from '../../core/petri.js';
 import { newDoc } from '../../core/schdoc.js';
 import { newCircuit } from '../../core/circuit.js';
+import { newTable } from '../../core/logic.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -44,6 +45,8 @@ const EDITORS = [
     panel: '.pn-panel', view: '.pn-world', sides: [['.asm-side', 'props-folded', true]], body: ['Inputs:', 'Outputs:', 'Marking:'] },
   { kind: 'part', file: 'parts/maj3.silinx-part.json', text: MAJ3, root: '.part-editor', start: '.part-try', on: 'part-trying',
     panel: '.part-try-panel', view: '.part-canvas > g', sides: [['.asm-side', 'props-folded', false]], body: ['Inputs:', 'Outputs:'] },
+  { kind: 'tt', file: 'xc3s250e/src/t.bool.json', text: JSON.stringify(newTable('t')), root: '.tt-editor', start: '.tt-try',   // (no side panel, #9243)
+    panel: '.tt-try-panel', view: '.tt-body', sides: [], body: ['Inputs:', 'Outputs:'] },
 ];
 
 /** What the editor shows: its panel (shown, at the bottom or on the left of its host, its bar), its view, its side panels. */
@@ -94,7 +97,7 @@ const greenSides = (page, ed) => page.eval((doc, e) => {
 }, DOC, ed);
 const messages = (page) => page.eval(() => ['#console-errors', '#console-warnings'].map((s) => [...document.querySelectorAll(`${s} .diag`)].map((r) => r.textContent)));
 
-uiTest('#8138 Try it\'s panel the same in the schematic, circuit, FSM, ASM, Petri net and part editors: at the bottom, ⇆ and ✕; the side panels collapsed and put back; the view kept; Portuguese', E, async (page) => {
+uiTest('#8138 Try it\'s panel the same in the schematic, circuit, FSM, ASM, Petri net, part and Boolean algebra editors: at the bottom, ⇆ and ✕; the side panels collapsed and put back; the view kept; Portuguese', E, async (page) => {
   await page.setViewport(1600, 900);
   await makeProject(env, { name: 'TryPanel', top: '', files: Object.fromEntries(EDITORS.map((e) => [e.file, e.text])) });
   await page.openProject('TryPanel');

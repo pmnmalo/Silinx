@@ -101,7 +101,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   // it (no Generate VHDL / Verilog module any more, #220)
   // (no Generate Schematic, no NAND gates only check box: the schematic is always generated, #694; expressions
   // written by hand: Handwritten Algebra…, #2010, #2047)
-  assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-toolbar button`)].map((b) => b.textContent || b.title), T), ['Fill the table, its notation', 'Algebra from Module…', 'Handwritten Algebra…', 'Handwritten Boolean Algebra…',
+  assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-toolbar button`)].map((b) => b.textContent || b.title), T), ['Try it', 'Fill the table, its notation', 'Algebra from Module…', 'Handwritten Algebra…', 'Handwritten Boolean Algebra…',
     // (its notation, #3939: the Settings' by default)
     '✓As in the Settings', 'Electronics / Engineering: a\u0305.b + c', 'Text only: /a.b + c', 'Logic / Set theory: ¬a ∧ b ∨ c', 'VHDL: (not a and b) or c', 'Verilog: (~a & b) | c']);
   // (#2257) no Language; the two commands in the menu at the right of the first line: shown by its button, hidden by Esc, by a click elsewhere and by a command
@@ -606,7 +606,7 @@ end rtl;
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-xor b`).textContent, T), 'Forma XOR');
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-xor .tt-cost`).textContent, T), '1 termo(s), 3 literal(is); portas: 1 XOR3');
   assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-toolbar label`)].map((l) => l.textContent), T), ['Entradas:', 'Saídas:']);
-  assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-toolbar button`)].map((b) => b.textContent || b.title), T), ['Preencher a tabela, a sua notação', 'Álgebra de um Módulo…', 'Álgebra Manuscrita…', 'Álgebra Booleana Manuscrita…',
+  assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-toolbar button`)].map((b) => b.textContent || b.title), T), ['Experimentar', 'Preencher a tabela, a sua notação', 'Álgebra de um Módulo…', 'Álgebra Manuscrita…', 'Álgebra Booleana Manuscrita…',
     '✓Como nas Definições', 'Eletrónica / Engenharia: a\u0305.b + c', 'Só texto: /a.b + c', 'Lógica / Teoria de conjuntos: ¬a ∧ b ∨ c', 'VHDL: (not a and b) or c', 'Verilog: (~a & b) | c']);   // (its notation, #3939)
   assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-nand b, ${t} .tt-nor b, ${t} .tt-nand .tt-cost`)].map((b) => b.textContent), T), ['Forma NAND', '4 termo(s), 12 literal(is); portas: 3 NAND2, 4 NAND3, 1 NAND4', 'Forma NOR']);
   // the Design pane's badges and the schematic's bar

@@ -9,8 +9,8 @@ const VIRTUAL_ROWS = 256;
 const ROW_H = 20, AROUND = 20;   // (a row's height in a large table, its CSS's; the rows drawn above and below the view)
 
 /** The table of model M in `host`: its rows, output `out` selected; select(o) and cycle(o, r) on a click (its headers'
- *  tips without how to move them when read only). */
-export function renderTtTable(host, { M, out, select, cycle, readOnly = false }) {
+ *  tips without how to move them when read only); now(): the row Try it's inputs give (#9243), marked, null: none. */
+export function renderTtTable(host, { M, out, select, cycle, readOnly = false, now = () => null }) {
   const n = M.inputs.length, rows = 2 ** n, big = rows > VIRTUAL_ROWS;
   // (the headers moved by a drag or Alt+Shift+← / →, #5863: web/js/tt-col-drag.js; their tips translated here, the table
   // being data-no-i18n)
@@ -24,7 +24,7 @@ export function renderTtTable(host, { M, out, select, cycle, readOnly = false })
   }));
   const row = r => {
     const bits = r.toString(2).padStart(n, '0');
-    return h('tr', {}, h('td', { class: 'tt-idx' }, String(r)), ...[...bits].map(b => h('td', { class: 'tt-in' }, b)),
+    return h('tr', { class: r === now() ? 'tt-now' : '', 'data-r': String(r) }, h('td', { class: 'tt-idx' }, String(r)), ...[...bits].map(b => h('td', { class: 'tt-in' }, b)),
       ...M.outputs.map(o => {
         const c = M.table[o][r];
         return h('td', { class: `tt-cell v${c}${o === out ? ' sel' : ''}`, 'data-out': o, 'data-row': String(r), onclick: () => cycle(o, r) }, c);
