@@ -9,6 +9,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
+import { followRoom } from '../../core/collab-client.js';
+import { parseFollowLink, relayUrl } from '../../core/collab-link.js';
+import { putFile, dropFile } from '../../core/collab-doc.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -111,4 +114,27 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     assert.deepEqual(await warnings(page), ['WARNING: Project "Srcs" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project']);
     assert.deepEqual(ep.errors, []);
   } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+});
+
+uiTest('#9515 only a shared file is deleted by an editor: the owner\'s page keeps one of the folder that is not shared, and says so, in English and in Portuguese', E, async (page) => {
+  const BIG = '-- a line\n'.repeat(200_000), P1 = 'xc3s250e/src/pass1.vhd';
+  const kept = (f) => fs.access(path.join(env.server.workspace, 'Kept', f)).then(() => true, () => false);
+  await makeProject(env, { name: 'Kept', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, [P1]: PASS } });
+  await fs.writeFile(path.join(env.server.workspace, 'Kept', 'big.txt'), BIG);
+  await page.openProject('Kept');
+  const l = parseFollowLink(await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); }));
+  const f = await followRoom({ url: relayUrl(l.base, 'follow'), room: l.room, key: l.key, owner: l.owner ?? null, sign: l.sign, user: { name: 'Rui' }, WebSocket: globalThis.WebSocket });
+  try {
+    await f.ready;
+    await until(() => f.listed, 'listed');
+    f.doc.transact(() => { putFile(f.doc, 'big.txt', 'k'); dropFile(f.doc, 'big.txt'); });
+    dropFile(f.doc, P1);
+    await until(async () => !(await kept(P1)), 'the shared one deleted');
+    assert.equal(await kept('big.txt') && await readWs(env, 'Kept', 'big.txt') === BIG, true, 'kept as it was');
+    await page.waitConsole(/^WARNING: big\.txt: an editor's deletion undone: the file is not shared\.$/m);
+    await page.waitConsole(/^Changed by an editor: xc3s250e\/src\/pass1\.vhd \(deleted\)\.$/m);
+    assert.deepEqual(await warnings(page), ['WARNING: big.txt: an editor\'s deletion undone: the file is not shared.']);
+    const pt = await page.eval(async (line) => { const m = await import('/js/i18n.js'); await m.lateDictionaries; m.setLanguage('pt'); const r = m.t(line); m.setLanguage('en'); return r; }, 'big.txt: an editor\'s deletion undone: the file is not shared.');
+    assert.equal(pt, 'big.txt: a eliminação feita por um editor foi anulada: o ficheiro não é partilhado.');
+  } finally { await f.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });

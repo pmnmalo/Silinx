@@ -206,6 +206,8 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
   // (a write refused: the deletions of the same change undone, a rename's old file kept)
   for (const c of changes.filter(x => x.kind === 'deleted')) {
     if (!onDisk.has(c.path) || docFile(doc, c.path) !== null || kept.has(c.path)) continue;
+    // (only a file the owner shares is deleted by an editor: another of the folder stays, and the owner is told)
+    if (!isShared(doc, c.path)) { warn(`${c.path}: an editor's deletion undone: the file is not shared`); continue; }
     if (out.refused) { out.undone.push(c.path); continue; }
     try { await store.remove(c.path); dropFile(doc, c.path); out.removed.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
   }
