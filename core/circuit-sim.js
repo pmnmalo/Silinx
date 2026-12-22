@@ -9,6 +9,7 @@
 // level) are set from outside (set()): the editor's clock ticks in real time. Isomorphic module.
 import { partDef, gateValue, readInput, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netText } from './circuit-net.js';
+import { supplyPinsOf } from './circuit-supply.js';
 import { savedInputs, partLamps } from './circuit-io.js';
 import { coreModel, MODEL_TPD } from './circuit-live-model.js';
 import { setupDevice, evaluateDevice, deviceViews } from './circuit-sim-devices.js';
@@ -60,9 +61,10 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     const dev = setupDevice(p, d, { at: (name) => netOfPin(p.id, d.pins.find((q) => q.name === name).n), addDriver, level: (net) => levels[net] });
     if (dev) { ics.push(dev.ic); for (const net of dev.reads) readers[net].add(dev.ic); }
     if (d.kind === 'ic') {
-      const pinOf = (dir) => d.pins.find((q) => q.dir === dir).n;
+      const { vcc, gnd } = supplyPinsOf(d), on = (q) => netOfPin(p.id, q.n);
       const elec = OUTPUT_SPEC[d.family] ?? null;
-      const ic = { part: p, def: d, vcc: netOfPin(p.id, pinOf('vcc')), gnd: netOfPin(p.id, pinOf('gnd')),
+      const ic = { part: p, def: d, vcc: on(vcc[0]), gnd: on(gnd[0]), rails: [...vcc.slice(1).map((q) => [on(q), '1']), ...gnd.slice(1).map((q) => [on(q), '0'])],   // (rails: a second supply's, #9236)
+       
         gates: (d.gates || []).map((g) => ({ g, ins: g.ins.map((n) => netOfPin(p.id, n)), en: (g.en || []).map(([n, a]) => [netOfPin(p.id, n), a]), out: addDriver(netOfPin(p.id, g.out), 'X', 's', d.tpd, elec) })) };
       // (an MSI IC: its model, its inputs and outputs by port, core/circuit-msi.js)
       if (d.model || d.seq || d.core) {
@@ -72,7 +74,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
         ic.outs = d.pins.filter((q) => q.dir === 'out' || q.dir === 'oc').map((q) => ({ port: q.port, oc: q.dir === 'oc', d: addDriver(netOfPin(p.id, q.n), 'X', 's', d.tpd, elec) }));
       }
       ics.push(ic);
-      for (const net of [ic.vcc, ic.gnd, ...ic.gates.flatMap((x) => [...x.ins, ...x.en.map(([n]) => n)]), ...(ic.ins || []).map((x) => x.net)]) readers[net].add(ic);
+      for (const net of [ic.vcc, ic.gnd, ...ic.rails.map(([net]) => net), ...ic.gates.flatMap((x) => [...x.ins, ...x.en.map(([n]) => n)]), ...(ic.ins || []).map((x) => x.net)]) readers[net].add(ic);
     }
   }
   // (the pins driven from outside, #5215: a driver each, nothing (Z) until drive())
@@ -114,7 +116,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
   const queue = [];                         // [{ t, d, v, gen }], by time (a stable order for equal times)
   let time = 0, changes = new Array(N).fill(0), lastChange = new Array(N).fill(-1);
 
-  const powered = (ic) => levels[ic.vcc] === '1' && levels[ic.gnd] === '0';
+  const powered = (ic) => levels[ic.vcc] === '1' && levels[ic.gnd] === '0' && !(ic.rails?.some(([net, v]) => levels[net] !== v));
   function evaluate(ic) {
     if (ic.analog) { if (ic.analog === anaGen) { anaAt = Infinity; scheduleAnalog(); } return; }   // (its next step)
     if (evaluateDevice(ic, { powered, level: (net) => levels[net], now: () => time, drive, wake: (at) => wake(ic, at), input: (k) => !!state.get(ic.part.id)?.[k], analog: analogIo })) return;

@@ -26,16 +26,15 @@ export function halfAdder(lang = 'vhdl') {
  * collector output pulled up (unless `pullUps` is false); a three-state buffer's (#4397) enable pins each a switch
  * (label oe<pin>), its outputs pulled down (off: a 0).
  */
-export function icBench(type, { power = true, name = 'bench', pullUps = true } = {}) {
+export function icBench(type, { power = true, name = 'bench', pullUps = true, mode = '+' } = {}) {
   const d = partDef(type);
   const m = newCircuit(name, 'vhdl', { breadboard: false });
   const ic = { id: 'U1', type, x: 0, y: 0 };
   m.parts.push(ic, { id: 'P1', type: 'supply', x: -20, y: -20 });
   const pin = new Map(partPins(ic).map((q) => [q.n, [q.x, q.y]]));
-  const pv = d.pins.find((q) => q.dir === 'vcc').n, pg = d.pins.find((q) => q.dir === 'gnd').n;
   let w = 0;
   const W = (...points) => m.wires.push({ id: `w${++w}`, points, color: 'blue' });
-  if (power) { W([-20, -20], pin.get(pv)); W([-20, -19], pin.get(pg)); }
+  if (power) supplyWires(d, pin, W);
   let row = 0;
   d.gates.forEach((g, i) => {
     g.ins.forEach((n, j) => { const id = `S${i + 1}${'abcdefghjklmn'[j]}`; m.parts.push({ id, type: 'logic-switch', x: -40, y: row, label: `g${i + 1}${'abcdefghjklmn'[j]}` }); W([-40, row++], pin.get(n)); });
@@ -48,6 +47,8 @@ export function icBench(type, { power = true, name = 'bench', pullUps = true } =
   for (const n of [...new Set(d.gates.flatMap((g) => (g.en || []).map(([p]) => p)))]) {
     m.parts.push({ id: `SE${n}`, type: 'logic-switch', x: -40, y: row, label: `oe${n}` }); W([-40, row++], pin.get(n));
   }
+  // (an input that is no gate's, #9236: the 4504's SELECT, tied to the supply's + or, `mode` '-', its −)
+  for (const q of d.pins.filter((x) => x.mode)) W([-20, mode === '+' ? -20 : -19], pin.get(q.n));
   return normalizeCircuit(m);
 }
 
@@ -58,6 +59,11 @@ export function circuitBench(m, vectors, { ins, outs, ns = 100 }) {
   for (const v of vectors) L.push(`    ${ins.map((n) => `${n} = 1'b${v[n]};`).join(' ')} #${ns} $display("%b", {${outs.join(', ')}});`);
   L.push('    $finish;', '  end', 'endmodule');
   return L.join('\n');
+}
+
+// an IC's supply pins, all of them (#9236), wired to the supply at (-20, -20)
+function supplyWires(d, pin, W) {
+  for (const q of d.pins) if (q.dir === 'vcc' || q.dir === 'gnd') W([-20, q.dir === 'vcc' ? -20 : -19], pin.get(q.n));
 }
 
 /**
@@ -72,7 +78,7 @@ export function msiBench(type, { name = 'bench' } = {}) {
   const pin = new Map(partPins(ic).map((q) => [q.n, [q.x, q.y]]));
   let w = 0;
   const W = (...points) => m.wires.push({ id: `w${++w}`, points, color: 'blue' });
-  W([-20, -20], pin.get(d.pins.find((q) => q.dir === 'vcc').n)); W([-20, -19], pin.get(d.pins.find((q) => q.dir === 'gnd').n));
+  supplyWires(d, pin, W);
   d.pins.filter((q) => q.dir === 'in').forEach((q, k) => { m.parts.push({ id: `S${k + 1}`, type: 'logic-switch', x: -40, y: k, label: q.port }); W([-40, k], pin.get(q.n)); });
   d.pins.filter((q) => q.dir === 'out' || q.dir === 'oc').forEach((q, k) => {
     m.parts.push({ id: `D${k + 1}`, type: 'led', x: 30 + 3 * k, y: 20, label: `q_${q.port}` });

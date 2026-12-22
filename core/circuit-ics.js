@@ -16,7 +16,7 @@ const OCT8 = [[1, 2, 3, 4, 5, 6, 11, 12, 8]];   // 7430 (9, 10, 13 not connected
 const QUAD_4001 = [[1, 2, 3], [5, 6, 4], [8, 9, 10], [12, 13, 11]];   // every 4000 quad 2-input gate: 4001, 4011, 4030, 4070, 4071, 4081 (74386 too)
 const DUAL4_4002 = [[2, 3, 4, 5, 1], [9, 10, 11, 12, 13]];   // 4002, 4012, 4072 (6 and 8 not connected)
 const TRIPLE3_4023 = [[1, 2, 8, 9], [3, 4, 5, 6], [11, 12, 13, 10]];   // 4023, 4025, 4073, 4075
-const HEX_4049 = [[3, 2], [5, 4], [7, 6], [9, 10], [11, 12], [14, 15]];   // 4049, 4050 (16 pins: VDD 1, VSS 8; 13, 16 not connected)
+const HEX_4049 = [[3, 2], [5, 4], [7, 6], [9, 10], [11, 12], [14, 15]];   // 4049, 4050 (16 pins: VDD 1, VSS 8; 13, 16 not connected); 4009, 4010 (VCC 1, VDD 16; 13 not connected), 4504 (13 SELECT)
 const NAND13 = [[1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 9]];   // 74133 (16 pins: GND 8, VCC 16)
 // the three-state buffers' [A, Y] (#4397, group B): the 74240's, 74241's and 74244's two groups of four; the 74365's to
 // 74368's six; the 74540's and 74541's eight, their inputs on one side and their outputs on the other
@@ -31,9 +31,11 @@ const AOI_7455 = [[[1, 2, 3, 4], [10, 11, 12, 13], 8]];   // Y = /(ABCD + EFGH)
 /**
  * A gate IC: its gates `fn` on `groups`, its pins named as its datasheet (1A, 1B, 1Y…; a single gate's A–H, Y), on a
  * DIP of 14 pins (VCC 14 and GND 7; a 4000's VDD and VSS) or 16 (`supply`: its VCC's and its GND's pins), the pins no
- * gate uses not connected (NC); `oc`: its outputs open collector.
+ * gate uses not connected (NC); `oc`: its outputs open collector. `vcc2`: a second supply's pin, its VCC beside its VDD
+ * (a level shifter, #9236); `mode`: { pin: [name, port] }, an input that changes no gate's logic (the 4504's SELECT);
+ * `note`: what its Part info adds.
  */
-function gateIc(type, chip, title, fn, groups, tpd, { family = 'ttl', oc = false, pins: n = 14, supply = [14, 7], schmitt = false } = {}) {
+function gateIc(type, chip, title, fn, groups, tpd, { family = 'ttl', oc = false, pins: n = 14, supply = [14, 7], schmitt = false, vcc2 = null, mode = {}, note = null } = {}) {
   const at = dip(n);
   const pins = new Map();
   const one = groups.length === 1;
@@ -47,8 +49,10 @@ function gateIc(type, chip, title, fn, groups, tpd, { family = 'ttl', oc = false
   });
   pins.set(supply[1], { n: supply[1], name: family === 'ttl' ? 'GND' : 'VSS', dir: 'gnd' });
   pins.set(supply[0], { n: supply[0], name: family === 'ttl' ? 'VCC' : 'VDD', dir: 'vcc' });
+  if (vcc2) pins.set(vcc2, { n: vcc2, name: 'VCC', dir: 'vcc' });
+  for (const [k, [name, port]] of Object.entries(mode)) pins.set(Number(k), { n: Number(k), name, dir: 'in', port, mode: true });
   for (let k = 1; k <= n; k++) if (!pins.has(k)) pins.set(k, { n: k, name: 'NC', dir: 'nc' });
-  return { type, title, kind: 'ic', family, chip, pins: [...pins.values()].sort((a, b) => a.n - b.n).map((p) => ({ ...p, ...at(p.n) })), gates, tpd, dip: n, ...(oc ? { oc: true } : {}), ...(schmitt ? { schmitt: true } : {}) };
+  return { type, title, kind: 'ic', family, chip, pins: [...pins.values()].sort((a, b) => a.n - b.n).map((p) => ({ ...p, ...at(p.n) })), gates, tpd, dip: n, ...(oc ? { oc: true } : {}), ...(schmitt ? { schmitt: true } : {}), ...(note ? { note } : {}) };
 }
 // A three-state buffer IC (#4397, group B): its buffers `fn` (buf or not) on `pairs` ([A, Y] each), on a DIP of `pins` with
 // `supply` [VCC, GND]; `enables` [{ pins, active ('0' or '1'), of: the buffers' indices }]: a buffer drives its output while
@@ -83,6 +87,8 @@ function transceiverIc(type, title, fn, bits, { ab, ba, names }, tpd, { pins: n,
 }
 const ttl = (type, title, fn, groups, tpd, oc, more = {}) => gateIc(type, `SN74LS${type.slice(2)}`, title, fn, groups, tpd, { oc, ...more });
 const cmos = (type, title, fn, groups, tpd, more = {}) => gateIc(type, `CD${type}B`, title, fn, groups, tpd, { family: 'cmos', ...more });
+
+const TWO_SUPPLIES = 'Two supplies: VDD (pin 16) for its inputs\' level, VCC (pin 1) for its outputs\'; it works while both are on the supply\'s +.';
 
 // tpd: the datasheets' typical propagation delay (ns; a 4000's at 5 V), one value for both edges
 export const ICS = [
@@ -158,4 +164,11 @@ export const ICS = [
   cmos('4073', 'Triple 3-input AND', 'and', TRIPLE3_4023, 60),
   cmos('4075', 'Triple 3-input OR', 'or', TRIPLE3_4023, 75),
   cmos('4077', 'Quad 2-input XNOR', 'xnor', QUAD_4001, 65),
+  // KiCad's level shifters, with a second supply, and the 4000's Schmitt inverter (#9236): their delay the mean of the
+  // datasheet's two edges at 5 V; the 4504's its TTL to CMOS mode's
+  cmos('4009', 'Hex inverting buffer/converter, two supplies', 'not', HEX_4049, 50, { pins: 16, supply: [16, 8], vcc2: 1, note: TWO_SUPPLIES }),
+  cmos('4010', 'Hex buffer/converter, two supplies', 'buf', HEX_4049, 80, { pins: 16, supply: [16, 8], vcc2: 1, note: TWO_SUPPLIES }),
+  cmos('4504', 'Hex level shifter, two supplies', 'buf', HEX_4049, 140, { pins: 16, supply: [16, 8], vcc2: 1, mode: { 13: ['SELECT', 'sel'] },
+    note: 'Two supplies: VCC (pin 1) for its inputs\' level, VDD (pin 16) for its outputs\'; it works while both are on the supply\'s +. SELECT (pin 13) sets its inputs\' thresholds (1: TTL, 0: CMOS), not its logic.' }),
+  cmos('40106', 'Hex Schmitt-trigger inverter', 'not', HEX, 140, { schmitt: true }),
 ];

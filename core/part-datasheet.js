@@ -87,7 +87,7 @@ function boardChip(d) {
 }
 
 /**
- * The datasheet of the part `type`, or null: { type, title, kind, about?, chip?, family?, package?, pins: [{ n, name, role,
+ * The datasheet of the part `type`, or null: { type, title, kind, about?, note?, chip?, family?, package?, pins: [{ n, name, role,
  * function? }], logic?, table? (gateTable's), functionTable? (a sequential IC's: { section?, cols, outs, rows, notes },
  * core/ic-tables.js), electrical: [lines], board? ({ device, package, family?, datasheet?, wiring:
  * [{ pin, to, dir, header? }] }), links: [{ text, url? }] }.
@@ -96,7 +96,7 @@ export function partDatasheet(type) {
   const d = partDef(type), info = d && partInfo(type);
   if (!info) return null;
   const fn = pinFunctions(d);
-  const out = { type: info.type, title: info.title, kind: KINDS[d.kind] ?? d.kind, ...(info.about ? { about: info.about } : {}) };
+  const out = { type: info.type, title: info.title, kind: KINDS[d.kind] ?? d.kind, ...(info.about ? { about: info.about } : {}), ...(info.note ? { note: info.note } : {}) };
   if (info.chip) Object.assign(out, { chip: info.chip, family: info.family });
   out.package = info.package ?? (d.kind === 'chip' ? d.package : null);
   out.pins = info.pins.map((p, k) => ({ ...p, ...(fn.has(d.pins[k]?.n) ? { function: fn.get(d.pins[k].n) } : {}) }));
@@ -133,6 +133,7 @@ export function datasheetLines(s) {
   };
   const lines = [`Part Info: ${s.title} (${s.type})   Kind: ${s.kind}`];
   if (s.about) lines.push('', s.about);
+  if (s.note) lines.push(...(s.about ? [] : ['']), s.note);
   if (s.chip) lines.push(`Chip ${s.chip}, ${s.family}`);
   if (s.package) lines.push(`Package: ${s.package}`);
   if (s.pins.length) lines.push('', 'Pins:', ...pad([['Pin', 'Name', 'Direction', 'Function'], ...s.pins.map((p) => [p.n, p.name, p.role, p.function ?? (p.loc ? `package pin ${p.loc}` : '')])]));
