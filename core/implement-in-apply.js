@@ -6,7 +6,7 @@
 // microcontroller's alike; one the bench still uses (another chip of it) asked about first, as Move to ▸ asks (`keep`: a
 // copy <module>_<device> for the device, or the module into the Library, the device listing it); a Library module listed
 // by the device (#7428); a drawing's code made again in its language (core/drawing-sync.js). The device's top not
-// changed. Isomorphic module.
+// changed. All of it or nothing (core/take-back.js): a write that fails has the others taken back. Isomorphic module.
 import { implementInPlan, benchDevices, IMPLEMENT_IN } from './implement-in.js';
 import { normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
@@ -14,15 +14,19 @@ import { benchModelOf, BENCH_PATH } from './bench-doc.js';
 import { nodeConstraintsPath, pinsText } from './bench-constraints.js';
 import { systemOnBench } from './project-devices.js';
 import { sourceTypesOf } from './source-types.js';
+import { allOrNothing } from './take-back.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ)\.json$/i;
 const LANGS = { vhdl: 'vhdl', verilog: 'verilog' };
 
 /**
  * The chip `chip` of the project `name`'s bench implemented in its device `device`: { lines (the console's), moved
- * ([from, to]), constraints (its path, or null) }; an Error with the plan's refusal, nothing written.
+ * ([from, to]), constraints (its path, or null) }; an Error with the plan's refusal, nothing written,
+ * or of the write that failed, what was done before it taken back.
  */
-export async function implementIn(P, name, chip, device, { keep = null } = {}) {
+export const implementIn = (P, name, chip, device, opts) => allOrNothing(P, name, (p) => implement(p, name, chip, device, opts));
+
+async function implement(P, name, chip, device, { keep = null } = {}) {
   const pj = await P.readProject(name);
   await (await import('./circuit-kicad.js')).useProjectParts(P, name);   // (the project's modules as parts)
   const m = normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH)));
