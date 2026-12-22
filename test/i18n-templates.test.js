@@ -267,7 +267,7 @@ test('#5019 the Resolve Conflicts dialog\'s line in Portuguese, wherever the obj
     '3 objeto(s) alterado(s) nos dois ramos: escolha a versão que cada um mantém. O resto de cada desenho junta-se por si.');
 });
 
-// a System's own error texts (#6274): its document's, its edits', its run's, its stimulus file's (core/system-*.js
+// the bench's own error texts (#6274): its document's, its edits', its run's, its stimulus file's (core/bench-*.js
 // `error: …`), shown as a console line's tail ("cannot open src/top.sys.json: …", "ERROR: Simulate Bench: …"): each one
 // translated, with sample values in its ${…}, else its real text below
 const CORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'core');
@@ -298,8 +298,6 @@ const ERROR_EXAMPLES = {
   "${n.id}: ${hot.part} ${hot.pin} (${hot.node}'s, 5 V) and ${f.part} ${f.pin} (${f.node}'s ${f.port}, pin ${f.loc}, a ${f.volts} V input) are on one net: a level shifter or a divider on the real boards":
     "bench: J1 D13 (uno's, 5 V) and U1 A (fpga's led, pin M5, a 3.3 V input) are on one net: a level shifter or a divider on the real boards",
 };
-// (the bench's modules never named core/system-*.js, #9590)
-const BENCH_ALSO = ['bench-flatten.js', 'bench-fpga-build.js', 'bench-hdl.js', 'bench-migrate.js', 'bench-node.js'];
 // the texts never in the interface: each with why (#9590); one translated, or gone, is taken out of here
 const NOT_SHOWN = {
   // (flattenBench's warnings: its callers read its model alone; a check says the circuit's own, subCircuitRefusal)
@@ -312,11 +310,9 @@ const NOT_SHOWN = {
   '${node}: interfaces: a list of { name, kind, … }': "the MCP's requests only",
   "${node}: an interface's edit is add, change or remove": "the MCP's requests only",
 };
-test('#6274 a System\'s own error texts (core/system-*.js) in Portuguese, its run\'s and its check\'s warnings too (#6428)', () => {
+test('#6274 the bench\'s own error texts (core/bench-*.js) in Portuguese, its run\'s and its check\'s warnings too (#6428)', () => {
   const missing = [], seen = new Set();
-  // (a module moved into the bench's words, #7926: its old place re-exports it, its new one read)
-  const moved = (x) => /^\/\/ Moved to core\/(\S+?\.js) \(#7926/m.exec(fs.readFileSync(path.join(CORE, x), 'utf8'))?.[1] ?? x;
-  for (const f of [...fs.readdirSync(CORE).filter((x) => /^system-.*\.js$/.test(x)).map(moved), ...BENCH_ALSO]) {
+  for (const f of fs.readdirSync(CORE).filter((x) => /^bench-.*\.js$/.test(x))) {
     const src = fs.readFileSync(path.join(CORE, f), 'utf8');
     // (its refusals, `error: …`; its run's and its check's warnings, `warn(…)`, `warnings.push(…)`, `errors.push(…)`, #6428)
     for (const m of src.matchAll(new RegExp(`\\b(?:error: |warn\\(|(?:warnings|errors)\\.push\\()(?:${TPL}|'((?:[^'\\\\]|\\\\.)+)')`, 'g'))) {

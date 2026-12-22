@@ -508,7 +508,6 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
 export const REPO_WIDE = [
   'test/base64.test.js',                // 1 s: no module's own copy of base64 (#4772)
   'test/bench-name.test.js',            // 0.6 s: web/js, core/, server/: "assembly" only for the language (#6466, #9518)
-  'test/bench-names.test.js',           // 1 s: no import of the engine's modules by their old names (#7926)
   'test/board-emulator-leftovers.test.js', // 1 s: no text that names the Board Emulator (#8183)
   'test/boot-size.test.js',             // 1 s: the page's start-up, the static closure of web/js/app.js under its budget (#5093)
   'test/build-docs-site.test.js',       // 0.2 s: the user's guide, every page of docs/user (#4504)
@@ -531,6 +530,7 @@ export const REPO_WIDE = [
   'test/import-gate-coverage.test.js',  // 0.2 s: core/, server/ and web/js: every file input, drop, zip or upload through the
                                         // import gate or listed with its reason (#2830): a new importer imports nothing it checks (#6399)
   'test/import-urls.test.js',           // 0.3 s: tests' and scripts' import() of a path through a file URL (Windows, #8315)
+  'test/imports-exist.test.js',         // 2 s: every module imported by its path exists, the page's too (#9578)
   'test/interface-ids.test.js',         // 1.4 s: the interfaces' ids of before nowhere (#2451)
   'test/kind-conditions.test.js',       // 0.4 s: no architecture nor node kind tested by its name (#6051)
   'test/layering.test.js',              // 0.7 s: every source's imports (the research)

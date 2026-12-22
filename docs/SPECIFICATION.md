@@ -54,8 +54,7 @@ holds none. Each such device carries its placement (`within`: `U1`, `U1/U3`), wh
 `project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench's run (its Try it, the MCP's `try_it` and `simulate`) runs them too (#7852): the bench read with the project's circuits, its circuit device's circuit the flattened bench (`flattenBench`: their device parts and cables on it), so their cables are the bench's. The bench itself is never a module (#7780): no circuit holds it. There is no System
 document and no System editor any more (#6678, #7925): an old project's System document (`<name>.sys.json`, the format
 of before, read only by that migration) is migrated onto its bench when it opens (#6477). The engine reads the bench
-as its devices and cables (`core/bench-doc.js`), in the model `core/bench-doc.js` describes (the engine's names,
-`system-*`, kept for now: #7926).
+as its devices and cables (`core/bench-doc.js`), in the model that module describes.
 
 There is no kind of project (#7925): Circuit, Single device and Multi-device only choose what a new project starts with.
 A project saved with an old kind id (`codesign`, `system`) is read as any other, its bench what it holds.
