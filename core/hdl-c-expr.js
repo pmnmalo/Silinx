@@ -36,7 +36,10 @@ export function mountExprs(G) {
     }
   };
   // (an index, a bound: its value with its own sign, as the simulator reads it: a 3-bit k[2:0] of 7 is 7, #1530)
-  const idx = (n, ctx) => (SG(n) ? `ap_s(${E(n, ctx)}, ${W(n)})` : `(int64_t)${E(n, ctx)}`);
+  const idx = (n, ctx) => {
+    known(n, 'as an index');
+    return SG(n) ? `ap_s(${E(n, ctx)}, ${W(n)})` : `(int64_t)${E(n, ctx)}`;
+  };
   // (the values are kept at their width: to the same width, as they are)
   const ext = (n, ctx, to, s) => { const w = W(n); const x = E(n, ctx); return w === to ? x : `ap_x(${x}, ${w}, ${to}, ${s ? 1 : 0})`; };
   // ---------------- the x and the z of the constants (#9694): the model's own values have none
@@ -82,12 +85,36 @@ export function mountExprs(G) {
     if (n.k === 'c') return !!n.val?.x;
     return [n.a, n.b, n.c, n.base, n.index, n.start, n.left, n.right, ...(n.parts || []), ...(n.args || [])].some((m) => m?.k && onUnknown(m));
   }
+  // ---------------- a value computed on an x or a z has no meaning in C: refused, never read as a number (#9703)
+  const vague = new WeakMap();
+  function isVague(n) {
+    if (!vague.has(n)) {
+      let run = false;
+      const u = unknown(n, W(n), SG(n), () => { run = true; });
+      vague.set(n, !!u.x || run);
+    }
+    return vague.get(n);
+  }
+  /** Refused when the value `n`, used as `what` says, has an x or a z whatever the inputs, or may have one. */
+  const known = (n, what) => { if (isVague(n)) fail(`an x or a z ${what} cannot be modelled`, n); };
+  /** Whether a bit of the value `n` may be a z, not driven (en ? d : 1'bz): given as 0. */
+  function undriven(n) {
+    switch (n.k) {
+      case 'c': return !!(n.val.x && BigInt(n.val.x) & BigInt(n.val.v));
+      case 'cat': return n.parts.some(undriven);
+      case 'cond': return undriven(n.a) || undriven(n.b);
+      case 'repl': case 'conv': return undriven(n.a);
+      default: return false;
+    }
+  }
+  // (a shift or a product of 8 or 16-bit values: in 64 bits, not in the int C would promote them to, #9703)
+  const wide = (x) => `(uint64_t)${x}`;
   const sv = (n, ctx) => (n.sig === G.clock() && ctx.clockedPhase ? '1' : `s->${field.get(n.sig)}`);
   function E(n, ctx) {
     switch (n.k) {
       case 'c': {
         if (Array.isArray(n.val) || n.val.v === undefined) fail('a constant that is not a number (an array, a string, a real)', n);
-        return hex(n.val.v, n.val.w);
+        return hex(BigInt(n.val.v) & ~BigInt(n.val.x || 0n), n.val.w);   // (an unknown bit is 0, a z too, #9703)
       }
       case 'sig':
         if (isArr(n.sig)) fail(`the whole array '${n.sig.name}' read: only its elements can be modelled`, n);
@@ -96,6 +123,7 @@ export function mountExprs(G) {
       case 'edge': case 'event': return ctx.clockedPhase && n.sig === G.clock() ? '1' : '0';
       case 'bit': {
         const b = E(n.base, ctx);
+        known(n.index, 'as an index');
         if (n.index.k === 'c') return `((${b} >> ${bitpos(n.base.t, Number(n.index.val.v))}) & 1)`;
         const i = idx(n.index, ctx);
         const p = n.base.t.desc ? `(${i} - (${n.base.t.right}))` : `((${n.base.t.right}) - ${i})`;
@@ -103,6 +131,7 @@ export function mountExprs(G) {
       }
       case 'slice': return `ap_m(${E(n.base, ctx)} >> ${n.lo}, ${n.t.w})`;
       case 'dslice': {
+        for (const x of [n.left, n.right]) known(x, 'as an index');
         if (n.left.k === 'c' && n.right.k === 'c') {
           const p1 = bitpos(n.base.t, Number(n.left.val.v)), p2 = bitpos(n.base.t, Number(n.right.val.v));
           return `ap_m(${E(n.base, ctx)} >> ${Math.min(p1, p2)}, ${n.t.w})`;
@@ -112,6 +141,7 @@ export function mountExprs(G) {
         return `ap_dsl(${E(n.base, ctx)}, ${d.p1}, ${d.p2}, ${n.t.w})`;
       }
       case 'pslice': {
+        known(n.start, 'as an index');
         if (n.start.k === 'c') return `ap_m(${E(n.base, ctx)} >> ${psLo(n.base.t, Number(n.start.val.v), n.t.w, n.dir)}, ${n.t.w})`;
         const lo = psLoRun(n.base.t, n.start, n.t.w, n.dir, ctx);
         return `((uint64_t)${lo} < 64 ? ap_m(${E(n.base, ctx)} >> ${lo}, ${n.t.w}) : 0)`;
@@ -125,13 +155,13 @@ export function mountExprs(G) {
       case 'cat': {
         let off = 0;
         const parts = [];
-        for (const p of [...n.parts].reverse()) { parts.push(`(${ext(p, ctx, p.t.w, SG(p))} << ${off})`); off += p.t.w; }
+        for (const p of [...n.parts].reverse()) { parts.push(`(${wide(ext(p, ctx, p.t.w, SG(p)))} << ${off})`); off += p.t.w; }
         return `ap_m(${parts.join(' | ')}, ${off})`;
       }
       case 'repl': {
         if (n.count.k !== 'c') fail('a replication of a count that is not a constant', n);
         const k = Number(n.count.val.v), w = n.a.t.w, x = ext(n.a, ctx, w, SG(n.a));
-        return `ap_m(${Array.from({ length: k }, (_, j) => `(${x} << ${j * w})`).join(' | ') || '0'}, ${k * w})`;
+        return `ap_m(${Array.from({ length: k }, (_, j) => `(${wide(x)} << ${j * w})`).join(' | ') || '0'}, ${k * w})`;
       }
       case 'conv': {
         if (n.t.kind === 'real') fail('a real value', n);
@@ -139,6 +169,7 @@ export function mountExprs(G) {
         return ext(n.a, ctx, n.t.w, !!n.ext);
       }
       case 'cond': {
+        known(n.c, 'as a condition');
         const w = W(n), s = SG(n);
         const c = `(${E(n.c, ctx)}) != 0`;
         if (n.vh) return `(${c} ? ${ext(n.a, ctx, w, SG(n.a))} : ${ext(n.b, ctx, w, SG(n.b))})`;
@@ -146,6 +177,7 @@ export function mountExprs(G) {
       }
       case 'un': {
         const w = W(n), s = SG(n);
+        known(n.a, n.o === '!' ? 'as a condition' : `in an operation (${n.o})`);
         switch (n.o) {
           case '~': return `ap_m(~${ext(n.a, ctx, w, s)}, ${w})`;
           case '-': return `ap_m(-${ext(n.a, ctx, w, s)}, ${w})`;
@@ -179,6 +211,7 @@ export function mountExprs(G) {
   function B(n, ctx) {
     const o = n.o;
     if (n.fp) fail('a real value', n);
+    if (o === '&&' || o === '||') for (const x of [n.a, n.b]) known(x, 'as a condition');
     if (o === '&&' || o === '||') return `(uint64_t)((${E(n.a, ctx)}) != 0 ${o} (${E(n.b, ctx)}) != 0)`;
     if (CMP.has(o)) {
       const os = !!(n.a.t.s && n.b.t.s), cw = Math.max(n.cw || 0, W(n.a), W(n.b));
@@ -190,29 +223,34 @@ export function mountExprs(G) {
         if (a.x || b.x) {
           const care = ((1n << BigInt(cw)) - 1n) & ~(n.match ? (n.a.k === 'c' ? a.x : 0n) | (n.b.k === 'c' ? b.x : 0n) : 0n);
           const ne = o === '!=' || o === '!==';
-          if ((n.match ? a.x | b.x : a.x ^ b.x) & care) return ne ? '1' : '0';
+          if ((n.match ? a.x | b.x : (a.x ^ b.x) | (a.z ^ b.z)) & care) return ne ? '1' : '0';
           if (!care) return ne ? '0' : '1';
           return `(uint64_t)((${ext(n.a, ctx, cw, os)} & ${hex(care, cw)}) ${ne ? '!=' : '=='} (${ext(n.b, ctx, cw, os)} & ${hex(care, cw)}))`;
         }
       }
+      if (!exact(n)) for (const x of [n.a, n.b]) known(x, `in a comparison (${o})`);
       const A = ext(n.a, ctx, cw, os), Bx = ext(n.b, ctx, cw, os);
       const op = { '==': '==', '!=': '!=', '===': '==', '!==': '!=', '<': '<', '<=': '<=', '>': '>', '>=': '>=' }[o];
       return os && !['==', '!='].includes(op) ? `(uint64_t)(ap_s(${A}, ${cw}) ${op} ap_s(${Bx}, ${cw}))` : `(uint64_t)(${A} ${op} ${Bx})`;
     }
+    const shift = ['<<', '<<<', '>>', '>>>', 'rol', 'ror'].includes(o);
+    if (shift) known(n.b, 'as a shift amount');
+    else if (o !== '&' && o !== '|') for (const x of [n.a, n.b]) known(x, `in an operation (${o})`);   // (& and |: a 0 or a 1 decides, the rest is unknown, 0)
     const w = n.ew || n.t.w, s = !!(n.es ?? n.t.s);
     const A = ext(n.a, ctx, w, s);
-    if (['<<', '<<<', '>>', '>>>', 'rol', 'ror'].includes(o)) {
+    if (shift) {
       if (n.vs && n.fill) fail('a VHDL shift with a fill value', n);
       const k = `ap_m(${E(n.b, ctx)}, ${W(n.b)})`;
       // (VHDL: an amount below 0 shifts the other way, rotations by the amount modulo the width)
       if (n.vs) return `ap_vsh(${['<<', '>>', '<<<', '>>>', 'rol', 'ror'].indexOf(o)}, ${A}, ${n.b.t.s ? `ap_s(${E(n.b, ctx)}, ${W(n.b)})` : `(int64_t)${k}`}, ${w})`;
       if (o === '<<' || o === '<<<') return `ap_shl(${A}, ${k}, ${w})`;
       if (o === '>>' || o === '>>>') return `ap_shr(${A}, ${k}, ${w}, ${o === '>>>' && s ? 1 : 0})`;
-      return o === 'rol' ? `ap_m((${A} << (${k} % ${w})) | (${A} >> ((${w} - ${k} % ${w}) % ${w})), ${w})` : `ap_m((${A} >> (${k} % ${w})) | (${A} << ((${w} - ${k} % ${w}) % ${w})), ${w})`;
+      return o === 'rol' ? `ap_m((${wide(A)} << (${k} % ${w})) | (${A} >> ((${w} - ${k} % ${w}) % ${w})), ${w})` : `ap_m((${A} >> (${k} % ${w})) | (${wide(A)} << ((${w} - ${k} % ${w}) % ${w})), ${w})`;
     }
     const Bx = ext(n.b, ctx, w, s);
     switch (o) {
-      case '+': case '-': case '*': return `ap_m(${A} ${o} ${Bx}, ${w})`;
+      case '+': case '-': return `ap_m(${A} ${o} ${Bx}, ${w})`;
+      case '*': return `ap_m(${wide(A)} * ${Bx}, ${w})`;
       case '&': case '|': case '^': return `(${A} ${o} ${Bx})`;
       case '~^': case 'xnor': return `ap_m(~(${A} ^ ${Bx}), ${w})`;
       case 'nand': return `ap_m(~(${A} & ${Bx}), ${w})`;
@@ -237,5 +275,5 @@ export function mountExprs(G) {
     const pos = (x) => { const i = idx(x, ctx); return t.desc ? `(${i} - (${t.right}))` : `((${t.right}) - ${i})`; };
     return { p1: pos(l), p2: pos(r) };
   }
-  return { E, W, SG, ext, idx, dynSlice, psLo, psLoRun, unknown };
+  return { E, W, SG, ext, idx, dynSlice, psLo, psLoRun, unknown, known, undriven };
 }
