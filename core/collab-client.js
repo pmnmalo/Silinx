@@ -52,6 +52,7 @@ import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, 
 import { VIEW_MS, OWNER_VIEW_MS } from './collab-pace.js';
 import { joinPacer, JOIN_LIMITS } from './collab-joins.js';
 import { editAuthors } from './collab-authors.js';
+import { earlyEdits } from './collab-early.js';
 import { joinProofs, challengeOf, PROOF_WAIT } from './collab-join-proof.js';
 
 // (the wire's constants and its marked frames, in a module of their own that imports nothing: the Cloudflare relay's
@@ -622,9 +623,13 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
       onEvent({ type: 'away', grace: Number.isSafeInteger(msg.grace) && msg.grace > 0 ? msg.grace : null });
     } else if (msg.type === 'back' && away) { away = false; backs++; onEvent({ type: 'back' }); }
   };
+  // (an editor's edit; one that comes before the whole document kept until it is here, #9154)
+  const early = earlyEdits({ checked, max: limits.total, take: async (c, frame, check, n = 0) => {
+    if (!left && !ended && await applyEdit(doc, key, room, check, frame, (b, editor) => { n = b.length; return !editOutside(doc, b) && !meter.over(limits.total, n) && !authors(b, editor); }).catch(() => false)) capped(c, n);
+  } });
   const frameIn = async (c, frame) => {
     if (left || ended) return;
-    if (frame[0] === KIND.edit) { let n = 0; if (await applyEdit(doc, key, room, checked, frame, (b, editor) => { n = b.length; return !editOutside(doc, b) && !meter.over(limits.total, n) && !authors(b, editor); }).catch(() => false)) capped(c, n); return; }
+    if (frame[0] === KIND.edit) { await early.edit(c, frame); return; }
     // (another follower's awareness, marked by the room with who sent it, #3360; anything else is the owner's, taken
     // once its signature is the owner's when the link has the owner's key)
     const from = senderOf(frame);
@@ -642,7 +647,11 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
       const again = arrived;
       // (ready at the whole document, the join's answer, which comes once this follower showed the link's key: an
       // update of the owner's broadcast to the room meanwhile is not it)
-      if (!capped(c, m.bytes.length, outside)) { if (again || Y.parseUpdateMeta(m.bytes).from.get(owner) === 0) synced(); if (!outside) catchUp(c, m.bytes, again); }
+      if (!capped(c, m.bytes.length, outside)) {
+        const whole = Y.parseUpdateMeta(m.bytes).from.get(owner) === 0;
+        if (whole) await early.whole(c);
+        if (!left && !ended) { if (again || whole) synced(); if (!outside) catchUp(c, m.bytes, again); }
+      }
     }
     else if (m.kind === KIND.awareness) applyAwarenessFrom(awareness, m.bytes);   // (the owner's: who is in)
     else if (m.kind === KIND.role) await roleIn(m.bytes);
