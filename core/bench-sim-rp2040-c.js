@@ -20,7 +20,7 @@ import { rp2040HexUf2 } from './rp2040-compile.js';
 const UARTDR = 0x00, UARTFR = 0x18, UARTCR = 0x30, UARTIMSC = 0x38;
 const TXFE = 1 << 7, TXFF = 1 << 5, BUSY = 1 << 3, TXIC = 1 << 5;
 
-export class Rp2040CNode extends Rp2040Node {
+class Rp2040CNode extends Rp2040Node {
   constructor(opts = {}) {
     super({ ...opts, runtime: 'c', files: [], network: false, pullUps: opts.pullUps ?? [] });
     // (its cycles at clk_sys, the program's own: its PLL's, the crystal's while SystemInit sets it up)
