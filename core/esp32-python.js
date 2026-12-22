@@ -7,12 +7,15 @@
 // during a sleep at its time), its own lines not timed (the trace's callback runs it); a bus step (an SPI transfer, an
 // I²C byte) waits for its end, its result read by the node from the other end's levels.
 //
-// Isomorphic ES module, no DOM; its imports the node's files' writing (core/micropython-files.js) and its chip's description
-// (core/esp32-chips.js), neither with imports.
+// A documented call the node does not simulate raises a NotImplementedError with its name (_no, #9745).
+//
+// Isomorphic ES module, no DOM; its imports the node's files' writing (core/micropython-files.js), its chip's description
+// (core/esp32-chips.js), the network's, the micro:bit's and asyncio's Python, none with a DOM.
 import { nodeFilesSetup } from './micropython-files.js';
 import { NETWORK_SETUP } from './micropython-net.js';
 import { esp32Chip, chipPython } from './esp32-chips.js';
 import { microbitModules } from './microbit-python.js';
+import { ASYNCIO_SETUP } from './micropython-asyncio.js';
 
 /** The time a line of Python takes on the node (ps): 1 µs, a behavioural ESP32's (said in its fidelity notes). */
 export const LINE_PS = 1e6;
@@ -29,6 +32,20 @@ def _module(name, **names):
 def _bytes(a):
     # (the node's bytes as a hex string: the program holds no JavaScript object, #6323)
     return bytes.fromhex(a)
+_WHO = "ESP32"
+def _no(what, why="not simulated"):
+    # (a call the board has and this node does not: said by its name, not as an attribute the program got wrong)
+    def f(*a, **kw):
+        raise NotImplementedError("%s: %s in Silinx's behavioural %s" % (what, why, _WHO))
+    return f
+class _NoMem:
+    # (machine.mem8, mem16, mem32: the chip's registers by their addresses)
+    def __init__(self, name):
+        self._no = _no("machine." + name)
+    def __getitem__(self, a):
+        self._no()
+    def __setitem__(self, a, v):
+        self._no()
 class Pin:
     IN = 1
     OUT = 3
@@ -43,6 +60,8 @@ class Pin:
         self.id = id
         self.init(mode, pull, value)
     def init(self, mode=-1, pull=-1, value=None):
+        if mode != -1 and mode & 2 and self.id in _CHIP["input"]:
+            raise ValueError("pin can only be input")
         if mode != -1 or pull != -1:
             _silinx.pin_mode(self.id, mode, pull)
         if value is not None:
@@ -57,8 +76,9 @@ class Pin:
         self.value(1)
     def off(self):
         self.value(0)
-    def irq(self, *args, **kw):
-        raise NotImplementedError("Pin.irq: no interrupts in Silinx's behavioural ESP32")
+    def toggle(self):
+        self.value(1 - self.value())
+    irq = _no("Pin.irq", "no interrupts")
 class UART:
     def __init__(self, id, baudrate=115200, bits=8, parity=None, stop=1, tx=None, rx=None, **kw):
         if id not in _CHIP["uart"]:
@@ -79,6 +99,18 @@ class UART:
     def readline(self):
         got = _bytes(_silinx.uart_readline(self.id))
         return got if len(got) else None
+    def readinto(self, buf, nbytes=-1):
+        got = self.read(len(buf) if nbytes < 0 else min(nbytes, len(buf)))
+        if got is None:
+            return None
+        for i in range(len(got)):
+            buf[i] = got[i]
+        return len(got)
+    deinit = _no("UART.deinit")
+    flush = _no("UART.flush")
+    txdone = _no("UART.txdone")
+    sendbreak = _no("UART.sendbreak")
+    irq = _no("UART.irq", "no interrupts")
 _pid = lambda p: p.id if isinstance(p, Pin) else p
 _timers = []
 _busy = [False]
@@ -139,6 +171,7 @@ class Timer:
                 del _timers[i]
                 break
         self._t = None
+    value = _no("Timer.value")
 class PWM:
     def __init__(self, dest, freq=5000, duty=None, duty_u16=None, duty_ns=None, **kw):
         self._pin = _pid(dest)
@@ -347,9 +380,17 @@ class SoftI2C(I2C):
         I2C.__init__(self, -1, scl, sda, freq)
 _module("machine", Pin=Pin, UART=UART, Timer=Timer, PWM=PWM, ADC=ADC, SPI=SPI, SoftSPI=SoftSPI, I2C=I2C, SoftI2C=SoftI2C,
     freq=lambda *a: _CHIP["freq"], unique_id=lambda: b"silinx", reset=lambda: None)
+_m = sys.modules["machine"]
+for _k in ("RTC", "WDT", "Signal", "TouchPad", "DAC", "ADCBlock", "I2S", "I2CTarget", "SDCard", "bitstream", "bootloader", "deepsleep", "dht_readinto",
+        "disable_irq", "enable_irq", "idle", "lightsleep", "reset_cause", "sleep", "soft_reset", "time_pulse_us", "wake_reason"):
+    setattr(_m, _k, _no("machine." + _k))
+for _k in ("mem8", "mem16", "mem32"):
+    setattr(_m, _k, _NoMem(_k))
 _t = _module("time", sleep=lambda s: _sleep_us(int(s * 1000000)), sleep_ms=lambda ms: _sleep_us(int(ms) * 1000), sleep_us=_sleep_us,
     ticks_us=lambda: _silinx.ticks_us(), ticks_ms=lambda: _silinx.ticks_us() // 1000, ticks_cpu=lambda: _silinx.ticks_us(),
     ticks_diff=lambda a, b: a - b, ticks_add=lambda a, b: a + b, time=lambda: _silinx.ticks_us() // 1000000, time_ns=lambda: _silinx.ticks_us() * 1000)
+for _k in ("gmtime", "localtime", "mktime"):
+    setattr(_t, _k, _no("time." + _k))
 sys.modules["utime"] = _t
 _seen = [0]
 # (its variables watched, #7070: their names, the scheduler's; each one's value after a line, said as it changes, at the
@@ -473,7 +514,8 @@ const WAITS = { worker: '_wait = _silinx.pause\n', jspi: 'import silinx_jspi\n_w
 // a Raspberry Pi Pico 2's machine (#6644): MicroPython's RP2 port's over the same bridge, its pins GP0..GP29 (an int,
 // "GP<n>", "LED" its GP25), Pin.toggle(), ADC's channels 0..3 (GP26..GP29) and 4 (its temperature sensor, read as 27 °C),
 // I2C() its I2C(0) (its GPIOs, buses, their default pins and its 150 MHz its chip's, core/esp32-chips.js rp2350); its console read a character at a time (sys.stdin, select.poll: the RP2 port's USB console, the Pico's examples' uart)
-const RP2 = `def _rp2_id(id):
+const RP2 = `_WHO = "Pico 2"
+def _rp2_id(id):
     if isinstance(id, str):
         if id == "LED":
             return 25
@@ -488,10 +530,6 @@ class _Rp2Pin(Pin):
     ALT = 4
     def __init__(self, id, mode=-1, pull=-1, value=None):
         Pin.__init__(self, _rp2_id(id), mode, pull, value)
-    def toggle(self):
-        self.value(1 - self.value())
-    def irq(self, *args, **kw):
-        raise NotImplementedError("Pin.irq: no interrupts in Silinx's behavioural Pico 2")
 class _Rp2ADC:
     CORE_TEMP = 4
     def __init__(self, pin, **kw):
@@ -508,10 +546,11 @@ class _Rp2ADC:
 class _Rp2I2C(I2C):
     def __init__(self, id=0, scl=None, sda=None, freq=400000, **kw):
         I2C.__init__(self, id, scl, sda, freq)
-_m = sys.modules["machine"]
 _m.Pin = _Rp2Pin
 _m.ADC = _Rp2ADC
 _m.I2C = _Rp2I2C
+for _k in ("TouchPad", "DAC", "ADCBlock", "SDCard", "wake_reason", "sleep"):
+    delattr(_m, _k)
 `;
 // its console read a character at a time, sys.stdin and select.poll (a Pico 2's, #6644; every ESP32's, #9643, a networked
 // one's umqtt.simple's frames read from it, #9038)
@@ -566,7 +605,7 @@ class _SilinxPoll:
 _module("select", poll=_SilinxPoll, POLLIN=1, POLLOUT=4, POLLERR=8, POLLHUP=16)
 `;
 // each MicroPython port's machine beyond the ESP32's (MODULES)
-const PORTS = { esp32: STDIN, rp2: RP2 + STDIN, microbit: microbitModules() };
+const PORTS = { esp32: STDIN + ASYNCIO_SETUP, rp2: RP2 + STDIN + ASYNCIO_SETUP, microbit: microbitModules() };
 
 /** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645),
  *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644, a micro:bit's microbit, #6646:

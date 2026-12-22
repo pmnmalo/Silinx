@@ -612,6 +612,18 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   its `sys.modules` before its program; its messages are frames on its console, taken off it onto its cable, the broker's typed back to it.
   The same program runs on the real board with MicroPython's own `network` and `umqtt.simple`. With no MQTT interface
   it has neither module.
+- **Its asyncio** (#9743, `core/micropython-asyncio.js`): MicroPython's own (`create_task`, `run`, `sleep`, `sleep_ms`,
+  `gather`, `wait_for`, `wait_for_ms`, `Event`, `Lock`, `ThreadSafeFlag`, `Loop`; `uasyncio` too), its loop waiting on the
+  node's virtual time, a Timer's callback in it; the loop's own lines take no time. Its streams are not there.
+- **Its input-only pins** (#9746): the ESP32's GPIO34 to GPIO39 refuse a mode with an output (`Pin.OUT`,
+  `Pin.OPEN_DRAIN`), `ValueError: pin can only be input`, as MicroPython does; the ESP32-C3 and the ESP32-S3 have none.
+- **What it does not have says so** (#9745): a documented call that is not simulated raises a `NotImplementedError` with
+  its name (`machine.RTC: not simulated in Silinx's behavioural ESP32`): `Pin.irq`; `UART`'s `deinit`, `flush`, `txdone`,
+  `sendbreak`, `irq`; `Timer.value`; `machine`'s RTC, WDT, Signal, TouchPad, DAC, I2S, SDCard, sleep and reset-cause
+  functions, `time_pulse_us`, `mem32`…; `time`'s `gmtime`, `localtime`, `mktime`; asyncio's streams. The ImportError of a
+  module the board's firmware has (`onewire`, `dht`, `neopixel`, `esp32`…: `core/micropython-missing.js`) that ends its
+  program is followed by a line that says that the board has it and the node does not; a module of that name in the
+  device's folder is imported. The Pico 2 when behavioural and the micro:bit say theirs the same way.
 - **Not modelled:** interrupts (Pin.irq), SPI and I²C peripheral modes, Wi-Fi but
   through the bench's network cables (#5500), the real firmware (Espressif's QEMU on the server, phase 5). The
   browser edition runs it too, its Worker and MicroPython's WebAssembly from its own assets (`web/js/esp32-worker.js`,
@@ -712,7 +724,8 @@ Where MicroPython's firmware cannot be read (the static site: no local server), 
 - **Programming**: as a MicroPython Pico's, over its raw REPL (#8945, below: Program All): its program and its folder's
   files written on a Pico 2 running MicroPython, which is put on it once by its UF2 (BOOTSEL held, the board's RP2350
   drive, MicroPython's `RPI_PICO2` .uf2 copied there).
-- **Not modelled when behavioural:** interrupts (Pin.irq), the PIO state machines, the second core.
+- **Not modelled when behavioural:** interrupts (Pin.irq), the PIO state machines, the second core. Its `asyncio` is the
+  ESP32's (above, #9743).
 - **Its drawing** (`web/js/emulator-pico.js`): the Pico's board, its RP2350, its 4 MiB flash (W25Q32), its buck-boost
   regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2", its note "MicroPython (its firmware on
   silinx-cortexm)"; the bench's Try it lights its LED by GP25.
@@ -735,7 +748,8 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
 `mcu:nrf52` (its nRF52833).
 
 - **Its engine** is the ESP32's (above): MicroPython's WebAssembly port, guarded (#6323), on the Worker + Atomics or the
-  JSPI back end, each line 1 µs, a sleep its time, its debugger the same. Only its modules differ: the micro:bit port's
+  JSPI back end, each line 1 µs, a sleep its time, its debugger the same. Only its modules differ (no `asyncio`: the board's
+  firmware has none, #9743): the micro:bit port's
   `microbit` of Silinx's own (`core/microbit-python.js`) after the ESP32's `time`, so `from microbit import *` runs as on
   the board. Its board names its pins' prefix (`pinPrefix: 'P'`) and its port (`port: 'microbit'`), as the Pico 2's does. The
   console says `BBC micro:bit v2 <id>: MicroPython …`.
@@ -752,7 +766,7 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   P6, P7 and P10: such a pin used while the display is on is a ValueError (`display.off()` frees them). **Image**: its 64
   built-in images (HEART, HAPPY, ARROW_N…, ALL_CLOCKS, ALL_ARROWS, read only), a string (`"09090:…"`), a size or a
   buffer; `set_pixel`, `get_pixel`, `shift_*`, `crop`, `invert`, `copy`, `fill`, `blit`, `+` and `*`. Also `sleep`,
-  `running_time`, `temperature` (20 °C), `scale`, `panic`, `reset`.
+  `running_time`, `temperature` (20 °C), `scale` (an integer when both numbers of `to` are, as the board's, #9744), `panic`, `reset`.
 - **Its sensors** (#6646's phase 2, `core/microbit-sense.js`) are values set from outside, as the Explorer 16/32's
   potentiometer is: `ACCEL_X`, `ACCEL_Y`, `ACCEL_Z` (mg, ±2048; at rest 0, 0, −1024: flat, face up), `SHAKE` and `LOGO`
   (held or not), `LIGHT` (0 to 255), `TEMP` (°C). The program reads them through `accelerometer` (`get_x`, `get_y`,

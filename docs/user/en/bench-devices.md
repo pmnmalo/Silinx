@@ -50,7 +50,17 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   the device, and its folder with it.
   - An **ESP32** runs MicroPython, behavioural: its Python runs in a WebAssembly MicroPython with its `machine`'s Pin,
     UART, Timer, PWM, ADC, SPI and I2C (example **uart-fpga-esp32**); its program is a `.py` of its folder (which imports
-    its folder's other `.py` modules, `lib/` too, and reads its data files, as on the board, #6098).
+    its folder's other `.py` modules, `lib/` too, and reads its data files, as on the board, #6098). `asyncio` runs too
+    (tasks, `sleep`, `gather`, `Event`, `Lock`), its waits the simulation's time. As on the board, GPIO34 to GPIO39 are input
+    only.
+  - **What an ESP32 does not simulate** (a Pico 2 without its firmware the same): interrupts (`Pin.irq`); a UART's `deinit`,
+    `flush`, `txdone`, `sendbreak`; `machine`'s RTC, WDT, Signal, TouchPad, DAC, I2S, SDCard, `deepsleep`, `lightsleep`,
+    `reset_cause`, `time_pulse_us` and `mem32`; `time.localtime`, `gmtime` and `mktime`; `asyncio`'s streams; the modules
+    `onewire`, `dht`, `ds18x20`, `neopixel`, `esp32`, `bluetooth`, `socket` (and `network` without its MQTT interface). A
+    **micro:bit** lacks `run_every`, a pin's `was_touched`, `get_touches` and `set_touch_mode`, `microphone.sound_level_db`
+    and the modules `neopixel`, `log`, `power` and `speech`; it has no `asyncio`, nor has the board. A program that uses
+    one stops with its name (`machine.RTC: not simulated in Silinx's behavioural ESP32`): the limit is Silinx's, not a
+    mistake of the program.
   - A **Pico** runs MicroPython's own firmware, which the local server downloads once; what it prints is shown in a
     terminal of its own, its REPL. A Pico in **CircuitPython** (its Properties' Firmware) runs the `code.py` of its
     CIRCUITPY drive, with its folder's other files, as on the board; Program Node copies them to a real Pico's CIRCUITPY

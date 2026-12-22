@@ -18,6 +18,7 @@ import { spiTime, i2cStep, halfOf } from './esp32-buses.js';
 import { guardJsFfi, guardedTables, assertGuarded, jsBridge } from './micropython-guard.js';
 import { MicrobitInputs } from './microbit-sense.js';
 import { soundSteps } from './microbit-audio.js';
+import { sayMissingModule } from './micropython-missing.js';
 
 // a traceback as the program's: the prelude's frames left out, the program named by its file
 const programTrace = (text, name = 'main.py') => text.split('\n').filter(l => !/File "<stdin>"/.test(l)).join('\n').replaceAll('File "<string>"', `File "${name}"`);
@@ -39,6 +40,7 @@ class Esp32Program {
     this.rx = new Map();
     this.repl = [];
     this.name = 'main.py';
+    this.port = 'esp32';
     this.prefix = 'GPIO';       // (its pins' names: GPIO<n>, a Pico 2's GP<n>, #6644: the first command's)
     this.spis = new Map();      // (an SPI bus's set-up, its transfers' times)
     this.i2cs = new Map();      // (an I²C bus's: { freq, held })
@@ -80,6 +82,7 @@ class Esp32Program {
     this.pending.push(...(cmd.inputs ?? []));
     this.pending.sort((a, b) => a.t - b.t);
     if (cmd.name) this.name = cmd.name;
+    if (cmd.port) this.port = cmd.port;
     if (cmd.prefix) this.prefix = cmd.prefix;
     if (cmd.breaks) this.dbg.breaks = new Set(cmd.breaks);
     if (cmd.watch) this.watch = cmd.watch.map(String);
@@ -185,7 +188,7 @@ class Esp32Program {
 
   /** The program ended (an error: its traceback). */
   ended(e) {
-    if (e !== undefined) this.out.push({ kind: 'error', t: this.vt, text: programTrace(String(e?.message ?? e), this.name) });
+    if (e !== undefined) this.out.push({ kind: 'error', t: this.vt, text: sayMissingModule(programTrace(String(e?.message ?? e), this.name), this.port) });
     this.out.push({ kind: 'end', t: this.vt });
   }
 
