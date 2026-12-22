@@ -133,3 +133,28 @@ test('#9377 only a shared file is renamed: one of the folder that is not (too la
   for (const e of [a, c]) await e.f.close();
   await ok('share_project', { project: 'kept', action: 'stop' });
 });
+
+test('#9515 only a shared file is deleted by an editor: one of the folder that is not (too large) stays, the owner told; a shared one goes into the .trash', async () => {
+  const s = await shared('stays');
+  await ok('share_project', { project: 'stays', action: 'stop' });
+  const BIG = '-- a line\n'.repeat(200_000);
+  for (const p of ['big.txt', 'big2.txt']) fs.writeFileSync(s.at(p), BIG);
+  const { data } = await ok('share_project', { project: 'stays', name: 'Ana', server: base, editors: true });
+  const a = await editor(data.editLink, 'Rui');
+  // (mark.txt, made last, on the disk: the changes before it were taken)
+  a.doc.transact(() => { putFile(a.doc, 'big.txt', 'k'); dropFile(a.doc, 'big.txt'); });
+  putFile(a.doc, 'big2.txt', 'k');
+  dropFile(a.doc, 'big2.txt');
+  dropFile(a.doc, TIMER);
+  putFile(a.doc, 'mark.txt', 'x\n');
+  await until(() => fs.existsSync(s.at('mark.txt')) && !fs.existsSync(s.at(TIMER)), 'the changes after them');
+  for (const p of ['big.txt', 'big2.txt']) assert.equal(fs.readFileSync(s.at(p), 'utf8') === BIG, true, p);
+  const trash = path.join(path.dirname(s.at('.')), '.trash');
+  assert.deepEqual(fs.readdirSync(trash).filter(d => d.startsWith('stays-')).flatMap(d => fs.readdirSync(path.join(trash, d), { recursive: true })).filter(f => /big|timer/.test(f)).map(f => f.split(path.sep).join('/')), [TIMER]);
+  assert.deepEqual(await s.warnings(), ['big.txt', 'big2.txt'].map(p => `${p}: an editor's deletion undone: the file is not shared`));
+  // (a file an editor made is a shared one: deleted by it)
+  dropFile(a.doc, 'mark.txt');
+  await until(() => !fs.existsSync(s.at('mark.txt')), 'the editor\'s own file deleted');
+  await a.f.close();
+  await ok('share_project', { project: 'stays', action: 'stop' });
+});

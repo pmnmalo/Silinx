@@ -1035,6 +1035,8 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   drawing before they learnt that it was gone is both kept, as above (#9379).
 - **An editor's rename** (#9377) is made on the owner's disk as the owner's own: the file keeps its encoding, and a
   drawing whose generated HDL is renamed is linked to its new path. Only a file the owner shares is renamed.
+- **Only a shared file is deleted by an editor** (#9515): the owner's side checks it before it deletes one. Another file of
+  the owner's folder stays, the deletion undone, and the owner is told, in the console or `share_project`'s status.
 - **A file's encoding** (#9375): a source in Latin-1 is shared with its accents, and an editor's change is written in the
   encoding the file has, as every write of a file is; a character Latin-1 does not have makes it UTF-8, its accents kept,
   said in the console or `share_project`'s status.
