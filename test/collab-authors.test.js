@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as Y from 'yjs';
 import { editAuthors, WRITERS_MAX } from '../core/collab-authors.js';
 import { hostedRooms, socketPair } from '../core/collab-loop.js';
-import { shareRoom, followRoom } from '../core/collab-client.js';
+import { shareRoom, followRoom, KIND } from '../core/collab-client.js';
 import { projectDoc, publishProject, docFile, editFile } from '../core/collab-doc.js';
 import { docVersions } from '../core/collab-versions.js';
 
@@ -76,4 +76,48 @@ test('a room: an editor\'s edit written as the owner, or as another editor, refu
       assert.equal(docFile(d, 'b.vhd'), '-- b\n', 'nothing written as Rui');
     }
   } finally { for (const p of [rui, bo, vi, owner]) await p.close(); }
+});
+
+// #9154: the owner's answer to a join (the whole document) and an editor's edit cross: the edit, not in the answer,
+// reaches the newcomer before it, when they have no list of the editors to check it with yet. It was dropped, and never
+// came again (the test above timed out on it, on a loaded Windows runner)
+test('#9154 regression: an edit that reaches a newcomer before the whole document is kept, and in the project once it has come', async () => {
+  const until = async (fn, what, ms = 5000) => { const t0 = Date.now(); for (;;) { if (await fn()) return; if (Date.now() - t0 > ms) throw new Error(`timed out: ${what}`); await new Promise(r => setTimeout(r, 5)); } };
+  const h = hostedRooms();
+  const doc = projectDoc();
+  publishProject(doc, { project: { name: 'p', files: [{ path: 'a.vhd', lang: 'vhdl' }], fileTree: ['a.vhd'] }, files: { 'a.vhd': '-- a\n' }, owner: 'Ana' });
+  const errors = [];
+  const said = e => { if (e.type === 'error') errors.push(e.message); };
+  const owner = await shareRoom({ url: 'silinx-host:', doc, user: { name: 'Ana' }, editors: true, WebSocket: h.owner, reconnect: false, onEvent: said });
+  const S = function S() { const { client, room } = socketPair(); h.follower(room); return client; };
+  // (the viewer's socket: from the whole document on, what the room sends kept back, but the editors' edits, until let go)
+  let kept = null, edits = 0, letGo = null;
+  const Slow = function Slow() {
+    const { client, room } = socketPair(), send = room.send;
+    room.send = (data, o) => {
+      const kind = typeof data === 'string' ? null : data[0];
+      if (kind === KIND.edit) { edits++; send(data, o); return; }
+      if (kind === KIND.update && !letGo) { kept = []; letGo = () => { const all = kept; kept = null; for (const [d, x] of all) send(d, x); }; }
+      if (kept) kept.push([data, o]); else send(data, o);
+    };
+    h.follower(room);
+    return client;
+  };
+  const join = (name, sign, WebSocket) => followRoom({ url: 'silinx-host:', room: owner.room, key: owner.key, owner: owner.ownerKey, sign, user: { name }, WebSocket, reconnect: false, onEvent: said });
+  const rui = await join('Rui', owner.editKey, S);
+  await until(() => rui.listed, 'Rui listed');
+  const vi = await join('Vi', null, Slow);
+  try {
+    await until(() => letGo, 'the owner\'s answer on its way');
+    editFile(rui.doc, 'a.vhd', '-- Rui\n');
+    await until(() => edits && docFile(doc, 'a.vhd') === '-- Rui\n', 'the edit at the owner\'s, and on its way to the viewer');
+    assert.equal(docFile(vi.doc, 'a.vhd'), null, 'the project not at the viewer\'s yet');
+    letGo();
+    await vi.ready;
+    assert.equal(docFile(vi.doc, 'a.vhd'), '-- Rui\n', 'the edit in the project as it arrives');
+    // (the next edit builds on it: it was kept waiting for ever too)
+    editFile(rui.doc, 'a.vhd', '-- Rui again\n');
+    await until(() => docFile(vi.doc, 'a.vhd') === '-- Rui again\n', 'the next edit');
+    assert.deepEqual(errors, [], 'nothing said');
+  } finally { for (const p of [rui, vi, owner]) await p.close(); }
 });
