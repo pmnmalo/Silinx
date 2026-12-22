@@ -196,6 +196,12 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Try it (\S+): (.+)$/, (m, f, l) => `Experimentar ${f}: ${t(l)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
   [/^(\S+) saved\.$/, '$1 guardado.'],
+  // (an editor's change that came after its file was renamed or deleted, #9376: core/collab-late.js)
+  [/^(\S.*): an editor's change made before it was renamed is in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome está em $2.'],
+  [/^(\S.*): an editor's change made before it was renamed, of what (.+) changed too, is kept in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome, do que $2 também mudou, fica guardada em $3.'],
+  [/^(\S.*): an editor's change made before it was deleted is kept in (.+)\.$/, '$1: a alteração de um editor feita antes de ser apagado fica guardada em $2.'],
+  [/^(\S.*): an editor's change made before it was (renamed|deleted) could not be kept\.$/, (m, p, how) => `${p}: a alteração de um editor feita antes de ${how === 'renamed' ? 'mudar de nome' : 'ser apagado'} não pôde ser guardada.`],
+  [/^an editor's change came too long after its file was removed: it could not be kept\.$/, 'a alteração de um editor chegou demasiado tarde, depois de o seu ficheiro ser retirado: não pôde ser guardada.'],
   [/^(.+): saved in UTF-8 from now on: it was in Latin-1, which does not have '(.+)'; its accents are kept\.$/u, "$1: guardado em UTF-8 a partir de agora: estava em Latin-1, que não tem '$2'; os seus acentos mantêm-se."],
   [/^cannot save (.+?): ([\s\S]+)\. Your changes are kept and saved as soon as it is possible again\.$/,
     (m, p, e) => `não foi possível guardar ${p}: ${t(e)}. As alterações ficam guardadas logo que seja possível.`],

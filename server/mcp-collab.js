@@ -22,7 +22,8 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { projectDoc, publishProject, sharedPath, docProject, docFile, gatedDocFile, watchDoc, gateEdit } from '../core/collab-doc.js';
 import { isTrusted, markEditedByEditor } from '../core/trust.js';
-import { applyEdits, sourceChange, setDescription, editQueue } from '../core/collab-files.js';
+import { applyEdits, sourceChange, setDescription, editQueue, generatedFiles } from '../core/collab-files.js';
+import { lateEdits } from '../core/collab-late.js';
 import { relayConfig } from './toolchain.js';
 import { liveRelay } from './mcp-relay.js';
 import { SITE_URL } from '../core/design-link.js';
@@ -104,15 +105,6 @@ async function readAll(name) {
   return { project, files };
 }
 
-// the HDL files the project's drawings generate (never an editor's to change: the drawing's)
-function generated(doc) {
-  const out = new Set();
-  for (const [path, yt] of doc.getMap('files')) {
-    if (!/\.json$/.test(path)) continue;
-    try { const g = JSON.parse(yt.toString())?.generatedFile; if (typeof g === 'string') out.add(g); } catch { /* not a drawing */ }
-  }
-  return out;
-}
 // an editor's changes, at the owner's (#3182, core/collab-files.js applyEdits): a text file's, written to the disk; a
 // file created, deleted or renamed and the project's description (#4418), written too (a deleted file into the
 // workspace's .trash); anything else, undone (the project published again from the disk, the owner's). The text passes
@@ -131,32 +123,39 @@ async function writeText(name, path, text, warn) {
   await P.writeAtomic(file, data);   // (#3183: a reader never sees it half-written)
   if (converted) warn(convertedLine(path, converted));
 }
-function ownerWrites(name, doc, owner, warn, bases) {
+function ownerWrites(name, doc, owner, warn, bases, late) {
   const store = {
     read: async () => ({ json: await P.readProject(name), fileTree: await P.fileTree(name) }),
     write: (path, text) => writeText(name, path, text, warn),
     remove: path => P.deleteFile(name, path, { trash: true }),
     saveJson: json => P.writeProject(name, json),
     untrust: () => untrustShared(name),
+    // (an editor's rename, as rename_file's, #9377)
+    rename: (from, to) => P.renameFile(name, from, to),
+    text: path => P.readFile(name, path),
+    drawing: path => drawn.write([path]),
+    alone: fn => fn(),
   };
   // (#4110: one change written after the other, each file's text as the document has it then; #4418: the project
   // published again from the disk once none waits, the watcher's publishing too)
   const apply = async ev => {
-    const r = await applyEdits(doc, ev, store, { generated: generated(doc), warn });
+    const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written });
     const texts = ev.changes.filter(c => c.kind === 'changed' && r.written.includes(c.path)).length;
-    return !!(r.undone.length || r.refused || r.project || r.removed.length || r.written.length > texts);
+    return !!(r.undone.length || r.gone || r.refused || r.project || r.removed.length || r.written.length > texts);
   };
-  const queue = editQueue(apply, async fresh => { try { const all = await readAll(name); if (fresh()) publishProject(doc, { ...all, owner, bases }); } catch { /* the next change */ } });
+  const queue = editQueue(apply, async fresh => { try { const all = await readAll(name); if (fresh()) { publishProject(doc, { ...all, owner, bases }); late.synced(); } } catch { /* the next change */ } });
   const offFiles = watchDoc(doc, ev => queue.push(ev));
-  const offDrawings = drawingWrites(name, doc, warn, bases, queue);
-  return { off: () => { offFiles(); offDrawings(); }, queue };
+  const drawn = drawingWrites(name, doc, warn, bases, queue, late);
+  // (a change that came after its file was gone, in its new place, #9376)
+  const write = (path, kind) => { if (kind === 'changed' && drawingModel(doc, path)) queue.task(() => drawn.write([path])); else queue.push({ changes: [{ path, kind }], project: false }); };
+  return { off: () => { offFiles(); drawn.off(); late.off(); }, queue, write };
 }
 // an editor's changes of the drawings edited live (#3183): each one's merged model written to the disk (the gate, the
 // project untrusted, as a text file's), its HDL made again from it (server/drawing-sync.js), one write after the other;
 // a structure an editor may not change (no drawing of the project's): published again from the disk; in the queue of
 // the editors' changes (`queue`, #9189), so that a read of the disk (the watcher's, after the first of two writes) is
 // never published over the second
-function drawingWrites(name, doc, warn, bases, queue) {
+function drawingWrites(name, doc, warn, bases, queue, late) {
   const write = async paths => {
     let undo = false;
     for (const path of paths) {
@@ -167,10 +166,11 @@ function drawingWrites(name, doc, warn, bases, queue) {
       const text = drawingText(path, withView(path, r.model, bases.get(path)));   // (the owner's own wires' style kept, #4239)
       if (sameDrawing(text, bases.get(path))) continue;
       let gated;
-      try { gated = gateEdit(path, text); } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); revertDrawing(doc, path, bases); continue; }
+      try { gated = gateEdit(path, text); } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); revertDrawing(doc, path, bases); late.written(path); continue; }
       await untrustShared(name);
       await writeText(name, path, gated, warn);
       bases.set(path, gated);
+      late.written(path);
       const { syncDrawing } = await import('./drawing-sync.js');
       const s = await syncDrawing(P, name, path).catch(e => ({ messages: [`WARNING: HDL not synchronized: ${e.message}`] }));
       for (const m of s?.messages || []) if (/^WARNING: /.test(m)) warn(m.replace(/^WARNING: /, ''));
@@ -183,7 +183,7 @@ function drawingWrites(name, doc, warn, bases, queue) {
     if (paths.length) queue.task(() => write(paths));
   };
   doc.on('afterTransaction', fn);
-  return () => doc.off('afterTransaction', fn);
+  return { off: () => doc.off('afterTransaction', fn), write };
 }
 
 // (its selection too, #4192: the text selected, a drawing's objects)
@@ -293,14 +293,16 @@ export const COLLAB_TOOLS = [
       let session;
       // (an editor's change the owner refused among them too, #3527; said once, refusalOnce)
       const warnings = [];
+      let writes = null;
+      const late = editors ? lateEdits(doc, { bases, write: (path, kind) => writes?.write(path, kind), warn: text => warnings.push(text) }) : null;   // (#9376)
       const onEvent = ev => { if (ev.type === 'error' && ev.message) refusalOnce(warnings, ev.message); };
       try {
-        session = await shareRoom({ url: relayUrl(origin, 'share'), token, doc, user: { name: owner }, editors: !!editors, WebSocket: await WebSocketImpl(), onEvent });
-      } catch (e) { throw toolError(`cannot share through ${origin}: ${e.message} (is Silinx running there? silinx serve)`); }
+        session = await shareRoom({ url: relayUrl(origin, 'share'), token, doc, user: { name: owner }, editors: !!editors, WebSocket: await WebSocketImpl(), onEvent, late });
+      } catch (e) { late?.off(); throw toolError(`cannot share through ${origin}: ${e.message} (is Silinx running there? silinx serve)`); }
       // (what changes on disk, published again; the relay's end, the share's)
       const { createProjectWatcher } = await import('./project-watch.js');
       const watcher = createProjectWatcher({ dirOf: P.projectDir });
-      const writes = session.editKey ? ownerWrites(name, doc, owner, w => warnings.push(w), bases) : null;
+      writes = session.editKey ? ownerWrites(name, doc, owner, w => warnings.push(w), bases, late) : null;
       // (its versions, its editors' requests of one, #5742: an answer's line among the warnings)
       const versions = ownerVersions(name, doc, line => warnings.push(line), { untrust: () => untrustShared(name) });
       const unsub = watcher.subscribe(name, async () => {

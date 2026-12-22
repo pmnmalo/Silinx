@@ -170,7 +170,7 @@ async function renameSource(from, to, oldMod, newMod) {
       for (const f of filesState.fileTree.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f))) {
         let d;
         try { d = JSON.parse(await api.readFile(pj.name, f)); } catch { continue; }
-        if (d.generatedFile === from) { d.generatedFile = to; changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1)); }
+        if (d.generatedFile === from && !api.following) { d.generatedFile = to; changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1)); }
       }
     }
     reopen = await closeTouched(new Set(changed.keys()), moved);

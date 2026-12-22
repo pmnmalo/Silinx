@@ -221,8 +221,20 @@ export function docProject(doc) {
   return { version: meta.get('version') ?? null, owner: String(meta.get('owner') ?? ''), project, fileTree };
 }
 
+/** A file's text before a transaction that changed it, or took it out of the document (read in its `afterTransaction`,
+ *  before Yjs collects what it deleted). */
+export function textBefore(tr, yt) {
+  let s = '';
+  for (let i = yt._start; i; i = i.right) {
+    if (!(i.content instanceof Y.ContentString) || i.id.clock >= (tr.beforeState.get(i.id.client) ?? 0)) continue;
+    if (!i.deleted || Y.isDeleted(tr.deleteSet, i.id)) s += i.content.str;
+  }
+  return s;
+}
+
 /** What each update received changes (the follower's page reloads it, as #2843's changes on disk): onChange({ changes:
- *  [{ path, kind: 'created' | 'changed' | 'deleted' }], project (its silinx.json changed), description (#5064: the one an
+ *  [{ path, kind: 'created' | 'changed' | 'deleted' }], renames (#9377: [from, to] of a file taken out and one put in
+ *  with its text in the same change; when there is one), project (its silinx.json changed), description (#5064: the one an
  *  editor proposed in it, its JSON text, when it did) }). inOrder (#4110: an
  *  asynchronous onChange, the owner's writes of an editor's changes): each call once the one before has ended, so an
  *  earlier change's write never finishes after a later one's. Returns the unwatch. */
@@ -246,7 +258,15 @@ export function watchDoc(doc, onChange, { inOrder = false } = {}) {
     const pj = tr.changed.has(project);
     // (#5064: the description an editor proposed in this change, under its own key: core/collab-files.js setDescription)
     const own = pj ? [...tr.changed.get(project)].filter(k => typeof k === 'string' && k.startsWith('edit:')).map(k => project.get(k)).filter(v => typeof v === 'string') : [];
-    if (list.length || pj) onChange({ changes: list, project: pj, ...(own.length ? { description: own.at(-1) } : {}) });
+    // (a Y.Map keeps the item of a key taken out, its content until it is collected)
+    const made = list.filter(c => c.kind === 'created'), renames = [];
+    for (const { path: from } of made.length ? list.filter(c => c.kind === 'deleted') : []) {
+      const yt = files._map.get(from)?.content?.type, text = yt instanceof Y.Text ? textBefore(tr, yt) : null;
+      const same = made.filter(c => !renames.some(r => r[1] === c.path) && docFile(doc, c.path) === text), name = from.split('/').at(-1);
+      const to = same.find(c => c.path.split('/').at(-1) === name) ?? same[0];
+      if (to) renames.push([from, to.path]);
+    }
+    if (list.length || pj) onChange({ changes: list, ...(renames.length ? { renames } : {}), project: pj, ...(own.length ? { description: own.at(-1) } : {}) });
   };
   doc.on('afterTransaction', fn);
   return () => doc.off('afterTransaction', fn);

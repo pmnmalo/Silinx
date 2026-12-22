@@ -13,7 +13,7 @@
 import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, FILE_MAX } from './collab-doc.js';
 import { liveDrawing } from './collab-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
-import { drawingModel } from './collab-model.js';
+import { drawingModel, putDrawing } from './collab-model.js';
 import { foldName } from './fold-name.js';
 
 const fail = m => new Error(m);
@@ -115,18 +115,62 @@ const fieldsOf = pj => { const { fileTree, ...rest } = pj || {}; return JSON.str
  *  changes that no drawing generates (`generated`), or a drawing of no structure yet (one just created, as text). */
 export const textEditable = (doc, path, generated = new Set()) => (editablePath(path) && !generated.has(path)) || (liveDrawing(path) && !drawingModel(doc, path));
 
+/** The HDL files the project's drawings generate (never an editor's to change: the drawing's). */
+export function generatedFiles(doc) {
+  const out = new Set();
+  for (const [path, yt] of doc.getMap('files')) {
+    if (!/\.json$/i.test(path)) continue;
+    try { const g = JSON.parse(yt.toString())?.generatedFile; if (typeof g === 'string') out.add(g); } catch { /* not a drawing */ }
+  }
+  return out;
+}
+
+// an editor's rename made on the owner's disk as the owner's own Rename (#9377): the file moved (its encoding kept, a
+// generated HDL's text its drawing's), what an editor changed in it before written, the drawings linked to it linked to
+// its new path (a drawing's structure, then its file from it)
+async function renameOnDisk(doc, [from, to], tree, store, { generated, gated }) {
+  await store.rename(from, to);
+  if (!generated.has(from)) { if (await store.text(to) !== gated) await store.write(to, gated); return; }
+  for (const path of tree) {
+    if (!/\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(path)) continue;
+    let d = null;
+    try { d = JSON.parse(await store.text(path)); } catch { continue; }
+    if (d?.generatedFile !== from) continue;
+    const live = liveDrawing(path) ? drawingModel(doc, path) : null;
+    if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
+    else await store.write(path, JSON.stringify({ ...d, generatedFile: to }, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(path) ? 2 : 1));
+  }
+}
+
 /** An editor's changes the owner received (core/collab-doc.js watchDoc's: { changes, project, description }), written to its disk:
  *  store { read() -> { json (its description), fileTree (its folder's files) }, write(path, text), remove(path),
- *  saveJson(json), untrust() (the project untrusted, said, once) }; opts { generated (its drawings' HDL files: never an
+ *  saveJson(json), untrust() (the project untrusted, said, once); where it has them, an editor's rename made as one,
+ *  #9377: rename(from, to), text(path), drawing(path) (a drawing's file written from its structure), alone(fn) (no
+ *  drawing written meanwhile) }; opts { wrote(path, text) (a file's text on the disk now, #9376), generated (its drawings' HDL files: never an
  *  editor's text to change), warn(text) }. A new or changed file through the import gate, the project untrusted before
  *  it is written; a file deleted (the caller's remove: into the .trash where there is one); the description as
  *  editorDescription takes it. Returns { written, removed, project (written), undone (paths: what was not taken, the
- *  caller publishes the project again from the disk), refused (the gate refused one) }. */
-export async function applyEdits(doc, { changes = [], project = false, description = null }, store, { generated = new Set(), warn = () => {} } = {}) {
+ *  caller publishes the project again from the disk), gone (when there are: paths changed that the disk no longer has: published again
+ *  too, core/collab-late.js putting the change where the file is now), refused (the gate refused one) }. */
+export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {} } = {}) {
   const out = { written: [], removed: [], project: false, undone: [], refused: false };
   let disk = await store.read();
   const onDisk = new Set(disk.fileTree || []);
   const deleted = new Set(changes.filter(x => x.kind === 'deleted').map(x => x.path)), kept = new Set();
+  // (a rename first, as one: a file of the disk, to a path it does not have, in no other spelling, #6240)
+  if (store.rename) for (const [from, to] of renames) {
+    const text = docFile(doc, to);
+    if (typeof text !== 'string' || !onDisk.has(from) || [...onDisk].some(f => foldName(f) === foldName(to))) continue;
+    try {
+      const gated = gateEdit(to, text);
+      await store.untrust();
+      await store.alone(() => renameOnDisk(doc, [from, to], [...onDisk].filter(f => f !== from), store, { generated, gated }));
+      wrote(to, gated);
+      out.written.push(to);
+      out.removed.push(from);
+    } catch (e) { warn(`${to}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; }
+    changes = changes.filter(c => c.path !== from && c.path !== to);
+  }
   // (a new file and a changed one first, the deleted ones after: a rename the gate refuses keeps its old file)
   for (const c of changes.filter(x => x.kind !== 'deleted')) {
     const text = docFile(doc, c.path);
@@ -139,13 +183,14 @@ export async function applyEdits(doc, { changes = [], project = false, descripti
     const ok = c.kind === 'created'
       ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && (docFile(doc, same) !== null || deleted.has(same))))
       : onDisk.has(c.path) && textEditable(doc, c.path, generated);
-    if (!ok) { out.undone.push(c.path); continue; }
+    if (!ok) { (c.kind === 'changed' && !onDisk.has(c.path) && textEditable(doc, c.path, generated) ? (out.gone ||= []) : out.undone).push(c.path); continue; }
     let gated;
     try { gated = gateEdit(path, text); } catch (e) { warn(`${c.path}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; continue; }
     try {
       await store.untrust();
       await store.write(path, gated);
       out.written.push(path);
+      wrote(path, gated);
       if (same) kept.add(same);
     } catch (e) { warn(`${c.path}: an editor's change not written: ${e.message}`); out.refused = true; }
   }
