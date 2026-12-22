@@ -62,6 +62,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // (an Arduino's watchdog's reset, #9393: core/bench-sim-avr.js)
   [/^([A-Za-z]\w*): the watchdog reset the program \(no wdr within (\d+) ms\): it starts again, the watchdog on at 16 ms until it clears WDRF and turns it off \(said once\)$/,
     '$1: o watchdog reiniciou o programa (nenhum wdr em $2 ms): começa de novo, com o watchdog ligado a 16 ms até limpar WDRF e o desligar (dito uma vez)'],
+  [/^([A-Za-z]\w*): the watchdog reset the program \(no wdr within (\d+) ms\): it starts again, the watchdog off and MCUSR 0, as the board's bootloader leaves them \(said once\)$/,
+    '$1: o watchdog reiniciou o programa (nenhum wdr em $2 ms): começa de novo, com o watchdog desligado e MCUSR a 0, como o bootloader da placa os deixa (dito uma vez)'],
   [/^([A-Za-z]\w*): no circuit: a \.circ\.json of the project$/, '$1: sem circuito: um .circ.json do projeto'],
   [/^([A-Za-z]\w*): its circuit (\S+) not read$/, '$1: o seu circuito $2 não lido'],
   [/^(\S+): an end unknown$/, '$1: um extremo desconhecido'],

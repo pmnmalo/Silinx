@@ -27,7 +27,7 @@ import { AvrSpi } from './bench-sim-avr-spi.js';
 import { AvrTwi } from './bench-sim-avr-twi.js';
 import { avrTimer } from './bench-sim-avr-timer.js';
 import { AvrSleep } from './bench-sim-avr-sleep.js';
-import { AvrWatchdog, RESET_CYCLES, watchdogCycles } from './bench-sim-avr-watchdog.js';
+import { AvrWatchdog, BOOT_CYCLES, RESET_CYCLES, watchdogCycles } from './bench-sim-avr-watchdog.js';
 import { mcuBoard } from './bench-doc.js';
 import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { ContractNode } from './bench-contract.js';
@@ -56,14 +56,15 @@ const level = (s) => (s === PinState.Low ? 0 : s === PinState.High || s === PinS
 
 export class AvrNode {
   /** board: a microcontroller's board (core/bench-doc.js MCU_BOARDS); firmware: { name, data } (a .hex's text, an
-   *  .elf's bytes) or { program } (the flash's words). A firmware in error: the node finished at once, its message
-   *  logged. */
-  constructor({ board = 'arduino-uno', firmware }) {
+   *  .elf's bytes) or { program } (the flash's words); bootloader: false for a chip on its own, which has none (#9393:
+   *  core/bench-sim-avr-watchdog.js). A firmware in error: the node finished at once, its message logged. */
+  constructor({ board = 'arduino-uno', firmware, bootloader = true }) {
     if (!lib && globalThis.SILINX_AVR8JS) bind(globalThis.SILINX_AVR8JS);
     if (!lib) throw new Error('avr8js is not loaded: await loadAvr8js() first');
     const b = mcuBoard(board);
     if (!b) throw new Error(`no microcontroller board '${board}'`);
     this.board = b;
+    this.bootloader = bootloader;
     this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
     this.onVar = null;
     this.onReg = null;   // (its registers' changes, a Simulate run's waves, #6651: watchRegs)
@@ -137,8 +138,8 @@ export class AvrNode {
   }
 
   /** The watchdog's reset (#9393), at its time-out's cycle: the I/O registers and the peripherals as at the start, so the
-   *  pins inputs; r0..r31, the SRAM and the EEPROM kept; the program from 0 once the reset's delay is over. Said once a
-   *  run: a program may reset for ever. */
+   *  pins inputs; r0..r31, the SRAM and the EEPROM kept; the program from 0 once the reset's delay, then the board's
+   *  bootloader, are over. Said once a run: a program may reset for ever. */
   reset() {
     const { cpu } = this, d = cpu.data, at = this.watchdog.expired, flags = d[MCUSR], ms = watchdogCycles(d[WDTCSR]) / (AVR_HZ / 1000);
     this.waves(at * CYCLE_PS);   // (what its USART, SPI and TWI sent before it)
@@ -151,13 +152,14 @@ export class AvrNode {
       const { port, bit } = avrPin(p);
       this.ports[port].setPin(bit, !!v);
     }
-    this.sleep.reset(at + RESET_CYCLES);
+    this.sleep.reset(at + RESET_CYCLES + (this.bootloader ? BOOT_CYCLES : 0));
     this.edge = at;
     for (const p of this.pins) this.pinChanged(p);
     this.edge = null;
     if (this.resetSaid) return;
     this.resetSaid = true;
-    this.log.push({ kind: 'warning', time: at * CYCLE_PS, text: `the watchdog reset the program (no wdr within ${ms} ms): it starts again, the watchdog on at 16 ms until it clears WDRF and turns it off (said once)` });
+    const then = this.bootloader ? 'the watchdog off and MCUSR 0, as the board\'s bootloader leaves them' : 'the watchdog on at 16 ms until it clears WDRF and turns it off';
+    this.log.push({ kind: 'warning', time: at * CYCLE_PS, text: `the watchdog reset the program (no wdr within ${ms} ms): it starts again, ${then} (said once)` });
   }
 
   get time() { return this.cpu.cycles * CYCLE_PS; }
@@ -413,9 +415,9 @@ export class AvrNode {
 
 /** What the AVR's engine (avr8js) models and what it does not (the node contract's fidelity notes, #5499). */
 export const AVR_FIDELITY = [
-  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2 (timer 1\'s input capture), sleep modes, watchdog (its interrupt, its reset), USART, SPI, TWI, ADC and EEPROM' },
+  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2 (timer 1\'s input capture), sleep modes, watchdog (its interrupt, its reset), USART, SPI, TWI, ADC and EEPROM; on a board, MCUSR and the watchdog as its bootloader (Optiboot) leaves them, both 0' },
   { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages (#9268), else A0..A5 at 0 V or VCC, their pins\' levels, a Nano\'s A6 and A7 at 0 V; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins' },
-  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the board\'s bootloader, which clears MCUSR and turns the watchdog off before the program starts; the analog comparator; timer 2\'s own crystal' },
+  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal' },
 ];
 
 /** An AVR node behind the node contract (core/bench-contract.js): `opts` AvrNode's ({ board, firmware }), its pins at
