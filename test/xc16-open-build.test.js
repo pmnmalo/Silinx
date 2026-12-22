@@ -150,5 +150,5 @@ test('#7813 the browser edition\'s worker, its package not kept and not download
   // entry of the Errors tab, web/js/bench-firmware-ui.js failedRun, #7946)
   assert.ok(fs.readFileSync(path.join(ROOT, 'web/js/xc16-browser.js'), 'utf8').includes('if (error) job.reject(new Error(error))'));
   const ui = fs.readFileSync(path.join(ROOT, 'web/js/bench-firmware-ui.js'), 'utf8');
-  assert.ok(ui.includes('R.log(`ERROR: ${id}: ${e.message}`, \'err\')') && ui.includes('failedRun(R, what, node.id, e)'));
+  assert.ok(ui.includes('R.log(`ERROR: ${id}: ${reason}`, \'err\'') && ui.includes('R.fail(e.message)') && ui.includes('failedRun(R, what, e)'));
 });

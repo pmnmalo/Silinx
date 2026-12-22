@@ -255,10 +255,11 @@ export function planLine(e) {
 export const planLines = plan => (plan.nodes.length ? ['Build plan (the FPGA nodes first, then the microcontrollers):', ...plan.nodes.map(e => `  ${planLine(e)}`)] : []);
 
 /** Which lines of a Build All's (or a device's Build's) are Silinx's own, said in the interface's language (#9265), the
- *  others a tool's output, as it wrote them: a function of each line in turn. The plan's, each device's (the plan names
- *  them), a memory report's, the count. */
-export function ownBuildLines() {
-  const ids = new Set();
+ *  others a tool's output, as it wrote them: a function of each line in turn. The plan's, each device's (`devices`: their
+ *  ids, a device's own Build's, #9463; the plan names its own), a drawing's unit its program does not call, a memory
+ *  report's, the count, the devices that failed (the job's error). */
+export function ownBuildLines(devices = []) {
+  const ids = new Set(devices);
   let block = null;
   return line => {
     if (/^Build plan \(/.test(line)) { block = 'plan'; return true; }
@@ -266,6 +267,6 @@ export function ownBuildLines() {
     const row = block && /^ {2}([^\s:][^:]*): /.exec(line);
     if (row) { if (block === 'plan') ids.add(row[1]); return true; }
     block = null;
-    return /^Build: \d/.test(line) || ids.has(/^(?:(?:ERROR|WARNING): )?([A-Za-z]\w*): /.exec(line)?.[1]);
+    return /^Build: \d/.test(line) || /^ERROR: the device\(s\) .+ failed$/.test(line) || /^\w+ \(\S+\): not built: /.test(line) || ids.has(/^(?:(?:ERROR|WARNING): )?([A-Za-z]\w*): /.exec(line)?.[1]);
   };
 }

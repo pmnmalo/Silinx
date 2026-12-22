@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
 import { ownBuildLines, planLine, planLines, systemBuildPlan, buildRecord } from '../core/bench-plan.js';
 import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
+import { buildPythonNode } from '../core/python-build.js';
+import { pinClashes, uncalledLine } from '../core/device-units.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
@@ -92,4 +94,50 @@ test('#9265 Build All\'s own lines, drawn in the interface\'s language, told fro
     'Build: 1 node(s) built (fpga), 1 failed (uno), 0 left as they were.'];
   const said = [...OURS, ...TOOLS, ...THEN];
   assert.deepEqual(said.filter(l => own(l)), [...OURS, ...THEN]);
+});
+
+test('#9463 a device\'s own Build: every line of its own in Portuguese, each kind of device', () => {
+  for (const [en, pt] of [
+    ['Started : "Build (uno)".', 'Iniciado : "Construir (uno)".'], ['Process "Build (uno)" completed successfully', 'Processo "Construir (uno)" concluído com sucesso'], ['Process "Build (uno)" failed', 'Processo "Construir (uno)" falhou'],
+    ['uno: its sketch uno/a.ino (2 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 1.0.0).',
+      'uno: o seu sketch uno/a.ino (2 ficheiro(s) de uno/) para arduino-uno, por avr-gcc do Silinx 7.3.0 (o toolchain do Arduino em WebAssembly, @silinx/avr-gcc 1.0.0).'],
+    ['pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by Silinx\'s XC16, -O1 (XC16\'s free licence: -O0 to -O2).',
+      'pic: o seu programa (2 ficheiro(s) C e assembly de pic/) para o PIC24FJ1024GB610 (Explorer 16/32), por XC16 do Silinx, -O1 (a licença gratuita do XC16: -O0 a -O2).'],
+    ['nuc: its program (3 C and assembly file(s) of nuc/) for the STM32F401RE (Nucleo-F401RE), by clang and lld in this browser.', 'nuc: o seu programa (3 ficheiro(s) C e assembly de nuc/) para o STM32F401RE (Nucleo-F401RE), por clang e lld neste navegador.'],
+    ['nuc: its program (3 C and assembly file(s) of nuc/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nuc/firmware/.',
+      'nuc: o seu programa (3 ficheiro(s) C e assembly de nuc/) para o STM32F401RE (Nucleo-F401RE), por arm-none-eabi-gcc 13.2 neste computador, em build/nodes/nuc/firmware/.'],
+    ['ERROR: uno: arduino-cli failed (exit code 1): no message', 'ERROR: uno: o arduino-cli falhou (código de saída 1): sem mensagem'], ['ERROR: pic: XC16 failed: ld: no memory', 'ERROR: pic: o XC16 falhou: ld: no memory'],
+    ['uno: arduino-cli made no a.ino.hex', 'uno: o arduino-cli não fez a.ino.hex'], ['ERROR: msp: the build failed: ld: no memory', 'ERROR: msp: a construção falhou: ld: no memory'],
+    ['uno: a module it lists is not made (1 error(s))', 'uno: um módulo da sua lista não foi feito (1 erro(s))'], ['uno: uno/a.asm has no instruction', 'uno: uno/a.asm não tem nenhuma instrução'],
+  ]) assert.equal(t(en), pt);
+});
+
+test('#9463 a Python device\'s Build, a micro:bit\'s, a drawing\'s pins and Library modules: the lines their own code makes', async () => {
+  const lines = [];
+  const pico = mcu('pico', 'pico'), read = (o) => async (f) => o[f] ?? '';
+  const build = async (node, files, check) => { const r = await buildPythonNode(node, Object.keys(files), read(files), check); lines.push(...r.lines, ...(r.error ? [r.error, `ERROR: ${node.id}: ${r.error}`] : [])); return r; };
+  assert.equal((await build(pico, { 'pico/main.py': 'x = 1\n' }, async () => [])).ok, true);
+  assert.equal((await build(pico, { 'pico/main.py': 'x = 1\n' }, async () => null)).warnings, 1);   // (no compiler here)
+  assert.equal((await build(pico, {}, async () => [])).ok, false);
+  const bad = await buildPythonNode(pico, ['pico/main.py'], async () => 'x = \n', async (text, file) => [{ severity: 'error', file, line: 1, col: 5, message: 'SyntaxError: invalid syntax' }]);
+  assert.equal(bad.errors, 1);
+  lines.push(bad.error);
+  await build({ ...mcu('mb', 'microbit-v2'), modules: ['lib/a.fsm.json', 'none'] }, { 'mb/main.py': '', 'lib/a.fsm.json': '{}' }, async () => []);
+  await build({ ...pico, id: 'cp', runtime: 'circuitpython', modules: ['lib/a.fsm.json'] }, { 'cp/code.py': '', 'lib/a.fsm.json': '{}' }, async () => []);
+  const unit = (module, port) => ({ module, code: `// Outputs: ${port} D3 D4.` });
+  const clashes = pinClashes('uno', [unit('lock', 'led'), unit('gate', 'y')]);
+  assert.equal(clashes.length, 1);
+  lines.push(...clashes.map((w) => `WARNING: ${w}`), uncalledLine({ module: 'lock', file: 'uno/lock.c' }, 'uno'));
+  const own = ownBuildLines(['pico', 'mb', 'cp', 'uno']);
+  for (const l of lines) { assert.ok(own(l) || /^Memory|^ {2}/.test(l), l); translated(l); }
+  assert.ok(lines.length >= 12, `${lines.length} lines`);
+});
+
+test('#9463 a device\'s own Build, with no plan: its lines told from the compiler\'s by its name', () => {
+  const said = ['uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'ERROR: uno/hello.asm:2: no instruction frob', 'main.c: In function \'main\':', 'lock (uno/lock.c): not built: uno\'s program calls neither lock_init() nor lock_tick()', 'ERROR: uno: x', 'ERROR: the device(s) uno failed'];
+  const own = ownBuildLines(['uno']);
+  assert.deepEqual(said.filter((l) => own(l)), [said[0], said[3], said[4], said[5]]);
+  assert.equal(t(said[5].slice(7)), 'o(s) dispositivo(s) uno falhou(aram)');
+  const none = ownBuildLines();
+  assert.equal(none(said[0]), false);
 });
