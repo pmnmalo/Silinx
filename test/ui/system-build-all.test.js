@@ -61,6 +61,14 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir Tudo'), [], { what: 'Portuguese' });
   assert.deepEqual((await procs(page)).slice(-4), ['Plano de Construção', 'Construir Tudo', 'Placas Ligadas', 'Programar Tudo']);
+  // (the console's lines too, those said before drawn again in it, #9265)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.startsWith('Plano de construção')), [], { what: 'the plan in Portuguese' });
+  all = await lines(page);
+  for (const l of ['Plano de construção (primeiro as FPGAs, depois os microcontroladores):', 'fpga: a construir (não construído).', 'fpga: construído, build/nodes/fpga/build/uart.bit.',
+    'uno: a construir (não construído).', 'uno: construído, uno/build/hello.hex.', 'Construção: 2 dispositivo(s) construído(s) (fpga, uno), 0 falhado(s), 0 deixado(s) como estava(m).',
+    '  fpga: atualizado; construído pelo toolchain do Silinx para build/nodes/fpga/build/uart.bit, programado por JTAG',
+    '  uno: atualizado; compilado pelo arduino-cli para uno/build/hello.hex, programado pelo avrdude (arduino-cli upload)']) assert.ok(all.includes(l), `${l}\n${all.join('\n')}`);
+  assert.deepEqual(all.filter((l) => /Build plan|node\(s\) built|: building \(/.test(l)), [], 'none left in English');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // the browser edition: the local server's, said
   await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });

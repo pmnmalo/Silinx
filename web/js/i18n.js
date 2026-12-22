@@ -649,7 +649,7 @@ export function onLanguageChange(fn) { langListeners.add(fn); return () => langL
  *  start, #5093; the circuit editor's, #6596, where it was), merged when they come, after every other module's patterns (the console's catch-alls, "Board
  *  Emulator: …", "… saved.", last); the page's texts and the console's lines drawn again then. Resolves once merged (the
  *  tests wait for it). */
-export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js')]).then(([e, c, circ, git, merge]) => {
+export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js'), import('./i18n-build.js')]).then(([e, c, circ, git, merge, build]) => {
   // (git's and Merge Contribution's, #7555: the later one first, each at its place counted from the front, the patterns
   // unshifted after it ahead of it; then the circuit's, counted from the end)
   const late = { git: [git.GIT_PT, git.GIT_PT_PATTERNS], merge: [merge.MERGE_PT, merge.MERGE_PT_PATTERNS] };
@@ -662,7 +662,7 @@ export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), i
   }
   for (const [k, v] of Object.entries(circ.CIRCUIT_PT)) if (!circuitBefore.has(k)) PT[k] = v;
   PT_PATTERNS.splice(PT_PATTERNS.length - circuitTail, 0, ...circ.CIRCUIT_PT_PATTERNS);
-  for (const [strings, patterns] of [[e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
+  for (const [strings, patterns] of [[build.BUILD_PT, build.BUILD_PT_PATTERNS], [e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
     for (const [k, v] of Object.entries(strings)) if (!(k in PT)) PT[k] = v;
     PT_PATTERNS.push(...patterns);
   }

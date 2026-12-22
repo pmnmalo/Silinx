@@ -39,7 +39,7 @@ const BUILD = [
   'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.',
   'Process "Build All" completed successfully',
 ];
-const own = (l) => /^(Started : |Build|  (fpga|uno): |fpga: |uno: |Process )/.test(l);
+const own = (l) => /^(Started : |Iniciado : |Build|Plano de construção|Construção: |  (fpga|uno): |fpga: |uno: |Process |Processo )/.test(l);
 // (the link inspector: each UART wire's bytes, the Uno's message and the FPGA's echo)
 const HELLO = 'Hello from Arduino!\r\n';
 const LINKS = (t) => ({ wires: [['serial_uno: uno.D1 → fpga.rx · 9600 8N1 · 21 B', HELLO], ['serial_fpga: fpga.tx → uno.D0 · 9600 8N1 · 21 B', HELLO]], status: `t = ${t} ms` });
@@ -57,7 +57,7 @@ uiTest('usability: bench: uart-avr built (Build All) and simulated (Simulate Ben
   let said;
   await s.act('Build All', {}, async () => { said = await b.buildAll('UsabAvrRun'); }, {
     lines: null, expect: async () => {
-      // (its own lines, in English or as the page translates them: #9265, not translated yet)
+      // (its own lines, in English or Portuguese, #9265)
       const want = await s.trs(BUILD);
       same(said.filter((l) => own(l) || want.includes(l)), want, 'Build All\'s lines');
       same(said.filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'Build All\'s warnings');
