@@ -125,6 +125,23 @@ test('a source faster than its baud: asked to stop, then to go on, nothing lost;
   assert.deepEqual(f.sim.log, [{ node: 'board', kind: 'warning', time: 0, text: 'it sends faster than 9600 baud: bytes lost' }]);
 });
 
+test('an outside that reads nothing: its lost bytes said once; its own time held at a stop, on again with the bench', async () => {
+  const calls = [], b = bench({ channel: { write: () => false, hold: on => calls.push(on) } });
+  b.pc.send(bytes('hello'));
+  await b.sim.runAsync(10 * MS);
+  assert.equal(b.node.engine.unread, 5);
+  assert.deepEqual(b.sim.log.map(m => [m.node, m.kind, m.text]), [['board', 'warning', 'it does not read what it is sent: bytes lost']]);
+  assert.deepEqual(calls, []);
+  b.node.engine.hold();
+  b.node.engine.hold();
+  assert.deepEqual(calls, [true]);
+  b.w.ms += 60000;
+  await b.sim.runAsync(20 * MS);
+  assert.deepEqual(calls, [true, false]);
+  assert.equal(b.node.engine.lag.lostMs, 0);
+  near(b.node.engine.lag.maxMs, 0);   // (the minute's stop not counted)
+});
+
 test('its outside gone: an error once, nothing more to it or from it, the bench on; disposed: its channel closed', async () => {
   let closed = 0;
   const b = bench({ channel: { close: () => { closed++; } } });

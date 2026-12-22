@@ -211,6 +211,30 @@ test('an image of the folder the user chose (config.json\'s qemu.images, never t
   await assert.rejects(saveConfig({ qemu: { images: '/' } }, { fromApi: true }), { status: 403 });
 });
 
+test('what takes its bytes throws: that QEMU ends, said, the server goes on', { skip: POSIX_ONLY }, async () => {
+  await fake('ok');
+  let n = 0;
+  const run = await start({ onBytes: () => { if (++n === 2) throw new Error('no room'); } });
+  await until(() => n === 1, 'its first bytes');
+  const { pid } = await started();
+  run.write([1]);
+  assert.deepEqual(await run.ended, { why: 'what it sent could not be taken: no room', asked: false });
+  assert.equal(alive(pid), false);
+  assert.equal(n, 2);
+});
+
+test('one that reads nothing: what is kept for it bounded, what is over it refused', { skip: POSIX_ONLY }, async () => {
+  await fake('unread');
+  const run = await start(), chunk = new Uint8Array(4096);
+  let kept = 0;
+  // (the system's own buffers fill first, then the 64 KiB kept here)
+  while (kept < 1 << 24 && run.write(chunk)) { kept += chunk.length; if (kept % (1 << 16) === 0) await new Promise(r => setTimeout(r, 1)); }
+  assert.ok(kept >= 1 << 16 && kept < 1 << 23, `${kept} bytes taken`);
+  assert.equal(run.write(chunk), false);
+  assert.equal(await run.status(), 'running');
+  await run.stop();
+});
+
 test('at most four at once', { skip: POSIX_ONLY }, async () => {
   await fake('ok');
   const runs = [];

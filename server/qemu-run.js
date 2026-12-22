@@ -29,6 +29,8 @@ const GUARD = fileURLToPath(new URL('./qemu-guard.js', import.meta.url));
 export const MAX_QEMUS = 4;
 // (a Unix socket's path at most, macOS's: 104 bytes with its end)
 const MAX_SOCKET_PATH = 103;
+// (the bytes kept for a UART whose program does not read them, at most: those over it are lost)
+const MAX_UNREAD = 1 << 16;
 let running = 0;
 
 const refuse = (text, status = 400) => new P.HttpError(status, text);
@@ -93,12 +95,18 @@ export async function startQemu({ project, machine, files = {}, onBytes = () => 
 async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
   const dir = await privateFolder(), serial = path.join(dir, 'uart');
   let child = null, uart = null, asked = false, why = null, stderr = '';
+  // (what its UART sends given on; a taker that throws ends this QEMU, said, never the server)
+  const take = d => {
+    try { onBytes(new Uint8Array(d)); } catch (e) { why ??= `what it sent could not be taken: ${e.message}`; uart.destroy(); kill(); }
+  };
+  // (the guard holds QEMU: its pipe closed, QEMU is killed)
+  const kill = () => child?.stdio[3].destroy();
   // (its UART's socket: QEMU connects to it, once; no other connection taken)
   const listener = net.createServer();
   listener.maxConnections = 1;
   const joined = new Promise((ok, fail) => {
     listener.on('error', fail);
-    listener.once('connection', s => { listener.close(); uart = s; s.on('error', () => { /* (its end is the process's) */ }); s.on('data', d => onBytes(new Uint8Array(d))); ok(); });
+    listener.once('connection', s => { listener.close(); uart = s; s.on('error', () => { /* (its end is the process's) */ }); s.on('data', take); ok(); });
   });
   joined.catch(() => { /* (said below) */ });
   const clean = async () => { listener.close(); uart?.destroy(); await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); };
@@ -108,8 +116,6 @@ async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
   } catch (e) { await clean(); throw e; }
   child.stderr.on('data', d => { stderr = (stderr + d).slice(-4000); });
   child.stdio[3].on('error', () => { /* (the guard gone: its end says it) */ });
-  // (the guard holds QEMU: its pipe closed, QEMU is killed)
-  const kill = () => child.stdio[3].destroy();
   const ended = new Promise(ok => {
     const end = async text => { await clean(); ok({ why: asked ? 'stopped' : why ?? text, asked }); };
     child.on('error', e => end(e.message));
@@ -119,8 +125,8 @@ async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
     });
   });
   const qmp = new Qmp(child.stdout, child.stdin, { timeoutMs: startMs, onEvent: ({ event, data }) => {
-    if (event === 'SHUTDOWN') why = data.guest ? 'the machine shut down' : 'QEMU was shut down';
-    if (event === 'GUEST_PANICKED') why = 'its program crashed (a kernel panic)';
+    if (event === 'SHUTDOWN') why ??= data.guest ? 'the machine shut down' : 'QEMU was shut down';
+    if (event === 'GUEST_PANICKED') why ??= 'its program crashed (a kernel panic)';
   } });
   // (its end before it runs: why, whichever is seen first, its pipes' or its own)
   const orEnd = async p => {
@@ -133,8 +139,15 @@ async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
   await orEnd(qmp.execute('cont'));
   return {
     machine, version: found.version, path: found.path, ended,
-    /** Bytes to its UART (none once it ended). */
-    write(bytes) { if (uart && !uart.destroyed) uart.write(Uint8Array.from(bytes)); },
+    /** Bytes to its UART (none once it ended): false when they are lost, its program not reading those before them. */
+    write(bytes) {
+      if (uart.destroyed) return true;
+      if (uart.writableLength + bytes.length > MAX_UNREAD) return false;
+      uart.write(Uint8Array.from(bytes));
+      return true;
+    },
+    /** What its UART sends taken (true) or left in it (false: its program waits, as on a real UART that is full). */
+    flow(on) { if (on) uart.resume(); else uart.pause(); },
     /** Its state, as QMP says it: 'running', 'paused', 'shutdown'… */
     async status() { return (await qmp.execute('query-status')).status; },
     pause: async () => { await qmp.execute('stop'); },

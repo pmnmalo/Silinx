@@ -3,7 +3,8 @@
 // `node fake-qemu.mjs <mode> <version text> <log> …QEMU's arguments`: the arguments and its process id written to the log.
 // mode: 'ok'; 'exit' (an error said, then its end at once); 'hang' (nothing ever said); 'mute' (no serial port joined);
 // 'garbage' (no QMP); 'deaf' (quit never answered); 'crash' (its end two bytes after its start); 'off' (the machine
-// shuts itself down at the first byte).
+// shuts itself down at the first byte); 'flood' (its serial port sent to without end, as fast as it is taken, the bytes
+// written so far in the file <log>.sent); 'unread' (its serial port never read).
 import fs from 'node:fs';
 import net from 'node:net';
 
@@ -19,8 +20,15 @@ if (mode !== 'hang' && mode !== 'exit' && mode !== 'garbage') {
   const path = /path=((?:[^,]|,,)*)/.exec(args.find(a => a.startsWith('socket,id=uart')))[1].replaceAll(',,', ',');
   const uart = mode === 'mute' ? null : net.connect(path);
   uart?.on('error', () => {});
+  let sent = 0;
+  const flood = () => {
+    while (uart.write('x'.repeat(4096))) sent += 4096;
+    sent += 4096;
+    fs.writeFileSync(`${log}.sent`, String(sent));
+    uart.once('drain', () => setImmediate(flood));
+  };
   let state = 'prelaunch', ready = false, text = '', got = 0;
-  uart?.on('data', d => {
+  if (mode !== 'unread') uart?.on('data', d => {
     got += d.length;
     if (mode === 'crash' && got >= 2) { process.stderr.write('qemu: internal error\n'); process.exit(3); }
     if (mode === 'off') { say({ event: 'SHUTDOWN', data: { guest: true, reason: 'guest-shutdown' }, timestamp: { seconds: 0, microseconds: 0 } }); setTimeout(() => process.exit(0), 20); return; }
@@ -28,7 +36,7 @@ if (mode !== 'hang' && mode !== 'exit' && mode !== 'garbage') {
   });
   const answers = {
     qmp_capabilities() { ready = true; return {}; },
-    cont() { if (state === 'prelaunch') uart?.write('boot\n'); state = 'running'; return {}; },
+    cont() { if (state === 'prelaunch') { uart?.write('boot\n'); if (mode === 'flood') flood(); } state = 'running'; return {}; },
     stop() { state = 'paused'; return {}; },
     'query-status': () => ({ running: state === 'running', status: state }),
     quit() { setTimeout(() => process.exit(0), 5); return {}; },
