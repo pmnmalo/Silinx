@@ -12,7 +12,7 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import * as P from './projects.js';
-import { toolError, readProject, diagLine, STR, PROJECT } from './mcp-util.js';
+import { toolError, readProject, diagLine, STR, PROJECT, writeWhole } from './mcp-util.js';
 import { noDevice, devicesOnBench } from '../core/project-devices.js';
 import { findBoard } from '../core/devices.js';
 import { mcuBoard } from '../core/bench-doc.js';
@@ -224,7 +224,7 @@ export const TRANSFER_TOOLS = [
   },
   {
     name: 'import_source', title: 'Import Source (Add Copy of Source)',
-    description: 'Copy files of the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER) into a project, as Import Source / Add Copy of Source does (Import Test Bench: association sim): HDL, HLS C, memory files (.mem, .hex) and drawings (.json, HDL made) to src/ (sim/ with sim), a constraints file of the device\'s family to constraints/ (the project\'s when it has none). The device\'s files only. Each through the import gate (one refused is not copied: a warning); a drawing named with a VHDL or Verilog reserved word is refused; an existing file is replaced only with replace.',
+    description: 'Copy files of the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER) into a project, as Import Source / Add Copy of Source does (Import Test Bench: association sim): HDL, HLS C, memory files (.mem, .hex) and drawings (.json, HDL made) to src/ (sim/ with sim), a constraints file of the device\'s family to constraints/ (the project\'s when it has none). The device\'s files only. Each through the import gate (one refused is not copied: a warning); a drawing named with a VHDL or Verilog reserved word is refused; an existing file is replaced only with replace, once read (read_file).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       files: { type: 'array', items: { type: 'string' }, description: 'The files to copy, in the exchange folder: names, paths in it, or absolute paths inside it.' },
@@ -271,7 +271,9 @@ export const TRANSFER_TOOLS = [
           refused.push({ path: c.path, message });
           continue;
         }
-        try { await P.writeFile(name, c.path, c.text); } catch (e) { throw toolError(e.message); }
+        // (one the project has, changed since the assistant last read or wrote it, or never read: not replaced, #9426)
+        const { refusal } = await writeWhole(name, c.path, c.text);
+        if (refusal) { lines.push(`WARNING: ${refusal}`); refused.push({ path: c.path, message: refusal }); continue; }
         if (!written.includes(c.path)) written.push(c.path);
       }
       if (!written.length) return { text: [...lines, 'No source file added.'].join('\n'), data: { project: name, added: [], refused, constraints: null }, isError: true, untrusted: 'the names of the files copied' };

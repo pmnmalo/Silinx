@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 
 let tmp;
@@ -36,7 +37,7 @@ test('write_file of a drawing: its HDL file made again; with errors, stale, and 
   assert.equal((await ok('write_file', { project: 't', path: 'basys2/src/traffic.fsm.json', text: read('t', 'basys2/src/traffic.fsm.json') })).text, 'Wrote basys2/src/traffic.fsm.json (3206 characters).');
   const tt = JSON.parse(read('t', 'basys2/src/lamps.bool.json'));
   tt.table.car_g = `10${tt.table.car_g.slice(2)}`;
-  const w = await ok('write_file', { project: 't', path: 'basys2/src/lamps.bool.json', text: JSON.stringify(tt, null, 2) });
+  const w = await rewrite(ok, { project: 't', path: 'basys2/src/lamps.bool.json', text: JSON.stringify(tt, null, 2) });
   assert.equal(w.text, `Wrote basys2/src/lamps.bool.json (${JSON.stringify(tt, null, 2).length} characters).\nbasys2/src/lamps.vhd updated from basys2/src/lamps.bool.json`);
   assert.deepEqual(w.data.hdl, { file: 'basys2/src/lamps.vhd', written: true, removed: null, stale: null });
   assert.equal((await ok('check_syntax', { project: 't' })).text, 'Process "Check Syntax" of <top> completed successfully (43 signals, 32 processes).');
@@ -63,7 +64,7 @@ test('#3286 write_file of a state diagram with a transition\'s bend and a self-l
   await ok('new_project_from_example', { name: 'f', example: 'traffic-fpga' });
   const fsm = JSON.parse(read('f', 'basys2/src/traffic.fsm.json'));
   fsm.transitions.push({ id: 't9', from: 's2', to: 's2', cond: '!done', outputs: {} });   // (waiting in CARS_YELLOW)
-  await ok('write_file', { project: 'f', path: 'basys2/src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
+  await rewrite(ok, { project: 'f', path: 'basys2/src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
   const hdl = read('f', 'basys2/src/traffic.vhd');
   fsm.transitions.find(t => t.id === 't2').bend = -45;
   fsm.transitions.find(t => t.id === 't9').angle = 90;
@@ -85,7 +86,7 @@ test('#3763 write_file of a state diagram with a new transition and its conditio
   const fsm = JSON.parse(read('nt', 'basys2/src/traffic.fsm.json'));
   fsm.transitions.push({ id: 't9', from: 's2', to: 's1', cond: 'night && !done', outputs: {} });   // (CARS_YELLOW back to CARS at night)
   const text = JSON.stringify(fsm, null, 2);
-  assert.equal((await ok('write_file', { project: 'nt', path: 'basys2/src/traffic.fsm.json', text })).text, `Wrote basys2/src/traffic.fsm.json (${text.length} characters).\nbasys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json`);
+  assert.equal((await rewrite(ok, { project: 'nt', path: 'basys2/src/traffic.fsm.json', text })).text, `Wrote basys2/src/traffic.fsm.json (${text.length} characters).\nbasys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json`);
   assert.deepEqual(JSON.parse(read('nt', 'basys2/src/traffic.fsm.json')).transitions.at(-1), { id: 't9', from: 's2', to: 's1', cond: 'night && !done', outputs: {} });
   const vhd = read('nt', 'basys2/src/traffic.vhd');
   assert.match(vhd, /elsif \(night = '1'\) and \(done = '0'\) then\n +state_next <= S_CARS;/);
@@ -106,7 +107,7 @@ test('#2924 write_file of a truth table with its Karnaugh maps\' order: kept, it
   const tt = JSON.parse(read('k', 'basys2/src/lamps.bool.json'));
   assert.equal('kmapOrder' in tt, false, 'by columns, then rows: the default, not written');
   const text = JSON.stringify({ ...tt, kmapOrder: 'rows' }, null, 2);
-  const w = await ok('write_file', { project: 'k', path: 'basys2/src/lamps.bool.json', text });
+  const w = await rewrite(ok, { project: 'k', path: 'basys2/src/lamps.bool.json', text });
   assert.equal(w.text, `Wrote basys2/src/lamps.bool.json (${text.length} characters).`);
   assert.deepEqual([JSON.parse(read('k', 'basys2/src/lamps.bool.json')).kmapOrder, read('k', 'basys2/src/lamps.vhd')], ['rows', hdl]);
   assert.match((await ok('check_syntax', { project: 'k' })).text, /completed successfully(?! with)/);

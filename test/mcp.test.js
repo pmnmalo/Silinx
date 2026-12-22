@@ -220,6 +220,7 @@ test('simulate: the test bench\'s signals, their last changes, its messages; a d
   assert.ok(sw.structuredContent.log.length > 0, sw.content[0].text);
   assert.equal(sw.structuredContent.failed, false, sw.content[0].text);
   // does not compile: no simulation, the errors
+  await srv.call('read_file', { project: 'Stopwatch', path: 'basys2/src/stopwatch.vhd' });   // (read before it is replaced, #9426)
   await srv.call('write_file', { project: 'Stopwatch', path: 'basys2/src/stopwatch.vhd', text: 'entity broken is end' });   // (its device's folder, #7925)
   const no = await srv.call('simulate', { project: 'Stopwatch' });
   assert.equal(no.isError, true);

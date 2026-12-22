@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled, noteN, NOTE as noteOf } from './mcp-label.js';
 import { escRegExp } from '../core/escape.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 let tmp, ws, bare;
 const G = await import('../server/git.js');
@@ -243,7 +244,7 @@ test('#6982 a project the MCP cloned: pushed by the MCP only to a repository of 
   const own = path.join(tmp, 'lab9.git'), other = path.join(tmp, 'Other7.git');
   for (const b of [own, other]) { fs.mkdirSync(b); sh(b, 'init', '--quiet', '--bare'); }
   sh(path.join(tmp, 'seed'), 'push', '--quiet', own, 'HEAD:main');
-  const commit = async name => { await ok('write_file', { project: name, path: 'basys2/src/x.v', text: `module x; // ${Date.now()}\nendmodule\n` }); await ok('git', { action: 'commit', project: name, message: 'x' }); };
+  const commit = async (name, write = args => ok('write_file', args)) => { await write({ project: name, path: 'basys2/src/x.v', text: `module x; // ${Date.now()}\nendmodule\n` }); await ok('git', { action: 'commit', project: name, message: 'x' }); };
   const refused = (name, from, reaches = null) => `'${name}' was cloned by the MCP server from ${from}${reaches ? `; its push now reaches ${reaches}` : ''}: the MCP pushes such a project only to a repository of mcp.remotes in config.json; add "${reaches || from}" to mcp.remotes to let the MCP push this clone, or push it from the interface (File ▸ Git ▸ Push)`;
   try {
     await ok('git', { action: 'clone', url: own, name: 'lab9' });
@@ -269,7 +270,7 @@ test('#6982 a project the MCP cloned: pushed by the MCP only to a repository of 
     await renameProjectChecked('lab9', 'lab9b');
     await fails('git', { action: 'push', project: 'lab9b' }, refused('lab9b', 'local/lab9'));
     // (the interface's Push: the user's, unchanged)
-    await commit('lab9b');
+    await commit('lab9b', args => rewrite(ok, args));   // (renamed by the interface: read again)
     assert.equal((await G.gitPush('lab9b')).pushed, true);
     // (deleted, then cloned again by the interface: no clone of the MCP's)
     const { deleteProjectChecked } = await import('../server/project-delete.js');

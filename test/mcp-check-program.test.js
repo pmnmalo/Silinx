@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-check-program-'); });
@@ -49,7 +50,7 @@ for (const [ex, node, files, checker] of FAMILIES) {
 
 test('#8605 a program\'s error and warning said, the check failed; its other sources checked too', async () => {
   await ok('new_project_from_example', { name: 'pic', example: 'blinky-pic24' });
-  await ok('write_file', { project: 'pic', path: 'pic/blinky.c', text: '#include <dsp.h>\nint main(void) { while (1) { }\n' });
+  await rewrite(ok, { project: 'pic', path: 'pic/blinky.c', text: '#include <dsp.h>\nint main(void) { while (1) { }\n' });
   const r = await ok('check_syntax', { project: 'pic' });
   assert.deepEqual(r.text.split('\n'), ['Analyzing XC16 C file "pic/blinky.c"',
     'WARNING:SilinxC - "pic/blinky.c" Line 1: the header \'dsp.h\' is not one of XC16\'s that Silinx knows: Build says whether XC16 has it',

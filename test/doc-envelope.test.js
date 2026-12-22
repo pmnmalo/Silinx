@@ -25,6 +25,7 @@ import { browserStore, folderStore, projectOps } from '../web/js/project-store.j
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv, ROOT } from './server-helpers.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 
 let tmp, P, V, handle;
@@ -199,7 +200,7 @@ test('#5906 the MCP: project_info says the documents\' formats (newer, older, th
     { path: 'xc3s250e/src/old.sch.json', state: 'older', message: 'old.sch.json is in an older format (4; this Silinx writes 7): it is read in the new one and written so on its next save, a version of the project kept first' },
   ]);
   assert.match(r.text, /\n {2}m\.fsm\.json was saved by a newer Silinx \(its format 2; this one reads up to 1\): opened read-only.*\n {2}old\.sch\.json is in an older format \(4; this Silinx writes 7\)/s);
-  const w = await call('write_file', { project: 'Info', path: 'xc3s250e/src/m.fsm.json', text: JSON.stringify(newFsm('m')) });
+  const w = await rewrite(call, { project: 'Info', path: 'xc3s250e/src/m.fsm.json', text: JSON.stringify(newFsm('m')) });
   assert.equal(w.isError, true);
   assert.match(w.text, /'xc3s250e\/src\/m\.fsm\.json' was saved by a newer Silinx \(its format 2; this one writes 1\): not written in the older format, which would lose what that Silinx added: update Silinx to change it/);
 });

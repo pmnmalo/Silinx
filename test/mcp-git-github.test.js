@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { fakeGitHub } from './fake-github.mjs';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 const GH = await import('../server/git-github.js');
 const { handle } = await import('../server/mcp.js');
@@ -54,7 +55,7 @@ test('git_clone, git_status, git_commit (pushed at once), git_push, git_pull and
   assert.deepEqual(fs.readdirSync(ws), ['lab1']);
   assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: pmalo/lab1); no change since the last commit.');
   const counter = fs.readFileSync(path.join(BLINKY, 'src', 'counter.v'), 'utf8');
-  await ok('write_file', { project: 'lab1', path: 'src/counter.v', text: `${counter}// changed\n` });
+  await rewrite(ok, { project: 'lab1', path: 'src/counter.v', text: `${counter}// changed\n` });
   assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: pmalo/lab1); 1 change(s):\n  src/counter.v (changed)');
   const before = gh.head('pmalo/lab1');
   const m = await ok('git', { action: 'commit', project: 'lab1', message: 'Counter changed' });
@@ -68,7 +69,7 @@ test('git_clone, git_status, git_commit (pushed at once), git_push, git_pull and
   assert.equal((await ok('git', { action: 'pull', project: 'lab1' })).text, 'Pulled into main: 1 file(s) changed.\n  src/sevenseg.v');
   assert.equal(fs.readFileSync(path.join(ws, 'lab1', 'src', 'sevenseg.v'), 'utf8'), '// theirs\n');
   gh.commitFiles('pmalo/lab1', { 'src/sevenseg.v': '// theirs again\n' }, { message: 'Theirs again', author: 'teammate' });
-  await ok('write_file', { project: 'lab1', path: 'src/sevenseg.v', text: '// mine\n' });
+  await rewrite(ok, { project: 'lab1', path: 'src/sevenseg.v', text: '// mine\n' });
   await fails('git', { action: 'commit', project: 'lab1', message: 'Mine' }, 'git push: rejected by GitHub (fetch first)\nHint: GitHub has commits that this project does not: Pull first, then Push again.');
   await fails('git', { action: 'pull', project: 'lab1' }, 'git pull: a conflict in src/sevenseg.v: nothing was pulled, the project\'s files are as they were\n  src/sevenseg.v: h1 (line 1): mine "// mine", theirs "// theirs again"\nHint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again.');
   const log = await ok('git', { action: 'log', project: 'lab1' });
@@ -143,7 +144,7 @@ test('#4213 git_branch, git_switch, git_merge through GitHub\'s API: a branch ma
   assert.equal((await ok('git', { action: 'branch', project: 'lab2', branch: 'ana' })).text, 'Branch ana made from main: the project is on it now, on GitHub too.');
   await fails('git', { action: 'branch', project: 'lab2', branch: 'ana' }, 'a branch \'ana\' already exists\nHint: Choose another name, or Switch Branch… to it.');
   const counter = fs.readFileSync(path.join(BLINKY, 'src', 'counter.v'), 'utf8');
-  await ok('write_file', { project: 'lab2', path: 'src/counter.v', text: `// Ana\n${counter}` });
+  await rewrite(ok, { project: 'lab2', path: 'src/counter.v', text: `// Ana\n${counter}` });
   await ok('git', { action: 'commit', project: 'lab2', message: 'Ana' });
   gh.repos.get('pmalo/lab2').refs.set('rui', gh.head('pmalo/lab2', 'main'));
   gh.commitFiles('pmalo/lab2', { 'src/counter.v': `${counter}// Rui\n` }, { branch: 'rui', message: 'Rui' });

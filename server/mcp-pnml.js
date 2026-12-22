@@ -7,7 +7,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { actionTool } from './mcp-actions.js';
-import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
+import { toolError, readProject, STR, PROJECT, projectText, writeWhole } from './mcp-util.js';
 import { exchangePath, writeExchange } from './mcp-transfer.js';
 
 // (a PNML file's most bytes: the import gate's limit for one file decides; this only stops a huge read)
@@ -45,7 +45,7 @@ const ACTIONS = {
   },
   import: {
     name: 'pnml_import', title: 'Import a PNML net into a Petri net',
-    description: 'Replace a Petri net (.pn.json) by a PNML net of the exchange folder, as its editor\'s ⋮ ▸ PNML ⇧ does: through the import gate; its name, language and generated file kept; a version kept first. Its HDL made again.',
+    description: 'Replace a Petri net (.pn.json) by a PNML net of the exchange folder, as its editor\'s ⋮ ▸ PNML ⇧ does: through the import gate; its name, language and generated file kept; a version kept first; the net read (read_file) as it is now. Its HDL made again.',
     inputSchema: { type: 'object', properties: { project: PROJECT, path: PN, file: STR('The .pnml or .xml to read in the exchange folder.') }, required: ['project', 'path', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, path: rel, file }) {
@@ -59,7 +59,9 @@ const ACTIONS = {
       const { pnmlNet } = await import('../core/petri-pnml.js');
       let net;
       try { net = pnmlNet(path.basename(full), new Uint8Array(await fsp.readFile(full)), m); } catch (e) { throw toolError(e.message); }
-      await P.writeFile(name, rel, JSON.stringify(net, null, 2));
+      // (a net changed since the assistant last read or wrote it, or never read, not replaced, #9426)
+      const { refusal } = await writeWhole(name, rel, JSON.stringify(net, null, 2));
+      if (refusal) throw toolError(refusal);
       const { syncDrawing } = await import('./drawing-sync.js');
       const sync = await syncDrawing(P, name, rel);
       return { text: [`${rel} replaced by the PNML net of ${path.basename(full)}: ${counts(net)}`, ...(sync?.messages || [])].join('\n'),

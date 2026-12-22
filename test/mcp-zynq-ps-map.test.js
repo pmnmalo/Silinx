@@ -10,6 +10,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { psMapError, psMapProblems, psMapSummary, psTopName } from '../core/zynq-ps-map.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-zynq-ps-map-'); });
@@ -75,7 +76,7 @@ test('#4688 #6477 a Zynq board\'s psMap set and removed on its part (edit_circui
   assert.match(c.text, /its PL built as counter_zynq: the PS7, its M_AXI_GP0 on the registers of zybo\/cnt_regs\.regs\.json, and counter/);
   assert.deepEqual(c.data.errors.filter((x) => /register map/.test(x.message)), []);
   // (the map on SPI: the check says it; deleted: missing)
-  await ok('write_file', { project: 'm', path: 'zybo/cnt_regs.regs.json', text: JSON.stringify({ ...MAP, bus: 'spi', registers: MAP.registers.map((r, i) => ({ ...r, addr: i })) }) });
+  await rewrite(ok, { project: 'm', path: 'zybo/cnt_regs.regs.json', text: JSON.stringify({ ...MAP, bus: 'spi', registers: MAP.registers.map((r, i) => ({ ...r, addr: i })) }) });
   assert.deepEqual((await ok('check_drawing', { project: 'm', file: BENCH })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => [x.message, x.item]),
     [['zybo: its PS–PL register map zybo/cnt_regs.regs.json is on SPI, not AXI4-Lite', 'zybo']]);
   await ok('delete_file', { project: 'm', path: 'zybo/cnt_regs.regs.json' });
@@ -102,7 +103,7 @@ for (const lang of ['vhdl', 'verilog']) {
 
 test('#4688 a Zynq node whose module does not meet its map: its Implement refused, the port said', { timeout: 600000 }, async () => {
   await project('bad', 'vhdl', { psMap: 'zybo/cnt_regs.regs.json' });
-  await ok('write_file', { project: 'bad', path: 'zybo/cnt_regs.regs.json', text: JSON.stringify({ ...MAP, registers: [...MAP.registers, { name: 'limit', addr: 12, width: 8, access: 'rw', reset: 0 }] }) });
+  await rewrite(ok, { project: 'bad', path: 'zybo/cnt_regs.regs.json', text: JSON.stringify({ ...MAP, registers: [...MAP.registers, { name: 'limit', addr: 12, width: 8, access: 'rw', reset: 0 }] }) });
   const r = await call('run_process', { project: 'bad', process: 'synthesize', node: 'zybo' });
   assert.equal(r.isError, true);
   assert.match(r.text, /zybo: the module counter has no port limit for the register map cnt_regs's limit/);

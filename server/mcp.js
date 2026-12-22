@@ -55,6 +55,7 @@ import { VERSION_TOOLS, versionBeforeTool } from './mcp-versions.js';
 import { checkBeforeTool, DRAWING_TARGET_TOOLS } from './mcp-drawing-check.js';
 import { startAutoVersions } from './versions.js';
 import * as P from './projects.js';
+import { asOwn } from './mcp-known.js';
 import { FIND_TOOLS } from './mcp-find.js';
 import { QUICKFIX_TOOLS } from './mcp-quickfix.js';
 import { LINK_TOOLS } from './mcp-link.js';
@@ -139,8 +140,11 @@ export async function handle(msg, state = { sets: allSets() }, { signal, notify 
         // (a version of the project kept before a tool that replaces or removes its files, #5740)
         const kept = await versionBeforeTool(tool.name, args);
         // (a flow's: the drawings' HDL files checked against their drawings first, the drawing winning, #5872)
-        const checked = await checkBeforeTool(tool.name, args);
-        const r = await inPartsScope(() => tool.run(args, { signal, progress: progressOf(msg, notify, name), sets: state.sets }));
+        // (what the call writes is the assistant's own, #9426: server/mcp-known.js)
+        const { checked, r } = await asOwn(!OTHERS_TEXT.has(label), async () => ({
+          checked: await checkBeforeTool(tool.name, args),
+          r: await inPartsScope(() => tool.run(args, { signal, progress: progressOf(msg, notify, name), sets: state.sets })),
+        }));
         // (tool_sets changed the list: the client told, #5520)
         if (r.listChanged) notify?.({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
         r.text = name([...called.warnings, ...aliased.warnings, ...(kept ? [kept] : []), ...checked, r.text].join('\n'));
@@ -160,6 +164,9 @@ export async function handle(msg, state = { sets: allSets() }, { signal, notify 
     default: return fail(-32601, `method not found: ${msg.method}`);
   }
 }
+
+// the tools that bring others' text into a project: what they write is not known to the assistant until it reads it (#9426)
+const OTHERS_TEXT = new Set(['git', 'contribution', 'versions', 'share_project', 'follow_project']);
 
 // the tools' old names, now a family's actions (#5520)
 const OLD_NAMES = oldNames(TOOLS);

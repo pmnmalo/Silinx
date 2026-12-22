@@ -5,6 +5,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { wrote, moved, removed as gone } from './mcp-known.js';   // (what the MCP's assistant knows of them, #9426)
 
 const KEEP = 5 * 60_000;
 const written = new Map();   // key -> { hash, at }: a file written (its text's hash)
@@ -19,6 +20,10 @@ function prune(now) {
 
 /** A file this process writes (before it is renamed in: the watcher never sees it first). */
 export function noteWritten(full, data) {
+  wrote(full, data);
+  record(full, data);
+}
+function record(full, data) {
   const now = Date.now(), key = keyOf(full);
   prune(now);
   written.set(key, { hash: hashOf(data), at: now });
@@ -27,6 +32,10 @@ export function noteWritten(full, data) {
 
 /** A file or a folder this process removes or moves away (everything below a folder). */
 export function noteRemoved(full) {
+  gone(full);
+  forget(full);
+}
+function forget(full) {
   const now = Date.now(), key = keyOf(full);
   prune(now);
   removed.set(key, now);
@@ -43,8 +52,9 @@ export async function noteMoving(src, dst) {
     else if (st?.isDirectory()) for (const e of await fs.readdir(from)) await read(path.join(from, e), path.join(to, e));
   };
   await read(src, dst);
-  noteRemoved(src);   // (first: a rename of its case only is one path on a case-insensitive file system)
-  for (const [to, data] of files) noteWritten(to, data);
+  moved(src, dst);
+  forget(src);   // (first: a rename of its case only is one path on a case-insensitive file system)
+  for (const [to, data] of files) record(to, data);
 }
 
 /** Whether the change `kind` ('created' | 'changed' | 'deleted') of the file `full` is this process's own: what it

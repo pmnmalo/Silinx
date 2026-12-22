@@ -45,9 +45,11 @@ export function ownTexts() {
   return { note: (name, path, r) => { if (r?.tag) tags.set(key(name, path), r.tag); return r; }, of: (name, path) => tags.get(key(name, path)) ?? null };
 }
 
+/** The tag of no file: a write of a new one only (ifMatch). */
+export const NO_FILE = 'none';
 /** Why `path` may not be written: its text now (`current`, null: none) is not the one the writer read (`ifMatch`, its
  *  tag), else null (no precondition, or the same). One message for the local server, the browser edition and the MCP. */
 export function changedMeanwhile(path, current, ifMatch) {
-  if (!ifMatch || textTag(current) === ifMatch) return null;
+  if (!ifMatch || (textTag(current) ?? NO_FILE) === ifMatch) return null;
   return `'${path}' was changed meanwhile (by another window, tab or tool): not written over; reopen it to see that change, or save again to keep yours`;
 }

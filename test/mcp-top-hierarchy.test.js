@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-top-hierarchy-'); });
@@ -51,7 +52,7 @@ test('blinky with a broken module inside its hierarchy: synthesis and simulation
   await ok('new_project_from_example', { name: 'inside', example: 'blinky-fpga' });
   await ok('write_file', { project: 'inside', path: 'basys2/src/broken.vhd', text: BROKEN });
   const knight = fs.readFileSync(path.join(P.projectDir('inside'), 'basys2/src/knight.vhd'), 'utf8');
-  await ok('write_file', { project: 'inside', path: 'basys2/src/knight.vhd', text: knight.replace(/end\s+(architecture\s+)?\w*\s*;\s*$/i, 'x <= ;\n$&') });
+  await rewrite(ok, { project: 'inside', path: 'basys2/src/knight.vhd', text: knight.replace(/end\s+(architecture\s+)?\w*\s*;\s*$/i, 'x <= ;\n$&') });
   const run = await call('run_process', { project: 'inside', process: 'synthesize', toolchain: 'silinx' });
   assert.equal(run.isError, true, run.text);
   assert.deepEqual(run.data.warnings, [`WARNING: ${LEFT_OUT}`]);

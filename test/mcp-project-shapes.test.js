@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
+import { rewrite } from './mcp-rewrite-helper.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-project-shapes-'); });
@@ -51,7 +52,7 @@ test('#7925 regression: project_info and list_projects by what the bench holds, 
   // none of its own; before, its profile said it had no board and its default device)
   await ok('new_project', { name: 'Drawn', start: 'circuit' });
   const parts = [{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }];
-  await ok('write_file', { project: 'Drawn', path: 'bench.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] }) });
+  await rewrite(ok, { project: 'Drawn', path: 'bench.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] }) });
   const two = await ok('project_info', { project: 'Drawn' });
   // (format 6, #7925: a multi-device project, what its bench holds; its tree's top its bench, #6633)
   assert.deepEqual([two.data.devices.map((d) => d.kind), two.data.device, two.data.board, two.data.tree.kind, two.data.tree.system], [['fpga', 'mcu'], null, null, 'bench', true]);

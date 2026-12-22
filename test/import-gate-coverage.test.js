@@ -100,11 +100,11 @@ test('the project importers take only a gate\'s result; the MCP\'s write_file ga
   }
   const mcp = fs.readFileSync(path.join(ROOT, 'server/mcp-projects.js'), 'utf8');
   const write = mcp.slice(mcp.indexOf("name: 'write_file'"));
-  assert.ok(write.indexOf('gateFile(') > 0 && write.indexOf('gateFile(') < write.indexOf('P.writeFile('), 'write_file: gateFile before the file is written');
+  assert.ok(write.indexOf('gateFile(') > 0 && write.indexOf('gateFile(') < write.indexOf('writeWhole('), 'write_file: gateFile before the file is written');
   // Import Source (#3546): the dialog and the MCP's import_source copy through importSourceFile, which gates the file
   const copy = fs.readFileSync(path.join(ROOT, 'core/import-source.js'), 'utf8');
   assert.match(copy, /export function importSourceFile\([^)]*\) \{\n {2}const path = [^\n]*\n {2}let text[^\n]*\n {2}try \{\n {4}const g = gateFile\(path, data\);/, 'importSourceFile gates first');
-  for (const [f, from, write] of [['web/js/wizards.js', 'export async function importSources', 'api.writeFile('], ['server/mcp-transfer.js', "name: 'import_source'", 'P.writeFile(']]) {
+  for (const [f, from, write] of [['web/js/wizards.js', 'export async function importSources', 'api.writeFile('], ['server/mcp-transfer.js', "name: 'import_source'", 'writeWhole(']]) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const body = src.slice(src.indexOf(from));
     assert.ok(body.indexOf('importSourceFile(') > 0 && body.indexOf('importSourceFile(') < body.indexOf(write), `${f}: importSourceFile before the file is written`);
