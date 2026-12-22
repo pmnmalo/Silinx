@@ -25,6 +25,7 @@ __reset:
     add.b var
     add #1023, w1
     add.b #255, w1
+    add.b #-1, w1
     add w1, #31, w3
     add w1, w2, w3
     add w1, [w2], [w3]
@@ -129,6 +130,7 @@ __reset:
 ; ---- BSET, BCLR, BTG: f, #bit4; Ws, #bit4; BTST, BTSTS (.C / .Z); BTST Ws, Wb; BSW; BTSS, BTSC
     bset var, #3
     bset.b var+1, #2
+    bset var+1, #12
     bset var, #15
     bset w1, #4
     bset.b [w1], #7
@@ -166,6 +168,7 @@ __reset:
     mov #var, w2
     mov.b #0x12, w1
     mov.b #'A', w1
+    mov.b #-128, w1
     mov #tblpage(table), w0
     mov #tbloffset(table), w1
     mov #handle(sub), w2
@@ -274,6 +277,7 @@ __reset:
 sub:
     retlw #1023, w0
     retlw.b #255, w0
+    retlw.b #-1, w0
     return
 __T1Interrupt:
     bclr IFS0, #T1IF

@@ -2800,7 +2800,10 @@ or a second one, refused: ``rest of line ignored; first ignored character is `,'
 xc16-as's `Invalid mnemonic: 'add.q'` (none but .B or .W, except as XC16 has it: DAW .B only, DIV .S, .U, .SW, .SD, .UW or .UD
 only, SE and ZE .W, BSW .C or .Z, BTST and BTSTS .B, .W, .C or .Z, MOV .B, .W or .D, PUSH and POP .W, .D or .S, MUL .B, .W, .SS,
 .SU, .US or .UU, the flow's and the others with no operand size none), and one its form does not (BTST.B Ws, BTSC.B Ws,
-PUSH.W f, MOV.D with an odd register) refused too. XC16 checks it nightly on every example (#5936). Its errors and warnings are by file and line; a program that
+PUSH.W f, MOV.D with an odd register) refused too. A byte's literal (MOV.B's, ADD.B's and the other arithmetic and logic
+ones', RETLW.B's) is -128 to 255, a negative one its byte, a symbol's value checked as XC16's linker checks it (a `.bss` label's
+address refused, #8910); a bit instruction's file register may be odd, with .B or without, its bit then the word's high byte's
+(`bset 0x801, #3` is `bset.b 0x801, #3`; a bit from 8 to 15 is the word's, #8911). XC16 checks it nightly on every example (#5936). Its errors and warnings are by file and line; a program that
 leaves the watchdog on is warned. Several assembly files: the one named as the device's firmware is built (the assembler builds
 one file). A device with C goes to XC16 (#5482,
 `server/xc16-compile.js`, `core/xc16-compile.js`): [MPLAB XC16](https://www.microchip.com/xc16) compiles and links the

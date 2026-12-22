@@ -90,6 +90,8 @@ const lit = (c, o, lo, hi, what = 'literal') => {
   if (o?.kind !== 'lit') fail(`#${what} expected`);
   return range(value(o.expr, c.env), lo, hi, what);
 };
+// (a byte's literal, MOV.B's, the arithmetic's and logic's .B, RETLW.B's: -128..255, a negative one as its byte, #8910)
+const lit8 = (c, o) => lit(c, o, -128, 255, 'lit8') & 0xff;
 const fOf = (c, o, max = 0x1fff) => {
   if (o?.kind !== 'expr') fail('a file register expected');
   return range(value(o.expr, c.env), 0, max, 'f');
@@ -106,7 +108,7 @@ function alu(c) {
   if (ops.length <= 2 && ops[0].kind === 'expr') return [fileOp(c, ALU_F[c.m])];
   if (ops.length === 2 && ops[0].kind === 'lit') {
     if (!(c.m in ALU_LIT)) fail(`${c.m}: no #lit10 form`);
-    const k = lit(c, ops[0], 0, b ? 255 : 1023, 'lit10');
+    const k = b ? lit8(c, ops[0]) : lit(c, ops[0], 0, 1023, 'lit10');
     return [ALU_LIT[c.m] | (b << 14) | (k << 4) | reg(ops[1])];
   }
   if (ops.length !== 3) fail(`${c.m}: 1 to 3 operands`);
@@ -177,10 +179,10 @@ function bits(c) {
   if (ops[0].kind === 'expr') {
     // (the f form has no .C / .Z: xc16-as refuses BTST.Z f, #bit, #7910)
     if (c.sfx.some((x) => x === 'C' || x === 'Z')) fail(`${c.m}.${c.sfx.find((x) => x === 'C' || x === 'Z')} Ws, #bit4: no f form`);
-    let f = fOf(c, ops[0]), bit = lit(c, ops[1], 0, b ? 7 : 15, 'bit');
-    if (b && f & 1) { f -= 1; bit += 8; }   // (a byte's bit as its word's)
-    if (f & 1) fail(`${c.m} f: f is a word's (even) address`);
-    return [(BIT_F[c.m] << 16) | ((bit & 7) << 13) | f | (bit >> 3)];   // (bit4<3> at op<0>: XC16's, #6017)
+    // (bit4<3> at op<0>, f's own bit 0: XC16's, #6017; an odd f as written, a byte's or a word's form's: its bit the high
+    // byte's, #8911)
+    const f = fOf(c, ops[0]), bit = lit(c, ops[1], 0, b ? 7 : 15, 'bit');
+    return [(BIT_F[c.m] << 16) | ((bit & 7) << 13) | f | (bit >> 3)];
   }
   // (a Ws form's suffixes as xc16-as takes them, #8744: BTST's and BTSTS's none, .C or .Z; BTSC's and BTSS's no .B)
   if ((c.m === 'BTST' || c.m === 'BTSTS') && (b || c.wide)) fail(`${c.m}.${b ? 'B' : 'W'} Ws: no .B or .W (${c.m}, ${c.m}.C or ${c.m}.Z Ws) (xc16-as refuses it)`);
@@ -210,7 +212,7 @@ function mov(c) {
   if (ops.length === 1 ? a.wreg : (a.wreg && d.kind !== 'expr') || (d.wreg && a.kind !== 'expr')) fail('MOV: WREG only in MOV WREG, f and MOV f, WREG');
   if (ops.length === 1) return [0xbf8000 | (b << 14) | 0x2000 | fOf(c, ops[0])];
   if (a.kind === 'lit') {
-    if (b) return [0xb3c000 | (lit(c, a, 0, 255, 'lit8') << 4) | reg(d)];
+    if (b) return [0xb3c000 | (lit8(c, a) << 4) | reg(d)];
     return [0x200000 | ((lit(c, a, -32768, 65535, 'lit16') & 0xffff) << 4) | reg(d)];
   }
   if (a.kind === 'expr' && d.wreg) return [0xbf8000 | (b << 14) | fOf(c, a)];
@@ -275,7 +277,7 @@ function flow(c) {
     }
     case 'RETURN': return [0x060000];
     case 'RETFIE': return [0x064000];
-    case 'RETLW': return [0x050000 | (B(c) << 14) | (lit(c, ops[0], 0, B(c) ? 255 : 1023, 'lit10') << 4) | reg(ops[1])];
+    case 'RETLW': return [0x050000 | (B(c) << 14) | ((B(c) ? lit8(c, ops[0]) : lit(c, ops[0], 0, 1023, 'lit10')) << 4) | reg(ops[1])];
     case 'REPEAT': return isW(ops[0]) ? [0x098000 | ops[0].n] : [0x090000 | lit(c, ops[0], 0, 0x3fff, 'lit14')];
     case 'DISI': return [0xfc0000 | lit(c, ops[0], 0, 0x3fff, 'lit14')];
     case 'LNK': return [0xfa0000 | lit(c, ops[0], 0, 0x3ffe, 'lit14')];

@@ -231,7 +231,7 @@ test('#5480 the assembler: CALL and GOTO\'s second word, PUSH and POP as MOV, la
   // SFR names, sums of labels and numbers, the literals' ranges
   assert.equal(pic24Assemble(['mov w0, splim']).words[0], 0x880100);
   assert.equal(pic24Assemble(['bset.b sr+1, #0']).words[0], 0xa80043);   // (a byte's bit 0 at 0x43: the word's bit 8, its bit4<3> op<0>)
-  assert.throws(() => pic24Assemble(['add.b #256, w0']), /lit10 256 not in 0\.\.255/);
+  assert.throws(() => pic24Assemble(['add.b #256, w0']), /lit8 256 not in -128\.\.255/);
   assert.throws(() => pic24Assemble(['add w0, #32, w1']), /lit5 32 not in 0\.\.31/);
   assert.throws(() => pic24Assemble(['mov [w1+1], w2']), /a word's offset is even/);
   assert.throws(() => pic24Assemble(['frob w0']), /no instruction FROB/);
@@ -506,7 +506,7 @@ const XC16_REFUSES_FORM = {
   'c': ['btst.c var, #3', 'btsts.c var, #6'],
   'z': ['btst.z var, #3', 'btsts.z var, #6'],
   'u': [],
-  'd': ['mov.d var', 'mov.d var, WREG', 'mov.d var, w1', 'mov.d w1, var', 'mov.d WREG, var', 'mov.d w2, TRISA', 'mov.d PORTA, w3', 'mov.d #0x1234, w1', 'mov.d #-1, w1', 'mov.d #var, w2', 'mov.d #0x12, w1', "mov.d #'A', w1", 'mov.d #tblpage(table), w0', 'mov.d #tbloffset(table), w1', 'mov.d #handle(sub), w2', 'mov.d [w1+4], w2', 'mov.d w2, [w1-4]', 'mov.d [w1+1022], w2', 'mov.d [w1+3], w2', 'mov.d w2, [w1-511]', 'mov.d w1, w2', 'mov.d [w1++], [w2--]', 'mov.d [--w1], [++w2]', 'mov.d [w1+w3], w2', 'mov.d w2, [w1+w3]', 'mov.d [w1+w3], [w2+w3]', 'push.d var', 'pop.d var', 'push.d w1', 'pop.d w1', 'push.d [w1++]', 'pop.d [w1]', 'push.d', 'pop.d'],
+  'd': ['mov.d #-128, w1', 'mov.d var', 'mov.d var, WREG', 'mov.d var, w1', 'mov.d w1, var', 'mov.d WREG, var', 'mov.d w2, TRISA', 'mov.d PORTA, w3', 'mov.d #0x1234, w1', 'mov.d #-1, w1', 'mov.d #var, w2', 'mov.d #0x12, w1', "mov.d #'A', w1", 'mov.d #tblpage(table), w0', 'mov.d #tbloffset(table), w1', 'mov.d #handle(sub), w2', 'mov.d [w1+4], w2', 'mov.d w2, [w1-4]', 'mov.d [w1+1022], w2', 'mov.d [w1+3], w2', 'mov.d w2, [w1-511]', 'mov.d w1, w2', 'mov.d [w1++], [w2--]', 'mov.d [--w1], [++w2]', 'mov.d [w1+w3], w2', 'mov.d w2, [w1+w3]', 'mov.d [w1+w3], [w2+w3]', 'push.d var', 'pop.d var', 'push.d w1', 'pop.d w1', 'push.d [w1++]', 'pop.d [w1]', 'push.d', 'pop.d'],
   'sw': [],
   'sd': [],
   'uw': [],
@@ -516,13 +516,13 @@ const XC16_REFUSES_FORM = {
   'us': ['mul.us var', 'mul.us w2, #31, w4', 'mul.us w2, #5, w4'],
   'uu': ['mul.uu var'],
   'b.b': [],
-  'w': ['btst.w w1, #3', 'btst.w w1, w2', 'btst.w [w1], w2', 'btsts.w w1, #6', 'mov.w [w1+3], w2', 'mov.w w2, [w1-511]', 'push.w var', 'pop.w var', 'push.w', 'pop.w', 'mul.w w2, w3, w4', 'mul.w w2, [w3], w4', 'mul.w w2, [w3++], w4', 'mul.w w2, #31, w4', 'mul.w w2, #5, w4'],
-  'b': ['add.b #1023, w1', 'xor.b #0x3ff, w2', 'ior.b #0x100, w2', 'sl.b w1, w2, w3', 'sl.b w1, #15, w3', 'lsr.b w1, w2, w3', 'lsr.b w1, #4, w3', 'asr.b w1, w2, w3', 'asr.b w1, #1, w3', 'bset.b var, #15', 'bclr.b w1, #12', 'btg.b var, #9', 'btst.b w1, #3', 'btst.b w1, w2', 'btst.b [w1], w2', 'btsts.b w1, #6', 'btss.b w1, #10', 'btsc.b var, #11', 'btsc.b [w1], #0', 'mov.b var, w1', 'mov.b w1, var', 'mov.b w2, TRISA', 'mov.b PORTA, w3', 'mov.b #0x1234, w1', 'mov.b #tblpage(table), w0', 'mov.b #tbloffset(table), w1', 'mov.b #handle(sub), w2', 'mov.b [w1+1022], w2', 'mul.b w2, w3, w4', 'mul.b w2, [w3], w4', 'mul.b w2, [w3++], w4', 'mul.b w2, #31, w4', 'mul.b w2, #5, w4', 'retlw.b #1023, w0'],
-  '': ['mov [w1+3], w2', 'mov w2, [w1-511]', 'push', 'pop', 'mul w2, w3, w4', 'mul w2, [w3], w4', 'mul w2, [w3++], w4', 'mul w2, #31, w4', 'mul w2, #5, w4'],
+  'w': ['add.w #-1, w1', 'retlw.w #-1, w0', 'btst.w w1, #3', 'btst.w w1, w2', 'btst.w [w1], w2', 'btsts.w w1, #6', 'mov.w [w1+3], w2', 'mov.w w2, [w1-511]', 'push.w var', 'pop.w var', 'push.w', 'pop.w', 'mul.w w2, w3, w4', 'mul.w w2, [w3], w4', 'mul.w w2, [w3++], w4', 'mul.w w2, #31, w4', 'mul.w w2, #5, w4'],
+  'b': ['bset.b var+1, #12', 'add.b #1023, w1', 'xor.b #0x3ff, w2', 'ior.b #0x100, w2', 'sl.b w1, w2, w3', 'sl.b w1, #15, w3', 'lsr.b w1, w2, w3', 'lsr.b w1, #4, w3', 'asr.b w1, w2, w3', 'asr.b w1, #1, w3', 'bset.b var, #15', 'bclr.b w1, #12', 'btg.b var, #9', 'btst.b w1, #3', 'btst.b w1, w2', 'btst.b [w1], w2', 'btsts.b w1, #6', 'btss.b w1, #10', 'btsc.b var, #11', 'btsc.b [w1], #0', 'mov.b var, w1', 'mov.b w1, var', 'mov.b w2, TRISA', 'mov.b PORTA, w3', 'mov.b #0x1234, w1', 'mov.b #tblpage(table), w0', 'mov.b #tbloffset(table), w1', 'mov.b #handle(sub), w2', 'mov.b [w1+1022], w2', 'mul.b w2, w3, w4', 'mul.b w2, [w3], w4', 'mul.b w2, [w3++], w4', 'mul.b w2, #31, w4', 'mul.b w2, #5, w4', 'retlw.b #1023, w0'],
+  '': ['add #-1, w1', 'retlw #-1, w0', 'mov [w1+3], w2', 'mov w2, [w1-511]', 'push', 'pop', 'mul w2, w3, w4', 'mul w2, [w3], w4', 'mul w2, [w3++], w4', 'mul w2, #31, w4', 'mul w2, #5, w4'],
 };
-// (where Silinx still differs, xc16-as taking what it refuses: MOV.B's negative literal and a symbol's, #8910; a bit
-// instruction's odd f, #8911)
-const DIFFERS = { b: ['mov.b #-1, w1', 'mov.b #var, w2'], w: ['bset.w var+1, #2'], '': ['bset var+1, #2'] };
+// (xc16-as leaves a .bss label's address in a byte's literal to XC16's linker, which refuses it, "relocation truncated to
+// fit": the data memory's from 0x800; Silinx's assembler, which links too, refuses it at once, #8910)
+const LINKER_REFUSES = { b: ['mov.b #var, w2'] };
 const everyForm = () => {
   const lines = fs.readFileSync(new URL('fixtures/pic24-oracle/every-form.s', import.meta.url), 'utf8').split('\n');
   const code = (l) => l.replace(/;.*/, '').trim().replace(/^[\w.$]+:\s*/, '');
@@ -542,7 +542,7 @@ test('#8744 every form given every suffix: refused where xc16-as refuses it, a s
       } else if (said.has(i + 1)) refused.add(c);
     }
     assert.deepEqual(invalid, [], `.${sfx}: an invalid mnemonic`);
-    assert.deepEqual([...refused].sort(), [...XC16_REFUSES_FORM[sfx], ...(DIFFERS[sfx] ?? [])].sort(), `.${sfx}: refused in its form`);
+    assert.deepEqual([...refused].sort(), [...XC16_REFUSES_FORM[sfx], ...(LINKER_REFUSES[sfx] ?? [])].sort(), `.${sfx}: refused in its form`);
   }
 });
 
@@ -595,4 +595,55 @@ test('#8744 the issue\'s forms: refused, said as xc16-as says it; their right fo
   const words = (l) => { const r = one(l); assert.deepEqual([r.errors, r.warnings], [[], []], l); return [...r.words.slice(0x104 / 2)]; };
   for (const [l, same] of [['push.s,', 'push.s'], ['nop,', 'nop'], ['add, w1, w2, w3', 'add w1, w2, w3'], ['add.b,w1,w2,w3', 'add.b w1, w2, w3'], ['retfie, ', 'retfie']]) assert.deepEqual(words(l), words(same), l);
   for (const l of ['daw.b w1', 'div.sw w2, w3', 'bsw w1, w2', 'bsw.c w1, w2', 'btsc.w [w1], #7', 'bset.b [w1], #7', 'push.w w1', 'mov.d w2, w4', 'mul.uu w2, w3, w4', 'se.w w1, w2', 'ADD.B w1, w2, w3']) words(l);
+});
+
+// #8910, #8911: the words and the verdicts of xc16-as and xc16-ld 2.10 (@silinx/xc16's), each line assembled alone
+const program = (l, before = '') => assembleProgram(`${before}    .global __reset\n    .text\n__reset:\n    ${l}\n`, { file: 'x.s' });
+const wordOf = (l, before) => { const r = program(l, before); assert.deepEqual([r.errors, r.warnings], [[], []], l); const w = [...r.words.slice(0x104 / 2)]; assert.equal(w.length, 1, l); return w[0]; };
+const saidOf = (l, before) => program(l, before).errors.map((e) => e.message);
+
+test('#8910 a byte\'s literal, -128..255, a negative one as its byte: MOV.B, the arithmetic and logic .B, RETLW.B, XC16\'s words; past it refused', () => {
+  const BYTE = { 'mov.b': 0xb3c000, 'add.b': 0xb04000, 'addc.b': 0xb0c000, 'sub.b': 0xb14000, 'subb.b': 0xb1c000, 'and.b': 0xb24000, 'xor.b': 0xb2c000, 'ior.b': 0xb34000, 'retlw.b': 0x054000 };
+  for (const [m, base] of Object.entries(BYTE)) {
+    for (const [k, byte] of [[-128, 0x80], [-1, 0xff], [0, 0], [127, 0x7f], [128, 0x80], [255, 0xff]]) assert.equal(wordOf(`${m} #${k}, w1`), base | (byte << 4) | 1, `${m} #${k}`);
+    for (const k of [-129, 256, 0x808]) assert.deepEqual(saidOf(`${m} #${k}, w1`), [`${m} #${k}, w1: lit8 ${k} not in -128..255`]);
+  }
+  // (the issue's word, as XC16 gives it)
+  assert.equal(wordOf('mov.b #-1, w1'), 0xb3cff1);
+  // (a word's lit10 as it was: xc16-as takes 0..1023 only)
+  for (const m of ['add', 'addc', 'sub', 'subb', 'and', 'xor', 'ior', 'retlw']) for (const k of [-1, 1024]) assert.deepEqual(saidOf(`${m} #${k}, w1`), [`${m} #${k}, w1: lit10 ${k} not in 0..1023`]);
+  assert.deepEqual(saidOf('cp.b w1, #-1'), ['cp.b w1, #-1: lit5 -1 not in 0..31']);
+});
+
+test('#8910 a symbol\'s value in a byte\'s literal: an .equ\'s, a register\'s address, two labels\' difference; a .bss label\'s address refused, as XC16\'s linker refuses it', () => {
+  assert.equal(wordOf('mov.b #-K, w1', '    .equ K, 0x21\n'), 0xb3cdf1);
+  assert.equal(wordOf('mov.b #SR, w2'), 0xb3c422);   // (0x42, xc16-ld's word for a symbol of that value)
+  assert.equal(wordOf('add.b #SR, w2'), 0xb04422);
+  assert.equal(wordOf('retlw.b #SR, w2'), 0x054422);
+  const r = program('mov.b #lab-lab2, w2\nlab: nop\nlab2:');
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+  assert.deepEqual([...r.words.slice(0x104 / 2)], [0xb3cfe2, 0x000000]);
+  const bss = '    .bss\nvar: .space 2\n';
+  for (const m of ['mov.b', 'add.b', 'retlw.b']) assert.match(saidOf(`${m} #var, w2`, bss).join('\n'), /^\S+ #var, w2: lit8 \d+ not in -128\.\.255$/);
+});
+
+test('#8911 a bit instruction\'s odd file register taken as written, with no suffix, .W or .B: XC16\'s words; the bit past its size refused', () => {
+  const BIT = { bset: 0xa8, bclr: 0xa9, btg: 0xaa, btst: 0xab, btsts: 0xac, btss: 0xae, btsc: 0xaf };
+  for (const [m, op] of Object.entries(BIT)) {
+    for (const sfx of ['', '.w']) {
+      assert.equal(wordOf(`${m}${sfx} 0x801, #3`), (op << 16) | 0x6801, `${m}${sfx} #3`);
+      assert.equal(wordOf(`${m}${sfx} 0x801, #12`), (op << 16) | 0x8801, `${m}${sfx} #12`);
+      assert.deepEqual(saidOf(`${m}${sfx} 0x801, #16`), [`${m}${sfx} 0x801, #16: bit 16 not in 0..15`]);
+    }
+    assert.equal(wordOf(`${m}.b 0x801, #3`), (op << 16) | 0x6801, `${m}.b #3`);
+    assert.deepEqual(saidOf(`${m}.b 0x801, #8`), [`${m}.b 0x801, #8: bit 8 not in 0..7`]);
+  }
+  assert.equal(wordOf('bset 0x1fff, #15'), 0xa8ffff);
+  assert.equal(wordOf('bset.b 0x1fff, #7'), 0xa8ffff);
+  assert.equal(wordOf('bset 0x800, #3'), 0xa86800);   // (an even one as it was)
+  assert.equal(wordOf('bset 0x800, #12'), 0xa88801);
+  assert.deepEqual(saidOf('bset 0x2001, #1'), ['bset 0x2001, #1: f 8193 not in 0..8191']);
+  const r = program('bset var+1, #2', '    .bss\nvar: .space 2\n');
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+  assert.equal(r.words[0x104 / 2], 0xa84000 | (r.labels.var + 1));
 });
