@@ -5,7 +5,7 @@ export const PROGRAM_PT = {
   'SPI flash': 'Flash SPI',   // (the target, in its page's status line, #8954)
   'Flash programmed: the FPGA loads the design.': 'Flash programada: a FPGA carrega o projeto.',
   'FPGA programmed: the design runs until the board is powered off.': 'FPGA programada: o projeto corre até a placa ser desligada.',
-  'not from the browser yet: the local server\'s openFPGALoader (silinx serve)': 'ainda não a partir do browser: o openFPGALoader do servidor local (silinx serve)',
+  'not from the browser yet: the local server\'s openFPGALoader (silinx serve)': 'ainda não a partir do navegador: o openFPGALoader do servidor local (silinx serve)',
   'The on-board FT2232H: the .bin written into the SPI flash, which the FPGA then loads (and at every power-up).': 'O FT2232H da placa: o .bin escrito na flash SPI, que a FPGA depois carrega (e sempre que é ligada).',
   // (#6200: the STEP-MXO2's programmer, a module on its JTAG header)
   'The STEP-FT232H module on the JTAG header P3 (the board\'s micro USB powers it alone): the .bit loaded into the FPGA\'s SRAM, until the board is powered off.':
@@ -13,9 +13,9 @@ export const PROGRAM_PT = {
 };
 
 export const PROGRAM_PT_PATTERNS = [
-  [/^the board's USB \((\S+)\), from the browser \(WebUSB\)$/, 'a USB da placa ($1), a partir do browser (WebUSB)'],
+  [/^the board's USB \((\S+)\), from the browser \(WebUSB\)$/, 'a USB da placa ($1), a partir do navegador (WebUSB)'],
   [/^openFPGALoader, through the board's USB \((\S+)\)$/, 'openFPGALoader, pela USB da placa ($1)'],
-  [/^its programmer \((\S+)\), from the browser \(WebUSB\)$/, 'o seu programador ($1), a partir do browser (WebUSB)'],
+  [/^its programmer \((\S+)\), from the browser \(WebUSB\)$/, 'o seu programador ($1), a partir do navegador (WebUSB)'],
   [/^openFPGALoader, through its programmer \((\S+)\)$/, 'openFPGALoader, pelo seu programador ($1)'],
   [/^Configuration file \((\.\w+)\):$/, 'Ficheiro de configuração ($1):'],
   [/^No (\.\w+) yet — run "Generate Programming File" first\.$/, 'Ainda não há $1 — execute primeiro "Generate Programming File".'],

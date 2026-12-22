@@ -206,7 +206,7 @@ export const WIZARDS_PT_PATTERNS = [
   [/^A project named '(.*)' already exists: choose another name\.$/, "Já existe um projeto chamado '$1': escolha outro nome."],
   // Rename Project… (core/project-rename.js, #4641)
   [/^'(.*)' is the project's name already$/, "'$1' já é o nome do projeto"],
-  [/^A project named '(.*)' already exists\.\n\nReplace it\? The existing project will be deleted from this browser\.$/, "Já existe um projeto chamado '$1'.\n\nSubstituí-lo? O projeto existente será apagado deste browser."],
+  [/^A project named '(.*)' already exists\.\n\nReplace it\? The existing project will be deleted from this browser\.$/, "Já existe um projeto chamado '$1'.\n\nSubstituí-lo? O projeto existente será apagado deste navegador."],
   [/^A project named '(.*)' already exists\.\n\nReplace it\? The existing project is moved to the workspace \.trash folder\.$/, "Já existe um projeto chamado '$1'.\n\nSubstituí-lo? O projeto existente é movido para a pasta .trash da pasta de trabalho."],
   [/^The template's port '(.*)' was removed: put it back, or choose another template or parameters on the Template page\.$/, "O porto '$1' do modelo foi removido: reponha-o, ou escolha outro modelo ou outros parâmetros na página Modelo."],
   [/^The port '(.*)' is wired by the template, with its direction and width: change them on the Template page, or in the schematic editor after creating it\.$/, "O porto '$1' é ligado pelo modelo, com a sua direção e largura: altere-as na página Modelo, ou no editor de esquemáticos depois de o criar."],

@@ -192,7 +192,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^LED (D\d+) \((R[A-G]\d+)\)$/, 'LED $1 ($2)'], [/^(PIC24\w+), its 8 MHz crystal$/, '$1, o seu cristal de 8 MHz'],
   // (Find Boards in the browser edition, #5586: web/js/bench-build-ui.js)
   [/^(.+): the local server lists the boards connected to its computer \(the browser edition sees only a board it was given, when it programs it\)$/,
-    '$1: o servidor local lista as placas ligadas ao seu computador (a edição para browser só vê uma placa que lhe foi dada, quando a programa)'],
+    '$1: o servidor local lista as placas ligadas ao seu computador (a edição para navegador só vê uma placa que lhe foi dada, quando a programa)'],
   // (the System Emulator's panel, web/js/bench-emulate-ui.js)
   [/^Try it Properties: Try it runs (every device|.+?)(; (.+))?$/, (m, w, x, models) => `Propriedades do Experimentar: o Experimentar corre ${w === 'every device' ? 'todos os dispositivos' : w}${models ? `; ${models.replace(/(\S+) on its (.+?) model/g, (y, id, mo) => `${id} no seu modelo ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[mo] ?? mo}`)}` : ''}`],
   [/^Try it Properties: ([\s\S]+)$/, 'Propriedades do Experimentar: $1'],   // (after the specific one above, #6273)
@@ -249,7 +249,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
   // (a PIC24's Program, #8492: its .hex offered for MPLAB IPE where Silinx cannot reach its PKOB4)
   [/^(\S+): download its (\S+) to load it with MPLAB IPE\?$/, '$1: descarregar o seu $2 para o carregar com o MPLAB IPE?'],
-  [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): load its (\S+) with MPLAB IPE, or program it from the local server$/, 'a edição de browser não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): carregue o seu $1 com o MPLAB IPE, ou programe-o a partir do servidor local'],
+  [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): load its (\S+) with MPLAB IPE, or program it from the local server$/, 'a edição de navegador não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): carregue o seu $1 com o MPLAB IPE, ou programe-o a partir do servidor local'],
   [/^(\S+): it has no program \(a \.py of its folder, its Program\)$/, '$1: não tem programa (um .py da sua pasta, o seu Programa)'],
   // (an FPGA node's model, #5612)
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],
@@ -275,7 +275,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(.+): no report yet for (\S+): run its Implement Design first$/, '$1: ainda não há relatório de $2: corra primeiro o seu Implementar Projeto'],   // (a Zynq's PS UART's properties, #4687)
   // (a Zynq's PS program in the browser edition, #4687: compiled there since #5904, loaded and started by the local server)
   [/^(.+): a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/,
-    '$1: o programa do PS de um Zynq é carregado e arrancado pelo OpenOCD do servidor local, por agora (a edição do browser compila-o, não o carrega): use o servidor do Silinx'],
+    '$1: o programa do PS de um Zynq é carregado e arrancado pelo OpenOCD do servidor local, por agora (a edição do navegador compila-o, não o carrega): use o servidor do Silinx'],
   // (the register map's Header, its map in error: web/js/drawings-regs.js)
   [/^([^:]+): (.+): no header written$/, '$1: $2: cabeçalho não escrito'],
   [/^(\d+) registers? · (\d+) bytes?$/, (m, n, b) => `${n} ${n === '1' ? 'registo' : 'registos'} · ${b} byte${b === '1' ? '' : 's'}`],

@@ -102,7 +102,7 @@ uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, load
     await page.waitFor(() => window.Silinx.project?.name === 'WebTang', [], { what: 'WebTang' });
     await page.eval(() => window.SilinxApp.openImpact());
     await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
-    assert.deepEqual((await pageTexts(page)).slice(0, 7), ['Gowin GW1NR-9C · SRAM · Sipeed Tang Nano 9K', 'Placa:', 'Sipeed Tang Nano 9K', 'Programador:', 'a USB da placa (BL702), a partir do browser (WebUSB)',
+    assert.deepEqual((await pageTexts(page)).slice(0, 7), ['Gowin GW1NR-9C · SRAM · Sipeed Tang Nano 9K', 'Placa:', 'Sipeed Tang Nano 9K', 'Programador:', 'a USB da placa (BL702), a partir do navegador (WebUSB)',
       'Ficheiro de configuração (.fs):', 'build/top.fs']);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
 }, { url: () => 'about:blank', timeout: 400000 });
@@ -149,7 +149,7 @@ uiTest('#7134 browser edition: the Tang Nano 20K\'s program page offers its BL61
     await page.waitFor(() => window.Silinx.project?.name === 'WebTang20', [], { what: 'WebTang20' });
     await page.eval(() => window.SilinxApp.openImpact());
     await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
-    assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Gowin GW2AR-18C · SRAM · Sipeed Tang Nano 20K', 'Placa:', 'Sipeed Tang Nano 20K', 'Programador:', 'a USB da placa (BL616), a partir do browser (WebUSB)']);
+    assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Gowin GW2AR-18C · SRAM · Sipeed Tang Nano 20K', 'Placa:', 'Sipeed Tang Nano 20K', 'Programador:', 'a USB da placa (BL616), a partir do navegador (WebUSB)']);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
 }, { url: () => 'about:blank', timeout: 120000 });
 
@@ -261,7 +261,7 @@ uiTest('#8494 browser edition: the S3E Starter\'s USB not driven: Initialize Cha
     await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .impact-chain'), [], { what: 'iMPACT' });
     let before = (await page.consoleText()).length;
     await page.click('.doc:not([hidden]) .btn', { text: pt ? 'Inicializar Cadeia (Scan)' : 'Initialize Chain (Scan)' });
-    const scan = pt ? `este browser não controla o USB da ${NAME}: programe-a a partir do servidor local` : `this browser does not drive the ${NAME}'s USB: program it from the local server`;
+    const scan = pt ? `este navegador não controla o USB da ${NAME}: programe-a a partir do servidor local` : `this browser does not drive the ${NAME}'s USB: program it from the local server`;
     await page.waitConsole(new RegExp(esc(scan)));
     await page.setFiles('.doc:not([hidden]) input[type=file][accept=".bit"]', [bit]);
     await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) input[type=text]')].some((i) => i.value === 's3e.bit'), [], { what: 's3e.bit chosen' });
@@ -302,12 +302,12 @@ uiTest('#8519 browser edition: iMPACT\'s note by the board: the Basys2\'s Adept,
   const check = async (pt) => {
     const b2 = await note('WebNoteB2', 'Adept'), b3 = await note('WebNoteB3', 'FT2232H'), s3e = await note('WebNoteS3e', 'Spartan-3E');
     const udev = (n) => n.find((l) => l.startsWith('• Linux'))?.match(/idVendor}=="(\w+)"/)?.[1];
-    assert.equal(b2[0], pt ? 'O browser programa a FPGA pela porta USB da própria placa (o seu USB Digilent Adept), com WebUSB: Chrome ou Edge, não Firefox nem Safari, nem nenhum browser num iPad ou iPhone (aí todos usam o motor do Safari).'
+    assert.equal(b2[0], pt ? 'O navegador programa a FPGA pela porta USB da própria placa (o seu USB Digilent Adept), com WebUSB: Chrome ou Edge, não Firefox nem Safari, nem nenhum navegador num iPad ou iPhone (aí todos usam o motor do Safari).'
       : 'The browser programs the FPGA through the board\'s own USB port (its Digilent Adept USB), with WebUSB: Chrome or Edge, not Firefox or Safari, nor any browser on an iPad or iPhone (all run on Safari\'s engine there).');
     assert.deepEqual([b2.length, udev(b2), b3.length, udev(b3)], [6, '1443', 5, '0403']);
     assert.match(b3[0], pt ? /\(o seu FT2232H\)/ : /\(its FT2232H\)/);
     assert.ok(!b3.some((l) => /Adept|PROM/.test(l)), b3.join(' | '));
-    assert.deepEqual(s3e, [pt ? `Este browser não controla o USB da ${S3E}: programe-a a partir do servidor local.` : `This browser does not drive the ${S3E}'s USB: program it from the local server.`]);
+    assert.deepEqual(s3e, [pt ? `Este navegador não controla o USB da ${S3E}: programe-a a partir do servidor local.` : `This browser does not drive the ${S3E}'s USB: program it from the local server.`]);
   };
   await boot(page);
   for (const [name, b] of [['WebNoteB2', 'basys2'], ['WebNoteB3', 'basys3'], ['WebNoteS3e', 's3e-starter']]) await newProject(page, name, 'blinky-fpga', b);

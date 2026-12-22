@@ -102,7 +102,7 @@ uiTest('#8232 the browser edition\'s Identify: Add a Board… asks the chooser, 
   try {
     await open();
     await title(page, 'Identificar a Placa');
-    assert.equal(await page.eval(() => document.querySelector('.dlg .dlg-body p').textContent), 'As placas do tipo de nucleo (Nucleo-F401RE) que este browser pode usar:');
+    assert.equal(await page.eval(() => document.querySelector('.dlg .dlg-body p').textContent), 'As placas do tipo de nucleo (Nucleo-F401RE) que este navegador pode usar:');
     assert.deepEqual(await buttons(page), ['Esta', 'Acrescentar uma Placa…', 'Cancelar']);
     await press(page, 'Cancelar');
   } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }

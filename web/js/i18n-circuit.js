@@ -635,16 +635,16 @@ const BY = { symbol: 'pelo seu símbolo', 'Silinx.Model': 'pelo seu Silinx.Model
 export const CIRCUIT_PT_PATTERNS = [
   // (Identify, #8232)
   [/^The connected boards of (\w+)'s kind \((.+)\):$/, 'As placas ligadas do tipo de $1 ($2):'],
-  [/^The boards of (\w+)'s kind \((.+)\) this browser may use:$/, 'As placas do tipo de $1 ($2) que este browser pode usar:'],
-  [/^Web Serial gives no serial number of an? (.+)'s port: in this browser its board is chosen by its port at each Program; identify its boards from the local server$/, 'O Web Serial não dá o número de série da porta de uma $1: neste browser a sua placa é escolhida pela porta em cada Programar; identifique as suas placas a partir do servidor local'],
-  [/^this browser does not drive the (.+)'s USB: (identify its boards|program it|program its PROM|capture its signals) from the local server$/, (m, b, w) => `este browser não controla o USB da ${b}: ${{ 'identify its boards': 'identifique as suas placas', 'program it': 'programe-a', 'program its PROM': 'programe a sua PROM', 'capture its signals': 'capture os seus sinais' }[w]} a partir do servidor local`],   // (#8494)
+  [/^The boards of (\w+)'s kind \((.+)\) this browser may use:$/, 'As placas do tipo de $1 ($2) que este navegador pode usar:'],
+  [/^Web Serial gives no serial number of an? (.+)'s port: in this browser its board is chosen by its port at each Program; identify its boards from the local server$/, 'O Web Serial não dá o número de série da porta de uma $1: neste navegador a sua placa é escolhida pela porta em cada Programar; identifique as suas placas a partir do servidor local'],
+  [/^this browser does not drive the (.+)'s USB: (identify its boards|program it|program its PROM|capture its signals) from the local server$/, (m, b, w) => `este navegador não controla o USB da ${b}: ${{ 'identify its boards': 'identifique as suas placas', 'program it': 'programe-a', 'program its PROM': 'programe a sua PROM', 'capture its signals': 'capture os seus sinais' }[w]} a partir do servidor local`],   // (#8494)
   // (the browser edition's note on programming the board, by its USB, iMPACT's, #8519: core/usb-program-note.js)
-  [/^This browser does not drive the (.+)'s USB: program it from the local server\.$/, (m, b) => `Este browser não controla o USB da ${b}: programe-a a partir do servidor local.`],
+  [/^This browser does not drive the (.+)'s USB: program it from the local server\.$/, (m, b) => `Este navegador não controla o USB da ${b}: programe-a a partir do servidor local.`],
   [/^The browser programs the FPGA through the board's own USB port \(its (Digilent Adept USB|DFU bootloader|.+)\), with WebUSB: Chrome or Edge, not Firefox or Safari, nor any browser on an iPad or iPhone \(all run on Safari's engine there\)\.$/,
-    (m, c) => `O browser programa a FPGA pela porta USB da própria placa (${{ 'Digilent Adept USB': 'o seu USB Digilent Adept', 'DFU bootloader': 'o seu bootloader DFU' }[c] ?? `o seu ${c}`}), com WebUSB: Chrome ou Edge, não Firefox nem Safari, nem nenhum browser num iPad ou iPhone (aí todos usam o motor do Safari).`],
-  [/^The first time, choose the board in the list the browser shows\.$/, 'Da primeira vez, escolha a placa na lista que o browser mostra.'],
+    (m, c) => `O navegador programa a FPGA pela porta USB da própria placa (${{ 'Digilent Adept USB': 'o seu USB Digilent Adept', 'DFU bootloader': 'o seu bootloader DFU' }[c] ?? `o seu ${c}`}), com WebUSB: Chrome ou Edge, não Firefox nem Safari, nem nenhum navegador num iPad ou iPhone (aí todos usam o motor do Safari).`],
+  [/^The first time, choose the board in the list the browser shows\.$/, 'Da primeira vez, escolha a placa na lista que o navegador mostra.'],
   [/^• Windows: if Digilent Adept is installed, its driver holds the board; to use it from the browser, give it the WinUSB driver with Zadig \(zadig\.akeo\.ie; Adept then no longer sees it until its driver is put back\)\.$/,
-    '• Windows: se o Digilent Adept estiver instalado, o seu driver fica com a placa; para a usar a partir do browser, dê-lhe o driver WinUSB com o Zadig (zadig.akeo.ie; o Adept deixa então de a ver até o seu driver ser reposto).'],
+    '• Windows: se o Digilent Adept estiver instalado, o seu driver fica com a placa; para a usar a partir do navegador, dê-lhe o driver WinUSB com o Zadig (zadig.akeo.ie; o Adept deixa então de a ver até o seu driver ser reposto).'],
   [/^• Windows: if FTDI's driver holds the board, give it the WinUSB driver with Zadig \(zadig\.akeo\.ie; FTDI's tools then no longer see it until its driver is put back\)\.$/,
     '• Windows: se o driver da FTDI ficar com a placa, dê-lhe o driver WinUSB com o Zadig (zadig.akeo.ie; as ferramentas da FTDI deixam então de a ver até o seu driver ser reposto).'],
   [/^• Linux: allow access to the board \(a udev rule: (.+)\)\.$/, (m, r) => `• Linux: permita o acesso à placa (uma regra udev: ${r}).`],
@@ -656,7 +656,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^its sign needs OpenOCD on the local server: (.+)$/, 'o seu sinal precisa do OpenOCD no servidor local: $1'],
   // (an Explorer 16/32's, #8492: its PKOB4 by MPLAB IPE's ipecmd)
   [/^its sign needs MPLAB IPE on the local server: (.+)$/, 'o seu sinal precisa do MPLAB IPE no servidor local: $1'],
-  [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): identify its boards from the local server, with MPLAB IPE$/, 'a edição de browser não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): identifique as suas placas a partir do servidor local, com o MPLAB IPE'],
+  [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): identify its boards from the local server, with MPLAB IPE$/, 'a edição de navegador não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): identifique as suas placas a partir do servidor local, com o MPLAB IPE'],
   [/^Identify (\w+): no (.+) connected$/, 'Identificar $1: nenhuma $2 ligada'],
   [/^Identify (\w+): (.+)$/, (m, n, r) => `Identificar ${n}: ${t(r)}`],
   // (the component view's status line, #6590, its singulars and plurals, #6718)

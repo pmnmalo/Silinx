@@ -71,7 +71,7 @@ uiTest('#4957 browser edition: the projects kept in the browser\'s storage said 
   await boot(page);
   const pt = await notices(page);
   assert.deepEqual(pt.start, { text: 'No armazenamento deste navegador.', red: true, cls: true });
-  assert.deepEqual(await wizardHint(page, PT), { text: 'Os projetos ficam guardados neste browser (File ▸ Open Workspace Folder… guarda-os numa pasta do disco).', red: true, cls: true });
+  assert.deepEqual(await wizardHint(page, PT), { text: 'Os projetos ficam guardados neste navegador (File ▸ Open Workspace Folder… guarda-os numa pasta do disco).', red: true, cls: true });
   assert.deepEqual(await problems(page), []);
 }, { url: () => 'about:blank', timeout: 180000 });
 

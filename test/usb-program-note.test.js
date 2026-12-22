@@ -52,7 +52,7 @@ test('every board\'s note in Portuguese, line by line (web/js/i18n.js patterns)'
   for (const b of [null, ...BOARDS]) {
     for (const line of browserProgramNote(b)) assert.ok(pt(line), `${b?.id}: ${line}`);
   }
-  assert.equal(pt(browserProgramNote(board('basys3'))[0]), 'O browser programa a FPGA pela porta USB da própria placa (o seu FT2232H), com WebUSB: Chrome ou Edge, não Firefox nem Safari, nem nenhum browser num iPad ou iPhone (aí todos usam o motor do Safari).');
+  assert.equal(pt(browserProgramNote(board('basys3'))[0]), 'O navegador programa a FPGA pela porta USB da própria placa (o seu FT2232H), com WebUSB: Chrome ou Edge, não Firefox nem Safari, nem nenhum navegador num iPad ou iPhone (aí todos usam o motor do Safari).');
   assert.equal(pt(browserProgramNote(board('basys2'))[0]).includes('o seu USB Digilent Adept'), true);
-  assert.equal(pt(browserProgramNote(board('s3e-starter'))[0]), 'Este browser não controla o USB da Xilinx Spartan-3E Starter Kit (Digilent, rev D): programe-a a partir do servidor local.');
+  assert.equal(pt(browserProgramNote(board('s3e-starter'))[0]), 'Este navegador não controla o USB da Xilinx Spartan-3E Starter Kit (Digilent, rev D): programe-a a partir do servidor local.');
 });
