@@ -10,6 +10,8 @@ import { isSystemSource, readBenchModel, systemFileText, BENCH_PATH } from '../c
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/bench-top.js';
 import { renamedLine } from '../core/top-constraints.js';
 
+const SERVER = P;
+
 // the project's bench (#6477: core/bench-doc.js benchFileOf; a System document of before is read only by its migration,
 // #7925), else none
 export async function projectBenchModel(name) {
@@ -39,7 +41,7 @@ export async function makeSystemTop(name, file = null) {
 /** A multi-device project's set_top of the module `mod` (its file `file`, #5583): the top module of the FPGA node whose folder
  *  holds it (`node`: that board's, a Library module's too, #8228), written in its System document; the System stays the
  *  project's top. */
-export async function makeNodeTop(name, mod, file, node = null) {
+export async function makeNodeTop(name, mod, file, node = null, P = SERVER) {   // (P: the store of a command it is part of, #9369)
   const sys = await projectBenchModel(name);
   if (!sys) throw toolError(`the project '${name}' has no bench (bench.circ.json)`);
   const old = await fsp.readFile(await projectPath(name, sys), 'utf8');

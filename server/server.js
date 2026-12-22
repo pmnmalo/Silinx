@@ -239,7 +239,8 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   // (its revision, ETag: a PUT with If-Match writes over that one only, else a 412 with the current one, #4726)
   api.get('/projects/:p', wrap(async (req, res) => {
     // (a multi-device project of before: onto its bench first, #6477)
-    const m = await (await import('./bench-migrate.js')).migrateOnOpen(P, req.params.p).catch(() => null);
+    // (asis: read in the middle of a command, its files where the command left them, #9369)
+    const m = req.query.asis === '1' ? null : await (await import('./bench-migrate.js')).migrateOnOpen(P, req.params.p).catch(() => null);
     const pj = await P.readProject(req.params.p);
     res.set({ ETag: P.etagOf(pj), 'Cache-Control': 'no-store' });
     // (a single device's files moved into its folder as it opened, #7013: the line the console says, never saved)

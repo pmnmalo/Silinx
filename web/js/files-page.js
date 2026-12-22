@@ -8,6 +8,8 @@ import { commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { fileContextMenu, filesPageItems } from './design.js';
+import { pageStore } from './page-store.js';
+import { allOrNothing } from '/core/take-back.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { S, openFile, flushDoc, closeDoc } from './app.js';   // (read inside the functions only: no cycle at load time)
@@ -69,38 +71,42 @@ async function renameFolder(dir) {
 }
 
 /** A folder moved (`dir` → `to`: Rename Folder's; a System node's folder renamed with its node, #5488): its documents
- *  saved, closed and reopened at their new paths, the drawings' links to their HDL following. Whether it was moved; `whole`:
- *  part of a command done whole or not at all (#9369), an Error when it, or a link, is not. */
+ *  saved, closed and reopened at their new paths, the drawings' links to their HDL following. Whether it was moved: whole, or
+ *  taken back, said (#9369); `whole`: part of a command, an Error when it is not. */
 export async function moveFolder(dir, to, { whole = false } = {}) {
+  const name = S.project.name, left = () => S.project?.name !== name;   // (another project opened meanwhile: nothing of it touched, #9391)
   const remap = p => (p && p.startsWith(`${dir}/`) ? to + p.slice(dir.length) : p);
   const views = filesState.fileTree.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f));
+  const refused = why => { if (whole) throw new Error(`cannot rename folder ${dir}: ${why}`); return false; };
   // the editors of moved files are closed and reopened at their new paths
   const reopen = [];
   const inside = [...docsState.docs].filter(d => d.path && d.path.startsWith(`${dir}/`));
-  for (const d of inside) if (!await flushDoc(d)) { if (whole) throw new Error(`cannot rename folder ${dir}: ${d.path} is not saved`); return false; }
-  for (const d of inside) { reopen.push(remap(d.path)); d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
-  let moved = false;
+  for (const d of inside) if (!await flushDoc(d)) return refused(`${d.path} is not saved`);
+  if (left()) return refused('another project was opened');
+  for (const d of inside) { reopen.push(d.path); d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
+  let failed = null;
   try {
-    await api.renameFile(S.project.name, dir, to);
-    moved = true;
-    // synchronized charts / schematics refer to their HDL file by path: follow the move
-    for (const v of views) {
-      const at = remap(v);
-      let d;
-      try { d = JSON.parse(await api.readFile(S.project.name, at)); } catch { continue; }
-      if (d.generatedFile && d.generatedFile.startsWith(`${dir}/`)) {
-        d.generatedFile = remap(d.generatedFile);
-        await api.writeFile(S.project.name, at, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(at) ? 2 : 1));
+    // (the folder and the links to its files, all or nothing, #9369)
+    await allOrNothing(pageStore(), name, async P => {
+      await P.renameFile(name, dir, to);
+      // synchronized charts / schematics refer to their HDL file by path: follow the move
+      for (const v of views) {
+        const at = remap(v);
+        let d;
+        try { d = JSON.parse(await P.readFile(name, at)); } catch { continue; }
+        if (d.generatedFile && d.generatedFile.startsWith(`${dir}/`)) {
+          d.generatedFile = remap(d.generatedFile);
+          await P.writeFile(name, at, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(at) ? 2 : 1));
+        }
       }
-    }
+    });
     uiLog(`Folder ${dir} renamed to ${to}.`, 'ok');
-  } catch (e) {
-    if (whole) throw Object.assign(e, { message: `cannot rename folder ${dir}: ${e.message}` });
-    uiLog(`ERROR: cannot rename folder ${dir}: ${e.message}`, 'err');
-  }
-  await reloadProject();
-  for (const p of reopen) if (filesState.fileTree.includes(p)) await openFile(p);
-  return moved;
+  } catch (e) { failed = Object.assign(e, { message: `cannot rename folder ${dir}: ${e.message}` }); }
+  if (!left()) await reloadProject(true, { asIs: whole });
+  for (const p of reopen) { const at = failed ? p : remap(p); if (!left() && filesState.fileTree.includes(at)) await openFile(at); }
+  if (failed && whole) throw failed;
+  if (failed) for (const [i, l] of failed.message.split('\n').entries()) uiLog(i ? l : `ERROR: ${l}`, 'err');
+  return !failed;
 }
 
 async function deleteFolder(dir) {

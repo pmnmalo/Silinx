@@ -14,7 +14,9 @@ import { BENCH_PATH } from './bench-doc.js';
 const COMMAND = Symbol('command');   // (on the store of a command: what runs inside it is the command's)
 /** What an error says once what was done before it was taken back; or what of it was not (`left`, each with why). */
 export const NOTHING = 'Nothing was changed: what was done before the error was taken back.';
-export const notAll = left => `What was done before the error could not all be taken back: ${left.join(', ')}.`;
+const notAll = left => `What was done before the error could not all be taken back: ${left.join(', ')}.`;
+/** The error `e` saying so, once: a step of its command, whole itself, may have said it already. */
+export const sayTakenBack = (e, left) => { e.message = `${e.message.replace(`\n${NOTHING}`, '')}\n${left.length ? notAll(left) : NOTHING}`; };
 const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x));
 const settingsOf = async (P, name) => { const { fileTree, ...pj } = await P.readProject(name); return structuredClone(pj); };
 const under = (tree, p) => tree.filter(f => f === p || f.startsWith(`${p}/`));   // (the file p, or the folder's files)
@@ -97,8 +99,7 @@ export async function allOrNothing(P, name, fn) {
         return true;
       }) || did;
     }
-    if (left.length) e.message += `\n${notAll(left)}`;
-    else if (did) e.message += `\n${NOTHING}`;
+    if (left.length || did) sayTakenBack(e, left);
     throw e;
   }
 }

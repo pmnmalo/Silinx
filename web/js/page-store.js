@@ -9,11 +9,12 @@ import { api } from './api.js';
 /** The project store of core's modules (readProject, fileTree, readSources, readFile, writeFile, deleteFile, renameFile,
  *  updateProject, saveVersion) over the page's API. */
 export const pageStore = () => ({
-  readProject: n => api.project(n), fileTree: async n => (await api.project(n)).fileTree, readSources: n => api.sources(n),
+  // (as it is: a command half done is no project of before to migrate, #9369)
+  readProject: n => api.project(n, { asIs: true }), fileTree: async n => (await api.project(n, { asIs: true })).fileTree, readSources: n => api.sources(n),
   readFile: (n, p) => api.readFile(n, p), readFileBytes: (n, p) => api.readFileBytes(n, p), writeFile: (n, p, t) => api.writeFile(n, p, t), deleteFile: (n, p, o) => api.deleteFile(n, p, o),
   renameFile: (n, a, b) => api.renameFile(n, a, b),
   saveVersion: (n, o) => api.saveVersion(n, o),   // (an HDL file changed outside Silinx kept before it is made again, #5872)
-  updateProject: async (n, fn) => { const pj = await api.project(n); delete pj.fileTree; return api.saveProject(n, fn(pj) || pj); },
+  updateProject: async (n, fn) => { const pj = await api.project(n, { asIs: true }); delete pj.fileTree; return api.saveProject(n, fn(pj) || pj); },
 });
 
 let queue = Promise.resolve();

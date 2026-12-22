@@ -546,7 +546,7 @@ export async function openCircuit(path) {
         // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
         // #6683; one that cannot be, not written)
         let written = true;
-        const put = async () => { written = await writeBench(text, opts); };
+        const put = async () => (written = await writeBench(text, opts));
         if (!ownBench()) { if (stale()) return 'stale'; await put(); }
         else if (await benchChanged(opts)) return false;
         else if (await (await import('./circuit-device-rename.js')).saveBench(path, m, put, stale) === 'stale') return 'stale';

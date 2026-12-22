@@ -35,7 +35,9 @@ export async function deleteDevices(ed, ids, { always = false } = {}) {
   const { removed } = removeDeviceSources(S.project, tree(), devices, { single });
   if (!removed.length && !always) return false;
   if (removed.length && !await confirmDlg('Delete Device', `${removed.map(removedText).join('\n')}.\n\nDelete ${devices.join(', ')}? One Undo brings it back.`, { yes: 'Delete', no: 'Cancel' })) return true;
-  await runAction(`Delete ${devices.join(', ')}`, async () => {
+  // (whole, #9369: silinx.json not written, the bench as it was)
+  const whole = (fn) => runAction(`Delete ${devices.join(', ')}`, fn, { whole: true }).catch((e) => commandError('Delete', e.message));
+  await whole(async () => {
     const d = findDoc(`circ:${BENCH_PATH}`);
     if (d?.dirty) await flushDoc(d);
     const r = deleteItems(ed.getModel(), ids);

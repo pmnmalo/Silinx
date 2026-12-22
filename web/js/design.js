@@ -568,8 +568,8 @@ export function saveProjectJson() {
   };
   return (projectSaves = projectSaves.then(run, run));
 }
-/** The saves asked so far done (a reload reads the project after them, #2281). */
-export const projectSaved = () => projectSaves;
+/** The saves asked so far done, or failed, which their askers say (a reload reads the project after them, #2281, #9369). */
+export const projectSaved = () => projectSaves.catch(() => {});
 /** How many saves were asked so far: a reload reads the project again when one was asked while it read (#7982). */
 export const projectSavesCount = () => projectSavesAsked;
 

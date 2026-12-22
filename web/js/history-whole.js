@@ -2,7 +2,7 @@
 // The project history's commands run whole (#9369: Change Device), web/js/history.js `run`'s `whole`: one that fails is
 // undone at once by its own step's Undo, its error saying so (as core/take-back.js's, whose steps go through one store); it
 // leaves no step, but when it could not be undone. Mounted by createHistory, its state read and set through what it gives.
-import { NOTHING, notAll } from '../../core/take-back.js';
+import { sayTakenBack } from '../../core/take-back.js';
 
 export function wholeCommands({ cur, setCur, applying, finish, undoFiles, settingsOf, undoStack, redoStack, changed }) {
   // a whole command that failed: its step undone, never one to redo, its error (`e.failed`) saying so; one that cannot be
@@ -17,7 +17,7 @@ export function wholeCommands({ cur, setCur, applying, finish, undoFiles, settin
       if (step === had) return;   // (it changed nothing)
       if (await undoFiles(step)) { undoStack.pop(); redoStack.push(...redo); } else left = 'changed meanwhile';
     } catch (x) { left = x.message; } finally { applying(-1); changed(); }
-    if (typeof e.failed?.message === 'string') e.failed.message += `\n${left ? notAll([left]) : NOTHING}`;
+    if (typeof e.failed?.message === 'string') sayTakenBack(e.failed, left ? [left] : []);
   }
   // a whole command inside another's (a menu's item, recorded itself): recorded apart, then joined to it; undone alone when
   // it fails

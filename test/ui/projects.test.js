@@ -543,7 +543,7 @@ uiTest('#2973 Files view: Rename to a name the import gate refuses (CON.vhd): th
   await page.fill('.dlg-overlay input[type=text]', 'xc3s250e/src/CON.vhd', { index: 1 });
   await page.dialogButton('Rename');
   // (the refusal in the console, no box, #4747)
-  await page.waitConsole(/^ERROR: Rename: could not rename xc3s250e\/src\/a\.vhd → xc3s250e\/src\/CON\.vhd: 'xc3s250e\/src\/CON\.vhd': not renamed: reserved name \('CON\.vhd'\)\. Nothing was changed\./m);
+  await page.waitConsole(/^ERROR: Rename: could not rename xc3s250e\/src\/a\.vhd → xc3s250e\/src\/CON\.vhd: 'xc3s250e\/src\/CON\.vhd': not renamed: reserved name \('CON\.vhd'\)$/m);
   await page.waitNoDialog();
   assert.match(await readWs(env, 'GateRen', 'xc3s250e/src/a.vhd'), /entity a is/);
   assert.deepEqual(await page.eval(() => window.Silinx.project.files.map((f) => f.path)), ['xc3s250e/src/a.vhd']);
