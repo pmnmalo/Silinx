@@ -9,7 +9,7 @@ import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { psOfBoard, psProgramError, psSummary } from './zynq-ps.js';
 import { psClocksError } from './zynq-ps-clocks.js';
-import { psMapError, psMapSummary } from './zynq-ps-map.js';
+import { psMapError, psMapSummary, editEmio, psEmioSummary } from './zynq-ps-map.js';
 
 const lc = s => String(s).toLowerCase();
 const copy = sys => normalizeSystem(JSON.parse(JSON.stringify(sys)));
@@ -96,7 +96,7 @@ function renameEnds(sys, { node, to, iface = null, toIface = null }) {
 export function changeNode(sys, id, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
   if (!n) return { error: `no device '${id}' on the bench` };
-  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
+  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
@@ -189,6 +189,12 @@ export function changeNode(sys, id, fields = {}) {
       if (why) return { error: `${id}: ${why}` };
       n.psMap = String(fields.psMap);
     }
+  }
+  // (its PS's GPIO lines over EMIO, #9245: { line: a pin of its board }, merged; null or '' removing one, or them all)
+  if (fields.psEmio !== undefined) {
+    const r = editEmio(n.psEmio, fields.psEmio, fields.board ?? n.board, fields.variant ?? n.variant);
+    if (r.error) return { error: `${id}: ${r.error}` };
+    if (Object.keys(r.emio).length) n.psEmio = r.emio; else delete n.psEmio;
   }
   if (fields.variant !== undefined) { if (fields.variant == null || fields.variant === '') delete n.variant; else n.variant = String(fields.variant); }
   // (pins: set in its constraints file when the System is saved, #5581: core/bench-constraints.js pinsToConstraints)
@@ -442,7 +448,7 @@ export function describeSystem(sys, { paths = null } = {}) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
       : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(nodeArch(n)) && n.lang !== 'c' ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
     // (a CircuitPython node's language its firmware's, said, #5697; a Zynq board's PS, #4686)
-    const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n)].filter(Boolean).join('; ') || null : null;
+    const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n), psEmioSummary(n)].filter(Boolean).join('; ') || null : null;
     const lang = programLang(n, paths);
     lines.push(`node ${n.id}: ${what}${lang ? `, in ${lang}` : ''}${ps ? `; ${ps}` : ''}`);
     for (const f of n.interfaces) lines.push(`  ${ifaceText(n, f)}`);

@@ -3,7 +3,8 @@
 // (core/emulate.js boardWiring: its module's ports on its board's pins, the node's `pins`): its switches and buttons
 // the module's inputs that no link drives; what it shows counted by its node's compiled engine as the Board Emulator
 // counts it (#8051, core/emulate-board-watch.js: each LED's brightness, each digit's segments, over the window since the
-// last; its LCD's text, its serial port's bytes, its VGA monitor's frame: fpgaShows). A microcontroller's board: its pins' levels and
+// last; its LCD's text, its serial port's bytes, its VGA monitor's frame: fpgaShows). A Zynq's PS's GPIO lines over EMIO
+// (#9245) on its board's LEDs, switches and buttons: its PS's node's pins, shown and set with them. A microcontroller's board: its pins' levels and
 // its LED L (D13 on an Arduino), the fraction of the window it was on. A circuit node (#5322): its circuit drawn as the
 // Circuit editor draws it, its switches and buttons set (setBoardInput: a part's id, a DIP switch's lever `S1:3`), its
 // lamps and its inputs as they are at the window's end.
@@ -24,6 +25,7 @@ import { headerInputs, setHeaderPin } from './bench-emu-pins.js';
 import { uartPins } from './uart.js';
 import { engineOf } from './bench-contract.js';
 import { nodeKindOf } from './bench-kinds.js';
+import { emioPin, nodeEmio } from './zynq-ps-map.js';
 import { microbitBoard, microbitState, setMicrobitInput } from './bench-emu-microbit.js';
 
 // a netlist's top's ports: [{ name, dir, width }]
@@ -111,13 +113,26 @@ const EMU_BOARDS = {
     // `sequence`, #8051 phase 3c)
     const rx = uartPins(wiring)?.rx ?? null;
     const ins = wiring.bits.filter(b => b.dir === 'in' && (b.kind === 'sw' || b.kind === 'btn' || b.kind === 'rot' || b === rx) && !driven.has(`${n.id}.${pinOf(b)}`) && !driven.has(`${n.id}.${b.port}`));
+    const emio = psEmio(n, inputs, r, driven);
     // (what it shows counted by its node's compiled engine as the Board Emulator counts it, #8051: its LEDs, digits, LCD,
     // VGA and serial port, core/emulate-board-watch.js; its pins not watched for it)
     return { id: n.id, kind: 'fpga', board: wiring.board, wiring, res: r, assignments, lcd: lcdState(),
-      inputs: ins.map(b => ({ pin: pinOf(b), kind: b === rx ? 'rx' : b.kind, res: b.res.name, idx: b.idx, activeLow: !!b.res.extra?.activeLow, ...(b === rx || b.kind === 'rot' ? { idle: 1 } : {}) })),
+      ...(emio ? { emio: { node: emio.node, leds: emio.leds } } : {}),
+      inputs: [...ins.map(b => ({ pin: pinOf(b), kind: b === rx ? 'rx' : b.kind, res: b.res.name, idx: b.idx, activeLow: !!b.res.extra?.activeLow, ...(b === rx || b.kind === 'rot' ? { idle: 1 } : {}) })), ...(emio?.inputs ?? [])],
       outputs: [] };
   },
 };
+
+// a Zynq node's PS's EMIO lines on its board's own parts in the run (#9245): { node (its PS's), leds: [{ pin, led, on }]
+// (its number among the board's LEDs, its level lit), inputs (its switches' and buttons' no wire drives) }, or null
+function psEmio(n, inputs, res, driven) {
+  const q = inputs.plan.ps?.find(x => x.node === n.id && x.emio);
+  if (!q) return null;
+  const lines = nodeEmio(n), ports = lines.map(x => portOf({ name: emioPin(x.line), dir: x.dir, width: 1 }));
+  const { bits } = boardWiring({ ports, assignments: Object.fromEntries(lines.map(x => [emioPin(x.line), { loc: x.loc }])), board: res });
+  return { node: q.id, leds: bits.filter(b => b.kind === 'led' && b.dir !== 'in').map(b => ({ pin: b.port, led: b.led, on: b.res.extra?.activeLow ? 0 : 1 })),
+    inputs: bits.filter(b => b.dir === 'in' && (b.kind === 'sw' || b.kind === 'btn') && !driven.has(`${q.id}.${b.port}`)).map(b => ({ node: q.id, pin: b.port, kind: b.kind, res: b.res.name, idx: b.idx, activeLow: !!b.res.extra?.activeLow })) };
+}
 
 /** The inputs with each FPGA board's wiring, its node compiled with what its board shows watched (systemFromInputs then
  *  builds them so, #8051). */
@@ -130,7 +145,8 @@ export function withBoards(inputs, boards) {
 export function watchBoards(sim, boards) {
   for (const b of boards) {
     sim.watch(b.id, b.outputs);
-    if (b.kind === 'fpga') for (const i of b.inputs) sim.nodes.get(b.id).setPin(i.pin, i.idle ?? (i.activeLow ? 1 : 0));
+    if (b.kind === 'fpga') for (const i of b.inputs) sim.nodes.get(i.node ?? b.id).setPin(i.pin, i.idle ?? (i.activeLow ? 1 : 0));
+    if (b.emio?.leds.length) sim.watch(b.emio.node, b.emio.leds.map(x => x.pin));
     for (const p of b.rest ?? []) sim.nodes.get(b.id).setPin(p, 1);   // (a board's button pulled up, released: an STM32's)
   }
 }
@@ -165,6 +181,7 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
     }
     if (b.kind === 'fpga') {
       out[b.id] = fpgaShows(engineOf(sim.nodes.get(b.id)), b, t0, t1, prev[b.id] || null, { more, vga });
+      if (b.emio) emioLeds(sim, b, t0, t1, out[b.id]);
       continue;
     } else if (b.arch === 'pic24') {
       const span = t1 - t0;
@@ -183,6 +200,17 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
     for (const p of b.outputs) { const tr = trace(p), v = tr.at(-1); tr.length = 0; tr.push(t1, v); }
   }
   return out;
+}
+
+// a Zynq board's LEDs on its PS's EMIO lines over [t0, t1] (#9245): each the time its line was at its level, with its PL's in
+// `shows` (none with the board's power off)
+function emioLeds(sim, b, t0, t1, shows) {
+  for (const x of b.emio.leds) {
+    const tr = sim.watched.get(`${b.emio.node}.${x.pin}`), v = tr.at(-1), high = t1 > t0 ? onTime(tr, t0, t1) / (t1 - t0) : v ?? 0;
+    if (!shows.off) shows.leds[x.led] = x.on ? high : 1 - high;
+    tr.length = 0;
+    tr.push(t1, v);
+  }
 }
 
 /** What an FPGA board shows over [t0, t1] (its node's engine's board, `board`: core/emulate-board-watch.js BoardReader, an
@@ -232,5 +260,5 @@ export function setBoardInput(sim, board, pin, value) {
   const i = board.inputs.find(x => x.pin === pin);
   if (!i) throw new Error(`'${pin}' is not a switch or a button of ${board.id}'s board`);
   // (a button nothing pulls up, released: its pin floating, the program's pull-up's; an MSP430 LaunchPad's, #6648)
-  sim.nodes.get(board.id).setPin(pin, i.float && !value ? null : (value ? 1 : 0) ^ (i.activeLow ? 1 : 0));
+  sim.nodes.get(i.node ?? board.id).setPin(pin, i.float && !value ? null : (value ? 1 : 0) ^ (i.activeLow ? 1 : 0));
 }

@@ -10,6 +10,7 @@ import { nodeRefusal } from '../core/bench-fpga-project.js';
 import { benchFpgaModel } from '../core/bench-fpga-build.js';
 import { readRegmap, writeRegmap } from '../core/regmap.js';
 import { zynqPlTop } from '../core/zynq-pl-top.js';
+import { nodePlTop } from '../core/zynq-pl-build.js';
 import { deviceLibraryFiles } from '../core/library-hdl.js';
 import { pageFlowRefusal } from '../web/js/api-local-device.js';
 
@@ -62,7 +63,6 @@ const REAL = {
   'WARNING: ${node.id}: its module ': ['fpga: its module inv (its Modules) is no module of the Library (lib/)'],
   '${node.id}: its Library modules: ': ['fpga: its Library modules: lib/a.vhd, lib/b.vhd'],
   '${node.id}: its module ': ['fpga: its module m on basys2 (100), its constraints fpga/m.ucf, built in build/nodes/fpga/.', 'fpga: its module m on basys2, its constraints fpga/fpga.ucf from its pins, built in build/nodes/fpga/.'],
-  "${node.id}: its PL's top ": ["fpga: its PL's top m_zynq (fpga/m_zynq.vhd), written by Silinx: the PS7, its M_AXI_GP0 on the registers of fpga/ps.regmap.json, and m."],
   '${n.id}: done.': ['fpga: done.'],
   'the device(s) ': ['the device(s) fpga, b failed'],
   'cancelled by user': ['cancelled by user'],
@@ -70,8 +70,8 @@ const REAL = {
   'Silinx toolchain failed': ['fpga: Silinx toolchain failed', "fpga: Silinx toolchain failed in step 'place': see the messages above.", 'fpga: Silinx toolchain failed: the design does not fit', 'Silinx toolchain failed'],
 };
 // a reason another module gives, named or not by its device or file: tested below
-const PASSED = ['${n.id}: ${e.message}', 'ERROR: ${n.id}: ${e.message}', '${node.psMap}: ${r.error}', "${node.id}: ${t.errors.join('; ')}"];
-const PASSED_EXPR = ['m.error', 'why', 'l'];
+const PASSED = ['${n.id}: ${e.message}', 'ERROR: ${n.id}: ${e.message}'];
+const PASSED_EXPR = ['m.error', 'why', 'l', 'ps.said'];
 
 const inPortuguese = (l) => { const pt = t(l); assert.notEqual(pt, l, `no Portuguese: ${l}`); return pt; };
 
@@ -122,6 +122,22 @@ test('#9611 the reasons other modules give an Implement, its device named before
     'fpga: fpga: ctrl de top tem 4 bit(s), ctrl do mapa de registos ps 8; stat de top é uma entrada: stat do mapa de registos ps é lido pelo PS, uma saída do módulo; o módulo top não tem nenhum porto ctrl_wr para o strobe de ctrl do mapa de registos ps');
   assert.equal(inPortuguese(why([{ name: 'ctrl', dir: 'out', width: 8 }, { name: 'ctrl_wr', dir: 'in' }, { name: 'stat', dir: 'out', width: 8 }])),
     'fpga: fpga: ctrl de top é uma saída: ctrl do mapa de registos ps é escrito pelo PS, uma entrada do módulo');
+});
+
+test('#9245 a Zynq\'s PL\'s top\'s line and its EMIO lines\' refusals', async () => {
+  const n = { id: 'zybo', kind: 'fpga', module: 'm', board: 'zybo-z7', variant: '20', lang: 'verilog' }, map = writeRegmap({ format: 'silinx-regmap', version: 1, name: 'r', bus: 'axi', registers: [{ name: 'q', addr: 0, width: 1, access: 'rw', reset: 0 }] });
+  const top = (x, ports = [{ name: 'clk', dir: 'in', width: 1 }, { name: 'q', dir: 'in', width: 1 }]) => nodePlTop({ ...n, ...x }, { ports: async () => ports, read: async () => map });
+  const emio = { 0: 'led[0]', 1: 'sw[0]' };
+  assert.equal(inPortuguese((await top({ psMap: 'zybo/r.regs.json' })).said), 'zybo: o topo da sua PL m_zynq (zybo/m_zynq.v), escrito pelo Silinx: o PS7, o seu M_AXI_GP0 nos registos de zybo/r.regs.json, e m.');
+  assert.equal(inPortuguese((await top({ psEmio: emio })).said), 'zybo: o topo da sua PL m_zynq (zybo/m_zynq.v), escrito pelo Silinx: o PS7, o EMIO do seu GPIO 0 em led[0], 1 em sw[0], e m.');
+  assert.equal(inPortuguese((await top({ psMap: 'zybo/r.regs.json', psEmio: emio })).said),
+    'zybo: o topo da sua PL m_zynq (zybo/m_zynq.v), escrito pelo Silinx: o PS7, o seu M_AXI_GP0 nos registos de zybo/r.regs.json, o EMIO do seu GPIO 0 em led[0], 1 em sw[0], e m.');
+  const why = (x, ports) => top(x, ports).then(() => assert.fail('not refused'), (e) => `zybo: ${e.message}`);
+  assert.equal(inPortuguese(await why({ psEmio: { 0: 'led[9]', 1: 'clk', 2: 'sw[0]', 3: 'sw[0]', 4: 'q r', 64: 'led[0]' } })), 'zybo: zybo: a linha EMIO 0 do PS está em led[9], que não é um pino da zybo-z7 (os seus led: led[0] a led[3]); '
+    + 'a linha EMIO 1 do PS está em clk, um relógio da zybo-z7; as linhas EMIO 2 e 3 do PS estão ambas em sw[0]; a linha EMIO 4 do PS está em q r, que não é um pino da zybo-z7; a linha EMIO 64 do PS não é uma das do seu GPIO, 0 a 63');
+  assert.equal(inPortuguese(await why({ psEmio: { 0: 'led[0]' }, pins: { 'led<0>': 'M14' } })), 'zybo: zybo: a linha EMIO 0 do PS está em led[0] (pino M14), onde está o porto led<0> do seu módulo');
+  assert.equal(inPortuguese(await why({ psEmio: { 0: 'led[0]' } }, [{ name: 'emio_0', dir: 'in', width: 1 }])), 'zybo: zybo: o porto emio_0 de m tem o nome da linha EMIO 0 do PS no topo da PL');
+  assert.equal(inPortuguese(await why({ board: 'basys2', variant: '250', psEmio: { 0: 'led[0]' } })), 'zybo: zybo: a placa basys2 não tem sistema de processamento (as linhas EMIO do seu PS)');
 });
 
 test('#9611 a Library drawing\'s HDL made for a device, its lines', async () => {

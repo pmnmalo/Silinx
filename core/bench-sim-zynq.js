@@ -10,7 +10,10 @@
 // program's to M_AXI_GP0's window its register's pins at the write's time (a strobe's <name>_wr high for one clock of
 // FCLK0), wired to the module's inputs; a read its register's value: an ro register's the module's outputs as this node
 // sees them (their wires' changes up to the window's start), an rw one's as written, a wo one's 0, as the slave reads
-// them (core/regmap-axi.js); a word with no register read as 0, written to nothing, said once.
+// them (core/regmap-axi.js); a word with no register read as 0, written to nothing, said once. Its GPIO's lines over EMIO
+// (`emio`, #9245, core/zynq-ps-map.js) are pins of its own, `emio_<line>`, on its board's pins as the PL's top puts them
+// (core/zynq-pl-top.js): an output its DATA's bit, one both ways driven while DIRM and OEN are set, else floating (null);
+// its inputs read at the program's read, as this node sees them, a floating one 0.
 // Its engine is made before the run (prepareZynqPs; a SharedArrayBuffer: in Node, or a page cross-origin isolated).
 //
 //   await prepareZynqPs(['zybo_ps']);
@@ -21,6 +24,7 @@ import { esp32Buffer, hostLink } from './esp32-link.js';
 import { isolationProblem } from './cross-origin.js';
 import { sigPins } from './bench-ps-pl.js';
 import { workerFrom } from './worker-assets.js';
+import { emioPin } from './zynq-ps-map.js';
 
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate })
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined' && !globalThis.WorkerGlobalScope;
@@ -63,8 +67,9 @@ const PS_FIDELITY = [
 
 export class ZynqPsNode {
   /** id: the node's (`<fpga id>_ps`, its Worker made by prepareZynqPs); ps: the board's PS (nodePs); program: { name, data } (a .c);
-   *  pl: its PS–PL registers, { regs: the map's registers, fclkHz } (core/bench-ps-pl.js), or null. */
-  constructor({ id, ps, program, pl = null }) {
+   *  pl: its PS–PL registers, { regs: the map's registers, fclkHz } (core/bench-ps-pl.js), or null; emio: its GPIO's lines
+   *  over EMIO on its board's pins, [{ line, dir }]. */
+  constructor({ id, ps, program, pl = null, emio = [] }) {
     const w = workers.get(id);
     if (!w) throw new Error(`${id}: its PS's engine not started (prepareZynqPs first)`);
     workers.delete(id);
@@ -81,17 +86,19 @@ export class ZynqPsNode {
     this.regIn = regs.filter((r) => r.access === 'ro').flatMap((r) => sigPins(r.name, r.width));
     this.regVal = new Map(regs.filter((r) => r.access !== 'ro').map((r) => [r.name, BigInt(r.reset ?? 0)]));
     this.fclkPs = pl?.fclkHz ? Math.round(1e12 / pl.fclkHz) : null;
-    this.inVals = new Map(this.regIn.map((p) => [p, 0]));
+    this.emio = new Map(emio.map((x) => [x.line, x.dir]));
+    const lines = (not) => emio.filter((x) => x.dir !== not).map((x) => emioPin(x.line));
+    this.inVals = new Map([...this.regIn, ...lines('out')].map((p) => [p, 0]));
     this.saidOff = new Set();
-    this.inputs = ['rx', ...this.regIn];
-    this.outputs = ['tx', ...this.leds.map((g) => g.name), ...this.regOut];
+    this.inputs = ['rx', ...this.regIn, ...lines('out')];
+    this.outputs = ['tx', ...this.leds.map((g) => g.name), ...this.regOut, ...lines('in')];
     this.now = 0;
     this.out = [];
     this.queue = [];
     this.log = [];
     this.logN = 0;
     this.finished = null;
-    this.last = new Map([['tx', 1], ...this.leds.map((g) => [g.name, 0]), ...this.regOut.map((p) => [p, 0])]);
+    this.last = new Map([['tx', 1], ...this.leds.map((g) => [g.name, 0]), ...this.regOut.map((p) => [p, 0]), ...emio.filter((x) => x.dir !== 'in').map((x) => [emioPin(x.line), x.dir === 'out' ? 0 : null])]);
     this.bits = [];              // (the TX frames' bits not yet reached: { t, value })
     this.changes = [];           // (the LEDs' changes not yet reached: { pin, t, value })
     this.rx = 1;
@@ -103,9 +110,10 @@ export class ZynqPsNode {
   }
 
   value(name) {
+    if (this.last.has(name)) return this.last.get(name);   // (an EMIO line both ways: what it drives)
     if (this.inVals.has(name)) return this.inVals.get(name);
-    if (!this.last.has(name) && name !== 'rx') throw new Error(`no pin '${name}'`);
-    return name === 'rx' ? this.rx : this.last.get(name);
+    if (name !== 'rx') throw new Error(`no pin '${name}'`);
+    return this.rx;
   }
 
   /** Its UART's RX: held (nothing received: the model has no receiver); an ro register's bit: the module's. */
@@ -140,6 +148,25 @@ export class ZynqPsNode {
     return sigPins(r.name, r.width).reduce((v, p, i) => v + (this.inVals.get(p) ? 2 ** i : 0), 0);
   }
 
+  // a read of the program's of GPIO bank `bank`'s inputs (2 or 3) at t: its lines as the PL's top gives them to EMIOGPIOI
+  // (an input's level; one both ways its own while it drives it; an output's or no line's low)
+  emioRead(bank, t) {
+    let v = 0;
+    for (const [line, dir] of this.emio) {
+      if (dir === 'out' || line >> 5 !== bank - 2) continue;
+      const pin = emioPin(line), own = dir === 'inout' ? this.drivenAt(pin, t) : null;
+      if (own ?? this.inVals.get(pin)) v += 2 ** (line & 31);
+    }
+    return v;
+  }
+
+  // what the EMIO line on `pin` drives at t, its changes not reached yet too; null: floating
+  drivenAt(pin, t) {
+    let v = this.last.get(pin);
+    for (const c of this.changes) if (c.pin === pin && c.t <= t) v = c.value;
+    return v;
+  }
+
   at(t, fn) {
     let i = this.queue.length;
     while (i && this.queue[i - 1].t > t) i--;
@@ -156,6 +183,10 @@ export class ZynqPsNode {
     for (const w of out.writes ?? []) this.plWrite(w.off, w.value, w.t);
     const mio = new Map(this.leds.map((g) => [g.mio, g.name]));
     for (const g of out.gpio) if (mio.has(g.mio)) this.changes.push({ pin: mio.get(g.mio), t: g.t, value: g.value });
+    for (const g of out.emio ?? []) {
+      const dir = this.emio.get(g.line);
+      if (dir && dir !== 'in') this.changes.push({ pin: emioPin(g.line), t: g.t, value: dir === 'out' || g.oe ? g.value : null });
+    }
     if (out.end) {
       this.ended = true;
       if (out.end.error) { this.finished = 'error'; this.log.push({ kind: 'error', time: this.engineAt, text: `its program: ${out.end.error}` }); }
@@ -172,7 +203,7 @@ export class ZynqPsNode {
     if (!this.finished && !this.ended && !(this.started && this.engineAt >= t)) {
       // (its registers' reset values on their pins from 0)
       if (!this.started) for (const [name, v] of this.regVal) { const r = this.pl.regs.find((x) => x.name === name); sigPins(name, r.width).forEach((p, i) => { if ((v >> BigInt(i)) & 1n) this.changes.push({ pin: p, t: 0, value: 1 }); }); }
-      let cmd = this.started ? {} : { program: this.program, ps: this.ps, pl: !!this.pl };
+      let cmd = this.started ? {} : { program: this.program, ps: this.ps, pl: !!this.pl, emio: this.emio.size > 0 };
       this.started = true;
       // (a read of the PL's registers: answered, the run to t going on)
       for (;;) {
@@ -182,7 +213,8 @@ export class ZynqPsNode {
         if (r.out.baud) this.baud = r.out.baud;
         this.took(r.out, this.baud);
         if (!r.out.read) break;
-        cmd = { value: this.plRead(r.out.read.off, r.out.read.t) };
+        const q = r.out.read;
+        cmd = { value: q.emio != null ? this.emioRead(q.emio, q.t) : this.plRead(q.off, q.t) };
       }
       this.changes.sort((a, b) => a.t - b.t);
     }

@@ -18,6 +18,7 @@ import { nodePic24Assembly } from './pic24-asm-program.js';
 import { listedFiles, nodeDevice, nodeRefusal } from './bench-fpga-project.js';
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
+import { builtTopName } from './zynq-ps-map.js';
 
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
@@ -25,7 +26,8 @@ export const PLAN_KINDS = ['fpga', 'mcu'];
 const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)', mspdebug: 'by its eZ-FET (Spy-Bi-Wire)', uf2: 'by its .uf2, copied by hand to its RPI-RP2 drive' };
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
-const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang'];   // (its pins: its constraints file's, a source of its folder, #5581)
+const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang', 'psMap', 'psEmio'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
+const DESCRIBED_NAMES = { psMap: 'PS–PL register map', psEmio: 'PS\'s EMIO lines' };
 const sorted = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
 
 /** The node's description as its build reads it: its kind, board, variant, module, constraints file, firmware and language. */
@@ -82,15 +84,16 @@ function staleness(node, record, sources, hashes) {
   if (gone) return `${gone} was removed since its last build`;
   const now = describedNode(node), then = record.node || {};
   const changed = DESCRIBED.find(k => JSON.stringify(now[k] ?? null) !== JSON.stringify(then[k] ?? null));
-  if (changed) return `its ${changed} changed since its last build`;
+  if (changed) return `its ${DESCRIBED_NAMES[changed] ?? changed} changed since its last build`;
   return null;
 }
 
 // an FPGA node's entry
 function fpgaEntry(n, { files, hashes, records, exists, modules }) {
   const why = nodeRefusal(n);
-  // (its family's bitstream: a .bit, the iCE40's .bin, the Gowin's .fs, the Cyclone V's .rbf, #9571)
-  const image = n.module ? `build/nodes/${n.id}/build/${n.module}${why ? '.bit' : bitstreamExtOf(nodeDevice(n))}` : null;
+  // (its family's bitstream: a .bit, the iCE40's .bin, the Gowin's .fs, the Cyclone V's .rbf, #9571; named by the top it is
+  // built from: a Zynq's PL top's, <module>_zynq)
+  const image = n.module ? `build/nodes/${n.id}/build/${builtTopName(n)}${why ? '.bit' : bitstreamExtOf(nodeDevice(n))}` : null;
   const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', sources: why ? [] : fpgaBuildSources(files, n, modules) };
   if (why) return { ...e, build: null, image: null, state: 'not buildable', reason: why.replace(new RegExp(`^${n.id}: `), '') };
   return withState(e, n, { hashes, records, exists });

@@ -44,7 +44,8 @@ export function nodeRefusal(node) {
   if (!node.board && node.chip) return chipNotRun(node);
   if (!node.board) return `${node.id}: an FPGA node with no board`;
   if (!nodeBoard(node)) return `${node.id}: no FPGA board '${node.board}'${node.variant ? ` (variant ${node.variant})` : ''}`;
-  if (!Object.keys(node.pins || {}).length) return `${node.id}: its module's ports are on no pin of its board (its I/O Pin Planning)`;
+  // (a Zynq's PS's EMIO lines are on its board's pins too, #9245: a design of theirs alone)
+  if (!Object.keys(node.pins || {}).length && !Object.keys(node.psEmio || {}).length) return `${node.id}: its module's ports are on no pin of its board (its I/O Pin Planning)`;
   return null;
 }
 

@@ -1447,17 +1447,30 @@ wrapper and a block design would, with no block design. It holds:
 - the PS's GPIO lines over EMIO given to the generator (#9245, `emio`: a line 0–63 and its direction), each a port of the top,
   `emio_<line>`: an output is EMIOGPIOO's bit; an input is EMIOGPIOI's, the lines with no input low, an output's too; a
   pin both ways is driven while EMIOGPIOTN's bit is high, and read back. With EMIO lines the register map may be
-  missing: the top then has no bridge and no slave. No device setting gives the lines yet.
+  missing: the top then has no bridge and no slave.
 A register the module has no port for, or the wrong direction or width, is said. It is compiled, elaborated and
 simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #5985.
 
-A Zynq device uses the top when it has a **PS–PL register map** (#4688, part 2b, `core/zynq-ps-map.js`). Its `psMap` is
+A Zynq device uses the top when it has a **PS–PL register map** (#4688, part 2b, `core/zynq-ps-map.js`) or EMIO lines (below). Its `psMap` is
 an AXI4-Lite `.regs.json` of its folder, chosen in the device's Properties (the MCP's `edit_circuit` `set` of its part
 `psMap`). The bench's Check refuses it on a board with no PS, out of the device's folder, missing, or on another bus.
-The device's Implement (`server/bench-implement.js`) writes the top, `<module>_zynq`, into its build folder
+The device's Implement (`core/zynq-pl-build.js`, both editions') writes the top, `<module>_zynq`, into its build folder
 (`build/nodes/<id>/<id>/`, never the project) for the Silinx toolchain (no fixed IO), and builds that in place of the
-module. A module whose ports do not meet the map's registers refuses the build, the port named. The **regs-zynq** example
-(#4688, part 4) shows it.
+module; its bitstream is `<module>_zynq.bit`, the one the build plan looks for (#9668). A module whose ports do not meet the
+map's registers refuses the build, the port named. The **regs-zynq** example (#4688, part 4) shows it.
+
+A Zynq device's **EMIO lines** (#9245, `core/zynq-ps-map.js`) put its PS's GPIO banks 2 and 3 on its board's pins. Its
+`psEmio` is `{ "<line>": "<pin>" }`, a line from 0 to 63 and one of the board's pins by its name in the board's
+description: `{ "0": "led[0]", "1": "sw[0]", "33": "je[0]" }` (the index left out where the part has one pin). The pin
+gives the direction: an LED's an output, a switch's or a button's an input, a header's both ways (driven while the program
+sets DIRM and OEN). The MCP's `edit_circuit` `set` of the device's part sets it: the lines given are merged, one null or
+empty removed, null removes them all. The bench's Check, that edit and Implement refuse a line that is not 0 to 63, a name that
+is no pin of the board, a clock's pin, two lines on one pin and a board with no PS; Check and Implement refuse a line on a pin
+one of the module's ports is on. Implement adds the lines' pins, each with its board's I/O standard, to the build
+folder's copy of the constraints file: the project's is not changed. The module may then have no pin of its own on the
+board. The build plan calls the device out of date once its register map's path or its EMIO lines change.
+A project whose bench holds the Zynq device alone, no terminal nor other device, builds its module as its top: neither its
+register map nor its EMIO lines are checked nor built yet (#9683).
 
 The map is a drawing of the project (#5288, step 2): New Source ▸ Register Map; its HDL file always
 generated from it (`core/view-hdl.js`), its row in the Design pane (its **Registers** badge first); its editor a table
@@ -3209,7 +3222,8 @@ clock of the Cortex-A9 (1.5 ns at 666.7 MHz). The PS is as Silinx's ps7_init set
   is its DATA whatever its OEN is, its enable (EMIOGPIOTN) is DIRM and OEN, and DATA_RO reads the PL's inputs, never the
   outputs. DATA reads what was written, as UG585 says of banks 0 and 1 (GPIO Control of Device Pins), whose registers it says
   these share. The sources differ on the inputs: Xilinx's bare-metal driver (XGpioPs) reads DATA_RO, Linux's reads DATA
-  on the Zynq, saying DATA_RO could not be read; not checked on a board (#5985). The lines are not joined to the PL's simulation yet: the inputs read 0;
+  on the Zynq, saying DATA_RO could not be read; not checked on a board (#5985). With the device's EMIO lines (its `psEmio`), the bench's
+  run joins them to its board's pins, below; a line on no pin reads 0;
 - M_AXI_GP0's window, 0x40000000 to 0x7FFFFFFF: the PL's registers.
 
 Any other address stops the run, and the address is said.
@@ -3245,6 +3259,14 @@ PL's top wires it (`plTopWiring`):
 - the module's `clk` is FCLK0 (50 MHz on the Zybo Z7), as the top gives it, not the board's clock.
 
 Each register's wires have the scheduler's latency (a write reaches the module about 1 µs after the program wrote it).
+
+**The PS's EMIO lines** (#9245). In the bench's run, each of the device's EMIO lines is a pin of its PS device, `emio_<line>`, on
+the board's pin the PL's top would put it on: Simulate, Try it and the MCP's `try_it` show it on the board's LED, and set it by
+the board's switch or button (a control's `sw3`, `btn0`); a header's pin is joined to the parts the bench's drawing wires to
+it. A pin both ways drives while DIRM and OEN are set, and floats otherwise; it is read back at its own level while it drives, and
+a floating one with nothing on it reads 0. A program's read takes the inputs as the PS device sees them at the window's start, as a
+register's. An output's line reads 0: the top ties its input low. A device with EMIO lines and no PS program has them built and not
+simulated; Check Bench warns of one the bench's drawing wires.
 
 **Run PS Program** (the Design pane's PS row, a Zynq device's row, its `ps/` files; the MCP's `program_board`
 with `ps`) runs it on the board through the user's [OpenOCD](https://openocd.org) (`server/zynq-ps-run.js`; config.json's

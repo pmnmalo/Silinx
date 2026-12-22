@@ -39,6 +39,7 @@ import { MicrobitNode } from './bench-sim-nrf52.js';
 import { RadioAir } from './microbit-radio.js';
 import { ZynqPsNode, prepareZynqPs } from './bench-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
+import { psNodeId } from './zynq-ps-map.js';
 import { BrokerNode } from './bench-mqtt.js';
 import { TerminalNode, TERMINAL_FIDELITY } from './bench-sim-terminal.js';
 import { CircuitNode, CIRCUIT_FIDELITY } from './bench-sim-circuit.js';
@@ -56,8 +57,7 @@ export const MICROBIT_REFUSAL = 'a micro:bit node\'s state cannot be saved: its 
 /** Why a Zynq PS's state is not saved. */
 export const PS_REFUSAL = 'a Zynq PS node\'s state cannot be saved: its program runs in a Worker of its own, its engine made once';
 
-/** A Zynq FPGA node's PS, a node of the run of its own (#4689): its name. */
-export const psNodeId = id => `${id}_ps`;
+export { psNodeId };   // (a Zynq FPGA node's PS, a node of the run of its own, #4689: its name)
 
 /** A node of the contract's engine as a terminal: { received (its engine's now), send(bytes) (a control, kept for a
  *  replay) }. */
@@ -216,7 +216,7 @@ export const NODE_KIND_LIST = [
     id: 'zynq-ps', run: true, saves: PS_REFUSAL,
     create(q, ctx) {
       const n = ctx.sys.nodes.find(x => x.id === q.node);
-      return { node: new AdapterNode({ make: () => new ZynqPsNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: q.pl ?? null }), refusal: PS_REFUSAL }), terminal: null };
+      return { node: new AdapterNode({ make: () => new ZynqPsNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: q.pl ?? null, emio: q.emio ?? [] }), refusal: PS_REFUSAL }), terminal: null };
     },
   },
   {
