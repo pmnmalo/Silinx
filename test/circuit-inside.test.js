@@ -54,7 +54,7 @@ const AOI_ICS = ICS.filter((d) => d.gates?.some((g) => g.fn === 'aoi'));
 const GATE_ICS = ICS.filter((d) => d.gates && !CROSSED.includes(d.type) && !AOI_ICS.includes(d) && !TRI_ICS.includes(d));
 
 test('#4224 every gate IC: each gate\'s lines from its pins to its input side, from its tip to its output pin, orthogonal', () => {
-  assert.equal(GATE_ICS.length, 50);   // (23 of them KiCad's other gates, #4397; the 4023, 4025, 4073, 4075, #4505)
+  assert.equal(GATE_ICS.length, 54);   // (23 of them KiCad's other gates, #4397; the 4023, 4025, 4073, 4075, #4505)
   for (const t of CROSSED) assert.deepEqual(insideLayout(ICS.find((d) => d.type === t), pinsOf(ICS.find((d) => d.type === t))), { gates: [], wires: [] }, t);
   for (const d of GATE_ICS) {
     const pins = pinsOf(d), at = new Map(pins.map((q) => [q.n, [q.x, q.y]]));

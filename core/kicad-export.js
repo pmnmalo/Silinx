@@ -31,8 +31,9 @@ function unit(name, k, ins, outs, types = TYPE) {
   const col = (list, x, rot) => list.map((p, i) => pinOf(p, x, ((list.length - 1) / 2 - i) * G, rot, types));
   return `(symbol ${quote(`${name}_${k}_1`)} ${box(w, h)} ${[...col(ins, -w - G, 0), ...col(outs, w + G, 180)].join(' ')})`;
 }
-// the supply's unit (a gate IC's last; an MSI's pins on its one): VCC above, GND below
-const supplyPins = (pins, h, types = TYPE) => [...pins.filter((p) => p.dir === 'vcc').map((p) => pinOf(p, 0, h + G, 270, types)), ...pins.filter((p) => p.dir === 'gnd').map((p) => pinOf(p, 0, -h - G, 90, types))];
+// the supply's unit (a gate IC's last; an MSI's pins on its one): VCC above, GND below, several side by side (a level
+// shifter's two supplies, #9236: on one point KiCad would join them)
+const supplyPins = (pins, h, types = TYPE) => [['vcc', h + G, 270], ['gnd', -h - G, 90]].flatMap(([dir, y, rot]) => pins.filter((p) => p.dir === dir).map((p, i, all) => pinOf(p, (i - (all.length - 1) / 2) * G, y, rot, types)));
 
 /** The library IC `type` as a KiCad symbol: its `(symbol …)` text, named after its chip (SN74LS00). */
 export function icSymbol(type) {
@@ -47,8 +48,9 @@ export function icSymbol(type) {
   let units;
   if (d.gates) {
     // (a three-state buffer's enables, #4397: on its unit's inputs' side, each shared enable on the first unit it serves)
-    const seen = new Set();
-    units = d.gates.map((g, i) => unit(name, i + 1, [...g.ins, ...(g.en || []).map(([n]) => n).filter((n) => !seen.has(n) && seen.add(n))].map((n) => pin.get(n)), [pin.get(g.out)]));
+    // (an input of no gate, the 4504's SELECT, #9236: on the first unit)
+    const seen = new Set(), used = new Set(d.gates.flatMap((g) => [...g.ins, ...(g.en || []).map(([n]) => n)])), rest = d.pins.filter((p) => p.dir === 'in' && !used.has(p.n)).map((p) => p.n);
+    units = d.gates.map((g, i) => unit(name, i + 1, [...g.ins, ...(g.en || []).map(([n]) => n).filter((n) => !seen.has(n) && seen.add(n)), ...(i ? [] : rest)].map((n) => pin.get(n)), [pin.get(g.out)]));
     units.push(`(symbol ${quote(`${name}_${d.gates.length + 1}_1`)} ${box(2 * G, 2 * G)} ${supplyPins(d.pins, 2 * G).join(' ')})`);
   } else {
     const ins = d.pins.filter((p) => p.dir === 'in'), outs = d.pins.filter((p) => p.dir === 'out' || p.dir === 'oc');

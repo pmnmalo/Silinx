@@ -115,7 +115,7 @@ test('#4397 KiCad\'s symbols of them behave as them; KiCad\'s 74LS48 as the 7448
   assert.deepEqual(CATALOGUE.filter((e) => Object.keys(SHEETS).includes(e.as) || e.symbol === '74LS48' || e.symbol === '4056').map((e) => `${e.symbol}:${e.as}`).sort(),
     ['4028:4028', '4056:null', '4543:4543', '74HC137:74137', '74HC237:74237', '74HC238:74238', '74HCT137:74137', '74HCT237:74237', '74HCT238:74238', '74LS137:74137', '74LS145:74145', '74LS147:74147', '74LS148:74148',
       '74LS154:74154', '74LS155:74155', '74LS156:74156', '74LS246:74246', '74LS247:74247', '74LS248:74248', '74LS348:74348', '74LS42:7442', '74LS46:7446', '74LS48:7448',
-      '74LS49:7449']);
+      '74LS49:7449', 'CD74AC238:74238']);
   // (the 74LS249: no datasheet of it read yet)
   assert.deepEqual(CATALOGUE.filter((e) => e.symbol === '74LS249').map((e) => e.as), [null]);
   assert.deepEqual(PARTS['7448'].pins.filter((q) => q.pullup).map((q) => q.name), ['e', 'd', 'c', 'b', 'a', 'g', 'f']);
