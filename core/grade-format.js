@@ -9,11 +9,14 @@
 //               Yosys's SAT: every input sequence, up to `depth` clock cycles or by induction, #3217)
 //   check       the guided labs' step checks (core/labs-check.js CHECKS: project, file, module, syntax, simulate; not process) on the
 //               submission, a lab's step as a test (#3179: a lab is an exercise without the grade)
+// An exercise with a `program` grades a microcontroller's program in place of a module, by its `run` and `check` tests
+// (#7894, core/grade-program-format.js): it has no top, no ports and no reference design.
 // A file's text can be in the exercise ({ path, text }) or in a file beside it ({ path, file }: read relative to the
 // exercise's folder and kept inside it, server/grade.js). The verdicts are VERDICTS. Isomorphic.
 import { CHECKS, pattern } from './labs-check.js';
 import { MAX_DEPTH } from './verify.js';
 import { NAME_RE } from './ident.js';
+import { PROGRAM_KINDS, PROGRAM_CHECKS, PROGRAM_LANGUAGES, PROGRAM_DRAWINGS, PROGRAM_LIMITS, programProblems, runProblems } from './grade-program-format.js';
 
 const EXERCISE_VERSION = 1;
 export const isExerciseFile = p => /\.exercise\.json$/i.test(String(p || ''));
@@ -40,6 +43,10 @@ export const GRADE_CHECKS = Object.keys(CHECKS).filter(k => k !== 'process');
 export const NOT_GRADED = { process: 'a process check is a guided lab\'s: grading runs its own synthesis test ("kind": "synthesis")' };
 export const DRAWINGS = ['sch', 'asm', 'fsm', 'tt', 'pn', 'circ'];
 export const LANGUAGES = ['vhdl', 'verilog'];
+/** Does the exercise grade a microcontroller's program (#7894), not a module? */
+export const isProgram = ex => ex?.program !== undefined;
+/** The kinds of test of an exercise: a module's (TEST_KINDS), or a program's. */
+export const kindsOf = ex => (isProgram(ex) ? PROGRAM_KINDS : TEST_KINDS);
 /** The limits when the exercise does not give them: simulated time (ns, a test bench's), simulation steps, the
  *  wall-clock seconds of a test, the heap of a submission's worker (MB). */
 export const DEFAULT_LIMITS = Object.freeze({ simNs: 1e6, steps: 5e6, seconds: 10, memoryMb: 256 });
@@ -61,9 +68,9 @@ const posNum = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
 export const SYNTH_LIMITS = Object.freeze({ seconds: 120, memoryMb: 1024 });
 
 /** A test's limits: the exercise's, its own over them, the defaults under both (a synthesis test's: SYNTH_LIMITS at
- *  least, but its own; an equivalence test's too, #3217). */
+ *  least, but its own; an equivalence test's too, #3217; a program's: PROGRAM_LIMITS). */
 export function limitsOf(ex, test = {}) {
-  const l = { ...DEFAULT_LIMITS, ...(ex?.limits || {}) };
+  const l = { ...DEFAULT_LIMITS, ...(isProgram(ex) && PROGRAM_LIMITS), ...(ex?.limits || {}) };
   if (test.kind === 'synthesis' || test.kind === 'equivalence') for (const [k, v] of Object.entries(SYNTH_LIMITS)) l[k] = Math.max(l[k], v);
   return { ...l, ...(test.limits || {}) };
 }
@@ -79,12 +86,14 @@ function testProblems(t, ex, at) {
   const out = [];
   const bad = m => out.push(`${at}: ${m}`);
   if (!t || typeof t !== 'object' || Array.isArray(t)) return [`${at}: not a test`];
-  if (!TEST_KINDS.includes(t.kind)) { bad(`"kind": one of ${TEST_KINDS.join(', ')}`); return out; }
+  const kinds = kindsOf(ex), gradeChecks = isProgram(ex) ? PROGRAM_CHECKS : GRADE_CHECKS;
+  if (!kinds.includes(t.kind)) { bad(`"kind": one of ${kinds.join(', ')}`); return out; }
   if (t.title !== undefined && !isText(t.title)) bad('"title": a text');
   if (t.visible !== undefined && typeof t.visible !== 'boolean') bad('"visible": true or false');
   if (t.points !== undefined && !(typeof t.points === 'number' && t.points >= 0 && Number.isFinite(t.points))) bad('"points": a number from 0');
   out.push(...limitProblems(t.limits, `${at}: `));
   const inputs = (ex.ports || []).filter(p => p.dir === 'in').map(p => p.name.toLowerCase());
+  if (t.kind === 'run') { for (const m of runProblems(t, ex.program)) bad(m); return out; }
   if (t.clock !== undefined && !inputs.includes(String(t.clock).toLowerCase())) bad(`"clock": '${t.clock}' is not an input of ${ex.top}`);
   if ((t.kind === 'vectors' || t.kind === 'reference') && t.periodNs !== undefined && !posNum(t.periodNs)) bad('"periodNs": a number of ns from 0');
   if (t.kind === 'vectors') {
@@ -111,17 +120,35 @@ function testProblems(t, ex, at) {
     if (t.done !== undefined && (typeof t.done !== 'string' || !pattern(t.done))) bad('"done": a message the test bench prints at its end (a text, or "/regex/flags")');
   }
   if (t.kind === 'check') {
-    if (!Array.isArray(t.checks) || !t.checks.length) bad(`"checks": a list of the guided labs' checks (${GRADE_CHECKS.join(', ')})`);
+    if (!Array.isArray(t.checks) || !t.checks.length) bad(`"checks": a list of the guided labs' checks (${gradeChecks.join(', ')})`);
     else t.checks.forEach((c, j) => {
-      const kind = GRADE_CHECKS.includes(c?.check) && CHECKS[c.check];
+      const kind = gradeChecks.includes(c?.check) && CHECKS[c.check];
       if (Object.hasOwn(NOT_GRADED, c?.check)) bad(`check ${j + 1} (${c.check}): ${NOT_GRADED[c.check]}`);
-      else if (!kind) bad(`check ${j + 1}: "check": one of ${GRADE_CHECKS.join(', ')}`);
+      else if (!kind) bad(`check ${j + 1}: "check": one of ${gradeChecks.join(', ')}`);
       else for (const m of kind.problems(c)) bad(`check ${j + 1} (${c.check}): ${m}`);
     });
   }
   if (t.kind === 'synthesis') {
     for (const k of ['luts', 'ffs', 'slices']) if (t[k] !== undefined && !(Number.isInteger(t[k]) && t[k] >= 0)) bad(`"${k}": a whole number from 0`);
     for (const k of ['latches', 'warnings']) if (t[k] !== undefined && typeof t[k] !== 'boolean') bad(`"${k}": true or false`);
+  }
+  return out;
+}
+
+// the problems of a module's name and ports
+function interfaceProblems(ex) {
+  const out = [], bad = m => out.push(m);
+  if (!NAME_RE.test(String(ex.top ?? ''))) bad('"top": the name of the module the submission makes');
+  if (!Array.isArray(ex.ports) || !ex.ports.length) bad('"ports": a list of { "name", "dir": "in" | "out" | "inout", "width" }');
+  else {
+    const seen = new Set();
+    ex.ports.forEach((p, k) => {
+      if (!p || !NAME_RE.test(String(p.name ?? ''))) { bad(`port ${k + 1}: "name": an identifier`); return; }
+      if (seen.has(p.name.toLowerCase())) bad(`port ${p.name}: given twice`);
+      seen.add(p.name.toLowerCase());
+      if (!['in', 'out', 'inout'].includes(p.dir)) bad(`port ${p.name}: "dir": in, out or inout`);
+      if (!posInt(p.width) || p.width > 1024) bad(`port ${p.name}: "width": a whole number from 1 to 1024`);
+    });
   }
   return out;
 }
@@ -135,27 +162,21 @@ export function exerciseProblems(ex, where = 'the exercise') {
   if (!ID_RE.test(String(ex.id ?? ''))) bad('"id": letters, digits, - and _ (at most 64)');
   if (!isText(ex.title)) bad('"title": a text, or { "en": …, "pt": … }');
   if (ex.statement !== undefined && !isText(ex.statement)) bad('"statement": a text');
-  if (!NAME_RE.test(String(ex.top ?? ''))) bad('"top": the name of the module the submission makes');
-  const before = out.length;
-  if (!Array.isArray(ex.ports) || !ex.ports.length) bad('"ports": a list of { "name", "dir": "in" | "out" | "inout", "width" }');
-  else {
-    const seen = new Set();
-    ex.ports.forEach((p, k) => {
-      if (!p || !NAME_RE.test(String(p.name ?? ''))) { bad(`port ${k + 1}: "name": an identifier`); return; }
-      if (seen.has(p.name.toLowerCase())) bad(`port ${p.name}: given twice`);
-      seen.add(p.name.toLowerCase());
-      if (!['in', 'out', 'inout'].includes(p.dir)) bad(`port ${p.name}: "dir": in, out or inout`);
-      if (!posInt(p.width) || p.width > 1024) bad(`port ${p.name}: "width": a whole number from 1 to 1024`);
-    });
-  }
-  const portsOk = out.length === before;
+  const before = out.length, program = isProgram(ex);
+  if (program) {
+    for (const m of programProblems(ex.program)) bad(m);
+    for (const k of ['top', 'ports', 'reference', 'device']) if (ex[k] !== undefined) bad(`"${k}": a module's; an exercise of a program ("program") has none`);
+  } else out.push(...interfaceProblems(ex).map(m => `${where}: ${m}`));
+  const subjectOk = out.length === before;
   const a = ex.allow;
   if (a !== undefined) {
     if (!a || typeof a !== 'object' || Array.isArray(a)) bad('"allow": an object');
     else {
-      if (a.languages !== undefined && !(Array.isArray(a.languages) && a.languages.every(l => LANGUAGES.includes(l)))) bad(`"allow.languages": a list of ${LANGUAGES.join(', ')}`);
-      if (a.drawings !== undefined && !(Array.isArray(a.drawings) && a.drawings.every(d => DRAWINGS.includes(d)))) bad(`"allow.drawings": a list of ${DRAWINGS.join(', ')}`);
-      if (a.primitives !== undefined && typeof a.primitives !== 'boolean') bad('"allow.primitives": true or false');
+      const langs = program ? PROGRAM_LANGUAGES : LANGUAGES, drawings = program ? PROGRAM_DRAWINGS : DRAWINGS;
+      if (a.languages !== undefined && !(Array.isArray(a.languages) && a.languages.every(l => langs.includes(l)))) bad(`"allow.languages": a list of ${langs.join(', ')}`);
+      if (a.drawings !== undefined && !(Array.isArray(a.drawings) && a.drawings.every(d => drawings.includes(d)))) bad(`"allow.drawings": a list of ${drawings.join(', ')}`);
+      if (program && a.primitives !== undefined) bad('"allow.primitives": a module\'s; an exercise of a program ("program") has none');
+      else if (a.primitives !== undefined && typeof a.primitives !== 'boolean') bad('"allow.primitives": true or false');
     }
   }
   out.push(...limitProblems(ex.limits, `${where}: `));
@@ -168,7 +189,7 @@ export function exerciseProblems(ex, where = 'the exercise') {
     if (!ID_RE.test(String(t?.id ?? ''))) bad(`${at}: "id": letters, digits, - and _`);
     else if (ids.has(t.id.toLowerCase())) bad(`${at}: the id '${t.id}' is another test's`);
     else ids.add(t.id.toLowerCase());
-    if (portsOk) for (const m of testProblems(t, ex, at)) bad(m);   // (the tests' ports: once the ports are right)
+    if (subjectOk) for (const m of testProblems(t, ex, at)) bad(m);   // (the tests' ports, or their board's pins: once these are right)
   });
   return out;
 }
@@ -216,6 +237,17 @@ export function newExercise({ top, ports }) {
       vectors: `${ins.filter(n => n !== clock).join(' ')} | ${outs.join(' ')}\n` }],
   };
 }
+
+/** A new exercise of a project's program (its one microcontroller `node`, on a board GRADE_BOARDS has): one visible run test to fill in. */
+export function newProgramExercise({ node, board }) {
+  return {
+    silinxExercise: 1, id: node.toLowerCase().replace(/[^a-z0-9_-]/g, '_'), title: { en: node, pt: node }, statement: { en: '', pt: '' }, program: { board },
+    tests: [newRunTest('run', { title: { en: 'Run', pt: 'Execução' } })],
+  };
+}
+
+/** A run test to fill in: a second of the program, its expectations empty. */
+export const newRunTest = (id, more = {}) => ({ id, ...more, visible: true, points: 10, kind: 'run', ms: 1000, expect: [] });
 
 /** The file of a new exercise of `top`: <top>.exercise.json, else the first <top>-N.exercise.json not in `tree`. */
 export function exerciseFileOf(top, tree) {

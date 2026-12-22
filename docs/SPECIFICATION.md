@@ -4080,6 +4080,12 @@ Silinx's msp430-elf-gcc builds each when it first runs; `uart-g2et` and `uart-fr
 `test/ui/processor-examples.test.js` makes them in New Project.
 
 A scenario test fits `grade` and the labs: press the Arduino's button, expect "OK" on the FPGA's UART.
+`grade` runs one device's program so (#7894): an exercise with a `program` (`{ board, baud }`: an Arduino Uno or Nano)
+in place of `top` and `ports`, whose `run` tests have the stimulus file's `controls`, `type` and `expect` lists, their times `at_ms`
+or `at_ns`. The submission's one device on that board is built from its sources (never its `.hex`) and run on a bench of the
+grader's own, the board alone: the grader drives and reads its header pins and its USB serial port, and what the student wired
+around it does not count. The run is Simulate Bench's, at most 10 s of the bench's time. Its compiler's warnings are in
+the report and cost no points, unless the test says `"warnings": false`. The format: [grading.md](user/en/grading.md).
 
 ## Where each part runs
 

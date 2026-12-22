@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadExercise, gradeAll } from '../server/grade.js';
+import { starterProject } from '../core/grade-package.js';
 import { visibleCopy } from '../core/grade-format.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,5 +32,24 @@ test('#3192 exercises/counter4: no problem; the starter project 10 / 100, the re
     assert.deepEqual(results[0].tests[0].messages, ['cycle 1 (vectors line 4): q is 0000, expected 0001']);
     assert.deepEqual(results[0].tests[2].messages, ['after 5 counts q is not 0101 at 111 ns (tb/tb_counter4.vhd line 25)']);
     assert.deepEqual(results[1].design.warnings, []);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('#7894 exercises/lamp-arduino: no problem; the starter project 0 / 100, its solution 100 / 100, no warning', { timeout: 300000 }, async () => {
+  const dir = path.join(ROOT, 'exercises/lamp-arduino'), file = path.join(dir, 'lamp-arduino.exercise.json');
+  const { exercise: ex, problems } = loadExercise(file);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(ex.tests.map(t => [t.id, t.kind, !!t.visible, t.points]), [['press', 'run', true, 40], ['toggle', 'run', false, 40], ['ask', 'run', true, 20]]);
+  assert.deepEqual(visibleCopy(ex).tests.map(t => t.id), ['press', 'ask']);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-exercises-'));
+  try {
+    const solved = path.join(tmp, 'solved');
+    const starter = path.join(tmp, 'starter');
+    for (const to of [starter, solved]) for (const [rel, text] of starterProject(ex)) { fs.mkdirSync(path.dirname(path.join(to, rel)), { recursive: true }); fs.writeFileSync(path.join(to, rel), text); }
+    fs.copyFileSync(path.join(dir, 'ref/uno.ino'), path.join(solved, 'uno/uno.ino'));
+    const { results } = await gradeAll(file, [starter, solved]);
+    assert.deepEqual(results.map(r => [r.submission, r.verdict, r.points, r.max]), [['starter', 'WA', 0, 100], ['solved', 'AC', 100, 100]]);
+    assert.deepEqual(results[0].tests.map(t => t.messages), [['at 90 ms: D13 is z, expected 0'], ['at 450 ms: D13 is z, expected 1'], ['at 200 ms: the serial port has not sent "the lamp is off" (it has sent nothing)']]);
+    assert.deepEqual(results.map(r => r.design.warnings), [[], []]);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

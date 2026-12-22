@@ -8,8 +8,8 @@ import { h, dialog, downloadText } from './ui.js';
 import { api } from './api.js';
 import { uiLog } from './console.js';
 import { saveAll } from './processes.js';
-import { withFileTexts, exerciseProblems, visibleCopy } from '/core/grade-format.js';
-import { starterProject, templateFiles, besideFiles } from '/core/grade-package.js';
+import { withFileTexts, exerciseProblems, isProgram, visibleCopy } from '/core/grade-format.js';
+import { starterProject, starterText, templateFiles, besideFiles } from '/core/grade-package.js';
 import { createZip, browserCodec } from '/core/zip.js';
 
 // the exercise as it is saved, with its files beside it read (or its problems said in the console: null)
@@ -38,7 +38,8 @@ export async function classroomTemplateDialog({ name, path, exercise }) {
     h('option', { value: 'vhdl', selected: pj.preferredLanguage !== 'verilog' }, 'VHDL'), h('option', { value: 'verilog', selected: pj.preferredLanguage === 'verilog' }, 'Verilog'));
   const body = h('div', { class: 'ex-template' },
     h('p', {}, 'The template repository of a GitHub Classroom assignment: the starter project, the student\'s copy of the exercise with its visible tests, a README and the workflow that runs them on each push.'),
-    h('label', { class: 'ex-field' }, h('span', {}, 'Starter project\'s language'), select));
+    // (a program's: its board's project, no HDL to choose, #7894)
+    ...(isProgram(exercise()) ? [] : [h('label', { class: 'ex-field' }, h('span', {}, 'Starter project\'s language'), select)]));
   const ok = await dialog({ title: 'Classroom Template', body, width: 480, buttons: [{ label: 'Save Zip', value: true, primary: true }, { label: 'Cancel', value: null }] });
   if (!ok) return;
   const r = await readExercise(name, path, exercise(), 'No template made');
@@ -51,5 +52,5 @@ export async function classroomTemplateDialog({ name, path, exercise }) {
   const zip = await createZip([...files].map(([p, text]) => ({ path: p, data: text })), browserCodec());
   const file = `${r.full.id}-template.zip`;
   downloadText(file, zip, 'application/zip');
-  uiLog(`${file}: the Classroom template of ${path} (${files.size} files: the starter project in ${select.value === 'vhdl' ? 'VHDL' : 'Verilog'}, the visible tests, README.md, the workflow).`, 'ok', { diag: false });
+  uiLog(`${file}: the Classroom template of ${path} (${files.size} files: the starter project ${starterText(r.full, select.value)}, the visible tests, README.md, the workflow).`, 'ok', { diag: false });
 }

@@ -11,6 +11,8 @@
 //   filling a vectors test's outputs, then graded; in Portuguese;
 // - packaged for the students (#3841): Export Student Copy and Classroom Template… saved, nothing hidden in them; in
 //   Portuguese;
+// - a program's exercise (#7894, the shipped lamp-arduino's): made by New Exercise, its board in place of the ports, its
+//   run test's lines edited, graded in the page, right and wrong; in Portuguese;
 // - the class's results (#3864): a grades.json opened from the Files and by Class Results…, its tables, a student's
 //   report in the console, Export CSV; in Portuguese.
 import { before, after } from 'node:test';
@@ -411,3 +413,52 @@ uiTest('#3864 the class\'s results: a grades.json from the Files and by Class Re
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
   await page.waitFor(() => document.documentElement.lang === 'en');
 }, { timeout: 120000 });
+
+uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its board shown, its run test\'s lines in the Properties, run in the page wrong and then right; a wrong line said; Portuguese', E, async (page) => {
+  await env.server.api('POST', '/api/projects', { name: 'lampui', board: 'arduino-uno' });
+  // (assembly, assembled in the page: no download in a UI test)
+  const program = (high) => `ldi r16, 0x20\nout 0x04, r16\n${high ? 'out 0x05, r16\n' : ''}loop:\nrjmp loop\n`;
+  const tree = (await env.server.api('GET', '/api/projects/lampui')).fileTree;
+  const asm = tree.find((f) => /^uno\/.*\.asm$/.test(f)) || 'uno/lamp.asm';
+  for (const f of tree.filter((x) => /^uno\/.*\.ino$/.test(x))) await env.server.api('DELETE', `/api/projects/lampui/files/${f}`);
+  await writeWs(env, 'lampui', asm, program(false));
+  await page.setViewport(1366, 768);
+  await page.openProject('lampui');
+  await page.menu('Project', 'Exercise…');
+  await page.click('.dialog button', { text: 'New Exercise' });
+  await page.waitFor((d) => document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the exercise' });
+  assert.match(await page.consoleText(), /uno\.exercise\.json: a new exercise of uno's program \(arduino-uno\), a first visible test to fill in\./);
+  const look = () => page.eval((d) => { const x = document.querySelector(d); return { heads: [...x.querySelectorAll('h3')].map((e) => e.textContent), board: [...x.querySelectorAll('.ex-program td')].map((e) => e.textContent), ports: !!x.querySelector('.ex-ports'),
+    labels: [...x.querySelectorAll('.ex-props .ex-field > span')].map((e) => e.textContent), kinds: [...x.querySelectorAll('[data-prop="test-kind"] option')].map((e) => e.value), verdicts: [...x.querySelectorAll('.ex-verdict')].map((e) => e.textContent) }; }, D);
+  const L = await look();
+  assert.deepEqual([L.heads, L.board, L.ports, L.kinds], [['Graded program', 'Tests', 'Exercise', 'Test'], ['Arduino Uno', '9600'], false, ['run', 'check']]);
+  assert.deepEqual(L.labels.slice(-5), ['Run time (ms)', 'Pins driven', 'Serial text sent', 'Expected', 'No warnings']);
+  const fill = (prop, value) => page.eval((d, p, v) => { const e = document.querySelector(`${d} [data-prop="${p}"]`); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, D, prop, value);
+  const test0 = () => page.eval(() => window.Silinx.active.exercise().tests[0]);
+  await fill('test-ms', '20');
+  await fill('test-controls', '5 D2 1');
+  await fill('test-expect', '10 D13 1');
+  assert.deepEqual([(await test0()).ms, (await test0()).controls, (await test0()).expect], [20, [{ control: 'D2', value: 1, at_ms: 5 }], [{ pin: 'D13', value: 1, at_ms: 10 }]]);
+  // a line that is none: said, the test as it was
+  await fill('test-expect', 'D13 on');
+  assert.match(await page.consoleText(), /ERROR: test run: expect line 1: 'D13 on' is not <ms> <pin> <0, 1 or z>, nor <ms> "<text>"/);
+  assert.deepEqual((await test0()).expect, [{ pin: 'D13', value: 1, at_ms: 10 }]);
+  const run = async () => {
+    const from = await page.eval(() => window.__console().length);
+    await page.click(`${D} .ex-bar .asm-btn`, { text: 'Run Visible Tests' });
+    await page.waitFor((n) => /Process "Run Visible Tests" (completed|failed)/.test(window.__console().slice(n)), [from], { what: 'the tests run', timeout: 60000 });
+    return page.eval((n) => window.__console().slice(n), from);
+  };
+  assert.match(await run(), /lampui: 0 \/ 10 points \(Wrong Answer\), the visible tests\n {2}- run \(Run\): WA Wrong Answer, 0 \/ 10\n {6}at 10 ms: D13 is 0, expected 1\n/);
+  await writeWs(env, 'lampui', asm, program(true));
+  const right = await run();
+  assert.match(right, /lampui: 10 \/ 10 points \(Accepted\), the visible tests\n {2}\+ run \(Run\): AC Accepted, 10 \/ 10\n/);
+  assert.doesNotMatch(right, /WARNING|ERROR/);
+  assert.deepEqual((await look()).verdicts, ['AC']);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    const P = await look();
+    assert.equal(P.heads[0], 'Programa avaliado');
+    assert.deepEqual(P.labels.slice(-5), ['Tempo de execução (ms)', 'Pinos atuados', 'Texto enviado pela porta série', 'Esperado', 'Sem avisos']);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+});

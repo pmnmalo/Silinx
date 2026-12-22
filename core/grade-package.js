@@ -4,10 +4,13 @@
 // test, no reference) with the files its visible tests read, the students' README and the workflow
 // (core/classroom-template.js). Isomorphic: server/classroom.js makeTemplate writes these files to a folder, the
 // Exercise document zips them in the page, the MCP server's `grade template` writes them to its exchange folder.
-import { visibleCopy } from './grade-format.js';
+import { visibleCopy, isProgram } from './grade-format.js';
 import { workflowYaml, readmeText, WORKFLOW } from './classroom-template.js';
 import { VERSION } from './version.js';
 import { foldsToProjectFile } from './fold-name.js';
+import { processorProject } from './processor-board.js';
+import { BENCH_PATH, mcuBoard } from './bench-doc.js';
+import { builtFirmwarePath } from './bench-layout.js';
 import { vhdlEntity, vhdlType, vlogModule } from './hdl-emit.js';
 
 export const STARTER_LANGUAGES = ['vhdl', 'verilog'];
@@ -27,11 +30,27 @@ function verilogTop(ex) {
     ...vlogModule(ex.top, { ports, kind: 'wire' }), 'endmodule', ''].join('\n');
 }
 
+// a program's exercise's starter (#7894): the single device project New Project makes for its board, its program an empty sketch
+// (an endless loop in assembly when that is the one language allowed) in place of the board's blinking LED
+function programStarter(ex) {
+  const { board } = ex.program, asm = ex.allow?.languages?.length > 0 && ex.allow.languages.every(l => l === 'asm');
+  const r = processorProject({ name: ex.id, version: 2, profile: 'embedded', device: DEVICE, files: [] }, board);
+  if (r.error) throw new Error(r.error);
+  const name = `${r.node}/${r.node}.${asm ? 'asm' : 'ino'}`, bench = r.writes.find(w => w.path === BENCH_PATH);
+  const own = `the exercise's program, on an ${mcuBoard(board).name}. It is yours to write.`;
+  return new Map([['silinx.json', `${JSON.stringify(r.project, null, 2)}\n`], [bench.path, bench.text.replaceAll(r.firmware, builtFirmwarePath(r.node, r.node))],
+    [name, asm ? `; ${r.node}.asm: ${own}\nloop:\n    rjmp loop\n` : `// ${r.node}.ino: ${own}\nvoid setup() {\n}\n\nvoid loop() {\n}\n`]]);
+}
+
+/** What a starter project is in, said: its HDL, or its board's program. */
+export const starterText = (ex, lang) => (isProgram(ex) ? `for the ${mcuBoard(ex.program.board).name}` : `in ${lang === 'vhdl' ? 'VHDL' : 'Verilog'}`);
+
 /**
  * The starter project of an exercise: Map path -> text (its silinx.json and src/<top>.vhd or .v). `lang`: vhdl or
- * verilog; `board`, `device`: the teacher's project's (the Basys2's XC3S250E by default).
+ * verilog; `board`, `device`: the teacher's project's (the Basys2's XC3S250E by default); a program's: its board's, its sketch empty.
  */
 export function starterProject(ex, { lang = 'vhdl', board = 'basys2', device = DEVICE } = {}) {
+  if (isProgram(ex)) return programStarter(ex);
   if (!STARTER_LANGUAGES.includes(lang)) throw new Error(`the starter's language: ${STARTER_LANGUAGES.join(' or ')} (${lang})`);
   const file = `src/${ex.top}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   const pj = { name: ex.id, version: 1, device, ...(board && { board }), top: ex.top, preferredLanguage: lang, files: [{ path: file, lang, role: 'design' }] };
