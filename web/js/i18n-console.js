@@ -380,7 +380,7 @@ export const CONSOLE_PT_PATTERNS = [
   // the exercises' (web/js/exercise-package.js, exercise-view.js)
   [/^(\S+)\.exercise\.json: the student's copy of (\S+), its (\d+) visible test\(s\), no hidden test and no reference\.$/,
     '$1.exercise.json: a cópia do estudante de $2, os seus $3 teste(s) visível(eis), nenhum teste escondido e nenhuma referência.'],
-  [/^(\S+): the Classroom template of (\S+) \((\d+) files: the starter project (in VHDL|in Verilog|for the .+?), the visible tests, README\.md, the workflow\)\.$/,
+  [/^(\S+): the Classroom template of (\S+) \((\d+) files: the starter project (.+), the visible tests, README\.md, the workflow\)\.$/,
     (m, f, p, n, w) => `${f}: o modelo do Classroom de ${p} (${n} ficheiros: o projeto inicial ${w.replace(/^in /, 'em ').replace(/^for the /, 'para o ')}, os testes visíveis, o README.md, o workflow).`],
   [/^(\S+): the reference, the project's design: (.+)$/, '$1: a referência, o projeto atual: $2'],
   // a System's constraints (bench-constraints-ui.js)

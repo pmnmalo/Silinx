@@ -36,7 +36,7 @@ export const VERDICTS = Object.freeze({
   RL: 'Resource / Timing Limit',
   GE: 'Grading Error',   // (the grader could not run the test: its setup's, not the submission's; the teacher's to fix)
 });
-export const TEST_KINDS = ['vectors', 'reference', 'testbench', 'synthesis', 'equivalence', 'check'];
+const TEST_KINDS = ['vectors', 'reference', 'testbench', 'synthesis', 'equivalence', 'check'];
 /** The guided labs' checks a check test can have: not `process` (it reads the last run's reports, which a submission's
  *  grading does not run: its synthesis test does, #3329); NOT_GRADED, why a check is not one of them. */
 export const GRADE_CHECKS = Object.keys(CHECKS).filter(k => k !== 'process');

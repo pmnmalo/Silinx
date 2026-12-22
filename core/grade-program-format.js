@@ -23,7 +23,7 @@ export const PROGRAM_DRAWINGS = ['asm', 'fsm', 'tt', 'pn'];
 export const PROGRAM_KINDS = ['run', 'check'];
 export const PROGRAM_CHECKS = ['project', 'file'];
 /** The longest run (ms): Simulate Bench's (core/bench-alone.js SIMULATE_MS_MAX). */
-export const RUN_MS_MAX = 10000;
+const RUN_MS_MAX = 10000;
 /** A program's exercise's own limits when it gives none: its build takes seconds. */
 export const PROGRAM_LIMITS = Object.freeze({ seconds: 60, memoryMb: 1024 });
 const BAUD = 9600;

@@ -27,7 +27,7 @@ const FIRMWARE = 'program.hex';
 const said = (lines, kind) => lines.filter(l => l.startsWith(`${kind}: `)).map(l => l.slice(kind.length + 2));
 
 /** The submission's device on the exercise's board: { node } (its bench's) or { verdict, messages }. */
-export function submissionDevice(ex, files) {
+function submissionDevice(ex, files) {
   const b = mcuBoard(ex.program.board), { mcus, error } = benchMcus(files);
   if (error) return { verdict: 'CE', messages: [error] };
   const mine = mcus.filter(n => n.board === b.id);

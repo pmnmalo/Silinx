@@ -169,7 +169,7 @@ export async function synthesisStatus(ex, { nextpnr } = {}) {
 /** A sketch's compiler for the grading processes of a program's exercise (#7894): { dir } (Arduino's avr-gcc, kept on this
  *  machine or got now, server/avr-gcc.js), { reason } when it cannot be had, or null when no program is graded or none
  *  of its languages is a sketch's. */
-export async function sketchCompiler(ex) {
+async function sketchCompiler(ex) {
   if (!isProgram(ex) || (ex.allow?.languages && !ex.allow.languages.some(l => l !== 'asm'))) return null;
   try { return { dir: await (await import('./avr-gcc.js')).avrGccFolder() }; } catch (e) { return { reason: e.message }; }
 }
