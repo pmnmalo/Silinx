@@ -1,10 +1,11 @@
 // Exact resynthesis of small windows (#7336, scripts/exact-resynth.mjs): a LUT netlist read and written, a window's
 // function, the windows grown, CP-SAT's networks (OR-Tools, the research's: skipped when it is not installed) and the
-// passes, on netlists whose optimum is known by hand, checked against the start by simulation.
+// passes, on netlists whose optimum is known by hand, checked against the start by simulation; the large windows'
+// don't-cares, the fewest LUTs and the proof of equivalence (#8180).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { exact, lutCount, readLuts, replace, resynth, sameOutputs, windowFunction, windows, writeLuts } from '../scripts/exact-resynth.mjs';
+import { careSet, exact, lutCount, miter, proveSame, readLuts, replace, resynth, sameOutputs, windowFunction, windows, writeLuts } from '../scripts/exact-resynth.mjs';
 
 const hasOrTools = (() => { try { execFileSync('python3', ['-c', 'import ortools'], { stdio: 'ignore' }); return true; } catch { return false; } })();
 const sat = { skip: !hasOrTools && 'OR-Tools not installed (pip install ortools)' };
@@ -105,4 +106,80 @@ test('#7472 regression: the first mapping runs under a time limit, a flow that p
   assert.equal(await yosys(XOR3, 'opt; write_blif out.blif', 0.001), null);
   const f = await yosys(XOR3, 'write_blif out.blif', 120);
   assert.ok(sameOutputs(readLuts(XOR3), readLuts(new TextDecoder().decode(f['out.blif']))));
+});
+
+/** u = a AND b, v = a OR b: (u, v) = (1, 0) never occurs, a satisfiability don't-care of any window reading both. */
+const CORR = `.model top
+.inputs a b c
+.outputs y
+.names a b u
+11 1
+.names a b v
+1- 1
+-1 1
+.names u v c y
+010 1
+111 1
+.end
+`;
+
+test('#8180: a window\'s care set, the support\'s patterns that occur; none when every one does or the cone is too wide', () => {
+  const net = readLuts(CORR);
+  assert.deepEqual(careSet(net, ['u', 'v']), [0, 2, 3], '(u, v) = (1, 0) never occurs');
+  assert.equal(careSet(net, ['u', 'c']), null, 'every pattern occurs');
+  assert.equal(careSet(net, ['u', 'v'], 1), null, 'two primary inputs, more than the limit');
+  assert.deepEqual(careSet(net, ['a']), null);
+});
+
+test('#8180: don\'t-cares let a function fit fewer LUTs, the fewest searched', sat, () => {
+  // (x AND y AND z needs two 2-LUTs; where z is 1, the care set, x AND y one)
+  const and3 = [[0, 0, 0, 0, 0, 0, 0, 1]];
+  const [plain, dc] = exact([
+    { support: ['x', 'y', 'z'], tts: and3, members: ['p', 'q'] },
+    { support: ['x', 'y', 'z'], tts: and3, members: ['p', 'q'], care: [4, 5, 6, 7] },
+  ], 2, 5);
+  assert.equal(plain.ok, false, 'no single 2-LUT without don\'t-cares');
+  assert.equal(dc.ok, true);
+  assert.equal(dc.steps.length, 1);
+  // (three 2-LUTs of XOR3 in 3-LUTs: one fewer asked, the fewest found, one)
+  const net = readLuts(XOR3), w = windows(net, { luts: 3, support: 3, outputs: 1, largest: true }).find(x => x.members.length === 3);
+  const [f] = exact([{ ...w, fewest: true }], 3, 5);
+  assert.equal(f.steps.length, 1);
+});
+
+test('#8180: the largest window of each root only', () => {
+  const net = readLuts(XOR3);
+  const all = windows(net, { luts: 3, support: 3, outputs: 1 }), big = windows(net, { luts: 3, support: 3, outputs: 1, largest: true });
+  assert.ok(all.length > big.length);
+  for (const w of big) assert.ok(!big.some(x => x !== w && x.members[0] === w.members[0]), 'one per root');
+});
+
+test('#8180: the miter proves an optimised netlist equal and catches a changed one', { timeout: 300_000 }, async () => {
+  const a = readLuts(XOR3), b = readLuts(XOR3);
+  b.nodes = new Map([['y', { ins: ['a', 'b', 'c'], tt: [0, 1, 1, 0, 1, 0, 0, 1] }]]);
+  const m = miter(a, b);
+  assert.deepEqual(m.outputs, ['miter']);
+  assert.ok(sameOutputs(a, b));
+  assert.equal(await proveSame(a, b), 'proved');
+  const c = readLuts(XOR3);
+  c.nodes = new Map([['y', { ins: ['a', 'b', 'c'], tt: [0, 1, 1, 0, 1, 0, 0, 0] }]]);
+  assert.equal(await proveSame(a, c), 'different');
+});
+
+test('#8180: resynthesis with don\'t-cares keeps the circuit, proved', { ...sat, timeout: 300_000 }, async () => {
+  const net = readLuts(CORR);
+  const r = resynth(net, { k: 3, luts: 3, support: 3, outputs: 1, dc: 16, fewest: true, largest: true, seconds: 5 });
+  assert.ok(r.counts.at(-1) <= r.counts[0]);
+  assert.equal(await proveSame(net, r.net), 'proved');
+});
+
+test('a 30,000-deep netlist: its windows, care sets and simulation overflow no recursion, and the time limit stops the search', () => {
+  const nodes = new Map();
+  for (let i = 0; i < 30000; i++) nodes.set(`n${i}`, { ins: [i ? `n${i - 1}` : 'a', 'b'], tt: [0, 1, 1, 0] });
+  const net = { inputs: ['a', 'b'], outputs: ['n29999'], nodes };
+  assert.deepEqual(careSet(net, ['n29998', 'b']), null);
+  assert.deepEqual(careSet(net, ['n29999', 'n29997']), [0, 3]);
+  assert.equal(sameOutputs(net, net, 4), true);
+  assert.ok(windows(net, { luts: 3, largest: true, end: Date.now() + 300 }).length > 0);
+  assert.deepEqual(windows(net, { end: 0 }), []);
 });

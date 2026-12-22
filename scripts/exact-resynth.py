@@ -5,17 +5,19 @@
 # every minterm's value of every step is a variable tied to them by element constraints; the last step is the output.
 #
 #   python3 exact-resynth.py [budget seconds] < windows.json > results.json
-#   windows: [{ "n": inputs, "tts": [[bits, minterm 0 first], …], "luts": r, "k": K, "seconds": s }]
+#   windows: [{ "n": inputs, "tts": [[bits, minterm 0 first], …], "luts": r, "k": K, "seconds": s,
+#              "care": [minterms that matter] (optional, the rest don't-cares), "fewest": true (optional, below r too) }]
 #   results: [{ "ok": true, "steps": [{ "ins": [signal…], "tt": [bits] }], "outs": [step…] } | { "ok": false, "status": "…" }]
 #   (a signal: 0…n-1 an input, n+i step i)
 import json
 import sys
 
 
-def solve(n, tts, r, k, seconds):
+def solve(n, tts, r, k, seconds, care=None):
     from ortools.sat.python import cp_model
     m = cp_model.CpModel()
     T = 1 << n
+    ts = care if care is not None else range(T)                  # (the care set's minterms, #8180: the others free)
     k = min(k, n + r - 1)
     val = [[(t >> j) & 1 for t in range(T)] for j in range(n)]   # (the inputs' columns: constants)
     steps = []
@@ -25,8 +27,8 @@ def solve(n, tts, r, k, seconds):
         for j in range(k - 1):
             m.Add(slots[j] < slots[j + 1])                         # (distinct, ordered: no symmetric copies)
         f = [m.NewBoolVar(f'f{i}_{p}') for p in range(1 << k)]
-        x = []
-        for t in range(T):
+        x = {}
+        for t in ts:
             col = [val[c][t] if c < n else steps[c - n][2][t] for c in range(cand)]
             bits = []
             for j in range(k):
@@ -37,12 +39,12 @@ def solve(n, tts, r, k, seconds):
             m.Add(a == sum(b * (1 << j) for j, b in enumerate(bits)))
             y = m.NewBoolVar('')
             m.AddElement(a, f, y)
-            x.append(y)
+            x[t] = y
         steps.append((slots, f, x))
     outs = []
     for o, tt in enumerate(tts):
         idx = m.NewIntVar(0, r - 1, f'o{o}')
-        for t in range(T):
+        for t in ts:
             m.AddElement(idx, [st[2][t] for st in steps], m.NewConstant(tt[t]))
         outs.append(idx)
     for i in range(r):                                             # (every step an output or read by a later one)
@@ -77,7 +79,14 @@ def main():
         if time.monotonic() - start > budget:
             out.append({'ok': False, 'status': 'SKIPPED'})
             continue
-        out.append(solve(w['n'], w['tts'], w['luts'], w['k'], w.get('seconds', 2)))
+        r = solve(w['n'], w['tts'], w['luts'], w['k'], w.get('seconds', 2), w.get('care'))
+        # (the fewest LUTs, #8180: one fewer again while the solver finds a network and time is left)
+        while w.get('fewest') and r['ok'] and len(r['steps']) > 1 and time.monotonic() - start <= budget:
+            nxt = solve(w['n'], w['tts'], len(r['steps']) - 1, w['k'], w.get('seconds', 2), w.get('care'))
+            if not nxt['ok']:
+                break
+            r = nxt
+        out.append(r)
     json.dump(out, sys.stdout)
 
 
