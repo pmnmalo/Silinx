@@ -93,6 +93,7 @@ class Rp2350EmuNode {
     this.inVals = new Map(this.pins.map((p) => [p, this.pullUps.has(p) ? 1 : null]));
     for (const p of this.pullUps) if (this.inVals.has(p)) soc.setInput(p, 1);
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
+    this.weak = new Map();   // (each pin's: whether it was only pulled, at its last change)
     soc.onPin((pin, s, t) => this.pinChanged(pin, s, t));
     // its USB serial port: MicroPython's REPL, or CircuitPython's console from "code.py output:" on (`received`: what it
     // said, as a terminal's)
@@ -135,8 +136,10 @@ class Rp2350EmuNode {
 
   pinChanged(pin, s, t) {
     if (!this.inVals.has(pin)) return;
-    const v = s.driven ?? s.pull ?? null;
-    if (v === this.last.get(pin)) return;
+    // (held from outside, its pull's level driven from now on: said too, the pin no longer what reaches it, #9642)
+    const v = s.driven ?? s.pull ?? null, weak = s.driven == null, was = this.weak.get(pin) ?? true;
+    this.weak.set(pin, weak);
+    if (v === this.last.get(pin) && !(was && !weak && this.inVals.get(pin) != null)) return;
     this.last.set(pin, v);
     this.out.push({ pin, t: Math.max(t, this.now), value: v });
   }
