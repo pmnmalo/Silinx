@@ -22,8 +22,7 @@ import { benchRows } from './tasks-sim-rows.js';
 // the System `file` simulated in a document of its own (web/js/bench-sim-open.js), for its time: the nodes `nodes`
 // (undefined: the Simulation Properties')
 async function simulate(file, nodes) {
-  await (await import('./drawing-check.js')).drawingsBeforeFlow();   // (its drawings' missing code made first, #7708)
-  const view = await (await import('./bench-sim-open.js')).openSystemSimulation(file, { nodes });
+  const view = await (await import('./bench-sim-open.js')).openSystemSimulation(file, { nodes, first: async () => (await import('./drawing-check.js')).drawingsBeforeFlow() });   // (its drawings' missing code made first, #7708)
   const s = shownSystem();
   await view?.runFor(simulateSettingsOf(S.project, s?.system).ms * 1e9);
 }

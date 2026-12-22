@@ -19,7 +19,8 @@ import { relInNode } from '/core/bench-layout.js';
 import { checkSystem } from '/core/bench-check.js';
 import { systemInputs } from '/core/bench-run.js';
 import { simulateSettingsOf, withSimulateSettings, runningSystem, runName } from '/core/bench-alone.js';
-import { readStimulus } from '/core/bench-stimulus.js';
+import { readStimulus, setsControls } from '/core/bench-stimulus.js';
+import { withRealDevices, controlsWithReal } from '/core/bench-real.js';
 import { circuitsOf } from './bench-emu-open.js';
 import { regmapFor, hierModules } from '/core/regmap.js';
 import { mountSystemSim } from './bench-sim-view.js';
@@ -40,7 +41,7 @@ function projectModules(sys) {
 // the System made ready to run (core/bench-run.js systemInputs): its FPGA nodes' modules compiled by Yosys (the Board
 // Emulator's: the page's workers, the browser edition's own), its firmware read (a .hex's text, an .elf's bytes, #5198:
 // as the MCP's simulate of a System); then run in its Web Worker (bench-remote.js), where the compiled engine may make its code
-export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [], triggers = [], engines = {}, scales = {} } = {}) {
+export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [], triggers = [], engines = {}, scales = {}, ports: serial = null } = {}) {
   sys = nodePinsHere(sys).system;   // (each FPGA node's pins its constraints file's, #5581)
   const lib = designState.lib;
   if (!lib) return { error: 'the project does not compile: Check Syntax says why' };
@@ -84,7 +85,8 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   for (const n of inputs.notes) uiLog(`WARNING: ${n}`, 'warn');
   sys = inputs.system;   // (its benches' cables among its links, #6328)
   // (the System Emulator's: its boards too, and the inputs it draws them from, #5212)
-  const r = await (await import('./bench-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus, triggers });   // (its stimulus file's, #5581)
+  const r = await (await import('./bench-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus, triggers,
+    joinReal: inputs.plan.real?.length ? async on => (await import('./bench-real-ports.js')).joinPorts(inputs.plan.real, serial ?? new Map(), { sys, project: S.project, ...on }) : null });   // (its stimulus file's, #5581)
   // (each FPGA's design and its Watch and scope as the project keeps them, its side panel's, #8051 phase 3d)
   const looks = Object.fromEntries(sys.nodes.filter(n => n.module && designs[n.module]).map(n => [n.id, { design: designs[n.module],
     view: { module: String(n.module), project: () => S.project, setProject: pj => { S.project = pj; import('./design.js').then(m => m.saveProjectJson()); } } }]));
@@ -93,11 +95,12 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
 
 /** A System's simulation view (Simulate Bench and Simulate Node's document, #5581:
  *  web/js/bench-sim-open.js): the System cut to the nodes that run (`o.nodes()`, else the Simulation Properties'), its
- *  links' open ends said; its run's time; its stimulus file applied. */
+ *  links' open ends said; its run's time; its stimulus file applied; its real boards' serial ports `o.ports`, #9248. */
 export function mountSimulation(host, o) {
   const settings = () => simulateSettingsOf(S.project, o.system());
   const ids = () => o.nodes?.() ?? settings().nodes;
-  const cut = all => runningSystem(all, ids(), { circuits: circuitsOf(all) });
+  const real = [...o.ports?.keys() ?? []];
+  const cut = all => { const c = runningSystem(all, ids(), { circuits: circuitsOf(all) }); return c.system ? { ...c, system: withRealDevices(c.system, real) } : c; };
   const name = () => runName('Simulate', ids());
   // (Run to Cursor's line, #6609: the cursor's of the file's editor, when it is open)
   const cursor = file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; };
@@ -114,7 +117,9 @@ export function mountSimulation(host, o) {
       if (c.error) return c;
       for (const w of c.warnings) uiLog(`WARNING: ${name()}: ${w}`, 'warn');
       const st = await stimulusHere(settings().stimulus);
-      return st.error ? st : prepareHere(s, { stimulus: st.stimulus, breakpoints: settings().breakpoints, triggers: settings().triggers });
+      if (st.error) return st;
+      if (real.length && setsControls(st.stimulus)) return { error: controlsWithReal(settings().stimulus, real) };
+      return prepareHere(s, { stimulus: st.stimulus, breakpoints: settings().breakpoints, triggers: settings().triggers, ports: o.ports });
     },
     // (its triggers, #5497: kept in the Simulation Properties, the MCP's set_process_properties's)
     async setTriggers(signals, apply) {

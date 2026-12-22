@@ -4274,9 +4274,9 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
 connected or not; with none connected, several, or two Explorers on the bench and one USB-UART, it is refused, said: the
 port is given.
 
-**Hardware in the loop** (#9248, `core/bench-real.js`): each device of a Simulate run is either simulated or real, its
-choice in the Simulation Properties (`system.simulate.real`, the ids; set by the MCP's `set_process_properties`,
-`simulation: { real }`; the interface has no control for it yet).
+**Hardware in the loop** (#9248, `core/bench-real.js`): each device of a Simulate run is either simulated or real: its
+Properties' **In Simulate Bench** on the bench (Simulated, Real board), kept in the Simulation Properties
+(`system.simulate.real`, the ids; the MCP's `set_process_properties`, `simulation: { real }`).
 
 - **What can be real**: a microcontroller or an FPGA board on the bench by one UART cable, 7 or 8 data bits. A cable of
   another kind (GPIO, SPI, I²C) or a second UART refuses the run, said. Its pins that a circuit wires are left out, a
@@ -4290,13 +4290,16 @@ choice in the Simulation Properties (`system.simulate.real`, the ids; set by the
   the user trusts it, as programming a board is.
 - **The bench runs in real time**, on the real-time boundary above: the console says the board and its port at the start,
   and how far behind the bench was (`the bench was at most 12 ms behind real time`).
-- **The local server** opens the port by arduino-cli's monitor, the board matched by its USB id as Program's, or its port
-  given (`simulate`'s `ports`: an FPGA board's USB-UART adapter). A stimulus that sets a board's controls is refused with
-  a real board in the run.
+- **In the interface** (`web/js/bench-real-ports.js`) the port is a Web Serial one (Chrome and Edge), asked for on the
+  click that starts the run, before anything is built, after the trust check; it is kept for the page's next runs until the
+  board is gone or the device's choice is changed. The run is in its worker, the bytes messages between it and the page. The
+  time the run is paused is not counted.
+- **The MCP's** `simulate` opens it on the local server, by arduino-cli's monitor, the board matched by its USB id as
+  Program's, or its port given (`ports`: an FPGA board's USB-UART adapter).
+- **Not together yet**: a stimulus that sets a board's controls and a real board in the run; refused, said.
 - Only a Simulate run has real devices: Try it has none. Not checked on real hardware yet.
 
 What it is for, and what is planned:
-
 
 - **A real microcontroller and a simulated FPGA.** The board's USB serial port is joined to the simulated FPGA
   device's UART. The real firmware then talks to the student's HDL before it is synthesized.
@@ -4523,7 +4526,7 @@ What is done is marked so; the rest is still to do.
    - Web Serial (done, #5448);
    - programming the AVR (done, #5448);
    - the real board's terminal (done, #5449);
-   - hardware in the loop over UART (the local server's done, #9248; the interface's not built);
+   - hardware in the loop over UART (#9248: done);
    - the logic analyzer on the cables;
    - Implement Bench and Program All: every device at once (done, #5200, #5489).
 4. **RP2040, then ESP32, in MicroPython** (the Pico first: exact and in every browser):

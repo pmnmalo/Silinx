@@ -370,6 +370,19 @@ The status line shows the time, the bench's devices and how fast they run agains
 0.3× real time*. A bench too heavy for the computer is slowed down, never refused; when it stays below half its rate
 for 5 seconds the console says so once (in the browser, Silinx on your computer runs it faster).
 
+### One of the devices its real board
+
+A device of the bench can be its real board while the others are simulated: a real Arduino, with the program it has, talks
+to an FPGA whose VHDL has not been synthesized yet.
+
+1. Connect the board by USB, its program already in it (Simulate Bench does not program it).
+2. Select it on the bench. In its Properties, choose **In Simulate Bench: Real board**.
+3. Run **Simulate Bench**. The browser asks for the board's serial port (Chrome and Edge; not Safari, nor the iPad).
+
+The bench then runs in real time, and the console says how far behind the board it was. The board must be on the bench by
+one UART cable: its other pins are not connected to the simulation. A project that came from outside asks for no port until
+you trust it.
+
 ## On the real boards
 
 In the **Implement** task, **Build All** builds every device not up to date and **Program All** programs every device on
