@@ -434,22 +434,28 @@ test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on it
   const { ARM_GCC_IMAGE } = await import('../core/zynq-ps-compile.js');
   const images = `      - name: The compilers' images\n        if: \${{ !cancelled() }}\n        run: docker image inspect --format '{{.Id}} {{.Size}}' ${XC16_IMAGE} ${ARM_GCC_IMAGE}\n`;
   // (XC16 as the oracle of silinx-pic24's assembler and symbol file too, #5936, #5937)
-  const FILES6019 = ['test/reactive-pic24.test.js', 'test/try-c-pic24.test.js', 'test/zynq-ps-compile.test.js', 'test/examples-compilers.test.js', 'test/xc16-pic24-oracle.test.js'];
-  const tests = `      - name: Compiler tests\n        if: \${{ !cancelled() }}\n        env:\n          SILINX_TEST_COMPILERS: docker\n        run: node --test --test-reporter=spec ${FILES6019.join(' ')}`;
+  const FILES6019 = ['test/reactive-pic24.test.js', 'test/try-c-pic24.test.js', 'test/zynq-ps-compile.test.js', 'test/examples-compilers.test.js', 'test/xc16-pic24-oracle.test.js', 'test/xc16-starters.test.js'];
+  // (the servers' builds, #9451: their tests of the real compilers alone, by name; the others, on a stand-in, are CI's)
+  const REAL9451 = ['test/xc16-compile-server.test.js', 'test/stm32-compile-server.test.js'];
+  const tests = `      - name: Compiler tests\n        if: \${{ !cancelled() }}\n        env:\n          SILINX_TEST_COMPILERS: docker\n        run: node --test --test-reporter=spec ${FILES6019.join(' ')}\n`;
+  const real = `      - name: The servers' builds by the real compilers\n        if: \${{ !cancelled() }}\n        env:\n          SILINX_TEST_COMPILERS: docker\n        run: node --test --test-reporter=spec --test-name-pattern='the real ' ${REAL9451.join(' ')}`;
   assert.ok(body.includes(images), 'the images checked');
   assert.ok(body.includes(tests), 'the tests run on this computer\'s Docker');
+  assert.ok(body.includes(real), 'the servers\' builds too');
+  for (const f of REAL9451) assert.equal(fs.readFileSync(path.join(ROOT, f), 'utf8').match(/^test\('[^\n]*the real /gm)?.length, 1, `${f}: one test of the real compiler, by its name`);
   const at = (s) => body.indexOf(s);
   assert.ok(at('- name: ISE tests') < at('- name: The compilers\' images') && at('- name: The compilers\' images') < at('- name: Compiler tests'), 'after the ISE tests');
   // (the runner's own Docker, its images as ISE's: no host, user or address in the workflow)
   // (and the Vivado tests', #9222)
-  assert.deepEqual(yml.match(/SILINX_(TEST_COMPILERS|ISE_HOST): .*/g), ['SILINX_ISE_HOST: local    # the ISE Docker image on the runner itself', 'SILINX_TEST_COMPILERS: docker', 'SILINX_ISE_HOST: local    # Vivado\'s Docker image on the runner itself']);
+  assert.deepEqual(yml.match(/SILINX_(TEST_COMPILERS|ISE_HOST): .*/g), ['SILINX_ISE_HOST: local    # the ISE Docker image on the runner itself', 'SILINX_TEST_COMPILERS: docker', 'SILINX_TEST_COMPILERS: docker', 'SILINX_ISE_HOST: local    # Vivado\'s Docker image on the runner itself']);
   assert.doesNotMatch(yml, /\b\d{1,3}(\.\d{1,3}){3}\b|[\w-]+@[\w-]+\.[\w.-]+/);
-  // (each file asks for the compilers through test/compilers-lib.mjs: its tests fail, not skip, without them; and is
+  // (each file asks for the compilers through test/compilers-lib.mjs: its tests fail, not skip, without them, or run on Silinx's
+  // XC16 when none is asked for, #9444; and is
   // one of the workflow's inputs, as the helper is)
   const only = yml.match(/\n {6}only: (\S+)\n/)[1].split(',');
-  for (const f of FILES6019) {
+  for (const f of [...FILES6019, ...REAL9451]) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    assert.ok(src.includes("from './compilers-lib.mjs'") && src.includes('assertThere(') && src.includes('skipWithout('), f);
+    assert.ok(src.includes("from './compilers-lib.mjs'") && src.includes('assertThere(') && (src.includes('skipWithout(') || src.includes('ASKED_OR_SILINX')), f);
     assert.ok(only.includes(f), `${f} among the workflow's inputs`);
   }
   assert.ok(only.includes('test/compilers-lib.mjs') && only.includes('test/pic24-oracle-lib.mjs'));
@@ -561,4 +567,27 @@ test('#8474 ci.yml: the unit tests\' parts its comment says, its matrix\'s', () 
   for (const os of ['Windows', 'macOS']) assert.match(yml, new RegExp(`on ${os} in ${words[n + more(`${os.toLowerCase()}-latest`)]} \\(`), os);
   // and the parts each system divides its files into (PARTS, the job's name) are as many as run
   for (const at of ['PARTS: ', '/']) assert.ok(yml.includes(`${at}\${{ matrix.os == 'ubuntu-latest' && ${n + more('ubuntu-latest')} || ${n} }}`), at);
+});
+
+test('workflows: the nightly runs the schematic, Petri net and HLS corpora, the HLS one in four parts and only when the HLS or the simulator changed; a failed one is reported (#9451)', () => {
+  const j = jobs(read('nightly.yml'));
+  const drawings = j.drawings.join('\n'), hls = j.hls.join('\n'), gate = j['hls-changes'].join('\n');
+  assert.match(drawings, /run: npm run test:schematics -- --stages flow\n[^]*run: npm run test:diagrams$/);   // (the other stages are unit tests, CI's)
+  assert.match(hls, /needs: hls-changes\n {4}if: needs\.hls-changes\.outputs\.run == 'true'/);
+  assert.match(hls, /shard: \[1, 2, 3, 4\][^]*npm run test:hls -- --shard "\$SHARD\/4"/);
+  assert.match(gate, /workflow: nightly\.yml\n {6}only: \S+/);
+  for (const p of gate.match(/only: (\S+)/)[1].split(',')) assert.ok(fs.readdirSync(path.join(ROOT, path.dirname(p))).some((f) => f.startsWith(path.basename(p))), `${p}: a file`);
+  // every module the corpus runs is among the gate's inputs, but those that only re-export a moved one (#1710)
+  const only = gate.match(/only: (\S+)/)[1].split(','), seen = new Set(), todo = ['test/hls-corpus/run.mjs'];
+  while (todo.length) {
+    const f = todo.pop();
+    if (seen.has(f)) continue;
+    seen.add(f);
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    for (const [, to] of src.matchAll(/(?:from\s*|import\s*\(?\s*)'(\.[^']+\.m?js)'/g)) { const g = path.posix.join(path.posix.dirname(f), to); if (/^(core|packages\/silinx-hdl|test\/hls-corpus)\//.test(g)) todo.push(g); }
+  }
+  assert.ok(['packages/silinx-hdl/src/simulator.js', 'core/hls-'].every((p) => [...seen].some((f) => f.startsWith(p))), 'the walk reaches the HLS and the simulator');
+  const reexport = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').every((l) => !l.trim() || l.startsWith('//') || l.startsWith('export * from'));
+  assert.deepEqual([...seen].filter((f) => !only.some((p) => f.startsWith(p)) && !reexport(f)), []);
+  for (const n of ['drawings', 'hls', 'hls-changes']) assert.match(j.report.join('\n'), new RegExp(`needs: \\[[^\\]]*\\b${n}\\b`), n);
 });
