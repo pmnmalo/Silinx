@@ -86,6 +86,17 @@ test('silinx-msp430\'s fragments: well formed, README.md apart; its CHANGELOG.md
   assert.ok(parseChangelog(md).every(s => /^0\./.test(s.version) && s.body));
 });
 
+// silinx-riscv's own changelog (#9232), as silinx-pic24's: its fragments in packages/silinx-riscv/changes
+test('silinx-riscv\'s fragments: well formed, README.md apart; its CHANGELOG.md', () => {
+  const dir = path.join(ROOT, 'packages/silinx-riscv/changes');
+  assert.ok(fs.existsSync(path.join(dir, 'README.md')));
+  assert.deepEqual(checkFragments(readFragments(dir)), []);
+  assert.deepEqual(fs.readdirSync(dir).filter(f => !f.endsWith('.md')), []);
+  const md = fs.readFileSync(path.join(ROOT, 'packages/silinx-riscv/CHANGELOG.md'), 'utf8');
+  assert.match(md, /^# Changelog\n\nWhat changed in each version of silinx-riscv/);
+  assert.ok(parseChangelog(md).every(s => /^0\./.test(s.version) && s.body));
+});
+
 test('parseFragment: the lists, In short optional, continuation lines kept', () => {
   assert.deepEqual(parseFragment(A.text), { short: ['- **Generate and Simulate:** short a\n  more a'], detail: ['- **Model (#490):** detail a\n  more'] });
   assert.deepEqual(parseFragment(B.text), { short: [], detail: ['- **Muxes (#511):** detail b', '- **Muxes, the test (#511):** detail b2'] });

@@ -32,6 +32,11 @@ is Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE).
 Its MSP430 emulator, silinx-msp430 (packages/silinx-msp430: the MSP430G2553's and the MSP430FR2433's CPUs), is
 Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE).
 
+Its RISC-V emulator, silinx-riscv (packages/silinx-riscv: the RV32IMC and RV32IMAC cores), is Copyright 2026 Pedro
+Maló too, under the MIT License (its LICENSE). Its tests, not shipped with Silinx, use programs of riscv-tests (Copyright
+2012-2015 The Regents of the University of California, BSD-3-Clause) and encodings of LLVM's assembler tests (Apache
+License 2.0 with LLVM Exceptions): test/fixtures/riscv/README.md.
+
 It includes open-source components from other projects, each under its own licence:
 CodeMirror and its Lezer grammars (MIT), Express and its dependencies (MIT, ISC, BSD-3-Clause), Yjs, y-protocols, y-codemirror.next, lib0, ws and Trystero (MIT: shared
 projects), Yosys (YoWASP, ISC),
