@@ -72,6 +72,33 @@ uiTest('#3183 a state diagram edited live by the owner and an editor: both chang
     await until(async () => JSON.stringify(await model(ep)) === JSON.stringify(disk0), 'Ana\'s change undone at the editor\'s');
     assert.deepEqual(await model(page), disk0);
     await until(async () => JSON.stringify(normalizeFsm(JSON.parse(await readWs(env, 'LiveFsm', FSM)))) === JSON.stringify(disk0), 'both undone on the disk');
+    // (#9489) the folder read again (told that it changed) as Rui moves ALL_RED (s3), no change of the HDL: the read, begun
+    // before the move is written and ended after it, has the older diagram, which never takes the move back
+    await page.eval((p) => {
+      const was = window.fetch;
+      let end, got = false;
+      const ended = new Promise((r) => { end = r; });
+      window.__read = { got: () => got, end: () => { window.fetch = was; end(); } };
+      window.fetch = async (u, o) => {
+        const r = await was(u, o);
+        if (!got && (o?.method || 'GET') === 'GET' && String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`)) { await r.clone().text(); got = true; await ended; }
+        return r;
+      };
+      dispatchEvent(new CustomEvent('silinx:disk-changes', { detail: { project: 'LiveFsm', changes: [{ path: p, kind: 'changed' }] } }));
+    }, FSM);
+    await page.waitFor(() => window.__read.got(), [], { what: 'the diagram read again' });
+    const s3 = await statePos(ep, 's3');
+    await ep.drag(s3, { x: s3.x, y: s3.y + 90 });
+    const y = async (m) => state(await m, 's3').y, diskY = () => y(readWs(env, 'LiveFsm', FSM).then((t) => normalizeFsm(JSON.parse(t))));
+    await until(async () => await diskY() > state(disk0, 's3').y, 'Rui\'s move on the disk');
+    const moved = await y(model(ep));
+    await sleep(500);   // (the move's whole write ended)
+    await page.eval(() => window.__read.end());
+    await sleep(1500);   // (the read's end, and what it would publish and save)
+    assert.deepEqual({ ana: await y(model(page)), rui: await y(model(ep)), disk: await diskY() }, { ana: moved, rui: moved, disk: moved }, 'the move kept');
+    await ep.eval(() => window.Silinx.active.fsmEditor.undo());
+    await until(async () => JSON.stringify(normalizeFsm(JSON.parse(await readWs(env, 'LiveFsm', FSM)))) === JSON.stringify(disk0), 'the move undone on the disk');
+    await until(async () => JSON.stringify(await model(page)) === JSON.stringify(disk0), 'the move undone at the owner\'s');
     // Ana deletes WALK (s4) while Rui, who has not seen it yet, connects CARS_YELLOW to it: the transition goes with it,
     // said on both sides
     const before = await model(ep);
