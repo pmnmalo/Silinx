@@ -10,7 +10,7 @@ import { buildRecordPath, systemBuildPlan } from './bench-plan.js';
 import { constraintsPaths, withNodePins } from './bench-constraints.js';
 
 /** A text's hash as the local server's (server/bench-plan.js fileHashes: the first 16 hex digits of its SHA-256). */
-export async function textHash(text) {
+async function textHash(text) {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
   return [...d].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
 }
