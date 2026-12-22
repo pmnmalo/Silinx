@@ -93,7 +93,7 @@ export function multiple(cpu, w) {
   const values = cpu.block;
   for (let k = 0, j = 0; k < 16; k++) if ((list >>> k) & 1) { values[j++] = cpu.load(a, 4); a += 4; }
   const spsr = back ? psr.spsr : 0;
-  if (back) cpu.checkReturn(values[n / 4 - 1], spsr);
+  if (back) psr.checkReturn(spsr);
   else if (list >>> 15) cpu.checkTarget(values[n / 4 - 1]);
   if (wb) r[rn] = after;
   for (let k = 0, j = 0; k < 15; k++) if ((list >>> k) & 1) { if (user) psr.setUser(k, values[j++]); else r[k] = values[j++]; }
@@ -148,7 +148,7 @@ export function rfe(cpu, w) {
   let a = up ? r[rn] : r[rn] - 8;
   if (!!(w & (1 << 24)) === !!up) a += 4;
   const pc = cpu.load(a, 4), spsr = cpu.load(a + 4, 4);
-  cpu.checkReturn(pc, spsr);
+  cpu.psr.checkReturn(spsr);
   if (w & (1 << 21)) r[rn] = up ? r[rn] + 8 : r[rn] - 8;
   cpu.exceptionReturn(pc, spsr);
 }

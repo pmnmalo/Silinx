@@ -1,5 +1,5 @@
 // The Cortex-A9 emulator's data instructions (#4690): every one, in every form of its second operand, on the edges and on
-// random values, assembled by LLVM and compared with the architecture's pseudocode on unlimited integers
+// random values, assembled by LLVM and compared with a model of their definitions on unlimited integers
 // (test/cortexa-model.mjs): the registers and all the flags, those it leaves too.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

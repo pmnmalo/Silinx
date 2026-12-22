@@ -1,7 +1,8 @@
 // silinx-cortexa - the arithmetic the A32 instructions share (#4690): AddWithCarry, the shifts with their carry out,
-// ARMExpandImm_C, the conditions and the 64-bit products, as the ARM Architecture Reference Manual, ARMv7-A and ARMv7-R
-// edition (DDI 0406C), writes them in its pseudocode (A2.2.1, A5.2.4, A8.3, A8.4.3). The values are unsigned 32-bit
-// numbers; the carry and overflow out of the last operation are left in `out` (no object made per instruction).
+// ARMExpandImm_C, the conditions and the 64-bit products, the functions the ARM Architecture Reference Manual, ARMv7-A and
+// ARMv7-R edition, defines (DDI 0406C: A2.2.1, A5.2.4, A8.3, A8.4.3). AddWithCarry, the shifts and ARMExpandImm_C were
+// compared with Arm's pseudocode (DDI 0597, the AArch32 state of Armv8-A). The values are unsigned 32-bit numbers; the
+// carry and overflow out of the last operation are left in `out` (no object made per instruction).
 
 export const out = { c: 0, v: 0 };
 

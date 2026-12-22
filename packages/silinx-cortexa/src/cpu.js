@@ -122,15 +122,13 @@ export class Cpu {
   }
   branchTo(v) { this.next = v >>> 0; }
 
-  /** Whether an exception can return to `pc` with the CPSR `spsr`. */
-  checkReturn(pc, spsr) {
-    this.psr.checkReturn(spsr);
-    if (pc & 3) throw unpredictable(`the exception's return to ${hex(pc)}, not a multiple of 4 in the ARM state`);
-  }
+  /** An exception's return to `pc` with the CPSR `spsr` (psr.checkReturn first): the address's low two bits are ignored, the
+   *  event register is set (AArch32.ExceptionReturn, DDI 0597). */
   exceptionReturn(pc, spsr) {
     this.psr.restore(spsr);
     this.monitor = null;
-    this.next = pc >>> 0;
+    this.eventRegister = true;
+    this.next = (pc & ~3) >>> 0;
   }
 
   // the exceptions

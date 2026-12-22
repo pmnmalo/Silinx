@@ -1,5 +1,6 @@
 // The Cortex-A9 emulator's modes and exceptions (#4690; DDI 0406C B1.3, B1.8, B1.9), CP15, the sleeps, and what the engine
-// does not have, which stops the run. The programs assembled by LLVM; the expected values the manual's, by hand.
+// does not have, which stops the run. The programs assembled by LLVM; the expected values worked out by hand; the
+// exceptions' entry and return addresses compared with Arm's pseudocode (DDI 0597).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build, core, run } from './cortexa-lib.mjs';
@@ -254,4 +255,27 @@ test('#4690 what the engine does not have stops the run, named, with its address
   const skipped = await run(' .fpu neon\n cmp r0, #1\n vaddeq.f32 s0, s1, s2\n mov r1, #1\n bkpt #0\n');
   halted(skipped);
   assert.equal(skipped.r[1], 1);
+});
+
+// Arm's AArch32.ExceptionReturn (DDI 0597): "LR[1:0] … treated as being 0" in the ARM state, and the event register set
+test('#4690 an exception\'s return: its address\'s low two bits ignored, by SUBS PC, LDM and RFE alike', async () => {
+  const back = ' msr spsr_fsxc, #0x1f\n adr r1, there\n';
+  const tail = '\n mov r0, #9\n bkpt #0\n .balign 4\nthere: mov r0, #1\n mrs r2, cpsr\n bkpt #0\n .balign 4\nframe: .space 8\n';
+  for (const low of [0, 1, 2, 3]) {
+    for (const [name, text] of Object.entries({
+      'movs pc': `${back} orr lr, r1, #${low}\n movs pc, lr`,
+      'subs pc': `${back} add lr, r1, #${low + 4}\n subs pc, lr, #4`,
+      ldm: `${back} orr r1, r1, #${low}\n ldr r3, =frame\n str r1, [r3]\n ldm r3, {pc}^`,
+      rfe: ` adr r1, there\n orr r1, r1, #${low}\n ldr r3, =frame\n mov r4, #0x1f\n stm r3, {r1, r4}\n rfeia r3`,
+    })) {
+      const cpu = await run(`${text}${tail} .ltorg\n`);
+      halted(cpu);
+      assert.deepEqual([cpu.r[0], cpu.r[2] & 0xff, cpu.log], [1, 0x1f, []], `${name}, bits ${low}`);
+    }
+  }
+});
+
+test('#4690 an exception\'s return sets the event register: the WFE after an interrupt\'s handler does not sleep, the next one does', async () => {
+  const cpu = await run(' msr spsr_fsxc, #0x1f\n adr lr, there\n movs pc, lr\nthere: wfe\n mov r0, #1\n wfe\n mov r0, #2\n bkpt #0\n', { cycles: 1000 });
+  assert.deepEqual([cpu.r[0], cpu.sleeping, cpu.stopped, cpu.halted], [1, 'wfe', null, null]);
 });
