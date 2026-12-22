@@ -79,6 +79,14 @@ export function editFile(doc, path, text, { part = 8192 } = {}) {
   return true;
 }
 
+// (the files the owner's side put in the document, by document: those the project shares, not what an editor sets there)
+const shared = new WeakMap();
+const sharedOf = doc => { if (!shared.has(doc)) shared.set(doc, new Set()); return shared.get(doc); };
+/** Whether the owner shares the file `path` of its project: it put its text in the document. */
+export const isShared = (doc, path) => sharedOf(doc).has(path);
+/** A file an editor made, written to the owner's disk: shared from now on. */
+export const noteShared = (doc, path) => { sharedOf(doc).add(path); };
+
 /** A file's text in the document (a new path added; one that may not be shared, or too large, left out: false). */
 export function putFile(doc, path, text) {
   text = withoutSerials(path, text);   // (a bench's boards with no serial number: this computer's, never a share's, #8232)
@@ -89,9 +97,10 @@ export function putFile(doc, path, text) {
     if (!(yt instanceof Y.Text)) { yt = new Y.Text(); files.set(path, yt); }
     setText(yt, text);
   });
+  noteShared(doc, path);
   return true;
 }
-export function dropFile(doc, path) { const files = doc.getMap('files'); if (files.has(path)) files.delete(path); }
+export function dropFile(doc, path) { sharedOf(doc).delete(path); const files = doc.getMap('files'); if (files.has(path)) files.delete(path); }
 export function moveFile(doc, from, to) {
   const t = docFile(doc, from);
   doc.transact(() => { dropFile(doc, from); if (t !== null) putFile(doc, to, t); });

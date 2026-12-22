@@ -1024,7 +1024,7 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   file), and it is said. The owner keeps what it needs for 10 minutes after each removal (the last 16; its page loaded
   again too), longer than an editor's reconnection lasts; a text that comes later cannot be kept, and it is said.
 - **An editor's rename** (#9377) is made on the owner's disk as the owner's own: the file keeps its encoding, and a
-  drawing whose generated HDL is renamed is linked to its new path.
+  drawing whose generated HDL is renamed is linked to its new path. Only a file the owner shares is renamed.
 - **A file's encoding** (#9375): a source in Latin-1 is shared with its accents, and an editor's change is written in the
   encoding the file has, as every write of a file is; a character Latin-1 does not have makes it UTF-8, its accents kept,
   said in the console or `share_project`'s status.

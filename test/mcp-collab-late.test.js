@@ -8,7 +8,8 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { closable } from './server-close.js';
 import { followRoom } from '../core/collab-client.js';
-import { docFile, editFile } from '../core/collab-doc.js';
+import * as Y from 'yjs';
+import { docFile, editFile, putFile, dropFile } from '../core/collab-doc.js';
 import { drawingModel, putDrawing } from '../core/collab-model.js';
 import { parseFollowLink, relayUrl } from '../core/collab-link.js';
 
@@ -101,4 +102,34 @@ test('#9377 follow_project renames a drawing\'s HDL: its link follows, as rename
   assert.deepEqual(await s.warnings(), []);
   await ok('follow_project', { link: s.link, stop: true });
   await ok('share_project', { project: 'relink', action: 'stop' });
+});
+
+test('#9377 only a shared file is renamed: one of the folder that is not (too large) stays as it is; a drawing renamed goes as it is shared, whatever names it its generated file', async () => {
+  const s = await shared('kept'), read = p => fs.readFileSync(s.at(p), 'utf8');
+  await ok('share_project', { project: 'kept', action: 'stop' });
+  const BIG = '-- a line\n'.repeat(200_000), DRAWING = 'extra.circ.json', LINK = 'link.json';
+  fs.writeFileSync(s.at('big.txt'), BIG);
+  fs.writeFileSync(s.at(DRAWING), JSON.stringify({ version: 1, name: 'extra', parts: [{ id: 'S1', type: 'switch', x: 0, y: 0, usb: { serial: 'S-1234', product: 'p' } }], wires: [] }, null, 2));
+  const { data } = await ok('share_project', { project: 'kept', name: 'Ana', server: base, editors: true });
+  const a = await editor(data.editLink, 'Rui'), c = await editor(data.editLink, 'Eva');
+  const put = (p, text) => { const t = new Y.Text(); t.insert(0, text); a.doc.getMap('files').set(p, t); };
+  // (each step's end seen by a file made after it: the owner writes the changes in their order)
+  let n = 0;
+  const done = async () => { const p = `mark${++n}.txt`; putFile(a.doc, p, 'x\n'); await until(() => fs.existsSync(s.at(p)) && docFile(c.doc, p) !== null, p); };
+  assert.equal(docFile(a.doc, 'big.txt'), null, 'not shared');
+  put('big.txt', 'k');
+  a.doc.transact(() => { dropFile(a.doc, 'big.txt'); put('moved.txt', 'k'); });
+  await done();
+  assert.deepEqual([read('big.txt') === BIG, fs.existsSync(s.at('moved.txt'))], [true, false]);
+  put(LINK, JSON.stringify({ generatedFile: DRAWING }));
+  await done();
+  const text = docFile(a.doc, DRAWING);
+  assert.ok(!text.includes('S-1234'), 'a board\'s serial number is not shared');
+  a.doc.transact(() => { dropFile(a.doc, DRAWING); put('notes.txt', text); });
+  await until(() => fs.existsSync(s.at('notes.txt')) && !fs.existsSync(s.at(DRAWING)), 'renamed');
+  await done();
+  assert.equal(read('notes.txt'), text);
+  for (const e of [a, c]) assert.deepEqual([...e.doc.getMap('files').values()].filter(t => t.toString().includes('S-1234')), []);
+  for (const e of [a, c]) await e.f.close();
+  await ok('share_project', { project: 'kept', action: 'stop' });
 });
