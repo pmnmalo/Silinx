@@ -146,7 +146,10 @@ The plan is in #1953 and #2315. For the open toolchains:
 Done: the routed design is opaque to the orchestrator (#2384); XDL and `open/routed.xdl` are the Xilinx back ends'. The
 constraints are one model (`constraints.js`, #2385): the back end says its format, a reader and a writer, UCF by default; the
 other formats are #2296. The synthesis is the back end's (#2386): the Xilinx families' `synth_xilinx` with Silinx's mappings,
-another family's Yosys script (`scriptSynthesis`), and the report's names; `FAMILY_INFO` needs only a family's name. The steps are the back end's (#2387): its list, each step's label and what it
+another family's Yosys script (`scriptSynthesis`), and the report's names (on the
+7-series and the Spartan-6 a multiplier's register goes into its DSP when it starts at 0, or at no value, and is reset to 0, as
+the DSP's registers do; one with a bit that starts at 1, and the bits an output register resets to 1, stay flip-flops,
+`synth-dsp.js`, #9416, #9551); `FAMILY_INFO` needs only a family's name. The steps are the back end's (#2387): its list, each step's label and what it
 needs (`orderSteps`), ISE's names for the Xilinx families. A fake family runs in Node and in the browser's worker (#2388,
 `web/js/open-flow-worker-io.js`). The iCE40 is the first family on them (#2295, `src/open-flow-ice40.js`): YoWASP's
 `@yowasp/nextpnr-ice40` (about 80 MB, every iCE40's chip database) is an optional peer dependency of the package and a development

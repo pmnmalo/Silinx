@@ -69,7 +69,6 @@ architecture silinx of DSP48E1 is
   signal alm_i, alm_r, alm : std_logic_vector(3 downto 0) := (others => '0');
   signal cis_r, cis : std_logic_vector(2 downto 0) := (others => '0');
   signal cin_i, cin_r, cin_m, rnd, rnd_r, rnd_m, cin, cout, cout_r, cout_m, pd, pbd, pd_r, pbd_r : std_ulogic := '0';
-  signal edge : boolean := false;
 begin
   process
   begin
@@ -78,7 +77,6 @@ begin
     end if;
     wait;
   end process;
-  edge <= (IS_CLK_INVERTED = '0' and rising_edge(CLK)) or (IS_CLK_INVERTED = '1' and falling_edge(CLK));
   -- A and B: the direct inputs or the cascade's, their two registers (A1 the first of two, A2 the last)
   a_in <= ACIN when A_INPUT = "CASCADE" else A;
   b_in <= BCIN when B_INPUT = "CASCADE" else B;
@@ -182,7 +180,10 @@ begin
   OVERFLOW <= '0';
   UNDERFLOW <= '0';
   process (CLK)
+    variable edge : boolean;
   begin
+    -- (a variable: a signal would have its value a delta later, the registers then on the other edge, #9552)
+    edge := (IS_CLK_INVERTED = '0' and rising_edge(CLK)) or (IS_CLK_INVERTED = '1' and falling_edge(CLK));
 ${reg('a1_r', 'a_in', 'CEA1', 'RSTA', Z(30))}
 ${reg('a2_r', "a1 when AREG = 2 else a_in", 'CEA2', 'RSTA', Z(30)).replace('a2_r <= a1 when AREG = 2 else a_in;', 'if AREG = 2 then a2_r <= a1_r; else a2_r <= a_in; end if;')}
 ${reg('b1_r', 'b_in', 'CEB1', 'RSTB', Z(18))}

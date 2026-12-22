@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { flowFrontEnd } from '../core/synth-front.js';
 import { synthesizeVerilog, outputs, yosysFiles } from '../packages/silinx-fpga/src/synth-open.js';
 import { s6SynthCommands, BRAMS_S6, BRAMS_S6_FILE } from '../packages/silinx-fpga/src/synth-brams-s6.js';
+import { DSP_FILES } from '../packages/silinx-fpga/src/synth-dsp.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { asText } from '../packages/silinx-fpga/src/synth-open-yosys.js';
 
@@ -24,7 +25,7 @@ const types = (json, top) => {
   return c;
 };
 const synthJson = async (text, top, cmds, files = {}) =>
-  asText((await yosysNode(['-q', '-p', `read_verilog -sv ${top}_syn.v; ${cmds}; ${outputs(top)}`], { [`${top}_syn.v`]: text, ...files }))[`${top}.json`]);
+  asText((await yosysNode(['-q', '-p', `read_verilog -sv ${top}_syn.v; ${cmds}; ${outputs(top)}`], { [`${top}_syn.v`]: text, ...DSP_FILES, ...files }))[`${top}.json`]);
 
 test('the rule: Yosys\'s Spartan-6 block RAM, its whole mode alone (no MODE "HALF", no simple dual-port 9K block)', () => {
   assert.match(BRAMS_S6, /option "MODE" "FULL" \{\n\t\tabits 14;/);

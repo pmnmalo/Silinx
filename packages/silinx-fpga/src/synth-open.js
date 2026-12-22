@@ -20,10 +20,9 @@ import {
 import { mountDepth } from './synth-open-depth.js';
 import { bddStage } from './synth-open-resynth.js';
 import { s6SynthCommands, BRAMS_S6_FILE, BRAMS_S6 } from './synth-brams-s6.js';
+import { DSP_FILES } from './synth-dsp.js';
 import { cmpStep, cmpSet, probeComparisons, cmpChoice, CMP_FILE, CMP_MAP, CMP_SET_FILE } from './synth-cmp.js';
-export {
-  DEEP_RULE, criticalDelay, deepDesign, domainDelays, logicLevels, pathEnds
-};
+export { DEEP_RULE, criticalDelay, deepDesign, domainDelays, logicLevels, pathEnds };
 export { asText, lineStream, readableBlobs, runYosysOnce, verifiedYosysUrl, yosysError, yosysWorkerSource } from './synth-open-yosys.js';
 
 // Silinx's device families -> synth_xilinx -family
@@ -608,7 +607,7 @@ export function yosysScript(top, family, opts = {}) {
 
 /** The files yosysScript reads: the flat module, Silinx's shift-register map and cells and the Spartan-6's block-RAM rule
  *  (and its carry-select map, opts.csel; the comparisons mapped as logic and their map, opts.cmp, #3097). */
-export const yosysFiles = (top, text, opts = {}) => ({ [`${top}_syn.v`]: text, [SRL_MAP_FILE]: SRL_MAP, [SRL_CELLS_FILE]: SRL_CELLS, [BRAMS_S6_FILE]: BRAMS_S6, ...(opts.csel && { [CSEL_FILE]: CSEL_MAP }),
+export const yosysFiles = (top, text, opts = {}) => ({ [`${top}_syn.v`]: text, [SRL_MAP_FILE]: SRL_MAP, [SRL_CELLS_FILE]: SRL_CELLS, [BRAMS_S6_FILE]: BRAMS_S6, ...DSP_FILES, ...(opts.csel && { [CSEL_FILE]: CSEL_MAP }),
   ...(opts.cmp?.length && { [CMP_FILE]: CMP_MAP, [CMP_SET_FILE]: cmpSet(top, opts.cmp) }) });
 /** The comparisons with a constant to map as logic (#3097, synth-cmp.js probeComparisons): none on a 6-input-LUT family. */
 export const cmpProbe = (top, text, family, run) => probeComparisons(top, text, LUT4_FAMILIES.has(YOSYS_FAMILY[family]) ? YOSYS_FAMILY[family] : null, run,
