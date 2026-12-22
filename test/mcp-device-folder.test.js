@@ -299,3 +299,12 @@ test('#7529 edit_circuit renames a single device: its folder with it; refusals',
   assert.deepEqual([t.isError, t.text], [true, 'edit_circuit: operation 0 (set): other/ exists already in the project: name the device otherwise (nothing written)']);
   assert.ok((await P.fileTree('R7529')).includes('crossing/src/traffic.fsm.json'), 'nothing moved');
 });
+
+test('#9254 edit_circuit renames a processor board alone: its folder and its program with it', async () => {
+  await ok('new_project', { name: 'R9254', start: 'single', board: 'pico' });
+  const r = await ok('edit_circuit', { project: 'R9254', path: 'bench.circ.json', operations: [{ op: 'set', id: 'RP1', label: 'blinker' }] });
+  assert.match(r.text, /^RP1: its node pico renamed blinker\nfolder pico\/ renamed blinker\/$/m);
+  assert.deepEqual((await P.fileTree('R9254')).filter((f) => !f.startsWith('build/')), ['bench.circ.json', 'blinker/main.py']);
+  const part = JSON.parse(await P.readFile('R9254', 'bench.circ.json')).parts.find((p) => p.id === 'RP1');
+  assert.deepEqual([part.label, part.firmware], ['blinker', 'blinker/main.py']);
+});

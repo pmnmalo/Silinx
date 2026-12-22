@@ -60,7 +60,7 @@ uiTest('usability: project model: New Project as a Circuit, as a Pico, as Multi-
   await s.act('Edit ▸ Redo', {}, () => s.a.editMenu('Redo'), { want: had(one), lines: ['Redo: Delete uno.'] });
 }, { timeout: 300000 });
 
-// a single processor device renamed in its Properties, its folder with it (#7529): its part has no Id (#9254)
+// a single processor device renamed in its Properties, its folder with it (#7529, #9254)
 uiTest('usability: project model: a single Pico device renamed in its Properties, its folder with it (#9254)', E, async (page) => {
   await page.setViewport(1440, 900);
   const s = new BenchSession(page, env, { file: FILE, title: 'project model: single device renamed' });
@@ -71,9 +71,9 @@ uiTest('usability: project model: a single Pico device renamed in its Properties
   });
   await s.act('Properties…: Id', { row: 'pico', to: 'blinker' }, () => s.a.renameDevice('pico', 'blinker'), {
     want: { rows: ['UsabPicoName [Circuit*]', '  ▲blinker [MicroPython] (Raspberry Pi Pico)', '    main.py'], tree: ['bench.circ.json', 'blinker/main.py'], devices: ['blinker:pico'] },
-    lines: ['The device pico renamed blinker, its folder with it.'],
+    lines: ['Folder pico renamed to blinker.', 'The device pico renamed blinker, its folder with it.'],
   });
-}, { todo: '#9254' });
+});
 
 // uart-two-fpga: a Basys2 (sender) and a Nexys2 (receiver), their UART receiver and display the Library's (lib/)
 const TWO_ROWS = ['UsabTwo [Circuit*]',

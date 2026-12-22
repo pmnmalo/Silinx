@@ -202,6 +202,20 @@ test('#7529 deviceRename: a single device\'s new name its folder\'s; refused: no
     { id: 'F1', label: 'mydev', constraints: 'mydev/constraints/top.ucf', module: 'top', x: 1 });
 });
 
+test('#9254 deviceRename: a processor board alone, its folder its part\'s name (no constraints, no HDL source to say it)', async () => {
+  const { deviceRename, renamedDevicePart } = await import('../core/device-folder.js');
+  const pj = { files: [], constraints: null, board: 'pico', onBench: [{ id: 'RP1', kind: 'mcu', board: 'pico', type: 'pico' }] }, files = ['bench.circ.json', 'pico/main.py', 'other/x.txt'];
+  assert.deepEqual(deviceRename(pj, 'blinker', files, 'pico'), { from: 'pico', to: 'blinker' });
+  assert.equal(deviceRename(pj, 'pico', files, 'pico'), null);
+  assert.equal(deviceRename(pj, 'src', files, 'pico').error, 'src is a reserved name of the project (its root\'s src, sim, lib, constraints, build, labs): name the device otherwise');
+  assert.equal(deviceRename(pj, '9x', files, 'pico').error, '\'9x\' is no device\'s name: a letter, then letters, digits and _');
+  assert.equal(deviceRename(pj, 'other', files, 'pico').error, 'other/ exists already in the project: name the device otherwise');
+  assert.deepEqual(renamedDevicePart({ id: 'RP1', type: 'pico', label: 'pico', firmware: 'pico/main.py' }, 'pico', 'blinker'), { id: 'RP1', type: 'pico', label: 'blinker', firmware: 'blinker/main.py' });
+  // (an FPGA's its silinx.json's, whatever its part's name; several devices none of them)
+  assert.equal(deviceRename({ files: [], onBench: [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }] }, 'x', [], 'basys2'), null);
+  assert.equal(deviceRename({ files: [], onBench: [...pj.onBench, { id: 'A1', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }] }, 'x', [], 'pico'), null);
+});
+
 test('#7925 the one device placed on a bench that held none labelled by its folder; a processor board, a labelled part, a second device as they are', () => {
   const m = (...parts) => ({ parts });
   const lab = (x, id, taken) => firstDeviceLabelled(x, id, taken).parts.map((p) => p.label ?? null);

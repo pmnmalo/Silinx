@@ -9,7 +9,7 @@ import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/prefe
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { benchDrawingOf, fileDevices, shownSystem } from './design-bench.js';
-import { oneDevice, severalDevices, ownBench as isOwnBench } from '/core/project-devices.js';
+import { oneDevice, severalDevices, systemOnBench, ownBench as isOwnBench } from '/core/project-devices.js';
 import { partRefusal, benchPlace } from '/core/mode-parts.js';
 import { subCircuitRefusal, benchModule } from '/core/bench-flatten.js';
 import { readBenchModel, BENCH_PATH } from '/core/bench-doc.js';
@@ -494,8 +494,8 @@ export async function openCircuit(path) {
         componentView: severalDevices(S.project) && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, project: S.project, texts: designState.viewTexts, own: ownBench(),
           read: (f) => api.readFile(S.project.name, f),   // (its devices' constraints files, #8070: the signals at its boards and chips)   // (its nodes renamed, #6683)
-          // (a single device's part renamed, its folder with it, #7529: its label its folder's)
-          deviceRename: oneDevice(S.project) && path === BENCH_PATH ? (p) => (deviceDir(S.project) && String(p.label) === deviceDir(S.project) ? (to) => import('./device-rename.js').then((m) => m.renameSingleDevice(p, to)) : null) : null,
+          // (a single device's part renamed, its folder with it, #7529: its label its folder's; a processor board's always, #9254)
+          deviceRename: oneDevice(S.project) && path === BENCH_PATH ? (p) => (systemOnBench(S.project) || (deviceDir(S.project) && String(p.label) === deviceDir(S.project)) ? (to) => import('./device-rename.js').then((m) => m.renameSingleDevice(p, to)) : null) : null,
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
             // (a bench-only project's System its bench's, #6433: the board placed is its node, the bench saved now, as a
             // System document was written, so the Design pane has it, #6477)

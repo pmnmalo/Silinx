@@ -1,7 +1,7 @@
 // UI (#7522): a device's row's menu in the Design tree, its Properties…: the bench opened in the Circuit editor, the
 // device's part selected, its side panel the device's properties: its language (an FPGA's VHDL-93, VHDL-2008 or Verilog;
 // a microcontroller's base language) and its Id (its name, its folder's: a single device's renamed moves its folder,
-// #7529, a reserved name refused: src, build and labs, #8610). In Portuguese.
+// #7529, a reserved name refused: src, build and labs, #8610), a processor board's alone too (#9254). In Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -73,5 +73,39 @@ uiTest('#7522 a device\'s Properties…: its part selected on the bench, its Id 
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});
+
+uiTest('#9254 a processor board alone: its Name in its Properties, its folder renamed with it; a taken name refused; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'DevPico', template: 'blinky-pico' });
+  const dir = `${env.server.workspace}/DevPico`, bench = () => JSON.parse(fs.readFileSync(`${dir}/bench.circ.json`, 'utf8')).parts[0];
+  fs.mkdirSync(`${dir}/other`); fs.writeFileSync(`${dir}/other/x.txt`, 'x\n');
+  await page.openProject('DevPico');
+  await page.waitFor(() => document.querySelector('#hier .row[data-key$=":pico"]'), [], { what: 'the Pico\'s row', timeout: 30000 });
+  const rename = (to) => page.eval(({ ed, to }) => { const i = document.querySelector(`${ed} .circ-node-in[data-prop=id]`); i.value = to; i.dispatchEvent(new Event('change', { bubbles: true })); }, { ed: CED, to });
+  const named = (to) => page.waitFor((ed, t) => document.querySelector(`${ed} .circ-node-in[data-prop=id]`)?.value === t, [CED, to], { what: `its name ${to}`, timeout: 30000 });
+  await choose(page, '#hier .row[data-key$=":pico"]', 'Properties…');
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=lang]`), [CED], { what: 'its Properties', timeout: 30000 });
+  assert.equal((await fields(page)).id, 'pico');
+  await rename('other');
+  await page.waitConsole(/^ERROR: Rename: other\/ exists already in the project: name the device otherwise$/m);
+  assert.ok(fs.existsSync(`${dir}/pico/main.py`), 'its folder kept');
+  await rename('blinker');
+  await page.waitConsole(/^The device pico renamed blinker, its folder with it\.$/m);
+  await named('blinker');
+  await page.waitFor(() => document.querySelector('#hier .row[data-key$=":blinker"]'), [], { what: 'its row' });
+  assert.ok(fs.existsSync(`${dir}/blinker/main.py`) && !fs.existsSync(`${dir}/pico`), fs.readdirSync(dir).join(', '));
+  assert.deepEqual([bench().label, bench().firmware], ['blinker', 'blinker/main.py']);
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    assert.match(await page.eval((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=id]`).closest('label').textContent, CED), /^Nome/, 'its Name in Portuguese');
+    await rename('pico');
+    await page.waitFor(() => document.querySelector('#console-log').textContent.includes('O dispositivo blinker renomeado pico, a sua pasta com ele.'), [], { what: 'the line in Portuguese', timeout: 30000 });
+    await named('pico');
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.ok(fs.existsSync(`${dir}/pico/main.py`) && !fs.existsSync(`${dir}/blinker`));
+  assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))).filter((l) => /^WARNING/.test(l)), [], 'no warning');
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });

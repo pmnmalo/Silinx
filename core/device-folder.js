@@ -12,7 +12,7 @@ import { renameEntries } from './project-entries.js';
 import { relInNode, RESERVED_NAMES, reservedNameError } from './bench-layout.js';
 import { isName } from './ident.js';
 import { BENCH_PATH, isSystemFile } from './bench-doc.js';
-import { systemOnBench } from './project-devices.js';
+import { oneDevice, systemOnBench } from './project-devices.js';
 
 export { folderBase } from './import-source.js';
 
@@ -146,9 +146,11 @@ export function folderForTarget(before, after, files = []) {
 
 /** A single device's renamed (#7529, the maintainer's decision: its name its folder's, as a multi-device project's node's,
  *  #6683): the project `pj` (`files` its paths) its device's folder renamed `to`: { from, to }, null when it has no folder
- *  or keeps its name, or { error } (no device's name, a reserved one, one taken at the project's root). */
-export function deviceRename(pj, to, files = []) {
-  const from = deviceDir(pj), name = String(to ?? '').trim();
+ *  or keeps its name, or { error } (no device's name, a reserved one, one taken at the project's root). `label`: its part's
+ *  on the bench: a processor board's folder, which its silinx.json does not say (no constraints, its program no HDL
+ *  source of its list, #9254). */
+export function deviceRename(pj, to, files = [], label = null) {
+  const from = (oneDevice(pj) && systemOnBench(pj) && label) || deviceDir(pj), name = String(to ?? '').trim();
   if (!from || name === from) return null;
   if (!isName(name)) return { error: `'${name}' is no device's name: a letter, then letters, digits and _` };
   const reserved = reservedNameError(name);
