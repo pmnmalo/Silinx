@@ -53,7 +53,10 @@ their cables its cables; a Library circuit placed several times gives each place
 holds none. A circuit with no port is a part (offered by the Parts panel, placed by `edit_circuit`) when it holds a device,
 itself or through its sub-circuits at any depth (#7772: a `rack` of two `station` circuits and nothing else), as the
 project's circuits are now, not by the header of its generated HDL (its `Devices` line names its own devices alone); one
-with no device at any level, or a circuit holding only itself, is none (*it has no port*). Each such device carries its placement (`within`: `U1`, `U1/U3`), which the Design pane's row and
+with no device at any level, or a circuit holding only itself, is none (*it has no port*). The
+drawings with no HDL file (#8219), a circuit of circuits or a schematic of schematics, are made in memory level by level, to
+any depth, until nothing new appears (#9695, `core/drawing-rounds.js`: the page's and the server's); a cycle or a drawing
+with errors is left out, with those that hold it. Each such device carries its placement (`within`: `U1`, `U1/U3`), which the Design pane's row and
 `project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench's run (its Try it, the MCP's `try_it` and `simulate`) runs them too (#7852): the bench read with the project's circuits, its circuit device's circuit the flattened bench (`flattenBench`: their device parts and cables on it), so their cables are the bench's. The bench itself is never a module (#7780): no circuit holds it. There is no System
 document and no System editor any more (#6678, #7925): an old project's System document (`<name>.sys.json`, the format
 of before, read only by that migration) is migrated onto its bench when it opens (#6477). The engine reads the bench

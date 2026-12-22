@@ -89,6 +89,16 @@ uiTest('#7772 a circuit whose devices are all in its sub-circuits: offered by th
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 });
 
+uiTest('#9695 a chain of six circuits with no HDL file, a board in the first: the sixth offered by the Parts panel; two holding each other not', E, async (page) => {
+  const name = 'SubChain', of = (n, inner) => ({ [`src/${n}.circ.json`]: JSON.stringify({ ...newCircuit(n), parts: [{ id: 'U1', type: `module:${inner}`, x: 0, y: 0 }] }, null, 2) });
+  await makeProject(env, { name, template: 'uart-fpga-esp32', files: { ...files('src', 'c1'), ...of('c2', 'c1'), ...of('c3', 'c2'), ...of('c4', 'c3'), ...of('c5', 'c4'), ...of('c6', 'c5'), ...of('p', 'q'), ...of('q', 'p') } });
+  await page.openProject(name);
+  await open(page, 'bench.circ.json');
+  // (the five below it are placed already, each in the next: not offered again, #7716)
+  assert.deepEqual(await offered(page, ['module:c6', 'module:p', 'module:q']), [true, false, false]);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
+});
+
 for (const lang of ['en', 'pt']) {
   uiTest(`#7716 the Design pane: a sub-circuit's device's row says where it is, (Arduino Uno, in U1) (${lang})`, E, async (page) => {
     const name = `SubRows${lang}`;
