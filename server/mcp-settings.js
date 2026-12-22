@@ -22,6 +22,7 @@ import { boardOnBench } from './mcp-board-bench.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, hdlOf, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
 import { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } from '../core/device-folder.js';
 import { followLinks } from './bench-folders.js';
+import { wholeCommand } from './command-store.js';
 
 // a project with its Preferred Language, if one is given (#6147)
 const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) : pj);
@@ -178,7 +179,8 @@ export const SETTINGS_TOOLS = [
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
-    async run(args) {
+    // (all of it or nothing, #9369; `store`: change_device's, this one part of it)
+    run: (args, { store } = {}) => wholeCommand(args.project, async (P) => {
       const { project: name, board, variant, update_constraints: constraints = false } = args;
       let { part, package: pkg, speed } = args;
       // (toolchain: synth_tool's other name, #6800)
@@ -290,7 +292,7 @@ export const SETTINGS_TOOLS = [
       // name with it; one the user renamed kept)
       const move = changed ? folderForTarget(pj, { board: nextBoard, device: next }, await P.fileTree(name)) : null;
       if (move) {
-        if (!move.empty) { await P.renameFile(name, move.from, move.to); await followLinks(name, move.from, move.to); }
+        if (!move.empty) { await P.renameFile(name, move.from, move.to); await followLinks(name, move.from, move.to, P); }
         const rename = move.empty ? renamedBenchPaths : renamedBenchDevice;
         const bench = (await P.fileTree(name)).includes('bench.circ.json') ? rename(await P.readFile(name, 'bench.circ.json'), move.from, move.to) : null;
         if (bench) await P.writeFile(name, 'bench.circ.json', bench);
@@ -305,10 +307,12 @@ export const SETTINGS_TOOLS = [
         if (b) { if (b.text !== undefined) await P.writeFile(name, 'bench.circ.json', b.text); (/^WARNING: /.test(b.line) ? warnings : languageLines).push(b.line); }
       }
       // another board: its clock and its inputs' levels as the defaults of the top's generics (#3710), as the dialog does
+      // (written in the project's folder, not through the store: kept first)
+      if (changed && nextBoard) for (const f of after.files ?? []) if (f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang)) await P.keep(f.path);
       const generics = changed && nextBoard && nextBoard !== (pj.board || null) ? await P.boardGenerics(P.projectDir(name), after) : null;
       if (generics) languageLines.push(topForBoardText(generics, generics.board));
       const pins = [];
-      if (constraints) await P.boardConstraints(P.projectDir(name), after);
+      if (constraints) { await P.keep(after.constraints || `constraints/top${ext}`); await P.boardConstraints(P.projectDir(name), after); }
       else if (changed && !nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) pins.push(`WARNING: check the pin locations in ${after.constraints} — they must exist on the ${next.package.toUpperCase()} package.`);
       // (another board, its constraints kept: their ports on another kind's part of it said, #8356, as the dialog's No)
       else if (changed && nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) {
@@ -322,7 +326,7 @@ export const SETTINGS_TOOLS = [
       warnings.push(...noFlow);
       const text = [...warnings.filter(w => !pins.includes(w) && !languageLines.includes(w) && !noFlow.includes(w)), ...languageLines, `Device set to ${R.deviceLabel(next)}${nextBoard ? ` (board ${nextBoard})` : ''}; synthesis tool ${after.synthTool || 'of Toolchain Settings'}${constraints ? `; ${after.constraints} written from the ${nextBoard}'s pins` : ''}.`, ...pins, ...noFlow];
       return { text: text.join('\n'), data: { project: name, board: nextBoard, device: next, synthTool: after.synthTool || null, preferredLanguage: hdlLanguageOf(after), language: languageOf(after), constraints: after.constraints || null, constraintsUpdated: constraints, generics: generics ? { file: generics.path, ...generics.values } : null, warnings } };
-    },
+    }, store),
   },
   {
     name: 'set_project_properties', title: 'Project Properties',

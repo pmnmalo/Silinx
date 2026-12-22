@@ -51,7 +51,7 @@ export const uiHooks = () => ({
     const q = portsOf(top);
     return top && q ? q : { line: `WARNING: ${label}: its constraints not written: ${top ? `the ports of ${top} cannot be read` : 'no top module'} (I/O Pin Planning)` };
   },
-  async moveFolder(from, to) { if (tree().some((f) => f.startsWith(`${from}/`))) await moveFolder(from, to); return []; },
+  async moveFolder(from, to) { if (tree().some((f) => f.startsWith(`${from}/`))) await moveFolder(from, to, { whole: true }); return []; },
   async afterLanguage(model, id) { await (await import('./project.js')).reloadProject(); await (await import('./device-language-ui.js')).afterLanguage(model, id, false); return []; },
   setSingle, chipLine: true,
 });
@@ -72,7 +72,7 @@ async function setSingle(r) {
     appLog(`Preferred Language: ${languageName(r.lang)}${n ? ` (${n} drawing(s) now in it, their HDL made again in it)` : ''}.`, 'info');
   }
   if (r.same) return [];
-  await (await import('./device-change.js')).folderWithBoard(before);
+  await (await import('./device-change.js')).folderWithBoard(before, { whole: true });
   await (await import('./project.js')).reloadProject();
   appLog(`Device set to ${deviceLabel(S.project.device)}${tg.board ? ` (board ${tg.board.id})` : ''}.`, 'info');
   // (its clock and its inputs' levels the defaults of its top's generics, #3710, as Design Properties does)
@@ -117,6 +117,12 @@ async function choose(m, p) {
   return ok ? { target: target(), lang: lang.value } : null;
 }
 
+/** The change of the device `label` run by `fn` as one command, its Undo the project's; one that fails is taken back at once,
+ *  said (#9369, web/js/history.js `whole`). */
+export async function changeWhole(label, fn) {
+  try { await runAction(`Change Device ${label}`, fn, { whole: true }); } catch (e) { commandError('Change Device', e.message); }
+}
+
 /** The bench's part `id` (the Circuit editor `ed` of bench.circ.json) changed for another device (#7604): an FPGA's here, a
  *  processor board's by web/js/device-change-mcu-ui.js. */
 export async function changeDevicePart(ed, id) {
@@ -129,12 +135,12 @@ export async function changeDevicePart(ed, id) {
   if (!S.project || !C.isFpgaDevice(p)) return;
   const chosen = await choose(m, p);
   if (!chosen) return;
-  await runAction(`Change Device ${named(p)}`, async () => {
+  await changeWhole(named(p), async () => {
     const r = C.changedBenchPart(ed.getModel(), id, chosen.target, { lang: chosen.lang, wasLang: wasLang() });
     if (r.error) { commandError('Change Device', r.error); return; }
     // (its steps core/device-change-apply.js's, the MCP's change_device's too, #7731)
     const A = await import('/core/device-change-apply.js');
-    try { await (systemOnBench(S.project) ? A.changeNode : A.changeSingle)(pageStore(), S.project.name, ed.getModel(), p, r, uiHooks()); } catch (e) { commandError('Change Device', e.message); return; }
+    await (systemOnBench(S.project) ? A.changeNode : A.changeSingle)(pageStore(), S.project.name, ed.getModel(), p, r, uiHooks());
     await (await import('./project.js')).reloadProject();
   });
 }

@@ -7,7 +7,7 @@
 // change_device the same (server/mcp-device-change.js). Loaded when used, by web/js/device-change-ui.js.
 import { S } from './app.js';
 import { pageStore } from './page-store.js';
-import { h, dialog, runAction } from './ui.js';
+import { h, dialog } from './ui.js';
 import { commandError } from './console.js';
 import { t } from './i18n.js';
 import { field } from './wizards.js';
@@ -68,12 +68,13 @@ export async function changeProcessorPart(ed, p) {
   await loadMcuChips();   // (its bare chips' pins, #7675: a target, or itself)
   const c = await choose(ed.getModel(), p);
   if (!c) return;
-  await runAction(`Change Device ${named(p)}`, async () => {
+  const { changeWhole, uiHooks } = await import('./device-change-ui.js');
+  await changeWhole(named(p), async () => {
     const m = ed.getModel(), r = M.changedProcessorPart(m, p.id, c.board, { runtime: c.runtime, taken: taken(m, p) });
     if (r.error) { commandError('Change Device', r.error); return; }
     // (its steps core/device-change-apply.js's, the MCP's change_device's too, #7731)
-    const [A, { uiHooks }] = await Promise.all([import('/core/device-change-apply.js'), import('./device-change-ui.js')]);
-    try { await A.changeProcessor(pageStore(), S.project.name, m, p, r, uiHooks()); } catch (e) { commandError('Change Device', e.message); return; }
+    const A = await import('/core/device-change-apply.js');
+    await A.changeProcessor(pageStore(), S.project.name, m, p, r, uiHooks());
     await (await import('./project.js')).reloadProject();
   });
 }

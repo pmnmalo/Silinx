@@ -9,6 +9,8 @@ import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from
 import { isNodePart } from '../core/bench-doc.js';
 import { benchTexts } from './bench-texts.js';
 
+const SERVER = P;   // (the store of a function given none: no command's, #9369)
+
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
 async function benchShapeChange(name, before, after) {
   const pj = await readProject(name), files = (await P.fileTree(name)).filter((f) => !/^build\//.test(f));
@@ -140,7 +142,7 @@ async function nodeSourcesOf(name, m, id) {
 // a device's drawings once its language changed (#7192; change_device's too, #7604): a single device's (the project's language, its part's) every
 // drawing's HDL in it; a multi-device project's FPGA node's those of its folder; a microcontroller's its drawings' code
 // made again in its language. The lines that say it.
-export async function drawingsAfterLanguage(name, m, id) {
+export async function drawingsAfterLanguage(name, m, id, P = SERVER) {
   const p = m.parts.find((x) => x.id.toLowerCase() === String(id).toLowerCase());
   if (!p) return [];
   const node = String(p.label || p.id);

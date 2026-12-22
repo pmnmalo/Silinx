@@ -9,6 +9,7 @@
 // board its silinx.json's too. A version of the project is kept first (server/mcp-versions.js).
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
+import { wholeCommand } from './command-store.js';
 import { LANGUAGE_IDS } from '../core/preferred-language.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -36,23 +37,23 @@ function partOf(m, device, isDevice) {
 
 // what the MCP does its own way of a change (core/device-change-apply.js, #7731): its lines collected, its module's ports
 // read by I/O Pin Planning's, a node's folder renamed, a single device's target set by set_design_properties, its
-// drawings' HDL made again
-function hooks(name, lines) {
+// drawings' HDL made again; every step on the command's store `P`
+function hooks(P, name, lines) {
   return {
     say: (...l) => lines.push(...l),
     async ports(top, label) {
       if (!top) return { line: `${label}: no top module: its constraints not written (set_top, then pin_planning auto)` };
       try { return await (await import('./mcp-pin-planning.js')).topPorts(name, await readProject(name), top); } catch (e) { return { line: `WARNING: ${label}: its constraints not written: ${e.message}` }; }
     },
-    moveFolder: async (from, to) => (await import('./bench-folders.js')).applyNodeFolders(name, { renames: [{ from, to }], removed: [] }),
-    afterLanguage: async (model, id) => (await import('./mcp-circuit.js')).drawingsAfterLanguage(name, model, id),
+    moveFolder: async (from, to) => (await import('./bench-folders.js')).applyNodeFolders(name, { renames: [{ from, to }], removed: [] }, { P }),
+    afterLanguage: async (model, id) => (await import('./mcp-circuit.js')).drawingsAfterLanguage(name, model, id, P),
     // (its board or device, toolchain and language as Design Properties sets them, its folder renamed with its board, #7410;
     // its constraints' lines its own: Design Properties' of a file not converted, or of a chip's pins to check, left out)
     async setSingle(r) {
       const t = r.target, { SETTINGS_TOOLS } = await import('./mcp-settings.js');
       const set = await SETTINGS_TOOLS.find((x) => x.name === 'set_design_properties').run({ project: name,
         ...(r.same ? {} : t.board ? { board: t.board.id, ...(t.variant ? { variant: t.variant } : {}) } : { board: 'none', part: t.device.part, package: t.device.package, ...(t.device.speed ? { speed: t.device.speed } : {}) }),
-        ...(r.lang ? { preferred_language: r.lang } : {}) });
+        ...(r.lang ? { preferred_language: r.lang } : {}) }, { store: P });
       // (a device on its own chip: its pins' line the change's, #8078: chosen by Silinx, or kept to check; on a board, its
       // constraints remapped after: the old file's ports on another kind's part not said, #8356)
       return set.text.split('\n').filter((l) => l && !(t.board && (/was not converted\.$/.test(l) || / port\(s\) on parts of the .* of another kind: /.test(l))) && !(!t.board && /^WARNING: check the pin locations in /.test(l)));
@@ -61,10 +62,10 @@ function hooks(name, lines) {
   };
 }
 
-// a change applied (core/device-change-apply.js's `op`), its lines; a refusal the tool's error
+// a change applied (core/device-change-apply.js's `op`), all of it or nothing (#9369), its lines; a refusal the tool's error
 async function applied(op, name, ...args) {
   const lines = [];
-  try { return { ...await op(P, name, ...args, hooks(name, lines)), lines }; } catch (e) { throw e.toolError ? e : toolError(e.message); }
+  try { return { ...await wholeCommand(name, (p) => op(p, name, ...args, hooks(p, name, lines))), lines }; } catch (e) { throw e.toolError ? e : toolError(e.message); }
 }
 
 // a processor board changed (#7604's second part, core/device-change-mcu.js)
