@@ -1,7 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Automatic grading (#7894): the part of an exercise (core/grade-format.js) that grades a microcontroller's program in
 // place of a module. `program` stands for `top` and `ports`:
-//   program: { board: 'arduino-uno', baud: 9600 }    the board it runs on; the baud of its serial port (9600 by default)
+//   program: { board: 'arduino-uno', baud: 9600 }    the board it runs on, any processor board; the baud of its serial
+//                                                    port (9600 by default), where it has one (not MicroPython's console)
 // and its tests are of two kinds: `check` (its files) and `run`, the program run on its board for `ms`, its pins and its
 // serial port driven and read by the grader, in the bench's stimulus file's words (core/bench-stimulus.js):
 //   controls: [{ control: 'D2', value: 0 | 1 | 'z' (or on: true), at_ms }]   a header pin held at a level, or floating
@@ -11,12 +12,17 @@
 // A time is `at_ms`, or the stimulus file's `at_ns`: 0 when a control or a text has none, the run's end when an
 // expectation has none. An expected text is found among what was received, its case kept, or a "/regex/flags" matches
 // it. The Exercise document writes a list's entries a line each (entryLines, readEntries). Isomorphic.
-import { mcuBoard, benchFileOf, readBenchModel } from './bench-doc.js';
+import { MCU_BOARDS, mcuBoard, benchFileOf, readBenchModel } from './bench-doc.js';
+import { usbSerialOf } from './bench-usb-serial.js';
 
 /** The boards whose programs are graded. */
-export const GRADE_BOARDS = ['arduino-uno', 'arduino-nano'];
+export const GRADE_BOARDS = MCU_BOARDS.map(b => b.id);
 /** The languages of a program (allow.languages): a sketch's .ino is C or C++, whichever is allowed. */
-export const PROGRAM_LANGUAGES = ['cpp', 'c', 'asm'];
+export const PROGRAM_LANGUAGES = ['cpp', 'c', 'asm', 'micropython'];
+// (the processors whose assembly Silinx assembles: an Arduino's and a PIC24's)
+const ASSEMBLED = ['avr', 'pic24'];
+/** The languages of a board's programs: its own (MCU_BOARDS' langs; an Arduino's C++ and C), then its assembly. */
+export const boardLanguages = (board) => { const b = mcuBoard(board); return b ? [...(b.langs ?? ['cpp', 'c']), ...(ASSEMBLED.includes(b.arch) ? ['asm'] : [])] : []; };
 /** The drawings whose code a processor takes (allow.drawings; core/drawing-code.js cpuDrawingRefusal). */
 export const PROGRAM_DRAWINGS = ['asm', 'fsm', 'tt', 'pn'];
 /** A program's kinds of test, and the guided labs' checks its check tests may have (the others read HDL). */
@@ -27,6 +33,9 @@ const RUN_MS_MAX = 10000;
 /** A program's exercise's own limits when it gives none: its build takes seconds. */
 export const PROGRAM_LIMITS = Object.freeze({ seconds: 60, memoryMb: 1024 });
 const BAUD = 9600;
+
+/** A board's name with its article: an Arduino Uno, a Raspberry Pi Pico. */
+export const withArticle = name => `${/^(A|E|MSP)/.test(name) ? 'an' : 'a'} ${name}`;
 
 /** The baud of a program's serial port. */
 export const baudOf = program => program?.baud ?? BAUD;
@@ -51,8 +60,8 @@ export function projectProgram(files) {
   if (r.error) return r;
   if (!r.mcus.length) return null;
   const [n] = r.mcus;
-  if (r.mcus.length === 1 && GRADE_BOARDS.includes(n.board)) return { node: n.id, board: n.board };
-  return { error: `the programs graded are those of one ${GRADE_BOARDS.map(b => mcuBoard(b).name).join(' or ')}, and the project's bench has ${r.mcus.map(m => `${m.id} (${mcuBoard(m.board).name})`).join(', ')}` };
+  if (r.mcus.length === 1) return { node: n.id, board: n.board };
+  return { error: `an exercise grades the program of one processor board, and the project's bench has ${r.mcus.map(m => `${m.id} (${mcuBoard(m.board).name})`).join(', ')}` };
 }
 
 /** Why `program` is none ([] when it can be graded). */
@@ -61,6 +70,7 @@ export function programProblems(program) {
   const out = [];
   if (!GRADE_BOARDS.includes(program.board)) out.push(`"program.board": one of ${GRADE_BOARDS.join(', ')}`);
   if (program.baud !== undefined && !(Number.isInteger(program.baud) && program.baud >= 300 && program.baud <= 2000000)) out.push('"program.baud": a whole number from 300 to 2000000');
+  if (program.baud !== undefined && GRADE_BOARDS.includes(program.board) && !usbUart(program.board)) out.push(`"program.baud": the ${mcuBoard(program.board).name}'s serial port has none (it is its USB's)`);
   return out;
 }
 
@@ -73,8 +83,11 @@ export function textPattern(text) {
 
 /** A board's pin named as the board names it ('d13': 'D13'), or null. */
 export const boardPin = (board, name) => mcuBoard(board)?.pins.find(p => p.toLowerCase() === String(name ?? '').toLowerCase()) ?? null;
-// the pins of the board's USB serial port, the grader's terminal's
-const serialPins = board => { const u = mcuBoard(board)?.uarts?.Serial; return u ? [u.tx, u.rx] : []; };
+/** The board's USB serial port behind a UART of its processor ({ uart, tx, rx }), or null: MicroPython's console is its own. */
+export const usbUart = board => usbSerialOf({ links: [] }, { id: 'board', board });
+/** Whether the board's serial port has a baud: behind a UART, not MicroPython's console. */
+export const hasBaud = board => !!usbUart(board);
+const serialPins = board => { const u = usbUart(board); return u ? [u.tx, u.rx] : []; };
 const isLevel = v => v === 0 || v === 1 || v === 'z';
 
 const LISTS = {
@@ -97,9 +110,13 @@ const LISTS = {
   } },
 };
 
-/** The problems of a run test `t` of the exercise's `program` (its board one of GRADE_BOARDS). */
-export function runProblems(t, program) {
+// (a Pico's program in C sends nothing by its USB: its console is MicroPython's)
+const noSerial = (program, allow) => !usbUart(program.board) && (allow?.languages ?? boardLanguages(program.board)).some(l => l !== 'micropython');
+
+/** The problems of a run test `t` of the exercise's `program` (its board one of GRADE_BOARDS), `allow` the exercise's. */
+export function runProblems(t, program, allow = null) {
   const out = [];
+  if (noSerial(program, allow) && [t.type, t.expect].some(l => Array.isArray(l) && l.some(e => e?.text !== undefined))) out.push(`a "text" needs "allow": { "languages": ["micropython"] }: the ${mcuBoard(program.board).name}'s program in C has no USB serial port`);
   const msOk = typeof t.ms === 'number' && t.ms > 0 && t.ms <= RUN_MS_MAX;
   if (!msOk) out.push(`"ms": the run's time, more than 0 and at most ${RUN_MS_MAX} ms`);
   if (t.warnings !== undefined && typeof t.warnings !== 'boolean') out.push('"warnings": true or false');

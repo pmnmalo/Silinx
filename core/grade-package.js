@@ -8,7 +8,8 @@ import { visibleCopy, isProgram } from './grade-format.js';
 import { workflowYaml, readmeText, WORKFLOW } from './classroom-template.js';
 import { VERSION } from './version.js';
 import { foldsToProjectFile } from './fold-name.js';
-import { processorProject } from './processor-board.js';
+import { processorProject, starterFiles } from './processor-board.js';
+import { boardLanguages, withArticle } from './grade-program-format.js';
 import { BENCH_PATH, mcuBoard } from './bench-doc.js';
 import { builtFirmwarePath } from './bench-layout.js';
 import { vhdlEntity, vhdlType, vlogModule } from './hdl-emit.js';
@@ -30,16 +31,31 @@ function verilogTop(ex) {
     ...vlogModule(ex.top, { ports, kind: 'wire' }), 'endmodule', ''].join('\n');
 }
 
-// a program's exercise's starter (#7894): the single device project New Project makes for its board, its program an empty sketch
-// (an endless loop in assembly when that is the one language allowed) in place of the board's blinking LED
+// a program that does nothing, by its language: its text of `own` (what it is, said in a comment), `head` (a C program's
+// includes and configuration, the board's) and `setup` (what it must do first)
+const EMPTY = {
+  ino: ({ own, file }) => `// ${file}: ${own}\nvoid setup() {\n}\n\nvoid loop() {\n}\n`,
+  asm: ({ own, file }) => `; ${file}: ${own}\nloop:\n    rjmp loop\n`,
+  s: ({ own, file }) => `; ${file}: ${own}\n    config __FWDT, FWDTEN_OFF   ; the watchdog off\n    config __FICD, JTAGEN_OFF   ; the JTAG port off: RA0 free\n    .global __reset\n    .text\n__reset:\n    bra __reset\n`,
+  c: ({ own, file, head, setup }) => `/* ${file}: ${own} */\n${head}\n\nint main(void) {\n${setup.map(l => `    ${l}\n`).join('')}    for (;;) {\n    }\n}\n`,
+  py: ({ own, file }) => `# ${file}: ${own}\n`,
+};
+// (an MSP430's watchdog runs from its reset, and an FR2433's pins are held until LOCKLPM5 is cleared)
+const SETUP = { msp430g2553: ['WDTCTL = WDTPW | WDTHOLD;   /* the watchdog off */'], msp430fr2433: ['WDTCTL = WDTPW | WDTHOLD;   /* the watchdog off */', 'PM5CTL0 &= ~LOCKLPM5;       /* the pins driven as set */'] };
+
+// a program's exercise's starter (#7894): the single device project New Project makes for its board, in the first language
+// allowed, its program an empty one in place of the board's blinking LED
 function programStarter(ex) {
-  const { board } = ex.program, asm = ex.allow?.languages?.length > 0 && ex.allow.languages.every(l => l === 'asm');
-  const r = processorProject({ name: ex.id, version: 2, profile: 'embedded', device: DEVICE, files: [] }, board);
+  const { board } = ex.program, b = mcuBoard(board), lang = (ex.allow?.languages?.length ? ex.allow.languages : boardLanguages(board))[0];
+  const r = processorProject({ name: ex.id, version: 2, profile: 'embedded', device: DEVICE, files: [] }, board, { languages: { python: lang === 'c' ? 'c' : 'micropython' } });
   if (r.error) throw new Error(r.error);
-  const name = `${r.node}/${r.node}.${asm ? 'asm' : 'ino'}`, bench = r.writes.find(w => w.path === BENCH_PATH);
-  const own = `the exercise's program, on an ${mcuBoard(board).name}. It is yours to write.`;
-  return new Map([['silinx.json', `${JSON.stringify(r.project, null, 2)}\n`], [bench.path, bench.text.replaceAll(r.firmware, builtFirmwarePath(r.node, r.node))],
-    [name, asm ? `; ${r.node}.asm: ${own}\nloop:\n    rjmp loop\n` : `// ${r.node}.ino: ${own}\nvoid setup() {\n}\n\nvoid loop() {\n}\n`]]);
+  // (the board's own ending of each: an Arduino's sketch, a PIC24's assembly; main.c and main.py of the others)
+  const ext = lang === 'micropython' ? 'py' : lang === 'asm' ? (b.langs ? 's' : 'asm') : b.langs ? 'c' : 'ino';
+  const name = ext === 'c' || ext === 'py' ? 'main' : r.node, bench = r.writes.find(w => w.path === BENCH_PATH);
+  const head = ext !== 'c' ? '' : starterFiles(board, r.node, null, 'c').files[0].text.split('\n').filter(l => /^#(include|pragma|define FCY)\b/.test(l)).join('\n');
+  const text = EMPTY[ext]({ own: `the exercise's program, on ${withArticle(b.name)}. It is yours to write.`, file: `${name}.${ext}`, head, setup: SETUP[b.chip] ?? [] });
+  return new Map([['silinx.json', `${JSON.stringify(r.project, null, 2)}\n`], [bench.path, ext === 'py' ? bench.text : bench.text.replaceAll(r.firmware, builtFirmwarePath(r.node, r.node))],
+    [`${r.node}/${name}.${ext}`, text]]);
 }
 
 /** What a starter project is in, said: its HDL, or its board's program. */

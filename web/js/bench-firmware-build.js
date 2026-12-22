@@ -18,8 +18,9 @@ import { textTag } from '../../core/text-tag.js';
 
 export { nodeProgramOf };
 
-/** The page's toolchains, each loaded by its first build (`log(line)`: its download's lines; `signal`: Stop's); a test's own. */
-const PAGE_TOOLS = {
+/** The page's toolchains, each loaded by its first build (`log(line)`: its download's lines; `signal`: Stop's); a test's own. An exercise's programs are
+ *  built by them too (web/js/exercise-view.js, #7894). */
+export const PAGE_TOOLS = {
   avrGcc: async (log) => (await import('./avr-gcc-browser.js')).browserAvrGcc({ log }),
   msp430Gcc: async (log) => (await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log }),
   xc16: async (log) => (await import('./xc16-browser.js')).browserXc16({ log }),

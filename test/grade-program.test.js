@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { exerciseProblems, visibleCopy, limitsOf, newProgramExercise, kindsOf } from '../core/grade-format.js';
-import { entryLines, readEntries, projectProgram, runProblems, textPattern } from '../core/grade-program-format.js';
+import { GRADE_BOARDS, entryLines, readEntries, projectProgram, runProblems, textPattern } from '../core/grade-program-format.js';
 import { gradeTests, summarize } from '../core/grade.js';
 import { gradeSubmission } from '../server/grade.js';
 import { serverAvrGcc } from '../server/avr-gcc.js';
@@ -26,14 +26,14 @@ const submission = (files, bench = benchText(board('uno'))) => ({ name: 's', pro
 const SKETCH = body => `void setup() { pinMode(2, INPUT); pinMode(13, OUTPUT); Serial.begin(9600); }\nvoid loop() { ${body} }\n`;
 const COPY = SKETCH('digitalWrite(13, digitalRead(2));');
 const HIGH_ASM = 'ldi r16, 0x20\nout 0x04, r16\nout 0x05, r16\nloop:\nrjmp loop\n';
-const here = async (ex, sub) => summarize(ex, 's', await gradeTests(ex, sub, { avrGcc: serverAvrGcc }));
+const here = async (ex, sub) => summarize(ex, 's', await gradeTests(ex, sub, { tools: { avrGcc: serverAvrGcc } }));
 const said = r => [r.verdict, r.design.messages, r.design.warnings, r.tests.map(t => [t.verdict, ...t.messages])];
 
 test('#7894 a program\'s exercise: its problems, each said once with its place; a module\'s exercise as before', () => {
   assert.deepEqual(exerciseProblems(exercise([run()]), 'x'), []);
   assert.deepEqual(kindsOf(exercise([])), ['run', 'check']);
   const p = (ex) => exerciseProblems(ex, 'x');
-  assert.deepEqual(p(exercise([run()], { program: { board: 'pico', baud: 1 } })), ['x: "program.board": one of arduino-uno, arduino-nano', 'x: "program.baud": a whole number from 300 to 2000000']);
+  assert.deepEqual(p(exercise([run()], { program: { board: 'basys2', baud: 1 } })), [`x: "program.board": one of ${GRADE_BOARDS.join(', ')}`, 'x: "program.baud": a whole number from 300 to 2000000']);
   assert.deepEqual(p(exercise([run()], { program: null })), ['x: "program": { "board" }']);
   assert.deepEqual(p(exercise([run()], { top: 'a', reference: { files: [] } })), ['x: "top": a module\'s; an exercise of a program ("program") has none',
     'x: "reference": a module\'s; an exercise of a program ("program") has none', 'x: "reference": { "files": [{ "path", "text" }] }']);
@@ -76,7 +76,8 @@ test('#7894 the Exercise document\'s lines of a run test: written, read back the
 test('#7894 a new exercise of a project\'s program; none of a board not graded; its limits, its student\'s copy, its README', () => {
   assert.deepEqual(projectProgram(submission({}).files), { node: 'uno', board: 'arduino-uno' });
   assert.equal(projectProgram(new Map([['src/a.v', '']])), null);
-  assert.equal(projectProgram(submission({}, benchText(board('p', 'pico'))).files).error, 'the programs graded are those of one Arduino Uno or Arduino Nano, and the project\'s bench has p (Raspberry Pi Pico)');
+  assert.equal(projectProgram(submission({}, benchText(board('p', 'pico'), board('uno'))).files).error, 'an exercise grades the program of one processor board, and the project\'s bench has p (Raspberry Pi Pico), uno (Arduino Uno)')
+  assert.deepEqual(projectProgram(submission({}, benchText(board('p', 'pico'))).files), { node: 'p', board: 'pico' });
   const ex = newProgramExercise({ node: 'uno', board: 'arduino-uno' });
   assert.deepEqual(exerciseProblems(ex, 'x'), ['x: test 1: "expect": what the run must show, a list of { "pin", "value", "at_ms" } or { "text", "at_ms" }']);
   const full = exercise([run(), run({ id: 'hidden', visible: false })]);
@@ -116,14 +117,14 @@ test('#7894 what is not the exercise\'s: no bench, another board, two boards, a 
   const ex = exercise([run()]), design = async (sub, e = ex) => { const r = await here(e, sub); return [r.verdict, r.design.messages]; };
   assert.deepEqual(await design(submission({ 'uno/lamp.asm': HIGH_ASM }, null)), ['IE', ['the submission has no Arduino Uno on its bench']]);
   assert.deepEqual(await design(submission({ 'n/lamp.asm': HIGH_ASM }, benchText(board('n', 'arduino-nano')))), ['IE', ['the submission\'s device is n, on the Arduino Nano: this exercise is for the Arduino Uno']]);
-  assert.deepEqual(await design(submission({ 'a/lamp.asm': HIGH_ASM }, benchText(board('a'), board('b')))), ['IE', ['the submission has 2 devices on an Arduino Uno (a, b): this exercise grades one']]);
+  assert.deepEqual(await design(submission({ 'a/lamp.asm': HIGH_ASM }, benchText(board('a'), board('b')))), ['IE', ['the submission has 2 devices on the Arduino Uno (a, b): this exercise grades one']]);
   assert.deepEqual(await design(submission({ 'uno/lamp.asm': HIGH_ASM }), exercise([run()], { allow: { languages: ['cpp'] } })), ['IE', ['assembly is not allowed in this exercise']]);
   assert.deepEqual(await design(submission({ 'uno/lamp.asm': HIGH_ASM, 'uno/m.fsm.json': '{}' }), exercise([run()], { allow: { drawings: [] } })), ['IE', ['a drawing of kind \'fsm\' is not allowed in this exercise']]);
   // (its firmware is never run: what is graded is its sources)
   const hex = await design(submission({ 'uno/build/lamp.hex': ':00000001FF\n' }, benchText(board('uno', 'arduino-uno', { firmware: 'uno/build/lamp.hex' }))));
   assert.equal(hex[0], 'CE');
   assert.match(hex[1][0], /^uno: no sketch in its folder uno\//);
-  const none = await gradeTests(ex, submission({ 'uno/a.ino': COPY }), { avrGcc: async () => { throw new Error('offline'); } });
+  const none = await gradeTests(ex, submission({ 'uno/a.ino': COPY }), { tools: { avrGcc: async () => { throw new Error('offline'); } } });
   assert.deepEqual([none.design.verdict, none.design.messages], ['GE', ['the program could not be built here: offline']]);
 });
 

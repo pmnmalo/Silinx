@@ -6,7 +6,7 @@
 // document is (its tab's mark, saved after a moment). Its problems are the console's when the tests run.
 import { h } from './ui.js';
 import { kindsOf, isProgram } from '/core/grade-format.js';
-import { GRADE_BOARDS, entryLines, readEntries } from '/core/grade-program-format.js';
+import { GRADE_BOARDS, entryLines, hasBaud, readEntries } from '/core/grade-program-format.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { uiLog } from './console.js';
 
@@ -79,9 +79,9 @@ export function mountExerciseProps(side, { exercise, selected, changed }) {
         field('Title (Portuguese)', input(textOf(ex.title, 'pt'), v => { setText(ex, 'title', 'pt', v); changed(); }, { 'data-prop': 'title-pt' })),
         field('Statement (English)', area(textOf(ex.statement, 'en'), v => { setText(ex, 'statement', 'en', v); changed(); }, { rows: 5, 'data-prop': 'statement-en' })),
         field('Statement (Portuguese)', area(textOf(ex.statement, 'pt'), v => { setText(ex, 'statement', 'pt', v); changed(); }, { rows: 5, 'data-prop': 'statement-pt' })),
-        ...(isProgram(ex) ? [field('Board', h('select', { 'data-prop': 'board', 'data-no-i18n': '', onchange: e => { ex.program = { ...ex.program, board: e.target.value }; changed(); } },
+        ...(isProgram(ex) ? [field('Board', h('select', { 'data-prop': 'board', 'data-no-i18n': '', onchange: e => { ex.program = { ...ex.program, board: e.target.value }; if (!hasBaud(ex.program.board)) delete ex.program.baud; changed(); render(); } },
           ...GRADE_BOARDS.map(b => h('option', { value: b, selected: ex.program?.board === b }, mcuBoard(b).name)))),
-        field('Serial port (baud)', numberIn(ex.program?.baud, v => { ex.program = { ...ex.program, baud: v }; if (v === undefined) delete ex.program.baud; changed(); }, { 'data-prop': 'baud', placeholder: '9600' }))]
+        ...(hasBaud(ex.program?.board) ? [field('Serial port (baud)', numberIn(ex.program?.baud, v => { ex.program = { ...ex.program, baud: v }; if (v === undefined) delete ex.program.baud; changed(); }, { 'data-prop': 'baud', placeholder: '9600' }))] : [])]
           : [field('Top module', input(ex.top, set(ex, 'top'), { 'data-prop': 'top' }))])),
       h('div', { class: 'ex-section' }, h('h3', {}, 'Test'), ...(x ? testFields(x) : [])));
   }

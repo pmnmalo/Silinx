@@ -299,7 +299,7 @@ export const CONSOLE_PT_PATTERNS = [
   // (a program's exercise, #7894)
   [/^(\S+): a new exercise of (\S+)'s program \((\S+)\), a first visible test to fill in\.$/, '$1: um novo exercício do programa de $2 ($3), um primeiro teste visível por preencher.'],
   [/^(.+): the exercise grades a program: it has no ports, no vectors and no reference design\.$/, (m, w) => `${t(w)}: o exercício avalia um programa: não tem portos, nem vetores, nem desenho de referência.`],
-  [/^the programs graded are those of one (.+) or (.+), and the project's bench has (.+)$/, 'os programas avaliados são os de um $1 ou $2, e a bancada do projeto tem $3'],
+  [/^an exercise grades the program of one processor board, and the project's bench has (.+)$/, 'um exercício avalia o programa de uma só placa com processador, e a bancada do projeto tem $1'],
   [/^(controls|type|expect) line (\d+): '([\s\S]*)' is not (.+?)(?:, nor (.+))?$/, (m, l, n, x, a, b) => `${l}, linha ${n}: '${x}' não é ${a}${b ? `, nem ${b}` : ''}`],
   [/^(\S+) cannot be read: ([\s\S]*)$/, (m, p, e) => `${p} não pode ser lido: ${t(e)}`],
   [/^(\S+) is not JSON \(([\s\S]*)\): open it as a text file\.$/, '$1 não é JSON ($2): abra-o como ficheiro de texto.'],

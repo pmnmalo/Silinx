@@ -100,7 +100,7 @@ A test is hidden unless it has `"visible": true`. Each test is worth `points` (1
 
 ## A microcontroller's program
 
-An exercise can grade an Arduino's program in place of a module (#7894). It has a `program` where a module's has `top` and
+An exercise can grade a processor board's program in place of a module (#7894). It has a `program` where a module's has `top` and
 `ports`, and its tests run the program on its board:
 
 ```json
@@ -120,17 +120,32 @@ An exercise can grade an Arduino's program in place of a module (#7894). It has 
 }
 ```
 
-- `program.board`: `arduino-uno` or `arduino-nano`. `program.baud`: its serial port's baud (9600 when not given).
-- `allow.languages`: `cpp`, `c`, `asm` (every one when not given). A sketch's `.ino` is C or C++, whichever is allowed.
-- `allow.drawings`: `asm`, `fsm`, `tt`, `pn`, the drawings whose code a processor takes.
+- `program.board`: the board, one of the table's. `program.baud`: its serial port's baud (9600 when not given), for a board
+  whose serial port has one.
+- `allow.languages`: the board's languages that are allowed (every one when not given). A sketch's `.ino` is C or C++,
+  whichever is allowed.
+
+| Boards | `program.board` | Languages | Serial port |
+|--------|-----------------|-----------|-------------|
+| Arduino Uno, Nano | `arduino-uno`, `arduino-nano` | `cpp`, `c`, `asm` | `Serial`, with a baud |
+| Explorer 16/32 (PIC24) | `explorer-1632` | `c`, `asm` | its USB-UART (RF5, RF4), with a baud |
+| Nucleo-F401RE, Blue Pill (STM32) | `nucleo-f401re`, `bluepill` | `c` | USART2, USART1, with a baud |
+| MSP-EXP430G2ET, MSP-EXP430FR2433 | `msp-exp430g2et`, `msp-exp430fr2433` | `c` | UCA0, with a baud |
+| Raspberry Pi Pico, Pico W | `pico`, `pico-w` | `micropython`, `c` | MicroPython's console; none in C |
+| Raspberry Pi Pico 2, Pico 2 W | `pico2`, `pico2-w` | `micropython` | MicroPython's console |
+| ESP32 DevKitC, C3, S3 | `esp32-devkitc`, `esp32-c3-devkitm`, `esp32-s3-devkitc` | `micropython` | MicroPython's console |
+| BBC micro:bit v2 | `microbit-v2` | `micropython` | MicroPython's console |
+
+- `allow.drawings`: `asm`, `fsm`, `tt`, `pn`, the drawings whose code a processor takes. The grader makes a drawing's code
+  again from the drawing, so a change made by hand in that code does not count.
 - It has no `top`, `ports`, `reference` or `device`. Its kinds of test are `run` and `check` (the `project` and `file`
   checks).
 
 A **run** test runs the program for `ms` (at most 10000) of the board's time. Its three lists are written as in a bench's
 stimulus file:
 
-- `controls`: a header pin (`control`) held at a `value`, 0 or 1, or left floating, `"z"`. The serial port's pins, D0 and D1,
-  are not driven: a text is sent instead.
+- `controls`: a header pin (`control`) held at a `value`, 0 or 1, or left floating, `"z"`. The pins of the serial port
+  (an Arduino's D0 and D1) are not driven: a text is sent instead.
 - `type`: a `text` sent to the serial port.
 - `expect`: a `pin`'s level (`value`: 0, 1 or `"z"`), or a `text` that the serial port must have sent by then, its case
   kept. A `"/regex/flags"` is a regular expression, matched on all it has sent.
@@ -142,6 +157,9 @@ stimulus file:
     { "text": "/^ON\\r\\nOFF\\r\\n$/", "at_ms": 700 }
     ```
 
+  - MicroPython's lines end with `\r\n` on a Pico and with `\n` on an ESP32 or a micro:bit: `\\r?\\n` takes both. When its
+    program ends, a Pico's console also sends its prompt, `>>> `.
+
 - A time is `at_ms` (or `at_ns`). A control or a text with none is at the start, an expectation with none at the run's end.
 - `"warnings": false`: no warning of the compiler. Otherwise the warnings are in the report and cost no points.
 
@@ -150,8 +168,12 @@ The submission is a project with one device on that board. Its program is built 
 the student wired around the board does not count. The run is the simulation's, so the same program always gives the same
 verdict. The first expectation that is not met is the Wrong Answer: `at 150 ms: D13 is 0, expected 1`.
 
-A program's test has 60 s and 1024 MB when the exercise gives no limits. A sketch needs Arduino's compiler, which Silinx
-downloads once, checks and keeps; the grader gets it before a submission runs, and gives a Grading Error when it cannot.
+A program's test has 60 s and 1024 MB when the exercise gives no limits. A program in C or C++ needs its board's
+compiler, and a Pico its firmware, which Silinx downloads once, checks and keeps; the grader gets them before a submission
+runs, and gives a Grading Error when it cannot. A Pico's program in C runs slower than the others here, about 5 s for a second of it.
+
+In MicroPython the program is `main.py` in the device's folder. A syntax error is a Compile Error at its line, and an
+exception that stops the program is a Runtime Error with its traceback. CircuitPython's programs are not graded.
 
 ## The verdicts
 

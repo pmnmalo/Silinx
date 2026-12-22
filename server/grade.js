@@ -17,6 +17,7 @@ import { parseExercise, isProgram, limitsOf, testsOf, localize, pointsOf } from 
 import { summarize } from '../core/grade.js';
 import { gateEntries, gateZip } from '../core/import-gate.js';
 import { hiddenIn, within } from './paths.js';
+import { programTools, toolFolders } from './grade-tools.js';
 import { projectFromBench } from '../core/device-settings.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
 
@@ -139,8 +140,9 @@ export function expandSubmissions(paths) {
 /** The flags of a grading process: its heap, and Node's permission model where this Node has it: reading Silinx's own
  *  files only (its folder, its packages' and `read`'s: the routing graph of the synthesis tests' device when it is
  *  the user's, built from their ISE, and nextpnr's chip database downloaded for it), writing none. Nothing else of the user's folders: the process never looks for
- *  what it needs (a lookup of a folder it may not read is refused, as an error), it is given (synthesisStatus). */
-export function processFlags(memoryMb, { read = [] } = {}) {
+ *  what it needs (a lookup of a folder it may not read is refused, as an error), it is given (synthesisStatus, server/grade-tools.js). `worker`: it may start a Worker (an ESP32's or a micro:bit's MicroPython,
+ *  #7894), which reads no more than it does. */
+export function processFlags(memoryMb, { read = [], worker = false } = {}) {
   const flags = [`--max-old-space-size=${Math.max(32, Math.round(memoryMb))}`];
   if (process.allowedNodeEnvironmentFlags.has('--permission')) {
     // (the packages' folder: node_modules, Silinx's own or the one above it that npm installed them in)
@@ -148,7 +150,7 @@ export function processFlags(memoryMb, { read = [] } = {}) {
     for (const pkg of ['@yowasp/yosys', '@silinx/nextpnr-himbaechel-spartan3e']) {
       try { const f = fileURLToPath(import.meta.resolve(pkg)); dirs.add(f.slice(0, f.lastIndexOf(`${path.sep}node_modules${path.sep}`) + 13)); } catch { /* not installed */ }
     }
-    flags.push('--permission', ...[...dirs].map(d => `--allow-fs-read=${d}`));
+    flags.push('--permission', ...[...dirs].map(d => `--allow-fs-read=${d}`), ...(worker ? ['--allow-worker'] : []));
   }
   return flags;
 }
@@ -166,20 +168,12 @@ export async function synthesisStatus(ex, { nextpnr } = {}) {
   return out;
 }
 
-/** A sketch's compiler for the grading processes of a program's exercise (#7894): { dir } (Arduino's avr-gcc, kept on this
- *  machine or got now, server/avr-gcc.js), { reason } when it cannot be had, or null when no program is graded or none
- *  of its languages is a sketch's. */
-async function sketchCompiler(ex) {
-  if (!isProgram(ex) || (ex.allow?.languages && !ex.allow.languages.some(l => l !== 'asm'))) return null;
-  try { return { dir: await (await import('./avr-gcc.js')).avrGccFolder() }; } catch (e) { return { reason: e.message }; }
-}
-
 // one run of server/grade-run.js on a job: its messages one by one (onMessage, which returns the seconds the process
 // has from then on, null for no limit, undefined to keep the clock as it is), then { code, timedOut, outOfMemory }
 function runProcess(job, { memoryMb, seconds, onMessage }) {
   return new Promise(resolve => {
-    const read = [job.synthesis?.graph && path.dirname(job.synthesis.graph), job.synthesis?.chipdbDir, job.avrGcc?.dir].filter(Boolean);
-    const child = spawn(process.execPath, [...processFlags(memoryMb, { read }), path.join(HERE, 'grade-run.js')], { stdio: ['pipe', 'pipe', 'pipe'], cwd: ROOT, env: { PATH: process.env.PATH || '', ...(process.env.SILINX_CONFIG_DIR && { SILINX_CONFIG_DIR: process.env.SILINX_CONFIG_DIR }) } });
+    const read = [job.synthesis?.graph && path.dirname(job.synthesis.graph), job.synthesis?.chipdbDir, ...toolFolders(job.tools)].filter(Boolean);
+    const child = spawn(process.execPath, [...processFlags(memoryMb, { read, worker: !!job.tools?.worker }), path.join(HERE, 'grade-run.js')], { stdio: ['pipe', 'pipe', 'pipe'], cwd: ROOT, env: { PATH: process.env.PATH || '', ...(process.env.SILINX_CONFIG_DIR && { SILINX_CONFIG_DIR: process.env.SILINX_CONFIG_DIR }) } });
     let buf = '', errText = '', timer = null, timedOut = false;
     const arm = s => { clearTimeout(timer); timer = s ? setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, s * 1000) : null; };
     arm(seconds);
@@ -226,7 +220,7 @@ export async function expectedOf(ex, test) {
 }
 
 /** One submission graded: core/grade.js summarize's result. `vectors`: the reference tests' (referenceVectorsOf). */
-export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, exerciseUnits = [], synthesis, avrGcc } = {}) {
+export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, exerciseUnits = [], synthesis, tools } = {}) {
   const tests = testsOf(ex, { visible });
   if (sub.error) return summarize(ex, sub.name, { design: { verdict: 'CE', messages: [sub.error], warnings: [] }, tests: [] }, { visible });
   const results = [];
@@ -237,11 +231,11 @@ export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, 
   const need = Object.fromEntries(Object.entries(vectors).filter(([id]) => tests.some(t => t.id === id)));
   const submission = { project: sub.project, files: [...sub.files] };
   if (synthesis === undefined) synthesis = await synthesisStatus(exercise);
-  if (avrGcc === undefined) avrGcc = await sketchCompiler(exercise);
+  if (tools === undefined) tools = await programTools(exercise);
   while (from < tests.length) {
     let current = null;
     const limitOf = k => limitsOf(ex, tests[k]);
-    const r = await runProcess({ type: 'grade', exercise, submission, from, vectors: need, exerciseUnits, synthesis, avrGcc }, {
+    const r = await runProcess({ type: 'grade', exercise, submission, from, vectors: need, exerciseUnits, synthesis, tools }, {
       memoryMb: limitOf(from).memoryMb, seconds: limitOf(from).seconds,
       onMessage: m => {
         if (m.type === 'design') { design = m.design; return undefined; }
@@ -281,9 +275,9 @@ export async function gradeAll(exerciseFile, paths, { visible = false, expand = 
   const { exerciseUnitNames } = await import('../core/grade-design.js');
   const exerciseUnits = [...exerciseUnitNames(ex)];
   const results = [];
-  const synthesis = await synthesisStatus({ ...ex, tests: run }), avrGcc = await sketchCompiler(ex);
+  const synthesis = await synthesisStatus({ ...ex, tests: run }), tools = await programTools(ex);
   for (const p of expand ? expandSubmissions(paths) : paths) {
-    const r = await gradeSubmission(ex, await readSubmission(p), { visible, vectors, exerciseUnits, synthesis, avrGcc });
+    const r = await gradeSubmission(ex, await readSubmission(p), { visible, vectors, exerciseUnits, synthesis, tools });
     results.push(r);
     onResult(r);
   }

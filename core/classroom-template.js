@@ -3,6 +3,7 @@
 // students' README. Isomorphic: server/classroom.js makeTemplate writes them.
 import { localize, isProgram } from './grade-format.js';
 import { mcuBoard } from './bench-doc.js';
+import { withArticle } from './grade-program-format.js';
 import { VERSION } from './version.js';
 
 const RELEASES = 'https://github.com/pmnmalo/Silinx/releases/download';
@@ -65,7 +66,7 @@ export function readmeText(ex, exerciseFile) {
   const ports = isProgram(ex) ? '' : ex.ports.map(p => `\`${p.name}\``).join(', ');
   const board = isProgram(ex) ? mcuBoard(ex.program.board).name : '';
   const made = { pt: board ? `O programa é o de um ${board}, no projeto` : `O módulo de topo é \`${ex.top}\`, com os portos ${ports}`,
-    en: board ? `The program is an ${board}'s, in the project` : `The top module is \`${ex.top}\`, with the ports ${ports}` };
+    en: board ? `The program is ${withArticle(board)}'s, in the project` : `The top module is \`${ex.top}\`, with the ports ${ports}` };
   const part = lang => [
     `## ${localize(ex.title, lang)}`, '', localize(ex.statement, lang), '',
     ...(lang === 'pt'
