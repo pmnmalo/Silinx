@@ -25,7 +25,7 @@ import { icons } from './icons.js';
 import { h, toast, confirmDlg, popupMenu } from './ui.js';
 import { bitName, boardAutoAssign, deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { elaborate } from '/core/compile.js';
-import { boardRemove } from '/core/pin-board.js';
+import { boardRemove, groupTitle, resourceOfPin } from '/core/pin-board.js';
 import { S, app, setDirty } from './app.js';
 import { statusLine } from './status-line.js';
 import { logError, logWarning } from './console.js';
@@ -225,7 +225,8 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
       const set = (k, v) => { asg[n.net] = { ...(asg[n.net] || {}), [k]: v || undefined }; changed(); };
       const loc = h('input', { type: 'text', value: a.loc || '', list: 'pp-pins', style: { textTransform: 'uppercase' } });
       loc.addEventListener('change', () => { set('loc', loc.value.trim().toUpperCase()); render(); });
-      const resSel = h('select', {}, h('option', { value: '' }, '—'), ...resPins.map(r => h('option', { value: r.pin, selected: a.loc && r.pin === a.loc.toUpperCase() }, `${r.label} (${r.pin})`)));
+      const on = a.loc && resourceOfPin(board, a.loc, n.net);   // (one row, a pin of two resources too, #8770)
+      const resSel = h('select', {}, h('option', { value: '' }, '—'), ...resPins.map(r => h('option', { value: r.pin, selected: !!on && r.res === on.res && r.idx === on.idx }, `${r.label} (${r.pin})`)));
       resSel.addEventListener('change', () => {
         const r = resPins.find(x => x.pin === resSel.value);
         set('loc', resSel.value);
@@ -262,9 +263,9 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     if (!board) { resHost.append(h('div', { class: 'asm-section pp-none' }, 'No board selected. Choose one in Project ▸ Design Properties to see the board resources and auto-assign pins.')); return; }
     let grp = null, body = null;
     for (const r of board.resources) {
-      if (!body || r.group !== grp) {
-        grp = r.group;
-        const name = grp || 'Other';
+      if (!body || groupTitle(r) !== grp) {
+        grp = groupTitle(r);
+        const name = grp;
         body = h('div', { class: 'asm-section-body' });
         // (a plain section with its heading: the panel folds as a whole, never a group of it, #4764)
         resHost.append(h('div', { class: 'asm-section pp-grp', 'data-grp': name }, h('h3', {}, name), body));

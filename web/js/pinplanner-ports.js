@@ -21,7 +21,7 @@ export function mountPinPorts({ list, root, board, ports, assignments, drop, rem
   const where = (net) => {
     const loc = assignments()[net]?.loc;
     if (!loc) return null;
-    const r = resourceOfPin(board, loc);
+    const r = resourceOfPin(board, loc, net);
     return r ? pinLabels(r.res)[r.idx] : loc;
   };
   const xBtn = (nets, title) => (readOnly ? null : h('button', { type: 'button', class: 'pp-x', title, onclick: () => remove(nets) }, '✕'));

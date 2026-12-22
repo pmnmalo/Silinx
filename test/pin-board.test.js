@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS } from '../server/boards.js';
-import { portNets, portBit, pinLabels, resourceOfPin, digitTarget, boardDrop, boardRemove } from '../core/pin-board.js';
+import { groupTitle, portNets, portBit, pinLabels, resourceOfPin, digitTarget, boardDrop, boardRemove } from '../core/pin-board.js';
 import { generateUcf, parseUcf } from '../packages/silinx-fpga/src/parts.js';
 
 const board = (id) => BOARDS.find((b) => b.id === id);
@@ -28,6 +28,24 @@ test('pinLabels and resourceOfPin: the names the table shows; any case; a pin no
   assert.deepEqual(resourceOfPin(B2, 'g12'), { res: res(B2, 'btn'), idx: 0 });
   assert.equal(resourceOfPin(B2, 'Z99'), null);
   assert.equal(resourceOfPin(null, 'G12'), null);
+});
+
+test('#8770 groupTitle: a header\'s LEDs said to be a breadboard\'s, by the header; every board\'s own LEDs still LEDs', () => {
+  const T = board('tangnano20k');
+  assert.deepEqual(T.resources.map((r) => [r.name, groupTitle(r)]).filter(([, g]) => /LEDs/.test(g)), [['led_n', 'LEDs'], ['led', 'LEDs on J5 (a breadboard)']]);
+  assert.deepEqual([groupTitle(res(B2, 'led')), groupTitle({ name: 'x' })], ['LEDs', 'Other']);
+  // (no board leaves the LEDs of a header under "LEDs": a breadboard's, by its label; and only those have a place)
+  for (const b of BOARDS) for (const r of b.resources.filter((x) => x.group === 'LEDs')) {
+    assert.equal(/breadboard/.test(r.label), !!r.place, `${b.id} ${r.name}: ${r.label}`);
+  }
+});
+
+test('#8770 a pin of two resources (the Tang Nano 20K\'s J5, a breadboard\'s LD2 and its display\'s AN0): the one its net is named after, else the first', () => {
+  const T = board('tangnano20k'), of = (loc, net) => { const r = resourceOfPin(T, loc, net); return `${r.res.name} ${r.idx}`; };
+  assert.deepEqual([of('42'), of('42', 'count<2>'), of('42', 'led<2>'), of('42', 'an<0>'), of('54', 'AN<3>'), of('17', 'an<3>')], ['led 2', 'led 2', 'led 2', 'an 0', 'an 3', 'led_n 2']);
+  // (dropped on its LEDs, all six; on the display, its anodes)
+  assert.deepEqual(Object.values(locs(boardDrop({ port: port('q', 'out', 6), res: res(T, 'led_n'), index: 0 }).changes)), ['15', '16', '17', '18', '19', '20']);
+  assert.deepEqual(boardRemove({ nets: ['an<3>', 'q'], assignments: { 'an<3>': { loc: '54' }, q: { loc: '18' } }, board: T }).removed, [['an<3>', 'an<3>', '54'], ['q', 'led_n<3>', '18']]);
 });
 
 test('a bit on an LED, a switch, a button: that pin, no warning', () => {

@@ -79,7 +79,7 @@ export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { boar
 // the Gowin's board (#2303): the examples on the Tang Nano 9K, every port on a pin of its headers (nextpnr-himbaechel-gowin places
 // none without one); vga on the tangnano9k-vga; to its .fs through gowin_pack (Silinx's port)
 // The Tang Nano 20K (#6641, its GW2AR-18C): every example but vga (the board has HDMI, not VGA), the display's anodes on its
-// LED2..LED5's lines, its LEDs, switches and buttons on its headers J5 and J6 and its S1, S2; not micro80 (nextpnr's hold violations, #6847).
+// J5 (#8770), its LEDs its own six then J5's, its switches and buttons on its headers J5 and J6 and its S1, S2; not micro80 (nextpnr's hold violations, #6847).
 // The Tang Primer 20K (#6642, its GW2A-18C): every port on its Dock's Pmods; vga on the tangprimer20k-vga. The Tang Primer 25K
 // (#6642, its GW5A-25A): every port on its Dock's headers, vga on the tangprimer25k-vga; not micro80 (nextpnr's hold violations, #6847).
 // The Tang Nano 4K (#6961, its GW1NSR-4C): every port on its headers P6 and P7 and its keys, vga on the tangnano4k-vga; not isqrt

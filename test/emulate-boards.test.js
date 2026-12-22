@@ -123,6 +123,78 @@ test('#8481 blinky and traffic on the boards whose own parts come first: theirs 
   }
 });
 
+// (#8770) the Tang Nano 20K's six LEDs, active low on pins 15 to 20, by what the pins carry: ports of any name (the
+// reporter's design's), or led_n, or an (its display's anodes there before). Before, only the first two lit.
+const six = (port) => ({ sources: [{ path: 'six.vhd', text: `library ieee; use ieee.std_logic_1164.all;
+entity six is port (sw : in std_logic_vector(5 downto 0); ${port} : out std_logic_vector(5 downto 0)); end six;
+architecture rtl of six is begin ${port} <= not sw; end rtl;
+` }], top: 'six', board: boardOf('tangnano20k'),
+  assignments: Object.fromEntries([['55', '49', '86', '72', '71', '53'].map((p, i) => [`sw<${i}>`, { loc: p }]), ['15', '16', '17', '18', '19', '20'].map((p, i) => [`${port}<${i}>`, { loc: p }])].flat()) });
+for (const port of ['count', 'led_n', 'an']) {
+  test(`#8770 the Tang Nano 20K: a port ${port} on pins 15 to 20 lights its six LEDs, each when its pin is low, on both engines`, async () => {
+    const b = await engines(six(port));
+    assert.deepEqual(b.wiring.unmapped, []);
+    // (no display in the design: its anodes no digits)
+    assert.deepEqual(b.wiring.bits.filter((x) => x.port === port).map((x) => [x.bit, x.loc, x.res.name, x.led]).sort(), [0, 1, 2, 3, 4, 5].map((i) => [`${port}<${i}>`, String(15 + i), 'led_n', 8 + i]));
+    for (const n of [0b111111, 0, ...[0, 1, 2, 3, 4, 5].map((i) => 1 << i)]) {
+      b.force('sw', BigInt(n));
+      const st = b.window(4);
+      assert.deepEqual(st.ev.prev.leds.slice(8), [0, 1, 2, 3, 4, 5].map((i) => n >> i & 1), `${n.toString(2)}: the event-driven engine`);
+      alike(st, `${n.toString(2)}: the compiled engine`);
+    }
+    assert.deepEqual(b.cb.log, []);
+  });
+}
+
+// its display's anodes on J5 (the example's, a design's of other names), and where they were in a project made before, on
+// LED2..LED5's lines: its digits the same, LED2..LED5 lit with them only there
+test('#8770 a design with a display on the Tang Nano 20K: its digits, on its anodes\' pins now and before; its own LEDs apart', async () => {
+  const seg = ['73', '74', '75', '85', '77', '27', '28'], now = ['42', '41', '56', '54'], before = ['18', '19', '20', '17'];
+  const own = ['15', '16', '17', '18', '19', '20'];
+  // [its digit enables' name and pins, its LEDs' name and pins, their levels, what LED0..LED5 show, the breadboard's LEDs on the design]
+  for (const [dig, an, led, leds, bits, want, header] of [
+    ['an', now, 'led', [...own, '51', '48'], '10101010', [1, 0, 1, 0, 1, 0], [6, 7]],
+    ['dig', now, 'lights', own, '101010', [1, 0, 1, 0, 1, 0], [2, 3, 4, 5]],
+    ['an', before, 'led', ['15', '16', ...now, '51', '48'], '10101010', [1, 0, 0, 1, 0, 0], [2, 3, 4, 5, 6, 7]],
+    ['dig', before, 'led', ['15', '16', ...now, '51', '48'], '10101010', [1, 0, 0, 1, 0, 0], [2, 3, 4, 5, 6, 7]],
+  ]) {
+    const n = leds.length, what = `${dig} on ${an}, ${led} on ${leds}`;
+    const text = `library ieee; use ieee.std_logic_1164.all;
+entity d is port (seg : out std_logic_vector(6 downto 0); ${dig} : out std_logic_vector(3 downto 0); ${led} : out std_logic_vector(${n - 1} downto 0)); end d;
+architecture rtl of d is begin seg <= "1000000"; ${dig} <= "1110"; ${led} <= "${bits}"; end rtl;
+`;
+    const pins = (port, locs) => locs.map((p, i) => [`${port}<${i}>`, { loc: p }]);
+    const b = await engines({ sources: [{ path: 'd.vhd', text }], top: 'd', board: boardOf('tangnano20k'), assignments: Object.fromEntries([...pins('seg', seg), ...pins(dig, an), ...pins(led, leds)]) });
+    assert.deepEqual(b.wiring.unmapped, [], what);
+    const st = b.window(4);
+    assert.equal(digitsOf(st.ev), '   0', what);
+    assert.deepEqual(st.ev.prev.leds.slice(8), want, `${what}: LED0..LED5`);
+    assert.deepEqual([...new Set(b.wiring.bits.filter((x) => x.kind === 'led' && x.led < 8).map((x) => x.led))].sort(), header, `${what}: the breadboard's`);
+    alike(st, what);
+  }
+});
+
+// (#8770: before, the light on LED0 and LED1 alone, the display's digits on the other four)
+test('#8770 blinky on the Tang Nano 20K: its light crosses LED0..LED5 from the left, then J5\'s two, one at a time, and back; the display counts apart', async () => {
+  const b = await emulated('blinky-fpga', 'tangnano20k', { DIV: 4, DEBOUNCE: 3, REFRESH: 4, LED_LOW: 1 });
+  assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
+  // (LED0..LED5 the numbers 8 to 13, J5's LD6 and LD7 6 and 7; a step every 4 x 32 cycles)
+  const order = [8, 9, 10, 11, 12, 13, 6, 7], seen = [], shows = new Set();
+  b.force('sw', 0n);
+  b.force('btn', 0n);
+  for (let k = 0; k < 60; k++) {
+    const st = b.window(32);
+    alike(st, `window ${k}`);
+    const lit = order.map((n, i) => (st.ev.prev.leds[n] > 0.99 ? i : -1)).filter((i) => i >= 0);
+    assert.ok(order.filter((n) => st.ev.prev.leds[n] > 0).length <= 2, `window ${k}: one LED, two as it moves`);
+    if (lit.length === 1 && lit[0] !== seen.at(-1)) seen.push(lit[0]);
+    shows.add(digitsOf(st.ev));
+  }
+  assert.deepEqual(seen.slice(0, 12), [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3]);
+  assert.ok(shows.has('0000') && shows.has('0009') && shows.has('0010'), [...shows].join(' '));
+  assert.deepEqual(b.cb.log, []);
+});
+
 // each board's clock (ps): 100 MHz, the Cmod A7's 12 MHz (#6636: its BTN0 its own, the display on its DIP pins), the Arty
 // S7's 12 MHz (#6842: its display on its Pmods)
 const CLOCK_PS = { 'cmod-a7': 83330, 'arty-s7': 83333 };

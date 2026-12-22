@@ -81,14 +81,21 @@ const INPUTS = new Set(['sw', 'btn']);
 const same = (a, b) => a === b || (INPUTS.has(a) && INPUTS.has(b));
 
 /** The board's part at a package pin (`board` core/boards.js's, its variant's resources): { res, k, kind }, or null for a
- *  pin of no part. */
-export function partAtPin(board, loc) {
+ *  pin of no part; of the parts on one pin (#8770: the Tang Nano 20K's J5, its display's AN0 and a breadboard's LD2), the
+ *  one of the port's kind `kind`, else the first; a part's pin `before` its own for a port of its kind. */
+export function partAtPin(board, loc, kind = null) {
   const L = up(loc);
+  let first = null;
   for (const r of board?.resources ?? []) {
-    const k = (r.pins ?? []).findIndex((p) => up(p) === L);
-    if (k >= 0) return { res: r.name, k, kind: resourceKind(r.name) };
+    const own = !!kind && same(resourceKind(r.name), kind);
+    let k = (r.pins ?? []).findIndex((p) => up(p) === L);
+    if (k < 0 && own) k = (r.before ?? []).findIndex((p) => up(p) === L);
+    if (k < 0) continue;
+    const part = { res: r.name, k, kind: resourceKind(r.name) };
+    if (!kind || own) return part;
+    first ??= part;
   }
-  return null;
+  return first;
 }
 
 // a part's name as the console says it (core/board-chip-wiring.js boardIo's: LED0, VGA_VSYNC, RS232_DTE_TXD).
@@ -100,7 +107,7 @@ const partName = (board, p) => `${up(p.res)}${(board.resources.find((r) => r.nam
 export function misplacedPorts(board, assignments) {
   const out = [];
   for (const [net, a] of Object.entries(assignments ?? {})) {
-    const kind = portKind(net), p = a?.loc ? partAtPin(board, a.loc) : null;
+    const kind = portKind(net), p = a?.loc ? partAtPin(board, a.loc, kind) : null;
     if (!kind || !p || p.kind === 'io' || same(p.kind, kind)) continue;
     out.push({ net, loc: up(a.loc), kind, part: partName(board, p) });
   }

@@ -4,6 +4,7 @@
 //
 // Isomorphic ES module (browser + Node), no DOM.
 import { withHeaderModules } from './emulate-headers.js';
+import { portKind } from './board-constraints.js';
 import { atLevelOf } from '../packages/silinx-fpga/src/parts.js';
 
 /** Index of bit `i` of a port (as written in the UCF, e.g. opcode<3>) inside its value (bit 0 = LSB). */
@@ -67,13 +68,21 @@ const periodPs = (p) => {
  * @param board        board definition with `resources` ({ name, group, pins, dir, extra })
  * @returns {{ bits: Array, clocks: Array, unmapped: Array, board }}
  *   bits: every port bit on a board resource { port, sig, pos, bit, res, kind, idx, loc } (an LED's: its number, led);
- *   board: the board with the modules on its headers (core/emulate-headers.js withHeaderModules), the one to draw
+ *   board: the board with the modules on its headers (core/emulate-headers.js withHeaderModules), the one to draw. A board's
+ *   own LED lights by what its pin carries, whatever the port's name. On a pin of two resources (#8770: the Tang Nano 20K's
+ *   J5, its display's anodes and a breadboard's LD2..LD5; its LED2..LED5's lines, its anodes' `before`) a bit is on the one its port
+ *   is named after, else on both (onDisplay)
  */
 export function boardWiring({ ports, assignments = {}, board: given }) {
   // (the modules the design's ports make on the board's headers, #5641: the board the emulator draws, wiring.board)
   const board = withHeaderModules(given, ports, assignments);
   const byPin = new Map();
-  for (const r of board?.resources || []) r.pins.forEach((pin, idx) => byPin.set(String(pin).toUpperCase(), { res: r, idx }));
+  for (const r of board?.resources || []) r.pins.forEach((pin, idx) => {
+    // (on two only when one `shares` the other's; else the last, a module on a header over the header's own pins)
+    const at = String(pin).toUpperCase(), both = (byPin.get(at) ?? []).filter(({ res: o }) => o.shares === r.name || r.shares === o.name);
+    byPin.set(at, [...both, { res: r, idx }]);
+  });
+  for (const r of board?.resources || []) r.before?.forEach((pin, idx) => byPin.set(pin, [...(byPin.get(pin) ?? []), { res: r, idx, before: true }]));
   const asg = new Map(Object.entries(assignments).map(([k, v]) => [k.toLowerCase(), v]));
   const leds = ledNumbers(board);
   const bits = [], unmapped = [], clocks = [];
@@ -82,20 +91,33 @@ export function boardWiring({ ports, assignments = {}, board: given }) {
       // a 1-bit port also matches the other spelling (x / x<0>), as older UCFs may have it
       const a = asg.get(b.name.toLowerCase()) || (port.sig.t.w === 1 ? asg.get((b.index == null ? `${port.name}<0>` : port.name).toLowerCase()) : null);
       const loc = a?.loc ? String(a.loc).toUpperCase() : null;
-      const hit = loc ? byPin.get(loc) : null;
-      if (!hit) { unmapped.push({ port: port.name, bit: b.name, dir: port.dir, loc }); continue; }
-      const entry = { port: port.name, dir: port.dir, sig: port.sig, pos: b.pos, bit: b.name, res: hit.res, idx: hit.idx, kind: kindOf(hit.res), loc };
-      if (entry.kind === 'led') entry.led = leds[hit.res.name] + hit.idx;   // (its number among the board's LEDs)
-      bits.push(entry);
-      if (entry.kind === 'clk' && port.dir === 'in') clocks.push({ ...entry, period: periodPs(hit.res.extra?.period) });
+      const hits = loc ? byPin.get(loc) : null;
+      if (!hits) { unmapped.push({ port: port.name, bit: b.name, dir: port.dir, loc }); continue; }
+      for (const hit of hits) {
+        const entry = { port: port.name, dir: port.dir, sig: port.sig, pos: b.pos, bit: b.name, res: hit.res, idx: hit.idx, kind: kindOf(hit.res), loc, ...(hit.before ? { before: true } : {}) };
+        if (hits.length > 1 && hit.res.shares && portKind(port.name) === 'an') continue;   // (a digit's, no LED of the breadboard's)
+        if (entry.kind === 'led') entry.led = leds[hit.res.name] + hit.idx;   // (its number among the board's LEDs)
+        bits.push(entry);
+        if (entry.kind === 'clk' && port.dir === 'in') clocks.push({ ...entry, period: periodPs(hit.res.extra?.period) });
+      }
     }
     atOwnLevel(bits.filter(b => b.port === port.name), board);
   }
-  return { bits, clocks, unmapped, board };
+  return { bits: onDisplay(bits, byPin), clocks, unmapped, board };
+}
+
+// the bits with, of those on a display's anode and on an LED too, the display's only: none with no display in the design (no
+// segment), else those of the ports named an, else (a display of other names) those on its pins now, else on its pins before
+function onDisplay(bits, byPin) {
+  const both = bits.filter(b => b.kind === 'an' && byPin.get(b.loc).length > 1);
+  if (!both.length) return bits;
+  const named = both.filter(b => portKind(b.port) === 'an'), now = both.filter(b => !b.before && !portKind(b.port));
+  const keep = !bits.some(b => b.kind === 'seg' || b.kind === 'dp') ? [] : named.length ? named : now.length ? now : both.filter(b => !portKind(b.port));
+  return bits.filter(b => !both.includes(b) || keep.includes(b));
 }
 
 // a port's bits on a header's resource whose board's own parts come first (`first`) when some of them are on those parts:
-// at their level, as boardAutoAssign wires them (one polarity per bus, #8481: the Tang Nano 20K's led, LED0 and LED1 then
+// at their level, as boardAutoAssign wires them (one polarity per bus, #8481: the Tang Nano 20K's led, LED0..LED5 then
 // J5's, all active low); a port on the header alone keeps its level
 const leveled = new WeakMap();
 function atOwnLevel(bits, board) {

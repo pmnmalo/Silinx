@@ -1560,6 +1560,17 @@ are:
     button, a digit: a box over it, ringed when a bit is on it, its tip the pin and the bit) is placed there, and a
     part's right-click menu takes the bit off its pin (`web/js/pinplanner-board.js`). What the drawing has no part for
     is dropped on Board Resources' rows.
+  - Board Resources lists the board's pins by group. The LEDs a board has of its own are under "LEDs"; those the examples
+    expect on a header or a Pmod, which the board does not have, are under their own heading, "LEDs on J5 (a breadboard)"
+    (#8770, the same words on every board: `groupTitle` of `core/pin-board.js`, the resource's `place`).
+  - Two of a board's resources may be on the same pins (#8770, a resource's `shares`): on the Tang Nano 20K the display's
+    anodes AN0..AN3 are on J5's 42, 41, 56 and 54, where a breadboard's LD2..LD5 are too. An example's `led` is on the board's
+    own LED0..LED5 then on J5's 51 and 48, so its display and its LEDs share no pin. A top without `LED_LOW` has its eight
+    LEDs on J5: with a display too, Auto-assign puts its anodes where they were before #8770 (the resource's `before`: 18,
+    19, 20, 17, the lines of LED3, LED4, LED5 and LED2, which light with the digits). A design has one port per pin: two on
+    one are an error, as on any pin.
+  - A project made before keeps its constraints: its anodes on those pins of `before` are still its display's (Try it, the
+    MCP's `try_it`, Check Constraints, Change…).
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
   - Its Check button checks the file against its module and its board (Check Constraints).
   - The FPGA board part on the bench names the file (its `constraints`; not in its Properties since #7594).
@@ -3041,7 +3052,8 @@ PMOD1 along its top edge, J8_1…J8_12, J5_1…J5_12, J6_1…J6_12, pins 1–6 o
 the breadboard's power; its + VGA board's VGA over PMOD0 and PMOD1's pins 1–6; its own LEDs D18..D25, digit D36, DIP switch SW10
 and buttons PUSHBUTTON1..3 and CAM_RST drawn where they are and tried on the bench, PROGRAM drawn, not a part; the digit, a
 design's `hex0`, is the board's fifth, after the four of a display on its Pmods, so that neither shows the other's), the Tang Nano 20K (#6641, #6908: its J5 and J6, J5_1…J5_20 and J6_1…J6_20, each its FPGA's
-pin, its 5V, 3V3 and GND the breadboard's power; no + VGA board, #6847), the Tang Nano 4K (#6961: its P7 and P6, P7_1…P7_22 and
+pin, its 5V, 3V3 and GND the breadboard's power; its LED0..LED5 each lit while its pin, 15 to 20, is low, whatever the
+design's port on it is called, #8770; no + VGA board, #6847), the Tang Nano 4K (#6961: its P7 and P6, P7_1…P7_22 and
 P6_1…P6_22, pin 1 of each at its HDMI's end, each its FPGA's pin at its bank's voltage, 1.8, 2.5 or 3.3 V, its 5V, 3V3 and GND the
 breadboard's power, its 1V8 and 2V5 drawn, not pins; its + VGA board's VGA over P7_1…P7_10), the Tang Nano 1K (#6984: its P5 and P4,
 P5_1…P5_20 and P4_1…P4_20, pin 1 of each at its LCD connector's end, each its FPGA's pin at 3.3 V, its 5V, 3V3 and GND the

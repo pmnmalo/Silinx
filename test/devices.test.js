@@ -152,7 +152,9 @@ test('boards: devices exist with that package and speed, pins are unique, progra
       assert.equal(d.family, p.family, `${b.id}: device family`);
       assert.deepEqual(dev.validateDevice(d), [], b.id);
     }
-    const pins = b.resources.flatMap(r => r.pins);
+    // (but the pins a resource says it shares with another: the Tang Nano 20K's J5's LEDs, its display's anodes, #8770)
+    const over = r => new Set(b.resources.find(x => x.name === r.shares)?.pins);
+    const pins = b.resources.flatMap(r => r.pins.filter(p => !over(r).has(p)));
     assert.equal(new Set(pins).size, pins.length, `duplicate pin on ${b.id}: ${pins.filter((x, i) => pins.indexOf(x) !== i)}`);
     const fam = dev.findFamily(b.device.family);
     for (const r of b.resources) {

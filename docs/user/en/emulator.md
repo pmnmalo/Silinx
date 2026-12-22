@@ -31,6 +31,11 @@ the PYNQ-Z1's and the Arty S7's 4-digit display, LEDs and switches past their ow
 drawn for you: place the bench's own parts (LEDs, switches, a display) and wire them to the Pmod pins the constraints
 give.
 
+A board's own LEDs light by what the design drives on their pins, whatever its ports are called. The Tang Nano 20K's six,
+LED0 to LED5 on pins 15 to 20, light when their pin is low. An example's first six LEDs are these, its last two are on header J5 (pins 51 and 48), and
+its display's digit enables are on J5 too (pins 42, 41, 56 and 54). In I/O Pin Planning's Board Resources its own LEDs are
+under **LEDs**; those you add on J5 are under **LEDs on J5 (a breadboard)**.
+
 | A Nexys3 and its VGA monitor (the vga-fpga example) | An iCEBreaker and its Pmods (the clock-fpga example) |
 |---|---|
 | ![The vga-fpga example on an emulated Nexys3](../../images/emulator-nexys3.webp) | ![The clock-fpga example on an emulated iCEBreaker](../../images/emulator-icebreaker.webp) |

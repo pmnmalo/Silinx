@@ -453,11 +453,35 @@ function groupOf(res, group, width) {
   return { ...all[0], name: group, pins, of: new Map(all.flatMap(x => x.pins.map(pin => [pin, x]))) };
 }
 
+// two resources on the same pins (#8770: the Tang Nano 20K's led, its J5's LD2..LD5, `shares` its display's an): the pins
+// `an` takes for these ports, put in `byName`: its own, or, when another port is on one of them (the eight LEDs of a top
+// without LED_LOW), those it had `before`, unless a port is on one of these too. Returns the pins a resource that shares is
+// left without: { resource name -> Set of pins }
+function sharedPins(res, byName, ports, named, levels) {
+  const taken = new Map();
+  const partOf = p => {
+    const key = p.name.toLowerCase(), alias = (Object.hasOwn(ALIASES, key) && ALIASES[key]) || key, whole = byName.get(key) || byName.get(alias);
+    if (whole) return { r: whole, at: 0 };
+    const m = (p.width || 1) === 1 && /^(.*?[a-z])_?(\d{1,3})$/.exec(key), r = m && (byName.get(m[1]) || byName.get((Object.hasOwn(ALIASES, m[1]) && ALIASES[m[1]]) || m[1]));
+    return r ? { r, at: Number(m[2]) } : null;
+  };
+  const parts = ports.map(p => ({ width: p.width || 1, ...partOf(p) }));
+  for (const u of res.filter(r => r.shares)) {
+    const r = byName.get(u.shares);
+    if (!r || !parts.some(x => x.r === r)) continue;
+    const others = new Set(parts.filter(x => x.r && x.r !== r).flatMap(x => withOwnFirst(byName, x.r, named, levels).pins.slice(x.at, x.at + x.width)));
+    if (r.before && r.pins.some(pin => others.has(pin)) && !r.before.some(pin => others.has(pin))) byName.set(u.shares, { ...r, pins: r.before });
+    taken.set(u.name, new Set(byName.get(u.shares).pins));
+  }
+  return taken;
+}
+
 export function boardAutoAssign(ports, board, { byDirection = false, generics = [] } = {}) {
   const assignments = {}, clocks = [], matched = [], unmatched = [], directed = [];
   const res = board?.resources || [];
   const byName = new Map(res.map(r => [r.name.toLowerCase(), r]));
   const named = new Set(ports.map(p => p.name.toLowerCase())), levels = new Set(generics.map(g => String(g).toLowerCase()));
+  const shared = sharedPins(res, byName, ports, named, levels);
   for (const p of ports) {
     const key = p.name.toLowerCase();
     const alias = (Object.hasOwn(ALIASES, key) && ALIASES[key]) || key;
@@ -487,14 +511,16 @@ export function boardAutoAssign(ports, board, { byDirection = false, generics = 
       if (of.clockDedicatedRoute === false) a.clockDedicatedRoute = false;
       return a;
     };
-    const width = p.width || 1;
+    const width = p.width || 1, taken = shared.get(r.name) ?? new Set();
     if (width === 1 && (p.msb === null || p.msb === undefined)) {
+      if (taken.has(r.pins[at])) { unmatched.push(p.name); continue; }
       setByName(assignments, bitName(p.name), attrs(r.pins[at]));
       if (r.group === 'Clock') clocks.push({ net: bitName(p.name), period: periodNs(r.extra?.period || '20 ns'), duty: 50 });
     } else {
       const lo = Math.min(p.msb, p.lsb);
-      if (width > r.pins.length) unmatched.push(`${p.name}[${lo + r.pins.length}..]`);
-      for (let i = 0; i < Math.min(width, r.pins.length - at); i++) setByName(assignments, bitName(p.name, lo + i), attrs(r.pins[at + i]));
+      const pins = r.pins.filter(pin => !taken.has(pin));
+      if (width > pins.length) unmatched.push(`${p.name}[${lo + pins.length}..]`);
+      for (let i = 0; i < Math.min(width, pins.length - at); i++) setByName(assignments, bitName(p.name, lo + i), attrs(pins[at + i]));
     }
     matched.push(p.name);
   }

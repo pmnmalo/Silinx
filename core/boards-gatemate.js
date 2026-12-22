@@ -22,7 +22,7 @@ const header = (what, where, dir = 'out') => ({ dir, verified: false, label: `${
 const BREADBOARD = [
   // (its own D1..D8 LD0..LD7, #8481: a top with LED_LOW, led the board's LEDs when they are free, else the header's,
   // all at their level; a top without it the header's, active high)
-  { ...header('LEDs LD0..LD7 (active high; with LED_LOW: D1..D8, all active low)', 'the header of bank NA (IO_NA_A0..A7)'), name: 'led', first: 'led_n', pins: ['IO_NA_A0', 'IO_NA_A1', 'IO_NA_A2', 'IO_NA_A3', 'IO_NA_A4', 'IO_NA_A5', 'IO_NA_A6', 'IO_NA_A7'],
+  { ...header('LEDs LD0..LD7 (active high; with LED_LOW: D1..D8, all active low)', 'the header of bank NA (IO_NA_A0..A7)'), name: 'led', place: 'IO_NA_A0..A7', first: 'led_n', pins: ['IO_NA_A0', 'IO_NA_A1', 'IO_NA_A2', 'IO_NA_A3', 'IO_NA_A4', 'IO_NA_A5', 'IO_NA_A6', 'IO_NA_A7'],
     group: 'LEDs', extra: { activeHigh: true } },
   { ...header('Switches SW0..SW7', 'the header of bank SA (IO_SA_A0..A7)', 'in'), name: 'sw', pins: ['IO_SA_A0', 'IO_SA_A1', 'IO_SA_A2', 'IO_SA_A3', 'IO_SA_A4', 'IO_SA_A5', 'IO_SA_A6', 'IO_SA_A7'], group: 'Switches' },
   // (its own SW3 BTN0, #8479: a top with BTN_LOW, btn the board's button first, in IO_SA_B0's place, then the header's,

@@ -22,14 +22,22 @@ export const portBit = (port, bit) => ({ name: bitName(port.name, bit), dir: por
 /** A resource's pins' names, as the table shows them: led<0>, or mclk for a resource of one pin. */
 export const pinLabels = (res) => res.labels || res.pins.map((_, i) => (res.pins.length > 1 ? `${res.name}<${i}>` : res.name));
 
-/** The board's resource of a pin and its index: { res, idx } or null. */
-export function resourceOfPin(board, loc) {
-  const L = String(loc || '').toUpperCase();
+/** A resource's heading in Board Resources: its group's, but the LEDs of a header or a Pmod (`place`), which are a
+ *  breadboard's and not the board's own (#8770): LEDs on J5 (a breadboard). */
+export const groupTitle = (res) => (res.group === 'LEDs' && res.place ? `LEDs on ${res.place} (a breadboard)` : res.group || 'Other');
+
+/** The board's resource of a pin and its index: { res, idx } or null; of a pin of two resources (#8770: the Tang Nano
+ *  20K's J5, a breadboard's LD2 and its display's AN0), the one the net `net` on it is named after (an<0>), else the first. */
+export function resourceOfPin(board, loc, net = null) {
+  const L = String(loc || '').toUpperCase(), name = String(net ?? '').toLowerCase().replace(/<.*$/, '');
+  let first = null;
   for (const res of board?.resources || []) {
     const idx = res.pins.findIndex((p) => p.toUpperCase() === L);
-    if (idx >= 0) return { res, idx };
+    if (idx < 0) continue;
+    if (!name || res.name.toLowerCase() === name) return { res, idx };
+    first ??= { res, idx };
   }
-  return null;
+  return first;
 }
 
 /**
@@ -94,7 +102,7 @@ export function boardRemove({ nets, assignments = {}, board }) {
   for (const net of nets) {
     const loc = assignments[net]?.loc;
     if (!loc) continue;
-    const r = resourceOfPin(board, loc);
+    const r = resourceOfPin(board, loc, net);
     changes[net] = { loc: undefined };
     removed.push([net, r ? pinLabels(r.res)[r.idx] : loc, loc]);
   }

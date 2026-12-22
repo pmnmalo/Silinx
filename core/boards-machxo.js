@@ -41,7 +41,7 @@ const gpio = (what, nums, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verifi
 const STEP_BREADBOARD = [
   // (its own LD1 and LD2 LD0 and LD1, #8481: a top with LED_LOW, led the board's LEDs first, in GPIO1..2's place, then
   // the header's, all at their level; a top without it the header's, active high)
-  { ...gpio('LEDs LD0..LD7 (active high; with LED_LOW: LD0, LD1 the board\'s LD1, LD2, all active low)', 'GPIO1..8'), name: 'led', first: 'led_n', pins: ['N3', 'P2', 'N2', 'M1', 'K1', 'J1', 'H1', 'F1'], group: 'LEDs', extra: { activeHigh: true } },
+  { ...gpio('LEDs LD0..LD7 (active high; with LED_LOW: LD0, LD1 the board\'s LD1, LD2, all active low)', 'GPIO1..8'), name: 'led', place: 'GPIO1..8', first: 'led_n', pins: ['N3', 'P2', 'N2', 'M1', 'K1', 'J1', 'H1', 'F1'], group: 'LEDs', extra: { activeHigh: true } },
   { ...gpio('Switches SW0..SW3', 'GPIO9..12', 'in'), name: 'sw', pins: ['E1', 'D1', 'C2', 'B1'], group: 'Switches' },
   // (its own K1 and K2 BTN0 and BTN1, #8479: a top with BTN_LOW, btn the board's buttons first, in GPIO13..14's place,
   // then the header's, all at their level; a top without it the header's, active high)
@@ -76,7 +76,7 @@ const header = (what, where, dir = 'out') => ({ dir, iostandard: IO, verified: f
 const BREADBOARD = [
   // (its own LEDs D9..D2 LD0..LD7, #8481: a top with LED_LOW, led the board's LEDs when they are free, else the
   // header's, all at their level; a top without it the header's, active high)
-  { ...header('LEDs LD0..LD7 (active high; with LED_LOW: D9..D2, all active low)', 'J6 pins 3..10'), name: 'led', first: 'led_n', pins: ['T12', 'T14', 'R11', 'R13', 'T11', 'M11', 'P11', 'N10'], group: 'LEDs', extra: { activeHigh: true } },
+  { ...header('LEDs LD0..LD7 (active high; with LED_LOW: D9..D2, all active low)', 'J6 pins 3..10'), name: 'led', place: 'J6', first: 'led_n', pins: ['T12', 'T14', 'R11', 'R13', 'T11', 'M11', 'P11', 'N10'], group: 'LEDs', extra: { activeHigh: true } },
   // (its own DIP switch SW2 SW0..SW3 and push button SW1 BTN0, #8479: a top with SW_LOW and BTN_LOW, sw and btn the
   // board's first, in the header's first pins' place, then the header's, all at their level; a top without it the
   // header's, active high)
@@ -185,7 +185,7 @@ const rpi = nums => nums.map(n => RPI[n]);
 const NX_BREADBOARD = [
   // (its own LEDs, DIP switch and buttons, #8481, #8479: a top with LED_LOW, SW_LOW and BTN_LOW, led, sw and btn the board's
   // first, then the header's, all at their level; a top without them the header's, active high)
-  { ...pmod('LEDs LD0..LD7 (active high; with LED_LOW: D3..D10, all active low)', 'the Raspberry Pi header JP5\'s pins 3..13'), name: 'led', first: 'led_n', pins: rpi([3, 5, 7, 8, 10, 11, 12, 13]), group: 'LEDs', extra: { activeHigh: true } },
+  { ...pmod('LEDs LD0..LD7 (active high; with LED_LOW: D3..D10, all active low)', 'the Raspberry Pi header JP5\'s pins 3..13'), name: 'led', place: 'JP5', first: 'led_n', pins: rpi([3, 5, 7, 8, 10, 11, 12, 13]), group: 'LEDs', extra: { activeHigh: true } },
   { ...pmod('Switches SW0..SW7 (with SW_LOW: the DIP switch SW1, all active low)', 'the Raspberry Pi header JP5\'s pins 15..24', 'in'), name: 'sw', first: 'sw_n', pins: rpi([15, 16, 18, 19, 21, 22, 23, 24]), group: 'Switches' },
   { ...pmod('Push buttons BTN0..BTN3 (active high; with BTN_LOW: BTN0..BTN2 PB0, PB1, GSRN, all active low)', 'the Raspberry Pi header JP5\'s pins 29..33', 'in'), name: 'btn', first: 'btn_n', pins: rpi([29, 31, 32, 33]), group: 'Buttons', extra: { activeHigh: true } },
 ];
@@ -224,7 +224,7 @@ const CV_OWN = [
 ];
 const CV_BREADBOARD = [
   // (its own LEDs, #8481: a top with LED_LOW, led D18..D25; a top without it the breadboard's, active high)
-  { ...pmod('LEDs LD0..LD7 (active high; with LED_LOW: D18..D25, active low)', 'PMOD2'), name: 'led', first: 'led_n', pins: CV_PMOD2, group: 'LEDs', extra: { activeHigh: true } },
+  { ...pmod('LEDs LD0..LD7 (active high; with LED_LOW: D18..D25, active low)', 'PMOD2'), name: 'led', place: 'PMOD2', first: 'led_n', pins: CV_PMOD2, group: 'LEDs', extra: { activeHigh: true } },
   { ...pmod('Switches SW0..SW3 (the DIP switch SW10) and SW4..SW7, all active low,', 'PMOD1 pins 7..10', 'in'), name: 'sw', pins: ['L10', 'E16', 'L11', 'R3', ...CV_PMOD1.slice(4)],
     pinIostandards: { L10: CV_15, E16: CV_18, L11: CV_15, R3: CV_15 }, pull: 'up', group: 'Switches', extra: { activeLow: true } },
 ];

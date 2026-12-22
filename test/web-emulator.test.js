@@ -89,7 +89,10 @@ test('core wiring: a design with ports named after the board resources is connec
     const eports = ports.map((p) => ({ name: p.name, dir: p.dir, sig: { t: { w: p.width, left: p.msb ?? undefined, right: p.lsb ?? undefined, desc: true } } }));
     const wiring = boardWiring({ ports: eports, assignments, board });
     const bits = ports.reduce((n, p) => n + p.width, 0);
-    assert.equal(wiring.bits.length, bits, `${id}: all ${bits} port bits on board resources`);
+    // (the Tang Nano 20K's display beside eight LEDs of a top without LED_LOW, on LED2..LED5's lines: its anodes those LEDs' too, #8770)
+    const lit = wiring.bits.filter((b) => b.port === 'an' && b.kind === 'led').map((b) => b.res.name);
+    assert.deepEqual(lit, id === 'tangnano20k' ? Array(4).fill('led_n') : [], id);
+    assert.equal(wiring.bits.length - lit.length, bits, `${id}: all ${bits} port bits on board resources`);
     assert.deepEqual(wiring.unmapped, []);
   }
 });

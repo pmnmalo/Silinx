@@ -1,7 +1,8 @@
 // UI (#6641): the Sipeed Tang Nano 20K. New Project's board list has it (its device, the GW2AR-18C, locked with it); the
 // bench's Try it draws it as the real board (#8372: the board alone, as the bench draws it; its PCB's parts where they are:
 // the USB-C on the left, S2 over S1 beside it, the GW2AR-18, LED0..LED5 in a row under it, the HDMI on the right), runs a
-// design on it (S1 and its LED0; (SW0 on J5 the bench's logic switch wired to its pin)), its silkscreen in Portuguese as on the board; the
+// design on it (S1 and its LED0; its six LEDs by their pins, #8770, listed in I/O Pin Planning's Board Resources apart from
+// the breadboard's on J5; (SW0 on J5 the bench's logic switch wired to its pin)), its silkscreen in Portuguese as on the board; the
 // Circuit editor places it, its pins on its drawing's pads; Part info in both languages. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,32 +64,33 @@ uiTest('#6641 the bench\'s Try it: the Tang Nano 20K drawn as the real board; a 
   await page.screenshot(`${env.shotDir}/tangnano20k-emulator.png`);
   const BH = 340;
   assert.deepEqual([g.W, g.H], [806, BH]);
-  // (its own parts: LED0 and LED1, S1 and S2, its WS2812; no switch nor digit)
-  assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]', '[data-part^="an"]', '.circ-bd-ws2812'].map((x) => document.querySelectorAll(`${s} ${x}`).length), sel), [2, 0, 2, 0, 1]);
+  // (its own parts: LED0..LED5, S1 and S2, its WS2812; no switch nor digit)
+  assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]', '[data-part^="an"]', '.circ-bd-ws2812'].map((x) => document.querySelectorAll(`${s} ${x}`).length), sel), [6, 0, 2, 0, 1]);
   const ltr = (names) => names.every((n, i) => !i || g[names[i - 1]].x < g[n].x);
-  // the power by the USB-C; S2 over S1 left of it; LED0, LED1 in a row under the FPGA
+  // the power by the USB-C; S2 over S1 left of it; LED0..LED5 in a row under the FPGA
   assert.ok(g.power.x < 130 && g.power.y > 0 && g.power.y < BH, JSON.stringify(g.power));
   assert.ok(g.btn0.x < 80 && Math.abs(g.btn0.x - g.btn1.x) < 1 && g.btn1.y < g.power.y && g.btn0.y > g.power.y);
-  assert.ok(ltr(['led_n0', 'led_n1']) && Math.abs(g.led_n0.y - g.led_n1.y) < 1 && g.led_n0.y > 250 && g.led_n0.y < BH);
+  assert.ok(ltr([0, 1, 2, 3, 4, 5].map((k) => `led_n${k}`)) && [1, 2, 3, 4, 5].every((k) => Math.abs(g.led_n0.y - g[`led_n${k}`].y) < 1) && g.led_n0.y > 250 && g.led_n0.y < BH);
   const art = Object.keys(await boardArtTexts(page, node));
   for (const t of ['TANG NANO', '[20K]', 'GW2AR-LV18', 'USB-C', 'HDMI', 'S1', 'S2', 'J5', 'J6', 'LED5', 'WS2812', 'UPDATE', 'LCD']) assert.ok(art.includes(t), t);
   assert.deepEqual(art.filter((t) => /sipeed/i.test(t)), []);
   // the design: LD0 follows SW0; S1 held lights LED0 (led_n<0>, active low; the LEDs' numbers led's then led_n's)
+  // (led, led_n and an together, no LED_LOW: led on J5, so the display's anodes where they were, AN0 low LED3's line, #8770)
   const settled = (want) => page.waitFor((n, w) => {
     const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
     return JSON.stringify(ed.sim().boards()[p.id]?.leds?.map((v) => Math.round(v))) === w;
   }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
   // (SW0 on J5: the bench's logic switch wired to its pin; S1 held on the board's drawing)
   const sw = await wireHeaderSwitches(env, page, node, ['sw<0>']), lit = await boardArtOf(page, node);
-  await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
   await clickBenchPart(page, sw['sw<0>']);
-  await settled([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  await settled([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
   const release = await clickOnBoard(page, lit, 'btn0', { hold: true });
-  await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+  await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0]);
   // (LED0 drawn lit)
   await page.waitFor((s) => document.querySelector(`${s} [data-part="led_n0"]`)?.classList.contains('circ-bd-on'), [lit], { what: 'LED0 drawn lit' });
   await release();
-  await settled([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  await settled([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
   // in Portuguese: its silkscreen as on the board
   const en = await boardArtTexts(page, node);
   await setLang(page, 'pt');
@@ -96,6 +98,43 @@ uiTest('#6641 the bench\'s Try it: the Tang Nano 20K drawn as the real board; a 
   assert.deepEqual(await boardArtTexts(page, node), en);
   await setLang(page, 'en');
   noWarnings(page);
+});
+
+// (#8770: a design of the user's, its port named as they like, on pins 15 to 20: the old board data lit LED0 and LED1 only)
+const SIX = `library ieee; use ieee.std_logic_1164.all;
+entity six is port (btn : in std_logic_vector(0 downto 0); count : out std_logic_vector(5 downto 0)); end six;
+architecture rtl of six is begin count <= (others => btn(0)); end rtl;
+`;
+const SIX_CST = ['btn[0] 88', ...[15, 16, 17, 18, 19, 20].map((p, i) => `count[${i}] ${p}`)].map((l) => { const [n, p] = l.split(' '); return `IO_LOC "${n}" ${p};\nIO_PORT "${n}" IO_TYPE=LVCMOS33;\n`; }).join('');
+
+uiTest('#8770 the Tang Nano 20K: a design driving pins 15 to 20 low lights its six LEDs; Board Resources lists them, J5\'s LEDs a breadboard\'s; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'SixTn20', board: 'tangnano20k', device: resolveBoard('tangnano20k').device, files: { 'src/six.vhd': SIX, 'tangnano20k/constraints/six.cst': SIX_CST }, top: 'six' });
+  await page.openProject('SixTn20');
+  await page.menu('Tools', 'I/O Pin Planning');
+  const P = '.doc:not([hidden]) .pin-planner';
+  await page.waitFor((p) => document.querySelector(`${p} .pp-status`)?.textContent === '7/7 I/Os assigned', [P], { what: 'the planner' });
+  const groups = () => page.eval((p) => [...document.querySelectorAll(`${p} .pp-grp`)].map((d) => [d.querySelector('h3').textContent, d.querySelectorAll('.res').length]).filter(([t]) => /LEDs/.test(t)), P);
+  const names = async () => (await groups()).map(([t]) => t);
+  assert.deepEqual(await names(), ['LEDs', 'LEDs on J5 (a breadboard)']);
+  // (the six pins in its own LEDs' rows)
+  const own = await page.eval((p) => [...document.querySelectorAll(`${p} .pp-grp`)].find((d) => d.querySelector('h3').textContent === 'LEDs').textContent, P);
+  for (const n of [0, 1, 2, 3, 4, 5]) assert.ok(own.includes(`led_n<${n}>`), `${n}: ${own}`);
+  await page.screenshot(`${env.shotDir}/tangnano20k-resources.png`);
+  await setLang(page, 'pt');
+  await page.waitFor(() => document.documentElement.lang === 'pt');
+  assert.deepEqual(await names(), ['LEDs', 'LEDs em J5 (uma placa de ensaio)']);
+  await setLang(page, 'en');
+  // on the bench: the six lit while S1 is let go (every pin low), dark while it is held
+  const node = await tryOwnOnBench(page), art = await boardArtOf(page, node);
+  const lit = (want) => page.waitFor((s, w) => JSON.stringify([0, 1, 2, 3, 4, 5].map((k) => +document.querySelector(`${s} [data-part="led_n${k}"]`).classList.contains('circ-bd-on'))) === w, [art, JSON.stringify(want)], { what: `LEDs ${want}` });
+  await lit([1, 1, 1, 1, 1, 1]);
+  await page.screenshot(`${env.shotDir}/tangnano20k-six-leds.png`);
+  const release = await clickOnBoard(page, art, 'btn0', { hold: true });
+  await lit([0, 0, 0, 0, 0, 0]);
+  await release();
+  await lit([1, 1, 1, 1, 1, 1]);
+  noWarnings(page);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 });
 
 const ED = '.doc:not([hidden]) .circuit-editor';
