@@ -198,7 +198,7 @@ test('docs: the boards the Silinx toolchain supports are the ones the code suppo
   for (const b of SUPPORTED) {
     // (a board with no variants by its name: the Nexys3, the Atlys; the Terasic boards' and the STEP-MXO2's, a - in it, #5377, #6184)
     const ok = b.board === 's3e-starter' ? /Spartan-3E Starter Kit/.test(section)
-      : b.name.includes('-') && !/^(Terasic |STEP-|CrossLink-NX |Certus-NX )/.test(b.name) ? named(section).includes(b.name) : new RegExp(`\\b${b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(section);   // (a name with a +, #2517; a - in its own name, not a variant's: CrossLink-NX, #9212)
+      : b.name.includes('-') && !/^(Terasic |STEP-|PYNQ-|CrossLink-NX |Certus-NX )/.test(b.name) ? named(section).includes(b.name) : new RegExp(`\\b${b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(section);   // (a name with a +, #2517; a - in its own name, not a variant's: CrossLink-NX, #9212)
     assert.ok(ok, `the toolchains' Silinx toolchain section does not name the ${b.name}`);
   }
   // "Basys2 and Nexys2 boards" (Getting Started): every variant of them
