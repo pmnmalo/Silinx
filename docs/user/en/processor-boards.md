@@ -82,14 +82,19 @@ Select the board's row in the Design pane for its processes ([the four steps](de
 
 ### What an Arduino's emulation follows
 
-The ATmega328P's timers and sleep modes run as its datasheet describes them. Three points often surprise a program:
+The ATmega328P's timers, sleep modes and watchdog run as its datasheet describes them. Four points often surprise a program:
 
 - **Fast PWM at 0 is not off**: with OCRnx 0 the output is still high for one timer clock in 256 (`analogWrite(pin, 0)`
   turns the pin off instead).
 - **`sleep` stops the program** until an enabled interrupt wakes it. From power-down, only a low level on D2 or D3, or a
   pin change interrupt, does; an edge does not, and the console says so.
-- **The watchdog is not emulated**: a program that sleeps until the watchdog's interrupt never wakes. The console warns
-  when a program enables it.
+- **The watchdog resets a program that hangs**: with `wdt_enable(WDTO_1S)`, a program that does not call `wdt_reset()` in
+  time starts again: its variables initialised anew, its pins inputs meanwhile. The console says it once, however often it happens.
+- **After such a reset the watchdog is still on, at 16 ms**: start `setup()` with `MCUSR = 0; wdt_disable();`, or the
+  program is reset again and again. `MCUSR` read before that has its `WDRF` bit set. On a real Uno or Nano the bootloader
+  has already done both, so the sketch does not loop there, but reads `MCUSR` as 0.
+
+The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 
 ## For an AI assistant
 

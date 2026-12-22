@@ -27,6 +27,7 @@ import { AvrSpi } from './bench-sim-avr-spi.js';
 import { AvrTwi } from './bench-sim-avr-twi.js';
 import { avrTimer } from './bench-sim-avr-timer.js';
 import { AvrSleep } from './bench-sim-avr-sleep.js';
+import { AvrWatchdog, RESET_CYCLES, watchdogCycles } from './bench-sim-avr-watchdog.js';
 import { mcuBoard } from './bench-doc.js';
 import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { ContractNode } from './bench-contract.js';
@@ -38,7 +39,7 @@ export const AVR_HZ = 16e6;
 export const CYCLE_PS = 1e12 / AVR_HZ;
 const SRAM = 2048;
 const UPE0 = 0x04;     // (UCSR0A's USART Parity Error)
-const WDTCSR = 0x60;   // (the watchdog's control register, its data address)
+const MCUSR = 0x54, WDTCSR = 0x60;   // (their data addresses)
 
 // a board's pin: its port and bit (D0..D7: port D; D8..D13: port B 0..5; A0..A5: port C 0..5)
 export function avrPin(name) {
@@ -84,23 +85,35 @@ export class AvrNode {
       else program = r.program;
     }
     this.cpu = new CPU(program, SRAM);
+    this.volts = new Map();
+    this.eepromMemory = new EEPROMMemoryBackend(1024);
+    this.edge = null;
+    this.pins = b.pins.filter((p) => avrPin(p));
+    this.inputs = [...this.pins, ...adcPins({ kind: 'mcu', board: b.id }).map(analogPin)];
+    this.outputs = [...this.pins];
+    this.inVals = new Map(this.pins.map((p) => [p, null]));
+    this.build();
+    this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
+    this.lastAt = new Map();   // (each pin's last change's time)
+  }
+
+  // the chip's peripherals, as after a reset, on its CPU; `flags`: MCUSR's at a watchdog reset, none at power-on
+  build(flags = null) {
     this.ports = { B: new AVRIOPort(this.cpu, portBConfig), C: new AVRIOPort(this.cpu, portCConfig), D: new AVRIOPort(this.cpu, portDConfig) };
     // (its timers as the datasheet has them, #9299; `edge`: the cycle of the pin change a timer makes now)
     const Timer = avrTimer(AVRTimer);
-    this.edge = null;
     this.timers = [timer0Config, timer1Config, timer2Config].map((c) => new Timer(this.cpu, c, this));
     this.usart = new AVRUSART(this.cpu, usart0Config, AVR_HZ);
     // (its SPI master: SCK D13, MOSI D11, MISO D12, #5214)
     this.spi = new AvrSpi(this, { AVRSPI, spiConfig }, AVR_HZ, CYCLE_PS);
     // (its I²C master: SCL A5, SDA A4, each pulled low or released)
-    this.twi = new AvrTwi(this, { AVRTWI, twiConfig }, AVR_HZ, CYCLE_PS, b.i2cs?.Wire);
+    this.twi = new AvrTwi(this, { AVRTWI, twiConfig }, AVR_HZ, CYCLE_PS, this.board.i2cs?.Wire);
     // (its ADC, #6258: A0..A5 read at their pins' levels, 0 V or the board's VCC; a pin's voltage when a circuit's cable
     // carries it, its voltage pin's (~A0, #9268: core/bench-analog.js), a Nano's A6 and A7 its only; its EEPROM's 1 KB,
     // written in its 3.4 ms; both were missing, analogRead() and a second EEPROM write waited for ever)
     this.adc = new AVRADC(this.cpu, adcConfig);
-    this.adc.avcc = b.vio ?? 5;
+    this.adc.avcc = this.board.vio ?? 5;
     const read = this.adc.onADCRead;
-    this.volts = new Map();
     this.adc.onADCRead = (input) => {
       for (let i = 0; i < 8; i++) {
         const v = this.volts.get(`A${i}`);
@@ -108,31 +121,43 @@ export class AvrNode {
       }
       read(input);
     };
-    this.eeprom = new AVREEPROM(this.cpu, new EEPROMMemoryBackend(1024));
+    this.eeprom = new AVREEPROM(this.cpu, this.eepromMemory);
     // (its sleep modes, #9299: each instruction through it)
     this.sleep = new AvrSleep(this, avrInstruction);
-    // (its watchdog not modelled, said when the program enables it: a WDTCSR write leaving WDE or WDIE set, not the
-    // change-enable write before it)
-    this.cpu.writeHooks[WDTCSR] = (v) => {
-      if (!(v & 0x10) && v & 0x48 && !this.watchdogSaid) {
-        this.watchdogSaid = true;
-        this.log.push({ kind: 'warning', time: this.time, text: `the program enables the watchdog (WDTCSR 0x${v.toString(16).padStart(2, '0')}): it is not modelled, the program is neither reset, interrupted nor woken from sleep when it expires` });
-      }
-      return false;   // (the register written as it is)
-    };
-    this.pins = b.pins.filter((p) => avrPin(p));
-    this.inputs = [...this.pins, ...adcPins({ kind: 'mcu', board: b.id }).map(analogPin)];
-    this.outputs = [...this.pins];
-    this.inVals = new Map(this.pins.map((p) => [p, null]));
+    // (its watchdog, #9393)
+    this.watchdog = new AvrWatchdog(this, flags);
     // the USART: its TX a waveform on D1 (idle high while it is enabled), its RX D0 sampled
     this.tx = { level: 1, end: 0, bits: [] };   // the waveform to come: [{ t, value }]
     this.rx = { busy: false };
-    this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
-    this.lastAt = new Map();   // (each pin's last change's time)
-    this.spi.gotMiso(0, null);
+    this.spi.gotMiso(this.now, this.inVals.get('D12'));
+    this.twi.gotSda(this.now, this.inVals.get(this.twi.sda));
     for (const [k, port] of Object.entries(this.ports)) port.addListener(() => this.portChanged(k));
     this.usart.onByteTransmit = (byte) => this.transmit(byte);
     this.usart.onConfigurationChange = () => this.pinChanged('D1');
+  }
+
+  /** The watchdog's reset (#9393), at its time-out's cycle: the I/O registers and the peripherals as at the start, so the
+   *  pins inputs; r0..r31, the SRAM and the EEPROM kept; the program from 0 once the reset's delay is over. Said once a
+   *  run: a program may reset for ever. */
+  reset() {
+    const { cpu } = this, d = cpu.data, at = this.watchdog.expired, flags = d[MCUSR], ms = watchdogCycles(d[WDTCSR]) / (AVR_HZ / 1000);
+    this.waves(at * CYCLE_PS);   // (what its USART, SPI and TWI sent before it)
+    d.fill(0, 0x20, 0x100);
+    cpu.reset();
+    cpu.readHooks.length = 0; cpu.writeHooks.length = 0;
+    cpu.gpioPorts.clear(); cpu.gpioByPort.length = 0;
+    this.build(flags);
+    for (const [p, v] of this.inVals) {
+      const { port, bit } = avrPin(p);
+      this.ports[port].setPin(bit, !!v);
+    }
+    this.sleep.reset(at + RESET_CYCLES);
+    this.edge = at;
+    for (const p of this.pins) this.pinChanged(p);
+    this.edge = null;
+    if (this.resetSaid) return;
+    this.resetSaid = true;
+    this.log.push({ kind: 'warning', time: at * CYCLE_PS, text: `the watchdog reset the program (no wdr within ${ms} ms): it starts again, the watchdog on at 16 ms until it clears WDRF and turns it off (said once)` });
   }
 
   get time() { return this.cpu.cycles * CYCLE_PS; }
@@ -366,7 +391,12 @@ export class AvrNode {
     this.run(t);
     // (stopped at a breakpoint, #6565: its time the program's, behind t; its changes once it goes on at their own times)
     this.now = this.dbg.halted ? Math.max(this.now, this.time) : t;
-    // D1's frames' bits up to t, with the ports' changes, in time order
+    this.waves(t);
+    return this.out.splice(0).sort((a, b) => a.t - b.t);
+  }
+
+  // D1's frames' bits up to t, with the ports' changes, in time order
+  waves(t) {
     while (this.tx.bits.length && this.tx.bits[0].t <= t) {
       const b = this.tx.bits.shift();
       this.tx.level = b.value;
@@ -376,7 +406,6 @@ export class AvrNode {
     for (const e of this.spi.take(t)) if (this.spi.on && e.value !== this.last.get(e.pin)) { this.last.set(e.pin, e.value); this.out.push(e); }
     // SCL's and SDA's (the TWI's)
     for (const e of this.twi.take(t)) if (this.twi.on && e.value !== this.last.get(e.pin)) { this.last.set(e.pin, e.value); this.out.push(e); }
-    return this.out.splice(0).sort((a, b) => a.t - b.t);
   }
 
   messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }
@@ -384,9 +413,9 @@ export class AvrNode {
 
 /** What the AVR's engine (avr8js) models and what it does not (the node contract's fidelity notes, #5499). */
 export const AVR_FIDELITY = [
-  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2 (timer 1\'s input capture), sleep modes, USART, SPI, TWI, ADC and EEPROM' },
+  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2 (timer 1\'s input capture), sleep modes, watchdog (its interrupt, its reset), USART, SPI, TWI, ADC and EEPROM' },
   { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages (#9268), else A0..A5 at 0 V or VCC, their pins\' levels, a Nano\'s A6 and A7 at 0 V; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins' },
-  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the watchdog\'s reset and interrupt (warned when the program enables it); the analog comparator; timer 2\'s own crystal' },
+  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the board\'s bootloader, which clears MCUSR and turns the watchdog off before the program starts; the analog comparator; timer 2\'s own crystal' },
 ];
 
 /** An AVR node behind the node contract (core/bench-contract.js): `opts` AvrNode's ({ board, firmware }), its pins at
