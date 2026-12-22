@@ -65,7 +65,7 @@ uiTest('usability: a guided lab: gates-fpga\'s First steps, its output drawn fro
   await s.act('Check Step 1', {}, () => checkStep(page), { lines: said(1, ['Step done.']), expect: at(2, '✓····') });
   await s.act('Check Step 2', {}, () => checkStep(page), { changes: false, lines: said(2, ['Step done.']), expect: at(3, '✓✓···') });
   await s.act('Check Step 3', {}, () => checkStep(page), { changes: false, lines: said(3, ['Step done.']), expect: at(4, '✓✓✓··') });
-  // (#9332: a step's warnings stay in the Warnings tab when it is checked again, and once it is done)
+  // (a step's warnings in the Warnings tab until it is checked again: the next check's in their place, none once done, #9332)
   const none = ['module gates has no port even', 'there is no signal uut/even in tb_gates'];
   // (c is the number's bit 1: even would be 1 for 0, 1, 4…)
   const WRONG = ['uut/even is 1 at 15 ns, not 0', 'uut/even is 0 at 25 ns, not 1', 'uut/even is 0 at 115 ns, not 0'].slice(0, 2);
@@ -81,23 +81,23 @@ uiTest('usability: a guided lab: gates-fpga\'s First steps, its output drawn fro
   await s.act('A wire from c, the wrong net', {}, () => sch.addWire([[250, 380], [250, 180], [340, 180]]), draw);
   await s.act('Back to the lab', {}, () => openLab(page, lab.id), { ...draw, changes: true, want: { active: `lab:${lab.id}` } });
   await s.act('Check Step 4: from the wrong net', {}, () => checkStep(page), {
-    warnings: [...none, ...WRONG].map(W), lines: said(4, [...WRONG.map((x) => `WARNING: ${x}`), RUN.lang === 'pt' ? /^Sugestão: Um número é par/ : HINT, `Not done yet (${WRONG.length} problem(s)).`]), expect: at(4, '✓✓✓··', true),
+    warnings: WRONG.map(W), lines: said(4, [...WRONG.map((x) => `WARNING: ${x}`), RUN.lang === 'pt' ? /^Sugestão: Um número é par/ : HINT, `Not done yet (${WRONG.length} problem(s)).`]), expect: at(4, '✓✓✓··', true),
   });
-  const again = { changes: false, warnings: [...none, ...WRONG].map(W), lines: [] };
+  const again = { changes: false, warnings: WRONG.map(W), lines: [] };
   await s.act('Open the schematic', {}, () => sch.open(SCH), { ...again, changes: true, want: { active: `sch:${SCH}` } });
   // (a click on it and Delete would take the whole net c)
   await s.act('Edit ▸ Undo: the wire', {}, () => sch.undo(), { ...again, expect: async () => same((await sch.getDoc()).wires.some((w) => w.points.some((q) => q.x === 340 && q.y === 180)), false, 'the wire gone') });
   await s.act('A wire from d', {}, () => sch.addWire([[280, 300], [280, 180], [340, 180]]), again);
   await s.act('Back to the lab', {}, () => openLab(page, lab.id), { ...again, changes: true, want: { active: `lab:${lab.id}` } });
-  await s.act('Check Step 4: from d', {}, () => checkStep(page), { ...again, lines: said(4, ['Step done.']), expect: at(5, '✓✓✓✓·') });
+  await s.act('Check Step 4: from d', {}, () => checkStep(page), { lines: said(4, ['Step done.']), expect: at(5, '✓✓✓✓·') });
   await s.act('Type the pin in the constraints', {}, async () => {
     await page.eval((f) => window.SilinxApp.openFile(f), UCF);
     await page.waitFor((f) => window.Silinx.active?.path === f && window.Silinx.active.editor?.view, [UCF], { what: 'the constraints' });
     await page.eval(() => { const v = window.Silinx.active.editor.view; v.focus(); v.dispatch({ selection: { anchor: v.state.doc.length } }); });
     for (const ch of 'NET "even" LOC = "P7" ;') await page.type(ch);
-  }, { ...again, changes: true, want: { active: `file:${UCF}` }, expect: async () => same(await page.eval(() => window.Silinx.active.editor.getValue().trimEnd().split('\n').at(-1)), 'NET "even" LOC = "P7" ;', 'the line typed') });
-  await s.act('Back to the lab', {}, () => openLab(page, lab.id), { ...again, changes: true, want: { active: `lab:${lab.id}` } });
-  await s.act('Check Step 5', {}, () => checkStep(page), { ...again, lines: said(5, ['Step done.', `Every step of the lab "${of(lab.title)}" is done.`]), expect: at(5, '✓✓✓✓✓') });
+  }, { want: { active: `file:${UCF}` }, lines: [], expect: async () => same(await page.eval(() => window.Silinx.active.editor.getValue().trimEnd().split('\n').at(-1)), 'NET "even" LOC = "P7" ;', 'the line typed') });
+  await s.act('Back to the lab', {}, () => openLab(page, lab.id), { want: { active: `lab:${lab.id}` }, lines: [] });
+  await s.act('Check Step 5', {}, () => checkStep(page), { changes: false, lines: said(5, ['Step done.', `Every step of the lab "${of(lab.title)}" is done.`]), expect: at(5, '✓✓✓✓✓') });
 }, { timeout: 400000 });
 
 uiTest('usability: an exercise: counter4 graded, a wrong design and the right one', E, async (page) => {
@@ -129,7 +129,7 @@ uiTest('usability: an exercise: counter4 graded, a wrong design and the right on
       '          4  0  0  0011 / 0100 <', '          5  0  0  0011 / 0101 <', '  + impl (Synthesis: no latch, at most 4 flip-flops): AC Accepted, 10 / 10', 'Process "Run Visible Tests" completed: 10 / 40 points.'],
     expect: verdicts('10 / 40 points', '0 / 30 WA', '40 ', '20 ', '10 / 10 AC'),
   });
-  // (#9332: this warning stays once the design is right)
+  // (the warning in the Warnings tab until the tests are run again, visible or all: #9332)
   await s.act('Type the enable', {}, async () => {
     await page.eval(() => window.SilinxApp.openFile('basys2/src/counter4.vhd'));
     await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/counter4.vhd' && window.Silinx.active.editor?.view, [], { what: 'the design' });
@@ -137,7 +137,6 @@ uiTest('usability: an exercise: counter4 graded, a wrong design and the right on
   }, { want: { active: 'file:basys2/src/counter4.vhd' }, warnings: [W(NEVER)], lines: [], expect: async () => same(await page.eval(() => window.Silinx.active.editor.getValue()), right, 'the design corrected') });
   await s.act('Exercise…', {}, open, { want: { active: `exercise:${X}` }, warnings: [W(NEVER)], lines: [] });
   await s.act('Run All Tests', {}, () => run('Run All Tests'), {
-    changes: false, warnings: [W(NEVER)],
     lines: [`Started : "Run All Tests" (${X}).`, 'UsabEx: 100 / 100 points (Accepted)', '  + count (Counting and the reset): AC Accepted, 30 / 30', '  + random (Random inputs against the reference): AC Accepted, 40 / 40 [hidden]',
       '  + bench (The wrap and the reset while counting): AC Accepted, 20 / 20 [hidden]', '  + impl (Synthesis: no latch, at most 4 flip-flops): AC Accepted, 10 / 10', 'Process "Run All Tests" completed: 100 / 100 points.'],
     expect: verdicts('100 / 100 points', '30 / 30 AC', '40 / 40 AC', '20 / 20 AC', '10 / 10 AC'),

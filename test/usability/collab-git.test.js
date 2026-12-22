@@ -154,8 +154,7 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
   await step(s, 'Pull from GitHub: the same transition', pull, [`ERROR: ${CONFLICT}`, 'Hint: The same objects of a drawing changed here and on GitHub: choose mine or theirs for each, then Pull again.', ...CHANGED(FSM)], {
     errors: [`ERROR:Silinx - ${CONFLICT}`], expect: async () => same(cond(await disk(FSM)), 'night && !req', 'the transition as it was'),
   });
-  // (#9332: the error stays in the Errors tab once the pull is done)
-  const kept = { errors: [`ERROR:Silinx - ${CONFLICT}`], changes: false };
+  // (the conflict's error gone from the Errors tab once the pull is done, #9332)
   await step(s, 'Resolve Conflicts: Theirs', async () => {
     await page.waitDialog((await tr(page, ['Resolve Conflicts']))[0]);
     await page.click('.dlg-overlay .git-conflict[data-id="transitions/t1"] .git-theirs input');
@@ -163,9 +162,9 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
     await page.waitNoDialog();
     return got;
   }, ['Pulled into main: 2 file(s) changed.', '  src/traffic.fsm.json', '  src/traffic.vhd', `${FSM}: merged by its objects, its HDL made again.`, ...CHANGED(FSM, 'src/traffic.vhd')], {
-    ...kept, expect: async () => same(cond(await disk(FSM)), 'night && done', 'their transition'),
+    expect: async () => same(cond(await disk(FSM)), 'night && done', 'their transition'),
   });
-  await step(s, 'Push to GitHub', push, PUSHED, kept);
+  await step(s, 'Push to GitHub', push, PUSHED, { changes: false });
 }, { timeout: 400000 });
 
 uiTest('usability: Merge Contribution… of a student\'s copy, then Undo Merge', E, async (page) => {
