@@ -488,7 +488,7 @@ uiTest('#9524 the browser edition: a line typed in a file while the pull that de
       assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
     } else {
       await page.waitDialog('File Changed on Disk');
-      assert.match(await page.eval(() => document.querySelector('.dlg-overlay').textContent), /src\/timer\.vhdThis file was deleted outside Silinx, and it has changes in the editor not saved yet\./);
+      assert.match(await page.eval(() => document.querySelector('.dlg-overlay').textContent), /src\/timer\.vhdThis file was deleted by Pull from GitHub, and it has changes in the editor not saved yet\./);
       await page.dialogButton('Keep the Editor\'s');
       await page.waitNoDialog();
       await page.waitConsole(/^src\/timer\.vhd: the editor's version kept, written again\.$/m);
