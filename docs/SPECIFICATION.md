@@ -1136,7 +1136,9 @@ a device of the bench yet.
 - **Behind the device contract** (`core/bench-sim-pic16.js`, `pic16Contract`): its 33 port pins, each an input and an
   output at its supply (5 V when not given), its firmware a `.hex`, its fidelity notes. A firmware that is not read stops
   the device at once, said. It is no kind of the bench until a board has it.
-- Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's.
+- Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's:
+  the programs, the script that makes the traces and the comparison are ready (`test/fixtures/pic16-mplab/`), no trace
+  has been made yet.
 
 ### The general model's risks
 

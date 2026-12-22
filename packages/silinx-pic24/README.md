@@ -130,9 +130,9 @@ time, and `messages()` what it had to say.
 `Pic16Cpu` is the core alone: with it the peripherals' registers only keep what is written to them.
 
 Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's
-simulator nor a device. Two things the data sheet does not settle, as they are here: after an instruction (RETFIE too) that
-lets a waiting interrupt in, one more instruction runs before it; and the unknown values after a power-on (the RAM's, W's,
-the ports' latches') are 0.
+simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's repository) nor a device. Two things the
+data sheet does not settle, as they are here: after an instruction (RETFIE too) that lets a waiting interrupt in, one
+more instruction runs before it; and the unknown values after a power-on (the RAM's, W's, the ports' latches') are 0.
 
 Not emulated yet: the CCP modules, the ADC, the USART's synchronous modes, the MSSP, the data EEPROM's writes, the comparators and their
 reference. Left out: the Parallel Slave Port (said when a program turns it on), Timer1's own crystal (its clock is RC1's
