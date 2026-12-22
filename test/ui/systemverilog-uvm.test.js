@@ -70,8 +70,14 @@ uiTest('#9113 Run Regression of isqrt-fpga with a UVM test bench: compiled with 
 
 uiTest('#9327 isqrt-sim\'s UVM test bench listed in the Simulation tab with no library read, no "(no units)" row; its menu\'s Simulate and Mutation Check…', E, async (page) => {
   await makeProject(env, { name: 'UvmList', template: 'isqrt-sim' });
+  // (the page's fetches of the library counted from before the project opens: its resource timings keep the first 250 alone)
+  await page.eval(() => {
+    const real = window.fetch;
+    window.__uvmReads = 0;
+    window.fetch = (u, ...a) => { if (String(u?.url ?? u).includes('/vendor/uvm/')) window.__uvmReads++; return real.call(window, u, ...a); };
+  });
   await page.openProject('UvmList');
-  const read = () => page.eval(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/vendor/uvm/')).length);
+  const read = () => page.eval(() => window.__uvmReads);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left .row')].map((r) => r.textContent).filter((t) => /no units/.test(t))), []);
   await page.simulation();
   await page.waitFor(() => document.querySelectorAll('#task-sim-panel li.task-sim-bench').length === 2, [], { what: 'the two test benches' });
@@ -97,5 +103,5 @@ uiTest('#9327 isqrt-sim\'s UVM test bench listed in the Simulation tab with no l
   con = (await page.consoleText()).split('\n');
   assert.ok(con.includes('Using Accellera\'s UVM library (uvm-core 2020.3.1, IEEE 1800.2-2020)'), con.join('\n'));
   assert.equal(await page.eval(() => window.SilinxApp.S.project.simTop), 'tb_isqrt_uvm');
-  assert.ok(await read() >= 1);
+  assert.equal(await read(), 1, 'read once, by the runs');
 }, { timeout: 400000 });
