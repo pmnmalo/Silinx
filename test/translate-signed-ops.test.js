@@ -12,9 +12,9 @@ import { translateSource } from '../core/translate.js';
 // the inputs: s signed, u unsigned, of 8 and 12 bits; k, a shift; b, a bit
 const IN = { s: [8, true], t: [8, true], sw: [12, true], u: [8, false], v: [8, false], uw: [12, false], k: [3, false], b: [1, false] };
 // ------------------------------------------------------------------ the reference: a Verilog expression's text read and evaluated
-const LEVELS = [['|'], ['^'], ['&'], ['==', '!='], ['<', '<=', '>', '>='], ['<<', '>>', '>>>'], ['+', '-'], ['*', '/', '%']];
+const LEVELS = [['|'], ['^', '~^'], ['&'], ['==', '!='], ['<', '<=', '>', '>='], ['<<', '>>', '>>>'], ['+', '-'], ['*', '/', '%']];
 function read(text) {
-  const toks = text.match(/>>>|<<|>>|[<>=!]=|\d+|\w+|\S/g);
+  const toks = text.match(/~\^|>>>|<<|>>|[<>=!]=|\d+|\w+|\S/g);
   let i = 0;
   const level = n => {
     if (n === LEVELS.length) return unary();
@@ -63,6 +63,7 @@ function value(e, env, w, s) {
     case '%': return cut(a % b);
     case '&': return cut(a & b);
     case '|': return cut(a | b);
+    case '~^': return cut(~(a ^ b));
   }
   return cut(a ^ b);
 }
@@ -151,4 +152,74 @@ test('#9334 the VHDL written: a logical shift of the bits, rem, a signed value o
   assert.equal(vhdl('x >> 2', ''), 'std_logic_vector(shift_right(unsigned(x), 2))');
   assert.equal(vhdl('x >>> 2', ''), 'std_logic_vector(shift_right(unsigned(x), 2))');
   assert.equal(vhdl('x % 3', ''), 'std_logic_vector(unsigned(x) mod 3)');
+});
+test('#9690 a shift amount and an index read on their own, at their own width; ~^ and a number shifted at their context\'s', () => {
+  assert.deepEqual(wrongOf(everywhere([
+    'u >> (k + 1)', 'u << (k + 1)', 's >>> (k + 1)', 's >> (k + k)', 'u >> (k - 1)', 'uw >> (k * 2)', 'u << (k + b)', 's >>> (b + 1)', 'u >> (k << 1)', 'u >> s', '(u >> (k + 1)) + v',
+    'u ~^ v', '(u ~^ 15) * b', 'b ~^ b', '(b ~^ k) + u', '(s ~^ t) / 3', '-b', 'u - (-b)', '1 << k', '1 << (k + 1)', '(1 << k) - 1', 'u * (1 << (k + 1))', '-1 >>> k', 'u & ~(1 << k)', '(u | (0 - 1)) + v',
+  ])), []);
+});
+// a module's outputs, in the Verilog and in its translation, for the inputs given
+function outputsOf(text, inputs) {
+  const r = translateSource(text, { path: 'm.v', to: 'vhdl' });
+  assert.deepEqual(r.errors, []);
+  const got = [['m.v', 'verilog', text], ['m.vhd', 'vhdl', r.text]].map(([path, lang, src]) => {
+    const d = designOf([{ path, lang, text: src }], 'm');
+    assert.deepEqual([...d.lib.errors, ...d.diags].map(m => m.message), [], `${path}: no warnings`);
+    const sim = new Simulator(d, {}), port = new Map(d.top.ports.map(p => [p.name.toLowerCase(), p.sig]));
+    const out = inputs.map((row, i) => {
+      for (const [n, v] of Object.entries(row)) sim.force(port.get(n), V.fromInt(BigInt(v), port.get(n).val.w, false));
+      sim.run((i + 1) * 1000);
+      return d.top.ports.filter(p => p.dir === 'out').map(p => (port.get(p.name).val.x ? 'x' : Number(port.get(p.name).val.v)));
+    });
+    assert.deepEqual(sim.log.map(l => l.text), [], `${path}: no message`);
+    return out;
+  });
+  assert.deepEqual(got[1], got[0], 'the VHDL as the Verilog');
+  return got[1];
+}
+test('#9690 an index, a part of a concatenation, an argument, a selector and the values of a ?: at Verilog\'s widths', () => {
+  const text = `module m(input [7:0] a, b, input [2:0] h, input c, output i, output [15:0] j, output [8:0] f, output reg [3:0] s, output [15:0] q, output [15:0] g, output [8:0] n);
+  function [8:0] same(input [8:0] x);
+    same = x;
+  endfunction
+  assign i = a[h + 1];
+  assign j = {a + b, 8'h01};
+  assign f = same(a + b);
+  assign q = c ? a + b : 8'sb1000_0000;
+  assign g = $signed(a + b) + (c ? a + b : b);
+  assign n = same(1 + 8'shff) + same(8'shff >>> 5) + $signed(0);
+  always @* case (a + b)
+    9'h100: s = 1;
+    8'h2c: s = 2;
+    9'h12c: s = 3;
+    default: s = 0;
+  endcase
+endmodule
+`;
+  // (worked out by hand: 200 + 100 is 300, 44 in 8 bits; a[8] is past the vector;
+  // 8'shff is -1: 1 + -1 is 0, -1 >>> 5 still -1, 511 in 9 bits)
+  assert.deepEqual(outputsOf(text, [{ a: 200, b: 100, h: 2, c: 1 }, { a: 255, b: 1, h: 6, c: 0 }]),
+    [[1, 0x2c01, 300, 3, 300, 344, 511], [1, 0x0001, 256, 1, 128, 1, 511]]);
+});
+test('#9690 a signed literal with its first bit set is a negative number: extended, shifted, compared', () => {
+  const text = `module m(input signed [3:0] a, output [15:0] x, y, z, output lt);
+  assign x = 8'shff >> 2;
+  assign y = 8'shff >>> 2;
+  assign z = a + 4'sb1000;
+  assign lt = 8'shfe < a;
+endmodule
+`;
+  assert.deepEqual(outputsOf(text, [{ a: 1 }, { a: 14 }]), [[0x3fff, 0xffff, 0xfff9, 1], [0x3fff, 0xffff, 0xfff6, 0]]);
+});
+test('#9720 a ?: whose last value is a condition keeps its other branches', () => {
+  const text = 'module m(input s, e, b, d, output y);\n  assign y = s ? e : (b && d);\nendmodule\n';
+  assert.match(translateSource(text, { path: 'm.v', to: 'vhdl' }).text, /y <= e when s = '1' else '1' when b = '1' and d = '1' else '0';/);
+  assert.deepEqual(outputsOf(text, [{ s: 1, e: 0, b: 1, d: 1 }, { s: 1, e: 1, b: 0, d: 0 }, { s: 0, e: 0, b: 1, d: 1 }]), [[0], [1], [1]]);
+});
+test('#9690 the VHDL written: the amount resized to its greatest value\'s bits, and only where its sum needs it', () => {
+  const vhdl = f => /\n {4}z <= ([^;]*);/.exec(translateSource(`module m(input [7:0] a, input [2:0] h, output [7:0] z);\n assign z = ${f};\nendmodule\n`, { path: 'm.v', to: 'vhdl' }).text)?.[1];
+  assert.equal(vhdl('a >> (h + 1)'), 'std_logic_vector(shift_right(unsigned(a), to_integer(resize(unsigned(h), 4) + 1)))');
+  assert.equal(vhdl('a >> h'), 'std_logic_vector(shift_right(unsigned(a), to_integer(unsigned(h))))');
+  assert.equal(vhdl('1 << h'), 'std_logic_vector(shift_left(to_signed(1, 8), to_integer(unsigned(h))))');
 });

@@ -6,7 +6,7 @@
 // signals they read), a test bench's (delays, events). What has no translation throws Untranslatable (tasks, casez,
 // fork, a blocking assignment read again in a clocked block, an expression in a port map…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, reservedInVhdl, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
-import { bitLike, exprH, toBool, toInt, toSl, toType, PREC } from './translate-vhdl-expr.js';
+import { bitLike, condH, contextOf, exprH, ownType, PREC, toInt, toSl, toType } from './translate-vhdl-expr.js';
 
 /** The generics' defaults: a parameter's default that uses an earlier parameter has that one's default in its place, as
  *  VHDL-93 does not allow a generic's default to use another generic of its entity (LRM 4.3.2.1, #3744). */
@@ -309,22 +309,25 @@ function hoisting(cx, base, f) {
   const before = [], done = new Map();
   const saved = cx.hoist;
   // (each ?: once: a port's expression is read twice, for its width and for its signal)
-  cx.hoist = e => {
+  cx.hoist = (e, k) => {
     if (done.has(e)) return exprH(cx, { op: 'ref', name: done.get(e) });
     const a = exprH(cx, e.then), b = exprH(cx, e.else);
-    const w = bitLike(a) && bitLike(b) ? 1 : Math.max(a.t === 'int' ? 0 : a.w ?? 0, b.t === 'int' ? 0 : b.w ?? 0);
+    // (a value that changes at the expression's width, a sum or a signed one: at that width)
+    const plain = x => (x.op === 'cond' ? plain(x.then) && plain(x.else) : x.op !== 'binary' && x.op !== 'unary') && !ownType(cx, x).s;
+    const own = bitLike(a) && bitLike(b) ? 1 : Math.max(a.t === 'int' ? 0 : a.w ?? 0, b.t === 'int' ? 0 : b.w ?? 0);
+    const w = k.w > own && !(plain(e.then) && plain(e.else)) ? k.w : own;
     if (!w) cannot('a ?: inside an expression, of a width not known', e);
-    done.set(e, intermediate(cx, `${base}_sel`, w === 1 && bitLike(a) ? { t: 'sl', w: 1 } : vecType(w), e, before));
+    done.set(e, intermediate(cx, `${base}_sel`, w === 1 && bitLike(a) ? { t: 'sl', w: 1 } : vecType(w), e, before, k));
     return exprH(cx, { op: 'ref', name: done.get(e) });
   };
   try { const l = f(before); return [...before, ...l]; } finally { cx.hoist = saved; }
 }
 const vecType = w => ({ t: 'slv', w, range: { left: { op: 'int', value: String(w - 1) }, right: { op: 'int', value: '0' } }, lsb: 0 });
-function intermediate(cx, base, T, value, before) {
+function intermediate(cx, base, T, value, before, k = null) {
   const name = uniqueName(cx, base);
   declare(cx, name, 'signal', T, { vhdl: name });
   cx.extra.push(`signal ${name} : ${typeText(cx, T)};`);
-  before.push(...assignH(cx, { op: 'ref', name }, value, { mode: 'concurrent', vars: new Set() }));
+  before.push(...assignH(cx, { op: 'ref', name }, value, { mode: 'concurrent', vars: new Set() }, k));
   return name;
 }
 function instanceH(cx, it) {
@@ -384,7 +387,7 @@ function generateIfH(cx, g, vars) {
   const none = k => `${base}_none_${k}`;
   const gens = branches.flatMap((b, k) => {
     atLine(b);
-    const c = b.cond ? toBool(exprH(cx, b.cond)).c : null;
+    const c = b.cond ? condH(cx, b.cond).c : null;
     let cond;
     if (long) {
       cond = k ? (c ? `${none(k - 1)} and (${c})` : none(k - 1)) : c ?? 'true';
@@ -476,12 +479,14 @@ function targetType(cx, t) {
   return cannot('an assignment to a concatenation', t);
 }
 /** An assignment, of a value VHDL writes as a statement when it is a condition (?:, a comparison given to a bit). */
-function assignH(cx, target, value, o) {
+function assignH(cx, target, value, o, ctx = null) {
   const T = targetType(cx, target);
   const tc = exprH(cx, target).c;
   const op = o.vars.has(targetName(target)) ? ':=' : '<=';
+  // (the two values of a ?: in one expression: the width and the sign of both, #9690)
+  const k = ctx ?? contextOf(ownType(cx, value), T.w);
   const val = v => {
-    const r = exprH(cx, v, T.w);
+    const r = exprH(cx, v, T.w, k);
     if (r.t === 'bool') return T.t === 'sl' ? null : cannot('a condition given to a vector', v);
     return toType(r, T).c;
   };
@@ -492,14 +497,14 @@ function assignH(cx, target, value, o) {
       if (v.then.op === 'cond') cannot('a ?: in the true branch of another', v);
       const t = val(v.then);
       if (t == null) cannot('a condition in a ?: branch', v);
-      parts.push(`${t} when ${toBool(exprH(cx, v.cond)).c} else`);
+      parts.push(`${t} when ${condH(cx, v.cond).c} else`);
     }
     const last = val(v);
-    if (last == null) return [`${tc} <= '1' when ${exprH(cx, v).c} else '0';`];
+    if (last == null) return [`${tc} <= ${[...parts, `'1' when ${condH(cx, v).c} else '0'`].join(' ')};`];
     return [`${tc} <= ${[...parts, last].join(' ')};`];
   }
   if (value.op === 'cond') {
-    return [`if ${toBool(exprH(cx, value.cond)).c} then`, ...indent(assignH(cx, target, value.then, o)), 'else', ...indent(assignH(cx, target, value.else, o)), 'end if;'];
+    return [`if ${condH(cx, value.cond).c} then`, ...indent(assignH(cx, target, value.then, o, k)), 'else', ...indent(assignH(cx, target, value.else, o, k)), 'end if;'];
   }
   const v = val(value);
   if (v == null) return [`if ${exprH(cx, value).c} then`, `    ${tc} ${op} '1';`, 'else', `    ${tc} ${op} '0';`, 'end if;'];
@@ -516,7 +521,7 @@ function stmtH(cx, s, o) {
     case 'if': {
       const out = [];
       for (let cur = s, kw = 'if'; cur; kw = 'elsif') {
-        out.push(`${kw} ${toBool(exprH(cx, cur.cond)).c} then`, ...indent(stmtsH(cx, stmtsOf(cur.then), o)));
+        out.push(`${kw} ${condH(cx, cur.cond).c} then`, ...indent(stmtsH(cx, stmtsOf(cur.then), o)));
         if (cur.else?.kind === 'if') { cur = cur.else; continue; }
         if (cur.else) out.push('else', ...indent(stmtsH(cx, stmtsOf(cur.else), o)));
         break;
@@ -529,7 +534,7 @@ function stmtH(cx, s, o) {
       const v = s.init.target.name;
       if (!cx.loops.has(v)) {
         if (!o.vars.has(v)) cannot(`a loop over '${v}', a signal (not a variable of its always block)`, s);
-        return [...stmtH(cx, s.init, o), `while ${toBool(exprH(cx, s.cond)).c} loop`, ...indent([...stmtsH(cx, stmtsOf(s.body), o), ...stmtH(cx, s.step, o)]), 'end loop;'];
+        return [...stmtH(cx, s.init, o), `while ${condH(cx, s.cond).c} loop`, ...indent([...stmtsH(cx, stmtsOf(s.body), o), ...stmtH(cx, s.step, o)]), 'end loop;'];
       }
       declare(cx, v, 'loop', { t: 'int' });
       const step = s.step?.kind === 'assign' ? s.step.value : null;
@@ -537,7 +542,7 @@ function stmtH(cx, s, o) {
       const body = stmtsH(cx, stmtsOf(s.body), o);
       return [`for ${cx.name(v)} in ${r} loop`, ...indent(body), 'end loop;'];
     }
-    case 'while': return [`while ${toBool(exprH(cx, s.cond)).c} loop`, ...indent(stmtsH(cx, stmtsOf(s.body), o)), 'end loop;'];
+    case 'while': return [`while ${condH(cx, s.cond).c} loop`, ...indent(stmtsH(cx, stmtsOf(s.body), o)), 'end loop;'];
     case 'repeat': return [`for rep_i in 1 to ${toInt(exprH(cx, s.count)).c} loop`, ...indent(stmtsH(cx, stmtsOf(s.body), o)), 'end loop;'];
     case 'forever': return ['loop', ...indent(stmtsH(cx, stmtsOf(s.body), o)), 'end loop;'];
     case 'delay': {
@@ -554,7 +559,7 @@ function stmtH(cx, s, o) {
       return [w, ...(s.stmt ? stmtH(cx, s.stmt, o) : [])];
     }
     case 'wait': {
-      const c = toBool(exprH(cx, s.cond)).c;
+      const c = condH(cx, s.cond).c;
       return [`if not (${c}) then`, `    wait until ${c};`, 'end if;', ...(s.stmt ? stmtH(cx, s.stmt, o) : [])];
     }
     case 'call': return callStmtH(cx, s);
@@ -578,7 +583,10 @@ function caseH(cx, s, o) {
     walk(s.items.map(i => i.choices), n => { if (n.op === 'lit' && /[xz?]/.test(n.bits)) wild = true; });
     if (wild) cannot(`a ${s.variant} with don't-care bits`, s);
   }
-  const sel = exprH(cx, s.expr);
+  // (an operator's selector: at the width of the widest of it and the choices)
+  const types = [s.expr, ...s.items.flatMap(i => i.choices)].map(e => ownType(cx, e)), known = types.every(t => t.w != null);
+  const k = known && s.expr.op === 'binary' ? contextOf({ w: Math.max(...types.map(t => t.w)), s: types.every(t => t.s) }, null) : null;
+  const sel = exprH(cx, s.expr, k?.w ?? null, k);
   // choices of integers (localparams of no width): the selector as an integer
   const byInt = sel.t === 'int' || s.items.some(i => i.choices.some(c => exprH(cx, c).t === 'int' && c.op !== 'int'));
   const T = byInt ? { t: 'int' } : sel.t === 'sl' ? { t: 'sl', w: 1 } : { t: 'slv', w: sel.w };
