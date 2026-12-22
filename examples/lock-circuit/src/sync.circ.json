@@ -449,6 +449,6 @@
       "color": "black"
     }
   ],
-  "description": "The digit's four switches synchronised to the clock: a 74175, four D flip-flops on one clock (CLK the board's), its CLR̅ high (on +). Each switch can change at any time; the flip-flops give the rest of the lock a digit that changes only on a clock edge.",
+  "description": "The digit's four switches synchronised to the clock: a 74175, four D flip-flops on one clock (CLK the lock's clk), its CLR̅ high (on +). Each switch can change at any time; the flip-flops give the rest of the lock a digit that changes only on a clock edge.",
   "vhdlStandard": "2008"
 }

@@ -31,6 +31,22 @@ const VERSIONS = {
 };
 const ALONE = ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit'];
 
+// (the notes of an example's drawings: their descriptions and comments, at any depth)
+const notesOf = (x) => (x && typeof x === 'object' ? Object.entries(x).flatMap(([k, v]) => (['description', 'comment'].includes(k) && typeof v === 'string' ? [v] : notesOf(v))) : []);
+
+test('#9457 the notes of the crossing and the lock describe their own project, not the FPGA version: its files, no board, its times', () => {
+  for (const [n, seconds] of [['traffic-circuit', '4'], ['lock-circuit', '3']]) {
+    const src = new URL(`../examples/${n}/src/`, import.meta.url), files = fs.readdirSync(src);
+    const notes = files.flatMap((f) => notesOf(JSON.parse(fs.readFileSync(new URL(f, src), 'utf8'))).map((t) => [f, t]));
+    assert.ok(notes.length > 5, `${n}: its notes read`);
+    for (const [f, t] of notes) {
+      for (const [name] of t.matchAll(/\b\w+(\.\w+)?\.(json|vhd|sv|v|c|cpp)\b/g)) assert.ok(files.includes(name), `${n}, ${f}: "${name}" is no file of it`);
+      assert.doesNotMatch(t, /\bboard\b|\b(BTN|SW|LD)\d|\bC function\b|\bpenalty\)/, `${n}, ${f}`);
+      for (const [, s] of t.matchAll(/\b(\d+) s(?:econds?)?\b/g)) assert.equal(s, seconds, `${n}, ${f}: "${t}"`);
+    }
+  }
+});
+
 test('#5757 #7044 the Circuit examples: four circuits alone, the crossing and the lock; their start', () => {
   assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
   assert.deepEqual(CIRCUIT_ORDER.filter((n) => !ALONE.includes(n)), Object.keys(VERSIONS));

@@ -42,7 +42,7 @@
       "outputs": {
         "phase": "0"
       },
-      "comment": "cars green, pedestrians red (at least 5 s)"
+      "comment": "cars green, pedestrians red (at least 4 s)"
     },
     {
       "id": "s2",
@@ -52,7 +52,7 @@
       "outputs": {
         "phase": "1"
       },
-      "comment": "cars yellow (2 s)"
+      "comment": "cars yellow (4 s)"
     },
     {
       "id": "s3",
@@ -62,7 +62,7 @@
       "outputs": {
         "phase": "2"
       },
-      "comment": "all red (1 s): the crossing clears"
+      "comment": "all red (4 s): the crossing clears"
     },
     {
       "id": "s4",
@@ -72,7 +72,7 @@
       "outputs": {
         "phase": "3"
       },
-      "comment": "pedestrians green (5 s)"
+      "comment": "pedestrians green (4 s)"
     },
     {
       "id": "s5",
@@ -82,7 +82,7 @@
       "outputs": {
         "phase": "4"
       },
-      "comment": "pedestrian green blinking (3 s): hurry up"
+      "comment": "pedestrian green blinking (4 s): hurry up"
     },
     {
       "id": "s6",
@@ -92,7 +92,7 @@
       "outputs": {
         "phase": "5"
       },
-      "comment": "all red (1 s)"
+      "comment": "all red (4 s)"
     },
     {
       "id": "s7",
@@ -166,6 +166,6 @@
     }
   ],
   "initial": "s1",
-  "description": "Pedestrian crossing: the controller. One state per phase of the lights; the output phase\nis its code (the truth table lamps.bool.json lights the lamps of each phase).\nreq: a pedestrian is waiting (BTN0, remembered); done: the phase has lasted its time\n(timer.vhd); night: night mode (SW1).",
+  "description": "Pedestrian crossing: the controller. One state per phase of the lights; the output phase\nis its code (the truth table lamps.bool.json lights the lamps of each phase).\nreq: a pedestrian is waiting; done: the phase has lasted its 4 seconds (the timer drawn in\ncrossing.sch.json); night: night mode.",
   "vhdlStandard": "2008"
 }
