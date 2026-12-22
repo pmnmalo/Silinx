@@ -220,13 +220,16 @@ board too, in a bench that is simulated (Hardware in the loop, below, #9248), on
 outside the simulation, a real board on a serial port or a QEMU on the local server, is joined by its UART:
 
 - **The bench is paced to the wall clock** while one is on it (`RealTimeClock`, one for the bench): it waits when it is
-  ahead. A stop at a breakpoint and a pause are not counted.
+  ahead. A stop at a breakpoint and a pause are not counted, and the outside's own time stops with them where it can (a
+  QEMU's; a real board's goes on).
+- **A bench with a breakpoint set** advances in windows of 1 µs at most, so it may be slower than real time, and say so,
+  where the same bench without it is not.
 - **A bench slower than real time falls behind.** It catches up on 0.1 s at most; what is over it is lost, never run at
   full speed later. The console warns once 0.1 s is lost, then each time the loss has doubled ("the bench is slower than
   real time: 0.4 s behind the device outside it so far"). The lag is read by a program too (`lag`: now, lost in all, the
   most).
 - **Its bytes** (`ExternalNode`) cross as its pins' waveforms at its baud and frame. An outside that sends faster than its
-  baud is asked to stop where it can; else its bytes over 256 KiB are lost, with a warning.
+  baud is asked to stop where it can; else its bytes over 256 KiB are lost, with a warning. So are those it does not read.
 - **The outside gone** (unplugged, ended) is an error in the console, with its reason; the bench goes on without it.
 - **Such a run is not deterministic**: its state is neither saved nor restored, and it is not for grading.
 
@@ -275,6 +278,9 @@ part (#5501):
   are said with their reason. It runs on macOS and Linux only for now.
 - **What crosses to the bench is its serial port only.** QEMU gives no way to a machine's pins from outside: the
   Raspberry Pi's GPIO has no input lines there, and the Zynq's and the ESP32's GPIO are not modelled.
+- **On the bench's scheduler** (`server/qemu-device.js`) it is a device of the contract on the real-time boundary (above),
+  its UART at the baud its program sets. A program that sends faster waits, as on a UART that is full; at most 64 KiB are
+  kept for one that does not read, the rest lost with a warning. Its end is an error in the console, with its reason.
 
 ### The synchronous reactive model
 

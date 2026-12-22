@@ -8,9 +8,10 @@
 //   const node = externalContract({ baud: 9600, clock, channel: { write: bytes => port.write(bytes), close: () => port.close() } });
 //   port.on('data', bytes => node.engine.receive(bytes));  port.on('close', () => node.engine.end('unplugged'));
 //
-// The channel is its user's, open before the bench is built: { write(bytes), close(), flow(on) }; flow, optional: the outside
-// stops sending (false) and goes on (true), where it can (a QEMU's socket), so that a source faster than its UART's baud
-// loses nothing. A run with an external device is not deterministic: its state is neither saved nor restored.
+// The channel is its user's, open before the bench is built: { write(bytes), close(), flow(on), hold(on) }. write returns
+// false when the outside reads nothing and the bytes are lost. flow, optional: the outside stops sending (false) and goes
+// on (true), where it can (a QEMU's socket), so that a source faster than its UART's baud loses nothing. hold, optional:
+// the outside's own time stopped with the bench's (true: a breakpoint, Pause) and on again (false), where it can (a QEMU). A run with an external device is not deterministic: its state is neither saved nor restored.
 //
 // Isomorphic ES module, no DOM.
 import { TerminalNode } from './bench-sim-terminal.js';
@@ -131,6 +132,8 @@ export class ExternalNode extends TerminalNode {
     this.waiting = 0;
     this.stopped = false;
     this.lost = 0;
+    this.unread = 0;      // (the bytes it did not read, lost)
+    this.held = false;
     this.over = null;     // (why the outside is gone)
   }
 
@@ -157,10 +160,14 @@ export class ExternalNode extends TerminalNode {
   /** How far the bench is behind the wall clock (RealTimeClock's lag). */
   get lag() { return this.clock.lag; }
 
-  /** The run stopped: the clock held. */
-  hold() { this.clock.hold(); }
+  /** The run stopped: the clock held, and the outside's own time where it can be. */
+  hold() {
+    this.clock.hold();
+    if (!this.held && this.over === null) { this.held = true; this.channel.hold?.(true); }
+  }
 
   async advanceTo(t) {
+    if (this.held) { this.held = false; this.channel.hold?.(false); }
     await this.clock.reach(t);
     // (only the bytes this window has room for: the others wait as bytes, not as waveforms)
     while (this.waiting && this.tx.end < t) {
@@ -171,7 +178,10 @@ export class ExternalNode extends TerminalNode {
     if (this.stopped && this.waiting <= LOW) { this.stopped = false; this.channel.flow?.(true); }
     const out = super.advanceTo(t);
     const got = this.received.splice(0);
-    if (got.length && this.over === null) this.channel.write(Uint8Array.from(got, b => b.byte));
+    if (got.length && this.over === null && this.channel.write(Uint8Array.from(got, b => b.byte)) === false) {
+      if (!this.unread) this.log.push({ kind: 'warning', time: this.now, text: 'it does not read what it is sent: bytes lost' });
+      this.unread += got.length;
+    }
     return out;
   }
 
@@ -190,6 +200,7 @@ const EXTERNAL_FIDELITY = [
   { kind: 'omits', text: 'its other pins' },
 ];
 
-/** An external device behind the device contract (core/bench-contract.js): ExternalNode's options; `volts` its pins' level.
+/** An external device behind the device contract (core/bench-contract.js): ExternalNode's options; `volts` its pins' level;
+ *  `fidelity` its notes when they are not a real device's.
  *  Its engine is made once: neither saved nor restored. */
-export const externalContract = ({ volts = null, ...o }) => new AdapterNode({ make: () => new ExternalNode(o), volts, fidelity: EXTERNAL_FIDELITY, refusal: EXTERNAL_REFUSAL });
+export const externalContract = ({ volts = null, fidelity = EXTERNAL_FIDELITY, ...o }) => new AdapterNode({ make: () => new ExternalNode(o), volts, fidelity, refusal: EXTERNAL_REFUSAL });
