@@ -1,6 +1,6 @@
 // silinx-cortexa - a Cortex-A9 core in the ARM state (#4690): its registers, its modes and exceptions (DDI 0406C B1.8,
 // B1.9), the loads and stores on the bus and the run loop with WFI's and WFE's sleep. The instructions are in exec.js,
-// mem.js and media.js, the status registers in psr.js, CP15 in cp15.js. Written from the ARM Architecture Reference
+// mem.js and media.js, the status registers in psr.js, CP15 in cp15.js. They follow the ARM Architecture Reference
 // Manual, ARMv7-A and ARMv7-R edition (DDI 0406C).
 //
 // Its shape is silinx-riscv's: new Cpu({ bus }), cpu.step() runs one instruction (or takes an interrupt, or sleeps),
