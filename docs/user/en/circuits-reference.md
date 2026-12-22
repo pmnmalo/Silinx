@@ -371,7 +371,8 @@ circuit cannot hold its own module: Check Circuit says *U2 (lab): a circuit cann
 through other circuits, at any depth: *U1 (b): a circuit cannot hold itself: a → b → c → a*. Another circuit's chip
 is a sub-circuit (#7195): Try it runs it by the circuit simulation itself (its switches, buttons and clocks its inputs,
 its LEDs its outputs), its own chips the same way, to any depth, no HDL needed for it; the Design pane shows its rows to
-any depth. A C or C++ source's module is no chip of a bench nor of a circuit (it is built for a microcontroller, or
+any depth. A circuit with no input nor output is a chip only when it holds a device (a board, a chip, an instrument), itself
+or through its sub-circuits at any depth (#7772). A C or C++ source's module is no chip of a bench nor of a circuit (it is built for a microcontroller, or
 by Silinx HLS): the Parts panel leaves it out and `edit_circuit` refuses it. The MCP's
 `circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one.
 

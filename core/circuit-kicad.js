@@ -259,7 +259,10 @@ export async function useProjectParts(P, name) {
     const mods = await (await import('./drawing-sync.js')).projectModules(P, name, hdl).catch(() => ({}));
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052: its HDL's texts)
     const sources = Object.fromEntries(hdl.map((s) => [s.path, s.text]));
-    setModuleParts((await import('./circuit-modules.js')).moduleParts(mods, { sources }).defs);
+    // (its circuits: which hold devices through their sub-circuits, #7772)
+    const circuits = {};
+    for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x) && !/^build\//.test(x))) { try { circuits[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+    setModuleParts((await import('./circuit-modules.js')).moduleParts(mods, { sources, circuits }).defs);
     // (a module's instance with parameters, #7194: its own pins, its module elaborated with them)
     let lib = null;
     try { lib = (await import('./compile.js')).compile(hdl); } catch { /* none */ }

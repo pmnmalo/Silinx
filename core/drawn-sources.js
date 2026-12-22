@@ -43,7 +43,7 @@ export async function drawnSources(P, name, hdl = null) {
     try {
       const all = [...srcs, ...more], lib = compile(all), sources = Object.fromEntries(all.map((s) => [s.path, s.text]));
       const ics = circuitPartModules(lib, all);
-      setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(lib, { sources })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources }).defs);
+      setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(lib, { sources })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources, circuits: texts }).defs);
     } catch { /* not compiled: the parts as they were */ }
   };
   // (its KiCad parts and part packages too, #4283, #6394)

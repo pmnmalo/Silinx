@@ -71,6 +71,24 @@ for (const lang of ['en', 'pt']) {
   });
 }
 
+uiTest('#7772 a circuit whose devices are all in its sub-circuits: offered by the Parts panel and placed from it, its devices on the bench; one with no device at any level not offered', E, async (page) => {
+  const name = 'SubRack', two = (type) => [{ id: 'U1', type, x: 0, y: 0 }, { id: 'U2', type, x: 0, y: 40 }];
+  // (their HDL as a project of before has it: no Devices line in the rack's)
+  const lib = (n, parts) => ({ [`lib/${n}.circ.json`]: JSON.stringify({ ...newCircuit(n), parts, generatedFile: `lib/${n}.vhd` }, null, 2), [`lib/${n}.vhd`]: generateCircuit(newCircuit(n), 'vhdl').code });
+  await makeProject(env, { name, template: 'uart-fpga-esp32', files: { ...files('lib', 'station'), ...lib('rack', two('module:station')), ...lib('plain', []), ...lib('hollow', two('module:plain')) } });
+  await page.openProject(name);
+  await open(page, 'bench.circ.json');
+  assert.deepEqual(await offered(page, ['module:station', 'module:rack', 'module:plain', 'module:hollow']), [true, true, false, false]);
+  await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="module:rack"]`).scrollIntoView({ block: 'center' }), ED);
+  await page.click(`${ED} .circ-lib-part[data-part="module:rack"]`);
+  await page.click(`${ED} .circ-canvas`);
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'module:rack'), [], { what: 'the rack placed' });
+  await page.key('Escape');
+  await page.leftTab('design');
+  await page.waitFor(() => ['U1_U1_uno', 'U1_U2_uno'].every((n) => [...document.querySelectorAll('#hier .row')].some((r) => r.textContent.startsWith(n))), [], { what: 'the rack\'s devices\' rows' });
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
+});
+
 for (const lang of ['en', 'pt']) {
   uiTest(`#7716 the Design pane: a sub-circuit's device's row says where it is, (Arduino Uno, in U1) (${lang})`, E, async (page) => {
     const name = `SubRows${lang}`;

@@ -8,7 +8,7 @@
 import { dip } from './circuit-ics.js';
 import { blockMarkOf } from './schdoc-hdl.js';
 import { composition } from './symlib.js';
-import { BENCH_NOT_MODULE } from './bench-flatten.js';
+import { BENCH_NOT_MODULE, circuitHoldsDevices } from './bench-flatten.js';
 
 // the project's bench's circuit (#7780: core/bench-doc.js BENCH_PATH's)
 const BENCH_FILE = 'bench.circ.json';
@@ -18,8 +18,13 @@ const HEADER = /^(?:--|\/\/)=+\r?\n(?:--|\/\/) (?:Entity|Module) +: ([A-Za-z][A-
 
 // (its devices' line, #7716: core/circuit-hdl.js's)
 const DEVICES = /^(?:--|\/\/) Devices +: \S/m;
-// whether a generated HDL text is a circuit's holding devices (its header's Devices line)
-const holdsDevices = (text) => circuitModuleOf(text) != null && DEVICES.test(String(text).split(/\r?\n(?:--|\/\/)=+\r?\n/)[0] ?? '');
+// whether a generated HDL text is a circuit's holding devices: by the project's circuits (`circuits`), its own devices' and its
+// sub-circuits' (#7772: a sub-circuit changed leaves its parents' HDL as it was); by its header's Devices line, its own
+// devices' alone, when its circuit is not among them
+const holdsDevices = (text, circuits) => {
+  const name = circuitModuleOf(text);
+  return name != null && (circuitHoldsDevices(name, circuits ?? {}) ?? DEVICES.test(String(text).split(/\r?\n(?:--|\/\/)=+\r?\n/)[0] ?? ''));
+};
 
 /** The circuit's module a generated HDL text is of (its header's), or null for any other text. */
 export function circuitModuleOf(text) {
@@ -105,7 +110,9 @@ function blockComposition(name, text) {
  * The parts of a project's modules (`modules`: { name: { ports, file? } }, modulesFromLibrary's): { defs, skipped: [{
  * module, reason }] }. `exclude`: the modules left out (a circuit's own module: a circuit never holds itself), by name in
  * lower case. `sources` ({ path: text }, its HDL files' texts): a palette block of a schematic left out, its HDL Silinx's,
- * and its composition's levels (#7488, the Modules' rule, #7397; #7052 listed them).
+ * and its composition's levels (#7488, the Modules' rule, #7397; #7052 listed them). `circuits` ({ path: text or model }, its
+ * drawings' texts, the .circ.json read): which circuits with no port hold devices, themselves or through their
+ * sub-circuits (#7772).
  */
 /** Why a C / C++ source's module is no part of a bench or a circuit (#7194, the project model #7189's Compatibility: it runs in a
  *  microcontroller, or in an FPGA through HLS). */
@@ -117,7 +124,7 @@ const C_SOURCE = /\.(c|cpp|cc|cxx)$/i;
 /** Why a palette block's module is no project module's part (#7488): its HDL Silinx's, made for a schematic's symbol. */
 const PALETTE_BLOCK = 'a palette block of a schematic: its HDL is Silinx\'s, made for its symbol';
 
-export function moduleParts(modules = {}, { exclude = [], sources = null } = {}) {
+export function moduleParts(modules = {}, { exclude = [], sources = null, circuits = null } = {}) {
   const out = new Set(exclude.map((x) => String(x).toLowerCase())), defs = [], skipped = [];
   for (const [name, mod] of Object.entries(modules).sort(([a], [b]) => a.localeCompare(b))) {
     if (out.has(name.toLowerCase())) continue;
@@ -125,7 +132,7 @@ export function moduleParts(modules = {}, { exclude = [], sources = null } = {})
     if (C_SOURCE.test(String(mod.file ?? ''))) { skipped.push({ module: name, reason: C_ON_BENCH }); continue; }
     // (the bench's own: the project's root, no part, #7780)
     if (benchSource(mod.file, sources?.[mod.file])) { skipped.push({ module: name, reason: BENCH_NOT_MODULE }); continue; }
-    const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '', { circuit: !!sources && holdsDevices(sources[mod.file]) });
+    const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '', { circuit: !!sources && holdsDevices(sources[mod.file], circuits) });
     if (r.error) { skipped.push({ module: name, reason: r.error }); continue; }
     // (a palette block of a schematic, its HDL Silinx's: no part of the project's, nor its composition's levels, #7488: the
     // Modules' rule, #7397)

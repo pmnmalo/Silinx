@@ -433,7 +433,7 @@ function circuitModules() {
     // (every module of the project a part of the Circuit editor's, #6839: not a circuit's ICs' entities, #4216)
     const own = Object.fromEntries(Object.entries(circuitHdl.modules ?? {}).filter(([n]) => !designState.partModules?.has(n.toLowerCase())));
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052)
-    setModuleParts(moduleParts(own, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }).defs);
+    setModuleParts(moduleParts(own, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])), circuits: designState.viewTexts }).defs);
     setInstanceDefs(instanceDefs(designState.lib));   // (a module's instance with parameters, #7194: its own pins)
   }
   return circuitHdl;
