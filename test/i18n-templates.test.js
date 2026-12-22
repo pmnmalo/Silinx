@@ -290,7 +290,6 @@ const ERROR_EXAMPLES = {
   "${a} is ${kindText(ends[0].f.kind)}, ${b} is ${kindText(ends[1].f.kind)}: a link joins two interfaces of one kind": 'uno.Serial is a UART, fpga.led is GPIO: a link joins two interfaces of one kind',
   "${action}: which ${what}? (${what})": 'remove_node: which node? (node)',
   "node ${wrong.id}: ${langError(wrong.kind, wrong.lang)}": "node fpga: 'c' is not an FPGA node's base language: vhdl, verilog",
-  "the ${b.name} runs ${b.langs.join(', ')}, not ${lang}": 'the Raspberry Pi Pico runs c, python, not arduino',
   '${k}: a list': 'controls: a list',
   // (a System document not made a bench, #9590)
   '${doc}: ${r.error}: kept as it is': 'top.sys.json: not a System document (no version): kept as it is',

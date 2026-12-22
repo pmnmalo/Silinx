@@ -33,7 +33,7 @@ test('#9619 every processor board says its languages; an Arduino\'s are C and C+
 
 test('#9619 an Arduino given MicroPython: refused, added or changed; C and C++ taken', () => {
   for (const [board, name] of ARDUINOS) {
-    assert.deepEqual(addNode(newSystem('t'), { kind: 'mcu', id: 'uno', board, lang: 'micropython' }), { error: `the ${name} runs c, cpp, not micropython` });
+    assert.deepEqual(addNode(newSystem('t'), { kind: 'mcu', id: 'uno', board, lang: 'micropython' }), { error: `the ${name} runs C or C++, not MicroPython` });
     const s = addNode(newSystem('t'), { kind: 'mcu', id: 'uno', board }).system;
     assert.deepEqual(changeNode(s, 'uno', { lang: 'micropython' }), { error: `uno: the ${name} runs C or C++, not MicroPython` });
     for (const lang of ['cpp', 'c']) assert.equal(changeNode(s, 'uno', { lang }).system.nodes[0].lang, lang);

@@ -61,7 +61,8 @@ export function addNode(sys, { kind, id = null, board = null, chip = null, modul
     const b = mcuBoard(board ?? 'arduino-uno');
     if (!b) return { error: `no microcontroller board '${board}': ${MCU_BOARDS.map(m => m.id).join(', ')}` };
     // (a board of one language: in it, the Pico's MicroPython, #5494)
-    if (b.langs && lang != null && !b.langs.includes(lang)) return { error: `the ${b.name} runs ${b.langs.join(', ')}, not ${lang}` };
+    const no = boardLangError(b, lang);
+    if (no) return { error: no };
     if (b.langs && lang == null) lang = b.langs[0];
     if (runtime && !b.runtimes?.includes(runtime)) return { error: b.runtimes ? `the ${b.name}'s firmware is ${b.runtimes.join(' or ')}, not ${runtime}` : `the ${b.name} has no Python firmware to choose` };
     // (a Pico W's network: its MQTT interface, #5500)

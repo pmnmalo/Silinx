@@ -109,7 +109,7 @@ test('#5494 the check (a Pico in C with a .py its firmware refused, what to do s
   assert.deepEqual(said(SYS('pico/main.hex'), ['pico/main.hex']), ['error: pico: its firmware pico/main.hex is not a .py']);
   const a = addNode(newSystem('x'), { kind: 'mcu', board: 'pico', id: 'pico' });
   assert.deepEqual(a.system.nodes[0], { id: 'pico', kind: 'mcu', board: 'pico', firmware: null, lang: 'micropython', interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'UART1', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 });
-  assert.deepEqual(addNode(newSystem('x'), { kind: 'mcu', board: 'pico', lang: 'cpp' }), { error: 'the Raspberry Pi Pico runs micropython, c, not cpp' });
+  assert.deepEqual(addNode(newSystem('x'), { kind: 'mcu', board: 'pico', lang: 'cpp' }), { error: 'the Raspberry Pi Pico runs MicroPython or C, not C++' });
   assert.equal(addNode(newSystem('x'), { kind: 'mcu', board: 'pico', lang: 'c' }).system.nodes[0].lang, 'c');   // (#9231)
   const plan = systemBuildPlan(SYS(), { files: ['pico/main.py'] });
   assert.deepEqual(plan.nodes.map(e => [e.id, e.programmer, e.state, e.reason]), [['pico', 'repl', 'nothing to build', 'a MicroPython program runs as it is']]);
