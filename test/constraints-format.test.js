@@ -17,8 +17,9 @@ test('#3517 XDC: a one-bit vector\'s bit is a port of the top; a bit it has not,
   assert.deepEqual(xdcDiagnostics(xdc(['sw[1]', 'clk[0]', 'btn[4]', 'led']), PORTS).map((d) => [d.severity, d.line, d.message]), [
     ['warning', 1, 'get_ports sw[1]: the top has no such port'], ['warning', 2, 'get_ports clk[0]: the top has no such port'],
     ['warning', 3, 'get_ports btn[4]: the top has no such port'], ['warning', 4, 'get_ports led: the top has no such port']]);
-  // (a one-bit vector named as a scalar: not its bit)
-  assert.deepEqual(xdcDiagnostics(xdc(['sw']), PORTS).map((d) => d.message), ['get_ports sw: the top has no such port']);
+  // (a one-bit vector by its bus's name, a whole bus, a pattern: their bits, as the flow gives them, #9384; a pattern of no port warns)
+  assert.deepEqual(xdcDiagnostics(xdc(['sw', 'btn', 'btn[*]']), PORTS), []);
+  assert.deepEqual(xdcDiagnostics(xdc(['led[*]']), PORTS).map((d) => d.message), ['get_ports led[*]: the top has no such port']);
   // no ports known: nothing said
   assert.deepEqual(xdcDiagnostics(xdc(['led']), []), []);
 });
@@ -26,6 +27,9 @@ test('#3517 XDC: a one-bit vector\'s bit is a port of the top; a bit it has not,
 test('#3517 PCF, LPF, CST: the same for a one-bit vector', () => {
   assert.deepEqual(pcfDiagnostics('set_io sw[0] 23\nset_io clk 35\nset_io btn[2] 10\n', PORTS), []);
   assert.deepEqual(pcfDiagnostics('set_io sw[1] 23\n', PORTS).map((d) => [d.line, d.message]), [[1, 'set_io sw[1]: the top has no such port']]);
+  // (a whole bus or a pattern: nextpnr-ice40 takes neither, #9469)
+  assert.deepEqual(pcfDiagnostics('set_io btn 10\nset_io btn[*] 11\n', PORTS).map((d) => [d.line, d.message]),
+    [[1, 'set_io btn: the top has no such port'], [2, 'set_io btn[*]: the top has no such port']]);
   assert.deepEqual(lpfDiagnostics('LOCATE COMP "sw[0]" SITE "B2";\nLOCATE COMP "clk" SITE "G2";\n', PORTS), []);
   assert.deepEqual(cstDiagnostics('IO_LOC "sw[0]" 3;\nIO_LOC "clk" 52;\n', PORTS), []);
 });

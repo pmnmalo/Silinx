@@ -109,8 +109,9 @@ export function constraintsDiagnostics(id, text, { ports = [], top = null, devic
   if (ports.length) {
     const known = new Set(bitsOf(ports));
     const nets = id === 'xdc' ? [...model.netStatements.map(n => n.net), ...model.clocks.map(c => c.net)] : Object.keys(model.assignments);
-    // (#9384: a whole bus, led, or a pattern, led[*], names its bits; a pattern that matches none, no port)
-    const ofPorts = n => known.has(toModel(n)) || (/[*?]/.test(n) ? [...known].some(k => ucfPattern(toNextpnr(n)).test(toNextpnr(k))) : [...known].some(k => k.startsWith(`${n}<`)));
+    // (#9384: a whole bus, led, or a pattern, led[*], names its bits; a pattern that matches none, no port; a PCF's names no bit: nextpnr-ice40
+    // takes each port's own name, #9469)
+    const ofPorts = n => known.has(toModel(n)) || (id === 'pcf' ? false : /[*?]/.test(n) ? [...known].some(k => ucfPattern(toNextpnr(n)).test(toNextpnr(k))) : [...known].some(k => k.startsWith(`${n}<`)));
     for (const n of [...new Set(nets)].filter(x => !ofPorts(x))) out.push({ severity: 'warning', message: `${command} ${toNextpnr(n)}: the top has no such port`, line: lineOf(toNextpnr(n)) });
     // (as checkUcf: only when the file places pins at all)
     const placed = new Set(Object.entries(model.assignments || {}).filter(([, a]) => a?.loc).map(([n]) => toModel(n)));
