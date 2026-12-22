@@ -34,6 +34,7 @@ import { openBitInfo, latticeBitFamily, nexusBitFamily, checkOpenBitstream, idHe
 import { bitMadeTime } from '../core/bit-time.js';
 
 import { TOOLS, VALUE } from './programmer-values.js';
+import { oldAdepttoolWarning, unknownEndpoints } from './adepttool-usb.js';
 
 export { TOOLS };
 
@@ -318,7 +319,7 @@ export async function promJob(job, req) {
   await refuseSeveral({ tool: 'adepttool' }, cfg, req, 'use');
   job.log(`Platform Flash: ${op}${req.reconfigure && op === 'program' ? ' + reload FPGA from PROM' : ''}`);
   const start = job.lines.length;
-  const code = await runAdepttool(job, { script: XCF_PROG, args }, cfg);
+  const code = await runAdepttool(job, { script: XCF_PROG, args }, cfg, req.board);
   const log = job.lines.slice(start).join('\n');
   let fail = code !== 0 ? `xcf_prog exited with code ${code}` : null;
   if (!fail && (op === 'verify' || (op === 'program' && req.verify !== false)) && !/verify OK/.test(log)) fail = 'verification did not complete';
@@ -353,19 +354,24 @@ export function toolAvailable(name, cfg) {
 
 // an adepttool script run by its virtualenv's Python, no shell: a PROM's job calls it directly, never through execTool's
 // iMPACT wrapper (#4992)
-function runAdepttool(job, c, cfg) {
+async function runAdepttool(job, c, cfg, board) {
   const a = adepttoolPaths(cfg);
   if (!a.ok) throw new Error(`adepttool is not installed (expected ${path.join(a.src, 'basys2_prog.py')} and ${a.py}). Run scripts/install-adepttool.sh.`);
   const env = adepttoolEnv(a);
   const script = path.isAbsolute(c.script) ? c.script : path.join(a.src, c.script);
-  return runCommand(job, a.py, [script, ...c.args], { cwd: a.src, env });
+  const old = oldAdepttoolWarning(a.src, board), start = job.lines.length;
+  if (old) job.log(old);
+  const code = await runCommand(job, a.py, [script, ...c.args], { cwd: a.src, env });
+  const unknown = unknownEndpoints(job.lines.slice(start).join('\n'));   // (#9550)
+  if (unknown) throw Object.assign(new Error(unknown), { result: { code } });
+  return code;
 }
 
 // iMPACT's wrapper when impact is not on PATH: ISE's settings ($1) sourced, then impact run with the rest
 export const IMPACT_WRAPPER = '. "$1" >/dev/null 2>&1; shift; exec impact "$@"\n';
 
-async function execTool(job, c, cfg) {
-  if (c.cmd === 'adepttool') return runAdepttool(job, c, cfg);
+async function execTool(job, c, cfg, board = null) {
+  if (c.cmd === 'adepttool') return runAdepttool(job, c, cfg, board);
   const ise = detectIse(cfg);
   const bin = resolveTool(c.cmd, cfg, ise);
   let cmd = bin, args = c.args, cleanup = null;
@@ -405,7 +411,7 @@ export async function scanJob(job, req) {
   const lines = [];
   const start = job.lines.length;
   for (const c of buildCommands('scan', o)) {
-    const code = await execTool(job, c, cfg);
+    const code = await execTool(job, c, cfg, o.board);
     out.push({ cmd: c.cmd, args: c.args, code });
     if (code !== 0) throw Object.assign(new Error(`${c.cmd} exited with code ${code}`), { result: { options: o, commands: out } });
   }
@@ -534,7 +540,7 @@ export async function programJob(job, req) {
   let failText = null;
   const start = job.lines.length;
   for (const c of buildCommands('program', { ...o, bitfile })) {
-    const code = await execTool(job, c, cfg);
+    const code = await execTool(job, c, cfg, o.board);
     commands.push({ cmd: c.cmd, args: c.args, code });
     if (code !== 0) failText = `${c.cmd} exited with code ${code}`;
   }

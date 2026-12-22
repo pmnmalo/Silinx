@@ -38,7 +38,14 @@ def main():
                  'no Adept board {} (the last is {})'.format(a.device, len(devs) - 1)})
             return 1
         dev = devs[a.device]
-        dev.start()
+        try:
+            dev.start()
+        except Exception as e:
+            # (a board whose USB endpoints adepttool does not know, #9550: by its name, an earlier adepttool has none)
+            if type(e).__name__ != 'UnknownEndpointsError':
+                raise
+            out({'error': str(e)})
+            return 1
         chain = Chain(dev.djtg_ports[0])
         chain.init()
         try:

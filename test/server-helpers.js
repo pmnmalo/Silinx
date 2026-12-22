@@ -241,11 +241,12 @@ exit 0
 `;
 
 // Python of the adepttool virtualenv: list.py, basys2_prog.py and scripts/xcf_prog.py.
-// FAKE_ADEPT_NODONE: configuration never reaches DONE ; FAKE_XCF_NOVERIFY: no "verify OK" ; FAKE_ADEPT_FAIL: exit 3.
+// FAKE_ADEPT_NODONE: configuration never reaches DONE ; FAKE_XCF_NOVERIFY: no "verify OK" ; FAKE_ADEPT_FAIL: exit 3 ; FAKE_ADEPT_UNKNOWN: a board of other USB endpoints refused (#9550).
 const FAKE_PYTHON = `#!/bin/sh
 script=$(basename "$1"); shift
 [ -n "$FAKE_PROG_LOG" ] && echo "python $script $*" >> "$FAKE_PROG_LOG"
 [ -n "$FAKE_ADEPT_FAIL" ] && { echo "usb.core.USBError: [Errno 19] No such device" >&2; exit 3; }
+[ -n "$FAKE_ADEPT_UNKNOWN" ] && { echo "adepttool.device.UnknownEndpointsError: $FAKE_ADEPT_UNKNOWN" >&2; exit 1; }
 case "$script" in
   list.py) echo "Device 0: Basys2 (serial 1234)"; echo "JTAG IDCODE 11c1a093 [XC3S250E]"; echo "JTAG IDCODE f5045093 [XCF02S]" ;;
   basys2_prog.py)

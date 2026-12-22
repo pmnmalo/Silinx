@@ -52,6 +52,10 @@ test('ila-scan.py through adepttool (stand-ins): a capture armed, polled and rea
   // no board
   process.env.SILINX_ILA_STUB = JSON.stringify({ boards: 0, width: 9, depth: 32, samples: [] });
   await assert.rejects(boardLink(spec, { cfg }), { message: 'no Digilent Adept board found: is it connected and powered on?' });
+  // (#9550) a board whose USB endpoints adepttool does not know: its refusal alone, no Python traceback
+  const unknown = 'the board\'s USB endpoints are not those of a Digilent Adept that Silinx knows (found none): nothing was sent to it';
+  process.env.SILINX_ILA_STUB = JSON.stringify({ unknown, width: 9, depth: 32, samples: [] });
+  await assert.rejects(boardLink(spec, { cfg }), { message: unknown });
 });
 
 test('the MCP tool capture on blinky: the samples around the trigger, build/capture.json by the probes\' paths; its refusals', { skip, timeout: 300000 }, async () => {
@@ -85,6 +89,19 @@ test('the MCP tool capture on blinky: the samples around the trigger, build/capt
     await ok('capture', { project: 'b', timeout_s: 5 });
     assert.deepEqual([fs.readFileSync(outside, 'utf8'), fs.lstatSync(at).isFile(), JSON.parse(fs.readFileSync(at, 'utf8')).depth], ['mine\n', true, 16]);
   }
+  // (#9550: an adepttool installed before it read the board's USB endpoints: warned of on a Nexys2, the capture made)
+  const older = path.join(tmp, 'older-adepttool'), conf = path.join(process.env.SILINX_CONFIG_DIR, 'config.json');
+  fs.cpSync(STUB, older, { recursive: true });
+  const dev = path.join(older, 'adepttool', 'device.py');
+  fs.writeFileSync(dev, fs.readFileSync(dev, 'utf8').replaceAll('UnknownEndpointsError', 'OtherError'));
+  fs.writeFileSync(conf, JSON.stringify({ mode: 'silinx', paths: { ...cfg.paths, adepttool: older } }));
+  process.env.SILINX_ILA_STUB = JSON.stringify({ width: 9, depth: 16, fill: 2, samples: samples.map(hex) });
+  const warnings = async () => (await ok('capture', { project: 'b', timeout_s: 5 })).text.split('\n').filter(l => /WARNING/.test(l));
+  assert.deepEqual(await warnings(), [], 'a Basys2');
+  await P.updateProject('b', pj => { pj.board = 'nexys2'; });
+  assert.deepEqual(await warnings(), ['WARNING: the adepttool installed uses the Basys2\'s USB endpoints on every board, and another board may not answer: install it again with scripts/install-adepttool.sh']);
+  await P.updateProject('b', pj => { pj.board = 'basys2'; });
+  fs.writeFileSync(conf, JSON.stringify({ mode: 'silinx', ...cfg }));
   // another core on the board (Implement again, program the board), and a capture that does not trigger
   process.env.SILINX_ILA_STUB = JSON.stringify({ width: 12, depth: 64, samples: [] });
   assert.equal((await call('capture', { project: 'b' })).text, 'capture: The board\'s core is not this capture\'s: 12 bit(s) x 64 samples, not 9 x 16: Implement the design with its capture and program the board again.');

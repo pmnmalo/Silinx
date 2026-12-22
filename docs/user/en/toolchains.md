@@ -312,7 +312,9 @@ brew install libusb python
 ```
 
 The script applies `scripts/adepttool-silinx.patch` (claims the USB interface, required on macOS,
-and adds the XC3S250E/500E/1200E/1600E IDCODEs). Tested on a real Basys2-250: JTAG scan
+takes the board's USB endpoints from the board, and adds the XC3S250E/500E/1200E/1600E IDCODEs). If you
+installed adepttool before and use a board other than the Basys2, run the script again: Silinx says so in
+the console. Tested on a real Basys2-250: JTAG scan
 (XCF02S + XC3S250E) and programming with DONE.
 
 ### Platform Flash PROM: boot at power-up

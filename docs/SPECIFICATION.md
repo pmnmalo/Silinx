@@ -3194,6 +3194,14 @@ configured as the Spartan-3E is; neither board has been tried yet.
   adepttool's, every Adept board 1443:0007; iMPACT's `-port auto`, the Platform Cables, and the board's own USB (the EDGE Spartan
   6's 0403:6010: those of one product name). A board already picked is programmed: on the bench by its serial number, in a
   request by djtgcfg's `SN:<serial>`, adepttool's index or iMPACT's port (`usb21`).
+- **adepttool's USB endpoints** (#9550, `scripts/adepttool-silinx.patch`, `server/adepttool-usb.js`): on the local server,
+  the PROM's operations, the logic analyzer's capture and adepttool's scan and program take the endpoints from the board's own
+  descriptor, the Basys2's layout (1 OUT, 2 IN, 3 OUT, 4 IN) or the Cypress FX2's (1 OUT, 1 IN, 2 OUT, 6 IN). Other endpoints
+  are refused before any command is sent, the operation failing with what was found: `the board's USB endpoints are not those of
+  a Digilent Adept that Silinx knows (found 1 OUT (bulk, 64 bytes), …): nothing was sent to it`. An adepttool installed before
+  this has the Basys2's on every board: with any board but a Basys2, Silinx warns and goes on (`WARNING: the adepttool
+  installed uses the Basys2's USB endpoints on every board, and another board may not answer: install it again with
+  scripts/install-adepttool.sh`). Not tried on a Nexys2 yet.
   A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
   pick an override of the match; Skip: not programmed). A device not built is not
   programmed, said; one out of date is programmed, warned. One line a device in the

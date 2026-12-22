@@ -840,6 +840,26 @@ test('#4992 prom: the bitstream\'s path an argument of adepttool\'s Python as it
   } finally { await fs.rm(path.join(P.projectDir('Prog'), rel), { force: true }); delete process.env.FAKE_PROG_LOG; }
 });
 
+test('#9550 adepttool: a board of other USB endpoints refused by its message (PROM, scan, program); one installed before warned of, but on a Basys2', { skip: POSIX_ONLY }, async () => {
+  const unknown = 'the board\'s USB endpoints are not those of a Digilent Adept that Silinx knows (found none): nothing was sent to it';
+  process.env.FAKE_ADEPT_UNKNOWN = unknown;
+  try {
+    assert.equal((await run('/prom', { project: 'Prog', op: 'erase' })).error, unknown);
+    assert.equal((await run('/jtag/scan', { tool: 'adepttool', board: 'basys2' })).error, unknown);
+    assert.equal((await run('/program', { project: 'Prog', tool: 'adepttool' })).error, unknown);
+  } finally { delete process.env.FAKE_ADEPT_UNKNOWN; }
+  const W = 'WARNING: the adepttool installed uses the Basys2\'s USB endpoints on every board, and another board may not answer: install it again with scripts/install-adepttool.sh';
+  const warned = async board => { const j = await run('/prom', { project: 'Prog', op: 'erase', board }); assert.equal(j.status, 'ok', j.lines.join('\n')); return j.lines.filter(l => /WARNING/.test(l)); };
+  const dir = path.join(fakes.adept, 'src', 'adepttool');
+  await fs.mkdir(dir, { recursive: true });
+  try {
+    await fs.writeFile(path.join(dir, 'device.py'), 'class Device:\n    pass\n');
+    assert.deepEqual([await warned('nexys2'), await warned('basys2')], [[W], []]);
+    await fs.writeFile(path.join(dir, 'device.py'), 'class UnknownEndpointsError(Exception):\n    pass\n');
+    assert.deepEqual(await warned('nexys2'), []);
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+});
+
 test('prom: failures and request errors', { skip: POSIX_ONLY }, async () => {
   process.env.FAKE_XCF_NOVERIFY = '1';
   let j = await run('/prom', { project: 'Prog', op: 'verify' });

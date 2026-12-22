@@ -25,8 +25,9 @@ rm -rf "$ROOT/src"
 git clone --quiet "$REPO" "$ROOT/src"
 git -C "$ROOT/src" -c advice.detachedHead=false checkout --quiet "$COMMIT"
 [ "$(git -C "$ROOT/src" rev-parse HEAD)" = "$COMMIT" ] || { echo "adepttool: commit $COMMIT not found"; exit 1; }
-# Silinx patch: claim the USB interface (required by libusb on macOS) and add the
-# XC3S250E/500E/1200E/1600E IDCODEs (upstream only knows the Basys2-100E's XC3S100E).
+# Silinx patch: claim the USB interface (required by libusb on macOS), take the USB endpoints from the
+# board's descriptor (upstream has the Basys2's, #9550) and add the XC3S250E/500E/1200E/1600E IDCODEs
+# (upstream only knows the Basys2-100E's XC3S100E).
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PATCH="$HERE/adepttool-silinx.patch"
 git -C "$ROOT/src" apply "$PATCH" || { echo "adepttool: the Silinx patch does not apply to $COMMIT"; exit 1; }
