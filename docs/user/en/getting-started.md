@@ -245,7 +245,7 @@ In the browser (Way 1) nothing more is needed for the Basys2 and Nexys2. Running
    `silinx-docker-kit-<version>.zip` of the release, its `ise/README.md`), only builds the description of a Spartan-3E
    or Spartan-6 device Silinx does not ship, and runs iMPACT.
 
-   The 7-series boards, the Basys 3, the Nexys A7, the Arty A7 and the Cmod A7 (Artix-7), the Arty S7, the RealDigital Boolean Board and Urbana (Spartan-7), the Zybo Z7, the Arty Z7, the PYNQ-Z1 and the PYNQ-Z2
+   The 7-series boards, the Basys 3, the Nexys A7, the Arty A7 and the Cmod A7 (Artix-7), the Arty S7, the RealDigital Boolean Board and Urbana (Spartan-7), the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2 and the Cora Z7
    (Zynq-7000), are built by **AMD Vivado** ML Standard (free for these parts) with Silinx running locally, its Synthesis
    Tool Vivado; all but the Spartan-7 boards and the Cmod A7-15T by the Silinx toolchain too, in the browser as well (the README, *The Artix-7
    boards with AMD Vivado*). On the Zynq boards that is their programmable logic; their

@@ -51,15 +51,15 @@ export const VIVADO_WARNINGS = {
   'zybo-z7': warnings,
   // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same)
   'arty-z7': warnings,
-  // (#4692: the PYNQ boards' too, the same clock and part; the PYNQ-Z2's not yet run on a Vivado)
-  'pynq-z1': warnings, 'pynq-z2': warnings,
+  // (#4692: the PYNQ boards' and the Cora Z7's too, the same clock; the PYNQ-Z2's and the Cora Z7's not yet run on a Vivado)
+  'pynq-z1': warnings, 'pynq-z2': warnings, 'cora-z7': warnings,
   boolean: warnings, urbana: warnings,
 };
 // the design rule check's findings on each example: none, but Vivado's performance advice on stopwatch's DSP48 multipliers (its
 // division by constants): their product not registered in them, DPOP-2 (#10374: measured on the Cmod A7; their value is, in
 // their input registers, since #5654: no DPIP-1): [rule, severity, description, checks]
 export const VIVADO_DRC = { 'stopwatch-fpga': [['DPOP-2', 'Warning', 'MREG Output pipelining', 3]] };
-// a Zynq-7000's PL alone (the Zybo Z7's, the Arty Z7's, the PYNQ boards': no processing system set up) has Vivado's advice
+// a Zynq-7000's PL alone (the Zybo Z7's, the Arty Z7's, the PYNQ boards', the Cora Z7's: no processing system set up) has Vivado's advice
 // ZPS7-1 on every design
 const ZPS7 = ['ZPS7-1', 'Warning', 'PS7 block required', 1];
 /** A board's example's DRC findings: VIVADO_DRC's, the board's. */
@@ -67,6 +67,6 @@ export const vivadoDrc = (board, name) => {
   const own = VIVADO_DRC[name] || [];
   // (#6643, #6842: on the Spartan-7 Vivado gives none of this advice on a DSP48E1)
   if (SPARTAN7_BOARDS.includes(board)) return own.filter(r => !/^DP/.test(r[0]));
-  if (board === 'zybo-z7' || board === 'arty-z7' || board === 'pynq-z1' || board === 'pynq-z2') return [...own, ZPS7];
+  if (board === 'zybo-z7' || board === 'arty-z7' || board === 'pynq-z1' || board === 'pynq-z2' || board === 'cora-z7') return [...own, ZPS7];
   return own;
 };

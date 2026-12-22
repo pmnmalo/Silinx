@@ -99,7 +99,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   wire with a 5 V output on a 3.3 V input is marked `⚠`, its warning in its tip.
 
   ![The uart-avr example's bench in parts and wires, its UART cable selected, its wiring pin by pin](../../images/bench-cable.webp)
-- **A Zynq board** (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2) is one FPGA device with its two sides: its programmable logic, the device's
+- **A Zynq board** (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7) is one FPGA device with its two sides: its programmable logic, the device's
   module, and its processing system, a bare-metal C program in the device's `ps/` folder (its Properties' PS program).
   **Compile PS Program** builds it: in the browser edition with clang, nothing to install; with the local server by the
   Arm GNU Toolchain's `arm-none-eabi-gcc`, installed by you. **Run PS Program** loads it over JTAG (the local server's,
