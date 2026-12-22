@@ -20,6 +20,7 @@ import { readStimulus, runSteps, stimulusSteps } from '../../core/bench-stimulus
 import { exampleOnBoard } from '../../core/processor-example.js';
 import { mcuBoard } from '../../core/bench-doc.js';
 import { REPL_BAUD } from '../../core/raw-repl.js';
+import { captureDifference, captureOf, expectedCapture } from './capture.mjs';
 import { awaited, bytesFrom, rigInputs, serialDifference } from './serial.mjs';
 
 // the longest each step may take, ms: past it the step is stopped and the case fails, the next one goes on
@@ -100,10 +101,25 @@ async function boardSerial(name, node, board, typed, expected, answerMs) {
   return { bytes: bytesFrom(s.bytes, bootMs), before: bytesText(s.bytes.filter((b) => b.t < bootMs)) };
 }
 
+// the logic analyzer's capture on the board: its probes' samples. Its cable's tool picks the board by its place in its own
+// list (adepttool's), read again now: never the first one found
+async function boardCapture(name, board, timeoutMs, log) {
+  const { captureProject } = await import('../../server/ila-board.js');
+  const device = deviceByKey(await listUsbDevices(), board.serial ?? board.port)?.adept;
+  if (device == null) throw new Error('the logic analyzer reads a board through adepttool, which lists none with its serial number');
+  return (await captureProject(name, { device, timeoutMs, log: (l) => log(`  ${l}`) })).capture.probes;
+}
+
+// the samples it is to read: the simulation's of the project's design
+async function expectedSamples(name, capture) {
+  const { viewSourcesOf } = await import('../../server/mcp-util.js'), pj = await P.readProject(name);
+  return expectedCapture(await viewSourcesOf(name, pj, false), pj.top, capture);
+}
+
 /**
  * The cycle of `example` on the rig's board `board` (scripts/rig/description.mjs's), its lines by `log`; the project made
  * in the workspace (scripts/rig.mjs gives it one of its own). checked: what held ('built', 'programmed', 'serial output').
- * A failure's `step`: 'build', 'try it', 'program' or 'serial output'.
+ * A failure's `step`: 'build', 'simulation', 'try it', 'program', 'logic analyzer' or 'serial output'.
  */
 export async function runCase({ example, board }, { log = () => {}, limits = {} } = {}) {
   const max = { ...LIMITS, ...limits }, name = `rig-${board.id}-${example}`;
@@ -124,9 +140,17 @@ export async function runCase({ example, board }, { log = () => {}, limits = {} 
     out.notDriven = inputs.notDriven;
     if (inputs.refused) return { ...out, status: 'skip', why: inputs.refused };
 
+    const capture = captureOf(example, board.board);
+    if (capture) await P.updateProject(name, (x) => ({ ...x, capture: capture.settings }));
     lines(await finished(fpga ? await fpgaBuild(name) : await startSystemBuild(name, { node: '*' }), max.build, fpga ? 'Implement' : 'Build All'));
     out.checked.push('built');
 
+    let samples = null;
+    if (capture) {
+      step = 'simulation';
+      samples = await expectedSamples(name, capture);
+      out.warnings.push(...samples.warnings);
+    }
     step = 'try it';
     let expected = null;
     if (inputs.typed) {
@@ -144,6 +168,13 @@ export async function runCase({ example, board }, { log = () => {}, limits = {} 
     if (p.result.given?.length) return { ...out, status: 'skip', step, why: 'its program is a .uf2 the user copies: Silinx does not write it on the board' };
     out.checked.push('programmed');
 
+    if (samples) {
+      step = 'logic analyzer';
+      const why = captureDifference(samples.probes, await boardCapture(name, board, max.answer, log), capture.settings.pre);
+      if (why) throw new Error(why);
+      log(`  The board's samples are the simulation's: ${samples.probes.map((x) => x.path).join(', ')}.`);
+      out.checked.push('logic analyzer');
+    }
     if (!expected) return out;
     step = 'serial output';
     const got = await boardSerial(name, node.id, board, inputs.typed, expected, max.answer);
@@ -166,7 +197,7 @@ export async function runCase({ example, board }, { log = () => {}, limits = {} 
 export function reportLines(results) {
   const n = (s) => results.filter((r) => r.status === s).length;
   const line = (r) => {
-    const left = [r.status === 'pass' && !r.checked.includes('serial output') && 'its outputs not checked', r.notDriven.length && `not pressed: ${r.notDriven.join(', ')}`].filter(Boolean);
+    const left = [r.status === 'pass' && !r.checked.some((c) => c === 'serial output' || c === 'logic analyzer') && 'its outputs not checked', r.notDriven.length && `not pressed: ${r.notDriven.join(', ')}`].filter(Boolean);
     const what = r.status === 'pass' ? r.checked.join(', ') : `${r.status === 'fail' ? `${r.step}: ` : ''}${r.why}`;
     return `${r.status.toUpperCase()} ${r.example} on ${r.board}: ${what}${left.length ? ` (${left.join('; ')})` : ''}`;
   };

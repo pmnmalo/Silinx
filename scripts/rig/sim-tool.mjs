@@ -6,6 +6,7 @@
 //   sim-tool.mjs arduino-cli <boards> monitor -p P …                    a board's serial port
 //   sim-tool.mjs djtgcfg <boards> prog -d SN:S -i 0 -f F                 an FPGA board's bitstream kept
 //   sim-tool.mjs python <boards> -c …                                    adepttool's Python: the FPGA boards' serial numbers
+//   sim-tool.mjs python <boards> …/ila-scan.py --bits R --device N       an FPGA board's logic analyzer (sim-fpga.mjs)
 // <boards>: a folder, a file a board. On its port a board runs the program it holds, on Silinx's emulator
 // (core/bench-run.js), answering what it is sent; a MicroPython board sent a control byte first is being programmed: its raw REPL
 // (core/raw-repl-sim.js). Its fault, as simulated.mjs says.
@@ -29,9 +30,12 @@ const forever = () => setInterval(() => {}, 1000);
 const adept = connected.filter((b) => b.adept);
 
 if (tool === 'usb-devices') console.log(JSON.stringify(connected.map(({ vendor, product, serial, board, adept: a }) => ({ vendor, product, ...(!a && { serial }), name: `simulated ${board}` }))));
-else if (tool === 'djtgcfg') djtgcfg();
+else if (tool === 'djtgcfg') await djtgcfg();
 else if (tool === 'python' && args[0] === '-c') console.log(JSON.stringify(adept.map((b) => ({ serial: b.serial, product: `simulated ${b.board}` }))));
-else if (tool === 'python') { console.error(`simulated adepttool: no script ${args[0]}`); process.exit(2); }
+else if (tool === 'python' && path.basename(args[0]) === 'ila-scan.py') {
+  await (await import('./sim-fpga.mjs')).scans(adept[Number(opt('--device'))], Number(opt('--bits')));
+  process.exit(0);
+} else if (tool === 'python') { console.error(`simulated adepttool: no script ${args[0]}`); process.exit(2); }
 else if (args[0] === 'compile') await compile();
 else if (args[0] === 'version') console.log('arduino-cli  Version: 0.0.0 (simulated boards)');
 else if (args[0] === 'core') console.log(JSON.stringify({ platforms: [{ id: 'arduino:avr', installed_version: '0.0.0', name: 'simulated' }] }));
@@ -48,11 +52,12 @@ else if (args[0] === 'board') {
 } else if (args[0] === 'monitor') await monitor(at(opt('-p')));
 else { console.error(`simulated arduino-cli: no command ${args[0]}`); process.exit(2); }
 
-function djtgcfg() {
+async function djtgcfg() {
   const b = adept.find((x) => `SN:${x.serial}` === opt('-d'));
   if (args[0] !== 'prog' || !b) { console.error(args[0] === 'prog' ? 'ERROR: unable to open device' : `simulated djtgcfg: no command ${args[0]}`); process.exit(1); }
   if (b.fault === 'hang') { forever(); return; }
   b.files = { 'design.bit': fs.readFileSync(opt('-f')).toString('base64') };
+  b.design = await (await import('./sim-fpga.mjs')).designOf(opt('-f'));
   save(b);
   console.log('Programming succeeded.');
 }
