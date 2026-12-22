@@ -17,6 +17,7 @@
 // back as them (#9291: core/file-bytes.js).
 // The project's settings another writer changed since the command (the MCP server, another tab) stay: the step's own
 // changes alone are taken back or made again (#9325), as a page's save merges its own (core/project-desc-merge.js).
+// A command run whole (`whole`, #9369: Change Device) that fails is undone at once: web/js/history-whole.js.
 // The documents' own saves (autosave) are not part of a command; the build folder is not either.
 //
 // The history belongs to one project and is lost when another project is opened.
@@ -24,6 +25,7 @@
 import { bytesBeside, exactly, sameBytes } from '../../core/file-bytes.js';
 import { foldName, movedPath, namesOfPaths, otherSpelling, spelledAs, within } from '../../core/fold-name.js';
 import { mergeDescription } from '../../core/project-desc-merge.js';
+import { wholeCommands } from './history-whole.js';
 
 const MAX = 100;
 // (settings compared whatever the order of their keys)
@@ -142,8 +144,9 @@ export function createHistory(api, hooks) {
 
   /** Run a command; what it changes in the project becomes one Undo step. Nested commands join it; `queue`: one the
    *  user started (a menu, the toolbar) while another records waits for its end, a step of its own (#8390); one started
-   *  while others wait lines up behind them, in the order chosen, even while the step before is being made (#9184). */
-  async function run(label, fn, { queue = false } = {}) {
+   *  while others wait lines up behind them, in the order chosen, even while the step before is being made (#9184). `whole`:
+   *  when `fn` throws, what it did is undone, alone when it is part of another command (#9369). */
+  async function run(label, fn, { queue = false, whole = false } = {}) {
     if (queue && (cur || waiting)) {
       waiting++;
       const before = lineTail;
@@ -151,7 +154,7 @@ export function createHistory(api, hooks) {
       lineTail = new Promise(r => { mine = r; });
       try { await before; while (cur) await cur.end; } finally { waiting--; mine(); }
     }
-    if (cur) return fn();
+    if (cur) return whole && hooks.project() === cur.project ? part(fn) : fn();
     const name = hooks.project();
     if (!name) return fn();
     if (name !== project) { project = name; reset(); }
@@ -163,15 +166,21 @@ export function createHistory(api, hooks) {
       // (taken at once, so that the command starts as it is chosen: a toggle acts immediately)
       entry.pj = hooks.settings ? hooks.settings() : await settingsOf(name);
       return await fn();
+    } catch (e) {
+      if (whole) entry.failed = e;
+      throw e;
     } finally {
       cur = null;
       finishing = entry;
       // (a command started while this one finishes keeps its own end: an Undo clicked during it waits for it, #5263)
-      try { await finish(entry); } finally { if (finishing === entry) finishing = null; if (pending === end) pending = null; done(); }
+      try { await (entry.failed ? takeBack(entry) : finish(entry)); } finally { if (finishing === entry) finishing = null; if (pending === end) pending = null; done(); }
     }
   }
+  // (a command run whole, #9369: taken back when it fails, alone when it is part of another)
+  const { part, takeBack } = wholeCommands({ cur: () => cur, setCur: e => { cur = e; }, applying: by => { applying += by; },
+    finish: (...a) => finish(...a), undoFiles: e => apply(e, 'before'), settingsOf, undoStack, redoStack, changed: () => hooks.changed?.() });
   const treeNow = async name => { try { return treeOf(await raw.project(name)); } catch { return null; } };
-  async function finish(e) {
+  async function finish(e, { shown = true } = {}) {
     // what the command left: the files it touched, the settings
     const files = [], tree = e.files.size ? await treeNow(e.project) : null;
     for (const [p, before] of e.files) {
@@ -191,7 +200,7 @@ export function createHistory(api, hooks) {
     redoStack.length = 0;
     hooks.changed?.();
     // (the open documents of the files it wrote: shown what it wrote, #7541)
-    await hooks.written?.(files.map(f => f.path));
+    if (shown) await hooks.written?.(files.map(f => f.path));
   }
 
   // write one side (before / after) of a step

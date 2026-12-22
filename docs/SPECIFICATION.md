@@ -1057,7 +1057,8 @@ project's devices (#5414, #5416's phase 2).
   package's free I/O pins as New Project chooses them on a bare chip ([PROJECT.md](PROJECT.md), #8049; `core/chip-bench.js`
   chosenPins, the same function, #8078), written in the device's format with their I/O standards and clocks kept, its
   header saying so, and the console's line saying how many and to change them in I/O Pin Planning (a port with no pin a
-  warning); on the same package, or one Silinx knows not, its constraints kept and the warning to check its pins. A folder is a path's, in every store (git's and a zip's too): a new device has none
+  warning); on the same package, or one Silinx knows not, its constraints kept and the warning to check its pins. A change that fails halfway is taken back, the project as it was,
+  said, with no Undo step left ([PROJECT.md](PROJECT.md), #9369). A folder is a path's, in every store (git's and a zip's too): a new device has none
   until its first file. An FPGA device is built from its folder alone (`build/nodes/<id>/`).
 - **The Design pane** (#5488, #6537, the one tree of [PROJECT.md](PROJECT.md), #7429): the project's row on top, which
   is the bench's (#7642, #7593: its `[Circuit]` badge opening `bench.circ.json`, no file named, its path the row's tip;

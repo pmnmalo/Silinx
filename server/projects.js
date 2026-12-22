@@ -968,7 +968,8 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
     } catch (e) { throw await fsHttpError(e, dir, full); }
     // (core/project-entries.js deleteEntries, as the browser edition's, #4766: the constraints file deleted, none)
     const pj = await readProject(name);
-    if (deleteEntries(pj, key)) await writeProjectUnlocked(name, pj);
+    // (its description not written: what went to the trash back from it, #9369)
+    if (deleteEntries(pj, key)) await writeProjectUnlocked(name, pj).catch(async e => { if (trashed) await renameOver(path.join(workspaceDir(), trashed), full); throw e; });
   });
   changed(name);
   return { trashed };

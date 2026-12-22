@@ -69,14 +69,15 @@ async function renameFolder(dir) {
 }
 
 /** A folder moved (`dir` → `to`: Rename Folder's; a System node's folder renamed with its node, #5488): its documents
- *  saved, closed and reopened at their new paths, the drawings' links to their HDL following. Whether it was moved. */
-export async function moveFolder(dir, to) {
+ *  saved, closed and reopened at their new paths, the drawings' links to their HDL following. Whether it was moved; `whole`:
+ *  part of a command done whole or not at all (#9369), an Error when it, or a link, is not. */
+export async function moveFolder(dir, to, { whole = false } = {}) {
   const remap = p => (p && p.startsWith(`${dir}/`) ? to + p.slice(dir.length) : p);
   const views = filesState.fileTree.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f));
   // the editors of moved files are closed and reopened at their new paths
   const reopen = [];
   const inside = [...docsState.docs].filter(d => d.path && d.path.startsWith(`${dir}/`));
-  for (const d of inside) if (!await flushDoc(d)) return false;
+  for (const d of inside) if (!await flushDoc(d)) { if (whole) throw new Error(`cannot rename folder ${dir}: ${d.path} is not saved`); return false; }
   for (const d of inside) { reopen.push(remap(d.path)); d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
   let moved = false;
   try {
@@ -93,7 +94,10 @@ export async function moveFolder(dir, to) {
       }
     }
     uiLog(`Folder ${dir} renamed to ${to}.`, 'ok');
-  } catch (e) { uiLog(`ERROR: cannot rename folder ${dir}: ${e.message}`, 'err'); }
+  } catch (e) {
+    if (whole) throw Object.assign(e, { message: `cannot rename folder ${dir}: ${e.message}` });
+    uiLog(`ERROR: cannot rename folder ${dir}: ${e.message}`, 'err');
+  }
   await reloadProject();
   for (const p of reopen) if (filesState.fileTree.includes(p)) await openFile(p);
   return moved;
