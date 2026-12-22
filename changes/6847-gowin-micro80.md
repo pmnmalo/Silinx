@@ -1,8 +1,9 @@
 In short:
 
 - **micro80 on the Tang Nano 20K and the Tang Primer 25K:** the example runs on both boards with the Silinx toolchain; on every
-  Gowin a wide single-port block RAM no longer gives hold violations that are not real, and a dual-port block RAM's port B address
-  is checked, so such a design may report a lower clock frequency than before.
+  Gowin a wide single-port block RAM no longer gives hold violations that are not real.
+- **Dual-port memories on the Gowin:** the timing of their second address is now checked. A design with a dual-port memory may now
+  report a lower clock frequency, or a timing violation that was hidden before: the design has not changed, the report was wrong.
 
 In detail:
 

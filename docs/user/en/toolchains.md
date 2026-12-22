@@ -187,8 +187,9 @@ Its header J7's pins 79 to 86 are at 1.8 V, as its own LEDs and buttons (the FPG
 needs a level shifter there.
 On every Gowin, wide functions are made of LUT4s, not of its MUX2_LUT5 to LUT8 multiplexers: smaller circuits, and on most of the
 examples faster ones; a design whose slowest path is a very wide multiplexer (64 inputs) is slower so.
-nextpnr's timing of the block RAMs' port B address is corrected as Silinx runs it (#6847): a dual-port block RAM's is checked, and
-a 32 or 36-bit single-port one has no false hold violation.
+nextpnr did not check the timing of a dual-port block RAM's second address; as Silinx runs it, it does (#6847). A design with a
+dual-port memory may now report a lower clock frequency than it did, or a timing violation that was hidden before: the design has not
+changed, the report was wrong.
 It takes **the Sipeed Tang Nano 20K** too (Gowin GW2AR-18C, #6641), the same way (its `.fs` byte for byte Apicula's on the examples):
 the examples' LEDs and switches on its header J5, their display on J6 (its anodes on the lines of its LED2…LED5, which light with
 their digits), BTN0 and BTN1 its S1 and S2; not vga (its HDMI is not a VGA). Programming it (openFPGALoader -b tangnano20k) is not verified yet.

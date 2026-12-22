@@ -4,8 +4,9 @@
 // of port A, failed hold checks four times over that are not real, and a dual-port one's port B address was not checked at all.
 // nextpnr corrected that line in 538fd34 (2026-11-19), after YoWASP's package Silinx pins. The databases of that package are
 // corrected here to the same timing, in memory, as the flow gives them to nextpnr (--chipdb, nextpnr-gowin-io.js): the package's
-// files stay as they are and Silinx ships none of them. Only that fault is corrected: another version of the package, or a
-// database that does not have it exactly, is refused by an error. When the package is updated to one with 538fd34, this module goes.
+// files stay as they are and Silinx ships none of them. Only that fault is corrected: a database that does not have it exactly is
+// refused, and the flow then gives nextpnr the package's own, as with another version of the package; the test
+// (test/gowin-chipdb-timing.test.js) fails on either. When the package is updated to one with 538fd34, this module goes.
 // The format: nextpnr's himbaechel/chipdb.h, version 6 (little-endian; a slice: its offset from itself, its length).
 
 /** The version of @yowasp/nextpnr-himbaechel-gowin whose databases have the fault. */
