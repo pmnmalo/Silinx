@@ -295,7 +295,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     top its copy when it was the module (#8230: before, the device kept the Library's); the Library's other users
     unchanged; on the bench's use, `<module>_bench` in the root's `src/`, the bench's chips of it retargeted, the Library
     keeping its module, #7736), each one command with one Undo; the MCP's `move_to_library` and `make_local_copy` (node
-    `bench`). **Remove of a used Library module** (#8231, the maintainer's): its uses named, asked first **Make Local
+    `bench`). One that fails halfway (a full disk, a file that cannot be written) is taken back (#9367,
+    `core/take-back.js`): the project is as it was, the error says so ("Nothing was changed: what was done before the error
+    was taken back.") or names the files that could not be put back, and the command can be tried again; so with Move to ▸,
+    a module given to another place and Rename Module. **Remove of a used Library module** (#8231, the maintainer's): its uses named, asked first **Make Local
     Copies** (Make Local Copy at each place that uses it: each device listing it or whose top it is, the bench for its
     chips) or **Remove** (its uses on the bench removed with it, its instances in modules then shown missing), or Cancel;
     then the question of its files (kept or deleted); the MCP's `remove_from_project` and `delete_file` `in_use` (`copy`,

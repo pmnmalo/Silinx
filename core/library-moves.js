@@ -5,7 +5,7 @@
 // names are the project's, one each), its instances there renamed with it, its listing dropped (Simulink's Break Link).
 // A drawing's link to its HDL file follows, as Rename's (core/rename-module.js), its symbol too. The MCP's move_to_library and
 // make_local_copy and the Design pane's commands run these, on the store `P` (server/projects.js's, or the page's,
-// web/js/page-store.js): one command, one Undo in the interface. Isomorphic module (browser + Node).
+// web/js/page-store.js): one command, one Undo in the interface; one that fails halfway is taken back (core/take-back.js, #9367). Isomorphic module (browser + Node).
 import { projectModules, renameModule } from './rename-module.js';
 import { duplicateSource } from './duplicate-source.js';
 import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
@@ -21,6 +21,7 @@ import { storeRefusal } from './source-guard.js';
 import { compile } from './compile.js';
 import { instanceTree } from './module-uses.js';
 import { placeOfFile, placeText, devicesOf } from './module-places.js';
+import { allOrNothing } from './take-back.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
@@ -100,7 +101,8 @@ async function moveOne(P, name, module) {
  * one of the Library's already, a file of its name in lib/ already. Returns { module, moved: [[from, to]], listed (the
  * device, or null), submodules (those moved), message }.
  */
-export async function moveToLibrary(P, name, module, { submodules } = {}) {
+export const moveToLibrary = (P, name, module, opts) => allOrNothing(P, name, (p) => toLibrary(p, name, module, opts));
+async function toLibrary(P, name, module, { submodules } = {}) {
   const { module: mod, hdl, drawing } = await moduleFiles(P, name, module);
   const own = drawing || hdl;
   const subs = own && !inLibrary(own) && submodules !== false && submodules !== undefined ? await placeSubmodules(P, name, mod, own) : [];
@@ -124,7 +126,8 @@ export const submodulesQuestion = (mod, subs, own) => `${mod} instantiates ${sub
  * <module>_bench in the root's src/, its instances in the bench's own files renamed, the bench's chips of it retargeted to
  * the copy. Refused: no such module, not a Library module, no such device, the copy's name taken. Returns { module (the copy's), files (written), changed (its instances' files), message }.
  */
-export async function makeLocalCopy(P, name, module, node) {
+export const makeLocalCopy = (P, name, module, node) => allOrNothing(P, name, (p) => localCopy(p, name, module, node));
+async function localCopy(P, name, module, node) {
   const { tree, module: mod, hdl, drawing } = await moduleFiles(P, name, module);
   const src = drawing || hdl;
   if (!src) throw fail(`no module '${module}' in the project`);
@@ -190,7 +193,8 @@ export async function makeLocalCopy(P, name, module, node) {
  * leaves the project with no use on the bench. `single` as core/module-remove.js benchUses's. Returns { places, lines }
  * (each copy's message).
  */
-export async function localCopies(P, name, file, { single = null } = {}) {
+export const localCopies = (P, name, file, opts) => allOrNothing(P, name, (p) => copies(p, name, file, opts));
+async function copies(P, name, file, { single = null } = {}) {
   const { libraryModuleOf, benchUses } = await import('./module-remove.js');
   const mod = libraryModuleOf(file);
   let m = null;

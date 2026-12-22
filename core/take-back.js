@@ -1,0 +1,72 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A command of several writes, all of them or none (#9367): one that fails halfway (a full disk, a file that is not
+// writable, the server gone) has what it did taken back, the last step first, so that the project is as it was and the
+// command can be tried again. Its writes go through the store it is given, `P` (server/projects.js's, or the page's,
+// web/js/page-store.js) with each file as it was kept in memory; a file moved is moved back, never written again, and one
+// that is not UTF-8 is put back byte for byte (core/file-bytes.js). A command inside another's is part of it. The moves of
+// modules (core/library-moves.js, core/module-moves.js) and Rename Module (core/rename-module.js) run so. Isomorphic.
+import { bytesBeside } from './file-bytes.js';
+
+const COMMAND = Symbol('command');   // (on the store of a command: what runs inside it is the command's)
+const NOTHING = 'Nothing was changed: what was done before the error was taken back.';
+const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x));
+const settingsOf = async (P, name) => { const { fileTree, ...pj } = await P.readProject(name); return structuredClone(pj); };
+const same = (a, b) => a === b || (typeof a === 'object' && typeof b === 'object' && a !== null && b !== null && a.length === b.length && a.every((x, i) => x === b[i]));
+
+/** `fn(store)` run on the project `name` of the store `P`: its result; when it throws after a write, its error once what it
+ *  did is taken back, its message saying so (or which files could not be, to be put right by hand). */
+export async function allOrNothing(P, name, fn) {
+  if (P[COMMAND]) return fn(P);
+  const steps = [];   // { path, was (its text or its bytes, null: no file) } | { from, to }
+  let settings = null;
+  // (a file that is there and cannot be read: an error before anything is written over it)
+  const now = async path => {
+    if (!(await P.fileTree(name)).includes(path)) return null;
+    const text = await P.readFile(name, path);
+    return bytesBeside(text, await P.readFileBytes?.(name, path).catch(() => null)) ?? text;
+  };
+  const begin = async () => { settings ??= await settingsOf(P, name); };
+  const writes = op => async (n, path, ...rest) => {
+    await begin();
+    steps.push({ path, was: await now(path) });
+    return P[op](n, path, ...rest);
+  };
+  const store = {
+    ...P, [COMMAND]: true,
+    writeFile: writes('writeFile'), deleteFile: writes('deleteFile'),
+    renameFile: async (n, from, to, ...rest) => {
+      await begin();
+      steps.push({ from, to });
+      return P.renameFile(n, from, to, ...rest);
+    },
+    updateProject: async (n, change) => { await begin(); return P.updateProject(n, change); },
+  };
+  try { return await fn(store); } catch (e) {
+    if (!settings) throw e;   // (refused before it wrote)
+    const left = [];
+    const undo = async (what, step) => { try { return await step(); } catch (x) { left.push(`${what} (${x.message})`); return true; } };
+    let did = false;
+    for (const s of steps.reverse()) {
+      if (s.from) did = await undo(`${s.to} → ${s.from}`, async () => {
+        const tree = await P.fileTree(name);
+        if (!tree.includes(s.to) || tree.includes(s.from)) return false;   // (the move that failed)
+        await P.renameFile(name, s.to, s.from, { checkName: false });
+        return true;
+      }) || did;
+      else did = await undo(s.path, async () => {
+        if (same(await now(s.path), s.was)) return false;
+        await (s.was === null ? P.deleteFile(name, s.path) : P.writeFile(name, s.path, s.was));
+        return true;
+      }) || did;
+    }
+    // (its settings last: the files put back have changed its list of files)
+    did = await undo('silinx.json', async () => {
+      if (canon(await settingsOf(P, name)) === canon(settings)) return false;
+      await P.updateProject(name, () => structuredClone(settings));
+      return true;
+    }) || did;
+    if (left.length) e.message += `\nWhat was done before the error could not all be taken back: ${left.join(', ')}.`;
+    else if (did) e.message += `\n${NOTHING}`;
+    throw e;
+  }
+}

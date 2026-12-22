@@ -5,8 +5,8 @@
 // schematics' symbols of it and the drawing it is generated from (its name; the drawing, named after it, renamed
 // with it), its symbol file (<module>.sym.json, #3829: renamed with it, beside its file), its constraints files (each
 // device's <folder>/constraints/<module>.<ext>, #8302), the project's top and test bench, its stimuli; optionally its file (the drawings' links follow), and the
-// drawings changed make their HDL again (core/drawing-sync.js). The files are moved all or nothing. Isomorphic module
-// (browser + Node).
+// drawings changed make their HDL again (core/drawing-sync.js). All or nothing: a rename that fails
+// halfway is taken back (core/take-back.js, #9367). Isomorphic module (browser + Node).
 import { compile } from './compile.js';
 import { projectModulesOf } from './circuit-modules.js';
 import { renameModuleInSource, renameModuleInSchematic, renameModuleInCircuit } from './rename.js';
@@ -17,6 +17,7 @@ import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
 import { takenMessage } from './bench-layout.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
 import { moduleConstraintsFiles } from './top-constraints.js';
+import { allOrNothing } from './take-back.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 const extOf = p => (VIEW.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
@@ -45,7 +46,8 @@ export const followingFile = (file, oldName, newName) => (eq(baseOf(file), oldNa
  * the checks passed, before a file moves (the interface closes their editors, #4731). Errors: Error with `rename: true`
  * (the dialog's messages). Returns { module: newName, file, changed: [paths written], moved: [[from, to]], message, hdl }.
  */
-export async function renameModule(P, name, oldName, newName, { to = null, before = null } = {}) {
+export const renameModule = (P, name, oldName, newName, opts) => allOrNothing(P, name, p => rename(p, name, oldName, newName, opts));
+async function rename(P, name, oldName, newName, { to = null, before = null } = {}) {
   const fail = message => Object.assign(new Error(message), { rename: true });
   const mods = await projectModules(P, name);
   const mod = mods.find(m => eq(m.name, oldName) && m.kind !== 'package');
@@ -120,16 +122,9 @@ export async function renameModule(P, name, oldName, newName, { to = null, befor
   }
   for (const [a, b] of moved) if (a !== b && tree.some(f => eq(f, b)) && !eq(a, b)) throw fail(`${b} already exists.`);
   if (before) await before({ changed: [...changed.keys()], moved: [...moved] });
-  // 1. the files moved, all or nothing (a failure undoes the moves already done)
-  const done = [];
-  try {
-    for (const [a, b] of moved) { await P.renameFile(name, a, b); done.push([a, b]); }
-  } catch (e) {
-    // (back to its name, #2973; a move that could not be undone said, never "Nothing was changed", #4760)
-    const left = [];
-    for (const [a, b] of done.reverse()) await P.renameFile(name, b, a, { checkName: false }).catch(x => left.push(`${b} (${x.message})`));
-    const what = `could not rename ${[...moved].map(([a, b]) => `${a} → ${b}`).join(', ')}: ${e.message}`;
-    throw fail(left.length ? `${what}. Moving the files back failed too: ${left.join(', ')} kept ${left.length > 1 ? 'their' : 'its'} new name; rename ${left.length > 1 ? 'them' : 'it'} back by hand.` : `${what}. Nothing was changed.`);
+  // 1. the files moved (a failure here or later: what was done taken back, and said, core/take-back.js, #2973, #4760)
+  try { for (const [a, b] of moved) await P.renameFile(name, a, b); } catch (e) {
+    throw fail(`could not rename ${[...moved].map(([a, b]) => `${a} → ${b}`).join(', ')}: ${e.message}`);
   }
   // 2. the updated contents, at their new paths
   for (const [p, text] of changed) await P.writeFile(name, moved.get(p) || p, text);
