@@ -617,6 +617,12 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   S3's on the DevKitC's shield wired to 22 of its GPIOs (blinky-esp32s3 …), the C3's on a smaller shield (blinky-esp32c3
   …): its header has 11 GPIOs free of its UART0's REPL, so its LEDs and its LCD are on two 74HC595s in a chain (SER,
   SRCLK, RCLK), its buttons and switches on the other eight. Each board offers its own examples (`examplesFit`).
+- **The ESP32-C3's programs in C** (#9232) are not offered yet: its device runs MicroPython only. Their emulator's core
+  is `packages/silinx-riscv` (MIT), which no board uses yet: RV32IMC as Espressif's Technical Reference Manual gives the
+  ESP32-C3's core (its CSRs, its traps, its vectored interrupts), and the standard's RV32IMAC. The cycles of its jumps
+  and divisions are assumed (the manual gives none), a misaligned access is done, and the memory protection and the
+  triggers are registers with no effect, said in the run's messages. It has none of the chip's peripherals yet. The ESP32
+  and the ESP32-S3 (Xtensa) stay in MicroPython.
 
 ### The Raspberry Pi Pico 2
 
