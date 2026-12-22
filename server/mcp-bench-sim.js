@@ -22,6 +22,7 @@ const CIRCUIT = /\.circ\.json$/i;
 import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/bench-alone.js';
 import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/bench-stimulus.js';
 import { debugRun, memoryText } from './mcp-bench-debug.js';
+import { setTriggers } from '../core/bench-trigger.js';
 import { nsText } from '../core/bench-expect.js';
 import { MODEL_NAMES, emulateModelsOf, nodeModelFile, nodeReportsPath } from '../core/bench-models.js';
 import { compile, elaborate } from '../core/compile.js';
@@ -247,6 +248,9 @@ async function engineGenerics(sys, designs, engines, run, said, timing = {}) {
   return generics;
 }
 
+// a trigger's stop as the data has it (#5497): the trigger, what it saw, its time
+const triggerStop = s => ({ trigger: s.trigger, saw: s.saw, time: nsText(s.t / 1e3) });
+
 // the System built, run and said
 async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null, looks = {}, scopes = null, fpgaScopes: fsc = {}, fpgaIds = [] }) {
   let steps = [];   // (a step after the run's end: not reached)
@@ -259,6 +263,8 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   }
   // (a run that ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651)
   recordNodes(ready.sim, sys);
+  // (its triggers, #5497: a Simulate run's, as its breakpoints; a Try it's none)
+  if (!controls) setTriggers(ready, set?.triggers);
   // (its oscilloscopes' views, #8799: those of the circuits run)
   const views = !emu ? {} : scopeViews(scopes, [...emu.boards.flatMap(b => engineOf(ready.sim.nodes.get(b.id))?.rec?.scopes.map(x => x.id) ?? []), ...fpgaIds]);
   startFpgaScopes(ready.sim, fsc);   // (each FPGA's oscilloscope recorded from the start, #5383)
@@ -286,7 +292,7 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   await P.writeFile(name, vcd, systemVcd(ready.sim, { name: sys.name, frames: wireFrames(ready.wires) }));
   const bytes = t => t.bytes.map(b => ({ t: b.t, byte: b.byte, ...(b.error ? { error: b.error } : {}) }));
   return { text: [...said, ...rep.lines, ...(shown ? boardLines(shown, emu.boards) : []), ...Object.entries(watched).map(([id, w]) => `${id}'s Watch: ${Object.entries(w).map(([k, v]) => `${k} = ${v}`).join('; ')}.`), ...scoped.lines, `The waves: ${vcd}.`].join('\n'), isError: false,
-    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), ...(Object.keys(watched).length ? { watch: watched } : {}), ...(scoped.lines.length ? { scope: scoped.data } : {}), ...(rep.starting.length ? { starting: rep.starting.map(({ text, ...x }) => x) } : {}), warnings: [...said.filter(l => /^WARNING/.test(l)), ...rep.warnings], errors: rep.errors, ...(stopped ? { stopped: { node: stopped.node, file: stopped.file ?? null, line: stopped.line ?? null, time: nsText(stopped.t / 1e3), pc: stopped.pc, ...(rep.debug ? { stack: rep.debug.stack, memory: memoryText(rep.debug.memory), ...(rep.debug.vars ? { vars: rep.debug.vars } : {}) } : {}) } } : {}), ...(dbg.stops.length > 1 ? { stops: dbg.stops.map(s => ({ node: s.node, file: s.file ?? null, line: s.line ?? null, time: nsText(s.t / 1e3), stack: s.stack })) } : {}), ...(Object.keys(rep.registers).length ? { registers: rep.registers } : {}), ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}), ...(emu?.fpga?.length ? { notes: emu.fpga } : {}) },
+    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), ...(Object.keys(watched).length ? { watch: watched } : {}), ...(scoped.lines.length ? { scope: scoped.data } : {}), ...(rep.starting.length ? { starting: rep.starting.map(({ text, ...x }) => x) } : {}), warnings: [...said.filter(l => /^WARNING/.test(l)), ...rep.warnings], errors: rep.errors, ...(stopped?.trigger ? { stopped: triggerStop(stopped) } : stopped ? { stopped: { node: stopped.node, file: stopped.file ?? null, line: stopped.line ?? null, time: nsText(stopped.t / 1e3), pc: stopped.pc, ...(rep.debug ? { stack: rep.debug.stack, memory: memoryText(rep.debug.memory), ...(rep.debug.vars ? { vars: rep.debug.vars } : {}) } : {}) } } : {}), ...(dbg.stops.length > 1 ? { stops: dbg.stops.map(s => (s.trigger ? triggerStop(s) : { node: s.node, file: s.file ?? null, line: s.line ?? null, time: nsText(s.t / 1e3), stack: s.stack })) } : {}), ...(Object.keys(rep.registers).length ? { registers: rep.registers } : {}), ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}), ...(emu?.fpga?.length ? { notes: emu.fpga } : {}) },
     untrusted: 'the bench\'s names and the bytes its devices sent' };
 }
 

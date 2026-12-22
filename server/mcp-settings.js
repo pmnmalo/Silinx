@@ -5,6 +5,7 @@
 // set them: the same checks of a new device (web/js/device-change.js), the constraints file of its format
 // (web/js/constraints-format.js), Update Constraints from the new board's pins, the drawings' HDL made again in
 // their language (server/drawing-sync.js).
+import { triggerText } from '../core/bench-trigger.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
@@ -71,18 +72,18 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   if (next.error) throw toolError(`try_nodes: ${next.error}`);
   if (simulation !== undefined) {
     const s = simulation && typeof simulation === 'object' && !Array.isArray(simulation) ? simulation : null;
-    const bad = s ? Object.keys(s).filter(k => !['nodes', 'ms', 'stimulus', 'breakpoints'].includes(k)) : ['?'];
-    if (bad.length) throw toolError('simulation: { nodes, ms, stimulus, breakpoints }');
-    next = withSimulateSettings(next, r.system, { ...('nodes' in s ? { nodes: s.nodes ?? null } : {}), ...('ms' in s ? { ms: s.ms } : {}), ...('stimulus' in s ? { stimulus: s.stimulus } : {}), ...('breakpoints' in s ? { breakpoints: s.breakpoints } : {}) }, files);
+    const bad = s ? Object.keys(s).filter(k => !['nodes', 'ms', 'stimulus', 'breakpoints', 'triggers'].includes(k)) : ['?'];
+    if (bad.length) throw toolError('simulation: { nodes, ms, stimulus, breakpoints, triggers }');
+    next = withSimulateSettings(next, r.system, { ...('nodes' in s ? { nodes: s.nodes ?? null } : {}), ...('ms' in s ? { ms: s.ms } : {}), ...('stimulus' in s ? { stimulus: s.stimulus } : {}), ...('breakpoints' in s ? { breakpoints: s.breakpoints } : {}), ...('triggers' in s ? { triggers: s.triggers } : {}) }, files);
     if (next.error) throw toolError(`simulation: ${next.error}`);
   }
   await P.updateProject(name, () => next);
   // (what was given said)
   const on = emulateNodesOf(next, r.system), mods = emulateModelsOf(next, r.system), sim = simulateSettingsOf(next, r.system), said = [];
   if (nodes !== undefined) said.push(`The bench's Try it runs ${on ? on.join(', ') : 'every node'}${Object.entries(mods).map(([id, m]) => `, ${id} on its ${MODEL_NAMES[m]} model`).join('')}`);
-  if (simulation !== undefined) said.push(`Simulate Bench runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}`);
+  if (simulation !== undefined) said.push(`Simulate Bench runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}${sim.triggers.length ? `, its triggers ${sim.triggers.map(triggerText).join('; ')}` : ''}`);
   return { text: `${name}: ${said.join('; ')}.`, data: { project: name, ...(nodes !== undefined ? { tryNodes: on ?? runnableNodes(r.system), tryModels: mods } : {}),
-    ...(simulation !== undefined ? { simulation: { nodes: sim.nodes ?? runnableNodes(r.system), ms: sim.ms, stimulus: sim.stimulus, ...(sim.breakpoints.length ? { breakpoints: sim.breakpoints } : {}) } } : {}) } };
+    ...(simulation !== undefined ? { simulation: { nodes: sim.nodes ?? runnableNodes(r.system), ms: sim.ms, stimulus: sim.stimulus, ...(sim.breakpoints.length ? { breakpoints: sim.breakpoints } : {}), ...(sim.triggers.length ? { triggers: sim.triggers } : {}) } } : {}) } };
 }
 
 // a project's breakpoints on its HDL lines (#6650: Simulate stops there, as the editor's margin sets them), in its
@@ -363,7 +364,8 @@ export const SETTINGS_TOOLS = [
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
       try_nodes: { type: ['array', 'null'], items: { type: 'string' }, description: 'Try it Properties\': the devices the bench\'s Try it runs (id@model; null: all; [] refused, as the dialog refuses none ticked).' },
       emulator: { type: 'object', description: 'Try it\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, vdiv2, on1, on2, pos1, pos2, source, level, edge, mode } }.' },
-      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all; [] refused), ms, stimulus, breakpoints: [{ file, line }] }; another project\'s Simulate { breakpoints, seed (null: none), plusargs (\'+UVM_TESTNAME=t +X\'; null: none) }.' },
+      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes (null: all; [] refused), ms, stimulus, breakpoints: [{ file, line }], triggers }; another project\'s Simulate { breakpoints, seed (null: none), plusargs (\'+UVM_TESTNAME=t +X\'; null: none) }.',
+        properties: { triggers: { type: 'array', items: { type: 'object' }, description: 'What stops Simulate Bench: { kind: edge, on: uno.D13 or a wire, edge: rising | falling | any }, { kind: uart, on: cable or wire, byte }, { kind: spi, on, mosi, miso }, { kind: i2c, on, addr, dir: read | write, byte }; bytes 0-255, left out: any.' } } },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, try_nodes: nodes, simulation, emulator }) {

@@ -3741,8 +3741,22 @@ The bench's Try it:
   that window's end. When it goes on, the stopped processor runs to that time first, before anything is delivered to it
   or another device goes on (#9617), so the resumed run is the run with no stop, with several devices on the bench too:
   every pin's, cable's, variable's and register's changes at the same times. Two processors that stop in one window each
-  have their stop, in time order, the second's as soon as the first has caught up. The MCP: `set_process_properties`' `simulation:
+  have their stop, in time order, the second's as soon as the first has caught up. A run that stops calls each engine's
+  `hold()`, where it has one: a device that keeps a wall clock does not count the stop as lag. The MCP: `set_process_properties`' `simulation:
   { breakpoints }`; `simulate` stops at the first reached (`stopped: { device, file, line, time, pc }`, its registers). A Try it run has none.
+- **Triggers** (#5497, `core/bench-trigger.js`): a condition on the bench's signals that stops a Simulate run as a
+  breakpoint does, kept in the Simulation Properties (`system.simulate.triggers`), each `{ kind, on, … }`: `edge`, a
+  device's pin (`uno.D13`, its level on the board as its wave has it) or a cable's wire (`serial_uno`), `edge` `rising`,
+  `falling` or `any` (an unknown level is no edge); `uart`, a UART cable (both ways) or one of its wires, `byte` (none:
+  any); `spi`, an SPI cable, a transfer's `mosi` and `miso` bytes (none: any); `i2c`, an I²C cable, `addr`, `dir`
+  (`read` or `write`), `byte` (a data byte; none: the address stops it). Every match is a stop, at the end of the
+  scheduler's window it falls in: `Simulate Bench: stopped by the trigger serial_uno byte 0x48 'H', at 991.083 µs.`, the
+  time the match's own (an edge's; a UART byte's last stop bit's middle; an SPI byte's last sampling edge; an I²C byte's
+  ninth clock). The windows are those of a run with no trigger, so the resumed run is that run; no processor is
+  stopped with it, so the run goes on, with no step. A stop of a processor in the same window comes first, the
+  triggers' once it has caught up. A trigger on a signal the run does not have is left out, a warning: `trigger: no SPI
+  cable 'bus' in this run: left out`. The MCP: `set_process_properties`' `simulation: { triggers }`; `simulate` stops at the
+  first (`stopped: { trigger, saw, time }`), its `debug: ['continue']` goes on to the next (`stops`). A Try it run has none.
 - **The debugger** (#6609, #6541's phase 4a, `core/bench-debug.js`, after #6565's breakpoints): a stopped processor's
   steps in the view's bar, **Step Into** (to the next line's instruction, into a call), **Step Over** (to the next line
   in its routine or a caller: a call run through), **Step Out** (until its routine returns: the next line in a caller),

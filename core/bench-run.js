@@ -286,8 +286,8 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   for (const a of asserts) lines.push(`${a.ok ? '' : 'ERROR: '}${a.text}`);
   // (each processor's registers now, #6558: Simulate's when its run stops)
   const registers = Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)?.registers?.()]).filter(([, r]) => r));
-  // (the stopped processor's call stack and memory, #6609: the debugger's panels)
-  const debug = sim.stopped ? { node: sim.stopped.node, ...engineOf(sim.nodes.get(sim.stopped.node))?.debugState?.() } : null;
+  // (the stopped processor's call stack and memory, #6609: the debugger's panels; none at a trigger's stop, #5497)
+  const debug = sim.stopped?.node ? { node: sim.stopped.node, ...engineOf(sim.nodes.get(sim.stopped.node))?.debugState?.() } : null;
   return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), registers, ...(debug ? { debug } : {}), starting, warnings, errors, asserts, lines };
 }
 

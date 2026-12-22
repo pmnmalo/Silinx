@@ -4,6 +4,7 @@
 // and types what it receives, at the link's baud and frame), a GPIO input's held at 0 (the cut System's `held`, its ends:
 // core/bench-build.js sets their pins at 0), a GPIO output's, an SPI's and an I²C's left open; a circuit node
 // whose boards do not all run is not run. Each replacement is said, one warning a link. Isomorphic module.
+import { triggersRefusal, triggerOf } from './bench-trigger-list.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
@@ -132,14 +133,15 @@ export const runTimeRefusal = ms => (Number(ms) > 0 && Number(ms) <= SIMULATE_MS
 
 /** The project `pj`'s Simulation Properties (silinx.json's `system.simulate`, #5581's part 3) for `sys`: { nodes (the ids
  *  Simulate Bench runs, null: every node), ms (its run's time), stimulus (its stimulus file, or null), breakpoints (its
- *  processors' programs', [{ file, line }], #6565), seed (a test bench's run's: $random's and $urandom's, or null, #8695),
+ *  processors' programs', [{ file, line }], #6565), triggers (what stops it on a signal: core/bench-trigger-list.js, #5497), seed (a test bench's run's: $random's and $urandom's, or null, #8695),
  *  plusargs (its plusargs, as a simulator's command line takes them: '+UVM_TESTNAME=t +V', or '', #9118) }. */
 export function simulateSettingsOf(pj, sys) {
   const s = pj?.system?.simulate || {};
   const can = runnableNodes(sys);
   const ids = Array.isArray(s.nodes) ? can.filter(id => s.nodes.includes(id)) : null;
   return { nodes: ids && ids.length !== can.length ? ids : null, ms: Number.isFinite(s.ms) && s.ms > 0 ? s.ms : SIMULATE_MS, stimulus: s.stimulus || null,
-    breakpoints: Array.isArray(s.breakpoints) ? s.breakpoints.filter(okBreakpoint) : [], seed: okSeed(s.seed) ? s.seed : null,
+    breakpoints: Array.isArray(s.breakpoints) ? s.breakpoints.filter(okBreakpoint) : [],
+    triggers: Array.isArray(s.triggers) ? s.triggers.filter(x => !triggersRefusal([x])).map(triggerOf) : [], seed: okSeed(s.seed) ? s.seed : null,
     plusargs: typeof s.plusargs === 'string' && !plusargsRefusal(s.plusargs) ? s.plusargs : '' };
 }
 
@@ -158,7 +160,7 @@ const okSeed = v => Number.isInteger(v) && v >= 1 && v <= SEED_MAX;
 const okBreakpoint = b => typeof b?.file === 'string' && !!b.file && Number.isInteger(b.line) && b.line >= 1;
 
 /** Why the Simulation Properties `{ nodes, ms, stimulus }` cannot be (`files` the project's paths), or null. */
-function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, seed, plusargs }, files) {
+function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, triggers, seed, plusargs }, files) {
   if (seed != null && !okSeed(seed)) return `seed: a whole number from 1 to ${SEED_MAX} (none: the simulator's own)`;
   if (plusargs != null && plusargsRefusal(plusargs)) return plusargsRefusal(plusargs);
   if (nodes != null && !runnableNodes(sys).every(id => nodes.includes(id))) { const why = runRefusal(sys, nodes); if (why) return why; }
@@ -166,13 +168,14 @@ function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, seed, plusargs
   if (stimulus && !/\.stim\.json$/i.test(stimulus)) return `${stimulus}: a stimulus file is a .stim.json`;
   if (stimulus && files && !files.includes(stimulus)) return `${stimulus}: no such file in the project`;
   if (breakpoints != null && !(Array.isArray(breakpoints) && breakpoints.every(okBreakpoint))) return 'breakpoints: [{ file, line }], a line from 1';
+  if (triggers != null && triggersRefusal(triggers)) return triggersRefusal(triggers);
   const gone = files && breakpoints?.find(b => !files.includes(b.file));
   if (gone) return `${gone.file}: no such file in the project`;
   return null;
 }
 
-/** The project `pj` with the Simulation Properties `set` ({ nodes, ms, stimulus, breakpoints }: those given; nodes null
- *  or all, ms SIMULATE_MS, stimulus '' or null, breakpoints none: left out) for `sys` (`files` the project's paths), or
+/** The project `pj` with the Simulation Properties `set` ({ nodes, ms, stimulus, breakpoints, triggers }: those given; nodes
+ *  null or all, ms SIMULATE_MS, stimulus '' or null, breakpoints or triggers none: left out) for `sys` (`files` the project's paths), or
  *  { error }. */
 export function withSimulateSettings(pj, sys, set, files = null) {
   const error = simulateRefusal(sys, set, files);
@@ -185,6 +188,7 @@ export function withSimulateSettings(pj, sys, set, files = null) {
   if ('seed' in set) { if (set.seed == null) delete next.seed; else next.seed = set.seed; }
   if ('plusargs' in set) { const t = plusargList(set.plusargs).map(a => `+${a}`).join(' '); if (!t) delete next.plusargs; else next.plusargs = t; }
   if ('breakpoints' in set) { if (!set.breakpoints?.length) delete next.breakpoints; else next.breakpoints = set.breakpoints.map(b => ({ file: b.file, line: b.line })); }
+  if ('triggers' in set) { if (!set.triggers?.length) delete next.triggers; else next.triggers = set.triggers.map(triggerOf); }
   const system = Object.keys(next).length ? { ...rest, simulate: next } : rest;
   const out = { ...pj, system };
   if (!Object.keys(system).length) delete out.system;
