@@ -1582,7 +1582,7 @@ each its top's port its constraints place there, as a board's header pins are (`
 A Terminal on the bench shows its text's last lines on its screen (`drawNodePart`'s `live`); a click on it opens a line
 over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`benchFace.type`, the view's `send`), as the
 bench's Try it's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
-(`boardsNote`; on their device's Try it where benches of several devices are off).
+(`boardsNote`).
 
 **Try it a device from the bench** (#6651, #6541's "On the bench", `core/device-try.js`): a device's Try it is its row's
 menu's (`web/js/device-try.js`), the device run on its board on the bench's drawing (#7785, #8372); no process tree has a
@@ -2296,7 +2296,7 @@ including file's messages name the including file.
   warning "std::randomize() failed at T: …"; its stream is the simulation's, one per call site.
   Errors: a random property of another type, a `randc` too wide, an unknown name, an operator the
   engine has not (`**`, a bit select with a random index…), a `dist` inside `if` or `->`, `solve … before` of a name
-  that is not a random property, two blocks of one name in a class, `foreach`, `unique` and `disable soft` in a
+  that is not a random property, two blocks of one name in a class, `unique` and `disable soft` in a
   constraint (each one error, the block read on), a `soft` constraint inside `if` or `->`, `randomize()` as a statement,
   `randomize(v, …)`, `with { … }` after another method, `srandom` in an expression, `rand_mode` of a property that is
   not random and `constraint_mode` of a block the class has not, `rand_mode()` / `constraint_mode()` as a value of the
@@ -3098,7 +3098,7 @@ A Zynq board's processing system (#4686: an FPGA device of the bench on the Zybo
 has its program compiled by **Compile PS Program** (#4687: the MCP's `run_process` `ps`, with the device's id on a
 bench of several devices and none for a lone Zynq; `server/zynq-ps-compile.js`, `core/zynq-ps-compile.js`). In the interface it is a
 process of the Design pane's PS row, of a Zynq device's row and of its `ps/` files (`web/js/zynq-ps-ui.js`),
-its run in the console; the browser edition says a server is needed. The compiler is
+its run in the console. The browser edition compiles it too, with clang (below). The local server's compiler is
 [the Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)'s `arm-none-eabi-gcc`, installed by
 the user (Silinx installs nothing): config.json's `paths['arm-none-eabi-gcc']`, the PATH, Homebrew's folders, or Arm's macOS
 installer's `/Applications/ArmGNUToolchain/<version>/arm-none-eabi/bin`. Or, as XC16's (#5482), the Docker image
@@ -3578,7 +3578,7 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   Syntax, its pins (I/O Pin Planning offered when none are set), constraints made for another board regenerated, its
   model made, the processors' firmware built; then it runs, and runs again when a design or its pins change, its
   settings kept (a netlist model's run says it is the one before instead).
-- **Try it Properties…** (the bench's row's menu and the Processes): which devices run, each FPGA's model, engine and
+- **Try it Properties…** (the bench's row's menu): which devices run, each FPGA's model, engine and
   rate. They are kept under silinx.json's `system.emulate.nodes` and `system.emulate.models` (the keys keep their names:
   no format change, a project of before read as it is); the MCP's `set_process_properties` sets them by `try_nodes` (no
   `emulate_nodes`; `null` every device, `[]` refused as the dialog refuses none ticked, #8617). No keyboard shortcut runs Try it.
@@ -4211,7 +4211,7 @@ the report and cost no points, unless the test says `"warnings": false`. The for
 | ESP32 (real firmware) | — | yes, if the user installs it | Espressif's QEMU (GPL-2.0) |
 | Compiling C / Arduino | yes, Silinx's avr-gcc in WebAssembly (#5934) | yes, the same, or arduino-cli when config.json names it (#5503) | avr-gcc / arduino-cli (GPL); ESP-IDF (Apache-2.0, binary Wi-Fi libraries), arduino-esp32 (LGPL-2.1) |
 | The bench's Try it, the waves | yes | yes | — |
-| Programming over Web Serial | Chrome, Edge, Firefox | yes | esptool-js (Apache-2.0) |
+| Programming over Web Serial | Chrome, Edge | yes | — |
 
 ## The MCP server
 
@@ -4228,11 +4228,6 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `run_process` `build`, `check_drawing`'s `plan` | the bench's build plan, its devices not up to date built (#5489) |
 | `check_drawing` with `boards` | the connected boards matched to the devices by USB id, as Connected Boards (#5489) |
 | `program_board` with `device` | programs a device's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
-
-Later:
-
-| Tool | What it does |
-|---|---|
 | `try_it` | runs the bench, pressing, setting and reading each device (its `controls`); a device named by its label, as the bench shows it, or by its part's id on the bench (`F1`, #9166) |
 
 A tool that sets a device simulated or real waits for hardware in the loop (planned, not built).

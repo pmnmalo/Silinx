@@ -46,7 +46,7 @@ Desktop, Claude Code, any client of the Model Context Protocol) over stdin / std
 module and the test bench, as *Set as Top Module*; a microcontroller's program file, its device's program; the constraints from the board's pins, as *Update
 Constraints*; `unset_top`, as *Unset as Top Module*), `list_projects` and `project_info` (each project's devices on its bench by their names, their folders', `uno, fpga`), `read_file` (20,000 characters at a time, `start` the next part's), `write_file` (a drawing's HDL file made again from it, as its editor does; a file already there only as the assistant last read or wrote it, whole: one you
 saved since, or one it never read to its end, is left as it is, and the assistant told to read it again),
-`list_devices` (the boards and devices), `set_design_properties` (the board, the device, the synthesis tool, the Preferred Language (`vhdl-93`, `vhdl-2008` or `verilog`), as
+`list_devices` (the boards and devices), `set_design_properties` (the board, the device, the synthesis tool, the Preferred Language (`vhdl-93`, `vhdl-2008`, `verilog` or `systemverilog`), as
 *Design Properties*), `set_source_properties` (a drawing's language), `new_source` (every type of *Add Source*'s *New Source*: a module with its ports, a test
 bench, a package, a .mem, a C / C++ function, an empty drawing, a microcontroller's sketch, C, C++, assembly or Python file; the
 device's types only, a device of the bench by `node`), `clock_manager` and `block_memory` (the Clocking Wizard's DCM / PLL, the

@@ -417,7 +417,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   toolchain's routing, or from ISE's `xdl`): sites coloured by module, LUT equations and flip-flops of each site, I/O pads, nets
   and their routing, the clock network; selecting a module in the Design hierarchy shows it on
   the chip and the other way round.
-- **Try it on the board** (the device's row's, its Processes' or the toolbar's): the design runs on a drawing of the real kit
+- **Try it on the board** (the device's row's menu's or the toolbar's): the design runs on a drawing of the real kit
   (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Cmod A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
   iCEBreaker, the ULX3S, the Tang Nano 9K, the Tang Primer 20K and 25K, the GateMate evaluation board, Terasic's boards…; a generic panel for the other boards),
   wired by the constraints (UCF, XDC, PCF, LPF or CST): click the slide switches, press the buttons, watch the LEDs and the
@@ -515,8 +515,8 @@ Syntax, say its problems), and shares it with the project. A link opens a lab be
 ## A design in a link (for lecture slides)
 
 A link opens Silinx on a design, straight in Try it or the simulation, with no project to create
-or import: **Share Project…** (the project's right-click menu in the Design pane, the Start page, the ISE
-style's File menu) makes it, **A copy** chosen in its window, the view and the module (or a test bench) chosen there, the link made by *Generate* and hidden until *Show* (*Copy* copies it all the same, *Show QR
+or import: **Share Project…** (the project's right-click menu in the Design pane, the Start page)
+makes it, **A copy** chosen in its window, the view and the module (or a test bench) chosen there, the link made by *Generate* and hidden until *Show* (*Copy* copies it all the same, *Show QR
 Code* shows its QR code, as large as the window) (its other way, **Live**, shares the project as you work: your name on
 the window, *Start Sharing*, then two links in the same window, each made by its own *Generate* and hidden with its
 *Copy*, *Show* and *Show QR Code*: the viewers' (`#view=…`), who follow it read only, and what you
