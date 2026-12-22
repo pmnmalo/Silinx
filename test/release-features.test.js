@@ -1,12 +1,10 @@
 // A release carries every feature (#9159, the maintainer's decision: "Silinx always supports everything that exists"): no
-// build's channel, no switch holding a feature back in a release (#5202's, removed). A build that is a release (the release's tag checked out, as its CI and the release workflow run it)
+// build's channel, no switch holding a feature back in a release (#5202's, removed; none left in the code: test/release-switches.test.js). A build that is a release (the release's tag checked out, as its CI and the release workflow run it)
 // offers what the development build does: the processor boards and their examples, the Multi-device start and the bench
 // examples, a second device and the instruments on the bench, the bench checked and tried.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { scratchEnv, startApp } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { createRefusal, startRefusal, SYSTEM_EXAMPLES } from '../core/project-start.js';
@@ -16,7 +14,6 @@ import { addPart } from '../core/circuit-edit.js';
 import { partRefusal } from '../core/mode-parts.js';
 import { newCircuit } from '../core/circuit.js';
 
-const ROOT = path.join(import.meta.dirname, '..');
 const ALL = [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...SIM_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES];
 let tmp, app;
 // (a release's environment: its tag's ref, as the release workflow's; no SILINX_CHANNEL read any more)
@@ -32,13 +29,6 @@ async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
-
-test('#9159 no build\'s channel nor release switch left in the code: core/build-channel.js, SYSTEMS_IN_RELEASE, systemsOn, SILINX_CHANNEL', () => {
-  for (const f of ['core/build-channel.js', 'server/build-channel.js', 'web/build-channel.js']) assert.equal(fs.existsSync(path.join(ROOT, f)), false, f);
-  const files = execFileSync('git', ['ls-files', 'core', 'web', 'server', 'scripts', 'bin'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => /\.(m?js|html)$/.test(f));
-  const found = files.filter((f) => fs.existsSync(path.join(ROOT, f)) && /SYSTEMS_IN_RELEASE|systemsOn|SILINX_CHANNEL|buildChannel|build-channel\.js/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-  assert.deepEqual(found, []);
-});
 
 test('#9159 the core in a release: every start and example, the boards and the instruments listed and placed, a second device', () => {
   assert.deepEqual(['circuit', 'single', 'multi'].map(startRefusal), [null, null, null]);
