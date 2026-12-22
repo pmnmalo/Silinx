@@ -14,6 +14,7 @@
 // the nets it adds at an I/O buffer with a suffix ($SB_IO_IN, $TRELLIS_IO_OUT…), and a cell it packs after one of the
 // cells it holds (an iCE40's logic cell: the LUT's name, then _LC).
 import { cellSources } from './fpga/timing-paths.js';
+import { seedsLine } from './nextpnr-seeds.js';
 
 const r3 = x => +x.toFixed(3);
 const ns = mhz => 1000 / mhz;
@@ -195,13 +196,13 @@ export function mountNextpnrTiming(ctx, { tool, clockName }) {
     const timing = nextpnrTiming(saved.clocks);
     const paths = nextpnrPaths(saved, { clockName, fmax: saved.clocks, netlist, synText: io.read(`open/${synTop}_syn.v`) || '', top: synTop });
     report.timing = timing;
-    report.files.timing = io.write('open/timing.txt', nextpnrTimingText({ top, part: spec.part || spec.device, tool, timing, paths }));
+    report.files.timing = io.write('open/timing.txt', nextpnrTimingText({ top, part: spec.part || spec.device, tool, timing, paths, seeds: saved.seeds }));
     report.files.paths = io.write('open/paths.json', JSON.stringify(paths));
     return timing;
   };
   return {
-    record(r, clocks) {
-      saved = { ...r, clocks };
+    record(r, clocks, seeds = null) {
+      saved = { ...r, clocks, ...(seeds && { seeds }) };
       io.write('open/nextpnr-report.json', `${JSON.stringify(saved, null, 2)}\n`);
       write();
     },
@@ -219,9 +220,9 @@ export function mountNextpnrTiming(ctx, { tool, clockName }) {
 
 const stageLine = s => `  ${s.kind.padEnd(12)} ${s.delay.toFixed(3).padStart(7)} ${s.arrival.toFixed(3).padStart(8)}  ${s.inst}.${s.pin}${s.site ? ` (${s.site})` : ''}${s.net ? `, net ${s.net}` : ''}${s.sources?.length ? `  <- ${s.sources.map(x => `${x.file}:${x.line}`).join(', ')}` : ''}`;
 
-/** The Static Timing Report of nextpnr's analysis (open/timing.txt): the clocks, then each critical path, stage by stage. */
-export function nextpnrTimingText({ top, part, tool, timing, paths }) {
-  const out = [`Static timing of ${top} on ${part} after Place & Route: ${tool}'s timing analysis (its report), the worst path of each clock.`, ''];
+/** The Static Timing Report of nextpnr's analysis (open/timing.txt): the seeds when several were tried (#9536), the clocks, then each critical path, stage by stage. */
+export function nextpnrTimingText({ top, part, tool, timing, paths, seeds = null }) {
+  const out = [`Static timing of ${top} on ${part} after Place & Route: ${tool}'s timing analysis (its report), the worst path of each clock.`, '', ...(seeds ? [seedsLine(seeds), ''] : [])];
   if (!timing.clocks.length) out.push('No clock: no path between two flip-flops to time.');
   for (const c of timing.clocks) {
     const k = timing.constraints.find(x => x.name === `clock ${c.clock}`);

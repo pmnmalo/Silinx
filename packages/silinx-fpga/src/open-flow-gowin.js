@@ -15,6 +15,7 @@ import { gowinChecks } from './gowin-checks.js';
 import { falseHolds, falseHoldsWarning } from './gowin-hold.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS } from './open-flow-steps.js';
+import { bestOfSeeds, netlistCells, speedSeeds } from './nextpnr-seeds.js';
 export { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS };
 
 // the synthesis's resources, from synth_gowin's cells
@@ -96,6 +97,27 @@ function mountGowin(ctx) {
     return io.nextpnr.gowin;
   };
 
+  // one placement and routing: { out, lines, clocks }
+  async function placeRoute(nextpnr, args, files) {
+    let out, lines = [];
+    try {
+      out = await nextpnr.run(args, files, l => lines.push(l));
+    } catch (e) {
+      // (a clock slower than its constraint, #2300, or nextpnr's false hold checks on a single-port block RAM's port B, #6847: placed
+      // and routed again, allowed to fail, its timing reported; not at once, which would change every routed design, the examples'
+      // references, by its setting)
+      const slow = lines.some(l => /^ERROR: Max frequency for clock .* \(FAIL at /.test(l));
+      if (!slow && !falseHolds(lines, netlistText(), top)) throw new StepError(`nextpnr-himbaechel-gowin failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
+      lines = [];
+      try {
+        out = await nextpnr.run([...args, '--timing-allow-fail'], files, l => lines.push(l));
+      } catch (e2) {
+        throw new StepError(`nextpnr-himbaechel-gowin failed: ${e2.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
+      }
+    }
+    return { out, lines, clocks: gowinFmax(JSON.parse(text(out['report.json'])), lines) };
+  }
+
   async function runPar() {
     const dev = gowinDevice(spec);
     if (!dev) throw new StepError(`${spec.device}-${spec.pkg}${spec.speed || ''}: not a Gowin device of nextpnr-himbaechel-gowin here (${Object.keys(GOWIN_DEVICES).join(', ')})`, [], '');
@@ -121,26 +143,15 @@ function mountGowin(ctx) {
     for (const w of asked.warnings) log(`WARNING:Place - ${w}`);
     const sdc = gowinClocks(netlistText(), top, dev.family, asked.clocks);
     const mhz = Math.max(0, ...asked.clocks.map(c => 1000 / c.period));
-    const args = ['--device', dev.device, '--vopt', `family=${dev.family}`, ...(dev.vopts || []).flatMap(v => ['--vopt', v]), '--vopt', 'cst=design.cst', '--json', 'netlist.json', '--write', 'routed.json',
-      '--report', 'report.json', '--seed', String(spec.seed || 1), ...(mhz ? ['--freq', String(+mhz.toFixed(6))] : []),
+    const args = seed => ['--device', dev.device, '--vopt', `family=${dev.family}`, ...(dev.vopts || []).flatMap(v => ['--vopt', v]), '--vopt', 'cst=design.cst', '--json', 'netlist.json', '--write', 'routed.json',
+      '--report', 'report.json', '--seed', String(seed), ...(mhz ? ['--freq', String(+mhz.toFixed(6))] : []),
       ...(sdc.sdc ? ['--sdc', 'design.sdc'] : [])];
     const nextpnr = tool(), files = { 'netlist.json': netlistText(), 'design.cst': CST.write(cst), ...(sdc.sdc && { 'design.sdc': sdc.sdc }) };
-    let out, lines = [];
-    try {
-      out = await nextpnr.run(args, files, l => lines.push(l));
-    } catch (e) {
-      // (a clock slower than its constraint, #2300, or nextpnr's false hold checks on a single-port block RAM's port B, #6847: placed
-      // and routed again, allowed to fail, its timing reported; not at once, which would change every routed design, the examples'
-      // references, by its setting)
-      const slow = lines.some(l => /^ERROR: Max frequency for clock .* \(FAIL at /.test(l));
-      if (!slow && !falseHolds(lines, netlistText(), top)) throw new StepError(`nextpnr-himbaechel-gowin failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
-      lines = [];
-      try {
-        out = await nextpnr.run([...args, '--timing-allow-fail'], files, l => lines.push(l));
-      } catch (e2) {
-        throw new StepError(`nextpnr-himbaechel-gowin failed: ${e2.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
-      }
-    }
+    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; else one)
+    const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({
+      first: spec.seed || 1, tries: speedSeeds(spec.synthGoal, netlistCells(netlistText(), top)), tool: 'nextpnr-himbaechel-gowin', top, log,
+      attempt: async n => placeRoute(nextpnr, args(n), files),
+    });
     // (the false hold checks in one warning, gowin-hold.js; with any other hold violation, every one as nextpnr warns it)
     const held = falseHolds(lines, netlistText(), top);
     for (const l of lines.filter(l => /^Warning:/.test(l) && !(held && /^Warning: Hold\/min time violation/.test(l)))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
@@ -151,10 +162,9 @@ function mountGowin(ctx) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-himbaechel-gowin):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const fmax = gowinFmax(r, lines);
     for (const f of fmax) log(`Clock ${f.clock}: ${f.achieved} MHz (${f.constraint == null ? 'no constraint' : `${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked`})`);
-    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: fmax.every(f => f.constraint == null || f.achieved >= f.constraint) };
-    timing.record(r, fmax);
+    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', ...(seeds && { seed, seeds }), fmax, constraintsMet: fmax.every(f => f.constraint == null || f.achieved >= f.constraint) };
+    timing.record(r, fmax, seeds);
     routed = text(out['routed.json']);
     // (nextpnr's routed design: the Post-Place & Route model's, #4362)
     ctx.setRouted?.(routed);

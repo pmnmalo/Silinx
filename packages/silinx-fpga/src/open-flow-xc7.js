@@ -19,6 +19,7 @@ import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
 import { constrainedNets, clockLine } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { XC7_STEPS } from './open-flow-steps.js';
+import { bestRun, logSeeds, seedsLine, seedsOfRuns } from './nextpnr-seeds.js';
 export { XC7_STEPS };
 
 /** What the timing of this back end is: nextpnr's estimate, not Vivado's (#3146). */
@@ -216,28 +217,11 @@ export function xc7Timing(report, clockPorts = []) {
   return { met: constraints.length ? !timingErrors : null, timingErrors, minPeriodNs: +(1000 / worst.achieved).toFixed(3), maxFreqMHz: worst.achieved, constraints, clocks, model: XC7_TIMING_MODEL };
 }
 
-/** The run kept of nextpnr's runs with several seeds (#3825): runs, [{ seed, fmax }] (fmax: the slowest clock's, null with no
- *  clock) or [{ seed, error }]: the best Fmax, a tie to the lowest seed; a failed run left out; null when all failed. */
-export function xc7BestRun(runs) {
-  const f = r => r.fmax ?? -Infinity;
-  return runs.filter(r => !r.error).reduce((b, r) => (!b || f(r) > f(b) || (f(r) === f(b) && r.seed < b.seed) ? r : b), null);
-}
-
-/** The seeds of the reports (report.par.seeds, nextpnr-report.json's): [{ seed, fmaxMHz, failed?, kept? }] of the runs (best:
- *  the one kept). */
-export const xc7SeedsOfRuns = (runs, best) => runs.map(r => ({ seed: r.seed, fmaxMHz: r.error ? null : r.fmax, ...(r.error && { failed: true }), ...(r === best && { kept: true }) }));
-
-/** The seeds' sentence of the timing report: the seed kept, the others' Fmax. */
-export function xc7SeedsLine(seeds) {
-  const kept = seeds.find(s => s.kept), mhz = s => (s.failed ? 'nextpnr failed' : s.fmaxMHz == null ? 'no clock timed' : `${s.fmaxMHz} MHz`);
-  return `Best of ${seeds.length} seeds (nextpnr's estimate of the slowest clock): seed ${kept.seed} kept (${mhz(kept)}); ${seeds.filter(s => !s.kept).map(s => `seed ${s.seed}: ${mhz(s)}`).join(', ')}.`;
-}
-
 /** The timing report's text (open/timing.txt). */
 export function xc7TimingText(timing, part, seeds = null) {
   const out = [`Timing of ${part} after Place & Route: ${XC7_TIMING_MODEL}.`,
     'nextpnr\'s xilinx timing is conservative: its delays are Vivado\'s, its placement less compact, and on the same netlist it reports 0.7-0.95 times the maximum frequency Vivado gives; Vivado may meet a constraint it misses.', '',
-    ...(seeds ? [xc7SeedsLine(seeds), ''] : [])];
+    ...(seeds ? [seedsLine(seeds), ''] : [])];
   if (!timing) return [...out, 'No clock constrained or timed: no create_clock in the XDC, and no path between flip-flops on a clock.', ''].join('\n');
   for (const c of timing.clocks) out.push(`Clock ${c.clock}: ${c.achieved} MHz (${(1000 / c.achieved).toFixed(3)} ns), ${c.constraint == null ? 'no constraint' : `constraint ${c.constraint} MHz: ${c.achieved >= c.constraint ? 'met' : 'NOT met'}`}`);
   out.push('', timing.met == null ? 'No clock constraint.' : timing.met ? 'All constraints met (nextpnr\'s estimate).' : `${timing.timingErrors} constraint(s) not met (nextpnr's estimate).`, '');
@@ -312,14 +296,12 @@ function mountXc7(ctx) {
       runs = [];
       for (const s of seeds) runs.push(await placeRoute(nextpnr.run, s, args, files, xdc.clocks));
     }
-    const best = xc7BestRun(runs);
+    const best = bestRun(runs);
     if (!best) throw new StepError(`nextpnr failed: ${runs[0].error.message}`, runs[0].lines.filter(l => /^ERROR:/.test(l)), '');
-    if (seeds.length > 1) {
-      for (const r of runs) log(`Seed ${r.seed}: ${r.error ? `nextpnr failed (${r.error.message})` : r.fmax == null ? 'no clock timed' : `${r.fmax} MHz (nextpnr's estimate)`}${r === best ? ', kept' : ''}.`);
-    }
+    if (seeds.length > 1) logSeeds(runs, best, log);
     const warnings = best.lines.filter(l => /^Warning:/.test(l));
     for (const l of warnings) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
-    nreport = { ...best.nreport, ...(seeds.length > 1 && { seeds: xc7SeedsOfRuns(runs, best) }) };
+    nreport = { ...best.nreport, ...(seeds.length > 1 && { seeds: seedsOfRuns(runs, best) }) };
     // (the BSCANs' chains: features nextpnr's FASM does not write)
     fasm = text(best.out['routed.fasm']) + xc7BscanFeatures(io.bitDb(), netlist.chains);
     report.files.routed = io.write('open/routed.fasm', fasm);

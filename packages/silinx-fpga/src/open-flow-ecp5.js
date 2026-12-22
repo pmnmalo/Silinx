@@ -7,6 +7,7 @@ import { LPF } from './lpf.js';
 import { portBits, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
+import { bestOfSeeds, netlistCells, speedSeeds } from './nextpnr-seeds.js';
 import { ECP5_PARTS, ECP5_STEPS } from './open-flow-steps.js';
 export { ECP5_PARTS, ECP5_STEPS };
 
@@ -51,16 +52,24 @@ function mountEcp5(ctx) {
     const pins = lpf?.assignments || {};
     const free = bits.map(b => b.name).filter(p => !pins[p]?.loc);
     for (const p of free) log(`WARNING:Place - the port ${p} has no pin (LOCATE in the LPF): nextpnr places it anywhere.`);
-    const args = [`--${ECP5_PARTS[device]}`, ...(spec.pkg ? ['--package', String(spec.pkg).toUpperCase()] : []), '--speed', speedOf(spec),
-      '--json', 'netlist.json', '--textcfg', 'routed.config', '--write', 'routed.json', '--report', 'report.json', '--seed', String(spec.seed || 1), '--timing-allow-fail',
+    const args = seed => [`--${ECP5_PARTS[device]}`, ...(spec.pkg ? ['--package', String(spec.pkg).toUpperCase()] : []), '--speed', speedOf(spec),
+      '--json', 'netlist.json', '--textcfg', 'routed.config', '--write', 'routed.json', '--report', 'report.json', '--seed', String(seed), '--timing-allow-fail',
       ...(lpf ? ['--lpf', 'design.lpf'] : []), ...(free.length ? ['--lpf-allow-unconstrained'] : [])];
-    const nextpnr = tool(), lines = [];
-    let out;
-    try {
-      out = await nextpnr.run(args, { 'netlist.json': netlistText(), ...(lpf && { 'design.lpf': LPF.write(lpf) }) }, l => lines.push(l));
-    } catch (e) {
-      throw new StepError(`nextpnr-ecp5 failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
-    }
+    const nextpnr = tool(), files = { 'netlist.json': netlistText(), ...(lpf && { 'design.lpf': LPF.write(lpf) }) };
+    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; else one)
+    const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({
+      first: spec.seed || 1, tries: speedSeeds(spec.synthGoal, netlistCells(netlistText(), top)), tool: 'nextpnr-ecp5', top, log,
+      async attempt(n) {
+        const lines = [];
+        let out;
+        try {
+          out = await nextpnr.run(args(n), files, l => lines.push(l));
+        } catch (e) {
+          throw new StepError(`nextpnr-ecp5 failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
+        }
+        return { out, lines, clocks: nextpnrClocks(JSON.parse(text(out['report.json'])), lines, clockName) };
+      },
+    });
     for (const l of lines.filter(l => /^Warning:/.test(l))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
     const r = JSON.parse(text(out['report.json']));
     config = text(out['routed.config']);
@@ -72,10 +81,9 @@ function mountEcp5(ctx) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-ecp5):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const fmax = nextpnrClocks(r, lines, clockName);
     for (const f of fmax) log(clockLine(f));
-    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: clocksMet(fmax) };
-    timing.record(r, fmax);
+    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', ...(seeds && { seed, seeds }), fmax, constraintsMet: clocksMet(fmax) };
+    timing.record(r, fmax, seeds);
     log(`Placed and routed by nextpnr-ecp5 in ${ms(t)}: ${report.files.routed}`);
   }
 
