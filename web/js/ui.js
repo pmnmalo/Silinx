@@ -394,9 +394,13 @@ export function splitter(handle, target, { dir = 'h', min = 80, max = 2000, inve
       if (v) { if (apply) { if (parseFloat(v) > 0) apply(parseFloat(v)); } else target.style[prop] = v; }
     } catch { /* storage unavailable */ }
   }
+  const most = () => (typeof max === 'function' ? max() : max);
+  // (its size said by a screen reader, #9398)
+  const sayValue = (px = sizeNow()) => { if (step) for (const [k, v] of [['min', min], ['max', most()], ['now', px]]) handle.setAttribute(`aria-value${k}`, String(Math.round(v))); };
   const resize = (px) => {
-    const sz = Math.max(min, Math.min(typeof max === 'function' ? max() : max, px));
+    const sz = Math.max(min, Math.min(most(), px));
     setSize(sz);
+    sayValue(sz);
     onSize?.(sz);
     dispatchEvent(new Event('resize'));
   };
@@ -405,6 +409,8 @@ export function splitter(handle, target, { dir = 'h', min = 80, max = 2000, inve
     handle.setAttribute('role', 'separator');
     handle.setAttribute('aria-orientation', dir === 'h' ? 'vertical' : 'horizontal');
     if (title) handle.title = title;
+    sayValue();
+    handle.addEventListener('focus', () => sayValue());
     handle.addEventListener('keydown', e => {
       const k = dir === 'h' ? { ArrowLeft: -1, ArrowRight: 1 }[e.key] : { ArrowUp: -1, ArrowDown: 1 }[e.key];
       if (!k) return;

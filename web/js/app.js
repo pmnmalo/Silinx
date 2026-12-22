@@ -829,9 +829,9 @@ async function boot() {
   mountSplit();   // (the Split button, #1652)
   // (its width the narrow screen's CSS reads too, --left-w: the one side panel's, #1463, #8545)
   const leftW = (w) => { if (w) document.documentElement.style.setProperty('--left-w', typeof w === 'number' ? `${w}px` : w); };
-  splitter($('v-split'), $('left'), { ...LEFT_SPLIT, onSize: leftW });
+  splitter($('v-split'), $('left'), { ...LEFT_SPLIT, onSize: leftW, step: 10, title: 'Drag to resize the panel (← → with the keyboard)' });
   leftW($('left').style.width);
-  splitter($('h-split'), $('console-wrap'), { dir: 'v', min: 60, max: 700, invert: true, storageKey: 'xl.consoleH' });
+  splitter($('h-split'), $('console-wrap'), { dir: 'v', min: 60, max: 700, invert: true, storageKey: 'xl.consoleH', step: 10, title: 'Drag to resize the panel (↑ ↓ with the keyboard)' });
   showTeachingTab();   // (hidden until it is mature, #7391)
   initLeftTabs();
   initPhone();   // (a phone: one pane at a time, #5121)
@@ -850,7 +850,7 @@ async function boot() {
   for (const k of [$('palette-kbd'), ...document.querySelectorAll('.pal-key')]) k.textContent = mac ? '⌘ K' : 'Ctrl K';
   $('palette-btn').addEventListener('click', () => showPalette());
   $('settings-btn').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); popupMenu(settingsItems(), r.right, r.bottom + 4); });   // (#1314)
-  document.querySelectorAll('#left-tabs .tab').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
+  document.querySelectorAll('#left-tabs .tab, #console-tabs .tab').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
   initTasks(app);   // the Tasks interface's switchers and bar (built in every interface, shown in that one: #804)
   // (the toolbar's steps follow what changes them: a click, a key, the focus, a document, a project, a process's state;
   // no polling, which wrote their labels again every second, #4764)

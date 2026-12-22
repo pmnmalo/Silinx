@@ -340,6 +340,25 @@ A divider between two parts of a document (a truth table and its expressions, #4
 focused (its tip says so), its width remembered for the next document opened (`web/js/tt-divider.js`; SSim's,
 `step` 10 px, its values column's width applied by the simulator, `apply`, `web/js/isim-input.js`).
 
+The main window's two (#9398), the side panel's (← →) and the messages' (↑ ↓), are the same: a `step` of 10 px, a tip that
+says the keys, a separator to a screen reader, its width or height said (`aria-valuenow`, between its limits).
+
+## From the keyboard
+
+Whatever the mouse does in a pane, the keyboard does too, and what has the focus is seen (an outline):
+
+- **A tree** (the Design pane's, #4761; the Implementation's processes and Simulate's, #9398) is one tab stop: ↑ ↓ select
+  a row, → ← expand and collapse it (← on a row with nothing to collapse: its parent), Enter does what a double-click does,
+  the context-menu key or Shift+F10 opens its menu, Tab goes on to the selected row's badges. The keys are one module's,
+  `treeMove` of `web/js/tree-keys.js`; its roles `tree`, `treeitem`, `group`, with `aria-expanded`, `aria-selected` and
+  `aria-activedescendant`. An icon that says a state (a process done, failed, out of date) has its name (`aria-label`).
+- **The Errors and the Warnings** (#9398) are one tab stop each: ↑ ↓, Home and End go from message to message, Enter opens
+  its place as a click does, Tab goes on to that message's explanation, fixes and button, then out of the list
+  (`web/js/message-list.js`). The Console, Errors and Warnings tabs: Tab to each, Enter or Space.
+- **What it opens takes the keyboard** (`openFocused` of `web/js/doc-focus.js`, #5300), but for what ends minutes later
+  (a flow's run), which leaves the focus where it is.
+- **Drawn again, a pane keeps the focus** and the row or the message it was on.
+
 ## A read-only view
 
 A view made from something else (the HDL generated from a drawing, a C source's HDL and state machine, a module's C

@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { h } from './ui.js';
 import { quickFixes } from '/core/quickfix.js';
 import { t, onLanguageChange, getLanguage } from './i18n.js';
+import { messageList } from './message-list.js';
 import { hintRow, hintsLoaded, sevWord } from './diaghelp.js';
 import { S, app } from './app.js';
 import { isTrusted, refusedProject } from '/core/trust.js';
@@ -306,7 +307,7 @@ function commandLines(tag, cls, title, message, run) {
 export function showConsolePage(page) {
   // (a tab of the console only: the keyboard's focus stays where it is, an editor's typing goes on)
   broughtForward = null;
-  document.querySelectorAll('#console-tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
+  document.querySelectorAll('#console-tabs .tab').forEach(t => { t.classList.toggle('active', t.dataset.page === page); t.setAttribute('aria-selected', String(t.dataset.page === page)); });
   document.querySelectorAll('.console-page').forEach(p => { p.hidden = p.dataset.page !== page; });
 }
 
@@ -343,6 +344,9 @@ function actionButton(d) {
 // line's source; the checks' and the editors' entries, of no source, always)
 // a run's message as its editor says it on its line: without the file and line its text starts with (its console's line's)
 const atLine = d => (d.inText ? { ...d, message: d.message.replace(new RegExp(`^${escRegExp(d.file)}:${d.line}(?::\\d+)?:\\s*`), '') } : d);
+// (each list from the keyboard, #9398: web/js/message-list.js; emptied while it had the focus, its tab takes it)
+const lists = new Map();
+const listOf = el => { if (!lists.has(el)) lists.set(el, messageList(el, { empty: () => document.querySelector('#console-tabs .tab.active')?.focus() })); return lists.get(el); };
 // (the messages shown before core/hints.js arrived given their help, #8785)
 hintsLoaded.then(() => { if (procState.diags.length) renderDiagnostics({ quiet: true }); }).catch(() => {});
 export function renderDiagnostics({ quiet = false } = {}) {
@@ -351,12 +355,12 @@ export function renderDiagnostics({ quiet = false } = {}) {
   for (const doc of docsState.docs) doc.editor?.setRunDiagnostics?.(diags.filter(d => d.source === 'console' && d.file === doc.path && d.line > 0).map(atLine));
   const errs = diags.filter(d => d.severity === 'error'), warns = diags.filter(d => d.severity !== 'error');
   const set = shownSourcesNow(), shown = d => !d.src || isShown(set, d.src);
-  const fill = (el, list, ico) => {
+  const fill = (el, list, ico) => listOf(el).redraw(() => {
     el.replaceChildren();
     if (!list.length) { el.append(h('div', { class: 'ln info' }, t('No messages.'))); return; }
     for (const d of list) {
       const hint = hintRow(d);   // plain-language explanation + fix, expandable under the message
-      const row = h('div', { class: 'diag' }, icon(ico),
+      const row = h('div', { class: 'diag', role: 'listitem' }, icon(ico),
         h('span', {}, `${sevWord(d)}:${d.tool || 'HDLCompiler'} - `),
         d.file && !d.inText ? h('span', { class: 'loc' }, d.line ? `"${d.file}" Line ${d.line}` : `"${d.file}"`) : null,
         h('span', { 'data-no-i18n': true }, d.file && !d.inText ? `: ${d.draw?.() ?? d.message}` : d.draw?.() ?? d.message), hint?.toggle,
@@ -364,11 +368,13 @@ export function renderDiagnostics({ quiet = false } = {}) {
         actionButton(d));
       stamp(row, entryTime(d));
       // (an editor's problem: its item selected, editor-problems.js)
-      row.addEventListener('click', () => (d.goto ? d.goto() : d.file && app.openFile(d.file, d.line, d.col)));
+      row.key = diagKey(d);
+      row.openIt = () => (d.goto ? d.goto() : d.file && app.openFile(d.file, d.line, d.col));
+      row.addEventListener('click', row.openIt);
       el.append(row);
       if (hint) el.append(hint.box);
     }
-  };
+  });
   const shownErrs = errs.filter(shown), shownWarns = warns.filter(shown);
   fill($('console-errors'), shownErrs, 'err');
   fill($('console-warnings'), shownWarns, 'warn');

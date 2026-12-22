@@ -49,8 +49,8 @@ export function hintRow(d) {
   const box = h('div', { class: 'diag-hint', 'data-no-i18n': true, 'data-hint': hn.id },
     h('div', {}, h('b', {}, `${L.explain}: `), t.explain),
     h('div', {}, h('b', {}, `${L.fix}: `), t.fix));
-  const toggle = h('span', { class: 'diag-more', 'data-no-i18n': true, role: 'button', title: L.more });
-  const show = (on) => { box.hidden = !on; toggle.textContent = `${on ? '▾' : '▸'} ${L.more}`; if (on) open.add(key); else open.delete(key); };
+  const toggle = h('span', { class: 'diag-more', 'data-no-i18n': true, role: 'button', 'aria-expanded': 'false', title: L.more });
+  const show = (on) => { box.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); toggle.textContent = `${on ? '▾' : '▸'} ${L.more}`; if (on) open.add(key); else open.delete(key); };
   show(open.has(key));
   toggle.addEventListener('click', (e) => { e.stopPropagation(); show(box.hidden); });
   return { toggle, box };
