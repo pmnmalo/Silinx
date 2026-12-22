@@ -52,8 +52,8 @@ The synthesis reads a memory's `rom_style` and `ram_style` from the HDL (#7065):
 (its value may be a generic) or a Verilog attribute instance on the memory. `"block"` makes a block RAM. `"distributed"` makes LUT
 RAM for a RAM and LUTs for a ROM, as XST does. `"logic"` and `"registers"` make LUTs and flip-flops. A style the device cannot
 build is left out with a warning, and Yosys chooses: distributed RAM on an iCE40 or a GW5A, or a block RAM read with no clock.
-On the 7-series a ROM in LUTs is mapped apart from the logic around it (#7179, `src/synth-rom.js`): light8080 with its 512 × 32
-microcode ROM in LUTs takes 286 LUTs, against 539 mapped as one.
+On the 7-series and the Spartan-6 a ROM in LUTs is mapped apart from the logic around it (#7179, `src/synth-rom.js`): light8080 with its 512 × 32
+microcode ROM in LUTs takes 286 LUTs on the 7-series, against 539 mapped as one.
 
 The chain is `OPEN_CHAIN` in `src/open-steps.js`. Optional steps go into it: the simulation models, the pins
 (`pin2ucf`), the power estimate (`xpwr`), the FPGA view. The synthesis does not run again while it is up to date.

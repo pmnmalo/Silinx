@@ -1,4 +1,4 @@
-// A ROM in LUTs on the 7-series (#7179, packages/silinx-fpga/src/synth-rom.js): mapped apart from the logic around it, its contents right
+// A ROM in LUTs on the 7-series and the Spartan-6 (#7179, packages/silinx-fpga/src/synth-rom.js): mapped apart from the logic around it, its contents right
 // by simulation of the netlist (Silinx's UNISIM models, against the words the test writes) and by a proof of equivalence
 // (Yosys's sat, by induction from the power-up state): ROMs of several shapes, one not a power of two with undefined words,
 // one with an enable, a reset and an initial value, one read with no clock, one read by two addresses. light8080's
@@ -12,6 +12,7 @@ import { Simulator } from '../core/simulator.js';
 import { flowFrontEnd } from '../core/synth-front.js';
 import { XC7 } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
+import { synthCommands, synthesizeVerilog } from '../packages/silinx-fpga/src/synth-open.js';
 import { dspSteps } from '../packages/silinx-fpga/src/synth-dsp.js';
 import { romInLuts, xc7Steps } from '../packages/silinx-fpga/src/synth-rom.js';
 
@@ -24,23 +25,28 @@ test('the commands: a design with no ROM asked for in LUTs as before; with one, 
   const cmds = xc7Steps(S, '  (* rom_style = "logic" *) logic [7:0] r [0:3];');
   assert.ok(cmds.startsWith(dspSteps(S, 'xc7', 'map_ffram')));
   assert.deepEqual(cmds.match(/submod|abc|flatten;|-run map_\w+:\w*/g), ['submod', '-run map_ffram:map_luts', 'abc', 'flatten;', '-run map_luts:']);
+  const s6 = synthCommands('m', 'spartan6'), s6Rom = synthCommands('m', 'spartan6', { rom: true });
+  assert.ok(s6.endsWith('-run map_ffram:') && !s6.includes('submod'));
+  assert.deepEqual(s6Rom.match(/submod|abc|flatten;|-run map_ffram:\w*|-run map_luts:/g), ['submod', '-run map_ffram:map_luts', 'abc', 'flatten;', '-run map_luts:']);
 });
 
-const synth = async (sources, top) => {
+const synth = async (sources, top, make = XC7.synth) => {
   const fe = flowFrontEnd(sources, top);
   assert.deepEqual(fe.errors, []);
-  const input = fe.input(), r = await XC7.synth(input, { run: yosysNode });
+  const input = fe.input(), r = await make(input, { run: yosysNode, family: 'spartan6' });
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(Object.keys(JSON.parse(r.files[`${r.top}.json`]).modules).filter(n => /silinx_rom/.test(n)), []);
   return { ...r, text: input.text };
 };
 
-test('light8080 with its microcode ROM (512 x 32) in LUTs: 300 LUTs at most (539 mapped with the logic around it), no block RAM, no warnings', { timeout: 600000 }, async () => {
-  const srcs = ['light8080_ucode_pkg.vhdl', 'light8080.vhdl'].map(f => ({ path: f, lang: 'vhdl', text: fs.readFileSync(new URL(`../examples/micro80-fpga/src/${f}`, import.meta.url), 'utf8') }));
-  const r = await synth(srcs, 'light8080');
-  assert.ok(r.util.luts <= 300, `${r.util.luts} LUTs`);
-  assert.deepEqual(Object.keys(r.cells).filter(c => /^RAMB/.test(c)), []);
-});
+for (const [family, make] of [['the 7-series', XC7.synth], ['the Spartan-6', synthesizeVerilog]]) {
+  test(`light8080 with its microcode ROM (512 x 32) in LUTs on ${family}: 300 LUTs at most (over 530 mapped with the logic around it), no block RAM, no warnings`, { timeout: 600000 }, async () => {
+    const srcs = ['light8080_ucode_pkg.vhdl', 'light8080.vhdl'].map(f => ({ path: f, lang: 'vhdl', text: fs.readFileSync(new URL(`../examples/micro80-fpga/src/${f}`, import.meta.url), 'utf8') }));
+    const r = await synth(srcs, 'light8080', make);
+    assert.ok(r.util.luts <= 300, `${r.util.luts} LUTs`);
+    assert.deepEqual(Object.keys(r.cells).filter(c => /^RAMB/.test(c)), []);
+  });
+}
 
 // the ROMs' words, written here once: the source and the reference of the simulation
 const A = Array.from({ length: 100 }, (_, i) => (i % 5 === 2 ? null : (i * i * 37 + 11) % 4096));            // undefined words
