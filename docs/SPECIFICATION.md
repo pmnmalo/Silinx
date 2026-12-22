@@ -1687,7 +1687,9 @@ map's registers refuses the build, the port named. The **regs-zynq** example (#4
 
 A Zynq device's **EMIO lines** (#9245, `core/zynq-ps-map.js`) put its PS's GPIO banks 2 and 3 on its board's pins. Its
 `psEmio` is `{ "<line>": "<pin>" }`, a line from 0 to 63 and one of the board's pins by its name in the board's
-description: `{ "0": "led[0]", "1": "sw[0]", "33": "je[0]" }` (the index left out where the part has one pin). The pin
+description: `{ "0": "led[0]", "1": "sw[0]", "33": "je[0]" }` (the index left out where the part has one pin). The device's
+Properties show each as an **EMIO line**, its number, its pin (chosen among the board's, its clocks left out) and its ✕; **+ EMIO
+Line** adds the lowest free line on the board's first free pin; a number another line has swaps the two. The pin
 gives the direction: an LED's an output, a switch's or a button's an input, a header's both ways (driven while the program
 sets DIRM and OEN). The MCP's `edit_circuit` `set` of the device's part sets it: the lines given are merged, one null or
 empty removed, null removes them all. The bench's Check, that edit and Implement refuse a line that is not 0 to 63, a name that

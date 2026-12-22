@@ -27,9 +27,9 @@ async function psProblemsOf(b) {
   return lonePsProblems(node, b.files?.() ?? null, map != null ? { [node.psMap]: map } : null);
 }
 
-/** (device(): a lone Zynq device's PS's problems, for the circuit's check, or null) */
+/** (pins(id): the part `id`'s module's pins, { port: loc }, its constraints file's, read again (a promise; + EMIO Line's, #9245); device(): a lone Zynq device's PS's problems, for the circuit's check, or null) */
 export function mountCircuitSignals({ bench, M, render }) {
-  let ps = null, shown = null, devices = null, key = null, sys0 = null, turn = 0;
+  let ps = null, shown = null, devices = null, pins = {}, key = null, sys0 = null, turn = 0;
   const show = (s, p = null) => { if (JSON.stringify([s, p]) !== JSON.stringify([shown, ps])) { shown = s; ps = p; render(); } };
   async function read(force = false) {
     const b = bench?.();
@@ -49,7 +49,9 @@ export function mountCircuitSignals({ bench, M, render }) {
     const wrong = await psProblemsOf(b).catch(() => null);
     if (my !== turn) return;   // (a later read under way)
     devices = Object.fromEntries((M().parts ?? []).flatMap((p) => { const n = sys.nodes.find((x) => x.id === boardNodeId(p)); return n?.device ? [[p.id, n.device]] : []; }));
-    show(partSignals(withNodePins(sys, texts).system, M()), wrong);
+    const pinned = withNodePins(sys, texts).system;
+    pins = Object.fromEntries((M().parts ?? []).map((p) => [p.id, pinned.nodes.find((x) => x.id === boardNodeId(p))?.pins ?? {}]));
+    show(partSignals(pinned, M()), wrong);
   }
   const again = () => { read(true).catch(() => {}); };
   for (const e of EVENTS) addEventListener(e, again);
@@ -57,6 +59,7 @@ export function mountCircuitSignals({ bench, M, render }) {
     shown: () => shown,
     devices: () => devices,
     device: () => ps,
+    pins: async (id) => { await read(true).catch(() => {}); return pins[id] ?? {}; },
     refresh: () => { read().catch(() => {}); },
     destroy: () => { for (const e of EVENTS) removeEventListener(e, again); },
   };
