@@ -47,6 +47,8 @@ const MICROPYTHON_WASM_VERSION = JSON.parse(rd('node_modules/@micropython/microp
 const NEXTPNR_XC7_VERSION = JSON.parse(rd('node_modules/@silinx/nextpnr-himbaechel-xc7/package.json')).version;
 // the 7-series' parts with a bit database (Project X-Ray's, bitdb/xc7/<part>.json.gz): those the browser edition implements
 const XC7_PARTS = fs.readdirSync(path.join(ROOT, 'packages/silinx-fpga/bitdb/xc7')).filter(f => f.endsWith('.json.gz')).map(f => f.slice(0, -8)).sort();
+// ELK, which the site's page loads at its first use (web/js/elk.js, #9577)
+const ELK_VERSION = JSON.parse(rd('node_modules/elkjs/package.json')).version;
 const PUBLISHED = 'https://pmnmalo.github.io/Silinx/';
 const LAYOUT = {
   dir: BUILD ? `dev-${BUILD.commit}/` : `${VERSION}/`,
@@ -80,6 +82,8 @@ const LAYOUT = {
   rp2040: `vendor/rp2040/${RP2040_FIRMWARE_RELEASE}/`,
   // (Accellera's UVM library, #8665: core/uvm-lib.js)
   uvm: `vendor/uvm/${UVM_RELEASE}/`,
+  // (ELK, #9577: web/js/elk.js, core/worker-assets.js assetBase)
+  elk: `vendor/elk/${ELK_VERSION}/`,
   site: new URL(arg('--assets-url') || (BUILD ? `${PUBLISHED}dev/` : PUBLISHED)).href,
 };
 // the assets this version publishes (writeAssets): their folder under assets/, where they come from, which files
@@ -97,6 +101,7 @@ const ASSET_DIRS = [
   [`vendor/nextpnr-spartan6/${NEXTPNR_S6_VERSION}/chipdb`, 'node_modules/@silinx/nextpnr-himbaechel-spartan6/chipdb', f => f.endsWith('.bin.gz')],
   [`vendor/nextpnr-xc7/${NEXTPNR_XC7_VERSION}/gen`, 'node_modules/@silinx/nextpnr-himbaechel-xc7/gen', () => true],
   [`vendor/nextpnr-xc7/${NEXTPNR_XC7_VERSION}/chipdb`, 'node_modules/@silinx/nextpnr-himbaechel-xc7/chipdb', f => f.endsWith('.bin.gz')],
+  [`vendor/elk/${ELK_VERSION}`, 'node_modules/elkjs/lib', f => f === 'elk.bundled.js'],
   [`vendor/micropython-wasm/${MICROPYTHON_WASM_VERSION}`, 'node_modules/@micropython/micropython-webassembly-pyscript', f => ['micropython.mjs', 'micropython-settrace.wasm', 'package.json'].includes(f)],
 ];
 // each one's SHA-256 by its path under assets/, checked by the browser's cache before it keeps or uses a copy (#1237), and its
@@ -135,6 +140,8 @@ function writeAssets(assets) {
   fs.copyFileSync(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-spartan3e/package.json'), path.join(assets, 'vendor/nextpnr-spartan', NEXTPNR_VERSION, 'package.json'));
   fs.copyFileSync(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-spartan6/package.json'), path.join(assets, 'vendor/nextpnr-spartan6', NEXTPNR_S6_VERSION, 'package.json'));
   fs.copyFileSync(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-xc7/package.json'), path.join(assets, 'vendor/nextpnr-xc7', NEXTPNR_XC7_VERSION, 'package.json'));
+  // (ELK's licence)
+  fs.copyFileSync(path.join(ROOT, 'node_modules/elkjs/LICENSE.md'), path.join(assets, LAYOUT.elk, 'LICENSE.md'));
   for (const [k, { n, bytes }] of parts) console.log(`  assets/${k}: ${n} file(s), ${(bytes / 1024 / 1024).toFixed(1)} MB`);
 }
 /** Silinx's MicroPython build for an ESP32 node's JSPI back end in `assets` (#7784): not in node_modules, the files the
@@ -298,9 +305,11 @@ html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (m, href) => {
 // (the app's module, replaced by its bundle below)
 const APP_TAG = '<script type="module" src="/js/app.js"></script>';
 html = inlineScripts(html, src => `<script>${safeJs(rd(`web${src}`))}</script>`, { keep: [APP_TAG] });
-// (ELK, which the page loads at its first use, web/js/elk.js, inlined here: the single file has no server to ask, #9577)
+// (ELK, which the page loads at its first use, web/js/elk.js, inlined in the single file, which has no server to ask; the
+// site's page is the same without it, and loads it from its assets, #9577)
 if (!html.includes(APP_TAG)) throw new Error(`web/index.html: no ${APP_TAG}`);
-html = html.replace(APP_TAG, () => `<script>${safeJs(rd('node_modules/elkjs/lib/elk.bundled.js'))}</script>\n${APP_TAG}`);
+const ELK_TAG = `<script>${safeJs(rd('node_modules/elkjs/lib/elk.bundled.js'))}</script>\n`;
+html = html.replace(APP_TAG, () => `${ELK_TAG}${APP_TAG}`);
 // the editor's modules are in the bundle (esbuild resolves them in node_modules): no import map
 html = html.replace(/<!-- the editor \(CodeMirror 6[\s\S]*?<script type="importmap">[\s\S]*?<\/script>\n/, '');
 if (html.includes('importmap')) throw new Error('web/index.html: the import map was not removed');
@@ -324,7 +333,9 @@ if (!html.includes(safeJs(appJs))) throw new Error('the app bundle was not inser
   html = html.replace('</head>', () => `<script type="text/plain" id="silinx-notices">\n${safeText(text)}\n</script>\n</head>`);
 }
 // the Content-Security-Policy (#487), last: the hashes of the page's inline scripts as they are; the
-// single file also loads Yosys from the assets' site and fetches the assets from it
+// single file also loads Yosys from the assets' site and fetches the assets from it; the site's page, without ELK, has its own
+let siteHtml = html.replace(ELK_TAG, () => '');
+if (siteHtml.length !== html.length - ELK_TAG.length) throw new Error('ELK was not left out of the site\'s page');
 {
   // (the assets' site's folder, never its whole origin: other GitHub Pages sites of the account share it)
   const site = siteSource(LAYOUT.site, PUBLISHED);
@@ -334,7 +345,9 @@ if (!html.includes(safeJs(appJs))) throw new Error('the app bundle was not inser
   // shared project, #4543)
   const { GITHUB_DEVICE_RELAY, relayOrigin } = await import('../web/js/github-app.js');
   const relay = relayOrigin(GITHUB_DEVICE_RELAY);
-  html = withMetaCsp(html, contentSecurityPolicy({ hashes: inlineScriptHashes(html), styles: inlineStyleHashes(html), scripts: [site], connect: [site, ...(relay ? [relay] : []), ...relaySources(SITE_RELAYS), ...WORKERS_SOURCES], meta: true, evalInWorkers: true }));
+  const withPolicy = page => withMetaCsp(page, contentSecurityPolicy({ hashes: inlineScriptHashes(page), styles: inlineStyleHashes(page), scripts: [site], connect: [site, ...(relay ? [relay] : []), ...relaySources(SITE_RELAYS), ...WORKERS_SOURCES], meta: true, evalInWorkers: true }));
+  html = withPolicy(html);
+  siteHtml = withPolicy(siteHtml);
 }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, html);
@@ -347,9 +360,9 @@ if (siteArg > 0) {
   fs.rmSync(site, { recursive: true, force: true });
   fs.mkdirSync(site, { recursive: true });
   // the page opened on the site, installable as an app (#1051); Silinx.html, the file people download, is not
-  fs.writeFileSync(path.join(site, 'index.html'), withManifestLink(html));
+  fs.writeFileSync(path.join(site, 'index.html'), withManifestLink(siteHtml));
   fs.writeFileSync(path.join(site, 'Silinx.html'), html);
-  await writePwa(site, { esbuild, label: versionLabel(BUILD, VERSION), dev: !!BUILD });
+  await writePwa(site, { esbuild, label: versionLabel(BUILD, VERSION), dev: !!BUILD, elk: `assets/${LAYOUT.elk}elk.bundled.js` });
   // what this site serves (its page's version and build): on the site, Check for Updates compares the
   // page open with it, not with GitHub's latest release (published minutes before the site is rebuilt)
   fs.writeFileSync(path.join(site, 'version.json'), `${JSON.stringify({ version: VERSION, build: BUILD && { commit: BUILD.commit, date: BUILD.date } })}\n`);

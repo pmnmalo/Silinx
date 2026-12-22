@@ -977,6 +977,13 @@ uiTest('#1051 the site installable as an app: its manifest, icons and service wo
     assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
     assert.match(log, /Placed and routed by nextpnr in \d/);   // (the default engine, from the cache too, #2136)
     assert.doesNotMatch(log, /WARNING|ERROR|Downloading/);
+    // a first drawing laid out with ELK, never used on this page before: the worker's copy (#9577)
+    assert.equal(await page.eval(() => typeof window.ELK), 'undefined');
+    await page.treeRow('#hier', 'top', { right: true, exact: true });
+    await page.click('body > .menu-popup .mi', { text: 'Convert to Schematic (editable)…' });
+    await page.waitFor(() => /^sch:.*top\.sch\.json$/.test(window.Silinx.active?.id) && window.Silinx.active.schEditor?.getDoc().symbols.length > 0, [], { what: 'top converted' });
+    assert.equal(await page.eval(() => typeof window.ELK), 'function');
+    assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
     // asked, unanswered: the page (the network first) and the browser's check for a newer worker; nothing of the flow's
     assert.deepEqual([...new Set(served)].sort(), ['unreachable /', 'unreachable /sw.js'], 'what was asked of the site');
   } finally { unreachable = false; }
@@ -1949,6 +1956,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   const nextpnrXc7Version = JSON.parse(await fs.readFile(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-xc7/package.json'), 'utf8')).version;
   // (MicroPython's WebAssembly port, an ESP32's Worker + Atomics back end's engine, #8559)
   const micropythonWasmVersion = JSON.parse(await fs.readFile(path.join(ROOT, 'node_modules/@micropython/micropython-webassembly-pyscript/package.json'), 'utf8')).version;
+  const elkVersion = JSON.parse(await fs.readFile(path.join(ROOT, 'node_modules/elkjs/package.json'), 'utf8')).version;   // (#9577)
   const xc7Parts = (await fs.readdir(path.join(ROOT, 'packages/silinx-fpga/bitdb/xc7'))).filter((f) => f.endsWith('.json.gz')).map((f) => f.slice(0, -8)).sort();
   const dir = `dev-${build.commit}/`;
   // (the assets' site by its folder, a path source: never its origin alone, which other sites may share)
@@ -1982,9 +1990,11 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     assert.deepEqual(d['object-src'], ["'none'"]);
     assert.deepEqual(d['base-uri'], ["'none'"]);
     assert.equal(d['frame-ancestors'], undefined, 'not in a <meta> (the browser reports it as an error)');
+    // ELK inlined in the single file, left out of the site's page, which loads it at its first drawing (#9577)
+    assert.equal(text.includes('g.ELK = f()'), !file.endsWith('index.html'), `${file}: ELK`);
     layout = JSON.parse(text.match(/window\.SILINX_ASSET_LAYOUT = (\{.*?\});\n/)[1]);
     assert.deepEqual({ ...layout, integrity: undefined, sizes: undefined }, { dir, yosys: `../vendor/yowasp-yosys/${yosysVersion}/gen/bundle.js`, nextpnr: `../vendor/nextpnr-spartan/${nextpnrVersion}/gen/bundle.js`, nextpnrS6: `../vendor/nextpnr-spartan6/${nextpnrS6Version}/gen/bundle.js`, nextpnrXc7: `../vendor/nextpnr-xc7/${nextpnrXc7Version}/gen/bundle.js`, xc7Parts, nextpnrIce40Package: { url: ice40.resolved, integrity: ice40.integrity }, nextpnrEcp5Package: { url: ecp5.resolved, integrity: ecp5.integrity }, nextpnrGowinPackage: { url: gowin.resolved, integrity: gowin.integrity }, nextpnrGatematePackage: { url: gatemate.resolved, integrity: gatemate.integrity }, nextpnrMachxo2Package: { url: machxo2.resolved, integrity: machxo2.integrity }, nextpnrNexusPackage: { url: nexus.resolved, integrity: nexus.integrity }, nextpnrMistralPackage: { url: mistral.resolved, integrity: mistral.integrity }, clangArmPackage: { url: clang.resolved, integrity: clang.integrity },
-      micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`, micropythonWasm: `vendor/micropython-wasm/${micropythonWasmVersion}/`, rp2040: `vendor/rp2040/${RP2040_FIRMWARE_RELEASE}/`, uvm: `vendor/uvm/${UVM_RELEASE}/`, site: siteUrl, integrity: undefined, sizes: undefined });   // (an ESP32's JSPI build, #7784; its Worker's MicroPython, #8559; a Pico's firmware, #8581; Accellera's UVM, #8665)
+      micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`, micropythonWasm: `vendor/micropython-wasm/${micropythonWasmVersion}/`, rp2040: `vendor/rp2040/${RP2040_FIRMWARE_RELEASE}/`, uvm: `vendor/uvm/${UVM_RELEASE}/`, elk: `vendor/elk/${elkVersion}/`, site: siteUrl, integrity: undefined, sizes: undefined });   // (an ESP32's JSPI build, #7784; its Worker's MicroPython, #8559; a Pico's firmware, #8581; Accellera's UVM, #8665)
     // (each asset's size beside its SHA-256, the first Implement's download said with it, #4628)
     assert.deepEqual(Object.keys(layout.sizes).sort(), Object.keys(layout.integrity).sort());
     for (const p of [`${dir}devices/xc3s250ecp132-4.json.gz`, `vendor/yowasp-yosys/${yosysVersion}/gen/yosys.core.wasm`]) assert.equal(layout.sizes[p], (await fs.stat(path.join(site, 'assets', p))).size, p);
@@ -2023,9 +2033,11 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   assert.ok(picoBytes < 8 * 1024 * 1024, `${picoBytes} bytes`);
   const picoNotice = await fs.readFile(path.join(site, picoDir, 'NOTICE.txt'), 'utf8');
   for (const k of ['## micropython v1.24.1 ', '## circuitpython 10.3.2 ', '## pico-bootrom-rp2040 b1 ', 'Mark Owen']) assert.ok(picoNotice.includes(k), k);
+  // (ELK, with its licence, #9577)
+  assert.deepEqual(await ls(`assets/vendor/elk/${elkVersion}`), ['LICENSE.md', 'elk.bundled.js']);
   // #1237: each published asset's SHA-256 in the page (the cache checks it), and no other
   const { createHash } = await import('node:crypto');
-  const published = [...(await ls(`assets/${dir}devices`)).map((f) => `${dir}devices/${f}`), ...(await ls(`assets/${dir}bitdb`)).filter((f) => f !== 's6' && f !== 'xc7').map((f) => `${dir}bitdb/${f}`), ...(await ls(`assets/${dir}bitdb/s6`)).map((f) => `${dir}bitdb/s6/${f}`),   // (the Spartan-6's folder, #2103)
+  const published = [`vendor/elk/${elkVersion}/elk.bundled.js`, ...(await ls(`assets/${dir}devices`)).map((f) => `${dir}devices/${f}`), ...(await ls(`assets/${dir}bitdb`)).filter((f) => f !== 's6' && f !== 'xc7').map((f) => `${dir}bitdb/${f}`), ...(await ls(`assets/${dir}bitdb/s6`)).map((f) => `${dir}bitdb/s6/${f}`),   // (the Spartan-6's folder, #2103)
     ...(await ls(`assets/${dir}bitdb/xc7`)).map((f) => `${dir}bitdb/xc7/${f}`),   // (the 7-series', #3143)
     ...(await ls(`assets/vendor/yowasp-yosys/${yosysVersion}/gen`)).map((f) => `vendor/yowasp-yosys/${yosysVersion}/gen/${f}`),
     ...(await ls(`assets/vendor/nextpnr-spartan/${nextpnrVersion}/gen`)).map((f) => `vendor/nextpnr-spartan/${nextpnrVersion}/gen/${f}`),
@@ -2037,8 +2049,9 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     ...(await ls(`assets/vendor/micropython-wasm/${micropythonWasmVersion}`)).map((f) => `vendor/micropython-wasm/${micropythonWasmVersion}/${f}`)];   // (#8559)
   assert.deepEqual(Object.keys(layout.integrity).sort(), published.sort());
   for (const f of published) assert.equal(layout.integrity[f], `sha256-${createHash('sha256').update(await fs.readFile(path.join(site, 'assets', f))).digest('base64')}`, f);
-  // #1445: Yosys's bundle.js, the one script the page imports from the site, is among them (the Yosys workers check it
-  // before they import it: packages/silinx-fpga/src/synth-open-yosys.js verifiedYosysUrl; ELK is inlined in the page, never loaded from the site)
+  // #1445: Yosys's bundle.js, which the page imports from the site, is among them (the Yosys workers check it
+  // before they import it: packages/silinx-fpga/src/synth-open-yosys.js verifiedYosysUrl), and so is ELK, the <script> of
+  // the site's page (its integrity attribute: web/js/elk.js, #9577)
   assert.match(layout.integrity[`vendor/yowasp-yosys/${yosysVersion}/gen/bundle.js`] || '', /^sha256-[A-Za-z0-9+/]{43}=$/);
   // --assets-only: the same assets alone, into a site's assets folder (the Pages build keeps the last
   // releases' with it)

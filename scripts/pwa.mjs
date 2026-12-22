@@ -42,8 +42,9 @@ export function withManifestLink(html) {
   return `${html.slice(0, i)}<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="${THEME}">\n${html.slice(i)}`;
 }
 
-/** Into the site's folder: the manifest, the icons and the worker (bundled with esbuild, label: the build's). */
-export async function writePwa(site, { esbuild, label, dev }) {
+/** Into the site's folder: the manifest, the icons and the worker (bundled with esbuild, label: the build's; elk: the
+ *  site's path of ELK, which the worker keeps for the page's first drawing, #9577). */
+export async function writePwa(site, { esbuild, label, dev, elk = null }) {
   fs.writeFileSync(path.join(site, 'manifest.webmanifest'), `${JSON.stringify(webManifest({ dev }), null, 2)}\n`);
   fs.mkdirSync(path.join(site, 'icons'), { recursive: true });
   for (const { src } of ICONS) fs.copyFileSync(path.join(ROOT, 'web', src), path.join(site, src));
@@ -51,7 +52,7 @@ export async function writePwa(site, { esbuild, label, dev }) {
   if (missing.length) throw new Error(`the service worker keeps files the site does not have: ${missing.join(', ')}`);
   const res = await esbuild.build({
     entryPoints: [path.join(ROOT, 'web/js/sw.js')], bundle: true, format: 'iife', minify: true, write: false, target: 'es2022',
-    logLevel: 'warning', platform: 'browser', define: { SILINX_SW_BUILD: JSON.stringify(label) },
+    logLevel: 'warning', platform: 'browser', define: { SILINX_SW_BUILD: JSON.stringify(label), SILINX_SW_ELK: JSON.stringify(elk) },
   });
   fs.writeFileSync(path.join(site, 'sw.js'), res.outputFiles[0].text);
 }
