@@ -48,6 +48,14 @@ async function each(items, fn, n = 8) {
   return out;
 }
 
+// The files among `paths` edited here while GitHub's came (their hashes `now` before, `later` after, #9524): null for none,
+// else the choices left (`resolve`'s, without those made for their text before). The command starts again: such a file is a
+// conflict like any, never lost under GitHub's.
+function editedSince(now, later, paths, resolve) {
+  const edited = new Set(paths.filter(p => later[p] !== now[p]));
+  return edited.size ? { resolve: resolve && Object.fromEntries(Object.entries(resolve).filter(([p]) => !edited.has(p))) } : null;
+}
+
 /** The back end: client (core/github-api.js githubClient); projects: { exists(name), files(name) -> { path: text } (with
  *  silinx.json, as committed), create(name, files) (a clone: untrusted, the caller's), write(name, path, text),
  *  remove(name, path), rename(name, from, to), regenerate(name, drawing) (its HDL file made from it again) }; meta: { get(name), set(name, m) }. */
@@ -264,6 +272,8 @@ export function restGit({ client, projects, meta }) {
       }
     }
     const { files } = await fetchOwn(m, head.blobs, take);
+    const late = editedSince(now, await hashes(await local(name)), [...take, ...drop, ...conflicts, ...renamed.flatMap(r => [r.from, r.path])], resolve);
+    if (late) return pullFrom(name, m, head, late.resolve, op);   // (edited here while they came, #9524)
     // (a file GitHub's commits renamed only in case: renamed, its new text then written, #9290)
     const plan = await respellFiles(projects, name, { paths: Object.keys(mine), write: Object.fromEntries(take.filter(p => files[p] !== undefined).map(p => [p, files[p]])), remove: drop.filter(p => mine[p] !== undefined) });
     for (const [p, t] of Object.entries(plan.write)) await projects.write(name, p, t);

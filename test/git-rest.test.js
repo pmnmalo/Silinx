@@ -214,6 +214,37 @@ test('pull: up to date; GitHub\'s new, changed and deleted files taken; the same
 });
 
 const VHD = (...l) => `${['library ieee;', 'use ieee.std_logic_1164.all;', 'entity gates is', '  port (a, b : in std_logic; y : out std_logic);', 'end gates;', 'architecture rtl of gates is', 'begin', ...l, 'end rtl;'].join('\n')}\n`;
+// #9524 regression: a file edited here while GitHub's files came was overwritten or deleted, its change lost
+test('#9524 pull: a file edited here while GitHub\'s files come: a conflict, nothing pulled, the edit kept; its choices asked again', async () => {
+  const { gh, mem } = setup();
+  let onBlob = null;
+  const git = restGit({ client: githubClient({ token: () => gh.token, fetch: async (u, o) => { const r = await gh.fetch(u, o); if (/\/git\/blobs\//.test(String(u)) && onBlob) { const f = onBlob; onBlob = null; if (f(String(u))) onBlob = f; } return r; } }), ...mem });
+  await git.clone({ url: 'https://github.com/pmalo/gates' });
+  const P = mem.P.get('gates');
+  gh.commitFiles('pmalo/gates', { 'README.md': '# theirs\n', 'constraints/top.ucf': null }, { author: 'teammate' });
+  for (const [file, typed] of [['constraints/top.ucf', 'NET "a" LOC = "P11"; # typed\n'], ['README.md', '# gates typed\n']]) {
+    const before = P[file];
+    onBlob = () => { P[file] = typed; };
+    const at = { ...P, [file]: typed };
+    await assert.rejects(git.pull('gates'), e => { assert.match(e.message, new RegExp(`^git pull: a conflict in ${file.replace('.', '\\.')}: nothing was pulled`)); return true; });
+    assert.deepEqual(P, at, 'the edit kept, nothing pulled');
+    P[file] = before;
+  }
+  // (a file the pull does not change: edited meanwhile, the pull goes on and it stays)
+  onBlob = () => { P['src/gates.vhd'] = 'entity gates is end; -- typed\n'; };
+  assert.deepEqual((await git.pull('gates')).files, ['README.md', 'constraints/top.ucf']);
+  assert.deepEqual([P['README.md'], P['constraints/top.ucf'], P['src/gates.vhd']], ['# theirs\n', undefined, 'entity gates is end; -- typed\n']);
+  // a choice made for a text edited since is asked again, not put on the new one
+  P['README.md'] = '# mine\n';
+  gh.commitFiles('pmalo/gates', { 'README.md': '# theirs 2\n', 'src/more.vhd': 'entity more is end;\n' }, { author: 'teammate' });
+  const c = await git.pull('gates').catch(e => e);
+  assert.deepEqual([c.files, c.texts.map(t => t.hunks.map(h => h.id))], [['README.md'], [['h1']]]);
+  const typed = '# mine typed\n', last = await blobSha('entity more is end;\n');   // (the last file to come)
+  onBlob = url => { if (url.endsWith(last)) P['README.md'] = typed; else return true; };
+  await rejects(git.pull('gates', { resolve: { 'README.md': { h1: 'theirs' } } }), 'git pull: a conflict in README.md: nothing was pulled, the project\'s files are as they were', { status: 409 });
+  assert.equal(P['README.md'], typed);
+});
+
 test('#4214 pull merges a text file changed on both sides by its lines: apart at once; the same lines by the choices per hunk, never markers', async () => {
   const { gh, mem, git } = setup();
   gh.commitFiles('pmalo/gates', { 'src/gates.vhd': VHD('  y <= a and b;') });
