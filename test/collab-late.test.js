@@ -9,6 +9,7 @@ import { applyEdits, editQueue, generatedFiles, renameFile, deleteFile, sourceCh
 import { drawingModel, drawingText, drawingPathsOf, putDrawing } from '../core/collab-model.js';
 import { normalizeFsm } from '../core/fsm.js';
 import { lateEdits, latePath, LATE_MS } from '../core/collab-late.js';
+import { keepBoth } from '../core/collab-both.js';
 
 const A = 'src/a.vhd', B = 'src/b.vhd', F = 'src/m.fsm.json', G = 'src/n.fsm.json';
 const TEXT = Array.from({ length: 9 }, (_, i) => `line ${i + 1}\n`).join('');
@@ -38,18 +39,18 @@ function room(files, n = 1, { now, kept } = {}) {
     write: async (p, t) => { disk.set(p, t); }, remove: async p => { disk.delete(p); },
     rename: async (a, b) => { disk.set(b, disk.get(a)); disk.delete(a); }, text: async p => disk.get(p), drawing, alone: fn => fn(),
   };
-  const queue = editQueue(async ev => { const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written }); return !!(r.undone.length || r.gone.length || r.refused || r.removed.length || r.written.length); }, publish);
+  const queue = editQueue(async ev => { const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written }); return !!(r.undone.length || r.gone || r.refused || r.removed.length || r.written.length); }, publish);
   watchDoc(doc, ev => queue.push(ev));
   doc.on('afterTransaction', tr => { if (!tr.local) for (const p of drawingPathsOf(tr)) queue.task(() => drawing(p)); });
   write = (path, kind) => { if (kind === 'changed' && drawingModel(doc, path)) queue.task(() => drawing(path)); else queue.push({ changes: [{ path, kind }], project: false }); };
-  const sent = [];
+  const sent = [], both = keepBoth(doc);   // (as the room's, core/collab-client.js: the late ones' outside)
   const editors = Array.from({ length: n }, () => {
     const d = new Y.Doc();
     Y.applyUpdate(d, Y.encodeStateAsUpdate(doc), 'remote');
     d.on('update', (u, origin) => { if (origin !== 'remote') sent.push(u); });
     return d;
   });
-  const arrive = (us = sent.splice(0)) => { for (const u of us) late.take(u, () => Y.applyUpdate(doc, u, 'remote')); };
+  const arrive = (us = sent.splice(0)) => { for (const u of us) late.take(u, () => both.take(u, () => Y.applyUpdate(doc, u, 'remote'))); };
   const settle = async () => { await queue.again(); await queue.again(); };
   // (the owner renames on its disk, then publishes it)
   const move = (a, b, text = disk.get(a)) => { disk.set(b, text); disk.delete(a); };
@@ -173,6 +174,32 @@ test('#9376 a drawing: edited offline while renamed, or deleted; its fields and 
     c.arrive();
     await c.settle();
     assert.deepEqual([JSON.parse(c.disk.get(kept)).name, JSON.parse(c.disk.get(kept)).generatedFile ?? null, c.warnings.length], ['later', null, 1]);
+  }
+});
+
+test('#9376 #9379 two editors offline add to one list, a diagram\'s inputs and a bench\'s cables, while the owner renames or deletes the file: both kept, in both orders, their next changes too', async () => {
+  const C = 'bench/a.circ.json', D = 'bench/b.circ.json';
+  const CIRC = { version: 1, name: 'a', parts: [{ id: 'U1', type: '7404', x: 0, y: 0 }, { id: 'U2', type: '7408', x: 9, y: 0 }], wires: [], cables: [{ id: 'C1', a: 'U1.1', b: 'U2.1' }] };
+  for (const [from, to, first, list, make] of [[F, G, FSM, 'inputs', n => ({ name: n })], [C, D, CIRC, 'cables', n => ({ id: n, a: `U1.${n}`, b: `U2.${n}` })]]) {
+    for (const turned of [false, true]) for (const moved of [true, false]) {
+      const r = room({ [from]: drawingText(from, first) }, 2), name = x => x.id ?? x.name, had = first[list].map(name);
+      const add = (d, n) => { const m = drawingModel(d, from).model, mine = structuredClone(m); mine[list].push(make(n)); putDrawing(d, from, mine, { base: m, client: d.clientID }); };
+      const [a, b] = turned ? [...r.editors].reverse() : r.editors;
+      add(a, 'ra'); add(b, 'eb');
+      if (moved) r.move(from, to); else r.disk.delete(from);
+      await r.settle();
+      r.arrive();
+      await r.settle();
+      const where = moved ? to : from.replace(/\.(fsm|circ)\.json$/, '.late.$1.json'), what = `${list}, ${turned ? 'turned' : 'in order'}, ${moved ? 'renamed' : 'deleted'}`;
+      const now = () => JSON.parse(r.disk.get(where))[list].map(name).sort();
+      assert.deepEqual([[...r.disk.keys()], now()], [[where], [...had, 'ra', 'eb'].sort()], what);
+      // (another each, before the new place reaches them)
+      add(a, 'rc'); add(b, 'ed');
+      r.arrive();
+      await r.settle();
+      assert.deepEqual([[...r.disk.keys()], now()], [[where], [...had, 'ra', 'eb', 'rc', 'ed'].sort()], `${what}, again`);
+      assert.equal(r.warnings.length, moved ? 0 : 1, r.warnings.join('\n'));
+    }
   }
 });
 

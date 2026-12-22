@@ -13,6 +13,7 @@ import { docFile, putFile, editFile, editablePath, watchDoc, textBefore } from '
 import { liveDrawing, drawingKind } from './collab-kinds.js';
 import { drawingModel, drawingText, drawingClashes, drawingPathsOf, putDrawing, pruneDrawing } from './collab-model.js';
 import { generatedFiles } from './collab-files.js';
+import { keepBoth } from './collab-both.js';
 import { mergeText, findRenames } from './text-merge.js';
 import { diffLines } from './text-diff.js';
 
@@ -48,7 +49,8 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
   const removal = ({ at, state, entries }) => {
     const ghost = new Y.Doc();
     for (const u of state) Y.applyUpdate(ghost, u, 'remote');
-    const g = { at, ghost, entries: new Map(entries), touched: new Set() };
+    // (two editors' changes of one value of a removed drawing: both kept there too, #9379)
+    const g = { at, ghost, both: keepBoth(ghost), entries: new Map(entries), touched: new Set() };
     watchDoc(ghost, ({ changes }) => { for (const c of changes) g.touched.add(c.path); });
     ghost.on('afterTransaction', tr => { for (const p of drawingPathsOf(tr)) g.touched.add(p); });
     return g;
@@ -167,7 +169,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     take(bytes, apply) {
       prune();
       const before = removals;
-      for (const g of before) Y.applyUpdate(g.ghost, bytes, 'remote');
+      for (const g of before) g.both.take(bytes, () => Y.applyUpdate(g.ghost, bytes, 'remote'));
       seen = Y.decodeUpdate(bytes).ds;
       apply();
       let any = false;
