@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { wrap } from '../core/c-types.js';
 import { cToHdl } from '../core/c-hdl.js';
 import { simulate } from '../core/compile.js';
+import { cosimulate } from '../core/c-cosim.js';
 
 /** A compiled program's output with LF line ends: on Windows the C runtime writes CRLF in text mode (#1860). */
 export const lf = (s) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s);
@@ -122,4 +123,23 @@ export function against(src, top, { ins, outs = [], ret = null, n = 40, seed = 1
       for (const i of ins.filter((x) => x.ptrIn)) assert.equal(got[q++], exp[p++], `${at}: ${i.name}_o`);
     }
   }
+}
+
+/** fn's calls for a of 0 to 15 and b of -3 to 3 (top: the function f): the C simulation's output the compiled C's, the
+ *  HDL's results the same in both languages, compiled with no message. Returns, combinational if it fits (COMB), then at
+ *  10 ns: [sequential, its messages, "line severity: message"], the same in VHDL and in Verilog. */
+export function againstCC(fn, { pre = '', call = 'f(a, b)' } = {}) {
+  const src = `#include <stdio.h>\n${fn}\nint main(void) {\n  ${pre}\n  for (int a = 0; a < 16; a++) for (int b = -3; b < 4; b++) printf("%d ", ${call});\n  return 0;\n}\n`;
+  const reference = compiledRun(src).output;
+  return [COMB, 10].map((clock) => {
+    const [v, w] = ['vhdl', 'verilog'].map((lang) => {
+      const r = cosimulate(src, { lang, file: 'f.c', top: 'f', clock });
+      assert.deepEqual(r.errors, [], `${lang}: ${fn}`);
+      assert.equal(r.output, reference, `the C simulation, as the compiled C: ${fn}`);
+      assert.equal(r.pass, true, `${lang}, clock ${clock}: ${fn}: ${JSON.stringify(r.mismatches[0], (k, x) => (typeof x === 'bigint' ? `${x}` : x))}`);
+      return [r.gen.sequential, r.gen.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.message}`)];
+    });
+    assert.deepEqual(v, w);
+    return v;
+  });
 }

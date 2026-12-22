@@ -18,7 +18,7 @@
 // message), a program that never returns.
 import { checkC } from './c-check.js';
 import { loadBlackboxes, withModels } from './c-blackbox.js';
-import { typeOf } from './c-types.js';
+import { typeOf, promote } from './c-types.js';
 import { exprMethods, convert } from './c-interp-expr.js';
 import { libMethods, Exit } from './c-interp-lib.js';
 import { taskMethods } from './c-interp-task.js';
@@ -455,10 +455,12 @@ class Machine {
     return undefined;
   }
   switchStmt(s) {
-    const v = this.intOf(this.eval(s.e), s);
+    // (the cases' values converted to its promoted type, as C: case -1 of an unsigned's 4294967295)
+    const x = this.eval(s.e), t = x.t ? promote(x.t) : null, at = (y, n) => (t && !t.fx && !t.fl ? this.as(y, t, n) : this.intOf(y, n));
+    const v = at(x, s);
     const body = s.body.kind === 'block' ? s.body.items : [s.body];
     // (a case's value a constant expression, evaluated as any: a named constant, an enum constant, a sizeof, #2749)
-    let start = body.findIndex((x) => x.kind === 'case' && this.intOf(this.eval(x.value), x) === v);
+    let start = body.findIndex((x) => x.kind === 'case' && at(this.eval(x.value), x) === v);
     if (start < 0) start = body.findIndex((x) => x.kind === 'default');
     if (start < 0) return undefined;
     const f = this.frames.at(-1);

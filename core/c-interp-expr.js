@@ -3,8 +3,9 @@
 // Isomorphic ES module: no DOM and no Node APIs.
 import { Block } from './c-interp-task.js';
 import { INT, BOOL, typeOf, promote, binaryType, compareType, shiftType, unaryType, literalType, wrap } from './c-types.js';
-import { F64, F32, fmtFloat } from './c-float.js';
-import { fixedType, toFixed, fixedOp, fixedCompare, fixedToInt, fixedToDouble, fixedText } from './c-fixed.js';
+import { F64, F32, MATH, BITCASTS, fmtFloat } from './c-float.js';
+import { constValue } from './c-const-value.js';
+import { fixedType, fixedResult, toFixed, fixedOp, fixedCompare, fixedToInt, fixedToDouble, fixedText } from './c-fixed.js';
 import { MAX_ARRAY_ELEMENTS, arrayMessage } from './c-limits.js';
 
 const CMP = { '==': (a, b) => a === b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b };
@@ -60,9 +61,9 @@ export const exprMethods = {
         const a = c ? this.eval(e.a) : null, b = c ? null : this.eval(e.b);
         const other = this.typeOfExpr(c ? e.b : e.a);
         const x = a || b;
-        if (x.ptr || x.arr || !other) return x;
-        const t = x.t.fl || other.fl ? floatOf(x.t, other) : compareType(x.t, other);
-        return num(x.v, t);
+        if (x.v === undefined || x.fh !== undefined || x.t?.text || !other) return x;
+        const t = this.commonType(x.t, other);
+        return { v: this.as(x, t, e), t };
       }
       case 'comma': this.eval(e.l); return this.eval(e.r);
       case 'cast': {
@@ -111,18 +112,75 @@ export const exprMethods = {
     if (!arr.length) this.fail(e, `malloc: ${x.heap} bytes hold no element`);
     return { ptr: this.elemRef(arr, 0, t), t };
   },
-  /** The type of an expression without running it (for ?:'s common type), or null. */
+  /** The type of c ? a : b of two numbers: an ap_fixed's, a float's or C's common type. */
+  commonType(a, b) { return a.fx ? a : b.fx ? b : a.fl || b.fl ? floatOf(a, b) : compareType(a, b); },
+  /** The type of an expression without running it (for ?:'s common type: the branch not taken's), as eval gives it, or
+   *  null (a pointer's, a stream's, a string's). */
   typeOfExpr(e) {
-    if (e.kind === 'num') return literalType(e.value, { unsigned: e.unsigned, long: e.long });
-    if (e.kind === 'float') return /[fF]$/.test(e.text) ? F32 : F64;
-    if (e.kind === 'id') { const c = this.find(e.name); return c && !c.arr && !c.ref ? c.t : null; }
-    if (e.kind === 'index' || (e.kind === 'unary' && e.op === '*')) {
-      let at = e;
-      while (at.kind === 'index' || (at.kind === 'unary' && at.op === '*')) at = at.e;
-      return at.kind === 'id' ? this.find(at.name)?.t ?? null : null;
+    switch (e.kind) {
+      case 'num': return literalType(e.value, { unsigned: e.unsigned, long: e.long, decimal: !/^0/.test(e.text) || e.text === '0' });
+      case 'chr': return INT;
+      case 'float': return /[fF]$/.test(e.text) ? F32 : F64;
+      case 'id': { const c = this.find(e.name); return c && !c.arr && !c.ref && !c.fifo && !c.isFile && !c.argv ? c.t : null; }
+      case 'cast': return typeOf(e.type);
+      case 'sizeof': return { w: 64, s: false, ap: false };
+      case 'comma': return this.typeOfExpr(e.r);
+      case 'assign': return this.typeOfExpr(e.l);
+      case 'postfix': return this.typeOfExpr(e.e);
+      case 'index': return this.typeOfElement(e);
+      case 'cond': { const a = this.typeOfExpr(e.a), b = this.typeOfExpr(e.b); return a && b ? this.commonType(a, b) : null; }
+      case 'unary': {
+        if (e.op === '*') return this.typeOfElement(e);
+        if (e.op === '!') return INT;
+        const t = this.typeOfExpr(e.e);
+        if (!t || !['-', '+', '~'].includes(e.op)) return e.op === '++' || e.op === '--' ? t : null;
+        if (t.fl) return t;
+        if (t.fx) return e.op === '-' ? fixedType(t.w + 1, t.w - t.f + 1, true) : t;
+        return unaryType(e.op, t);
+      }
+      case 'binary': {
+        if (CMP[e.op] || e.op === '&&' || e.op === '||') return INT;
+        const l = this.typeOfExpr(e.l), r = this.typeOfExpr(e.r);
+        if (!l || !r) return null;
+        if (l.fl || r.fl) return floatOf(l, r);
+        if (e.op === '<<' || e.op === '>>') return l.fx ? l : shiftType(l);
+        return l.fx || r.fx ? fixedResult(e.op, l, r) : binaryType(e.op, l, r).res;
+      }
+      case 'call': return this.typeOfCall(e);
+      default: return null;
     }
-    if (e.kind === 'cast') return typeOf(e.type);
-    return null;
+  },
+  /** The type of a[i], *p, a[i][j]: its elements'; of an ap_int's bit, a bool. */
+  typeOfElement(e) {
+    let at = e;
+    while (at.kind === 'index' || (at.kind === 'unary' && at.op === '*')) at = at.e;
+    const c = at.kind === 'id' ? this.find(at.name) : null;
+    if (c && (c.arr || c.ref)) {
+      let depth = 0;
+      for (let x = e; x !== at; x = x.e) depth++;
+      const dims = c.arr ? c.dims?.length || 1 : 1;
+      return depth < dims ? null : depth > dims && c.t.ap ? BOOL : c.t;
+    }
+    const t = e.kind === 'index' ? this.typeOfExpr(e.e) : null;
+    return t?.ap ? BOOL : null;
+  },
+  /** The type of a call's result: a function's, math.h's, an ap_int's member function's. */
+  typeOfCall(e) {
+    if (e.callee.kind === 'id') {
+      const { name } = e.callee, fn = this.c.funcs.get(name);
+      if (fn) return typeOf(fn.ret);
+      if (BITCASTS[name]) { const { fl, bits } = BITCASTS[name]; return bits ? { w: fl, s: false, ap: false } : fl === 32 ? F32 : F64; }
+      return MATH[name]?.int ? { w: 64, s: true, ap: false } : MATH[name] ? (name.endsWith('f') ? F32 : F64) : null;
+    }
+    const U = (w) => ({ w, s: false, ap: false }), m = e.callee.name;
+    const x = this.typeOfExpr(e.callee.e);
+    if (m === 'range' && x) {
+      if (x.fx) return U(64);
+      const [hi, lo] = e.args.map((a) => constValue(a));
+      return hi == null || lo == null ? null : { w: Number(hi - lo) + 1, s: false, ap: true };
+    }
+    return { __proto__: null, to_double: F64, to_float: F32, to_int: INT, length: INT, to_uint: U(32), to_long: { ...INT, w: 64 }, to_int64: { ...INT, w: 64 }, to_ulong: U(64), to_uint64: U(64),
+      or_reduce: BOOL, and_reduce: BOOL, xor_reduce: BOOL }[m] ?? null;
   },
   intOf(x, e) {
     if (typeof x.v === 'number') return Number.isFinite(x.v) ? BigInt(Math.trunc(x.v)) : 0n;
