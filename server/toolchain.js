@@ -197,7 +197,8 @@ function unknownSettings(partial) {
  *  command line) only, never through the API (Toolchain Settings does not show them). */
 // (quartus.path: the folder whose quartus_* tools run, as paths' binaries: the file's only, #5378)
 // (workspace: the workspace folder, set by its own route and checks, PUT /api/workspace, #8876, never Toolchain Settings')
-export const FILE_ONLY = ['docker.command', 'docker.extraArgs', 'ssh.sshArgs', 'ssh.identity', 'ssh.earlierDirs', 'paths', 'relay', 'mcp', 'editor', 'quartus.path', 'workspace'];
+// (qemu: { images }, the folder of the user's QEMU images, an absolute path, #5501: server/qemu-run.js)
+export const FILE_ONLY = ['docker.command', 'docker.extraArgs', 'ssh.sshArgs', 'ssh.identity', 'ssh.earlierDirs', 'paths', 'relay', 'mcp', 'editor', 'quartus.path', 'workspace', 'qemu'];
 // the earlier build folders on the ssh host remembered (their files came from projects and stay there, #3407)
 const EARLIER_DIRS = 100;
 

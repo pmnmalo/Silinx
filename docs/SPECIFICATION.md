@@ -233,7 +233,23 @@ editor (#6590): its components and its parts and wires. The System editor, the l
 real circuits with ngspice (#5386) later.
 
 **OS-based devices** (a Raspberry Pi, the Zynq's Linux) are a real board, or QEMU on the local server, only: no
-emulation of an operating system in the browser.
+emulation of an operating system in the browser. No device of the bench offers QEMU yet; what is there is the server's
+part (#5501):
+
+- **The program** is the user's: QEMU, or Espressif's for the ESP32, installed by them and found by the server
+  (`server/qemu-find.js`: config.json's `paths["qemu-system-…"]`, Espressif's tools' folder, the usual folders, PATH).
+  Silinx ships and downloads neither a QEMU nor an image. An upstream `qemu-system-xtensa` is told from Espressif's by its
+  version's text, and refused for an ESP32.
+- **The machines** are a fixed table (`server/qemu-machines.js`): the ESP32 (one flash image of 2, 4, 8 or 16 MB) and the
+  Zynq-7000 with Linux (a kernel, its device tree, an SD card image). The arguments are the server's own. An image is a
+  file of the project or of the user's folder of images (config.json's `qemu.images`), and it is never changed: what the
+  machine writes is lost at its end.
+- **A run** (`server/qemu-run.js`) starts stopped, its serial port joined, and only then runs, so that its first bytes are
+  not lost; its state is read, and it is paused and resumed, over QMP. It ends when it is stopped, when its machine shuts
+  down, or with the server however that ends (`server/qemu-guard.js`). At most four run at once. Its refusals and its end
+  are said with their reason. It runs on macOS and Linux only for now.
+- **What crosses to the bench is its serial port only.** QEMU gives no way to a machine's pins from outside: the
+  Raspberry Pi's GPIO has no input lines there, and the Zynq's and the ESP32's GPIO are not modelled.
 
 ### The synchronous reactive model
 
@@ -1692,7 +1708,7 @@ The engines:
 | AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers and sleep modes (corrected to the datasheet, #9299), USART, ADC (A0..A5 at their circuit's voltages, #9268, else their pins' levels, #6258), EEPROM; SPI and TWI as a master only; no watchdog reset or interrupt (warned) |
 | RP2040 | [rp2040js](https://github.com/wokwi/rp2040js) | MIT | runs MicroPython's own firmware (UF2, downloaded once) and the student's `.py` through its REPL over the emulated USB; it needs the RP2040's bootrom (Raspberry Pi's, BSD-3) |
 | ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. It runs under JSPI where the browser has it, else in a Worker with Atomics (a cross-origin isolated page): see the ESP32 device above |
-| ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, synchronised over a socket with a quantum (remote-port's way) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |
+| ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, in real time, joined by its serial port only (#5501; not offered by a device yet) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |
 | Circuit | the circuit's Try it (`core/circuit-sim.js`) | Silinx's | already event-driven in ns |
 | Peripherals | JS models, shared with #3902 | Silinx's | — |
 

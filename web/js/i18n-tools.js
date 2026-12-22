@@ -129,6 +129,13 @@ export const TOOLS_PT_PATTERNS = [
   [/^((?:XC16|arm-none-eabi-gcc)(?: \S+)?) installed here$/, '$1 instalado aqui'],
   [/^(.+) did not run \((.+): exit code (-?\w+)\)$/, '$1 não correu ($2: código de saída $3)'],
   [/^(OpenOCD(?: \S+)?|ipecmd|mspdebug|MSP430Flasher) found(?: \((?:config\.json's (paths\.\S+)|(MPLAB X \S+))\))?$/, (m, w, p, x) => `${w} encontrado${p ? ` (${p} do config.json)` : x ? ` (${x})` : ''}`],
+  // the user's QEMU, a bench device's engine (#5501)
+  [/^(\S+): config\.json's path \((paths\["\S+"\])\) is no program's absolute path$/, '$1: o caminho do config.json ($2) não é o caminho absoluto de um programa'],
+  [/^(\S+) not found \(install QEMU from (qemu\.org\/download)\)$/, '$1 não encontrado (instale o QEMU de $2)'],
+  [/^(\S+) not found \(install Espressif's QEMU: (idf_tools\.py install \S+)\)$/, '$1 não encontrado (instale o QEMU da Espressif: $2)'],
+  [/^(\S+) found \((.+)\), but it does not say its version \((.+)\)$/, (m, p, bin, why) => `${p} encontrado (${bin}), mas não diz a sua versão (${t(why)})`],
+  [/^(\S+ \S+) found \((.+)\) is not Espressif's: it has no ESP32 \(install Espressif's QEMU: (idf_tools\.py install \S+)\)$/, '$1 encontrado ($2) não é o da Espressif: não tem o ESP32 (instale o QEMU da Espressif: $3)'],
+  [/^(\S+ \S+), Espressif's$/, '$1, da Espressif'], [/^(\S+ \w[\w.]*) installed here$/, '$1 instalado aqui'],
   // ISE, Vivado and Quartus: where they were looked for, how they run
   [/^'(.+)' command not found$/, "comando '$1' não encontrado"], [/^command not found: (.+)$/, 'comando não encontrado: $1'],
   [/^Xilinx ISE 14\.7 not found \(looked for (\S+) on PATH and settings64\.sh under (.+)\)\.( Xilinx ISE does not run natively on macOS; use the docker or ssh mode\.)?$/,
