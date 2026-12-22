@@ -177,7 +177,7 @@ pragmas and how it is checked: [c-to-hdl.md](c-to-hdl.md).
 
 ### Constraints, boards and programming
 
-The boards' pins, clocks and peripherals are in `core/boards.js` (with `core/boards-vivado.js`, `boards-ulx3s.js`,
+The boards' pins, clocks and peripherals are in `core/boards.js` (with `core/boards-vivado.js`, `boards-ice40.js`, `boards-ulx3s.js`,
 `boards-tangnano9k.js`; `server/boards.js` re-exports it, #3541), the parts in `server/devices.js`; the pin planner
 (`web/js/pinplanner.js`) and Check Constraints write the UCF. iMPACT's window (`web/js/impact.js`) programs the FPGA
 and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JTAG for the Digilent Adept boards
