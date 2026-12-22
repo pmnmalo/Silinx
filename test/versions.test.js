@@ -3,7 +3,7 @@
 // comes too soon; the pruning by age, count and bytes (named versions and the latest kept); a restore's plan (the
 // whole project, one file, the project's own id / name / trust kept); a restore on a storage, kept as versions before
 // and after; a broken index ignored. On the traffic example; the hashes checked against node:crypto's.
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -171,17 +171,21 @@ test('a restore on a storage: the project kept first, written, its drawings\' HD
   assert.deepEqual([calls, (await V.list('P')).length], [[], n]);
 });
 
+// (on node's mock timers: the quiet time exact, whatever the machine's load)
 test('automatic versions: one save once the project is quiet, each change putting it off', async () => {
-  const saved = [];
-  const changed = autoVersions(name => saved.push(name), { quiet: 40 });
-  changed('P'); await new Promise(r => setTimeout(r, 20));
-  changed('P'); changed('Q'); await new Promise(r => setTimeout(r, 25));
-  assert.deepEqual(saved, []);
-  await new Promise(r => setTimeout(r, 40));
-  assert.deepEqual(saved.sort(), ['P', 'Q']);
-  changed('P'); changed.cancel();
-  await new Promise(r => setTimeout(r, 60));
-  assert.deepEqual(saved.length, 2);
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const saved = [], pass = async ms => { mock.timers.tick(ms); await new Promise(r => setImmediate(r)); };
+    const changed = autoVersions(name => saved.push(name), { quiet: 40 });
+    changed('P'); await pass(20);
+    changed('P'); changed('Q'); await pass(39);
+    assert.deepEqual(saved, []);
+    await pass(1);
+    assert.deepEqual(saved.sort(), ['P', 'Q']);
+    changed('P'); changed.cancel();
+    await pass(60);
+    assert.deepEqual(saved.length, 2);
+  } finally { mock.timers.reset(); }
 });
 
 test('#5741 what differs between a version and now: the files changed, added and removed since, silinx.json (its own fields aside)', () => {

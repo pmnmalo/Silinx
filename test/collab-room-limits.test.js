@@ -20,6 +20,11 @@ function socket() {
 }
 const text = o => JSON.stringify({ v: PROTOCOL, ...o });
 const settle = () => new Promise(r => setTimeout(r, 30));
+// a count of the relay's, once it is n (its sockets open and close in their own time): at most 10 s
+const counted = async (count, n) => {
+  for (const end = Date.now() + 10000; count() !== n && Date.now() < end;) await new Promise(r => setTimeout(r, 5));
+  assert.equal(count(), n);
+};
 const binaries = s => s.got.filter(m => Array.isArray(m));
 const errors = s => s.got.filter(m => m.type === 'error').map(m => m.message);
 
@@ -143,22 +148,18 @@ test('#4736 the server\'s relay: the connections waiting for their first message
   const closed = w => new Promise(r => (w.readyState === 3 ? r(w.closedWith) : w.on('close', c => r(c))));
   try {
     const a = await open('follow'), b = await open('meet/peer?topic=' + 'A'.repeat(32));
-    await new Promise(r => setTimeout(r, 50));
-    assert.equal(relay.waiting(), 2);
+    await counted(() => relay.waiting(), 2);
     const c = await open('follow');
     assert.equal(await closed(c), 1008);
     assert.deepEqual(c.got, [{ type: 'error', message: BUSY }]);
     // (one that sends its first message no longer waits: another one gets in)
     a.send(JSON.stringify({ v: 1, type: 'join', room: 'x', client: 3 }));
     await closed(a);
-    await new Promise(r => setTimeout(r, 50));
-    assert.equal(relay.waiting(), 1);
+    await counted(() => relay.waiting(), 1);
     const d = await open('follow');
-    await new Promise(r => setTimeout(r, 50));
-    assert.equal(relay.waiting(), 2);
+    await counted(() => relay.waiting(), 2);
     for (const w of [b, d]) w.close();
-    await new Promise(r => setTimeout(r, 50));
-    assert.equal(relay.waiting(), 0);
+    await counted(() => relay.waiting(), 0);
   } finally { relay.close(); srv.closeAllConnections?.(); await new Promise(r => srv.close(r)); }
 });
 
@@ -181,8 +182,7 @@ test('#6924 the server\'s relay: the connections waiting for their first message
   const settled = () => new Promise(r => setTimeout(r, 50));
   try {
     const a = await open('127.0.0.1', 'follow'), b = await open('127.0.0.1', 'meet/peer?topic=' + 'A'.repeat(32));
-    await settled();
-    assert.equal(relay.waitingFrom('127.0.0.1'), 2);
+    await counted(() => relay.waitingFrom('127.0.0.1'), 2);
     const c = await open('127.0.0.1', 'follow');
     assert.equal(await closed(c), 1008);
     assert.deepEqual(c.got, [{ type: 'error', message: BUSY }]);
@@ -191,19 +191,17 @@ test('#6924 the server\'s relay: the connections waiting for their first message
     await settled();
     assert.deepEqual(d.got, []);
     assert.equal(d.readyState, 1);
-    assert.equal(relay.waitingFrom('::1'), 1);
-    assert.equal(relay.waiting(), 3);
+    await counted(() => relay.waitingFrom('::1'), 1);
+    await counted(() => relay.waiting(), 3);
     // (one that sends its first message no longer waits: its address gets another in)
     a.send(JSON.stringify({ v: 1, type: 'join', room: 'x', client: 3 }));
     await closed(a);
-    await settled();
-    assert.equal(relay.waitingFrom('127.0.0.1'), 1);
+    await counted(() => relay.waitingFrom('127.0.0.1'), 1);
     const e = await open('127.0.0.1', 'follow');
     await settled();
     assert.deepEqual(e.got, []);
     for (const w of [b, d, e]) w.close();
-    await settled();
-    assert.equal(relay.waiting(), 0);
+    await counted(() => relay.waiting(), 0);
     assert.equal(relay.waitingFrom('127.0.0.1'), 0);
   } finally { relay.close(); srv.closeAllConnections?.(); await new Promise(r => srv.close(r)); }
 });
@@ -220,8 +218,7 @@ test('#8718 regression: another local user\'s idle followers fill 127.0.0.1\'s p
   const settled = () => new Promise(r => setTimeout(r, 50));
   try {
     const idle = [await open('follow'), await open('follow')];
-    await settled();
-    assert.equal(relay.waitingFrom('127.0.0.1'), 2);
+    await counted(() => relay.waitingFrom('127.0.0.1'), 2);
     const more = await open('follow');
     assert.equal(await closed(more), 1008);
     assert.deepEqual(more.got, [{ type: 'error', message: BUSY }]);
@@ -229,14 +226,15 @@ test('#8718 regression: another local user\'s idle followers fill 127.0.0.1\'s p
     const owner = await open('share', [SUBPROTOCOL, 'token.T0K3N']);
     await settled();
     assert.deepEqual([owner.got, owner.readyState], [[], 1]);
-    assert.deepEqual([relay.waitingFrom('127.0.0.1'), relay.waitingFrom('127.0.0.1', { token: true })], [2, 1]);
+    await counted(() => relay.waitingFrom('127.0.0.1', { token: true }), 1);
+    await counted(() => relay.waitingFrom('127.0.0.1'), 2);
     // (a wrong token is refused as before, never in the owners' budget)
     const wrong = await open('share', [SUBPROTOCOL, 'token.nope']);
     assert.equal(await closed(wrong), 1008);
     assert.deepEqual(wrong.got, [{ type: 'error', message: 'sharing a project needs this Silinx server\'s token' }]);
     for (const w of [...idle, owner]) w.close();
-    await settled();
-    assert.deepEqual([relay.waiting(), relay.waitingFrom('127.0.0.1', { token: true })], [0, 0]);
+    await counted(() => relay.waiting(), 0);
+    await counted(() => relay.waitingFrom('127.0.0.1', { token: true }), 0);
   } finally { relay.close(); srv.closeAllConnections?.(); await new Promise(r => srv.close(r)); }
 });
 

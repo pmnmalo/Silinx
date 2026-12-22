@@ -1,7 +1,7 @@
 // web/js/when-hidden.js (#5276): the When hidden setting (Pause by default, Keep running remembered), the watcher of
 // an element's visibility (the page's, its document tab's: an IntersectionObserver), the interval held while not seen
 // (no backlog: a fresh interval when seen again) and the next frame (a timer while the page is hidden).
-import { test, beforeEach } from 'node:test';
+import { test, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 // a page: its document (hidden or not, its visibilitychange), localStorage, the IntersectionObservers, timers counted
@@ -88,42 +88,44 @@ test('watchSeen with no IntersectionObserver: the page\'s visibility only', () =
   } finally { globalThis.IntersectionObserver = io; }
 });
 
-test('intervalWhileSeen: every ms while seen, none while held, a fresh interval when seen again (no burst); Keep running ticks on; stop', async () => {
-  const el = {}, n0 = listeners();
-  let n = 0;
-  const r = intervalWhileSeen(el, 20, () => { n++; });
-  await sleep(110);
-  assert.ok(n >= 3 && n <= 6, `${n} ticks in 110 ms`);
-  setInView(el, false);
-  assert.equal(r.held(), true);
-  const k = n;
-  await sleep(150);
-  assert.equal(n, k, 'held: no tick');
-  setInView(el, true);
-  assert.equal(n, k, 'seen again: no tick at once (the time held not caught up)');
-  await sleep(10);
-  assert.equal(n, k, 'its next tick a whole period later');
-  await sleep(60);
-  assert.ok(n > k && n <= k + 4, `${n - k} ticks once seen again`);
-  setHiddenPref('run');
-  setHidden(true);
-  assert.equal(r.held(), false);
-  const j = n;
-  await sleep(80);
-  assert.ok(n > j, 'Keep running: it ticks on while hidden');
-  setHiddenPref('pause');
-  const i = n;
-  await sleep(80);
-  assert.equal(n, i, 'Pause again: held at once');
-  setHidden(false);
-  r.stop();
-  const s = n;
-  await sleep(80);
-  assert.equal(n, s, 'stopped');
-  assert.equal(listeners(), n0, 'no listener left');
-  setInView(el, false); setInView(el, true);
-  await sleep(40);
-  assert.equal(n, s, 'stopped: not started again when seen');
+// (on node's mock timers: the ticks counted exactly, whatever the machine's load)
+test('intervalWhileSeen: every ms while seen, none while held, a fresh interval when seen again (no burst); Keep running ticks on; stop', () => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  try {
+    const el = {}, n0 = listeners(), pass = (ms) => mock.timers.tick(ms);
+    let n = 0;
+    const r = intervalWhileSeen(el, 20, () => { n++; });
+    pass(110);
+    assert.equal(n, 5, 'a tick every 20 ms');
+    setInView(el, false);
+    assert.equal(r.held(), true);
+    pass(150);
+    assert.equal(n, 5, 'held: no tick');
+    setInView(el, true);
+    assert.equal(n, 5, 'seen again: no tick at once (the time held not caught up)');
+    pass(19);
+    assert.equal(n, 5, 'its next tick a whole period later');
+    pass(1);
+    assert.equal(n, 6);
+    pass(60);
+    assert.equal(n, 9, 'once seen again');
+    setHiddenPref('run');
+    setHidden(true);
+    assert.equal(r.held(), false);
+    pass(80);
+    assert.equal(n, 13, 'Keep running: it ticks on while hidden');
+    setHiddenPref('pause');
+    pass(80);
+    assert.equal(n, 13, 'Pause again: held at once');
+    setHidden(false);
+    r.stop();
+    pass(80);
+    assert.equal(n, 13, 'stopped');
+    assert.equal(listeners(), n0, 'no listener left');
+    setInView(el, false); setInView(el, true);
+    pass(40);
+    assert.equal(n, 13, 'stopped: not started again when seen');
+  } finally { mock.timers.reset(); }
 });
 
 test('nextFrame: an animation frame while the page is visible, a timer while it is hidden; cancel', async () => {
