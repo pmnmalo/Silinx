@@ -484,7 +484,7 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
   SRAM; its globals of up to 4 bytes and its registers in the waves; the MCP's `simulate` the same. A line that calls one
   of `pico.h`'s small functions (`gpio_put`, `sleep_ms`) takes a breakpoint of its own. A stop costs the program no time.
 - **SysTick wakes a WFI** here (rp2040js alone wakes the core for its other interrupts only).
-- **Not yet** (#9231's next phases): one function's Try it (the editor of its C has no Try it button, the MCP's `try_it` says so), its `.uf2` written on the RPI-RP2 drive by Silinx, a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
+- **Not yet** (#9231's next phases): Try it of one routine of its assembly (the editor of its `.s` has no Try it button, the MCP's `try_it` says so), its `.uf2` written on the RPI-RP2 drive by Silinx, a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
 
 ### The ESP32
 
@@ -1525,6 +1525,13 @@ caller's `main()` calling the function, Silinx's start-up code run as on the boa
 float: r0; a double's r1:r0), the globals it changed by their C names (the ELF's objects in the SRAM), the pins, its
 cycles from entry to return, and clang's warnings. `try_it` with an STM32's `.c` (or its `node`) and `arguments`
 does the same.
+
+**Try it a C function of a Raspberry Pi Pico** (#9231, `core/try-c-rp2040.js`, `server/rp2040-try.js`): the editor of a
+Pico's or a Pico W's `.c` offers its functions as an STM32's, built the same way by clang (every unit's `main` renamed, a
+caller's in its place, nothing written in the project), its `SystemInit` run as on the board. The program runs on the
+bench's RP2040 (rp2040js) to the function's entry, then to its return: the same results, its cycles `clk_sys`'s, those the
+core sleeps (`wfi`) and those `sleep_ms` waits counted, up to 5 000 000 (40 ms at 125 MHz), then said not to have
+returned. `try_it` with a Pico's `.c`, its `routine` and `arguments` does the same.
 
 **Try it an STM32's assembly routine** (#7288, `core/try-asm-stm32.js`): the editor of an STM32 device's `.s` or `.S` (clang's
 preprocessed assembly) offers its routines, its code's labels, and takes its input registers r0..r12 (`r0=5 r1=0x1F`).

@@ -58,7 +58,7 @@ test('#9231 a Pico in C: its project made, built to its .hex with no warning; it
   assert.equal(await P.readFile('blink', 'pico/build/pico.hex'), hex);
 });
 
-test('#9231 try_it and simulate run its C on the bench: its firmware built first, its LED blinking; its printf on a terminal cabled to UART0; one function not tried alone, said', async () => {
+test('#9231 try_it and simulate run its C on the bench: its firmware built first, its LED blinking; its printf on a terminal cabled to UART0', async () => {
   await ok('new_project', { name: 'run', board: 'pico' });
   const led = async (ms) => { const r = await ok('try_it', { project: 'run', device: 'pico', time_ns: ms * 1e6 }); assert.deepEqual([r.data.warnings, r.data.errors, r.data.terminals], [[], [], {}]); return [r.data.boards.pico.led, r.text]; };
   const [on, text] = await led(300);
@@ -67,8 +67,6 @@ test('#9231 try_it and simulate run its C on the bench: its firmware built first
   assert.match(text, /\npico's board: LED \(GP25\) on; /);
   const [off, again] = await led(700);
   assert.deepEqual([off, /Building/.test(again)], [0, false]);
-  const fn = await call('try_it', { project: 'run', file: 'pico/main.c', routine: 'main' });
-  assert.deepEqual([fn.isError, fn.text], [true, "try_it: pico: one function of a Raspberry Pi Pico's C program is not tried alone yet: run the program (try_it with device pico)"]);
   // its C changed: built again; its UART0 to a terminal at its 115200 baud
   await rewrite(ok, { project: 'run', path: 'pico/main.c', text: '#include <stdio.h>\n#include "pico.h"\nint main(void) {\n  stdio_init_all();\n  printf("hi %d\\n", 42);\n  for (;;) { }\n}\n' });
   await ok('edit_circuit', { project: 'run', path: 'bench.circ.json', operations: [{ op: 'add', type: 'terminal', at: [60, 0], label: 'pc' }, { op: 'cable', id: 'usb', a: 'pico.UART0', b: 'pc.serial' },

@@ -6,7 +6,7 @@
 // (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction); a PIC24's C (#6652) built by XC16 on the
 // local server and run there (POST /projects/:p/try-c, server/xc16-try.js), in the browser edition by Silinx's XC16 in the
 // page's worker and run in the page (#7897: core/xc16-open-build.js buildPic24Try, web/js/xc16-browser.js); an STM32's C (#7081) built by clang in the
-// page's worker, as its Build (core/try-c-stm32.js tryStm32Function), and its assembly (#7288, core/try-asm-stm32.js); an MSP430's C or assembly (#7082) by msp430-elf-gcc
+// page's worker, as its Build (core/try-c-stm32.js tryStm32Function), and its assembly (#7288, core/try-asm-stm32.js); a Raspberry Pi Pico's C (#9231) the same way (core/try-c-rp2040.js); an MSP430's C or assembly (#7082) by msp430-elf-gcc
 // in the page's worker (core/try-c-msp430.js, core/try-asm-msp430.js). A Pico's, an ESP32's or a micro:bit's MicroPython
 // (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
 // System worker (core/try-python.js tryPythonFunction, web/js/bench-remote.js). The MCP's try_it does the same; what
@@ -90,12 +90,12 @@ async function pic24InPage(d, node, path, name, args) {
   return tryPic24Function({ build: o => buildPic24Try(run, node, prog, read, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args });
 }
 
-// an STM32's program (#7081, #7288): its node's sources as the editors have them (this one's text, the others' saved), clang
+// an STM32's program (#7081, #7288) or a Raspberry Pi Pico's (#9231; `programOf` its nodeStm32 or nodeRp2040): its node's sources as the editors have them (this one's text, the others' saved), clang
 // run in the page's worker, as its Build runs it (web/js/open-flow-browser.js runBrowserClang)
-async function stm32Program(d, node, path) {
-  const { nodeStm32 } = await import('/core/bench-plan.js');
+async function clangProgram(d, node, path, programOf = 'nodeStm32') {
+  const plan = await import('/core/bench-plan.js');
   const { runBrowserClang } = await import('./open-flow-browser.js');
-  const prog = nodeStm32(node, filesState.diskTree || filesState.fileTree || []);
+  const prog = plan[programOf](node, filesState.diskTree || filesState.fileTree || []);
   if (prog.error) return prog;
   const read = f => (f === path ? d.editor.getValue() : api.readFile(S.project.name, f));
   const run = async (tool, args, tree) => {
@@ -105,21 +105,24 @@ async function stm32Program(d, node, path) {
   return { prog, read, run };
 }
 
-// an STM32's C (#7081): its file's functions, their arguments, one called (its program built with a caller)
-const STM32_C = {
+// an STM32's C (#7081) or a Raspberry Pi Pico's (#9231): its file's functions, their arguments, one called (its program
+// built with a caller); `load()` its { build, tryFunction }
+const clangC = (programOf, load) => ({
   title: [C.title[0], C.title[1], 'Build the program with a caller by clang and call the function'],
   list: C.list,
   async call(d, node, path, name, text) {
     const { parseArguments } = await import('/core/try-c.js');
-    const { buildStm32Try, tryStm32Function } = await import('/core/try-c-stm32.js');
+    const { build, tryFunction } = await load();
     const a = parseArguments(text);
     if (a.error) return a;
-    const p = await stm32Program(d, node, path);
+    const p = await clangProgram(d, node, path, programOf);
     if (p.error) return p;
     uiLog(`Try it ${path}: ${name} built by clang…`);
-    return tryStm32Function({ build: o => buildStm32Try(node, p.prog, p.read, p.run, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args: a.args });
+    return tryFunction({ build: o => build(node, p.prog, p.read, p.run, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args: a.args });
   },
-};
+});
+const STM32_C = clangC('nodeStm32', async () => { const m = await import('/core/try-c-stm32.js'); return { build: m.buildStm32Try, tryFunction: m.tryStm32Function }; });
+const RP2040_C = clangC('nodeRp2040', async () => { const m = await import('/core/try-c-rp2040.js'); return { build: m.buildRp2040Try, tryFunction: m.tryRp2040Function }; });
 
 // an STM32's assembly (#7288): its routines (its code's labels), its registers r0..r12, one called (its program built as
 // its Build)
@@ -130,7 +133,7 @@ const STM32_ASM = {
     const { buildStm32Asm } = await import('/core/try-asm-stm32.js');
     const r = parseRegisters(text);
     if (r.error) return r;
-    const p = await stm32Program(d, node, path);
+    const p = await clangProgram(d, node, path);
     if (p.error) return p;
     uiLog(`Try it ${path}: ${name} built by clang…`);
     return tryRoutine({ board: node.board, source: d.editor.getValue(), file: path, label: name, regs: r.regs, build: () => buildStm32Asm(node, p.prog, p.read, p.run) });
@@ -207,7 +210,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
   const build = mcuBoard(node.board)?.build;
-  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : build === 'stm32' ? STM32_C : build === 'msp430' ? MSP430_C : C;
+  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : build === 'stm32' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'msp430' ? MSP430_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });

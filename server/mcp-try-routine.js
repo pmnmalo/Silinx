@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A processor's routine tried on the MCP server (try_it's, #7785; try_routine's before: #6577, #6592, #6603, #6652, #7081, #7082, #7288, #6541's phase 3): a processor's assembly routine,
-// a C function of an Arduino's sketch, of a PIC24's, an STM32's or an MSP430's program, or a MicroPython function, tried as
+// a C function of an Arduino's sketch, of a PIC24's, an STM32's, a Raspberry Pi Pico's or an MSP430's program, or a MicroPython function, tried as
 // the code editor's Try it does (core/try-routine.js tryRoutine, core/try-c.js tryCFunction, core/try-c-pic24.js through
-// server/xc16-try.js, core/try-c-stm32.js through server/stm32-try.js (clang in WebAssembly), an MSP430's through
+// server/xc16-try.js, core/try-c-stm32.js through server/stm32-try.js (clang in WebAssembly), a Pico's through server/rp2040-try.js, an MSP430's through
 // server/msp430-try.js (msp430-elf-gcc in WebAssembly),
 // core/try-python.js tryPythonFunction: the same functions; a sketch built by the local server's avr-gcc,
 // server/avr-gcc.js; a PIC24's C by XC16; a .py run on its node here, as the MCP's simulate runs it): its file's node's
@@ -67,6 +67,16 @@ async function tryStm32(name, file, routine, args, regs, maxCycles) {
   return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
 }
 
+// a C function of a Raspberry Pi Pico's program tried (#9231), as an STM32's; its assembly's routines not yet
+async function tryPicoC(name, file, fn, args, maxCycles) {
+  const { tryRp2040 } = await import('./rp2040-try.js');
+  let r;
+  try { r = await tryRp2040(name, { file, fn, args, maxCycles }); } catch (e) { throw toolError(e.message); }
+  if (r.error) throw toolError(r.error);
+  const { lines, ...data } = r;
+  return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
+}
+
 // an MSP430's C function or assembly routine tried (#7082): built by msp430-elf-gcc in WebAssembly here, as the browser's
 // Try it builds it
 async function tryMsp430(name, file, routine, args, regs, maxCycles) {
@@ -105,8 +115,7 @@ export async function tryProgram(name, { file, routine, registers = {}, argument
   if (!Array.isArray(args) || !args.every(a => Number.isFinite(a) || (py && typeof a === 'string'))) throw toolError(py ? 'arguments: a list of numbers or Python\'s texts' : 'arguments: a list of numbers');
   const n = await nodeOf(name, file);
   if (py) return tryPy(name, n, file, routine, args, maxMs);
-  // (a Raspberry Pi Pico's C and assembly, #9231: its whole program is run, not one function)
-  if (isRp2040C(n)) throw toolError(`${n.id}: one function of a Raspberry Pi Pico's C program is not tried alone yet: run the program (try_it with device ${n.id})`);
+  if (isRp2040C(n)) return tryPicoC(name, file, routine, args, maxCycles);
   if (/\.c$/i.test(file) && isPic24(n)) return tryPic24C(name, file, routine, args, maxCycles);
   if (isStm32(n)) return tryStm32(name, file, routine, args, registers, maxCycles);
   if (isMsp430(n)) return tryMsp430(name, file, routine, args, registers, maxCycles);
