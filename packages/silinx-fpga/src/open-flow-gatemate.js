@@ -10,7 +10,7 @@
 // assigned word"). Slow: pong in about 12 minutes (#2431).
 import { scriptSynthesis } from './synth-script.js';
 import { CCF } from './ccf.js';
-import { portBits, nextpnrNames } from './nextpnr-ports.js';
+import { portBits, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { GATEMATE_PARTS, GATEMATE_STEPS } from './open-flow-steps.js';
 export { GATEMATE_PARTS, GATEMATE_STEPS };
@@ -64,7 +64,8 @@ function mountGatemate(ctx) {
     if (!part) throw new StepError(`${spec.device}: not a GateMate part of nextpnr-himbaechel-gatemate (${Object.values(GATEMATE_PARTS).map(p => p.device).join(', ')})`, [], '');
     const t = now();
     const bits = portBits(netlistText(), top);
-    const read = constraints(), ccf = read && nextpnrNames(read, bits);
+    const read = constraints(), each = read && bitConstraints(read, bits, io.ucfName || 'the CCF'), ccf = each && each.model;
+    for (const w of each?.warnings || []) log(`WARNING:Place - ${w}`);
     const pins = ccf?.assignments || {};
     const free = bits.map(b => b.name).filter(p => !pins[p]?.loc);
     for (const p of free) log(`WARNING:Place - the port ${p} has no pin (Loc in the CCF): nextpnr places it anywhere.`);

@@ -6,7 +6,7 @@
 // browser's flow worker's, by the project's family).
 import { scriptSynthesis } from './synth-script.js';
 import { LPF } from './lpf.js';
-import { portBits, nextpnrNames } from './nextpnr-ports.js';
+import { portBits, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { MACHXO2_PARTS, MACHXO3_PARTS, MACHXO2_STEPS } from './open-flow-steps.js';
 export { MACHXO2_PARTS, MACHXO3_PARTS, MACHXO2_STEPS };
@@ -52,7 +52,8 @@ function mountMachxo2(ctx, id, parts) {
     if (!spec.speed) throw new StepError(`${spec.device}: no speed grade`, [], '');
     const t = now();
     const bits = portBits(netlistText(), top);
-    const read = constraints(), lpf = read && nextpnrNames(read, bits);
+    const read = constraints(), each = read && bitConstraints(read, bits, io.ucfName || 'the LPF'), lpf = each && each.model;
+    for (const w of each?.warnings || []) log(`WARNING:Place - ${w}`);
     const pins = lpf?.assignments || {};
     const free = bits.map(b => b.name).filter(p => !pins[p]?.loc);
     for (const p of free) log(`WARNING:Place - the port ${p} has no pin (LOCATE in the LPF): nextpnr places it anywhere.`);

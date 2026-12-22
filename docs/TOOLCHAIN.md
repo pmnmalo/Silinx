@@ -541,6 +541,13 @@ himbaechel's gowin and gatemate) and none is installed here. That build is the n
 WebAssembly as the Spartan-3E's, Spartan-6's and 7-series' are (`@silinx/nextpnr-…`), Mistral's database of the 5CEBA4,
 5CSEMA5 and 5CSEBA6 in it; then the family's back end, as the GateMate's.
 
+**The I/O attributes of nextpnr's families** (#9383, #9384): an attribute (I/O standard, pull, drive, slew) given to a whole bus (`led`)
+or to a pattern (`led[*]`) is each of its bits', the last statement on a port winning, on the 7-series, ECP5, MachXO2 / MachXO3, Nexus,
+Gowin and GateMate. A pin given to several ports is not applied, and a pattern that matches no port changes nothing: each is a warning
+of Place & Route. On the 7-series a port's PULLTYPE, DRIVE and SLEW reach the bitstream; a drive nextpnr does not write (24 mA) is a
+warning and the pin keeps its default. nextpnr's fork writes LVCMOS33 at 12 mA with the bits of 8 mA, and at 16 with those of 12
+(#9385): a port that asks for either is a warning; one that asks for no drive has the default, 12 mA, written the same way.
+
 **The timing verdict of nextpnr's families** (#9372, #9373): a clock is judged against the constraint nextpnr gives its net, the
 constraints file's or the one it derives (a PLL's, an oscillator's or a divider's output at its own frequency), the same in
 Place & Route's log, the timing step, `open/timing.txt` and the Design Summary. nextpnr's own target of a clock nothing

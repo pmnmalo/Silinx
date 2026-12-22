@@ -8,7 +8,7 @@
 // Gowin's convention, #4351).
 import { scriptSynthesis } from './synth-script.js';
 import { CST } from './cst.js';
-import { portBits, nextpnrNames } from './nextpnr-ports.js';
+import { portBits, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, constrainedNets } from './nextpnr-timing.js';
 import { gowinClocks } from './gowin-clocks.js';
 import { gowinChecks } from './gowin-checks.js';
@@ -104,7 +104,8 @@ function mountGowin(ctx) {
     if (checks.errors.length) throw new StepError(checks.errors.join('; '), [], 'Divide the clock with a CLKDIV, or a PLL\'s output; for a bidirectional LVDS pair, an ELVDS_IOBUF on an emulated pair.');
     for (const w of checks.warnings) log(`WARNING:Place - ${w}`);
     const bits = portBits(netlistText(), top);
-    const read = constraints(), named = read && nextpnrNames(read, bits);
+    const read = constraints(), each = read && bitConstraints(read, bits, io.ucfName || 'the CST'), named = each && each.model;
+    for (const w of each?.warnings || []) log(`WARNING:Place - ${w}`);
     const paired = named && gowinPairs(netlistText(), top, named.assignments || {});
     if (paired?.errors.length) throw new StepError(paired.errors.join('; '), [], 'Give the differential buffer\'s N port the pair\'s second pin.');
     const cst = named && { ...named, assignments: paired.assignments };

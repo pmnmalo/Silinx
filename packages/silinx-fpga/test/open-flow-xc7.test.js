@@ -53,7 +53,7 @@ test('xc7: the XDC nextpnr reads, the ports\' pins and standards and the clocks,
   assert.deepEqual(r.free, ['rst']);
   assert.deepEqual(r.clocks, [{ net: 'clk', mhz: 100 }]);
   // no constraints: every port free, no file
-  assert.deepEqual(nextpnrXdc(null, BITS), { text: '', free: ['clk', 'btn', 'led[0]', 'led[1]', 'rst'], clocks: [], lost: [] });
+  assert.deepEqual(nextpnrXdc(null, BITS), { text: '', free: ['clk', 'btn', 'led[0]', 'led[1]', 'rst'], clocks: [], lost: [], warnings: [] });
 });
 
 test('xc7: the resources nextpnr used, each total the xc7a35t\'s (its chip database the xc7a50t\'s), the others nextpnr\'s', () => {

@@ -1,0 +1,97 @@
+// The I/O attributes of nextpnr's families (packages/silinx-fpga/src/nextpnr-ports.js bitConstraints, open-flow-xc7.js
+// nextpnrXdc): one given to a whole bus or a pattern is each bit's, the last statement on a port winning, a pin on several ports
+// and a pattern of no port said (#9384), on each family the routed design the same as with the bits written one by one; the
+// 7-series' PULLTYPE, DRIVE and SLEW in nextpnr's FASM, a drive it does not write said (#9383).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as F from '../packages/silinx-fpga/src/node.js';
+import { bitConstraints } from '../packages/silinx-fpga/src/nextpnr-ports.js';
+import { nextpnrXdc } from '../packages/silinx-fpga/src/open-flow-xc7.js';
+import { readXdc } from '../packages/silinx-fpga/src/xdc.js';
+import { constraintsDiagnostics } from '../core/constraints-check.js';
+
+const BITS = [{ name: 'clk', bit: 'clk[0]' }, { name: 'btn', bit: 'btn[0]' }, { name: 'led[0]' }, { name: 'led[1]' }];
+
+test('#9384 bitConstraints: a bus and a pattern are their bits, the last statement wins, a one-bit bus by its bit\'s name', () => {
+  const st = (net, attrs) => ({ net, attrs });
+  const r = bitConstraints({ assignments: {}, clocks: [], netStatements: [st('led[0]', { loc: 'A1', drive: 4 }), st('led', { iostandard: 'LVCMOS33', drive: 8 }), st('led[1]', { drive: 12 }),
+    st('btn[*]', { pull: 'up' }), st('nosuch', { loc: 'B1' })] }, BITS, 'top.lpf');
+  assert.deepEqual(r.model.assignments, { 'led[0]': { loc: 'A1', iostandard: 'LVCMOS33', drive: 8 }, 'led[1]': { iostandard: 'LVCMOS33', drive: 12 }, btn: { pull: 'up' }, nosuch: { loc: 'B1' } });
+  assert.deepEqual(r.warnings, []);
+  // the format's own attributes, key by key; a model with no statements: its assignments
+  assert.deepEqual(bitConstraints({ assignments: { led: { lpf: { OPENDRAIN: 'ON' } }, 'led[1]': { lpf: { HYSTERESIS: 'ON' } } } }, BITS).model.assignments,
+    { 'led[0]': { lpf: { OPENDRAIN: 'ON' } }, 'led[1]': { lpf: { OPENDRAIN: 'ON', HYSTERESIS: 'ON' } } });
+});
+
+test('#9384 bitConstraints: one pin on several ports, and a pattern of no port, are said and not applied', () => {
+  const r = bitConstraints({ assignments: { 'led[*]': { loc: 'A1', pull: 'up' }, 'sw[*]': { pull: 'up' } } }, BITS, 'top.lpf');
+  assert.deepEqual(r.model.assignments, { 'led[0]': { pull: 'up' }, 'led[1]': { pull: 'up' } });
+  assert.deepEqual(r.warnings, ['the pin A1 is given to led[*] (in top.lpf), 2 ports: it is not applied. Give each port its own.',
+    'sw[*] (in top.lpf) is no port of the design: its constraints change nothing.']);
+});
+
+test('#9384 Check Constraints: a bus and a pattern of the top\'s ports are ports; a pattern that matches none is not', () => {
+  const ports = [{ name: 'led', width: 2, msb: 1, lsb: 0 }];
+  assert.deepEqual(constraintsDiagnostics('xdc', 'set_property SLEW FAST [get_ports {led[*]}]\nset_property DRIVE 4 [get_ports led]\n', { ports }), []);
+  assert.deepEqual(constraintsDiagnostics('xdc', 'set_property SLEW FAST [get_ports {sw[*]}]\n', { ports }).map(d => [d.severity, d.line, /sw\[\*\]: the top has no such port$/.test(d.message)]), [['warning', 1, true]]);
+});
+
+const drive = (standard, mA) => nextpnrXdc(readXdc(`set_property -dict {PACKAGE_PIN U16 IOSTANDARD ${standard} DRIVE ${mA}} [get_ports clk]`), [{ name: 'clk' }]);
+test('#9383 nextpnrXdc: PULLTYPE, DRIVE and SLEW written; the drives nextpnr does not write said', () => {
+  const r = nextpnrXdc(readXdc('set_property -dict {PACKAGE_PIN U16 IOSTANDARD LVCMOS33 PULLTYPE PULLDOWN DRIVE 4 SLEW FAST} [get_ports clk]'), [{ name: 'clk' }]);
+  assert.equal(r.text, 'set_property -dict {PACKAGE_PIN U16 IOSTANDARD LVCMOS33 PULLTYPE PULLDOWN DRIVE 4 SLEW FAST} [get_ports {clk}]\n');
+  assert.deepEqual(r.warnings, []);
+  for (const [standard, mA, written, warning] of [
+    ['LVTTL', 16, 'DRIVE 16', null], ['LVCMOS25', 12, 'DRIVE 12', null], ['LVCMOS12', 12, null, null],   // (LVCMOS12's 12: nextpnr's default)
+    ['LVCMOS33', 12, 'DRIVE 12', "the port clk's DRIVE 12 is not applied: nextpnr-himbaechel writes LVCMOS33 at 12 mA with the bits of 8 mA."],
+    ['LVCMOS33', 16, 'DRIVE 16', "the port clk's DRIVE 16 is not applied: nextpnr-himbaechel writes LVCMOS33 at 16 mA with the bits of 12 mA."],
+    ['LVCMOS18', 24, null, "the port clk's DRIVE 24 is not applied: nextpnr-himbaechel writes LVCMOS18 at 4, 8, 12, 16 mA only; the pin keeps its default drive."],
+    ['SSTL135', 8, null, "the port clk's DRIVE 8 is not applied: SSTL135 has no drive strength to choose."]]) {
+    const x = drive(standard, mA);
+    assert.equal(/DRIVE \d+/.exec(x.text)?.[0] ?? null, written, `${standard} ${mA}`);
+    assert.deepEqual(x.warnings, warning ? [warning] : [], `${standard} ${mA}`);
+  }
+});
+
+const SRC = 'module top(input clk, input [1:0] sw, output [1:0] led); reg [1:0] q = 0; always @(posedge clk) q <= q + sw; assign led = q; endmodule';
+const PORTS = ['clk', 'sw[0]', 'sw[1]', 'led[0]', 'led[1]'];
+async function build(spec, nextpnr, constraints, extra = {}) {
+  const log = [], files = {};
+  const r = await F.runFlow({ top: 'top', steps: ['synth', 'translate', 'par'], ...spec }, { log: l => log.push(l), sources: () => [{ path: 'top.v', lang: 'verilog', text: SRC }],
+    ucf: constraints, ucfName: 'top.x', yosys: F.yosysNode, nextpnr, write: (n, d) => { files[n] = d; return n; }, read: n => files[n] ?? null, save() {}, ...extra });
+  assert.ok(r.ok, `${r.error}\n${log.slice(-8).join('\n')}`);
+  const routed = files['open/routed.config'] || files['open/routed.fasm'] || files['open/routed.cfg'] || files['open/routed.json'];
+  return { routed: typeof routed === 'string' ? routed : new TextDecoder().decode(routed), warnings: log.filter(l => /^WARNING/.test(l)) };
+}
+
+const lpf = { pin: (n, p) => `LOCATE COMP "${n}" SITE "${p}";\n`, io: n => `IOBUF PORT "${n}" IO_TYPE=LVCMOS33 PULLMODE=UP DRIVE=4;\n` };
+const FAMILIES = {
+  ecp5: [{ family: 'ecp5', device: 'lfe5u-25f', pkg: 'cabga381', speed: '-6' }, () => ({ ecp5: F.nextpnrEcp5Node() }), ['G2', 'E8', 'D8', 'B2', 'C2'], lpf],
+  machxo2: [{ family: 'machxo2', device: 'lcmxo2-1200ze', pkg: 'mg132', speed: '-1' }, () => ({ machxo2: F.nextpnrMachxo2Node() }), ['C8', 'E3', 'F3', 'B1', 'C1'], lpf],
+  crosslinknx: [{ family: 'crosslinknx', device: 'lifcl-40', pkg: 'bg400', speed: '-9' }, () => ({ crosslinknx: F.nextpnrNexusNode() }), ['L13', 'N14', 'M14', 'E17', 'F13'],
+    { pin: (n, p) => `ldc_set_location -site {${p}} [get_ports {${n}}]\n`, io: n => `ldc_set_port -iobuf {IO_TYPE=LVCMOS33 PULLMODE=UP SLEWRATE=FAST} [get_ports {${n}}]\n` }],
+  gowin: [{ family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', speed: '-6' }, () => ({ gowin: F.nextpnrGowinNode() }), ['52', '25', '26', '10', '11'],
+    { pin: (n, p) => `IO_LOC "${n}" ${p};\n`, io: n => `IO_PORT "${n}" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=16;\n` }],
+  gatemate: [{ family: 'gatemate', device: 'ccgm1a1', pkg: 'fbga324' }, () => ({ gatemate: F.nextpnrGatemateNode() }), ['IO_SB_A8', 'IO_EB_B0', 'IO_EB_A0', 'IO_EB_B1', 'IO_EB_B2'],
+    { pin: (n, p) => `Net "${n}" Loc = "${p}";\n`, io: n => `Net "${n}" | SLEW=fast;\n` }],
+};
+for (const [id, [spec, tool, at, w]] of Object.entries(FAMILIES)) {
+  test(`#9384 ${id}: led[*] and led give the routed design of led[0] and led[1] one by one, not that of no attribute`, async () => {
+    const pins = PORTS.map((n, i) => w.pin(n, at[i])).join(''), go = names => build(spec, tool(), pins + names.map(w.io).join(''));
+    const none = await go([]), bits = await go(['led[0]', 'led[1]']), pattern = await go(['led[*]']), bus = await go(['led']);
+    assert.notEqual(bits.routed, none.routed);
+    assert.equal(pattern.routed, bits.routed);
+    assert.equal(bus.routed, bits.routed);
+    for (const r of [none, bits, pattern, bus]) assert.deepEqual(r.warnings, []);
+  });
+}
+
+test('#9383 #9384 7-series: a bus\'s pull, drive and slew in nextpnr\'s FASM, a bit\'s own after it, the drives not written said', async () => {
+  const pins = PORTS.map((n, i) => `set_property PACKAGE_PIN ${['W5', 'V17', 'V16', 'U16', 'E19'][i]} [get_ports {${n}}]\n`).join('');
+  const r = await build({ family: 'artix7', device: 'xc7a35t', pkg: 'cpg236', speed: '-1', part: 'xc7a35tcpg236-1' }, { xc7: F.nextpnrXc7Node() },
+    `${pins}set_property IOSTANDARD LVCMOS33 [get_ports *]\nset_property PULLTYPE PULLUP [get_ports sw]\nset_property PULLDOWN true [get_ports {sw[1]}]\n`
+    + 'set_property -dict {DRIVE 4 SLEW FAST} [get_ports {led[*]}]\nset_property DRIVE 24 [get_ports {led[1]}]\n', { bitDb: () => F.loadBitDbXc7('xc7a35tcpg236-1') });
+  const has = re => r.routed.split('\n').filter(l => re.test(l)).length;
+  assert.deepEqual([has(/PULLTYPE\.PULLUP$/), has(/PULLTYPE\.PULLDOWN$/), has(/LVCMOS33_LVTTL\.DRIVE\.I4$/), has(/LVCMOS33_LVTTL\.DRIVE\.I12_I8$/), has(/LVTTL\.SLEW\.FAST$/)], [1, 1, 1, 1, 2]);
+  assert.deepEqual(r.warnings, ["WARNING:Place - the port led[1]'s DRIVE 24 is not applied: nextpnr-himbaechel writes LVCMOS33 at 4, 8, 12, 16 mA only; the pin keeps its default drive."]);
+});

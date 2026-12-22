@@ -4,7 +4,7 @@
 // onLine) -> files, pack(config) -> bytes } (nextpnr-ecp5-io.js: YoWASP's package, @yowasp/nextpnr-ecp5).
 import { scriptSynthesis } from './synth-script.js';
 import { LPF } from './lpf.js';
-import { portBits, nextpnrNames } from './nextpnr-ports.js';
+import { portBits, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { ECP5_PARTS, ECP5_STEPS } from './open-flow-steps.js';
@@ -46,7 +46,8 @@ function mountEcp5(ctx) {
     if (!ECP5_PARTS[device]) throw new StepError(`${spec.device}: not an ECP5 part of nextpnr-ecp5 (${Object.keys(ECP5_PARTS).join(', ')})`, [], '');
     const t = now();
     const bits = portBits(netlistText(), top);
-    const read = constraints(), lpf = read && nextpnrNames(read, bits);
+    const read = constraints(), each = read && bitConstraints(read, bits, io.ucfName || 'the LPF'), lpf = each && each.model;
+    for (const w of each?.warnings || []) log(`WARNING:Place - ${w}`);
     const pins = lpf?.assignments || {};
     const free = bits.map(b => b.name).filter(p => !pins[p]?.loc);
     for (const p of free) log(`WARNING:Place - the port ${p} has no pin (LOCATE in the LPF): nextpnr places it anywhere.`);
