@@ -20,6 +20,7 @@ import { field, select } from './wizards.js';
 import { boardOptions, devicePicker } from './device-picker.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
+import { benchNow } from './bench-now.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { systemOnBench } from '/core/project-devices.js';
 import { partDefOf } from '/core/circuit-parts.js';
@@ -127,7 +128,7 @@ export async function changeWhole(label, fn) {
  *  processor board's by web/js/device-change-mcu-ui.js. */
 export async function changeDevicePart(ed, id) {
   const d = findDoc(`circ:${BENCH_PATH}`);
-  if (d?.dirty) await flushDoc(d);
+  if (d?.dirty && !await flushDoc(d)) return;   // (not saved, said)
   const m = ed.getModel(), p = m.parts?.find((x) => x.id === id);
   // (a processor board's: its own dialog, #7604's second part)
   const M = await import('/core/device-change-mcu.js');
@@ -136,11 +137,11 @@ export async function changeDevicePart(ed, id) {
   const chosen = await choose(m, p);
   if (!chosen) return;
   await changeWhole(named(p), async () => {
-    const r = C.changedBenchPart(ed.getModel(), id, chosen.target, { lang: chosen.lang, wasLang: wasLang() });
+    const now = (await benchNow([p])).model, r = C.changedBenchPart(now, id, chosen.target, { lang: chosen.lang, wasLang: wasLang() });
     if (r.error) { commandError('Change Device', r.error); return; }
     // (its steps core/device-change-apply.js's, the MCP's change_device's too, #7731)
     const A = await import('/core/device-change-apply.js');
-    await (systemOnBench(S.project) ? A.changeNode : A.changeSingle)(pageStore(), S.project.name, ed.getModel(), p, r, uiHooks());
+    await (systemOnBench(S.project) ? A.changeNode : A.changeSingle)(pageStore(), S.project.name, now, now.parts.find((x) => x.id === id), r, uiHooks());
     await (await import('./project.js')).reloadProject();
   });
 }

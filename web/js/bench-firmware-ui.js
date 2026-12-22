@@ -26,6 +26,7 @@ import { buildPythonNode, isPythonNode } from '/core/python-build.js';
 import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '/core/mcu-memory.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';
 import { filesState } from './state-files.js';
+import { textTag } from '/core/text-tag.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
@@ -169,8 +170,9 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
     if (record) await FF.writePageRecord(node, record);
     if (!node.firmware) {
-      const c = changeNode(sys, node.id, { firmware: hex });
-      if (!c.error) { await api.writeFile(S.project.name, file, systemFileText(file, c.system, await api.readFile(S.project.name, file).catch(() => ''))); R.log(`${node.id}: its firmware set to ${hex} in ${file}.`); }
+      // (the bench read again: a change of it during the build kept, as the local server's, #9394)
+      const now = await read(file).catch(() => ''), c = changeNode(readBenchModel(now, { path: file, project: S.project.name }).system ?? sys, node.id, { firmware: hex });
+      if (!c.error) { await api.writeFile(S.project.name, file, systemFileText(file, c.system, now), { ifMatch: textTag(now) }); R.log(`${node.id}: its firmware set to ${hex} in ${file}.`); }
     }
     R.log(`\nProcess "${what}" completed successfully`, 'ok');
     await refreshSystem(file, { reopen });

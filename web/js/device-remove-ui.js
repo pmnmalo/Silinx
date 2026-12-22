@@ -13,6 +13,8 @@ import { api } from './api.js';
 import { confirmDlg, runAction } from './ui.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
+import { benchNow } from './bench-now.js';
+import { textTag } from '/core/text-tag.js';
 import { BENCH_PATH, partNodeKind } from '/core/bench-doc.js';
 import { systemOnBench } from '/core/project-devices.js';
 import { partDef } from '/core/circuit-parts.js';
@@ -39,11 +41,11 @@ export async function deleteDevices(ed, ids, { always = false } = {}) {
   const whole = (fn) => runAction(`Delete ${devices.join(', ')}`, fn, { whole: true }).catch((e) => commandError('Delete', e.message));
   await whole(async () => {
     const d = findDoc(`circ:${BENCH_PATH}`);
-    if (d?.dirty) await flushDoc(d);
-    const r = deleteItems(ed.getModel(), ids);
+    if (d?.dirty && !await flushDoc(d)) return;   // (not saved, said: its changes nor the disk's lost)
+    const { model, text } = await benchNow(parts), r = deleteItems(model, ids);
     if (r.error) { commandError('Delete', r.error); return; }
     // (written as a command's: its Undo the bench back; the open bench shown what was written, web/js/docs-written.js)
-    await api.writeFile(S.project.name, BENCH_PATH, JSON.stringify(r.model, null, 2));
+    await api.writeFile(S.project.name, BENCH_PATH, JSON.stringify(r.model, null, 2), { ifMatch: textTag(text) });
     const next = removeDeviceSources(S.project, tree(), devices, { single });
     if (next.removed.length) { Object.assign(S.project, { files: next.pj.files, excluded: next.pj.excluded, constraints: next.pj.constraints, top: next.pj.top, simTop: next.pj.simTop }); await saveProjectJson(); }
     await (await import('./project.js')).reloadProject();

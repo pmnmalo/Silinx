@@ -15,6 +15,7 @@ import { elaborate } from '/core/compile.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { benchFileOf, readBenchModel, systemFileText } from '/core/bench-doc.js';
 import { systemOnBench } from '/core/project-devices.js';
+import { textTag } from '/core/text-tag.js';
 import { changeNode } from '/core/bench-edit.js';
 import { nodeBoard } from '/core/bench-fpga-project.js';
 import { constraintsPaths, nodeConstraintsIn, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
@@ -29,21 +30,25 @@ function portsOf(mod) {
   try { const d = elaborate(designState.lib, mod); return d?.top ? d.top.ports.map(ucfPort) : null; } catch { return null; }
 }
 
-// the System document of the open project: { file, system } (its text as last read), or null
+// the System document of the open project: { file, system, text } (its text as last read), or null
 function projectSystemDoc() {
   if (!systemOnBench(S.project)) return null;   // (a Circuit or an FPGA project's bench is no System's, #6834)
   const file = benchFileOf(filesState.fileTree || []);
-  const r = file ? readBenchModel(designState.viewTexts?.[file] ?? '', { path: file, project: S.project?.name }) : null;
-  return r?.system ? { file, system: r.system } : null;
+  return file ? readSystem(file, designState.viewTexts?.[file] ?? '') : null;
 }
 
-// the System document written (`system`), its open bench opened again on it (refused while it has unsaved changes); whether done
-async function writeSystemDoc(file, system, title) {
+function readSystem(file, text) {
+  const { system } = readBenchModel(text, { path: file, project: S.project?.name });
+  return system ? { file, system, text } : null;
+}
+
+// the System document written (`system`) over the text it was read from, `had`, only (#9394), its open bench opened again on it (refused while it has unsaved changes); whether done
+async function writeSystemDoc(file, system, title, had) {
   const { systemDocOf, reopenSystemDoc } = await import('./bench-doc-open.js');   // (its open document: the bench's, #6678)
   const doc = systemDocOf(file);
   if (doc?.dirty) { commandError(title, `${file} has unsaved changes: save it first`); return false; }
-  const text = systemFileText(file, system, designState.viewTexts?.[file] ?? '');   // (a bench-only project's: its bench, #6477)
-  await api.writeFile(S.project.name, file, text);
+  const text = systemFileText(file, system, had);   // (a bench-only project's: its bench, #6477)
+  try { await api.writeFile(S.project.name, file, text, { ifMatch: textTag(had) }); } catch (e) { commandError(title, e.message); return false; }
   designState.viewTexts = { ...designState.viewTexts, [file]: text };
   await reopenSystemDoc(file);   // (its open bench on what was written, #6678)
   return true;
@@ -51,12 +56,13 @@ async function writeSystemDoc(file, system, title) {
 
 // the node `id` told its constraints file `path`, when it has not been yet
 async function recordConstraints(id, path, title) {
-  const s = projectSystemDoc();
+  // (as it is on the disk now, not as the project read it: another program's change just before kept, #9394)
+  const at = projectSystemDoc()?.file, s = at ? readSystem(at, await api.readFile(S.project.name, at).catch(() => '')) : null;
   const n = s?.system.nodes.find(x => x.id === id);
   if (!n || n.constraints === path) return true;
   const r = changeNode(s.system, id, { constraints: path });
   if (r.error) { commandError(title, r.error); return false; }
-  return writeSystemDoc(s.file, r.system, title);
+  return writeSystemDoc(s.file, r.system, title, s.text);
 }
 
 // the node `id` of the open System, as its document says it
@@ -92,9 +98,13 @@ export async function movePinsOnOpen() {
   if (!s || !s.system.nodes.some(n => n.kind === 'fpga' && n.pins && Object.keys(n.pins).length)) return false;
   const r = pinsToConstraints(s.system, { texts: constraintsHere(s.system), portsOf });
   if (!r.writes.length) return false;
-  for (const w of r.writes) await api.writeFile(S.project.name, w.path, w.text);
-  const text = systemFileText(s.file, r.system, designState.viewTexts?.[s.file] ?? '');
-  await api.writeFile(S.project.name, s.file, text);
+  const text = systemFileText(s.file, r.system, s.text);
+  // (each over the text the project read only, the bench last: one changed meanwhile by another program is left as it is,
+  // and the next reading of the project moves the pins, #9394)
+  try {
+    for (const w of r.writes) await api.writeFile(S.project.name, w.path, w.text, { ifMatch: textTag(designState.viewTexts?.[w.path]) });
+    await api.writeFile(S.project.name, s.file, text, { ifMatch: textTag(s.text) });
+  } catch (e) { if (e.status === 412) return false; throw e; }
   designState.viewTexts = { ...designState.viewTexts, [s.file]: text, ...Object.fromEntries(r.writes.map(w => [w.path, w.text])) };
   for (const l of r.lines) appLog(`${s.file}: ${l} (a bench's pins are in its FPGAs' constraints files now).`, 'info');
   return true;

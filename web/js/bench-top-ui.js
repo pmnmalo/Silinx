@@ -10,6 +10,7 @@ import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { benchFileOf, readBenchModel, systemFileText } from '/core/bench-doc.js';
 import { nodeTop, nodeUntop } from '/core/bench-top.js';
+import { textTag } from '/core/text-tag.js';
 
 const what = 'Set as Top Module';
 
@@ -31,7 +32,8 @@ async function nodeTopEdit(title, f) {
   const { systemDocOf, reopenSystemDoc } = await import('./bench-doc-open.js');   // (its open document: the bench's, #6678)
   const doc = systemDocOf(sysFile);
   if (doc?.dirty) return commandError(title, `${sysFile} has unsaved changes: save it first`);
-  const old = designState.viewTexts?.[sysFile] ?? await api.readFile(pj.name, sysFile).catch(() => '');
+  // (as it is on the disk now, not as the project read it: another program's change just before kept, #9394)
+  const old = await api.readFile(pj.name, sysFile).catch(() => '');
   const r0 = readBenchModel(old, { path: sysFile, project: pj.name });
   if (r0.error) return commandError(title, `${sysFile}: ${r0.error}`);
   const r = f(r0.system);
@@ -41,7 +43,10 @@ async function nodeTopEdit(title, f) {
     if (r.rename) { try { await api.renameFile(pj.name, r.rename.from, r.rename.to); } catch (e) { return commandError(title, e.message); } }
     // (a bench-only project's: its FPGA part's module, #6477)
     const text = systemFileText(sysFile, r.system, old);
-    try { await api.writeFile(pj.name, sysFile, text); } catch (e) { return commandError(title, e.message); }
+    try { await api.writeFile(pj.name, sysFile, text, { ifMatch: textTag(old) }); } catch (e) {
+      if (r.rename) await api.renameFile(pj.name, r.rename.to, r.rename.from).catch(() => {});
+      return commandError(title, e.message);
+    }
     designState.viewTexts = { ...designState.viewTexts, [sysFile]: text };
     await reopenSystemDoc(sysFile);   // (its open bench on what was written, #6678)
     app.renderHierarchy();

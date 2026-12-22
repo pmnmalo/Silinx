@@ -14,6 +14,7 @@ test('#9255 the changed files\' lines and the restore\'s question in Portuguese'
     ['Changed outside Silinx: src/a.vhd, src/b (1).vhd (created), src/c.v (deleted).', 'Alterado fora do Silinx: src/a.vhd, src/b (1).vhd (criado), src/c.v (apagado).'],
     ['Changed in another tab: silinx.json.', 'Alterado noutro separador: silinx.json.'],
     ['Changed by Ana: src/a.vhd.', 'Alterado por Ana: src/a.vhd.'],
+    ['uno was changed in bench.circ.json by another program meanwhile: nothing done', 'uno foi entretanto alterado em bench.circ.json por outro programa: nada foi feito'],   // (#9394)
     ['bench.circ.json reloaded: changed outside Silinx.', 'bench.circ.json recarregado: alterado fora do Silinx.'],
     ['src/a.vhd reloaded: changed in another tab.', 'src/a.vhd recarregado: alterado noutro separador.'],
     ['src/a.vhd reloaded: changed by Ana.', 'src/a.vhd recarregado: alterado por Ana.'],
