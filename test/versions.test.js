@@ -148,7 +148,7 @@ test('a restore on a storage: the project kept first, written, its drawings\' HD
     write: async (n, p, t) => { calls.push(['write', p]); proj.files[p] = t; },
     remove: async (n, p) => { calls.push(['remove', p]); delete proj.files[p]; },
     saveJson: async (n, j) => { calls.push(['json']); proj.json = j; },
-    regenerate: async (n, p) => { calls.push(['regenerate', p]); },
+    regenerate: async (n, p) => { calls.push(['regenerate', p]); return { target: 'src/traffic.vhd', written: 'src/traffic.vhd', removed: null }; },
   };
   await V.save('P', proj, { reason: 'manual', label: 'good', at: Date.parse('2026-11-26T10:00:00Z') });
   const F = 'src/traffic.fsm.json';
@@ -157,6 +157,8 @@ test('a restore on a storage: the project kept first, written, its drawings\' HD
   const r = await restoreVersion(storage, V, 'P', '1', { author: 'Rui' });
   assert.deepEqual(calls, [['remove', 'src/extra.vhd'], ['write', F], ['regenerate', F]]);
   assert.deepEqual([r.written, r.removed, r.json], [[F], ['src/extra.vhd'], false]);
+  // (#9255: every file touched, the drawing's HDL made again too, for the page to read again)
+  assert.deepEqual(r.changes, [{ path: 'src/extra.vhd', kind: 'deleted' }, { path: F, kind: 'changed' }, { path: 'src/traffic.vhd', kind: 'changed' }]);
   assert.deepEqual([r.before.id, r.before.reason, r.before.author, r.version.id, r.version.reason, r.version.of], ['2', 'before-restore', 'Rui', '3', 'restore', '1']);
   assert.deepEqual(proj.files, traffic().files);
   assert.match(versionLine(r.version), /^3 {2}\d{4}-\d\d-\d\d \d\d:\d\d {2}Rui {2}restored version 1 {2}\(~1 -1\)$/);

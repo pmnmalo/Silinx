@@ -119,7 +119,5 @@ uiTest('usability: project model: uart-two-fpga\'s Library and devices: a versio
   // version 1 restored: the project as it came
   await s.act('Versions… ▸ Restore Project', { version: 1 }, () => s.a.restoreVersion('UsabTwo', 1), {
     want: had(start), lines: ['Restored UsabTwo as version 1 had it: 4 file(s) written, 2 removed; the project before it kept as version 3 (restore it to undo).'],
-    // (sometimes said as a change made outside Silinx, #9255)
-    ignore: [/^Changed outside Silinx: /, /^bench\.circ\.json reloaded: changed outside Silinx\.$/, /fora do Silinx/],
   });
 }, { timeout: 300000 });

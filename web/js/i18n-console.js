@@ -323,6 +323,10 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the workspace folder is set by SILINX_WORKSPACE \((.+)\): it is changed where Silinx is started$/, 'a pasta de trabalho é definida por SILINX_WORKSPACE ($1): muda-se onde o Silinx é iniciado'],
   [/^the workspace folder is changed on the computer Silinx runs on only$/, 'a pasta de trabalho só se muda no computador onde o Silinx corre'],
   [/^project '(.+)' was not copied: the folder '(.+)' already has a project of that name\.$/, "o projeto '$1' não foi copiado: a pasta '$2' já tem um projeto com esse nome."],
+  // (the project's files changed on the disk, #2843, #9255: web/js/project-watch.js)
+  [/^Changed (outside Silinx|in another tab|by .+?): (.+)\.$/, (m, w, l) => `${w === 'outside Silinx' ? 'Alterado fora do Silinx' : w === 'in another tab' ? 'Alterado noutro separador' : `Alterado por ${w.slice(3)}`}: ${l.replace(/ \(created\)(?=, |$)/g, ' (criado)').replace(/ \(deleted\)(?=, |$)/g, ' (apagado)')}.`],
+  [/^(.+) reloaded: changed (outside Silinx|in another tab|by .+)\.$/, (m, p, w) => `${p} recarregado: alterado ${w === 'outside Silinx' ? 'fora do Silinx' : w === 'in another tab' ? 'noutro separador' : `por ${w.slice(3)}`}.`],
+  [/^(.+) was deleted (outside Silinx|in another tab|by .+): closed\.$/, (m, p, w) => `${p} foi apagado ${w === 'outside Silinx' ? 'fora do Silinx' : w === 'in another tab' ? 'noutro separador' : `por ${w.slice(3)}`}: fechado.`],
   [/^(\S+): the editor's version kept, (written again|written over the disk's)\.$/, (m, p, w) => `${p}: a versão do editor mantida, ${w === 'written again' ? 'escrita de novo' : 'escrita por cima da do disco'}.`],
   [/^(.+) could not be saved: stopped, so as not to use the older (files?) on disk$/, (m, l, f) => `${l} não ${f === 'files' ? 'puderam' : 'pôde'} ser guardado${f === 'files' ? 's' : ''}: parado, para não usar ${f === 'files' ? 'os ficheiros mais antigos' : 'o ficheiro mais antigo'} no disco`],
   [/^the lab's progress is not saved \((\S+): ([\s\S]*)\)$/, (m, f, e) => `o progresso do laboratório não é guardado (${f}: ${t(e)})`],

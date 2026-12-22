@@ -1,0 +1,27 @@
+// The console's lines of a project's files changed on the disk in Portuguese (#9255, web/js/project-watch.js): outside Silinx,
+// in another tab, by the owner of a project followed; each file created or deleted; a document reloaded or closed; the
+// question on a document edited while its version is restored. Exactly, file names left as they are.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import './ui/core-hooks.js';
+
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
+const { t, lateDictionaries } = await import('../web/js/i18n.js');
+await lateDictionaries;
+
+test('#9255 the changed files\' lines and the restore\'s question in Portuguese', () => {
+  const said = [
+    ['Changed outside Silinx: src/a.vhd, src/b (1).vhd (created), src/c.v (deleted).', 'Alterado fora do Silinx: src/a.vhd, src/b (1).vhd (criado), src/c.v (apagado).'],
+    ['Changed in another tab: silinx.json.', 'Alterado noutro separador: silinx.json.'],
+    ['Changed by Ana: src/a.vhd.', 'Alterado por Ana: src/a.vhd.'],
+    ['bench.circ.json reloaded: changed outside Silinx.', 'bench.circ.json recarregado: alterado fora do Silinx.'],
+    ['src/a.vhd reloaded: changed in another tab.', 'src/a.vhd recarregado: alterado noutro separador.'],
+    ['src/a.vhd reloaded: changed by Ana.', 'src/a.vhd recarregado: alterado por Ana.'],
+    ['src/c.v was deleted outside Silinx: closed.', 'src/c.v foi apagado fora do Silinx: fechado.'],
+    ['src/c.v was deleted in another tab: closed.', 'src/c.v foi apagado noutro separador: fechado.'],
+    ['src/c.v was deleted by Ana: closed.', 'src/c.v foi apagado por Ana: fechado.'],
+    ['This file was changed by the restore, and it has changes in the editor not saved yet.', 'Este ficheiro foi alterado pelo restauro e tem alterações no editor ainda não guardadas.'],
+    ['This file was deleted by the restore, and it has changes in the editor not saved yet.', 'Este ficheiro foi apagado pelo restauro e tem alterações no editor ainda não guardadas.'],
+  ];
+  assert.deepEqual(said.map(([en]) => t(en)), said.map(([, pt]) => pt));
+});

@@ -98,6 +98,41 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   assert.deepEqual(await warnings(page), []);
 });
 
+// (#9255) a restore says its own line alone: the open documents read again, the one of a file it removed closed, nothing said
+// of a change made outside Silinx; one another program makes after it is
+uiTest('#9255 Restore Project: its own line alone, its documents read again; another program\'s change still said; Portuguese', E, async (page) => {
+  const name = 'OwnRestore', extra = 'xc3s250e/src/extra.vhd', a = 'xc3s250e/src/a.vhd';
+  await makeProject(env, { name, top: 'a', files: { [a]: A } });
+  await page.openProject(name);
+  await page.menu('Project', 'Save Version…');
+  await page.waitDialog('Save Version');
+  await page.dialogButton('OK');
+  await page.waitConsole(/^Version 1 of OwnRestore saved\.$/m);
+  await page.eval(async (e, t) => { const { api } = await import('/js/api.js'); await api.writeFile('OwnRestore', e, t); await window.SilinxApp.reloadProject(); }, extra, B);
+  for (const p of [a, extra]) {
+    await page.eval((f) => window.SilinxApp.openFile(f), p);
+    await page.waitFor((f) => !!window.SilinxApp.S.docs.find((d) => d.path === f)?.editor, [p], { what: `${p} open` });
+  }
+  await page.eval((p) => window.SilinxApp.S.docs.find((d) => d.path === p).editor.setValue('-- broken\n'), a);
+  await page.eval(() => window.SilinxApp.saveAll());
+  await onDisk(name, a, '-- broken\n');
+  const outside = async () => (await page.consoleText()).split('\n').filter((l) => /outside Silinx|another tab|reloaded: |: closed\.|fora do Silinx|separador|recarregado/.test(l));
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.menu('Projeto', 'Versões…');
+  await page.waitDialog('Versões de OwnRestore');
+  await page.dialogButton('Restaurar Projeto');
+  await page.waitConsole(/^Restaurado OwnRestore como a versão 1 o tinha: 1 ficheiro\(s\) escrito\(s\), 1 removido\(s\); /m);
+  await page.waitFor((p, e, t) => { const D = window.SilinxApp.S.docs; return D.find((d) => d.path === p)?.editor.getValue() === t && !D.some((d) => d.path === e); }, [a, extra, A], { what: 'a.vhd read again, extra.vhd closed' });
+  // (the folder looked at twice a second: a few looks)
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.deepEqual(await outside(), []);
+  await writeWs(env, name, a, B);
+  await page.waitConsole(/^Alterado fora do Silinx: xc3s250e\/src\/a\.vhd\.$/m);
+  await page.waitConsole(/^xc3s250e\/src\/a\.vhd recarregado: alterado fora do Silinx\.$/m);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(await warnings(page), []);
+});
+
 // (#5741) the version selected: its files that differ from now, each opened as it was (read only), compared with now,
 // restored alone
 const fileRows = (page) => page.waitFor(() => { const r = [...document.querySelectorAll('.dlg-overlay .version-file-list li')]; return r.length ? r.map((l) => l.textContent.replace(/\s+/g, ' ').trim()) : null; }, [], { what: 'the version\'s files' });

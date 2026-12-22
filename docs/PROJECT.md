@@ -973,7 +973,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
   when they are the same, or when the tab had already taken the other's text in;
 - `silinx.json` changed by the page and outside is merged, the page's change winning where both changed the same thing
   (#4726); in the browser edition, one left not valid JSON outside is not written over, an ERROR saying so;
-- Silinx's own writes are never told.
+- Silinx's own writes are never told as such, a version's restore among them (#9255): the page that restores says its own
+  line alone, its open documents read again and those of the files it removed closed; the project's other tabs are told
+  "Changed in another tab: …", and another program's change made meanwhile is told as any.
 
 The browser edition also compares the disk with the text the writer knew at every write of a file of the project (not of
 `build/`): another one there is told and the write refused, as with an `If-Match` below; the next one, the change known, is
@@ -1072,7 +1074,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/versions | `{ label?, author?, reason?, editor? }` -> `{ version, saved }`: Save Version… (`reason`: `manual`, or `before-…` before one of the page's risky commands) |
 | GET | /projects/:p/versions/:id | `{ version, json, files, binary?, left? }`: a version's project (`binary`: the paths of its files that are not text; `left`: those it does not hold, #9292) |
 | GET | /projects/:p/versions/:id/diff | `{ version, files: [{ path, state }], json }`: what differs between a version and the project now (#5741) |
-| POST | /projects/:p/versions/:id/restore | `{ path?, author? }` -> `{ written, removed, left?, json, version, before }`: the whole project or one file restored, the project before it kept as a version |
+| POST | /projects/:p/versions/:id/restore | `{ path?, author? }` -> `{ written, removed, changes, left?, json, version, before }`: the whole project or one file restored, the project before it kept as a version |
 | GET | /git | `{ enabled }`: whether git is on (`SILINX_GIT=off`: the git routes refused, 403) |
 | GET | /git/repositories | `{ source, repositories: [{ repository, url, private, description, pushedAt }] }`: the user's GitHub repositories (#4653) |
 | POST | /git/clone | `{ url, name?, ifExists?: 'error' or 'open' or 'replace' or 'rename', discardChanges? }`: a GitHub repository cloned as a project (a project of the name: a 409 with what to ask, #4618) |

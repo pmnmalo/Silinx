@@ -4,8 +4,10 @@
 //   POST /projects/:p/versions                   (JSON: { label, author, reason, editor }) -> { version, saved }
 //   GET  /projects/:p/versions/:id               -> { version, json, files } (a version's project)
 //   GET  /projects/:p/versions/:id/diff          -> { version, files: [{ path, state }], json } (what differs from now, #5741)
-//   POST /projects/:p/versions/:id/restore       (JSON: { path, author }) -> { written, removed, json, version, before }
-// A restore's writes are told to the page as another process's (server/server.js TOLD): its open documents read again.
+//   POST /projects/:p/versions/:id/restore       (JSON: { path, author }) -> { written, removed, changes, json, version,
+//                                                   before }
+// A restore's writes are the page's own (server/server.js KNOWN, #9255): not told to it, which reads its open documents
+// again by `changes` ([{ path, kind }]: every file touched); told to the project's other tabs.
 import express from 'express';
 import { serverVersions, saveVersion, restoreServerVersion, diffServerVersion, versionsWarning } from './versions.js';
 import { versionView } from '../core/versions.js';
