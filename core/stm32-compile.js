@@ -176,20 +176,22 @@ export function stm32FileOf(p, root, prog) {
 }
 
 // GNU ld's `region `FLASH' overflowed by N bytes`, ld.lld's `section '.text' will not fit in region 'FLASH': overflowed by N bytes`
-const OVERFLOW = [/region [`']?(FLASH|RAM)'? overflowed by (\d+) bytes/, /will not fit in region '(FLASH|RAM)': overflowed by (\d+) bytes/];
+const OVERFLOW = [/region [`']?(\w+)'? overflowed by (\d+) bytes/, /will not fit in region '(\w+)': overflowed by (\d+) bytes/];
 
 /** The compiler's output (`text`) as the console's lines, gcc's and the linker's (clang's: core/stm32-clang.js),
- *  by the project's file (`fileOf`); the flash or the SRAM overflowed said once, as such. { errors, warnings }. */
+ *  by the project's file (`fileOf`); the flash or the SRAM overflowed said once, as such, and a region of the part's own
+ *  linker script by the name its `regions` gives it ({ region: name }, #9232). { errors, warnings }. */
 export function stm32Messages(text, fileOf = () => null, part = null) {
-  const lines = String(text).split(/\r?\n/), rest = [], over = new Map();
+  const lines = String(text).split(/\r?\n/), rest = [], over = new Map(), own = (part && part.regions) || {};
   for (const l of lines) {
-    const m = OVERFLOW.map((re) => re.exec(l)).find(Boolean);
+    const m = OVERFLOW.map((re) => re.exec(l)).find((x) => x && (x[1] === 'FLASH' || x[1] === 'RAM' || own[x[1]]));
     if (m) { if (!over.has(m[1])) over.set(m[1], m[2]); } else rest.push(l);
   }
   const g = xc16Messages(rest.join('\n'), fileOf);
   // (a part's id, or the part itself: another family's, the Raspberry Pi Pico's, #9231)
   const p = part && typeof part === 'object' ? part : stm32Part(part);
   for (const [region, n] of over) {
+    if (own[region]) { g.errors.push(`ERROR: the program does not fit in ${own[region]}: ${n} bytes too many`); continue; }
     g.errors.push(region === 'FLASH'
       ? `ERROR: the program does not fit in the ${p ? `${p.name}'s ${p.flash / 1024} KB of ` : ''}flash: ${n} bytes too many`
       : `ERROR: the program's data does not fit in the ${p ? `${p.name}'s ${p.sram / 1024} KB of ` : ''}SRAM (the stack's ${STACK / 1024} KB kept): ${n} bytes too many`);

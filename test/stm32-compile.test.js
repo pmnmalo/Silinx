@@ -295,3 +295,12 @@ test('#6647 the flash and the SRAM overflowed: said as such; floating point in t
   assert.deepEqual(stm32Messages('/usr/bin/ld: out/n.elf section `.text\' will not fit in region `FLASH\'\n/usr/bin/ld: region `FLASH\' overflowed by 1200 bytes\ncollect2: error: ld returned 1 exit status', () => null, 'stm32f401re').errors,
     ['ERROR: collect2: error: ld returned 1 exit status', 'ERROR: the program does not fit in the STM32F401RE\'s 512 KB of flash: 1200 bytes too many']);
 });
+
+test('#9232 a region of a part\'s own linker script overflowed: by the name the part gives it, once; one it does not name, as the linker says it', () => {
+  const part = { name: 'ESP32-C3', regions: { SRAM: 'the ESP32-C3\'s 384 KB of SRAM' } };
+  const lld = (region, n) => `section '.text' will not fit in region '${region}': overflowed by ${n} bytes`;
+  assert.deepEqual(stm32Messages(`${lld('SRAM', 100)}\n${lld('SRAM', 164)}`, () => null, part), { errors: ['ERROR: the program does not fit in the ESP32-C3\'s 384 KB of SRAM: 100 bytes too many'], warnings: [] });
+  const said = (p, region) => stm32Messages(lld(region, 8), () => null, p);
+  assert.deepEqual(said(part, 'OTHER'), said('stm32f401re', 'OTHER'));
+  assert.deepEqual(said('stm32f401re', 'SRAM').errors.filter(e => /too many/.test(e)), []);
+});

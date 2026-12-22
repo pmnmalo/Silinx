@@ -126,3 +126,12 @@ test('#6647 a part with no program: the core locked up at its reset, said', () =
   assert.match(mcu.cpu.log.at(-1).message, /^lockup: /);
   assert.equal(PARTS.stm32f103c8.core, 'cortex-m3');
 });
+
+test('#9232 readElf of another machine: only when it is asked for, read as ARM\'s; another refused by its name', async () => {
+  const elf = await build({ c: C }), arm = readElf(elf), riscv = elf.slice();
+  riscv[18] = 243;
+  assert.deepEqual(readElf(riscv, { machine: 243 }), arm);
+  assert.throws(() => readElf(riscv), /^Error: an ELF file for machine 243, not ARM \(40\)$/);
+  assert.throws(() => readElf(elf, { machine: 243 }), /^Error: an ELF file for machine 40, not RISC-V \(243\)$/);
+  assert.throws(() => readElf(elf, { machine: 8 }), /^Error: an ELF file for machine 40, not machine \(8\)$/);
+});

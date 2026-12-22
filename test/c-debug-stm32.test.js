@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { programDebug } from '../core/program-vars.js';
-import { stm32HexDebug } from '../core/stm32-debug.js';
+import { stm32HexDebug, stm32NodeDebug } from '../core/stm32-debug.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { nodeStm32 } from '../core/bench-plan.js';
 import { buildStm32Node } from '../core/stm32-device-build.js';
@@ -57,6 +57,20 @@ test('#7068 programDebug: an STM32 node with C, its Build\'s ELF beside its .hex
   assert.equal(await stm32HexDebug(NODE, ['nucleo/main.c'], read, other.hex), null);
   delete stored[debugElfPath('nucleo')];
   assert.equal(await programDebug(NODE, ['nucleo/main.c'], read, hex), null);
+});
+
+test('#9232 another processor\'s ELF, its machine and its RAM given: read as an ARM\'s; with neither given, none', async () => {
+  const { hex, elf } = await build({ 'nucleo/main.c': MAIN });
+  const files = ['nucleo/main.c'], arm = stm32NodeDebug(NODE, files, elf), riscv = elf.slice();
+  riscv[18] = 243;
+  const cpu = { machine: 243, ram: [0x20000000, 0x20018000] }, read = bytes => async () => elfText(bytes);
+  assert.deepEqual(stm32NodeDebug(NODE, files, riscv, cpu), arm);
+  assert.deepEqual(await stm32HexDebug(NODE, files, read(riscv), hex, cpu), arm);
+  assert.deepEqual([stm32NodeDebug(NODE, files, riscv), await stm32HexDebug(NODE, files, read(riscv), hex)], [null, null]);
+  assert.deepEqual([stm32NodeDebug(NODE, files, elf, cpu), await stm32HexDebug(NODE, files, read(elf), hex, cpu)], [null, null]);
+  // (its globals are those in its RAM)
+  const elsewhere = stm32NodeDebug(NODE, files, riscv, { machine: 243, ram: [0x3fc80000, 0x3fce0000] });
+  assert.deepEqual([elsewhere.vars, elsewhere.lines], [[], arm.lines]);
 });
 
 let tmp;

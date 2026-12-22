@@ -9,15 +9,18 @@
 
 const PT_LOAD = 1, SHT_SYMTAB = 2;
 
-/** An ELF32 little-endian ARM executable: { segments: [{ address, bytes }], entry, symbols: Map(name -> { value,
- *  size, type }) }. */
-export function readElf(bytes) {
+// the machines' names (an ELF's e_machine)
+const MACHINES = { 40: 'ARM', 243: 'RISC-V' };
+
+/** An ELF32 little-endian executable of `machine` (its e_machine: ARM's, 40, or another's, RISC-V's 243): { segments:
+ *  [{ address, bytes }], entry, symbols: Map(name -> { value, size, type }) }. */
+export function readElf(bytes, { machine = 40 } = {}) {
   bytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (view.getUint32(0, false) !== 0x7f454c46) throw new Error('not an ELF file');
   if (bytes[4] !== 1 || bytes[5] !== 1) throw new Error('not a 32-bit little-endian ELF file');
   const u16 = (o) => view.getUint16(o, true), u32 = (o) => view.getUint32(o, true);
-  if (u16(18) !== 40) throw new Error(`an ELF file for machine ${u16(18)}, not ARM (40)`);
+  if (u16(18) !== machine) throw new Error(`an ELF file for machine ${u16(18)}, not ${MACHINES[machine] ?? 'machine'} (${machine})`);
   const entry = u32(24), phoff = u32(28), shoff = u32(32), phentsize = u16(42), phnum = u16(44);
   const shentsize = u16(46), shnum = u16(48);
   const segments = [];

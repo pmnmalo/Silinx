@@ -87,6 +87,9 @@ test('#7081 the globals: the ELF\'s objects of 1 to 4 bytes in the SRAM; the nod
   assert.equal(r.ok, true, r.log);
   const g = stm32Globals(r.elf, 96 * 1024);
   assert.deepEqual(g.filter(x => ['total', 'hits'].includes(x.name)).map(x => [x.name, x.size, x.addr >= 0x20000000]), [['total', 4, true], ['hits', 1, true]]);
+  // (another processor's RAM: its base given, #9232)
+  assert.deepEqual(stm32Globals(r.elf, 96 * 1024, 0x20000000), g);
+  assert.deepEqual(stm32Globals(r.elf, 96 * 1024, 0x3fc80000), []);
   assert.deepEqual(nodeTry(NODE, ['nucleo/led.c', 'nucleo/main.c', 'nucleo/nucleo.hex'], {}), { file: 'nucleo/main.c', how: 'program' });
   assert.deepEqual(nodeTry(NODE, ['nucleo/led.c', 'nucleo/nucleo.hex'], {}), { file: 'nucleo/led.c', how: 'program' });
 });

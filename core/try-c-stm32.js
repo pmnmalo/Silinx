@@ -69,9 +69,10 @@ function resultOf(type, bytes) {
   return signed && u >= 2 ** (8 * n - 1) ? u - 2 ** (8 * n) : u;
 }
 
-/** The program's C globals (the ELF `elf`'s objects of 1 to 4 bytes in the SRAM of `sram` bytes): [{ name, addr, size }]. */
-export function stm32Globals(elf, sram) {
-  return elfSymbols(elf).filter(s => s.type === 1 && s.size >= 1 && s.size <= 4 && /^[A-Za-z]/.test(s.name) && s.value >= SRAM_BASE && s.value + s.size <= SRAM_BASE + sram)
+/** The program's C globals (the ELF `elf`'s objects of 1 to 4 bytes in the SRAM of `sram` bytes at `base`, an STM32's
+ *  unless given): [{ name, addr, size }]. */
+export function stm32Globals(elf, sram, base = SRAM_BASE) {
+  return elfSymbols(elf).filter(s => s.type === 1 && s.size >= 1 && s.size <= 4 && /^[A-Za-z]/.test(s.name) && s.value >= base && s.value + s.size <= base + sram)
     .map(s => ({ name: s.name, addr: s.value, size: s.size }));
 }
 
