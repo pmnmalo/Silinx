@@ -116,7 +116,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (tryIt.sim()) stopSim();
     comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; if (!keep || !vt.fits(tool)) setTool('select'); render(); fit();   // (drawn as it is now, its default view's too, #7632)
   }
-  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, count: () => pick.items().length, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path, hdl: () => opts.hdl?.() ?? {}, benchOwn: () => !!opts.bench?.()?.own, deviceRename: () => opts.bench?.()?.deviceRename ?? null, keep: () => keep() });
+  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, count: () => pick.items().length, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path, hdl: () => opts.hdl?.() ?? {}, benchOwn: () => !!opts.bench?.()?.own, deviceRename: () => opts.bench?.()?.deviceRename ?? null, pinsOf: (id) => signals.pins(id), keep: () => keep() });
 
   // ---------------------------------------------------------------- edits, history
   function commit() {
