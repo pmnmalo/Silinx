@@ -30,7 +30,7 @@
 // their pins the links (core/bench-circuit.js); it has no interfaces.
 
 import { isName } from './ident.js';
-import { nodeLangs, baseLang, langError } from './bench-layout.js';
+import { LANG_NAMES, nodeLangs, baseLang, langError } from './bench-layout.js';
 import { normalUsb } from './usb-id.js';
 import { RP2040_RUNTIMES } from './rp2040-firmware.js';
 import { MCU_CHIP_BOARDS } from './mcu-chip-index.js';
@@ -91,14 +91,14 @@ const FR2433_J2 = ['P1_1', 'P2_2', 'P3_2', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
 /** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32 and nrf52 (the micro:bit), MicroPython in WebAssembly; stm32, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
- *  takes (`langs`: all when none), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
+ *  takes (`langs`, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
  *  RX RF4), any UART module its program maps there through PPS; its clock the 8 MHz crystal (Fcy its configuration
  *  words'); its SPI buses its mikroBUS sockets' (silinx-pic24's EXPLORER_1632.mikrobus: any SPI module its program maps
  *  there through PPS, SS the program's pin, #6074), its I²C bus I2C1's pins (RA14, RA15: both sockets'). */
 export const MCU_BOARDS = [
-  { id: 'arduino-uno', name: 'Arduino Uno', arch: 'avr', mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['hex', 'elf'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
-  { id: 'arduino-nano', name: 'Arduino Nano', arch: 'avr', mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
+  { id: 'arduino-uno', name: 'Arduino Uno', arch: 'avr', mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['hex', 'elf'], langs: ['c', 'cpp'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
+  { id: 'arduino-nano', name: 'Arduino Nano', arch: 'avr', mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], langs: ['c', 'cpp'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
   { id: 'explorer-1632', name: 'Explorer 16/32', arch: 'pic24', mcu: 'PIC24FJ1024GB610', clockHz: 8e6, vio: 3.3, pins: pic24Pins(), firmwares: ['hex'], langs: ['c'], uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
     spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' }, mikroBUS_B: { sck: 'RB0', mosi: 'RF8', miso: 'RD2', ss: 'RB2' } }, i2cs: { I2C1: { scl: 'RA14', sda: 'RA15' } } },
   // (a Raspberry Pi Pico, #5494: its RP2040 under MicroPython's own firmware, its program a .py; its pins GP0..GP22, the LED's
@@ -176,6 +176,9 @@ export const MCU_BOARDS = [
 ];
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;
+/** Why the microcontroller's board `b` (mcuBoard's) runs no program in `lang`, or null: `the Arduino Uno runs C or C++, not MicroPython`. */
+export const boardLangError = (b, lang) => (b?.langs && lang && !b.langs.includes(lang)
+  ? `the ${b.name} runs ${b.langs.map(l => LANG_NAMES[l] ?? l).join(' or ')}, not ${LANG_NAMES[lang] ?? lang}` : null);
 /** The architecture of a node's board (its sub-class, core/device-classes.js: 'avr', 'stm32'…), or null: no microcontroller's. */
 export const nodeArch = node => mcuBoard(node?.board)?.arch ?? null;
 /** A microcontroller's board's Board Type (core/processor-board.js BOARD_TYPES' id): its `type`, else its `arch` (a Pico 2's

@@ -26,9 +26,11 @@ test('#7192 nodeSources and setNodeProps: the node\'s folder\'s sources but thos
   const files = ['uno/blinky.ino', 'uno/traffic.vhd', 'uno/traffic.fsm.json', 'other/x.c', 'bench.circ.json'];
   assert.deepEqual(nodeSources(m, 'M1', files, new Set(['uno/traffic.vhd'])), ['uno/blinky.ino']);
   const sources = nodeSources(m, 'M1', files, new Set(['uno/traffic.vhd']));
-  assert.equal(setNodeProps(m, 'M1', { lang: 'micropython' }, { sources }).error, 'uno: its sources uno/blinky.ino cannot run in MicroPython: not changed (rewrite them, or remove them, first)');
+  assert.equal(setNodeProps(m, 'M1', { lang: 'micropython' }, { sources }).error, 'uno: the Arduino Uno runs C or C++, not MicroPython');   // (its board first, #9619)
+  const pico = normalizeCircuit({ parts: [{ id: 'M1', type: 'pico', x: 0, y: 0, label: 'pico', lang: 'c' }], wires: [] });
+  assert.equal(setNodeProps(pico, 'M1', { lang: 'micropython' }, { sources: ['pico/main.c'] }).error, 'pico: its sources pico/main.c cannot run in MicroPython: not changed (rewrite them, or remove them, first)');
   assert.equal(setNodeProps(m, 'M1', { lang: 'cpp' }, { sources }).model.parts[0].lang, 'cpp');
-  assert.equal(setNodeProps(m, 'M1', { lang: 'micropython' }).model.parts[0].lang, 'micropython', 'no sources given: not checked');
+  assert.equal(setNodeProps(pico, 'M1', { lang: 'micropython' }).model.parts[0].lang, 'micropython', 'no sources given: not checked');
 });
 
 let tmp, P, handle;
@@ -37,13 +39,13 @@ after(() => tmp && fs.rm(tmp, { recursive: true, force: true }));
 let rpc = 0;
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, isError: r.isError }; };
 
-test('#7192 the MCP: an Arduino\'s language changed to MicroPython refused, its sketch named; to C++ taken', async () => {
+test('#7192 the MCP: an Arduino\'s language changed to MicroPython refused, its board\'s languages said (#9619); to C++ taken', async () => {
   await P.createProject({ name: 'Ard', template: 'blinky-arduino' });
   await P.trustProject('Ard');
   const id = JSON.parse(await P.readFile('Ard', BENCH_PATH)).parts.find((p) => p.type === 'arduino-uno').id;
   const no = await call('edit_circuit', { project: 'Ard', path: BENCH_PATH, operations: [{ op: 'set', id, lang: 'micropython' }] });
   assert.equal(no.isError, true);
-  assert.equal(no.text, `edit_circuit: operation 0 (set): uno: its sources uno/blinky.ino cannot run in MicroPython: not changed (rewrite them, or remove them, first) (nothing written)`);
+  assert.equal(no.text, 'edit_circuit: operation 0 (set): uno: the Arduino Uno runs C or C++, not MicroPython (nothing written)');
   assert.equal(JSON.parse(await P.readFile('Ard', BENCH_PATH)).parts.find((p) => p.id === id).lang, 'c');
   const yes = await call('edit_circuit', { project: 'Ard', path: BENCH_PATH, operations: [{ op: 'set', id, lang: 'cpp' }] });
   assert.equal(yes.isError, false, yes.text);

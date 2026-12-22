@@ -2,7 +2,7 @@
 // System editor does them and the MCP server's edit_system (one set of rules and messages, #2674); a System described,
 // as check_drawing says it on the bench before its check. Each edit takes the System and returns a new one ({ system, id }) or { error }: the System given
 // is never changed. Isomorphic module (browser + Node).
-import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, mcuBoard, nodeArch, linkEnd, normalizeSystem, nodeModules, BENCH_PATH } from './bench-doc.js';
+import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, boardLangError, mcuBoard, nodeArch, linkEnd, normalizeSystem, nodeModules, BENCH_PATH } from './bench-doc.js';
 import { isName } from './ident.js';
 import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath, reservedNameError } from './bench-layout.js';
 import { usbError } from './usb-id.js';
@@ -134,8 +134,8 @@ export function changeNode(sys, id, fields = {}) {
     const why = langError(n.kind, fields.lang);
     if (why) return { error: `${id}: ${why}` };
     // (one its board runs, #7645: an Explorer 16/32's PIC24 C alone, XC16's)
-    const takes = mcuBoard(n.board)?.langs;
-    if (takes && !takes.includes(fields.lang)) return { error: `${id}: the ${mcuBoard(n.board).name} runs ${takes.map((l) => LANG_NAMES[l] ?? l).join(' or ')}, not ${LANG_NAMES[fields.lang] ?? fields.lang}` };
+    const no = boardLangError(mcuBoard(n.board), fields.lang);
+    if (no) return { error: `${id}: ${no}` };
     n.lang = fields.lang;
   }
   // (an FPGA's VHDL standard, #7191: '2008', else VHDL-93, '93' or none)

@@ -135,6 +135,11 @@ lists it among its **Modules** (its bench part's `modules`), an FPGA building it
 drawing's code made for its own pins; Move to Library and Make Local Copy move a module between a device and the Library
 (#7430, docs/PROJECT.md's two scopes), Move to ▸ between the devices, the bench and the Library, both ways (#7603).
 
+A processor board runs its own languages alone (`langs`, `core/bench-doc.js`): an Arduino C and C++ (#9619), a PIC24, an
+STM32 and an MSP430 C, an ESP32, a Pico 2 and a micro:bit MicroPython, a Pico MicroPython or C. Another is refused when
+it is given, by its Properties and by `edit_circuit`. A bench that has one already opens as it is, nothing in it changed:
+Check Bench gives an error, and its Build and the build plan say which languages its board runs.
+
 **The cable kinds:**
 
 | Cable | What crosses it | Examples |

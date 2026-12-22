@@ -21,7 +21,7 @@ const ARCH_ALLOWED = new Map([
   ['web/js/bench-implement-tree.js', 1], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 1], ['core/processor-board.js', 3],
 ['core/bench-check.js', 1], ['core/bench-controls.js', 1], ['core/bench-emu.js', 2],
-  ['core/bench-plan.js', 5] /* isMsp430, isStm32 and isRp2040C among them, #7899: tests of the board's `build` before, not counted */, ['core/bench-edit.js', 1],
+  ['core/bench-plan.js', 4] /* isMsp430, isStm32 and isRp2040C among them, #7899: tests of the board's `build` before, not counted */, ['core/bench-edit.js', 1],
   ['core/bench-sim-pic24.js', 1], ['core/bench-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
 ]);
 // the conditions on a node's kind of today

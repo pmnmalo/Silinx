@@ -99,7 +99,7 @@ test('#5933 an Arduino node with an .asm and no sketch: assembled by Silinx\'s A
   assert.equal(systemBuildPlan(sys(UNO), { files: [...files, 'uno/hello.ino'] }).nodes[0].build, 'avr-gcc');
 });
 
-test('#5489 an Arduino node with a .hex and no sketch: given; its firmware missing, or a MicroPython node: said', () => {
+test('#5489 an Arduino node with a .hex and no sketch: given; its firmware missing, or an ESP32\'s MicroPython: said', () => {
   const files = ['uno/hello.hex', 'uno/notes.txt'];
   const [e] = systemBuildPlan(sys(UNO), { files }).nodes;
   assert.deepEqual(e, { id: 'uno', kind: 'mcu', board: 'arduino-uno', build: null, image: 'uno/hello.hex', programmer: 'avrdude', sources: [], state: 'given', reason: 'its firmware uno/hello.hex, no sketch to compile' });
@@ -107,7 +107,7 @@ test('#5489 an Arduino node with a .hex and no sketch: given; its firmware missi
   assert.equal(needsBuild(e, true), false);
   assert.equal(planLine(systemBuildPlan(sys(UNO), { files: [] }).nodes[0]), 'uno: not buildable (its firmware uno/hello.hex is missing and there is no sketch to compile); programmed by avrdude (arduino-cli upload)');
   assert.equal(planLine(systemBuildPlan(sys({ ...UNO, firmware: undefined }), { files: [] }).nodes[0]), 'uno: not buildable (no sketch in its folder uno/ (an .ino: write one, its program, calling its drawings\' <module>_init() and <module>_tick())); programmed by avrdude (arduino-cli upload)');
-  const py = { ...UNO, lang: 'micropython', firmware: undefined };
+  const py = { ...UNO, board: 'esp32-devkitc', lang: 'micropython', firmware: undefined };
   assert.equal(planLine(systemBuildPlan(sys(py), { files: ['uno/main.py', 'uno/lib.py'] }).nodes[0]), 'uno: nothing to build (a MicroPython program runs as it is); its image uno/main.py, programmed over its raw REPL');
   // (#8945: its program its top, else its folder's main.py, else none)
   assert.equal(systemBuildPlan(sys({ ...py, firmware: 'uno/lib.py' }), { files: ['uno/main.py', 'uno/lib.py'] }).nodes[0].image, 'uno/lib.py');

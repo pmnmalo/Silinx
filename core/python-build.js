@@ -16,7 +16,7 @@ import { listedCode } from './listed-code.js';
 export const isPythonNode = (n) => {
   const b = mcuBoard(n?.board);
   if (!b || (n.lang === 'c' && b.langs?.includes('c'))) return false;
-  return n.lang === 'micropython' || n.runtime === 'circuitpython' || !!b.langs?.includes('micropython');
+  return n.runtime === 'circuitpython' || !!b.langs?.includes('micropython');   // (never a board that does not run it, whatever its node's language says, #9619)
 };
 
 /** The files of the node `node` (the project's `files`) that go on its board: its program (its firmware) and its folder's

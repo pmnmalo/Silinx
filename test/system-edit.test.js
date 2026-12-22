@@ -206,7 +206,7 @@ test('#9169 a System described: the bench\'s own circuit not counted as a device
 test('#5488 a node\'s base language: its kind\'s default when added, given or changed; refused when not its kind\'s; kept through a rename', () => {
   let s = newSystem('l');
   s = addNode(s, { kind: 'fpga', module: 'top', board: 'basys2' }).system;
-  s = addNode(s, { kind: 'mcu', lang: 'micropython' }).system;
+  s = addNode(s, { kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython' }).system;
   assert.deepEqual(s.nodes.map(n => n.lang), ['vhdl', 'micropython']);
   assert.deepEqual(addNode(s, { kind: 'fpga', lang: 'c' }), { error: "'c' is not an FPGA node's base language: vhdl, verilog" });
   assert.deepEqual(addNode(s, { kind: 'circuit', lang: 'vhdl' }), { error: 'a circuit node has no base language' });

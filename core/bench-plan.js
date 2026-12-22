@@ -185,7 +185,10 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
-  if (n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(b.arch)) {
+  const python = b.langs.includes('micropython');
+  // (MicroPython on a board that does not run it, an Arduino's: said, #9619)
+  if (n.lang === 'micropython' && !python) return { ...e, state: 'not buildable', reason: firmwareRefusal(n).replace(new RegExp(`^${n.id}: `), '') };
+  if (python) {
     const py = files.filter(f => /\.py$/i.test(f) && relInNode(f, n.id) != null).sort();
     // (a micro:bit's, #6646's phase 4: its .hex built, MicroPython's with its files, copied to its MICROBIT drive)
     if (b.port === 'microbit') {

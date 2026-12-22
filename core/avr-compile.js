@@ -2,7 +2,7 @@
 // Compile Firmware needs besides arduino-cli itself (server/avr-compile.js): the node's sketch (its folder's C and C++,
 // a hand-written sketch or the one a drawing generates, core/drawing-code.js), its board's FQBN, the .hex it makes, and
 // the compiler's messages as the console says them, by the project's file and line. Isomorphic ES module, no DOM.
-import { mcuBoard } from './bench-doc.js';
+import { boardLangError, mcuBoard } from './bench-doc.js';
 import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { avrAssemble, avrMessage } from './avr-asm.js';
 
@@ -18,12 +18,14 @@ const SOURCE = /\.(ino|c|cc|cpp|cxx|h|hh|hpp|S)$/;
 export function firmwareRefusal(node) {
   if (node?.kind !== 'mcu') return `${node?.id}: a firmware is compiled for a microcontroller node (this one is ${node?.kind})`;
   const b = mcuBoard(node.board);
+  // (MicroPython on a board that does not run it, an Arduino's: its language is what is wrong, #9619)
+  const no = node.lang === 'micropython' ? boardLangError(b, node.lang) : null;
+  if (no) return `${node.id}: ${no}: set its Base language in its Properties`;
   if (b?.arch === 'pic24') return null;   // (its C and assembly by XC16, #5482: core/xc16-compile.js)
   if (b?.build === 'stm32') return null;   // (its C by arm-none-eabi-gcc, #6647: core/bench-plan.js nodeStm32)
   if (b?.build === 'msp430') return null;   // (its C by msp430-elf-gcc, #6648: core/bench-plan.js nodeMsp430)
   if (b?.build === 'rp2040' && node.lang === 'c') return null;   // (a Pico's C by clang-arm, #9231: core/bench-plan.js nodeRp2040)
   if (!AVR_FQBN[node.board]) return `${node.id}: no compiler for its board ${node.board}`;
-  if (node.lang === 'micropython') return `${node.id}: a MicroPython node's program is not compiled (it runs as it is, #5487)`;
   return null;
 }
 
