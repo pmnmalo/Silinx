@@ -1,7 +1,7 @@
 // Tests: the registers a DSP48E1 (7-series) or a DSP48A1 (Spartan-6) cannot take, left in flip-flops
 // (packages/silinx-fpga/src/synth-dsp.js, #9416, #9551): each kind of register of the DSP with a bit that starts at 1, beside
 // the bits the DSP takes (Yosys stopped on an assert) or among them, and an output register reset to a value other than 0
-// (reset to 0). Each netlist is simulated beside its source from time 0, before the first clock edge, with the UNISIM models.
+// (reset to 0); and the bits a DSP leaves of a register it takes in part, their initial value 0 kept (#9553). Each netlist is simulated beside its source from time 0, before the first clock edge, with the UNISIM models.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, elaborate } from '../core/compile.js';
@@ -30,7 +30,8 @@ const AB = { a: 16, b: 16 };
 // an output register of w bits reset to `value`, of a product or of `next`
 const resetP = (ins, w, value, enable = '', reset = 'rst', next = 'a*b') => verilog({ ...ins, q: w },
   `reg [${w - 1}:0] r; always @(posedge clk) if (${reset}) r <= ${value}; else ${enable}r <= ${next}; assign q = r;`);
-// [the design, its DSPs' registers on the 7-series, on the Spartan-6 ('' a DSP with none)]
+// [the design, its DSPs' registers on the 7-series, on the Spartan-6 ('' a DSP with none), true when every
+// flip-flop's INIT is to be known (the flip-flops' models take an unknown one as 0)]
 const KINDS = {
   'the issue\'s: P of a 32-bit product, its low bits starting at 1': [verilog({ a: 32, q: 32 },
     'reg [31:0] r = 3; always @(posedge clk) r <= r*a; assign q = r;'), ['', '', ''], ['', '', '']],
@@ -85,6 +86,21 @@ const KINDS = {
     'reg [16:0] ad; wire [32:0] p = ad*b; always @(posedge clk) if (rst) ad <= 9; else ad <= a+d; assign q = p;'), [''], ['']],
   'M, starting at and reset to 0: in the DSP': [verilog({ ...AB, q: 32 },
     'reg [31:0] r = 0; always @(posedge clk) if (rst) r <= 0; else r <= a*b; assign q = r;'), ['M1'], ['M1']],
+  // (the bits left beside the DSP, #9553: a constant 1 next state would make them constant)
+  'M, a bit beside it that starts at 0 and is loaded with 1': [verilog({ ...AB, q: 33 },
+    'reg [32:0] r = 0; wire [31:0] p = a*b; always @(posedge clk) r <= {1\'b1, p}; assign q = r;'), ['M1'], ['M1']],
+  'M with a clock enable, a bit beside it that starts at 0': [verilog({ ...AB, q: 33 },
+    'reg [32:0] r = 0; wire [31:0] p = a*b; always @(posedge clk) if (ce) r <= {1\'b1, p}; assign q = r;'), ['M1'], ['M1']],
+  'P of a 32-bit product, starting at 0: its low bits left in flip-flops': [verilog({ a: 32, b: 32, q: 32 },
+    'reg [31:0] r = 0; always @(posedge clk) r <= a*b; assign q = r;'), ['', '', 'P1'], ['', '', 'P1'], true],
+  'A, a bit beside it that starts at 0 and is loaded with 1': [verilog({ ...AB, q: 32 },
+    'reg [16:0] r = 0; wire [31:0] p = r[15:0]*b; always @(posedge clk) r <= {1\'b1, a}; assign q = p ^ r[16];'), ['A1'], ['A11']],
+  'C, a bit beside it that starts at 0 and is loaded with 1': [verilog({ ...AB, c: 32, q: 33 },
+    'reg [32:0] r = 0; wire [31:0] p = a*b+r[31:0]; always @(posedge clk) r <= {1\'b1, c}; assign q = {r[32], p};'), ['C1'], ['C1']],
+  'M and P, a bit beside each that starts at 0': [verilog({ ...AB, c: 32, q: 33 },
+    'reg [32:0] m = 0, r = 0; wire [31:0] p = a*b; always @(posedge clk) begin m <= {1\'b1, p}; r <= {m[32], m[31:0]+c}; end assign q = r;'), ['M1 P1'], ['M1 P1']],
+  'VHDL: M, a bit beside it that starts at 0 and is loaded with 1': [vhdl({ ...AB, q: 33 }, 'signal r : unsigned(32 downto 0) := (others => \'0\');',
+    'process (clk) begin if rising_edge(clk) then r <= \'1\' & (unsigned(a) * unsigned(b)); end if; end process; q <= std_logic_vector(r);'), ['M1'], ['M1']],
   'VHDL: P of a 32-bit product, starting at 3': [vhdl({ a: 32, b: 32, q: 32 }, 'signal r : unsigned(31 downto 0) := x"00000003";',
     'process (clk) begin if rising_edge(clk) then r <= resize(unsigned(a) * unsigned(b), 32); end if; end process; q <= std_logic_vector(r);'), ['', '', ''], ['', '', '']],
   'VHDL: A, two registers': [vhdl({ a: 17, b: 16, q: 32 }, 'signal r, s : unsigned(16 downto 0) := "1" & x"0000"; signal p : unsigned(31 downto 0);',
@@ -139,13 +155,15 @@ endmodule
   return s.log.map(x => x.text).find(t => /wrong of/.test(t));
 }
 
-for (const [name, [d, xc7, s6]] of Object.entries(KINDS)) {
+for (const [name, [d, xc7, s6, starts = false]] of Object.entries(KINDS)) {
   test(`${name}: the netlist as its source from time 0, no warning, on the 7-series and the Spartan-6`, { timeout: 300000 }, async () => {
     const input = front(d);
     await Promise.all(Object.entries(FAMILIES).map(async ([family, synth]) => {
       const r = await synth(input);
       assert.deepEqual(r.warnings, [], family);
       assert.deepEqual(packed(r.files['top.json']), family === '7-series' ? xc7 : s6, `${family}: the DSPs' registers`);
+      const inits = Object.values(JSON.parse(r.files['top.json']).modules.top.cells).filter(c => /^FD/.test(c.type)).map(c => c.parameters.INIT);
+      if (starts) assert.deepEqual([inits.length > 0, inits.filter(v => /x/.test(v))], [true, []], `${family}: the flip-flops' INIT`);
       const log = compared(d, r.files['top_yosys.v']);
       assert.match(log, /^0 wrong of [1-9]\d{2,}$/, `${family}: ${log}`);
     }));
