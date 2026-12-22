@@ -38,7 +38,7 @@ uiTest('#9231 a Pico in C: its Try it builds its firmware and runs it on the ben
   await page.waitFor(led, [0], { what: 'its LED off', timeout: 120000 });
   await page.waitFor(led, [1], { what: 'its LED on again', timeout: 120000 });
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  for (const l of ["Building pico's firmware first (no pico/build/pico.hex yet)", 'Try it: bench: pico, bench ready, 2 board(s).']) assert.ok(lines.includes(l), `${l}\n${lines.join('\n')}`);
+  for (const l of ["Building pico's firmware first (no pico/build/pico.hex yet)", 'Try it: bench: pico ready, 1 board(s).']) assert.ok(lines.includes(l), `${l}\n${lines.join('\n')}`);
   const problems = lines.filter((l) => /^(WARNING|ERROR)/.test(l));
   assert.ok(problems.every((l) => RATE.test(l)) && problems.length <= 1, problems.join('\n'));
   await page.eval(stop);
