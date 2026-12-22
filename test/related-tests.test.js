@@ -185,6 +185,30 @@ test('#9732 related tests: import.meta.dirname is a source\'s own folder, as pat
   assert.ok(relatedTests(repo, ['core/circuit-assemblies.js']).unit.includes('test/mcp-circuit-example-bench.test.js'));
 });
 
+test('#9732 related tests: a module a program of scripts/ reaches, at any depth, selects the tests that start it; bin/\'s and server/\'s do not', () => {
+  const start = p => `const ROOT = path.join(import.meta.dirname, '..');\nspawnSync(process.execPath, [path.join(ROOT, '${p}')]);`;
+  const files = {
+    'core/deep.js': '', 'core/wide.js': "import { d } from './deep.js';", 'core/served.js': '', 'core/apart.js': '',
+    'core/old.js': "export { d } from './deep.js';",
+    'scripts/make.mjs': "import { w } from './lib.mjs';", 'scripts/lib.mjs': "import { w } from '../core/wide.js';",
+    'bin/app.js': "import { s } from '../core/served.js';", 'server/run.js': "import { s } from '../core/served.js';",
+    'test/deep.test.js': "import { d } from '../core/deep.js';", 'test/wide.test.js': "import { w } from '../core/wide.js';",
+    'test/served.test.js': "import { s } from '../core/served.js';", 'test/apart.test.js': "import { a } from '../core/apart.js';",
+    'test/make.test.js': start('scripts/make.mjs'), 'test/app.test.js': start('bin/app.js'), 'test/run.test.js': start('server/run.js'),
+    'test/make-lib.mjs': start('scripts/make.mjs'), 'test/by-helper.test.js': "import { go } from './make-lib.mjs';",
+    'test/imports-it.test.js': "import { w } from '../scripts/make.mjs';",   // (imported, not started: as any module's importer)
+  };
+  const its = f => relatedTests(files, [f]).unit;
+  assert.deepEqual(its('core/wide.js'), ['test/by-helper.test.js', 'test/make.test.js', 'test/wide.test.js'], 'two imports down');
+  assert.deepEqual(its('core/deep.js'), ['test/by-helper.test.js', 'test/deep.test.js', 'test/make.test.js'], 'three imports down');
+  assert.deepEqual(its('core/served.js'), ['test/served.test.js'], 'reached by bin/ and server/ only');
+  assert.deepEqual(its('core/apart.js'), ['test/apart.test.js'], 'reached by no program');
+  // the repository's: the script's other two modules, which have tests of their own; bin/silinx.js reaches core/circuit.js too
+  const { unit } = relatedTests(sources(), ['core/circuit-templates.js']), circuit = relatedTests(sources(), ['core/circuit.js']).unit;
+  for (const its of [unit, circuit]) assert.ok(its.includes('test/mcp-circuit-example-bench.test.js'));
+  assert.ok(!circuit.includes('test/server-open-code.test.js'));
+});
+
 test('related tests: a changed data file, the tests of the sources that read it and of their importers (#772)', () => {
   const here = 'path.dirname(fileURLToPath(import.meta.url))';
   const files = {
