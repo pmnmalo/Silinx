@@ -8,7 +8,7 @@ import { S, closeDoc, findDoc, openDoc } from './app.js';
 // a run recorded, as the window reads a simulator: its time, its values, nothing to run
 function recorded(now) {
   return {
-    now, started: true, finished: 'recorded', active: [], nbaQ: [], heap: { size: 0, peek: () => null }, onLog: null,
+    now, started: true, finished: 'recorded', active: [], nbaQ: [], nextEventTime: () => null, onLog: null,
     run: () => ({ pending: false }), reset() {}, start() {}, force() {}, release() {},
     valueAt(sig, t) {
       const w = sig.wave;

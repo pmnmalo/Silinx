@@ -55,7 +55,7 @@ export function mountRun(ctx) {
     let stalled = false;
     try {
       while (!sim.finished && sim.now < target && !st.breakReq && !sim.stopped) {
-        if (stall && sim.started && !sim.heap.size && !sim.active.length && !sim.nbaQ.length) { stalled = true; break; }
+        if (stall && sim.started && sim.nextEventTime() == null && !sim.active.length && !sim.nbaQ.length) { stalled = true; break; }
         const tgt = Math.min(target, sim.now + chunk);
         const a = performance.now();
         const r = sim.run(tgt, { stall });   // (nothing left: at the last event's time, not the chunk's end, #9338)
@@ -107,9 +107,9 @@ export function mountRun(ctx) {
     if (sim.finished) { logLine('Simulation has finished; use Restart.', 'warning', APP); return; }
     debug()?.beforeRun();
     if (!sim.started) sim.run(sim.now); // time-0 initialisation
-    const top = sim.heap.peek();
-    if (!top) { sim.run(sim.now); logLine('No more events scheduled', 'info', APP); }
-    else { sim.run(top.t); logLine(`Stepped to ${fmtTime(sim.now)}`, 'info', APP); }
+    const next = sim.nextEventTime();   // (never a deleted transaction's time, #9492)
+    if (next == null) { sim.run(sim.now); logLine('No more events scheduled', 'info', APP); }
+    else { sim.run(next); logLine(`Stepped to ${fmtTime(sim.now)}`, 'info', APP); }
     followEnd(); setCursor(sim.now); invalidate();
     debug()?.afterRun();
   }

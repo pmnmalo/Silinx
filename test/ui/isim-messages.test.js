@@ -16,7 +16,7 @@ uiTest('#8941 SSim: the waves\' recording limit said in the console once, the st
     const { mountRun } = await import('/js/isim-run.js');
     const said = [], msgs = [];
     // (a simulator whose waves reach their limit in its first run)
-    const sim = { now: 0, finished: false, stopped: false, started: true, heap: { size: 1 }, active: [], nbaQ: [], waveTruncated: false,
+    const sim = { now: 0, finished: false, stopped: false, started: true, nextEventTime: () => 1, active: [], nbaQ: [], waveTruncated: false,
       run(t) { this.now = t; this.waveTruncated = true; return {}; } };
     const st = { running: false, fit: false, t0: 0, cursor: 0 };
     const r = mountRun({ st, sim, runAllCap: 1e12, logLine: (text, kind, o) => said.push([kind, text, !!o?.app]), setRunState: (m) => msgs.push(m),
