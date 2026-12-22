@@ -4,6 +4,7 @@ name: Nightly
 #     front end, simulator and open synthesis, against test/corpus/expected.json (fails on regressions)
 #   - a new batch of VlogHammer-style random modules (a different seed every run: the run number),
 #     Silinx's simulator against Yosys's netlist; a failing module is reduced and printed
+#   - the schematic and Petri net corpora, and AMD's HLS examples when the HLS changed (#9451)
 on:
   schedule:
     - cron: '17 21 * * *'     # 21:17 UTC: GitHub starts scheduled runs hours late (03:17 started at 08:00-10:40)
@@ -113,9 +114,62 @@ jobs:
             .cache/designs-boards/bits
           if-no-files-found: ignore
 
+  # the drawings' corpora (#9451): the committed schematics through every stage to a bitstream
+  # (test/schematic-corpus, about 17 minutes on a loaded Mac) and the public Petri nets (test/diagram-corpus,
+  # seconds, their files fetched)
+  drawings:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Schematics through every stage
+        run: npm run test:schematics
+      - name: Petri nets
+        if: ${{ !cancelled() }}
+        run: npm run test:diagrams
+  # AMD's Vitis HLS examples through Silinx HLS (#9451: test/hls-corpus), only when the HLS or the simulator that
+  # runs its co-simulation changed since the last successful nightly: three of its designs (the floating-point FFTs)
+  # take 8 to 23 minutes each on a loaded Mac, whatever else changed
+  hls-changes:
+    uses: ./.github/workflows/scheduled-changes.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      workflow: nightly.yml
+      only: core/c-,core/cpp-,core/hls-,core/compile,core/elaborate,core/simulator,core/sim-,test/hls-corpus
+  hls:
+    needs: hls-changes
+    if: needs.hls-changes.outputs.run == 'true'
+    name: hls (${{ matrix.shard }}/4)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/designs-corpus
+          key: hls-corpus-${{ hashFiles('test/hls-corpus/manifest.json') }}
+      - name: Vitis HLS's examples through Silinx HLS
+        run: npm run test:hls -- --shard "$SHARD/4"
+        env:
+          SHARD: ${{ matrix.shard }}
+
   # a failed job is an issue (#251): .github/workflows/failure-report.yml
   report:
-    needs: [changes, corpus, vloghammer, designs]
+    needs: [changes, corpus, vloghammer, designs, drawings, hls-changes, hls]
     if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     uses: ./.github/workflows/failure-report.yml
     permissions:
