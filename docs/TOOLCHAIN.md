@@ -450,27 +450,30 @@ no port of the design is a warning and constrains nothing (#9314). So uart-fpga,
 its weak pull-up, builds on the three boards with that one warning, the examples' only one there (#9362): with nothing
 connected to it, its `rx` floats (#9320 is to set the pull-up). Two
 limits of nextpnr-mistral's: no DSP blocks (`MISTRAL_MUL18X18` has no place: `-nodsp` puts the multipliers in the logic, the
-stopwatch's three among them) and no PLL yet. The `.rbf` is not yet checked on a board nor against Quartus's (a different
+stopwatch's three among them), and a PLL, Quartus's `altera_pll`, on the 5CSEBA6U23I7 alone (the DE10-Nano's, since its 0.2.0,
+#9219). Mistral is DeanoC/mistral's since 0.2.0: upstream's, with a LAB's clock select and clock inversion fields put where
+they are (Ravenslofty/mistral#24, #9218). The `.rbf` is not yet checked on a board nor against Quartus's (a different
 bitstream of the same design): the examples' check is that each builds, at the board's pins, its clock met.
 
-Every example builds on the three boards with no warning, its clock at the boards' 50 MHz met by nextpnr's estimate
-(`test/examples-cyclone5.test.js`; nextpnr-mistral 0.1.0, seed 1; each build 4–16 s on an Apple
+Every example builds on the three boards with no warning but uart's one, its clock at the boards' 50 MHz met by nextpnr's estimate
+(`test/examples-cyclone5.test.js`; nextpnr-mistral 0.2.0, seed 1; each build 4–16 s on an Apple
 M-series laptop, about 2.9 GB of memory at most, the sx120f's). The ALUTs and flip-flops are Yosys's count; the `.rbf` is
 2,632,660 bytes on the e50f and 7,007,204 on the sx120f.
 
 | Example | DE0-CV: ALUTs | flip-flops | MHz | DE1-SoC: ALUTs | flip-flops | MHz | DE10-Nano: ALUTs | flip-flops | MHz |
 |---|---|---|---|---|---|---|---|---|---|
 | gates | 1 | 0 | – | 1 | 0 | – | 1 | 0 | – |
-| traffic | 139 | 58 | 145.1 | 139 | 58 | 150.8 | 139 | 58 | 125.4 |
-| blinky | 178 | 94 | 163.1 | 178 | 94 | 169.3 | 178 | 94 | 205.5 |
-| pong | 503 | 256 | 129.1 | 503 | 256 | 130.0 | 503 | 256 | 112.9 |
-| stopwatch | 567 | 215 | 115.0 | 567 | 215 | 112.4 | 567 | 215 | 110.8 |
-| clock | 333 | 158 | 154.0 | 333 | 158 | 164.9 | 333 | 158 | 178.1 |
-| vga | 320 | 61 | 134.5 | 320 | 61 | 118.2 | 320 | 61 | 123.9 |
-| isqrt | 97 | 86 | 189.4 | 97 | 86 | 173.6 | 97 | 86 | 161.2 |
-| uart | 198 | 138 | 177.7 | 198 | 138 | 212.4 | 198 | 138 | 173.8 |
-| micro80 | 268 | 187 | 141.6 | 268 | 187 | 140.9 | 268 | 187 | 117.4 |
-| lock | 252 | 175 | 141.3 | 252 | 175 | 143.9 | 252 | 175 | 137.4 |
+| traffic | 136 | 58 | 159.9 | 136 | 58 | 173.9 | 136 | 58 | 123.5 |
+| blinky | 178 | 94 | 139.5 | 178 | 94 | 173.1 | 178 | 94 | 188.9 |
+| pong | 515 | 256 | 126.0 | 515 | 256 | 131.3 | 515 | 256 | 123.0 |
+| stopwatch | 530 | 219 | 129.0 | 530 | 219 | 125.2 | 530 | 219 | 111.0 |
+| clock | 331 | 158 | 136.9 | 331 | 158 | 143.6 | 331 | 158 | 163.1 |
+| vga | 319 | 61 | 102.9 | 319 | 61 | 126.4 | 319 | 61 | 120.6 |
+| isqrt | 104 | 86 | 164.6 | 104 | 86 | 208.5 | 104 | 86 | 189.6 |
+| uart | 197 | 138 | 182.7 | 197 | 138 | 203.5 | 197 | 138 | 190.2 |
+| micro80 | 266 | 187 | 127.4 | 266 | 187 | 124.7 | 266 | 187 | 140.1 |
+| lock | 246 | 157 | 122.8 | 246 | 157 | 147.9 | 246 | 157 | 136.5 |
+| selftest | 143 | 61 | 123.5 | 143 | 61 | 171.1 | 143 | 61 | 191.2 |
 
 The GateMate (#2431), Cologne Chip's, a family of the Silinx toolchain too, was measured first. `scripts/gatemate-measure.mjs` takes the
 same flat Verilog (the ULX3S's, 25 MHz) through Yosys's `synth_gatemate`, nextpnr-himbaechel's gatemate and Project
