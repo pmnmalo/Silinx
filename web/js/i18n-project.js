@@ -76,9 +76,11 @@ export const PROJECT_PT_PATTERNS = [
   // (Move to Library, Make Local Copy: what was done, their refusals, #7430: core/library-moves.js)
   // (a module and its sub-modules, #8229: its question, what was done)
   // (each module's moves in brackets of no bracket, its tail one '; .+': no part matches the same text two ways, CodeQL js/redos, #8338, #8339)
+  // (a pattern whose tail '; .+' may begin at any of many '); ' looks for the line's full stop first, (?=.*\.$): with none, it
+  // fails at once, not after each tail tried to the end, quadratic, #9482)
   [/^(\w+) instantiates (.+) of (the bench|\S+): move (them|it) to the Library too, or (\w+) alone\?( \(submodules true or false\))?$/, (m, mod, subs, p, them, alone, mcp) => `${mod} instancia ${subs} ${p === 'the bench' ? 'da bancada' : `de ${p}`}: movê-${them === 'them' ? 'los' : 'lo'} também para a Biblioteca, ou só ${alone}?${mcp ? ' (submodules true ou false)' : ''}`],
   [/^Move to Library: (\w+ \([^()]+\)(?:; \w+ \([^()]+\))+); (\S+) lists them in its Modules((?:; .+)?)\.$/, (m, what, dev, tail) => `Mover para a Biblioteca: ${what}; ${dev} lista-os nos seus Módulos${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
-  [/^Move to Library: (\w+) \((.+?)\); (\S+) lists it in its Modules((?:; .+)?)\.$/, (m, mod, files, dev, tail) => `Mover para a Biblioteca: ${mod} (${files}); ${dev} lista-o nos seus Módulos${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
+  [/^(?=.*\.$)Move to Library: (\w+) \((.+?)\); (\S+) lists it in its Modules((?:; .+)?)\.$/, (m, mod, files, dev, tail) => `Mover para a Biblioteca: ${mod} (${files}); ${dev} lista-o nos seus Módulos${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   // (a drawing of the bench, which has no HDL file: its HDL made in lib/, said, #8219)
   [/^Move to Library: (\w+) \(([^()]+)\)(; .+)\.$/, (m, mod, files, tail) => `Mover para a Biblioteca: ${mod} (${files})${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   [/^Move to Library: (\w+) \((.+)\)\.$/, 'Mover para a Biblioteca: $1 ($2).'],
@@ -104,7 +106,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^Duplicate (\w+) in (the bench|\S+), or make it a Library module that (the bench|\S+) and (the bench|\S+) both use\?$/, (m, mod, to, a, b) => `Duplicar ${mod} ${to === 'the bench' ? 'na bancada' : `em ${to}`}, ou fazê-lo um módulo da Biblioteca que ${placePt(a)} e ${placePt(b)} usam ambos?`],
   [/^Duplicate in (the bench|\S+)$/, (m, p) => `Duplicar ${p === 'the bench' ? 'na bancada' : `em ${p}`}`],
   [/^Add to (the bench|\S+)$/, (m, p) => `Acrescentar ${p === 'the bench' ? 'à bancada' : `a ${p}`}`],
-  [/^Move to (the bench|\S+): (\w+) \((.+?)\)((?:; .+)?)\.$/, (m, p, mod, files, tail) => `Mover para ${placePt(p)}: ${mod} (${files})${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
+  [/^(?=.*\.$)Move to (the bench|\S+): (\w+) \((.+?)\)((?:; .+)?)\.$/, (m, p, mod, files, tail) => `Mover para ${placePt(p)}: ${mod} (${files})${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   [/^Move to (the bench|\S+): (\w+) copied into (?:the bench|\S+) as (\w+) \((\S+)\); (the bench|\S+) keeps \w+\.$/, (m, p, mod, copy, path, from) => `Mover para ${placePt(p)}: ${mod} copiado para ${placePt(p)} como ${copy} (${path}); ${placePt(from, true)} mantém ${mod}.`],
   [/^(\w+) is still used in (the bench|the Library|\S+) \((.+)\): leave a copy there, or move it to the Library(\.?)$/, (m, mod, p, users, dot) => `${mod} ainda é usado ${p === 'the bench' ? 'na bancada' : p === 'the Library' ? 'na Biblioteca' : `em ${p}`} (${users.split(', ').map(userPt).join(', ')}): deixe lá uma cópia, ou mova-o para a Biblioteca${dot}`],
   [/^(\w+) is a hand-written HDL module: it goes in an FPGA, not in (\S+) \(a microcontroller takes a drawing, its code made in its language\)$/, '$1 é um módulo HDL escrito à mão: vai para uma FPGA, não para $2 (um microcontrolador recebe um desenho, o seu código feito na sua linguagem)'],
