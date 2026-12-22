@@ -125,20 +125,16 @@ const text = v => (typeof v === 'string' ? v : new TextDecoder().decode(v));
 // the model's bits are x<1> (UCF's), nextpnr's x[1]
 const bracketed = name => name.replace(/<(\d+)>$/, '[$1]');
 
-// (#9383) the drives, in mA, nextpnr's xilinx writes of each standard: another stops it. LVCMOS12's 12 is its default, which it refuses
-// only when asked for; LVCMOS33's 12 and 16 it writes with the bits of 8 and 12 (#9385: its fasm.cc's features, LVCMOS33_LVTTL.DRIVE.I12_I8 and
-// I12_I16, LVTTL's 12 and 16: Project X-Ray's LVCMOS33.DRIVE.I16 is a feature of its own)
-const DRIVES = { LVCMOS33: [4, 8, 12, 16], LVTTL: [4, 8, 12, 16], LVCMOS25: [4, 8, 12, 16], LVCMOS18: [4, 8, 12, 16], LVCMOS15: [4, 8, 12, 16], LVCMOS12: [4, 8] };
-const DRIVEN_AS = { 12: 8, 16: 12 };
+// (#9383, #9385) the drives, in mA, nextpnr's xilinx writes of each standard on the high-range banks, every bank of the open parts:
+// another stops it
+const DRIVES = { LVCMOS33: [4, 8, 12, 16], LVTTL: [4, 8, 12, 16, 24], LVCMOS25: [4, 8, 12, 16], LVCMOS18: [4, 8, 12, 16, 24], LVCMOS15: [4, 8, 12, 16], LVCMOS12: [4, 8, 12] };
 const PULLTYPE = { up: 'PULLUP', down: 'PULLDOWN', keeper: 'KEEPER' };
 
 // a port's DRIVE as nextpnr takes it: { drive (null: not written), warning? }
 function driveOf(port, standard, drive) {
   const mA = DRIVES[standard];
-  if (standard === 'LVCMOS12' && drive === 12) return { drive: null };
   if (!mA) return { drive: null, warning: `the port ${port}'s DRIVE ${drive} is not applied: ${standard} has no drive strength to choose.` };
   if (!mA.includes(drive)) return { drive: null, warning: `the port ${port}'s DRIVE ${drive} is not applied: nextpnr-himbaechel writes ${standard} at ${mA.join(', ')} mA only; the pin keeps its default drive.` };
-  if (standard === 'LVCMOS33' && DRIVEN_AS[drive]) return { drive, warning: `the port ${port}'s DRIVE ${drive} is not applied: nextpnr-himbaechel writes LVCMOS33 at ${drive} mA with the bits of ${DRIVEN_AS[drive]} mA.` };
   return { drive };
 }
 

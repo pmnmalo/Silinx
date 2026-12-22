@@ -57,10 +57,11 @@ test('#9383 nextpnrXdc: PULLTYPE, DRIVE and SLEW written; the drives nextpnr doe
   assert.equal(r.text, 'set_property -dict {PACKAGE_PIN U16 IOSTANDARD LVCMOS33 PULLTYPE PULLDOWN DRIVE 4 SLEW FAST} [get_ports {clk}]\n');
   assert.deepEqual(r.warnings, []);
   for (const [standard, mA, written, warning] of [
-    ['LVTTL', 16, 'DRIVE 16', null], ['LVCMOS25', 12, 'DRIVE 12', null], ['LVCMOS12', 12, null, null],   // (LVCMOS12's 12: nextpnr's default)
-    ['LVCMOS33', 12, 'DRIVE 12', "the port clk's DRIVE 12 is not applied: nextpnr-himbaechel writes LVCMOS33 at 12 mA with the bits of 8 mA."],
-    ['LVCMOS33', 16, 'DRIVE 16', "the port clk's DRIVE 16 is not applied: nextpnr-himbaechel writes LVCMOS33 at 16 mA with the bits of 12 mA."],
-    ['LVCMOS18', 24, null, "the port clk's DRIVE 24 is not applied: nextpnr-himbaechel writes LVCMOS18 at 4, 8, 12, 16 mA only; the pin keeps its default drive."],
+    ['LVTTL', 16, 'DRIVE 16', null], ['LVCMOS25', 12, 'DRIVE 12', null],
+    // (#9385: nextpnr's fork 0.8.0 writes them; said, or left to the default, before)
+    ['LVCMOS33', 12, 'DRIVE 12', null], ['LVCMOS33', 16, 'DRIVE 16', null], ['LVTTL', 24, 'DRIVE 24', null], ['LVCMOS18', 24, 'DRIVE 24', null], ['LVCMOS12', 12, 'DRIVE 12', null],
+    ['LVCMOS33', 24, null, "the port clk's DRIVE 24 is not applied: nextpnr-himbaechel writes LVCMOS33 at 4, 8, 12, 16 mA only; the pin keeps its default drive."],
+    ['LVCMOS18', 6, null, "the port clk's DRIVE 6 is not applied: nextpnr-himbaechel writes LVCMOS18 at 4, 8, 12, 16, 24 mA only; the pin keeps its default drive."],
     ['SSTL135', 8, null, "the port clk's DRIVE 8 is not applied: SSTL135 has no drive strength to choose."]]) {
     const x = drive(standard, mA);
     assert.equal(/DRIVE \d+/.exec(x.text)?.[0] ?? null, written, `${standard} ${mA}`);
@@ -107,6 +108,22 @@ test('#9383 #9384 7-series: a bus\'s pull, drive and slew in nextpnr\'s FASM, a 
     `${pins}set_property IOSTANDARD LVCMOS33 [get_ports *]\nset_property PULLTYPE PULLUP [get_ports sw]\nset_property PULLDOWN true [get_ports {sw[1]}]\n`
     + 'set_property -dict {DRIVE 4 SLEW FAST} [get_ports {led[*]}]\nset_property DRIVE 24 [get_ports {led[1]}]\n', { bitDb: () => F.loadBitDbXc7('xc7a35tcpg236-1') });
   const has = re => r.routed.split('\n').filter(l => re.test(l)).length;
-  assert.deepEqual([has(/PULLTYPE\.PULLUP$/), has(/PULLTYPE\.PULLDOWN$/), has(/LVCMOS33_LVTTL\.DRIVE\.I4$/), has(/LVCMOS33_LVTTL\.DRIVE\.I12_I8$/), has(/LVTTL\.SLEW\.FAST$/)], [1, 1, 1, 1, 2]);
+  assert.deepEqual([has(/PULLTYPE\.PULLUP$/), has(/PULLTYPE\.PULLDOWN$/), has(/LVCMOS33_LVTTL\.DRIVE\.I4$/), has(/LVCMOS33_LVTTL\.DRIVE\.I12_I16$/), has(/LVTTL\.SLEW\.FAST$/)], [1, 1, 1, 1, 2]);
   assert.deepEqual(r.warnings, ["WARNING:Place - the port led[1]'s DRIVE 24 is not applied: nextpnr-himbaechel writes LVCMOS33 at 4, 8, 12, 16 mA only; the pin keeps its default drive."]);
+});
+
+test('#9385 7-series: each drive of LVCMOS33 and LVTTL in nextpnr\'s FASM as Project X-Ray\'s database names it, no warning', async () => {
+  const BOTH = 'LVCMOS33_LVTTL.DRIVE.';
+  const drives = async (standard, a, b) => {
+    const pins = PORTS.map((n, i) => `set_property -dict {PACKAGE_PIN ${['W5', 'V17', 'V16', 'U16', 'E19'][i]} IOSTANDARD ${i < 3 ? 'LVCMOS33' : standard}} [get_ports {${n}}]\n`).join('');
+    const r = await build({ family: 'artix7', device: 'xc7a35t', pkg: 'cpg236', speed: '-1', part: 'xc7a35tcpg236-1' }, { xc7: F.nextpnrXc7Node() },
+      `${pins}${a ? `set_property DRIVE ${a} [get_ports {led[0]}]\n` : ''}set_property DRIVE ${b} [get_ports {led[1]}]\n`, { bitDb: () => F.loadBitDbXc7('xc7a35tcpg236-1') });
+    assert.deepEqual(r.warnings, [], `${standard} ${a} ${b}`);
+    // (U16 is LIOB33_X0Y3's IOB_Y1, E19 LIOB33_X0Y43's)
+    return ['LIOB33_X0Y3', 'LIOB33_X0Y43'].map(t => new RegExp(`^${t}\\.IOB_Y1\\.(\\S*DRIVE\\S*)`, 'm').exec(r.routed)?.[1]);
+  };
+  assert.deepEqual(await drives('LVCMOS33', null, 16), [`${BOTH}I12_I16`, 'LVCMOS33.DRIVE.I16']);
+  assert.deepEqual(await drives('LVCMOS33', 12, 8), [`${BOTH}I12_I16`, `${BOTH}I12_I8`]);
+  assert.deepEqual(await drives('LVTTL', 12, 16), [`${BOTH}I12_I8`, `${BOTH}I12_I16`]);
+  assert.deepEqual(await drives('LVTTL', 24, 4), ['LVTTL.DRIVE.I24', `${BOTH}I4`]);
 });
