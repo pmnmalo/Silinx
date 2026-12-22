@@ -13,9 +13,9 @@
 //   - an output register reset to another value than 0 split first in two, its bits reset to 1 and the others (DSP_RESET_MAP): a
 //     DSP's slice of it with none of the former is still packed.
 
-export const DSP_MAP_FILE = 'silinx_dsp_init.v';
-export const DSP_RESET_FILE = 'silinx_dsp_reset.v';
-export const DSP_REGS_FILE = 'silinx_dsp_regs.txt';
+const DSP_MAP_FILE = 'silinx_dsp_init.v';
+const DSP_RESET_FILE = 'silinx_dsp_reset.v';
+const DSP_REGS_FILE = 'silinx_dsp_regs.txt';
 const PARAMS = `  parameter WIDTH = 1;
   parameter CLK_POLARITY = 1'b1;
   parameter EN_POLARITY = 1'b1;
@@ -24,7 +24,7 @@ const PARAMS = `  parameter WIDTH = 1;
   input CLK, EN, SRST;
   input [WIDTH-1:0] D;
   output [WIDTH-1:0] Q;`;
-export const DSP_INIT_MAP = `// Silinx: marks a register with a bit that starts at 1 (#9416)
+const DSP_INIT_MAP = `// Silinx: marks a register with a bit that starts at 1 (#9416)
 (* techmap_celltype = "$dff $dffe $sdff $sdffe" *)
 module _silinx_dsp_init (CLK, EN, SRST, D, Q);
 ${PARAMS}
@@ -68,7 +68,7 @@ ${PARAMS}
   endgenerate
 endmodule
 `;
-export const DSP_RESET_MAP = `// Silinx: a register reset to a value other than 0 as two, its bits reset to 1 and the others (#9416)
+const DSP_RESET_MAP = `// Silinx: a register reset to a value other than 0 as two, its bits reset to 1 and the others (#9416)
 ${splitModule('$sdff', { params: '.CLK_POLARITY(CLK_POLARITY), .SRST_POLARITY(SRST_POLARITY)', pins: '.SRST(SRST)' })}${
   splitModule('$sdffe', { params: '.CLK_POLARITY(CLK_POLARITY), .EN_POLARITY(EN_POLARITY), .SRST_POLARITY(SRST_POLARITY)', pins: '.EN(EN), .SRST(SRST)' })}`;
 /** The files dspSteps' commands read. */
