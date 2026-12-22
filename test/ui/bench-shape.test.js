@@ -141,3 +141,54 @@ uiTest('#7536 a board placed on a circuit\'s bench, then Undo: one step, the cir
   assert.ok((await files('ShapeU')).includes('src/traffic.fsm.json'));
   assert.deepEqual(await problems(page), []);
 });
+
+// (#9396) a bench whose change cannot be planned (a chip the devices' database has not, a project of another Silinx's): not
+// written, said; an unsaved document as a bench changed meanwhile is (#9296): a process does not start, closing asks
+uiTest('#9396 a bench save refused because its change cannot be planned: not written, still to save, a process does not start, closing asks; the chip taken off, saved', E, async (page) => {
+  await makeProject(env, { name: 'ShapeN', start: 'circuit' });
+  await openBench(page, 'ShapeN');
+  const file = path.join(env.server.workspace, 'ShapeN', 'bench.circ.json'), was = fs.readFileSync(file, 'utf8'), onDisk = await files('ShapeN');
+  const REFUSED = 'ERROR: bench.circ.json: chip:xc3s9999e-cp132: no device of the database in that package';
+  const STOPPED = 'ERROR: bench.circ.json could not be saved: stopped, so as not to use the older file on disk';
+  const dirty = () => page.eval(() => window.Silinx.active?.dirty);
+  const refused = async (what) => {
+    assert.equal(fs.readFileSync(file, 'utf8'), was, `${what}: not written`);
+    assert.equal(await dirty(), true, `${what}: still to save`);
+  };
+  await page.eval(async () => {
+    const d = window.Silinx.active, m = d.circuitEditor.getModel();
+    d.circuitEditor.setModel({ ...m, parts: [...m.parts, { id: 'U9', type: 'chip:xc3s9999e-cp132', x: 0, y: 40, label: 'chip' }] });
+    (await import('/js/app.js')).setDirty(d, true);
+  });
+  // what saves before it goes on: stopped, said
+  assert.equal(await page.eval(() => window.SilinxApp.saveAll()), false);
+  await refused('Save All');
+  const said = await problems(page);
+  assert.deepEqual([...new Set(said)], [REFUSED, STOPPED]);
+  assert.equal(said.filter((l) => l === STOPPED).length, 1);
+  // a process: not started
+  assert.equal(await page.eval(() => import('/js/bench-build-ui.js').then((m) => m.runBuildPlan())), false);
+  assert.ok(!(await page.consoleText()).includes('Started : "Build Plan"'));
+  await refused('Build Plan');
+  // closing asks; No: still open, still to save
+  await page.eval(() => { import('/js/app.js').then((m) => m.closeDoc(window.Silinx.active)); });
+  await page.waitDialog('Close');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), 'bench.circ.json could not be saved. Close it and lose the unsaved changes?');
+  await page.dialogButton('No');
+  await page.waitNoDialog();
+  await refused('Close');
+  // the project as it was: no device, no folder made
+  assert.deepEqual(await files('ShapeN'), onDisk);
+  assert.equal(await page.eval(() => window.Silinx.project.board ?? null), null);
+  // the chip taken off: saved, nothing more said
+  const before = (await problems(page)).length;
+  await page.eval(async () => {
+    const d = window.Silinx.active, m = d.circuitEditor.getModel();
+    d.circuitEditor.setModel({ ...m, parts: m.parts.filter((p) => p.id !== 'U9') });
+    (await import('/js/app.js')).setDirty(d, true);
+  });
+  assert.equal(await page.eval(() => window.SilinxApp.saveAll()), true);
+  assert.equal(await dirty(), false);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).parts.map((p) => p.type), ['supply', 'breadboard-full']);
+  assert.equal((await problems(page)).length, before);
+});

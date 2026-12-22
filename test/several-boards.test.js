@@ -181,6 +181,74 @@ test('#9356 the PROM: with two boards connected, no operation run', { skip: POSI
   assert.deepEqual(await ran(), ['python xcf_prog.py --device 0 erase', 'python xcf_prog.py --device 1 erase']);
 });
 
+// (config.json's paths['usb-devices'], the user's own command: what it prints is asked for, so not read is said; #9396)
+test('#9396 the user\'s own list of USB devices not JSON: refused with why, whatever force says, a PROM\'s operation too; nothing programmed', { skip: POSIX_ONLY }, async () => {
+  const error = 'usb-list: not a list of USB devices as JSON';
+  for (const text of ['', 'no devices found', '[{ "vendor": "0403"']) {
+    await fs.writeFile(list, text);
+    for (const force of [false, true]) {
+      const j = await program({ board: 'basys3', force });
+      assert.deepEqual([j.status, j.error], ['error', error], text);
+      assert.ok(!j.lines.some(l => /^Programming /.test(l)), j.lines.join('\n'));
+    }
+    const prom = await job(x => prog.promJob(x, { board: 'basys2', op: 'erase' }));
+    assert.deepEqual([prom.status, prom.error], ['error', error], text);
+  }
+  assert.deepEqual(await ran(), []);
+  // (a board picked already: its programmer needs no list)
+  const picked = await program({ board: 'basys3', ftdiSerial: 'A1' });
+  assert.equal(picked.status, 'ok', picked.error);
+  assert.equal((await ran()).length, 1);
+});
+
+// The system's own listing: macOS's command a stand-in that fails, or answers what does not read; Linux's
+// /sys/bus/usb/devices not readable (Windows's PowerShell is looked for in its own paths, no stand-in here). One that lists two boards with it: refused, so it is the listing asked
+test('#9396 the system\'s own USB listing failing: programming goes on, the programmer choosing its board as before', { skip: POSIX_ONLY }, async t => {
+  const bin = path.join(tmp, 'system'), asked = path.join(tmp, 'asked.log'), answer = path.join(tmp, 'answer.txt'), status = path.join(tmp, 'status');
+  await fs.mkdir(bin);
+  await fs.writeFile(path.join(bin, 'system_profiler'), `#!/bin/sh\necho listed >> '${asked}'\ncat '${answer}'\nexit $(cat '${status}')\n`, { mode: 0o755 });
+  const PATH = process.env.PATH, platform = Object.getOwnPropertyDescriptor(process, 'platform'), { readdir, readFile } = fs;
+  t.after(async () => { process.env.PATH = PATH; Object.defineProperty(process, 'platform', platform); await writeConfig(cfg); });
+  process.env.PATH = `${bin}${path.delimiter}${PATH}`;
+  const { 'usb-devices': _, ...paths } = cfg.paths;
+  await writeConfig({ ...cfg, paths });
+  const USB = '/sys/bus/usb/devices', no = () => Promise.reject(Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }));
+  let sys = null;   // (the devices of Linux's /sys, or null: not readable)
+  t.mock.method(fs, 'readdir', (d, ...a) => (String(d) !== USB ? readdir.call(fs, d, ...a) : (note(), sys ? Promise.resolve(sys.map((x, i) => `1-${i}`)) : no())));
+  t.mock.method(fs, 'readFile', (f, ...a) => {
+    const m = /^\/sys\/bus\/usb\/devices\/1-(\d+)\/(\w+)$/.exec(String(f));
+    return !m ? readFile.call(fs, f, ...a) : { idVendor: 1, idProduct: 1, serial: 1 }[m[2]] && sys ? Promise.resolve(`${{ idVendor: sys[m[1]].vendor, idProduct: sys[m[1]].product, serial: sys[m[1]].serial }[m[2]]}\n`) : no();
+  });
+  let looks = 0;
+  const note = () => { looks++; };
+  const askedFor = async () => { const n = looks + (await fs.readFile(asked, 'utf8').catch(() => '')).split('\n').filter(Boolean).length; looks = 0; await fs.rm(asked, { force: true }); return n; };
+  const two = [dev('0403', '6010', 'A1'), dev('0403', '6010', 'A2')];
+  const listing = {
+    darwin: JSON.stringify({ SPUSBHostDataType: two.map(d => ({ USBDeviceKeyVendorID: `0x${d.vendor}`, USBDeviceKeyProductID: `0x${d.product}`, USBDeviceKeySerialNumber: d.serial })) }),
+    linux: '',
+  };
+  for (const [os, good] of Object.entries(listing)) {
+    Object.defineProperty(process, 'platform', { ...platform, value: os });
+    // (its answer read: two boards, refused)
+    await clear(); await fs.writeFile(answer, good); await fs.writeFile(status, '0'); sys = two;
+    const several = await program({ board: 'basys3' });
+    assert.deepEqual([several.status, several.error], ['error', refusal('openFPGALoader', ...two)], os);
+    assert.equal(await askedFor(), 1, os);
+    // (failed, its answer not to be trusted; answered nothing that reads)
+    sys = null;
+    for (const [text, code] of [[good, '1'], ['', '1'], ['not a listing', '0']]) {
+      await clear(); await fs.writeFile(answer, text); await fs.writeFile(status, code);
+      const j = await program({ board: 'basys3' });
+      assert.equal(j.status, 'ok', `${os}: ${j.error}\n${j.lines.join('\n')}`);
+      assert.deepEqual(j.lines.filter(l => /WARNING|ERROR/.test(l)), [], os);
+      assert.ok(await askedFor() >= 1, `${os}: listed`);
+      const log = await ran();
+      assert.equal(log.length, 1, log.join('\n'));
+      assert.match(log[0], /^openFPGALoader -b basys3 --index-chain 0 /);
+    }
+  }
+});
+
 test('#9356 every FPGA board Silinx programs has the USB it is chosen by, or a reason not to', async () => {
   const none = [], { BOARDS } = await import('../core/boards.js');
   assert.ok(BOARDS.length > 40);
