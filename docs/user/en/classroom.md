@@ -37,6 +37,8 @@ The folder `counter4-template` then holds:
   `SILINX_VERSION`, the zip checked against the release's `SHA256SUMS`), then runs
   `silinx grade counter4.exercise.json . --visible`. The report goes in the job's summary, each verdict is an annotation of the
   commit's check (`--annotations`), and the job fails while a visible test is not Accepted. The workflow uses no secret and reads the repository only.
+  For a processor board's program, the board's compiler is downloaded by the first push and kept in the repository's cache
+  for the next ones.
 
 Push the folder as a repository of the course's organization, and mark it a template (Settings ▸ Template repository).
 With the GitHub CLI:

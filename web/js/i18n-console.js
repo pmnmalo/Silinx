@@ -45,6 +45,7 @@ export const CONSOLE_PT = {
   'Try it: call a routine or a function of this program, see what it did': 'Experimentar: chamar uma rotina ou uma função deste programa, ver o que fez',
   'No template made: the exercise has problems.': 'Nenhum modelo feito: o exercício tem problemas.',
   'Expected from the Reference fills a vectors test: select one.': 'Esperado da Referência preenche um teste de vetores: selecione um.',
+  'Expected from the Reference fills a run test: select one.': 'Esperado da Referência preenche um teste de execução: selecione um.',
   'Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).': 'Anotar a Localização dos Pinos: todos os portos já têm um LOC no UCF (nada a acrescentar).',
   'Stopping…': 'A parar…',
   // (the logic analyzer's, web/js/capture-ui.js)
@@ -305,6 +306,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+) is not JSON \(([\s\S]*)\): open it as a text file\.$/, '$1 não é JSON ($2): abra-o como ficheiro de texto.'],
   [/^the ports are not taken from the top: ([\s\S]+)\.$/, (m, e) => `os portos não são tirados do topo: ${t(e)}.`],
   [/^no reference made: ([\s\S]*)$/, (m, e) => `nenhuma referência feita: ${t(e)}`],
+  [/^(\S+): test (\S+), the expected levels of its (\d+) pin check\(s\) from the project's program\.$/, '$1: teste $2, os níveis esperados das suas $3 verificação(ões) de pinos tirados do programa do projeto.'],
+  [/^test (\S+): the project's program: (.+)$/, (m, t, what) => `teste ${t}: o programa do projeto: ${what.replace(/^at (.+?): the serial port has not sent (anything like )?(.+) \((it has sent nothing|it has sent) ?(.*)\)$/s,
+    (_, at, like, x, sent, y) => `aos ${at}: a porta série não enviou ${like ? 'nada como ' : ''}${x} (${sent === 'it has sent' ? `enviou ${y}` : 'não enviou nada'})`)}`],
   [/^(\S+): test (\S+), the expected outputs of its (\d+) row\(s\) from the reference\.$/, '$1: teste $2, as saídas esperadas das suas $3 linha(s) tiradas da referência.'],
   [/^test (\S+): ([\s\S]*)$/, (m, x, e) => `teste ${x}: ${t(e)}`],
   [/^(.+): the results of (\d+) student\(s\), one row per student\.$/, '$1: os resultados de $2 estudante(s), uma linha por estudante.'],

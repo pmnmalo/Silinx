@@ -3,7 +3,8 @@
 //   { type: 'grade', exercise, submission: { project, files: [[path, text]] }, from, visible, vectors, exerciseUnits, synthesis, tools }
 //     -> { type: 'design', design }, then per test { type: 'start', k } and { type: 'test', k, result }
 //   { type: 'reference', exercise, test } -> { type: 'vectors', vectors } (a reference test's expected rows)
-//   { type: 'expected', exercise, test } -> { type: 'expected', expected } (a vectors test filled from the reference, #3831)
+//   { type: 'expected', exercise, test } -> { type: 'expected', expected } (a vectors test filled from the reference, #3831;
+//     a program's run test, with `submission`, `seconds` and `tools`, from that program, #7894)
 // Whatever a module prints goes to stderr: stdout is the protocol's.
 import { gradeTests, prepareSubmission, referenceVectors } from '../core/grade.js';
 import { expectedFromReference } from '../core/grade-author.js';
@@ -20,7 +21,12 @@ const ex = job.exercise;
 if (job.type === 'reference') {
   send({ type: 'vectors', vectors: referenceVectors(ex, ex.tests.find(t => t.id === job.test)) });
 } else if (job.type === 'expected') {
-  send({ type: 'expected', expected: expectedFromReference(ex, job.test) });
+  if (job.submission) {
+    await giveFirmware(job.tools);
+    const { programExpected } = await import('../core/grade-program.js');
+    const submission = { project: job.submission.project, files: new Map(job.submission.files) };
+    send({ type: 'expected', expected: await programExpected(ex, job.test, submission, { tools: compilersOf(job.tools), seconds: job.seconds }) });
+  } else send({ type: 'expected', expected: expectedFromReference(ex, job.test) });
 } else {
   const submission = { project: job.submission.project, files: new Map(job.submission.files) };
   const exerciseUnits = new Set(job.exerciseUnits || []);

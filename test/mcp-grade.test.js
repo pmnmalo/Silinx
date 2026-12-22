@@ -252,8 +252,21 @@ test('#7894 grade: a program\'s exercise made of the project, checked, run (righ
   await ok('write_file', { project: 'lamp', path: 'uno/lamp.ino', text: program('LOW') });
   assert.equal((await ok('grade', { project: 'lamp' })).text, 'uno\nlamp: 0 / 10 points (Wrong Answer)\n  - run (Run): WA Wrong Answer, 0 / 10\n      at 50 ms: D13 is 0, expected 1\n');
   const err = async (args, text) => { const x = await call('grade', args); assert.deepEqual([x.isError, x.text], [true, text]); };
-  for (const action of ['ports', 'reference', 'expected']) await err({ project: 'lamp', action }, 'grade: the exercise grades a program: it has no ports, no vectors and no reference design');
+  for (const action of ['ports', 'reference']) await err({ project: 'lamp', action }, 'grade: the exercise grades a program: it has no ports, no vectors and no reference design');
+  // Expected from the Reference: the run test's levels those of the project's program (D13 low now), its texts kept
+  ex.tests[0].expect = [{ pin: 'D13', value: 1, at_ms: 40 }, { pin: 'D7' }, { text: 'ON' }];
+  await ok('write_file', { project: 'lamp', path: 'uno.exercise.json', text: JSON.stringify(ex) });
+  const filled = await ok('grade', { project: 'lamp', action: 'expected' });
+  assert.equal(filled.text, 'uno.exercise.json: test run, the expected levels of its 2 pin check(s) from the project\'s program\nWARNING: test run: the project\'s program: at 50 ms: the serial port has not sent "ON" (it has sent nothing)\n40 D13 0\n- D7 z\n- "ON"');
+  const want = [{ pin: 'D13', value: 0, at_ms: 40 }, { pin: 'D7', value: 'z' }, { text: 'ON' }];
+  assert.deepEqual([filled.data.pins, filled.data.expect], [2, want]);
+  assert.deepEqual(JSON.parse((await ok('read_file', { project: 'lamp', path: 'uno.exercise.json' })).text), { ...ex, tests: [{ ...ex.tests[0], expect: want }] });
+  await err({ project: 'lamp', action: 'expected', test: 'other' }, "grade: test: 'other' is not a run test of uno.exercise.json (run)");
+  await ok('write_file', { project: 'lamp', path: 'uno.exercise.json', text: JSON.stringify({ ...ex, tests: [ex.tests[0], { ...ex.tests[0], id: 'two' }] }) });
+  await err({ project: 'lamp', action: 'expected' }, 'grade: test: uno.exercise.json has 2 run tests (run, two): give one');
+  await ok('write_file', { project: 'lamp', path: 'uno.exercise.json', text: JSON.stringify({ ...ex, tests: [{ ...ex.tests[0], expect: want }] }) });
   const tpl = await ok('grade', { project: 'lamp', action: 'template', folder: 'lamp-template' });
+  assert.match(fs.readFileSync(path.join(xchg, 'lamp-template/.github/workflows/silinx-grade.yml'), 'utf8'), /path: \|\n {12}~\/\.silinx\/avr-gcc\n {10}key: silinx-\$\{\{ env\.SILINX_VERSION \}\}-arduino-uno\n/);
   assert.match(tpl.text, /: the template of uno\.exercise\.json \(7 files: the starter project for the Arduino Uno, the visible tests, README\.md, the workflow\)$/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(xchg, 'lamp-template/silinx.json'), 'utf8')).trusted, false);
   // (another processor's: its board's)

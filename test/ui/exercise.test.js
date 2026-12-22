@@ -274,7 +274,7 @@ uiTest('#3831 an exercise authored from the project: Reference from the Project,
   await page.click(`${D} .ex-bar .tb-more-btn`);
   const items = await page.eval((d) => [...document.querySelectorAll(`${d} .ex-bar .tb-more-menu .asm-btn`)].slice(0, 4).map((b) => `${b.textContent}: ${b.title}`), D);
   assert.deepEqual(items, ['Executar Todos os Testes: Executar todos os testes do exercício, também os escondidos', 'Portos do Topo: O topo e os portos do exercício: os do módulo de topo do projeto',
-    'Referência do Projeto: O desenho de referência do exercício: o desenho do projeto', 'Esperado da Referência: As saídas do teste de vetores selecionado: as do desenho de referência, nas entradas das suas linhas']);
+    'Referência do Projeto: O desenho de referência do exercício: o desenho do projeto', 'Esperado da Referência: Os valores esperados do teste selecionado: as saídas do desenho de referência nas linhas de um teste de vetores; os níveis do programa do projeto nos tempos de um teste de execução']);
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
   await page.waitFor(() => document.documentElement.lang === 'en');
 }, { timeout: 120000 });
@@ -459,6 +459,13 @@ uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its 
   assert.match(right, /lampui: 10 \/ 10 points \(Accepted\), the visible tests\n {2}\+ run \(Run\): AC Accepted, 10 \/ 10\n/);
   assert.doesNotMatch(right, /WARNING|ERROR/);
   assert.deepEqual((await look()).verdicts, ['AC']);
+  // Expected from the Reference (the ⋮ menu): its levels, written wrong, those of the project's program
+  await fill('test-expect', '10 D13 0\n1 D7 1\n- "ON"');
+  await page.eval((d) => document.querySelector(`${d} [data-cmd="expected-from-reference"]`).click(), D);
+  await page.waitConsole(/uno\.exercise\.json: test run, the expected levels of its 2 pin check\(s\) from the project's program\./);
+  await page.waitConsole(/WARNING: test run: the project's program: at 20 ms: the serial port has not sent "ON" \(it has sent nothing\)/);
+  assert.deepEqual((await test0()).expect, [{ pin: 'D13', value: 1, at_ms: 10 }, { pin: 'D7', value: 'z', at_ms: 1 }, { text: 'ON' }]);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} [data-prop="test-expect"]`).value, D), '10 D13 1\n1 D7 z\n- "ON"');
   // (each processor board; one whose serial port is MicroPython's console has no baud)
   const options = await page.eval((d) => [...document.querySelectorAll(`${d} [data-prop="board"] option`)].map((e) => e.value), D);
   assert.deepEqual([options.length, options.includes('pico2'), options.includes('nucleo-f401re')], [15, true, true]);

@@ -23,11 +23,11 @@ import { toolbarMenu } from './toolbar-menu.js';
 import { mountExerciseProps } from './exercise-props.js';
 import { exportStudentCopy, classroomTemplateDialog } from './exercise-package.js';
 import { browserSynthesize } from './grade-synth-browser.js';
-import { isExerciseFile, exerciseProblems, localize, testsOf, pointsOf, withFileTexts, isProgram, newExercise, newProgramExercise, newRunTest, exerciseFileOf, VERDICTS } from '/core/grade-format.js';
+import { isExerciseFile, exerciseProblems, localize, testsOf, pointsOf, limitsOf, withFileTexts, isProgram, newExercise, newProgramExercise, newRunTest, exerciseFileOf, VERDICTS } from '/core/grade-format.js';
 import { gradeTests, summarize, referenceVectors } from '/core/grade.js';
 import { exerciseUnitNames, submissionSources } from '/core/grade-design.js';
 import { projectReference, expectedFromReference } from '/core/grade-author.js';
-import { NO_MODULE, baudOf, hasBaud, projectProgram } from '/core/grade-program-format.js';
+import { NO_MODULE, baudOf, hasBaud, programProblems, projectProgram } from '/core/grade-program-format.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { textReport } from '/core/grade-report.js';
 import { compile, elaborate } from '/core/compile.js';
@@ -131,7 +131,7 @@ function mountExercise(el, doc, path, ex) {
     toolbarMenu([btn('Run All Tests', 'Run every test of the exercise, the hidden ones too', 'run-all', () => run(false)),
       btn('Ports from the Top', 'The exercise\'s top and ports: the project\'s top module\'s', 'ports-from-top', () => portsFromTop()),
       btn('Reference from the Project', 'The exercise\'s reference design: the project\'s design', 'reference-from-project', () => referenceFromProject()),
-      btn('Expected from the Reference', 'The selected vectors test\'s outputs: the reference design\'s, on its rows\' inputs', 'expected-from-reference', () => expectedOutputs()),
+      btn('Expected from the Reference', 'The selected test\'s expected values: the reference design\'s outputs on a vectors test\'s rows; the levels of the project\'s program at a run test\'s times', 'expected-from-reference', () => expectedOutputs()),
       btn('Export Student Copy', 'Save the exercise without its hidden tests and its reference, for the students', 'student-copy', () => exportStudentCopy(pack)),
       btn('Classroom Template…', 'Save a GitHub Classroom assignment\'s template repository as a zip', 'classroom-template', () => classroomTemplateDialog(pack)),
       btn('Class Results…', 'Open the class\'s results of a teacher\'s run (silinx grade --json)', 'class-results', () => import('./grade-results-view.js').then(m => m.classResultsDialog(ex)))], { title: 'The exercise', btnClass: 'asm-btn' }).el));
@@ -216,8 +216,8 @@ function mountExercise(el, doc, path, ex) {
   // Expected from the Reference (#3831): the selected vectors test's rows filled with the reference's outputs, where its
   // text is (the exercise, or its file beside it)
   async function expectedOutputs() {
-    if (noModule('Expected from the Reference')) return;
     const x = ex.tests?.[sel];
+    if (isProgram(ex)) { await expectedLevels(x); return; }
     if (x?.kind !== 'vectors') { uiLog('ERROR: Expected from the Reference fills a vectors test: select one.', 'err'); return; }
     if (!await saveAll()) return;
     const read = await withFileTexts(ex, p => api.readFile(name, p), dir);
@@ -228,6 +228,24 @@ function mountExercise(el, doc, path, ex) {
     else x.vectors = r.text;
     uiLog(`${file || path}: test ${x.id}, the expected outputs of its ${r.rows} row(s) from the reference.`, 'ok', { diag: false });
     if (!file) { props.render(); edited(); } else { results = null; render(); }
+  }
+  // (a program's exercise, #7894: the selected run test's pins' levels, those of the project's own program)
+  async function expectedLevels(x) {
+    if (x?.kind !== 'run') { uiLog('ERROR: Expected from the Reference fills a run test: select one.', 'err'); return; }
+    if (busy) return;
+    busy = true; render();
+    try {
+      const bad = programProblems(ex.program);
+      if (bad.length) { for (const m of bad) uiLog(`ERROR: ${path}: ${m}`, 'err'); return; }
+      if (!await saveAll()) return;
+      const { programExpected } = await import('/core/grade-program.js');
+      const r = await programExpected(ex, x, await projectSubmission(name), { tools: await programCompilers(l => log(l)), seconds: limitsOf(ex, x).seconds });
+      if (r.problems.length) { for (const m of r.problems) uiLog(`ERROR: test ${x.id}: ${m}`, 'err'); return; }
+      x.expect = r.expect;
+      uiLog(`${path}: test ${x.id}, the expected levels of its ${r.pins} pin check(s) from the project's program.`, 'ok', { diag: false });
+      for (const m of r.unmet) uiLog(`WARNING: test ${x.id}: the project's program: ${m}`, 'warn');
+      props.render(); edited();
+    } catch (e) { uiLog(`ERROR: test ${x.id}: ${e.message}`, 'err'); } finally { busy = false; render(); }
   }
   // (the equivalence tests' Yosys, as Verify Equivalence's: the page's worker, #3217)
   const yosys = async (...a) => (await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone))(...a);
