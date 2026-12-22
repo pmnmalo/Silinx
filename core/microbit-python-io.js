@@ -282,6 +282,7 @@ _EVENTS = {"quiet": SoundEvent.QUIET, "loud": SoundEvent.LOUD, "clap": SoundEven
 class _Microphone:
     def sound_level(self):
         return int(_silinx.sense("SOUND"))
+    sound_level_db = _no("microphone.sound_level_db")
     def current_event(self):
         return _EVENTS[_silinx.sound_event()]
     def is_event(self, event):

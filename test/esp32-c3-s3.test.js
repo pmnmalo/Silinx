@@ -38,8 +38,8 @@ test('#6645 the chips\' MicroPython (v1.29.0\'s machine_pin.h, machine_adc.c, ma
   assert.deepEqual([c3.gpio, c3.adc, c3.spi, c3.i2c, c3.uart, c3.freq], [[...range(0, 13), 20, 21], [0, 1, 2, 3, 4, 5], { 1: [6, 7, 2] }, { 0: [9, 8] }, { 0: [21, 20], 1: [10, 9] }, 160e6]);
   assert.deepEqual([s3.gpio, s3.adc, s3.spi, s3.i2c, s3.uart, s3.freq], [[...range(0, 21), ...range(33, 48)], range(1, 20), { 1: [12, 11, 13], 2: [36, 35, 37] }, { 0: [9, 8], 1: [9, 8] }, { 0: [43, 44], 1: [10, 9], 2: [17, 16] }, 160e6]);
   // (as the node's machine reads it: tuples, int keys, a one-element tuple's comma)
-  assert.equal(chipPython(c3), '_CHIP = {"name": "ESP32-C3", "gpio": (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 21), "adc": (0, 1, 2, 3, 4, 5), "spi": {1: (6, 7, 2)}, "i2c": {0: (9, 8)}, "uart": {0: (21, 20), 1: (10, 9)}, "freq": 160000000}\n');
-  assert.equal(chipPython({ name: 'x', gpio: [1], adc: [], spi: {}, i2c: {}, uart: {}, freq: 1 }), '_CHIP = {"name": "x", "gpio": (1,), "adc": (), "spi": {}, "i2c": {}, "uart": {}, "freq": 1}\n');
+  assert.equal(chipPython(c3), '_CHIP = {"name": "ESP32-C3", "gpio": (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 21), "input": (), "adc": (0, 1, 2, 3, 4, 5), "spi": {1: (6, 7, 2)}, "i2c": {0: (9, 8)}, "uart": {0: (21, 20), 1: (10, 9)}, "freq": 160000000}\n');
+  assert.equal(chipPython({ name: 'x', gpio: [1], adc: [], spi: {}, i2c: {}, uart: {}, freq: 1 }), '_CHIP = {"name": "x", "gpio": (1,), "input": (), "adc": (), "spi": {}, "i2c": {}, "uart": {}, "freq": 1}\n');
 });
 
 test('#6645 each board\'s pins and buses: its headers\' GPIOs, each one its chip\'s; its System buses on its chip\'s default pins; no input-only pin', () => {

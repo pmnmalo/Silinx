@@ -73,7 +73,10 @@ const DISPLAY_PINS = [3, 4, 6, 7, 10];
 /** What a program that uses a display's pin while the display is on is told (a ValueError). */
 export const displayPinText = n => `pin${n} is the display's: display.off() frees it`;
 
-const MODULES = `_font = bytes.fromhex("${FONT_BYTES.map(b => b.toString(16).padStart(2, '0')).join('')}")
+const MODULES = `_WHO = "micro:bit"
+# (its firmware has no asyncio nor abc: MicroPython's WebAssembly port's own, frozen in it, not found here, #9743)
+sys.path[:] = [p for p in sys.path if p != ".frozen"]
+_font = bytes.fromhex("${FONT_BYTES.map(b => b.toString(16).padStart(2, '0')).join('')}")
 _DISPLAY_PINS = ${JSON.stringify(DISPLAY_PINS)}
 class Image:
     def __init__(self, *a):
@@ -395,6 +398,10 @@ class _MicroBitTouchPin(_MicroBitAnalogDigitalPin):
             self._take("touch")
             _silinx.pin_mode(self._n, 1, 2)
         return _silinx.pin_get(self._n) == 0
+    was_touched = _no("was_touched")
+    get_touches = _no("get_touches")
+    set_touch_mode = _no("set_touch_mode")
+    touch_calibrate = _no("touch_calibrate")
 _pins = {}
 for _n in ${JSON.stringify(MICROBIT_PINS)}:
     _pins[_n] = (_MicroBitTouchPin if _n in ${JSON.stringify(TOUCH_PINS)} else _MicroBitAnalogDigitalPin if _n in ${JSON.stringify(ANALOG_PINS)} else _MicroBitPin)(_n)
@@ -479,19 +486,31 @@ class _Compass:
 class _TouchLogo:
     def is_touched(self):
         return _silinx.sense("LOGO") == 1
+    was_touched = _no("was_touched")
+    get_touches = _no("get_touches")
+    set_touch_mode = _no("set_touch_mode")
+    touch_calibrate = _no("touch_calibrate")
 def _sleep(ms):
     _sleep_us(int(ms * 1000))
 def _panic(n=0):
     display.scroll("PANIC " + str(n))
     raise SystemExit
 def _scale(value, from_, to):
-    return to[0] + (value - from_[0]) * (to[1] - to[0]) / (from_[1] - from_[0])
+    # (an integer when both numbers of to are, the nearest, a half to the even one, as the board's: #9744)
+    v = (value - from_[0]) / (from_[1] - from_[0]) * (to[1] - to[0]) + to[0]
+    return v if isinstance(to[0], float) or isinstance(to[1], float) else round(v)
 _mb = _module("microbit", Image=Image, display=display, button_a=_Button(5), button_b=_Button(11),
     sleep=_sleep, running_time=lambda: _silinx.ticks_us() // 1000, temperature=lambda: int(_silinx.sense("TEMP")),
     panic=_panic, reset=lambda: None, scale=_scale, accelerometer=_Accelerometer(), compass=_Compass(), pin_logo=_TouchLogo())
 for _n in _pins:
     setattr(_mb, "pin%d" % _n, _pins[_n])
-_module("machine", freq=lambda *a: 64000000, unique_id=lambda: b"silinx", reset=lambda: None)
+for _k in ("run_every", "ws2812_write"):
+    setattr(_mb, _k, _no("microbit." + _k))
+_m = _module("machine", freq=lambda *a: 64000000, unique_id=lambda: b"silinx", reset=lambda: None)
+for _k in ("disable_irq", "enable_irq", "time_pulse_us"):
+    setattr(_m, _k, _no("machine." + _k))
+for _k in ("mem8", "mem16", "mem32"):
+    setattr(_m, _k, _NoMem(_k))
 `;
 
 /** The Python run after the ESP32's modules for a micro:bit node: its `microbit` and `machine` (Silinx's), then its input and
