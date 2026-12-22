@@ -8,7 +8,7 @@
 // storage (Remember me, the default), or in this tab's when unticked (#3356; the device flow's scope: the private
 // repositories when asked). In Portuguese; with no relay nor OAuth App set up, the sign-in with a pasted token (its steps, a refusal).
 // GitHub Checks (#3194): none yet, the hint after a push, queued, the verdicts. The open documents after Switch Branch…
-// and Merge Branch… (#9468). No warnings.
+// and Merge Branch… (#9468), and after a pull that deletes their files (#9524). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -421,6 +421,81 @@ uiTest('#9468 the browser edition: Switch Branch… and Merge Branch…: an open
   await openRepo(page, `https://github.com/${REPO}`);
   await page.waitFor(() => window.Silinx.project?.name === 'abertos' && document.querySelector('#hier .row'), [], { what: 'abertos open' });
   await documentsFollowBranch(page);
+  assert.deepEqual(warnings(page), []);
+  await page.eval(() => localStorage.removeItem('silinx.github-token'));
+}, { url: () => 'about:blank', timeout: 150000 });
+
+// #9524 regression: a file a pull deletes was told as changed: its document stayed open, with the text of a file gone
+uiTest('#9524 the browser edition: Pull from GitHub: the open documents of the files it deletes closed, a text file\'s and a drawing\'s, the others left open', E, async (page) => {
+  const REPO = 'grupo/apagados', TIMER = 'src/timer.vhd', FSM = 'src/traffic.fsm.json', TOP = 'src/top.vhd';
+  gh.seed(REPO, filesOf(path.join(ROOT, 'examples', 'traffic-fpga')));
+  await boot(page);
+  await page.eval((t) => localStorage.setItem('silinx.github-token', t), gh.token);
+  await openRepo(page, `https://github.com/${REPO}`);
+  await page.waitFor(() => window.Silinx.project?.name === 'apagados' && document.querySelector('#hier .row'), [], { what: 'apagados open' });
+  const open = () => page.eval((fs) => fs.filter((f) => window.SilinxApp.S.docs.some((d) => (d.path === f && d.editor) || (d.id === `fsm:${f}` && d.fsmEditor))), [TIMER, FSM, TOP]);
+  for (const f of [TIMER, FSM, TOP]) {
+    await page.eval((p) => window.SilinxApp.openFile(p), f);
+    await page.waitFor((p) => window.Silinx.active?.path === p, [f], { what: `${f} open` });
+  }
+  assert.deepEqual(await open(), [TIMER, FSM, TOP]);
+  gh.commitFiles(REPO, { [TIMER]: null, [FSM]: null, 'src/traffic.vhd': null }, { message: 'Theirs: the timer and the state diagram deleted', author: 'teammate' });
+  await page.waitFor(() => document.querySelector('#collab-page .collab-branch')?.textContent === 'main', [], { what: 'the project on main' });
+  await page.menu('File', 'Pull from GitHub');
+  await page.waitConsole(/^Pulled into main: 3 file\(s\) changed\.$/m);
+  await page.waitFor((fs) => !fs.some((f) => window.SilinxApp.S.docs.some((d) => d.path === f)), [[TIMER, FSM]], { what: 'the deleted files\' documents closed' });
+  assert.deepEqual(await open(), [TOP]);
+  assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false, 'no question');
+  const lines = (await page.consoleText()).split('\n').map((l) => l.replace(/^\d\d:\d\d:\d\d /, ''));
+  assert.deepEqual(lines.slice(lines.indexOf('Pulled into main: 3 file(s) changed.') + 1), [`  ${TIMER}`, `  ${FSM}`, '  src/traffic.vhd',
+    `Changed outside Silinx: ${TIMER} (deleted), ${FSM} (deleted), src/traffic.vhd (deleted).`, `${TIMER} was deleted outside Silinx: closed.`, `${FSM} was deleted outside Silinx: closed.`]);
+  assert.deepEqual(warnings(page), []);
+  await page.eval(() => localStorage.removeItem('silinx.github-token'));
+}, { url: () => 'about:blank', timeout: 150000 });
+
+// a line typed in a file while GitHub's files come (another file's held until it is typed, or saved too)
+uiTest('#9524 the browser edition: a line typed in a file while the pull that deletes it runs: not saved yet, which to keep asked; saved, a conflict, nothing pulled', E, async (page) => {
+  const TIMER = 'src/timer.vhd', SEVENSEG = 'src/sevenseg.v';
+  await boot(page);
+  await page.eval((t) => localStorage.setItem('silinx.github-token', t), gh.token);
+  const doc = () => page.eval((f) => { const d = window.SilinxApp.S.docs.find((x) => x.path === f && x.editor); return d ? { dirty: !!d.dirty, typed: d.editor.getValue().startsWith('-- typed\n') } : null; }, TIMER);
+  for (const saved of [false, true]) {
+    const name = saved ? 'gravado' : 'escrito', REPO = `grupo/${name}`;
+    gh.seed(REPO, filesOf(path.join(ROOT, 'examples', 'traffic-fpga')));
+    await openRepo(page, `https://github.com/${REPO}`);
+    await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row') && document.querySelector('#collab-page .collab-branch')?.textContent === 'main', [name], { what: `${name} open` });
+    await page.eval((p) => window.SilinxApp.openFile(p), TIMER);
+    await page.waitFor((p) => window.Silinx.active?.path === p, [TIMER], { what: 'the timer open' });
+    gh.commitFiles(REPO, { [TIMER]: null, [SEVENSEG]: '// theirs\n' }, { message: 'Theirs', author: 'teammate' });
+    await page.eval((f, save) => {
+      const was = window.fetch;
+      window.fetch = async (u, o) => {
+        const r = await was(u, o);
+        if (/\/git\/blobs\//.test(String(u?.url ?? u))) {
+          window.fetch = was;
+          const d = window.SilinxApp.S.docs.find((x) => x.path === f && x.editor);
+          d.editor.setValue(`-- typed\n${d.editor.getValue()}`);
+          if (save) await window.SilinxApp.saveAll();
+          else clearTimeout(d._autosave);   // (its automatic save not come yet, however slow the computer)
+        }
+        return r;
+      };
+    }, TIMER, saved);
+    await page.menu('File', 'Pull from GitHub');
+    if (saved) {
+      await page.waitConsole(/^ERROR: git pull: a conflict in src\/timer\.vhd: nothing was pulled, the project's files are as they were$/m);
+      assert.deepEqual(await doc(), { dirty: false, typed: true }, 'the line kept');
+      assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
+    } else {
+      await page.waitDialog('File Changed on Disk');
+      assert.match(await page.eval(() => document.querySelector('.dlg-overlay').textContent), /src\/timer\.vhdThis file was deleted outside Silinx, and it has changes in the editor not saved yet\./);
+      await page.dialogButton('Keep the Editor\'s');
+      await page.waitNoDialog();
+      await page.waitConsole(/^src\/timer\.vhd: the editor's version kept, written again\.$/m);
+      await page.waitFor((f) => window.SilinxApp.S.docs.find((x) => x.path === f)?.dirty === false, [TIMER], { what: 'the kept text saved' });
+      assert.deepEqual(await doc(), { dirty: false, typed: true }, 'the line kept');
+    }
+  }
   assert.deepEqual(warnings(page), []);
   await page.eval(() => localStorage.removeItem('silinx.github-token'));
 }, { url: () => 'about:blank', timeout: 150000 });

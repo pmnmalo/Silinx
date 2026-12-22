@@ -231,6 +231,16 @@ async function gitPush() {
   try { const p = await api.gitPush(S.project.name); collabLog(pushText(p), 'ok'); if (p.pushed) collabLog(CHECKS_HINT, 'info'); return p; } catch (e) { logGitError(e, run); return null; } finally { await refreshGitStatus(); }
 }
 
+/** The project's `files` a Git command changed (a pull, a switch, a merge), read again: the server's watcher tells the page
+ *  (server/server.js TOLD, #9468); the browser edition has none: its open documents told here, one of a file the command
+ *  deleted closed (#9524). */
+export async function rereadFiles(name, files) {
+  if (S.project?.name !== name || !files.length) return;
+  if (!api.standalone) { await reloadProject(); return; }
+  const there = await Promise.all(files.map(f => api.readFile(name, f).then(() => true, () => false)));
+  await applyChanges({ project: name, changes: files.map((f, i) => ({ path: f, kind: !there[i] ? 'deleted' : filesState.diskTree?.includes(f) ? 'changed' : 'added' })) });
+}
+
 /** File ▸ Git ▸ Pull: GitHub's commits merged in; the project read again (its open documents, by the watcher). A
  *  drawing's objects changed on both sides (#3197): Mine or Theirs asked for each (web/js/git-resolve-dialog.js); a text
  *  file's same lines (#4214): the merge view (web/js/merge-view.js), Mine, Theirs, Both or edited per hunk; then pulled
@@ -245,11 +255,7 @@ async function gitPull({ resolve = null } = {}) {
     collabLog(pullText(p), 'ok');
     for (const l of pullMergeLines(p)) collabLog(l, 'info');
     for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
-    // (the server's watcher tells the page what changed; the browser edition has none: its open documents told here)
-    if (!p.upToDate && S.project?.name === name) {
-      if (api.standalone) await applyChanges({ project: name, changes: p.files.map(f => ({ path: f, kind: filesState.diskTree?.includes(f) ? 'changed' : 'added' })) });
-      else await reloadProject();
-    }
+    if (!p.upToDate) await rereadFiles(name, p.files);
     return p;
   } catch (e) {
     logGitError(e, run);

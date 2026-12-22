@@ -990,7 +990,8 @@ storage, which no other program writes, tells nothing). The folder is looked at 
   "Changed in another tab: …", and another program's change made meanwhile is told as any.
 - what a Git command brings (Pull from GitHub, Switch Branch… and Merge Branch…, #9468) is said and shown as another
   program's change: an open document with no changes of its own shows the branch's file, with no question, and one of a
-  file the branch does not have is closed.
+  file the branch does not have, or the pull deletes, is closed. In the browser edition, a file the command changes or
+  deletes that is edited and saved while GitHub's files come is a conflict: nothing is pulled, and the edit stays (#9524).
 
 The browser edition also compares the disk with the text the writer knew at every write of a file of the project (not of
 `build/`): another one there is told and the write refused, as with an `If-Match` below; the next one, the change known, is
