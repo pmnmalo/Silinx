@@ -286,6 +286,10 @@ const ERROR_EXAMPLES = {
   "node ${wrong.id}: ${langError(wrong.kind, wrong.lang)}": "node fpga: 'c' is not an FPGA node's base language: vhdl, verilog",
   "the ${b.name} runs ${b.langs.join(', ')}, not ${lang}": 'the Raspberry Pi Pico runs c, python, not arduino',
   '${k}: a list': 'controls: a list',
+  // (a System document not made a bench, #9590)
+  '${doc}: ${r.error}: kept as it is': 'top.sys.json: not a System document (no version): kept as it is',
+  "${doc}: ${r.warnings.join('; ')}: kept as it is": 'top.sys.json: fpga: its board old has no part to place on the bench: kept as it is',
+  "${doc}: its bench ${r.path} is not a project's bench (${BENCH_PATH}): kept as it is": "top.sys.json: its bench src/bench.circ.json is not a project's bench (bench.circ.json): kept as it is",
   // (its run's and its check's warnings, #6428)
   '${head} is the terminal ${id} here (${baud} baud, ${frame})': 'link serial: uno is not run, its end fpga.uart is the terminal term here (9600 baud, 8N1)',
   "${head} is held at 0: its input${f.pins.length > 1 ? 's' : ''} ${f.pins.join(', ')}": 'link serial: uno is not run, its end fpga.uart is held at 0: its inputs rx, cts',
@@ -294,28 +298,54 @@ const ERROR_EXAMPLES = {
   "${n.id}: ${hot.part} ${hot.pin} (${hot.node}'s, 5 V) and ${f.part} ${f.pin} (${f.node}'s ${f.port}, pin ${f.loc}, a ${f.volts} V input) are on one net: a level shifter or a divider on the real boards":
     "bench: J1 D13 (uno's, 5 V) and U1 A (fpga's led, pin M5, a 3.3 V input) are on one net: a level shifter or a divider on the real boards",
 };
+// (the bench's modules never named core/system-*.js, #9590)
+const BENCH_ALSO = ['bench-flatten.js', 'bench-fpga-build.js', 'bench-hdl.js', 'bench-migrate.js', 'bench-node.js'];
+// the texts never in the interface: each with why (#9590); one translated, or gone, is taken out of here
+const NOT_SHOWN = {
+  // (flattenBench's warnings: its callers read its model alone; a check says the circuit's own, subCircuitRefusal)
+  "${path}: a device named ${id} is on the bench already: ${path}'s left out": 'read by no caller',
+  '${path}: ${c.model.name} holds devices and is placed already (${once[name]}): move it to the Library to place it again': 'read by no caller',
+  'no versions here': 'every store of the interface keeps versions',
+  // (the MCP's edit_circuit: the Properties set a device's own settings only)
+  '${p.id} (${p.type}) is no device of the bench: a board, a Terminal or an MQTT broker is': "the MCP's requests only",
+  "${p.id} (${node}) has no node setting '${k}' (${allowed.join(', ') || 'none'})": "the MCP's requests only",
+  '${node}: interfaces: a list of { name, kind, … }': "the MCP's requests only",
+  "${node}: an interface's edit is add, change or remove": "the MCP's requests only",
+};
 test('#6274 a System\'s own error texts (core/system-*.js) in Portuguese, its run\'s and its check\'s warnings too (#6428)', () => {
   const missing = [], seen = new Set();
   // (a module moved into the bench's words, #7926: its old place re-exports it, its new one read)
   const moved = (x) => /^\/\/ Moved to core\/(\S+?\.js) \(#7926/m.exec(fs.readFileSync(path.join(CORE, x), 'utf8'))?.[1] ?? x;
-  for (const f of fs.readdirSync(CORE).filter((x) => /^system-.*\.js$/.test(x)).map(moved)) {
+  for (const f of [...fs.readdirSync(CORE).filter((x) => /^system-.*\.js$/.test(x)).map(moved), ...BENCH_ALSO]) {
     const src = fs.readFileSync(path.join(CORE, f), 'utf8');
     // (its refusals, `error: …`; its run's and its check's warnings, `warn(…)`, `warnings.push(…)`, `errors.push(…)`, #6428)
     for (const m of src.matchAll(new RegExp(`\\b(?:error: |warn\\(|(?:warnings|errors)\\.push\\()(?:${TPL}|'((?:[^'\\\\]|\\\\.)+)')`, 'g'))) {
       const tpl = m[1] ?? m[2];
       seen.add(tpl);
-      if (PASSED_ON(tpl)) continue;
+      if (PASSED_ON(tpl) || NOT_SHOWN[tpl]) continue;
       const ex = ERROR_EXAMPLES[tpl];
       if (ex !== undefined ? t(ex) === ex : !SAMPLES.some((s) => [0, 1].some((k) => { const x = filled(tpl, s, k); return t(x) !== x; }))) missing.push(`${f}: ${tpl}`);
     }
   }
   assert.ok(seen.size > 40, `${seen.size} texts`);
   assert.deepEqual(missing, []);
-  assert.deepEqual(Object.keys(ERROR_EXAMPLES).filter((k) => !seen.has(k)), []);
+  assert.deepEqual([...Object.keys(ERROR_EXAMPLES), ...Object.keys(NOT_SHOWN)].filter((k) => !seen.has(k)), []);
   // a whole line as the console draws it
   assert.equal(tr('ERROR: Simulate Bench: fpga: its module counter does not compile: no module \'counter\' that elaborates (Check Syntax says why)'),
     "ERROR: Simular a Bancada: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)");
   assert.equal(t('cannot open src/top.sys.json: the project does not compile: Check Syntax says why'), 'não foi possível abrir src/top.sys.json: o projeto não compila: Verificar Sintaxe diz porquê');
+});
+
+test('#9590 a System document not migrated, opened as text: its reasons in Portuguese, one or several; the bench\'s other refusals', () => {
+  const line = (why) => tr(`WARNING: lab.sys.json: opened as a text file, not migrated onto a bench: ${why}`).replace(/^.*não migrado para uma bancada: /, '');
+  assert.equal(line('src/c.circ.json: its circuit cannot be read'), 'src/c.circ.json: o seu circuito não pôde ser lido');
+  assert.equal(line("its bench src/bench.circ.json is not a project's bench (bench.circ.json)"), 'a sua bancada src/bench.circ.json não é a bancada de um projeto (bench.circ.json)');
+  assert.equal(line('a: a circuit of no board, not on the bench (a.circ.json); fpga: its board old-board has no part to place on the bench; b: a circuit of no board, not on the bench (b.circ.json)'),
+    'a: um circuito sem placa, fora da bancada (a.circ.json); fpga: a sua placa old-board não tem peça para pôr na bancada; b: um circuito sem placa, fora da bancada (b.circ.json)');
+  // (another document's than the one opened: named, as the migration says it)
+  assert.equal(t('x.sys.json: fpga: its board old has no part to place on the bench: kept as it is'), 'x.sys.json: fpga: a sua placa old não tem peça para pôr na bancada: fica como está');
+  assert.equal(t('no part U3 in the circuit'), 'não há nenhuma peça U3 no circuito');
+  assert.equal(t("the project 'lab' has no device on its bench: implement its FPGA"), "o projeto 'lab' não tem nenhum dispositivo na bancada: implemente a sua FPGA");
 });
 
 test('#8944 a schematic\'s Check: "HDL generation failed: …" in Portuguese, its reason as the generator gave it', () => {

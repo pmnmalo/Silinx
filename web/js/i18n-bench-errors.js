@@ -4,6 +4,7 @@
 // are the tail of a console line ("cannot open src/top.sys.json: …", "ERROR: Simulate Bench: …", "top: …"), each
 // translated by its own pattern here. Merged into the dictionary of i18n.js.
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+import { reasons } from './i18n-bench.js';
 
 // a node's kind, an interface's kind (core/bench-layout.js KIND_TEXT, core/bench-edit.js kindText)
 const KIND = { 'an FPGA node': 'um nó FPGA', 'a design node': 'um nó de projeto', 'a microcontroller node': 'um nó microcontrolador', 'a terminal node': 'um nó terminal',
@@ -143,6 +144,13 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^the device (\S+): (\S+) is a reserved name of the project, and it could not be renamed: (.+)$/, (m, a, b, c) => `o dispositivo ${a}: ${b} é um nome reservado do projeto, e não foi possível mudar-lhe o nome: ${t(c)}`],
   [/^the node (\S+) renamed (\S+): its folder cannot be renamed, '(.+)' already exists$/, "o nó $1 mudado para $2: a sua pasta não pode mudar de nome, '$3' já existe"],
   [/^the node (\S+) renamed (\S+): its folder (\S+) could not be renamed$/, 'o nó $1 mudado para $2: a sua pasta $3 não pôde mudar de nome'],
+  // (why it was not, #9590: core/bench-migrate.js, in web/js/bench-doc-note.js's line)
+  [/^(\S+): its circuit cannot be read$/, '$1: o seu circuito não pôde ser lido'],
+  [/^its bench (\S+) is not a project's bench \((\S+)\)$/, 'a sua bancada $1 não é a bancada de um projeto ($2)'],
+  [/^(\S+\.sys\.json): ([\s\S]+): kept as it is$/, (m, p, e) => `${p}: ${reasons(e)}: fica como está`],
+  // (a part gone when its Properties set it, core/bench-node.js; an Implement of a bench with no device, core/bench-fpga-build.js, #9590)
+  [/^no part (\S+) in the circuit$/, 'não há nenhuma peça $1 no circuito'],
+  [/^the project '(.+)' has no device on its bench: implement its FPGA$/, "o projeto '$1' não tem nenhum dispositivo na bancada: implemente a sua FPGA"],
   // (a device's top unset, #7533)
   [/^(Unset as Top Module: )?'(.+)' is no longer (\S+)'s top module: (\S+) has none \(Set as Top Module makes one; the bench stays the project's top\)\.?$/,
     (m, p, mod, n, n2) => `${p ? 'Retirar como Módulo de Topo: ' : ''}'${mod}' deixou de ser o módulo de topo de ${n}: ${n2} não tem nenhum (Definir como Módulo de Topo define um; a bancada continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
