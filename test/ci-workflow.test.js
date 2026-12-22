@@ -55,12 +55,12 @@ test('CI: at a release (a tag v*, or the toolchain package\'s silinx-fpga-v*, #1
   assert.doesNotMatch(unit, /--test-shard=/, "node's own shards split by order, not time");
   for (const t of ['docs', 'changelog', 'quality-page']) assert.ok(fs.existsSync(path.join(ROOT, `test/${t}.test.js`)), t);
   // the UI tests in each interface (the Silinx one alone since #6331), each in seven parts of about the same time, one file at a time (#912; four since #4463: a part of three reached 40 minutes;
-  // five since #5836: four parts of four were cut off by the step's 40 minutes on 2026-11-27; six since #7149: one of five was on 2026-12-04; seven since #8470: two of six were on 2026-12-14;
+  // five since #5836: four parts of four were cut off by the step's 40 minutes on 2026-11-27; six since #7149: one of five was on 2026-12-04; seven since #8470: two of six were on 2026-12-14; eight since #9511: one of seven was on 2026-12-22;
   // --test-concurrency=1 before the files: after them node --test took it for nothing), each part's file times uploaded
   const ui = j.ui.join('\n');
-  assert.match(ui, /^        interface: \[silinx\]   # \(the ISE style one retired, #6331; another interface one more value\)\n        part: \[1, 2, 3, 4, 5, 6, 7\]   # \(seven parts: two of six reached the step's 40 minutes on 2026-12-14, #8470; one of five, #7149\)$/m);
-  assert.match(ui, /^    name: ui \(\$\{\{ matrix\.interface \}\}, \$\{\{ matrix\.part \}\}\/7\)$/m);
-  assert.match(ui, /node scripts\/test-shard\.mjs "\$PART\/7" --ui --test-concurrency=1\n\s+--test-reporter=tap --test-reporter-destination=stdout\n\s+--test-reporter=\.\/scripts\/test-file-times\.mjs --test-reporter-destination=stdout\n\s+--test-reporter=\.\/scripts\/test-times-reporter\.mjs --test-reporter-destination=test-times\.json\n/);
+  assert.match(ui, /^        interface: \[silinx\]   # \(the ISE style one retired, #6331; another interface one more value\)\n        part: \[1, 2, 3, 4, 5, 6, 7, 8\]   # \(eight parts: one of seven reached the step's 40 minutes on 2026-12-22, #9511; two of six, #8470\)$/m);
+  assert.match(ui, /^    name: ui \(\$\{\{ matrix\.interface \}\}, \$\{\{ matrix\.part \}\}\/8\)$/m);
+  assert.match(ui, /node scripts\/test-shard\.mjs "\$PART\/8" --ui --test-concurrency=1\n\s+--test-reporter=tap --test-reporter-destination=stdout\n\s+--test-reporter=\.\/scripts\/test-file-times\.mjs --test-reporter-destination=stdout\n\s+--test-reporter=\.\/scripts\/test-times-reporter\.mjs --test-reporter-destination=test-times\.json\n/);
   assert.match(ui, /^ {10}PART: \$\{\{ matrix\.part \}\}\n {10}CHROME_PATH: \/usr\/bin\/google-chrome\n {10}SILINX_UI_INTERFACE: \$\{\{ matrix\.interface != 'silinx' && matrix\.interface \|\| '' \}\}$/m);
   assert.match(ui, /- if: always\(\)\n\s+uses: actions\/upload-artifact@.+\n\s+with:\n\s+name: ui-times-\$\{\{ matrix\.interface \}\}-\$\{\{ matrix\.part \}\}\n\s+path: test-times\.json\n/);
   assert.doesNotMatch(ui, /npm run test:ui/, 'the parts, not every file');
