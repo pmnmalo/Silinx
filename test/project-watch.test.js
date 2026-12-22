@@ -391,8 +391,9 @@ test('#3972 the server: a page\'s write (X-Silinx-Client) told to the project\'s
     assert.equal(put.status, 200);
     await settle();
     assert.deepEqual(a, [], 'not told to the page that wrote it');
-    // (the source, and the project that lists it now)
-    assert.deepEqual(b.flatMap(e => e.changes), [{ path: 'silinx.json', kind: 'changed' }, { path: 'src/a.vhd', kind: 'created' }]);
+    // (the source, and the project that lists it now; by path: a look of the watcher's timer between the two writes tells
+    // them in two events, the source first, #9209)
+    assert.deepEqual(b.flatMap(e => e.changes).sort((x, y) => x.path.localeCompare(y.path)), [{ path: 'silinx.json', kind: 'changed' }, { path: 'src/a.vhd', kind: 'created' }]);
     assert.ok(b.every(e => e.tab === true), 'said to be another page\'s');
     // the two tabs' writes at once: each one's told to the other (the second request waited for the first)
     a.length = 0; b.length = 0;
