@@ -195,7 +195,7 @@ and the port kinds it joins, `lookahead`, `endsProblem`), the contract `core/ben
 `ContractNode`, an engine behind it, its state its inputs, restored by replaying them on a new engine; `StimulusNode`, a
 device's test bench; the fidelity notes, `[{ kind, text }]`, the hook of #5499). Each engine has a factory that puts it
 behind the contract, with its notes: `compiledContract`, `eventContract`, `avrContract`, `circuitContract`,
-`terminalContract`, the PIC24's `pic24Contract` and the RP2040's `rp2040Contract`. A bench's run builds every device
+`terminalContract`, the PIC24's `pic24Contract`, the PIC16F877A's `pic16Contract` (no board has it yet) and the RP2040's `rp2040Contract`. A bench's run builds every device
 through its kind (`core/bench-build.js`, #6189), each kind registered once (`core/bench-kinds.js`, #6183:
 `NODE_KIND_LIST`, one kind per device kind or microcontroller architecture, its `create`, what pulls its pins, how its
 state is saved: its inputs replayed, its engine's own, or a refusal, the ESP32's and the Zynq PS's engines in Workers of
@@ -1128,8 +1128,14 @@ a device of the bench yet.
   drives reads as 0, or 1 with PORTB's pull-ups. Timer0, Timer1 and Timer2 count the instruction clock, Timer0 and Timer1
   a pin's edges too. The watchdog's time-out is the typical 18 ms. Warned of, each once: a pin the program drives that
   low-voltage programming (RB3) or the in-circuit debugger (RB6, RB7) takes, the Parallel Slave Port turned on (not
-  emulated), a reset by the watchdog. Not emulated yet: the CCP modules, the ADC, the USART, the MSSP, the data EEPROM's
-  writes, the comparators.
+  emulated), a reset by the watchdog. Not emulated yet: the CCP modules, the ADC, the USART's synchronous modes, the MSSP,
+  the data EEPROM's writes, the comparators.
+- **Its USART**, asynchronous, is its pins: a frame sent is RC6's bits, one received RC7's, each read once at its middle.
+  Warned of, each once: TXREG written before its last word was taken, a word lost to an overrun (nothing more is received
+  until CREN is cleared), a synchronous mode turned on.
+- **Behind the device contract** (`core/bench-sim-pic16.js`, `pic16Contract`): its 33 port pins, each an input and an
+  output at its supply (5 V when not given), its firmware a `.hex`, its fidelity notes. A firmware that is not read stops
+  the device at once, said. It is no kind of the bench until a board has it.
 - Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's.
 
 ### The general model's risks
