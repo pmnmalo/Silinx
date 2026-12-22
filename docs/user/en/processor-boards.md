@@ -23,8 +23,8 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 
 The language a new board takes is yours, set once in **Device Languages…** (in the Settings menu): an Arduino's C or
 C++, a Pico's MicroPython, CircuitPython or C. A Pico's program in C (its Properties' Base language) uses `pico.h`, with the Pico
-SDK's names (`gpio_put`, `sleep_ms`, `printf` on UART0); Implement's Build makes its firmware, a `.hex`, not yet run on the bench
-nor programmed on the board (nor given as the `.uf2` its RPI-RP2 drive takes). A Pico W's, a Pico 2 W's and an ESP32's program uses `network` and `umqtt.simple` as on
+SDK's names (`gpio_put`, `sleep_ms`, `printf` on UART0); Implement's Build makes its firmware, a `.hex`, and **Program** gives it to you
+as a `.uf2` to copy to the board ([Bench devices](bench-devices.md)); it is not yet run on the bench. A Pico W's, a Pico 2 W's and an ESP32's program uses `network` and `umqtt.simple` as on
 the real board: on a bench of several devices its MQTT reaches the bench's MQTT broker.
 
 ## A project

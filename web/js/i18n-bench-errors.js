@@ -35,6 +35,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^not a stimulus file \(its format is not '(.+)'\)$/, "não é um ficheiro de estímulos (o seu formato não é '$1')"],
   [/^(controls|type): a list$/, '$1: uma lista'],
   // (a firmware file damaged, #9288: core/avr-firmware.js, core/microbit-hex.js, silinx-cortexm's image.js and uf2.js)
+  [/^([A-Za-z]\w*): its firmware (\S+): ((?:no end-of-file record|line \d+: ).*)$/, (m, id, f, e) => `${id}: o seu firmware ${f}: ${t(e)}`],
   [/^(\S.*\.(?:hex|elf|uf2)): ((?:no end-of-file record|a UF2 file with|line \d+: (?:not an Intel HEX|a record)).*)$/i, (m, f, e) => `${f}: ${t(e)}`],
   [/^no end-of-file record: the file is cut short$/, 'sem registo de fim de ficheiro: o ficheiro está cortado'],
   [/^line (\d+): not an Intel HEX record$/, 'linha $1: não é um registo Intel HEX'],
@@ -94,9 +95,18 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^(\S+): its program is in C: no Python firmware to choose \(its Base language, in its Properties\)$/, '$1: o seu programa é em C: não há firmware Python para escolher (a sua Linguagem de base, nas suas Propriedades)'],
   [/^([A-Za-z]\w*): it is not a Raspberry Pi Pico's C program \(its board (.+), its language (.+)\)$/, '$1: não é um programa em C de um Raspberry Pi Pico (a sua placa $2, a sua linguagem $3)'],
   [/^([A-Za-z]\w*): its program is in C, but its firmware (.+) is a Python program: clear its Firmware \(Implement's Build makes its \.hex from its C\), or set its Base language to MicroPython, in its Properties$/, '$1: o seu programa é em C, mas o seu firmware $2 é um programa Python: apague o seu Firmware (o Construir de Implementar faz o seu .hex a partir do C), ou mude a sua Linguagem de base para MicroPython, nas suas Propriedades'],
-  // (a Raspberry Pi Pico's C program, #9231: built, not run on the bench nor programmed yet)
+  // (a Raspberry Pi Pico's C program, #9231: built, not run on the bench yet)
   [/^([A-Za-z]\w*): a Raspberry Pi Pico's C program is not run on the bench yet \(its Build makes its firmware\)$/, '$1: um programa em C de um Raspberry Pi Pico ainda não corre na bancada (o seu Construir faz o seu firmware)'],
-  [/^Silinx does not program a Raspberry Pi Pico's C program yet: its firmware is built, not written on its board$/, 'o Silinx ainda não programa um programa em C de um Raspberry Pi Pico: o seu firmware é construído, não escrito na sua placa'],
+  // (its .uf2, Program's: core/bench-program.js uf2Lines, core/rp2040-compile.js rp2040HexUf2)
+  [/^([A-Za-z]\w*): (\S+\.uf2) made \((\d+) blocks of 256 bytes\): Silinx does not write it on the board, you copy it there\.$/, '$1: $2 feito ($3 blocos de 256 bytes): o Silinx não o escreve na placa, é você que o copia para lá.'],
+  [/^([A-Za-z]\w*): hold the board's BOOTSEL button while you plug in its USB cable, then copy (\S+) to the RPI-RP2 drive that appears: the board starts the program\.$/, '$1: mantenha premido o botão BOOTSEL da placa enquanto liga o seu cabo USB, depois copie $2 para a unidade RPI-RP2 que aparece: a placa começa o programa.'],
+  [/^([A-Za-z]\w*): the program takes the place of the board's MicroPython or CircuitPython, if it has one: copying that one's own \.uf2 the same way puts it back\.$/, '$1: o programa toma o lugar do MicroPython ou CircuitPython da placa, se o tiver: copiar o .uf2 desse da mesma forma repõe-no.'],
+  [/^([A-Za-z]\w*): (\S+\.uf2) downloaded\.$/, '$1: $2 descarregado.'],
+  [/^([A-Za-z]\w*): out of date \((.+)\): its \.uf2 is its last build's$/, (m, id, w) => `${id}: desatualizado (${t(w)}): o seu .uf2 é o da sua última construção`],
+  [/^([A-Za-z]\w*): its firmware (\S+): nothing to load$/, '$1: o seu firmware $2: nada para carregar'],
+  [/^([A-Za-z]\w*): its firmware (\S+): its boot2's CRC-32 is wrong \((\w+)\): the bootrom would not run it$/, '$1: o seu firmware $2: o CRC-32 do seu boot2 está errado ($3): a bootrom não o executaria'],
+  [/^([A-Za-z]\w*): its firmware (\S+): no boot2 at the flash's start (\w+) and vector table at (\w+) \(its linker script\)$/, '$1: o seu firmware $2: não tem boot2 no início da flash $3 nem tabela de vetores em $4 (o seu linker script)'],
+  [/^([A-Za-z]\w*): its firmware (\S+): a segment at (\S+), outside the (\S+)'s flash (\S+) \(its linker script\)$/, '$1: o seu firmware $2: um segmento em $3, fora da flash $5 do $4 (o seu linker script)'],
   [/^([A-Za-z]\w*): the (.+)'s firmware is (.+), not (.+)$/, "$1: o firmware da $2 é $3, não $4"],
   [/^([A-Za-z]\w*): the (.+) has no Python firmware to choose$/, '$1: a $2 não tem firmware Python para escolher'],
   [/^([A-Za-z]\w*): its SPI clock is a frequency from 1 Hz to 100 MHz, not '(.*)'$/, "$1: o seu relógio SPI é uma frequência de 1 Hz a 100 MHz, não '$2'"],

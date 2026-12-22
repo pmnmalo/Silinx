@@ -14,7 +14,7 @@
 import { boot2Bytes, crc32Mpeg2 } from './rp2040-boot2.js';
 import { RP2040_H, PICO_H, PICO_C } from './rp2040-header.js';
 import { writeUf2, UF2_FAMILIES } from './rp2040-uf2.js';
-import { readElf } from '../packages/silinx-cortexm/src/image.js';
+import { readElf, readHex } from '../packages/silinx-cortexm/src/image.js';
 
 /** The stack's room the linker keeps at the SRAM's top (the program's .data and .bss below it): 2 KB. */
 const RP2040_STACK = 0x800;
@@ -210,6 +210,32 @@ export function rp2040Program(part, files, { dir = '', name = 'program', led = 2
   };
 }
 
+// why the image `segments` is not a program of the part `p` its bootrom would run, or null: all of it in the flash, boot2 at
+// its start with its CRC, the vector table after it
+function imageFault(segments, p) {
+  if (!segments.length) return 'nothing to load';
+  const end = FLASH + p.flash;
+  const out = segments.find((s) => s.address < FLASH || s.address + s.bytes.length > end);
+  if (out) return `a segment at ${hex(out.address)}–${hex(out.address + out.bytes.length - 1)}, outside the ${p.name}'s flash ${hex(FLASH)}–${hex(end - 1)} (its linker script)`;
+  const first = segments.find((s) => s.address === FLASH);
+  if (!first || first.bytes.length < 0x108) return `no boot2 at the flash's start ${hex(FLASH)} and vector table at ${hex(VECTORS)} (its linker script)`;
+  const crc = new DataView(first.bytes.buffer, first.bytes.byteOffset).getUint32(252, true);
+  if (crc32Mpeg2(first.bytes.subarray(0, 252)) !== crc) return `its boot2's CRC-32 is wrong (${hex(crc)}): the bootrom would not run it`;
+  return null;
+}
+
+/** The .uf2 of a program's firmware `file` (its Build's .hex, its `text`), as the board's RPI-RP2 drive takes it, checked as
+ *  its ELF is: { uf2 (its bytes), blocks } or { error }. */
+export function rp2040HexUf2(file, text, part = 'rp2040') {
+  const p = rp2040Part(part);
+  let image;
+  try { image = readHex(text); } catch (e) { return { error: `its firmware ${file}: ${e.message}` }; }
+  const fault = imageFault(image.segments, p);
+  if (fault) return { error: `its firmware ${file}: ${fault}` };
+  const uf2 = writeUf2(image.segments, p.family);
+  return { uf2, blocks: uf2.length / 512 };
+}
+
 /**
  * The program's ELF (`bytes`) checked for `part`: { entry, segments (the flash's image), symbols, flash (its bytes in the
  * flash), sram (the SRAM its .data and .bss take), uf2 (the image as a UF2 file) } or { error }: an ARM ELF whose image is
@@ -219,14 +245,8 @@ export function rp2040Elf(bytes, part = 'rp2040') {
   const p = rp2040Part(part);
   let e;
   try { e = readElf(bytes); } catch (err) { return { error: `its ELF: ${err.message}` }; }
-  if (!e.segments.length) return { error: 'its ELF: nothing to load' };
-  const end = FLASH + p.flash;
-  const out = e.segments.find((s) => s.address < FLASH || s.address + s.bytes.length > end);
-  if (out) return { error: `its ELF: a segment at ${hex(out.address)}–${hex(out.address + out.bytes.length - 1)}, outside the ${p.name}'s flash ${hex(FLASH)}–${hex(end - 1)} (its linker script)` };
-  const first = e.segments.find((s) => s.address === FLASH);
-  if (!first || first.bytes.length < 0x108) return { error: `its ELF: no boot2 at the flash's start ${hex(FLASH)} and vector table at ${hex(VECTORS)} (its linker script)` };
-  const crc = new DataView(first.bytes.buffer, first.bytes.byteOffset).getUint32(252, true);
-  if (crc32Mpeg2(first.bytes.subarray(0, 252)) !== crc) return { error: `its ELF: its boot2's CRC-32 is wrong (${hex(crc)}): the bootrom would not run it` };
+  const fault = imageFault(e.segments, p);
+  if (fault) return { error: `its ELF: ${fault}` };
   const flash = Math.max(...e.segments.map((s) => s.address + s.bytes.length)) - FLASH;
   const ebss = e.symbols.get('_ebss')?.value;
   return { entry: e.entry, segments: e.segments, symbols: e.symbols, flash, sram: ebss ? ebss - SRAM : null, uf2: writeUf2(e.segments, p.family) };

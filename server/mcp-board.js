@@ -29,11 +29,13 @@ async function programNodes(name, { node, connected, tool, position, force }, si
   const redact = await redactor(), lines = job.lines.map(redact), ok = job.status === 'ok', r = job.result || {};
   const warnings = lines.filter(l => /^WARNING: /.test(l)).map(l => l.slice(9)), errors = lines.filter(l => /^ERROR: /.test(l)).map(l => l.slice(7));
   const devices = (r.nodes || []).map(x => ({ ...x, said: x.said.map(redact), error: x.error && redact(x.error) }));
-  const head = ok ? `Programmed ${node === '*' ? 'every device of the bench' : node}: ${lines.filter(l => /^Program: /.test(l)).pop()?.slice(9) || ''}` : `Programming failed: ${redact(job.error || 'see the log')}`;
+  // (a Pico's C program, #9231: its .uf2 made, the user's to copy)
+  const given = devices.filter(x => x.status === 'given').map(x => ({ device: x.id, file: x.image }));
+  const head = ok && given.length && !r.programmed.length ? `Not written on the board: ${given.map(x => x.file).join(', ')} made in the project's folder, for the user to copy to the board's RPI-RP2 drive.` : ok ? `Programmed ${node === '*' ? 'every device of the bench' : node}: ${lines.filter(l => /^Program: /.test(l)).pop()?.slice(9) || ''}` : `Programming failed: ${redact(job.error || 'see the log')}`;
   return { text: [head, ...warnings.map(w => `WARNING: ${w}`), '', ...lines.slice(-40)].join('\n'), isError: !ok,
     // (each device's outcome, its board and what its programmer said, #6651: Program All's summary; node and nodes their old
     // names, kept one release, #7926)
-    data: { project: name, device: node, ok, programmed: r.programmed || [], devices, node, nodes: devices, errors, warnings, log: lines },
+    data: { project: name, device: node, ok, programmed: r.programmed || [], given, devices, node, nodes: devices, errors, warnings, log: lines },
     untrusted: 'the programmers\' log, which quotes the project\'s file names' };
 }
 
@@ -129,7 +131,7 @@ function deviceOf(device, node) {
 export const BOARD_TOOLS = [
   {
     name: 'program_board', title: 'Program the board',
-    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, ECP5, MachXO, Nexus), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an MCU by its tool (arduino-cli upload, OpenOCD, mspdebug or MSP430Flasher, MPLAB IPE\'s ipecmd); each device\'s outcome, its board and what its programmer said (data.devices). A trusted project only. Returns the log.',
+    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, ECP5, MachXO, Nexus), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an MCU by its tool (arduino-cli upload, OpenOCD, mspdebug or MSP430Flasher, MPLAB IPE\'s ipecmd); a Pico\'s C program a .uf2 the user copies (data.given); each device\'s outcome (data.devices). A trusted project only.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       tool: { type: 'string', enum: TOOLS, description: 'The programmer (default: the board\'s, else Toolchain Settings\').' },

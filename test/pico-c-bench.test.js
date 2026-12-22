@@ -1,13 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A Raspberry Pi Pico's C program on the bench (#9231, phase 2): its language C chosen (its Properties, the devices'
 // default languages), its node's firmware the .hex its Build makes, its plan, check, memory, starter, and what is not
-// done yet (its run on the bench, its programming) refused with its reason. Its build itself: test/rp2040-compile.test.js.
+// done yet (its run on the bench) refused; its Program its .uf2 with its reason. Its build itself: test/rp2040-compile.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeSystem, mcuBoard } from '../core/bench-doc.js';
 import { processorProject, starterFiles, picoCStarter } from '../core/processor-board.js';
 import { nodeRp2040, isRp2040C, systemBuildPlan, planLines } from '../core/bench-plan.js';
-import { programRefusal } from '../core/bench-program.js';
+import { programRefusal, programSteps, stepLine, summaryLines, uf2Path, givenCount } from '../core/bench-program.js';
 import { createNode } from '../core/bench-kinds.js';
 import { isPythonNode } from '../core/python-build.js';
 import { memorySizes } from '../core/mcu-memory.js';
@@ -66,15 +66,22 @@ test('#9231 its C program: its sources, its .hex, its LED; refused with no C, or
   assert.deepEqual(nodeRp2040(node('pico', 'p', { lang: 'micropython' }), ['p/main.c']), { error: 'p: it is not a Raspberry Pi Pico\'s C program (its board pico, its language micropython)' });
 });
 
-test('#9231 the build plan: built by clang-arm to its .hex (not built, up to date, not buildable), not programmed yet', () => {
+test('#9231 the build plan: built by clang-arm to its .hex (not built, up to date, not buildable); its Program its .uf2', () => {
   const plan = (n, files, extra = {}) => systemBuildPlan(sysOf(n), { files, exists: files, ...extra });
   const lines = (...a) => planLines(plan(...a))[1];
   const e = plan(node('pico', 'p'), ['p/main.c']).entries?.[0] ?? plan(node('pico', 'p'), ['p/main.c']).nodes?.[0];
-  assert.deepEqual([e.build, e.image, e.programmer ?? null, e.sources], ['rp2040', 'p/build/p.hex', null, ['p/main.c']]);
-  assert.match(lines(node('pico', 'p'), ['p/main.c']), /^ {2}p: not built \(no p\/build\/p\.hex yet\); compiled by Silinx's clang to p\/build\/p\.hex$/);
+  assert.deepEqual([e.build, e.image, e.programmer ?? null, e.sources], ['rp2040', 'p/build/p.hex', 'uf2', ['p/main.c']]);
+  assert.match(lines(node('pico', 'p'), ['p/main.c']), /^ {2}p: not built \(no p\/build\/p\.hex yet\); compiled by Silinx's clang to p\/build\/p\.hex, programmed by its \.uf2, copied by hand to its RPI-RP2 drive$/);
   assert.match(lines(node('pico', 'p'), ['p/notes.txt']), /^ {2}p: not buildable \(no C in its folder p\/ \(its main\.c: write one\)\)/);
-  assert.equal(programRefusal({ id: 'p', build: 'rp2040', programmer: null, image: 'p/build/p.hex', state: 'up to date' }),
-    'Silinx does not program a Raspberry Pi Pico\'s C program yet: its firmware is built, not written on its board');
+  // (its Program: its .uf2, no board needed, out of date said; not built, refused)
+  const step = (state, more = {}) => programSteps({ nodes: [{ ...e, state, reason: 'why', ...more }] }, { nodes: [] }, [])[0];
+  const ok = step('up to date');
+  assert.deepEqual([ok.uf2, ok.refused, ok.warning, ok.choose], ['p/build/p.uf2', null, null, undefined]);
+  assert.equal(stepLine(ok), 'p: p/build/p.uf2 made from p/build/p.hex, for you to copy to its RPI-RP2 drive');
+  assert.equal(step('out of date').warning, 'out of date (why): its .uf2 is its last build\'s');
+  assert.equal(programRefusal({ ...e, state: 'not built', reason: 'no p/build/p.hex yet' }), 'not built yet (no p/build/p.hex yet): Build All first');
+  assert.deepEqual([uf2Path('w/mine.HEX'), givenCount([]), givenCount(['p', 'q'])], ['w/mine.uf2', '', ', 2 given as a .uf2 (p, q)']);
+  assert.deepEqual(summaryLines([{ id: 'p', status: 'given', image: 'p/build/p.uf2' }]).slice(1), ['  p: p/build/p.uf2 made, not written on its board: copy it to its RPI-RP2 drive']);
 });
 
 test('#9231 not run on the bench yet: its node refused with its reason; its memory the flash\'s 2 MB, no file system', () => {

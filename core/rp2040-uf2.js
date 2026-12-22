@@ -1,17 +1,19 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A C program of the Raspberry Pi Pico as a UF2 file (#9231): what its board's RPI-RP2 drive takes in BOOTSEL (Microsoft's
 // USB Flashing Format; read by packages/silinx-cortexm/src/uf2.js readUf2). As the Pico SDK's elf2uf2 and picotool write
-// it: the image's flash in 256-byte pages (a page's bytes the image has not: zeros), each page a 512-byte block of its
+// it: the image's flash in 256-byte pages (a page's bytes the image has not: zeros; a page it has not, before its last one
+// in a 4 KB sector it writes: zeros too, the RP2040's bootrom losing part of a sector not written whole), each page a 512-byte block of its
 // own (its magic numbers, the flag "family ID present", its address, 256 bytes, its number and the blocks' count, the
 // family: the RP2040's 0xE48BFF56, the RP2350's Arm Secure 0xE48BFF59), in the order of their addresses.
 // Isomorphic ES module, no DOM.
 import { UF2_FAMILY } from '../packages/silinx-cortexm/src/uf2.js';
 
-const MAGIC0 = 0x0a324655, MAGIC1 = 0x9e5d5157, MAGIC_END = 0x0ab16f30, FAMILY_PRESENT = 0x2000, PAGE = 256;
+const MAGIC0 = 0x0a324655, MAGIC1 = 0x9e5d5157, MAGIC_END = 0x0ab16f30, FAMILY_PRESENT = 0x2000, PAGE = 256, SECTOR = 4096;
 /** The families of the Pico's chips (#9231): the RP2040's, the RP2350's Arm code's. */
 export const UF2_FAMILIES = { rp2040: UF2_FAMILY.rp2040, rp2350: UF2_FAMILY.rp2350ArmS };
 
-/** The pages of an image's `segments` ([{ address, bytes }]): Map of a page's address to its 256 bytes. */
+/** The pages of an image's `segments` ([{ address, bytes }]): Map of a page's address to its 256 bytes, the sectors it
+ *  writes with no page missing before its last one (elf2uf2's). */
 function pagesOf(segments) {
   const pages = new Map();
   for (const s of segments) {
@@ -21,6 +23,10 @@ function pagesOf(segments) {
       pages.get(base).set(s.bytes.subarray(i, i + n), at);
       i += n;
     }
+  }
+  const last = Math.max(...pages.keys());
+  for (const sector of new Set([...pages.keys()].map((a) => a - (a % SECTOR)))) {
+    for (let a = sector; a < Math.min(sector + SECTOR, last); a += PAGE) if (!pages.has(a)) pages.set(a, new Uint8Array(PAGE));
   }
   return new Map([...pages].sort((x, y) => x[0] - y[0]));
 }

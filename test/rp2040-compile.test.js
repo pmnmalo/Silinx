@@ -13,11 +13,11 @@ import path from 'node:path';
 import { commands } from '@silinx/clang-arm';
 import { BOOT2_SOURCE, BOOT2_CODE, boot2Bytes, crc32Mpeg2 } from '../core/rp2040-boot2.js';
 import { writeUf2, UF2_FAMILIES } from '../core/rp2040-uf2.js';
-import { rp2040Program, rp2040Startup, rp2040LinkerScript, rp2040SilinxFiles, rp2040Elf, RP2040_PARTS } from '../core/rp2040-compile.js';
+import { rp2040Program, rp2040Startup, rp2040LinkerScript, rp2040SilinxFiles, rp2040Elf, rp2040HexUf2, RP2040_PARTS } from '../core/rp2040-compile.js';
 import { buildRp2040Node } from '../core/rp2040-device-build.js';
 import { stm32ClangBuild } from '../core/stm32-clang.js';
 import { readUf2 } from '../packages/silinx-cortexm/src/uf2.js';
-import { readHex } from '../packages/silinx-cortexm/src/image.js';
+import { readHex, writeHex } from '../packages/silinx-cortexm/src/image.js';
 import { RP2040_FILES } from '../core/rp2040-firmware.js';
 import { rp2040Source, loadUf2 } from '../core/bench-sim-rp2040.js';
 import { clangRun } from './stm32-lib.mjs';
@@ -64,10 +64,12 @@ test('#9231 the UF2 file: MicroPython\'s and CircuitPython\'s .uf2 for the Pico 
   // pages: a segment across two pages, a page's bytes it has not zeros, the blocks in their addresses' order
   const u = writeUf2([{ address: 0x10000300, bytes: new Uint8Array([9]) }, { address: 0x100000fe, bytes: new Uint8Array([1, 2, 3]) }], UF2_FAMILIES.rp2350);
   const v = new DataView(u.buffer), block = (n, at) => v.getUint32(n * 512 + at, true);
-  assert.equal(u.length, 3 * 512);
-  assert.deepEqual([0, 1, 2].map((n) => [block(n, 12), block(n, 16), block(n, 20), block(n, 24), block(n, 28), block(n, 8)]),
-    [0x10000000, 0x10000100, 0x10000300].map((a, n) => [a, 256, n, 3, 0xe48bff59, 0x2000]));
-  assert.deepEqual([u[32 + 0xfe], u[32 + 0xff], u[512 + 32], u[512 + 33], u[1024 + 32]], [1, 2, 3, 0, 9]);
+  // (the sector's page the image has not, before its last one: zeros, elf2uf2's; none after the last)
+  assert.equal(u.length, 4 * 512);
+  assert.deepEqual([0, 1, 2, 3].map((n) => [block(n, 12), block(n, 16), block(n, 20), block(n, 24), block(n, 28), block(n, 8)]),
+    [0x10000000, 0x10000100, 0x10000200, 0x10000300].map((a, n) => [a, 256, n, 4, 0xe48bff59, 0x2000]));
+  assert.deepEqual([u[32 + 0xfe], u[32 + 0xff], u[512 + 32], u[512 + 33], u[1536 + 32]], [1, 2, 3, 0, 9]);
+  assert.ok(u.subarray(1024 + 32, 1024 + 508).every((b) => b === 0));
 });
 
 test('#9231 the startup and the linker script: boot2 first (its section, 256 bytes, its CRC), the vector table after it by CMSIS\'s names (the Pico SDK\'s: UART0_IRQ_IRQHandler); the flash and the SRAM', () => {
@@ -160,6 +162,52 @@ test('#9231 a Pico\'s C built by clang with no warning: its firmware\'s Intel HE
   // (its first changes as it is made an output; then 1 and 0 every 10 ms, to the microsecond)
   const led = changes.filter(([p, v]) => p === 25 && v < 2).map(([, v, t]) => [v, t]), t0 = led[1][1];
   assert.deepEqual(led.slice(1), [1, 0, 1, 0, 1, 0, 1, 0].map((v, k) => [v, t0 + k * 10000]));
+});
+
+// a UF2 file read by Microsoft's specification alone (github.com/microsoft/uf2: the offsets of a 512-byte block), none of Silinx's code
+function uf2Blocks(bytes) {
+  const b = Buffer.from(bytes), out = [];
+  assert.equal(b.length % 512, 0);
+  for (let o = 0; o < b.length; o += 512) {
+    assert.deepEqual([b.toString('latin1', o, o + 4), b.readUInt32LE(o + 4), b.readUInt32LE(o + 508)], ['UF2\n', 0x9e5d5157, 0x0ab16f30]);
+    assert.ok(b.subarray(o + 288, o + 508).every((x) => x === 0), 'the data past the payload');
+    out.push({ flags: b.readUInt32LE(o + 8), address: b.readUInt32LE(o + 12), size: b.readUInt32LE(o + 16), number: b.readUInt32LE(o + 20), total: b.readUInt32LE(o + 24), family: b.readUInt32LE(o + 28), data: b.subarray(o + 32, o + 288) });
+  }
+  return out;
+}
+
+test('#9231 Program\'s .uf2, from the .hex: its blocks by Microsoft\'s specification, a size no multiple of a page; run from it on rp2040js; MicroPython\'s own .uf2 made again from its image as Intel HEX', async () => {
+  const r = await build({ 'pico/main.c': BLINK });
+  const { segments: [{ address, bytes }], segments } = readHex(r.hex);
+  assert.deepEqual([segments.length, address], [1, 0x10000000]);
+  assert.notEqual(bytes.length % 256, 0, 'its last page partly used');
+  const made = rp2040HexUf2('pico/build/pico.hex', r.hex), blocks = uf2Blocks(made.uf2), total = Math.ceil(bytes.length / 256);
+  assert.equal(made.error, undefined);
+  assert.deepEqual([made.blocks, blocks.length], [total, total]);
+  blocks.forEach((b, n) => {
+    assert.deepEqual([b.flags, b.address, b.size, b.number, b.total, b.family], [0x2000, 0x10000000 + n * 256, 256, n, total, 0xe48bff56]);
+    const page = Buffer.alloc(256);
+    page.set(bytes.subarray(n * 256, (n + 1) * 256));
+    assert.ok(b.data.equals(page), `block ${n}`);
+  });
+  // (the flash written from its blocks alone: the program runs)
+  const flash = Buffer.concat(blocks.map((b) => b.data));
+  assert.equal(run(writeHex([{ address: 0x10000000, bytes: new Uint8Array(flash) }]), 200, { until: /done\r\n/ }).uart, 'hello 42\r\n12345678901 300 done\r\n');
+  // (made by the Pico SDK's own tool)
+  const py = await rp2040Source(RP2040_FILES.find((f) => f.runtime === 'micropython').file);
+  assert.equal(Buffer.compare(Buffer.from(rp2040HexUf2('m.hex', writeHex(readUf2(py).segments)).uf2), Buffer.from(py)), 0);
+});
+
+test('#9231 a .hex that is no Pico\'s program: no .uf2, said why', () => {
+  const of = (segments) => rp2040HexUf2('p/build/p.hex', writeHex(segments)), image = (n) => { const b = new Uint8Array(n); b.set(boot2Bytes()); return b; };
+  assert.equal(of([{ address: 0x10000000, bytes: image(300) }]).blocks, 2);
+  assert.deepEqual(of([]), { error: 'its firmware p/build/p.hex: nothing to load' });
+  assert.deepEqual(of([{ address: 0, bytes: new Uint8Array(4) }]), { error: 'its firmware p/build/p.hex: a segment at 0x00000000–0x00000003, outside the RP2040\'s flash 0x10000000–0x101FFFFF (its linker script)' });
+  assert.deepEqual(of([{ address: 0x10000100, bytes: new Uint8Array(300) }]), { error: 'its firmware p/build/p.hex: no boot2 at the flash\'s start 0x10000000 and vector table at 0x10000100 (its linker script)' });
+  const bad = image(300);
+  bad[0] ^= 1;
+  assert.match(of([{ address: 0x10000000, bytes: bad }]).error, /^its firmware p\/build\/p\.hex: its boot2's CRC-32 is wrong \(0x[0-9A-F]{8}\): the bootrom would not run it$/);
+  assert.deepEqual(rp2040HexUf2('p.hex', writeHex([{ address: 0x10000000, bytes: image(300) }]).replace(':00000001FF\n', '')), { error: 'its firmware p.hex: no end-of-file record: the file is cut short' });
 });
 
 test('#9231 the compiler\'s messages by the project\'s file and line; the flash overflowed said as such; boot2\'s CRC checked', async () => {

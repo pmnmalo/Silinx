@@ -9,7 +9,8 @@
 // PKOB4 (server/pic24-program.js, #8492); a CircuitPython node's program
 // copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697); a
 // micro:bit's .hex to its MICROBIT drive (server/microbit-drive.js, #6646); a MicroPython node's program as main.py over
-// its board's raw REPL, through arduino-cli's monitor (server/repl-program.js, #8945).
+// its board's raw REPL, through arduino-cli's monitor (server/repl-program.js, #8945); a Raspberry Pi Pico's C program made
+// a .uf2 beside its .hex, which the user copies to its RPI-RP2 drive (#9231): `given`, no failure.
 // Only on the user's action, a trusted project's; a node refused or failed is said, the next goes on; each programmer's
 // own lines in the log (arduino-cli's too, #6651), then a summary a node (its board, its programmer, its outcome).
 import fs from 'node:fs/promises';
@@ -22,13 +23,13 @@ import { planOf, projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
 import { fitsUsbId, matchBoards, nodeUsbIds, withSerials } from '../core/bench-usb.js';
 import { localSerials } from './board-serials.js';
-import { programSteps, stepLine, toolBoard, firstFoundRefusal, summaryLines } from '../core/bench-program.js';
+import { programSteps, stepLine, toolBoard, firstFoundRefusal, summaryLines, uf2Lines, givenCount } from '../core/bench-program.js';
 import { nodeBoard } from '../core/bench-fpga-project.js';
 import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/bench-usb.js';
 
 // a failed step's programmer by the plan's (its own name when the step said none, #6651)
-const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', mspdebug: 'mspdebug or MSP430Flasher (eZ-FET)', pickit: 'MPLAB IPE (ipecmd)', microbit: 'a copy to MICROBIT', repl: 'its raw REPL (arduino-cli monitor)' };
+const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', mspdebug: 'mspdebug or MSP430Flasher (eZ-FET)', uf2: 'its .uf2', pickit: 'MPLAB IPE (ipecmd)', microbit: 'a copy to MICROBIT', repl: 'its raw REPL (arduino-cli monitor)' };
 
 const running = new Map();   // project -> job id
 
@@ -159,13 +160,22 @@ async function copyMicrobit(j, name, n, s) {
   return 'a copy to MICROBIT';
 }
 
+// a Raspberry Pi Pico's C program as its .uf2, written beside its .hex (#9231): the user copies it to the board's drive
+async function makeUf2(j, name, s) {
+  const { rp2040HexUf2 } = await import('../core/rp2040-compile.js');
+  const r = rp2040HexUf2(s.image, await P.readFile(name, s.image));
+  if (r.error) throw new Error(r.error);
+  await fs.writeFile(P.safeJoin(P.projectDir(name), s.uf2), r.uf2);
+  for (const l of uf2Lines(s.id, s.uf2, r.blocks)) j.log(l);
+}
+
 // the job `j` whose lines are also kept in `said` (a node's programmer's, #6651: what it said, in Program All's result)
 const teed = (j, said) => new Proxy(j, { get: (t, k) => (k === 'log' ? (l, ...a) => { said.push(l); return t.log(l, ...a); } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
 
 /**
  * A job programming the System of the project `name`: every node (`node` '*', Program All) or the node `node`, on its
  * board (`chosen`: the boards picked by hand), each in turn, then the summary (a line a node). Its result: { programmed:
- * [ids], failed: [ids], refused: [ids], nodes: [{ id, status ('programmed' | 'failed' | 'refused'), image, programmer,
+ * [ids], failed: [ids], refused: [ids], given: [ids] (a Pico's .uf2 made, #9231), nodes: [{ id, status ('programmed' | 'failed' | 'refused' | 'given'), image, programmer,
  * board, said (what its programmer printed), error }] (#6651) }; the job fails when a node failed or was refused, its
  * result kept.
  */
@@ -181,7 +191,7 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
     if (first.lines.length) ({ sys, steps } = await programPlan(name, { node, chosen }));
     j.log('Program plan (the FPGA nodes first, then the microcontrollers):');
     for (const s of steps) j.log(`  ${stepLine(s)}`);
-    const programmed = [], failed = [], refused = [], nodes = [];
+    const programmed = [], failed = [], refused = [], given = [], nodes = [];
     for (const s of steps) {
       // (each node's outcome, its board and what its programmer said, #6651: the summary's, the result's `nodes`)
       const r = { id: s.id, status: null, image: s.image ?? null, programmer: null, board: s.device ? deviceText(s.device) : null, said: [], error: null };
@@ -189,9 +199,10 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       if (s.refused) { refused.push(s.id); Object.assign(r, { status: 'refused', error: s.refused }); j.log(`ERROR: ${s.id}: not programmed: ${s.refused}`); continue; }
       if (s.warning) j.log(`WARNING: ${s.id}: ${s.warning}`);
       const n = sys.model.nodes.find(x => x.id === s.id);
-      j.log(`${s.id}: programming ${s.image}.`);
+      if (s.programmer !== 'uf2') j.log(`${s.id}: programming ${s.image}.`);
       try {
         const t = teed(j, r.said);
+        if (s.programmer === 'uf2') { await makeUf2(t, name, s); given.push(s.id); Object.assign(r, { status: 'given', image: s.uf2 }); continue; }
         r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s)
           : s.programmer === 'microbit' ? await copyMicrobit(t, name, n, s) : s.programmer === 'stlink' ? await programStlink(t, name, n, s)
             : s.programmer === 'mspdebug' ? await (await import('./msp430-program.js')).programMsp430(t, name, n, s)
@@ -208,8 +219,8 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       }
     }
     for (const l of summaryLines(nodes)) j.log(l);
-    j.log(`Program: ${programmed.length} node(s) programmed${programmed.length ? ` (${programmed.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${refused.length} not programmed${refused.length ? ` (${refused.join(', ')})` : ''}.`);
-    const result = { programmed, failed, refused, nodes };
+    j.log(`Program: ${programmed.length} node(s) programmed${programmed.length ? ` (${programmed.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${refused.length} not programmed${refused.length ? ` (${refused.join(', ')})` : ''}${givenCount(given)}.`);
+    const result = { programmed, failed, refused, given, nodes };
     // (a node not programmed: the job fails, its result kept, #6651: what each programmer said)
     if (failed.length || refused.length) throw Object.assign(new Error(`the device(s) ${[...failed, ...refused].join(', ')} not programmed`), { result });
     return result;
