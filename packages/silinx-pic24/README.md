@@ -99,28 +99,39 @@ const node = new Pic24Node({ hex });
 
 ## The mid-range PIC
 
-`silinx-pic24/pic16` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the core of Microchip's 8-bit mid-range
+`silinx-pic24/pic16` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is Microchip's 8-bit mid-range
 family, 14-bit instruction words, as the PIC16F877A has it: an entry of its own, that loads nothing of the PIC24's.
 
 ```js
-import { Pic16Cpu, parseHex } from 'silinx-pic24/pic16';
+import { Pic16f877a, parseHex } from 'silinx-pic24/pic16';
 
 const { program, config, warnings } = parseHex(hex);
-const cpu = new Pic16Cpu(program, { config });
-cpu.run(1000);                       // 1000 instruction cycles (Fosc / 4)
+const pic = new Pic16f877a({ program, config, fosc: 4e6 });
+pic.ports.onChange((pin, value, t) => console.log(pin, value, t));   // what it drives (null: nothing), t in ps
+pic.ports.setInput('RB0', 1);
+pic.runTo(1e9);                      // 1 ms
 ```
 
 - the 35 instructions, their flags and cycles; the four banks and INDF; PCL and PCLATH; the 8-level circular stack
   (a ninth address and a return from an empty one are said, which the device does not tell);
 - the special function registers' reset values and read-only bits, the power-on, brown-out, MCLR and watchdog resets;
 - the interrupts' logic and latency (3 cycles from the flag), Sleep and the wake-up from it;
-- the `.hex`: the program, the ID locations, the configuration word, the data EEPROM's bytes.
+- the `.hex`: the program, the ID locations, the configuration word, the data EEPROM's bytes;
+- the ports with their TRIS, the analog pins (they read as 0), RA4's open drain, PORTB's pull-ups, RB0/INT and the PORTB
+  change interrupt;
+- Timer0, Timer1 and Timer2 with their prescalers, postscaler and interrupts, Timer0 and Timer1 on an external clock too;
+- the watchdog, its time-out the data sheet's typical one (18 ms; 7 to 33 ms on a real device).
+
+`Pic16Cpu` is the core alone: with it the peripherals' registers only keep what is written to them.
 
 Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's
 simulator nor a device. Two things the data sheet does not settle, as they are here: after an instruction (RETFIE too) that
 lets a waiting interrupt in, one more instruction runs before it; and the unknown values after a power-on (the RAM's, W's,
-the ports' latches') are 0. There are no peripherals yet: their registers only keep what is written to them, and the
-watchdog's time-out is the caller's (`watchdog()`).
+the ports' latches') are 0.
+
+Not emulated yet: the CCP modules, the ADC, the USART, the MSSP, the data EEPROM's writes, the comparators and their
+reference. Left out: the Parallel Slave Port (said when a program turns it on), Timer1's own crystal (its clock is RC1's
+level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
 
 It imports nothing of Silinx and no npm package (`test/silinx-pic24-package.test.js`). Its tests are Silinx's,
 `test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`).

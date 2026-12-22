@@ -1,0 +1,161 @@
+// silinx-pic24 - the PIC16F877A's timers (#5506): Timer0 with the prescaler it shares with the watchdog (DS39582C
+// section 5), Timer1 (section 6), Timer2 with its period and postscaler (section 7). Each counts lazily: its value
+// is computed from the time, its overflow (or its match) a clock event.
+//
+// Not modelled: Timer1's own oscillator (a crystal on RC0 and RC1): with T1OSCEN its clock is RC1's level, given from
+// outside; the CCP modules' special event trigger; an external clock's synchronisation delay.
+
+/** A counter behind a prescaler: `raw` is its value times the prescaler's rate plus the prescaler's own count. */
+class Counter {
+  /** top(value): what it counts to before 0 again; wrapped(top): it did. */
+  constructor(mcu, { top, wrapped }) {
+    Object.assign(this, { mcu, top, wrapped });
+    this.raw = 0;
+    this.rate = 1;
+    this.from = null;     // the cycle it counts from (null: no internal clock)
+    this.event = null;
+    this.due = 0;         // (the cycle of its next wrap)
+  }
+
+  rawAt(at) { return this.from === null ? this.raw : this.raw + Math.max(0, at - this.from); }
+  get value() { return Math.floor(this.rawAt(this.mcu.cpu.cycles) / this.rate); }
+
+  /** Its value, its prescaler's rate, its prescaler cleared, whether the internal clock counts it: from the cycle `at`. */
+  set({ value, rate = this.rate, clear = false, internal = this.from !== null, at = this.mcu.cpu.now }) {
+    // (a wrap due at this very cycle, its clock event not run yet: first)
+    if (this.event && this.due <= this.mcu.cpu.now) { this.mcu.cancel(this.event); this.wrap(); }
+    const raw = this.rawAt(this.mcu.cpu.now), phase = clear ? 0 : (raw % this.rate) % rate;
+    this.raw = (value ?? Math.floor(raw / this.rate)) * rate + phase;
+    this.rate = rate;
+    this.from = internal ? at : null;
+    this.schedule();
+  }
+
+  schedule() {
+    this.mcu.cancel(this.event);
+    this.event = null;
+    if (this.from === null) return;
+    this.due = this.from + this.top(Math.floor(this.raw / this.rate)) * this.rate - this.raw;
+    this.event = this.mcu.schedule(this.due, () => this.wrap());
+  }
+
+  // back to 0, from the cycle it was due at
+  wrap() {
+    const top = this.top(Math.floor(this.raw / this.rate));
+    this.event = null;
+    this.raw = 0;
+    this.from = this.due;
+    this.schedule();
+    this.wrapped(top);
+  }
+
+  /** An external clock's edge (prescalerOnly: the counter itself stopped). */
+  count(prescalerOnly = false) {
+    const last = (this.raw + 1) % this.rate === 0;
+    if (last && prescalerOnly) { this.raw -= this.rate - 1; return; }
+    this.raw++;
+    const top = this.top(Math.floor((this.raw - 1) / this.rate));
+    if (this.raw >= top * this.rate) { this.raw = 0; this.wrapped(top); }
+  }
+}
+
+const T0CS = 0x20, T0SE = 0x10, PSA = 0x08, TMR0IF = 0x04;
+
+export class Timer0 {
+  constructor(mcu) {
+    this.mcu = mcu;
+    this.counter = new Counter(mcu, { top: () => 0x100, wrapped: () => mcu.cpu.setFlag(mcu.regs.INTCON, TMR0IF) });
+    mcu.register('TMR0', {
+      read: () => this.counter.value,
+      // (its increment inhibited for the two cycles after a write, section 5.0; the prescaler cleared, 5.3)
+      written: (v) => this.counter.set({ value: v, clear: true, at: mcu.cpu.now + 2 }),
+    });
+    mcu.register('OPTION_REG', { written: () => { this.setUp(); mcu.watchdog.setUp(); mcu.ports.update(); } });
+    mcu.ports.onLevel('RA4', (level) => {
+      if (this.option & T0CS && !mcu.cpu.sleeping && level === (this.option & T0SE ? 0 : 1)) this.counter.count();
+    });
+  }
+  get option() { return this.mcu.get('OPTION_REG'); }
+
+  setUp() {
+    const o = this.option, internal = !(o & T0CS) && !this.mcu.cpu.sleeping;
+    // (a write to OPTION_REG that leaves the clock as it was leaves the two inhibited cycles too)
+    const at = internal && this.counter.from !== null ? Math.max(this.counter.from, this.mcu.cpu.now) : this.mcu.cpu.now;
+    this.counter.set({ rate: o & PSA ? 1 : 2 << (o & 7), internal, at });
+  }
+  sleep() { this.counter.set({ internal: false }); }
+  wake() { this.setUp(); }
+  reset(cause) { this.counter.set({ value: cause === 'power-on' || cause === 'brown-out' ? 0 : undefined }); this.setUp(); }
+}
+
+const TMR1ON = 0x01, TMR1CS = 0x02, T1SYNC = 0x04, T1OSCEN = 0x08, TMR1IF = 0x01;
+
+export class Timer1 {
+  constructor(mcu) {
+    this.mcu = mcu;
+    this.armed = false;   // (the external clock's first falling edge seen, section 6.2)
+    this.counter = new Counter(mcu, { top: () => 0x10000, wrapped: () => mcu.cpu.setFlag(mcu.regs.PIR1, TMR1IF) });
+    mcu.register('TMR1L', { read: () => this.counter.value & 0xff, written: (v) => this.write((this.counter.value & 0xff00) | v) });
+    mcu.register('TMR1H', { read: () => this.counter.value >> 8, written: (v) => this.write((this.counter.value & 0xff) | (v << 8)) });
+    mcu.register('T1CON', { written: (v, old) => {
+      if ((v ^ old) & (TMR1ON | TMR1CS | T1OSCEN)) this.armed = false;
+      this.setUp();
+      if ((v ^ old) & T1OSCEN) mcu.ports.update();
+    } });
+    mcu.ports.onLevel('RC0', (level) => { if (!(this.control & T1OSCEN)) this.edge(level); });
+    mcu.ports.onLevel('RC1', (level) => { if (this.control & T1OSCEN) this.edge(level); });
+  }
+  get control() { return this.mcu.get('T1CON'); }
+
+  // (the prescaler cleared by a write to either half, section 6.8)
+  write(value) { this.counter.set({ value, clear: true }); }
+
+  edge(level) {
+    if ((this.control & (TMR1ON | TMR1CS)) !== (TMR1ON | TMR1CS)) return;
+    if (level === 0) { this.armed = true; return; }
+    // synchronised, it stops in Sleep, but its prescaler goes on (section 6.3)
+    if (this.armed) this.counter.count(this.mcu.cpu.sleeping && !(this.control & T1SYNC));
+  }
+
+  setUp() {
+    const c = this.control;
+    this.counter.set({ rate: 1 << ((c >> 4) & 3), internal: (c & (TMR1ON | TMR1CS)) === TMR1ON && !this.mcu.cpu.sleeping });
+  }
+  sleep() { this.counter.set({ internal: false }); }
+  wake() { this.setUp(); }
+  // TMR1H and TMR1L are kept through every reset (section 6.7); unknown after a power-on, 0 here
+  reset(cause) { if (cause === 'power-on') this.counter.set({ value: 0, clear: true }); this.armed = false; this.setUp(); }
+}
+
+const TMR2ON = 0x04, TMR2IF = 0x02;
+
+export class Timer2 {
+  constructor(mcu) {
+    this.mcu = mcu;
+    this.post = 0;
+    this.listeners = [];   // fn(): each match, before the postscaler (the PWM's period, the SSP's clock)
+    this.counter = new Counter(mcu, {
+      // to PR2, then 0; one written past it, or PR2 below it, on to 0xFF first, with no match
+      top: (value) => (value <= this.period ? this.period + 1 : 0x100),
+      wrapped: (top) => { if (top === this.period + 1) this.match(); },
+    });
+    mcu.register('TMR2', { read: () => this.counter.value, written: (v) => { this.post = 0; this.counter.set({ value: v, clear: true }); } });
+    mcu.register('PR2', { written: () => this.counter.set({}) });
+    mcu.register('T2CON', { written: () => { this.post = 0; this.setUp(true); } });
+  }
+  get period() { return this.mcu.get('PR2'); }
+  onMatch(fn) { this.listeners.push(fn); }
+
+  match() {
+    for (const fn of this.listeners) fn();
+    if (++this.post > ((this.mcu.get('T2CON') >> 3) & 15)) { this.post = 0; this.mcu.cpu.setFlag(this.mcu.regs.PIR1, TMR2IF); }
+  }
+
+  setUp(clear = false) {
+    const c = this.mcu.get('T2CON');
+    this.counter.set({ rate: [1, 4, 16, 16][c & 3], clear, internal: (c & TMR2ON) !== 0 && !this.mcu.cpu.sleeping });
+  }
+  sleep() { this.counter.set({ internal: false }); }
+  wake() { this.setUp(); }
+  reset() { this.post = 0; this.counter.set({ value: 0, clear: true }); this.setUp(true); }
+}
