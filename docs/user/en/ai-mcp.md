@@ -22,7 +22,8 @@ result written with `write_file` or a drawing's tool) and what is yours only, do
   commands the page ran, its history kept in the page (#8615): an assistant goes back with `versions` (`restore`), a
   version being kept before each tool that replaces or removes files;
 - where the browser edition keeps its projects (the browser's storage or a folder you pick); the application's
-  workspace folder is `workspace_folder`'s (#8876, #8918).
+  workspace folder is `workspace_folder`'s (#8876, #8918), but for a hidden folder, an application's data or a Windows
+  network folder, which you choose with *Change Folder…*.
 
 ## Connecting it
 

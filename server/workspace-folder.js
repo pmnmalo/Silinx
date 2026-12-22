@@ -54,12 +54,32 @@ export function systemFolderError(real, { platform = process.platform, home = os
   return null;
 }
 
+// the folders of a home where the system keeps the applications' data; those of the user's own files in them (iCloud
+// Drive, and the other clouds' folders)
+const APP_DATA = { darwin: ['Library'], win32: ['AppData'] };
+const CLOUD = ['Library/Mobile Documents', 'Library/CloudStorage'];
+
+/** Whether `real` (a real path) is the interface's only to choose (#9058): a hidden folder or one inside it, an
+ *  application's data, a Windows network folder. */
+export function interfaceOnly(real, { platform = process.platform, home = os.homedir(), temp = os.tmpdir() } = {}) {
+  const real0 = f => { try { return fsSync.realpathSync.native(f); } catch { return f; } };
+  const p = platform === 'win32' ? path.win32 : path.posix, h = real0(home), t = real0(temp);
+  // (a file system that ignores the case, whatever the case of the name)
+  const low = f => (platform === 'linux' ? f : f.toLowerCase());
+  const isIn = (dir, root) => inside(low(dir), low(root), p.sep);
+  if (platform === 'win32' && /^[\\/]{2}/.test(real)) return true;
+  if (real.split(p.sep).some(s => s.startsWith('.'))) return true;
+  if (isIn(t, h) && isIn(real, t)) return false;   // (Windows's temporary folder is in AppData)
+  if (platform === 'darwin' && CLOUD.some(c => isIn(real, p.join(h, c)))) return false;
+  return (APP_DATA[platform] || []).some(d => isIn(real, p.join(h, d)));
+}
+
 /** The folder given, checked: its real path, or a refusal ({ status, message }) as the route and the tool say it.
- *  network: whether a Windows network folder is taken. */
-export async function checkWorkspaceFolder(given, { platform = process.platform, uid = process.getuid?.(), home = os.homedir(), network = true } = {}) {
+ *  assistant: asked by the MCP server, which takes no folder that is the interface's only (interfaceOnly). */
+export async function checkWorkspaceFolder(given, { platform = process.platform, uid = process.getuid?.(), home = os.homedir(), assistant = false } = {}) {
   if (typeof given !== 'string' || !given.trim()) throw refused(400, 'give the folder');
-  // (a Windows network folder: the interface's to choose, #9058)
-  if (!network && platform === 'win32' && /^\s*[\\/]{2}/.test(given)) throw refused(403, `'${given}' is a network folder: the user chooses it in the interface (Change Folder…)`);
+  // (a Windows network folder: the interface's to choose, #9058; refused before it is looked up)
+  if (assistant && platform === 'win32' && /^\s*[\\/]{2}/.test(given)) throw refused(403, `'${given}' is a network folder: the user chooses it in the interface (Change Folder…)`);
   if (/[\x00-\x1f]/.test(given)) throw refused(400, 'the folder\'s name has a control character');
   const expanded = given === '~' || given.startsWith('~/') ? path.join(home, given.slice(1)) : given;
   if (!path.isAbsolute(expanded)) throw refused(400, `'${given}' is not an absolute path`);
@@ -69,6 +89,7 @@ export async function checkWorkspaceFolder(given, { platform = process.platform,
   if (!st.isDirectory()) throw refused(400, `'${given}' is not a folder`);
   const sys = systemFolderError(real, { platform, home });
   if (sys) throw refused(403, sys);
+  if (assistant && interfaceOnly(real, { platform, home })) throw refused(403, `'${given}' is a hidden folder, an application's or a network's: the user chooses it in the interface (Change Folder…)`);
   if (platform !== 'win32' && uid != null && st.uid !== uid) throw refused(403, `the folder '${real}' is not yours`);
   try { await fs.access(real, fsSync.constants.W_OK); } catch { throw refused(403, `the folder '${real}' cannot be written`); }
   if (fsSync.existsSync(path.join(real, 'silinx.json'))) throw refused(400, `'${real}' is a project's folder: choose the folder that holds the projects`);

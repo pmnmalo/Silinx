@@ -246,6 +246,9 @@ read that user's files has the server too.
   their folders); a file of `build/` it reads is redacted as a report is (the ISE machine's address); and its
   `import_project` never takes the exchange folder as a whole (by default the user's Downloads: a `.xise` at its root,
   or the folder itself), only a project's own folder in it.
+- The workspace folder the MCP server may choose (`workspace_folder`, `server/workspace-folder.js` `interfaceOnly`, #9058):
+  never a hidden folder, an application's data or a Windows network folder, by its real path; those are the user's to
+  choose, in the interface. `test/workspace-folder-records.test.js` tries each.
 - What the MCP server writes in the exchange folder (`server/mcp-transfer.js` `writeExchange`): a new file only, opened
   with `wx`, or for a replace a new file beside it renamed over it, so a symbolic link is never written through; a path
   whose file is a symbolic link, or that goes through one that leads nowhere, is refused whatever it names (a dangling
