@@ -586,6 +586,7 @@ export function circuitContextMenu(e, file) {
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
+    ...drawingCommands(file),
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
 }
@@ -690,6 +691,7 @@ export function drawingCommands(sch) {
   return [
     isAsm(sch) ? { label: 'Convert to State Diagram (FSM)…', action: () => asmToFsmDiagram(sch) } : null,
     isFsm(sch) ? { label: 'Convert to ASM chart', action: () => fsmToAsmChart(sch) } : null,
+    isCirc(sch) ? { label: 'Convert to Schematic', action: () => import('./circuit-convert.js').then(m => m.convertCircuitToSchematic(sch)) } : null,   // (#3901)
     isPn(sch) ? { label: 'View State Machine (FSM)', action: () => openPetriFsm(sch) } : null,   // (its state space, #2696)
   ].filter(Boolean);
 }

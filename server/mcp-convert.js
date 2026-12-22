@@ -50,6 +50,18 @@ async function freeName(name, dir, base, ext) {
   return n;
 }
 
+const elkLayout = async () => { const elk = new (await import('elkjs/lib/elk.bundled.js')).default(); return g => elk.layout(g); };
+
+// a circuit's schematic (#3901), as its menu's Convert to Schematic
+async function circuitSchematic(name, rel) {
+  if (!/\.circ\.json$/i.test(rel)) throw toolError(`${rel}: a circuit (.circ.json) becomes a schematic (an HDL file's module: convert_module)`);
+  await projectText(name, rel, `no drawing '${rel}' in the project '${name}'`);
+  const { convertCircuit } = await import('../core/circuit-to-sch-apply.js');
+  const r = await convertCircuit(P, name, rel, { layout: await elkLayout() });
+  if (r.errors) throw toolError(r.errors.join('\n'));
+  return { text: [...r.lines, ...r.warnings.map(w => `WARNING: ${w}`)].join('\n'), data: { project: name, made: [r.path, ...r.hdl], warnings: r.warnings } };
+}
+
 export const CONVERT_TOOLS = [
   {
     name: 'convert_module', title: 'Convert a module to a drawing',
@@ -66,10 +78,9 @@ export const CONVERT_TOOLS = [
       const tree = await P.fileTree(name);
       if (to === 'schematic') {
         const { convertModuleToSchematic, writeConversion } = await import('../core/hdl-to-sch.js');
-        const ELK = (await import('elkjs/lib/elk.bundled.js')).default;
-        const elk = new ELK();
+        const layout = await elkLayout();
         let r;
-        try { r = await convertModuleToSchematic({ sources: await allSources(name, pj), module: info.name, layout: g => elk.layout(g), exists: p => tree.includes(p) }); } catch (e) { throw toolError(e.message); }
+        try { r = await convertModuleToSchematic({ sources: await allSources(name, pj), module: info.name, layout, exists: p => tree.includes(p) }); } catch (e) { throw toolError(e.message); }
         if (tree.includes(r.schPath)) throw toolError(`${r.schPath} already exists: an earlier drawing of it (delete_file it first)`);
         const doc = withProjectStandard(pj, { ...r.doc });
         delete doc.importDiagnostics;
@@ -103,13 +114,14 @@ export const CONVERT_TOOLS = [
     },
   },
   {
-    name: 'convert_drawing', title: 'Convert a state machine\'s drawing',
-    description: 'Make a new drawing of a state machine from another, as the drawings\' menus do: a state diagram to an ASM chart (asm) or back (fsm), a new module (<name>_asm, <name>_fsm) not linked to its source; or a state diagram to its Boolean algebra (boolean: a truth table of its next-state bits and outputs of the state bits and inputs, in its encoding; unused codes don\'t cares).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing: a state diagram (.fsm.json) or an ASM chart (.asm.json).'), to: { type: 'string', enum: ['asm', 'fsm', 'boolean'], description: 'What to make of it.' } }, required: ['project', 'path', 'to'], additionalProperties: false },
+    name: 'convert_drawing', title: 'Convert a drawing to another',
+    description: 'Make a new drawing from another, as the drawings\' menus do: a state diagram to an ASM chart (asm) or back (fsm), a new module (<name>_asm, <name>_fsm) not linked to its source; or a state diagram to its Boolean algebra (boolean: a truth table of its next-state bits and outputs of the state bits and inputs, in its encoding; unused codes don\'t cares); or a circuit to a schematic of its logic (schematic: <name>_sch beside it, its ICs palette symbols or modules, its switches and LEDs I/O markers; the circuit kept). Returns the conversion\'s warnings.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing: a state diagram (.fsm.json), an ASM chart (.asm.json) or a circuit (.circ.json).'), to: { type: 'string', enum: ['asm', 'fsm', 'boolean', 'schematic'], description: 'What to make of it.' } }, required: ['project', 'path', 'to'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ project: name, path: rel, to }) {
       const pj = await readProject(name);
-      if (!['asm', 'fsm', 'boolean'].includes(to)) throw toolError('to: asm, fsm or boolean');
+      if (!['asm', 'fsm', 'boolean', 'schematic'].includes(to)) throw toolError('to: asm, fsm, boolean or schematic');
+      if (to === 'schematic') return circuitSchematic(name, rel);
       const isFsm = /\.fsm\.json$/i.test(rel), isAsm = /\.asm\.json$/i.test(rel);
       if ((to === 'fsm' && !isAsm) || (to !== 'fsm' && !isFsm)) throw toolError(to === 'fsm' ? `${rel}: an ASM chart (.asm.json) becomes a state diagram` : `${rel}: a state diagram (.fsm.json) becomes an ASM chart or Boolean algebra`);
       let m;
