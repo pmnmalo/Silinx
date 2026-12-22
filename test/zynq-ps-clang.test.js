@@ -125,7 +125,7 @@ test('#5904 the browser edition\'s refusals, the server\'s (core/zynq-ps-compile
   assert.equal(await refusal({ ...BOARD, trusted: false }, { 'zybo_z7/ps/main.c': '' }, null), "project 'p' came from outside (imported): clang runs only once you trust it (Trust Project, in the console when the project opens)");
   assert.equal(await refusal(BOARD, { 'zybo_z7/ps/main.c': '' }, 'zybo'), "node: the project 'p' has one Zynq device: its PS program is compiled with no node");
   assert.equal(await refusal({ ...BOARD, board: 'basys3', boardVariant: null, device: { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' } }, { 'basys3/ps/main.c': '' }, null),
-    "the project 'p' is not on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1): its board basys3 has no processing system");
+    "the project 'p' is not on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2): its board basys3 has no processing system");
   assert.equal(await refusal(BOARD, { 'zybo_z7/ps/readme.txt': '' }, null), 'zybo_z7: no C in its zybo_z7/ps/ (its PS program: a .c, Add Source\'s PS Program)');
   // (a project of before, its files at its root: its node fpga, its ps/ there)
   assert.equal(await refusal({ ...BOARD, constraints: 'top.xdc' }, { 'ps/readme.txt': '' }, null), 'fpga: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)');

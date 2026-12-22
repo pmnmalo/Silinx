@@ -51,8 +51,8 @@ export const VIVADO_WARNINGS = {
   'zybo-z7': warnings,
   // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same; not yet run on a Vivado)
   'arty-z7': warnings,
-  // (#4692: the PYNQ-Z1's too, the same clock and part; not yet run on a Vivado)
-  'pynq-z1': warnings,
+  // (#4692: the PYNQ boards' too, the same clock and part; not yet run on a Vivado)
+  'pynq-z1': warnings, 'pynq-z2': warnings,
   // (#6643: the Boolean's and the Urbana's, run on Vivado: stopwatch's equal value registers x2 and x3 merged into x1)
   boolean: realdigital, urbana: realdigital,
 };
@@ -69,6 +69,6 @@ export const vivadoDrc = (board, name) => {
   if (board === 'arty-s7' || board === 'cmod-a7') return own.filter(r => r[0] !== 'DPOP-2');
   // (#6643) on RealDigital's boards Vivado merges stopwatch's x2 and x3 into x1: its multipliers draw no advice
   if (board === 'boolean' || board === 'urbana') return own.filter(r => !/^DP/.test(r[0]));
-  if (board === 'zybo-z7' || board === 'arty-z7' || board === 'pynq-z1') return [...own, ZPS7];
+  if (board === 'zybo-z7' || board === 'arty-z7' || board === 'pynq-z1' || board === 'pynq-z2') return [...own, ZPS7];
   return own;
 };

@@ -65,7 +65,7 @@ test('#8225 a board\'s chip: its project\'s device, else its own; none for a boa
   assert.deepEqual(chipWiring(part('basys2'), null, { part: 'xc3s100e', package: 'cp132' }).chip, { type: 'chip:xc3s100e-cp132', device: 'XC3S100E', package: 'CP132' });
   assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2', 'nexys2', 's3e-starter', 'papilio-one', 'nexys3', 'atlys', 'mimas-v2', 'cmod-s6', 'edge-spartan6', 'icebreaker', 'upduino', 'icestick', 'ulx3s', 'orangecrab', 'colorlight-i5',
     'tangnano9k', 'tangnano20k', 'tangnano4k', 'tangnano1k', 'tangprimer20k', 'tangprimer25k',
-    'basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'pynq-z1', 'boolean', 'urbana',
+    'basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2', 'boolean', 'urbana',
     's3-starter', 's3a-starter', 'elbert-v2', 'step-mxo2', 'machxo3-sk', 'crosslink-nx-evn', 'certus-nx-versa', 'gatemate-evb',
     'de10-lite', 'de0-cv', 'de0-nano', 'de1-soc', 'de10-nano', 'de2-115'], 'drawn so: every FPGA board');
 });
@@ -146,7 +146,7 @@ test('#8225 blinky-fpga on every FPGA board: each one\'s wires, the MCP\'s line'
     ['icebreaker', 24, 6], ['upduino', 15, 22], ['icestick', 24, 11], ['ulx3s', 27, 23], ['orangecrab', 21, 5], ['colorlight-i5', 27, 72],
     ['tangnano9k', 27, 29], ['tangnano20k', 27, 12], ['tangnano4k', 27, 12], ['tangnano1k', 27, 2], ['tangprimer20k', 27, 23], ['tangprimer25k', 27, 42],
     ['basys3', 27, 69], ['nexys-a7', 27, 74], ['arty-a7', 27, 81], ['cmod-a7', 27, 35], ['arty-s7', 27, 25], ['zybo-z7', 27, 21],
-    ['arty-z7', 27, 20], ['pynq-z1', 27, 20], ['boolean', 27, 74], ['urbana', 27, 64],
+    ['arty-z7', 27, 20], ['pynq-z1', 27, 20], ['pynq-z2', 27, 40], ['boolean', 27, 74], ['urbana', 27, 64],
     ['s3-starter', 27, 18], ['s3a-starter', 27, 85], ['elbert-v2', 27, 59], ['step-mxo2', 27, 20], ['machxo3-sk', 27, 21], ['gatemate-evb', 27, 21],
     ['de10-lite', 27, 113], ['de0-cv', 27, 130], ['de0-nano', 27, 76], ['de1-soc', 27, 144], ['de10-nano', 27, 79], ['de2-115', 27, 169]]) {
     const name = `S${board}`;

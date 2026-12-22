@@ -73,7 +73,7 @@ test('#4687 the refusals before OpenOCD runs: no ELF, an old one, a board with n
   fs.utimesSync(path.join(P.projectDir(old), 'zybo_z7/ps/main.c'), later, later);
   await refused(old, {}, 'build/nodes/zybo_z7/ps/out/zybo_z7.elf is older than zybo_z7/ps/main.c: compile the PS program again (Compile PS Program)');
   const b3 = await boardProject({ compile: false, board: 'basys3' });
-  await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1): its board basys3 has no processing system`);
+  await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2): its board basys3 has no processing system`);
   const un = await boardProject();
   await P.updateProject(un, (p) => ({ ...p, trusted: false }));
   await assert.rejects(startPsRun(un, {}), (e) => e.status === 403 && /OpenOCD runs only once you trust it/.test(e.message));

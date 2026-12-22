@@ -132,6 +132,17 @@ export const XC7_CHIPS = {
       ...pads(pinsOf('ck_io', 8), 822, 151, 8, -18), ...pads(Array.from({ length: 6 }, (_, i) => `ck_io ${i + 8}`), 667, 151, 6, -18),
     },
   },
+  'pynq-z2': {
+    chip: { x: 322, y: 225, w: 138, h: 138 },
+    points: {
+      led: { dx: -12, y: 5 }, sw: { dx: 21, y: 4 }, btn: { dx: 15, y: 15, exit: 'bottom' },
+      'clk 0': { x: 298, y: 260 },
+      ...rgb('led5_rgb', 247, 484), ...rgb('led4_rgb', 288, 484),
+      ...pads(pinsOf('ck_io', 8), 818, 147, 8, -18), ...pads(Array.from({ length: 6 }, (_, i) => `ck_io ${i + 8}`), 662, 147, 6, -18),
+      // (the Raspberry Pi header, its pin 1 at its right end: the odd pins the top row)
+      ...Object.fromEntries([24, 21, 19, 23, 32, 33, 8, 10, 36, 11, 12, 35, 38, 40, 15, 16, 18, 22, 37, 13].map((p, i) => [`rpi_gpio ${i}`, { x: 893 - 18 * (Math.ceil(p / 2) - 1), y: p % 2 ? 22 : 40 }])),
+    },
+  },
   boolean: {
     chip: { x: 452, y: 248, w: 104, h: 104 },
     points: {

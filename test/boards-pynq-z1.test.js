@@ -75,12 +75,12 @@ test('#4692 its program\'s function in the PL (#9246): the board\'s processing s
 });
 
 test('#4692 the Zynq boards said from their descriptions, in Portuguese too', async () => {
-  assert.equal(zynqBoardsSaid(), 'the Zybo Z7, the Arty Z7, the PYNQ-Z1');
+  assert.equal(zynqBoardsSaid(), 'the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2');
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
   const { t, lateDictionaries } = await import('../web/js/i18n.js');
   await lateDictionaries;
-  assert.equal(t(`a PS program is a Zynq board's (${zynqBoardsSaid()}): this project's board is basys3`), 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7, a PYNQ-Z1): a placa deste projeto é basys3');
-  assert.equal(t(`term: a PS UART is a Zynq board's FPGA node's (${zynqBoardsSaid()})`), 'term: uma UART do PS é de um nó FPGA de uma placa Zynq (a Zybo Z7, a Arty Z7, a PYNQ-Z1)');
+  assert.equal(t(`a PS program is a Zynq board's (${zynqBoardsSaid()}): this project's board is basys3`), 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7, a PYNQ-Z1, a PYNQ-Z2): a placa deste projeto é basys3');
+  assert.equal(t(`term: a PS UART is a Zynq board's FPGA node's (${zynqBoardsSaid()})`), 'term: uma UART do PS é de um nó FPGA de uma placa Zynq (a Zybo Z7, a Arty Z7, a PYNQ-Z1, a PYNQ-Z2)');
 });
 
 // an example moved to the board (change_device), its program the board's (UART0; the example's is the Zybo's UART1)

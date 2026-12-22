@@ -31,8 +31,8 @@ test('#4687 a PS UART added: its PS\'s name, 115200 baud 8N1, no ports; the Arty
 
 test('#4687 a PS UART refused: a board with no PS, a microcontroller, tx or rx ports, another kind, a second one', () => {
   const add = (n, f) => addInterface(sys(n), n.id, { ps: true, ...f }).error;
-  assert.equal(add({ ...zybo, board: 'basys3', variant: undefined }), 'zybo: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1)');
-  assert.equal(add({ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }), 'uno: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1)');
+  assert.equal(add({ ...zybo, board: 'basys3', variant: undefined }), 'zybo: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2)');
+  assert.equal(add({ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }), 'uno: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2)');
   assert.equal(add(zybo, { tx: 'tx' }), 'zybo: a PS UART\'s pins are its board\'s MIO 48 (TX) and 49 (RX), not tx and rx ports');
   assert.equal(add(zybo, { kind: 'gpio' }), 'zybo: a PS interface is a UART (its PS\'s UART1)');
   const once = addInterface(sys(zybo), 'zybo', { ps: true }).system;

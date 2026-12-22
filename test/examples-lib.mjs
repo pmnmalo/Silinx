@@ -123,7 +123,7 @@ export const ZYNQ_TARGETS = [{ board: 'zybo-z7', variant: '20' }, { board: 'zybo
 // (the Arty S7's -50 the Silinx toolchain's too, XC7_TARGETS, #6842; the Zybo Z7's: ZYNQ_TARGETS); the examples' display, LEDs and switches the boards lack on their Pmods (#3709);
 // RealDigital's Boolean Board and Urbana (#6643, Spartan-7: the Silinx toolchain's too, XC7_TARGETS, #6842), the examples
 // on their own display (DISP1), LEDs and switches, vga on their Pmods
-export const VIVADO_TARGETS = [{ board: 'arty-s7' }, { board: 'zybo-z7' }, { board: 'arty-z7' }, { board: 'pynq-z1' }, { board: 'boolean' }, { board: 'urbana' }];
+export const VIVADO_TARGETS = [{ board: 'arty-s7' }, { board: 'zybo-z7' }, { board: 'arty-z7' }, { board: 'pynq-z1' }, { board: 'pynq-z2' }, { board: 'boolean' }, { board: 'urbana' }];
 // the Intel (Altera) boards (#5380): Terasic's DE boards, their constraints QSF, built by Intel Quartus Prime on the local server
 // (#5378) and programmed with openFPGALoader (#5379); the examples' 4-digit display (seg, an, dp) on the GPIO header (an external
 // display, as the other boards' Pmods), their HEX displays not used; their buttons the KEYs (active low: BTN_LOW)
