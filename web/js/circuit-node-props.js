@@ -6,7 +6,7 @@
 // its folder's and the Library's, Try it the bench's; old projects' still read, edit_circuit's set still sets them). Each
 // set through core/bench-node.js setNodeProps (the System's checks and words: a refusal in the console); an FPGA's
 // and a microcontroller's interfaces edited (#6656, web/js/circuit-device-ifaces.js); a Zynq's PS clocks and a board's USB id
-// and serial number (#6675, as the System editor's side panel had them); on a bench-only project's bench, its node's id
+// and serial number (#6675, as the System editor's side panel had them); a Zynq's EMIO lines (#9245); on a bench-only project's bench, its node's id
 // (#6683: core/bench-node.js renameNode, its folder moved when saved), its Name (#7594). Its pins: edit_circuit's set.
 import { h } from './ui.js';
 import { partNodeKind, mcuBoard } from '/core/bench-doc.js';
@@ -16,6 +16,7 @@ import { LANGUAGES, fieldsLanguage, languageFields } from '/core/preferred-langu
 import { BOARDS } from '/core/boards.js';
 import { interfaceFields } from './circuit-device-ifaces.js';
 import { psOfBoard } from '/core/zynq-ps.js';
+import { emioAdd, emioLines, emioPinNames, emioRenumber } from '/core/zynq-ps-map.js';
 import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';
 
@@ -48,8 +49,9 @@ const FIELDS = {
  *  core/bench-node.js's result), its interfaces' by `editIface(op)` (core/bench-node.js editInterface's); none for a part
  *  that is no board's node, or an instrument (its node has no setting here). Its node's id by `rename(id)` when given (a
  *  bench-only project's bench, #6683: its node's id its part's label); `inherits`: its language may be the project's, a
- *  multi-device project's device's (#7629: its (default)). */
-export function nodeFields(p, d, set, field, editIface = null, rename = null, inherits = false) {
+ *  multi-device project's device's (#7629: its (default)); `pinsOf()`: a promise of its module's pins, { port: loc }, its
+ *  constraints file's (+ EMIO Line's, #9245). */
+export function nodeFields(p, d, set, field, editIface = null, rename = null, inherits = false, pinsOf = () => ({})) {
   const kind = partNodeKind(p, d), out = [];
   if (rename && FIELDS[kind]) {
     const id = h('input', { type: 'text', class: 'circ-node-in', 'data-prop': 'id', value: p.label || p.id, spellcheck: 'false', 'data-no-i18n': 'true' });
@@ -72,15 +74,36 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null, in
     input.addEventListener('change', () => { if (input.value.trim() !== was) set({ [k]: input.value.trim() }); });
     out.push(field(label, input));
   }
-  if (NODE_FIELDS[kind]?.includes('usb')) out.push(...boardFields(p, d, kind, set, field));   // (the node kinds a USB id is a field of)
+  if (NODE_FIELDS[kind]?.includes('usb')) out.push(...boardFields(p, d, kind, set, field, pinsOf));   // (the node kinds a USB id is a field of)
   // (its interfaces, an FPGA's or a microcontroller's, #6656: added, changed, removed, as the System editor's side panel did)
   if (editIface) out.push(...interfaceFields(p, d, editIface, field));
   return out.length ? [h('div', { class: 'circ-lib-title' }, `Node ${p.label || p.id}`), ...out] : [];
 }
 
+// a Zynq's PS's GPIO lines over EMIO (#9245, core/zynq-ps-map.js): each line's number, its board's pin and its Remove; + EMIO
+// Line adds the lowest free one on the first free pin
+function emioFields(p, d, set, field, pinsOf) {
+  const names = emioPinNames(d.board, p.variant), put = (psEmio) => set({ psEmio });
+  const btn = (label, title, cls, act) => { const b = h('button', { type: 'button', class: `asm-small ${cls}`, title }, label); b.addEventListener('click', () => { act(); }); return b; };
+  const rows = Object.keys(p.psEmio ?? {}).map((line) => {
+    const pin = emioLines({ [line]: p.psEmio[line] }, d.board, p.variant).lines[0]?.name ?? p.psEmio[line];
+    const num = h('input', { type: 'number', class: 'circ-node-in circ-emio-line', 'data-line': line, value: line, min: '0', max: '63', title: "the line of the PS's GPIO, 0 to 31 its bank 2, 32 to 63 its bank 3" });
+    num.addEventListener('change', () => { if (num.value !== '' && num.value !== line) put(emioRenumber(p.psEmio, line, num.value)); });
+    // (a pin its board has not, an older variant's: shown, for the check's words)
+    const sel = h('select', { class: 'circ-node-in circ-emio-pin', 'data-line': line, title: 'the pin of its board the line is on' },
+      ...(names.includes(pin) ? names : [pin, ...names]).map((x) => h('option', { value: x, selected: x === pin, 'data-no-i18n': 'true' }, x)));
+    sel.addEventListener('change', () => put({ [line]: sel.value }));
+    return field('EMIO line', h('span', { class: 'circ-emio-row' }, num, ' ', sel, ' ', btn('✕', 'Remove the EMIO line', 'asm-danger circ-emio-remove', () => put({ [line]: null }))));
+  });
+  // (its module's pins its constraints file's, read at the click)
+  const add = async () => put(emioAdd(p.psEmio, d.board, p.variant, { ...p.pins, ...await pinsOf() }) ?? {});
+  if (emioAdd(p.psEmio, d.board, p.variant, p.pins)) rows.push(h('div', { class: 'asm-row' }, btn('+ EMIO Line', "Put a line of the PS's GPIO on a pin of its board, through the PL", 'circ-add-emio', add)));
+  return rows;
+}
+
 // a Zynq's PS clocks (#5896: MHz here, Hz on the part; empty, its board's) and a board's USB id and serial number (#5489: an
 // id that is not one given as it is, for the check's words), as the System editor's side panel had them (#6675)
-function boardFields(p, d, kind, set, field) {
+function boardFields(p, d, kind, set, field, pinsOf) {
   const out = [], input = (cls, value, attrs = {}) => h('input', { class: `circ-node-in ${cls}`, value: value ?? '', spellcheck: 'false', type: 'text', ...attrs });
   const ps = NODE_FIELDS[kind]?.includes('psClocks') && psOfBoard(d.board, p.variant);
   if (ps) {
@@ -92,6 +115,7 @@ function boardFields(p, d, kind, set, field) {
     };
     out.push(clock('cpu', ps.clkHz * ps.armFdiv / ps.cpuDiv, 'CPU clock (MHz)', "its ARM PLL divided by 1 to 63, at most 667 MHz; empty: its board's"),
       clock('fclk0', ps.fclk0Hz, "FCLK0, the PL's clock (MHz)", "the PL's clock from the PS: its IO PLL divided by two divisors; empty: its board's"));
+    out.push(...emioFields(p, d, set, field, pinsOf));
   }
   const id = input('circ-usb-id', p.usb?.vendor ? usbIdText({ vendor: p.usb.vendor, product: p.usb.product }) : '', { title: "vendor:product, hexadecimal (empty: the board's)" });
   id.addEventListener('change', () => {

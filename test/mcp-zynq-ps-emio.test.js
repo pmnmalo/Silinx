@@ -10,7 +10,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import '../server/zynq-ps-spawn.js';
-import { builtTopName, editEmio, emioLines, psEmioProblems, psEmioSummary } from '../core/zynq-ps-map.js';
+import { builtTopName, editEmio, emioAdd, emioLines, emioPinNames, emioRenumber, psEmioProblems, psEmioSummary } from '../core/zynq-ps-map.js';
 import { systemBuildPlan, buildRecord } from '../core/bench-plan.js';
 import { systemPlan } from '../core/bench-build.js';
 import { rewrite } from './mcp-rewrite-helper.js';
@@ -71,6 +71,21 @@ test('#9245 the EMIO lines on a board\'s pins: their direction, their problems, 
   assert.equal(psEmioSummary({ ...N, psMap: 'zybo/m.regs.json', psEmio: { 1: 'sw[3]' } }), "its PS's GPIO over EMIO: line 1 on sw[3] (an input)");
   assert.equal(psEmioSummary(N), null);
   assert.deepEqual([builtTopName(N), builtTopName({ ...N, psEmio: {} }), builtTopName({ ...N, psEmio: { 0: 'led[0]' } }), builtTopName({ ...N, psMap: 'm' })], ['leds', 'leds', 'leds_zynq', 'leds_zynq']);
+});
+
+test('#9245 Properties\' choices and edits: a board\'s pins but its clocks, a line added on the first free pin, one renumbered', () => {
+  const names = emioPinNames('zybo-z7', '20'), r = emioLines(Object.fromEntries(names.slice(0, 64).map((x, i) => [i, x])), 'zybo-z7', '20');
+  assert.deepEqual([r.errors, r.lines.map((x) => x.name)], [[], names.slice(0, 64)]);
+  for (const x of ['led[0]', 'sw[3]', 'btn[0]', 'je[7]', 'led6_rgb[2]']) assert.ok(names.includes(x), x);
+  assert.ok(!names.includes('clk'));
+  assert.deepEqual(emioPinNames('basys2', '250'), []);
+  const add = (was, pins) => emioAdd(was, 'zybo-z7', '20', pins), first = names[0];
+  assert.deepEqual(add(undefined), { 0: first });
+  assert.deepEqual(add({ 0: first, 2: 'led[0]' }), { 1: names[1] });
+  const loc = emioLines({ 0: first }, 'zybo-z7', '20').lines[0].loc;
+  assert.deepEqual(add(undefined, { p: loc.toLowerCase() }), { 0: names[1] });
+  assert.equal(add(Object.fromEntries([...Array(64).keys()].map((k) => [k, names[k]]))), null);
+  assert.deepEqual([emioRenumber({ 0: 'led[0]' }, '0', '5'), emioRenumber({ 0: 'led[0]', 5: 'sw[1]' }, '0', '5')], [{ 0: null, 5: 'led[0]' }, { 0: 'sw[1]', 5: 'led[0]' }]);
 });
 
 test('#9245 the run\'s plan: the PS\'s node\'s lines; none with no program, a plan as before with no line', () => {

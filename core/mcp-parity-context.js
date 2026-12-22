@@ -153,6 +153,8 @@ export const PROPERTY_PARITY = {
   'Python firmware': { setting: 'runtime', tools: ['edit_circuit'] },
   'CPU clock (MHz)': { setting: 'psClocks', tools: ['edit_circuit'] },
   'FCLK0, the PL\'s clock (MHz)': { setting: 'psClocks', tools: ['edit_circuit'] },
+  'EMIO line': { setting: 'psEmio', tools: ['edit_circuit'] },   // (its number, its pin, its ✕, #9245)
+  '+ EMIO Line': { setting: 'psEmio', tools: ['edit_circuit'] },
   'USB id': { setting: 'usb', tools: ['edit_circuit'] },
   'USB serial': { setting: 'usb', tools: ['edit_circuit'] },
   'Identify…': { setting: 'usb', tools: ['edit_circuit', 'program_board'] },   // (the board signalled and its serial stored on this computer: program_board's identify and use, #8232)

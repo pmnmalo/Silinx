@@ -119,6 +119,26 @@ export function emioLines(emio, board, variant) {
   return { lines: lines.sort((a, b) => a.line - b.line), errors };
 }
 
+/** The names of the pins of the board `board` an EMIO line may be on, its clocks left out, in its description's order; none
+ *  with no PS. */
+export function emioPinNames(board, variant) {
+  if (!psOfBoard(board, variant)) return [];
+  return resolveBoard(board, { variant }).resources.filter((x) => x.group !== 'Clock').flatMap((x) => x.pins.map((loc, i) => (x.pins.length === 1 ? x.name : `${x.name}[${i}]`)));
+}
+
+/** The edit of `was` that adds a line, Properties' + EMIO Line: the lowest line with none, on the board's first pin that no
+ *  line and no port of the module (`pins`, { port: loc }) is on; null with no line or no pin left. */
+export function emioAdd(was, board, variant, pins = {}) {
+  const line = [...Array(64).keys()].find((k) => !(was ?? {})[k]);
+  const at = (name) => emioLines({ 0: name }, board, variant).lines[0].loc;
+  const taken = new Set([...emioLines(was, board, variant).lines.map((x) => x.loc), ...Object.values(pins ?? {}).map((l) => String(l).toUpperCase())]);
+  const pin = line === undefined ? null : emioPinNames(board, variant).find((x) => !taken.has(at(x)));
+  return pin ? { [line]: pin } : null;
+}
+
+/** The edit of `was` that gives the pin of the line `from` to the line `to`; a line `to` already on a pin takes `from`'s number. */
+export const emioRenumber = (was, from, to) => ({ [from]: (was ?? {})[to] ?? null, [to]: was[from] });
+
 /** The FPGA node `n`'s EMIO lines (emioLines' lines; none on a board with no PS). */
 export const nodeEmio = (n) => emioLines(n?.psEmio, n?.board, n?.variant).lines;
 

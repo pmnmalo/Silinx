@@ -39,6 +39,10 @@ export const SYSTEM_PT = {
   "its ARM PLL divided by 1 to 63, at most 667 MHz; empty: its board's": 'o seu PLL ARM dividido por 1 a 63, no máximo 667 MHz; vazio: o da placa',
   'CPU clock (MHz)': 'Relógio do CPU (MHz)', "FCLK0, the PL's clock (MHz)": 'FCLK0, o relógio da PL (MHz)',   // (a Zynq board's PS clocks, #5896, #6675)
   "the PL's clock from the PS: its IO PLL divided by two divisors; empty: its board's": 'o relógio da PL vindo do PS: o seu PLL de E/S dividido por dois divisores; vazio: o da placa',
+  'EMIO line': 'Linha EMIO', '+ EMIO Line': '+ Linha EMIO', 'Remove the EMIO line': 'Remover a linha EMIO',   // (a Zynq's PS's GPIO lines, #9245)
+  "the line of the PS's GPIO, 0 to 31 its bank 2, 32 to 63 its bank 3": 'a linha do GPIO do PS, 0 a 31 o seu banco 2, 32 a 63 o seu banco 3',
+  'the pin of its board the line is on': 'o pino da sua placa em que a linha está',
+  "Put a line of the PS's GPIO on a pin of its board, through the PL": 'Pôr uma linha do GPIO do PS num pino da sua placa, através da PL',
   '+ PS UART': '+ UART do PS', 'PS UART': 'UART do PS',
   "Add its processing system's UART: the board's USB serial port, for a serial terminal": 'Acrescentar a UART do seu sistema de processamento: a porta série USB da placa, para um terminal série',
   'AXI4-Lite (Zynq PS)': 'AXI4-Lite (PS do Zynq)', 'Base address': 'Endereço base',   // (a register map on AXI4-Lite, #4688)

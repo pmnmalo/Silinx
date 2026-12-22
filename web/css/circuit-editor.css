@@ -254,6 +254,10 @@
 /* a board part's interface, its fields under it (#6656, web/js/circuit-device-ifaces.js) */
 .circuit-editor .circ-iface { font-weight: bold; margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--asm-border); }
 .circuit-editor .circ-iface-adds { flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+/* a Zynq's EMIO lines (#9245, web/js/circuit-node-props.js) */
+.circuit-editor .circ-emio-row { display: flex; gap: 4px; align-items: center; }
+.circuit-editor .circ-emio-row .circ-emio-line { width: 4.5em; flex: none; }
+.circuit-editor .circ-emio-row .circ-emio-pin { flex: 1; min-width: 0; }
 /* phase 2's parts (#3899, circuit-draw-parts.js) */
 .circuit-editor .circ-dip-body { fill: #c62828; stroke: #8e1d1d; }
 .circuit-editor .circ-dip-slot { fill: var(--circ-slot); stroke: #000; stroke-width: .6; }
