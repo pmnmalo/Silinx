@@ -782,9 +782,10 @@ A circuit's HDL file holds two models of it, one for the simulation and one for 
   delay, no power. A gate is inlined (only those whose output is read); an MSI or sequential IC is an instance of its
   entity's `digital` architecture (`core/circuit-hdl-ics.js`), its registers flip-flops of the FPGA; open collector
   outputs on one net are ANDed; a contact gives its strong side's level while closed, else the net's default; the
-  default is the pull's level, else `'1'` where an IC's input reads the net (a floating 74LS input reads high), else
+  default is the pull's level (a resistor from the supply's rail one too), else its driven side's level through a series
+  resistor (#9671), else `'1'` where an IC's input reads the net (a floating 74LS input reads high), else
   `'0'` (an LED on an open line is dark); a three-state output (a 74595's) gives its level while enabled, else the net's
-  default; a lamp is its anode and not its cathode. The switches' and the clock's nets are their ports themselves, so
+  default; a lamp is its anode and not its cathode; a module chip's vector output is a signal a bit (#9678). The switches' and the clock's nets are their ports themselves, so
   that synthesis names the clock's net after its port, as the constraints do.
 
 In VHDL each entity has its `digital` architecture first and the simulation's (an IC's `model`, the top's `circuit`)

@@ -8,7 +8,8 @@
 // no power: a circuit with errors (a short, an unpowered IC) has no HDL. A lamp's port is its anode and not its cathode.
 // Isomorphic module.
 import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
-import { circuitNets } from './circuit-net.js';
+import { circuitNets, netSupply } from './circuit-net.js';
+import { resistiveLinks } from './circuit-analog-parts.js';
 import { partInputs, partLamps, portRef, portDecls } from './circuit-io.js';
 import { circuitPorts } from './circuit.js';
 import { pinPort, icPorts } from './circuit-hdl-ics.js';
@@ -49,11 +50,27 @@ export function digitalTop(m, V, entityOf) {
     const to = from === c.a ? c.b : c.a, port = portRef(partInputs(m.parts.find((p) => p.id === c.part))[c.input].port, V);
     (contacts.get(to) ?? contacts.set(to, []).get(to)).push({ from, cond: V ? `${port} = '${c.when ? 1 : 0}'` : c.when ? port : not(port) });
   }
+  // (the resistors, as the simulation's model reads them, core/circuit-hdl.js: one from a supply's rail a pull of its other
+  // net; one between two other nets a wire from the driven side to the other, a chain of them too, #9671)
+  const railPull = new Map(), links = [], linked = new Map();
+  const rail = (i) => { const s = netSupply(nets.nets[i]); return s.vcc ? '1' : s.gnd ? '0' : null; };
+  for (const l of resistiveLinks(m, nets.pinNet)) {
+    const a = rail(l.a), b = rail(l.b);
+    if (a == null && b == null) links.push(l);
+    else if (a == null) railPull.set(l.a, railPull.get(l.a) ?? b);
+    else if (b == null) railPull.set(l.b, railPull.get(l.b) ?? a);
+  }
+  const driven = strong.map((s, i) => s || railPull.has(i) || nets.nets[i].pins.some((q) => q.dir === 'weak'));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const l of links) for (const [from, to] of [[l.a, l.b], [l.b, l.a]]) if (driven[from] && !driven[to]) { linked.set(to, from); driven[to] = grew = true; }
+  }
   // a net no one drives: its pull's level; else high where an IC's input reads it (a 74LS input, open: 1), low where only an
   // LED or a probe does (an LED on an open line: dark, as the engine shows it)
   const pullOf = (i) => {
     const w = nets.nets[i].pins.find((q) => q.dir === 'weak');
     if (w) return partDef(typeOf.get(w.part)).pulls[0].value;
+    if (railPull.has(i)) return railPull.get(i);
     return nets.nets[i].pins.some((q) => q.dir === 'in' && partDef(typeOf.get(q.part))?.kind === 'ic') ? '1' : '0';
   };
 
@@ -66,6 +83,8 @@ export function digitalTop(m, V, entityOf) {
   // (a net a switch or a clock drives: its port itself, no signal copying it, so that synthesis names the clock's net after
   // its port, as the constraints do)
   const ports = new Set(m.parts.flatMap((p) => (partDefOf(p)?.sources || []).map((x) => netOf(p.id, x.pin))));
+  // (an instance's output, a vector's a signal a bit, #9678)
+  const outName = (inst, q) => { const base = q.bit == null ? `${inst.name}_${pinPort(q)}` : `${inst.name}_${q.port}_${q.bit}`; let s = base, j = 1; while (taken.has(s.toLowerCase())) s = `${base}_${++j}`; taken.add(s.toLowerCase()); return s; };
   const ref = (i) => {
     if (ports.has(i)) return sources.get(i);
     if (!name.has(i)) { name.set(i, netName(name.size + 1)); queue.push(i); }
@@ -82,7 +101,7 @@ export function digitalTop(m, V, entityOf) {
   const exprOf = (i) => {
     if (sources.has(i)) return sources.get(i);
     const gs = gatesOut.get(i) || [], os = icOut.get(i) || [];
-    const out = ({ inst, q }) => { const s = `${inst.name}_${pinPort(q)}`; inst.outs.set(q.n, s); return s; };
+    const out = ({ inst, q }) => { if (!inst.outs.has(q.n)) inst.outs.set(q.n, outName(inst, q)); return inst.outs.get(q.n); };
     // (a three-state output, a 74595's: its level while enabled, else the net's other drivers', else its default)
     const tri = os.filter(({ inst, q }) => threeStateOf(inst.d)?.outs.includes(pinPort(q)));
     // (a three-state buffer's, #4397: its level while all its enables are active, else the net's other drivers')
@@ -104,7 +123,7 @@ export function digitalTop(m, V, entityOf) {
       }
     }
     if (rest) return rest;
-    let e = lit(pullOf(i));
+    let e = linked.has(i) ? ref(linked.get(i)) : lit(pullOf(i));
     for (const c of (contacts.get(i) || []).slice().reverse()) e = V ? `${ref(c.from)} when ${c.cond} else ${e}` : `(${c.cond} ? ${ref(c.from)} : ${e})`;
     return e;
   };
@@ -115,7 +134,7 @@ export function digitalTop(m, V, entityOf) {
   }));
   // (a flip-flop's asynchronous control its circuit ties high, #3975: left out of its digital model, its generic false,
   // its port the constant; its supply's + or its net's default, nothing else driving it)
-  const high = (i) => (sources.has(i) ? sources.get(i) === lit('1') : i != null && !gatesOut.has(i) && !icOut.has(i) && !contacts.has(i) && pullOf(i) === '1');
+  const high = (i) => (sources.has(i) ? sources.get(i) === lit('1') : i != null && !gatesOut.has(i) && !icOut.has(i) && !contacts.has(i) && !linked.has(i) && pullOf(i) === '1');
   for (const inst of insts) inst.unused = new Set((inst.d.controls || []).filter((c) => high(netOf(inst.p.id, inst.d.pins.find((q) => pinPort(q) === c.port).n))).map((c) => c.port));
   const instIns = insts.map((inst) => icPorts(inst.d).filter((q) => q.dir === 'in').map((q) => [q.bit == null ? pinPort(q) : pinKey(q), inst.unused.has(pinPort(q)) ? lit('1') : ref(netOf(inst.p.id, q.n))]));
   const supply = (inst) => (inst.d.kind === 'model' ? [] : [[pinPort(inst.d.pins.find((q) => q.dir === 'vcc')), lit('1')], [pinPort(inst.d.pins.find((q) => q.dir === 'gnd')), lit('0')]]);
@@ -125,7 +144,7 @@ export function digitalTop(m, V, entityOf) {
   const sigs = [...name.values(), ...instOut];
   // (a module part's output bit no net reads, #6839: a signal of its own, a vector's bit never open)
   const spare = [];
-  const outOf = (inst, q) => inst.outs.get(q.n) ?? (q.bit == null ? (V ? 'open' : '') : spare[spare.push(`${inst.name}_${q.port}_${q.bit}`) - 1]);
+  const outOf = (inst, q) => inst.outs.get(q.n) ?? (q.bit == null ? (V ? 'open' : '') : spare[spare.push(outName(inst, q)) - 1]);
   const instLines = insts.map((inst, k) => {
     const map = joinBits([...instIns[k], ...inst.d.pins.filter((q) => q.dir === 'out' || q.dir === 'oc').map((q) => [q.bit == null ? pinPort(q) : pinKey(q), outOf(inst, q)]), ...supply(inst)], V ? 'vhdl' : 'verilog', inst.d.vectors);
     const gen = (inst.d.controls || []).map((c) => [c.generic, !inst.unused.has(c.port)]);
