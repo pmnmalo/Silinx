@@ -22,7 +22,7 @@ const NAME = { 'data-no-i18n': '' }, NAME_MONO = { class: 'mono', 'data-no-i18n'
 export function transitionTableView({ M, editable, commit, flash, redraw, btn }) {
   const tt = transitionTable(M());
   // (the conditions shown in the Settings' notation, #3915; edited as typed, #4888)
-  for (const r of tt.rows) { r.typed = r.stays ? '' : M().transitions.find((t) => t.id === r.transition)?.cond ?? ''; if (!r.stays) r.cond = showCondText(r.cond, getNotation()); }
+  for (const r of tt.rows) { r.typed = r.stays ? '' : M().transitions.find((t) => t.id === r.transition)?.cond ?? ''; if (!r.stays) r.cond = showCondText(r.cond, getNotation(), (n) => M().inputs.find((i) => i.name === n)?.width ?? 1); }
   const showCode = M().encoding !== 'enum';
   const csv = [tt.columns, ...tt.rows.map((r) => [r.state, r.code, r.cond, r.next, r.nextCode, r.outputs])];
   const edit = editable();

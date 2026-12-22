@@ -173,7 +173,9 @@ export function vhExpr(ast, ctx) {
       if (ast.op === '~') {
         if (a.t === 'lit') {
           if (a.w == null) { ctx.error('~ needs a sized literal (e.g. ~4\'b0011)'); return a; }
-          return { t: 'lit', v: (~a.v) & ((1n << BigInt(a.w)) - 1n), w: a.w };
+          // (inverted at the width of its context, as Verilog: b & ~4'd1 of 5 bits keeps b's bit 4, #9439)
+          const W = Math.max(a.w, saved || 0);
+          return { t: 'lit', v: (~a.v) & ((1n << BigInt(W)) - 1n), w: W };
         }
         // Verilog extends the 1-bit truth value to the context width before inverting it,
         // which a VHDL boolean cannot express
@@ -262,6 +264,11 @@ export function vhExpr(ast, ctx) {
         if (a.t === 'bool' || b.t === 'bool') { ctx.error(`'${op}' cannot be applied to a boolean`); return { t: 'uns', c: '0', w: 1 }; }
         if (a.t === 'lit' && b.t === 'lit') {
           const v = op === '+' ? a.v + b.v : a.v - b.v;
+          // (sized: at the width of its context, the carry out of it lost, as Verilog: 4'd9 + 4'd9 of 4 bits is 2, #9439)
+          if (a.w != null && b.w != null) {
+            const W = Math.max(a.w, b.w, saved || 0);
+            return { t: 'lit', v: v & ((1n << BigInt(W)) - 1n), w: W };
+          }
           if (v < 0n) ctx.error('negative constant result');
           return { t: 'lit', v: v < 0n ? 0n : v, w: null };
         }

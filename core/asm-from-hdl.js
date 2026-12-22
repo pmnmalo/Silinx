@@ -409,7 +409,7 @@ function makeTexts(A, lang, notation = null) {
       if (strictCond(negCond(p.ast)) === key) return { text: c, swap: true };
     }
     // (a condition of its own: in the notation asked for, #3915, its text form, #4417; none, the neutral text)
-    return { text: notation ? writeCond(ast, notation) : exprToString(ast), swap: false };
+    return { text: notation ? writeCond(ast, notation, W) : exprToString(ast), swap: false };
   };
   const actionMatches = (act, text) => {
     const p = parseAction(text);

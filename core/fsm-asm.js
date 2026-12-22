@@ -194,7 +194,7 @@ export function asmToFsm(asmModel, { previous = null, notation = null } = {}) {
   const W = (n) => m.inputs.find((i) => i.name === n)?.width ?? 1;
   // a condition the conversion writes (not one the previous diagram had): in the notation asked for (#3915), its text
   // form (no overbar: #4417)
-  const written = (text) => { const q = notation && !isOtherwise(text) ? parseCond(text) : null; return q && !q.error ? writeCond(q.ast, notation) : text; };
+  const written = (text) => { const q = notation && !isOtherwise(text) ? parseCond(text) : null; return q && !q.error ? writeCond(q.ast, notation, W) : text; };
   const asmStates = asm.nodes.filter((n) => n.type === 'state');
   // state ids: the previous diagram's, else the chart's
   const sid = new Map();
