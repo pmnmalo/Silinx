@@ -14,10 +14,12 @@
 // (web/js/<name>.js), or when they name a changed file. A changed data file (any file not JavaScript: the bit
 // database's JSON, a device description, an example, a fixture, #772) counts as a change of every source that
 // reads it, found from the code (a file or folder named from the source's own place: path.join(path.dirname(
-// fileURLToPath(import.meta.url)), '..', 'db') or path.join(import.meta.dirname, '..', 'db'), a constant holding one, new URL('../db/', import.meta.url)), and
-// of the modules that import one of those, at any depth. A changed module no test imports (#3544: about 60, the
+// fileURLToPath(import.meta.url)), '..', 'db') or path.join(import.meta.dirname, '..', 'db'), a constant holding one,
+// new URL('../db/', import.meta.url)), and of the modules that import one of those, at any depth. A changed module no test imports (#3544: about 60, the
 // translators', the HLS's, the simulator's parts) counts through its importers, up to the modules a test imports
-// (untestedReach). A changed module of the MCP server's tools (server/mcp-new-source.js) selects the MCP tests that call
+// (untestedReach). A changed module that a program of scripts/ reaches, at any depth, selects the tests that start that
+// program, whether it has tests of its own or not (scriptTests, #9732); not one that only bin/'s or server/'s programs
+// reach. A changed module of the MCP server's tools (server/mcp-new-source.js) selects the MCP tests that call
 // one of its tools by name (call('new_source', …): through server/mcp.js, no import of theirs, #5951), and the other unit
 // tests that call one through a helper (ok('set_process_properties', …), #8675); a module those tool modules import, at any
 // depth (core/device-change-apply.js), the same tests of their tools, at most MCP_TOOL_TESTS (#7918); a changed board or
@@ -60,7 +62,8 @@ export function imports(text) {
 
 /** The folders of the repository's JavaScript (sources()). */
 const SOURCE_DIRS = ['core', 'packages', 'server', 'web', 'scripts', 'test', 'bin', 'research'];
-// a source's own folder (import.meta.dirname too, #9732); path.join / path.resolve of it (or of a constant) and literal parts; new URL(…, import.meta.url)
+// a source's own folder (import.meta.dirname too, #9732); path.join / path.resolve of it (or of a constant) and literal
+// parts; new URL(…, import.meta.url)
 const HERE = String.raw`(?:import\.meta\.dirname\b|(?:path\.)?dirname\(\s*(?:fileURLToPath\(\s*import\.meta\.url\s*\)|new URL\(\s*import\.meta\.url\s*\)\.pathname)\s*\))`;
 const LIT = String.raw`'[^'\n]*'|"[^"\n]*"`;
 const JOIN = String.raw`\b(?:path\.)?(?:join|resolve)\(\s*(${HERE}|[A-Za-z_$][\w$]*)((?:\s*,\s*(?:${LIT}))*)`;
@@ -160,6 +163,25 @@ function untestedReach(files, deps, ch, isTest, inTests, reexports = () => false
     }
   }
   return [...out];
+}
+
+/** The unit tests that start a program of scripts/ (their own entry files, or their helpers') that reaches a changed module,
+ *  at any depth (#9732: scripts/circuit-example-benches.mjs, which test/mcp-circuit-example-bench.test.js runs, imports
+ *  core/circuit.js, whose own tests hid that one). Only scripts/: bin/silinx.js and the server's programs reach most of the
+ *  core, and would add 495 minutes of tests to 30 pull requests, scripts/ adds 8 (measured 2026-12-22). deps: each file's
+ *  imports resolved; starts: the entry files each names; ch: the changed modules. */
+function scriptTests(files, deps, starts, ch, isUnit, isHelper) {
+  const reaches = new Map();
+  const reached = p => {
+    if (!reaches.has(p)) {
+      const seen = new Set([p]);
+      for (const f of seen) for (const d of deps[f] || []) seen.add(d);
+      reaches.set(p, [...seen].some(f => ch.has(f)));
+    }
+    return reaches.get(p);
+  };
+  const programs = f => starts[f].filter(p => p.startsWith('scripts/') && files[p] != null);
+  return Object.keys(files).filter(t => isUnit(t) && [t, ...deps[t].filter(d => files[d] != null && isHelper(d))].some(f => programs(f).some(reached)));
 }
 
 /** The hubs (#4166): web/js's shared modules, each imported by 15 page scripts or more (2026-11-15: ui.js 123, dom.js
@@ -357,7 +379,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     : path.posix.normalize(path.posix.join(path.posix.dirname(from), spec)));
   // (a page script's absolute imports too, /core/… and /js/…, as the browser loads them, #2093)
   // (and the entry files it starts, a worker's or a child process's: their code runs as an import's, #6292)
-  const deps = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, [...[...imports(t), ...(f.startsWith('web/js/') ? pageImports(t) : [])].map(s => resolve(f, s)), ...entryFiles(f, t)]]));
+  const starts = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, entryFiles(f, t)]));
+  const deps = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, [...[...imports(t), ...(f.startsWith('web/js/') ? pageImports(t) : [])].map(s => resolve(f, s)), ...starts[f]]]));
   const isUnit = f => UNIT_TESTS.test(f);
   const isUi = f => /^test\/ui\/[^/]+\.test\.js$/.test(f);
   // (a helper at any depth of the tests' folders but the UI tests': test/schematic-corpus/lib.mjs, #2058)
@@ -398,6 +421,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     // (not a hub's, #4166: core/ is no hub)
     if (isUi(f) && (ch.has(f) || deps[f].some(d => ch.has(d) && !inTests(d) && !hub(d)))) ui.add(f);
   }
+  // the tests that start a program of scripts/ that reaches a changed module (#9732)
+  for (const t of scriptTests(files, deps, starts, ch, isUnit, isHelper)) unit.add(t);
   // a test that names a changed file it reads ('CLAUDE.md', '.github/workflows/ci.yml', 'ci.yml')
   const quoted = n => new RegExp(`['"\`/]${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`);
   // (a tool called by a test's helper: call('x', …), ok('x', …), no(…), fails(…), err(…), tool(…), #8675)
