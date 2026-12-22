@@ -67,7 +67,7 @@ export function textsOf(e, sample, consts = new Map()) {
 }
 
 /** An error or a job's line that says a tool is missing. */
-export const TOOL_MISSING = /\bnot installed\b|\bis not in this installation\b|\bcommand not found\b|\bnot found (?:on (?:PATH|this computer)|locally)|\bnot found: install\b|\bwas not found on this computer|\b(?:needs|through|uses) [\w-]+(?: [\w-]+){0,4},? on (?:the local server|this computer)|\bnot available \(\S+ mode\)|\bis not available in mode\b/;
+export const TOOL_MISSING = /\bnot installed\b|\bis not in this installation\b|\bcommand not found\b|\bnot found (?:on (?:PATH|this computer)|locally|with a local)|\bnot found: install\b|\bwas not found on this computer|\b(?:needs|through|uses) [\w-]+(?: [\w-]+){0,4},? on (?:the local server|this computer)|\bnot available \(\S+ mode\)|\bis not available in mode\b/;
 
 /** Every such message of the sources: [{ file, line, texts, reason }] (`reason`: a status's; else an error's or a line's). */
 export function toolMessages(sample) {

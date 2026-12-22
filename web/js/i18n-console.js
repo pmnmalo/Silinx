@@ -295,7 +295,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^test (\S+): ([\s\S]*)$/, (m, x, e) => `teste ${x}: ${t(e)}`],
   [/^(.+): the results of (\d+) student\(s\), one row per student\.$/, '$1: os resultados de $2 estudante(s), uma linha por estudante.'],
   // the labs' (web/js/lab-view.js)
-  [/^Hint: ([\s\S]+)$/, 'Sugestão: $1'],   // (the hint in the lab's language already)
+  [/^Hint: ([\s\S]+)$/, (m, h) => `Sugestão: ${t(h)}`],   // (the hint in the lab's language already)
   [/^Every step of the lab "(.+)" is done\.$/, 'Todos os passos do laboratório "$1" estão feitos.'],
   [/^Lab "(.+)" restarted: no step done\.$/, 'Laboratório "$1" recomeçado: nenhum passo feito.'],
   [/^Lab "(.+)" read again from (\S+): its steps as saved, the steps done kept\.$/, 'Laboratório "$1" lido de novo de $2: os seus passos como guardados, os passos feitos mantidos.'],
