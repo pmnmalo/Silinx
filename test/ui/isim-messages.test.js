@@ -80,3 +80,27 @@ uiTest('#9338 SSim: Run All ends at the test bench\'s last event, its line, curs
     assert.deepEqual(r, { lines: ['Simulation stopped: no more events scheduled (time 12.345 us)'], now: 12_345_000, cursor: 12_345_000 }, `run ${k + 1}`);
   }
 });
+
+uiTest('#9492 SSim: a clock stopped by its enable: Run All and Step end at 100 ns, not at its deleted edge\'s 105 ns', E, async (page) => {
+  await makeProject(env, { name: 'DeletedEdge', top: 'inv', simTop: 'tb', files: {
+    'xc3s250e/src/inv.vhd': 'library ieee;\nuse ieee.std_logic_1164.all;\nentity inv is port (a : in std_logic; y : out std_logic); end inv;\narchitecture rtl of inv is begin\n  y <= not a;\nend rtl;\n',
+    'xc3s250e/sim/tb.vhd': 'library ieee;\nuse ieee.std_logic_1164.all;\nentity tb is end tb;\narchitecture sim of tb is\n  signal clk, done, y : std_logic := \'0\';\nbegin\n  uut: entity work.inv port map (a => clk, y => y);\n  clk <= not clk after 5 ns when done = \'0\' else \'0\';\n  process begin\n    wait for 100 ns;\n    done <= \'1\';\n    wait;\n  end process;\nend sim;\n' },
+    roles: { 'xc3s250e/sim/tb.vhd': 'sim' } });
+  await page.openProject('DeletedEdge');
+  await page.eval(() => window.SilinxApp.runSimulation('tb'));
+  await page.waitFor(() => window.Silinx.active?.id === 'isim:tb' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 60000 });
+  const r = await page.eval(async () => {
+    const v = window.Silinx.active.view;
+    const said = () => [...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].map((d) => d.textContent).filter((t) => /stopped|Stepped|No more|WARNING|ERROR/i.test(t));
+    const clear = () => { v.restart(); document.querySelector('.doc:not([hidden]) .isim-clear').click(); };
+    clear();
+    await v.runAll();
+    const all = { lines: said(), now: v.now, cursor: v.state.cursor };
+    clear();
+    for (let k = 0; k < 21; k++) v.step();   // (the edges at 5 .. 100 ns: 20 steps, then none)
+    return { all, step: { last: said().slice(-2), now: v.now, cursor: v.state.cursor } };
+  });
+  assert.deepEqual(r, {
+    all: { lines: ['Simulation stopped: no more events scheduled (time 100 ns)'], now: 100_000, cursor: 100_000 },
+    step: { last: ['Stepped to 100 ns', 'No more events scheduled'], now: 100_000, cursor: 100_000 } });
+});
