@@ -264,7 +264,7 @@ function bindExpr0(E, e, expect, loc) {
         t = vecT(n, !!sn.signed);
       }
       let inner = bindExpr(E, e.expr, t || expect, loc);
-      if (sn && sn.kind === 'logic' && inner.k === 'str') inner = strAsLogic(inner, { t: vecT(1) });
+      if (sn && sn.kind === 'logic' && inner.t.kind === 'str') inner = strAsLogic(inner, { t: vecT(1) });
       // (std_logic_vector'(…) / bit_vector'(…) carry their type mark: overloads on the type, #72)
       if (sn && inner.t.kind === 'logic') { const { mark: _m, ...it } = inner.t; return fold({ k: 'conv', a: inner, ext: inner.t.s, t: { ...it, s: !!sn.signed, ...(sn.mark ? { mark: sn.mark } : {}) } }); }
       return inner;
@@ -531,8 +531,10 @@ function arraySliceNode(E, base, left, right, loc, dir) {
 }
 
 // A VHDL string literal of std_logic characters (kept as a string inside report / assert
-// messages) compared with a vector is a vector literal.
+// messages) compared with a vector is a vector literal; a concatenation of them, with vectors too, a vector (#9640).
 export function strAsLogic(n, other) {
+  const cat = n.k === 'strcat' && other.t.kind === 'logic' && n.parts.filter(p => p.k !== 'str' || p.value).map(p => strAsLogic(p, other));
+  if (cat && cat.length && cat.every(p => p.t.kind === 'logic')) return fold({ k: 'cat', parts: cat, t: vecT(cat.reduce((w, p) => w + p.t.w, 0)) });
   if (n.k !== 'str' || other.t.kind !== 'logic' || !/^[01uxzwlh-]+$/i.test(n.value)) return n;
   const val = V.weak(V.fromBits(mapBits(n.value)), weakBits(n.value));
   return { k: 'c', val, t: vecT(val.w) };

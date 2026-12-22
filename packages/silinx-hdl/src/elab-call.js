@@ -294,7 +294,7 @@ export function pickOverload(E, entry, rawArgs, loc) {
   }
   const fitsType = (n, pt, strict) => {
     const at = n.t;
-    if (n.k === 'str' && pt.kind === 'logic') return !pt.scalar && /^[01uxzwlh-]+$/i.test(n.value);
+    if (at.kind === 'str' && pt.kind === 'logic') return !pt.scalar && strAsLogic(n, { t: pt }) !== n;
     if (pt.kind !== at.kind) return false;
     switch (pt.kind) {
       case 'logic':
@@ -371,7 +371,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
     const n = strVec(E, bindExpr(E, a, aggregateParamType(entry, k, a), loc));
     // a std_logic string literal (kept as a string in report messages) for a vector parameter
     const pt = decl.params[k].type;
-    if (E.lang === 'vhdl' && n.k === 'str' && pt && (pt.kind === 'logic' || (pt.kind === 'named' && stdTypeName(pt.name)?.kind === 'logic'))) return strAsLogic(n, { t: { kind: 'logic' } });
+    if (E.lang === 'vhdl' && n.t.kind === 'str' && pt && (pt.kind === 'logic' || (pt.kind === 'named' && stdTypeName(pt.name)?.kind === 'logic'))) return strAsLogic(n, { t: { kind: 'logic' } });
     return textActual(E, n, a, pt, loc);
   });
   checkCallNesting(E, loc);
