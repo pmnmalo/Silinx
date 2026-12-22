@@ -17,7 +17,7 @@ import '../core/mcu-chips.js';
 test('#7899 the classes: each its name, its node kind and its sub-classes, none in two', () => {
   assert.deepEqual(Object.keys(DEVICE_CLASSES), ['fpga', 'mcu', 'codesign']);
   for (const [id, c] of Object.entries(DEVICE_CLASSES)) {
-    assert.deepEqual(Object.keys(c), ['name', 'node', 'langs', 'subs'], id);
+    assert.deepEqual(Object.keys(c), ['name', 'node', 'langs', ...(id === 'mcu' ? [] : ['sources', 'imports', 'views', 'text']), 'subs'], id);
     assert.ok(c.name && NODE_KINDS.includes(c.node), id);
     for (const s of Object.keys(c.subs)) assert.equal(classOf(s), id, s);
   }
@@ -53,8 +53,9 @@ test('#7899 a node\'s architecture and the tests that ask it; a node of no micro
 });
 
 test('#7899 the places are no classes: a node that is one takes its place\'s sources, whatever its kind', () => {
-  assert.deepEqual(PLACES, ['bench', 'library']);
-  for (const p of PLACES) {
+  assert.deepEqual(Object.keys(PLACES), ['bench', 'library']);
+  for (const [p, row] of Object.entries(PLACES)) {
+    assert.deepEqual(Object.keys(row).sort(), ['imports', 'sources', 'text', 'views'], p);
     assert.equal(classOf(p), null);
     assert.equal(deviceKind({ kind: 'circuit', [p]: true }), p);
     assert.ok(DEVICE_SOURCES[p].length);
@@ -71,8 +72,20 @@ test('#7899 the languages: a class\'s, an architecture\'s among them, its boards
     assert.deepEqual(b.langs, archLangs(b.arch), b.id);
     for (const l of b.langs) assert.ok(DEVICE_CLASSES.mcu.langs.includes(l), `${b.id}: ${l}`);
   }
-  assert.deepEqual(Object.keys(DEVICE_CLASSES.mcu.subs).filter(runsPython), ['rp2040', 'rp2350', 'esp32', 'nrf52']);
+  assert.deepEqual(Object.keys(DEVICE_CLASSES.mcu.subs).filter(runsPython), ['rp2040', 'esp32', 'rp2350', 'nrf52']);
   for (const none of ['zynq', 'artix7', 'nope', '__proto__', null, undefined]) { assert.equal(archLangs(none), undefined); assert.equal(runsPython(none), false); }
+});
+
+test('#7899 the sources: every architecture\'s row has its words, its sources and its files; the co-design device\'s are the FPGA\'s', () => {
+  for (const [a, row] of Object.entries(DEVICE_CLASSES.mcu.subs)) {
+    assert.ok(/^an? /.test(row.text) && row.sources.length && row.imports.length, a);
+    assert.equal(row.views, undefined, `${a}: its drawings show its program, no hardware view`);
+    assert.deepEqual(Object.keys(row).filter((k) => !['text', 'langs', 'sources', 'imports', 'exts'].includes(k)), [], a);
+    // (its languages' sources among them: a C program's, a Python's)
+    assert.equal(row.sources.includes('python'), runsPython(a), a);
+    assert.equal(row.sources.includes('c_source'), row.langs?.includes('c') ?? true, a);
+  }
+  for (const k of ['sources', 'imports', 'views', 'langs']) assert.deepEqual(DEVICE_CLASSES.codesign[k], DEVICE_CLASSES.fpga[k], k);
 });
 
 test('#7899 a PS UART is given to the boards with a processing system, asked of the board, not of its name', () => {
