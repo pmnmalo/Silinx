@@ -5,7 +5,7 @@
 import fsp from 'node:fs/promises';
 import * as P from './projects.js';
 import { toolError, projectText, elaborateView, systemFileArg, viewSourcesOf } from './mcp-util.js';
-import { readBenchModel, isSystemSource } from '../core/bench-doc.js';
+import { readBenchModel, isSystemSource, nodeArch } from '../core/bench-doc.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/bench-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
 import './esp32-spawn.js';   // (an ESP32's MicroPython in a Node Worker, #5495)
@@ -38,6 +38,9 @@ import { fpgaNotes } from '../core/fpga-note.js';
 import { watchValues } from '../core/bench-emu-watch.js';
 import { fpgaScopes, startFpgaScopes, fpgaScopeResults } from './mcp-bench-scope.js';
 import { engineOf } from '../core/bench-contract.js';
+import { withRealDevices, realText, realLagText } from '../core/bench-real.js';
+import { RealTimeClock } from '../core/bench-realtime.js';
+import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { SCOPE_PROPS, scopeSettingError, scopeValue } from '../core/circuit-scope.js';
 import { measureText } from '../core/scope.js';
 import { watchChoices, watchText } from '../core/emulator-view.js';
@@ -103,14 +106,16 @@ async function mapTexts(name) {
   return out;
 }
 
-export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, timing = {}, watch = {}, scopes = null, check = false } = {}) {
-  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system, engines, timing, check });   // (a Pico's program hooked to be paused, #6649)
+export async function simulateSystem(name, top, { ms, type = {}, ports = null, signal = null, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, timing = {}, watch = {}, scopes = null, check = false } = {}) {
+  const r = await systemRun(name, top, { ms, ports, signal, controls, debug: pause || debug.length > 0, models, as, system, engines, timing, check });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
-  const looks = watchedSignals(sys, r.designs, watch);   // (each FPGA's Watch, #8051 phase 3d)
-  // (each FPGA's oscilloscope, #5383: try_it's `scopes` on an FPGA's id, the project's channels and settings under them)
-  const fs = fpgaScopes(sys, r.designs, scopes, await P.readProject(name));
-  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks, scopes: fs.rest, fpgaScopes: fs.fpga, fpgaIds: fs.ids }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
+  try {
+    const looks = watchedSignals(sys, r.designs, watch);   // (each FPGA's Watch, #8051 phase 3d)
+    // (each FPGA's oscilloscope, #5383: try_it's `scopes` on an FPGA's id, the project's channels and settings under them)
+    const fs = fpgaScopes(sys, r.designs, scopes, await P.readProject(name));
+    return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks, scopes: fs.rest, fpgaScopes: fs.fpga, fpgaIds: fs.ids });
+  } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495; a real board's port closed, #9248)
 }
 
 // each FPGA of the System `sys` that runs through its Check Syntax (its hierarchy's errors, as the interface's Try it,
@@ -134,7 +139,7 @@ async function checkFpgas(name, sys, run) {
  * the page's Try it divides them), `check` each FPGA that runs through its Check Syntax first (#8051 phase 4: Try it's, as
  * the interface's), its errors the tool's.
  */
-export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null, engines = {}, timing = {}, check = false } = {}) {
+export async function systemRun(name, top, { ms, ports: serial = null, signal = null, controls = null, debug = false, models: chosen = null, as = null, system = null, engines = {}, timing = {}, check = false } = {}) {
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
@@ -156,12 +161,15 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const pinned = withNodePins(r.system, await constraintsTexts(name, r.system, await P.fileTree(name)));
   const cut = runningSystem(pinned.system, ids, { circuits: await circuitsOf(name, r.system, texts) });
   if (cut.error) throw toolError(`top: ${cut.error}`);
+  cut.system = withRealDevices(cut.system, set?.real);   // (its real boards, #9248)
+  // (a project from outside does not open a serial port of this computer until the user trusts it, as Program)
+  if (cut.system.nodes.some(n => n.real) && !isTrusted(pj)) throw toolError(untrustedMessage(name, 'a real board on the bench', pj));
   // (its name: try_it's, `as`; Try it's with controls, Emulate gone, #8051 phase 5; else Simulate Bench's, Simulate Node's)
   const run = as ?? (controls ? `Try it: ${only != null ? ids.join(', ') : 'bench'}` : runName('Simulate', ids));
   if (check) await checkFpgas(name, cut.system, run);
   const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${run}: ${w}`);
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
-  const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, cut.system, ids);
+  const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, { ...cut.system, nodes: cut.system.nodes.filter(n => !n.real) }, ids);
   if (first.error) throw toolError(`${[...first.lines, ''].join('\n')}${run}: ${first.error}`);
   said.unshift(...first.lines);
   const sys = { ...cut.system, nodes: cut.system.nodes.map(n => (first.firmware[n.id] && !n.firmware ? { ...n, firmware: first.firmware[n.id] } : n)) };
@@ -209,10 +217,27 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
     },
   };
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
+  const stray = Object.keys(serial ?? {}).find(id => !sys.nodes.some(n => n.id === id && n.real));
+  if (stray) throw toolError(`ports: '${stray}' is not a real device of the run (set_process_properties' simulation: { real })`);
+  if (setsControls(stimulus) && sys.nodes.some(n => n.real)) throw toolError(`${set.stimulus}: it sets a board's controls, in a run with real boards (${sys.nodes.filter(n => n.real).map(n => n.id).join(', ')}): not together yet`);
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
-  const ready = emu ? emu.ready : await prepareSystem(sys, { ...how, record: true });   // (its FPGA nodes' every output, #6651)
+  // (the real boards' wall clock: a cancelled call, or a port that never opened, ends the run)
+  const clock = new RealTimeClock();
+  signal?.addEventListener('abort', () => clock.stop(toolError('cancelled')), { once: true });
+  const ready = emu ? emu.ready : await prepareSystem(sys, { ...how, record: true, clock, real: b => realBoard(name, sys, b, { port: serial?.[b.id], said, run, clock, signal }) });   // (its FPGA nodes' every output, #6651)
   said.push(...(emu?.notes ?? []).map(n => `WARNING: ${run}: ${n}`));
   return { file: at, sys, ready, emu, stimulus, set, ms, said, ids, run, designs };
+}
+
+// a real board of the run (#9248): its serial port given (simulate's `ports`), or matched by its USB id as Program's, opened; said
+async function realBoard(name, sys, b, { port, said, run, clock, signal }) {
+  if (signal?.aborted) throw new Error('cancelled');
+  const { serialPortOf, serialChannel } = await import('./serial-monitor.js');
+  const at = await serialPortOf({ project: name, node: b.id, port, baud: b.baud, frame: b.frame });
+  const channel = await serialChannel({ port: at.port, link: at.link, boot: nodeArch(sys.nodes.find(n => n.id === b.id)) === 'avr',
+    failed: e => clock.stop(toolError(`${run}: ${b.id}: ${e.message}`)) });
+  said.push(`${run}: ${realText(b, at.port)}.`);
+  return channel;
 }
 
 // try_it's `watch` ({ id: [name] }, #8051 phase 3d) against the run's FPGAs' designs: { id: [{ name, w, sig }] } (sig:
@@ -285,7 +310,8 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
     return [id, Object.fromEntries(l.map((x, k) => [x.name, watchText(v[k], x.w)]))];
   }));
   const scoped = fpgaScopeResults(ready.sim, fsc, ready.sim.now);
-  const rep = systemReport(ready);
+  const rep = systemReport(ready), lag = realLagText(ready.sim.nodes);
+  if (lag) said.push(`${run}: ${lag}.`);
   // (a Try it's run its own name: Try it: fpga, #7785)
   if (/^Try it/.test(run)) rep.lines[0] = rep.lines[0].replace(/^Simulate Bench:/, `${run}:`);
   const vcd = `build/${sys.name}.vcd`;

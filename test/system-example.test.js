@@ -351,7 +351,7 @@ test('#5581 Simulate Bench with the MCP server: the Simulation Properties (the F
   const no = async (simulation, text) => { const x = await call('set_process_properties', { project: 'us', simulation }); assert.deepEqual([x.isError, x.text], [true, `set_process_properties: ${text}`]); };
   await no({ ms: 0 }, 'simulation: its run\'s time: more than 0 and at most 10000 ms (10 s)');
   await no({ stimulus: 'none.stim.json' }, 'simulation: none.stim.json: no such file in the project');
-  await no({ time: 5 }, 'simulation: { nodes, ms, stimulus, breakpoints, triggers }');
+  await no({ time: 5 }, 'simulation: { nodes, ms, stimulus, breakpoints, triggers, real }');
   await no({ nodes: [] }, 'simulation: no node of uart_avr is chosen to run');   // (as the dialog refuses no device ticked, #8617)
   // (every node, its default time, no stimulus: the setting left out)
   await ok('set_process_properties', { project: 'us', simulation: { nodes: null, ms: 100, stimulus: '' } });

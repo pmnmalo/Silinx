@@ -58,6 +58,57 @@ export async function serialSession({ port, link = {}, send = [], sendAfterMs = 
   return { text: bytesText(bytes), bytes, sent, cli };
 }
 
+// (an Arduino restarts when its port opens: its bootloader's time before its program runs, ms)
+const BOOT_MS = 2000;
+// (the time the monitor has to say that it cannot open the port, ms)
+const OPEN_MS = 1000;
+
+/**
+ * The serial port `port` open for a bench's run (#9248: core/bench-real.js's channel, its device a real board): { write(bytes),
+ * close(), join(engine) }. What the board sends before join() is given to the engine then; the monitor's end (unplugged) is
+ * engine.end(why). `boot`: waited for its program to start (an Arduino's). Throws when the port cannot be opened; when the
+ * monitor says so later (slow to start), nothing heard from the board yet, failed(error) instead.
+ */
+export async function serialChannel({ port, link = {}, boot = false, bootMs = BOOT_MS, failed = null } = {}) {
+  const config = monitorConfig(link);
+  const cli = arduinoCliPath(await loadConfig());
+  if (!cli) throw new Error('a real board\'s serial port needs arduino-cli on the local server (its monitor opens the port; install it from arduino.cc)');
+  const child = spawn(cli, ['monitor', '-p', port, '-c', config, '--quiet'], { stdio: ['pipe', 'pipe', 'pipe'] });
+  let engine = null, early = [], over = null, closed = false, heard = false, open = false;
+  const err = [];
+  child.stdout.on('data', d => { heard = true; if (engine) engine.receive(new Uint8Array(d)); else early.push(new Uint8Array(d)); });
+  child.stderr.on('data', d => err.push(String(d)));
+  child.stdin.on('error', () => { /* (the monitor gone: said by its exit) */ });
+  const ended = new Promise(r => {
+    const end = why => {
+      over ??= why;
+      if (!closed) engine?.end(over);
+      if (open && !closed && !heard) failed?.(new Error(`arduino-cli monitor on ${port}: ${over}`));
+      r();
+    };
+    child.on('error', e => end(e.message));
+    // (once its output is read: its error's text)
+    child.on('close', code => end(err.join('').trim().split('\n').filter(Boolean).slice(-2).join(' ').slice(0, 300) || `its serial monitor ended (exit code ${code})`));
+  });
+  const channel = {
+    write: bytes => { if (over === null && !closed) child.stdin.write(Buffer.from(bytes)); },
+    join(e) { engine = e; for (const b of early.splice(0)) e.receive(b); if (over !== null) e.end(over); },
+    async close() {
+      if (closed) return;
+      closed = true;
+      child.stdin.end();
+      child.kill('SIGTERM');
+      let limit;
+      await Promise.race([ended, new Promise(r => { limit = setTimeout(r, 1000); })]);
+      clearTimeout(limit);
+    },
+  };
+  await Promise.race([ended, new Promise(r => setTimeout(r, boot ? bootMs : OPEN_MS))]);
+  if (over !== null) throw new Error(`arduino-cli monitor on ${port}: ${over}`);
+  open = true;
+  return channel;
+}
+
 // The port of the node `n`'s USB-UART, a USB device of its own (`ids`, #9395: the Explorer 16/32's MCP2221A, not the PKOB4 it is
 // programmed through): the one connected; several, or one that another node could have as well, told apart by nothing: refused
 function usbUartPort(n, ids, model, devices) {

@@ -55,11 +55,22 @@ export class RealTimeClock {
     this.maxMs = 0;
     this.sayAt = maxLagMs; // (the loss from which it is said, then said again: once doubled)
     this.log = [];
+    this.ended = null;     // (why the run ends now: stop's)
+    this.wake = null;
   }
 
   /** How far the bench is behind the wall clock: { nowMs (at the last time reached), lostMs (in all, not caught up),
    *  maxMs (the most behind, before what is over maxLagMs was lost) }. */
   get lag() { return { nowMs: this.nowMs, lostMs: this.lostMs, maxMs: this.maxMs }; }
+
+  /** The bench's run ended now with the error `e` (cancelled, a port that never opened, #9248): its next wait throws it. */
+  stop(e) { this.ended ??= e; this.wake?.(); }
+
+  // a wait of `ms`, over at once when the run is ended
+  async waitFor(ms) {
+    if (!this.ended) await Promise.race([this.wait(ms), new Promise(ok => { this.wake = ok; })]);
+    if (this.ended) throw this.ended;
+  }
 
   /** The run stopped (a breakpoint, Pause): the time from now to the next reach() is not counted. */
   hold() { this.base = null; }
@@ -70,8 +81,8 @@ export class RealTimeClock {
     if (this.base === null) { this.base = w - this.at / PS_PER_MS; this.turn = w; }
     let behind = w - this.base - t / PS_PER_MS;
     if (-behind > AHEAD_MS) {
-      await this.wait(-behind);
-    } else if (w - this.turn >= TURN_MS) await this.wait(0);
+      await this.waitFor(-behind);
+    } else if (w - this.turn >= TURN_MS || this.ended) await this.waitFor(0);
     else { this.settle(t, behind); return; }
     const from = w;
     w = this.turn = this.wall();

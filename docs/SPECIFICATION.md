@@ -207,10 +207,10 @@ wire's ends against its cable's kind (`endsProblem`); the MCP's `check_drawing` 
 #5498's 3.3 V / 5 V check reads.
 
 **Alone or together.** A device alone is one device on its bench: a lone FPGA is one already (#5437). A device can be
-replaced by a stimulus, its test bench, through the same contract. Hardware in the loop (a real board in a simulated
-bench) comes later (#9248), on the real-time boundary below; for now the simulation is behavioural.
+replaced by a stimulus, its test bench, through the same contract. A device can be its real
+board too, in a bench that is simulated (Hardware in the loop, below, #9248), on the real-time boundary below.
 
-**The real-time boundary** (#5501, `core/bench-realtime.js`; no device of the bench uses it yet). A device whose engine is
+**The real-time boundary** (#5501, `core/bench-realtime.js`; a real board's, #9248). A device whose engine is
 outside the simulation, a real board on a serial port or a QEMU on the local server, is joined by its UART:
 
 - **The bench is paced to the wall clock** while one is on it (`RealTimeClock`, one for the bench): it waits when it is
@@ -4077,14 +4077,36 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
 connected or not; with none connected, several, or two Explorers on the bench and one USB-UART, it is refused, said: the
 port is given.
 
-**Hardware in the loop** (planned, not built): each device either simulated or real.
+**Hardware in the loop** (#9248, `core/bench-real.js`): each device of a Simulate run is either simulated or real, its
+choice in the Simulation Properties (`system.simulate.real`, the ids; set by the MCP's `set_process_properties`,
+`simulation: { real }`; the interface has no control for it yet).
+
+- **What can be real**: a microcontroller or an FPGA board on the bench by one UART cable, 7 or 8 data bits. A cable of
+  another kind (GPIO, SPI, I²C) or a second UART refuses the run, said. Its pins that a circuit wires are left out, a
+  warning: `uno: a real board, only its serial port is on the bench: its D13 in the circuit is left out`.
+- **Its program is the board's own**: nothing of the device is compiled, built nor programmed for the run.
+- **Its port** is opened last, the simulated devices ready, at its cable's baud and frame; an Arduino, which restarts when
+  its port opens, is given 2 s to start. What it sends before the run starts reaches the bench at time 0. A port that
+  does not open is the run's error, said late too (nothing heard from the board yet); a board gone after that is an
+  error in the console, the bench going on. The port is closed however the run ends, a cancelled call's at once.
+- **A project not trusted** (imported, made by an assistant) opens no port: its run with a real device is refused until
+  the user trusts it, as programming a board is.
+- **The bench runs in real time**, on the real-time boundary above: the console says the board and its port at the start,
+  and how far behind the bench was (`the bench was at most 12 ms behind real time`).
+- **The local server** opens the port by arduino-cli's monitor, the board matched by its USB id as Program's, or its port
+  given (`simulate`'s `ports`: an FPGA board's USB-UART adapter). A stimulus that sets a board's controls is refused with
+  a real board in the run.
+- Only a Simulate run has real devices: Try it has none. Not checked on real hardware yet.
+
+What it is for, and what is planned:
+
 
 - **A real microcontroller and a simulated FPGA.** The board's USB serial port is joined to the simulated FPGA
   device's UART. The real firmware then talks to the student's HDL before it is synthesized.
-- **A real FPGA and a simulated microcontroller.** This goes through the FPGA board's USB-UART where it has one. Or
+- **A real FPGA and a simulated microcontroller.** This goes through the FPGA board's USB-UART where it has one. Later,
   it goes through a pin bridge over JTAG: a generated BSCAN core, as the logic analyzer's, reading and writing a
   Pmod's pins. The bridge is slow (kHz), fine for slow GPIO only.
-- **All devices real, with probes.** The FPGA's logic analyzer captures the pins the microcontroller is wired to,
+- **All devices real, with probes** (planned). The FPGA's logic analyzer captures the pins the microcontroller is wired to,
   named after the cable and decoded.
 
 ## Example benches for a course
@@ -4235,7 +4257,7 @@ Later:
 |---|---|
 | `try_it` | runs the bench, pressing, setting and reading each device (its `controls`); a device named by its label, as the bench shows it, or by its part's id on the bench (`F1`, #9166) |
 
-A tool that sets a device simulated or real waits for hardware in the loop (planned, not built).
+`set_process_properties` sets a device simulated or real (`simulation: { real }`, #9248).
 
 The existing `program_board` and `capture` serve the FPGA devices.
 
@@ -4278,7 +4300,7 @@ What is done is marked so; the rest is still to do.
    - Web Serial (done, #5448);
    - programming the AVR (done, #5448);
    - the real board's terminal (done, #5449);
-   - hardware in the loop over UART (not built);
+   - hardware in the loop over UART (the local server's done, #9248; the interface's not built);
    - the logic analyzer on the cables;
    - Implement Bench and Program All: every device at once (done, #5200, #5489).
 4. **RP2040, then ESP32, in MicroPython** (the Pico first: exact and in every browser):
@@ -4384,7 +4406,7 @@ tab, hidden until it is mature (#7391, `core/teaching-tab.js`), is hidden in eve
   licence (Pedro, 2026-11-24).
 - Analog is behavioural first; SPICE by ngspice (#5386) on the local server, a drawing's Try it option (`try_it`'s
   `ngspice: true`), Silinx's own solver the default.
-- Hardware in the loop in real time comes later (not built); for now the simulation is behavioural.
+- Hardware in the loop runs in real time, over UART (#9248); without it the simulation is behavioural.
 - OS-based devices are real boards or QEMU only.
 - One Try it, no Emulate (#8051, the maintainer, 2026-12-10): every Try it of an FPGA runs on one engine, the bench's
   scheduler, its FPGA devices with a lone board's peripherals, checks and settings (above, Emulation); the event-driven

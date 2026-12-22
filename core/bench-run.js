@@ -28,6 +28,7 @@ import { regAccesses, accessText } from './regmap-decode.js';
 import { normalizeCircuit } from './circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { partDef } from './circuit-parts.js';
+import { openReal } from './bench-real.js';
 import { readRegmap } from './regmap.js';
 import { isNodePart } from './bench-doc.js';
 import { pyVariables } from './micropython-vars.js';
@@ -78,7 +79,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   }
   // (a Zynq node's PS–PL register map, its psMap: its registers between its PS and its module, #4689)
   const psMaps = {};
-  for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.ps && x.psMap)) {
+  for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.ps && x.psMap && !x.real)) {
     let r;
     try { r = readRegmap(await firmware(n.psMap)); } catch (e) { return { error: `${n.id}: its PS–PL register map ${n.psMap} cannot be read: ${e.message}` }; }
     if (r.error) return { error: `${n.id}: its PS–PL register map ${n.psMap}: ${r.error}` };
@@ -117,7 +118,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     try { designs[f.id] = { ...await rtl(f.module, f.id), generics: gen }; } catch (e) { return { error: `${f.id}: its module ${f.module} does not elaborate: ${e.message}` }; }
     f.engine = 'event';
   }
-  for (const n of sys.nodes.filter(x => x.kind === 'mcu')) {
+  for (const n of sys.nodes.filter(x => x.kind === 'mcu' && !x.real)) {   // (a real board's is on it, #9248)
     try { fw[n.id] = { name: n.firmware, data: await firmware(n.firmware) }; } catch (e) { return { error: `${n.id}: its firmware ${n.firmware} cannot be read: ${e.message}` }; }
     // (an assembly program's variables, its source's data labels: a Simulate run's waves, #6558)
     // (and its lines' addresses, its breakpoints on them, #6565: core/bench-breaks.js)
@@ -154,7 +155,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
 /** The run built from its inputs (systemInputs'), where it runs (a Web Worker, the MCP server): { plan, sim, terminals,
  *  wires }, or { error }. `record`: a Simulate run's, its FPGA nodes' every output watched for its waves (#6651:
  *  recordedPins), not only those its links read. */
-export function systemFromInputs(sys, { system = null, plan, netlists, firmware, regmaps = {}, designs = {} }, { record = false } = {}) {
+export function systemFromInputs(sys, { system = null, plan, netlists, firmware, regmaps = {}, designs = {} }, { record = false, real = {}, clock = null } = {}) {
   sys = system ?? sys;   // (the System run: its benches' cables among its links, #6328)
   const fpga = {};
   for (const f of plan.fpga) {
@@ -171,7 +172,7 @@ export function systemFromInputs(sys, { system = null, plan, netlists, firmware,
   }
   // (a Simulate run's MicroPython programs' variables watched, #7070: a Pico's hooked for it, core/bench-sim-rp2040.js)
   if (record && firmware) firmware = Object.fromEntries(Object.entries(firmware).map(([id, f]) => [id, f?.vars?.length && /\.py$/i.test(String(f.name ?? '')) ? { ...f, watch: true } : f]));
-  try { return { plan, regmaps, ...buildSystem(sys, plan, { fpga, firmware }) }; } catch (e) { return { error: e.message }; }
+  try { return { plan, regmaps, ...buildSystem(sys, plan, { fpga, firmware, real, clock }) }; } catch (e) { return { error: e.message }; }
 }
 
 // an event-driven node's every output bit but its clock ('led[3]'), as recordedPins' (#6651)
@@ -188,12 +189,19 @@ export const loadEngines = async (sys, opts) => { await loadInterfaces(); return
 export function disposeSystem(run) { for (const n of run?.sim?.nodes?.values() ?? []) n.dispose?.(); }
 
 /** The System ready to run here: systemInputs, then systemFromInputs (`opts.record`: a Simulate run's, its FPGA nodes'
- *  every output watched, #6651). */
+ *  every output watched, #6651; `opts.real(board)`: a real board's channel, opened, core/bench-real.js, #9248). */
 export async function prepareSystem(sys, opts) {
   const inputs = await systemInputs(sys, opts);
   if (inputs.error) return inputs;
   try { await loadEngines(inputs.system); } catch (e) { return { error: e.message }; }
-  return systemFromInputs(inputs.system, inputs, { record: !!opts?.record });
+  const o = { record: !!opts?.record, clock: opts?.clock ?? null };
+  if (!inputs.plan.real.length) return systemFromInputs(inputs.system, inputs, o);
+  // (its real boards' ports, #9248: opened last, the bench ready for what they send)
+  let real;
+  try { real = await openReal(inputs.plan.real, opts.real); } catch (e) { return { error: e.message }; }
+  const run = systemFromInputs(inputs.system, inputs, { ...o, real });
+  if (run.error) for (const c of Object.values(real)) c.close();
+  return run;
 }
 
 /** A terminal's caption: its id and its UART's baud and frame (`u`: its interface); an MQTT broker's; a Pico's REPL

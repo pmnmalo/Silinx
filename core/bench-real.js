@@ -1,0 +1,58 @@
+// Silinx - a real board as a device of a simulated bench (#9248, docs/SPECIFICATION.md "Hardware in the loop"): a device the
+// Simulation Properties set to real (`real`, core/bench-alone.js) is not simulated: its board, on a serial port, stands in
+// for it, its UART cable carrying the board's bytes to and from the simulated devices, the bench paced to the wall clock
+// (core/bench-realtime.js). A device of the run marked `real: true` is its kind's (core/bench-kinds.js 'real').
+//
+//   const sys = withRealDevices(cut.system, settings.real);           // marked
+//   prepareSystem(sys, { …, real: async ({ id, baud, frame }) => channel });   // each one's channel, opened
+//
+// A channel: core/bench-realtime.js's ({ write(bytes), close() }), and join(engine), called with its device's engine once
+// the bench is built: engine.receive(bytes) what the board sends (what it sent before too), engine.end(why) when it is gone.
+//
+// Isomorphic ES module, no DOM.
+import { linkEnd } from './bench-doc.js';
+import { engineOf } from './bench-contract.js';
+import { serialOptions } from './serial-line.js';
+
+/** The System `sys` with its devices `ids` marked real (those it runs). */
+export const withRealDevices = (sys, ids = []) => (ids.length ? { ...sys, nodes: sys.nodes.map(n => (ids.includes(n.id) ? { ...n, real: true } : n)) } : sys);
+
+/** The real device `n` of `sys` (its cables among its links) in the run's plan: { id, link, baud, frame }, or { error }: a
+ *  real board is reached by one UART cable, at a serial port's baud and frame. */
+export function realPlan(sys, n) {
+  const mine = sys.links.filter(l => [l.a, l.b].some(e => linkEnd(e)?.node === n.id));
+  const other = mine.filter(l => l.kind !== 'uart');
+  if (other.length) return { error: `${n.id}: a real board is on the bench by a UART cable alone: its cable${other.length > 1 ? 's' : ''} ${other.map(l => l.id).join(', ')} cannot reach it` };
+  if (mine.length !== 1) return { error: `${n.id}: a real board needs one UART cable, its serial port's: it has ${mine.length || 'none'}` };
+  const [l] = mine, e = [l.a, l.b].map(linkEnd).find(x => x.node === n.id), f = n.interfaces.find(x => x.name === e.iface);
+  const link = { baud: f?.baud ?? 9600, frame: f?.frame ?? '8N1' };
+  try { serialOptions(link); } catch (x) { return { error: `${n.id}: ${x.message}` }; }
+  return { id: n.id, link: l.id, ...link };
+}
+
+/** The real boards `list` (the plan's) opened by open(board), one after another: { id: channel }. One that does not open:
+ *  the others closed, its error thrown. */
+export async function openReal(list, open) {
+  const out = {};
+  for (const r of list) {
+    try {
+      if (!open) throw new Error('its real board is not connected');
+      out[r.id] = await open(r);
+    } catch (e) {
+      for (const c of Object.values(out)) await c.close();
+      throw new Error(`${r.id}: ${e.message}`);
+    }
+  }
+  return out;
+}
+
+/** A real device as the console says it, `at` its port's name: said once its port is open. */
+export const realText = (r, at) => `${r.id} is the real board on ${at} (${r.baud} baud, ${r.frame}): the bench runs in real time`;
+
+/** How the bench of `nodes` (a run's, Map(id → node)) kept up with the wall clock, as the console says it; null: no real
+ *  board in it. */
+export function realLagText(nodes) {
+  const lag = [...nodes.values()].map(n => engineOf(n)?.lag).find(Boolean);
+  if (!lag) return null;
+  return `the bench was at most ${Math.round(lag.maxMs)} ms behind real time${lag.lostMs >= 1 ? `, ${Math.round(lag.lostMs)} ms of it not caught up` : ''}`;
+}

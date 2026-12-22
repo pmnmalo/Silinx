@@ -152,3 +152,13 @@ test('its contract: its ports at their level, its notes, its state refused; its 
   assert.throws(() => new ExternalNode({ channel: { write() {} } }), { message: 'an external device needs the bench\'s real-time clock' });
   await new RealTimeClock().wait(0);   // (the default clock's turn of the event loop)
 });
+
+test('#9248 the clock stopped: a wait under way over at once, the run ended with the reason; the next one too', async () => {
+  const clock = new RealTimeClock({ now: () => 0, wait: () => new Promise(() => {}) }), why = new Error('cancelled');
+  const { sim } = bench({ w: { clock } });
+  const run = sim.runAsync(50 * MS);
+  setImmediate(() => clock.stop(why));
+  await assert.rejects(run, why);
+  clock.stop(new Error('later'));
+  await assert.rejects(clock.reach(60 * MS), why);
+});
