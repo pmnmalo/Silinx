@@ -7,6 +7,7 @@ designs through the toolchain:
 
     npm run test:hls                       # every design, compared with expected.json
     npm run test:hls -- --filter pointer
+    npm run test:hls -- --shard 1/4        # the first of four parts, for runs in parallel
     npm run test:hls -- --update           # record the results as the expectations, and the table below
 
 Not part of `npm test` (it needs the network once).

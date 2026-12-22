@@ -7,6 +7,10 @@ import { cosimulate } from '../../core/c-cosim.js';
 
 export const STAGES = ['csim', 'synth', 'cosim'];
 
+/** The designs of a run: those whose name has `filter`, and of them the i-th of n parts (every n-th from the i-th). */
+export const designsOf = (designs, { filter = '', shard = { i: 1, n: 1 } } = {}) =>
+  designs.filter((d) => !filter || d.name.includes(filter)).filter((d, k) => k % shard.n === shard.i - 1);
+
 /** The unit of a design: { unit: '#include "…"' lines, headers: { path: text } } from its files' texts. */
 export function unitOf(design, texts) {
   const srcs = [...design.files, ...design.tb].filter((f) => /\.(c|cc|cpp)$/.test(f));
