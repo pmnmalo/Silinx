@@ -275,13 +275,16 @@ read that user's files has the server too.
   (`test/workflows.test.js`); the repository's Actions settings are to allow only GitHub's (the maintainer's). A value given to a workflow run
   by hand is never written into its script: it reaches it through an environment variable, quoted, checked against what
   it may be (usability.yml's test files, language, seed and steps), and a JSON made of it is made by `jq` (#6927).
+- `external-reports.yml` (#9616) is the one workflow on `pull_request_target`: it runs for a fork's pull request without
+  the maintainer's approval, with a token that writes issues and pull requests. It checks out and runs nothing, uses no
+  action, and only the number reaches its script (`test/external-reports.test.js`).
 - What Silinx downloads at its first use rather than ships (Arduino's avr-gcc, the open families' nextpnr, the RP2040's
   firmware, MicroPython's) is pinned by its hash, checked before it is kept in the configuration folder, and checked
   against that pin again by each process's first use (#6922): a kept file changed is downloaded again.
 - The self-hosted runner with Xilinx ISE (the maintainer's machine) runs only `ise.yml` and `quality.yml`,
   scheduled or started by hand, on `main`, with a read-only token and no credentials kept; never a pull
   request's code. Every workflow's jobs are checked for it in `test/workflows.test.js` and `test/ise-runner.test.js`; a pull request from
-  a fork waits for the maintainer's approval before any of its workflows runs. Its jobs run as a user of their
+  a fork waits for the maintainer's approval before any workflow runs its code. Its jobs run as a user of their
   own, but that user reaches Docker Desktop's socket (`scripts/ise-runner/install.sh --docker-acl`), and Docker
   Desktop runs as the maintainer: that socket is the runner's real boundary. Code run in those jobs (a dependency of
   `main`'s lockfile, a parser led astray by a design of the corpus) could start a container of its own that mounts

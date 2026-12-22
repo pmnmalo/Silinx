@@ -1,0 +1,53 @@
+name: External reports
+# What somebody outside the project opens gets the label external and is assigned to the repository's owner, whom
+# GitHub then notifies (#9616). From outside: neither the owner nor a bot; the sessions work with the owner's account.
+# A comment does the same on an issue or a pull request (issue_comment is both's) not assigned to the owner yet; on
+# an assigned one the owner is a participant, notified of every reply. The assignment is the workflow's token's: one
+# made by the owner notifies nobody.
+#
+# pull_request_target: this file is main's, its token writes, for a fork's pull request too. So nothing of the pull
+# request is checked out or run, and nothing of the event's text reaches the shell: its number only, through env.
+on:
+  issues:
+    types: [opened, reopened]
+  pull_request_target:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+  # by hand, to try the notification: unassigned first, or the assignment would change nothing
+  workflow_dispatch:
+    inputs:
+      number:
+        description: The issue's or pull request's number (unassigned, then labelled and assigned)
+        required: true
+        type: string
+permissions:
+  issues: write
+  pull-requests: write
+jobs:
+  assign:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' &&
+      github.event.issue.user.login != github.repository_owner && github.event.issue.user.type != 'Bot') ||
+      (github.event_name == 'pull_request_target' &&
+      github.event.pull_request.user.login != github.repository_owner && github.event.pull_request.user.type != 'Bot') ||
+      (github.event_name == 'issue_comment' &&
+      github.event.comment.user.login != github.repository_owner && github.event.comment.user.type != 'Bot' &&
+      !contains(github.event.issue.assignees.*.login, github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # the assignment first: it is what notifies. GitHub ignores an assignee it does not accept, so the answer is read
+      - run: |
+          case "$NUMBER" in ''|0*|*[!0-9]*) echo "Not an issue's number."; exit 1;; esac
+          issue="repos/$GITHUB_REPOSITORY/issues/$NUMBER"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            gh api -X DELETE "$issue/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
+          fi
+          assigned=$(gh api "$issue/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq '.assignees[].login')
+          gh api "$issue/labels" -f 'labels[]=external' --silent
+          echo "$assigned" | grep -qixF "$GITHUB_REPOSITORY_OWNER" || { echo "Not assigned."; exit 1; }
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.number || github.event.issue.number || github.event.pull_request.number }}
