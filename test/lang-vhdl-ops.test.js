@@ -304,3 +304,44 @@ test('a string compared with a literal of std_logic characters is compared as te
   assert.deepEqual(cases.map(([x], i) => `${x}: ${got[i]}`), cases.map(([x, v]) => `${x}: ${v}`));
   assert.deepEqual(got.slice(cases.length), ['TRUE TRUE X1', 'TRUE FALSE X1', 'FALSE TRUE ZZ']);
 });
+
+// A report's and an assert's message keeps its literals of std_logic characters as text ("v = " & "10"): beside a vector,
+// or for one, a concatenation of them is a vector there too, as a single literal is (#9640). The expected values are IEEE
+// 1076's and numeric_std's, the same in an `if`, a report's message and an assert's; beside a string they stay text.
+test('concatenated literals in a report or an assert: a vector beside a vector, text beside a string (#9640)', () => {
+  const cases = [
+    ['v = "1" & "0"', true], ['"1" & "0" = v', true], ['v /= "1" & "0"', false], ['v = "1" & \'0\'', true], ['v = \'1\' & "0"', true],
+    ['v = ("1" & "0")', true], ['v = "0" & "1"', false], ['v = "1" & "0" & "0"', false], ['v = "10" & ""', true], ['v = "" & "10"', true],
+    ['v = "1" & "X"', false], ['x = "X" & "Z"', true], ['v < "1" & "1"', true], ['u = "1" & "0"', true], ['b = "1" & "0"', true],
+    ['v = v(1 downto 1) & "0"', true], ['"1" & v(0 downto 0) = v', true], ['w = v & "0" & "1"', true],
+    // (the logic and the arithmetic operators, a qualified expression, a function's vector argument)
+    ['(v and ("1" & "1")) = v', true], ['(v xor ("0" & "1")) = "11"', true], ['u + ("0" & "1") = 3', true],
+    ['to_integer(unsigned\'("1" & "0")) = 2', true], ['std_match(v, "1" & "-")', true], ['is_10("1" & "0")', true], ['is_10(a => "1" & "1")', false],
+    ['is_10("1" & v(0 downto 0))', true],
+    // (an overloaded one: the vector's, the other's parameter an integer)
+    ['over("1" & "0")', true], ['over(2)', false],
+    // (a string is compared as text)
+    ['s = "1" & "0"', true], ['"1" & "0" = s', true], ['s = "X" & "0"', false], ['s & "1" = "1" & "01"', true], ['s = c & "0"', true],
+    ['s = "010" & ""', false], ['same("1" & "0", s)', true],
+  ];
+  const got = outW(`library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+    entity tb is end; architecture t of tb is
+      signal v : std_logic_vector(1 downto 0) := "10"; signal x : std_logic_vector(1 downto 0) := "XZ";
+      signal u : unsigned(1 downto 0) := "10"; signal b : bit_vector(1 downto 0) := "10"; signal w : std_logic_vector(3 downto 0) := "1001";
+      constant s : string := "10"; constant c : character := '1';
+      function is_10(a : std_logic_vector) return boolean is begin return a = "10"; end function;
+      function over(a : std_logic_vector) return boolean is begin return a = "10"; end function;
+      function over(a : integer) return boolean is begin return false; end function;
+      function same(a, b : string) return boolean is begin return a = b; end function;
+    begin process begin
+      wait for 1 ns;
+      ${cases.map(([e]) => `if ${e} then report "true"; else report "false"; end if;
+      report boolean'image(${e});
+      assert false report "assert " & boolean'image(${e}) severity note;`).join('\n      ')}
+      report "v = " & "1" & "0"; report "1" & "0"; report '1' & "0"; report c & "0"; report to_string(v) & "1"; report "HL" & "-";
+      report "01" & integer'image(5);
+      wait;
+    end process; end;`).map((x) => x.toLowerCase());
+  assert.deepEqual(cases.map(([e], i) => [e, ...got.slice(3 * i, 3 * i + 3)]), cases.map(([e, r]) => [e, `${r}`, `${r}`, `assert ${r}`]));
+  assert.deepEqual(got.slice(3 * cases.length), ['v = 10', '10', '10', '10', '101', 'hl-', '015']);
+});
