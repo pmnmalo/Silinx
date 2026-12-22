@@ -3171,6 +3171,12 @@ clock of the Cortex-A9 (1.5 ns at 666.7 MHz). The PS is as Silinx's ps7_init set
 
 Any other address stops the run, and the address is said.
 
+An engine that runs the compiled program instruction by instruction is being made (#4690): its core is
+`packages/silinx-cortexa` (MIT), which nothing uses yet. It has the A32 instructions of ARMv7-A but the floating-point and
+NEON ones, the modes, the exceptions and the interrupts. An instruction it does not have, or a use the architecture calls
+UNPREDICTABLE, stops the run, named with its address. It takes one clock per instruction, assumed, and it models no
+cache, no MMU (an unaligned access is an alignment fault) and no Thumb state.
+
 In **Simulate and Try it** (#4689, part 5b; `core/bench-sim-zynq.js`), a Zynq FPGA device with a PS program has its PS
 as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/bench-build.js`). The interpreter cannot stop
 between two steps and go on later, so the program runs in a Worker of its own (`core/zynq-ps-engine.js`; the page's

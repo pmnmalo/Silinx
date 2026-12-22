@@ -145,6 +145,7 @@ packages/silinx-hdl/   the HDL front end: VHDL and Verilog parsers, elaborator, 
 packages/silinx-fpga/  the Silinx toolchain: Yosys, nextpnr's pack, place and route, timing, bitstream (docs/TOOLCHAIN.md)
 packages/silinx-pic24/ the PIC24's emulator (MIT, on npm)
 packages/silinx-cortexm/ the Cortex-M emulator, the STM32 boards' (MIT, not on npm yet, #6647)
+packages/silinx-cortexa/ the Cortex-A9 emulator (MIT; for a Zynq's PS programs, not used yet, #4690)
 packages/silinx-msp430/ the MSP430's emulator (MIT; the TI LaunchPads', #6648)
 packages/silinx-riscv/ the RISC-V emulator (MIT; for the ESP32-C3's programs in C, no board uses it yet, #9232)
 packages/silinx-avr-gcc/ avr-gcc in WebAssembly, an Arduino sketch's build (@silinx/avr-gcc on npm)

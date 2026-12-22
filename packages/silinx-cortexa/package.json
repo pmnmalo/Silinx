@@ -1,0 +1,22 @@
+{
+  "name": "silinx-cortexa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Cortex-A9 emulator in JavaScript: the A32 instructions of ARMv7-A, the modes, the exceptions and the interrupts a bare-metal program uses, with no dependency",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pmnmalo/Silinx.git",
+    "directory": "packages/silinx-cortexa"
+  },
+  "license": "MIT",
+  "author": "Pedro Maló"
+}

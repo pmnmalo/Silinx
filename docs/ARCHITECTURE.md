@@ -36,6 +36,7 @@ WebAssembly tools into the single file; `scripts/pwa.mjs` adds the site's servic
  The toolchain    packages/silinx-fpga   synthesis to bitstream (TOOLCHAIN.md)
  The emulator     packages/silinx-pic24  the PIC24's emulator, Silinx's own (MIT, #5480)
  The emulator     packages/silinx-cortexm  the Cortex-M3/M4's emulator, Silinx's own (MIT, #6647)
+ The emulator     packages/silinx-cortexa  the Cortex-A9's emulator, Silinx's own (MIT, #4690; no board uses it yet)
  The emulator     packages/silinx-msp430  the MSP430's emulator, Silinx's own (MIT, #6648; no board uses it yet)
  The emulator     packages/silinx-riscv  the RISC-V emulator, Silinx's own (MIT, #9232; no board uses it yet)
  The compiler     packages/silinx-avr-gcc  avr-gcc in WebAssembly, an Arduino sketch's build (#5934)
