@@ -1,7 +1,6 @@
 // UI (#9231, phase 3): a Raspberry Pi Pico's C program run on the bench: a new project's device in C, its row's Try it builds
 // its firmware first (clang in the page's worker) and runs its bench in the bench's worker, its LED on GP25 blinking;
-// its main.c's editor has no Try it button (one
-// function is not tried alone yet); a Pico W's MQTT refusal and a byte lost in a full FIFO said in Portuguese. No warnings
+// a Pico W's MQTT refusal and a byte lost in a full FIFO said in Portuguese. No warnings
 // but the emulation's rate's, where the machine is loaded. The bootrom from the tests' shared folder (SILINX_RP2040_CACHE).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,10 +27,6 @@ uiTest('#9231 a Pico in C: its Try it builds its firmware and runs it on the ben
   await env.server.api('PUT', '/api/projects/PicoRun', { ...pj, fileTree: undefined, board: 'pico', constraints: null, top: '', devices: made.project.devices });
   await page.openProject('PicoRun');
   await page.leftTab('design');
-  // its main.c: no Try it button
-  await page.eval(async () => { const { app } = await import('/js/app.js'); await app.openFile('pico/main.c'); });
-  await page.waitFor(() => /gpio_put/.test(document.querySelector('.doc:not([hidden]) .cm-content')?.textContent ?? ''), [], { what: 'its main.c' });
-  assert.equal(await page.eval(() => !!document.querySelector('.doc:not([hidden]) .try-routine-btn')), false);
   await page.treeRow('#hier', 'pico');
   await runRowItem(page, '#hier', 'pico', 'Try it');
   await page.waitFor(led, [1], { what: 'its LED on', timeout: 180000 });

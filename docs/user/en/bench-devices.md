@@ -258,7 +258,9 @@ In an Arduino's sketch (.ino, .c, .cpp), **Try it** offers the file's functions 
 are numbers: char, int, long, their unsigned forms, bool, byte, float): type its arguments (`200, 100`) and **Call**. The
 sketch is built with a caller in place of its `setup()` and `loop()` (they are not run) and the function called after the
 Arduino core's start: its result, the global variables and the pins it changed, its cycles. A PIC24's C (.c) the same way,
-built by XC16 on the local server (a trusted project's), or in the page in the browser edition.
+built by XC16 on the local server (a trusted project's), or in the page in the browser edition. An STM32's and a Raspberry
+Pi Pico's C (.c) the same way, built by clang; one that does not return is stopped after 5 000 000 cycles, 40 ms of a
+Pico's time.
 
 In a Pico's, an ESP32's or a micro:bit's MicroPython (.py), **Try it** offers the file's functions (its `def`s), their arguments typed as
 in Python (`3, [1, 2], "abc"`; a parameter's default shown in the box's hint). The file runs on its board alone, as

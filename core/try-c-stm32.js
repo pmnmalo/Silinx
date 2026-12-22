@@ -7,7 +7,8 @@
 // STM32 (silinx-cortexm, core/bench-sim-stm32.js) to the function's entry, then to its return (LR's return address):
 // its result (AAPCS, soft float: r0, r1:r0 for a double), the global variables it changed (by their C names, the ELF's
 // objects in the SRAM), the board's pins it changed, its cycles from its entry to its return. The code editor's Try it
-// (web/js/try-routine-ui.js) and the MCP's try_it say the same lines (core/try-c.js cLines). Isomorphic module.
+// (web/js/try-routine-ui.js) and the MCP's try_it say the same lines (core/try-c.js cLines). A Raspberry Pi Pico's C
+// function's (#9231, core/try-c-rp2040.js) is built (buildArmTry) and read (tryArmFunction) here too. Isomorphic module.
 import { cFunctions, cLines, TYPES } from './try-c.js';
 import { mcuBoard } from './bench-doc.js';
 import { elfSymbols } from './elf-dwarf.js';
@@ -41,9 +42,13 @@ export function stm32Harness(f, args) {
  * the caller `harness` in place of its main(): `run(tool, args, tree)` clang's or ld.lld's step (stm32ClangBuild's
  * runner). { ok, elf, log (its ERROR and WARNING lines) } or { ok: false, log }.
  */
-export async function buildStm32Try(node, { part, sources }, read, run, harness) {
+export const buildStm32Try = (node, { part, sources }, read, run, harness) =>
+  buildArmTry(node, all => stm32Program(part, all, { dir: node.id, name: node.id }), sources, read, run, harness);
+
+/** As buildStm32Try, of the program `program(sources)` makes (stm32Program's, rp2040Program's) with the caller's file. */
+export async function buildArmTry(node, program, sources, read, run, harness) {
   const h = `${node.id}/${TRY_STM32_HARNESS}`;
-  const prog = stm32Program(part, [...sources.filter(f => f !== h), h], { dir: node.id, name: node.id });
+  const prog = program([...sources.filter(f => f !== h), h]);
   if (prog.error) return { ok: false, log: `ERROR: ${prog.error}` };
   const texts = Object.fromEntries(await Promise.all(prog.sources.filter(f => f !== h).map(async f => [f, await read(f)])));
   texts[h] = harness;
@@ -79,6 +84,11 @@ export function stm32Globals(elf, sram) {
 export async function tryStm32Function({ build, board, files, file, fn, args = [], maxCycles = TRY_STM32_CYCLES }) {
   const b = mcuBoard(board);
   if (!isStm32Board(board)) return { error: `an STM32's C function is tried on an STM32's node (not ${board})` };
+  return tryArmFunction({ build, files, file, fn, args, call: (elf, entry) => callIn(elf, b, entry, maxCycles) });
+}
+
+/** As tryStm32Function, the program run by `call(elf, entry)` (callIn's result). */
+export async function tryArmFunction({ build, files, file, fn, args, call }) {
   const fns = cFunctions(files[file] ?? '', file), f = fns.find(x => x.name === fn);
   if (!f) return { error: `no function '${fn}' of scalar parameters in ${file} (its functions: ${fns.map(x => x.name).join(', ') || 'none'})` };
   if (args.length !== f.params.length) return { error: `${fn} takes ${f.params.length} argument(s) (${f.params.map(p => `${p.type} ${p.name}`).join(', ') || 'none'}), not ${args.length}` };
@@ -86,7 +96,7 @@ export async function tryStm32Function({ build, board, files, file, fn, args = [
   if (!r.ok) return { error: `its program does not build: ${r.log.trim().split('\n').filter(l => /error/i.test(l)).slice(0, 2).join(' ') || r.log.trim().split('\n').slice(-2).join(' ')}` };
   const sym = elfSymbols(r.elf).find(s => s.type === 2 && s.name === fn);
   if (!sym) return { error: `${fn}: not in its program (inlined or left out by the linker)` };
-  const run = await callIn(r.elf, b, (sym.value & ~1) >>> 0, maxCycles);
+  const run = await call(r.elf, (sym.value & ~1) >>> 0);
   if (run.error) return run;
   const { r01, ...out } = run, result = run.returned ? resultOf(f.ret, r01) : null;
   const warnings = String(r.log ?? '').split('\n').filter(l => /^WARNING:/.test(l));
