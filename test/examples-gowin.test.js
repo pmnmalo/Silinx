@@ -31,8 +31,6 @@ test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 // nextpnr's warnings of each example (seed 1): "Failed to route net … using dedicated routing."
 const DEDICATED_9K = { 'gates-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 8, 'pong-fpga': 17, 'stopwatch-fpga': 0, 'clock-fpga': 4, 'vga-fpga': 0, 'isqrt-fpga': 1, 'uart-fpga': 0, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 1 };
 const FALLBACK = /^WARNING:Place - Failed to route net '[^']+' from \S+ to \S+ using dedicated routing\.$/;
-// (micro80 on the Tang Primer 20K had the hold checks of its block ROM's port B, nextpnr's issue #1803, #9541, until its
-// netlist of #9952: test/gowin-hold.test.js checks that warning)
 
 test('the examples\' ports on the Tang Nano 9K and the Tang Primer 20K: every one with a pin', () => {
   assert.deepEqual(TARGETS.map(t => t.board), ['tangnano9k', 'tangprimer20k']);

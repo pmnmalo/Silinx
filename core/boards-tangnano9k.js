@@ -208,8 +208,7 @@ export const TANGPRIMER20K_BOARDS = [
 // writes them as GPIO, as LiteX's ready_as_gpio and done_as_gpio, open-flow-steps.js) and its two keys, the BL616's UART. The
 // examples' LEDs, switches, buttons and display on the Dock's headers (a breadboard, as the Tang Primer 20K's Pmods): the LEDs on
 // J4, the switches on J5, the buttons on J6's pins 1..4, the display on J6's pins 7..10 and J3's 1..8 (none of them a configuration
-// pin: J3's 13, 14 are the I2C's); vga's VGA on J6 and J3 (tangprimer25k-vga); none verified on a board. Not micro80: nextpnr's
-// hold violations on its ROM's block SRAM, as on the Tang Nano 20K (#6847). Its .fs from gowin_pack (Silinx's port, the GW5A-25A, #6864).
+// pin: J3's 13, 14 are the I2C's); vga's VGA on J6 and J3 (tangprimer25k-vga); none verified on a board. Its .fs from gowin_pack (Silinx's port, the GW5A-25A, #6864).
 const PRIMER25K_SOURCE = 'LiteX\'s sipeed_tang_primer_25k.py and its TangPrimer25KDock (litex-boards), Sipeed\'s TangPrimer-25K-example constraint files';
 const PRIMER25K_URL = 'https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/sipeed_tang_primer_25k.py';
 // the Dock's Pmods J4, J5, J6, each its 8 signal pins (pins 1..4, then 7..10), and its header J3's pins 1..10

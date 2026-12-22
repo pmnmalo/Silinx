@@ -18,7 +18,7 @@ const { readPins } = await import('../web/js/constraints-format.js');
 // (a board once: the Arty A7's two variants one board, #6635)
 const TARGETS = [...XC7_TARGETS, ...ECP5_TARGETS, ...GOWIN_TARGETS, ...GATEMATE_TARGETS];
 const BOARDS = [...new Set(TARGETS.map((t) => t.board))];
-// (the examples a board takes: the Tang Nano 20K's all but vga and micro80, #6641)
+// (the examples a board takes: the Tang Nano 20K's all but vga, #6641)
 const takes = (board, name) => TARGETS.some((t) => t.board === board && (!t.examples || t.examples.includes(name)));
 // the ports with no pin on the board, as the wizard warns them (exampleUcf's unmatched, the wiring's unmapped): the ULX3S's
 // four switches (sw<4..7> of isqrt and micro80); the OrangeCrab's (#6639: led<2..7>, btn<2..3>, sw<4..7>, the UART); none elsewhere
