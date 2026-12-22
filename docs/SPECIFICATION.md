@@ -3117,8 +3117,10 @@ startup code, linker script and options, its messages the console's lines as gcc
   the interrupts off, the stack, the `.bss` zeroed, `main` called) and linker script (the OCM's low 192 KB,
   0x00000000–0x0002FFFF, where the boot ROM leaves it after a reset; its 16 KB stack at the top), unless `ps/` has its own
   `startup.S` (or `crt0.S`) or a `.ld`.
-- The options: `-mcpu=cortex-a9 -marm -mfloat-abi=soft -O2 -g -Wall -ffreestanding -nostartfiles --specs=nosys.specs`
-  (no floating-point unit: the startup does not turn the VFP on; newlib's stubs, no operating system).
+- The options: `-mcpu=cortex-a9 -marm -mfloat-abi=soft -mno-unaligned-access -O2 -g -Wall -ffreestanding -nostartfiles
+  --specs=nosys.specs` (no floating-point unit: the startup does not turn the VFP on; no unaligned access for a packed
+  structure's fields: with the MMU off, as the startup leaves it, the architecture allows none; newlib's stubs, no operating
+  system).
 - Its ELF is checked: an ARM executable, its segments and its entry in the OCM. Loading it over JTAG and the PS's UART in
   the console are below.
 - Its errors and warnings are the job's ERROR and WARNING lines, by the project's file and line; the OCM overflowed is said

@@ -71,7 +71,7 @@ test('#4687 the refusals: a board with no PS, no C in ps/, two linker scripts', 
 
 test('#4687 the command: the Cortex-A9\'s options, Silinx\'s linker script and startup, or the user\'s', () => {
   const prog = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/lib/fifo.c']);
-  const flags = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding', '-nostartfiles', '--specs=nosys.specs'];
+  const flags = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-mno-unaligned-access', '-O2', '-g', '-Wall', '-ffreestanding', '-nostartfiles', '--specs=nosys.specs'];
   assert.deepEqual(psCommand({ gcc: '/opt/arm/bin/arm-none-eabi-gcc', prog, units: ['src/lib/fifo.c', 'src/main.c'] }), ['/opt/arm/bin/arm-none-eabi-gcc',
     [...flags, '-T', 'silinx/ps.ld', 'silinx/startup.S', 'src/lib/fifo.c', 'src/main.c', '-o', 'out/zybo.elf', '-Wl,-Map=out/zybo.map']]);
   const own = psProgram(board, ['arty_z7/ps/main.c', 'arty_z7/ps/crt0.S', 'arty_z7/ps/ld/my.ld']);
@@ -82,7 +82,7 @@ test('#4687 the image\'s build script (the ISE machine\'s arm-none-eabi-gcc): th
   const prog = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/my lib.c']);
   assert.deepEqual(psScript({ prog, units: ['src/main.c', 'src/my lib.c'] }).split('\n'), ['#!/bin/bash', '# Silinx: a Zynq\'s PS program made by arm-none-eabi-gcc (#4687)',
     'command -v arm-none-eabi-gcc >/dev/null || { echo "ERROR: no arm-none-eabi-gcc in this image" >&2; exit 127; }', 'mkdir -p out',
-    "arm-none-eabi-gcc -mcpu=cortex-a9 -marm -mfloat-abi=soft -O2 -g -Wall -ffreestanding -nostartfiles --specs=nosys.specs -T silinx/ps.ld silinx/startup.S src/main.c 'src/my lib.c' -o out/zybo.elf -Wl,-Map=out/zybo.map", '']);
+    "arm-none-eabi-gcc -mcpu=cortex-a9 -marm -mfloat-abi=soft -mno-unaligned-access -O2 -g -Wall -ffreestanding -nostartfiles --specs=nosys.specs -T silinx/ps.ld silinx/startup.S src/main.c 'src/my lib.c' -o out/zybo.elf -Wl,-Map=out/zybo.map", '']);
   assert.deepEqual([psFileOf('/work/src/main.c', '/w/p/build', prog), psFileOf('/work/silinx/startup.S', null, prog)], ['zybo/ps/main.c', 'Silinx\'s startup.S']);
   assert.deepEqual([ARM_GCC_IMAGE, PINNED.map((p) => [p.kind, p.current])], ['silinx/arm-none-eabi:12.2', [['reported', 'silinx/arm-none-eabi:12.2']]]);
 });
