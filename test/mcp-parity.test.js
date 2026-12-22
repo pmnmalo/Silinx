@@ -71,3 +71,8 @@ test('#8960 CLAUDE.md names every exception of core/mcp-parity.js, as the guide 
   assert.match(rules, /`core\/mcp-parity\.js` \(`EXCEPTIONS`\) and listed in `docs\/user\/en\/ai-mcp\.md`/);
   assert.doesNotMatch(rules, /Only what is the view alone stays out/);
 });
+
+test('#9447 the MCP documentation names every tool of the server', () => {
+  const doc = fs.readFileSync(new URL('../docs/user/en/ai-mcp.md', import.meta.url), 'utf8');
+  assert.deepEqual(TOOLS.map(t => t.name).filter(n => !doc.includes(`\`${n}\``)), []);
+});

@@ -79,6 +79,9 @@ The MachXO2's and MachXO3's place and route runs on nextpnr-machxo2 and the Proj
 The Lattice Nexus's (CrossLink-NX, Certus-NX, #9212) place and route runs on nextpnr-nexus and Project Oxide's prjoxide
 and database (YoWASP's @yowasp/nextpnr-nexus, ISC): Silinx does not ship it, it downloads it from npm's registry on its
 first use.
+The looks and the functions of the KiCad catalogue's parts are derived from SparkFun Electronics' KiCad libraries
+(CC-BY-4.0, https://github.com/sparkfun/SparkFun-KiCad-Libraries; what was changed is said in THIRD-PARTY-NOTICES.md);
+the footprints themselves are not shipped.
 The HLS's exact reference scheduler (only to measure the HLS, scripts/hls-ilp-compare.mjs) solves its programs with
 HiGHS (MIT) through its WebAssembly build, the npm package highs (MIT): a development dependency, not shipped.
 Their licence texts are in THIRD-PARTY-NOTICES.md.
