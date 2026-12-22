@@ -330,6 +330,7 @@ is sequential. A local, `static` or global array of more than 64 elements, and a
 module, is a memory inside it with the same port, written so that ISE and Yosys make it a block RAM: its
 initial values its contents (a `const` array, or one never written, is a ROM); a `static` or global one keeps its
 values between calls; one initialized with `{ … }` and written must be `static` (or initialized with a loop).
+A smaller array, in registers, starts at each call with its `{ … }`, 0 in the elements not given (#9389).
 Each access takes a state: a statement reading a memory has a state per read (its address driven), then its own
 (the values read in registers); a write is a statement of its own (`a[i] = v;`, `a[i] += v;`, `a[i]++;`), with no
 other side effect in it; the index of a memory has no side effect; a memory is accessed in the top function only
