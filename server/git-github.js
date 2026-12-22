@@ -15,6 +15,8 @@ import { githubClient, textOf, GitHubError } from '../core/github-api.js';
 import { restGit } from '../core/git-rest.js';
 import { markUntrusted, markMadeByMcp } from '../core/trust.js';
 import { parseDescription } from '../core/project-json.js';
+import { folderKey } from './trust-store.js';
+import { defaultWorkspace } from './workspace-folder.js';
 
 export { GitHubError as GitError };
 // the tests' GitHub (test/fake-github.mjs): its fetch; never set by the server or the MCP
@@ -40,19 +42,36 @@ const render = json => `${JSON.stringify(json, null, 2)}\n`;
 const exists = name => fs.existsSync(path.join(P.projectDir(name), P.PROJECT_FILE));
 
 // what a project was at its last commit or pull: one file per project, one folder per workspace (the same project name in
-// two workspaces is two projects); a project's name only (P.projectDir's message for any other), and the check after it
+// two workspaces is two projects), named from where the workspace really is, so that a link to it is the same one (#9546);
+// a project's name only (P.projectDir's message for any other), and the check after it
 // says so where CodeQL's js/path-injection sees it, as projectDir's (#4866)
-export const metaFile = async name => {
+export const metaFile = async name => fileIn(name, folderKey(P.workspaceDir()));
+async function fileIn(name, folder) {
   P.projectDir(name);
   const { configDir } = await import('./toolchain.js');
-  const ws = crypto.createHash('sha256').update(path.resolve(P.workspaceDir())).digest('hex').slice(0, 16);
+  const ws = crypto.createHash('sha256').update(folder).digest('hex').slice(0, 16);
   const dir = path.resolve(configDir(), 'github-git', ws), file = path.resolve(dir, `${name}.json`);
   if (!file.startsWith(dir + path.sep)) throw new P.HttpError(400, `invalid project name '${name}'`);
   return file;
-};
+}
+// the project's record, one kept under a name of before (the workspace's folder as it was given, or the default folder
+// when it is a link to this workspace) moved to its name of now; of several, the last written (#9546)
+async function recordFile(name) {
+  const file = await metaFile(name), here = folderKey(P.workspaceDir());
+  const given = [P.workspaceDir(), defaultWorkspace()].map(w => path.resolve(w)).filter(w => w !== here && folderKey(w) === here);
+  const time = f => fsp.stat(f).then(s => s.mtimeMs, () => null);
+  for (const folder of new Set(given)) {
+    const old = await fileIn(name, folder), [now, was] = await Promise.all([time(file), time(old)]);
+    if (was === null) continue;
+    if (now !== null && now >= was) { await fsp.rm(old, { force: true }); continue; }
+    await fsp.mkdir(path.dirname(file), { recursive: true });
+    await fsp.rename(old, file).catch(e => { if (e.code !== 'ENOENT') throw e; });   // (moved by another call meanwhile)
+  }
+  return file;
+}
 /** A project renamed (#4641): its record follows it (none: nothing done). */
 export async function moveGithubMeta(from, to) {
-  const [a, b] = [await metaFile(from), await metaFile(to)];
+  const [a, b] = [await recordFile(from), await recordFile(to)];
   if (!fs.existsSync(a)) return;
   // (through another name: a change of case alone is the same file on a case-insensitive file system)
   await fsp.rename(a, `${a}.renaming`);
@@ -97,9 +116,9 @@ function backend({ madeBy = null } = {}) {
     regenerate: async (name, rel) => (await import('./drawing-sync.js')).syncDrawing(P, name, rel),
   };
   const meta = {
-    get: async name => { try { return JSON.parse(await fsp.readFile(await metaFile(name), 'utf8')); } catch { return null; } },
+    get: async name => { try { return JSON.parse(await fsp.readFile(await recordFile(name), 'utf8')); } catch { return null; } },
     set: async (name, m) => {
-      const f = await metaFile(name);
+      const f = await recordFile(name);
       if (!m) { await fsp.rm(f, { force: true }); return; }
       await fsp.mkdir(path.dirname(f), { recursive: true });
       await fsp.writeFile(f, JSON.stringify(m));

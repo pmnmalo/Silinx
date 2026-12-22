@@ -22,6 +22,7 @@ after(async () => { await fsp.rm(tmp, { recursive: true, force: true }); });
 const P = await import('../server/projects.js');
 const { renameProjectChecked } = await import('../server/project-rename.js');
 const { createJob } = await import('../server/jobs.js');
+const { folderKey } = await import('../server/trust-store.js');
 
 const rejects = (p, status, message) => assert.rejects(p, e => { assert.equal(e.message, message); if (status) assert.equal(e.status, status); return true; });
 const tree = dir => {
@@ -169,7 +170,7 @@ test('the server\'s checks (the route\'s, the MCP\'s): a process running refused
   await P.createProject({ name: 'm1' });
   await moveGithubMeta('m1', 'm0');   // (none: nothing done)
   const crypto = await import('node:crypto');
-  const ws = crypto.createHash('sha256').update(path.resolve(P.workspaceDir())).digest('hex').slice(0, 16);
+  const ws = crypto.createHash('sha256').update(folderKey(P.workspaceDir())).digest('hex').slice(0, 16);
   fs.mkdirSync(path.join(cfg, ws), { recursive: true });
   fs.writeFileSync(path.join(cfg, ws, 'm1.json'), '{"repo":"a/b"}');
   await renameProjectChecked('m1', 'm2');
@@ -179,7 +180,7 @@ test('the server\'s checks (the route\'s, the MCP\'s): a process running refused
 test('#4866 GitHub\'s record of a project: a project\'s name only, its file in its workspace\'s folder; any other name refused, no file moved', async () => {
   const { moveGithubMeta, metaFile } = await import('../server/git-github.js');
   const crypto = await import('node:crypto');
-  const ws = crypto.createHash('sha256').update(path.resolve(P.workspaceDir())).digest('hex').slice(0, 16);
+  const ws = crypto.createHash('sha256').update(folderKey(P.workspaceDir())).digest('hex').slice(0, 16);
   const dir = path.join(process.env.SILINX_CONFIG_DIR, 'github-git', ws);
   assert.equal(await metaFile('r1'), path.join(path.resolve(dir), 'r1.json'));
   fs.mkdirSync(dir, { recursive: true });
