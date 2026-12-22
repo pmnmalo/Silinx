@@ -16,6 +16,7 @@ import { syncDrawings, drawingObjects, DRAWING_OBJECTS_MAX } from './collab-mode
 import { updateRoots } from './collab-roots.js';
 import { sharedPath, editablePath } from './collab-shared-paths.js';
 import { withoutSerials } from './usb-id.js';
+import { textSpans } from './text-spans.js';
 
 export { sharedPath, editablePath } from './collab-shared-paths.js';
 
@@ -52,32 +53,34 @@ export function gateEdit(path, text) {
   return f.text;
 }
 
-/** An editor's change of an existing file's text (an error for a file an editor may not change, or too large): what
- *  is deleted in one update, what is inserted in parts of `part` characters at most, each an update of its own, so
- *  that each frame stays as small as a follower's must (core/collab-room.js; a pair of surrogates never split). */
+const SPANS_MAX = 100;
+/** An editor's change of an existing file's text (an error for a file an editor may not change, or too large): each part
+ *  of it that differs (core/text-spans.js) replaced on its own (#9374: what lies between two of them left, where others
+ *  may be typing), in updates of `part` characters inserted at most, so that each frame stays as small as a follower's
+ *  must (core/collab-room.js; a pair of surrogates never split). */
 export function editFile(doc, path, text, { part = 8192 } = {}) {
   const yt = doc.getMap('files').get(path);
   if (!editablePath(path) || !(yt instanceof Y.Text)) throw new Error(`${path}: not a text file of the project that an editor can change`);
   if (typeof text !== 'string' || text.length > FILE_MAX) throw new Error(`${path}: too large to share (${FILE_MAX >> 20} MB at most)`);
   const old = yt.toString();
   if (old === text) return false;
-  let a = 0;
-  const n = Math.min(old.length, text.length);
-  while (a < n && old.charCodeAt(a) === text.charCodeAt(a)) a++;
-  let b = 0;
-  while (b < n - a && old.charCodeAt(old.length - 1 - b) === text.charCodeAt(text.length - 1 - b)) b++;
-  // (the common ends not cut in a pair of surrogates)
-  if (a > 0 && /[\uD800-\uDBFF]/.test(old[a - 1])) a--;
-  if (b > 0 && /[\uDC00-\uDFFF]/.test(old[old.length - b])) b--;
-  if (old.length - a - b > 0) doc.transact(() => yt.delete(a, old.length - a - b));
-  const mid = text.slice(a, text.length - b);
-  for (let i = 0; i < mid.length;) {
-    let j = Math.min(mid.length, i + part);
-    if (j < mid.length && /[\uD800-\uDBFF]/.test(mid[j - 1])) j--;
-    const piece = mid.slice(i, j), at = a + i;
-    doc.transact(() => yt.insert(at, piece));
-    i = j;
+  // (from the end, so that a part's place is the old text's; the small ones together in an update)
+  let ops = [], size = 0;
+  const flush = () => { const now = ops; ops = []; size = 0; if (now.length) doc.transact(() => { for (const f of now) f(); }); };
+  for (const { at, del, ins } of textSpans(old, text).reverse()) {
+    if (ops.length && (size + ins.length > part || ops.length >= SPANS_MAX)) flush();
+    if (del) ops.push(() => yt.delete(at, del));
+    for (let i = 0; i < ins.length;) {
+      let j = Math.min(ins.length, i + part);
+      if (j < ins.length && /[\uD800-\uDBFF]/.test(ins[j - 1])) j--;
+      const piece = ins.slice(i, j), to = at + i;
+      if (size && size + piece.length > part) flush();
+      ops.push(() => yt.insert(to, piece));
+      size += piece.length;
+      i = j;
+    }
   }
+  flush();
   return true;
 }
 

@@ -309,8 +309,8 @@ test('#3527 regression: an editor\'s change of another part than the files, the 
   for (const d of [doc, fol.doc]) {
     assert.deepEqual([...d.share.keys()].sort(), ['drawings', 'files', 'meta', 'project']);
     assert.deepEqual([d.getMap('meta').get('owner'), d.getMap('meta').get('version'), JSON.parse(d.getMap('project').get('json')).name], ['Ana', 1, 'traffic']);
-    // (the large change's deletion, an update of its own, applied; its insertion not)
-    assert.equal(docFile(d, 'src/top.vhd'), '\n');
+    // (the large change whole: what it deletes is in the update of what it inserts, #9374)
+    assert.equal(docFile(d, 'src/top.vhd'), 'entity top is end;\n');
   }
   assert.equal(fol.closed(), false);
   await owner.close();
