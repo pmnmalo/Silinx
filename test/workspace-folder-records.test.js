@@ -83,11 +83,47 @@ test('#9057 a clone\'s record covers its folder; another folder has none', async
 
 test('#9058 a Windows network folder is chosen in the interface only', async () => {
   for (const f of ['\\\\server\\share', '//server/share', '\\/server\\share', '\\\\?\\UNC\\server\\share', ' \\\\server\\share'])
-    await assert.rejects(W.checkWorkspaceFolder(f, { platform: 'win32', network: false }), { status: 403, message: `'${f}' is a network folder: the user chooses it in the interface (Change Folder…)` });
+    await assert.rejects(W.checkWorkspaceFolder(f, { platform: 'win32', assistant: true }), { status: 403, message: `'${f}' is a network folder: the user chooses it in the interface (Change Folder…)` });
   // (a drive's folder is no network name, nor is a Unix path of two slashes)
-  await assert.rejects(W.checkWorkspaceFolder('C:\\none\\such', { platform: 'win32', network: false }), e => e.status !== 403);
+  await assert.rejects(W.checkWorkspaceFolder('C:\\none\\such', { platform: 'win32', assistant: true }), e => e.status !== 403);
   if (process.platform === 'win32') {
     const r = await tool('\\\\server\\share');
     assert.deepEqual([r.isError, r.content[0].text.includes('is a network folder')], [true, true]);
-  } else assert.equal(await W.checkWorkspaceFolder(`/${dir('mine')}`, { network: false }), dir('mine'));
+  } else assert.equal(await W.checkWorkspaceFolder(`/${dir('mine')}`, { assistant: true }), dir('mine'));
+});
+
+test('#9058 a hidden folder and an application\'s data are chosen in the interface only', async () => {
+  const said = f => `'${f}' is a hidden folder, an application's or a network's: the user chooses it in the interface (Change Folder…)`;
+  const app = dir('home', '.app', 'plugins'), mine = dir('home', 'mine');
+  fs.symlinkSync(path.join(base, 'home', '.app'), path.join(base, 'home', 'plain'), 'junction');
+  const before = P.workspaceDir();
+  for (const f of ['~/.app', '~/.app/plugins', '~/plain', '~/plain/plugins', '~/mine/../.app']) {
+    const r = await tool(f);
+    assert.deepEqual([r.isError, r.content[0].text], [true, `workspace_folder: ${said(f)}`]);
+  }
+  assert.equal(P.workspaceDir(), before, 'nothing changed');
+  // (another folder of the user's: as before; the interface's Change Folder… takes a hidden one)
+  assert.equal((await tool('~/mine')).isError, false);
+  assert.equal(P.workspaceDir(), mine);
+  assert.equal((await W.setWorkspaceFolder(app)).folder, app);
+  // (the applications' data of this system's home)
+  const data = { darwin: 'Library', win32: 'AppData' }[process.platform];
+  if (data) {
+    dir('home', data, 'Thing');
+    assert.equal((await tool(`~/${data}/Thing`)).content[0].text, `workspace_folder: ${said(`~/${data}/Thing`)}`);
+  }
+});
+
+test('#9058 the folders of each system that are the interface\'s only', () => {
+  const on = (platform, home, temp) => f => W.interfaceOnly(f, { platform, home, temp });
+  const mac = on('darwin', '/Users/user', '/private/var/folders/x/T'), linux = on('linux', '/home/user', '/tmp'), win = on('win32', 'C:\\Users\\user', 'C:\\Users\\user\\AppData\\Local\\Temp');
+  for (const f of ['/Users/user/.a', '/Users/user/x/.a/b', '/Users/user/Library', '/Users/user/Library/Thing', '/Users/user/library/Thing', '/Volumes/Disk/.a', '/Users/user/Library/Mobile Documents/.a'])
+    assert.equal(mac(f), true, f);
+  for (const f of ['/Users/user/x', '/Users/user/Library2', '/Users/user/a.b', '/Users/user/x/Library', '/Users/user/Library/Mobile Documents/com~apple~CloudDocs/x', '/Users/user/Library/CloudStorage/Drive/x', '/private/var/folders/x/T/w'])
+    assert.equal(mac(f), false, f);
+  for (const f of ['/home/user/.config', '/home/user/.config/x']) assert.equal(linux(f), true, f);
+  for (const f of ['/home/user/x', '/home/user/Library/x', '/tmp/x']) assert.equal(linux(f), false, f);
+  for (const f of ['C:\\Users\\user\\AppData\\Roaming\\x', 'c:\\users\\user\\appdata', 'D:\\x\\.a', '\\\\server\\share', '\\\\?\\UNC\\server\\share'])
+    assert.equal(win(f), true, f);
+  for (const f of ['C:\\Users\\user\\Documents\\x', 'D:\\x', 'C:\\Users\\user\\AppData\\Local\\Temp\\x']) assert.equal(win(f), false, f);
 });

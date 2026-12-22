@@ -15,7 +15,9 @@ user's that they can write, never a system folder (`/`, `/usr`, `/etc`, `/System
 drives, `Windows`, `Program Files`…), the home folder itself, Silinx's configuration folder or a project's folder (one
 with a `silinx.json`); it is changed and browsed from this computer only (a request from another address refused, besides
 the token and the origin's checks of every request; a follower's or collaborator's page reaches the relay, never the API),
-and the open project is closed first. A Windows network folder is chosen in the interface only (#9058). A project already
+and the open project is closed first. A hidden folder (or one inside it), an
+application's data (macOS's `~/Library` but its clouds' folders, Windows's `AppData`) and a Windows network folder, by
+their real paths, are chosen in the interface only, never by the MCP's `workspace_folder` (#9058). A project already
 in the folder chosen, with no trust record, waits for Trust Project, and Silinx's records of the projects are of their
 real folders (#9057):
 
