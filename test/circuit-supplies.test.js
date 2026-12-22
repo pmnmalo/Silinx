@@ -16,7 +16,7 @@ import { partDatasheet, datasheetLines } from '../core/part-datasheet.js';
 import { kicadPartsOf, partOfNumber } from '../core/circuit-kicad.js';
 import { CATALOGUE } from '../core/kicad-catalogue-data.js';
 import { CIRCUIT_PT } from '../web/js/i18n-circuit.js';
-import { icBench } from './circuit-helpers.mjs';
+import { icBench, msiBench } from './circuit-helpers.mjs';
 
 const messages = (m) => checkCircuit(m).map((e) => `${e.severity}: ${e.message}`);
 // (the wire that ends on a pin of U1, taken off)
@@ -66,6 +66,23 @@ test('#9236 the simulation model of an IC with two supplies, VHDL and Verilog: Z
       assert.deepEqual(r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]$/.test(x)), type === '4009' ? ['0', '1', 'z', 'z', '0'] : ['1', '0', 'z', 'z', '1'], `${type} ${lang}`);
     }
   }
+});
+
+test('#9236 the 4056, its two pins on the supply\'s − (VSS, VEE): with one open Check names it, its segments are dark; why in its Part info', () => {
+  const full = msiBench('4056', { name: 'lcd' });
+  assert.deepEqual(messages(full), []);
+  for (const [n, name] of [[7, 'VEE'], [8, 'VSS']]) {
+    const m = without(full, n);
+    assert.deepEqual(messages(m), [`error: U1 (4056) is not powered: its ${name} (pin ${n}) is not on the supply's −`]);
+    const sim = createCircuitSim(m);
+    sim.set('S1', true);   // (STROBE high, digit 0: six segments lit once powered)
+    sim.run();
+    assert.ok(Object.values(sim.outputs()).every((v) => v !== '1'), `nothing lit without ${name}`);
+  }
+  const info = partInfo('4056');
+  assert.equal(info.power, 'VDD 16, VEE 7, VSS 8');
+  assert.match(info.note, /VEE \(pin 7\)/);
+  assert.match(CIRCUIT_PT[info.note], /VEE \(pino 7\)/);
 });
 
 // a KiCad library of one symbol, its pins 'n:name:type'

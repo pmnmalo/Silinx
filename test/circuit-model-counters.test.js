@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PARTS } from '../core/circuit-parts.js';
 import { COUNTER_ICS } from '../core/circuit-model-counters.js';
+import { CATALOGUE } from '../core/kicad-catalogue-data.js';
 import { circuitPorts } from '../core/circuit.js';
 import { createCircuitSim } from '../core/circuit-sim.js';
 import { checkCircuit } from '../core/circuit-check.js';
@@ -18,7 +19,7 @@ import { translateSource } from '../core/translate.js';
 import { msiBench, circuitBench } from './circuit-helpers.mjs';
 import { checkLoadFollows } from './circuit-model-sheet.mjs';
 
-const B = '̅';
+const B = '̅', EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
 // three-valued logic (null: unknown)
 const NOT = (a) => (a == null ? null : 1 - a);
 const AND = (...v) => (v.includes(0) ? 0 : v.includes(null) ? null : 1);
@@ -134,6 +135,10 @@ const SHEETS = {
       { sens: [[pin(13), 'r']], run(c, e, o, nx) { if (e(pin(13), 'r')) nx.r = o.n ?? null; } }],
     // (its outputs off: 0 on the bench's LEDs)
     out: (c, s) => ({ ...Object.fromEntries([15, 1, 2, 3, 4, 5, 6, 7].map((p, b) => [p, c[14] ? 0 : BIT(s.r, b)])), 9: NOT(EQ(s.n, 255)) }) },
+  // (#9236: National's DM74LS469: its function table; CBO̅ through CBI̅, its logic diagram's and its CBI to CBO delay)
+  74469: { names: ['CLK', `LD${B}`, 'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', `UD${B}`, 'GND', `OE${B}`, `CBO${B}`, 'Q7', 'Q6', 'Q5', 'Q4', 'Q3', 'Q2', 'Q1', 'Q0', `CBI${B}`, 'VCC'], clocks: [1], steps: 400,
+    procs: [{ sens: [[pin(1), 'r']], run(c, e, o, nx) { if (!e(pin(1), 'r')) return; if (c[2] === 0) nx.q = num(c, [3, 4, 5, 6, 7, 8, 9, 10]); else if (c[23] === 0) nx.q = add(o.q, c[11] ? -1 : 1, 256); } }],
+    out: (c, s) => ({ ...Object.fromEntries([22, 21, 20, 19, 18, 17, 16, 15].map((p, b) => [p, c[13] ? 0 : BIT(s.q, b)])), 14: NOT(AND(NOT(c[23]), EQ(s.q, c[11] ? 0 : 255))) }) },
   // (#9236: TI SCLS589B; its outputs off: 0 on the bench's LEDs; two bytes at once: not in its table)
   748154: { names: ['CLKA', 'CLKB', `GAL${B}`, `GAU${B}`, `GBL${B}`, `GBU${B}`, 'RCLK', `RCOA${B}`, `CLKBEN${B}`, 'GND', `CCLR${B}`, 'Y7', 'Y6', 'Y5', 'Y4', 'Y3', 'Y2', 'Y1', 'Y0', 'VCC'], clocks: [1, 2, 7], steps: 400,
     procs: [{ sens: [[pin(1), 'r'], [pin(11), 'f']], run(c, e, o, nx) { if (c[11] === 0) nx.a = 0; else if (e(pin(1), 'r')) nx.a = add(o.a, 1, 65536); } },
@@ -270,6 +275,23 @@ test('#8297 an asynchronous load is transparent: Q follows its data while it is 
   for (const type of ['74196', '74197']) checkLoadFollows(type, { load: 'load_n', active: 0, rest: { clr_n: 1 }, ...dcba });
   checkLoadFollows('4029', { load: 'pe', active: 1, data: ['j1', 'j2', 'j3', 'j4'], outs: ['q1', 'q2', 'q3', 'q4'] });
   checkLoadFollows('4510', { load: 'pe', active: 1, data: ['p1', 'p2', 'p3', 'p4'], outs: ['q1', 'q2', 'q3', 'q4'] });
+});
+
+test('#9236 the 74469 at its ends: CBO̅ low at 255 up and at 0 down, only while CBI̅ is low; VHDL and Verilog', () => {
+  const d = PARTS['74469'], tb = `\`timescale 1ns/1ns
+module tb; reg c, ld, ud, cbi; reg [7:0] v; wire [7:0] q; wire cbo;
+  ic74469_core u (.clk(c), .ld_n(ld), .ud_n(ud), .cbi_n(cbi), .cbo_n(cbo), ${EIGHT.map((k) => `.d${k}(v[${k}]), .q${k}(q[${k}])`).join(', ')});
+  task ck; begin #1 c = 1; #1 c = 0; #1 $display("%h%b", q, cbo); end endtask
+  initial begin c = 0; ld = 0; ud = 0; cbi = 0; v = 8'hfe; ck; ld = 1; ck; cbi = 1; ck; cbi = 0; ck; ud = 1; #1 $display("%h%b", q, cbo); ck; $finish; end
+endmodule
+`;
+  for (const [path, text] of [['dut.vhd', d.core.vhdl], ['dut.v', translateCore(d).text]]) {
+    const r = simulate([{ path, text }, { path: 'tb.v', text: tb }], 'tb', { until: 1e6 });
+    assert.deepEqual(r.errors, [], path);
+    assert.deepEqual(r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[0-9a-f]{2}[01]$/.test(x)), ['fe1', 'ff0', 'ff1', '001', '000', 'ff1'], path);
+  }
+  // (a DIP-24 0.3 inch wide: its rows three apart)
+  assert.deepEqual([d.dip, d.pins[23].dy, CATALOGUE.find((e) => e.symbol === '74469').as], [24, -3, '74469']);
 });
 
 test('#9236 the 4060 and the 74LV8154 counted to their ends: each stage on its pin, RCOA̅ at 65535, the 32-bit chain; VHDL and Verilog', () => {

@@ -77,6 +77,12 @@ const SHEETS = {
   74246: tailed(true),
   74247: tailed(true),
   74248: tailed(false),
+  // (#9236: Motorola's LS247 to LS249 sheet: the 74248's table, its segments open collectors)
+  74249: tailed(false),
+  // (#9236: TI SCHS048C's table, 10–15 L, H, P, A, − and blank: followed while STROBE is high; DF IN high inverts)
+  4056: { names: ['STROBE', '2²', '2¹', '2³', '2⁰', 'DF IN', 'VEE', 'VSS', 'a', 'b', 'c', 'd', 'e', 'g', 'f', 'VDD'], steps: 500, init: () => ({ l: null }),
+    procs: [{ sens: any([1, 5, 3, 2, 4]), run(c, e, o, nx) { if (c[1] === 1) nx.l = num(c, [5, 3, 2, 4]); } }],
+    out: (c, s) => segs({ a: 9, b: 10, c: 11, d: 12, e: 13, f: 15, g: 14 }, (x) => (s.l == null ? null : ([...TAILED.slice(0, 10), 'def', 'bcefg', 'abefg', 'abcefg', 'g', ''][s.l].includes(x) ? 1 : 0) ^ c[6])) },
   // 4543: A–D followed while LD is high; BI high blanks; 10–15 blank; PH high inverts (its datasheet: no tails)
   4543: { names: ['LD', 'C', 'B', 'D', 'A', 'PH', 'BI', 'VSS', 'a', 'b', 'c', 'd', 'e', 'g', 'f', 'VDD'], steps: 300, init: () => ({ l: null }),
     procs: [{ sens: any([1, 5, 3, 2, 4]), run(c, e, o, nx) { if (c[1] === 1) nx.l = num(c, [5, 3, 2, 4]); } }],
@@ -102,7 +108,8 @@ test('#4397 the decoders, display drivers and encoders written once in VHDL: the
   checkCores(DECODER_ICS, SHEETS);
   // (the 74145's, 74156's, 7446's, 7449's, 74246's and 74247's outputs open collectors; the 74248's segments pulled up
   // inside the chip, its RBO̅ an open collector; the 74348's A̅ three-state, enabled while its GS̅ is low)
-  assert.deepEqual(DECODER_ICS.filter((d) => d.pins.some((q) => q.dir === 'oc')).map((d) => d.type), ['74145', '74156', '7446', '7449', '74246', '74247', '74248']);
+  assert.deepEqual(DECODER_ICS.filter((d) => d.pins.some((q) => q.dir === 'oc')).map((d) => d.type), ['74145', '74156', '7446', '7449', '74246', '74247', '74248', '74249']);
+  assert.deepEqual(PARTS['74249'].pins.filter((q) => q.dir === 'oc').length, 8);
   assert.deepEqual(PARTS['74248'].pins.filter((q) => q.dir === 'oc').map((q) => q.name), [`${bar('BI')}/${bar('RBO')}`]);
   assert.deepEqual(PARTS['74248'].pins.filter((q) => q.pullup).map((q) => q.name), ['e', 'd', 'c', 'b', 'a', 'g', 'f']);
   assert.deepEqual(PARTS['74348'].threeState, { enable: [['gs_n', '0']], outs: ['a0_n', 'a1_n', 'a2_n'] });
@@ -111,13 +118,11 @@ test('#4397 the decoders, display drivers and encoders written once in VHDL: the
   assert.deepEqual([PARTS['74154'].dip, PARTS['74154'].pins[23]], [24, { n: 24, name: 'VCC', dir: 'vcc', dx: 0, dy: -6, port: 'vcc' }]);
 });
 
-test('#4397 KiCad\'s symbols of them behave as them; KiCad\'s 74LS48 as the 7448 (its segments pulled up inside); the 4056 drawn only', () => {
+test('#4397 KiCad\'s symbols of them behave as them; KiCad\'s 74LS48 as the 7448 (its segments pulled up inside); the 4056 (VEE its second −) and the 74LS249 (#9236)', () => {
   assert.deepEqual(CATALOGUE.filter((e) => Object.keys(SHEETS).includes(e.as) || e.symbol === '74LS48' || e.symbol === '4056').map((e) => `${e.symbol}:${e.as}`).sort(),
-    ['4028:4028', '4056:null', '4543:4543', '74HC137:74137', '74HC237:74237', '74HC238:74238', '74HCT137:74137', '74HCT237:74237', '74HCT238:74238', '74LS137:74137', '74LS145:74145', '74LS147:74147', '74LS148:74148',
-      '74LS154:74154', '74LS155:74155', '74LS156:74156', '74LS246:74246', '74LS247:74247', '74LS248:74248', '74LS348:74348', '74LS42:7442', '74LS46:7446', '74LS48:7448',
+    ['4028:4028', '4056:4056', '4543:4543', '74HC137:74137', '74HC237:74237', '74HC238:74238', '74HCT137:74137', '74HCT237:74237', '74HCT238:74238', '74LS137:74137', '74LS145:74145', '74LS147:74147', '74LS148:74148',
+      '74LS154:74154', '74LS155:74155', '74LS156:74156', '74LS246:74246', '74LS247:74247', '74LS248:74248', '74LS249:74249', '74LS348:74348', '74LS42:7442', '74LS46:7446', '74LS48:7448',
       '74LS49:7449', 'CD74AC238:74238']);
-  // (the 74LS249: no datasheet of it read yet)
-  assert.deepEqual(CATALOGUE.filter((e) => e.symbol === '74LS249').map((e) => e.as), [null]);
   assert.deepEqual(PARTS['7448'].pins.filter((q) => q.pullup).map((q) => q.name), ['e', 'd', 'c', 'b', 'a', 'g', 'f']);
 });
 

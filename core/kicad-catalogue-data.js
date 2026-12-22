@@ -25,7 +25,7 @@ export const CATALOGUE_LIBRARIES = {
 };
 
 export const CATALOGUE = [
-  {"id":"kicad-74xx/74469","library":"kicad-74xx","symbol":"74469","value":"74469","as":null,"package":"DIP-24","pins":24},
+  {"id":"kicad-74xx/74469","library":"kicad-74xx","symbol":"74469","value":"74469","as":"74469","package":"DIP-24","pins":24},
   {"id":"kicad-74xx/7454","library":"kicad-74xx","symbol":"7454","value":"7454","as":null,"package":"DIP-14","pins":11},
   {"id":"kicad-74xx/74CBTLV3861","library":"kicad-74xx","symbol":"74CBTLV3861","value":"74CBTLV3861","as":null,"package":"DIP-24","pins":24},
   {"id":"kicad-74xx/74HC137","library":"kicad-74xx","symbol":"74HC137","value":"74HC137","as":"74137","package":"DIP-16","pins":16},
@@ -149,8 +149,8 @@ export const CATALOGUE = [
   {"id":"kicad-74xx/74LS390","library":"kicad-74xx","symbol":"74LS390","value":"74LS390","as":"74390","package":"DIP-16","pins":16},
   {"id":"kicad-74xx/74LS393","library":"kicad-74xx","symbol":"74LS393","value":"74LS393","as":"74393","package":"DIP-14","pins":14},
   {"id":"kicad-74xx/74LS395","library":"kicad-74xx","symbol":"74LS395","value":"74LS395","as":"74395","package":"DIP-16","pins":16},
-  {"id":"kicad-74xx/74LS398","library":"kicad-74xx","symbol":"74LS398","value":"74LS398","as":null,"package":"DIP-20","pins":20},
-  {"id":"kicad-74xx/74LS399","library":"kicad-74xx","symbol":"74LS399","value":"74LS399","as":null,"package":"DIP-16","pins":16},
+  {"id":"kicad-74xx/74LS398","library":"kicad-74xx","symbol":"74LS398","value":"74LS398","as":"74398","package":"DIP-20","pins":20},
+  {"id":"kicad-74xx/74LS399","library":"kicad-74xx","symbol":"74LS399","value":"74LS399","as":"74399","package":"DIP-16","pins":16},
   {"id":"kicad-74xx/74LS42","library":"kicad-74xx","symbol":"74LS42","value":"74LS42","as":"7442","package":"DIP-16","pins":16},
   {"id":"kicad-74xx/74LS47","library":"kicad-74xx","symbol":"74LS47","value":"74LS47","as":"7447","package":"DIP-16","pins":16},
   {"id":"kicad-74xx/74LS48","library":"kicad-74xx","symbol":"74LS48","value":"74LS48","as":"7448","package":"DIP-16","pins":16},
@@ -258,7 +258,7 @@ export const CATALOGUE = [
   {"id":"kicad-74xx/74LS197","library":"kicad-74xx","symbol":"74LS197","value":"74LS197","as":"74197","package":"DIP-14","pins":14,"needs":["74LS196"]},
   {"id":"kicad-74xx/74LS22","library":"kicad-74xx","symbol":"74LS22","value":"74LS22","as":"7422","package":"DIP-14","pins":14,"needs":["74LS20"]},
   {"id":"kicad-74xx/74LS246","library":"kicad-74xx","symbol":"74LS246","value":"74LS246","as":"74246","package":"DIP-16","pins":16,"needs":["74LS247"]},
-  {"id":"kicad-74xx/74LS249","library":"kicad-74xx","symbol":"74LS249","value":"74LS249","as":null,"package":"DIP-16","pins":16,"needs":["74LS248"]},
+  {"id":"kicad-74xx/74LS249","library":"kicad-74xx","symbol":"74LS249","value":"74LS249","as":"74249","package":"DIP-16","pins":16,"needs":["74LS248"]},
   {"id":"kicad-74xx/74LS28","library":"kicad-74xx","symbol":"74LS28","value":"74LS28","as":"7428","package":"DIP-14","pins":14,"needs":["74LS02"]},
   {"id":"kicad-74xx/74LS293","library":"kicad-74xx","symbol":"74LS293","value":"74LS293","as":null,"package":"DIP-14","pins":12,"needs":["74LS290"]},
   {"id":"kicad-74xx/74LS37","library":"kicad-74xx","symbol":"74LS37","value":"74LS37","as":"7437","package":"DIP-14","pins":14,"needs":["74LS00"]},
@@ -301,7 +301,7 @@ export const CATALOGUE = [
   {"id":"kicad-4xxx/4051","library":"kicad-4xxx","symbol":"4051","value":"4051","as":null,"package":"DIP-16","pins":16},
   {"id":"kicad-4xxx/4052","library":"kicad-4xxx","symbol":"4052","value":"4052","as":null,"package":"DIP-16","pins":16},
   {"id":"kicad-4xxx/4053","library":"kicad-4xxx","symbol":"4053","value":"4053","as":null,"package":"DIP-16","pins":16},
-  {"id":"kicad-4xxx/4056","library":"kicad-4xxx","symbol":"4056","value":"4056","as":null,"package":"DIP-16","pins":16},
+  {"id":"kicad-4xxx/4056","library":"kicad-4xxx","symbol":"4056","value":"4056","as":"4056","package":"DIP-16","pins":16},
   {"id":"kicad-4xxx/4060","library":"kicad-4xxx","symbol":"4060","value":"4060","as":"4060","package":"DIP-16","pins":16,"types":"9 output, 10 output"},
   {"id":"kicad-4xxx/4069","library":"kicad-4xxx","symbol":"4069","value":"4069","as":"4069","package":"DIP-14","pins":14},
   {"id":"kicad-4xxx/4070","library":"kicad-4xxx","symbol":"4070","value":"4070","as":"4070","package":"DIP-14","pins":14},

@@ -82,17 +82,27 @@ const c7449 = ic('7449', 'BCD to 7-segment decoder/driver, open collector, activ
 // 74246, 74247 (open collector, active low), 74248 (active high, pulled up inside): the 7446's function with tails; LT̅
 // low lights all; else RBI̅ low and 0 blanks, and its RBO̅ goes low
 export const TAILS = SEGMENTS.map((w, n) => (n === 6 ? w | 1 : n === 9 ? w | 8 : w));
-function tailed(type, title, low) {
-  const zero = and(['lt_n', NOT('rbi_n'), minterm(ABCD, 0)]), seg = low ? 'oc' : 'out';
+function tailed(type, title, low, seg = low ? 'oc' : 'out') {
+  const zero = and(['lt_n', NOT('rbi_n'), minterm(ABCD, 0)]);
   return ic(type, title, 50, M16([[1, 'B', 'in', 'b'], [2, 'C', 'in', 'c'], [3, `LT${BAR}`, 'in', 'lt_n'], [4, `BI${BAR}/RBO${BAR}`, 'oc', 'rbo_n'], [5, `RBI${BAR}`, 'in', 'rbi_n'], [6, 'D', 'in', 'd'],
     [7, 'A', 'in', 'a'], [8, 'GND', 'gnd'], ...['e', 'd', 'c', 'b', 'a', 'g', 'f'].map((x, i) => [9 + i, x, seg, `seg_${x}`]), [16, 'VCC', 'vcc']])
     // (the 74248's segments pulled up inside the chip: KiCad's 74LS248 says they are open collectors)
-    .map((p) => (!low && /^seg_/.test(p.port) ? { ...p, pullup: true } : p)),
+    .map((p) => (seg === 'out' && /^seg_/.test(p.port) ? { ...p, pullup: true } : p)),
   raw([...SEGS.map((x, k) => { const on = or([NOT('lt_n'), and([NOT(zero), lit(ABCD, k, TAILS)])]); return `seg_${x} <= ${low ? NOT(on) : on};`; }), `rbo_n <= ${NOT(zero)};`]));
 }
 const c74246 = tailed('74246', 'BCD to 7-segment decoder/driver, open collector (30 V), active low, tails', true);
 const c74247 = tailed('74247', 'BCD to 7-segment decoder/driver, open collector (15 V), active low, tails', true);
 const c74248 = tailed('74248', 'BCD to 7-segment decoder/driver, active high, tails', false);
+// 74249 (#9236): the 74248's, its segments open collectors (a lit one released)
+const c74249 = tailed('74249', 'BCD to 7-segment decoder/driver, open collector, active high, tails', false, 'oc');
+// 4056 (#9236): its inputs latched while STROBE is low, followed while it is high; 10–15 L, H, P, A, − and blank; DF IN
+// high inverts the segments (a liquid crystal display's square wave); VEE its outputs' low level, a second − here
+const LCD56 = [...TAILS.slice(0, 10), ...['def', 'bcefg', 'abefg', 'abcefg', 'g', ''].map((s) => [...s].reduce((w, x) => w | (1 << SEGS.indexOf(x)), 0))];
+const c4056 = { ...ic('4056', 'BCD to 7-segment latch/decoder/driver for liquid crystal displays', 650, M16([[1, 'STROBE', 'in', 'strobe'], [2, '2²', 'in', 'c'], [3, '2¹', 'in', 'b'], [4, '2³', 'in', 'd'], [5, '2⁰', 'in', 'a'],
+  [6, 'DF IN', 'in', 'df'], [7, 'VEE', 'gnd'], [8, 'VSS', 'gnd'], [9, 'a', 'out', 'seg_a'], [10, 'b', 'out', 'seg_b'], [11, 'c', 'out', 'seg_c'], [12, 'd', 'out', 'seg_d'], [13, 'e', 'out', 'seg_e'],
+  [14, 'g', 'out', 'seg_g'], [15, 'f', 'out', 'seg_f'], [16, 'VDD', 'vcc']]), { decl: ["signal la, lb, lc, ld : std_logic := 'X';"], body: [
+  ...latch('strobe', '1', [['la', 'a'], ['lb', 'b'], ['lc', 'c'], ['ld', 'd']]), ...SEGS.map((x, k) => `seg_${x} <= ${lit(['la', 'lb', 'lc', 'ld'], k, LCD56)} xor df;`)] }, 'cmos'),
+note: 'VSS (pin 8) is its inputs\' low level, VEE (pin 7) its outputs\': here both go on the supply\'s −, and it works while they are.' };
 // 4543: A–D latched while LD is low, followed while it is high; BI high blanks; 10–15 blank; PH high inverts the
 // segments (a liquid crystal display's backplane)
 const c4543 = ic('4543', 'BCD to 7-segment latch/decoder/driver, phase input', 200, M16([[1, 'LD', 'in', 'ld'], [2, 'C', 'in', 'c'], [3, 'B', 'in', 'b'], [4, 'D', 'in', 'd'], [5, 'A', 'in', 'a'],
@@ -123,6 +133,6 @@ const c74148 = ic('74148', '8-line to 3-line priority encoder', 15, PINS_148, EN
 const c74348 = ic('74348', '8-line to 3-line priority encoder, 3-state outputs', 15, PINS_148, ENC8, 'ttl', { enable: [['gs_n', '0']], outs: ['a0_n', 'a1_n', 'a2_n'] });
 
 /** The decoders, display drivers and encoders written once in VHDL (#4397, group F), as the library lists them (the Parts panel's MSI ICs). */
-export const DECODER_ICS = [c7442, c74145, c4028, c74137, c74237, c74238, c74154, c74155, c74156, c7446, c7449, c74246, c74247, c74248, c4543, c74147, c74148,
+export const DECODER_ICS = [c7442, c74145, c4028, c74137, c74237, c74238, c74154, c74155, c74156, c7446, c7449, c74246, c74247, c74248, c74249, c4056, c4543, c74147, c74148,
   c74348]
   .map((d) => ({ ...d, msi: true }));

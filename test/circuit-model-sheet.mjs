@@ -126,7 +126,7 @@ export function checkHdl(type, sheet) {
     const g = generateCircuit(m, lang), file = lang === 'vhdl' ? 'dut.vhd' : 'dut.v';
     const lib = compile([{ path: file, text: g.code }]), d = elaborate(lib, m.name);
     assert.deepEqual([...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: true })].map((e) => e.message), [], `${type} ${lang}: no warnings`);
-    const r = simulate([{ path: file, text: g.code }, { path: 'tb.v', text: circuitBench(m, vectors, { ins: inputs.map((x) => x.name), outs: outputs.map((x) => x.name), ns: 400 }) }], 'tb', { until: 1e10 });
+    const r = simulate([{ path: file, text: g.code }, { path: 'tb.v', text: circuitBench(m, vectors, { ins: inputs.map((x) => x.name), outs: outputs.map((x) => x.name), ns: Math.max(400, 2 * PARTS[type].tpd) }) }], 'tb', { until: 1e10 });
     assert.deepEqual(r.errors, [], `${type} ${lang}`);
     const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
     assert.equal(got.length, vectors.length);
