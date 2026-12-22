@@ -11,3 +11,5 @@ In detail:
   SN74LV4T125 the 74125. Each was checked against its datasheet, in VHDL and in Verilog.
 - **Why a KiCad logic IC is drawn only (#9236):** its Part info says it, in English and in Portuguese. KiCad's plain 7454
   stays drawn only: its symbol has the output on pin 6, TI's datasheet on pin 8.
+- **Exported to KiCad (#9236):** the 4504's symbol has its SELECT, on its first unit; an IC's several supply pins are side
+  by side.

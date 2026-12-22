@@ -18,7 +18,7 @@ const BAR = '̅';
 
 test('every IC of the library, written and read back: that IC, its pins the same, no warning', () => {
   assert.deepEqual(EXPORTED_ICS, PART_ORDER.filter((t) => PARTS[t].kind === 'ic'));
-  assert.equal(EXPORTED_ICS.length, 178);   // (30 more gates, #4397; the 74154 on a DIP-24 0.6 inch wide)
+  assert.equal(EXPORTED_ICS.length, 182);   // (30 more gates, #4397; the 74154 on a DIP-24 0.6 inch wide)
   const text = icLibrary();
   const lib = readKicadSymLib(text);
   assert.deepEqual([lib.version, lib.generator, lib.warnings], [EXPORT_VERSION, 'silinx', []]);
@@ -46,10 +46,16 @@ test('a symbol\'s units, pins and names: a gate a unit, the supply\'s last; an M
   assert.deepEqual(unitPins(s, 5).map((p) => `${p.number} ${p.name} ${p.type} ${p.rot}`), ['14 VCC power_in 270', '7 GND power_in 90']);
   assert.deepEqual(s.properties, { Reference: 'U', Value: 'SN74LS00', Footprint: 'Package_DIP:DIP-14_W7.62mm', Datasheet: '', Description: 'Quad 2-input NAND',
     ki_keywords: 'TTL 74LS 7400', ki_fp_filters: 'DIP*W7.62mm*', 'Silinx.Model': '7400', 'Silinx.Family': 'ttl', 'Silinx.Source': `Silinx ${VERSION} library` });
+  // (#9236: the 4504's SELECT, an input of no gate, on its first unit; its VCC and VDD side by side; no two pins of an
+  // IC on one point, where KiCad would join them)
+  const [ls] = readKicadSymLib(`(kicad_symbol_lib (version ${EXPORT_VERSION}) ${icSymbol('4504')})`).symbols;
+  assert.deepEqual(unitPins(ls, 1).map((p) => `${p.number} ${p.name} ${p.type} ${p.x},${p.y}`), ['3 1A input -7.62,1.27', '13 SELECT input -7.62,-1.27', '2 1Y output 7.62,0']);
+  assert.deepEqual(unitPins(ls, 7).map((p) => `${p.number} ${p.name} ${p.x},${p.y}`), ['1 VCC -1.27,7.62', '16 VDD 1.27,7.62', '8 VSS 0,-7.62']);
   // every pin of every IC on the 1.27 mm half grid, its length 2.54 (KiCad's convention)
   for (const t of EXPORTED_ICS) {
     const [x] = readKicadSymLib(`(kicad_symbol_lib (version ${EXPORT_VERSION}) ${icSymbol(t)})`).symbols;
     for (const p of x.pins) { assert.ok(Number.isInteger(Math.round(p.x * 100) / 127) && Number.isInteger(Math.round(p.y * 100) / 127), `${t} ${p.number}`); assert.equal(p.length, 2.54); }
+    for (let u = 1; u <= x.units; u++) assert.equal(new Set(unitPins(x, u).map((p) => `${p.x},${p.y}`)).size, unitPins(x, u).length, `${t} unit ${u}: two pins on one point`);
   }
   // an MSI: one unit, its supply in it; its active low names overlined, read back as Silinx's
   const [m] = readKicadSymLib(`(kicad_symbol_lib (version ${EXPORT_VERSION}) ${icSymbol('7447')})`).symbols;
