@@ -89,8 +89,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   ![The uart-avr example's bench in parts and wires, its UART cable selected, its wiring pin by pin](../../images/bench-cable.webp)
 - **A Zynq board** (the Zybo Z7, the Arty Z7) is one FPGA device with its two sides: its programmable logic, the device's
   module, and its processing system, a bare-metal C program in the device's `ps/` folder (its Properties' PS program).
-  **Compile PS Program** builds it with the Arm GNU Toolchain's `arm-none-eabi-gcc` (installed by you, with the local
-  server), **Run PS Program** loads it over JTAG, and Simulate Bench simulates both sides together, the PS's UART on a
+  **Compile PS Program** builds it: in the browser edition with clang, nothing to install; with the local server by the
+  Arm GNU Toolchain's `arm-none-eabi-gcc`, installed by you. **Run PS Program** loads it over JTAG (the local server's,
+  through OpenOCD, installed by you), and Simulate Bench simulates both sides together, the PS's UART on a
   serial terminal.
 
   ![Simulate Bench on the uart-zynq example: the Zybo Z7's PS says hello on the terminal, the UART's bytes listed](../../images/zynq.webp)
@@ -310,7 +311,7 @@ bench checks a design.
 
 ## Try it on the bench
 
-**Try it** on the bench (its toolbar's Try it, or Try it in the Bench's menu and in its Processes) runs the whole bench
+**Try it** on the bench (its toolbar's Try it, or Try it in the Bench's menu) runs the whole bench
 on the bench's own drawing: its boards, their devices and the chips on it together. The
 boards drawn on the bench light their LEDs and digits as the real ones would; click a board's switch or press its button
 there. The status line shows the run's time and its load (the devices and the rate it keeps up with), and the console

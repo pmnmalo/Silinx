@@ -332,7 +332,7 @@ initial begin
 end
 ```
 
-Not yet: `foreach`, `unique` and `disable soft` in a constraint, and `randomize(v)` of chosen properties.
+Not yet: `unique` and `disable soft` in a constraint, and `randomize(v)` of chosen properties.
 
 ### Functional coverage
 

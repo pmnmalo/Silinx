@@ -462,14 +462,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   lines. A module's interface port takes the interface's parameters' defaults. A file read alone (the editor's lint)
   skips an interface's definition and reads an interface port as a port. AMD Vivado reads the sources as they are
   (`read_verilog -sv`).
-* **SystemVerilog's verification language is refused** (#8034, D6; `packages/silinx-hdl/src/verilog/parser-refuse.js`):
-  `virtual` interfaces and a DPI `import "DPI-C"` / `export "DPI-C"`
-  (classes since #8804, mailboxes, semaphores and program blocks since #8814, a class's `rand` / `randc` properties and
-  `constraint` blocks since #8821, covergroups since #8829: simulated in test benches, docs/SPECIFICATION.md; `rand`, `randc` and `constraint`
-  outside a class: "'rand' declares a class's random property: declare it in a class, whose randomize() gives its
-  random properties values")
+* **SystemVerilog's verification language is simulated** in test benches (docs/SPECIFICATION.md): classes (#8804),
+  mailboxes, semaphores and program blocks (#8814), a class's `rand` / `randc` properties and `constraint` blocks (#8821),
+  covergroups (#8829), virtual interfaces (#8836) and the DPI's C functions, `import "DPI-C"` / `export "DPI-C"` (#8852).
+  **What is refused** (`packages/silinx-hdl/src/verilog/parser-refuse.js`): `rand`, `randc` and `constraint`
+  outside a class ("'rand' declares a class's random property: declare it in a class, whose randomize() gives its
+  random properties values") and SystemC's DPI (`"DPI-SC"`)
   are one Check Syntax error each, at its line, and the rest
-  of the file is read: "'<construct>': <what it is>, of SystemVerilog's verification language, which Silinx does not
+  of the file is read; the DPI's: "'<construct>': <what it is>, of SystemVerilog's verification language, which Silinx does not
   support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages);
   write a test bench as a module with initial blocks, tasks and $display".
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
@@ -1083,7 +1083,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | Method | Path | Description |
 |---|---|---|
 | GET | /projects | list `[{ name, device, top, board, constraints?, onBench?, modified, stored: 'folder', github: 'owner/repo' or null }]`; a project whose silinx.json cannot be read: `{ name, damaged, modified, stored, github }` (#4755, #4314, #7925) |
-| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and, where benches of several devices are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board?, start? }` create (`start`: what it begins with, `circuit`, `single` or `multi`, as New Project's Start with and the MCP's `start`; `kind`, its older name, no longer taken (#7892): a 400, `kind: no longer taken: give start (circuit, single, multi)`, `core/project-start.js` requestStart; a start that is none, `no start 'x' (the starts: circuit, single, multi)`) |
+| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board?, start? }` create (`start`: what it begins with, `circuit`, `single` or `multi`, as New Project's Start with and the MCP's `start`; `kind`, its older name, no longer taken (#7892): a 400, `kind: no longer taken: give start (circuit, single, multi)`, `core/project-start.js` requestStart; a start that is none, `no start 'x' (the starts: circuit, single, multi)`) |
 | GET | /projects/:p | project json + `fileTree` (+ `moved`, the files a single device's folder took as it opened, #7013); its `ETag` |
 | PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982); with `If-Match: <etag>` written over that revision only, else a 412 `{ error, project, etag }` (#4726) |
 | DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) -> `{ ok }` |
@@ -1095,7 +1095,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | DELETE | /projects/:p/file?path=... | delete file (and remove from files list) -> `{ ok, trashed? }` (`&trash=1`: Delete File / Delete Folder, into the workspace's `.trash`, #3364) |
 | GET | /projects/:p/sources | `[{ path, lang, role, text }]` all HDL sources (for the in-browser compiler) |
 | GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843); the browser edition tells its page the same of a project in a workspace folder (Files changed outside Silinx, above) |
-| GET | /templates | the examples' names, in the interface's order (`core/examples.js`; the multi-device ones only where benches of several devices are on) |
+| GET | /templates | the examples' names, in the interface's order (`core/examples.js`) |
 | GET | /templates/:name/files | `{ project, files }`: an example's silinx.json and its files' texts (#2826) |
 | GET | /workspace | `{ folder, source, changeable }`: where the projects are kept (#1297; the Start page's Where Projects Are Kept); `source` `environment` (`SILINX_WORKSPACE`: `changeable` false), `chosen` (config.json's) or `default` (#8876) |
 | PUT | /workspace | `{ folder }` -> `{ folder, source, changeable, was }`: the Start page's Change Folder… (#8876), the folder checked and kept in config.json; from this computer only; 409 when `SILINX_WORKSPACE` sets it |
