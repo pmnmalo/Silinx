@@ -6,6 +6,7 @@
 // transactions, and inertial delay also rejects pulses shorter than the reject limit.
 import * as V from './values.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
+import { directOf, interpretAll } from './sim-direct.js';
 
 class Heap {
   constructor() { this.a = []; this.seq = 0; }
@@ -472,6 +473,7 @@ export class Simulator {
     }
     if (this.deferred.length) this.deferred = this.deferred.filter(d => d.rt !== rt);
     if (rt.ctx?.budget) rt.ctx.budget.n = 0;   // (a run's budget of iterations, #3525)
+    if (rt.direct && rt.waits && !this.dbg?.on) { this.runDirect(rt); return; }
     for (;;) {
       let r;
       try {
@@ -490,7 +492,7 @@ export class Simulator {
       const req = r.value;
       // (a debugger's stop, #6650: the run ends here, the process goes on from its statement when it is resumed; its
       // debugger, sim.dbg, sim-debug.js's simDebugger(sim), loaded by those who debug, not at the app's start-up)
-      if (req.stop) { this.stopped = { ...req.stop, rt }; return; }
+      if (req.stop) { this.stopped = { ...req.stop, rt }; rt.waits = false; return; }
       this.dbg?.yielded(rt);
       if (req.delay !== undefined) {
         // VHDL `wait for 0 ns` resumes after the pending signal updates (next delta);
@@ -502,6 +504,7 @@ export class Simulator {
         for (const tr of req.triggers) tr.sig.waiters.add(rec);
         if (req.deadline != null) this.heap.push(req.deadline, { timeout: rec });
         rt.rec = rec;
+        rt.waits = true;   // (its generator at its wait: a plain connection's next run may be direct, runDirect)
         for (let t = rt; t; t = t.parent) t.evWaits++;   // (a fork's thread: its process's too)
       } else if (req.forever) {
         rt.done = true;   // (a thread blocked forever never completes its fork)
@@ -520,6 +523,20 @@ export class Simulator {
       }
       return;
     }
+  }
+
+  // A plain connection's run (sim-direct.js, #9262) in place of its generator's turn from its wait to its wait: what exec
+  // does of its assignment, then its waiter put back, the last of its signals' (the order the processes wake in)
+  runDirect(rt) {
+    const { s, wr, value } = rt.direct, rec = rt.rec;
+    try {
+      this.cov?.st(s);
+      rt.ctx.loc = s.loc;
+      this.write(wr, value());
+    } catch (e) { this.processError(rt, e); return; }
+    rec.fired = false;
+    for (const tr of rec.triggers) tr.sig.waiters.add(rec);
+    rt.evWaits++;
   }
 
   // ---------------------------------------------------------- fork / join threads
@@ -584,9 +601,10 @@ export class Simulator {
     // (a SystemVerilog program's initial procedures: when they have all ended, the simulation ends, IEEE 1800 24.7, #8814)
     this.programProcs = this.rts.filter(r => isProgram(r.p)).length;
     this.hasPrograms = this.programProcs > 0;
+    const direct = this.opts.direct !== false && !interpretAll();   // (the plain connections: sim-direct.js, #9262)
     for (const rt of [...this.rts.filter(r => r.p.declInit), ...this.rts.filter(r => !r.p.declInit)]) {
       if (rt.p.mode === 'native') this.startNative(rt);
-      else rt.gen = this.makeGen(rt);
+      else { rt.gen = this.makeGen(rt); if (direct) rt.direct = directOf(rt.p); }
       this.active.push({ rt, val: undefined });
     }
   }

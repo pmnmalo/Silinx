@@ -131,6 +131,11 @@ toolchain receives that, and reads no VHDL itself.
 - **The simulator**: event-driven, with delta cycles, VHDL and Verilog in one design (`core/simulator.js`,
   `core/interp.js`); its window is SSim, as ISim's (`web/js/isim.js`). The Test Bench Wizard writes self-checking test
   benches (`core/testbench.js`).
+  The processes are run by an interpreter, but for a design's plain connections (a signal, a constant bit or a constant slice copied
+  to another: a netlist's cells to its nets), which run directly (`packages/silinx-hdl/src/sim-direct.js`, #9262) with the
+  same events, in the same delta cycles and the same order; while a debugger has a breakpoint or a step, the interpreter
+  runs them too. `SILINX_SIM_INTERPRET=1` (in the browser's console, `globalThis.SILINX_SIM_INTERPRET = true` before the
+  simulation starts) runs everything by the interpreter, to tell whether a problem is theirs.
 - **The simulation models** after each step, post-synthesis to post-route, from either flow (`core/flow-models.js`):
   netgen-style netlists of the device's primitives (`core/unisim.js`, evaluated natively by `core/native.js`) and, after
   routing, their delays (`core/sdf.js`).
