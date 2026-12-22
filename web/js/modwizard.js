@@ -240,7 +240,7 @@ export async function moduleWizard({ name = '', location = 'src', lang = null, c
   const text = () => generateModule(opts());
 
   // ---- page 4: summary and preview
-  const summary = h('pre', { class: 'mw-summary code-box' });
+  const summary = h('pre', { class: 'mw-summary code-box', 'data-i18n-lines': '' });
   const preview = h('pre', { class: 'mw-preview code-box', style: { maxHeight: '240px', overflow: 'auto', whiteSpace: 'pre', marginTop: '6px' } });
   const pSum = {
     title: 'Summary',
@@ -311,7 +311,7 @@ export async function schematicWizard({ name = '', location = 'src', lang = null
       return null;
     },
   };
-  const summary = h('pre', { class: 'mw-summary code-box' });
+  const summary = h('pre', { class: 'mw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,

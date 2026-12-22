@@ -283,19 +283,19 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     onShow: () => {
       summary.replaceChildren();
       const b = db.boards.find(x => x.id === boardSel.value);
-      if (proc.chosen()) { summary.append(h('pre', { class: 'code-box' }, processorSummary(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value))); return; }
+      if (proc.chosen()) { summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' }, processorSummary(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value))); return; }
       if (starts.multi()) {
-        summary.append(h('pre', { class: 'code-box' }, `Project Navigator will create a new project with the following specifications.\n\n` +
+        summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' }, `Project Navigator will create a new project with the following specifications.\n\n` +
           `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Multi-device\n\n` +
           `Flow:\n  Top-Level Source: its bench (FPGA and microcontroller boards)\n  Simulator:        Simulate Bench`));
         return;
       }
       if (isDesign()) {
-        summary.append(h('pre', { class: 'code-box' }, `Project Navigator will create a new project with the following specifications.\n\n` +
+        summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' }, `Project Navigator will create a new project with the following specifications.\n\n` +
           `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Circuit`));   // (no Simulator: SSim not asked, #6176)
         return;
       }
-      summary.append(h('pre', { class: 'code-box' },
+      summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' },
         `Project Navigator will create a new project with the following specifications.\n\n` +
         `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Single device\n\n` +
         `Device:\n  Board:        ${b ? b.name : 'None Specified'}\n  Family:       ${dp.familyName()}\n  Device:       ${dp.value().part.toUpperCase()}\n  Package:      ${dp.value().package.toUpperCase()}\n  Speed:        ${dp.value().speed}\n\n` +

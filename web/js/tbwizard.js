@@ -223,7 +223,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   });
 
   // ---------------------------------------------------------------- page 5: summary
-  const summary = h('pre', { class: 'code-box' });
+  const summary = h('pre', { class: 'code-box', 'data-i18n-lines': '' });
   const path = () => `${loc.value.trim().replace(/\/+$/, '')}/${tbName.value.trim()}${extOfChoice(langSel.value)}`;
   const pSum = {
     title: 'Summary',

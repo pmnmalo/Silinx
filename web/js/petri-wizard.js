@@ -55,7 +55,7 @@ export async function petriWizard({ name = '', location = 'src', lang = null, ch
       return errs.length ? errs[0].message : null;
     },
   };
-  const summary = h('pre', { class: 'mw-summary code-box' });
+  const summary = h('pre', { class: 'mw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,

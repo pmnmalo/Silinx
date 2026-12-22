@@ -231,7 +231,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
     },
   };
   // ------------------------------------------------------------ page 4: summary
-  const summary = h('pre', { class: 'cw-summary code-box' });
+  const summary = h('pre', { class: 'cw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,

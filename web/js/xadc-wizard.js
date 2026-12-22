@@ -108,7 +108,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, cho
     },
   };
   // ------------------------------------------------------------ page 3: summary
-  const summary = h('pre', { class: 'xw-summary code-box' });
+  const summary = h('pre', { class: 'xw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,

@@ -107,7 +107,7 @@ async function mergeWith(zip, label, choices) {
     if (f.state === 'conflict' && f.conflicts?.length) {
       const obj = () => (picked[f.path] && typeof picked[f.path] === 'object' ? picked[f.path] : (picked[f.path] = {}));
       choice.push(h('ul', { class: 'merge-objects', style: { paddingLeft: '16px', margin: '2px 0' } }, ...f.conflicts.map(c => h('li', { class: 'merge-object', 'data-id': c.id },
-        h('span', { 'data-no-i18n': '' }, `${c.label} (mine ${c.mine}, theirs ${c.theirs})`), ' ',
+        h('span', {}, `${c.label} (mine ${c.mine}, theirs ${c.theirs})`), ' ',
         ...['mine', 'theirs'].map(s => radio(`merge-${f.path}-${c.id}`, s, v => { obj()[c.id] = v; }, picked[f.path]?.[c.id]))))));
     } else if (f.state === 'conflict' && f.hunks?.length) {
       // (a text file's same lines: Merge Lines… per hunk, or the whole file Mine or Theirs)
@@ -122,7 +122,7 @@ async function mergeWith(zip, label, choices) {
   };
   const fields = p.project.map(c => h('tr', { class: 'merge-file merge-field', 'data-field': c.field },
     h('td', { 'data-no-i18n': '' }, `silinx.json: ${c.field}`),
-    h('td', {}, h('span', { 'data-no-i18n': '' }, `mine ${JSON.stringify(c.mine)}, theirs ${JSON.stringify(c.theirs)}`), ' ',
+    h('td', {}, h('span', {}, `mine ${JSON.stringify(c.mine)}, theirs ${JSON.stringify(c.theirs)}`), ' ',
       ...['mine', 'theirs'].map(s => radio(`merge-field-${c.field}`, s, v => { (picked['silinx.json'] ||= {})[c.field] = v; }, picked['silinx.json']?.[c.field]))), h('td', {})));
   const hunksOf = path => p.files.find(f => f.path === path)?.hunks;
   const left = () => p.left.reduce((n, x) => {

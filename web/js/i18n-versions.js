@@ -49,6 +49,6 @@ export const VERSIONS_PT_PATTERNS = [
     .replace(/(\d+) entry\(ies\) that could not be read left out \(([^)]*)\)/, '$1 entrada(s) que não se puderam ler deixada(s) de fora ($2)')
     .replace(/(\d+) version\(s\) taken from their own records/, '$1 versão(ões) tirada(s) dos seus próprios registos')}; as outras mantidas`],
   // (an error's own message: the server's or the browser's, in English)
-  [/^(Save Version|Restore Version|Versions): ([\s\S]+)$/, (m, w, e) => `${t(w)}: ${e}`],
+  [/^(Save Version|Restore Version|Versions): ([\s\S]+)$/, (m, w, e) => `${t(w)}: ${t(e)}`],
   [/^(.+): no version of the project kept before it: ([\s\S]+)\.$/, (m, c, e) => `${t(c)}: nenhuma versão do projeto guardada antes: ${e}.`],
 ];

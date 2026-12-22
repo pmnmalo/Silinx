@@ -183,7 +183,7 @@ export async function fsmWizard({ name = '', location = 'src', lang = null, choi
       return validateFsm(model()).find(d => d.severity === 'error')?.message || null;
     },
   };
-  const summary = h('pre', { class: 'mw-summary code-box' });
+  const summary = h('pre', { class: 'mw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,
@@ -238,7 +238,7 @@ export async function asmWizard({ name = '', location = 'src', lang = null, choi
       h('div', { style: { marginTop: '8px' } }, st.node)),
     validate: () => st.check(p1.lang()) || validateAsm(model()).find(d => d.severity === 'error')?.message || null,
   };
-  const summary = h('pre', { class: 'mw-summary code-box' });
+  const summary = h('pre', { class: 'mw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,

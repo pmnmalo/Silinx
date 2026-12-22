@@ -143,7 +143,7 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
     },
   };
   // ------------------------------------------------------------ page 3: summary
-  const summary = h('pre', { class: 'bw-summary code-box' });
+  const summary = h('pre', { class: 'bw-summary code-box', 'data-i18n-lines': '' });
   const pSum = {
     title: 'Summary',
     render: () => summary,
