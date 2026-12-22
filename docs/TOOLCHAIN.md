@@ -472,7 +472,7 @@ M-series laptop, about 2.9 GB of memory at most, the sx120f's). The ALUTs and fl
 | micro80 | 268 | 187 | 141.6 | 268 | 187 | 140.9 | 268 | 187 | 117.4 |
 | lock | 252 | 175 | 141.3 | 252 | 175 | 143.9 | 252 | 175 | 137.4 |
 
-The GateMate (#2431), Cologne Chip's, is measured too, not yet a family of Silinx. `scripts/gatemate-measure.mjs` takes the
+The GateMate (#2431), Cologne Chip's, a family of the Silinx toolchain too, was measured first. `scripts/gatemate-measure.mjs` takes the
 same flat Verilog (the ULX3S's, 25 MHz) through Yosys's `synth_gatemate`, nextpnr-himbaechel's gatemate and Project
 Peppercorn's gmpack, all three in WebAssembly: Yosys from `@yowasp/yosys`, the other two (and gmunpack) from YoWASP's
 `@yowasp/nextpnr-himbaechel-gatemate` 0.11.825 (a development dependency, 35 MB, the CCGM1A1's and CCGM1A2's chip databases;
