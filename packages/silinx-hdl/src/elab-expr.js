@@ -597,7 +597,8 @@ function cond1(E, c, a, b) {
   // (handles, c ? h : null: the class's handle, #8665)
   if (['class', 'null', 'vif'].includes(a.t.kind) || ['class', 'null', 'vif'].includes(b.t.kind)) t = a.t.kind === 'null' ? b.t : a.t;
   // VHDL `x when c else y`: a condition that is not true selects the else value
-  return fold({ k: 'cond', c, a, b, t, vh: E.lang === 'vhdl' });
+  // (dflt: what an unknown condition gives the elements that differ, interp.js's combine)
+  return fold({ k: 'cond', c, a, b, t, vh: E.lang === 'vhdl', ...(E.lang === 'verilog' && t.kind === 'array' && { dflt: defaultValue(t, E.lang) }) });
 }
 
 // A chain of binary operators (a + b + c + …: each left operand a binary operator, as deep as the chain is long) bound

@@ -2228,8 +2228,9 @@ including file's messages name the including file.
   declaration, its initial value a constant's (UVM's registries' `static this_type m_inst;`, #9093); `<=` to it, or to a
   class's static property, writes it in the NBA region, as to a variable. A process's
   `kill()` of another thread ends it at once, from a function too (#9094). For the factory's overrides and the field
-  macros (part 4c): `c ? a : b` between two structs with a member that is not integral (a string, a handle) is the one
-  chosen, as it is (#9100); a string literal given to an argument that is not a string (`byte sep = "."` given `"-"`)
+  macros (part 4c): `c ? a : b` between two unpacked structs or arrays is the one
+  chosen, as it is, whatever its members (#9100, #9730), and with an unknown condition the two combined element by element: one
+  that is the same in both is kept, its type's default taken where they differ; a string literal given to an argument that is not a string (`byte sep = "."` given `"-"`)
   is the vector of its characters in a call that is a statement too, as in one that is an expression (#9101);
   `c ? "literal" : s` with `s` a string is a string, as a concatenation with one is (#9102); `===` and `!==` compare two
   unpacked arrays, queues or dynamic arrays element by element, as `==` and `!=` do (#9103); a class's type parameter

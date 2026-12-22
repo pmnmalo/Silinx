@@ -289,27 +289,35 @@ function evalCond(n, ctx) {
   let x = n, v;
   for (;;) {
     const c = V.truth(evalE(x.c, ctx));
-    // VHDL, a Verilog ?: of strings (c ? "A" : "B") or of values with no width (structs, #9100): the value chosen as it is
-    const as = x.vh || x.t.kind === 'str' || HANDLE_KINDS.has(x.t.kind) || !x.t.w, real = !as && x.t.kind === 'real';
+    // VHDL, a Verilog ?: of strings (c ? "A" : "B"), of unpacked arrays or structs or of values with no width: the value
+    // chosen as it is
+    const as = x.vh || x.t.kind === 'str' || HANDLE_KINDS.has(x.t.kind) || x.t.kind === 'array' || !x.t.w, real = !as && x.t.kind === 'real';
     if (real ? c !== 0 : c === 1) { v = condValue(x, evalE(x.a, ctx)); break; }
-    up.push([x, !as && !real && c !== 0 ? fitOp(evalE(x.a, ctx), x.ew || x.t.w, esign(x)) : null]);
+    up.push([x, x.dflt && c !== 0 ? evalE(x.a, ctx) : !as && !real && c !== 0 ? fitOp(evalE(x.a, ctx), x.ew || x.t.w, esign(x)) : null]);
     x = x.b;
     if (x.k !== 'cond') { v = evalE(x, ctx); break; }
   }
   for (let i = up.length - 1; i >= 0; i--) {
     const [x, a] = up[i];
     if (!a) { v = condValue(x, v); continue; }
+    if (x.dflt) { v = combine(a, v, x.dflt); continue; }
     const w = x.ew || x.t.w, s = esign(x), b = fitOp(v, w, s);
     const m = a.x | b.x | (a.v ^ b.v);
     v = V.mk(w, a.v & ~m, m, s);
   }
   return v;
 }
+// (two unpacked arrays or structs under an unknown condition: each element or member that is the same in both, its
+// type's default where they differ, IEEE 1800-2017 11.4.11, #9730)
+const combine = (a, b, d) => (Array.isArray(a) && Array.isArray(b) && Array.isArray(d) && a.length === b.length && a.length === d.length
+  ? a.map((e, i) => combine(e, b[i], d[i])) : sameDeep(a, b) ? a : d);
 // (the value an operator chose, as it returns it)
 const HANDLE_KINDS = new Set(['class', 'null', 'vif']);
 function condValue(x, r) {
   const w = x.ew || x.t.w;
-  if (HANDLE_KINDS.has(x.t.kind) || !w) return r;   // (a handle's, c ? h : null, #8665; a value with no width, #9100)
+  // (a handle's, c ? h : null, #8665; a value with no width, #9100; a Verilog array or struct kept member by member, whatever
+  // its members' widths, #9730)
+  if (HANDLE_KINDS.has(x.t.kind) || !w || (!x.vh && x.t.kind === 'array')) return r;
   if (x.vh || x.t.kind === 'str') return Array.isArray(r) || isStr(r) ? r : fit(r, w, x.t.s);
   if (x.t.kind === 'real') return r;
   return fitOp(r, w, esign(x));
