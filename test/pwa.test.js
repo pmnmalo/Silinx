@@ -17,6 +17,7 @@ import { ICONS, THEME, webManifest, withManifestLink, writePwa } from '../script
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://pmnmalo.github.io/Silinx/';
 const DEV = `${SITE}dev/`;
+const ELK = 'assets/vendor/elk/0.12.2/elk.bundled.js';
 
 test('#1051 route: the page network-first, the manifest and icons kept, Yosys\'s and nextpnr\'s files from their cache (#4628: not an edition\'s device descriptions), nothing else intercepted', () => {
   const nav = (url) => route({ url, mode: 'navigate' }, SITE);
@@ -32,6 +33,12 @@ test('#1051 route: the page network-first, the manifest and icons kept, Yosys\'s
   assert.equal(get(`${SITE}sw.js`), 'network');
   assert.equal(get(`${SITE}assets/vendor/yowasp-yosys/0.70.1258/gen/bundle.js`), 'asset');
   assert.equal(get(`${SITE}assets/vendor/nextpnr-spartan/1.5.2/chipdb/chipdb-xc3s250e.bin.gz`), 'asset');
+  // ELK, by its version (#9577); nothing else of its folder, nor the other edition's
+  assert.equal(get(`${SITE}${ELK}`), 'library');
+  assert.equal(get(`${SITE}assets/vendor/elk/0.12.2/LICENSE.md`), 'network');
+  assert.equal(get(`${SITE}assets/vendor/elk/elk.bundled.js`), 'network');
+  assert.equal(get(`${DEV}${ELK}`), 'network');
+  assert.equal(get(`${DEV}${ELK}`, DEV), 'library');
   // an edition's device descriptions and bit databases: the flow worker's assetFetch keeps them by their content, not this
   // worker by their URL (a second copy, #4628); nor the content's keys themselves (never requested)
   assert.equal(get(`${SITE}assets/15.12.0/devices/xc3s250ecp132-4.json.gz`), 'network');
@@ -128,10 +135,10 @@ class FakeCache {
   async put(u, res) { this.m.set(typeof u === 'string' ? u : u.url, res); }
   async addAll(reqs) { for (const r of reqs) { const res = await this.net(r); if (!res.ok) throw new TypeError(`addAll: ${r.url} ${res.status}`); await this.put(r.url, res); } }
 }
-async function loadWorker(scope, label) {
+async function loadWorker(scope, label, elk) {
   const site = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-pwa-'));
   try {
-    await writePwa(site, { esbuild: await import('esbuild'), label, dev: false });
+    await writePwa(site, { esbuild: await import('esbuild'), label, dev: false, elk });
     const files = fs.readdirSync(site).sort();
     assert.deepEqual(files, ['icons', 'manifest.webmanifest', 'sw.js']);
     assert.deepEqual(fs.readdirSync(path.join(site, 'icons')).sort(), ['silinx-192.png', 'silinx-512.png', 'silinx-maskable-512.png']);
@@ -142,7 +149,7 @@ async function loadWorker(scope, label) {
     const fetch = async (req) => {
       const url = typeof req === 'string' ? req : req.url;
       net.asked.push(url);
-      if (net.down) throw new TypeError('Failed to fetch');
+      if (net.down || net.refused === url) throw new TypeError('Failed to fetch');
       return net.files.has(url) ? new Response(net.files.get(url), { status: 200 }) : new Response('', { status: 404 });
     };
     const stores = new Map();
@@ -150,6 +157,7 @@ async function loadWorker(scope, label) {
       async open(n) { if (!stores.has(n)) { const c = new FakeCache(); c.net = fetch; stores.set(n, c); } return stores.get(n); },
       async keys() { return [...stores.keys()]; },
       async delete(n) { return stores.delete(n); },
+      async match(u) { for (const c of stores.values()) { const hit = await c.match(u); if (hit) return hit; } return undefined; },
     };
     const on = {};
     const state = { skipped: false, claimed: false };
@@ -224,6 +232,68 @@ test('#1051 the worker\'s install fails when the site lacks a file it keeps (the
   w.net.files.set(SITE, 'page');
   await assert.rejects(w.fire('install'), /addAll: .*manifest\.webmanifest 404/);
   assert.equal(w.state.skipped, false);
+});
+
+test('#9577 the worker keeps ELK beside the page: fetched when it is installed, the first drawing then made offline; an update takes the copy kept', async () => {
+  const label = '16.1.0', CACHE = pageCacheName(SITE, label), url = `${SITE}${ELK}`;
+  const get = { request: { url, mode: 'no-cors', method: 'GET' } };
+  const w = await loadWorker(SITE, label, ELK);
+  for (const u of [SITE, ...SHELL.map((f) => `${SITE}${f}`)]) w.net.files.set(u, 'v1');
+  w.net.files.set(url, 'elk');
+  await w.fire('install');
+  assert.ok(w.net.asked.includes(url));
+  w.net.down = true;
+  assert.equal(await (await w.fire('fetch', get)).text(), 'elk');
+  // an update, the same ELK: the old build's copy, with no request; the old cache deleted, the copy stays
+  const next = await loadWorker(SITE, '16.2.0', ELK);
+  for (const u of [SITE, ...SHELL.map((f) => `${SITE}${f}`)]) next.net.files.set(u, 'v2');
+  next.stores.set(CACHE, w.stores.get(CACHE));
+  await next.fire('install'); await next.fire('activate');
+  assert.ok(!next.net.asked.includes(url));
+  assert.deepEqual([...next.stores.keys()], [pageCacheName(SITE, '16.2.0')]);
+  next.net.down = true;
+  assert.equal(await (await next.fire('fetch', get)).text(), 'elk');
+});
+
+test('#9577 ELK out of reach when the worker is installed: installed all the same, ELK kept when the page asks for it', async () => {
+  const w = await loadWorker(SITE, '16.1.0', ELK), url = `${SITE}${ELK}`, get = { request: { url, mode: 'no-cors', method: 'GET' } };
+  for (const u of [SITE, ...SHELL.map((f) => `${SITE}${f}`)]) w.net.files.set(u, 'v1');
+  await w.fire('install');   // (a 404)
+  assert.ok(w.state.skipped);
+  assert.equal(await w.stores.get(pageCacheName(SITE, '16.1.0')).match(url), undefined, 'the 404 is not kept');
+  w.net.files.set(url, 'elk');
+  assert.equal(await (await w.fire('fetch', get)).text(), 'elk');
+  await new Promise((ok) => setImmediate(ok));
+  w.net.down = true;
+  assert.equal(await (await w.fire('fetch', get)).text(), 'elk');
+});
+
+test('#9577 the network refuses ELK alone while the worker is installed: installed with the page and SHELL, ELK kept later', async () => {
+  const url = `${SITE}${ELK}`, w = await loadWorker(SITE, '16.1.0', ELK);
+  for (const u of [SITE, ...SHELL.map((f) => `${SITE}${f}`)]) w.net.files.set(u, 'v1');
+  w.net.refused = url;
+  await w.fire('install');
+  assert.ok(w.net.asked.includes(url) && w.state.skipped);
+  assert.deepEqual([...w.stores.get(pageCacheName(SITE, '16.1.0')).m.keys()].sort(), [SITE, ...SHELL.map((f) => `${SITE}${f}`)].sort());
+  w.net.refused = null; w.net.files.set(url, 'elk');
+  assert.equal(await (await w.fire('fetch', { request: { url, mode: 'no-cors', method: 'GET' } })).text(), 'elk');
+});
+
+test('#9577 a site updated from the version before: one that kept no ELK, one with another ELK; the new file fetched, the old one gone', async () => {
+  const url = `${SITE}${ELK}`, old = `${SITE}assets/vendor/elk/0.11.0/elk.bundled.js`, before = pageCacheName(SITE, '16.0.3');
+  for (const kept of [[SITE], [SITE, old]]) {
+    const w = await loadWorker(SITE, '16.1.0', ELK), was = new FakeCache();
+    for (const u of kept) await was.put(u, new Response('old'));
+    w.stores.set(before, was);
+    for (const u of [SITE, ...SHELL.map((f) => `${SITE}${f}`)]) w.net.files.set(u, 'v2');
+    w.net.files.set(url, 'new elk');
+    await w.fire('install'); await w.fire('activate');
+    assert.equal(w.net.asked.filter((u) => u === url).length, 1);
+    assert.deepEqual([...w.stores.keys()], [pageCacheName(SITE, '16.1.0')]);
+    w.net.down = true;
+    assert.equal(await (await w.fire('fetch', { request: { url, mode: 'no-cors', method: 'GET' } })).text(), 'new elk');
+    await assert.rejects(w.fire('fetch', { request: { url: old, mode: 'no-cors', method: 'GET' } }), /Failed to fetch/);
+  }
 });
 
 test('#5648 cross-origin isolation: the headers the worker adds to the page', () => {

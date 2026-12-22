@@ -2,7 +2,7 @@
 // scripts/build-standalone.mjs --site), SILINX_SW_BUILD the build's label (a new build: a new worker,
 // which keeps its own copy of the page). Registered by web/js/pwa.js, scoped to the edition's folder.
 // What it does with each request: web/js/sw-policy.js.
-/* global SILINX_SW_BUILD */
+/* global SILINX_SW_BUILD, SILINX_SW_ELK */
 import { ASSET_CACHE } from './asset-cache.js';
 import { SHELL, isolatedHeaders, pageCacheName, route, staleCaches } from './sw-policy.js';
 
@@ -14,8 +14,19 @@ const CACHE = pageCacheName(scope, SILINX_SW_BUILD);
 self.addEventListener('install', e => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   await cache.addAll([scope, ...SHELL.map(f => new URL(f, scope).href)].map(u => new Request(u, { cache: 'reload' })));
+  await keepElk(cache);
   await self.skipWaiting();
 })()));
+// ELK beside them (#9577): the copy an earlier build's worker kept (its URL names its version), else the network's; with
+// neither, the worker is installed all the same, and keeps ELK when the page asks for it
+async function keepElk(cache) {
+  if (!SILINX_SW_ELK) return;
+  const url = new URL(SILINX_SW_ELK, scope).href;
+  try {
+    const res = await caches.match(url) ?? await fetch(url);
+    if (res.ok && res.status === 200) await cache.put(url, res);
+  } catch { /* no network: at its first use */ }
+}
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const n of staleCaches(await caches.keys(), scope, CACHE)) await caches.delete(n);
   await self.clients.claim();
@@ -25,6 +36,7 @@ self.addEventListener('fetch', e => {
   const how = route(e.request, scope);
   if (how === 'page') e.respondWith(page(e.request).then(isolated));
   else if (how === 'shell') e.respondWith(kept(CACHE, e.request, false));
+  else if (how === 'library') e.respondWith(kept(CACHE, e.request, true));
   else if (how === 'asset') e.respondWith(kept(ASSET_CACHE, e.request, true));
 });
 
