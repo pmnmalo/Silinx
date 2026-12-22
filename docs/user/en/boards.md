@@ -50,7 +50,9 @@ byte the ones ISE writes for the same routing.
 
 From the browser, over USB (Chrome or Edge on a computer, Chrome on an Android tablet): *Configure Target Device ▸
 Program FPGA*. The board's flash (its PROM) too, so that the design starts at power-up. With Silinx running on your
-computer, the installed tools also work: Digilent Adept, openFPGALoader, xc3sprog, adepttool, ISE's iMPACT.
+computer, the installed tools also work: Digilent Adept, openFPGALoader, xc3sprog, adepttool, ISE's iMPACT. With two boards
+of the same kind connected, they would take the first one they find, so Silinx does not program and says which it sees:
+connect only the board to program.
 
 A **logic analyzer**, as ChipScope's, watches the signals inside the FPGA as the design runs on the board.
 

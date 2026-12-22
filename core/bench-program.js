@@ -100,11 +100,13 @@ export function firstFoundRefusal(tool, ids, devices) {
   return mine.length < 2 ? null : `${mine.length} boards of its kind are connected (${mine.map(deviceText).join('; ')}) and ${tool} cannot pick one by its serial number: connect only this device's board`;
 }
 
-/** Why a board programmed alone (Configure Target Device: no board picked) is refused with more than one device of its USB
- *  ids connected, or null (#9212, the Nexus boards; #9287's rule): `tool` would program the first one it finds. */
-export function severalFoundRefusal(tool, ids, devices) {
-  const mine = devices.filter(d => ids.some(id => fitsUsbId(d, id)));
-  return mine.length < 2 ? null : `${mine.length} devices of the board's USB kind are connected (${mine.map(deviceText).join('; ')}) and ${tool} would program the first one it finds: connect only the board to program`;
+/** Why a board programmed alone (Configure Target Device: no board picked) is refused with more than one device of its
+ *  programmer's USB `ids` connected, or null (#9356, #9287's rule): `tool` would take the first one it finds. An id with a
+ *  `name` is that product name's alone (xc3sprog compares it; a device listed with no name may have it). `act`: what the tool
+ *  does to the board ('program', or 'use': a PROM's operations). */
+export function severalFoundRefusal(tool, ids, devices, act = 'program') {
+  const mine = devices.filter(d => ids.some(id => fitsUsbId(d, id) && (!id.name || !d.name || d.name === id.name)));
+  return mine.length < 2 ? null : `${mine.length} devices of the board's USB kind are connected (${mine.map(deviceText).join('; ')}) and ${tool} would ${act} the first one it finds: connect only the board to ${act}`;
 }
 
 /** Program All's summary (#6651: each board in turn, after their programmers' lines): its heading, then a line a node
